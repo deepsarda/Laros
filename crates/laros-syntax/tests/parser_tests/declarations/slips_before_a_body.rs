@@ -5,7 +5,7 @@
 
 use laros_diagnostics::Code;
 
-use super::missing;
+use super::{missing, missing_before};
 use crate::reads_as::assert_reads_as;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
@@ -101,7 +101,7 @@ fn a_brace_left_out_before_a_body_is_one_error_and_its_members_stay() {
             &input,
             &format!("{meant}{BELOW}"),
             &[],
-            &[missing(&input, "`{`", found, 0)],
+            &[missing_before(&input, "`{`", found, 0)],
         );
     }
 }
@@ -125,7 +125,7 @@ fn a_brace_left_out_after_env_is_one_error_and_its_variables_stay() {
             &input,
             &config(meant),
             &[],
-            &[missing(&input, "`{`", "public", 0)],
+            &[missing_before(&input, "`{`", "public", 0)],
         );
     }
 }
@@ -270,7 +270,7 @@ fn a_parenthesis_left_open_before_the_brace_is_one_error_and_the_body_stays() {
             &input,
             &format!("{meant}{BELOW}"),
             &[],
-            &[missing(&input, "`)`", "{", 0)],
+            &[missing_before(&input, "`)`", "{", 0)],
         );
     }
 }
@@ -306,7 +306,7 @@ fn a_name_before_the_brace_of_tokens_is_one_error_there() {
         "tokens_with_a_name",
         Entry::File,
         input,
-        &[missing(input, "`{`", "dark", 0)],
+        &[missing_before(input, "`{`", "dark", 0)],
     );
 }
 

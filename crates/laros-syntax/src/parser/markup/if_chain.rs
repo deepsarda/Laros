@@ -162,9 +162,7 @@ fn parse_extra_else(p: &mut Parser<'_>, word: ElseWord) -> bool {
         written = written.cover(p.nth_range(1));
     }
     p.error_at(Code::S130, written, []);
-    let (after, swallowed) = p.quietly(|p| eat_else(p, word));
-    p.report_unless_said(swallowed, true);
-    let ended_in_else = match after {
+    let ended_in_else = match eat_else(p, word) {
         AfterElse::Block => {
             stmt::parse_ui_body(p);
             true

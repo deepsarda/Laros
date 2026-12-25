@@ -2,7 +2,7 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (209 bytes, trailing-lf) ===
+=== SOURCE (368 bytes, trailing-lf) ===
 x = new Todo { title: "b" }.f()!
 x = new Todo { title: "c" }!.g
 x = new Todo { title: "d" }?.[0]
@@ -10,9 +10,19 @@ x = new Todo { title: "e" }.f?.(1)
 x = new Foo(1).f()!
 x = new Foo(2)!.f()
 x = new Todo { title: "g" }?.x
+x = new Todo {
+  title: "h" }!.g
+x = new Todo {
+  title: "i" }?.[0]
+x = new Todo {
+  title: "j" }.f?.(1)
+x = new Foo(
+  3)!.f()
+x = new Foo<
+  string>(4).f()!
 y = 1
 === OUTPUT ===
-SOURCE_FILE@0..209
+SOURCE_FILE@0..368
   ASSIGN_STMT@0..32
     PATH_EXPR@0..1
       NAME@0..1 "x"
@@ -240,39 +250,220 @@ SOURCE_FILE@0..209
       QUESTION_DOT@199..201 "?."
       NAME@201..202 "x"
   NEWLINE@202..203 "\n"
-  ASSIGN_STMT@203..208
+  ASSIGN_STMT@203..235
     PATH_EXPR@203..204
-      NAME@203..204 "y"
+      NAME@203..204 "x"
     WHITESPACE@204..205 " "
     EQ@205..206 "="
     WHITESPACE@206..207 " "
-    LITERAL_EXPR@207..208
-      NUMBER@207..208 "1"
-  NEWLINE@208..209 "\n"
+    ERROR@207..210
+      NAME@207..210 "new"
+    WHITESPACE@210..211 " "
+    FIELD_EXPR@211..235
+      ERROR@211..233
+        RECORD_EXPR@211..232
+          NAME_TYPE@211..215
+            NAME@211..215 "Todo"
+          WHITESPACE@215..216 " "
+          L_BRACE@216..217 "{"
+          NEWLINE@217..218 "\n"
+          WHITESPACE@218..220 "  "
+          RECORD_FIELD@220..230
+            NAME_REF@220..225
+              NAME@220..225 "title"
+            COLON@225..226 ":"
+            WHITESPACE@226..227 " "
+            STRING_EXPR@227..230
+              STRING_OPEN@227..228 "\""
+              STRING_TEXT@228..229 "h"
+              STRING_CLOSE@229..230 "\""
+          WHITESPACE@230..231 " "
+          R_BRACE@231..232 "}"
+        BANG@232..233 "!"
+      DOT@233..234 "."
+      NAME@234..235 "g"
+  NEWLINE@235..236 "\n"
+  ASSIGN_STMT@236..270
+    PATH_EXPR@236..237
+      NAME@236..237 "x"
+    WHITESPACE@237..238 " "
+    EQ@238..239 "="
+    WHITESPACE@239..240 " "
+    ERROR@240..243
+      NAME@240..243 "new"
+    WHITESPACE@243..244 " "
+    INDEX_EXPR@244..270
+      ERROR@244..267
+        RECORD_EXPR@244..265
+          NAME_TYPE@244..248
+            NAME@244..248 "Todo"
+          WHITESPACE@248..249 " "
+          L_BRACE@249..250 "{"
+          NEWLINE@250..251 "\n"
+          WHITESPACE@251..253 "  "
+          RECORD_FIELD@253..263
+            NAME_REF@253..258
+              NAME@253..258 "title"
+            COLON@258..259 ":"
+            WHITESPACE@259..260 " "
+            STRING_EXPR@260..263
+              STRING_OPEN@260..261 "\""
+              STRING_TEXT@261..262 "i"
+              STRING_CLOSE@262..263 "\""
+          WHITESPACE@263..264 " "
+          R_BRACE@264..265 "}"
+        QUESTION_DOT@265..267 "?."
+      L_BRACKET@267..268 "["
+      LITERAL_EXPR@268..269
+        NUMBER@268..269 "0"
+      R_BRACKET@269..270 "]"
+  NEWLINE@270..271 "\n"
+  ASSIGN_STMT@271..307
+    PATH_EXPR@271..272
+      NAME@271..272 "x"
+    WHITESPACE@272..273 " "
+    EQ@273..274 "="
+    WHITESPACE@274..275 " "
+    ERROR@275..278
+      NAME@275..278 "new"
+    WHITESPACE@278..279 " "
+    CALL_EXPR@279..307
+      ERROR@279..304
+        FIELD_EXPR@279..302
+          RECORD_EXPR@279..300
+            NAME_TYPE@279..283
+              NAME@279..283 "Todo"
+            WHITESPACE@283..284 " "
+            L_BRACE@284..285 "{"
+            NEWLINE@285..286 "\n"
+            WHITESPACE@286..288 "  "
+            RECORD_FIELD@288..298
+              NAME_REF@288..293
+                NAME@288..293 "title"
+              COLON@293..294 ":"
+              WHITESPACE@294..295 " "
+              STRING_EXPR@295..298
+                STRING_OPEN@295..296 "\""
+                STRING_TEXT@296..297 "j"
+                STRING_CLOSE@297..298 "\""
+            WHITESPACE@298..299 " "
+            R_BRACE@299..300 "}"
+          DOT@300..301 "."
+          NAME@301..302 "f"
+        QUESTION_DOT@302..304 "?."
+      ARG_LIST@304..307
+        L_PAREN@304..305 "("
+        ARG@305..306
+          LITERAL_EXPR@305..306
+            NUMBER@305..306 "1"
+        R_PAREN@306..307 ")"
+  NEWLINE@307..308 "\n"
+  ASSIGN_STMT@308..330
+    PATH_EXPR@308..309
+      NAME@308..309 "x"
+    WHITESPACE@309..310 " "
+    EQ@310..311 "="
+    WHITESPACE@311..312 " "
+    ERROR@312..315
+      NAME@312..315 "new"
+    WHITESPACE@315..316 " "
+    CALL_EXPR@316..330
+      FIELD_EXPR@316..328
+        ERROR@316..326
+          CALL_EXPR@316..325
+            PATH_EXPR@316..319
+              NAME@316..319 "Foo"
+            ARG_LIST@319..325
+              L_PAREN@319..320 "("
+              NEWLINE@320..321 "\n"
+              WHITESPACE@321..323 "  "
+              ARG@323..324
+                LITERAL_EXPR@323..324
+                  NUMBER@323..324 "3"
+              R_PAREN@324..325 ")"
+          BANG@325..326 "!"
+        DOT@326..327 "."
+        NAME@327..328 "f"
+      ARG_LIST@328..330
+        L_PAREN@328..329 "("
+        R_PAREN@329..330 ")"
+  NEWLINE@330..331 "\n"
+  ASSIGN_STMT@331..361
+    PATH_EXPR@331..332
+      NAME@331..332 "x"
+    WHITESPACE@332..333 " "
+    EQ@333..334 "="
+    WHITESPACE@334..335 " "
+    ERROR@335..338
+      NAME@335..338 "new"
+    WHITESPACE@338..339 " "
+    ERROR@339..361
+      CALL_EXPR@339..360
+        FIELD_EXPR@339..358
+          CALL_EXPR@339..356
+            PATH_EXPR@339..342
+              NAME@339..342 "Foo"
+            TYPE_ARG_LIST@342..353
+              LT@342..343 "<"
+              NEWLINE@343..344 "\n"
+              WHITESPACE@344..346 "  "
+              NAME_TYPE@346..352
+                KW_STRING@346..352 "string"
+              GT@352..353 ">"
+            ARG_LIST@353..356
+              L_PAREN@353..354 "("
+              ARG@354..355
+                LITERAL_EXPR@354..355
+                  NUMBER@354..355 "4"
+              R_PAREN@355..356 ")"
+          DOT@356..357 "."
+          NAME@357..358 "f"
+        ARG_LIST@358..360
+          L_PAREN@358..359 "("
+          R_PAREN@359..360 ")"
+      BANG@360..361 "!"
+  NEWLINE@361..362 "\n"
+  ASSIGN_STMT@362..367
+    PATH_EXPR@362..363
+      NAME@362..363 "y"
+    WHITESPACE@363..364 " "
+    EQ@364..365 "="
+    WHITESPACE@365..366 " "
+    LITERAL_EXPR@366..367
+      NUMBER@366..367 "1"
+  NEWLINE@367..368 "\n"
 === DIAGNOSTICS ===
 S149@4..7 "new": Laros has no `new`
     fix: Write `Todo { title: "b" }.f()` instead.
-S149@31..32 "!": Laros has no `Todo { title: "b" }.f()!`
-    fix: Give it a name and test that, or write `Todo { title: "b" }.f().orBug("…")`.
 S149@37..40 "new": Laros has no `new`
     fix: Write `Todo { title: "c" }.g` instead.
-S149@60..61 "!": Laros has no `Todo { title: "c" }!`
-    fix: Give it a name and test that, or write `Todo { title: "c" }.orBug("…")`.
 S149@68..71 "new": Laros has no `new`
     fix: Write `Todo { title: "d" }[0]` instead.
-S149@91..93 "?.": Laros has no `?.[`
-    fix: Give it a name first, like `value`, test that, and write `value[0]`.
 S149@101..104 "new": Laros has no `new`
     fix: Write `Todo { title: "e" }.f(1)` instead.
-S149@126..128 "?.": Laros has no `?.(`
-    fix: Give it a name first, like `value`, test that, and write `value(1)`.
 S149@136..139 "new": Laros has no `new`
     fix: Call the class's name: Foo(1).f().
-S149@150..151 "!": Laros has no `Foo(1).f()!`
-    fix: Give it a name and test that, or write `Foo(1).f().orBug("…")`.
 S149@156..159 "new": Laros has no `new`
     fix: Call the class's name: Foo(2).f().
-S149@166..167 "!": Laros has no `Foo(2)!`
-    fix: Give it a name and test that, or write `Foo(2).orBug("…")`.
 S149@176..179 "new": Laros has no `new`
     fix: Write `Todo { title: "g" }?.x` instead.
+S149@207..210 "new": Laros has no `new`
+    fix: Write `Todo { … }.g` instead.
+S149@232..233 "!": Laros has no `Todo { title: "h" }!`
+    fix: Give it a name and test that, or write `Todo { … }.orBug("…")`.
+S149@240..243 "new": Laros has no `new`
+    fix: Write `Todo { … }[0]` instead.
+S149@265..267 "?.": Laros has no `?.[`
+    fix: Give it a name first, like `value`, test that, and write `value[0]`.
+S149@275..278 "new": Laros has no `new`
+    fix: Write `Todo { … }.f(1)` instead.
+S149@302..304 "?.": Laros has no `?.(`
+    fix: Give it a name first, like `value`, test that, and write `value(1)`.
+S149@312..315 "new": Laros has no `new`
+    fix: Call the class's name: Foo( 3).f().
+S149@325..326 "!": Laros has no `Foo( 3)!`
+    fix: Give it a name and test that, or write `Foo( … ).orBug("…")`.
+S149@335..338 "new": Laros has no `new`
+    fix: Call the class's name: Foo< string>(4).f().
+S149@360..361 "!": Laros has no `Foo< string>(4).f()!`
+    fix: Give it a name and test that, or write `….orBug("…")`.

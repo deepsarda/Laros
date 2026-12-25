@@ -57,5 +57,3 @@ SOURCE_FILE@0..45
 === DIAGNOSTICS ===
 S082@6..8 "<a": <a> is never closed
     fix: Close it with `</a>`.
-S021@16..18 "@{": this `@{` is never closed
-    fix: Close it with `}` where its code ends.

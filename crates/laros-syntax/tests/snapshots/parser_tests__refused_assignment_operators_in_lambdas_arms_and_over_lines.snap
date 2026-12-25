@@ -2,14 +2,15 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (81 bytes, trailing-lf) ===
+=== SOURCE (83 bytes, trailing-lf) ===
 f(() => t.u ??= g(1), 2)
-match (c) { 1 => b ^= 2; _ => d <<= 1 }
+match (c) { 1 => b ^= 2;
+  _ => d <<= 1 }
 z
   &&= 2
 y = 2
 === OUTPUT ===
-SOURCE_FILE@0..81
+SOURCE_FILE@0..83
   EXPR_STMT@0..24
     CALL_EXPR@0..24
       PATH_EXPR@0..1
@@ -49,8 +50,8 @@ SOURCE_FILE@0..81
             NUMBER@22..23 "2"
         R_PAREN@23..24 ")"
   NEWLINE@24..25 "\n"
-  EXPR_STMT@25..64
-    MATCH_EXPR@25..64
+  EXPR_STMT@25..66
+    MATCH_EXPR@25..66
       KW_MATCH@25..30 "match"
       WHITESPACE@30..31 " "
       L_PAREN@31..32 "("
@@ -76,50 +77,51 @@ SOURCE_FILE@0..81
             LITERAL_EXPR@47..48
               NUMBER@47..48 "2"
       SEMI@48..49 ";"
-      WHITESPACE@49..50 " "
-      MATCH_ARM@50..62
-        WILDCARD_PAT@50..51
-          UNDERSCORE@50..51 "_"
-        WHITESPACE@51..52 " "
-        FAT_ARROW@52..54 "=>"
-        WHITESPACE@54..55 " "
-        ERROR@55..62
-          ASSIGN_STMT@55..62
-            PATH_EXPR@55..56
-              NAME@55..56 "d"
-            WHITESPACE@56..57 " "
-            REFUSED_ASSIGN@57..60 "<<="
-            WHITESPACE@60..61 " "
-            LITERAL_EXPR@61..62
-              NUMBER@61..62 "1"
-      WHITESPACE@62..63 " "
-      R_BRACE@63..64 "}"
-  NEWLINE@64..65 "\n"
-  ASSIGN_STMT@65..74
-    PATH_EXPR@65..66
-      NAME@65..66 "z"
-    NEWLINE@66..67 "\n"
-    WHITESPACE@67..69 "  "
-    REFUSED_ASSIGN@69..72 "&&="
-    WHITESPACE@72..73 " "
-    LITERAL_EXPR@73..74
-      NUMBER@73..74 "2"
-  NEWLINE@74..75 "\n"
-  ASSIGN_STMT@75..80
-    PATH_EXPR@75..76
-      NAME@75..76 "y"
-    WHITESPACE@76..77 " "
-    EQ@77..78 "="
+      NEWLINE@49..50 "\n"
+      WHITESPACE@50..52 "  "
+      MATCH_ARM@52..64
+        WILDCARD_PAT@52..53
+          UNDERSCORE@52..53 "_"
+        WHITESPACE@53..54 " "
+        FAT_ARROW@54..56 "=>"
+        WHITESPACE@56..57 " "
+        ERROR@57..64
+          ASSIGN_STMT@57..64
+            PATH_EXPR@57..58
+              NAME@57..58 "d"
+            WHITESPACE@58..59 " "
+            REFUSED_ASSIGN@59..62 "<<="
+            WHITESPACE@62..63 " "
+            LITERAL_EXPR@63..64
+              NUMBER@63..64 "1"
+      WHITESPACE@64..65 " "
+      R_BRACE@65..66 "}"
+  NEWLINE@66..67 "\n"
+  ASSIGN_STMT@67..76
+    PATH_EXPR@67..68
+      NAME@67..68 "z"
+    NEWLINE@68..69 "\n"
+    WHITESPACE@69..71 "  "
+    REFUSED_ASSIGN@71..74 "&&="
+    WHITESPACE@74..75 " "
+    LITERAL_EXPR@75..76
+      NUMBER@75..76 "2"
+  NEWLINE@76..77 "\n"
+  ASSIGN_STMT@77..82
+    PATH_EXPR@77..78
+      NAME@77..78 "y"
     WHITESPACE@78..79 " "
-    LITERAL_EXPR@79..80
-      NUMBER@79..80 "2"
-  NEWLINE@80..81 "\n"
+    EQ@79..80 "="
+    WHITESPACE@80..81 " "
+    LITERAL_EXPR@81..82
+      NUMBER@81..82 "2"
+  NEWLINE@82..83 "\n"
 === DIAGNOSTICS ===
 S149@12..15 "??=": Laros has no `??=`
     fix: Write t.u = t.u ?? g(1).
 S149@44..46 "^=": Laros has no `^=`
     fix: Write b = math.bitXor(b, 2).
-S149@57..60 "<<=": Laros has no `<<=`
+S149@59..62 "<<=": Laros has no `<<=`
     fix: Write d = math.shiftLeft(d, 1).
-S149@69..72 "&&=": Laros has no `&&=`
+S149@71..74 "&&=": Laros has no `&&=`
     fix: Write z = z && 2.

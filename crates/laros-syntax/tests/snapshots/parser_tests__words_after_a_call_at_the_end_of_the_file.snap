@@ -28,5 +28,5 @@ SOURCE_FILE@0..18
     WHITESPACE@14..15 " "
     NAME@15..18 "row"
 === DIAGNOSTICS ===
-S067@11..14 "the": `the row` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
+S067@11..18 "the row": `the row` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
     fix: Put `the row` on a line of its own, or write `;` before it.

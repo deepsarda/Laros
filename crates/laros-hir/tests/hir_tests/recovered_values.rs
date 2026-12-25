@@ -15,13 +15,12 @@ use laros_hir::{
 };
 use laros_syntax::parse_file;
 
-use crate::{fp, syntax_range};
+use crate::{fp, shown_errors, syntax_range};
 
 /// The first item of `src` and its body, with the syntax errors by code and range.
 fn lower_first(path: &str, src: &str) -> (Item, Body, Vec<(Code, Range<usize>)>) {
     let parsed = parse_file(&fp(path), src);
-    let errors = parsed
-        .errors()
+    let errors = shown_errors(&parsed)
         .iter()
         .map(|e| {
             (
@@ -64,7 +63,8 @@ fn e(raw: u32) -> Idx<Expr> {
 
 #[test]
 fn triple_equals_and_a_postfix_increment_read_as_equals_and_a_sum_missing_its_right_side() {
-    let src = "function void f(number a, number b, number x) {\n  if (a === b) { x++ }\n}\n";
+    let src =
+        "function void f(number a, number b, number x) {\n  if (a === b) {\n    x++\n  }\n}\n";
     let (_, body, errors) = lower_first("lib/a.lr", src);
     assert_eq!(
         errors,
@@ -262,7 +262,8 @@ fn a_hole_left_open_in_a_quoted_value_holds_its_code_and_the_text_goes_on() {
 fn an_at_else_after_an_ifs_block_lowers_as_the_else_it_stands_for() {
     let written = concat!(
         "component C(boolean a, boolean b) {\n",
-        "  <div>@if (a) { <b>1</b> } @else if (b) { <i>2</i> } @else { <u>3</u> }</div>\n",
+        "  <div>@if (a) { <b>1</b> } @else if (b) { <i>2</i> }\n",
+        "  @else { <u>3</u> }</div>\n",
         "}\n",
     );
     let (_, body, errors) = lower_first("components/c.component.lr", written);

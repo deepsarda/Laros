@@ -145,18 +145,16 @@ const NOT_TOLD: [(&str, &str, &str); 7] = [
     ),
 ];
 
-/// `useCallback` is "nothing: write the function by itself": its header, and the function's.
-const CALLBACKS: [(&str, &str, &str); 4] = [
-    ("useCallback(() =>", " g(), [])", "… a()"),
+/// `useCallback` is "nothing: write the function by itself": the call, and the function's header.
+const CALLBACKS: [(&str, &str); 4] = [
+    ("useCallback(() => g(), [])", "… a()"),
     (
-        "useCallback((x: number) =>",
-        " { g(x) }, [])",
+        "useCallback((x: number) => { g(x) }, [])",
         "void a(number x)",
     ),
-    ("useCallback(async () =>", " { g() }, [b, c])", "void a()"),
+    ("useCallback(async () => { g() }, [b, c])", "void a()"),
     (
-        "React.useCallback((x: string) =>",
-        " { return x }, [])",
+        "React.useCallback((x: string) => { return x }, [])",
         "string a(string x)",
     ),
 ];
@@ -241,17 +239,13 @@ fn a_call_whose_form_the_code_does_not_tell_is_one_error_at_the_functions_name()
 
 #[test]
 fn a_callback_is_a_function_by_itself() {
-    let written = CALLBACKS.map(|(header, rest, _)| format!("a = {header}{rest}"));
+    let written = CALLBACKS.map(|(call, _)| format!("a = {call}"));
     assert_one_error(&written, |start, word, row| {
-        let (header, _, like) = CALLBACKS[row];
-        let header = format!("{word} a = {header}");
-        diag(
-            Code::S156,
-            start..start + header.len(),
-            &header,
-            &format!("Laros has no `{word}`"),
-            &format!("Write a function, like function {like} {{ … }}."),
-        )
+        let fix = format!(
+            "Write a function, like function {} {{ … }}.",
+            CALLBACKS[row].1
+        );
+        no_word(start, word, &fix)
     });
 }
 
@@ -301,7 +295,6 @@ fn the_trees_of_calls_brought_from_react() {
         "number n = 1\n",
     );
     let word = |nth, fix: &str| no_word(at(input, "const ", nth).start, "const", fix);
-    let save = "const save = useCallback(() =>";
     assert_parse(
         "calls_brought_from_react",
         Entry::File,
@@ -317,13 +310,7 @@ fn the_trees_of_calls_brought_from_react() {
                 "Write `ref dom.HTMLDivElement box`, and `box` for `box.current`.",
             ),
             word(3, "Write `derived … total = …`."),
-            diag(
-                Code::S156,
-                at(input, save, 0),
-                save,
-                "Laros has no `const`",
-                "Write a function, like function void save() { … }.",
-            ),
+            word(4, "Write a function, like function void save() { … }."),
             no_word(
                 at(input, "useContext", 0).start,
                 "useContext",

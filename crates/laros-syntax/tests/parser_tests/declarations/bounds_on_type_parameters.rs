@@ -190,13 +190,12 @@ fn the_advice_for_another_languages_function_has_its_bound_in_a_where() {
     let several = "T first<T, U>(List<T> l, U u) where T is Comparable, U is Named";
     let arrow = "const first = <T extends Comparable>(l: T[]): T =>";
     let two = "const first = <T extends Comparable, U extends Named>(l: T[], u: U): T =>";
-    for (header, at_word, word, like) in [
-        (arrow, arrow, "const", right),
-        (two, two, "const", several),
-        ("fn first<T: Comparable>(l: Vec<T>) -> T", "fn", "fn", right),
+    for (header, word, like) in [
+        (arrow, "const", right),
+        (two, "const", several),
+        ("fn first<T: Comparable>(l: Vec<T>) -> T", "fn", right),
         (
             "func first<T: Comparable, U: Named>(l: Array<T>, u: U) -> T",
-            "func",
             "func",
             several,
         ),
@@ -208,8 +207,8 @@ fn the_advice_for_another_languages_function_has_its_bound_in_a_where() {
             |start| {
                 diag(
                     Code::S156,
-                    start..start + at_word.len(),
-                    at_word,
+                    start..start + word.len(),
+                    word,
                     &format!("Laros has no `{word}`"),
                     &format!("Write a function, like function {like} {{ … }}."),
                 )

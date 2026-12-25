@@ -58,7 +58,8 @@ fn html_name(name: &str) -> String {
     name[..end].to_ascii_lowercase() + &name[end..]
 }
 
-/// An `@{ }` in markup holds a value. One left open, or whose code broke, has had its error.
+/// An `@{ }` in markup holds a value. One left open, or whose code broke, has had its error. In one that
+/// starts with a string's `${`, the sign is told first.
 fn validate_insertion_value(insertion: &ast::InsertionExpr, errors: &mut Errors<'_>) {
     let node = insertion.syntax();
     let in_markup = node.parent().is_some_and(|parent| {
@@ -72,6 +73,9 @@ fn validate_insertion_value(insertion: &ast::InsertionExpr, errors: &mut Errors<
         && token_of(node, SyntaxKind::R_BRACE).is_some()
     {
         errors.push(Code::S125, node.text_range(), []);
+        if token_of(node, SyntaxKind::AT_BRACE).is_some_and(|sign| sign.text() == "${") {
+            errors.repeat_last();
+        }
     }
 }
 

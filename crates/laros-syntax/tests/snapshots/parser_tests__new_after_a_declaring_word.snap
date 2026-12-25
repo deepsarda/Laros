@@ -2,12 +2,16 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (77 bytes, trailing-lf) ===
+=== SOURCE (105 bytes, trailing-lf) ===
 const s = new Set(xs)
-const m = new Map<string, number>()
-let d = new Date()
+const s =
+  new Set(xs)
+const m =
+  new Map<string, number>()
+let d =
+  new Date()
 === OUTPUT ===
-SOURCE_FILE@0..77
+SOURCE_FILE@0..105
   VALUE_DECL@0..21
     ERROR@0..5
       NAME@0..5 "const"
@@ -29,61 +33,87 @@ SOURCE_FILE@0..77
             NAME@18..20 "xs"
         R_PAREN@20..21 ")"
   NEWLINE@21..22 "\n"
-  VALUE_DECL@22..57
+  VALUE_DECL@22..45
     ERROR@22..27
       NAME@22..27 "const"
     WHITESPACE@27..28 " "
     NAME_DEF@28..29
-      NAME@28..29 "m"
+      NAME@28..29 "s"
     WHITESPACE@29..30 " "
     EQ@30..31 "="
-    WHITESPACE@31..32 " "
-    CALL_EXPR@32..57
-      ERROR@32..39
-        NAME@32..35 "new"
-        WHITESPACE@35..36 " "
-        NAME@36..39 "Map"
-      TYPE_ARG_LIST@39..55
-        LT@39..40 "<"
-        NAME_TYPE@40..46
-          KW_STRING@40..46 "string"
-        COMMA@46..47 ","
-        WHITESPACE@47..48 " "
-        NAME_TYPE@48..54
-          KW_NUMBER@48..54 "number"
-        GT@54..55 ">"
-      ARG_LIST@55..57
-        L_PAREN@55..56 "("
-        R_PAREN@56..57 ")"
-  NEWLINE@57..58 "\n"
-  VALUE_DECL@58..76
-    ERROR@58..61
-      NAME@58..61 "let"
-    WHITESPACE@61..62 " "
-    NAME_DEF@62..63
-      NAME@62..63 "d"
-    WHITESPACE@63..64 " "
-    EQ@64..65 "="
-    WHITESPACE@65..66 " "
-    CALL_EXPR@66..76
-      ERROR@66..74
-        NAME@66..69 "new"
-        WHITESPACE@69..70 " "
-        NAME@70..74 "Date"
-      ARG_LIST@74..76
-        L_PAREN@74..75 "("
-        R_PAREN@75..76 ")"
-  NEWLINE@76..77 "\n"
+    NEWLINE@31..32 "\n"
+    WHITESPACE@32..34 "  "
+    CALL_EXPR@34..45
+      ERROR@34..41
+        NAME@34..37 "new"
+        WHITESPACE@37..38 " "
+        NAME@38..41 "Set"
+      ARG_LIST@41..45
+        L_PAREN@41..42 "("
+        ARG@42..44
+          PATH_EXPR@42..44
+            NAME@42..44 "xs"
+        R_PAREN@44..45 ")"
+  NEWLINE@45..46 "\n"
+  VALUE_DECL@46..83
+    ERROR@46..51
+      NAME@46..51 "const"
+    WHITESPACE@51..52 " "
+    NAME_DEF@52..53
+      NAME@52..53 "m"
+    WHITESPACE@53..54 " "
+    EQ@54..55 "="
+    NEWLINE@55..56 "\n"
+    WHITESPACE@56..58 "  "
+    CALL_EXPR@58..83
+      ERROR@58..65
+        NAME@58..61 "new"
+        WHITESPACE@61..62 " "
+        NAME@62..65 "Map"
+      TYPE_ARG_LIST@65..81
+        LT@65..66 "<"
+        NAME_TYPE@66..72
+          KW_STRING@66..72 "string"
+        COMMA@72..73 ","
+        WHITESPACE@73..74 " "
+        NAME_TYPE@74..80
+          KW_NUMBER@74..80 "number"
+        GT@80..81 ">"
+      ARG_LIST@81..83
+        L_PAREN@81..82 "("
+        R_PAREN@82..83 ")"
+  NEWLINE@83..84 "\n"
+  VALUE_DECL@84..104
+    ERROR@84..87
+      NAME@84..87 "let"
+    WHITESPACE@87..88 " "
+    NAME_DEF@88..89
+      NAME@88..89 "d"
+    WHITESPACE@89..90 " "
+    EQ@90..91 "="
+    NEWLINE@91..92 "\n"
+    WHITESPACE@92..94 "  "
+    CALL_EXPR@94..104
+      ERROR@94..102
+        NAME@94..97 "new"
+        WHITESPACE@97..98 " "
+        NAME@98..102 "Date"
+      ARG_LIST@102..104
+        L_PAREN@102..103 "("
+        R_PAREN@103..104 ")"
+  NEWLINE@104..105 "\n"
 === DIAGNOSTICS ===
 S156@0..5 "const": Laros has no `const`
     fix: Write a type, like … s.
-S149@10..13 "new": Laros has no `new`
-    fix: Write `Set.from(xs)` instead.
 S156@22..27 "const": Laros has no `const`
+    fix: Write a type, like … s.
+S149@34..37 "new": Laros has no `new`
+    fix: Write `Set.from(xs)` instead.
+S156@46..51 "const": Laros has no `const`
     fix: Write a type, like … m.
-S149@32..35 "new": Laros has no `new`
+S149@58..61 "new": Laros has no `new`
     fix: Write `{}` instead.
-S156@58..61 "let": Laros has no `let`
+S156@84..87 "let": Laros has no `let`
     fix: Write a type, like mut … d.
-S149@66..69 "new": Laros has no `new`
+S149@94..97 "new": Laros has no `new`
     fix: Use `time.now()` and the date types.

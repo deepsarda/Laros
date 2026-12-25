@@ -3,11 +3,11 @@
 //! rule 5).
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, nearest_name};
+use laros_diagnostics::{Arg, Code, NoteId, nearest_name};
 
 use crate::SyntaxKind;
 use crate::lexer::{Mode, range_usize, tag_name_len};
-use crate::parser::{Parser, expected_found, quoted, token};
+use crate::parser::{Parser, expected_found, note, quoted, token};
 
 use super::is_void_element;
 use super::tag::{StartTag, TagEnd, bump_tag_name, one_name, take_tag_comment};
@@ -305,15 +305,19 @@ fn recover_end_tag(p: &mut Parser<'_>, around: Mode) {
     }
 }
 
-/// `S020`, "expected `>`", at `range`, or, where the text ends there, at its end. `junk` is
-/// whether what stands there is extra, to be removed.
+/// `S020`, "expected `>`", where `range` stands instead: at that, if it's `junk`, to be removed, and
+/// otherwise where the `>` [is missing](Parser::place_of_missing).
 fn report_missing_gt(p: &mut Parser<'_>, range: TextRange, junk: bool) {
-    let found = if range.is_empty() {
+    let found = if !junk && p.current_break_before() && !p.at_text_end() {
+        note(NoteId::ALineBreak)
+    } else if range.is_empty() {
         p.found()
     } else {
         quoted(p.quote(range))
     };
-    p.error_at(Code::S020, range, expected_found(token(">"), found, junk));
+    let place = if junk { range } else { p.place_of_missing() };
+    let args = expected_found(token(">"), found, junk);
+    p.error_said_at(Code::S020, range, place, args);
 }
 
 /// Whether the cursor, in code, stands at what may follow an element there: the end of its line

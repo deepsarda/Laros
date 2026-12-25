@@ -1,0 +1,85 @@
+//! Choosing which of a file's errors people see: one for a line (docs/errors.md → One error for a line).
+//!
+//! Each stage hands over every mistake it finds, and here alone one is left out because another says
+//! it. So a mistake is never found without an error: **where something was found, something is shown.**
+
+use std::cmp::Reverse;
+use std::collections::BTreeMap;
+
+use laros_base::TextRange;
+
+use crate::{Arg, Diagnostic, LineMap};
+
+/// Which error of a line is shown: one of the first kind that it has.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Rank {
+    /// The code isn't written as Laros is.
+    Writing,
+    /// What the code means, like a name that nothing declares. It may only follow from how it's written.
+    Meaning,
+}
+
+impl Rank {
+    fn of(error: &Diagnostic) -> Self {
+        // `lambda v: v + 1` is another language's, though only the name lookup finds the word.
+        let is_from_the_words = matches!(*error.args, [Arg::Word(..)]);
+        if is_from_the_words || error.code.as_str().starts_with('S') {
+            Self::Writing
+        } else {
+            Self::Meaning
+        }
+    }
+}
+
+/// The errors of one file to show, of all that were `found` in it, in the order of its lines. `range`
+/// gives the text that one is about, and `lines` are the file's.
+///
+/// - **A line has one**, of those that start there. How the code is written comes before what it means.
+///   Then it's the one that starts first, with something missing before what follows it, then the
+///   longest, then the one found first.
+/// - **An error about how the code is written stands for what's inside its text**, on the lines below too.
+///   One about what the code means, like an unknown name, stands for nothing: not for how that text is
+///   written, and not for another name in it.
+/// - **One that [repeats](Diagnostic::repeats) another** is shown only where nothing else was found.
+/// - **One about no text**, like a file's name, is always shown, before the others.
+#[must_use]
+pub fn one_per_line(
+    found: Vec<Diagnostic>,
+    range: impl Fn(&Diagnostic) -> Option<TextRange>,
+    lines: &LineMap,
+) -> Vec<Diagnostic> {
+    let all_repeat = found.iter().all(|error| error.repeats);
+    let mut shown = Vec::new();
+    let mut placed = Vec::new();
+    for error in found {
+        match range(&error) {
+            None => shown.push(error),
+            Some(_) if error.repeats && !all_repeat => {}
+            Some(range) => placed.push((Rank::of(&error), range, error)),
+        }
+    }
+    placed.sort_by_key(|&(rank, range, _)| {
+        (rank, range.start(), !range.is_empty(), Reverse(range.end()))
+    });
+    // The text of those that are inside no other: each ends after the one before, and starts no earlier.
+    let mut outer: Vec<TextRange> = Vec::new();
+    let mut of_line = BTreeMap::new();
+    for (rank, range, error) in placed {
+        let before = outer.partition_point(|text| text.start() <= range.start());
+        if before > 0 && is_inside(range, outer[before - 1]) {
+            continue;
+        }
+        if rank == Rank::Writing {
+            outer.push(range);
+        }
+        let (line, _) = lines.to_code_point_1based(range.start());
+        of_line.entry(line).or_insert(error);
+    }
+    shown.extend(of_line.into_values());
+    shown
+}
+
+/// Whether `range` lies in the text of an error, `outer`. What's missing right behind that doesn't.
+fn is_inside(range: TextRange, outer: TextRange) -> bool {
+    outer.contains_range(range) && range.start() < outer.end()
+}

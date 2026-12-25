@@ -228,8 +228,10 @@ fn the_tree_of_ternaries_after_type_tests() {
         "c = x is List<Todo>\n",
         "  ? 1\n",
         "  : 2\n",
-        "d = x is null ? 1 : 2\n",
-        "e = x is not Admin ? 1 : 2\n",
+        "d = x is null\n",
+        "  ? 1 : 2\n",
+        "e = x is not Admin\n",
+        "  ? 1 : 2\n",
         "x is Admin ? save() : stop()\n",
         "f = if (x is Admin) 1 else 2\n",
     );

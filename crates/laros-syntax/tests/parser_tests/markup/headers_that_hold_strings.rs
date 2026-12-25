@@ -71,7 +71,7 @@ fn a_loop_in_markup_over_a_value_with_a_string_is_one_error_that_keeps_the_strin
                 let right = format!("@for ({})", right.replace('X', string));
                 let written = format!("@for ({header})");
                 wrong.extend(differs(place, &written, &right, |start| {
-                    no_loop(start + "@for (".len(), &header, &written, &right)
+                    no_loop(start, &written, &written, &right)
                 }));
             }
         }

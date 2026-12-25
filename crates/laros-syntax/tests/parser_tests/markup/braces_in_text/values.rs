@@ -58,8 +58,9 @@ fn a_dollar_sign_right_before_the_braces_leaves_no_quick_fix() {
     ]);
 }
 
+/// Their line shows the first, and the next one once that's mended.
 #[test]
-fn several_names_on_one_line_are_an_error_each() {
+fn several_names_on_one_line_are_a_mistake_each() {
     assert_in_every_place(&[
         fixed(
             "«{first}» «{last}»",

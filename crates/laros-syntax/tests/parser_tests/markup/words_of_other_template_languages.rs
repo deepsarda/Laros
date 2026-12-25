@@ -180,7 +180,7 @@ fn a_switch_is_one_error_whatever_its_cases_hold() {
 
 #[test]
 fn a_mistake_inside_the_block_of_such_a_word_is_reported_too() {
-    let block = "{ <p>@{a b}</p> }";
+    let block = "{\n  <p>@{a b}</p>\n}";
     let in_the_block = |start: usize| {
         diag(
             Code::S067,

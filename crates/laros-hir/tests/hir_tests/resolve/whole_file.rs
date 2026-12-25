@@ -16,7 +16,7 @@ use laros_hir::{
 };
 use laros_syntax::{SyntaxNode, parse_file};
 
-use crate::{fp, syntax_range};
+use crate::{fp, shown_errors, syntax_range};
 
 /// One error: its code, its place as `line:column`, the text it's at, its message and its fix.
 /// A place the message names is printed as `line:column` too.
@@ -119,7 +119,8 @@ pub(crate) fn resolve_whole_file(path: &str, src: &str) -> WholeFile {
         }
     }
 
-    let syntax_errors = parsed.errors().iter().map(|d| {
+    let shown = shown_errors(&parsed);
+    let syntax_errors = shown.iter().map(|d| {
         let range = syntax_range(d);
         let found = Found {
             code: d.code,

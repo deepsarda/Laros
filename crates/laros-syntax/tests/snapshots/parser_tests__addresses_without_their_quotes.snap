@@ -2,11 +2,12 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (416 bytes, trailing-lf) ===
+=== SOURCE (447 bytes, trailing-lf) ===
 string home = https://example.com/a
 
 function string go(string s = http://localhost:3000) {
-  List<string> all = [https://example.com/b,https://example.com/c_(d)]
+  List<string> all = [https://example.com/b,https://example.com/c_(d),
+    https://example.com/k_(l)]
   f(all, url: https://example.com/e); g()
   Map<string, number> hosts = { http://localhost:4000: 1 }
   return match (s) {
@@ -19,7 +20,7 @@ component C() {
   <p title=@{https://example.com/h}>https://example.com/i</p>
 }
 === OUTPUT ===
-SOURCE_FILE@0..416
+SOURCE_FILE@0..447
   VALUE_DECL@0..35
     NAME_TYPE@0..6
       KW_STRING@0..6 "string"
@@ -33,7 +34,7 @@ SOURCE_FILE@0..416
       BAD_STRING@14..35 "https://example.com/a"
   NEWLINE@35..36 "\n"
   NEWLINE@36..37 "\n"
-  FUNCTION_DECL@37..334
+  FUNCTION_DECL@37..365
     KW_FUNCTION@37..45 "function"
     WHITESPACE@45..46 " "
     NAME_TYPE@46..52
@@ -56,11 +57,11 @@ SOURCE_FILE@0..416
           BAD_STRING@67..88 "http://localhost:3000"
       R_PAREN@88..89 ")"
     WHITESPACE@89..90 " "
-    BLOCK@90..334
+    BLOCK@90..365
       L_BRACE@90..91 "{"
       NEWLINE@91..92 "\n"
       WHITESPACE@92..94 "  "
-      VALUE_DECL@94..162
+      VALUE_DECL@94..193
         NAME_TYPE@94..106
           NAME@94..98 "List"
           TYPE_ARG_LIST@98..106
@@ -74,159 +75,164 @@ SOURCE_FILE@0..416
         WHITESPACE@110..111 " "
         EQ@111..112 "="
         WHITESPACE@112..113 " "
-        LIST_EXPR@113..162
+        LIST_EXPR@113..193
           L_BRACKET@113..114 "["
           STRING_EXPR@114..135
             BAD_STRING@114..135 "https://example.com/b"
           COMMA@135..136 ","
           STRING_EXPR@136..161
             BAD_STRING@136..161 "https://example.com/c_(d)"
-          R_BRACKET@161..162 "]"
-      NEWLINE@162..163 "\n"
-      WHITESPACE@163..165 "  "
-      EXPR_STMT@165..199
-        CALL_EXPR@165..199
-          PATH_EXPR@165..166
-            NAME@165..166 "f"
-          ARG_LIST@166..199
-            L_PAREN@166..167 "("
-            ARG@167..170
-              PATH_EXPR@167..170
-                NAME@167..170 "all"
-            COMMA@170..171 ","
-            WHITESPACE@171..172 " "
-            ARG@172..198
-              NAME_REF@172..175
-                NAME@172..175 "url"
-              COLON@175..176 ":"
-              WHITESPACE@176..177 " "
-              STRING_EXPR@177..198
-                BAD_STRING@177..198 "https://example.com/e"
-            R_PAREN@198..199 ")"
-      SEMI@199..200 ";"
-      WHITESPACE@200..201 " "
-      EXPR_STMT@201..204
-        CALL_EXPR@201..204
-          PATH_EXPR@201..202
-            NAME@201..202 "g"
-          ARG_LIST@202..204
-            L_PAREN@202..203 "("
-            R_PAREN@203..204 ")"
-      NEWLINE@204..205 "\n"
-      WHITESPACE@205..207 "  "
-      VALUE_DECL@207..263
-        NAME_TYPE@207..226
-          NAME@207..210 "Map"
-          TYPE_ARG_LIST@210..226
-            LT@210..211 "<"
-            NAME_TYPE@211..217
-              KW_STRING@211..217 "string"
-            COMMA@217..218 ","
-            WHITESPACE@218..219 " "
-            NAME_TYPE@219..225
-              KW_NUMBER@219..225 "number"
-            GT@225..226 ">"
-        WHITESPACE@226..227 " "
-        NAME_DEF@227..232
-          NAME@227..232 "hosts"
-        WHITESPACE@232..233 " "
-        EQ@233..234 "="
-        WHITESPACE@234..235 " "
-        MAP_EXPR@235..263
-          L_BRACE@235..236 "{"
-          WHITESPACE@236..237 " "
-          MAP_ENTRY@237..261
-            STRING_EXPR@237..258
-              BAD_STRING@237..258 "http://localhost:4000"
-            COLON@258..259 ":"
-            WHITESPACE@259..260 " "
-            LITERAL_EXPR@260..261
-              NUMBER@260..261 "1"
-          WHITESPACE@261..262 " "
-          R_BRACE@262..263 "}"
-      NEWLINE@263..264 "\n"
-      WHITESPACE@264..266 "  "
-      RETURN_STMT@266..332
-        KW_RETURN@266..272 "return"
-        WHITESPACE@272..273 " "
-        MATCH_EXPR@273..332
-          KW_MATCH@273..278 "match"
-          WHITESPACE@278..279 " "
-          L_PAREN@279..280 "("
-          PATH_EXPR@280..281
-            NAME@280..281 "s"
-          R_PAREN@281..282 ")"
-          WHITESPACE@282..283 " "
-          L_BRACE@283..284 "{"
-          NEWLINE@284..285 "\n"
-          WHITESPACE@285..289 "    "
-          MATCH_ARM@289..317
-            LITERAL_PAT@289..310
-              STRING_EXPR@289..310
-                BAD_STRING@289..310 "https://example.com/f"
-            WHITESPACE@310..311 " "
-            FAT_ARROW@311..313 "=>"
-            WHITESPACE@313..314 " "
-            STRING_EXPR@314..317
-              STRING_OPEN@314..315 "\""
-              STRING_TEXT@315..316 "a"
-              STRING_CLOSE@316..317 "\""
-          NEWLINE@317..318 "\n"
-          WHITESPACE@318..322 "    "
-          MATCH_ARM@322..328
-            WILDCARD_PAT@322..323
-              UNDERSCORE@322..323 "_"
-            WHITESPACE@323..324 " "
-            FAT_ARROW@324..326 "=>"
-            WHITESPACE@326..327 " "
-            PATH_EXPR@327..328
-              NAME@327..328 "s"
-          NEWLINE@328..329 "\n"
-          WHITESPACE@329..331 "  "
-          R_BRACE@331..332 "}"
-      NEWLINE@332..333 "\n"
-      R_BRACE@333..334 "}"
-  NEWLINE@334..335 "\n"
-  NEWLINE@335..336 "\n"
-  COMPONENT_DECL@336..415
-    NAME@336..345 "component"
-    WHITESPACE@345..346 " "
-    NAME_DEF@346..347
-      NAME@346..347 "C"
-    PARAM_LIST@347..349
-      L_PAREN@347..348 "("
-      R_PAREN@348..349 ")"
-    WHITESPACE@349..350 " "
-    BLOCK@350..415
-      L_BRACE@350..351 "{"
-      NEWLINE@351..352 "\n"
-      WHITESPACE@352..354 "  "
-      EXPR_STMT@354..413
-        ELEMENT@354..413
-          START_TAG@354..388
-            LT@354..355 "<"
-            TAG_NAME@355..356 "p"
-            WHITESPACE@356..357 " "
-            TAG_ATTRIBUTE@357..387
-              ATTR_NAME@357..362 "title"
-              EQ@362..363 "="
-              ATTR_VALUE_HOLE@363..387
-                INSERTION_EXPR@363..387
-                  AT_BRACE@363..365 "@{"
-                  EXPR_STMT@365..386
-                    STRING_EXPR@365..386
-                      BAD_STRING@365..386 "https://example.com/h"
-                  R_BRACE@386..387 "}"
-            GT@387..388 ">"
-          CONTENT@388..409
-            MARKUP_TEXT@388..409 "https://example.com/i"
-          END_TAG@409..413
-            LT_SLASH@409..411 "</"
-            TAG_NAME@411..412 "p"
-            GT@412..413 ">"
-      NEWLINE@413..414 "\n"
-      R_BRACE@414..415 "}"
-  NEWLINE@415..416 "\n"
+          COMMA@161..162 ","
+          NEWLINE@162..163 "\n"
+          WHITESPACE@163..167 "    "
+          STRING_EXPR@167..192
+            BAD_STRING@167..192 "https://example.com/k_(l)"
+          R_BRACKET@192..193 "]"
+      NEWLINE@193..194 "\n"
+      WHITESPACE@194..196 "  "
+      EXPR_STMT@196..230
+        CALL_EXPR@196..230
+          PATH_EXPR@196..197
+            NAME@196..197 "f"
+          ARG_LIST@197..230
+            L_PAREN@197..198 "("
+            ARG@198..201
+              PATH_EXPR@198..201
+                NAME@198..201 "all"
+            COMMA@201..202 ","
+            WHITESPACE@202..203 " "
+            ARG@203..229
+              NAME_REF@203..206
+                NAME@203..206 "url"
+              COLON@206..207 ":"
+              WHITESPACE@207..208 " "
+              STRING_EXPR@208..229
+                BAD_STRING@208..229 "https://example.com/e"
+            R_PAREN@229..230 ")"
+      SEMI@230..231 ";"
+      WHITESPACE@231..232 " "
+      EXPR_STMT@232..235
+        CALL_EXPR@232..235
+          PATH_EXPR@232..233
+            NAME@232..233 "g"
+          ARG_LIST@233..235
+            L_PAREN@233..234 "("
+            R_PAREN@234..235 ")"
+      NEWLINE@235..236 "\n"
+      WHITESPACE@236..238 "  "
+      VALUE_DECL@238..294
+        NAME_TYPE@238..257
+          NAME@238..241 "Map"
+          TYPE_ARG_LIST@241..257
+            LT@241..242 "<"
+            NAME_TYPE@242..248
+              KW_STRING@242..248 "string"
+            COMMA@248..249 ","
+            WHITESPACE@249..250 " "
+            NAME_TYPE@250..256
+              KW_NUMBER@250..256 "number"
+            GT@256..257 ">"
+        WHITESPACE@257..258 " "
+        NAME_DEF@258..263
+          NAME@258..263 "hosts"
+        WHITESPACE@263..264 " "
+        EQ@264..265 "="
+        WHITESPACE@265..266 " "
+        MAP_EXPR@266..294
+          L_BRACE@266..267 "{"
+          WHITESPACE@267..268 " "
+          MAP_ENTRY@268..292
+            STRING_EXPR@268..289
+              BAD_STRING@268..289 "http://localhost:4000"
+            COLON@289..290 ":"
+            WHITESPACE@290..291 " "
+            LITERAL_EXPR@291..292
+              NUMBER@291..292 "1"
+          WHITESPACE@292..293 " "
+          R_BRACE@293..294 "}"
+      NEWLINE@294..295 "\n"
+      WHITESPACE@295..297 "  "
+      RETURN_STMT@297..363
+        KW_RETURN@297..303 "return"
+        WHITESPACE@303..304 " "
+        MATCH_EXPR@304..363
+          KW_MATCH@304..309 "match"
+          WHITESPACE@309..310 " "
+          L_PAREN@310..311 "("
+          PATH_EXPR@311..312
+            NAME@311..312 "s"
+          R_PAREN@312..313 ")"
+          WHITESPACE@313..314 " "
+          L_BRACE@314..315 "{"
+          NEWLINE@315..316 "\n"
+          WHITESPACE@316..320 "    "
+          MATCH_ARM@320..348
+            LITERAL_PAT@320..341
+              STRING_EXPR@320..341
+                BAD_STRING@320..341 "https://example.com/f"
+            WHITESPACE@341..342 " "
+            FAT_ARROW@342..344 "=>"
+            WHITESPACE@344..345 " "
+            STRING_EXPR@345..348
+              STRING_OPEN@345..346 "\""
+              STRING_TEXT@346..347 "a"
+              STRING_CLOSE@347..348 "\""
+          NEWLINE@348..349 "\n"
+          WHITESPACE@349..353 "    "
+          MATCH_ARM@353..359
+            WILDCARD_PAT@353..354
+              UNDERSCORE@353..354 "_"
+            WHITESPACE@354..355 " "
+            FAT_ARROW@355..357 "=>"
+            WHITESPACE@357..358 " "
+            PATH_EXPR@358..359
+              NAME@358..359 "s"
+          NEWLINE@359..360 "\n"
+          WHITESPACE@360..362 "  "
+          R_BRACE@362..363 "}"
+      NEWLINE@363..364 "\n"
+      R_BRACE@364..365 "}"
+  NEWLINE@365..366 "\n"
+  NEWLINE@366..367 "\n"
+  COMPONENT_DECL@367..446
+    NAME@367..376 "component"
+    WHITESPACE@376..377 " "
+    NAME_DEF@377..378
+      NAME@377..378 "C"
+    PARAM_LIST@378..380
+      L_PAREN@378..379 "("
+      R_PAREN@379..380 ")"
+    WHITESPACE@380..381 " "
+    BLOCK@381..446
+      L_BRACE@381..382 "{"
+      NEWLINE@382..383 "\n"
+      WHITESPACE@383..385 "  "
+      EXPR_STMT@385..444
+        ELEMENT@385..444
+          START_TAG@385..419
+            LT@385..386 "<"
+            TAG_NAME@386..387 "p"
+            WHITESPACE@387..388 " "
+            TAG_ATTRIBUTE@388..418
+              ATTR_NAME@388..393 "title"
+              EQ@393..394 "="
+              ATTR_VALUE_HOLE@394..418
+                INSERTION_EXPR@394..418
+                  AT_BRACE@394..396 "@{"
+                  EXPR_STMT@396..417
+                    STRING_EXPR@396..417
+                      BAD_STRING@396..417 "https://example.com/h"
+                  R_BRACE@417..418 "}"
+            GT@418..419 ">"
+          CONTENT@419..440
+            MARKUP_TEXT@419..440 "https://example.com/i"
+          END_TAG@440..444
+            LT_SLASH@440..442 "</"
+            TAG_NAME@442..443 "p"
+            GT@443..444 ">"
+      NEWLINE@444..445 "\n"
+      R_BRACE@445..446 "}"
+  NEWLINE@446..447 "\n"
 === DIAGNOSTICS ===
 S183@14..35 "https://example.com/a": `https://example.com/a` is a text, and its quotes are missing
     fix: Write "https://example.com/a".
@@ -234,13 +240,13 @@ S183@67..88 "http://localhost:3000": `http://localhost:3000` is a text, and its 
     fix: Write "http://localhost:3000".
 S183@114..135 "https://example.com/b": `https://example.com/b` is a text, and its quotes are missing
     fix: Write "https://example.com/b".
-S183@136..161 "https://example.com/c_(d)": `https://example.com/c_(d)` is a text, and its quotes are missing
-    fix: Write "https://example.com/c_(d)".
-S183@177..198 "https://example.com/e": `https://example.com/e` is a text, and its quotes are missing
+S183@167..192 "https://example.com/k_(l)": `https://example.com/k_(l)` is a text, and its quotes are missing
+    fix: Write "https://example.com/k_(l)".
+S183@208..229 "https://example.com/e": `https://example.com/e` is a text, and its quotes are missing
     fix: Write "https://example.com/e".
-S183@237..258 "http://localhost:4000": `http://localhost:4000` is a text, and its quotes are missing
+S183@268..289 "http://localhost:4000": `http://localhost:4000` is a text, and its quotes are missing
     fix: Write "http://localhost:4000".
-S183@289..310 "https://example.com/f": `https://example.com/f` is a text, and its quotes are missing
+S183@320..341 "https://example.com/f": `https://example.com/f` is a text, and its quotes are missing
     fix: Write "https://example.com/f".
-S183@365..386 "https://example.com/h": `https://example.com/h` is a text, and its quotes are missing
+S183@396..417 "https://example.com/h": `https://example.com/h` is a text, and its quotes are missing
     fix: Write "https://example.com/h".

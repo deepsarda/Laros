@@ -88,9 +88,6 @@ pub(crate) struct Ctx {
     after_response: bool,
     /// The header of the innermost loop around the cursor in that body.
     loop_header: Option<TextRange>,
-    /// The cursor is in text whose one error is already reported: what the grammar finds
-    /// wrong in it is part of that one mistake, found and not reported again.
-    quiet: bool,
 }
 
 impl Ctx {
@@ -167,20 +164,6 @@ impl Ctx {
             union_member: Some(depth),
             ..self
         }
-    }
-
-    /// In text whose one error is already reported (Compiler → The front end → The parser →
-    /// Recovery, rule 1).
-    pub(crate) const fn quiet(self) -> Self {
-        Self {
-            quiet: true,
-            ..self
-        }
-    }
-
-    /// Whether the cursor is in text whose one error is already reported.
-    pub(crate) const fn is_quiet(self) -> bool {
-        self.quiet
     }
 
     /// In the code of an `@{ }` in markup, which `closing_tags` end.

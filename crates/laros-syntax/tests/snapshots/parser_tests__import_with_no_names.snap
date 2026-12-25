@@ -35,5 +35,5 @@ SOURCE_FILE@0..40
     R_BRACE@38..39 "}"
   NEWLINE@39..40 "\n"
 === DIAGNOSTICS ===
-S020@7..11 "from": expected an imported name, found `from`
+S020@6..6 "": expected an imported name, found `from`
     fix: Add an imported name here.

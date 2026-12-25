@@ -12,6 +12,7 @@ use std::panic::catch_unwind;
 use laros_diagnostics::Code;
 use laros_syntax::foreign_type;
 
+use super::missing_before;
 use crate::around::assert_none;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
@@ -271,17 +272,6 @@ fn a_type_whose_arguments_are_closed_has_no_error_in_the_same_places() {
     }
 }
 
-/// The error at the first `found` of the input, where `expected` goes.
-fn expected(input: &str, expected: &str, found: &str, add: &str) -> Diag {
-    diag(
-        Code::S020,
-        at(input, found, 0),
-        found,
-        &format!("expected {expected}, found `{found}`"),
-        &format!("Add {add} here."),
-    )
-}
-
 /// The error over the `nth` `bracket` of the input, and what closes it.
 fn never_closed(input: &str, bracket: &str, nth: usize, close: &str) -> Diag {
     diag(
@@ -293,8 +283,8 @@ fn never_closed(input: &str, bracket: &str, nth: usize, close: &str) -> Diag {
     )
 }
 
-/// The text that crashed the parser. ONE ERROR FOR A LINE: once that's built, only one of these is
-/// shown.
+/// The text that crashed the parser, on one line, which shows its first error, and with each of its
+/// mistakes on a line of its own.
 #[test]
 fn the_tree_of_a_record_with_no_name_whose_fields_type_is_left_open() {
     let input = "record{str<p l(";
@@ -302,26 +292,30 @@ fn the_tree_of_a_record_with_no_name_whose_fields_type_is_left_open() {
         "record_with_no_name_and_a_type_left_open",
         Entry::File,
         input,
+        &[missing_before(input, "a name", "{", 0)],
+    );
+    let input = "record\n{\n  str<p l\n  (";
+    assert_parse(
+        "record_with_no_name_and_a_type_left_open_over_lines",
+        Entry::File,
+        input,
         &[
-            expected(input, "a name", "{", "a name"),
+            missing_before(input, "a name", "{", 0),
             never_closed(input, "{", 0, "`}`"),
-            expected(input, "`,` or `>`", "l", "`,` or `>`"),
+            missing_before(input, "`,` or `>`", "l", 0),
             never_closed(input, "(", 0, "`)`"),
         ],
     );
 }
 
 #[test]
-fn type_arguments_left_open_or_empty_are_one_error_where_the_next_part_stands() {
+fn type_arguments_left_open_or_empty_are_one_error_behind_what_they_have() {
     let open = "function void f(Array<str a) { g() }\n";
-    let a = at(open, " a)", 0).start + 1;
-    let at_name = Diag {
-        at: a..a + 1,
-        ..expected(open, "`,` or `>`", "a", "`,` or `>`")
-    };
-    assert_eq!(check(Entry::File, open).diags, [at_name]);
+    let before_a = open[..at(open, " a)", 0).start].matches('a').count();
+    let no_close = missing_before(open, "`,` or `>`", "a", before_a);
+    assert_eq!(check(Entry::File, open).diags, [no_close]);
 
     let empty = "record R { Array<> a }\n";
-    let at_close = expected(empty, "a type", ">", "a type");
-    assert_eq!(check(Entry::File, empty).diags, [at_close]);
+    let no_type = missing_before(empty, "a type", ">", 0);
+    assert_eq!(check(Entry::File, empty).diags, [no_type]);
 }

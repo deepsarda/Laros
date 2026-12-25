@@ -74,11 +74,5 @@ SOURCE_FILE@0..73
 === DIAGNOSTICS ===
 S046@14..16 "${": this `${` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.
-S003@19..26 "/* c */": `/*` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike
-    fix: Put the text between <!-- and -->. `laros fix` does this.
-    safe: "<!-- c -->"
-S003@52..59 "/* d */": `/*` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike
-    fix: Put the text between <!-- and -->. `laros fix` does this.
-    safe: "<!-- d -->"
-S020@65..66 "\"": expected `}`, found `"`
-    fix: Add `}` here.
+S046@47..49 "${": this `${` isn't closed on its line
+    fix: Put the expression on one line, or compute it into a constant first.

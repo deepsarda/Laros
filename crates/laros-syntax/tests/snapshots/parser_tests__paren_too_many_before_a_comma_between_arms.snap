@@ -2,18 +2,19 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (45 bytes, trailing-lf) ===
-x = match (s) { A => f(1)), _ => g() }
+=== SOURCE (48 bytes, trailing-lf) ===
+x = match (s) { A => f(1))
+  , _ => g() }
 y = 2
 === OUTPUT ===
-SOURCE_FILE@0..45
-  ASSIGN_STMT@0..38
+SOURCE_FILE@0..48
+  ASSIGN_STMT@0..41
     PATH_EXPR@0..1
       NAME@0..1 "x"
     WHITESPACE@1..2 " "
     EQ@2..3 "="
     WHITESPACE@3..4 " "
-    MATCH_EXPR@4..38
+    MATCH_EXPR@4..41
       KW_MATCH@4..9 "match"
       WHITESPACE@9..10 " "
       L_PAREN@10..11 "("
@@ -40,35 +41,37 @@ SOURCE_FILE@0..45
             R_PAREN@24..25 ")"
       ERROR@25..26
         R_PAREN@25..26 ")"
-      ERROR@26..27
-        COMMA@26..27 ","
-      WHITESPACE@27..28 " "
-      MATCH_ARM@28..36
-        WILDCARD_PAT@28..29
-          UNDERSCORE@28..29 "_"
-        WHITESPACE@29..30 " "
-        FAT_ARROW@30..32 "=>"
+      NEWLINE@26..27 "\n"
+      WHITESPACE@27..29 "  "
+      ERROR@29..30
+        COMMA@29..30 ","
+      WHITESPACE@30..31 " "
+      MATCH_ARM@31..39
+        WILDCARD_PAT@31..32
+          UNDERSCORE@31..32 "_"
         WHITESPACE@32..33 " "
-        CALL_EXPR@33..36
-          PATH_EXPR@33..34
-            NAME@33..34 "g"
-          ARG_LIST@34..36
-            L_PAREN@34..35 "("
-            R_PAREN@35..36 ")"
-      WHITESPACE@36..37 " "
-      R_BRACE@37..38 "}"
-  NEWLINE@38..39 "\n"
-  ASSIGN_STMT@39..44
-    PATH_EXPR@39..40
-      NAME@39..40 "y"
-    WHITESPACE@40..41 " "
-    EQ@41..42 "="
-    WHITESPACE@42..43 " "
-    LITERAL_EXPR@43..44
-      NUMBER@43..44 "2"
-  NEWLINE@44..45 "\n"
+        FAT_ARROW@33..35 "=>"
+        WHITESPACE@35..36 " "
+        CALL_EXPR@36..39
+          PATH_EXPR@36..37
+            NAME@36..37 "g"
+          ARG_LIST@37..39
+            L_PAREN@37..38 "("
+            R_PAREN@38..39 ")"
+      WHITESPACE@39..40 " "
+      R_BRACE@40..41 "}"
+  NEWLINE@41..42 "\n"
+  ASSIGN_STMT@42..47
+    PATH_EXPR@42..43
+      NAME@42..43 "y"
+    WHITESPACE@43..44 " "
+    EQ@44..45 "="
+    WHITESPACE@45..46 " "
+    LITERAL_EXPR@46..47
+      NUMBER@46..47 "2"
+  NEWLINE@47..48 "\n"
 === DIAGNOSTICS ===
 S022@25..26 ")": this `)` closes nothing: no `(` is open here
     fix: Remove it, or add the `(` it was meant to close.
-S071@26..27 ",": a comma can't stand between `match` arms: arms are items on lines
+S071@29..30 ",": a comma can't stand between `match` arms: arms are items on lines
     fix: Remove the `,` and put the next arm on a line of its own, or write `;` in its place.

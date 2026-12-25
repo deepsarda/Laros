@@ -2,15 +2,19 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (140 bytes, trailing-lf) ===
-x = new Foo ? 1 : 2
-x = new Foo<string?> ? 1 : 2
-x = new Foo(1).a ? 1 : 2
-x = new Todo { title: "b" }.done ? 1 : 2
+=== SOURCE (148 bytes, trailing-lf) ===
+x = new Foo
+  ? 1 : 2
+x = new Foo<string?>
+  ? 1 : 2
+x = new Foo(1).a
+  ? 1 : 2
+x = new Todo { title: "b" }.done
+  ? 1 : 2
 x = new Foo<string?>(1)?
 === OUTPUT ===
-SOURCE_FILE@0..140
-  ASSIGN_STMT@0..19
+SOURCE_FILE@0..148
+  ASSIGN_STMT@0..21
     PATH_EXPR@0..1
       NAME@0..1 "x"
     WHITESPACE@1..2 " "
@@ -19,169 +23,173 @@ SOURCE_FILE@0..140
     ERROR@4..7
       NAME@4..7 "new"
     WHITESPACE@7..8 " "
-    ERROR@8..19
+    ERROR@8..21
       PATH_EXPR@8..11
         NAME@8..11 "Foo"
-      WHITESPACE@11..12 " "
-      QUESTION@12..13 "?"
-      WHITESPACE@13..14 " "
-      LITERAL_EXPR@14..15
-        NUMBER@14..15 "1"
+      NEWLINE@11..12 "\n"
+      WHITESPACE@12..14 "  "
+      QUESTION@14..15 "?"
       WHITESPACE@15..16 " "
-      COLON@16..17 ":"
+      LITERAL_EXPR@16..17
+        NUMBER@16..17 "1"
       WHITESPACE@17..18 " "
-      LITERAL_EXPR@18..19
-        NUMBER@18..19 "2"
-  NEWLINE@19..20 "\n"
-  ASSIGN_STMT@20..48
-    PATH_EXPR@20..21
-      NAME@20..21 "x"
-    WHITESPACE@21..22 " "
-    EQ@22..23 "="
+      COLON@18..19 ":"
+      WHITESPACE@19..20 " "
+      LITERAL_EXPR@20..21
+        NUMBER@20..21 "2"
+  NEWLINE@21..22 "\n"
+  ASSIGN_STMT@22..52
+    PATH_EXPR@22..23
+      NAME@22..23 "x"
     WHITESPACE@23..24 " "
-    ERROR@24..27
-      NAME@24..27 "new"
-    WHITESPACE@27..28 " "
-    ERROR@28..48
-      CALL_EXPR@28..40
-        PATH_EXPR@28..31
-          NAME@28..31 "Foo"
-        TYPE_ARG_LIST@31..40
-          LT@31..32 "<"
-          NULLABLE_TYPE@32..39
-            NAME_TYPE@32..38
-              KW_STRING@32..38 "string"
-            QUESTION@38..39 "?"
-          GT@39..40 ">"
-      WHITESPACE@40..41 " "
-      QUESTION@41..42 "?"
-      WHITESPACE@42..43 " "
-      LITERAL_EXPR@43..44
-        NUMBER@43..44 "1"
-      WHITESPACE@44..45 " "
-      COLON@45..46 ":"
+    EQ@24..25 "="
+    WHITESPACE@25..26 " "
+    ERROR@26..29
+      NAME@26..29 "new"
+    WHITESPACE@29..30 " "
+    ERROR@30..52
+      CALL_EXPR@30..42
+        PATH_EXPR@30..33
+          NAME@30..33 "Foo"
+        TYPE_ARG_LIST@33..42
+          LT@33..34 "<"
+          NULLABLE_TYPE@34..41
+            NAME_TYPE@34..40
+              KW_STRING@34..40 "string"
+            QUESTION@40..41 "?"
+          GT@41..42 ">"
+      NEWLINE@42..43 "\n"
+      WHITESPACE@43..45 "  "
+      QUESTION@45..46 "?"
       WHITESPACE@46..47 " "
       LITERAL_EXPR@47..48
-        NUMBER@47..48 "2"
-  NEWLINE@48..49 "\n"
-  ASSIGN_STMT@49..73
-    PATH_EXPR@49..50
-      NAME@49..50 "x"
-    WHITESPACE@50..51 " "
-    EQ@51..52 "="
-    WHITESPACE@52..53 " "
-    ERROR@53..56
-      NAME@53..56 "new"
+        NUMBER@47..48 "1"
+      WHITESPACE@48..49 " "
+      COLON@49..50 ":"
+      WHITESPACE@50..51 " "
+      LITERAL_EXPR@51..52
+        NUMBER@51..52 "2"
+  NEWLINE@52..53 "\n"
+  ASSIGN_STMT@53..79
+    PATH_EXPR@53..54
+      NAME@53..54 "x"
+    WHITESPACE@54..55 " "
+    EQ@55..56 "="
     WHITESPACE@56..57 " "
-    ERROR@57..73
-      FIELD_EXPR@57..65
-        CALL_EXPR@57..63
-          PATH_EXPR@57..60
-            NAME@57..60 "Foo"
-          ARG_LIST@60..63
-            L_PAREN@60..61 "("
-            ARG@61..62
-              LITERAL_EXPR@61..62
-                NUMBER@61..62 "1"
-            R_PAREN@62..63 ")"
-        DOT@63..64 "."
-        NAME@64..65 "a"
-      WHITESPACE@65..66 " "
-      QUESTION@66..67 "?"
-      WHITESPACE@67..68 " "
-      LITERAL_EXPR@68..69
-        NUMBER@68..69 "1"
-      WHITESPACE@69..70 " "
-      COLON@70..71 ":"
-      WHITESPACE@71..72 " "
-      LITERAL_EXPR@72..73
-        NUMBER@72..73 "2"
-  NEWLINE@73..74 "\n"
-  ASSIGN_STMT@74..114
-    PATH_EXPR@74..75
-      NAME@74..75 "x"
-    WHITESPACE@75..76 " "
-    EQ@76..77 "="
-    WHITESPACE@77..78 " "
-    ERROR@78..81
-      NAME@78..81 "new"
+    ERROR@57..60
+      NAME@57..60 "new"
+    WHITESPACE@60..61 " "
+    ERROR@61..79
+      FIELD_EXPR@61..69
+        CALL_EXPR@61..67
+          PATH_EXPR@61..64
+            NAME@61..64 "Foo"
+          ARG_LIST@64..67
+            L_PAREN@64..65 "("
+            ARG@65..66
+              LITERAL_EXPR@65..66
+                NUMBER@65..66 "1"
+            R_PAREN@66..67 ")"
+        DOT@67..68 "."
+        NAME@68..69 "a"
+      NEWLINE@69..70 "\n"
+      WHITESPACE@70..72 "  "
+      QUESTION@72..73 "?"
+      WHITESPACE@73..74 " "
+      LITERAL_EXPR@74..75
+        NUMBER@74..75 "1"
+      WHITESPACE@75..76 " "
+      COLON@76..77 ":"
+      WHITESPACE@77..78 " "
+      LITERAL_EXPR@78..79
+        NUMBER@78..79 "2"
+  NEWLINE@79..80 "\n"
+  ASSIGN_STMT@80..122
+    PATH_EXPR@80..81
+      NAME@80..81 "x"
     WHITESPACE@81..82 " "
-    ERROR@82..114
-      FIELD_EXPR@82..106
-        RECORD_EXPR@82..101
-          NAME_TYPE@82..86
-            NAME@82..86 "Todo"
-          WHITESPACE@86..87 " "
-          L_BRACE@87..88 "{"
-          WHITESPACE@88..89 " "
-          RECORD_FIELD@89..99
-            NAME_REF@89..94
-              NAME@89..94 "title"
-            COLON@94..95 ":"
-            WHITESPACE@95..96 " "
-            STRING_EXPR@96..99
-              STRING_OPEN@96..97 "\""
-              STRING_TEXT@97..98 "b"
-              STRING_CLOSE@98..99 "\""
-          WHITESPACE@99..100 " "
-          R_BRACE@100..101 "}"
-        DOT@101..102 "."
-        NAME@102..106 "done"
-      WHITESPACE@106..107 " "
-      QUESTION@107..108 "?"
-      WHITESPACE@108..109 " "
-      LITERAL_EXPR@109..110
-        NUMBER@109..110 "1"
-      WHITESPACE@110..111 " "
-      COLON@111..112 ":"
-      WHITESPACE@112..113 " "
-      LITERAL_EXPR@113..114
-        NUMBER@113..114 "2"
-  NEWLINE@114..115 "\n"
-  ASSIGN_STMT@115..139
-    PATH_EXPR@115..116
-      NAME@115..116 "x"
-    WHITESPACE@116..117 " "
-    EQ@117..118 "="
-    WHITESPACE@118..119 " "
-    ERROR@119..122
-      NAME@119..122 "new"
-    WHITESPACE@122..123 " "
-    TRY_EXPR@123..139
-      CALL_EXPR@123..138
-        PATH_EXPR@123..126
-          NAME@123..126 "Foo"
-        TYPE_ARG_LIST@126..135
-          LT@126..127 "<"
-          NULLABLE_TYPE@127..134
-            NAME_TYPE@127..133
-              KW_STRING@127..133 "string"
-            QUESTION@133..134 "?"
-          GT@134..135 ">"
-        ARG_LIST@135..138
-          L_PAREN@135..136 "("
-          ARG@136..137
-            LITERAL_EXPR@136..137
-              NUMBER@136..137 "1"
-          R_PAREN@137..138 ")"
-      QUESTION@138..139 "?"
-  NEWLINE@139..140 "\n"
+    EQ@82..83 "="
+    WHITESPACE@83..84 " "
+    ERROR@84..87
+      NAME@84..87 "new"
+    WHITESPACE@87..88 " "
+    ERROR@88..122
+      FIELD_EXPR@88..112
+        RECORD_EXPR@88..107
+          NAME_TYPE@88..92
+            NAME@88..92 "Todo"
+          WHITESPACE@92..93 " "
+          L_BRACE@93..94 "{"
+          WHITESPACE@94..95 " "
+          RECORD_FIELD@95..105
+            NAME_REF@95..100
+              NAME@95..100 "title"
+            COLON@100..101 ":"
+            WHITESPACE@101..102 " "
+            STRING_EXPR@102..105
+              STRING_OPEN@102..103 "\""
+              STRING_TEXT@103..104 "b"
+              STRING_CLOSE@104..105 "\""
+          WHITESPACE@105..106 " "
+          R_BRACE@106..107 "}"
+        DOT@107..108 "."
+        NAME@108..112 "done"
+      NEWLINE@112..113 "\n"
+      WHITESPACE@113..115 "  "
+      QUESTION@115..116 "?"
+      WHITESPACE@116..117 " "
+      LITERAL_EXPR@117..118
+        NUMBER@117..118 "1"
+      WHITESPACE@118..119 " "
+      COLON@119..120 ":"
+      WHITESPACE@120..121 " "
+      LITERAL_EXPR@121..122
+        NUMBER@121..122 "2"
+  NEWLINE@122..123 "\n"
+  ASSIGN_STMT@123..147
+    PATH_EXPR@123..124
+      NAME@123..124 "x"
+    WHITESPACE@124..125 " "
+    EQ@125..126 "="
+    WHITESPACE@126..127 " "
+    ERROR@127..130
+      NAME@127..130 "new"
+    WHITESPACE@130..131 " "
+    TRY_EXPR@131..147
+      CALL_EXPR@131..146
+        PATH_EXPR@131..134
+          NAME@131..134 "Foo"
+        TYPE_ARG_LIST@134..143
+          LT@134..135 "<"
+          NULLABLE_TYPE@135..142
+            NAME_TYPE@135..141
+              KW_STRING@135..141 "string"
+            QUESTION@141..142 "?"
+          GT@142..143 ">"
+        ARG_LIST@143..146
+          L_PAREN@143..144 "("
+          ARG@144..145
+            LITERAL_EXPR@144..145
+              NUMBER@144..145 "1"
+          R_PAREN@145..146 ")"
+      QUESTION@146..147 "?"
+  NEWLINE@147..148 "\n"
 === DIAGNOSTICS ===
 S149@4..7 "new": Laros has no `new`
     fix: Call the class's name: Foo().
-S059@12..13 "?": `? :` is JavaScript's, and Laros has no such operator
+S059@14..15 "?": `? :` is JavaScript's, and Laros has no such operator
     fix: Write if (Foo()) 1 else 2.
-S149@24..27 "new": Laros has no `new`
+S149@26..29 "new": Laros has no `new`
     fix: Call the class's name: Foo<string?>().
-S059@41..42 "?": `? :` is JavaScript's, and Laros has no such operator
+S059@45..46 "?": `? :` is JavaScript's, and Laros has no such operator
     fix: Write if (Foo<string?>()) 1 else 2.
-S149@53..56 "new": Laros has no `new`
+S149@57..60 "new": Laros has no `new`
     fix: Call the class's name: Foo(1).a.
-S059@66..67 "?": `? :` is JavaScript's, and Laros has no such operator
+S059@72..73 "?": `? :` is JavaScript's, and Laros has no such operator
     fix: Write if (Foo(1).a) 1 else 2.
-S149@78..81 "new": Laros has no `new`
+S149@84..87 "new": Laros has no `new`
     fix: Write `Todo { title: "b" }.done` instead.
-S059@107..108 "?": `? :` is JavaScript's, and Laros has no such operator
+S059@115..116 "?": `? :` is JavaScript's, and Laros has no such operator
     fix: Write if (Todo { title: "b" }.done) 1 else 2.
-S149@119..122 "new": Laros has no `new`
+S149@127..130 "new": Laros has no `new`
     fix: Call the class's name: Foo<string?>(1).

@@ -40,7 +40,5 @@ SOURCE_FILE@0..17
 === DIAGNOSTICS ===
 S021@7..9 "@{": this `@{` is never closed
     fix: Close it with `}` where its code ends.
-S122@13..15 "</": </> doesn't match the <i> it closes
-    fix: Write </i>.
 S021@16..17 "{": this `{` is never closed
     fix: Close it with `}`.

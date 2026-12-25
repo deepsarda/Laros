@@ -71,7 +71,7 @@ fn the_names_beside_it_are_imported_as_ever() {
             (
                 "lib/a.lr",
                 concat!(
-                    "import { «type» A, B, «type» C as See } from \"./b\"\n",
+                    "import { «type» A, B,\n  «type» C as See } from \"./b\"\n",
                     "function void f(A a, B b, See c, «C» d) { }\n",
                 ),
             ),

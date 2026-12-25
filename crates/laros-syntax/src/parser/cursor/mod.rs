@@ -11,6 +11,7 @@ mod bump;
 mod context;
 mod error_args;
 mod errors;
+mod expected;
 mod hole;
 mod hole_quote;
 mod hole_value;
@@ -23,8 +24,8 @@ mod not_copied;
 mod partial;
 mod placeholder;
 mod progress;
-mod quiet;
 mod reach;
+mod repeats;
 mod steps;
 mod string_below;
 mod tokens;
@@ -67,7 +68,6 @@ use misspelled::MisspelledWord;
 pub(super) use not_copied::NotCopied;
 pub(crate) use progress::Checkpoint;
 use progress::Consumed;
-pub(crate) use quiet::Swallowed;
 pub(super) use reach::CodeFrom;
 pub(super) use steps::Step;
 use steps::Steps;
@@ -112,6 +112,8 @@ pub(crate) struct Parser<'a> {
     tag_end: Option<usize>,
     /// Where the cursor stood when its line was told to be [one of its own](Self::at_own_line).
     own_line: Option<usize>,
+    /// Where the cursor stood when the last item of a list [started](Self::note_item_start).
+    item_start: Option<usize>,
     /// The elements open around the cursor, innermost last.
     pub(crate) open_elements: Vec<OpenElement>,
     /// The late closes of content that no element is open around.
@@ -210,6 +212,7 @@ impl<'a> Parser<'a> {
             ctx: Ctx::default(),
             tag_end: None,
             own_line: None,
+            item_start: None,
             open_elements: Vec::new(),
             late_closes: LateCloses::default(),
             cut_brackets: CutBrackets::default(),
@@ -247,7 +250,10 @@ impl<'a> Parser<'a> {
 
     /// Ends parsing, handing over the event list and the errors found.
     pub(super) fn finish(self) -> (Vec<Event>, Vec<Diagnostic>) {
-        (self.events, self.errors.finish(self.text))
+        (
+            self.events,
+            self.errors.finish(self.text, &self.line_starts),
+        )
     }
 
     /// Records that a complete tag ends at the cursor.

@@ -45,5 +45,5 @@ SOURCE_FILE@0..48
       STRING_CLOSE@46..47 "\""
   NEWLINE@47..48 "\n"
 === DIAGNOSTICS ===
-S067@24..30 "import": `import { B } from "./b"` starts another import on this line, and nothing ends the one before it: a line break or a `;` does
+S067@24..47 "import { B } from \"./b\"": `import { B } from "./b"` starts another import on this line, and nothing ends the one before it: a line break or a `;` does
     fix: Put `import { B } from "./b"` on a line of its own, or write `;` before it.

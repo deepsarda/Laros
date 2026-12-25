@@ -36,14 +36,14 @@ fn each_bitwise_operator_of_a_chain_is_told_both_forms_of_what_stands_before_it(
             ["math.bitOr(math.bitAnd(a, b), c)", "a && b || c"],
         ),
     ] {
+        let over_lines = format!("{}\n{}", &written[..5], &written[6..]);
         for text in [
             "known = §\nclose()\n",
             "if (§) { close() }\n",
             "save(§, 1)\n",
         ] {
             let start = text.find('§').expect("a place");
-            let input = text.replace('§', written);
-            // Each operator stands behind a name of one letter and a space.
+            // Each operator stands behind a name of one letter and a space or a line break.
             let told = |nth: usize, [number, boolean]: [&str; 2]| -> Diag {
                 let at = start + 2 + nth * 4;
                 let (message, _) = bitwise(ops[nth]);
@@ -55,8 +55,12 @@ fn each_bitwise_operator_of_a_chain_is_told_both_forms_of_what_stands_before_it(
                     &both(number, boolean),
                 )
             };
-            let found = check(Entry::Body, &input).diags;
-            assert_eq!(found, [told(0, first), told(1, second)], "{input:?}");
+            let on_one_line = text.replace('§', written);
+            let found = check(Entry::Body, &on_one_line).diags;
+            assert_eq!(found, [told(0, first)], "{on_one_line:?}");
+            let over_lines = text.replace('§', &over_lines);
+            let found = check(Entry::Body, &over_lines).diags;
+            assert_eq!(found, [told(0, first), told(1, second)], "{over_lines:?}");
             for followed in second {
                 let followed = text.replace('§', followed);
                 assert_eq!(check(Entry::Body, &followed).diags, [], "{followed:?}");

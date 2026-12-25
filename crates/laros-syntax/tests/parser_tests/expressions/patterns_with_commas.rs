@@ -291,7 +291,7 @@ fn a_comma_between_two_arms_is_still_the_error_of_one() {
 }
 
 /// With a comma after the arm above too, on lines or on one, each comma has the error of what it stands
-/// between.
+/// between. On one line, the first one's shows until it's mended.
 #[test]
 fn patterns_with_commas_below_an_arm_that_ends_with_one_are_an_error_beside_it() {
     for (arms, safe) in [
@@ -309,12 +309,17 @@ fn patterns_with_commas_below_an_arm_that_ends_with_one_are_an_error_beside_it()
             "Remove the `,` and put the next arm on a line of its own, or write `;` in its place.",
         )
         .safe(safe);
-        let expected = [
-            between_arms,
-            no_comma(at(&input, ",", 1).start, "A | B => 2"),
-        ];
         let checked = check(Entry::Body, &input);
-        assert_eq!(checked.diags, expected, "{input:?}");
         assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 2, "{input:?}");
+        let between_patterns = |input: &str, nth| no_comma(at(input, ",", nth).start, "A | B => 2");
+        if arms.contains('\n') {
+            let expected = [between_arms, between_patterns(&input, 1)];
+            assert_eq!(checked.diags, expected, "{input:?}");
+        } else {
+            assert_eq!(checked.diags, [between_arms], "{input:?}");
+            let mended = input.replacen(',', safe, 1);
+            let expected = [between_patterns(&mended, 0)];
+            assert_eq!(check(Entry::Body, &mended).diags, expected, "{mended:?}");
+        }
     }
 }

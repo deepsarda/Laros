@@ -66,13 +66,13 @@ fn a_declaration_in_the_block_after_a_stray_at_else_is_in_scope_there_alone() {
 #[test]
 fn a_stray_at_else_inside_anothers_block_is_an_error_of_its_own() {
     assert_markup(
-        "<p>@else { <i>@else { nope }</i> }</p>",
+        "<p>@else {\n    <i>@else { nope }</i> }</p>",
         &[
             no_if_to_continue("2:6"),
-            no_if_to_continue("2:17"),
-            not_declared("2:25", "nope"),
+            no_if_to_continue("3:8"),
+            not_declared("3:16", "nope"),
         ],
-        &["2:25 nope = unknown"],
+        &["3:16 nope = unknown"],
     );
 }
 

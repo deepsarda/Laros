@@ -10,5 +10,5 @@ SOURCE_FILE@0..7
     KW_IMPORT@0..6 "import"
   WHITESPACE@6..7 " "
 === DIAGNOSTICS ===
-S020@7..7 "": expected an imported name, found end of file
+S020@6..6 "": expected an imported name, found end of file
     fix: Add an imported name here.

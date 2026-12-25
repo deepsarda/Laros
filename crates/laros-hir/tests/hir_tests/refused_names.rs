@@ -16,7 +16,7 @@ use laros_hir::{
 };
 use laros_syntax::{Parse, parse_file};
 
-use crate::fp;
+use crate::{fp, shown_codes};
 
 const PATH: &str = "lib/a.lr";
 
@@ -28,7 +28,7 @@ fn names(names: &[&str]) -> Vec<Name> {
 #[track_caller]
 fn lowered(src: &str, codes: &[Code]) -> (Parse, ItemTree, ItemSourceMap) {
     let parsed = parse_file(&fp(PATH), src);
-    let found: Vec<Code> = parsed.errors().iter().map(|error| error.code).collect();
+    let found = shown_codes(&parsed);
     assert_eq!(found, codes, "{src}");
     let (tree, map) = lower_item_tree(&fp(PATH), &parsed.syntax());
     (parsed, tree, map)
@@ -43,7 +43,7 @@ fn a_files_refused_names_are_those_of_its_top_level_alone() {
             "let limit = 3\n",
             "const { a, b: x } = pair()\n",
             "record Row { string id }\n",
-            "function void f() { fn local() { }; const other = 1 }\n",
+            "function void f() { fn local() { }\n  const other = 1 }\n",
             "interface Box<T> { function T get(T x) }\n",
         ),
         &[
@@ -355,7 +355,7 @@ fn the_type_of_a_constant_that_stops_before_its_value_says_so_in_its_signature()
 #[test]
 fn a_bodys_dump_shows_its_refused_names_and_each_type_without_a_value() {
     let (parsed, tree, map) = lowered(
-        "impl Page<T> { function void f() { List<Hello> a } }\n",
+        "impl Page<T> {\n  function void f() { List<Hello> a }\n}\n",
         &[Code::S114, Code::S032],
     );
     let (body, _) = bodies(&parsed, &map, &tree.items[0].inner[0].key);

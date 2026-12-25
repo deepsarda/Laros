@@ -109,12 +109,12 @@ fn an_or_pattern_nested_in_an_alternative_binds_its_names_for_that_one() {
 /// item 4). Past the block there's no such declaration, however many of them it held.
 #[test]
 fn a_block_whose_declarations_lost_their_names_silences_nothing_after_it() {
-    let lost = "mut number «=» 0";
+    let lost = "mut number«» = 0\n";
     for block in [
-        format!("if (ok) {{ {lost}; zzz() }}"),
-        format!("if (ok) {{ {lost}; {lost}; zzz() }}"),
-        format!("if (ok) {{ {lost}; {lost}; {lost}; zzz() }}"),
-        format!("if (ok) {{ {lost}; if (ok) {{ {lost}; {lost} }}; zzz() }}"),
+        format!("if (ok) {{ {lost} zzz() }}"),
+        format!("if (ok) {{ {lost} {lost} zzz() }}"),
+        format!("if (ok) {{ {lost} {lost} {lost} zzz() }}"),
+        format!("if (ok) {{ {lost} if (ok) {{ {lost} {lost} }}\n zzz() }}"),
     ] {
         let marked = format!("function void f(boolean ok) {{\n  {block}\n  «zzz»()\n}}\n");
         let (src, mut places) = unmarked(&marked);

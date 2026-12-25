@@ -2,19 +2,21 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (108 bytes, trailing-lf) ===
-x = if (a) then b else if (c) then d else e
-if (a) then { b() } else if (c) then { d() } else { e() }
+=== SOURCE (110 bytes, trailing-lf) ===
+x = if (a) then b
+  else if (c) then d else e
+if (a) then { b() }
+else if (c) then { d() } else { e() }
 z = 1
 === OUTPUT ===
-SOURCE_FILE@0..108
-  ASSIGN_STMT@0..43
+SOURCE_FILE@0..110
+  ASSIGN_STMT@0..45
     PATH_EXPR@0..1
       NAME@0..1 "x"
     WHITESPACE@1..2 " "
     EQ@2..3 "="
     WHITESPACE@3..4 " "
-    IF_EXPR@4..43
+    IF_EXPR@4..45
       KW_IF@4..6 "if"
       WHITESPACE@6..7 " "
       CONDITION@7..10
@@ -28,115 +30,116 @@ SOURCE_FILE@0..108
       WHITESPACE@15..16 " "
       PATH_EXPR@16..17
         NAME@16..17 "b"
-      WHITESPACE@17..18 " "
-      ELSE_BRANCH@18..43
-        KW_ELSE@18..22 "else"
-        WHITESPACE@22..23 " "
-        IF_EXPR@23..43
-          KW_IF@23..25 "if"
-          WHITESPACE@25..26 " "
-          CONDITION@26..29
-            L_PAREN@26..27 "("
-            PATH_EXPR@27..28
-              NAME@27..28 "c"
-            R_PAREN@28..29 ")"
-          WHITESPACE@29..30 " "
-          ERROR@30..34
-            NAME@30..34 "then"
-          WHITESPACE@34..35 " "
-          PATH_EXPR@35..36
-            NAME@35..36 "d"
+      NEWLINE@17..18 "\n"
+      WHITESPACE@18..20 "  "
+      ELSE_BRANCH@20..45
+        KW_ELSE@20..24 "else"
+        WHITESPACE@24..25 " "
+        IF_EXPR@25..45
+          KW_IF@25..27 "if"
+          WHITESPACE@27..28 " "
+          CONDITION@28..31
+            L_PAREN@28..29 "("
+            PATH_EXPR@29..30
+              NAME@29..30 "c"
+            R_PAREN@30..31 ")"
+          WHITESPACE@31..32 " "
+          ERROR@32..36
+            NAME@32..36 "then"
           WHITESPACE@36..37 " "
-          ELSE_BRANCH@37..43
-            KW_ELSE@37..41 "else"
-            WHITESPACE@41..42 " "
-            PATH_EXPR@42..43
-              NAME@42..43 "e"
-  NEWLINE@43..44 "\n"
-  IF_STMT@44..101
-    KW_IF@44..46 "if"
-    WHITESPACE@46..47 " "
-    CONDITION@47..50
-      L_PAREN@47..48 "("
-      PATH_EXPR@48..49
-        NAME@48..49 "a"
-      R_PAREN@49..50 ")"
-    WHITESPACE@50..51 " "
-    ERROR@51..55
-      NAME@51..55 "then"
-    WHITESPACE@55..56 " "
-    BLOCK@56..63
-      L_BRACE@56..57 "{"
-      WHITESPACE@57..58 " "
-      EXPR_STMT@58..61
-        CALL_EXPR@58..61
-          PATH_EXPR@58..59
-            NAME@58..59 "b"
-          ARG_LIST@59..61
-            L_PAREN@59..60 "("
-            R_PAREN@60..61 ")"
-      WHITESPACE@61..62 " "
-      R_BRACE@62..63 "}"
-    WHITESPACE@63..64 " "
-    ELSE_BRANCH@64..101
-      KW_ELSE@64..68 "else"
-      WHITESPACE@68..69 " "
-      IF_STMT@69..101
-        KW_IF@69..71 "if"
-        WHITESPACE@71..72 " "
-        CONDITION@72..75
-          L_PAREN@72..73 "("
-          PATH_EXPR@73..74
-            NAME@73..74 "c"
-          R_PAREN@74..75 ")"
-        WHITESPACE@75..76 " "
-        ERROR@76..80
-          NAME@76..80 "then"
-        WHITESPACE@80..81 " "
-        BLOCK@81..88
-          L_BRACE@81..82 "{"
-          WHITESPACE@82..83 " "
-          EXPR_STMT@83..86
-            CALL_EXPR@83..86
-              PATH_EXPR@83..84
-                NAME@83..84 "d"
-              ARG_LIST@84..86
-                L_PAREN@84..85 "("
-                R_PAREN@85..86 ")"
-          WHITESPACE@86..87 " "
-          R_BRACE@87..88 "}"
-        WHITESPACE@88..89 " "
-        ELSE_BRANCH@89..101
-          KW_ELSE@89..93 "else"
-          WHITESPACE@93..94 " "
-          BLOCK@94..101
-            L_BRACE@94..95 "{"
-            WHITESPACE@95..96 " "
-            EXPR_STMT@96..99
-              CALL_EXPR@96..99
-                PATH_EXPR@96..97
-                  NAME@96..97 "e"
-                ARG_LIST@97..99
-                  L_PAREN@97..98 "("
-                  R_PAREN@98..99 ")"
-            WHITESPACE@99..100 " "
-            R_BRACE@100..101 "}"
-  NEWLINE@101..102 "\n"
-  ASSIGN_STMT@102..107
-    PATH_EXPR@102..103
-      NAME@102..103 "z"
-    WHITESPACE@103..104 " "
-    EQ@104..105 "="
+          PATH_EXPR@37..38
+            NAME@37..38 "d"
+          WHITESPACE@38..39 " "
+          ELSE_BRANCH@39..45
+            KW_ELSE@39..43 "else"
+            WHITESPACE@43..44 " "
+            PATH_EXPR@44..45
+              NAME@44..45 "e"
+  NEWLINE@45..46 "\n"
+  IF_STMT@46..103
+    KW_IF@46..48 "if"
+    WHITESPACE@48..49 " "
+    CONDITION@49..52
+      L_PAREN@49..50 "("
+      PATH_EXPR@50..51
+        NAME@50..51 "a"
+      R_PAREN@51..52 ")"
+    WHITESPACE@52..53 " "
+    ERROR@53..57
+      NAME@53..57 "then"
+    WHITESPACE@57..58 " "
+    BLOCK@58..65
+      L_BRACE@58..59 "{"
+      WHITESPACE@59..60 " "
+      EXPR_STMT@60..63
+        CALL_EXPR@60..63
+          PATH_EXPR@60..61
+            NAME@60..61 "b"
+          ARG_LIST@61..63
+            L_PAREN@61..62 "("
+            R_PAREN@62..63 ")"
+      WHITESPACE@63..64 " "
+      R_BRACE@64..65 "}"
+    NEWLINE@65..66 "\n"
+    ELSE_BRANCH@66..103
+      KW_ELSE@66..70 "else"
+      WHITESPACE@70..71 " "
+      IF_STMT@71..103
+        KW_IF@71..73 "if"
+        WHITESPACE@73..74 " "
+        CONDITION@74..77
+          L_PAREN@74..75 "("
+          PATH_EXPR@75..76
+            NAME@75..76 "c"
+          R_PAREN@76..77 ")"
+        WHITESPACE@77..78 " "
+        ERROR@78..82
+          NAME@78..82 "then"
+        WHITESPACE@82..83 " "
+        BLOCK@83..90
+          L_BRACE@83..84 "{"
+          WHITESPACE@84..85 " "
+          EXPR_STMT@85..88
+            CALL_EXPR@85..88
+              PATH_EXPR@85..86
+                NAME@85..86 "d"
+              ARG_LIST@86..88
+                L_PAREN@86..87 "("
+                R_PAREN@87..88 ")"
+          WHITESPACE@88..89 " "
+          R_BRACE@89..90 "}"
+        WHITESPACE@90..91 " "
+        ELSE_BRANCH@91..103
+          KW_ELSE@91..95 "else"
+          WHITESPACE@95..96 " "
+          BLOCK@96..103
+            L_BRACE@96..97 "{"
+            WHITESPACE@97..98 " "
+            EXPR_STMT@98..101
+              CALL_EXPR@98..101
+                PATH_EXPR@98..99
+                  NAME@98..99 "e"
+                ARG_LIST@99..101
+                  L_PAREN@99..100 "("
+                  R_PAREN@100..101 ")"
+            WHITESPACE@101..102 " "
+            R_BRACE@102..103 "}"
+  NEWLINE@103..104 "\n"
+  ASSIGN_STMT@104..109
+    PATH_EXPR@104..105
+      NAME@104..105 "z"
     WHITESPACE@105..106 " "
-    LITERAL_EXPR@106..107
-      NUMBER@106..107 "1"
-  NEWLINE@107..108 "\n"
+    EQ@106..107 "="
+    WHITESPACE@107..108 " "
+    LITERAL_EXPR@108..109
+      NUMBER@108..109 "1"
+  NEWLINE@109..110 "\n"
 === DIAGNOSTICS ===
 S159@11..15 "then": Laros has no `then`
     fix: Remove it: the value comes right after the condition.
-S159@30..34 "then": Laros has no `then`
+S159@32..36 "then": Laros has no `then`
     fix: Remove it: the value comes right after the condition.
-S159@51..55 "then": Laros has no `then`
+S159@53..57 "then": Laros has no `then`
     fix: Remove it: the block comes right after the condition.
-S159@76..80 "then": Laros has no `then`
+S159@78..82 "then": Laros has no `then`
     fix: Remove it: the block comes right after the condition.

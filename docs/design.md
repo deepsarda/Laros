@@ -7216,7 +7216,7 @@ end         = newline | ";" .
 - **Two commas or two `;` in a row are a syntax error**: `f(a,,b)`, `f(,)`, `[1,,]`.
 - **A comma between two match arms is a syntax error.** Arms are items on lines.
 - A comma list that isn't inside brackets, like a `where` clause or a `requires` list, takes no last comma.
-- **A syntax error is reported at the first token no production can take there**, and says what was expected. A bracket that closes nothing, and one that's never closed, are reported at that bracket. Four of them:
+- **The parser finds a syntax error at the first token no production can take there. Where it's reported depends on what's wrong.** Something missing is reported right behind the last token before it, on that token's line. A wrong word or sign where something else belongs is reported itself, and so is a bracket that closes nothing, or one that's never closed. A header without its parentheses is reported whole. `docs/errors.md` has the rules, under **What an error looks like**. Four errors:
 
 ```
 error: a value is missing after `+`.
@@ -9013,7 +9013,7 @@ expose function List<Post> listPosts() { ... }
 | `let a = 1, b = 2`, `let a, b`, and with `const` or `var` | A declaration for each, on a line of its own: `mut number a = 1` and `mut number b = 2`. It's one error, and every name counts as declared |
 | `int a = 1, b = 2`, `mut number a = 1, b = 2`, as in Java, C# and C | The same, with the type on each line. Again it's one error, over the whole line, and every name counts as declared: "a declaration declares one name, and this one declares several", with "Write a declaration for each: `number a = 1` and `number b = 2`." `int a, b` with no values is the same error, in a component's or a page's body too. What the advice already puts right, like the quotes of `'x'`, isn't an error beside it |
 | `export const a = 1, b = 2` | The same, with `export` on each line where the file takes one (**Modules**, under **What a module shares**, rule 2) |
-| `const add = (a: number, b: number) => a + b`, and with `let`, `var` or `async` | `function number add(number a, number b) { return a + b }`: one error over the header, with the whole header in Laros. A return type that isn't written, and that the value doesn't tell, is `…` |
+| `const add = (a: number, b: number) => a + b`, and with `let`, `var` or `async` | `function number add(number a, number b) { return a + b }`: one error at the word in front, with the whole header in Laros. A return type that isn't written, and that the value doesn't tell, is `…` |
 | `const [count, setCount] = useState(0)` | `mut number count = 0`, and `count = …` where the program calls `setCount(…)`. Both names count as declared |
 | `export default page Home()` | The declaration without it: `page Home()`. For a function in a server, client or worker file, `export` alone: `export function void load()` |
 | `export { a, b }`, `export * from "./x"`, and `export default Card` by itself | Nothing: an import names the file that declares what it takes. In a server, client or worker file, `export` where each name is declared |
@@ -28984,7 +28984,7 @@ These are the spots where the productions alone can't choose. For each, what the
 - **An extra one is skipped**, and the text after it is read as if it weren't there: `if (a)) { … }` keeps its body.
 - **One of the wrong kind closes the bracket it was typed for**, when no bracket of its own kind is open: `[1, 2)` is one error at the `)`, which closes the list. **A block is closed this way only when it's all on one line**, like `if (a) { b() )`. In a block over several lines, a `)` or `]` too many is the likelier slip, and closing the block there would leave its real `}` to close what's around it, so that closer is skipped as an extra one.
 
-**3. Lines.** A string or a hole ends at its line, and a broken statement resumes at the next line that can start one. **A value or a type that a line's end lacks is missing there**, one error at that end, where the next line is a statement, a declaration, or the next field, entry, named argument or arm: a `:` after its name or key on the same line, or an arm's `=>`, tells. So `c:` above `d: 1` is one error after the `c:`, and `d` stays. **A `{` missing after a header whose `(` is missing or never closed is part of that one mistake**, with no error of its own: `if (a b` with no `)` gives one error, not two. **What a broken string swallowed ends at that line too**, with no error of its own, since the string's error is the one: a quoted attribute value, a start tag, its element when no closing tag for it stands on a later line, and each bracket opened on that line, as in `log.info("abc)`. **A bracket opened on an earlier line ends there too when the string's text closes it and opens a block after it**: `"x) {` below `function void f(` is one error, and the lines after it are the function's body. **A list goes on when the line after plainly continues it**, as after a trailing `,`: `f("abc,` above `b)` is the string's one error, and the `)` closes the call. **A `${` closed on a later line, with the string's own quote after its `}` on that line, takes the lines between with it**: `"sum ${a +` above `b}"` is the one error at the `${`, and the statement goes on after the quote. **One word left over on a line is part of that line's one error**, and isn't looked up as a name: in `number x = 30 items`, the error for a second statement on the line is the only one. **A value missing at a line's end is one error there**, after the `=` or the operator, when the next line starts a declaration or a statement: `number x =` above `number y = 2` doesn't take `number` as its value. **A declaration below an unfinished one is kept whole, with its attributes**, and where something other than a value is missing, the error is at the first token of what's below: `union Z =` above `@title("a") page P() { … }` is one error, at the `@`, and the page keeps its title.
+**3. Lines.** A string or a hole ends at its line, and a broken statement resumes at the next line that can start one. **A value or a type that a line's end lacks is missing there**, one error at that end, where the next line is a statement, a declaration, or the next field, entry, named argument or arm: a `:` after its name or key on the same line, or an arm's `=>`, tells. So `c:` above `d: 1` is one error after the `c:`, and `d` stays. **A `{` missing after a header whose `(` is missing or never closed is part of that one mistake**, with no error of its own: `if (a b` with no `)` gives one error, not two. **What a broken string swallowed ends at that line too**, with no error of its own, since the string's error is the one: a quoted attribute value, a start tag, its element when no closing tag for it stands on a later line, and each bracket opened on that line, as in `log.info("abc)`. **A bracket opened on an earlier line ends there too when the string's text closes it and opens a block after it**: `"x) {` below `function void f(` is one error, and the lines after it are the function's body. **A list goes on when the line after plainly continues it**, as after a trailing `,`: `f("abc,` above `b)` is the string's one error, and the `)` closes the call. **A `${` closed on a later line, with the string's own quote after its `}` on that line, takes the lines between with it**: `"sum ${a +` above `b}"` is the one error at the `${`, and the statement goes on after the quote. **One word left over on a line is part of that line's one error**, and isn't looked up as a name: in `number x = 30 items`, the error for a second statement on the line is the only one. **A value missing at a line's end is one error there**, after the `=` or the operator, when the next line starts a declaration or a statement: `number x =` above `number y = 2` doesn't take `number` as its value. **A declaration below an unfinished one is kept whole, with its attributes**, also where something other than a value is missing: `union Z =` above `@title("a") page P() { … }` is one error, right behind the `=`, and the page keeps its title.
 
 Three broken inputs, each with its one error and its tree:
 
@@ -28995,13 +28995,13 @@ tree    BLOCK  EXPR_STMT (CALL save)  ERROR ")"  EXPR_STMT (CALL log.info)
         the block's own } is never taken by the error node (rule 2)
 
 input   <input type= />
-error   one, at "/>": a value is missing after "="
+error   one, right behind the "=": its value is missing
 tree    ELEMENT  START_TAG  TAG_ATTRIBUTE (ATTR_NAME type, EQ, no value)  SLASH_GT
         "/>" is in the attributes' recovery set, so the tag still closes
 
 input   number total = price +* 2
         string label = "ok"
-error   one, at "*": a value is missing after "+"
+error   one, right behind the "+": a value is missing there
 tree    VALUE_DECL total  BIN_EXPR (price, +, ERROR "* 2")
         VALUE_DECL label  …                       (rule 3: the next line starts a statement)
 ```
@@ -30660,7 +30660,7 @@ The chain has one line per step, each with its own `(path:line)` in the terminal
 
 ### What stops a flood of follow-on errors
 
-One mistake gives one message (**Five details**, detail 3). Seven rules carry that out. Six act where the error would be made, so it's never made; the seventh, merging, applies when the list is collected, as dropping silenced lints does (step 5 above):
+One mistake gives one message (**Five details**, detail 3). Eight rules carry that out. Six act where the error would be made, so it's never made. The seventh, merging, applies when the list is collected, as dropping silenced lints does (step 5 above). The eighth chooses which of the front end's errors are shown:
 
 | # | Where | What stops the flood |
 | --- | --- | --- |
@@ -30671,6 +30671,7 @@ One mistake gives one message (**Five details**, detail 3). Seven rules carry th
 | 5 | **The graph** | **Each element of a fact's value carries one more bit: whether it was reached only through a node of type `Unknown`.** The graph's error step drops an error only when every element it refuses was reached only that way, which is **Error nodes**, rule 3. Facts and hover stay as they are |
 | 6 | **The gate** | A declaration compiled against a broken one isn't lowered, and the gate adds no message of its own: the broken declaration's error is the only one |
 | 7 | **Collecting** | **Equal diagnostics are one**, merged by code, anchor and args. **A graph error's copies are one too**, merged by code, the refused end's anchor and the start's anchor, since the args that name the route can differ from route to route. The merged message keeps the first route's chain and counts the rest in `more` (**Chains**, step 4) |
+| 8 | **Showing** | **A line shows one error of the front end**, by the order in `docs/errors.md`, under **One error for a line**. The parser and name resolution record every mistake they find, and leave none out because they expect another: where at least one is found, at least one is shown. So the gate, which reads the full list, never holds a declaration back without an error to see |
 
 **Rule 5, in full.** A fact's value is a set of **elements**: the inputs of a key, the labels of a value, the operations a body does (The graph → **Facts**, under **The eight at a glance**, its column "Values"). Each element carries the bit `via_unknown`:
 

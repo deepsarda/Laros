@@ -133,13 +133,13 @@ SOURCE_FILE@0..99
         R_PAREN@97..98 ")"
   NEWLINE@98..99 "\n"
 === DIAGNOSTICS ===
-S020@8..9 ",": expected `)`, found `,`
+S020@8..8 "": expected `)`, found `,`
     fix: Add `)` here.
-S020@30..31 ",": expected `)`, found `,`
+S020@30..30 "": expected `)`, found `,`
     fix: Add `)` here.
-S020@48..49 ":": expected `)`, found `:`
+S020@48..48 "": expected `)`, found `:`
     fix: Add `)` here.
-S065@68..69 ")": a value is missing after `(`
+S065@68..68 "": a value is missing after `(`
     fix: Write the value, or remove the `(`.
-S065@85..86 ")": a value is missing after `(`
+S065@84..84 "": a value is missing after `(`
     fix: Write the value, or remove the `(`.

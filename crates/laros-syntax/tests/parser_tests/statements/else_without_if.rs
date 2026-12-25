@@ -1,7 +1,7 @@
 //! An `else` in code that follows no `if` block is one error at the `else`, and its block
-//! still parses. Written `@else`, it also gets the error of an `@` keyword in code, at the `@`
-//! (Language specification → Markup → Modes → Back to code with @, rule 6): two mistakes, two
-//! errors, each at its own token.
+//! still parses. Written `@else`, it also has the mistake of an `@` keyword in code, at the `@`
+//! (Language specification → Markup → Modes → Back to code with @, rule 6): both are found, and the `@`'s
+//! is shown, since it comes first on the line.
 
 use laros_diagnostics::Code;
 
@@ -64,21 +64,20 @@ fn an_else_alone_in_a_functions_body() {
 #[test]
 fn an_at_else_after_a_call_in_a_body() {
     let input = "f()\n@else { g() }\n";
-    assert_parse(
-        "at_else_after_a_call",
-        Entry::Body,
-        input,
-        &[at_else_in_code(input), else_without_if(input)],
-    );
+    let found = [at_else_in_code(input), else_without_if(input)];
+    let checked = assert_parse("at_else_after_a_call", Entry::Body, input, &found[..1]);
+    assert_eq!(checked.found, found);
 }
 
 #[test]
 fn an_at_else_alone_in_a_functions_body() {
     let input = "function void f() {\n  @else { g() }\n}\n";
-    assert_parse(
+    let found = [at_else_in_code(input), else_without_if(input)];
+    let checked = assert_parse(
         "at_else_alone_in_a_function",
         Entry::File,
         input,
-        &[at_else_in_code(input), else_without_if(input)],
+        &found[..1],
     );
+    assert_eq!(checked.found, found);
 }

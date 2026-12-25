@@ -3,12 +3,12 @@
 //! The front end → The parser → Recovery): each arm is in the tree, however many there are, and
 //! what stands below the `}` is no part of the `match`.
 
-use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use super::missing;
 use crate::advice::code_in;
 use crate::reads_as::assert_reads_as;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Entry, assert_parse, at, check};
 
 /// Arms of code, each with its first token.
 const CODE: [(&str, &str); 11] = [
@@ -56,18 +56,7 @@ const IN_MARKUP: [&str; 4] = [
     "@if (a) {\n  <p>@match (s)¤\n    §\n  }</p>\n}\n<i>z</i>\n",
 ];
 
-/// The error at `found`, which starts at `start`, the first token where the `{` goes.
-fn no_brace(start: usize, found: &str) -> Diag {
-    diag(
-        Code::S020,
-        start..start + found.len(),
-        found,
-        &format!("expected `{{`, found `{found}`"),
-        "Add `{` here.",
-    )
-}
-
-/// Asserts that `text` with `arms` and no `{` has one error, at the first arm, and has the tree it
+/// Asserts that `text` with `arms` and no `{` has one error, where the `{` goes, and has the tree it
 /// has with the `{`, with all of the arms in it. The error's advice, followed, is that text.
 #[track_caller]
 fn assert_only_the_brace_is_missing(entry: Entry, text: &str, arms: &[(&str, &str)]) {
@@ -78,8 +67,13 @@ fn assert_only_the_brace_is_missing(entry: Entry, text: &str, arms: &[(&str, &st
         text.replace('¤', brace)
             .replace('§', &written.join(between))
     });
-    let start = text.replace('¤', "").find('§').expect("a place for arms");
-    let expected = no_brace(start, arms[0].1);
+    let end = text.find('¤').expect("a place for the brace");
+    let found = if on_one_line {
+        &format!("`{}`", arms[0].1)
+    } else {
+        "a line break"
+    };
+    let expected = missing(end, "`{`", found);
     assert_eq!(code_in(&expected.fix), Some("{"));
     assert_reads_as(entry, &without, &with, &[], &[expected]);
     let checked = check(entry, &without);
@@ -146,7 +140,9 @@ fn the_tree_of_matches_without_their_brace_keeps_every_arm_and_the_declarations(
         "}\n",
         "record R { string s }\n",
     );
-    let expected = [0, 1, 2].map(|nth| no_brace(at(input, "Pending", nth).start, "Pending"));
+    // The first `(s)` of `match (s)`, not of a parameter.
+    let expected =
+        [0, 1, 2].map(|nth| missing(at(input, "match (s)", nth).end, "`{`", "a line break"));
     let checked = assert_parse(
         "matches_without_their_opening_brace",
         Entry::File,

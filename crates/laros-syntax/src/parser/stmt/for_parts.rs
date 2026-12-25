@@ -95,17 +95,14 @@ pub(crate) fn parse_for_with_parts(
             })
         }
         PartsIn::Header => parens_with_one_mistake(p, start, |p| {
-            let (parts, swallowed) = p.quietly(|p| parse_parts_and_list(p, false));
-            p.report_unless_said(swallowed, parts.is_some());
-            if let Some(parts) = parts {
+            if let Some(parts) = parse_parts_and_list(p, false) {
                 report_parts(p, start, parts);
             }
         }),
         PartsIn::BareHeader => {
             let from = p.checkpoint();
             let mut parts = None;
-            let swallowed = p.bare_header(|p| parts = parse_parts_and_list(p, true));
-            p.report_unless_said(swallowed, parts.is_some());
+            p.bare_header(|p| parts = parse_parts_and_list(p, true));
             if let (Some(parts), Some(header)) = (parts, p.span_since(from)) {
                 report_bare_parts(p, start, parts, header);
             }
@@ -192,14 +189,15 @@ fn parse_list_of_pairs(p: &mut Parser<'_>) -> bool {
 
 /// Reports the `parts` that the loop's item is taken apart into.
 fn report_parts(p: &mut Parser<'_>, start: LoopStart, parts: TextRange) {
+    p.cover(parts);
     if start.is_said() {
-        p.cover(parts);
         return;
     }
     let written = parts::on_one_line(&p.text()[parts]);
     let written = format!("{} ({written} of …)", start.word());
     let advice = parts::loop_instead(p, start, parts, PairOf::List);
-    p.error_over(Code::S159, parts, [Arg::Text(written.into()), advice]);
+    let whole = start.up_to(parts);
+    p.error_at(Code::S159, whole, [Arg::Text(written.into()), advice]);
 }
 
 /// Reports a `header` without parentheses, whose item is taken apart into `parts`.

@@ -47,5 +47,5 @@ SOURCE_FILE@0..26
         R_PAREN@24..25 ")"
   NEWLINE@25..26 "\n"
 === DIAGNOSTICS ===
-S020@10..12 "ok": expected `(`, found `ok`
+S020@9..9 "": expected `(`, found `ok`
     fix: Add `(` here.

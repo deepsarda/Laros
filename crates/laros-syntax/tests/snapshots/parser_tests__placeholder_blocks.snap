@@ -2,14 +2,17 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (126 bytes, trailing-lf) ===
+=== SOURCE (138 bytes, trailing-lf) ===
 function void f() { ... }
 function void g(List<Todo> todos) {
-  if (...) { ... } else { ... }
-  for (Todo t of ...) { ... }
+  if (...) {
+    ... } else {
+    ... }
+  for (Todo t of ...) {
+    ... }
 }
 === OUTPUT ===
-SOURCE_FILE@0..126
+SOURCE_FILE@0..138
   FUNCTION_DECL@0..25
     KW_FUNCTION@0..8 "function"
     WHITESPACE@8..9 " "
@@ -31,7 +34,7 @@ SOURCE_FILE@0..126
       WHITESPACE@23..24 " "
       R_BRACE@24..25 "}"
   NEWLINE@25..26 "\n"
-  FUNCTION_DECL@26..125
+  FUNCTION_DECL@26..137
     KW_FUNCTION@26..34 "function"
     WHITESPACE@34..35 " "
     NAME_TYPE@35..39
@@ -54,11 +57,11 @@ SOURCE_FILE@0..126
           NAME@53..58 "todos"
       R_PAREN@58..59 ")"
     WHITESPACE@59..60 " "
-    BLOCK@60..125
+    BLOCK@60..137
       L_BRACE@60..61 "{"
       NEWLINE@61..62 "\n"
       WHITESPACE@62..64 "  "
-      IF_STMT@64..93
+      IF_STMT@64..101
         KW_IF@64..66 "if"
         WHITESPACE@66..67 " "
         CONDITION@67..72
@@ -67,54 +70,57 @@ SOURCE_FILE@0..126
             PLACEHOLDER@68..71 "..."
           R_PAREN@71..72 ")"
         WHITESPACE@72..73 " "
-        BLOCK@73..80
+        BLOCK@73..84
           L_BRACE@73..74 "{"
-          WHITESPACE@74..75 " "
-          EXPR_STMT@75..78
-            LITERAL_EXPR@75..78
-              PLACEHOLDER@75..78 "..."
-          WHITESPACE@78..79 " "
-          R_BRACE@79..80 "}"
-        WHITESPACE@80..81 " "
-        ELSE_BRANCH@81..93
-          KW_ELSE@81..85 "else"
-          WHITESPACE@85..86 " "
-          BLOCK@86..93
-            L_BRACE@86..87 "{"
-            WHITESPACE@87..88 " "
-            EXPR_STMT@88..91
-              LITERAL_EXPR@88..91
-                PLACEHOLDER@88..91 "..."
-            WHITESPACE@91..92 " "
-            R_BRACE@92..93 "}"
-      NEWLINE@93..94 "\n"
-      WHITESPACE@94..96 "  "
-      FOR_STMT@96..123
-        KW_FOR@96..99 "for"
-        WHITESPACE@99..100 " "
-        L_PAREN@100..101 "("
-        NAME_TYPE@101..105
-          NAME@101..105 "Todo"
-        WHITESPACE@105..106 " "
-        NAME_DEF@106..107
-          NAME@106..107 "t"
+          NEWLINE@74..75 "\n"
+          WHITESPACE@75..79 "    "
+          EXPR_STMT@79..82
+            LITERAL_EXPR@79..82
+              PLACEHOLDER@79..82 "..."
+          WHITESPACE@82..83 " "
+          R_BRACE@83..84 "}"
+        WHITESPACE@84..85 " "
+        ELSE_BRANCH@85..101
+          KW_ELSE@85..89 "else"
+          WHITESPACE@89..90 " "
+          BLOCK@90..101
+            L_BRACE@90..91 "{"
+            NEWLINE@91..92 "\n"
+            WHITESPACE@92..96 "    "
+            EXPR_STMT@96..99
+              LITERAL_EXPR@96..99
+                PLACEHOLDER@96..99 "..."
+            WHITESPACE@99..100 " "
+            R_BRACE@100..101 "}"
+      NEWLINE@101..102 "\n"
+      WHITESPACE@102..104 "  "
+      FOR_STMT@104..135
+        KW_FOR@104..107 "for"
         WHITESPACE@107..108 " "
-        NAME@108..110 "of"
-        WHITESPACE@110..111 " "
-        LITERAL_EXPR@111..114
-          PLACEHOLDER@111..114 "..."
-        R_PAREN@114..115 ")"
+        L_PAREN@108..109 "("
+        NAME_TYPE@109..113
+          NAME@109..113 "Todo"
+        WHITESPACE@113..114 " "
+        NAME_DEF@114..115
+          NAME@114..115 "t"
         WHITESPACE@115..116 " "
-        BLOCK@116..123
-          L_BRACE@116..117 "{"
-          WHITESPACE@117..118 " "
-          EXPR_STMT@118..121
-            LITERAL_EXPR@118..121
-              PLACEHOLDER@118..121 "..."
-          WHITESPACE@121..122 " "
-          R_BRACE@122..123 "}"
-      NEWLINE@123..124 "\n"
-      R_BRACE@124..125 "}"
-  NEWLINE@125..126 "\n"
+        NAME@116..118 "of"
+        WHITESPACE@118..119 " "
+        LITERAL_EXPR@119..122
+          PLACEHOLDER@119..122 "..."
+        R_PAREN@122..123 ")"
+        WHITESPACE@123..124 " "
+        BLOCK@124..135
+          L_BRACE@124..125 "{"
+          NEWLINE@125..126 "\n"
+          WHITESPACE@126..130 "    "
+          EXPR_STMT@130..133
+            LITERAL_EXPR@130..133
+              PLACEHOLDER@130..133 "..."
+          WHITESPACE@133..134 " "
+          R_BRACE@134..135 "}"
+      NEWLINE@135..136 "\n"
+      R_BRACE@136..137 "}"
+  NEWLINE@137..138 "\n"
 === DIAGNOSTICS ===
 (none)

@@ -73,8 +73,8 @@ impl Parser<'_> {
     /// - it writes the whole header as Laros does, and is the one error: what's wrong there is part of it;
     /// - or it shows a `…`, which tells nobody what's wrong, so that has errors of its own.
     ///
-    /// So whoever reads such a header never does it quietly. It may still be ahead, and is what the
-    /// parentheses hold: an error at the `(` would go with it otherwise.
+    /// The header may still be ahead, and is what the parentheses hold: an error at the `(` would go with
+    /// it otherwise.
     pub(in crate::parser) fn leave_header_to_word(&mut self, header: TextRange, laros: &InLaros) {
         let is_shown =
             !laros.is_unknown() && laros.code.chars().count() <= MessageLine::Fix.most_chars();

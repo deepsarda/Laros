@@ -45,7 +45,7 @@ fn a_type_word_after_import_is_one_error_and_the_import_is_whole() {
 #[test]
 fn a_type_word_before_a_name_in_the_braces_is_one_error_and_every_name_stays() {
     let input = concat!(
-        "import { type A, B, type C as See } from \"./b\"\n",
+        "import { type A, B,\n  type C as See } from \"./b\"\n",
         "import {\n  D,\n  type E,\n} from \"./c\"\n",
         "record R { string a }\n",
     );

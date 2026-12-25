@@ -128,6 +128,8 @@ pub enum BodyNode {
         param: u32,
     },
     Stmt(u32),
+    /// The word that starts a statement, like the `if` of `if (ok) { … }`.
+    StmtWord(u32),
 }
 
 /// Where a diagnostic points.

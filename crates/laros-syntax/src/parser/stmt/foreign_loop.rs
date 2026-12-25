@@ -273,10 +273,8 @@ pub(super) fn parse_as_one_mistake(
     if in_parens {
         return parens_with_one_mistake(p, start, |p| {
             let (from, open) = (p.checkpoint(), p.last_token_range());
-            let ((), swallowed) = p.quietly(read);
-            let header = p.span_since(from);
-            p.report_unless_said(swallowed, header.is_some());
-            if let Some(header) = header {
+            read(p);
+            if let Some(header) = p.span_since(from) {
                 cover_between(p, open, header);
                 let written = &p.text()[header];
                 let shown = format!("{} ({})", start.word(), shown_header(written));
@@ -285,10 +283,8 @@ pub(super) fn parse_as_one_mistake(
         });
     }
     let (from, word) = (p.checkpoint(), p.last_token_range());
-    let swallowed = p.bare_header(read);
-    let header = p.span_since(from);
-    p.report_unless_said(swallowed, header.is_some());
-    if let Some(header) = header {
+    p.bare_header(read);
+    if let Some(header) = p.span_since(from) {
         cover_between(p, word, header);
         let shown = format!("{} {}", start.word(), shown_header(&p.text()[header]));
         report(p, start, header, shown);
@@ -303,8 +299,8 @@ fn report(p: &mut Parser<'_>, start: LoopStart, header: TextRange, shown: String
     report_header(p, start, header, shown, advice);
 }
 
-/// The one error of the loop that `start` starts, once its `header` is read: over that header, which is
-/// `shown` so, or at an `@for` whose parentheses it lacks.
+/// The one error of the loop that `start` starts, once its `header` is read: over the loop up to that
+/// header's end, which is `shown` so, or at an `@for` whose parentheses it lacks.
 pub(super) fn report_header(
     p: &mut Parser<'_>,
     start: LoopStart,
@@ -319,7 +315,9 @@ pub(super) fn report_header(
     if let Some(keyword) = start.lacks_parens() {
         report_no_parens(p, keyword, advice);
     } else {
-        p.error_at(Code::S159, header, [Arg::Text(shown.into()), advice]);
+        let close = p.at(SyntaxKind::R_PAREN).then(|| p.current_range());
+        let whole = start.up_to(close.unwrap_or(header));
+        p.error_at(Code::S159, whole, [Arg::Text(shown.into()), advice]);
     }
 }
 

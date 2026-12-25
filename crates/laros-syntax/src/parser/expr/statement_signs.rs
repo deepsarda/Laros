@@ -38,8 +38,8 @@ pub(super) enum Sign {
     ColonEq { op: TextRange, target: TextRange },
     /// JavaScript's `++` or `--`, which assigns too.
     Step,
-    /// What stands after a call.
-    AfterCall(TextRange),
+    /// What stands after a call, which ends at byte `end`.
+    AfterCall { end: usize, next: TextRange },
     /// The word that starts a statement which is no value: `if`, `return`, another language's `throw`,
     /// or the `match` whose value nothing takes.
     Word(TextRange),
@@ -240,7 +240,10 @@ fn sign_of_item(p: &mut Parser<'_>, first: Ahead, runs: Runs) -> Option<(Option<
             let whole = if first.kind == SyntaxKind::KW_MATCH {
                 Sign::Word(range_usize(first.start, first.end))
             } else {
-                Sign::AfterCall(range)
+                Sign::AfterCall {
+                    end: target_end,
+                    next: range,
+                }
             };
             return Some((assignment.or(is_whole.then_some(whole)), token));
         }

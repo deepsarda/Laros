@@ -59,8 +59,8 @@ macro_rules! syntax_codes_s170_to_s179 {
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                text: "an interface holds only functions, and `{0}` is a field",
-                fix: "{1}",
+                text: "An `interface` only holds functions in Laros, and this one has fields",
+                fix: "{0}",
                 explain: "In TypeScript an `interface` lists what a value holds. In Laros a `record` does that: `record User { string name; number age }`. Nothing inherits, so a record has the fields of a type that the `interface` extends written in it too. An `interface` lists the functions a type has, each as its signature, and an `impl` writes them for one type.",
             }
             S176 {

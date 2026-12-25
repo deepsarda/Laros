@@ -2,14 +2,15 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (83 bytes, trailing-lf) ===
+=== SOURCE (85 bytes, trailing-lf) ===
 x = a && b in c || d
 x = a + 1 <> b && c
-x = !a ?: b ?: c
+x = !a ?: b
+  ?: c
 x = a.b not in c.d
 y = 2
 === OUTPUT ===
-SOURCE_FILE@0..83
+SOURCE_FILE@0..85
   ASSIGN_STMT@0..20
     PATH_EXPR@0..1
       NAME@0..1 "x"
@@ -65,13 +66,13 @@ SOURCE_FILE@0..83
       PATH_EXPR@39..40
         NAME@39..40 "c"
   NEWLINE@40..41 "\n"
-  ASSIGN_STMT@41..57
+  ASSIGN_STMT@41..59
     PATH_EXPR@41..42
       NAME@41..42 "x"
     WHITESPACE@42..43 " "
     EQ@43..44 "="
     WHITESPACE@44..45 " "
-    BIN_EXPR@45..57
+    BIN_EXPR@45..59
       BIN_EXPR@45..52
         PREFIX_EXPR@45..47
           BANG@45..46 "!"
@@ -82,45 +83,46 @@ SOURCE_FILE@0..83
         WHITESPACE@50..51 " "
         PATH_EXPR@51..52
           NAME@51..52 "b"
-      WHITESPACE@52..53 " "
-      QUESTION_QUESTION@53..55 "?:"
-      WHITESPACE@55..56 " "
-      PATH_EXPR@56..57
-        NAME@56..57 "c"
-  NEWLINE@57..58 "\n"
-  ASSIGN_STMT@58..76
-    PATH_EXPR@58..59
-      NAME@58..59 "x"
-    WHITESPACE@59..60 " "
-    EQ@60..61 "="
+      NEWLINE@52..53 "\n"
+      WHITESPACE@53..55 "  "
+      QUESTION_QUESTION@55..57 "?:"
+      WHITESPACE@57..58 " "
+      PATH_EXPR@58..59
+        NAME@58..59 "c"
+  NEWLINE@59..60 "\n"
+  ASSIGN_STMT@60..78
+    PATH_EXPR@60..61
+      NAME@60..61 "x"
     WHITESPACE@61..62 " "
-    BIN_EXPR@62..76
-      FIELD_EXPR@62..65
-        PATH_EXPR@62..63
-          NAME@62..63 "a"
-        DOT@63..64 "."
-        NAME@64..65 "b"
-      WHITESPACE@65..66 " "
-      ERROR@66..72
-        NAME@66..69 "not"
-        WHITESPACE@69..70 " "
-        NAME@70..72 "in"
-      WHITESPACE@72..73 " "
-      FIELD_EXPR@73..76
-        PATH_EXPR@73..74
-          NAME@73..74 "c"
-        DOT@74..75 "."
-        NAME@75..76 "d"
-  NEWLINE@76..77 "\n"
-  ASSIGN_STMT@77..82
-    PATH_EXPR@77..78
-      NAME@77..78 "y"
-    WHITESPACE@78..79 " "
-    EQ@79..80 "="
+    EQ@62..63 "="
+    WHITESPACE@63..64 " "
+    BIN_EXPR@64..78
+      FIELD_EXPR@64..67
+        PATH_EXPR@64..65
+          NAME@64..65 "a"
+        DOT@65..66 "."
+        NAME@66..67 "b"
+      WHITESPACE@67..68 " "
+      ERROR@68..74
+        NAME@68..71 "not"
+        WHITESPACE@71..72 " "
+        NAME@72..74 "in"
+      WHITESPACE@74..75 " "
+      FIELD_EXPR@75..78
+        PATH_EXPR@75..76
+          NAME@75..76 "c"
+        DOT@76..77 "."
+        NAME@77..78 "d"
+  NEWLINE@78..79 "\n"
+  ASSIGN_STMT@79..84
+    PATH_EXPR@79..80
+      NAME@79..80 "y"
     WHITESPACE@80..81 " "
-    LITERAL_EXPR@81..82
-      NUMBER@81..82 "2"
-  NEWLINE@82..83 "\n"
+    EQ@81..82 "="
+    WHITESPACE@82..83 " "
+    LITERAL_EXPR@83..84
+      NUMBER@83..84 "2"
+  NEWLINE@84..85 "\n"
 === DIAGNOSTICS ===
 S149@11..13 "in": Laros has no `in`
     fix: Write c.has(b). In a text, write c.includes(b).
@@ -130,8 +132,8 @@ S149@31..33 "<>": Laros has no `<>`
 S149@48..50 "?:": Laros has no `?:`
     fix: Write `??` instead.
     safe: "??"
-S149@53..55 "?:": Laros has no `?:`
+S149@55..57 "?:": Laros has no `?:`
     fix: Write `??` instead.
     safe: "??"
-S149@66..72 "not in": Laros has no `not in`
+S149@68..74 "not in": Laros has no `not in`
     fix: Write !c.d.has(a.b). In a text, write !c.d.includes(a.b).

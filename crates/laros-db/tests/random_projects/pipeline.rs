@@ -3,20 +3,23 @@
 //! [`Observation`], to compare with another database's.
 
 use laros_base::{FilePath, is_invisible_char};
-use laros_db::{LarosDb, LarosFile, front_end_diagnostics, parse, placed_diagnostics, validate};
+use laros_db::{
+    LarosDb, LarosFile, front_end_diagnostics, parse, placed_diagnostics, shown_diagnostics,
+    validate,
+};
 use laros_diagnostics::{CommandKind, Diagnostic, PlacedDiagnostic, render_json, render_terminal};
 use laros_syntax::SyntaxKind;
 use laros_test_support::fuzz::Failure;
 
 use crate::answers::{Answers, Comparing, Difference};
 use crate::places::{check_anchors, check_placed};
-use crate::syntax_errors::{check_in_file_list, check_in_placed_list};
+use crate::syntax_errors::{check_in_file_list, check_in_placed_list, check_one_is_shown};
 
 /// Everything a project's front end gives: what it works out, and what a person or a tool sees.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Observation {
     pub(crate) answers: Answers,
-    /// Each Laros file's diagnostics, unplaced, in path order.
+    /// Each Laros file's diagnostics, unplaced, in path order: those that aren't shown too.
     pub(crate) diagnostics: Vec<(FilePath, Vec<Diagnostic>)>,
     pub(crate) placed_check: Vec<PlacedDiagnostic>,
     pub(crate) placed_build: Vec<PlacedDiagnostic>,
@@ -102,15 +105,18 @@ pub(crate) fn observe(db: &LarosDb, files: &[ProjectFile]) -> Result<Observation
     laros.sort_by(|(a, _), (b, _)| a.cmp(b));
 
     let mut diagnostics = Vec::new();
+    let mut unplaced: Vec<Diagnostic> = Vec::new();
     for (path, file) in &laros {
         let text = text_of(files, path);
         check_tree(db, *file, text)?;
         let list = front_end_diagnostics(db, *file).to_vec();
         check_in_file_list(path, text, &list)?;
         check_anchors(db, files, &list)?;
+        let shown = shown_diagnostics(db, *file);
+        check_one_is_shown(path, &list, &shown)?;
         diagnostics.push((path.clone(), list));
+        unplaced.extend(shown);
     }
-    let unplaced: Vec<Diagnostic> = diagnostics.iter().flat_map(|(_, d)| d.clone()).collect();
     let placed_check = placed_diagnostics(db, CommandKind::Check);
     let placed_build = placed_diagnostics(db, CommandKind::Build);
     check_placed(db, files, &unplaced, &placed_check)?;

@@ -140,11 +140,11 @@ SOURCE_FILE@0..170
     R_BRACE@168..169 "}"
   NEWLINE@169..170 "\n"
 === DIAGNOSTICS ===
-S020@20..21 "<": expected a name, found `<`
+S020@17..17 "": expected a name, found a line break
     fix: Add a name here.
-S020@67..68 "<": expected a name, found `<`
+S020@64..64 "": expected a name, found a line break
     fix: Add a name here.
-S020@107..108 "<": expected a name, found `<`
+S020@106..106 "": expected a name, found a line break
     fix: Add a name here.
-S020@129..130 "<": expected a name, found `<`
+S020@128..128 "": expected a name, found a line break
     fix: Add a name here.

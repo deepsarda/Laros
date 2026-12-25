@@ -2,14 +2,16 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (104 bytes, trailing-lf) ===
+=== SOURCE (112 bytes, trailing-lf) ===
 component C() {
-  <p class=@{...} title="a @{...}">Loading... @{...} …</p>
+  <p class=@{...}
+    title="a @{...}">Loading...
+    @{...} …</p>
 }
 string s = "Wait... …"
 === OUTPUT ===
-SOURCE_FILE@0..104
-  COMPONENT_DECL@0..78
+SOURCE_FILE@0..112
+  COMPONENT_DECL@0..86
     NAME@0..9 "component"
     WHITESPACE@9..10 " "
     NAME_DEF@10..11
@@ -18,13 +20,13 @@ SOURCE_FILE@0..104
       L_PAREN@11..12 "("
       R_PAREN@12..13 ")"
     WHITESPACE@13..14 " "
-    BLOCK@14..78
+    BLOCK@14..86
       L_BRACE@14..15 "{"
       NEWLINE@15..16 "\n"
       WHITESPACE@16..18 "  "
-      EXPR_STMT@18..76
-        ELEMENT@18..76
-          START_TAG@18..51
+      EXPR_STMT@18..84
+        ELEMENT@18..84
+          START_TAG@18..55
             LT@18..19 "<"
             TAG_NAME@19..20 "p"
             WHITESPACE@20..21 " "
@@ -38,50 +40,51 @@ SOURCE_FILE@0..104
                     LITERAL_EXPR@29..32
                       PLACEHOLDER@29..32 "..."
                   R_BRACE@32..33 "}"
-            WHITESPACE@33..34 " "
-            TAG_ATTRIBUTE@34..50
-              ATTR_NAME@34..39 "title"
-              EQ@39..40 "="
-              ATTR_VALUE_STR@40..50
-                STRING_OPEN@40..41 "\""
-                ATTR_TEXT@41..43 "a "
-                INSERTION_EXPR@43..49
-                  AT_BRACE@43..45 "@{"
-                  EXPR_STMT@45..48
-                    LITERAL_EXPR@45..48
-                      PLACEHOLDER@45..48 "..."
-                  R_BRACE@48..49 "}"
-                STRING_CLOSE@49..50 "\""
-            GT@50..51 ">"
-          CONTENT@51..72
-            MARKUP_TEXT@51..62 "Loading... "
-            INSERTION_EXPR@62..68
-              AT_BRACE@62..64 "@{"
-              EXPR_STMT@64..67
-                LITERAL_EXPR@64..67
-                  PLACEHOLDER@64..67 "..."
-              R_BRACE@67..68 "}"
-            MARKUP_TEXT@68..72 " …"
-          END_TAG@72..76
-            LT_SLASH@72..74 "</"
-            TAG_NAME@74..75 "p"
-            GT@75..76 ">"
-      NEWLINE@76..77 "\n"
-      R_BRACE@77..78 "}"
-  NEWLINE@78..79 "\n"
-  VALUE_DECL@79..103
-    NAME_TYPE@79..85
-      KW_STRING@79..85 "string"
-    WHITESPACE@85..86 " "
-    NAME_DEF@86..87
-      NAME@86..87 "s"
-    WHITESPACE@87..88 " "
-    EQ@88..89 "="
-    WHITESPACE@89..90 " "
-    STRING_EXPR@90..103
-      STRING_OPEN@90..91 "\""
-      STRING_TEXT@91..102 "Wait... …"
-      STRING_CLOSE@102..103 "\""
-  NEWLINE@103..104 "\n"
+            NEWLINE@33..34 "\n"
+            WHITESPACE@34..38 "    "
+            TAG_ATTRIBUTE@38..54
+              ATTR_NAME@38..43 "title"
+              EQ@43..44 "="
+              ATTR_VALUE_STR@44..54
+                STRING_OPEN@44..45 "\""
+                ATTR_TEXT@45..47 "a "
+                INSERTION_EXPR@47..53
+                  AT_BRACE@47..49 "@{"
+                  EXPR_STMT@49..52
+                    LITERAL_EXPR@49..52
+                      PLACEHOLDER@49..52 "..."
+                  R_BRACE@52..53 "}"
+                STRING_CLOSE@53..54 "\""
+            GT@54..55 ">"
+          CONTENT@55..80
+            MARKUP_TEXT@55..70 "Loading...\n    "
+            INSERTION_EXPR@70..76
+              AT_BRACE@70..72 "@{"
+              EXPR_STMT@72..75
+                LITERAL_EXPR@72..75
+                  PLACEHOLDER@72..75 "..."
+              R_BRACE@75..76 "}"
+            MARKUP_TEXT@76..80 " …"
+          END_TAG@80..84
+            LT_SLASH@80..82 "</"
+            TAG_NAME@82..83 "p"
+            GT@83..84 ">"
+      NEWLINE@84..85 "\n"
+      R_BRACE@85..86 "}"
+  NEWLINE@86..87 "\n"
+  VALUE_DECL@87..111
+    NAME_TYPE@87..93
+      KW_STRING@87..93 "string"
+    WHITESPACE@93..94 " "
+    NAME_DEF@94..95
+      NAME@94..95 "s"
+    WHITESPACE@95..96 " "
+    EQ@96..97 "="
+    WHITESPACE@97..98 " "
+    STRING_EXPR@98..111
+      STRING_OPEN@98..99 "\""
+      STRING_TEXT@99..110 "Wait... …"
+      STRING_CLOSE@110..111 "\""
+  NEWLINE@111..112 "\n"
 === DIAGNOSTICS ===
 (none)

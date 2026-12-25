@@ -6,15 +6,16 @@
 
 use laros_diagnostics::Code;
 
+use super::behind_the_token_before;
 use crate::reads_as::assert_reads_as;
-use crate::{Entry, assert_parse, at, diag};
+use crate::{Entry, assert_parse, diag};
 
 /// The error at the first `;` of `input`, in a list of items that `close` ends.
 fn cut_off(input: &str, close: &str) -> crate::Diag {
     diag(
         Code::S020,
-        at(input, ";", 0),
-        ";",
+        behind_the_token_before(input, ";", 0),
+        "",
         &format!("expected `,` or `{close}`, found `;`"),
         &format!("Add `,` or `{close}` here."),
     )

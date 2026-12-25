@@ -12,6 +12,7 @@
 use laros_diagnostics::Code;
 
 use super::bad_value;
+use crate::recovery::assert_the_first_is_shown;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 macro_rules! one_bad_value {
@@ -196,21 +197,36 @@ fn a_handler_with_no_braces_and_spaces_in_it_is_one_error() {
 }
 
 /// A `@{ }` in a quoted value closes on its line, so the tag inside it ends there too, and what's on
-/// the next line is the value's text up to its `"`.
+/// the next line is the value's text up to its `"`. The line shows the `@{` left open on it, which comes
+/// before the tag left open in it, and that one's value with no quotes.
 #[test]
 fn a_bracket_left_open_in_a_tag_inside_a_quoted_value_is_one_error() {
     let input = "<u v=\"@{<p a=f(.\n)/>}\">t</u>\n<i>z</i>\n";
-    assert_parse(
+    let hole = diag(
+        Code::S046,
+        at(input, "@{", 0),
+        "@{",
+        "this `@{` isn't closed on its line",
+        "Put the expression on one line, or compute it into a constant first.",
+    );
+    let tag = diag(
+        Code::S021,
+        at(input, "<p", 0).start..at(input, "<p", 0).start + 1,
+        "<",
+        "this `<p` is never closed",
+        "Close it with `>` or `/>`.",
+    );
+    assert_the_first_is_shown(
         "bracket_left_open_in_a_tag_inside_a_quoted_value",
         Entry::Content,
         input,
-        &[bad_value(input, "f(.", "a=@{…}")],
+        &[hole, tag, bad_value(input, "f(.", "a=@{…}")],
     );
 }
 
 #[test]
 fn two_attributes_with_bad_values_are_one_error_each() {
-    let input = "<img src=a.png alt='A cat'>\n";
+    let input = "<img src=a.png\n  alt='A cat'>\n";
     assert_parse(
         "two_attributes_with_bad_values",
         Entry::Content,
@@ -222,34 +238,49 @@ fn two_attributes_with_bad_values_are_one_error_each() {
     );
 }
 
-/// The error at `found`, where the value after the attribute's `=` should be.
-fn value_missing(range: std::ops::Range<usize>, found: &str) -> Diag {
+/// What's never closed is marked at its `<div`, and not over its whole tag: the mistakes on the tag's
+/// other lines are mistakes of their own, and each line shows its error.
+#[test]
+fn a_tag_over_lines_that_nothing_closes_keeps_the_errors_of_its_other_lines() {
+    let input = "<div\n  class=big\n  id='b'>\n  <p>x</p>\n";
+    assert_parse(
+        "tag_over_lines_that_nothing_closes",
+        Entry::Content,
+        input,
+        &[
+            diag(
+                Code::S082,
+                at(input, "<div", 0),
+                "<div",
+                "<div> is never closed",
+                "Close it with `</div>`.",
+            ),
+            bad_value(input, "big", "class=\"big\""),
+            bad_value(input, "'b'", "id=\"b\"").safe("\"b\""),
+        ],
+    );
+}
+
+/// The error behind the first `=` of `input`, which has no value.
+fn value_missing(input: &str) -> Diag {
+    let end = at(input, "=", 0).end;
     diag(
         Code::S065,
-        range,
-        found,
+        end..end,
+        "",
         "a value is missing after `=`",
         "Write the value, or remove the `=`.",
     )
 }
 
 #[test]
-fn a_value_left_out_is_missing_at_what_closes_the_tag() {
-    for (name, input, found) in [
-        ("value_left_out_before_the_slash", "<input type= />\n", "/>"),
-        (
-            "value_left_out_right_before_the_slash",
-            "<Card count=/>x\n",
-            "/>",
-        ),
-        ("value_left_out_before_the_gt", "<p class=>x</p>\n", ">"),
+fn a_value_left_out_is_missing_behind_the_equals_sign() {
+    for (name, input) in [
+        ("value_left_out_before_the_slash", "<input type= />\n"),
+        ("value_left_out_right_before_the_slash", "<Card count=/>x\n"),
+        ("value_left_out_before_the_gt", "<p class=>x</p>\n"),
     ] {
-        assert_parse(
-            name,
-            Entry::Content,
-            input,
-            &[value_missing(at(input, found, 0), found)],
-        );
+        assert_parse(name, Entry::Content, input, &[value_missing(input)]);
     }
 }
 
@@ -258,12 +289,11 @@ fn a_value_left_out_is_missing_at_what_closes_the_tag() {
 #[test]
 fn a_value_left_out_at_a_lines_end_is_missing_there() {
     let input = "<input type=\n  disabled>\n";
-    let end = at(input, "=", 0).end;
     assert_parse(
         "value_left_out_at_a_lines_end",
         Entry::Content,
         input,
-        &[value_missing(end..end, "")],
+        &[value_missing(input)],
     );
 }
 

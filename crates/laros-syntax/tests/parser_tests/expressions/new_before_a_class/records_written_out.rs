@@ -9,7 +9,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
-use super::{Call, DATE, Write, no_new, no_new_at};
+use super::{Call, DATE, Write, assert_the_first_new_on_one_line, no_new, no_new_at};
 use crate::around::{around, assert_none, differs};
 use crate::{Entry, assert_parse, at, check, diag};
 
@@ -81,18 +81,24 @@ fn a_new_before_a_record_literal_writes_the_literal_and_what_goes_on_after_it() 
 #[test]
 fn a_new_before_a_question_mark_leaves_it_and_what_follows_out_of_the_advice() {
     let input = concat!(
-        "x = new Foo ? 1 : 2\n",
-        "x = new Foo<string?> ? 1 : 2\n",
-        "x = new Foo(1).a ? 1 : 2\n",
-        "x = new Todo { title: \"b\" }.done ? 1 : 2\n",
+        "x = new Foo\n  ? 1 : 2\n",
+        "x = new Foo<string?>\n  ? 1 : 2\n",
+        "x = new Foo(1).a\n  ? 1 : 2\n",
+        "x = new Todo { title: \"b\" }.done\n  ? 1 : 2\n",
         "x = new Foo<string?>(1)?\n",
     );
+    let advice = [
+        Call("Foo()"),
+        Call("Foo<string?>()"),
+        Call("Foo(1).a"),
+        Write("Todo { title: \"b\" }.done"),
+        Call("Foo<string?>(1)"),
+    ];
     let ternary = |nth: usize, test: &str| {
-        let mut sign = at(input, " ? ", nth);
-        sign = sign.start + 1..sign.end - 1;
+        let sign = at(input, "  ? ", nth).start + 2;
         diag(
             Code::S059,
-            sign,
+            sign..sign + 1,
             "?",
             "`? :` is JavaScript's, and Laros has no such operator",
             &format!("Write if ({test}) 1 else 2."),
@@ -103,57 +109,64 @@ fn a_new_before_a_question_mark_leaves_it_and_what_follows_out_of_the_advice() {
         Entry::Body,
         input,
         &[
-            no_new(input, 0, Call("Foo()")),
+            no_new(input, 0, advice[0]),
             ternary(0, "Foo()"),
-            no_new(input, 1, Call("Foo<string?>()")),
+            no_new(input, 1, advice[1]),
             ternary(1, "Foo<string?>()"),
-            no_new(input, 2, Call("Foo(1).a")),
+            no_new(input, 2, advice[2]),
             ternary(2, "Foo(1).a"),
-            no_new(input, 3, Write("Todo { title: \"b\" }.done")),
+            no_new(input, 3, advice[3]),
             ternary(3, "Todo { title: \"b\" }.done"),
-            no_new(input, 4, Call("Foo<string?>(1)")),
+            no_new(input, 4, advice[4]),
         ],
     );
+    assert_the_first_new_on_one_line(input, &advice);
 }
 
-/// Each `new` has its own error. What holds the second one is a `…` in the advice of the first, which
-/// would write that `new` again.
+/// Each `new` has its own error, on a line of its own. What holds the second one is a `…` in the advice of
+/// the first, which would write that `new` again.
 #[test]
 fn a_new_inside_another_ones_record_is_left_out_of_the_outer_advice() {
     let input = concat!(
-        "x = new Todo { owner: new User { name: \"a\" } }\n",
-        "x = new Todo { owner: new User { name: \"a\" } }.owner\n",
-        "x = new Todo { owner: new User { name: \"a\" }.name }.owner\n",
-        "x = new Todo { owner: new User(\"a\") }.owner\n",
-        "x = new Todo { at: new Date() }.at\n",
-        "x = new Todo { title: \"b\" }.f(new User(\"a\"))\n",
+        "x = new Todo {\n  owner: new User { name: \"a\" } }\n",
+        "x = new Todo {\n  owner: new User { name: \"a\" } }.owner\n",
+        "x = new Todo {\n  owner: new User { name: \"a\" }.name }.owner\n",
+        "x = new Todo {\n  owner: new User(\"a\") }.owner\n",
+        "x = new Todo {\n  at: new Date() }.at\n",
+        "x = new Todo { title: \"b\" }.f(\n  new User(\"a\"))\n",
         "x = new Todo { owner: User { name: \"a\" } }.owner\n",
     );
     let user = Write("User { name: \"a\" }");
+    let advice = [
+        Write("Todo { … }"),
+        Write("Todo { … }.owner"),
+        Write("Todo { … }.owner"),
+        Write("Todo { … }.owner"),
+        Write("Todo { … }.at"),
+        Write("Todo { title: \"b\" }.f( … )"),
+        Write("Todo { owner: User { name: \"a\" } }.owner"),
+    ];
     assert_parse(
         "new_in_the_record_of_another",
         Entry::Body,
         input,
         &[
-            no_new(input, 0, Write("Todo { … }")),
+            no_new(input, 0, advice[0]),
             no_new(input, 1, user),
-            no_new(input, 2, Write("Todo { … }.owner")),
+            no_new(input, 2, advice[1]),
             no_new(input, 3, user),
-            no_new(input, 4, Write("Todo { … }.owner")),
+            no_new(input, 4, advice[2]),
             no_new(input, 5, Write("User { name: \"a\" }.name")),
-            no_new(input, 6, Write("Todo { … }.owner")),
+            no_new(input, 6, advice[3]),
             no_new(input, 7, Call("User(\"a\")")),
-            no_new(input, 8, Write("Todo { … }.at")),
+            no_new(input, 8, advice[4]),
             no_new(input, 9, DATE),
-            no_new(input, 10, Write("Todo { title: \"b\" }.f( … )")),
+            no_new(input, 10, advice[5]),
             no_new(input, 11, Call("User(\"a\")")),
-            no_new(
-                input,
-                12,
-                Write("Todo { owner: User { name: \"a\" } }.owner"),
-            ),
+            no_new(input, 12, advice[6]),
         ],
     );
+    assert_the_first_new_on_one_line(input, &advice);
 }
 
 const OVER_LINES: &str = concat!(
@@ -216,14 +229,14 @@ fn a_record_over_lines_has_the_same_advice_with_windows_line_breaks() {
 }
 
 /// Quotes that `laros fix` mends are right in the advice already. Any other mistake in the fields is left
-/// out with them.
+/// out with them. Each has its own error on a line of its own.
 #[test]
 fn a_record_beside_another_mistake_is_written_without_it() {
     let input = concat!(
-        "x = new Todo { title: 'b' }.title\n",
-        "x = new Todo { title: 'b', n: 1 }.f('c')\n",
-        "x = new Todo { title: }.title\n",
-        "x = new Todo { Title = \"b\" }.Title\n",
+        "x = new Todo {\n  title: 'b' }.title\n",
+        "x = new Todo {\n  title: 'b', n: 1 }.f(\n  'c')\n",
+        "x = new Todo {\n  title: }.title\n",
+        "x = new Todo {\n  Title = \"b\" }.Title\n",
     );
     let quotes = |written: &str, nth: usize| {
         let right = written.replace('\'', "\"");
@@ -236,23 +249,23 @@ fn a_record_beside_another_mistake_is_written_without_it() {
         )
         .safe(&right)
     };
-    let missing = at(input, "title: }", 0).end;
+    let missing = at(input, "title: }", 0).start + "title:".len();
     let equals = at(input, "Title =", 0).end;
     assert_parse(
         "new_before_a_record_with_a_mistake",
         Entry::Body,
         input,
         &[
-            no_new(input, 0, Write("Todo { title: \"b\" }.title")),
+            no_new(input, 0, Write("Todo { … }.title")),
             quotes("'b'", 0),
-            no_new(input, 1, Write("Todo { title: \"b\", n: 1 }.f(\"c\")")),
+            no_new(input, 1, Write("Todo { … }.f( … )")),
             quotes("'b'", 1),
             quotes("'c'", 0),
             no_new(input, 2, Write("Todo { … }.title")),
             diag(
                 Code::S065,
-                missing - 1..missing,
-                "}",
+                missing..missing,
+                "",
                 "a value is missing after `:`",
                 "Write the value, or remove the `:`.",
             ),
@@ -265,6 +278,15 @@ fn a_record_beside_another_mistake_is_written_without_it() {
                 "Write title: \"b\".",
             )
             .safe_over(equals - "Title =".len()..equals, "title :"),
+        ],
+    );
+    assert_the_first_new_on_one_line(
+        input,
+        &[
+            Write("Todo { title: \"b\" }.title"),
+            Write("Todo { title: \"b\", n: 1 }.f(\"c\")"),
+            Write("Todo { … }.title"),
+            Write("Todo { … }.Title"),
         ],
     );
 }
@@ -290,13 +312,21 @@ fn a_record_with_type_arguments_is_written_without_them() {
     );
 }
 
-/// What stands around the `new` is read as with none there. What isn't closed is a `…` in the advice.
+/// What stands around the `new` is read as with none there. What isn't closed is a `…` in the advice, and
+/// has its own error on another line than the `new`.
 #[test]
 fn a_record_left_open_behind_a_new_is_its_error_and_the_brackets() {
     let rows = [
         ("Todo { title: \"b\"", "{", "}", "Todo { … }"),
+        ("a\n  .Todo { title: \"b\"", "{", "}", "… { … }"),
         (
             "Todo { title: \"b\" }.f(1",
+            "(",
+            ")",
+            "Todo { title: \"b\" }.f( … )",
+        ),
+        (
+            "Todo { title: \"b\" }\n.f(1",
             "(",
             ")",
             "Todo { title: \"b\" }.f( … )",
@@ -312,11 +342,11 @@ fn a_record_left_open_behind_a_new_is_its_error_and_the_brackets() {
             &format!("this `{open}` is never closed"),
             &format!("Close it with `{close}`."),
         );
-        assert_eq!(
-            checked.diags,
-            [no_new(&input, 0, Write(written)), never_closed],
-            "{input:?}"
-        );
+        let mut expected = vec![no_new(&input, 0, Write(written))];
+        if record.contains('\n') {
+            expected.push(never_closed);
+        }
+        assert_eq!(checked.diags, expected, "{input:?}");
         let without = check(Entry::Body, &input.replace("new ", ""));
         assert_eq!(
             around(&checked.root(), &(4..8)),

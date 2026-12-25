@@ -126,7 +126,9 @@ fn the_tree_of_optional_indexes_and_calls() {
 #[test]
 fn the_tree_of_optional_indexes_and_calls_in_markups_code() {
     let input = concat!(
-        "<p class=@{a?.[0]} title=\"b?.[0] @{c?.[0]}\">@{d.e?.[0]} f?.[0] g?.()</p>\n",
+        "<p class=@{a?.[0]}\n",
+        "  title=\"b?.[0] @{c?.[0]}\">\n",
+        "  @{d.e?.[0]} f?.[0] g?.()</p>\n",
         "<b on:click=@{() => onDone?.(h)}>x</b>\n",
     );
     let error = |value: &str, behind: &str, written: &str| {

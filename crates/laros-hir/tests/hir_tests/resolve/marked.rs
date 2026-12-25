@@ -10,23 +10,11 @@ use laros_hir::{
 };
 use laros_syntax::parse_file;
 
-use crate::{fp, render_diag_fix, render_diag_message, syntax_range};
+pub(super) use crate::unmarked;
+use crate::{fp, render_diag_fix, render_diag_message, shown_errors, syntax_range};
 
 /// An error: its code, the bytes it's at, its message and its fix.
 pub(super) type Shown = (Code, Range<usize>, String, String);
-
-/// `marked` without its `«»`, and the bytes each pair stood around.
-pub(super) fn unmarked(marked: &str) -> (String, Vec<Range<usize>>) {
-    let mut src = String::new();
-    let mut ranges = Vec::new();
-    for (n, part) in marked.split(['«', '»']).enumerate() {
-        if n % 2 == 1 {
-            ranges.push(src.len()..src.len() + part.len());
-        }
-        src.push_str(part);
-    }
-    (src, ranges)
-}
 
 /// The syntax errors of the file `src`, then the errors in the body of its last declaration.
 #[track_caller]
@@ -35,7 +23,8 @@ pub(super) fn errors(path: &str, src: &str) -> Vec<Shown> {
     let parsed = parse_file(&file, src);
     let root = parsed.syntax();
     assert_eq!(root.text(), src);
-    let syntax = parsed.errors().iter().map(|d| {
+    let shown = shown_errors(&parsed);
+    let syntax = shown.iter().map(|d| {
         let message = d.code.message_in(&d.args, &parsed);
         let fix = d.code.fix_in(&d.args, &parsed);
         (d.code, syntax_range(d).into(), message, fix)

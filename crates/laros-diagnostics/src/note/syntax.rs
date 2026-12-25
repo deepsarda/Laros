@@ -366,7 +366,9 @@ macro_rules! syntax_notes {
 
             /// `{0}`, what Laros has for it, and an example, `{1}`.
             WriteOneLike => "Write {0}, like {1}.",
-            /// An `interface` that lists functions and fields: `{0}` is a record of the fields.
+            /// An `interface` that lists only fields.
+            MakeItARecord => "Make it a `record`, for example: `record User {{ string name }}`.",
+            /// One that lists functions too: `{0}` is a record of the fields.
             MoveFieldsIntoARecord => "Move its fields into a record, like `{0}`.",
 
             // What to do with a `return` in a body that shows its markup (`S180`).

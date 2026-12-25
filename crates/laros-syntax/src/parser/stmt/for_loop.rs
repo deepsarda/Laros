@@ -43,8 +43,8 @@ pub(crate) fn parse_for_stmt(p: &mut Parser<'_>) {
 pub(super) fn parse_for_stmt_in(p: &mut Parser<'_>, list: StmtList) {
     let m = p.start();
     let mut bodies = Bodies::of_statement_here(p, list);
-    let ctx = eat_stray_at_before_header(p);
-    let start = LoopStart::code(list == StmtList::UiBody);
+    let is_said = eat_stray_at_before_header(p);
+    let start = LoopStart::code(p.current_range(), list == StmtList::UiBody);
     let is_own = p.eat(SyntaxKind::KW_FOR);
     if !is_own {
         borrowed::refuse_loop_word(p, start);
@@ -65,7 +65,10 @@ pub(super) fn parse_for_stmt_in(p: &mut Parser<'_>, list: StmtList) {
         m.complete(p, SyntaxKind::ERROR);
         return;
     }
-    let header = p.with_ctx(ctx, |p| parse_for_header(p, start));
+    let header = parse_for_header(p, start);
+    if is_said {
+        p.repeat_errors_since(from);
+    }
     in_loop_from(p, from, |p| bodies.parse_after(p, header));
     arent_last(p, last_outside);
     m.complete(p, SyntaxKind::FOR_STMT);
@@ -90,8 +93,7 @@ pub(crate) fn parse_for_header(p: &mut Parser<'_>, start: LoopStart) -> HeaderEn
         return parse_header(p, start);
     }
     let (from, word) = (p.checkpoint(), p.last_token_range());
-    let (end, swallowed) = p.quietly(|p| parse_header(p, start));
-    p.report_unless_said(swallowed, true);
+    let end = parse_header(p, start);
     if let Some(header) = p.span_since(from) {
         p.cover(header);
         cover_between(p, word, header);
@@ -171,19 +173,12 @@ pub(super) fn parens_with_one_mistake(
         return end;
     }
     let closed = p.nested(Nest::Header, |p| {
-        let from = p.checkpoint();
         p.bump(); // `(`
         inner(p);
         if start.is_said() {
             skip_rest_of_header(p);
         }
-        let ctx = p.ctx();
-        let ctx = if p.found_mistake_since(from) {
-            ctx.quiet()
-        } else {
-            ctx
-        };
-        p.with_ctx(ctx, Parser::expect_close)
+        p.expect_close()
     });
     if matches!(closed, Ok(false)) {
         // From here on, a `{` that its string left open took is its body's again.
@@ -237,21 +232,13 @@ fn parse_test(p: &mut Parser<'_>, start: LoopStart) -> Option<HeaderEnd> {
     };
     Some(parens_with_one_mistake(p, start, |p| {
         let from = p.checkpoint();
-        let ((), swallowed) = p.quietly(|p| {
-            let _ = expr::parse_expr(p);
-            skip_rest_of_header(p);
-        });
-        let header = p.span_since(from);
-        p.report_unless_said(swallowed, header.is_some());
-        let Some(header) = header else {
+        let _ = expr::parse_expr(p);
+        skip_rest_of_header(p);
+        let Some(header) = p.span_since(from) else {
             return;
         };
         let written = format!("{} ({})", start.word(), shown_header(&p.text()[header]));
-        p.error_over(
-            Code::S159,
-            header,
-            [Arg::Text(written.into()), write_instead(&instead)],
-        );
+        report_header(p, start, header, written, write_instead(&instead));
     }))
 }
 
@@ -405,7 +392,6 @@ pub(super) fn parse_of(p: &mut Parser<'_>, said: bool) -> bool {
         }
         p.bump();
         err.complete(p, SyntaxKind::ERROR);
-        p.note_refused_operator();
     } else if !p.eat_contextual_kw("of") {
         if !said {
             p.error_expected_here(token("of"));
@@ -471,14 +457,12 @@ pub(super) fn type_before_name_at(p: &mut Parser<'_>, n: usize) -> Option<TypeAt
 /// lacks when it `is_bare` included. Its variable is the loop's.
 fn parse_counter(p: &mut Parser<'_>, start: LoopStart, is_bare: bool) {
     let (from, before) = (p.checkpoint(), p.last_token_range());
-    let swallowed = if is_bare {
-        p.bare_header(read_counter)
+    if is_bare {
+        p.bare_header(read_counter);
     } else {
-        p.quietly(read_counter).1
-    };
-    let header = p.span_since(from);
-    p.report_unless_said(swallowed, header.is_some());
-    let Some(header) = header else {
+        read_counter(p);
+    }
+    let Some(header) = p.span_since(from) else {
         return;
     };
     cover_between(p, before, header);

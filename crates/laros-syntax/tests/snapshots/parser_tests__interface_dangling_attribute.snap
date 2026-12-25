@@ -50,5 +50,5 @@ SOURCE_FILE@0..63
       R_BRACE@61..62 "}"
   NEWLINE@62..63 "\n"
 === DIAGNOSTICS ===
-S020@26..27 "}": expected a function signature, found `}`
+S020@25..25 "": expected a function signature, found a line break
     fix: Add a function signature here.

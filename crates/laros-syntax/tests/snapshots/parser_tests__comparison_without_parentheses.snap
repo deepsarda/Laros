@@ -51,5 +51,5 @@ SOURCE_FILE@0..26
         R_PAREN@24..25 ")"
   NEWLINE@25..26 "\n"
 === DIAGNOSTICS ===
-S020@7..8 "n": expected `(`, found `n`
+S020@7..13 "n == 1": expected `(`, found `n`
     fix: Write `if (n == 1) { … }` instead.

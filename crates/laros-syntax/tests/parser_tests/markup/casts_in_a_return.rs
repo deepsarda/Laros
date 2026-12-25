@@ -5,7 +5,8 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
-use crate::{Entry, assert_parse, at, diag};
+use crate::recovery::behind_the_token_before;
+use crate::{Entry, assert_parse, diag};
 
 #[test]
 fn a_returned_cast_to_a_types_word_is_one_error_where_the_value_goes() {
@@ -16,8 +17,8 @@ fn a_returned_cast_to_a_types_word_is_one_error_where_the_value_goes() {
         input,
         &[diag(
             Code::S065,
-            at(input, "<", 0),
-            "<",
+            behind_the_token_before(input, "<", 0),
+            "",
             "a value is missing after `return`",
             "Write the value, or remove the `return`.",
         )],

@@ -6,8 +6,9 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
-use super::{Write, no_new, no_new_at};
+use super::{Write, assert_the_first_new_on_one_line, no_new, no_new_at};
 use crate::around::{assert_none, differs};
+use crate::expressions::names_that_stand_for_their_fields::no_colon;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// What stands behind the `new`, and the advice for it behind the record's name, which has a `…` for
@@ -85,6 +86,8 @@ fn an_object_without_its_class_where_no_type_stands_before_it_leaves_the_class_o
 fn the_trees_of_objects_without_their_class() {
     let input = concat!(
         "Todo t = new() { Title = \"b\" }\n",
+        "Todo t = new() {\n",
+        "  Title = \"b\" }\n",
         "mut Todo u = new()\n",
         "{\n",
         "  Done = true,\n",
@@ -92,7 +95,8 @@ fn the_trees_of_objects_without_their_class() {
         "return new() { title: \"c\" }.title\n",
     );
     let no_equals = |field: &str, laros: &str, value: &str| -> Diag {
-        let written = at(input, &format!("{field} ="), 0);
+        let written = at(input, &format!("\n  {field} ="), 0);
+        let written = written.start + "\n  ".len()..written.end;
         diag(
             Code::S173,
             written.end - 1..written.end,
@@ -108,13 +112,14 @@ fn the_trees_of_objects_without_their_class() {
         input,
         &[
             no_new(input, 0, Write("Todo { … }")),
-            no_equals("Title", "title", "\"b\""),
             no_new(input, 1, Write("Todo { … }")),
+            no_equals("Title", "title", "\"b\""),
+            no_new(input, 2, Write("Todo { … }")),
             no_equals("Done", "done", "true"),
-            no_new(input, 2, Write("… { title: \"c\" }.title")),
+            no_new(input, 3, Write("… { title: \"c\" }.title")),
         ],
     );
-    assert_eq!(checked.count(SyntaxKind::RECORD_EXPR), 3);
+    assert_eq!(checked.count(SyntaxKind::RECORD_EXPR), 4);
 }
 
 /// Names alone in the braces may be fields as in TypeScript, or C#'s items, and nothing tells which: so the
@@ -122,19 +127,16 @@ fn the_trees_of_objects_without_their_class() {
 #[test]
 fn names_alone_where_nothing_tells_the_class_are_fields() {
     for text in ["f(§)\nz = 1\n", "x = §\nz = 1\n", "return §\n"] {
-        let input = text.replace('§', "new() { title, done }");
-        let no_colon = diag(
-            Code::S020,
-            at(&input, ",", 0),
-            ",",
-            "expected `:`, found `,`",
-            "Write `{ title: title, done: done }` instead.",
-        );
+        let input = text.replace('§', "new() {\n  title, done }");
+        let title = at(&input, "title", 0).start;
+        let names = no_colon(title, "title", ",", "{ title: title, done: done }");
+        let advice = Write("… { … }");
         assert_eq!(
             check(Entry::Body, &input).diags,
-            [no_new(&input, 0, Write("… { … }")), no_colon],
+            [no_new(&input, 0, advice), names],
             "{input:?}"
         );
+        assert_the_first_new_on_one_line(&input, &[advice]);
     }
 }
 

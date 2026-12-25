@@ -2,17 +2,18 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (86 bytes, trailing-lf) ===
+=== SOURCE (88 bytes, trailing-lf) ===
 x = a!.length
 g(b!)
 x = c!
 x = d![0]
 x = e!!
-if (h!.ok) { g(k.l!) }
+if (h!.ok) {
+  g(k.l!) }
 x = [m!, 1]
 y = 2
 === OUTPUT ===
-SOURCE_FILE@0..86
+SOURCE_FILE@0..88
   ASSIGN_STMT@0..13
     PATH_EXPR@0..1
       NAME@0..1 "x"
@@ -79,7 +80,7 @@ SOURCE_FILE@0..86
       BANG@42..43 "!"
       BANG@43..44 "!"
   NEWLINE@44..45 "\n"
-  IF_STMT@45..67
+  IF_STMT@45..69
     KW_IF@45..47 "if"
     WHITESPACE@47..48 " "
     CONDITION@48..55
@@ -93,54 +94,55 @@ SOURCE_FILE@0..86
         NAME@52..54 "ok"
       R_PAREN@54..55 ")"
     WHITESPACE@55..56 " "
-    BLOCK@56..67
+    BLOCK@56..69
       L_BRACE@56..57 "{"
-      WHITESPACE@57..58 " "
-      EXPR_STMT@58..65
-        CALL_EXPR@58..65
-          PATH_EXPR@58..59
-            NAME@58..59 "g"
-          ARG_LIST@59..65
-            L_PAREN@59..60 "("
-            ARG@60..64
-              ERROR@60..64
-                FIELD_EXPR@60..63
-                  PATH_EXPR@60..61
-                    NAME@60..61 "k"
-                  DOT@61..62 "."
-                  NAME@62..63 "l"
-                BANG@63..64 "!"
-            R_PAREN@64..65 ")"
-      WHITESPACE@65..66 " "
-      R_BRACE@66..67 "}"
-  NEWLINE@67..68 "\n"
-  ASSIGN_STMT@68..79
-    PATH_EXPR@68..69
-      NAME@68..69 "x"
-    WHITESPACE@69..70 " "
-    EQ@70..71 "="
+      NEWLINE@57..58 "\n"
+      WHITESPACE@58..60 "  "
+      EXPR_STMT@60..67
+        CALL_EXPR@60..67
+          PATH_EXPR@60..61
+            NAME@60..61 "g"
+          ARG_LIST@61..67
+            L_PAREN@61..62 "("
+            ARG@62..66
+              ERROR@62..66
+                FIELD_EXPR@62..65
+                  PATH_EXPR@62..63
+                    NAME@62..63 "k"
+                  DOT@63..64 "."
+                  NAME@64..65 "l"
+                BANG@65..66 "!"
+            R_PAREN@66..67 ")"
+      WHITESPACE@67..68 " "
+      R_BRACE@68..69 "}"
+  NEWLINE@69..70 "\n"
+  ASSIGN_STMT@70..81
+    PATH_EXPR@70..71
+      NAME@70..71 "x"
     WHITESPACE@71..72 " "
-    LIST_EXPR@72..79
-      L_BRACKET@72..73 "["
-      ERROR@73..75
-        PATH_EXPR@73..74
-          NAME@73..74 "m"
-        BANG@74..75 "!"
-      COMMA@75..76 ","
-      WHITESPACE@76..77 " "
-      LITERAL_EXPR@77..78
-        NUMBER@77..78 "1"
-      R_BRACKET@78..79 "]"
-  NEWLINE@79..80 "\n"
-  ASSIGN_STMT@80..85
-    PATH_EXPR@80..81
-      NAME@80..81 "y"
-    WHITESPACE@81..82 " "
-    EQ@82..83 "="
+    EQ@72..73 "="
+    WHITESPACE@73..74 " "
+    LIST_EXPR@74..81
+      L_BRACKET@74..75 "["
+      ERROR@75..77
+        PATH_EXPR@75..76
+          NAME@75..76 "m"
+        BANG@76..77 "!"
+      COMMA@77..78 ","
+      WHITESPACE@78..79 " "
+      LITERAL_EXPR@79..80
+        NUMBER@79..80 "1"
+      R_BRACKET@80..81 "]"
+  NEWLINE@81..82 "\n"
+  ASSIGN_STMT@82..87
+    PATH_EXPR@82..83
+      NAME@82..83 "y"
     WHITESPACE@83..84 " "
-    LITERAL_EXPR@84..85
-      NUMBER@84..85 "2"
-  NEWLINE@85..86 "\n"
+    EQ@84..85 "="
+    WHITESPACE@85..86 " "
+    LITERAL_EXPR@86..87
+      NUMBER@86..87 "2"
+  NEWLINE@87..88 "\n"
 === DIAGNOSTICS ===
 S149@5..6 "!": Laros has no `a!`
     fix: Test it first, like `if (a != null)`, or write `a.orBug("…")`.
@@ -154,7 +156,7 @@ S149@42..44 "!!": Laros has no `e!!`
     fix: Test it first, like `if (e != null)`, or write `e.orBug("…")`.
 S149@50..51 "!": Laros has no `h!`
     fix: Test it first, like `if (h != null)`, or write `h.orBug("…")`.
-S149@63..64 "!": Laros has no `k.l!`
+S149@65..66 "!": Laros has no `k.l!`
     fix: Test it first, like `if (k.l != null)`, or write `k.l.orBug("…")`.
-S149@74..75 "!": Laros has no `m!`
+S149@76..77 "!": Laros has no `m!`
     fix: Test it first, like `if (m != null)`, or write `m.orBug("…")`.

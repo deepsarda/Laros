@@ -2,14 +2,15 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (140 bytes, trailing-lf) ===
-function void f({ title = "x", user: { name } }: Props, [a, b], number n) {
+=== SOURCE (142 bytes, trailing-lf) ===
+function void f({ title = "x", user: { name } }: Props,
+  [a, b], number n) {
   todos.map(({ id }) => <li>@{id}</li>)
 }
 record R { string s }
 === OUTPUT ===
-SOURCE_FILE@0..140
-  FUNCTION_DECL@0..117
+SOURCE_FILE@0..142
+  FUNCTION_DECL@0..119
     KW_FUNCTION@0..8 "function"
     WHITESPACE@8..9 " "
     NAME_TYPE@9..13
@@ -17,7 +18,7 @@ SOURCE_FILE@0..140
     WHITESPACE@13..14 " "
     NAME_DEF@14..15
       NAME@14..15 "f"
-    PARAM_LIST@15..73
+    PARAM_LIST@15..75
       L_PAREN@15..16 "("
       ERROR@16..54
         L_BRACE@16..17 "{"
@@ -47,95 +48,96 @@ SOURCE_FILE@0..140
         WHITESPACE@48..49 " "
         NAME@49..54 "Props"
       COMMA@54..55 ","
-      WHITESPACE@55..56 " "
-      ERROR@56..62
-        L_BRACKET@56..57 "["
-        NAME_DEF@57..58
-          NAME@57..58 "a"
-        COMMA@58..59 ","
-        WHITESPACE@59..60 " "
-        NAME_DEF@60..61
-          NAME@60..61 "b"
-        R_BRACKET@61..62 "]"
-      COMMA@62..63 ","
-      WHITESPACE@63..64 " "
-      PARAM@64..72
-        NAME_TYPE@64..70
-          KW_NUMBER@64..70 "number"
-        WHITESPACE@70..71 " "
-        NAME_DEF@71..72
-          NAME@71..72 "n"
-      R_PAREN@72..73 ")"
-    WHITESPACE@73..74 " "
-    BLOCK@74..117
-      L_BRACE@74..75 "{"
-      NEWLINE@75..76 "\n"
-      WHITESPACE@76..78 "  "
-      EXPR_STMT@78..115
-        CALL_EXPR@78..115
-          FIELD_EXPR@78..87
-            PATH_EXPR@78..83
-              NAME@78..83 "todos"
-            DOT@83..84 "."
-            NAME@84..87 "map"
-          ARG_LIST@87..115
-            L_PAREN@87..88 "("
-            ARG@88..114
-              LAMBDA_EXPR@88..114
-                PARAM_LIST@88..96
-                  L_PAREN@88..89 "("
-                  ERROR@89..95
-                    L_BRACE@89..90 "{"
-                    WHITESPACE@90..91 " "
-                    NAME_DEF@91..93
-                      NAME@91..93 "id"
-                    WHITESPACE@93..94 " "
-                    R_BRACE@94..95 "}"
-                  R_PAREN@95..96 ")"
-                WHITESPACE@96..97 " "
-                FAT_ARROW@97..99 "=>"
-                WHITESPACE@99..100 " "
-                ELEMENT@100..114
-                  START_TAG@100..104
-                    LT@100..101 "<"
-                    TAG_NAME@101..103 "li"
-                    GT@103..104 ">"
-                  CONTENT@104..109
-                    INSERTION_EXPR@104..109
-                      AT_BRACE@104..106 "@{"
-                      EXPR_STMT@106..108
-                        PATH_EXPR@106..108
-                          NAME@106..108 "id"
-                      R_BRACE@108..109 "}"
-                  END_TAG@109..114
-                    LT_SLASH@109..111 "</"
-                    TAG_NAME@111..113 "li"
-                    GT@113..114 ">"
-            R_PAREN@114..115 ")"
-      NEWLINE@115..116 "\n"
-      R_BRACE@116..117 "}"
-  NEWLINE@117..118 "\n"
-  RECORD_DECL@118..139
-    NAME@118..124 "record"
-    WHITESPACE@124..125 " "
-    NAME_DEF@125..126
-      NAME@125..126 "R"
+      NEWLINE@55..56 "\n"
+      WHITESPACE@56..58 "  "
+      ERROR@58..64
+        L_BRACKET@58..59 "["
+        NAME_DEF@59..60
+          NAME@59..60 "a"
+        COMMA@60..61 ","
+        WHITESPACE@61..62 " "
+        NAME_DEF@62..63
+          NAME@62..63 "b"
+        R_BRACKET@63..64 "]"
+      COMMA@64..65 ","
+      WHITESPACE@65..66 " "
+      PARAM@66..74
+        NAME_TYPE@66..72
+          KW_NUMBER@66..72 "number"
+        WHITESPACE@72..73 " "
+        NAME_DEF@73..74
+          NAME@73..74 "n"
+      R_PAREN@74..75 ")"
+    WHITESPACE@75..76 " "
+    BLOCK@76..119
+      L_BRACE@76..77 "{"
+      NEWLINE@77..78 "\n"
+      WHITESPACE@78..80 "  "
+      EXPR_STMT@80..117
+        CALL_EXPR@80..117
+          FIELD_EXPR@80..89
+            PATH_EXPR@80..85
+              NAME@80..85 "todos"
+            DOT@85..86 "."
+            NAME@86..89 "map"
+          ARG_LIST@89..117
+            L_PAREN@89..90 "("
+            ARG@90..116
+              LAMBDA_EXPR@90..116
+                PARAM_LIST@90..98
+                  L_PAREN@90..91 "("
+                  ERROR@91..97
+                    L_BRACE@91..92 "{"
+                    WHITESPACE@92..93 " "
+                    NAME_DEF@93..95
+                      NAME@93..95 "id"
+                    WHITESPACE@95..96 " "
+                    R_BRACE@96..97 "}"
+                  R_PAREN@97..98 ")"
+                WHITESPACE@98..99 " "
+                FAT_ARROW@99..101 "=>"
+                WHITESPACE@101..102 " "
+                ELEMENT@102..116
+                  START_TAG@102..106
+                    LT@102..103 "<"
+                    TAG_NAME@103..105 "li"
+                    GT@105..106 ">"
+                  CONTENT@106..111
+                    INSERTION_EXPR@106..111
+                      AT_BRACE@106..108 "@{"
+                      EXPR_STMT@108..110
+                        PATH_EXPR@108..110
+                          NAME@108..110 "id"
+                      R_BRACE@110..111 "}"
+                  END_TAG@111..116
+                    LT_SLASH@111..113 "</"
+                    TAG_NAME@113..115 "li"
+                    GT@115..116 ">"
+            R_PAREN@116..117 ")"
+      NEWLINE@117..118 "\n"
+      R_BRACE@118..119 "}"
+  NEWLINE@119..120 "\n"
+  RECORD_DECL@120..141
+    NAME@120..126 "record"
     WHITESPACE@126..127 " "
-    L_BRACE@127..128 "{"
+    NAME_DEF@127..128
+      NAME@127..128 "R"
     WHITESPACE@128..129 " "
-    FIELD_DECL@129..137
-      NAME_TYPE@129..135
-        KW_STRING@129..135 "string"
-      WHITESPACE@135..136 " "
-      NAME_DEF@136..137
-        NAME@136..137 "s"
-    WHITESPACE@137..138 " "
-    R_BRACE@138..139 "}"
-  NEWLINE@139..140 "\n"
+    L_BRACE@129..130 "{"
+    WHITESPACE@130..131 " "
+    FIELD_DECL@131..139
+      NAME_TYPE@131..137
+        KW_STRING@131..137 "string"
+      WHITESPACE@137..138 " "
+      NAME_DEF@138..139
+        NAME@138..139 "s"
+    WHITESPACE@139..140 " "
+    R_BRACE@140..141 "}"
+  NEWLINE@141..142 "\n"
 === DIAGNOSTICS ===
 S108@16..54 "{ title = \"x\", user: { name } }: Props": `{ title = "x", user: { name } }: Props` can't stand in for a parameter, which is a type and a name
     fix: Write a type and a name, like `Point point`, and read its fields in the body, like `point.x`.
-S108@56..62 "[a, b]": `[a, b]` can't stand in for a parameter, which is a type and a name
+S108@58..64 "[a, b]": `[a, b]` can't stand in for a parameter, which is a type and a name
     fix: Write a type and a name, like `List<string> items`, and read its items in the body, like `items[0]`.
-S108@89..95 "{ id }": `{ id }` can't stand in for a parameter, which is a type and a name
+S108@91..97 "{ id }": `{ id }` can't stand in for a parameter, which is a type and a name
     fix: Write a type and a name, like `Point point`, and read its fields in the body, like `point.x`.

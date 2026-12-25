@@ -28,8 +28,8 @@ fn a_second_comma_in_a_declarations_list_is_one_error() {
     let input = concat!(
         "import { a,, b } from \"pkg\"\n",
         "function void f(number a,, number b) { }\n",
-        "function void g<A,, B>(A a, B b,,) { }\n",
-        "function void h(void done(number a,, number b)) requires A,, B { }\n",
+        "function void g<A,, B>(\n  A a, B b,,) { }\n",
+        "function void h(void done(number a,, number b))\n  requires A,, B { }\n",
         "record R { string a,, string b }\n",
         "union U = One(number a,, number b) | Two\n",
         "tokens { color { a: \"x\",, b: \"y\" } }\n",

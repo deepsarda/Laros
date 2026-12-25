@@ -23,9 +23,5 @@ SOURCE_FILE@0..25
             ERROR@24..25
               DOT@24..25 "."
 === DIAGNOSTICS ===
-S020@9..10 "{": expected a name, found `{`
+S020@9..9 "": expected a name, found `{`
     fix: Add a name here.
-S021@9..10 "{": this `{` is never closed
-    fix: Close it with `}` where its block ends.
-S020@24..25 ".": expected `>`, found `.`
-    fix: Remove `.`, or write `>` in its place.

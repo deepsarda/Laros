@@ -8,7 +8,7 @@ use laros_hir::{
 };
 use laros_syntax::{SyntaxNode, parse_file};
 
-use crate::fp;
+use crate::{fp, shown_codes};
 
 /// A piece of source, and what's visited there.
 type Row = (&'static str, &'static str);
@@ -507,7 +507,7 @@ impl Source {
         let file = fp(path);
         let parsed = parse_file(&file, src);
         assert_eq!(parsed.syntax().text(), src.as_str());
-        let codes: Vec<Code> = parsed.errors().iter().map(|error| error.code).collect();
+        let codes = shown_codes(&parsed);
         assert_eq!(codes, self.codes, "{src}");
         let (tree, map) = lower_item_tree(&file, &parsed.syntax());
         let decl = map.item_ptr(&tree.items[0].key).expect("a declaration");

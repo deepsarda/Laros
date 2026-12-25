@@ -1,11 +1,10 @@
 //! A `,` stands between two type arguments, as between a call's arguments: `Map<string, number>`
-//! (Language specification → Types → Writing types). Without it, the error is at the second type,
+//! (Language specification → Types → Writing types). Without it, the error is behind the first type,
 //! where the `,` or the closing `>` was meant.
 
-use laros_diagnostics::Code;
-
+use super::missing_behind;
+use crate::Entry;
 use crate::around::{assert_none, differs};
-use crate::{Entry, diag};
 
 /// Where a type stands.
 const PLACES: [(Entry, &str); 10] = [
@@ -46,20 +45,13 @@ const ARGUMENTS: [(&str, &str, &str); 6] = [
 ];
 
 #[test]
-fn two_type_arguments_with_no_comma_between_them_are_one_error_at_the_second() {
+fn two_type_arguments_with_no_comma_between_them_are_one_error_behind_the_first() {
     let mut wrong = Vec::new();
     for place in PLACES {
         for (written, right, second) in ARGUMENTS {
-            let before = written.rfind(&format!(" {second}")).expect("a second type") + 1;
+            let first = written.rfind(&format!(" {second}")).expect("a second type");
             wrong.extend(differs(place, written, right, |start| {
-                let at = start + before;
-                diag(
-                    Code::S020,
-                    at..at + second.len(),
-                    second,
-                    &format!("expected `,` or `>`, found `{second}`"),
-                    "Add `,` or `>` here.",
-                )
+                missing_behind(start + first, "`,` or `>`", &format!("`{second}`"))
             }));
         }
     }

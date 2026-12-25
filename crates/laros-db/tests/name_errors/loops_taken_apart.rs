@@ -24,16 +24,17 @@ const COUNT: &str = "Write `@for (number i of List.range(0, todos.length); key i
 /// declare the names marked in `block`.
 #[track_caller]
 fn assert_only_the_parts(header: &str, parts: &str, block: &str, fix: &str) {
-    let marked = header.replacen(parts, &format!("«{parts}»"), 1);
+    let marked = format!("@for ({header})").replacen(parts, &format!("{parts}»"), 1);
+    let marked = format!("«{marked}");
     let text = concat!(
         "record Todo { string id, string title }\n",
         "component C(List<Todo> todos) {\n",
-        "  <ul>@for (§) { ¤ }</ul>\n",
+        "  <ul>§ { ¤ }</ul>\n",
         "}\n",
     );
     assert_declares(
         ("components/c.component.lr", text),
-        (&marked, "Todo other of todos; key other.id"),
+        (&marked, "@for (Todo other of todos; key other.id)"),
         block,
         &[taken_apart("@for", parts, fix)],
     );
@@ -103,7 +104,7 @@ fn a_name_in_none_of_the_parts_and_a_part_after_the_loop_are_unknown() {
             concat!(
                 "record Todo { string id, string title }\n",
                 "component C(List<Todo> todos) {\n",
-                "  <ul>@for («{ id }» of todos; key id) { <li>@{id} @{«wrong»}</li> } @{«id»}</ul>\n",
+                "  <ul>«@for ({ id }» of todos; key id) { <li>@{id} @{«wrong»}</li> } @{«id»}</ul>\n",
                 "}\n",
             ),
         )],
@@ -120,12 +121,12 @@ fn a_for_in_code_declares_the_names_of_its_items_parts_too() {
     let text = concat!(
         "record Todo { string id, string title }\n",
         "function void f(List<Todo> todos) {\n",
-        "  for (§ of todos) { log.info(¤) }\n",
+        "  § of todos) { log.info(¤) }\n",
         "}\n",
     );
     assert_declares(
         ("lib/a.lr", text),
-        ("«{ id, title }»", "Todo other"),
+        ("«for ({ id, title }»", "for (Todo other"),
         "«id», «title»",
         &[taken_apart(
             "for",
@@ -247,13 +248,13 @@ fn the_names_of_a_header_without_its_parentheses_are_declared_in_its_block() {
             concat!(
                 "function void g(string s) { }\n",
                 "function void f(List<string> names, Map<string, number> ages, boolean ok) {\n",
-                "  for «a, b of ages» { g(a); log.info(b); g(«c») }\n",
-                "  for «names» as n { g(n); g(«as») }\n",
-                "  for «n in names» { g(n); g(«in») }\n",
-                "  for «n of names» { g(n); g(«m») }\n",
-                "  for «string» n of names) { g(n) }\n",
+                "  «for a, b of ages» { g(a); log.info(b); g(«c») }\n",
+                "  for «names as n» { g(n); g(«as») }\n",
+                "  «for n in names» { g(n); g(«in») }\n",
+                "  «for n of names» { g(n); g(«m») }\n",
+                "  for«» string n of names) { g(n) }\n",
                 "  for «names» { g(\"a\") }\n",
-                "  if «ok») { g(\"a\"); g(«wrong») }\n",
+                "  if«» ok) { g(\"a\"); g(«wrong») }\n",
                 "  g(«n»); g(«a»); log.info(«b»)\n",
                 "}\n",
             ),

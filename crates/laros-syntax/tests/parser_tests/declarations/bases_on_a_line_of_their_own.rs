@@ -38,9 +38,10 @@ const FILES: [&str; 4] = [
     "record R { string s }\n§",
 ];
 
-/// The error as it is on one line: where it starts, its text with single spaces, and what it says.
-fn on_one_line(diag: &Diag) -> Diag {
-    let start = diag.at.start;
+/// An error of `input` as it is with a space for each `line_break`: where it starts, its text with single
+/// spaces, and what it says.
+fn on_one_line(input: &str, line_break: &str, diag: &Diag) -> Diag {
+    let start = input[..diag.at.start].replace(line_break, " ").len();
     let text = diag.text.split_whitespace().collect::<Vec<_>>().join(" ");
     Diag {
         at: start..start + text.len(),
@@ -53,16 +54,22 @@ fn on_one_line(diag: &Diag) -> Diag {
 fn a_header_broken_before_its_bases_reads_as_on_one_line() {
     for file in FILES {
         for declaration in DECLARATIONS {
-            let whole = check(
-                Entry::File,
-                &file.replace('§', &declaration.replace('¶', " ")),
-            );
-            let expected: Vec<_> = whole.diags.iter().map(on_one_line).collect();
+            let one_line = file.replace('§', &declaration.replace('¶', " "));
+            let whole = check(Entry::File, &one_line);
+            let expected: Vec<_> = whole
+                .diags
+                .iter()
+                .map(|diag| on_one_line(&one_line, " ", diag))
+                .collect();
             assert_eq!(expected.len(), 1, "{declaration:?}: {expected:?}");
             for line_break in ["\n", "\n    ", "\r\n  "] {
                 let input = file.replace('§', &declaration.replace('¶', line_break));
                 let checked = check(Entry::File, &input);
-                let found: Vec<_> = checked.diags.iter().map(on_one_line).collect();
+                let found: Vec<_> = checked
+                    .diags
+                    .iter()
+                    .map(|diag| on_one_line(&input, line_break, diag))
+                    .collect();
                 assert_eq!(found, expected, "{input:?}");
                 assert_eq!(
                     without_trivia(&checked.root()),

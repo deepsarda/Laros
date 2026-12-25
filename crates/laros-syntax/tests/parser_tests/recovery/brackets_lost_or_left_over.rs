@@ -4,6 +4,7 @@
 
 use laros_diagnostics::Code;
 
+use super::assert_the_first_is_shown;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn never_closed(input: &str, opener: &str, nth: usize, fix: &str) -> Diag {
@@ -180,23 +181,23 @@ fn a_block_that_lost_its_closing_brace_ends_where_the_indentation_says() {
     );
 }
 
-/// Two mistakes: the `}`, and that "`style { }` comes last in a body".
+/// Two mistakes on one line, which shows the first: that "`style { }` comes last in a body", and the
+/// `}`.
 #[test]
 fn a_style_block_that_lost_its_closing_brace_above_a_tag_ends_before_the_tag() {
     let input = "component C() {\n  style {\n  <p>x</p>\n}\nrecord R { string s }\n";
-    assert_parse(
+    let place = diag(
+        Code::S028,
+        at(input, "style", 0),
+        "style",
+        "style must come last in a body, and here something stands below it",
+        "Move style { … } to the end of the body, and keep one style block per body.",
+    );
+    let brace = never_closed(input, "{", 1, "Close it with `}` where its CSS ends.");
+    assert_the_first_is_shown(
         "style_block_without_its_brace_above_a_tag",
         Entry::File,
         input,
-        &[
-            never_closed(input, "{", 1, "Close it with `}` where its CSS ends."),
-            diag(
-                Code::S028,
-                at(input, "style", 0),
-                "style",
-                "style must come last in a body, and here something stands below it",
-                "Move style { … } to the end of the body, and keep one style block per body.",
-            ),
-        ],
+        &[place, brace],
     );
 }

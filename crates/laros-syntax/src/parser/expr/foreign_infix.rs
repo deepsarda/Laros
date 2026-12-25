@@ -195,7 +195,7 @@ pub(super) const fn follows_no_name(kind: SyntaxKind) -> bool {
     }
 }
 
-const fn starts_type(kind: SyntaxKind) -> bool {
+pub(super) const fn starts_type(kind: SyntaxKind) -> bool {
     matches!(
         kind,
         SyntaxKind::NAME
@@ -228,7 +228,6 @@ pub(super) fn bump_as_counterpart(p: &mut Parser<'_>, operator: SyntaxKind) {
         p.error_with_fix(Code::S149, at, [p.quote(at), write_instead(laros)], laros);
         p.write_in_advice(at, laros);
     }
-    p.note_refused_operator();
 }
 
 pub(crate) fn write_instead(laros: &str) -> Arg {
@@ -247,7 +246,7 @@ pub(super) fn parse_unlike(p: &mut Parser<'_>, left: ReadExpr, op: ForeignInfix)
 }
 
 /// Whether the type after `instanceof` or `as` stands at the cursor.
-pub(super) fn at_type_after_word(p: &mut Parser<'_>) -> bool {
+fn at_type_after_word(p: &mut Parser<'_>) -> bool {
     !at_line_without_type(p) && starts_type(p.current())
 }
 
@@ -286,7 +285,6 @@ pub(super) fn parse_membership(
         p.bump();
     }
     operator.complete(p, SyntaxKind::ERROR);
-    p.note_refused_operator();
     let op = p.span_since(before);
     let right = parse_right_side(
         p,
@@ -362,7 +360,6 @@ fn parse_bitwise(p: &mut Parser<'_>, left: ReadExpr, infix: ForeignInfix) -> Rea
         }
         RefusedInfix::read(p, op, at, side)
     });
-    p.note_refused_operator();
     let right = parse_right_side(p, "operator", infix.binding_power());
     if let Some(refused) = refused {
         refused.write_out(p, right);

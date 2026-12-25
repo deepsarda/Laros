@@ -83,7 +83,7 @@ fn a_name_after_an_instanceof_or_an_is_not_is_known_too() {
     )
     .rewritten_as("is");
     assert_beside_the_shapes(
-        &function_with("if (s «instanceof» Circle «found») { return found.r }\n  return 1"),
+        &function_with("if (s «instanceof»\n    Circle «found») { return found.r }\n  return 1"),
         &[instanceof, no_pattern()],
     );
     let is_not = error(

@@ -100,7 +100,7 @@ fn another_mistake_in_such_a_lambda_is_an_error_of_its_own() {
             &[no_function(word), unknown("wrong1", None)],
         );
         let file = format!(
-            "function void go(List<string> xs) {{\n  «{word}»((x) => {{ xs.forEach((«y») => log.info(x, y)) }})\n}}\n"
+            "function void go(List<string> xs) {{\n  «{word}»((x) => {{\n    xs.forEach((«y») => log.info(x, y))\n  }})\n}}\n"
         );
         assert_errors(
             &[(LR, &file)],

@@ -62,5 +62,5 @@ SOURCE_FILE@0..48
       TAG_NAME@44..47 "div"
       GT@47..48 ">"
 === DIAGNOSTICS ===
-S066@10..11 ")": a value is missing: `@if` tests a condition, and there's none here
+S066@10..10 "": a value is missing: `@if` tests a condition, and there's none here
     fix: Write the condition between the parentheses, like `@if (done)`.

@@ -161,18 +161,21 @@ fn export_default_is_one_error_and_what_it_exports_stays() {
     );
 }
 
-/// `export default async function` holds two mistakes: each word goes on its own.
+/// `export default async function` holds two mistakes, and a line shows one: "the earliest on the line"
+/// (docs/errors.md → One error for a line). Each word goes on its own, so each has its error recorded.
 #[test]
-fn export_default_before_an_async_function_is_two_errors() {
+fn export_default_before_an_async_function_is_the_error_of_export_default() {
     let input = "export default async function void a() { }\nrecord R { string s }\n";
-    assert_parse(
+    let default = no_default(input, 0, "export function void a()");
+    let checked = assert_parse(
         "export_default_before_an_async_function",
         Entry::File,
         input,
-        &[
-            no_default(input, 0, "export function void a()"),
-            no_async(input, 0, "function void a()"),
-        ],
+        std::slice::from_ref(&default),
+    );
+    assert_eq!(
+        checked.found,
+        [default, no_async(input, 0, "function void a()")]
     );
 }
 

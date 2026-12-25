@@ -267,8 +267,7 @@ fn parse_param(p: &mut Parser<'_>, site: ParamSite, owner: Option<TextRange>) {
         _ if site == ParamSite::FunctionWrittenOut && at_null_default(p) => {
             p.bump(); // `=`
             // It's a mistake, so the error doesn't copy the parameters as they're written.
-            let value = p.current_range();
-            p.find_at_token(value);
+            p.error_expected_here(note(NoteId::AValue));
             parse_covered_value(p);
         }
         _ => parse_param_end(p),

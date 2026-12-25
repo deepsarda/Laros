@@ -66,10 +66,16 @@ fn async_before_a_lambda_is_one_error_and_the_lambda_reads_as_without_it() {
     }
 }
 
-/// A parameter with no type is a mistake of its own, as it is without the word.
+/// A parameter with no type is a mistake of its own, as it is without the word, and has its error on a line
+/// of its own.
 #[test]
 fn async_before_a_lambda_with_no_types_is_an_error_beside_the_ones_of_its_parameters() {
-    let input = "x = async a => a\nf(async (b, c) => g(b))\ny = 1\n";
+    let input = concat!(
+        "x = async a => a\n",
+        "x = async (\n  d) => d\n",
+        "f(async (\n  b,\n  c) => g(b))\n",
+        "y = 1\n",
+    );
     let no_type = |name: &str, nth: usize, like: &str| {
         let at = at(input, name, nth);
         diag(
@@ -80,20 +86,21 @@ fn async_before_a_lambda_with_no_types_is_an_error_beside_the_ones_of_its_parame
             &format!("Write it before the name, like `{like}`."),
         )
     };
-    let second = at(input, "async", 1);
+    let word = |nth| Diag {
+        at: at(input, "async", nth),
+        ..no_async(input)
+    };
     assert_parse(
         "async_before_lambdas_with_no_types",
         Entry::Body,
         input,
         &[
-            no_async(input),
-            no_type("a", 1, "(string a)"),
-            Diag {
-                at: second,
-                ..no_async(input)
-            },
+            word(0),
+            word(1),
+            no_type("d", 0, "string d"),
+            word(2),
             no_type("b", 0, "string b"),
-            no_type("c", 2, "string c"),
+            no_type("c", 3, "string c"),
         ],
     );
 }
@@ -108,8 +115,8 @@ fn async_before_a_function_expression_is_one_error_with_it() {
         input,
         &[diag(
             Code::S096,
-            at(input, "function", 0),
-            "function",
+            at(input, "async function", 0),
+            "async function",
             "a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda",
             "Write a lambda, like () => { … }, with a type before each parameter.",
         )],
@@ -128,11 +135,10 @@ fn async_with_no_lambda_after_it_on_its_line_is_a_name() {
 
 /// The error of JavaScript's `function` in the `§` of a place, whose `async` starts at `start`.
 fn no_function(start: usize) -> Diag {
-    let word = start + "async ".len();
     diag(
         Code::S096,
-        word..word + "function".len(),
-        "function",
+        start..start + "async function".len(),
+        "async function",
         "a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda",
         "Write a lambda, like () => { … }, with a type before each parameter.",
     )

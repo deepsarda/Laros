@@ -7,6 +7,7 @@ use laros_diagnostics::Code;
 
 use super::{left_open, quoted_value_left_open};
 use crate::reads_as::without_trivia;
+use crate::recovery::assert_the_first_is_shown;
 use crate::{Checked, Diag, Entry, assert_parse, at, check, diag};
 
 const BELOW: &str = "<i>below</i>\n";
@@ -189,45 +190,48 @@ fn a_hole_left_open_in_a_quoted_value_with_a_tag_in_it_is_one_error() {
     }
 }
 
-/// A value whose quote is missing, and an empty hole in it: two mistakes, one error each.
+/// A value whose quote is missing, and an empty hole in it: two mistakes on one line, which shows the
+/// first.
 #[test]
-fn an_empty_hole_in_a_quoted_value_left_open_is_an_error_beside_it() {
+fn a_quoted_value_left_open_is_shown_before_the_empty_hole_in_it() {
     let input = format!("<p class=\"a @{{}}>x</p>\n{BELOW}");
-    assert_parse(
+    let errors = [
+        quoted_value_left_open(&input, 0),
+        diag(
+            Code::S125,
+            at(&input, "@{}", 0),
+            "@{}",
+            "this @{ } is empty, and it inserts the value written in it",
+            "Write a value between its braces, or remove it.",
+        ),
+    ];
+    assert_the_first_is_shown(
         "an_empty_hole_in_a_quoted_value_left_open",
         Entry::Content,
         &input,
-        &[
-            quoted_value_left_open(&input, 0),
-            diag(
-                Code::S125,
-                at(&input, "@{}", 0),
-                "@{}",
-                "this @{ } is empty, and it inserts the value written in it",
-                "Write a value between its braces, or remove it.",
-            ),
-        ],
+        &errors,
     );
 }
 
-/// The same beside a mistake in the hole's own code, which closes: `1a` is no number.
+/// The same before a mistake in the hole's own code, which closes: `1a` is no number.
 #[test]
-fn a_quoted_value_left_open_is_an_error_beside_the_one_in_its_hole() {
+fn a_quoted_value_left_open_is_shown_before_the_mistake_in_its_hole() {
     let input = format!("<p class=\"@{{1a}} b>x</p>\n{BELOW}");
-    assert_parse(
+    let errors = [
+        quoted_value_left_open(&input, 0),
+        diag(
+            Code::S010,
+            at(&input, "1a", 0),
+            "1a",
+            "`1a` isn't a number: a letter or `_` can't follow its last digit",
+            "Put a space or an operator between them, like `1 * a`.",
+        ),
+    ];
+    assert_the_first_is_shown(
         "a_quoted_value_left_open_after_a_hole_with_a_mistake",
         Entry::Content,
         &input,
-        &[
-            quoted_value_left_open(&input, 0),
-            diag(
-                Code::S010,
-                at(&input, "1a", 0),
-                "1a",
-                "`1a` isn't a number: a letter or `_` can't follow its last digit",
-                "Put a space or an operator between them, like `1 * a`.",
-            ),
-        ],
+        &errors,
     );
 }
 

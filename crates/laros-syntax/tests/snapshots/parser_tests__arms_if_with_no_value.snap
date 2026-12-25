@@ -64,5 +64,5 @@ SOURCE_FILE@0..47
       NUMBER@45..46 "2"
   NEWLINE@46..47 "\n"
 === DIAGNOSTICS ===
-S088@32..33 "_": a value is missing: an `if` gives a value, and there's none after its condition
+S088@29..29 "": a value is missing: an `if` gives a value, and there's none after its condition
     fix: Write the value, like `if (ok) 1 else 0`.

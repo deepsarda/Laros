@@ -7,6 +7,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use super::{end_of_the_token_before, missing_behind};
 use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
 use crate::{Entry, assert_parse, at, check, diag};
@@ -214,7 +215,7 @@ fn a_tab_beside_a_tokens_value_is_no_part_of_it() {
 /// two entries. With none of them, the value ends where the next entry starts, so it's the `,` that's
 /// missing, not a value of `4px b: 8px`.
 #[test]
-fn two_tokens_on_one_line_with_nothing_between_them_are_one_error_at_the_second() {
+fn two_tokens_on_one_line_with_nothing_between_them_are_one_error_behind_the_first() {
     let mut wrong = Vec::new();
     let files = [
         "tokens { space { a: 4px § } }\n",
@@ -227,13 +228,8 @@ fn two_tokens_on_one_line_with_nothing_between_them_are_one_error_at_the_second(
         for second in ["b: 8px", "b: \"y\"", "b_1: 1.5rem"] {
             let (name, _) = second.split_once(':').expect("a name");
             wrong.extend(differs((Entry::File, file), second, "", |start| {
-                diag(
-                    Code::S020,
-                    start..start + name.len(),
-                    name,
-                    &format!("expected `,` or `}}`, found `{name}`"),
-                    "Add `,` or `}` here.",
-                )
+                let end = end_of_the_token_before(file, start);
+                missing_behind(end, "`,` or `}`", &format!("`{name}`"))
             }));
         }
     }
@@ -253,7 +249,9 @@ fn the_trees_of_numbers_in_design_tokens() {
         "  space {\n",
         "    sm:\t8px\t\n",
         "    md: .5rem\n",
-        "    lg: 5.; xl: 1__0px, no: 007px\n",
+        "    lg: 5.\n",
+        "    xl: 1__0px\n",
+        "    m: 1; no: 007px, n: 2\n",
         "    hex: 0x1F\n",
         "    gap: 4 rem\n",
         "    ok: 1_0px\n",
@@ -292,5 +290,5 @@ fn the_trees_of_numbers_in_design_tokens() {
             error(Code::S119, "4 rem", &no_value("4 rem"), "4rem"),
         ],
     );
-    assert_eq!(checked.count(SyntaxKind::TOKEN_ENTRY), 8);
+    assert_eq!(checked.count(SyntaxKind::TOKEN_ENTRY), 10);
 }

@@ -35,6 +35,12 @@ pub(crate) fn errors(parse: &Parse) -> Vec<(Code, Range<usize>)> {
         .collect()
 }
 
+/// Where something is missing behind the `nth` occurrence of `needle` in `src`.
+pub(crate) fn behind(src: &str, needle: &str, nth: usize) -> Range<usize> {
+    let end = at(src, needle, nth).end;
+    end..end
+}
+
 fn file() -> FilePath {
     FilePath::new("lib/a.lr").unwrap()
 }

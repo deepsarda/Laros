@@ -2,17 +2,18 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (40 bytes, no-trailing-lf) ===
-<p>@if (a) { x } @else @if (b) { y }</p>
+=== SOURCE (42 bytes, no-trailing-lf) ===
+<p>@if (a) { x } @else
+  @if (b) { y }</p>
 === OUTPUT ===
-SOURCE_FILE@0..40
-  ELEMENT@0..40
+SOURCE_FILE@0..42
+  ELEMENT@0..42
     START_TAG@0..3
       LT@0..1 "<"
       TAG_NAME@1..2 "p"
       GT@2..3 ">"
-    CONTENT@3..36
-      MARKUP_IF@3..36
+    CONTENT@3..38
+      MARKUP_IF@3..38
         AT_IF@3..6 "@if"
         WHITESPACE@6..7 " "
         CONDITION@7..10
@@ -30,36 +31,37 @@ SOURCE_FILE@0..40
           WHITESPACE@14..15 " "
           R_BRACE@15..16 "}"
         WHITESPACE@16..17 " "
-        ELSE_BRANCH@17..36
+        ELSE_BRANCH@17..38
           AT@17..18 "@"
           KW_ELSE@18..22 "else"
-          WHITESPACE@22..23 " "
-          MARKUP_IF@23..36
-            AT@23..24 "@"
-            KW_IF@24..26 "if"
-            WHITESPACE@26..27 " "
-            CONDITION@27..30
-              L_PAREN@27..28 "("
-              PATH_EXPR@28..29
-                NAME@28..29 "b"
-              R_PAREN@29..30 ")"
-            WHITESPACE@30..31 " "
-            BLOCK@31..36
-              L_BRACE@31..32 "{"
-              WHITESPACE@32..33 " "
-              EXPR_STMT@33..34
-                PATH_EXPR@33..34
-                  NAME@33..34 "y"
+          NEWLINE@22..23 "\n"
+          WHITESPACE@23..25 "  "
+          MARKUP_IF@25..38
+            AT@25..26 "@"
+            KW_IF@26..28 "if"
+            WHITESPACE@28..29 " "
+            CONDITION@29..32
+              L_PAREN@29..30 "("
+              PATH_EXPR@30..31
+                NAME@30..31 "b"
+              R_PAREN@31..32 ")"
+            WHITESPACE@32..33 " "
+            BLOCK@33..38
+              L_BRACE@33..34 "{"
               WHITESPACE@34..35 " "
-              R_BRACE@35..36 "}"
-    END_TAG@36..40
-      LT_SLASH@36..38 "</"
-      TAG_NAME@38..39 "p"
-      GT@39..40 ">"
+              EXPR_STMT@35..36
+                PATH_EXPR@35..36
+                  NAME@35..36 "y"
+              WHITESPACE@36..37 " "
+              R_BRACE@37..38 "}"
+    END_TAG@38..42
+      LT_SLASH@38..40 "</"
+      TAG_NAME@40..41 "p"
+      GT@41..42 ">"
 === DIAGNOSTICS ===
 S034@17..18 "@": @ only switches to code inside markup, and here you're in code already
     fix: Write `else` without the `@`.
     safe: ""
-S034@23..24 "@": @ only switches to code inside markup, and here you're in code already
+S034@25..26 "@": @ only switches to code inside markup, and here you're in code already
     fix: Write `if` without the `@`.
     safe: ""

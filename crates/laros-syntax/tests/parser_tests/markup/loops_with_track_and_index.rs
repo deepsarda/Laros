@@ -45,24 +45,18 @@ const CODE: [(Entry, &str, &str); 3] = [
 ];
 
 /// The error of the loop `word` with `header` in its parentheses, which starts at `start`. A word that
-/// Laros has none of is the mistake itself, and the header is it otherwise.
+/// Laros has none of is the mistake itself, and it's the word with its header otherwise.
 fn no_loop(start: usize, word: &str, header: &str, fix: &str) -> Diag {
-    let foreach = word.ends_with("foreach");
-    let (start, text) = if foreach {
-        (start, word)
-    } else {
-        (start + word.len() + " (".len(), header)
-    };
-    let shown = if foreach {
+    let written = if word.ends_with("foreach") {
         word.to_owned()
     } else {
         format!("{word} ({header})")
     };
     diag(
         Code::S159,
-        start..start + text.len(),
-        text,
-        &format!("Laros has no `{shown}`"),
+        start..start + written.len(),
+        &written,
+        &format!("Laros has no `{written}`"),
         fix,
     )
 }

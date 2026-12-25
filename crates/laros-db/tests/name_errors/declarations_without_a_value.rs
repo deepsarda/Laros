@@ -50,7 +50,11 @@ fn a_declaration_without_its_value_has_no_error_for_its_unknown_type() {
                 "  (Hello) => World «g»\n",
                 "  mut Hello «h»\n",
                 "}\n",
-                "store Saved { mut Hello «m»; derived Hello «n»; Hello «o» }\n",
+                "store Saved {\n",
+                "  mut Hello «m»\n",
+                "  derived Hello «n»\n",
+                "  Hello «o»\n",
+                "}\n",
             ),
         )],
         &[
@@ -112,8 +116,8 @@ fn a_declaration_with_its_value_reports_its_unknown_type() {
 fn a_mount_without_its_equals_sign_has_no_error_for_its_unknown_type_and_a_ref_has() {
     let body = |declaration: &str| format!("component C() {{\n  {declaration}\n  <p>a</p>\n}}\n");
     for (declaration, expected) in [
-        ("mount Hello a «1»", expected_found("`=`", "1")),
-        ("mount List<Hello> a «1»", expected_found("`=`", "1")),
+        ("mount Hello a«» 1", expected_found("`=`", "1")),
+        ("mount List<Hello> a«» 1", expected_found("`=`", "1")),
         ("mount «Hello» a = 1", no_type("Hello")),
         ("ref «Hello» a", no_type("Hello")),
     ] {

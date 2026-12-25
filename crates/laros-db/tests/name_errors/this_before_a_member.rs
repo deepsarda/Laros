@@ -1,7 +1,7 @@
 //! JavaScript's `this.title`, and `this->title` as in PHP and C++: "`self` in an `impl`. Elsewhere the
 //! value's own name: `title` for `this.title`" (API reference → 3.10 JavaScript globals and what replaces
-//! them). An arrow behind it is a mistake of its own, and each says what stands in its place, so both
-//! followed leave a program with no error.
+//! them). An arrow behind it is a mistake of its own, which shows once `this` is mended, since a line shows
+//! one error. Each says what stands in its place, so both followed leave a program with no error.
 
 use laros_diagnostics::Code;
 
@@ -9,23 +9,21 @@ use crate::{Expected, assert_errors, assert_no_errors, error, not_laros};
 
 const COMPONENT: &str = "components/a.component.lr";
 
-/// The error for the arrow alone, since `this.title` would be no advice.
-fn no_arrow() -> Expected {
-    error(Code::S149, "Laros has no `->`", "Write `.` instead.").rewritten_as(".")
+/// The error for the arrow, whose advice is the member with a `.`.
+fn no_arrow(whole: &str) -> Expected {
+    let advice = format!("Write `{whole}` instead.");
+    error(Code::S149, "Laros has no `->`", &advice).rewritten_as(".")
 }
 
-/// Asserts that `«this»` and an arrow, `«->»`, in the `§` of `file` have the errors for them, `this` being
-/// the one for `«this»` with that sign behind it, and that the member written as `laros` there has none.
+/// Asserts that `«this»` in the `§` of `file` has the error `this`, the one for it with that sign behind it,
+/// before a `.` and before an arrow, and that the member written as `laros` there has none.
 #[track_caller]
 fn assert_told(file: &str, member: &str, this: impl Fn(&str) -> Expected, laros: &str) {
     let dotted = format!("«this».{member}");
     println!("{file}");
     assert_errors(&[(COMPONENT, &file.replace('§', &dotted))], &[this(".")]);
-    let arrow = format!("«this»«->»{member}");
-    assert_errors(
-        &[(COMPONENT, &file.replace('§', &arrow))],
-        &[this("->"), no_arrow()],
-    );
+    let arrow = format!("«this»->{member}");
+    assert_errors(&[(COMPONENT, &file.replace('§', &arrow))], &[this("->")]);
     assert_no_errors(&[(COMPONENT, &file.replace('§', laros))]);
 }
 
@@ -38,9 +36,18 @@ fn this_in_an_impl_is_self() {
         "  function void f() { log.info(§) }\n",
         "}\n",
     );
-    for member in ["name", "tags.length", "named()"] {
+    for (member, whole) in [
+        ("name", "self.name"),
+        ("tags.length", "self.tags"),
+        ("named()", "self.named"),
+    ] {
         let this = |_: &str| not_laros("this").rewritten_as("self");
         assert_told(file, member, this, &format!("self.{member}"));
+        let mended = format!("self«->»{member}");
+        assert_errors(
+            &[(COMPONENT, &file.replace('§', &mended))],
+            &[no_arrow(whole)],
+        );
     }
 }
 
@@ -68,8 +75,8 @@ fn this_before_a_name_that_nothing_has_has_no_edit() {
     ] {
         assert_errors(&[(COMPONENT, file)], &[not_laros("this")]);
     }
-    let arrow = "function string f() { return «this»«->»title }\n";
-    assert_errors(&[(COMPONENT, arrow)], &[not_laros("this"), no_arrow()]);
+    let arrow = "function string f() { return «this»->title }\n";
+    assert_errors(&[(COMPONENT, arrow)], &[not_laros("this")]);
 }
 
 /// `self` where a method has it, and a value called `this`, since "the words aren't keywords".

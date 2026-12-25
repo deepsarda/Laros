@@ -6,7 +6,7 @@ use laros_diagnostics::Code;
 
 use laros_syntax::SyntaxKind;
 
-use super::missing;
+use super::{missing, missing_before};
 use crate::{Checked, Entry, assert_parse, assert_snapshot, at, check, diag};
 
 macro_rules! bad_member {
@@ -57,11 +57,9 @@ bad_member! {
         "expected a name, found `+`", "Remove `+`, or write a name in its place.";
 }
 
-/// An attribute must be followed by the member it's on. The error is reported at the first
-/// token no production can take there (Language specification → Grammar notation),
-/// which is the interface's `}`, since `@public` itself was taken as an attribute; the attribute
-/// left with no member is the error node, so the `}` still closes the interface (Recovery, rule
-/// 2: a closer is never swallowed).
+/// An attribute must be followed by the member it's on, which is missing right behind it (docs/errors.md →
+/// What an error looks like). The attribute left with no member is the error node, so the `}` still
+/// closes the interface (Recovery, rule 2: a closer is never swallowed).
 #[test]
 fn a_dangling_attribute_in_an_interface_is_one_error_and_the_next_function_parses() {
     let input = "interface Foo {\n  @public\n}\nfunction number bar() { return 1 }\n";
@@ -69,13 +67,7 @@ fn a_dangling_attribute_in_an_interface_is_one_error_and_the_next_function_parse
         "interface_dangling_attribute",
         Entry::File,
         input,
-        &[diag(
-            Code::S020,
-            at(input, "}", 0),
-            "}",
-            "expected a function signature, found `}`",
-            "Add a function signature here.",
-        )],
+        &[missing_before(input, "a function signature", "}", 0)],
     );
 }
 
@@ -86,13 +78,7 @@ fn a_dangling_attribute_in_an_impl_is_one_error_and_the_next_function_parses() {
         "impl_dangling_attribute",
         Entry::File,
         input,
-        &[diag(
-            Code::S020,
-            at(input, "}", 0),
-            "}",
-            "expected a function, found `}`",
-            "Add a function here.",
-        )],
+        &[missing_before(input, "a function", "}", 0)],
     );
 }
 
@@ -205,7 +191,7 @@ fn a_stray_brace_in_match_arms_is_one_error_and_no_empty_arm() {
 
 /// The `@` is a declaration still being typed, and the store's values above it and its `}` stay.
 #[test]
-fn an_at_sign_alone_in_a_store_is_one_error_at_what_follows_it() {
+fn an_at_sign_alone_in_a_store_is_one_error_behind_it() {
     let input = concat!(
         "store Cart {\n",
         "  mut number n = 0\n",
@@ -217,13 +203,7 @@ fn an_at_sign_alone_in_a_store_is_one_error_at_what_follows_it() {
         "store_with_an_at_sign_alone",
         Entry::File,
         input,
-        &[diag(
-            Code::S020,
-            at(input, "}", 0),
-            "}",
-            "expected an attribute name, found `}`",
-            "Add an attribute name here.",
-        )],
+        &[missing_before(input, "an attribute name", "}", 0)],
     );
 }
 

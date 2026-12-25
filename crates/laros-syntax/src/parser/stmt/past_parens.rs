@@ -186,11 +186,11 @@ pub(in crate::parser) fn read_past_parens(
     } else {
         p.ctx()
     };
-    let swallowed = p.with_ctx(ctx, |p| {
-        p.bare_header(|p| is_whole = read_operands(p, keyword))
+    p.with_ctx(ctx, |p| {
+        p.bare_header(|p| is_whole = read_operands(p, keyword));
     });
     skip_lines_of_condition(p);
-    let is_right = is_whole && swallowed.is_empty() && p.recorded_errors() == before + 1;
+    let is_right = is_whole && p.recorded_errors() == before + 1;
     let own = p.span_since(open).unwrap_or(operator);
     let own = p
         .header_before_word(TextRange::empty(own.start()))
@@ -205,7 +205,6 @@ pub(in crate::parser) fn read_past_parens(
             ]);
         }
     }
-    p.report_unless_said(swallowed, true);
     rest.complete(p, SyntaxKind::ERROR);
     HeaderEnd::Broken
 }

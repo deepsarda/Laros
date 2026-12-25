@@ -41,5 +41,3 @@ SOURCE_FILE@0..41
 === DIAGNOSTICS ===
 S156@5..10 "const": Laros has no `const`
     fix: Write a type, like Item item.
-S106@11..15 "Item": constant names start with a lowercase letter
-    fix: Rename `Item` to `item`.

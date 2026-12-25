@@ -2,6 +2,10 @@
 //! declarations with no starting value, those only a file's top level holds, statements as other
 //! languages write them, and words at a body's top level.
 
+use std::collections::BTreeSet;
+
+use crate::Diag;
+
 mod after_the_response;
 mod as_in_other_languages;
 mod at_keywords_in_code;
@@ -69,3 +73,11 @@ mod top_level_words;
 pub(crate) mod values_missing_at_a_lines_end;
 mod values_on_the_line_below;
 mod words_behind_a_value_on_the_line_below;
+
+/// Those of the errors `found` in `input`, in the order of their places, that people see where no error
+/// stands in the text of another: the first of each line (docs/errors.md → One error for a line).
+fn first_of_each_line(input: &str, found: &[Diag]) -> Vec<Diag> {
+    let mut lines = BTreeSet::new();
+    let is_first = |error: &&Diag| lines.insert(input[..error.at.start].matches('\n').count());
+    found.iter().filter(is_first).cloned().collect()
+}

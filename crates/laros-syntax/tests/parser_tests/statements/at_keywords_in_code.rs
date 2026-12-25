@@ -4,7 +4,8 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use super::first_of_each_line;
+use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 fn at_in_code(input: &str, nth: usize, keyword: &str) -> Diag {
     diag(
@@ -19,7 +20,7 @@ fn at_in_code(input: &str, nth: usize, keyword: &str) -> Diag {
 
 #[test]
 fn at_if_and_at_else_in_a_function_are_one_if_statement_and_two_errors() {
-    let input = "function void f(boolean a) {\n  @if (a) { log.info(\"x\") } @else { log.info(\"y\") }\n}\n";
+    let input = "function void f(boolean a) {\n  @if (a) { log.info(\"x\") }\n  @else { log.info(\"y\") }\n}\n";
     let checked = assert_parse(
         "at_if_else_in_a_function",
         Entry::File,
@@ -98,7 +99,7 @@ fn an_at_brace_as_an_arms_value_says_the_arm_is_code_already() {
 /// the keyword after it parses as it would without it.
 #[test]
 fn at_if_and_at_else_as_an_assignments_value() {
-    let input = "x = @if (a) 1 @else 2\n";
+    let input = "x = @if (a) 1\n  @else 2\n";
     let checked = assert_parse(
         "at_if_else_as_a_value",
         Entry::Body,
@@ -112,7 +113,7 @@ fn at_if_and_at_else_as_an_assignments_value() {
 /// A value on the line below its `=` is that `=`'s all the same.
 #[test]
 fn at_if_and_at_else_on_the_line_below_the_equals_sign() {
-    let input = "number x =\n  @if (a) 1 @else 2\nx = \n  @if (a) 1 @else 2\nb()\n";
+    let input = "number x =\n  @if (a) 1\n  @else 2\nx = \n  @if (a) 1\n  @else 2\nb()\n";
     let checked = assert_parse(
         "at_if_else_below_an_equals_sign",
         Entry::Body,
@@ -164,39 +165,40 @@ fn at_if_inside_an_insertion() {
 #[test]
 fn at_else_at_if_after_an_if_statement() {
     let input = "if (a) {} @else @if (a) {}\n";
-    let checked = assert_parse(
-        "at_else_at_if_after_an_if",
-        Entry::Body,
-        input,
-        &[at_in_code(input, 0, "else"), at_in_code(input, 1, "if")],
-    );
+    let found = [at_in_code(input, 0, "else"), at_in_code(input, 1, "if")];
+    let name = "at_else_at_if_after_an_if";
+    let checked = assert_parse(name, Entry::Body, input, &found[..1]);
+    assert_eq!(checked.found, found);
     assert_eq!(checked.count(laros_syntax::SyntaxKind::IF_STMT), 2);
     assert_eq!(checked.count(laros_syntax::SyntaxKind::ELSE_BRANCH), 1);
 }
 
 /// "Then read as `if`, `else`, `for`, `match`, with the `@` left in the tree, so nothing after it
-/// breaks" (Where the grammar alone can't choose): a statement with a mistake of its own has the
-/// error of its `@`, and then the error it has with no `@` there.
-fn assert_the_at_is_one_more_error(statements: &[&str]) {
+/// breaks" (Where the grammar alone can't choose): in a statement with a mistake of its own, the `@` is
+/// found, and then what's found with no `@` there. The `@` comes first, so it's the one of its line.
+#[track_caller]
+fn assert_the_at_is_one_more_mistake(statements: &[&str]) {
     for statement in statements {
         let without = format!("{statement}\nd()\n");
-        let own = crate::check(Entry::Body, &without).diags;
-        assert_eq!(own.len(), 1, "{without}");
+        let own = check(Entry::Body, &without);
+        assert_eq!(own.diags.len(), 1, "{without}");
 
         let with = format!("@{without}");
         let keyword = statement.split(' ').next().expect("a keyword");
-        let mut expected = vec![at_in_code(&with, 0, keyword)];
-        expected.extend(own.into_iter().map(|error| Diag {
+        let mut found = vec![at_in_code(&with, 0, keyword)];
+        found.extend(own.found.into_iter().map(|error| Diag {
             at: error.at.start + 1..error.at.end + 1,
             ..error
         }));
-        assert_eq!(crate::check(Entry::Body, &with).diags, expected, "{with}");
+        let checked = check(Entry::Body, &with);
+        assert_eq!(checked.found, found, "{with}");
+        assert_eq!(checked.diags, first_of_each_line(&with, &found), "{with}");
     }
 }
 
 #[test]
-fn a_mistake_after_the_at_is_an_error_of_its_own() {
-    assert_the_at_is_one_more_error(&[
+fn a_mistake_after_the_at_is_found_beside_it() {
+    assert_the_at_is_one_more_mistake(&[
         "if (a == ) { c() }",
         "if (a b) { c() }",
         "if (a)) { c() }",
@@ -211,8 +213,8 @@ fn a_mistake_after_the_at_is_an_error_of_its_own() {
 }
 
 #[test]
-fn a_header_cut_short_after_the_at_is_an_error_of_its_own() {
-    assert_the_at_is_one_more_error(&[
+fn a_header_cut_short_after_the_at_is_found_beside_it() {
+    assert_the_at_is_one_more_mistake(&[
         "if (a { c() }",
         "for (string a of b { c() }",
         "if (a == \"b) {\n  c()\n}",

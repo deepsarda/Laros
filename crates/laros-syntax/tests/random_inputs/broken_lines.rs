@@ -425,14 +425,19 @@ fn rule_between(above: &str, below: &str) -> Break {
     gap.expect("a token there").does
 }
 
-/// The text of each arm of the first `match` of `text`, and each error with the text it's at.
+/// The text of each arm of the first `match` of `text`, and each error with its line, up to its end and
+/// with « » around the part it's at.
 fn arms_and_errors(text: &str) -> (Vec<String>, Vec<(Code, String, String)>) {
     let root = parse("file", &file(), text).syntax();
     let first = root.descendants().find(|node| node.kind() == K::MATCH_EXPR);
     let arms = first.expect("a `match`").children();
     let arms = arms.filter(|node| node.kind() == K::MATCH_ARM);
     let errors = errors_in_place("file", text).into_iter();
-    let errors = errors.map(|(code, message, range)| (code, message, text[range].to_owned()));
+    let errors = errors.map(|(code, message, range)| {
+        let line = text[..range.start].rfind('\n').map_or(0, |at| at + 1);
+        let before = &text[line..range.start];
+        (code, message, format!("{before}«{}»", &text[range]))
+    });
     (arms.map(|arm| arm.to_string()).collect(), errors.collect())
 }
 
@@ -466,7 +471,7 @@ fn a_minus_starts_the_next_arm_below_one_that_has_its_value() {
     }
     for (above, below, branch) in COMPLETE_BEFORE_ITS_ELSE {
         let message = format!("expected `{{`, found `{branch}`");
-        let error = (Code::S020, message, branch.to_owned());
+        let error = (Code::S020, message, String::from("  _ => if (c)«»"));
         assert_eq!(errors_below_a_whole_arm(above, below), [error], "{above}");
     }
 }

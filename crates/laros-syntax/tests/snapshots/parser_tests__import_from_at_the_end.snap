@@ -21,5 +21,5 @@ SOURCE_FILE@0..18
     NAME@13..17 "from"
   WHITESPACE@17..18 " "
 === DIAGNOSTICS ===
-S020@18..18 "": expected a module path string, found end of file
+S020@17..17 "": expected a module path string, found end of file
     fix: Add a module path string here.

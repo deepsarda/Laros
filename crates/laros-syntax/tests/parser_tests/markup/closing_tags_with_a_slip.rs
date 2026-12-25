@@ -8,6 +8,7 @@
 use laros_diagnostics::Code;
 
 use crate::reads_as::assert_reads_as;
+use crate::recovery::assert_the_first_is_shown;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at `written`, which closes the innermost element, `<name>`.
@@ -36,14 +37,14 @@ fn closed_from_outside(input: &str, before: &str, tag: &str, around: &str) -> Di
     )
 }
 
-/// `found` stands where the closing tag's `>` goes.
-fn no_gt(input: &str, context: &str, found: &str) -> Diag {
-    let end = at(input, context, 0).end;
+/// The `>` is missing behind `tag`, and `found` comes next.
+fn no_gt(input: &str, tag: &str, found: &str) -> Diag {
+    let end = at(input, tag, 0).end;
     diag(
         Code::S020,
-        end - found.len()..end,
-        found,
-        &format!("expected `>`, found `{found}`"),
+        end..end,
+        "",
+        &format!("expected `>`, found {found}"),
         "Add `>` here.",
     )
 }
@@ -65,7 +66,7 @@ fn a_character_too_many_in_a_closing_tag_is_one_error_and_the_line_below_is_whol
 }
 
 #[test]
-fn a_closing_tag_with_no_gt_is_one_error_at_the_tag_after_it() {
+fn a_closing_tag_with_no_gt_is_one_error_behind_its_name() {
     let input = concat!(
         "<h1>a</h1 <p>b</p>\n",
         "<p>c <b>d</b</p>\n",
@@ -77,9 +78,9 @@ fn a_closing_tag_with_no_gt_is_one_error_at_the_tag_after_it() {
         Entry::Content,
         input,
         &[
-            no_gt(input, "</h1 <", "<"),
-            no_gt(input, "</b</", "</"),
-            no_gt(input, "</p\n<", "<"),
+            no_gt(input, "</h1", "`<`"),
+            no_gt(input, "</b", "`</`"),
+            no_gt(input, "<p>e</p", "a line break"),
         ],
     );
 }
@@ -91,7 +92,7 @@ fn a_closing_tag_with_no_gt_in_a_component_is_one_error_and_the_line_below_is_wh
         "a_closing_tag_with_no_gt_in_a_component",
         Entry::File,
         input,
-        &[no_gt(input, "</h1\n  <", "<")],
+        &[no_gt(input, "</h1", "a line break")],
     );
 }
 
@@ -149,11 +150,12 @@ fn a_closing_tag_being_typed_in_a_value_is_one_error_and_the_line_below_is_whole
     );
 }
 
-/// HTML closes an `<li>` where the next one starts. Laros doesn't, so each is an error.
+/// HTML closes an `<li>` where the next one starts. Laros doesn't, so each is a mistake,
+/// and their line shows the first.
 #[test]
-fn list_items_with_no_closing_tags_are_one_error_each_and_the_list_closes() {
+fn list_items_with_no_closing_tags_are_a_mistake_each_and_the_list_closes() {
     let input = "<ul><li>a<li>b</ul>\n<i>c</i>\n";
-    assert_parse(
+    assert_the_first_is_shown(
         "list_items_with_no_closing_tags",
         Entry::Content,
         input,
@@ -194,7 +196,7 @@ fn a_br_in_capitals_that_nothing_closes_is_one_error_and_the_paragraph_closes() 
 /// nothing closes the `<b>`, and the `</br>` closes nothing.
 #[test]
 fn a_closing_tag_for_br_leaves_the_bold_element_open() {
-    let input = "<b>a</br>\n<i>c</i>\n";
+    let input = "<b>a\n</br>\n<i>c</i>\n";
     assert_parse(
         "a_closing_tag_for_br_in_an_open_bold_element",
         Entry::Content,

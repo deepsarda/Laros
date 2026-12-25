@@ -24,6 +24,8 @@ Rules for the source line:
 
 - **What's marked is what the first line talks about**: the word it names, or the code it quotes, from start to end.
 - **Something missing is marked right behind the last token before it**, on that token's line, with one `^`. Never at the next token, which may stand on another line and be right. That's also the line the error counts for.
+- **A wrong word or sign where something else belongs** is marked itself, like the `:` in `number n : 1`, where a `=` belongs.
+- **A header without its parentheses** is marked whole, like `count > 1` in `if count > 1 {`, since they go around all of it.
 - **A mistake over several lines** shows its first line, marked up to that line's end.
 - **A long line** is cut to 100 characters, with `…` where something is left out. The marked part is shown whole if it fits, and what's left is shared between both sides. Of a longer one, the first 100 characters are shown.
 - **The marks stand under the right characters.** A tab is printed as two spaces. A wide character, like `字` or an emoji, counts for two. Behind an emoji that's joined from several, like a family, the marks may be off: terminals draw it in different widths.
@@ -49,9 +51,11 @@ A line shows one error. After a mistake, the parser goes on behind the statement
 **Which one is shown,** in this order:
 
 1. A syntax error, before an unknown name. **A word that has a row in the tables counts like a syntax error**, also where only the name lookup finds it, like `lambda` in `lambda v: v + 1`. Otherwise the error about what follows it would hide the real one.
-2. The earliest on the line, and of two that start at the same place the longer one. So an unclosed bracket, tag or string comes before the errors in what it holds, which mostly follow from it.
+2. The earliest on the line. Of two that start at the same place, one about something missing comes first, since that belongs in front of the rest. So a `record {` that's never closed shows that its name is missing, and the open `{` shows on the next run, once the name is there. Of any other two, the longer one comes first. So an unclosed bracket, tag or string comes before the errors in what it holds, which mostly follow from it.
 
-An error over several lines also stands for the errors inside it.
+An error over several lines also stands for the errors inside it, but only when it's about how the code is written. One about what the code means stands for none of them. So an unknown `<Nope>` over several lines doesn't hide the unknown names in it.
+
+**An error that only says again what another one says** is marked as a repeat where it's recorded, for example a second one about something missing at the same place. Repeats are shown only in a file where nothing else was found.
 
 ## Which mistakes get a message of their own
 

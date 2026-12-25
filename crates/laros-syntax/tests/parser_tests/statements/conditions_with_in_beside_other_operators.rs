@@ -25,8 +25,7 @@ const HEADERS: [(&str, Entry, &str); 4] = [
     ("while", Entry::Body, "while § {\n  g()\n}\ny = 2\n"),
 ];
 
-/// Asserts that `condition` is one error at its first word, whose advice writes `laros`, and in a text
-/// `in_a_text`.
+/// Asserts that `condition` is one error over it, whose advice writes `laros`, and in a text `in_a_text`.
 #[track_caller]
 fn assert_written(rows: &[(&str, &str, &str)]) {
     let mut wrong = Vec::new();
@@ -45,8 +44,8 @@ fn assert_written(rows: &[(&str, &str, &str)]) {
             wrong.extend(differs((entry, text), condition, "(c)", |start| {
                 diag(
                     Code::S020,
-                    start..start + first.len(),
-                    first,
+                    start..start + condition.len(),
+                    condition,
                     &format!("expected `(`, found `{first}`"),
                     &format!("Write `{word} ({laros}) {{ … }}` instead.{or_in_a_text}"),
                 )

@@ -305,17 +305,11 @@ fn a_function_of_another_language_has_nullable_parameters_in_its_header() {
                 continue; // A value isn't a member.
             }
             let right = "function void other() { h() }";
-            // A function that's a value has its name before it, so the error is over both.
-            let header_ends = written.rfind("=>").map(|arrow| arrow + "=>".len());
-            let ends = match word {
-                "const" | "let" => header_ends.unwrap_or(written.len() - " { return a }".len()),
-                _ => word.len(),
-            };
             wrong.extend(differs((Entry::File, place), written, right, |start| {
                 diag(
                     Code::S156,
-                    start..start + ends,
-                    &written[..ends],
+                    start..start + word.len(),
+                    word,
                     &format!("Laros has no `{word}`"),
                     &format!("Write a function, like function {header} {{ … }}."),
                 )

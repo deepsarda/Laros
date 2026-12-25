@@ -23,7 +23,7 @@ pub(super) const ROWS: &[Row] = &[
     row(
         Code::S067,
         File,
-        "number a = 1 «⟦number⟧ NAME = 2»\n",
+        "number a = 1 «number NAME = 2»\n",
         "`QUOTE` starts another declaration on this line, and nothing ends the one before it: a line break or a `;` does",
         "Put `QUOTE` on a line of its own, or write `;` before it.",
     ),

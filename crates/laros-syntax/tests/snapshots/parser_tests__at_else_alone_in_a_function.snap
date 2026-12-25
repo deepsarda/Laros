@@ -47,5 +47,3 @@ SOURCE_FILE@0..38
 S034@22..23 "@": @ only switches to code inside markup, and here you're in code already
     fix: Write `else` without the `@`.
     safe: ""
-S075@23..27 "else": this `else` doesn't follow an `if` block, so there's nothing for it to continue
-    fix: Put it after the closing `}` of an `if`, or remove it.

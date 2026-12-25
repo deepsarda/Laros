@@ -57,8 +57,7 @@ mod unopened_arms;
 mod unread_code;
 mod without_repeats;
 
-use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code};
+use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::lexer::refused::{StepLine, StepUse};
@@ -307,39 +306,21 @@ fn expect_in(
     parsed
 }
 
-/// Reports `code` with `args` ("a value is missing: …") at the current token.
-pub(crate) fn missing_value_in(p: &mut Parser<'_>, code: Code, args: impl Into<Box<[Arg]>>) {
+/// Reports `code` with `args` ("a value is missing: …") where one is missing at the current token.
+fn missing_value_in(p: &mut Parser<'_>, code: Code, args: impl Into<Box<[Arg]>>) {
     if !p.report_stray_close() {
-        p.error_here(code, args);
+        p.error_missing_here(code, args);
     }
 }
 
 /// Reports "a value is missing after `after`" at the end of `after`'s line when the next line [isn't
 /// the value](at_line_of_its_own), and returns whether it did.
 pub(crate) fn missing_value_at_line_end(p: &mut Parser<'_>, after: &str) -> bool {
-    let end = line_end_before_another(p);
-    if let Some(end) = end {
-        p.error_missing_value(end, after);
+    let is_missing = at_line_of_its_own(p);
+    if is_missing {
+        p.error_missing_above(after, NoteId::MissingValue);
     }
-    end.is_some()
-}
-
-/// The end of the line above the cursor, when a [line of its own](at_line_of_its_own) follows it.
-fn line_end_before_another(p: &mut Parser<'_>) -> Option<TextRange> {
-    let another = at_line_of_its_own(p);
-    last_token_end(p).filter(|_| another)
-}
-
-/// The end of the line above the cursor, when it needs a type and the line here [has
-/// none](at_line_without_type).
-fn line_end_before_no_type(p: &mut Parser<'_>) -> Option<TextRange> {
-    let no_type = at_line_without_type(p);
-    last_token_end(p).filter(|_| no_type)
-}
-
-/// The place straight after the token consumed last.
-fn last_token_end(p: &Parser<'_>) -> Option<TextRange> {
-    Some(TextRange::empty(p.last_token_range()?.end()))
+    is_missing
 }
 
 /// Whether the cursor starts a line with something that no value or type of the line above starts
@@ -476,20 +457,19 @@ fn is_test_word(p: &mut Parser<'_>, n: usize) -> bool {
 /// `price +* 2` has one error and no second reading (Compiler → 10. The front end → The parser →
 /// Recovery).
 pub(crate) fn missing_value_after(p: &mut Parser<'_>, after: &str) {
-    missing_here(p, |p, here| p.error_missing_value(here, after));
+    missing_here(p, after, NoteId::MissingValue);
 }
 
 /// [`missing_value_after`] for a type.
 fn missing_type_after(p: &mut Parser<'_>, after: &str) {
-    missing_here(p, |p, here| p.error_missing_type(here, after));
+    missing_here(p, after, NoteId::MissingType);
 }
 
-/// Reports with `report` what's missing at the current token.
-fn missing_here(p: &mut Parser<'_>, report: impl FnOnce(&mut Parser<'_>, TextRange)) {
+/// Reports that `what` is missing at the current token, after `after`.
+fn missing_here(p: &mut Parser<'_>, after: &str, what: NoteId) {
     if p.report_stray_close() || p.take_closing_tags() {
         return;
     }
-    let here = p.current_range();
-    report(p, here);
+    p.error_missing(after, what);
     pratt::wrap_stray_infix_operand(p);
 }

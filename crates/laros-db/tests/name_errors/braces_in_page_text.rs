@@ -72,8 +72,10 @@ fn a_real_brace_and_the_words_between_two_are_no_names() {
 #[test]
 fn reacts_list_in_bare_braces_has_the_errors_of_its_braces_alone() {
     assert_text(
-        "«{»names.map((x) => <i>«{x}»</i>)}",
+        "«{»names.map((x) =>\n    <i>«{x}»</i>)}",
         &[shown(), shown_for("@{x}")],
     );
+    // A line shows one error, the first.
+    assert_text("«{»names.map((x) => <i>{x}</i>)}", &[shown()]);
     assert_text("@for (string x of names; key x) { <i>@{x}</i> }", &[]);
 }

@@ -154,22 +154,16 @@ fn a_refused_declaration_in_a_body_is_declared_in_that_body_alone() {
 }
 
 /// Its uppercase name is a second mistake (Lexical structure → Names, rule 5), and a declared name
-/// all the same. Such a name is reported only before a `.`: anywhere else it may be a case.
+/// all the same. The line shows the error of the `const`, whose advice writes the name right already. Such
+/// a name is reported only before a `.`: anywhere else it may be a case.
 #[test]
 fn a_use_of_a_refused_constant_with_an_uppercase_name_has_no_error() {
     let uses = "function string f() { return «MAX_SIZE».toString() }\n";
     assert_undeclared(&[("lib/a.lr", uses)]);
     let uses = uses.replace(['«', '»'], "");
     assert_errors(
-        &[("lib/a.lr", &format!("«const» «MAX_SIZE» = 3\n{uses}"))],
-        &[
-            has_no("const", "a type, like number maxSize = 3"),
-            error(
-                Code::S106,
-                "constant names start with a lowercase letter",
-                "Rename `MAX_SIZE` to `maxSize`.",
-            ),
-        ],
+        &[("lib/a.lr", &format!("«const» MAX_SIZE = 3\n{uses}"))],
+        &[has_no("const", "a type, like number maxSize = 3")],
     );
 }
 

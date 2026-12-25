@@ -187,8 +187,6 @@ name: TextEncoder
 name: URLSearchParams
 name: createContext
 name: forwardRef
-name: lambda
-name: module.exports
 name: useCallback
 name: useContext
 name: useMemo

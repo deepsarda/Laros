@@ -84,8 +84,7 @@ pub(super) fn parse_parts(p: &mut Parser<'_>, names: Names) {
 /// Reads with `read` what's part of a mistake that the caller reports.
 fn read_unsaid(p: &mut Parser<'_>, read: impl FnOnce(&mut Parser<'_>)) {
     let from = p.checkpoint();
-    let ctx = p.ctx().quiet();
-    p.with_ctx(ctx, read);
+    read(p);
     if let Some(range) = p.span_since(from) {
         p.cover(range);
     }

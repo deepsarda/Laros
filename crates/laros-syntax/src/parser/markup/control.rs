@@ -20,10 +20,11 @@ pub(super) fn parse_markup_for(p: &mut Parser<'_>) {
     let is_said = report_borrowed_word(p); // a `@foreach`
     p.bump(); // `@for`
     p.switch_mode(Mode::Code);
+    let start = LoopStart::markup(keyword);
     let start = if is_said || p.at(SyntaxKind::L_PAREN) {
-        LoopStart::MARKUP.with_word_said(is_said)
+        start.with_word_said(is_said)
     } else {
-        LoopStart::without_parens_after(keyword)
+        start.without_parens()
     };
     let from = p.checkpoint();
     let body = |p: &mut Parser<'_>, header| {
@@ -96,8 +97,7 @@ pub(crate) fn is_boundary(name: &str) -> bool {
 fn parse_misplaced_catch_header(p: &mut Parser<'_>, keyword: TextRange) {
     p.error_over(Code::S128, keyword, []);
     let header = p.checkpoint();
-    let (_, swallowed) = p.quietly(|p| p.keyword_paren_header("@catch", parse_catch_names));
-    p.report_unless_said(swallowed, true);
+    let _ = p.keyword_paren_header("@catch", parse_catch_names);
     if let Some(header) = p.span_since(header) {
         p.cover(header);
     }
@@ -143,7 +143,6 @@ fn parse_catch_names(p: &mut Parser<'_>) {
     let open = header.map(|open| open.at);
     let mut parts = Vec::new();
     let mut names = 0;
-    let mut skipped = Vec::new();
     while !at_catch_names_end(p) {
         if p.is_type_then_value_ident() {
             let ty = p.start();
@@ -157,8 +156,7 @@ fn parse_catch_names(p: &mut Parser<'_>) {
             parts.push(SyntaxKind::NAME_DEF);
         } else {
             let extra = p.start();
-            let ((), left_open) = p.quietly(Parser::skip_construct);
-            skipped.push(left_open);
+            p.skip_construct();
             extra.complete(p, SyntaxKind::ERROR);
             parts.push(SyntaxKind::ERROR);
         }
@@ -170,9 +168,6 @@ fn parse_catch_names(p: &mut Parser<'_>) {
     if let Some(open) = refused {
         let close = p.current_range();
         p.cover(open.cover(close));
-    }
-    for left_open in skipped {
-        p.report_unless_said(left_open, refused.is_some());
     }
 }
 

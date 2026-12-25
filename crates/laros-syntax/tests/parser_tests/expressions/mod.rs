@@ -98,3 +98,29 @@ mod values_with_a_bang_after_them;
 mod words_of_other_languages;
 mod words_of_other_languages_in_advice;
 mod words_of_other_languages_together;
+
+use std::cmp::Reverse;
+
+use laros_diagnostics::Code;
+
+use crate::{Diag, diag};
+
+/// The error for `needed`, which is missing right behind the token that ends at byte `end`. What stands
+/// there is `found`, in its quotes, or a line break.
+fn missing(end: usize, needed: &str, found: &str) -> Diag {
+    diag(
+        Code::S020,
+        end..end,
+        "",
+        &format!("expected {needed}, found {found}"),
+        &format!("Add {needed} here."),
+    )
+}
+
+/// Of the `errors` in `input`, the ones that people see: the first that starts on each line, and of two at
+/// one place the longer.
+fn first_of_each_line(input: &str, mut errors: Vec<Diag>) -> Vec<Diag> {
+    errors.sort_by_key(|error| (error.at.start, Reverse(error.at.end)));
+    errors.dedup_by_key(|error| input[..error.at.start].matches('\n').count());
+    errors
+}

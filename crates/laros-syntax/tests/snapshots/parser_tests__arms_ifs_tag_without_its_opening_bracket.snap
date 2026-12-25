@@ -76,5 +76,5 @@ SOURCE_FILE@0..55
       NUMBER@53..54 "2"
   NEWLINE@54..55 "\n"
 === DIAGNOSTICS ===
-S020@30..31 "p": expected `{`, found `p`
+S020@29..29 "": expected `{`, found `p`
     fix: Add `{` here.

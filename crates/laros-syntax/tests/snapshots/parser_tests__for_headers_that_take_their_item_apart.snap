@@ -335,15 +335,15 @@ SOURCE_FILE@0..296
         R_PAREN@294..295 ")"
   NEWLINE@295..296 "\n"
 === DIAGNOSTICS ===
-S159@5..18 "{ id, title }": Laros has no `for ({ id, title } of …)`
+S159@0..18 "for ({ id, title }": Laros has no `for ({ id, title } of …)`
     fix: Write `for (Todo todo of todos) { … }`, and read its fields in the block, like `todo.id`.
-S159@51..75 "const { id: a, ...rest }": Laros has no `for (const { id: a, ...rest } of …)`
+S159@46..75 "for (const { id: a, ...rest }": Laros has no `for (const { id: a, ...rest } of …)`
     fix: Write `for (Todo todo of todos) { … }`, and read its fields in the block, like `todo.id`.
-S159@108..119 "[name, age]": Laros has no `for ([name, age] of …)`
+S159@103..119 "for ([name, age]": Laros has no `for ([name, age] of …)`
     fix: Write `for (MapEntry<string, number> e of ages.entries) { … }`, and read `e.key` and `e.value` in the block.
-S159@151..161 "let [n, m]": Laros has no `for (let [n, m] of …)`
+S159@146..161 "for (let [n, m]": Laros has no `for (let [n, m] of …)`
     fix: Write `for (MapEntry<string, number> e of ages.entries) { … }`, and read `e.key` and `e.value` in the block.
-S159@188..194 "(t, i)": Laros has no `for ((t, i) of …)`
+S159@183..194 "for ((t, i)": Laros has no `for ((t, i) of …)`
     fix: Write `for (number i of List.range(0, todos.length)) { … }`, and read each item in the block, like `todos[i]`.
-S159@222..238 "Todo t, number i": Laros has no `for (Todo t, number i of …)`
+S159@217..238 "for (Todo t, number i": Laros has no `for (Todo t, number i of …)`
     fix: Write `for (number i of List.range(0, todos.length)) { … }`, and read each item in the block, like `todos[i]`.

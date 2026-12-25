@@ -90,11 +90,12 @@ fn a_body_below_a_header_with_no_closing_paren_stays_the_body() {
             "if (P\n  { g() } else { g() }\nh()\n",
         ),
     ] {
+        let end = at(input, "\n", 0).start;
         let expected = [diag(
             Code::S020,
-            at(input, "{", 0),
-            "{",
-            "expected `)`, found `{`",
+            end..end,
+            "",
+            "expected `)`, found a line break",
             "Add `)` here.",
         )];
         let checked = assert_parse(name, Entry::Body, input, &expected);

@@ -112,7 +112,6 @@ The wrong kind of value
 `import Link from "next/link"`
 `int`, `bool`
 `interface User { id: string }`
-`lambda`
 `let mut x = 0;`
 `let` for a value that changes
 `match p { … }`, with commas

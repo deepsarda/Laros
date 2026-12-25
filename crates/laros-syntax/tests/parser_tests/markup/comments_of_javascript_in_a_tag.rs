@@ -11,6 +11,7 @@ use super::bad_value;
 use super::start_tags_with_a_slip::no_attribute;
 use crate::around::{around, assert_none, differs};
 use crate::reads_as::without_trivia;
+use crate::recovery::{mistakes, one_for_each_line};
 use crate::{Diag, Entry, check, diag};
 
 /// Tags with `¶` for what stands between a `=` and its value.
@@ -82,9 +83,12 @@ fn a_javascript_comment_before_an_attributes_value_is_its_own_error_and_the_valu
             assert_eq!(meant.diags, [], "{comment:?} in {tag:?}");
             let checked = check(entry, &input);
             let same = without_trivia(&checked.root()) == without_trivia(&meant.root());
-            if checked.diags != refused(&input) || !same {
+            let errors = refused(&input);
+            let to_show = one_for_each_line(&input, errors.clone());
+            if mistakes(&checked) != errors || checked.diags != to_show || !same {
                 wrong.push(format!(
-                    "{input:?}, same tree: {same}\n  {:?}",
+                    "{input:?}, same tree: {same}\n  found {:?}\n  shown {:?}",
+                    mistakes(&checked),
                     checked.diags
                 ));
             }

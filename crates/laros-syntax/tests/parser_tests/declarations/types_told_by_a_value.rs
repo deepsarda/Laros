@@ -190,10 +190,10 @@ fn colon_equals_in_a_value(start: usize, value: &Value) -> Diag {
     }
 }
 
-/// The error over a function's whole header.
-fn header(start: usize, header: &str, like: &str) -> Diag {
+/// The error at the `const` of a function with the name on the left, whose header is `like` in Laros.
+fn no_const(start: usize, like: &str) -> Diag {
     let fix = format!("Write a function, like function {like} {{ … }}.");
-    no_such(start, 0, header, &fix)
+    no_such(start, 0, "const", &fix)
 }
 
 const PLACES: [Place; 12] = [
@@ -306,9 +306,8 @@ const PLACES: [Place; 12] = [
         written: "const f = (v = §) => { g(v) }",
         right: "function void f(number v = 1) { g(v) }",
         error: |start, value| {
-            let written = format!("const f = (v = {}) =>", value.written);
             let like = format!("void f({} v = {})", value.ty, value.empty_or_ellipsis());
-            header(start, &written, &like)
+            no_const(start, &like)
         },
     },
 ];
@@ -385,7 +384,7 @@ fn a_function_with_no_result_type_is_told_the_type_of_its_value_and_no_guess() {
             all += 1;
             let written = format!("const f = {arrow}");
             wrong.extend(differs(file, &written, right, |start| {
-                header(start, "const f = () =>", &format!("{ty} f()"))
+                no_const(start, &format!("{ty} f()"))
             }));
         }
         all += 1;

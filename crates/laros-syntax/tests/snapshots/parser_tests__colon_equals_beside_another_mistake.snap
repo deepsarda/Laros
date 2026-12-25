@@ -2,226 +2,230 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (133 bytes, trailing-lf) ===
-x = (y := (a := 1))
+=== SOURCE (139 bytes, trailing-lf) ===
+x = (y :=
+  (a := 1))
 if (y := b = 1) { g() }
-x = c ? y := 1 : 2
-x = y := (d) => b
+x = c ?
+  y := 1 : 2
+x = y :=
+  (d) => b
 x = { e: 1, c && y := 2 }
 x = (a.b
   .c := 2)
 z = 1
 === OUTPUT ===
-SOURCE_FILE@0..133
-  ASSIGN_STMT@0..19
+SOURCE_FILE@0..139
+  ASSIGN_STMT@0..21
     PATH_EXPR@0..1
       NAME@0..1 "x"
     WHITESPACE@1..2 " "
     EQ@2..3 "="
     WHITESPACE@3..4 " "
-    PAREN_EXPR@4..19
+    PAREN_EXPR@4..21
       L_PAREN@4..5 "("
-      BIN_EXPR@5..18
+      BIN_EXPR@5..20
         ERROR@5..6
           NAME_DEF@5..6
             NAME@5..6 "y"
         WHITESPACE@6..7 " "
         REFUSED_ASSIGN@7..9 ":="
-        WHITESPACE@9..10 " "
-        PAREN_EXPR@10..18
-          L_PAREN@10..11 "("
-          BIN_EXPR@11..17
-            ERROR@11..12
-              NAME_DEF@11..12
-                NAME@11..12 "a"
-            WHITESPACE@12..13 " "
-            REFUSED_ASSIGN@13..15 ":="
-            WHITESPACE@15..16 " "
-            LITERAL_EXPR@16..17
-              NUMBER@16..17 "1"
-          R_PAREN@17..18 ")"
-      R_PAREN@18..19 ")"
-  NEWLINE@19..20 "\n"
-  IF_STMT@20..43
-    KW_IF@20..22 "if"
-    WHITESPACE@22..23 " "
-    CONDITION@23..35
-      L_PAREN@23..24 "("
-      ERROR@24..34
-        NAME_DEF@24..25
-          NAME@24..25 "y"
-        WHITESPACE@25..26 " "
-        ERROR@26..27
-          COLON@26..27 ":"
-        EQ@27..28 "="
-        WHITESPACE@28..29 " "
-        BIN_EXPR@29..34
-          PATH_EXPR@29..30
-            NAME@29..30 "b"
-          WHITESPACE@30..31 " "
-          EQ@31..32 "="
+        NEWLINE@9..10 "\n"
+        WHITESPACE@10..12 "  "
+        PAREN_EXPR@12..20
+          L_PAREN@12..13 "("
+          BIN_EXPR@13..19
+            ERROR@13..14
+              NAME_DEF@13..14
+                NAME@13..14 "a"
+            WHITESPACE@14..15 " "
+            REFUSED_ASSIGN@15..17 ":="
+            WHITESPACE@17..18 " "
+            LITERAL_EXPR@18..19
+              NUMBER@18..19 "1"
+          R_PAREN@19..20 ")"
+      R_PAREN@20..21 ")"
+  NEWLINE@21..22 "\n"
+  IF_STMT@22..45
+    KW_IF@22..24 "if"
+    WHITESPACE@24..25 " "
+    CONDITION@25..37
+      L_PAREN@25..26 "("
+      ERROR@26..36
+        NAME_DEF@26..27
+          NAME@26..27 "y"
+        WHITESPACE@27..28 " "
+        ERROR@28..29
+          COLON@28..29 ":"
+        EQ@29..30 "="
+        WHITESPACE@30..31 " "
+        BIN_EXPR@31..36
+          PATH_EXPR@31..32
+            NAME@31..32 "b"
           WHITESPACE@32..33 " "
-          LITERAL_EXPR@33..34
-            NUMBER@33..34 "1"
-      R_PAREN@34..35 ")"
-    WHITESPACE@35..36 " "
-    BLOCK@36..43
-      L_BRACE@36..37 "{"
-      WHITESPACE@37..38 " "
-      EXPR_STMT@38..41
-        CALL_EXPR@38..41
-          PATH_EXPR@38..39
-            NAME@38..39 "g"
-          ARG_LIST@39..41
-            L_PAREN@39..40 "("
-            R_PAREN@40..41 ")"
-      WHITESPACE@41..42 " "
-      R_BRACE@42..43 "}"
-  NEWLINE@43..44 "\n"
-  ASSIGN_STMT@44..62
-    PATH_EXPR@44..45
-      NAME@44..45 "x"
-    WHITESPACE@45..46 " "
-    EQ@46..47 "="
+          EQ@33..34 "="
+          WHITESPACE@34..35 " "
+          LITERAL_EXPR@35..36
+            NUMBER@35..36 "1"
+      R_PAREN@36..37 ")"
+    WHITESPACE@37..38 " "
+    BLOCK@38..45
+      L_BRACE@38..39 "{"
+      WHITESPACE@39..40 " "
+      EXPR_STMT@40..43
+        CALL_EXPR@40..43
+          PATH_EXPR@40..41
+            NAME@40..41 "g"
+          ARG_LIST@41..43
+            L_PAREN@41..42 "("
+            R_PAREN@42..43 ")"
+      WHITESPACE@43..44 " "
+      R_BRACE@44..45 "}"
+  NEWLINE@45..46 "\n"
+  ASSIGN_STMT@46..66
+    PATH_EXPR@46..47
+      NAME@46..47 "x"
     WHITESPACE@47..48 " "
-    ERROR@48..62
-      PATH_EXPR@48..49
-        NAME@48..49 "c"
-      WHITESPACE@49..50 " "
-      QUESTION@50..51 "?"
+    EQ@48..49 "="
+    WHITESPACE@49..50 " "
+    ERROR@50..66
+      PATH_EXPR@50..51
+        NAME@50..51 "c"
       WHITESPACE@51..52 " "
-      BIN_EXPR@52..58
-        ERROR@52..53
-          NAME_DEF@52..53
-            NAME@52..53 "y"
-        WHITESPACE@53..54 " "
-        REFUSED_ASSIGN@54..56 ":="
-        WHITESPACE@56..57 " "
-        LITERAL_EXPR@57..58
-          NUMBER@57..58 "1"
-      WHITESPACE@58..59 " "
-      COLON@59..60 ":"
-      WHITESPACE@60..61 " "
-      LITERAL_EXPR@61..62
-        NUMBER@61..62 "2"
-  NEWLINE@62..63 "\n"
-  ASSIGN_STMT@63..80
-    PATH_EXPR@63..64
-      NAME@63..64 "x"
-    WHITESPACE@64..65 " "
-    EQ@65..66 "="
-    WHITESPACE@66..67 " "
-    BIN_EXPR@67..80
-      ERROR@67..68
-        NAME_DEF@67..68
-          NAME@67..68 "y"
-      WHITESPACE@68..69 " "
-      REFUSED_ASSIGN@69..71 ":="
-      WHITESPACE@71..72 " "
-      LAMBDA_EXPR@72..80
-        PARAM_LIST@72..75
-          L_PAREN@72..73 "("
-          PARAM@73..74
-            NAME_DEF@73..74
-              NAME@73..74 "d"
-          R_PAREN@74..75 ")"
-        WHITESPACE@75..76 " "
-        FAT_ARROW@76..78 "=>"
-        WHITESPACE@78..79 " "
-        PATH_EXPR@79..80
-          NAME@79..80 "b"
-  NEWLINE@80..81 "\n"
-  ASSIGN_STMT@81..106
-    PATH_EXPR@81..82
-      NAME@81..82 "x"
-    WHITESPACE@82..83 " "
-    EQ@83..84 "="
-    WHITESPACE@84..85 " "
-    MAP_EXPR@85..106
-      L_BRACE@85..86 "{"
-      WHITESPACE@86..87 " "
-      MAP_ENTRY@87..91
-        PATH_EXPR@87..88
-          NAME@87..88 "e"
-        COLON@88..89 ":"
-        WHITESPACE@89..90 " "
-        LITERAL_EXPR@90..91
-          NUMBER@90..91 "1"
-      COMMA@91..92 ","
+      QUESTION@52..53 "?"
+      NEWLINE@53..54 "\n"
+      WHITESPACE@54..56 "  "
+      BIN_EXPR@56..62
+        ERROR@56..57
+          NAME_DEF@56..57
+            NAME@56..57 "y"
+        WHITESPACE@57..58 " "
+        REFUSED_ASSIGN@58..60 ":="
+        WHITESPACE@60..61 " "
+        LITERAL_EXPR@61..62
+          NUMBER@61..62 "1"
+      WHITESPACE@62..63 " "
+      COLON@63..64 ":"
+      WHITESPACE@64..65 " "
+      LITERAL_EXPR@65..66
+        NUMBER@65..66 "2"
+  NEWLINE@66..67 "\n"
+  ASSIGN_STMT@67..86
+    PATH_EXPR@67..68
+      NAME@67..68 "x"
+    WHITESPACE@68..69 " "
+    EQ@69..70 "="
+    WHITESPACE@70..71 " "
+    BIN_EXPR@71..86
+      ERROR@71..72
+        NAME_DEF@71..72
+          NAME@71..72 "y"
+      WHITESPACE@72..73 " "
+      REFUSED_ASSIGN@73..75 ":="
+      NEWLINE@75..76 "\n"
+      WHITESPACE@76..78 "  "
+      LAMBDA_EXPR@78..86
+        PARAM_LIST@78..81
+          L_PAREN@78..79 "("
+          PARAM@79..80
+            NAME_DEF@79..80
+              NAME@79..80 "d"
+          R_PAREN@80..81 ")"
+        WHITESPACE@81..82 " "
+        FAT_ARROW@82..84 "=>"
+        WHITESPACE@84..85 " "
+        PATH_EXPR@85..86
+          NAME@85..86 "b"
+  NEWLINE@86..87 "\n"
+  ASSIGN_STMT@87..112
+    PATH_EXPR@87..88
+      NAME@87..88 "x"
+    WHITESPACE@88..89 " "
+    EQ@89..90 "="
+    WHITESPACE@90..91 " "
+    MAP_EXPR@91..112
+      L_BRACE@91..92 "{"
       WHITESPACE@92..93 " "
-      MAP_ENTRY@93..104
-        BIN_EXPR@93..99
-          PATH_EXPR@93..94
-            NAME@93..94 "c"
-          WHITESPACE@94..95 " "
-          AMP_AMP@95..97 "&&"
-          WHITESPACE@97..98 " "
-          PATH_EXPR@98..99
-            NAME@98..99 "y"
-        WHITESPACE@99..100 " "
-        COLON@100..101 ":"
-        ERROR@101..102
-          EQ@101..102 "="
-        WHITESPACE@102..103 " "
-        LITERAL_EXPR@103..104
-          NUMBER@103..104 "2"
-      WHITESPACE@104..105 " "
-      R_BRACE@105..106 "}"
-  NEWLINE@106..107 "\n"
-  ASSIGN_STMT@107..126
-    PATH_EXPR@107..108
-      NAME@107..108 "x"
-    WHITESPACE@108..109 " "
-    EQ@109..110 "="
-    WHITESPACE@110..111 " "
-    PAREN_EXPR@111..126
-      L_PAREN@111..112 "("
-      BIN_EXPR@112..125
-        FIELD_EXPR@112..120
-          FIELD_EXPR@112..115
-            PATH_EXPR@112..113
-              NAME@112..113 "a"
-            DOT@113..114 "."
-            NAME@114..115 "b"
-          NEWLINE@115..116 "\n"
-          WHITESPACE@116..118 "  "
-          DOT@118..119 "."
-          NAME@119..120 "c"
-        WHITESPACE@120..121 " "
-        REFUSED_ASSIGN@121..123 ":="
-        WHITESPACE@123..124 " "
-        LITERAL_EXPR@124..125
-          NUMBER@124..125 "2"
-      R_PAREN@125..126 ")"
-  NEWLINE@126..127 "\n"
-  ASSIGN_STMT@127..132
-    PATH_EXPR@127..128
-      NAME@127..128 "z"
-    WHITESPACE@128..129 " "
-    EQ@129..130 "="
-    WHITESPACE@130..131 " "
-    LITERAL_EXPR@131..132
-      NUMBER@131..132 "1"
+      MAP_ENTRY@93..97
+        PATH_EXPR@93..94
+          NAME@93..94 "e"
+        COLON@94..95 ":"
+        WHITESPACE@95..96 " "
+        LITERAL_EXPR@96..97
+          NUMBER@96..97 "1"
+      COMMA@97..98 ","
+      WHITESPACE@98..99 " "
+      MAP_ENTRY@99..110
+        BIN_EXPR@99..105
+          PATH_EXPR@99..100
+            NAME@99..100 "c"
+          WHITESPACE@100..101 " "
+          AMP_AMP@101..103 "&&"
+          WHITESPACE@103..104 " "
+          PATH_EXPR@104..105
+            NAME@104..105 "y"
+        WHITESPACE@105..106 " "
+        COLON@106..107 ":"
+        ERROR@107..108
+          EQ@107..108 "="
+        WHITESPACE@108..109 " "
+        LITERAL_EXPR@109..110
+          NUMBER@109..110 "2"
+      WHITESPACE@110..111 " "
+      R_BRACE@111..112 "}"
+  NEWLINE@112..113 "\n"
+  ASSIGN_STMT@113..132
+    PATH_EXPR@113..114
+      NAME@113..114 "x"
+    WHITESPACE@114..115 " "
+    EQ@115..116 "="
+    WHITESPACE@116..117 " "
+    PAREN_EXPR@117..132
+      L_PAREN@117..118 "("
+      BIN_EXPR@118..131
+        FIELD_EXPR@118..126
+          FIELD_EXPR@118..121
+            PATH_EXPR@118..119
+              NAME@118..119 "a"
+            DOT@119..120 "."
+            NAME@120..121 "b"
+          NEWLINE@121..122 "\n"
+          WHITESPACE@122..124 "  "
+          DOT@124..125 "."
+          NAME@125..126 "c"
+        WHITESPACE@126..127 " "
+        REFUSED_ASSIGN@127..129 ":="
+        WHITESPACE@129..130 " "
+        LITERAL_EXPR@130..131
+          NUMBER@130..131 "2"
+      R_PAREN@131..132 ")"
   NEWLINE@132..133 "\n"
+  ASSIGN_STMT@133..138
+    PATH_EXPR@133..134
+      NAME@133..134 "z"
+    WHITESPACE@134..135 " "
+    EQ@135..136 "="
+    WHITESPACE@136..137 " "
+    LITERAL_EXPR@137..138
+      NUMBER@137..138 "1"
+  NEWLINE@138..139 "\n"
 === DIAGNOSTICS ===
 S173@7..9 ":=": an assignment has no value of its own, so nothing can use it here
     fix: Write it on a line of its own with its type, like `… y = …`, and use `y` here.
-S173@13..15 ":=": an assignment has no value of its own, so nothing can use it here
+S173@15..17 ":=": an assignment has no value of its own, so nothing can use it here
     fix: Write `number a = 1` on a line of its own, and use `a` here.
-S176@24..34 "y := b = 1": a condition can't declare a variable
+S176@26..36 "y := b = 1": a condition can't declare a variable
     fix: Declare `y` on the line above, and test it here.
-S173@31..32 "=": an assignment has no value of its own, so nothing can use it here
-    fix: Write b = 1 on a line of its own, and use `b` here.
-S059@50..51 "?": `? :` is JavaScript's, and Laros has no such operator
+S059@52..53 "?": `? :` is JavaScript's, and Laros has no such operator
     fix: Write if (c) … else 2.
-S173@54..56 ":=": an assignment has no value of its own, so nothing can use it here
+S173@58..60 ":=": an assignment has no value of its own, so nothing can use it here
     fix: Write `number y = 1` on a line of its own, and use `y` here.
-S173@69..71 ":=": an assignment has no value of its own, so nothing can use it here
+S173@73..75 ":=": an assignment has no value of its own, so nothing can use it here
     fix: Write it on a line of its own with its type, like `… y = …`, and use `y` here.
-S103@73..74 "d": `d` has no type
+S103@79..80 "d": `d` has no type
     fix: Write it before the name, like `string d`.
-S173@100..102 ":=": a map's entry takes `:`, not `=`
+S173@106..108 ":=": a map's entry takes `:`, not `=`
     fix: Write c && y: 2.
     safe: ":"
-S173@121..123 ":=": an assignment has no value of its own, so nothing can use it here
+S173@127..129 ":=": an assignment has no value of its own, so nothing can use it here
     fix: Write a.b .c = 2 on a line of its own, and use `a.b .c` here.

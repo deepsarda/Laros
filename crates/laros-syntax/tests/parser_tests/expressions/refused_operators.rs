@@ -53,7 +53,7 @@ fn shift_bitwise_and_increment_operators_are_each_one_error() {
 #[test]
 fn triple_equals_is_one_error_whose_safe_fix_writes_double_equals() {
     // Compiler → 10. The front end → The lexers → Errors the lexer finds: `if (a === b) { x++ }` gives exactly two errors.
-    let input = "if (a === b) { x++ }\n";
+    let input = "if (a === b) {\n  x++\n}\n";
     assert_parse(
         "triple_equals_and_increment",
         Entry::Body,

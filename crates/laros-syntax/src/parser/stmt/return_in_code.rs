@@ -124,8 +124,7 @@ pub(in crate::parser) fn skip_return_before_value(p: &mut Parser<'_>) {
     }
 }
 
-/// Reports the `return` at the cursor, or the word that's read as one, unless another error stands
-/// for it.
+/// Reports the `return` at the cursor, or the word that's read as one.
 pub(super) fn report_return(p: &mut Parser<'_>, stands_in: StandsIn) {
     if stands_in == StandsIn::Markup {
         returns::report_return(p);
@@ -133,7 +132,7 @@ pub(super) fn report_return(p: &mut Parser<'_>, stands_in: StandsIn) {
     }
     let word = p.current_range();
     if p.is_misspelled(word) || p.said_at_cursor() {
-        p.find_at_token(word);
+        returns::report_said_return(p);
         return;
     }
     let ctx = p.ctx();
@@ -141,7 +140,7 @@ pub(super) fn report_return(p: &mut Parser<'_>, stands_in: StandsIn) {
         _ if ctx.is_after_response() => None,
         Some(MarkupBody::Of(what)) => Some(what),
         Some(MarkupBody::AsInReact) | None => {
-            p.find_at_token(word);
+            returns::report_said_return(p);
             return;
         }
     };

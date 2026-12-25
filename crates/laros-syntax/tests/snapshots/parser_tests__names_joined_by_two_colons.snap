@@ -2,22 +2,25 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (127 bytes, trailing-lf) ===
-x = [Plan::Free, Plan::Pro]
+=== SOURCE (137 bytes, trailing-lf) ===
+x = [Plan::Free,
+  Plan::Pro]
 match (p) {
-  Plan::Free | Plan::Pro => a::b::c(1)
+  Plan::Free |
+    Plan::Pro =>
+    a::b::c(1)
   Plan::Team(n) => n
 }
 List<std::string> l = []
 === OUTPUT ===
-SOURCE_FILE@0..127
-  ASSIGN_STMT@0..27
+SOURCE_FILE@0..137
+  ASSIGN_STMT@0..29
     PATH_EXPR@0..1
       NAME@0..1 "x"
     WHITESPACE@1..2 " "
     EQ@2..3 "="
     WHITESPACE@3..4 " "
-    LIST_EXPR@4..27
+    LIST_EXPR@4..29
       L_BRACKET@4..5 "["
       FIELD_EXPR@5..15
         PATH_EXPR@5..9
@@ -25,117 +28,120 @@ SOURCE_FILE@0..127
         DOT@9..11 "::"
         NAME@11..15 "Free"
       COMMA@15..16 ","
-      WHITESPACE@16..17 " "
-      FIELD_EXPR@17..26
-        PATH_EXPR@17..21
-          NAME@17..21 "Plan"
-        DOT@21..23 "::"
-        NAME@23..26 "Pro"
-      R_BRACKET@26..27 "]"
-  NEWLINE@27..28 "\n"
-  EXPR_STMT@28..101
-    MATCH_EXPR@28..101
-      KW_MATCH@28..33 "match"
-      WHITESPACE@33..34 " "
-      L_PAREN@34..35 "("
-      PATH_EXPR@35..36
-        NAME@35..36 "p"
-      R_PAREN@36..37 ")"
-      WHITESPACE@37..38 " "
-      L_BRACE@38..39 "{"
-      NEWLINE@39..40 "\n"
-      WHITESPACE@40..42 "  "
-      MATCH_ARM@42..78
-        OR_PAT@42..64
-          CASE_PAT@42..52
-            NAME@42..46 "Plan"
-            DOT@46..48 "::"
-            NAME_REF@48..52
-              NAME@48..52 "Free"
-          WHITESPACE@52..53 " "
-          PIPE@53..54 "|"
+      NEWLINE@16..17 "\n"
+      WHITESPACE@17..19 "  "
+      FIELD_EXPR@19..28
+        PATH_EXPR@19..23
+          NAME@19..23 "Plan"
+        DOT@23..25 "::"
+        NAME@25..28 "Pro"
+      R_BRACKET@28..29 "]"
+  NEWLINE@29..30 "\n"
+  EXPR_STMT@30..111
+    MATCH_EXPR@30..111
+      KW_MATCH@30..35 "match"
+      WHITESPACE@35..36 " "
+      L_PAREN@36..37 "("
+      PATH_EXPR@37..38
+        NAME@37..38 "p"
+      R_PAREN@38..39 ")"
+      WHITESPACE@39..40 " "
+      L_BRACE@40..41 "{"
+      NEWLINE@41..42 "\n"
+      WHITESPACE@42..44 "  "
+      MATCH_ARM@44..88
+        OR_PAT@44..70
+          CASE_PAT@44..54
+            NAME@44..48 "Plan"
+            DOT@48..50 "::"
+            NAME_REF@50..54
+              NAME@50..54 "Free"
           WHITESPACE@54..55 " "
-          CASE_PAT@55..64
-            NAME@55..59 "Plan"
-            DOT@59..61 "::"
-            NAME_REF@61..64
-              NAME@61..64 "Pro"
-        WHITESPACE@64..65 " "
-        FAT_ARROW@65..67 "=>"
-        WHITESPACE@67..68 " "
-        CALL_EXPR@68..78
-          FIELD_EXPR@68..75
-            FIELD_EXPR@68..72
-              PATH_EXPR@68..69
-                NAME@68..69 "a"
-              DOT@69..71 "::"
-              NAME@71..72 "b"
-            DOT@72..74 "::"
-            NAME@74..75 "c"
-          ARG_LIST@75..78
-            L_PAREN@75..76 "("
-            ARG@76..77
-              LITERAL_EXPR@76..77
-                NUMBER@76..77 "1"
-            R_PAREN@77..78 ")"
-      NEWLINE@78..79 "\n"
-      WHITESPACE@79..81 "  "
-      MATCH_ARM@81..99
-        CASE_PAT@81..94
-          NAME@81..85 "Plan"
-          DOT@85..87 "::"
-          NAME_REF@87..91
-            NAME@87..91 "Team"
-          L_PAREN@91..92 "("
-          BIND_PAT@92..93
-            NAME@92..93 "n"
-          R_PAREN@93..94 ")"
-        WHITESPACE@94..95 " "
-        FAT_ARROW@95..97 "=>"
-        WHITESPACE@97..98 " "
-        PATH_EXPR@98..99
-          NAME@98..99 "n"
-      NEWLINE@99..100 "\n"
-      R_BRACE@100..101 "}"
-  NEWLINE@101..102 "\n"
-  VALUE_DECL@102..126
-    NAME_TYPE@102..119
-      NAME@102..106 "List"
-      TYPE_ARG_LIST@106..119
-        LT@106..107 "<"
-        ERROR_CHAR@107..112 "std::"
-        NAME_TYPE@112..118
-          KW_STRING@112..118 "string"
-        GT@118..119 ">"
-    WHITESPACE@119..120 " "
-    NAME_DEF@120..121
-      NAME@120..121 "l"
-    WHITESPACE@121..122 " "
-    EQ@122..123 "="
-    WHITESPACE@123..124 " "
-    LIST_EXPR@124..126
-      L_BRACKET@124..125 "["
-      R_BRACKET@125..126 "]"
-  NEWLINE@126..127 "\n"
+          PIPE@55..56 "|"
+          NEWLINE@56..57 "\n"
+          WHITESPACE@57..61 "    "
+          CASE_PAT@61..70
+            NAME@61..65 "Plan"
+            DOT@65..67 "::"
+            NAME_REF@67..70
+              NAME@67..70 "Pro"
+        WHITESPACE@70..71 " "
+        FAT_ARROW@71..73 "=>"
+        NEWLINE@73..74 "\n"
+        WHITESPACE@74..78 "    "
+        CALL_EXPR@78..88
+          FIELD_EXPR@78..85
+            FIELD_EXPR@78..82
+              PATH_EXPR@78..79
+                NAME@78..79 "a"
+              DOT@79..81 "::"
+              NAME@81..82 "b"
+            DOT@82..84 "::"
+            NAME@84..85 "c"
+          ARG_LIST@85..88
+            L_PAREN@85..86 "("
+            ARG@86..87
+              LITERAL_EXPR@86..87
+                NUMBER@86..87 "1"
+            R_PAREN@87..88 ")"
+      NEWLINE@88..89 "\n"
+      WHITESPACE@89..91 "  "
+      MATCH_ARM@91..109
+        CASE_PAT@91..104
+          NAME@91..95 "Plan"
+          DOT@95..97 "::"
+          NAME_REF@97..101
+            NAME@97..101 "Team"
+          L_PAREN@101..102 "("
+          BIND_PAT@102..103
+            NAME@102..103 "n"
+          R_PAREN@103..104 ")"
+        WHITESPACE@104..105 " "
+        FAT_ARROW@105..107 "=>"
+        WHITESPACE@107..108 " "
+        PATH_EXPR@108..109
+          NAME@108..109 "n"
+      NEWLINE@109..110 "\n"
+      R_BRACE@110..111 "}"
+  NEWLINE@111..112 "\n"
+  VALUE_DECL@112..136
+    NAME_TYPE@112..129
+      NAME@112..116 "List"
+      TYPE_ARG_LIST@116..129
+        LT@116..117 "<"
+        ERROR_CHAR@117..122 "std::"
+        NAME_TYPE@122..128
+          KW_STRING@122..128 "string"
+        GT@128..129 ">"
+    WHITESPACE@129..130 " "
+    NAME_DEF@130..131
+      NAME@130..131 "l"
+    WHITESPACE@131..132 " "
+    EQ@132..133 "="
+    WHITESPACE@133..134 " "
+    LIST_EXPR@134..136
+      L_BRACKET@134..135 "["
+      R_BRACKET@135..136 "]"
+  NEWLINE@136..137 "\n"
 === DIAGNOSTICS ===
 S149@9..11 "::": Laros has no `::`
     fix: Write `Plan.Free` instead.
     safe: "."
-S149@21..23 "::": Laros has no `::`
+S149@23..25 "::": Laros has no `::`
     fix: Write `Plan.Pro` instead.
     safe: "."
-S149@46..48 "::": Laros has no `::`
+S149@48..50 "::": Laros has no `::`
     fix: Write `Plan.Free` instead.
     safe: "."
-S149@59..61 "::": Laros has no `::`
+S149@65..67 "::": Laros has no `::`
     fix: Write `Plan.Pro` instead.
     safe: "."
-S149@69..71 "::": Laros has no `::`
+S149@79..81 "::": Laros has no `::`
     fix: Write `a.b.c` instead.
-    safe: ".b." over 69..74
-S149@85..87 "::": Laros has no `::`
+    safe: ".b." over 79..84
+S149@95..97 "::": Laros has no `::`
     fix: Write `Plan.Team` instead.
     safe: "."
-S149@107..112 "std::": Laros has no `std::`
+S149@117..122 "std::": Laros has no `std::`
     fix: Write `string` instead.
     safe: ""

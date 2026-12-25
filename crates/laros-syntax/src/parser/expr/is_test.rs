@@ -15,12 +15,12 @@ use crate::parser::expr::assign_ops::at_assign_op;
 use crate::parser::expr::atoms::parse_primary;
 use crate::parser::expr::code_to_write::{code_in, quote_code, write_form_in_advice};
 use crate::parser::expr::foreign_infix::{
-    ForeignInfix, at_type_after_word, ends_value, foreign_infix_at, parse_membership, parse_unlike,
-    starts_right_side,
+    ForeignInfix, ends_value, foreign_infix_at, parse_membership, parse_unlike, starts_right_side,
+    starts_type,
 };
 use crate::parser::expr::operators::{bump_infix_op, is_infix_op};
 use crate::parser::expr::pratt::{ReadExpr, binary, parse_rest_of_operand};
-use crate::parser::expr::{line_end_before_no_type, missing_type_after};
+use crate::parser::expr::{at_line_without_type, missing_type_after};
 use crate::parser::{Marker, Parser, decls};
 
 /// What stands after an `is`, or an `is not`, on its line.
@@ -54,13 +54,7 @@ pub(super) fn parse_is_test(p: &mut Parser<'_>, tested: ReadExpr, bp: u8, min_bp
     bump_infix_op(p, SyntaxKind::KW_IS);
     // The one of `instanceof`, which is part of a wider mistake.
     let of_word = p.error_since(before, Code::S149, word);
-    // A type missing after `instanceof` is part of that word's mistake.
-    let has_type = if p.after_refused_operator() {
-        at_type_after_word(p)
-    } else {
-        !refuse_missing_type(p)
-    };
-    if !has_type {
+    if refuse_missing_type(p, of_word.is_some()) {
         return parse_rest_without_type(p, test);
     }
     let before_type = p.checkpoint();
@@ -75,22 +69,20 @@ pub(super) fn parse_is_test(p: &mut Parser<'_>, tested: ReadExpr, bp: u8, min_bp
 }
 
 /// What follows the missing type of `test`. In `a is | Square` that's the type before the `|`, and what
-/// the `|` joins to it is part of the one mistake.
+/// the `|` joins to it is part of the one mistake. So is a `|` with nothing to join.
 fn parse_rest_without_type(p: &mut Parser<'_>, test: Marker) -> ReadExpr {
-    let (read, swallowed) = p.quietly(|p| {
-        if at_further_type(p) {
-            read_after_type(p, |_| String::new());
-        }
-        let test = test.complete(p, SyntaxKind::IS_EXPR);
-        let mut read = ReadExpr::ending_with(test, None);
-        while !p.statement_ends_at_line_break(false)
-            && let Some(or @ ForeignInfix::Bitwise(1)) = foreign_infix_at(p)
-        {
-            read = parse_unlike(p, read, or);
-        }
-        read
-    });
-    p.report_unless_said(swallowed, true);
+    if at_further_type(p) {
+        read_after_type(p, |_| String::new());
+    }
+    let test = test.complete(p, SyntaxKind::IS_EXPR);
+    let mut read = ReadExpr::ending_with(test, None);
+    while !p.statement_ends_at_line_break(false)
+        && let Some(or @ ForeignInfix::Bitwise(1)) = foreign_infix_at(p)
+    {
+        let (before, bar) = (p.checkpoint(), p.current_range().start());
+        read = parse_unlike(p, read, or);
+        p.drop_as_said(before, Code::S058, bar);
+    }
     read
 }
 
@@ -233,13 +225,20 @@ fn parse_negated(p: &mut Parser<'_>, tested: ReadExpr, to_repeat: Tested) -> Rea
 
 /// Reports the type that's missing after the `is` just taken, and returns whether it is: the line
 /// below has none, or what stands here ends the value or goes on with it. Anything else is there in
-/// the type's place.
-fn refuse_missing_type(p: &mut Parser<'_>) -> bool {
-    if let Some(end) = line_end_before_no_type(p) {
-        p.error_missing_type(end, "is");
+/// the type's place, but for one `after_foreign_word`, `instanceof`: that word's own error stands for it.
+fn refuse_missing_type(p: &mut Parser<'_>, after_foreign_word: bool) -> bool {
+    if at_line_without_type(p) {
+        p.error_missing_above("is", NoteId::MissingType);
         return true;
     }
     let next = p.current();
+    if after_foreign_word {
+        let missing = !starts_type(next);
+        if missing {
+            p.error_missing("is", NoteId::MissingType);
+        }
+        return missing;
+    }
     let missing = ends_value(next)
         || matches!(next, SyntaxKind::COLON | SyntaxKind::PIPE)
         || is_infix_op(next)

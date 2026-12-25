@@ -89,5 +89,5 @@ SOURCE_FILE@0..63
 === DIAGNOSTICS ===
 S020@6..7 "a": expected `(`, found `a`
     fix: Write `match (a) { … }` instead.
-S020@44..45 "a": expected `(`, found `a`
+S020@44..47 "a.b": expected `(`, found `a`
     fix: Write `match (a.b) { … }` instead.

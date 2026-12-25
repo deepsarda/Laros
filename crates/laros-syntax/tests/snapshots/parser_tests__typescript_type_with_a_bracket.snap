@@ -33,5 +33,5 @@ SOURCE_FILE@0..37
         R_PAREN@35..36 ")"
   NEWLINE@36..37 "\n"
 === DIAGNOSTICS ===
-S067@5..11 "Status": `Status] = "open" | 'closed'` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
+S067@5..32 "Status] = \"open\" | 'closed'": `Status] = "open" | 'closed'` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
     fix: Put `Status] = "open" | 'closed'` on a line of its own, or write `;` before it.

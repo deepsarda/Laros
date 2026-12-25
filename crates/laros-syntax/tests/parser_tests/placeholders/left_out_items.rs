@@ -101,7 +101,7 @@ fn a_parameter_of_a_function_a_component_and_a_union_case() {
     assert_left_out(
         "placeholder_parameters",
         concat!(
-            "function void f(..., number b, ...) {}\n",
+            "function void f(..., number b,\n  ...) {}\n",
             "component C(...) { <p>a</p> }\n",
             "union Shape = Circle(...)\n",
         ),

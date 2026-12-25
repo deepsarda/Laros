@@ -36,5 +36,5 @@ SOURCE_FILE@0..21
             R_PAREN@19..20 ")"
   NEWLINE@20..21 "\n"
 === DIAGNOSTICS ===
-S094@17..20 "g()": this `if` is a value, so it needs an `else`
+S094@10..12 "if": this `if` is a value, so it needs an `else`
     fix: Add the `else`, or put the `if` in braces: () => { if (a) { g() } }.

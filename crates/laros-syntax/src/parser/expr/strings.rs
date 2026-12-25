@@ -50,7 +50,7 @@ pub(crate) fn parse_string(p: &mut Parser<'_>) -> (CompletedMarker, Option<TextR
                 if !is_multi {
                     p.error_at(Code::S007, open_range, []);
                     p.note_broken_string(open_range);
-                } else if !p.ends_with_its_hole() {
+                } else {
                     let opener = p.quote(open_range);
                     let closer = note(NoteId::CloseMultilineString);
                     p.error_at(Code::S021, open_range, [opener, closer]);
@@ -113,9 +113,9 @@ fn parse_hole(p: &mut Parser<'_>, in_multi: bool) -> HoleEnd {
     };
     let mut closed_late = false;
     if closed {
-        p.report_hole_over_lines(hole_range, around, before);
+        p.report_hole_over_lines(hole_range, around);
     } else {
-        p.report_cut_hole(hole_range, around, before);
+        p.report_cut_hole(hole_range, around);
         let code = usize::from(hole_range.end());
         if !in_multi
             && end.is_none()

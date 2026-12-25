@@ -5,6 +5,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use super::behind_the_token_before;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn cant_start_a_statement(input: &str, run: &str) -> Diag {
@@ -20,8 +21,8 @@ fn cant_start_a_statement(input: &str, run: &str) -> Diag {
 fn value_missing_after(input: &str, found: &str, nth: usize, operator: &str) -> Diag {
     diag(
         Code::S065,
-        at(input, found, nth),
-        found,
+        behind_the_token_before(input, found, nth),
+        "",
         &format!("a value is missing after `{operator}`"),
         &format!("Write the value, or remove the `{operator}`."),
     )

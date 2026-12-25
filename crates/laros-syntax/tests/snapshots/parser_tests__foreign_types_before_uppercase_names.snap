@@ -147,25 +147,17 @@ SOURCE_FILE@0..173
       R_BRACE@171..172 "}"
   NEWLINE@172..173 "\n"
 === DIAGNOSTICS ===
-S106@0..5 "First": constant names start with a lowercase letter
-    fix: Rename `First` to `first`.
 S104@0..13 "First: number": `First: number` is in TypeScript's order: in Laros the type comes first
     fix: Write `number first`.
 S106@22..28 "Second": constant names start with a lowercase letter
     fix: Rename `Second` to `second`.
 S152@33..41 "string[]": `string[]` is how TypeScript writes this type
     fix: Write `List<string>`.
-S106@42..47 "Third": constant names start with a lowercase letter
-    fix: Rename `Third` to `third`.
 S106@64..70 "Fourth": constant names start with a lowercase letter
     fix: Rename `Fourth` to `fourth`.
-S106@97..102 "Fifth": constant names start with a lowercase letter
-    fix: Rename `Fifth` to `fifth`.
 S104@97..110 "Fifth: number": `Fifth: number` is in TypeScript's order: in Laros the type comes first
     fix: Write `number fifth`.
 S106@121..126 "Sixth": constant names start with a lowercase letter
     fix: Rename `Sixth` to `sixth`.
 S152@133..141 "string[]": `string[]` is how TypeScript writes this type
     fix: Write `List<string>`.
-S106@142..149 "Seventh": constant names start with a lowercase letter
-    fix: Rename `Seventh` to `seventh`.

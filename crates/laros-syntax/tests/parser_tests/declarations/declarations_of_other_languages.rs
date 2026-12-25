@@ -203,10 +203,10 @@ fn a_foreign_declaration_in_a_body_or_a_store_is_one_error() {
 }
 
 /// The name starts with an uppercase letter, which is a second mistake (Lexical structure → Names,
-/// rule 5). No fix line suggests code that the compiler refuses, so the first one writes the name
-/// as the second renames it.
+/// rule 5). A line shows its first error (docs/errors.md → One error for a line), and no fix line suggests
+/// code that the compiler refuses, so that one writes the name as it must be. The name's own is recorded.
 #[test]
-fn a_foreign_constant_with_an_uppercase_name_is_two_errors() {
+fn a_foreign_constant_with_an_uppercase_name_is_one_error_that_writes_it_lowercase() {
     let input = concat!(
         "const MAX_SIZE = 3\n",
         "let Limit = 4\n",
@@ -218,32 +218,36 @@ fn a_foreign_constant_with_an_uppercase_name_is_two_errors() {
         "  number ok = 1\n",
         "}\n",
     );
-    assert_parse(
+    let both = [
+        ("const", "MAX_SIZE", "number maxSize = 3", "maxSize"),
+        ("let", "Limit", "number limit = 4", "limit"),
+        ("var", "Total", "number total = 5", "total"),
+        ("const", "API_KEY", "string apiKey = \"a\"", "apiKey"),
+        ("const", "Inner", "number inner = 3", "inner"),
+        ("let", "Other", "mut number other = 4", "other"),
+    ]
+    .map(|(word, name, like, right)| {
+        let written = format!("{word} {name}");
+        [
+            has_no(input, &written, &format!("a type, like {like}")),
+            uppercase(input, name, 0, right),
+        ]
+    });
+    let checked = assert_parse(
         "foreign_constants_with_uppercase_names",
         Entry::File,
         input,
-        &[
-            has_no(input, "const MAX_SIZE", "a type, like number maxSize = 3"),
-            uppercase(input, "MAX_SIZE", 0, "maxSize"),
-            has_no(input, "let Limit", "a type, like number limit = 4"),
-            uppercase(input, "Limit", 0, "limit"),
-            has_no(input, "var Total", "a type, like number total = 5"),
-            uppercase(input, "Total", 0, "total"),
-            has_no(input, "const API_KEY", "a type, like string apiKey = \"a\""),
-            uppercase(input, "API_KEY", 0, "apiKey"),
-            has_no(input, "const Inner", "a type, like number inner = 3"),
-            uppercase(input, "Inner", 0, "inner"),
-            has_no(input, "let Other", "a type, like mut number other = 4"),
-            uppercase(input, "Other", 0, "other"),
-        ],
+        &both.clone().map(|[foreign, _]| foreign),
     );
+    assert_eq!(checked.found, both.concat());
 }
 
-/// The same two mistakes, where the first is in the type. `S106` stands first for `X: number`,
-/// since both start at the name and it ends sooner. `int` is written where a type of yours could be,
-/// so its error is name lookup's: "no type named int is declared or imported".
+/// The same two mistakes, where the first is in the type. For `X: number` both start at the name, and the
+/// longer one is shown, whose advice writes the name as it must be. `int` is written where a type of yours
+/// could be, so its error is name lookup's: "no type named int is declared or imported", and the name's is
+/// shown. Each is recorded.
 #[test]
-fn a_foreign_type_before_an_uppercase_name_is_two_errors() {
+fn a_foreign_type_before_an_uppercase_name_is_the_error_that_stands_first() {
     let input = concat!(
         "First: number = 3\n",
         "int Second = 3\n",
@@ -256,23 +260,42 @@ fn a_foreign_type_before_an_uppercase_name_is_two_errors() {
         "  number ok = 1\n",
         "}\n",
     );
-    assert_parse(
+    let first = type_after(input, "First: number", "number first");
+    let second = uppercase(input, "Second", 0, "second");
+    let third = typescript_type(input, "string[]", 0, "List<string>");
+    let fourth = uppercase(input, "Fourth", 0, "fourth");
+    let fifth = type_after(input, "Fifth: number", "number fifth");
+    let sixth = uppercase(input, "Sixth", 0, "sixth");
+    let seventh = typescript_type(input, "string[]", 1, "List<string>");
+    let checked = assert_parse(
         "foreign_types_before_uppercase_names",
         Entry::File,
         input,
         &[
-            uppercase(input, "First", 0, "first"),
-            type_after(input, "First: number", "number first"),
-            uppercase(input, "Second", 0, "second"),
-            typescript_type(input, "string[]", 0, "List<string>"),
-            uppercase(input, "Third", 0, "third"),
-            uppercase(input, "Fourth", 0, "fourth"),
-            uppercase(input, "Fifth", 0, "fifth"),
-            type_after(input, "Fifth: number", "number fifth"),
-            uppercase(input, "Sixth", 0, "sixth"),
-            typescript_type(input, "string[]", 1, "List<string>"),
-            uppercase(input, "Seventh", 0, "seventh"),
+            first.clone(),
+            second.clone(),
+            third.clone(),
+            fourth.clone(),
+            fifth.clone(),
+            sixth.clone(),
+            seventh.clone(),
         ],
+    );
+    assert_eq!(
+        checked.found,
+        [
+            uppercase(input, "First", 0, "first"),
+            first,
+            second,
+            third,
+            uppercase(input, "Third", 0, "third"),
+            fourth,
+            uppercase(input, "Fifth", 0, "fifth"),
+            fifth,
+            sixth,
+            seventh,
+            uppercase(input, "Seventh", 0, "seventh"),
+        ]
     );
 }
 

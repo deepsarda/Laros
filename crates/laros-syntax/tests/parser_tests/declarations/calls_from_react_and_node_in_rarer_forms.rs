@@ -7,7 +7,7 @@
 use laros_diagnostics::Code;
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, check, diag};
+use crate::{Diag, Entry, at, check, diag};
 
 /// What's written after the `const`, and the Laros form.
 const TOLD: [(&str, &str); 24] = [
@@ -184,13 +184,14 @@ fn a_rarer_form_that_the_code_does_not_tell_is_one_error_at_the_functions_name()
     assert_none(&wrong, PLACES.len() * NOT_TOLD.len());
 }
 
-/// The advice writes `…` for the call, so the string in it is still to be corrected.
+/// The advice writes `…` for the call, so the string in it is still to be corrected, and is told on its own
+/// line.
 #[test]
 fn a_mistake_in_a_value_that_the_advice_leaves_out_is_an_error_of_its_own() {
-    let input = "const [a, setA] = useState(f('x'))\ny = 2\n";
+    let input = "const [a, setA] = useState(\n  f('x'))\ny = 2\n";
     let string = diag(
         Code::S006,
-        29..32,
+        at(input, "'x'", 0),
         "'x'",
         "strings use double quotes, and 'x' uses single ones",
         "Write \"x\". laros fix writes it.",

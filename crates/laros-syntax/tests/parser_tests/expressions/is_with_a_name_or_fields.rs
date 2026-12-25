@@ -5,6 +5,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use super::missing;
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
@@ -170,9 +171,21 @@ fn a_name_alone_or_parentheses_on_the_line_below_a_type_are_a_statement_of_their
     }
 }
 
-/// The name stands before a mistake of its own, and each is told.
+/// The name stands before a mistake of its own, and each is told, on a line of its own.
 #[test]
 fn a_name_before_an_operator_of_another_language_is_an_error_beside_the_operators() {
+    // On one line, only the name's error shows.
+    let assert_both = |text: &str, other: &dyn Fn(&str) -> Diag| {
+        for line_break in [false, true] {
+            let input = text.replace('§', if line_break { "\n  " } else { " " });
+            let name = at(&input, "Circle c", 0).end - 1;
+            let mut expected = vec![no_pattern(name, "c")];
+            if line_break {
+                expected.push(other(&input));
+            }
+            assert_eq!(check(Entry::Body, &input).diags, expected, "{input:?}");
+        }
+    };
     let word = |input: &str, word: &str, laros: &str| {
         diag(
             Code::S149,
@@ -185,35 +198,26 @@ fn a_name_before_an_operator_of_another_language_is_an_error_beside_the_operator
         .safe(laros)
     };
     for (text, word_there, laros) in [
-        ("x = s is Circle c and d\ny = 1\n", "and", "&&"),
-        ("if (s is Circle c and d) { g() }\n", "and", "&&"),
-        ("if (s is Circle c or d) { g() }\n", "or", "||"),
+        ("x = s is Circle c§and d\ny = 1\n", "and", "&&"),
+        ("if (s is Circle c§and d) { g() }\n", "and", "&&"),
+        ("if (s is Circle c§or d) { g() }\n", "or", "||"),
     ] {
-        let name = at(text, " c ", 0).start + 1;
-        assert_eq!(
-            check(Entry::Body, text).diags,
-            [no_pattern(name, "c"), word(text, word_there, laros)],
-            "{text:?}"
-        );
+        assert_both(text, &|input| word(input, word_there, laros));
     }
     // The test has a mistake of its own that no form of Laros stands for.
     for (text, right) in [
-        ("x = s is Circle c ? 1 : 2\ny = 1\n", "if (…) 1 else 2"),
-        ("if (s is Circle c ? a : b) { g() }\n", "if (…) a else b"),
+        ("x = s is Circle c§? 1 : 2\ny = 1\n", "if (…) 1 else 2"),
+        ("if (s is Circle c§? a : b) { g() }\n", "if (…) a else b"),
     ] {
-        let ternary = diag(
-            Code::S059,
-            at(text, "?", 0),
-            "?",
-            "`? :` is JavaScript's, and Laros has no such operator",
-            &format!("Write {right}."),
-        );
-        let name = at(text, " c ", 0).start + 1;
-        assert_eq!(
-            check(Entry::Body, text).diags,
-            [no_pattern(name, "c"), ternary],
-            "{text:?}"
-        );
+        assert_both(text, &|input| {
+            diag(
+                Code::S059,
+                at(input, "?", 0),
+                "?",
+                "`? :` is JavaScript's, and Laros has no such operator",
+                &format!("Write {right}."),
+            )
+        });
     }
 }
 
@@ -241,15 +245,16 @@ fn a_word_of_another_language_after_the_type_is_no_name() {
     let input = "if s is Circle then\n  g()\nend\n";
     let then = diag(
         Code::S020,
-        3..4,
-        "s",
+        3..14,
+        "s is Circle",
         "expected `(`, found `s`",
         "Write `if (s is Circle) { … }` instead.",
     );
     assert_eq!(check(Entry::Body, input).diags, [then]);
 }
 
-/// The parentheses that lack are the one error, whose advice leaves out what's no condition of Laros's.
+/// The parentheses that lack are the one error, over the condition, whose advice leaves out what's no
+/// condition of Laros's.
 #[test]
 fn a_header_without_parentheses_that_names_the_tested_value_is_one_error() {
     let mut wrong = Vec::new();
@@ -267,8 +272,8 @@ fn a_header_without_parentheses_that_names_the_tested_value_is_one_error() {
             wrong.extend(differs((Entry::Body, text), condition, "(b)", |start| {
                 diag(
                     Code::S020,
-                    start..start + 1,
-                    "s",
+                    start..start + condition.len(),
+                    condition,
                     "expected `(`, found `s`",
                     &format!("Write `{word} (…) {{ … }}` instead."),
                 )
@@ -289,13 +294,7 @@ fn a_block_behind_a_type_in_a_header_left_open_is_no_pattern() {
     ] {
         let input = format!("{header} {block}\nh()\n");
         let checked = check(Entry::Body, &input);
-        let expected = diag(
-            Code::S020,
-            at(&input, "{", 0),
-            "{",
-            "expected `)`, found `{`",
-            "Add `)` here.",
-        );
+        let expected = missing(header.len(), "`)`", "`{`");
         assert_eq!(checked.diags, [expected], "{input:?}");
         assert_eq!(checked.root().children().count(), 2, "{input:?}");
     }
@@ -303,21 +302,30 @@ fn a_block_behind_a_type_in_a_header_left_open_is_no_pattern() {
 
 #[test]
 fn a_name_after_an_instanceof_is_an_error_beside_the_words() {
-    let input = "if (s instanceof Circle c) { g(c) }\nz = 1\n";
-    let word = diag(
-        Code::S149,
-        at(input, "instanceof", 0),
-        "instanceof",
-        "Laros has no `instanceof`",
-        "Write `is` instead.",
+    let input = concat!(
+        "if (s instanceof Circle c) { g(c) }\n",
+        "if (s instanceof\n",
+        "  Circle c) { g(c) }\n",
+        "z = 1\n",
     );
+    let word = |nth| {
+        diag(
+            Code::S149,
+            at(input, "instanceof", nth),
+            "instanceof",
+            "Laros has no `instanceof`",
+            "Write `is` instead.",
+        )
+        .safe("is")
+    };
     assert_parse(
         "instanceof_with_a_name",
         Entry::Body,
         input,
         &[
-            word.safe("is"),
-            no_pattern(at(input, " c)", 0).start + 1, "c"),
+            word(0),
+            word(1),
+            no_pattern(at(input, " c)", 1).start + 1, "c"),
         ],
     );
 }

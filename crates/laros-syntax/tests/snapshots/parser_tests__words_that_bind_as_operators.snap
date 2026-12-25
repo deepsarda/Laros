@@ -2,12 +2,16 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (39 bytes, trailing-lf) ===
+=== SOURCE (76 bytes, trailing-lf) ===
 x = a and not b
+x = a and
+  not b
 x = c or d and e
+x = c or
+  d and e
 y = 2
 === OUTPUT ===
-SOURCE_FILE@0..39
+SOURCE_FILE@0..76
   ASSIGN_STMT@0..15
     PATH_EXPR@0..1
       NAME@0..1 "x"
@@ -26,46 +30,93 @@ SOURCE_FILE@0..39
         PATH_EXPR@14..15
           NAME@14..15 "b"
   NEWLINE@15..16 "\n"
-  ASSIGN_STMT@16..32
+  ASSIGN_STMT@16..33
     PATH_EXPR@16..17
       NAME@16..17 "x"
     WHITESPACE@17..18 " "
     EQ@18..19 "="
     WHITESPACE@19..20 " "
-    BIN_EXPR@20..32
+    BIN_EXPR@20..33
       PATH_EXPR@20..21
-        NAME@20..21 "c"
+        NAME@20..21 "a"
       WHITESPACE@21..22 " "
-      PIPE_PIPE@22..24 "or"
-      WHITESPACE@24..25 " "
-      BIN_EXPR@25..32
-        PATH_EXPR@25..26
-          NAME@25..26 "d"
-        WHITESPACE@26..27 " "
-        AMP_AMP@27..30 "and"
-        WHITESPACE@30..31 " "
-        PATH_EXPR@31..32
-          NAME@31..32 "e"
-  NEWLINE@32..33 "\n"
-  ASSIGN_STMT@33..38
-    PATH_EXPR@33..34
-      NAME@33..34 "y"
-    WHITESPACE@34..35 " "
-    EQ@35..36 "="
-    WHITESPACE@36..37 " "
-    LITERAL_EXPR@37..38
-      NUMBER@37..38 "2"
-  NEWLINE@38..39 "\n"
+      AMP_AMP@22..25 "and"
+      NEWLINE@25..26 "\n"
+      WHITESPACE@26..28 "  "
+      PREFIX_EXPR@28..33
+        BANG@28..31 "not"
+        WHITESPACE@31..32 " "
+        PATH_EXPR@32..33
+          NAME@32..33 "b"
+  NEWLINE@33..34 "\n"
+  ASSIGN_STMT@34..50
+    PATH_EXPR@34..35
+      NAME@34..35 "x"
+    WHITESPACE@35..36 " "
+    EQ@36..37 "="
+    WHITESPACE@37..38 " "
+    BIN_EXPR@38..50
+      PATH_EXPR@38..39
+        NAME@38..39 "c"
+      WHITESPACE@39..40 " "
+      PIPE_PIPE@40..42 "or"
+      WHITESPACE@42..43 " "
+      BIN_EXPR@43..50
+        PATH_EXPR@43..44
+          NAME@43..44 "d"
+        WHITESPACE@44..45 " "
+        AMP_AMP@45..48 "and"
+        WHITESPACE@48..49 " "
+        PATH_EXPR@49..50
+          NAME@49..50 "e"
+  NEWLINE@50..51 "\n"
+  ASSIGN_STMT@51..69
+    PATH_EXPR@51..52
+      NAME@51..52 "x"
+    WHITESPACE@52..53 " "
+    EQ@53..54 "="
+    WHITESPACE@54..55 " "
+    BIN_EXPR@55..69
+      PATH_EXPR@55..56
+        NAME@55..56 "c"
+      WHITESPACE@56..57 " "
+      PIPE_PIPE@57..59 "or"
+      NEWLINE@59..60 "\n"
+      WHITESPACE@60..62 "  "
+      BIN_EXPR@62..69
+        PATH_EXPR@62..63
+          NAME@62..63 "d"
+        WHITESPACE@63..64 " "
+        AMP_AMP@64..67 "and"
+        WHITESPACE@67..68 " "
+        PATH_EXPR@68..69
+          NAME@68..69 "e"
+  NEWLINE@69..70 "\n"
+  ASSIGN_STMT@70..75
+    PATH_EXPR@70..71
+      NAME@70..71 "y"
+    WHITESPACE@71..72 " "
+    EQ@72..73 "="
+    WHITESPACE@73..74 " "
+    LITERAL_EXPR@74..75
+      NUMBER@74..75 "2"
+  NEWLINE@75..76 "\n"
 === DIAGNOSTICS ===
 S149@6..9 "and": Laros has no `and`
     fix: Write `&&` instead.
     safe: "&&"
-S149@10..13 "not": Laros has no `not`
+S149@22..25 "and": Laros has no `and`
+    fix: Write `&&` instead.
+    safe: "&&"
+S149@28..31 "not": Laros has no `not`
     fix: Write `!` instead.
     safe: "!"
-S149@22..24 "or": Laros has no `or`
+S149@40..42 "or": Laros has no `or`
     fix: Write `||` instead.
     safe: "||"
-S149@27..30 "and": Laros has no `and`
+S149@57..59 "or": Laros has no `or`
+    fix: Write `||` instead.
+    safe: "||"
+S149@64..67 "and": Laros has no `and`
     fix: Write `&&` instead.
     safe: "&&"

@@ -205,9 +205,9 @@ SOURCE_FILE@0..237
       NUMBER@235..236 "1"
   NEWLINE@236..237 "\n"
 === DIAGNOSTICS ===
-S156@7..44 "const add = (a: number, b: number) =>": Laros has no `const`
+S156@7..12 "const": Laros has no `const`
     fix: Write a function, like function number add(number a, number b) { … }.
-S156@51..105 "const load = async (\n  id: string,\n): Promise<User> =>": Laros has no `const`
+S156@51..56 "const": Laros has no `const`
     fix: Write a function, like function User load(string id) { … }.
-S156@146..165 "const close = () =>": Laros has no `const`
+S156@146..151 "const": Laros has no `const`
     fix: Write a function, like function void close() { … }.

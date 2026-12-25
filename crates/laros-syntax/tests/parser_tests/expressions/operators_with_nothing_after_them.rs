@@ -282,7 +282,7 @@ fn the_trees_of_operators_of_other_languages_with_nothing_after_them() {
         "y = a and\n",
         "return y\n",
         "if (a.b not in) { g() }\n",
-        "x = [a ===, b <>]\n",
+        "x = [a ===,\n  b <>]\n",
         "x = a ?:\n",
         "Todo t = b as\n",
         "x = c or || d\n",

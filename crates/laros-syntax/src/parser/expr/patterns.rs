@@ -13,12 +13,15 @@ use crate::parser::{CompletedMarker, ListItemEnd, Nest, Parser, decls, note};
 pub(super) fn parse_pattern(p: &mut Parser<'_>) -> bool {
     let mut read_to = p.offset();
     let Some(first) = parse_single_pattern(p, &mut read_to) else {
+        p.error_in_place_of(note(NoteId::APattern));
         return false;
     };
     if p.at(SyntaxKind::PIPE) {
         let wrap = first.precede(p);
         while p.eat(SyntaxKind::PIPE) {
-            let _ = parse_single_pattern(p, &mut read_to);
+            if parse_single_pattern(p, &mut read_to).is_none() {
+                p.error_expected_here(note(NoteId::APattern));
+            }
         }
         wrap.complete(p, SyntaxKind::OR_PAT);
     }
@@ -94,10 +97,7 @@ fn parse_single_pattern(p: &mut Parser<'_>, read_to: &mut usize) -> Option<Compl
                 m.complete(p, SyntaxKind::BIND_PAT)
             }
         }
-        _ => {
-            p.error_expected_here(note(NoteId::APattern));
-            return None;
-        }
+        _ => return None,
     };
     Some(pattern)
 }

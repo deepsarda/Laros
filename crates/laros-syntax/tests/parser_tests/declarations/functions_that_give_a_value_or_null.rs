@@ -158,8 +158,8 @@ fn an_arrow_function_with_a_name_is_told_the_type_of_what_it_gives() {
         |input, ty| {
             diag(
                 Code::S156,
-                at(input, header, 0),
-                header,
+                at(input, "const", 0),
+                "const",
                 "Laros has no `const`",
                 &format!("Write a function, like function {ty} f(boolean a, boolean b) {{ … }}."),
             )
@@ -183,8 +183,8 @@ fn a_function_isnt_told_the_type_of_what_a_function_in_it_gives() {
             let input = place.replace('§', &format!("function f() {{\n  {inner} {body}\n}}"));
             let told = diag(
                 Code::S156,
-                at(&input, inner, 0),
-                inner,
+                at(&input, "const", 0),
+                "const",
                 "Laros has no `const`",
                 &format!("Write a function, like function {inners} g() {{ … }}."),
             );
@@ -201,11 +201,10 @@ fn a_function_isnt_told_the_type_of_what_a_function_in_it_gives() {
 #[test]
 fn an_arrow_function_that_gives_another_isnt_told_the_type_of_that_ones_markup() {
     let input = "const f = () => () => <b>x</b>\nnumber n = 1\n";
-    let header = "const f = () =>";
     let expected = diag(
         Code::S156,
-        0..header.len(),
-        header,
+        0.."const".len(),
+        "const",
         "Laros has no `const`",
         "Write a function, like function … f() { … }.",
     );

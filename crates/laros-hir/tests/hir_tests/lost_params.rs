@@ -16,7 +16,7 @@ use laros_hir::{
 };
 use laros_syntax::parse_file;
 
-use crate::fp;
+use crate::{fp, shown_codes};
 use Place::{Kept, Lost};
 
 /// A declaration, lowered: its item, its block body and its signature
@@ -33,7 +33,7 @@ struct Lowered {
 fn lowered(path: &str, src: &str, inside: bool, codes: &[Code]) -> Lowered {
     let file = fp(path);
     let parsed = parse_file(&file, src);
-    let found: Vec<Code> = parsed.errors().iter().map(|error| error.code).collect();
+    let found = shown_codes(&parsed);
     assert_eq!(found, codes, "{src}");
     assert_eq!(parsed.syntax().text(), src);
     let (tree, map) = lower_item_tree(&file, &parsed.syntax());
@@ -56,7 +56,8 @@ enum Place {
     Lost(&'static [&'static str]),
 }
 
-/// A list of parameters as it's written, with its errors.
+/// A list of parameters as it's written, with its errors: "a line shows one error" (`docs/errors.md`, One
+/// error for a line), so each stands on a line of its own.
 struct List {
     written: &'static str,
     codes: &'static [Code],
@@ -88,7 +89,7 @@ const LISTS: &[List] = &[
         &[Kept("number", "a"), Kept("string", "b"), Lost(&["y"])],
     ),
     list(
-        "[y], number a, { x = 1, z: { v } }, string b, { id: key }: Props",
+        "[y], number a,\n{ x = 1, z: { v } }, string b,\n{ id: key }: Props",
         &[Code::S108, Code::S108, Code::S108],
         &[
             Lost(&["y"]),
@@ -100,7 +101,7 @@ const LISTS: &[List] = &[
     ),
     list("{ x }", &[Code::S108], &[Lost(&["x"])]),
     list(
-        "{ x }, [x]",
+        "{ x },\n[x]",
         &[Code::S108, Code::S108],
         &[Lost(&["x"]), Lost(&["x"])],
     ),
@@ -118,7 +119,7 @@ const LISTS: &[List] = &[
     list(", string b", &[Code::S020], &[Kept("string", "b")]),
     list("number a,,", &[Code::S020], &[Kept("number", "a")]),
     list(
-        "{ x }, , string b",
+        "{ x },\n, string b",
         &[Code::S108, Code::S020],
         &[Lost(&["x"]), Kept("string", "b")],
     ),
@@ -309,7 +310,7 @@ fn a_self_among_a_functions_parameters_takes_no_place() {
             &[Kept("number", "a"), Kept("string", "b")],
         ),
         list(
-            "self, { x }, self",
+            "self,\n{ x },\nself",
             &[Code::S188, Code::S108, Code::S188],
             &[Lost(&["x"])],
         ),
@@ -347,7 +348,7 @@ fn a_unions_item_and_signature_keep_the_place_of_each_cases_lost_fields() {
             continue;
         }
         let written = list.written;
-        let src = format!("union Shape = Circle({written}) | Square | Oval({written})\n");
+        let src = format!("union Shape = Circle({written}) | Square\n  | Oval({written})\n");
         let codes = [list.codes, list.codes].concat();
         let Lowered {
             item, signature, ..
@@ -393,7 +394,7 @@ fn each_function_and_lambda_in_a_body_keeps_the_place_of_each_parameter_it_lost(
     for list in LISTS {
         let (written, places) = (list.written, list.places);
         let src = format!(
-            "function void f([w], () => void g = ({written}) => 1) {{\n\
+            "function void f([w],\n() => void g = ({written}) => 1) {{\n\
              \x20 function void h({written}) {{ }}\n\
              \x20 keep(({written}) => 1, (number other) => 2)\n\
              }}\n"
@@ -424,7 +425,7 @@ fn a_function_and_a_lambda_in_a_body_keep_the_place_of_a_rest_parameter() {
     for list in REST {
         let written = list.written;
         let src = format!(
-            "function void f() {{ function void g({written}) {{ }}; keep(({written}) => 1) }}\n"
+            "function void f() {{ function void g({written}) {{ }}\n  keep(({written}) => 1) }}\n"
         );
         let codes = [list.codes, list.codes].concat();
         let block = lowered("lib/a.lr", &src, false, &codes).block;

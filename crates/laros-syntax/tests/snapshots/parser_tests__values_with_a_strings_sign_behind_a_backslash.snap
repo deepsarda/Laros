@@ -59,7 +59,3 @@ S193@11..13 "${": Between the quotes of an attribute, a value goes in `@{ }`, no
     fix: To write the text `${` itself, put a `\` in front of each brace: `$\{` and `\}`.
 To insert a value, write `@{ }` instead, for example: `@{name}`.
 To write a `\` and then a value, double the `\`, for example: `\\@{name}`.
-S193@28..30 "${": Between the quotes of an attribute, a value goes in `@{ }`, not in `${ }`
-    fix: To insert a value, write an `@` in place of the `$`, for example: `class="card @{color}"`.
-To write the text `${` itself, put a `\` in front of each brace: `$\{` and `\}`.
-    not safe: "@{"

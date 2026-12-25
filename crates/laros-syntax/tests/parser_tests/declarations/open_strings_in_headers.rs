@@ -7,6 +7,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use super::missing_before;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The string's own error, at the `nth` `"` of the input.
@@ -97,24 +98,15 @@ fn an_import_path_left_open_is_one_error_and_the_next_line_is_read_as_usual() {
     assert_eq!(checked.count(SyntaxKind::IMPORT_DECL), 2);
 }
 
-/// The name's error is its own mistake.
+/// The name's error is its own mistake, and shows where the string isn't on its line.
 #[test]
-fn a_missing_name_and_a_default_value_left_open_are_two_errors() {
-    let input = "component (string a = \"x) {\n  <p>@{a}</p>\n}\nfunction void ok() { }\n";
+fn a_missing_name_and_a_default_value_left_open_on_the_line_below_are_two_errors() {
+    let input = "component (\n  string a = \"x) {\n  <p>@{a}</p>\n}\nfunction void ok() { }\n";
     assert_parse(
         "nameless_component_with_a_default_value_left_open",
         Entry::File,
         input,
-        &[
-            diag(
-                Code::S020,
-                at(input, "(", 0),
-                "(",
-                "expected a name, found `(`",
-                "Add a name here.",
-            ),
-            left_open(input, 0),
-        ],
+        &[missing_before(input, "a name", "(", 0), left_open(input, 0)],
     );
 }
 

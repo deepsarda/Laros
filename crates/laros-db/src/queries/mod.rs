@@ -10,7 +10,7 @@ mod syntax;
 // reached from outside the crate only through `crate::laros_file`, whose functions take a
 // `LarosFile`.
 pub(crate) use diagnostics::front_end_diagnostics;
-pub use diagnostics::placed_diagnostics;
+pub use diagnostics::{placed_diagnostics, shown_diagnostics};
 pub(crate) use files::line_map;
 pub use files::{content_files, file_at, files_in};
 pub use hir::{

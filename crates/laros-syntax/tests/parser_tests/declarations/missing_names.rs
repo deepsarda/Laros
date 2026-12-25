@@ -4,32 +4,22 @@
 //! The word is a keyword only before a name (Lexical structure → Keywords → Contextual
 //! keywords), so without one it could be a use of a name of yours. What follows tells the two
 //! apart: a parameter, a body or a union's members make it a declaration, with one error where the
-//! name goes, and everything after it is read as usual. `component(x)` is still a call.
+//! name goes, right behind the word, and everything after it is read as usual. `component(x)` is still a
+//! call.
 
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use super::{missing, missing_before};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-/// The one error of a missing name: at `found`, the token that stands where the name goes, the
-/// `nth` of its kind in the input.
-fn no_name(input: &str, found: &str, nth: usize) -> Diag {
-    let message = format!("expected a name, found `{found}`");
-    diag(
-        Code::S020,
-        at(input, found, nth),
-        found,
-        &message,
-        "Add a name here.",
-    )
-}
-
-/// The same error, at the token right after `before`.
+/// The one error of a missing name, whose message tells the bracket or the sign right after the `nth`
+/// `before`.
 fn no_name_after(input: &str, before: &str, nth: usize) -> Diag {
     let start = at(input, before, nth).end;
     let found = &input[start..=start];
     let nth = input[..start].matches(found).count();
-    no_name(input, found, nth)
+    missing_before(input, "a name", found, nth)
 }
 
 #[test]
@@ -165,7 +155,7 @@ fn a_collection_with_no_name_is_one_error_at_its_from_and_keeps_its_path_and_its
         "a_collection_with_no_name",
         Entry::File,
         input,
-        &[no_name(input, "from", 0)],
+        &[missing(input, "a name", "from", 0)],
     );
 }
 
@@ -197,13 +187,13 @@ fn a_function_with_no_name_in_a_body_an_interface_or_an_impl_is_one_error() {
     );
 }
 
-/// The parameters have mistakes of their own, and each is reported where it stands.
+/// The parameters have mistakes of their own, and each is reported on its own line.
 #[test]
 fn a_nameless_component_written_as_in_react_has_the_errors_of_its_parameters_too() {
     let input = concat!(
-        "component ({ title, size = 1 }) { <p>a</p> }\n",
-        "component (label: string) { <p>a</p> }\n",
-        "component (name) { <p>a</p> }\n",
+        "component (\n  { title, size = 1 }\n) { <p>a</p> }\n",
+        "component (\n  label: string\n) { <p>a</p> }\n",
+        "component (\n  name\n) { <p>a</p> }\n",
     );
     assert_parse(
         "nameless_components_as_in_react",

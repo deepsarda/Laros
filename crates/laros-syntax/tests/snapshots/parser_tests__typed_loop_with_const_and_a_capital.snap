@@ -26,7 +26,5 @@ SOURCE_FILE@0..20
       NAME@15..19 "Item"
   NEWLINE@19..20 "\n"
 === DIAGNOSTICS ===
-S156@9..14 "const": Laros has no `const`
-    fix: Write a type, like string item.
-S106@15..19 "Item": constant names start with a lowercase letter
-    fix: Rename `Item` to `item`.
+S021@8..9 "(": this `(` is never closed
+    fix: Close it with `)`.

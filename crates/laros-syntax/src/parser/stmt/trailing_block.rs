@@ -1,6 +1,6 @@
 //! A call with a block after it, as Kotlin and Ruby pass one: `retry(3) { save() }` (Language
 //! specification → Statements → Statements of other languages). A function takes a block as a
-//! lambda, between its parentheses, so it's one error at the `{`, which writes that. What the block
+//! lambda, between its parentheses, so it's one error up to the `{`, which writes that. What the block
 //! holds is still read.
 
 use std::ops::Range;
@@ -52,7 +52,8 @@ pub(super) fn parse_trailing_block(p: &mut Parser<'_>, is_clean: bool) -> bool {
             NoteId::PassTheBlockAsALambda,
             [Arg::Text(instead.into())].into(),
         );
-        p.error_at(Code::S159, brace, [Arg::Text(written.into()), advice]);
+        let whole = call.callee.cover(brace);
+        p.error_at(Code::S159, whole, [Arg::Text(written.into()), advice]);
     }
     true
 }

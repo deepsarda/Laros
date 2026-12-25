@@ -118,8 +118,8 @@ fn an_interface_of_fields_is_declared_for_the_types_that_name_it() {
         &[
             error(
                 Code::S175,
-                "an interface holds only functions, and `name: string` is a field",
-                "Write `record User { string name; number? age }`.",
+                "An `interface` only holds functions in Laros, and this one has fields",
+                "Make it a `record`, for example: `record User { string name }`.",
             ),
             unknown("wrong1", None),
         ],

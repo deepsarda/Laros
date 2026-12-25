@@ -198,7 +198,7 @@ S173@63..64 "=": an assignment has no value of its own, so nothing can use it he
     fix: Write () => { done = true }.
 S173@101..102 "=": an assignment has no value of its own, so nothing can use it here
     fix: Write () => { open = true }.
-S020@152..153 "}": expected `:`, found `}`
+S020@151..151 "": expected `:`, found `}`
     fix: Write `() => { save() }` instead.
 S173@190..191 "=": a field takes `:`, not `=`
     fix: Write x: 1.

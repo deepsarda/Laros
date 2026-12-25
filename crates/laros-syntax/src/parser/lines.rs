@@ -95,6 +95,7 @@ impl LineItems {
             p.leave_broken_string();
             self.line_reported = false;
         }
+        p.note_item_start();
         LineItem {
             shares_line: self.prev_needs_end && !self.line_reported && !break_before,
             first_token: p.current_range(),
@@ -130,7 +131,7 @@ pub(super) fn report_missing_end(
 ) {
     let first_line = first_line_of(p.text(), span);
     let quoted = p.quote(first_line);
-    p.error_at(Code::S067, first, [quoted, note(another)]);
+    p.error_said_at(Code::S067, first, first_line, [quoted, note(another)]);
 }
 
 /// The first line of the text in `span`, without the spaces at its end: an item as a

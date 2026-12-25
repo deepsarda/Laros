@@ -346,16 +346,16 @@ fn no_loop(shown: &str, line: &str) -> Expected {
 #[test]
 fn the_names_a_loop_of_another_language_gives_are_known_in_its_block_alone() {
     for (header, name, line) in [
-        ("for «task in todos»", "task", "for (Task task of todos)"),
-        ("for («task in todos»)", "task", "for (Task task of todos)"),
+        ("«for task in todos»", "task", "for (Task task of todos)"),
+        ("«for (task in todos)»", "task", "for (Task task of todos)"),
         (
-            "for «_, task := range todos»",
+            "«for _, task := range todos»",
             "task",
             "for (Task task of todos)",
         ),
-        ("for «i in 0..n»", "i", "for (number i of List.range(0, n))"),
+        ("«for i in 0..n»", "i", "for (number i of List.range(0, n))"),
         (
-            "for «i in range(len(todos))»",
+            "«for i in range(len(todos))»",
             "i",
             "for (number i of List.range(0, todos.length))",
         ),
@@ -380,7 +380,7 @@ fn the_names_a_loop_of_another_language_gives_are_known_in_its_block_alone() {
 #[test]
 fn a_list_declared_nowhere_is_unknown_in_a_loop_of_another_language_too() {
     let (path, text) = IN_A_FUNCTION;
-    let file = text.replace('§', "for «row in «wrong1»» { log.info(row) }");
+    let file = text.replace('§', "«for row in «wrong1»» { log.info(row) }");
     assert_errors(
         &[(path, &file)],
         &[

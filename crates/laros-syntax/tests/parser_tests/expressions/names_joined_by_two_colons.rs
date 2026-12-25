@@ -210,9 +210,12 @@ fn a_namespace_before_a_built_in_type_is_one_error_whose_edit_leaves_it_out() {
 #[test]
 fn each_path_of_a_text_is_an_error_of_its_own() {
     let input = concat!(
-        "x = [Plan::Free, Plan::Pro]\n",
+        "x = [Plan::Free,\n",
+        "  Plan::Pro]\n",
         "match (p) {\n",
-        "  Plan::Free | Plan::Pro => a::b::c(1)\n",
+        "  Plan::Free |\n",
+        "    Plan::Pro =>\n",
+        "    a::b::c(1)\n",
         "  Plan::Team(n) => n\n",
         "}\n",
         "List<std::string> l = []\n",

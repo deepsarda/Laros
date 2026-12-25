@@ -2,15 +2,18 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (163 bytes, trailing-lf) ===
+=== SOURCE (210 bytes, trailing-lf) ===
 string shown = done ? "yes" : "no"
-if (count === 3) { count++ }
+if (count === 3) {
+  count++ }
 flags &= 4
 name ??= ""
-save(1 + rate ** years, ~flags)
+save(1 + rate ** years,
+  ~flags)
 string text = "${count !== 1 ? many : one}"
+string text = "${count == 2 ? many : one}"
 === OUTPUT ===
-SOURCE_FILE@0..163
+SOURCE_FILE@0..210
   VALUE_DECL@0..34
     NAME_TYPE@0..6
       KW_STRING@0..6 "string"
@@ -38,7 +41,7 @@ SOURCE_FILE@0..163
         STRING_TEXT@31..33 "no"
         STRING_CLOSE@33..34 "\""
   NEWLINE@34..35 "\n"
-  IF_STMT@35..63
+  IF_STMT@35..65
     KW_IF@35..37 "if"
     WHITESPACE@37..38 " "
     CONDITION@38..51
@@ -53,119 +56,156 @@ SOURCE_FILE@0..163
           NUMBER@49..50 "3"
       R_PAREN@50..51 ")"
     WHITESPACE@51..52 " "
-    BLOCK@52..63
+    BLOCK@52..65
       L_BRACE@52..53 "{"
-      WHITESPACE@53..54 " "
-      EXPR_STMT@54..61
-        BIN_EXPR@54..61
-          PATH_EXPR@54..59
-            NAME@54..59 "count"
-          PLUS@59..61 "++"
-      WHITESPACE@61..62 " "
-      R_BRACE@62..63 "}"
-  NEWLINE@63..64 "\n"
-  ASSIGN_STMT@64..74
-    PATH_EXPR@64..69
-      NAME@64..69 "flags"
-    WHITESPACE@69..70 " "
-    REFUSED_ASSIGN@70..72 "&="
-    WHITESPACE@72..73 " "
-    LITERAL_EXPR@73..74
-      NUMBER@73..74 "4"
-  NEWLINE@74..75 "\n"
-  ASSIGN_STMT@75..86
-    PATH_EXPR@75..79
-      NAME@75..79 "name"
-    WHITESPACE@79..80 " "
-    REFUSED_ASSIGN@80..83 "??="
-    WHITESPACE@83..84 " "
-    STRING_EXPR@84..86
-      STRING_OPEN@84..85 "\""
-      STRING_CLOSE@85..86 "\""
-  NEWLINE@86..87 "\n"
-  EXPR_STMT@87..118
-    CALL_EXPR@87..118
-      PATH_EXPR@87..91
-        NAME@87..91 "save"
-      ARG_LIST@91..118
-        L_PAREN@91..92 "("
-        ARG@92..109
-          BIN_EXPR@92..109
-            LITERAL_EXPR@92..93
-              NUMBER@92..93 "1"
-            WHITESPACE@93..94 " "
-            PLUS@94..95 "+"
+      NEWLINE@53..54 "\n"
+      WHITESPACE@54..56 "  "
+      EXPR_STMT@56..63
+        BIN_EXPR@56..63
+          PATH_EXPR@56..61
+            NAME@56..61 "count"
+          PLUS@61..63 "++"
+      WHITESPACE@63..64 " "
+      R_BRACE@64..65 "}"
+  NEWLINE@65..66 "\n"
+  ASSIGN_STMT@66..76
+    PATH_EXPR@66..71
+      NAME@66..71 "flags"
+    WHITESPACE@71..72 " "
+    REFUSED_ASSIGN@72..74 "&="
+    WHITESPACE@74..75 " "
+    LITERAL_EXPR@75..76
+      NUMBER@75..76 "4"
+  NEWLINE@76..77 "\n"
+  ASSIGN_STMT@77..88
+    PATH_EXPR@77..81
+      NAME@77..81 "name"
+    WHITESPACE@81..82 " "
+    REFUSED_ASSIGN@82..85 "??="
+    WHITESPACE@85..86 " "
+    STRING_EXPR@86..88
+      STRING_OPEN@86..87 "\""
+      STRING_CLOSE@87..88 "\""
+  NEWLINE@88..89 "\n"
+  EXPR_STMT@89..122
+    CALL_EXPR@89..122
+      PATH_EXPR@89..93
+        NAME@89..93 "save"
+      ARG_LIST@93..122
+        L_PAREN@93..94 "("
+        ARG@94..111
+          BIN_EXPR@94..111
+            LITERAL_EXPR@94..95
+              NUMBER@94..95 "1"
             WHITESPACE@95..96 " "
-            BIN_EXPR@96..109
-              PATH_EXPR@96..100
-                NAME@96..100 "rate"
-              WHITESPACE@100..101 " "
-              REFUSED_STAR_STAR@101..103 "**"
-              WHITESPACE@103..104 " "
-              PATH_EXPR@104..109
-                NAME@104..109 "years"
-        COMMA@109..110 ","
-        WHITESPACE@110..111 " "
-        ARG@111..117
-          PREFIX_EXPR@111..117
-            REFUSED_BIT_NOT@111..112 "~"
-            PATH_EXPR@112..117
-              NAME@112..117 "flags"
-        R_PAREN@117..118 ")"
-  NEWLINE@118..119 "\n"
-  VALUE_DECL@119..162
-    NAME_TYPE@119..125
-      KW_STRING@119..125 "string"
-    WHITESPACE@125..126 " "
-    NAME_DEF@126..130
-      NAME@126..130 "text"
-    WHITESPACE@130..131 " "
-    EQ@131..132 "="
-    WHITESPACE@132..133 " "
-    STRING_EXPR@133..162
-      STRING_OPEN@133..134 "\""
-      STRING_INTERP@134..161
-        DOLLAR_L_BRACE@134..136 "${"
-        ERROR@136..160
-          BIN_EXPR@136..147
-            PATH_EXPR@136..141
-              NAME@136..141 "count"
-            WHITESPACE@141..142 " "
-            BANG_EQ@142..145 "!=="
+            PLUS@96..97 "+"
+            WHITESPACE@97..98 " "
+            BIN_EXPR@98..111
+              PATH_EXPR@98..102
+                NAME@98..102 "rate"
+              WHITESPACE@102..103 " "
+              REFUSED_STAR_STAR@103..105 "**"
+              WHITESPACE@105..106 " "
+              PATH_EXPR@106..111
+                NAME@106..111 "years"
+        COMMA@111..112 ","
+        NEWLINE@112..113 "\n"
+        WHITESPACE@113..115 "  "
+        ARG@115..121
+          PREFIX_EXPR@115..121
+            REFUSED_BIT_NOT@115..116 "~"
+            PATH_EXPR@116..121
+              NAME@116..121 "flags"
+        R_PAREN@121..122 ")"
+  NEWLINE@122..123 "\n"
+  VALUE_DECL@123..166
+    NAME_TYPE@123..129
+      KW_STRING@123..129 "string"
+    WHITESPACE@129..130 " "
+    NAME_DEF@130..134
+      NAME@130..134 "text"
+    WHITESPACE@134..135 " "
+    EQ@135..136 "="
+    WHITESPACE@136..137 " "
+    STRING_EXPR@137..166
+      STRING_OPEN@137..138 "\""
+      STRING_INTERP@138..165
+        DOLLAR_L_BRACE@138..140 "${"
+        ERROR@140..164
+          BIN_EXPR@140..151
+            PATH_EXPR@140..145
+              NAME@140..145 "count"
             WHITESPACE@145..146 " "
-            LITERAL_EXPR@146..147
-              NUMBER@146..147 "1"
-          WHITESPACE@147..148 " "
-          QUESTION@148..149 "?"
-          WHITESPACE@149..150 " "
-          PATH_EXPR@150..154
-            NAME@150..154 "many"
-          WHITESPACE@154..155 " "
-          COLON@155..156 ":"
-          WHITESPACE@156..157 " "
-          PATH_EXPR@157..160
-            NAME@157..160 "one"
-        R_BRACE@160..161 "}"
-      STRING_CLOSE@161..162 "\""
-  NEWLINE@162..163 "\n"
+            BANG_EQ@146..149 "!=="
+            WHITESPACE@149..150 " "
+            LITERAL_EXPR@150..151
+              NUMBER@150..151 "1"
+          WHITESPACE@151..152 " "
+          QUESTION@152..153 "?"
+          WHITESPACE@153..154 " "
+          PATH_EXPR@154..158
+            NAME@154..158 "many"
+          WHITESPACE@158..159 " "
+          COLON@159..160 ":"
+          WHITESPACE@160..161 " "
+          PATH_EXPR@161..164
+            NAME@161..164 "one"
+        R_BRACE@164..165 "}"
+      STRING_CLOSE@165..166 "\""
+  NEWLINE@166..167 "\n"
+  VALUE_DECL@167..209
+    NAME_TYPE@167..173
+      KW_STRING@167..173 "string"
+    WHITESPACE@173..174 " "
+    NAME_DEF@174..178
+      NAME@174..178 "text"
+    WHITESPACE@178..179 " "
+    EQ@179..180 "="
+    WHITESPACE@180..181 " "
+    STRING_EXPR@181..209
+      STRING_OPEN@181..182 "\""
+      STRING_INTERP@182..208
+        DOLLAR_L_BRACE@182..184 "${"
+        ERROR@184..207
+          BIN_EXPR@184..194
+            PATH_EXPR@184..189
+              NAME@184..189 "count"
+            WHITESPACE@189..190 " "
+            EQ_EQ@190..192 "=="
+            WHITESPACE@192..193 " "
+            LITERAL_EXPR@193..194
+              NUMBER@193..194 "2"
+          WHITESPACE@194..195 " "
+          QUESTION@195..196 "?"
+          WHITESPACE@196..197 " "
+          PATH_EXPR@197..201
+            NAME@197..201 "many"
+          WHITESPACE@201..202 " "
+          COLON@202..203 ":"
+          WHITESPACE@203..204 " "
+          PATH_EXPR@204..207
+            NAME@204..207 "one"
+        R_BRACE@207..208 "}"
+      STRING_CLOSE@208..209 "\""
+  NEWLINE@209..210 "\n"
 === DIAGNOSTICS ===
 S059@20..21 "?": `? :` is JavaScript's, and Laros has no such operator
     fix: Write if (done) "yes" else "no".
 S014@45..48 "===": `===` is JavaScript's. Laros's `==` always compares values
     fix: Write count == 3.
     safe: "=="
-S055@59..61 "++": `++` is JavaScript's, and Laros has no increment
+S055@61..63 "++": `++` is JavaScript's, and Laros has no increment
     fix: Write count += 1.
-S149@70..72 "&=": Laros has no `&=`
+S149@72..74 "&=": Laros has no `&=`
     fix: Write flags = math.bitAnd(flags, 4).
-S149@80..83 "??=": Laros has no `??=`
+S149@82..85 "??=": Laros has no `??=`
     fix: Write name = name ?? "".
-S056@101..103 "**": `**` is JavaScript's, and Laros has no exponent operator
+S056@103..105 "**": `**` is JavaScript's, and Laros has no exponent operator
     fix: Write math.pow(rate, years).
-S057@111..112 "~": `~` is JavaScript's bitwise NOT operator, which Laros doesn't have
+S057@115..116 "~": `~` is JavaScript's bitwise NOT operator, which Laros doesn't have
     fix: Write math.bitNot(flags).
-S014@142..145 "!==": `!==` is JavaScript's. Laros's `!=` always compares values
+S014@146..149 "!==": `!==` is JavaScript's. Laros's `!=` always compares values
     fix: Write count != 1.
     safe: "!="
-S059@148..149 "?": `? :` is JavaScript's, and Laros has no such operator
-    fix: Write if (count != 1) many else one.
+S059@195..196 "?": `? :` is JavaScript's, and Laros has no such operator
+    fix: Write if (count == 2) many else one.

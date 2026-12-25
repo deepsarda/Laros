@@ -21,7 +21,7 @@ use crate::parser::tag_starts::TagStarts;
 pub(crate) struct Checkpoint {
     /// How many tokens it had consumed.
     tokens: usize,
-    /// How many mistakes it had found, recorded or not.
+    /// How many mistakes it had found, without those of skipped tokens.
     mistakes: usize,
     /// How many errors it had recorded: where the next one recorded stands in the list.
     errors: usize,
@@ -144,8 +144,8 @@ impl Parser<'_> {
         self.consumed.tags.starts_tag(self, at)
     }
 
-    /// Whether a mistake was found since `cp`, recorded or not: an error dropped as one
-    /// already said is still a mistake in the text that found it.
+    /// Whether a mistake was found since `cp`: one that only [repeats](laros_diagnostics::Diagnostic::repeats)
+    /// another is still a mistake in the text that found it.
     pub(crate) fn found_mistake_since(&self, cp: Checkpoint) -> bool {
         self.mistakes_found() > cp.mistakes
     }

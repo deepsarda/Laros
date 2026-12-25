@@ -29,5 +29,5 @@ SOURCE_FILE@0..21
         SLASH_GT@18..20 "/>"
   NEWLINE@20..21 "\n"
 === DIAGNOSTICS ===
-S067@16..17 "<": `<b/>` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
+S067@16..20 "<b/>": `<b/>` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
     fix: Put `<b/>` on a line of its own, or write `;` before it.

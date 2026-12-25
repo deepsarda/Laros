@@ -94,7 +94,7 @@ fn a_setting_that_ends_with_the_file_lacks_its_value() {
     );
 }
 
-/// Each bracket is open for a reason of its own, so each is an error, the outer ones first.
+/// Each bracket is open for a reason of its own, so each is an error on its line, the outer ones first.
 #[test]
 fn every_bracket_open_at_the_end_is_an_error_at_it() {
     const BLOCK: &str = "Close it with `}` where its block ends.";
@@ -108,7 +108,7 @@ fn every_bracket_open_at_the_end_is_an_error_at_it() {
             never_closed(input, "(", 1, "Close it with `)`."),
         ],
     );
-    let input = "function void f() {\n  g({\n    a: 1,\n    b";
+    let input = "function void f() {\n  g(\n    {\n      a: 1,\n      b";
     assert_parse(
         "typed_key",
         Entry::File,
@@ -120,7 +120,7 @@ fn every_bracket_open_at_the_end_is_an_error_at_it() {
             missing_at_the_end(input, "`:`"),
         ],
     );
-    let input = "function void f(List<";
+    let input = "function void f(\n  List<";
     assert_parse(
         "typed_type_argument",
         Entry::File,

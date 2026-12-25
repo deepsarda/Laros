@@ -10,6 +10,8 @@ use laros_syntax::{SyntaxElement, SyntaxKind, SyntaxNode, SyntaxToken};
 use super::comments_before_an_element_in_skipped_code::moved;
 use super::comments_open_in_a_hole::{IN_AN_INSERTION, ONE_LINE, OVER_LINES, WITH_A_SECOND_HOLE};
 use super::holes_open_above_a_bracket::CODE;
+use super::open_strings_in_brackets::left_open;
+use super::{mistakes, one_for_each_line};
 use crate::around::assert_none;
 use crate::reads_as::without_trivia;
 use crate::{Diag, Entry, assert_parse, at, check, check_as_written, diag};
@@ -23,20 +25,26 @@ enum Own {
     MaybePart,
 }
 
-/// What's wrong with `text`, which has `comment` for its `§`, if anything: its errors aren't the ones
-/// with [`RIGHT`] there and the comment's `own`, or its tree is another one.
+/// What's wrong with `text`, which has `comment` for its `§`, if anything: the errors found in it aren't
+/// the ones with [`RIGHT`] there and the comment's `own`, its lines don't show the first of those, or
+/// its tree is another one.
 fn differs_from_right(entry: Entry, text: &str, comment: &str, own: Own) -> Option<String> {
     let start = text.find('§').expect("a place for the comment");
     let input = text.replace('§', comment);
     let checked = check_as_written(entry, &input);
     let meant = check_as_written(entry, &text.replace('§', RIGHT));
     let refused = refused(start, comment, RIGHT);
-    let mut others = checked.diags.clone();
-    let shown = others.iter().position(|error| *error == refused);
-    if let Some(shown) = shown {
-        others.remove(shown);
+    let mut others = mistakes(&checked);
+    let own_error = others.iter().position(|error| *error == refused);
+    if let Some(own_error) = own_error {
+        others.remove(own_error);
     }
-    let expected = moved(meant.diags.clone(), start, (RIGHT, comment), &input);
+    let expected = moved(mistakes(&meant), start, (RIGHT, comment), &input);
+    let mut to_show = moved(meant.diags.clone(), start, (RIGHT, comment), &input);
+    if own_error.is_some() {
+        to_show.push(refused);
+    }
+    let to_show = one_for_each_line(&input, to_show);
 
     let root = checked.root();
     let same = read(&root) == read(&meant.root());
@@ -47,23 +55,24 @@ fn differs_from_right(entry: Entry, text: &str, comment: &str, own: Own) -> Opti
         let mut nodes = token.parent_ancestors();
         nodes.any(|node| node.kind() == SyntaxKind::ERROR)
     };
-    // The error for a `for` header of another language with no parentheses drops the one of a comment
-    // between it and the `for`.
+    // The error for a `for` header of another language with no parentheses, which starts at the `for`,
+    // drops the one of a comment right after that word.
     let before_a_header = || {
-        let end = start + comment.len();
         let mut headers = others.iter().filter(|error| error.code == Code::S159);
         headers.any(|header| {
-            let between = input.get(end..header.at.start);
-            between.is_some_and(|between| between.trim().is_empty())
+            let between = input.get(header.at.start..start);
+            between.is_some_and(|between| between.trim() == "for")
         })
     };
     let may_be_part = own == Own::MaybePart && (is_text || in_error() || before_a_header());
-    let own_is_right = shown.is_some() || may_be_part;
-    let is_right = others == expected && own_is_right && (same || is_text);
+    let own_is_right = own_error.is_some() || may_be_part;
+    let errors_are_right = others == expected && checked.diags == to_show;
+    let is_right = errors_are_right && own_is_right && (same || is_text);
     (!is_right).then(|| {
         format!(
-            "{input:?}, same tree: {same}\n  {:?}\n  {expected:?}",
-            checked.diags
+            "{input:?}, same tree: {same}\n  found {:?}\n  meant {expected:?}\n  shown {:?}\n  meant \
+             {to_show:?}",
+            mistakes(&checked), checked.diags
         )
     })
 }
@@ -232,7 +241,7 @@ fn a_closed_comment_at_any_space_of_a_broken_text_leaves_its_errors_as_they_are(
 }
 
 /// The hole's own error stays beside the comment's, whether another comment left it open or its `}` is
-/// missing.
+/// missing. Each line shows the hole's, which comes first.
 #[test]
 fn the_trees_of_closed_comments_in_holes_left_open() {
     let input = concat!(
@@ -241,28 +250,37 @@ fn the_trees_of_closed_comments_in_holes_left_open() {
         "y = 1\n",
     );
     let comment = |written: &str, right: &str| refused(at(input, written, 0).start, written, right);
-    let end = at(input, "</p>\"", 0).end;
-    assert_parse(
+    let hole = |nth: usize| {
+        diag(
+            Code::S046,
+            at(input, "${", nth),
+            "${",
+            "this `${` isn't closed on its line",
+            "Put the expression on one line, or compute it into a constant first.",
+        )
+    };
+    let tag = diag(
+        Code::S021,
+        at(input, "<p", 0).start..at(input, "<p", 0).start + 1,
+        "<",
+        "this `<p` is never closed",
+        "Close it with `>` or `/>`.",
+    );
+    // The hole isn't closed before it, so it may start a string.
+    let quote = left_open(input, 3);
+    let checked = assert_parse(
         "closed_comments_in_holes_left_open",
         Entry::Body,
         input,
-        &[
-            diag(
-                Code::S046,
-                at(input, "${", 0),
-                "${",
-                "this `${` isn't closed on its line",
-                "Put the expression on one line, or compute it into a constant first.",
-            ),
-            comment("/* c */", "<!-- c -->"),
-            comment("/* d */", "<!-- d -->"),
-            diag(
-                Code::S020,
-                end - 1..end,
-                "\"",
-                "expected `}`, found `\"`",
-                "Add `}` here.",
-            ),
-        ],
+        &[hole(0), hole(1)],
     );
+    let all = [
+        hole(0),
+        tag,
+        comment("/* c */", "<!-- c -->"),
+        hole(1),
+        comment("/* d */", "<!-- d -->"),
+        quote,
+    ];
+    assert_eq!(mistakes(&checked), all, "{input}");
 }

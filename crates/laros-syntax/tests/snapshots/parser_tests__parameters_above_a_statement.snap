@@ -34,5 +34,5 @@ SOURCE_FILE@0..21
       NUMBER@19..20 "2"
   NEWLINE@20..21 "\n"
 === DIAGNOSTICS ===
-S020@15..16 "y": expected `=>`, found `y`
+S020@14..14 "": expected `=>`, found a line break
     fix: Add `=>` here.

@@ -16,7 +16,7 @@ use laros_hir::{
 };
 use laros_syntax::parse_file;
 
-use crate::{fp, import_at, render_diag_fix, render_diag_message, syntax_range};
+use crate::{fp, import_at, render_diag_fix, render_diag_message, shown_errors, syntax_range};
 
 const PATH: &str = "lib/a.lr";
 const OTHER: &str = "lib/other.lr";
@@ -36,8 +36,7 @@ fn scope_of(src: &str, late: &[TextRange]) -> (ItemTree, FileScope) {
 
     let path = fp(PATH);
     let parsed = parse_file(&path, src);
-    let errors: Vec<_> = parsed
-        .errors()
+    let errors: Vec<_> = shown_errors(&parsed)
         .iter()
         .map(|d| {
             (

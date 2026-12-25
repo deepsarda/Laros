@@ -3,6 +3,7 @@
 
 use super::{Sentence, differs};
 use crate::around::assert_none;
+use crate::recovery::assert_the_first_is_shown;
 use crate::{Entry, assert_parse, at, check};
 
 /// Quoted values with `§{` for the wrong sign.
@@ -92,7 +93,7 @@ fn the_tree_of_values_with_a_strings_sign() {
         "<a href=\"/blog/${slug}\" title=\"${f(\"}\")} $5\n",
         "  @{b}\" class=\"$@{c}\">$@{d}</a>\n",
     );
-    assert_parse(
+    assert_the_first_is_shown(
         "values_with_a_strings_sign",
         Entry::Content,
         input,
@@ -118,9 +119,10 @@ const LEFT_OPEN: [&str; 10] = [
 ];
 
 /// "It has had its error, so a missing `}` gives no second one" (Compiler → 10. The front end → The parser
-/// → Recovery). With the right sign, that's the one error.
+/// → Recovery): both are found at the sign, and its line shows the sign's. With the right sign, the missing
+/// `}` is the one error.
 #[test]
-fn a_hole_with_a_strings_sign_that_is_left_open_has_the_error_of_its_sign_alone() {
+fn a_hole_with_a_strings_sign_that_is_left_open_shows_the_error_of_its_sign_alone() {
     let mut wrong = Vec::new();
     for (entry, text) in PLACES {
         for value in LEFT_OPEN {

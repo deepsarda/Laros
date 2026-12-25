@@ -3,20 +3,21 @@
 //! keeps an `Expr::Missing`, never the next setting's value" (Compiler → 10. The front end →
 //! Bodies).
 
+use std::ops::Range;
+
 use laros_diagnostics::Code;
 use laros_hir::{Body, BodyOwner, Expr, Literal, NumberBits, Stmt, lower_body, lower_item_tree};
 use laros_syntax::parse_file;
 
-use crate::{fp, syntax_range};
+use crate::{fp, shown_errors, syntax_range, unmarked};
 
-/// The block body of the config `src`, and its syntax errors, by code and text.
-fn block_of(src: &str) -> (Body, Vec<(Code, &str)>) {
+/// The block body of the config `src`, and the syntax errors that people see, by code and place.
+fn block_of(src: &str) -> (Body, Vec<(Code, Range<usize>)>) {
     let path = fp("app.config.lr");
     let parsed = parse_file(&path, src);
-    let errors = parsed
-        .errors()
+    let errors = shown_errors(&parsed)
         .iter()
-        .map(|e| (e.code, &src[syntax_range(e)]))
+        .map(|e| (e.code, syntax_range(e).into()))
         .collect();
     let (tree, map) = lower_item_tree(&path, &parsed.syntax());
     let decl = map
@@ -75,18 +76,17 @@ fn each_value_is_kept_in_its_setting_and_each_default_in_its_entry() {
 /// The value that broke off is the setting's own, and the settings after it keep theirs.
 #[test]
 fn a_missing_value_is_its_own_settings() {
-    let (block, errors) = block_of(concat!(
+    let (src, places) = unmarked(concat!(
         "config {\n",
-        "  publicUrl:\n",
+        "  publicUrl:«»\n",
         "  target: Static\n",
-        "  images { small:; large: 2 }\n",
-        "  env { string a =; string b = \"x\" }\n",
+        "  images { small:«»; large: 2 }\n",
+        "  env { string a =«»; string b = \"x\" }\n",
         "}\n",
     ));
-    assert_eq!(
-        errors,
-        [(Code::S065, ""), (Code::S065, ";"), (Code::S065, ";")]
-    );
+    let (block, errors) = block_of(&src);
+    let missing: Vec<_> = places.into_iter().map(|at| (Code::S065, at)).collect();
+    assert_eq!(errors, missing);
     assert_eq!(
         block.dump(),
         concat!(

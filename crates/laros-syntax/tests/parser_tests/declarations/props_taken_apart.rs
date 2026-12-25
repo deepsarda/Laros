@@ -6,6 +6,7 @@
 
 use laros_diagnostics::Code;
 
+use super::missing_before;
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
@@ -178,25 +179,20 @@ fn brackets_left_open_among_a_components_parameters_are_part_of_the_one_error() 
     assert_none(&wrong, files.len() * (props.len() + lists.len()));
 }
 
-/// The name is missing too, which is a mistake of its own at the `(`.
+/// The name is missing too, which is a mistake of its own before the `(`.
 #[test]
 fn a_component_with_no_name_whose_props_are_taken_apart_is_two_errors() {
     let input = concat!(
-        "component ({ title = \"x\" }) { <p>@{title}</p> }\n",
-        "component ([a, b]) { <p>@{a}</p> }\n",
-        "component ({ title, ...rest }) { <p>@{title}</p> }\n",
+        "component (\n  { title = \"x\" }\n) { <p>@{title}</p> }\n",
+        "component (\n  [a, b]\n) { <p>@{a}</p> }\n",
+        "component (\n  { title, ...rest }\n) { <p>@{title}</p> }\n",
         "component Card(string title) { <p>@{title}</p> }\n",
         "record R { string s }\n",
     );
     let no_name = |nth: usize| {
         let open = at(input, "component (", nth).end - 1;
-        diag(
-            Code::S020,
-            open..open + 1,
-            "(",
-            "expected a name, found `(`",
-            "Add a name here.",
-        )
+        let before = input[..open].matches('(').count();
+        missing_before(input, "a name", "(", before)
     };
     let start = |text: &str| at(input, text, 0).start;
     let default = "{ title = \"x\" }";

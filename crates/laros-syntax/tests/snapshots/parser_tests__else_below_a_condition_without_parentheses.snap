@@ -133,5 +133,5 @@ SOURCE_FILE@0..90
 === DIAGNOSTICS ===
 S020@3..5 "ok": expected `(`, found `ok`
     fix: Write `if (ok) { … }` instead.
-S020@30..32 "ok": expected `(`, found `ok`
+S020@29..29 "": expected `(`, found `ok`
     fix: Add `(` here.

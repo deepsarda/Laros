@@ -145,7 +145,8 @@ fn returned_markup_over_several_lines_only_loses_its_return_whatever_stands_in_i
 }
 
 /// React's own form has two mistakes, and each has its error: "a bare `{` or `}` in text is an error"
-/// (Language specification → Markup → Text, rule 1).
+/// (Language specification → Markup → Text, rule 1). On one line the first is shown (docs/errors.md → One
+/// error for a line).
 #[test]
 fn returned_markup_with_a_test_in_bare_braces_has_an_error_for_each_mistake() {
     let markups = [
@@ -157,14 +158,19 @@ fn returned_markup_with_a_test_in_bare_braces_has_an_error_for_each_mistake() {
     for (whose, file) in FILES {
         let start = file.find('§').expect("a place");
         for markup in markups {
-            let (input, diags) = errors_of(file, markup);
+            let input = file.replace('§', &format!("return {markup}"));
+            let checked = check(Entry::File, &input);
             let brace = at(&input, "{a", 0).start;
-            let expected = [
+            let both = [
                 no_return(start, whose, ONLY_THE_WORD).safe(""),
                 bare(&input, brace..brace + 1),
             ];
-            if diags != expected {
-                wrong.push(format!("{input:?}\n  {diags:?}"));
+            let lines = if markup.contains('\n') { 2 } else { 1 };
+            if checked.diags != both[..lines] || checked.found != both {
+                wrong.push(format!(
+                    "{input:?}\n  {:?}\n  {:?}",
+                    checked.diags, checked.found
+                ));
             }
         }
     }

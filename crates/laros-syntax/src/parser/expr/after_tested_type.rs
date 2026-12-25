@@ -86,15 +86,11 @@ pub(super) fn at_further_type(p: &mut Parser<'_>) -> bool {
 fn read_pattern(p: &mut Parser<'_>) -> Option<TextRange> {
     let before = p.checkpoint();
     if at_fields(p) {
-        // What's wrong in them is part of the one mistake.
-        let ((), swallowed) = p.quietly(|p| {
-            if p.at(SyntaxKind::L_PAREN) {
-                parse_arg_list(p);
-            } else {
-                record_map::parse_brace_expr(p);
-            }
-        });
-        p.report_unless_said(swallowed, p.consumed_since(before));
+        if p.at(SyntaxKind::L_PAREN) {
+            parse_arg_list(p);
+        } else {
+            record_map::parse_brace_expr(p);
+        }
     }
     if at_name(p) {
         decls::parse_name_def(p);

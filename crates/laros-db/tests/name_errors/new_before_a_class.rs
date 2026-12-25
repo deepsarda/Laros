@@ -134,7 +134,12 @@ fn a_new_before_a_class_of_the_projects_own_says_to_call_it() {
         "import { Date, Day as Proxy } from \"./days\"\n",
         "union Outcome = Done | Error(string text)\n",
         "function void f() {\n",
-        "  log.info(«new» Date(1), «new» Proxy(1), «new» Error(\"a\"), «new» RegExp(1))\n",
+        "  log.info(\n",
+        "    «new» Date(1),\n",
+        "    «new» Proxy(1),\n",
+        "    «new» Error(\"a\"),\n",
+        "    «new» RegExp(1),\n",
+        "  )\n",
         "}\n",
         "newtype RegExp(number)\n",
     );

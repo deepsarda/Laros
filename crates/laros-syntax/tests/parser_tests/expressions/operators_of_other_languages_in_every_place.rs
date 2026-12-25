@@ -252,7 +252,7 @@ fn operators_of_other_languages_group_as_the_ones_they_stand_for() {
     let input = concat!(
         "x = a && b in c || d\n",
         "x = a + 1 <> b && c\n",
-        "x = !a ?: b ?: c\n",
+        "x = !a ?: b\n  ?: c\n",
         "x = a.b not in c.d\n",
         "y = 2\n",
     );

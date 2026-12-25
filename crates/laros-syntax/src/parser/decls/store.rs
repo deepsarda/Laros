@@ -107,10 +107,7 @@ fn parse_other_line(p: &mut Parser<'_>) {
     ) {
         bump_through_names(p);
     } else if stmt::at_stmt_start(p) {
-        // Its place is the mistake, reported below or `said` already: what else is wrong in it
-        // shows once it's moved.
-        let ctx = p.ctx().quiet();
-        p.with_ctx(ctx, |p| stmt::parse_stmt(p, StmtList::Code));
+        stmt::parse_stmt(p, StmtList::Code);
     }
     if !p.consumed_since(from) {
         p.skip_construct(); // no statement takes it, like a closing tag

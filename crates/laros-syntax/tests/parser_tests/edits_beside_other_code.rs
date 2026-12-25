@@ -6,7 +6,7 @@
 
 use laros_diagnostics::Code;
 
-use crate::{Entry, check, diag};
+use crate::{Entry, at, check, diag};
 
 /// The errors of `input`, and the text once the edit of each is made.
 fn edited(entry: Entry, input: &str) -> (usize, String) {
@@ -44,11 +44,12 @@ fn an_edit_writes_a_space_where_it_would_become_one_word_or_operator_with_the_co
         ("f<t>:=1\n", "f<t> =1\n"),
     ]);
     // "So the rest keeps its own error."
-    for (text, sign, at) in [("y = x!= =1\n", "!=", 8), ("x> =1\n", ">", 3)] {
+    for (text, sign) in [("y = x!= =1\n", "!="), ("x> =1\n", ">")] {
+        let end = at(text, sign, 0).end;
         let rest = diag(
             Code::S065,
-            at..at + 1,
-            "=",
+            end..end,
+            "",
             &format!("a value is missing after `{sign}`"),
             &format!("Write the value, or remove the `{sign}`."),
         );
@@ -76,8 +77,9 @@ fn an_edit_beside_code_that_it_cant_join_keeps_the_writers_spacing() {
     ]);
 }
 
-/// JavaScript's `...` has an error that writes all of `...not a` another way. An edit of the `not` alone
-/// would leave a `!` behind the `...`, where it's no operator.
+/// JavaScript's `...` has an error that writes all of `...not a` another way, and it's the one that's
+/// shown. The `not` in it is recorded, with no edit: one of the `not` alone would leave a `!` behind the
+/// `...`, where it's no operator.
 #[test]
 fn a_not_behind_a_spread_has_no_edit() {
     let not = |input: &str| {
@@ -105,15 +107,19 @@ fn a_not_behind_a_spread_has_no_edit() {
         let start = input.find("...").expect("a spread");
         let message = "`...` isn't valid Laros code";
         let whole = start..start + spread.len();
-        let expected = [diag(Code::S068, whole, spread, message, fix), not(input)];
-        assert_eq!(check(Entry::Body, input).diags, expected, "{input:?}");
+        let spread = diag(Code::S068, whole, spread, message, fix);
+        let checked = check(Entry::Body, input);
+        assert_eq!(checked.diags, std::slice::from_ref(&spread), "{input:?}");
+        assert_eq!(checked.found, [spread, not(input)], "{input:?}");
     }
     // Beside a spread, or in parentheses in one, it's a value as anywhere else.
     assert_edited(&[
-        ("x = [...l, not a]\n", "x = [...l, ! a]\n"),
-        ("x = [...(not a)]\n", "x = [...(! a)]\n"),
+        ("x = [...l,\n  not a]\n", "x = [...l,\n  ! a]\n"),
         ("g(not a)\n", "g(! a)\n"),
     ]);
+    let input = "x = [...(not a)]\n";
+    let found = check(Entry::Body, input).found;
+    assert_eq!(found.last(), Some(&not(input).safe("!")), "{found:?}");
 }
 
 /// The `2_` is a mistake itself, and an edit would copy it.

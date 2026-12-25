@@ -3,7 +3,10 @@
 
 use laros_diagnostics::Code;
 
-use super::{Advice, Call, DATE, ERROR, Use, Without, Write, no_new, no_new_at};
+use super::{
+    Advice, Call, DATE, ERROR, Use, Without, Write, assert_the_first_new_on_one_line, no_new,
+    no_new_at,
+};
 use crate::around::{assert_none, differs};
 use crate::expressions::operators_of_other_languages_in_every_place::PLACES;
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -87,18 +90,19 @@ fn a_new_is_one_error_with_the_same_advice_in_every_place_of_a_value() {
     assert_none(&wrong, all);
 }
 
-/// Several in one line are an error each, as each is a value of its own.
+/// Several in one statement are an error each, as each is a value of its own. A line shows its first.
 #[test]
-fn every_new_of_a_line_is_an_error() {
+fn every_new_of_a_statement_is_an_error() {
     let input = concat!(
-        "g(new Date(), new Map())\n",
-        "a = [new Set(xs), new Date()]\n",
-        "a = new Date() - new Date(b)\n",
-        "a = { \"b\": new Date(), \"c\": () => new Set() }\n",
+        "g(new Date(),\n  new Map())\n",
+        "a = [new Set(xs),\n  new Date()]\n",
+        "a = new Date() -\n  new Date(b)\n",
+        "a = { \"b\": new Date(),\n  \"c\": () => new Set() }\n",
+        "a = \"\"\"\n  ${new Date()} to\n  ${new Foo(1).b}\n  \"\"\"\n",
         "a = \"${new Date()} to ${new Foo(1).b}\"\n",
     );
     assert_parse(
-        "new_several_times_on_a_line",
+        "new_several_times_in_a_statement",
         Entry::Body,
         input,
         &[
@@ -112,51 +116,69 @@ fn every_new_of_a_line_is_an_error() {
             no_new(input, 7, Write("Set()")),
             no_new(input, 8, DATE),
             no_new(input, 9, Call("Foo(1).b")),
+            no_new(input, 10, DATE),
         ],
     );
+    // Without the string of several lines, whose line breaks are its own.
+    let statements = input.split_once("a = \"\"\"").expect("the string").0;
+    let first = [DATE, Write("Set.from(xs)"), DATE, DATE];
+    assert_the_first_new_on_one_line(statements, &first);
 }
 
 /// JavaScript's `? :` and `typeof` are mistakes of their own (Lexical structure → Operators and
-/// punctuation), so each `new` in one has its error too.
+/// punctuation), so each `new` in one has its error too, on another line than theirs.
 #[test]
 fn a_new_in_a_ternary_or_after_a_typeof_is_an_error_beside_theirs() {
-    let input = "a = c ? new Map() : new Set(xs)\nif (typeof new Date() == \"object\") { b() }\n";
-    let ternary = diag(
-        Code::S059,
-        at(input, "?", 0),
-        "?",
-        "`? :` is JavaScript's, and Laros has no such operator",
-        "Write if (c) {} else Set.from(xs).",
+    let input = concat!(
+        "a = c ? new Map() : new Set(xs)\n",
+        "a = c ?\n  new Map() :\n  new Set(xs)\n",
+        "if (typeof new Date() == \"object\") { b() }\n",
+        "if (typeof f(\n  new Date()) == \"object\") { b() }\n",
     );
-    let type_of = diag(
-        Code::S149,
-        at(input, "typeof", 0),
-        "typeof",
-        "Laros has no `typeof`",
-        "To test the type of a value, use `is`, like: … is string",
-    );
+    let ternary = |nth| {
+        diag(
+            Code::S059,
+            at(input, "?", nth),
+            "?",
+            "`? :` is JavaScript's, and Laros has no such operator",
+            "Write if (c) {} else Set.from(xs).",
+        )
+    };
+    let type_of = |nth, value: &str| {
+        diag(
+            Code::S149,
+            at(input, "typeof", nth),
+            "typeof",
+            "Laros has no `typeof`",
+            &format!("To test the type of a value, use `is`, like: {value} is string"),
+        )
+    };
     assert_parse(
         "new_in_a_ternary_and_after_typeof",
         Entry::Body,
         input,
         &[
-            ternary,
-            no_new(input, 0, Write("{}")),
-            no_new(input, 1, Write("Set.from(xs)")),
-            type_of,
-            no_new(input, 2, DATE),
+            ternary(0),
+            ternary(1),
+            no_new(input, 2, Write("{}")),
+            no_new(input, 3, Write("Set.from(xs)")),
+            type_of(0, "…"),
+            type_of(1, "f( … )"),
+            no_new(input, 5, DATE),
         ],
     );
 }
 
-/// A declaring word says how a variable is written, and the `new` what its value is. No type is
-/// guessed for it, so the first advice has a `…` there, with `mut` for a `let`, which changes.
+/// A declaring word says how a variable is written, and the `new` what its value is, which shows on a line
+/// of its own. No type is guessed for it, so the first advice has a `…` there, with `mut` for a `let`,
+/// which changes.
 #[test]
 fn a_new_after_a_declaring_word_is_an_error_beside_the_words() {
     let input = concat!(
         "const s = new Set(xs)\n",
-        "const m = new Map<string, number>()\n",
-        "let d = new Date()\n",
+        "const s =\n  new Set(xs)\n",
+        "const m =\n  new Map<string, number>()\n",
+        "let d =\n  new Date()\n",
     );
     let no_word = |word: &str, nth: usize, advice: &str| {
         diag(
@@ -173,11 +195,12 @@ fn a_new_after_a_declaring_word_is_an_error_beside_the_words() {
         input,
         &[
             no_word("const", 0, "Write a type, like … s."),
-            no_new(input, 0, Write("Set.from(xs)")),
-            no_word("const", 1, "Write a type, like … m."),
-            no_new(input, 1, Write("{}")),
+            no_word("const", 1, "Write a type, like … s."),
+            no_new(input, 1, Write("Set.from(xs)")),
+            no_word("const", 2, "Write a type, like … m."),
+            no_new(input, 2, Write("{}")),
             no_word("let", 0, "Write a type, like mut … d."),
-            no_new(input, 2, DATE),
+            no_new(input, 3, DATE),
         ],
     );
 }

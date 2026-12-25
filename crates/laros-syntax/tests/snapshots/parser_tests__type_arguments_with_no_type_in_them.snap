@@ -69,7 +69,7 @@ SOURCE_FILE@0..62
     R_BRACE@60..61 "}"
   NEWLINE@61..62 "\n"
 === DIAGNOSTICS ===
-S020@5..6 ">": expected a type, found `>`
+S020@5..5 "": expected a type, found `>`
     fix: Add a type here.
-S020@26..27 ">": expected a type, found `>`
+S020@26..26 "": expected a type, found `>`
     fix: Add a type here.

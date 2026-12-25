@@ -100,25 +100,25 @@ fn undefined_is_written_as_null_together_with_the_sign_or_the_type_before_it() {
 fn a_value_with_an_edit_of_its_own_is_mended_before_its_declaration() {
     assert_mended_in(&[
         (
-            "string f «:=» «'a'»",
+            "string f «:=»\n    «'a'»",
             vec![no_colon("string f = \"a\""), single_quotes()],
         ),
         (
-            "string f «:=» \"a\"",
+            "string f «:=»\n    \"a\"",
             vec![no_colon("string f = \"a\"").rewritten_as("=")],
         ),
-        ("string f = \"a\"", vec![]),
+        ("string f =\n    \"a\"", vec![]),
     ]);
     assert_mended_in(&[
         (
-            "«string i: string» = «'a'»",
+            "«string i: string» =\n    «'a'»",
             vec![twice("i", "string i = \"a\""), single_quotes()],
         ),
         (
-            "«string i: string» = \"a\"",
+            "«string i: string» =\n    \"a\"",
             vec![twice("i", "string i = \"a\"").rewritten_as("string i")],
         ),
-        ("string i = \"a\"", vec![]),
+        ("string i =\n    \"a\"", vec![]),
     ]);
 }
 
@@ -130,7 +130,10 @@ fn a_declaration_that_one_edit_cant_mend_has_none() {
         "`.5` needs a digit before its decimal point",
         "Write `0.5`.",
     );
-    assert_mended_in(&[("number g «:=» «.5»", vec![no_colon("number g = 0.5"), half])]);
+    assert_mended_in(&[(
+        "number g «:=»\n    «.5»",
+        vec![no_colon("number g = 0.5"), half],
+    )]);
     for name in ["undefined", "nil"] {
         assert_mended_in(&[(
             &format!("string c «:=» {name}"),

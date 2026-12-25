@@ -22,5 +22,5 @@ SOURCE_FILE@0..11
         NAME@9..10 "z"
   NEWLINE@10..11 "\n"
 === DIAGNOSTICS ===
-S020@2..3 ".": expected a member name, found `.`
+S020@2..2 "": expected a member name, found `.`
     fix: Add a member name here.

@@ -340,14 +340,14 @@ fn an_unknown_capitalized_name_beside_a_declaration_that_lost_its_name_adds_no_e
     assert_errors(
         &[(
             PATH,
-            "record «{» string id }\nfunction void f() { log.info(Anything.x) }\n",
+            "record«» { string id }\nfunction void f() { log.info(Anything.x) }\n",
         )],
         &[no_name("{")],
     );
     assert_errors(
         &[(
             "db/todos.lr",
-            "tag «(»string owner)\n@reads(Todos(owner: \"a\"))\nfunction number all() { return 1 }\n",
+            "tag«» (string owner)\n@reads(Todos(owner: \"a\"))\nfunction number all() { return 1 }\n",
         )],
         &[no_name("(")],
     );

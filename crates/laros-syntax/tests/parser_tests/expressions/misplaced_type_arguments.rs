@@ -5,6 +5,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use super::missing;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at the `nth` `<number>` of `input`.
@@ -107,13 +108,7 @@ fn type_arguments_on_the_line_below_a_functions_name_are_one_error_inside_bracke
 #[test]
 fn a_declarations_type_arguments_on_the_line_below_its_type_are_one_error() {
     let input = "List\n<string> names = []\ny = 2\n";
-    let expected = [diag(
-        Code::S020,
-        at(input, "<", 0),
-        "<",
-        "expected a name, found `<`",
-        "Add a name here.",
-    )];
+    let expected = [missing(at(input, "List", 0).end, "a name", "a line break")];
     let name = "type_arguments_below_a_declarations_type";
     let checked = assert_parse(name, Entry::Body, input, &expected);
     assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 1);

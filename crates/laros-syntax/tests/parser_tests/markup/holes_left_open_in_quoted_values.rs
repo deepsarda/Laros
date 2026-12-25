@@ -9,6 +9,7 @@ use laros_diagnostics::Code;
 
 use super::left_open;
 use crate::around::{assert_none, differs};
+use crate::recovery::assert_the_first_is_shown;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The error at the first `@{` of `input`, which no `}` closes.
@@ -38,7 +39,8 @@ fn the_closing_tag_on_a_later_line_closes_the_element() {
     );
 }
 
-/// Two mistakes, and two errors: with the hole closed, the `<a>` still has no `</a>`.
+/// Two mistakes in one tag: with the hole closed, the `<a>` still has no `</a>`. Its line shows that
+/// first.
 #[test]
 fn a_closing_tag_never_written_is_an_error_beside_the_holes() {
     for (name, input) in [
@@ -63,12 +65,8 @@ fn a_closing_tag_never_written_is_an_error_beside_the_holes() {
             check(Entry::Content, &closed).diags,
             slice::from_ref(&never_closed)
         );
-        assert_parse(
-            name,
-            Entry::Content,
-            input,
-            &[never_closed, hole_left_open(input)],
-        );
+        let errors = [never_closed, hole_left_open(input)];
+        assert_the_first_is_shown(name, Entry::Content, input, &errors);
     }
 }
 
@@ -140,9 +138,9 @@ fn what_follows_a_value_whose_hole_is_left_open_reads_as_with_the_hole_closed() 
 }
 
 #[test]
-fn holes_left_open_in_two_attributes_are_two_errors() {
+fn of_holes_left_open_in_two_attributes_the_first_is_shown() {
     let input = "<p class=\"a @{b\" id=\"@{c\" title=\"d\">x</p>\n<i>below</i>\n";
-    assert_parse(
+    assert_the_first_is_shown(
         "holes_left_open_in_two_values",
         Entry::Content,
         input,

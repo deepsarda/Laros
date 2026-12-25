@@ -1,6 +1,7 @@
-//! `const add = (a: number, b: number) => a + b`, and with `let`, `var` or `async`: "one error over
-//! the header, with the whole header in Laros. A return type that isn't written, and that the value
-//! doesn't tell, is `…`" (Language specification → Declarations → The order of parts).
+//! `const add = (a: number, b: number) => a + b`, and with `let`, `var` or `async`: one error at that
+//! word, which its message names (docs/errors.md → What an error looks like), "with the whole header in
+//! Laros. A return type that isn't written, and that the value doesn't tell, is `…`" (Language
+//! specification → Declarations → The order of parts).
 
 use laros_diagnostics::Code;
 
@@ -284,31 +285,29 @@ const PLACES: [(Entry, &str); 7] = [
     (Entry::Body, "f(() => {\n  §\n  g()\n})\n"),
 ];
 
-/// The one error over a header that starts with `word`, whose function in Laros has `like`.
-fn no_word(start: usize, header: &str, word: &str, like: &str) -> Diag {
+/// The one error at the `word` a header starts with, whose function in Laros has `like`.
+fn no_word(start: usize, word: &str, like: &str) -> Diag {
     diag(
         Code::S156,
-        start..start + header.len(),
-        header,
+        start..start + word.len(),
+        word,
         &format!("Laros has no `{word}`"),
         &format!("Write a function, like function {like} {{ … }}."),
     )
 }
 
 #[track_caller]
-fn assert_one_error_over_the_header(table: &[Row]) {
+fn assert_one_error_at_the_word(table: &[Row]) {
     let words = ["const", "let", "var"];
     let mut wrong = Vec::new();
     for place in PLACES {
         for word in words {
             for (parameters, body, like, right) in table {
                 let header = format!("{word} f = {parameters}");
-                wrong.extend(differs(
-                    place,
-                    &format!("{header} {body}"),
-                    right,
-                    |start| no_word(start, &header, word, like),
-                ));
+                let written = format!("{header} {body}");
+                wrong.extend(differs(place, &written, right, |start| {
+                    no_word(start, word, like)
+                }));
             }
         }
     }
@@ -317,17 +316,17 @@ fn assert_one_error_over_the_header(table: &[Row]) {
 
 #[test]
 fn a_written_return_type_is_in_the_advice_in_the_words_of_laros() {
-    assert_one_error_over_the_header(&WRITTEN_TYPES);
+    assert_one_error_at_the_word(&WRITTEN_TYPES);
 }
 
 #[test]
 fn a_return_type_that_the_value_tells_is_in_the_advice() {
-    assert_one_error_over_the_header(&TYPES_FROM_THE_VALUE);
+    assert_one_error_at_the_word(&TYPES_FROM_THE_VALUE);
 }
 
 #[test]
 fn a_type_that_nothing_tells_is_an_ellipsis_and_no_guess() {
-    assert_one_error_over_the_header(&NOTHING_TELLS);
+    assert_one_error_at_the_word(&NOTHING_TELLS);
 }
 
 /// `function` in the value's place is the same function, with its name on the left.
@@ -353,7 +352,7 @@ fn a_function_with_no_arrow_as_the_value_is_the_same_error() {
             "function string f(string a) { return a }",
         ),
     ];
-    assert_one_error_over_the_header(&table);
+    assert_one_error_at_the_word(&table);
 }
 
 /// The advice writes the name with a lowercase letter already, so the name adds no error of its own.
@@ -383,7 +382,7 @@ fn a_name_with_an_uppercase_letter_is_lowercase_in_the_advice_and_no_second_erro
     for place in PLACES {
         for (header, body, like, right) in rows {
             wrong.extend(differs(place, &format!("{header}{body}"), right, |start| {
-                no_word(start, header, "const", like)
+                no_word(start, "const", like)
             }));
         }
     }
@@ -398,7 +397,7 @@ fn the_type_of_an_arrow_function_before_its_equals_sign_is_part_of_the_header() 
         let header = "const f: (a: number) => number = a =>";
         let right = "function number f(number a) { return a }";
         wrong.extend(differs(place, &format!("{header} a"), right, |start| {
-            no_word(start, header, "const", "number f(number a)")
+            no_word(start, "const", "number f(number a)")
         }));
     }
     assert_none(&wrong, PLACES.len());
@@ -419,22 +418,15 @@ fn the_trees_of_arrow_functions_with_a_name() {
         "}\n",
         "number n = 1\n",
     );
-    let error =
-        |header: &str, like: &str| no_word(at(input, header, 0).start, header, "const", like);
+    let error = |header: &str, like: &str| no_word(at(input, header, 0).start, "const", like);
     assert_parse(
         "arrow_functions_with_a_name",
         Entry::File,
         input,
         &[
-            error(
-                "const add = (a: number, b: number) =>",
-                "number add(number a, number b)",
-            ),
-            error(
-                "const load = async (\n  id: string,\n): Promise<User> =>",
-                "User load(string id)",
-            ),
-            error("const close = () =>", "void close()"),
+            error("const add", "number add(number a, number b)"),
+            error("const load", "User load(string id)"),
+            error("const close", "void close()"),
         ],
     );
 }

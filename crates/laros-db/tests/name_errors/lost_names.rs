@@ -49,7 +49,7 @@ fn a_local_without_its_name_silences_unknown_values_to_the_end_of_its_block() {
         "lib/a.lr",
         concat!(
             "function number f() {\n",
-            "  mut number «=» 0\n",
+            "  mut number«» = 0\n",
             "  number m = n + 1\n",
             "  log.info(() => n)\n",
             "  return m + n\n",
@@ -79,7 +79,7 @@ fn a_local_without_its_name_silences_nothing_above_it_or_outside_its_block() {
         concat!(
             "function number f() {\n",
             "  number m = «n»\n",
-            "  mut number «=» 0\n",
+            "  mut number«» = 0\n",
             "  return m\n",
             "}\n",
         ),
@@ -89,7 +89,7 @@ fn a_local_without_its_name_silences_nothing_above_it_or_outside_its_block() {
         "lib/a.lr",
         concat!(
             "function number f() {\n",
-            "  if (true) { mut number «=» 0; n }\n",
+            "  if (true) { mut number«» = 0; n }\n",
             "  return «n»\n",
             "}\n",
         ),
@@ -105,7 +105,7 @@ fn a_local_without_its_name_silences_no_type_and_no_capitalized_name() {
         "lib/a.lr",
         concat!(
             "function void f() {\n",
-            "  mut number «=» 0\n",
+            "  mut number«» = 0\n",
             "  «Order» o = «Date.now»(n)\n",
             "}\n",
         ),
@@ -118,14 +118,14 @@ fn a_parameter_without_its_name_silences_unknown_values_in_its_function() {
     assert_errors_in(
         "lib/a.lr",
         concat!(
-            "function number f(number«,» number b) { return a + b }\n",
+            "function number f(number«», number b) { return a + b }\n",
             "function number g() { return «a» }\n",
         ),
         &[no_name(","), unknown("a", None)],
     );
     assert_errors_in(
         "lib/a.component.lr",
-        "component Card(string«,» number b) { <p>@{title} @{b}</p> }\n",
+        "component Card(string«», number b) { <p>@{title} @{b}</p> }\n",
         &[no_name(",")],
     );
 }
@@ -136,14 +136,14 @@ fn a_parameter_without_its_name_silences_unknown_values_in_its_function() {
 fn a_parameter_or_a_constant_without_its_name_silences_what_reads_it_from_the_signature() {
     assert_errors_in(
         "lib/a.lr",
-        "function void f(number«,» number b = other) { }\nfunction void g(number c = «other») { }\n",
+        "function void f(number«», number b = other) { }\nfunction void g(number c = «other») { }\n",
         &[no_name(","), unknown("other", None)],
     );
     assert_errors_in(
         "lib/a.component.lr",
         concat!(
             "component C(number n) {\n",
-            "  effect { number «=» 1; log.info(other) } cleanup { log.info(other) }\n",
+            "  effect { number«» = 1; log.info(other) } cleanup { log.info(other) }\n",
             "  effect { log.info(«other») } cleanup { log.info(«other») }\n",
             "  <p>x</p>\n",
             "}\n",
@@ -165,7 +165,7 @@ fn a_type_parameter_without_its_name_silences_unknown_types_in_its_declaration()
                 "Remove `,`, or write a type parameter in its place.",
             ),
         ),
-        ("<«>»", no_name(">")),
+        ("<«»>", no_name(">")),
     ] {
         let src =
             format!("function T a{list}(T x) {{ T y = x; return «nope» }}\nrecord R {{ «T» x }}\n");
@@ -184,7 +184,7 @@ fn a_record_without_its_name_silences_unknown_types_in_its_file() {
     assert_errors_in(
         "lib/a.component.lr",
         concat!(
-            "record «{» string id }\n",
+            "record«» { string id }\n",
             "function Todo f(Todo t) { return Toda { id: \"1\" } }\n",
             "function void g() { «nope» }\n",
             "component C() { «<Card />» }\n",
@@ -198,7 +198,7 @@ fn a_function_without_its_name_silences_unknown_values_in_its_scope() {
     assert_errors_in(
         "lib/a.lr",
         concat!(
-            "function number «(»number a) { return a }\n",
+            "function number«» (number a) { return a }\n",
             "function number g(«Todo» t) { return f(1) }\n",
         ),
         &[no_name("("), no_type("Todo")],
@@ -214,7 +214,7 @@ fn a_function_without_its_name_silences_unknown_values_in_its_scope() {
         concat!(
             "component C() {\n",
             "  function number g() { return f(1) }\n",
-            "  function number «(»number a) { return a }\n",
+            "  function number«» (number a) { return a }\n",
             "  <p>@{f(2)}</p>\n",
             "}\n",
             "function number h() { return «f»(3) }\n",
@@ -234,10 +234,10 @@ fn an_import_without_its_names_silences_every_unknown_name_of_the_file() {
             expected_found(imported_name, "5"),
         ),
         (
-            "import «from» \"./b\"",
+            "import«» from \"./b\"",
             expected_found(imported_name, "from"),
         ),
-        ("import { A as «}» from \"./b\"", no_name("}")),
+        ("import { A as«» } from \"./b\"", no_name("}")),
         ("import * as «5» from \"./b\"", digit("5")),
     ] {
         let src = format!(
@@ -252,7 +252,7 @@ fn an_import_without_its_names_silences_every_unknown_name_of_the_file() {
 fn an_import_that_keeps_its_names_silences_nothing() {
     assert_errors_in(
         "lib/a.lr",
-        "import { A } «\"»./b\"\nfunction void f(A a) { «nope» }\n",
+        "import { A }«» \"./b\"\nfunction void f(A a) { «nope» }\n",
         &[expected_found("`from`", "\""), unknown("nope", None)],
     );
     // JavaScript's import of a default and of names: the ones it writes are what's lost.
@@ -301,7 +301,7 @@ fn a_pattern_without_its_name_silences_unknown_values_in_its_arm() {
             "union Shape = Circle(number r) | Square(number r) | Rect(number a)\n",
             "function number f(Shape s) {\n",
             "  return match (s) {\n",
-            "    Square(r) | Rect(number«)» => r + q\n",
+            "    Square(r) | Rect(number«») => r + q\n",
             "    Circle(c) => c + «q»\n",
             "  }\n",
             "}\n",
@@ -318,7 +318,7 @@ fn a_value_without_its_name_silences_unknown_values_in_the_head_above_it() {
         concat!(
             "page P() {\n",
             "  head { title: heading }\n",
-            "  mut string «=» \"\"\n",
+            "  mut string«» = \"\"\n",
             "  <p>x</p>\n",
             "}\n",
         ),

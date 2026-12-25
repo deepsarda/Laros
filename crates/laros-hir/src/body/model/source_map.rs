@@ -146,6 +146,10 @@ impl BodySourceMap {
             }
             BodyNode::Element(raw) => self.element_map.get(&Idx::from_raw(raw)),
             BodyNode::Stmt(raw) => self.stmt_map.get(&Idx::from_raw(raw)),
+            BodyNode::StmtWord(raw) => {
+                let stmt = self.stmt_map.get(&Idx::from_raw(raw))?.try_to_node(root)?;
+                return Some(stmt.first_token()?.text_range());
+            }
         };
         ptr.map(|p| p.text_range())
     }

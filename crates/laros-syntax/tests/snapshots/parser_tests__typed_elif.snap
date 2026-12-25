@@ -40,5 +40,3 @@ SOURCE_FILE@0..22
 === DIAGNOSTICS ===
 S159@15..19 "elif": Laros has no `elif`
     fix: Write `else if (…) { … }` instead.
-S021@20..21 "(": this `(` is never closed
-    fix: Close it with `)`.

@@ -2,13 +2,14 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (42 bytes, trailing-lf) ===
+=== SOURCE (46 bytes, trailing-lf) ===
 page P() {
-  head { title, 3, meta(a) }
+  head { title,
+    3, meta(a) }
 }
 === OUTPUT ===
-SOURCE_FILE@0..42
-  PAGE_DECL@0..41
+SOURCE_FILE@0..46
+  PAGE_DECL@0..45
     NAME@0..4 "page"
     WHITESPACE@4..5 " "
     NAME_DEF@5..6
@@ -17,11 +18,11 @@ SOURCE_FILE@0..42
       L_PAREN@6..7 "("
       R_PAREN@7..8 ")"
     WHITESPACE@8..9 " "
-    BLOCK@9..41
+    BLOCK@9..45
       L_BRACE@9..10 "{"
       NEWLINE@10..11 "\n"
       WHITESPACE@11..13 "  "
-      HEAD_BLOCK@13..39
+      HEAD_BLOCK@13..43
         NAME@13..17 "head"
         WHITESPACE@17..18 " "
         L_BRACE@18..19 "{"
@@ -30,29 +31,30 @@ SOURCE_FILE@0..42
           PATH_EXPR@20..25
             NAME@20..25 "title"
         COMMA@25..26 ","
-        WHITESPACE@26..27 " "
-        ERROR@27..28
-          LITERAL_EXPR@27..28
-            NUMBER@27..28 "3"
-        COMMA@28..29 ","
-        WHITESPACE@29..30 " "
-        HEAD_ENTRY@30..37
-          CALL_EXPR@30..37
-            PATH_EXPR@30..34
-              NAME@30..34 "meta"
-            ARG_LIST@34..37
-              L_PAREN@34..35 "("
-              ARG@35..36
-                PATH_EXPR@35..36
-                  NAME@35..36 "a"
-              R_PAREN@36..37 ")"
-        WHITESPACE@37..38 " "
-        R_BRACE@38..39 "}"
-      NEWLINE@39..40 "\n"
-      R_BRACE@40..41 "}"
-  NEWLINE@41..42 "\n"
+        NEWLINE@26..27 "\n"
+        WHITESPACE@27..31 "    "
+        ERROR@31..32
+          LITERAL_EXPR@31..32
+            NUMBER@31..32 "3"
+        COMMA@32..33 ","
+        WHITESPACE@33..34 " "
+        HEAD_ENTRY@34..41
+          CALL_EXPR@34..41
+            PATH_EXPR@34..38
+              NAME@34..38 "meta"
+            ARG_LIST@38..41
+              L_PAREN@38..39 "("
+              ARG@39..40
+                PATH_EXPR@39..40
+                  NAME@39..40 "a"
+              R_PAREN@40..41 ")"
+        WHITESPACE@41..42 " "
+        R_BRACE@42..43 "}"
+      NEWLINE@43..44 "\n"
+      R_BRACE@44..45 "}"
+  NEWLINE@45..46 "\n"
 === DIAGNOSTICS ===
 S097@20..25 "title": `title` can't stand in head, which holds fields and meta(…) and link(…) lines
     fix: Write a field, like title: …, or a meta(…) or link(…) line.
-S097@27..28 "3": `3` can't stand in head, which holds fields and meta(…) and link(…) lines
+S097@31..32 "3": `3` can't stand in head, which holds fields and meta(…) and link(…) lines
     fix: Write a field, like title: …, or a meta(…) or link(…) line.

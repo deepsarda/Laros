@@ -2,13 +2,14 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (83 bytes, trailing-lf) ===
+=== SOURCE (85 bytes, trailing-lf) ===
 function void f(boolean a) {
-  @if (a) { log.info("x") } @else { log.info("y") }
+  @if (a) { log.info("x") }
+  @else { log.info("y") }
 }
 === OUTPUT ===
-SOURCE_FILE@0..83
-  FUNCTION_DECL@0..82
+SOURCE_FILE@0..85
+  FUNCTION_DECL@0..84
     KW_FUNCTION@0..8 "function"
     WHITESPACE@8..9 " "
     NAME_TYPE@9..13
@@ -26,11 +27,11 @@ SOURCE_FILE@0..83
           NAME@24..25 "a"
       R_PAREN@25..26 ")"
     WHITESPACE@26..27 " "
-    BLOCK@27..82
+    BLOCK@27..84
       L_BRACE@27..28 "{"
       NEWLINE@28..29 "\n"
       WHITESPACE@29..31 "  "
-      IF_STMT@31..80
+      IF_STMT@31..82
         AT@31..32 "@"
         KW_IF@32..34 "if"
         WHITESPACE@34..35 " "
@@ -60,38 +61,39 @@ SOURCE_FILE@0..83
                 R_PAREN@53..54 ")"
           WHITESPACE@54..55 " "
           R_BRACE@55..56 "}"
-        WHITESPACE@56..57 " "
-        ELSE_BRANCH@57..80
-          AT@57..58 "@"
-          KW_ELSE@58..62 "else"
-          WHITESPACE@62..63 " "
-          BLOCK@63..80
-            L_BRACE@63..64 "{"
-            WHITESPACE@64..65 " "
-            EXPR_STMT@65..78
-              CALL_EXPR@65..78
-                FIELD_EXPR@65..73
-                  PATH_EXPR@65..68
-                    NAME@65..68 "log"
-                  DOT@68..69 "."
-                  NAME@69..73 "info"
-                ARG_LIST@73..78
-                  L_PAREN@73..74 "("
-                  ARG@74..77
-                    STRING_EXPR@74..77
-                      STRING_OPEN@74..75 "\""
-                      STRING_TEXT@75..76 "y"
-                      STRING_CLOSE@76..77 "\""
-                  R_PAREN@77..78 ")"
-            WHITESPACE@78..79 " "
-            R_BRACE@79..80 "}"
-      NEWLINE@80..81 "\n"
-      R_BRACE@81..82 "}"
-  NEWLINE@82..83 "\n"
+        NEWLINE@56..57 "\n"
+        WHITESPACE@57..59 "  "
+        ELSE_BRANCH@59..82
+          AT@59..60 "@"
+          KW_ELSE@60..64 "else"
+          WHITESPACE@64..65 " "
+          BLOCK@65..82
+            L_BRACE@65..66 "{"
+            WHITESPACE@66..67 " "
+            EXPR_STMT@67..80
+              CALL_EXPR@67..80
+                FIELD_EXPR@67..75
+                  PATH_EXPR@67..70
+                    NAME@67..70 "log"
+                  DOT@70..71 "."
+                  NAME@71..75 "info"
+                ARG_LIST@75..80
+                  L_PAREN@75..76 "("
+                  ARG@76..79
+                    STRING_EXPR@76..79
+                      STRING_OPEN@76..77 "\""
+                      STRING_TEXT@77..78 "y"
+                      STRING_CLOSE@78..79 "\""
+                  R_PAREN@79..80 ")"
+            WHITESPACE@80..81 " "
+            R_BRACE@81..82 "}"
+      NEWLINE@82..83 "\n"
+      R_BRACE@83..84 "}"
+  NEWLINE@84..85 "\n"
 === DIAGNOSTICS ===
 S034@31..32 "@": @ only switches to code inside markup, and here you're in code already
     fix: Write `if` without the `@`.
     safe: ""
-S034@57..58 "@": @ only switches to code inside markup, and here you're in code already
+S034@59..60 "@": @ only switches to code inside markup, and here you're in code already
     fix: Write `else` without the `@`.
     safe: ""

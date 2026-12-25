@@ -8,25 +8,31 @@ use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-/// The error over `header`, what stands in the parentheses, whose loop is over `numbers` in Laros.
-fn counts(input: &str, header: &str, numbers: &str) -> Diag {
+/// The error over a loop up to the `)` of its `header`, whose loop is `right` in Laros.
+fn counts(input: &str, header: &str, right: &str) -> Diag {
+    let written = format!("for ({header})");
     diag(
         Code::S159,
-        at(input, header, 0),
-        header,
+        at(input, &written, 0),
+        &written,
         "Laros has no `for (…; …; …)`",
-        &format!("Write `for ({numbers}) {{ … }}` instead."),
+        &format!("Write `{right} {{ … }}` instead."),
     )
 }
 
-/// The error over `parts`, what stands before the `of`, with the loop that reads those parts
-/// (Statements → Statements of other languages).
+/// [`counts`], whose loop is over `numbers` in Laros.
+fn counts_over(input: &str, header: &str, numbers: &str) -> Diag {
+    counts(input, header, &format!("for ({numbers})"))
+}
+
+/// The error over a loop up to the `parts` that stand before its `of`, with the loop that reads those
+/// parts (Statements → Statements of other languages).
 fn taken_apart(input: &str, parts: &str, fix: &str) -> Diag {
+    let written = format!("for ({parts}");
     diag(
         Code::S159,
-        at(input, &format!("({parts} of"), 0).start + 1
-            ..at(input, &format!("({parts} of"), 0).start + 1 + parts.len(),
-        parts,
+        at(input, &written, 0),
+        &written,
         &format!("Laros has no `for ({parts} of …)`"),
         fix,
     )
@@ -47,29 +53,23 @@ fn a_header_that_counts_is_one_error_over_it() {
         Entry::Body,
         input,
         &[
-            counts(
+            counts_over(
                 input,
                 "number i = 0; i < 3; i++",
                 "number i of List.range(0, 3)",
             ),
-            counts(
+            counts_over(
                 input,
                 "let j = 0; j < l.length; j += 1",
                 "number j of List.range(0, l.length)",
             ),
-            counts(
+            counts_over(
                 input,
                 "mut number k = 9; k > 0; k--",
                 "number k of List.range(1, 10).reversed()",
             ),
-            counts(input, "n = 0; n < 3; n++", "number n of List.range(0, 3)"),
-            diag(
-                Code::S159,
-                at(input, ";;", 0),
-                ";;",
-                "Laros has no `for (…; …; …)`",
-                "Write `while (true) { … }` instead.",
-            ),
+            counts_over(input, "n = 0; n < 3; n++", "number n of List.range(0, 3)"),
+            counts(input, ";;", "while (true)"),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::FOR_STMT), 5);
@@ -83,7 +83,7 @@ fn a_header_that_counts_with_an_int_is_the_same_error() {
         "for_header_that_counts_with_an_int",
         Entry::Body,
         input,
-        &[counts(
+        &[counts_over(
             input,
             "int i = 0; i < 3; i++",
             "number i of List.range(0, 3)",
@@ -204,8 +204,8 @@ fn a_list_first_with_a_key_and_no_parentheses_is_one_error() {
         input,
         &[diag(
             Code::S020,
-            at(input, "names", 0),
-            "names",
+            at(input, "names as i => n", 0),
+            "names as i => n",
             "expected `(`, found `names`",
             "For a list, write `for (number i of List.range(0, names.length)) { … }`, and read each item in the block, like `names[i]`. For a map, write `for (MapEntry<string, number> e of names.entries) { … }`, and read `e.key` and `e.value` in the block.",
         )],
@@ -213,26 +213,28 @@ fn a_list_first_with_a_key_and_no_parentheses_is_one_error() {
     assert_eq!(checked.root().children().count(), 2);
 }
 
-/// Svelte's `names as name, index` with no parentheses: their `(` is the one error, and
-/// all up to the block is the header.
+/// Svelte's `names as name, index` with no parentheses: their `(` is the one error, over the header
+/// that goes in them.
 #[test]
 fn a_list_first_with_its_item_taken_apart_and_no_parentheses_is_one_error() {
-    for (name, input, fix) in [
+    for (name, input, header, fix) in [
         (
             "list_first_with_an_index",
             "for names as n, i { g(n, i) }\nh()\n",
+            "names as n, i",
             "Write `for (number i of List.range(0, names.length)) { … }`, and read each item in the block, like `names[i]`.",
         ),
         (
             "list_first_with_names_in_braces",
             "for names as { a, b } { g(a, b) }\nh()\n",
+            "names as { a, b }",
             "Write `for (Todo todo of todos) { … }` instead.",
         ),
     ] {
         let expected = [diag(
             Code::S020,
-            at(input, "names", 0),
-            "names",
+            at(input, header, 0),
+            header,
             "expected `(`, found `names`",
             fix,
         )];

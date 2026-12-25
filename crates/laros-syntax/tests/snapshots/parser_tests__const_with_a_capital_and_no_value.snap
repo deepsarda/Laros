@@ -34,5 +34,3 @@ SOURCE_FILE@0..34
 === DIAGNOSTICS ===
 S156@0..5 "const": Laros has no `const`
     fix: Write a type, like string total = "".
-S106@6..11 "Total": constant names start with a lowercase letter
-    fix: Rename `Total` to `total`.

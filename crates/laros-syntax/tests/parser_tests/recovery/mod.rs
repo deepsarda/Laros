@@ -48,3 +48,75 @@ mod text_with_values_in_the_wrong_place;
 mod types_and_names_in_every_place;
 mod unclosed;
 mod unclosed_comments;
+
+use std::cmp::Reverse;
+use std::iter;
+use std::ops::Range;
+
+use crate::{Checked, Diag, Entry, assert_parse, at};
+
+/// Where something is marked that's missing before the `nth` `next` of `input`: "right behind the last
+/// token before it, on that token's line" (docs/errors.md → What an error looks like). Here that's the
+/// line of `next` too.
+pub(crate) fn behind_the_token_before(input: &str, next: &str, nth: usize) -> Range<usize> {
+    let end = input[..at(input, next, nth).start]
+        .trim_end_matches(' ')
+        .len();
+    assert!(
+        !input[..end].ends_with('\n'),
+        "{next:?} starts its line in {input:?}"
+    );
+    end..end
+}
+
+/// Every mistake found in the text of `checked`, the ones that another on its line hides too, in the
+/// order of [`in_text_order`]. What only [repeats](laros_diagnostics::Diagnostic::repeats) one of them
+/// is no mistake of its own.
+pub(crate) fn mistakes(checked: &Checked) -> Vec<Diag> {
+    let repeats = checked.parse.errors().iter().map(|error| error.repeats);
+    // The validator's come after the parser's, and repeat none.
+    let repeats = repeats.chain(iter::repeat(false));
+    let own = checked
+        .found
+        .iter()
+        .zip(repeats)
+        .filter(|(_, repeats)| !repeats);
+    in_text_order(own.map(|(error, _)| error.clone()).collect())
+}
+
+/// `errors` by where they start. Of two that start at the same place, what's missing there comes before
+/// what follows it, and a longer text before a shorter one in it.
+fn in_text_order(mut errors: Vec<Diag>) -> Vec<Diag> {
+    errors.sort_by_key(|error| (error.at.start, !error.at.is_empty(), Reverse(error.at.end)));
+    errors
+}
+
+/// [`assert_parse`] of an `input` with several mistakes on one line, which are `errors`: the line shows
+/// the first (docs/errors.md → One error for a line), and all of them are found.
+#[track_caller]
+pub(crate) fn assert_the_first_is_shown(
+    name: &str,
+    entry: Entry,
+    input: &str,
+    errors: &[Diag],
+) -> Checked {
+    let checked = assert_parse(name, entry, input, &errors[..1]);
+    assert_eq!(mistakes(&checked), errors, "all mistakes in {input:?}");
+    checked
+}
+
+/// Of the `errors` in `input`, those that people see: a line shows one, the first [`in_text_order`], and
+/// "an error over several lines also stands for the errors inside it" (docs/errors.md → One error for a
+/// line).
+pub(crate) fn one_for_each_line(input: &str, errors: Vec<Diag>) -> Vec<Diag> {
+    let line = |error: &Diag| input[..error.at.start].matches('\n').count();
+    let mut shown: Vec<Diag> = Vec::new();
+    for error in in_text_order(errors) {
+        let is_told =
+            |before: &Diag| line(before) == line(&error) || error.at.start < before.at.end;
+        if !shown.iter().any(is_told) {
+            shown.push(error);
+        }
+    }
+    shown
+}

@@ -2,7 +2,7 @@
 //! Lexical structure → Operators and punctuation). A line that ends with an operator goes on below
 //! it, unless "the next line starts a declaration or a statement": then what's missing is one error
 //! at the line's end (Compiler → 10. The front end → The parser → Recovery, item 3). With something
-//! else after it on its line, the one error is at that.
+//! else after it on its line, the one error is right behind the `is` too.
 
 use laros_diagnostics::Code;
 
@@ -35,53 +35,30 @@ pub(super) const OTHER_STATEMENTS: [&str; 17] = [
     "raise\n",
 ];
 
-/// The error at `found`, which starts at `start` and stands where the type goes: empty where nothing
-/// does.
-fn no_type_before(start: usize, found: &str) -> Diag {
+/// The error right behind the `is` that ends at `end`, whatever stands after it.
+fn no_type(end: usize) -> Diag {
     diag(
         Code::S065,
-        start..start + found.len(),
-        found,
+        end..end,
+        "",
         "a type is missing after `is`",
         "Write the type, or remove the `is`.",
     )
 }
 
-/// The error right after the `is` that ends at `end`.
-fn no_type(end: usize) -> Diag {
-    no_type_before(end, "")
+/// The same for the `is` of `a is …`, which starts at `start`.
+fn no_type_of(start: usize) -> Diag {
+    no_type(start + "a is".len())
 }
 
-/// What stands where the type goes when `rest` follows an `is`, and how far into `rest`: the next
-/// token of the line, nothing at the end of a line with more below it, or the file's end.
-fn found(rest: &str) -> (usize, &str) {
-    if rest.trim().is_empty() {
-        return (rest.len(), "");
-    }
-    let token = rest.trim_start_matches(' ');
-    if token.starts_with('\n') {
-        return (0, "");
-    }
-    let long = ["else", "&&", "||", "==", "!=", "??", "<=", ">="];
-    let len = long
-        .iter()
-        .find(|text| token.starts_with(**text))
-        .map_or(1, |text| text.len());
-    (rest.len() - token.len(), &token[..len])
-}
-
-/// Asserts that `a is` is one error in each of `places`, at what stands where its type goes, and that
-/// what's around it reads as it does around `a`.
+/// Asserts that `a is` is one error in each of `places`, right behind the `is`, and that what's around it
+/// reads as it does around `a`.
 #[track_caller]
 fn assert_one_error_each<'a>(places: impl IntoIterator<Item = (Entry, &'a str)>) {
     let (mut wrong, mut all) = (Vec::new(), 0);
     for (entry, text) in places {
         all += 1;
-        let (_, rest) = text.split_once('§').expect("a place for the `is`");
-        let (after, token) = found(rest);
-        wrong.extend(differs((entry, text), "a is", "a", |start| {
-            no_type_before(start + "a is".len() + after, token)
-        }));
+        wrong.extend(differs((entry, text), "a is", "a", no_type_of));
     }
     assert_none(&wrong, all);
 }
@@ -103,7 +80,7 @@ fn an_is_with_no_type_is_one_error_in_every_place() {
 /// What's around the value stays. What's left of it may be skipped with the error, as "one error
 /// node".
 #[test]
-fn an_is_with_no_type_before_an_operator_is_one_error_over_the_operator() {
+fn an_is_with_no_type_before_an_operator_is_one_error_between_the_two() {
     let (mut wrong, mut all) = (Vec::new(), 0);
     for (entry, text) in PLACES {
         for op in [
@@ -111,9 +88,7 @@ fn an_is_with_no_type_before_an_operator_is_one_error_over_the_operator() {
         ] {
             all += 1;
             let (written, right) = (format!("a is {op} b"), format!("a {op} b"));
-            wrong.extend(differs((entry, text), &written, &right, |start| {
-                no_type_before(start + "a is ".len(), op)
-            }));
+            wrong.extend(differs((entry, text), &written, &right, no_type_of));
         }
     }
     assert_none(&wrong, all);
@@ -124,28 +99,35 @@ fn an_is_with_no_type_before_an_operator_is_one_error_over_the_operator() {
 #[test]
 fn an_is_before_a_bar_is_one_error_about_its_type() {
     let (mut wrong, mut all) = (Vec::new(), 0);
-    let bar = |start: usize| no_type_before(start + "a is ".len(), "|");
     for place in PLACES {
-        for written in [
-            "a is |",
-            "a is | b",
-            "a is | Circle",
-            "a is | Circle | Square",
-        ] {
+        for written in ["a is | Circle", "a is | Circle | Square"] {
             all += 1;
-            wrong.extend(differs(place, written, "a", bar));
+            wrong.extend(differs(place, written, "a", no_type_of));
+        }
+    }
+    assert_none(&wrong, all);
+}
+
+/// The same with no type behind the `|` on its line.
+#[test]
+fn an_is_before_a_bar_with_no_type_behind_it_is_one_error_about_its_type() {
+    let (mut wrong, mut all) = (Vec::new(), 0);
+    for place in PLACES {
+        for written in ["a is |", "a is | b"] {
+            all += 1;
+            wrong.extend(differs(place, written, "a", no_type_of));
         }
     }
     for below in STATEMENTS_OF_A_BODY {
         all += 1;
         let place = format!("x = §\n{below}");
-        wrong.extend(differs((Entry::Body, &place), "a is |", "a", bar));
+        wrong.extend(differs((Entry::Body, &place), "a is |", "a", no_type_of));
     }
     for below in ["Circle\n", "Circle && b\n", "| Square\n"] {
         all += 1;
         let input = format!("boolean x = a is |\n{below}y = 1\n");
         let diags = check(Entry::Body, &input).diags;
-        if diags != [bar("boolean x = ".len())] {
+        if diags != [no_type_of("boolean x = ".len())] {
             wrong.push(format!("{input:?}\n  {diags:?}"));
         }
     }
@@ -238,10 +220,10 @@ fn the_trees_of_an_is_with_no_type() {
         &[
             no_type(end("a is")),
             no_type(end("c is")),
-            no_type_before(end("d is "), "&&"),
-            no_type_before(end("f is "), "="),
-            no_type_before(end("i is"), ":"),
-            no_type_before(end("j is"), "]"),
+            no_type(end("d is")),
+            no_type(end("f is")),
+            no_type(end("i is")),
+            no_type(end("j is")),
         ],
     );
 }

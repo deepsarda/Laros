@@ -138,7 +138,7 @@ fn a_closing_tag_ends_an_attribute_insertion_left_open() {
 
 #[test]
 fn a_closing_tag_ends_a_block_and_an_insertion_left_open_with_one_error_each() {
-    let input = "<p>@{ if (c) { x </p>\n";
+    let input = "<p>@{\n  if (c) { x </p>\n";
     assert_parse(
         "insertion_and_block_ended_by_closing_tag",
         Entry::Content,

@@ -54,5 +54,5 @@ SOURCE_FILE@0..34
       NUMBER@32..33 "2"
   NEWLINE@33..34 "\n"
 === DIAGNOSTICS ===
-S020@21..22 "q": expected a member name, found `q`
+S020@18..18 "": expected a member name, found a line break
     fix: Add a member name here.

@@ -82,6 +82,7 @@ pub(crate) fn parse_fields(
             continue;
         }
         let item = p.checkpoint();
+        p.note_item_start();
         if !p.eat_placeholder_item() {
             read(p);
         }

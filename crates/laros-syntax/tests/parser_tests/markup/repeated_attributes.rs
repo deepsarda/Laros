@@ -8,6 +8,7 @@
 use laros_diagnostics::Code;
 
 use super::bad_value;
+use crate::recovery::assert_the_first_is_shown;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn repeated(input: &str, name: &str, nth: usize) -> Diag {
@@ -105,7 +106,7 @@ fn a_class_binding_repeated_after_one_in_another_case_is_one_error() {
 
 #[test]
 fn an_attribute_in_three_cases_is_an_error_at_the_second_and_the_third() {
-    let input = "<p class=\"a\" Class=\"b\" CLASS=\"c\">x</p>\n";
+    let input = "<p class=\"a\" Class=\"b\"\n  CLASS=\"c\">x</p>\n";
     assert_parse(
         "attribute_in_three_cases",
         Entry::Content,
@@ -138,7 +139,7 @@ fn a_prop_repeated_after_one_in_another_case_is_one_error() {
 
 #[test]
 fn an_attribute_written_three_times_is_an_error_at_the_second_and_the_third() {
-    let input = "<p id=\"a\" id=\"b\" id=\"c\">x</p>\n";
+    let input = "<p id=\"a\" id=\"b\"\n  id=\"c\">x</p>\n";
     assert_parse(
         "attribute_written_three_times",
         Entry::Content,
@@ -147,17 +148,17 @@ fn an_attribute_written_three_times_is_an_error_at_the_second_and_the_third() {
     );
 }
 
-/// Two mistakes, each reported at its place: the value, and the repeated name.
+/// Two mistakes on one line, the repeated name and the value: it shows the first.
 #[test]
-fn a_repeated_attribute_with_a_bad_value_is_both_errors() {
+fn a_repeated_attribute_with_a_bad_value_shows_that_its_name_is_repeated() {
     let input = "<p id=\"a\" id='b'>x</p>\n";
-    assert_parse(
+    assert_the_first_is_shown(
         "repeated_attribute_with_a_bad_value",
         Entry::Content,
         input,
         &[
-            bad_value(input, "'b'", "id=\"b\"").safe("\"b\""),
             repeated(input, "id", 1),
+            bad_value(input, "'b'", "id=\"b\"").safe("\"b\""),
         ],
     );
 }

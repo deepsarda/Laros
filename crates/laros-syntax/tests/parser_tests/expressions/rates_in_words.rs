@@ -92,11 +92,12 @@ fn the_tree_of_rates_in_words() {
         "@rateLimit(10 per m)\n",
         "expose function void g() {\n",
         "  Rate r = 5 per hours\n",
-        "  h([5 per 10 minutes, c], limit: 7 per 1 day)\n",
+        "  h([5 per 10 minutes, c],\n    limit: 7 per 1 day)\n",
         "  if (r == 2 per second) { h() }\n",
         "}\n",
         "component C() {\n",
-        "  <p title=@{3 per hour}>5 per minute, @{4 per 2 hours}</p>\n",
+        "  <p title=@{3 per hour}>5 per minute,\n",
+        "    @{4 per 2 hours}</p>\n",
         "}\n",
     );
     let error = |written: &str, right: &str| no_rate(at(input, written, 0).start, written, right);

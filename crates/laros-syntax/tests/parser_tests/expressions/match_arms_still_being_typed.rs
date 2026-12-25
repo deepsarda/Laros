@@ -6,6 +6,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use super::missing;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error right after the first `=>` of `input`, with no value on its line.
@@ -52,10 +53,11 @@ fn an_arm_with_no_value_above_another_arm_is_one_error_at_its_arrow() {
 #[test]
 fn an_arms_if_with_no_value_above_another_arm_is_one_error_and_the_next_arm_stays() {
     let input = "x = match (s) {\n  1 => if (a)\n  _ => 2\n}\ny = 2\n";
+    let condition = at(input, "(a)", 0).end;
     let expected = [diag(
         Code::S088,
-        at(input, "_", 0),
-        "_",
+        condition..condition,
+        "",
         "a value is missing: an `if` gives a value, and there's none after its condition",
         "Write the value, like `if (ok) 1 else 0`.",
     )];
@@ -160,8 +162,9 @@ fn a_return_as_an_arms_value_in_markup_is_the_error_of_one_in_a_body() {
 /// The two mistakes are each one error: `;` or a line break separates arms.
 #[test]
 fn a_paren_too_many_before_a_comma_between_arms_is_an_error_at_each() {
-    let input = "x = match (s) { A => f(1)), _ => g() }\ny = 2\n";
+    let input = "x = match (s) { A => f(1))\n  , _ => g() }\ny = 2\n";
     let paren = at(input, "))", 0).start + 1;
+    let comma = at(input, ",", 0);
     let expected = [
         diag(
             Code::S022,
@@ -172,7 +175,7 @@ fn a_paren_too_many_before_a_comma_between_arms_is_an_error_at_each() {
         ),
         diag(
             Code::S071,
-            paren + 1..paren + 2,
+            comma,
             ",",
             "a comma can't stand between `match` arms: arms are items on lines",
             "Remove the `,` and put the next arm on a line of its own, or write `;` in its place.",
@@ -197,13 +200,7 @@ fn a_tag_that_lost_its_opening_bracket_in_an_arm_is_one_error() {
 
     // An arm's `if` with no `else` is a statement, whose block is what's missing.
     let input = "x = match (s) {\n  1 => if (b) p>a</p>\n  _ => 1\n}\ny = 2\n";
-    let expected = [diag(
-        Code::S020,
-        at(input, "p>", 0).start..at(input, "p>", 0).start + 1,
-        "p",
-        "expected `{`, found `p`",
-        "Add `{` here.",
-    )];
+    let expected = [missing(at(input, "(b)", 0).end, "`{`", "`p`")];
     let name = "arms_ifs_tag_without_its_opening_bracket";
     assert_arms(name, Entry::Body, input, 2, &expected);
 }

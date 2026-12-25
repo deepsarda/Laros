@@ -237,7 +237,7 @@ S156@110..115 "const": Laros has no `const`
     fix: Write `ref dom.HTMLDivElement box`, and `box` for `box.current`.
 S156@153..158 "const": Laros has no `const`
     fix: Write `derived … total = …`.
-S156@203..233 "const save = useCallback(() =>": Laros has no `const`
+S156@203..208 "const": Laros has no `const`
     fix: Write a function, like function void save() { … }.
 S156@273..283 "useContext": Laros has no `useContext`
     fix: Read it from a `store`, with `uses Theme` in the header.

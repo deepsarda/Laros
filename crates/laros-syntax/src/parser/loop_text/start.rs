@@ -13,31 +13,37 @@ use super::pieces::Tokens;
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct LoopStart {
     word: &'static str,
+    /// Where the word stands, whichever is written there.
+    at: TextRange,
     /// Its block shows markup, so its items need keys (Language specification → Statements → for,
     /// rule 3).
     shows: bool,
     /// The word is another language's: its own error stands for whatever is wrong in the header.
     said: bool,
-    /// The `@for` whose header has no parentheses. The one error is there.
-    without_parens: Option<TextRange>,
+    /// Its header has no parentheses. The one error is at the word.
+    without_parens: bool,
 }
 
 impl LoopStart {
-    /// The `@for` of markup.
-    pub(crate) const MARKUP: Self = Self {
-        word: "@for",
-        shows: true,
-        said: false,
-        without_parens: None,
-    };
+    /// The `@for` of markup, whose word stands `at`.
+    pub(crate) const fn markup(at: TextRange) -> Self {
+        Self {
+            word: "@for",
+            at,
+            shows: true,
+            said: false,
+            without_parens: false,
+        }
+    }
 
-    /// The `for` of code, whose block `shows` markup or doesn't.
-    pub(crate) const fn code(shows: bool) -> Self {
+    /// The `for` of code, whose word stands `at` and whose block `shows` markup or doesn't.
+    pub(crate) const fn code(at: TextRange, shows: bool) -> Self {
         Self {
             word: "for",
+            at,
             shows,
             said: false,
-            without_parens: None,
+            without_parens: false,
         }
     }
 
@@ -49,11 +55,11 @@ impl LoopStart {
         }
     }
 
-    /// The loop of the `@for` at `keyword`, whose header has no parentheses.
-    pub(crate) const fn without_parens_after(keyword: TextRange) -> Self {
+    /// The same loop, when its header has no parentheses.
+    pub(crate) const fn without_parens(self) -> Self {
         Self {
-            without_parens: Some(keyword),
-            ..Self::MARKUP
+            without_parens: true,
+            ..self
         }
     }
 
@@ -70,13 +76,18 @@ impl LoopStart {
     }
 
     /// The `@for` whose header has no parentheses.
-    pub(crate) const fn lacks_parens(self) -> Option<TextRange> {
-        self.without_parens
+    pub(crate) fn lacks_parens(self) -> Option<TextRange> {
+        self.without_parens.then_some(self.at)
+    }
+
+    /// The loop from its word to the end of its `header`, as an error quotes it.
+    pub(crate) fn up_to(self, header: TextRange) -> TextRange {
+        self.at.cover(header)
     }
 
     /// The advice to write `line` for the loop.
     pub(crate) fn write(self, line: String) -> Arg {
-        let advice = if self.without_parens.is_some() {
+        let advice = if self.without_parens {
             NoteId::WriteIt
         } else {
             NoteId::WriteInstead
@@ -96,11 +107,7 @@ impl LoopStart {
     }
 
     fn with_header(self, header: &str) -> String {
-        let block = if self.without_parens.is_some() {
-            "{"
-        } else {
-            "{ … }"
-        };
+        let block = if self.without_parens { "{" } else { "{ … }" };
         format!("{} ({header}) {block}", self.word)
     }
 
@@ -130,7 +137,7 @@ impl LoopStart {
 
     /// The loop to write where the person's own tells nothing: the spec's.
     pub(crate) fn example(self) -> String {
-        if self.without_parens.is_some() {
+        if self.without_parens {
             self.with_header("T x of xs; key x.id")
         } else {
             self.line_over("todos")

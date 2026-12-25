@@ -6,7 +6,7 @@ use std::sync::Arc;
 use laros_base::{BadUtf8, TextRange};
 use laros_diagnostics::{
     Anchor, Arg, BodyPart, BodyRef, Code, CommandKind, Diagnostic, Locate, PlacedDiagnostic,
-    place_all,
+    one_per_line, place_all,
 };
 use laros_hir::{
     Body, BodyResolution, BodySourceMap, ItemKind, ProjectModules, calls_of_statements,
@@ -15,9 +15,10 @@ use laros_hir::{
 
 use crate::Db;
 use crate::inputs::{ItemId, SourceFile};
-use crate::laros_file::{self as laros, laros_files};
+use crate::laros_file::{self as laros, LarosFile, laros_files};
 use crate::locate::DbLocate;
 
+use super::files::line_map;
 use super::hir::{
     body, body_resolution, body_source_map, file_items, file_scope, signature_body,
     signature_body_source_map, signature_resolution,
@@ -29,7 +30,8 @@ use super::syntax::{file_kind, parse, validate};
 /// (`S001`), `file_kind`, `validate` (lexer, parser and structural checks), `file_scope`, then
 /// each declaration's `body` (`S030`), `body_resolution` and `signature_resolution`.
 ///
-/// No error stands in [the head of a lambda](heads_of_replaced_lambdas) that goes with another one.
+/// One in [the head of a lambda](heads_of_replaced_lambdas) that goes with its call
+/// [repeats](Diagnostic::repeats) the call's.
 ///
 /// Each stage's anchors name their nodes by id, so this list backdates across edits that move
 /// code without changing it; [`crate::DbLocate`] places them when they're printed.
@@ -100,14 +102,16 @@ pub(crate) fn front_end_diagnostics(db: &dyn Db, file: SourceFile) -> Arc<[Diagn
             let range = locate.range(&error.anchor);
             range.is_some_and(|range| heads.iter().any(|head| head.contains_range(range)))
         };
-        out.retain(|error| !is_in_one(error));
+        for error in &mut out {
+            error.repeats |= is_in_one(error);
+        }
     }
     out.into()
 }
 
 /// Where the lambdas in `file` that are given to a call which a statement stands for have what
-/// stands before their bodies ([`calls_of_statements`]). The error about the call covers that, so it
-/// has none of its own. In a file with no such call, nothing here reads where code stands.
+/// stands before their bodies ([`calls_of_statements`]). The error about the call covers that. In a file
+/// with no such call, nothing here reads where code stands.
 fn heads_of_replaced_lambdas(db: &dyn Db, file: SourceFile) -> Vec<TextRange> {
     let mut heads = Vec::new();
     let mut add =
@@ -166,12 +170,21 @@ fn push_body_diagnostics(
 #[must_use]
 pub fn placed_diagnostics(db: &dyn Db, command: CommandKind) -> Vec<PlacedDiagnostic> {
     let all: Vec<Diagnostic> = laros_files(db)
-        .flat_map(|file| {
-            laros::front_end_diagnostics(db, file)
-                .iter()
-                .cloned()
-                .collect::<Vec<_>>()
-        })
+        .flat_map(|file| shown_diagnostics(db, file))
         .collect();
     place_all(&all, &DbLocate::new(db), command)
+}
+
+/// The front-end diagnostics of `file` that people see, of [all it has](laros::front_end_diagnostics):
+/// [one for a line](one_per_line). It reads where code stands, so it's no query: only what shows errors
+/// asks for it.
+#[must_use]
+pub fn shown_diagnostics(db: &dyn Db, file: LarosFile) -> Vec<Diagnostic> {
+    let found = laros::front_end_diagnostics(db, file);
+    if found.is_empty() {
+        return Vec::new();
+    }
+    let locate = DbLocate::new(db);
+    let lines = line_map(db, file.source());
+    one_per_line(found.to_vec(), |error| locate.range(&error.anchor), &lines)
 }

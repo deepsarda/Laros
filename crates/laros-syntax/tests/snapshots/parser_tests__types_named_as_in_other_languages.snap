@@ -2,14 +2,23 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (263 bytes, trailing-lf) ===
-function void f(int[] a, b: int, c: Array<int>, const int d, int?? e) { }
-function void g(float | null a, b?: bool, c: Array<Array<Boolean>>, String[] d) { }
-function void h(Map<string, int>[] a, List<Number[]> b, const Array<String> c) { }
+=== SOURCE (281 bytes, trailing-lf) ===
+function void f(int[] a,
+  b: int,
+  c: Array<int>,
+  const int d,
+  int?? e) { }
+function void g(float | null a,
+  b?: bool,
+  c: Array<Array<Boolean>>,
+  String[] d) { }
+function void h(Map<string, int>[] a,
+  List<Number[]> b,
+  const Array<String> c) { }
 record R { string s }
 === OUTPUT ===
-SOURCE_FILE@0..263
-  FUNCTION_DECL@0..73
+SOURCE_FILE@0..281
+  FUNCTION_DECL@0..81
     KW_FUNCTION@0..8 "function"
     WHITESPACE@8..9 " "
     NAME_TYPE@9..13
@@ -17,7 +26,7 @@ SOURCE_FILE@0..263
     WHITESPACE@13..14 " "
     NAME_DEF@14..15
       NAME@14..15 "f"
-    PARAM_LIST@15..69
+    PARAM_LIST@15..77
       L_PAREN@15..16 "("
       PARAM@16..23
         ERROR@16..21
@@ -29,238 +38,247 @@ SOURCE_FILE@0..263
         NAME_DEF@22..23
           NAME@22..23 "a"
       COMMA@23..24 ","
-      WHITESPACE@24..25 " "
-      PARAM@25..31
-        NAME_DEF@25..26
-          NAME@25..26 "b"
-        ERROR@26..27
-          COLON@26..27 ":"
-        WHITESPACE@27..28 " "
-        ERROR@28..31
-          NAME_TYPE@28..31
-            NAME@28..31 "int"
-      COMMA@31..32 ","
-      WHITESPACE@32..33 " "
-      PARAM@33..46
-        NAME_DEF@33..34
-          NAME@33..34 "c"
-        ERROR@34..35
-          COLON@34..35 ":"
-        WHITESPACE@35..36 " "
-        ERROR@36..46
-          NAME@36..41 "Array"
-          LT@41..42 "<"
-          NAME_TYPE@42..45
-            NAME@42..45 "int"
-          GT@45..46 ">"
-      COMMA@46..47 ","
-      WHITESPACE@47..48 " "
-      PARAM@48..59
-        ERROR@48..53
-          NAME@48..53 "const"
-        WHITESPACE@53..54 " "
-        ERROR@54..57
-          NAME_TYPE@54..57
-            NAME@54..57 "int"
-        WHITESPACE@57..58 " "
-        NAME_DEF@58..59
-          NAME@58..59 "d"
-      COMMA@59..60 ","
-      WHITESPACE@60..61 " "
-      PARAM@61..68
-        ERROR@61..66
-          NULLABLE_TYPE@61..66
-            NAME_TYPE@61..64
-              NAME@61..64 "int"
-            ERROR@64..66
-              QUESTION_QUESTION@64..66 "??"
-        WHITESPACE@66..67 " "
-        NAME_DEF@67..68
-          NAME@67..68 "e"
-      R_PAREN@68..69 ")"
-    WHITESPACE@69..70 " "
-    BLOCK@70..73
-      L_BRACE@70..71 "{"
-      WHITESPACE@71..72 " "
-      R_BRACE@72..73 "}"
-  NEWLINE@73..74 "\n"
-  FUNCTION_DECL@74..157
-    KW_FUNCTION@74..82 "function"
-    WHITESPACE@82..83 " "
-    NAME_TYPE@83..87
-      KW_VOID@83..87 "void"
-    WHITESPACE@87..88 " "
-    NAME_DEF@88..89
-      NAME@88..89 "g"
-    PARAM_LIST@89..153
-      L_PAREN@89..90 "("
-      PARAM@90..104
-        ERROR@90..102
-          NAME_TYPE@90..95
-            NAME@90..95 "float"
-          WHITESPACE@95..96 " "
-          PIPE@96..97 "|"
-          WHITESPACE@97..98 " "
-          KW_NULL@98..102 "null"
-        WHITESPACE@102..103 " "
-        NAME_DEF@103..104
-          NAME@103..104 "a"
-      COMMA@104..105 ","
-      WHITESPACE@105..106 " "
-      PARAM@106..114
-        NAME_DEF@106..107
-          NAME@106..107 "b"
-        ERROR@107..109
-          QUESTION@107..108 "?"
-          COLON@108..109 ":"
-        WHITESPACE@109..110 " "
-        ERROR@110..114
-          NAME_TYPE@110..114
-            NAME@110..114 "bool"
-      COMMA@114..115 ","
-      WHITESPACE@115..116 " "
-      PARAM@116..140
+      NEWLINE@24..25 "\n"
+      WHITESPACE@25..27 "  "
+      PARAM@27..33
+        NAME_DEF@27..28
+          NAME@27..28 "b"
+        ERROR@28..29
+          COLON@28..29 ":"
+        WHITESPACE@29..30 " "
+        ERROR@30..33
+          NAME_TYPE@30..33
+            NAME@30..33 "int"
+      COMMA@33..34 ","
+      NEWLINE@34..35 "\n"
+      WHITESPACE@35..37 "  "
+      PARAM@37..50
+        NAME_DEF@37..38
+          NAME@37..38 "c"
+        ERROR@38..39
+          COLON@38..39 ":"
+        WHITESPACE@39..40 " "
+        ERROR@40..50
+          NAME@40..45 "Array"
+          LT@45..46 "<"
+          NAME_TYPE@46..49
+            NAME@46..49 "int"
+          GT@49..50 ">"
+      COMMA@50..51 ","
+      NEWLINE@51..52 "\n"
+      WHITESPACE@52..54 "  "
+      PARAM@54..65
+        ERROR@54..59
+          NAME@54..59 "const"
+        WHITESPACE@59..60 " "
+        ERROR@60..63
+          NAME_TYPE@60..63
+            NAME@60..63 "int"
+        WHITESPACE@63..64 " "
+        NAME_DEF@64..65
+          NAME@64..65 "d"
+      COMMA@65..66 ","
+      NEWLINE@66..67 "\n"
+      WHITESPACE@67..69 "  "
+      PARAM@69..76
+        ERROR@69..74
+          NULLABLE_TYPE@69..74
+            NAME_TYPE@69..72
+              NAME@69..72 "int"
+            ERROR@72..74
+              QUESTION_QUESTION@72..74 "??"
+        WHITESPACE@74..75 " "
+        NAME_DEF@75..76
+          NAME@75..76 "e"
+      R_PAREN@76..77 ")"
+    WHITESPACE@77..78 " "
+    BLOCK@78..81
+      L_BRACE@78..79 "{"
+      WHITESPACE@79..80 " "
+      R_BRACE@80..81 "}"
+  NEWLINE@81..82 "\n"
+  FUNCTION_DECL@82..171
+    KW_FUNCTION@82..90 "function"
+    WHITESPACE@90..91 " "
+    NAME_TYPE@91..95
+      KW_VOID@91..95 "void"
+    WHITESPACE@95..96 " "
+    NAME_DEF@96..97
+      NAME@96..97 "g"
+    PARAM_LIST@97..167
+      L_PAREN@97..98 "("
+      PARAM@98..112
+        ERROR@98..110
+          NAME_TYPE@98..103
+            NAME@98..103 "float"
+          WHITESPACE@103..104 " "
+          PIPE@104..105 "|"
+          WHITESPACE@105..106 " "
+          KW_NULL@106..110 "null"
+        WHITESPACE@110..111 " "
+        NAME_DEF@111..112
+          NAME@111..112 "a"
+      COMMA@112..113 ","
+      NEWLINE@113..114 "\n"
+      WHITESPACE@114..116 "  "
+      PARAM@116..124
         NAME_DEF@116..117
-          NAME@116..117 "c"
-        ERROR@117..118
-          COLON@117..118 ":"
-        WHITESPACE@118..119 " "
-        ERROR@119..140
-          NAME_TYPE@119..140
-            NAME@119..124 "Array"
-            TYPE_ARG_LIST@124..140
-              LT@124..125 "<"
-              NAME_TYPE@125..139
-                NAME@125..130 "Array"
-                TYPE_ARG_LIST@130..139
-                  LT@130..131 "<"
-                  NAME_TYPE@131..138
-                    NAME@131..138 "Boolean"
-                  GT@138..139 ">"
-              GT@139..140 ">"
-      COMMA@140..141 ","
-      WHITESPACE@141..142 " "
-      PARAM@142..152
-        ERROR@142..150
-          NAME_TYPE@142..148
-            NAME@142..148 "String"
-          L_BRACKET@148..149 "["
-          R_BRACKET@149..150 "]"
-        WHITESPACE@150..151 " "
-        NAME_DEF@151..152
-          NAME@151..152 "d"
-      R_PAREN@152..153 ")"
-    WHITESPACE@153..154 " "
-    BLOCK@154..157
-      L_BRACE@154..155 "{"
-      WHITESPACE@155..156 " "
-      R_BRACE@156..157 "}"
-  NEWLINE@157..158 "\n"
-  FUNCTION_DECL@158..240
-    KW_FUNCTION@158..166 "function"
-    WHITESPACE@166..167 " "
-    NAME_TYPE@167..171
-      KW_VOID@167..171 "void"
-    WHITESPACE@171..172 " "
-    NAME_DEF@172..173
-      NAME@172..173 "h"
-    PARAM_LIST@173..236
-      L_PAREN@173..174 "("
-      PARAM@174..194
-        ERROR@174..192
-          NAME@174..177 "Map"
-          LT@177..178 "<"
-          NAME_TYPE@178..184
-            KW_STRING@178..184 "string"
-          COMMA@184..185 ","
-          WHITESPACE@185..186 " "
-          NAME_TYPE@186..189
-            NAME@186..189 "int"
-          GT@189..190 ">"
-          L_BRACKET@190..191 "["
-          R_BRACKET@191..192 "]"
-        WHITESPACE@192..193 " "
-        NAME_DEF@193..194
-          NAME@193..194 "a"
-      COMMA@194..195 ","
-      WHITESPACE@195..196 " "
-      PARAM@196..212
-        NAME_TYPE@196..210
-          NAME@196..200 "List"
-          TYPE_ARG_LIST@200..210
-            LT@200..201 "<"
-            ERROR@201..209
-              NAME_TYPE@201..207
-                NAME@201..207 "Number"
-              L_BRACKET@207..208 "["
-              R_BRACKET@208..209 "]"
-            GT@209..210 ">"
-        WHITESPACE@210..211 " "
-        NAME_DEF@211..212
-          NAME@211..212 "b"
-      COMMA@212..213 ","
-      WHITESPACE@213..214 " "
-      PARAM@214..235
-        ERROR@214..219
-          NAME@214..219 "const"
-        WHITESPACE@219..220 " "
-        ERROR@220..233
-          NAME_TYPE@220..233
-            NAME@220..225 "Array"
-            TYPE_ARG_LIST@225..233
-              LT@225..226 "<"
-              NAME_TYPE@226..232
-                NAME@226..232 "String"
-              GT@232..233 ">"
-        WHITESPACE@233..234 " "
-        NAME_DEF@234..235
-          NAME@234..235 "c"
-      R_PAREN@235..236 ")"
-    WHITESPACE@236..237 " "
-    BLOCK@237..240
-      L_BRACE@237..238 "{"
-      WHITESPACE@238..239 " "
-      R_BRACE@239..240 "}"
-  NEWLINE@240..241 "\n"
-  RECORD_DECL@241..262
-    NAME@241..247 "record"
-    WHITESPACE@247..248 " "
-    NAME_DEF@248..249
-      NAME@248..249 "R"
-    WHITESPACE@249..250 " "
-    L_BRACE@250..251 "{"
-    WHITESPACE@251..252 " "
-    FIELD_DECL@252..260
-      NAME_TYPE@252..258
-        KW_STRING@252..258 "string"
-      WHITESPACE@258..259 " "
-      NAME_DEF@259..260
-        NAME@259..260 "s"
-    WHITESPACE@260..261 " "
-    R_BRACE@261..262 "}"
-  NEWLINE@262..263 "\n"
+          NAME@116..117 "b"
+        ERROR@117..119
+          QUESTION@117..118 "?"
+          COLON@118..119 ":"
+        WHITESPACE@119..120 " "
+        ERROR@120..124
+          NAME_TYPE@120..124
+            NAME@120..124 "bool"
+      COMMA@124..125 ","
+      NEWLINE@125..126 "\n"
+      WHITESPACE@126..128 "  "
+      PARAM@128..152
+        NAME_DEF@128..129
+          NAME@128..129 "c"
+        ERROR@129..130
+          COLON@129..130 ":"
+        WHITESPACE@130..131 " "
+        ERROR@131..152
+          NAME_TYPE@131..152
+            NAME@131..136 "Array"
+            TYPE_ARG_LIST@136..152
+              LT@136..137 "<"
+              NAME_TYPE@137..151
+                NAME@137..142 "Array"
+                TYPE_ARG_LIST@142..151
+                  LT@142..143 "<"
+                  NAME_TYPE@143..150
+                    NAME@143..150 "Boolean"
+                  GT@150..151 ">"
+              GT@151..152 ">"
+      COMMA@152..153 ","
+      NEWLINE@153..154 "\n"
+      WHITESPACE@154..156 "  "
+      PARAM@156..166
+        ERROR@156..164
+          NAME_TYPE@156..162
+            NAME@156..162 "String"
+          L_BRACKET@162..163 "["
+          R_BRACKET@163..164 "]"
+        WHITESPACE@164..165 " "
+        NAME_DEF@165..166
+          NAME@165..166 "d"
+      R_PAREN@166..167 ")"
+    WHITESPACE@167..168 " "
+    BLOCK@168..171
+      L_BRACE@168..169 "{"
+      WHITESPACE@169..170 " "
+      R_BRACE@170..171 "}"
+  NEWLINE@171..172 "\n"
+  FUNCTION_DECL@172..258
+    KW_FUNCTION@172..180 "function"
+    WHITESPACE@180..181 " "
+    NAME_TYPE@181..185
+      KW_VOID@181..185 "void"
+    WHITESPACE@185..186 " "
+    NAME_DEF@186..187
+      NAME@186..187 "h"
+    PARAM_LIST@187..254
+      L_PAREN@187..188 "("
+      PARAM@188..208
+        ERROR@188..206
+          NAME@188..191 "Map"
+          LT@191..192 "<"
+          NAME_TYPE@192..198
+            KW_STRING@192..198 "string"
+          COMMA@198..199 ","
+          WHITESPACE@199..200 " "
+          NAME_TYPE@200..203
+            NAME@200..203 "int"
+          GT@203..204 ">"
+          L_BRACKET@204..205 "["
+          R_BRACKET@205..206 "]"
+        WHITESPACE@206..207 " "
+        NAME_DEF@207..208
+          NAME@207..208 "a"
+      COMMA@208..209 ","
+      NEWLINE@209..210 "\n"
+      WHITESPACE@210..212 "  "
+      PARAM@212..228
+        NAME_TYPE@212..226
+          NAME@212..216 "List"
+          TYPE_ARG_LIST@216..226
+            LT@216..217 "<"
+            ERROR@217..225
+              NAME_TYPE@217..223
+                NAME@217..223 "Number"
+              L_BRACKET@223..224 "["
+              R_BRACKET@224..225 "]"
+            GT@225..226 ">"
+        WHITESPACE@226..227 " "
+        NAME_DEF@227..228
+          NAME@227..228 "b"
+      COMMA@228..229 ","
+      NEWLINE@229..230 "\n"
+      WHITESPACE@230..232 "  "
+      PARAM@232..253
+        ERROR@232..237
+          NAME@232..237 "const"
+        WHITESPACE@237..238 " "
+        ERROR@238..251
+          NAME_TYPE@238..251
+            NAME@238..243 "Array"
+            TYPE_ARG_LIST@243..251
+              LT@243..244 "<"
+              NAME_TYPE@244..250
+                NAME@244..250 "String"
+              GT@250..251 ">"
+        WHITESPACE@251..252 " "
+        NAME_DEF@252..253
+          NAME@252..253 "c"
+      R_PAREN@253..254 ")"
+    WHITESPACE@254..255 " "
+    BLOCK@255..258
+      L_BRACE@255..256 "{"
+      WHITESPACE@256..257 " "
+      R_BRACE@257..258 "}"
+  NEWLINE@258..259 "\n"
+  RECORD_DECL@259..280
+    NAME@259..265 "record"
+    WHITESPACE@265..266 " "
+    NAME_DEF@266..267
+      NAME@266..267 "R"
+    WHITESPACE@267..268 " "
+    L_BRACE@268..269 "{"
+    WHITESPACE@269..270 " "
+    FIELD_DECL@270..278
+      NAME_TYPE@270..276
+        KW_STRING@270..276 "string"
+      WHITESPACE@276..277 " "
+      NAME_DEF@277..278
+        NAME@277..278 "s"
+    WHITESPACE@278..279 " "
+    R_BRACE@279..280 "}"
+  NEWLINE@280..281 "\n"
 === DIAGNOSTICS ===
 S152@16..21 "int[]": `int[]` is how TypeScript writes this type
     fix: Write `List<number>`.
-S104@25..31 "b: int": `b: int` is in TypeScript's order: in Laros the type comes first
+S104@27..33 "b: int": `b: int` is in TypeScript's order: in Laros the type comes first
     fix: Write `number b`.
-S104@33..46 "c: Array<int>": `c: Array<int>` is in TypeScript's order: in Laros the type comes first
+S104@37..50 "c: Array<int>": `c: Array<int>` is in TypeScript's order: in Laros the type comes first
     fix: Write `List<number> c`.
-S156@48..53 "const": Laros has no `const`
+S156@54..59 "const": Laros has no `const`
     fix: Write a type, like number d.
-S105@64..66 "??": `int??` has a `?` too many: a type takes one
+S105@72..74 "??": `int??` has a `?` too many: a type takes one
     fix: Write `number?`.
-S152@90..102 "float | null": `float | null` is how TypeScript writes this type
+S152@98..110 "float | null": `float | null` is how TypeScript writes this type
     fix: Write `number?`.
-S104@106..114 "b?: bool": `b?: bool` is in TypeScript's order: in Laros the type comes first
+S104@116..124 "b?: bool": `b?: bool` is in TypeScript's order: in Laros the type comes first
     fix: Write `boolean? b`.
-S104@116..140 "c: Array<Array<Boolean>>": `c: Array<Array<Boolean>>` is in TypeScript's order: in Laros the type comes first
+S104@128..152 "c: Array<Array<Boolean>>": `c: Array<Array<Boolean>>` is in TypeScript's order: in Laros the type comes first
     fix: Write `List<List<boolean>> c`.
-S152@142..150 "String[]": `String[]` is how TypeScript writes this type
+S152@156..164 "String[]": `String[]` is how TypeScript writes this type
     fix: Write `List<string>`.
-S152@174..192 "Map<string, int>[]": `Map<string, int>[]` is how TypeScript writes this type
+S152@188..206 "Map<string, int>[]": `Map<string, int>[]` is how TypeScript writes this type
     fix: Write `List<Map<string, number>>`.
-S152@201..209 "Number[]": `Number[]` is how TypeScript writes this type
+S152@217..225 "Number[]": `Number[]` is how TypeScript writes this type
     fix: Write `List<number>`.
-S156@214..219 "const": Laros has no `const`
+S156@232..237 "const": Laros has no `const`
     fix: Write a type, like List<string> c.

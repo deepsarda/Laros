@@ -5,7 +5,7 @@
 
 use laros_diagnostics::Code;
 
-use super::{missing, missing_at_the_end};
+use super::{missing_at_the_end, missing_before};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at the `nth` `found`, which stands where the `=` of `union` goes.
@@ -33,9 +33,9 @@ fn members_with_no_equals_before_them_are_one_error_and_stay_members() {
         Entry::File,
         input,
         &[
-            missing(input, "`=`", "Circle", 0),
-            missing(input, "`=`", "Circle", 1),
-            missing(input, "`=`", "Small", 0),
+            missing_before(input, "`=`", "Circle", 0),
+            missing_before(input, "`=`", "Circle", 1),
+            missing_before(input, "`=`", "Small", 0),
         ],
     );
 }
@@ -87,14 +87,14 @@ fn members_joined_with_a_comma_or_two_bars_are_one_error_at_it() {
 
 /// The type of a value isn't a union's name, on its line or below it.
 #[test]
-fn a_union_of_types_with_no_name_is_one_error_at_the_first() {
+fn a_union_of_types_with_no_name_is_one_error_behind_its_word() {
     for (name, members) in [("one_type", "number"), ("two_types", "number | string")] {
         let input = format!("union\n  {members}\nrecord R {{ string s }}\n");
         assert_parse(
             &format!("nameless_union_of_{name}"),
             Entry::File,
             &input,
-            &[missing(&input, "a name", "number", 0)],
+            &[missing_before(&input, "a name", "number", 0)],
         );
     }
 }
@@ -106,7 +106,7 @@ fn a_member_of_a_package_with_no_name_after_its_dot_is_one_error_and_the_next_me
         "union_member_that_ends_in_a_dot",
         Entry::File,
         input,
-        &[missing(input, "a type name", "|", 0)],
+        &[missing_before(input, "a type name", "|", 0)],
     );
 }
 
@@ -163,7 +163,7 @@ fn a_cases_value_with_a_word_too_many_or_its_words_swapped_is_one_error() {
 #[test]
 fn numbers_as_a_unions_members_are_one_error_each_and_the_other_members_stay() {
     let input = concat!(
-        "union Size = 1 | 2\n",
+        "union Size = 1\n  | 2\n",
         "union Half = 1.5 | Whole\n",
         "record R { string s }\n",
     );

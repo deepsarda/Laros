@@ -1,7 +1,7 @@
 //! A `.` at a line's end, with a declaration or a statement on the line below. "A declaration below
-//! an unfinished one is kept whole, with its attributes, and where something other than a value is
-//! missing, the error is at the first token of what's below" (Compiler → 10. The front end → The
-//! parser → Recovery, item 3). A line that starts nothing of its own goes on from the `.`, since "a
+//! an unfinished one is kept whole, with its attributes" (Compiler → 10. The front end → The parser →
+//! Recovery, item 3), and the error is right behind the `.`, on its line (docs/errors.md → What an error
+//! looks like). A line that starts nothing of its own goes on from the `.`, since "a
 //! line break after any other token continues the statement" (Language specification → Lexical
 //! structure → Statements and line breaks, rule 1).
 
@@ -11,14 +11,20 @@ use laros_syntax::{SyntaxKind, SyntaxNode};
 use crate::reads_as::{assert_goes_on, outline};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
-/// The error at `found`, at its `nth` place in `input`.
-fn no_member(input: &str, found: &str, nth: usize) -> Diag {
+/// The error right behind `line`, which ends in a `.`.
+fn no_member(input: &str, line: &str) -> Diag {
+    nothing_behind(input, line, "a member name")
+}
+
+/// The error right behind `line`, at whose end `what` is missing.
+fn nothing_behind(input: &str, line: &str, what: &str) -> Diag {
+    let end = at(input, &format!("{line}\n"), 0).end - 1;
     diag(
         Code::S020,
-        at(input, found, nth),
-        found,
-        &format!("expected a member name, found `{found}`"),
-        "Add a member name here.",
+        end..end,
+        "",
+        &format!("expected {what}, found a line break"),
+        &format!("Add {what} here."),
     )
 }
 
@@ -27,29 +33,29 @@ fn nodes(node: &SyntaxNode) -> (Vec<String>, String) {
     (outline(node), node.text().to_string())
 }
 
-/// What a body's line can start with, and its first token.
-const STATEMENTS: [(&str, &str); 21] = [
-    ("number n = 1", "number"),
-    ("string? n = null", "string"),
-    ("Todo t = b", "Todo"),
-    ("Shop.Item t = b", "Shop"),
-    ("List<Todo> ts = []", "List"),
-    ("mut Todo t = b", "mut"),
-    ("derived number m = 1", "derived"),
-    ("source number m = b()", "source"),
-    ("url mut string? q", "url"),
-    ("local mut number m = 2", "local"),
-    ("ref Element e", "ref"),
-    ("mount Chart c = Chart(e) cleanup { c.end() }", "mount"),
-    ("effect { g() }", "effect"),
-    ("function void g() { h() }", "function"),
-    ("if (b) { g() }", "if"),
-    ("if (b) { g() } else { h() }", "if"),
-    ("for (Todo t of ts) { g() }", "for"),
-    ("while (b) { g() }", "while"),
-    ("match (t) {\n  B => 1\n}", "match"),
-    ("return b", "return"),
-    ("<p>x</p>", "<"),
+/// What a body's line can start with.
+const STATEMENTS: [&str; 21] = [
+    "number n = 1",
+    "string? n = null",
+    "Todo t = b",
+    "Shop.Item t = b",
+    "List<Todo> ts = []",
+    "mut Todo t = b",
+    "derived number m = 1",
+    "source number m = b()",
+    "url mut string? q",
+    "local mut number m = 2",
+    "ref Element e",
+    "mount Chart c = Chart(e) cleanup { c.end() }",
+    "effect { g() }",
+    "function void g() { h() }",
+    "if (b) { g() }",
+    "if (b) { g() } else { h() }",
+    "for (Todo t of ts) { g() }",
+    "while (b) { g() }",
+    "match (t) {\n  B => 1\n}",
+    "return b",
+    "<p>x</p>",
 ];
 
 #[test]
@@ -58,18 +64,12 @@ fn every_statement_below_a_dot_at_a_lines_end_stays() {
     for above in ["x = a.", "a.b().", "x = a?.", "f(a)."] {
         let written = check(Entry::Body, &format!("{above}z")).root();
         let written = written.first_child().expect("a statement").kind();
-        for (below, found) in STATEMENTS {
+        for below in STATEMENTS {
             let alone = check(Entry::Body, below);
             assert_eq!(alone.diags, [], "{below:?}");
             let input = format!("{above}\n{below}\nend()\n");
             let checked = check(Entry::Body, &input);
-            let expected = diag(
-                Code::S020,
-                above.len() + 1..above.len() + 1 + found.len(),
-                found,
-                &format!("expected a member name, found `{found}`"),
-                "Add a member name here.",
-            );
+            let expected = no_member(&input, above);
             let statements: Vec<_> = checked.root().children().collect();
             let alone = nodes(&alone.root().first_child().expect("a statement"));
             let stays = matches!(&statements[..], [first, second, _]
@@ -103,10 +103,10 @@ fn a_member_below_a_dot_at_a_lines_end_stays_in_its_store_record_and_literal() {
         Entry::File,
         input,
         &[
-            no_member(input, "function", 0),
-            no_member(input, "derived", 0),
-            no_member(input, "string", 2),
-            no_member(input, "Todo", 1),
+            no_member(input, "{\n  string a = b."),
+            no_member(input, "number n = b."),
+            no_member(input, "record R {\n  string a = b."),
+            no_member(input, "Todo d = b."),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::STORE_DECL), 1);
@@ -114,20 +114,12 @@ fn a_member_below_a_dot_at_a_lines_end_stays_in_its_store_record_and_literal() {
 
     // A union's member is a type, which a `.` goes on in too.
     let input = "union A = page.\nunion B = C | lib.\nrecord Below { string s }\n";
-    let no_type = |word: &str, nth: usize| {
-        diag(
-            Code::S020,
-            at(input, word, nth),
-            word,
-            &format!("expected a type name, found `{word}`"),
-            "Add a type name here.",
-        )
-    };
+    let no_type = |line| nothing_behind(input, line, "a type name");
     let checked = assert_parse(
         "dots_above_declarations_after_a_unions_members",
         Entry::File,
         input,
-        &[no_type("union", 1), no_type("record", 0)],
+        &[no_type("union A = page."), no_type("union B = C | lib.")],
     );
     assert_eq!(checked.count(SyntaxKind::UNION_DECL), 2);
 
@@ -136,7 +128,7 @@ fn a_member_below_a_dot_at_a_lines_end_stays_in_its_store_record_and_literal() {
         "a_dot_above_a_field_of_a_record_literal",
         Entry::Body,
         input,
-        &[no_member(input, "q", 0)],
+        &[no_member(input, "p: a.")],
     );
     assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 2);
 }

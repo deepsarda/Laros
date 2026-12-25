@@ -2,17 +2,18 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (107 bytes, trailing-lf) ===
+=== SOURCE (109 bytes, trailing-lf) ===
 x = a in
 y = a and
 return y
 if (a.b not in) { g() }
-x = [a ===, b <>]
+x = [a ===,
+  b <>]
 x = a ?:
 Todo t = b as
 x = c or || d
 === OUTPUT ===
-SOURCE_FILE@0..107
+SOURCE_FILE@0..109
   ASSIGN_STMT@0..8
     PATH_EXPR@0..1
       NAME@0..1 "x"
@@ -75,13 +76,13 @@ SOURCE_FILE@0..107
       WHITESPACE@49..50 " "
       R_BRACE@50..51 "}"
   NEWLINE@51..52 "\n"
-  ASSIGN_STMT@52..69
+  ASSIGN_STMT@52..71
     PATH_EXPR@52..53
       NAME@52..53 "x"
     WHITESPACE@53..54 " "
     EQ@54..55 "="
     WHITESPACE@55..56 " "
-    LIST_EXPR@56..69
+    LIST_EXPR@56..71
       L_BRACKET@56..57 "["
       BIN_EXPR@57..62
         PATH_EXPR@57..58
@@ -89,59 +90,60 @@ SOURCE_FILE@0..107
         WHITESPACE@58..59 " "
         EQ_EQ@59..62 "==="
       COMMA@62..63 ","
-      WHITESPACE@63..64 " "
-      BIN_EXPR@64..68
-        PATH_EXPR@64..65
-          NAME@64..65 "b"
-        WHITESPACE@65..66 " "
-        BANG_EQ@66..68 "<>"
-      R_BRACKET@68..69 "]"
-  NEWLINE@69..70 "\n"
-  ASSIGN_STMT@70..78
-    PATH_EXPR@70..71
-      NAME@70..71 "x"
-    WHITESPACE@71..72 " "
-    EQ@72..73 "="
+      NEWLINE@63..64 "\n"
+      WHITESPACE@64..66 "  "
+      BIN_EXPR@66..70
+        PATH_EXPR@66..67
+          NAME@66..67 "b"
+        WHITESPACE@67..68 " "
+        BANG_EQ@68..70 "<>"
+      R_BRACKET@70..71 "]"
+  NEWLINE@71..72 "\n"
+  ASSIGN_STMT@72..80
+    PATH_EXPR@72..73
+      NAME@72..73 "x"
     WHITESPACE@73..74 " "
-    BIN_EXPR@74..78
-      PATH_EXPR@74..75
-        NAME@74..75 "a"
-      WHITESPACE@75..76 " "
-      QUESTION_QUESTION@76..78 "?:"
-  NEWLINE@78..79 "\n"
-  VALUE_DECL@79..92
-    NAME_TYPE@79..83
-      NAME@79..83 "Todo"
-    WHITESPACE@83..84 " "
-    NAME_DEF@84..85
-      NAME@84..85 "t"
+    EQ@74..75 "="
+    WHITESPACE@75..76 " "
+    BIN_EXPR@76..80
+      PATH_EXPR@76..77
+        NAME@76..77 "a"
+      WHITESPACE@77..78 " "
+      QUESTION_QUESTION@78..80 "?:"
+  NEWLINE@80..81 "\n"
+  VALUE_DECL@81..94
+    NAME_TYPE@81..85
+      NAME@81..85 "Todo"
     WHITESPACE@85..86 " "
-    EQ@86..87 "="
+    NAME_DEF@86..87
+      NAME@86..87 "t"
     WHITESPACE@87..88 " "
-    ERROR@88..92
-      PATH_EXPR@88..89
-        NAME@88..89 "b"
-      WHITESPACE@89..90 " "
-      NAME@90..92 "as"
-  NEWLINE@92..93 "\n"
-  ASSIGN_STMT@93..106
-    PATH_EXPR@93..94
-      NAME@93..94 "x"
-    WHITESPACE@94..95 " "
-    EQ@95..96 "="
+    EQ@88..89 "="
+    WHITESPACE@89..90 " "
+    ERROR@90..94
+      PATH_EXPR@90..91
+        NAME@90..91 "b"
+      WHITESPACE@91..92 " "
+      NAME@92..94 "as"
+  NEWLINE@94..95 "\n"
+  ASSIGN_STMT@95..108
+    PATH_EXPR@95..96
+      NAME@95..96 "x"
     WHITESPACE@96..97 " "
-    BIN_EXPR@97..106
-      PATH_EXPR@97..98
-        NAME@97..98 "c"
-      WHITESPACE@98..99 " "
-      PIPE_PIPE@99..101 "or"
-      WHITESPACE@101..102 " "
-      ERROR@102..106
-        PIPE_PIPE@102..104 "||"
-        WHITESPACE@104..105 " "
-        PATH_EXPR@105..106
-          NAME@105..106 "d"
-  NEWLINE@106..107 "\n"
+    EQ@97..98 "="
+    WHITESPACE@98..99 " "
+    BIN_EXPR@99..108
+      PATH_EXPR@99..100
+        NAME@99..100 "c"
+      WHITESPACE@100..101 " "
+      PIPE_PIPE@101..103 "or"
+      WHITESPACE@103..104 " "
+      ERROR@104..108
+        PIPE_PIPE@104..106 "||"
+        WHITESPACE@106..107 " "
+        PATH_EXPR@107..108
+          NAME@107..108 "d"
+  NEWLINE@108..109 "\n"
 === DIAGNOSTICS ===
 S149@6..8 "in": Laros has no `in`
     fix: Write ….has(a). In a text, write ….includes(a).
@@ -153,14 +155,14 @@ S149@36..42 "not in": Laros has no `not in`
 S014@59..62 "===": `===` is JavaScript's. Laros's `==` always compares values
     fix: Write a == ….
     safe: "=="
-S149@66..68 "<>": Laros has no `<>`
+S149@68..70 "<>": Laros has no `<>`
     fix: Write `!=` instead.
     safe: "!="
-S149@76..78 "?:": Laros has no `?:`
+S149@78..80 "?:": Laros has no `?:`
     fix: Write `??` instead.
     safe: "??"
-S149@90..92 "as": Laros has no `as`
+S149@92..94 "as": Laros has no `as`
     fix: Remove `as` where the value has that type. To test whether it does, use `is` or `match`.
-S149@99..101 "or": Laros has no `or`
+S149@101..103 "or": Laros has no `or`
     fix: Write `||` instead.
     safe: "||"

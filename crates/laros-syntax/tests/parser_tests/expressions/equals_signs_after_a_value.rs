@@ -7,6 +7,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use super::first_of_each_line;
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
@@ -347,7 +348,7 @@ fn an_equals_sign_after_a_member_in_braces_has_an_edit_only_beside_another_entry
 }
 
 /// `**` in either side is a mistake of its own, and the advice for the `=` has Laros's form of it: the
-/// two errors would undo each other's advice otherwise.
+/// two errors would undo each other's advice otherwise. On one line, the first of the two shows.
 #[test]
 fn a_mistake_in_either_side_of_the_equals_sign_is_still_an_error() {
     let no_power = |input: &str| {
@@ -370,17 +371,26 @@ fn a_mistake_in_either_side_of_the_equals_sign_is_still_an_error() {
         (Value, "return (§)\n", "a", "f(c ** 2)"),
     ] {
         let start = text.find('§').expect("a place for the `=`");
-        let input = text.replace('§', &format!("{left} = {right}"));
         let [told_left, told_right] =
             [left, right].map(|side| side.replace("c ** 2", "math.pow(c, 2)"));
-        let equals = start + left.len() + 1;
-        let equals_sign = Diag {
-            at: equals..equals + 1,
-            ..no_assignment(meant, start, &told_left, "=", &told_right)
+        // The line ends between the `=` and the side with the `**`.
+        let over_lines = if left.contains("**") {
+            format!("{left}\n= {right}")
+        } else {
+            format!("{left} =\n{right}")
         };
-        let mut expected = [equals_sign, no_power(&input)];
-        expected.sort_by_key(|error| error.at.start);
-        assert_eq!(check(Entry::Body, &input).diags, expected, "{input:?}");
+        for assignment in [format!("{left} = {right}"), over_lines] {
+            let input = text.replace('§', &assignment);
+            let equals = start + left.len() + 1;
+            let equals_sign = Diag {
+                at: equals..equals + 1,
+                ..no_assignment(meant, start, &told_left, "=", &told_right)
+            };
+            let expected = first_of_each_line(&input, vec![equals_sign, no_power(&input)]);
+            let errors = if assignment.contains('\n') { 2 } else { 1 };
+            assert_eq!(expected.len(), errors, "{input:?}");
+            assert_eq!(check(Entry::Body, &input).diags, expected, "{input:?}");
+        }
     }
 }
 
@@ -400,14 +410,14 @@ fn a_chain_of_assignments_is_one_error_at_its_last_equals_sign() {
     );
 }
 
-/// Each `=` is a mistake of its own, as each `===` is.
+/// Each `=` is a mistake of its own, as each `===` is, and has its error on a line of its own.
 #[test]
 fn two_equals_signs_in_one_condition_call_record_or_map_are_an_error_each() {
     let input = concat!(
-        "if (a = 1 && b = 2) { c() }\n",
-        "f(a = 1, b = 2)\n",
-        "x = Todo { a = 1, b = 2 }\n",
-        "x = { \"a\" = 1, \"b\" = 2 }\n",
+        "if (a = 1 &&\n  b = 2) { c() }\n",
+        "f(a = 1,\n  b = 2)\n",
+        "x = Todo { a = 1,\n  b = 2 }\n",
+        "x = { \"a\" = 1,\n  \"b\" = 2 }\n",
         "z = 1\n",
     );
     let error = |meant, left: &str, right, nth| {
@@ -442,7 +452,9 @@ fn a_field_with_an_equals_sign_is_still_a_field() {
 #[test]
 fn the_trees_of_equals_signs_in_markup_and_in_a_functions_head() {
     let input = concat!(
-        "@if (a = 1) { <p>x</p> } else if (b && c = d) { <p>y</p> }\n",
+        "@if (a = 1) {\n",
+        "  <p>x</p>\n",
+        "} else if (b && c = d) { <p>y</p> }\n",
         "<Card on:pick=@{() => save(title = \"Tea\")}>@{e}</Card>\n",
         "<i>z</i>\n",
     );

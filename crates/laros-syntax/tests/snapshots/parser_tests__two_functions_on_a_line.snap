@@ -39,5 +39,5 @@ SOURCE_FILE@0..42
       R_BRACE@40..41 "}"
   NEWLINE@41..42 "\n"
 === DIAGNOSTICS ===
-S067@21..29 "function": `function void b() {}` starts another declaration on this line, and nothing ends the one before it: a line break or a `;` does
+S067@21..41 "function void b() {}": `function void b() {}` starts another declaration on this line, and nothing ends the one before it: a line break or a `;` does
     fix: Put `function void b() {}` on a line of its own, or write `;` before it.

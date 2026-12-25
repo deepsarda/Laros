@@ -53,5 +53,5 @@ SOURCE_FILE@0..32
         R_PAREN@30..31 ")"
   NEWLINE@31..32 "\n"
 === DIAGNOSTICS ===
-S159@8..18 "n in names": Laros has no `for n in names`
+S159@4..18 "for n in names": Laros has no `for n in names`
     fix: Write `for (string n of names) { … }` instead.

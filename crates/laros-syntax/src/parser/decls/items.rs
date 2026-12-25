@@ -2,7 +2,7 @@
 //! Declarations). Each returns its node's kind.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::parser::decls::body::Body;
@@ -130,7 +130,7 @@ fn refuse_extended(p: &mut Parser<'_>, name: &str) {
 pub(super) fn parse_field(p: &mut Parser<'_>) {
     if !(p.at(SyntaxKind::AT) || at_typed_name_start(p)) {
         if !skip_string_left_open(p) {
-            p.error_expected_here(note(NoteId::AField));
+            p.error_in_place_of(note(NoteId::AField));
         }
         return;
     }
@@ -152,20 +152,16 @@ pub(super) fn parse_field(p: &mut Parser<'_>) {
 
 pub(super) fn parse_impl_decl(p: &mut Parser<'_>) -> SyntaxKind {
     let mut header = Header::start(p);
-    let mut ctx = p.ctx();
     if at_type_params(p) {
         // `impl<T> Page<T> where T is Eq`: the `<T>` and the clause after the type are the same
         // mistake, reported here.
         refuse_type_params(p, NoteId::AnImpl, Some(NoteId::WriteAGenericFunction));
-        ctx = ctx.quiet();
         header.part(false);
     }
-    p.with_ctx(ctx, |p| {
+    parse_type_name(p, NameAlone::InAnImpl);
+    if p.eat(SyntaxKind::KW_FOR) {
         parse_type_name(p, NameAlone::InAnImpl);
-        if p.eat(SyntaxKind::KW_FOR) {
-            parse_type_name(p, NameAlone::InAnImpl);
-        }
-    });
+    }
     header.body(p, Body::Functions, Lacks::Brace);
     SyntaxKind::IMPL_DECL
 }
@@ -245,8 +241,10 @@ pub(super) fn parse_test_decl(p: &mut Parser<'_>) -> SyntaxKind {
 /// block is one error node, read but not checked.
 pub(super) fn parse_later_messages(p: &mut Parser<'_>) -> SyntaxKind {
     let keyword = p.current_range();
-    let quoted: Arg = p.quote(keyword);
-    p.error_at(Code::S035, keyword, [quoted]);
+    if !p.is_misspelled(keyword) {
+        let quoted = p.quote(keyword);
+        p.error_at(Code::S035, keyword, [quoted]);
+    }
     p.bump(); // `messages`
     if p.at(SyntaxKind::L_BRACE) {
         p.skip_construct();

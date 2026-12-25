@@ -325,7 +325,7 @@ impl LowerCtx {
         {
             self.body.diagnostics.push(BodyDiagnostic {
                 code,
-                node: BodyNode::Stmt(stmt.into_raw()),
+                node: BodyNode::StmtWord(stmt.into_raw()),
                 args: Vec::new(),
             });
         }
@@ -335,7 +335,8 @@ impl LowerCtx {
     /// The error of an arm that is a statement and so gives no value, with that statement: a
     /// `for`, or an `if` with no `else`. The parser reads an `if` as a value only when it has its
     /// `else`, so one that lacks it is a statement. The error is at the last `if` of its chain of
-    /// `else if`s, the one the `else` would follow. `None` for any other arm, and for a chain that
+    /// `else if`s, the one the `else` would follow. It's at the word alone, since what's in the
+    /// statement's block may have errors of its own. `None` for any other arm, and for a chain that
     /// ends in an `else` or in an `if` that [`ast::IfStmt::lacks_else`] says isn't missing one.
     fn arm_with_no_value(
         &self,

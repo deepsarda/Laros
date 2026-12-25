@@ -8,7 +8,7 @@ use laros_diagnostics::Code;
 use laros_hir::{BodyOwner, lower_body, lower_item_tree, lower_signature_body};
 use laros_syntax::parse_file;
 
-use crate::fp;
+use crate::{fp, shown_codes};
 
 /// The types a body holds for one that's written, each after the ones inside it. `#n` is the place
 /// of the `n`th of these.
@@ -42,7 +42,7 @@ fn dumps(src: &str, codes: &[Code]) -> [String; 2] {
     println!("{src}");
     let parsed = parse_file(&fp("lib/a.lr"), src);
     assert_eq!(parsed.syntax().text(), src);
-    let found: Vec<Code> = parsed.errors().iter().map(|error| error.code).collect();
+    let found = shown_codes(&parsed);
     assert_eq!(found, codes);
     let (tree, map) = lower_item_tree(&fp("lib/a.lr"), &parsed.syntax());
     let decl = map.item_ptr(&tree.items[0].key).expect("a declaration");
@@ -123,7 +123,7 @@ fn a_refused_type_argument_keeps_its_place() {
             &[("number", ""), MISSING, ("Map", "#0, #1")],
         ),
         (
-            "Map<string[], { id: string }>",
+            "Map<string[],\n{ id: string }>",
             &[Code::S152, Code::S172],
             &[MISSING, MISSING, ("Map", "#0, #1")],
         ),
@@ -186,7 +186,7 @@ fn a_comma_too_many_adds_no_type_argument() {
             &[("string", ""), ("number", ""), ("Map", "#0, #1")],
         ),
         (
-            "Map<int[],, number>",
+            "Map<int[],\n, number>",
             &[Code::S152, Code::S020],
             &[MISSING, ("number", ""), ("Map", "#0, #1")],
         ),

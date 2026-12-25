@@ -112,13 +112,13 @@ impl Parser<'_> {
         }
     }
 
-    /// Drops the first error of `code` recorded since `cp` about text that starts at `start`, when
-    /// there's one: the mistake just found says it too. What else is wrong in that text is still
-    /// reported, unlike with [`Self::make_part_of_error`].
+    /// Has the first error of `code` recorded since `cp` about text that starts at `start` only
+    /// [repeat](Diagnostic::repeats) the mistake just found, when there's one. What else is wrong in that
+    /// text is still a mistake, unlike with [`Self::make_part_of_error`].
     pub(crate) fn drop_as_said(&mut self, cp: Checkpoint, code: Code, start: TextSize) {
         let mut since = self.errors.list[cp.errors()..].iter_mut();
         if let Some(rec) = since.find(|rec| rec.error.code == code && rec.range.start() == start) {
-            rec.said_by_another = true;
+            rec.error.repeats = true;
         }
     }
 }

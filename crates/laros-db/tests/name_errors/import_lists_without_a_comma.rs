@@ -24,7 +24,7 @@ fn a_shared_name_beside_a_missing_comma_is_imported() {
             (
                 "lib/a.lr",
                 concat!(
-                    "import { A «B» } from \"./b\"\n",
+                    "import { A«» B } from \"./b\"\n",
                     "function void f(A a, B b, «C» c) { }\n",
                     "record «B» { string id }\n",
                 ),
@@ -50,7 +50,7 @@ fn a_name_the_file_doesnt_share_beside_a_missing_comma_is_no_second_error() {
             (
                 "lib/a.lr",
                 concat!(
-                    "import { A «Row» } from \"./b\"\n",
+                    "import { A«» Row } from \"./b\"\n",
                     "function void f(A a, Row r, List<Row> all, «C» c) { }\n",
                 ),
             ),
@@ -67,7 +67,7 @@ fn a_keyword_beside_a_missing_comma_may_be_any_name() {
             TYPES,
             (
                 "lib/a.lr",
-                "import { A «if» } from \"./b\"\nfunction void f(A a, C c) { d() }\n",
+                "import { A«» if } from \"./b\"\nfunction void f(A a, C c) { d() }\n",
             ),
         ],
         &[expected_found("`}`", "if")],
@@ -82,7 +82,7 @@ fn an_empty_name_beside_a_missing_comma_is_no_second_error() {
             TYPES,
             (
                 "lib/a.lr",
-                "import { A «\"»\" as x } from \"./b\"\nfunction void f(A a) { x() }\n",
+                "import { A«» \"\" as x } from \"./b\"\nfunction void f(A a) { x() }\n",
             ),
         ],
         &[no_comma("\"")],

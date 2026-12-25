@@ -52,5 +52,3 @@ SOURCE_FILE@0..65
 === DIAGNOSTICS ===
 S156@0..14 "export default": Laros has no `export default`
     fix: Write `export` alone, like export function void a().
-S156@15..20 "async": Laros has no `async`
-    fix: Write the function without it: one that waits needs no word for it, like function void a().

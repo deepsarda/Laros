@@ -2,12 +2,14 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (22 bytes, trailing-lf) ===
-if (a) g(); h() }
+=== SOURCE (19 bytes, trailing-lf) ===
+if (a)
+  g()
+}
 b()
 === OUTPUT ===
-SOURCE_FILE@0..22
-  IF_STMT@0..11
+SOURCE_FILE@0..19
+  IF_STMT@0..12
     KW_IF@0..2 "if"
     WHITESPACE@2..3 " "
     CONDITION@3..6
@@ -15,38 +17,30 @@ SOURCE_FILE@0..22
       PATH_EXPR@4..5
         NAME@4..5 "a"
       R_PAREN@5..6 ")"
-    WHITESPACE@6..7 " "
-    BLOCK@7..11
-      EXPR_STMT@7..10
-        CALL_EXPR@7..10
-          PATH_EXPR@7..8
-            NAME@7..8 "g"
-          ARG_LIST@8..10
-            L_PAREN@8..9 "("
-            R_PAREN@9..10 ")"
-      SEMI@10..11 ";"
-  WHITESPACE@11..12 " "
-  EXPR_STMT@12..15
-    CALL_EXPR@12..15
-      PATH_EXPR@12..13
-        NAME@12..13 "h"
-      ARG_LIST@13..15
-        L_PAREN@13..14 "("
-        R_PAREN@14..15 ")"
-  WHITESPACE@15..16 " "
-  ERROR@16..17
-    R_BRACE@16..17 "}"
-  NEWLINE@17..18 "\n"
-  EXPR_STMT@18..21
-    CALL_EXPR@18..21
-      PATH_EXPR@18..19
-        NAME@18..19 "b"
-      ARG_LIST@19..21
-        L_PAREN@19..20 "("
-        R_PAREN@20..21 ")"
-  NEWLINE@21..22 "\n"
+    NEWLINE@6..7 "\n"
+    WHITESPACE@7..9 "  "
+    BLOCK@9..12
+      EXPR_STMT@9..12
+        CALL_EXPR@9..12
+          PATH_EXPR@9..10
+            NAME@9..10 "g"
+          ARG_LIST@10..12
+            L_PAREN@10..11 "("
+            R_PAREN@11..12 ")"
+  NEWLINE@12..13 "\n"
+  ERROR@13..14
+    R_BRACE@13..14 "}"
+  NEWLINE@14..15 "\n"
+  EXPR_STMT@15..18
+    CALL_EXPR@15..18
+      PATH_EXPR@15..16
+        NAME@15..16 "b"
+      ARG_LIST@16..18
+        L_PAREN@16..17 "("
+        R_PAREN@17..18 ")"
+  NEWLINE@18..19 "\n"
 === DIAGNOSTICS ===
-S020@7..8 "g": expected `{`, found `g`
+S020@6..6 "": expected `{`, found a line break
     fix: Add `{` here.
-S022@16..17 "}": this `}` closes nothing: no `{` is open here
+S022@13..14 "}": this `}` closes nothing: no `{` is open here
     fix: Remove it, or add the `{` it was meant to close.

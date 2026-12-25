@@ -6,6 +6,7 @@ use laros_diagnostics::{Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::ast::ClauseKeyword;
+use crate::name_case::name_of_value;
 use crate::parser::ahead::code_at;
 use crate::parser::decls::body::Body;
 use crate::parser::decls::bounds::{parse_bounds_of_others, refuse_bounds_of_function};
@@ -91,16 +92,6 @@ impl Written {
     }
 }
 
-/// Reads with `read`, which reports nothing where it's `said` already.
-fn read_unless_said<R>(
-    p: &mut Parser<'_>,
-    said: bool,
-    read: impl FnOnce(&mut Parser<'_>) -> R,
-) -> R {
-    let ctx = if said { p.ctx().quiet() } else { p.ctx() };
-    p.with_ctx(ctx, read)
-}
-
 /// The return type, the name, the type parameters and the parameters. `is_written` when the error
 /// for a word before the `function` writes how it starts.
 fn parse_head(p: &mut Parser<'_>, header: &mut Header, is_written: bool, site: Site) -> Head {
@@ -111,12 +102,11 @@ fn parse_head(p: &mut Parser<'_>, header: &mut Header, is_written: bool, site: S
         Written::Nothing
     };
     let from = p.checkpoint();
-    let head = read_unless_said(p, written == Written::Header, |p| {
-        parse_parts_of_head(p, header, written, site)
-    });
+    let head = parse_parts_of_head(p, header, written, site);
     if written == Written::Header
         && let Some(range) = p.span_since(from)
     {
+        p.repeat_errors_since(from);
         p.cover(range);
     }
     head
@@ -128,7 +118,6 @@ fn parse_parts_of_head(
     written: Written,
     site: Site,
 ) -> Head {
-    let is_start_said = written != Written::Nothing;
     let from = p.checkpoint();
     let start = p.nth_offset(0);
     let returns_nothing_yet = at_name_with_no_return_type(p);
@@ -139,8 +128,7 @@ fn parse_parts_of_head(
     } else if returns_nothing_yet || no_name_either {
         parse_new_name(p)
     } else {
-        let typed = read_unless_said(p, is_start_said, |p| parse_type_and_name(p, Takes::AnyType));
-        typed.map(|typed| typed.name)
+        parse_type_and_name(p, Takes::AnyType).map(|typed| typed.name)
     };
     let is_start_right = !returns_nothing_yet && !p.found_mistake_since(from);
     let from = p.checkpoint();
@@ -163,18 +151,21 @@ fn parse_parts_of_head(
     } else {
         ParamSite::Function
     };
-    read_unless_said(p, writes_all, |p| {
-        header.part(parse_param_list(p, params, name));
-        skip_extra_closes(p);
-        if returns_nothing_yet && let Some(name) = name {
-            read_unless_said(p, is_start_said, |p| parse_type_after_params(p, name));
-            // `-> string`, a return type as other languages write it, is the same mistake.
-            header.part(!p.at(SyntaxKind::MINUS));
+    header.part(parse_param_list(p, params, name));
+    skip_extra_closes(p);
+    if returns_nothing_yet && let Some(name) = name {
+        let from = p.checkpoint();
+        parse_type_after_params(p, name);
+        if written != Written::Nothing {
+            p.repeat_errors_since(from);
         }
-    });
+        // `-> string`, a return type as other languages write it, is the same mistake.
+        header.part(!p.at(SyntaxKind::MINUS));
+    }
     if let (Some(bounded), Some(name)) = (bounded, name) {
         let is_right = !p.found_mistake_since(from);
         if writes_all && !is_right {
+            p.repeat_errors_since(from);
             p.cover_since(from);
         }
         let in_other_order = returns_nothing_yet.then(|| declared_at(p, name)).flatten();
@@ -233,14 +224,14 @@ fn parse_type_after_params(p: &mut Parser<'_>, name: TextRange) {
                 } else {
                     ty.text.clone()
                 };
-                let order = format!("function {returned} {}", &p.text()[name]);
+                let order = format!("function {returned} {}", name_of_value(&p.text()[name]));
                 report_type_after(p, whole, &ty, order, Takes::AnyType);
             }
             return;
         }
     }
     let returned = returned_type(p, name);
-    let example = format!("function {returned} {}()", &p.text()[name]);
+    let example = format!("function {returned} {}()", name_of_value(&p.text()[name]));
     p.error_at(
         Code::S103,
         name,
@@ -277,7 +268,7 @@ fn parse_promise_after_params(p: &mut Parser<'_>, name: TextRange) -> bool {
     let whole = p.current_range().cover(written);
     let returned = returned_type(p, name);
     skip_to(p, written.end().into());
-    let order = format!("function {returned} {}", &p.text()[name]);
+    let order = format!("function {returned} {}", name_of_value(&p.text()[name]));
     let args = [quote_line(p, whole), written_in(NoteId::WriteType, order)];
     p.error_at(Code::S104, whole, args);
     true
@@ -303,18 +294,13 @@ pub(super) fn parse_signature(p: &mut Parser<'_>, attributes: Option<TextRange>)
     if in_braces || value_as_body::at_arrow(p) {
         refused = refused.or(Some((p.current_range(), NoteId::ABody)));
         let from = p.checkpoint();
-        // `refused` is set, so its error below stands for all the body holds.
-        let ctx = p.ctx().quiet();
-        p.with_ctx(ctx, |p| {
-            if in_braces {
-                stmt::parse_block(p);
-            } else {
-                value_as_body::parse_value_as_body(p, Body::Code, true);
-            }
-        });
-        if let Some(body) = p.span_since(from) {
-            p.cover(body);
+        if in_braces {
+            stmt::parse_block(p);
+        } else {
+            value_as_body::parse_value_as_body(p, Body::Code, true);
         }
+        // `refused` is set, so its error below stands for all the body holds.
+        p.repeat_errors_since(from);
     }
     // None of it is the signature's, so later stages don't read it as such.
     err.complete_unless_empty(p, SyntaxKind::ERROR);

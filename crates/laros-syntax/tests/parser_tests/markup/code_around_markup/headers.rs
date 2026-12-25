@@ -6,7 +6,8 @@
 use laros_diagnostics::Code;
 
 use super::super::left_open;
-use crate::{Entry, assert_parse, at, diag};
+use crate::recovery::behind_the_token_before;
+use crate::{Entry, assert_parse, diag};
 
 macro_rules! one_paren_left_open {
     ($($name:ident: $entry:ident, $input:literal, $nth:literal;)*) => {$(
@@ -46,8 +47,8 @@ fn a_keyword_alone_in_an_insertion_is_one_error_after_it() {
             input,
             &[diag(
                 Code::S020,
-                at(input, "}", 0),
-                "}",
+                behind_the_token_before(input, "}", 0),
+                "",
                 "expected `(`, found `}`",
                 "Add `(` here.",
             )],

@@ -82,9 +82,10 @@ fn assert_one_run(checked: &Checked, input: &str) {
 }
 
 /// "One that's never closed is reported at that bracket", up to the limit: the 1,001st is the
-/// nesting error, and the rest of the file is its one error node.
+/// nesting error, and the rest of the file is its one error node. On their one line, the first is the
+/// error that's shown.
 #[test]
-fn ten_thousand_open_parens_are_an_error_each_up_to_the_nesting_limit() {
+fn ten_thousand_open_parens_are_found_each_up_to_the_nesting_limit() {
     let before = "number a = ";
     parsed(format!("{before}{}", "(".repeat(10_000)), move |checked| {
         let mut expected: Vec<Diag> = (0..1_000)
@@ -107,7 +108,8 @@ fn ten_thousand_open_parens_are_an_error_each_up_to_the_nesting_limit() {
             "this code nests more than 1,000 levels deep, counting brackets, blocks and elements together",
             "Move part of it into a function or a component of its own.",
         ));
-        assert_eq!(checked.diags, expected);
+        assert_eq!(checked.diags, expected[..1]);
+        assert_eq!(checked.found, expected);
         assert_eq!(checked.count(SyntaxKind::PAREN_EXPR), 1_000);
         let errors: Vec<String> = checked
             .root()

@@ -33,5 +33,3 @@ SOURCE_FILE@0..26
 === DIAGNOSTICS ===
 S156@0..3 "let": Laros has no `let`
     fix: Write a type, like … a.
-S065@7..7 "": a value is missing after `=`
-    fix: Write the value, or remove the `=`.

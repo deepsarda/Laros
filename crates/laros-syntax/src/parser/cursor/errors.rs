@@ -1,15 +1,17 @@
-//! The parse's errors: recording them, keeping one message per mistake, and what a finished
-//! parse hands over.
+//! The parse's errors: recording them, and what a finished parse hands over.
 //!
-//! Two rules keep one mistake to one message (The front end → Recovery, rule 1):
+//! **Every mistake that's found is recorded.** Which ones people see is chosen once all of a file's errors
+//! are known, one for each line ([`laros_diagnostics::one_per_line`]). So a production never holds an
+//! error back because another one stands for it.
 //!
-//! - A second error said at a token ([`said_at_a_token`]: something expected or missing
-//!   there, or a stray close) at the same token, with nothing consumed since, is the same
-//!   mistake found again by another production, and isn't recorded.
+//! What the lines can't tell, the parser does: that an error only [repeats](Diagnostic::repeats) another
+//! (The front end → Recovery, rule 1).
+//!
 //! - Text the parser reports as one error, a region it skipped or a region an error's
-//!   range spans, holds no other error from its tokens: what the lexer found inside it
-//!   (a `'` read as a quote in a line of words) is part of that one mistake. These are
-//!   dropped once, when the parse finishes, whichever production reported the region.
+//!   range spans, holds no other mistake of its tokens: what the lexer found inside it
+//!   (a `'` read as a quote in a line of words) is part of that one. These are marked
+//!   once, when the parse finishes, whichever production reported the region.
+//! - What's missing where the text ends is missing because an opening, or a comment, runs to there.
 //!
 //! **Errors are found out of text order, and put in it once, when the parse finishes.** The
 //! grammar can't find them in order:
@@ -23,32 +25,33 @@
 //!
 //! Until then the list only grows, in the order found: a [`Checkpoint`] names a place in it.
 
+use std::collections::BTreeSet;
+
 use laros_base::{TextRange, TextSize};
 use laros_diagnostics::{Anchor, Arg, Change, Code, Diagnostic, Edit, NoteId, Place};
 
-use crate::SyntaxKind;
-use crate::lexer::syntax_anchor;
+use crate::lexer::{Mode, syntax_anchor};
 use crate::parser::cursor::Step;
-use crate::parser::cursor::error_args::{expected_found, is_junk, note, quoted, token};
+use crate::parser::cursor::error_args::{note, quoted};
 use crate::parser::{Checkpoint, Parser};
 
 /// Every error of one parse, in the order found.
 #[derive(Debug, Default)]
 pub(super) struct Errors {
     pub(super) list: Vec<Recorded>,
-    /// How many mistakes were found, recorded or not.
+    /// How many mistakes were found, without those of skipped tokens.
     found: usize,
-    /// The first error of the quiet read around the cursor, which it didn't report.
-    pub(super) swallowed: Option<Diagnostic>,
     /// Text the parser reported as one error.
-    covered: Vec<TextRange>,
+    pub(super) covered: Vec<TextRange>,
     /// Text whose every error, the grammar's included, is part of a mistake found after it.
-    part_of_another: Vec<TextRange>,
+    pub(super) part_of_another: Vec<TextRange>,
+    /// Where each string and comment starts that took the close of a bracket or a hole further left on
+    /// its line. Its error is the mistake then, in text reported as one error too.
+    pub(super) took_a_close: BTreeSet<TextSize>,
     /// `(range, tokens consumed)` of the most recent error [said at a token](said_at_a_token).
     last_token_error: Option<(TextRange, usize)>,
-    /// How many tokens were consumed when the last one ended an operator Laros has none of.
-    pub(super) refused_operator: Option<usize>,
-    /// How many were when the last one ended the words before a declaration that Laros has none of.
+    /// How many tokens were consumed when the last one ended the words before a declaration that Laros has
+    /// none of.
     refused_words: Option<usize>,
     /// The text ended inside an opening, reported at it: an error at the end of the file
     /// after that says the same again.
@@ -67,42 +70,43 @@ pub(super) struct Errors {
 #[derive(Debug)]
 pub(super) struct Recorded {
     pub(super) error: Diagnostic,
-    /// The text the error is about: its anchor's range.
+    /// The text where the mistake was found, which the parser asks for: what the error is about, but for
+    /// something [missing](Parser::error_missing_here), which was found at the token there.
     pub(super) range: TextRange,
     /// Found by a token on its own (the lexer's errors, and a placeholder in a file), not
     /// by a production of the grammar.
-    from_token: bool,
+    pub(super) from_token: bool,
     /// It's about a comment or another character before a token, and not about code.
     pub(super) in_blanks: bool,
     /// It's among the mistakes [found](Errors::found): not a [whole comment's](is_whole_comment), nor
     /// one of a skipped token. Skipped text may be skipped again, as part of what's around it, and its
     /// errors are taken out of their number only once.
     counted: bool,
-    /// It says again what a mistake found after it does.
-    pub(super) said_by_another: bool,
 }
 
 impl Recorded {
-    fn new(error: Diagnostic, from_token: bool) -> Self {
-        let range = error
-            .anchor
-            .direct_range()
-            .expect("a syntax error is anchored at its text");
+    fn new(error: Diagnostic, range: TextRange, from_token: bool) -> Self {
         Self {
             counted: !is_whole_comment(&error),
             error,
             range,
             from_token,
             in_blanks: false,
-            said_by_another: false,
         }
     }
+}
+
+/// The text that `error`, one of a file's own text, is about.
+pub(super) fn text_of(error: &Diagnostic) -> TextRange {
+    let range = error.anchor.direct_range();
+    range.expect("a syntax error is anchored at its text")
 }
 
 impl Errors {
     /// Records an `error` that a token has on its own, or the blanks before it, which end at byte `token`.
     pub(super) fn push_from_token(&mut self, error: Diagnostic, token: usize) {
-        let mut recorded = Recorded::new(error, true);
+        let range = text_of(&error);
+        let mut recorded = Recorded::new(error, range, true);
         recorded.in_blanks = usize::from(recorded.range.start()) < token;
         self.found += usize::from(recorded.counted);
         match recorded.error.code {
@@ -112,56 +116,17 @@ impl Errors {
         }
         self.list.push(recorded);
     }
-
-    /// The errors to report, in the order of `text`: every one, except a token's own inside a
-    /// reported region, those of text that a later error stands for, and those that only say what a
-    /// stray `-->` did to the code after it. Text order is by where an error starts, then where it
-    /// ends, then its code, and errors equal in all three keep the order they were found in.
-    pub(super) fn finish(mut self, text: &str) -> Vec<Diagnostic> {
-        let covered = merged(&mut self.covered);
-        let part_of_another = merged(&mut self.part_of_another);
-        let after_arrows = self.tokens_after_stray_arrows(text);
-        self.list.retain(|rec| {
-            !rec.said_by_another
-                && !(rec.from_token && is_covered(&covered, rec.range))
-                && !is_covered(&part_of_another, rec.range)
-                && (rec.from_token
-                    || says_left_open(rec.error.code)
-                    || after_arrows.binary_search(&rec.range.start()).is_err())
-        });
-        self.list
-            .sort_by_key(|rec| (rec.range.start(), rec.range.end(), rec.error.code));
-        self.list.into_iter().map(|rec| rec.error).collect()
-    }
-
-    /// Where the token starts that follows each `-->` outside a comment (`S005`) on its line, in
-    /// text order. The `-->` is trivia, so in `n --> 0` a second value follows the first with
-    /// nothing between the two: whatever the grammar says of it is that one mistake again.
-    fn tokens_after_stray_arrows(&self, text: &str) -> Vec<TextSize> {
-        let arrows = self.list.iter().filter(|rec| rec.error.code == Code::S005);
-        let mut after: Vec<TextSize> = arrows
-            .filter_map(|rec| {
-                let rest = &text[usize::from(rec.range.end())..];
-                let code = rest.trim_start_matches([' ', '\t']);
-                let follows = !code.is_empty() && !code.starts_with(['\r', '\n']);
-                follows.then(|| rec.range.end() + TextSize::of(rest) - TextSize::of(code))
-            })
-            .collect();
-        after.sort_unstable();
-        after
-    }
 }
 
 /// Whether `code` says that a bracket, a string or a hole is left open: a mistake of its own,
 /// whatever stands before it.
-const fn says_left_open(code: Code) -> bool {
+pub(super) const fn says_left_open(code: Code) -> bool {
     matches!(code, Code::S007 | Code::S021 | Code::S043 | Code::S046)
 }
 
 /// Whether `code` is said at the token the parser stopped at: something expected or missing
-/// there, or a close that closes nothing. Two productions that stop at one token find its
-/// mistake once each, so only the first is kept.
-const fn said_at_a_token(code: Code) -> bool {
+/// there, or a close that closes nothing. Whatever else is wrong there is the same mistake.
+pub(super) const fn said_at_a_token(code: Code) -> bool {
     matches!(
         code,
         Code::S020
@@ -200,31 +165,6 @@ const fn is_whole_comment(error: &Diagnostic) -> bool {
     }
 }
 
-/// `ranges`, sorted, with overlapping and touching ranges merged.
-fn merged(ranges: &mut [TextRange]) -> Vec<TextRange> {
-    ranges.sort_unstable_by_key(|r| (r.start(), r.end()));
-    let mut out: Vec<TextRange> = Vec::with_capacity(ranges.len());
-    for &range in ranges.iter() {
-        match out.last_mut() {
-            Some(last) if range.start() <= last.end() => {
-                *last = TextRange::new(last.start(), last.end().max(range.end()));
-            }
-            _ => out.push(range),
-        }
-    }
-    out
-}
-
-/// Whether `range` lies inside one of the disjoint, sorted `covered` ranges. An empty
-/// range at a region's very end stands at the next token, so it isn't inside.
-fn is_covered(covered: &[TextRange], range: TextRange) -> bool {
-    let after = covered.partition_point(|r| r.start() <= range.start());
-    after.checked_sub(1).is_some_and(|i| {
-        let region = covered[i];
-        region.contains_range(range) && (range.start() < region.end() || region.is_empty())
-    })
-}
-
 impl Parser<'_> {
     /// `range` of the parsed file, as an anchor.
     pub(crate) fn anchor(&self, range: TextRange) -> Anchor {
@@ -248,36 +188,43 @@ impl Parser<'_> {
     }
 
     /// Records one error. Its `args` must fill exactly the placeholders of `code`'s templates.
-    /// Inside text whose one error is already reported (a [quiet](super::Ctx::quiet) context),
-    /// it's found and not recorded.
     pub(crate) fn error_at(&mut self, code: Code, range: TextRange, args: impl Into<Box<[Arg]>>) {
+        self.error_said_at(code, range, range, args);
+    }
+
+    /// Records one error about the text at `range`, found at `token`.
+    pub(crate) fn error_said_at(
+        &mut self,
+        code: Code,
+        token: TextRange,
+        range: TextRange,
+        args: impl Into<Box<[Arg]>>,
+    ) {
+        let at_text_end = token.is_empty() && usize::from(token.start()) == self.text().len();
+        let is_at_token = said_at_a_token(code);
+        let mut error = Diagnostic::new(code, self.anchor(range), args);
+        error.repeats = (at_text_end
+            && (self.errors.ended_inside_opening || self.ends_inside_comment()))
+            || (is_at_token && self.is_swallowed(token));
+        if is_at_token {
+            self.errors.last_token_error = Some((token, self.consumed.count()));
+        }
+        self.record(error, token);
+    }
+
+    /// Records `error`, which the grammar found at `range`.
+    fn record(&mut self, error: Diagnostic, range: TextRange) {
+        self.count_step(Step::Error);
         self.errors.found += 1;
-        // What else is wrong with a word that's misspelled shows once it's spelled right.
-        if self.is_misspelled(range) {
-            return;
+        self.errors.list.push(Recorded::new(error, range, false));
+    }
+
+    /// Marks each error found since `cp` as one that [repeats](Diagnostic::repeats) another, which is
+    /// recorded: for text over lines that's all one mistake. What's left open in it is one of its own.
+    pub(crate) fn repeat_errors_since(&mut self, cp: Checkpoint) {
+        for rec in &mut self.errors.list[cp.errors()..] {
+            rec.error.repeats |= !says_left_open(rec.error.code);
         }
-        // Something missing where a hole's line ends is the hole's own error.
-        if range.is_empty() && self.at_hole_end() {
-            return;
-        }
-        if range.is_empty()
-            && usize::from(range.start()) == self.text().len()
-            && (self.errors.ended_inside_opening || self.ends_inside_comment())
-        {
-            return;
-        }
-        if said_at_a_token(code) && !self.ctx().is_quiet() {
-            if self.is_swallowed(range) {
-                return;
-            }
-            let at = Some((range, self.consumed.count()));
-            if self.errors.last_token_error == at {
-                return;
-            }
-            self.errors.last_token_error = at;
-        }
-        let error = Diagnostic::new(code, self.anchor(range), args);
-        self.record(error);
     }
 
     /// Records that the token consumed last ends the words before a declaration that Laros has none
@@ -290,15 +237,6 @@ impl Parser<'_> {
     /// same name, `a + async`, and no error: only what was reported tells.
     pub(crate) fn after_refused_words(&self) -> bool {
         self.errors.refused_words == Some(self.consumed.count())
-    }
-
-    /// Finds a mistake at the token at `range` and records none, since an error before it stands for
-    /// it: no other error is [said at that token](said_at_a_token) then.
-    pub(crate) fn find_at_token(&mut self, range: TextRange) {
-        self.errors.found += 1;
-        if !self.ctx().is_quiet() {
-            self.errors.last_token_error = Some((range, self.consumed.count()));
-        }
     }
 
     pub(crate) fn error_here(&mut self, code: Code, args: impl Into<Box<[Arg]>>) {
@@ -355,8 +293,8 @@ impl Parser<'_> {
         replacement: impl Into<String>,
     ) {
         let edit = Edit::unsafe_replace(self.anchor(replaced), replacement);
-        self.errors.found += 1;
-        self.record(Diagnostic::new(code, self.anchor(range), args).with_edit(edit));
+        let error = Diagnostic::new(code, self.anchor(range), args).with_edit(edit);
+        self.record(error, range);
     }
 
     /// [`Self::error_with_fix`] that writes each of the `changes`, in text order, in place of its range.
@@ -367,7 +305,6 @@ impl Parser<'_> {
         args: impl Into<Box<[Arg]>>,
         changes: impl IntoIterator<Item = (TextRange, String)>,
     ) {
-        self.errors.found += 1;
         let changes = changes.into_iter().map(|(replaced, text)| Change::Text {
             at: self.anchor(replaced),
             place: Place::Replace,
@@ -377,16 +314,12 @@ impl Parser<'_> {
             changes: changes.collect(),
             safe: true,
         };
-        self.record(Diagnostic::new(code, self.anchor(range), args).with_edit(edit));
+        let error = Diagnostic::new(code, self.anchor(range), args).with_edit(edit);
+        self.record(error, range);
     }
 
-    pub(super) fn push_error(&mut self, error: Diagnostic) {
-        self.count_step(Step::Error);
-        self.errors.list.push(Recorded::new(error, false));
-    }
-
-    /// Marks `range` as text the parser reports as one error: an error that one of its
-    /// tokens reports on its own is dropped when the parse finishes.
+    /// Marks `range` as text the parser reports as one error: one that a token in it reports on its
+    /// own [repeats](Diagnostic::repeats) that.
     pub(crate) fn cover(&mut self, range: TextRange) {
         self.errors.covered.push(range);
     }
@@ -406,7 +339,7 @@ impl Parser<'_> {
     }
 
     /// Marks the text of each of `ranges` as part of the mistake just reported: every error
-    /// found in it is dropped when the parse finishes.
+    /// found in it [repeats](Diagnostic::repeats) that one.
     pub(crate) fn make_part_of_error(&mut self, ranges: impl IntoIterator<Item = TextRange>) {
         self.errors.part_of_another.extend(ranges);
     }
@@ -427,7 +360,7 @@ impl Parser<'_> {
         }
     }
 
-    /// How many mistakes the parse has found so far, recorded or not.
+    /// How many mistakes the parse has found so far, without those of skipped tokens.
     pub(super) const fn mistakes_found(&self) -> usize {
         self.errors.found
     }
@@ -469,45 +402,10 @@ impl Parser<'_> {
         mistakes.map(|rec| rec.range)
     }
 
-    /// The error that the token at `range`, the one consumed last, reported on its own.
-    pub(super) fn last_token_error(&self, range: TextRange) -> Option<Diagnostic> {
-        let last = self.errors.list.last()?;
-        (last.from_token && last.range == range).then(|| last.error.clone())
-    }
-
-    /// Whether an error recorded since `cp`, in the text from `start` on, is one to report, not a
-    /// token's own in text that's [covered](Self::cover) or a [whole comment's](is_whole_comment).
-    pub(super) fn reports_error_since(&self, cp: Checkpoint, start: TextSize) -> bool {
-        let covered = self.errors.covered.iter().rev();
-        let covered = covered.take_while(|text| text.start() >= start);
-        self.errors.list[cp.errors()..].iter().any(|rec| {
-            !is_whole_comment(&rec.error)
-                && !(rec.from_token && covered.clone().any(|text| text.contains_range(rec.range)))
-        })
-    }
-
-    /// Reports `S020`, "expected `expected`, found …", at the current token, unless it's a
-    /// `)`, `]` or `}` that closes nothing: that one mistake is reported as itself.
-    pub(crate) fn error_expected(&mut self, expected: Arg) {
-        if !self.report_stray_close() {
-            self.error_expected_here(expected);
-        }
-    }
-
-    /// Reports `S020`, "expected `expected`, found …", at the current token, whatever it is.
-    pub(crate) fn error_expected_here(&mut self, expected: Arg) {
-        let found = self.found();
-        let junk = is_junk(self.current());
-        self.error_here(Code::S020, expected_found(expected, found, junk));
-    }
-
-    /// Eats a token of `kind`, or reports it missing: `S020`, "expected `text`".
-    pub(crate) fn expect(&mut self, kind: SyntaxKind, text: &str) -> bool {
-        if self.eat(kind) {
-            return true;
-        }
-        self.error_expected(token(text));
-        false
+    /// Whether the error recorded last is one that the token at `range` has on its own.
+    fn last_error_is_of_token(&self, range: TextRange) -> bool {
+        let last = self.errors.list.last();
+        last.is_some_and(|last| last.from_token && last.range == range)
     }
 
     /// Reports the opening at `open` as never closed, with `code` and `args`: `S021` and
@@ -520,19 +418,36 @@ impl Parser<'_> {
         args: impl Into<Box<[Arg]>>,
     ) {
         self.note_cut_bracket(open);
-        if self.ends_with_its_hole() {
-            return;
-        }
-        if self.ends_with_its_string() {
-            self.count_mistake();
-            return;
-        }
-        self.note_text_end_inside_opening();
-        if self.ends_inside_comment() {
-            return;
-        }
-        self.note_unclosed(usize::from(open.start()));
         self.error_at(code, open, args);
+        let string = self.string_it_ends_with();
+        if string.is_none() {
+            self.note_text_end_inside_opening();
+        }
+        // Its close stands in the text of the string or the comment that's left open.
+        if string.is_some() || self.ends_inside_comment() {
+            self.repeat_last_error();
+            self.errors.took_a_close.extend(string);
+        } else if !self.at_hole_end() {
+            self.note_unclosed(usize::from(open.start()));
+        }
+    }
+
+    /// Marks the error recorded last as one that [repeats](Diagnostic::repeats) another.
+    fn repeat_last_error(&mut self) {
+        if let Some(last) = self.errors.list.last_mut() {
+            last.error.repeats = true;
+        }
+    }
+
+    /// Records that what stands at `open` was skipped and is left open at its line's end: a string, or
+    /// a hole in one. It took what follows it on the line. One in other quotes said so itself.
+    pub(in crate::parser) fn note_skipped_opening(&mut self, open: TextRange, around: Mode) {
+        if self.text()[open].starts_with(['$', '@']) {
+            let (code, args) = self.error_of_cut_hole(open, around);
+            self.error_at(code, open, args);
+        } else if !self.last_error_is_of_token(open) {
+            self.error_at(Code::S007, open, []);
+        }
     }
 
     /// Records, where the text ends, that it ended inside an opening, reported there: what's
@@ -541,11 +456,6 @@ impl Parser<'_> {
         if self.at_text_end() {
             self.errors.ended_inside_opening = true;
         }
-    }
-
-    /// Counts a mistake that another error stands for.
-    pub(super) const fn count_mistake(&mut self) {
-        self.errors.found += 1;
     }
 
     /// Whether the parser is at the end of the file and a comment left open runs to it, its

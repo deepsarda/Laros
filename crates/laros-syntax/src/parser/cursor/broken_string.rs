@@ -18,7 +18,7 @@
 //! - **an element opened on its line isn't reported as unclosed**, as its closing tag is in that
 //!   text. One on a later line still closes it.
 
-use laros_base::TextRange;
+use laros_base::{TextRange, TextSize};
 use smallvec::SmallVec;
 
 use crate::SyntaxKind;
@@ -263,7 +263,12 @@ impl Parser<'_> {
     /// Whether the innermost opening ends at the cursor, with the line of the string left open
     /// there. An element goes on: a closing tag on a later line may close it.
     pub(super) fn ends_with_its_string(&self) -> bool {
-        self.broken_string.is_some_and(|string| {
+        self.string_it_ends_with().is_some()
+    }
+
+    /// Where the string left open starts that [ends the innermost opening](Self::ends_with_its_string).
+    pub(super) fn string_it_ends_with(&self) -> Option<TextSize> {
+        let ended = self.broken_string.filter(|string| {
             string.end == self.offset
                 && self.nest.len() > string.going_on
                 && !string.brace.is_some_and(|brace| brace.offered)
@@ -271,7 +276,8 @@ impl Parser<'_> {
                     .nest
                     .last()
                     .is_some_and(|open| open.nest.closing_kind().is_some())
-        })
+        });
+        ended.map(|string| ts(string.start))
     }
 
     /// Whether something wrong at `range` is what the string left open before the cursor swallowed.

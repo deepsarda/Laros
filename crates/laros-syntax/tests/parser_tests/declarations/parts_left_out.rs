@@ -1,11 +1,10 @@
 //! A part that a declaration, a `match` or a member always has, left out where nothing else on its
-//! line is wrong. "A syntax error is reported at the first token no production can take there, and
-//! says what was expected" (Language specification → How to read this specification → Grammar
-//! notation). Each is one error, and whatever is written stays.
+//! line is wrong. Its error says what was expected, and stands right behind the token before it
+//! (docs/errors.md → What an error looks like). Each is one error, and whatever is written stays.
 
 use laros_syntax::SyntaxKind;
 
-use super::{missing, missing_at_the_end};
+use super::{missing, missing_at_the_end, missing_before};
 use crate::{Diag, Entry, assert_parse, check};
 
 /// `CasePattern`, `Binding` and the other patterns all have a token, and an arm starts with one
@@ -58,7 +57,7 @@ fn a_clause_with_nothing_after_its_word_is_one_error_and_the_function_keeps_its_
     for (word, item) in CLAUSES {
         let input = function_with(&format!(" {word}"), &format!(" {{ g() }}\n{below}"));
         let name = format!("empty_{word}_clause");
-        let expected = [missing(&input, item, "{", 0)];
+        let expected = [missing_before(&input, item, "{", 0)];
         let checked = assert_parse(&name, Entry::File, &input, &expected);
         assert_eq!(checked.count(SyntaxKind::CLAUSE), 1, "{input:?}");
         assert_eq!(checked.count(SyntaxKind::BLOCK), 1, "{input:?}");
@@ -76,7 +75,11 @@ fn a_clause_that_ends_with_a_comma_is_one_error_and_the_function_keeps_its_body(
     ] {
         let input = function_with(&format!(" {list}"), " { g() }\n");
         let checked = check(Entry::File, &input);
-        assert_eq!(checked.diags, [missing(&input, item, "{", 0)], "{input:?}");
+        assert_eq!(
+            checked.diags,
+            [missing_before(&input, item, "{", 0)],
+            "{input:?}"
+        );
         assert_eq!(checked.count(SyntaxKind::CLAUSE), 1, "{input:?}");
         assert_eq!(checked.count(SyntaxKind::BLOCK), 1, "{input:?}");
         assert_eq!(checked.count(SyntaxKind::ERROR), 0, "{input:?}");

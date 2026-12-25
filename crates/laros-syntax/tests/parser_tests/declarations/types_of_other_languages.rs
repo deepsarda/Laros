@@ -45,8 +45,8 @@ fn no_const(input: &str, nth: usize, right: &str) -> Diag {
 fn a_parameters_type_is_one_error() {
     let input = concat!(
         "function void a(string[] a, number n) { }\n",
-        "function void b(boolean | null a, List<number[]> b) { }\n",
-        "function void c(Date[][] a, User[]? b, Row? [] c) { }\n",
+        "function void b(boolean | null a,\n  List<number[]> b) { }\n",
+        "function void c(Date[][] a,\n  User[]? b,\n  Row? [] c) { }\n",
         "function void d(void done(Item[] a, number b)) { }\n",
         "function void e(Id[] a = [], number? b = null) { }\n",
         "component C(Post[] a) { <p>a</p> }\n",
@@ -79,8 +79,8 @@ fn a_parameters_type_is_one_error() {
 #[test]
 fn a_fields_type_is_one_error() {
     let input = concat!(
-        "record R { string[] a; number | null b; string ok }\n",
-        "union U = One(User[] a, number b) | Two(Row | null c)\n",
+        "record R { string[] a;\n  number | null b; string ok }\n",
+        "union U = One(User[] a, number b) |\n  Two(Row | null c)\n",
         "tag T(Item[] a, number b)\n",
         "collection P from \"x/*.md\" { Post[] a; number b }\n",
         "config { env { Id[] a; string b } }\n",
@@ -135,8 +135,8 @@ fn a_return_type_or_the_type_a_declaration_names_is_one_error() {
 #[test]
 fn a_type_after_its_name_is_one_error_whatever_its_form() {
     let input = concat!(
-        "function void a(b: string[], c: string | null, d?: number) { }\n",
-        "record R { e: User[]; g: number | null; string ok }\n",
+        "function void a(b: string[],\n  c: string | null,\n  d?: number) { }\n",
+        "record R { e: User[];\n  g: number | null; string ok }\n",
     );
     assert_parse(
         "typescript_types_after_their_names",
@@ -187,9 +187,11 @@ fn a_lambda_parameters_type_is_one_error() {
 #[test]
 fn the_fix_never_writes_another_languages_name_for_a_type() {
     let input = concat!(
-        "function void f(int[] a, b: int, c: Array<int>, const int d, int?? e) { }\n",
-        "function void g(float | null a, b?: bool, c: Array<Array<Boolean>>, String[] d) { }\n",
-        "function void h(Map<string, int>[] a, List<Number[]> b, const Array<String> c) { }\n",
+        "function void f(int[] a,\n  b: int,\n  c: Array<int>,\n  const int d,\n  int?? e) { }\n",
+        "function void g(float | null a,\n",
+        "  b?: bool,\n  c: Array<Array<Boolean>>,\n  String[] d) { }\n",
+        "function void h(Map<string, int>[] a,\n",
+        "  List<Number[]> b,\n  const Array<String> c) { }\n",
         "record R { string s }\n",
     );
     assert_parse(

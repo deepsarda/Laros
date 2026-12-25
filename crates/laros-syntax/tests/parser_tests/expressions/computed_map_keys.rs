@@ -5,6 +5,8 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use super::missing;
+use super::names_that_stand_for_their_fields::no_colon;
 use crate::{Checked, Diag, Entry, assert_parse, at, diag};
 
 /// How many maps, map entries and blocks `checked` holds.
@@ -109,13 +111,14 @@ fn braces_whose_first_statement_has_no_colon_after_it_are_a_block() {
     assert_eq!(maps_entries_blocks(&checked), (1, 1, 9));
 }
 
-fn expected(found_at: usize, found: &str, needs: &str) -> Diag {
+/// The error right behind the `:` that ends at byte `end`.
+fn no_value(end: usize) -> Diag {
     diag(
-        Code::S020,
-        found_at..found_at + found.len(),
-        found,
-        &format!("expected {needs}, found `{found}`"),
-        &format!("Add {needs} here."),
+        Code::S065,
+        end..end,
+        "",
+        "a value is missing after `:`",
+        "Write the value, or remove the `:`.",
     )
 }
 
@@ -133,15 +136,9 @@ fn what_breaks_after_the_first_entry_is_an_error_of_the_map() {
         Entry::Body,
         input,
         &[
-            expected(at(input, ";", 0).start, ";", "`,` or `}`"),
-            expected(at(input, "c.d", 0).start, "c", "`,` or `}`"),
-            diag(
-                Code::S065,
-                at(input, "}", 2),
-                "}",
-                "a value is missing after `:`",
-                "Write the value, or remove the `:`.",
-            ),
+            missing(at(input, "a.b: 1", 0).end, "`,` or `}`", "`;`"),
+            missing(at(input, "a.b: 1", 1).end, "`,` or `}`", "`c`"),
+            no_value(at(input, "a.b:", 2).end),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::BLOCK), 0);
@@ -160,13 +157,7 @@ fn a_question_mark_before_an_entrys_colon_belongs_to_its_key() {
     assert_eq!(maps_entries_blocks(&checked), (2, 4, 0));
 
     let input = "x = { \"c\": 1, a?: }\nz = 1\n";
-    let expected = diag(
-        Code::S065,
-        at(input, "}", 0),
-        "}",
-        "a value is missing after `:`",
-        "Write the value, or remove the `:`.",
-    );
+    let expected = no_value(at(input, "a?:", 0).end);
     let checked = assert_parse(
         "key_that_passes_a_failure_up_with_no_value",
         Entry::Body,
@@ -183,18 +174,23 @@ fn a_question_mark_before_an_entrys_colon_belongs_to_its_key() {
 #[test]
 fn an_arguments_braces_without_a_colon_are_one_error_and_read_as_what_was_meant() {
     let input = "f({ a })\nf({ a, b })\nf({ save() })\ng()\n";
-    let no_colon = |found: &str, start: usize, right: &str| Diag {
-        fix: format!("Write `{right}` instead."),
-        ..expected(start, found, "`:`")
-    };
+    let name = |text: &str| at(input, text, 0).start;
+    let call_end = at(input, "save()", 0).end;
+    let a_call = diag(
+        Code::S020,
+        call_end..call_end,
+        "",
+        "expected `:`, found `}`",
+        "Write `() => { save() }` instead.",
+    );
     let checked = assert_parse(
         "maps_without_a_colon",
         Entry::Body,
         input,
         &[
-            no_colon("}", at(input, "}", 0).start, "{ a: a }"),
-            no_colon(",", at(input, ",", 0).start, "{ a: a, b: b }"),
-            no_colon("}", at(input, "}", 2).start, "() => { save() }"),
+            no_colon(name("a }"), "a", "}", "{ a: a }"),
+            no_colon(name("a, b"), "a", ",", "{ a: a, b: b }"),
+            a_call,
         ],
     );
     assert_eq!(checked.count(SyntaxKind::BRACES_EXPR), 2);
@@ -236,10 +232,10 @@ fn an_entry_in_a_block_is_one_error_at_its_colon() {
     assert_eq!(maps_entries_blocks(&checked), (0, 0, 3));
 }
 
-/// Every bracket the end of the text left open is an error of its own, in text order.
+/// Every bracket the end of the text left open is an error of its own, in text order, on a line of its own.
 #[test]
 fn a_map_and_a_call_that_the_lines_below_never_close_are_an_error_each() {
-    let input = "function void f() {\n  f(() => { a.b: 1\n}\n";
+    let input = "function void f() {\n  f(\n    () => { a.b: 1\n}\n";
     let never_closed = |start: usize, open: &str, fix: &str| {
         diag(
             Code::S021,
@@ -254,7 +250,7 @@ fn a_map_and_a_call_that_the_lines_below_never_close_are_an_error_each() {
         Entry::File,
         input,
         &[
-            never_closed(at(input, "f(() ", 0).start + 1, "(", "Close it with `)`."),
+            never_closed(at(input, "f(\n", 0).start + 1, "(", "Close it with `)`."),
             never_closed(at(input, "{ a.b", 0).start, "{", "Close it with `}`."),
         ],
     );

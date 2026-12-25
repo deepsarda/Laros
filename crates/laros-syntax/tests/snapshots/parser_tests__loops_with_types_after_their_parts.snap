@@ -181,9 +181,9 @@ SOURCE_FILE@0..175
         R_PAREN@173..174 ")"
   NEWLINE@174..175 "\n"
 === DIAGNOSTICS ===
-S159@5..22 "const { x, y: z }": Laros has no `for (const { x, y: z } of …)`
+S159@0..22 "for (const { x, y: z }": Laros has no `for (const { x, y: z } of …)`
     fix: Write `for (Todo todo of todos) { … }`, and read its fields in the block, like `todo.x`.
-S159@56..66 "let [x, z]": Laros has no `for (let [x, z] of …)`
+S159@51..66 "for (let [x, z]": Laros has no `for (let [x, z] of …)`
     fix: Write `for (MapEntry<string, number> e of todos.entries) { … }`, and read `e.key` and `e.value` in the block.
-S159@116..121 "{ x }": Laros has no `for ({ x } of …)`
+S159@111..121 "for ({ x }": Laros has no `for ({ x } of …)`
     fix: Write `for (Todo todo of todos) { … }`, and read its fields in the block, like `todo.x`.

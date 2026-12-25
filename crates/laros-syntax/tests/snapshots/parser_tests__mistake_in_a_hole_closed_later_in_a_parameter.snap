@@ -2,46 +2,48 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (35 bytes, trailing-lf) ===
-function f({ a = "${
+=== SOURCE (36 bytes, trailing-lf) ===
+function f(
+{ a = "${
 "\q"}" }) { }
 === OUTPUT ===
-SOURCE_FILE@0..35
-  FUNCTION_DECL@0..34
+SOURCE_FILE@0..36
+  FUNCTION_DECL@0..35
     KW_FUNCTION@0..8 "function"
     WHITESPACE@8..9 " "
     NAME_DEF@9..10
       NAME@9..10 "f"
-    PARAM_LIST@10..30
+    PARAM_LIST@10..31
       L_PAREN@10..11 "("
-      ERROR@11..29
-        L_BRACE@11..12 "{"
-        WHITESPACE@12..13 " "
-        NAME_DEF@13..14
-          NAME@13..14 "a"
-        WHITESPACE@14..15 " "
-        EQ@15..16 "="
-        WHITESPACE@16..17 " "
-        STRING_OPEN@17..18 "\""
-        DOLLAR_L_BRACE@18..20 "${"
-        NEWLINE@20..21 "\n"
-        ERROR@21..25
-          STRING_OPEN@21..22 "\""
-          STRING_ESCAPE@22..24 "\\q"
-          STRING_CLOSE@24..25 "\""
-        R_BRACE@25..26 "}"
-        STRING_CLOSE@26..27 "\""
-        WHITESPACE@27..28 " "
-        R_BRACE@28..29 "}"
-      R_PAREN@29..30 ")"
-    WHITESPACE@30..31 " "
-    BLOCK@31..34
-      L_BRACE@31..32 "{"
-      WHITESPACE@32..33 " "
-      R_BRACE@33..34 "}"
-  NEWLINE@34..35 "\n"
+      NEWLINE@11..12 "\n"
+      ERROR@12..30
+        L_BRACE@12..13 "{"
+        WHITESPACE@13..14 " "
+        NAME_DEF@14..15
+          NAME@14..15 "a"
+        WHITESPACE@15..16 " "
+        EQ@16..17 "="
+        WHITESPACE@17..18 " "
+        STRING_OPEN@18..19 "\""
+        DOLLAR_L_BRACE@19..21 "${"
+        NEWLINE@21..22 "\n"
+        ERROR@22..26
+          STRING_OPEN@22..23 "\""
+          STRING_ESCAPE@23..25 "\\q"
+          STRING_CLOSE@25..26 "\""
+        R_BRACE@26..27 "}"
+        STRING_CLOSE@27..28 "\""
+        WHITESPACE@28..29 " "
+        R_BRACE@29..30 "}"
+      R_PAREN@30..31 ")"
+    WHITESPACE@31..32 " "
+    BLOCK@32..35
+      L_BRACE@32..33 "{"
+      WHITESPACE@33..34 " "
+      R_BRACE@34..35 "}"
+  NEWLINE@35..36 "\n"
 === DIAGNOSTICS ===
 S103@9..10 "f": `f` has no return type
     fix: Write it before the name, like `function void f()`.
-S108@11..29 "{ a = \"${\n\"\\q\"}\" }": `{ … }` can't stand in for a parameter, which is a type and a name
+S108@12..30 "{ a = \"${\n\"\\q\"}\" }": `{ … }` can't stand in for a parameter, which is a type and a name
     fix: Write a type and a name, like `Point point`, and read its fields in the body, like `point.x`.

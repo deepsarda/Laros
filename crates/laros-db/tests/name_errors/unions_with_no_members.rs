@@ -9,7 +9,7 @@ fn a_union_cut_off_by_a_semicolon_is_one_error_and_its_name_is_declared() {
     for head in ["union A", "union A<T>", "export union A"] {
         let ty = if head.contains('<') { "A<string>" } else { "A" };
         let source = format!(
-            "{head}«;»\nfunction {ty} f({ty} a, List<{ty}> b) {{\n  {ty} c = a\n  return c\n}}\n"
+            "{head}«»;\nfunction {ty} f({ty} a, List<{ty}> b) {{\n  {ty} c = a\n  return c\n}}\n"
         );
         assert_errors(&[("lib/a.lr", &source)], &[expected_found("`=`", ";")]);
     }
@@ -19,7 +19,7 @@ fn a_union_cut_off_by_a_semicolon_is_one_error_and_its_name_is_declared() {
 fn a_union_cut_off_by_a_semicolon_is_no_error_in_a_file_that_imports_it() {
     assert_errors(
         &[
-            ("lib/a.lr", "export union A«;»\n"),
+            ("lib/a.lr", "export union A«»;\n"),
             (
                 "lib/b.lr",
                 "import { A } from \"./a\"\nfunction A f(A a) { return a }\n",

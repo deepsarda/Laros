@@ -135,13 +135,13 @@ SOURCE_FILE@0..158
       R_PAREN@156..157 ")"
   NEWLINE@157..158 "\n"
 === DIAGNOSTICS ===
-S020@6..7 "=": expected a name, found `=`
+S020@5..5 "": expected a name, found `=`
     fix: Add a name here.
-S020@43..44 "=": expected a name, found `=`
+S020@42..42 "": expected a name, found `=`
     fix: Add a name here.
-S020@59..60 "=": expected a name, found `=`
+S020@58..58 "": expected a name, found `=`
     fix: Add a name here.
-S020@83..84 "(": expected a name, found `(`
+S020@82..82 "": expected a name, found `(`
     fix: Add a name here.
-S020@99..100 "(": expected a name, found `(`
+S020@98..98 "": expected a name, found `(`
     fix: Add a name here.

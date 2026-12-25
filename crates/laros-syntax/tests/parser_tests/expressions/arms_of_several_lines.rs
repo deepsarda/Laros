@@ -9,6 +9,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use super::missing;
 use crate::advice::{Slip, misleads};
 use crate::around::assert_none;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -225,13 +226,8 @@ fn a_lowercase_case_below_an_arm_is_no_call() {
 fn a_pattern_still_being_typed_below_an_arm_lacks_its_arrow() {
     for pattern in ["B", "B(n)", "b", "\"b\"", "User u"] {
         let input = format!("x = match (s) {{\n  A => a()\n  {pattern}\n  C => c()\n}}\ny = 2\n");
-        let expected = diag(
-            Code::S020,
-            at(&input, "C", 0),
-            "C",
-            "expected `=>`, found `C`",
-            "Add `=>` here.",
-        );
+        let end = at(&input, &format!("\n  {pattern}"), 0).end;
+        let expected = missing(end, "`=>`", "a line break");
         assert_eq!(check(Entry::Body, &input).diags, [expected], "{input:?}");
     }
 }
@@ -240,15 +236,10 @@ fn a_pattern_still_being_typed_below_an_arm_lacks_its_arrow() {
 #[test]
 fn a_pattern_still_being_typed_as_the_last_arm_lacks_its_arrow() {
     for pattern in ["B", "B(n)", "b", "\"b\"", "User u"] {
-        for end in ["\n", " "] {
-            let input = format!("x = match (s) {{\n  A => a()\n  {pattern}{end}}}\ny = 2\n");
-            let expected = diag(
-                Code::S020,
-                at(&input, "}", 0),
-                "}",
-                "expected `=>`, found `}`",
-                "Add `=>` here.",
-            );
+        for (behind, found) in [("\n", "a line break"), (" ", "`}`")] {
+            let input = format!("x = match (s) {{\n  A => a()\n  {pattern}{behind}}}\ny = 2\n");
+            let end = at(&input, &format!("\n  {pattern}"), 0).end;
+            let expected = missing(end, "`=>`", found);
             let checked = check(Entry::Body, &input);
             assert_eq!(checked.diags, [expected], "{input:?}");
             assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2, "{input:?}");

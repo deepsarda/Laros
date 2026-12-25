@@ -224,20 +224,22 @@ fn an_over_deep_element_is_one_error_node_up_to_its_matching_close_tag() {
 #[test]
 fn nested_at_braces_in_code_are_each_an_error_until_the_limit() {
     on_small_stack(|| {
-        let input = format!("{}1{}", "@{ ".repeat(1_005), " }".repeat(1_005));
+        let open = "@{\n";
+        let input = format!("{}1{}", open.repeat(1_005), " }".repeat(1_005));
         let checked = check(Entry::Body, &input);
         let mut expected: Vec<Diag> = (0..1_000)
-            .map(|i| {
+            .map(|i| i * open.len())
+            .map(|start| {
                 diag(
                     Code::S062,
-                    i * 3..i * 3 + 2,
+                    start..start + 2,
                     "@{",
                     "this place is code already, so @{ } isn't needed here",
                     "Write the expression directly without `@{ }`.",
                 )
             })
             .collect();
-        expected.push(too_deep(3_000, "@{"));
+        expected.push(too_deep(1_000 * open.len(), "@{"));
         assert_eq!(checked.diags, expected);
     });
 }

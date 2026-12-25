@@ -203,48 +203,49 @@ fn each_else_of_a_chain_without_its_if_is_an_error_of_its_own() {
     assert_eq!(checked.count(SyntaxKind::IF_STMT), 3);
 }
 
-/// The `@` is a mistake of its own in code, as before any `else`.
+/// The `@` is a mistake of its own in code, as before any `else`, and comes first.
 #[test]
 fn an_at_before_such_an_else_is_a_second_mistake() {
     let input = "if (a) { g() } @else (b) { h() }\nz = 1\n";
     let sign = at(input, "@", 0);
-    assert_eq!(
-        check(Entry::Body, input).diags,
-        [
-            diag(
-                Code::S034,
-                sign,
-                "@",
-                "@ only switches to code inside markup, and here you're in code already",
-                "Write `else` without the `@`.",
-            )
-            .safe(""),
-            no_if(at(input, "(b", 0).start, "b", ""),
-        ]
-    );
+    let found = [
+        diag(
+            Code::S034,
+            sign,
+            "@",
+            "@ only switches to code inside markup, and here you're in code already",
+            "Write `else` without the `@`.",
+        )
+        .safe(""),
+        no_if(at(input, "(b", 0).start, "b", ""),
+    ];
+    let checked = check(Entry::Body, input);
+    assert_eq!(checked.found, found);
+    assert_eq!(checked.diags, found[..1]);
 }
 
 /// "`else`" is missing behind the last branch too, which is a mistake of its own: the block that's an
-/// `else if`'s leaves the value with none.
+/// `else if`'s leaves the value with none. It stands where the `if` goes, so the missing `if` is shown
+/// first.
 #[test]
 fn a_value_with_such_an_else_and_no_other_lacks_its_else_too() {
-    for (input, branch) in [
-        ("x = if (a) { 1 } else (b) { 2 }\nz = 1\n", "{ 2 }"),
-        ("x = if (a) 1 else (b) { 2 }\nz = 1\n", "{ 2 }"),
+    for input in [
+        "x = if (a) { 1 } else (b) { 2 }\nz = 1\n",
+        "x = if (a) 1 else (b) { 2 }\nz = 1\n",
     ] {
-        assert_eq!(
-            check(Entry::Body, input).diags,
-            [
-                no_if(at(input, "(b", 0).start, "b", ""),
-                diag(
-                    Code::S094,
-                    at(input, branch, 0),
-                    branch,
-                    "this `if` is a value, so it needs an `else`",
-                    "Add the `else`, like: else \"\".",
-                ),
-            ],
-            "{input:?}"
-        );
+        let start = at(input, "(b", 0).start;
+        let found = [
+            no_if(start, "b", ""),
+            diag(
+                Code::S094,
+                start..start + 1,
+                "(",
+                "this `if` is a value, so it needs an `else`",
+                "Add the `else`, like: else \"\".",
+            ),
+        ];
+        let checked = check(Entry::Body, input);
+        assert_eq!(checked.found, found, "{input:?}");
+        assert_eq!(checked.diags, found[..1], "{input:?}");
     }
 }

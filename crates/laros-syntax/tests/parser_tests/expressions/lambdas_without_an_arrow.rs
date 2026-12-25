@@ -7,6 +7,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use super::missing;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at `first`, the first token of the body of the lambda with `params`; `body` is how
@@ -92,49 +93,39 @@ fn a_body_right_after_empty_parentheses_is_the_same_error() {
 /// missing.
 #[test]
 fn parameters_with_nothing_after_them_are_one_error_where_the_arrow_goes() {
-    for (name, input, at, found) in [
+    for (name, input, end, found) in [
         (
             "parameters_above_a_statement",
             "x = (number n)\ny = 2\n",
-            15..16,
-            "y",
+            14,
+            "a line break",
         ),
         (
             "parameters_at_the_end_of_the_file",
             "x = (number n)",
-            14..14,
-            "",
+            14,
+            "end of file",
         ),
         (
             "parameters_alone_in_a_call",
             "f((number n))\ny = 2\n",
-            12..13,
-            ")",
+            12,
+            "`)`",
         ),
         (
             "parameters_before_parentheses",
             "x = (number m) (m)\ny = 2\n",
-            15..16,
-            "(",
+            14,
+            "`(`",
         ),
         (
             "parameters_before_a_list",
             "x = (number m) [m]\ny = 2\n",
-            15..16,
-            "[",
+            14,
+            "`[`",
         ),
     ] {
-        let quoted = match found {
-            "" => "end of file".to_owned(),
-            found => format!("`{found}`"),
-        };
-        let expected = [diag(
-            Code::S020,
-            at,
-            found,
-            &format!("expected `=>`, found {quoted}"),
-            "Add `=>` here.",
-        )];
+        let expected = [missing(end, "`=>`", found)];
         let checked = assert_parse(name, Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 1, "{input:?}");
     }
@@ -166,8 +157,8 @@ fn empty_parentheses_before_a_less_than_sign_are_a_missing_value() {
     let input = "x = () < b\ny = 2\n";
     let expected = [diag(
         Code::S065,
-        5..6,
-        ")",
+        5..5,
+        "",
         "a value is missing after `(`",
         "Write the value, or remove the `(`.",
     )];
@@ -183,7 +174,7 @@ fn empty_parentheses_before_a_less_than_sign_are_a_missing_value() {
 fn a_parameter_with_no_type_is_one_error_and_the_lambda_stays() {
     let input = concat!(
         "f(n => 1)\n",
-        "f((a, b) => 1)\n",
+        "f((a,\n  b) => 1)\n",
         "f((c, number d) => { g(c) })\n",
         "f(m =>\n  1, 2)\n",
         "f((number k) => 1)\n",

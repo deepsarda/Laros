@@ -4,13 +4,15 @@
 
 use laros_diagnostics::Code;
 
+use super::behind_the_token_before;
+use super::open_strings_in_brackets::left_open;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn no_comma(input: &str, found: &str, nth: usize) -> Diag {
     diag(
         Code::S020,
-        at(input, found, nth),
-        found,
+        behind_the_token_before(input, found, nth),
+        "",
         &format!("expected `,` or `)`, found `{found}`"),
         "Add `,` or `)` here.",
     )
@@ -36,9 +38,10 @@ fn a_string_or_a_hole_left_open_in_a_skipped_argument_is_no_second_error() {
     );
 }
 
-/// JavaScript's `function` expression is one error over all of it, its block included.
+/// JavaScript's `function` expression is one error at its word. A string left open in its block is
+/// another mistake, which a line of its own shows.
 #[test]
-fn a_string_left_open_in_a_function_expression_is_no_second_error() {
+fn a_string_left_open_in_a_function_expression_is_no_second_error_of_its_line() {
     let input = concat!(
         "x = function(e) { log(\"abc) }\n",
         "x = function(e) { log('abc) }\n",
@@ -65,6 +68,12 @@ fn a_string_left_open_in_a_function_expression_is_no_second_error() {
         "open_strings_in_a_function_expression",
         Entry::Body,
         input,
-        &[expression(0), expression(1), expression(2)],
+        &[
+            expression(0),
+            expression(1),
+            expression(2),
+            left_open(input, 1),
+            left_open(input, 2),
+        ],
     );
 }

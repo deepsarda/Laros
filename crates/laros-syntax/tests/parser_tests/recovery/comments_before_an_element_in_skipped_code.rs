@@ -5,6 +5,7 @@
 
 use laros_diagnostics::Code;
 
+use super::{mistakes, one_for_each_line};
 use crate::around::assert_none;
 use crate::reads_as::without_trivia;
 use crate::{Diag, Entry, check, diag};
@@ -72,8 +73,8 @@ fn a_javascript_comment_before_an_element_in_skipped_code_is_an_error_over_all_o
                 let right = format!("<!-- {words} -->");
                 let with = |comment: &str| code.replace('§', &format!("{comment}{gap}<i>w</i>"));
                 let (input, meant) = (with(&written), check(Entry::Body, &with(&right)));
-                assert_eq!(meant.diags.len(), 1, "{right:?} in {code:?}");
-                let mut expected = moved(meant.diags.clone(), start, (&right, &written), &input);
+                assert_eq!(mistakes(&meant).len(), 1, "{right:?} in {code:?}");
+                let mut expected = moved(mistakes(&meant), start, (&right, &written), &input);
                 expected.push(
                     diag(
                         Code::S003,
@@ -90,9 +91,12 @@ fn a_javascript_comment_before_an_element_in_skipped_code_is_an_error_over_all_o
                 expected.sort_by_key(|error| error.at.start);
                 let checked = check(Entry::Body, &input);
                 let same = without_trivia(&checked.root()) == without_trivia(&meant.root());
-                if checked.diags != expected || !same {
+                let to_show = one_for_each_line(&input, expected.clone());
+                if mistakes(&checked) != expected || checked.diags != to_show || !same {
                     wrong.push(format!(
-                        "{input:?}, same tree: {same}\n  {:?}\n  {expected:?}",
+                        "{input:?}, same tree: {same}\n  found {:?}\n  meant {expected:?}\n  \
+                         shown {:?}",
+                        mistakes(&checked),
                         checked.diags
                     ));
                 }

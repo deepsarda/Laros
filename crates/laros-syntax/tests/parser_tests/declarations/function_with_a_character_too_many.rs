@@ -97,11 +97,15 @@ fn an_invisible_character_in_the_word_is_the_one_error() {
     }
 }
 
-/// Each character is a mistake of its own, and none makes the word a wrong one.
+/// Each character is a mistake of its own, and none makes the word a wrong one. A line shows its first
+/// (docs/errors.md → One error for a line), and the next run shows the other.
 #[test]
-fn two_invisible_characters_in_the_word_are_an_error_each_and_no_other() {
+fn two_invisible_characters_in_the_word_are_the_error_of_the_first_and_no_other() {
     for word in ["fu\u{200B}nct\u{200B}ion", "func\u{200B}\u{200B}tion"] {
-        assert_everywhere(word, |input| vec![invisible(input, 0), invisible(input, 1)]);
+        assert_everywhere(word, |input| vec![invisible(input, 0)]);
+        assert_everywhere(&word.replacen('\u{200B}', "", 1), |input| {
+            vec![invisible(input, 0)]
+        });
     }
 }
 

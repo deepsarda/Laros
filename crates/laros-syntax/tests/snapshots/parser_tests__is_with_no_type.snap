@@ -163,11 +163,11 @@ S065@8..8 "": a type is missing after `is`
     fix: Write the type, or remove the `is`.
 S065@28..28 "": a type is missing after `is`
     fix: Write the type, or remove the `is`.
-S065@52..54 "&&": a type is missing after `is`
+S065@51..51 "": a type is missing after `is`
     fix: Write the type, or remove the `is`.
-S065@66..67 "=": a type is missing after `is`
+S065@65..65 "": a type is missing after `is`
     fix: Write the type, or remove the `is`.
-S065@89..90 ":": a type is missing after `is`
+S065@89..89 "": a type is missing after `is`
     fix: Write the type, or remove the `is`.
-S065@104..105 "]": a type is missing after `is`
+S065@104..104 "": a type is missing after `is`
     fix: Write the type, or remove the `is`.

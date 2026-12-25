@@ -2,17 +2,18 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (94 bytes, trailing-lf) ===
-tokens { image { hero: url("a.png"); line: 1px solid "red"; ok: 4px } }
+=== SOURCE (96 bytes, trailing-lf) ===
+tokens { image { hero: url("a.png");
+  line: 1px solid "red"; ok: 4px } }
 record R { string s }
 === OUTPUT ===
-SOURCE_FILE@0..94
-  TOKENS_DECL@0..71
+SOURCE_FILE@0..96
+  TOKENS_DECL@0..73
     NAME@0..6 "tokens"
     WHITESPACE@6..7 " "
     L_BRACE@7..8 "{"
     WHITESPACE@8..9 " "
-    TOKEN_GROUP@9..69
+    TOKEN_GROUP@9..71
       NAME_DEF@9..14
         NAME@9..14 "image"
       WHITESPACE@14..15 " "
@@ -25,45 +26,46 @@ SOURCE_FILE@0..94
         WHITESPACE@22..23 " "
         DESIGN_TOKEN_VALUE@23..35 "url(\"a.png\")"
       SEMI@35..36 ";"
-      WHITESPACE@36..37 " "
-      TOKEN_ENTRY@37..58
-        NAME_DEF@37..41
-          NAME@37..41 "line"
-        COLON@41..42 ":"
-        WHITESPACE@42..43 " "
-        DESIGN_TOKEN_VALUE@43..58 "1px solid \"red\""
-      SEMI@58..59 ";"
-      WHITESPACE@59..60 " "
-      TOKEN_ENTRY@60..67
-        NAME_DEF@60..62
-          NAME@60..62 "ok"
-        COLON@62..63 ":"
-        WHITESPACE@63..64 " "
-        DESIGN_TOKEN_VALUE@64..67 "4px"
-      WHITESPACE@67..68 " "
-      R_BRACE@68..69 "}"
-    WHITESPACE@69..70 " "
-    R_BRACE@70..71 "}"
-  NEWLINE@71..72 "\n"
-  RECORD_DECL@72..93
-    NAME@72..78 "record"
-    WHITESPACE@78..79 " "
-    NAME_DEF@79..80
-      NAME@79..80 "R"
+      NEWLINE@36..37 "\n"
+      WHITESPACE@37..39 "  "
+      TOKEN_ENTRY@39..60
+        NAME_DEF@39..43
+          NAME@39..43 "line"
+        COLON@43..44 ":"
+        WHITESPACE@44..45 " "
+        DESIGN_TOKEN_VALUE@45..60 "1px solid \"red\""
+      SEMI@60..61 ";"
+      WHITESPACE@61..62 " "
+      TOKEN_ENTRY@62..69
+        NAME_DEF@62..64
+          NAME@62..64 "ok"
+        COLON@64..65 ":"
+        WHITESPACE@65..66 " "
+        DESIGN_TOKEN_VALUE@66..69 "4px"
+      WHITESPACE@69..70 " "
+      R_BRACE@70..71 "}"
+    WHITESPACE@71..72 " "
+    R_BRACE@72..73 "}"
+  NEWLINE@73..74 "\n"
+  RECORD_DECL@74..95
+    NAME@74..80 "record"
     WHITESPACE@80..81 " "
-    L_BRACE@81..82 "{"
+    NAME_DEF@81..82
+      NAME@81..82 "R"
     WHITESPACE@82..83 " "
-    FIELD_DECL@83..91
-      NAME_TYPE@83..89
-        KW_STRING@83..89 "string"
-      WHITESPACE@89..90 " "
-      NAME_DEF@90..91
-        NAME@90..91 "s"
-    WHITESPACE@91..92 " "
-    R_BRACE@92..93 "}"
-  NEWLINE@93..94 "\n"
+    L_BRACE@83..84 "{"
+    WHITESPACE@84..85 " "
+    FIELD_DECL@85..93
+      NAME_TYPE@85..91
+        KW_STRING@85..91 "string"
+      WHITESPACE@91..92 " "
+      NAME_DEF@92..93
+        NAME@92..93 "s"
+    WHITESPACE@93..94 " "
+    R_BRACE@94..95 "}"
+  NEWLINE@95..96 "\n"
 === DIAGNOSTICS ===
 S119@23..35 "url(\"a.png\")": `url("a.png")` isn't a token's value, which is a string, or a number with or without a CSS unit
     fix: Write `"url(\"a.png\")"`.
-S119@43..58 "1px solid \"red\"": `1px solid "red"` isn't a token's value, which is a string, or a number with or without a CSS unit
+S119@45..60 "1px solid \"red\"": `1px solid "red"` isn't a token's value, which is a string, or a number with or without a CSS unit
     fix: Write `"1px solid \"red\""`.

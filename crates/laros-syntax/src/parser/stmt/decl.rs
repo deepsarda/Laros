@@ -91,19 +91,10 @@ pub(super) fn parse_misnamed_constant(p: &mut Parser<'_>) {
     if let Some(name) = name_after_type(p)
         && p.nth(name) == SyntaxKind::NAME
     {
-        let has_value = p.nth(name + 1) == SyntaxKind::EQ;
         let name = p.nth_range(name);
-        if !p.text()[name].starts_with(|c: char| c.is_ascii_uppercase()) {
-            parse_value_decl(p); // the lexer reports a letter no name has
-            return;
-        }
-        decls::report_uppercase_constant(p, name);
-        if !has_value {
-            // Its name is the one mistake, said above: that it has no value shows once the name is
-            // right.
-            let ctx = p.ctx().quiet();
-            p.with_ctx(ctx, parse_value_decl);
-            return;
+        // The lexer reports a letter no name has.
+        if p.text()[name].starts_with(|c: char| c.is_ascii_uppercase()) {
+            decls::report_uppercase_constant(p, name);
         }
     }
     parse_value_decl(p);

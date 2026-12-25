@@ -9,6 +9,7 @@ use std::panic::catch_unwind;
 
 use laros_diagnostics::Code;
 
+use super::{behind_the_token_before, mistakes};
 use crate::around::assert_none;
 use crate::{Checked, Diag, Entry, assert_parse, at, check, diag};
 
@@ -95,8 +96,8 @@ pub(super) const BELOW: &[&str] = &[
 /// the mistake above may have lost what it closes.
 const CLOSES_BELOW: &[&str] = &["} below", "] below", ") below"];
 
-/// What stands in some lines of a text: every node and token, and every error that starts there, all
-/// with their places counted from the start of those lines.
+/// What stands in some lines of a text: every node and token, and every error found that starts there,
+/// all with their places counted from the start of those lines.
 pub(super) type Lines = (Vec<String>, Vec<Diag>);
 
 pub(super) fn read_in(checked: &Checked, lines: &Range<usize>) -> Lines {
@@ -118,7 +119,7 @@ pub(super) fn read_in(checked: &Checked, lines: &Range<usize>) -> Lines {
             ))
         })
         .collect();
-    let mut diags = checked.diags.clone();
+    let mut diags = mistakes(checked);
     diags.retain(|diag| lines.contains(&diag.at.start) || diag.at.start == lines.end);
     for diag in &mut diags {
         diag.at = from_there(&diag.at);
@@ -270,31 +271,42 @@ fn a_call_below_three_names_in_an_open_hole_is_that_lines_own() {
     );
 }
 
+/// The first line shows the hole, and hides what's wrong with its code.
 #[test]
 fn a_brace_below_an_open_hole_with_a_closing_tag_cut_short_is_that_lines_own() {
     let input = "s=<i d=@{r e=</\n{";
-    assert_parse(
+    let all = [
+        never_closed(input, 0),
+        diag(
+            Code::S150,
+            at(input, "r", 0),
+            "r",
+            "`r` isn't a type, and a declaration starts with its type",
+            "Write it like `boolean e`.",
+        ),
+        diag(
+            Code::S122,
+            at(input, "</", 0),
+            "</",
+            "</> doesn't match the <i> it closes",
+            "Write </i>.",
+        ),
+        diag(
+            Code::S021,
+            at(input, "{", 1),
+            "{",
+            "this `{` is never closed",
+            "Close it with `}`.",
+        ),
+    ];
+    let [hole, _, _, brace] = all.clone();
+    let checked = assert_parse(
         "hole_open_with_a_closing_tag_cut_short_above_a_brace",
         Entry::Body,
         input,
-        &[
-            never_closed(input, 0),
-            diag(
-                Code::S122,
-                at(input, "</", 0),
-                "</",
-                "</> doesn't match the <i> it closes",
-                "Write </i>.",
-            ),
-            diag(
-                Code::S021,
-                at(input, "{", 1),
-                "{",
-                "this `{` is never closed",
-                "Close it with `}`.",
-            ),
-        ],
+        &[hole, brace],
     );
+    assert_eq!(mistakes(&checked), all, "{input}");
 }
 
 #[test]
@@ -393,6 +405,7 @@ string g = \"${(a): \"
 }
 
 /// The text of a `"""` string goes on below a hole that's left open, so the bracket there is text.
+/// Each hole's line shows the `${` left open on it, which comes before what its code lacks.
 #[test]
 fn a_bracket_below_a_hole_open_in_a_multiline_string_is_text() {
     let input = "\
@@ -404,20 +417,35 @@ string a = \"\"\"
     \"\"\"
 string b = \"after\"
 ";
-    let expected = |before: &str, found: &str| {
-        let start = at(input, before, 0).end;
+    let hole = |nth: usize| {
+        diag(
+            Code::S046,
+            at(input, "${", nth),
+            "${",
+            "this `${` isn't closed on its line",
+            "Put the expression on one line, or compute it into a constant first.",
+        )
+    };
+    let close = |place: Range<usize>, found: &str| {
         diag(
             Code::S020,
-            start..start + found.len(),
-            found,
+            place.clone(),
+            &input[place],
             &format!("expected `}}`, found `{found}`"),
             "Add `}` here.",
         )
     };
-    assert_parse(
+    let checked = assert_parse(
         "holes_open_in_a_multiline_string_above_brackets",
         Entry::Body,
         input,
-        &[expected("${(a)", ":"), expected("${f ", "b")],
+        &[hole(0), hole(1)],
     );
+    let all = [
+        hole(0),
+        close(at(input, ":", 0), ":"),
+        hole(1),
+        close(behind_the_token_before(input, "b=", 0), "b"),
+    ];
+    assert_eq!(mistakes(&checked), all, "{input}");
 }

@@ -9,8 +9,8 @@ use crate::parser::expr::new_map::parse_indexed_entry;
 use crate::parser::expr::pratt::parse_rest_of_expr;
 use crate::parser::expr::shorthand::{Shorthand, at_name_alone};
 use crate::parser::expr::{
-    at_assign_op, at_expr_start, brace_scan, is_primary_start, missing_value_in, parse_arg_list,
-    parse_expr, parse_value_or_target,
+    at_assign_op, at_expr_start, brace_scan, is_primary_start, parse_arg_list, parse_expr,
+    parse_value_or_target,
 };
 use crate::parser::foreign::at_colon_eq;
 use crate::parser::lines::LineItems;
@@ -165,6 +165,7 @@ fn parse_entries(
             continue;
         }
         let item = p.checkpoint();
+        p.note_item_start();
         if p.eat_placeholder_item() {
             // Stands for entries that are left out.
         } else if at_name_alone(p) {
@@ -287,7 +288,10 @@ pub(super) fn parse_map_entry(p: &mut Parser<'_>) {
         // No key: the entry is broken, and its rest is one error node, so `value` is never
         // read as the key.
         m.abandon(p);
-        missing_value_in(p, Code::S090, []);
+        if !p.report_stray_close() {
+            // The entry starts here, so nothing is missing behind what stands before it.
+            p.error_here(Code::S090, []);
+        }
         return;
     }
     if p.found_mistake_since(before) && !p.at(SyntaxKind::COLON) && !at_assign_op(p, 0) {

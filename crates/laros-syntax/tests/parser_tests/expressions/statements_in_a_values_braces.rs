@@ -7,7 +7,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
-use super::statements_in_an_arguments_braces::PLACES;
+use super::statements_in_an_arguments_braces::{PLACES, no_entry};
 use crate::advice::{Slip, misleads};
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -76,18 +76,6 @@ pub(super) fn no_map_entry(start: usize, word: &str, lambda: &str) -> Diag {
 fn word_of(statement: &str) -> &str {
     let end = statement.find(|c: char| !c.is_ascii_alphabetic());
     &statement[..end.unwrap_or(statement.len())]
-}
-
-/// The error at `found`, which starts at `start`: what stands after a call, where an entry would have
-/// its `:`.
-fn no_entry(start: usize, found: &str, lambda: &str) -> Diag {
-    diag(
-        Code::S020,
-        start..start + found.len(),
-        found,
-        &format!("expected `:`, found `{found}`"),
-        &format!("Write `{lambda}` instead."),
-    )
 }
 
 #[test]

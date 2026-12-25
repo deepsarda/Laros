@@ -32,32 +32,46 @@ pub(super) const PLACES: [(Entry, &str); 14] = [
     ),
 ];
 
-/// The braces, with `¦` before the token that stands where the first `:` is missing, and what Laros
-/// has for them.
+/// The braces, with `¦` before the first name that has no `:`, and before the token that stands where that
+/// goes, and what Laros has for them.
 #[rustfmt::skip]
 const BRACES: [(&str, &str); 10] = [
-    ("{ id¦, title }", "{ id: id, title: title }"),
-    ("{ id¦, title, done }", "{ id: id, title: title, done: done }"),
-    ("{ id ¦}", "{ id: id }"),
-    ("{ id: 1, title ¦}", "{ id: 1, title: title }"),
-    ("{ id¦, title: \"a\" }", "{ id: id, title: \"a\" }"),
-    ("{ id: 1, title¦, done: true }", "{ id: 1, title: title, done: true }"),
-    ("{ id¦, title: t.name, done }", "{ id: id, title: t.name, done: done }"),
-    ("{ id: g(1, 2), title ¦}", "{ id: g(1, 2), title: title }"),
-    ("{ id: \"a, b\", title ¦}", "{ id: \"a, b\", title: title }"),
-    ("{ at: Point { x: 1 }, title¦, done }", "{ at: Point { x: 1 }, title: title, done: done }"),
+    ("{ ¦id¦, title }", "{ id: id, title: title }"),
+    ("{ ¦id¦, title, done }", "{ id: id, title: title, done: done }"),
+    ("{ ¦id ¦}", "{ id: id }"),
+    ("{ id: 1, ¦title ¦}", "{ id: 1, title: title }"),
+    ("{ ¦id¦, title: \"a\" }", "{ id: id, title: \"a\" }"),
+    ("{ id: 1, ¦title¦, done: true }", "{ id: 1, title: title, done: true }"),
+    ("{ ¦id¦, title: t.name, done }", "{ id: id, title: t.name, done: done }"),
+    ("{ id: g(1, 2), ¦title ¦}", "{ id: g(1, 2), title: title }"),
+    ("{ id: \"a, b\", ¦title ¦}", "{ id: \"a, b\", title: title }"),
+    ("{ at: Point { x: 1 }, ¦title¦, done }", "{ at: Point { x: 1 }, title: title, done: done }"),
 ];
 
-/// The error at `found`, which starts at `start`. The specification has the code to write, and
-/// leaves the rest of the error open.
-fn no_colon(start: usize, found: &str, right: &str) -> Diag {
+/// The error at `name`, which starts at `start` and has `found` after it. The specification has the code
+/// to write, and leaves the rest of the error open.
+pub(super) fn no_colon(start: usize, name: &str, found: &str, right: &str) -> Diag {
     diag(
         Code::S020,
-        start..start + found.len(),
-        found,
+        start..start + name.len(),
+        name,
         &format!("expected `:`, found `{found}`"),
         &format!("Write `{right}` instead."),
     )
+}
+
+/// The braces that `marked` stands for, where the name after its first `¦` starts, that name, and the
+/// token after its second one.
+pub(super) fn unmarked(marked: &str) -> (String, usize, &str, &str) {
+    let word = |text: &str| {
+        let end = text.find(|c: char| !c.is_ascii_alphanumeric());
+        end.expect("a name before the end of the braces")
+    };
+    let (before, rest) = marked.split_once('¦').expect("the name's place");
+    let (alone, after) = rest.split_once('¦').expect("the token's place");
+    let found = &after[..word(after).max(1)];
+    let name = &alone[..word(&rest.replace('¦', " "))];
+    (format!("{before}{alone}{after}"), before.len(), name, found)
 }
 
 #[test]
@@ -65,10 +79,9 @@ fn names_alone_in_braces_are_one_error_that_writes_each_with_its_value() {
     let mut wrong = Vec::new();
     for place in PLACES {
         for (marked, right) in BRACES {
-            let at = marked.find('¦').expect("the token's place");
-            let written = marked.replace('¦', "");
+            let (written, at, name, found) = unmarked(marked);
             wrong.extend(misleads(place, Slip::whole(&written, right), |start| {
-                no_colon(start + at, &written[at..=at], right)
+                no_colon(start + at, name, found, right)
             }));
         }
     }
@@ -89,29 +102,22 @@ fn the_tree_of_names_alone_in_a_calls_and_a_records_braces() {
         "}\n",
         "record R { string s }\n",
     );
-    let error = |braces: &str, before: &str, found: &str, right: &str| {
-        let start = at(input, braces, 0).start + before.len();
-        no_colon(start, found, right)
+    let error = |marked: &str, right: &str| {
+        let (braces, start, name, found) = unmarked(marked);
+        no_colon(at(input, &braces, 0).start + start, name, found, right)
     };
     let checked = assert_parse(
         "names_that_stand_for_their_fields",
         Entry::File,
         input,
         &[
-            error("{ id, title }", "{ id", ",", "{ id: id, title: title }"),
+            error("{ ¦id¦, title }", "{ id: id, title: title }"),
+            error("{ id: 1, ¦title ¦}", "{ id: 1, title: title }"),
             error(
-                "{ id: 1, title }",
-                "{ id: 1, title ",
-                "}",
-                "{ id: 1, title: title }",
-            ),
-            error(
-                "{ done: true, id, title }",
-                "{ done: true, id",
-                ",",
+                "{ done: true, ¦id¦, title }",
                 "{ done: true, id: id, title: title }",
             ),
-            error("{ id }", "{ id ", "}", "{ id: id }"),
+            error("{ ¦id ¦}", "{ id: id }"),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1);

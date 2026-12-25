@@ -1,10 +1,10 @@
-//! A parse's errors are in the order of the text they're about, and two at the same text in the
-//! order of their codes. They're found in another order: a character the lexer refuses when its
-//! token is read, and an opening never closed only once what it holds has been, by the second
-//! parse.
+//! A parse's errors are in the order of the text they're about. They're found in another order: a
+//! character the lexer refuses when its token is read, and an opening never closed only once what it
+//! holds has been, by the second parse.
 
 use laros_diagnostics::Code;
 
+use super::{assert_the_first_is_shown, behind_the_token_before};
 use crate::{Entry, assert_parse, at, diag};
 
 /// An error of the lexer, of the grammar and of the second parse's `{`, which starts before the
@@ -43,8 +43,8 @@ fn a_block_never_closed_comes_before_the_errors_inside_it_and_after_those_above_
             ),
             diag(
                 Code::S020,
-                at(input, "b", 0),
-                "b",
+                behind_the_token_before(input, "b", 0),
+                "",
                 "expected `,` or `)`, found `b`",
                 "Add `,` or `)` here.",
             ),
@@ -58,8 +58,8 @@ fn a_block_never_closed_comes_before_the_errors_inside_it_and_after_those_above_
             .safe("\"y\""),
             diag(
                 Code::S020,
-                at(input, "2", 0),
-                "2",
+                behind_the_token_before(input, "2", 0),
+                "",
                 "expected `,` or `)`, found `2`",
                 "Add `,` or `)` here.",
             ),
@@ -67,20 +67,20 @@ fn a_block_never_closed_comes_before_the_errors_inside_it_and_after_those_above_
     );
 }
 
-/// Two errors at one opening, whose ranges are the same, are in the order of their codes: the
-/// name missing before it, `S020`, and that it's never closed, `S021`.
+/// Two mistakes at one opening: the name missing before it, which stands first, and that it's never
+/// closed.
 #[test]
-fn errors_at_the_same_text_are_in_the_order_of_their_codes() {
+fn a_name_missing_before_a_brace_is_shown_before_that_the_brace_is_never_closed() {
     let input = "record {\n";
-    assert_parse(
-        "errors_at_the_same_text",
+    assert_the_first_is_shown(
+        "a_name_missing_before_a_brace_never_closed",
         Entry::File,
         input,
         &[
             diag(
                 Code::S020,
-                at(input, "{", 0),
-                "{",
+                behind_the_token_before(input, "{", 0),
+                "",
                 "expected a name, found `{`",
                 "Add a name here.",
             ),

@@ -117,11 +117,11 @@ SOURCE_FILE@0..124
         R_PAREN@122..123 ")"
   NEWLINE@123..124 "\n"
 === DIAGNOSTICS ===
-S020@11..12 ")": expected a type, found `)`
+S020@11..11 "": expected a type, found `)`
     fix: Add a type here.
 S103@32..36 "step": `step` has no type
     fix: Write it before the name, like `Duration step`.
 S020@61..62 "3": expected a type, found `3`
     fix: Add a type here.
-S020@96..97 ",": expected `)`, found `,`
+S020@96..96 "": expected `)`, found `,`
     fix: Add `)` here.

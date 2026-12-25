@@ -64,7 +64,9 @@ fn place(src: &str, context: &str, needle: &str) -> Option<(u32, u32, u32, u32)>
 }
 
 const A_SRC: &str = concat!(
-    "function number f(number a = b, number b = 1) { return nope }\n",
+    "function number f(number a = b, number b = 1) {\n",
+    "  return nope\n",
+    "}\n",
     "function number g() {\n",
     "  return zip\n",
     "}\n",
@@ -75,7 +77,7 @@ const PAGE_SRC: &str = "page B() { <p>@{xyzzy}</p> }\n";
 /// What's printed: "the project's first, then each file's by path; a file's whole-file ones
 /// first, then by line, then by column". The front end collects a file's errors stage by
 /// stage, a body before its signature, so `f`'s body error comes before its signature's in the
-/// list, though it's further right on the line; and `routes/` is set before `lib/`.
+/// list, though it's a line below; and `routes/` is set before `lib/`.
 #[test]
 fn placed_diagnostics_are_printed_by_file_then_whole_file_then_line_and_column() {
     let mut db = LarosDb::new();
@@ -171,7 +173,9 @@ fn a_move_only_edit_keeps_the_unplaced_list_and_moves_the_placed_one() {
     forget_executed_queries(&db);
 
     let moved = concat!(
-        "function number f(number a = b, number b = 1) { return nope }\n",
+        "function number f(number a = b, number b = 1) {\n",
+        "  return nope\n",
+        "}\n",
         "\n\n",
         "function number g() {\n",
         "\n",
@@ -182,10 +186,10 @@ fn a_move_only_edit_keeps_the_unplaced_list_and_moves_the_placed_one() {
     let after = front_end_diagnostics(&db, a.laros(&db).expect("a Laros file"));
     assert_eq!(after, before);
     let placed_after = printed(&placed_diagnostics(&db, CommandKind::Check));
-    // `f`'s two errors stay where they were; `zip` moves from 3:10 to 6:14.
+    // `f`'s two errors stay where they were; `zip` moves from 5:10 to 8:14.
     assert_eq!(placed_after[..2], placed_before[..2]);
-    assert_eq!(placed_before[2].2, Some((3, 10, 3, 13)));
-    assert_eq!(placed_after[2].2, Some((6, 14, 6, 17)));
+    assert_eq!(placed_before[2].2, Some((5, 10, 5, 13)));
+    assert_eq!(placed_after[2].2, Some((8, 14, 8, 17)));
     assert_eq!(
         (placed_after[2].0, &placed_after[2].3, &placed_after[2].4),
         (placed_before[2].0, &placed_before[2].3, &placed_before[2].4)
@@ -380,19 +384,16 @@ fn errors_of_inputs_that_once_panicked_are_placed_and_printed() {
         )]
     );
 
-    // `é` is one character: the tag starts at column 3, its name at 4, and both end at 7. The
-    // wording of a name's error in markup is still being settled, so only the codes and places
-    // are pinned; printing them (in `place_one`) must not panic either.
+    // `é` is one character: the tag starts at column 3, and its name ends at 7. The wording of a
+    // name's error in markup is still being settled, so only the code and the place are pinned;
+    // printing it (in `place_one`) must not panic either.
     let (placed, _) = place_one("component C() {\n  <é3x>hi\n}");
     assert_eq!(
         placed
             .iter()
             .map(|p| (p.0, p.1.clone(), p.2))
             .collect::<Vec<_>>(),
-        [
-            ("S082", file.clone(), Some((2, 3, 2, 7))),
-            ("S013", file, Some((2, 4, 2, 7))),
-        ]
+        [("S082", file, Some((2, 3, 2, 7)))]
     );
 }
 

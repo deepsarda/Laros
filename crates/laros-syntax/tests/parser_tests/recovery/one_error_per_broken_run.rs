@@ -9,13 +9,14 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use super::behind_the_token_before;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 fn expected_found(input: &str, found: &str, nth: usize, expected: &str) -> Diag {
     diag(
         Code::S020,
-        at(input, found, nth),
-        found,
+        behind_the_token_before(input, found, nth),
+        "",
         &format!("expected {expected}, found `{found}`"),
         &format!("Add {expected} here."),
     )
@@ -24,8 +25,8 @@ fn expected_found(input: &str, found: &str, nth: usize, expected: &str) -> Diag 
 fn value_missing_after(input: &str, found: &str, nth: usize, operator: &str) -> Diag {
     diag(
         Code::S065,
-        at(input, found, nth),
-        found,
+        behind_the_token_before(input, found, nth),
+        "",
         &format!("a value is missing after `{operator}`"),
         &format!("Write the value, or remove the `{operator}`."),
     )
@@ -89,10 +90,10 @@ fn an_operator_where_a_value_starts_is_one_error_over_its_line() {
     }
 }
 
-/// After an operator, a run of operators that can't start a value is one error, at the first,
+/// After an operator, a run of operators that can't start a value is one error, right behind the first,
 /// with the run to the value after it in one error node, as in the spec's `price +* 2`.
 #[test]
-fn a_run_of_operators_after_an_operator_is_one_error_at_the_first() {
+fn a_run_of_operators_after_an_operator_is_one_error_behind_it() {
     let input = "x * * * * 2\n";
     let checked = check(Entry::Body, input);
     assert_eq!(checked.diags, [value_missing_after(input, "*", 1, "*")]);
@@ -105,10 +106,10 @@ fn a_run_of_operators_after_an_operator_is_one_error_at_the_first() {
     assert_eq!(checked.count(SyntaxKind::ERROR), 1);
 }
 
-/// Laros has no `>>` or `<<`, so two apart from each other are no operator either: the second is
-/// where a value goes.
+/// Laros has no `>>` or `<<`, so two apart from each other are no operator either: a value goes
+/// between them.
 #[test]
-fn two_comparisons_in_a_row_are_one_error_at_the_second() {
+fn two_comparisons_in_a_row_are_one_error_behind_the_first() {
     for (name, input, operator) in [
         ("two_greater_thans_apart", "x = a > > b\ny = 2\n", ">"),
         ("two_less_thans_apart", "x = a < < b\ny = 2\n", "<"),
@@ -119,8 +120,8 @@ fn two_comparisons_in_a_row_are_one_error_at_the_second() {
     }
 }
 
-/// `x.` followed by more dots: the member name is missing at the first `.` after it, and the
-/// dots and the name after them are one run.
+/// `x.` followed by more dots: the member name is missing behind the first `.`, and the dots and the
+/// name after them are one run.
 #[test]
 fn a_run_of_dots_after_a_member_dot_is_one_error() {
     for (name, input) in [
@@ -133,18 +134,27 @@ fn a_run_of_dots_after_a_member_dot_is_one_error() {
     }
 }
 
-/// The dot that ends a line and the one that starts the next are one too many, and so is the second
-/// at a line's end: the chain goes on, and so does the next statement.
+/// The dot that ends a line and the one that starts the next are one too many, so the name is missing at
+/// that line's end, and so is the second at a line's end: the chain goes on, and so does the next
+/// statement.
 #[test]
 fn a_dot_too_many_at_a_lines_end_is_one_error_and_the_lines_below_stay() {
-    for (name, input) in [
+    for (name, input, found) in [
         (
             "dot_at_the_end_and_at_the_start_of_a_chains_lines",
             "x = a.b.\n  .c()\n  .d()\ny = 2\n",
+            "a line break",
         ),
-        ("two_dots_at_a_lines_end", "x = a.b..\ny = 2\n"),
+        ("two_dots_at_a_lines_end", "x = a.b..\ny = 2\n", "`.`"),
     ] {
-        let expected = [expected_found(input, ".", 2, "a member name")];
+        let end = "x = a.b.".len();
+        let expected = [diag(
+            Code::S020,
+            end..end,
+            "",
+            &format!("expected a member name, found {found}"),
+            "Add a member name here.",
+        )];
         let checked = assert_parse(name, Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2, "{input:?}");
     }

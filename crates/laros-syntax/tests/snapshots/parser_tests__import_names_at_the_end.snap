@@ -19,5 +19,5 @@ SOURCE_FILE@0..13
       R_BRACE@11..12 "}"
   WHITESPACE@12..13 " "
 === DIAGNOSTICS ===
-S020@13..13 "": expected `from`, found end of file
+S020@12..12 "": expected `from`, found end of file
     fix: Add `from` here.

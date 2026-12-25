@@ -9,6 +9,7 @@ use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 use laros_test_support::fuzz::growth::{Shape, assert_linear};
 
+use crate::recovery::mistakes;
 use crate::{Checked, Diag, Entry, at, check, diag, test_file};
 
 /// How often a piece stands in the text whose errors and tree are asserted.
@@ -128,13 +129,12 @@ fn many_fors_each_before_an_open_comment_are_the_first_comments_error() {
 fn many_elses_each_before_an_open_comment_are_the_first_elses_errors() {
     let (input, checked) = parsed(ELSE_BEFORE_A_COMMENT);
     let opener = at(&input, "/*", 0).start;
-    assert_eq!(
-        checked.diags,
-        [
-            else_with_no_braces(&input),
-            comment_left_open(&input, opener..input.len()),
-        ]
-    );
+    let errors = [
+        else_with_no_braces(&input),
+        comment_left_open(&input, opener..input.len()),
+    ];
+    assert_eq!(mistakes(&checked), errors);
+    assert_eq!(checked.diags, errors[..1]);
     assert_one_construct_and_its_comment(&input, &checked, SyntaxKind::MARKUP_IF);
 }
 

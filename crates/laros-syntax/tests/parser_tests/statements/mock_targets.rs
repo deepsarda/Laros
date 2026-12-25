@@ -46,10 +46,10 @@ fn a_mock_right_below_a_match_leaves_the_match_whole() {
     assert_eq!(checked.count(SyntaxKind::MOCK_STMT), 2);
 }
 
-/// `db.` has no name after its `.`: the one error is at the `=>` that stands where the name
-/// goes, and the value after it is still read.
+/// `db.` has no name after its `.`: the one error is right behind it, and the value after the `=>` is
+/// still read.
 #[test]
-fn a_mock_target_ending_in_a_dot_is_one_error_at_the_arrow() {
+fn a_mock_target_ending_in_a_dot_is_one_error_behind_the_dot() {
     let input = in_a_test("mock db. => false");
     assert_parse(
         "mock_target_ending_in_a_dot",
@@ -57,8 +57,8 @@ fn a_mock_target_ending_in_a_dot_is_one_error_at_the_arrow() {
         &input,
         &[diag(
             Code::S020,
-            at(&input, "=>", 0),
-            "=>",
+            at(&input, " =>", 0).start..at(&input, " =>", 0).start,
+            "",
             "expected a member name, found `=>`",
             "Add a member name here.",
         )],

@@ -41,6 +41,3 @@ SOURCE_FILE@0..27
 S034@10..11 "@": @ only switches to code inside markup, and here you're in code already
     fix: Write `else` without the `@`.
     safe: ""
-S034@16..17 "@": @ only switches to code inside markup, and here you're in code already
-    fix: Write `if` without the `@`.
-    safe: ""

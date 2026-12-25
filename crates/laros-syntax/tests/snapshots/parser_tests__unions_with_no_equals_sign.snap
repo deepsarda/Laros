@@ -71,5 +71,5 @@ SOURCE_FILE@0..86
 === DIAGNOSTICS ===
 S020@14..20 "Circle": expected `=`, found `Circle`
     fix: Write `union Shape = Circle(number r) | Square`.
-S020@74..77 "Red": expected `=`, found `Red`
+S020@73..73 "": expected `=`, found `Red`
     fix: Add `=` here.

@@ -336,7 +336,8 @@ fn a_question_mark_after_a_call_above_markup_is_no_ternary() {
 fn a_ternary_in_an_element_of_a_chain_is_an_error_beside_the_chains() {
     let input = concat!(
         "component A(number n) {\n",
-        "  n == 0 ? <p>none</p> : n == 1 ? <p>one</p> : <b>@{n > 9 ? \"many\" : \"some\"}</b>\n",
+        "  n == 0 ? <p>none</p> : n == 1 ? <p>one</p> :\n",
+        "    <b>@{n > 9 ? \"many\" : \"some\"}</b>\n",
         "  <p>y</p>\n",
         "}\n",
     );

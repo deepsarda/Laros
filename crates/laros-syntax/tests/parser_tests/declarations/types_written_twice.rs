@@ -170,7 +170,7 @@ fn a_type_written_twice_has_no_edit_where_a_third_type_follows() {
 fn a_declaration_keeps_the_first_of_its_two_types() {
     let input = concat!(
         "number a: string = 1\n",
-        "function void f(number b: number) { mut number c := 2 }\n",
+        "function void f(number b: number) {\n  mut number c := 2 }\n",
         "d := 3\n",
         "record R { string s }\n",
     );

@@ -26,7 +26,7 @@ use laros_diagnostics::{Arg, Code, Diagnostic, NoteId};
 use crate::SyntaxKind;
 use crate::lexer::{Lexed, Mode, leave_comments_end_open, range_usize, ts};
 use crate::parser::event::Event;
-use crate::parser::{Checkpoint, Parser, note};
+use crate::parser::{Parser, note};
 
 /// How a hole ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -139,12 +139,10 @@ impl Parser<'_> {
     }
 
     /// [`Self::hole_before`] of a hole [left open](Self::end_of_hole_left_open) whose value ends before byte
-    /// `end`. The missing `}` is its one error, which the caller reports, so whatever else is wrong in
-    /// the value isn't.
+    /// `end`. The missing `}` is its one error, which the caller reports.
     pub(crate) fn hole_left_open(&mut self, end: usize, code: impl FnOnce(&mut Self)) {
         let (start, before) = (self.offset, self.checkpoint());
-        let ((), swallowed) = self.quietly(|p| p.hole_before(end, code));
-        self.report_unless_said(swallowed, true);
+        self.hole_before(end, code);
         self.cover_beside_comments(range_usize(start, self.offset), before);
     }
 
@@ -207,42 +205,24 @@ impl Parser<'_> {
         self.hole_end.is_some() && self.raw_token(0).0 == SyntaxKind::EOF
     }
 
-    /// Whether what the cursor stands in, left open, ends only because its hole's line does.
-    /// It's a mistake found, and the hole reports it ([`Self::report_cut_hole`]).
-    pub(crate) fn ends_with_its_hole(&mut self) -> bool {
-        let ends = self.at_hole_end();
-        if ends {
-            self.count_mistake();
-        }
-        ends
-    }
-
-    /// Reports the hole opened at `open`, which ended before its `}`, unless something in it, since
-    /// `before`, had an error already: one mistake, one message. An error that's dropped with the
-    /// text it's in, which was skipped, is none, and neither is that of a comment whose end is known.
-    pub(crate) fn report_cut_hole(&mut self, open: TextRange, around: Mode, before: Checkpoint) {
+    /// Reports the hole opened at `open`, in a text read in the mode `around`, which ended before its `}`.
+    pub(crate) fn report_cut_hole(&mut self, open: TextRange, around: Mode) {
         // What follows the hole's line is no code of the hole's, so a comment left open in the hole
         // doesn't take it.
         if self.hole_end.is_none() && self.text()[self.end_of_line()..].trim_start().is_empty() {
             self.note_text_end_inside_opening();
         }
-        if !self.reports_error_since(before, open.start()) {
-            let (code, args) = self.error_of_cut_hole(open, around);
-            self.error_at(code, open, args);
-        }
+        let (code, args) = self.error_of_cut_hole(open, around);
+        self.error_at(code, open, args);
     }
 
-    /// Reports the hole opened at `open`, whose `}` was read, when that stands [on a line
-    /// below](super::string_below): unless something in it, since `before`, had an error already.
-    pub(crate) fn report_hole_over_lines(
-        &mut self,
-        open: TextRange,
-        around: Mode,
-        before: Checkpoint,
-    ) {
-        let code = open.end().into();
-        let is_over_lines = self.close_of_hole_below(code, around).is_some();
-        if is_over_lines && !self.reports_error_since(before, open.start()) {
+    /// Reports the hole opened at `open`, in a text read in the mode `around`, whose `}` was read, when that
+    /// stands [on a line below](super::string_below).
+    pub(crate) fn report_hole_over_lines(&mut self, open: TextRange, around: Mode) {
+        if self
+            .close_of_hole_below(open.end().into(), around)
+            .is_some()
+        {
             self.error_at(Code::S046, open, [self.quote(open)]);
         }
     }

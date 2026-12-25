@@ -31,8 +31,7 @@ pub(super) fn declaration_at(p: &mut Parser<'_>) -> Option<Pair> {
 pub(super) fn parse_declaration(p: &mut Parser<'_>, pair: Pair) -> CompletedMarker {
     let declaration = p.start();
     let from = p.checkpoint();
-    // However it's written, it can't stand here: what else is wrong with it shows once it's moved.
-    let (read, _) = p.quietly(|p| parse_pair(p, pair));
+    let read = parse_pair(p, pair);
     p.eat(SyntaxKind::EQ);
     let written = if matches!(pair.after, After::ColonValue) {
         ":="

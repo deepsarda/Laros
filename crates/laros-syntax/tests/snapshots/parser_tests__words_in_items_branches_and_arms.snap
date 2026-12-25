@@ -2,18 +2,24 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (246 bytes, trailing-lf) ===
+=== SOURCE (258 bytes, trailing-lf) ===
 f((Foo a) => not a.b)
-f(a: not b, c: new Foo(1))
-x = match (a) { 1 => not b; _ => b or c }
-x = [not a, new Foo(1)]
-x = { "a": not b, "c": new Foo(1) }
-x = Todo { a: not b; c: d and e }
-x = if (a) not b else c or d
+f(a: not b,
+  c: new Foo(1))
+x = match (a) { 1 => not b;
+  _ => b or c }
+x = [not a,
+  new Foo(1)]
+x = { "a": not b,
+  "c": new Foo(1) }
+x = Todo { a: not b;
+  c: d and e }
+x = if (a) not b
+  else c or d
 number z = a and b
 return not a
 === OUTPUT ===
-SOURCE_FILE@0..246
+SOURCE_FILE@0..258
   EXPR_STMT@0..21
     CALL_EXPR@0..21
       PATH_EXPR@0..1
@@ -44,11 +50,11 @@ SOURCE_FILE@0..246
                 NAME@19..20 "b"
         R_PAREN@20..21 ")"
   NEWLINE@21..22 "\n"
-  EXPR_STMT@22..48
-    CALL_EXPR@22..48
+  EXPR_STMT@22..50
+    CALL_EXPR@22..50
       PATH_EXPR@22..23
         NAME@22..23 "f"
-      ARG_LIST@23..48
+      ARG_LIST@23..50
         L_PAREN@23..24 "("
         ARG@24..32
           NAME_REF@24..25
@@ -61,246 +67,252 @@ SOURCE_FILE@0..246
             PATH_EXPR@31..32
               NAME@31..32 "b"
         COMMA@32..33 ","
-        WHITESPACE@33..34 " "
-        ARG@34..47
-          NAME_REF@34..35
-            NAME@34..35 "c"
-          COLON@35..36 ":"
-          WHITESPACE@36..37 " "
-          ERROR@37..40
-            NAME@37..40 "new"
-          WHITESPACE@40..41 " "
-          CALL_EXPR@41..47
-            PATH_EXPR@41..44
-              NAME@41..44 "Foo"
-            ARG_LIST@44..47
-              L_PAREN@44..45 "("
-              ARG@45..46
-                LITERAL_EXPR@45..46
-                  NUMBER@45..46 "1"
-              R_PAREN@46..47 ")"
-        R_PAREN@47..48 ")"
-  NEWLINE@48..49 "\n"
-  ASSIGN_STMT@49..90
-    PATH_EXPR@49..50
-      NAME@49..50 "x"
-    WHITESPACE@50..51 " "
-    EQ@51..52 "="
+        NEWLINE@33..34 "\n"
+        WHITESPACE@34..36 "  "
+        ARG@36..49
+          NAME_REF@36..37
+            NAME@36..37 "c"
+          COLON@37..38 ":"
+          WHITESPACE@38..39 " "
+          ERROR@39..42
+            NAME@39..42 "new"
+          WHITESPACE@42..43 " "
+          CALL_EXPR@43..49
+            PATH_EXPR@43..46
+              NAME@43..46 "Foo"
+            ARG_LIST@46..49
+              L_PAREN@46..47 "("
+              ARG@47..48
+                LITERAL_EXPR@47..48
+                  NUMBER@47..48 "1"
+              R_PAREN@48..49 ")"
+        R_PAREN@49..50 ")"
+  NEWLINE@50..51 "\n"
+  ASSIGN_STMT@51..94
+    PATH_EXPR@51..52
+      NAME@51..52 "x"
     WHITESPACE@52..53 " "
-    MATCH_EXPR@53..90
-      KW_MATCH@53..58 "match"
-      WHITESPACE@58..59 " "
-      L_PAREN@59..60 "("
-      PATH_EXPR@60..61
-        NAME@60..61 "a"
-      R_PAREN@61..62 ")"
-      WHITESPACE@62..63 " "
-      L_BRACE@63..64 "{"
+    EQ@53..54 "="
+    WHITESPACE@54..55 " "
+    MATCH_EXPR@55..94
+      KW_MATCH@55..60 "match"
+      WHITESPACE@60..61 " "
+      L_PAREN@61..62 "("
+      PATH_EXPR@62..63
+        NAME@62..63 "a"
+      R_PAREN@63..64 ")"
       WHITESPACE@64..65 " "
-      MATCH_ARM@65..75
-        LITERAL_PAT@65..66
-          NUMBER@65..66 "1"
-        WHITESPACE@66..67 " "
-        FAT_ARROW@67..69 "=>"
-        WHITESPACE@69..70 " "
-        PREFIX_EXPR@70..75
-          BANG@70..73 "not"
-          WHITESPACE@73..74 " "
-          PATH_EXPR@74..75
-            NAME@74..75 "b"
-      SEMI@75..76 ";"
-      WHITESPACE@76..77 " "
-      MATCH_ARM@77..88
-        WILDCARD_PAT@77..78
-          UNDERSCORE@77..78 "_"
-        WHITESPACE@78..79 " "
-        FAT_ARROW@79..81 "=>"
-        WHITESPACE@81..82 " "
-        BIN_EXPR@82..88
-          PATH_EXPR@82..83
-            NAME@82..83 "b"
-          WHITESPACE@83..84 " "
-          PIPE_PIPE@84..86 "or"
-          WHITESPACE@86..87 " "
-          PATH_EXPR@87..88
-            NAME@87..88 "c"
-      WHITESPACE@88..89 " "
-      R_BRACE@89..90 "}"
-  NEWLINE@90..91 "\n"
-  ASSIGN_STMT@91..114
-    PATH_EXPR@91..92
-      NAME@91..92 "x"
-    WHITESPACE@92..93 " "
-    EQ@93..94 "="
-    WHITESPACE@94..95 " "
-    LIST_EXPR@95..114
-      L_BRACKET@95..96 "["
-      PREFIX_EXPR@96..101
-        BANG@96..99 "not"
-        WHITESPACE@99..100 " "
-        PATH_EXPR@100..101
-          NAME@100..101 "a"
-      COMMA@101..102 ","
-      WHITESPACE@102..103 " "
-      ERROR@103..106
-        NAME@103..106 "new"
-      WHITESPACE@106..107 " "
-      CALL_EXPR@107..113
-        PATH_EXPR@107..110
-          NAME@107..110 "Foo"
-        ARG_LIST@110..113
-          L_PAREN@110..111 "("
-          ARG@111..112
-            LITERAL_EXPR@111..112
-              NUMBER@111..112 "1"
-          R_PAREN@112..113 ")"
-      R_BRACKET@113..114 "]"
-  NEWLINE@114..115 "\n"
-  ASSIGN_STMT@115..150
-    PATH_EXPR@115..116
-      NAME@115..116 "x"
-    WHITESPACE@116..117 " "
-    EQ@117..118 "="
-    WHITESPACE@118..119 " "
-    MAP_EXPR@119..150
-      L_BRACE@119..120 "{"
-      WHITESPACE@120..121 " "
-      MAP_ENTRY@121..131
-        STRING_EXPR@121..124
-          STRING_OPEN@121..122 "\""
-          STRING_TEXT@122..123 "a"
-          STRING_CLOSE@123..124 "\""
-        COLON@124..125 ":"
-        WHITESPACE@125..126 " "
-        PREFIX_EXPR@126..131
-          BANG@126..129 "not"
-          WHITESPACE@129..130 " "
-          PATH_EXPR@130..131
-            NAME@130..131 "b"
-      COMMA@131..132 ","
-      WHITESPACE@132..133 " "
-      MAP_ENTRY@133..148
-        STRING_EXPR@133..136
-          STRING_OPEN@133..134 "\""
-          STRING_TEXT@134..135 "c"
-          STRING_CLOSE@135..136 "\""
-        COLON@136..137 ":"
-        WHITESPACE@137..138 " "
-        ERROR@138..141
-          NAME@138..141 "new"
-        WHITESPACE@141..142 " "
-        CALL_EXPR@142..148
-          PATH_EXPR@142..145
-            NAME@142..145 "Foo"
-          ARG_LIST@145..148
-            L_PAREN@145..146 "("
-            ARG@146..147
-              LITERAL_EXPR@146..147
-                NUMBER@146..147 "1"
-            R_PAREN@147..148 ")"
-      WHITESPACE@148..149 " "
-      R_BRACE@149..150 "}"
-  NEWLINE@150..151 "\n"
-  ASSIGN_STMT@151..184
-    PATH_EXPR@151..152
-      NAME@151..152 "x"
-    WHITESPACE@152..153 " "
-    EQ@153..154 "="
-    WHITESPACE@154..155 " "
-    RECORD_EXPR@155..184
-      NAME_TYPE@155..159
-        NAME@155..159 "Todo"
-      WHITESPACE@159..160 " "
-      L_BRACE@160..161 "{"
-      WHITESPACE@161..162 " "
-      RECORD_FIELD@162..170
-        NAME_REF@162..163
-          NAME@162..163 "a"
-        COLON@163..164 ":"
-        WHITESPACE@164..165 " "
-        PREFIX_EXPR@165..170
-          BANG@165..168 "not"
-          WHITESPACE@168..169 " "
-          PATH_EXPR@169..170
-            NAME@169..170 "b"
-      SEMI@170..171 ";"
-      WHITESPACE@171..172 " "
-      RECORD_FIELD@172..182
-        NAME_REF@172..173
-          NAME@172..173 "c"
-        COLON@173..174 ":"
-        WHITESPACE@174..175 " "
-        BIN_EXPR@175..182
-          PATH_EXPR@175..176
-            NAME@175..176 "d"
+      L_BRACE@65..66 "{"
+      WHITESPACE@66..67 " "
+      MATCH_ARM@67..77
+        LITERAL_PAT@67..68
+          NUMBER@67..68 "1"
+        WHITESPACE@68..69 " "
+        FAT_ARROW@69..71 "=>"
+        WHITESPACE@71..72 " "
+        PREFIX_EXPR@72..77
+          BANG@72..75 "not"
+          WHITESPACE@75..76 " "
+          PATH_EXPR@76..77
+            NAME@76..77 "b"
+      SEMI@77..78 ";"
+      NEWLINE@78..79 "\n"
+      WHITESPACE@79..81 "  "
+      MATCH_ARM@81..92
+        WILDCARD_PAT@81..82
+          UNDERSCORE@81..82 "_"
+        WHITESPACE@82..83 " "
+        FAT_ARROW@83..85 "=>"
+        WHITESPACE@85..86 " "
+        BIN_EXPR@86..92
+          PATH_EXPR@86..87
+            NAME@86..87 "b"
+          WHITESPACE@87..88 " "
+          PIPE_PIPE@88..90 "or"
+          WHITESPACE@90..91 " "
+          PATH_EXPR@91..92
+            NAME@91..92 "c"
+      WHITESPACE@92..93 " "
+      R_BRACE@93..94 "}"
+  NEWLINE@94..95 "\n"
+  ASSIGN_STMT@95..120
+    PATH_EXPR@95..96
+      NAME@95..96 "x"
+    WHITESPACE@96..97 " "
+    EQ@97..98 "="
+    WHITESPACE@98..99 " "
+    LIST_EXPR@99..120
+      L_BRACKET@99..100 "["
+      PREFIX_EXPR@100..105
+        BANG@100..103 "not"
+        WHITESPACE@103..104 " "
+        PATH_EXPR@104..105
+          NAME@104..105 "a"
+      COMMA@105..106 ","
+      NEWLINE@106..107 "\n"
+      WHITESPACE@107..109 "  "
+      ERROR@109..112
+        NAME@109..112 "new"
+      WHITESPACE@112..113 " "
+      CALL_EXPR@113..119
+        PATH_EXPR@113..116
+          NAME@113..116 "Foo"
+        ARG_LIST@116..119
+          L_PAREN@116..117 "("
+          ARG@117..118
+            LITERAL_EXPR@117..118
+              NUMBER@117..118 "1"
+          R_PAREN@118..119 ")"
+      R_BRACKET@119..120 "]"
+  NEWLINE@120..121 "\n"
+  ASSIGN_STMT@121..158
+    PATH_EXPR@121..122
+      NAME@121..122 "x"
+    WHITESPACE@122..123 " "
+    EQ@123..124 "="
+    WHITESPACE@124..125 " "
+    MAP_EXPR@125..158
+      L_BRACE@125..126 "{"
+      WHITESPACE@126..127 " "
+      MAP_ENTRY@127..137
+        STRING_EXPR@127..130
+          STRING_OPEN@127..128 "\""
+          STRING_TEXT@128..129 "a"
+          STRING_CLOSE@129..130 "\""
+        COLON@130..131 ":"
+        WHITESPACE@131..132 " "
+        PREFIX_EXPR@132..137
+          BANG@132..135 "not"
+          WHITESPACE@135..136 " "
+          PATH_EXPR@136..137
+            NAME@136..137 "b"
+      COMMA@137..138 ","
+      NEWLINE@138..139 "\n"
+      WHITESPACE@139..141 "  "
+      MAP_ENTRY@141..156
+        STRING_EXPR@141..144
+          STRING_OPEN@141..142 "\""
+          STRING_TEXT@142..143 "c"
+          STRING_CLOSE@143..144 "\""
+        COLON@144..145 ":"
+        WHITESPACE@145..146 " "
+        ERROR@146..149
+          NAME@146..149 "new"
+        WHITESPACE@149..150 " "
+        CALL_EXPR@150..156
+          PATH_EXPR@150..153
+            NAME@150..153 "Foo"
+          ARG_LIST@153..156
+            L_PAREN@153..154 "("
+            ARG@154..155
+              LITERAL_EXPR@154..155
+                NUMBER@154..155 "1"
+            R_PAREN@155..156 ")"
+      WHITESPACE@156..157 " "
+      R_BRACE@157..158 "}"
+  NEWLINE@158..159 "\n"
+  ASSIGN_STMT@159..194
+    PATH_EXPR@159..160
+      NAME@159..160 "x"
+    WHITESPACE@160..161 " "
+    EQ@161..162 "="
+    WHITESPACE@162..163 " "
+    RECORD_EXPR@163..194
+      NAME_TYPE@163..167
+        NAME@163..167 "Todo"
+      WHITESPACE@167..168 " "
+      L_BRACE@168..169 "{"
+      WHITESPACE@169..170 " "
+      RECORD_FIELD@170..178
+        NAME_REF@170..171
+          NAME@170..171 "a"
+        COLON@171..172 ":"
+        WHITESPACE@172..173 " "
+        PREFIX_EXPR@173..178
+          BANG@173..176 "not"
           WHITESPACE@176..177 " "
-          AMP_AMP@177..180 "and"
-          WHITESPACE@180..181 " "
-          PATH_EXPR@181..182
-            NAME@181..182 "e"
-      WHITESPACE@182..183 " "
-      R_BRACE@183..184 "}"
-  NEWLINE@184..185 "\n"
-  ASSIGN_STMT@185..213
-    PATH_EXPR@185..186
-      NAME@185..186 "x"
-    WHITESPACE@186..187 " "
-    EQ@187..188 "="
-    WHITESPACE@188..189 " "
-    IF_EXPR@189..213
-      KW_IF@189..191 "if"
-      WHITESPACE@191..192 " "
-      CONDITION@192..195
-        L_PAREN@192..193 "("
-        PATH_EXPR@193..194
-          NAME@193..194 "a"
-        R_PAREN@194..195 ")"
-      WHITESPACE@195..196 " "
-      PREFIX_EXPR@196..201
-        BANG@196..199 "not"
-        WHITESPACE@199..200 " "
-        PATH_EXPR@200..201
-          NAME@200..201 "b"
+          PATH_EXPR@177..178
+            NAME@177..178 "b"
+      SEMI@178..179 ";"
+      NEWLINE@179..180 "\n"
+      WHITESPACE@180..182 "  "
+      RECORD_FIELD@182..192
+        NAME_REF@182..183
+          NAME@182..183 "c"
+        COLON@183..184 ":"
+        WHITESPACE@184..185 " "
+        BIN_EXPR@185..192
+          PATH_EXPR@185..186
+            NAME@185..186 "d"
+          WHITESPACE@186..187 " "
+          AMP_AMP@187..190 "and"
+          WHITESPACE@190..191 " "
+          PATH_EXPR@191..192
+            NAME@191..192 "e"
+      WHITESPACE@192..193 " "
+      R_BRACE@193..194 "}"
+  NEWLINE@194..195 "\n"
+  ASSIGN_STMT@195..225
+    PATH_EXPR@195..196
+      NAME@195..196 "x"
+    WHITESPACE@196..197 " "
+    EQ@197..198 "="
+    WHITESPACE@198..199 " "
+    IF_EXPR@199..225
+      KW_IF@199..201 "if"
       WHITESPACE@201..202 " "
-      ELSE_BRANCH@202..213
-        KW_ELSE@202..206 "else"
-        WHITESPACE@206..207 " "
-        BIN_EXPR@207..213
-          PATH_EXPR@207..208
-            NAME@207..208 "c"
-          WHITESPACE@208..209 " "
-          PIPE_PIPE@209..211 "or"
-          WHITESPACE@211..212 " "
-          PATH_EXPR@212..213
-            NAME@212..213 "d"
-  NEWLINE@213..214 "\n"
-  VALUE_DECL@214..232
-    NAME_TYPE@214..220
-      KW_NUMBER@214..220 "number"
-    WHITESPACE@220..221 " "
-    NAME_DEF@221..222
-      NAME@221..222 "z"
-    WHITESPACE@222..223 " "
-    EQ@223..224 "="
-    WHITESPACE@224..225 " "
-    BIN_EXPR@225..232
-      PATH_EXPR@225..226
-        NAME@225..226 "a"
-      WHITESPACE@226..227 " "
-      AMP_AMP@227..230 "and"
-      WHITESPACE@230..231 " "
-      PATH_EXPR@231..232
-        NAME@231..232 "b"
-  NEWLINE@232..233 "\n"
-  RETURN_STMT@233..245
-    KW_RETURN@233..239 "return"
-    WHITESPACE@239..240 " "
-    PREFIX_EXPR@240..245
-      BANG@240..243 "not"
-      WHITESPACE@243..244 " "
-      PATH_EXPR@244..245
-        NAME@244..245 "a"
-  NEWLINE@245..246 "\n"
+      CONDITION@202..205
+        L_PAREN@202..203 "("
+        PATH_EXPR@203..204
+          NAME@203..204 "a"
+        R_PAREN@204..205 ")"
+      WHITESPACE@205..206 " "
+      PREFIX_EXPR@206..211
+        BANG@206..209 "not"
+        WHITESPACE@209..210 " "
+        PATH_EXPR@210..211
+          NAME@210..211 "b"
+      NEWLINE@211..212 "\n"
+      WHITESPACE@212..214 "  "
+      ELSE_BRANCH@214..225
+        KW_ELSE@214..218 "else"
+        WHITESPACE@218..219 " "
+        BIN_EXPR@219..225
+          PATH_EXPR@219..220
+            NAME@219..220 "c"
+          WHITESPACE@220..221 " "
+          PIPE_PIPE@221..223 "or"
+          WHITESPACE@223..224 " "
+          PATH_EXPR@224..225
+            NAME@224..225 "d"
+  NEWLINE@225..226 "\n"
+  VALUE_DECL@226..244
+    NAME_TYPE@226..232
+      KW_NUMBER@226..232 "number"
+    WHITESPACE@232..233 " "
+    NAME_DEF@233..234
+      NAME@233..234 "z"
+    WHITESPACE@234..235 " "
+    EQ@235..236 "="
+    WHITESPACE@236..237 " "
+    BIN_EXPR@237..244
+      PATH_EXPR@237..238
+        NAME@237..238 "a"
+      WHITESPACE@238..239 " "
+      AMP_AMP@239..242 "and"
+      WHITESPACE@242..243 " "
+      PATH_EXPR@243..244
+        NAME@243..244 "b"
+  NEWLINE@244..245 "\n"
+  RETURN_STMT@245..257
+    KW_RETURN@245..251 "return"
+    WHITESPACE@251..252 " "
+    PREFIX_EXPR@252..257
+      BANG@252..255 "not"
+      WHITESPACE@255..256 " "
+      PATH_EXPR@256..257
+        NAME@256..257 "a"
+  NEWLINE@257..258 "\n"
 === DIAGNOSTICS ===
 S149@13..16 "not": Laros has no `not`
     fix: Write `!` instead.
@@ -308,39 +320,39 @@ S149@13..16 "not": Laros has no `not`
 S149@27..30 "not": Laros has no `not`
     fix: Write `!` instead.
     safe: "!"
-S149@37..40 "new": Laros has no `new`
+S149@39..42 "new": Laros has no `new`
     fix: Call the class's name: Foo(1).
-S149@70..73 "not": Laros has no `not`
+S149@72..75 "not": Laros has no `not`
     fix: Write `!` instead.
     safe: "!"
-S149@84..86 "or": Laros has no `or`
+S149@88..90 "or": Laros has no `or`
     fix: Write `||` instead.
     safe: "||"
-S149@96..99 "not": Laros has no `not`
+S149@100..103 "not": Laros has no `not`
     fix: Write `!` instead.
     safe: "!"
-S149@103..106 "new": Laros has no `new`
+S149@109..112 "new": Laros has no `new`
     fix: Call the class's name: Foo(1).
-S149@126..129 "not": Laros has no `not`
+S149@132..135 "not": Laros has no `not`
     fix: Write `!` instead.
     safe: "!"
-S149@138..141 "new": Laros has no `new`
+S149@146..149 "new": Laros has no `new`
     fix: Call the class's name: Foo(1).
-S149@165..168 "not": Laros has no `not`
+S149@173..176 "not": Laros has no `not`
     fix: Write `!` instead.
     safe: "!"
-S149@177..180 "and": Laros has no `and`
+S149@187..190 "and": Laros has no `and`
     fix: Write `&&` instead.
     safe: "&&"
-S149@196..199 "not": Laros has no `not`
+S149@206..209 "not": Laros has no `not`
     fix: Write `!` instead.
     safe: "!"
-S149@209..211 "or": Laros has no `or`
+S149@221..223 "or": Laros has no `or`
     fix: Write `||` instead.
     safe: "||"
-S149@227..230 "and": Laros has no `and`
+S149@239..242 "and": Laros has no `and`
     fix: Write `&&` instead.
     safe: "&&"
-S149@240..243 "not": Laros has no `not`
+S149@252..255 "not": Laros has no `not`
     fix: Write `!` instead.
     safe: "!"

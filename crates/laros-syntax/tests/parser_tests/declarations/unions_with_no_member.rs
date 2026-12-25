@@ -7,10 +7,10 @@
 //! unfinished one is kept whole, with its attributes" (the same item), below a union as below a
 //! `newtype` or an `import`.
 
-use laros_diagnostics::Code;
 use laros_syntax::{SyntaxKind, SyntaxNode};
 
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use super::{missing_before, missing_behind};
+use crate::{Diag, Entry, assert_parse, check};
 
 /// Declarations with attributes, on their own line and on one above.
 const WITH_ATTRIBUTES: [&str; 5] = [
@@ -24,16 +24,10 @@ const WITH_ATTRIBUTES: [&str; 5] = [
 /// The two ways a union breaks off where a member goes, on the line above.
 const UNIONS: [&str; 2] = ["union Z =", "union Z = A |"];
 
-/// The error at `found`, the word that starts the declaration `below`, where a member goes.
-fn no_member(input: &str, below: &str, found: &str) -> Diag {
-    let start = at(input, below, 0).start + at(below, found, 0).start;
-    diag(
-        Code::S020,
-        start..start + found.len(),
-        found,
-        &format!("expected a union member, found `{found}`"),
-        "Add a union member here.",
-    )
+/// The error at the end of the line above `below`, where a member is missing: "never at the next token,
+/// which may stand on another line and be right" (docs/errors.md → What an error looks like).
+fn no_member(input: &str, below: &str) -> Diag {
+    missing_before(input, "a union member", below, 0)
 }
 
 /// Every node and every token under `node`, trivia too, with its text.
@@ -46,13 +40,13 @@ fn whole(node: &SyntaxNode) -> Vec<(SyntaxKind, String)> {
         .collect()
 }
 
-/// Asserts that a union with no member above `below` is one error, at `word`, the first of `below`,
-/// and that both are kept as [`assert_both_kept`] says.
+/// Asserts that a union with no member above `below` is one error, at the union's end, and that both are
+/// kept as [`assert_both_kept`] says.
 #[track_caller]
-fn assert_kept_whole(below: &str, word: &str) {
+fn assert_kept_whole(below: &str) {
     for union in UNIONS {
         let input = format!("{union}\n{below}\n");
-        let expected = no_member(&input, below, word);
+        let expected = no_member(&input, below);
         assert_both_kept(union, SyntaxKind::UNION_DECL, below, expected);
     }
 }
@@ -102,8 +96,7 @@ fn a_union_with_no_member_above_any_declaration_is_one_error_and_the_declaration
         "export record R { string s }",
         "expose function void f() { }",
     ] {
-        let word = below.split([' ', '(']).next().expect("a first word");
-        assert_kept_whole(below, word);
+        assert_kept_whole(below);
     }
 }
 
@@ -111,38 +104,34 @@ fn a_union_with_no_member_above_any_declaration_is_one_error_and_the_declaration
 /// `stripe.Event` names a package's type. The name after it makes it a declaration.
 #[test]
 fn a_union_with_no_member_above_a_constant_is_one_error_and_the_constant_is_whole() {
-    for (below, word) in [
-        ("number n = 1", "number"),
-        ("string? s = null", "string"),
-        ("List<string> l = []", "List"),
-        ("User u = first()", "User"),
-        ("stripe.Event e = first()", "stripe"),
-        ("(number) => void f = g", "("),
-        ("export string s = \"\"", "export"),
+    for below in [
+        "number n = 1",
+        "string? s = null",
+        "List<string> l = []",
+        "User u = first()",
+        "stripe.Event e = first()",
+        "(number) => void f = g",
+        "export string s = \"\"",
     ] {
-        assert_kept_whole(below, word);
+        assert_kept_whole(below);
     }
 }
 
 #[test]
 fn a_union_with_no_member_above_a_setup_statement_is_one_error_and_the_statement_is_whole() {
-    for (below, word) in [
-        ("page.title = \"x\"", "page"),
-        ("chart.register(a)", "chart"),
-    ] {
-        assert_kept_whole(below, word);
+    for below in ["page.title = \"x\"", "chart.register(a)"] {
+        assert_kept_whole(below);
     }
 }
 
 /// `UnionMember = { Attribute } ( … )`, so an attribute may start a member. Above a declaration it's
 /// the declaration's, and an exposed function that lost its `@public` would get a second error: it
 /// `requires` a provider "or it says `@public`. Writing neither is a compile error" (Effects and
-/// contexts → Clauses → requires, rule 1). "The error is at the first token of what's below", which
-/// is the `@`.
+/// contexts → Clauses → requires, rule 1).
 #[test]
 fn a_union_with_no_member_leaves_the_declaration_below_its_attributes() {
     for below in WITH_ATTRIBUTES {
-        assert_kept_whole(below, "@");
+        assert_kept_whole(below);
     }
 }
 
@@ -156,14 +145,7 @@ fn a_newtype_an_import_or_a_union_with_no_equals_sign_leaves_the_declaration_bel
         ("union Z", SyntaxKind::UNION_DECL, "`=`"),
     ] {
         for below in WITH_ATTRIBUTES {
-            let start = unfinished.len() + 1;
-            let expected = diag(
-                Code::S020,
-                start..start + 1,
-                "@",
-                &format!("expected {missing}, found `@`"),
-                &format!("Add {missing} here."),
-            );
+            let expected = missing_behind(unfinished.len(), missing, "a line break");
             assert_both_kept(unfinished, kind, below, expected);
         }
     }
@@ -200,9 +182,9 @@ fn the_tree_of_unions_with_no_member_keeps_every_part_they_have() {
         Entry::File,
         input,
         &[
-            no_member(input, "record R", "record"),
-            no_member(input, "impl number", "impl"),
-            no_member(input, "number n = 1", "number"),
+            no_member(input, "record R"),
+            no_member(input, "impl number"),
+            no_member(input, "number n = 1"),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::ERROR), 0);

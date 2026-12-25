@@ -2,10 +2,11 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (238 bytes, trailing-lf) ===
+=== SOURCE (242 bytes, trailing-lf) ===
 function void f() {
   save()) ; log.info("x")
-  if (a === b) { x++ }
+  if (a === b) {
+    x++ }
 }
 
 component Broken() {
@@ -20,8 +21,8 @@ component Price(Product p) {
   <button>Buy</button>
 }
 === OUTPUT ===
-SOURCE_FILE@0..238
-  FUNCTION_DECL@0..70
+SOURCE_FILE@0..242
+  FUNCTION_DECL@0..74
     KW_FUNCTION@0..8 "function"
     WHITESPACE@8..9 " "
     NAME_TYPE@9..13
@@ -33,7 +34,7 @@ SOURCE_FILE@0..238
       L_PAREN@15..16 "("
       R_PAREN@16..17 ")"
     WHITESPACE@17..18 " "
-    BLOCK@18..70
+    BLOCK@18..74
       L_BRACE@18..19 "{"
       NEWLINE@19..20 "\n"
       WHITESPACE@20..22 "  "
@@ -66,7 +67,7 @@ SOURCE_FILE@0..238
             R_PAREN@44..45 ")"
       NEWLINE@45..46 "\n"
       WHITESPACE@46..48 "  "
-      IF_STMT@48..68
+      IF_STMT@48..72
         KW_IF@48..50 "if"
         WHITESPACE@50..51 " "
         CONDITION@51..60
@@ -81,168 +82,169 @@ SOURCE_FILE@0..238
               NAME@58..59 "b"
           R_PAREN@59..60 ")"
         WHITESPACE@60..61 " "
-        BLOCK@61..68
+        BLOCK@61..72
           L_BRACE@61..62 "{"
-          WHITESPACE@62..63 " "
-          EXPR_STMT@63..66
-            BIN_EXPR@63..66
-              PATH_EXPR@63..64
-                NAME@63..64 "x"
-              PLUS@64..66 "++"
-          WHITESPACE@66..67 " "
-          R_BRACE@67..68 "}"
-      NEWLINE@68..69 "\n"
-      R_BRACE@69..70 "}"
-  NEWLINE@70..71 "\n"
-  NEWLINE@71..72 "\n"
-  COMPONENT_DECL@72..146
-    NAME@72..81 "component"
-    WHITESPACE@81..82 " "
-    NAME_DEF@82..88
-      NAME@82..88 "Broken"
-    PARAM_LIST@88..90
-      L_PAREN@88..89 "("
-      R_PAREN@89..90 ")"
-    WHITESPACE@90..91 " "
-    BLOCK@91..146
-      L_BRACE@91..92 "{"
-      NEWLINE@92..93 "\n"
-      WHITESPACE@93..95 "  "
-      EXPR_STMT@95..110
-        ELEMENT@95..110
-          START_TAG@95..110
-            LT@95..96 "<"
-            TAG_NAME@96..101 "input"
-            WHITESPACE@101..102 " "
-            TAG_ATTRIBUTE@102..107
-              ATTR_NAME@102..106 "type"
-              EQ@106..107 "="
-            WHITESPACE@107..108 " "
-            SLASH_GT@108..110 "/>"
-      NEWLINE@110..111 "\n"
-      WHITESPACE@111..113 "  "
-      EXPR_STMT@113..126
-        ELEMENT@113..126
-          START_TAG@113..117
-            LT@113..114 "<"
-            TAG_NAME@114..116 "li"
-            GT@116..117 ">"
-          CONTENT@117..121
-            ELEMENT@117..121
-              START_TAG@117..120
-                LT@117..118 "<"
-                TAG_NAME@118..119 "b"
-                GT@119..120 ">"
-              CONTENT@120..121
-                MARKUP_TEXT@120..121 "x"
-          END_TAG@121..126
-            LT_SLASH@121..123 "</"
-            TAG_NAME@123..125 "li"
-            GT@125..126 ">"
-      NEWLINE@126..127 "\n"
-      WHITESPACE@127..129 "  "
-      EXPR_STMT@129..144
-        ELEMENT@129..144
-          START_TAG@129..133
-            LT@129..130 "<"
-            TAG_NAME@130..132 "li"
-            GT@132..133 ">"
-          CONTENT@133..139
-            MARKUP_TEXT@133..134 "x"
-            ERROR@134..139
-              LT_SLASH@134..136 "</"
-              TAG_NAME@136..138 "ul"
-              GT@138..139 ">"
-          END_TAG@139..144
-            LT_SLASH@139..141 "</"
-            TAG_NAME@141..143 "li"
-            GT@143..144 ">"
-      NEWLINE@144..145 "\n"
-      R_BRACE@145..146 "}"
-  NEWLINE@146..147 "\n"
-  NEWLINE@147..148 "\n"
-  COMPONENT_DECL@148..237
-    NAME@148..157 "component"
-    WHITESPACE@157..158 " "
-    NAME_DEF@158..163
-      NAME@158..163 "Price"
-    PARAM_LIST@163..174
-      L_PAREN@163..164 "("
-      PARAM@164..173
-        NAME_TYPE@164..171
-          NAME@164..171 "Product"
-        WHITESPACE@171..172 " "
-        NAME_DEF@172..173
-          NAME@172..173 "p"
-      R_PAREN@173..174 ")"
-    WHITESPACE@174..175 " "
-    BLOCK@175..237
-      L_BRACE@175..176 "{"
-      NEWLINE@176..177 "\n"
-      WHITESPACE@177..179 "  "
-      IF_STMT@179..212
-        KW_IF@179..181 "if"
-        WHITESPACE@181..182 " "
-        CONDITION@182..188
-          L_PAREN@182..183 "("
-          PATH_EXPR@183..187
-            NAME@183..187 "open"
-          R_PAREN@187..188 ")"
-        WHITESPACE@188..189 " "
-        BLOCK@189..212
-          L_BRACE@189..190 "{"
-          NEWLINE@190..191 "\n"
-          WHITESPACE@191..195 "    "
-          EXPR_STMT@195..212
-            ELEMENT@195..212
-              START_TAG@195..198
-                LT@195..196 "<"
-                TAG_NAME@196..197 "p"
-                GT@197..198 ">"
-              CONTENT@198..208
-                INSERTION_EXPR@198..208
-                  AT_BRACE@198..200 "@{"
-                  EXPR_STMT@200..207
-                    FIELD_EXPR@200..207
-                      PATH_EXPR@200..201
-                        NAME@200..201 "p"
-                      DOT@201..202 "."
-                      NAME@202..207 "price"
-                  R_BRACE@207..208 "}"
-              END_TAG@208..212
-                LT_SLASH@208..210 "</"
-                TAG_NAME@210..211 "p"
-                GT@211..212 ">"
-      NEWLINE@212..213 "\n"
-      WHITESPACE@213..215 "  "
-      EXPR_STMT@215..235
-        ELEMENT@215..235
-          START_TAG@215..223
-            LT@215..216 "<"
-            TAG_NAME@216..222 "button"
-            GT@222..223 ">"
-          CONTENT@223..226
-            MARKUP_TEXT@223..226 "Buy"
-          END_TAG@226..235
-            LT_SLASH@226..228 "</"
-            TAG_NAME@228..234 "button"
-            GT@234..235 ">"
-      NEWLINE@235..236 "\n"
-      R_BRACE@236..237 "}"
-  NEWLINE@237..238 "\n"
+          NEWLINE@62..63 "\n"
+          WHITESPACE@63..67 "    "
+          EXPR_STMT@67..70
+            BIN_EXPR@67..70
+              PATH_EXPR@67..68
+                NAME@67..68 "x"
+              PLUS@68..70 "++"
+          WHITESPACE@70..71 " "
+          R_BRACE@71..72 "}"
+      NEWLINE@72..73 "\n"
+      R_BRACE@73..74 "}"
+  NEWLINE@74..75 "\n"
+  NEWLINE@75..76 "\n"
+  COMPONENT_DECL@76..150
+    NAME@76..85 "component"
+    WHITESPACE@85..86 " "
+    NAME_DEF@86..92
+      NAME@86..92 "Broken"
+    PARAM_LIST@92..94
+      L_PAREN@92..93 "("
+      R_PAREN@93..94 ")"
+    WHITESPACE@94..95 " "
+    BLOCK@95..150
+      L_BRACE@95..96 "{"
+      NEWLINE@96..97 "\n"
+      WHITESPACE@97..99 "  "
+      EXPR_STMT@99..114
+        ELEMENT@99..114
+          START_TAG@99..114
+            LT@99..100 "<"
+            TAG_NAME@100..105 "input"
+            WHITESPACE@105..106 " "
+            TAG_ATTRIBUTE@106..111
+              ATTR_NAME@106..110 "type"
+              EQ@110..111 "="
+            WHITESPACE@111..112 " "
+            SLASH_GT@112..114 "/>"
+      NEWLINE@114..115 "\n"
+      WHITESPACE@115..117 "  "
+      EXPR_STMT@117..130
+        ELEMENT@117..130
+          START_TAG@117..121
+            LT@117..118 "<"
+            TAG_NAME@118..120 "li"
+            GT@120..121 ">"
+          CONTENT@121..125
+            ELEMENT@121..125
+              START_TAG@121..124
+                LT@121..122 "<"
+                TAG_NAME@122..123 "b"
+                GT@123..124 ">"
+              CONTENT@124..125
+                MARKUP_TEXT@124..125 "x"
+          END_TAG@125..130
+            LT_SLASH@125..127 "</"
+            TAG_NAME@127..129 "li"
+            GT@129..130 ">"
+      NEWLINE@130..131 "\n"
+      WHITESPACE@131..133 "  "
+      EXPR_STMT@133..148
+        ELEMENT@133..148
+          START_TAG@133..137
+            LT@133..134 "<"
+            TAG_NAME@134..136 "li"
+            GT@136..137 ">"
+          CONTENT@137..143
+            MARKUP_TEXT@137..138 "x"
+            ERROR@138..143
+              LT_SLASH@138..140 "</"
+              TAG_NAME@140..142 "ul"
+              GT@142..143 ">"
+          END_TAG@143..148
+            LT_SLASH@143..145 "</"
+            TAG_NAME@145..147 "li"
+            GT@147..148 ">"
+      NEWLINE@148..149 "\n"
+      R_BRACE@149..150 "}"
+  NEWLINE@150..151 "\n"
+  NEWLINE@151..152 "\n"
+  COMPONENT_DECL@152..241
+    NAME@152..161 "component"
+    WHITESPACE@161..162 " "
+    NAME_DEF@162..167
+      NAME@162..167 "Price"
+    PARAM_LIST@167..178
+      L_PAREN@167..168 "("
+      PARAM@168..177
+        NAME_TYPE@168..175
+          NAME@168..175 "Product"
+        WHITESPACE@175..176 " "
+        NAME_DEF@176..177
+          NAME@176..177 "p"
+      R_PAREN@177..178 ")"
+    WHITESPACE@178..179 " "
+    BLOCK@179..241
+      L_BRACE@179..180 "{"
+      NEWLINE@180..181 "\n"
+      WHITESPACE@181..183 "  "
+      IF_STMT@183..216
+        KW_IF@183..185 "if"
+        WHITESPACE@185..186 " "
+        CONDITION@186..192
+          L_PAREN@186..187 "("
+          PATH_EXPR@187..191
+            NAME@187..191 "open"
+          R_PAREN@191..192 ")"
+        WHITESPACE@192..193 " "
+        BLOCK@193..216
+          L_BRACE@193..194 "{"
+          NEWLINE@194..195 "\n"
+          WHITESPACE@195..199 "    "
+          EXPR_STMT@199..216
+            ELEMENT@199..216
+              START_TAG@199..202
+                LT@199..200 "<"
+                TAG_NAME@200..201 "p"
+                GT@201..202 ">"
+              CONTENT@202..212
+                INSERTION_EXPR@202..212
+                  AT_BRACE@202..204 "@{"
+                  EXPR_STMT@204..211
+                    FIELD_EXPR@204..211
+                      PATH_EXPR@204..205
+                        NAME@204..205 "p"
+                      DOT@205..206 "."
+                      NAME@206..211 "price"
+                  R_BRACE@211..212 "}"
+              END_TAG@212..216
+                LT_SLASH@212..214 "</"
+                TAG_NAME@214..215 "p"
+                GT@215..216 ">"
+      NEWLINE@216..217 "\n"
+      WHITESPACE@217..219 "  "
+      EXPR_STMT@219..239
+        ELEMENT@219..239
+          START_TAG@219..227
+            LT@219..220 "<"
+            TAG_NAME@220..226 "button"
+            GT@226..227 ">"
+          CONTENT@227..230
+            MARKUP_TEXT@227..230 "Buy"
+          END_TAG@230..239
+            LT_SLASH@230..232 "</"
+            TAG_NAME@232..238 "button"
+            GT@238..239 ">"
+      NEWLINE@239..240 "\n"
+      R_BRACE@240..241 "}"
+  NEWLINE@241..242 "\n"
 === DIAGNOSTICS ===
 S022@28..29 ")": this `)` closes nothing: no `(` is open here
     fix: Remove it, or add the `(` it was meant to close.
 S014@54..57 "===": `===` is JavaScript's. Laros's `==` always compares values
     fix: Write a == b.
     safe: "=="
-S055@64..66 "++": `++` is JavaScript's, and Laros has no increment
+S055@68..70 "++": `++` is JavaScript's, and Laros has no increment
     fix: Write x += 1.
-S065@108..110 "/>": a value is missing after `=`
+S065@111..111 "": a value is missing after `=`
     fix: Write the value, or remove the `=`.
-S083@117..119 "<b": <b> is never closed: </li> closes the <li> around it first
+S083@121..123 "<b": <b> is never closed: </li> closes the <li> around it first
     fix: Close it before the </li>: <li><b>x</b></li>.
-S061@134..139 "</ul>": </ul> closes nothing: no <ul> is open here
+S061@138..143 "</ul>": </ul> closes nothing: no <ul> is open here
     fix: Remove it, or add the <ul> it was meant to close.
-S021@189..190 "{": this `{` is never closed
+S021@193..194 "{": this `{` is never closed
     fix: Close it with `}` where its block ends.

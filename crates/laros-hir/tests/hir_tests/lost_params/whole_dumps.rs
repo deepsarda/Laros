@@ -12,8 +12,13 @@ use super::{Lowered, in_the_item_tree, lowered};
 #[test]
 fn a_function_with_lists_in_it_shows_each_lost_parameter_at_its_place() {
     let src = concat!(
-        "function void f({ x }, number a, [y], string b = (({ p }, number c) => c), { id: key }: Props) {\n",
-        "  function number g({ p }, number c, [q], string d = p, ...rest) { return q }\n",
+        "function void f({ x }, number a,\n",
+        "  [y],\n",
+        "  string b = (({ p }, number c) => c),\n",
+        "  { id: key }: Props) {\n",
+        "  function number g({ p }, number c,\n",
+        "    [q], string d = p,\n",
+        "    ...rest) { return q }\n",
         "  keep((string e, { r }, number h) => r)\n",
         "}\n",
     );
@@ -149,7 +154,8 @@ signature_entries:
 fn a_methods_default_and_its_code_name_the_parameter_after_a_lost_one() {
     let src = concat!(
         "record R { }\n",
-        "impl R { function void m([y], number n = 1, ...rest) { log.info(n) } }\n",
+        "impl R { function void m([y], number n = 1,\n",
+        "  ...rest) { log.info(n) } }\n",
     );
     let codes = [Code::S108, Code::S068];
     let method = lowered("lib/a.lr", src, true, &codes);
@@ -200,7 +206,7 @@ signature_entries:
 
 #[test]
 fn a_tags_check_is_on_the_parameter_after_a_lost_one() {
-    let src = "tag T({ id }: Props, @check(min(1)) number n, ...rest)\n";
+    let src = "tag T({ id }: Props, @check(min(1)) number n,\n  ...rest)\n";
     let codes = [Code::S108, Code::S068];
     let tag = lowered("db/a.lr", src, false, &codes);
     let expected = r#"root: b0
@@ -243,7 +249,7 @@ signature_entries:
 
 #[test]
 fn a_union_cases_attribute_is_on_the_field_after_a_lost_one() {
-    let src = "union Shape = Square | Circle({ x }, @named(\"r\") number r, [y]) | type R\n";
+    let src = "union Shape = Square | Circle({ x }, @named(\"r\") number r,\n  [y]) | type R\n";
     let codes = [Code::S108, Code::S108];
     let union = lowered("lib/a.lr", src, false, &codes);
     let expected = r#"root: b0
@@ -269,8 +275,10 @@ signature_entries:
 /// function type, and there a lost one is a type like the others: a missing one, at its place.
 #[test]
 fn a_parameter_written_as_a_function_has_a_missing_type_where_it_lost_one() {
-    let src =
-        "function void f(void each({ x }, number n), void last(number m, void deep([y]))) { }\n";
+    let src = concat!(
+        "function void f(void each({ x }, number n),\n",
+        "  void last(number m, void deep([y]))) { }\n",
+    );
     let codes = [Code::S108, Code::S108];
     let function = lowered("lib/a.lr", src, false, &codes);
     let expected = r#"root: b0

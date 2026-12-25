@@ -16,5 +16,5 @@ SOURCE_FILE@0..12
         NAME@9..11 "as"
   WHITESPACE@11..12 " "
 === DIAGNOSTICS ===
-S020@12..12 "": expected a name, found end of file
+S020@11..11 "": expected a name, found end of file
     fix: Add a name here.

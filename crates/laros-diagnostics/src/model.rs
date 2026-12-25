@@ -115,6 +115,9 @@ pub struct Diagnostic {
     pub allow_on: Option<Anchor>,
     /// Other copies of the same mistake, set when the list is collected; 0 for most.
     pub more: u32,
+    /// It only says again what another error does, on its line or another, as far as the stage that found
+    /// it can tell. [One per line](crate::one_per_line()) leaves it out.
+    pub repeats: bool,
 }
 
 impl Diagnostic {
@@ -134,6 +137,7 @@ impl Diagnostic {
             edit: None,
             allow_on: None,
             more: 0,
+            repeats: false,
         }
     }
 
@@ -342,6 +346,7 @@ mod tests {
                 edit: Some(edit),
                 allow_on: Some(Anchor::File(f)),
                 more: 0,
+                repeats: false,
             }
         );
     }

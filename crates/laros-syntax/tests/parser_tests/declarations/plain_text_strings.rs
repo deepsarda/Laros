@@ -84,9 +84,10 @@ fn a_dollar_sign_or_a_brace_in_one_of_them_is_text() {
     );
 }
 
-/// The string's own mistake is the one error, and what its hole holds is no second one.
+/// The string's own mistake stands first on its line. Where the hole is left open too, that it has no
+/// place there is what's shown, and that it's open is recorded.
 #[test]
-fn one_left_open_has_only_the_error_of_what_is_open() {
+fn one_left_open_is_one_error_and_what_stands_below_it_stays() {
     let input = concat!(
         "import { a } from \"./${b}\n",
         "import { c } from \"./${d\n",
@@ -104,23 +105,31 @@ fn one_left_open_has_only_the_error_of_what_is_open() {
             "Close it with `\"`, or use `\\n` or a `\"\"\"` string for text that spans lines.",
         )
     };
-    let open_hole = at(input, "${d", 0);
-    assert_parse(
+    let checked = assert_parse(
         "plain_text_strings_left_open",
         Entry::File,
         input,
         &[
             open_string(0),
             diag(
-                Code::S046,
-                open_hole.start..open_hole.start + 2,
-                "${",
-                "this `${` isn't closed on its line",
-                "Put the expression on one line, or compute it into a constant first.",
+                Code::S160,
+                at(input, "${d", 0),
+                "${d",
+                "an import's path is plain text, so it holds no `${ … }`",
+                "Write the path out in full: it's read before any code runs.",
             ),
             open_string(2),
         ],
     );
+    let hole = at(input, "${d", 0).start;
+    let open_hole = diag(
+        Code::S046,
+        hole..hole + 2,
+        "${",
+        "this `${` isn't closed on its line",
+        "Put the expression on one line, or compute it into a constant first.",
+    );
+    assert!(checked.found.contains(&open_hole), "{:?}", checked.found);
 }
 
 /// To write a value in it, or anything else, would be the same mistake: the hole itself is the

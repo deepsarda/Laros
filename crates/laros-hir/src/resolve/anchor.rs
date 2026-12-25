@@ -42,6 +42,7 @@ impl ResolveAnchor {
             },
             Self::Element(id) => BodyNode::Element(id.into_raw()),
             Self::Stmt(id) => BodyNode::Stmt(id.into_raw()),
+            Self::StmtWord(id) => BodyNode::StmtWord(id.into_raw()),
         }
     }
 
@@ -79,6 +80,7 @@ impl ResolveAnchor {
             },
             BodyNode::Element(raw) => Self::Element(Idx::from_raw(raw)),
             BodyNode::Stmt(raw) => Self::Stmt(Idx::from_raw(raw)),
+            BodyNode::StmtWord(raw) => Self::StmtWord(Idx::from_raw(raw)),
         }
     }
 

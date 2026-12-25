@@ -7,15 +7,15 @@ use laros_diagnostics::Code;
 use laros_test_support::fuzz::{Input, assert_passes};
 
 use crate::check_input;
-use crate::invariants::errors_of;
+use crate::invariants::{errors_of, shown};
 use crate::printed::Printer;
 
 const WORDS: [&str; 6] = ["enum", "class", "struct", "protocol", "trait", "interface"];
 
 const CLAUSES: [&str; 4] = ["extends A", "implements A", "where T: A", ": A"];
 
-/// The open hole is the one mistake to mend first, so it has the only error, and neither the
-/// declaration nor the clause below has one.
+/// The open hole is the one mistake to mend first, so its error is the only one that's shown, and
+/// neither the declaration nor the clause below shows one.
 ///
 /// The exact errors of a hole in code, as in `component C() {⏎  @{class S⏎  extends A⏎}`, are still to
 /// come, since two of today's are wrong. The clause has one of its own, which calls it text in the
@@ -42,7 +42,7 @@ fn a_declaration_in_an_open_hole_of_markup_has_the_holes_error_alone() {
 
                 let (parsed, errors) = errors_of(entry, &text);
                 let printer = Printer::new(&parsed, &text);
-                let errors: Vec<_> = errors
+                let errors: Vec<_> = shown(&errors, &text)
                     .iter()
                     .map(|error| {
                         let range = error.anchor.direct_range();

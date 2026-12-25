@@ -8,31 +8,42 @@ use laros_hir::{Attr, AttrPart, AttrPrefix, AttrValue, Expr, FileKind, Path};
 use laros_syntax::parse_file;
 
 use crate::resolve::{full, resolve_first_item};
-use crate::{fp, syntax_range};
+use crate::{fp, shown_codes, syntax_range};
 
 const PATH: &str = "components/c.component.lr";
 
-/// Asserts that `marked`, with a `$` at each `§`, has `S193` there and no other syntax error, and that its
-/// body and what its names resolve to are the ones of `right`, which has none.
-#[track_caller]
-fn assert_reads_as(marked: &str, right: &str) {
-    let input = marked.replace('§', "$");
-    let found: Vec<(Code, usize)> = parse_file(&fp(PATH), &input)
+/// Each syntax error of `input`, with where it starts.
+fn errors_in(input: &str) -> Vec<(Code, usize)> {
+    parse_file(&fp(PATH), input)
         .errors()
         .iter()
         .map(|error| (error.code, syntax_range(error).start().into()))
-        .collect();
+        .collect()
+}
+
+/// Asserts that the body of `input`, which has an error, and what its names resolve to are the ones of
+/// `right`, which has none.
+#[track_caller]
+fn assert_same_body(input: &str, right: &str) {
+    let (body, names) = resolve_first_item(PATH, FileKind::Component, input, true);
+    let (meant, meant_names) = resolve_first_item(PATH, FileKind::Component, right, false);
+    assert_eq!(body, meant, "{input:?}");
+    assert_eq!(names, meant_names, "{input:?}");
+}
+
+/// Asserts that `marked`, with a `$` at each `§`, has `S193` there and no other syntax error, and that it has
+/// [the body](assert_same_body) of `right`.
+#[track_caller]
+fn assert_reads_as(marked: &str, right: &str) {
+    let input = marked.replace('§', "$");
     let shorter = '§'.len_utf8() - "$".len();
     let signs: Vec<(Code, usize)> = marked
         .match_indices('§')
         .enumerate()
         .map(|(nth, (at, _))| (Code::S193, at - nth * shorter))
         .collect();
-    assert_eq!(found, signs, "{input:?}");
-    let (body, names) = resolve_first_item(PATH, FileKind::Component, &input, true);
-    let (meant, meant_names) = resolve_first_item(PATH, FileKind::Component, right, false);
-    assert_eq!(body, meant, "{input:?}");
-    assert_eq!(names, meant_names, "{input:?}");
+    assert_eq!(errors_in(&input), signs, "{input:?}");
+    assert_same_body(&input, right);
 }
 
 /// A component with `value` for an attribute's value.
@@ -61,11 +72,15 @@ fn a_value_with_a_strings_sign_has_the_value_and_the_names_of_the_right_one() {
     assert_reads_as(&marked, &marked.replace("\\§{", "\\\\@{"));
 }
 
-/// The closed hole's body, and the left open one's: what it holds is read up to the quote.
+/// The closed hole's body, and the left open one's: what it holds is read up to the quote. Both mistakes are
+/// at its `${`, and the sign is told first.
 #[test]
 fn a_hole_with_the_wrong_sign_that_is_left_open_holds_its_code() {
-    let closed = with_value("\"/blog/@{name}\"");
-    assert_reads_as(&with_value("\"/blog/§{name\""), &closed);
+    let open = with_value("\"/blog/${name\"");
+    let at = open.find("${").expect("the hole");
+    assert_eq!(errors_in(&open), [(Code::S193, at), (Code::S021, at)]);
+    assert_eq!(shown_codes(&parse_file(&fp(PATH), &open)), [Code::S193]);
+    assert_same_body(&open, &with_value("\"/blog/@{name}\""));
 }
 
 #[test]

@@ -1,6 +1,7 @@
-//! The item of a loop, as in `for (const { id }: Todo of todos)`. The error is over the parts, and
-//! its advice is the loop to write (Language specification → Statements → Statements of other
-//! languages). The type is part of that one mistake, and the `of` after it is the loop's.
+//! The item of a loop, as in `for (const { id }: Todo of todos)`. The error is over the parts, with the
+//! `for (` that its message quotes too (docs/errors.md → What an error looks like). Its advice is the
+//! loop to write (Language specification → Statements → Statements of other languages). The type is part
+//! of that one mistake, and the `of` after it is the loop's.
 
 use laros_diagnostics::Code;
 
@@ -65,7 +66,7 @@ fn header_for(ty: &str) -> Header {
         .unwrap_or(OVER_TODOS)
 }
 
-/// The error over the parts of `item`, which starts at `start`, in a loop that starts with `word`.
+/// The error from the `word` a loop starts with to the end of its `item`, which starts at `start`.
 /// Its advice for fields is the loop `header`, and for an entry it's a map with the list's name.
 fn taken_apart(start: usize, item: &str, word: &str, header: Header) -> Diag {
     let in_markup = word == "@for";
@@ -89,10 +90,12 @@ fn taken_apart(start: usize, item: &str, word: &str, header: Header) -> Diag {
              `e.key` and `e.value` in the block."
         )
     };
+    let marked = format!("{word} ({item}");
+    let end = start + item.len();
     diag(
         Code::S159,
-        start..start + item.len(),
-        item,
+        end - marked.len()..end,
+        &marked,
         &format!("Laros has no `{word} ({item} of …)`"),
         &fix,
     )

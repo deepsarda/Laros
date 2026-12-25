@@ -10,15 +10,15 @@ use crate::parser::decls::body::Body;
 use crate::parser::decls::dispatch;
 use crate::parser::decls::end_of_type_params;
 use crate::parser::decls::header::{Header, Lacks};
-use crate::parser::decls::heritage::{self, Bases, Heritage};
-use crate::parser::decls::items::{self, parse_name_alone, parse_name_to_write};
+use crate::parser::decls::heritage::{self, Heritage};
+use crate::parser::decls::items::{parse_name_alone, parse_name_to_write};
 use crate::parser::decls::script_function::after_type_params;
 use crate::parser::decls::typed_name::parse_typed_name;
 use crate::parser::foreign::{
-    Place, fills_a_message, pair_at, quote_line, record_example, tokens_range, written_in,
+    Place, fills_a_message, pair_at, record_example, tokens_range, written_in,
 };
 use crate::parser::stmt::{close_of_parens, ends_line};
-use crate::parser::{Checkpoint, Parser};
+use crate::parser::{Checkpoint, Parser, note};
 
 pub(super) fn parse_interface_decl(p: &mut Parser<'_>) -> SyntaxKind {
     let interface = InterfaceAhead::at(p, 0);
@@ -59,7 +59,7 @@ struct InterfaceAhead {
 /// What an interface holds.
 enum Holds {
     /// Only fields, as TypeScript's do.
-    Fields(Vec<Field>),
+    Fields,
     /// Nothing of its own besides what it extends.
     Nothing,
     /// Functions, and fields too where it extends something and `has_fields`.
@@ -72,9 +72,8 @@ impl InterfaceAhead {
         let extended = extended_at(p, word + 1);
         let mut has_fields = false;
         if let Some(open) = body_at(p, word + 1, extended.as_ref()) {
-            let fields = fields_from(p, open + 1).filter(|fields| !fields.is_empty());
-            if let Some(fields) = fields {
-                let holds = Holds::Fields(fields);
+            if fields_from(p, open + 1).is_some_and(|fields| !fields.is_empty()) {
+                let holds = Holds::Fields;
                 return Self { extended, holds };
             }
             if extended.is_some() && p.nth(open + 1) == SyntaxKind::R_BRACE {
@@ -92,8 +91,8 @@ impl InterfaceAhead {
     fn parse(self, p: &mut Parser<'_>, from: Checkpoint, default: Option<TextRange>) -> SyntaxKind {
         let extended = self.extended.as_ref();
         match self.holds {
-            Holds::Fields(fields) => {
-                parse_as_record(p, &fields, extended, from, default);
+            Holds::Fields => {
+                parse_as_record(p, extended, from);
                 SyntaxKind::RECORD_DECL
             }
             Holds::Nothing => {
@@ -237,29 +236,20 @@ fn after_separators(p: &mut Parser<'_>, mut n: usize) -> usize {
     n
 }
 
-/// Reads the interface at the cursor, which holds only `fields`, as the record it's meant to be, with
-/// one error over it. So its name and its fields are declared, and what uses them gives nothing more.
-/// The types that it `extended` have the rest of its fields. The error starts at `from`.
-fn parse_as_record(
-    p: &mut Parser<'_>,
-    fields: &[Field],
-    extended: Option<&Heritage>,
-    from: Checkpoint,
-    default: Option<TextRange>,
-) {
+/// Reads the interface at the cursor, which holds only fields, as the record it's meant to be, with
+/// one error over it from `from` on, which stands for all that's wrong in it. So its name and its
+/// fields are declared, and what uses them gives nothing more.
+fn parse_as_record(p: &mut Parser<'_>, extended: Option<&Heritage>, from: Checkpoint) {
     let header = Header::start(p);
-    let name = parse_name_of_record(p);
+    let name = parse_name_to_write(p);
     if let Some(extended) = extended {
         extended.skip(p);
     }
-    header.body(p, Body::FieldsOfInterface, Lacks::Brace);
+    header.body(p, Body::Fields, Lacks::Brace);
     // A name that's missing is the one error.
-    if let (Some(name), Some(whole), [first, ..]) = (name, p.span_since(from), fields) {
-        let written = fields.iter().map(|field| field.written.clone()).collect();
-        let no_more = Bases::default();
-        let more = extended.map_or(&no_more, |extended| &extended.bases);
-        let fix = more.record(p, export_before(default), &name, written);
-        report_field(p, whole, first, fix);
+    if let (Some(_), Some(whole)) = (name, p.span_since(from)) {
+        p.repeat_errors_since(from);
+        p.error_at(Code::S175, whole, [note(NoteId::MakeItARecord)]);
     }
 }
 
@@ -272,34 +262,13 @@ fn parse_without_items(
 ) {
     let header = Header::start(p);
     let name = p.current_range();
-    let head = parse_name_of_record(p);
+    let head = parse_name_to_write(p);
     if let (Some(extended), Some(head)) = (extended, head) {
         let (export, name) = (export_before(default), &p.text()[name]);
         let fix = extended.bases.record_or_interface(p, export, &head, name);
         refuse_extended(p, extended, default, fix);
     }
-    header.body(p, Body::FieldsOfInterface, Lacks::Brace);
-}
-
-/// The name of an interface that's read as a record, with its type parameters. The interface's error
-/// writes them without their bounds, so these have none of their own.
-fn parse_name_of_record(p: &mut Parser<'_>) -> Option<String> {
-    let is_named = p.at(SyntaxKind::NAME);
-    let ctx = if is_named { p.ctx().quiet() } else { p.ctx() };
-    p.with_ctx(ctx, parse_name_to_write)
-}
-
-fn report_field(p: &mut Parser<'_>, range: TextRange, field: &Field, fix: Arg) {
-    let field = quote_line(p, field.range);
-    p.error_at(Code::S175, range, [field, fix]);
-}
-
-/// A field of an interface that's read as a record. How it's written is part of the error over the
-/// interface, and only a type that has to be declared first has its own.
-pub(super) fn parse_field(p: &mut Parser<'_>) {
-    let declares = field_at(p, 0).is_some_and(|field| field.declares);
-    let ctx = if declares { p.ctx() } else { p.ctx().quiet() };
-    p.with_ctx(ctx, items::parse_field);
+    header.body(p, Body::Fields, Lacks::Brace);
 }
 
 /// Reads the field at the cursor, if one stands there, among the functions of the interface called
@@ -317,10 +286,9 @@ pub(super) fn parse_field_among_functions(
         let name = interface.map_or("", |name| &p.text()[name]);
         let example = record_example(&record_beside(name), &fields_among(p, 0));
         let fix = written_in(NoteId::MoveFieldsIntoARecord, example);
-        report_field(p, field.range, &field, fix);
+        p.error_at(Code::S175, field.range, [fix]);
     }
-    let ctx = p.ctx().quiet();
-    let _ = p.with_ctx(ctx, |p| parse_typed_name(p, Place::Alone, false));
+    let _ = parse_typed_name(p, Place::Alone, false);
     p.eat(SyntaxKind::COMMA);
     true
 }

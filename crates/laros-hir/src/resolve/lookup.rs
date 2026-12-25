@@ -385,7 +385,8 @@ pub(super) const fn first_segment(anchor: ResolveAnchor) -> ResolveAnchor {
         | ResolveAnchor::PatPath { .. }
         | ResolveAnchor::TypeParam { .. }
         | ResolveAnchor::Element(_)
-        | ResolveAnchor::Stmt(_) => anchor,
+        | ResolveAnchor::Stmt(_)
+        | ResolveAnchor::StmtWord(_) => anchor,
     }
 }
 

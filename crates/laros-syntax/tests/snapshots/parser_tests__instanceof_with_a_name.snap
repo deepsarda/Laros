@@ -2,11 +2,13 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (42 bytes, trailing-lf) ===
+=== SOURCE (80 bytes, trailing-lf) ===
 if (s instanceof Circle c) { g(c) }
+if (s instanceof
+  Circle c) { g(c) }
 z = 1
 === OUTPUT ===
-SOURCE_FILE@0..42
+SOURCE_FILE@0..80
   IF_STMT@0..35
     KW_IF@0..2 "if"
     WHITESPACE@2..3 " "
@@ -42,18 +44,57 @@ SOURCE_FILE@0..42
       WHITESPACE@33..34 " "
       R_BRACE@34..35 "}"
   NEWLINE@35..36 "\n"
-  ASSIGN_STMT@36..41
-    PATH_EXPR@36..37
-      NAME@36..37 "z"
-    WHITESPACE@37..38 " "
-    EQ@38..39 "="
-    WHITESPACE@39..40 " "
-    LITERAL_EXPR@40..41
-      NUMBER@40..41 "1"
-  NEWLINE@41..42 "\n"
+  IF_STMT@36..73
+    KW_IF@36..38 "if"
+    WHITESPACE@38..39 " "
+    CONDITION@39..64
+      L_PAREN@39..40 "("
+      IS_EXPR@40..63
+        PATH_EXPR@40..41
+          NAME@40..41 "s"
+        WHITESPACE@41..42 " "
+        KW_IS@42..52 "instanceof"
+        NEWLINE@52..53 "\n"
+        WHITESPACE@53..55 "  "
+        NAME_TYPE@55..61
+          NAME@55..61 "Circle"
+        WHITESPACE@61..62 " "
+        ERROR@62..63
+          NAME_DEF@62..63
+            NAME@62..63 "c"
+      R_PAREN@63..64 ")"
+    WHITESPACE@64..65 " "
+    BLOCK@65..73
+      L_BRACE@65..66 "{"
+      WHITESPACE@66..67 " "
+      EXPR_STMT@67..71
+        CALL_EXPR@67..71
+          PATH_EXPR@67..68
+            NAME@67..68 "g"
+          ARG_LIST@68..71
+            L_PAREN@68..69 "("
+            ARG@69..70
+              PATH_EXPR@69..70
+                NAME@69..70 "c"
+            R_PAREN@70..71 ")"
+      WHITESPACE@71..72 " "
+      R_BRACE@72..73 "}"
+  NEWLINE@73..74 "\n"
+  ASSIGN_STMT@74..79
+    PATH_EXPR@74..75
+      NAME@74..75 "z"
+    WHITESPACE@75..76 " "
+    EQ@76..77 "="
+    WHITESPACE@77..78 " "
+    LITERAL_EXPR@78..79
+      NUMBER@78..79 "1"
+  NEWLINE@79..80 "\n"
 === DIAGNOSTICS ===
 S149@6..16 "instanceof": Laros has no `instanceof`
     fix: Write `is` instead.
     safe: "is"
-S170@24..25 "c": a pattern can't follow `is`
+S149@42..52 "instanceof": Laros has no `instanceof`
+    fix: Write `is` instead.
+    safe: "is"
+S170@62..63 "c": a pattern can't follow `is`
     fix: To look inside a case, use `match`. To compare with a whole value, use `==`.

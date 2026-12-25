@@ -40,7 +40,7 @@ fn one_semicolon_between_two_arms_and_after_the_last_is_allowed() {
 fn a_run_of_extra_semicolons_is_one_error_and_every_arm_stays() {
     let input = concat!(
         "number a = match (s) { 1 => 2;; 2 => 3 }\n",
-        "number a = match (s) { 1 => 2;;; 2 => 3;; }\n",
+        "number a = match (s) { 1 => 2;;; 2 => 3;\n  ; }\n",
         "number a = match (s) { ; 1 => 2 }\n",
         "number a = match (s) {\n",
         "  1 => 2;\n",
@@ -54,9 +54,9 @@ fn a_run_of_extra_semicolons_is_one_error_and_every_arm_stays() {
         &[
             extra(at(input, ";;", 0).start + 1, ";"),
             extra(at(input, ";;;", 0).start + 1, ";;"),
-            extra(at(input, "3;;", 0).start + 2, ";"),
+            extra(at(input, "\n  ; }", 0).start + 3, ";"),
             extra(at(input, "{ ;", 0).start + 2, ";"),
-            extra(at(input, "\n  ;", 0).start + 3, ";"),
+            extra(at(input, "\n  ; 2", 0).start + 3, ";"),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 7);
@@ -65,7 +65,7 @@ fn a_run_of_extra_semicolons_is_one_error_and_every_arm_stays() {
 /// An arm's own error says nothing about the `;` after it.
 #[test]
 fn an_extra_semicolon_after_a_broken_arm_is_still_an_error() {
-    let input = "number a = match (s) { + => 2;; 2 => 3 }\n";
+    let input = "number a = match (s) { + => 2;\n  ; 2 => 3 }\n";
     assert_parse(
         "extra_semicolon_after_a_broken_arm",
         Entry::Body,
@@ -78,7 +78,7 @@ fn an_extra_semicolon_after_a_broken_arm_is_still_an_error() {
                 "expected a pattern, found `+`",
                 "Remove `+`, or write a pattern in its place.",
             ),
-            extra(at(input, ";;", 0).start + 1, ";"),
+            extra(at(input, ";", 1).start, ";"),
         ],
     );
 }
@@ -130,7 +130,7 @@ fn a_name_for_an_arms_value_in_a_component_is_no_text_before_the_next_arm() {
             "names_arm_and_the_next_on_its_line",
             " A => loading B => <p>b</p> ",
             Code::S067,
-            "B",
+            "B => <p>b</p>",
             "`B => <p>b</p>` starts another arm on this line, and nothing ends the one before it: a line break or a `;` does",
             "Put `B => <p>b</p>` on a line of its own, or write `;` before it.",
             None,

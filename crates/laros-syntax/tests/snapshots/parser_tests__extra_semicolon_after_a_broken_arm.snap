@@ -2,11 +2,12 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (41 bytes, trailing-lf) ===
-number a = match (s) { + => 2;; 2 => 3 }
+=== SOURCE (44 bytes, trailing-lf) ===
+number a = match (s) { + => 2;
+  ; 2 => 3 }
 === OUTPUT ===
-SOURCE_FILE@0..41
-  VALUE_DECL@0..40
+SOURCE_FILE@0..44
+  VALUE_DECL@0..43
     NAME_TYPE@0..6
       KW_NUMBER@0..6 "number"
     WHITESPACE@6..7 " "
@@ -15,7 +16,7 @@ SOURCE_FILE@0..41
     WHITESPACE@8..9 " "
     EQ@9..10 "="
     WHITESPACE@10..11 " "
-    MATCH_EXPR@11..40
+    MATCH_EXPR@11..43
       KW_MATCH@11..16 "match"
       WHITESPACE@16..17 " "
       L_PAREN@17..18 "("
@@ -34,22 +35,24 @@ SOURCE_FILE@0..41
         LITERAL_EXPR@28..29
           NUMBER@28..29 "2"
       SEMI@29..30 ";"
-      ERROR@30..31
-        SEMI@30..31 ";"
-      WHITESPACE@31..32 " "
-      MATCH_ARM@32..38
-        LITERAL_PAT@32..33
-          NUMBER@32..33 "2"
-        WHITESPACE@33..34 " "
-        FAT_ARROW@34..36 "=>"
+      NEWLINE@30..31 "\n"
+      WHITESPACE@31..33 "  "
+      ERROR@33..34
+        SEMI@33..34 ";"
+      WHITESPACE@34..35 " "
+      MATCH_ARM@35..41
+        LITERAL_PAT@35..36
+          NUMBER@35..36 "2"
         WHITESPACE@36..37 " "
-        LITERAL_EXPR@37..38
-          NUMBER@37..38 "3"
-      WHITESPACE@38..39 " "
-      R_BRACE@39..40 "}"
-  NEWLINE@40..41 "\n"
+        FAT_ARROW@37..39 "=>"
+        WHITESPACE@39..40 " "
+        LITERAL_EXPR@40..41
+          NUMBER@40..41 "3"
+      WHITESPACE@41..42 " "
+      R_BRACE@42..43 "}"
+  NEWLINE@43..44 "\n"
 === DIAGNOSTICS ===
 S020@23..24 "+": expected a pattern, found `+`
     fix: Remove `+`, or write a pattern in its place.
-S020@30..31 ";": expected a `match` arm, found `;`
+S020@33..34 ";": expected a `match` arm, found `;`
     fix: Remove `;`, or write a `match` arm in its place.

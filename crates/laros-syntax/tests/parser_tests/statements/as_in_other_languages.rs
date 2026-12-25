@@ -50,25 +50,27 @@ fn const_in_a_loop_is_one_error_and_its_name_stays() {
 }
 
 /// A value's name starts with a lowercase letter, so that's a mistake of its own (Lexical
-/// structure → Names, rule 5).
+/// structure → Names, rule 5). The `const` comes first, and only on the line of the name is it one.
 #[test]
-fn const_in_a_loop_before_an_uppercase_name_is_two_errors() {
+fn const_in_a_loop_comes_before_the_mistake_in_its_uppercase_name() {
     let input = "for (const Item of items) { save(Item) }\n";
-    assert_parse(
+    let found = [
+        has_no(input, 0, "const", "Item item"),
+        diag(
+            Code::S106,
+            at(input, "Item", 0),
+            "Item",
+            "constant names start with a lowercase letter",
+            "Rename `Item` to `item`.",
+        ),
+    ];
+    let checked = assert_parse(
         "const_in_a_loop_before_an_uppercase_name",
         Entry::Body,
         input,
-        &[
-            has_no(input, 0, "const", "Item item"),
-            diag(
-                Code::S106,
-                at(input, "Item", 0),
-                "Item",
-                "constant names start with a lowercase letter",
-                "Rename `Item` to `item`.",
-            ),
-        ],
+        &found[..1],
     );
+    assert_eq!(checked.found, found);
 }
 
 /// The `(` is there, after the word, so nothing is to be added.
@@ -100,11 +102,11 @@ fn a_semicolon_between_a_header_and_its_block_is_one_error_and_the_block_stays()
     }
 }
 
-/// The type and the quotes are two mistakes, and the type's line writes the value as it should
-/// be.
+/// The type and the quotes are two mistakes, here on a line each, and the type's writes the value as it
+/// should be.
 #[test]
 fn a_foreign_constant_in_single_quotes_is_two_errors() {
-    let input = "const a = 'x'\nlet b = 'y'\nsave()\n";
+    let input = "const a =\n  'x'\nlet b =\n  'y'\nsave()\n";
     let quotes = |written: &str, right: &str| {
         diag(
             Code::S006,
@@ -163,11 +165,13 @@ fn an_apostrophe_in_a_block_on_one_line_is_one_error() {
     );
 }
 
+/// The error right behind the type before the `nth` `=`.
 fn no_name(input: &str, nth: usize) -> Diag {
+    let behind = at(input, " =", nth).start;
     diag(
         Code::S020,
-        at(input, "=", nth),
-        "=",
+        behind..behind,
+        "",
         "expected a name, found `=`",
         "Add a name here.",
     )
@@ -184,9 +188,7 @@ fn a_type_with_no_name_before_its_value_lacks_the_name() {
     );
 }
 
-/// "A syntax error is reported at the first token no production can take there" (Language
-/// specification → How to read this specification → Grammar notation), and a type starts a
-/// declaration at the top level too.
+/// A type starts a declaration at the top level too.
 #[test]
 fn a_type_with_no_name_at_the_top_level_lacks_the_name_too() {
     let input = "string = \"a\"\nList<string> = []\nfunction void f() { }\n";

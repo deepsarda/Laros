@@ -10,6 +10,7 @@ use super::SKIPPED_TAGS;
 use super::braces_in_text::{bare, unmark};
 use crate::around::assert_none;
 use crate::reads_as::without_trivia;
+use crate::recovery::{mistakes, one_for_each_line};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// What a value holds, with `¶` for each line break.
@@ -121,9 +122,9 @@ fn a_value_over_lines_reads_as_it_does_on_one_line() {
 }
 
 /// A bare brace in an element's text is a mistake of its own (Markup → Text, rule 1), and closes nothing
-/// of the value around it.
+/// of the value around it. Where two such values share a line, it shows the brace of the first.
 #[test]
-fn a_bare_brace_in_an_element_in_a_value_over_lines_is_the_only_error() {
+fn a_bare_brace_in_an_element_in_a_value_over_lines_is_its_only_mistake() {
     let values = [
         "a¶@{<i>«}» b</i>} d",
         "a¶@{<i>«{» b</i>} d",
@@ -143,7 +144,9 @@ fn a_bare_brace_in_an_element_in_a_value_over_lines_is_the_only_error() {
                 let (input, marks) = unmark(&tag.replace('§', &value));
                 let expected: Vec<Diag> = marks.into_iter().map(|at| bare(&input, at)).collect();
                 let checked = check(entry, &input);
-                assert_eq!(checked.diags, expected, "{input:?}");
+                assert_eq!(mistakes(&checked), expected, "{input:?}");
+                let shown = one_for_each_line(&input, expected);
+                assert_eq!(checked.diags, shown, "{input:?}");
                 without_trivia(&checked.root())
             };
             let on_one_line = read("¶");

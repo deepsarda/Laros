@@ -34,5 +34,5 @@ SOURCE_FILE@0..29
       R_BRACE@27..28 "}"
   NEWLINE@28..29 "\n"
 === DIAGNOSTICS ===
-S065@27..28 "}": a value is missing after `=`
+S065@25..25 "": a value is missing after `=`
     fix: Write the value, or remove the `=`.

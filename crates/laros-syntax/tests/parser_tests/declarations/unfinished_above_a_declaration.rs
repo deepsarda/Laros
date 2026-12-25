@@ -1,11 +1,13 @@
 //! A declaration still being typed above one that's whole. "A declaration below an unfinished one is
-//! kept whole, with its attributes, and where something other than a value is missing, the error is
-//! at the first token of what's below" (Compiler → 10. The front end → The parser → Recovery, rule
-//! 3). Every header may break between any two of its words, so a word that a declaration starts with
+//! kept whole, with its attributes" (Compiler → 10. The front end → The parser → Recovery, rule 3), and
+//! what's missing "is marked right behind the last token before it, on that token's line. Never at the
+//! next token, which may stand on another line and be right" (docs/errors.md → What an error looks
+//! like). Every header may break between any two of its words, so a word that a declaration starts with
 //! is never the name or the type the line above still lacks.
 
 use laros_diagnostics::Code;
 
+use super::missing_behind;
 use crate::reads_as::{assert_goes_on, outline};
 use crate::{Diag, Entry, at, check, diag};
 
@@ -131,22 +133,16 @@ fn assert_above(
     assert_eq!(errors, skipped, "error nodes of {input:?}");
 }
 
-/// The error at `found`, the first token of the text that starts at `below`, where `item` goes.
-fn missing_above(below: usize, item: &str, found: &str) -> Diag {
-    diag(
-        Code::S020,
-        below..below + found.len(),
-        found,
-        &format!("expected {item}, found `{found}`"),
-        &format!("Add {item} here."),
-    )
+/// The error at the end of `unfinished`, the first line of a text, where `item` is missing.
+fn missing_after(unfinished: &str, item: &str) -> Diag {
+    missing_behind(unfinished.len(), item, "a line break")
 }
 
-/// Asserts that each of `headers` above `below`, whose first token is `found`, is one error there.
+/// Asserts that each of `headers` above `below` is one error at its own end.
 #[track_caller]
-fn assert_one_error_at_what_is_below(headers: &[Unfinished], below: &str, found: &str) {
+fn assert_one_error_above(headers: &[Unfinished], below: &str) {
     for (unfinished, item, nodes) in headers {
-        let error = missing_above(unfinished.len() + 1, item, found);
+        let error = missing_after(unfinished, item);
         assert_above(
             Entry::File,
             (unfinished, below),
@@ -159,68 +155,66 @@ fn assert_one_error_at_what_is_below(headers: &[Unfinished], below: &str, found:
 
 #[test]
 fn a_header_with_no_name_or_type_yet_is_one_error_and_the_record_below_is_whole() {
-    assert_one_error_at_what_is_below(&NO_NAME_OR_TYPE, RECORD, "record");
+    assert_one_error_above(&NO_NAME_OR_TYPE, RECORD);
 }
 
 #[test]
 fn a_header_with_its_type_and_no_name_yet_is_one_error_and_the_record_below_is_whole() {
-    assert_one_error_at_what_is_below(&NO_NAME_AFTER_THE_TYPE, RECORD, "record");
+    assert_one_error_above(&NO_NAME_AFTER_THE_TYPE, RECORD);
 }
 
 #[test]
 fn a_header_that_lacks_something_else_is_one_error_and_the_record_below_is_whole() {
-    assert_one_error_at_what_is_below(&NOTHING_A_WORD_CAN_BE, RECORD, "record");
+    assert_one_error_above(&NOTHING_A_WORD_CAN_BE, RECORD);
 }
 
-/// What stands before the word below, an attribute or an `export`, is the first token of what's
-/// below, and stays with it.
+/// What stands before the word below, an attribute or an `export`, starts what's below, and stays with
+/// it.
 #[test]
 fn a_declaration_below_an_unfinished_one_keeps_its_attributes_and_its_export() {
-    for (below, found) in [
-        ("@title(\"a\")\npage P() { <p>a</p> }\n", "@"),
-        ("@title(\"a\") @fresh(10m) page P() { <p>a</p> }\n", "@"),
-        ("export record R { string s }\n", "export"),
+    for below in [
+        "@title(\"a\")\npage P() { <p>a</p> }\n",
+        "@title(\"a\") @fresh(10m) page P() { <p>a</p> }\n",
+        "export record R { string s }\n",
     ] {
-        assert_one_error_at_what_is_below(&NO_NAME_OR_TYPE, below, found);
-        assert_one_error_at_what_is_below(&NO_NAME_AFTER_THE_TYPE, below, found);
-        assert_one_error_at_what_is_below(&NOTHING_A_WORD_CAN_BE, below, found);
+        assert_one_error_above(&NO_NAME_OR_TYPE, below);
+        assert_one_error_above(&NO_NAME_AFTER_THE_TYPE, below);
+        assert_one_error_above(&NOTHING_A_WORD_CAN_BE, below);
     }
 }
 
 /// A value starts with a type, and a type on the line below is the value's.
 #[test]
 fn a_value_below_an_unfinished_declaration_keeps_its_type_and_its_name() {
-    for (below, found) in [
-        ("string name = \"a\"\n", "string"),
-        ("export string name = \"a\"\n", "export"),
-        ("Post first = all()\n", "Post"),
-        ("List<string> names = all()\n", "List"),
-        ("Map<string, number> m = all()\n", "Map"),
+    for below in [
+        "string name = \"a\"\n",
+        "export string name = \"a\"\n",
+        "Post first = all()\n",
+        "List<string> names = all()\n",
+        "Map<string, number> m = all()\n",
     ] {
-        assert_one_error_at_what_is_below(&NO_NAME_OR_TYPE, below, found);
-        assert_one_error_at_what_is_below(&NO_NAME_AFTER_THE_TYPE, below, found);
-        assert_one_error_at_what_is_below(&NOTHING_A_WORD_CAN_BE, below, found);
+        assert_one_error_above(&NO_NAME_OR_TYPE, below);
+        assert_one_error_above(&NO_NAME_AFTER_THE_TYPE, below);
+        assert_one_error_above(&NOTHING_A_WORD_CAN_BE, below);
     }
 }
 
-/// `async` is a mistake of its own, so there are two.
+/// `async` is a mistake of its own, and stands first on the line whose end lacks the type (docs/errors.md →
+/// One error for a line).
 #[test]
-fn an_async_function_with_no_type_yet_is_two_errors_and_the_record_below_is_whole() {
+fn an_async_function_with_no_type_yet_is_the_error_of_async_and_the_record_below_is_whole() {
     assert_above(
         Entry::File,
         ("async function", RECORD),
-        |input| {
-            vec![
-                diag(
-                    Code::S156,
-                    0..5,
-                    "async",
-                    "Laros has no `async`",
-                    "Write the function without it: one that waits needs no word for it, like \
-                     function void load().",
-                ),
-                missing_above(input.len() - RECORD.len(), "a type", "record"),
-            ]
+        |_| {
+            vec![diag(
+                Code::S156,
+                0..5,
+                "async",
+                "Laros has no `async`",
+                "Write the function without it: one that waits needs no word for it, like \
+                 function void load().",
+            )]
         },
         &["FUNCTION_DECL function"],
         &["async"],
@@ -275,14 +269,14 @@ fn a_dot_with_no_name_after_it_is_one_error_and_the_declaration_below_is_whole()
         ("string s = a.", "a member name", value),
         ("union A = stripe.", "a type name", union),
     ] {
-        for (below, found) in [
-            (RECORD, "record"),
-            ("export record R { string s }\n", "export"),
-            ("@title(\"a\")\npage P() { <p>a</p> }\n", "@"),
-            ("function void f() { g() }\n", "function"),
-            ("number n = 1\n", "number"),
+        for below in [
+            RECORD,
+            "export record R { string s }\n",
+            "@title(\"a\")\npage P() { <p>a</p> }\n",
+            "function void f() { g() }\n",
+            "number n = 1\n",
         ] {
-            assert_one_error_at_what_is_below(&[(unfinished, item, nodes)], below, found);
+            assert_one_error_above(&[(unfinished, item, nodes)], below);
         }
     }
 }
@@ -299,11 +293,8 @@ fn a_dot_with_no_name_after_it_in_a_body_is_one_error_and_the_line_below_is_whol
         "      ARG_LIST",
     ];
     for (unfinished, nodes) in [("a.", field), ("a().", call)] {
-        for (below, found) in [
-            ("number n = 1\nuse(n)\n", "number"),
-            ("mut string s = \"x\"\n", "mut"),
-        ] {
-            let error = missing_above(unfinished.len() + 1, "a member name", found);
+        for below in ["number n = 1\nuse(n)\n", "mut string s = \"x\"\n"] {
+            let error = missing_after(unfinished, "a member name");
             assert_above(
                 Entry::Body,
                 (unfinished, below),

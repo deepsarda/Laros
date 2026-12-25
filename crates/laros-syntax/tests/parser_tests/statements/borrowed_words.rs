@@ -187,25 +187,22 @@ fn a_call_of_a_function_named_elif_below_an_if_is_no_branch() {
     );
 }
 
-/// The word and the `(` are two mistakes, each at its own token.
+/// The word and the `(` are two mistakes, each at its own token, and the word comes first.
 #[test]
-fn another_languages_else_if_still_being_typed_is_an_error_beside_its_open_paren() {
+fn another_languages_else_if_still_being_typed_is_one_error_at_its_word() {
     let input = "if (a) { g() } elif (b";
-    assert_parse(
-        "typed_elif",
-        Entry::Body,
-        input,
-        &[
-            has_no(input, "elif", 0, "else if (…) { … }"),
-            diag(
-                Code::S021,
-                at(input, "(", 2),
-                "(",
-                "this `(` is never closed",
-                "Close it with `)`.",
-            ),
-        ],
-    );
+    let found = [
+        has_no(input, "elif", 0, "else if (…) { … }"),
+        diag(
+            Code::S021,
+            at(input, "(", 2),
+            "(",
+            "this `(` is never closed",
+            "Close it with `)`.",
+        ),
+    ];
+    let checked = assert_parse("typed_elif", Entry::Body, input, &found[..1]);
+    assert_eq!(checked.found, found);
 }
 
 /// "Laros has no `try`" is the one error, whatever its header lacks.

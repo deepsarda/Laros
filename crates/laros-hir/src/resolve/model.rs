@@ -102,6 +102,8 @@ pub enum ResolveAnchor {
     },
     Element(ElementId),
     Stmt(StmtId),
+    /// The word that starts a statement, like the `if` of `if (ok) { … }`.
+    StmtWord(StmtId),
 }
 
 /// Complete, position-free name resolution results for one [`crate::Body`].

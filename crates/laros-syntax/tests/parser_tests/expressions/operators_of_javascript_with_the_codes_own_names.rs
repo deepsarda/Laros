@@ -363,7 +363,8 @@ fn a_count_alone_is_told_the_assignment_to_its_own_variable() {
 }
 
 /// "`a ? 1 : b ? 2 : 3` is one error for the whole chain". One in parentheses, or in the first place, is a
-/// mistake of its own, and what the outer one's advice writes has no other in it.
+/// mistake of its own, which shows on a line of its own, and what the outer one's advice writes has no
+/// other in it.
 #[test]
 fn a_ternary_inside_another_is_told_its_own_if_unless_it_goes_on_as_a_chain() {
     let title = "`? :` is JavaScript's, and Laros has no such operator";
@@ -374,28 +375,31 @@ fn a_ternary_inside_another_is_told_its_own_if_unless_it_goes_on_as_a_chain() {
             "if (none) 0 else if (many) 9 else 1",
         ),
         (
-            "none ? many ? 9 : 1 : 0",
+            "none ? §many ? 9 : 1 : 0",
             "if (many) 9 else 1",
             "if (none) if (many) 9 else 1 else 0",
         ),
         (
-            "none ? 0 : (many ? 9 : 1)",
+            "none ? 0 : §(many ? 9 : 1)",
             "if (many) 9 else 1",
             "if (none) 0 else if (many) 9 else 1",
         ),
     ] {
-        let input = format!("number shown = {written}\nclose()\n");
-        let told = |nth, right: &str| {
-            let fix = format!("Write {right}.");
-            diag(Code::S059, at(&input, "?", nth), "?", title, &fix)
-        };
-        let mut expected = vec![told(0, outer)];
-        if !inner.is_empty() {
-            expected.push(told(1, inner));
+        for before_the_inner in ["", "\n  "] {
+            let written = written.replace('§', before_the_inner);
+            let input = format!("number shown = {written}\nclose()\n");
+            let told = |nth, right: &str| {
+                let fix = format!("Write {right}.");
+                diag(Code::S059, at(&input, "?", nth), "?", title, &fix)
+            };
+            let mut expected = vec![told(0, outer)];
+            if !inner.is_empty() && !before_the_inner.is_empty() {
+                expected.push(told(1, inner));
+            }
+            assert_eq!(check(Entry::Body, &input).diags, expected, "{input:?}");
+            let followed = input.replace(&written, outer);
+            assert_eq!(check(Entry::Body, &followed).diags, [], "{followed:?}");
         }
-        assert_eq!(check(Entry::Body, &input).diags, expected, "{input:?}");
-        let followed = input.replace(written, outer);
-        assert_eq!(check(Entry::Body, &followed).diags, [], "{followed:?}");
     }
 }
 
@@ -403,11 +407,12 @@ fn a_ternary_inside_another_is_told_its_own_if_unless_it_goes_on_as_a_chain() {
 fn the_trees_of_operators_of_javascript_with_the_codes_own_names() {
     let input = concat!(
         "string shown = done ? \"yes\" : \"no\"\n",
-        "if (count === 3) { count++ }\n",
+        "if (count === 3) {\n  count++ }\n",
         "flags &= 4\n",
         "name ??= \"\"\n",
-        "save(1 + rate ** years, ~flags)\n",
+        "save(1 + rate ** years,\n  ~flags)\n",
         "string text = \"${count !== 1 ? many : one}\"\n",
+        "string text = \"${count == 2 ? many : one}\"\n",
     );
     let refused = |code, op: &str, message: &str, right: &str| {
         diag(
@@ -419,8 +424,8 @@ fn the_trees_of_operators_of_javascript_with_the_codes_own_names() {
         )
     };
     let no_ternary = "`? :` is JavaScript's, and Laros has no such operator";
-    let mut second = refused(Code::S059, "?", no_ternary, "if (count != 1) many else one");
-    second.at = at(input, " ? many", 0).start + 1..at(input, " ? many", 0).start + 2;
+    let mut second = refused(Code::S059, "?", no_ternary, "if (count == 2) many else one");
+    second.at = at(input, " ? many", 1).start + 1..at(input, " ? many", 1).start + 2;
     assert_parse(
         "operators_of_javascript_with_the_codes_own_names",
         Entry::Body,

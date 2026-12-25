@@ -47,5 +47,5 @@ SOURCE_FILE@0..31
       NUMBER@29..30 "2"
   NEWLINE@30..31 "\n"
 === DIAGNOSTICS ===
-S065@15..16 "*": a value is missing after `+`
-    fix: Write the value, or remove the `+`.
+S046@9..11 "${": this `${` isn't closed on its line
+    fix: Put the expression on one line, or compute it into a constant first.

@@ -35,5 +35,5 @@ SOURCE_FILE@0..18
       NUMBER@16..17 "2"
   NEWLINE@17..18 "\n"
 === DIAGNOSTICS ===
-S065@8..9 "<": a value is missing after `<`
+S065@7..7 "": a value is missing after `<`
     fix: Write the value, or remove the `<`.

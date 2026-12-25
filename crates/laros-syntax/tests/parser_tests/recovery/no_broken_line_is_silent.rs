@@ -30,20 +30,18 @@ fn a_word_outside_ascii_after_a_value_starts_another_statement() {
 /// ASCII, or a quote that opens a string.
 #[test]
 fn words_left_over_with_a_mistake_of_their_own_are_the_lines_one_error() {
-    for (name, line, rest, first) in [
-        ("letter_after_a_number", "x += 1é", "é", "é"),
-        ("letter_after_a_call", "a.trim()é", "é", "é"),
+    for (name, line, rest) in [
+        ("letter_after_a_number", "x += 1é", "é"),
+        ("letter_after_a_call", "a.trim()é", "é"),
         (
             "prose_after_a_call",
             "a.b() the row that's there",
             "the row that's there",
-            "the",
         ),
         (
             "typescript_type_with_a_bracket",
             "type Status] = \"open\" | 'closed'",
             "Status] = \"open\" | 'closed'",
-            "Status",
         ),
     ] {
         let input = format!("{line}\ng()\n");
@@ -53,8 +51,8 @@ fn words_left_over_with_a_mistake_of_their_own_are_the_lines_one_error() {
             &input,
             &[diag(
                 Code::S067,
-                at(&input, first, 0),
-                first,
+                at(&input, rest, 0),
+                rest,
                 &format!(
                     "`{rest}` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does"
                 ),

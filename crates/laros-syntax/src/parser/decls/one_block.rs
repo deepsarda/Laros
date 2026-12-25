@@ -92,6 +92,7 @@ impl OneBlock {
         let above = p
             .last_token_range()
             .map_or(TextSize::new(0), |token| token.end());
+        let first = p.current_range().end();
         let err = p.start();
         let mut open = 0_u32;
         let mut starts_line = true;
@@ -116,9 +117,11 @@ impl OneBlock {
         }
         err.complete(p, SyntaxKind::ERROR);
         // Another tool's file has comments, quotes and characters that Laros has none of, like the `#`
-        // of a colour or before the first word.
+        // of a colour or before the first word. And a string may be left open, as the `"` of a regular
+        // expression is. The error at the first word stands for all of them.
         if let Some(last) = p.last_token_range() {
             p.cover(TextRange::new(above, last.end()));
+            p.make_part_of_error([TextRange::new(first, last.end().max(first))]);
         }
         true
     }

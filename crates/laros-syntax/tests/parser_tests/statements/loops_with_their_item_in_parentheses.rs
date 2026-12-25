@@ -1,11 +1,12 @@
 //! `for (todo) in todos { … }` has its parentheses around the item alone. It gets `for (Todo todo of
 //! todos)`, as "one compile error, and what the statement holds adds none" (Language specification →
 //! Statements → Statements of other languages), with `of` for its `in`, a type or a `const` before the
-//! item, and `foreach` for its word too. The error is over the header, and the loop is read as one.
+//! item, and `foreach` for its word too. The error is over the word and the header, and the loop is read
+//! as one.
 
 use laros_diagnostics::Code;
 
-use super::loops_of_other_languages::{LOOPS, no_loop};
+use super::loops_of_other_languages::{LOOPS, no_loop_at_word};
 use crate::around::{assert_none, differs};
 use crate::{Entry, assert_parse, at, diag};
 
@@ -42,7 +43,7 @@ fn a_loop_with_its_item_alone_in_parentheses_is_one_error_over_its_header() {
             let shown = format!("for {header}");
             let line = format!("for ({right})");
             wrong.extend(differs(place, header, &format!("({right})"), |start| {
-                no_loop(start, header, &shown, &line)
+                no_loop_at_word(start, "for", &shown, &line)
             }));
         }
     }
@@ -114,7 +115,7 @@ fn a_loop_that_shows_markup_with_its_item_alone_in_parentheses_has_a_key_in_the_
             let right = format!("({right})");
             wrong.extend(differs((entry, text), header, &right, |start| {
                 let shown = format!("{word} {header}");
-                no_loop(start, header, &shown, &format!("{word} {right}"))
+                no_loop_at_word(start, word, &shown, &format!("{word} {right}"))
             }));
         }
     }
@@ -134,7 +135,7 @@ fn the_trees_of_loops_with_their_item_in_parentheses() {
     );
     let over = |header: &str, right: &str| {
         let start = at(input, header, 0).start;
-        no_loop(start, header, &format!("for {header}"), right)
+        no_loop_at_word(start, "for", &format!("for {header}"), right)
     };
     let checked = assert_parse(
         "loops_with_their_item_in_parentheses",

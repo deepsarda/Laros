@@ -169,7 +169,6 @@ fn a_class_with_the_name_of_a_function_of_the_file_is_called() {
             let mut name = at(&input, &format!(" {class}"), 0);
             name.start += 1;
             let expected = [
-                no_new(&input, 0, Call(&format!("{class}(n)"))),
                 diag(
                     Code::S106,
                     name,
@@ -177,6 +176,7 @@ fn a_class_with_the_name_of_a_function_of_the_file_is_called() {
                     "function names start with a lowercase letter",
                     &format!("Rename `{class}` to `{renamed}`."),
                 ),
+                no_new(&input, 0, Call(&format!("{class}(n)"))),
             ];
             assert_eq!(check(Entry::File, &input).diags, expected, "{input:?}");
         }

@@ -5,7 +5,7 @@ use std::fmt;
 use std::ops::{Range, RangeInclusive};
 
 use laros_base::FilePath;
-use laros_db::{DbLocate, LarosDb, front_end_diagnostics};
+use laros_db::{DbLocate, LarosDb, shown_diagnostics};
 use laros_diagnostics::{Arg, Change, Diagnostic, Edit, Locate, Place};
 use laros_test_support::programs::{Message, Project};
 
@@ -73,7 +73,7 @@ pub(crate) fn line_at(text: &str, at: usize) -> usize {
     text[..at].matches('\n').count() + 1
 }
 
-/// Every error of `project`, by its files and then by where it starts.
+/// The errors of `project` that people see, by its files and then by where each starts.
 pub(crate) fn errors_of(project: &Project) -> Vec<Found> {
     let mut db = LarosDb::default();
     for (path, text) in &project.files {
@@ -86,7 +86,7 @@ pub(crate) fn errors_of(project: &Project) -> Vec<Found> {
             continue;
         };
         let locate = DbLocate::new(&db);
-        let errors = front_end_diagnostics(&db, file);
+        let errors = shown_diagnostics(&db, file);
         let mut of_file: Vec<Found> = errors
             .iter()
             .map(|error| {

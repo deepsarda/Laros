@@ -3,7 +3,8 @@ source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (51 bytes, trailing-lf) ===
-mount Chart c = Chart(e) cleanup c.destroy() }
+mount Chart c = Chart(e) cleanup c.destroy()
+}
 b()
 === OUTPUT ===
 SOURCE_FILE@0..51
@@ -41,7 +42,7 @@ SOURCE_FILE@0..51
       ARG_LIST@42..44
         L_PAREN@42..43 "("
         R_PAREN@43..44 ")"
-  WHITESPACE@44..45 " "
+  NEWLINE@44..45 "\n"
   ERROR@45..46
     R_BRACE@45..46 "}"
   NEWLINE@46..47 "\n"

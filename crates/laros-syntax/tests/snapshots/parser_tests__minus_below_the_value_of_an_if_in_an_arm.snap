@@ -77,7 +77,7 @@ SOURCE_FILE@0..62
         R_PAREN@60..61 ")"
   NEWLINE@61..62 "\n"
 === DIAGNOSTICS ===
-S020@30..31 "b": expected `{`, found `b`
+S020@29..29 "": expected `{`, found `b`
     fix: Add `{` here.
 S020@34..35 "-": expected a pattern, found `-`
     fix: Add a pattern here.

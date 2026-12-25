@@ -172,12 +172,10 @@ SOURCE_FILE@0..211
       R_BRACE@209..210 "}"
   NEWLINE@210..211 "\n"
 === DIAGNOSTICS ===
-S103@46..49 "Sum": `Sum` has no return type
-    fix: Write it before the name, like `function number Sum()`.
 S106@16..21 "Total": function names start with a lowercase letter
     fix: Rename `Total` to `total`.
-S106@46..49 "Sum": function names start with a lowercase letter
-    fix: Rename `Sum` to `sum`.
+S103@46..49 "Sum": `Sum` has no return type
+    fix: Write it before the name, like `function number sum()`.
 S106@81..86 "Below": function names start with a lowercase letter
     fix: Rename `Below` to `below`.
 S106@152..156 "Show": function names start with a lowercase letter

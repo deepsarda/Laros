@@ -35,7 +35,7 @@ fn parse_head_entry(p: &mut Parser<'_>) {
     } else if expr::at_expr_start(p) {
         parse_value_that_is_no_head_entry(p);
     } else {
-        p.error_expected_here(note(NoteId::AHeadEntry));
+        p.error_in_place_of(note(NoteId::AHeadEntry));
     }
 }
 
@@ -64,7 +64,7 @@ fn parse_value_that_is_no_head_entry(p: &mut Parser<'_>) {
     let from = p.checkpoint();
     if expr::parse_expr_or_target(p).is_none() {
         m.abandon(p);
-        p.error_expected_here(note(NoteId::AHeadEntry));
+        p.error_in_place_of(note(NoteId::AHeadEntry));
         return;
     }
     // What's skipped after the value is part of the one error, whatever is wrong in it.

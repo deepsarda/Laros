@@ -2,18 +2,20 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (216 bytes, trailing-lf) ===
+=== SOURCE (220 bytes, trailing-lf) ===
 string a = x is Admin ? "a" : "b"
 b = x is Admin ? 1 : x is lib.User ? 2 : 3
 c = x is List<Todo>
   ? 1
   : 2
-d = x is null ? 1 : 2
-e = x is not Admin ? 1 : 2
+d = x is null
+  ? 1 : 2
+e = x is not Admin
+  ? 1 : 2
 x is Admin ? save() : stop()
 f = if (x is Admin) 1 else 2
 === OUTPUT ===
-SOURCE_FILE@0..216
+SOURCE_FILE@0..220
   VALUE_DECL@0..33
     NAME_TYPE@0..6
       KW_STRING@0..6 "string"
@@ -125,13 +127,13 @@ SOURCE_FILE@0..216
       LITERAL_EXPR@107..108
         NUMBER@107..108 "2"
   NEWLINE@108..109 "\n"
-  ASSIGN_STMT@109..130
+  ASSIGN_STMT@109..132
     PATH_EXPR@109..110
       NAME@109..110 "d"
     WHITESPACE@110..111 " "
     EQ@111..112 "="
     WHITESPACE@112..113 " "
-    ERROR@113..130
+    ERROR@113..132
       BIN_EXPR@113..122
         PATH_EXPR@113..114
           NAME@113..114 "x"
@@ -140,104 +142,106 @@ SOURCE_FILE@0..216
         WHITESPACE@117..118 " "
         NULL_EXPR@118..122
           KW_NULL@118..122 "null"
-      WHITESPACE@122..123 " "
-      QUESTION@123..124 "?"
-      WHITESPACE@124..125 " "
-      LITERAL_EXPR@125..126
-        NUMBER@125..126 "1"
+      NEWLINE@122..123 "\n"
+      WHITESPACE@123..125 "  "
+      QUESTION@125..126 "?"
       WHITESPACE@126..127 " "
-      COLON@127..128 ":"
+      LITERAL_EXPR@127..128
+        NUMBER@127..128 "1"
       WHITESPACE@128..129 " "
-      LITERAL_EXPR@129..130
-        NUMBER@129..130 "2"
-  NEWLINE@130..131 "\n"
-  ASSIGN_STMT@131..157
-    PATH_EXPR@131..132
-      NAME@131..132 "e"
-    WHITESPACE@132..133 " "
-    EQ@133..134 "="
+      COLON@129..130 ":"
+      WHITESPACE@130..131 " "
+      LITERAL_EXPR@131..132
+        NUMBER@131..132 "2"
+  NEWLINE@132..133 "\n"
+  ASSIGN_STMT@133..161
+    PATH_EXPR@133..134
+      NAME@133..134 "e"
     WHITESPACE@134..135 " "
-    ERROR@135..157
-      IS_EXPR@135..149
-        PATH_EXPR@135..136
-          NAME@135..136 "x"
-        WHITESPACE@136..137 " "
-        KW_IS@137..139 "is"
-        WHITESPACE@139..140 " "
-        BANG@140..143 "not"
-        WHITESPACE@143..144 " "
-        NAME_TYPE@144..149
-          NAME@144..149 "Admin"
-      WHITESPACE@149..150 " "
-      QUESTION@150..151 "?"
-      WHITESPACE@151..152 " "
-      LITERAL_EXPR@152..153
-        NUMBER@152..153 "1"
-      WHITESPACE@153..154 " "
-      COLON@154..155 ":"
+    EQ@135..136 "="
+    WHITESPACE@136..137 " "
+    ERROR@137..161
+      IS_EXPR@137..151
+        PATH_EXPR@137..138
+          NAME@137..138 "x"
+        WHITESPACE@138..139 " "
+        KW_IS@139..141 "is"
+        WHITESPACE@141..142 " "
+        BANG@142..145 "not"
+        WHITESPACE@145..146 " "
+        NAME_TYPE@146..151
+          NAME@146..151 "Admin"
+      NEWLINE@151..152 "\n"
+      WHITESPACE@152..154 "  "
+      QUESTION@154..155 "?"
       WHITESPACE@155..156 " "
       LITERAL_EXPR@156..157
-        NUMBER@156..157 "2"
-  NEWLINE@157..158 "\n"
-  EXPR_STMT@158..186
-    ERROR@158..186
-      IS_EXPR@158..168
-        PATH_EXPR@158..159
-          NAME@158..159 "x"
-        WHITESPACE@159..160 " "
-        KW_IS@160..162 "is"
-        WHITESPACE@162..163 " "
-        NAME_TYPE@163..168
-          NAME@163..168 "Admin"
-      WHITESPACE@168..169 " "
-      QUESTION@169..170 "?"
-      WHITESPACE@170..171 " "
-      CALL_EXPR@171..177
-        PATH_EXPR@171..175
-          NAME@171..175 "save"
-        ARG_LIST@175..177
-          L_PAREN@175..176 "("
-          R_PAREN@176..177 ")"
-      WHITESPACE@177..178 " "
-      COLON@178..179 ":"
-      WHITESPACE@179..180 " "
-      CALL_EXPR@180..186
-        PATH_EXPR@180..184
-          NAME@180..184 "stop"
-        ARG_LIST@184..186
-          L_PAREN@184..185 "("
-          R_PAREN@185..186 ")"
-  NEWLINE@186..187 "\n"
-  ASSIGN_STMT@187..215
-    PATH_EXPR@187..188
-      NAME@187..188 "f"
-    WHITESPACE@188..189 " "
-    EQ@189..190 "="
-    WHITESPACE@190..191 " "
-    IF_EXPR@191..215
-      KW_IF@191..193 "if"
-      WHITESPACE@193..194 " "
-      CONDITION@194..206
-        L_PAREN@194..195 "("
-        IS_EXPR@195..205
-          PATH_EXPR@195..196
-            NAME@195..196 "x"
-          WHITESPACE@196..197 " "
-          KW_IS@197..199 "is"
-          WHITESPACE@199..200 " "
-          NAME_TYPE@200..205
-            NAME@200..205 "Admin"
-        R_PAREN@205..206 ")"
-      WHITESPACE@206..207 " "
-      LITERAL_EXPR@207..208
-        NUMBER@207..208 "1"
-      WHITESPACE@208..209 " "
-      ELSE_BRANCH@209..215
-        KW_ELSE@209..213 "else"
-        WHITESPACE@213..214 " "
-        LITERAL_EXPR@214..215
-          NUMBER@214..215 "2"
-  NEWLINE@215..216 "\n"
+        NUMBER@156..157 "1"
+      WHITESPACE@157..158 " "
+      COLON@158..159 ":"
+      WHITESPACE@159..160 " "
+      LITERAL_EXPR@160..161
+        NUMBER@160..161 "2"
+  NEWLINE@161..162 "\n"
+  EXPR_STMT@162..190
+    ERROR@162..190
+      IS_EXPR@162..172
+        PATH_EXPR@162..163
+          NAME@162..163 "x"
+        WHITESPACE@163..164 " "
+        KW_IS@164..166 "is"
+        WHITESPACE@166..167 " "
+        NAME_TYPE@167..172
+          NAME@167..172 "Admin"
+      WHITESPACE@172..173 " "
+      QUESTION@173..174 "?"
+      WHITESPACE@174..175 " "
+      CALL_EXPR@175..181
+        PATH_EXPR@175..179
+          NAME@175..179 "save"
+        ARG_LIST@179..181
+          L_PAREN@179..180 "("
+          R_PAREN@180..181 ")"
+      WHITESPACE@181..182 " "
+      COLON@182..183 ":"
+      WHITESPACE@183..184 " "
+      CALL_EXPR@184..190
+        PATH_EXPR@184..188
+          NAME@184..188 "stop"
+        ARG_LIST@188..190
+          L_PAREN@188..189 "("
+          R_PAREN@189..190 ")"
+  NEWLINE@190..191 "\n"
+  ASSIGN_STMT@191..219
+    PATH_EXPR@191..192
+      NAME@191..192 "f"
+    WHITESPACE@192..193 " "
+    EQ@193..194 "="
+    WHITESPACE@194..195 " "
+    IF_EXPR@195..219
+      KW_IF@195..197 "if"
+      WHITESPACE@197..198 " "
+      CONDITION@198..210
+        L_PAREN@198..199 "("
+        IS_EXPR@199..209
+          PATH_EXPR@199..200
+            NAME@199..200 "x"
+          WHITESPACE@200..201 " "
+          KW_IS@201..203 "is"
+          WHITESPACE@203..204 " "
+          NAME_TYPE@204..209
+            NAME@204..209 "Admin"
+        R_PAREN@209..210 ")"
+      WHITESPACE@210..211 " "
+      LITERAL_EXPR@211..212
+        NUMBER@211..212 "1"
+      WHITESPACE@212..213 " "
+      ELSE_BRANCH@213..219
+        KW_ELSE@213..217 "else"
+        WHITESPACE@217..218 " "
+        LITERAL_EXPR@218..219
+          NUMBER@218..219 "2"
+  NEWLINE@219..220 "\n"
 === DIAGNOSTICS ===
 S059@22..23 "?": `? :` is JavaScript's, and Laros has no such operator
     fix: Write if (x is Admin) "a" else "b".
@@ -247,11 +251,11 @@ S059@99..100 "?": `? :` is JavaScript's, and Laros has no such operator
     fix: Write if (x is List<Todo>) 1 else 2.
 S149@115..122 "is null": Laros has no `is null`
     fix: Write `x == null`.
-S059@123..124 "?": `? :` is JavaScript's, and Laros has no such operator
+S059@125..126 "?": `? :` is JavaScript's, and Laros has no such operator
     fix: Write if (x == null) 1 else 2.
-S149@137..149 "is not Admin": Laros has no `is not Admin`
+S149@139..151 "is not Admin": Laros has no `is not Admin`
     fix: Write `!(x is Admin)`.
-S059@150..151 "?": `? :` is JavaScript's, and Laros has no such operator
+S059@154..155 "?": `? :` is JavaScript's, and Laros has no such operator
     fix: Write if (!(x is Admin)) 1 else 2.
-S059@169..170 "?": `? :` is JavaScript's, and Laros has no such operator
+S059@173..174 "?": `? :` is JavaScript's, and Laros has no such operator
     fix: Write if (x is Admin) { save() } else { stop() }.

@@ -60,7 +60,7 @@ SOURCE_FILE@0..106
       STRING_CLOSE@104..105 "\""
   NEWLINE@105..106 "\n"
 === DIAGNOSTICS ===
-S020@30..31 ":": expected `}`, found `:`
-    fix: Add `}` here.
-S020@64..65 "b": expected `}`, found `b`
-    fix: Add `}` here.
+S046@25..27 "${": this `${` isn't closed on its line
+    fix: Put the expression on one line, or compute it into a constant first.
+S046@60..62 "${": this `${` isn't closed on its line
+    fix: Put the expression on one line, or compute it into a constant first.

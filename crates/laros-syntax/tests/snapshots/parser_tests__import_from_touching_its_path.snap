@@ -2,12 +2,15 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (65 bytes, trailing-lf) ===
+=== SOURCE (91 bytes, trailing-lf) ===
 import { a } from"./a"
 import if from"./b"
+import {
+  if
+} from"./c"
 record R { string s }
 === OUTPUT ===
-SOURCE_FILE@0..65
+SOURCE_FILE@0..91
   IMPORT_DECL@0..22
     KW_IMPORT@0..6 "import"
     WHITESPACE@6..7 " "
@@ -39,27 +42,48 @@ SOURCE_FILE@0..65
       STRING_TEXT@38..41 "./b"
       STRING_CLOSE@41..42 "\""
   NEWLINE@42..43 "\n"
-  RECORD_DECL@43..64
-    NAME@43..49 "record"
+  IMPORT_DECL@43..68
+    KW_IMPORT@43..49 "import"
     WHITESPACE@49..50 " "
-    NAME_DEF@50..51
-      NAME@50..51 "R"
-    WHITESPACE@51..52 " "
-    L_BRACE@52..53 "{"
-    WHITESPACE@53..54 " "
-    FIELD_DECL@54..62
-      NAME_TYPE@54..60
-        KW_STRING@54..60 "string"
-      WHITESPACE@60..61 " "
-      NAME_DEF@61..62
-        NAME@61..62 "s"
-    WHITESPACE@62..63 " "
-    R_BRACE@63..64 "}"
-  NEWLINE@64..65 "\n"
+    IMPORT_LIST@50..58
+      L_BRACE@50..51 "{"
+      NEWLINE@51..52 "\n"
+      WHITESPACE@52..54 "  "
+      IMPORT_SPEC@54..56
+        ERROR@54..56
+          KW_IF@54..56 "if"
+      NEWLINE@56..57 "\n"
+      R_BRACE@57..58 "}"
+    WHITESPACE@58..59 " "
+    NAME@59..63 "from"
+    STRING_EXPR@63..68
+      STRING_OPEN@63..64 "\""
+      STRING_TEXT@64..67 "./c"
+      STRING_CLOSE@67..68 "\""
+  NEWLINE@68..69 "\n"
+  RECORD_DECL@69..90
+    NAME@69..75 "record"
+    WHITESPACE@75..76 " "
+    NAME_DEF@76..77
+      NAME@76..77 "R"
+    WHITESPACE@77..78 " "
+    L_BRACE@78..79 "{"
+    WHITESPACE@79..80 " "
+    FIELD_DECL@80..88
+      NAME_TYPE@80..86
+        KW_STRING@80..86 "string"
+      WHITESPACE@86..87 " "
+      NAME_DEF@87..88
+        NAME@87..88 "s"
+    WHITESPACE@88..89 " "
+    R_BRACE@89..90 "}"
+  NEWLINE@90..91 "\n"
 === DIAGNOSTICS ===
 S020@13..22 "from\"./a\"": expected `from`, found `from"./a"`
     fix: Put a space after `from`: a name that touches a string tags it.
 S095@30..32 "if": `if` is a keyword of the language, so it can't be a name
     fix: Choose another name.
-S020@33..42 "from\"./b\"": expected `from`, found `from"./b"`
+S095@54..56 "if": `if` is a keyword of the language, so it can't be a name
+    fix: Choose another name.
+S020@59..68 "from\"./c\"": expected `from`, found `from"./c"`
     fix: Put a space after `from`: a name that touches a string tags it.

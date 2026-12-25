@@ -29,5 +29,5 @@ SOURCE_FILE@0..27
       STRING_CLOSE@25..26 "\""
   NEWLINE@26..27 "\n"
 === DIAGNOSTICS ===
-S020@14..15 "}": expected a name, found `}`
+S020@13..13 "": expected a name, found `}`
     fix: Add a name here.

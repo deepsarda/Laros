@@ -66,21 +66,18 @@ pub(super) fn parse_insertion(p: &mut Parser<'_>, place: InsertionIn) -> HoleEnd
         let parse_code = |p: &mut Parser<'_>| parse_insertion_code(p, ends_code);
         let end = if left_open {
             let code = p.start();
-            let (end, swallowed) = p.quietly(|p| {
-                let CodeEnd::TagGoesOn(at) = code_end else {
-                    return p.one_line_hole(parse_code);
-                };
-                let end = p.hole_before(at, parse_code);
-                if end == HoleEnd::Closed {
-                    end
+            let end = if let CodeEnd::TagGoesOn(at) = code_end {
+                if p.hole_before(at, parse_code) == HoleEnd::Closed {
+                    HoleEnd::Closed
                 } else {
                     HoleEnd::TagGoesOn
                 }
-            });
+            } else {
+                p.one_line_hole(parse_code)
+            };
             // The missing `}` is the one error, unless some construct in the code read past what
             // ends it and came to a `}` after all.
             let missing = end != HoleEnd::Closed;
-            p.report_unless_said(swallowed, missing);
             if let Some(hole) = m.span(p).filter(|_| missing) {
                 p.cover(hole);
             }
@@ -102,12 +99,12 @@ pub(super) fn parse_insertion(p: &mut Parser<'_>, place: InsertionIn) -> HoleEnd
         };
         if end == HoleEnd::Closed {
             if one_line {
-                p.report_hole_over_lines(open_range, caller_mode, before);
+                p.report_hole_over_lines(open_range, caller_mode);
             }
         } else {
             let args = [p.quote(open_range), note(NoteId::CloseHole)];
             if one_line {
-                p.report_cut_hole(open_range, caller_mode, before);
+                p.report_cut_hole(open_range, caller_mode);
             } else if left_open {
                 p.note_cut_bracket(open_range);
                 p.error_at(Code::S021, open_range, args);

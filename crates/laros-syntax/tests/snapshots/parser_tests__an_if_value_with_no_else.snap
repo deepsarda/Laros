@@ -35,5 +35,5 @@ SOURCE_FILE@0..19
       NUMBER@17..18 "2"
   NEWLINE@18..19 "\n"
 === DIAGNOSTICS ===
-S094@11..12 "1": this `if` is a value, so it needs an `else`
+S094@4..6 "if": this `if` is a value, so it needs an `else`
     fix: Add the `else`, like: else "".

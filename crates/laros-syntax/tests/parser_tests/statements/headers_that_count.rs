@@ -9,12 +9,15 @@ use laros_diagnostics::Code;
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, diag};
 
-/// The error over `header`, whose `fix` writes the loop of Laros.
+/// The error over a loop of `word` up to the `)` of its `header`, which starts at `start`. Its `fix` writes
+/// the loop of Laros.
 fn counts(start: usize, word: &str, header: &str, fix: &str) -> Diag {
+    let written = format!("{word} ({header})");
+    let start = start - word.len() - " (".len();
     diag(
         Code::S159,
-        start..start + header.len(),
-        header,
+        start..start + written.len(),
+        &written,
         &format!("Laros has no `{word} (…; …; …)`"),
         fix,
     )

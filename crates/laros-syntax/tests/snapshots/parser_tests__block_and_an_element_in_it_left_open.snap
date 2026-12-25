@@ -40,5 +40,3 @@ SOURCE_FILE@0..26
 === DIAGNOSTICS ===
 S021@13..14 "{": this `{` is never closed
     fix: Close it with `}` where its block ends.
-S083@15..17 "<b": <b> is never closed: </div> closes the <div> around it first
-    fix: Close it before the </div>: <div>@if (a) { <b>x</b></div>.

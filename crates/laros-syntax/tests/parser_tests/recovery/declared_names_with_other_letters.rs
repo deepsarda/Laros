@@ -152,11 +152,11 @@ fn every_name_with_another_letter_in_a_file_has_its_one_error() {
         ("export string ÀÉ = \"a\"\n", &["ÀÉ"]),
         ("function void f() { number A_É = 1 }\n", &["A_É"]),
         (
-            "function void g(number A_É) { mut number B_É = 1 }\n",
+            "function void g(number A_É) {\n  mut number B_É = 1\n}\n",
             &["A_É", "B_É"],
         ),
         ("component C() { number X_日本 = 1 }\n", &["X_日本"]),
-        ("record A_É { number B_É }\n", &["A_É", "B_É"]),
+        ("record A_É {\n  number B_É\n}\n", &["A_É", "B_É"]),
     ] {
         let expected: Vec<Diag> = names
             .iter()
@@ -170,7 +170,9 @@ fn every_name_with_another_letter_in_a_file_has_its_one_error() {
 fn the_tree_of_declared_names_with_other_letters() {
     let input = concat!(
         "number MAX_ÉÉ_B = 1\n",
-        "record A_É { number B_É }\n",
+        "record A_É {\n",
+        "  number B_É\n",
+        "}\n",
         "function void g(number C_É) {\n",
         "  mut number X_日本 = 1\n",
         "}\n",

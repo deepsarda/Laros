@@ -6,14 +6,14 @@ use laros_diagnostics::Code;
 use laros_hir::{BodyOwner, lower_body, lower_item_tree, lower_signature_body};
 use laros_syntax::parse_file;
 
-use crate::fp;
+use crate::{fp, shown_codes};
 
 /// The dumps of the block body and the signature body of the declaration `src`, whose syntax
 /// errors are `codes`.
 #[track_caller]
 fn dumps(path: &str, src: &str, codes: &[Code]) -> [String; 2] {
     let parsed = parse_file(&fp(path), src);
-    let found: Vec<Code> = parsed.errors().iter().map(|error| error.code).collect();
+    let found = shown_codes(&parsed);
     assert_eq!(found, codes, "{src}");
     assert_eq!(parsed.syntax().text(), src);
     let (tree, map) = lower_item_tree(&fp(path), &parsed.syntax());
@@ -25,23 +25,26 @@ fn dumps(path: &str, src: &str, codes: &[Code]) -> [String; 2] {
     })
 }
 
-/// Declarations with `§` where a text stands.
+/// Declarations with `§` where a text stands, each on a line of its own, since a line shows one error.
 const PLACES: [(&str, &str); 13] = [
     ("lib/a.lr", "string home = §\n"),
     ("lib/a.lr", "function string go() { return § }\n"),
     ("lib/a.lr", "function void go() { string s = §; f(s) }\n"),
-    ("lib/a.lr", "function void go() { f(§, [§], url: §) }\n"),
     (
         "lib/a.lr",
-        "function void go() { f({ \"a\": §, §: 1 }, Link { url: § }) }\n",
+        "function void go() {\n  f(§,\n    [§],\n    url: §)\n}\n",
     ),
     (
         "lib/a.lr",
-        "function void go(string x) { if (x == §) { f(x ?? §) } }\n",
+        "function void go() {\n  f({ \"a\": §,\n    §: 1 },\n    Link { url: § })\n}\n",
     ),
     (
         "lib/a.lr",
-        "function void go() { f(() => §, \"a ${§} b\") }\n",
+        "function void go(string x) {\n  if (x == §) {\n    f(x ?? §)\n  }\n}\n",
+    ),
+    (
+        "lib/a.lr",
+        "function void go() {\n  f(() => §,\n    \"a ${§} b\")\n}\n",
     ),
     (
         "lib/a.lr",
@@ -56,7 +59,7 @@ const PLACES: [(&str, &str); 13] = [
     ("lib/a.lr", "store S {\n  mut string s = §\n}\n"),
     (
         "components/a.component.lr",
-        "component A(string x = §) {\n  <a href=@{§} title=\"a @{§}\">@{§}</a>\n}\n",
+        "component A(string x = §) {\n  <a href=@{§}\n    title=\"a @{§}\">\n    @{§}</a>\n}\n",
     ),
 ];
 

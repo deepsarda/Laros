@@ -261,32 +261,29 @@ fn a_chain_that_ends_in_no_call_or_holds_anything_else_is_one_error_over_its_lin
     }
 }
 
-/// "A declaration below an unfinished one is kept whole, with its attributes, and where something
-/// other than a value is missing, the error is at the first token of what's below" (Compiler → 10.
-/// The front end → The parser → Recovery, rule 3).
+/// "A declaration below an unfinished one is kept whole, with its attributes" (Compiler → 10. The front
+/// end → The parser → Recovery, rule 3), and the error is right behind the `.`.
 #[test]
-fn a_chain_that_breaks_off_after_a_dot_is_one_error_at_what_is_below() {
-    let no_member = |input: &str, found: &str| {
-        diag(
-            Code::S020,
-            at(input, found, 0),
-            found,
-            &format!("expected a member name, found `{found}`"),
-            "Add a member name here.",
-        )
-    };
+fn a_chain_that_breaks_off_after_a_dot_is_one_error_behind_it() {
     for chain in [
         "init().",
         "library.use(plugin).",
         "library.use(plugin).plugins.",
         "library.use(plugin).start(options).",
     ] {
-        assert_one_error_above_a_record(chain, |input| no_member(input, "record"));
+        let no_member = diag(
+            Code::S020,
+            chain.len()..chain.len(),
+            "",
+            "expected a member name, found a line break",
+            "Add a member name here.",
+        );
+        assert_one_error_above_a_record(chain, |_| no_member.clone());
 
         let page = "@title(\"a\") page P() { <p>a</p> }";
         let input = format!("{chain}\n{page}\n");
         let checked = check(Entry::File, &input);
-        assert_eq!(checked.diags, [no_member(&input, "@")], "{input:?}");
+        assert_eq!(checked.diags, [no_member], "{input:?}");
         let items: Vec<String> = checked
             .root()
             .children()
@@ -339,7 +336,6 @@ fn a_second_statement_on_a_chains_line_is_one_error_at_the_second() {
         let first = "library.use(plugin).start(options)";
         let input = format!("{first} {second}\n{BELOW}\n");
         let start = first.len() + 1;
-        let word = second.split(['.', ' ']).next().expect("its first word");
         assert_reads_as(
             Entry::File,
             &input,
@@ -347,8 +343,8 @@ fn a_second_statement_on_a_chains_line_is_one_error_at_the_second() {
             &[],
             &[diag(
                 Code::S067,
-                start..start + word.len(),
-                word,
+                start..start + second.len(),
+                second,
                 &format!(
                     "`{second}` starts another {what} on this line, and nothing ends the one \
                      before it: a line break or a `;` does"

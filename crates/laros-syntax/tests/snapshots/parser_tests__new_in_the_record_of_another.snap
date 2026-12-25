@@ -2,17 +2,23 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (331 bytes, trailing-lf) ===
-x = new Todo { owner: new User { name: "a" } }
-x = new Todo { owner: new User { name: "a" } }.owner
-x = new Todo { owner: new User { name: "a" }.name }.owner
-x = new Todo { owner: new User("a") }.owner
-x = new Todo { at: new Date() }.at
-x = new Todo { title: "b" }.f(new User("a"))
+=== SOURCE (344 bytes, trailing-lf) ===
+x = new Todo {
+  owner: new User { name: "a" } }
+x = new Todo {
+  owner: new User { name: "a" } }.owner
+x = new Todo {
+  owner: new User { name: "a" }.name }.owner
+x = new Todo {
+  owner: new User("a") }.owner
+x = new Todo {
+  at: new Date() }.at
+x = new Todo { title: "b" }.f(
+  new User("a"))
 x = new Todo { owner: User { name: "a" } }.owner
 === OUTPUT ===
-SOURCE_FILE@0..331
-  ASSIGN_STMT@0..46
+SOURCE_FILE@0..344
+  ASSIGN_STMT@0..48
     PATH_EXPR@0..1
       NAME@0..1 "x"
     WHITESPACE@1..2 " "
@@ -21,325 +27,332 @@ SOURCE_FILE@0..331
     ERROR@4..7
       NAME@4..7 "new"
     WHITESPACE@7..8 " "
-    RECORD_EXPR@8..46
+    RECORD_EXPR@8..48
       NAME_TYPE@8..12
         NAME@8..12 "Todo"
       WHITESPACE@12..13 " "
       L_BRACE@13..14 "{"
-      WHITESPACE@14..15 " "
-      RECORD_FIELD@15..44
-        NAME_REF@15..20
-          NAME@15..20 "owner"
-        COLON@20..21 ":"
-        WHITESPACE@21..22 " "
-        ERROR@22..25
-          NAME@22..25 "new"
-        WHITESPACE@25..26 " "
-        RECORD_EXPR@26..44
-          NAME_TYPE@26..30
-            NAME@26..30 "User"
-          WHITESPACE@30..31 " "
-          L_BRACE@31..32 "{"
+      NEWLINE@14..15 "\n"
+      WHITESPACE@15..17 "  "
+      RECORD_FIELD@17..46
+        NAME_REF@17..22
+          NAME@17..22 "owner"
+        COLON@22..23 ":"
+        WHITESPACE@23..24 " "
+        ERROR@24..27
+          NAME@24..27 "new"
+        WHITESPACE@27..28 " "
+        RECORD_EXPR@28..46
+          NAME_TYPE@28..32
+            NAME@28..32 "User"
           WHITESPACE@32..33 " "
-          RECORD_FIELD@33..42
-            NAME_REF@33..37
-              NAME@33..37 "name"
-            COLON@37..38 ":"
-            WHITESPACE@38..39 " "
-            STRING_EXPR@39..42
-              STRING_OPEN@39..40 "\""
-              STRING_TEXT@40..41 "a"
-              STRING_CLOSE@41..42 "\""
-          WHITESPACE@42..43 " "
-          R_BRACE@43..44 "}"
-      WHITESPACE@44..45 " "
-      R_BRACE@45..46 "}"
-  NEWLINE@46..47 "\n"
-  ASSIGN_STMT@47..99
-    PATH_EXPR@47..48
-      NAME@47..48 "x"
-    WHITESPACE@48..49 " "
-    EQ@49..50 "="
+          L_BRACE@33..34 "{"
+          WHITESPACE@34..35 " "
+          RECORD_FIELD@35..44
+            NAME_REF@35..39
+              NAME@35..39 "name"
+            COLON@39..40 ":"
+            WHITESPACE@40..41 " "
+            STRING_EXPR@41..44
+              STRING_OPEN@41..42 "\""
+              STRING_TEXT@42..43 "a"
+              STRING_CLOSE@43..44 "\""
+          WHITESPACE@44..45 " "
+          R_BRACE@45..46 "}"
+      WHITESPACE@46..47 " "
+      R_BRACE@47..48 "}"
+  NEWLINE@48..49 "\n"
+  ASSIGN_STMT@49..103
+    PATH_EXPR@49..50
+      NAME@49..50 "x"
     WHITESPACE@50..51 " "
-    ERROR@51..54
-      NAME@51..54 "new"
-    WHITESPACE@54..55 " "
-    FIELD_EXPR@55..99
-      RECORD_EXPR@55..93
-        NAME_TYPE@55..59
-          NAME@55..59 "Todo"
-        WHITESPACE@59..60 " "
-        L_BRACE@60..61 "{"
+    EQ@51..52 "="
+    WHITESPACE@52..53 " "
+    ERROR@53..56
+      NAME@53..56 "new"
+    WHITESPACE@56..57 " "
+    FIELD_EXPR@57..103
+      RECORD_EXPR@57..97
+        NAME_TYPE@57..61
+          NAME@57..61 "Todo"
         WHITESPACE@61..62 " "
-        RECORD_FIELD@62..91
-          NAME_REF@62..67
-            NAME@62..67 "owner"
-          COLON@67..68 ":"
-          WHITESPACE@68..69 " "
-          ERROR@69..72
-            NAME@69..72 "new"
+        L_BRACE@62..63 "{"
+        NEWLINE@63..64 "\n"
+        WHITESPACE@64..66 "  "
+        RECORD_FIELD@66..95
+          NAME_REF@66..71
+            NAME@66..71 "owner"
+          COLON@71..72 ":"
           WHITESPACE@72..73 " "
-          RECORD_EXPR@73..91
-            NAME_TYPE@73..77
-              NAME@73..77 "User"
-            WHITESPACE@77..78 " "
-            L_BRACE@78..79 "{"
-            WHITESPACE@79..80 " "
-            RECORD_FIELD@80..89
-              NAME_REF@80..84
-                NAME@80..84 "name"
-              COLON@84..85 ":"
-              WHITESPACE@85..86 " "
-              STRING_EXPR@86..89
-                STRING_OPEN@86..87 "\""
-                STRING_TEXT@87..88 "a"
-                STRING_CLOSE@88..89 "\""
-            WHITESPACE@89..90 " "
-            R_BRACE@90..91 "}"
-        WHITESPACE@91..92 " "
-        R_BRACE@92..93 "}"
-      DOT@93..94 "."
-      NAME@94..99 "owner"
-  NEWLINE@99..100 "\n"
-  ASSIGN_STMT@100..157
-    PATH_EXPR@100..101
-      NAME@100..101 "x"
-    WHITESPACE@101..102 " "
-    EQ@102..103 "="
-    WHITESPACE@103..104 " "
-    ERROR@104..107
-      NAME@104..107 "new"
+          ERROR@73..76
+            NAME@73..76 "new"
+          WHITESPACE@76..77 " "
+          RECORD_EXPR@77..95
+            NAME_TYPE@77..81
+              NAME@77..81 "User"
+            WHITESPACE@81..82 " "
+            L_BRACE@82..83 "{"
+            WHITESPACE@83..84 " "
+            RECORD_FIELD@84..93
+              NAME_REF@84..88
+                NAME@84..88 "name"
+              COLON@88..89 ":"
+              WHITESPACE@89..90 " "
+              STRING_EXPR@90..93
+                STRING_OPEN@90..91 "\""
+                STRING_TEXT@91..92 "a"
+                STRING_CLOSE@92..93 "\""
+            WHITESPACE@93..94 " "
+            R_BRACE@94..95 "}"
+        WHITESPACE@95..96 " "
+        R_BRACE@96..97 "}"
+      DOT@97..98 "."
+      NAME@98..103 "owner"
+  NEWLINE@103..104 "\n"
+  ASSIGN_STMT@104..163
+    PATH_EXPR@104..105
+      NAME@104..105 "x"
+    WHITESPACE@105..106 " "
+    EQ@106..107 "="
     WHITESPACE@107..108 " "
-    FIELD_EXPR@108..157
-      RECORD_EXPR@108..151
-        NAME_TYPE@108..112
-          NAME@108..112 "Todo"
-        WHITESPACE@112..113 " "
-        L_BRACE@113..114 "{"
-        WHITESPACE@114..115 " "
-        RECORD_FIELD@115..149
-          NAME_REF@115..120
-            NAME@115..120 "owner"
-          COLON@120..121 ":"
-          WHITESPACE@121..122 " "
-          ERROR@122..125
-            NAME@122..125 "new"
-          WHITESPACE@125..126 " "
-          FIELD_EXPR@126..149
-            RECORD_EXPR@126..144
-              NAME_TYPE@126..130
-                NAME@126..130 "User"
-              WHITESPACE@130..131 " "
-              L_BRACE@131..132 "{"
-              WHITESPACE@132..133 " "
-              RECORD_FIELD@133..142
-                NAME_REF@133..137
-                  NAME@133..137 "name"
-                COLON@137..138 ":"
-                WHITESPACE@138..139 " "
-                STRING_EXPR@139..142
-                  STRING_OPEN@139..140 "\""
-                  STRING_TEXT@140..141 "a"
-                  STRING_CLOSE@141..142 "\""
-              WHITESPACE@142..143 " "
-              R_BRACE@143..144 "}"
-            DOT@144..145 "."
-            NAME@145..149 "name"
-        WHITESPACE@149..150 " "
-        R_BRACE@150..151 "}"
-      DOT@151..152 "."
-      NAME@152..157 "owner"
-  NEWLINE@157..158 "\n"
-  ASSIGN_STMT@158..201
-    PATH_EXPR@158..159
-      NAME@158..159 "x"
-    WHITESPACE@159..160 " "
-    EQ@160..161 "="
-    WHITESPACE@161..162 " "
-    ERROR@162..165
-      NAME@162..165 "new"
+    ERROR@108..111
+      NAME@108..111 "new"
+    WHITESPACE@111..112 " "
+    FIELD_EXPR@112..163
+      RECORD_EXPR@112..157
+        NAME_TYPE@112..116
+          NAME@112..116 "Todo"
+        WHITESPACE@116..117 " "
+        L_BRACE@117..118 "{"
+        NEWLINE@118..119 "\n"
+        WHITESPACE@119..121 "  "
+        RECORD_FIELD@121..155
+          NAME_REF@121..126
+            NAME@121..126 "owner"
+          COLON@126..127 ":"
+          WHITESPACE@127..128 " "
+          ERROR@128..131
+            NAME@128..131 "new"
+          WHITESPACE@131..132 " "
+          FIELD_EXPR@132..155
+            RECORD_EXPR@132..150
+              NAME_TYPE@132..136
+                NAME@132..136 "User"
+              WHITESPACE@136..137 " "
+              L_BRACE@137..138 "{"
+              WHITESPACE@138..139 " "
+              RECORD_FIELD@139..148
+                NAME_REF@139..143
+                  NAME@139..143 "name"
+                COLON@143..144 ":"
+                WHITESPACE@144..145 " "
+                STRING_EXPR@145..148
+                  STRING_OPEN@145..146 "\""
+                  STRING_TEXT@146..147 "a"
+                  STRING_CLOSE@147..148 "\""
+              WHITESPACE@148..149 " "
+              R_BRACE@149..150 "}"
+            DOT@150..151 "."
+            NAME@151..155 "name"
+        WHITESPACE@155..156 " "
+        R_BRACE@156..157 "}"
+      DOT@157..158 "."
+      NAME@158..163 "owner"
+  NEWLINE@163..164 "\n"
+  ASSIGN_STMT@164..209
+    PATH_EXPR@164..165
+      NAME@164..165 "x"
     WHITESPACE@165..166 " "
-    FIELD_EXPR@166..201
-      RECORD_EXPR@166..195
-        NAME_TYPE@166..170
-          NAME@166..170 "Todo"
-        WHITESPACE@170..171 " "
-        L_BRACE@171..172 "{"
-        WHITESPACE@172..173 " "
-        RECORD_FIELD@173..193
-          NAME_REF@173..178
-            NAME@173..178 "owner"
-          COLON@178..179 ":"
-          WHITESPACE@179..180 " "
-          ERROR@180..183
-            NAME@180..183 "new"
-          WHITESPACE@183..184 " "
-          CALL_EXPR@184..193
-            PATH_EXPR@184..188
-              NAME@184..188 "User"
-            ARG_LIST@188..193
-              L_PAREN@188..189 "("
-              ARG@189..192
-                STRING_EXPR@189..192
-                  STRING_OPEN@189..190 "\""
-                  STRING_TEXT@190..191 "a"
-                  STRING_CLOSE@191..192 "\""
-              R_PAREN@192..193 ")"
-        WHITESPACE@193..194 " "
-        R_BRACE@194..195 "}"
-      DOT@195..196 "."
-      NAME@196..201 "owner"
-  NEWLINE@201..202 "\n"
-  ASSIGN_STMT@202..236
-    PATH_EXPR@202..203
-      NAME@202..203 "x"
-    WHITESPACE@203..204 " "
-    EQ@204..205 "="
-    WHITESPACE@205..206 " "
-    ERROR@206..209
-      NAME@206..209 "new"
-    WHITESPACE@209..210 " "
-    FIELD_EXPR@210..236
-      RECORD_EXPR@210..233
-        NAME_TYPE@210..214
-          NAME@210..214 "Todo"
-        WHITESPACE@214..215 " "
-        L_BRACE@215..216 "{"
-        WHITESPACE@216..217 " "
-        RECORD_FIELD@217..231
-          NAME_REF@217..219
-            NAME@217..219 "at"
-          COLON@219..220 ":"
-          WHITESPACE@220..221 " "
-          CALL_EXPR@221..231
-            ERROR@221..229
-              NAME@221..224 "new"
-              WHITESPACE@224..225 " "
-              NAME@225..229 "Date"
-            ARG_LIST@229..231
-              L_PAREN@229..230 "("
-              R_PAREN@230..231 ")"
-        WHITESPACE@231..232 " "
-        R_BRACE@232..233 "}"
-      DOT@233..234 "."
-      NAME@234..236 "at"
-  NEWLINE@236..237 "\n"
-  ASSIGN_STMT@237..281
-    PATH_EXPR@237..238
-      NAME@237..238 "x"
-    WHITESPACE@238..239 " "
-    EQ@239..240 "="
-    WHITESPACE@240..241 " "
-    ERROR@241..244
-      NAME@241..244 "new"
-    WHITESPACE@244..245 " "
-    CALL_EXPR@245..281
-      FIELD_EXPR@245..266
-        RECORD_EXPR@245..264
-          NAME_TYPE@245..249
-            NAME@245..249 "Todo"
-          WHITESPACE@249..250 " "
-          L_BRACE@250..251 "{"
-          WHITESPACE@251..252 " "
-          RECORD_FIELD@252..262
-            NAME_REF@252..257
-              NAME@252..257 "title"
-            COLON@257..258 ":"
-            WHITESPACE@258..259 " "
-            STRING_EXPR@259..262
-              STRING_OPEN@259..260 "\""
-              STRING_TEXT@260..261 "b"
-              STRING_CLOSE@261..262 "\""
-          WHITESPACE@262..263 " "
-          R_BRACE@263..264 "}"
-        DOT@264..265 "."
-        NAME@265..266 "f"
-      ARG_LIST@266..281
-        L_PAREN@266..267 "("
-        ARG@267..280
-          ERROR@267..270
-            NAME@267..270 "new"
-          WHITESPACE@270..271 " "
-          CALL_EXPR@271..280
-            PATH_EXPR@271..275
-              NAME@271..275 "User"
-            ARG_LIST@275..280
-              L_PAREN@275..276 "("
-              ARG@276..279
-                STRING_EXPR@276..279
-                  STRING_OPEN@276..277 "\""
-                  STRING_TEXT@277..278 "a"
-                  STRING_CLOSE@278..279 "\""
-              R_PAREN@279..280 ")"
-        R_PAREN@280..281 ")"
-  NEWLINE@281..282 "\n"
-  ASSIGN_STMT@282..330
-    PATH_EXPR@282..283
-      NAME@282..283 "x"
-    WHITESPACE@283..284 " "
-    EQ@284..285 "="
-    WHITESPACE@285..286 " "
-    ERROR@286..289
-      NAME@286..289 "new"
-    WHITESPACE@289..290 " "
-    FIELD_EXPR@290..330
-      RECORD_EXPR@290..324
-        NAME_TYPE@290..294
-          NAME@290..294 "Todo"
-        WHITESPACE@294..295 " "
-        L_BRACE@295..296 "{"
-        WHITESPACE@296..297 " "
-        RECORD_FIELD@297..322
-          NAME_REF@297..302
-            NAME@297..302 "owner"
-          COLON@302..303 ":"
-          WHITESPACE@303..304 " "
-          RECORD_EXPR@304..322
-            NAME_TYPE@304..308
-              NAME@304..308 "User"
-            WHITESPACE@308..309 " "
-            L_BRACE@309..310 "{"
-            WHITESPACE@310..311 " "
-            RECORD_FIELD@311..320
-              NAME_REF@311..315
-                NAME@311..315 "name"
-              COLON@315..316 ":"
-              WHITESPACE@316..317 " "
-              STRING_EXPR@317..320
-                STRING_OPEN@317..318 "\""
-                STRING_TEXT@318..319 "a"
-                STRING_CLOSE@319..320 "\""
-            WHITESPACE@320..321 " "
-            R_BRACE@321..322 "}"
-        WHITESPACE@322..323 " "
-        R_BRACE@323..324 "}"
-      DOT@324..325 "."
-      NAME@325..330 "owner"
-  NEWLINE@330..331 "\n"
+    EQ@166..167 "="
+    WHITESPACE@167..168 " "
+    ERROR@168..171
+      NAME@168..171 "new"
+    WHITESPACE@171..172 " "
+    FIELD_EXPR@172..209
+      RECORD_EXPR@172..203
+        NAME_TYPE@172..176
+          NAME@172..176 "Todo"
+        WHITESPACE@176..177 " "
+        L_BRACE@177..178 "{"
+        NEWLINE@178..179 "\n"
+        WHITESPACE@179..181 "  "
+        RECORD_FIELD@181..201
+          NAME_REF@181..186
+            NAME@181..186 "owner"
+          COLON@186..187 ":"
+          WHITESPACE@187..188 " "
+          ERROR@188..191
+            NAME@188..191 "new"
+          WHITESPACE@191..192 " "
+          CALL_EXPR@192..201
+            PATH_EXPR@192..196
+              NAME@192..196 "User"
+            ARG_LIST@196..201
+              L_PAREN@196..197 "("
+              ARG@197..200
+                STRING_EXPR@197..200
+                  STRING_OPEN@197..198 "\""
+                  STRING_TEXT@198..199 "a"
+                  STRING_CLOSE@199..200 "\""
+              R_PAREN@200..201 ")"
+        WHITESPACE@201..202 " "
+        R_BRACE@202..203 "}"
+      DOT@203..204 "."
+      NAME@204..209 "owner"
+  NEWLINE@209..210 "\n"
+  ASSIGN_STMT@210..246
+    PATH_EXPR@210..211
+      NAME@210..211 "x"
+    WHITESPACE@211..212 " "
+    EQ@212..213 "="
+    WHITESPACE@213..214 " "
+    ERROR@214..217
+      NAME@214..217 "new"
+    WHITESPACE@217..218 " "
+    FIELD_EXPR@218..246
+      RECORD_EXPR@218..243
+        NAME_TYPE@218..222
+          NAME@218..222 "Todo"
+        WHITESPACE@222..223 " "
+        L_BRACE@223..224 "{"
+        NEWLINE@224..225 "\n"
+        WHITESPACE@225..227 "  "
+        RECORD_FIELD@227..241
+          NAME_REF@227..229
+            NAME@227..229 "at"
+          COLON@229..230 ":"
+          WHITESPACE@230..231 " "
+          CALL_EXPR@231..241
+            ERROR@231..239
+              NAME@231..234 "new"
+              WHITESPACE@234..235 " "
+              NAME@235..239 "Date"
+            ARG_LIST@239..241
+              L_PAREN@239..240 "("
+              R_PAREN@240..241 ")"
+        WHITESPACE@241..242 " "
+        R_BRACE@242..243 "}"
+      DOT@243..244 "."
+      NAME@244..246 "at"
+  NEWLINE@246..247 "\n"
+  ASSIGN_STMT@247..294
+    PATH_EXPR@247..248
+      NAME@247..248 "x"
+    WHITESPACE@248..249 " "
+    EQ@249..250 "="
+    WHITESPACE@250..251 " "
+    ERROR@251..254
+      NAME@251..254 "new"
+    WHITESPACE@254..255 " "
+    CALL_EXPR@255..294
+      FIELD_EXPR@255..276
+        RECORD_EXPR@255..274
+          NAME_TYPE@255..259
+            NAME@255..259 "Todo"
+          WHITESPACE@259..260 " "
+          L_BRACE@260..261 "{"
+          WHITESPACE@261..262 " "
+          RECORD_FIELD@262..272
+            NAME_REF@262..267
+              NAME@262..267 "title"
+            COLON@267..268 ":"
+            WHITESPACE@268..269 " "
+            STRING_EXPR@269..272
+              STRING_OPEN@269..270 "\""
+              STRING_TEXT@270..271 "b"
+              STRING_CLOSE@271..272 "\""
+          WHITESPACE@272..273 " "
+          R_BRACE@273..274 "}"
+        DOT@274..275 "."
+        NAME@275..276 "f"
+      ARG_LIST@276..294
+        L_PAREN@276..277 "("
+        NEWLINE@277..278 "\n"
+        WHITESPACE@278..280 "  "
+        ARG@280..293
+          ERROR@280..283
+            NAME@280..283 "new"
+          WHITESPACE@283..284 " "
+          CALL_EXPR@284..293
+            PATH_EXPR@284..288
+              NAME@284..288 "User"
+            ARG_LIST@288..293
+              L_PAREN@288..289 "("
+              ARG@289..292
+                STRING_EXPR@289..292
+                  STRING_OPEN@289..290 "\""
+                  STRING_TEXT@290..291 "a"
+                  STRING_CLOSE@291..292 "\""
+              R_PAREN@292..293 ")"
+        R_PAREN@293..294 ")"
+  NEWLINE@294..295 "\n"
+  ASSIGN_STMT@295..343
+    PATH_EXPR@295..296
+      NAME@295..296 "x"
+    WHITESPACE@296..297 " "
+    EQ@297..298 "="
+    WHITESPACE@298..299 " "
+    ERROR@299..302
+      NAME@299..302 "new"
+    WHITESPACE@302..303 " "
+    FIELD_EXPR@303..343
+      RECORD_EXPR@303..337
+        NAME_TYPE@303..307
+          NAME@303..307 "Todo"
+        WHITESPACE@307..308 " "
+        L_BRACE@308..309 "{"
+        WHITESPACE@309..310 " "
+        RECORD_FIELD@310..335
+          NAME_REF@310..315
+            NAME@310..315 "owner"
+          COLON@315..316 ":"
+          WHITESPACE@316..317 " "
+          RECORD_EXPR@317..335
+            NAME_TYPE@317..321
+              NAME@317..321 "User"
+            WHITESPACE@321..322 " "
+            L_BRACE@322..323 "{"
+            WHITESPACE@323..324 " "
+            RECORD_FIELD@324..333
+              NAME_REF@324..328
+                NAME@324..328 "name"
+              COLON@328..329 ":"
+              WHITESPACE@329..330 " "
+              STRING_EXPR@330..333
+                STRING_OPEN@330..331 "\""
+                STRING_TEXT@331..332 "a"
+                STRING_CLOSE@332..333 "\""
+            WHITESPACE@333..334 " "
+            R_BRACE@334..335 "}"
+        WHITESPACE@335..336 " "
+        R_BRACE@336..337 "}"
+      DOT@337..338 "."
+      NAME@338..343 "owner"
+  NEWLINE@343..344 "\n"
 === DIAGNOSTICS ===
 S149@4..7 "new": Laros has no `new`
     fix: Write `Todo { … }` instead.
-S149@22..25 "new": Laros has no `new`
+S149@24..27 "new": Laros has no `new`
     fix: Write `User { name: "a" }` instead.
-S149@51..54 "new": Laros has no `new`
+S149@53..56 "new": Laros has no `new`
     fix: Write `Todo { … }.owner` instead.
-S149@69..72 "new": Laros has no `new`
+S149@73..76 "new": Laros has no `new`
     fix: Write `User { name: "a" }` instead.
-S149@104..107 "new": Laros has no `new`
+S149@108..111 "new": Laros has no `new`
     fix: Write `Todo { … }.owner` instead.
-S149@122..125 "new": Laros has no `new`
+S149@128..131 "new": Laros has no `new`
     fix: Write `User { name: "a" }.name` instead.
-S149@162..165 "new": Laros has no `new`
+S149@168..171 "new": Laros has no `new`
     fix: Write `Todo { … }.owner` instead.
-S149@180..183 "new": Laros has no `new`
+S149@188..191 "new": Laros has no `new`
     fix: Call the class's name: User("a").
-S149@206..209 "new": Laros has no `new`
+S149@214..217 "new": Laros has no `new`
     fix: Write `Todo { … }.at` instead.
-S149@221..224 "new": Laros has no `new`
+S149@231..234 "new": Laros has no `new`
     fix: Use `time.now()` and the date types.
-S149@241..244 "new": Laros has no `new`
+S149@251..254 "new": Laros has no `new`
     fix: Write `Todo { title: "b" }.f( … )` instead.
-S149@267..270 "new": Laros has no `new`
+S149@280..283 "new": Laros has no `new`
     fix: Call the class's name: User("a").
-S149@286..289 "new": Laros has no `new`
+S149@299..302 "new": Laros has no `new`
     fix: Write `Todo { owner: User { name: "a" } }.owner` instead.

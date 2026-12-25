@@ -103,36 +103,36 @@ fn each_error_of_a_config_broken_off_after_any_token_has_its_place_and_its_words
     );
 }
 
-/// What's missing next is told once, at the end of what's typed or at what stands in its place.
+/// What's missing next is told once, right behind what's typed. Each bracket that's open stands on a line
+/// of its own, as a line shows one error.
 #[test]
 fn what_is_typed_so_far_is_told_what_it_lacks() {
     assert_files(
         r##"
 == `config` alone
-config
-«»
+config«»
 ! S020 expected `{`, found end of file
 ! Add `{` here.
 
 == a block's name
-config «{» push
-«»
+config «{»
+  push«»
 ! S021 this `{` is never closed
 ! Close it with `}`.
 ! S020 expected `:` or `{`, found end of file
 ! Add `:` or `{` here.
 
 == a block's name, with no `{` before it
-config
-  «push»
-«»
-! S020 expected `{`, found `push`
+config«»
+  push«»
+! S020 expected `{`, found a line break
 ! Add `{` here.
 ! S020 expected `:` or `{`, found end of file
 ! Add `:` or `{` here.
 
 == a block that is open
-config «{» «push» «{»
+config «{»
+  «push» «{»
 ! S021 this `{` is never closed
 ! Close it with `}`.
 ! G007 `push` needs `contact`, `publicKey` and `privateKey`
@@ -141,16 +141,22 @@ config «{» «push» «{»
 ! Close it with `}`.
 
 == a setting with no value
-config «{» target:
-«»
+config «{»
+  target:«»
 ! S021 this `{` is never closed
 ! Close it with `}`.
 ! S065 a value is missing after `:`
 ! Write the value, or remove the `:`.
 
+== a setting with no value, on the line of the open bracket
+config «{» target:
+! S021 this `{` is never closed
+! Close it with `}`.
+
 == a call that is open
-config «{» target: Vercel«(»plan:
-«»
+config «{»
+  target: Vercel«(»
+    plan:«»
 ! S021 this `{` is never closed
 ! Close it with `}`.
 ! S021 this `(` is never closed
@@ -159,8 +165,9 @@ config «{» target: Vercel«(»plan:
 ! Write the value, or remove the `:`.
 
 == an attribute in `env`
-config «{» env «{» @masked
-«»
+config «{»
+  env «{»
+    @masked«»
 ! S021 this `{` is never closed
 ! Close it with `}`.
 ! S021 this `{` is never closed
@@ -169,8 +176,9 @@ config «{» env «{» @masked
 ! Add a type here.
 
 == a type in `env`
-config «{» env «{» public string
-«»
+config «{»
+  env «{»
+    public string«»
 ! S021 this `{` is never closed
 ! Close it with `}`.
 ! S021 this `{` is never closed
@@ -179,7 +187,7 @@ config «{» env «{» public string
 ! Add a name here.
 
 == an `@` alone, with every bracket closed
-config { env { @«;» } }
+config { env { @«»; } }
 ! S020 expected an attribute name, found `;`
 ! Add an attribute name here.
 "##,
@@ -194,11 +202,11 @@ fn a_name_that_is_missing_is_the_one_mistake_of_its_line() {
 == a variable outside `env`, above one that has its name
 config {
   db {
-    @masked string
-    «string» «url»
+    @masked string«»
+    string «url»
   }
 }
-! S020 expected a name, found `string`
+! S020 expected a name, found a line break
 ! Add a name here.
 ! G002 `url` belongs in `env`
 ! Write it like `env { string databaseUrl }`.

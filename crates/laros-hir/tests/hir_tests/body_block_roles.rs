@@ -11,11 +11,16 @@ use laros_hir::{
 };
 use laros_syntax::{SyntaxNode, parse_file};
 
-use crate::{fp, render_diag_fix, render_diag_message, syntax_range};
+use crate::{
+    fp, marked_in_its_line, render_diag_fix, render_diag_message, shown_errors, syntax_range,
+};
 use BlockRole::{Lambda, Markup, Unused, Value};
 
 /// What `MATCH` in a row stands for.
 const MATCH: &str = "match (n) { 1 => if (ok) { \"a\" }; _ => \"b\" }";
+
+/// The same with `«»` around the `if` that lacks its `else` where the `match` is a value.
+const MARKED: &str = "match (n) { 1 => «if» (ok) { \"a\" }; _ => \"b\" }";
 
 /// A `match`'s own role, and the roles of its body's blocks.
 #[derive(Debug, PartialEq, Eq)]
@@ -29,7 +34,7 @@ struct Roles {
     others: Vec<BlockRole>,
 }
 
-/// An error's code, the text at it, its message and its fix.
+/// An error's code, its line with `«»` around the part it's at, its message and its fix.
 type Shown = (Code, String, String, String);
 
 /// The roles around the `match` of `body`, and the errors of the body.
@@ -76,7 +81,7 @@ fn read(root: &SyntaxNode, src: &str, (body, map): &(Body, BodySourceMap)) -> (R
         let range = map.node_range(root, d.node).expect("the node has a range");
         (
             d.code,
-            src[std::ops::Range::<usize>::from(range)].to_owned(),
+            marked_in_its_line(src, range.into()),
             render_diag_message(d.code, &d.args),
             render_diag_fix(d.code, &d.args),
         )
@@ -118,9 +123,10 @@ fn assert_role(path: &str, row: &str, part: Part, role: BlockRole, others: &[Blo
         branch: if role == Markup { Markup } else { Unused },
         others: others.to_vec(),
     };
+    let line = src.lines().find(|line| line.contains(MATCH));
     let needs_else = (
         Code::S093,
-        String::from("if (ok) { \"a\" }"),
+        line.expect("the `match`").replace(MATCH, MARKED),
         String::from("this match is a value, so each arm needs one, and this `if` has no `else`"),
         String::from("Add the `else`, like: else \"\"."),
     );
@@ -511,7 +517,8 @@ fn a_block_that_isnt_written_is_empty_and_has_the_role_of_its_place() {
         let (tree, map) = lower_item_tree(&file, &parsed.syntax());
         let decl = map.item_ptr(&tree.items[0].key).expect("a declaration");
         let owner = BodyOwner::cast(decl.to_node(&parsed.syntax())).expect("a declaration");
-        let errors = parsed.errors().iter().map(|d| {
+        let shown = shown_errors(&parsed);
+        let errors = shown.iter().map(|d| {
             let range = std::ops::Range::<usize>::from(syntax_range(d));
             (d.code, range, d.code.message_in(&d.args, &parsed))
         });
@@ -527,7 +534,7 @@ fn a_block_that_isnt_written_is_empty_and_has_the_role_of_its_place() {
     let src = "function void f() { g(() => ) }\n";
     let missing = (
         Code::S065,
-        28..29,
+        27..27,
         String::from("a value is missing after `=>`"),
     );
     assert_eq!(blocks(src), (vec![missing], vec![(0, Lambda), (1, Unused)]));

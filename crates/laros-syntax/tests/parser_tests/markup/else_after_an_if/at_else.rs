@@ -120,7 +120,7 @@ fn at_if_in_code(input: &str, nth: usize) -> Diag {
 /// `else if`.
 #[test]
 fn an_at_if_after_the_else_is_an_error_at_its_own_at_and_reads_as_else_if() {
-    let both = "<p>@if (a) { x } @else @if (b) { y }</p>";
+    let both = "<p>@if (a) { x } @else\n  @if (b) { y }</p>";
     assert_parse(
         "markup_at_else_then_at_if",
         Entry::Content,
@@ -200,7 +200,7 @@ fn a_stray_at_else_keeps_its_block_between_text_and_inside_another() {
         pre,
         &[stray_at_else(pre, 0)],
     );
-    let nested = "<p>@else { <i>@else { x }</i> }</p>";
+    let nested = "<p>@else {\n  <i>@else { x }</i>\n}</p>";
     assert_parse(
         "markup_stray_at_else_inside_another",
         Entry::Content,

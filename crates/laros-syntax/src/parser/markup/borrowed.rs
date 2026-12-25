@@ -24,13 +24,14 @@ pub(super) fn report_borrowed_word(p: &mut Parser<'_>) -> bool {
         return false;
     }
     let header = parens_before_block(p, word.end().into());
+    let start = LoopStart::markup(word);
     let advice = match written {
         "@foreach" => {
-            let own = header.and_then(|header| advice_for(p, LoopStart::MARKUP, header.into()));
-            own.unwrap_or_else(|| write_instead(&LoopStart::MARKUP.example()))
+            let own = header.and_then(|header| advice_for(p, start, header.into()));
+            own.unwrap_or_else(|| write_instead(&start.example()))
         }
         // Markup repeats what it shows for the items of a list alone.
-        "@while" => write_instead(&LoopStart::MARKUP.example()),
+        "@while" => write_instead(&start.example()),
         "@switch" => match_instead(p, "@match", header),
         "@unless" => opposite(p, header).write_instead("@if"),
         _ => else_if_instead(p, header),

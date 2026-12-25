@@ -5,7 +5,7 @@
 
 use laros_diagnostics::Code;
 
-use super::missing;
+use super::missing_before;
 use crate::reads_as::without_trivia;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
@@ -120,8 +120,8 @@ fn a_lambdas_parameter_of_type_void_is_one_error() {
 fn a_parameter_a_field_or_a_function_with_no_type_is_one_error_at_its_name() {
     let input = concat!(
         "function f() { }\n",
-        "function void g(a, string b, c, d = 1) { }\n",
-        "record R { e; string b; f = 1 }\n",
+        "function void g(a, string b,\n  c,\n  d = 1) { }\n",
+        "record R { e; string b;\n  f = 1 }\n",
         "component C(title) { <p>a</p> }\n",
         "union U = One(g) | Two(string b)\n",
         "tag T(id)\n",
@@ -154,10 +154,10 @@ fn a_parameter_a_field_or_a_function_with_no_type_is_one_error_at_its_name() {
         &[
             unreturned("function ", "f"),
             untyped("g(", "a"),
-            untyped("string b, ", "c"),
-            untyped("c, ", "d"),
+            untyped("string b,\n  ", "c"),
+            untyped("c,\n  ", "d"),
             untyped("record R { ", "e"),
-            untyped("string b; ", "f"),
+            untyped("string b;\n  ", "f"),
             untyped("component C(", "title"),
             untyped("One(", "g"),
             untyped("tag T(", "id"),
@@ -185,9 +185,14 @@ fn a_stores_value_with_no_type_is_one_error_at_its_name() {
 #[test]
 fn a_type_after_its_name_is_one_error_over_both() {
     let input = concat!(
-        "function void f(title: string, note?: string, tags: List<string>, on: (number) => void) { }\n",
+        "function void f(\n",
+        "  title: string,\n",
+        "  note?: string,\n",
+        "  tags: List<string>,\n",
+        "  on: (number) => void,\n",
+        ") { }\n",
         "component C(size: number) { <p>a</p> }\n",
-        "record R { name: string; more?: string; string ok }\n",
+        "record R { name: string;\n  more?: string; string ok }\n",
         "union U = One(x: number)\n",
         "tag T(id: string)\n",
         "count: number = 3\n",
@@ -262,12 +267,12 @@ fn a_return_type_after_the_parameters_is_one_error() {
 }
 
 /// "A declaration below an unfinished one is kept whole" (Compiler → 10. The front end → The parser →
-/// Recovery).
+/// Recovery). The missing body has an error of its own, on the name's line.
 #[test]
 fn a_return_type_that_breaks_off_ends_above_the_next_declaration() {
     let below = "record R { string s }\n";
     for unfinished in [": A |", ": A &"] {
-        let input = format!("function f(){unfinished}\n{below}");
+        let input = format!("function f(\n){unfinished}\n{below}");
         let refused = if unfinished == ": A &" {
             diag(
                 Code::S153,
@@ -305,7 +310,7 @@ fn more_than_one_question_mark_after_a_type_is_one_error_at_the_marks() {
     let input = concat!(
         "string?? a = null\n",
         "record R { number??? b }\n",
-        "function List<string>?? f(User?? c, List<string??> d) { return null }\n",
+        "function List<string>?? f(\n  User?? c,\n  List<string??> d) { return null }\n",
         "string? ok = null\n",
         "((number) => void)? fine = null\n",
     );
@@ -385,8 +390,8 @@ fn a_wildcard_or_a_number_where_a_name_goes_is_one_error() {
     let input = concat!(
         "function void _() { }\n",
         "number _ = 1\n",
-        "record R { string _; string 1a; string ok }\n",
-        "function void f(string _, string 2b, string _ok) { }\n",
+        "record R { string _;\n  string 1a; string ok }\n",
+        "function void f(string _,\n  string 2b, string _ok) { }\n",
         "record 3d { string a }\n",
         "component 4c() { <p>a</p> }\n",
         "tag 5e(string a)\n",
@@ -461,8 +466,8 @@ fn type_arguments_with_no_type_in_them_are_one_error_and_the_declaration_stays()
         Entry::File,
         input,
         &[
-            missing(input, "a type", ">", 0),
-            missing(input, "a type", ">", 1),
+            missing_before(input, "a type", ">", 0),
+            missing_before(input, "a type", ">", 1),
         ],
     );
 }

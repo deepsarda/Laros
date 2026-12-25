@@ -175,8 +175,8 @@ fn a_name_like_else_that_goes_on_as_one_after_a_block_is_told_the_line_it_lacks(
         let input = format!("if (a) {{ b() }} {rest}\nz = 1\n");
         let expected = [diag(
             Code::S067,
-            at(&input, "els", 0),
-            "els",
+            at(&input, rest, 0),
+            rest,
             &format!(
                 "`{shown}` starts another statement on this line, and nothing ends the one before \
                  it: a line break or a `;` does"
@@ -206,7 +206,8 @@ fn a_misspelled_else_after_no_if_is_one_error_that_names_it() {
     );
 }
 
-/// A call on the line below a value is one of the person's own functions, so the `if` lacks its `else`.
+/// A call on the line below a value is one of the person's own functions, so the `if` lacks its `else`,
+/// which is told at its word.
 #[test]
 fn a_call_like_a_misspelled_else_below_an_if_that_is_a_value_is_a_call() {
     for call in ["els(c)", "els (c)", "esle(c, d)"] {
@@ -214,8 +215,8 @@ fn a_call_like_a_misspelled_else_below_an_if_that_is_a_value_is_a_call() {
         let checked = check(Entry::Body, &input);
         let expected = diag(
             Code::S094,
-            at(&input, "b", 0),
-            "b",
+            at(&input, "if", 0),
+            "if",
             "this `if` is a value, so it needs an `else`",
             "Add the `else`, like: else \"\".",
         );

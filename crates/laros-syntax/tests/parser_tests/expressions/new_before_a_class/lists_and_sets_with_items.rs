@@ -8,6 +8,7 @@ use laros_syntax::SyntaxKind;
 
 use super::{Call, Use, Write, no_new, no_new_at};
 use crate::around::{assert_none, differs};
+use crate::expressions::missing;
 use crate::{Entry, assert_parse, at, check, diag};
 
 /// What stands behind the `new`, and the same in Laros.
@@ -190,6 +191,9 @@ fn the_trees_of_lists_and_sets_with_their_items() {
         "  'b',\n",
         "}\n",
         "x = new List<Todo>() { new Todo { title: \"a\" }, new Todo(\"b\") }\n",
+        "x = new List<Todo>() {\n",
+        "  new Todo { title: \"a\" },\n",
+        "  new Todo(\"b\") }\n",
         "x = new int[][] { { 1, 2 }, { 3 } }\n",
         "for (string s of new HashSet<string> { \"a\" }) { g(s) }\n",
         "x = new List<string>(a) { \"b\" }\n",
@@ -210,15 +214,16 @@ fn the_trees_of_lists_and_sets_with_their_items() {
             no_new(input, 0, Write("[ … ]")),
             quotes,
             no_new(input, 1, Write("[ … ]")),
-            no_new(input, 2, Write("Todo { title: \"a\" }")),
-            no_new(input, 3, Call("Todo(\"b\")")),
-            no_new(input, 4, Write("[[1, 2], [3]]")),
-            no_new(input, 5, Write("Set(\"a\")")),
+            no_new(input, 4, Write("[ … ]")),
+            no_new(input, 5, Write("Todo { title: \"a\" }")),
+            no_new(input, 6, Call("Todo(\"b\")")),
+            no_new(input, 7, Write("[[1, 2], [3]]")),
+            no_new(input, 8, Write("Set(\"a\")")),
             // The items of `a` come first.
-            no_new(input, 6, Write("[ … ]")),
+            no_new(input, 9, Write("[ … ]")),
         ],
     );
-    assert_eq!(checked.count(SyntaxKind::LIST_EXPR), 6);
+    assert_eq!(checked.count(SyntaxKind::LIST_EXPR), 7);
     assert_eq!(checked.count(SyntaxKind::BLOCK), 1);
 }
 
@@ -252,8 +257,8 @@ fn a_class_of_the_files_own_called_like_a_list_or_a_set_is_a_record() {
     assert_none(&wrong, 4 * 3 * 4);
 }
 
-/// The braces behind a list in a header with no `)` are the header's body, which the one missing `)` is
-/// told before.
+/// The braces behind a list in a header with no `)` are the header's body. The missing `)` is told where the
+/// list's own `)` stands on another line than the `new`.
 #[test]
 fn a_block_behind_a_list_in_a_header_left_open_holds_no_items() {
     for (header, laros) in [
@@ -261,23 +266,18 @@ fn a_block_behind_a_list_in_a_header_left_open_holds_no_items() {
         ("while (a == new List<string>()", "[]"),
         ("if (a == new HashSet<string>()", "Set<string>()"),
     ] {
-        let input = format!("{header} {{ g() }}\nz = 1\n");
-        let checked = check(Entry::Body, &input);
-        let brace = at(&input, "{", 0);
-        let no_paren = diag(
-            Code::S020,
-            brace,
-            "{",
-            "expected `)`, found `{`",
-            "Add `)` here.",
-        );
-        assert_eq!(
-            checked.diags,
-            [no_new(&input, 0, Write(laros)), no_paren],
-            "{input:?}"
-        );
-        assert_eq!(checked.count(SyntaxKind::BLOCK), 1, "{input:?}");
-        assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 1, "{input:?}");
+        let over_lines = header.replace("()", "(\n)");
+        for header in [header, &over_lines] {
+            let input = format!("{header} {{ g() }}\nz = 1\n");
+            let checked = check(Entry::Body, &input);
+            let mut expected = vec![no_new(&input, 0, Write(laros))];
+            if header.contains('\n') {
+                expected.push(missing(header.len(), "`)`", "`{`"));
+            }
+            assert_eq!(checked.diags, expected, "{input:?}");
+            assert_eq!(checked.count(SyntaxKind::BLOCK), 1, "{input:?}");
+            assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 1, "{input:?}");
+        }
     }
 }
 

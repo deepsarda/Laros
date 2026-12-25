@@ -19,7 +19,7 @@ pub(super) struct StartTag {
     pub(super) name: String,
     /// The tag's name, as written.
     pub(super) written: String,
-    /// The `<` and the name after it: what a message about the element quotes.
+    /// The `<` and the name after it: what a message about the element quotes and marks.
     pub(super) head: TextRange,
     pub(super) end: TagEnd,
 }
@@ -89,12 +89,7 @@ pub(super) fn parse_start_tag(p: &mut Parser<'_>) -> StartTag {
                 break TagEnd::Closed;
             }
             SyntaxKind::ATTR_NAME => {
-                let ctx = if is_fragment(&written) {
-                    p.ctx().quiet()
-                } else {
-                    p.ctx()
-                };
-                before = p.with_ctx(ctx, |p| parse_tag_attribute(p, &name));
+                before = parse_tag_attribute(p, &name);
                 if before == AttrEnd::CutAtLine {
                     break TagEnd::Unfinished;
                 }

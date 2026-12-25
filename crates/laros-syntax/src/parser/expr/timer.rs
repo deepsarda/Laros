@@ -35,7 +35,7 @@ pub(super) fn parse_timer_or_call(p: &mut Parser<'_>) -> CompletedMarker {
     }
     let whole = p.start();
     let word = parse_path_expr(p);
-    let before = p.checkpoint();
+    let (before, open) = (p.checkpoint(), p.current_range());
     let mut args = Vec::new();
     let mut comma = None;
     let mut list = None;
@@ -44,7 +44,7 @@ pub(super) fn parse_timer_or_call(p: &mut Parser<'_>) -> CompletedMarker {
         let closed = parse_args(p, |p, arg| {
             args.push(arg);
             if comma.is_none() && p.at(SyntaxKind::COMMA) {
-                comma = Some(p.current_range());
+                comma = Some((p.current_range(), p.place_of_missing()));
             }
         });
         list = Some(m.complete(p, SyntaxKind::ARG_LIST));
@@ -71,12 +71,17 @@ pub(super) fn parse_timer_or_call(p: &mut Parser<'_>) -> CompletedMarker {
     let stray = if every_frame {
         refuse_values(p, &args)
     } else {
-        take_value(p, &args, comma)
+        take_value(p, &args, open, comma)
     };
-    if let Some((code, at, args)) = stray
+    if let Some(Stray {
+        code,
+        found,
+        place,
+        args,
+    }) = stray
         && !p.found_mistake_since(before)
     {
-        p.error_at(code, at, args);
+        p.error_said_at(code, found, place, args);
     }
     word.dissolve(p);
     if let Some(list) = list {
@@ -87,18 +92,31 @@ pub(super) fn parse_timer_or_call(p: &mut Parser<'_>) -> CompletedMarker {
 }
 
 /// What a timer's parentheses hold wrong: the error to report, unless they have one.
-type Stray = (Code, TextRange, Box<[Arg]>);
+struct Stray {
+    code: Code,
+    /// The token it's found at.
+    found: TextRange,
+    /// What's marked.
+    place: TextRange,
+    args: Box<[Arg]>,
+}
 
 /// Makes the one argument of an `after` or an `every` its value: there must be one, and neither a
-/// name before it nor another after it, or a `,`, first found at `comma`.
-fn take_value(p: &mut Parser<'_>, args: &[ArgRead], comma: Option<TextRange>) -> Option<Stray> {
+/// name before it nor another after it, or a `,`: the first is `comma`, with where the `)` is missing
+/// before it. The parentheses start at `open`.
+fn take_value(
+    p: &mut Parser<'_>,
+    args: &[ArgRead],
+    open: TextRange,
+    comma: Option<(TextRange, TextRange)>,
+) -> Option<Stray> {
     let Some((value, more)) = args.split_first() else {
-        let close = p.last_token_range()?;
-        return Some((
-            Code::S065,
-            close,
-            missing_after("(", NoteId::MissingValue).into(),
-        ));
+        return Some(Stray {
+            code: Code::S065,
+            found: p.last_token_range()?,
+            place: TextRange::empty(open.end()),
+            args: missing_after("(", NoteId::MissingValue).into(),
+        });
     };
     if value.colon.is_some() {
         value.node.restate(p, SyntaxKind::ERROR);
@@ -108,10 +126,16 @@ fn take_value(p: &mut Parser<'_>, args: &[ArgRead], comma: Option<TextRange>) ->
     for arg in more {
         arg.node.restate(p, SyntaxKind::ERROR);
     }
-    let stray = value.colon.or(comma)?;
-    let found = quoted(p.quote(stray));
-    let args = expected_found(token(")"), found, false);
-    Some((Code::S020, stray, args.into()))
+    let behind_name = TextRange::empty(value.first_token.end());
+    let colon = value.colon.map(|colon| (colon, behind_name));
+    let (found, place) = colon.or(comma)?;
+    let args = expected_found(token(")"), quoted(p.quote(found)), false);
+    Some(Stray {
+        code: Code::S020,
+        found,
+        place,
+        args: args.into(),
+    })
 }
 
 /// Refuses what stands in the parentheses of an `everyFrame`, which take a type and a name.
@@ -119,10 +143,14 @@ fn refuse_values(p: &mut Parser<'_>, args: &[ArgRead]) -> Option<Stray> {
     for arg in args {
         arg.node.restate(p, SyntaxKind::ERROR);
     }
-    let first = args.first()?.first_token;
-    let found = quoted(p.quote(first));
-    let args = expected_found(note(NoteId::AType), found, false);
-    Some((Code::S020, first, args.into()))
+    let found = args.first()?.first_token;
+    let args = expected_found(note(NoteId::AType), quoted(p.quote(found)), false);
+    Some(Stray {
+        code: Code::S020,
+        found,
+        place: found,
+        args: args.into(),
+    })
 }
 
 /// Whether the parentheses after an `everyFrame` hold a type and a name. Written as in another

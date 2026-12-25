@@ -5,6 +5,7 @@
 
 use laros_diagnostics::Code;
 
+use super::missing;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// What `apart`, a number and its unit in `input`, is reported as.
@@ -110,22 +111,22 @@ fn a_blank_before_a_unit_in_an_arm_is_one_error_whose_fix_joins_them() {
 /// `px` and `rem` are units in styles alone, so in code each is a second item with no comma before
 /// it, and nothing joins them.
 #[test]
-fn a_word_that_is_no_unit_after_a_number_in_a_list_is_one_error_at_it() {
-    let input = "x = [5 px, 2 rem]\nz()\n";
-    let no_comma = |unit: &str| {
-        diag(
-            Code::S020,
-            at(input, unit, 0),
-            unit,
-            &format!("expected `,` or `]`, found `{unit}`"),
-            "Add `,` or `]` here.",
-        )
+fn a_word_that_is_no_unit_after_a_number_in_a_list_is_one_error_before_it() {
+    let input = "x = [\n  5 px,\n  2 rem]\nx = [5 px, 2 rem]\nz()\n";
+    let no_comma = |item: &str, nth| {
+        let (number, unit) = item.split_once(' ').expect("a number and a unit");
+        let end = at(input, item, nth).start + number.len();
+        missing(end, "`,` or `]`", &format!("`{unit}`"))
     };
     assert_parse(
         "units_of_styles_after_a_number",
         Entry::Body,
         input,
-        &[no_comma("px"), no_comma("rem")],
+        &[
+            no_comma("5 px", 0),
+            no_comma("2 rem", 0),
+            no_comma("5 px", 1),
+        ],
     );
 }
 

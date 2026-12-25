@@ -6,6 +6,7 @@
 
 use laros_diagnostics::Code;
 
+use crate::recovery::behind_the_token_before;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn no_key(input: &str, nth: usize, header: &str) -> Diag {
@@ -97,8 +98,8 @@ fn a_for_with_neither_a_key_nor_a_block_is_only_the_missing_block() {
             input,
             &[diag(
                 Code::S020,
-                at(input, found, nth),
-                found,
+                behind_the_token_before(input, found, nth),
+                "",
                 &format!("expected `{{`, found `{found}`"),
                 "Add `{` here.",
             )],
@@ -133,8 +134,8 @@ fn a_semicolon_with_no_key_after_it_is_one_error_there() {
         input,
         &[diag(
             Code::S020,
-            at(input, ")", 0),
-            ")",
+            behind_the_token_before(input, ")", 0),
+            "",
             "expected `key`, found `)`",
             "Add `key` here.",
         )],
@@ -142,7 +143,7 @@ fn a_semicolon_with_no_key_after_it_is_one_error_there() {
 }
 
 #[test]
-fn a_key_with_no_value_is_one_error_at_the_parenthesis() {
+fn a_key_with_no_value_is_one_error_behind_the_word_key() {
     let input = "<ul>@for (Row r of rows; key) { <li>a</li> }</ul>\n";
     assert_parse(
         "for_with_a_key_and_no_value",
@@ -150,8 +151,8 @@ fn a_key_with_no_value_is_one_error_at_the_parenthesis() {
         input,
         &[diag(
             Code::S065,
-            at(input, ")", 0),
-            ")",
+            behind_the_token_before(input, ")", 0),
+            "",
             "a value is missing after `key`",
             "Write the value, or remove the `key`.",
         )],
@@ -168,8 +169,8 @@ fn a_for_whose_list_is_missing_is_only_that_error() {
         input,
         &[diag(
             Code::S065,
-            at(input, ")", 0),
-            ")",
+            behind_the_token_before(input, ")", 0),
+            "",
             "a value is missing after `of`",
             "Write the value, or remove the `of`.",
         )],

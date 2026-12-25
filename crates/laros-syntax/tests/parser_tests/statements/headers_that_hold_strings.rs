@@ -7,7 +7,7 @@
 
 use laros_diagnostics::Code;
 
-use super::loops_of_other_languages::no_loop;
+use super::loops_of_other_languages::no_loop_at_word;
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, check, diag};
 
@@ -110,11 +110,11 @@ fn a_loop_over_a_value_with_a_string_is_one_error_that_keeps_the_string() {
                 let right = format!("({})", right.replace('X', string));
                 let line = format!("for {right}");
                 wrong.extend(differs(place, &header, &right, |start| {
-                    no_loop(start, &header, &format!("for {header}"), &line)
+                    no_loop_at_word(start, "for", &format!("for {header}"), &line)
                 }));
-                let shown = format!("for ({header})");
+                let written = format!("for ({header})");
                 wrong.extend(differs(place, &format!("({header})"), &right, |start| {
-                    no_loop(start + 1, &header, &shown, &line)
+                    no_loop_at_word(start, "for", &written, &line)
                 }));
             }
         }
@@ -143,8 +143,8 @@ fn a_loop_with_its_item_in_parentheses_or_a_colon_keeps_the_string() {
                 let right = format!("(string todo of text.split({string}))");
                 let written = format!("{open}{header}{close}");
                 wrong.extend(differs(place, &written, &right, |start| {
-                    let shown = format!("for {written}");
-                    no_loop(start + open.len(), &header, &shown, &format!("for {right}"))
+                    let written = format!("for {written}");
+                    no_loop_at_word(start, "for", &written, &format!("for {right}"))
                 }));
             }
         }
@@ -168,7 +168,7 @@ fn a_loop_that_counts_up_to_a_value_with_a_string_keeps_the_string() {
                 &right,
                 |start| Diag {
                     message: "Laros has no `for (…; …; …)`".to_owned(),
-                    ..no_loop(start + 1, &header, "", &line)
+                    ..no_loop_at_word(start, "for", &format!("for ({header})"), &line)
                 },
             ));
             let put = text.replace('§', &right);
@@ -298,8 +298,8 @@ fn a_condition_with_a_string_and_no_parentheses_is_one_error_that_keeps_the_stri
                 wrong.extend(differs((entry, text), &written, &right, |start| {
                     diag(
                         Code::S020,
-                        start..start + first.len(),
-                        first,
+                        start..start + written.len(),
+                        &written,
                         &format!("expected `(`, found `{first}`"),
                         &format!("Write `{word} {right} {{ … }}` instead."),
                     )

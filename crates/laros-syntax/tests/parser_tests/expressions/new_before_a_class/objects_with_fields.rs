@@ -6,8 +6,10 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
-use super::{Advice, Call, Write, no_new, no_new_at};
+use super::{Advice, Call, Write, assert_the_first_new_on_one_line, no_new, no_new_at};
 use crate::around::{assert_none, differs};
+use crate::expressions::missing;
+use crate::expressions::names_that_stand_for_their_fields::no_colon;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// An object as C# writes it behind its `new`, and as Laros writes it.
@@ -105,30 +107,37 @@ fn no_equals(input: &str, (field, laros): (&str, &str), nth: usize, right: &str)
 const TITLE: (&str, &str) = ("Title", "title");
 const DONE: (&str, &str) = ("Done", "done");
 
-/// The fields hold mistakes, so in the advice of the `new` they're a `…`, and each has its own.
+/// The fields hold mistakes, so in the advice of the `new` they're a `…`, and each has its own, which
+/// shows on a line below the `new`.
 #[test]
 fn each_equals_sign_in_the_fields_is_an_error_whose_edit_is_a_colon() {
     let input = concat!(
-        "Todo t = new Todo() { Title = \"b\", Done = true }\n",
-        "x = new Todo { Title = \"c\", n: 1 }.n\n",
-        "f(new ui.Todo() { Tags = [1, 2] }, 1)\n",
+        "Todo t = new Todo() {\n  Title = \"b\",\n  Done = true }\n",
+        "x = new Todo {\n  Title = \"c\", n: 1 }.n\n",
+        "f(new ui.Todo() {\n  Tags = [1, 2] }, 1)\n",
         "z = 1\n",
     );
+    let advice = [
+        Write("Todo { … }"),
+        Write("Todo { … }.n"),
+        Write("ui.Todo { … }"),
+    ];
     let checked = assert_parse(
         "new_with_fields_as_in_csharp",
         Entry::Body,
         input,
         &[
-            no_new(input, 0, Write("Todo { … }")),
+            no_new(input, 0, advice[0]),
             no_equals(input, TITLE, 0, "\"b\""),
             no_equals(input, DONE, 0, "true"),
-            no_new(input, 1, Write("Todo { … }.n")),
+            no_new(input, 1, advice[1]),
             no_equals(input, TITLE, 1, "\"c\""),
-            no_new(input, 2, Write("ui.Todo { … }")),
+            no_new(input, 2, advice[2]),
             no_equals(input, ("Tags", "tags"), 0, "[1, 2]"),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::RECORD_EXPR), 3);
+    assert_the_first_new_on_one_line(input, &advice);
 }
 
 /// "A name that starts with several capitals becomes camel case: `MAX_SIZE` is `maxSize`, and `URLBase` is
@@ -146,19 +155,21 @@ fn a_fields_name_as_in_csharp_is_written_in_camel_case_with_its_colon() {
     ];
     for (field, laros) in fields {
         for text in [
-            "x = new Todo() { § = 1 }\n",
-            "x = new Todo { a: 2, § = 1 }.f()\n",
+            "x = new Todo() {\n  § = 1 }\n",
+            "x = new Todo { a: 2,\n  § = 1 }.f()\n",
         ] {
             let input = text.replace('§', field);
             let behind = if text.contains(".f()") { ".f()" } else { "" };
+            let advice = format!("Todo {{ … }}{behind}");
             assert_eq!(
                 check(Entry::Body, &input).diags,
                 [
-                    no_new(&input, 0, Write(&format!("Todo {{ … }}{behind}"))),
+                    no_new(&input, 0, Write(&advice)),
                     no_equals(&input, (field, laros), 0, "1"),
                 ],
                 "{input:?}"
             );
+            assert_the_first_new_on_one_line(&input, &[Write(&advice)]);
         }
     }
 }
@@ -283,12 +294,12 @@ fn braces_that_belong_to_something_else_are_no_fields() {
 #[test]
 fn the_block_of_a_loop_without_parentheses_is_no_fields() {
     let input = "for t in new Todos() { a = 1 }\nz = 1\n";
-    let header = "t in new Todos()";
+    let header = "for t in new Todos()";
     let expected = diag(
         Code::S159,
         at(input, header, 0),
         header,
-        "Laros has no `for t in new Todos()`",
+        &format!("Laros has no `{header}`"),
         "Write `for (string t of …) { … }` instead.",
     );
     let checked = check(Entry::Body, input);
@@ -301,7 +312,7 @@ fn the_block_of_a_loop_without_parentheses_is_no_fields() {
 /// a record has without the `new` too. They're fields all the same.
 #[test]
 fn fields_with_a_mistake_of_their_own_are_the_objects() {
-    let input = "x = new Todo() { if: 1, a: 2 }\ny = new Todo() { title, done }\n";
+    let input = "x = new Todo() {\n  if: 1, a: 2 }\ny = new Todo() {\n  title, done }\n";
     let keyword = diag(
         Code::S095,
         at(input, "if", 0),
@@ -309,42 +320,43 @@ fn fields_with_a_mistake_of_their_own_are_the_objects() {
         "`if` is a keyword of the language, so it can't be a name",
         "Choose another name.",
     );
-    let names = diag(
-        Code::S020,
-        at(input, ", done", 0).start..at(input, ", done", 0).start + 1,
-        ",",
-        "expected `:`, found `,`",
-        "Write `{ title: title, done: done }` instead.",
-    );
+    let title = at(input, "title", 0).start;
+    let names = no_colon(title, "title", ",", "{ title: title, done: done }");
+    let advice = [Write("Todo { … }"); 2];
     let checked = check(Entry::Body, input);
     assert_eq!(
         checked.diags,
         [
-            no_new(input, 0, Write("Todo { … }")),
+            no_new(input, 0, advice[0]),
             keyword,
-            no_new(input, 1, Write("Todo { … }")),
+            no_new(input, 1, advice[1]),
             names,
         ]
     );
     assert_eq!(checked.count(SyntaxKind::RECORD_EXPR), 2);
     assert_eq!(checked.count(SyntaxKind::BLOCK), 0);
+    assert_the_first_new_on_one_line(input, &advice);
 }
 
-/// The `)` that lacks is the header's error, and its block stays a block.
+/// The `)` that lacks is the header's error, and its block stays a block. It shows where the `new` stands
+/// on another line than the object's own `)`.
 #[test]
 fn the_block_of_a_header_left_open_behind_a_new_is_no_fields() {
-    let input = "if (x == new Todo() { a = 1 }\nz = 1\n";
-    let checked = check(Entry::Body, input);
-    let open = diag(
-        Code::S020,
-        at(input, "{", 0),
-        "{",
-        "expected `)`, found `{`",
-        "Add `)` here.",
-    );
-    assert_eq!(checked.diags, [no_new(input, 0, Call("Todo()")), open]);
-    assert_eq!(checked.count(SyntaxKind::IF_STMT), 1);
-    assert_eq!(checked.count(SyntaxKind::RECORD_EXPR), 0);
+    let on_one_line = "if (x == new Todo() { a = 1 }\nz = 1\n";
+    let over_lines = "if (x == new Todo(\n  1) { a = 1 }\nz = 1\n";
+    let no_paren = missing(at(over_lines, "1)", 0).end, "`)`", "`{`");
+    for (input, expected) in [
+        (on_one_line, vec![no_new(on_one_line, 0, Call("Todo()"))]),
+        (
+            over_lines,
+            vec![no_new(over_lines, 0, Call("Todo( 1)")), no_paren],
+        ),
+    ] {
+        let checked = check(Entry::Body, input);
+        assert_eq!(checked.diags, expected, "{input:?}");
+        assert_eq!(checked.count(SyntaxKind::IF_STMT), 1, "{input:?}");
+        assert_eq!(checked.count(SyntaxKind::RECORD_EXPR), 0, "{input:?}");
+    }
 }
 
 /// A record that the file itself declares is written out the same way, whatever C# has between its

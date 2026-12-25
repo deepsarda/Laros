@@ -17,44 +17,50 @@ const MOST_READ: usize = 16 * 1024;
 /// Recovery, rule 1), so where a line has two mistakes, the second may show only once the first is
 /// mended. These are the errors with an edit that hide another on their line, and which.
 ///
-/// An operator hides one more, wherever its line is: that there's nothing after it.
-const HIDDEN: [(Code, &[Code]); 5] = [
-    // `<1a>x</1a>`: the first `<` is text, and then the closing tag closes nothing.
-    (Code::S015, &[Code::S131]),
-    // In a type or a header that's broken already, what comes after the edit was passed over.
-    (Code::S006, &[Code::S067, Code::S173]),
-    (Code::S149, &[Code::S067, Code::S159]),
-    // `{ a } b }`: behind bare braces, a `}` alone and the block of an `else` are told of once these are
-    // gone.
-    (Code::S191, &[Code::S191, Code::S192]),
-    // A value with the wrong sign that's left open too has had its error, at the same sign.
-    (Code::S193, &[Code::S020, Code::S021, Code::S046]),
+/// `<1a>x</1a>`: the first `<` is text, and then the closing tag closes nothing. And a statement with a
+/// mistake isn't told too that another one stands before it on its line, or that its `foreach` is none.
+/// Behind bare braces, `{ a } b }`, a `}` alone and the block of an `else` are told of once these are gone.
+const HIDDEN: [(Code, Code); 5] = [
+    (Code::S015, Code::S131),
+    (Code::S149, Code::S067),
+    (Code::S149, Code::S159),
+    (Code::S191, Code::S191),
+    (Code::S191, Code::S192),
 ];
 
-/// Asserts that each edit in `diags`, the errors of `input`, mends its own error and brings no other.
+/// Asserts that each edit in `found`, every error of `input`, mends its own error and brings no other: all
+/// that's found then was found before.
+///
+/// An error that isn't in `shown` stands in code that another one is about, and `laros fix` writes its edit
+/// only once that one is mended. Until then its edit may bring another error, but only on its own line.
 #[track_caller]
-pub(crate) fn assert_edits_mend(entry: Entry, input: &str, diags: &[Diag]) {
-    let edited = diags.iter().filter(|diag| diag.written().is_some());
+pub(crate) fn assert_edits_mend(entry: Entry, input: &str, shown: &[Diag], found: &[Diag]) {
+    let edited = found.iter().filter(|diag| diag.written().is_some());
     let tried = MOST_READ / input.len().max(1);
     for mended in edited.take(tried.max(1)) {
         let edit = Edit::of(mended);
         let mut text = input.to_owned();
         text.replace_range(edit.replaced.clone(), edit.written);
-        let mut left: Vec<&Diag> = diags.iter().filter(|diag| *diag != mended).collect();
-        for diag in check_as_written(entry, &text).diags {
+        let mut left: Vec<&Diag> = found.iter().filter(|diag| *diag != mended).collect();
+        for diag in check_as_written(entry, &text).found {
             let was_there = |before: &&Diag| {
                 before.code == diag.code
                     && edit.moves_start(before.at.start, diag.at.start)
                     && edit.moves(before.at.end, diag.at.end)
             };
-            if let Some(found) = left.iter().position(was_there) {
-                left.swap_remove(found);
+            if let Some(at) = left.iter().position(was_there) {
+                left.swap_remove(at);
                 continue;
             }
+            let may_come = if shown.contains(mended) {
+                HIDDEN.contains(&(mended.code, diag.code))
+            } else {
+                diag.code != mended.code
+            };
             assert!(
-                edit.hid(mended.code, &text, &diag),
+                may_come && edit.is_on_the_line_of(&text, &diag),
                 "the edit of {:?} in {input:?} gives {text:?}, with an error that isn't one of the \
-                 others before it: {diag:?}\nbefore: {diags:?}",
+                 others before it: {diag:?}\nbefore: {found:?}",
                 mended.code
             );
         }
@@ -82,7 +88,10 @@ impl<'a> Edit<'a> {
         let written = start..=start + self.written.len();
         if before <= start {
             after == before
-        } else if before >= end {
+        } else if before == end {
+            // What's missing behind it stands before the space that the edit may write there.
+            after == *written.end() || after == start + self.written.trim_end().len()
+        } else if before > end {
             after == before - end + written.end()
         } else {
             written.contains(&after)
@@ -96,20 +105,11 @@ impl<'a> Edit<'a> {
         self.moves(before, after) || (before == self.replaced.start && after == before + space)
     }
 
-    /// Whether `shown`, an error of the `text` with this edit made, is one that the error of `code`,
-    /// whose edit this is, hid before.
-    fn hid(&self, code: Code, text: &str, shown: &Diag) -> bool {
+    /// Whether `diag`, an error of the `text` with this edit made, starts on the line that the edit ends on.
+    fn is_on_the_line_of(&self, text: &str, diag: &Diag) -> bool {
         let end = self.replaced.start + self.written.len();
-        let between = &text[end.min(shown.at.start)..end.max(shown.at.start)];
-        let nothing_after = ["value", "type"]
-            // An edit may write a space beside its operator.
-            .map(|what| format!("a {what} is missing after `{}`", self.written.trim()))
-            .contains(&shown.message);
-        if shown.code == Code::S065 && nothing_after {
-            return shown.at.start >= end && between.trim().is_empty();
-        }
-        let hides = |&(by, hidden): &(Code, &[Code])| by == code && hidden.contains(&shown.code);
-        !between.contains('\n') && HIDDEN.iter().any(hides)
+        let between = &text[end.min(diag.at.start)..end.max(diag.at.start)];
+        !between.contains('\n')
     }
 }
 
@@ -119,7 +119,7 @@ fn an_edit_that_leaves_its_error_is_found() {
     let input = "x = 'a'\n";
     let mut diags = check_as_written(Entry::Body, input).diags;
     diags[0].safe = Some(String::from("`a`"));
-    assert_edits_mend(Entry::Body, input, &diags);
+    assert_edits_mend(Entry::Body, input, &diags, &diags);
 }
 
 #[test]
@@ -128,5 +128,23 @@ fn an_edit_that_brings_another_error_is_found() {
     let input = "x = 'a'\ny = ]\n";
     let mut diags = check_as_written(Entry::Body, input).diags;
     diags[0].safe = Some(String::from("]"));
-    assert_edits_mend(Entry::Body, input, &diags);
+    assert_edits_mend(Entry::Body, input, &diags, &diags);
+}
+
+#[test]
+#[should_panic(expected = "an error that isn't one of the others before it")]
+fn an_edit_of_a_hidden_error_that_leaves_it_is_found() {
+    let input = "x = 'a'\n";
+    let mut found = check_as_written(Entry::Body, input).found;
+    found[0].safe = Some(String::from("`a`"));
+    assert_edits_mend(Entry::Body, input, &[], &found);
+}
+
+#[test]
+#[should_panic(expected = "an error that isn't one of the others before it")]
+fn an_edit_of_a_hidden_error_that_brings_one_on_another_line_is_found() {
+    let input = "x = 'a'\n";
+    let mut found = check_as_written(Entry::Body, input).found;
+    found[0].safe = Some(String::from("1\n]\ny = 1"));
+    assert_edits_mend(Entry::Body, input, &[], &found);
 }

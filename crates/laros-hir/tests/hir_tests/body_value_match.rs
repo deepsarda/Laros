@@ -11,10 +11,13 @@ use laros_diagnostics::Code;
 use laros_hir::{BlockRole, Body, BodyOwner, lower_body, lower_item_tree};
 use laros_syntax::parse_file;
 
-use crate::{fp, render_diag_fix, render_diag_message, syntax_range};
+use crate::{
+    fp, marked_in_its_line, render_diag_fix, render_diag_message, shown_errors, syntax_range,
+    unmarked,
+};
 
 /// The first declaration of `src`, lowered, with each of its body's diagnostics as its code,
-/// the text its node covers, its message and its fix.
+/// line with `«»` around the part it's at, its message and its fix.
 pub(crate) fn lowered(path: &str, src: &str) -> (Body, Vec<(Code, String, String, String)>) {
     let file = fp(path);
     let parsed = parse_file(&file, src);
@@ -34,7 +37,7 @@ pub(crate) fn lowered(path: &str, src: &str) -> (Body, Vec<(Code, String, String
                 .expect("the node has a range");
             (
                 d.code,
-                src[usize::from(range.start())..usize::from(range.end())].to_owned(),
+                marked_in_its_line(src, range.into()).trim().to_owned(),
                 render_diag_message(d.code, &d.args),
                 render_diag_fix(d.code, &d.args),
             )
@@ -43,21 +46,21 @@ pub(crate) fn lowered(path: &str, src: &str) -> (Body, Vec<(Code, String, String
     (body, shown)
 }
 
-/// Patterns → Arms, rule 3's error, word for word, at `the_if`.
-pub(crate) fn needs_else(the_if: &str) -> (Code, String, String, String) {
+/// Patterns → Arms, rule 3's error, word for word, at the `if` marked in its `line`.
+pub(crate) fn needs_else(line: &str) -> (Code, String, String, String) {
     (
         Code::S093,
-        the_if.to_owned(),
+        line.to_owned(),
         String::from("this match is a value, so each arm needs one, and this `if` has no `else`"),
         String::from("Add the `else`, like: else \"\"."),
     )
 }
 
-/// The same rule's error for a `for`, at `the_for`.
-pub(crate) fn no_value(the_for: &str) -> (Code, String, String, String) {
+/// The same rule's error for a `for`, marked in its `line`.
+pub(crate) fn no_value(line: &str) -> (Code, String, String, String) {
     (
         Code::S099,
-        the_for.to_owned(),
+        line.to_owned(),
         String::from("this match is a value, so each arm needs one, and a `for` has none"),
         String::from("Write a value here, or run the `for` before the `match`."),
     )
@@ -77,7 +80,7 @@ fn an_if_arm_without_else_in_an_initializer_match_is_the_error_at_the_if() {
             "}\n",
         ),
     );
-    assert_eq!(errors, [needs_else("if (loud) { \"ONE\" }")]);
+    assert_eq!(errors, [needs_else("1 => «if» (loud) { \"ONE\" }")]);
 }
 
 /// A returned `match` and one handed to a call are values too; an `else if` chain lacks its
@@ -102,8 +105,8 @@ fn returned_and_argument_matches_are_values_and_the_error_is_at_the_last_if() {
     assert_eq!(
         errors,
         [
-            needs_else("if (b) { \"y\" }"),
-            needs_else("if (a) { \"p\" }")
+            needs_else("1 => if (a) { \"x\" } else «if» (b) { \"y\" }"),
+            needs_else("1 => «if» (a) { \"p\" }")
         ]
     );
 }
@@ -203,10 +206,10 @@ fn a_for_arm_of_a_match_used_as_a_value_is_the_error_at_the_for() {
     assert_eq!(
         errors,
         [
-            no_value("for (number a of xs) { log.info(a) }"),
-            no_value("for (number b of xs) { }"),
-            no_value("for (number c of xs) { \"c\" }"),
-            needs_else("if (n > 1) { \"p\" }"),
+            no_value("1 => «for» (number a of xs) { log.info(a) }"),
+            no_value("_ => «for» (number b of xs) { }"),
+            no_value("2 => «for» (number c of xs) { \"c\" }"),
+            needs_else("2 => «if» (n > 1) { \"p\" }"),
         ]
     );
 }
@@ -255,34 +258,30 @@ fn statement_and_markup_matches_take_a_for_as_an_arm() {
 /// also told that it lacks an `else`.
 #[test]
 fn an_arms_if_that_a_syntax_error_broke_off_isnt_told_it_has_no_else() {
-    for (arm, at, message, fix) in [
+    for (marked, message, fix) in [
         (
-            "if (loud)",
-            "_",
+            "if (loud)«»",
             "a value is missing: an `if` gives a value, and there's none after its condition",
             "Write the value, like `if (ok) 1 else 0`.",
         ),
         (
-            "if (loud) \"x\"",
-            "\"",
+            "if (loud)«» \"x\"",
             "expected `{`, found `\"`",
             "Add `{` here.",
         ),
         (
             // The next line starts an arm, so the value is missing at the end of this one.
-            "if (loud) { \"x\" } else",
-            "",
+            "if (loud) { \"x\" } else«»",
             "a value is missing after `else`",
             "Write the value, or remove the `else`.",
         ),
     ] {
-        let src = format!(
-            "function string f(number n, boolean loud) {{\n  return match (n) {{\n    1 => {arm}\n    _ => \"z\"\n  }}\n}}\n"
-        );
+        let (src, places) = unmarked(&format!(
+            "function string f(number n, boolean loud) {{\n  return match (n) {{\n    1 => {marked}\n    _ => \"z\"\n  }}\n}}\n"
+        ));
         let file = fp("lib/a.lr");
         let parsed = parse_file(&file, &src);
-        let syntax: Vec<(std::ops::Range<usize>, String, String)> = parsed
-            .errors()
+        let syntax: Vec<(std::ops::Range<usize>, String, String)> = shown_errors(&parsed)
             .iter()
             .map(|d| {
                 (
@@ -292,21 +291,14 @@ fn an_arms_if_that_a_syntax_error_broke_off_isnt_told_it_has_no_else() {
                 )
             })
             .collect();
-        // What `at` is stands first after the arm's own `if (loud)`, or right after the arm.
-        let start = if at.is_empty() {
-            src.find(arm).expect("the arm") + arm.len()
-        } else {
-            let after = src.find("if (loud)").expect("the arm") + "if (loud)".len();
-            after + src[after..].find(at).expect("the text of the error")
-        };
-        let expected = (start..start + at.len(), message.to_owned(), fix.to_owned());
-        assert_eq!(syntax, [expected], "{arm}");
+        let expected = (places[0].clone(), message.to_owned(), fix.to_owned());
+        assert_eq!(syntax, [expected], "{marked}");
         let (tree, smap) = lower_item_tree(&file, &parsed.syntax());
         let decl = smap
             .item_ptr(&tree.items[0].key)
             .unwrap()
             .to_node(&parsed.syntax());
         let (body, _) = lower_body(&BodyOwner::cast(decl).expect("a declaration"));
-        assert_eq!(body.diagnostics, [], "{arm}");
+        assert_eq!(body.diagnostics, [], "{marked}");
     }
 }

@@ -133,11 +133,11 @@ fn the_tree_of_timers_and_values_with_units_apart_or_in_words() {
         "after(5 seconds) { a() }\n",
         "every(2 days) { b() }\n",
         "Duration d = 30 s\n",
-        "g(5 minutes, wait: 100 ms)\n",
+        "g(5 minutes,\n  wait: 100 ms)\n",
         "x = [1 hour, c]\n",
         "if (1 day < c) { h() }\n",
         "Size most = 2 kB\n",
-        "x = { \"a\": 40 pct, \"b\": 2 weeks }\n",
+        "x = { \"a\": 40 pct,\n  \"b\": 2 weeks }\n",
         "y = 2\n",
     );
     let error = |written: &str, right: &str| apart(at(input, written, 0).start, written, right);
@@ -163,7 +163,11 @@ fn the_tree_of_timers_and_values_with_units_apart_or_in_words() {
 
 #[test]
 fn the_tree_of_units_apart_or_in_words_in_markups_code() {
-    let input = "<p class=@{5 seconds} title=\"@{30 s}\">wait 5 seconds, @{2 days}</p>\n";
+    let input = concat!(
+        "<p class=@{5 seconds}\n",
+        "  title=\"@{30 s}\">wait 5 seconds,\n",
+        "  @{2 days}</p>\n",
+    );
     // The `5 seconds` in the page's text comes after the one in the attribute's code.
     let error = |written: &str, right: &str| apart(at(input, written, 0).start, written, right);
     assert_parse(

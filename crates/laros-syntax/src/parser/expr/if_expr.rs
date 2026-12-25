@@ -58,7 +58,7 @@ pub(super) fn parse_arm_if(p: &mut Parser<'_>, list: StmtList) -> CompletedMarke
     if let Some(branch) = chain.value_branch
         && !chain.thens.iter().any(|then| then.stands_for_braces())
     {
-        branch.report_in_a_statement(p);
+        branch.report_in_a_statement(p, chain.last_if);
     }
     for part in chain.ifs {
         part.restate(p, SyntaxKind::IF_STMT);
@@ -74,6 +74,8 @@ struct Chain {
     /// The `if` that holds the others.
     first: CompletedMarker,
     ifs: Vec<CompletedMarker>,
+    /// The word of the last one.
+    last_if: TextRange,
     /// The branches that are an empty `{}`, a map or a block by where they stand.
     empty_braces: Vec<CompletedMarker>,
     /// The first branch that isn't a block.
@@ -87,10 +89,10 @@ struct Chain {
 /// A branch that isn't a block.
 #[derive(Debug, Clone, Copy)]
 enum ValueBranch {
-    /// A value with no braces around it, by its first token.
-    Bare(TextRange),
+    /// A value with no braces around it: its first token, and where its `{` is missing.
+    Bare(TextRange, TextRange),
     /// Braces that hold a map's entries, or fields by name.
-    Entries(TextRange),
+    Entries,
     /// One that's missing or holds a mistake, which is reported.
     Broken,
 }
@@ -98,24 +100,20 @@ enum ValueBranch {
 impl ValueBranch {
     /// Reports the branch of a statement as an `if` outside an arm has it reported: a value where
     /// a block's `{` goes, and what's left of its line is part of that one error. A map's entries
-    /// have their braces, so what that `if` lacks is its `else`. Where a one-line hole ends after
+    /// have their braces, so what the `last_if` lacks is its `else`. Where a one-line hole ends after
     /// the branch, the `else` may stand past it, and the hole has the error.
-    fn report_in_a_statement(self, p: &mut Parser<'_>) {
-        if p.ends_with_its_hole() {
+    fn report_in_a_statement(self, p: &mut Parser<'_>, last_if: TextRange) {
+        if p.at_hole_end() {
             return;
         }
         match self {
-            Self::Bare(first_token) => {
+            Self::Bare(first_token, place) => {
                 let found = quoted(p.quote(first_token));
-                p.error_at(
-                    Code::S020,
-                    first_token,
-                    expected_found(token("{"), found, false),
-                );
+                p.error_at(Code::S020, place, expected_found(token("{"), found, false));
                 p.recover_rest_of_statement();
             }
-            Self::Entries(braces) => {
-                p.error_at(Code::S094, braces, [note(NoteId::LikeAnEmptyElse)]);
+            Self::Entries => {
+                p.error_at(Code::S094, last_if, [note(NoteId::LikeAnEmptyElse)]);
             }
             Self::Broken => {}
         }
@@ -135,7 +133,7 @@ struct Branches {
 impl Branches {
     /// Reads the branch at the cursor: its braces, or, where none stand, what `read_value` reads.
     fn read(&mut self, p: &mut Parser<'_>, read_value: impl FnOnce(&mut Parser<'_>)) {
-        let first_token = p.current_range();
+        let (first_token, place) = (p.current_range(), p.place_of_missing());
         let before = p.checkpoint();
         let mut entries = false;
         if p.at(SyntaxKind::L_BRACE) {
@@ -149,8 +147,13 @@ impl Branches {
             read_value(p);
         }
         let found = match p.span_since(before) {
-            Some(braces) if entries && p.clean_since(before) => ValueBranch::Entries(braces),
-            Some(_) if !entries && p.clean_since(before) => ValueBranch::Bare(first_token),
+            Some(_) if p.clean_since(before) => {
+                if entries {
+                    ValueBranch::Entries
+                } else {
+                    ValueBranch::Bare(first_token, place)
+                }
+            }
             _ => ValueBranch::Broken,
         };
         self.value.get_or_insert(found);
@@ -175,6 +178,7 @@ impl Chain {
             empty_braces: Vec::new(),
             value: None,
         };
+        let mut last_if = p.current_range();
         let mut has_else = false;
         let mut thens = Vec::new();
         // Each `if` that an `else if` continues, with the `ELSE_BRANCH` that holds the next.
@@ -189,6 +193,7 @@ impl Chain {
                 HeaderEnd::Closed
             } else {
                 eat_stray_at(p);
+                last_if = p.current_range();
                 let is_own = p.at(SyntaxKind::KW_IF);
                 // `f(if: 1)` has no header: the word is an argument's name.
                 let has_header = p.nth(1) != SyntaxKind::COLON;
@@ -272,6 +277,7 @@ impl Chain {
         Self {
             first,
             ifs,
+            last_if,
             empty_braces: branches.empty_braces,
             value_branch: branches.value,
             has_else,

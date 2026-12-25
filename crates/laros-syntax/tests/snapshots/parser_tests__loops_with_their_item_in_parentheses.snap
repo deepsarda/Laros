@@ -167,11 +167,11 @@ SOURCE_FILE@0..152
       NUMBER@150..151 "2"
   NEWLINE@151..152 "\n"
 === DIAGNOSTICS ===
-S159@4..19 "(todo) in todos": Laros has no `for (todo) in todos`
+S159@0..19 "for (todo) in todos": Laros has no `for (todo) in todos`
     fix: Write `for (Todo todo of todos) { … }` instead.
-S159@36..56 "(Todo todo) of todos": Laros has no `for (Todo todo) of todos`
+S159@32..56 "for (Todo todo) of todos": Laros has no `for (Todo todo) of todos`
     fix: Write `for (Todo todo of todos) { … }` instead.
-S159@75..90 "(i) in range(3)": Laros has no `for (i) in range(3)`
+S159@71..90 "for (i) in range(3)": Laros has no `for (i) in range(3)`
     fix: Write `for (number i of List.range(0, 3)) { … }` instead.
 S159@110..117 "foreach": Laros has no `foreach`
     fix: Write `for (Todo todo of todos) { … }` instead.

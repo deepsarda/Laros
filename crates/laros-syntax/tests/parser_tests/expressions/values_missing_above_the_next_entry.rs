@@ -6,6 +6,7 @@
 
 use laros_diagnostics::Code;
 
+use super::missing;
 use super::operators_with_nothing_after_them::operators_alone;
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -224,26 +225,19 @@ fn an_operator_of_another_language_above_the_next_entry_is_one_error_and_the_nex
     assert_none(&wrong, all);
 }
 
-/// "Where something other than a value is missing, the error is at the first token of what's below".
+/// "Where something other than a value is missing", it's the same one error at the line's end.
 #[test]
 fn a_members_name_missing_above_the_next_entry_is_one_error_and_the_next_entry_stays() {
     let mut wrong = Vec::new();
     let places = [
-        ("x = Todo {\n  c: §\n  d: 1\n}\nz = 1\n", "d"),
-        ("x = {\n  \"c\": §\n  \"d\": 1\n}\nz = 1\n", "\""),
-        ("f(\n  c: §\n  d: 1\n)\nz = 1\n", "d"),
+        "x = Todo {\n  c: §\n  d: 1\n}\nz = 1\n",
+        "x = {\n  \"c\": §\n  \"d\": 1\n}\nz = 1\n",
+        "f(\n  c: §\n  d: 1\n)\nz = 1\n",
     ];
-    for (text, found) in places {
+    for text in places {
         for written in ["a.", "a?."] {
             wrong.extend(differs((Entry::Body, text), written, "a,", |start| {
-                let below = start + written.len() + "\n  ".len();
-                diag(
-                    Code::S020,
-                    below..below + found.len(),
-                    found,
-                    &format!("expected a member name, found `{found}`"),
-                    "Add a member name here.",
-                )
+                missing(start + written.len(), "a member name", "a line break")
             }));
         }
     }

@@ -55,12 +55,14 @@ fn mistakes_in_a_function_are_marked_behind_its_tabs() {
     );
 }
 
-/// Markup whose text is Hindi and an emoji: two errors on one line, and one in a tag.
+/// Markup whose text is Hindi and an emoji: a name in it, a closing tag right behind it, and an
+/// attribute behind another's value.
 #[test]
 fn mistakes_in_markup_are_marked_behind_hindi_and_an_emoji() {
     let text = concat!(
         "page Home() {\n",
-        "  <h1>नमस्ते 👋 @{nme}</h2>\n",
+        "  <h1>नमस्ते 👋 @{nme}</h1>\n",
+        "  <h2>नमस्ते 👋</h3>\n",
         "  <p title=\"字典\" title=\"b\">Hi</p>\n",
         "}\n",
     );
@@ -68,15 +70,15 @@ fn mistakes_in_markup_are_marked_behind_hindi_and_an_emoji() {
         check(&[("routes/page.lr", text)]),
         concat!(
             "error[F007]: `nme` isn't declared (routes/page.lr:2).\n",
-            "           2 |   <h1>नमस्ते 👋 @{nme}</h2>\n",
+            "           2 |   <h1>नमस्ते 👋 @{nme}</h1>\n",
             "             |                 ^^^\n",
             "             Check the spelling, or declare or import it.\n",
-            "error[S122]: </h2> doesn't match the <h1> it closes (routes/page.lr:2).\n",
-            "           2 |   <h1>नमस्ते 👋 @{nme}</h2>\n",
-            "             |                     ^^^^^\n",
-            "             Write </h1>.\n",
-            "error[S129]: `title` is on this tag already (routes/page.lr:3).\n",
-            "           3 |   <p title=\"字典\" title=\"b\">Hi</p>\n",
+            "error[S122]: </h3> doesn't match the <h2> it closes (routes/page.lr:3).\n",
+            "           3 |   <h2>नमस्ते 👋</h3>\n",
+            "             |              ^^^^^\n",
+            "             Write </h2>.\n",
+            "error[S129]: `title` is on this tag already (routes/page.lr:4).\n",
+            "           4 |   <p title=\"字典\" title=\"b\">Hi</p>\n",
             "             |                   ^^^^^\n",
             "             Keep one of them.\n",
             "3 errors\n",

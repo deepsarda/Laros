@@ -82,7 +82,7 @@ fn the_tree_of_an_assignment_operator_laros_has_none_of() {
 fn an_assignment_operator_laros_has_none_of_is_the_same_error_wherever_an_assignment_stands() {
     let input = concat!(
         "f(() => t.u ??= g(1), 2)\n",
-        "match (c) { 1 => b ^= 2; _ => d <<= 1 }\n",
+        "match (c) { 1 => b ^= 2;\n  _ => d <<= 1 }\n",
         "z\n  &&= 2\n",
         "y = 2\n",
     );

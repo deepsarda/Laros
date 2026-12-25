@@ -3,6 +3,8 @@
 //! signature body "none of its code: only its `env` entries' types", each beside its entry of
 //! the item tree. Which setting holds which value is in `config_settings`.
 
+use std::ops::Range;
+
 use laros_base::Name;
 use laros_diagnostics::Code;
 use laros_hir::{
@@ -11,17 +13,16 @@ use laros_hir::{
 };
 use laros_syntax::parse_file;
 
-use crate::{fp, syntax_range};
+use crate::{fp, shown_errors, syntax_range, unmarked};
 
 /// What `src`, whose first declaration is a `config`, lowers to: its item tree, the config's
-/// signature body and block body, and its syntax errors, by code and text.
-fn lower_config(src: &str) -> (ItemTree, Body, Body, Vec<(Code, &str)>) {
+/// signature body and block body, and the syntax errors that people see, by code and place.
+fn lower_config(src: &str) -> (ItemTree, Body, Body, Vec<(Code, Range<usize>)>) {
     let path = fp("app.config.lr");
     let parsed = parse_file(&path, src);
-    let errors = parsed
-        .errors()
+    let errors = shown_errors(&parsed)
         .iter()
-        .map(|e| (e.code, &src[syntax_range(e)]))
+        .map(|e| (e.code, syntax_range(e).into()))
         .collect();
     let (tree, map) = lower_item_tree(&path, &parsed.syntax());
     let decl = map
@@ -112,18 +113,18 @@ fn a_configs_signature_body_holds_its_env_types_and_its_block_body_its_values() 
 /// after it is still its own entry's.
 #[test]
 fn an_env_entry_missing_its_type_keeps_the_types_after_it_at_their_entries() {
-    let src = concat!(
+    let (src, places) = unmarked(concat!(
         "config {\n",
         "  env {\n",
         "    string url\n",
-        "    @masked = \"x\"\n",
+        "    @masked«» = \"x\"\n",
         "    Region region\n",
         "    number? port\n",
         "  }\n",
         "}\n",
-    );
-    let (tree, signature, _, errors) = lower_config(src);
-    assert_eq!(errors, [(Code::S020, "=")]);
+    ));
+    let (tree, signature, _, errors) = lower_config(&src);
+    assert_eq!(errors, [(Code::S020, places[0].clone())]);
     assert_eq!(
         signature.dump(),
         concat!(

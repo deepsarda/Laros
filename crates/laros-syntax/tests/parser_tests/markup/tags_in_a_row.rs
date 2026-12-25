@@ -7,11 +7,11 @@ use laros_diagnostics::Code;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-fn another_tag(input: &str, nth_lt: usize, tag: &str) -> Diag {
+fn another_tag(input: &str, tag: &str) -> Diag {
     diag(
         Code::S067,
-        at(input, "<", nth_lt),
-        "<",
+        at(input, tag, 0),
+        tag,
         &format!(
             "`{tag}` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does"
         ),
@@ -26,7 +26,7 @@ fn two_tags_on_a_line_of_a_component_body_are_one_error_at_the_second() {
         "tags_in_a_row_in_a_component",
         Entry::File,
         input,
-        &[another_tag(input, 2, "<p>B</p>")],
+        &[another_tag(input, "<p>B</p>")],
     );
     assert_eq!(checked.count(laros_syntax::SyntaxKind::ELEMENT), 2);
 }
@@ -38,7 +38,7 @@ fn two_tags_on_a_line_of_a_markup_block_are_one_error_at_the_second() {
         "tags_in_a_row_in_an_if_block",
         Entry::File,
         input,
-        &[another_tag(input, 3, "<li>2</li>")],
+        &[another_tag(input, "<li>2</li>")],
     );
     assert_eq!(checked.count(laros_syntax::SyntaxKind::ELEMENT), 3);
 }
@@ -50,7 +50,7 @@ fn a_tag_after_a_tag_value_starts_another_statement() {
         "tags_in_a_row_after_a_value",
         Entry::Body,
         input,
-        &[another_tag(input, 1, "<b/>")],
+        &[another_tag(input, "<b/>")],
     );
     assert_eq!(checked.count(laros_syntax::SyntaxKind::ELEMENT), 2);
 }

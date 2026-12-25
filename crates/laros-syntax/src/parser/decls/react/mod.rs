@@ -249,24 +249,21 @@ pub(super) fn parse_component(p: &mut Parser<'_>, component: ReactComponent) -> 
     let ScriptFunction { name, params, .. } = function;
     let args = message(p, component);
     let header = p.checkpoint();
-    let ctx = p.ctx().quiet();
-    p.with_ctx(ctx, |p| {
-        p.eat(SyntaxKind::KW_EXPORT);
-        skip_to(p, name.start().into());
-        parse_name_def(p);
-        if let Some(open) = function.type_params {
-            skip_to(p, open.start);
-            let _ = parse_type_param_list(p);
+    p.eat(SyntaxKind::KW_EXPORT);
+    skip_to(p, name.start().into());
+    parse_name_def(p);
+    if let Some(open) = function.type_params {
+        skip_to(p, open.start);
+        let _ = parse_type_param_list(p);
+    }
+    skip_to(p, params.start);
+    match props::names_alone(p, params) {
+        Some(end) => parse_names_alone(p, end),
+        None => {
+            parse_param_list(p, site, None);
         }
-        skip_to(p, params.start);
-        match props::names_alone(p, params) {
-            Some(end) => parse_names_alone(p, end),
-            None => {
-                parse_param_list(p, site, None);
-            }
-        }
-        skip_to(p, body.start);
-    });
+    }
+    skip_to(p, body.start);
     if let Some(header) = p.span_since(header) {
         p.error_over(Code::S179, header, args);
     }

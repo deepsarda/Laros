@@ -2,37 +2,39 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (19 bytes, trailing-lf) ===
-<b>a</br>
+=== SOURCE (20 bytes, trailing-lf) ===
+<b>a
+</br>
 <i>c</i>
 === OUTPUT ===
-SOURCE_FILE@0..19
-  ELEMENT@0..9
+SOURCE_FILE@0..20
+  ELEMENT@0..4
     START_TAG@0..3
       LT@0..1 "<"
       TAG_NAME@1..2 "b"
       GT@2..3 ">"
-    CONTENT@3..9
+    CONTENT@3..4
       MARKUP_TEXT@3..4 "a"
-      ERROR@4..9
-        LT_SLASH@4..6 "</"
-        TAG_NAME@6..8 "br"
-        GT@8..9 ">"
-  MARKUP_TEXT@9..10 "\n"
-  ELEMENT@10..18
-    START_TAG@10..13
-      LT@10..11 "<"
-      TAG_NAME@11..12 "i"
-      GT@12..13 ">"
-    CONTENT@13..14
-      MARKUP_TEXT@13..14 "c"
-    END_TAG@14..18
-      LT_SLASH@14..16 "</"
-      TAG_NAME@16..17 "i"
-      GT@17..18 ">"
-  MARKUP_TEXT@18..19 "\n"
+  MARKUP_TEXT@4..5 "\n"
+  ERROR@5..10
+    LT_SLASH@5..7 "</"
+    TAG_NAME@7..9 "br"
+    GT@9..10 ">"
+  MARKUP_TEXT@10..11 "\n"
+  ELEMENT@11..19
+    START_TAG@11..14
+      LT@11..12 "<"
+      TAG_NAME@12..13 "i"
+      GT@13..14 ">"
+    CONTENT@14..15
+      MARKUP_TEXT@14..15 "c"
+    END_TAG@15..19
+      LT_SLASH@15..17 "</"
+      TAG_NAME@17..18 "i"
+      GT@18..19 ">"
+  MARKUP_TEXT@19..20 "\n"
 === DIAGNOSTICS ===
 S082@0..2 "<b": <b> is never closed
     fix: Close it with `</b>`.
-S123@4..9 "</br>": </br> closes nothing: no <br> is open here
+S123@5..10 "</br>": </br> closes nothing: no <br> is open here
     fix: Remove it.

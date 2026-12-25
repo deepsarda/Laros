@@ -2,112 +2,120 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (76 bytes, trailing-lf) ===
-a = new Set([...b, c])
-a = new Set([d, ...e])
-a = new Map([...g, ["h", 1]])
+=== SOURCE (84 bytes, trailing-lf) ===
+a = new Set([
+  ...b, c])
+a = new Set([d,
+  ...e])
+a = new Map([
+  ...g, ["h", 1]])
 === OUTPUT ===
-SOURCE_FILE@0..76
-  ASSIGN_STMT@0..22
+SOURCE_FILE@0..84
+  ASSIGN_STMT@0..25
     PATH_EXPR@0..1
       NAME@0..1 "a"
     WHITESPACE@1..2 " "
     EQ@2..3 "="
     WHITESPACE@3..4 " "
-    CALL_EXPR@4..22
+    CALL_EXPR@4..25
       ERROR@4..11
         NAME@4..7 "new"
         WHITESPACE@7..8 " "
         NAME@8..11 "Set"
-      ARG_LIST@11..22
+      ARG_LIST@11..25
         L_PAREN@11..12 "("
-        ARG@12..21
-          LIST_EXPR@12..21
+        ARG@12..24
+          LIST_EXPR@12..24
             L_BRACKET@12..13 "["
-            ERROR@13..17
-              PLACEHOLDER@13..16 "..."
-              PATH_EXPR@16..17
-                NAME@16..17 "b"
-            COMMA@17..18 ","
-            WHITESPACE@18..19 " "
-            PATH_EXPR@19..20
-              NAME@19..20 "c"
-            R_BRACKET@20..21 "]"
-        R_PAREN@21..22 ")"
-  NEWLINE@22..23 "\n"
-  ASSIGN_STMT@23..45
-    PATH_EXPR@23..24
-      NAME@23..24 "a"
-    WHITESPACE@24..25 " "
-    EQ@25..26 "="
-    WHITESPACE@26..27 " "
-    CALL_EXPR@27..45
-      ERROR@27..34
-        NAME@27..30 "new"
-        WHITESPACE@30..31 " "
-        NAME@31..34 "Set"
-      ARG_LIST@34..45
-        L_PAREN@34..35 "("
-        ARG@35..44
-          LIST_EXPR@35..44
-            L_BRACKET@35..36 "["
-            PATH_EXPR@36..37
-              NAME@36..37 "d"
-            COMMA@37..38 ","
-            WHITESPACE@38..39 " "
-            ERROR@39..43
-              PLACEHOLDER@39..42 "..."
-              PATH_EXPR@42..43
-                NAME@42..43 "e"
-            R_BRACKET@43..44 "]"
-        R_PAREN@44..45 ")"
-  NEWLINE@45..46 "\n"
-  ASSIGN_STMT@46..75
-    PATH_EXPR@46..47
-      NAME@46..47 "a"
-    WHITESPACE@47..48 " "
-    EQ@48..49 "="
-    WHITESPACE@49..50 " "
-    CALL_EXPR@50..75
-      ERROR@50..57
-        NAME@50..53 "new"
-        WHITESPACE@53..54 " "
-        NAME@54..57 "Map"
-      ARG_LIST@57..75
-        L_PAREN@57..58 "("
-        ARG@58..74
-          LIST_EXPR@58..74
-            L_BRACKET@58..59 "["
-            ERROR@59..63
-              PLACEHOLDER@59..62 "..."
-              PATH_EXPR@62..63
-                NAME@62..63 "g"
-            COMMA@63..64 ","
-            WHITESPACE@64..65 " "
-            LIST_EXPR@65..73
-              L_BRACKET@65..66 "["
-              STRING_EXPR@66..69
-                STRING_OPEN@66..67 "\""
-                STRING_TEXT@67..68 "h"
-                STRING_CLOSE@68..69 "\""
-              COMMA@69..70 ","
-              WHITESPACE@70..71 " "
-              LITERAL_EXPR@71..72
-                NUMBER@71..72 "1"
-              R_BRACKET@72..73 "]"
-            R_BRACKET@73..74 "]"
-        R_PAREN@74..75 ")"
-  NEWLINE@75..76 "\n"
+            NEWLINE@13..14 "\n"
+            WHITESPACE@14..16 "  "
+            ERROR@16..20
+              PLACEHOLDER@16..19 "..."
+              PATH_EXPR@19..20
+                NAME@19..20 "b"
+            COMMA@20..21 ","
+            WHITESPACE@21..22 " "
+            PATH_EXPR@22..23
+              NAME@22..23 "c"
+            R_BRACKET@23..24 "]"
+        R_PAREN@24..25 ")"
+  NEWLINE@25..26 "\n"
+  ASSIGN_STMT@26..50
+    PATH_EXPR@26..27
+      NAME@26..27 "a"
+    WHITESPACE@27..28 " "
+    EQ@28..29 "="
+    WHITESPACE@29..30 " "
+    CALL_EXPR@30..50
+      ERROR@30..37
+        NAME@30..33 "new"
+        WHITESPACE@33..34 " "
+        NAME@34..37 "Set"
+      ARG_LIST@37..50
+        L_PAREN@37..38 "("
+        ARG@38..49
+          LIST_EXPR@38..49
+            L_BRACKET@38..39 "["
+            PATH_EXPR@39..40
+              NAME@39..40 "d"
+            COMMA@40..41 ","
+            NEWLINE@41..42 "\n"
+            WHITESPACE@42..44 "  "
+            ERROR@44..48
+              PLACEHOLDER@44..47 "..."
+              PATH_EXPR@47..48
+                NAME@47..48 "e"
+            R_BRACKET@48..49 "]"
+        R_PAREN@49..50 ")"
+  NEWLINE@50..51 "\n"
+  ASSIGN_STMT@51..83
+    PATH_EXPR@51..52
+      NAME@51..52 "a"
+    WHITESPACE@52..53 " "
+    EQ@53..54 "="
+    WHITESPACE@54..55 " "
+    CALL_EXPR@55..83
+      ERROR@55..62
+        NAME@55..58 "new"
+        WHITESPACE@58..59 " "
+        NAME@59..62 "Map"
+      ARG_LIST@62..83
+        L_PAREN@62..63 "("
+        ARG@63..82
+          LIST_EXPR@63..82
+            L_BRACKET@63..64 "["
+            NEWLINE@64..65 "\n"
+            WHITESPACE@65..67 "  "
+            ERROR@67..71
+              PLACEHOLDER@67..70 "..."
+              PATH_EXPR@70..71
+                NAME@70..71 "g"
+            COMMA@71..72 ","
+            WHITESPACE@72..73 " "
+            LIST_EXPR@73..81
+              L_BRACKET@73..74 "["
+              STRING_EXPR@74..77
+                STRING_OPEN@74..75 "\""
+                STRING_TEXT@75..76 "h"
+                STRING_CLOSE@76..77 "\""
+              COMMA@77..78 ","
+              WHITESPACE@78..79 " "
+              LITERAL_EXPR@79..80
+                NUMBER@79..80 "1"
+              R_BRACKET@80..81 "]"
+            R_BRACKET@81..82 "]"
+        R_PAREN@82..83 ")"
+  NEWLINE@83..84 "\n"
 === DIAGNOSTICS ===
 S149@4..7 "new": Laros has no `new`
     fix: Write `Set.from(…)` instead.
-S068@13..17 "...b": `...` isn't valid Laros code
+S068@16..20 "...b": `...` isn't valid Laros code
     fix: To join lists, write b.appendedAll(more). To add one item, write b.appended(item).
-S149@27..30 "new": Laros has no `new`
+S149@30..33 "new": Laros has no `new`
     fix: Write `Set.from(…)` instead.
-S068@39..43 "...e": `...` isn't valid Laros code
+S068@44..48 "...e": `...` isn't valid Laros code
     fix: To join lists, write e.appendedAll(more). To add one item, write e.appended(item).
-S149@50..53 "new": Laros has no `new`
+S149@55..58 "new": Laros has no `new`
     fix: Write `Map.from(…)` instead.
-S068@59..63 "...g": `...` isn't valid Laros code
+S068@67..71 "...g": `...` isn't valid Laros code
     fix: To join lists, write g.appendedAll(more). To add one item, write g.appended(item).

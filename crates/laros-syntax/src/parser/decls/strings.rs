@@ -17,18 +17,8 @@ pub(super) fn at_string(p: &mut Parser<'_>, n: usize) -> bool {
 /// open, that one's error is the string's (Language specification → Modules → Imports, rules 2 and
 /// 6; Language specification → Declarations → Other declarations, rule 8).
 pub(super) fn parse_plain_string(p: &mut Parser<'_>, what: NoteId, part: NoteId) {
-    let before = p.checkpoint();
-    let (first_hole, said) = if string_left_open_at(p, 0) {
-        let (_, hole) = expr::parse_string(p);
-        (hole, p.found_mistake_since(before))
-    } else {
-        let ((_, hole), swallowed) = p.quietly(expr::parse_string);
-        p.report_unless_said(swallowed, hole.is_some());
-        (hole, false)
-    };
-    if let Some(hole) = first_hole
-        && !said
-    {
+    let (_, first_hole) = expr::parse_string(p);
+    if let Some(hole) = first_hole {
         p.error_over(Code::S160, hole, [note(what), note(part)]);
     }
 }

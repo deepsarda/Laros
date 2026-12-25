@@ -176,8 +176,8 @@ fn a_for_arm_in_a_branch_of_a_lambdas_if_is_left_to_type_checking() {
         )
     );
     let errors = vec![
-        no_value("for (string x of xs) { log.info(x) }"),
-        needs_else("if (ok) { \"two\" }"),
+        no_value("1 => «for» (string x of xs) { log.info(x) }"),
+        needs_else("2 => «if» (ok) { \"two\" }"),
     ];
     assert_eq!(
         roles("string s = THE_IF"),

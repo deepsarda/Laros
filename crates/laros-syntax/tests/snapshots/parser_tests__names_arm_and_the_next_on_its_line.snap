@@ -70,5 +70,5 @@ SOURCE_FILE@0..69
       R_BRACE@67..68 "}"
   NEWLINE@68..69 "\n"
 === DIAGNOSTICS ===
-S067@51..52 "B": `B => <p>b</p>` starts another arm on this line, and nothing ends the one before it: a line break or a `;` does
+S067@51..64 "B => <p>b</p>": `B => <p>b</p>` starts another arm on this line, and nothing ends the one before it: a line break or a `;` does
     fix: Put `B => <p>b</p>` on a line of its own, or write `;` before it.

@@ -118,12 +118,13 @@ fn a_thin_arrow_at_a_lines_end_or_start_is_the_same_error() {
     assert_none(&wrong, 3);
 }
 
-/// Parameters with mistakes of their own aren't repeated as if they were right.
+/// Parameters with mistakes of their own aren't repeated as if they were right. The arrow has its error on
+/// another line than theirs.
 #[test]
 fn parameters_with_a_mistake_are_left_out_of_the_fix() {
     let input = concat!(
-        "x = l.map((a) -> a * 2)\n",
-        "x = l.reduce(0, (a, b) -> { g(a, b) })\n",
+        "x = l.map((a)\n  -> a * 2)\n",
+        "x = l.reduce(0, (a,\n  b)\n  -> { g(a, b) })\n",
     );
     let no_type = |name: &str, nth: usize| {
         diag(

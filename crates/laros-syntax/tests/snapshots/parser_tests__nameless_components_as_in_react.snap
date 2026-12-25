@@ -2,123 +2,138 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (114 bytes, trailing-lf) ===
-component ({ title, size = 1 }) { <p>a</p> }
-component (label: string) { <p>a</p> }
-component (name) { <p>a</p> }
+=== SOURCE (126 bytes, trailing-lf) ===
+component (
+  { title, size = 1 }
+) { <p>a</p> }
+component (
+  label: string
+) { <p>a</p> }
+component (
+  name
+) { <p>a</p> }
 === OUTPUT ===
-SOURCE_FILE@0..114
-  COMPONENT_DECL@0..44
+SOURCE_FILE@0..126
+  COMPONENT_DECL@0..48
     NAME@0..9 "component"
     WHITESPACE@9..10 " "
-    PARAM_LIST@10..31
+    PARAM_LIST@10..35
       L_PAREN@10..11 "("
-      ERROR@11..30
-        L_BRACE@11..12 "{"
-        WHITESPACE@12..13 " "
-        NAME_DEF@13..18
-          NAME@13..18 "title"
-        COMMA@18..19 ","
-        WHITESPACE@19..20 " "
-        NAME_DEF@20..24
-          NAME@20..24 "size"
-        WHITESPACE@24..25 " "
-        EQ@25..26 "="
-        WHITESPACE@26..27 " "
-        NUMBER@27..28 "1"
-        WHITESPACE@28..29 " "
-        R_BRACE@29..30 "}"
-      R_PAREN@30..31 ")"
-    WHITESPACE@31..32 " "
-    BLOCK@32..44
-      L_BRACE@32..33 "{"
-      WHITESPACE@33..34 " "
-      EXPR_STMT@34..42
-        ELEMENT@34..42
-          START_TAG@34..37
-            LT@34..35 "<"
-            TAG_NAME@35..36 "p"
-            GT@36..37 ">"
-          CONTENT@37..38
-            MARKUP_TEXT@37..38 "a"
-          END_TAG@38..42
-            LT_SLASH@38..40 "</"
-            TAG_NAME@40..41 "p"
-            GT@41..42 ">"
-      WHITESPACE@42..43 " "
-      R_BRACE@43..44 "}"
-  NEWLINE@44..45 "\n"
-  COMPONENT_DECL@45..83
-    NAME@45..54 "component"
-    WHITESPACE@54..55 " "
-    PARAM_LIST@55..70
-      L_PAREN@55..56 "("
-      PARAM@56..69
-        NAME_DEF@56..61
-          NAME@56..61 "label"
-        ERROR@61..62
-          COLON@61..62 ":"
-        WHITESPACE@62..63 " "
-        NAME_TYPE@63..69
-          KW_STRING@63..69 "string"
-      R_PAREN@69..70 ")"
-    WHITESPACE@70..71 " "
-    BLOCK@71..83
-      L_BRACE@71..72 "{"
-      WHITESPACE@72..73 " "
-      EXPR_STMT@73..81
-        ELEMENT@73..81
-          START_TAG@73..76
-            LT@73..74 "<"
-            TAG_NAME@74..75 "p"
-            GT@75..76 ">"
-          CONTENT@76..77
-            MARKUP_TEXT@76..77 "a"
-          END_TAG@77..81
-            LT_SLASH@77..79 "</"
-            TAG_NAME@79..80 "p"
-            GT@80..81 ">"
-      WHITESPACE@81..82 " "
-      R_BRACE@82..83 "}"
-  NEWLINE@83..84 "\n"
-  COMPONENT_DECL@84..113
-    NAME@84..93 "component"
-    WHITESPACE@93..94 " "
-    PARAM_LIST@94..100
-      L_PAREN@94..95 "("
-      PARAM@95..99
-        NAME_DEF@95..99
-          NAME@95..99 "name"
-      R_PAREN@99..100 ")"
-    WHITESPACE@100..101 " "
-    BLOCK@101..113
-      L_BRACE@101..102 "{"
-      WHITESPACE@102..103 " "
-      EXPR_STMT@103..111
-        ELEMENT@103..111
-          START_TAG@103..106
-            LT@103..104 "<"
-            TAG_NAME@104..105 "p"
-            GT@105..106 ">"
-          CONTENT@106..107
-            MARKUP_TEXT@106..107 "a"
-          END_TAG@107..111
-            LT_SLASH@107..109 "</"
-            TAG_NAME@109..110 "p"
-            GT@110..111 ">"
-      WHITESPACE@111..112 " "
-      R_BRACE@112..113 "}"
-  NEWLINE@113..114 "\n"
+      NEWLINE@11..12 "\n"
+      WHITESPACE@12..14 "  "
+      ERROR@14..33
+        L_BRACE@14..15 "{"
+        WHITESPACE@15..16 " "
+        NAME_DEF@16..21
+          NAME@16..21 "title"
+        COMMA@21..22 ","
+        WHITESPACE@22..23 " "
+        NAME_DEF@23..27
+          NAME@23..27 "size"
+        WHITESPACE@27..28 " "
+        EQ@28..29 "="
+        WHITESPACE@29..30 " "
+        NUMBER@30..31 "1"
+        WHITESPACE@31..32 " "
+        R_BRACE@32..33 "}"
+      NEWLINE@33..34 "\n"
+      R_PAREN@34..35 ")"
+    WHITESPACE@35..36 " "
+    BLOCK@36..48
+      L_BRACE@36..37 "{"
+      WHITESPACE@37..38 " "
+      EXPR_STMT@38..46
+        ELEMENT@38..46
+          START_TAG@38..41
+            LT@38..39 "<"
+            TAG_NAME@39..40 "p"
+            GT@40..41 ">"
+          CONTENT@41..42
+            MARKUP_TEXT@41..42 "a"
+          END_TAG@42..46
+            LT_SLASH@42..44 "</"
+            TAG_NAME@44..45 "p"
+            GT@45..46 ">"
+      WHITESPACE@46..47 " "
+      R_BRACE@47..48 "}"
+  NEWLINE@48..49 "\n"
+  COMPONENT_DECL@49..91
+    NAME@49..58 "component"
+    WHITESPACE@58..59 " "
+    PARAM_LIST@59..78
+      L_PAREN@59..60 "("
+      NEWLINE@60..61 "\n"
+      WHITESPACE@61..63 "  "
+      PARAM@63..76
+        NAME_DEF@63..68
+          NAME@63..68 "label"
+        ERROR@68..69
+          COLON@68..69 ":"
+        WHITESPACE@69..70 " "
+        NAME_TYPE@70..76
+          KW_STRING@70..76 "string"
+      NEWLINE@76..77 "\n"
+      R_PAREN@77..78 ")"
+    WHITESPACE@78..79 " "
+    BLOCK@79..91
+      L_BRACE@79..80 "{"
+      WHITESPACE@80..81 " "
+      EXPR_STMT@81..89
+        ELEMENT@81..89
+          START_TAG@81..84
+            LT@81..82 "<"
+            TAG_NAME@82..83 "p"
+            GT@83..84 ">"
+          CONTENT@84..85
+            MARKUP_TEXT@84..85 "a"
+          END_TAG@85..89
+            LT_SLASH@85..87 "</"
+            TAG_NAME@87..88 "p"
+            GT@88..89 ">"
+      WHITESPACE@89..90 " "
+      R_BRACE@90..91 "}"
+  NEWLINE@91..92 "\n"
+  COMPONENT_DECL@92..125
+    NAME@92..101 "component"
+    WHITESPACE@101..102 " "
+    PARAM_LIST@102..112
+      L_PAREN@102..103 "("
+      NEWLINE@103..104 "\n"
+      WHITESPACE@104..106 "  "
+      PARAM@106..110
+        NAME_DEF@106..110
+          NAME@106..110 "name"
+      NEWLINE@110..111 "\n"
+      R_PAREN@111..112 ")"
+    WHITESPACE@112..113 " "
+    BLOCK@113..125
+      L_BRACE@113..114 "{"
+      WHITESPACE@114..115 " "
+      EXPR_STMT@115..123
+        ELEMENT@115..123
+          START_TAG@115..118
+            LT@115..116 "<"
+            TAG_NAME@116..117 "p"
+            GT@117..118 ">"
+          CONTENT@118..119
+            MARKUP_TEXT@118..119 "a"
+          END_TAG@119..123
+            LT_SLASH@119..121 "</"
+            TAG_NAME@121..122 "p"
+            GT@122..123 ">"
+      WHITESPACE@123..124 " "
+      R_BRACE@124..125 "}"
+  NEWLINE@125..126 "\n"
 === DIAGNOSTICS ===
-S020@10..11 "(": expected a name, found `(`
+S020@9..9 "": expected a name, found `(`
     fix: Add a name here.
-S108@11..30 "{ title, size = 1 }": `{ title, size = 1 }` can't stand in for a parameter, which is a type and a name
+S108@14..33 "{ title, size = 1 }": `{ title, size = 1 }` can't stand in for a parameter, which is a type and a name
     fix: Write a parameter for each prop, like `component Card(string title, number size = 1)`.
-S020@55..56 "(": expected a name, found `(`
+S020@58..58 "": expected a name, found `(`
     fix: Add a name here.
-S104@56..69 "label: string": `label: string` is in TypeScript's order: in Laros the type comes first
+S104@63..76 "label: string": `label: string` is in TypeScript's order: in Laros the type comes first
     fix: Write `string label`.
-S020@94..95 "(": expected a name, found `(`
+S020@101..101 "": expected a name, found `(`
     fix: Add a name here.
-S103@95..99 "name": `name` has no type
+S103@106..110 "name": `name` has no type
     fix: Write it before the name, like `string name`.

@@ -164,11 +164,11 @@ fn an_arrow_with_no_value_is_one_error_and_the_declaration_below_it_stays() {
     }
 }
 
-/// The value is read, so a mistake of its own is told too, and the advice for the arrow doesn't
-/// copy it.
+/// The value is read, so a mistake of its own is told too, where it isn't on the arrow's line, and the
+/// advice for the arrow doesn't copy it.
 #[test]
 fn a_mistake_in_the_value_after_an_arrow_is_still_an_error() {
-    let input = "function number g(number a) => a ** 2\nnumber n = 1\n";
+    let input = "function number g(number a) =>\n  a ** 2\nnumber n = 1\n";
     let power = diag(
         Code::S056,
         at(input, "**", 0),
@@ -185,13 +185,13 @@ fn a_mistake_in_the_value_after_an_arrow_is_still_an_error() {
     );
 }
 
-/// The type is missing too, a mistake of its own (`FunctionDecl = "function" ReturnType …`), and
-/// the value tells which one to write.
+/// The type is missing too, a mistake of its own (`FunctionDecl = "function" ReturnType …`) that's told
+/// on the name's line, and the value tells which one to write.
 #[test]
 fn a_function_with_an_arrow_and_no_type_is_told_the_type_of_its_value() {
     for (value, ty) in [("1", "number"), ("\"a\"", "string"), ("true", "boolean")] {
-        let input = format!("function g() => {value}\nnumber n = 1\n");
-        let start = "function g() ".len();
+        let input = format!("function g()\n  => {value}\nnumber n = 1\n");
+        let start = "function g()\n  ".len();
         let no_type = diag(
             Code::S103,
             "function ".len().."function g".len(),

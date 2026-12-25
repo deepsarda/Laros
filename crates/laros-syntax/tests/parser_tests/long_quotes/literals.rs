@@ -86,6 +86,13 @@ pub(super) const ROWS: &[Row] = &[
         "Write it between double quotes, and the code in each ${…} as Laros code.",
     ),
     row(
+        Code::S049,
+        File,
+        "x = «1DIGITSKB»\n",
+        "`QUOTE` isn't a number. Units are case-sensitive, and `KB` isn't one",
+        "Write `1DIGITSkB`.",
+    ),
+    row(
         Code::S051,
         File,
         "x = «0DIGITS»\n",

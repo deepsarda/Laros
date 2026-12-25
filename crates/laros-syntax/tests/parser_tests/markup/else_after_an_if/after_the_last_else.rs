@@ -6,6 +6,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use crate::recovery::behind_the_token_before;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at `written`, the `nth` of `input`: the `else` or `@else` that has nothing to
@@ -72,7 +73,7 @@ fn an_at_else_after_the_last_else_is_one_error_over_it() {
 
 #[test]
 fn each_else_after_the_last_one_is_an_error() {
-    let input = "<div>@if (a) { x } else { y } else { z } else if (b) { w }</div>\n";
+    let input = "<div>@if (a) { x } else { y } else { z }\n  else if (b) { w }</div>\n";
     assert_parse(
         "two_elses_after_the_last_one",
         Entry::Content,
@@ -110,7 +111,7 @@ fn an_else_with_no_braces_after_the_last_one_is_one_error() {
 /// The block is code, checked as any other: a mistake in it is an error of its own.
 #[test]
 fn the_block_of_an_else_after_the_last_one_is_checked() {
-    let input = "<div>@if (a) { x } else { y } else { f(1 +) }</div>\n";
+    let input = "<div>@if (a) { x } else { y } else {\n  f(1 +)\n}</div>\n";
     assert_parse(
         "mistake_in_the_block_of_a_second_else",
         Entry::Content,
@@ -119,8 +120,8 @@ fn the_block_of_an_else_after_the_last_one_is_checked() {
             nothing_to_continue(input, "else", 1),
             diag(
                 Code::S065,
-                at(input, ")", 1),
-                ")",
+                behind_the_token_before(input, ")", 1),
+                "",
                 "a value is missing after `+`",
                 "Write the value, or remove the `+`.",
             ),

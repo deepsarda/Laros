@@ -36,37 +36,37 @@ fn assert_adds_no_second_error(path: &str, text: &str, table: &[Row]) {
 fn a_function_with_an_arrow_is_declared_with_its_parameters() {
     let table: [Row; 6] = [
         (
-            "«const add = (a: number, b: number) =>» a + b",
+            "«const» add = (a: number, b: number) => a + b",
             "const",
             "Write a function, like function number add(number a, number b) { … }.",
             "«add»(1, 2)",
         ),
         (
-            "«let add = async (a: number): Promise<number> =>» { return a }",
+            "«let» add = async (a: number): Promise<number> => { return a }",
             "let",
             "Write a function, like function number add(number a) { … }.",
             "«add»(1)",
         ),
         (
-            "«const first = l =>» l",
+            "«const» first = l => l",
             "const",
             "Write a function, like function … first(… l) { … }.",
             "«first»(1)",
         ),
         (
-            "«const id = ({ id, title }: Todo) =>» id",
+            "«const» id = ({ id, title }: Todo) => id",
             "const",
             "Write a function, like function … id(Todo todo) { … }.",
             "«id»(1)",
         ),
         (
-            "«const keep = <T>(a: T): T =>» a",
+            "«const» keep = <T>(a: T): T => a",
             "const",
             "Write a function, like function T keep<T>(T a) { … }.",
             "«keep»(1)",
         ),
         (
-            "«const add = function (a: number)» { return a }",
+            "«const» add = function (a: number) { return a }",
             "const",
             "Write a function, like function number add(number a) { … }.",
             "«add»(1)",
@@ -121,7 +121,7 @@ fn state_and_the_other_calls_of_react_are_declared_with_their_setters() {
             "log.info(«twice»)",
         ),
         (
-            "«const save = useCallback((a: number) =>» { log.info(a, n) }, [n])",
+            "«const» save = useCallback((a: number) => { log.info(a, n) }, [n])",
             "const",
             "Write a function, like function void save(number a) { … }.",
             "«save»(1)",

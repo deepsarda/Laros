@@ -57,10 +57,17 @@ const PLACES: [(Entry, &str); 4] = [
     ),
 ];
 
-/// The error over `parts` in the parentheses of a loop of `word`.
+/// The error over a loop of `word` that starts at `start`, up to the `parts` in its parentheses.
 fn taken_apart(start: usize, word: &str, parts: &str, fix: &str) -> Diag {
     let message = format!("Laros has no `{word} ({parts} of …)`");
-    diag(Code::S159, start..start + parts.len(), parts, &message, fix)
+    let marked = format!("{word} ({parts}");
+    diag(
+        Code::S159,
+        start..start + marked.len(),
+        &marked,
+        &message,
+        fix,
+    )
 }
 
 #[test]
@@ -79,7 +86,7 @@ fn the_entries_of_a_list_or_a_map_are_one_error_with_the_advice_for_either() {
                 let written = format!("for ({parts} of {of}.entries()) {block}");
                 wrong.extend(differs(place, &written, "g(1)", |start| {
                     let advice = Advice { word: "for", of };
-                    taken_apart(start + "for (".len(), "for", parts, &advice.either())
+                    taken_apart(start, "for", parts, &advice.either())
                 }));
             }
         }
@@ -106,13 +113,14 @@ fn the_entries_of_a_list_or_a_map_shown_in_markup_have_a_key_in_the_advice() {
                 word: "@for",
                 of: "xs",
             };
-            taken_apart(start + "@for (".len(), "@for", parts, &advice.either())
+            taken_apart(start, "@for", parts, &advice.either())
         }));
     }
     assert_none(&wrong, places.len());
 }
 
-/// With no parentheses the error is over the whole header, as for any loop of another language.
+/// With no parentheses the error is over the word and the whole header, as for any loop of another
+/// language.
 #[test]
 fn two_names_with_no_parentheses_are_one_error_over_the_header() {
     let either = |of| Advice { word: "for", of }.either();
@@ -128,14 +136,14 @@ fn two_names_with_no_parentheses_are_one_error_over_the_header() {
     let mut wrong = Vec::new();
     for place in PLACES {
         for (header, fix) in &headers {
-            let written = format!("for {header} {{ g(1) }}");
+            let marked = format!("for {header}");
+            let written = format!("{marked} {{ g(1) }}");
             wrong.extend(differs(place, &written, "g(1)", |start| {
-                let start = start + "for ".len();
                 diag(
                     Code::S159,
-                    start..start + header.len(),
-                    header,
-                    &format!("Laros has no `for {header}`"),
+                    start..start + marked.len(),
+                    &marked,
+                    &format!("Laros has no `{marked}`"),
                     fix,
                 )
             }));
@@ -178,14 +186,14 @@ fn two_names_alone_in_the_parentheses_are_one_error_over_the_header() {
             } else {
                 "<li>x</li>"
             };
-            let written = format!("{word} {header} {{ {block} }}");
+            let marked = format!("{word} {header}");
+            let written = format!("{marked} {{ {block} }}");
             wrong.extend(differs((entry, text), &written, right, |start| {
-                let start = start + word.len() + 1;
                 diag(
                     Code::S159,
-                    start..start + header.len(),
-                    header,
-                    &format!("Laros has no `{word} {header}`"),
+                    start..start + marked.len(),
+                    &marked,
+                    &format!("Laros has no `{marked}`"),
                     &Advice { word, of: "xs" }.either(),
                 )
             }));
@@ -194,10 +202,11 @@ fn two_names_alone_in_the_parentheses_are_one_error_over_the_header() {
     assert_none(&wrong, all);
 }
 
-/// PHP's, whose list comes first, is a `for` that lacks its `(`: the error is there, and its advice
-/// has the loop whole.
+/// PHP's, whose list comes first, is a `for` that lacks its `(`: the error is over the header that goes
+/// in them, from its first word on, and its advice has the loop whole. The `$` of its names is in the
+/// error too.
 #[test]
-fn a_list_before_its_two_names_with_no_parentheses_is_one_error_at_the_list() {
+fn a_list_before_its_two_names_with_no_parentheses_is_one_error_over_the_header() {
     let mut wrong = Vec::new();
     let headers = [
         ("names as i => n", "names", "names"),
@@ -209,10 +218,11 @@ fn a_list_before_its_two_names_with_no_parentheses_is_one_error_at_the_list() {
             let written = format!("for {header} {{ g(1) }}");
             wrong.extend(differs(place, &written, "g(1)", |start| {
                 let start = start + written.find(first).expect("the list");
+                let marked = header.trim_start_matches('$');
                 diag(
                     Code::S020,
-                    start..start + first.len(),
-                    first,
+                    start..start + marked.len(),
+                    marked,
                     &format!("expected `(`, found `{first}`"),
                     &Advice { word: "for", of }.either(),
                 )
@@ -237,15 +247,16 @@ fn the_trees_of_loops_over_pairs() {
     .either();
     let parts = "const [i, x]";
     let over = |header: &str| {
-        let message = format!("Laros has no `for {header}`");
-        diag(Code::S159, at(input, header, 0), header, &message, &fix)
+        let marked = format!("for {header}");
+        let message = format!("Laros has no `{marked}`");
+        diag(Code::S159, at(input, &marked, 0), &marked, &message, &fix)
     };
     assert_parse(
         "loops_over_pairs",
         Entry::Body,
         input,
         &[
-            taken_apart(at(input, parts, 0).start, "for", parts, &fix),
+            taken_apart(0, "for", parts, &fix),
             over("i, x := range xs"),
             over("(a, b) in xs"),
         ],

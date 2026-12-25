@@ -53,5 +53,5 @@ SOURCE_FILE@0..46
       GT@44..45 ">"
   MARKUP_TEXT@45..46 "\n"
 === DIAGNOSTICS ===
-S020@24..25 ")": expected `key`, found `)`
+S020@24..24 "": expected `key`, found `)`
     fix: Add `key` here.

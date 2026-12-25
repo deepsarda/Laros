@@ -36,5 +36,5 @@ SOURCE_FILE@0..20
         R_PAREN@18..19 ")"
   NEWLINE@19..20 "\n"
 === DIAGNOSTICS ===
-S020@12..13 "b": expected `{`, found `b`
+S020@9..9 "": expected `{`, found a line break
     fix: Add `{` here.

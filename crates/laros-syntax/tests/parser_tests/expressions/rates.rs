@@ -88,31 +88,20 @@ fn a_rate_whose_number_is_broken_has_the_numbers_error_alone() {
 /// lacks is missing there" (Compiler → 10. The front end → The parser → Recovery, rule 3).
 #[test]
 fn a_rate_that_ends_with_its_per_is_one_error_for_its_duration() {
-    let no_duration = |place: std::ops::Range<usize>, found: &str| {
-        diag(
+    for (name, input) in [
+        ("rate_that_ends_with_its_per", "r = 10 per\ny = 2\n"),
+        ("rate_with_no_duration_in_a_call", "f(10 per)\ny = 2\n"),
+    ] {
+        let end = at(input, "per", 0).end;
+        let no_duration = diag(
             Code::S065,
-            place,
-            found,
+            end..end,
+            "",
             "a duration is missing after `per`",
             "Write the duration, or remove the `per`.",
-        )
-    };
-    let input = "r = 10 per\ny = 2\n";
-    let end = at(input, "per", 0).end;
-    assert_parse(
-        "rate_that_ends_with_its_per",
-        Entry::Body,
-        input,
-        &[no_duration(end..end, "")],
-    );
-    let input = "f(10 per)\ny = 2\n";
-    let expected = [no_duration(at(input, ")", 0), ")")];
-    assert_parse(
-        "rate_with_no_duration_in_a_call",
-        Entry::Body,
-        input,
-        &expected,
-    );
+        );
+        assert_parse(name, Entry::Body, input, &[no_duration]);
+    }
 }
 
 /// The unit alone is a duration of one, and a number alone has no unit, which could be any.

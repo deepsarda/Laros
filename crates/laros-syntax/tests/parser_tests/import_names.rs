@@ -1,44 +1,33 @@
 //! An import's names that stop short (Language specification → Modules → Imports: `ImportNames
 //! = identifier | "*" "as" identifier | "{" List1(ImportName) "}"` and `ImportName = (
 //! identifier | string_lit ) [ "as" identifier ]`): a `*` with no `as`, and an `as` with no name
-//! after it, are one error each, at what stands where the missing part goes, and the import
+//! after it, are one error each, right behind the token before the missing part, and the import
 //! reads on to its path.
 
 use laros_diagnostics::Code;
 
+use crate::declarations::missing_before;
 use crate::{Entry, assert_parse, at, diag};
 
 #[test]
-fn a_star_with_no_as_is_one_error_at_what_follows_it() {
+fn a_star_with_no_as_is_one_error_behind_the_star() {
     let input = "import * from \"pkg\"\n";
     assert_parse(
         "import_star_with_no_as",
         Entry::File,
         input,
-        &[diag(
-            Code::S020,
-            at(input, "from", 0),
-            "from",
-            "expected `as`, found `from`",
-            "Add `as` here.",
-        )],
+        &[missing_before(input, "`as`", "from", 0)],
     );
 }
 
 #[test]
-fn an_as_with_no_name_after_it_is_one_error_at_what_follows_it() {
+fn an_as_with_no_name_after_it_is_one_error_behind_it() {
     let input = "import { a as } from \"./a\"\n";
     assert_parse(
         "import_as_with_no_name",
         Entry::File,
         input,
-        &[diag(
-            Code::S020,
-            at(input, "}", 0),
-            "}",
-            "expected a name, found `}`",
-            "Add a name here.",
-        )],
+        &[missing_before(input, "a name", "}", 0)],
     );
 }
 

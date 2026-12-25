@@ -2,20 +2,24 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (101 bytes, trailing-lf) ===
-if (a = 1 && b = 2) { c() }
-f(a = 1, b = 2)
-x = Todo { a = 1, b = 2 }
-x = { "a" = 1, "b" = 2 }
+=== SOURCE (109 bytes, trailing-lf) ===
+if (a = 1 &&
+  b = 2) { c() }
+f(a = 1,
+  b = 2)
+x = Todo { a = 1,
+  b = 2 }
+x = { "a" = 1,
+  "b" = 2 }
 z = 1
 === OUTPUT ===
-SOURCE_FILE@0..101
-  IF_STMT@0..27
+SOURCE_FILE@0..109
+  IF_STMT@0..29
     KW_IF@0..2 "if"
     WHITESPACE@2..3 " "
-    CONDITION@3..19
+    CONDITION@3..21
       L_PAREN@3..4 "("
-      BIN_EXPR@4..18
+      BIN_EXPR@4..20
         BIN_EXPR@4..9
           PATH_EXPR@4..5
             NAME@4..5 "a"
@@ -26,150 +30,154 @@ SOURCE_FILE@0..101
             NUMBER@8..9 "1"
         WHITESPACE@9..10 " "
         AMP_AMP@10..12 "&&"
-        WHITESPACE@12..13 " "
-        BIN_EXPR@13..18
-          PATH_EXPR@13..14
-            NAME@13..14 "b"
-          WHITESPACE@14..15 " "
-          EQ_EQ@15..16 "="
+        NEWLINE@12..13 "\n"
+        WHITESPACE@13..15 "  "
+        BIN_EXPR@15..20
+          PATH_EXPR@15..16
+            NAME@15..16 "b"
           WHITESPACE@16..17 " "
-          LITERAL_EXPR@17..18
-            NUMBER@17..18 "2"
-      R_PAREN@18..19 ")"
-    WHITESPACE@19..20 " "
-    BLOCK@20..27
-      L_BRACE@20..21 "{"
-      WHITESPACE@21..22 " "
-      EXPR_STMT@22..25
-        CALL_EXPR@22..25
-          PATH_EXPR@22..23
-            NAME@22..23 "c"
-          ARG_LIST@23..25
-            L_PAREN@23..24 "("
-            R_PAREN@24..25 ")"
-      WHITESPACE@25..26 " "
-      R_BRACE@26..27 "}"
-  NEWLINE@27..28 "\n"
-  EXPR_STMT@28..43
-    CALL_EXPR@28..43
-      PATH_EXPR@28..29
-        NAME@28..29 "f"
-      ARG_LIST@29..43
-        L_PAREN@29..30 "("
-        ARG@30..35
-          NAME_REF@30..31
-            NAME@30..31 "a"
-          WHITESPACE@31..32 " "
-          COLON@32..33 "="
+          EQ_EQ@17..18 "="
+          WHITESPACE@18..19 " "
+          LITERAL_EXPR@19..20
+            NUMBER@19..20 "2"
+      R_PAREN@20..21 ")"
+    WHITESPACE@21..22 " "
+    BLOCK@22..29
+      L_BRACE@22..23 "{"
+      WHITESPACE@23..24 " "
+      EXPR_STMT@24..27
+        CALL_EXPR@24..27
+          PATH_EXPR@24..25
+            NAME@24..25 "c"
+          ARG_LIST@25..27
+            L_PAREN@25..26 "("
+            R_PAREN@26..27 ")"
+      WHITESPACE@27..28 " "
+      R_BRACE@28..29 "}"
+  NEWLINE@29..30 "\n"
+  EXPR_STMT@30..47
+    CALL_EXPR@30..47
+      PATH_EXPR@30..31
+        NAME@30..31 "f"
+      ARG_LIST@31..47
+        L_PAREN@31..32 "("
+        ARG@32..37
+          NAME_REF@32..33
+            NAME@32..33 "a"
           WHITESPACE@33..34 " "
-          LITERAL_EXPR@34..35
-            NUMBER@34..35 "1"
-        COMMA@35..36 ","
-        WHITESPACE@36..37 " "
-        ARG@37..42
-          NAME_REF@37..38
-            NAME@37..38 "b"
-          WHITESPACE@38..39 " "
-          COLON@39..40 "="
-          WHITESPACE@40..41 " "
-          LITERAL_EXPR@41..42
-            NUMBER@41..42 "2"
-        R_PAREN@42..43 ")"
-  NEWLINE@43..44 "\n"
-  ASSIGN_STMT@44..69
-    PATH_EXPR@44..45
-      NAME@44..45 "x"
-    WHITESPACE@45..46 " "
-    EQ@46..47 "="
-    WHITESPACE@47..48 " "
-    RECORD_EXPR@48..69
-      NAME_TYPE@48..52
-        NAME@48..52 "Todo"
-      WHITESPACE@52..53 " "
-      L_BRACE@53..54 "{"
-      WHITESPACE@54..55 " "
-      RECORD_FIELD@55..60
-        NAME_REF@55..56
-          NAME@55..56 "a"
-        WHITESPACE@56..57 " "
-        COLON@57..58 "="
-        WHITESPACE@58..59 " "
-        LITERAL_EXPR@59..60
-          NUMBER@59..60 "1"
-      COMMA@60..61 ","
-      WHITESPACE@61..62 " "
-      RECORD_FIELD@62..67
-        NAME_REF@62..63
-          NAME@62..63 "b"
-        WHITESPACE@63..64 " "
-        COLON@64..65 "="
-        WHITESPACE@65..66 " "
-        LITERAL_EXPR@66..67
-          NUMBER@66..67 "2"
-      WHITESPACE@67..68 " "
-      R_BRACE@68..69 "}"
-  NEWLINE@69..70 "\n"
-  ASSIGN_STMT@70..94
-    PATH_EXPR@70..71
-      NAME@70..71 "x"
-    WHITESPACE@71..72 " "
-    EQ@72..73 "="
-    WHITESPACE@73..74 " "
-    MAP_EXPR@74..94
-      L_BRACE@74..75 "{"
-      WHITESPACE@75..76 " "
-      MAP_ENTRY@76..83
-        STRING_EXPR@76..79
-          STRING_OPEN@76..77 "\""
-          STRING_TEXT@77..78 "a"
-          STRING_CLOSE@78..79 "\""
-        WHITESPACE@79..80 " "
-        COLON@80..81 "="
-        WHITESPACE@81..82 " "
-        LITERAL_EXPR@82..83
-          NUMBER@82..83 "1"
-      COMMA@83..84 ","
-      WHITESPACE@84..85 " "
-      MAP_ENTRY@85..92
-        STRING_EXPR@85..88
-          STRING_OPEN@85..86 "\""
-          STRING_TEXT@86..87 "b"
-          STRING_CLOSE@87..88 "\""
-        WHITESPACE@88..89 " "
-        COLON@89..90 "="
-        WHITESPACE@90..91 " "
-        LITERAL_EXPR@91..92
-          NUMBER@91..92 "2"
-      WHITESPACE@92..93 " "
-      R_BRACE@93..94 "}"
-  NEWLINE@94..95 "\n"
-  ASSIGN_STMT@95..100
-    PATH_EXPR@95..96
-      NAME@95..96 "z"
-    WHITESPACE@96..97 " "
-    EQ@97..98 "="
-    WHITESPACE@98..99 " "
-    LITERAL_EXPR@99..100
-      NUMBER@99..100 "1"
-  NEWLINE@100..101 "\n"
+          COLON@34..35 "="
+          WHITESPACE@35..36 " "
+          LITERAL_EXPR@36..37
+            NUMBER@36..37 "1"
+        COMMA@37..38 ","
+        NEWLINE@38..39 "\n"
+        WHITESPACE@39..41 "  "
+        ARG@41..46
+          NAME_REF@41..42
+            NAME@41..42 "b"
+          WHITESPACE@42..43 " "
+          COLON@43..44 "="
+          WHITESPACE@44..45 " "
+          LITERAL_EXPR@45..46
+            NUMBER@45..46 "2"
+        R_PAREN@46..47 ")"
+  NEWLINE@47..48 "\n"
+  ASSIGN_STMT@48..75
+    PATH_EXPR@48..49
+      NAME@48..49 "x"
+    WHITESPACE@49..50 " "
+    EQ@50..51 "="
+    WHITESPACE@51..52 " "
+    RECORD_EXPR@52..75
+      NAME_TYPE@52..56
+        NAME@52..56 "Todo"
+      WHITESPACE@56..57 " "
+      L_BRACE@57..58 "{"
+      WHITESPACE@58..59 " "
+      RECORD_FIELD@59..64
+        NAME_REF@59..60
+          NAME@59..60 "a"
+        WHITESPACE@60..61 " "
+        COLON@61..62 "="
+        WHITESPACE@62..63 " "
+        LITERAL_EXPR@63..64
+          NUMBER@63..64 "1"
+      COMMA@64..65 ","
+      NEWLINE@65..66 "\n"
+      WHITESPACE@66..68 "  "
+      RECORD_FIELD@68..73
+        NAME_REF@68..69
+          NAME@68..69 "b"
+        WHITESPACE@69..70 " "
+        COLON@70..71 "="
+        WHITESPACE@71..72 " "
+        LITERAL_EXPR@72..73
+          NUMBER@72..73 "2"
+      WHITESPACE@73..74 " "
+      R_BRACE@74..75 "}"
+  NEWLINE@75..76 "\n"
+  ASSIGN_STMT@76..102
+    PATH_EXPR@76..77
+      NAME@76..77 "x"
+    WHITESPACE@77..78 " "
+    EQ@78..79 "="
+    WHITESPACE@79..80 " "
+    MAP_EXPR@80..102
+      L_BRACE@80..81 "{"
+      WHITESPACE@81..82 " "
+      MAP_ENTRY@82..89
+        STRING_EXPR@82..85
+          STRING_OPEN@82..83 "\""
+          STRING_TEXT@83..84 "a"
+          STRING_CLOSE@84..85 "\""
+        WHITESPACE@85..86 " "
+        COLON@86..87 "="
+        WHITESPACE@87..88 " "
+        LITERAL_EXPR@88..89
+          NUMBER@88..89 "1"
+      COMMA@89..90 ","
+      NEWLINE@90..91 "\n"
+      WHITESPACE@91..93 "  "
+      MAP_ENTRY@93..100
+        STRING_EXPR@93..96
+          STRING_OPEN@93..94 "\""
+          STRING_TEXT@94..95 "b"
+          STRING_CLOSE@95..96 "\""
+        WHITESPACE@96..97 " "
+        COLON@97..98 "="
+        WHITESPACE@98..99 " "
+        LITERAL_EXPR@99..100
+          NUMBER@99..100 "2"
+      WHITESPACE@100..101 " "
+      R_BRACE@101..102 "}"
+  NEWLINE@102..103 "\n"
+  ASSIGN_STMT@103..108
+    PATH_EXPR@103..104
+      NAME@103..104 "z"
+    WHITESPACE@104..105 " "
+    EQ@105..106 "="
+    WHITESPACE@106..107 " "
+    LITERAL_EXPR@107..108
+      NUMBER@107..108 "1"
+  NEWLINE@108..109 "\n"
 === DIAGNOSTICS ===
 S173@6..7 "=": `=` gives a variable a value. It doesn't compare
     fix: Write a == 1.
-S173@15..16 "=": `=` gives a variable a value. It doesn't compare
+S173@17..18 "=": `=` gives a variable a value. It doesn't compare
     fix: Write b == 2.
-S173@32..33 "=": a named argument takes `:`, not `=`
+S173@34..35 "=": a named argument takes `:`, not `=`
     fix: Write a: 1.
-S173@39..40 "=": a named argument takes `:`, not `=`
+S173@43..44 "=": a named argument takes `:`, not `=`
     fix: Write b: 2.
-S173@57..58 "=": a field takes `:`, not `=`
+S173@61..62 "=": a field takes `:`, not `=`
     fix: Write a: 1.
     safe: ":"
-S173@64..65 "=": a field takes `:`, not `=`
+S173@70..71 "=": a field takes `:`, not `=`
     fix: Write b: 2.
     safe: ":"
-S173@80..81 "=": a map's entry takes `:`, not `=`
+S173@86..87 "=": a map's entry takes `:`, not `=`
     fix: Write "a": 1.
     safe: ":"
-S173@89..90 "=": a map's entry takes `:`, not `=`
+S173@97..98 "=": a map's entry takes `:`, not `=`
     fix: Write "b": 2.
     safe: ":"

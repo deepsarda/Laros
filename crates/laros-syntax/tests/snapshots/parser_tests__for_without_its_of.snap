@@ -88,7 +88,7 @@ SOURCE_FILE@0..67
         R_PAREN@65..66 ")"
   NEWLINE@66..67 "\n"
 === DIAGNOSTICS ===
-S020@14..15 "l": expected `of`, found `l`
+S020@13..13 "": expected `of`, found `l`
     fix: Add `of` here.
-S020@46..47 "f": expected `of`, found `f`
+S020@45..45 "": expected `of`, found `f`
     fix: Add `of` here.

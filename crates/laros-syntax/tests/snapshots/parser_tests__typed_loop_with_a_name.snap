@@ -22,5 +22,5 @@ SOURCE_FILE@0..13
     NAME_DEF@9..13
       NAME@9..13 "item"
 === DIAGNOSTICS ===
-S103@9..13 "item": `item` has no type
-    fix: Write it before the name, like `string item`.
+S021@8..9 "(": this `(` is never closed
+    fix: Close it with `)`.

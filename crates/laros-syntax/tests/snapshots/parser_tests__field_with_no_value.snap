@@ -44,5 +44,5 @@ SOURCE_FILE@0..27
       NUMBER@25..26 "2"
   NEWLINE@26..27 "\n"
 === DIAGNOSTICS ===
-S020@19..20 "}": expected `:`, found `}`
+S020@17..18 "b": expected `:`, found `}`
     fix: Write `{ a: 1; b: b }` instead.

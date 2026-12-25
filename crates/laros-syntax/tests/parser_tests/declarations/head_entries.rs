@@ -7,6 +7,7 @@
 
 use laros_diagnostics::Code;
 
+use super::missing_before;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn in_a_page(head: &str) -> String {
@@ -79,7 +80,7 @@ fn a_name_and_its_arguments_on_two_lines_are_two_errors() {
 
 #[test]
 fn entries_separated_by_commas_are_each_checked() {
-    let input = in_a_page("head { title, 3, meta(a) }");
+    let input = in_a_page("head { title,\n    3, meta(a) }");
     let checked = assert_parse(
         "head_comma_separated",
         Entry::File,
@@ -90,9 +91,9 @@ fn entries_separated_by_commas_are_each_checked() {
 }
 
 /// What follows a line's call on its line is reported where a field's value that breaks off
-/// is: at the first token the list can't take. The call stays an entry.
+/// is: right behind the call, where the `,` is missing. The call stays an entry.
 #[test]
-fn what_follows_a_lines_call_is_one_error_at_its_first_token() {
+fn what_follows_a_lines_call_is_one_error_behind_the_call() {
     for (name, head, found, nth) in [
         (
             "head_call_then_member",
@@ -112,13 +113,7 @@ fn what_follows_a_lines_call_is_one_error_at_its_first_token() {
             name,
             Entry::File,
             &input,
-            &[diag(
-                Code::S020,
-                at(&input, found, nth),
-                found,
-                &format!("expected `,` or `}}`, found `{found}`"),
-                "Add `,` or `}` here.",
-            )],
+            &[missing_before(&input, "`,` or `}`", found, nth)],
         );
         assert_eq!(
             checked.count(laros_syntax::SyntaxKind::HEAD_ENTRY),
@@ -152,8 +147,8 @@ fn a_broken_value_in_head_is_its_own_error_only() {
         &input,
         &[diag(
             Code::S065,
-            at(&input, "}", 0),
-            "}",
+            at(&input, "+", 0).end..at(&input, "+", 0).end,
+            "",
             "a value is missing after `+`",
             "Write the value, or remove the `+`.",
         )],

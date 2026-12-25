@@ -26,7 +26,7 @@ use crate::parser::parts::{
 use crate::parser::stmt::foreign_call::{
     StartingValue, foreign_value_of, form_of, parse_value_of, value_in_laros_at,
 };
-use crate::parser::stmt::{ValueSite, ends_line, junk, starting_value_example};
+use crate::parser::stmt::{ValueSite, ends_line, starting_value_example};
 use crate::parser::{Checkpoint, CompletedMarker, Parser, decls};
 
 /// A name that's declared, with what TypeScript writes after it, read ahead.
@@ -86,20 +86,6 @@ fn item_after_comma<'a>(p: &mut Parser<'a>, at: usize) -> Option<Item<'a>> {
             SyntaxKind::COMMA | SyntaxKind::SEMI | SyntaxKind::R_BRACE | SyntaxKind::EOF
         );
     is_item.then_some(next)
-}
-
-/// Whether the declaration at the cursor, in Laros's order, has several names: `number a = 1, b`.
-pub(crate) fn declares_several(p: &mut Parser<'_>) -> bool {
-    if junk::at_text_line(p) && !at_type_of_file(p) {
-        return false;
-    }
-    let ty = usize::from(p.at(SyntaxKind::KW_MUT));
-    let Some(name) = p.scan_type_lookahead(ty) else {
-        return false;
-    };
-    let at = p.nth_offset(name);
-    let first = item_at(p, at);
-    first.and_then(|first| item_after(p, first)).is_some()
 }
 
 /// Whether the cursor stands straight in an `@{ }`.

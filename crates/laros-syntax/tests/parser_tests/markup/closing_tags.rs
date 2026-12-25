@@ -97,7 +97,7 @@ fn an_empty_closing_tag_with_nothing_left_to_close_is_only_to_be_removed() {
 /// The first closes the `<b>`, as an empty one does, and only the second is left with nothing.
 #[test]
 fn a_second_empty_closing_tag_is_an_error_of_its_own() {
-    let input = "<p><b>a</></></p>\n";
+    let input = "<p><b>a</>\n</></p>\n";
     assert_parse(
         "second_nameless_closing_tag",
         Entry::Content,

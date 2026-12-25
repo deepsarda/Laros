@@ -9,6 +9,7 @@ use super::equals_signs_after_a_value::Meant::{
     Argument, Comparison, Field, LoneField, MapEntry, Value,
 };
 use super::equals_signs_after_a_value::{Meant, PLACES, no_assignment, repaired, sides};
+use super::missing;
 use crate::around::{assert_none, differs};
 use crate::statements::declarations_in_a_condition::no_declaration;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -209,19 +210,13 @@ fn a_colon_equals_in_braces_that_hold_fields_is_told_to_write_a_colon() {
 /// statement has its own.
 #[test]
 fn a_colon_equals_in_the_block_after_an_unclosed_condition_declares_its_variable() {
-    let input = "if (f( { y := 2 }\nz = 1\n";
+    let input = "if (f( {\n  y := 2 }\nz = 1\n";
     assert_parse(
         "colon_equals_after_an_unclosed_condition",
         Entry::Body,
         input,
         &[
-            diag(
-                Code::S020,
-                at(input, "{", 0),
-                "{",
-                "expected `)`, found `{`",
-                "Add `)` here.",
-            ),
+            missing(at(input, "f(", 0).end, "`)`", "`{`"),
             diag(
                 Code::S149,
                 at(input, ":=", 0),
@@ -306,10 +301,10 @@ fn a_chain_with_a_colon_equals_is_one_error_at_its_last_sign() {
 #[test]
 fn a_colon_equals_beside_another_mistake_is_still_an_error() {
     let input = concat!(
-        "x = (y := (a := 1))\n",
+        "x = (y :=\n  (a := 1))\n",
         "if (y := b = 1) { g() }\n",
-        "x = c ? y := 1 : 2\n",
-        "x = y := (d) => b\n",
+        "x = c ?\n  y := 1 : 2\n",
+        "x = y :=\n  (d) => b\n",
         "x = { e: 1, c && y := 2 }\n",
         "x = (a.b\n  .c := 2)\n",
         "z = 1\n",
@@ -322,10 +317,10 @@ fn a_colon_equals_beside_another_mistake_is_still_an_error() {
         Entry::Body,
         input,
         &[
-            with_no_type("y := (a"),
+            with_no_type("y :=\n  (a"),
             no_colon_equals(Value, start("a := 1"), "a", "1"),
+            // Its text holds the assignment, so it stands for the error of that too.
             no_declaration(start("y := b"), "y := b = 1", "y"),
-            no_assignment(Value, start("b = 1"), "b", "=", "1"),
             diag(
                 Code::S059,
                 at(input, "?", 0),
@@ -334,7 +329,7 @@ fn a_colon_equals_beside_another_mistake_is_still_an_error() {
                 "Write if (c) … else 2.",
             ),
             no_colon_equals(Value, start("y := 1 :"), "y", "1"),
-            with_no_type("y := (d"),
+            with_no_type("y :=\n  (d"),
             diag(
                 Code::S103,
                 at(input, "(d", 0).start + 1..at(input, "(d", 0).end,
@@ -357,24 +352,22 @@ fn a_colon_equals_beside_another_mistake_is_still_an_error() {
 #[test]
 fn a_value_missing_after_a_colon_equals_names_the_colon_equals() {
     let mut wrong = Vec::new();
-    // What stands where the value goes is the error's place, and nothing at a line's end.
     let texts = [
-        ("x = (y :=)\nz = 1\n", ")"),
-        ("x = [y :=]\nz = 1\n", "]"),
-        ("x = l[y :=]\nz = 1\n", "]"),
-        ("if (y :=) { g() }\nz = 1\n", ")"),
-        ("x = (f() :=)\nz = 1\n", ")"),
-        ("x = y :=\nz = 1\n", ""),
-        ("x = y = a :=\nz = 1\n", ""),
-        ("number x = y :=\nz = 1\n", ""),
-        ("return y :=\nz = 1\n", ""),
+        "x = (y :=)\nz = 1\n",
+        "x = [y :=]\nz = 1\n",
+        "x = l[y :=]\nz = 1\n",
+        "x = (f() :=)\nz = 1\n",
+        "x = y :=\nz = 1\n",
+        "x = y = a :=\nz = 1\n",
+        "number x = y :=\nz = 1\n",
+        "return y :=\nz = 1\n",
     ];
-    for (input, found) in texts {
+    for input in texts {
         let end = at(input, ":=", 0).end;
         let expected = diag(
             Code::S065,
-            end..end + found.len(),
-            found,
+            end..end,
+            "",
             "a value is missing after `:=`",
             "Write the value, or remove the `:=`.",
         );
@@ -384,4 +377,15 @@ fn a_value_missing_after_a_colon_equals_names_the_colon_equals() {
         }
     }
     assert_none(&wrong, texts.len());
+
+    // In a condition it declares a variable, so the `:=` itself comes first on the line.
+    let input = "if (y :=) { g() }\nz = 1\n";
+    let no_sign = diag(
+        Code::S149,
+        at(input, ":=", 0),
+        ":=",
+        "Laros has no `:=`",
+        "Write a type, like … y.",
+    );
+    assert_eq!(check(Entry::Body, input).diags, [no_sign]);
 }

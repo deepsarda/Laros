@@ -8,6 +8,7 @@ use laros_syntax::SyntaxKind;
 
 use super::SKIPPED_TAGS;
 use crate::reads_as::without_trivia;
+use crate::recovery::behind_the_token_before;
 use crate::{Entry, assert_parse, at, check, diag};
 
 /// The reserved keywords (Language specification → Lexical structure → Keywords).
@@ -260,8 +261,8 @@ fn a_tag_named_after_a_word_right_after_another_tag_is_a_second_statement() {
         input,
         &[diag(
             Code::S067,
-            at(input, "<", 2),
-            "<",
+            at(input, "<is-land>B</is-land>", 0),
+            "<is-land>B</is-land>",
             "`<is-land>B</is-land>` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does",
             "Put `<is-land>B</is-land>` on a line of its own, or write `;` before it.",
         )],
@@ -318,8 +319,8 @@ fn a_cast_to_a_types_word_is_no_tag_and_stays_one_error() {
     ] {
         let expected = diag(
             Code::S065,
-            at(input, "<", 0),
-            "<",
+            behind_the_token_before(input, "<", 0),
+            "",
             "a value is missing after `=`",
             "Write the value, or remove the `=`.",
         );

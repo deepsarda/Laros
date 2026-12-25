@@ -7,6 +7,7 @@
 use laros_diagnostics::Code;
 
 use super::left_open;
+use crate::recovery::assert_the_first_is_shown;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error of a string that no quote closes on its line.
@@ -105,40 +106,40 @@ one_open_string! {
     );
 }
 
-/// Here the line ends with the file. The string is still the one error, and each bracket and element
-/// opened on its line ends there with none of its own.
+/// Here the line ends with the file. The string is still the one error, and comes before the hole in it.
+/// Each bracket and element opened on its line ends there with none of its own.
 #[test]
 fn a_string_left_open_in_a_catch_at_the_end_of_the_file_is_one_error() {
     let quote = "component A() { <Boundary>@catch(\"";
     let second_name = "component A() { <Boundary>@catch (err, \"";
     let quote_and_hole = "component A() { <Boundary>@catch(\"${";
-    for (name, input, error) in [
-        ("the_first", quote, open_string(quote)),
-        ("the_second", second_name, open_string(second_name)),
+    for (name, input, errors) in [
+        ("the_first", quote, vec![open_string(quote)]),
+        ("the_second", second_name, vec![open_string(second_name)]),
         (
             "the_first_with_a_hole",
             quote_and_hole,
-            open_hole(quote_and_hole),
+            vec![open_string(quote_and_hole), open_hole(quote_and_hole)],
         ),
     ] {
-        assert_parse(
+        assert_the_first_is_shown(
             &format!("a_quote_for_a_catchs_names_at_the_files_end_{name}"),
             Entry::File,
             input,
-            &[error],
+            &errors,
         );
     }
 }
 
-/// The hole is what its line cuts off, so the error is at the hole and not at the quote too.
+/// Its line cuts off both, and shows the first of them.
 #[test]
-fn a_string_with_a_hole_left_open_in_a_catch_is_one_error_at_the_hole() {
+fn a_string_with_a_hole_left_open_in_a_catch_is_one_error_at_the_string() {
     let input = in_a_catch("\"${");
-    assert_parse(
+    assert_the_first_is_shown(
         "a_quote_and_a_hole_after_a_catchs_parenthesis",
         Entry::File,
         &input,
-        &[open_hole(&input)],
+        &[open_string(&input), open_hole(&input)],
     );
 }
 
@@ -221,8 +222,8 @@ fn a_stray_character_after_a_catchs_names_is_one_error_and_its_block_stays() {
     }
 }
 
-/// With no string on its line, the parenthesis and the boundary are what's left open, one error
-/// each: nothing swallowed their closers.
+/// With no string on its line, the boundary and the parenthesis are what's left open: nothing
+/// swallowed their closers. Both are on one line, which shows the first.
 #[test]
 fn a_catch_cut_off_in_its_names_leaves_its_parenthesis_and_its_boundary_open() {
     for (name, names) in [
@@ -231,7 +232,7 @@ fn a_catch_cut_off_in_its_names_leaves_its_parenthesis_and_its_boundary_open() {
     ] {
         let input = in_a_catch(names);
         let expected = [boundary_left_open(&input), left_open(&input, "(", 1, "`)`")];
-        assert_parse(name, Entry::File, &input, &expected);
+        assert_the_first_is_shown(name, Entry::File, &input, &expected);
     }
 }
 

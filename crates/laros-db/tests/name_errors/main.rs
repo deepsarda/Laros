@@ -104,7 +104,7 @@ mod words_of_laros_called_as_functions;
 use std::ops::Range;
 
 use laros_base::FilePath;
-use laros_db::{DbLocate, LarosDb, front_end_diagnostics};
+use laros_db::{DbLocate, LarosDb, front_end_diagnostics, shown_diagnostics};
 use laros_diagnostics::{Anchor, Arg, Change, Code, Diagnostic, Locate, Place, words};
 
 /// An error a marked project expects at one of its marks.
@@ -336,7 +336,9 @@ fn project<'p>(files: &[(&'p str, &str)]) -> (LarosDb, Vec<Mark<'p>>) {
     (db, marks)
 }
 
-/// The errors of the project `files`, which `db` holds.
+/// The errors of the project `files`, which `db` holds: each one about a name, and the syntax errors that
+/// people see. They see [one for a line](shown_diagnostics), but what's tested here is which names are
+/// found, and a line may look up several, or have another mistake beside them.
 fn errors_of(db: &LarosDb, files: &[(&str, &str)]) -> Vec<Line> {
     let mut found: Vec<Line> = Vec::new();
     for &(path, _) in files {
@@ -344,8 +346,11 @@ fn errors_of(db: &LarosDb, files: &[(&str, &str)]) -> Vec<Line> {
         let Some(file) = db.laros_file(&fp(path)) else {
             continue;
         };
-        let mut of_file: Vec<Line> = front_end_diagnostics(db, file)
+        let (all, shown) = (front_end_diagnostics(db, file), shown_diagnostics(db, file));
+        let is_name_error = |d: &Diagnostic| !d.repeats && !d.code.as_str().starts_with('S');
+        let mut of_file: Vec<Line> = all
             .iter()
+            .filter(|&d| is_name_error(d) || shown.contains(d))
             .map(|d| line_of(db, d))
             .collect();
         // What order the stages report in is tested with the queries; here an error is known by

@@ -93,19 +93,25 @@ fn a_used_count_whose_variable_stands_there_once_more_is_told_no_place() {
     assert_none(&wrong, READ_AGAIN.len() * VALUES.len() * 4);
 }
 
-/// Each count is the other one's second reading.
+/// Each count is the other one's second reading. It has its error on a line of its own.
 #[test]
 fn two_counts_of_one_variable_in_a_statement_are_each_told_no_place() {
     for (input, first, second) in [
         ("first = i++ + i++\nclose()\n", "++", "++"),
+        ("first = i++ +\n  i++\nclose()\n", "++", "++"),
         ("g(i--, i++)\nclose()\n", "--", "++"),
+        ("g(i--,\n  i++)\nclose()\n", "--", "++"),
         ("return g(i++, i--)\n", "++", "--"),
+        ("return g(i++,\n  i--)\n", "++", "--"),
     ] {
         let nth = usize::from(first == second);
-        let expected = [
+        let mut expected = vec![
             count_error(at(input, first, 0).start, first, &no_place(first, "i")),
             count_error(at(input, second, nth).start, second, &no_place(second, "i")),
         ];
+        if !input.contains("\n  ") {
+            expected.truncate(1);
+        }
         assert_eq!(check(Entry::Body, input).diags, expected, "{input:?}");
     }
 }
@@ -157,11 +163,13 @@ fn a_used_count_of_a_member_beside_what_it_is_a_member_of_is_told_no_place() {
     );
 }
 
-/// The ternary's own advice shows `…` for the count, which keeps its own error. With `i` at 1 and `n` at
-/// 2, `return i < n ? xs[i++] : null` gives `xs[1]`: with `i += 1` above it, it would give `null`.
+/// The ternary's own advice shows `…` for the count, which keeps its own error on a line of its own, below
+/// the `§`. With `i` at 1 and `n` at 2, `return i < n ? xs[i++] : null` gives `xs[1]`: with `i += 1` above
+/// it, it would give `null`.
 #[test]
 fn a_count_in_a_ternarys_value_is_told_no_place() {
-    let row = |statement: &str, choice: &str, op: &str, value: &str| {
+    let row_with = |line_break: &str, statement: &str, choice: &str, op: &str, value: &str| {
+        let statement = statement.replace('§', line_break);
         let input = format!("{statement}\nclose()\n");
         let ternary = diag(
             Code::S059,
@@ -172,61 +180,72 @@ fn a_count_in_a_ternarys_value_is_told_no_place() {
         );
         let count = count_error(at(&input, op, 0).start, op, &no_place(op, value));
         let found = check(Entry::Body, &input).diags;
-        let expected: [Diag; 2] = [ternary, count];
+        let mut expected: Vec<Diag> = vec![ternary, count];
+        if line_break.is_empty() {
+            expected.truncate(1);
+        }
         (found != expected).then(|| format!("{input:?}\n  {found:?}"))
+    };
+    let row = |statement: &str, choice: &str, op: &str, value: &str| {
+        ["", "\n  "].map(|line_break| row_with(line_break, statement, choice, op, value))
     };
     let wrong: Vec<_> = [
         row(
-            "return i < n ? xs[i++] : null",
+            "return i < n ? §xs[i++] : null",
             "if (i < n) … else null",
             "++",
             "i",
         ),
         row(
-            "first = i < n ? xs[i++] : null",
+            "first = i < n ? §xs[i++] : null",
             "if (i < n) … else null",
             "++",
             "i",
         ),
         row(
-            "first = open ? count++ : 0",
+            "first = open ? §count++ : 0",
             "if (open) … else 0",
             "++",
             "count",
         ),
         row(
-            "first = open ? --count : 0",
+            "first = open ? §--count : 0",
             "if (open) … else 0",
             "--",
             "count",
         ),
         row(
-            "first = open ? 0 : count--",
+            "first = open ? 0 : §count--",
             "if (open) 0 else …",
             "--",
             "count",
         ),
         row(
-            "first = next() ? count++ : 0",
+            "first = next() ? §count++ : 0",
             "if (next()) … else 0",
             "++",
             "count",
         ),
         row(
-            "first = first > 0 ? count++ : 0",
+            "first = first > 0 ? §count++ : 0",
             "if (first > 0) … else 0",
             "++",
             "count",
         ),
-        row("g(open ? count++ : 0)", "if (open) … else 0", "++", "count"),
         row(
-            "raise Late(open ? count++ : 0)",
+            "g(open ? §count++ : 0)",
             "if (open) … else 0",
             "++",
             "count",
         ),
         row(
-            "first = open ? 0 : ready ? count++ : 1",
+            "raise Late(open ? §count++ : 0)",
+            "if (open) … else 0",
+            "++",
+            "count",
+        ),
+        row(
+            "first = open ? 0 : ready ? §count++ : 1",
             "if (open) 0 else if (ready) … else 1",
             "++",
             "count",
@@ -234,6 +253,7 @@ fn a_count_in_a_ternarys_value_is_told_no_place() {
     ]
     .into_iter()
     .flatten()
+    .flatten()
     .collect();
-    assert_none(&wrong, 10);
+    assert_none(&wrong, 20);
 }

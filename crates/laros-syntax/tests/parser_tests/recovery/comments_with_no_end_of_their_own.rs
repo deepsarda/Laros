@@ -7,6 +7,7 @@
 
 use laros_diagnostics::Code;
 
+use super::mistakes;
 use crate::around::{around, assert_none, differs};
 use crate::reads_as::without_trivia;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -67,9 +68,9 @@ fn a_slash_star_never_closed_in_a_tag_is_one_error_with_no_edit_and_the_tag_read
     assert_none(&wrong, TAGS.len() * comments.len());
 }
 
-/// A `/*` ends the one before it, so each is an error of its own.
+/// A `/*` ends the one before it, so each is a mistake of its own, and their line shows the first.
 #[test]
-fn two_slash_stars_never_closed_in_a_tag_are_two_errors_with_no_edit() {
+fn of_two_slash_stars_never_closed_in_a_tag_the_first_is_shown_with_no_edit() {
     let mut wrong = Vec::new();
     for (entry, tag) in TAGS {
         let start = tag.find('§').expect("a place for the comments");
@@ -86,7 +87,7 @@ fn two_slash_stars_never_closed_in_a_tag_are_two_errors_with_no_edit() {
         ];
         let same = around(&checked.root(), &(start..start + written.len()))
             == around(&meant.root(), &(start..start + right.len()));
-        if checked.diags != expected || !same {
+        if mistakes(&checked) != expected || checked.diags != expected[..1] || !same {
             wrong.push(format!(
                 "{input:?}, same tree: {same}\n  {:?}",
                 checked.diags
@@ -96,7 +97,8 @@ fn two_slash_stars_never_closed_in_a_tag_are_two_errors_with_no_edit() {
     assert_none(&wrong, TAGS.len());
 }
 
-/// The edit of the closed one writes a `<!--` there, which ends the open one as the `/*` did.
+/// Both are on one line, which shows the first. The edit of the closed one writes a `<!--` there, which
+/// ends the open one as the `/*` did.
 #[test]
 fn a_slash_star_never_closed_before_a_closed_comment_leaves_that_ones_edit_safe() {
     let right = "<!-- c -->";
@@ -113,7 +115,8 @@ fn a_slash_star_never_closed_before_a_closed_comment_leaves_that_ones_edit_safe(
             &format!("<p <!-- b --> {right} class=\"a\">x</p>\n<i>w</i>\n"),
         );
         assert_eq!(meant.diags, []);
-        assert_eq!(checked.diags, expected, "{input:?}");
+        assert_eq!(mistakes(&checked), expected, "{input:?}");
+        assert_eq!(checked.diags, expected[..1], "{input:?}");
         assert_eq!(
             without_trivia(&checked.root()),
             without_trivia(&meant.root()),

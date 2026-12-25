@@ -260,22 +260,24 @@ fn report(p: &mut Parser<'_>, sign: Sign, runs: Runs, braces: TextRange, from: C
         }
         // Its error is the operator's own.
         Sign::Step => {}
-        Sign::AfterCall(found) | Sign::Word(found) => {
-            // One that's wrong as a statement too says so first. Wrong quotes the advice writes right.
-            let is_word = matches!(sign, Sign::Word(_));
-            if is_word && p.found_mistake_since(from) && !has_only(p, from, Code::S006) {
-                return;
-            }
-            let expected = if is_word {
-                note(NoteId::AMapEntry)
-            } else {
-                token(":")
+        Sign::AfterCall { .. } | Sign::Word(_) => {
+            let (expected, found, place) = match sign {
+                Sign::AfterCall { end, next } => (token(":"), next, range_usize(end, end)),
+                Sign::Word(word) => {
+                    // One that's wrong as a statement too says so first. Wrong quotes the advice writes
+                    // right.
+                    if p.found_mistake_since(from) && !has_only(p, from, Code::S006) {
+                        return;
+                    }
+                    (note(NoteId::AMapEntry), word, word)
+                }
+                _ => return,
             };
             let write = code
                 .as_deref()
                 .map_or_else(|| note(NoteId::WriteWithoutTheBraces), write_instead);
             let quoted = quoted(p.quote(found));
-            p.error_at(Code::S020, found, [expected, quoted, write]);
+            p.error_said_at(Code::S020, found, place, [expected, quoted, write]);
         }
     }
 }

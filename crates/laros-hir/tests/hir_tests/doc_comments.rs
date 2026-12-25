@@ -8,7 +8,7 @@ use laros_diagnostics::Code;
 use laros_hir::{ItemName, docs_for_item, lower_item_tree};
 use laros_syntax::parse_file;
 
-use crate::fp;
+use crate::{fp, shown_codes};
 
 /// The codes of the syntax errors of `src`, and each declaration's name with its documentation:
 /// a file's declarations in written order, an `impl`'s functions after it.
@@ -28,7 +28,7 @@ fn documented(src: &str) -> (Vec<Code>, Vec<(String, Option<String>)>) {
             (name, docs_for_item(&parsed.syntax(), &ptr))
         })
         .collect();
-    (parsed.errors().iter().map(|d| d.code).collect(), docs)
+    (shown_codes(&parsed), docs)
 }
 
 /// Asserts that `src` has no syntax error, and its declarations' documentation.

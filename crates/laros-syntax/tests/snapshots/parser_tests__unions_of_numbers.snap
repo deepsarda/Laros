@@ -2,13 +2,14 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (66 bytes, trailing-lf) ===
-union Size = 1 | 2
+=== SOURCE (68 bytes, trailing-lf) ===
+union Size = 1
+  | 2
 union Half = 1.5 | Whole
 record R { string s }
 === OUTPUT ===
-SOURCE_FILE@0..66
-  UNION_DECL@0..18
+SOURCE_FILE@0..68
+  UNION_DECL@0..20
     NAME@0..5 "union"
     WHITESPACE@5..6 " "
     NAME_DEF@6..10
@@ -19,52 +20,53 @@ SOURCE_FILE@0..66
     UNION_MEMBER@13..14
       ERROR@13..14
         NUMBER@13..14 "1"
-    WHITESPACE@14..15 " "
-    PIPE@15..16 "|"
-    WHITESPACE@16..17 " "
-    UNION_MEMBER@17..18
-      ERROR@17..18
-        NUMBER@17..18 "2"
-  NEWLINE@18..19 "\n"
-  UNION_DECL@19..43
-    NAME@19..24 "union"
-    WHITESPACE@24..25 " "
-    NAME_DEF@25..29
-      NAME@25..29 "Half"
-    WHITESPACE@29..30 " "
-    EQ@30..31 "="
+    NEWLINE@14..15 "\n"
+    WHITESPACE@15..17 "  "
+    PIPE@17..18 "|"
+    WHITESPACE@18..19 " "
+    UNION_MEMBER@19..20
+      ERROR@19..20
+        NUMBER@19..20 "2"
+  NEWLINE@20..21 "\n"
+  UNION_DECL@21..45
+    NAME@21..26 "union"
+    WHITESPACE@26..27 " "
+    NAME_DEF@27..31
+      NAME@27..31 "Half"
     WHITESPACE@31..32 " "
-    UNION_MEMBER@32..35
-      ERROR@32..35
-        NUMBER@32..35 "1.5"
-    WHITESPACE@35..36 " "
-    PIPE@36..37 "|"
+    EQ@32..33 "="
+    WHITESPACE@33..34 " "
+    UNION_MEMBER@34..37
+      ERROR@34..37
+        NUMBER@34..37 "1.5"
     WHITESPACE@37..38 " "
-    UNION_MEMBER@38..43
-      NAME_DEF@38..43
-        NAME@38..43 "Whole"
-  NEWLINE@43..44 "\n"
-  RECORD_DECL@44..65
-    NAME@44..50 "record"
-    WHITESPACE@50..51 " "
-    NAME_DEF@51..52
-      NAME@51..52 "R"
+    PIPE@38..39 "|"
+    WHITESPACE@39..40 " "
+    UNION_MEMBER@40..45
+      NAME_DEF@40..45
+        NAME@40..45 "Whole"
+  NEWLINE@45..46 "\n"
+  RECORD_DECL@46..67
+    NAME@46..52 "record"
     WHITESPACE@52..53 " "
-    L_BRACE@53..54 "{"
+    NAME_DEF@53..54
+      NAME@53..54 "R"
     WHITESPACE@54..55 " "
-    FIELD_DECL@55..63
-      NAME_TYPE@55..61
-        KW_STRING@55..61 "string"
-      WHITESPACE@61..62 " "
-      NAME_DEF@62..63
-        NAME@62..63 "s"
-    WHITESPACE@63..64 " "
-    R_BRACE@64..65 "}"
-  NEWLINE@65..66 "\n"
+    L_BRACE@55..56 "{"
+    WHITESPACE@56..57 " "
+    FIELD_DECL@57..65
+      NAME_TYPE@57..63
+        KW_STRING@57..63 "string"
+      WHITESPACE@63..64 " "
+      NAME_DEF@64..65
+        NAME@64..65 "s"
+    WHITESPACE@65..66 " "
+    R_BRACE@66..67 "}"
+  NEWLINE@67..68 "\n"
 === DIAGNOSTICS ===
 S107@13..14 "1": `1` isn't a name: a name can't start with a digit
     fix: Write a name that starts with a letter.
-S107@17..18 "2": `2` isn't a name: a name can't start with a digit
+S107@19..20 "2": `2` isn't a name: a name can't start with a digit
     fix: Write a name that starts with a letter.
-S107@32..35 "1.5": `1.5` isn't a name: a name can't start with a digit
+S107@34..37 "1.5": `1.5` isn't a name: a name can't start with a digit
     fix: Write a name that starts with a letter.

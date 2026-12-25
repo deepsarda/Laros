@@ -42,5 +42,5 @@ SOURCE_FILE@0..46
       STRING_CLOSE@44..45 "\""
   NEWLINE@45..46 "\n"
 === DIAGNOSTICS ===
-S065@22..23 "*": a value is missing after `+`
+S065@22..22 "": a value is missing after `+`
     fix: Write the value, or remove the `+`.

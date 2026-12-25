@@ -243,7 +243,7 @@ fn assert_the_same_numbers(counts: &Counts<'_>, blocks: &[&[Line]]) {
             let input = format!("for ({header}) {{\n  {}\n}}\ny = 2\n", lines.join("\n  "));
             let diags = check(Entry::Body, &input).diags;
             let right = match &diags[..] {
-                [one] if one.code == Code::S159 && one.text == header => {
+                [one] if one.code == Code::S159 && one.text == format!("for ({header})") => {
                     advised(&one.fix, block) == Some(written.run(block))
                 }
                 _ => false,

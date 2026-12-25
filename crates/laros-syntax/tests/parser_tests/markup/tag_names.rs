@@ -109,7 +109,7 @@ one_fragment! {
 
 #[test]
 fn a_fragment_in_a_fragment_is_an_error_of_its_own() {
-    let input = "<><>a</> b</>\n";
+    let input = "<>\n  <>a</> b</>\n";
     assert_parse(
         "fragment_in_a_fragment",
         Entry::Content,

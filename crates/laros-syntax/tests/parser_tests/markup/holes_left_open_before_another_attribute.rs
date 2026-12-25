@@ -9,6 +9,7 @@ use laros_syntax::SyntaxKind;
 
 use super::left_open;
 use crate::around::{around, assert_none, differs};
+use crate::recovery::{mistakes, one_for_each_line};
 use crate::{Diag, Entry, check};
 
 const CLOSER: &str = "`}` where its code ends";
@@ -234,13 +235,18 @@ fn a_hole_left_open_in_content_before_what_looks_like_an_attribute_is_one_error(
     assert_none(&wrong, texts.len() * codes.len());
 }
 
-/// Each lacks a `}` of its own.
+/// Each lacks a `}` of its own. A line shows the first of its holes.
 #[test]
-fn holes_left_open_one_after_another_are_one_error_each() {
+fn holes_left_open_one_after_another_are_a_mistake_each() {
     for (input, holes) in [
         ("<Card title=@{t body=@{b />\n<i>z</i>\n", 2),
         ("<Card title=@{t body=@{b>x</Card>\n<i>z</i>\n", 2),
         ("<Card title=@{f(t) body=@{b.c foot=@{d />\n<i>z</i>\n", 3),
+        ("<Card title=@{t\n  body=@{b />\n<i>z</i>\n", 2),
+        (
+            "<Card title=@{f(t)\n  body=@{b.c foot=@{d />\n<i>z</i>\n",
+            3,
+        ),
         ("<Card\n  title=@{t\n  body=@{b\n/>\n<i>z</i>\n", 2),
         ("<Card title=@{ body=@{ />\n<i>z</i>\n", 2),
     ] {
@@ -248,7 +254,9 @@ fn holes_left_open_one_after_another_are_one_error_each() {
             .map(|nth| left_open(input, "@{", nth, CLOSER))
             .collect();
         let checked = check(Entry::Content, input);
-        assert_eq!(checked.diags, expected, "{input:?}");
+        assert_eq!(mistakes(&checked), expected, "{input:?}");
+        let shown = one_for_each_line(input, expected);
+        assert_eq!(checked.diags, shown, "{input:?}");
         assert_eq!(checked.count(SyntaxKind::TAG_ATTRIBUTE), holes, "{input:?}");
         assert_eq!(checked.count(SyntaxKind::ELEMENT), 2, "{input:?}");
     }

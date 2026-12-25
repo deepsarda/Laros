@@ -36,5 +36,5 @@ SOURCE_FILE@0..33
       R_BRACE@31..32 "}"
   NEWLINE@32..33 "\n"
 === DIAGNOSTICS ===
-S020@22..24 "=>": expected a member name, found `=>`
+S020@21..21 "": expected a member name, found `=>`
     fix: Add a member name here.

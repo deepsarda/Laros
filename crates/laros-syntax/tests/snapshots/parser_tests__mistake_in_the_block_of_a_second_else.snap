@@ -2,16 +2,18 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (52 bytes, trailing-lf) ===
-<div>@if (a) { x } else { y } else { f(1 +) }</div>
+=== SOURCE (54 bytes, trailing-lf) ===
+<div>@if (a) { x } else { y } else {
+  f(1 +)
+}</div>
 === OUTPUT ===
-SOURCE_FILE@0..52
-  ELEMENT@0..51
+SOURCE_FILE@0..54
+  ELEMENT@0..53
     START_TAG@0..5
       LT@0..1 "<"
       TAG_NAME@1..4 "div"
       GT@4..5 ">"
-    CONTENT@5..45
+    CONTENT@5..47
       MARKUP_IF@5..29
         AT_IF@5..8 "@if"
         WHITESPACE@8..9 " "
@@ -42,34 +44,35 @@ SOURCE_FILE@0..52
             WHITESPACE@27..28 " "
             R_BRACE@28..29 "}"
       WHITESPACE@29..30 " "
-      ERROR@30..45
+      ERROR@30..47
         KW_ELSE@30..34 "else"
         WHITESPACE@34..35 " "
-        BLOCK@35..45
+        BLOCK@35..47
           L_BRACE@35..36 "{"
-          WHITESPACE@36..37 " "
-          EXPR_STMT@37..43
-            CALL_EXPR@37..43
-              PATH_EXPR@37..38
-                NAME@37..38 "f"
-              ARG_LIST@38..43
-                L_PAREN@38..39 "("
-                ARG@39..42
-                  BIN_EXPR@39..42
-                    LITERAL_EXPR@39..40
-                      NUMBER@39..40 "1"
-                    WHITESPACE@40..41 " "
-                    PLUS@41..42 "+"
-                R_PAREN@42..43 ")"
-          WHITESPACE@43..44 " "
-          R_BRACE@44..45 "}"
-    END_TAG@45..51
-      LT_SLASH@45..47 "</"
-      TAG_NAME@47..50 "div"
-      GT@50..51 ">"
-  MARKUP_TEXT@51..52 "\n"
+          NEWLINE@36..37 "\n"
+          WHITESPACE@37..39 "  "
+          EXPR_STMT@39..45
+            CALL_EXPR@39..45
+              PATH_EXPR@39..40
+                NAME@39..40 "f"
+              ARG_LIST@40..45
+                L_PAREN@40..41 "("
+                ARG@41..44
+                  BIN_EXPR@41..44
+                    LITERAL_EXPR@41..42
+                      NUMBER@41..42 "1"
+                    WHITESPACE@42..43 " "
+                    PLUS@43..44 "+"
+                R_PAREN@44..45 ")"
+          NEWLINE@45..46 "\n"
+          R_BRACE@46..47 "}"
+    END_TAG@47..53
+      LT_SLASH@47..49 "</"
+      TAG_NAME@49..52 "div"
+      GT@52..53 ">"
+  MARKUP_TEXT@53..54 "\n"
 === DIAGNOSTICS ===
 S130@30..34 "else": this else follows the last else of its @if, so there's nothing for it to continue
     fix: Put its block before the last `else { … }`, or remove it. To show the text "else", write `@{"else"}`.
-S065@42..43 ")": a value is missing after `+`
+S065@44..44 "": a value is missing after `+`
     fix: Write the value, or remove the `+`.

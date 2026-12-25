@@ -35,12 +35,12 @@ pub(super) fn parse_key(p: &mut Parser<'_>) {
     let key = p.start();
     let comma = p.at(SyntaxKind::COMMA) && p.nth_text(1) == "track";
     if !comma && !p.eat(SyntaxKind::SEMI) {
-        let found = p.found();
         if p.at(SyntaxKind::COMMA) {
+            let found = p.found();
             let [expected, found, _] = expected_found(token(";"), found, true);
             p.error_bump(Code::S020, [expected, found, write_instead(";")]);
         } else {
-            p.error_here(Code::S020, expected_found(token(";"), found, false));
+            p.error_expected_here(token(";"));
         }
     }
     let is_own = p.at_contextual_kw("key");

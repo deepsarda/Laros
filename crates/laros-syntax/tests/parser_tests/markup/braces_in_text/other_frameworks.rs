@@ -28,9 +28,9 @@ fn a_choice_in_braces_is_one_error() {
 }
 
 /// What the tags in the braces show is page text as well, so a name in braces there is a mistake of
-/// its own, with its own quick fix.
+/// its own, with its own quick fix. One on the line of the braces around it shows once those are gone.
 #[test]
-fn a_list_in_braces_is_one_error_beside_those_in_its_items() {
+fn a_list_in_braces_is_one_mistake_beside_those_in_its_items() {
     assert_in_every_place(&[
         told(
             "«{»xs.map((x) => <li>one</li>)}",
@@ -63,8 +63,9 @@ fn a_comment_in_braces_is_one_error() {
     ]);
 }
 
+/// On one line, only the first of them shows.
 #[test]
-fn sveltes_blocks_are_an_error_at_each_of_their_tags() {
+fn sveltes_blocks_are_a_mistake_at_each_of_their_tags() {
     assert_in_every_place(&[
         fixed(
             "«{»#if open}<p>a</p>«{»/if}",

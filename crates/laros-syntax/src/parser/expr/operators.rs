@@ -78,9 +78,6 @@ pub(super) fn bump_infix_op(p: &mut Parser<'_>, kind: SyntaxKind) {
         bump_as_counterpart(p, kind);
     } else {
         p.bump_remap(laros_counterpart(kind));
-        if is_refused(kind) {
-            p.note_refused_operator();
-        }
     }
 }
 

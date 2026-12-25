@@ -5,6 +5,7 @@
 
 use laros_diagnostics::Code;
 
+use super::{assert_the_first_is_shown, behind_the_token_before};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn closes_nothing(input: &str, nth: usize) -> Diag {
@@ -98,17 +99,17 @@ fn a_closer_of_a_bracket_further_out_closes_that_one() {
 /// "An extra one is skipped, and the text after it is read as if it weren't there: `if (a)) { … }`
 /// keeps its body."
 #[test]
-fn an_empty_condition_and_a_stray_paren_are_two_errors_and_the_if_keeps_its_body() {
+fn an_empty_condition_is_shown_before_a_stray_paren_and_the_if_keeps_its_body() {
     let input = "if ()) { }\n";
-    assert_parse(
+    assert_the_first_is_shown(
         "empty_condition_then_stray_paren",
         Entry::Body,
         input,
         &[
             diag(
                 Code::S066,
-                at(input, ")", 0),
-                ")",
+                behind_the_token_before(input, ")", 0),
+                "",
                 "a value is missing: `if` tests a condition, and there's none here",
                 "Write the condition between the parentheses, like `if (done)`.",
             ),
@@ -126,8 +127,8 @@ fn a_default_with_no_value_before_its_lists_paren_is_a_missing_value() {
         input,
         &[diag(
             Code::S065,
-            at(input, ")", 0),
-            ")",
+            behind_the_token_before(input, ")", 0),
+            "",
             "a value is missing after `=`",
             "Write the value, or remove the `=`.",
         )],
@@ -169,7 +170,7 @@ stray_brace! {
 #[test]
 fn a_brace_where_a_value_goes_closes_its_function_and_the_last_brace_is_stray() {
     // The `}` closes the function, as a block's own `}` is never swallowed, so the value is
-    // missing there; the function's real `}` then closes nothing.
+    // missing before it; the function's real `}` then closes nothing.
     let input = "function void f() {\n  x = }\n}\n";
     assert_parse(
         "brace_as_a_value_in_a_function",
@@ -178,8 +179,8 @@ fn a_brace_where_a_value_goes_closes_its_function_and_the_last_brace_is_stray() 
         &[
             diag(
                 Code::S065,
-                at(input, "}", 0),
-                "}",
+                behind_the_token_before(input, "}", 0),
+                "",
                 "a value is missing after `=`",
                 "Write the value, or remove the `=`.",
             ),

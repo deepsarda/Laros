@@ -36,5 +36,3 @@ SOURCE_FILE@0..21
 === DIAGNOSTICS ===
 S149@4..7 "new": Laros has no `new`
     fix: Write `Set.from(…)` instead.
-S021@11..12 "(": this `(` is never closed
-    fix: Close it with `)`.

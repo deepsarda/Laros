@@ -33,5 +33,5 @@ SOURCE_FILE@0..20
         GT@18..19 ">"
   NEWLINE@19..20 "\n"
 === DIAGNOSTICS ===
-S067@11..12 "<": `<p>B</p>` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
+S067@11..19 "<p>B</p>": `<p>B</p>` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
     fix: Put `<p>B</p>` on a line of its own, or write `;` before it.

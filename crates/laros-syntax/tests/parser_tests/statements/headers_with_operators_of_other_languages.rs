@@ -3,7 +3,7 @@
 //! advice already writes is no error of its own", so it has Laros's operator in place of each that
 //! Laros has another for (Lexical structure → Operators and punctuation, both tables). Where Laros has
 //! none that stands in the same place, the advice shows the form alone, and the operator has its own
-//! error.
+//! error, which shows once the parentheses are there.
 
 use laros_diagnostics::Code;
 
@@ -29,12 +29,12 @@ const HEADERS: [(&str, Entry, &str); 6] = [
     ("match", Entry::Body, "match § { 1 => 2; _ => 3 }\ny = 2\n"),
 ];
 
-/// The error at `first`, the first word of a header, whose advice writes `condition`.
-fn no_paren(start: usize, word: &str, condition: &str, first: &str) -> Diag {
+/// The error over `written`, a header that starts with the word `first`, whose advice writes `condition`.
+fn no_paren(start: usize, word: &str, written: &str, first: &str, condition: &str) -> Diag {
     diag(
         Code::S020,
-        start..start + first.len(),
-        first,
+        start..start + written.len(),
+        written,
         &format!("expected `(`, found `{first}`"),
         &format!("Write `{word} ({condition}) {{ … }}` instead."),
     )
@@ -54,7 +54,7 @@ fn assert_written_in(headers: &[(&str, Entry, &str)], rows: &[(String, String, &
         for (written, laros, first) in rows {
             let right = format!("({laros})");
             wrong.extend(differs((entry, text), written, &right, |start| {
-                no_paren(start, word, laros, first)
+                no_paren(start, word, written, first, laros)
             }));
         }
     }
@@ -255,65 +255,139 @@ fn a_header_with_is_not_is_one_error_that_writes_the_test_of_laros() {
 }
 
 /// Laros has a function in `math` for some of these, and for `as` a test that depends on the types, so
-/// the advice can't write the condition. An operator with an error of its own keeps it.
+/// the advice can't write the condition. What's wrong in it is found too, and shows once the
+/// parentheses are there.
 #[test]
 fn a_header_with_an_operator_that_laros_has_none_for_is_shown_the_form_alone() {
-    let own = |op: &'static str, code: Code, message: &str, fix: String| {
-        Some((op, code, format!("`{op}` is JavaScript's{message}"), fix))
+    let math = |code: Code, op: &str, message: &str, function: &str| {
+        let message = format!("`{op}` is JavaScript's{message}");
+        diag(
+            code,
+            2..2 + op.len(),
+            op,
+            &message,
+            &format!("Write {function}."),
+        )
     };
+    let cast = || {
+        diag(
+            Code::S149,
+            2..4,
+            "as",
+            "Laros has no `as`",
+            "Remove `as Todo` where the value has that type. To test whether it does, use `is` or `match`.",
+        )
+    };
+    let missing = |behind: usize, op: &str| {
+        diag(
+            Code::S065,
+            behind..behind,
+            "",
+            &format!("a value is missing after `{op}`"),
+            &format!("Write the value, or remove the `{op}`."),
+        )
+    };
+    let borrowed = |word: &str, laros: &str| {
+        let message = format!("Laros has no `{word}`");
+        let fix = format!("Write `{laros}` instead.");
+        let behind = 2 + word.len();
+        vec![
+            diag(Code::S149, 2..behind, word, &message, &fix).safe(laros),
+            missing(behind, laros),
+        ]
+    };
+    // Each condition with what's found in it, counted from where it starts.
     let rows = [
         (
             "a & 4",
-            own(
-                "&",
+            vec![math(
                 Code::S058,
+                "&",
                 " bitwise AND operator, which Laros doesn't have",
-                "Write math.bitAnd(a, 4).".to_owned(),
-            ),
+                "math.bitAnd(a, 4)",
+            )],
+        ),
+        (
+            "a | 4",
+            vec![math(
+                Code::S058,
+                "|",
+                " bitwise OR operator, which Laros doesn't have",
+                "math.bitOr(a, 4)",
+            )],
         ),
         (
             "a ^ 4",
-            own(
-                "^",
+            vec![math(
                 Code::S057,
+                "^",
                 " bitwise XOR operator, which Laros doesn't have",
-                "Write math.bitXor(a, 4).".to_owned(),
-            ),
+                "math.bitXor(a, 4)",
+            )],
+        ),
+        (
+            "a << 2",
+            vec![math(
+                Code::S057,
+                "<<",
+                " shift operator, which Laros doesn't have",
+                "math.shiftLeft(a, 2)",
+            )],
         ),
         (
             "a ** 2",
-            own(
-                "**",
+            vec![math(
                 Code::S056,
+                "**",
                 ", and Laros has no exponent operator",
-                "Write math.pow(a, 2).".to_owned(),
-            ),
+                "math.pow(a, 2)",
+            )],
         ),
-        ("a | 4", None),
-        ("a << 2", None),
-        ("a as Todo", None),
-        ("a as Todo == b", None),
-        ("a and", None),
-        ("a or", None),
-        ("a in", None),
-        ("f<>(1)", None),
+        ("a as Todo", vec![cast()]),
+        ("a as Todo == b", vec![cast()]),
+        ("a and", borrowed("and", "&&")),
+        ("a or", borrowed("or", "||")),
+        (
+            "a in",
+            vec![
+                diag(
+                    Code::S149,
+                    2..4,
+                    "in",
+                    "Laros has no `in`",
+                    "Write ….has(a). In a text, write ….includes(a).",
+                ),
+                missing(4, "in"),
+            ],
+        ),
+        (
+            "f<>(1)",
+            vec![diag(
+                Code::S020,
+                2..2,
+                "",
+                "expected a type, found `>`",
+                "Add a type here.",
+            )],
+        ),
     ];
     let mut wrong = Vec::new();
     for (word, entry, text) in &HEADERS[..5] {
-        for (written, own) in &rows {
+        for (written, inside) in &rows {
             let start = text.find('§').expect("a header");
             let input = text.replace('§', written);
-            let mut expected = vec![no_paren(start, word, "…", &written[..1])];
-            if let Some((op, code, message, fix)) = own {
-                let start = start + 2;
-                expected.push(diag(*code, start..start + op.len(), op, message, fix));
-            }
+            let shown = no_paren(start, word, written, &written[..1], "…");
+            let inside = inside.iter().cloned().map(|error| Diag {
+                at: start + error.at.start..start + error.at.end,
+                ..error
+            });
+            let found: Vec<Diag> = [shown.clone()].into_iter().chain(inside).collect();
             let read = check(*entry, &input);
             let meant = check(*entry, &text.replace('§', "(c)"));
             let same = around(&read.root(), &(start..start + written.len()))
                 == around(&meant.root(), &(start..start + "(c)".len()));
-            if read.diags != expected || !same {
-                wrong.push(format!("{input:?}, same: {same}\n  {:?}", read.diags));
+            if read.diags != [shown] || read.found != found || !same {
+                wrong.push(format!("{input:?}, same: {same}\n  {:?}", read.found));
             }
         }
     }
@@ -367,17 +441,17 @@ fn the_trees_of_headers_with_operators_of_other_languages() {
         "}\n",
         "y = 2\n",
     );
-    let error = |header: &str, word: &str, laros: &str, first: &str| {
-        no_paren(at(input, header, 0).start, word, laros, first)
+    let error = |word: &str, header: &str, first: &str, laros: &str| {
+        no_paren(at(input, header, 0).start, word, header, first, laros)
     };
     let checked = assert_parse(
         "headers_with_operators_of_other_languages",
         Entry::Body,
         input,
         &[
-            error("a !== b", "if", "a != b", "a"),
-            error("not a.b", "if", "!(a.b is Todo)", "not"),
-            error("a <> b", "while", "a != b || c", "a"),
+            error("if", "a !== b", "a", "a != b"),
+            error("if", "not a.b instanceof Todo", "not", "!(a.b is Todo)"),
+            error("while", "a <> b or c", "a", "a != b || c"),
         ],
     );
     assert_eq!(checked.root().children().count(), 3);

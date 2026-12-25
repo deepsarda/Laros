@@ -48,9 +48,9 @@ fn a_second_semicolon_between_two_members_is_one_error() {
 #[test]
 fn a_second_semicolon_between_two_entries_is_one_error() {
     let input = concat!(
-        "tokens { color { a: \"x\";; b: \"y\"; };; space { c: 4px }; }\n",
+        "tokens { color { a: \"x\";; b: \"y\";\n  };; space { c: 4px }; }\n",
         "theme Dark { color { a: \"x\";; b: \"y\" } }\n",
-        "config { server { port: 1;; host: \"a\"; };; env { string a;; string b; } }\n",
+        "config { server { port: 1;; host: \"a\";\n  };;\n  env { string a;; string b; } }\n",
     );
     assert_parse(
         "second_semicolon_between_entries",

@@ -127,7 +127,7 @@ const IN_MARKUP: [(&str, &str); 4] = [
     ),
 ];
 
-/// Asserts that each of `conditions` is one error at its first word after an `if` or a `while`.
+/// Asserts that each of `conditions` is one error over it after an `if` or a `while`.
 #[track_caller]
 fn assert_written_in_parentheses(conditions: &[Condition]) {
     let mut wrong = Vec::new();
@@ -139,8 +139,8 @@ fn assert_written_in_parentheses(conditions: &[Condition]) {
                 let start = start + word.len() + 1;
                 diag(
                     Code::S020,
-                    start..start + first.len(),
-                    first,
+                    start..start + written.len(),
+                    written,
                     &format!("expected `(`, found `{first}`"),
                     &format!(
                         "Write `{word} ({laros}) {{ … }}` instead.{}",
@@ -464,10 +464,9 @@ fn conditions_with_in_whose_block_is_indented_below_a_colon_are_one_error_each()
         "  g()\n",
         "k()\n",
     );
-    let no_paren = |line: &str, word: &str, fix: &str| {
-        let start = at(input, line, 0).start + word.len() + 1;
+    let no_paren = |condition: &str, fix: &str| {
         let message = "expected `(`, found `a`";
-        diag(Code::S020, start..start + 1, "a", message, fix)
+        diag(Code::S020, at(input, condition, 0), condition, message, fix)
     };
     let checked = assert_parse(
         "conditions_with_in_above_an_indented_block",
@@ -475,8 +474,7 @@ fn conditions_with_in_whose_block_is_indented_below_a_colon_are_one_error_each()
         input,
         &[
             no_paren(
-                "if a in",
-                "if",
+                "a in xs",
                 "Write `if (xs.has(a)) { … }` instead. In a text, write xs.includes(a).",
             ),
             diag(
@@ -487,8 +485,7 @@ fn conditions_with_in_whose_block_is_indented_below_a_colon_are_one_error_each()
                 "Write `else if (!\"yz\".includes(b) && c) { … }` instead.",
             ),
             no_paren(
-                "while a in",
-                "while",
+                "a in [1, 2]",
                 "Write `while ([1, 2].has(a)) { … }` instead.",
             ),
         ],

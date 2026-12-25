@@ -2,15 +2,16 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (203 bytes, trailing-lf) ===
+=== SOURCE (205 bytes, trailing-lf) ===
 xs.map((@check(nope) number x) => x)
 xs.map((number y, @min(1) number x) => x)
 xs.map((@check @b(1, "a)") number x, number y) => { c() })
 (@trim string x) => x
-f((@one number x, @two number y) => x)
+f((@one number x,
+  @two number y) => x)
 g()
 === OUTPUT ===
-SOURCE_FILE@0..203
+SOURCE_FILE@0..205
   EXPR_STMT@0..36
     CALL_EXPR@0..36
       FIELD_EXPR@0..6
@@ -185,15 +186,15 @@ SOURCE_FILE@0..203
       PATH_EXPR@158..159
         NAME@158..159 "x"
   NEWLINE@159..160 "\n"
-  EXPR_STMT@160..198
-    CALL_EXPR@160..198
+  EXPR_STMT@160..200
+    CALL_EXPR@160..200
       PATH_EXPR@160..161
         NAME@160..161 "f"
-      ARG_LIST@161..198
+      ARG_LIST@161..200
         L_PAREN@161..162 "("
-        ARG@162..197
-          LAMBDA_EXPR@162..197
-            PARAM_LIST@162..192
+        ARG@162..199
+          LAMBDA_EXPR@162..199
+            PARAM_LIST@162..194
               L_PAREN@162..163 "("
               PARAM@163..176
                 ATTRIBUTE@163..167
@@ -207,34 +208,35 @@ SOURCE_FILE@0..203
                 NAME_DEF@175..176
                   NAME@175..176 "x"
               COMMA@176..177 ","
-              WHITESPACE@177..178 " "
-              PARAM@178..191
-                ATTRIBUTE@178..182
-                  AT@178..179 "@"
-                  NAME_REF@179..182
-                    NAME@179..182 "two"
-                WHITESPACE@182..183 " "
-                NAME_TYPE@183..189
-                  KW_NUMBER@183..189 "number"
-                WHITESPACE@189..190 " "
-                NAME_DEF@190..191
-                  NAME@190..191 "y"
-              R_PAREN@191..192 ")"
-            WHITESPACE@192..193 " "
-            FAT_ARROW@193..195 "=>"
-            WHITESPACE@195..196 " "
-            PATH_EXPR@196..197
-              NAME@196..197 "x"
-        R_PAREN@197..198 ")"
-  NEWLINE@198..199 "\n"
-  EXPR_STMT@199..202
-    CALL_EXPR@199..202
-      PATH_EXPR@199..200
-        NAME@199..200 "g"
-      ARG_LIST@200..202
-        L_PAREN@200..201 "("
-        R_PAREN@201..202 ")"
-  NEWLINE@202..203 "\n"
+              NEWLINE@177..178 "\n"
+              WHITESPACE@178..180 "  "
+              PARAM@180..193
+                ATTRIBUTE@180..184
+                  AT@180..181 "@"
+                  NAME_REF@181..184
+                    NAME@181..184 "two"
+                WHITESPACE@184..185 " "
+                NAME_TYPE@185..191
+                  KW_NUMBER@185..191 "number"
+                WHITESPACE@191..192 " "
+                NAME_DEF@192..193
+                  NAME@192..193 "y"
+              R_PAREN@193..194 ")"
+            WHITESPACE@194..195 " "
+            FAT_ARROW@195..197 "=>"
+            WHITESPACE@197..198 " "
+            PATH_EXPR@198..199
+              NAME@198..199 "x"
+        R_PAREN@199..200 ")"
+  NEWLINE@200..201 "\n"
+  EXPR_STMT@201..204
+    CALL_EXPR@201..204
+      PATH_EXPR@201..202
+        NAME@201..202 "g"
+      ARG_LIST@202..204
+        L_PAREN@202..203 "("
+        R_PAREN@203..204 ")"
+  NEWLINE@204..205 "\n"
 === DIAGNOSTICS ===
 S110@8..20 "@check(nope)": a parameter of a lambda takes no attributes
     fix: Remove `@check(nope)`. A record's fields take attributes, so a record can hold a value that needs one.
@@ -246,5 +248,5 @@ S110@139..144 "@trim": a parameter of a lambda takes no attributes
     fix: Remove `@trim`. A record's fields take attributes, so a record can hold a value that needs one.
 S110@163..167 "@one": a parameter of a lambda takes no attributes
     fix: Remove `@one`. A record's fields take attributes, so a record can hold a value that needs one.
-S110@178..182 "@two": a parameter of a lambda takes no attributes
+S110@180..184 "@two": a parameter of a lambda takes no attributes
     fix: Remove `@two`. A record's fields take attributes, so a record can hold a value that needs one.

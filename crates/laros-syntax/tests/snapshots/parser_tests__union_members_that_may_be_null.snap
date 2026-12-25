@@ -2,13 +2,14 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (103 bytes, trailing-lf) ===
-export union Lazy = type string? | Nothing? | @named("n") number
+=== SOURCE (105 bytes, trailing-lf) ===
+export union Lazy = type string?
+  | Nothing? | @named("n") number
   | List<User>?
 record R { string s }
 === OUTPUT ===
-SOURCE_FILE@0..103
-  UNION_DECL@0..80
+SOURCE_FILE@0..105
+  UNION_DECL@0..82
     KW_EXPORT@0..6 "export"
     WHITESPACE@6..7 " "
     NAME@7..12 "union"
@@ -25,69 +26,70 @@ SOURCE_FILE@0..103
         NAME_TYPE@25..31
           KW_STRING@25..31 "string"
         QUESTION@31..32 "?"
-    WHITESPACE@32..33 " "
-    PIPE@33..34 "|"
-    WHITESPACE@34..35 " "
-    UNION_MEMBER@35..43
-      NAME_DEF@35..42
-        NAME@35..42 "Nothing"
-      ERROR@42..43
-        QUESTION@42..43 "?"
-    WHITESPACE@43..44 " "
-    PIPE@44..45 "|"
+    NEWLINE@32..33 "\n"
+    WHITESPACE@33..35 "  "
+    PIPE@35..36 "|"
+    WHITESPACE@36..37 " "
+    UNION_MEMBER@37..45
+      NAME_DEF@37..44
+        NAME@37..44 "Nothing"
+      ERROR@44..45
+        QUESTION@44..45 "?"
     WHITESPACE@45..46 " "
-    UNION_MEMBER@46..64
-      ATTRIBUTE@46..57
-        AT@46..47 "@"
-        NAME_REF@47..52
-          NAME@47..52 "named"
-        ATTR_ARG_LIST@52..57
-          L_PAREN@52..53 "("
-          ARG@53..56
-            STRING_EXPR@53..56
-              STRING_OPEN@53..54 "\""
-              STRING_TEXT@54..55 "n"
-              STRING_CLOSE@55..56 "\""
-          R_PAREN@56..57 ")"
-      WHITESPACE@57..58 " "
-      NAME_TYPE@58..64
-        KW_NUMBER@58..64 "number"
-    NEWLINE@64..65 "\n"
-    WHITESPACE@65..67 "  "
-    PIPE@67..68 "|"
-    WHITESPACE@68..69 " "
-    UNION_MEMBER@69..80
-      NULLABLE_TYPE@69..80
-        NAME_TYPE@69..79
-          NAME@69..73 "List"
-          TYPE_ARG_LIST@73..79
-            LT@73..74 "<"
-            NAME_TYPE@74..78
-              NAME@74..78 "User"
-            GT@78..79 ">"
-        QUESTION@79..80 "?"
-  NEWLINE@80..81 "\n"
-  RECORD_DECL@81..102
-    NAME@81..87 "record"
-    WHITESPACE@87..88 " "
-    NAME_DEF@88..89
-      NAME@88..89 "R"
+    PIPE@46..47 "|"
+    WHITESPACE@47..48 " "
+    UNION_MEMBER@48..66
+      ATTRIBUTE@48..59
+        AT@48..49 "@"
+        NAME_REF@49..54
+          NAME@49..54 "named"
+        ATTR_ARG_LIST@54..59
+          L_PAREN@54..55 "("
+          ARG@55..58
+            STRING_EXPR@55..58
+              STRING_OPEN@55..56 "\""
+              STRING_TEXT@56..57 "n"
+              STRING_CLOSE@57..58 "\""
+          R_PAREN@58..59 ")"
+      WHITESPACE@59..60 " "
+      NAME_TYPE@60..66
+        KW_NUMBER@60..66 "number"
+    NEWLINE@66..67 "\n"
+    WHITESPACE@67..69 "  "
+    PIPE@69..70 "|"
+    WHITESPACE@70..71 " "
+    UNION_MEMBER@71..82
+      NULLABLE_TYPE@71..82
+        NAME_TYPE@71..81
+          NAME@71..75 "List"
+          TYPE_ARG_LIST@75..81
+            LT@75..76 "<"
+            NAME_TYPE@76..80
+              NAME@76..80 "User"
+            GT@80..81 ">"
+        QUESTION@81..82 "?"
+  NEWLINE@82..83 "\n"
+  RECORD_DECL@83..104
+    NAME@83..89 "record"
     WHITESPACE@89..90 " "
-    L_BRACE@90..91 "{"
+    NAME_DEF@90..91
+      NAME@90..91 "R"
     WHITESPACE@91..92 " "
-    FIELD_DECL@92..100
-      NAME_TYPE@92..98
-        KW_STRING@92..98 "string"
-      WHITESPACE@98..99 " "
-      NAME_DEF@99..100
-        NAME@99..100 "s"
-    WHITESPACE@100..101 " "
-    R_BRACE@101..102 "}"
-  NEWLINE@102..103 "\n"
+    L_BRACE@92..93 "{"
+    WHITESPACE@93..94 " "
+    FIELD_DECL@94..102
+      NAME_TYPE@94..100
+        KW_STRING@94..100 "string"
+      WHITESPACE@100..101 " "
+      NAME_DEF@101..102
+        NAME@101..102 "s"
+    WHITESPACE@102..103 " "
+    R_BRACE@103..104 "}"
+  NEWLINE@104..105 "\n"
 === DIAGNOSTICS ===
 S020@20..32 "type string?": expected a union member, found `type string?`
     fix: Leave out the `?`, and write `Lazy?` where a value may be `null`.
-S020@35..43 "Nothing?": expected a union member, found `Nothing?`
+S020@37..45 "Nothing?": expected a union member, found `Nothing?`
     fix: Leave out the `?`, and write `Lazy?` where a value may be `null`.
-S020@69..80 "List<User>?": expected a union member, found `List<User>?`
+S020@71..82 "List<User>?": expected a union member, found `List<User>?`
     fix: Leave out the `?`, and write `Lazy?` where a value may be `null`.

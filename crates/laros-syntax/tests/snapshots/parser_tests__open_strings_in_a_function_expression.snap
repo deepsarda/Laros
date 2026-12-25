@@ -118,3 +118,7 @@ S096@34..42 "function": a `function` expression is JavaScript's. In Laros, a fun
     fix: Write a lambda, like () => { … }, with a type before each parameter.
 S096@64..72 "function": a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda
     fix: Write a lambda, like () => { … }, with a type before each parameter.
+S007@89..90 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S007@113..114 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.

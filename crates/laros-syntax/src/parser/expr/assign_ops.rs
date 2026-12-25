@@ -125,9 +125,6 @@ pub(super) fn take_assign_op<'a>(p: &mut Parser<'a>) -> AssignOp<'a> {
     } else {
         p.bump();
     }
-    if is_refused {
-        p.note_refused_operator();
-    }
     let range = p.span_since(before);
     AssignOp {
         text: range.map_or(first, |range| &p.text()[range]),

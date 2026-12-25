@@ -3,7 +3,7 @@
 //! goes, and "everything around it" is intact (Compiler → 10. The front end → The parser →
 //! Recovery): the statements are the body, the `}` closes it, and the declaration below stays.
 
-use super::missing;
+use super::missing_before;
 use crate::reads_as::assert_reads_as;
 use crate::{Entry, assert_parse};
 
@@ -23,8 +23,8 @@ const STATEMENTS: [(&str, &str); 9] = [
     ("b(a)", "b"),
 ];
 
-/// Asserts that `header` and `statement` with no `{` between them are one error at `found`, the
-/// statement's first token, and read as they do with the `{`.
+/// Asserts that `header` and `statement` with no `{` between them are one error behind the header, before
+/// `found`, the statement's first token, and read as they do with the `{`.
 #[track_caller]
 fn assert_only_the_brace_is_missing(header: &str, (statement, found): (&str, &str)) {
     let input = format!("{header}  {statement} }}\n{BELOW}");
@@ -34,7 +34,7 @@ fn assert_only_the_brace_is_missing(header: &str, (statement, found): (&str, &st
         &input,
         &format!("{header} {{ {statement} }}\n{BELOW}"),
         &[],
-        &[missing(&input, "`{`", found, nth)],
+        &[missing_before(&input, "`{`", found, nth)],
     );
 }
 
@@ -72,6 +72,6 @@ fn the_tree_of_a_component_without_its_opening_brace_keeps_its_markup() {
         "component_without_its_opening_brace_on_one_line",
         Entry::File,
         input,
-        &[missing(input, "`{`", "<", 0)],
+        &[missing_before(input, "`{`", "<", 0)],
     );
 }

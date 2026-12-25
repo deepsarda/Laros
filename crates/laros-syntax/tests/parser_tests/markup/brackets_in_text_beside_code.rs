@@ -11,6 +11,7 @@ use laros_syntax::{SyntaxKind, SyntaxNode};
 use super::braces_in_text::{bare, unmark};
 use crate::around::assert_none;
 use crate::reads_as::{outline, without_trivia};
+use crate::recovery::{mistakes, one_for_each_line};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// What a page may show, each with a bracket that has no other, or one of the wrong kind. A brace that
@@ -38,7 +39,7 @@ fn escaped(bracket: &str) -> String {
     text.replace('{', "\\{").replace('}', "\\}")
 }
 
-/// The errors of the bare braces at `marks`, but for those in a quoted value, where a brace is text.
+/// The mistakes of the bare braces at `marks`, but for those in a quoted value, where a brace is text.
 fn bare_braces(input: &str, marks: Vec<Range<usize>>) -> Vec<Diag> {
     let is_in_a_value = |mark: &Range<usize>| {
         let line = input[..mark.start].rsplit('\n').next();
@@ -86,7 +87,8 @@ fn a_bracket_in_text_reads_as_a_word_there_does() {
                 let checked = check(Entry::File, &input);
                 let expected = bare_braces(&input, marks);
                 let same = around_text(&checked.root()) == around_text(&meant.root());
-                if checked.diags != expected || !same {
+                let shown = one_for_each_line(&input, expected.clone());
+                if mistakes(&checked) != expected || checked.diags != shown || !same {
                     let tree = if same { "" } else { "\n  another tree" };
                     wrong.push(format!("{input:?}{tree}\n  {:?}", checked.diags));
                 }
@@ -253,11 +255,11 @@ fn a_comma_and_a_colon_in_text_part_no_arguments_in_the_advice_for_a_block() {
         "<p>(</p>",
     ] {
         let input = format!("g({markup}) {{ save() }}\ny = 2\n");
-        let start = format!("g({markup}) ").len();
+        let written = format!("g({markup}) {{");
         let expected = diag(
             Code::S159,
-            start..start + 1,
-            "{",
+            0..written.len(),
+            &written,
             "Laros has no `g(…) { … }`",
             &format!("Pass the block as a lambda: `g({markup}, () => {{ save() }})`."),
         );

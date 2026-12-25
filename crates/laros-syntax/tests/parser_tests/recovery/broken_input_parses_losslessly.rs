@@ -5,7 +5,8 @@
 
 use laros_diagnostics::Code;
 
-use crate::recovery::open_strings_in_brackets::left_open;
+use super::open_strings_in_brackets::left_open;
+use super::{mistakes, one_for_each_line};
 use crate::{Diag, Entry, at, check, diag};
 
 fn never_closed(input: &str, opener: &str, nth: usize, fix: &str) -> Diag {
@@ -65,22 +66,21 @@ fn a_comment_open_after_an_annotation_in_a_component_is_the_only_error() {
 /// error over all of it (The lexers → Errors the lexer finds: "One name, with the error"), on
 /// character boundaries. The element is then really left open where the component's `}`
 /// closes the block around it, which is its own error at the tag (Markup → Tags, rule 5), as
-/// for `<div>hi` there.
+/// for `<div>hi` there, and the one that the line shows.
 #[test]
 fn a_tag_name_starting_outside_ascii_is_one_name_on_character_boundaries() {
     let input = "component C() {\n  <é3x>hi\n}";
     let checked = check(Entry::File, input);
-    assert_eq!(
-        checked
-            .diags
-            .iter()
-            .map(|d| (d.code, d.at.clone()))
-            .collect::<Vec<_>>(),
-        [
-            (Code::S082, at(input, "<é3x", 0)),
-            (Code::S013, at(input, "é3x", 0)),
-        ]
-    );
+    let places = |diags: &[Diag]| -> Vec<_> {
+        let places = diags.iter().map(|d| (d.code, d.at.clone()));
+        places.collect()
+    };
+    let expected = [
+        (Code::S082, at(input, "<é3x", 0)),
+        (Code::S013, at(input, "é3x", 0)),
+    ];
+    assert_eq!(places(&mistakes(&checked)), expected);
+    assert_eq!(places(&checked.diags), expected[..1]);
 }
 
 /// For a statement, or a value, that a file's top level can't hold.
@@ -112,7 +112,6 @@ fn a_brace_that_ends_the_file_is_part_of_its_lines_one_error() {
         ("x `if (a) {\n", vec![("x `if (a) {", MOVE_IT)]),
         ("if (a == \"abc) {\n", vec![("if", MOVE_IT)]),
         ("match (s) { 1 => {\n", vec![("match", MOVE_IT)]),
-        ("match (s) {\n \"abc => {\n", vec![("match", MOVE_IT)]),
         // A message of the compiler, pasted into a file.
         (
             "error: Laros has no `setTimeout`.\n       Use `after(500ms) {\n",
@@ -128,6 +127,13 @@ fn a_brace_that_ends_the_file_is_part_of_its_lines_one_error() {
             .collect();
         assert_eq!(check(Entry::File, input).diags, expected, "{input}");
     }
+    // The string is a mistake on a line of its own.
+    let input = "match (s) {\n \"abc => {\n";
+    let expected = [
+        not_at_the_top(input, ("match", MOVE_IT)),
+        left_open(input, 0),
+    ];
+    assert_eq!(check(Entry::File, input).diags, expected);
 }
 
 #[test]
@@ -183,7 +189,7 @@ fn a_hole_left_open_above_a_brace_that_ends_the_file_is_one_error_and_the_brace_
 /// it is still read as its list's.
 #[test]
 fn a_call_left_open_above_a_string_left_open_is_an_error_at_each() {
-    let input = "function void f() {\n  g({\n    a: \"){\n    b: 1\n}\n";
+    let input = "function void f() {\n  g(\n  {\n    a: \"){\n    b: 1\n}\n";
     assert_eq!(
         check(Entry::File, input).diags,
         [
@@ -199,19 +205,20 @@ fn a_call_left_open_above_a_string_left_open_is_an_error_at_each() {
 #[test]
 fn an_import_below_a_string_and_a_call_left_open_is_an_item_of_the_file() {
     let input = "d({\n\"\nimport \"./a.css\"\n";
-    assert_eq!(
-        check(Entry::File, input).diags,
-        [
-            never_closed(input, "(", 0, "Close it with `)`."),
-            never_closed(input, "{", 0, "Close it with `}`."),
-            left_open(input, 0),
-            diag(
-                Code::S117,
-                at(input, "import", 0),
-                "import",
-                "an import can't stand below a declaration: imports come first",
-                "Move it to the top of the file, above every declaration.",
-            ),
-        ]
-    );
+    let errors = [
+        never_closed(input, "(", 0, "Close it with `)`."),
+        never_closed(input, "{", 0, "Close it with `}`."),
+        left_open(input, 0),
+        diag(
+            Code::S117,
+            at(input, "import", 0),
+            "import",
+            "an import can't stand below a declaration: imports come first",
+            "Move it to the top of the file, above every declaration.",
+        ),
+    ];
+    let checked = check(Entry::File, input);
+    assert_eq!(mistakes(&checked), errors);
+    // The two brackets are on one line, which shows the first.
+    assert_eq!(checked.diags, one_for_each_line(input, errors.to_vec()));
 }

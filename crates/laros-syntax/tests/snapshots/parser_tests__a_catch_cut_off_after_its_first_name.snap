@@ -57,5 +57,3 @@ SOURCE_FILE@0..61
 === DIAGNOSTICS ===
 S082@18..27 "<Boundary": <Boundary> is never closed
     fix: Close it with `</Boundary>`.
-S021@34..35 "(": this `(` is never closed
-    fix: Close it with `)`.

@@ -69,5 +69,5 @@ SOURCE_FILE@0..55
       R_BRACE@53..54 "}"
   NEWLINE@54..55 "\n"
 === DIAGNOSTICS ===
-S020@30..33 "log": expected `{`, found `log`
+S020@29..29 "": expected `{`, found `log`
     fix: Add `{` here.

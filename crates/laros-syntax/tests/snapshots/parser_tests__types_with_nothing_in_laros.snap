@@ -2,12 +2,13 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (86 bytes, trailing-lf) ===
-function void f(a: React.FC<Props>, b: Array<Date>) { g(a, b) }
+=== SOURCE (88 bytes, trailing-lf) ===
+function void f(a: React.FC<Props>,
+  b: Array<Date>) { g(a, b) }
 record R { string s }
 === OUTPUT ===
-SOURCE_FILE@0..86
-  FUNCTION_DECL@0..63
+SOURCE_FILE@0..88
+  FUNCTION_DECL@0..65
     KW_FUNCTION@0..8 "function"
     WHITESPACE@8..9 " "
     NAME_TYPE@9..13
@@ -15,7 +16,7 @@ SOURCE_FILE@0..86
     WHITESPACE@13..14 " "
     NAME_DEF@14..15
       NAME@14..15 "f"
-    PARAM_LIST@15..51
+    PARAM_LIST@15..53
       L_PAREN@15..16 "("
       PARAM@16..34
         NAME_DEF@16..17
@@ -34,63 +35,64 @@ SOURCE_FILE@0..86
                 NAME@28..33 "Props"
               GT@33..34 ">"
       COMMA@34..35 ","
-      WHITESPACE@35..36 " "
-      PARAM@36..50
-        NAME_DEF@36..37
-          NAME@36..37 "b"
-        ERROR@37..38
-          COLON@37..38 ":"
-        WHITESPACE@38..39 " "
-        ERROR@39..50
-          NAME_TYPE@39..50
-            NAME@39..44 "Array"
-            TYPE_ARG_LIST@44..50
-              LT@44..45 "<"
-              NAME_TYPE@45..49
-                NAME@45..49 "Date"
-              GT@49..50 ">"
-      R_PAREN@50..51 ")"
-    WHITESPACE@51..52 " "
-    BLOCK@52..63
-      L_BRACE@52..53 "{"
-      WHITESPACE@53..54 " "
-      EXPR_STMT@54..61
-        CALL_EXPR@54..61
-          PATH_EXPR@54..55
-            NAME@54..55 "g"
-          ARG_LIST@55..61
-            L_PAREN@55..56 "("
-            ARG@56..57
-              PATH_EXPR@56..57
-                NAME@56..57 "a"
-            COMMA@57..58 ","
-            WHITESPACE@58..59 " "
-            ARG@59..60
-              PATH_EXPR@59..60
-                NAME@59..60 "b"
-            R_PAREN@60..61 ")"
-      WHITESPACE@61..62 " "
-      R_BRACE@62..63 "}"
-  NEWLINE@63..64 "\n"
-  RECORD_DECL@64..85
-    NAME@64..70 "record"
-    WHITESPACE@70..71 " "
-    NAME_DEF@71..72
-      NAME@71..72 "R"
+      NEWLINE@35..36 "\n"
+      WHITESPACE@36..38 "  "
+      PARAM@38..52
+        NAME_DEF@38..39
+          NAME@38..39 "b"
+        ERROR@39..40
+          COLON@39..40 ":"
+        WHITESPACE@40..41 " "
+        ERROR@41..52
+          NAME_TYPE@41..52
+            NAME@41..46 "Array"
+            TYPE_ARG_LIST@46..52
+              LT@46..47 "<"
+              NAME_TYPE@47..51
+                NAME@47..51 "Date"
+              GT@51..52 ">"
+      R_PAREN@52..53 ")"
+    WHITESPACE@53..54 " "
+    BLOCK@54..65
+      L_BRACE@54..55 "{"
+      WHITESPACE@55..56 " "
+      EXPR_STMT@56..63
+        CALL_EXPR@56..63
+          PATH_EXPR@56..57
+            NAME@56..57 "g"
+          ARG_LIST@57..63
+            L_PAREN@57..58 "("
+            ARG@58..59
+              PATH_EXPR@58..59
+                NAME@58..59 "a"
+            COMMA@59..60 ","
+            WHITESPACE@60..61 " "
+            ARG@61..62
+              PATH_EXPR@61..62
+                NAME@61..62 "b"
+            R_PAREN@62..63 ")"
+      WHITESPACE@63..64 " "
+      R_BRACE@64..65 "}"
+  NEWLINE@65..66 "\n"
+  RECORD_DECL@66..87
+    NAME@66..72 "record"
     WHITESPACE@72..73 " "
-    L_BRACE@73..74 "{"
+    NAME_DEF@73..74
+      NAME@73..74 "R"
     WHITESPACE@74..75 " "
-    FIELD_DECL@75..83
-      NAME_TYPE@75..81
-        KW_STRING@75..81 "string"
-      WHITESPACE@81..82 " "
-      NAME_DEF@82..83
-        NAME@82..83 "s"
-    WHITESPACE@83..84 " "
-    R_BRACE@84..85 "}"
-  NEWLINE@85..86 "\n"
+    L_BRACE@75..76 "{"
+    WHITESPACE@76..77 " "
+    FIELD_DECL@77..85
+      NAME_TYPE@77..83
+        KW_STRING@77..83 "string"
+      WHITESPACE@83..84 " "
+      NAME_DEF@84..85
+        NAME@84..85 "s"
+    WHITESPACE@85..86 " "
+    R_BRACE@86..87 "}"
+  NEWLINE@87..88 "\n"
 === DIAGNOSTICS ===
 S104@16..34 "a: React.FC<Props>": `a: React.FC<Props>` is in TypeScript's order: in Laros the type comes first
     fix: Write `… a`, with the type it holds: Laros has none of React's types.
-S104@36..50 "b: Array<Date>": `b: Array<Date>` is in TypeScript's order: in Laros the type comes first
+S104@38..52 "b: Array<Date>": `b: Array<Date>` is in TypeScript's order: in Laros the type comes first
     fix: Write `List<…> b`, and for `Date` use `time.now()` and the date types.

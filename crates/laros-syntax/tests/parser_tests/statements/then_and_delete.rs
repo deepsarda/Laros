@@ -122,8 +122,10 @@ fn a_then_with_no_block_after_it_in_a_statement_is_one_error_that_writes_the_blo
 #[test]
 fn a_then_in_each_link_of_a_chain_is_an_error_each() {
     let input = concat!(
-        "x = if (a) then b else if (c) then d else e\n",
-        "if (a) then { b() } else if (c) then { d() } else { e() }\n",
+        "x = if (a) then b\n",
+        "  else if (c) then d else e\n",
+        "if (a) then { b() }\n",
+        "else if (c) then { d() } else { e() }\n",
         "z = 1\n",
     );
     let error = |nth, fix| has_no(at(input, "then", nth).start, "then", fix);

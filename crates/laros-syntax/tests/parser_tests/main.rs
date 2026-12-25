@@ -36,7 +36,7 @@ use std::ops::Range;
 use std::sync::{Mutex, PoisonError};
 
 use laros_base::FilePath;
-use laros_diagnostics::{Change, Code, Diagnostic, Place};
+use laros_diagnostics::{Change, Code, Diagnostic, LineMap, Place, one_per_line};
 use laros_syntax::{
     Parse, SyntaxKind, SyntaxNode, parse_body_snippet, parse_config_snippet, parse_content_snippet,
     parse_example_file, parse_file, parse_match_arms_snippet, validate,
@@ -160,7 +160,10 @@ pub(crate) fn at(input: &str, needle: &str, nth: usize) -> Range<usize> {
 /// errors, then the structural validator's.
 pub(crate) struct Checked {
     pub(crate) parse: Parse,
+    /// The errors that people see.
     pub(crate) diags: Vec<Diag>,
+    /// Every error, those that another one on their line hides too.
+    pub(crate) found: Vec<Diag>,
 }
 
 impl Checked {
@@ -181,7 +184,7 @@ impl Checked {
 /// `laros fix` makes on its own mends its error, and returns the complete diagnostic list.
 pub(crate) fn check(entry: Entry, input: &str) -> Checked {
     let checked = check_as_written(entry, input);
-    assert_edits_mend(entry, input, &checked.diags);
+    assert_edits_mend(entry, input, &checked.diags, &checked.found);
     checked
 }
 
@@ -199,9 +202,27 @@ fn check_as_written(entry: Entry, input: &str) -> Checked {
 
     let mut errors: Vec<Diagnostic> = parse.errors().to_vec();
     errors.extend(validate(&file, &root));
-    let diags: Vec<Diag> = errors.iter().map(|e| to_diag(&parse, input, e)).collect();
+    let found: Vec<Diag> = errors.iter().map(|e| to_diag(&parse, input, e)).collect();
+    let shown = shown(input, errors);
+    assert_eq!(
+        shown.is_empty(),
+        found.is_empty(),
+        "{:?}",
+        format_diags(&found)
+    );
+    let diags: Vec<Diag> = shown.iter().map(|e| to_diag(&parse, input, e)).collect();
     assert_no_error_node_is_silent(&root, &diags);
-    Checked { parse, diags }
+    Checked {
+        parse,
+        diags,
+        found,
+    }
+}
+
+/// The errors of `input` that people see, of all that were `found` in it.
+fn shown(input: &str, found: Vec<Diagnostic>) -> Vec<Diagnostic> {
+    let range = |error: &Diagnostic| error.anchor.direct_range();
+    one_per_line(found, range, &LineMap::new(input))
 }
 
 /// An error as tests assert it, its quotes printed from the tree `parse`, as every printer does.

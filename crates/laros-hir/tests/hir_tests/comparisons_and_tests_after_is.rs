@@ -7,14 +7,14 @@ use laros_diagnostics::Code;
 use laros_hir::{BodyOwner, lower_body, lower_item_tree, lower_signature_body};
 use laros_syntax::parse_file;
 
-use crate::fp;
+use crate::{fp, shown_codes};
 
 /// The dumps of the block body and the signature body of the declaration `src`, whose syntax
 /// errors are `codes`.
 #[track_caller]
 fn dumps(path: &str, src: &str, codes: &[Code]) -> [String; 2] {
     let parsed = parse_file(&fp(path), src);
-    let found: Vec<Code> = parsed.errors().iter().map(|error| error.code).collect();
+    let found = shown_codes(&parsed);
     assert_eq!(found, codes, "{src}");
     assert_eq!(parsed.syntax().text(), src);
     let (tree, map) = lower_item_tree(&fp(path), &parsed.syntax());
@@ -26,7 +26,8 @@ fn dumps(path: &str, src: &str, codes: &[Code]) -> [String; 2] {
     })
 }
 
-/// Where a condition stands: in a body's code, its markup, and a parameter's default value.
+/// Where a condition stands: in a body's code, its markup, and a parameter's default value. Each is on a
+/// line of its own, since a line shows one error.
 const PLACES: [(&str, &str); 8] = [
     ("lib/a.lr", "function boolean go(number? x) { return § }\n"),
     (
@@ -43,7 +44,7 @@ const PLACES: [(&str, &str); 8] = [
     ),
     (
         "lib/a.lr",
-        "function void go(number? x) { f(() => §, [§, y]) }\n",
+        "function void go(number? x) {\n  f(() => §,\n    [§, y])\n}\n",
     ),
     (
         "lib/a.lr",
@@ -51,7 +52,7 @@ const PLACES: [(&str, &str); 8] = [
     ),
     (
         "components/a.component.lr",
-        "component A(number? x) {\n  <div hidden=@{§}>@if (§) { <p>a</p> } b</div>\n}\n",
+        "component A(number? x) {\n  <div hidden=@{§}>\n    @if (§) { <p>a</p> } b</div>\n}\n",
     ),
     (
         "components/a.component.lr",

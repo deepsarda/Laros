@@ -56,5 +56,5 @@ SOURCE_FILE@0..54
       R_BRACE@52..53 "}"
   NEWLINE@53..54 "\n"
 === DIAGNOSTICS ===
-S087@33..34 ")": a value is missing: `match` tests a value, and there's none here
+S087@33..33 "": a value is missing: `match` tests a value, and there's none here
     fix: Write the value between the parentheses, like `match (status)`.

@@ -2,10 +2,12 @@
 //! the same with `abstract class`, `enum`, `type` and `interface`. Those words are one mistake with
 //! what follows them, a declaration as TypeScript exports it, so it's one error with the advice of the
 //! declaration itself, and its `export`: "what the advice already writes is no error of its own" (Language
-//! specification → Declarations → The order of parts).
+//! specification → Declarations → The order of parts). An interface that only holds fields has the error that
+//! it has without them, over both.
 
 use laros_diagnostics::Code;
 
+use super::holds_only_fields;
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, diag};
 
@@ -18,17 +20,6 @@ fn has_no(start: usize, words: &str, instead: &str) -> Diag {
         words,
         &format!("Laros has no `{words}`"),
         &format!("Write {instead}."),
-    )
-}
-
-/// The one error over `written`, an interface whose first field is `field`, from `export` on.
-fn holds_fields(start: usize, written: &str, field: &str, record: &str) -> Diag {
-    diag(
-        Code::S175,
-        start..start + written.len(),
-        written,
-        &format!("an interface holds only functions, and `{field}` is a field"),
-        &format!("Write `export {record}`."),
     )
 }
 
@@ -118,25 +109,20 @@ fn a_foreign_declaration_exported_by_default_is_one_error_with_its_own_advice() 
 }
 
 #[test]
-fn an_interface_of_fields_exported_by_default_is_one_error_that_writes_the_record() {
+fn an_interface_of_fields_exported_by_default_is_one_error_over_both() {
     let mut wrong = Vec::new();
     let interfaces = [
-        ("User { name: string }", "record User { string name }"),
-        (
-            "User {\n  name: string;\n  age?: number;\n}",
-            "record User { string name; number? age }",
-        ),
-        (
-            "User<T> { name: string; rows: T[] }",
-            "record User<T> { string name; List<T> rows }",
-        ),
+        "User { name: string }",
+        "User {\n  name: string;\n  age?: number;\n}",
+        "User<T> { name: string; rows: T[] }",
+        "User extends Base { name: string }",
     ];
+    let right = "export record User { string name }";
     for file in FILES {
-        for (rest, record) in interfaces {
-            let written = format!("export default interface {rest}");
-            let right = format!("export {record}");
-            wrong.extend(differs((Entry::File, file), &written, &right, |start| {
-                holds_fields(start, &written, "name: string", record)
+        for interface in interfaces {
+            let written = format!("export default interface {interface}");
+            wrong.extend(differs((Entry::File, file), &written, right, |start| {
+                holds_only_fields(start, &written)
             }));
         }
     }

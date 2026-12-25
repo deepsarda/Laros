@@ -77,5 +77,5 @@ SOURCE_FILE@0..75
       GT@73..74 ">"
   MARKUP_TEXT@74..75 "\n"
 === DIAGNOSTICS ===
-S159@10..23 "{ id, title }": Laros has no `@for ({ id, title } of …)`
+S159@4..23 "@for ({ id, title }": Laros has no `@for ({ id, title } of …)`
     fix: Write `@for (Todo todo of todos; key todo.id) { … }`, and read its fields in the block, like `todo.id`.

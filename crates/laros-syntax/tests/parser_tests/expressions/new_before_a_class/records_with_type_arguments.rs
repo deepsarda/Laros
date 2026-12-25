@@ -5,7 +5,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
-use super::{Write, no_new, no_new_at};
+use super::{Write, assert_the_first_new_on_one_line, no_new, no_new_at};
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
@@ -79,15 +79,19 @@ fn a_new_with_type_arguments_and_fields_is_one_error_that_writes_the_record_with
 /// parentheses."
 #[test]
 fn the_trees_of_records_with_type_arguments_and_fields_as_in_csharp() {
-    let input = concat!(
-        "x = new Page<int> { Value = 1 }\n",
-        "x = new Page<List<int>>() { Value = [1] }.value\n",
+    let pages = concat!(
+        "x = new Page<int> {\n  Value = 1 }\n",
+        "x = new Page<List<int>>() {\n  Value = [1] }.value\n",
+    );
+    let pair = concat!(
         "Pair<number, string> p = new Pair<int, string>\n",
         "{\n",
         "  First = 2,\n",
         "  Second = \"a\",\n",
         "};\n",
     );
+    let input = &format!("{pages}{pair}");
+    let advice = [Write("Page { … }"), Write("Page { … }.value")];
     let no_equals = |field: &str, laros: &str, value: &str, nth: usize| -> Diag {
         let written = at(input, &format!("{field} ="), nth);
         diag(
@@ -104,9 +108,9 @@ fn the_trees_of_records_with_type_arguments_and_fields_as_in_csharp() {
         Entry::Body,
         input,
         &[
-            no_new(input, 0, Write("Page { … }")),
+            no_new(input, 0, advice[0]),
             no_equals("Value", "value", "1", 0),
-            no_new(input, 1, Write("Page { … }.value")),
+            no_new(input, 1, advice[1]),
             no_equals("Value", "value", "[1]", 1),
             no_new(input, 2, Write("Pair { … }")),
             no_equals("First", "first", "2", 0),
@@ -114,6 +118,7 @@ fn the_trees_of_records_with_type_arguments_and_fields_as_in_csharp() {
         ],
     );
     assert_eq!(checked.count(SyntaxKind::RECORD_EXPR), 3);
+    assert_the_first_new_on_one_line(pages, &advice);
 }
 
 /// The record as the advice writes it, with its type arguments where the value is declared, and a

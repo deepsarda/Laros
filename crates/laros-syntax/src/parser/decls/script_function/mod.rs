@@ -132,7 +132,8 @@ pub(crate) fn parse_constant_function(p: &mut Parser<'_>, words: usize, function
     let written = p.quote(word);
     let example = format!("{} {{ … }}", header_of(p, &function));
     if let Some(header) = parse_kept_function(p, function) {
-        report_word_as(p, header, written, NoteId::AFunction, example);
+        p.make_part_of_error([TextRange::new(word.end(), header.end())]);
+        report_word_as(p, word, written, NoteId::AFunction, example);
     }
 }
 
@@ -143,8 +144,7 @@ pub(crate) fn parse_kept_function(
     function: ScriptFunction,
 ) -> Option<TextRange> {
     let from = p.checkpoint();
-    let ctx = p.ctx().quiet();
-    p.with_ctx(ctx, |p| parse_header(p, &function));
+    parse_header(p, &function);
     let header = p.span_since(from);
     if let Some(header) = header {
         p.cover(header);

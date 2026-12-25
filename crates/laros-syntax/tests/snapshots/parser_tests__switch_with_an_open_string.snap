@@ -92,5 +92,3 @@ SOURCE_FILE@0..92
 === DIAGNOSTICS ===
 S159@28..34 "switch": Laros has no `switch`
     fix: Write `match (…) { … }` instead.
-S007@36..37 "\"": this string isn't closed before the end of its line
-    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.

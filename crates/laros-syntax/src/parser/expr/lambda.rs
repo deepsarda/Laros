@@ -358,11 +358,7 @@ fn bump_arrow(p: &mut Parser<'_>, arrow: Arrow) -> Option<TextRange> {
     let before = p.checkpoint();
     match arrow {
         Arrow::Laros => p.bump(),
-        Arrow::Foreign => {
-            p.bump_joined(SyntaxKind::FAT_ARROW, 2);
-            // A body that's missing is part of its mistake.
-            p.note_refused_operator();
-        }
+        Arrow::Foreign => p.bump_joined(SyntaxKind::FAT_ARROW, 2),
     }
     p.span_since(before)
 }

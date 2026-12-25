@@ -114,12 +114,15 @@ fn a_member_behind_an_arrow_can_be_assigned_to() {
     assert_none(&wrong, 4 * texts.len());
 }
 
-/// Each chain is one error, those in each other's brackets too.
+/// Each chain is one error, those in each other's brackets too, which show on a line of their own.
 #[test]
 fn the_trees_of_members_behind_arrows() {
     let input = concat!(
-        "x = a->b + c->d\n",
+        "x = a->b +\n",
+        "  c->d\n",
         "a->b(c->d, e)->f()\n",
+        "a->b(\n",
+        "  c->d, e)->f()\n",
         "return user->address?->street.name\n",
     );
     let error = |written: &str, laros: &str| no_arrow(at(input, written, 0).start, written, laros);
@@ -135,8 +138,18 @@ fn the_trees_of_members_behind_arrows() {
         )
         .safe_over(start + 1..start + whole.len() - 1, ".b(c->d, e).")
     };
+    let around_over_lines = {
+        let whole = "a->b(\n  c->d, e)->f";
+        let start = at(input, whole, 0).start;
+        Diag {
+            fix: "Write `a.b( … )` instead.".to_owned(),
+            safe: Some(".b(\n  c->d, e).".to_owned()),
+            over: Some(start + 1..start + whole.len() - 1),
+            ..no_arrow(start, "a->b", "a.b")
+        }
+    };
     let inner = {
-        let start = at(input, "c->d, e", 0).start;
+        let start = at(input, "  c->d, e", 0).start + 2;
         no_arrow(start, "c->d", "c.d")
     };
     assert_parse(
@@ -147,6 +160,7 @@ fn the_trees_of_members_behind_arrows() {
             error("a->b", "a.b"),
             error("c->d", "c.d"),
             around,
+            around_over_lines,
             inner,
             error("user->address?->street", "user.address?.street"),
         ],

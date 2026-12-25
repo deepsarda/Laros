@@ -71,9 +71,9 @@ SOURCE_FILE@0..95
     R_BRACE@93..94 "}"
   NEWLINE@94..95 "\n"
 === DIAGNOSTICS ===
-S020@12..18 "Circle": expected `=`, found `Circle`
+S020@11..11 "": expected `=`, found `Circle`
     fix: Add `=` here.
-S020@39..45 "Circle": expected `=`, found `Circle`
+S020@38..38 "": expected `=`, found `Circle`
     fix: Add `=` here.
-S020@59..64 "Small": expected `=`, found `Small`
+S020@56..56 "": expected `=`, found a line break
     fix: Add `=` here.

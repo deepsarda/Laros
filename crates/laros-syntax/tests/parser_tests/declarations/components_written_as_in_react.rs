@@ -207,7 +207,9 @@ fn uppercase(input: &str, name: &str, right: &str) -> Diag {
     )
 }
 
-/// It "gives markup", or it's a function like any other, whose name has the wrong first letter.
+/// It "gives markup", or it's a function like any other, whose name has the wrong first letter. Where its
+/// type is missing too, that's the one error of its line, and what it tells the reader to write "is valid
+/// at that place" (docs/errors.md → What a message says), so it has the name as it must be.
 #[test]
 fn an_uppercase_function_that_gives_no_markup_is_no_component() {
     let input = concat!(
@@ -222,9 +224,11 @@ fn an_uppercase_function_that_gives_no_markup_is_no_component() {
         Entry::File,
         input,
         &[
-            returns_a_number(input, "Sum"),
             uppercase(input, "Total", "total"),
-            uppercase(input, "Sum", "sum"),
+            Diag {
+                fix: "Write it before the name, like `function number sum()`.".to_owned(),
+                ..returns_a_number(input, "Sum")
+            },
             uppercase(input, "Below", "below"),
             uppercase(input, "Show", "show"),
         ],

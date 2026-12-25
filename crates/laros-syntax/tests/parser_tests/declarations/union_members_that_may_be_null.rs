@@ -91,7 +91,8 @@ fn a_type_with_a_question_mark_on_the_line_below_the_equals_sign_is_the_unions_f
 #[test]
 fn each_such_member_is_an_error_and_the_tree_has_them_all() {
     let input = concat!(
-        "export union Lazy = type string? | Nothing? | @named(\"n\") number\n",
+        "export union Lazy = type string?\n",
+        "  | Nothing? | @named(\"n\") number\n",
         "  | List<User>?\n",
         "record R { string s }\n",
     );

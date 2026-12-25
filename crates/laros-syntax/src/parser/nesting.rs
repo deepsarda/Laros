@@ -11,7 +11,6 @@ use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::ahead::{code_at, end_on_line};
 use crate::parser::closes::{is_close, opener_text};
-use crate::parser::cursor::Swallowed;
 use crate::parser::indent::OpenEnd;
 use crate::parser::stmt::past_parens::read_past_parens;
 use crate::parser::{CompletedMarker, MAX_NESTING_DEPTH, Parser, stmt, token};
@@ -346,14 +345,16 @@ impl Parser<'_> {
         if self.at(SyntaxKind::L_BRACE) || self.at(SyntaxKind::EOF) || self.current_break_before() {
             return HeaderEnd::Broken;
         }
-        let swallowed = self.bare_header(inner);
-        let is_right = swallowed.is_empty() && self.recorded_errors() == before + 1;
+        self.bare_header(inner);
+        let read = self.span_since(header);
+        let is_right = self.recorded_errors() == before + 1;
         let own = self.header_before_word(at).or(own);
         let keyword = without.keyword().unwrap_or_default();
         let shown = own.clone();
         let shown = shown.map(|own| self.header_to_show(keyword, own, is_right));
         let is_rewritten = shown.as_ref().is_some_and(|shown| shown.is_rewritten);
-        if let Some(own) = own.filter(|_| is_rewritten && (recorded.is_some() || is_said)) {
+        let said = is_rewritten && (recorded.is_some() || is_said);
+        if let Some(own) = own.as_ref().filter(|_| said) {
             let from = usize::from(at.end()).min(own.end);
             self.make_part_of_error([range_usize(from, own.end)]);
         }
@@ -363,10 +364,13 @@ impl Parser<'_> {
             WithoutParens::Add | WithoutParens::IsSaid(_) => None,
         };
         if let Some((advice, recorded)) = advice.zip(recorded) {
-            self.widen_error(recorded, at, [token("("), found, advice]);
+            // The `{ a, b }` of `names as { a, b }` is the header's too, though it ends what's seen ahead.
+            let whole = own.map_or(at, |own| {
+                let seen = range_usize(own.start, own.end);
+                read.map_or(seen, |read| seen.cover(read))
+            });
+            self.widen_error(recorded, whole, [token("("), found, advice]);
         }
-        let said = is_said || self.found_mistake_since(header);
-        self.report_unless_said(swallowed, said);
         HeaderEnd::Broken
     }
 
@@ -393,16 +397,13 @@ impl Parser<'_> {
 
     /// Reads a header with no parentheses at the cursor, with `inner`, for a caller whose one error
     /// stands for what's wrong in it.
-    pub(crate) fn bare_header(&mut self, inner: impl FnOnce(&mut Self)) -> Swallowed {
+    pub(crate) fn bare_header(&mut self, inner: impl FnOnce(&mut Self)) {
         let ctx = self.ctx().bare_header(self.nest.len());
-        let ((), swallowed) = self.quietly(|p| {
-            p.with_ctx(ctx.quiet(), |p| {
-                inner(p);
-                // The `)` whose `(` is the one missing.
-                p.skip_extra_closes(|p, n| p.nth(n) == SyntaxKind::L_BRACE);
-            });
+        self.with_ctx(ctx, |p| {
+            inner(p);
+            // The `)` whose `(` is the one missing.
+            p.skip_extra_closes(|p, n| p.nth(n) == SyntaxKind::L_BRACE);
         });
-        swallowed
     }
 
     /// The header at the cursor that lacks its parentheses, when a value stands there with the `{`

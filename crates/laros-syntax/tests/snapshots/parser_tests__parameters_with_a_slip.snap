@@ -147,13 +147,13 @@ SOURCE_FILE@0..150
     R_BRACE@148..149 "}"
   NEWLINE@149..150 "\n"
 === DIAGNOSTICS ===
-S020@18..19 ")": expected a name, found `)`
+S020@18..18 "": expected a name, found `)`
     fix: Add a name here.
 S103@40..41 "a": `a` has no type
     fix: Write it before the name, like `string a`.
-S020@67..68 ")": expected `=>`, found `)`
+S020@67..67 "": expected `=>`, found `)`
     fix: Add `=>` here.
-S020@81..82 "{": expected `)`, found `{`
+S020@80..80 "": expected `)`, found `{`
     fix: Add `)` here.
-S020@108..112 "docs": expected `,` or `)`, found `docs`
+S020@107..107 "": expected `,` or `)`, found `docs`
     fix: Add `,` or `)` here.

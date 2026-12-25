@@ -6,7 +6,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::ast::{AstNode, ImportSpec};
 
-use crate::{all, at, errors, parse_file, text};
+use crate::{all, at, behind, errors, parse_file, text};
 
 /// One specifier as its views read it.
 #[derive(Debug, PartialEq, Eq)]
@@ -63,11 +63,14 @@ fn a_whole_module_import_has_its_star_and_its_alias() {
 }
 
 /// `*` must be followed by `as`: the star is still read, with no alias, and the one error is
-/// at what stands where `as` goes.
+/// right behind the star, where `as` goes.
 #[test]
 fn a_star_with_no_as_has_no_alias() {
     let src = "import * from \"pkg\"\n";
-    assert_eq!(errors(&parse_file(src)), [(Code::S020, at(src, "from", 0))]);
+    assert_eq!(
+        errors(&parse_file(src)),
+        [(Code::S020, behind(src, "*", 0))]
+    );
     assert_eq!(specs(src), [spec(true, None, None, None)]);
 }
 
@@ -84,7 +87,10 @@ fn a_keyword_renamed_on_import_has_no_name_but_its_alias() {
 #[test]
 fn an_as_with_no_name_or_a_keyword_after_it_is_an_alias_with_no_name() {
     let src = "import { a as } from \"./a\"\n";
-    assert_eq!(errors(&parse_file(src)), [(Code::S020, at(src, "}", 0))]);
+    assert_eq!(
+        errors(&parse_file(src)),
+        [(Code::S020, behind(src, "as", 0))]
+    );
     assert_eq!(specs(src), [spec(false, None, Some("a"), Some(None))]);
 
     let src = "import { a as if } from \"./a\"\n";

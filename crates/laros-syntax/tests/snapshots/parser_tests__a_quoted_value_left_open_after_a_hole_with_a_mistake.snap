@@ -40,5 +40,3 @@ SOURCE_FILE@0..37
 === DIAGNOSTICS ===
 S047@9..10 "\"": this attribute value is never closed
     fix: Close it with `"`.
-S010@12..14 "1a": `1a` isn't a number: a letter or `_` can't follow its last digit
-    fix: Put a space or an operator between them, like `1 * a`.

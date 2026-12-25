@@ -149,7 +149,7 @@ SOURCE_FILE@0..182
     R_BRACE@180..181 "}"
   NEWLINE@181..182 "\n"
 === DIAGNOSTICS ===
-S156@0..23 "private const f = () =>": Laros has no `private const`
+S156@0..13 "private const": Laros has no `private const`
     fix: Write a function, like function number f() { … }.
 S156@26..39 "private const": Laros has no `private const`
     fix: Read each field on its own, like `string a = c.a`.

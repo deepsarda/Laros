@@ -30,5 +30,5 @@ SOURCE_FILE@0..31
       STRING_CLOSE@29..30 "\""
   NEWLINE@30..31 "\n"
 === DIAGNOSTICS ===
-S020@7..13 "import": expected an imported name, found `import`
+S020@6..6 "": expected an imported name, found a line break
     fix: Add an imported name here.

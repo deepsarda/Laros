@@ -19,7 +19,7 @@ mod without_a_type;
 
 use laros_diagnostics::Code;
 
-use crate::{Diag, at, diag};
+use crate::{Diag, Entry, at, check, diag};
 
 /// What the error at a `new` says to write.
 #[derive(Debug, Clone, Copy)]
@@ -70,4 +70,27 @@ fn no_new_at(start: usize, advice: Advice<'_>) -> Diag {
 /// The one error of the `nth` (from 0) `new` of `input`.
 fn no_new(input: &str, nth: usize, advice: Advice<'_>) -> Diag {
     no_new_at(at(input, "new", nth).start, advice)
+}
+
+/// Asserts that each statement of `input` with a `new` in it, once its lines are joined, shows its first
+/// `new` and nothing else, with its advice of `advice`: "A line shows one error". Its lines below the
+/// first start with two blanks.
+#[track_caller]
+fn assert_the_first_new_on_one_line(input: &str, advice: &[Advice<'_>]) {
+    let joined = input
+        .replace("{\n  ", "{ ")
+        .replace(",\n  ", ", ")
+        .replace("\n  ?", " ?")
+        .replace("\n  ", "");
+    let mut advice_left = advice.iter();
+    let (mut expected, mut start) = (Vec::new(), 0);
+    for line in joined.split_inclusive('\n') {
+        if let Some(new) = line.find("new") {
+            let advice = advice_left.next().expect("the advice of each statement");
+            expected.push(no_new_at(start + new, *advice));
+        }
+        start += line.len();
+    }
+    assert_eq!(advice_left.count(), 0, "more advice than statements");
+    assert_eq!(check(Entry::Body, &joined).diags, expected, "{joined}");
 }

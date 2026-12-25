@@ -52,7 +52,3 @@ S191@16..20 "{id}": Without an `@` in front, these braces would just be text
     fix: To insert a value, write `@{id}` instead.
 To keep the braces as text, put a `\` in front of each: `href="/users/\{id\}?a=\{b\}"`.
     not safe: "@{id}"
-S191@52..61 "{{ e.f }}": Without an `@` in front, these braces would just be text
-    fix: To insert a value, write `@{e.f}` instead.
-To keep the braces as text, put a `\` in front of each: `title="C:\\@{c} \@{d} \{\{ e.f \}\}\d{2}"`.
-    not safe: "@{e.f}"

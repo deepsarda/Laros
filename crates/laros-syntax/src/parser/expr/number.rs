@@ -218,18 +218,16 @@ fn write(id: NoteId, code: &str) -> Arg {
     Arg::Note(id, [Arg::Text(enough_to_show(code).into())].into())
 }
 
-/// Reports that a duration is missing behind the `per` before the cursor: at the token there, or at the
-/// line's end.
+/// Reports that a duration is missing behind the `per` before the cursor.
 fn report_missing_duration(p: &mut Parser<'_>) {
     if p.report_stray_close() {
         return;
     }
-    let line_end = p
-        .last_token_range()
-        .filter(|_| p.current_break_before() || p.at(SyntaxKind::EOF))
-        .map(|per| TextRange::empty(per.end()));
-    let here = line_end.unwrap_or_else(|| p.current_range());
-    p.error_missing_duration(here, "per");
+    if p.current_break_before() || p.at(SyntaxKind::EOF) {
+        p.error_missing_above("per", NoteId::MissingDuration);
+    } else {
+        p.error_missing("per", NoteId::MissingDuration);
+    }
 }
 
 /// What a rate counts to. It's written in decimal (Language specification → Lexical structure → Literals →

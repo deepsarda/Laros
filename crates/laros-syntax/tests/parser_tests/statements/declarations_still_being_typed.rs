@@ -116,9 +116,9 @@ fn a_word_and_a_name_are_a_declaration_in_a_function_and_text_in_a_component() {
     );
 }
 
-/// The word is JavaScript's, and each line's other mistake, if it has one, is its own error. The
-/// advice has a value, "since what the advice writes has to compile" (Declarations → Scope), and
-/// after an `=` it's the other error that asks for one.
+/// The word is JavaScript's, and comes first on its line, so what else the line lacks is found but not
+/// shown. The advice has a value, "since what the advice writes has to compile" (Declarations → Scope),
+/// and after an `=` it's the other error that asks for one.
 #[test]
 fn a_const_or_a_let_is_one_error_for_the_word_whatever_else_its_line_lacks() {
     let input = "const a \"x\"\nlet b \"y\"\nsave()\n";
@@ -133,37 +133,32 @@ fn a_const_or_a_let_is_one_error_for_the_word_whatever_else_its_line_lacks() {
     );
     let input = "let a =\nstring? ok = null\n";
     let end = "let a =".len();
-    assert_parse(
-        "let_without_its_value",
-        Entry::File,
-        input,
-        &[
-            has_no(input, "let", "Write a type, like … a."),
-            diag(
-                Code::S065,
-                end..end,
-                "",
-                "a value is missing after `=`",
-                "Write the value, or remove the `=`.",
-            ),
-        ],
-    );
+    let found = [
+        has_no(input, "let", "Write a type, like … a."),
+        diag(
+            Code::S065,
+            end..end,
+            "",
+            "a value is missing after `=`",
+            "Write the value, or remove the `=`.",
+        ),
+    ];
+    let checked = assert_parse("let_without_its_value", Entry::File, input, &found[..1]);
+    assert_eq!(checked.found, found);
     let input = "const Total\nfunction void f() { }\n";
-    assert_parse(
-        "const_with_a_capital_and_no_value",
-        Entry::File,
-        input,
-        &[
-            has_no(input, "const", "Write a type, like string total = \"\"."),
-            diag(
-                Code::S106,
-                at(input, "Total", 0),
-                "Total",
-                "constant names start with a lowercase letter",
-                "Rename `Total` to `total`.",
-            ),
-        ],
-    );
+    let found = [
+        has_no(input, "const", "Write a type, like string total = \"\"."),
+        diag(
+            Code::S106,
+            at(input, "Total", 0),
+            "Total",
+            "constant names start with a lowercase letter",
+            "Rename `Total` to `total`.",
+        ),
+    ];
+    let name = "const_with_a_capital_and_no_value";
+    let checked = assert_parse(name, Entry::File, input, &found[..1]);
+    assert_eq!(checked.found, found);
 }
 
 #[test]

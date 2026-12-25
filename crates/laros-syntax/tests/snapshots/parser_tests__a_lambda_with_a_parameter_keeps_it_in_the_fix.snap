@@ -57,5 +57,5 @@ SOURCE_FILE@0..38
           R_BRACE@36..37 "}"
   NEWLINE@37..38 "\n"
 === DIAGNOSTICS ===
-S094@29..37 "{ g(n) }": this `if` is a value, so it needs an `else`
+S094@18..20 "if": this `if` is a value, so it needs an `else`
     fix: Add the `else`, or put the `if` in braces: (number n) => { if (n > 0) { g(n) } }.

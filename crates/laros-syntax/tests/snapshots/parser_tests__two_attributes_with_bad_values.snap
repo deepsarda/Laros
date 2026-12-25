@@ -2,12 +2,13 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (28 bytes, trailing-lf) ===
-<img src=a.png alt='A cat'>
+=== SOURCE (30 bytes, trailing-lf) ===
+<img src=a.png
+  alt='A cat'>
 === OUTPUT ===
-SOURCE_FILE@0..28
-  ELEMENT@0..27
-    START_TAG@0..27
+SOURCE_FILE@0..30
+  ELEMENT@0..29
+    START_TAG@0..29
       LT@0..1 "<"
       TAG_NAME@1..4 "img"
       WHITESPACE@4..5 " "
@@ -16,17 +17,18 @@ SOURCE_FILE@0..28
         EQ@8..9 "="
         ERROR@9..14
           ATTR_TEXT@9..14 "a.png"
-      WHITESPACE@14..15 " "
-      TAG_ATTRIBUTE@15..26
-        ATTR_NAME@15..18 "alt"
-        EQ@18..19 "="
-        ERROR@19..26
-          ATTR_TEXT@19..26 "'A cat'"
-      GT@26..27 ">"
-  MARKUP_TEXT@27..28 "\n"
+      NEWLINE@14..15 "\n"
+      WHITESPACE@15..17 "  "
+      TAG_ATTRIBUTE@17..28
+        ATTR_NAME@17..20 "alt"
+        EQ@20..21 "="
+        ERROR@21..28
+          ATTR_TEXT@21..28 "'A cat'"
+      GT@28..29 ">"
+  MARKUP_TEXT@29..30 "\n"
 === DIAGNOSTICS ===
 S120@9..14 "a.png": an attribute's value goes in double quotes, or in @{ } when it's code
     fix: Write `src="a.png"`.
-S120@19..26 "'A cat'": an attribute's value goes in double quotes, or in @{ } when it's code
+S120@21..28 "'A cat'": an attribute's value goes in double quotes, or in @{ } when it's code
     fix: Write `alt="A cat"`.
     safe: "\"A cat\""

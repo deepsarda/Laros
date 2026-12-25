@@ -86,10 +86,11 @@ word! {
         "Write the lambda without it: one that waits needs no word for it.";
 }
 
-/// Each word is an error of its own, and the three together read as `!c && d || e` does.
+/// Each word is an error of its own, with a line for each, and the three together read as `!c && d || e`
+/// does.
 #[test]
 fn three_words_in_one_condition_are_three_errors() {
-    let input = "if (not c and d or e) { f() }\nb()\n";
+    let input = "if (not c\n  and d\n  or e) { f() }\nb()\n";
     assert_parse(
         "three_words_in_one_condition",
         Entry::Body,

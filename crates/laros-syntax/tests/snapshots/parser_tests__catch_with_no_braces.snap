@@ -30,5 +30,5 @@ SOURCE_FILE@0..41
       GT@39..40 ">"
   MARKUP_TEXT@40..41 "\n"
 === DIAGNOSTICS ===
-S020@28..29 "x": expected `{`, found `x`
+S020@27..27 "": expected `{`, found `x`
     fix: Add `{` here.

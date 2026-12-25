@@ -70,5 +70,5 @@ SOURCE_FILE@0..108
     R_BRACE@106..107 "}"
   NEWLINE@107..108 "\n"
 === DIAGNOSTICS ===
-S020@92..96 "next": expected a design token value, found `next`
+S020@87..87 "": expected a design token value, found a line break
     fix: Add a design token value here.

@@ -89,15 +89,16 @@ fn an_object_made_to_be_thrown_is_dots_in_the_advice_and_no_second_error() {
     assert_none(&wrong, PLACES.len() * objects.len());
 }
 
+/// The `throw` comes first on the line, so its error is the one that's shown.
 #[test]
-fn a_mistake_in_a_thrown_value_is_dots_in_the_advice_and_keeps_its_own_error() {
+fn a_mistake_in_a_thrown_value_is_dots_in_the_advice_and_is_found_beside_it() {
     let written = "throw a = b";
     let mut wrong = Vec::new();
     for (entry, text) in PLACES {
         let input = text.replace('§', written);
         let start = text.find('§').expect("a place for the statement");
         let equals = start + "throw a ".len();
-        let expected = [
+        let found = [
             no_throw(start, "…"),
             diag(
                 Code::S173,
@@ -112,8 +113,8 @@ fn a_mistake_in_a_thrown_value_is_dots_in_the_advice_and_keeps_its_own_error() {
         let meant = check(entry, &text.replace('§', right));
         let same = around(&checked.root(), &(start..start + written.len()))
             == around(&meant.root(), &(start..start + right.len()));
-        if checked.diags != expected || !same {
-            wrong.push(format!("{input:?}, tree {same}\n  {:?}", checked.diags));
+        if checked.found != found || checked.diags != found[..1] || !same {
+            wrong.push(format!("{input:?}, tree {same}\n  {:?}", checked.found));
         }
     }
     assert_none(&wrong, PLACES.len());

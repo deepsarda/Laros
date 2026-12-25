@@ -2,55 +2,57 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (50 bytes, trailing-lf) ===
-import { a, b as from "./b"
+=== SOURCE (52 bytes, trailing-lf) ===
+import {
+  a, b as from "./b"
 record R { string s }
 === OUTPUT ===
-SOURCE_FILE@0..50
-  IMPORT_DECL@0..27
+SOURCE_FILE@0..52
+  IMPORT_DECL@0..29
     KW_IMPORT@0..6 "import"
     WHITESPACE@6..7 " "
-    IMPORT_LIST@7..16
+    IMPORT_LIST@7..18
       L_BRACE@7..8 "{"
-      WHITESPACE@8..9 " "
-      IMPORT_SPEC@9..10
-        NAME_DEF@9..10
-          NAME@9..10 "a"
-      COMMA@10..11 ","
-      WHITESPACE@11..12 " "
-      IMPORT_SPEC@12..16
-        NAME_DEF@12..13
-          NAME@12..13 "b"
-        WHITESPACE@13..14 " "
-        IMPORT_ALIAS@14..16
-          NAME@14..16 "as"
-    WHITESPACE@16..17 " "
-    NAME@17..21 "from"
-    WHITESPACE@21..22 " "
-    STRING_EXPR@22..27
-      STRING_OPEN@22..23 "\""
-      STRING_TEXT@23..26 "./b"
-      STRING_CLOSE@26..27 "\""
-  NEWLINE@27..28 "\n"
-  RECORD_DECL@28..49
-    NAME@28..34 "record"
-    WHITESPACE@34..35 " "
-    NAME_DEF@35..36
-      NAME@35..36 "R"
+      NEWLINE@8..9 "\n"
+      WHITESPACE@9..11 "  "
+      IMPORT_SPEC@11..12
+        NAME_DEF@11..12
+          NAME@11..12 "a"
+      COMMA@12..13 ","
+      WHITESPACE@13..14 " "
+      IMPORT_SPEC@14..18
+        NAME_DEF@14..15
+          NAME@14..15 "b"
+        WHITESPACE@15..16 " "
+        IMPORT_ALIAS@16..18
+          NAME@16..18 "as"
+    WHITESPACE@18..19 " "
+    NAME@19..23 "from"
+    WHITESPACE@23..24 " "
+    STRING_EXPR@24..29
+      STRING_OPEN@24..25 "\""
+      STRING_TEXT@25..28 "./b"
+      STRING_CLOSE@28..29 "\""
+  NEWLINE@29..30 "\n"
+  RECORD_DECL@30..51
+    NAME@30..36 "record"
     WHITESPACE@36..37 " "
-    L_BRACE@37..38 "{"
+    NAME_DEF@37..38
+      NAME@37..38 "R"
     WHITESPACE@38..39 " "
-    FIELD_DECL@39..47
-      NAME_TYPE@39..45
-        KW_STRING@39..45 "string"
-      WHITESPACE@45..46 " "
-      NAME_DEF@46..47
-        NAME@46..47 "s"
-    WHITESPACE@47..48 " "
-    R_BRACE@48..49 "}"
-  NEWLINE@49..50 "\n"
+    L_BRACE@39..40 "{"
+    WHITESPACE@40..41 " "
+    FIELD_DECL@41..49
+      NAME_TYPE@41..47
+        KW_STRING@41..47 "string"
+      WHITESPACE@47..48 " "
+      NAME_DEF@48..49
+        NAME@48..49 "s"
+    WHITESPACE@49..50 " "
+    R_BRACE@50..51 "}"
+  NEWLINE@51..52 "\n"
 === DIAGNOSTICS ===
 S021@7..8 "{": this `{` is never closed
     fix: Close it with `}`.
-S020@17..21 "from": expected a name, found `from`
+S020@19..23 "from": expected a name, found `from`
     fix: Add a name here.

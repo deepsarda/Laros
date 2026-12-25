@@ -9,6 +9,7 @@
 
 use laros_diagnostics::Code;
 
+use super::first_of_each_line;
 use crate::around::{around, assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
@@ -24,6 +25,9 @@ pub(super) struct Statement {
     block: &'static str,
     /// Whether `right` has the opposite of the condition.
     pub(super) opposite: bool,
+    /// The words in its block that have an error of their own, which its own stands for, and what each
+    /// one's advice writes.
+    arms: &'static [(&'static str, &'static str)],
 }
 
 pub(super) const BODY: (Entry, &str) = (Entry::Body, "§\ny = 2\n");
@@ -49,6 +53,7 @@ pub(super) const fn same(
         right,
         block,
         opposite: false,
+        arms: &[],
     }
 }
 
@@ -136,13 +141,16 @@ pub(super) const OTHERS: [Statement; 8] = [
         "match (§) { ¤ }",
         "1 => g(); _ => h()",
     ),
-    same(
-        (Entry::Body, "x = §\ny = 2\n"),
-        "switch",
-        "switch (§) { case 1: 2; default: 3 }",
-        "match (§) { ¤ }",
-        "1 => 2; _ => 3",
-    ),
+    Statement {
+        arms: &[("case", "1 => 2"), ("default", "_ => 3")],
+        ..same(
+            (Entry::Body, "x = §\ny = 2\n"),
+            "switch",
+            "switch (§) { case 1: 2; default: 3 }",
+            "match (§) { ¤ }",
+            "1 => 2; _ => 3",
+        )
+    },
     same(
         MARKUP,
         "@switch",
@@ -237,6 +245,25 @@ impl Statement {
         )
     }
 
+    /// The errors in its block where it stands at `start` with `condition`.
+    pub(super) fn errors_of_arms(
+        &self,
+        start: usize,
+        condition: &str,
+    ) -> impl Iterator<Item = Diag> {
+        let written = self.written.replace('§', condition);
+        self.arms.iter().map(move |(word, advice)| {
+            let at = start + written.find(word).expect("the word of an arm");
+            diag(
+                Code::S159,
+                at..at + word.len(),
+                word,
+                &format!("Laros has no `{word}`"),
+                &format!("Write `{advice}` instead."),
+            )
+        })
+    }
+
     /// Its advice with `condition`, and the block's own code in place of the `…`.
     pub(super) fn advice_filled_in(&self, condition: &str) -> String {
         self.right.replace('¤', self.block).replace('§', condition)
@@ -267,14 +294,21 @@ fn the_advice_has_the_statements_own_condition_with_laros_operators_and_can_be_w
     assert_none(&wrong, all);
 }
 
-/// A mistake in a condition: its code, its sign, and what the error says there.
-type Mistake = (&'static str, Code, &'static str, &'static str, &'static str);
+/// A mistake in a condition: its code, the text before what's marked, that text, and what the error says
+/// there.
+type Mistake = (
+    &'static str,
+    Code,
+    [&'static str; 2],
+    &'static str,
+    &'static str,
+);
 
 /// A `match` compares a value with its arms, so an assignment there may be meant as one.
 const IN_A_MATCH: Mistake = (
     "a = b",
     Code::S173,
-    "=",
+    ["a ", "="],
     "an assignment has no value of its own, so nothing can use it here",
     "Write a = b on a line of its own, and use `a` here.",
 );
@@ -282,7 +316,7 @@ const IN_A_MATCH: Mistake = (
 const IN_A_TEST: Mistake = (
     "a = b",
     Code::S173,
-    "=",
+    ["a ", "="],
     "`=` gives a variable a value. It doesn't compare",
     "Write a == b.",
 );
@@ -291,44 +325,59 @@ const ANYWHERE: [Mistake; 2] = [
     (
         "a & 1",
         Code::S058,
-        "&",
+        ["a ", "&"],
         "`&` is JavaScript's bitwise AND operator, which Laros doesn't have",
         "Write math.bitAnd(a, 1).",
     ),
     (
         "a, b",
         Code::S020,
-        ",",
+        ["a", ""],
         "expected `)`, found `,`",
         "Add `)` here.",
     ),
 ];
 
+/// On the statement's line the error at its word is the one that's shown, and the mistake is found beside
+/// it. On a line of its own the condition shows it too.
 #[test]
 fn a_mistake_in_the_condition_is_dots_in_the_advice_and_keeps_its_own_error() {
     let mut wrong = Vec::new();
     let mut all = 0;
-    for statement in IFS_AND_LOOPS.iter().chain(&OTHERS) {
+    let statements = IFS_AND_LOOPS.iter().chain(&OTHERS);
+    for (statement, before) in
+        statements.flat_map(|statement| [(statement, ""), (statement, "\n  ")])
+    {
+        // In markup, such a word is one only with its `{` "on one line".
+        if !before.is_empty() && ["@unless", "@switch"].contains(&statement.word) {
+            continue;
+        }
         let is_match = statement.right.contains("match");
         let assigned = if is_match { IN_A_MATCH } else { IN_A_TEST };
-        for (condition, code, sign, message, fix) in [assigned].into_iter().chain(ANYWHERE) {
+        for (condition, code, [in_front, sign], message, fix) in
+            [assigned].into_iter().chain(ANYWHERE)
+        {
             let (entry, text) = statement.place;
-            let written = statement.written.replace('§', condition);
+            let condition = format!("{before}{condition}");
+            let written = statement.written.replace('§', &condition);
             let input = text.replace('§', &written);
             let start = text.find('§').expect("a place for the statement");
-            let own = start + written.find(sign).expect("the mistake");
+            let own = statement.written.find('§').expect("its condition");
+            let own = start + own + before.len() + in_front.len();
             let dots = if statement.opposite { "!(…)" } else { "…" };
-            let expected = [
+            let mut found = vec![
                 statement.error(start, dots),
                 diag(code, own..own + sign.len(), sign, message, fix),
             ];
+            found.extend(statement.errors_of_arms(start, &condition));
+            let shown = first_of_each_line(&input, &found);
             let checked = check(entry, &input);
             let right = statement.advice_filled_in("a == b");
             let meant = check(entry, &text.replace('§', &right));
             let same = around(&checked.root(), &(start..start + written.len()))
                 == around(&meant.root(), &(start..start + right.len()));
-            if checked.diags != expected || !same {
-                wrong.push(format!("{input:?}, tree {same}\n  {:?}", checked.diags));
+            if checked.found != found || checked.diags != shown || !same {
+                wrong.push(format!("{input:?}, tree {same}\n  {:?}", checked.found));
             }
             all += 1;
         }
@@ -343,7 +392,7 @@ fn the_trees_of_borrowed_statements_with_words_for_their_operators() {
         "if (a) { f() } elif (b and not c) { g() }\n",
         "unless (a or b) { g() }\n",
         "until (not a) { g() }\n",
-        "unless (a = b) { g() }\n",
+        "unless (\n  a = b\n) { g() }\n",
         "h()\n",
     );
     let error = |word: &str, instead: &str| {

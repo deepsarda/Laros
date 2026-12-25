@@ -7,12 +7,15 @@ use laros_diagnostics::Code;
 use crate::around::assert_none;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
-/// The error over the parts of `item` in a loop, whose advice is `header` and to read `field`.
+/// The error from the `word` a loop starts with to the end of its `item`, which starts at `start`. Its
+/// advice is `header` and to read `field`.
 fn taken_apart(start: usize, item: &str, word: &str, header: &str, field: &str) -> Diag {
+    let marked = format!("{word} ({item}");
+    let end = start + item.len();
     diag(
         Code::S159,
-        start..start + item.len(),
-        item,
+        end - marked.len()..end,
+        &marked,
         &format!("Laros has no `{word} ({item} of …)`"),
         &format!(
             "Write `{word} ({header}) {{ … }}`, and read its fields in the block, like `{field}`."

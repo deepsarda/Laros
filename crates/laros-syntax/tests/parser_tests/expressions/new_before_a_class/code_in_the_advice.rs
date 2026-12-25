@@ -5,7 +5,7 @@
 
 use laros_diagnostics::Code;
 
-use super::{Call, Write, no_new, no_new_at};
+use super::{Call, Write, assert_the_first_new_on_one_line, no_new, no_new_at};
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
@@ -38,53 +38,67 @@ const STRINGS: [(&str, &str); 8] = [
     ("f'hi {b}'", "\"hi ${b}\""),
 ];
 
-/// Code behind a `new` with `§` for a string, and what the advice for it is.
-const CODE: [(&str, &str, bool); 9] = [
-    ("Todo { title: § }", "Todo { title: § }", false),
-    ("Todo { title: § }.f(1)", "Todo { title: § }.f(1)", false),
+/// Code behind a `new` with `§` for a string, what the advice for it is, and what it is where the string
+/// stands on a line of its own.
+const CODE: [(&str, &str, &str, bool); 9] = [
+    (
+        "Todo { title: § }",
+        "Todo { title: § }",
+        "Todo { … }",
+        false,
+    ),
+    (
+        "Todo { title: § }.f(1)",
+        "Todo { title: § }.f(1)",
+        "Todo { … }.f(1)",
+        false,
+    ),
     (
         "Todo() { title: § }.title",
         "Todo { title: § }.title",
+        "Todo { … }.title",
         false,
     ),
     (
         "Todo { title: \"c\" }.f(§)",
         "Todo { title: \"c\" }.f(§)",
+        "Todo { title: \"c\" }.f( … )",
         false,
     ),
-    ("Foo(§)", "Foo(§)", true),
-    ("Foo(1, §).c", "Foo(1, §).c", true),
-    ("Foo<string>(§)", "Foo<string>(§)", true),
-    ("Set([a, §])", "Set(a, §)", false),
-    ("Map([[§, 1]])", "{ §: 1 }", false),
+    ("Foo(§)", "Foo(§)", "Foo( … )", true),
+    ("Foo(1, §).c", "Foo(1, §).c", "Foo( … )", true),
+    ("Foo<string>(§)", "Foo<string>(§)", "Foo<string>( … )", true),
+    ("Set([a, §])", "Set(a, §)", "Set(a, §)", false),
+    ("Map([[§, 1]])", "{ §: 1 }", "{ §: 1 }", false),
 ];
 
+/// The string has its own error too, which shows on a line of its own.
 #[test]
 fn a_string_in_other_quotes_stands_in_laross_in_the_advice() {
     let mut wrong = Vec::new();
     for (string, right) in STRINGS {
-        for (code, advice, is_call) in CODE {
-            let input = format!("x = new {}\ny = 1\n", code.replace('§', string));
-            let advice = advice.replace('§', right);
-            let new = no_new(
-                &input,
-                0,
-                if is_call {
-                    Call(&advice)
-                } else {
-                    Write(&advice)
-                },
-            );
-            let found = check(Entry::Body, &input).diags;
-            if found != [new, other_quotes(&input, string, right)] {
-                wrong.push(format!("{input:?}\n  {found:?}"));
+        for (code, on_one_line, over_lines, is_call) in CODE {
+            let [on_one_line, over_lines] =
+                [on_one_line, over_lines].map(|advice| advice.replace('§', right));
+            for (line_break, advice) in [("", &on_one_line), ("\n", &over_lines)] {
+                let code = code.replace('§', &format!("{line_break}{string}"));
+                let input = format!("x = new {code}\ny = 1\n");
+                let advice = if is_call { Call(advice) } else { Write(advice) };
+                let mut expected = vec![no_new(&input, 0, advice)];
+                if !line_break.is_empty() {
+                    expected.push(other_quotes(&input, string, right));
+                }
+                let found = check(Entry::Body, &input).diags;
+                if found != expected {
+                    wrong.push(format!("{input:?}\n  {found:?}"));
+                }
             }
             // What it says to write has no error itself.
-            let written = check(Entry::Body, &format!("x = {advice}\ny = 1\n"));
-            assert_eq!(written.diags, [], "{advice:?}");
+            let written = check(Entry::Body, &format!("x = {on_one_line}\ny = 1\n"));
+            assert_eq!(written.diags, [], "{on_one_line:?}");
         }
     }
-    assert_none(&wrong, STRINGS.len() * CODE.len());
+    assert_none(&wrong, 2 * STRINGS.len() * CODE.len());
 }
 
 /// Quotes that belong to a text or to another string are what's written there.
@@ -211,8 +225,8 @@ fn a_comment_is_left_out_of_the_advice() {
     assert_none(&wrong, WITH_COMMENTS.len());
 }
 
-/// "Laros has no `!` after a value", and no `?.[` or `?.(`: each has its own error, whose advice is a
-/// test of the value. The `new`'s advice has none of them.
+/// "Laros has no `!` after a value", and no `?.[` or `?.(`: the `new`'s advice has none of them. Each has
+/// its own error, whose advice is a test of the value, and which shows on another line than the `new`.
 #[test]
 fn a_bang_and_a_question_dot_are_left_out_of_the_advice() {
     let input = concat!(
@@ -223,20 +237,25 @@ fn a_bang_and_a_question_dot_are_left_out_of_the_advice() {
         "x = new Foo(1).f()!\n",
         "x = new Foo(2)!.f()\n",
         "x = new Todo { title: \"g\" }?.x\n",
+        "x = new Todo {\n  title: \"h\" }!.g\n",
+        "x = new Todo {\n  title: \"i\" }?.[0]\n",
+        "x = new Todo {\n  title: \"j\" }.f?.(1)\n",
+        "x = new Foo(\n  3)!.f()\n",
+        "x = new Foo<\n  string>(4).f()!\n",
         "y = 1\n",
     );
-    let no_bang = |value: &str| {
-        let bang = at(input, &format!("{value}!"), 0).end;
+    let no_bang = |line: &str, value: &str, form: &str| {
+        let bang = at(input, line, 0).end;
         diag(
             Code::S149,
             bang - 1..bang,
             "!",
             &format!("Laros has no `{value}!`"),
-            &format!("Give it a name and test that, or write `{value}.orBug(\"…\")`."),
+            &format!("Give it a name and test that, or write `{form}.orBug(\"…\")`."),
         )
     };
     let no_question = |bracket: &str, call: &str| {
-        let sign = at(input, &format!("?.{bracket}"), 0).start;
+        let sign = at(input, &format!("?.{bracket}"), 1).start;
         diag(
             Code::S149,
             sign..sign + 2,
@@ -251,19 +270,23 @@ fn a_bang_and_a_question_dot_are_left_out_of_the_advice() {
         input,
         &[
             no_new(input, 0, Write("Todo { title: \"b\" }.f()")),
-            no_bang("Todo { title: \"b\" }.f()"),
             no_new(input, 1, Write("Todo { title: \"c\" }.g")),
-            no_bang("Todo { title: \"c\" }"),
             no_new(input, 2, Write("Todo { title: \"d\" }[0]")),
-            no_question("[", "[0]"),
             no_new(input, 3, Write("Todo { title: \"e\" }.f(1)")),
-            no_question("(", "(1)"),
             no_new(input, 4, Call("Foo(1).f()")),
-            no_bang("Foo(1).f()"),
             no_new(input, 5, Call("Foo(2).f()")),
-            no_bang("Foo(2)"),
             // A `?.` before a name is Laros's own.
             no_new(input, 6, Write("Todo { title: \"g\" }?.x")),
+            no_new(input, 7, Write("Todo { … }.g")),
+            no_bang("\"h\" }!", "Todo { title: \"h\" }", "Todo { … }"),
+            no_new(input, 8, Write("Todo { … }[0]")),
+            no_question("[", "[0]"),
+            no_new(input, 9, Write("Todo { … }.f(1)")),
+            no_question("(", "(1)"),
+            no_new(input, 10, Call("Foo( 3).f()")),
+            no_bang("3)!", "Foo( 3)", "Foo( … )"),
+            no_new(input, 11, Call("Foo< string>(4).f()")),
+            no_bang("(4).f()!", "Foo< string>(4).f()", "…"),
         ],
     );
 }
@@ -278,9 +301,11 @@ fn an_index_behind_a_records_value_follows_it_with_no_blank() {
         "f(new Todo { title: \"b\" }\n",
         "  .f())\n",
         "x = new Todo { title: \"b\" }[a!]\n",
+        "x = new Todo { title: \"b\" }[\n",
+        "  a!]\n",
         "y = 1\n",
     );
-    let bang = at(input, "a!", 0).end;
+    let bang = at(input, "a!", 1).end;
     let no_bang = diag(
         Code::S149,
         bang - 1..bang,
@@ -294,6 +319,7 @@ fn an_index_behind_a_records_value_follows_it_with_no_blank() {
             no_new(input, 0, Write("Todo { title: \"b\" }[0]")),
             no_new(input, 1, Write("Todo { title: \"b\" }.f()")),
             no_new(input, 2, Write("Todo { title: \"b\" }[ … ]")),
+            no_new(input, 3, Write("Todo { title: \"b\" }[ … ]")),
             no_bang,
         ]
     );
@@ -303,8 +329,8 @@ fn an_index_behind_a_records_value_follows_it_with_no_blank() {
 #[test]
 fn a_bang_inside_brackets_leaves_a_gap_there() {
     let input = concat!(
-        "x = new Todo { title: \"b\" }.f(a!)\n",
-        "x = new Todo { title: b! }.f()\n",
+        "x = new Todo { title: \"b\" }.f(\n  a!)\n",
+        "x = new Todo {\n  title: b! }.f()\n",
         "y = 1\n",
     );
     let no_bang = |value: &str| {
@@ -319,14 +345,18 @@ fn a_bang_inside_brackets_leaves_a_gap_there() {
             ),
         )
     };
-    let checked = check(Entry::Body, input);
+    let advice = [
+        Write("Todo { title: \"b\" }.f( … )"),
+        Write("Todo { … }.f()"),
+    ];
     assert_eq!(
-        checked.diags,
+        check(Entry::Body, input).diags,
         [
-            no_new(input, 0, Write("Todo { title: \"b\" }.f( … )")),
+            no_new(input, 0, advice[0]),
             no_bang("a"),
-            no_new(input, 1, Write("Todo { … }.f()")),
+            no_new(input, 1, advice[1]),
             no_bang("b"),
         ]
     );
+    assert_the_first_new_on_one_line(input, &advice);
 }

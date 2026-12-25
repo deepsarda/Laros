@@ -2,7 +2,7 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (255 bytes, trailing-lf) ===
+=== SOURCE (261 bytes, trailing-lf) ===
 component C(string a, boolean b) {
   <p>{a} is @{a}, and \{ or \} alone is right</p>
   <ul>
@@ -11,14 +11,15 @@ component C(string a, boolean b) {
     } else {
       <li>{</li>
     }
-    {xs.map((x) => <li>{x}</li>)}
+    {xs.map((x) =>
+      <li>{x}</li>)}
     if (b) { <li>c</li> }
   </ul>
 }
 record Below { string s }
 === OUTPUT ===
-SOURCE_FILE@0..255
-  COMPONENT_DECL@0..228
+SOURCE_FILE@0..261
+  COMPONENT_DECL@0..234
     NAME@0..9 "component"
     WHITESPACE@9..10 " "
     NAME_DEF@10..11
@@ -41,7 +42,7 @@ SOURCE_FILE@0..255
           NAME@30..31 "b"
       R_PAREN@31..32 ")"
     WHITESPACE@32..33 " "
-    BLOCK@33..228
+    BLOCK@33..234
       L_BRACE@33..34 "{"
       NEWLINE@34..35 "\n"
       WHITESPACE@35..37 "  "
@@ -70,13 +71,13 @@ SOURCE_FILE@0..255
             GT@83..84 ">"
       NEWLINE@84..85 "\n"
       WHITESPACE@85..87 "  "
-      EXPR_STMT@87..226
-        ELEMENT@87..226
+      EXPR_STMT@87..232
+        ELEMENT@87..232
           START_TAG@87..91
             LT@87..88 "<"
             TAG_NAME@88..90 "ul"
             GT@90..91 ">"
-          CONTENT@91..221
+          CONTENT@91..227
             MARKUP_TEXT@91..96 "\n    "
             MARKUP_IF@96..158
               AT_IF@96..99 "@if"
@@ -129,55 +130,55 @@ SOURCE_FILE@0..255
                   NEWLINE@152..153 "\n"
                   WHITESPACE@153..157 "    "
                   R_BRACE@157..158 "}"
-            MARKUP_TEXT@158..178 "\n    {xs.map((x) => "
-            ELEMENT@178..190
-              START_TAG@178..182
-                LT@178..179 "<"
-                TAG_NAME@179..181 "li"
-                GT@181..182 ">"
-              CONTENT@182..185
-                MARKUP_TEXT@182..185 "{x}"
-              END_TAG@185..190
-                LT_SLASH@185..187 "</"
-                TAG_NAME@187..189 "li"
-                GT@189..190 ">"
-            MARKUP_TEXT@190..206 ")}\n    if (b) { "
-            ELEMENT@206..216
-              START_TAG@206..210
-                LT@206..207 "<"
-                TAG_NAME@207..209 "li"
-                GT@209..210 ">"
-              CONTENT@210..211
-                MARKUP_TEXT@210..211 "c"
-              END_TAG@211..216
-                LT_SLASH@211..213 "</"
+            MARKUP_TEXT@158..184 "\n    {xs.map((x) =>\n      "
+            ELEMENT@184..196
+              START_TAG@184..188
+                LT@184..185 "<"
+                TAG_NAME@185..187 "li"
+                GT@187..188 ">"
+              CONTENT@188..191
+                MARKUP_TEXT@188..191 "{x}"
+              END_TAG@191..196
+                LT_SLASH@191..193 "</"
+                TAG_NAME@193..195 "li"
+                GT@195..196 ">"
+            MARKUP_TEXT@196..212 ")}\n    if (b) { "
+            ELEMENT@212..222
+              START_TAG@212..216
+                LT@212..213 "<"
                 TAG_NAME@213..215 "li"
                 GT@215..216 ">"
-            MARKUP_TEXT@216..221 " }\n  "
-          END_TAG@221..226
-            LT_SLASH@221..223 "</"
-            TAG_NAME@223..225 "ul"
-            GT@225..226 ">"
-      NEWLINE@226..227 "\n"
-      R_BRACE@227..228 "}"
-  NEWLINE@228..229 "\n"
-  RECORD_DECL@229..254
-    NAME@229..235 "record"
-    WHITESPACE@235..236 " "
-    NAME_DEF@236..241
-      NAME@236..241 "Below"
+              CONTENT@216..217
+                MARKUP_TEXT@216..217 "c"
+              END_TAG@217..222
+                LT_SLASH@217..219 "</"
+                TAG_NAME@219..221 "li"
+                GT@221..222 ">"
+            MARKUP_TEXT@222..227 " }\n  "
+          END_TAG@227..232
+            LT_SLASH@227..229 "</"
+            TAG_NAME@229..231 "ul"
+            GT@231..232 ">"
+      NEWLINE@232..233 "\n"
+      R_BRACE@233..234 "}"
+  NEWLINE@234..235 "\n"
+  RECORD_DECL@235..260
+    NAME@235..241 "record"
     WHITESPACE@241..242 " "
-    L_BRACE@242..243 "{"
-    WHITESPACE@243..244 " "
-    FIELD_DECL@244..252
-      NAME_TYPE@244..250
-        KW_STRING@244..250 "string"
-      WHITESPACE@250..251 " "
-      NAME_DEF@251..252
-        NAME@251..252 "s"
-    WHITESPACE@252..253 " "
-    R_BRACE@253..254 "}"
-  NEWLINE@254..255 "\n"
+    NAME_DEF@242..247
+      NAME@242..247 "Below"
+    WHITESPACE@247..248 " "
+    L_BRACE@248..249 "{"
+    WHITESPACE@249..250 " "
+    FIELD_DECL@250..258
+      NAME_TYPE@250..256
+        KW_STRING@250..256 "string"
+      WHITESPACE@256..257 " "
+      NAME_DEF@257..258
+        NAME@257..258 "s"
+    WHITESPACE@258..259 " "
+    R_BRACE@259..260 "}"
+  NEWLINE@260..261 "\n"
 === DIAGNOSTICS ===
 S191@40..43 "{a}": braces in page text show up on the page as written
     fix: Write @{name} for a value, or \{ for a real brace.
@@ -188,8 +189,8 @@ S191@146..147 "{": braces in page text show up on the page as written
     fix: Write @{name} for a value, or \{ for a real brace.
 S191@163..164 "{": braces in page text show up on the page as written
     fix: Write @{name} for a value, or \{ for a real brace.
-S191@182..185 "{x}": braces in page text show up on the page as written
+S191@188..191 "{x}": braces in page text show up on the page as written
     fix: Write @{name} for a value, or \{ for a real brace.
     not safe: "@{x}"
-S192@197..199 "if": `if` in page text needs an @
+S192@203..205 "if": `if` in page text needs an @
     fix: Write @if (…) { … }.

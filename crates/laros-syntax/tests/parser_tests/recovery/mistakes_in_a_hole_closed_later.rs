@@ -157,7 +157,7 @@ fn a_mistake_below_an_open_hole_in_code_with_no_place_in_a_file_is_part_of_its_o
 
 #[test]
 fn a_mistake_below_an_open_hole_in_a_parameter_taken_apart_is_part_of_the_parameters_error() {
-    let input = "function f({ a = \"${\n\"\\q\"}\" }) { }\n";
+    let input = "function f(\n{ a = \"${\n\"\\q\"}\" }) { }\n";
     let parameter = "{ a = \"${\n\"\\q\"}\" }";
     assert_parse(
         "mistake_in_a_hole_closed_later_in_a_parameter",

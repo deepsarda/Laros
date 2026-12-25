@@ -266,8 +266,7 @@ fn parse_as_error(p: &mut Parser<'_>, ty: TypeAt) -> CompletedMarker {
             .scan_type_lookahead(0)
             .is_some_and(|after| usize::from(p.nth_range(after - 1).end()) <= end);
         if is_plain {
-            let quiet = p.ctx().quiet();
-            p.with_ctx(quiet, decls::parse_type);
+            decls::parse_type(p);
         } else if p.at(SyntaxKind::NAME) && laros_name_in_type(p.current_text()).is_some() {
             let name = p.start();
             p.bump();

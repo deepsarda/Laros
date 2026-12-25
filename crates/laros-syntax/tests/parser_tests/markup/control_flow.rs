@@ -6,6 +6,7 @@
 use laros_diagnostics::Code;
 
 use crate::reads_as::without_trivia;
+use crate::recovery::behind_the_token_before;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 #[test]
@@ -82,8 +83,8 @@ fn an_if_with_no_condition_is_one_missing_value() {
         input,
         &[diag(
             Code::S066,
-            at(input, ")", 0),
-            ")",
+            behind_the_token_before(input, ")", 0),
+            "",
             "a value is missing: `@if` tests a condition, and there's none here",
             "Write the condition between the parentheses, like `@if (done)`.",
         )],
@@ -100,8 +101,8 @@ fn an_else_if_with_no_condition_is_one_missing_value() {
         input,
         &[diag(
             Code::S066,
-            at(input, ")", 1),
-            ")",
+            behind_the_token_before(input, ")", 1),
+            "",
             "a value is missing: `if` tests a condition, and there's none here",
             "Write the condition between the parentheses, like `if (done)`.",
         )],

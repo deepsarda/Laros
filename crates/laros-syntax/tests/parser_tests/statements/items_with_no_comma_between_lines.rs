@@ -70,9 +70,9 @@ fn an_item_that_could_go_on_from_the_one_above_does() {
 }
 
 /// In brackets a line break ends nothing, so `a` and the tag below it stand side by side, and a
-/// second value there needs a `,` or the close.
+/// second value there needs a `,` or the close behind the first.
 #[test]
-fn a_tag_below_a_value_in_brackets_is_one_error_at_the_tag() {
+fn a_tag_below_a_value_in_brackets_is_one_error_behind_the_value() {
     for (name, input, expected, fix) in [
         (
             "a_tag_below_a_value_in_a_call",
@@ -89,9 +89,9 @@ fn a_tag_below_a_value_in_brackets_is_one_error_at_the_tag() {
     ] {
         let error = diag(
             Code::S020,
-            at(input, "<", 0),
-            "<",
-            &format!("expected {expected}, found `<`"),
+            at(input, "\n", 0).start..at(input, "\n", 0).start,
+            "",
+            &format!("expected {expected}, found a line break"),
             fix,
         );
         let checked = assert_parse(name, Entry::Body, input, &[error]);
@@ -126,12 +126,12 @@ fn a_bracket_left_open_above_a_line_in_brackets_is_one_error_and_the_line_stays(
 
 /// An index holds one value.
 #[test]
-fn a_second_value_in_an_index_is_one_error_at_its_comma() {
+fn a_second_value_in_an_index_is_one_error_behind_the_first() {
     let input = "x = l[0, 1]\ny = 1\n";
     let expected = diag(
         Code::S020,
-        at(input, ",", 0),
-        ",",
+        at(input, ",", 0).start..at(input, ",", 0).start,
+        "",
         "expected `]`, found `,`",
         "Add `]` here.",
     );

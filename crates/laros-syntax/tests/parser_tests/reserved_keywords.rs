@@ -4,18 +4,9 @@
 
 use laros_diagnostics::Code;
 
+use crate::declarations::missing_before;
 use crate::reads_as::without_trivia;
 use crate::{Entry, assert_parse, at, check, diag};
-
-fn not_a_name(input: &str, keyword: &str) -> crate::Diag {
-    diag(
-        Code::S020,
-        at(input, keyword, 0),
-        keyword,
-        &format!("expected a name, found `{keyword}`"),
-        "Add a name here.",
-    )
-}
 
 /// A keyword as a declared name, at the `nth` time `keyword` is written.
 fn keyword_as_name(input: &str, keyword: &str, nth: usize) -> crate::Diag {
@@ -54,7 +45,7 @@ fn a_keyword_as_a_parameter_name_is_one_error() {
 /// value is the keyword `return`. Parsing reads on past each name, so the body still parses.
 #[test]
 fn keywords_as_a_function_and_parameter_name_and_as_a_value_are_three_errors() {
-    let input = "function number if(string return) { return return }\n";
+    let input = "function number if(\n  string return) {\n  return return }\n";
     assert_parse(
         "keywords_as_names_and_a_value",
         Entry::File,
@@ -64,8 +55,8 @@ fn keywords_as_a_function_and_parameter_name_and_as_a_value_are_three_errors() {
             keyword_as_name(input, "return", 0),
             diag(
                 Code::S065,
-                at(input, "return", 2),
-                "return",
+                at(input, "return", 1).end..at(input, "return", 1).end,
+                "",
                 "a value is missing after `return`",
                 "Write the value, or remove the `return`.",
             ),
@@ -75,7 +66,7 @@ fn keywords_as_a_function_and_parameter_name_and_as_a_value_are_three_errors() {
 
 #[test]
 fn a_keyword_as_a_record_name_and_one_as_a_field_name_are_an_error_each() {
-    let input = "record true { number false }\n";
+    let input = "record true {\n  number false }\n";
     assert_parse(
         "keyword_as_record_name",
         Entry::File,
@@ -139,7 +130,7 @@ fn a_keyword_on_the_line_after_a_return_type_is_one_error() {
         "keyword_after_return_type",
         Entry::File,
         input,
-        &[not_a_name(input, "return")],
+        &[missing_before(input, "a name", "return", 0)],
     );
 }
 
@@ -192,8 +183,8 @@ fn is_below_a_settings_value_belongs_to_that_value() {
     let input = "config {\n  port: 1\n  is: a\n}\n";
     let missing = diag(
         Code::S065,
-        at(input, ":", 1),
-        ":",
+        at(input, "is", 0).end..at(input, "is", 0).end,
+        "",
         "a type is missing after `is`",
         "Write the type, or remove the `is`.",
     );

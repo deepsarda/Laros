@@ -6,6 +6,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use super::missing_before;
 use crate::around::{assert_none, differs};
 use crate::table_rows::strings_in;
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -66,7 +67,8 @@ fn css_that_is_no_string_and_no_number_is_one_error_that_writes_it_as_a_string()
 #[test]
 fn css_with_quotes_in_it_is_one_error_that_escapes_them() {
     let input = concat!(
-        "tokens { image { hero: url(\"a.png\"); line: 1px solid \"red\"; ok: 4px } }\n",
+        "tokens { image { hero: url(\"a.png\");\n",
+        "  line: 1px solid \"red\"; ok: 4px } }\n",
         "record R { string s }\n",
     );
     let checked = assert_parse(
@@ -217,7 +219,7 @@ fn css_with_its_parenthesis_left_open_is_one_error_that_ends_with_its_entry() {
 }
 
 #[test]
-fn a_token_with_no_value_is_one_error_at_what_follows_it() {
+fn a_token_with_no_value_is_one_error_behind_its_colon() {
     let input = concat!(
         "tokens { color { a: ; b: \"y\" } }\n",
         "tokens { color {\n",
@@ -225,26 +227,12 @@ fn a_token_with_no_value_is_one_error_at_what_follows_it() {
         "  d: \"y\"\n",
         "} }\n",
     );
-    let missing = |range: std::ops::Range<usize>, found: &str| {
-        diag(
-            Code::S020,
-            range,
-            found,
-            &format!("expected a design token value, found `{found}`"),
-            "Add a design token value here.",
-        )
-    };
+    let missing = |next: &str| missing_before(input, "a design token value", next, 0);
     let checked = assert_parse(
         "tokens_with_no_value",
         Entry::File,
         input,
-        &[
-            missing(at(input, ";", 0), ";"),
-            missing(
-                at(input, "\n  d", 0).end - 1..at(input, "\n  d", 0).end,
-                "d",
-            ),
-        ],
+        &[missing(";"), missing("d:")],
     );
     assert_eq!(checked.count(SyntaxKind::TOKEN_ENTRY), 4);
 }

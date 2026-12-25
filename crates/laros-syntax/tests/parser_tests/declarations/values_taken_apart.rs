@@ -146,7 +146,7 @@ fn a_parameter_taken_apart_is_one_error_over_it_wherever_a_parameter_goes() {
 #[test]
 fn two_parameters_taken_apart_are_an_error_each() {
     let input = concat!(
-        "function void f({ title = \"x\", user: { name } }: Props, [a, b], number n) {\n",
+        "function void f({ title = \"x\", user: { name } }: Props,\n  [a, b], number n) {\n",
         "  todos.map(({ id }) => <li>@{id}</li>)\n",
         "}\n",
         "record R { string s }\n",

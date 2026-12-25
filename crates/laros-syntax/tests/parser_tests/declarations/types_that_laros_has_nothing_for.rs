@@ -111,7 +111,7 @@ fn a_type_that_laros_has_nothing_for_is_left_open_in_the_advice() {
 #[test]
 fn the_tree_of_types_that_laros_has_nothing_for() {
     let input = concat!(
-        "function void f(a: React.FC<Props>, b: Array<Date>) { g(a, b) }\n",
+        "function void f(a: React.FC<Props>,\n  b: Array<Date>) { g(a, b) }\n",
         "record R { string s }\n",
     );
     let error = |written: &str, right: &str, more: &str| {

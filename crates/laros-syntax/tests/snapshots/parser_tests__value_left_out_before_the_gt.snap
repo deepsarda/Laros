@@ -23,5 +23,5 @@ SOURCE_FILE@0..16
       GT@14..15 ">"
   MARKUP_TEXT@15..16 "\n"
 === DIAGNOSTICS ===
-S065@9..10 ">": a value is missing after `=`
+S065@9..9 "": a value is missing after `=`
     fix: Write the value, or remove the `=`.

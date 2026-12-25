@@ -65,15 +65,14 @@ fn no_value(start: usize, op: &str, lambda: &str) -> Diag {
     )
 }
 
-/// The error at the first `}` of `written`, which starts at `start`, where an entry's `:` is
-/// missing. The advice is the lambda here too.
-fn no_entry(start: usize, written: &str, lambda: &str) -> Diag {
-    let at = start + written.find('}').expect("the end of the braces");
+/// The error at byte `end`, right behind the call that stands where an entry would have its `:`, with
+/// `found` after it. The advice is the lambda here too.
+pub(super) fn no_entry(end: usize, found: &str, lambda: &str) -> Diag {
     diag(
         Code::S020,
-        at..at + 1,
-        "}",
-        "expected `:`, found `}`",
+        end..end,
+        "",
+        &format!("expected `:`, found `{found}`"),
         &format!("Write `{lambda}` instead."),
     )
 }
@@ -182,7 +181,7 @@ fn a_call_in_braces_is_one_error_that_writes_a_lambda() {
         for written in calls {
             let lambda = format!("() => {written}");
             wrong.extend(misleads(place, Slip::whole(written, &lambda), |start| {
-                no_entry(start, written, &lambda)
+                no_entry(start + written.len() - " }".len(), "}", &lambda)
             }));
         }
     }
@@ -208,13 +207,7 @@ fn a_call_and_what_follows_it_in_braces_are_one_error_that_writes_them_all() {
             let lambda = format!("() => {written}");
             let semicolon = written.find(';').expect("the end of the call");
             wrong.extend(misleads(place, Slip::whole(written, &lambda), |start| {
-                diag(
-                    Code::S020,
-                    start + semicolon..start + semicolon + 1,
-                    ";",
-                    "expected `:`, found `;`",
-                    &format!("Write `{lambda}` instead."),
-                )
+                no_entry(start + semicolon, ";", &lambda)
             }));
         }
     }
@@ -244,31 +237,32 @@ fn a_declaration_in_braces_is_one_error_that_writes_a_lambda() {
     assert_none(&wrong, PLACES.len() * blocks.len());
 }
 
-/// Each pair of braces is a mistake of its own. The outer one's lambda would hold the inner one's
-/// mistake, so it's left out there.
+/// Each pair of braces is a mistake of its own, told behind the call in it, and a line shows the first of
+/// them. The outer one's lambda would hold the inner one's mistake, so it's left out there.
 #[test]
-fn braces_in_braces_are_an_error_each() {
+fn braces_in_braces_are_an_error_on_each_line_where_a_call_ends() {
     let mut wrong = Vec::new();
-    let inner = "() => { save() }";
     for (entry, text) in PLACES {
-        let input = text.replace('§', "{ g({ save() }) }");
         let start = text.find('§').expect("a place");
-        let expected = [
-            no_entry(start + "{ g(".len(), "{ save() }", inner),
-            diag(
-                Code::S020,
-                start + "{ g({ save() }) ".len()..start + "{ g({ save() }) }".len(),
-                "}",
-                "expected `:`, found `}`",
-                "Write `() => { … }` instead.",
-            ),
-        ];
-        let checked = check(entry, &input);
-        if checked.diags != expected {
-            wrong.push(format!("{input:?}\n  {:?}", checked.diags));
+        let inner = no_entry(start + "{ g({ save()".len(), "}", "() => { save() }");
+        for (braces, is_below) in [
+            ("{ g({ save() }) }", false),
+            ("{ g({ save() })\n}", false),
+            ("{ g({ save() },\n  1) }", true),
+        ] {
+            let input = text.replace('§', braces);
+            let mut expected = vec![inner.clone()];
+            if is_below {
+                let end = start + braces.len() - " }".len();
+                expected.push(no_entry(end, "}", "() => { … }"));
+            }
+            let checked = check(entry, &input);
+            if checked.diags != expected {
+                wrong.push(format!("{input:?}\n  {:?}", checked.diags));
+            }
         }
     }
-    assert_none(&wrong, PLACES.len());
+    assert_none(&wrong, 3 * PLACES.len());
 }
 
 /// A block is no statement of its own (Statements → Grammar, `Statement`), so what's in the braces
@@ -368,7 +362,6 @@ fn the_tree_of_statements_in_braces_in_a_components_handlers() {
         "record R { string s }\n",
     );
     let start = |text: &str| at(input, text, 0).start;
-    let save = start("{ save() }");
     assert_parse(
         "statements_in_braces_in_a_components_handlers",
         Entry::File,
@@ -376,7 +369,7 @@ fn the_tree_of_statements_in_braces_in_a_components_handlers() {
         &[
             no_value(start("= true })"), "=", "() => { done = true }"),
             no_value(start("= true }}"), "=", "() => { open = true }"),
-            no_entry(save, "{ save() }", "() => { save() }"),
+            no_entry(at(input, "save()", 0).end, "}", "() => { save() }"),
             no_colon(start("x = 1"), "a field", "x", "1"),
         ],
     );

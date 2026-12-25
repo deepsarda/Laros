@@ -5,6 +5,7 @@
 
 use laros_diagnostics::Code;
 
+use super::{missing_before, missing_behind};
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
@@ -102,14 +103,7 @@ fn members_with_a_bar_each_below_a_unions_name_lack_the_equals_sign_alone() {
         let written = "union Shape\n  | Circle\n  | Square";
         let right = "union Shape =\n  | Circle\n  | Square";
         wrong.extend(differs((Entry::File, place), written, right, |start| {
-            let bar = start + written.find('|').expect("the first bar");
-            diag(
-                Code::S020,
-                bar..bar + 1,
-                "|",
-                "expected `=`, found `|`",
-                "Add `=` here.",
-            )
+            missing_behind(start + "union Shape".len(), "`=`", "a line break")
         }));
     }
     assert_none(&wrong, BELOW.len());
@@ -135,13 +129,7 @@ fn a_unions_members_below_its_name_are_its_members() {
                 "Circle",
                 "union Shape = Circle(number r) | Square",
             ),
-            diag(
-                Code::S020,
-                at(input, "Red", 0),
-                "Red",
-                "expected `=`, found `Red`",
-                "Add `=` here.",
-            ),
+            missing_before(input, "`=`", "Red", 0),
         ],
     );
 }

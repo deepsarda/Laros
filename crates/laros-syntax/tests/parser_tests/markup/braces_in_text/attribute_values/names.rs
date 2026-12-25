@@ -6,8 +6,9 @@ use laros_diagnostics::Code;
 
 use super::{Help, TAGS, VALUES, differs, errors};
 use crate::around::assert_none;
+use crate::recovery::{assert_the_first_is_shown, mistakes, one_for_each_line};
 use crate::value_signs::Sentence;
-use crate::{Entry, assert_parse, at, check, diag};
+use crate::{Entry, at, check, diag};
 
 /// Asserts the errors, the quick fixes and the tree of each value in each tag (see [`differs`]).
 #[track_caller]
@@ -152,15 +153,16 @@ fn a_dollar_sign_right_before_the_braces_of_such_a_value_is_the_one_error() {
 }
 
 /// An insertion that's never closed hides no name in front of it. What stands behind it may be the rest of
-/// its code, so nothing is told of there.
+/// its code, so nothing is told of there. One with a string's sign has the sign's error too, which stands
+/// before its own.
 #[test]
 fn a_name_before_an_insertion_that_is_left_open_is_an_error_beside_its_own() {
-    let left_open = |input: &str| {
+    let left_open = |input: &str, sign: &str| {
         diag(
             Code::S021,
-            at(input, "@{", 0),
-            "@{",
-            "this `@{` is never closed",
+            at(input, sign, 0),
+            sign,
+            &format!("this `{sign}` is never closed"),
             "Close it with `}` where its code ends.",
         )
     };
@@ -174,20 +176,22 @@ fn a_name_before_an_insertion_that_is_left_open_is_an_error_beside_its_own() {
         ] {
             let input = tag.replace('§', &super::unmark(marked).0);
             let mut expected = errors("title", start, marked, Help::ValueFirst);
-            expected.push(if has_strings_sign {
-                Sentence::DollarSignInAnAttribute.at(at(&input, "${", 0).start)
+            if has_strings_sign {
+                expected.push(Sentence::DollarSignInAnAttribute.at(at(&input, "${", 0).start));
+                expected.push(left_open(&input, "${"));
             } else {
-                left_open(&input)
-            });
-            let mut found = check(Entry::Content, &input).diags;
-            found.sort_by_key(|error| error.at.start);
-            assert_eq!(found, expected, "{input:?}");
+                expected.push(left_open(&input, "@{"));
+            }
+            let checked = check(Entry::Content, &input);
+            assert_eq!(mistakes(&checked), expected, "{input:?}");
+            let shown = one_for_each_line(&input, expected);
+            assert_eq!(checked.diags, shown, "{input:?}");
         }
         for value in ["\"@{a {name}\"", "\"@{a b {name}\""] {
             let input = tag.replace('§', value);
             assert_eq!(
                 check(Entry::Content, &input).diags,
-                [left_open(&input)],
+                [left_open(&input, "@{")],
                 "{input:?}"
             );
         }
@@ -219,7 +223,7 @@ fn the_tree_of_names_and_escapes_between_quotes() {
             Help::ValueFirst,
         ),
     ];
-    assert_parse(
+    assert_the_first_is_shown(
         "names_and_escapes_between_quotes",
         Entry::Content,
         &input,

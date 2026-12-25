@@ -24,5 +24,5 @@ SOURCE_FILE@0..13
       GT@11..12 ">"
   MARKUP_TEXT@12..13 "\n"
 === DIAGNOSTICS ===
-S020@7..8 "}": expected `(`, found `}`
+S020@7..7 "": expected `(`, found `}`
     fix: Add `(` here.

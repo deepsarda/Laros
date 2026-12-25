@@ -81,11 +81,11 @@ fn the_types_of_another_language_behind_a_new_are_no_error_of_their_own() {
             vec![no_new("Pair { first: a, second: user }")],
         ),
         (
-            "«new» Page<int> { value «=» a }",
+            "«new» Page<int> {\n    value «=» a\n  }",
             vec![no_new("Page { … }"), no_equals("value", "a")],
         ),
         (
-            "«new» Pair<int, bool>() { first «=» 1, second «=» true }",
+            "«new» Pair<int, bool>() {\n    first «=» 1,\n    second «=» true\n  }",
             vec![
                 no_new("Pair { … }"),
                 no_equals("first", "1"),

@@ -342,7 +342,7 @@ fn a_return_in_a_function_or_a_lambda_in_a_blocks_value_is_no_error() {
 fn the_trees_of_returns_in_blocks_used_as_a_value() {
     let input = concat!(
         "component Card(boolean b, number a) {\n",
-        "  string s = if (b) { return \"c\" } else { return null }\n",
+        "  string s = if (b) { return \"c\" } else {\n    return null }\n",
         "  string t = match (a) {\n",
         "    1 => {\n",
         "      if (b) { return \"d\" }\n",
@@ -351,10 +351,11 @@ fn the_trees_of_returns_in_blocks_used_as_a_value() {
         "    _ => { return }\n",
         "  }\n",
         "  string u = if (b) {\n",
-        "    if (a > 1) { return \"x\" } else { return \"y\" }\n",
+        "    if (a > 1) { return \"x\" } else {\n      return \"y\" }\n",
         "  } else if (a > 0) return \"z\" else t\n",
-        "  string v = match (a) { 1 => return u; _ => return t }\n",
-        "  <p title=@{if (b) { return s } else { t }}>@{f(if (b) { return s } else { v })}</p>\n",
+        "  string v = match (a) { 1 => return u;\n    _ => return t }\n",
+        "  <p title=@{if (b) { return s } else { t }}>\n",
+        "    @{f(if (b) { return s } else { v })}</p>\n",
         "}\n",
         "page Home() { <p>@{if (a) { return 1 } else { 2 }}</p> }\n",
         "layout Frame(Markup children) {\n",

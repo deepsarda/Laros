@@ -70,6 +70,13 @@ fn words_at_a_pages_top_level_and_a_stray_else_and_a_second_head() {
         input,
         &[
             diag(
+                Code::S029,
+                at(input, "head", 1),
+                "head",
+                "a page or layout can have only one `head` block",
+                "Merge the entries into a single `head { ... }` block at the top of the body.",
+            ),
+            diag(
                 Code::S024,
                 at(input, "Hello there", 0),
                 "Hello there",
@@ -82,13 +89,6 @@ fn words_at_a_pages_top_level_and_a_stray_else_and_a_second_head() {
                 "@else",
                 "this @else doesn't follow an @if block, so there's nothing for it to continue",
                 "Write `else` after the closing } of an @if, with no text between them. To show the text \"@else\", write `\\@else`.",
-            ),
-            diag(
-                Code::S029,
-                at(input, "head", 1),
-                "head",
-                "a page or layout can have only one `head` block",
-                "Merge the entries into a single `head { ... }` block at the top of the body.",
             ),
         ],
     );

@@ -6,6 +6,7 @@
 
 use laros_diagnostics::Code;
 
+use super::missing;
 use crate::reads_as::{assert_goes_on, without_trivia};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
@@ -223,29 +224,27 @@ fn type_arguments_below_an_ifs_value_are_one_error() {
 #[test]
 fn a_minus_below_the_value_of_an_if_in_an_arm_starts_the_next_arm() {
     let input = "x = match (k) {\n  1 => if (a) b\n  - c else d\n  _ => e\n}\nend()\n";
-    let expected = |item: &str, found: &str| {
-        diag(
-            Code::S020,
-            at(input, found, 0),
-            found,
-            &format!("expected {item}, found `{found}`"),
-            &format!("Add {item} here."),
-        )
-    };
+    let no_pattern = diag(
+        Code::S020,
+        at(input, "-", 0),
+        "-",
+        "expected a pattern, found `-`",
+        "Add a pattern here.",
+    );
     assert_parse(
         "minus_below_the_value_of_an_if_in_an_arm",
         Entry::Body,
         input,
-        &[expected("`{`", "b"), expected("a pattern", "-")],
+        &[missing(at(input, "(a)", 0).end, "`{`", "`b`"), no_pattern],
     );
 }
 
-/// The error of an `if` whose `else` was forgotten: at the value the `else` should follow.
-fn no_else(input: &str, value: &str) -> Diag {
+/// The error of an `if` whose `else` was forgotten: at the first `if` of `input`.
+fn no_else(input: &str) -> Diag {
     diag(
         Code::S094,
-        at(input, value, 0),
-        value,
+        at(input, "if", 0),
+        "if",
         "this `if` is a value, so it needs an `else`",
         "Add the `else`, like: else \"\".",
     )
@@ -293,7 +292,7 @@ fn a_forgotten_else_is_one_error_whatever_the_next_line_starts_with() {
             let first = format!("x = if (a) {value}");
             let input = format!("{first}\n{next}\nend()\nz = 3\n");
             let checked = check(Entry::Body, &input);
-            assert_eq!(checked.diags, [no_else(&input, value)], "{input:?}");
+            assert_eq!(checked.diags, [no_else(&input)], "{input:?}");
             assert_eq!(
                 without_trivia(&checked.root()),
                 trees(&[&first, next, "end()", "z = 3"]),
@@ -305,7 +304,7 @@ fn a_forgotten_else_is_one_error_whatever_the_next_line_starts_with() {
         let value = format!("b\n{line}");
         let input = format!("x = if (a) {value}\nend()\nz = 3\n");
         let checked = check(Entry::Body, &input);
-        assert_eq!(checked.diags, [no_else(&input, &value)], "{input:?}");
+        assert_eq!(checked.diags, [no_else(&input)], "{input:?}");
         assert_eq!(
             without_trivia(&checked.root()),
             trees(&[&format!("x = if (a) b {line}"), "end()", "z = 3"]),
@@ -320,7 +319,7 @@ fn a_forgotten_else_after_a_block_is_one_error_whatever_the_next_line_starts_wit
     for next in ["c()", "(c)", "[c]", "{ \"c\": 1 }", "<p>x</p>", "y = 2"] {
         let input = format!("x = if (a) {{ 1 }}\n{next}\nend()\n");
         let checked = check(Entry::Body, &input);
-        assert_eq!(checked.diags, [no_else(&input, "{ 1 }")], "{input:?}");
+        assert_eq!(checked.diags, [no_else(&input)], "{input:?}");
         assert_eq!(
             without_trivia(&checked.root()),
             trees(&["x = if (a) { 1 }", next, "end()"]),

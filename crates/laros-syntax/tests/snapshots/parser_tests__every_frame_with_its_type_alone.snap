@@ -37,5 +37,5 @@ SOURCE_FILE@0..33
         R_PAREN@31..32 ")"
   NEWLINE@32..33 "\n"
 === DIAGNOSTICS ===
-S020@19..20 ")": expected a name, found `)`
+S020@19..19 "": expected a name, found `)`
     fix: Add a name here.

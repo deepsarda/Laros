@@ -52,7 +52,7 @@ fn a_call_left_open_on_the_line_below_is_a_mistake_of_its_own() {
 /// The word of JavaScript and the open string are two mistakes.
 #[test]
 fn a_let_with_an_open_string_leaves_the_declaration_below_it() {
-    let input = "let a = \"x\nstring? ok = null\n";
+    let input = "let a =\n  \"x\nstring? ok = null\n";
     assert_parse(
         "let_with_an_open_string",
         Entry::File,

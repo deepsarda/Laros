@@ -200,11 +200,11 @@ SOURCE_FILE@0..212
     R_BRACE@210..211 "}"
   NEWLINE@211..212 "\n"
 === DIAGNOSTICS ===
-S020@54..55 ",": expected `:`, found `,`
+S020@52..54 "id": expected `:`, found `,`
     fix: Write `{ id: id, title: title }` instead.
-S020@96..97 "}": expected `:`, found `}`
+S020@90..95 "title": expected `:`, found `}`
     fix: Write `{ id: 1, title: title }` instead.
-S020@124..125 ",": expected `:`, found `,`
+S020@122..124 "id": expected `:`, found `,`
     fix: Write `{ done: true, id: id, title: title }` instead.
-S020@182..183 "}": expected `:`, found `}`
+S020@179..181 "id": expected `:`, found `}`
     fix: Write `{ id: id }` instead.

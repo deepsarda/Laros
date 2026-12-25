@@ -2,12 +2,13 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (51 bytes, trailing-lf) ===
-function number g(number a) => a ** 2
+=== SOURCE (53 bytes, trailing-lf) ===
+function number g(number a) =>
+  a ** 2
 number n = 1
 === OUTPUT ===
-SOURCE_FILE@0..51
-  FUNCTION_DECL@0..37
+SOURCE_FILE@0..53
+  FUNCTION_DECL@0..39
     KW_FUNCTION@0..8 "function"
     WHITESPACE@8..9 " "
     NAME_TYPE@9..15
@@ -27,32 +28,33 @@ SOURCE_FILE@0..51
     WHITESPACE@27..28 " "
     ERROR@28..30
       FAT_ARROW@28..30 "=>"
-    WHITESPACE@30..31 " "
-    BLOCK@31..37
-      RETURN_STMT@31..37
-        BIN_EXPR@31..37
-          PATH_EXPR@31..32
-            NAME@31..32 "a"
-          WHITESPACE@32..33 " "
-          REFUSED_STAR_STAR@33..35 "**"
-          WHITESPACE@35..36 " "
-          LITERAL_EXPR@36..37
-            NUMBER@36..37 "2"
-  NEWLINE@37..38 "\n"
-  VALUE_DECL@38..50
-    NAME_TYPE@38..44
-      KW_NUMBER@38..44 "number"
-    WHITESPACE@44..45 " "
-    NAME_DEF@45..46
-      NAME@45..46 "n"
+    NEWLINE@30..31 "\n"
+    WHITESPACE@31..33 "  "
+    BLOCK@33..39
+      RETURN_STMT@33..39
+        BIN_EXPR@33..39
+          PATH_EXPR@33..34
+            NAME@33..34 "a"
+          WHITESPACE@34..35 " "
+          REFUSED_STAR_STAR@35..37 "**"
+          WHITESPACE@37..38 " "
+          LITERAL_EXPR@38..39
+            NUMBER@38..39 "2"
+  NEWLINE@39..40 "\n"
+  VALUE_DECL@40..52
+    NAME_TYPE@40..46
+      KW_NUMBER@40..46 "number"
     WHITESPACE@46..47 " "
-    EQ@47..48 "="
+    NAME_DEF@47..48
+      NAME@47..48 "n"
     WHITESPACE@48..49 " "
-    LITERAL_EXPR@49..50
-      NUMBER@49..50 "1"
-  NEWLINE@50..51 "\n"
+    EQ@49..50 "="
+    WHITESPACE@50..51 " "
+    LITERAL_EXPR@51..52
+      NUMBER@51..52 "1"
+  NEWLINE@52..53 "\n"
 === DIAGNOSTICS ===
 S020@28..30 "=>": expected `{`, found `=>`
     fix: Write `{ return … }`.
-S056@33..35 "**": `**` is JavaScript's, and Laros has no exponent operator
+S056@35..37 "**": `**` is JavaScript's, and Laros has no exponent operator
     fix: Write math.pow(a, 2).

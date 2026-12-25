@@ -29,6 +29,16 @@ fn no_type(input: &str, name: &str) -> Diag {
     )
 }
 
+fn never_closed(input: &str) -> Diag {
+    diag(
+        Code::S021,
+        at(input, "(", 1),
+        "(",
+        "this `(` is never closed",
+        "Close it with `)`.",
+    )
+}
+
 #[test]
 fn a_header_that_stops_after_its_name_lacks_its_of() {
     let input = "for (string s) { g(s) }\nb()\n";
@@ -38,8 +48,8 @@ fn a_header_that_stops_after_its_name_lacks_its_of() {
         input,
         &[diag(
             Code::S020,
-            at(input, ")", 0),
-            ")",
+            at(input, ")", 0).start..at(input, ")", 0).start,
+            "",
             "expected `of`, found `)`",
             "Add `of` here.",
         )],
@@ -55,43 +65,44 @@ fn a_header_in_markup_that_stops_after_its_type_lacks_its_name() {
         input,
         &[diag(
             Code::S020,
-            at(input, ")", 0),
-            ")",
+            at(input, ")", 0).start..at(input, ")", 0).start,
+            "",
             "expected a name, found `)`",
             "Add a name here.",
         )],
     );
 }
 
+/// Its `(` is open, which comes first on the line. That the word has no type is found too.
 #[test]
-fn a_header_that_ends_with_the_file_after_one_word_lacks_its_type() {
+fn a_header_that_ends_with_the_file_after_one_word_is_one_error_at_its_open_paren() {
     for (name, input, word) in [
         ("typed_loop_with_a_name", "a()\nfor (item", "item"),
         ("typed_loop_with_const", "a()\nfor (const\n", "const"),
     ] {
-        assert_parse(name, Entry::Body, input, &[no_type(input, word)]);
+        let checked = assert_parse(name, Entry::Body, input, &[never_closed(input)]);
+        assert_eq!(checked.found, [never_closed(input), no_type(input, word)]);
     }
 }
 
-/// Two mistakes: the word, and a name spelled like a type.
+/// The word and a name spelled like a type are two more mistakes behind the open `(`.
 #[test]
-fn a_header_of_javascript_that_ends_with_the_file_is_refused_where_it_was_typed() {
+fn a_header_of_javascript_that_ends_with_the_file_is_one_error_at_its_open_paren() {
     let input = "a()\nfor (const Item\n";
-    assert_parse(
-        "typed_loop_with_const_and_a_capital",
-        Entry::Body,
-        input,
-        &[
-            no_const(input, "string item"),
-            diag(
-                Code::S106,
-                at(input, "Item", 0),
-                "Item",
-                "constant names start with a lowercase letter",
-                "Rename `Item` to `item`.",
-            ),
-        ],
-    );
+    let name = "typed_loop_with_const_and_a_capital";
+    let checked = assert_parse(name, Entry::Body, input, &[never_closed(input)]);
+    let found = [
+        never_closed(input),
+        no_const(input, "string item"),
+        diag(
+            Code::S106,
+            at(input, "Item", 0),
+            "Item",
+            "constant names start with a lowercase letter",
+            "Rename `Item` to `item`.",
+        ),
+    ];
+    assert_eq!(checked.found, found);
 }
 
 /// The word is the one error, and the fix writes the type in its place: one that's there already,

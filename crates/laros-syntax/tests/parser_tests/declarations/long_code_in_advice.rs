@@ -5,6 +5,7 @@
 
 use laros_diagnostics::Code;
 
+use super::HAS_FIELDS;
 use crate::around::assert_none;
 use crate::{Entry, check, diag};
 
@@ -86,7 +87,7 @@ const ROWS: [Long; 13] = [
     },
     Long {
         text: "const § = (a: number) => a\n",
-        at: "const § = (a: number) =>",
+        at: "const",
         message: "Laros has no `const`",
         fix: "Write a function, like ¤.",
         advised: ["function number §(number a) { … }", ""],
@@ -143,20 +144,19 @@ const ROWS: [Long; 13] = [
         ..PLAIN
     },
     Long {
-        text: "interface User { §: string }\n",
+        text: "interface User { function void f(); §: string }\n",
         code: Code::S175,
-        at: "interface User { §: string }",
-        message: "an interface holds only functions, and `¤` is a field",
-        quoted: "§: string",
-        fix: "Write `¤`.",
-        advised: ["record User { string § }", ""],
+        at: "§: string",
+        message: HAS_FIELDS,
+        fix: "Move its fields into a record, like `¤`.",
+        advised: ["record UserData { string § }", ""],
         ..PLAIN
     },
     Long {
         entry: Entry::Body,
         text: "for (let i = 0; i < §; i++) { g(i) }\n",
         code: Code::S159,
-        at: "let i = 0; i < §; i++",
+        at: "for (let i = 0; i < §; i++)",
         message: "Laros has no `for (…; …; …)`",
         fix: "Write `¤` instead.",
         advised: ["for (number i of List.range(0, §)) { … }", ""],

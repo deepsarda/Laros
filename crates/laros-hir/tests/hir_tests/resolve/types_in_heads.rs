@@ -13,7 +13,7 @@ use laros_hir::{
 use laros_syntax::parse_file;
 
 use crate::resolve::{full, resolve_first_signature};
-use crate::{fp, syntax_range};
+use crate::{fp, shown_errors, syntax_range};
 
 /// An error as a reader sees it: its code, the bytes it's at, its message and its fix.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -29,8 +29,7 @@ struct Reported {
 fn reported(path: &str, src: &str) -> Vec<Reported> {
     let path = fp(path);
     let parsed = parse_file(&path, src);
-    let mut found: Vec<Reported> = parsed
-        .errors()
+    let mut found: Vec<Reported> = shown_errors(&parsed)
         .iter()
         .map(|d| Reported {
             code: d.code,
@@ -180,7 +179,7 @@ fn an_impl_with_no_type_is_one_syntax_error() {
         reported("lib/a.lr", src),
         [Reported {
             code: Code::S020,
-            at: at(src, "{", 0),
+            at: "impl".len().."impl".len(),
             message: String::from("expected a type, found `{`"),
             fix: String::from("Add a type here."),
         }]
@@ -227,7 +226,7 @@ fn a_timers_unknown_type_and_its_missing_name_are_one_error_each() {
                 code: Code::S020,
                 at: {
                     let ty = at(&src, "Ordr", 0);
-                    ty.end..ty.end + 1
+                    ty.end..ty.end
                 },
                 message: String::from("expected a name, found `)`"),
                 fix: String::from("Add a name here."),

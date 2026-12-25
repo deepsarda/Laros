@@ -285,7 +285,8 @@ fn empty_parentheses_after_a_case_or_a_tag_are_one_error() {
 fn type_arguments_where_only_a_types_name_goes_are_one_error() {
     let input = concat!(
         "session Data<string>\n",
-        "function void f() requires Viewer<string> uses Theme<A, B> { }\n",
+        "function void f() requires Viewer<string>\n",
+        "  uses Theme<A, B> { }\n",
         "page P() uses Mode<A> { <p>a</p> }\n",
         "session Ok\n",
         "function void g() requires Viewer uses Theme { }\n",
@@ -444,11 +445,14 @@ fn an_import_in_a_store_is_sent_to_the_top_of_the_file() {
 }
 
 #[test]
-fn several_refused_lines_of_a_store_on_one_line_are_one_error_each() {
-    let input =
-        "store S { record A { string a }; mut number n = 1; if (n == 1) { } }\nnumber b = 1\n";
+fn several_refused_members_of_a_store_are_one_error_each() {
+    let input = concat!(
+        "store S { record A { string a }; mut number n = 1\n",
+        "  if (n == 1) { }; mut number m = 1 }\n",
+        "number b = 1\n",
+    );
     assert_parse(
-        "store_with_refused_lines_on_one_line",
+        "store_with_refused_members",
         Entry::File,
         input,
         &[

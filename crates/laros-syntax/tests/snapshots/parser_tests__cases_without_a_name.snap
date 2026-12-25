@@ -84,7 +84,7 @@ SOURCE_FILE@0..81
 === DIAGNOSTICS ===
 S095@31..33 "if": `if` is a keyword of the language, so it can't be a name
     fix: Choose another name.
-S020@48..50 "=>": expected a name, found `=>`
+S020@47..47 "": expected a name, found `=>`
     fix: Add a name here.
-S020@61..62 "(": expected a name, found `(`
+S020@61..61 "": expected a name, found `(`
     fix: Add a name here.

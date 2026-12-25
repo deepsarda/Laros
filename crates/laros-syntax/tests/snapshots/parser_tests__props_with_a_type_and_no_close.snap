@@ -2,11 +2,13 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (89 bytes, trailing-lf) ===
+=== SOURCE (167 bytes, trailing-lf) ===
 component Card({ title }: Array<{ a: string }> { <p>@{title}</p> }
+component Row({ title }: Array<{ a: string }>,
+  number n { <p>@{title}</p> }
 record R { string s }
 === OUTPUT ===
-SOURCE_FILE@0..89
+SOURCE_FILE@0..167
   COMPONENT_DECL@0..66
     NAME@0..9 "component"
     WHITESPACE@9..10 " "
@@ -58,25 +60,87 @@ SOURCE_FILE@0..89
       WHITESPACE@64..65 " "
       R_BRACE@65..66 "}"
   NEWLINE@66..67 "\n"
-  RECORD_DECL@67..88
-    NAME@67..73 "record"
-    WHITESPACE@73..74 " "
-    NAME_DEF@74..75
-      NAME@74..75 "R"
-    WHITESPACE@75..76 " "
-    L_BRACE@76..77 "{"
-    WHITESPACE@77..78 " "
-    FIELD_DECL@78..86
-      NAME_TYPE@78..84
-        KW_STRING@78..84 "string"
-      WHITESPACE@84..85 " "
-      NAME_DEF@85..86
-        NAME@85..86 "s"
-    WHITESPACE@86..87 " "
-    R_BRACE@87..88 "}"
-  NEWLINE@88..89 "\n"
+  COMPONENT_DECL@67..144
+    NAME@67..76 "component"
+    WHITESPACE@76..77 " "
+    NAME_DEF@77..80
+      NAME@77..80 "Row"
+    PARAM_LIST@80..124
+      L_PAREN@80..81 "("
+      ERROR@81..112
+        L_BRACE@81..82 "{"
+        WHITESPACE@82..83 " "
+        NAME_DEF@83..88
+          NAME@83..88 "title"
+        WHITESPACE@88..89 " "
+        R_BRACE@89..90 "}"
+        COLON@90..91 ":"
+        WHITESPACE@91..92 " "
+        NAME@92..97 "Array"
+        LT@97..98 "<"
+        L_BRACE@98..99 "{"
+        WHITESPACE@99..100 " "
+        NAME@100..101 "a"
+        COLON@101..102 ":"
+        WHITESPACE@102..103 " "
+        KW_STRING@103..109 "string"
+        WHITESPACE@109..110 " "
+        R_BRACE@110..111 "}"
+        GT@111..112 ">"
+      COMMA@112..113 ","
+      NEWLINE@113..114 "\n"
+      WHITESPACE@114..116 "  "
+      PARAM@116..124
+        NAME_TYPE@116..122
+          KW_NUMBER@116..122 "number"
+        WHITESPACE@122..123 " "
+        NAME_DEF@123..124
+          NAME@123..124 "n"
+    WHITESPACE@124..125 " "
+    BLOCK@125..144
+      L_BRACE@125..126 "{"
+      WHITESPACE@126..127 " "
+      EXPR_STMT@127..142
+        ELEMENT@127..142
+          START_TAG@127..130
+            LT@127..128 "<"
+            TAG_NAME@128..129 "p"
+            GT@129..130 ">"
+          CONTENT@130..138
+            INSERTION_EXPR@130..138
+              AT_BRACE@130..132 "@{"
+              EXPR_STMT@132..137
+                PATH_EXPR@132..137
+                  NAME@132..137 "title"
+              R_BRACE@137..138 "}"
+          END_TAG@138..142
+            LT_SLASH@138..140 "</"
+            TAG_NAME@140..141 "p"
+            GT@141..142 ">"
+      WHITESPACE@142..143 " "
+      R_BRACE@143..144 "}"
+  NEWLINE@144..145 "\n"
+  RECORD_DECL@145..166
+    NAME@145..151 "record"
+    WHITESPACE@151..152 " "
+    NAME_DEF@152..153
+      NAME@152..153 "R"
+    WHITESPACE@153..154 " "
+    L_BRACE@154..155 "{"
+    WHITESPACE@155..156 " "
+    FIELD_DECL@156..164
+      NAME_TYPE@156..162
+        KW_STRING@156..162 "string"
+      WHITESPACE@162..163 " "
+      NAME_DEF@163..164
+        NAME@163..164 "s"
+    WHITESPACE@164..165 " "
+    R_BRACE@165..166 "}"
+  NEWLINE@166..167 "\n"
 === DIAGNOSTICS ===
 S108@15..46 "{ title }: Array<{ a: string }>": `{ title }: Array<{ a: string }>` can't stand in for a parameter, which is a type and a name
     fix: Write a parameter for each prop, like `component Card(… title)`, with its type from `Array`.
-S020@47..48 "{": expected `)`, found `{`
+S108@81..112 "{ title }: Array<{ a: string }>": `{ title }: Array<{ a: string }>` can't stand in for a parameter, which is a type and a name
+    fix: Write a parameter for each prop, like `component Row(… title)`, with its type from `Array`.
+S020@124..124 "": expected `)`, found `{`
     fix: Add `)` here.

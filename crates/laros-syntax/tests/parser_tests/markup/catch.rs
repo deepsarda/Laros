@@ -6,6 +6,7 @@
 
 use laros_diagnostics::Code;
 
+use crate::recovery::behind_the_token_before;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error over `written`, a `@catch`'s parentheses that don't hold its two names.
@@ -158,7 +159,7 @@ fn a_misplaced_catch_with_no_names_is_one_error() {
 
 /// The `@catch` is last: the text after it is what stands where its block's `{` should.
 #[test]
-fn a_catch_with_no_braces_is_one_error_at_what_follows_it() {
+fn a_catch_with_no_braces_is_one_error_behind_its_names() {
     let input = "<Boundary>@catch (err, ctx) x</Boundary>\n";
     assert_parse(
         "catch_with_no_braces",
@@ -166,8 +167,8 @@ fn a_catch_with_no_braces_is_one_error_at_what_follows_it() {
         input,
         &[diag(
             Code::S020,
-            at(input, "x<", 0).start..at(input, "x<", 0).start + 1,
-            "x",
+            behind_the_token_before(input, "x<", 0),
+            "",
             "expected `{`, found `x`",
             "Add `{` here.",
         )],

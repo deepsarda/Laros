@@ -146,6 +146,7 @@ fn node_label(node: BodyNode) -> String {
         BodyNode::PatSegment { pat, segment } => format!("p{pat}.{segment}"),
         BodyNode::TypeParam { function, param } => format!("ib{function}.{param}"),
         BodyNode::Stmt(raw) => format!("s{raw}"),
+        BodyNode::StmtWord(raw) => format!("s{raw}.word"),
     }
 }
 

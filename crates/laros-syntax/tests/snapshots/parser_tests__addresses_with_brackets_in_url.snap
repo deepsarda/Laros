@@ -2,19 +2,20 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (199 bytes, trailing-lf) ===
+=== SOURCE (205 bytes, trailing-lf) ===
 component C() {
   <p>x</p>
   style {
-    .a { background: url(/img/photo(1).png), url(a(b(c).png); }
+    .a { background: url(/img/photo(1).png),
+      url(a(b(c).png); }
     .b { background: url(/photo(2).png;
     }
     .c { background: url( /x(1) ) no-repeat }
   }
 }
 === OUTPUT ===
-SOURCE_FILE@0..199
-  COMPONENT_DECL@0..198
+SOURCE_FILE@0..205
+  COMPONENT_DECL@0..204
     NAME@0..9 "component"
     WHITESPACE@9..10 " "
     NAME_DEF@10..11
@@ -23,7 +24,7 @@ SOURCE_FILE@0..199
       L_PAREN@11..12 "("
       R_PAREN@12..13 ")"
     WHITESPACE@13..14 " "
-    BLOCK@14..198
+    BLOCK@14..204
       L_BRACE@14..15 "{"
       NEWLINE@15..16 "\n"
       WHITESPACE@16..18 "  "
@@ -41,7 +42,7 @@ SOURCE_FILE@0..199
             GT@25..26 ">"
       NEWLINE@26..27 "\n"
       WHITESPACE@27..29 "  "
-      STYLE_BLOCK@29..196
+      STYLE_BLOCK@29..202
         NAME@29..34 "style"
         WHITESPACE@34..35 " "
         L_BRACE@35..36 "{"
@@ -55,49 +56,50 @@ SOURCE_FILE@0..199
         WHITESPACE@57..58 " "
         CSS_BAD_URL@58..80 "url(/img/photo(1).png)"
         CSS_TEXT@80..81 ","
-        WHITESPACE@81..82 " "
-        CSS_BAD_URL@82..92 "url(a(b(c)"
-        CSS_TEXT@92..98 ".png);"
-        WHITESPACE@98..99 " "
-        CSS_R_BRACE@99..100 "}"
-        NEWLINE@100..101 "\n"
-        WHITESPACE@101..105 "    "
-        CSS_TEXT@105..107 ".b"
-        WHITESPACE@107..108 " "
-        CSS_L_BRACE@108..109 "{"
-        WHITESPACE@109..110 " "
-        CSS_TEXT@110..121 "background:"
-        WHITESPACE@121..122 " "
-        CSS_BAD_URL@122..135 "url(/photo(2)"
-        CSS_TEXT@135..140 ".png;"
-        NEWLINE@140..141 "\n"
-        WHITESPACE@141..145 "    "
-        CSS_R_BRACE@145..146 "}"
+        NEWLINE@81..82 "\n"
+        WHITESPACE@82..88 "      "
+        CSS_BAD_URL@88..98 "url(a(b(c)"
+        CSS_TEXT@98..104 ".png);"
+        WHITESPACE@104..105 " "
+        CSS_R_BRACE@105..106 "}"
+        NEWLINE@106..107 "\n"
+        WHITESPACE@107..111 "    "
+        CSS_TEXT@111..113 ".b"
+        WHITESPACE@113..114 " "
+        CSS_L_BRACE@114..115 "{"
+        WHITESPACE@115..116 " "
+        CSS_TEXT@116..127 "background:"
+        WHITESPACE@127..128 " "
+        CSS_BAD_URL@128..141 "url(/photo(2)"
+        CSS_TEXT@141..146 ".png;"
         NEWLINE@146..147 "\n"
         WHITESPACE@147..151 "    "
-        CSS_TEXT@151..153 ".c"
-        WHITESPACE@153..154 " "
-        CSS_L_BRACE@154..155 "{"
-        WHITESPACE@155..156 " "
-        CSS_TEXT@156..167 "background:"
-        WHITESPACE@167..168 " "
-        CSS_BAD_URL@168..180 "url( /x(1) )"
-        WHITESPACE@180..181 " "
-        CSS_TEXT@181..190 "no-repeat"
-        WHITESPACE@190..191 " "
-        CSS_R_BRACE@191..192 "}"
-        NEWLINE@192..193 "\n"
-        WHITESPACE@193..195 "  "
-        R_BRACE@195..196 "}"
-      NEWLINE@196..197 "\n"
-      R_BRACE@197..198 "}"
-  NEWLINE@198..199 "\n"
+        CSS_R_BRACE@151..152 "}"
+        NEWLINE@152..153 "\n"
+        WHITESPACE@153..157 "    "
+        CSS_TEXT@157..159 ".c"
+        WHITESPACE@159..160 " "
+        CSS_L_BRACE@160..161 "{"
+        WHITESPACE@161..162 " "
+        CSS_TEXT@162..173 "background:"
+        WHITESPACE@173..174 " "
+        CSS_BAD_URL@174..186 "url( /x(1) )"
+        WHITESPACE@186..187 " "
+        CSS_TEXT@187..196 "no-repeat"
+        WHITESPACE@196..197 " "
+        CSS_R_BRACE@197..198 "}"
+        NEWLINE@198..199 "\n"
+        WHITESPACE@199..201 "  "
+        R_BRACE@201..202 "}"
+      NEWLINE@202..203 "\n"
+      R_BRACE@203..204 "}"
+  NEWLINE@204..205 "\n"
 === DIAGNOSTICS ===
 S060@58..80 "url(/img/photo(1).png)": url(/img/photo(1).png) holds a `(`, which an address outside quotes can't
     fix: Put the address in quotes: url("/img/photo(1).png").
-S060@82..97 "url(a(b(c).png)": url(a(b(c).png) holds a `(`, which an address outside quotes can't
+S060@88..103 "url(a(b(c).png)": url(a(b(c).png) holds a `(`, which an address outside quotes can't
     fix: Put the address in quotes: url("a(b(c).png").
-S060@122..139 "url(/photo(2).png": url(/photo(2).png holds a `(`, which an address outside quotes can't
+S060@128..145 "url(/photo(2).png": url(/photo(2).png holds a `(`, which an address outside quotes can't
     fix: Put the address in quotes: url("/photo(2).png").
-S060@168..180 "url( /x(1) )": url( /x(1) ) holds a `(`, which an address outside quotes can't
+S060@174..186 "url( /x(1) )": url( /x(1) ) holds a `(`, which an address outside quotes can't
     fix: Put the address in quotes: url("/x(1)").

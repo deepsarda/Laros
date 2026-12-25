@@ -365,8 +365,7 @@ fn skip_rest(p: &mut Parser<'_>, name: TextRange) {
     let open = decls::type_params_after(p, name).1.start;
     skip_to(p, open);
     misplaced::skip_brackets(p);
-    let ctx = p.ctx().quiet();
-    if p.with_ctx(ctx, Parser::eat_swallowed_block) {
+    if p.eat_swallowed_block() {
         return; // `f("x) => {`
     }
     if let Some(end) = end_of_where {

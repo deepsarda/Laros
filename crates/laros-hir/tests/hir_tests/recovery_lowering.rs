@@ -15,13 +15,12 @@ use laros_hir::{
 };
 use laros_syntax::parse_file;
 
-use crate::{fp, syntax_range};
+use crate::{fp, shown_codes, shown_errors, syntax_range};
 
 /// The first item of `src` and its body, with the syntax errors by code and range.
 fn lower_first(path: &str, src: &str) -> (Item, Body, Vec<(Code, Range<usize>)>) {
     let parsed = parse_file(&fp(path), src);
-    let errors = parsed
-        .errors()
+    let errors = shown_errors(&parsed)
         .iter()
         .map(|e| {
             (
@@ -317,7 +316,7 @@ fn a_value_lost_after_its_equals_is_missing_and_a_declaration_with_no_equals_has
 /// written, and the body that holds it says it's lost.
 #[test]
 fn a_default_lost_after_its_equals_is_missing_and_is_still_its_parameters_or_fields() {
-    let list = "(number a = , number b, number c = 1, number d =)";
+    let list = "(number a = , number b, number c = 1,\n  number d =)";
     let in_a_body = format!("function void f() {{ function void g{list} {{ }} }}\n");
     let (_, body, errors) = lower_first("lib/a.lr", &in_a_body);
     let codes: Vec<Code> = errors.iter().map(|(code, _)| *code).collect();
@@ -338,7 +337,7 @@ fn a_default_lost_after_its_equals_is_missing_and_is_still_its_parameters_or_fie
     let record = "record R { number a =\n number b\n number c = 1\n number d =\n }\n";
     for src in [format!("function void f{list} {{ }}\n"), record.to_owned()] {
         let parsed = parse_file(&fp("lib/a.lr"), &src);
-        let codes: Vec<Code> = parsed.errors().iter().map(|error| error.code).collect();
+        let codes = shown_codes(&parsed);
         assert_eq!(codes, [Code::S065; 2], "{src}");
         let (tree, map) = lower_item_tree(&fp("lib/a.lr"), &parsed.syntax());
         let decl = map.item_ptr(&tree.items[0].key).expect("a declaration");

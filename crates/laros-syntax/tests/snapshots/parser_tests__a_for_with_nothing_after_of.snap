@@ -56,5 +56,5 @@ SOURCE_FILE@0..61
       R_BRACE@59..60 "}"
   NEWLINE@60..61 "\n"
 === DIAGNOSTICS ===
-S065@54..55 ")": a value is missing after `of`
+S065@53..53 "": a value is missing after `of`
     fix: Write the value, or remove the `of`.

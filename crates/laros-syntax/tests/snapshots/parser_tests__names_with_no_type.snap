@@ -2,10 +2,13 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (308 bytes, trailing-lf) ===
+=== SOURCE (314 bytes, trailing-lf) ===
 function f() { }
-function void g(a, string b, c, d = 1) { }
-record R { e; string b; f = 1 }
+function void g(a, string b,
+  c,
+  d = 1) { }
+record R { e; string b;
+  f = 1 }
 component C(title) { <p>a</p> }
 union U = One(g) | Two(string b)
 tag T(id)
@@ -14,7 +17,7 @@ interface N { function i() }
 function j<T>(T x) requires Viewer { }
 function void ok(string a, number n = 1) { }
 === OUTPUT ===
-SOURCE_FILE@0..308
+SOURCE_FILE@0..314
   FUNCTION_DECL@0..16
     KW_FUNCTION@0..8 "function"
     WHITESPACE@8..9 " "
@@ -29,7 +32,7 @@ SOURCE_FILE@0..308
       WHITESPACE@14..15 " "
       R_BRACE@15..16 "}"
   NEWLINE@16..17 "\n"
-  FUNCTION_DECL@17..59
+  FUNCTION_DECL@17..63
     KW_FUNCTION@17..25 "function"
     WHITESPACE@25..26 " "
     NAME_TYPE@26..30
@@ -37,7 +40,7 @@ SOURCE_FILE@0..308
     WHITESPACE@30..31 " "
     NAME_DEF@31..32
       NAME@31..32 "g"
-    PARAM_LIST@32..55
+    PARAM_LIST@32..59
       L_PAREN@32..33 "("
       PARAM@33..34
         NAME_DEF@33..34
@@ -51,267 +54,270 @@ SOURCE_FILE@0..308
         NAME_DEF@43..44
           NAME@43..44 "b"
       COMMA@44..45 ","
-      WHITESPACE@45..46 " "
-      PARAM@46..47
-        NAME_DEF@46..47
-          NAME@46..47 "c"
-      COMMA@47..48 ","
-      WHITESPACE@48..49 " "
-      PARAM@49..54
-        NAME_DEF@49..50
-          NAME@49..50 "d"
-        WHITESPACE@50..51 " "
-        EQ@51..52 "="
-        WHITESPACE@52..53 " "
-        LITERAL_EXPR@53..54
-          NUMBER@53..54 "1"
-      R_PAREN@54..55 ")"
-    WHITESPACE@55..56 " "
-    BLOCK@56..59
-      L_BRACE@56..57 "{"
-      WHITESPACE@57..58 " "
-      R_BRACE@58..59 "}"
-  NEWLINE@59..60 "\n"
-  RECORD_DECL@60..91
-    NAME@60..66 "record"
-    WHITESPACE@66..67 " "
-    NAME_DEF@67..68
-      NAME@67..68 "R"
-    WHITESPACE@68..69 " "
-    L_BRACE@69..70 "{"
+      NEWLINE@45..46 "\n"
+      WHITESPACE@46..48 "  "
+      PARAM@48..49
+        NAME_DEF@48..49
+          NAME@48..49 "c"
+      COMMA@49..50 ","
+      NEWLINE@50..51 "\n"
+      WHITESPACE@51..53 "  "
+      PARAM@53..58
+        NAME_DEF@53..54
+          NAME@53..54 "d"
+        WHITESPACE@54..55 " "
+        EQ@55..56 "="
+        WHITESPACE@56..57 " "
+        LITERAL_EXPR@57..58
+          NUMBER@57..58 "1"
+      R_PAREN@58..59 ")"
+    WHITESPACE@59..60 " "
+    BLOCK@60..63
+      L_BRACE@60..61 "{"
+      WHITESPACE@61..62 " "
+      R_BRACE@62..63 "}"
+  NEWLINE@63..64 "\n"
+  RECORD_DECL@64..97
+    NAME@64..70 "record"
     WHITESPACE@70..71 " "
-    FIELD_DECL@71..72
-      NAME_DEF@71..72
-        NAME@71..72 "e"
-    SEMI@72..73 ";"
-    WHITESPACE@73..74 " "
-    FIELD_DECL@74..82
-      NAME_TYPE@74..80
-        KW_STRING@74..80 "string"
-      WHITESPACE@80..81 " "
-      NAME_DEF@81..82
-        NAME@81..82 "b"
-    SEMI@82..83 ";"
-    WHITESPACE@83..84 " "
-    FIELD_DECL@84..89
-      NAME_DEF@84..85
-        NAME@84..85 "f"
-      WHITESPACE@85..86 " "
-      EQ@86..87 "="
-      WHITESPACE@87..88 " "
-      LITERAL_EXPR@88..89
-        NUMBER@88..89 "1"
-    WHITESPACE@89..90 " "
-    R_BRACE@90..91 "}"
-  NEWLINE@91..92 "\n"
-  COMPONENT_DECL@92..123
-    NAME@92..101 "component"
-    WHITESPACE@101..102 " "
-    NAME_DEF@102..103
-      NAME@102..103 "C"
-    PARAM_LIST@103..110
-      L_PAREN@103..104 "("
-      PARAM@104..109
-        NAME_DEF@104..109
-          NAME@104..109 "title"
-      R_PAREN@109..110 ")"
-    WHITESPACE@110..111 " "
-    BLOCK@111..123
-      L_BRACE@111..112 "{"
-      WHITESPACE@112..113 " "
-      EXPR_STMT@113..121
-        ELEMENT@113..121
-          START_TAG@113..116
-            LT@113..114 "<"
-            TAG_NAME@114..115 "p"
-            GT@115..116 ">"
-          CONTENT@116..117
-            MARKUP_TEXT@116..117 "a"
-          END_TAG@117..121
-            LT_SLASH@117..119 "</"
-            TAG_NAME@119..120 "p"
-            GT@120..121 ">"
-      WHITESPACE@121..122 " "
-      R_BRACE@122..123 "}"
-  NEWLINE@123..124 "\n"
-  UNION_DECL@124..156
-    NAME@124..129 "union"
-    WHITESPACE@129..130 " "
-    NAME_DEF@130..131
-      NAME@130..131 "U"
-    WHITESPACE@131..132 " "
-    EQ@132..133 "="
-    WHITESPACE@133..134 " "
-    UNION_MEMBER@134..140
-      NAME_DEF@134..137
-        NAME@134..137 "One"
-      PARAM_LIST@137..140
-        L_PAREN@137..138 "("
-        PARAM@138..139
-          NAME_DEF@138..139
-            NAME@138..139 "g"
-        R_PAREN@139..140 ")"
-    WHITESPACE@140..141 " "
-    PIPE@141..142 "|"
-    WHITESPACE@142..143 " "
-    UNION_MEMBER@143..156
-      NAME_DEF@143..146
-        NAME@143..146 "Two"
-      PARAM_LIST@146..156
-        L_PAREN@146..147 "("
-        PARAM@147..155
-          NAME_TYPE@147..153
-            KW_STRING@147..153 "string"
-          WHITESPACE@153..154 " "
-          NAME_DEF@154..155
-            NAME@154..155 "b"
-        R_PAREN@155..156 ")"
-  NEWLINE@156..157 "\n"
-  TAG_DECL@157..166
-    NAME@157..160 "tag"
-    WHITESPACE@160..161 " "
-    NAME_DEF@161..162
-      NAME@161..162 "T"
-    PARAM_LIST@162..166
-      L_PAREN@162..163 "("
-      PARAM@163..165
-        NAME_DEF@163..165
-          NAME@163..165 "id"
-      R_PAREN@165..166 ")"
-  NEWLINE@166..167 "\n"
-  IMPL_DECL@167..194
-    NAME@167..171 "impl"
-    WHITESPACE@171..172 " "
-    NAME_TYPE@172..173
-      NAME@172..173 "R"
-    WHITESPACE@173..174 " "
-    L_BRACE@174..175 "{"
-    WHITESPACE@175..176 " "
-    FUNCTION_DECL@176..192
-      KW_FUNCTION@176..184 "function"
-      WHITESPACE@184..185 " "
-      NAME_DEF@185..186
-        NAME@185..186 "h"
-      PARAM_LIST@186..188
-        L_PAREN@186..187 "("
-        R_PAREN@187..188 ")"
-      WHITESPACE@188..189 " "
-      BLOCK@189..192
-        L_BRACE@189..190 "{"
-        WHITESPACE@190..191 " "
-        R_BRACE@191..192 "}"
-    WHITESPACE@192..193 " "
-    R_BRACE@193..194 "}"
-  NEWLINE@194..195 "\n"
-  INTERFACE_DECL@195..223
-    NAME@195..204 "interface"
-    WHITESPACE@204..205 " "
-    NAME_DEF@205..206
-      NAME@205..206 "N"
-    WHITESPACE@206..207 " "
-    L_BRACE@207..208 "{"
-    WHITESPACE@208..209 " "
-    FUNCTION_DECL@209..221
-      KW_FUNCTION@209..217 "function"
-      WHITESPACE@217..218 " "
-      NAME_DEF@218..219
-        NAME@218..219 "i"
-      PARAM_LIST@219..221
-        L_PAREN@219..220 "("
-        R_PAREN@220..221 ")"
-    WHITESPACE@221..222 " "
-    R_BRACE@222..223 "}"
-  NEWLINE@223..224 "\n"
-  FUNCTION_DECL@224..262
-    KW_FUNCTION@224..232 "function"
-    WHITESPACE@232..233 " "
-    NAME_DEF@233..234
-      NAME@233..234 "j"
-    TYPE_PARAM_LIST@234..237
-      LT@234..235 "<"
-      TYPE_PARAM@235..236
-        NAME_DEF@235..236
-          NAME@235..236 "T"
-      GT@236..237 ">"
-    PARAM_LIST@237..242
-      L_PAREN@237..238 "("
-      PARAM@238..241
-        NAME_TYPE@238..239
-          NAME@238..239 "T"
-        WHITESPACE@239..240 " "
-        NAME_DEF@240..241
-          NAME@240..241 "x"
-      R_PAREN@241..242 ")"
-    WHITESPACE@242..243 " "
-    CLAUSE@243..258
-      NAME@243..251 "requires"
-      WHITESPACE@251..252 " "
-      NAME_TYPE@252..258
-        NAME@252..258 "Viewer"
-    WHITESPACE@258..259 " "
-    BLOCK@259..262
-      L_BRACE@259..260 "{"
-      WHITESPACE@260..261 " "
-      R_BRACE@261..262 "}"
-  NEWLINE@262..263 "\n"
-  FUNCTION_DECL@263..307
-    KW_FUNCTION@263..271 "function"
-    WHITESPACE@271..272 " "
-    NAME_TYPE@272..276
-      KW_VOID@272..276 "void"
-    WHITESPACE@276..277 " "
-    NAME_DEF@277..279
-      NAME@277..279 "ok"
-    PARAM_LIST@279..303
-      L_PAREN@279..280 "("
-      PARAM@280..288
-        NAME_TYPE@280..286
-          KW_STRING@280..286 "string"
-        WHITESPACE@286..287 " "
-        NAME_DEF@287..288
-          NAME@287..288 "a"
-      COMMA@288..289 ","
-      WHITESPACE@289..290 " "
-      PARAM@290..302
-        NAME_TYPE@290..296
-          KW_NUMBER@290..296 "number"
-        WHITESPACE@296..297 " "
-        NAME_DEF@297..298
-          NAME@297..298 "n"
-        WHITESPACE@298..299 " "
-        EQ@299..300 "="
-        WHITESPACE@300..301 " "
-        LITERAL_EXPR@301..302
-          NUMBER@301..302 "1"
-      R_PAREN@302..303 ")"
-    WHITESPACE@303..304 " "
-    BLOCK@304..307
-      L_BRACE@304..305 "{"
-      WHITESPACE@305..306 " "
-      R_BRACE@306..307 "}"
-  NEWLINE@307..308 "\n"
+    NAME_DEF@71..72
+      NAME@71..72 "R"
+    WHITESPACE@72..73 " "
+    L_BRACE@73..74 "{"
+    WHITESPACE@74..75 " "
+    FIELD_DECL@75..76
+      NAME_DEF@75..76
+        NAME@75..76 "e"
+    SEMI@76..77 ";"
+    WHITESPACE@77..78 " "
+    FIELD_DECL@78..86
+      NAME_TYPE@78..84
+        KW_STRING@78..84 "string"
+      WHITESPACE@84..85 " "
+      NAME_DEF@85..86
+        NAME@85..86 "b"
+    SEMI@86..87 ";"
+    NEWLINE@87..88 "\n"
+    WHITESPACE@88..90 "  "
+    FIELD_DECL@90..95
+      NAME_DEF@90..91
+        NAME@90..91 "f"
+      WHITESPACE@91..92 " "
+      EQ@92..93 "="
+      WHITESPACE@93..94 " "
+      LITERAL_EXPR@94..95
+        NUMBER@94..95 "1"
+    WHITESPACE@95..96 " "
+    R_BRACE@96..97 "}"
+  NEWLINE@97..98 "\n"
+  COMPONENT_DECL@98..129
+    NAME@98..107 "component"
+    WHITESPACE@107..108 " "
+    NAME_DEF@108..109
+      NAME@108..109 "C"
+    PARAM_LIST@109..116
+      L_PAREN@109..110 "("
+      PARAM@110..115
+        NAME_DEF@110..115
+          NAME@110..115 "title"
+      R_PAREN@115..116 ")"
+    WHITESPACE@116..117 " "
+    BLOCK@117..129
+      L_BRACE@117..118 "{"
+      WHITESPACE@118..119 " "
+      EXPR_STMT@119..127
+        ELEMENT@119..127
+          START_TAG@119..122
+            LT@119..120 "<"
+            TAG_NAME@120..121 "p"
+            GT@121..122 ">"
+          CONTENT@122..123
+            MARKUP_TEXT@122..123 "a"
+          END_TAG@123..127
+            LT_SLASH@123..125 "</"
+            TAG_NAME@125..126 "p"
+            GT@126..127 ">"
+      WHITESPACE@127..128 " "
+      R_BRACE@128..129 "}"
+  NEWLINE@129..130 "\n"
+  UNION_DECL@130..162
+    NAME@130..135 "union"
+    WHITESPACE@135..136 " "
+    NAME_DEF@136..137
+      NAME@136..137 "U"
+    WHITESPACE@137..138 " "
+    EQ@138..139 "="
+    WHITESPACE@139..140 " "
+    UNION_MEMBER@140..146
+      NAME_DEF@140..143
+        NAME@140..143 "One"
+      PARAM_LIST@143..146
+        L_PAREN@143..144 "("
+        PARAM@144..145
+          NAME_DEF@144..145
+            NAME@144..145 "g"
+        R_PAREN@145..146 ")"
+    WHITESPACE@146..147 " "
+    PIPE@147..148 "|"
+    WHITESPACE@148..149 " "
+    UNION_MEMBER@149..162
+      NAME_DEF@149..152
+        NAME@149..152 "Two"
+      PARAM_LIST@152..162
+        L_PAREN@152..153 "("
+        PARAM@153..161
+          NAME_TYPE@153..159
+            KW_STRING@153..159 "string"
+          WHITESPACE@159..160 " "
+          NAME_DEF@160..161
+            NAME@160..161 "b"
+        R_PAREN@161..162 ")"
+  NEWLINE@162..163 "\n"
+  TAG_DECL@163..172
+    NAME@163..166 "tag"
+    WHITESPACE@166..167 " "
+    NAME_DEF@167..168
+      NAME@167..168 "T"
+    PARAM_LIST@168..172
+      L_PAREN@168..169 "("
+      PARAM@169..171
+        NAME_DEF@169..171
+          NAME@169..171 "id"
+      R_PAREN@171..172 ")"
+  NEWLINE@172..173 "\n"
+  IMPL_DECL@173..200
+    NAME@173..177 "impl"
+    WHITESPACE@177..178 " "
+    NAME_TYPE@178..179
+      NAME@178..179 "R"
+    WHITESPACE@179..180 " "
+    L_BRACE@180..181 "{"
+    WHITESPACE@181..182 " "
+    FUNCTION_DECL@182..198
+      KW_FUNCTION@182..190 "function"
+      WHITESPACE@190..191 " "
+      NAME_DEF@191..192
+        NAME@191..192 "h"
+      PARAM_LIST@192..194
+        L_PAREN@192..193 "("
+        R_PAREN@193..194 ")"
+      WHITESPACE@194..195 " "
+      BLOCK@195..198
+        L_BRACE@195..196 "{"
+        WHITESPACE@196..197 " "
+        R_BRACE@197..198 "}"
+    WHITESPACE@198..199 " "
+    R_BRACE@199..200 "}"
+  NEWLINE@200..201 "\n"
+  INTERFACE_DECL@201..229
+    NAME@201..210 "interface"
+    WHITESPACE@210..211 " "
+    NAME_DEF@211..212
+      NAME@211..212 "N"
+    WHITESPACE@212..213 " "
+    L_BRACE@213..214 "{"
+    WHITESPACE@214..215 " "
+    FUNCTION_DECL@215..227
+      KW_FUNCTION@215..223 "function"
+      WHITESPACE@223..224 " "
+      NAME_DEF@224..225
+        NAME@224..225 "i"
+      PARAM_LIST@225..227
+        L_PAREN@225..226 "("
+        R_PAREN@226..227 ")"
+    WHITESPACE@227..228 " "
+    R_BRACE@228..229 "}"
+  NEWLINE@229..230 "\n"
+  FUNCTION_DECL@230..268
+    KW_FUNCTION@230..238 "function"
+    WHITESPACE@238..239 " "
+    NAME_DEF@239..240
+      NAME@239..240 "j"
+    TYPE_PARAM_LIST@240..243
+      LT@240..241 "<"
+      TYPE_PARAM@241..242
+        NAME_DEF@241..242
+          NAME@241..242 "T"
+      GT@242..243 ">"
+    PARAM_LIST@243..248
+      L_PAREN@243..244 "("
+      PARAM@244..247
+        NAME_TYPE@244..245
+          NAME@244..245 "T"
+        WHITESPACE@245..246 " "
+        NAME_DEF@246..247
+          NAME@246..247 "x"
+      R_PAREN@247..248 ")"
+    WHITESPACE@248..249 " "
+    CLAUSE@249..264
+      NAME@249..257 "requires"
+      WHITESPACE@257..258 " "
+      NAME_TYPE@258..264
+        NAME@258..264 "Viewer"
+    WHITESPACE@264..265 " "
+    BLOCK@265..268
+      L_BRACE@265..266 "{"
+      WHITESPACE@266..267 " "
+      R_BRACE@267..268 "}"
+  NEWLINE@268..269 "\n"
+  FUNCTION_DECL@269..313
+    KW_FUNCTION@269..277 "function"
+    WHITESPACE@277..278 " "
+    NAME_TYPE@278..282
+      KW_VOID@278..282 "void"
+    WHITESPACE@282..283 " "
+    NAME_DEF@283..285
+      NAME@283..285 "ok"
+    PARAM_LIST@285..309
+      L_PAREN@285..286 "("
+      PARAM@286..294
+        NAME_TYPE@286..292
+          KW_STRING@286..292 "string"
+        WHITESPACE@292..293 " "
+        NAME_DEF@293..294
+          NAME@293..294 "a"
+      COMMA@294..295 ","
+      WHITESPACE@295..296 " "
+      PARAM@296..308
+        NAME_TYPE@296..302
+          KW_NUMBER@296..302 "number"
+        WHITESPACE@302..303 " "
+        NAME_DEF@303..304
+          NAME@303..304 "n"
+        WHITESPACE@304..305 " "
+        EQ@305..306 "="
+        WHITESPACE@306..307 " "
+        LITERAL_EXPR@307..308
+          NUMBER@307..308 "1"
+      R_PAREN@308..309 ")"
+    WHITESPACE@309..310 " "
+    BLOCK@310..313
+      L_BRACE@310..311 "{"
+      WHITESPACE@311..312 " "
+      R_BRACE@312..313 "}"
+  NEWLINE@313..314 "\n"
 === DIAGNOSTICS ===
 S103@9..10 "f": `f` has no return type
     fix: Write it before the name, like `function void f()`.
 S103@33..34 "a": `a` has no type
     fix: Write it before the name, like `string a`.
-S103@46..47 "c": `c` has no type
+S103@48..49 "c": `c` has no type
     fix: Write it before the name, like `string c`.
-S103@49..50 "d": `d` has no type
+S103@53..54 "d": `d` has no type
     fix: Write it before the name, like `string d`.
-S103@71..72 "e": `e` has no type
+S103@75..76 "e": `e` has no type
     fix: Write it before the name, like `string e`.
-S103@84..85 "f": `f` has no type
+S103@90..91 "f": `f` has no type
     fix: Write it before the name, like `string f`.
-S103@104..109 "title": `title` has no type
+S103@110..115 "title": `title` has no type
     fix: Write it before the name, like `string title`.
-S103@138..139 "g": `g` has no type
+S103@144..145 "g": `g` has no type
     fix: Write it before the name, like `string g`.
-S103@163..165 "id": `id` has no type
+S103@169..171 "id": `id` has no type
     fix: Write it before the name, like `string id`.
-S103@185..186 "h": `h` has no return type
+S103@191..192 "h": `h` has no return type
     fix: Write it before the name, like `function void h()`.
-S103@218..219 "i": `i` has no return type
+S103@224..225 "i": `i` has no return type
     fix: Write it before the name, like `function void i()`.
-S103@233..234 "j": `j` has no return type
+S103@239..240 "j": `j` has no return type
     fix: Write it before the name, like `function void j()`.

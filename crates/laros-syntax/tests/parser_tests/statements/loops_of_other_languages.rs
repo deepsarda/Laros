@@ -1,8 +1,8 @@
 //! `for todo in todos { … }`, `for (todo in todos)` and Go's `for _, todo := range todos` are "one
 //! compile error, and what the statement holds adds none", whose advice is `for (Todo todo of
 //! todos)`, and `for i in 0..3 { … }` gets `for (number i of List.range(0, 3))` (Language
-//! specification → Statements → Statements of other languages). The error is over the header, and
-//! the advice has the person's own names.
+//! specification → Statements → Statements of other languages). The error is over the loop's word and
+//! its header, which its message quotes, and the advice has the person's own names.
 
 use laros_diagnostics::Code;
 
@@ -28,20 +28,27 @@ pub(super) const LOOPS: [(Entry, &str); 6] = [
     (Entry::Body, "for § { }"),
 ];
 
-/// The error over `header`, which starts at `start`, in a loop of `word`. `shown` is how its message
-/// writes it, and `line` is the loop in Laros.
-pub(crate) fn no_loop(start: usize, header: &str, shown: &str, line: &str) -> Diag {
+/// The error over `written`, the loop up to its header's end, which starts at `start`. `shown` is how
+/// its message writes it, and `line` is the loop in Laros.
+pub(crate) fn no_loop(start: usize, written: &str, shown: &str, line: &str) -> Diag {
     diag(
         Code::S159,
-        start..start + header.len(),
-        header,
+        start..start + written.len(),
+        written,
         &format!("Laros has no `{shown}`"),
         &format!("Write `{line} {{ … }}` instead."),
     )
 }
 
-/// Asserts that each of `headers`, with no parentheses and in them, is one error over it that writes
-/// the header of Laros, and that its block and what's around the loop stay.
+/// [`no_loop`] over a loop whose `word` stands before `start`: `written` is all of it that's marked, and
+/// the message quotes it as it is.
+pub(super) fn no_loop_at_word(start: usize, word: &str, written: &str, line: &str) -> Diag {
+    assert!(written.starts_with(&format!("{word} ")));
+    no_loop(start - word.len() - 1, written, written, line)
+}
+
+/// Asserts that each of `headers`, with no parentheses and in them, is one error over the loop up to its
+/// header's end that writes the header of Laros, and that its block and what's around the loop stay.
 #[track_caller]
 fn assert_one_error_over_the_header(headers: &[(&str, &str)]) {
     let mut wrong = Vec::new();
@@ -51,10 +58,10 @@ fn assert_one_error_over_the_header(headers: &[(&str, &str)]) {
             let line = format!("for ({right})");
             let right = format!("({right})");
             wrong.extend(differs(place, header, &right, |start| {
-                no_loop(start, header, &format!("for {header}"), &line)
+                no_loop_at_word(start, "for", &format!("for {header}"), &line)
             }));
             wrong.extend(differs(place, &in_parentheses, &right, |start| {
-                no_loop(start + 1, header, &format!("for ({header})"), &line)
+                no_loop_at_word(start, "for", &format!("for ({header})"), &line)
             }));
         }
     }
@@ -141,9 +148,9 @@ fn a_loop_with_a_colon_is_one_error_that_writes_the_items_own_type() {
                 &format!("({header})"),
                 &format!("({right})"),
                 |start| {
-                    no_loop(
-                        start + 1,
-                        header,
+                    no_loop_at_word(
+                        start,
+                        "for",
                         &format!("for ({header})"),
                         &format!("for ({right})"),
                     )
@@ -184,7 +191,7 @@ fn a_loop_that_counts_is_one_error_that_writes_the_same_numbers() {
 
 /// In parentheses these are Laros's loop with one slip, whose error stands at that slip.
 #[test]
-fn a_loop_near_to_laross_own_is_one_error_over_its_header_without_its_parentheses() {
+fn a_loop_near_to_laross_own_without_its_parentheses_is_one_error_over_its_header() {
     let mut wrong = Vec::new();
     let headers = [
         "todo of todos",
@@ -195,9 +202,9 @@ fn a_loop_near_to_laross_own_is_one_error_over_its_header_without_its_parenthese
     for place in LOOPS {
         for header in headers {
             wrong.extend(differs(place, header, "(Todo todo of todos)", |start| {
-                no_loop(
+                no_loop_at_word(
                     start,
-                    header,
+                    "for",
                     &format!("for {header}"),
                     "for (Todo todo of todos)",
                 )
@@ -246,9 +253,9 @@ fn a_loop_that_shows_markup_is_one_error_whose_advice_has_a_key() {
     for (word, entry, text) in places {
         for (header, right) in headers {
             wrong.extend(differs((entry, text), header, right, |start| {
-                no_loop(
-                    start,
-                    header,
+                no_loop_at_word(
+                    start - "(".len(),
+                    word,
                     &format!("{word} ({header})"),
                     &format!("{word} ({right})"),
                 )
@@ -259,7 +266,7 @@ fn a_loop_that_shows_markup_is_one_error_whose_advice_has_a_key() {
 }
 
 /// Go's `for` with a condition alone is `while (a) { … }`. It's no loop over a list, so the error is
-/// the one of a `while` without its parentheses, at the condition's first word.
+/// the one of a `while` without its parentheses, which go around all that's marked.
 #[test]
 fn a_for_with_a_condition_alone_is_one_error_that_writes_a_while() {
     let conditions = [
@@ -275,8 +282,8 @@ fn a_for_with_a_condition_alone_is_one_error_that_writes_a_while() {
             wrong.extend(differs(place, condition, "(T t of l)", |start| {
                 diag(
                     Code::S020,
-                    start..start + first.len(),
-                    first,
+                    start..start + condition.len(),
+                    condition,
                     &format!("expected `(`, found `{first}`"),
                     &format!("Write `while ({condition}) {{ … }}` instead."),
                 )
@@ -300,7 +307,7 @@ fn a_loop_whose_block_is_indented_below_a_colon_is_one_error_over_its_header() {
     );
     let over = |header: &str, line: &str| {
         let start = at(input, header, 0).start;
-        no_loop(start, header, &format!("for {header}"), line)
+        no_loop_at_word(start, "for", &format!("for {header}"), line)
     };
     let checked = assert_parse(
         "loops_whose_block_is_indented_below_a_colon",
@@ -324,41 +331,22 @@ fn the_trees_of_loops_of_other_languages() {
         "for n < 3 { g(n) }\n",
         "b()\n",
     );
-    let start = |text: &str, nth: usize| at(input, text, nth).start;
+    let over =
+        |written: &str, line: &str| no_loop(at(input, written, 0).start, written, written, line);
     let todos = "for (Todo todo of todos)";
     let checked = assert_parse(
         "loops_of_other_languages",
         Entry::Body,
         input,
         &[
-            no_loop(
-                start("todo in todos", 0),
-                "todo in todos",
-                "for todo in todos",
-                todos,
-            ),
-            no_loop(
-                start("todo in todos", 1),
-                "todo in todos",
-                "for (todo in todos)",
-                todos,
-            ),
-            no_loop(
-                start("_, todo", 0),
-                "_, todo := range todos",
-                "for _, todo := range todos",
-                todos,
-            ),
-            no_loop(
-                start("i in 0..=n", 0),
-                "i in 0..=n",
-                "for i in 0..=n",
-                "for (number i of List.range(0, n + 1))",
-            ),
+            over("for todo in todos", todos),
+            over("for (todo in todos)", todos),
+            over("for _, todo := range todos", todos),
+            over("for i in 0..=n", "for (number i of List.range(0, n + 1))"),
             diag(
                 Code::S020,
-                at(input, "n < 3", 0).start..at(input, "n < 3", 0).start + 1,
-                "n",
+                at(input, "n < 3", 0),
+                "n < 3",
                 "expected `(`, found `n`",
                 "Write `while (n < 3) { … }` instead.",
             ),

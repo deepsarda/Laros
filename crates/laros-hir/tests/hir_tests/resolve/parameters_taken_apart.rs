@@ -10,7 +10,7 @@ use laros_syntax::parse_file;
 
 use super::marked::{Shown, errors, unmarked};
 use super::whole_file::{Found, not_declared, resolve_whole_file};
-use crate::fp;
+use crate::{fp, shown_codes};
 
 const READ_FIELDS: &str = "Write a type and a name, like `Point point`, and read its fields in \
                            the body, like `point.x`.";
@@ -92,7 +92,7 @@ inner:
 "#;
     let file = fp("lib/a.lr");
     let parsed = parse_file(&file, src);
-    let codes: Vec<Code> = parsed.errors().iter().map(|d| d.code).collect();
+    let codes = shown_codes(&parsed);
     assert_eq!(codes, [Code::S108, Code::S108]);
     let (tree, map) = lower_item_tree(&file, &parsed.syntax());
     let decl = map.item_ptr(&tree.items[0].key).expect("a declaration");
@@ -111,7 +111,7 @@ fn the_names_of_each_way_to_take_a_parameter_apart_are_declared_in_its_code() {
         ("«{ id }: Props»", "id"),
         ("«[a, b]»", "[a, b]"),
         ("number n, «{ id }»", "[n, id]"),
-        ("«{ id }», «[a]»", "[id, a]"),
+        ("«{ id }»,\n«[a]»", "[id, a]"),
     ] {
         for src in [
             format!("function void f({params}) {{ log.info({value}) }}\n"),
@@ -164,10 +164,12 @@ fn a_name_taken_apart_is_unknown_after_its_function_or_lambda_ends() {
         "lib/a.lr",
         concat!(
             "function void f() {\n",
-            "  log.info(«id», («{ id }») => id, «id», (number k) => «id», («{ key }») => «id»)\n",
+            "  log.info(«id», («{ id }») => id, «id», (number k) => «id»,\n",
+            "    («{ key }») => «id»)\n",
             "  function void g(«{ size }») { log.info(size) }\n",
             "  log.info(«size»)\n",
-            "  log.info((«{ row }») => [(«{ row }») => row, row], «row»)\n",
+            "  log.info((«{ row }») => [\n",
+            "    («{ row }») => row, row], «row»)\n",
             "}\n",
         ),
     );

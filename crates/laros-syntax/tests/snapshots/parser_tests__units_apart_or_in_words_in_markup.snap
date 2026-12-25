@@ -2,12 +2,14 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (68 bytes, trailing-lf) ===
-<p class=@{5 seconds} title="@{30 s}">wait 5 seconds, @{2 days}</p>
+=== SOURCE (72 bytes, trailing-lf) ===
+<p class=@{5 seconds}
+  title="@{30 s}">wait 5 seconds,
+  @{2 days}</p>
 === OUTPUT ===
-SOURCE_FILE@0..68
-  ELEMENT@0..67
-    START_TAG@0..38
+SOURCE_FILE@0..72
+  ELEMENT@0..71
+    START_TAG@0..40
       LT@0..1 "<"
       TAG_NAME@1..2 "p"
       WHITESPACE@2..3 " "
@@ -23,44 +25,45 @@ SOURCE_FILE@0..68
                 WHITESPACE@12..13 " "
                 NAME@13..20 "seconds"
             R_BRACE@20..21 "}"
-      WHITESPACE@21..22 " "
-      TAG_ATTRIBUTE@22..37
-        ATTR_NAME@22..27 "title"
-        EQ@27..28 "="
-        ATTR_VALUE_STR@28..37
-          STRING_OPEN@28..29 "\""
-          INSERTION_EXPR@29..36
-            AT_BRACE@29..31 "@{"
-            EXPR_STMT@31..35
-              ERROR@31..35
-                NUMBER@31..33 "30"
-                WHITESPACE@33..34 " "
-                NAME@34..35 "s"
-            R_BRACE@35..36 "}"
-          STRING_CLOSE@36..37 "\""
-      GT@37..38 ">"
-    CONTENT@38..63
-      MARKUP_TEXT@38..54 "wait 5 seconds, "
-      INSERTION_EXPR@54..63
-        AT_BRACE@54..56 "@{"
-        EXPR_STMT@56..62
-          ERROR@56..62
-            NUMBER@56..57 "2"
-            WHITESPACE@57..58 " "
-            NAME@58..62 "days"
-        R_BRACE@62..63 "}"
-    END_TAG@63..67
-      LT_SLASH@63..65 "</"
-      TAG_NAME@65..66 "p"
-      GT@66..67 ">"
-  MARKUP_TEXT@67..68 "\n"
+      NEWLINE@21..22 "\n"
+      WHITESPACE@22..24 "  "
+      TAG_ATTRIBUTE@24..39
+        ATTR_NAME@24..29 "title"
+        EQ@29..30 "="
+        ATTR_VALUE_STR@30..39
+          STRING_OPEN@30..31 "\""
+          INSERTION_EXPR@31..38
+            AT_BRACE@31..33 "@{"
+            EXPR_STMT@33..37
+              ERROR@33..37
+                NUMBER@33..35 "30"
+                WHITESPACE@35..36 " "
+                NAME@36..37 "s"
+            R_BRACE@37..38 "}"
+          STRING_CLOSE@38..39 "\""
+      GT@39..40 ">"
+    CONTENT@40..67
+      MARKUP_TEXT@40..58 "wait 5 seconds,\n  "
+      INSERTION_EXPR@58..67
+        AT_BRACE@58..60 "@{"
+        EXPR_STMT@60..66
+          ERROR@60..66
+            NUMBER@60..61 "2"
+            WHITESPACE@61..62 " "
+            NAME@62..66 "days"
+        R_BRACE@66..67 "}"
+    END_TAG@67..71
+      LT_SLASH@67..69 "</"
+      TAG_NAME@69..70 "p"
+      GT@70..71 ">"
+  MARKUP_TEXT@71..72 "\n"
 === DIAGNOSTICS ===
 S171@11..20 "5 seconds": a unit touches its number, and `5 seconds` has a blank between them
     fix: Write `5s`.
     safe: "5s"
-S171@31..35 "30 s": a unit touches its number, and `30 s` has a blank between them
+S171@33..37 "30 s": a unit touches its number, and `30 s` has a blank between them
     fix: Write `30s`.
     safe: "30s"
-S171@56..62 "2 days": a unit touches its number, and `2 days` has a blank between them
+S171@60..66 "2 days": a unit touches its number, and `2 days` has a blank between them
     fix: Write `2d`.
     safe: "2d"

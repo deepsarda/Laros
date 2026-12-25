@@ -4,7 +4,7 @@ use laros_base::TextRange;
 use laros_diagnostics::{Code, NoteId};
 
 use crate::SyntaxKind;
-use crate::parser::decls::{config, interface, items, lists, members, store, tokens};
+use crate::parser::decls::{config, items, lists, members, store, tokens};
 use crate::parser::stmt::StmtList;
 use crate::parser::{Nest, Parser, note, stmt};
 
@@ -23,8 +23,6 @@ pub(super) enum Body {
     Fields,
     /// The signatures that the `interface` with this name lists.
     Signatures(Option<TextRange>),
-    /// The fields of an `interface` that's meant for a record.
-    FieldsOfInterface,
     /// The functions of an `impl`.
     Functions,
     /// The settings of `config`.
@@ -48,10 +46,7 @@ impl Body {
 
     /// Whether the braces are a type's, or an `impl`'s for one.
     pub(super) const fn is_of_a_type(self) -> bool {
-        matches!(
-            self,
-            Self::Fields | Self::Signatures(_) | Self::FieldsOfInterface | Self::Functions
-        )
+        matches!(self, Self::Fields | Self::Signatures(_) | Self::Functions)
     }
 
     /// Whether the braces hold code that gives a value: what a function returns, or markup.
@@ -128,14 +123,6 @@ impl Body {
             Self::Fields => {
                 lists::parse_fields(p, SyntaxKind::R_BRACE, NoteId::AField, items::parse_field);
             }
-            Self::FieldsOfInterface => {
-                lists::parse_fields(
-                    p,
-                    SyntaxKind::R_BRACE,
-                    NoteId::AField,
-                    interface::parse_field,
-                );
-            }
             Self::Signatures(_) | Self::Functions => members::parse_functions(p, self),
             Self::Config => config::parse_config_entries(p, SyntaxKind::R_BRACE),
             Self::Env => config::parse_env_vars(p),
@@ -151,9 +138,7 @@ impl Body {
         match self {
             Self::Code | Self::Ui(_) | Self::Test => at_statement(p),
             Self::Store => p.at(SyntaxKind::KW_MUT) || p.is_type_then_value_ident(),
-            Self::Fields | Self::FieldsOfInterface => {
-                p.at(SyntaxKind::AT) || p.is_type_then_value_ident() || at_key(p)
-            }
+            Self::Fields => p.at(SyntaxKind::AT) || p.is_type_then_value_ident() || at_key(p),
             Self::Signatures(_) | Self::Functions => {
                 matches!(p.current(), SyntaxKind::AT | SyntaxKind::KW_FUNCTION)
             }

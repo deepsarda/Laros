@@ -2,13 +2,14 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (106 bytes, trailing-lf) ===
+=== SOURCE (108 bytes, trailing-lf) ===
 number a: string = 1
-function void f(number b: number) { mut number c := 2 }
+function void f(number b: number) {
+  mut number c := 2 }
 d := 3
 record R { string s }
 === OUTPUT ===
-SOURCE_FILE@0..106
+SOURCE_FILE@0..108
   VALUE_DECL@0..20
     NAME_TYPE@0..6
       KW_NUMBER@0..6 "number"
@@ -26,7 +27,7 @@ SOURCE_FILE@0..106
     LITERAL_EXPR@19..20
       NUMBER@19..20 "1"
   NEWLINE@20..21 "\n"
-  FUNCTION_DECL@21..76
+  FUNCTION_DECL@21..78
     KW_FUNCTION@21..29 "function"
     WHITESPACE@29..30 " "
     NAME_TYPE@30..34
@@ -49,63 +50,64 @@ SOURCE_FILE@0..106
           KW_NUMBER@47..53 "number"
       R_PAREN@53..54 ")"
     WHITESPACE@54..55 " "
-    BLOCK@55..76
+    BLOCK@55..78
       L_BRACE@55..56 "{"
-      WHITESPACE@56..57 " "
-      VALUE_DECL@57..74
-        KW_MUT@57..60 "mut"
-        WHITESPACE@60..61 " "
-        NAME_TYPE@61..67
-          KW_NUMBER@61..67 "number"
-        WHITESPACE@67..68 " "
-        NAME_DEF@68..69
-          NAME@68..69 "c"
+      NEWLINE@56..57 "\n"
+      WHITESPACE@57..59 "  "
+      VALUE_DECL@59..76
+        KW_MUT@59..62 "mut"
+        WHITESPACE@62..63 " "
+        NAME_TYPE@63..69
+          KW_NUMBER@63..69 "number"
         WHITESPACE@69..70 " "
-        ERROR@70..71
-          COLON@70..71 ":"
-        EQ@71..72 "="
-        WHITESPACE@72..73 " "
-        LITERAL_EXPR@73..74
-          NUMBER@73..74 "2"
-      WHITESPACE@74..75 " "
-      R_BRACE@75..76 "}"
-  NEWLINE@76..77 "\n"
-  VALUE_DECL@77..83
-    NAME_DEF@77..78
-      NAME@77..78 "d"
-    WHITESPACE@78..79 " "
-    ERROR@79..80
-      COLON@79..80 ":"
-    EQ@80..81 "="
-    WHITESPACE@81..82 " "
-    LITERAL_EXPR@82..83
-      NUMBER@82..83 "3"
-  NEWLINE@83..84 "\n"
-  RECORD_DECL@84..105
-    NAME@84..90 "record"
-    WHITESPACE@90..91 " "
-    NAME_DEF@91..92
-      NAME@91..92 "R"
+        NAME_DEF@70..71
+          NAME@70..71 "c"
+        WHITESPACE@71..72 " "
+        ERROR@72..73
+          COLON@72..73 ":"
+        EQ@73..74 "="
+        WHITESPACE@74..75 " "
+        LITERAL_EXPR@75..76
+          NUMBER@75..76 "2"
+      WHITESPACE@76..77 " "
+      R_BRACE@77..78 "}"
+  NEWLINE@78..79 "\n"
+  VALUE_DECL@79..85
+    NAME_DEF@79..80
+      NAME@79..80 "d"
+    WHITESPACE@80..81 " "
+    ERROR@81..82
+      COLON@81..82 ":"
+    EQ@82..83 "="
+    WHITESPACE@83..84 " "
+    LITERAL_EXPR@84..85
+      NUMBER@84..85 "3"
+  NEWLINE@85..86 "\n"
+  RECORD_DECL@86..107
+    NAME@86..92 "record"
     WHITESPACE@92..93 " "
-    L_BRACE@93..94 "{"
+    NAME_DEF@93..94
+      NAME@93..94 "R"
     WHITESPACE@94..95 " "
-    FIELD_DECL@95..103
-      NAME_TYPE@95..101
-        KW_STRING@95..101 "string"
-      WHITESPACE@101..102 " "
-      NAME_DEF@102..103
-        NAME@102..103 "s"
-    WHITESPACE@103..104 " "
-    R_BRACE@104..105 "}"
-  NEWLINE@105..106 "\n"
+    L_BRACE@95..96 "{"
+    WHITESPACE@96..97 " "
+    FIELD_DECL@97..105
+      NAME_TYPE@97..103
+        KW_STRING@97..103 "string"
+      WHITESPACE@103..104 " "
+      NAME_DEF@104..105
+        NAME@104..105 "s"
+    WHITESPACE@105..106 " "
+    R_BRACE@106..107 "}"
+  NEWLINE@107..108 "\n"
 === DIAGNOSTICS ===
 S174@0..16 "number a: string": the type of `a` is written twice
     fix: Write `number a = 1`.
 S174@37..53 "number b: number": the type of `b` is written twice
     fix: Write `number b`.
     safe: "number b"
-S149@70..72 ":=": Laros has no `:=`
+S149@72..74 ":=": Laros has no `:=`
     fix: Write `mut number c = 2`.
     safe: "="
-S149@79..81 ":=": Laros has no `:=`
+S149@81..83 ":=": Laros has no `:=`
     fix: Write `number d = 3`.

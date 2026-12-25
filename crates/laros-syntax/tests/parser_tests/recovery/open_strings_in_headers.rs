@@ -6,7 +6,8 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
-use crate::recovery::open_strings_in_brackets::{assert_one_open, left_open};
+use super::assert_the_first_is_shown;
+use super::open_strings_in_brackets::{assert_one_open, left_open};
 use crate::{Entry, assert_parse, at, check, diag};
 
 #[test]
@@ -231,48 +232,44 @@ fn an_else_that_no_string_swallowed_is_still_missing() {
         checked.diags,
         [crate::diag(
             laros_diagnostics::Code::S094,
-            crate::at(input, "\"abc\"", 0),
-            "\"abc\"",
+            crate::at(input, "if", 0),
+            "if",
             "this `if` is a value, so it needs an `else`",
             "Add the `else`, like: else \"\".",
         )]
     );
 }
 
-/// The string swallows the block's `{`, and the lines below are the block all the same. A `try` has no
-/// condition, and "what the statement holds adds none", so its word is the one error. A `switch` has one,
-/// and the advice "shows `…` for one that has another mistake, which keeps its own error" (Statements →
-/// Statements of other languages).
+/// The string swallows the block's `{`, and the lines below are the block all the same. The string is a
+/// mistake of its own, and its line shows the word's, which comes first. A `try` has no condition, and
+/// for a `switch`'s the advice "shows `…` for one that has another mistake, which keeps its own error"
+/// (Statements → Statements of other languages).
 #[test]
-fn in_a_switch_it_keeps_its_own_error_in_a_catch_it_has_none_and_the_function_below_stays() {
-    for (name, word, statement, instead, is_condition) in [
+fn in_a_switch_or_a_catch_the_word_is_shown_before_the_string_and_the_function_below_stays() {
+    for (name, word, statement, instead) in [
         (
             "catch_with_an_open_string",
             "try",
             "try { g() } catch (\"x) {",
             "match (…) { Ok(value) => …; Err(error) => … }",
-            false,
         ),
         (
             "switch_with_an_open_string",
             "switch",
             "switch (\"x) {",
             "match (…) { … }",
-            true,
         ),
     ] {
         let input = in_a_function(statement);
-        let mut expected = vec![diag(
+        let refused = diag(
             Code::S159,
             at(&input, word, 0),
             word,
             &format!("Laros has no `{word}`"),
             &format!("Write `{instead}` instead."),
-        )];
-        if is_condition {
-            expected.push(left_open(&input, 0));
-        }
-        let checked = assert_parse(name, Entry::File, &input, &expected);
+        );
+        let errors = [refused, left_open(&input, 0)];
+        let checked = assert_the_first_is_shown(name, Entry::File, &input, &errors);
         assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 2, "{input}");
     }
 }

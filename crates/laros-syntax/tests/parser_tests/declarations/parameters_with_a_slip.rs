@@ -5,8 +5,8 @@
 
 use laros_diagnostics::Code;
 
-use super::missing;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use super::{missing, missing_before};
+use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The error at the opener that ends `before`, which nothing closes.
 fn left_open(input: &str, before: &str) -> Diag {
@@ -52,8 +52,8 @@ fn type_parameters_with_a_bound_a_type_or_no_end_are_one_error_and_the_body_stay
                 "`string` is a keyword of the language, so it can't be a name",
                 "Choose another name.",
             ),
-            missing(input, "`>`", "{", 2),
-            missing(input, "`>`", "(", 2),
+            missing_before(input, "`>`", "{", 2),
+            missing_before(input, "`>`", "(", 2),
         ],
     );
 }
@@ -77,7 +77,7 @@ fn a_parameter_that_isnt_a_type_and_a_name_is_one_error_and_the_body_stays() {
         Entry::File,
         input,
         &[
-            missing(input, "a name", ")", 0),
+            missing_before(input, "a name", ")", 0),
             diag(
                 Code::S103,
                 at(input, "a:", 0).start..at(input, "a:", 0).start + 1,
@@ -85,22 +85,27 @@ fn a_parameter_that_isnt_a_type_and_a_name_is_one_error_and_the_body_stays() {
                 "`a` has no type",
                 "Write it before the name, like `string a`.",
             ),
-            missing(input, "`=>`", ")", 3),
-            missing(input, "`)`", "{", 3),
-            missing(input, "`,` or `)`", "docs", 0),
+            missing_before(input, "`=>`", ")", 3),
+            missing_before(input, "`)`", "{", 3),
+            missing_before(input, "`,` or `)`", "docs", 0),
         ],
     );
 }
 
 #[test]
-fn each_parenthesis_open_at_the_files_end_is_an_error() {
-    let input = "function void f((";
+fn each_parenthesis_open_at_the_files_end_is_an_error_of_its_line() {
+    let input = "function void f(\n  void done(";
     assert_parse(
         "parameters_the_file_ends_in",
         Entry::File,
         input,
-        &[left_open(input, "f("), left_open(input, "f((")],
+        &[left_open(input, "f("), left_open(input, "done(")],
     );
+    let on_one_line = "function void f((";
+    let checked = check(Entry::File, on_one_line);
+    let [first, second] = ["f(", "f(("].map(|before| left_open(on_one_line, before));
+    assert_eq!(checked.diags, std::slice::from_ref(&first));
+    assert_eq!(checked.found[..2], [first, second]);
 }
 
 /// The first is a value and its type, the second only the type: neither loses what comes after
@@ -114,8 +119,8 @@ fn type_arguments_with_no_end_are_one_error_and_what_follows_them_stays() {
         "record R { string s }\n",
     );
     let expected = [
-        missing(input, "`,` or `>`", "b", 0),
-        missing(input, "`,` or `>`", "(", 0),
+        missing_before(input, "`,` or `>`", "b", 0),
+        missing_before(input, "`,` or `>`", "(", 0),
     ];
     assert_parse("type_arguments_with_no_end", Entry::File, input, &expected);
 }

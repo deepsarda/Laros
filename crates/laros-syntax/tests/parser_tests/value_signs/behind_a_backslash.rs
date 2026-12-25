@@ -6,7 +6,8 @@ use laros_diagnostics::Code;
 
 use super::Sentence;
 use crate::around::{assert_none, differs};
-use crate::{Entry, assert_parse, at, check, diag};
+use crate::recovery::assert_the_first_is_shown;
+use crate::{Entry, at, check, diag};
 
 /// Quoted values with a `${` right behind a `\`, and the same with the braces as text.
 const VALUES: [(&str, &str); 8] = [
@@ -52,7 +53,7 @@ fn a_dollar_sign_behind_a_backslash_is_one_error_with_no_quick_fix() {
 #[test]
 fn the_tree_of_a_value_behind_a_backslash() {
     let input = "<a href=\"/\\${user}\" title=\"@${b}\">\\@{c}\\\\@{d}</a>\n";
-    assert_parse(
+    assert_the_first_is_shown(
         "values_with_a_strings_sign_behind_a_backslash",
         Entry::Content,
         input,

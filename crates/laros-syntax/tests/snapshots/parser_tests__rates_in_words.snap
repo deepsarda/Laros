@@ -2,20 +2,22 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (264 bytes, trailing-lf) ===
+=== SOURCE (272 bytes, trailing-lf) ===
 @rateLimit(5 per minute, by: Ip)
 @rateLimit(10 per m)
 expose function void g() {
   Rate r = 5 per hours
-  h([5 per 10 minutes, c], limit: 7 per 1 day)
+  h([5 per 10 minutes, c],
+    limit: 7 per 1 day)
   if (r == 2 per second) { h() }
 }
 component C() {
-  <p title=@{3 per hour}>5 per minute, @{4 per 2 hours}</p>
+  <p title=@{3 per hour}>5 per minute,
+    @{4 per 2 hours}</p>
 }
 === OUTPUT ===
-SOURCE_FILE@0..264
-  FUNCTION_DECL@0..185
+SOURCE_FILE@0..272
+  FUNCTION_DECL@0..189
     ATTRIBUTE@0..32
       AT@0..1 "@"
       NAME_REF@1..10
@@ -68,7 +70,7 @@ SOURCE_FILE@0..264
       L_PAREN@76..77 "("
       R_PAREN@77..78 ")"
     WHITESPACE@78..79 " "
-    BLOCK@79..185
+    BLOCK@79..189
       L_BRACE@79..80 "{"
       NEWLINE@80..81 "\n"
       WHITESPACE@81..83 "  "
@@ -89,11 +91,11 @@ SOURCE_FILE@0..264
           NAME@98..103 "hours"
       NEWLINE@103..104 "\n"
       WHITESPACE@104..106 "  "
-      EXPR_STMT@106..150
-        CALL_EXPR@106..150
+      EXPR_STMT@106..154
+        CALL_EXPR@106..154
           PATH_EXPR@106..107
             NAME@106..107 "h"
-          ARG_LIST@107..150
+          ARG_LIST@107..154
             L_PAREN@107..108 "("
             ARG@108..129
               LIST_EXPR@108..129
@@ -112,112 +114,113 @@ SOURCE_FILE@0..264
                   NAME@127..128 "c"
                 R_BRACKET@128..129 "]"
             COMMA@129..130 ","
-            WHITESPACE@130..131 " "
-            ARG@131..149
-              NAME_REF@131..136
-                NAME@131..136 "limit"
-              COLON@136..137 ":"
-              WHITESPACE@137..138 " "
-              ERROR@138..149
-                NUMBER@138..139 "7"
-                WHITESPACE@139..140 " "
-                NAME@140..143 "per"
+            NEWLINE@130..131 "\n"
+            WHITESPACE@131..135 "    "
+            ARG@135..153
+              NAME_REF@135..140
+                NAME@135..140 "limit"
+              COLON@140..141 ":"
+              WHITESPACE@141..142 " "
+              ERROR@142..153
+                NUMBER@142..143 "7"
                 WHITESPACE@143..144 " "
-                NUMBER@144..145 "1"
-                WHITESPACE@145..146 " "
-                NAME@146..149 "day"
-            R_PAREN@149..150 ")"
-      NEWLINE@150..151 "\n"
-      WHITESPACE@151..153 "  "
-      IF_STMT@153..183
-        KW_IF@153..155 "if"
-        WHITESPACE@155..156 " "
-        CONDITION@156..175
-          L_PAREN@156..157 "("
-          BIN_EXPR@157..174
-            PATH_EXPR@157..158
-              NAME@157..158 "r"
-            WHITESPACE@158..159 " "
-            EQ_EQ@159..161 "=="
-            WHITESPACE@161..162 " "
-            ERROR@162..174
-              NUMBER@162..163 "2"
-              WHITESPACE@163..164 " "
-              NAME@164..167 "per"
+                NAME@144..147 "per"
+                WHITESPACE@147..148 " "
+                NUMBER@148..149 "1"
+                WHITESPACE@149..150 " "
+                NAME@150..153 "day"
+            R_PAREN@153..154 ")"
+      NEWLINE@154..155 "\n"
+      WHITESPACE@155..157 "  "
+      IF_STMT@157..187
+        KW_IF@157..159 "if"
+        WHITESPACE@159..160 " "
+        CONDITION@160..179
+          L_PAREN@160..161 "("
+          BIN_EXPR@161..178
+            PATH_EXPR@161..162
+              NAME@161..162 "r"
+            WHITESPACE@162..163 " "
+            EQ_EQ@163..165 "=="
+            WHITESPACE@165..166 " "
+            ERROR@166..178
+              NUMBER@166..167 "2"
               WHITESPACE@167..168 " "
-              NAME@168..174 "second"
-          R_PAREN@174..175 ")"
-        WHITESPACE@175..176 " "
-        BLOCK@176..183
-          L_BRACE@176..177 "{"
-          WHITESPACE@177..178 " "
-          EXPR_STMT@178..181
-            CALL_EXPR@178..181
-              PATH_EXPR@178..179
-                NAME@178..179 "h"
-              ARG_LIST@179..181
-                L_PAREN@179..180 "("
-                R_PAREN@180..181 ")"
+              NAME@168..171 "per"
+              WHITESPACE@171..172 " "
+              NAME@172..178 "second"
+          R_PAREN@178..179 ")"
+        WHITESPACE@179..180 " "
+        BLOCK@180..187
+          L_BRACE@180..181 "{"
           WHITESPACE@181..182 " "
-          R_BRACE@182..183 "}"
-      NEWLINE@183..184 "\n"
-      R_BRACE@184..185 "}"
-  NEWLINE@185..186 "\n"
-  COMPONENT_DECL@186..263
-    NAME@186..195 "component"
-    WHITESPACE@195..196 " "
-    NAME_DEF@196..197
-      NAME@196..197 "C"
-    PARAM_LIST@197..199
-      L_PAREN@197..198 "("
-      R_PAREN@198..199 ")"
+          EXPR_STMT@182..185
+            CALL_EXPR@182..185
+              PATH_EXPR@182..183
+                NAME@182..183 "h"
+              ARG_LIST@183..185
+                L_PAREN@183..184 "("
+                R_PAREN@184..185 ")"
+          WHITESPACE@185..186 " "
+          R_BRACE@186..187 "}"
+      NEWLINE@187..188 "\n"
+      R_BRACE@188..189 "}"
+  NEWLINE@189..190 "\n"
+  COMPONENT_DECL@190..271
+    NAME@190..199 "component"
     WHITESPACE@199..200 " "
-    BLOCK@200..263
-      L_BRACE@200..201 "{"
-      NEWLINE@201..202 "\n"
-      WHITESPACE@202..204 "  "
-      EXPR_STMT@204..261
-        ELEMENT@204..261
-          START_TAG@204..227
-            LT@204..205 "<"
-            TAG_NAME@205..206 "p"
-            WHITESPACE@206..207 " "
-            TAG_ATTRIBUTE@207..226
-              ATTR_NAME@207..212 "title"
-              EQ@212..213 "="
-              ATTR_VALUE_HOLE@213..226
-                INSERTION_EXPR@213..226
-                  AT_BRACE@213..215 "@{"
-                  EXPR_STMT@215..225
-                    ERROR@215..225
-                      NUMBER@215..216 "3"
-                      WHITESPACE@216..217 " "
-                      NAME@217..220 "per"
+    NAME_DEF@200..201
+      NAME@200..201 "C"
+    PARAM_LIST@201..203
+      L_PAREN@201..202 "("
+      R_PAREN@202..203 ")"
+    WHITESPACE@203..204 " "
+    BLOCK@204..271
+      L_BRACE@204..205 "{"
+      NEWLINE@205..206 "\n"
+      WHITESPACE@206..208 "  "
+      EXPR_STMT@208..269
+        ELEMENT@208..269
+          START_TAG@208..231
+            LT@208..209 "<"
+            TAG_NAME@209..210 "p"
+            WHITESPACE@210..211 " "
+            TAG_ATTRIBUTE@211..230
+              ATTR_NAME@211..216 "title"
+              EQ@216..217 "="
+              ATTR_VALUE_HOLE@217..230
+                INSERTION_EXPR@217..230
+                  AT_BRACE@217..219 "@{"
+                  EXPR_STMT@219..229
+                    ERROR@219..229
+                      NUMBER@219..220 "3"
                       WHITESPACE@220..221 " "
-                      NAME@221..225 "hour"
-                  R_BRACE@225..226 "}"
-            GT@226..227 ">"
-          CONTENT@227..257
-            MARKUP_TEXT@227..241 "5 per minute, "
-            INSERTION_EXPR@241..257
-              AT_BRACE@241..243 "@{"
-              EXPR_STMT@243..256
-                ERROR@243..256
-                  NUMBER@243..244 "4"
-                  WHITESPACE@244..245 " "
-                  NAME@245..248 "per"
-                  WHITESPACE@248..249 " "
-                  NUMBER@249..250 "2"
-                  WHITESPACE@250..251 " "
-                  NAME@251..256 "hours"
-              R_BRACE@256..257 "}"
-          END_TAG@257..261
-            LT_SLASH@257..259 "</"
-            TAG_NAME@259..260 "p"
-            GT@260..261 ">"
-      NEWLINE@261..262 "\n"
-      R_BRACE@262..263 "}"
-  NEWLINE@263..264 "\n"
+                      NAME@221..224 "per"
+                      WHITESPACE@224..225 " "
+                      NAME@225..229 "hour"
+                  R_BRACE@229..230 "}"
+            GT@230..231 ">"
+          CONTENT@231..265
+            MARKUP_TEXT@231..249 "5 per minute,\n    "
+            INSERTION_EXPR@249..265
+              AT_BRACE@249..251 "@{"
+              EXPR_STMT@251..264
+                ERROR@251..264
+                  NUMBER@251..252 "4"
+                  WHITESPACE@252..253 " "
+                  NAME@253..256 "per"
+                  WHITESPACE@256..257 " "
+                  NUMBER@257..258 "2"
+                  WHITESPACE@258..259 " "
+                  NAME@259..264 "hours"
+              R_BRACE@264..265 "}"
+          END_TAG@265..269
+            LT_SLASH@265..267 "</"
+            TAG_NAME@267..268 "p"
+            GT@268..269 ">"
+      NEWLINE@269..270 "\n"
+      R_BRACE@270..271 "}"
+  NEWLINE@271..272 "\n"
 === DIAGNOSTICS ===
 S141@11..23 "5 per minute": `5 per minute` isn't a rate: a duration follows its `per`
     fix: Write `5 per 1m`.
@@ -231,15 +234,15 @@ S141@92..103 "5 per hours": `5 per hours` isn't a rate: a duration follows its `
 S141@109..125 "5 per 10 minutes": `5 per 10 minutes` isn't a rate: a duration follows its `per`
     fix: Write `5 per 10m`.
     safe: "5 per 10m"
-S141@138..149 "7 per 1 day": `7 per 1 day` isn't a rate: a duration follows its `per`
+S141@142..153 "7 per 1 day": `7 per 1 day` isn't a rate: a duration follows its `per`
     fix: Write `7 per 1d`.
     safe: "7 per 1d"
-S141@162..174 "2 per second": `2 per second` isn't a rate: a duration follows its `per`
+S141@166..178 "2 per second": `2 per second` isn't a rate: a duration follows its `per`
     fix: Write `2 per 1s`.
     safe: "2 per 1s"
-S141@215..225 "3 per hour": `3 per hour` isn't a rate: a duration follows its `per`
+S141@219..229 "3 per hour": `3 per hour` isn't a rate: a duration follows its `per`
     fix: Write `3 per 1h`.
     safe: "3 per 1h"
-S141@243..256 "4 per 2 hours": `4 per 2 hours` isn't a rate: a duration follows its `per`
+S141@251..264 "4 per 2 hours": `4 per 2 hours` isn't a rate: a duration follows its `per`
     fix: Write `4 per 2h`.
     safe: "4 per 2h"

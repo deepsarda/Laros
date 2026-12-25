@@ -19,5 +19,5 @@ SOURCE_FILE@0..25
     NUMBER@23..24 "1"
   NEWLINE@24..25 "\n"
 === DIAGNOSTICS ===
-S020@16..22 "return": expected a name, found `return`
+S020@15..15 "": expected a name, found a line break
     fix: Add a name here.

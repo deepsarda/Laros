@@ -90,10 +90,11 @@ fn the_tree_of_strings_over_several_lines_tagged_by_a_name_and_by_a_member() {
     );
 }
 
-/// `from` can't tag the file it names: two mistakes, and two errors.
+/// `from` can't tag the file it names. That's the first of two mistakes, so the backticks are told once
+/// there's a space.
 #[test]
 fn the_tree_of_an_import_whose_from_touches_a_string_in_backticks() {
-    let input = "import b from`./b`\nstring a = \"x\"\n";
+    let input = "import b from`./b`\nimport c from `./c`\nstring a = \"x\"\n";
     let expected = [
         diag(
             Code::S020,
@@ -102,7 +103,7 @@ fn the_tree_of_an_import_whose_from_touches_a_string_in_backticks() {
             "expected `from`, found `from`./b``",
             "Put a space after `from`: a name that touches a string tags it.",
         ),
-        on_one_line(at(input, "`./b`", 0).start, "`./b`"),
+        on_one_line(at(input, "`./c`", 0).start, "`./c`"),
     ];
     assert_parse(
         "from_touches_a_string_in_backticks",

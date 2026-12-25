@@ -1,11 +1,11 @@
 //! Operators that another language writes as a word, several in one value and wherever a value
 //! stands. "Where one stands as the operator, it's one compile error at the word" (Language
 //! specification → Lexical structure → Operators and punctuation), so each word is an error of its
-//! own, and the rest reads as it was meant.
+//! own, which shows where no other stands before it on its line, and the rest reads as it was meant.
 
 use laros_diagnostics::Code;
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// What `word`, at its `nth` place in `input`, is reported as.
 fn refused(input: &str, word: &str, nth: usize, fix: &str) -> Diag {
@@ -25,30 +25,44 @@ fn written(input: &str, word: &str, nth: usize, op: &str) -> Diag {
 
 #[test]
 fn a_negation_as_a_word_beside_another_is_one_error_each() {
-    let input = "x = not not a\nx = !not b\nx = not !c\nx = d == not e\ny = 2\n";
+    let input = concat!(
+        "x = not not a\n",
+        "x = not f(\n  not a)\n",
+        "x = !not b\n",
+        "x = not !c\n",
+        "x = d == not e\n",
+        "y = 2\n",
+    );
     assert_parse(
         "negations_as_words",
         Entry::Body,
         input,
-        &(0..5)
-            .map(|nth| written(input, "not", nth, "!"))
-            .collect::<Vec<_>>(),
+        // The second one shares its line with the first.
+        &[0, 2, 3, 4, 5, 6].map(|nth| written(input, "not", nth, "!")),
     );
 }
 
 /// The words bind as the operators they stand for: `and` before `or`, and `not` before both.
 #[test]
 fn words_between_the_same_values_group_as_the_operators_do() {
-    let input = "x = a and not b\nx = c or d and e\ny = 2\n";
+    let input = concat!(
+        "x = a and not b\n",
+        "x = a and\n  not b\n",
+        "x = c or d and e\n",
+        "x = c or\n  d and e\n",
+        "y = 2\n",
+    );
     assert_parse(
         "words_that_bind_as_operators",
         Entry::Body,
         input,
         &[
             written(input, "and", 0, "&&"),
-            written(input, "not", 0, "!"),
-            written(input, "or", 0, "||"),
             written(input, "and", 1, "&&"),
+            written(input, "not", 1, "!"),
+            written(input, "or", 0, "||"),
+            written(input, "or", 1, "||"),
+            written(input, "and", 3, "&&"),
         ],
     );
 }
@@ -56,23 +70,23 @@ fn words_between_the_same_values_group_as_the_operators_do() {
 /// The parentheses `??` needs beside `&&` are a second mistake, which writing `&&` leaves
 /// (Expressions → Precedence, rule 1).
 #[test]
-fn and_as_a_word_beside_a_nullish_operator_is_two_errors() {
+fn and_as_a_word_beside_a_nullish_operator_is_the_error_before_the_missing_parentheses() {
     let input = "x = a and b ?? c\ny = 2\n";
     assert_parse(
         "and_as_a_word_beside_a_nullish_operator",
         Entry::Body,
         input,
-        &[
-            diag(
-                Code::S086,
-                at(input, "and", 0),
-                "and",
-                "`??` and `&&` can't be mixed without parentheses: a && b ?? c could mean two things",
-                "Write (a && b) ?? c, or a && (b ?? c).",
-            ),
-            written(input, "and", 0, "&&"),
-        ],
+        &[written(input, "and", 0, "&&")],
     );
+    let mended = input.replace("and", "&&");
+    let mixed = diag(
+        Code::S086,
+        at(&mended, "&&", 0),
+        "&&",
+        "`??` and `&&` can't be mixed without parentheses: a && b ?? c could mean two things",
+        "Write (a && b) ?? c, or a && (b ?? c).",
+    );
+    assert_eq!(check(Entry::Body, &mended).diags, [mixed]);
 }
 
 const CALL_FOO: &str = "Call the class's name: Foo(1).";
@@ -140,12 +154,12 @@ fn each_word_at_a_statements_start_is_one_error_and_the_lines_around_stay() {
 fn each_word_in_an_item_of_brackets_a_branch_and_an_arm_is_one_error() {
     let input = concat!(
         "f((Foo a) => not a.b)\n",
-        "f(a: not b, c: new Foo(1))\n",
-        "x = match (a) { 1 => not b; _ => b or c }\n",
-        "x = [not a, new Foo(1)]\n",
-        "x = { \"a\": not b, \"c\": new Foo(1) }\n",
-        "x = Todo { a: not b; c: d and e }\n",
-        "x = if (a) not b else c or d\n",
+        "f(a: not b,\n  c: new Foo(1))\n",
+        "x = match (a) { 1 => not b;\n  _ => b or c }\n",
+        "x = [not a,\n  new Foo(1)]\n",
+        "x = { \"a\": not b,\n  \"c\": new Foo(1) }\n",
+        "x = Todo { a: not b;\n  c: d and e }\n",
+        "x = if (a) not b\n  else c or d\n",
         "number z = a and b\n",
         "return not a\n",
     );

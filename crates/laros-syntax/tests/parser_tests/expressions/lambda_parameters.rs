@@ -4,6 +4,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use super::missing;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error over `written`, the attributes before one parameter.
@@ -29,7 +30,7 @@ fn attributes_before_a_lambdas_parameter_are_one_error_and_the_lambda_stays() {
         "xs.map((number y, @min(1) number x) => x)\n",
         "xs.map((@check @b(1, \"a)\") number x, number y) => { c() })\n",
         "(@trim string x) => x\n",
-        "f((@one number x, @two number y) => x)\n",
+        "f((@one number x,\n  @two number y) => x)\n",
         "g()\n",
     );
     let checked = assert_parse(
@@ -98,13 +99,7 @@ fn parentheses_that_break_off_with_no_arrow_after_them_are_one_error() {
         Entry::Body,
         input,
         &[
-            diag(
-                Code::S020,
-                at(input, "x", 0),
-                "x",
-                "expected `)`, found `x`",
-                "Add `)` here.",
-            ),
+            missing(at(input, "number", 0).end, "`)`", "`x`"),
             diag(
                 Code::S020,
                 at(input, "3", 0),

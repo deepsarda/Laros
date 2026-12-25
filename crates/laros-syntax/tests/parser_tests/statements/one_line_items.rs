@@ -1,18 +1,18 @@
 //! Items that share a line (Language specification → How to read this specification →
 //! Grammar notation, `newline`; Markup → Modes → Where a tag can start): a line break or a `;` ends a
 //! statement, so an item that starts on the line of a complete one, with nothing between them,
-//! is one error at its first token, once per line; a comma is never a separator of `match`
+//! is one error over it, once per line; a comma is never a separator of `match`
 //! arms; and a line that ends inside a type's `<` or before a declaration's name is one error.
 
 use laros_diagnostics::Code;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-fn another(input: &str, at_text: &str, nth: usize, item: &str, what: &str) -> Diag {
+fn another(input: &str, item: &str, what: &str) -> Diag {
     diag(
         Code::S067,
-        at(input, at_text, nth),
-        at_text,
+        at(input, item, 0),
+        item,
         &format!(
             "`{item}` starts another {what} on this line, and nothing ends the one before it: a line break or a `;` does"
         ),
@@ -21,7 +21,7 @@ fn another(input: &str, at_text: &str, nth: usize, item: &str, what: &str) -> Di
 }
 
 macro_rules! same_line {
-    ($($name:ident: $entry:ident, $input:expr, at ($at:expr, $nth:expr), $item:expr, $what:expr;)*) => {$(
+    ($($name:ident: $entry:ident, $input:expr, over $item:expr, $what:expr;)*) => {$(
         #[test]
         fn $name() {
             let input = $input;
@@ -29,7 +29,7 @@ macro_rules! same_line {
                 stringify!($name),
                 Entry::$entry,
                 input,
-                &[another(input, $at, $nth, $item, $what)],
+                &[another(input, $item, $what)],
             );
         }
     )*};
@@ -37,24 +37,24 @@ macro_rules! same_line {
 
 same_line! {
     two_declarations_of_values_on_a_line: Body, "number a = 1 number b = 2\n",
-        at ("number", 1), "number b = 2", "statement";
+        over "number b = 2", "statement";
     an_assignment_after_a_declaration_on_its_line: Body, "number a = 1 b = 2\n",
-        at ("b", 1), "b = 2", "statement";
-    two_calls_on_a_line: Body, "f() g()\n", at ("g", 0), "g()", "statement";
+        over "b = 2", "statement";
+    two_calls_on_a_line: Body, "f() g()\n", over "g()", "statement";
     a_tag_right_after_a_complete_tag_starts_another_statement: Body, "<h1>A</h1> <p>B</p>\n",
-        at ("<", 2), "<p>B</p>", "statement";
+        over "<p>B</p>", "statement";
     a_mount_after_an_assignment_on_its_line: Body, "x = 1 mount Chart c = make()\nb()\n",
-        at ("mount", 0), "mount Chart c = make()", "statement";
+        over "mount Chart c = make()", "statement";
     a_ref_after_an_assignment_on_its_line: Body, "x = 1 ref Element e\nb()\n",
-        at ("ref", 0), "ref Element e", "statement";
+        over "ref Element e", "statement";
     words_after_a_call_at_the_end_of_the_file: Body, "b()\nsave() the row",
-        at ("the", 0), "the row", "statement";
+        over "the row", "statement";
     a_word_after_a_tag_in_a_functions_body: Body, "<b>Total</b> price\nb()\n",
-        at ("price", 0), "price", "statement";
+        over "price", "statement";
     two_functions_on_a_line: File, "function void a() {} function void b() {}\n",
-        at ("function", 1), "function void b() {}", "declaration";
+        over "function void b() {}", "declaration";
     two_imports_on_a_line: File, "import { A } from \"./a\" import { B } from \"./b\"\n",
-        at ("import", 1), "import { B } from \"./b\"", "import";
+        over "import { B } from \"./b\"", "import";
 }
 
 #[test]
@@ -64,7 +64,7 @@ fn three_items_on_a_line_are_one_error_at_the_second() {
         "three_calls_on_a_line",
         Entry::Body,
         input,
-        &[another(input, "g", 0, "g()", "statement")],
+        &[another(input, "g()", "statement")],
     );
 }
 
@@ -106,8 +106,8 @@ fn an_item_beside_a_broken_one_on_its_line_adds_no_second_error() {
             "f(1 +) g()\n",
             diag(
                 Code::S065,
-                at("f(1 +) g()\n", ")", 0),
-                ")",
+                5..5,
+                "",
                 "a value is missing after `+`",
                 "Write the value, or remove the `+`.",
             ),

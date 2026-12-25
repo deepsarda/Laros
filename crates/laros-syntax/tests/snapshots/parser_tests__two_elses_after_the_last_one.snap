@@ -2,16 +2,17 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (65 bytes, trailing-lf) ===
-<div>@if (a) { x } else { y } else { z } else if (b) { w }</div>
+=== SOURCE (67 bytes, trailing-lf) ===
+<div>@if (a) { x } else { y } else { z }
+  else if (b) { w }</div>
 === OUTPUT ===
-SOURCE_FILE@0..65
-  ELEMENT@0..64
+SOURCE_FILE@0..67
+  ELEMENT@0..66
     START_TAG@0..5
       LT@0..1 "<"
       TAG_NAME@1..4 "div"
       GT@4..5 ">"
-    CONTENT@5..58
+    CONTENT@5..60
       MARKUP_IF@5..29
         AT_IF@5..8 "@if"
         WHITESPACE@8..9 " "
@@ -53,34 +54,35 @@ SOURCE_FILE@0..65
               NAME@37..38 "z"
           WHITESPACE@38..39 " "
           R_BRACE@39..40 "}"
-      WHITESPACE@40..41 " "
-      ERROR@41..58
-        KW_ELSE@41..45 "else"
-        WHITESPACE@45..46 " "
-        MARKUP_IF@46..58
-          KW_IF@46..48 "if"
-          WHITESPACE@48..49 " "
-          CONDITION@49..52
-            L_PAREN@49..50 "("
-            PATH_EXPR@50..51
-              NAME@50..51 "b"
-            R_PAREN@51..52 ")"
-          WHITESPACE@52..53 " "
-          BLOCK@53..58
-            L_BRACE@53..54 "{"
-            WHITESPACE@54..55 " "
-            EXPR_STMT@55..56
-              PATH_EXPR@55..56
-                NAME@55..56 "w"
+      NEWLINE@40..41 "\n"
+      WHITESPACE@41..43 "  "
+      ERROR@43..60
+        KW_ELSE@43..47 "else"
+        WHITESPACE@47..48 " "
+        MARKUP_IF@48..60
+          KW_IF@48..50 "if"
+          WHITESPACE@50..51 " "
+          CONDITION@51..54
+            L_PAREN@51..52 "("
+            PATH_EXPR@52..53
+              NAME@52..53 "b"
+            R_PAREN@53..54 ")"
+          WHITESPACE@54..55 " "
+          BLOCK@55..60
+            L_BRACE@55..56 "{"
             WHITESPACE@56..57 " "
-            R_BRACE@57..58 "}"
-    END_TAG@58..64
-      LT_SLASH@58..60 "</"
-      TAG_NAME@60..63 "div"
-      GT@63..64 ">"
-  MARKUP_TEXT@64..65 "\n"
+            EXPR_STMT@57..58
+              PATH_EXPR@57..58
+                NAME@57..58 "w"
+            WHITESPACE@58..59 " "
+            R_BRACE@59..60 "}"
+    END_TAG@60..66
+      LT_SLASH@60..62 "</"
+      TAG_NAME@62..65 "div"
+      GT@65..66 ">"
+  MARKUP_TEXT@66..67 "\n"
 === DIAGNOSTICS ===
 S130@30..34 "else": this else follows the last else of its @if, so there's nothing for it to continue
     fix: Put its block before the last `else { … }`, or remove it. To show the text "else", write `@{"else"}`.
-S130@41..45 "else": this else follows the last else of its @if, so there's nothing for it to continue
+S130@43..47 "else": this else follows the last else of its @if, so there's nothing for it to continue
     fix: Put its block before the last `else { … }`, or remove it. To show the text "else", write `@{"else"}`.

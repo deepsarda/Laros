@@ -113,7 +113,7 @@ SOURCE_FILE@0..65
 === DIAGNOSTICS ===
 S020@3..4 "a": expected `(`, found `a`
     fix: Write `if (a) { … }` instead.
-S020@21..22 "a": expected `(`, found `a`
+S020@21..26 "a < 3": expected `(`, found `a`
     fix: Write `if (a < 3) { … }` instead.
 S020@52..53 "b": expected `(`, found `b`
     fix: Write `while (b) { … }` instead.

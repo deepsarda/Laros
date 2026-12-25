@@ -1,18 +1,18 @@
 //! `items[]`: an index has a value, `Index = "[" Expression "]"` (Language specification →
-//! Expressions → Grammar). With none, that's the one error, at the `]`, and what stands around it reads
-//! as it does with an index written.
+//! Expressions → Grammar). With none, that's the one error, right behind the `[`, and what stands around
+//! it reads as it does with an index written.
 
 use laros_diagnostics::Code;
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-/// The error at the `]` that starts at `start`.
-fn no_index(start: usize) -> Diag {
+/// The error right behind the `[` that ends at `end`.
+fn no_index(end: usize) -> Diag {
     diag(
         Code::S089,
-        start..start + 1,
-        "]",
+        end..end,
+        "",
         "a value is missing: an index goes between `[` and `]`, and there's none here",
         "Write the index, like `items[0]`.",
     )
@@ -56,9 +56,10 @@ fn an_index_with_nothing_in_it_is_one_error_wherever_it_stands() {
             ("items[][0]", "items[0][0]"),
         ] {
             all += 1;
-            let close = written.find("[]").map_or("items[ ".len(), |open| open + 1);
+            let empty = written.find("[]").or(written.find("[ ]"));
+            let end = empty.expect("an index with nothing in it") + 1;
             wrong.extend(differs((entry, text), written, right, |start| {
-                no_index(start + close)
+                no_index(start + end)
             }));
         }
     }
@@ -78,6 +79,6 @@ fn the_trees_of_indexes_with_nothing_in_them() {
         "indexes_with_nothing_in_them",
         Entry::Body,
         input,
-        &[0, 1, 2, 3].map(|nth| no_index(at(input, "]", nth).start)),
+        &[0, 1, 2, 3].map(|nth| no_index(at(input, "[", nth).end)),
     );
 }

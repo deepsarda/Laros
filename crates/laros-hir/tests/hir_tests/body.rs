@@ -9,12 +9,11 @@ use laros_hir::{
 };
 use laros_syntax::parse_file;
 
-use crate::{fp, render_diag_message, syntax_range};
+use crate::{fp, render_diag_message, shown_errors, syntax_range};
 
 /// Every syntax error of `parsed`: its code and the bytes it points at.
 fn errors_at(parsed: &laros_syntax::Parse) -> Vec<(Code, std::ops::Range<usize>)> {
-    parsed
-        .errors()
+    shown_errors(parsed)
         .iter()
         .map(|e| {
             let range = syntax_range(e);

@@ -4,6 +4,7 @@
 
 use laros_diagnostics::Code;
 
+use super::{assert_the_first_is_shown, behind_the_token_before, mistakes};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at the `nth` `${` of `input`, a hole with no `}` on its line.
@@ -33,9 +34,9 @@ one_error_at_the_hole! {
     a_hole_open_inside_an_element: "s = \"${<b>x\nt = 2\n", hole 0;
     // Its `if` has no `else`, and it's the hole that never ended: no error for the `else`.
     a_hole_open_after_an_ifs_value: "s = \"${if (c) \"x\"\nt = 2\n", hole 0;
-    // The inner hole is the one that broke off: the call, the strings and the outer hole around
-    // it end at the same line with it.
-    a_hole_open_inside_another_hole: "s = \"${f(\"${(b\nt = 2\n", hole 1;
+    // The inner hole breaks off, and the call, the strings and the outer hole around it end at the same
+    // line with it, which shows the outer one.
+    a_hole_open_inside_another_hole: "s = \"${f(\"${(b\nt = 2\n", hole 0;
     // The lines below are the string's text again.
     a_hole_open_at_its_line_in_a_multi_line_string:
         "s = \"\"\"\n  ${a +\n  b}\n  \"\"\"\nt = 2\n", hole 0;
@@ -111,26 +112,30 @@ mod closed_on_a_later_line {
     }
 }
 
-/// A value missing in the hole is the one mistake, and the lines the hole takes add none.
+/// The hole and the value missing in it are two mistakes of one line, and the lines the hole takes add
+/// none.
 #[test]
-fn a_value_missing_in_a_hole_closed_on_a_later_line_is_the_one_error() {
+fn a_hole_closed_on_a_later_line_is_shown_before_the_value_missing_in_it() {
     let input = "s = \"sum ${a + * 2\n  b}\"\nt = 2\n";
-    assert_parse(
+    assert_the_first_is_shown(
         "missing_value_in_a_hole_closed_on_a_later_line",
         Entry::Body,
         input,
-        &[diag(
-            Code::S065,
-            at(input, "*", 0),
-            "*",
-            "a value is missing after `+`",
-            "Write the value, or remove the `+`.",
-        )],
+        &[
+            not_closed(input, 0),
+            diag(
+                Code::S065,
+                behind_the_token_before(input, "*", 0),
+                "",
+                "a value is missing after `+`",
+                "Write the value, or remove the `+`.",
+            ),
+        ],
     );
 }
 
 /// With no quote after a `}` on a later line, the string ended with its own line, and so did
-/// what its line opened: the `)` stands where the hole's `}` should.
+/// what its line opened: the hole.
 #[test]
 fn a_hole_that_no_later_line_closes_ends_with_its_line() {
     let input = concat!(
@@ -142,23 +147,11 @@ fn a_hole_that_no_later_line_closes_ends_with_its_line() {
         "  g()\n",
         "}\n",
     );
-    let no_close = |start: usize| {
-        diag(
-            Code::S020,
-            start..start + 1,
-            ")",
-            "expected `}`, found `)`",
-            "Add `}` here.",
-        )
-    };
     assert_parse(
         "holes_no_later_line_closes",
         Entry::File,
         input,
-        &[
-            no_close(at(input, "b)", 0).start + 1),
-            no_close(at(input, "e)", 0).start + 1),
-        ],
+        &[not_closed(input, 0), not_closed(input, 1)],
     );
 }
 
@@ -172,8 +165,8 @@ fn an_if_with_no_else_in_a_closed_hole_is_the_ifs_error() {
         input,
         &[diag(
             Code::S094,
-            at(input, "\"x\"", 0),
-            "\"x\"",
+            at(input, "if", 0),
+            "if",
             "this `if` is a value, so it needs an `else`",
             "Add the `else`, like: else \"\".",
         )],
@@ -181,30 +174,36 @@ fn an_if_with_no_else_in_a_closed_hole_is_the_ifs_error() {
 }
 
 /// A line that starts with an operator goes on with the statement above it, here after its broken
-/// string, so what's wrong on it is its own: a run of operators, and a `)` that closes nothing.
+/// string, so what's wrong on it is its own: a run of operators, and a `)` that closes nothing, which
+/// the first hides.
 #[test]
 fn junk_on_the_line_below_an_open_hole_is_that_lines_own_error() {
     let input = "s = \"${if (a\n* / b)\nt = 2\n";
-    assert_parse(
-        "junk_below_an_open_hole",
-        Entry::Body,
-        input,
-        &[
-            not_closed(input, 0),
-            diag(
-                Code::S065,
-                at(input, "/", 0),
-                "/",
-                "a value is missing after `*`",
-                "Write the value, or remove the `*`.",
-            ),
-            diag(
-                Code::S022,
-                at(input, ")", 0),
-                ")",
-                "this `)` closes nothing: no `(` is open here",
-                "Remove it, or add the `(` it was meant to close.",
-            ),
-        ],
-    );
+    let errors = [
+        not_closed(input, 0),
+        diag(
+            Code::S021,
+            at(input, "(", 0),
+            "(",
+            "this `(` is never closed",
+            "Close it with `)`.",
+        ),
+        diag(
+            Code::S065,
+            behind_the_token_before(input, "/", 0),
+            "",
+            "a value is missing after `*`",
+            "Write the value, or remove the `*`.",
+        ),
+        diag(
+            Code::S022,
+            at(input, ")", 0),
+            ")",
+            "this `)` closes nothing: no `(` is open here",
+            "Remove it, or add the `(` it was meant to close.",
+        ),
+    ];
+    let shown = [errors[0].clone(), errors[2].clone()];
+    let checked = assert_parse("junk_below_an_open_hole", Entry::Body, input, &shown);
+    assert_eq!(mistakes(&checked), errors);
 }

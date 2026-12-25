@@ -7,6 +7,7 @@
 use laros_diagnostics::Code;
 
 use super::super::{closes_nothing, left_open};
+use crate::recovery::assert_the_first_is_shown;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 macro_rules! closes_nothing_in_code {
@@ -152,11 +153,11 @@ fn a_closing_tag_of_an_element_around_a_block_ends_the_block() {
     }
 }
 
-/// Both are really never closed: the block, and the `<b>` in it.
+/// Both are really never closed, the block and the `<b>` in it, and their line shows the first.
 #[test]
-fn a_closing_tag_that_ends_a_block_and_an_element_in_it_is_one_error_for_each() {
+fn a_closing_tag_that_ends_a_block_and_an_element_in_it_is_a_mistake_of_each() {
     let input = "<div>@if (a) { <b>x</div>\n";
-    assert_parse(
+    assert_the_first_is_shown(
         "block_and_an_element_in_it_left_open",
         Entry::Content,
         input,

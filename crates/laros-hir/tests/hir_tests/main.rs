@@ -48,17 +48,19 @@ mod visit_every_kind_of_node;
 mod what_each_file_shares;
 mod white_space_in_page_text;
 
+use std::ops::Range;
+
 use laros_base::{FilePath, Name, TextRange};
 use laros_diagnostics::{
-    Anchor, Arg, BodyNode, BodyPart, Change, Code, Diagnostic, ImportPart, MessageLine, Place,
-    ShownCode, Source, words,
+    Anchor, Arg, BodyNode, BodyPart, Change, Code, Diagnostic, ImportPart, LineMap, MessageLine,
+    Place, ShownCode, Source, one_per_line, words,
 };
 use laros_hir::{
     BodyKind, BodyOwner, FileKind, ItemName, ItemTree, LocalId, MarkupChild, Resolution,
     ResolveAnchor, compute_body_kinds, compute_file_exports, lower_body, lower_item_tree,
     lower_signature_body, resolve_body, resolve_file_scope, resolve_signature_body,
 };
-use laros_syntax::parse_file;
+use laros_syntax::{Parse, parse_file};
 
 pub fn fp(s: &str) -> FilePath {
     FilePath::new(s).expect("valid test path")
@@ -73,6 +75,48 @@ pub fn syntax_range(diagnostic: &Diagnostic) -> TextRange {
         );
     };
     *range
+}
+
+/// `marked` without its `«»`, and the bytes each pair stood around.
+pub fn unmarked(marked: &str) -> (String, Vec<Range<usize>>) {
+    let mut src = String::new();
+    let mut ranges = Vec::new();
+    for (n, part) in marked.split(['«', '»']).enumerate() {
+        if n % 2 == 1 {
+            ranges.push(src.len()..src.len() + part.len());
+        }
+        src.push_str(part);
+    }
+    (src, ranges)
+}
+
+/// The line of `src` that `range` is in, with `«»` around it, which also says which one of several it is.
+pub fn marked_in_its_line(src: &str, range: Range<usize>) -> String {
+    let start = src[..range.start].rfind('\n').map_or(0, |at| at + 1);
+    let end = src[range.end..].find('\n');
+    let end = end.map_or(src.len(), |at| range.end + at);
+    let (before, after) = (&src[start..range.start], &src[range.end..end]);
+    format!("{before}«{}»{after}", &src[range])
+}
+
+/// The syntax errors of `parsed` that people see: one for a line, as `docs/errors.md` says it (One error
+/// for a line). A test about several mistakes writes each on a line of its own, so none is hidden.
+pub fn shown_errors(parsed: &Parse) -> Vec<Diagnostic> {
+    let text = parsed.syntax().text().to_string();
+    let range = |error: &Diagnostic| Some(syntax_range(error));
+    let shown = one_per_line(
+        parsed.errors().to_vec(),
+        range,
+        &LineMap::new(text.as_str()),
+    );
+    assert_eq!(shown.is_empty(), parsed.errors().is_empty(), "{text}");
+    shown
+}
+
+/// The code of each of the [`shown_errors`].
+pub fn shown_codes(parsed: &Parse) -> Vec<Code> {
+    let shown = shown_errors(parsed);
+    shown.iter().map(|error| error.code).collect()
 }
 
 /// A [`Source`] that prints each place a message names as the anchor it names, like
@@ -122,6 +166,7 @@ pub fn place_name(anchor: &Anchor) -> String {
                     format!("function {function} type parameter {param}")
                 }
                 BodyNode::Stmt(raw) => format!("stmt {raw}"),
+                BodyNode::StmtWord(raw) => format!("stmt {raw} word"),
             };
             format!("[{} {part} {node}]", item_name(&body.item.name))
         }

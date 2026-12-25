@@ -9,7 +9,6 @@ use super::operators_of_other_languages_in_every_place::PLACES;
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
-/// The error at the `bangs` after `value`, which starts at `start`.
 /// The error at the `bangs` behind `value`, which starts at `start`.
 fn no_bang(start: usize, value: &str, bangs: &str) -> Diag {
     let at = start + value.len();
@@ -137,7 +136,7 @@ fn the_tree_of_values_with_a_bang_after_them() {
         "x = c!\n",
         "x = d![0]\n",
         "x = e!!\n",
-        "if (h!.ok) { g(k.l!) }\n",
+        "if (h!.ok) {\n  g(k.l!) }\n",
         "x = [m!, 1]\n",
         "y = 2\n",
     );
@@ -164,7 +163,12 @@ fn the_tree_of_values_with_a_bang_after_them() {
 
 #[test]
 fn the_tree_of_values_with_a_bang_after_them_in_markups_code() {
-    let input = "<p class=@{a!} title=\"b! @{c!.d}\">@{e!}! f!.g</p>\n@if (h!) { <b>x</b> }\n";
+    let input = concat!(
+        "<p class=@{a!}\n",
+        "  title=\"b! @{c!.d}\">\n",
+        "  @{e!}! f!.g</p>\n",
+        "@if (h!) { <b>x</b> }\n",
+    );
     let error = |value: &str, written: &str| no_bang(at(input, written, 0).start, value, "!");
     assert_parse(
         "values_with_a_bang_after_them_in_markup",
@@ -224,17 +228,19 @@ fn a_bang_at_the_end_of_what_is_assigned_to_is_told_to_leave_it_out() {
 }
 
 /// The message quotes what's written, and the advice for the second is what's right once the first is
-/// followed.
+/// followed. It shows on another line than the first.
 #[test]
 fn each_bang_of_a_chain_is_an_error_whose_advice_has_no_bang() {
-    let input = "x = a!.b!.c\ny = 2\n";
-    let start = at(input, "a!", 0).start;
+    let input = "x = a!.b!.c\nx = a!\n  .b!.c\ny = 2\n";
+    let first = |nth| no_bang(at(input, "a!", nth).start, "a", "!");
+    let end = at(input, "  .b!", 0).end;
     let second = Diag {
-        at: start + 4..start + 5,
-        message: "Laros has no `a!.b!`".to_owned(),
-        ..no_bang(start, "a.b", "!")
+        at: end - 1..end,
+        // A line break in the code quoted is one space.
+        message: "Laros has no `a! .b!`".to_owned(),
+        ..no_bang(0, "a.b", "!")
     };
-    let expected = [no_bang(start, "a", "!"), second];
+    let expected = [first(0), first(1), second];
     assert_eq!(check(Entry::Body, input).diags, expected);
 }
 

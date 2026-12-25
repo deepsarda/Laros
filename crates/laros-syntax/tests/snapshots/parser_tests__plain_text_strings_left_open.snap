@@ -105,7 +105,7 @@ SOURCE_FILE@0..109
 === DIAGNOSTICS ===
 S007@18..19 "\"": this string isn't closed before the end of its line
     fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
-S046@47..49 "${": this `${` isn't closed on its line
-    fix: Put the expression on one line, or compute it into a constant first.
+S160@47..50 "${d": an import's path is plain text, so it holds no `${ … }`
+    fix: Write the path out in full: it's read before any code runs.
 S007@56..57 "\"": this string isn't closed before the end of its line
     fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.

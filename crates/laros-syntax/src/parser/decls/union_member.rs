@@ -212,8 +212,7 @@ fn parse_type_as_no_member_is_written(p: &mut Parser<'_>) -> Option<CompletedMar
         let fix = written_in(advice, member);
         p.error_at(Code::S020, range, [token("type"), found, fix]);
     }
-    let quiet = p.ctx().quiet();
-    p.with_ctx(quiet, parse_type_node)
+    parse_type_node(p)
 }
 
 /// Whether `ty`, a type as Laros writes it, is a member only with a `type` before it: neither its

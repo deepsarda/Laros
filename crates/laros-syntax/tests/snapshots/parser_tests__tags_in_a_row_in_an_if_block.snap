@@ -81,5 +81,5 @@ SOURCE_FILE@0..72
       R_BRACE@70..71 "}"
   NEWLINE@71..72 "\n"
 === DIAGNOSTICS ===
-S067@52..53 "<": `<li>2</li>` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
+S067@52..62 "<li>2</li>": `<li>2</li>` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
     fix: Put `<li>2</li>` on a line of its own, or write `;` before it.

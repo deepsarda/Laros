@@ -157,12 +157,18 @@ fn the_trees_of_maps_with_their_entries() {
         "  { \"b\", 2 },\n",
         "};\n",
         "x = new Dictionary<string, string> { ['a'] = \"b\" }\n",
+        "x = new Dictionary<string, string> {\n",
+        "  ['a'] = \"b\" }\n",
         "x = new Dictionary<string, Todo> { [\"a\"] = new Todo(\"b\") }\n",
+        "x = new Dictionary<string, Todo> {\n",
+        "  [\"a\"] = new Todo(\"b\") }\n",
         "x = new Dictionary<string, List<int>> { { \"a\", new List<int> { 1 } } }\n",
+        "x = new Dictionary<string, List<int>> {\n",
+        "  { \"a\", new List<int> { 1 } } }\n",
     );
     let quotes = diag(
         Code::S006,
-        at(input, "'a'", 0),
+        at(input, "'a'", 1),
         "'a'",
         "strings use double quotes, and 'a' uses single ones",
         "Write \"a\". laros fix writes it.",
@@ -176,14 +182,17 @@ fn the_trees_of_maps_with_their_entries() {
             no_new(input, 0, Write("{ … }")),
             no_new(input, 1, Write("{ … }")),
             no_new(input, 2, Write("{ \"a\": \"b\" }")),
+            no_new(input, 3, Write("{ \"a\": \"b\" }")),
             quotes,
-            no_new(input, 3, Write("{ … }")),
-            no_new(input, 4, super::Call("Todo(\"b\")")),
-            no_new(input, 5, Write("{ … }")),
-            no_new(input, 6, Write("[1]")),
+            no_new(input, 4, Write("{ … }")),
+            no_new(input, 6, Write("{ … }")),
+            no_new(input, 7, super::Call("Todo(\"b\")")),
+            no_new(input, 8, Write("{ … }")),
+            no_new(input, 10, Write("{ … }")),
+            no_new(input, 11, Write("[1]")),
         ],
     );
-    assert_eq!(checked.count(SyntaxKind::MAP_ENTRY), 7);
+    assert_eq!(checked.count(SyntaxKind::MAP_ENTRY), 10);
     assert_eq!(checked.count(SyntaxKind::BLOCK), 0);
 }
 

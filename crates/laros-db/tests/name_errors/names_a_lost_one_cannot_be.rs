@@ -22,7 +22,7 @@ fn a_type_spelled_in_lowercase_is_none_of_the_values_or_types_that_lost_their_na
             "lib/a.lr",
             concat!(
                 "function void f() {\n",
-                "  mut number «=» 0\n",
+                "  mut number«» = 0\n",
                 "  function void h(«order» o) { }\n",
                 "}\n",
             ),
@@ -39,7 +39,7 @@ fn a_type_spelled_in_lowercase_is_none_of_the_values_or_types_that_lost_their_na
     assert_errors(
         &[(
             "lib/a.lr",
-            "record «{» number n }\nfunction void f(«order» o, Order p) { }\n",
+            "record«» { number n }\nfunction void f(«order» o, Order p) { }\n",
         )],
         &[expected_found("a name", "{"), no_type("order")],
     );
@@ -78,7 +78,7 @@ fn a_function_or_a_value_that_lost_its_name_silences_no_value_above_it() {
                 "component C(number n) {\n",
                 "  number x = «foo»(1)\n",
                 "  function void g() { foo(1) }\n",
-                "  function void «(»number a) { }\n",
+                "  function void«» (number a) { }\n",
                 "  number y = foo(1)\n",
                 "  <p>a</p>\n",
                 "}\n",
@@ -94,7 +94,7 @@ fn a_function_or_a_value_that_lost_its_name_silences_no_value_above_it() {
                 "  number x = «foo»\n",
                 "  function void g() { h(«foo») }\n",
                 "  function void h(number a) { }\n",
-                "  mut number «=» 1\n",
+                "  mut number«» = 1\n",
                 "  number y = foo\n",
                 "  <p>a</p>\n",
                 "}\n",

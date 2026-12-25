@@ -8,6 +8,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use super::missing_before;
 use crate::advice::{Slip, misleads};
 use crate::around::assert_none;
 use crate::reads_as::without_trivia;
@@ -111,22 +112,16 @@ fn other_css_below_a_tokens_colon_is_one_error_that_writes_it_as_a_string() {
     assert_none(&wrong, all);
 }
 
-/// The error at `found`, which starts at `start`, where a value goes.
-fn no_value(start: usize, found: &str) -> Diag {
-    diag(
-        Code::S020,
-        start..start + found.len(),
-        found,
-        &format!("expected a design token value, found `{found}`"),
-        "Add a design token value here.",
-    )
+/// The error behind the `:` above `below`, the first time it's written, where a value is missing.
+fn no_value(input: &str, below: &str) -> Diag {
+    missing_before(input, "a design token value", below, 0)
 }
 
 /// What ends the entry, or starts another item, is no value, so one is missing, and each of them
 /// stays what it is.
 #[test]
 fn what_starts_or_ends_another_item_below_a_tokens_colon_is_no_value() {
-    for (found, input, entries, groups) in [
+    for (below, input, entries, groups) in [
         (
             "next",
             "tokens {\n  space {\n    list:\n    next: 4px\n  }\n}\n",
@@ -147,8 +142,7 @@ fn what_starts_or_ends_another_item_below_a_tokens_colon_is_no_value() {
         ),
     ] {
         let checked = check(Entry::File, input);
-        let start = at(input, found, 0).start;
-        assert_eq!(checked.diags, [no_value(start, found)], "{input:?}");
+        assert_eq!(checked.diags, [no_value(input, below)], "{input:?}");
         let counts = [SyntaxKind::TOKEN_ENTRY, SyntaxKind::TOKEN_GROUP].map(|k| checked.count(k));
         assert_eq!(counts, [entries, groups], "{input:?}");
     }
@@ -168,10 +162,9 @@ fn a_declaration_below_a_tokens_colon_is_no_value_and_stays_a_declaration() {
         )
     };
     let checked = check(Entry::File, input);
-    let record = at(input, "record", 0).start;
     assert_eq!(
         checked.diags,
-        [never_closed(0), never_closed(1), no_value(record, "record")]
+        [never_closed(0), never_closed(1), no_value(input, "record")]
     );
     assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1);
     assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 1);
@@ -195,7 +188,7 @@ fn the_tree_of_tokens_with_their_values_below_them_and_of_one_with_none() {
         "token_values_on_the_line_below",
         Entry::File,
         input,
-        &[no_value(at(input, "next", 0).start, "next")],
+        &[no_value(input, "next")],
     );
     assert_eq!(checked.count(SyntaxKind::TOKEN_ENTRY), 4);
 }

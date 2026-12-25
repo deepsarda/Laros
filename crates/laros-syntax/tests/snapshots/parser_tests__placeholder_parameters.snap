@@ -2,13 +2,14 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (95 bytes, trailing-lf) ===
-function void f(..., number b, ...) {}
+=== SOURCE (97 bytes, trailing-lf) ===
+function void f(..., number b,
+  ...) {}
 component C(...) { <p>a</p> }
 union Shape = Circle(...)
 === OUTPUT ===
-SOURCE_FILE@0..95
-  FUNCTION_DECL@0..38
+SOURCE_FILE@0..97
+  FUNCTION_DECL@0..40
     KW_FUNCTION@0..8 "function"
     WHITESPACE@8..9 " "
     NAME_TYPE@9..13
@@ -16,7 +17,7 @@ SOURCE_FILE@0..95
     WHITESPACE@13..14 " "
     NAME_DEF@14..15
       NAME@14..15 "f"
-    PARAM_LIST@15..35
+    PARAM_LIST@15..37
       L_PAREN@15..16 "("
       PLACEHOLDER@16..19 "..."
       COMMA@19..20 ","
@@ -28,57 +29,58 @@ SOURCE_FILE@0..95
         NAME_DEF@28..29
           NAME@28..29 "b"
       COMMA@29..30 ","
-      WHITESPACE@30..31 " "
-      PLACEHOLDER@31..34 "..."
-      R_PAREN@34..35 ")"
-    WHITESPACE@35..36 " "
-    BLOCK@36..38
-      L_BRACE@36..37 "{"
-      R_BRACE@37..38 "}"
-  NEWLINE@38..39 "\n"
-  COMPONENT_DECL@39..68
-    NAME@39..48 "component"
-    WHITESPACE@48..49 " "
-    NAME_DEF@49..50
-      NAME@49..50 "C"
-    PARAM_LIST@50..55
-      L_PAREN@50..51 "("
-      PLACEHOLDER@51..54 "..."
-      R_PAREN@54..55 ")"
-    WHITESPACE@55..56 " "
-    BLOCK@56..68
-      L_BRACE@56..57 "{"
-      WHITESPACE@57..58 " "
-      EXPR_STMT@58..66
-        ELEMENT@58..66
-          START_TAG@58..61
-            LT@58..59 "<"
-            TAG_NAME@59..60 "p"
-            GT@60..61 ">"
-          CONTENT@61..62
-            MARKUP_TEXT@61..62 "a"
-          END_TAG@62..66
-            LT_SLASH@62..64 "</"
-            TAG_NAME@64..65 "p"
-            GT@65..66 ">"
-      WHITESPACE@66..67 " "
-      R_BRACE@67..68 "}"
-  NEWLINE@68..69 "\n"
-  UNION_DECL@69..94
-    NAME@69..74 "union"
-    WHITESPACE@74..75 " "
-    NAME_DEF@75..80
-      NAME@75..80 "Shape"
-    WHITESPACE@80..81 " "
-    EQ@81..82 "="
+      NEWLINE@30..31 "\n"
+      WHITESPACE@31..33 "  "
+      PLACEHOLDER@33..36 "..."
+      R_PAREN@36..37 ")"
+    WHITESPACE@37..38 " "
+    BLOCK@38..40
+      L_BRACE@38..39 "{"
+      R_BRACE@39..40 "}"
+  NEWLINE@40..41 "\n"
+  COMPONENT_DECL@41..70
+    NAME@41..50 "component"
+    WHITESPACE@50..51 " "
+    NAME_DEF@51..52
+      NAME@51..52 "C"
+    PARAM_LIST@52..57
+      L_PAREN@52..53 "("
+      PLACEHOLDER@53..56 "..."
+      R_PAREN@56..57 ")"
+    WHITESPACE@57..58 " "
+    BLOCK@58..70
+      L_BRACE@58..59 "{"
+      WHITESPACE@59..60 " "
+      EXPR_STMT@60..68
+        ELEMENT@60..68
+          START_TAG@60..63
+            LT@60..61 "<"
+            TAG_NAME@61..62 "p"
+            GT@62..63 ">"
+          CONTENT@63..64
+            MARKUP_TEXT@63..64 "a"
+          END_TAG@64..68
+            LT_SLASH@64..66 "</"
+            TAG_NAME@66..67 "p"
+            GT@67..68 ">"
+      WHITESPACE@68..69 " "
+      R_BRACE@69..70 "}"
+  NEWLINE@70..71 "\n"
+  UNION_DECL@71..96
+    NAME@71..76 "union"
+    WHITESPACE@76..77 " "
+    NAME_DEF@77..82
+      NAME@77..82 "Shape"
     WHITESPACE@82..83 " "
-    UNION_MEMBER@83..94
-      NAME_DEF@83..89
-        NAME@83..89 "Circle"
-      PARAM_LIST@89..94
-        L_PAREN@89..90 "("
-        PLACEHOLDER@90..93 "..."
-        R_PAREN@93..94 ")"
-  NEWLINE@94..95 "\n"
+    EQ@83..84 "="
+    WHITESPACE@84..85 " "
+    UNION_MEMBER@85..96
+      NAME_DEF@85..91
+        NAME@85..91 "Circle"
+      PARAM_LIST@91..96
+        L_PAREN@91..92 "("
+        PLACEHOLDER@92..95 "..."
+        R_PAREN@95..96 ")"
+  NEWLINE@96..97 "\n"
 === DIAGNOSTICS ===
 (none)

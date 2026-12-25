@@ -3,6 +3,7 @@
 
 use laros_diagnostics::Code;
 
+use super::missing;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at `name`, written `like` this where the union declares it.
@@ -75,15 +76,7 @@ fn a_union_with_a_keyword_or_nothing_after_its_dot_is_one_error_and_the_arm_stay
         "  _ => 3\n",
         "}\n",
     );
-    let no_name = |found: &str, start: usize| {
-        diag(
-            Code::S020,
-            start..start + found.len(),
-            found,
-            &format!("expected a name, found `{found}`"),
-            "Add a name here.",
-        )
-    };
+    let dot = |nth| at(input, "Shape.", nth).end;
     assert_parse(
         "cases_without_a_name",
         Entry::Body,
@@ -96,8 +89,8 @@ fn a_union_with_a_keyword_or_nothing_after_its_dot_is_one_error_and_the_arm_stay
                 "`if` is a keyword of the language, so it can't be a name",
                 "Choose another name.",
             ),
-            no_name("=>", at(input, "=>", 1).start),
-            no_name("(", at(input, "(r)", 0).start),
+            missing(dot(1), "a name", "`=>`"),
+            missing(dot(2), "a name", "`(`"),
         ],
     );
 }

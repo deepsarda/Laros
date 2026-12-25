@@ -90,7 +90,7 @@ SOURCE_FILE@0..92
     R_BRACE@90..91 "}"
   NEWLINE@91..92 "\n"
 === DIAGNOSTICS ===
-S020@14..15 ",": expected `as`, found `,`
+S020@14..14 "": expected `as`, found `,`
     fix: Add `as` here.
 S020@47..48 "(": expected an imported name, found `(`
     fix: Add an imported name here.

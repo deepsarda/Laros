@@ -74,7 +74,7 @@ pub(super) fn parse_functions(p: &mut Parser<'_>, list: Body) {
             break;
         }
         if !skip_string_left_open(p) {
-            p.error_expected(note(expected));
+            p.error_in_place_of(note(expected));
             let from = p.checkpoint();
             bump_through_names(p);
             if !p.consumed_since(from) {

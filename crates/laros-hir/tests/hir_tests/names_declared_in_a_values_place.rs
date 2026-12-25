@@ -7,14 +7,14 @@ use laros_diagnostics::Code;
 use laros_hir::{BodyOwner, lower_body, lower_item_tree, lower_signature_body};
 use laros_syntax::parse_file;
 
-use crate::fp;
+use crate::{fp, shown_codes};
 
 /// The block body and the signature body of the function `src`, which has the errors `codes`.
 #[track_caller]
 fn dumps(src: &str, codes: &[Code]) -> [String; 2] {
     let file = fp("lib/a.lr");
     let parsed = parse_file(&file, src);
-    let found: Vec<Code> = parsed.errors().iter().map(|error| error.code).collect();
+    let found = shown_codes(&parsed);
     assert_eq!(found, codes, "{src}");
     assert_eq!(parsed.syntax().text(), src);
     let (tree, map) = lower_item_tree(&file, &parsed.syntax());

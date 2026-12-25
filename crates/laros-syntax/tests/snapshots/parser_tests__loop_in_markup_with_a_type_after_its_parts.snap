@@ -100,5 +100,5 @@ SOURCE_FILE@0..107
       GT@105..106 ">"
   MARKUP_TEXT@106..107 "\n"
 === DIAGNOSTICS ===
-S159@13..24 "const { x }": Laros has no `@for (const { x } of …)`
+S159@7..24 "@for (const { x }": Laros has no `@for (const { x } of …)`
     fix: Write `@for (Todo todo of todos; key todo.id) { … }`, and read its fields in the block, like `todo.x`.

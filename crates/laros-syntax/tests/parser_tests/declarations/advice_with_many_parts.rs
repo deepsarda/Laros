@@ -6,6 +6,7 @@
 
 use laros_diagnostics::Code;
 
+use super::HAS_FIELDS;
 use crate::around::assert_none;
 use crate::{Diag, Entry, at, check, diag};
 
@@ -39,10 +40,9 @@ const PARAMS: [&str; 2] = ["string n№", ", "];
 
 const NO_CONST: &str = "Laros has no `const`";
 const NO_TYPE: &str = "Laros has no `type`";
-const IN_AN_INTERFACE: &str = "an interface holds only functions, and `¶` is a field";
 const DECLARE_IT: &str = "Declare it at the file's top level, like `¶`, and write `Value x` here.";
 
-const FORMS: [Form; 16] = [
+const FORMS: [Form; 15] = [
     Form {
         text: "record R(§)",
         code: Code::S020,
@@ -68,23 +68,11 @@ const FORMS: [Form; 16] = [
         edit: None,
     },
     Form {
-        text: "interface User { § }",
-        code: Code::S175,
-        place: "interface User { § }",
-        quoted: "",
-        message: "an interface holds only functions, and `n1: string` is a field",
-        written: TYPE_PARTS,
-        advised: FIELDS,
-        shown: "record User { § }",
-        fix: "Write `¶`.",
-        edit: None,
-    },
-    Form {
         text: "interface User { §; function void f() }",
         code: Code::S175,
         place: "¤",
-        quoted: "¤",
-        message: IN_AN_INTERFACE,
+        quoted: "",
+        message: HAS_FIELDS,
         written: TYPE_PARTS,
         advised: FIELDS,
         shown: "record UserData { § }",
@@ -178,7 +166,7 @@ const FORMS: [Form; 16] = [
     Form {
         text: "const f = (§) => 1",
         code: Code::S156,
-        place: "const f = (§) =>",
+        place: "const",
         quoted: "",
         message: NO_CONST,
         written: ["n№: string", ", "],

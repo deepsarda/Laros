@@ -13,6 +13,7 @@ use crate::around::assert_none;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 use super::holes_open_above_a_bracket::{BELOW, CODE, assert_each_apart};
+use super::{assert_the_first_is_shown, behind_the_token_before, mistakes};
 
 /// Code with a comment that nothing closes, cut in two where the comment starts: after nothing, after
 /// a value, and where a value is missing.
@@ -333,10 +334,11 @@ fn a_comment_never_closed_in_a_hole_over_lines_is_the_one_error_and_hides_what_i
                     expected.insert(0, closed_comment(start - before.len()));
                 }
                 let last = checked.root().last_token();
-                let hidden = last.is_some_and(|token| {
+                let is_to_the_end = last.is_some_and(|token| {
                     token.kind() == SyntaxKind::COMMENT && token.text() == &input[start..]
                 });
-                if checked.diags != expected || !hidden {
+                let is_right = mistakes(&checked) == expected && checked.diags == expected[..1];
+                if !is_right || !is_to_the_end {
                     wrong.push(format!("{input:?}\n  {:?}", checked.diags));
                 }
             }
@@ -345,7 +347,8 @@ fn a_comment_never_closed_in_a_hole_over_lines_is_the_one_error_and_hides_what_i
     assert_none(&wrong, OVER_LINES.len() * LEFT_OPEN.len() * BELOW.len());
 }
 
-/// Two strings in one call, and the second one's hole opens a brace that nothing closes.
+/// Two strings in one call, and the second one's hole opens a brace that nothing closes. All of it
+/// stands on one line, which shows the first mistake.
 #[test]
 fn a_comment_open_in_the_first_of_two_strings_in_an_insertion_leaves_the_second_as_it_is() {
     for (name, comment) in [
@@ -357,6 +360,14 @@ fn a_comment_open_in_the_first_of_two_strings_in_an_insertion_leaves_the_second_
         let expected = [
             hole_cut(&input, 0),
             diag(
+                Code::S065,
+                at(&input, "${", 0).end..at(&input, "${", 0).end,
+                "",
+                "a value is missing after `${`",
+                "Write the value, or remove the `${`.",
+            ),
+            hole_cut(&input, 1),
+            diag(
                 Code::S021,
                 at(&input, "{", 3),
                 "{",
@@ -365,12 +376,12 @@ fn a_comment_open_in_the_first_of_two_strings_in_an_insertion_leaves_the_second_
             ),
             diag(
                 Code::S020,
-                at(&input, ")", 0),
-                ")",
+                behind_the_token_before(&input, ")", 0),
+                "",
                 "expected `:`, found `)`",
                 "Add `:` here.",
             ),
         ];
-        assert_parse(name, Entry::Content, &input, &expected);
+        assert_the_first_is_shown(name, Entry::Content, &input, &expected);
     }
 }

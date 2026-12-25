@@ -79,9 +79,9 @@ SOURCE_FILE@0..39
         R_PAREN@37..38 ")"
   NEWLINE@38..39 "\n"
 === DIAGNOSTICS ===
-S020@6..7 "}": expected `:`, found `}`
+S020@4..5 "a": expected `:`, found `}`
     fix: Write `{ a: a }` instead.
-S020@14..15 ",": expected `:`, found `,`
+S020@13..14 "a": expected `:`, found `,`
     fix: Write `{ a: a, b: b }` instead.
-S020@32..33 "}": expected `:`, found `}`
+S020@31..31 "": expected `:`, found `}`
     fix: Write `() => { save() }` instead.

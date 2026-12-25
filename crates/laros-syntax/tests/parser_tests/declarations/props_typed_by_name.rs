@@ -5,6 +5,7 @@
 
 use laros_diagnostics::Code;
 
+use super::HAS_FIELDS;
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
@@ -115,7 +116,8 @@ fn as_in_react_with(props: &str, ty: &str) -> [(String, &'static str); 5] {
     ]
 }
 
-/// A declaration of `Props`, and the error it has of its own.
+/// A declaration of `Props`, and the error it has of its own, by its code, its text, what it says and what
+/// to do.
 struct Declared {
     written: &'static str,
     error: Option<(Code, &'static str, &'static str, &'static str)>,
@@ -131,8 +133,8 @@ const INTERFACE: Declared = Declared {
     error: Some((
         Code::S175,
         "interface Props { title: string; count?: number; onSave: () => void; tags: string[] }",
-        "an interface holds only functions, and `title: string` is a field",
-        "Write `record Props { string title; number? count; () => void onSave; List<string> tags }`.",
+        HAS_FIELDS,
+        "Make it a `record`, for example: `record User { string name }`.",
     )),
 };
 
@@ -154,6 +156,7 @@ impl Declared {
         let own = |start: usize| {
             self.error
                 .map(|(code, text, message, fix)| {
+                    let start = start + at(self.written, text, 0).start;
                     diag(code, start..start + text.len(), text, message, fix)
                 })
                 .into_iter()

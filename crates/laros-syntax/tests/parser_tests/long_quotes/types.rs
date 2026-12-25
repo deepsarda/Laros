@@ -137,7 +137,7 @@ pub(super) const ROWS: &[Row] = &[
         Code::S175,
         File,
         "interface User {\n  function void f()\n  «TYPE items»\n}\n",
-        "an interface holds only functions, and `QUOTE` is a field",
+        "An `interface` only holds functions in Laros, and this one has fields",
         "Move its fields into a record, like `record UserData { TYPE items }`.",
     ),
 ];

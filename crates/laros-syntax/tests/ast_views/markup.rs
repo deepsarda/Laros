@@ -10,7 +10,7 @@ use laros_diagnostics::Code;
 use laros_syntax::ast::{AttrPrefix, TagAttribute, TextPiece, TimerExpr, TimerKind};
 use laros_syntax::{Parse, SyntaxKind};
 
-use crate::{all, at, clean_body, errors, parse_body_snippet, text};
+use crate::{all, at, behind, clean_body, errors, parse_body_snippet, text};
 
 #[test]
 fn a_timers_word_is_its_kind() {
@@ -107,7 +107,7 @@ fn an_attributes_name_is_one_token_whose_prefix_says_what_it_binds() {
 fn an_attribute_missing_its_value_still_has_its_equals_sign() {
     let src = "<input type= />\n<input type />\n";
     let parse = parse_body_snippet(src);
-    assert_eq!(errors(&parse), [(Code::S065, at(src, "/>", 0))]);
+    assert_eq!(errors(&parse), [(Code::S065, behind(src, "=", 0))]);
     let plain = |nth: usize, has_eq: bool| Attribute {
         at: at(src, "type", nth),
         name: "type".to_owned(),

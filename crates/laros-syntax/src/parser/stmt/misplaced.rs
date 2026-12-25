@@ -175,13 +175,11 @@ fn parse_test_stmt_outside(p: &mut Parser<'_>, list: StmtList) -> bool {
     let err = p.start();
     let word = p.current_range();
     p.error_at(Code::S158, word, [p.quote(word)]);
-    // Its place is the one mistake, said above: the rest shows once it stands in a test.
-    let ctx = p.ctx().quiet();
-    p.with_ctx(ctx, |p| match p.current_text() {
+    match p.current_text() {
         "assert" => parse_keyword_value_stmt(p, SyntaxKind::ASSERT_STMT),
         "provide" => parse_keyword_value_stmt(p, SyntaxKind::PROVIDE_STMT),
         _ => decl::parse_mock_stmt(p),
-    });
+    }
     err.complete(p, SyntaxKind::ERROR);
     true
 }
@@ -443,18 +441,15 @@ pub(crate) fn skip_brackets(p: &mut Parser<'_>) {
         (Nest::Paren, SyntaxKind::R_PAREN)
     };
     let from = p.checkpoint();
-    let ctx = p.ctx().quiet();
-    p.with_ctx(ctx, |p| {
-        let _ = p.nested(nest, |p| {
-            p.bump();
-            while !(p.at(close) || p.at(SyntaxKind::EOF) || p.at_enclosing_close_bracket()) {
-                if nest == Nest::Paren && p.at(SyntaxKind::L_BRACE) && p.last_token_can_end_stmt {
-                    break; // the body after a `(` left open: `fn g(number a {`
-                }
-                p.skip_construct();
+    let _ = p.nested(nest, |p| {
+        p.bump();
+        while !(p.at(close) || p.at(SyntaxKind::EOF) || p.at_enclosing_close_bracket()) {
+            if nest == Nest::Paren && p.at(SyntaxKind::L_BRACE) && p.last_token_can_end_stmt {
+                break; // the body after a `(` left open: `fn g(number a {`
             }
-            p.expect_close();
-        });
+            p.skip_construct();
+        }
+        p.expect_close();
     });
     if let Some(brackets) = p.span_since(from) {
         p.cover(brackets);

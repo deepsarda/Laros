@@ -12,7 +12,10 @@ use laros_hir::{
 };
 use laros_syntax::parse_file;
 
-use crate::fp;
+use crate::{fp, shown_codes};
+
+/// Which of the five places of [`lowered`] is the rate's, in written order.
+const RATE: usize = 2;
 
 /// Every place a number literal stands, with `literal` there: a value, a negated one, a pattern
 /// and a negated one, and a rate's count. Gives the codes of the syntax errors, in written
@@ -44,7 +47,7 @@ fn lowered(literal: &str) -> (Vec<Code>, Vec<Expr>, Vec<Pat>) {
     let exprs = body.exprs.iter().map(|(_, e)| e.clone());
     let numbers = exprs.filter(|e| matches!(e, Expr::Lit(_) | Expr::Unary { .. }));
     (
-        parsed.errors().iter().map(|d| d.code).collect(),
+        shown_codes(&parsed),
         numbers.collect(),
         body.pats.iter().map(|(_, p)| p.clone()).collect(),
     )
@@ -79,12 +82,14 @@ fn everywhere(value: NumberBits, negated: NumberBits, body: &[Expr]) -> (Vec<Exp
 
 /// Asserts that `literal` is `value` in each place it stands, with `errors` at each. A rate's
 /// number is a decimal one (`RateLit = decimal_lit "per" duration_lit`, in Unit literals), so one
-/// with a prefix is an error there besides, and has its value all the same.
+/// with a prefix is an error there, which its line shows in place of `errors`, and has its value all the
+/// same.
 fn assert_value(literal: &str, value: f64, errors: &[Code]) {
     let (codes, exprs, pats) = lowered(literal);
     let mut expected = errors.repeat(5);
     if ["0x", "0b", "0o"].iter().any(|p| literal.starts_with(p)) {
-        expected.insert(3 * errors.len(), Code::S141);
+        let of_the_rate = RATE * errors.len()..(RATE + 1) * errors.len();
+        expected.splice(of_the_rate, [Code::S141]);
     }
     assert_eq!(codes, expected, "{literal}");
     let expected = everywhere(

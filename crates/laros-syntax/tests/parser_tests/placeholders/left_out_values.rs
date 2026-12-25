@@ -47,8 +47,8 @@ fn a_block_that_holds_nothing_else() {
         concat!(
             "function void f() { ... }\n",
             "function void g(List<Todo> todos) {\n",
-            "  if (...) { ... } else { ... }\n",
-            "  for (Todo t of ...) { ... }\n",
+            "  if (...) {\n    ... } else {\n    ... }\n",
+            "  for (Todo t of ...) {\n    ... }\n",
             "}\n",
         ),
         &[Value; 6],
@@ -91,7 +91,7 @@ fn an_item_of_a_list_and_a_value_of_a_map_or_a_record() {
 fn a_hole_of_markup_and_never_the_dots_of_its_text() {
     let input = concat!(
         "component C() {\n",
-        "  <p class=@{...} title=\"a @{...}\">Loading... @{...} \u{2026}</p>\n",
+        "  <p class=@{...}\n    title=\"a @{...}\">Loading...\n    @{...} \u{2026}</p>\n",
         "}\n",
         "string s = \"Wait... \u{2026}\"\n",
     );

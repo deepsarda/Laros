@@ -38,7 +38,3 @@ SOURCE_FILE@0..20
 === DIAGNOSTICS ===
 S046@5..7 "${": this `${` isn't closed on its line
     fix: Put the expression on one line, or compute it into a constant first.
-S021@16..17 "{": this `{` is never closed
-    fix: Close it with `}`.
-S020@19..20 ")": expected `:`, found `)`
-    fix: Add `:` here.

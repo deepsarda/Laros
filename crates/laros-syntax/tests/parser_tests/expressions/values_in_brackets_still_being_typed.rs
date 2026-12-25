@@ -6,6 +6,8 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use super::missing;
+use super::names_that_stand_for_their_fields::no_colon;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn never_closed(input: &str, opener: &str, close: &str) -> Diag {
@@ -28,12 +30,11 @@ fn string_never_closed(input: &str) -> Diag {
     )
 }
 
-/// The error at the `nth` `found` of `input`, where `expected` goes, which is also what the fix
-/// adds.
-fn missing(input: &str, expected: &str, found: &str, nth: usize) -> Diag {
+/// The error at the first `found` of `input`, which stands where `expected` goes.
+fn in_place_of(input: &str, expected: &str, found: &str) -> Diag {
     diag(
         Code::S020,
-        at(input, found, nth),
+        at(input, found, 0),
         found,
         &format!("expected {expected}, found `{found}`"),
         &format!("Add {expected} here."),
@@ -77,10 +78,12 @@ fn a_string_left_open_in_a_field_or_a_key_is_the_one_error() {
 #[test]
 fn a_field_as_javascript_writes_it_is_one_error_and_the_fields_around_it_stay() {
     let input = "x = Todo { a: 1; b }\ny = 2\n";
-    let expected = [Diag {
-        fix: "Write `{ a: 1; b: b }` instead.".to_owned(),
-        ..missing(input, "`:`", "}", 0)
-    }];
+    let expected = [no_colon(
+        at(input, "b }", 0).start,
+        "b",
+        "}",
+        "{ a: 1; b: b }",
+    )];
     assert_parse("field_with_no_value", Entry::Body, input, &expected);
     for (name, input, found) in [
         (
@@ -94,7 +97,7 @@ fn a_field_as_javascript_writes_it_is_one_error_and_the_fields_around_it_stay() 
             "[",
         ),
     ] {
-        let expected = [missing(input, "a name", found, 0)];
+        let expected = [in_place_of(input, "a name", found)];
         let checked = assert_parse(name, Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 2, "{input:?}");
     }
@@ -102,9 +105,9 @@ fn a_field_as_javascript_writes_it_is_one_error_and_the_fields_around_it_stay() 
 
 /// With no `,` between two fields, "one error, then … until one fits again" (Recovery, rule 1).
 #[test]
-fn fields_with_no_comma_between_them_are_one_error_at_the_second() {
+fn fields_with_no_comma_between_them_are_one_error_behind_the_first() {
     let input = "x = Todo { a: 1 b: 2, c: 3 }\ny = 2\n";
-    let expected = [missing(input, "`,` or `}`", "b", 0)];
+    let expected = [missing(at(input, "a: 1", 0).end, "`,` or `}`", "`b`")];
     assert_parse("fields_with_no_comma", Entry::Body, input, &expected);
 }
 
@@ -113,7 +116,7 @@ fn fields_with_no_comma_between_them_are_one_error_at_the_second() {
 #[test]
 fn a_semicolon_between_a_maps_entries_is_one_error_and_the_map_closes() {
     let input = "x = { \"a\": 1; \"b\": () => 1 }\ny = 2\n";
-    let expected = [missing(input, "`,` or `}`", ";", 0)];
+    let expected = [missing(at(input, "1", 0).end, "`,` or `}`", "`;`")];
     assert_parse(
         "semicolon_between_a_maps_entries",
         Entry::Body,
@@ -125,11 +128,19 @@ fn a_semicolon_between_a_maps_entries_is_one_error_and_the_map_closes() {
 /// A map's key is a value of any kind, so an entry with no `:` is a key with nothing after it.
 #[test]
 fn a_maps_entry_with_no_value_is_one_error_where_its_colon_goes() {
-    for (name, input) in [
-        ("entry_of_a_field_alone", "x = { a: 1, b.c }\ny = 2\n"),
-        ("entry_of_a_sum_alone", "x = { a: 1, b + 1 }\ny = 2\n"),
+    for (name, input, key) in [
+        (
+            "entry_of_a_field_alone",
+            "x = { a: 1, b.c }\ny = 2\n",
+            "b.c",
+        ),
+        (
+            "entry_of_a_sum_alone",
+            "x = { a: 1, b + 1 }\ny = 2\n",
+            "b + 1",
+        ),
     ] {
-        let expected = [missing(input, "`:`", "}", 0)];
+        let expected = [missing(at(input, key, 0).end, "`:`", "`}`")];
         let checked = assert_parse(name, Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::MAP_ENTRY), 2, "{input:?}");
     }
@@ -199,7 +210,14 @@ fn a_paren_too_many_in_a_map_left_open_is_an_error_of_its_own() {
 #[test]
 fn a_closing_tag_cut_short_in_a_list_ends_at_the_lists_bracket() {
     let input = "x = [<p>a</p]\ny = 2\n";
-    let expected = [missing(input, "`>`", "]", 0)];
+    let end = at(input, "</p", 0).end;
+    let expected = [diag(
+        Code::S020,
+        end..end,
+        "",
+        "expected `>`, found `]`",
+        "Add `>` here.",
+    )];
     assert_parse(
         "closing_tag_cut_short_in_a_list",
         Entry::Body,

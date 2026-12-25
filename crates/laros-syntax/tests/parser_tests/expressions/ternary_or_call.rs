@@ -2,6 +2,8 @@
 //! Expressions → Grammar: "`Postfix = Primary { Selector | Call | Index | "?" }`"). JavaScript's
 //! `c ? a : b` is one error, and what tells the two apart is the `:` after the first value.
 
+use std::slice;
+
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
@@ -186,19 +188,23 @@ fn a_ternary_whose_second_value_is_a_lambda_keeps_its_first_in_parentheses() {
             &format!("Write it before the name, like `{like}`."),
         )
     };
-    for input in ["x = a ? (b) : c => d\n", "f(a ? (b) : c => d, 2)\ny = 2\n"] {
+    for text in ["x = a ? (b)§: c => d\n", "f(a ? (b)§: c => d, 2)\ny = 2\n"] {
         let ternary = diag(
             Code::S059,
-            at(input, "?", 0),
+            at(text, "?", 0),
             "?",
             "`? :` is JavaScript's, and Laros has no such operator",
             // The lambda has a mistake of its own, so the advice doesn't copy it.
             "Write if (a) b else ….",
         );
+        let on_one_line = text.replace('§', " ");
+        let shown = check(Entry::Body, &on_one_line).diags;
+        assert_eq!(shown, slice::from_ref(&ternary), "{on_one_line:?}");
+        let over_lines = text.replace('§', "\n  ");
         assert_eq!(
-            check(Entry::Body, input).diags,
-            [ternary, no_type(input, "c", "(string c)")],
-            "{input:?}"
+            check(Entry::Body, &over_lines).diags,
+            [ternary, no_type(&over_lines, "c", "(string c)")],
+            "{over_lines:?}"
         );
     }
     let lambda = "x = (b): Todo => d\n";

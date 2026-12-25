@@ -180,7 +180,8 @@ fn words_with_a_comma_that_start_with_no_type_are_text_in_the_wrong_place() {
 }
 
 /// "A whole part that stays as it was written may stand as `…`" (Compiler → 12. Diagnostics → How a
-/// message's text is put together, rule 4), so a slip in it is still there afterwards.
+/// message's text is put together, rule 4), so a slip in it is still there afterwards. It's recorded with
+/// its own error, which shows when the declarations are right.
 #[test]
 fn a_value_that_the_advice_writes_as_dots_keeps_its_own_errors() {
     let input = "List<string> a = ['x', 'y'], b = []\n";
@@ -196,12 +197,8 @@ fn a_value_that_the_advice_writes_as_dots_keeps_its_own_errors() {
         .safe(&right)
     };
     let declarations = ["List<string> a = …", "List<string> b = []"].map(str::to_owned);
-    assert_eq!(
-        check(Entry::Body, input).diags,
-        [
-            one_name_only(0, input.trim_end(), &declarations),
-            quotes("'x'"),
-            quotes("'y'"),
-        ]
-    );
+    let several = one_name_only(0, input.trim_end(), &declarations);
+    let checked = check(Entry::Body, input);
+    assert_eq!(checked.diags, std::slice::from_ref(&several));
+    assert_eq!(checked.found, [several, quotes("'x'"), quotes("'y'")]);
 }

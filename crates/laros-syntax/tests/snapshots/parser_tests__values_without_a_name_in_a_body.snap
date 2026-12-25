@@ -55,9 +55,9 @@ SOURCE_FILE@0..53
         R_PAREN@51..52 ")"
   NEWLINE@52..53 "\n"
 === DIAGNOSTICS ===
-S020@7..8 "=": expected a name, found `=`
+S020@6..6 "": expected a name, found `=`
     fix: Add a name here.
-S020@24..25 "=": expected a name, found `=`
+S020@23..23 "": expected a name, found `=`
     fix: Add a name here.
-S020@41..42 "=": expected a name, found `=`
+S020@40..40 "": expected a name, found `=`
     fix: Add a name here.

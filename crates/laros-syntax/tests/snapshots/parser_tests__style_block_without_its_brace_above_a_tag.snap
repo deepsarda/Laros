@@ -62,7 +62,5 @@ SOURCE_FILE@0..61
     R_BRACE@59..60 "}"
   NEWLINE@60..61 "\n"
 === DIAGNOSTICS ===
-S021@24..25 "{": this `{` is never closed
-    fix: Close it with `}` where its CSS ends.
 S028@18..23 "style": style must come last in a body, and here something stands below it
     fix: Move style { … } to the end of the body, and keep one style block per body.

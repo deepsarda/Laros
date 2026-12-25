@@ -2,16 +2,18 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (124 bytes, trailing-lf) ===
+=== SOURCE (174 bytes, trailing-lf) ===
 component C() {
   mut number a = 0
   mut number b = 0
   <button on:click=@{{ a++; --b }}>x</button>
+  <button on:click=@{{ a++;
+    --b }}>x</button>
 }
 record R { string s }
 === OUTPUT ===
-SOURCE_FILE@0..124
-  COMPONENT_DECL@0..101
+SOURCE_FILE@0..174
+  COMPONENT_DECL@0..151
     NAME@0..9 "component"
     WHITESPACE@9..10 " "
     NAME_DEF@10..11
@@ -20,7 +22,7 @@ SOURCE_FILE@0..124
       L_PAREN@11..12 "("
       R_PAREN@12..13 ")"
     WHITESPACE@13..14 " "
-    BLOCK@14..101
+    BLOCK@14..151
       L_BRACE@14..15 "{"
       NEWLINE@15..16 "\n"
       WHITESPACE@16..18 "  "
@@ -94,27 +96,71 @@ SOURCE_FILE@0..124
             TAG_NAME@92..98 "button"
             GT@98..99 ">"
       NEWLINE@99..100 "\n"
-      R_BRACE@100..101 "}"
-  NEWLINE@101..102 "\n"
-  RECORD_DECL@102..123
-    NAME@102..108 "record"
-    WHITESPACE@108..109 " "
-    NAME_DEF@109..110
-      NAME@109..110 "R"
-    WHITESPACE@110..111 " "
-    L_BRACE@111..112 "{"
-    WHITESPACE@112..113 " "
-    FIELD_DECL@113..121
-      NAME_TYPE@113..119
-        KW_STRING@113..119 "string"
-      WHITESPACE@119..120 " "
-      NAME_DEF@120..121
-        NAME@120..121 "s"
-    WHITESPACE@121..122 " "
-    R_BRACE@122..123 "}"
-  NEWLINE@123..124 "\n"
+      WHITESPACE@100..102 "  "
+      EXPR_STMT@102..149
+        ELEMENT@102..149
+          START_TAG@102..139
+            LT@102..103 "<"
+            TAG_NAME@103..109 "button"
+            WHITESPACE@109..110 " "
+            TAG_ATTRIBUTE@110..138
+              ATTR_NAME@110..118 "on:click"
+              EQ@118..119 "="
+              ATTR_VALUE_HOLE@119..138
+                INSERTION_EXPR@119..138
+                  AT_BRACE@119..121 "@{"
+                  EXPR_STMT@121..137
+                    LAMBDA_EXPR@121..137
+                      BLOCK@121..137
+                        L_BRACE@121..122 "{"
+                        WHITESPACE@122..123 " "
+                        EXPR_STMT@123..126
+                          BIN_EXPR@123..126
+                            PATH_EXPR@123..124
+                              NAME@123..124 "a"
+                            PLUS@124..126 "++"
+                        SEMI@126..127 ";"
+                        NEWLINE@127..128 "\n"
+                        WHITESPACE@128..132 "    "
+                        EXPR_STMT@132..135
+                          PREFIX_EXPR@132..135
+                            REFUSED_MINUS_MINUS@132..134 "--"
+                            PATH_EXPR@134..135
+                              NAME@134..135 "b"
+                        WHITESPACE@135..136 " "
+                        R_BRACE@136..137 "}"
+                  R_BRACE@137..138 "}"
+            GT@138..139 ">"
+          CONTENT@139..140
+            MARKUP_TEXT@139..140 "x"
+          END_TAG@140..149
+            LT_SLASH@140..142 "</"
+            TAG_NAME@142..148 "button"
+            GT@148..149 ">"
+      NEWLINE@149..150 "\n"
+      R_BRACE@150..151 "}"
+  NEWLINE@151..152 "\n"
+  RECORD_DECL@152..173
+    NAME@152..158 "record"
+    WHITESPACE@158..159 " "
+    NAME_DEF@159..160
+      NAME@159..160 "R"
+    WHITESPACE@160..161 " "
+    L_BRACE@161..162 "{"
+    WHITESPACE@162..163 " "
+    FIELD_DECL@163..171
+      NAME_TYPE@163..169
+        KW_STRING@163..169 "string"
+      WHITESPACE@169..170 " "
+      NAME_DEF@170..171
+        NAME@170..171 "s"
+    WHITESPACE@171..172 " "
+    R_BRACE@172..173 "}"
+  NEWLINE@173..174 "\n"
 === DIAGNOSTICS ===
 S055@78..80 "++": `++` is JavaScript's, and Laros has no increment
     fix: Write `() => { a += 1; b -= 1 }` instead.
-S055@82..84 "--": `--` is JavaScript's, and Laros has no decrement
+S055@124..126 "++": `++` is JavaScript's, and Laros has no increment
+    fix: Write `() => { … }` instead.
+S055@132..134 "--": `--` is JavaScript's, and Laros has no decrement
     fix: Write b -= 1.

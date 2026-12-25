@@ -59,7 +59,7 @@ SOURCE_FILE@0..62
     R_BRACE@60..61 "}"
   NEWLINE@61..62 "\n"
 === DIAGNOSTICS ===
-S020@18..19 ".": expected a module path string, found `.`
-    fix: Add a module path string here.
-S020@36..37 ".": expected a module path string, found `.`
-    fix: Add a module path string here.
+S020@18..21 "./a": expected a module path string, found `./a`
+    fix: Write `"./a"` instead.
+S020@36..39 "./b": expected a module path string, found `./b`
+    fix: Write `"./b"` instead.

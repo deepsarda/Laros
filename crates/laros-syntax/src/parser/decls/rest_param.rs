@@ -69,8 +69,7 @@ pub(super) fn parse_rest_param(p: &mut Parser<'_>) {
 /// Reads what stands after the `...`, and returns the type and the name in it.
 fn parse_gathered<'a>(p: &mut Parser<'a>) -> (Option<LarosType>, Option<&'a str>) {
     if parts::opens_at(p, 0) {
-        let quiet = p.ctx().quiet();
-        p.with_ctx(quiet, |p| parts::parse_param(p, None));
+        parts::parse_param(p, None);
         return (None, None);
     }
     let mut ty = None;

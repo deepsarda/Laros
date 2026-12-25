@@ -2,14 +2,17 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (817 bytes, trailing-lf) ===
+=== SOURCE (823 bytes, trailing-lf) ===
 string[]? a = v()
 export string[]? b = v()
 store S {
   string[]? c = v()
   mut string[]? d = v()
 }
-function void f(string[]? e, void g(string[]? h)) {
+function void f(
+  string[]? e,
+  void g(string[]? h)
+) {
   string[]? i = v()
   mut string[]? j = v()
   for (string[]? k of l) { }
@@ -37,7 +40,7 @@ function string[]? ee() {
 }
 number below = 1
 === OUTPUT ===
-SOURCE_FILE@0..817
+SOURCE_FILE@0..823
   VALUE_DECL@0..17
     ERROR@0..9
       NAME_TYPE@0..6
@@ -135,7 +138,7 @@ SOURCE_FILE@0..817
       NEWLINE@96..97 "\n"
       R_BRACE@97..98 "}"
   NEWLINE@98..99 "\n"
-  FUNCTION_DECL@99..286
+  FUNCTION_DECL@99..292
     KW_FUNCTION@99..107 "function"
     WHITESPACE@107..108 " "
     NAME_TYPE@108..112
@@ -143,604 +146,608 @@ SOURCE_FILE@0..817
     WHITESPACE@112..113 " "
     NAME_DEF@113..114
       NAME@113..114 "f"
-    PARAM_LIST@114..148
+    PARAM_LIST@114..154
       L_PAREN@114..115 "("
-      PARAM@115..126
-        ERROR@115..124
-          NAME_TYPE@115..121
-            KW_STRING@115..121 "string"
-          L_BRACKET@121..122 "["
-          R_BRACKET@122..123 "]"
-          QUESTION@123..124 "?"
-        WHITESPACE@124..125 " "
-        NAME_DEF@125..126
-          NAME@125..126 "e"
-      COMMA@126..127 ","
-      WHITESPACE@127..128 " "
-      PARAM@128..147
-        NAME_TYPE@128..132
-          KW_VOID@128..132 "void"
-        WHITESPACE@132..133 " "
-        NAME_DEF@133..134
-          NAME@133..134 "g"
-        PARAM_LIST@134..147
-          L_PAREN@134..135 "("
-          PARAM@135..146
-            ERROR@135..144
-              NAME_TYPE@135..141
-                KW_STRING@135..141 "string"
-              L_BRACKET@141..142 "["
-              R_BRACKET@142..143 "]"
-              QUESTION@143..144 "?"
-            WHITESPACE@144..145 " "
-            NAME_DEF@145..146
-              NAME@145..146 "h"
-          R_PAREN@146..147 ")"
-      R_PAREN@147..148 ")"
-    WHITESPACE@148..149 " "
-    BLOCK@149..286
-      L_BRACE@149..150 "{"
-      NEWLINE@150..151 "\n"
-      WHITESPACE@151..153 "  "
-      VALUE_DECL@153..170
-        ERROR@153..162
-          NAME_TYPE@153..159
-            KW_STRING@153..159 "string"
-          L_BRACKET@159..160 "["
-          R_BRACKET@160..161 "]"
-          QUESTION@161..162 "?"
-        WHITESPACE@162..163 " "
-        NAME_DEF@163..164
-          NAME@163..164 "i"
-        WHITESPACE@164..165 " "
-        EQ@165..166 "="
-        WHITESPACE@166..167 " "
-        CALL_EXPR@167..170
-          PATH_EXPR@167..168
-            NAME@167..168 "v"
-          ARG_LIST@168..170
-            L_PAREN@168..169 "("
-            R_PAREN@169..170 ")"
-      NEWLINE@170..171 "\n"
-      WHITESPACE@171..173 "  "
-      VALUE_DECL@173..194
-        KW_MUT@173..176 "mut"
-        WHITESPACE@176..177 " "
-        ERROR@177..186
-          NAME_TYPE@177..183
-            KW_STRING@177..183 "string"
-          L_BRACKET@183..184 "["
-          R_BRACKET@184..185 "]"
-          QUESTION@185..186 "?"
-        WHITESPACE@186..187 " "
-        NAME_DEF@187..188
-          NAME@187..188 "j"
-        WHITESPACE@188..189 " "
-        EQ@189..190 "="
-        WHITESPACE@190..191 " "
-        CALL_EXPR@191..194
-          PATH_EXPR@191..192
-            NAME@191..192 "v"
-          ARG_LIST@192..194
-            L_PAREN@192..193 "("
-            R_PAREN@193..194 ")"
-      NEWLINE@194..195 "\n"
-      WHITESPACE@195..197 "  "
-      FOR_STMT@197..223
-        KW_FOR@197..200 "for"
-        WHITESPACE@200..201 " "
-        L_PAREN@201..202 "("
-        ERROR@202..211
-          NAME_TYPE@202..208
-            KW_STRING@202..208 "string"
-          L_BRACKET@208..209 "["
-          R_BRACKET@209..210 "]"
-          QUESTION@210..211 "?"
-        WHITESPACE@211..212 " "
-        NAME_DEF@212..213
-          NAME@212..213 "k"
-        WHITESPACE@213..214 " "
-        NAME@214..216 "of"
-        WHITESPACE@216..217 " "
-        PATH_EXPR@217..218
-          NAME@217..218 "l"
-        R_PAREN@218..219 ")"
+      NEWLINE@115..116 "\n"
+      WHITESPACE@116..118 "  "
+      PARAM@118..129
+        ERROR@118..127
+          NAME_TYPE@118..124
+            KW_STRING@118..124 "string"
+          L_BRACKET@124..125 "["
+          R_BRACKET@125..126 "]"
+          QUESTION@126..127 "?"
+        WHITESPACE@127..128 " "
+        NAME_DEF@128..129
+          NAME@128..129 "e"
+      COMMA@129..130 ","
+      NEWLINE@130..131 "\n"
+      WHITESPACE@131..133 "  "
+      PARAM@133..152
+        NAME_TYPE@133..137
+          KW_VOID@133..137 "void"
+        WHITESPACE@137..138 " "
+        NAME_DEF@138..139
+          NAME@138..139 "g"
+        PARAM_LIST@139..152
+          L_PAREN@139..140 "("
+          PARAM@140..151
+            ERROR@140..149
+              NAME_TYPE@140..146
+                KW_STRING@140..146 "string"
+              L_BRACKET@146..147 "["
+              R_BRACKET@147..148 "]"
+              QUESTION@148..149 "?"
+            WHITESPACE@149..150 " "
+            NAME_DEF@150..151
+              NAME@150..151 "h"
+          R_PAREN@151..152 ")"
+      NEWLINE@152..153 "\n"
+      R_PAREN@153..154 ")"
+    WHITESPACE@154..155 " "
+    BLOCK@155..292
+      L_BRACE@155..156 "{"
+      NEWLINE@156..157 "\n"
+      WHITESPACE@157..159 "  "
+      VALUE_DECL@159..176
+        ERROR@159..168
+          NAME_TYPE@159..165
+            KW_STRING@159..165 "string"
+          L_BRACKET@165..166 "["
+          R_BRACKET@166..167 "]"
+          QUESTION@167..168 "?"
+        WHITESPACE@168..169 " "
+        NAME_DEF@169..170
+          NAME@169..170 "i"
+        WHITESPACE@170..171 " "
+        EQ@171..172 "="
+        WHITESPACE@172..173 " "
+        CALL_EXPR@173..176
+          PATH_EXPR@173..174
+            NAME@173..174 "v"
+          ARG_LIST@174..176
+            L_PAREN@174..175 "("
+            R_PAREN@175..176 ")"
+      NEWLINE@176..177 "\n"
+      WHITESPACE@177..179 "  "
+      VALUE_DECL@179..200
+        KW_MUT@179..182 "mut"
+        WHITESPACE@182..183 " "
+        ERROR@183..192
+          NAME_TYPE@183..189
+            KW_STRING@183..189 "string"
+          L_BRACKET@189..190 "["
+          R_BRACKET@190..191 "]"
+          QUESTION@191..192 "?"
+        WHITESPACE@192..193 " "
+        NAME_DEF@193..194
+          NAME@193..194 "j"
+        WHITESPACE@194..195 " "
+        EQ@195..196 "="
+        WHITESPACE@196..197 " "
+        CALL_EXPR@197..200
+          PATH_EXPR@197..198
+            NAME@197..198 "v"
+          ARG_LIST@198..200
+            L_PAREN@198..199 "("
+            R_PAREN@199..200 ")"
+      NEWLINE@200..201 "\n"
+      WHITESPACE@201..203 "  "
+      FOR_STMT@203..229
+        KW_FOR@203..206 "for"
+        WHITESPACE@206..207 " "
+        L_PAREN@207..208 "("
+        ERROR@208..217
+          NAME_TYPE@208..214
+            KW_STRING@208..214 "string"
+          L_BRACKET@214..215 "["
+          R_BRACKET@215..216 "]"
+          QUESTION@216..217 "?"
+        WHITESPACE@217..218 " "
+        NAME_DEF@218..219
+          NAME@218..219 "k"
         WHITESPACE@219..220 " "
-        BLOCK@220..223
-          L_BRACE@220..221 "{"
-          WHITESPACE@221..222 " "
-          R_BRACE@222..223 "}"
-      NEWLINE@223..224 "\n"
-      WHITESPACE@224..226 "  "
-      EXPR_STMT@226..253
-        TIMER_EXPR@226..253
-          NAME@226..236 "everyFrame"
-          L_PAREN@236..237 "("
-          ERROR@237..246
-            NAME_TYPE@237..243
-              KW_STRING@237..243 "string"
-            L_BRACKET@243..244 "["
-            R_BRACKET@244..245 "]"
-            QUESTION@245..246 "?"
-          WHITESPACE@246..247 " "
-          NAME_DEF@247..248
-            NAME@247..248 "m"
-          R_PAREN@248..249 ")"
-          WHITESPACE@249..250 " "
-          BLOCK@250..253
-            L_BRACE@250..251 "{"
-            WHITESPACE@251..252 " "
-            R_BRACE@252..253 "}"
-      NEWLINE@253..254 "\n"
-      WHITESPACE@254..256 "  "
-      EXPR_STMT@256..284
-        CALL_EXPR@256..284
-          FIELD_EXPR@256..262
-            PATH_EXPR@256..257
-              NAME@256..257 "l"
-            DOT@257..258 "."
-            NAME@258..262 "each"
-          ARG_LIST@262..284
-            L_PAREN@262..263 "("
-            ARG@263..283
-              LAMBDA_EXPR@263..283
-                PARAM_LIST@263..276
-                  L_PAREN@263..264 "("
-                  PARAM@264..275
-                    ERROR@264..273
-                      NAME_TYPE@264..270
-                        KW_STRING@264..270 "string"
-                      L_BRACKET@270..271 "["
-                      R_BRACKET@271..272 "]"
-                      QUESTION@272..273 "?"
-                    WHITESPACE@273..274 " "
-                    NAME_DEF@274..275
-                      NAME@274..275 "n"
-                  R_PAREN@275..276 ")"
-                WHITESPACE@276..277 " "
-                FAT_ARROW@277..279 "=>"
-                WHITESPACE@279..280 " "
-                EMPTY_BRACES_EXPR@280..283
-                  L_BRACE@280..281 "{"
-                  WHITESPACE@281..282 " "
-                  R_BRACE@282..283 "}"
-            R_PAREN@283..284 ")"
-      NEWLINE@284..285 "\n"
-      R_BRACE@285..286 "}"
-  NEWLINE@286..287 "\n"
-  COMPONENT_DECL@287..525
-    NAME@287..296 "component"
-    WHITESPACE@296..297 " "
-    NAME_DEF@297..298
-      NAME@297..298 "C"
-    PARAM_LIST@298..311
-      L_PAREN@298..299 "("
-      PARAM@299..310
-        ERROR@299..308
-          NAME_TYPE@299..305
-            KW_STRING@299..305 "string"
-          L_BRACKET@305..306 "["
-          R_BRACKET@306..307 "]"
-          QUESTION@307..308 "?"
-        WHITESPACE@308..309 " "
-        NAME_DEF@309..310
-          NAME@309..310 "o"
-      R_PAREN@310..311 ")"
-    WHITESPACE@311..312 " "
-    BLOCK@312..525
-      L_BRACE@312..313 "{"
-      NEWLINE@313..314 "\n"
-      WHITESPACE@314..316 "  "
-      VALUE_DECL@316..341
-        DERIVED_KW@316..323 "derived"
-        WHITESPACE@323..324 " "
-        ERROR@324..333
-          NAME_TYPE@324..330
-            KW_STRING@324..330 "string"
-          L_BRACKET@330..331 "["
-          R_BRACKET@331..332 "]"
-          QUESTION@332..333 "?"
-        WHITESPACE@333..334 " "
-        NAME_DEF@334..335
-          NAME@334..335 "p"
-        WHITESPACE@335..336 " "
-        EQ@336..337 "="
-        WHITESPACE@337..338 " "
-        CALL_EXPR@338..341
-          PATH_EXPR@338..339
-            NAME@338..339 "v"
-          ARG_LIST@339..341
-            L_PAREN@339..340 "("
-            R_PAREN@340..341 ")"
-      NEWLINE@341..342 "\n"
-      WHITESPACE@342..344 "  "
-      VALUE_DECL@344..368
-        SOURCE_KW@344..350 "source"
-        WHITESPACE@350..351 " "
-        ERROR@351..360
-          NAME_TYPE@351..357
-            KW_STRING@351..357 "string"
-          L_BRACKET@357..358 "["
-          R_BRACKET@358..359 "]"
-          QUESTION@359..360 "?"
-        WHITESPACE@360..361 " "
-        NAME_DEF@361..362
-          NAME@361..362 "q"
-        WHITESPACE@362..363 " "
-        EQ@363..364 "="
-        WHITESPACE@364..365 " "
-        CALL_EXPR@365..368
-          PATH_EXPR@365..366
-            NAME@365..366 "v"
-          ARG_LIST@366..368
-            L_PAREN@366..367 "("
-            R_PAREN@367..368 ")"
-      NEWLINE@368..369 "\n"
-      WHITESPACE@369..371 "  "
-      VALUE_DECL@371..398
-        LOCAL_KW@371..376 "local"
-        WHITESPACE@376..377 " "
-        KW_MUT@377..380 "mut"
-        WHITESPACE@380..381 " "
-        ERROR@381..390
-          NAME_TYPE@381..387
-            KW_STRING@381..387 "string"
-          L_BRACKET@387..388 "["
-          R_BRACKET@388..389 "]"
-          QUESTION@389..390 "?"
-        WHITESPACE@390..391 " "
-        NAME_DEF@391..392
-          NAME@391..392 "r"
-        WHITESPACE@392..393 " "
-        EQ@393..394 "="
-        WHITESPACE@394..395 " "
-        CALL_EXPR@395..398
-          PATH_EXPR@395..396
-            NAME@395..396 "v"
-          ARG_LIST@396..398
-            L_PAREN@396..397 "("
-            R_PAREN@397..398 ")"
-      NEWLINE@398..399 "\n"
-      WHITESPACE@399..401 "  "
-      VALUE_DECL@401..426
-        URL_KW@401..404 "url"
-        WHITESPACE@404..405 " "
-        KW_MUT@405..408 "mut"
-        WHITESPACE@408..409 " "
-        ERROR@409..418
-          NAME_TYPE@409..415
-            KW_STRING@409..415 "string"
-          L_BRACKET@415..416 "["
-          R_BRACKET@416..417 "]"
-          QUESTION@417..418 "?"
-        WHITESPACE@418..419 " "
-        NAME_DEF@419..420
-          NAME@419..420 "s"
-        WHITESPACE@420..421 " "
-        EQ@421..422 "="
-        WHITESPACE@422..423 " "
-        CALL_EXPR@423..426
-          PATH_EXPR@423..424
-            NAME@423..424 "v"
-          ARG_LIST@424..426
-            L_PAREN@424..425 "("
-            R_PAREN@425..426 ")"
-      NEWLINE@426..427 "\n"
-      WHITESPACE@427..429 "  "
-      REF_DECL@429..444
-        NAME@429..432 "ref"
-        WHITESPACE@432..433 " "
-        ERROR@433..442
-          NAME_TYPE@433..439
-            KW_STRING@433..439 "string"
-          L_BRACKET@439..440 "["
-          R_BRACKET@440..441 "]"
-          QUESTION@441..442 "?"
-        WHITESPACE@442..443 " "
-        NAME_DEF@443..444
-          NAME@443..444 "t"
-      NEWLINE@444..445 "\n"
-      WHITESPACE@445..447 "  "
-      MOUNT_DECL@447..470
-        NAME@447..452 "mount"
-        WHITESPACE@452..453 " "
-        ERROR@453..462
-          NAME_TYPE@453..459
-            KW_STRING@453..459 "string"
-          L_BRACKET@459..460 "["
-          R_BRACKET@460..461 "]"
-          QUESTION@461..462 "?"
-        WHITESPACE@462..463 " "
-        NAME_DEF@463..464
-          NAME@463..464 "u"
-        WHITESPACE@464..465 " "
-        EQ@465..466 "="
-        WHITESPACE@466..467 " "
-        CALL_EXPR@467..470
-          PATH_EXPR@467..468
-            NAME@467..468 "v"
-          ARG_LIST@468..470
-            L_PAREN@468..469 "("
-            R_PAREN@469..470 ")"
-      NEWLINE@470..471 "\n"
-      WHITESPACE@471..473 "  "
-      EXPR_STMT@473..523
-        ELEMENT@473..523
-          START_TAG@473..477
-            LT@473..474 "<"
-            TAG_NAME@474..476 "ul"
-            GT@476..477 ">"
-          CONTENT@477..518
-            MARKUP_FOR@477..518
-              AT_FOR@477..481 "@for"
-              WHITESPACE@481..482 " "
-              L_PAREN@482..483 "("
-              ERROR@483..492
-                NAME_TYPE@483..489
-                  KW_STRING@483..489 "string"
-                L_BRACKET@489..490 "["
-                R_BRACKET@490..491 "]"
-                QUESTION@491..492 "?"
-              WHITESPACE@492..493 " "
-              NAME_DEF@493..494
-                NAME@493..494 "w"
-              WHITESPACE@494..495 " "
-              NAME@495..497 "of"
-              WHITESPACE@497..498 " "
-              PATH_EXPR@498..499
-                NAME@498..499 "l"
-              FOR_KEY@499..506
-                SEMI@499..500 ";"
-                WHITESPACE@500..501 " "
-                NAME@501..504 "key"
-                WHITESPACE@504..505 " "
-                PATH_EXPR@505..506
-                  NAME@505..506 "w"
-              R_PAREN@506..507 ")"
-              WHITESPACE@507..508 " "
-              BLOCK@508..518
-                L_BRACE@508..509 "{"
-                WHITESPACE@509..510 " "
-                EXPR_STMT@510..516
-                  ELEMENT@510..516
-                    START_TAG@510..516
-                      LT@510..511 "<"
-                      TAG_NAME@511..513 "li"
-                      WHITESPACE@513..514 " "
-                      SLASH_GT@514..516 "/>"
-                WHITESPACE@516..517 " "
-                R_BRACE@517..518 "}"
-          END_TAG@518..523
-            LT_SLASH@518..520 "</"
-            TAG_NAME@520..522 "ul"
-            GT@522..523 ">"
-      NEWLINE@523..524 "\n"
-      R_BRACE@524..525 "}"
-  NEWLINE@525..526 "\n"
-  RECORD_DECL@526..561
-    NAME@526..532 "record"
-    WHITESPACE@532..533 " "
-    NAME_DEF@533..534
-      NAME@533..534 "R"
-    WHITESPACE@534..535 " "
-    L_BRACE@535..536 "{"
-    WHITESPACE@536..537 " "
-    FIELD_DECL@537..548
-      ERROR@537..546
-        NAME_TYPE@537..543
-          KW_STRING@537..543 "string"
-        L_BRACKET@543..544 "["
-        R_BRACKET@544..545 "]"
-        QUESTION@545..546 "?"
-      WHITESPACE@546..547 " "
-      NAME_DEF@547..548
-        NAME@547..548 "x"
-    SEMI@548..549 ";"
-    WHITESPACE@549..550 " "
-    FIELD_DECL@550..559
-      NAME_TYPE@550..556
-        KW_STRING@550..556 "string"
-      WHITESPACE@556..557 " "
-      NAME_DEF@557..559
-        NAME@557..559 "ok"
-    WHITESPACE@559..560 " "
-    R_BRACE@560..561 "}"
-  NEWLINE@561..562 "\n"
-  UNION_DECL@562..594
-    NAME@562..567 "union"
-    WHITESPACE@567..568 " "
-    NAME_DEF@568..569
-      NAME@568..569 "U"
-    WHITESPACE@569..570 " "
-    EQ@570..571 "="
-    WHITESPACE@571..572 " "
-    UNION_MEMBER@572..588
-      NAME_DEF@572..575
-        NAME@572..575 "One"
-      PARAM_LIST@575..588
-        L_PAREN@575..576 "("
-        PARAM@576..587
-          ERROR@576..585
-            NAME_TYPE@576..582
-              KW_STRING@576..582 "string"
-            L_BRACKET@582..583 "["
-            R_BRACKET@583..584 "]"
-            QUESTION@584..585 "?"
-          WHITESPACE@585..586 " "
-          NAME_DEF@586..587
-            NAME@586..587 "y"
-        R_PAREN@587..588 ")"
-    WHITESPACE@588..589 " "
-    PIPE@589..590 "|"
-    WHITESPACE@590..591 " "
-    UNION_MEMBER@591..594
-      NAME_DEF@591..594
-        NAME@591..594 "Two"
-  NEWLINE@594..595 "\n"
-  TAG_DECL@595..613
-    NAME@595..598 "tag"
-    WHITESPACE@598..599 " "
-    NAME_DEF@599..600
-      NAME@599..600 "T"
-    PARAM_LIST@600..613
-      L_PAREN@600..601 "("
-      PARAM@601..612
-        ERROR@601..610
-          NAME_TYPE@601..607
-            KW_STRING@601..607 "string"
-          L_BRACKET@607..608 "["
-          R_BRACKET@608..609 "]"
-          QUESTION@609..610 "?"
-        WHITESPACE@610..611 " "
-        NAME_DEF@611..612
-          NAME@611..612 "z"
-      R_PAREN@612..613 ")"
-  NEWLINE@613..614 "\n"
-  COLLECTION_DECL@614..657
-    NAME@614..624 "collection"
-    WHITESPACE@624..625 " "
-    NAME_DEF@625..626
-      NAME@625..626 "P"
-    WHITESPACE@626..627 " "
-    NAME@627..631 "from"
-    WHITESPACE@631..632 " "
-    STRING_EXPR@632..640
-      STRING_OPEN@632..633 "\""
-      STRING_TEXT@633..639 "x/*.md"
-      STRING_CLOSE@639..640 "\""
-    WHITESPACE@640..641 " "
-    L_BRACE@641..642 "{"
-    WHITESPACE@642..643 " "
-    FIELD_DECL@643..655
-      ERROR@643..652
-        NAME_TYPE@643..649
-          KW_STRING@643..649 "string"
-        L_BRACKET@649..650 "["
-        R_BRACKET@650..651 "]"
-        QUESTION@651..652 "?"
-      WHITESPACE@652..653 " "
-      NAME_DEF@653..655
-        NAME@653..655 "aa"
-    WHITESPACE@655..656 " "
-    R_BRACE@656..657 "}"
-  NEWLINE@657..658 "\n"
-  COOKIE_DECL@658..677
-    NAME@658..664 "cookie"
-    WHITESPACE@664..665 " "
-    ERROR@665..674
-      NAME_TYPE@665..671
-        KW_STRING@665..671 "string"
-      L_BRACKET@671..672 "["
-      R_BRACKET@672..673 "]"
-      QUESTION@673..674 "?"
-    WHITESPACE@674..675 " "
-    NAME_DEF@675..677
-      NAME@675..677 "bb"
-  NEWLINE@677..678 "\n"
-  METRIC_DECL@678..697
-    NAME@678..684 "metric"
-    WHITESPACE@684..685 " "
-    ERROR@685..694
-      NAME_TYPE@685..691
-        KW_STRING@685..691 "string"
-      L_BRACKET@691..692 "["
-      R_BRACKET@692..693 "]"
-      QUESTION@693..694 "?"
-    WHITESPACE@694..695 " "
-    NAME_DEF@695..697
-      NAME@695..697 "cc"
-  NEWLINE@697..698 "\n"
-  CONFIG_DECL@698..729
-    NAME@698..704 "config"
-    WHITESPACE@704..705 " "
-    L_BRACE@705..706 "{"
-    WHITESPACE@706..707 " "
-    ENV_BLOCK@707..727
-      NAME@707..710 "env"
-      WHITESPACE@710..711 " "
-      L_BRACE@711..712 "{"
-      WHITESPACE@712..713 " "
-      ENV_DECL@713..725
-        ERROR@713..722
-          NAME_TYPE@713..719
-            KW_STRING@713..719 "string"
-          L_BRACKET@719..720 "["
-          R_BRACKET@720..721 "]"
-          QUESTION@721..722 "?"
-        WHITESPACE@722..723 " "
-        NAME_DEF@723..725
-          NAME@723..725 "dd"
-      WHITESPACE@725..726 " "
-      R_BRACE@726..727 "}"
-    WHITESPACE@727..728 " "
-    R_BRACE@728..729 "}"
-  NEWLINE@729..730 "\n"
-  FUNCTION_DECL@730..799
-    KW_FUNCTION@730..738 "function"
-    WHITESPACE@738..739 " "
-    ERROR@739..748
-      NAME_TYPE@739..745
-        KW_STRING@739..745 "string"
-      L_BRACKET@745..746 "["
-      R_BRACKET@746..747 "]"
-      QUESTION@747..748 "?"
-    WHITESPACE@748..749 " "
-    NAME_DEF@749..751
-      NAME@749..751 "ee"
-    PARAM_LIST@751..753
-      L_PAREN@751..752 "("
-      R_PAREN@752..753 ")"
-    WHITESPACE@753..754 " "
-    BLOCK@754..799
-      L_BRACE@754..755 "{"
-      NEWLINE@755..756 "\n"
-      WHITESPACE@756..758 "  "
-      RETURN_STMT@758..797
-        KW_RETURN@758..764 "return"
-        WHITESPACE@764..765 " "
-        MATCH_EXPR@765..797
-          KW_MATCH@765..770 "match"
-          WHITESPACE@770..771 " "
-          L_PAREN@771..772 "("
-          PATH_EXPR@772..773
-            NAME@772..773 "v"
-          R_PAREN@773..774 ")"
-          WHITESPACE@774..775 " "
-          L_BRACE@775..776 "{"
+        NAME@220..222 "of"
+        WHITESPACE@222..223 " "
+        PATH_EXPR@223..224
+          NAME@223..224 "l"
+        R_PAREN@224..225 ")"
+        WHITESPACE@225..226 " "
+        BLOCK@226..229
+          L_BRACE@226..227 "{"
+          WHITESPACE@227..228 " "
+          R_BRACE@228..229 "}"
+      NEWLINE@229..230 "\n"
+      WHITESPACE@230..232 "  "
+      EXPR_STMT@232..259
+        TIMER_EXPR@232..259
+          NAME@232..242 "everyFrame"
+          L_PAREN@242..243 "("
+          ERROR@243..252
+            NAME_TYPE@243..249
+              KW_STRING@243..249 "string"
+            L_BRACKET@249..250 "["
+            R_BRACKET@250..251 "]"
+            QUESTION@251..252 "?"
+          WHITESPACE@252..253 " "
+          NAME_DEF@253..254
+            NAME@253..254 "m"
+          R_PAREN@254..255 ")"
+          WHITESPACE@255..256 " "
+          BLOCK@256..259
+            L_BRACE@256..257 "{"
+            WHITESPACE@257..258 " "
+            R_BRACE@258..259 "}"
+      NEWLINE@259..260 "\n"
+      WHITESPACE@260..262 "  "
+      EXPR_STMT@262..290
+        CALL_EXPR@262..290
+          FIELD_EXPR@262..268
+            PATH_EXPR@262..263
+              NAME@262..263 "l"
+            DOT@263..264 "."
+            NAME@264..268 "each"
+          ARG_LIST@268..290
+            L_PAREN@268..269 "("
+            ARG@269..289
+              LAMBDA_EXPR@269..289
+                PARAM_LIST@269..282
+                  L_PAREN@269..270 "("
+                  PARAM@270..281
+                    ERROR@270..279
+                      NAME_TYPE@270..276
+                        KW_STRING@270..276 "string"
+                      L_BRACKET@276..277 "["
+                      R_BRACKET@277..278 "]"
+                      QUESTION@278..279 "?"
+                    WHITESPACE@279..280 " "
+                    NAME_DEF@280..281
+                      NAME@280..281 "n"
+                  R_PAREN@281..282 ")"
+                WHITESPACE@282..283 " "
+                FAT_ARROW@283..285 "=>"
+                WHITESPACE@285..286 " "
+                EMPTY_BRACES_EXPR@286..289
+                  L_BRACE@286..287 "{"
+                  WHITESPACE@287..288 " "
+                  R_BRACE@288..289 "}"
+            R_PAREN@289..290 ")"
+      NEWLINE@290..291 "\n"
+      R_BRACE@291..292 "}"
+  NEWLINE@292..293 "\n"
+  COMPONENT_DECL@293..531
+    NAME@293..302 "component"
+    WHITESPACE@302..303 " "
+    NAME_DEF@303..304
+      NAME@303..304 "C"
+    PARAM_LIST@304..317
+      L_PAREN@304..305 "("
+      PARAM@305..316
+        ERROR@305..314
+          NAME_TYPE@305..311
+            KW_STRING@305..311 "string"
+          L_BRACKET@311..312 "["
+          R_BRACKET@312..313 "]"
+          QUESTION@313..314 "?"
+        WHITESPACE@314..315 " "
+        NAME_DEF@315..316
+          NAME@315..316 "o"
+      R_PAREN@316..317 ")"
+    WHITESPACE@317..318 " "
+    BLOCK@318..531
+      L_BRACE@318..319 "{"
+      NEWLINE@319..320 "\n"
+      WHITESPACE@320..322 "  "
+      VALUE_DECL@322..347
+        DERIVED_KW@322..329 "derived"
+        WHITESPACE@329..330 " "
+        ERROR@330..339
+          NAME_TYPE@330..336
+            KW_STRING@330..336 "string"
+          L_BRACKET@336..337 "["
+          R_BRACKET@337..338 "]"
+          QUESTION@338..339 "?"
+        WHITESPACE@339..340 " "
+        NAME_DEF@340..341
+          NAME@340..341 "p"
+        WHITESPACE@341..342 " "
+        EQ@342..343 "="
+        WHITESPACE@343..344 " "
+        CALL_EXPR@344..347
+          PATH_EXPR@344..345
+            NAME@344..345 "v"
+          ARG_LIST@345..347
+            L_PAREN@345..346 "("
+            R_PAREN@346..347 ")"
+      NEWLINE@347..348 "\n"
+      WHITESPACE@348..350 "  "
+      VALUE_DECL@350..374
+        SOURCE_KW@350..356 "source"
+        WHITESPACE@356..357 " "
+        ERROR@357..366
+          NAME_TYPE@357..363
+            KW_STRING@357..363 "string"
+          L_BRACKET@363..364 "["
+          R_BRACKET@364..365 "]"
+          QUESTION@365..366 "?"
+        WHITESPACE@366..367 " "
+        NAME_DEF@367..368
+          NAME@367..368 "q"
+        WHITESPACE@368..369 " "
+        EQ@369..370 "="
+        WHITESPACE@370..371 " "
+        CALL_EXPR@371..374
+          PATH_EXPR@371..372
+            NAME@371..372 "v"
+          ARG_LIST@372..374
+            L_PAREN@372..373 "("
+            R_PAREN@373..374 ")"
+      NEWLINE@374..375 "\n"
+      WHITESPACE@375..377 "  "
+      VALUE_DECL@377..404
+        LOCAL_KW@377..382 "local"
+        WHITESPACE@382..383 " "
+        KW_MUT@383..386 "mut"
+        WHITESPACE@386..387 " "
+        ERROR@387..396
+          NAME_TYPE@387..393
+            KW_STRING@387..393 "string"
+          L_BRACKET@393..394 "["
+          R_BRACKET@394..395 "]"
+          QUESTION@395..396 "?"
+        WHITESPACE@396..397 " "
+        NAME_DEF@397..398
+          NAME@397..398 "r"
+        WHITESPACE@398..399 " "
+        EQ@399..400 "="
+        WHITESPACE@400..401 " "
+        CALL_EXPR@401..404
+          PATH_EXPR@401..402
+            NAME@401..402 "v"
+          ARG_LIST@402..404
+            L_PAREN@402..403 "("
+            R_PAREN@403..404 ")"
+      NEWLINE@404..405 "\n"
+      WHITESPACE@405..407 "  "
+      VALUE_DECL@407..432
+        URL_KW@407..410 "url"
+        WHITESPACE@410..411 " "
+        KW_MUT@411..414 "mut"
+        WHITESPACE@414..415 " "
+        ERROR@415..424
+          NAME_TYPE@415..421
+            KW_STRING@415..421 "string"
+          L_BRACKET@421..422 "["
+          R_BRACKET@422..423 "]"
+          QUESTION@423..424 "?"
+        WHITESPACE@424..425 " "
+        NAME_DEF@425..426
+          NAME@425..426 "s"
+        WHITESPACE@426..427 " "
+        EQ@427..428 "="
+        WHITESPACE@428..429 " "
+        CALL_EXPR@429..432
+          PATH_EXPR@429..430
+            NAME@429..430 "v"
+          ARG_LIST@430..432
+            L_PAREN@430..431 "("
+            R_PAREN@431..432 ")"
+      NEWLINE@432..433 "\n"
+      WHITESPACE@433..435 "  "
+      REF_DECL@435..450
+        NAME@435..438 "ref"
+        WHITESPACE@438..439 " "
+        ERROR@439..448
+          NAME_TYPE@439..445
+            KW_STRING@439..445 "string"
+          L_BRACKET@445..446 "["
+          R_BRACKET@446..447 "]"
+          QUESTION@447..448 "?"
+        WHITESPACE@448..449 " "
+        NAME_DEF@449..450
+          NAME@449..450 "t"
+      NEWLINE@450..451 "\n"
+      WHITESPACE@451..453 "  "
+      MOUNT_DECL@453..476
+        NAME@453..458 "mount"
+        WHITESPACE@458..459 " "
+        ERROR@459..468
+          NAME_TYPE@459..465
+            KW_STRING@459..465 "string"
+          L_BRACKET@465..466 "["
+          R_BRACKET@466..467 "]"
+          QUESTION@467..468 "?"
+        WHITESPACE@468..469 " "
+        NAME_DEF@469..470
+          NAME@469..470 "u"
+        WHITESPACE@470..471 " "
+        EQ@471..472 "="
+        WHITESPACE@472..473 " "
+        CALL_EXPR@473..476
+          PATH_EXPR@473..474
+            NAME@473..474 "v"
+          ARG_LIST@474..476
+            L_PAREN@474..475 "("
+            R_PAREN@475..476 ")"
+      NEWLINE@476..477 "\n"
+      WHITESPACE@477..479 "  "
+      EXPR_STMT@479..529
+        ELEMENT@479..529
+          START_TAG@479..483
+            LT@479..480 "<"
+            TAG_NAME@480..482 "ul"
+            GT@482..483 ">"
+          CONTENT@483..524
+            MARKUP_FOR@483..524
+              AT_FOR@483..487 "@for"
+              WHITESPACE@487..488 " "
+              L_PAREN@488..489 "("
+              ERROR@489..498
+                NAME_TYPE@489..495
+                  KW_STRING@489..495 "string"
+                L_BRACKET@495..496 "["
+                R_BRACKET@496..497 "]"
+                QUESTION@497..498 "?"
+              WHITESPACE@498..499 " "
+              NAME_DEF@499..500
+                NAME@499..500 "w"
+              WHITESPACE@500..501 " "
+              NAME@501..503 "of"
+              WHITESPACE@503..504 " "
+              PATH_EXPR@504..505
+                NAME@504..505 "l"
+              FOR_KEY@505..512
+                SEMI@505..506 ";"
+                WHITESPACE@506..507 " "
+                NAME@507..510 "key"
+                WHITESPACE@510..511 " "
+                PATH_EXPR@511..512
+                  NAME@511..512 "w"
+              R_PAREN@512..513 ")"
+              WHITESPACE@513..514 " "
+              BLOCK@514..524
+                L_BRACE@514..515 "{"
+                WHITESPACE@515..516 " "
+                EXPR_STMT@516..522
+                  ELEMENT@516..522
+                    START_TAG@516..522
+                      LT@516..517 "<"
+                      TAG_NAME@517..519 "li"
+                      WHITESPACE@519..520 " "
+                      SLASH_GT@520..522 "/>"
+                WHITESPACE@522..523 " "
+                R_BRACE@523..524 "}"
+          END_TAG@524..529
+            LT_SLASH@524..526 "</"
+            TAG_NAME@526..528 "ul"
+            GT@528..529 ">"
+      NEWLINE@529..530 "\n"
+      R_BRACE@530..531 "}"
+  NEWLINE@531..532 "\n"
+  RECORD_DECL@532..567
+    NAME@532..538 "record"
+    WHITESPACE@538..539 " "
+    NAME_DEF@539..540
+      NAME@539..540 "R"
+    WHITESPACE@540..541 " "
+    L_BRACE@541..542 "{"
+    WHITESPACE@542..543 " "
+    FIELD_DECL@543..554
+      ERROR@543..552
+        NAME_TYPE@543..549
+          KW_STRING@543..549 "string"
+        L_BRACKET@549..550 "["
+        R_BRACKET@550..551 "]"
+        QUESTION@551..552 "?"
+      WHITESPACE@552..553 " "
+      NAME_DEF@553..554
+        NAME@553..554 "x"
+    SEMI@554..555 ";"
+    WHITESPACE@555..556 " "
+    FIELD_DECL@556..565
+      NAME_TYPE@556..562
+        KW_STRING@556..562 "string"
+      WHITESPACE@562..563 " "
+      NAME_DEF@563..565
+        NAME@563..565 "ok"
+    WHITESPACE@565..566 " "
+    R_BRACE@566..567 "}"
+  NEWLINE@567..568 "\n"
+  UNION_DECL@568..600
+    NAME@568..573 "union"
+    WHITESPACE@573..574 " "
+    NAME_DEF@574..575
+      NAME@574..575 "U"
+    WHITESPACE@575..576 " "
+    EQ@576..577 "="
+    WHITESPACE@577..578 " "
+    UNION_MEMBER@578..594
+      NAME_DEF@578..581
+        NAME@578..581 "One"
+      PARAM_LIST@581..594
+        L_PAREN@581..582 "("
+        PARAM@582..593
+          ERROR@582..591
+            NAME_TYPE@582..588
+              KW_STRING@582..588 "string"
+            L_BRACKET@588..589 "["
+            R_BRACKET@589..590 "]"
+            QUESTION@590..591 "?"
+          WHITESPACE@591..592 " "
+          NAME_DEF@592..593
+            NAME@592..593 "y"
+        R_PAREN@593..594 ")"
+    WHITESPACE@594..595 " "
+    PIPE@595..596 "|"
+    WHITESPACE@596..597 " "
+    UNION_MEMBER@597..600
+      NAME_DEF@597..600
+        NAME@597..600 "Two"
+  NEWLINE@600..601 "\n"
+  TAG_DECL@601..619
+    NAME@601..604 "tag"
+    WHITESPACE@604..605 " "
+    NAME_DEF@605..606
+      NAME@605..606 "T"
+    PARAM_LIST@606..619
+      L_PAREN@606..607 "("
+      PARAM@607..618
+        ERROR@607..616
+          NAME_TYPE@607..613
+            KW_STRING@607..613 "string"
+          L_BRACKET@613..614 "["
+          R_BRACKET@614..615 "]"
+          QUESTION@615..616 "?"
+        WHITESPACE@616..617 " "
+        NAME_DEF@617..618
+          NAME@617..618 "z"
+      R_PAREN@618..619 ")"
+  NEWLINE@619..620 "\n"
+  COLLECTION_DECL@620..663
+    NAME@620..630 "collection"
+    WHITESPACE@630..631 " "
+    NAME_DEF@631..632
+      NAME@631..632 "P"
+    WHITESPACE@632..633 " "
+    NAME@633..637 "from"
+    WHITESPACE@637..638 " "
+    STRING_EXPR@638..646
+      STRING_OPEN@638..639 "\""
+      STRING_TEXT@639..645 "x/*.md"
+      STRING_CLOSE@645..646 "\""
+    WHITESPACE@646..647 " "
+    L_BRACE@647..648 "{"
+    WHITESPACE@648..649 " "
+    FIELD_DECL@649..661
+      ERROR@649..658
+        NAME_TYPE@649..655
+          KW_STRING@649..655 "string"
+        L_BRACKET@655..656 "["
+        R_BRACKET@656..657 "]"
+        QUESTION@657..658 "?"
+      WHITESPACE@658..659 " "
+      NAME_DEF@659..661
+        NAME@659..661 "aa"
+    WHITESPACE@661..662 " "
+    R_BRACE@662..663 "}"
+  NEWLINE@663..664 "\n"
+  COOKIE_DECL@664..683
+    NAME@664..670 "cookie"
+    WHITESPACE@670..671 " "
+    ERROR@671..680
+      NAME_TYPE@671..677
+        KW_STRING@671..677 "string"
+      L_BRACKET@677..678 "["
+      R_BRACKET@678..679 "]"
+      QUESTION@679..680 "?"
+    WHITESPACE@680..681 " "
+    NAME_DEF@681..683
+      NAME@681..683 "bb"
+  NEWLINE@683..684 "\n"
+  METRIC_DECL@684..703
+    NAME@684..690 "metric"
+    WHITESPACE@690..691 " "
+    ERROR@691..700
+      NAME_TYPE@691..697
+        KW_STRING@691..697 "string"
+      L_BRACKET@697..698 "["
+      R_BRACKET@698..699 "]"
+      QUESTION@699..700 "?"
+    WHITESPACE@700..701 " "
+    NAME_DEF@701..703
+      NAME@701..703 "cc"
+  NEWLINE@703..704 "\n"
+  CONFIG_DECL@704..735
+    NAME@704..710 "config"
+    WHITESPACE@710..711 " "
+    L_BRACE@711..712 "{"
+    WHITESPACE@712..713 " "
+    ENV_BLOCK@713..733
+      NAME@713..716 "env"
+      WHITESPACE@716..717 " "
+      L_BRACE@717..718 "{"
+      WHITESPACE@718..719 " "
+      ENV_DECL@719..731
+        ERROR@719..728
+          NAME_TYPE@719..725
+            KW_STRING@719..725 "string"
+          L_BRACKET@725..726 "["
+          R_BRACKET@726..727 "]"
+          QUESTION@727..728 "?"
+        WHITESPACE@728..729 " "
+        NAME_DEF@729..731
+          NAME@729..731 "dd"
+      WHITESPACE@731..732 " "
+      R_BRACE@732..733 "}"
+    WHITESPACE@733..734 " "
+    R_BRACE@734..735 "}"
+  NEWLINE@735..736 "\n"
+  FUNCTION_DECL@736..805
+    KW_FUNCTION@736..744 "function"
+    WHITESPACE@744..745 " "
+    ERROR@745..754
+      NAME_TYPE@745..751
+        KW_STRING@745..751 "string"
+      L_BRACKET@751..752 "["
+      R_BRACKET@752..753 "]"
+      QUESTION@753..754 "?"
+    WHITESPACE@754..755 " "
+    NAME_DEF@755..757
+      NAME@755..757 "ee"
+    PARAM_LIST@757..759
+      L_PAREN@757..758 "("
+      R_PAREN@758..759 ")"
+    WHITESPACE@759..760 " "
+    BLOCK@760..805
+      L_BRACE@760..761 "{"
+      NEWLINE@761..762 "\n"
+      WHITESPACE@762..764 "  "
+      RETURN_STMT@764..803
+        KW_RETURN@764..770 "return"
+        WHITESPACE@770..771 " "
+        MATCH_EXPR@771..803
+          KW_MATCH@771..776 "match"
           WHITESPACE@776..777 " "
-          MATCH_ARM@777..795
-            TYPED_PAT@777..789
-              ERROR@777..786
-                NAME_TYPE@777..783
-                  KW_STRING@777..783 "string"
-                L_BRACKET@783..784 "["
-                R_BRACKET@784..785 "]"
-                QUESTION@785..786 "?"
-              WHITESPACE@786..787 " "
-              NAME_DEF@787..789
-                NAME@787..789 "ff"
-            WHITESPACE@789..790 " "
-            FAT_ARROW@790..792 "=>"
-            WHITESPACE@792..793 " "
-            PATH_EXPR@793..795
-              NAME@793..795 "ff"
-          WHITESPACE@795..796 " "
-          R_BRACE@796..797 "}"
-      NEWLINE@797..798 "\n"
-      R_BRACE@798..799 "}"
-  NEWLINE@799..800 "\n"
-  VALUE_DECL@800..816
-    NAME_TYPE@800..806
-      KW_NUMBER@800..806 "number"
-    WHITESPACE@806..807 " "
-    NAME_DEF@807..812
-      NAME@807..812 "below"
+          L_PAREN@777..778 "("
+          PATH_EXPR@778..779
+            NAME@778..779 "v"
+          R_PAREN@779..780 ")"
+          WHITESPACE@780..781 " "
+          L_BRACE@781..782 "{"
+          WHITESPACE@782..783 " "
+          MATCH_ARM@783..801
+            TYPED_PAT@783..795
+              ERROR@783..792
+                NAME_TYPE@783..789
+                  KW_STRING@783..789 "string"
+                L_BRACKET@789..790 "["
+                R_BRACKET@790..791 "]"
+                QUESTION@791..792 "?"
+              WHITESPACE@792..793 " "
+              NAME_DEF@793..795
+                NAME@793..795 "ff"
+            WHITESPACE@795..796 " "
+            FAT_ARROW@796..798 "=>"
+            WHITESPACE@798..799 " "
+            PATH_EXPR@799..801
+              NAME@799..801 "ff"
+          WHITESPACE@801..802 " "
+          R_BRACE@802..803 "}"
+      NEWLINE@803..804 "\n"
+      R_BRACE@804..805 "}"
+  NEWLINE@805..806 "\n"
+  VALUE_DECL@806..822
+    NAME_TYPE@806..812
+      KW_NUMBER@806..812 "number"
     WHITESPACE@812..813 " "
-    EQ@813..814 "="
-    WHITESPACE@814..815 " "
-    LITERAL_EXPR@815..816
-      NUMBER@815..816 "1"
-  NEWLINE@816..817 "\n"
+    NAME_DEF@813..818
+      NAME@813..818 "below"
+    WHITESPACE@818..819 " "
+    EQ@819..820 "="
+    WHITESPACE@820..821 " "
+    LITERAL_EXPR@821..822
+      NUMBER@821..822 "1"
+  NEWLINE@822..823 "\n"
 === DIAGNOSTICS ===
 S152@0..9 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
@@ -750,51 +757,51 @@ S152@55..64 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
 S152@79..88 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
-S152@115..124 "string[]?": `string[]?` is how TypeScript writes this type
+S152@118..127 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
-S152@135..144 "string[]?": `string[]?` is how TypeScript writes this type
+S152@140..149 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
-S152@153..162 "string[]?": `string[]?` is how TypeScript writes this type
+S152@159..168 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
-S152@177..186 "string[]?": `string[]?` is how TypeScript writes this type
+S152@183..192 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
-S152@202..211 "string[]?": `string[]?` is how TypeScript writes this type
+S152@208..217 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
-S152@237..246 "string[]?": `string[]?` is how TypeScript writes this type
+S152@243..252 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
-S152@264..273 "string[]?": `string[]?` is how TypeScript writes this type
+S152@270..279 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
-S152@299..308 "string[]?": `string[]?` is how TypeScript writes this type
+S152@305..314 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
-S152@324..333 "string[]?": `string[]?` is how TypeScript writes this type
+S152@330..339 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
-S152@351..360 "string[]?": `string[]?` is how TypeScript writes this type
+S152@357..366 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
-S152@381..390 "string[]?": `string[]?` is how TypeScript writes this type
+S152@387..396 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
-S152@409..418 "string[]?": `string[]?` is how TypeScript writes this type
+S152@415..424 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
-S152@433..442 "string[]?": `string[]?` is how TypeScript writes this type
+S152@439..448 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
-S152@453..462 "string[]?": `string[]?` is how TypeScript writes this type
+S152@459..468 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
-S152@483..492 "string[]?": `string[]?` is how TypeScript writes this type
+S152@489..498 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
-S152@537..546 "string[]?": `string[]?` is how TypeScript writes this type
+S152@543..552 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
-S152@576..585 "string[]?": `string[]?` is how TypeScript writes this type
+S152@582..591 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
-S152@601..610 "string[]?": `string[]?` is how TypeScript writes this type
+S152@607..616 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
-S152@643..652 "string[]?": `string[]?` is how TypeScript writes this type
+S152@649..658 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
-S152@665..674 "string[]?": `string[]?` is how TypeScript writes this type
+S152@671..680 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
-S152@685..694 "string[]?": `string[]?` is how TypeScript writes this type
+S152@691..700 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
-S152@713..722 "string[]?": `string[]?` is how TypeScript writes this type
+S152@719..728 "string[]?": `string[]?` is how TypeScript writes this type
     fix: An environment variable holds text, so write one type that has a text form, like `string?`.
-S152@739..748 "string[]?": `string[]?` is how TypeScript writes this type
+S152@745..754 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.
-S152@777..786 "string[]?": `string[]?` is how TypeScript writes this type
+S152@783..792 "string[]?": `string[]?` is how TypeScript writes this type
     fix: Write `List<string>?`.

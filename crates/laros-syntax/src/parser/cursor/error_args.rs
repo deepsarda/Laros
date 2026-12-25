@@ -54,6 +54,25 @@ pub(crate) const fn is_junk(kind: SyntaxKind) -> bool {
     )
 }
 
+/// Whether a token of `kind` is a word, a number or a string: where another word or a value is expected,
+/// it was written for it. A bracket, a `,` or a `=` follows what's missing before it.
+pub(crate) const fn is_word_or_value(kind: SyntaxKind) -> bool {
+    kind.is_reserved_keyword()
+        || matches!(
+            kind,
+            SyntaxKind::NAME
+                | SyntaxKind::UNDERSCORE
+                | SyntaxKind::NUMBER
+                | SyntaxKind::DURATION_LIT
+                | SyntaxKind::SIZE_LIT
+                | SyntaxKind::PERCENT_LIT
+                | SyntaxKind::STRING_OPEN
+                | SyntaxKind::MULTILINE_STRING_OPEN
+                | SyntaxKind::BAD_STRING
+                | SyntaxKind::TAGGED_STRING_NAME
+        )
+}
+
 /// A fixed note of the catalogue, with no holes of its own.
 pub(crate) fn note(id: NoteId) -> Arg {
     Arg::Note(id, [].into())

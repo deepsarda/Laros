@@ -12,7 +12,7 @@ fn error(code: Code, input: &str, written: &str, message: &str, fix: &str) -> Di
     diag(code, at(input, written, 0), written, message, fix)
 }
 
-/// "One error over the words" and what they stand before, which writes all of it in Laros.
+/// "One error over the words", whose advice writes what they stand before in Laros too.
 #[test]
 fn a_word_before_another_languages_declaration_is_part_of_its_one_error() {
     let input = concat!(
@@ -32,7 +32,7 @@ fn a_word_before_another_languages_declaration_is_part_of_its_one_error() {
             error(
                 Code::S156,
                 input,
-                "private const f = () =>",
+                "private const",
                 "Laros has no `private const`",
                 "Write a function, like function number f() { … }.",
             ),

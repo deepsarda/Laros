@@ -6,6 +6,7 @@
 
 use laros_diagnostics::Code;
 
+use super::{assert_the_first_is_shown, behind_the_token_before};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at the first `found` of `input`, which stands where the closing tag's `>` goes.
@@ -19,12 +20,12 @@ fn expected_close(input: &str, found: &str) -> Diag {
     )
 }
 
-/// The error of a declaration with no name, at its `{`.
+/// The error of a declaration with no name, before its `{`.
 fn no_name(input: &str) -> Diag {
     diag(
         Code::S020,
-        at(input, "{", 0),
-        "{",
+        behind_the_token_before(input, "{", 0),
+        "",
         "expected a name, found `{`",
         "Add a name here.",
     )
@@ -61,11 +62,12 @@ in_a_value! {
     a_closing_tag_cut_short_before_an_operator: "x = <p></p + 1\ny = 2\n", found "+";
 }
 
-/// The file ends inside the block too, which is an error of its own, as the declaration's missing
-/// name is.
+/// The file ends inside the block too, which is a mistake of its own, as the declaration's missing name
+/// is. Where they stand on one line, it shows the first: the name, which is missing right before
+/// the `{`.
 #[test]
 fn a_closing_tag_cut_short_at_the_end_of_a_file() {
-    let input = "function void f(){<p></p.";
+    let input = "function void f(){\n  <p></p.";
     assert_parse(
         "a_closing_tag_cut_short_in_an_open_function",
         Entry::File,
@@ -79,7 +81,7 @@ fn a_closing_tag_cut_short_at_the_end_of_a_file() {
         ),
         ("a_closing_tag_cut_short_in_an_open_page", "page{<p></p."),
     ] {
-        assert_parse(
+        assert_the_first_is_shown(
             name,
             Entry::File,
             input,

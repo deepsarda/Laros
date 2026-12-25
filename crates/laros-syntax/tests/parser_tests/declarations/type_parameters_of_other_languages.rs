@@ -7,6 +7,7 @@
 
 use laros_diagnostics::Code;
 
+use super::holds_only_fields;
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, diag};
 
@@ -129,29 +130,14 @@ fn a_type_with_type_parameters_joined_to_another_is_one_error_that_names_the_oth
     }
 }
 
-/// "A field in one is one error over the declaration, whose advice is `record User { string name }`"
-/// (Declarations → The order of parts).
+/// The braces of a bound or a default are no body, so its error goes over the whole interface.
 #[test]
-fn an_interface_of_fields_with_type_parameters_is_one_error_that_writes_the_record() {
-    for (fields, first, record) in [
-        ("{ title: K }", "title: K", "{ K title }"),
-        (
-            "{ title: K; rows: K[] }",
-            "title: K",
-            "{ K title; List<K> rows }",
-        ),
-        ("{\n  a: K\n  b?: string\n}", "a: K", "{ K a; string? b }"),
-    ] {
+fn an_interface_of_fields_with_type_parameters_is_one_error_over_it() {
+    for fields in ["{ title: K }", "{\n  a: K\n  b?: string\n}"] {
         let declared = format!("interface A¶ {fields}");
-        let right = format!("record A¶ {record}");
-        assert_one_error(&declared, &right, |start, text, types| {
-            diag(
-                Code::S175,
-                start..start + text.len(),
-                text,
-                &format!("an interface holds only functions, and `{first}` is a field"),
-                &format!("Write `record A{types} {record}`."),
-            )
+        let right = "record A¶ { K title }";
+        assert_one_error(&declared, right, |start, text, _| {
+            holds_only_fields(start, text)
         });
     }
 }

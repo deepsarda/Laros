@@ -44,5 +44,5 @@ SOURCE_FILE@0..44
     R_BRACE@42..43 "}"
   NEWLINE@43..44 "\n"
 === DIAGNOSTICS ===
-S020@18..19 "|": expected a type name, found `|`
+S020@17..17 "": expected a type name, found `|`
     fix: Add a type name here.

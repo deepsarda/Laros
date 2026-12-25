@@ -38,7 +38,7 @@ fn tokens(checked: &Checked, kind: SyntaxKind) -> Vec<String> {
 /// element closes as its names match.
 #[test]
 fn a_tag_name_with_a_letter_outside_ascii_is_one_name_with_one_error() {
-    let input = "component C() {\n  <größe></größe>\n}\n";
+    let input = "component C() {\n  <größe>\n  </größe>\n}\n";
     let checked = check(Entry::File, input);
     assert_eq!(
         codes_and_anchors(&checked),

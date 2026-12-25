@@ -140,8 +140,8 @@ fn a_count_given_to_a_call_in_an_arguments_braces_leaves_the_block_out() {
     assert_none(&wrong, PLACES.len());
 }
 
-/// "Each of them is one compile error", so the second one has its own. The lambda of the first writes
-/// both.
+/// "Each of them is one compile error", so the second one has its own on another line. On one line, the
+/// lambda of the first writes both.
 #[test]
 fn the_tree_of_two_counts_in_an_arguments_braces_has_both_in_a_lambda() {
     let input = concat!(
@@ -149,25 +149,28 @@ fn the_tree_of_two_counts_in_an_arguments_braces_has_both_in_a_lambda() {
         "  mut number a = 0\n",
         "  mut number b = 0\n",
         "  <button on:click=@{{ a++; --b }}>x</button>\n",
+        "  <button on:click=@{{ a++;\n",
+        "    --b }}>x</button>\n",
         "}\n",
         "record R { string s }\n",
     );
-    let first = at(input, "++", 0).start;
+    let first = |nth| at(input, "++", nth).start;
     let checked = assert_parse(
         "two_counts_in_an_arguments_braces",
         Entry::File,
         input,
         &[
-            no_such_operator(first, "++", "() => { a += 1; b -= 1 }"),
+            no_such_operator(first(0), "++", "() => { a += 1; b -= 1 }"),
+            no_such_operator(first(1), "++", "() => { … }"),
             diag(
                 Code::S055,
-                at(input, "--", 0),
+                at(input, "--", 1),
                 "--",
                 "`--` is JavaScript's, and Laros has no decrement",
                 "Write b -= 1.",
             ),
         ],
     );
-    assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 1);
+    assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 2);
     assert_eq!(checked.count(SyntaxKind::MAP_EXPR), 0);
 }

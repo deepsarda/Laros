@@ -18,14 +18,13 @@ pub(super) fn validate_if_value(
     missing: &mut MissingElses,
     errors: &mut Errors<'_>,
 ) {
-    if let Some((branch, fix)) = missing_else(if_expr, missing, errors.file) {
-        errors.push(Code::S094, branch, [fix]);
+    if let Some((word, fix)) = missing_else(if_expr, missing, errors.file) {
+        errors.push(Code::S094, word, [fix]);
     }
 }
 
-/// Where the `else` an `if` used as a value lacks goes, and the fix line's note: the range is
-/// the branch of the last `if` of its chain of `else if`s, which the `else` follows. Each chain
-/// is checked once, from its first `if`.
+/// The `if` with no `else` in one used as a value, the last of its chain of `else if`s, and the fix
+/// line's note. Each chain is checked once, from its first `if`.
 fn missing_else(
     if_expr: &SyntaxNode,
     missing: &mut MissingElses,
@@ -50,14 +49,14 @@ fn missing_else(
     if !missing.lacks_else(last) {
         return None;
     }
-    let branch = last
-        .then_block()
-        .map(|block| block.syntax().text_range())
-        .or_else(|| last.then_value().map(|value| value.syntax().text_range()))?;
+    if last.then_block().is_none() && last.then_value().is_none() {
+        return None;
+    }
+    let word = last.syntax().first_token()?.text_range();
     let fix = ast::LambdaExpr::cast(parent)
         .and_then(|lambda| braces_fix(&lambda, &chain, file))
         .unwrap_or_else(|| Arg::Note(NoteId::LikeAnEmptyElse, [].into()));
-    Some((branch, fix))
+    Some((word, fix))
 }
 
 /// The fix line's note for an `if` that is a lambda's body: besides the `else`, the braces form

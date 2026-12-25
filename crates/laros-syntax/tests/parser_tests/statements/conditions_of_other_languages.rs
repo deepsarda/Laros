@@ -60,12 +60,12 @@ const CONDITIONS: [(&str, &str); 8] = [
     ("l[0] >= n - 1", "l"),
 ];
 
-/// The error at `first`, the first word of `condition`, which starts at `start`.
-fn no_paren(start: usize, word: &str, condition: &str, first: &str) -> Diag {
+/// The error over `written`, which starts at `start` with the word `first`, and is `condition` in Laros.
+fn no_paren(start: usize, word: &str, written: &str, first: &str, condition: &str) -> Diag {
     diag(
         Code::S020,
-        start..start + first.len(),
-        first,
+        start..start + written.len(),
+        written,
         &format!("expected `(`, found `{first}`"),
         &format!("Write `{word} ({condition}) {{ … }}` instead."),
     )
@@ -78,7 +78,7 @@ fn a_header_without_its_parentheses_is_one_error_that_writes_it_in_them() {
         for (condition, first) in CONDITIONS {
             let right = format!("({condition})");
             wrong.extend(differs((entry, text), condition, &right, |start| {
-                no_paren(start, word, condition, first)
+                no_paren(start, word, condition, first, condition)
             }));
         }
     }
@@ -99,7 +99,7 @@ fn a_condition_with_the_words_for_operators_is_one_error_that_writes_the_operato
         for (written, condition, first) in rows {
             let right = format!("({condition})");
             wrong.extend(differs((entry, text), written, &right, |start| {
-                no_paren(start, word, condition, first)
+                no_paren(start, word, written, first, condition)
             }));
         }
     }
@@ -251,9 +251,9 @@ fn a_condition_whose_block_is_indented_below_a_colon_is_one_error() {
         Entry::Body,
         input,
         &[
-            no_paren(start("if a:"), "if", "a", "a"),
-            no_paren(start("if a < 3"), "if", "a < 3", "a"),
-            no_paren(start("while b"), "while", "b", "b"),
+            no_paren(start("if a:"), "if", "a", "a", "a"),
+            no_paren(start("if a < 3"), "if", "a < 3", "a", "a < 3"),
+            no_paren(start("while b"), "while", "b", "b", "b"),
         ],
     );
     assert_eq!(checked.root().children().count(), 4);
@@ -268,8 +268,8 @@ fn the_trees_of_a_match_without_its_parentheses() {
         Entry::Body,
         input,
         &[
-            no_paren(start("match a {"), "match", "a", "a"),
-            no_paren(start("match a.b"), "match", "a.b", "a"),
+            no_paren(start("match a {"), "match", "a", "a", "a"),
+            no_paren(start("match a.b"), "match", "a.b", "a", "a.b"),
         ],
     );
     assert_eq!(checked.root().children().count(), 3);

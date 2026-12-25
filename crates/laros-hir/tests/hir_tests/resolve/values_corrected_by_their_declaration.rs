@@ -9,7 +9,7 @@ use laros_syntax::parse_file;
 
 use super::whole_file::{Found, resolve_whole_file};
 use super::{full, named_resolutions, resolve_first_item};
-use crate::fp;
+use crate::{fp, shown_codes};
 
 const NAMES: [&str; 2] = ["undefined", "nil"];
 
@@ -24,7 +24,7 @@ fn resolved(src: &str) -> Resolved {
         .map(|(code, _, message, fix, _)| (code, message, fix))
         .collect();
     Resolved {
-        syntax: parsed.errors().iter().map(|error| error.code).collect(),
+        syntax: shown_codes(&parsed),
         dump: body.dump(),
         names: named_resolutions(&body, &res),
         errors,
@@ -86,7 +86,7 @@ fn a_value_that_its_declarations_error_writes_as_null_is_missing() {
 fn dumps(src: &str, code: Code) -> [String; 2] {
     let file = fp("lib/a.lr");
     let parsed = parse_file(&file, src);
-    let codes: Vec<Code> = parsed.errors().iter().map(|error| error.code).collect();
+    let codes = shown_codes(&parsed);
     assert_eq!(codes, [code], "{src}");
     let (tree, map) = lower_item_tree(&file, &parsed.syntax());
     let decl = map.item_ptr(&tree.items[0].key).expect("a declaration");

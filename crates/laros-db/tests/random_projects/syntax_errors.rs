@@ -21,7 +21,7 @@ fn syntax_errors(path: &FilePath, text: &str) -> Vec<Diagnostic> {
 }
 
 /// Every syntax error of the file at `path` is in `list`, the file's diagnostics, as often as the
-/// parser found it.
+/// parser found it. A later stage may find that one [repeats](Diagnostic::repeats) its own.
 pub(crate) fn check_in_file_list(
     path: &FilePath,
     text: &str,
@@ -29,7 +29,15 @@ pub(crate) fn check_in_file_list(
 ) -> Result<(), Failure> {
     let mut left = list.to_vec();
     for error in syntax_errors(path, text) {
-        let Some(at) = left.iter().position(|diagnostic| *diagnostic == error) else {
+        let is_same = |diagnostic: &Diagnostic| {
+            let repeats = diagnostic.repeats;
+            *diagnostic
+                == Diagnostic {
+                    repeats,
+                    ..error.clone()
+                }
+        };
+        let Some(at) = left.iter().position(is_same) else {
             return Err(Failure::new(
                 PROPERTY,
                 format!("{:?} isn't among its file's diagnostics", error.code),
@@ -39,6 +47,22 @@ pub(crate) fn check_in_file_list(
         left.swap_remove(at);
     }
     Ok(())
+}
+
+/// Of the errors `found` in the file at `path`, people see at least one: they're the `shown` ones.
+pub(crate) fn check_one_is_shown(
+    path: &FilePath,
+    found: &[Diagnostic],
+    shown: &[Diagnostic],
+) -> Result<(), Failure> {
+    if found.is_empty() == shown.is_empty() {
+        return Ok(());
+    }
+    Err(Failure::new(
+        "a file with an error shows one",
+        format!("{} found, {} shown", found.len(), shown.len()),
+        format!("{path}: {found:?}"),
+    ))
 }
 
 /// `placed`, the project's list as `command` prints it, has an error in the file at `path` when

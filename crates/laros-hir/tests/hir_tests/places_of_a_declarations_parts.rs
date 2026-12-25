@@ -9,7 +9,7 @@ use laros_diagnostics::{Code, ItemPart};
 use laros_hir::lower_item_tree;
 use laros_syntax::parse_file;
 
-use crate::fp;
+use crate::{fp, shown_codes};
 
 /// More than any list written below has.
 const MOST: u32 = 7;
@@ -70,7 +70,7 @@ fn found(
     codes: &[Code],
 ) -> (BTreeMap<ItemPart, Range<usize>>, Range<usize>) {
     let parsed = parse_file(&fp(path), src);
-    let errors: Vec<Code> = parsed.errors().iter().map(|error| error.code).collect();
+    let errors = shown_codes(&parsed);
     assert_eq!(errors, codes, "{src}");
     assert_eq!(parsed.syntax().text(), src);
     let (tree, map) = lower_item_tree(&fp(path), &parsed.syntax());
@@ -318,7 +318,7 @@ fn every_part_of_a_declaration_is_where_it_was_written() {
 fn a_part_without_its_name_and_a_lost_parameter_are_counted_and_have_no_place() {
     for (src, codes, expected) in [
         (
-            "function void go({ id }: Props, number n, [y], string s = \"a\", ...rest) { }\n",
+            "function void go({ id }: Props, number n,\n  [y], string s = \"a\",\n  ...rest) { }\n",
             vec![Code::S108, Code::S108, Code::S068],
             vec![
                 (ItemPart::Name, "go"),
@@ -327,7 +327,7 @@ fn a_part_without_its_name_and_a_lost_parameter_are_counted_and_have_no_place() 
             ],
         ),
         (
-            "function void go(, number n, , string s) { }\n",
+            "function void go(, number n,\n  , string s) { }\n",
             vec![Code::S020, Code::S020],
             vec![
                 (ItemPart::Name, "go"),
@@ -336,7 +336,7 @@ fn a_part_without_its_name_and_a_lost_parameter_are_counted_and_have_no_place() 
             ],
         ),
         (
-            "union U = A({ x }, number a, [y], string b) | B\n",
+            "union U = A({ x }, number a,\n  [y], string b) | B\n",
             vec![Code::S108, Code::S108],
             vec![
                 (ItemPart::Name, "U"),

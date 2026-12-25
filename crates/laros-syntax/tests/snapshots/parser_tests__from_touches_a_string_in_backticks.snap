@@ -2,11 +2,12 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (34 bytes, trailing-lf) ===
+=== SOURCE (54 bytes, trailing-lf) ===
 import b from`./b`
+import c from `./c`
 string a = "x"
 === OUTPUT ===
-SOURCE_FILE@0..34
+SOURCE_FILE@0..54
   IMPORT_DECL@0..18
     KW_IMPORT@0..6 "import"
     WHITESPACE@6..7 " "
@@ -18,23 +19,35 @@ SOURCE_FILE@0..34
     STRING_EXPR@13..18
       BAD_STRING@13..18 "`./b`"
   NEWLINE@18..19 "\n"
-  VALUE_DECL@19..33
-    NAME_TYPE@19..25
-      KW_STRING@19..25 "string"
+  IMPORT_DECL@19..38
+    KW_IMPORT@19..25 "import"
     WHITESPACE@25..26 " "
-    NAME_DEF@26..27
-      NAME@26..27 "a"
+    IMPORT_SPEC@26..27
+      NAME_DEF@26..27
+        NAME@26..27 "c"
     WHITESPACE@27..28 " "
-    EQ@28..29 "="
-    WHITESPACE@29..30 " "
-    STRING_EXPR@30..33
-      STRING_OPEN@30..31 "\""
-      STRING_TEXT@31..32 "x"
-      STRING_CLOSE@32..33 "\""
-  NEWLINE@33..34 "\n"
+    NAME@28..32 "from"
+    WHITESPACE@32..33 " "
+    STRING_EXPR@33..38
+      BAD_STRING@33..38 "`./c`"
+  NEWLINE@38..39 "\n"
+  VALUE_DECL@39..53
+    NAME_TYPE@39..45
+      KW_STRING@39..45 "string"
+    WHITESPACE@45..46 " "
+    NAME_DEF@46..47
+      NAME@46..47 "a"
+    WHITESPACE@47..48 " "
+    EQ@48..49 "="
+    WHITESPACE@49..50 " "
+    STRING_EXPR@50..53
+      STRING_OPEN@50..51 "\""
+      STRING_TEXT@51..52 "x"
+      STRING_CLOSE@52..53 "\""
+  NEWLINE@53..54 "\n"
 === DIAGNOSTICS ===
 S020@9..18 "from`./b`": expected `from`, found `from`./b``
     fix: Put a space after `from`: a name that touches a string tags it.
-S006@13..18 "`./b`": strings use double quotes, and `./b` uses backticks
-    fix: Write "./b". laros fix writes it.
-    safe: "\"./b\""
+S006@33..38 "`./c`": strings use double quotes, and `./c` uses backticks
+    fix: Write "./c". laros fix writes it.
+    safe: "\"./c\""

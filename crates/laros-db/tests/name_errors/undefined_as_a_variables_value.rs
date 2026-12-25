@@ -65,11 +65,11 @@ fn an_undefined_that_another_errors_advice_writes_as_null_adds_no_error() {
                 ),
             ),
             (
-                "«const c = (a = §) =>» { return a }",
+                "«const» c = (a = §) => { return a }",
                 kept("function …? c(…? a = null)"),
             ),
             (
-                "«const c = (number n, a: string? = §) =>» { return a }",
+                "«const» c = (number n, a: string? = §) => { return a }",
                 kept("function string? c(number n, string? a = null)"),
             ),
         ] {

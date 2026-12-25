@@ -84,6 +84,13 @@ impl Errors<'_> {
         self.list.push(Diagnostic::new(code, anchor, args));
     }
 
+    /// Marks the error pushed last as one that [repeats](Diagnostic::repeats) another.
+    fn repeat_last(&mut self) {
+        if let Some(last) = self.list.last_mut() {
+            last.repeats = true;
+        }
+    }
+
     /// An error at the first word of `block`, a `head` or a `style`, about its place. One that's
     /// spelled wrong has its error there, and its place shows once it's spelled right.
     fn push_at_word(&mut self, code: Code, block: &SyntaxNode, args: impl Into<Box<[Arg]>>) {

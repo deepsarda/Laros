@@ -32,5 +32,5 @@ SOURCE_FILE@0..36
                 STRING_OPEN@33..34 "\""
                 DOLLAR_L_BRACE@34..36 "${"
 === DIAGNOSTICS ===
-S046@34..36 "${": this `${` isn't closed on its line
-    fix: Put the expression on one line, or compute it into a constant first.
+S007@33..34 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.

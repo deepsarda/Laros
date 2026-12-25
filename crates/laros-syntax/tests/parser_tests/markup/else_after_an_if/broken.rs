@@ -5,6 +5,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use crate::recovery::behind_the_token_before;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The `else` of `input` with no braces after it. `quoted` is what the message quotes: the text
@@ -120,8 +121,8 @@ fn an_else_after_a_header_with_no_closing_parenthesis_continues_the_if() {
         input,
         &[diag(
             Code::S020,
-            at(input, "{", 0),
-            "{",
+            behind_the_token_before(input, "{", 0),
+            "",
             "expected `)`, found `{`",
             "Add `)` here.",
         )],
@@ -154,8 +155,8 @@ fn an_else_after_a_header_with_no_condition_continues_the_if() {
         input,
         &[diag(
             Code::S066,
-            at(input, ")", 0),
-            ")",
+            behind_the_token_before(input, ")", 0),
+            "",
             "a value is missing: `@if` tests a condition, and there's none here",
             "Write the condition between the parentheses, like `@if (done)`.",
         )],

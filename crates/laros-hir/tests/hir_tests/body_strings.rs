@@ -10,7 +10,7 @@ use laros_hir::{
 };
 use laros_syntax::parse_file;
 
-use crate::{fp, render_diag_fix, render_diag_message, syntax_range};
+use crate::{fp, render_diag_fix, render_diag_message, shown_codes, shown_errors, syntax_range};
 
 #[test]
 fn multiline_strings_escapes_blank_lines_trailing_spaces_crlf_interp_and_errors() {
@@ -144,8 +144,7 @@ fn multiline_strings_escapes_blank_lines_trailing_spaces_crlf_interp_and_errors(
     // its own.
     let opening = laros_base::TextRange::new(11.into(), 14.into());
     assert_eq!(&unclosed_eof[opening], "\"\"\"");
-    let eof_errors: Vec<_> = p_eof
-        .errors()
+    let eof_errors: Vec<_> = shown_errors(&p_eof)
         .iter()
         .map(|e| (e.code, syntax_range(e), e.args.to_vec()))
         .collect();
@@ -238,10 +237,7 @@ fn an_escaped_at_sign_in_markup_and_the_whitespace_of_code_in_a_nested_pre() {
 fn bad_single_and_backtick_strings_preserve_decoded_text_with_s006() {
     let src = "function void badStrs() {\n  string a = 'hello'\n  string b = `world`\n}\n";
     let p = parse_file(&fp("lib/bad-str.lr"), src);
-    assert_eq!(
-        p.errors().iter().map(|e| e.code).collect::<Vec<_>>(),
-        vec![Code::S006, Code::S006]
-    );
+    assert_eq!(shown_codes(&p), vec![Code::S006, Code::S006]);
     let (tree, smap) = lower_item_tree(&fp("lib/bad-str.lr"), &p.syntax());
     let decl = smap
         .item_ptr(&tree.items[0].key)

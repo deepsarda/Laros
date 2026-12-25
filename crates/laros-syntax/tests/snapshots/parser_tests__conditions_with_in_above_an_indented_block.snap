@@ -135,9 +135,9 @@ SOURCE_FILE@0..91
         R_PAREN@89..90 ")"
   NEWLINE@90..91 "\n"
 === DIAGNOSTICS ===
-S020@3..4 "a": expected `(`, found `a`
+S020@3..10 "a in xs": expected `(`, found `a`
     fix: Write `if (xs.has(a)) { … }` instead. In a text, write xs.includes(a).
 S159@18..22 "elif": Laros has no `elif`
     fix: Write `else if (!"yz".includes(b) && c) { … }` instead.
-S020@68..69 "a": expected `(`, found `a`
+S020@68..79 "a in [1, 2]": expected `(`, found `a`
     fix: Write `while ([1, 2].has(a)) { … }` instead.

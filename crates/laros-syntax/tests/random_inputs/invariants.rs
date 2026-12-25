@@ -4,7 +4,7 @@
 use std::ops::Range;
 
 use laros_base::{FilePath, TextRange, TextSize};
-use laros_diagnostics::{Anchor, Code, Diagnostic};
+use laros_diagnostics::{Anchor, Code, Diagnostic, LineMap, one_per_line};
 use laros_syntax::{
     Mode, Parse, SyntaxKind, SyntaxNode, lex, parse_body_snippet, parse_config_snippet,
     parse_content_snippet, parse_file, parse_match_arms_snippet, validate,
@@ -58,6 +58,12 @@ pub(crate) fn errors_of(entry: &str, text: &str) -> (Parse, Vec<Diagnostic>) {
     let mut errors = parsed.errors().to_vec();
     errors.extend(validate(&file, &parsed.syntax()));
     (parsed, errors)
+}
+
+/// The errors of `text` that people see, of all that were `found` in it.
+pub(crate) fn shown(found: &[Diagnostic], text: &str) -> Vec<Diagnostic> {
+    let range = |error: &Diagnostic| error.anchor.direct_range();
+    one_per_line(found.to_vec(), range, &LineMap::new(text))
 }
 
 /// The code, the message and the range of every one of [`errors_of`] `text`.
@@ -120,6 +126,7 @@ pub(crate) fn check_parse(entry: &str, text: &str) -> Result<(), Failure> {
         check_attribute_advice(error, &fix)?;
     }
     check_not_silent(entry, &root, &errors)?;
+    check_shown(&errors, text)?;
 
     let again = parse(entry, &file, text);
     if again != parsed || validate(&file, &again.syntax()) != errors[parsed.errors().len()..] {
@@ -134,6 +141,40 @@ pub(crate) fn check_parse(entry: &str, text: &str) -> Result<(), Failure> {
         ));
     }
     Ok(())
+}
+
+/// Of all that was `found` in `text`, people see something, and each line that has an error of its own
+/// shows one: one that repeats no other, and stands in the text of none. No line shows two.
+fn check_shown(found: &[Diagnostic], text: &str) -> Result<(), Failure> {
+    let range = |error: &Diagnostic| error.anchor.direct_range();
+    let lines = LineMap::new(text);
+    let line = |error: &Diagnostic| range(error).map(|at| lines.to_code_point_1based(at.start()).0);
+    let shown: Vec<_> = shown(found, text).iter().map(line).collect();
+    if !shown.is_sorted_by(|above, below| above < below) {
+        return Err(Failure::new(
+            "a line shows one error, and they stand in the order of their lines",
+            format!("errors on the lines {shown:?}"),
+            format!("{found:?}"),
+        ));
+    }
+    let is_in_another = |error: &Diagnostic| {
+        found.iter().any(|other| {
+            let (Some(at), Some(around)) = (range(error), range(other)) else {
+                return false;
+            };
+            !other.repeats && at != around && around.contains_range(at)
+        })
+    };
+    let lost = found.iter().find(|error| {
+        shown.is_empty() || !(error.repeats || shown.contains(&line(error)) || is_in_another(error))
+    });
+    lost.map_or(Ok(()), |error| {
+        Err(Failure::new(
+            "each line with a mistake shows one",
+            format!("{:?} is lost", error.code),
+            format!("{error:?}, of {found:?}"),
+        ))
+    })
 }
 
 /// The tokens cover the input end to end, in order, and no node but the root starts or ends

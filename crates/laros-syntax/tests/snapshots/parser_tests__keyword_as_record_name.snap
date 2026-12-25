@@ -2,29 +2,31 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (29 bytes, trailing-lf) ===
-record true { number false }
+=== SOURCE (31 bytes, trailing-lf) ===
+record true {
+  number false }
 === OUTPUT ===
-SOURCE_FILE@0..29
-  RECORD_DECL@0..28
+SOURCE_FILE@0..31
+  RECORD_DECL@0..30
     NAME@0..6 "record"
     WHITESPACE@6..7 " "
     ERROR@7..11
       KW_TRUE@7..11 "true"
     WHITESPACE@11..12 " "
     L_BRACE@12..13 "{"
-    WHITESPACE@13..14 " "
-    FIELD_DECL@14..26
-      NAME_TYPE@14..20
-        KW_NUMBER@14..20 "number"
-      WHITESPACE@20..21 " "
-      ERROR@21..26
-        KW_FALSE@21..26 "false"
-    WHITESPACE@26..27 " "
-    R_BRACE@27..28 "}"
-  NEWLINE@28..29 "\n"
+    NEWLINE@13..14 "\n"
+    WHITESPACE@14..16 "  "
+    FIELD_DECL@16..28
+      NAME_TYPE@16..22
+        KW_NUMBER@16..22 "number"
+      WHITESPACE@22..23 " "
+      ERROR@23..28
+        KW_FALSE@23..28 "false"
+    WHITESPACE@28..29 " "
+    R_BRACE@29..30 "}"
+  NEWLINE@30..31 "\n"
 === DIAGNOSTICS ===
 S095@7..11 "true": `true` is a keyword of the language, so it can't be a name
     fix: Choose another name.
-S095@21..26 "false": `false` is a keyword of the language, so it can't be a name
+S095@23..28 "false": `false` is a keyword of the language, so it can't be a name
     fix: Choose another name.

@@ -2,54 +2,57 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (35 bytes, no-trailing-lf) ===
-<p>@else { <i>@else { x }</i> }</p>
+=== SOURCE (37 bytes, no-trailing-lf) ===
+<p>@else {
+  <i>@else { x }</i>
+}</p>
 === OUTPUT ===
-SOURCE_FILE@0..35
-  ELEMENT@0..35
+SOURCE_FILE@0..37
+  ELEMENT@0..37
     START_TAG@0..3
       LT@0..1 "<"
       TAG_NAME@1..2 "p"
       GT@2..3 ">"
-    CONTENT@3..31
-      ERROR@3..31
+    CONTENT@3..33
+      ERROR@3..33
         AT@3..4 "@"
         KW_ELSE@4..8 "else"
         WHITESPACE@8..9 " "
-        BLOCK@9..31
+        BLOCK@9..33
           L_BRACE@9..10 "{"
-          WHITESPACE@10..11 " "
-          EXPR_STMT@11..29
-            ELEMENT@11..29
-              START_TAG@11..14
-                LT@11..12 "<"
-                TAG_NAME@12..13 "i"
-                GT@13..14 ">"
-              CONTENT@14..25
-                ERROR@14..25
-                  AT@14..15 "@"
-                  KW_ELSE@15..19 "else"
-                  WHITESPACE@19..20 " "
-                  BLOCK@20..25
-                    L_BRACE@20..21 "{"
-                    WHITESPACE@21..22 " "
-                    EXPR_STMT@22..23
-                      PATH_EXPR@22..23
-                        NAME@22..23 "x"
+          NEWLINE@10..11 "\n"
+          WHITESPACE@11..13 "  "
+          EXPR_STMT@13..31
+            ELEMENT@13..31
+              START_TAG@13..16
+                LT@13..14 "<"
+                TAG_NAME@14..15 "i"
+                GT@15..16 ">"
+              CONTENT@16..27
+                ERROR@16..27
+                  AT@16..17 "@"
+                  KW_ELSE@17..21 "else"
+                  WHITESPACE@21..22 " "
+                  BLOCK@22..27
+                    L_BRACE@22..23 "{"
                     WHITESPACE@23..24 " "
-                    R_BRACE@24..25 "}"
-              END_TAG@25..29
-                LT_SLASH@25..27 "</"
-                TAG_NAME@27..28 "i"
-                GT@28..29 ">"
-          WHITESPACE@29..30 " "
-          R_BRACE@30..31 "}"
-    END_TAG@31..35
-      LT_SLASH@31..33 "</"
-      TAG_NAME@33..34 "p"
-      GT@34..35 ">"
+                    EXPR_STMT@24..25
+                      PATH_EXPR@24..25
+                        NAME@24..25 "x"
+                    WHITESPACE@25..26 " "
+                    R_BRACE@26..27 "}"
+              END_TAG@27..31
+                LT_SLASH@27..29 "</"
+                TAG_NAME@29..30 "i"
+                GT@30..31 ">"
+          NEWLINE@31..32 "\n"
+          R_BRACE@32..33 "}"
+    END_TAG@33..37
+      LT_SLASH@33..35 "</"
+      TAG_NAME@35..36 "p"
+      GT@36..37 ">"
 === DIAGNOSTICS ===
 S026@3..8 "@else": this @else doesn't follow an @if block, so there's nothing for it to continue
     fix: Write `else` after the closing } of an @if, with no text between them. To show the text "@else", write `\@else`.
-S026@14..19 "@else": this @else doesn't follow an @if block, so there's nothing for it to continue
+S026@16..21 "@else": this @else doesn't follow an @if block, so there's nothing for it to continue
     fix: Write `else` after the closing } of an @if, with no text between them. To show the text "@else", write `\@else`.

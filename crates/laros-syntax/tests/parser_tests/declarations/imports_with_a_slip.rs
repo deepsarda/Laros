@@ -5,7 +5,7 @@
 
 use laros_diagnostics::Code;
 
-use super::{missing, missing_at_the_end};
+use super::{missing, missing_at_the_end, missing_before};
 use crate::reads_as::{assert_goes_on, assert_reads_as};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
@@ -24,7 +24,7 @@ fn a_missing_brace_is_one_error_and_the_names_and_the_path_stay() {
         )
     }
     fn never_opened(input: &str) -> Diag {
-        missing(input, "`{`", "a", 0)
+        missing_before(input, "`{`", "a", 0)
     }
     for (broken, meant, error) in [
         (
@@ -54,25 +54,23 @@ fn a_missing_brace_is_one_error_and_the_names_and_the_path_stay() {
     }
 }
 
-/// `type` is a word TypeScript writes there, and the `{` left out after it is a second mistake.
+/// `type` is a word TypeScript writes there, and the `{` left out after it is a second mistake, which
+/// has the error of the test above. A line shows the earliest (docs/errors.md → One error for a line).
 #[test]
-fn an_import_of_types_with_no_brace_is_two_errors_and_the_names_stay() {
+fn an_import_of_types_with_no_brace_is_the_error_of_its_type_and_the_names_stay() {
     let input = format!("import type A, B }} from \"./a\"\n{BELOW}");
     assert_reads_as(
         Entry::File,
         &input,
         &format!("import {{ A, B }} from \"./a\"\n{BELOW}"),
         &["type"],
-        &[
-            diag(
-                Code::S156,
-                at(&input, "import type", 0),
-                "import type",
-                "Laros has no `import type`",
-                "Write `import` alone, like import A from \"…\".",
-            ),
-            missing(&input, "`{`", "A", 0),
-        ],
+        &[diag(
+            Code::S156,
+            at(&input, "import type", 0),
+            "import type",
+            "Laros has no `import type`",
+            "Write `import` alone, like import A from \"…\".",
+        )],
     );
 }
 
@@ -114,7 +112,7 @@ fn a_name_in_quotes_or_parentheses_is_one_error_and_the_other_names_stay() {
         Entry::File,
         input,
         &[
-            missing(input, "`as`", ",", 0),
+            missing_before(input, "`as`", ",", 0),
             missing(input, "an imported name", "(", 0),
         ],
     );
@@ -127,12 +125,20 @@ fn a_path_with_no_quotes_is_one_error_and_the_names_stay() {
         "import b from ./b\n",
         "record R { string s }\n",
     );
-    let path = |nth| missing(input, "a module path string", ".", nth);
+    let path = |written: &str| {
+        diag(
+            Code::S020,
+            at(input, written, 0),
+            written,
+            &format!("expected a module path string, found `{written}`"),
+            &format!("Write `\"{written}\"` instead."),
+        )
+    };
     assert_parse(
         "import_paths_with_no_quotes",
         Entry::File,
         input,
-        &[path(0), path(2 - 1)],
+        &[path("./a"), path("./b")],
     );
 }
 
@@ -149,24 +155,24 @@ fn a_whole_module_imported_with_no_as_is_one_error_and_the_line_ends_the_import(
         Entry::File,
         input,
         &[
-            missing(input, "`as`", "from", 0),
-            missing(input, "`as`", "form", 0),
+            missing_before(input, "`as`", "from", 0),
+            missing_before(input, "`as`", "form", 0),
         ],
     );
 }
 
-/// Each of the two is an import of its own, with the one word it lacks, so the line they share is
-/// no third error.
+/// Each of the two is an import of its own, with the one word it lacks. The first one's path and the second
+/// `import` share a line, which is a third mistake, but each line shows its first.
 #[test]
-fn two_imports_on_a_line_with_no_from_are_one_error_each() {
-    let input = "import { a } \"./a\" import { b } \"./b\"\nrecord R { string s }\n";
+fn two_imports_with_no_from_and_no_line_break_between_them_are_one_error_each() {
+    let input = "import { a } \"./a\" import {\n  b\n} \"./b\"\nrecord R { string s }\n";
     assert_parse(
         "two_imports_on_a_line_with_no_from",
         Entry::File,
         input,
         &[
-            missing(input, "`from`", "\"", 0),
-            missing(input, "`from`", "\"", 2),
+            missing_before(input, "`from`", "\"", 0),
+            missing_before(input, "`from`", "\"", 2),
         ],
     );
 }
@@ -180,7 +186,7 @@ fn a_declarations_word_below_import_is_its_name_only_where_no_declaration_starts
         "import_above_a_test",
         Entry::File,
         input,
-        &[missing(input, "an imported name", "test", 0)],
+        &[missing_before(input, "an imported name", "test", 0)],
     );
     assert_goes_on(Entry::File, "import", "page from \"./a\"");
 

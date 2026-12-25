@@ -16,7 +16,7 @@ use laros_hir::{
 };
 use laros_syntax::parse_file;
 
-use crate::{fp, syntax_range};
+use crate::{fp, shown_errors, syntax_range};
 
 const HELPERS: &str = "function string helper() { return \"\" }\n";
 
@@ -41,8 +41,7 @@ fn import_and_scope(import_line: &str) -> Imported {
     let path = fp("routes/page.lr");
     let src = format!("{import_line}\npage P() {{ <p>a</p> }}\n");
     let parsed = parse_file(&path, &src);
-    let errors = parsed
-        .errors()
+    let errors = shown_errors(&parsed)
         .iter()
         .map(|e| {
             let range = syntax_range(e);

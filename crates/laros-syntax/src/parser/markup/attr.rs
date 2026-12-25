@@ -1,7 +1,7 @@
 //! An attribute of a start tag: `name="text"`, `name=@{expr}`, a bare `name`, and a value written
 //! any other way, which is refused as one (Language specification → Markup → Attributes).
 
-use laros_diagnostics::{Arg, Code};
+use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::lexer::{CommentEnd, Mode, quoted_word_end, range_usize, refused_comment_end};
@@ -55,7 +55,7 @@ fn parse_attr_value(p: &mut Parser<'_>, tag: &str, name: &str) -> AttrEnd {
         p.bump_blanks_to(start);
         return parse_refused_value(p, tag, name);
     }
-    let missing_at = match p.current() {
+    match p.current() {
         SyntaxKind::STRING_OPEN => return parse_quoted_value(p, name),
         SyntaxKind::AT_BRACE => {
             let val = p.start();
@@ -68,18 +68,17 @@ fn parse_attr_value(p: &mut Parser<'_>, tag: &str, name: &str) -> AttrEnd {
                 HoleEnd::CutAtLine | HoleEnd::Open => AttrEnd::CutAtLine,
             };
         }
-        // At its line's end, the error stands right after the `=`, never at whatever starts the
-        // next line (Compiler → 10. The front end → The parser → Recovery, rule 3).
+        // What starts the next line is none of its (Compiler → 10. The front end → The parser →
+        // Recovery, rule 3).
         _ if p.current_break_before() || p.at(SyntaxKind::EOF) => {
-            range_usize(p.offset(), p.offset())
+            p.error_missing_above("=", NoteId::MissingValue);
         }
         SyntaxKind::SLASH_GT if at_root_path(p, tag) => return parse_refused_value(p, tag, name),
         SyntaxKind::GT | SyntaxKind::SLASH_GT | SyntaxKind::LT | SyntaxKind::LT_SLASH => {
-            p.current_range()
+            p.error_missing("=", NoteId::MissingValue);
         }
         _ => return parse_refused_value(p, tag, name),
-    };
-    p.error_missing_value(missing_at, "=");
+    }
     AttrEnd::Missing
 }
 

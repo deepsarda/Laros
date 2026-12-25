@@ -114,26 +114,32 @@ fn the_trees_of_declarations_in_conditions() {
     );
 }
 
-/// `**` in the value is a mistake of its own.
+/// `**` in the value is a mistake of its own, and so is the `let`. The error over the declaration stands
+/// for both until that's moved.
 #[test]
-fn a_mistake_in_the_value_of_a_declaration_in_a_condition_is_still_an_error() {
+fn a_mistake_in_the_value_of_a_declaration_in_a_condition_is_found_inside_its_error() {
     let input = "if (let a = f(b ** 2)) { d() }\nz = 1\n";
     let text = "let a = f(b ** 2)";
-    assert_parse(
-        "a_mistake_in_a_declaration_in_a_condition",
-        Entry::Body,
-        input,
-        &[
-            no_declaration(at(input, text, 0).start, text, "a"),
-            diag(
-                Code::S056,
-                at(input, "**", 0),
-                "**",
-                "`**` is JavaScript's, and Laros has no exponent operator",
-                "Write math.pow(b, 2).",
-            ),
-        ],
-    );
+    let found = [
+        diag(
+            Code::S156,
+            at(input, "let", 0),
+            "let",
+            "Laros has no `let`",
+            "Write a type, like mut … a.",
+        ),
+        no_declaration(at(input, text, 0).start, text, "a"),
+        diag(
+            Code::S056,
+            at(input, "**", 0),
+            "**",
+            "`**` is JavaScript's, and Laros has no exponent operator",
+            "Write math.pow(b, 2).",
+        ),
+    ];
+    let name = "a_mistake_in_a_declaration_in_a_condition";
+    let checked = assert_parse(name, Entry::Body, input, &found[1..2]);
+    assert_eq!(checked.found, found);
 }
 
 /// None of these declares anything: `let`, `const` and `var` are names like any other.

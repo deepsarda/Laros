@@ -125,25 +125,13 @@ SOURCE_FILE@0..146
 === DIAGNOSTICS ===
 S156@0..5 "const": Laros has no `const`
     fix: Write a type, like number maxSize = 3.
-S106@6..14 "MAX_SIZE": constant names start with a lowercase letter
-    fix: Rename `MAX_SIZE` to `maxSize`.
 S156@19..22 "let": Laros has no `let`
     fix: Write a type, like number limit = 4.
-S106@23..28 "Limit": constant names start with a lowercase letter
-    fix: Rename `Limit` to `limit`.
 S156@33..36 "var": Laros has no `var`
     fix: Write a type, like number total = 5.
-S106@37..42 "Total": constant names start with a lowercase letter
-    fix: Rename `Total` to `total`.
 S156@54..59 "const": Laros has no `const`
     fix: Write a type, like string apiKey = "a".
-S106@60..67 "API_KEY": constant names start with a lowercase letter
-    fix: Rename `API_KEY` to `apiKey`.
 S156@96..101 "const": Laros has no `const`
     fix: Write a type, like number inner = 3.
-S106@102..107 "Inner": constant names start with a lowercase letter
-    fix: Rename `Inner` to `inner`.
 S156@114..117 "let": Laros has no `let`
     fix: Write a type, like mut number other = 4.
-S106@118..123 "Other": constant names start with a lowercase letter
-    fix: Rename `Other` to `other`.

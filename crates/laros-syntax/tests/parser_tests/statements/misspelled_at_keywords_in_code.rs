@@ -88,8 +88,8 @@ fn a_word_with_an_at_that_is_as_near_to_catch_is_told_no_match() {
         let input = format!("{word} (a) {{ b() }}\nz = 1\n");
         let expected = [diag(
             Code::S020,
-            at(&input, "{", 0),
-            "{",
+            at(&input, " {", 0).start..at(&input, " {", 0).start,
+            "",
             "expected a type, found `{`",
             "Add a type here.",
         )];

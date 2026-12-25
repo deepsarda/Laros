@@ -2,12 +2,13 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (29 bytes, trailing-lf) ===
-let a = "x
+=== SOURCE (31 bytes, trailing-lf) ===
+let a =
+  "x
 string? ok = null
 === OUTPUT ===
-SOURCE_FILE@0..29
-  VALUE_DECL@0..10
+SOURCE_FILE@0..31
+  VALUE_DECL@0..12
     ERROR@0..3
       NAME@0..3 "let"
     WHITESPACE@3..4 " "
@@ -15,27 +16,28 @@ SOURCE_FILE@0..29
       NAME@4..5 "a"
     WHITESPACE@5..6 " "
     EQ@6..7 "="
-    WHITESPACE@7..8 " "
-    STRING_EXPR@8..10
-      STRING_OPEN@8..9 "\""
-      STRING_TEXT@9..10 "x"
-  NEWLINE@10..11 "\n"
-  VALUE_DECL@11..28
-    NULLABLE_TYPE@11..18
-      NAME_TYPE@11..17
-        KW_STRING@11..17 "string"
-      QUESTION@17..18 "?"
-    WHITESPACE@18..19 " "
-    NAME_DEF@19..21
-      NAME@19..21 "ok"
-    WHITESPACE@21..22 " "
-    EQ@22..23 "="
+    NEWLINE@7..8 "\n"
+    WHITESPACE@8..10 "  "
+    STRING_EXPR@10..12
+      STRING_OPEN@10..11 "\""
+      STRING_TEXT@11..12 "x"
+  NEWLINE@12..13 "\n"
+  VALUE_DECL@13..30
+    NULLABLE_TYPE@13..20
+      NAME_TYPE@13..19
+        KW_STRING@13..19 "string"
+      QUESTION@19..20 "?"
+    WHITESPACE@20..21 " "
+    NAME_DEF@21..23
+      NAME@21..23 "ok"
     WHITESPACE@23..24 " "
-    NULL_EXPR@24..28
-      KW_NULL@24..28 "null"
-  NEWLINE@28..29 "\n"
+    EQ@24..25 "="
+    WHITESPACE@25..26 " "
+    NULL_EXPR@26..30
+      KW_NULL@26..30 "null"
+  NEWLINE@30..31 "\n"
 === DIAGNOSTICS ===
 S156@0..3 "let": Laros has no `let`
     fix: Write a type, like string a.
-S007@8..9 "\"": this string isn't closed before the end of its line
+S007@10..11 "\"": this string isn't closed before the end of its line
     fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.

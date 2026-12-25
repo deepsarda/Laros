@@ -12,6 +12,7 @@ use laros_diagnostics::Code;
 use laros_syntax::{SyntaxElement, SyntaxKind, SyntaxNode};
 
 use crate::around::assert_none;
+use crate::recovery::{mistakes, one_for_each_line};
 use crate::{Diag, Entry, check, diag};
 
 mod attribute_values;
@@ -110,8 +111,9 @@ const fn behind(keyword: &'static str, marked: &'static str, right: &'static str
     }
 }
 
-/// Asserts that each of `rows` has exactly its errors in each place, that the page around it is read
-/// as it is around the right text, and that this one has no error.
+/// Asserts that exactly the mistakes of each of `rows` are found in each place, that each line shows the
+/// first of its own, that the page around it is read as it is around the right text, and that this one
+/// has no error.
 #[track_caller]
 fn assert_in_every_place(rows: &[Row]) {
     let mut wrong = Vec::new();
@@ -151,7 +153,9 @@ impl Row {
         let meant = check(entry, &page.replace('§', self.right));
         let same = around(&checked.root(), &(start..start + text.len()))
             == around(&meant.root(), &(start..start + self.right.len()));
-        if checked.diags == expected && meant.diags.is_empty() && same {
+        let shown = one_for_each_line(&input, expected.clone());
+        let are_right = mistakes(&checked) == expected && checked.diags == shown;
+        if are_right && meant.diags.is_empty() && same {
             return None;
         }
         let tree = if same {
@@ -160,8 +164,12 @@ impl Row {
             "\n  another tree around it"
         };
         Some(format!(
-            "{input:?}{tree}\n  {:?}\n  not {expected:?}\n  and with {:?} instead: {:?}",
-            checked.diags, self.right, meant.diags
+            "{input:?}{tree}\n  found {:?}\n  not {expected:?}\n  shown {:?}\n  and with {:?} instead: \
+             {:?}",
+            mistakes(&checked),
+            checked.diags,
+            self.right,
+            meant.diags
         ))
     }
 

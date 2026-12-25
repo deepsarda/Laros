@@ -7,7 +7,7 @@ use laros_diagnostics::{Arg, Code};
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
-use crate::parser::cursor::{Ctx, SwallowedElse};
+use crate::parser::cursor::SwallowedElse;
 use crate::parser::stmt::bodies::Bodies;
 use crate::parser::stmt::missing_if::WithoutIf;
 use crate::parser::stmt::past_parens::are_around_a_part;
@@ -68,8 +68,12 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
         if std::mem::take(&mut header_swallowed) {
             bodies.parse(p);
         } else {
-            let ctx = eat_stray_at_before_header(p);
-            let header = p.with_ctx(ctx, parse_if_header);
+            let is_said = eat_stray_at_before_header(p);
+            let from = p.checkpoint();
+            let header = parse_if_header(p);
+            if is_said {
+                p.repeat_errors_since(from);
+            }
             let header = bodies.eat_then(p, header);
             bodies.parse_after(p, header);
         }
@@ -154,16 +158,11 @@ pub(super) fn parse_header_of_word(
     }
 }
 
-/// Eats the `@` that code refuses before a keyword, and gives the context the keyword's header is
-/// read in. With `@if (` or `@if (done` and nothing after it, a header just begun, the `@` is the
-/// one mistake: whoever writes it takes the place for markup, and hasn't got to the `)`.
-pub(super) fn eat_stray_at_before_header(p: &mut Parser<'_>) -> Ctx {
-    let ctx = p.ctx();
-    if eat_stray_at(p) && p.nth(1) == SyntaxKind::L_PAREN && is_header_just_begun(p, 1) {
-        ctx.quiet()
-    } else {
-        ctx
-    }
+/// Eats the `@` that code refuses before a keyword, and returns whether its error stands for what the
+/// keyword's header lacks. It does with `@if (` or `@if (done` and nothing after it, a header just
+/// begun: whoever writes it takes the place for markup, and hasn't got to the `)`.
+pub(super) fn eat_stray_at_before_header(p: &mut Parser<'_>) -> bool {
+    eat_stray_at(p) && p.nth(1) == SyntaxKind::L_PAREN && is_header_just_begun(p, 1)
 }
 
 /// Whether the text ends inside the header whose `(` is lookahead token `open`, or a bracket around

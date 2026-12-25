@@ -21,7 +21,5 @@ SOURCE_FILE@0..11
       R_BRACE@9..10 "}"
   NEWLINE@10..11 "\n"
 === DIAGNOSTICS ===
-S066@4..5 ")": a value is missing: `if` tests a condition, and there's none here
+S066@4..4 "": a value is missing: `if` tests a condition, and there's none here
     fix: Write the condition between the parentheses, like `if (done)`.
-S022@5..6 ")": this `)` closes nothing: no `(` is open here
-    fix: Remove it, or add the `(` it was meant to close.

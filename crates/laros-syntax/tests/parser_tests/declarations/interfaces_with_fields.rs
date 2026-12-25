@@ -1,22 +1,40 @@
 //! "`interface User { name: string }` is a record in Laros: an interface holds only functions. So a
 //! field in one is one error over the declaration, whose advice is `record User { string name }`"
-//! (Language specification → Declarations → Scope). A field among an interface's functions is an
-//! error at the field, and the functions stay.
+//! (Language specification → Declarations → Scope). It stands for all that's wrong in the interface, which
+//! reads as a record, so its name and its fields are declared. Among an interface's functions a field is
+//! one error at it, and the functions stay.
 
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use super::{field_among_functions, holds_only_fields};
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag, format_diags};
+use crate::{Entry, assert_parse, at, check, diag, format_diags};
 
-fn holds_a_field(start: usize, anchor: &str, field: &str, fix: &str) -> Diag {
-    diag(
-        Code::S175,
-        start..start + anchor.len(),
-        anchor,
-        &format!("an interface holds only functions, and `{field}` is a field"),
-        fix,
-    )
+/// What's wrong with `interface` in the `§` of `place`, if anything: it isn't one error over it all, what
+/// stands around it doesn't read as it does around a record, or it isn't a record with the fields `names`.
+pub(super) fn is_no_record(place: &str, interface: &str, names: &[&str]) -> Option<String> {
+    let right = "record User { string name }";
+    let error = differs((Entry::File, place), interface, right, |start| {
+        holds_only_fields(start, interface)
+    });
+    error.or_else(|| {
+        let input = place.replace('§', interface);
+        let start = at(&input, interface, 0).start;
+        let declared: Vec<String> = check(Entry::File, &input)
+            .root()
+            .descendants()
+            .filter(|node| node.kind() == SyntaxKind::RECORD_DECL)
+            .find(|record| usize::from(record.text_range().end()) == start + interface.len())
+            .into_iter()
+            .flat_map(|record| record.children())
+            .filter(|node| node.kind() == SyntaxKind::FIELD_DECL)
+            .flat_map(|field| field.children())
+            .filter(|node| node.kind() == SyntaxKind::NAME_DEF)
+            .map(|name| name.text().to_string())
+            .collect();
+        (declared != names).then(|| format!("{input:?}\n  declares {declared:?}"))
+    })
 }
 
 /// Where an interface is declared.
@@ -27,59 +45,39 @@ const PLACES: [&str; 4] = [
     "@trace function void f() { }\n§ <!-- a note -->\ninterface I { function void g() }\n",
 ];
 
-/// Each way to write fields, the first of them, and the record they are: TypeScript's order and
-/// Laros's, its three separators, an optional field and TypeScript's types.
+/// Each way to write fields, and their names: TypeScript's order and Laros's, its three separators, an
+/// optional field and TypeScript's types.
 #[test]
-fn an_interface_of_fields_is_one_error_whose_advice_is_the_record() {
+fn an_interface_of_fields_is_one_error_over_it_and_reads_as_a_record() {
     let mut wrong = Vec::new();
-    let all = [
-        ("{ name: string }", "name: string", "{ string name }"),
-        ("{ string name }", "string name", "{ string name }"),
-        (
-            "{ name: string, age: number }",
-            "name: string",
-            "{ string name; number age }",
-        ),
-        (
-            "{ name: string; age?: number; }",
-            "name: string",
-            "{ string name; number? age }",
-        ),
-        ("{ age?: number }", "age?: number", "{ number? age }"),
-        (
-            "{\n  name: string\n  tags: string[]\n}",
-            "name: string",
-            "{ string name; List<string> tags }",
-        ),
+    let all: [(&str, &[&str]); 10] = [
+        ("{ name: string }", &["name"]),
+        ("{ string name }", &["name"]),
+        ("{ name: string, age: number }", &["name", "age"]),
+        ("{ name: string; age?: number; }", &["name", "age"]),
+        ("{ age?: number }", &["age"]),
+        ("{\n  name: string\n  tags: string[]\n}", &["name", "tags"]),
         (
             "{\n  name: string;\n  age: number | null;\n}",
-            "name: string",
-            "{ string name; number? age }",
+            &["name", "age"],
         ),
-        (
-            "{ name: String, age: int }",
-            "name: String",
-            "{ string name; number age }",
-        ),
-        // What React calls a node is `Markup`, as in a component's own parameters.
+        ("{ name: String, age: int }", &["name", "age"]),
         (
             "{ title: string; children: React.ReactNode }",
-            "title: string",
-            "{ string title; Markup children }",
+            &["title", "children"],
         ),
         (
             "{ children?: ReactNode; icon: JSX.Element }",
-            "children?: ReactNode",
-            "{ Markup? children; Markup icon }",
+            &["children", "icon"],
         ),
     ];
-    for (fields, first, record) in all {
-        let interface = format!("interface User {fields}");
-        let right = format!("record User {record}");
+    for (fields, names) in all {
         for place in PLACES {
-            wrong.extend(differs((Entry::File, place), &interface, &right, |start| {
-                holds_a_field(start, &interface, first, &format!("Write `{right}`."))
-            }));
+            wrong.extend(is_no_record(
+                place,
+                &format!("interface User {fields}"),
+                names,
+            ));
         }
     }
     assert_none(&wrong, all.len() * PLACES.len());
@@ -100,11 +98,10 @@ fn a_field_among_an_interfaces_functions_is_one_error_at_it_and_the_functions_st
         "field_among_an_interfaces_functions",
         Entry::File,
         input,
-        &[holds_a_field(
-            at(input, "name: string", 0).start,
+        &[field_among_functions(
+            input,
             "name: string",
-            "name: string",
-            "Move its fields into a record, like `record UserData { string name; number age }`.",
+            "record UserData { string name; number age }",
         )],
     );
     assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 2);

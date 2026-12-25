@@ -58,17 +58,17 @@ const ITEMS: [&str; 4] = [
     "[id, heading]",
 ];
 
-/// Loops over `posts`, with `§` for the item and `¤` where names are read. Its names are read below the
-/// loop too, where nothing declares them.
+/// Loops over `posts`, with `§` for the word and the item, and `¤` where names are read. Its names are
+/// read below the loop too, where nothing declares them.
 const LOOPS: [(&str, &str, &str); 2] = [
     (
         "lib/a.lr",
-        "function void f(List<string> posts) {\n  for (§ of posts) { log.info(id, ¤) }\n  log.info(posts, «id», «heading»)\n}\n",
+        "function void f(List<string> posts) {\n  § of posts) { log.info(id, ¤) }\n  log.info(posts, «id», «heading»)\n}\n",
         "for",
     ),
     (
         "components/a.component.lr",
-        "component A(List<string> posts) {\n  <ul>@for (§ of posts) { <li>@{id} @{¤}</li> }</ul>\n  <p>@{«id»} @{«heading»}</p>\n}\n",
+        "component A(List<string> posts) {\n  <ul>§ of posts) { <li>@{id} @{¤}</li> }</ul>\n  <p>@{«id»} @{«heading»}</p>\n}\n",
         "@for",
     ),
 ];
@@ -105,7 +105,7 @@ fn only_the_names_before_the_type_are_declared_by_a_loop_and_only_in_its_block()
         for item in ITEMS {
             for (path, text, word) in LOOPS {
                 println!("{item}: {ty} in {path}");
-                let file = text.replace('§', &format!("«{item}»: {ty}"));
+                let file = text.replace('§', &format!("«{word} ({item}»: {ty}"));
                 let below = ["id", "heading"].map(|name| unknown(name, None));
                 let right = file.replace('¤', "heading");
                 let mut expected = vec![taken_apart(item, word, to_write)];
@@ -125,7 +125,7 @@ fn a_wrong_name_after_the_type_is_a_second_error() {
     for (ty, written) in TYPES {
         println!("{ty}");
         let source = format!(
-            "function void f() {{\n  for («const {{ id }}»: {ty} of «wrong1») {{ log.info(id) }}\n}}\n"
+            "function void f() {{\n  «for (const {{ id }}»: {ty} of «wrong1») {{ log.info(id) }}\n}}\n"
         );
         let (ty, one) = item_to_write(written, ("Item", "item"));
         let fix = format!(

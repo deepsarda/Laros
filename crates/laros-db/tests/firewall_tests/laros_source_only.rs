@@ -246,7 +246,7 @@ fn a_miscased_file_with_a_syntax_error_reports_both() {
             (
                 "S065",
                 Some(String::from("lib/Shout.LR")),
-                Some((2, 1, 2, 2)),
+                Some((1, 45, 1, 45)),
                 String::from("a value is missing after `+`"),
                 String::from("Write the value, or remove the `+`."),
             ),

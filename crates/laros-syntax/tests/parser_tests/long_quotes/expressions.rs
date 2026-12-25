@@ -9,14 +9,14 @@ pub(super) const ROWS: &[Row] = &[
     row(
         Code::S020,
         File,
-        "f(a «NAME»)\n",
+        "f(a⟦⟧ «NAME»)\n",
         "expected `,` or `)`, found `QUOTE`",
         "Add `,` or `)` here.",
     ),
     row(
         Code::S020,
         Body,
-        "if «⟦f⟧(NAME)» { b() }\n",
+        "if «f(NAME)» { b() }\n",
         "expected `(`, found `f`",
         "Write `if (f(NAME)) { … }` instead.",
     ),
@@ -37,7 +37,7 @@ pub(super) const ROWS: &[Row] = &[
     row(
         Code::S067,
         File,
-        "f() «⟦f⟧(NAME)»\n",
+        "f() «f(NAME)»\n",
         "`QUOTE` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does",
         "Put `QUOTE` on a line of its own, or write `;` before it.",
     ),

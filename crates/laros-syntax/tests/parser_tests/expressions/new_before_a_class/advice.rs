@@ -4,7 +4,10 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
-use super::{Advice, Call, DATE, ERROR, PATTERN, Use, Without, Write, no_new};
+use super::{
+    Advice, Call, DATE, ERROR, PATTERN, Use, Without, Write, assert_the_first_new_on_one_line,
+    no_new,
+};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// Asserts that each of `rows`, a value with one `new` in it and what to write, is one error at that
@@ -156,12 +159,12 @@ fn a_lambda_with_no_types_in_a_new_has_the_error_that_it_has_in_a_call() {
     for (name, input, advice) in [
         (
             "new_map_by_a_key_with_no_type",
-            "a = new Map(xs.map((x) => [x.id, x]))\n",
+            "a = new Map(\n  xs.map((x) => [x.id, x]))\n",
             Write("xs.indexedBy((x) => x.id)"),
         ),
         (
             "new_set_of_a_field_with_no_type",
-            "a = new Set(xs.map((x) => x.id))\n",
+            "a = new Set(\n  xs.map((x) => x.id))\n",
             Write("Set.from(xs.map((x) => x.id))"),
         ),
     ] {
@@ -172,6 +175,7 @@ fn a_lambda_with_no_types_in_a_new_has_the_error_that_it_has_in_a_call() {
         assert_eq!((no_type.code, &*no_type.text), (Code::S103, "x"));
         let expected = [no_new(input, 0, advice), no_type.clone()];
         assert_parse(name, Entry::Body, input, &expected);
+        assert_the_first_new_on_one_line(input, &[advice]);
     }
 }
 
@@ -179,28 +183,35 @@ fn a_lambda_with_no_types_in_a_new_has_the_error_that_it_has_in_a_call() {
 #[test]
 fn a_string_in_other_quotes_is_an_error_beside_it_and_stands_in_laross_in_the_advice() {
     let input = concat!(
-        "a = new Set(['a', \"b\"])\n",
-        "a = new Map([['c', 1]])\n",
-        "a = new RegExp('d', 'i')\n",
-        "a = new RegExp(`e`)\n",
+        "a = new Set([\n  'a', \"b\"])\n",
+        "a = new Map([[\n  'c', 1]])\n",
+        "a = new RegExp(\n  'd',\n  'i')\n",
+        "a = new RegExp(\n  `e`)\n",
     );
+    let advice = [
+        Write("Set(\"a\", \"b\")"),
+        Write("{ \"c\": 1 }"),
+        Write("regex(\"d\", ignoreCase: true)"),
+        Write("regex(\"e\")"),
+    ];
     let single = |written: &str, right: &str| quotes(input, written, "single ones", right);
     assert_parse(
         "new_beside_strings_in_other_quotes",
         Entry::Body,
         input,
         &[
-            no_new(input, 0, Write("Set(\"a\", \"b\")")),
+            no_new(input, 0, advice[0]),
             single("'a'", "\"a\""),
-            no_new(input, 1, Write("{ \"c\": 1 }")),
+            no_new(input, 1, advice[1]),
             single("'c'", "\"c\""),
-            no_new(input, 2, Write("regex(\"d\", ignoreCase: true)")),
+            no_new(input, 2, advice[2]),
             single("'d'", "\"d\""),
             single("'i'", "\"i\""),
-            no_new(input, 3, Write("regex(\"e\")")),
+            no_new(input, 3, advice[3]),
             quotes(input, "`e`", "backticks", "\"e\""),
         ],
     );
+    assert_the_first_new_on_one_line(input, &advice);
 }
 
 /// A list with nothing but a `...` in it is a copy of the one behind it, so the advice, which has
@@ -223,23 +234,29 @@ fn a_list_with_nothing_but_a_spread_in_it_is_part_of_the_one_error() {
 #[test]
 fn a_spread_beside_another_item_is_an_error_of_its_own() {
     let input = concat!(
-        "a = new Set([...b, c])\n",
-        "a = new Set([d, ...e])\n",
-        "a = new Map([...g, [\"h\", 1]])\n",
+        "a = new Set([\n  ...b, c])\n",
+        "a = new Set([d,\n  ...e])\n",
+        "a = new Map([\n  ...g, [\"h\", 1]])\n",
     );
+    let advice = [
+        Write("Set.from(…)"),
+        Write("Set.from(…)"),
+        Write("Map.from(…)"),
+    ];
     assert_parse(
         "new_beside_a_spread",
         Entry::Body,
         input,
         &[
-            no_new(input, 0, Write("Set.from(…)")),
+            no_new(input, 0, advice[0]),
             spread(input, "...b", "b"),
-            no_new(input, 1, Write("Set.from(…)")),
+            no_new(input, 1, advice[1]),
             spread(input, "...e", "e"),
-            no_new(input, 2, Write("Map.from(…)")),
+            no_new(input, 2, advice[2]),
             spread(input, "...g", "g"),
         ],
     );
+    assert_the_first_new_on_one_line(input, &advice);
 }
 
 /// "`RegExp`, `new RegExp("a", "i")` | `regex("a", ignoreCase: true)`": "a flag is a named argument".
@@ -427,10 +444,10 @@ fn a_new_promise_is_one_error_with_the_header_of_its_function() {
 #[test]
 fn a_new_inside_another_is_an_error_of_its_own() {
     let input = concat!(
-        "a = new Set(new Set(xs))\n",
-        "a = new Set(new Map<string, number>())\n",
-        "a = new Map([[\"a\", new Date()]])\n",
-        "a = new Foo(new Set([1, 2]))\n",
+        "a = new Set(\n  new Set(xs))\n",
+        "a = new Set(\n  new Map<string, number>())\n",
+        "a = new Map([[\"a\",\n  new Date()]])\n",
+        "a = new Foo(\n  new Set([1, 2]))\n",
     );
     assert_parse(
         "new_inside_another",
@@ -443,8 +460,17 @@ fn a_new_inside_another_is_an_error_of_its_own() {
             no_new(input, 3, Write("{}")),
             no_new(input, 4, Write("{ \"a\": … }")),
             no_new(input, 5, DATE),
-            no_new(input, 6, Call("Foo(Set(1, 2))")),
+            no_new(input, 6, Call("Foo( … )")),
             no_new(input, 7, Write("Set(1, 2)")),
+        ],
+    );
+    assert_the_first_new_on_one_line(
+        input,
+        &[
+            Write("Set.from(Set.from(xs))"),
+            Write("Set.from({})"),
+            Write("{ \"a\": … }"),
+            Call("Foo(Set(1, 2))"),
         ],
     );
 }

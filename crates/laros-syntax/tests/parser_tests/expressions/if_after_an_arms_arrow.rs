@@ -7,6 +7,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use super::missing;
 use crate::{Checked, Entry, assert_parse, at, check, diag};
 
 /// How many `if` statements, `if` values and blocks `checked` holds.
@@ -80,8 +81,8 @@ fn an_if_with_a_block_and_a_value_is_a_value_whichever_comes_first() {
     assert_eq!(checked.count(SyntaxKind::EMPTY_BRACES_EXPR), 1);
 }
 
-/// It's a statement, so its value lacks the block's braces: one error at the value, which stays
-/// where it stands, and the next arm is intact.
+/// It's a statement, so its value lacks the block's braces: one error behind the condition. The value
+/// stays where it stands, and the next arm is intact.
 #[test]
 fn an_if_with_no_else_whose_branch_has_no_braces_is_one_error() {
     let input = "x = match (k) {\n  0 => if (a) 1\n  _ => 2\n}\n";
@@ -89,70 +90,58 @@ fn an_if_with_no_else_whose_branch_has_no_braces_is_one_error() {
         "if_of_a_value_with_no_else_after_an_arms_arrow",
         Entry::Body,
         input,
-        &[diag(
-            Code::S020,
-            at(input, "1", 0),
-            "1",
-            "expected `{`, found `1`",
-            "Add `{` here.",
-        )],
+        &[missing(at(input, "(a)", 0).end, "`{`", "`1`")],
     );
     assert_eq!(statements_values_blocks(&checked), (1, 0, 0));
     assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 2);
 }
 
 /// The same for a call, a tag and the last branch of an `else if`: each is the `{` its branch
-/// lacks. A map is a value with braces of its own, so what that `if` lacks is its `else`.
+/// lacks. A map is a value with braces of its own, so what that `if` lacks is its `else`, and the `if` is
+/// what's marked.
 #[test]
-fn an_if_with_a_branch_that_is_no_block_and_no_else_is_one_error_at_the_branch() {
+fn an_if_with_a_branch_that_is_no_block_and_no_else_is_one_error() {
     let arms = |arm: &str| format!("x = match (k) {{\n  1 => {arm}\n  _ => 1\n}}\n");
-    for (name, arm, branch, found) in [
+    for (name, arm, condition, found) in [
         (
             "if_arm_of_a_call_with_no_else",
             "if (b) log.info(\"y\")",
-            "log.info",
-            "log",
+            "(b)",
+            "`log`",
         ),
         (
             "if_arm_of_a_tag_with_no_else",
             "if (b) <p>a</p>",
-            "<p>",
-            "<",
+            "(b)",
+            "`<`",
         ),
         (
             "else_if_arm_of_a_call_with_no_else",
             "if (b) { g() } else if (c) h()",
-            "h()",
-            "h",
+            "(c)",
+            "`h`",
         ),
     ] {
         let input = arms(arm);
-        let start = at(&input, branch, 0).start;
         let checked = assert_parse(
             name,
             Entry::Body,
             &input,
-            &[diag(
-                Code::S020,
-                start..start + found.len(),
-                found,
-                &format!("expected `{{`, found `{found}`"),
-                "Add `{` here.",
-            )],
+            &[missing(at(&input, condition, 0).end, "`{`", found)],
         );
         assert_eq!(checked.count(SyntaxKind::IF_EXPR), 0, "{arm}");
         assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 2, "{arm}");
     }
-    let input = arms("if (b) { \"a\": 1 }");
     let map = "{ \"a\": 1 }";
+    let input = arms(&format!("if (b) {map}"));
     let checked = assert_parse(
         "if_arm_of_a_map_with_no_else",
         Entry::Body,
         &input,
         &[diag(
             Code::S094,
-            at(&input, map, 0),
-            map,
+            at(&input, "if", 0),
+            "if",
             "this `if` is a value, so it needs an `else`",
             "Add the `else`, like: else \"\".",
         )],

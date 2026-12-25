@@ -86,7 +86,7 @@ fn a_constant_behind_a_word_of_another_language_is_declared() {
 #[test]
 fn a_function_kept_by_a_private_constant_is_declared() {
     assert_declared(
-        "«private const f = () =>» 1",
+        "«private const» f = () => 1",
         "function number go() { return «f»() + 1 }",
         has_no(
             "private const",

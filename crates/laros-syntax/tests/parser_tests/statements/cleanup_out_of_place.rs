@@ -50,7 +50,7 @@ fn after_an_effect_and_before_its_block_is_typed_it_is_a_name_of_its_own() {
 /// end → The parser → Recovery, item 2).
 #[test]
 fn without_its_opening_brace_it_is_an_error_and_so_is_its_closing_one() {
-    let input = "mount Chart c = Chart(e) cleanup c.destroy() }\nb()\n";
+    let input = "mount Chart c = Chart(e) cleanup c.destroy()\n}\nb()\n";
     assert_parse(
         "cleanup_without_its_opening_brace",
         Entry::Body,

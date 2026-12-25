@@ -6,6 +6,7 @@
 //! ImportName  = ( identifier | string_lit ) [ "as" identifier ] .
 //! ```
 
+use laros_base::{TextRange, TextSize};
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
@@ -65,8 +66,26 @@ fn parse_names_and_path(p: &mut Parser<'_>) {
             err.complete(p, SyntaxKind::ERROR);
         }
     } else if !p.found_mistake_since(from) {
-        p.error_expected_here(note(NoteId::AModulePath));
+        report_no_path(p);
     }
+}
+
+/// Reports that an import has no path at the cursor. What stands there may be the path without its quotes,
+/// `./a`, whose one mistake that is.
+fn report_no_path(p: &mut Parser<'_>) {
+    let expected = note(NoteId::AModulePath);
+    let first = p.current_range();
+    let rest = &p.text()[usize::from(first.start())..];
+    let in_path = |c: char| c.is_alphanumeric() || matches!(c, '.' | '/' | '@' | '-' | '_');
+    let path = &rest[..rest.find(|c| !in_path(c)).unwrap_or(rest.len())];
+    if p.current_break_before() || !path.contains(char::is_alphanumeric) {
+        p.error_expected_here(expected);
+        return;
+    }
+    let in_quotes = expr::write_instead(&format!("\"{path}\""));
+    let path = TextRange::at(first.start(), TextSize::of(path));
+    let found = quoted(p.quote(path));
+    p.error_said_at(Code::S020, first, path, [expected, found, in_quotes]);
 }
 
 /// Refuses another word where the `from` before an import's path goes, like the `of` in `import { a }
@@ -86,8 +105,7 @@ fn refuse_word_for_from(p: &mut Parser<'_>) {
 /// Reads what JavaScript lists after an `export`, at its `{` or `*`: names, and the file they come
 /// from, as an import has them. It has its one error, so nothing in it is another.
 pub(super) fn parse_refused_exports(p: &mut Parser<'_>) {
-    let ((), swallowed) = p.quietly(parse_names_and_path);
-    p.report_unless_said(swallowed, true);
+    parse_names_and_path(p);
 }
 
 fn parse_path(p: &mut Parser<'_>) {
@@ -101,7 +119,7 @@ fn parse_import_names(p: &mut Parser<'_>) -> bool {
         return false;
     }
     if at_from_and_path(p) || at_next_item(p) {
-        p.error_expected_here(note(NoteId::AnImportedName));
+        p.error_missing_expected(note(NoteId::AnImportedName));
         return false;
     }
     if at_two_imports(p) {
@@ -185,6 +203,7 @@ fn parse_import_specs(p: &mut Parser<'_>) {
             continue;
         }
         let from = p.checkpoint();
+        p.note_item_start();
         parse_import_spec(p);
         if p.eat(SyntaxKind::COMMA) {
             continue;

@@ -5,14 +5,15 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use super::behind_the_token_before;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// `expected` is missing where the `nth` `found` of `input` stands.
 fn missing(input: &str, expected: &str, found: &str, nth: usize) -> Diag {
     diag(
         Code::S020,
-        at(input, found, nth),
-        found,
+        behind_the_token_before(input, found, nth),
+        "",
         &format!("expected `{expected}`, found `{found}`"),
         &format!("Add `{expected}` here."),
     )
@@ -80,7 +81,16 @@ fn a_brace_missing_after_a_header_is_one_error_and_its_function_stays_whole() {
         ("if_with_no_braces", "  if (ok)\n    a()\n"),
     ] {
         let input = format!("function void f() {{\n{body}  b()\n}}\nrecord Below {{ string b }}\n");
-        let checked = assert_parse(name, Entry::File, &input, &[missing(&input, "{", "a", 0)]);
+        // Behind the header, on its line.
+        let end = input[..at(&input, "a()", 0).start].trim_end().len();
+        let missing = diag(
+            Code::S020,
+            end..end,
+            "",
+            "expected `{`, found a line break",
+            "Add `{` here.",
+        );
+        let checked = assert_parse(name, Entry::File, &input, &[missing]);
         assert_eq!(checked.root().children().count(), 2, "{input}");
         assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1, "{input}");
     }
@@ -119,7 +129,7 @@ fn a_semicolon_where_the_block_goes_is_one_error_and_ends_the_statement() {
 }
 
 #[test]
-fn a_for_without_its_of_is_one_error_at_its_list() {
+fn a_for_without_its_of_is_one_error_before_its_list() {
     let input = "for (string s l) { a(s) }\nfor (List<string> s f(l)) {\n  a(s)\n}\nb()\n";
     let checked = assert_parse(
         "for_without_its_of",
@@ -129,8 +139,8 @@ fn a_for_without_its_of_is_one_error_at_its_list() {
             missing(input, "of", "l", 0),
             diag(
                 Code::S020,
-                at(input, "f(", 0).start..at(input, "f(", 0).start + 1,
-                "f",
+                behind_the_token_before(input, "f(", 0),
+                "",
                 "expected `of`, found `f`",
                 "Add `of` here.",
             ),

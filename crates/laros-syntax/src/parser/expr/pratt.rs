@@ -363,9 +363,6 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
             let (kind, at) = (p.current(), p.current_range());
             last_op = p.current_text();
             p.bump();
-            if is_refused(kind) {
-                p.note_refused_operator();
-            }
             opened.push(match kind {
                 SyntaxKind::REFUSED_BIT_NOT => Opened::Not(m, RefusedPrefix::read(p, at)),
                 SyntaxKind::REFUSED_PLUS_PLUS | SyntaxKind::REFUSED_MINUS_MINUS => {

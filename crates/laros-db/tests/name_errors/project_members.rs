@@ -281,7 +281,7 @@ fn a_member_name_not_written_yet_is_one_syntax_error() {
     for marked in ["db.", "db.todos.", "env.", "content."] {
         assert_errors_in(
             "lib/use.server.lr",
-            &format!("function void f() {{\n  log.info({marked}«)»\n}}\n"),
+            &format!("function void f() {{\n  log.info({marked}«»)\n}}\n"),
             &[expected_found("a member name", ")")],
         );
     }

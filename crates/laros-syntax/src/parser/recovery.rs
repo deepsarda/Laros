@@ -67,6 +67,7 @@ impl Parser<'_> {
         read: impl FnOnce(&mut Self),
     ) -> ListItemEnd {
         let item = self.checkpoint();
+        self.note_item_start();
         if !self.eat_placeholder_item() {
             read(self);
         }
@@ -115,8 +116,11 @@ impl Parser<'_> {
         let mut close_unsaid = false;
         if !self.found_mistake_since(item) {
             close_unsaid = self.report_stray_close();
-            if !close_unsaid {
-                self.error_expected_here(either(",", close_text(close)));
+            let expected = either(",", close_text(close));
+            if !close_unsaid && self.consumed_since(item) {
+                self.error_expected_here(expected);
+            } else if !close_unsaid {
+                self.error_in_place_of(expected); // no item starts with it
             }
         }
         let m = self.start();
@@ -171,6 +175,7 @@ impl Parser<'_> {
                 continue;
             }
             let item = self.checkpoint();
+            self.note_item_start();
             // Below a complete field, a line that starts with `-` could subtract from its value.
             if !stmt::refuse_minus_below(self, Self::skip_rest_of_field_item)
                 && !self.eat_placeholder_item()

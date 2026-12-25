@@ -1,7 +1,6 @@
 //! `config`: its settings, and the variables of its `env` block (Language specification →
 //! Declarations → Other declarations).
 
-use laros_base::TextRange;
 use laros_diagnostics::{Code, NoteId};
 
 use crate::SyntaxKind;
@@ -62,7 +61,7 @@ fn parse_config_entry(p: &mut Parser<'_>) {
         p.bump_remap(Some(SyntaxKind::NAME));
         name.complete(p, SyntaxKind::NAME_REF);
     } else {
-        p.error_expected(note(NoteId::AConfigSetting));
+        p.error_in_place_of(note(NoteId::AConfigSetting));
         key.abandon(p);
         entry.abandon(p);
         return;
@@ -95,11 +94,8 @@ fn parse_config_entry(p: &mut Parser<'_>) {
                 p.expect_close();
             });
             block.complete(p, SyntaxKind::ENV_BLOCK);
-        } else if at_setting_below(p)
-            && let Some(colon) = p.last_token_range()
-        {
-            let end = TextRange::empty(colon.end());
-            p.error_missing_value(end, ":");
+        } else if at_setting_below(p) {
+            p.error_missing_above(":", NoteId::MissingValue);
         } else {
             expr::expect_expr_after(p, ":");
         }

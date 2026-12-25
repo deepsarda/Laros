@@ -156,11 +156,13 @@ fn only_the_names_before_the_type_are_declared_by_a_constant() {
     }
 }
 
-/// The bracket is a second mistake, and the names are known in the body all the same.
+/// The bracket is a second mistake, on a line of its own here, and the names are known in the body all
+/// the same.
 #[test]
 fn the_names_before_a_type_are_declared_where_the_list_is_not_closed() {
     let written = "{ id }: Missing<{ wrong1: string }>";
-    let source = format!("function void f(«{written}» «{{» log.info(id, «wrong1») }}\n");
+    let source =
+        format!("function void f(\n  «{written}»,\n  number n«» {{ log.info(id, n, «wrong1») }}\n");
     let missing = error(Code::S020, "expected `)`, found `{`", "Add `)` here.");
     assert_errors(
         &[(LR, &source)],

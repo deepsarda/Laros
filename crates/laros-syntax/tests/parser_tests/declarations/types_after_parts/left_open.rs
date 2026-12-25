@@ -10,6 +10,7 @@ use crate::around::assert_none;
 use crate::reads_as::without_trivia;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
+use super::super::{end_of_the_token_before, missing_behind};
 use super::{apart, declared_in, stands_for_a_parameter, types};
 
 /// Declarations with a parameter, up to its `(`, and their body.
@@ -40,15 +41,10 @@ fn title_apart(start: usize, header: &str, written: &str) -> Diag {
     stands_for_a_parameter(start, written, &fix)
 }
 
-/// The error at the body's `{`, at byte `brace`, where the `)` goes.
-fn no_close_before(brace: usize) -> Diag {
-    diag(
-        Code::S020,
-        brace..brace + 1,
-        "{",
-        "expected `)`, found `{`",
-        "Add `)` here.",
-    )
+/// The error behind the last parameter, before the body's `{` at byte `brace`, where the `)` is missing.
+fn no_close_before(input: &str, brace: usize) -> Diag {
+    let end = end_of_the_token_before(input, brace);
+    missing_behind(end, "`)`", "`{`")
 }
 
 /// The body of the first declaration, and each declaration below it.
@@ -83,9 +79,11 @@ fn wrong_in(input: &str, meant: &str, parameter: &Diag, expected: &[Diag]) -> Op
     ))
 }
 
-/// The `{` after a whole type is the body's, so the `)` is what's missing there.
+/// The `{` after a whole type is the body's, so the `)` is what's missing there. Behind a parameter on
+/// one line that's the later error of it (docs/errors.md → One error for a line). Behind one that ends on
+/// a line below, or with another parameter there, it has a line of its own.
 #[test]
-fn a_list_not_closed_after_a_type_is_a_second_error_at_the_body_which_stays() {
+fn a_list_not_closed_after_a_type_keeps_the_body_and_is_an_error_on_a_line_of_its_own() {
     let mut wrong = Vec::new();
     let mut all = 0;
     for (header, body) in HEADERS {
@@ -97,17 +95,35 @@ fn a_list_not_closed_after_a_type_is_a_second_error_at_the_body_which_stays() {
                 format!("PropsWithChildren<{{ title: string }} & {{ a: {ty} }}>")
             };
             let written = format!("{{ title }}: {ty}");
-            let start = header.len() + 1;
-            let input = format!("{header}({written} {body}\n{}", BELOW[1]);
-            let meant = format!("{header}(Point p) {body}\n{}", BELOW[1]);
-            let brace = start + written.len() + 1;
-            let parameter = title_apart(start, header, &written);
-            let expected = [parameter.clone(), no_close_before(brace)];
-            wrong.extend(wrong_in(&input, &meant, &parameter, &expected));
+            wrong.extend(wrong_with_no_close(header, &written, body));
             all += 1;
         }
     }
     assert_none(&wrong, all);
+}
+
+/// What's wrong with a list whose parameter `written` has no `)` before the `body`: alone, and with
+/// another parameter on the line below it.
+#[track_caller]
+fn wrong_with_no_close(header: &str, written: &str, body: &str) -> Vec<String> {
+    let parameter = title_apart(header.len() + 1, header, written);
+    let below = BELOW[1];
+    let alone = format!("{header}({written} {body}\n{below}");
+    let meant = format!("{header}(Point p) {body}\n{below}");
+    let brace = header.len() + 1 + written.len() + 1;
+    let mut expected = vec![parameter.clone()];
+    if written.contains('\n') {
+        expected.push(no_close_before(&alone, brace));
+    }
+    let mut wrong: Vec<String> = Vec::new();
+    wrong.extend(wrong_in(&alone, &meant, &parameter, &expected));
+
+    let two = format!("{header}({written},\n  Row row {body}\n{below}");
+    let meant = format!("{header}(Point p,\n  Row row) {body}\n{below}");
+    let brace = at(&two, "Row row ", 0).end;
+    let expected = [parameter.clone(), no_close_before(&two, brace)];
+    wrong.extend(wrong_in(&two, &meant, &parameter, &expected));
+    wrong
 }
 
 /// A `>` that closes nothing is one more slip in the parameter, which has its one error already. The
@@ -123,22 +139,16 @@ fn a_type_with_a_close_too_many_is_part_of_the_one_error_and_the_body_stays() {
     ];
     for (header, body) in HEADERS.into_iter().take(2) {
         for ty in types {
-            for close in [")", ""] {
-                let written = format!("{{ title }}: {ty}");
-                let start = header.len() + 1;
-                let input = format!("{header}({written}{close} {body}\n{}", BELOW[1]);
-                let meant = format!("{header}(Point p) {body}\n{}", BELOW[1]);
-                let parameter = title_apart(start, header, &written);
-                let mut expected = vec![parameter.clone()];
-                if close.is_empty() {
-                    let brace = start + written.len() + 1;
-                    expected.push(no_close_before(brace));
-                }
-                wrong.extend(wrong_in(&input, &meant, &parameter, &expected));
-            }
+            let written = format!("{{ title }}: {ty}");
+            let input = format!("{header}({written}) {body}\n{}", BELOW[1]);
+            let meant = format!("{header}(Point p) {body}\n{}", BELOW[1]);
+            let parameter = title_apart(header.len() + 1, header, &written);
+            let expected = std::slice::from_ref(&parameter);
+            wrong.extend(wrong_in(&input, &meant, &parameter, expected));
+            wrong.extend(wrong_with_no_close(header, &written, body));
         }
     }
-    assert_none(&wrong, 2 * types.len() * 2);
+    assert_none(&wrong, 2 * types.len());
 }
 
 /// Types that break off, each with a field `title` that's a `string`, or in a place where it could
@@ -176,8 +186,8 @@ fn a_type_that_breaks_off_is_an_error_at_the_bracket_and_one_over_the_parameter(
         for ty in BROKEN_OFF {
             for below in BELOW {
                 let written = format!("{{ title }}: {ty}");
-                let input = format!("{header}({written}\n{below}");
-                let parameter = title_apart(header.len() + 1, header, &written);
+                let input = format!("{header}(\n  {written}\n{below}");
+                let parameter = title_apart(header.len() + 4, header, &written);
                 let expected = [never_closed(header.len()), parameter.clone()];
                 // There's no body yet, so only what's below is there to compare.
                 let meant = format!("union A = B\n{below}");
@@ -231,8 +241,8 @@ fn a_type_that_breaks_off_anywhere_ends_above_the_next_declaration() {
         for ty in BROKEN_OFF_ELSEWHERE {
             for below in below.clone() {
                 let written = format!("{{ title }}: {ty}");
-                let input = format!("{header}({written}\n{below}");
-                let parameter = title_apart(header.len() + 1, header, &written);
+                let input = format!("{header}(\n  {written}\n{below}");
+                let parameter = title_apart(header.len() + 4, header, &written);
                 let expected = [never_closed(header.len()), parameter.clone()];
                 let meant = format!("union A = B\n{below}");
                 wrong.extend(wrong_in(&input, &meant, &parameter, &expected));
@@ -247,10 +257,12 @@ fn a_type_that_breaks_off_anywhere_ends_above_the_next_declaration() {
 fn the_tree_of_a_component_with_no_close_after_its_props_type() {
     let input = concat!(
         "component Card({ title }: Array<{ a: string }> { <p>@{title}</p> }\n",
+        "component Row({ title }: Array<{ a: string }>,\n",
+        "  number n { <p>@{title}</p> }\n",
         "record R { string s }\n",
     );
     let written = "{ title }: Array<{ a: string }>";
-    let brace = at(input, " { <p>", 0).start + 1;
+    let brace = at(input, " { <p>", 1).start + 1;
     assert_parse(
         "props_with_a_type_and_no_close",
         Entry::File,
@@ -261,7 +273,12 @@ fn the_tree_of_a_component_with_no_close_after_its_props_type() {
                 written,
                 "Write a parameter for each prop, like `component Card(… title)`, with its type from `Array`.",
             ),
-            no_close_before(brace),
+            stands_for_a_parameter(
+                at(input, written, 1).start,
+                written,
+                "Write a parameter for each prop, like `component Row(… title)`, with its type from `Array`.",
+            ),
+            no_close_before(input, brace),
         ],
     );
 }
@@ -269,7 +286,7 @@ fn the_tree_of_a_component_with_no_close_after_its_props_type() {
 #[test]
 fn the_tree_of_a_component_whose_props_type_breaks_off_above_another() {
     let input = concat!(
-        "component Card({ title }: Props<{ title: string\n",
+        "component Card(\n  { title }: Props<{ title: string\n",
         "component B() { <p>a</p> }\n",
     );
     let written = "{ title }: Props<{ title: string";
@@ -299,7 +316,7 @@ fn markup_below_a_type_in_a_list_not_closed_stays() {
             let alone = check(Entry::Body, below);
             assert_eq!(alone.diags, [], "{below:?}");
             let written = format!("{{ title }}: {ty}");
-            let input = format!("f(({written}\n{below}");
+            let input = format!("f(\n  (number a,\n    {written}\n{below}");
             let checked = check(Entry::Body, &input);
             let open = |at: usize| {
                 diag(
@@ -310,7 +327,7 @@ fn markup_below_a_type_in_a_list_not_closed_stays() {
                     "Close it with `)`.",
                 )
             };
-            let expected = [open(1), open(2), apart(3, &written)];
+            let expected = [open(1), open(5), apart(20, &written)];
             let last = |root: &SyntaxNode| root.last_child().map(|node| without_trivia(&node));
             if checked.diags != expected || last(&checked.root()) != last(&alone.root()) {
                 wrong.push(format!("{input:?}\n  {:?}", checked.diags));

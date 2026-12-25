@@ -40,5 +40,5 @@ SOURCE_FILE@0..24
         R_PAREN@22..23 ")"
   NEWLINE@23..24 "\n"
 === DIAGNOSTICS ===
-S020@7..13 "number": expected a member name, found `number`
+S020@6..6 "": expected a member name, found a line break
     fix: Add a member name here.

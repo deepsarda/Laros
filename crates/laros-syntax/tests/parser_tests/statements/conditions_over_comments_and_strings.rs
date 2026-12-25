@@ -77,14 +77,14 @@ const PLAIN: [&str; 11] = [
     "a.b(() => { g(b) })",
 ];
 
-/// The error at `found`. Its advice writes the whole condition, with `…` for the lines of a string: the
-/// lines of the help are its own.
-fn error(at: usize, found: &str, wanted: &str, word: &str, condition: &str) -> Diag {
+/// The error over `marked`, which starts at `at`: a `wanted` is missing before `found`. Its advice writes
+/// the whole condition, with `…` for the lines of a string: the lines of the help are its own.
+fn error(at: usize, marked: &str, [wanted, found]: [&str; 2], word: &str, condition: &str) -> Diag {
     let condition = condition.replace("\n{b}\n", "…");
     diag(
         Code::S020,
-        at..at + found.len(),
-        found,
+        at..at + marked.len(),
+        marked,
         &format!("expected `{wanted}`, found `{found}`"),
         &format!("Write `{word} ({condition}) {{ … }}` instead."),
     )
@@ -99,7 +99,7 @@ fn a_condition_partly_in_parentheses_is_one_error_whatever_stands_before_its_blo
                 let written = format!("{condition}{behind}");
                 let right = format!("({condition}){behind}");
                 wrong.extend(differs((entry, text), &written, &right, |start| {
-                    error(start + next, sign, "{", word, condition)
+                    error(start + next, sign, ["{", sign], word, condition)
                 }));
             }
         }
@@ -119,7 +119,7 @@ fn a_condition_without_parentheses_is_one_error_whatever_stands_before_its_block
                 let right = format!("({condition}){behind}");
                 all += 1;
                 wrong.extend(differs((entry, text), &written, &right, |start| {
-                    error(start, "a", "(", word, condition)
+                    error(start, condition, ["(", "a"], word, condition)
                 }));
             }
         }

@@ -42,5 +42,5 @@ SOURCE_FILE@0..44
     R_BRACE@42..43 "}"
   NEWLINE@43..44 "\n"
 === DIAGNOSTICS ===
-S020@9..10 "a": expected `as`, found `a`
+S020@8..8 "": expected `as`, found `a`
     fix: Add `as` here.

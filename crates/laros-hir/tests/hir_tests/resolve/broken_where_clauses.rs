@@ -159,27 +159,27 @@ types:
 fn a_where_that_lacks_a_type_or_has_a_comma_too_many_keeps_each_constraint_as_written() {
     let cases: [(&str, &str, &[Told]); 8] = [
         (
-            "A is «,» B is Comparable, C is Shape { }",
+            "A is«», B is Comparable, C is Shape { }",
             "A is Lost, B is Comparable, C is Shape { }",
             &[NO_TYPE_AT_COMMA],
         ),
         (
-            "A is Comparable, B is «,» C is Shape { }",
+            "A is Comparable, B is«», C is Shape { }",
             "A is Comparable, B is Lost, C is Shape { }",
             &[NO_TYPE_AT_COMMA],
         ),
         (
-            "A is Comparable, B is Shape, C is «{» }",
+            "A is Comparable, B is Shape, C is«» { }",
             "A is Comparable, B is Shape, C is Lost { }",
             &[NO_TYPE_AT_BRACE],
         ),
         (
-            "A is «,» B is Comparable, C is «{» }",
-            "A is Lost, B is Comparable, C is Lost { }",
+            "A is«»,\n  B is Comparable, C is«» { }",
+            "A is Lost,\n  B is Comparable, C is Lost { }",
             &[NO_TYPE_AT_COMMA, NO_TYPE_AT_BRACE],
         ),
         (
-            "A is «,» C is Shape uses Locale { }",
+            "A is«», C is Shape uses Locale { }",
             "A is Lost, C is Shape uses Locale { }",
             &[NO_TYPE_AT_COMMA],
         ),
@@ -194,7 +194,7 @@ fn a_where_that_lacks_a_type_or_has_a_comma_too_many_keeps_each_constraint_as_wr
             &[EXTRA_COMMA],
         ),
         (
-            "A is Comparable, B is Shape, «{» }",
+            "A is Comparable, B is Shape,«» { }",
             "A is Comparable, B is Shape { }",
             &[("expected a name, found `{`", "Add a name here.")],
         ),
@@ -374,13 +374,13 @@ fn a_where_that_lacks_an_is_or_a_name_gives_no_interface_to_another_type_paramet
 fn a_where_that_lacks_an_is_has_one_error() {
     let expected = |what| (what, "Add `is` here.");
     for (marked, told) in [
-        ("A«,» B is Shape { }", expected("expected `is`, found `,`")),
+        ("A«», B is Shape { }", expected("expected `is`, found `,`")),
         (
-            "A «Comparable», B is Shape { }",
+            "A«» Comparable, B is Shape { }",
             expected("expected `is`, found `Comparable`"),
         ),
         (
-            "A is Comparable, B «{» }",
+            "A is Comparable, B«» { }",
             expected("expected `is`, found `{`"),
         ),
     ] {
@@ -397,7 +397,7 @@ fn every_name_beside_a_lost_type_is_resolved_as_it_would_be_alone() {
     let lost = |at: &str| Found {
         code: Code::S020,
         at: String::from(at),
-        text: String::from(","),
+        text: String::new(),
         message: String::from("expected a type, found `,`"),
         fix: String::from("Add a type here."),
     };
@@ -407,7 +407,7 @@ fn every_name_beside_a_lost_type_is_resolved_as_it_would_be_alone() {
     );
     assert_eq!(
         found.errors,
-        [lost("1:44"), not_its_type_parameter("1:46", "D", None)]
+        [lost("1:43"), not_its_type_parameter("1:46", "D", None)]
     );
     assert_eq!(
         found.names,
@@ -428,7 +428,7 @@ fn every_name_beside_a_lost_type_is_resolved_as_it_would_be_alone() {
     assert_eq!(
         found.errors,
         [
-            lost("1:44"),
+            lost("1:43"),
             no_type_named("1:51", "Comparble", "Comparble", Some("Comparable")),
         ]
     );

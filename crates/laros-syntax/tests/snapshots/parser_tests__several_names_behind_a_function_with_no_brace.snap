@@ -51,7 +51,3 @@ SOURCE_FILE@0..47
 === DIAGNOSTICS ===
 S103@9..10 "f": `f` has no return type
     fix: Write it before the name, like `function void f()`.
-S020@13..19 "number": expected `{`, found `number`
-    fix: Add `{` here.
-S182@13..24 "number h,\na": a declaration declares one name, and this one declares several
-    fix: Write a declaration for each: `number h = 0` and `number a = 0`.

@@ -254,13 +254,12 @@ pub(super) fn skip_return(p: &mut Parser<'_>, nothing: Option<usize>) -> bool {
     nothing.is_none() && at_stmt_start(p)
 }
 
-/// Reports the `return` at the cursor, or the word that's read as one, unless another error stands
-/// for it.
+/// Reports the `return` at the cursor, or the word that's read as one.
 pub(super) fn report_return(p: &mut Parser<'_>) {
     let word = p.current_range();
     let is_said = p.is_misspelled(word) || p.said_at_cursor();
     let Some(MarkupBody::Of(what)) = p.ctx().markup_body().filter(|_| !is_said) else {
-        p.find_at_token(word);
+        report_said_return(p);
         return;
     };
     if nothing_after(p).is_some() {
@@ -296,6 +295,18 @@ pub(super) fn report_return(p: &mut Parser<'_>) {
             held_by: None,
         });
     }
+}
+
+/// Reports the `return` at the cursor for which another error stands: one about the same word, or the
+/// one over the header of a component written as in React.
+pub(super) fn report_said_return(p: &mut Parser<'_>) {
+    let what = match p.ctx().markup_body() {
+        Some(MarkupBody::Of(what)) => what,
+        Some(MarkupBody::AsInReact) | None => NoteId::AComponent,
+    };
+    let from = p.checkpoint();
+    p.error_here(Code::S180, [note(what), remove_return()]);
+    p.repeat_errors_since(from);
 }
 
 pub(super) fn remove_return() -> Arg {

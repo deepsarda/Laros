@@ -1,0 +1,52 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (38 bytes, trailing-lf) ===
+<div
+  class=big
+  id='b'>
+  <p>x</p>
+=== OUTPUT ===
+SOURCE_FILE@0..38
+  ELEMENT@0..38
+    START_TAG@0..26
+      LT@0..1 "<"
+      TAG_NAME@1..4 "div"
+      NEWLINE@4..5 "\n"
+      WHITESPACE@5..7 "  "
+      TAG_ATTRIBUTE@7..16
+        ATTR_NAME@7..12 "class"
+        EQ@12..13 "="
+        ERROR@13..16
+          ATTR_TEXT@13..16 "big"
+      NEWLINE@16..17 "\n"
+      WHITESPACE@17..19 "  "
+      TAG_ATTRIBUTE@19..25
+        ATTR_NAME@19..21 "id"
+        EQ@21..22 "="
+        ERROR@22..25
+          ATTR_TEXT@22..25 "'b'"
+      GT@25..26 ">"
+    CONTENT@26..38
+      MARKUP_TEXT@26..29 "\n  "
+      ELEMENT@29..37
+        START_TAG@29..32
+          LT@29..30 "<"
+          TAG_NAME@30..31 "p"
+          GT@31..32 ">"
+        CONTENT@32..33
+          MARKUP_TEXT@32..33 "x"
+        END_TAG@33..37
+          LT_SLASH@33..35 "</"
+          TAG_NAME@35..36 "p"
+          GT@36..37 ">"
+      MARKUP_TEXT@37..38 "\n"
+=== DIAGNOSTICS ===
+S082@0..4 "<div": <div> is never closed
+    fix: Close it with `</div>`.
+S120@13..16 "big": an attribute's value goes in double quotes, or in @{ } when it's code
+    fix: Write `class="big"`.
+S120@22..25 "'b'": an attribute's value goes in double quotes, or in @{ } when it's code
+    fix: Write `id="b"`.
+    safe: "\"b\""

@@ -1,5 +1,6 @@
 //! Primary expressions.
 
+use laros_base::TextRange;
 use laros_diagnostics::{Code, NoteId};
 
 use crate::SyntaxKind;
@@ -164,7 +165,10 @@ fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
             }
             Some(m.complete(p, SyntaxKind::RAISE_EXPR))
         }
-        SyntaxKind::KW_FUNCTION => Some(parse_js_function_expr(p)),
+        SyntaxKind::KW_FUNCTION => {
+            let word = p.current_range();
+            Some(parse_js_function_expr(p, word))
+        }
         SyntaxKind::KW_IF => Some(parse_if_expr(p)),
         SyntaxKind::KW_MATCH => Some(parse_match_expr(p)),
         SyntaxKind::L_PAREN => Some(p.nested_node(Nest::Paren, |p| {
@@ -194,8 +198,9 @@ fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
             m.complete(p, SyntaxKind::INSERTION_EXPR)
         })),
         SyntaxKind::NAME => {
+            let words = p.current_range();
             if decls::skip_words_before_function(p) {
-                return Some(parse_js_function_expr(p));
+                return Some(parse_js_function_expr(p, words));
             }
 
             if timer::at_timer_word(p) {
@@ -223,14 +228,15 @@ pub(crate) fn parse_path_expr(p: &mut Parser<'_>) -> CompletedMarker {
     m.complete(p, SyntaxKind::PATH_EXPR)
 }
 
-/// JavaScript's function expression where a value goes, `function (a) { … }` (`S096`): one
-/// error at `function`, and one error node through its parameters, TypeScript's return type and its
-/// block, so what stands around it reads on (Compiler → 10. The front end → The parser → Recovery,
-/// rule 1). A statement's `function` declares a function, and never comes here.
-fn parse_js_function_expr(p: &mut Parser<'_>) -> CompletedMarker {
+/// JavaScript's function expression where a value goes, `function (a) { … }` (`S096`): one error at
+/// `function` and the words before it, which start with `first`, and one error node through its
+/// parameters, TypeScript's return type and its block, so what stands around it reads on (Compiler →
+/// 10. The front end → The parser → Recovery, rule 1). A statement's `function` declares a function, and
+/// never comes here.
+fn parse_js_function_expr(p: &mut Parser<'_>, first: TextRange) -> CompletedMarker {
     let m = p.start();
-    let keyword = p.current_range();
-    p.error_at(Code::S096, keyword, []);
+    let words = first.cover(p.current_range());
+    p.error_at(Code::S096, words, []);
     p.bump(); // `function`
     // A name or a return type, up to the parameters.
     while !p.at(SyntaxKind::L_PAREN)

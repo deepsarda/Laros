@@ -152,7 +152,7 @@ fn stray_brackets_refused_operators_bad_tags_and_an_indentation_suspect() {
     let input = concat!(
         "function void f() {\n",
         "  save()) ; log.info(\"x\")\n",
-        "  if (a === b) { x++ }\n",
+        "  if (a === b) {\n    x++ }\n",
         "}\n\n",
         "component Broken() {\n",
         "  <input type= />\n",
@@ -194,8 +194,8 @@ fn stray_brackets_refused_operators_bad_tags_and_an_indentation_suspect() {
             ),
             diag(
                 Code::S065,
-                at(input, "/>", 0),
-                "/>",
+                at(input, "type=", 0).end..at(input, "type=", 0).end,
+                "",
                 "a value is missing after `=`",
                 "Write the value, or remove the `=`.",
             ),

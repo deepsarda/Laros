@@ -1,13 +1,13 @@
 //! A declaration that a `;` cuts off after any part of its header: `union A;`. A `;` ends a
 //! declaration as a line break does (`end = newline | ";"`, Language specification → How to read
-//! this specification → Grammar notation), so what the header still lacks is one error, "at the
-//! first token no production can take there", which is the `;`. It "says what was expected", as it
-//! does at the end of the file, and the declaration below stays.
+//! this specification → Grammar notation), so what the header still lacks is one error, right behind the
+//! last token before the `;` (docs/errors.md → What an error looks like). It says what was expected, as
+//! it does at the end of the file, and the declaration below stays.
 
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
-use super::missing;
+use super::missing_before;
 use crate::reads_as::outline;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
@@ -110,7 +110,9 @@ fn assert_each_says_what_goes_next(prefix: &str, headers: &[Header]) {
         let whole = format!("{prefix}{head}{rest}\n");
         assert_eq!(check(Entry::File, &whole).diags, [], "{whole:?}");
         let head = format!("{prefix}{head}");
-        wrong.extend(wrong_above(&head, |input| missing(input, item, ";", 0)));
+        wrong.extend(wrong_above(&head, |input| {
+            missing_before(input, item, ";", 0)
+        }));
     }
     assert!(
         wrong.is_empty(),
@@ -210,7 +212,7 @@ fn the_tree_of_unions_cut_off_keeps_their_names_and_the_function_below() {
         "export union C;\n",
         "function void f(A a) { g(a) }\n",
     );
-    let expected = [0, 1, 2].map(|nth| missing(input, "`=`", ";", nth));
+    let expected = [0, 1, 2].map(|nth| missing_before(input, "`=`", ";", nth));
     assert_parse(
         "unions_cut_off_by_a_semicolon",
         Entry::File,

@@ -6,6 +6,7 @@ use std::ops::Range;
 
 use laros_diagnostics::Code;
 
+use super::mistakes;
 use crate::reads_as::without_trivia;
 use crate::{Diag, Entry, at, check, diag};
 
@@ -66,18 +67,21 @@ fn an_address_with_nothing_behind_its_slashes_is_a_comment() {
     ] {
         let space = text.find('§').expect("a place for the space");
         let spaced = check(Entry::Body, &text.replace('§', " "));
-        let expected: Vec<Diag> = spaced
-            .diags
-            .iter()
-            .map(|error| without_the_space(error.clone(), space))
-            .collect();
+        let as_without_it = |errors: &[Diag]| -> Vec<Diag> {
+            let errors = errors.iter().cloned();
+            errors
+                .map(|error| without_the_space(error, space))
+                .collect()
+        };
+        let expected = as_without_it(&mistakes(&spaced));
         let comments = expected
             .iter()
             .filter(|error| error.code == Code::S003 && error.at.start == space)
             .count();
         assert_eq!(comments, 1, "{text:?}\n{expected:?}");
         let checked = check(Entry::Body, &text.replace('§', ""));
-        assert_eq!(checked.diags, expected, "{text:?}");
+        assert_eq!(mistakes(&checked), expected, "{text:?}");
+        assert_eq!(checked.diags, as_without_it(&spaced.diags), "{text:?}");
         assert_eq!(
             without_trivia(&checked.root()),
             without_trivia(&spaced.root()),

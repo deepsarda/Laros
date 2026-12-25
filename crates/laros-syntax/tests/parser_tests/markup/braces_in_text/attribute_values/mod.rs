@@ -6,6 +6,7 @@ use laros_diagnostics::{Arg, Code, NoteId};
 
 use super::unmark;
 use crate::around::around;
+use crate::recovery::{mistakes, one_for_each_line};
 use crate::{Diag, Entry, check, diag};
 
 mod correct;
@@ -111,9 +112,9 @@ fn kept(marked: &str) -> String {
     marked.split(['«', '»']).enumerate().map(escaped).collect()
 }
 
-/// What's wrong with the value `marked` in the `§` of `tag`, if anything: its errors aren't [`errors`], what
-/// their quick fixes write together isn't `right`, one of `right` and the [`kept`] text has an error, or the
-/// tree around the value isn't the one around `right`.
+/// What's wrong with the value `marked` in the `§` of `tag`, if anything: its mistakes aren't [`errors`], a
+/// line doesn't show the first of its own, what their quick fixes write together isn't `right`, one of
+/// `right` and the [`kept`] text has an error, or the tree around the value isn't the one around `right`.
 fn differs((entry, tag): (Entry, &str), marked: &str, right: &str, help: Help) -> Option<String> {
     let start = tag.find('§').expect("a place for the value");
     let (value, _) = unmark(marked);
@@ -131,7 +132,9 @@ fn differs((entry, tag): (Entry, &str), marked: &str, right: &str, help: Help) -
     let as_text = check(entry, &tag.replace('§', &kept(marked)));
     let same = around(&checked.root(), &(start..start + value.len()))
         == around(&meant.root(), &(start..start + right.len()));
-    if checked.diags == expected && meant.diags.is_empty() && as_text.diags.is_empty() && same {
+    let shown = one_for_each_line(&input, expected.clone());
+    let are_right = mistakes(&checked) == expected && checked.diags == shown;
+    if are_right && meant.diags.is_empty() && as_text.diags.is_empty() && same {
         return None;
     }
     let tree = if same {
@@ -140,7 +143,11 @@ fn differs((entry, tag): (Entry, &str), marked: &str, right: &str, help: Help) -
         "\n  another tree around it"
     };
     Some(format!(
-        "{input:?}{tree}\n  {:?}\n  not {expected:?}\n  with {right:?} instead: {:?}\n  and as text: {:?}",
-        checked.diags, meant.diags, as_text.diags
+        "{input:?}{tree}\n  found {:?}\n  not {expected:?}\n  shown {:?}\n  with {right:?} instead: {:?}\n  \
+         and as text: {:?}",
+        mistakes(&checked),
+        checked.diags,
+        meant.diags,
+        as_text.diags
     ))
 }

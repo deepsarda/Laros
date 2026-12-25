@@ -38,5 +38,3 @@ SOURCE_FILE@0..35
 === DIAGNOSTICS ===
 S047@9..10 "\"": this attribute value is never closed
     fix: Close it with `"`.
-S125@12..15 "@{}": this @{ } is empty, and it inserts the value written in it
-    fix: Write a value between its braces, or remove it.

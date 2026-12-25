@@ -8,6 +8,7 @@ use std::ops::Range;
 
 use laros_diagnostics::Code;
 
+use super::first_of_each_line;
 use crate::around::assert_none;
 use crate::{Diag, Entry, at, check, diag};
 
@@ -174,10 +175,10 @@ const MISTAKES: [Mistake; 14] = [
     ),
 ];
 
-/// The errors of `value` alone, for which `start` is where it stands.
+/// All the errors of `value` alone, those that share a line too, for which `start` is where it stands.
 fn errors_of_the_value(value: &str, start: usize) -> Vec<Diag> {
     const BEFORE: &str = "x = (";
-    let alone = check(Entry::Body, &format!("{BEFORE}{value})\ny = 1\n")).diags;
+    let alone = check(Entry::Body, &format!("{BEFORE}{value})\ny = 1\n")).found;
     assert!(!alone.is_empty(), "{value:?} has no error");
     let moved =
         |range: Range<usize>| range.start - BEFORE.len() + start..range.end - BEFORE.len() + start;
@@ -225,9 +226,11 @@ fn a_value_that_an_advice_repeats_has_the_operators_of_laros() {
             let value = input.find(written).expect("the value");
             let mut expected = errors_of_the_value(written, value);
             expected.push(error);
-            let found = in_order(check(Entry::Body, &input).diags);
-            if found != in_order(expected) {
-                wrong.push(format!("{input:?}\n  {found:?}"));
+            let checked = check(Entry::Body, &input);
+            let (shown, found) = (checked.diags, in_order(checked.found));
+            let expected = in_order(expected);
+            if found != expected || shown != first_of_each_line(&input, expected) {
+                wrong.push(format!("{input:?}\n  {found:?}\n  shown {shown:?}"));
             }
             let followed = format!("{}\ny = 1\n", mistake.followed.replace('§', meant));
             let left = check(Entry::Body, &followed).diags;
@@ -287,7 +290,8 @@ const AROUND: [(&str, &[&str]); 22] = [
 ];
 
 /// The advice around a value is the same whether that has the operator of another language or of Laros,
-/// and so are the errors, but for the operator's own.
+/// and so are the errors, but for the operator's own. That may be the first of its line, so all that's
+/// found is compared, not only what a line shows.
 #[test]
 fn advice_around_an_operator_of_another_language_is_the_advice_around_the_one_of_laros() {
     let (mut wrong, mut all) = (Vec::new(), 0);
@@ -299,10 +303,13 @@ fn advice_around_an_operator_of_another_language_is_the_advice_around_the_one_of
             all += 1;
             let errors = |value: &str| {
                 let input = format!("{}\ny = 1\n", text.replace('§', value));
-                check(Entry::Body, &input).diags
+                check(Entry::Body, &input).found
             };
+            // The condition's own error stands for the `let` in it, whose type is only told where the
+            // value shows it.
             let is_its_own = |error: &Diag| {
                 error.code == Code::S014
+                    || error.code == Code::S156
                     || error.code == Code::S149
                         && ["and", "or", "not", "instanceof", "<>", "?:"]
                             .contains(&error.text.as_str())
@@ -346,8 +353,11 @@ fn a_value_in_a_set_or_in_an_arms_condition_is_repeated_with_the_operators_of_la
         );
         let mut expected = errors_of_the_value(written, "x = [...new Set(f(".len());
         expected.push(error);
-        let found = check(Entry::Body, &input).diags;
-        assert_eq!(in_order(found), in_order(expected), "{input:?}");
+        let checked = check(Entry::Body, &input);
+        let expected = in_order(expected);
+        assert_eq!(in_order(checked.found), expected, "{input:?}");
+        let shown = first_of_each_line(&input, expected);
+        assert_eq!(checked.diags, shown, "{input:?}");
         let followed = format!("x = f({meant}).distinct()\ny = 1\n");
         assert_eq!(check(Entry::Body, &followed).diags, [], "{followed:?}");
 
@@ -367,7 +377,8 @@ fn a_value_in_a_set_or_in_an_arms_condition_is_repeated_with_the_operators_of_la
 }
 
 /// `??` beside a word that means `&&` or `||` needs the parentheses that it needs beside those
-/// (Expressions → Precedence, rule 1). Both forms in the advice are whole.
+/// (Expressions → Precedence, rule 1). Both forms in the advice are whole. They're told once the word is
+/// mended, which is the one error of its line.
 #[test]
 fn parentheses_beside_a_nullish_operator_are_advised_around_the_operators_of_laros() {
     for (word, operator) in [("and", "&&"), ("or", "||")] {
@@ -377,11 +388,11 @@ fn parentheses_beside_a_nullish_operator_are_advised_around_the_operators_of_lar
         ] {
             let of_laros = |code: &str| code.replace('§', operator);
             let input = format!("x = {}\ny = 1\n", written.replace('§', word));
-            let place = at(&input, word, 0);
+            let mended = format!("x = {}\ny = 1\n", of_laros(written));
             let mixed = diag(
                 code,
-                place.clone(),
-                word,
+                at(&mended, operator, 0),
+                operator,
                 &format!(
                     "`??` and `{operator}` can't be mixed without parentheses: {} could mean two \
                      things",
@@ -391,13 +402,14 @@ fn parentheses_beside_a_nullish_operator_are_advised_around_the_operators_of_lar
             );
             let own = diag(
                 Code::S149,
-                place,
+                at(&input, word, 0),
                 word,
                 &format!("Laros has no `{word}`"),
                 &format!("Write `{operator}` instead."),
             )
             .safe(operator);
-            assert_eq!(check(Entry::Body, &input).diags, [mixed, own], "{input:?}");
+            assert_eq!(check(Entry::Body, &input).diags, [own], "{input:?}");
+            assert_eq!(check(Entry::Body, &mended).diags, [mixed], "{mended:?}");
             for advised in [first, second] {
                 let followed = format!("x = {}\ny = 1\n", of_laros(advised));
                 assert_eq!(check(Entry::Body, &followed).diags, [], "{followed:?}");

@@ -47,7 +47,7 @@ fn a_loop_with_track_or_index_is_one_error_and_no_name_in_it_is_undeclared() {
         let index = if header.contains("let i") { "@{i}" } else { "" };
         let block = format!("{{ <li>{index}@{{todo.title}}</li> }}");
         for (marked, message) in [
-            (format!("@for («{header}»)"), format!("@for ({header})")),
+            (format!("«@for ({header})»"), format!("@for ({header})")),
             (format!("«@foreach» ({header})"), "@foreach".to_owned()),
         ] {
             println!("{marked}");
@@ -74,7 +74,7 @@ fn a_loop_that_shows_nothing_with_track_or_index_is_one_error_and_no_name_in_it_
     });
     for (header, fix) in over_items.into_iter().chain(over_numbers) {
         for (marked, message) in [
-            (format!("for («{header}»)"), format!("for ({header})")),
+            (format!("«for ({header})»"), format!("for ({header})")),
             (format!("«foreach» ({header})"), "foreach".to_owned()),
         ] {
             println!("{marked}");

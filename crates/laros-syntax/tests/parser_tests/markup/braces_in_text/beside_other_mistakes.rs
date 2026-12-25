@@ -4,6 +4,7 @@
 use laros_diagnostics::Code;
 
 use super::bare;
+use crate::recovery::behind_the_token_before;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 #[track_caller]
@@ -56,7 +57,7 @@ fn a_closing_brace_alone_is_told_only_as_its_elements_first_mistake() {
         assert_errors(Entry::Content, input, &[bare(input, at(input, "}", nth))]);
     }
     // One in another element isn't behind that mistake.
-    let two = "<p>a } b</p><p>c } d</p>";
+    let two = "<p>a } b</p>\n<p>c } d</p>";
     let expected = [0, 1].map(|nth| bare(two, at(two, "}", nth)));
     assert_errors(Entry::Content, two, &expected);
 }
@@ -65,15 +66,15 @@ fn a_closing_brace_alone_is_told_only_as_its_elements_first_mistake() {
 /// mistake.
 #[test]
 fn the_block_behind_a_broken_header_has_no_error_of_its_own() {
-    for (input, before) in [
-        ("<p>@if (a + ) { <b>b</b> } c</p>", ")"),
-        ("<p>@if (a + ) { <b>b</b> } else { <b>c</b> }</p>", ")"),
-        ("<p>@match (a + ) { A => <b>b</b> }</p>", ")"),
+    for input in [
+        "<p>@if (a + ) { <b>b</b> } c</p>",
+        "<p>@if (a + ) { <b>b</b> } else { <b>c</b> }</p>",
+        "<p>@match (a + ) { A => <b>b</b> }</p>",
     ] {
         let expected = diag(
             Code::S065,
-            at(input, before, 0),
-            before,
+            behind_the_token_before(input, ")", 0),
+            "",
             "a value is missing after `+`",
             "Write the value, or remove the `+`.",
         );
@@ -97,8 +98,8 @@ fn braces_behind_a_tag_that_isnt_whole_are_part_of_its_mistake() {
     let no_value = "<p><b title=>{b}</b></p>";
     let expected = diag(
         Code::S065,
-        at(no_value, ">", 1),
-        ">",
+        behind_the_token_before(no_value, ">", 1),
+        "",
         "a value is missing after `=`",
         "Write the value, or remove the `=`.",
     );
@@ -157,10 +158,10 @@ fn the_blocks_of_an_at_else_with_no_if_have_no_error_of_their_own() {
     }
 }
 
-/// Two mistakes on one line, neither of which comes from the other.
+/// Three mistakes, none of which comes from another.
 #[test]
 fn braces_beside_a_mistake_in_code_have_their_own_error() {
-    let input = "<p title=@{a b}>{name} and @{c d}</p>\n";
+    let input = "<p title=@{a b}>\n  {name} and\n  @{c d}</p>\n";
     let two_values = |nth: usize, value: &str| {
         let start = at(input, "@{", nth).end + "a ".len();
         diag(
@@ -190,7 +191,8 @@ fn the_tree_of_bare_braces_has_them_in_the_text() {
         "    } else {\n",
         "      <li>{</li>\n",
         "    }\n",
-        "    {xs.map((x) => <li>{x}</li>)}\n",
+        "    {xs.map((x) =>\n",
+        "      <li>{x}</li>)}\n",
         "    if (b) { <li>c</li> }\n",
         "  </ul>\n",
         "}\n",

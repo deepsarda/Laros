@@ -3,9 +3,13 @@
 //! every name counts as declared" (Language specification → Declarations → The order of parts), there
 //! too, and "one mistake gives one message" (Compiler → 12. Diagnostics → What stops a flood of
 //! follow-on errors): the names on the next line are the declaration's, so they have none.
+//!
+//! What isn't finished around them is a mistake of its own. On the list's line it stands first, so it's
+//! the one that's shown, and the list's is recorded (docs/errors.md → One error for a line).
 
 use laros_diagnostics::Code;
 
+use super::missing_before;
 use super::several_declarations_in_one::names_declared;
 use super::several_names_after_one_type::one_name_only;
 use crate::around::assert_none;
@@ -15,15 +19,9 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 /// A declaration that stands below, whole.
 const BELOW: &str = "record R { string s }\n";
 
-/// The error where the `{` goes, at the `word` that stands there.
+/// The error where the `{` is missing, before the `word` that stands there.
 fn no_brace(input: &str, word: &str) -> Diag {
-    diag(
-        Code::S020,
-        at(input, word, 0),
-        word,
-        &format!("expected `{{`, found `{word}`"),
-        "Add `{` here.",
-    )
+    missing_before(input, "`{`", word, 0)
 }
 
 /// The error of the first `opener` of `input`, which nothing closes.
@@ -115,13 +113,14 @@ const BEHIND_A_HEADER: [(&str, &str, &str, &[&str]); 12] = [
     ),
 ];
 
-/// What's wrong with `written` between `above` and `below`, if anything: its errors aren't `expected`,
-/// `below` isn't what it is alone, or not every name of `declarations` is declared.
+/// What's wrong with `written` between `above` and `below`, if anything: the errors found aren't `both`,
+/// that of what isn't finished and the list's, or what's shown isn't the first of each line, `below` isn't
+/// what it is alone, or not every name of `declarations` is declared.
 fn wrong_in(
     (entry, above, below): (Entry, &str, &str),
     written: &str,
     declarations: &[&str],
-    expected: impl Fn(&str) -> [Diag; 2],
+    both: impl Fn(&str) -> [Diag; 2],
 ) -> Option<String> {
     let text = format!("{above}§\n{below}");
     let input = text.replace('§', written);
@@ -137,17 +136,20 @@ fn wrong_in(
         .map(|d| d.rsplit(' ').next().expect("a name"))
         .collect();
     let declared = names_declared((entry, &text), written);
-    if checked.diags == expected(&input) && stays && declared == names {
+    let both = both(&input);
+    let share_a_line = !input[both[0].at.end..both[1].at.start].contains('\n');
+    let shown = if share_a_line { &both[..1] } else { &both };
+    if checked.diags == shown && checked.found == both && stays && declared == names {
         return None;
     }
     Some(format!(
-        "{input:?}\n  what's below stays: {stays}, declares {declared:?}\n  {:?}",
-        checked.diags
+        "{input:?}\n  what's below stays: {stays}, declares {declared:?}\n  {:?}\n  found {:?}",
+        checked.diags, checked.found
     ))
 }
 
 #[test]
-fn a_list_behind_a_header_with_no_brace_is_one_error_beside_the_headers() {
+fn a_list_behind_a_header_with_no_brace_is_one_error_behind_the_headers() {
     let mut wrong = Vec::new();
     for (header, written, word, declarations) in BEHIND_A_HEADER {
         let place = (Entry::File, &*format!("{header} "), BELOW);
@@ -222,26 +224,25 @@ fn a_list_in_a_block_that_is_closed_is_the_one_error() {
     }
 }
 
-/// What the header itself has wrong is an error of its own.
+/// What the header itself has wrong is an error of its own, and stands first.
 #[test]
 fn a_list_behind_a_function_with_no_return_type_and_no_brace_is_whole() {
     let input = "function f() number h,\na\nrecord R { string s }\n";
-    assert_parse(
+    let no_type = diag(
+        Code::S103,
+        at(input, "f", 1),
+        "f",
+        "`f` has no return type",
+        "Write it before the name, like `function void f()`.",
+    );
+    let checked = assert_parse(
         "several_names_behind_a_function_with_no_brace",
         Entry::File,
         input,
-        &[
-            diag(
-                Code::S103,
-                at(input, "f", 1),
-                "f",
-                "`f` has no return type",
-                "Write it before the name, like `function void f()`.",
-            ),
-            no_brace(input, "number"),
-            several(input, "number h,\na", &["number h = 0", "number a = 0"]),
-        ],
+        std::slice::from_ref(&no_type),
     );
+    let list = several(input, "number h,\na", &["number h = 0", "number a = 0"]);
+    assert_eq!(checked.found, [no_type, no_brace(input, "number"), list]);
 }
 
 /// The next line is a statement of its own when no comma stands above it, and another declaration

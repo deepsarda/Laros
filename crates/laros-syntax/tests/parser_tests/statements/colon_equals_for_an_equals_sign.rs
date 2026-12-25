@@ -189,16 +189,17 @@ fn the_trees_of_a_colon_equals_that_gives_a_value() {
     );
 }
 
-/// The error over `header`, which counts through `range` in the loop of `keyword`. An item in markup
-/// has a `key`.
-fn counts(input: &str, keyword: &str, header: &str, range: &str) -> Diag {
+/// The error over a loop of `keyword` up to the `)` of its `header`, which counts through `list`. An item
+/// in markup has a `key`.
+fn counts(input: &str, keyword: &str, header: &str, list: &str) -> Diag {
     let key = if keyword == "@for" { "; key i" } else { "" };
+    let written = format!("{keyword} ({header})");
     diag(
         Code::S159,
-        at(input, header, 0),
-        header,
+        at(input, &written, 0),
+        &written,
         &format!("Laros has no `{keyword} (…; …; …)`"),
-        &format!("Write `{keyword} (number i of List.range({range}){key}) {{ … }}` instead."),
+        &format!("Write `{keyword} (number i of {list}{key}) {{ … }}` instead."),
     )
 }
 
@@ -216,19 +217,18 @@ fn a_header_that_counts_from_a_colon_equals_is_the_error_of_one_that_counts() {
         Entry::Body,
         input,
         &[
-            counts(input, "for", "i := 0; i < 3; i++", "0, 3"),
+            counts(input, "for", "i := 0; i < 3; i++", "List.range(0, 3)"),
             counts(
                 input,
                 "for",
                 "number i := 1; i < l.length; i += 1",
-                "1, l.length",
+                "List.range(1, l.length)",
             ),
-            diag(
-                Code::S159,
-                at(input, "let i := 2; i > 0; i--", 0),
+            counts(
+                input,
+                "for",
                 "let i := 2; i > 0; i--",
-                "Laros has no `for (…; …; …)`",
-                "Write `for (number i of List.range(1, 3).reversed()) { … }` instead.",
+                "List.range(1, 3).reversed()",
             ),
         ],
     );
@@ -238,6 +238,11 @@ fn a_header_that_counts_from_a_colon_equals_is_the_error_of_one_that_counts() {
         "for_block_that_counts_from_a_colon_equals",
         Entry::Content,
         input,
-        &[counts(input, "@for", "i := 0; i < 3; i++", "0, 3")],
+        &[counts(
+            input,
+            "@for",
+            "i := 0; i < 3; i++",
+            "List.range(0, 3)",
+        )],
     );
 }

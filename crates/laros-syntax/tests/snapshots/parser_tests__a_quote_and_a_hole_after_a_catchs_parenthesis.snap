@@ -56,5 +56,5 @@ SOURCE_FILE@0..63
     R_BRACE@61..62 "}"
   NEWLINE@62..63 "\n"
 === DIAGNOSTICS ===
-S046@36..38 "${": this `${` isn't closed on its line
-    fix: Put the expression on one line, or compute it into a constant first.
+S007@35..36 "\"": this string isn't closed before the end of its line
+    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.

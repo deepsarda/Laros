@@ -122,10 +122,10 @@ S006@42..45 "'x'": strings use double quotes, and 'x' uses single ones
     safe: "\"x\""
 S021@58..59 "{": this `{` is never closed
     fix: Close it with `}` where its block ends.
-S020@68..69 "b": expected `,` or `)`, found `b`
+S020@67..67 "": expected `,` or `)`, found `b`
     fix: Add `,` or `)` here.
 S006@86..89 "`y`": strings use double quotes, and `y` uses backticks
     fix: Write "y". laros fix writes it.
     safe: "\"y\""
-S020@119..120 "2": expected `,` or `)`, found `2`
+S020@118..118 "": expected `,` or `)`, found `2`
     fix: Add `,` or `)` here.

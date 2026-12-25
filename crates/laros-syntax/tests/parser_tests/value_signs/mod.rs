@@ -9,6 +9,7 @@ mod messages;
 use laros_diagnostics::{Arg, Code, NoteId};
 use laros_syntax::SyntaxNode;
 
+use crate::recovery::{mistakes, one_for_each_line};
 use crate::{Diag, Entry, check, diag};
 
 /// The two messages of `S193`. Their texts are in [`messages`].
@@ -62,30 +63,36 @@ fn unmarked(marked: &str, sentence: Sentence) -> (String, Vec<Diag>, String) {
 }
 
 /// What's wrong with the text `marked` (see [`unmarked`]), if anything: its tree isn't the one with the
-/// right signs, or its errors aren't one for each wrong sign and those of the text with the right signs,
-/// but for the ones at a sign itself. There are `at_signs` of these: the holes left open.
-fn differs(entry: Entry, marked: &str, sentence: Sentence, at_signs: usize) -> Option<String> {
+/// right signs, its mistakes aren't one for each wrong sign and those of the text with the right signs, or
+/// a line doesn't show the first of its own. There are `left_open` holes whose sign has both.
+fn differs(entry: Entry, marked: &str, sentence: Sentence, left_open: usize) -> Option<String> {
     let (input, signs, right) = unmarked(marked, sentence);
     let found = check(entry, &input);
     let meant = check(entry, &right);
     let same = shape(&found.root()) == shape(&meant.root());
-    let (hidden, others): (Vec<Diag>, Vec<Diag>) = meant
-        .diags
-        .iter()
-        .cloned()
-        .partition(|error| signs.iter().any(|sign| sign.at == error.at));
+    let is_at_a_sign = |error: &Diag| signs.iter().any(|sign| sign.at == error.at);
+    let mut others = mistakes(&meant);
+    let mut open = 0;
+    for error in others.iter_mut().filter(|error| is_at_a_sign(error)) {
+        // It names the sign that the code has.
+        error.text = String::from("${");
+        error.message = error.message.replacen("`@{`", "`${`", 1);
+        open += 1;
+    }
     let in_order = |mut diags: Vec<Diag>| {
         diags.sort_by_key(|diag| (diag.at.start, diag.at.end));
         diags
     };
     let expected = in_order([signs, others].concat());
-    if in_order(found.diags.clone()) == expected && same && hidden.len() == at_signs {
+    let all = in_order(mistakes(&found));
+    let shown = one_for_each_line(&input, expected.clone());
+    if all == expected && found.diags == shown && same && open == left_open {
         return None;
     }
     let tree = if same { "" } else { "\n  another tree" };
-    let (found, meant) = (short(&found.diags), short(&meant.diags));
+    let (all, shown, meant) = (short(&all), short(&found.diags), short(&meant.diags));
     Some(format!(
-        "{input:?}{tree}\n  {found:?}\n  with the right signs: {meant:?}"
+        "{input:?}{tree}\n  {all:?}\n  shown: {shown:?}\n  with the right signs: {meant:?}"
     ))
 }
 

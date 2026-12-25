@@ -60,13 +60,12 @@ fn type_after(start: usize, written: &str, ty: &str) -> Diag {
     )
 }
 
-/// `S156` over `written`, a word or a header that starts with one.
-fn no_word(start: usize, written: &str, fix: &str) -> Diag {
-    let word = written.split(' ').next().expect("a word");
+/// `S156` at `word`.
+fn no_word(start: usize, word: &str, fix: &str) -> Diag {
     diag(
         Code::S156,
-        start..start + written.len(),
-        written,
+        start..start + word.len(),
+        word,
         &format!("Laros has no `{word}`"),
         fix,
     )
@@ -96,9 +95,9 @@ const PLACES: [Place; 13] = [
         text: FUNCTION,
         written: "const f = (a: §) =>",
         right: "function void f(§ a)",
-        error: |start, written, ty| {
+        error: |start, _, ty| {
             let fix = format!("Write a function, like function void f({ty} a) {{ … }}.");
-            no_word(start, written, &fix)
+            no_word(start, "const", &fix)
         },
     },
     Place {
@@ -106,9 +105,9 @@ const PLACES: [Place; 13] = [
         text: FUNCTION,
         written: "const f = (a: §, n: number) =>",
         right: "function void f(§ a, number n)",
-        error: |start, written, ty| {
+        error: |start, _, ty| {
             let fix = format!("Write a function, like function void f({ty} a, number n) {{ … }}.");
-            no_word(start, written, &fix)
+            no_word(start, "const", &fix)
         },
     },
     Place {
@@ -116,9 +115,9 @@ const PLACES: [Place; 13] = [
         text: "§ { return g() }\nrecord R { string s }\n",
         written: "const f = (): § =>",
         right: "function § f()",
-        error: |start, written, ty| {
+        error: |start, _, ty| {
             let fix = format!("Write a function, like function {ty} f() {{ … }}.");
-            no_word(start, written, &fix)
+            no_word(start, "const", &fix)
         },
     },
     // A value, which is a call here, so the advice doesn't repeat it.
@@ -247,7 +246,8 @@ fn a_react_components_prop_of_a_browsers_type_is_written_whole() {
 #[test]
 fn the_trees_of_types_with_a_browsers_type_in_brackets() {
     let input = concat!(
-        "function void f(a: ChangeEvent<HTMLInputElement>, b: Map<string, HTMLElement>) { g(a, b) }\n",
+        "function void f(a: ChangeEvent<HTMLInputElement>,\n",
+        "  b: Map<string, HTMLElement>) { g(a, b) }\n",
         "const h = (a: Array<Array<ReactNode>>) => { g(a) }\n",
         "record P { a: Array<HTMLElement>; string ok }\n",
         "component A(a: Map<HTMLElement, string>) {\n",
@@ -260,7 +260,6 @@ fn the_trees_of_types_with_a_browsers_type_in_brackets() {
         let start = at(input, written, 0).start;
         type_after(start, written, right)
     };
-    let header = "const h = (a: Array<Array<ReactNode>>) =>";
     let state = at(input, "const [b", 0).start;
     let map = "b: Map<string, HTMLElement>";
     assert_parse(
@@ -274,8 +273,8 @@ fn the_trees_of_types_with_a_browsers_type_in_brackets() {
                 ..after(map, "Map<string, dom.HTMLElement>")
             },
             no_word(
-                at(input, header, 0).start,
-                header,
+                at(input, "const h", 0).start,
+                "const",
                 "Write a function, like function void h(List<List<Markup>> a) { … }.",
             ),
             after("a: Array<HTMLElement>", "List<dom.HTMLElement>"),

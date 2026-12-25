@@ -8,6 +8,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use super::names_that_stand_for_their_fields::no_colon;
 use super::statements_in_a_values_braces::{every_place, no_map_entry};
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -116,13 +117,8 @@ fn such_a_word_with_a_colon_after_it_is_a_name() {
 #[test]
 fn such_a_word_alone_in_braces_stands_for_its_field() {
     let input = "g({ loop, do })\ny = 2\n";
-    let expected = diag(
-        Code::S020,
-        at(input, ",", 0),
-        ",",
-        "expected `:`, found `,`",
-        "Write `{ loop: loop, do: do }` instead.",
-    );
+    let start = at(input, "loop", 0).start;
+    let expected = no_colon(start, "loop", ",", "{ loop: loop, do: do }");
     assert_eq!(check(Entry::Body, input).diags, [expected]);
 }
 
@@ -132,42 +128,46 @@ fn such_a_word_alone_in_braces_stands_for_its_field() {
 fn a_text_in_other_quotes_in_the_braces_is_an_error_beside_theirs() {
     let mut wrong = Vec::new();
     let rows = [
-        ("return", "{ return 'a' }", "'a'", "() => { return \"a\" }"),
+        ("return", "{ return §'a' }", "'a'", "() => { return \"a\" }"),
         (
             "if",
-            "{ if (a) { b('a') } }",
+            "{ if (a) { b(§'a') } }",
             "'a'",
             "() => { if (a) { b(\"a\") } }",
         ),
-        ("return", "{ return `a` }", "`a`", "() => { return \"a\" }"),
+        ("return", "{ return §`a` }", "`a`", "() => { return \"a\" }"),
     ];
     for (entry, text) in every_place() {
         let start = text.find('§').expect("a place");
         for (word, written, quoted, lambda) in rows {
-            let input = text.replace('§', written);
-            let quote = start + written.find(quoted).expect("the text");
             let quotes = if quoted.starts_with('`') {
                 "backticks"
             } else {
                 "single ones"
             };
-            let expected = [
-                no_map_entry(start + "{ ".len(), word, lambda),
-                diag(
-                    Code::S006,
-                    quote..quote + quoted.len(),
-                    quoted,
-                    &format!("strings use double quotes, and {quoted} uses {quotes}"),
-                    "Write \"a\". laros fix writes it.",
-                )
-                .safe("\"a\""),
-            ];
-            let checked = check(entry, &input);
-            if checked.diags != expected {
-                wrong.push(format!("{input:?}\n  {:?}", checked.diags));
+            // On a line of its own, the text's error shows too. The advice shows no block over lines.
+            for (line_break, right) in [("", lambda), ("\n  ", "() => { … }")] {
+                let written = written.replace('§', line_break);
+                let input = text.replace('§', &written);
+                let quote = start + written.find(quoted).expect("the text");
+                let mut expected = vec![no_map_entry(start + "{ ".len(), word, right)];
+                if !line_break.is_empty() {
+                    let text = diag(
+                        Code::S006,
+                        quote..quote + quoted.len(),
+                        quoted,
+                        &format!("strings use double quotes, and {quoted} uses {quotes}"),
+                        "Write \"a\". laros fix writes it.",
+                    );
+                    expected.push(text.safe("\"a\""));
+                }
+                let checked = check(entry, &input);
+                if checked.diags != expected {
+                    wrong.push(format!("{input:?}\n  {:?}", checked.diags));
+                }
             }
             assert_eq!(check(entry, &text.replace('§', lambda)).diags, []);
         }
     }
-    assert_none(&wrong, every_place().count() * rows.len());
+    assert_none(&wrong, 2 * every_place().count() * rows.len());
 }

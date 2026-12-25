@@ -250,30 +250,33 @@ fn a_line_of_words_that_starts_with_let_is_text_in_the_wrong_place() {
 }
 
 /// "A whole part that stays as it was written may stand as `…`" (Compiler → 12. Diagnostics → How a
-/// message's text is put together, rule 4). So a slip in such a value is still there afterwards, and
-/// has its own error. One in a value that the advice writes hasn't.
+/// message's text is put together, rule 4). So a slip in such a value is still there afterwards. It's
+/// recorded with its own error, like the one in a value that the advice writes, and shows when the
+/// declarations are right.
 #[test]
 fn a_value_that_the_advice_leaves_as_it_was_keeps_its_own_error() {
     let input = "let a = f('x'), b = 'y'\n";
-    assert_eq!(
-        check(Entry::Body, input).diags,
-        [
-            one_for_each(
-                0,
-                input.trim_end(),
-                "let",
-                &["mut … a = …".to_owned(), "mut string b = \"y\"".to_owned()],
-            ),
-            diag(
-                Code::S006,
-                at(input, "'x'", 0),
-                "'x'",
-                "strings use double quotes, and 'x' uses single ones",
-                "Write \"x\". laros fix writes it.",
-            )
-            .safe("\"x\""),
-        ]
+    let declarations = one_for_each(
+        0,
+        input.trim_end(),
+        "let",
+        &["mut … a = …".to_owned(), "mut string b = \"y\"".to_owned()],
     );
+    let quotes = |name: &str| {
+        let written = format!("'{name}'");
+        let right = format!("\"{name}\"");
+        diag(
+            Code::S006,
+            at(input, &written, 0),
+            &written,
+            &format!("strings use double quotes, and {written} uses single ones"),
+            &format!("Write {right}. laros fix writes it."),
+        )
+        .safe(&right)
+    };
+    let checked = check(Entry::Body, input);
+    assert_eq!(checked.diags, std::slice::from_ref(&declarations));
+    assert_eq!(checked.found, [declarations, quotes("x"), quotes("y")]);
 }
 
 /// A word of JavaScript's in front is the mistake that's named, and the advice has the type.

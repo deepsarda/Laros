@@ -84,7 +84,7 @@ fn an_else_if_with_no_code_on_its_line_is_one_error_and_what_follows_is_content(
 #[test]
 fn an_else_if_and_a_comment_at_the_end_of_the_file_have_the_error_beside_those_of_what_is_open() {
     for line in ["/*", " // late", " /* late */"] {
-        let input = format!("component C() {{\n  <div>@if (a) {{ <b>x</b> }} else if{line}");
+        let input = format!("component C() {{\n  <div>\n    @if (a) {{ <b>x</b> }} else if{line}");
         let expected = [
             diag(
                 Code::S021,

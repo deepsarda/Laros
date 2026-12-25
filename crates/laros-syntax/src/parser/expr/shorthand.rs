@@ -51,8 +51,8 @@ fn field_at(p: &mut Parser<'_>, n: usize) -> bool {
 /// The fields or the entries of the braces being read, for the advice to write all of them out.
 #[derive(Debug)]
 pub(super) struct Shorthand {
-    /// Where the first name alone lacks its `:`.
-    first_missing: Option<TextRange>,
+    /// The first name alone, and the token found where its `:` goes.
+    first_alone: Option<(TextRange, TextRange)>,
     fields: Vec<Written>,
     /// They're a record's, where a `;` or a line's end stands between two fields as a `,` does.
     of_record: bool,
@@ -85,7 +85,7 @@ impl Shorthand {
     /// None yet: in a record literal's braces, or in ones with no type before them.
     pub(super) const fn new(of_record: bool) -> Self {
         Self {
-            first_missing: None,
+            first_alone: None,
             fields: Vec::new(),
             of_record,
         }
@@ -101,7 +101,7 @@ impl Shorthand {
             && p.clean_since(item)
             && !p.at(SyntaxKind::R_BRACE)
             && field_at(p, next)
-            && (self.first_missing.is_some() || name_alone_at(p, next));
+            && (self.first_alone.is_some() || name_alone_at(p, next));
         if is_one && is_semi {
             let semi = p.start();
             p.bump();
@@ -117,10 +117,11 @@ impl Shorthand {
     ) -> Option<(CompletedMarker, CompletedMarker)> {
         self.fields.push(Written::Alone(p.current_range()));
         let field = p.start();
+        let at = p.current_range();
         let name = p.node_of(decls::parse_name_ref);
         let field = field.complete(p, SyntaxKind::RECORD_FIELD);
-        let missing = p.current_range();
-        self.first_missing.get_or_insert(missing);
+        let found = p.current_range();
+        self.first_alone.get_or_insert((at, found));
         name.map(|name| (field, name))
     }
 
@@ -134,7 +135,7 @@ impl Shorthand {
     /// Reports the names alone, if there are any, once the braces are read. In a map, a name alone is
     /// the text of its key: `{ "a-b": 1, id }` is `{ "a-b": 1, "id": id }`.
     pub(super) fn report(&self, p: &mut Parser<'_>, is_map: bool) {
-        let Some(missing) = self.first_missing else {
+        let Some((name, found)) = self.first_alone else {
             return;
         };
         let in_full = |field: &Written| match *field {
@@ -159,11 +160,7 @@ impl Shorthand {
             };
         }
         let braces = format!("{{ {fields} }}");
-        let found = quoted(p.quote(missing));
-        p.error_at(
-            Code::S020,
-            missing,
-            [token(":"), found, write_instead(&braces)],
-        );
+        let args = [token(":"), quoted(p.quote(found)), write_instead(&braces)];
+        p.error_said_at(Code::S020, found, name, args);
     }
 }

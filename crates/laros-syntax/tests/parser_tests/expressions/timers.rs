@@ -5,6 +5,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use super::missing;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// A timer is an expression, whose value is a `Timer`, or a statement of its own. The block is
@@ -90,16 +91,24 @@ fn anything_but_one_delay_is_one_error_and_the_block_stays() {
         "every( ) { a() }\n",
         "b()\n",
     );
-    let no_close = |found: &str, nth| {
-        let start = at(input, found, nth).start;
-        expected(start, found, "`)`", "`)`")
+    // Right behind the one delay.
+    let no_close = |delay: &str| {
+        let end = at(input, delay, 0).end;
+        diag(
+            Code::S020,
+            end..end,
+            "",
+            "expected `)`, found `,`",
+            "Add `)` here.",
+        )
     };
     let no_value = |timer: &str| {
-        let close = at(input, timer, 0).end - 1;
+        let open = timer.find('(').expect("a parenthesis");
+        let end = at(input, timer, 0).start + open + 1;
         diag(
             Code::S065,
-            close..close + 1,
-            ")",
+            end..end,
+            "",
             "a value is missing after `(`",
             "Write the value, or remove the `(`.",
         )
@@ -109,9 +118,9 @@ fn anything_but_one_delay_is_one_error_and_the_block_stays() {
         Entry::Body,
         input,
         &[
-            no_close(",", 0),
-            no_close(",", 1),
-            no_close(":", 0),
+            no_close("after(1s"),
+            no_close("after(5s"),
+            missing(at(input, "after(x", 0).end, "`)`", "`:`"),
             no_value("after()"),
             no_value("every( )"),
         ],
@@ -129,13 +138,12 @@ fn anything_but_a_type_and_a_name_in_every_frame_is_one_error_and_the_block_stay
         "everyFrame(Duration step, number d) { e(step) }\n",
         "f()\n",
     );
-    let close = |nth| at(input, ")", nth).start;
     let checked = assert_parse(
         "every_frame_without_a_type_and_a_name",
         Entry::Body,
         input,
         &[
-            expected(close(0), ")", "a type", "a type"),
+            missing(at(input, "(", 0).end, "a type", "`)`"),
             diag(
                 Code::S103,
                 at(input, "step", 0),
@@ -144,7 +152,7 @@ fn anything_but_a_type_and_a_name_in_every_frame_is_one_error_and_the_block_stay
                 "Write it before the name, like `Duration step`.",
             ),
             expected(at(input, "3", 0).start, "3", "a type", "a type"),
-            expected(at(input, ",", 0).start, ",", "`)`", "`)`"),
+            missing(at(input, "Duration step", 0).end, "`)`", "`,`"),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::TIMER_EXPR), 4);
@@ -165,8 +173,8 @@ fn a_timers_parentheses_that_end_wrong_are_one_error_and_the_block_stays() {
         Entry::Body,
         input,
         &[
-            expected(at(input, "{", 0).start, "{", "`)`", "`)`"),
-            expected(at(input, "{", 1).start, "{", "`)`", "`)`"),
+            missing(at(input, "5s", 0).end, "`)`", "`{`"),
+            missing(at(input, "step", 0).end, "`)`", "`{`"),
             diag(
                 Code::S022,
                 extra..extra + 1,
@@ -200,18 +208,11 @@ fn a_timer_word_whose_parenthesis_its_line_ends_is_a_call_left_open() {
 #[test]
 fn every_frame_with_its_type_alone_lacks_the_name() {
     let input = "everyFrame(Duration) { a() }\nf()\n";
-    let close = at(input, ")", 0).start;
     let checked = assert_parse(
         "every_frame_with_its_type_alone",
         Entry::Body,
         input,
-        &[diag(
-            Code::S020,
-            close..close + 1,
-            ")",
-            "expected a name, found `)`",
-            "Add a name here.",
-        )],
+        &[missing(at(input, "Duration", 0).end, "a name", "`)`")],
     );
     assert_eq!(checked.count(SyntaxKind::TIMER_EXPR), 1);
 }

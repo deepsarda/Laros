@@ -97,14 +97,15 @@ fn wrong_with(
     Some(format!("{input:?}{tree}\n  {:?}", checked.diags))
 }
 
-/// The `new` is a mistake of its own, which the advice for the word doesn't put right.
+/// The `new` is a mistake of its own, which the advice for the word doesn't put right. It shows on a line
+/// of its own, since a line shows its first error (docs/errors.md → One error for a line).
 #[test]
 fn a_new_with_type_arguments_is_no_comparison_in_the_advice() {
     let mut wrong = Vec::new();
     for (entry, text, word, mutable) in PLACES {
         let start = text.find('§').expect("a place");
         for (value, ty, call) in VALUES {
-            let written = format!("{word} v = {value}");
+            let written = format!("{word} v =\n  {value}");
             let before = written.find("new").expect("a `new`");
             let expected = [
                 no_word(start, word, &format!("Write a type, like {mutable}{ty} v.")),
@@ -127,7 +128,7 @@ fn a_new_map_with_type_arguments_is_no_comparison_in_the_advice() {
     for (entry, text, word, mutable) in PLACES {
         let start = text.find('§').expect("a place");
         for (value, ty) in MAPS {
-            let written = format!("{word} v = {value}");
+            let written = format!("{word} v =\n  {value}");
             let input = text.replace('§', &written);
             let new = start + written.find("new").expect("a `new`");
             let like = format!("Write a type, like {mutable}{ty} v.");
@@ -176,14 +177,15 @@ fn a_new_with_type_arguments_is_no_comparison_as_a_default() {
     assert_none(&wrong, VALUES.len() + MAPS.len());
 }
 
-/// Calls from React with `§` for a value, and the advice for each with `TYPE` for what that tells.
+/// Calls from React with `§` for a value, on a line of its own, and the advice for each with `TYPE` for
+/// what that tells.
 const FROM_REACT: [(&str, &str); 2] = [
     (
-        "const [v, setV] = useState(§)",
+        "const [v, setV] = useState(\n§\n)",
         "Write `mut TYPE v = …`, and `v = …` for `setV(…)`.",
     ),
     (
-        "const v = useMemo(() => §, [])",
+        "const v = useMemo(() =>\n§, [])",
         "Write `derived TYPE v = …`.",
     ),
 ];
@@ -223,7 +225,7 @@ fn a_new_with_type_arguments_in_a_call_from_react_is_no_comparison_and_an_error_
 #[test]
 fn the_trees_of_values_with_type_arguments() {
     let input = concat!(
-        "const a = new Cache<string, number>()\n",
+        "const a =\n  new Cache<string, number>()\n",
         "const b = make<string, number>(1)\n",
         "const c = [Map<string, number>()]\n",
         "const d = 1 < 2\n",

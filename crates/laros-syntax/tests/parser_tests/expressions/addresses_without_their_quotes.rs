@@ -8,6 +8,7 @@ use std::ops::Range;
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use super::first_of_each_line;
 use super::operators_of_other_languages_in_every_place::PLACES;
 use crate::around::{around, assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -194,7 +195,7 @@ fn without_the_quotes(error: Diag, quoted: &Range<usize>) -> Diag {
 }
 
 /// So behind an address, code goes on as it does behind the text in quotes: a mistake there is the
-/// same one, and there's no other.
+/// same one, and there's no other. The line shows the first of them.
 #[test]
 fn an_address_ends_where_the_text_was_meant_to_end() {
     let (mut wrong, mut all) = (Vec::new(), 0);
@@ -206,20 +207,22 @@ fn an_address_ends_where_the_text_was_meant_to_end() {
             let in_quotes = start..start + quoted.len();
             let meant = check(entry, &text.replace('§', &quoted));
             let mut expected: Vec<Diag> = meant
-                .diags
+                .found
                 .iter()
                 .map(|error| without_the_quotes(error.clone(), &in_quotes))
                 .collect();
             expected.push(no_quotes(start, address));
             expected.sort_by_key(|error| error.at.start);
             let input = text.replace('§', address);
-            let checked = check(entry, &input);
+            let mut checked = check(entry, &input);
+            checked.found.sort_by_key(|error| error.at.start);
+            let shown = first_of_each_line(&input, expected.clone());
             let same = around(&checked.root(), &(start..start + address.len()))
                 == around(&meant.root(), &in_quotes);
-            if checked.diags != expected || !same {
+            if checked.found != expected || checked.diags != shown || !same {
                 wrong.push(format!(
-                    "{input:?}, same tree: {same}\n  expected {expected:?}\n  found    {:?}",
-                    checked.diags
+                    "{input:?}, same tree: {same}\n  expected {expected:?}\n  found    {:?}\n  shown    {:?}",
+                    checked.found, checked.diags
                 ));
             }
         }
@@ -329,7 +332,8 @@ fn the_tree_of_a_file_with_addresses_in_its_code() {
         "string home = https://example.com/a\n",
         "\n",
         "function string go(string s = http://localhost:3000) {\n",
-        "  List<string> all = [https://example.com/b,https://example.com/c_(d)]\n",
+        "  List<string> all = [https://example.com/b,https://example.com/c_(d),\n",
+        "    https://example.com/k_(l)]\n",
         "  f(all, url: https://example.com/e); g()\n",
         "  Map<string, number> hosts = { http://localhost:4000: 1 }\n",
         "  return match (s) {\n",
@@ -346,7 +350,7 @@ fn the_tree_of_a_file_with_addresses_in_its_code() {
         "https://example.com/a",
         "http://localhost:3000",
         "https://example.com/b",
-        "https://example.com/c_(d)",
+        "https://example.com/k_(l)",
         "https://example.com/e",
         "http://localhost:4000",
         "https://example.com/f",
