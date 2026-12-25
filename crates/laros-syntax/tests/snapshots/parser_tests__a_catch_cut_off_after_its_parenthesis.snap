@@ -53,5 +53,5 @@ SOURCE_FILE@0..60
     R_BRACE@58..59 "}"
   NEWLINE@59..60 "\n"
 === DIAGNOSTICS ===
-S082@18..27 "<Boundary": <Boundary> is never closed
-    fix: Close it with `</Boundary>`.
+S082@18..27 "<Boundary"
+    name: Boundary

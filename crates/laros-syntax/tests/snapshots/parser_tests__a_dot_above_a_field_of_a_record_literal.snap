@@ -54,5 +54,7 @@ SOURCE_FILE@0..34
       NUMBER@32..33 "2"
   NEWLINE@33..34 "\n"
 === DIAGNOSTICS ===
-S020@18..18 "": expected a member name, found a line break
-    fix: Add a member name here.
+S020@18..18 ""
+    expected: AMemberName
+    found: ALineBreak
+    fix: AddHere(AMemberName)

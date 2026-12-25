@@ -210,22 +210,24 @@ SOURCE_FILE@0..139
       NUMBER@137..138 "1"
   NEWLINE@138..139 "\n"
 === DIAGNOSTICS ===
-S173@7..9 ":=": an assignment has no value of its own, so nothing can use it here
-    fix: Write it on a line of its own with its type, like `… y = …`, and use `y` here.
-S173@15..17 ":=": an assignment has no value of its own, so nothing can use it here
-    fix: Write `number a = 1` on a line of its own, and use `a` here.
-S176@26..36 "y := b = 1": a condition can't declare a variable
-    fix: Declare `y` on the line above, and test it here.
-S059@52..53 "?": `? :` is JavaScript's, and Laros has no such operator
-    fix: Write if (c) … else 2.
-S173@58..60 ":=": an assignment has no value of its own, so nothing can use it here
-    fix: Write `number y = 1` on a line of its own, and use `y` here.
-S173@73..75 ":=": an assignment has no value of its own, so nothing can use it here
-    fix: Write it on a line of its own with its type, like `… y = …`, and use `y` here.
-S103@79..80 "d": `d` has no type
-    fix: Write it before the name, like `string d`.
-S173@106..108 ":=": a map's entry takes `:`, not `=`
-    fix: Write c && y: 2.
+S173.inside-a-value@7..9 ":="
+    fix: DeclareAboveWithType(…, y)
+S173.inside-a-value@15..17 ":="
+    fix: DeclareAbove(number, a, 1)
+S176@26..36 "y := b = 1"
+    name: y
+S059@52..53 "?"
+    instead: if (c) … else 2
+S173.inside-a-value@58..60 ":="
+    fix: DeclareAbove(number, y, 1)
+S173.inside-a-value@73..75 ":="
+    fix: DeclareAboveWithType(…, y)
+S103@79..80 "d"
+    name: d
+    what: Type
+    fix: WriteItBeforeTheName(string d)
+S173.key@106..108 ":="
+    fix: WriteAColon(c && y, 2)
     safe: ":"
-S173@127..129 ":=": an assignment has no value of its own, so nothing can use it here
-    fix: Write a.b .c = 2 on a line of its own, and use `a.b .c` here.
+S173.inside-a-value@127..129 ":="
+    fix: AssignAbove(a.b .c, =, 2)

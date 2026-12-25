@@ -43,5 +43,5 @@ SOURCE_FILE@0..40
       TAG_NAME@37..39 "h1"
       GT@39..40 ">"
 === DIAGNOSTICS ===
-S031@7..30 "local mut string s = \"\"": a @{ } block holds constants and then its value, so `local mut string s = ""` can't stand here. Code inside markup can't change variables
-    fix: Compute what you need above the markup, or change it in a handler, like on:click=@{() => count += 1}.
+S031@7..30 "local mut string s = \"\""
+    found: local mut string s = ""

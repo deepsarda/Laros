@@ -209,13 +209,18 @@ SOURCE_FILE@0..262
       R_BRACE@260..261 "}"
   NEWLINE@261..262 "\n"
 === DIAGNOSTICS ===
-S159@0..7 "funtion": Laros has no `funtion`
-    fix: Did you mean `function`?
-S159@28..36 "fucntion": Laros has no `fucntion`
-    fix: Did you mean `function`?
-S159@84..91 "functon": Laros has no `functon`
-    fix: Did you mean `function`?
-S159@135..142 "funcion": Laros has no `funcion`
-    fix: Did you mean `function`?
-S159@210..217 "funtion": Laros has no `funtion`
-    fix: Did you mean `function`?
+S159@0..7 "funtion"
+    word: funtion
+    fix: DidYouMeanTheKeyword(function)
+S159@28..36 "fucntion"
+    word: fucntion
+    fix: DidYouMeanTheKeyword(function)
+S159@84..91 "functon"
+    word: functon
+    fix: DidYouMeanTheKeyword(function)
+S159@135..142 "funcion"
+    word: funcion
+    fix: DidYouMeanTheKeyword(function)
+S159@210..217 "funtion"
+    word: funtion
+    fix: DidYouMeanTheKeyword(function)

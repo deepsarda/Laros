@@ -22,5 +22,6 @@ SOURCE_FILE@0..11
       STRING_CLOSE@9..10 "\""
   NEWLINE@10..11 "\n"
 === DIAGNOSTICS ===
-S022@7..8 ")": this `)` closes nothing: no `(` is open here
-    fix: Remove it, or add the `(` it was meant to close.
+S022@7..8 ")"
+    close: )
+    open: (

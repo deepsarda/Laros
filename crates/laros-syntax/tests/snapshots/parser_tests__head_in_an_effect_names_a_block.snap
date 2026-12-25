@@ -53,5 +53,5 @@ SOURCE_FILE@0..53
       R_BRACE@51..52 "}"
   NEWLINE@52..53 "\n"
 === DIAGNOSTICS ===
-S033@26..30 "head": head can only stand at the top of a page's or a layout's body, and this one is inside a block
-    fix: Move head { … } to the top of a page's or a layout's body.
+S033@26..30 "head"
+    where: ABlock

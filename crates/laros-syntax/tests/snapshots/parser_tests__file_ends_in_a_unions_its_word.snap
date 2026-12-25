@@ -22,5 +22,7 @@ SOURCE_FILE@0..26
   UNION_DECL@21..26
     NAME@21..26 "union"
 === DIAGNOSTICS ===
-S020@26..26 "": expected a name, found end of file
-    fix: Add a name here.
+S020@26..26 ""
+    expected: AName
+    found: EndOfFile
+    fix: AddHere(AName)

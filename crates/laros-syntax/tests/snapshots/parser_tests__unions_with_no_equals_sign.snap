@@ -69,7 +69,11 @@ SOURCE_FILE@0..86
         NAME@80..85 "Green"
   NEWLINE@85..86 "\n"
 === DIAGNOSTICS ===
-S020@14..20 "Circle": expected `=`, found `Circle`
-    fix: Write `union Shape = Circle(number r) | Square`.
-S020@73..73 "": expected `=`, found `Red`
-    fix: Add `=` here.
+S020@14..20 "Circle"
+    expected: Quoted(=)
+    found: Quoted(Circle)
+    fix: WriteType(union Shape = Circle(number r) | Square)
+S020@73..73 ""
+    expected: Quoted(=)
+    found: Quoted(Red)
+    fix: AddHere(Quoted(=))

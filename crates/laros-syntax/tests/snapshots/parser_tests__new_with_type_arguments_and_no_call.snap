@@ -65,9 +65,12 @@ SOURCE_FILE@0..68
         GT@66..67 ">"
   NEWLINE@67..68 "\n"
 === DIAGNOSTICS ===
-S149@4..7 "new": Laros has no `new`
-    fix: Call the class's name: Foo<string>().
-S149@24..27 "new": Laros has no `new`
-    fix: Write `Set<string>()` instead.
-S149@44..47 "new": Laros has no `new`
-    fix: Write `{}` instead.
+S149@4..7 "new"
+    word: new
+    fix: CallTheClassName(Foo<string>, ())
+S149@24..27 "new"
+    word: new
+    fix: WriteInstead(Set<string>())
+S149@44..47 "new"
+    word: new
+    fix: WriteInstead({})

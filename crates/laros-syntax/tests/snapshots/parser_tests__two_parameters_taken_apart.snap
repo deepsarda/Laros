@@ -135,9 +135,12 @@ SOURCE_FILE@0..142
     R_BRACE@140..141 "}"
   NEWLINE@141..142 "\n"
 === DIAGNOSTICS ===
-S108@16..54 "{ title = \"x\", user: { name } }: Props": `{ title = "x", user: { name } }: Props` can't stand in for a parameter, which is a type and a name
-    fix: Write a type and a name, like `Point point`, and read its fields in the body, like `point.x`.
-S108@58..64 "[a, b]": `[a, b]` can't stand in for a parameter, which is a type and a name
-    fix: Write a type and a name, like `List<string> items`, and read its items in the body, like `items[0]`.
-S108@91..97 "{ id }": `{ id }` can't stand in for a parameter, which is a type and a name
-    fix: Write a type and a name, like `Point point`, and read its fields in the body, like `point.x`.
+S108@16..54 "{ title = \"x\", user: { name } }: Props"
+    found: { title = "x", user: { name } }: Props
+    fix: ReadFieldsInTheBody
+S108@58..64 "[a, b]"
+    found: [a, b]
+    fix: ReadItemsInTheBody
+S108@91..97 "{ id }"
+    found: { id }
+    fix: ReadFieldsInTheBody

@@ -166,13 +166,18 @@ SOURCE_FILE@0..209
       NUMBER@207..208 "1"
   NEWLINE@208..209 "\n"
 === DIAGNOSTICS ===
-S156@26..31 "const": Laros has no `const`
-    fix: Write `mut number count = 0`, and `count` for `count.value`.
-S156@49..54 "const": Laros has no `const`
-    fix: Write `ref dom.HTMLDivElement box`, and `box` for `box.value`.
-S156@89..92 "let": Laros has no `let`
-    fix: Write `derived … total = …`.
-S156@128..131 "var": Laros has no `var`
-    fix: Write `derived … twice = …`.
-S156@157..162 "const": Laros has no `const`
-    fix: Use `ref` for an element, or `mut` for a value.
+S156@26..31 "const"
+    word: const
+    fix: WriteItAndItsUses(mut number count = 0, count, count.value)
+S156@49..54 "const"
+    word: const
+    fix: WriteItAndItsUses(ref dom.HTMLDivElement box, box, box.value)
+S156@89..92 "let"
+    word: let
+    fix: WriteType(derived … total = …)
+S156@128..131 "var"
+    word: var
+    fix: WriteType(derived … twice = …)
+S156@157..162 "const"
+    word: const
+    fix: UseInstead(UseRefOrMut)

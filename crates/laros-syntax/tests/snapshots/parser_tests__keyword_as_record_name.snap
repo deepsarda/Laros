@@ -26,7 +26,7 @@ SOURCE_FILE@0..31
     R_BRACE@29..30 "}"
   NEWLINE@30..31 "\n"
 === DIAGNOSTICS ===
-S095@7..11 "true": `true` is a keyword of the language, so it can't be a name
-    fix: Choose another name.
-S095@23..28 "false": `false` is a keyword of the language, so it can't be a name
-    fix: Choose another name.
+S095@7..11 "true"
+    name: true
+S095@23..28 "false"
+    name: false

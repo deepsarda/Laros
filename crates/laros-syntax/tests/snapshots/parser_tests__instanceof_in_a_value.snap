@@ -40,6 +40,7 @@ SOURCE_FILE@0..29
         R_PAREN@27..28 ")"
   NEWLINE@28..29 "\n"
 === DIAGNOSTICS ===
-S149@10..20 "instanceof": Laros has no `instanceof`
-    fix: Write `is` instead.
+S149@10..20 "instanceof"
+    word: instanceof
+    fix: WriteInstead(is)
     safe: "is"

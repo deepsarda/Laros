@@ -38,5 +38,6 @@ SOURCE_FILE@0..22
           PATH_EXPR@21..22
             NAME@21..22 "b"
 === DIAGNOSTICS ===
-S159@15..19 "elif": Laros has no `elif`
-    fix: Write `else if (…) { … }` instead.
+S159@15..19 "elif"
+    word: elif
+    fix: WriteInstead(else if (…) { … })

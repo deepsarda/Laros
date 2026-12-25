@@ -31,5 +31,6 @@ SOURCE_FILE@0..12
         R_PAREN@10..11 ")"
   NEWLINE@11..12 "\n"
 === DIAGNOSTICS ===
-S067@4..7 "g()": `g()` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
-    fix: Put `g()` on a line of its own, or write `;` before it.
+S067@4..7 "g()"
+    word: g()
+    what: AnotherStatement

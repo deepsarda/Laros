@@ -128,7 +128,11 @@ SOURCE_FILE@0..176
       R_BRACE@174..175 "}"
   NEWLINE@175..176 "\n"
 === DIAGNOSTICS ===
-S020@7..14 "@public": expected a declaration, found `@public`
-    fix: Write `@public` before `export`.
-S020@44..63 "@public @fresh(10m)": expected a declaration, found `@public @fresh(10m)`
-    fix: Write `@public @fresh(10m)` before `expose`.
+S020@7..14 "@public"
+    expected: ADeclaration
+    found: Quoted(@public)
+    fix: WriteItBefore(@public, export)
+S020@44..63 "@public @fresh(10m)"
+    expected: ADeclaration
+    found: Quoted(@public @fresh(10m))
+    fix: WriteItBefore(@public @fresh(10m), expose)

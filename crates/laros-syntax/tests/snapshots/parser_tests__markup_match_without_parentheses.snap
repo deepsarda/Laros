@@ -44,5 +44,10 @@ SOURCE_FILE@0..37
       TAG_NAME@33..36 "div"
       GT@36..37 ">"
 === DIAGNOSTICS ===
-S025@5..11 "@match": `@match x {` looks like a @match without the parentheses around its value
-    fix: Write `@match (x) {`. To show the text "@match", write `\@match`.
+S025@5..11 "@match"
+    found: @match x {
+    word: a @match
+    missing: ParensAroundValue
+    fix: WriteIt(@match (x) {)
+    text: @match
+    escaped: \@match

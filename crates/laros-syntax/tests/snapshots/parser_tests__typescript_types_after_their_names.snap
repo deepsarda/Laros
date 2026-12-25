@@ -113,13 +113,18 @@ SOURCE_FILE@0..121
     R_BRACE@119..120 "}"
   NEWLINE@120..121 "\n"
 === DIAGNOSTICS ===
-S104@16..27 "b: string[]": `b: string[]` is in TypeScript's order: in Laros the type comes first
-    fix: Write `List<string> b`.
-S104@31..47 "c: string | null": `c: string | null` is in TypeScript's order: in Laros the type comes first
-    fix: Write `string? c`.
-S104@51..61 "d?: number": `d?: number` is in TypeScript's order: in Laros the type comes first
-    fix: Write `number? d`.
-S104@78..87 "e: User[]": `e: User[]` is in TypeScript's order: in Laros the type comes first
-    fix: Write `List<User> e`.
-S104@91..107 "g: number | null": `g: number | null` is in TypeScript's order: in Laros the type comes first
-    fix: Write `number? g`.
+S104@16..27 "b: string[]"
+    found: b: string[]
+    fix: WriteType(List<string> b)
+S104@31..47 "c: string | null"
+    found: c: string | null
+    fix: WriteType(string? c)
+S104@51..61 "d?: number"
+    found: d?: number
+    fix: WriteType(number? d)
+S104@78..87 "e: User[]"
+    found: e: User[]
+    fix: WriteType(List<User> e)
+S104@91..107 "g: number | null"
+    found: g: number | null
+    fix: WriteType(number? g)

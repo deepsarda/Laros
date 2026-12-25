@@ -78,5 +78,6 @@ SOURCE_FILE@0..85
       R_BRACE@83..84 "}"
   NEWLINE@84..85 "\n"
 === DIAGNOSTICS ===
-S024@47..59 "Loading more": `Loading more` is text in the wrong place: a body's top level is code
-    fix: Put it inside a tag, like <p>Loading more</p>, or write it as a string: "Loading more".
+S024@47..59 "Loading more"
+    text: Loading more
+    fix: PutInATagOrAString(Loading more, Loading more)

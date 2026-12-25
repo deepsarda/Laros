@@ -84,5 +84,5 @@ SOURCE_FILE@0..95
     R_BRACE@93..94 "}"
   NEWLINE@94..95 "\n"
 === DIAGNOSTICS ===
-S002@39..40 "#": `#` can't stand in code
-    fix: Remove this character.
+S002@39..40 "#"
+    found: #

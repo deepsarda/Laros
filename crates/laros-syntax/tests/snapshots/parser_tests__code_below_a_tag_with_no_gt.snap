@@ -61,5 +61,6 @@ SOURCE_FILE@0..47
       NUMBER@45..46 "2"
   NEWLINE@46..47 "\n"
 === DIAGNOSTICS ===
-S021@0..1 "<": this `<p` is never closed
-    fix: Close it with `>` or `/>`.
+S021@0..1 "<"
+    open: <p
+    close: CloseStartTag

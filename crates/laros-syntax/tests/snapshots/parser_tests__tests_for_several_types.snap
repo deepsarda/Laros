@@ -117,9 +117,12 @@ SOURCE_FILE@0..118
       NUMBER@116..117 "1"
   NEWLINE@117..118 "\n"
 === DIAGNOSTICS ===
-S149@6..27 "is Circle | ui.Square": Laros has no `is Circle | ui.Square`
-    fix: Write `(s is Circle || s is ui.Square)` instead.
-S149@48..69 "is not Circle or null": Laros has no `is not Circle or null`
-    fix: Write `!(s is Circle || s == null)` instead.
-S149@79..111 "instanceof Circle | List<string>": Laros has no `instanceof Circle | List<string>`
-    fix: Give it a name first, like `value`, and write `value is Circle || value is List<string>`.
+S149@6..27 "is Circle | ui.Square"
+    word: is Circle | ui.Square
+    fix: WriteInstead((s is Circle || s is ui.Square))
+S149@48..69 "is not Circle or null"
+    word: is not Circle or null
+    fix: WriteInstead(!(s is Circle || s == null))
+S149@79..111 "instanceof Circle | List<string>"
+    word: instanceof Circle | List<string>
+    fix: NameAndWrite(value is Circle || value is List<string>)

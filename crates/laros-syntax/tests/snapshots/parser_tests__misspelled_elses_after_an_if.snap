@@ -192,11 +192,15 @@ SOURCE_FILE@0..147
       GT@145..146 ">"
   MARKUP_TEXT@146..147 "\n"
 === DIAGNOSTICS ===
-S159@23..27 "esle": Laros has no `esle`
-    fix: Did you mean `else`?
-S159@50..54 "Else": Laros has no `Else`
-    fix: Write `else if (c) { … }` instead.
-S159@74..79 "@elze": Laros has no `@elze`
-    fix: Did you mean `else`?
-S159@132..136 "elif": Laros has no `elif`
-    fix: Write `else if (…) { … }` instead.
+S159@23..27 "esle"
+    word: esle
+    fix: DidYouMeanTheKeyword(else)
+S159@50..54 "Else"
+    word: Else
+    fix: WriteInstead(else if (c) { … })
+S159@74..79 "@elze"
+    word: @elze
+    fix: DidYouMeanTheKeyword(else)
+S159@132..136 "elif"
+    word: elif
+    fix: WriteInstead(else if (…) { … })

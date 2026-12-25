@@ -70,7 +70,6 @@ SOURCE_FILE@0..79
     R_BRACE@77..78 "}"
   NEWLINE@78..79 "\n"
 === DIAGNOSTICS ===
-S082@18..27 "<Boundary": <Boundary> is never closed
-    fix: Close it with `</Boundary>`.
-S007@53..54 "\"": this string isn't closed before the end of its line
-    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S082@18..27 "<Boundary"
+    name: Boundary
+S007@53..54 "\""

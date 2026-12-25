@@ -37,5 +37,5 @@ SOURCE_FILE@0..40
         R_PAREN@38..39 ")"
   NEWLINE@39..40 "\n"
 === DIAGNOSTICS ===
-S017@23..24 "-": this line starts with `-`, which could subtract from the line above or start a new value
-    fix: Put the `-` at the end of the line above, or write `(-discount)`.
+S017@23..24 "-"
+    fix: PutMinusAboveOrInParentheses(discount)

@@ -117,9 +117,12 @@ SOURCE_FILE@0..154
         NAME@149..153 "Down"
   NEWLINE@153..154 "\n"
 === DIAGNOSTICS ===
-S156@21..25 "enum": Laros has no `enum`
-    fix: Write a union, like union Color = Red | Green.
-S156@74..78 "enum": Laros has no `enum`
-    fix: Write a union, like union Shape = First | Second.
-S156@105..109 "enum": Laros has no `enum`
-    fix: Write a union, like union Level = Low | High.
+S156@21..25 "enum"
+    word: enum
+    fix: WriteOneLike(AUnion, union Color = Red | Green)
+S156@74..78 "enum"
+    word: enum
+    fix: WriteOneLike(AUnion, union Shape = First | Second)
+S156@105..109 "enum"
+    word: enum
+    fix: WriteOneLike(AUnion, union Level = Low | High)

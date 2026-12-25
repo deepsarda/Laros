@@ -286,31 +286,45 @@ SOURCE_FILE@0..161
         R_PAREN@159..160 ")"
   NEWLINE@160..161 "\n"
 === DIAGNOSTICS ===
-S065@9..9 "": a value is missing after `*`
-    fix: Write the value, or remove the `*`.
-S065@20..20 "": a value is missing after `/`
-    fix: Write the value, or remove the `/`.
-S065@31..31 "": a value is missing after `%`
-    fix: Write the value, or remove the `%`.
-S065@42..42 "": a value is missing after `+`
-    fix: Write the value, or remove the `+`.
-S065@53..53 "": a value is missing after `-`
-    fix: Write the value, or remove the `-`.
-S065@64..64 "": a value is missing after `<`
-    fix: Write the value, or remove the `<`.
-S065@76..76 "": a value is missing after `<=`
-    fix: Write the value, or remove the `<=`.
-S065@87..87 "": a value is missing after `>`
-    fix: Write the value, or remove the `>`.
-S065@99..99 "": a value is missing after `>=`
-    fix: Write the value, or remove the `>=`.
-S065@111..111 "": a value is missing after `==`
-    fix: Write the value, or remove the `==`.
-S065@123..123 "": a value is missing after `!=`
-    fix: Write the value, or remove the `!=`.
-S065@135..135 "": a value is missing after `&&`
-    fix: Write the value, or remove the `&&`.
-S065@147..147 "": a value is missing after `||`
-    fix: Write the value, or remove the `||`.
-S065@159..159 "": a value is missing after `??`
-    fix: Write the value, or remove the `??`.
+S065@9..9 ""
+    sign: *
+    what: MissingValue
+S065@20..20 ""
+    sign: /
+    what: MissingValue
+S065@31..31 ""
+    sign: %
+    what: MissingValue
+S065@42..42 ""
+    sign: +
+    what: MissingValue
+S065@53..53 ""
+    sign: -
+    what: MissingValue
+S065@64..64 ""
+    sign: <
+    what: MissingValue
+S065@76..76 ""
+    sign: <=
+    what: MissingValue
+S065@87..87 ""
+    sign: >
+    what: MissingValue
+S065@99..99 ""
+    sign: >=
+    what: MissingValue
+S065@111..111 ""
+    sign: ==
+    what: MissingValue
+S065@123..123 ""
+    sign: !=
+    what: MissingValue
+S065@135..135 ""
+    sign: &&
+    what: MissingValue
+S065@147..147 ""
+    sign: ||
+    what: MissingValue
+S065@159..159 ""
+    sign: ??
+    what: MissingValue

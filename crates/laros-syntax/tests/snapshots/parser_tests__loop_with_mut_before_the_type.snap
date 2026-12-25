@@ -51,5 +51,7 @@ SOURCE_FILE@0..41
         R_PAREN@39..40 ")"
   NEWLINE@40..41 "\n"
 === DIAGNOSTICS ===
-S020@5..8 "mut": expected a type, found `mut`
-    fix: Remove `mut`, or write a type in its place.
+S020@5..8 "mut"
+    expected: AType
+    found: Quoted(mut)
+    fix: RemoveOrWriteInItsPlace(Quoted(mut), AType)

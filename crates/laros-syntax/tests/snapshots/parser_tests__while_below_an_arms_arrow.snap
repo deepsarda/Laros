@@ -79,5 +79,5 @@ SOURCE_FILE@0..60
       NUMBER@58..59 "2"
   NEWLINE@59..60 "\n"
 === DIAGNOSTICS ===
-S146@23..40 "while (a) { b() }": `while (a) { b() }` is a statement, which an arm holds only in braces
-    fix: Put it in braces, like: => { while (a) { b() } }
+S146@23..40 "while (a) { b() }"
+    statement: while (a) { b() }

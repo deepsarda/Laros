@@ -54,5 +54,6 @@ SOURCE_FILE@0..59
     R_BRACE@57..58 "}"
   NEWLINE@58..59 "\n"
 === DIAGNOSTICS ===
-S072@0..36 "tokens() {\n  color { ink: \"#111\" }\n}": a file's top level holds declarations and setup statements, so `tokens() { color { ink: "#111" } }` can't stand here
-    fix: Move it into the component or function that uses it.
+S072@0..36 "tokens() {\n  color { ink: \"#111\" }\n}"
+    found: tokens() { color { ink: "#111" } }
+    fix: MoveIntoWhatUsesIt

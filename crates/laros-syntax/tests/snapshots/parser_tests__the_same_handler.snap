@@ -41,5 +41,5 @@ SOURCE_FILE@0..47
       GT@45..46 ">"
   MARKUP_TEXT@46..47 "\n"
 === DIAGNOSTICS ===
-S129@22..30 "on:click": `on:click` is on this tag already
-    fix: Keep one of them.
+S129@22..30 "on:click"
+    name: on:click

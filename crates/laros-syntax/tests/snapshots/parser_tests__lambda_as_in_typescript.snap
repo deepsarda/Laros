@@ -45,5 +45,6 @@ SOURCE_FILE@0..35
       NUMBER@33..34 "2"
   NEWLINE@34..35 "\n"
 === DIAGNOSTICS ===
-S104@5..14 "a: number": `a: number` is in TypeScript's order: in Laros the type comes first
-    fix: Write `number a`.
+S104@5..14 "a: number"
+    found: a: number
+    fix: WriteType(number a)

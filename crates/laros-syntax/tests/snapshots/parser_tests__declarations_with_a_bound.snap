@@ -309,13 +309,23 @@ SOURCE_FILE@0..359
       R_BRACE@357..358 "}"
   NEWLINE@358..359 "\n"
 === DIAGNOSTICS ===
-S020@19..37 "extends Comparable": expected `>`, found `extends Comparable`
-    fix: Write `function T first<T>(List<T> l) where T is Comparable`.
-S020@82..108 "extends Comparable & Named": expected `>`, found `extends Comparable & Named`
-    fix: Write `function T last<T>(List<T> l) where T is Comparable, T is Named`.
-S020@150..162 ": Comparable": expected `>`, found `: Comparable`
-    fix: Remove `: Comparable`.
-S020@194..207 "extends Named": expected `>`, found `extends Named`
-    fix: Remove `extends Named`.
-S020@248..266 "extends Comparable": expected `>`, found `extends Comparable`
-    fix: Write `Row<A, B>`.
+S020@19..37 "extends Comparable"
+    expected: Quoted(>)
+    found: Quoted(extends Comparable)
+    fix: WriteType(function T first<T>(List<T> l) where T is Comparable)
+S020@82..108 "extends Comparable & Named"
+    expected: Quoted(>)
+    found: Quoted(extends Comparable & Named)
+    fix: WriteType(function T last<T>(List<T> l) where T is Comparable, T is Named)
+S020@150..162 ": Comparable"
+    expected: Quoted(>)
+    found: Quoted(: Comparable)
+    fix: RemoveIt(: Comparable)
+S020@194..207 "extends Named"
+    expected: Quoted(>)
+    found: Quoted(extends Named)
+    fix: RemoveIt(extends Named)
+S020@248..266 "extends Comparable"
+    expected: Quoted(>)
+    found: Quoted(extends Comparable)
+    fix: WriteType(Row<A, B>)

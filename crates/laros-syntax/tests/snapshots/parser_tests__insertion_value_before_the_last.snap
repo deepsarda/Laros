@@ -32,5 +32,5 @@ SOURCE_FILE@0..17
       GT@15..16 ">"
   MARKUP_TEXT@16..17 "\n"
 === DIAGNOSTICS ===
-S092@6..7 "x": a @{ } block holds constants and then its value, so `x` can't stand here
-    fix: Leave only constants in the block, then the value it inserts.
+S092@6..7 "x"
+    found: x

@@ -36,5 +36,5 @@ SOURCE_FILE@0..46
       R_BRACE@44..45 "}"
   NEWLINE@45..46 "\n"
 === DIAGNOSTICS ===
-S095@25..31 "return": `return` is a keyword of the language, so it can't be a name
-    fix: Choose another name.
+S095@25..31 "return"
+    name: return

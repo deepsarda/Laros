@@ -31,5 +31,5 @@ SOURCE_FILE@0..26
       R_BRACE@24..25 "}"
   NEWLINE@25..26 "\n"
 === DIAGNOSTICS ===
-S082@18..22 "<div": <div> is never closed
-    fix: Close it with `</div>`.
+S082@18..22 "<div"
+    name: div

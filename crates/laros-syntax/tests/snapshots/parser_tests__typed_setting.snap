@@ -23,5 +23,7 @@ SOURCE_FILE@0..16
       NAME_REF@10..16
         NAME@10..16 "target"
 === DIAGNOSTICS ===
-S020@16..16 "": expected `:` or `{`, found end of file
-    fix: Add `:` or `{` here.
+S020@16..16 ""
+    expected: EitherQuoted(:, {)
+    found: EndOfFile
+    fix: AddHere(EitherQuoted(:, {))

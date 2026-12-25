@@ -49,5 +49,4 @@ SOURCE_FILE@0..53
       GT@51..52 ">"
   MARKUP_TEXT@52..53 "\n"
 === DIAGNOSTICS ===
-S128@10..16 "@catch": @catch stands only inside a <Boundary>, as its last child
-    fix: Move it to the end of a <Boundary>, or remove it.
+S128@10..16 "@catch"

@@ -27,5 +27,5 @@ SOURCE_FILE@0..35
       SLASH_GT@32..34 "/>"
   MARKUP_TEXT@34..35 "\n"
 === DIAGNOSTICS ===
-S120@12..14 "([": an attribute's value goes in double quotes, or in @{ } when it's code
-    fix: Write `items=@{…}`.
+S120@12..14 "(["
+    right: items=@{…}

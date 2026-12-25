@@ -55,5 +55,5 @@ SOURCE_FILE@0..38
         R_PAREN@36..37 ")"
   NEWLINE@37..38 "\n"
 === DIAGNOSTICS ===
-S140@15..21 "<Todo>": `<Todo>` can't stand here: type arguments go right after a function's name
-    fix: Call the function by its name, like `name<Todo>(…)`, or remove `<Todo>`.
+S140@15..21 "<Todo>"
+    types: <Todo>

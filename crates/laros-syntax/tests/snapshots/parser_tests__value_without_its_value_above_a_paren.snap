@@ -29,5 +29,7 @@ SOURCE_FILE@0..17
         R_PAREN@15..16 ")"
   NEWLINE@16..17 "\n"
 === DIAGNOSTICS ===
-S032@7..8 "n": `n` has no starting value
-    fix: Give it one, like number n = 0.
+S032@7..8 "n"
+    declaration: n
+    start: number n
+    value: 0

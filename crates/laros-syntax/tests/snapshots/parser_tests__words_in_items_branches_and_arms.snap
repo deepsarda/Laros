@@ -314,45 +314,60 @@ SOURCE_FILE@0..258
         NAME@256..257 "a"
   NEWLINE@257..258 "\n"
 === DIAGNOSTICS ===
-S149@13..16 "not": Laros has no `not`
-    fix: Write `!` instead.
+S149@13..16 "not"
+    word: not
+    fix: WriteInstead(!)
     safe: "!"
-S149@27..30 "not": Laros has no `not`
-    fix: Write `!` instead.
+S149@27..30 "not"
+    word: not
+    fix: WriteInstead(!)
     safe: "!"
-S149@39..42 "new": Laros has no `new`
-    fix: Call the class's name: Foo(1).
-S149@72..75 "not": Laros has no `not`
-    fix: Write `!` instead.
+S149@39..42 "new"
+    word: new
+    fix: CallTheClassName(Foo(1), )
+S149@72..75 "not"
+    word: not
+    fix: WriteInstead(!)
     safe: "!"
-S149@88..90 "or": Laros has no `or`
-    fix: Write `||` instead.
+S149@88..90 "or"
+    word: or
+    fix: WriteInstead(||)
     safe: "||"
-S149@100..103 "not": Laros has no `not`
-    fix: Write `!` instead.
+S149@100..103 "not"
+    word: not
+    fix: WriteInstead(!)
     safe: "!"
-S149@109..112 "new": Laros has no `new`
-    fix: Call the class's name: Foo(1).
-S149@132..135 "not": Laros has no `not`
-    fix: Write `!` instead.
+S149@109..112 "new"
+    word: new
+    fix: CallTheClassName(Foo(1), )
+S149@132..135 "not"
+    word: not
+    fix: WriteInstead(!)
     safe: "!"
-S149@146..149 "new": Laros has no `new`
-    fix: Call the class's name: Foo(1).
-S149@173..176 "not": Laros has no `not`
-    fix: Write `!` instead.
+S149@146..149 "new"
+    word: new
+    fix: CallTheClassName(Foo(1), )
+S149@173..176 "not"
+    word: not
+    fix: WriteInstead(!)
     safe: "!"
-S149@187..190 "and": Laros has no `and`
-    fix: Write `&&` instead.
+S149@187..190 "and"
+    word: and
+    fix: WriteInstead(&&)
     safe: "&&"
-S149@206..209 "not": Laros has no `not`
-    fix: Write `!` instead.
+S149@206..209 "not"
+    word: not
+    fix: WriteInstead(!)
     safe: "!"
-S149@221..223 "or": Laros has no `or`
-    fix: Write `||` instead.
+S149@221..223 "or"
+    word: or
+    fix: WriteInstead(||)
     safe: "||"
-S149@239..242 "and": Laros has no `and`
-    fix: Write `&&` instead.
+S149@239..242 "and"
+    word: and
+    fix: WriteInstead(&&)
     safe: "&&"
-S149@252..255 "not": Laros has no `not`
-    fix: Write `!` instead.
+S149@252..255 "not"
+    word: not
+    fix: WriteInstead(!)
     safe: "!"

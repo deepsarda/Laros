@@ -92,11 +92,10 @@ SOURCE_FILE@0..75
         R_PAREN@73..74 ")"
   NEWLINE@74..75 "\n"
 === DIAGNOSTICS ===
-S034@12..13 "@": @ only switches to code inside markup, and here you're in code already
-    fix: Write `if` without the `@`.
+S034@12..13 "@"
+    word: if
     safe: ""
-S034@42..43 "@": @ only switches to code inside markup, and here you're in code already
-    fix: Write `match` without the `@`.
+S034@42..43 "@"
+    word: match
     safe: ""
-S062@68..70 "@{": this place is code already, so @{ } isn't needed here
-    fix: Write the expression directly without `@{ }`.
+S062@68..70 "@{"

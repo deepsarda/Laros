@@ -12,5 +12,6 @@ SOURCE_FILE@0..5
       TYPE_ARG_LIST@4..5
         LT@4..5 "<"
 === DIAGNOSTICS ===
-S021@4..5 "<": this `<` is never closed
-    fix: Close it with `>` after its type arguments.
+S021@4..5 "<"
+    open: <
+    close: CloseTypeArguments

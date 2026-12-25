@@ -142,7 +142,17 @@ SOURCE_FILE@0..106
       GT@104..105 ">"
   MARKUP_TEXT@105..106 "\n"
 === DIAGNOSTICS ===
-S025@23..27 "else": `else (b and c)` looks like an else if without its `if`
-    fix: Write `else if (b && c) { … }`. To show the text "else", write `@{"else"}`.
-S025@53..57 "else": `else (d)` looks like an else if without its `if`
-    fix: Write `else if (d) { … }`. To show the text "else", write `@{"else"}`.
+S025@23..27 "else"
+    found: else (b and c)
+    word: an else if
+    missing: ItsIf
+    fix: WriteIt(else if (b && c) { … })
+    text: else
+    escaped: @{"else"}
+S025@53..57 "else"
+    found: else (d)
+    word: an else if
+    missing: ItsIf
+    fix: WriteIt(else if (d) { … })
+    text: else
+    escaped: @{"else"}

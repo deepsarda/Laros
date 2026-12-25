@@ -34,9 +34,11 @@ SOURCE_FILE@0..31
                 LT@28..29 "<"
                 TAG_NAME@29..31 "sp"
 === DIAGNOSTICS ===
-S021@14..15 "{": this `{` is never closed
-    fix: Close it with `}` where its block ends.
-S082@18..22 "<div": <div> is never closed
-    fix: Close it with `</div>`.
-S021@28..29 "<": this `<sp` is never closed
-    fix: Close it with `>` or `/>`.
+S021@14..15 "{"
+    open: {
+    close: CloseBlock
+S082@18..22 "<div"
+    name: div
+S021@28..29 "<"
+    open: <sp
+    close: CloseStartTag

@@ -54,5 +54,10 @@ SOURCE_FILE@0..37
       TAG_NAME@35..36 "p"
       GT@36..37 ">"
 === DIAGNOSTICS ===
-S025@17..21 "else": `else @if b {` looks like an else if without the parentheses around its condition
-    fix: Write `else if (b) {`. To show the text "else", write `@{"else"}`.
+S025@17..21 "else"
+    found: else @if b {
+    word: an else if
+    missing: ParensAroundCondition
+    fix: WriteIt(else if (b) {)
+    text: else
+    escaped: @{"else"}

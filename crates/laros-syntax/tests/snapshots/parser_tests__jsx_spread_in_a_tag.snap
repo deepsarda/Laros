@@ -25,5 +25,5 @@ SOURCE_FILE@0..21
       GT@19..20 ">"
   MARKUP_TEXT@20..21 "\n"
 === DIAGNOSTICS ===
-S078@3..13 "{...props}": `{...props}` can't stand among a tag's attributes
-    fix: Remove it, or write an attribute: name="text" or name=@{value}.
+S078@3..13 "{...props}"
+    found: {...props}

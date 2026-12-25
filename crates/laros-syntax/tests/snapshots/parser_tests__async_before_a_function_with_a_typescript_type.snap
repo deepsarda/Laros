@@ -55,5 +55,6 @@ SOURCE_FILE@0..61
     R_BRACE@59..60 "}"
   NEWLINE@60..61 "\n"
 === DIAGNOSTICS ===
-S156@0..5 "async": Laros has no `async`
-    fix: Write the function without it: one that waits needs no word for it, like function List<number> f().
+S156@0..5 "async"
+    word: async
+    fix: WriteOneLike(TheFunctionWithoutIt, function List<number> f())

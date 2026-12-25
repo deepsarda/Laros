@@ -46,5 +46,6 @@ SOURCE_FILE@0..47
       R_BRACE@45..46 "}"
   NEWLINE@46..47 "\n"
 === DIAGNOSTICS ===
-S024@18..32 "mock data here": `mock data here` is text in the wrong place: a body's top level is code
-    fix: Put it inside a tag, like <p>mock data here</p>, or write it as a string: "mock data here".
+S024@18..32 "mock data here"
+    text: mock data here
+    fix: PutInATagOrAString(mock data here, mock data here)

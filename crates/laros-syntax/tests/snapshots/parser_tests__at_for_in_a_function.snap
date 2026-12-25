@@ -76,6 +76,6 @@ SOURCE_FILE@0..79
       R_BRACE@77..78 "}"
   NEWLINE@78..79 "\n"
 === DIAGNOSTICS ===
-S034@37..38 "@": @ only switches to code inside markup, and here you're in code already
-    fix: Write `for` without the `@`.
+S034@37..38 "@"
+    word: for
     safe: ""

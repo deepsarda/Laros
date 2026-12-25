@@ -156,15 +156,15 @@ SOURCE_FILE@0..110
         NUMBER@108..109 "1"
   NEWLINE@109..110 "\n"
 === DIAGNOSTICS ===
-S140@12..20 "<number>": `<number>` can't stand here: type arguments go right after a function's name
-    fix: Call the function by its name, like `name<number>(…)`, or remove `<number>`.
-S140@28..36 "<number>": `<number>` can't stand here: type arguments go right after a function's name
-    fix: Call the function by its name, like `name<number>(…)`, or remove `<number>`.
-S140@44..52 "<number>": `<number>` can't stand here: type arguments go right after a function's name
-    fix: Call the function by its name, like `name<number>(…)`, or remove `<number>`.
-S140@60..68 "<number>": `<number>` can't stand here: type arguments go right after a function's name
-    fix: Call the function by its name, like `name<number>(…)`, or remove `<number>`.
-S140@74..82 "<number>": `<number>` can't stand here: type arguments go right after a function's name
-    fix: Call the function by its name, like `name<number>(…)`, or remove `<number>`.
-S140@94..102 "<number>": `<number>` can't stand here: type arguments go right after a function's name
-    fix: Call the function by its name, like `name<number>(…)`, or remove `<number>`.
+S140@12..20 "<number>"
+    types: <number>
+S140@28..36 "<number>"
+    types: <number>
+S140@44..52 "<number>"
+    types: <number>
+S140@60..68 "<number>"
+    types: <number>
+S140@74..82 "<number>"
+    types: <number>
+S140@94..102 "<number>"
+    types: <number>

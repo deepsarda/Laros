@@ -27,5 +27,6 @@ SOURCE_FILE@0..26
       STRING_CLOSE@24..25 "\""
   NEWLINE@25..26 "\n"
 === DIAGNOSTICS ===
-S072@0..25 "x \"total @{price +\n\"\\d\"}\"": a file's top level holds declarations and setup statements, so `x "total @{price + "\d"}"` can't stand here
-    fix: Move it into the component or function that uses it.
+S072@0..25 "x \"total @{price +\n\"\\d\"}\""
+    found: x "total @{price + "\d"}"
+    fix: MoveIntoWhatUsesIt

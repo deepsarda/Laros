@@ -103,15 +103,27 @@ SOURCE_FILE@0..81
       NAME@79..80 "x"
   NEWLINE@80..81 "\n"
 === DIAGNOSTICS ===
-S155@0..4 "a?.b": `a?.b` can't be assigned to: where `a` is `null`, there's nothing to change
-    fix: Test the value first, like `if (a != null)`, and write `.` there.
-S155@9..15 "a?.b.c": `a?.b.c` can't be assigned to: where `a` is `null`, there's nothing to change
-    fix: Test the value first, like `if (a != null)`, and write `.` there.
-S155@20..26 "a.b?.c": `a.b?.c` can't be assigned to: where `a.b` is `null`, there's nothing to change
-    fix: Test the value first, like `if (a.b != null)`, and write `.` there.
-S155@32..39 "a?.b[0]": `a?.b[0]` can't be assigned to: where `a` is `null`, there's nothing to change
-    fix: Test the value first, like `if (a != null)`, and write `.` there.
-S155@44..51 "a?.b?.c": `a?.b?.c` can't be assigned to: where `a?.b` is `null`, there's nothing to change
-    fix: Test the value first, like `if (a?.b != null)`, and write `.` there.
-S155@56..76 "a <!-- one -->\n  ?.b": `a ?.b` can't be assigned to: where `a` is `null`, there's nothing to change
-    fix: Test the value first, like `if (a != null)`, and write `.` there.
+S155@0..4 "a?.b"
+    found: a?.b
+    before: a
+    tested: a
+S155@9..15 "a?.b.c"
+    found: a?.b.c
+    before: a
+    tested: a
+S155@20..26 "a.b?.c"
+    found: a.b?.c
+    before: a.b
+    tested: a.b
+S155@32..39 "a?.b[0]"
+    found: a?.b[0]
+    before: a
+    tested: a
+S155@44..51 "a?.b?.c"
+    found: a?.b?.c
+    before: a?.b
+    tested: a?.b
+S155@56..76 "a <!-- one -->\n  ?.b"
+    found: a ?.b
+    before: a
+    tested: a

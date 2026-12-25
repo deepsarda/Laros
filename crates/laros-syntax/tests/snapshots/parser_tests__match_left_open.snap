@@ -134,5 +134,6 @@ SOURCE_FILE@0..133
       R_BRACE@131..132 "}"
   NEWLINE@132..133 "\n"
 === DIAGNOSTICS ===
-S021@40..41 "{": this `{` is never closed
-    fix: Close it with `}`.
+S021@40..41 "{"
+    open: {
+    close: Quoted(})

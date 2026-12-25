@@ -147,17 +147,24 @@ SOURCE_FILE@0..173
       R_BRACE@171..172 "}"
   NEWLINE@172..173 "\n"
 === DIAGNOSTICS ===
-S104@0..13 "First: number": `First: number` is in TypeScript's order: in Laros the type comes first
-    fix: Write `number first`.
-S106@22..28 "Second": constant names start with a lowercase letter
-    fix: Rename `Second` to `second`.
-S152@33..41 "string[]": `string[]` is how TypeScript writes this type
-    fix: Write `List<string>`.
-S106@64..70 "Fourth": constant names start with a lowercase letter
-    fix: Rename `Fourth` to `fourth`.
-S104@97..110 "Fifth: number": `Fifth: number` is in TypeScript's order: in Laros the type comes first
-    fix: Write `number fifth`.
-S106@121..126 "Sixth": constant names start with a lowercase letter
-    fix: Rename `Sixth` to `sixth`.
-S152@133..141 "string[]": `string[]` is how TypeScript writes this type
-    fix: Write `List<string>`.
+S104@0..13 "First: number"
+    found: First: number
+    fix: WriteType(number first)
+S106@22..28 "Second"
+    kind: ConstantNames
+    fix: RenameTo(Second, second)
+S152@33..41 "string[]"
+    found: string[]
+    fix: WriteType(List<string>)
+S106@64..70 "Fourth"
+    kind: ConstantNames
+    fix: RenameTo(Fourth, fourth)
+S104@97..110 "Fifth: number"
+    found: Fifth: number
+    fix: WriteType(number fifth)
+S106@121..126 "Sixth"
+    kind: ConstantNames
+    fix: RenameTo(Sixth, sixth)
+S152@133..141 "string[]"
+    found: string[]
+    fix: WriteType(List<string>)

@@ -231,13 +231,23 @@ SOURCE_FILE@0..150
         R_PAREN@148..149 ")"
   NEWLINE@149..150 "\n"
 === DIAGNOSTICS ===
-S145@13..14 "a": a lambda's parameters are followed by `=>`, and here `a` follows them
-    fix: Write (number a) => a * 2.
-S145@43..44 "\"": a lambda's parameters are followed by `=>`, and here `"` follows them
-    fix: Write (number b, string c) => "x".
-S145@64..65 "{": a lambda's parameters are followed by `=>`, and here `{` follows them
-    fix: Write (number d) => { g(d) }.
-S145@87..88 "{": a lambda's parameters are followed by `=>`, and here `{` follows them
-    fix: Write (number e) => { … }.
-S145@119..120 "-": a lambda's parameters are followed by `=>`, and here `-` follows them
-    fix: Write (number h) => -h.
+S145@13..14 "a"
+    found: a
+    parameters: (number a)
+    body: a * 2
+S145@43..44 "\""
+    found: "
+    parameters: (number b, string c)
+    body: "x"
+S145@64..65 "{"
+    found: {
+    parameters: (number d)
+    body: { g(d) }
+S145@87..88 "{"
+    found: {
+    parameters: (number e)
+    body: { … }
+S145@119..120 "-"
+    found: -
+    parameters: (number h)
+    body: -h

@@ -61,5 +61,5 @@ SOURCE_FILE@0..37
       NUMBER@35..36 "1"
   NEWLINE@36..37 "\n"
 === DIAGNOSTICS ===
-S176@4..21 "let a = f(b ** 2)": a condition can't declare a variable
-    fix: Declare `a` on the line above, and test it here.
+S176@4..21 "let a = f(b ** 2)"
+    name: a

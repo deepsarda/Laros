@@ -47,7 +47,9 @@ SOURCE_FILE@0..45
         R_PAREN@43..44 ")"
   NEWLINE@44..45 "\n"
 === DIAGNOSTICS ===
-S149@7..10 "new": Laros has no `new`
-    fix: Use `Result`, `?` and `panic`.
-S149@29..32 "new": Laros has no `new`
-    fix: Use `Result`, `?` and `panic`.
+S149@7..10 "new"
+    word: new
+    fix: UseInstead(UseResult)
+S149@29..32 "new"
+    word: new
+    fix: UseInstead(UseResult)

@@ -55,7 +55,4 @@ SOURCE_FILE@0..50
       GT@48..49 ">"
   MARKUP_TEXT@49..50 "\n"
 === DIAGNOSTICS ===
-S193@11..13 "${": In Laros, a value goes in `@{ }`, not in `${ }`
-    fix: To write the text `${` itself, put a `\` in front of each brace: `$\{` and `\}`.
-To insert a value, write `@{ }` instead, for example: `@{name}`.
-To write a `\` and then a value, double the `\`, for example: `\\@{name}`.
+S193.behind-a-backslash@11..13 "${"

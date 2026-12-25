@@ -86,5 +86,6 @@ SOURCE_FILE@0..83
       R_BRACE@81..82 "}"
   NEWLINE@82..83 "\n"
 === DIAGNOSTICS ===
-S180@49..55 "return": a component's body has no `return`: its markup stands in it
-    fix: Remove `return`.
+S180@49..55 "return"
+    whose: AComponent
+    fix: RemoveIt(return)

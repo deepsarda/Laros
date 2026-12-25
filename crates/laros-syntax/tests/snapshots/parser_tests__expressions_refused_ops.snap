@@ -100,15 +100,27 @@ SOURCE_FILE@0..64
         NAME@62..63 "y"
   NEWLINE@63..64 "\n"
 === DIAGNOSTICS ===
-S057@6..8 "<<": `<<` is JavaScript's shift operator, which Laros doesn't have
-    fix: Write math.shiftLeft(a, b).
-S057@17..19 ">>": `>>` is JavaScript's shift operator, which Laros doesn't have
-    fix: Write math.shiftRight(a, b).
-S057@28..31 ">>>": `>>>` is JavaScript's shift operator, which Laros doesn't have
-    fix: Write math.shiftRightUnsigned(a, b).
-S058@44..45 "|": `|` is JavaScript's bitwise OR operator, which Laros doesn't have
-    fix: Write math.bitOr(a * b, c) for whole numbers, or a * b || c for booleans.
-S055@52..54 "++": `++` is JavaScript's, and Laros has no increment
-    fix: Write x += 1 on a line of its own, above this one, and use `x` here.
-S055@60..62 "--": `--` is JavaScript's, and Laros has no decrement
-    fix: Write y -= 1 on a line of its own, above this one, and use `y` here.
+S057@6..8 "<<"
+    sign: <<
+    what: Shift
+    instead: math.shiftLeft(a, b)
+S057@17..19 ">>"
+    sign: >>
+    what: Shift
+    instead: math.shiftRight(a, b)
+S057@28..31 ">>>"
+    sign: >>>
+    what: Shift
+    instead: math.shiftRightUnsigned(a, b)
+S058@44..45 "|"
+    sign: |
+    what: Or
+    fix: WriteTheCallOrTheTest(math.bitOr(a * b, c), a * b || c)
+S055@52..54 "++"
+    sign: ++
+    what: Increment
+    fix: AssignOnTheLineAbove(x += 1, x)
+S055@60..62 "--"
+    sign: --
+    what: Decrement
+    fix: AssignOnTheLineAbove(y -= 1, y)

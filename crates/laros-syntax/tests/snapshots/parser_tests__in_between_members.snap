@@ -60,5 +60,6 @@ SOURCE_FILE@0..32
         R_PAREN@30..31 ")"
   NEWLINE@31..32 "\n"
 === DIAGNOSTICS ===
-S149@12..14 "in": Laros has no `in`
-    fix: Write e.f.has(c.d). In a text, write e.f.includes(c.d).
+S149@12..14 "in"
+    word: in
+    fix: TestWhatHasIt(e.f, c.d)

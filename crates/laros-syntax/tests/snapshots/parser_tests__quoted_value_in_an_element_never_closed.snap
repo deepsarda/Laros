@@ -28,7 +28,6 @@ SOURCE_FILE@0..25
         CONTENT@24..25
           MARKUP_TEXT@24..25 "\n"
 === DIAGNOSTICS ===
-S082@0..4 "<div": <div> is never closed
-    fix: Close it with `</div>`.
-S047@16..17 "\"": this attribute value is never closed
-    fix: Close it with `"`.
+S082@0..4 "<div"
+    name: div
+S047@16..17 "\""

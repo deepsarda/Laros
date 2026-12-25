@@ -147,7 +147,11 @@ SOURCE_FILE@0..143
       GT@141..142 ">"
   MARKUP_TEXT@142..143 "\n"
 === DIAGNOSTICS ===
-S020@25..30 "track": expected `key`, found `track`
-    fix: Write `key` instead.
-S020@94..97 "kye": expected `key`, found `kye`
-    fix: Write `key` instead.
+S020@25..30 "track"
+    expected: Quoted(key)
+    found: Quoted(track)
+    fix: WriteInstead(key)
+S020@94..97 "kye"
+    expected: Quoted(key)
+    found: Quoted(kye)
+    fix: WriteInstead(key)

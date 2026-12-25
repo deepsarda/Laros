@@ -125,15 +125,25 @@ SOURCE_FILE@0..126
       R_BRACE@124..125 "}"
   NEWLINE@125..126 "\n"
 === DIAGNOSTICS ===
-S020@9..9 "": expected a name, found `(`
-    fix: Add a name here.
-S108@14..33 "{ title, size = 1 }": `{ title, size = 1 }` can't stand in for a parameter, which is a type and a name
-    fix: Write a parameter for each prop, like `component Card(string title, number size = 1)`.
-S020@58..58 "": expected a name, found `(`
-    fix: Add a name here.
-S104@63..76 "label: string": `label: string` is in TypeScript's order: in Laros the type comes first
-    fix: Write `string label`.
-S020@101..101 "": expected a name, found `(`
-    fix: Add a name here.
-S103@106..110 "name": `name` has no type
-    fix: Write it before the name, like `string name`.
+S020@9..9 ""
+    expected: AName
+    found: Quoted(()
+    fix: AddHere(AName)
+S108@14..33 "{ title, size = 1 }"
+    found: { title, size = 1 }
+    fix: WriteAParameterForEach(component Card(string title, number size = 1))
+S020@58..58 ""
+    expected: AName
+    found: Quoted(()
+    fix: AddHere(AName)
+S104@63..76 "label: string"
+    found: label: string
+    fix: WriteType(string label)
+S020@101..101 ""
+    expected: AName
+    found: Quoted(()
+    fix: AddHere(AName)
+S103@106..110 "name"
+    name: name
+    what: Type
+    fix: WriteItBeforeTheName(string name)

@@ -35,5 +35,5 @@ SOURCE_FILE@0..25
       NUMBER@23..24 "2"
   NEWLINE@24..25 "\n"
 === DIAGNOSTICS ===
-S102@6..10 "void": `x` can't have the type `void`: there would be nothing to put in it
-    fix: Write the type of the value it holds, or remove `x`.
+S102@6..10 "void"
+    name: x

@@ -51,5 +51,5 @@ SOURCE_FILE@0..43
       GT@41..42 ">"
   MARKUP_TEXT@42..43 "\n"
 === DIAGNOSTICS ===
-S031@14..22 "body=\"b\"": a @{ } block holds constants and then its value, so `body="b"` can't stand here. Code inside markup can't change variables
-    fix: Compute what you need above the markup, or change it in a handler, like on:click=@{() => count += 1}.
+S031@14..22 "body=\"b\""
+    found: body="b"

@@ -137,9 +137,15 @@ SOURCE_FILE@0..167
     R_BRACE@165..166 "}"
   NEWLINE@166..167 "\n"
 === DIAGNOSTICS ===
-S020@29..47 "=> <p>@{title}</p>": expected `{`, found `=> <p>@{title}</p>`
-    fix: Write `{ <p>@{title}</p> }`.
-S020@60..81 "=> <Card title=\"a\" />": expected `{`, found `=> <Card title="a" />`
-    fix: Write `{ <Card title="a" /> }`.
-S020@111..113 "=>": expected `{`, found `=>`
-    fix: Remove `=>`.
+S020@29..47 "=> <p>@{title}</p>"
+    expected: Quoted({)
+    found: Quoted(=> <p>@{title}</p>)
+    fix: WriteType({ <p>@{title}</p> })
+S020@60..81 "=> <Card title=\"a\" />"
+    expected: Quoted({)
+    found: Quoted(=> <Card title="a" />)
+    fix: WriteType({ <Card title="a" /> })
+S020@111..113 "=>"
+    expected: Quoted({)
+    found: Quoted(=>)
+    fix: RemoveIt(=>)

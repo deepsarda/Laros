@@ -19,5 +19,6 @@ SOURCE_FILE@0..15
       GT@13..14 ">"
   MARKUP_TEXT@14..15 "\n"
 === DIAGNOSTICS ===
-S122@7..14 "</card>": </card> doesn't match the <Card> it closes
-    fix: Write </Card>.
+S122@7..14 "</card>"
+    name: card
+    open: Card

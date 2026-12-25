@@ -45,5 +45,7 @@ SOURCE_FILE@0..22
         R_PAREN@20..21 ")"
   NEWLINE@21..22 "\n"
 === DIAGNOSTICS ===
-S020@7..9 "ok": expected `(`, found `ok`
-    fix: Write `if (ok) { … }` instead.
+S020@7..9 "ok"
+    expected: Quoted(()
+    found: Quoted(ok)
+    fix: WriteInstead(if (ok) { … })

@@ -30,5 +30,5 @@ SOURCE_FILE@0..52
     R_BRACE@50..51 "}"
   NEWLINE@51..52 "\n"
 === DIAGNOSTICS ===
-S035@0..8 "messages": `messages` ships later, so it isn't available in this version
-    fix: In v1 an app has one language: write its text in markup.
+S035@0..8 "messages"
+    word: messages

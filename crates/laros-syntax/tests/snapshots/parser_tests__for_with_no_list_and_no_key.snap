@@ -48,5 +48,6 @@ SOURCE_FILE@0..40
       GT@38..39 ">"
   MARKUP_TEXT@39..40 "\n"
 === DIAGNOSTICS ===
-S065@18..18 "": a value is missing after `of`
-    fix: Write the value, or remove the `of`.
+S065@18..18 ""
+    sign: of
+    what: MissingValue

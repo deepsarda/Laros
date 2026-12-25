@@ -53,7 +53,11 @@ SOURCE_FILE@0..27
       NUMBER@25..26 "2"
   NEWLINE@26..27 "\n"
 === DIAGNOSTICS ===
-S020@6..7 "+": expected an argument, found `+`
-    fix: Remove `+`, or write an argument in its place.
-S020@18..19 "*": expected an argument, found `*`
-    fix: Remove `*`, or write an argument in its place.
+S020@6..7 "+"
+    expected: AnArgument
+    found: Quoted(+)
+    fix: RemoveOrWriteInItsPlace(Quoted(+), AnArgument)
+S020@18..19 "*"
+    expected: AnArgument
+    found: Quoted(*)
+    fix: RemoveOrWriteInItsPlace(Quoted(*), AnArgument)

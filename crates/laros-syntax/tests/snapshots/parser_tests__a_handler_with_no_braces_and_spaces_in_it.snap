@@ -28,5 +28,5 @@ SOURCE_FILE@0..50
       GT@48..49 ">"
   MARKUP_TEXT@49..50 "\n"
 === DIAGNOSTICS ===
-S120@17..19 "()": an attribute's value goes in double quotes, or in @{ } when it's code
-    fix: Write `on:click=@{() => …}`.
+S120@17..19 "()"
+    right: on:click=@{() => …}

@@ -97,9 +97,12 @@ SOURCE_FILE@0..125
       NAME@120..124 "None"
   NEWLINE@124..125 "\n"
 === DIAGNOSTICS ===
-S156@0..9 "async def": Laros has no `async def`
-    fix: Write a function, like function … load(string? a = null) { … }.
-S104@57..66 "name: str": `name: str` is in TypeScript's order: in Laros the type comes first
-    fix: Write `string? name = null`.
-S104@97..117 "title: Optional[str]": `title: Optional[str]` is in TypeScript's order: in Laros the type comes first
-    fix: Write `string? title = null`.
+S156@0..9 "async def"
+    word: async def
+    fix: WriteOneLike(AFunction, function … load(string? a = null) { … })
+S104@57..66 "name: str"
+    found: name: str
+    fix: WriteType(string? name = null)
+S104@97..117 "title: Optional[str]"
+    found: title: Optional[str]
+    fix: WriteType(string? title = null)

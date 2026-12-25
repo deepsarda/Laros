@@ -30,7 +30,11 @@ SOURCE_FILE@0..22
       NAME@18..21 "Pro"
   NEWLINE@21..22 "\n"
 === DIAGNOSTICS ===
-S020@7..7 "": expected a name, found a line break
-    fix: Add a name here.
-S020@21..21 "": expected a name, found a line break
-    fix: Add a name here.
+S020@7..7 ""
+    expected: AName
+    found: ALineBreak
+    fix: AddHere(AName)
+S020@21..21 ""
+    expected: AName
+    found: ALineBreak
+    fix: AddHere(AName)

@@ -46,5 +46,7 @@ SOURCE_FILE@0..41
       GT@39..40 ">"
   MARKUP_TEXT@40..41 "\n"
 === DIAGNOSTICS ===
-S020@26..26 "": expected `{`, found `<`
-    fix: Add `{` here.
+S020@26..26 ""
+    expected: Quoted({)
+    found: Quoted(<)
+    fix: AddHere(Quoted({))

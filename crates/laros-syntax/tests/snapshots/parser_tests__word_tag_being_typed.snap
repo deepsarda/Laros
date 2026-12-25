@@ -53,5 +53,6 @@ SOURCE_FILE@0..47
       R_BRACE@45..46 "}"
   NEWLINE@46..47 "\n"
 === DIAGNOSTICS ===
-S021@18..19 "<": this `<for-each` is never closed
-    fix: Close it with `>` or `/>`.
+S021@18..19 "<"
+    open: <for-each
+    close: CloseStartTag

@@ -36,8 +36,12 @@ SOURCE_FILE@0..23
       R_BRACE@21..22 "}"
   NEWLINE@22..23 "\n"
 === DIAGNOSTICS ===
-S014@6..9 "===": `===` is JavaScript's. Laros's `==` always compares values
-    fix: Write a == b.
+S014@6..9 "==="
+    sign: ===
+    ours: ==
+    fix: a == b
     safe: "=="
-S055@18..20 "++": `++` is JavaScript's, and Laros has no increment
-    fix: Write x += 1.
+S055@18..20 "++"
+    sign: ++
+    what: Increment
+    fix: WriteTheCode(x += 1)

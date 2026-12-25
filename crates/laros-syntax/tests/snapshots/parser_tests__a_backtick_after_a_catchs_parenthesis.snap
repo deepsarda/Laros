@@ -55,5 +55,7 @@ SOURCE_FILE@0..61
     R_BRACE@59..60 "}"
   NEWLINE@60..61 "\n"
 === DIAGNOSTICS ===
-S043@35..36 "`": strings use double quotes, and ` uses backticks
-    fix: Write it between double quotes, closed where the string ends, or between `"""` if its text has several lines.
+S043@35..36 "`"
+    found: `
+    words: Backticks
+    or: OrBetweenTripleQuotes

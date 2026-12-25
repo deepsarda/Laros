@@ -47,5 +47,6 @@ SOURCE_FILE@0..42
       GT@40..41 ">"
   MARKUP_TEXT@41..42 "\n"
 === DIAGNOSTICS ===
-S021@8..9 "<": this `<Card` is never closed
-    fix: Close it with `>` or `/>`.
+S021@8..9 "<"
+    open: <Card
+    close: CloseStartTag

@@ -155,9 +155,12 @@ SOURCE_FILE@0..129
         R_PAREN@127..128 ")"
   NEWLINE@128..129 "\n"
 === DIAGNOSTICS ===
-S159@0..24 "for (i := 0; i < 3; i++)": Laros has no `for (…; …; …)`
-    fix: Write `for (number i of List.range(0, 3)) { … }` instead.
-S159@34..75 "for (number i := 1; i < l.length; i += 1)": Laros has no `for (…; …; …)`
-    fix: Write `for (number i of List.range(1, l.length)) { … }` instead.
-S159@87..115 "for (let i := 2; i > 0; i--)": Laros has no `for (…; …; …)`
-    fix: Write `for (number i of List.range(1, 3).reversed()) { … }` instead.
+S159@0..24 "for (i := 0; i < 3; i++)"
+    word: for (…; …; …)
+    fix: WriteInstead(for (number i of List.range(0, 3)) { … })
+S159@34..75 "for (number i := 1; i < l.length; i += 1)"
+    word: for (…; …; …)
+    fix: WriteInstead(for (number i of List.range(1, l.length)) { … })
+S159@87..115 "for (let i := 2; i > 0; i--)"
+    word: for (…; …; …)
+    fix: WriteInstead(for (number i of List.range(1, 3).reversed()) { … })

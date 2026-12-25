@@ -90,9 +90,15 @@ SOURCE_FILE@0..91
     R_BRACE@89..90 "}"
   NEWLINE@90..91 "\n"
 === DIAGNOSTICS ===
-S020@11..12 "{": expected `=`, found `{`
-    fix: Write `union Kind = A | B`.
-S020@31..32 "{": expected `=`, found `{`
-    fix: Write `union Mode = On | Off`.
-S020@54..55 ":": expected `=`, found `:`
-    fix: Write `union Side = Left | Right`.
+S020@11..12 "{"
+    expected: Quoted(=)
+    found: Quoted({)
+    fix: WriteType(union Kind = A | B)
+S020@31..32 "{"
+    expected: Quoted(=)
+    found: Quoted({)
+    fix: WriteType(union Mode = On | Off)
+S020@54..55 ":"
+    expected: Quoted(=)
+    found: Quoted(:)
+    fix: WriteType(union Side = Left | Right)

@@ -17,5 +17,6 @@ SOURCE_FILE@0..9
       LT_SLASH@6..8 "</"
   MARKUP_TEXT@8..9 "\n"
 === DIAGNOSTICS ===
-S122@6..8 "</": </> doesn't match the <div> it closes
-    fix: Write </div>.
+S122@6..8 "</"
+    name:
+    open: div

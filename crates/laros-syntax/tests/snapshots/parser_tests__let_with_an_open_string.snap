@@ -37,7 +37,7 @@ SOURCE_FILE@0..31
       KW_NULL@26..30 "null"
   NEWLINE@30..31 "\n"
 === DIAGNOSTICS ===
-S156@0..3 "let": Laros has no `let`
-    fix: Write a type, like string a.
-S007@10..11 "\"": this string isn't closed before the end of its line
-    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S156@0..3 "let"
+    word: let
+    fix: WriteOneLike(AType, string a)
+S007@10..11 "\""

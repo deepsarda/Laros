@@ -111,9 +111,15 @@ SOURCE_FILE@0..65
         R_PAREN@63..64 ")"
   NEWLINE@64..65 "\n"
 === DIAGNOSTICS ===
-S020@3..4 "a": expected `(`, found `a`
-    fix: Write `if (a) { … }` instead.
-S020@21..26 "a < 3": expected `(`, found `a`
-    fix: Write `if (a < 3) { … }` instead.
-S020@52..53 "b": expected `(`, found `b`
-    fix: Write `while (b) { … }` instead.
+S020@3..4 "a"
+    expected: Quoted(()
+    found: Quoted(a)
+    fix: WriteInstead(if (a) { … })
+S020@21..26 "a < 3"
+    expected: Quoted(()
+    found: Quoted(a)
+    fix: WriteInstead(if (a < 3) { … })
+S020@52..53 "b"
+    expected: Quoted(()
+    found: Quoted(b)
+    fix: WriteInstead(while (b) { … })

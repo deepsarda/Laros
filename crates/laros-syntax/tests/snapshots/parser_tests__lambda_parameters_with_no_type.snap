@@ -159,13 +159,23 @@ SOURCE_FILE@0..94
         R_PAREN@92..93 ")"
   NEWLINE@93..94 "\n"
 === DIAGNOSTICS ===
-S103@2..3 "n": `n` has no type
-    fix: Write it before the name, like `(string n)`.
-S103@13..14 "a": `a` has no type
-    fix: Write it before the name, like `string a`.
-S103@18..19 "b": `b` has no type
-    fix: Write it before the name, like `string b`.
-S103@30..31 "c": `c` has no type
-    fix: Write it before the name, like `string c`.
-S103@58..59 "m": `m` has no type
-    fix: Write it before the name, like `(string m)`.
+S103@2..3 "n"
+    name: n
+    what: Type
+    fix: WriteItBeforeTheName((string n))
+S103@13..14 "a"
+    name: a
+    what: Type
+    fix: WriteItBeforeTheName(string a)
+S103@18..19 "b"
+    name: b
+    what: Type
+    fix: WriteItBeforeTheName(string b)
+S103@30..31 "c"
+    name: c
+    what: Type
+    fix: WriteItBeforeTheName(string c)
+S103@58..59 "m"
+    name: m
+    what: Type
+    fix: WriteItBeforeTheName((string m))

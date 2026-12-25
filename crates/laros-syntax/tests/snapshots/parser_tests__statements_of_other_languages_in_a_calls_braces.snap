@@ -147,7 +147,9 @@ SOURCE_FILE@0..126
     R_BRACE@124..125 "}"
   NEWLINE@125..126 "\n"
 === DIAGNOSTICS ===
-S159@26..32 "switch": Laros has no `switch`
-    fix: Write `() => { match (a) { … } }` instead.
-S159@65..71 "unless": Laros has no `unless`
-    fix: Write `() => { if (!a) { … }; … }` instead.
+S159@26..32 "switch"
+    word: switch
+    fix: WriteInstead(() => { match (a) { … } })
+S159@65..71 "unless"
+    word: unless
+    fix: WriteInstead(() => { if (!a) { … }; … })

@@ -33,5 +33,4 @@ SOURCE_FILE@0..18
         R_PAREN@16..17 ")"
   NEWLINE@17..18 "\n"
 === DIAGNOSTICS ===
-S005@7..10 "-->": --> ends a comment, and no comment is open here
-    fix: Remove it, or add the <!-- it was meant to close.
+S005@7..10 "-->"

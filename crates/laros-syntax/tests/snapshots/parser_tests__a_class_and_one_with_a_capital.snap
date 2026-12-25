@@ -35,5 +35,5 @@ SOURCE_FILE@0..29
       GT@27..28 ">"
   MARKUP_TEXT@28..29 "\n"
 === DIAGNOSTICS ===
-S129@13..18 "Class": `Class` is on this tag already
-    fix: Keep one of them.
+S129@13..18 "Class"
+    name: Class

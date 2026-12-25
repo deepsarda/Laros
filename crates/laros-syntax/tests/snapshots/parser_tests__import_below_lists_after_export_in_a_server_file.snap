@@ -93,7 +93,9 @@ SOURCE_FILE@0..110
     R_BRACE@108..109 "}"
   NEWLINE@109..110 "\n"
 === DIAGNOSTICS ===
-S156@24..32 "export *": Laros has no `export *`
-    fix: Write `export` where each name is declared, like export function void load().
-S156@44..52 "export {": Laros has no `export { … }`
-    fix: Write `export` where each name is declared, like export function void load().
+S156@24..32 "export *"
+    word: export *
+    fix: WriteOneLike(ExportWhereDeclared, export function void load())
+S156@44..52 "export {"
+    word: export { … }
+    fix: WriteOneLike(ExportWhereDeclared, export function void load())

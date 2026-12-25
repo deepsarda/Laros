@@ -43,5 +43,5 @@ SOURCE_FILE@0..30
       GT@28..29 ">"
   MARKUP_TEXT@29..30 "\n"
 === DIAGNOSTICS ===
-S120@11..15 "a/b/": an attribute's value goes in double quotes, or in @{ } when it's code
-    fix: Write `id="a/b/"`.
+S120@11..15 "a/b/"
+    right: id="a/b/"

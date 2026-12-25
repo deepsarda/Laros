@@ -56,5 +56,6 @@ SOURCE_FILE@0..32
         R_PAREN@30..31 ")"
   NEWLINE@31..32 "\n"
 === DIAGNOSTICS ===
-S149@10..16 "not in": Laros has no `not in`
-    fix: Write !d.has(c). In a text, write !d.includes(c).
+S149@10..16 "not in"
+    word: not in
+    fix: TestThatNoneHas(d, c)

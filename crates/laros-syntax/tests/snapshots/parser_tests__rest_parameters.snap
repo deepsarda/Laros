@@ -211,13 +211,13 @@ SOURCE_FILE@0..244
       R_BRACE@242..243 "}"
   NEWLINE@243..244 "\n"
 === DIAGNOSTICS ===
-S068@26..43 "...rest: number[]": `...` isn't valid Laros code
-    fix: Take a list instead, like: List<number> rest
-S068@72..81 "...[a, b]": `...` isn't valid Laros code
-    fix: Take a list instead, like: List<string> items
-S068@113..134 "...items: Array<Todo>": `...` isn't valid Laros code
-    fix: Take a list instead, like: List<Todo> items
-S068@172..179 "...rest": `...` isn't valid Laros code
-    fix: Take a list instead, like: List<string> rest
-S068@220..229 "...others": `...` isn't valid Laros code
-    fix: Take a list instead, like: List<string> others
+S068@26..43 "...rest: number[]"
+    fix: TakeAList(List<number> rest)
+S068@72..81 "...[a, b]"
+    fix: TakeAList(List<string> items)
+S068@113..134 "...items: Array<Todo>"
+    fix: TakeAList(List<Todo> items)
+S068@172..179 "...rest"
+    fix: TakeAList(List<string> rest)
+S068@220..229 "...others"
+    fix: TakeAList(List<string> others)

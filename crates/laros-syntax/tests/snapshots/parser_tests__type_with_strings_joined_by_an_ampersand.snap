@@ -44,5 +44,7 @@ SOURCE_FILE@0..34
       NUMBER@32..33 "2"
   NEWLINE@33..34 "\n"
 === DIAGNOSTICS ===
-S153@0..23 "let a: Foo<\"a\\q\"> & 'b'": `Foo<"a\q"> & 'b'` isn't a type: Laros doesn't make one type out of another
-    fix: Declare a record with the fields it has.
+S153@0..23 "let a: Foo<\"a\\q\"> & 'b'"
+    found: Foo<"a\q"> & 'b'
+    why: NoTypeOutOfAnother
+    fix: DeclareRecordWithItsFields

@@ -22,5 +22,4 @@ SOURCE_FILE@0..15
       GT@13..14 ">"
   MARKUP_TEXT@14..15 "\n"
 === DIAGNOSTICS ===
-S124@5..7 "<>": a tag needs a name, and `<>` has none
-    fix: Remove it and its `</>`: markup holds any number of children side by side.
+S124@5..7 "<>"

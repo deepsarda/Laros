@@ -27,7 +27,8 @@ SOURCE_FILE@0..11
       ARG_LIST@10..11
         L_PAREN@10..11 "("
 === DIAGNOSTICS ===
-S078@2..3 "{": `{` can't stand among a tag's attributes
-    fix: Remove it, or write an attribute: name="text" or name=@{value}.
-S021@10..11 "(": this `(` is never closed
-    fix: Close it with `)`.
+S078@2..3 "{"
+    found: {
+S021@10..11 "("
+    open: (
+    close: Quoted())

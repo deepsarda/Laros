@@ -142,9 +142,15 @@ SOURCE_FILE@0..185
         R_PAREN@183..184 ")"
   NEWLINE@184..185 "\n"
 === DIAGNOSTICS ===
-S020@15..21 "\"open\"": expected a union member, found `"open"`
-    fix: Write a union, like union Status = Open | Closed.
-S020@51..56 "\"low\"": expected a union member, found `"low"`
-    fix: Write a union, like union Level = Low | High.
-S020@111..117 "\"held\"": expected a union member, found `"held"`
-    fix: Write a union, like union Mixed = Open | Held | Closed(string by) | Gone.
+S020@15..21 "\"open\""
+    expected: AUnionMember
+    found: Quoted("open")
+    fix: WriteOneLike(AUnion, union Status = Open | Closed)
+S020@51..56 "\"low\""
+    expected: AUnionMember
+    found: Quoted("low")
+    fix: WriteOneLike(AUnion, union Level = Low | High)
+S020@111..117 "\"held\""
+    expected: AUnionMember
+    found: Quoted("held")
+    fix: WriteOneLike(AUnion, union Mixed = Open | Held | Closed(string by) | Gone)

@@ -29,5 +29,5 @@ SOURCE_FILE@0..28
       TAG_NAME@25..27 "h1"
       GT@27..28 ">"
 === DIAGNOSTICS ===
-S031@12..22 "count += 1": a @{ } block holds constants and then its value, so `count += 1` can't stand here. Code inside markup can't change variables
-    fix: Compute what you need above the markup, or change it in a handler, like on:click=@{() => count += 1}.
+S031@12..22 "count += 1"
+    found: count += 1

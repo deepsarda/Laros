@@ -239,13 +239,18 @@ SOURCE_FILE@0..264
       R_BRACKET@262..263 "]"
   NEWLINE@263..264 "\n"
 === DIAGNOSTICS ===
-S021@21..23 "@{": this `@{` is never closed
-    fix: Close it with `}` where its code ends.
-S021@72..74 "@{": this `@{` is never closed
-    fix: Close it with `}` where its code ends.
-S021@122..124 "@{": this `@{` is never closed
-    fix: Close it with `}` where its code ends.
-S021@182..184 "@{": this `@{` is never closed
-    fix: Close it with `}` where its code ends.
-S021@235..237 "@{": this `@{` is never closed
-    fix: Close it with `}` where its code ends.
+S021@21..23 "@{"
+    open: @{
+    close: CloseHole
+S021@72..74 "@{"
+    open: @{
+    close: CloseHole
+S021@122..124 "@{"
+    open: @{
+    close: CloseHole
+S021@182..184 "@{"
+    open: @{
+    close: CloseHole
+S021@235..237 "@{"
+    open: @{
+    close: CloseHole

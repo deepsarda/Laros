@@ -54,5 +54,5 @@ SOURCE_FILE@0..62
       R_BRACE@60..61 "}"
   NEWLINE@61..62 "\n"
 === DIAGNOSTICS ===
-S036@31..36 "style": style can only stand at the end of a component's, a page's or a layout's body, and this one is inside a store
-    fix: Move style { … } to the end of a component's, a page's or a layout's body.
+S036@31..36 "style"
+    where: AStore

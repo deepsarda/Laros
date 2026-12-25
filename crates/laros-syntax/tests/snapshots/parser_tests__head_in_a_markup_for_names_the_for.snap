@@ -91,5 +91,5 @@ SOURCE_FILE@0..93
       R_BRACE@91..92 "}"
   NEWLINE@92..93 "\n"
 === DIAGNOSTICS ===
-S033@63..67 "head": head can only stand at the top of a page's or a layout's body, and this one is inside a `for`
-    fix: Move head { … } to the top of a page's or a layout's body.
+S033@63..67 "head"
+    where: AFor

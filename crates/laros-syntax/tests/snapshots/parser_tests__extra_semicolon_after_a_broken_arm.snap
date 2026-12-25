@@ -52,7 +52,11 @@ SOURCE_FILE@0..44
       R_BRACE@42..43 "}"
   NEWLINE@43..44 "\n"
 === DIAGNOSTICS ===
-S020@23..24 "+": expected a pattern, found `+`
-    fix: Remove `+`, or write a pattern in its place.
-S020@33..34 ";": expected a `match` arm, found `;`
-    fix: Remove `;`, or write a `match` arm in its place.
+S020@23..24 "+"
+    expected: APattern
+    found: Quoted(+)
+    fix: RemoveOrWriteInItsPlace(Quoted(+), APattern)
+S020@33..34 ";"
+    expected: AMatchArm
+    found: Quoted(;)
+    fix: RemoveOrWriteInItsPlace(Quoted(;), AMatchArm)

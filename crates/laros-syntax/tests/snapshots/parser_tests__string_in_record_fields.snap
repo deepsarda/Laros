@@ -34,5 +34,7 @@ SOURCE_FILE@0..41
     R_BRACE@39..40 "}"
   NEWLINE@40..41 "\n"
 === DIAGNOSTICS ===
-S020@24..25 "\"": expected a field, found `"`
-    fix: Add a field here.
+S020@24..25 "\""
+    expected: AField
+    found: Quoted(")
+    fix: AddHere(AField)

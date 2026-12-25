@@ -54,7 +54,9 @@ SOURCE_FILE@0..53
       NUMBER@51..52 "1"
   NEWLINE@52..53 "\n"
 === DIAGNOSTICS ===
-S020@28..30 "=>": expected `{`, found `=>`
-    fix: Write `{ return … }`.
-S056@35..37 "**": `**` is JavaScript's, and Laros has no exponent operator
-    fix: Write math.pow(a, 2).
+S020@28..30 "=>"
+    expected: Quoted({)
+    found: Quoted(=>)
+    fix: WriteType({ return … })
+S056@35..37 "**"
+    instead: math.pow(a, 2)

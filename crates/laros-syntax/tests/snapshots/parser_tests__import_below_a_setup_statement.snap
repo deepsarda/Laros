@@ -91,5 +91,4 @@ SOURCE_FILE@0..80
         R_PAREN@78..79 ")"
   NEWLINE@79..80 "\n"
 === DIAGNOSTICS ===
-S117@52..58 "import": an import can't stand below a declaration: imports come first
-    fix: Move it to the top of the file, above every declaration.
+S117@52..58 "import"

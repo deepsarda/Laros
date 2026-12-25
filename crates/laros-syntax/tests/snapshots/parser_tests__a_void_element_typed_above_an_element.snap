@@ -39,5 +39,6 @@ SOURCE_FILE@0..30
       GT@28..29 ">"
   MARKUP_TEXT@29..30 "\n"
 === DIAGNOSTICS ===
-S021@8..9 "<": this `<br` is never closed
-    fix: Close it with `>` or `/>`.
+S021@8..9 "<"
+    open: <br
+    close: CloseStartTag

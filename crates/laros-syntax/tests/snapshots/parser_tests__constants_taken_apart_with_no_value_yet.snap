@@ -88,9 +88,12 @@ SOURCE_FILE@0..103
     R_BRACE@101..102 "}"
   NEWLINE@102..103 "\n"
 === DIAGNOSTICS ===
-S156@0..5 "const": Laros has no `const`
-    fix: Give the value a type and a name first, and read its fields from it, like `todo.id`.
-S156@35..38 "let": Laros has no `let`
-    fix: Give the value a type and a name first, and read its items from it, like `items[0]`.
-S156@93..96 "var": Laros has no `var`
-    fix: Give the value a type and a name first, and read its fields from it, like `todo.id`.
+S156@0..5 "const"
+    word: const
+    fix: NameTheRecordFirst
+S156@35..38 "let"
+    word: let
+    fix: NameTheListFirst
+S156@93..96 "var"
+    word: var
+    fix: NameTheRecordFirst

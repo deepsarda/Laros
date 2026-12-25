@@ -75,7 +75,5 @@ SOURCE_FILE@0..68
       R_BRACE@66..67 "}"
   NEWLINE@67..68 "\n"
 === DIAGNOSTICS ===
-S027@24..28 "head": head must come first in a page's or a layout's body, and here something stands above it
-    fix: Move head { … } to the top of the body.
-S029@46..50 "head": a page or layout can have only one `head` block
-    fix: Merge the entries into a single `head { ... }` block at the top of the body.
+S027@24..28 "head"
+S029@46..50 "head"

@@ -322,18 +322,25 @@ SOURCE_FILE@0..382
       NUMBER@380..381 "1"
   NEWLINE@381..382 "\n"
 === DIAGNOSTICS ===
-S180@79..85 "return": a component's body has no `return`: its markup stands in it
-    fix: To leave the loop, write `break`.
-S180@138..144 "return": a component's body has no `return`: its markup stands in it
-    fix: To leave the loop, write `{ break }`.
-S180@151..157 "return": a component's body has no `return`: its markup stands in it
-    fix: To leave the loop, write `break`. A while shows nothing, so put the markup below it, in an if: if (…) { <p>…</p> }.
-S180@182..188 "return": a component's body has no `return`: its markup stands in it
-    fix: Remove `return`.
+S180@79..85 "return"
+    whose: AComponent
+    fix: LeaveTheLoop(break)
+S180@138..144 "return"
+    whose: AComponent
+    fix: LeaveTheLoop({ break })
+S180@151..157 "return"
+    whose: AComponent
+    fix: LeaveTheLoopAndShowBelow(break)
+S180@182..188 "return"
+    whose: AComponent
+    fix: RemoveIt(return)
     safe: ""
-S180@255..261 "return": a page's body has no `return`: its markup stands in it
-    fix: To leave the loop, write `{ break }`.
-S180@279..285 "return": a page's body has no `return`: its markup stands in it
-    fix: To leave the loop, write `break`.
-S180@349..355 "return": a layout's body has no `return`: its markup stands in it
-    fix: To leave the loop, write `break`.
+S180@255..261 "return"
+    whose: APage
+    fix: LeaveTheLoop({ break })
+S180@279..285 "return"
+    whose: APage
+    fix: LeaveTheLoop(break)
+S180@349..355 "return"
+    whose: ALayout
+    fix: LeaveTheLoop(break)

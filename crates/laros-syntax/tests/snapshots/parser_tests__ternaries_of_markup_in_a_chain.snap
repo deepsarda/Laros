@@ -138,7 +138,7 @@ SOURCE_FILE@0..122
       R_BRACE@120..121 "}"
   NEWLINE@121..122 "\n"
 === DIAGNOSTICS ===
-S059@33..34 "?": `? :` is JavaScript's, and Laros has no such operator
-    fix: Write if (n == 0) { <p>none</p> } else if (n == 1) { <p>one</p> } else { <b>@{if (n > 9) "many" else "some"}</b> }.
-S059@86..87 "?": `? :` is JavaScript's, and Laros has no such operator
-    fix: Write if (n > 9) "many" else "some".
+S059@33..34 "?"
+    instead: if (n == 0) { <p>none</p> } else if (n == 1) { <p>one</p> } else { <b>@{if (n > 9) "many" else "some"}</b> }
+S059@86..87 "?"
+    instead: if (n > 9) "many" else "some"

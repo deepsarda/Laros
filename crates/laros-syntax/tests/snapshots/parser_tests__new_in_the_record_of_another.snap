@@ -330,29 +330,42 @@ SOURCE_FILE@0..344
       NAME@338..343 "owner"
   NEWLINE@343..344 "\n"
 === DIAGNOSTICS ===
-S149@4..7 "new": Laros has no `new`
-    fix: Write `Todo { … }` instead.
-S149@24..27 "new": Laros has no `new`
-    fix: Write `User { name: "a" }` instead.
-S149@53..56 "new": Laros has no `new`
-    fix: Write `Todo { … }.owner` instead.
-S149@73..76 "new": Laros has no `new`
-    fix: Write `User { name: "a" }` instead.
-S149@108..111 "new": Laros has no `new`
-    fix: Write `Todo { … }.owner` instead.
-S149@128..131 "new": Laros has no `new`
-    fix: Write `User { name: "a" }.name` instead.
-S149@168..171 "new": Laros has no `new`
-    fix: Write `Todo { … }.owner` instead.
-S149@188..191 "new": Laros has no `new`
-    fix: Call the class's name: User("a").
-S149@214..217 "new": Laros has no `new`
-    fix: Write `Todo { … }.at` instead.
-S149@231..234 "new": Laros has no `new`
-    fix: Use `time.now()` and the date types.
-S149@251..254 "new": Laros has no `new`
-    fix: Write `Todo { title: "b" }.f( … )` instead.
-S149@280..283 "new": Laros has no `new`
-    fix: Call the class's name: User("a").
-S149@299..302 "new": Laros has no `new`
-    fix: Write `Todo { owner: User { name: "a" } }.owner` instead.
+S149@4..7 "new"
+    word: new
+    fix: WriteInstead(Todo { … })
+S149@24..27 "new"
+    word: new
+    fix: WriteInstead(User { name: "a" })
+S149@53..56 "new"
+    word: new
+    fix: WriteInstead(Todo { … }.owner)
+S149@73..76 "new"
+    word: new
+    fix: WriteInstead(User { name: "a" })
+S149@108..111 "new"
+    word: new
+    fix: WriteInstead(Todo { … }.owner)
+S149@128..131 "new"
+    word: new
+    fix: WriteInstead(User { name: "a" }.name)
+S149@168..171 "new"
+    word: new
+    fix: WriteInstead(Todo { … }.owner)
+S149@188..191 "new"
+    word: new
+    fix: CallTheClassName(User("a"), )
+S149@214..217 "new"
+    word: new
+    fix: WriteInstead(Todo { … }.at)
+S149@231..234 "new"
+    word: new
+    fix: UseInstead(UseTime)
+S149@251..254 "new"
+    word: new
+    fix: WriteInstead(Todo { title: "b" }.f( … ))
+S149@280..283 "new"
+    word: new
+    fix: CallTheClassName(User("a"), )
+S149@299..302 "new"
+    word: new
+    fix: WriteInstead(Todo { owner: User { name: "a" } }.owner)

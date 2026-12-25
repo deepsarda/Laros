@@ -749,59 +749,87 @@ SOURCE_FILE@0..823
       NUMBER@821..822 "1"
   NEWLINE@822..823 "\n"
 === DIAGNOSTICS ===
-S152@0..9 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
-S152@25..34 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
-S152@55..64 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
-S152@79..88 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
-S152@118..127 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
-S152@140..149 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
-S152@159..168 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
-S152@183..192 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
-S152@208..217 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
-S152@243..252 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
-S152@270..279 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
-S152@305..314 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
-S152@330..339 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
-S152@357..366 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
-S152@387..396 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
-S152@415..424 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
-S152@439..448 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
-S152@459..468 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
-S152@489..498 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
-S152@543..552 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
-S152@582..591 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
-S152@607..616 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
-S152@649..658 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
-S152@671..680 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
-S152@691..700 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
-S152@719..728 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: An environment variable holds text, so write one type that has a text form, like `string?`.
-S152@745..754 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
-S152@783..792 "string[]?": `string[]?` is how TypeScript writes this type
-    fix: Write `List<string>?`.
+S152@0..9 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)
+S152@25..34 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)
+S152@55..64 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)
+S152@79..88 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)
+S152@118..127 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)
+S152@140..149 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)
+S152@159..168 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)
+S152@183..192 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)
+S152@208..217 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)
+S152@243..252 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)
+S152@270..279 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)
+S152@305..314 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)
+S152@330..339 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)
+S152@357..366 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)
+S152@387..396 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)
+S152@415..424 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)
+S152@439..448 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)
+S152@459..468 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)
+S152@489..498 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)
+S152@543..552 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)
+S152@582..591 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)
+S152@607..616 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)
+S152@649..658 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)
+S152@671..680 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)
+S152@691..700 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)
+S152@719..728 "string[]?"
+    found: string[]?
+    fix: WriteTypeWithTextForm(string?)
+S152@745..754 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)
+S152@783..792 "string[]?"
+    found: string[]?
+    fix: WriteType(List<string>?)

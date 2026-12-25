@@ -56,5 +56,7 @@ SOURCE_FILE@0..55
     R_BRACE@53..54 "}"
   NEWLINE@54..55 "\n"
 === DIAGNOSTICS ===
-S020@10..10 "": expected `,` or `}`, found `"`
-    fix: Add `,` or `}` here.
+S020@10..10 ""
+    expected: EitherQuoted(,, })
+    found: Quoted(")
+    fix: AddHere(EitherQuoted(,, }))

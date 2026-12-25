@@ -37,5 +37,5 @@ SOURCE_FILE@0..23
       GT@21..22 ">"
   MARKUP_TEXT@22..23 "\n"
 === DIAGNOSTICS ===
-S094@6..8 "if": this `if` is a value, so it needs an `else`
-    fix: Add the `else`, like: else "".
+S094@6..8 "if"
+    fix: LikeAnEmptyElse

@@ -53,5 +53,7 @@ SOURCE_FILE@0..46
       GT@44..45 ">"
   MARKUP_TEXT@45..46 "\n"
 === DIAGNOSTICS ===
-S020@24..24 "": expected `key`, found `)`
-    fix: Add `key` here.
+S020@24..24 ""
+    expected: Quoted(key)
+    found: Quoted())
+    fix: AddHere(Quoted(key))

@@ -17,5 +17,7 @@ SOURCE_FILE@0..7
       LT_SLASH@4..6 "</"
       TAG_NAME@6..7 "p"
 === DIAGNOSTICS ===
-S020@7..7 "": expected `>`, found end of file
-    fix: Add `>` here.
+S020@7..7 ""
+    expected: Quoted(>)
+    found: EndOfFile
+    fix: AddHere(Quoted(>))

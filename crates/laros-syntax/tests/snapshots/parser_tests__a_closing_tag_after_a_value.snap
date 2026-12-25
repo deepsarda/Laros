@@ -44,5 +44,5 @@ SOURCE_FILE@0..48
       R_BRACE@46..47 "}"
   NEWLINE@47..48 "\n"
 === DIAGNOSTICS ===
-S061@41..45 "</p>": </p> closes nothing: no <p> is open here
-    fix: Remove it, or add the <p> it was meant to close.
+S061@41..45 "</p>"
+    name: p

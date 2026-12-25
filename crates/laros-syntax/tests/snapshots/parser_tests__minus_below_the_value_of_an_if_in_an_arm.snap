@@ -77,7 +77,11 @@ SOURCE_FILE@0..62
         R_PAREN@60..61 ")"
   NEWLINE@61..62 "\n"
 === DIAGNOSTICS ===
-S020@29..29 "": expected `{`, found `b`
-    fix: Add `{` here.
-S020@34..35 "-": expected a pattern, found `-`
-    fix: Add a pattern here.
+S020@29..29 ""
+    expected: Quoted({)
+    found: Quoted(b)
+    fix: AddHere(Quoted({))
+S020@34..35 "-"
+    expected: APattern
+    found: Quoted(-)
+    fix: AddHere(APattern)

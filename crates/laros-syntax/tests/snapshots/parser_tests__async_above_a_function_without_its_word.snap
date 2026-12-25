@@ -44,5 +44,6 @@ SOURCE_FILE@0..44
       R_BRACE@42..43 "}"
   NEWLINE@43..44 "\n"
 === DIAGNOSTICS ===
-S156@30..36 "void g": Laros has no `void g(…)`
-    fix: Write a function, like function void g() { … }.
+S156@30..36 "void g"
+    word: void g(…)
+    fix: WriteOneLike(AFunction, function void g() { … })

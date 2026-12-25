@@ -59,5 +59,10 @@ SOURCE_FILE@0..47
       TAG_NAME@43..46 "div"
       GT@46..47 ">"
 === DIAGNOSTICS ===
-S025@26..31 "@else": `@else <p>` looks like an @else without its braces
-    fix: Write `else { … }`. To show the text "@else", write `\@else`.
+S025@26..31 "@else"
+    found: @else <p>
+    word: an @else
+    missing: ItsBraces
+    fix: WriteIt(else { … })
+    text: @else
+    escaped: \@else

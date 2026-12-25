@@ -20,5 +20,6 @@ SOURCE_FILE@0..20
       R_PAREN@18..19 ")"
   NEWLINE@19..20 "\n"
 === DIAGNOSTICS ===
-S065@6..6 "": a value is missing after `return`
-    fix: Write the value, or remove the `return`.
+S065@6..6 ""
+    sign: return
+    what: MissingValue

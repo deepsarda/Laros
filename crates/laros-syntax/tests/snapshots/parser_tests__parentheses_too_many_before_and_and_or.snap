@@ -51,7 +51,9 @@ SOURCE_FILE@0..28
         R_PAREN@26..27 ")"
   NEWLINE@27..28 "\n"
 === DIAGNOSTICS ===
-S022@5..6 ")": this `)` closes nothing: no `(` is open here
-    fix: Remove it, or add the `(` it was meant to close.
-S022@17..18 ")": this `)` closes nothing: no `(` is open here
-    fix: Remove it, or add the `(` it was meant to close.
+S022@5..6 ")"
+    close: )
+    open: (
+S022@17..18 ")"
+    close: )
+    open: (

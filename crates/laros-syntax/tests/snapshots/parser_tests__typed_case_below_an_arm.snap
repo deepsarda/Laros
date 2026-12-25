@@ -21,5 +21,6 @@ SOURCE_FILE@0..15
       NAME@10..14 "Done"
       L_PAREN@14..15 "("
 === DIAGNOSTICS ===
-S021@14..15 "(": this `(` is never closed
-    fix: Close it with `)` after the case's fields.
+S021@14..15 "("
+    open: (
+    close: CloseCaseFields

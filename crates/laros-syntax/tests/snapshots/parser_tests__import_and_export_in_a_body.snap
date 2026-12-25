@@ -104,9 +104,9 @@ SOURCE_FILE@0..124
       R_BRACE@122..123 "}"
   NEWLINE@123..124 "\n"
 === DIAGNOSTICS ===
-S157@22..28 "import": `import` can't stand in a body: only a file's top level holds it
-    fix: Move it out of the body, to the file's top level.
-S157@56..62 "export": `export` can't stand in a body: only a file's top level holds it
-    fix: Move it out of the body, to the file's top level.
-S157@87..93 "export": `export` can't stand in a body: only a file's top level holds it
-    fix: Move it out of the body, to the file's top level.
+S157@22..28 "import"
+    word: import
+S157@56..62 "export"
+    word: export
+S157@87..93 "export"
+    word: export

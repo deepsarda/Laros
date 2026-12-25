@@ -68,7 +68,7 @@ SOURCE_FILE@0..43
       NUMBER@41..42 "2"
   NEWLINE@42..43 "\n"
 === DIAGNOSTICS ===
-S077@6..7 "<": `<` can't start a statement
-    fix: Remove it, or complete the statement it belongs to.
-S077@26..27 "<": `<` can't start a statement
-    fix: Remove it, or complete the statement it belongs to.
+S077@6..7 "<"
+    found: <
+S077@26..27 "<"
+    found: <

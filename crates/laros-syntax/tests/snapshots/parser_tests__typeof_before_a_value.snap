@@ -37,5 +37,6 @@ SOURCE_FILE@0..21
         R_PAREN@19..20 ")"
   NEWLINE@20..21 "\n"
 === DIAGNOSTICS ===
-S149@8..14 "typeof": Laros has no `typeof`
-    fix: To test the type of a value, use `is`, like: c is string
+S149@8..14 "typeof"
+    word: typeof
+    fix: TestTheTypeWithIs(c)

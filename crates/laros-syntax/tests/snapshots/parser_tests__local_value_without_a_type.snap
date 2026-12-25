@@ -31,5 +31,7 @@ SOURCE_FILE@0..26
         R_PAREN@24..25 ")"
   NEWLINE@25..26 "\n"
 === DIAGNOSTICS ===
-S103@10..15 "theme": `theme` has no type
-    fix: Write it before the name, like `local mut string theme`.
+S103@10..15 "theme"
+    name: theme
+    what: Type
+    fix: WriteItBeforeTheName(local mut string theme)

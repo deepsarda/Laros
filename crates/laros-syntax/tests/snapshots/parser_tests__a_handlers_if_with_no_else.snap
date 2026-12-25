@@ -50,5 +50,5 @@ SOURCE_FILE@0..51
       GT@49..50 ">"
   MARKUP_TEXT@50..51 "\n"
 === DIAGNOSTICS ===
-S094@25..27 "if": this `if` is a value, so it needs an `else`
-    fix: Add the `else`, or put the `if` in braces: () => { if (a) { save() } }.
+S094@25..27 "if"
+    fix: IfValueInBraces(() =>, (a), save())

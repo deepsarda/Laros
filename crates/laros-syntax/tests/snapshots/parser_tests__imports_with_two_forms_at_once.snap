@@ -81,9 +81,11 @@ SOURCE_FILE@0..113
       NUMBER@111..112 "1"
   NEWLINE@112..113 "\n"
 === DIAGNOSTICS ===
-S181@7..44 "React, { useState, useRef as useBox }": an import has one form, and this has two at once
-    fix: Write two imports: `import React from "react"` and `import { useState, useRef as useBox } from "react"`.
+S181@7..44 "React, { useState, useRef as useBox }"
+    first: import React from "react"
+    second: import { useState, useRef as useBox } from "react"
     safe: "React from \"react\"\nimport { useState, useRef as useBox } from \"react\"" over 7..57
-S181@65..83 "chart, * as charts": an import has one form, and this has two at once
-    fix: Write two imports: `import chart from "chart.js"` and `import * as charts from "chart.js"`.
+S181@65..83 "chart, * as charts"
+    first: import chart from "chart.js"
+    second: import * as charts from "chart.js"
     safe: "chart from \"chart.js\"\nimport * as charts from \"chart.js\"" over 65..99

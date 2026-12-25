@@ -124,10 +124,13 @@ SOURCE_FILE@0..115
       R_BRACE@113..114 "}"
   NEWLINE@114..115 "\n"
 === DIAGNOSTICS ===
-S024@26..37 "and welcome": `and welcome` is text in the wrong place: a body's top level is code
-    fix: Put it inside a tag, like <p><b>Hello</b> and welcome</p>.
-S024@51..62 "in the list": `in the list` is text in the wrong place: a body's top level is code
-    fix: Put it inside a tag, like <p>in the list</p>, or write it as a string: "in the list".
-S149@93..96 "and": Laros has no `and`
-    fix: Write `&&` instead.
+S024@26..37 "and welcome"
+    text: and welcome
+    fix: PutInATag(<b>Hello</b> and welcome, p)
+S024@51..62 "in the list"
+    text: in the list
+    fix: PutInATagOrAString(in the list, in the list)
+S149@93..96 "and"
+    word: and
+    fix: WriteInstead(&&)
     safe: "&&"

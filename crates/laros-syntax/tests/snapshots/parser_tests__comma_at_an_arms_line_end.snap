@@ -57,6 +57,6 @@ SOURCE_FILE@0..48
       R_BRACE@46..47 "}"
   NEWLINE@47..48 "\n"
 === DIAGNOSTICS ===
-S071@33..34 ",": a comma can't stand between `match` arms: arms are items on lines
-    fix: Remove the `,` and put the next arm on a line of its own, or write `;` in its place.
+S071@33..34 ","
+    fix: EndTheArmWithoutComma
     safe: ""

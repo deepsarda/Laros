@@ -19,5 +19,6 @@ SOURCE_FILE@0..23
       MULTILINE_STRING_OPEN@4..7 "\"\"\""
       STRING_TEXT@7..23 "\n  abc\n  \"\nf(s)\n"
 === DIAGNOSTICS ===
-S021@4..7 "\"\"\"": this `"""` is never closed
-    fix: Close it with `"""` on its own line.
+S021@4..7 "\"\"\""
+    open: """
+    close: CloseMultilineString

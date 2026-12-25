@@ -56,5 +56,7 @@ SOURCE_FILE@0..44
       NUMBER@42..43 "2"
   NEWLINE@43..44 "\n"
 === DIAGNOSTICS ===
-S020@12..13 ":": expected `=>`, found `:`
-    fix: Remove `: List<number>`.
+S020@12..13 ":"
+    expected: Quoted(=>)
+    found: Quoted(:)
+    fix: RemoveIt(: List<number>)

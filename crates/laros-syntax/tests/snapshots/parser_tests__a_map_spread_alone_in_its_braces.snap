@@ -54,5 +54,5 @@ SOURCE_FILE@0..45
       R_BRACE@43..44 "}"
   NEWLINE@44..45 "\n"
 === DIAGNOSTICS ===
-S068@28..32 "...a": `...` isn't valid Laros code
-    fix: To copy a with a change, use its `with`: a.with(name: value) for a record, a.with(key, value) for a map.
+S068@28..32 "...a"
+    fix: SpreadInBraces(a)

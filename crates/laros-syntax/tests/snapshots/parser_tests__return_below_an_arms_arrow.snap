@@ -63,5 +63,5 @@ SOURCE_FILE@0..51
       NUMBER@49..50 "2"
   NEWLINE@50..51 "\n"
 === DIAGNOSTICS ===
-S146@23..31 "return 1": `return 1` is a statement, which an arm holds only in braces
-    fix: Put it in braces, like: => { return 1 }
+S146@23..31 "return 1"
+    statement: return 1

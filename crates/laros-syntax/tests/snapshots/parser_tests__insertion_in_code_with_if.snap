@@ -37,5 +37,4 @@ SOURCE_FILE@0..25
       R_BRACE@23..24 "}"
   NEWLINE@24..25 "\n"
 === DIAGNOSTICS ===
-S062@4..6 "@{": this place is code already, so @{ } isn't needed here
-    fix: Write the expression directly without `@{ }`.
+S062@4..6 "@{"

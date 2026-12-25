@@ -39,5 +39,7 @@ SOURCE_FILE@0..24
         R_PAREN@22..23 ")"
   NEWLINE@23..24 "\n"
 === DIAGNOSTICS ===
-S020@8..12 "void": expected a type, found `void`
-    fix: Add a type here.
+S020@8..12 "void"
+    expected: AType
+    found: Quoted(void)
+    fix: AddHere(AType)

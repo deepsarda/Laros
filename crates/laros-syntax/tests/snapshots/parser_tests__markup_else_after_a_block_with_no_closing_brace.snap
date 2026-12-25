@@ -75,5 +75,6 @@ SOURCE_FILE@0..64
       GT@62..63 ">"
   MARKUP_TEXT@63..64 "\n"
 === DIAGNOSTICS ===
-S021@16..17 "{": this `{` is never closed
-    fix: Close it with `}` where its block ends.
+S021@16..17 "{"
+    open: {
+    close: CloseBlock

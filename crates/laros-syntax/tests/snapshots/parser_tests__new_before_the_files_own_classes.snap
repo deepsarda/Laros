@@ -340,21 +340,30 @@ SOURCE_FILE@0..398
     R_BRACE@396..397 "}"
   NEWLINE@397..398 "\n"
 === DIAGNOSTICS ===
-S149@165..168 "new": Laros has no `new`
-    fix: Call the class's name: Map().
-S149@181..184 "new": Laros has no `new`
-    fix: Call the class's name: Map<string, number>().size.
-S149@218..221 "new": Laros has no `new`
-    fix: Call the class's name: Set([b, c]).
-S149@240..243 "new": Laros has no `new`
-    fix: Call the class's name: Error().
-S149@256..259 "new": Laros has no `new`
-    fix: Call the class's name: RegExp("b").
-S149@278..281 "new": Laros has no `new`
-    fix: Call the class's name: Day(1).
-S149@295..298 "new": Laros has no `new`
-    fix: Use `time.now()` and the date types.
-S149@312..315 "new": Laros has no `new`
-    fix: Call the class's name: Proxy(b).
-S149@331..334 "new": Laros has no `new`
-    fix: Write `WeakRef { … }` instead.
+S149@165..168 "new"
+    word: new
+    fix: CallTheClassName(Map(), )
+S149@181..184 "new"
+    word: new
+    fix: CallTheClassName(Map<string, number>().size, )
+S149@218..221 "new"
+    word: new
+    fix: CallTheClassName(Set([b, c]), )
+S149@240..243 "new"
+    word: new
+    fix: CallTheClassName(Error, ())
+S149@256..259 "new"
+    word: new
+    fix: CallTheClassName(RegExp("b"), )
+S149@278..281 "new"
+    word: new
+    fix: CallTheClassName(Day(1), )
+S149@295..298 "new"
+    word: new
+    fix: UseInstead(UseTime)
+S149@312..315 "new"
+    word: new
+    fix: CallTheClassName(Proxy(b), )
+S149@331..334 "new"
+    word: new
+    fix: WriteInstead(WeakRef { … })

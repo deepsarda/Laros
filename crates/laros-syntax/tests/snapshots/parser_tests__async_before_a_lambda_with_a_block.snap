@@ -56,5 +56,6 @@ SOURCE_FILE@0..31
         R_PAREN@29..30 ")"
   NEWLINE@30..31 "\n"
 === DIAGNOSTICS ===
-S149@6..11 "async": Laros has no `async`
-    fix: Write the lambda without it: one that waits needs no word for it.
+S149@6..11 "async"
+    word: async
+    fix: LambdaWithoutAsync

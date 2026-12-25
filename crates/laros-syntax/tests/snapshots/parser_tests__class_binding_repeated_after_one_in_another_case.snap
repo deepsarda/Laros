@@ -52,5 +52,5 @@ SOURCE_FILE@0..57
       GT@55..56 ">"
   MARKUP_TEXT@56..57 "\n"
 === DIAGNOSTICS ===
-S129@35..45 "class:done": `class:done` is on this tag already
-    fix: Keep one of them.
+S129@35..45 "class:done"
+    name: class:done

@@ -21,5 +21,6 @@ SOURCE_FILE@0..16
       NAME@14..15 "T"
   NEWLINE@15..16 "\n"
 === DIAGNOSTICS ===
-S156@0..8 "number x": Laros has no `number x(…)`
-    fix: Write a function, like function number x() { … }.
+S156@0..8 "number x"
+    word: number x(…)
+    fix: WriteOneLike(AFunction, function number x() { … })

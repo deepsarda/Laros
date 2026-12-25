@@ -23,5 +23,6 @@ SOURCE_FILE@0..15
       NAME@13..14 "a"
   NEWLINE@14..15 "\n"
 === DIAGNOSTICS ===
-S065@5..5 "": a value is missing after `!`
-    fix: Write the value, or remove the `!`.
+S065@5..5 ""
+    sign: !
+    what: MissingValue

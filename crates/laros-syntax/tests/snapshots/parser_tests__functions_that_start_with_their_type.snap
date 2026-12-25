@@ -348,17 +348,24 @@ SOURCE_FILE@0..412
     R_BRACE@410..411 "}"
   NEWLINE@411..412 "\n"
 === DIAGNOSTICS ===
-S156@0..8 "number a": Laros has no `number a(…)`
-    fix: Write a function, like function number a(string s) { … }.
-S156@39..53 "List<string> b": Laros has no `List<string> b(…)`
-    fix: Write a function, like function List<string> b() { … }.
-S156@85..91 "void c": Laros has no `void c(…)`
-    fix: Write a function, like function void c() { … }.
-S156@136..144 "number d": Laros has no `number d(…)`
-    fix: Write a function, like function number d() { … }.
-S156@224..234 "boolean? f": Laros has no `boolean? f(…)`
-    fix: Write a function, like function boolean? f(number x) { … }.
-S156@275..281 "void g": Laros has no `void g(…)`
-    fix: Write a function, like function void g() { … }.
-S156@338..346 "number i": Laros has no `number i(…)`
-    fix: Write a function, like function number i() { … }.
+S156@0..8 "number a"
+    word: number a(…)
+    fix: WriteOneLike(AFunction, function number a(string s) { … })
+S156@39..53 "List<string> b"
+    word: List<string> b(…)
+    fix: WriteOneLike(AFunction, function List<string> b() { … })
+S156@85..91 "void c"
+    word: void c(…)
+    fix: WriteOneLike(AFunction, function void c() { … })
+S156@136..144 "number d"
+    word: number d(…)
+    fix: WriteOneLike(AFunction, function number d() { … })
+S156@224..234 "boolean? f"
+    word: boolean? f(…)
+    fix: WriteOneLike(AFunction, function boolean? f(number x) { … })
+S156@275..281 "void g"
+    word: void g(…)
+    fix: WriteOneLike(AFunction, function void g() { … })
+S156@338..346 "number i"
+    word: number i(…)
+    fix: WriteOneLike(AFunction, function number i() { … })

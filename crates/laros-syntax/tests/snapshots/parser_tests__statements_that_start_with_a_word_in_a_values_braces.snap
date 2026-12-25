@@ -261,11 +261,19 @@ SOURCE_FILE@0..287
     R_BRACE@285..286 "}"
   NEWLINE@286..287 "\n"
 === DIAGNOSTICS ===
-S020@62..64 "if": expected a map entry, found `if`
-    fix: Write `() => { if (count > 3) { stop() } }` instead.
-S055@130..132 "++": `++` is JavaScript's, and Laros has no increment
-    fix: Write `() => { count += 1 }` instead.
-S020@184..187 "for": expected a map entry, found `for`
-    fix: Write `() => { for (Tag t of tags) { save(t) }; return }` instead.
-S020@243..248 "while": expected a map entry, found `while`
-    fix: Write `() => { while (a) { b() } }` instead.
+S020@62..64 "if"
+    expected: AMapEntry
+    found: Quoted(if)
+    fix: WriteInstead(() => { if (count > 3) { stop() } })
+S055@130..132 "++"
+    sign: ++
+    what: Increment
+    fix: WriteInstead(() => { count += 1 })
+S020@184..187 "for"
+    expected: AMapEntry
+    found: Quoted(for)
+    fix: WriteInstead(() => { for (Tag t of tags) { save(t) }; return })
+S020@243..248 "while"
+    expected: AMapEntry
+    found: Quoted(while)
+    fix: WriteInstead(() => { while (a) { b() } })

@@ -83,5 +83,5 @@ SOURCE_FILE@0..72
       R_BRACE@70..71 "}"
   NEWLINE@71..72 "\n"
 === DIAGNOSTICS ===
-S102@30..34 "void": `a` can't have the type `void`: there would be nothing to put in it
-    fix: Write the type of the value it holds, or remove `a`.
+S102@30..34 "void"
+    name: a

@@ -268,21 +268,30 @@ SOURCE_FILE@0..261
       R_BRACKET@259..260 "]"
   NEWLINE@260..261 "\n"
 === DIAGNOSTICS ===
-S149@4..20 "[...new Set(xs)]": Laros has no `[...new Set(xs)]`
-    fix: Write `xs.distinct()` instead.
-S149@25..48 "Array.from(new Set(xs))": Laros has no `Array.from(new Set(xs))`
-    fix: Write `xs.distinct()` instead.
-S149@53..77 "[...new Set<string>(xs)]": Laros has no `[...new Set<string>(xs)]`
-    fix: Write `xs.distinct()` instead.
-S149@82..113 "Array.from(new Set<string>(xs))": Laros has no `Array.from(new Set<string>(xs))`
-    fix: Write `xs.distinct()` instead.
-S149@118..137 "[ ...new Set(xs), ]": Laros has no `[ ...new Set(xs), ]`
-    fix: Write `xs.distinct()` instead.
-S149@142..165 "[...new Set(xs.map(f))]": Laros has no `[...new Set(xs.map(f))]`
-    fix: Write `xs.map(f).distinct()` instead.
-S149@177..207 "Array.from(new Set(user.tags))": Laros has no `Array.from(new Set(user.tags))`
-    fix: Write `user.tags.distinct()` instead.
-S149@221..241 "[...new Set([a, b])]": Laros has no `[...new Set([a, b])]`
-    fix: Write `[a, b].distinct()` instead.
-S149@246..260 "[...new Set()]": Laros has no `[...new Set()]`
-    fix: Write `[]` instead.
+S149@4..20 "[...new Set(xs)]"
+    word: [...new Set(xs)]
+    fix: WriteInstead(xs.distinct())
+S149@25..48 "Array.from(new Set(xs))"
+    word: Array.from(new Set(xs))
+    fix: WriteInstead(xs.distinct())
+S149@53..77 "[...new Set<string>(xs)]"
+    word: [...new Set<string>(xs)]
+    fix: WriteInstead(xs.distinct())
+S149@82..113 "Array.from(new Set<string>(xs))"
+    word: Array.from(new Set<string>(xs))
+    fix: WriteInstead(xs.distinct())
+S149@118..137 "[ ...new Set(xs), ]"
+    word: [ ...new Set(xs), ]
+    fix: WriteInstead(xs.distinct())
+S149@142..165 "[...new Set(xs.map(f))]"
+    word: [...new Set(xs.map(f))]
+    fix: WriteInstead(xs.map(f).distinct())
+S149@177..207 "Array.from(new Set(user.tags))"
+    word: Array.from(new Set(user.tags))
+    fix: WriteInstead(user.tags.distinct())
+S149@221..241 "[...new Set([a, b])]"
+    word: [...new Set([a, b])]
+    fix: WriteInstead([a, b].distinct())
+S149@246..260 "[...new Set()]"
+    word: [...new Set()]
+    fix: WriteInstead([])

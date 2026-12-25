@@ -41,5 +41,7 @@ SOURCE_FILE@0..37
       R_BRACE@35..36 "}"
   NEWLINE@36..37 "\n"
 === DIAGNOSTICS ===
-S020@31..32 "+": expected a name, found `+`
-    fix: Remove `+`, or write a name in its place.
+S020@31..32 "+"
+    expected: AName
+    found: Quoted(+)
+    fix: RemoveOrWriteInItsPlace(Quoted(+), AName)

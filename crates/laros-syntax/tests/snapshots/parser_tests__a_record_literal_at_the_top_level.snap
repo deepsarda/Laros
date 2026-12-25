@@ -23,5 +23,6 @@ SOURCE_FILE@0..19
       R_BRACE@17..18 "}"
   NEWLINE@18..19 "\n"
 === DIAGNOSTICS ===
-S072@0..18 "User { name: \"x\" }": a file's top level holds declarations and setup statements, so `User { name: "x" }` can't stand here
-    fix: Move it into the component or function that uses it.
+S072@0..18 "User { name: \"x\" }"
+    found: User { name: "x" }
+    fix: MoveIntoWhatUsesIt

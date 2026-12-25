@@ -35,5 +35,6 @@ SOURCE_FILE@0..29
       NUMBER@27..28 "2"
   NEWLINE@28..29 "\n"
 === DIAGNOSTICS ===
-S156@7..11 "enum": Laros has no `enum`
-    fix: Write a union, like union X = A | B.
+S156@7..11 "enum"
+    word: enum
+    fix: WriteOneLike(AUnion, union X = A | B)

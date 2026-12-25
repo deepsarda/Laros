@@ -54,5 +54,5 @@ SOURCE_FILE@0..38
       GT@36..37 ">"
   MARKUP_TEXT@37..38 "\n"
 === DIAGNOSTICS ===
-S046@6..8 "@{": this `@{` isn't closed on its line
-    fix: Put the expression on one line, or compute it into a constant first.
+S046@6..8 "@{"
+    sign: @{

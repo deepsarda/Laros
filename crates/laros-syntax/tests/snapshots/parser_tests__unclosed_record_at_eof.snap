@@ -24,5 +24,6 @@ SOURCE_FILE@0..28
         NAME@23..27 "name"
   NEWLINE@27..28 "\n"
 === DIAGNOSTICS ===
-S021@12..13 "{": this `{` is never closed
-    fix: Close it with `}`.
+S021@12..13 "{"
+    open: {
+    close: Quoted(})

@@ -56,5 +56,6 @@ SOURCE_FILE@0..34
         R_PAREN@32..33 ")"
   NEWLINE@33..34 "\n"
 === DIAGNOSTICS ===
-S149@8..11 "not": Laros has no `not`
-    fix: Write !(c is Foo).
+S149@8..11 "not"
+    word: not
+    fix: NotInParens(c is Foo)

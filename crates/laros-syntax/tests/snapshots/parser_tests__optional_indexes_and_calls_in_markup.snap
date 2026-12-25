@@ -118,11 +118,15 @@ SOURCE_FILE@0..117
       GT@115..116 ">"
   MARKUP_TEXT@116..117 "\n"
 === DIAGNOSTICS ===
-S149@12..14 "?.": Laros has no `?.[`
-    fix: Test it first, like `if (a != null)`, and write `a[0]`.
-S149@38..40 "?.": Laros has no `?.[`
-    fix: Test it first, like `if (c != null)`, and write `c[0]`.
-S149@54..56 "?.": Laros has no `?.[`
-    fix: Test it first, like `if (d.e != null)`, and write `d.e[0]`.
-S149@104..106 "?.": Laros has no `?.(`
-    fix: Test it first, like `if (onDone != null)`, and write `onDone(h)`.
+S149@12..14 "?."
+    word: ?.[
+    fix: TestForNullAndWrite(a, a[0])
+S149@38..40 "?."
+    word: ?.[
+    fix: TestForNullAndWrite(c, c[0])
+S149@54..56 "?."
+    word: ?.[
+    fix: TestForNullAndWrite(d.e, d.e[0])
+S149@104..106 "?."
+    word: ?.(
+    fix: TestForNullAndWrite(onDone, onDone(h))

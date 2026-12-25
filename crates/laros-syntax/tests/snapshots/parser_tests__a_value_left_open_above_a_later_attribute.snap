@@ -78,5 +78,4 @@ SOURCE_FILE@0..82
     R_BRACE@80..81 "}"
   NEWLINE@81..82 "\n"
 === DIAGNOSTICS ===
-S047@27..28 "\"": this attribute value is never closed
-    fix: Close it with `"`.
+S047@27..28 "\""

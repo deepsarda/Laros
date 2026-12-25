@@ -57,5 +57,5 @@ SOURCE_FILE@0..52
       R_BRACE@50..51 "}"
   NEWLINE@51..52 "\n"
 === DIAGNOSTICS ===
-S033@21..25 "head": head can only stand at the top of a page's or a layout's body, and this one is inside markup
-    fix: Move head { … } to the top of a page's or a layout's body.
+S033@21..25 "head"
+    where: Markup

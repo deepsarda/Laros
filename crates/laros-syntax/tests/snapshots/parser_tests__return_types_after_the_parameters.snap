@@ -104,7 +104,9 @@ SOURCE_FILE@0..123
       R_BRACE@121..122 "}"
   NEWLINE@122..123 "\n"
 === DIAGNOSTICS ===
-S104@12..18 ": void": `: void` is in TypeScript's order: in Laros the type comes first
-    fix: Write `function void f`.
-S104@43..57 ": List<number>": `: List<number>` is in TypeScript's order: in Laros the type comes first
-    fix: Write `function List<number> g`.
+S104@12..18 ": void"
+    found: : void
+    fix: WriteType(function void f)
+S104@43..57 ": List<number>"
+    found: : List<number>
+    fix: WriteType(function List<number> g)

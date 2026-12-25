@@ -55,5 +55,7 @@ SOURCE_FILE@0..33
         R_PAREN@31..32 ")"
   NEWLINE@32..33 "\n"
 === DIAGNOSTICS ===
-S020@5..5 "": expected `)`, found a line break
-    fix: Add `)` here.
+S020@5..5 ""
+    expected: Quoted())
+    found: ALineBreak
+    fix: AddHere(Quoted()))

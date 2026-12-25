@@ -138,9 +138,15 @@ SOURCE_FILE@0..92
       NUMBER@90..91 "1"
   NEWLINE@91..92 "\n"
 === DIAGNOSTICS ===
-S020@10..18 "number a": expected `(`, found `number a`
-    fix: Write `(number a) => a * 2` instead.
-S020@39..46 "int[] b": expected `(`, found `int[] b`
-    fix: Write `(List<number> b) => { g(b) }` instead.
-S020@65..74 "ui.Todo c": expected `(`, found `ui.Todo c`
-    fix: Write `(ui.Todo c) => c.d` instead.
+S020@10..18 "number a"
+    expected: Quoted(()
+    found: Quoted(number a)
+    fix: WriteInstead((number a) => a * 2)
+S020@39..46 "int[] b"
+    expected: Quoted(()
+    found: Quoted(int[] b)
+    fix: WriteInstead((List<number> b) => { g(b) })
+S020@65..74 "ui.Todo c"
+    expected: Quoted(()
+    found: Quoted(ui.Todo c)
+    fix: WriteInstead((ui.Todo c) => c.d)

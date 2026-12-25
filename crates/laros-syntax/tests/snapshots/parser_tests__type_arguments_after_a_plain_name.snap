@@ -144,11 +144,15 @@ SOURCE_FILE@0..181
       R_BRACE@179..180 "}"
   NEWLINE@180..181 "\n"
 === DIAGNOSTICS ===
-S112@12..20 "<string>": only a type's name goes here, so `<string>` can't follow it
-    fix: Write `Data` alone.
-S112@54..62 "<string>": only a type's name goes here, so `<string>` can't follow it
-    fix: Write `Viewer` alone.
-S112@75..81 "<A, B>": only a type's name goes here, so `<A, B>` can't follow it
-    fix: Write `Theme` alone.
-S112@104..107 "<A>": only a type's name goes here, so `<A>` can't follow it
-    fix: Write `Mode` alone.
+S112@12..20 "<string>"
+    found: <string>
+    name: Data
+S112@54..62 "<string>"
+    found: <string>
+    name: Viewer
+S112@75..81 "<A, B>"
+    found: <A, B>
+    name: Theme
+S112@104..107 "<A>"
+    found: <A>
+    name: Mode

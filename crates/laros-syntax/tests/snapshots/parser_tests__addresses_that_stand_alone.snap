@@ -46,7 +46,9 @@ SOURCE_FILE@0..79
       R_BRACE@77..78 "}"
   NEWLINE@78..79 "\n"
 === DIAGNOSTICS ===
-S072@0..21 "http://localhost:3000": a file's top level holds declarations and setup statements, so `http://localhost:3000` can't stand here
-    fix: Move it into the component or function that uses it.
-S024@40..65 "https://example.com/a_(b)": `https://example.com/a_(b)` is text in the wrong place: a body's top level is code
-    fix: Put it inside a tag, like <p>https://example.com/a_(b)</p>, or write it as a string: "https://example.com/a_(b)".
+S072@0..21 "http://localhost:3000"
+    found: http://localhost:3000
+    fix: MoveIntoWhatUsesIt
+S024@40..65 "https://example.com/a_(b)"
+    text: https://example.com/a_(b)
+    fix: PutInATagOrAString(https://example.com/a_(b), https://example.com/a_(b))

@@ -135,11 +135,15 @@ SOURCE_FILE@0..110
       NUMBER@108..109 "1"
   NEWLINE@109..110 "\n"
 === DIAGNOSTICS ===
-S159@11..15 "then": Laros has no `then`
-    fix: Remove it: the value comes right after the condition.
-S159@32..36 "then": Laros has no `then`
-    fix: Remove it: the value comes right after the condition.
-S159@53..57 "then": Laros has no `then`
-    fix: Remove it: the block comes right after the condition.
-S159@78..82 "then": Laros has no `then`
-    fix: Remove it: the block comes right after the condition.
+S159@11..15 "then"
+    word: then
+    fix: NoThenBeforeAValue
+S159@32..36 "then"
+    word: then
+    fix: NoThenBeforeAValue
+S159@53..57 "then"
+    word: then
+    fix: NoThenBeforeABlock
+S159@78..82 "then"
+    word: then
+    fix: NoThenBeforeABlock

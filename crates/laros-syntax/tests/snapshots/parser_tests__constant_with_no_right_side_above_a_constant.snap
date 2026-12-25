@@ -35,5 +35,6 @@ SOURCE_FILE@0..28
       NUMBER@26..27 "2"
   NEWLINE@27..28 "\n"
 === DIAGNOSTICS ===
-S065@14..14 "": a value is missing after `-`
-    fix: Write the value, or remove the `-`.
+S065@14..14 ""
+    sign: -
+    what: MissingValue

@@ -121,9 +121,12 @@ SOURCE_FILE@0..161
       R_BRACE@159..160 "}"
   NEWLINE@160..161 "\n"
 === DIAGNOSTICS ===
-S156@0..2 "fn": Laros has no `fn`
-    fix: Write a function, like function number add(number a, number b) { … }.
-S156@56..59 "def": Laros has no `def`
-    fix: Write a function, like function void show(… a, … b) { … }.
-S156@83..87 "func": Laros has no `func`
-    fix: Write a function, like function number size(string a) { … }.
+S156@0..2 "fn"
+    word: fn
+    fix: WriteOneLike(AFunction, function number add(number a, number b) { … })
+S156@56..59 "def"
+    word: def
+    fix: WriteOneLike(AFunction, function void show(… a, … b) { … })
+S156@83..87 "func"
+    word: func
+    fix: WriteOneLike(AFunction, function number size(string a) { … })

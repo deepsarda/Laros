@@ -223,41 +223,60 @@ SOURCE_FILE@0..451
     R_BRACE@449..450 "}"
   NEWLINE@450..451 "\n"
 === DIAGNOSTICS ===
-S156@0..14 "export default": Laros has no `export default`
-    fix: Write `export` where each name is declared, like export function void load().
-S156@25..39 "export default": Laros has no `export default`
-    fix: Write `export` where each name is declared, like export function void load().
-S156@46..60 "export default": Laros has no `export default`
-    fix: Write `export` where each name is declared, like export function void load().
-S156@68..82 "export default": Laros has no `export default`
-    fix: Write `export` where each name is declared, like export function void load().
-S156@90..104 "export default": Laros has no `export default`
-    fix: Write `export` where each name is declared, like export function void load().
-S156@112..126 "export default": Laros has no `export default`
-    fix: Write `export` where each name is declared, like export function void load().
-S156@134..148 "export default": Laros has no `export default`
-    fix: Write `export` where each name is declared, like export function void load().
-S156@157..171 "export default": Laros has no `export default`
-    fix: Write `export` where each name is declared, like export function void load().
-S156@183..197 "export default": Laros has no `export default`
-    fix: Write `export` where each name is declared, like export function void load().
-S156@203..217 "export default": Laros has no `export default`
-    fix: Write `export` where each name is declared, like export function void load().
-S156@230..244 "export default": Laros has no `export default`
-    fix: Write `export` where each name is declared, like export function void load().
-S156@249..263 "export default": Laros has no `export default`
-    fix: Write `export` where each name is declared, like export function void load().
-S156@273..287 "export default": Laros has no `export default`
-    fix: Write `export` where each name is declared, like export function void load().
-S156@295..309 "export default": Laros has no `export default`
-    fix: Write `export` where each name is declared, like export function void load().
-S156@318..332 "export default": Laros has no `export default`
-    fix: Write `export` where each name is declared, like export function void load().
-S156@340..354 "export default": Laros has no `export default`
-    fix: Write `export` where each name is declared, like export function void load().
-S156@363..377 "export default": Laros has no `export default`
-    fix: Write `export` where each name is declared, like export function void load().
-S156@384..398 "export default": Laros has no `export default`
-    fix: Write `export` where each name is declared, like export function void load().
-S156@405..419 "export default": Laros has no `export default`
-    fix: Write `export` where each name is declared, like export function void load().
+S156@0..14 "export default"
+    word: export default
+    fix: WriteOneLike(ExportWhereDeclared, export function void load())
+S156@25..39 "export default"
+    word: export default
+    fix: WriteOneLike(ExportWhereDeclared, export function void load())
+S156@46..60 "export default"
+    word: export default
+    fix: WriteOneLike(ExportWhereDeclared, export function void load())
+S156@68..82 "export default"
+    word: export default
+    fix: WriteOneLike(ExportWhereDeclared, export function void load())
+S156@90..104 "export default"
+    word: export default
+    fix: WriteOneLike(ExportWhereDeclared, export function void load())
+S156@112..126 "export default"
+    word: export default
+    fix: WriteOneLike(ExportWhereDeclared, export function void load())
+S156@134..148 "export default"
+    word: export default
+    fix: WriteOneLike(ExportWhereDeclared, export function void load())
+S156@157..171 "export default"
+    word: export default
+    fix: WriteOneLike(ExportWhereDeclared, export function void load())
+S156@183..197 "export default"
+    word: export default
+    fix: WriteOneLike(ExportWhereDeclared, export function void load())
+S156@203..217 "export default"
+    word: export default
+    fix: WriteOneLike(ExportWhereDeclared, export function void load())
+S156@230..244 "export default"
+    word: export default
+    fix: WriteOneLike(ExportWhereDeclared, export function void load())
+S156@249..263 "export default"
+    word: export default
+    fix: WriteOneLike(ExportWhereDeclared, export function void load())
+S156@273..287 "export default"
+    word: export default
+    fix: WriteOneLike(ExportWhereDeclared, export function void load())
+S156@295..309 "export default"
+    word: export default
+    fix: WriteOneLike(ExportWhereDeclared, export function void load())
+S156@318..332 "export default"
+    word: export default
+    fix: WriteOneLike(ExportWhereDeclared, export function void load())
+S156@340..354 "export default"
+    word: export default
+    fix: WriteOneLike(ExportWhereDeclared, export function void load())
+S156@363..377 "export default"
+    word: export default
+    fix: WriteOneLike(ExportWhereDeclared, export function void load())
+S156@384..398 "export default"
+    word: export default
+    fix: WriteOneLike(ExportWhereDeclared, export function void load())
+S156@405..419 "export default"
+    word: export default
+    fix: WriteOneLike(ExportWhereDeclared, export function void load())

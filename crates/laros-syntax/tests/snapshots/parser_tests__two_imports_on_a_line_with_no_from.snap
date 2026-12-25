@@ -62,7 +62,11 @@ SOURCE_FILE@0..62
     R_BRACE@60..61 "}"
   NEWLINE@61..62 "\n"
 === DIAGNOSTICS ===
-S020@12..12 "": expected `from`, found `"`
-    fix: Add `from` here.
-S020@33..33 "": expected `from`, found `"`
-    fix: Add `from` here.
+S020@12..12 ""
+    expected: Quoted(from)
+    found: Quoted(")
+    fix: AddHere(Quoted(from))
+S020@33..33 ""
+    expected: Quoted(from)
+    found: Quoted(")
+    fix: AddHere(Quoted(from))

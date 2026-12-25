@@ -41,7 +41,9 @@ SOURCE_FILE@0..24
         R_PAREN@22..23 ")"
   NEWLINE@23..24 "\n"
 === DIAGNOSTICS ===
-S065@7..7 "": a value is missing after `+`
-    fix: Write the value, or remove the `+`.
-S156@8..13 "const": Laros has no `const`
-    fix: Write a type, like number y = 2.
+S065@7..7 ""
+    sign: +
+    what: MissingValue
+S156@8..13 "const"
+    word: const
+    fix: WriteOneLike(AType, number y = 2)

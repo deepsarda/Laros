@@ -243,19 +243,21 @@ SOURCE_FILE@0..220
           NUMBER@218..219 "2"
   NEWLINE@219..220 "\n"
 === DIAGNOSTICS ===
-S059@22..23 "?": `? :` is JavaScript's, and Laros has no such operator
-    fix: Write if (x is Admin) "a" else "b".
-S059@49..50 "?": `? :` is JavaScript's, and Laros has no such operator
-    fix: Write if (x is Admin) 1 else if (x is lib.User) 2 else 3.
-S059@99..100 "?": `? :` is JavaScript's, and Laros has no such operator
-    fix: Write if (x is List<Todo>) 1 else 2.
-S149@115..122 "is null": Laros has no `is null`
-    fix: Write `x == null`.
-S059@125..126 "?": `? :` is JavaScript's, and Laros has no such operator
-    fix: Write if (x == null) 1 else 2.
-S149@139..151 "is not Admin": Laros has no `is not Admin`
-    fix: Write `!(x is Admin)`.
-S059@154..155 "?": `? :` is JavaScript's, and Laros has no such operator
-    fix: Write if (!(x is Admin)) 1 else 2.
-S059@173..174 "?": `? :` is JavaScript's, and Laros has no such operator
-    fix: Write if (x is Admin) { save() } else { stop() }.
+S059@22..23 "?"
+    instead: if (x is Admin) "a" else "b"
+S059@49..50 "?"
+    instead: if (x is Admin) 1 else if (x is lib.User) 2 else 3
+S059@99..100 "?"
+    instead: if (x is List<Todo>) 1 else 2
+S149@115..122 "is null"
+    word: is null
+    fix: CompareInstead(x, ==, null)
+S059@125..126 "?"
+    instead: if (x == null) 1 else 2
+S149@139..151 "is not Admin"
+    word: is not Admin
+    fix: NegateTheTest(x, Admin)
+S059@154..155 "?"
+    instead: if (!(x is Admin)) 1 else 2
+S059@173..174 "?"
+    instead: if (x is Admin) { save() } else { stop() }

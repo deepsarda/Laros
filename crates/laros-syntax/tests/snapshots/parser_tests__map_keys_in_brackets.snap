@@ -49,9 +49,9 @@ SOURCE_FILE@0..32
       R_BRACE@30..31 "}"
   NEWLINE@31..32 "\n"
 === DIAGNOSTICS ===
-S173@14..15 "=": a map's entry takes `:`, not `=`
-    fix: Write "a": 1.
+S173.key@14..15 "="
+    fix: WriteAColon("a", 1)
     safe: "\"a\" :" over 8..15
-S173@25..26 "=": a map's entry takes `:`, not `=`
-    fix: Write k: 2.
+S173.key@25..26 "="
+    fix: WriteAColon(k, 2)
     safe: "k :" over 21..26

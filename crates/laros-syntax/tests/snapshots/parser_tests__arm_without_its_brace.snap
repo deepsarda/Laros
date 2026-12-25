@@ -75,5 +75,5 @@ SOURCE_FILE@0..56
       NUMBER@54..55 "2"
   NEWLINE@55..56 "\n"
 === DIAGNOSTICS ===
-S148@35..36 "}": this `}` is one too many
-    fix: Remove it.
+S148@35..36 "}"
+    close: }

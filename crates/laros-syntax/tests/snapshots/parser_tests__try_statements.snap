@@ -114,7 +114,9 @@ SOURCE_FILE@0..81
         R_PAREN@79..80 ")"
   NEWLINE@80..81 "\n"
 === DIAGNOSTICS ===
-S159@0..3 "try": Laros has no `try`
-    fix: Write `match (…) { Ok(value) => …; Err(error) => … }` instead.
-S159@47..50 "try": Laros has no `try`
-    fix: Write `match (…) { Ok(value) => …; Err(error) => … }` instead.
+S159@0..3 "try"
+    word: try
+    fix: WriteInstead(match (…) { Ok(value) => …; Err(error) => … })
+S159@47..50 "try"
+    word: try
+    fix: WriteInstead(match (…) { Ok(value) => …; Err(error) => … })

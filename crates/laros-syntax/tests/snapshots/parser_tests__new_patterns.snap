@@ -255,21 +255,30 @@ SOURCE_FILE@0..233
         R_PAREN@231..232 ")"
   NEWLINE@232..233 "\n"
 === DIAGNOSTICS ===
-S149@4..7 "new": Laros has no `new`
-    fix: Write `regex("a")` instead.
-S149@24..27 "new": Laros has no `new`
-    fix: Write `regex("a", ignoreCase: true)` instead.
-S149@49..52 "new": Laros has no `new`
-    fix: Write `regex("a", multiline: true)` instead.
-S149@74..77 "new": Laros has no `new`
-    fix: Write `regex("a", dotAll: true)` instead.
-S149@99..102 "new": Laros has no `new`
-    fix: Write `regex("a", ignoreCase: true, multiline: true, dotAll: true)` instead.
-S149@128..131 "new": Laros has no `new`
-    fix: Write `regex("a", ignoreCase: true, multiline: true, dotAll: true)` instead.
-S149@155..158 "new": Laros has no `new`
-    fix: Write `regex("a")` instead.
-S149@180..183 "new": Laros has no `new`
-    fix: Write `regex("a")` instead.
-S149@204..207 "new": Laros has no `new`
-    fix: Write `regex("^\\d+$")` instead.
+S149@4..7 "new"
+    word: new
+    fix: WriteInstead(regex("a"))
+S149@24..27 "new"
+    word: new
+    fix: WriteInstead(regex("a", ignoreCase: true))
+S149@49..52 "new"
+    word: new
+    fix: WriteInstead(regex("a", multiline: true))
+S149@74..77 "new"
+    word: new
+    fix: WriteInstead(regex("a", dotAll: true))
+S149@99..102 "new"
+    word: new
+    fix: WriteInstead(regex("a", ignoreCase: true, multiline: true, dotAll: true))
+S149@128..131 "new"
+    word: new
+    fix: WriteInstead(regex("a", ignoreCase: true, multiline: true, dotAll: true))
+S149@155..158 "new"
+    word: new
+    fix: WriteInstead(regex("a"))
+S149@180..183 "new"
+    word: new
+    fix: WriteInstead(regex("a"))
+S149@204..207 "new"
+    word: new
+    fix: WriteInstead(regex("^\\d+$"))

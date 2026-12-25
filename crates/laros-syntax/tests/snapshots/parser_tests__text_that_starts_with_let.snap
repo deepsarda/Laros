@@ -46,5 +46,6 @@ SOURCE_FILE@0..44
       R_BRACE@42..43 "}"
   NEWLINE@43..44 "\n"
 === DIAGNOSTICS ===
-S024@18..29 "let me know": `let me know` is text in the wrong place: a body's top level is code
-    fix: Put it inside a tag, like <p>let me know</p>, or write it as a string: "let me know".
+S024@18..29 "let me know"
+    text: let me know
+    fix: PutInATagOrAString(let me know, let me know)

@@ -50,5 +50,7 @@ SOURCE_FILE@0..33
       NUMBER@31..32 "1"
   NEWLINE@32..33 "\n"
 === DIAGNOSTICS ===
-S020@21..22 "-": expected a name, found `-`
-    fix: Add a name here.
+S020@21..22 "-"
+    expected: AName
+    found: Quoted(-)
+    fix: AddHere(AName)

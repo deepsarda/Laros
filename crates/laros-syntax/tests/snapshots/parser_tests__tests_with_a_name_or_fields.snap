@@ -179,11 +179,7 @@ SOURCE_FILE@0..137
       NUMBER@135..136 "1"
   NEWLINE@136..137 "\n"
 === DIAGNOSTICS ===
-S170@16..17 "c": a pattern can't follow `is`
-    fix: To look inside a case, use `match`. To compare with a whole value, use `==`.
-S170@54..59 "(r) c": a pattern can't follow `is`
-    fix: To look inside a case, use `match`. To compare with a whole value, use `==`.
-S170@89..97 "{ r: 1 }": a pattern can't follow `is`
-    fix: To look inside a case, use `match`. To compare with a whole value, use `==`.
-S170@129..130 "l": a pattern can't follow `is`
-    fix: To look inside a case, use `match`. To compare with a whole value, use `==`.
+S170@16..17 "c"
+S170@54..59 "(r) c"
+S170@89..97 "{ r: 1 }"
+S170@129..130 "l"

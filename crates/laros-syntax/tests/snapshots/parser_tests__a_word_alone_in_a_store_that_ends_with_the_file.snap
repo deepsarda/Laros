@@ -38,7 +38,9 @@ SOURCE_FILE@0..35
           PATH_EXPR@31..35
             NAME@31..35 "head"
 === DIAGNOSTICS ===
-S021@8..9 "{": this `{` is never closed
-    fix: Close it with `}` where its block ends.
-S118@31..35 "head": a store holds values and functions, so `head` can't stand in it
-    fix: Move it into a function of the store.
+S021@8..9 "{"
+    open: {
+    close: CloseBlock
+S118@31..35 "head"
+    found: head
+    fix: MoveToAStoreFunction

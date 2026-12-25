@@ -179,9 +179,15 @@ SOURCE_FILE@0..194
       R_BRACE@192..193 "}"
   NEWLINE@193..194 "\n"
 === DIAGNOSTICS ===
-S020@40..48 "=> a + b": expected `{`, found `=> a + b`
-    fix: Write `{ return a + b }`.
-S020@121..130 "=> n += 1": expected `{`, found `=> n += 1`
-    fix: Write `{ n += 1 }`.
-S020@155..158 "= n": expected `{`, found `= n`
-    fix: Write `{ return n }`.
+S020@40..48 "=> a + b"
+    expected: Quoted({)
+    found: Quoted(=> a + b)
+    fix: WriteType({ return a + b })
+S020@121..130 "=> n += 1"
+    expected: Quoted({)
+    found: Quoted(=> n += 1)
+    fix: WriteType({ n += 1 })
+S020@155..158 "= n"
+    expected: Quoted({)
+    found: Quoted(= n)
+    fix: WriteType({ return n })

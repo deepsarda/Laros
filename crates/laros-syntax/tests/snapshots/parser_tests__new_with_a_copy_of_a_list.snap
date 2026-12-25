@@ -126,11 +126,15 @@ SOURCE_FILE@0..109
         R_PAREN@107..108 ")"
   NEWLINE@108..109 "\n"
 === DIAGNOSTICS ===
-S149@4..7 "new": Laros has no `new`
-    fix: Write `Set.from(a)` instead.
-S149@24..27 "new": Laros has no `new`
-    fix: Write `Set.from(a.b(c))` instead.
-S149@57..60 "new": Laros has no `new`
-    fix: Write `Map.from(a)` instead.
-S149@77..80 "new": Laros has no `new`
-    fix: Write `Map.from(a)` instead.
+S149@4..7 "new"
+    word: new
+    fix: WriteInstead(Set.from(a))
+S149@24..27 "new"
+    word: new
+    fix: WriteInstead(Set.from(a.b(c)))
+S149@57..60 "new"
+    word: new
+    fix: WriteInstead(Map.from(a))
+S149@77..80 "new"
+    word: new
+    fix: WriteInstead(Map.from(a))

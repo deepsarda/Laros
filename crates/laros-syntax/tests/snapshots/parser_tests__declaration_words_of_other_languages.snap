@@ -110,11 +110,15 @@ SOURCE_FILE@0..156
       R_BRACE@154..155 "}"
   NEWLINE@155..156 "\n"
 === DIAGNOSTICS ===
-S156@0..6 "struct": Laros has no `struct`
-    fix: Write a record, like record Point { … } for its data, and impl Point { … } for its methods.
-S156@38..40 "fn": Laros has no `fn`
-    fix: Write a function, like function number size(number a) { … }.
-S156@73..77 "func": Laros has no `func`
-    fix: Write a function, like function number area(number a) { … }.
-S156@107..110 "def": Laros has no `def`
-    fix: Write a function, like function … width(… x) { … }.
+S156@0..6 "struct"
+    word: struct
+    fix: WriteOneLike(ARecord, record Point { … } for its data, and impl Point { … } for its methods)
+S156@38..40 "fn"
+    word: fn
+    fix: WriteOneLike(AFunction, function number size(number a) { … })
+S156@73..77 "func"
+    word: func
+    fix: WriteOneLike(AFunction, function number area(number a) { … })
+S156@107..110 "def"
+    word: def
+    fix: WriteOneLike(AFunction, function … width(… x) { … })

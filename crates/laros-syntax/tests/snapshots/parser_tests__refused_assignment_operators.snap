@@ -33,7 +33,9 @@ SOURCE_FILE@0..20
       NUMBER@18..19 "2"
   NEWLINE@19..20 "\n"
 === DIAGNOSTICS ===
-S149@2..5 "??=": Laros has no `??=`
-    fix: Write z = z ?? f(1).
-S149@13..17 ">>>=": Laros has no `>>>=`
-    fix: Write z = math.shiftRightUnsigned(z, 2).
+S149@2..5 "??="
+    word: ??=
+    fix: WriteTheCode(z = z ?? f(1))
+S149@13..17 ">>>="
+    word: >>>=
+    fix: WriteTheCode(z = math.shiftRightUnsigned(z, 2))

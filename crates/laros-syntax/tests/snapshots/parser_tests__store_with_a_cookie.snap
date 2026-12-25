@@ -83,5 +83,6 @@ SOURCE_FILE@0..100
     R_BRACE@98..99 "}"
   NEWLINE@99..100 "\n"
 === DIAGNOSTICS ===
-S118@12..36 "cookie List<string> seen": a store holds values and functions, so `cookie List<string> seen` can't stand in it
-    fix: Move it out of the store, to the top level of the file.
+S118@12..36 "cookie List<string> seen"
+    found: cookie List<string> seen
+    fix: MoveOutOfTheStore

@@ -23,5 +23,6 @@ SOURCE_FILE@0..15
       NUMBER@13..14 "2"
   NEWLINE@14..15 "\n"
 === DIAGNOSTICS ===
-S022@0..1 "}": this `}` closes nothing: no `{` is open here
-    fix: Remove it, or add the `{` it was meant to close.
+S022@0..1 "}"
+    close: }
+    open: {

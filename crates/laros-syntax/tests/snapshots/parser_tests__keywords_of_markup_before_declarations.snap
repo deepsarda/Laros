@@ -152,13 +152,13 @@ SOURCE_FILE@0..179
       R_BRACE@177..178 "}"
   NEWLINE@178..179 "\n"
 === DIAGNOSTICS ===
-S116@0..3 "@if": `@if` belongs to markup, so it can't stand before a declaration
-    fix: Remove it, or move it into a component's markup.
-S116@34..38 "@for": `@for` belongs to markup, so it can't stand before a declaration
-    fix: Remove it, or move it into a component's markup.
-S116@61..67 "@match": `@match` belongs to markup, so it can't stand before a declaration
-    fix: Remove it, or move it into a component's markup.
-S116@93..98 "@else": `@else` belongs to markup, so it can't stand before a declaration
-    fix: Remove it, or move it into a component's markup.
-S116@121..127 "@catch": `@catch` belongs to markup, so it can't stand before a declaration
-    fix: Remove it, or move it into a component's markup.
+S116@0..3 "@if"
+    attribute: @if
+S116@34..38 "@for"
+    attribute: @for
+S116@61..67 "@match"
+    attribute: @match
+S116@93..98 "@else"
+    attribute: @else
+S116@121..127 "@catch"
+    attribute: @catch

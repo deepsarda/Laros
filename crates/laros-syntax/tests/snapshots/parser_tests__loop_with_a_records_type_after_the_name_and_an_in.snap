@@ -51,5 +51,6 @@ SOURCE_FILE@0..42
         R_PAREN@40..41 ")"
   NEWLINE@41..42 "\n"
 === DIAGNOSTICS ===
-S104@5..15 "todo: Todo": `todo: Todo` is in TypeScript's order: in Laros the type comes first
-    fix: Write `Todo todo`.
+S104@5..15 "todo: Todo"
+    found: todo: Todo
+    fix: WriteType(Todo todo)

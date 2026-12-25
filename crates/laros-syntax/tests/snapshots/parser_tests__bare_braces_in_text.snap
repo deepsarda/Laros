@@ -180,17 +180,17 @@ SOURCE_FILE@0..261
     R_BRACE@259..260 "}"
   NEWLINE@260..261 "\n"
 === DIAGNOSTICS ===
-S191@40..43 "{a}": braces in page text show up on the page as written
-    fix: Write @{name} for a value, or \{ for a real brace.
+S191.in-page-text@40..43 "{a}"
+    brace: \{
     not safe: "@{a}"
-S191@116..117 "}": braces in page text show up on the page as written
-    fix: Write @{name} for a value, or \} for a real brace.
-S191@146..147 "{": braces in page text show up on the page as written
-    fix: Write @{name} for a value, or \{ for a real brace.
-S191@163..164 "{": braces in page text show up on the page as written
-    fix: Write @{name} for a value, or \{ for a real brace.
-S191@188..191 "{x}": braces in page text show up on the page as written
-    fix: Write @{name} for a value, or \{ for a real brace.
+S191.in-page-text@116..117 "}"
+    brace: \}
+S191.in-page-text@146..147 "{"
+    brace: \{
+S191.in-page-text@163..164 "{"
+    brace: \{
+S191.in-page-text@188..191 "{x}"
+    brace: \{
     not safe: "@{x}"
-S192@203..205 "if": `if` in page text needs an @
-    fix: Write @if (…) { … }.
+S192@203..205 "if"
+    word: if

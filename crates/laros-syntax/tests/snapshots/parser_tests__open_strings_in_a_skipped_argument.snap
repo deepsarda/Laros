@@ -77,9 +77,15 @@ SOURCE_FILE@0..57
         R_PAREN@55..56 ")"
   NEWLINE@56..57 "\n"
 === DIAGNOSTICS ===
-S020@3..3 "": expected `,` or `)`, found `one`
-    fix: Add `,` or `)` here.
-S020@17..17 "": expected `,` or `)`, found `two`
-    fix: Add `,` or `)` here.
-S020@40..40 "": expected `,` or `)`, found `three`
-    fix: Add `,` or `)` here.
+S020@3..3 ""
+    expected: EitherQuoted(,, ))
+    found: Quoted(one)
+    fix: AddHere(EitherQuoted(,, )))
+S020@17..17 ""
+    expected: EitherQuoted(,, ))
+    found: Quoted(two)
+    fix: AddHere(EitherQuoted(,, )))
+S020@40..40 ""
+    expected: EitherQuoted(,, ))
+    found: Quoted(three)
+    fix: AddHere(EitherQuoted(,, )))

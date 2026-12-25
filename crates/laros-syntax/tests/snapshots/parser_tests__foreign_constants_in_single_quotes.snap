@@ -45,13 +45,19 @@ SOURCE_FILE@0..37
         R_PAREN@35..36 ")"
   NEWLINE@36..37 "\n"
 === DIAGNOSTICS ===
-S156@0..5 "const": Laros has no `const`
-    fix: Write a type, like string a = "x".
-S006@12..15 "'x'": strings use double quotes, and 'x' uses single ones
-    fix: Write "x". laros fix writes it.
+S156@0..5 "const"
+    word: const
+    fix: WriteOneLike(AType, string a = "x")
+S006@12..15 "'x'"
+    found: 'x'
+    words: SingleQuotes
+    right: "x"
     safe: "\"x\""
-S156@16..19 "let": Laros has no `let`
-    fix: Write a type, like mut string b = "y".
-S006@26..29 "'y'": strings use double quotes, and 'y' uses single ones
-    fix: Write "y". laros fix writes it.
+S156@16..19 "let"
+    word: let
+    fix: WriteOneLike(AType, mut string b = "y")
+S006@26..29 "'y'"
+    found: 'y'
+    words: SingleQuotes
+    right: "y"
     safe: "\"y\""

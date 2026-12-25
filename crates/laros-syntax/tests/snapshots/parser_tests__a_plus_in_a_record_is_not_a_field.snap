@@ -20,5 +20,7 @@ SOURCE_FILE@0..17
     R_BRACE@15..16 "}"
   NEWLINE@16..17 "\n"
 === DIAGNOSTICS ===
-S020@13..14 "+": expected a field, found `+`
-    fix: Remove `+`, or write a field in its place.
+S020@13..14 "+"
+    expected: AField
+    found: Quoted(+)
+    fix: RemoveOrWriteInItsPlace(Quoted(+), AField)

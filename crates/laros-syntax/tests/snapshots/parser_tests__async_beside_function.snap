@@ -246,17 +246,24 @@ SOURCE_FILE@0..326
       R_BRACE@324..325 "}"
   NEWLINE@325..326 "\n"
 === DIAGNOSTICS ===
-S156@0..5 "async": Laros has no `async`
-    fix: Write the function without it: one that waits needs no word for it, like function void a().
-S156@35..40 "async": Laros has no `async`
-    fix: Write the function without it: one that waits needs no word for it, like function void b().
-S156@86..91 "async": Laros has no `async`
-    fix: Write the function without it: one that waits needs no word for it, like function void c().
-S156@123..128 "async": Laros has no `async`
-    fix: Write the function without it: one that waits needs no word for it, like function void d().
-S156@152..157 "async": Laros has no `async`
-    fix: Write the function without it: one that waits needs no word for it, like function void e().
-S156@214..219 "async": Laros has no `async`
-    fix: Write the function without it: one that waits needs no word for it, like function void g().
-S156@274..279 "async": Laros has no `async`
-    fix: Write the function without it: one that waits needs no word for it, like function void i().
+S156@0..5 "async"
+    word: async
+    fix: WriteOneLike(TheFunctionWithoutIt, function void a())
+S156@35..40 "async"
+    word: async
+    fix: WriteOneLike(TheFunctionWithoutIt, function void b())
+S156@86..91 "async"
+    word: async
+    fix: WriteOneLike(TheFunctionWithoutIt, function void c())
+S156@123..128 "async"
+    word: async
+    fix: WriteOneLike(TheFunctionWithoutIt, function void d())
+S156@152..157 "async"
+    word: async
+    fix: WriteOneLike(TheFunctionWithoutIt, function void e())
+S156@214..219 "async"
+    word: async
+    fix: WriteOneLike(TheFunctionWithoutIt, function void g())
+S156@274..279 "async"
+    word: async
+    fix: WriteOneLike(TheFunctionWithoutIt, function void i())

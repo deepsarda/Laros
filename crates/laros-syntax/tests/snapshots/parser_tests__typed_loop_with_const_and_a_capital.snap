@@ -26,5 +26,6 @@ SOURCE_FILE@0..20
       NAME@15..19 "Item"
   NEWLINE@19..20 "\n"
 === DIAGNOSTICS ===
-S021@8..9 "(": this `(` is never closed
-    fix: Close it with `)`.
+S021@8..9 "("
+    open: (
+    close: Quoted())

@@ -69,5 +69,6 @@ SOURCE_FILE@0..61
       R_BRACE@59..60 "}"
   NEWLINE@60..61 "\n"
 === DIAGNOSTICS ===
-S021@40..41 "<": this `<sp` is never closed
-    fix: Close it with `>` or `/>`.
+S021@40..41 "<"
+    open: <sp
+    close: CloseStartTag

@@ -207,13 +207,18 @@ SOURCE_FILE@0..194
       R_BRACE@192..193 "}"
   MARKUP_TEXT@193..194 "\n"
 === DIAGNOSTICS ===
-S159@4..12 "@foreach": Laros has no `@foreach`
-    fix: Write `@for (Todo todo of todos; key todo.id) { … }` instead.
-S159@55..62 "@unless": Laros has no `@unless`
-    fix: Write `@if (!a) { … }` instead.
-S159@119..126 "@elseif": Laros has no `@elseif`
-    fix: Write `else if (b) { … }` instead.
-S159@144..150 "@while": Laros has no `@while`
-    fix: Write `@for (Todo todo of todos; key todo.id) { … }` instead.
-S159@161..168 "@switch": Laros has no `@switch`
-    fix: Write `@match (a) { … }` instead.
+S159@4..12 "@foreach"
+    word: @foreach
+    fix: WriteInstead(@for (Todo todo of todos; key todo.id) { … })
+S159@55..62 "@unless"
+    word: @unless
+    fix: WriteInstead(@if (!a) { … })
+S159@119..126 "@elseif"
+    word: @elseif
+    fix: WriteInstead(else if (b) { … })
+S159@144..150 "@while"
+    word: @while
+    fix: WriteInstead(@for (Todo todo of todos; key todo.id) { … })
+S159@161..168 "@switch"
+    word: @switch
+    fix: WriteInstead(@match (a) { … })

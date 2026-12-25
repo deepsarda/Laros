@@ -38,5 +38,5 @@ SOURCE_FILE@0..40
       R_BRACE@38..39 "}"
   NEWLINE@39..40 "\n"
 === DIAGNOSTICS ===
-S033@15..19 "head": head can only stand at the top of a page's or a layout's body, and this one is inside a store
-    fix: Move head { … } to the top of a page's or a layout's body.
+S033@15..19 "head"
+    where: AStore

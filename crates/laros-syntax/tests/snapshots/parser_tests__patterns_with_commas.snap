@@ -265,13 +265,22 @@ SOURCE_FILE@0..270
     R_BRACE@268..269 "}"
   NEWLINE@269..270 "\n"
 === DIAGNOSTICS ===
-S020@59..60 ",": expected `=>`, found `,`
-    fix: Write `Paid | Sent => "a"` instead.
-S020@78..79 ",": expected `=>`, found `,`
-    fix: Write `1 | 2 | 3 => "b"` instead.
-S159@96..100 "case": Laros has no `case`
-    fix: Write `Open => "c"` instead.
-S020@119..120 ",": expected `=>`, found `,`
-    fix: Write `A(x) | B(x) => x` instead.
-S020@199..200 ",": expected `=>`, found `,`
-    fix: Write `"a" | "b" => <b>a, b</b>` instead.
+S020@59..60 ","
+    expected: Quoted(=>)
+    found: Quoted(,)
+    fix: WriteInstead(Paid | Sent => "a")
+S020@78..79 ","
+    expected: Quoted(=>)
+    found: Quoted(,)
+    fix: WriteInstead(1 | 2 | 3 => "b")
+S159@96..100 "case"
+    word: case
+    fix: WriteInstead(Open => "c")
+S020@119..120 ","
+    expected: Quoted(=>)
+    found: Quoted(,)
+    fix: WriteInstead(A(x) | B(x) => x)
+S020@199..200 ","
+    expected: Quoted(=>)
+    found: Quoted(,)
+    fix: WriteInstead("a" | "b" => <b>a, b</b>)

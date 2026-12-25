@@ -41,5 +41,5 @@ SOURCE_FILE@0..39
       R_BRACE@37..38 "}"
   NEWLINE@38..39 "\n"
 === DIAGNOSTICS ===
-S061@30..36 "</div>": </div> closes nothing: no <div> is open here
-    fix: Remove it, or add the <div> it was meant to close.
+S061@30..36 "</div>"
+    name: div

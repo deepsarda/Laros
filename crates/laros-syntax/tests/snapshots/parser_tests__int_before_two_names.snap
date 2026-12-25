@@ -31,5 +31,5 @@ SOURCE_FILE@0..15
       NUMBER@13..14 "2"
   NEWLINE@14..15 "\n"
 === DIAGNOSTICS ===
-S182@0..8 "int x, y": a declaration declares one name, and this one declares several
-    fix: Write a declaration for each: `number x = 0` and `number y = 0`.
+S182@0..8 "int x, y"
+    fix: WriteEachDeclaration(number x = 0, number y = 0)

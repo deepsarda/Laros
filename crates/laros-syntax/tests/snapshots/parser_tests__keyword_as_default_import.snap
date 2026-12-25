@@ -21,5 +21,5 @@ SOURCE_FILE@0..19
       STRING_CLOSE@17..18 "\""
   NEWLINE@18..19 "\n"
 === DIAGNOSTICS ===
-S095@7..9 "if": `if` is a keyword of the language, so it can't be a name
-    fix: Choose another name.
+S095@7..9 "if"
+    name: if

@@ -49,5 +49,5 @@ SOURCE_FILE@0..39
       R_BRACE@37..38 "}"
   NEWLINE@38..39 "\n"
 === DIAGNOSTICS ===
-S061@22..27 "</h1>": </h1> closes nothing: no <h1> is open here
-    fix: Remove it, or add the <h1> it was meant to close.
+S061@22..27 "</h1>"
+    name: h1

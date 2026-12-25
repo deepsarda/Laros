@@ -19,5 +19,6 @@ SOURCE_FILE@0..13
       GT@11..12 ">"
   MARKUP_TEXT@12..13 "\n"
 === DIAGNOSTICS ===
-S122@6..12 "</Div>": </Div> doesn't match the <div> it closes
-    fix: Write </div>.
+S122@6..12 "</Div>"
+    name: Div
+    open: div

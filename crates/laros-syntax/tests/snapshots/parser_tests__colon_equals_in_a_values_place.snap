@@ -228,23 +228,23 @@ SOURCE_FILE@0..156
         NUMBER@154..155 "1"
   NEWLINE@155..156 "\n"
 === DIAGNOSTICS ===
-S173@4..6 ":=": a named argument takes `:`, not `=`
-    fix: Write b: 1.
-S173@23..25 ":=": a field takes `:`, not `=`
-    fix: Write c: 1.
+S173.argument@4..6 ":="
+    fix: WriteAColon(b, 1)
+S173.field@23..25 ":="
+    fix: WriteAColon(c, 1)
     safe: ":"
-S173@40..42 ":=": a map's entry takes `:`, not `=`
-    fix: Write "d": 1.
+S173.key@40..42 ":="
+    fix: WriteAColon("d", 1)
     safe: ":"
-S173@54..56 ":=": an assignment has no value of its own, so nothing can use it here
-    fix: Write `number h = 1` on a line of its own, and use `h` here.
-S173@67..69 ":=": an assignment has no value of its own, so nothing can use it here
-    fix: Write `number i = 1` on a line of its own, and use `i` here.
-S173@79..81 ":=": an assignment has no value of its own, so nothing can use it here
-    fix: Write `number j = 1` on a line of its own, and use `j` here.
-S173@94..96 ":=": an assignment has no value of its own, so nothing can use it here
-    fix: Write it on a line of its own with its type, like `… k = …`, and use `k` here.
-S176@123..131 "l := f()": a condition can't declare a variable
-    fix: Declare `l` on the line above, and test it here.
-S173@151..153 ":=": an assignment has no value of its own, so nothing can use it here
-    fix: Write `number m = 1` on a line of its own, and use `m` here.
+S173.inside-a-value@54..56 ":="
+    fix: DeclareAbove(number, h, 1)
+S173.inside-a-value@67..69 ":="
+    fix: DeclareAbove(number, i, 1)
+S173.inside-a-value@79..81 ":="
+    fix: DeclareAbove(number, j, 1)
+S173.inside-a-value@94..96 ":="
+    fix: DeclareAboveWithType(…, k)
+S176@123..131 "l := f()"
+    name: l
+S173.inside-a-value@151..153 ":="
+    fix: DeclareAbove(number, m, 1)

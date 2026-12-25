@@ -63,7 +63,9 @@ SOURCE_FILE@0..78
       R_BRACE@76..77 "}"
   NEWLINE@77..78 "\n"
 === DIAGNOSTICS ===
-S021@14..15 "(": this `(` is never closed
-    fix: Close it with `)`.
-S108@18..50 "{ title }: Props<{ title: string": `{ title }: Props<{ title: string` can't stand in for a parameter, which is a type and a name
-    fix: Write a parameter for each prop, like `component Card(string title)`.
+S021@14..15 "("
+    open: (
+    close: Quoted())
+S108@18..50 "{ title }: Props<{ title: string"
+    found: { title }: Props<{ title: string
+    fix: WriteAParameterForEach(component Card(string title))

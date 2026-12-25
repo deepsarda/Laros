@@ -228,15 +228,9 @@ SOURCE_FILE@0..218
         R_PAREN@216..217 ")"
   NEWLINE@217..218 "\n"
 === DIAGNOSTICS ===
-S007@4..5 "\"": this string isn't closed before the end of its line
-    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
-S007@42..43 "\"": this string isn't closed before the end of its line
-    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
-S007@75..76 "\"": this string isn't closed before the end of its line
-    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
-S007@111..112 "\"": this string isn't closed before the end of its line
-    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
-S007@149..150 "\"": this string isn't closed before the end of its line
-    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
-S007@187..188 "\"": this string isn't closed before the end of its line
-    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S007@4..5 "\""
+S007@42..43 "\""
+S007@75..76 "\""
+S007@111..112 "\""
+S007@149..150 "\""
+S007@187..188 "\""

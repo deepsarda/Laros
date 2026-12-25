@@ -15,5 +15,6 @@ SOURCE_FILE@0..9
         ATTR_NAME@3..8 "class"
         EQ@8..9 "="
 === DIAGNOSTICS ===
-S065@9..9 "": a value is missing after `=`
-    fix: Write the value, or remove the `=`.
+S065@9..9 ""
+    sign: =
+    what: MissingValue

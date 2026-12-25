@@ -309,23 +309,43 @@ SOURCE_FILE@0..314
     R_BRACE@312..313 "}"
   NEWLINE@313..314 "\n"
 === DIAGNOSTICS ===
-S020@11..12 ",": expected an imported name, found `,`
-    fix: Remove `,`, or write an imported name in its place.
-S020@53..54 ",": expected a parameter, found `,`
-    fix: Remove `,`, or write a parameter in its place.
-S020@87..88 ",": expected a type parameter, found `,`
-    fix: Remove `,`, or write a type parameter in its place.
-S020@104..105 ",": expected a parameter, found `,`
-    fix: Remove `,`, or write a parameter in its place.
-S020@146..147 ",": expected a parameter, found `,`
-    fix: Remove `,`, or write a parameter in its place.
-S020@172..173 ",": expected a type, found `,`
-    fix: Remove `,`, or write a type in its place.
-S020@200..201 ",": expected a field, found `,`
-    fix: Remove `,`, or write a field in its place.
-S020@236..237 ",": expected a field, found `,`
-    fix: Remove `,`, or write a field in its place.
-S020@278..279 ",": expected a token entry, found `,`
-    fix: Remove `,`, or write a token entry in its place.
-S020@305..306 ",": expected a config setting, found `,`
-    fix: Remove `,`, or write a config setting in its place.
+S020@11..12 ","
+    expected: AnImportedName
+    found: Quoted(,)
+    fix: RemoveOrWriteInItsPlace(Quoted(,), AnImportedName)
+S020@53..54 ","
+    expected: AParameter
+    found: Quoted(,)
+    fix: RemoveOrWriteInItsPlace(Quoted(,), AParameter)
+S020@87..88 ","
+    expected: ATypeParameter
+    found: Quoted(,)
+    fix: RemoveOrWriteInItsPlace(Quoted(,), ATypeParameter)
+S020@104..105 ","
+    expected: AParameter
+    found: Quoted(,)
+    fix: RemoveOrWriteInItsPlace(Quoted(,), AParameter)
+S020@146..147 ","
+    expected: AParameter
+    found: Quoted(,)
+    fix: RemoveOrWriteInItsPlace(Quoted(,), AParameter)
+S020@172..173 ","
+    expected: AType
+    found: Quoted(,)
+    fix: RemoveOrWriteInItsPlace(Quoted(,), AType)
+S020@200..201 ","
+    expected: AField
+    found: Quoted(,)
+    fix: RemoveOrWriteInItsPlace(Quoted(,), AField)
+S020@236..237 ","
+    expected: AField
+    found: Quoted(,)
+    fix: RemoveOrWriteInItsPlace(Quoted(,), AField)
+S020@278..279 ","
+    expected: ATokenEntry
+    found: Quoted(,)
+    fix: RemoveOrWriteInItsPlace(Quoted(,), ATokenEntry)
+S020@305..306 ","
+    expected: AConfigEntry
+    found: Quoted(,)
+    fix: RemoveOrWriteInItsPlace(Quoted(,), AConfigEntry)

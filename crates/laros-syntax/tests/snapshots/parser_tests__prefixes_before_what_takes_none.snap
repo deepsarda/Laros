@@ -123,11 +123,11 @@ SOURCE_FILE@0..130
       R_BRACE@128..129 "}"
   NEWLINE@129..130 "\n"
 === DIAGNOSTICS ===
-S115@0..7 "@public": `@public` has no declaration after it
-    fix: Remove it, or write the declaration it belongs to after it.
-S115@30..36 "export": `export` has no declaration after it
-    fix: Remove it, or write the declaration it belongs to after it.
-S115@59..70 "@fresh(10m)": `@fresh(10m)` has no declaration after it
-    fix: Remove it, or write the declaration it belongs to after it.
-S115@79..85 "expose": `expose` has no declaration after it
-    fix: Remove it, or write the declaration it belongs to after it.
+S115@0..7 "@public"
+    found: @public
+S115@30..36 "export"
+    found: export
+S115@59..70 "@fresh(10m)"
+    found: @fresh(10m)
+S115@79..85 "expose"
+    found: expose

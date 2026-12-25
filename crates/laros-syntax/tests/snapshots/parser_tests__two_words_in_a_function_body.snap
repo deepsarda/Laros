@@ -43,7 +43,9 @@ SOURCE_FILE@0..51
       R_BRACE@49..50 "}"
   NEWLINE@50..51 "\n"
 === DIAGNOSTICS ===
-S032@29..34 "count": `count` has no starting value
-    fix: Give it one, like number count = 0.
-S085@43..48 "there": `there` has no starting value
-    fix: Give it one: write `= value` after `there`.
+S032@29..34 "count"
+    declaration: count
+    start: number count
+    value: 0
+S085@43..48 "there"
+    name: there

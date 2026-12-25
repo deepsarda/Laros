@@ -19,5 +19,5 @@ SOURCE_FILE@0..18
       SLASH_GT@15..17 "/>"
   MARKUP_TEXT@17..18 "\n"
 === DIAGNOSTICS ===
-S120@9..15 "/a.png": an attribute's value goes in double quotes, or in @{ } when it's code
-    fix: Write `src="/a.png"`.
+S120@9..15 "/a.png"
+    right: src="/a.png"

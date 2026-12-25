@@ -53,5 +53,5 @@ SOURCE_FILE@0..51
       GT@49..50 ">"
   MARKUP_TEXT@50..51 "\n"
 === DIAGNOSTICS ===
-S078@5..29 "@if (a) { x } else { y }": `@if (a) { x } else { y }` can't stand among a tag's attributes
-    fix: Remove it, or write an attribute: name="text" or name=@{value}.
+S078@5..29 "@if (a) { x } else { y }"
+    found: @if (a) { x } else { y }

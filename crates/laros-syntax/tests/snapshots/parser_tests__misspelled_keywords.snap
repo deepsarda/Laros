@@ -126,13 +126,18 @@ SOURCE_FILE@0..141
     R_BRACE@139..140 "}"
   NEWLINE@140..141 "\n"
 === DIAGNOSTICS ===
-S159@0..6 "improt": Laros has no `improt`
-    fix: Did you mean `import`?
-S159@24..30 "recrod": Laros has no `recrod`
-    fix: Did you mean `record`?
-S159@53..61 "fucntion": Laros has no `fucntion`
-    fix: Did you mean `function`?
-S159@81..86 "whlie": Laros has no `whlie`
-    fix: Did you mean `while`?
-S159@104..110 "retrun": Laros has no `retrun`
-    fix: Did you mean `return`?
+S159@0..6 "improt"
+    word: improt
+    fix: DidYouMeanTheKeyword(import)
+S159@24..30 "recrod"
+    word: recrod
+    fix: DidYouMeanTheKeyword(record)
+S159@53..61 "fucntion"
+    word: fucntion
+    fix: DidYouMeanTheKeyword(function)
+S159@81..86 "whlie"
+    word: whlie
+    fix: DidYouMeanTheKeyword(while)
+S159@104..110 "retrun"
+    word: retrun
+    fix: DidYouMeanTheKeyword(return)

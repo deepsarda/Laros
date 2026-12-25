@@ -29,5 +29,6 @@ SOURCE_FILE@0..31
     R_BRACE@29..30 "}"
   NEWLINE@30..31 "\n"
 === DIAGNOSTICS ===
-S072@0..6 "static": a file's top level holds declarations and setup statements, so `static` can't stand here
-    fix: Remove it, or make it a declaration, like `function void load() { … }`.
+S072@0..6 "static"
+    found: static
+    fix: RemoveItOrDeclare

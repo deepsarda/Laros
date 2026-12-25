@@ -71,5 +71,6 @@ SOURCE_FILE@0..80
     R_BRACE@78..79 "}"
   NEWLINE@79..80 "\n"
 === DIAGNOSTICS ===
-S156@0..9 "void save": Laros has no `void save(…)`
-    fix: Write a function, like function void save() { … }.
+S156@0..9 "void save"
+    word: void save(…)
+    fix: WriteOneLike(AFunction, function void save() { … })

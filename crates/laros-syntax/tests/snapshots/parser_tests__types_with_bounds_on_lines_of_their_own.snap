@@ -243,11 +243,16 @@ SOURCE_FILE@0..333
       NUMBER@331..332 "3"
   NEWLINE@332..333 "\n"
 === DIAGNOSTICS ===
-S156@0..12 "public class": Laros has no `public class`
-    fix: Write a record, like record Repo<T, K> { … } for its data, and function … name<T, K>(Repo<T, K> repo) { … } for each of its methods.
-S156@132..136 "enum": Laros has no `enum`
-    fix: Write a union, like union Shape<T> = Circle | Square.
-S020@210..226 "where T is Named": expected `{`, found `where T is Named`
-    fix: Remove `where T is Named`, or write `{` in its place.
-S156@305..310 "class": Laros has no `class`
-    fix: Write a record, like record User { … } for its data, and impl User { … } for its methods.
+S156@0..12 "public class"
+    word: public class
+    fix: WriteOneLike(ARecord, record Repo<T, K> { … } for its data, and function … name<T, K>(Repo<T, K> repo) { … } for each of its methods)
+S156@132..136 "enum"
+    word: enum
+    fix: WriteOneLike(AUnion, union Shape<T> = Circle | Square)
+S020@210..226 "where T is Named"
+    expected: Quoted({)
+    found: Quoted(where T is Named)
+    fix: RemoveOrWriteInItsPlace(Quoted(where T is Named), Quoted({))
+S156@305..310 "class"
+    word: class
+    fix: WriteOneLike(ARecord, record User { … } for its data, and impl User { … } for its methods)

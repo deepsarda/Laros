@@ -46,5 +46,6 @@ SOURCE_FILE@0..52
     R_BRACE@50..51 "}"
   NEWLINE@51..52 "\n"
 === DIAGNOSTICS ===
-S156@0..5 "async": Laros has no `async`
-    fix: Write a function, like function List<number> f() { … }.
+S156@0..5 "async"
+    word: async
+    fix: WriteOneLike(AFunction, function List<number> f() { … })

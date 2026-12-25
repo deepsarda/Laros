@@ -34,5 +34,5 @@ SOURCE_FILE@0..27
       GT@25..26 ">"
   MARKUP_TEXT@26..27 "\n"
 === DIAGNOSTICS ===
-S120@10..13 "big": an attribute's value goes in double quotes, or in @{ } when it's code
-    fix: Write `class="big"`.
+S120@10..13 "big"
+    right: class="big"

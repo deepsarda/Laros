@@ -79,5 +79,6 @@ SOURCE_FILE@0..88
       R_BRACE@86..87 "}"
   NEWLINE@87..88 "\n"
 === DIAGNOSTICS ===
-S024@47..62 "Loading, please": `Loading, please` is text in the wrong place: a body's top level is code
-    fix: Put it inside a tag, like <p>Loading, please</p>, or write it as a string: "Loading, please".
+S024@47..62 "Loading, please"
+    text: Loading, please
+    fix: PutInATagOrAString(Loading, please, Loading, please)

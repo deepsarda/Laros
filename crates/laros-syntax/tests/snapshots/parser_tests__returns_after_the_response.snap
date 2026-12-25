@@ -403,18 +403,19 @@ SOURCE_FILE@0..500
       NUMBER@498..499 "1"
   NEWLINE@499..500 "\n"
 === DIAGNOSTICS ===
-S184@131..137 "return": an `after response` block has no `return`: it runs once the answer has gone
-    fix: To leave the loop, write `break`.
-S184@197..203 "return": an `after response` block has no `return`: it runs once the answer has gone
-    fix: To leave the loop, write `break`.
-S184@256..262 "return": an `after response` block has no `return`: it runs once the answer has gone
-    fix: Remove `return`.
-S184@331..337 "return": an `after response` block has no `return`: it runs once the answer has gone
-    fix: Remove `return`, and put the lines below in an else.
-S184@375..381 "return": an `after response` block has no `return`: it runs once the answer has gone
-    fix: Remove `return`.
-S184@447..453 "return": an `after response` block has no `return`: it runs once the answer has gone
-    fix: Remove `return`.
-S180@467..473 "return": a component's body has no `return`: its markup stands in it
-    fix: Remove `return`.
+S184@131..137 "return"
+    fix: LeaveTheLoop(break)
+S184@197..203 "return"
+    fix: LeaveTheLoop(break)
+S184@256..262 "return"
+    fix: RemoveIt(return)
+S184@331..337 "return"
+    fix: PutTheLinesBelowInAnElse(Remove `return`)
+S184@375..381 "return"
+    fix: RemoveIt(return)
+S184@447..453 "return"
+    fix: RemoveIt(return)
+S180@467..473 "return"
+    whose: AComponent
+    fix: RemoveIt(return)
     safe: ""

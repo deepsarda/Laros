@@ -201,17 +201,24 @@ SOURCE_FILE@0..222
     R_BRACE@220..221 "}"
   NEWLINE@221..222 "\n"
 === DIAGNOSTICS ===
-S152@11..19 "string[]": `string[]` is how TypeScript writes this type
-    fix: Write `List<string>`.
-S152@25..38 "number | null": `number | null` is how TypeScript writes this type
-    fix: Write `number?`.
-S152@68..74 "User[]": `User[]` is how TypeScript writes this type
-    fix: Write `List<User>`.
-S152@96..106 "Row | null": `Row | null` is how TypeScript writes this type
-    fix: Write `Row?`.
-S152@116..122 "Item[]": `Item[]` is how TypeScript writes this type
-    fix: Write `List<Item>`.
-S152@165..171 "Post[]": `Post[]` is how TypeScript writes this type
-    fix: Write `List<Post>`.
-S152@201..205 "Id[]": `Id[]` is how TypeScript writes this type
-    fix: An environment variable holds text, so write one type that has a text form, like `string`.
+S152@11..19 "string[]"
+    found: string[]
+    fix: WriteType(List<string>)
+S152@25..38 "number | null"
+    found: number | null
+    fix: WriteType(number?)
+S152@68..74 "User[]"
+    found: User[]
+    fix: WriteType(List<User>)
+S152@96..106 "Row | null"
+    found: Row | null
+    fix: WriteType(Row?)
+S152@116..122 "Item[]"
+    found: Item[]
+    fix: WriteType(List<Item>)
+S152@165..171 "Post[]"
+    found: Post[]
+    fix: WriteType(List<Post>)
+S152@201..205 "Id[]"
+    found: Id[]
+    fix: WriteTypeWithTextForm(string)

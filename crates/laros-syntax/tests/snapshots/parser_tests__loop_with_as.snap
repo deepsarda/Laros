@@ -53,5 +53,7 @@ SOURCE_FILE@0..32
         R_PAREN@30..31 ")"
   NEWLINE@31..32 "\n"
 === DIAGNOSTICS ===
-S020@8..18 "names as n": expected `(`, found `names`
-    fix: Write `for (string n of names) { … }` instead.
+S020@8..18 "names as n"
+    expected: Quoted(()
+    found: Quoted(names)
+    fix: WriteInstead(for (string n of names) { … })

@@ -181,11 +181,17 @@ SOURCE_FILE@0..142
       NUMBER@140..141 "2"
   NEWLINE@141..142 "\n"
 === DIAGNOSTICS ===
-S020@12..15 "and": expected `{`, found `and`
-    fix: Write `if ((a || b) && c) { … }` instead.
-S020@41..44 "and": expected `{`, found `and`
-    fix: Write `while ((d) && e) { … }` instead.
-S159@69..73 "elif": Laros has no `elif`
-    fix: Write `else if (xs.has(a)) { … }` instead. In a text, write xs.includes(a).
-S159@93..97 "elif": Laros has no `elif`
-    fix: Write `else if ((a || b) && c) { … }` instead.
+S020@12..15 "and"
+    expected: Quoted({)
+    found: Quoted(and)
+    fix: WriteInstead(if ((a || b) && c) { … })
+S020@41..44 "and"
+    expected: Quoted({)
+    found: Quoted(and)
+    fix: WriteInstead(while ((d) && e) { … })
+S159@69..73 "elif"
+    word: elif
+    fix: WriteInsteadOrInAText(else if (xs.has(a)) { … }, BareNames(xs.includes(a)))
+S159@93..97 "elif"
+    word: elif
+    fix: WriteInstead(else if ((a || b) && c) { … })

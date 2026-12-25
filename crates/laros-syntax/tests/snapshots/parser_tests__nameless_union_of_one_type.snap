@@ -33,5 +33,7 @@ SOURCE_FILE@0..37
     R_BRACE@35..36 "}"
   NEWLINE@36..37 "\n"
 === DIAGNOSTICS ===
-S020@5..5 "": expected a name, found a line break
-    fix: Add a name here.
+S020@5..5 ""
+    expected: AName
+    found: ALineBreak
+    fix: AddHere(AName)

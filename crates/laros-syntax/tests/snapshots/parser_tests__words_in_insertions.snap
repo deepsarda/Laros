@@ -133,13 +133,17 @@ SOURCE_FILE@0..120
       R_BRACE@118..119 "}"
   NEWLINE@119..120 "\n"
 === DIAGNOSTICS ===
-S149@25..28 "and": Laros has no `and`
-    fix: Write `&&` instead.
+S149@25..28 "and"
+    word: and
+    fix: WriteInstead(&&)
     safe: "&&"
-S149@43..46 "new": Laros has no `new`
-    fix: Call the class's name: Foo(1).
-S149@72..75 "not": Laros has no `not`
-    fix: Write `!` instead.
+S149@43..46 "new"
+    word: new
+    fix: CallTheClassName(Foo(1), )
+S149@72..75 "not"
+    word: not
+    fix: WriteInstead(!)
     safe: "!"
-S149@106..108 "as": Laros has no `as`
-    fix: Remove `as Bar` where the value has that type. To test whether it does, use `is` or `match`.
+S149@106..108 "as"
+    word: as
+    fix: NoCast(as Bar)

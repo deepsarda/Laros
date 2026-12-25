@@ -46,7 +46,8 @@ SOURCE_FILE@0..52
       R_BRACE@50..51 "}"
   NEWLINE@51..52 "\n"
 === DIAGNOSTICS ===
-S157@22..28 "expose": `expose` can't stand in a body: only a file's top level holds it
-    fix: Move it out of the body, to the file's top level.
-S156@38..44 "void g": Laros has no `void g(…)`
-    fix: Write a function, like function void g() { … }.
+S157@22..28 "expose"
+    word: expose
+S156@38..44 "void g"
+    word: void g(…)
+    fix: WriteOneLike(AFunction, function void g() { … })

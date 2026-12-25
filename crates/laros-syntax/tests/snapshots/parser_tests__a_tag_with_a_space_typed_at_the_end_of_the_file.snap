@@ -13,5 +13,6 @@ SOURCE_FILE@0..5
       TAG_NAME@3..4 "p"
   MARKUP_TEXT@4..5 " "
 === DIAGNOSTICS ===
-S021@2..3 "<": this `<p` is never closed
-    fix: Close it with `>` or `/>`.
+S021@2..3 "<"
+    open: <p
+    close: CloseStartTag

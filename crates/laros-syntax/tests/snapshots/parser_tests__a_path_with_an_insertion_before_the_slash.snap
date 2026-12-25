@@ -22,5 +22,5 @@ SOURCE_FILE@0..20
       SLASH_GT@16..18 "/>"
   MARKUP_TEXT@18..20 "x\n"
 === DIAGNOSTICS ===
-S120@9..16 "/a/@{b}": an attribute's value goes in double quotes, or in @{ } when it's code
-    fix: Write `to="/a/@{b}"`.
+S120@9..16 "/a/@{b}"
+    right: to="/a/@{b}"

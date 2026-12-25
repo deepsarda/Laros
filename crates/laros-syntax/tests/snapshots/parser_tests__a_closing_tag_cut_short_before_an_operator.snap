@@ -38,5 +38,7 @@ SOURCE_FILE@0..21
       NUMBER@19..20 "2"
   NEWLINE@20..21 "\n"
 === DIAGNOSTICS ===
-S020@11..12 "+": expected `>`, found `+`
-    fix: Remove `+`, or write `>` in its place.
+S020@11..12 "+"
+    expected: Quoted(>)
+    found: Quoted(+)
+    fix: RemoveOrWriteInItsPlace(Quoted(+), Quoted(>))

@@ -31,11 +31,17 @@ SOURCE_FILE@0..22
       PAREN_TYPE@21..22
         L_PAREN@21..22 "("
 === DIAGNOSTICS ===
-S020@6..6 "": expected a name, found a line break
-    fix: Add a name here.
-S021@7..8 "{": this `{` is never closed
-    fix: Close it with `}`.
-S020@16..16 "": expected `,` or `>`, found `l`
-    fix: Add `,` or `>` here.
-S021@21..22 "(": this `(` is never closed
-    fix: Close it with `)`.
+S020@6..6 ""
+    expected: AName
+    found: ALineBreak
+    fix: AddHere(AName)
+S021@7..8 "{"
+    open: {
+    close: Quoted(})
+S020@16..16 ""
+    expected: EitherQuoted(,, >)
+    found: Quoted(l)
+    fix: AddHere(EitherQuoted(,, >))
+S021@21..22 "("
+    open: (
+    close: Quoted())

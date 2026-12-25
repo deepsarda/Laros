@@ -329,19 +329,27 @@ SOURCE_FILE@0..319
       NAME@317..318 "g"
   NEWLINE@318..319 "\n"
 === DIAGNOSTICS ===
-S149@4..7 "new": Laros has no `new`
-    fix: Write `Todo { … }` instead.
-S149@47..50 "new": Laros has no `new`
-    fix: Write `Todo { … }.title` instead.
-S149@96..99 "new": Laros has no `new`
-    fix: Write `Todo { title: "b" }.title` instead.
-S149@133..136 "new": Laros has no `new`
-    fix: Write `Todo { … }.f().g()` instead.
-S149@177..180 "new": Laros has no `new`
-    fix: Write `Todo { … }.title` instead.
-S149@210..213 "new": Laros has no `new`
-    fix: Write `User { name: "a" }` instead.
-S149@245..248 "new": Laros has no `new`
-    fix: Write `Todo { title: "b" }.f( … )` instead.
-S149@282..285 "new": Laros has no `new`
-    fix: Write `Todo { title: "b" }.f()[ … ].g` instead.
+S149@4..7 "new"
+    word: new
+    fix: WriteInstead(Todo { … })
+S149@47..50 "new"
+    word: new
+    fix: WriteInstead(Todo { … }.title)
+S149@96..99 "new"
+    word: new
+    fix: WriteInstead(Todo { title: "b" }.title)
+S149@133..136 "new"
+    word: new
+    fix: WriteInstead(Todo { … }.f().g())
+S149@177..180 "new"
+    word: new
+    fix: WriteInstead(Todo { … }.title)
+S149@210..213 "new"
+    word: new
+    fix: WriteInstead(User { name: "a" })
+S149@245..248 "new"
+    word: new
+    fix: WriteInstead(Todo { title: "b" }.f( … ))
+S149@282..285 "new"
+    word: new
+    fix: WriteInstead(Todo { title: "b" }.f()[ … ].g)

@@ -79,5 +79,7 @@ SOURCE_FILE@0..76
     R_BRACE@74..75 "}"
   NEWLINE@75..76 "\n"
 === DIAGNOSTICS ===
-S020@29..29 "": expected `{`, found a line break
-    fix: Add `{` here.
+S020@29..29 ""
+    expected: Quoted({)
+    found: ALineBreak
+    fix: AddHere(Quoted({))

@@ -123,15 +123,21 @@ SOURCE_FILE@0..146
       R_BRACE@144..145 "}"
   NEWLINE@145..146 "\n"
 === DIAGNOSTICS ===
-S156@0..5 "const": Laros has no `const`
-    fix: Write a type, like number maxSize = 3.
-S156@19..22 "let": Laros has no `let`
-    fix: Write a type, like number limit = 4.
-S156@33..36 "var": Laros has no `var`
-    fix: Write a type, like number total = 5.
-S156@54..59 "const": Laros has no `const`
-    fix: Write a type, like string apiKey = "a".
-S156@96..101 "const": Laros has no `const`
-    fix: Write a type, like number inner = 3.
-S156@114..117 "let": Laros has no `let`
-    fix: Write a type, like mut number other = 4.
+S156@0..5 "const"
+    word: const
+    fix: WriteOneLike(AType, number maxSize = 3)
+S156@19..22 "let"
+    word: let
+    fix: WriteOneLike(AType, number limit = 4)
+S156@33..36 "var"
+    word: var
+    fix: WriteOneLike(AType, number total = 5)
+S156@54..59 "const"
+    word: const
+    fix: WriteOneLike(AType, string apiKey = "a")
+S156@96..101 "const"
+    word: const
+    fix: WriteOneLike(AType, number inner = 3)
+S156@114..117 "let"
+    word: let
+    fix: WriteOneLike(AType, mut number other = 4)

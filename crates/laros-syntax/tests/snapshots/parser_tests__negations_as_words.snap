@@ -107,21 +107,27 @@ SOURCE_FILE@0..77
       NUMBER@75..76 "2"
   NEWLINE@76..77 "\n"
 === DIAGNOSTICS ===
-S149@4..7 "not": Laros has no `not`
-    fix: Write `!` instead.
+S149@4..7 "not"
+    word: not
+    fix: WriteInstead(!)
     safe: "!"
-S149@18..21 "not": Laros has no `not`
-    fix: Write `!` instead.
+S149@18..21 "not"
+    word: not
+    fix: WriteInstead(!)
     safe: "!"
-S149@27..30 "not": Laros has no `not`
-    fix: Write `!` instead.
+S149@27..30 "not"
+    word: not
+    fix: WriteInstead(!)
     safe: "!"
-S149@39..42 "not": Laros has no `not`
-    fix: Write `!` instead.
+S149@39..42 "not"
+    word: not
+    fix: WriteInstead(!)
     safe: "!"
-S149@49..52 "not": Laros has no `not`
-    fix: Write `!` instead.
+S149@49..52 "not"
+    word: not
+    fix: WriteInstead(!)
     safe: "!"
-S149@65..68 "not": Laros has no `not`
-    fix: Write `!` instead.
+S149@65..68 "not"
+    word: not
+    fix: WriteInstead(!)
     safe: "!"

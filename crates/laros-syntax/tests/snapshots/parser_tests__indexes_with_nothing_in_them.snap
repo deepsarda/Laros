@@ -75,11 +75,7 @@ SOURCE_FILE@0..75
         R_PAREN@73..74 ")"
   NEWLINE@74..75 "\n"
 === DIAGNOSTICS ===
-S089@10..10 "": a value is missing: an index goes between `[` and `]`, and there's none here
-    fix: Write the index, like `items[0]`.
-S089@18..18 "": a value is missing: an index goes between `[` and `]`, and there's none here
-    fix: Write the index, like `items[0]`.
-S089@34..34 "": a value is missing: an index goes between `[` and `]`, and there's none here
-    fix: Write the index, like `items[0]`.
-S089@47..47 "": a value is missing: an index goes between `[` and `]`, and there's none here
-    fix: Write the index, like `items[0]`.
+S089@10..10 ""
+S089@18..18 ""
+S089@34..34 ""
+S089@47..47 ""

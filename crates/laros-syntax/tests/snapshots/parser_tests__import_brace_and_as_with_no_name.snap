@@ -52,7 +52,10 @@ SOURCE_FILE@0..52
     R_BRACE@50..51 "}"
   NEWLINE@51..52 "\n"
 === DIAGNOSTICS ===
-S021@7..8 "{": this `{` is never closed
-    fix: Close it with `}`.
-S020@19..23 "from": expected a name, found `from`
-    fix: Add a name here.
+S021@7..8 "{"
+    open: {
+    close: Quoted(})
+S020@19..23 "from"
+    expected: AName
+    found: Quoted(from)
+    fix: AddHere(AName)

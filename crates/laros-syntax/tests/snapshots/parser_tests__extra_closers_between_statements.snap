@@ -77,15 +77,21 @@ SOURCE_FILE@0..46
         R_PAREN@44..45 ")"
   NEWLINE@45..46 "\n"
 === DIAGNOSTICS ===
-S022@6..7 ")": this `)` closes nothing: no `(` is open here
-    fix: Remove it, or add the `(` it was meant to close.
-S022@14..15 ")": this `)` closes nothing: no `(` is open here
-    fix: Remove it, or add the `(` it was meant to close.
-S022@24..25 ")": this `)` closes nothing: no `(` is open here
-    fix: Remove it, or add the `(` it was meant to close.
-S022@32..33 ")": this `)` closes nothing: no `(` is open here
-    fix: Remove it, or add the `(` it was meant to close.
-S022@34..35 "]": this `]` closes nothing: no `[` is open here
-    fix: Remove it, or add the `[` it was meant to close.
-S022@38..39 ")": this `)` closes nothing: no `(` is open here
-    fix: Remove it, or add the `(` it was meant to close.
+S022@6..7 ")"
+    close: )
+    open: (
+S022@14..15 ")"
+    close: )
+    open: (
+S022@24..25 ")"
+    close: )
+    open: (
+S022@32..33 ")"
+    close: )
+    open: (
+S022@34..35 "]"
+    close: ]
+    open: [
+S022@38..39 ")"
+    close: )
+    open: (

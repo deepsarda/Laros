@@ -20,5 +20,6 @@ SOURCE_FILE@0..28
       GT@26..27 ">"
   MARKUP_TEXT@27..28 "\n"
 === DIAGNOSTICS ===
-S121@1..12 "Card.Header": `Card.Header` can't name a tag: a tag's name is made of letters, digits, `_` and `-`
-    fix: Write one name, like <CardHeader>.
+S121@1..12 "Card.Header"
+    name: Card.Header
+    fix: WriteOneName(CardHeader)

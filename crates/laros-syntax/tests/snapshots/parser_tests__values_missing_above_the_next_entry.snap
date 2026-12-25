@@ -201,22 +201,31 @@ SOURCE_FILE@0..151
       NUMBER@149..150 "1"
   NEWLINE@150..151 "\n"
 === DIAGNOSTICS ===
-S065@15..15 "": a value is missing after `:`
-    fix: Write the value, or remove the `:`.
-S065@24..24 "": a value is missing after `+`
-    fix: Write the value, or remove the `+`.
-S065@34..34 "": a type is missing after `is`
-    fix: Write the type, or remove the `is`.
-S149@42..45 "and": Laros has no `and`
-    fix: Write `&&` instead.
+S065@15..15 ""
+    sign: :
+    what: MissingValue
+S065@24..24 ""
+    sign: +
+    what: MissingValue
+S065@34..34 ""
+    sign: is
+    what: MissingType
+S149@42..45 "and"
+    word: and
+    fix: WriteInstead(&&)
     safe: "&&"
-S065@67..67 "": a value is missing after `:`
-    fix: Write the value, or remove the `:`.
-S065@79..79 "": a value is missing after `??`
-    fix: Write the value, or remove the `??`.
-S149@95..97 "as": Laros has no `as`
-    fix: Remove `as` where the value has that type. To test whether it does, use `is` or `match`.
-S065@126..126 "": a value is missing after `:`
-    fix: Write the value, or remove the `:`.
-S065@135..135 "": a value is missing after `-`
-    fix: Write the value, or remove the `-`.
+S065@67..67 ""
+    sign: :
+    what: MissingValue
+S065@79..79 ""
+    sign: ??
+    what: MissingValue
+S149@95..97 "as"
+    word: as
+    fix: NoCast(as)
+S065@126..126 ""
+    sign: :
+    what: MissingValue
+S065@135..135 ""
+    sign: -
+    what: MissingValue

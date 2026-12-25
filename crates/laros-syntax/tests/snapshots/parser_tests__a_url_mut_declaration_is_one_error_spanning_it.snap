@@ -43,5 +43,5 @@ SOURCE_FILE@0..38
       TAG_NAME@35..37 "h1"
       GT@37..38 ">"
 === DIAGNOSTICS ===
-S031@7..28 "url mut string q = \"\"": a @{ } block holds constants and then its value, so `url mut string q = ""` can't stand here. Code inside markup can't change variables
-    fix: Compute what you need above the markup, or change it in a handler, like on:click=@{() => count += 1}.
+S031@7..28 "url mut string q = \"\""
+    found: url mut string q = ""

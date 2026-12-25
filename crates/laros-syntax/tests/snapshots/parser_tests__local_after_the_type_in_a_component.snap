@@ -53,5 +53,6 @@ SOURCE_FILE@0..57
       R_BRACE@55..56 "}"
   NEWLINE@56..57 "\n"
 === DIAGNOSTICS ===
-S151@18..31 "boolean local": a value can't be declared with `boolean local`
-    fix: Write `local mut boolean open`.
+S151@18..31 "boolean local"
+    word: boolean local
+    right: local mut boolean open

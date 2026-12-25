@@ -59,5 +59,4 @@ SOURCE_FILE@0..48
       NUMBER@46..47 "2"
   NEWLINE@47..48 "\n"
 === DIAGNOSTICS ===
-S081@24..25 "(": this `(` is never closed, so the case's fields end at the `=>`
-    fix: Close it with `)` after the case's fields.
+S081@24..25 "("

@@ -80,7 +80,10 @@ SOURCE_FILE@0..65
     R_BRACE@63..64 "}"
   NEWLINE@64..65 "\n"
 === DIAGNOSTICS ===
-S020@50..50 "": expected `{`, found `h`
-    fix: Add `{` here.
-S022@63..64 "}": this `}` closes nothing: no `{` is open here
-    fix: Remove it, or add the `{` it was meant to close.
+S020@50..50 ""
+    expected: Quoted({)
+    found: Quoted(h)
+    fix: AddHere(Quoted({))
+S022@63..64 "}"
+    close: }
+    open: {

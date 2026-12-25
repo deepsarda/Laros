@@ -118,5 +118,5 @@ SOURCE_FILE@0..118
       GT@116..117 ">"
   MARKUP_TEXT@117..118 "\n"
 === DIAGNOSTICS ===
-S126@4..8 "@for": this @for shows a row per item, and it has no key
-    fix: Add one, like: @for (Row r of rows.filter((Row r) => r.open && r.owner == me && !r.hidden && r.due < today); key r.id) { … }.
+S126@4..8 "@for"
+    example: @for (Row r of rows.filter((Row r) => r.open && r.owner == me && !r.hidden && r.due < today); key r.id) { … }

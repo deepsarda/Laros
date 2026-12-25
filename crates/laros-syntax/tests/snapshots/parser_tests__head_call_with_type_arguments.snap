@@ -47,5 +47,5 @@ SOURCE_FILE@0..35
       R_BRACE@33..34 "}"
   NEWLINE@34..35 "\n"
 === DIAGNOSTICS ===
-S097@20..30 "meta<T>(x)": `meta<T>(x)` can't stand in head, which holds fields and meta(…) and link(…) lines
-    fix: Write a field, like title: …, or a meta(…) or link(…) line.
+S097@20..30 "meta<T>(x)"
+    found: meta<T>(x)

@@ -124,24 +124,31 @@ SOURCE_FILE@0..137
       R_BRACKET@135..136 "]"
   NEWLINE@136..137 "\n"
 === DIAGNOSTICS ===
-S149@9..11 "::": Laros has no `::`
-    fix: Write `Plan.Free` instead.
+S149@9..11 "::"
+    word: ::
+    fix: WriteInstead(Plan.Free)
     safe: "."
-S149@23..25 "::": Laros has no `::`
-    fix: Write `Plan.Pro` instead.
+S149@23..25 "::"
+    word: ::
+    fix: WriteInstead(Plan.Pro)
     safe: "."
-S149@48..50 "::": Laros has no `::`
-    fix: Write `Plan.Free` instead.
+S149@48..50 "::"
+    word: ::
+    fix: WriteInstead(Plan.Free)
     safe: "."
-S149@65..67 "::": Laros has no `::`
-    fix: Write `Plan.Pro` instead.
+S149@65..67 "::"
+    word: ::
+    fix: WriteInstead(Plan.Pro)
     safe: "."
-S149@79..81 "::": Laros has no `::`
-    fix: Write `a.b.c` instead.
+S149@79..81 "::"
+    word: ::
+    fix: WriteInstead(a.b.c)
     safe: ".b." over 79..84
-S149@95..97 "::": Laros has no `::`
-    fix: Write `Plan.Team` instead.
+S149@95..97 "::"
+    word: ::
+    fix: WriteInstead(Plan.Team)
     safe: "."
-S149@117..122 "std::": Laros has no `std::`
-    fix: Write `string` instead.
+S149@117..122 "std::"
+    word: std::
+    fix: WriteInstead(string)
     safe: ""

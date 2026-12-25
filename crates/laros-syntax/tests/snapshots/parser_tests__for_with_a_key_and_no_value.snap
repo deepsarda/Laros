@@ -55,5 +55,6 @@ SOURCE_FILE@0..50
       GT@48..49 ">"
   MARKUP_TEXT@49..50 "\n"
 === DIAGNOSTICS ===
-S065@28..28 "": a value is missing after `key`
-    fix: Write the value, or remove the `key`.
+S065@28..28 ""
+    sign: key
+    what: MissingValue

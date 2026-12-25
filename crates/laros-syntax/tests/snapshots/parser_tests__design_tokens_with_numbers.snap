@@ -116,15 +116,21 @@ SOURCE_FILE@0..147
     R_BRACE@145..146 "}"
   NEWLINE@146..147 "\n"
 === DIAGNOSTICS ===
-S012@40..45 ".5rem": `.5rem` needs a digit before its decimal point
-    fix: Write `0.5rem`.
-S054@54..56 "5.": `5.` needs a digit after its decimal point
-    fix: Write `5.0`.
-S011@65..71 "1__0px": `1__0px` has a `_` that isn't between two digits
-    fix: Write `1_0px`.
-S119@86..91 "007px": `007px` isn't a token's value, which is a string, or a number with or without a CSS unit
-    fix: Write `7px`.
-S119@107..111 "0x1F": `0x1F` isn't a token's value, which is a string, or a number with or without a CSS unit
-    fix: Write `31`.
-S119@121..126 "4 rem": `4 rem` isn't a token's value, which is a string, or a number with or without a CSS unit
-    fix: Write `4rem`.
+S012@40..45 ".5rem"
+    found: .5rem
+    right: 0.5rem
+S054@54..56 "5."
+    found: 5.
+    right: 5.0
+S011@65..71 "1__0px"
+    found: 1__0px
+    right: 1_0px
+S119@86..91 "007px"
+    found: 007px
+    right: 7px
+S119@107..111 "0x1F"
+    found: 0x1F
+    right: 31
+S119@121..126 "4 rem"
+    found: 4 rem
+    right: 4rem

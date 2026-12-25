@@ -91,9 +91,12 @@ SOURCE_FILE@0..190
       R_BRACE@188..189 "}"
   NEWLINE@189..190 "\n"
 === DIAGNOSTICS ===
-S185@58..74 "url(var(--hero))": url(var(--hero)) doesn't read `--hero`: a url(…) takes its address as it's written
-    fix: Put the whole `url("…")` in the property, `--hero: url("…")`, and write `var(--hero)` here.
-S185@109..133 "url(/img/var(--name).png": url(/img/var(--name).png doesn't read `--name`: a url(…) takes its address as it's written
-    fix: Put the whole `url("…")` in the property, `--name: url("…")`, and write `var(--name)` here.
-S185@162..177 "url(var(--last;": url(var(--last; doesn't read `--last`: a url(…) takes its address as it's written
-    fix: Put the whole `url("…")` in the property, `--last: url("…")`, and write `var(--last)` here.
+S185@58..74 "url(var(--hero))"
+    found: url(var(--hero))
+    property: --hero
+S185@109..133 "url(/img/var(--name).png"
+    found: url(/img/var(--name).png
+    property: --name
+S185@162..177 "url(var(--last;"
+    found: url(var(--last;
+    property: --last

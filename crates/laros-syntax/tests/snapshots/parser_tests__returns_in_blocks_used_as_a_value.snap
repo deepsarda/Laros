@@ -612,40 +612,53 @@ SOURCE_FILE@0..661
       NUMBER@659..660 "1"
   NEWLINE@660..661 "\n"
 === DIAGNOSTICS ===
-S180@60..66 "return": a component's body has no `return`: its markup stands in it
-    fix: Remove `return`.
+S180@60..66 "return"
+    whose: AComponent
+    fix: RemoveIt(return)
     safe: ""
-S180@84..90 "return": a component's body has no `return`: its markup stands in it
-    fix: Remove `return`.
+S180@84..90 "return"
+    whose: AComponent
+    fix: RemoveIt(return)
     safe: ""
-S180@149..155 "return": a component's body has no `return`: its markup stands in it
-    fix: Remove `return`: a block's value is its last line, so choose there, like: if (…) { … } else { … }.
-S180@189..195 "return": a component's body has no `return`: its markup stands in it
-    fix: Remove `return`: a block's value is its last line, so choose there, like: if (…) { … } else { … }.
-S180@241..247 "return": a component's body has no `return`: its markup stands in it
-    fix: Remove `return`.
+S180@149..155 "return"
+    whose: AComponent
+    fix: TheLastLineIsTheValue
+S180@189..195 "return"
+    whose: AComponent
+    fix: TheLastLineIsTheValue
+S180@241..247 "return"
+    whose: AComponent
+    fix: RemoveIt(return)
     safe: ""
-S180@267..273 "return": a component's body has no `return`: its markup stands in it
-    fix: Remove `return`.
+S180@267..273 "return"
+    whose: AComponent
+    fix: RemoveIt(return)
     safe: ""
-S180@300..306 "return": a component's body has no `return`: its markup stands in it
-    fix: Remove `return`.
+S180@300..306 "return"
+    whose: AComponent
+    fix: RemoveIt(return)
     safe: ""
-S180@348..354 "return": a component's body has no `return`: its markup stands in it
-    fix: Remove `return`.
+S180@348..354 "return"
+    whose: AComponent
+    fix: RemoveIt(return)
     safe: ""
-S180@367..373 "return": a component's body has no `return`: its markup stands in it
-    fix: Remove `return`.
+S180@367..373 "return"
+    whose: AComponent
+    fix: RemoveIt(return)
     safe: ""
-S180@400..406 "return": a component's body has no `return`: its markup stands in it
-    fix: Remove `return`.
+S180@400..406 "return"
+    whose: AComponent
+    fix: RemoveIt(return)
     safe: ""
-S180@441..447 "return": a component's body has no `return`: its markup stands in it
-    fix: Remove `return`.
+S180@441..447 "return"
+    whose: AComponent
+    fix: RemoveIt(return)
     safe: ""
-S180@499..505 "return": a page's body has no `return`: its markup stands in it
-    fix: Remove `return`.
+S180@499..505 "return"
+    whose: APage
+    fix: RemoveIt(return)
     safe: ""
-S180@582..588 "return": a layout's body has no `return`: its markup stands in it
-    fix: Remove `return`.
+S180@582..588 "return"
+    whose: ALayout
+    fix: RemoveIt(return)
     safe: ""

@@ -44,5 +44,6 @@ SOURCE_FILE@0..55
       R_BRACE@53..54 "}"
   NEWLINE@54..55 "\n"
 === DIAGNOSTICS ===
-S024@18..40 "see http://example.com": `see http://example.com` is text in the wrong place: a body's top level is code
-    fix: Put it inside a tag, like <p>see http://example.com</p>, or write it as a string: "see http://example.com".
+S024@18..40 "see http://example.com"
+    text: see http://example.com
+    fix: PutInATagOrAString(see http://example.com, see http://example.com)

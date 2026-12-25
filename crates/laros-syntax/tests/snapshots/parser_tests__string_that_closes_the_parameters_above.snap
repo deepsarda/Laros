@@ -162,9 +162,6 @@ SOURCE_FILE@0..152
       NUMBER@150..151 "1"
   NEWLINE@151..152 "\n"
 === DIAGNOSTICS ===
-S007@19..20 "\"": this string isn't closed before the end of its line
-    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
-S007@54..55 "\"": this string isn't closed before the end of its line
-    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
-S007@122..123 "\"": this string isn't closed before the end of its line
-    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S007@19..20 "\""
+S007@54..55 "\""
+S007@122..123 "\""

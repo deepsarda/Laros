@@ -137,15 +137,21 @@ SOURCE_FILE@0..158
       R_BRACE@156..157 "}"
   NEWLINE@157..158 "\n"
 === DIAGNOSTICS ===
-S142@31..37 "circle": `circle` isn't a case: a case's name starts with an uppercase letter
-    fix: Write it as its union declares it, like `Circle`.
-S142@54..57 "dot": `dot` isn't a case: a case's name starts with an uppercase letter
-    fix: Write it as its union declares it, like `Dot`.
-S142@65..71 "square": `square` isn't a case: a case's name starts with an uppercase letter
-    fix: Write it as its union declares it, like `Square`.
-S142@90..94 "rect": `rect` isn't a case: a case's name starts with an uppercase letter
-    fix: Write it as its union declares it, like `Rect`.
-S142@108..113 "_line": `_line` isn't a case: a case's name starts with an uppercase letter
-    fix: Write it as its union declares it, like `Line`.
-S142@128..133 "inner": `inner` isn't a case: a case's name starts with an uppercase letter
-    fix: Write it as its union declares it, like `Inner`.
+S142@31..37 "circle"
+    name: circle
+    right: Circle
+S142@54..57 "dot"
+    name: dot
+    right: Dot
+S142@65..71 "square"
+    name: square
+    right: Square
+S142@90..94 "rect"
+    name: rect
+    right: Rect
+S142@108..113 "_line"
+    name: _line
+    right: Line
+S142@128..133 "inner"
+    name: inner
+    right: Inner

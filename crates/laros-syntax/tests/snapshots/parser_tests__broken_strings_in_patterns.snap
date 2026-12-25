@@ -70,9 +70,9 @@ SOURCE_FILE@0..63
       R_BRACE@61..62 "}"
   NEWLINE@62..63 "\n"
 === DIAGNOSTICS ===
-S143@27..30 "@{b": A case of a `match` has to be a fixed text, so you can't insert a value into it
-    fix: To compare with a text that has a value in it, use an `if`, for example: `if (name == fullName) { … }`.
-To write the braces as text, put a `\` in front of each: `\{` and `\}`.
-S006@39..46 "'a${b}'": strings use double quotes, and 'a${b}' uses single ones
-    fix: Write "a${b}". laros fix writes it.
+S143@27..30 "@{b"
+S006@39..46 "'a${b}'"
+    found: 'a${b}'
+    words: SingleQuotes
+    right: "a${b}"
     safe: "\"a${b}\""

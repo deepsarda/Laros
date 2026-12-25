@@ -148,15 +148,15 @@ SOURCE_FILE@0..160
       R_BRACE@158..159 "}"
   NEWLINE@159..160 "\n"
 === DIAGNOSTICS ===
-S158@22..28 "assert": `assert` works only in a `test`
-    fix: Move it into a `test`, or remove it.
-S158@38..44 "assert": `assert` works only in a `test`
-    fix: Move it into a `test`, or remove it.
-S158@50..54 "mock": `mock` works only in a `test`
-    fix: Move it into a `test`, or remove it.
-S158@79..83 "mock": `mock` works only in a `test`
-    fix: Move it into a `test`, or remove it.
-S158@113..120 "provide": `provide` works only in a `test`
-    fix: Move it into a `test`, or remove it.
-S158@140..147 "provide": `provide` works only in a `test`
-    fix: Move it into a `test`, or remove it.
+S158@22..28 "assert"
+    word: assert
+S158@38..44 "assert"
+    word: assert
+S158@50..54 "mock"
+    word: mock
+S158@79..83 "mock"
+    word: mock
+S158@113..120 "provide"
+    word: provide
+S158@140..147 "provide"
+    word: provide

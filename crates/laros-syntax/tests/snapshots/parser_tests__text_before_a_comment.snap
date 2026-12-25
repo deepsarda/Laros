@@ -46,5 +46,6 @@ SOURCE_FILE@0..61
       R_BRACE@59..60 "}"
   NEWLINE@60..61 "\n"
 === DIAGNOSTICS ===
-S024@18..29 "Hello there": `Hello there` is text in the wrong place: a body's top level is code
-    fix: Put it inside a tag, like <p>Hello there</p>, or write it as a string: "Hello there".
+S024@18..29 "Hello there"
+    text: Hello there
+    fix: PutInATagOrAString(Hello there, Hello there)

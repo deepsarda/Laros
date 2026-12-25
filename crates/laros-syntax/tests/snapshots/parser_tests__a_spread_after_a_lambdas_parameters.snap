@@ -66,5 +66,5 @@ SOURCE_FILE@0..58
       R_BRACE@56..57 "}"
   NEWLINE@57..58 "\n"
 === DIAGNOSTICS ===
-S068@37..41 "...b": `...` isn't valid Laros code
-    fix: Take a list instead, like: List<string> b
+S068@37..41 "...b"
+    fix: TakeAList(List<string> b)

@@ -87,9 +87,15 @@ SOURCE_FILE@0..105
     R_BRACE@103..104 "}"
   NEWLINE@104..105 "\n"
 === DIAGNOSTICS ===
-S020@20..32 "type string?": expected a union member, found `type string?`
-    fix: Leave out the `?`, and write `Lazy?` where a value may be `null`.
-S020@37..45 "Nothing?": expected a union member, found `Nothing?`
-    fix: Leave out the `?`, and write `Lazy?` where a value may be `null`.
-S020@71..82 "List<User>?": expected a union member, found `List<User>?`
-    fix: Leave out the `?`, and write `Lazy?` where a value may be `null`.
+S020@20..32 "type string?"
+    expected: AUnionMember
+    found: Quoted(type string?)
+    fix: WriteUnionNullableInstead(Lazy?)
+S020@37..45 "Nothing?"
+    expected: AUnionMember
+    found: Quoted(Nothing?)
+    fix: WriteUnionNullableInstead(Lazy?)
+S020@71..82 "List<User>?"
+    expected: AUnionMember
+    found: Quoted(List<User>?)
+    fix: WriteUnionNullableInstead(Lazy?)

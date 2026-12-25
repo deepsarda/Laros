@@ -59,5 +59,7 @@ SOURCE_FILE@0..60
     R_BRACE@58..59 "}"
   NEWLINE@59..60 "\n"
 === DIAGNOSTICS ===
-S020@35..35 "": expected an attribute name, found a line break
-    fix: Add an attribute name here.
+S020@35..35 ""
+    expected: AnAttributeName
+    found: ALineBreak
+    fix: AddHere(AnAttributeName)

@@ -25,5 +25,7 @@ SOURCE_FILE@0..15
       GT@13..14 ">"
   MARKUP_TEXT@14..15 "\n"
 === DIAGNOSTICS ===
-S083@4..7 "<h2": <h2> is never closed: </h1> closes the <h1> around it first
-    fix: Close it before the </h1>: <h1><h2>x</h2></h1>.
+S083@4..7 "<h2"
+    name: h2
+    outer: h1
+    before: <h1><h2>x

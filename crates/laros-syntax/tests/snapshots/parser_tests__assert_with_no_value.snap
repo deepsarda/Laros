@@ -38,5 +38,6 @@ SOURCE_FILE@0..41
       R_BRACE@39..40 "}"
   NEWLINE@40..41 "\n"
 === DIAGNOSTICS ===
-S065@19..19 "": a value is missing after `assert`
-    fix: Write the value, or remove the `assert`.
+S065@19..19 ""
+    sign: assert
+    what: MissingValue

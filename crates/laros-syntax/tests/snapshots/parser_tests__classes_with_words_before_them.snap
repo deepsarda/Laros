@@ -105,9 +105,12 @@ SOURCE_FILE@0..176
     R_BRACE@174..175 "}"
   NEWLINE@175..176 "\n"
 === DIAGNOSTICS ===
-S156@0..10 "data class": Laros has no `data class`
-    fix: Write a record, like record Point { number x; number y }.
-S156@41..55 "abstract class": Laros has no `abstract class`
-    fix: Write an interface, like interface Shape { … } for its methods, and impl Shape for … { … } for each type that has them.
-S156@92..110 "public final class": Laros has no `public final class`
-    fix: Write a record, like record Cart { … } for its data, and impl Cart { … } for its methods.
+S156@0..10 "data class"
+    word: data class
+    fix: WriteOneLike(ARecord, record Point { number x; number y })
+S156@41..55 "abstract class"
+    word: abstract class
+    fix: WriteOneLike(AnInterface, interface Shape { … } for its methods, and impl Shape for … { … } for each type that has them)
+S156@92..110 "public final class"
+    word: public final class
+    fix: WriteOneLike(ARecord, record Cart { … } for its data, and impl Cart { … } for its methods)

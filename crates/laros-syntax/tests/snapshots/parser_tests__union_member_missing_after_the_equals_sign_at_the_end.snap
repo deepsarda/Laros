@@ -14,5 +14,7 @@ SOURCE_FILE@0..9
     WHITESPACE@7..8 " "
     EQ@8..9 "="
 === DIAGNOSTICS ===
-S020@9..9 "": expected a union member, found end of file
-    fix: Add a union member here.
+S020@9..9 ""
+    expected: AUnionMember
+    found: EndOfFile
+    fix: AddHere(AUnionMember)

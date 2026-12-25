@@ -92,9 +92,15 @@ SOURCE_FILE@0..97
       NUMBER@95..96 "1"
   NEWLINE@96..97 "\n"
 === DIAGNOSTICS ===
-S020@9..9 "": expected a union member, found a line break
-    fix: Add a union member here.
-S020@55..55 "": expected a union member, found a line break
-    fix: Add a union member here.
-S020@83..83 "": expected a union member, found a line break
-    fix: Add a union member here.
+S020@9..9 ""
+    expected: AUnionMember
+    found: ALineBreak
+    fix: AddHere(AUnionMember)
+S020@55..55 ""
+    expected: AUnionMember
+    found: ALineBreak
+    fix: AddHere(AUnionMember)
+S020@83..83 ""
+    expected: AUnionMember
+    found: ALineBreak
+    fix: AddHere(AUnionMember)

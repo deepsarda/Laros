@@ -66,5 +66,5 @@ SOURCE_FILE@0..45
       NUMBER@43..44 "1"
   NEWLINE@44..45 "\n"
 === DIAGNOSTICS ===
-S017@26..27 "-": this line starts with `-`, which could subtract from the line above or start a new value
-    fix: Put the `-` at the end of the line above.
+S017@26..27 "-"
+    fix: PutMinusAbove

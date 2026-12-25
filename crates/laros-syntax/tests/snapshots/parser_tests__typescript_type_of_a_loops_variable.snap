@@ -45,5 +45,6 @@ SOURCE_FILE@0..43
       R_BRACE@41..42 "}"
   NEWLINE@42..43 "\n"
 === DIAGNOSTICS ===
-S152@5..13 "string[]": `string[]` is how TypeScript writes this type
-    fix: Write `List<string>`.
+S152@5..13 "string[]"
+    found: string[]
+    fix: WriteType(List<string>)

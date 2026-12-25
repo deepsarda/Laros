@@ -65,5 +65,6 @@ SOURCE_FILE@0..64
       NUMBER@62..63 "1"
   NEWLINE@63..64 "\n"
 === DIAGNOSTICS ===
-S156@0..8 "export {": Laros has no `export { … }`
-    fix: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.
+S156@0..8 "export {"
+    word: export { … }
+    fix: RemoveNeedlessExport

@@ -37,7 +37,7 @@ use std::sync::{Mutex, PoisonError};
 
 use laros_base::FilePath;
 use laros_diagnostics::{
-    Change, Code, Diagnostic, LineMap, Message, NoSource, Place, one_per_line,
+    Arg, Change, Code, Diagnostic, LineMap, Message, MessageLine, NoSource, Place, one_per_line,
 };
 use laros_syntax::{
     Parse, SyntaxKind, SyntaxNode, parse_body_snippet, parse_config_snippet, parse_content_snippet,
@@ -176,6 +176,26 @@ impl Diag {
         }
     }
 
+    /// Where it is, and the text there.
+    fn place(&self) -> String {
+        format!("{}..{} {:?}", self.at.start, self.at.end, self.text)
+    }
+
+    /// What `laros fix` writes for it, on a line of its own. Nothing where it has no edit.
+    fn edit(&self) -> String {
+        let mut line = String::new();
+        if let Some(safe) = &self.safe {
+            line.push_str(&format!("\n    safe: {safe:?}"));
+        }
+        if let Some(not_safe) = &self.not_safe {
+            line.push_str(&format!("\n    not safe: {not_safe:?}"));
+        }
+        if let Some(over) = &self.over {
+            line.push_str(&format!(" over {}..{}", over.start, over.end));
+        }
+        line
+    }
+
     /// What `laros fix` writes for it, safe or not.
     pub(crate) fn written(&self) -> Option<&str> {
         self.safe.as_deref().or(self.not_safe.as_deref())
@@ -198,6 +218,8 @@ pub(crate) struct Checked {
     pub(crate) parse: Parse,
     /// The errors that people see.
     pub(crate) diags: Vec<Diag>,
+    /// What each of `diags` says.
+    messages: Vec<Message>,
     /// Every error, those that another one on their line hides too.
     pub(crate) found: Vec<Diag>,
 }
@@ -248,9 +270,11 @@ fn check_as_written(entry: Entry, input: &str) -> Checked {
     );
     let diags: Vec<Diag> = shown.iter().map(|e| to_diag(&parse, input, e)).collect();
     assert_no_error_node_is_silent(&root, &diags);
+    let messages = shown.into_iter().map(|error| error.message).collect();
     Checked {
         parse,
         diags,
+        messages,
         found,
     }
 }
@@ -398,42 +422,51 @@ fn assert_no_error_node_is_silent(root: &SyntaxNode, diags: &[Diag]) {
     }
 }
 
-/// One line per diagnostic, with its fix and its safe replacement on the lines below.
+/// One line per diagnostic, with its fix and its replacement on the lines below.
 pub(crate) fn format_diags(diags: &[Diag]) -> Vec<String> {
-    diags
+    let format = |d: &Diag| {
+        let (code, at, edit) = (d.code.as_str(), d.place(), d.edit());
+        format!("{code}@{at}: {}\n    fix: {}{edit}", d.message, d.fix)
+    };
+    diags.iter().map(format).collect()
+}
+
+/// [`format_diags`] for a snapshot, which has no sentence of a message: only its name, then each word
+/// that fills it in.
+fn name_diags(checked: &Checked) -> Vec<String> {
+    let of_one = |(diag, message): (&Diag, &Message)| {
+        let mut out = format!("{}@{}", message.name(), diag.place());
+        for (hole, word) in message.holes() {
+            let word = name_word(word, &checked.parse);
+            out.push_str(format!("\n    {hole}: {word}").trim_end());
+        }
+        out + &diag.edit()
+    };
+    checked
+        .diags
         .iter()
-        .map(|d| {
-            let mut line = format!(
-                "{}@{}..{} {:?}: {}\n    fix: {}",
-                d.code.as_str(),
-                d.at.start,
-                d.at.end,
-                d.text,
-                d.message,
-                d.fix
-            );
-            if let Some(safe) = &d.safe {
-                line.push_str(&format!("\n    safe: {safe:?}"));
-            }
-            if let Some(not_safe) = &d.not_safe {
-                line.push_str(&format!("\n    not safe: {not_safe:?}"));
-            }
-            if let Some(over) = &d.over {
-                line.push_str(&format!(" over {}..{}", over.start, over.end));
-            }
-            line
-        })
+        .zip(&checked.messages)
+        .map(of_one)
         .collect()
+}
+
+/// A word of a message: a note by its name and its own words, anything else as a line of help prints it.
+fn name_word(word: &Arg, parse: &Parse) -> String {
+    let Arg::Note(note, words) = word else {
+        return word.print(parse, MessageLine::Fix);
+    };
+    let words: Vec<String> = words.iter().map(|word| name_word(word, parse)).collect();
+    if words.is_empty() {
+        format!("{note:?}")
+    } else {
+        format!("{note:?}({})", words.join(", "))
+    }
 }
 
 /// Snapshots the source, the complete CST and the complete diagnostic list of `checked`.
 pub(crate) fn assert_snapshot(name: &str, input: &str, checked: &Checked) {
     assert_name_is_free(name, input);
-    let snap = format_compiler_snapshot(
-        input,
-        &checked.parse.dump_tree(),
-        &format_diags(&checked.diags),
-    );
+    let snap = format_compiler_snapshot(input, &checked.parse.dump_tree(), &name_diags(checked));
     insta::with_settings!({ snapshot_path => "../snapshots" }, {
         insta::assert_snapshot!(name, snap);
     });

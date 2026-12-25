@@ -40,5 +40,7 @@ SOURCE_FILE@0..44
     R_BRACE@42..43 "}"
   NEWLINE@43..44 "\n"
 === DIAGNOSTICS ===
-S020@8..8 "": expected an imported name, found `}`
-    fix: Add an imported name here.
+S020@8..8 ""
+    expected: AnImportedName
+    found: Quoted(})
+    fix: AddHere(AnImportedName)

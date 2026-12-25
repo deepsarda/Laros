@@ -144,13 +144,13 @@ SOURCE_FILE@0..97
       NUMBER@95..96 "1"
   NEWLINE@96..97 "\n"
 === DIAGNOSTICS ===
-S173@8..9 "=": `=` gives a variable a value. It doesn't compare
-    fix: Write f() == 2.
-S173@20..22 ":=": `=` gives a variable a value. It doesn't compare
-    fix: Write "a" == 2.
-S173@38..39 "=": `=` gives a variable a value. It doesn't compare
-    fix: Write a?.b == 2.
-S173@55..57 ":=": `=` gives a variable a value. It doesn't compare
-    fix: Write a.b(1)[2] == 2.
-S173@77..79 ":=": `=` gives a variable a value. It doesn't compare
-    fix: Write self.b == 2.
+S173.test@8..9 "="
+    fix: WriteAComparison(f(), 2)
+S173.test@20..22 ":="
+    fix: WriteAComparison("a", 2)
+S173.test@38..39 "="
+    fix: WriteAComparison(a?.b, 2)
+S173.test@55..57 ":="
+    fix: WriteAComparison(a.b(1)[2], 2)
+S173.test@77..79 ":="
+    fix: WriteAComparison(self.b, 2)

@@ -60,7 +60,8 @@ SOURCE_FILE@0..58
     R_BRACE@56..57 "}"
   NEWLINE@57..58 "\n"
 === DIAGNOSTICS ===
-S157@28..34 "record": `record` can't stand in a body: only a file's top level holds it
-    fix: Move it out of the body, to the file's top level.
-S022@56..57 "}": this `}` closes nothing: no `{` is open here
-    fix: Remove it, or add the `{` it was meant to close.
+S157@28..34 "record"
+    word: record
+S022@56..57 "}"
+    close: }
+    open: {

@@ -84,5 +84,6 @@ SOURCE_FILE@0..81
       GT@79..80 ">"
   MARKUP_TEXT@80..81 "\n"
 === DIAGNOSTICS ===
-S159@4..26 "@for (Todo t, number i": Laros has no `@for (Todo t, number i of …)`
-    fix: Write `@for (number i of List.range(0, todos.length); key i) { … }`, and read each item in the block, like `todos[i]`.
+S159@4..26 "@for (Todo t, number i"
+    word: @for (Todo t, number i of …)
+    fix: ReadItemsByIndex(@for (number i of List.range(0, todos.length); key i) { … }, todos[i])

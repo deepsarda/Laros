@@ -27,6 +27,6 @@ SOURCE_FILE@0..22
       GT@20..21 ">"
   MARKUP_TEXT@21..22 "\n"
 === DIAGNOSTICS ===
-S015@5..6 "<": a < in text always starts a tag or a comment, and this one starts neither
-    fix: Write &lt; for the character: b &lt;1a.
+S015@5..6 "<"
+    or: : b &lt;1a
     safe: "&lt;"

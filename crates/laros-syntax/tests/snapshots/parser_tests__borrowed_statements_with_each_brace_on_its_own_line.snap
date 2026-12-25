@@ -307,15 +307,21 @@ SOURCE_FILE@0..249
         R_PAREN@247..248 ")"
   NEWLINE@248..249 "\n"
 === DIAGNOSTICS ===
-S159@17..23 "elseif": Laros has no `elseif`
-    fix: Write `else if (b) { … }` instead.
-S159@53..59 "switch": Laros has no `switch`
-    fix: Write `match (n) { … }` instead.
-S159@115..122 "foreach": Laros has no `foreach`
-    fix: Write `for (Task t of l) { … }` instead.
-S159@148..154 "unless": Laros has no `unless`
-    fix: Write `if (!a) { … }` instead.
-S159@169..171 "do": Laros has no `do`
-    fix: Write `while (true) { …; if (!a) { break } }` instead.
-S159@192..195 "try": Laros has no `try`
-    fix: Write `match (…) { Ok(value) => …; Err(error) => … }` instead.
+S159@17..23 "elseif"
+    word: elseif
+    fix: WriteInstead(else if (b) { … })
+S159@53..59 "switch"
+    word: switch
+    fix: WriteInstead(match (n) { … })
+S159@115..122 "foreach"
+    word: foreach
+    fix: WriteInstead(for (Task t of l) { … })
+S159@148..154 "unless"
+    word: unless
+    fix: WriteInstead(if (!a) { … })
+S159@169..171 "do"
+    word: do
+    fix: WriteInstead(while (true) { …; if (!a) { break } })
+S159@192..195 "try"
+    word: try
+    fix: WriteInstead(match (…) { Ok(value) => …; Err(error) => … })

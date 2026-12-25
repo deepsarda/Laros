@@ -39,5 +39,6 @@ SOURCE_FILE@0..29
         R_PAREN@27..28 ")"
   NEWLINE@28..29 "\n"
 === DIAGNOSTICS ===
-S151@4..14 "number mut": a value can't be declared with `number mut`
-    fix: Write `mut number count`.
+S151@4..14 "number mut"
+    word: number mut
+    right: mut number count

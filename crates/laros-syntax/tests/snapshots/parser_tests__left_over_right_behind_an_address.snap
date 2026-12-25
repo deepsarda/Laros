@@ -61,9 +61,12 @@ SOURCE_FILE@0..95
       NUMBER@93..94 "1"
   NEWLINE@94..95 "\n"
 === DIAGNOSTICS ===
-S183@4..25 "https://example.com/a": `https://example.com/a` is a text, and its quotes are missing
-    fix: Write "https://example.com/a".
-S183@31..52 "https://example.com/b": `https://example.com/b` is a text, and its quotes are missing
-    fix: Write "https://example.com/b".
-S183@63..86 "https://example.com/c:1": `https://example.com/c:1` is a text, and its quotes are missing
-    fix: Write "https://example.com/c:1".
+S183@4..25 "https://example.com/a"
+    address: https://example.com/a
+    right: "https://example.com/a"
+S183@31..52 "https://example.com/b"
+    address: https://example.com/b
+    right: "https://example.com/b"
+S183@63..86 "https://example.com/c:1"
+    address: https://example.com/c:1
+    right: "https://example.com/c:1"

@@ -63,5 +63,6 @@ SOURCE_FILE@0..60
       R_BRACE@58..59 "}"
   NEWLINE@59..60 "\n"
 === DIAGNOSTICS ===
-S024@27..45 "hello <i>there</i>": `hello <i>there</i>` is text in the wrong place: a body's top level is code
-    fix: Put it inside a tag, like <p><b>x</b> hello <i>there</i></p>.
+S024@27..45 "hello <i>there</i>"
+    text: hello <i>there</i>
+    fix: PutInATag(<b>x</b> hello <i>there</i>, p)

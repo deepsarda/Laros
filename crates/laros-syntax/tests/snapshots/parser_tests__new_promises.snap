@@ -268,17 +268,24 @@ SOURCE_FILE@0..309
         R_PAREN@307..308 ")"
   NEWLINE@308..309 "\n"
 === DIAGNOSTICS ===
-S149@4..7 "new": Laros has no `new`
-    fix: Use line order in server code, browser functions and worker functions, and an `Async` in components.
-S149@45..48 "new": Laros has no `new`
-    fix: Use line order in server code, browser functions and worker functions, and an `Async` in components.
-S149@98..101 "new": Laros has no `new`
-    fix: Use line order in server code, browser functions and worker functions, and an `Async` in components.
-S149@137..140 "new": Laros has no `new`
-    fix: Use line order in server code, browser functions and worker functions, and an `Async` in components.
-S149@194..197 "new": Laros has no `new`
-    fix: Use line order in server code, browser functions and worker functions, and an `Async` in components.
-S149@241..244 "new": Laros has no `new`
-    fix: Use line order in server code, browser functions and worker functions, and an `Async` in components.
-S149@292..295 "new": Laros has no `new`
-    fix: Use line order in server code, browser functions and worker functions, and an `Async` in components.
+S149@4..7 "new"
+    word: new
+    fix: UseInstead(UseAsync)
+S149@45..48 "new"
+    word: new
+    fix: UseInstead(UseAsync)
+S149@98..101 "new"
+    word: new
+    fix: UseInstead(UseAsync)
+S149@137..140 "new"
+    word: new
+    fix: UseInstead(UseAsync)
+S149@194..197 "new"
+    word: new
+    fix: UseInstead(UseAsync)
+S149@241..244 "new"
+    word: new
+    fix: UseInstead(UseAsync)
+S149@292..295 "new"
+    word: new
+    fix: UseInstead(UseAsync)

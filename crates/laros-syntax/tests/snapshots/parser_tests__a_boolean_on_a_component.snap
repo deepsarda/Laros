@@ -31,5 +31,5 @@ SOURCE_FILE@0..31
       SLASH_GT@28..30 "/>"
   MARKUP_TEXT@30..31 "\n"
 === DIAGNOSTICS ===
-S120@12..16 "true": an attribute's value goes in double quotes, or in @{ } when it's code
-    fix: Write `open=@{true}`.
+S120@12..16 "true"
+    right: open=@{true}

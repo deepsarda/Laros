@@ -107,9 +107,12 @@ SOURCE_FILE@0..144
       R_BRACE@142..143 "}"
   NEWLINE@143..144 "\n"
 === DIAGNOSTICS ===
-S156@0..5 "const": Laros has no `const`
-    fix: Write `import * as fs from "node:fs"` at the top of the file.
-S156@25..30 "const": Laros has no `const`
-    fix: Write `import { join, resolve as full } from "node:path"` at the top of the file.
-S156@97..102 "const": Laros has no `const`
-    fix: Write `import chart from "chart.js"` at the top of the file.
+S156@0..5 "const"
+    word: const
+    fix: WriteAtTheTop(import * as fs from "node:fs")
+S156@25..30 "const"
+    word: const
+    fix: WriteAtTheTop(import { join, resolve as full } from "node:path")
+S156@97..102 "const"
+    word: const
+    fix: WriteAtTheTop(import chart from "chart.js")

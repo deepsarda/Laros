@@ -47,9 +47,13 @@ SOURCE_FILE@0..42
       R_BRACE@40..41 "}"
   NEWLINE@41..42 "\n"
 === DIAGNOSTICS ===
-S006@26..29 "'a'": strings use double quotes, and 'a' uses single ones
-    fix: Write "a". laros fix writes it.
+S006@26..29 "'a'"
+    found: 'a'
+    words: SingleQuotes
+    right: "a"
     safe: "\"a\""
-S006@36..39 "`b`": strings use double quotes, and `b` uses backticks
-    fix: Write "b". laros fix writes it.
+S006@36..39 "`b`"
+    found: `b`
+    words: Backticks
+    right: "b"
     safe: "\"b\""

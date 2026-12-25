@@ -35,5 +35,6 @@ SOURCE_FILE@0..21
       NUMBER@19..20 "2"
   NEWLINE@20..21 "\n"
 === DIAGNOSTICS ===
-S152@0..7 "Todo?[]": `Todo?[]` is how TypeScript writes this type
-    fix: Write `List<Todo?>`.
+S152@0..7 "Todo?[]"
+    found: Todo?[]
+    fix: WriteType(List<Todo?>)

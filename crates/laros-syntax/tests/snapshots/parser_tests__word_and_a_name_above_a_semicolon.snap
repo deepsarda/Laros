@@ -23,5 +23,5 @@ SOURCE_FILE@0..12
         R_PAREN@10..11 ")"
   NEWLINE@11..12 "\n"
 === DIAGNOSTICS ===
-S085@5..6 "a": `a` has no starting value
-    fix: Give it one: write `= value` after `a`.
+S085@5..6 "a"
+    name: a

@@ -27,5 +27,5 @@ SOURCE_FILE@0..33
       GT@31..32 ">"
   MARKUP_TEXT@32..33 "\n"
 === DIAGNOSTICS ===
-S120@9..24 "//cdn.x.y/a.png": an attribute's value goes in double quotes, or in @{ } when it's code
-    fix: Write `src="//cdn.x.y/a.png"`.
+S120@9..24 "//cdn.x.y/a.png"
+    right: src="//cdn.x.y/a.png"

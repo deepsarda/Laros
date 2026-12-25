@@ -143,13 +143,23 @@ SOURCE_FILE@0..147
     R_BRACE@145..146 "}"
   NEWLINE@146..147 "\n"
 === DIAGNOSTICS ===
-S109@16..21 "= \"x\"": a cookie is a type and a name, so it can't have a default value
-    fix: Remove `= "x"`.
-S109@38..42 ":= 1": a cookie is a type and a name, so it can't have a default value
-    fix: Remove `:= 1`.
-S109@60..64 ":= 2": a metric is a type and a name, so it can't have a default value
-    fix: Remove `:= 2`.
-S109@88..92 ":= 3": a field of a union's case is a type and a name, so it can't have a default value
-    fix: Remove `:= 3`.
-S109@115..119 ":= 4": a tag's parameter is a type and a name, so it can't have a default value
-    fix: Remove `:= 4`.
+S109@16..21 "= \"x\""
+    kind: ACookie
+    what: ADefaultValue
+    fix: RemoveIt(= "x")
+S109@38..42 ":= 1"
+    kind: ACookie
+    what: ADefaultValue
+    fix: RemoveIt(:= 1)
+S109@60..64 ":= 2"
+    kind: AMetric
+    what: ADefaultValue
+    fix: RemoveIt(:= 2)
+S109@88..92 ":= 3"
+    kind: ACaseField
+    what: ADefaultValue
+    fix: RemoveIt(:= 3)
+S109@115..119 ":= 4"
+    kind: ATagParameter
+    what: ADefaultValue
+    fix: RemoveIt(:= 4)

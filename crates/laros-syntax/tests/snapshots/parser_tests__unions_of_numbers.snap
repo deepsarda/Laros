@@ -64,9 +64,12 @@ SOURCE_FILE@0..68
     R_BRACE@66..67 "}"
   NEWLINE@67..68 "\n"
 === DIAGNOSTICS ===
-S107@13..14 "1": `1` isn't a name: a name can't start with a digit
-    fix: Write a name that starts with a letter.
-S107@19..20 "2": `2` isn't a name: a name can't start with a digit
-    fix: Write a name that starts with a letter.
-S107@34..37 "1.5": `1.5` isn't a name: a name can't start with a digit
-    fix: Write a name that starts with a letter.
+S107@13..14 "1"
+    found: 1
+    why: StartsWithADigit
+S107@19..20 "2"
+    found: 2
+    why: StartsWithADigit
+S107@34..37 "1.5"
+    found: 1.5
+    why: StartsWithADigit

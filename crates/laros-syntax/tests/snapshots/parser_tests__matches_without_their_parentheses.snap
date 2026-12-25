@@ -87,7 +87,11 @@ SOURCE_FILE@0..63
         R_PAREN@61..62 ")"
   NEWLINE@62..63 "\n"
 === DIAGNOSTICS ===
-S020@6..7 "a": expected `(`, found `a`
-    fix: Write `match (a) { … }` instead.
-S020@44..47 "a.b": expected `(`, found `a`
-    fix: Write `match (a.b) { … }` instead.
+S020@6..7 "a"
+    expected: Quoted(()
+    found: Quoted(a)
+    fix: WriteInstead(match (a) { … })
+S020@44..47 "a.b"
+    expected: Quoted(()
+    found: Quoted(a)
+    fix: WriteInstead(match (a.b) { … })

@@ -55,5 +55,7 @@ SOURCE_FILE@0..60
     R_BRACE@58..59 "}"
   NEWLINE@59..60 "\n"
 === DIAGNOSTICS ===
-S020@29..29 "": expected a type, found `{`
-    fix: Add a type here.
+S020@29..29 ""
+    expected: AType
+    found: Quoted({)
+    fix: AddHere(AType)

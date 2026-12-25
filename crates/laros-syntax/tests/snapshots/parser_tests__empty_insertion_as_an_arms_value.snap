@@ -29,5 +29,6 @@ SOURCE_FILE@0..18
       STRING_CLOSE@16..17 "\""
   NEWLINE@17..18 "\n"
 === DIAGNOSTICS ===
-S023@5..7 "@{": an arm's value is code already, so @{ } isn't needed here
-    fix: Write the value itself: 1 => ….
+S023@5..7 "@{"
+    arrow: 1 =>
+    value: …

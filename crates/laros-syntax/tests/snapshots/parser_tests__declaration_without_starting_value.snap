@@ -36,5 +36,7 @@ SOURCE_FILE@0..41
       R_BRACE@39..40 "}"
   NEWLINE@40..41 "\n"
 === DIAGNOSTICS ===
-S032@33..38 "count": `count` has no starting value
-    fix: Give it one, like mut number count = 0.
+S032@33..38 "count"
+    declaration: count
+    start: mut number count
+    value: 0

@@ -65,6 +65,7 @@ SOURCE_FILE@0..38
         R_PAREN@36..37 ")"
   NEWLINE@37..38 "\n"
 === DIAGNOSTICS ===
-S149@15..18 "and": Laros has no `and`
-    fix: Write `&&` instead.
+S149@15..18 "and"
+    word: and
+    fix: WriteInstead(&&)
     safe: "&&"

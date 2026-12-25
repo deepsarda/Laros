@@ -255,15 +255,27 @@ SOURCE_FILE@0..304
       R_BRACE@302..303 "}"
   NEWLINE@303..304 "\n"
 === DIAGNOSTICS ===
-S020@16..16 "": expected a name, found `(`
-    fix: Add a name here.
-S020@61..61 "": expected a name, found `(`
-    fix: Add a name here.
-S020@106..106 "": expected a name, found `(`
-    fix: Add a name here.
-S020@147..147 "": expected a name, found `(`
-    fix: Add a name here.
-S020@184..184 "": expected a name, found `<`
-    fix: Add a name here.
-S020@216..216 "": expected a name, found `(`
-    fix: Add a name here.
+S020@16..16 ""
+    expected: AName
+    found: Quoted(()
+    fix: AddHere(AName)
+S020@61..61 ""
+    expected: AName
+    found: Quoted(()
+    fix: AddHere(AName)
+S020@106..106 ""
+    expected: AName
+    found: Quoted(()
+    fix: AddHere(AName)
+S020@147..147 ""
+    expected: AName
+    found: Quoted(()
+    fix: AddHere(AName)
+S020@184..184 ""
+    expected: AName
+    found: Quoted(<)
+    fix: AddHere(AName)
+S020@216..216 ""
+    expected: AName
+    found: Quoted(()
+    fix: AddHere(AName)

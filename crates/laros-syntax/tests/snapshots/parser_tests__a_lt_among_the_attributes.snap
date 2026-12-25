@@ -34,5 +34,5 @@ SOURCE_FILE@0..27
       GT@25..26 ">"
   MARKUP_TEXT@26..27 "\n"
 === DIAGNOSTICS ===
-S078@4..5 "<": `<` can't stand among a tag's attributes
-    fix: Remove it, or write an attribute: name="text" or name=@{value}.
+S078@4..5 "<"
+    found: <

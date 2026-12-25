@@ -44,5 +44,5 @@ SOURCE_FILE@0..45
       R_BRACE@43..44 "}"
   NEWLINE@44..45 "\n"
 === DIAGNOSTICS ===
-S033@22..26 "head": head can only stand at the top of a page's or a layout's body, and this one is inside a function
-    fix: Move head { … } to the top of a page's or a layout's body.
+S033@22..26 "head"
+    where: AFunction

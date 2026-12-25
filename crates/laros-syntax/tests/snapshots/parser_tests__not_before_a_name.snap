@@ -37,6 +37,7 @@ SOURCE_FILE@0..18
         R_PAREN@16..17 ")"
   NEWLINE@17..18 "\n"
 === DIAGNOSTICS ===
-S149@8..11 "not": Laros has no `not`
-    fix: Write `!` instead.
+S149@8..11 "not"
+    word: not
+    fix: WriteInstead(!)
     safe: "!"

@@ -114,7 +114,9 @@ SOURCE_FILE@0..123
       R_BRACE@121..122 "}"
   NEWLINE@122..123 "\n"
 === DIAGNOSTICS ===
-S160@11..15 "@{b}": You can't insert a value into the name of an export, because Laros reads it before any of your code runs
-    fix: Write it out in full, for example: `"$t"`.
-S160@69..73 "@{1}": You can't insert a value into the name of an export, because Laros reads it before any of your code runs
-    fix: Write it out in full, for example: `"$t"`.
+S160@11..15 "@{b}"
+    what: AnExportedName
+    in_full: AnExportedNameInFull
+S160@69..73 "@{1}"
+    what: AnExportedName
+    in_full: AnExportedNameInFull

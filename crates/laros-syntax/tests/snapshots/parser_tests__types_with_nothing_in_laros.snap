@@ -92,7 +92,9 @@ SOURCE_FILE@0..88
     R_BRACE@86..87 "}"
   NEWLINE@87..88 "\n"
 === DIAGNOSTICS ===
-S104@16..34 "a: React.FC<Props>": `a: React.FC<Props>` is in TypeScript's order: in Laros the type comes first
-    fix: Write `… a`, with the type it holds: Laros has none of React's types.
-S104@38..52 "b: Array<Date>": `b: Array<Date>` is in TypeScript's order: in Laros the type comes first
-    fix: Write `List<…> b`, and for `Date` use `time.now()` and the date types.
+S104@16..34 "a: React.FC<Props>"
+    found: a: React.FC<Props>
+    fix: WriteWithNoneOfReact(… a)
+S104@38..52 "b: Array<Date>"
+    found: b: Array<Date>
+    fix: WriteAndUse(List<…> b, Date, UseTime)

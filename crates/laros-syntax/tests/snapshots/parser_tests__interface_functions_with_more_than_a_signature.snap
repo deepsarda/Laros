@@ -173,13 +173,13 @@ SOURCE_FILE@0..217
     R_BRACE@215..216 "}"
   NEWLINE@216..217 "\n"
 === DIAGNOSTICS ===
-S101@34..35 "{": a function in an interface is a signature, so it can't have a body
-    fix: Write only `function`, its return type, its name and its parameters.
-S101@47..52 "@pure": a function in an interface is a signature, so it can't have an attribute
-    fix: Write only `function`, its return type, its name and its parameters.
-S101@90..93 "<T>": a function in an interface is a signature, so it can't have type parameters
-    fix: Write only `function`, its return type, its name and its parameters.
-S101@119..134 "requires Viewer": a function in an interface is a signature, so it can't have a clause
-    fix: Write only `function`, its return type, its name and its parameters.
-S101@155..167 "where T is N": a function in an interface is a signature, so it can't have a clause
-    fix: Write only `function`, its return type, its name and its parameters.
+S101@34..35 "{"
+    what: ABody
+S101@47..52 "@pure"
+    what: AnAttribute
+S101@90..93 "<T>"
+    what: TypeParameters
+S101@119..134 "requires Viewer"
+    what: AClause
+S101@155..167 "where T is N"
+    what: AClause

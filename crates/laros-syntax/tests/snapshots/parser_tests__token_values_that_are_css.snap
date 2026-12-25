@@ -181,15 +181,21 @@ SOURCE_FILE@0..260
     R_BRACE@258..259 "}"
   NEWLINE@259..260 "\n"
 === DIAGNOSTICS ===
-S119@28..35 "#1a1a1a": `#1a1a1a` isn't a token's value, which is a string, or a number with or without a CSS unit
-    fix: Write `"#1a1a1a"`.
-S119@47..52 "white": `white` isn't a token's value, which is a string, or a number with or without a CSS unit
-    fix: Write `"white"`.
-S119@63..75 "rgb(0, 0, 0)": `rgb(0, 0, 0)` isn't a token's value, which is a string, or a number with or without a CSS unit
-    fix: Write `"rgb(0, 0, 0)"`.
-S119@85..92 "4px 8px": `4px 8px` isn't a token's value, which is a string, or a number with or without a CSS unit
-    fix: Write `"4px 8px"`.
-S119@102..106 "-4px": `-4px` isn't a token's value, which is a string, or a number with or without a CSS unit
-    fix: Write `"-4px"`.
-S119@239..243 "#fff": `#fff` isn't a token's value, which is a string, or a number with or without a CSS unit
-    fix: Write `"#fff"`.
+S119@28..35 "#1a1a1a"
+    found: #1a1a1a
+    right: "#1a1a1a"
+S119@47..52 "white"
+    found: white
+    right: "white"
+S119@63..75 "rgb(0, 0, 0)"
+    found: rgb(0, 0, 0)
+    right: "rgb(0, 0, 0)"
+S119@85..92 "4px 8px"
+    found: 4px 8px
+    right: "4px 8px"
+S119@102..106 "-4px"
+    found: -4px
+    right: "-4px"
+S119@239..243 "#fff"
+    found: #fff
+    right: "#fff"

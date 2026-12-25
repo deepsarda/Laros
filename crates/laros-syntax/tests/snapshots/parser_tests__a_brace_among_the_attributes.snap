@@ -35,5 +35,5 @@ SOURCE_FILE@0..24
       GT@22..23 ">"
   MARKUP_TEXT@23..24 "\n"
 === DIAGNOSTICS ===
-S078@3..4 "}": `}` can't stand among a tag's attributes
-    fix: Remove it, or write an attribute: name="text" or name=@{value}.
+S078@3..4 "}"
+    found: }

@@ -49,5 +49,6 @@ SOURCE_FILE@0..39
       R_BRACE@37..38 "}"
   NEWLINE@38..39 "\n"
 === DIAGNOSTICS ===
-S152@18..23 "int[]": `int[]` is how TypeScript writes this type
-    fix: Write `List<number>`.
+S152@18..23 "int[]"
+    found: int[]
+    fix: WriteType(List<number>)

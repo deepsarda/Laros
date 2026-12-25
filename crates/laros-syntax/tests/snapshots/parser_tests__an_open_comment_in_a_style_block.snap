@@ -54,5 +54,4 @@ SOURCE_FILE@0..67
   WHITESPACE@56..57 " "
   COMMENT@57..67 "<!-- note\n"
 === DIAGNOSTICS ===
-S004@57..61 "<!--": this <!-- is never closed, so the comment runs to the end of the file
-    fix: Close it with -->. A <!-- inside a comment opens another one, which needs its own -->.
+S004@57..61 "<!--"

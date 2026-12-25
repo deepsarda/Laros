@@ -88,9 +88,12 @@ SOURCE_FILE@0..64
       GT@62..63 ">"
   MARKUP_TEXT@63..64 "\n"
 === DIAGNOSTICS ===
-S149@7..9 ":=": Laros has no `:=`
-    fix: Write `number a = 1` above the markup, and use `a` here.
-S156@22..27 "const": Laros has no `const`
-    fix: Write `number b = 1` above the markup, and use `b` here.
-S156@44..49 "const": Laros has no `const`
-    fix: Write a type, like number c = 1.
+S149@7..9 ":="
+    word: :=
+    fix: WriteAboveTheMarkup(number a = 1, a)
+S156@22..27 "const"
+    word: const
+    fix: WriteAboveTheMarkup(number b = 1, b)
+S156@44..49 "const"
+    word: const
+    fix: WriteOneLike(AType, number c = 1)

@@ -67,5 +67,5 @@ SOURCE_FILE@0..62
       NUMBER@60..61 "1"
   NEWLINE@61..62 "\n"
 === DIAGNOSTICS ===
-S061@41..45 "</p>": </p> closes nothing: no <p> is open here
-    fix: Remove it, or add the <p> it was meant to close.
+S061@41..45 "</p>"
+    name: p

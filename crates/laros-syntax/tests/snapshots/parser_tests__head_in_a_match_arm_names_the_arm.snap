@@ -79,5 +79,5 @@ SOURCE_FILE@0..83
       R_BRACE@81..82 "}"
   NEWLINE@82..83 "\n"
 === DIAGNOSTICS ===
-S033@50..54 "head": head can only stand at the top of a page's or a layout's body, and this one is inside a `match` arm
-    fix: Move head { … } to the top of a page's or a layout's body.
+S033@50..54 "head"
+    where: AMatchArm

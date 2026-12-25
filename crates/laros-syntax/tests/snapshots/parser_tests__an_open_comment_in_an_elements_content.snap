@@ -15,5 +15,4 @@ SOURCE_FILE@0..19
       MARKUP_TEXT@3..5 "a "
   COMMENT@5..19 "<!-- note</p>\n"
 === DIAGNOSTICS ===
-S004@5..9 "<!--": this <!-- is never closed, so the comment runs to the end of the file
-    fix: Close it with -->. A <!-- inside a comment opens another one, which needs its own -->.
+S004@5..9 "<!--"

@@ -56,5 +56,6 @@ SOURCE_FILE@0..44
       NUMBER@42..43 "2"
   NEWLINE@43..44 "\n"
 === DIAGNOSTICS ===
-S021@24..25 "(": this `(` is never closed
-    fix: Close it with `)` after the case's fields.
+S021@24..25 "("
+    open: (
+    close: CloseCaseFields

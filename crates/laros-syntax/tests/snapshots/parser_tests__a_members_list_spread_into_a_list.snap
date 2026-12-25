@@ -66,5 +66,5 @@ SOURCE_FILE@0..51
       R_BRACE@49..50 "}"
   NEWLINE@50..51 "\n"
 === DIAGNOSTICS ===
-S068@27..36 "...f(1).b": `...` isn't valid Laros code
-    fix: To join lists, write f(1).b.appendedAll(more). To add one item, write f(1).b.appended(item).
+S068@27..36 "...f(1).b"
+    fix: SpreadInList(f(1).b)

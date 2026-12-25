@@ -15,5 +15,7 @@ SOURCE_FILE@0..9
         NAME@7..8 "s"
       R_PAREN@8..9 ")"
 === DIAGNOSTICS ===
-S020@9..9 "": expected `{`, found end of file
-    fix: Add `{` here.
+S020@9..9 ""
+    expected: Quoted({)
+    found: EndOfFile
+    fix: AddHere(Quoted({))

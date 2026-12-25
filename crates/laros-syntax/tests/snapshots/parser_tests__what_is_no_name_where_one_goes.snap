@@ -195,21 +195,30 @@ SOURCE_FILE@0..230
     R_BRACE@228..229 "}"
   NEWLINE@229..230 "\n"
 === DIAGNOSTICS ===
-S107@14..15 "_": `_` isn't a name: on its own it's the wildcard in patterns
-    fix: Write a name that starts with a letter.
-S107@29..30 "_": `_` isn't a name: on its own it's the wildcard in patterns
-    fix: Write a name that starts with a letter.
-S107@53..54 "_": `_` isn't a name: on its own it's the wildcard in patterns
-    fix: Write a name that starts with a letter.
-S107@65..67 "1a": `1a` isn't a name: a name can't start with a digit
-    fix: Write a name that starts with a letter.
-S107@104..105 "_": `_` isn't a name: on its own it's the wildcard in patterns
-    fix: Write a name that starts with a letter.
-S107@116..118 "2b": `2b` isn't a name: a name can't start with a digit
-    fix: Write a name that starts with a letter.
-S107@143..145 "3d": `3d` isn't a name: a name can't start with a digit
-    fix: Write a name that starts with a letter.
-S107@169..171 "4c": `4c` isn't a name: a name can't start with a digit
-    fix: Write a name that starts with a letter.
-S107@191..193 "5e": `5e` isn't a name: a name can't start with a digit
-    fix: Write a name that starts with a letter.
+S107@14..15 "_"
+    found: _
+    why: TheWildcard
+S107@29..30 "_"
+    found: _
+    why: TheWildcard
+S107@53..54 "_"
+    found: _
+    why: TheWildcard
+S107@65..67 "1a"
+    found: 1a
+    why: StartsWithADigit
+S107@104..105 "_"
+    found: _
+    why: TheWildcard
+S107@116..118 "2b"
+    found: 2b
+    why: StartsWithADigit
+S107@143..145 "3d"
+    found: 3d
+    why: StartsWithADigit
+S107@169..171 "4c"
+    found: 4c
+    why: StartsWithADigit
+S107@191..193 "5e"
+    found: 5e
+    why: StartsWithADigit

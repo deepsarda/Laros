@@ -43,7 +43,8 @@ SOURCE_FILE@0..45
       R_BRACE@43..44 "}"
   NEWLINE@44..45 "\n"
 === DIAGNOSTICS ===
-S157@22..28 "import": `import` can't stand in a body: only a file's top level holds it
-    fix: Move it out of the body, to the file's top level.
-S156@31..37 "void g": Laros has no `void g(…)`
-    fix: Write a function, like function void g() { … }.
+S157@22..28 "import"
+    word: import
+S156@31..37 "void g"
+    word: void g(…)
+    fix: WriteOneLike(AFunction, function void g() { … })

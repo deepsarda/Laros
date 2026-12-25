@@ -311,25 +311,36 @@ SOURCE_FILE@0..376
       R_BRACE@374..375 "}"
   NEWLINE@375..376 "\n"
 === DIAGNOSTICS ===
-S104@19..32 "title: string": `title: string` is in TypeScript's order: in Laros the type comes first
-    fix: Write `string title`.
-S104@36..49 "note?: string": `note?: string` is in TypeScript's order: in Laros the type comes first
-    fix: Write `string? note`.
-S104@53..71 "tags: List<string>": `tags: List<string>` is in TypeScript's order: in Laros the type comes first
-    fix: Write `List<string> tags`.
-S104@75..95 "on: (number) => void": `on: (number) => void` is in TypeScript's order: in Laros the type comes first
-    fix: Write `(number) => void on`.
-S104@115..127 "size: number": `size: number` is in TypeScript's order: in Laros the type comes first
-    fix: Write `number size`.
-S104@153..165 "name: string": `name: string` is in TypeScript's order: in Laros the type comes first
-    fix: Write `string name`.
-S104@169..182 "more?: string": `more?: string` is in TypeScript's order: in Laros the type comes first
-    fix: Write `string? more`.
-S104@210..219 "x: number": `x: number` is in TypeScript's order: in Laros the type comes first
-    fix: Write `number x`.
-S104@227..237 "id: string": `id: string` is in TypeScript's order: in Laros the type comes first
-    fix: Write `string id`.
-S104@239..252 "count: number": `count: number` is in TypeScript's order: in Laros the type comes first
-    fix: Write `number count`.
-S104@267..280 "total: number": `total: number` is in TypeScript's order: in Laros the type comes first
-    fix: Write `number total`.
+S104@19..32 "title: string"
+    found: title: string
+    fix: WriteType(string title)
+S104@36..49 "note?: string"
+    found: note?: string
+    fix: WriteType(string? note)
+S104@53..71 "tags: List<string>"
+    found: tags: List<string>
+    fix: WriteType(List<string> tags)
+S104@75..95 "on: (number) => void"
+    found: on: (number) => void
+    fix: WriteType((number) => void on)
+S104@115..127 "size: number"
+    found: size: number
+    fix: WriteType(number size)
+S104@153..165 "name: string"
+    found: name: string
+    fix: WriteType(string name)
+S104@169..182 "more?: string"
+    found: more?: string
+    fix: WriteType(string? more)
+S104@210..219 "x: number"
+    found: x: number
+    fix: WriteType(number x)
+S104@227..237 "id: string"
+    found: id: string
+    fix: WriteType(string id)
+S104@239..252 "count: number"
+    found: count: number
+    fix: WriteType(number count)
+S104@267..280 "total: number"
+    found: total: number
+    fix: WriteType(number total)

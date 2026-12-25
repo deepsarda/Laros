@@ -56,7 +56,9 @@ SOURCE_FILE@0..55
       R_BRACE@53..54 "}"
   NEWLINE@54..55 "\n"
 === DIAGNOSTICS ===
-S103@9..10 "f": `f` has no return type
-    fix: Write it before the name, like `function Markup? f()`.
-S059@35..36 "?": `? :` is JavaScript's, and Laros has no such operator
-    fix: Write if (a) { <b>x</b> } else { null }.
+S103@9..10 "f"
+    name: f
+    what: ReturnType
+    fix: WriteItBeforeTheName(function Markup? f())
+S059@35..36 "?"
+    instead: if (a) { <b>x</b> } else { null }

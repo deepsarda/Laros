@@ -40,5 +40,7 @@ SOURCE_FILE@0..25
       NUMBER@23..24 "1"
   NEWLINE@24..25 "\n"
 === DIAGNOSTICS ===
-S020@6..6 "": expected `)`, found a line break
-    fix: Add `)` here.
+S020@6..6 ""
+    expected: Quoted())
+    found: ALineBreak
+    fix: AddHere(Quoted()))

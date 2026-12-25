@@ -169,11 +169,11 @@ SOURCE_FILE@0..259
     R_BRACE@257..258 "}"
   NEWLINE@258..259 "\n"
 === DIAGNOSTICS ===
-S188@38..42 "self": `self` isn't written as a parameter
-    fix: Leave it out: a method in an `impl` has `self` already. Anywhere else, write a type and a name, like `Todo todo`.
-S188@88..97 "&mut self": `&mut self` isn't written as a parameter
-    fix: Leave it out: a method in an `impl` has `self` already. Anywhere else, write a type and a name, like `Todo todo`.
-S188@168..181 "self: Version": `self: Version` isn't written as a parameter
-    fix: Leave it out: a method in an `impl` has `self` already. Anywhere else, write a type and a name, like `Todo todo`.
-S188@250..255 "&self": `&self` isn't written as a parameter
-    fix: Leave it out: a method in an `impl` has `self` already. Anywhere else, write a type and a name, like `Todo todo`.
+S188@38..42 "self"
+    found: self
+S188@88..97 "&mut self"
+    found: &mut self
+S188@168..181 "self: Version"
+    found: self: Version
+S188@250..255 "&self"
+    found: &self

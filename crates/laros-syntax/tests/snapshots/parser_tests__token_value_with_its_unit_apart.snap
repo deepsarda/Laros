@@ -37,5 +37,6 @@ SOURCE_FILE@0..40
     R_BRACE@38..39 "}"
   NEWLINE@39..40 "\n"
 === DIAGNOSTICS ===
-S119@22..26 "4 px": `4 px` isn't a token's value, which is a string, or a number with or without a CSS unit
-    fix: Write `4px`.
+S119@22..26 "4 px"
+    found: 4 px
+    right: 4px

@@ -194,12 +194,14 @@ SOURCE_FILE@0..224
     R_BRACE@222..223 "}"
   NEWLINE@223..224 "\n"
 === DIAGNOSTICS ===
-S173@63..64 "=": an assignment has no value of its own, so nothing can use it here
-    fix: Write () => { done = true }.
-S173@101..102 "=": an assignment has no value of its own, so nothing can use it here
-    fix: Write () => { open = true }.
-S020@151..151 "": expected `:`, found `}`
-    fix: Write `() => { save() }` instead.
-S173@190..191 "=": a field takes `:`, not `=`
-    fix: Write x: 1.
+S173.inside-a-value@63..64 "="
+    fix: WriteTheCode(() => { done = true })
+S173.inside-a-value@101..102 "="
+    fix: WriteTheCode(() => { open = true })
+S020@151..151 ""
+    expected: Quoted(:)
+    found: Quoted(})
+    fix: WriteInstead(() => { save() })
+S173.field@190..191 "="
+    fix: WriteAColon(x, 1)
     safe: ":"

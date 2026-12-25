@@ -35,5 +35,6 @@ SOURCE_FILE@0..26
       NUMBER@24..25 "2"
   NEWLINE@25..26 "\n"
 === DIAGNOSTICS ===
-S152@0..12 "Shop.Order[]": `Shop.Order[]` is how TypeScript writes this type
-    fix: Write `List<Shop.Order>`.
+S152@0..12 "Shop.Order[]"
+    found: Shop.Order[]
+    fix: WriteType(List<Shop.Order>)

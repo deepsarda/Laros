@@ -161,23 +161,23 @@ SOURCE_FILE@0..109
       NUMBER@107..108 "1"
   NEWLINE@108..109 "\n"
 === DIAGNOSTICS ===
-S173@6..7 "=": `=` gives a variable a value. It doesn't compare
-    fix: Write a == 1.
-S173@17..18 "=": `=` gives a variable a value. It doesn't compare
-    fix: Write b == 2.
-S173@34..35 "=": a named argument takes `:`, not `=`
-    fix: Write a: 1.
-S173@43..44 "=": a named argument takes `:`, not `=`
-    fix: Write b: 2.
-S173@61..62 "=": a field takes `:`, not `=`
-    fix: Write a: 1.
+S173.test@6..7 "="
+    fix: WriteAComparison(a, 1)
+S173.test@17..18 "="
+    fix: WriteAComparison(b, 2)
+S173.argument@34..35 "="
+    fix: WriteAColon(a, 1)
+S173.argument@43..44 "="
+    fix: WriteAColon(b, 2)
+S173.field@61..62 "="
+    fix: WriteAColon(a, 1)
     safe: ":"
-S173@70..71 "=": a field takes `:`, not `=`
-    fix: Write b: 2.
+S173.field@70..71 "="
+    fix: WriteAColon(b, 2)
     safe: ":"
-S173@86..87 "=": a map's entry takes `:`, not `=`
-    fix: Write "a": 1.
+S173.key@86..87 "="
+    fix: WriteAColon("a", 1)
     safe: ":"
-S173@97..98 "=": a map's entry takes `:`, not `=`
-    fix: Write "b": 2.
+S173.key@97..98 "="
+    fix: WriteAColon("b", 2)
     safe: ":"

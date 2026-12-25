@@ -15,5 +15,6 @@ SOURCE_FILE@0..13
       SLASH_GT@10..12 "/>"
   MARKUP_TEXT@12..13 "\n"
 === DIAGNOSTICS ===
-S121@1..9 "svg:rect": `svg:rect` can't name a tag: a tag's name is made of letters, digits, `_` and `-`
-    fix: Write one name, like <rect>.
+S121@1..9 "svg:rect"
+    name: svg:rect
+    fix: WriteOneName(rect)

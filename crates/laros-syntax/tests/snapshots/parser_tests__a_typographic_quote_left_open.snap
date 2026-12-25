@@ -26,5 +26,5 @@ SOURCE_FILE@0..17
       NUMBER@15..16 "1"
   NEWLINE@16..17 "\n"
 === DIAGNOSTICS ===
-S037@4..10 "“c d": `“` can't stand in code: it's a typographic quote, and strings use `"`
-    fix: Write "…", with straight quotes.
+S037@4..10 "“c d"
+    found: “

@@ -98,9 +98,12 @@ SOURCE_FILE@0..103
     R_BRACE@101..102 "}"
   NEWLINE@102..103 "\n"
 === DIAGNOSTICS ===
-S022@6..7 ")": this `)` closes nothing: no `(` is open here
-    fix: Remove it, or add the `(` it was meant to close.
-S022@36..37 ")": this `)` closes nothing: no `(` is open here
-    fix: Remove it, or add the `(` it was meant to close.
-S022@77..78 ")": this `)` closes nothing: no `(` is open here
-    fix: Remove it, or add the `(` it was meant to close.
+S022@6..7 ")"
+    close: )
+    open: (
+S022@36..37 ")"
+    close: )
+    open: (
+S022@77..78 ")"
+    close: )
+    open: (

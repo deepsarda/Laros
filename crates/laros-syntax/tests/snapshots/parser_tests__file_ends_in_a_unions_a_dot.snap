@@ -32,5 +32,7 @@ SOURCE_FILE@0..41
         NAME@34..40 "stripe"
         DOT@40..41 "."
 === DIAGNOSTICS ===
-S020@41..41 "": expected a type name, found end of file
-    fix: Add a type name here.
+S020@41..41 ""
+    expected: ATypeName
+    found: EndOfFile
+    fix: AddHere(ATypeName)

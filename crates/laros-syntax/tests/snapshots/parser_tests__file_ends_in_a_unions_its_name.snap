@@ -25,5 +25,7 @@ SOURCE_FILE@0..31
     NAME_DEF@27..31
       NAME@27..31 "Size"
 === DIAGNOSTICS ===
-S020@31..31 "": expected `=`, found end of file
-    fix: Add `=` here.
+S020@31..31 ""
+    expected: Quoted(=)
+    found: EndOfFile
+    fix: AddHere(Quoted(=))

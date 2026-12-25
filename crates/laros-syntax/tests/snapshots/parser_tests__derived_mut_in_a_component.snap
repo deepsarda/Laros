@@ -56,5 +56,6 @@ SOURCE_FILE@0..56
       R_BRACE@54..55 "}"
   NEWLINE@55..56 "\n"
 === DIAGNOSTICS ===
-S151@18..29 "derived mut": a value can't be declared with `derived mut`
-    fix: Write `derived number d`.
+S151@18..29 "derived mut"
+    word: derived mut
+    right: derived number d

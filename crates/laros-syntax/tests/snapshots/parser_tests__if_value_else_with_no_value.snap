@@ -27,5 +27,6 @@ SOURCE_FILE@0..17
       ELSE_BRANCH@13..17
         KW_ELSE@13..17 "else"
 === DIAGNOSTICS ===
-S065@17..17 "": a value is missing after `else`
-    fix: Write the value, or remove the `else`.
+S065@17..17 ""
+    sign: else
+    what: MissingValue

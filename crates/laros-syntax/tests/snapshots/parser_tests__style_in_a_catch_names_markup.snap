@@ -69,5 +69,5 @@ SOURCE_FILE@0..87
       R_BRACE@85..86 "}"
   NEWLINE@86..87 "\n"
 === DIAGNOSTICS ===
-S036@43..48 "style": style can only stand at the end of a component's, a page's or a layout's body, and this one is inside markup
-    fix: Move style { … } to the end of a component's, a page's or a layout's body.
+S036@43..48 "style"
+    where: Markup

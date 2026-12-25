@@ -76,5 +76,6 @@ SOURCE_FILE@0..81
       R_BRACE@79..80 "}"
   NEWLINE@80..81 "\n"
 === DIAGNOSTICS ===
-S149@66..69 "new": Laros has no `new`
-    fix: Call the class's name: Set(xs).
+S149@66..69 "new"
+    word: new
+    fix: CallTheClassName(Set(xs), )

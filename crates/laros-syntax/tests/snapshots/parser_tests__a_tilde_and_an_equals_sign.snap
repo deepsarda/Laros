@@ -34,5 +34,6 @@ SOURCE_FILE@0..15
         R_PAREN@13..14 ")"
   NEWLINE@14..15 "\n"
 === DIAGNOSTICS ===
-S149@6..8 "~=": Laros has no `~=`
-    fix: To compare, write `!=`. To change a value, write `=`.
+S149@6..8 "~="
+    word: ~=
+    fix: CompareOrAssign

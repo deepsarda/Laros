@@ -56,5 +56,6 @@ SOURCE_FILE@0..53
       R_BRACE@51..52 "}"
   NEWLINE@52..53 "\n"
 === DIAGNOSTICS ===
-S151@18..32 "string url mut": a value can't be declared with `string url mut`
-    fix: Write `url mut string q`.
+S151@18..32 "string url mut"
+    word: string url mut
+    right: url mut string q

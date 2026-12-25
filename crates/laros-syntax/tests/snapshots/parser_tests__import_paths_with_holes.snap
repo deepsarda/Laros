@@ -141,11 +141,15 @@ SOURCE_FILE@0..155
       R_BRACE@153..154 "}"
   NEWLINE@154..155 "\n"
 === DIAGNOSTICS ===
-S160@21..25 "@{x}": You can't insert a value into the path of an import, because Laros reads it before any of your code runs
-    fix: Write it out in full, for example: `"~/lib/words"`.
-S160@49..55 "@{\"b\"}": You can't insert a value into the path of an import, because Laros reads it before any of your code runs
-    fix: Write it out in full, for example: `"~/lib/words"`.
-S160@73..77 "@{e}": You can't insert a value into the path of an import, because Laros reads it before any of your code runs
-    fix: Write it out in full, for example: `"~/lib/words"`.
-S160@103..107 "@{h}": You can't insert a value into the path of an import, because Laros reads it before any of your code runs
-    fix: Write it out in full, for example: `"~/lib/words"`.
+S160@21..25 "@{x}"
+    what: AnImportsPath
+    in_full: APathInFull
+S160@49..55 "@{\"b\"}"
+    what: AnImportsPath
+    in_full: APathInFull
+S160@73..77 "@{e}"
+    what: AnImportsPath
+    in_full: APathInFull
+S160@103..107 "@{h}"
+    what: AnImportsPath
+    in_full: APathInFull

@@ -25,5 +25,5 @@ SOURCE_FILE@0..28
       GT@26..27 ">"
   MARKUP_TEXT@27..28 "\n"
 === DIAGNOSTICS ===
-S120@12..15 "/x/": an attribute's value goes in double quotes, or in @{ } when it's code
-    fix: Write `to="/x/"`.
+S120@12..15 "/x/"
+    right: to="/x/"

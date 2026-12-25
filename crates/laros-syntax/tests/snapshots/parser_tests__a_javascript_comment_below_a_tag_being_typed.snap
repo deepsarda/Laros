@@ -67,8 +67,10 @@ SOURCE_FILE@0..69
     R_BRACE@67..68 "}"
   NEWLINE@68..69 "\n"
 === DIAGNOSTICS ===
-S021@18..19 "<": this `<p` is never closed
-    fix: Close it with `>` or `/>`.
-S003@23..33 "/* note */": `/*` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike
-    fix: Put the text between <!-- and -->. `laros fix` does this.
+S021@18..19 "<"
+    open: <p
+    close: CloseStartTag
+S003@23..33 "/* note */"
+    sign: /*
+    fix: PutInCommentMarks
     safe: "<!-- note -->"

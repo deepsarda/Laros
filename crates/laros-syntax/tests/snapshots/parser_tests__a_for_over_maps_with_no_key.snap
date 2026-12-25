@@ -60,5 +60,5 @@ SOURCE_FILE@0..61
       GT@59..60 ">"
   MARKUP_TEXT@60..61 "\n"
 === DIAGNOSTICS ===
-S126@4..8 "@for": this @for shows a row per item, and it has no key
-    fix: Add one, like: @for (Map<string, number> m of maps; key …) { … }.
+S126@4..8 "@for"
+    example: @for (Map<string, number> m of maps; key …) { … }

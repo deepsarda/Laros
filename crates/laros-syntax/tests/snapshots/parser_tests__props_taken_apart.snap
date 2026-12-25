@@ -124,7 +124,9 @@ SOURCE_FILE@0..138
     R_BRACE@136..137 "}"
   NEWLINE@137..138 "\n"
 === DIAGNOSTICS ===
-S108@15..37 "{ title = \"x\", count }": `{ title = "x", count }` can't stand in for a parameter, which is a type and a name
-    fix: Write a parameter for each prop, like `component Card(string title = "x", string count)`.
-S108@86..93 "{ label": `{ label` can't stand in for a parameter, which is a type and a name
-    fix: Write a parameter for each prop, like `component Open(string label)`.
+S108@15..37 "{ title = \"x\", count }"
+    found: { title = "x", count }
+    fix: WriteAParameterForEach(component Card(string title = "x", string count))
+S108@86..93 "{ label"
+    found: { label
+    fix: WriteAParameterForEach(component Open(string label))

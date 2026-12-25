@@ -796,55 +796,107 @@ SOURCE_FILE@0..935
       NUMBER@933..934 "1"
   NEWLINE@934..935 "\n"
 === DIAGNOSTICS ===
-S153@0..18 "a: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value a` here.
-S153@32..50 "b: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value b` here.
-S153@69..87 "c: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value c` here.
-S153@96..118 "mut d: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `mut Value d` here.
-S153@146..164 "e: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value e` here.
-S153@175..193 "h: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value h` here.
-S153@201..219 "i: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value i` here.
-S153@228..250 "mut j: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `mut Value j` here.
-S153@264..282 "k: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value k` here.
-S153@306..324 "m: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value m` here.
-S153@340..358 "n: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value n` here.
-S153@382..400 "o: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value o` here.
-S153@406..432 "derived p: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `derived Value p` here.
-S153@441..466 "source q: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `source Value q` here.
-S153@475..503 "local mut r: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `local mut Value r` here.
-S153@512..538 "url mut s: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `url mut Value s` here.
-S153@551..569 "t: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value t` here.
-S153@578..596 "u: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value u` here.
-S153@615..633 "w: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value w` here.
-S153@676..694 "x: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value x` here.
-S153@722..740 "y: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value y` here.
-S153@754..772 "z: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value z` here.
-S153@803..822 "aa: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value aa` here.
-S153@832..851 "bb: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value bb` here.
-S153@859..878 "cc: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value cc` here.
-S153@894..913 "dd: string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: An environment variable holds text, so write one type that has a text form, like `string dd`.
+S153@0..18 "a: string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, Value a)
+S153@32..50 "b: string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, Value b)
+S153@69..87 "c: string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, Value c)
+S153@96..118 "mut d: string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, mut Value d)
+S153@146..164 "e: string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, Value e)
+S153@175..193 "h: string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, Value h)
+S153@201..219 "i: string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, Value i)
+S153@228..250 "mut j: string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, mut Value j)
+S153@264..282 "k: string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, Value k)
+S153@306..324 "m: string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, Value m)
+S153@340..358 "n: string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, Value n)
+S153@382..400 "o: string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, Value o)
+S153@406..432 "derived p: string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, derived Value p)
+S153@441..466 "source q: string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, source Value q)
+S153@475..503 "local mut r: string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, local mut Value r)
+S153@512..538 "url mut s: string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, url mut Value s)
+S153@551..569 "t: string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, Value t)
+S153@578..596 "u: string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, Value u)
+S153@615..633 "w: string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, Value w)
+S153@676..694 "x: string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, Value x)
+S153@722..740 "y: string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, Value y)
+S153@754..772 "z: string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, Value z)
+S153@803..822 "aa: string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, Value aa)
+S153@832..851 "bb: string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, Value bb)
+S153@859..878 "cc: string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, Value cc)
+S153@894..913 "dd: string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: WriteTypeWithTextForm(string dd)

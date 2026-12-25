@@ -400,35 +400,51 @@ SOURCE_FILE@0..442
         R_PAREN@440..441 ")"
   NEWLINE@441..442 "\n"
 === DIAGNOSTICS ===
-S149@4..7 "new": Laros has no `new`
-    fix: Use `time.now()` and the date types.
-S149@19..22 "new": Laros has no `new`
-    fix: Use `time.now()` and the date types.
-S149@32..35 "new": Laros has no `new`
-    fix: Use `time.now()` and the date types.
-S149@59..62 "new": Laros has no `new`
-    fix: Use `time.now()` and the date types.
-S149@85..88 "new": Laros has no `new`
-    fix: Use `time.now()` and the date types.
-S149@110..113 "new": Laros has no `new`
-    fix: Use `Result`, `?` and `panic`.
-S149@129..132 "new": Laros has no `new`
-    fix: Use `Url`.
-S149@156..159 "new": Laros has no `new`
-    fix: Use `Url`.
-S149@185..188 "new": Laros has no `new`
-    fix: Use `url.query` and `url.withQuery(…)`.
-S149@221..224 "new": Laros has no `new`
-    fix: Use `Bytes.from(text)`.
-S149@253..256 "new": Laros has no `new`
-    fix: Use `string.from(bytes)`.
-S149@285..288 "new": Laros has no `new`
-    fix: Use `number.parse(text)` and `math.…`.
-S149@303..306 "new": Laros has no `new`
-    fix: Use `format.…`.
-S149@345..348 "new": Laros has no `new`
-    fix: Use `format.…`.
-S149@379..382 "new": Laros has no `new`
-    fix: Use `text.compare(a, b)`.
-S149@417..420 "new": Laros has no `new`
-    fix: Use `text.graphemes(s)`.
+S149@4..7 "new"
+    word: new
+    fix: UseInstead(UseTime)
+S149@19..22 "new"
+    word: new
+    fix: UseInstead(UseTime)
+S149@32..35 "new"
+    word: new
+    fix: UseInstead(UseTime)
+S149@59..62 "new"
+    word: new
+    fix: UseInstead(UseTime)
+S149@85..88 "new"
+    word: new
+    fix: UseInstead(UseTime)
+S149@110..113 "new"
+    word: new
+    fix: UseInstead(UseResult)
+S149@129..132 "new"
+    word: new
+    fix: UseInstead(UseUrl)
+S149@156..159 "new"
+    word: new
+    fix: UseInstead(UseUrl)
+S149@185..188 "new"
+    word: new
+    fix: UseInstead(UseUrlQuery)
+S149@221..224 "new"
+    word: new
+    fix: UseInstead(UseBytesFrom)
+S149@253..256 "new"
+    word: new
+    fix: UseInstead(UseStringFrom)
+S149@285..288 "new"
+    word: new
+    fix: UseInstead(UseNumberAndMath)
+S149@303..306 "new"
+    word: new
+    fix: UseInstead(UseFormatMember)
+S149@345..348 "new"
+    word: new
+    fix: UseInstead(UseFormatMember)
+S149@379..382 "new"
+    word: new
+    fix: UseInstead(UseTextCompare)
+S149@417..420 "new"
+    word: new
+    fix: UseInstead(UseTextGraphemes)

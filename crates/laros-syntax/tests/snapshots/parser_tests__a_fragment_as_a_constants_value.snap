@@ -50,5 +50,4 @@ SOURCE_FILE@0..40
       NUMBER@38..39 "1"
   NEWLINE@39..40 "\n"
 === DIAGNOSTICS ===
-S124@11..13 "<>": a tag needs a name, and `<>` has none
-    fix: Remove it and its `</>`: markup holds any number of children side by side.
+S124@11..13 "<>"

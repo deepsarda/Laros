@@ -83,7 +83,8 @@ SOURCE_FILE@0..109
     R_BRACE@107..108 "}"
   NEWLINE@108..109 "\n"
 === DIAGNOSTICS ===
-S150@21..26 "owner": `owner` isn't a type, and a declaration starts with its type
-    fix: Write it like `UserId id`.
-S095@71..77 "number": `number` is a keyword of the language, so it can't be a name
-    fix: Choose another name.
+S150@21..26 "owner"
+    found: owner
+    example: UserId id
+S095@71..77 "number"
+    name: number

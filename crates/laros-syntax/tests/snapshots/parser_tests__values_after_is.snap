@@ -159,13 +159,18 @@ SOURCE_FILE@0..131
         NAME@125..130 "Admin"
   NEWLINE@130..131 "\n"
 === DIAGNOSTICS ===
-S149@6..13 "is null": Laros has no `is null`
-    fix: Write `x == null`.
-S149@20..31 "is not None": Laros has no `is not None`
-    fix: Write `x != null`.
-S149@45..53 "is not 3": Laros has no `is not 3`
-    fix: Write `p.q != 3`.
-S149@69..85 "is not Map<A, B>": Laros has no `is not Map<A, B>`
-    fix: Write `!(x is Map<A, B>)`.
-S149@99..115 "is not Circle(r)": Laros has no `is not Circle(r)`
-    fix: Write `!((x ?? 1) is Circle)`.
+S149@6..13 "is null"
+    word: is null
+    fix: CompareInstead(x, ==, null)
+S149@20..31 "is not None"
+    word: is not None
+    fix: CompareInstead(x, !=, null)
+S149@45..53 "is not 3"
+    word: is not 3
+    fix: CompareInstead(p.q, !=, 3)
+S149@69..85 "is not Map<A, B>"
+    word: is not Map<A, B>
+    fix: NegateTheTest(x, Map<A, B>)
+S149@99..115 "is not Circle(r)"
+    word: is not Circle(r)
+    fix: NegateTheTest((x ?? 1), Circle)

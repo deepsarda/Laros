@@ -23,5 +23,6 @@ SOURCE_FILE@0..15
     KW_BREAK@9..14 "break"
   NEWLINE@14..15 "\n"
 === DIAGNOSTICS ===
-S065@8..8 "": a value is missing after `??`
-    fix: Write the value, or remove the `??`.
+S065@8..8 ""
+    sign: ??
+    what: MissingValue

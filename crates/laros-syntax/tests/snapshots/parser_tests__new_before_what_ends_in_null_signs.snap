@@ -433,37 +433,54 @@ SOURCE_FILE@0..368
       NUMBER@366..367 "1"
   NEWLINE@367..368 "\n"
 === DIAGNOSTICS ===
-S149@4..7 "new": Laros has no `new`
-    fix: Write `Todo { title: "b" }.f()` instead.
-S149@37..40 "new": Laros has no `new`
-    fix: Write `Todo { title: "c" }.g` instead.
-S149@68..71 "new": Laros has no `new`
-    fix: Write `Todo { title: "d" }[0]` instead.
-S149@101..104 "new": Laros has no `new`
-    fix: Write `Todo { title: "e" }.f(1)` instead.
-S149@136..139 "new": Laros has no `new`
-    fix: Call the class's name: Foo(1).f().
-S149@156..159 "new": Laros has no `new`
-    fix: Call the class's name: Foo(2).f().
-S149@176..179 "new": Laros has no `new`
-    fix: Write `Todo { title: "g" }?.x` instead.
-S149@207..210 "new": Laros has no `new`
-    fix: Write `Todo { … }.g` instead.
-S149@232..233 "!": Laros has no `Todo { title: "h" }!`
-    fix: Give it a name and test that, or write `Todo { … }.orBug("…")`.
-S149@240..243 "new": Laros has no `new`
-    fix: Write `Todo { … }[0]` instead.
-S149@265..267 "?.": Laros has no `?.[`
-    fix: Give it a name first, like `value`, test that, and write `value[0]`.
-S149@275..278 "new": Laros has no `new`
-    fix: Write `Todo { … }.f(1)` instead.
-S149@302..304 "?.": Laros has no `?.(`
-    fix: Give it a name first, like `value`, test that, and write `value(1)`.
-S149@312..315 "new": Laros has no `new`
-    fix: Call the class's name: Foo( 3).f().
-S149@325..326 "!": Laros has no `Foo( 3)!`
-    fix: Give it a name and test that, or write `Foo( … ).orBug("…")`.
-S149@335..338 "new": Laros has no `new`
-    fix: Call the class's name: Foo< string>(4).f().
-S149@360..361 "!": Laros has no `Foo< string>(4).f()!`
-    fix: Give it a name and test that, or write `….orBug("…")`.
+S149@4..7 "new"
+    word: new
+    fix: WriteInstead(Todo { title: "b" }.f())
+S149@37..40 "new"
+    word: new
+    fix: WriteInstead(Todo { title: "c" }.g)
+S149@68..71 "new"
+    word: new
+    fix: WriteInstead(Todo { title: "d" }[0])
+S149@101..104 "new"
+    word: new
+    fix: WriteInstead(Todo { title: "e" }.f(1))
+S149@136..139 "new"
+    word: new
+    fix: CallTheClassName(Foo(1).f(), )
+S149@156..159 "new"
+    word: new
+    fix: CallTheClassName(Foo(2), .f())
+S149@176..179 "new"
+    word: new
+    fix: WriteInstead(Todo { title: "g" }?.x)
+S149@207..210 "new"
+    word: new
+    fix: WriteInstead(Todo { … }.g)
+S149@232..233 "!"
+    word: Todo { title: "h" }!
+    fix: NameAndTestOrBug(Todo { … })
+S149@240..243 "new"
+    word: new
+    fix: WriteInstead(Todo { … }[0])
+S149@265..267 "?."
+    word: ?.[
+    fix: NameAndTestAndWrite([0])
+S149@275..278 "new"
+    word: new
+    fix: WriteInstead(Todo { … }.f(1))
+S149@302..304 "?."
+    word: ?.(
+    fix: NameAndTestAndWrite((1))
+S149@312..315 "new"
+    word: new
+    fix: CallTheClassName(Foo( 3), .f())
+S149@325..326 "!"
+    word: Foo( 3)!
+    fix: NameAndTestOrBug(Foo( … ))
+S149@335..338 "new"
+    word: new
+    fix: CallTheClassName(Foo< string>(4).f(), )
+S149@360..361 "!"
+    word: Foo< string>(4).f()!
+    fix: NameAndTestOrBug(…)

@@ -175,13 +175,19 @@ SOURCE_FILE@0..150
         R_PAREN@148..149 ")"
   NEWLINE@149..150 "\n"
 === DIAGNOSTICS ===
-S159@0..17 "for todo in todos": Laros has no `for todo in todos`
-    fix: Write `for (Todo todo of todos) { … }` instead.
-S159@30..49 "for (todo in todos)": Laros has no `for (todo in todos)`
-    fix: Write `for (Todo todo of todos) { … }` instead.
-S159@62..88 "for _, todo := range todos": Laros has no `for _, todo := range todos`
-    fix: Write `for (Todo todo of todos) { … }` instead.
-S159@103..117 "for i in 0..=n": Laros has no `for i in 0..=n`
-    fix: Write `for (number i of List.range(0, n + 1)) { … }` instead.
-S020@131..136 "n < 3": expected `(`, found `n`
-    fix: Write `while (n < 3) { … }` instead.
+S159@0..17 "for todo in todos"
+    word: for todo in todos
+    fix: WriteInstead(for (Todo todo of todos) { … })
+S159@30..49 "for (todo in todos)"
+    word: for (todo in todos)
+    fix: WriteInstead(for (Todo todo of todos) { … })
+S159@62..88 "for _, todo := range todos"
+    word: for _, todo := range todos
+    fix: WriteInstead(for (Todo todo of todos) { … })
+S159@103..117 "for i in 0..=n"
+    word: for i in 0..=n
+    fix: WriteInstead(for (number i of List.range(0, n + 1)) { … })
+S020@131..136 "n < 3"
+    expected: Quoted(()
+    found: Quoted(n)
+    fix: WriteInstead(while (n < 3) { … })

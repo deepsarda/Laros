@@ -34,5 +34,6 @@ SOURCE_FILE@0..20
       NUMBER@18..19 "2"
   NEWLINE@19..20 "\n"
 === DIAGNOSTICS ===
-S067@11..13 "1m": `1m` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
-    fix: Put `1m` on a line of its own, or write `;` before it.
+S067@11..13 "1m"
+    word: 1m
+    what: AnotherStatement

@@ -24,5 +24,7 @@ SOURCE_FILE@0..26
     R_BRACE@24..25 "}"
   NEWLINE@25..26 "\n"
 === DIAGNOSTICS ===
-S020@18..19 "+": expected a function signature, found `+`
-    fix: Remove `+`, or write a function signature in its place.
+S020@18..19 "+"
+    expected: AFunctionSignature
+    found: Quoted(+)
+    fix: RemoveOrWriteInItsPlace(Quoted(+), AFunctionSignature)

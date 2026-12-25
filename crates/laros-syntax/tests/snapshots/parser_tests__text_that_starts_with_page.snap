@@ -46,5 +46,6 @@ SOURCE_FILE@0..48
       R_BRACE@46..47 "}"
   NEWLINE@47..48 "\n"
 === DIAGNOSTICS ===
-S024@18..33 "page title here": `page title here` is text in the wrong place: a body's top level is code
-    fix: Put it inside a tag, like <p>page title here</p>, or write it as a string: "page title here".
+S024@18..33 "page title here"
+    text: page title here
+    fix: PutInATagOrAString(page title here, page title here)

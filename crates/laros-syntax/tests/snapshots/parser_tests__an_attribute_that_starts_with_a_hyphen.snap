@@ -47,5 +47,5 @@ SOURCE_FILE@0..32
       GT@30..31 ">"
   MARKUP_TEXT@31..32 "\n"
 === DIAGNOSTICS ===
-S078@3..9 "-b=\"x\"": `-b="x"` can't stand among a tag's attributes
-    fix: Remove it, or write an attribute: name="text" or name=@{value}.
+S078@3..9 "-b=\"x\""
+    found: -b="x"

@@ -103,9 +103,8 @@ SOURCE_FILE@0..109
       R_BRACE@107..108 "}"
   NEWLINE@108..109 "\n"
 === DIAGNOSTICS ===
-S007@18..19 "\"": this string isn't closed before the end of its line
-    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
-S160@47..50 "@{d": You can't insert a value into the path of an import, because Laros reads it before any of your code runs
-    fix: Write it out in full, for example: `"~/lib/words"`.
-S007@56..57 "\"": this string isn't closed before the end of its line
-    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S007@18..19 "\""
+S160@47..50 "@{d"
+    what: AnImportsPath
+    in_full: APathInFull
+S007@56..57 "\""

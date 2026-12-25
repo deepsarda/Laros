@@ -111,5 +111,8 @@ SOURCE_FILE@0..111
           GT@109..110 ">"
   NEWLINE@110..111 "\n"
 === DIAGNOSTICS ===
-S018@54..56 "||": `??` and `||` can't be mixed without parentheses: a ?? b || c could mean two things
-    fix: Write a ?? (b || c), or (a ?? b) || c.
+S018@54..56 "||"
+    sign: ||
+    code: a ?? b || c
+    left: a ?? (b || c)
+    right: (a ?? b) || c

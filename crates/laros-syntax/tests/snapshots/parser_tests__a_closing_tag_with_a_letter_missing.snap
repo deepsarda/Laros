@@ -30,5 +30,6 @@ SOURCE_FILE@0..27
       GT@25..26 ">"
   MARKUP_TEXT@26..27 "\n"
 === DIAGNOSTICS ===
-S122@12..18 "</spn>": </spn> doesn't match the <span> it closes
-    fix: Write </span>.
+S122@12..18 "</spn>"
+    name: spn
+    open: span

@@ -55,5 +55,6 @@ SOURCE_FILE@0..45
       R_BRACE@43..44 "}"
   NEWLINE@44..45 "\n"
 === DIAGNOSTICS ===
-S073@24..25 "b": `b` isn't a type: at the start of a statement, `Hello <` opens type arguments, never a comparison
-    fix: Write the comparison where its value is used: after `=`, in a condition, or as an argument.
+S073@24..25 "b"
+    found: b
+    name: Hello

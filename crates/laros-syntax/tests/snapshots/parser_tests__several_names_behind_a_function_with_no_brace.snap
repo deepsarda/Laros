@@ -49,5 +49,7 @@ SOURCE_FILE@0..47
     R_BRACE@45..46 "}"
   NEWLINE@46..47 "\n"
 === DIAGNOSTICS ===
-S103@9..10 "f": `f` has no return type
-    fix: Write it before the name, like `function void f()`.
+S103@9..10 "f"
+    name: f
+    what: ReturnType
+    fix: WriteItBeforeTheName(function void f())

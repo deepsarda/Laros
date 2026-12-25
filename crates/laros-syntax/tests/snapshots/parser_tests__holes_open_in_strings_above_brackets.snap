@@ -189,15 +189,21 @@ SOURCE_FILE@0..203
       R_PAREN@201..202 ")"
   NEWLINE@202..203 "\n"
 === DIAGNOSTICS ===
-S021@12..14 "@{": this `@{` is never closed
-    fix: Close it with `}` where its code ends.
-S021@45..47 "@{": this `@{` is never closed
-    fix: Close it with `}` where its code ends.
-S021@77..79 "@{": this `@{` is never closed
-    fix: Close it with `}` where its code ends.
-S021@119..121 "@{": this `@{` is never closed
-    fix: Close it with `}` where its code ends.
-S021@154..156 "@{": this `@{` is never closed
-    fix: Close it with `}` where its code ends.
-S021@186..188 "@{": this `@{` is never closed
-    fix: Close it with `}` where its code ends.
+S021@12..14 "@{"
+    open: @{
+    close: CloseHole
+S021@45..47 "@{"
+    open: @{
+    close: CloseHole
+S021@77..79 "@{"
+    open: @{
+    close: CloseHole
+S021@119..121 "@{"
+    open: @{
+    close: CloseHole
+S021@154..156 "@{"
+    open: @{
+    close: CloseHole
+S021@186..188 "@{"
+    open: @{
+    close: CloseHole

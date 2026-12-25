@@ -29,5 +29,8 @@ SOURCE_FILE@0..12
       NUMBER@10..11 "3"
   NEWLINE@11..12 "\n"
 === DIAGNOSTICS ===
-S144@4..5 "}": `(` closes with `)`, and this is `}`
-    fix: Write `)` here, or the `{` that this `}` closes.
+S144@4..5 "}"
+    open: (
+    right: )
+    wrong: }
+    other: {

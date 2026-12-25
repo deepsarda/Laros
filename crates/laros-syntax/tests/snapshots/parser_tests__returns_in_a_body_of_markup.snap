@@ -165,14 +165,18 @@ SOURCE_FILE@0..210
       R_BRACE@208..209 "}"
   NEWLINE@209..210 "\n"
 === DIAGNOSTICS ===
-S180@60..66 "return": a component's body has no `return`: its markup stands in it
-    fix: To show nothing in some case, put the markup in an if: if (…) { <p>…</p> }.
-S180@76..82 "return": a component's body has no `return`: its markup stands in it
-    fix: Remove `return`.
+S180@60..66 "return"
+    whose: AComponent
+    fix: PutTheMarkupInAnIf
+S180@76..82 "return"
+    whose: AComponent
+    fix: RemoveIt(return)
     safe: ""
-S180@126..132 "return": a page's body has no `return`: its markup stands in it
-    fix: Remove `return`.
+S180@126..132 "return"
+    whose: APage
+    fix: RemoveIt(return)
     safe: ""
-S180@176..182 "return": a layout's body has no `return`: its markup stands in it
-    fix: Remove `return`.
+S180@176..182 "return"
+    whose: ALayout
+    fix: RemoveIt(return)
     safe: ""

@@ -147,13 +147,18 @@ SOURCE_FILE@0..168
       KW_NULL@163..167 "null"
   NEWLINE@167..168 "\n"
 === DIAGNOSTICS ===
-S105@6..8 "??": `string??` has a `?` too many: a type takes one
-    fix: Write `string?`.
-S105@35..38 "???": `number???` has a `?` too many: a type takes one
-    fix: Write `number?`.
-S105@64..66 "??": `List<string>??` has a `?` too many: a type takes one
-    fix: Write `List<string>?`.
-S105@76..78 "??": `User??` has a `?` too many: a type takes one
-    fix: Write `User?`.
-S105@95..97 "??": `string??` has a `?` too many: a type takes one
-    fix: Write `string?`.
+S105@6..8 "??"
+    found: string??
+    right: string
+S105@35..38 "???"
+    found: number???
+    right: number
+S105@64..66 "??"
+    found: List<string>??
+    right: List<string>
+S105@76..78 "??"
+    found: User??
+    right: User
+S105@95..97 "??"
+    found: string??
+    right: string

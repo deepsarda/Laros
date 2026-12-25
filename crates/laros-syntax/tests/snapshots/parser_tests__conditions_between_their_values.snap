@@ -192,9 +192,12 @@ SOURCE_FILE@0..194
     R_BRACE@192..193 "}"
   NEWLINE@193..194 "\n"
 === DIAGNOSTICS ===
-S159@41..43 "if": Laros has no `a if b else c`
-    fix: Write `if (n == 1) "a" else "b"` instead.
-S159@104..106 "if": Laros has no `a if b else c`
-    fix: Write `if (n == 1) "a" else "b"` instead.
-S159@146..148 "if": Laros has no `a if b else c`
-    fix: Write `if (n > 1) 1 else 2` instead.
+S159@41..43 "if"
+    word: a if b else c
+    fix: WriteInstead(if (n == 1) "a" else "b")
+S159@104..106 "if"
+    word: a if b else c
+    fix: WriteInstead(if (n == 1) "a" else "b")
+S159@146..148 "if"
+    word: a if b else c
+    fix: WriteInstead(if (n > 1) 1 else 2)

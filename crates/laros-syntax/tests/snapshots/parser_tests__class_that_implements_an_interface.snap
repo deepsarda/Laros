@@ -35,5 +35,6 @@ SOURCE_FILE@0..35
       NUMBER@33..34 "2"
   NEWLINE@34..35 "\n"
 === DIAGNOSTICS ===
-S156@0..5 "class": Laros has no `class`
-    fix: Write a record, like record X { … } for its data, and impl X { … } for its methods.
+S156@0..5 "class"
+    word: class
+    fix: WriteOneLike(ARecord, record X { … } for its data, and impl X { … } for its methods)

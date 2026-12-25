@@ -33,5 +33,5 @@ SOURCE_FILE@0..35
       NUMBER@33..34 "2"
   NEWLINE@34..35 "\n"
 === DIAGNOSTICS ===
-S157@0..6 "expose": `expose` can't stand in a body: only a file's top level holds it
-    fix: Move it out of the body, to the file's top level.
+S157@0..6 "expose"
+    word: expose

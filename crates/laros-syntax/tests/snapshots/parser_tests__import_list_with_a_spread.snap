@@ -31,5 +31,7 @@ SOURCE_FILE@0..28
       STRING_CLOSE@26..27 "\""
   NEWLINE@27..28 "\n"
 === DIAGNOSTICS ===
-S020@9..12 "...": expected an imported name, found `...`
-    fix: Add an imported name here.
+S020@9..12 "..."
+    expected: AnImportedName
+    found: Quoted(...)
+    fix: AddHere(AnImportedName)

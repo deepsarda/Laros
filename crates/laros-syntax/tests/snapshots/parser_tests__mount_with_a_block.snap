@@ -33,5 +33,6 @@ SOURCE_FILE@0..20
       NUMBER@18..19 "2"
   NEWLINE@19..20 "\n"
 === DIAGNOSTICS ===
-S159@0..5 "mount": Laros has no `mount { … }`
-    fix: Write `effect { … }` instead.
+S159@0..5 "mount"
+    word: mount { … }
+    fix: WriteInstead(effect { … })

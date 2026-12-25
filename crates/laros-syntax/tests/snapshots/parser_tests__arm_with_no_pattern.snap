@@ -35,5 +35,7 @@ SOURCE_FILE@0..23
         R_PAREN@21..22 ")"
   NEWLINE@22..23 "\n"
 === DIAGNOSTICS ===
-S020@12..14 "=>": expected a pattern, found `=>`
-    fix: Add a pattern here.
+S020@12..14 "=>"
+    expected: APattern
+    found: Quoted(=>)
+    fix: AddHere(APattern)

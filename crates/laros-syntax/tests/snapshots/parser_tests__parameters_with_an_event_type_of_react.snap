@@ -109,7 +109,9 @@ SOURCE_FILE@0..145
     R_BRACE@143..144 "}"
   NEWLINE@144..145 "\n"
 === DIAGNOSTICS ===
-S104@22..60 "e: React.MouseEvent<HTMLButtonElement>": `e: React.MouseEvent<HTMLButtonElement>` is in TypeScript's order: in Laros the type comes first
-    fix: Write `dom.MouseEvent e`.
-S104@94..112 "e: React.FormEvent": `e: React.FormEvent` is in TypeScript's order: in Laros the type comes first
-    fix: Write `dom.SubmitEvent e`.
+S104@22..60 "e: React.MouseEvent<HTMLButtonElement>"
+    found: e: React.MouseEvent<HTMLButtonElement>
+    fix: WriteType(dom.MouseEvent e)
+S104@94..112 "e: React.FormEvent"
+    found: e: React.FormEvent
+    fix: WriteType(dom.SubmitEvent e)

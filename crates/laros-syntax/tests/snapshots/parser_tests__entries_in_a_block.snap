@@ -113,9 +113,9 @@ SOURCE_FILE@0..73
         R_PAREN@71..72 ")"
   NEWLINE@72..73 "\n"
 === DIAGNOSTICS ===
-S077@16..19 ": 1": `: 1` can't start a statement
-    fix: Remove it, or complete the statement it belongs to.
-S077@41..44 ": 2": `: 2` can't start a statement
-    fix: Remove it, or complete the statement it belongs to.
-S077@62..65 ": 3": `: 3` can't start a statement
-    fix: Remove it, or complete the statement it belongs to.
+S077@16..19 ": 1"
+    found: : 1
+S077@41..44 ": 2"
+    found: : 2
+S077@62..65 ": 3"
+    found: : 3

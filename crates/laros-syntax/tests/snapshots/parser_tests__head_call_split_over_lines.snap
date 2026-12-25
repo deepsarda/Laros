@@ -48,7 +48,7 @@ SOURCE_FILE@0..43
       R_BRACE@41..42 "}"
   NEWLINE@42..43 "\n"
 === DIAGNOSTICS ===
-S097@24..28 "meta": `meta` can't stand in head, which holds fields and meta(…) and link(…) lines
-    fix: Write a field, like title: …, or a meta(…) or link(…) line.
-S097@33..36 "(x)": `(x)` can't stand in head, which holds fields and meta(…) and link(…) lines
-    fix: Write a field, like title: …, or a meta(…) or link(…) line.
+S097@24..28 "meta"
+    found: meta
+S097@33..36 "(x)"
+    found: (x)

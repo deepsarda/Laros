@@ -136,10 +136,12 @@ SOURCE_FILE@0..87
         R_PAREN@85..86 ")"
   NEWLINE@86..87 "\n"
 === DIAGNOSTICS ===
-S046@12..14 "@{": this `@{` isn't closed on its line
-    fix: Put the expression on one line, or compute it into a constant first.
-S065@30..30 "": a value is missing after `=`
-    fix: Write the value, or remove the `=`.
-S003@75..82 "/* i */": `/*` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike
-    fix: Put the text between <!-- and -->. `laros fix` does this.
+S046@12..14 "@{"
+    sign: @{
+S065@30..30 ""
+    sign: =
+    what: MissingValue
+S003@75..82 "/* i */"
+    sign: /*
+    fix: PutInCommentMarks
     safe: "<!-- i -->"

@@ -144,19 +144,27 @@ SOURCE_FILE@0..88
       NUMBER@86..87 "2"
   NEWLINE@87..88 "\n"
 === DIAGNOSTICS ===
-S149@5..6 "!": Laros has no `a!`
-    fix: Test it first, like `if (a != null)`, or write `a.orBug("…")`.
-S149@17..18 "!": Laros has no `b!`
-    fix: Test it first, like `if (b != null)`, or write `b.orBug("…")`.
-S149@25..26 "!": Laros has no `c!`
-    fix: Test it first, like `if (c != null)`, or write `c.orBug("…")`.
-S149@32..33 "!": Laros has no `d!`
-    fix: Test it first, like `if (d != null)`, or write `d.orBug("…")`.
-S149@42..44 "!!": Laros has no `e!!`
-    fix: Test it first, like `if (e != null)`, or write `e.orBug("…")`.
-S149@50..51 "!": Laros has no `h!`
-    fix: Test it first, like `if (h != null)`, or write `h.orBug("…")`.
-S149@65..66 "!": Laros has no `k.l!`
-    fix: Test it first, like `if (k.l != null)`, or write `k.l.orBug("…")`.
-S149@76..77 "!": Laros has no `m!`
-    fix: Test it first, like `if (m != null)`, or write `m.orBug("…")`.
+S149@5..6 "!"
+    word: a!
+    fix: TestForNullOrBug(a)
+S149@17..18 "!"
+    word: b!
+    fix: TestForNullOrBug(b)
+S149@25..26 "!"
+    word: c!
+    fix: TestForNullOrBug(c)
+S149@32..33 "!"
+    word: d!
+    fix: TestForNullOrBug(d)
+S149@42..44 "!!"
+    word: e!!
+    fix: TestForNullOrBug(e)
+S149@50..51 "!"
+    word: h!
+    fix: TestForNullOrBug(h)
+S149@65..66 "!"
+    word: k.l!
+    fix: TestForNullOrBug(k.l)
+S149@76..77 "!"
+    word: m!
+    fix: TestForNullOrBug(m)

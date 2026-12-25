@@ -45,5 +45,4 @@ SOURCE_FILE@0..38
       R_BRACE@36..37 "}"
   NEWLINE@37..38 "\n"
 === DIAGNOSTICS ===
-S131@29..31 "</": this closing tag has no name, and there's nothing here for it to close
-    fix: Remove it.
+S131@29..31 "</"

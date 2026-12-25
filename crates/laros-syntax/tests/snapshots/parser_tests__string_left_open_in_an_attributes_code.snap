@@ -69,5 +69,4 @@ SOURCE_FILE@0..66
       R_BRACE@64..65 "}"
   NEWLINE@65..66 "\n"
 === DIAGNOSTICS ===
-S007@40..41 "\"": this string isn't closed before the end of its line
-    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S007@40..41 "\""

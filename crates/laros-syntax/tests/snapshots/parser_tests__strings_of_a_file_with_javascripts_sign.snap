@@ -101,9 +101,12 @@ SOURCE_FILE@0..97
       R_BRACE@95..96 "}"
   NEWLINE@96..97 "\n"
 === DIAGNOSTICS ===
-S160@21..25 "${b}": You can't insert a value into the path of an import, because Laros reads it before any of your code runs
-    fix: Write it out in full, for example: `"~/lib/words"`.
-S160@43..47 "${e}": You can't insert a value into the name of an export, because Laros reads it before any of your code runs
-    fix: Write it out in full, for example: `"$t"`.
-S160@73..77 "${g}": You can't insert a value into the name of a test, because Laros reads it before any of your code runs
-    fix: Write it out in full, for example: `test "adds two numbers"`.
+S160@21..25 "${b}"
+    what: AnImportsPath
+    in_full: APathInFull
+S160@43..47 "${e}"
+    what: AnExportedName
+    in_full: AnExportedNameInFull
+S160@73..77 "${g}"
+    what: ATestsName
+    in_full: ATestsNameInFull

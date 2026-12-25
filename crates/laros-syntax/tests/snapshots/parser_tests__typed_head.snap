@@ -39,5 +39,6 @@ SOURCE_FILE@0..28
         PATH_EXPR@24..28
           NAME@24..28 "head"
 === DIAGNOSTICS ===
-S021@9..10 "{": this `{` is never closed
-    fix: Close it with `}` where its block ends.
+S021@9..10 "{"
+    open: {
+    close: CloseBlock

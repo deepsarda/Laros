@@ -70,5 +70,5 @@ SOURCE_FILE@0..73
       NUMBER@71..72 "1"
   NEWLINE@72..73 "\n"
 === DIAGNOSTICS ===
-S100@26..27 "f": `f` has no body
-    fix: Write its body after its header, between `{` and `}`.
+S100@26..27 "f"
+    name: f

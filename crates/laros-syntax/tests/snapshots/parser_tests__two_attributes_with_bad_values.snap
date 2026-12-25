@@ -27,8 +27,8 @@ SOURCE_FILE@0..30
       GT@28..29 ">"
   MARKUP_TEXT@29..30 "\n"
 === DIAGNOSTICS ===
-S120@9..14 "a.png": an attribute's value goes in double quotes, or in @{ } when it's code
-    fix: Write `src="a.png"`.
-S120@21..28 "'A cat'": an attribute's value goes in double quotes, or in @{ } when it's code
-    fix: Write `alt="A cat"`.
+S120@9..14 "a.png"
+    right: src="a.png"
+S120@21..28 "'A cat'"
+    right: alt="A cat"
     safe: "\"A cat\""

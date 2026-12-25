@@ -111,5 +111,5 @@ SOURCE_FILE@0..126
       R_BRACE@124..125 "}"
   NEWLINE@125..126 "\n"
 === DIAGNOSTICS ===
-S097@42..47 "title": `title` can't stand in head, which holds fields and meta(…) and link(…) lines
-    fix: Write a field, like title: …, or a meta(…) or link(…) line.
+S097@42..47 "title"
+    found: title

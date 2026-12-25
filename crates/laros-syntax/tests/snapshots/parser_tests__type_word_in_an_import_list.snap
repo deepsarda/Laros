@@ -102,9 +102,12 @@ SOURCE_FILE@0..108
     R_BRACE@106..107 "}"
   NEWLINE@107..108 "\n"
 === DIAGNOSTICS ===
-S156@9..13 "type": Laros has no `type`
-    fix: Write the name alone, like { A }.
-S156@22..26 "type": Laros has no `type`
-    fix: Write the name alone, like { C }.
-S156@65..69 "type": Laros has no `type`
-    fix: Write the name alone, like { E }.
+S156@9..13 "type"
+    word: type
+    fix: WriteOneLike(TheNameAlone, { A })
+S156@22..26 "type"
+    word: type
+    fix: WriteOneLike(TheNameAlone, { C })
+S156@65..69 "type"
+    word: type
+    fix: WriteOneLike(TheNameAlone, { E })

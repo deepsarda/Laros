@@ -90,11 +90,12 @@ SOURCE_FILE@0..80
       NUMBER@78..79 "1"
   NEWLINE@79..80 "\n"
 === DIAGNOSTICS ===
-S149@6..16 "instanceof": Laros has no `instanceof`
-    fix: Write `is` instead.
+S149@6..16 "instanceof"
+    word: instanceof
+    fix: WriteInstead(is)
     safe: "is"
-S149@42..52 "instanceof": Laros has no `instanceof`
-    fix: Write `is` instead.
+S149@42..52 "instanceof"
+    word: instanceof
+    fix: WriteInstead(is)
     safe: "is"
-S170@62..63 "c": a pattern can't follow `is`
-    fix: To look inside a case, use `match`. To compare with a whole value, use `==`.
+S170@62..63 "c"

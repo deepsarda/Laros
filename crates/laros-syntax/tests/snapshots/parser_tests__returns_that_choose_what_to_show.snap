@@ -219,9 +219,12 @@ SOURCE_FILE@0..222
       R_BRACE@220..221 "}"
   NEWLINE@221..222 "\n"
 === DIAGNOSTICS ===
-S180@40..46 "return": a component's body has no `return`: its markup stands in it
-    fix: Write if (!a) { <p>x</p> }.
-S180@85..91 "return": a page's body has no `return`: its markup stands in it
-    fix: Write if (a) { <p>x</p> } else if (n == 1) { <p>y</p> } else { <b>z</b> }.
-S180@183..189 "return": a layout's body has no `return`: its markup stands in it
-    fix: Write if (a) { <p>x</p> } else { <b>y</b> }.
+S180@40..46 "return"
+    whose: AComponent
+    fix: WriteTheIf(if (!a) { <p>x</p> })
+S180@85..91 "return"
+    whose: APage
+    fix: WriteTheIf(if (a) { <p>x</p> } else if (n == 1) { <p>y</p> } else { <b>z</b> })
+S180@183..189 "return"
+    whose: ALayout
+    fix: WriteTheIf(if (a) { <p>x</p> } else { <b>y</b> })

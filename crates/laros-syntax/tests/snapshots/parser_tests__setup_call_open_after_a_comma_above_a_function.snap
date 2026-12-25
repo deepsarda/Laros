@@ -41,5 +41,6 @@ SOURCE_FILE@0..36
       R_BRACE@34..35 "}"
   NEWLINE@35..36 "\n"
 === DIAGNOSTICS ===
-S021@8..9 "(": this `(` is never closed
-    fix: Close it with `)`.
+S021@8..9 "("
+    open: (
+    close: Quoted())

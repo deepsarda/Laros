@@ -23,5 +23,6 @@ SOURCE_FILE@0..63
       DURATION_LIT@60..62 "1m"
   NEWLINE@62..63 "\n"
 === DIAGNOSTICS ===
-S141@9..55 "0xFFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF": `0xFFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF` isn't a decimal number, and a rate counts in one
-    fix: Write the rate as `… per 1m`.
+S141@9..55 "0xFFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF"
+    what: ARateCountsInDecimal(0xFFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF)
+    fix: WriteTheRate(…, 1m)

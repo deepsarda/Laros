@@ -159,13 +159,18 @@ SOURCE_FILE@0..243
       NUMBER@241..242 "1"
   NEWLINE@242..243 "\n"
 === DIAGNOSTICS ===
-S156@0..7 "private": Laros has no `private`
-    fix: Write the declaration without it, like function string label().
-S156@47..60 "public static": Laros has no `public static`
-    fix: Write the declaration without it, like newtype Id.
-S156@80..88 "internal": Laros has no `internal`
-    fix: Write the declaration without it, like component Card.
-S156@126..133 "private": Laros has no `private`
-    fix: Write the declaration without it, like function void save().
-S156@166..192 "private static final async": Laros has no `private static final async`
-    fix: Write the declaration without it, like store Saved.
+S156@0..7 "private"
+    word: private
+    fix: WriteOneLike(TheDeclarationWithoutIt, function string label())
+S156@47..60 "public static"
+    word: public static
+    fix: WriteOneLike(TheDeclarationWithoutIt, newtype Id)
+S156@80..88 "internal"
+    word: internal
+    fix: WriteOneLike(TheDeclarationWithoutIt, component Card)
+S156@126..133 "private"
+    word: private
+    fix: WriteOneLike(TheDeclarationWithoutIt, function void save())
+S156@166..192 "private static final async"
+    word: private static final async
+    fix: WriteOneLike(TheDeclarationWithoutIt, store Saved)

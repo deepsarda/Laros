@@ -96,11 +96,19 @@ SOURCE_FILE@0..105
     R_BRACE@103..104 "}"
   NEWLINE@104..105 "\n"
 === DIAGNOSTICS ===
-S020@9..10 ",": expected an imported name, found `,`
-    fix: Remove `,`, or write an imported name in its place.
-S020@40..41 ",": expected a parameter, found `,`
-    fix: Remove `,`, or write a parameter in its place.
-S020@72..73 ",": expected a type parameter, found `,`
-    fix: Remove `,`, or write a type parameter in its place.
-S020@92..93 ",": expected a field, found `,`
-    fix: Remove `,`, or write a field in its place.
+S020@9..10 ","
+    expected: AnImportedName
+    found: Quoted(,)
+    fix: RemoveOrWriteInItsPlace(Quoted(,), AnImportedName)
+S020@40..41 ","
+    expected: AParameter
+    found: Quoted(,)
+    fix: RemoveOrWriteInItsPlace(Quoted(,), AParameter)
+S020@72..73 ","
+    expected: ATypeParameter
+    found: Quoted(,)
+    fix: RemoveOrWriteInItsPlace(Quoted(,), ATypeParameter)
+S020@92..93 ","
+    expected: AField
+    found: Quoted(,)
+    fix: RemoveOrWriteInItsPlace(Quoted(,), AField)

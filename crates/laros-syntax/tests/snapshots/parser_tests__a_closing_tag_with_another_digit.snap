@@ -32,5 +32,6 @@ SOURCE_FILE@0..20
       GT@18..19 ">"
   MARKUP_TEXT@19..20 "\n"
 === DIAGNOSTICS ===
-S122@5..10 "</h2>": </h2> doesn't match the <h1> it closes
-    fix: Write </h1>.
+S122@5..10 "</h2>"
+    name: h2
+    open: h1

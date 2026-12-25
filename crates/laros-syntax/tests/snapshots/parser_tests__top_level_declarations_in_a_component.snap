@@ -115,9 +115,9 @@ SOURCE_FILE@0..155
       R_BRACE@153..154 "}"
   NEWLINE@154..155 "\n"
 === DIAGNOSTICS ===
-S157@18..24 "record": `record` can't stand in a body: only a file's top level holds it
-    fix: Move it out of the body, to the file's top level.
-S157@50..56 "cookie": `cookie` can't stand in a body: only a file's top level holds it
-    fix: Move it out of the body, to the file's top level.
-S157@101..106 "union": `union` can't stand in a body: only a file's top level holds it
-    fix: Move it out of the body, to the file's top level.
+S157@18..24 "record"
+    word: record
+S157@50..56 "cookie"
+    word: cookie
+S157@101..106 "union"
+    word: union

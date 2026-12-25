@@ -27,5 +27,5 @@ SOURCE_FILE@0..31
       GT@29..30 ">"
   MARKUP_TEXT@30..31 "\n"
 === DIAGNOSTICS ===
-S129@21..29 "disabled": `disabled` is on this tag already
-    fix: Keep one of them.
+S129@21..29 "disabled"
+    name: disabled

@@ -121,11 +121,16 @@ SOURCE_FILE@0..127
     R_BRACE@125..126 "}"
   NEWLINE@126..127 "\n"
 === DIAGNOSTICS ===
-S032@31..32 "a": `a` has no starting value
-    fix: Give it one, like number a = 0.
-S032@41..42 "b": `b` has no starting value
-    fix: Give it one, like Todo? b = null.
-S024@46..57 "Hello there": `Hello there` is text in the wrong place: a body's top level is code
-    fix: Put it inside a tag, like <p>Hello there</p>, or write it as a string: "Hello there".
-S085@78..79 "c": `c` has no starting value
-    fix: Give it one: write `= value` after `c`.
+S032@31..32 "a"
+    declaration: a
+    start: number a
+    value: 0
+S032@41..42 "b"
+    declaration: b
+    start: Todo? b
+    value: null
+S024@46..57 "Hello there"
+    text: Hello there
+    fix: PutInATagOrAString(Hello there, Hello there)
+S085@78..79 "c"
+    name: c

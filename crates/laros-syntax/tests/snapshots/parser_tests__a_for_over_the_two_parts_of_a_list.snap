@@ -75,5 +75,6 @@ SOURCE_FILE@0..74
       GT@72..73 ">"
   MARKUP_TEXT@73..74 "\n"
 === DIAGNOSTICS ===
-S159@4..21 "@for ([name, age]": Laros has no `@for ([name, age] of …)`
-    fix: Write `@for (MapEntry<string, number> e of ages.entries; key e.key) { … }`, and read `e.key` and `e.value` in the block.
+S159@4..21 "@for ([name, age]"
+    word: @for ([name, age] of …)
+    fix: ReadEntryInTheBlock(@for (MapEntry<string, number> e of ages.entries; key e.key) { … })

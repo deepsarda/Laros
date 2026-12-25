@@ -138,9 +138,13 @@ SOURCE_FILE@0..167
     R_BRACE@165..166 "}"
   NEWLINE@166..167 "\n"
 === DIAGNOSTICS ===
-S108@15..46 "{ title }: Array<{ a: string }>": `{ title }: Array<{ a: string }>` can't stand in for a parameter, which is a type and a name
-    fix: Write a parameter for each prop, like `component Card(… title)`, with its type from `Array`.
-S108@81..112 "{ title }: Array<{ a: string }>": `{ title }: Array<{ a: string }>` can't stand in for a parameter, which is a type and a name
-    fix: Write a parameter for each prop, like `component Row(… title)`, with its type from `Array`.
-S020@124..124 "": expected `)`, found `{`
-    fix: Add `)` here.
+S108@15..46 "{ title }: Array<{ a: string }>"
+    found: { title }: Array<{ a: string }>
+    fix: WriteAParameterForEachWithTypesFrom(component Card(… title), Array)
+S108@81..112 "{ title }: Array<{ a: string }>"
+    found: { title }: Array<{ a: string }>
+    fix: WriteAParameterForEachWithTypesFrom(component Row(… title), Array)
+S020@124..124 ""
+    expected: Quoted())
+    found: Quoted({)
+    fix: AddHere(Quoted()))

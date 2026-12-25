@@ -87,9 +87,14 @@ SOURCE_FILE@0..77
         R_PAREN@75..76 ")"
   NEWLINE@76..77 "\n"
 === DIAGNOSTICS ===
-S020@8..8 "": expected `)`, found `{`
-    fix: Add `)` here.
-S020@41..41 "": expected `)`, found `{`
-    fix: Add `)` here.
-S022@63..64 ")": this `)` closes nothing: no `(` is open here
-    fix: Remove it, or add the `(` it was meant to close.
+S020@8..8 ""
+    expected: Quoted())
+    found: Quoted({)
+    fix: AddHere(Quoted()))
+S020@41..41 ""
+    expected: Quoted())
+    found: Quoted({)
+    fix: AddHere(Quoted()))
+S022@63..64 ")"
+    close: )
+    open: (

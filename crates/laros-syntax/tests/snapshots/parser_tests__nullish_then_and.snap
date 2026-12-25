@@ -28,5 +28,8 @@ SOURCE_FILE@0..16
           NAME@14..15 "z"
   NEWLINE@15..16 "\n"
 === DIAGNOSTICS ===
-S018@11..13 "&&": `??` and `&&` can't be mixed without parentheses: x ?? y && z could mean two things
-    fix: Write x ?? (y && z), or (x ?? y) && z.
+S018@11..13 "&&"
+    sign: &&
+    code: x ?? y && z
+    left: x ?? (y && z)
+    right: (x ?? y) && z

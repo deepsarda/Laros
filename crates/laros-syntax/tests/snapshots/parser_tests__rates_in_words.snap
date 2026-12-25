@@ -222,27 +222,35 @@ SOURCE_FILE@0..272
       R_BRACE@270..271 "}"
   NEWLINE@271..272 "\n"
 === DIAGNOSTICS ===
-S141@11..23 "5 per minute": `5 per minute` isn't a rate: a duration follows its `per`
-    fix: Write `5 per 1m`.
+S141@11..23 "5 per minute"
+    what: NoRateWithoutDuration(5 per minute)
+    fix: WriteTheWholeRate(5 per 1m)
     safe: "5 per 1m"
-S141@44..52 "10 per m": `10 per m` isn't a rate: a duration follows its `per`
-    fix: Write `10 per 1m`.
+S141@44..52 "10 per m"
+    what: NoRateWithoutDuration(10 per m)
+    fix: WriteTheWholeRate(10 per 1m)
     safe: "10 per 1m"
-S141@92..103 "5 per hours": `5 per hours` isn't a rate: a duration follows its `per`
-    fix: Write `5 per 1h`.
+S141@92..103 "5 per hours"
+    what: NoRateWithoutDuration(5 per hours)
+    fix: WriteTheWholeRate(5 per 1h)
     safe: "5 per 1h"
-S141@109..125 "5 per 10 minutes": `5 per 10 minutes` isn't a rate: a duration follows its `per`
-    fix: Write `5 per 10m`.
+S141@109..125 "5 per 10 minutes"
+    what: NoRateWithoutDuration(5 per 10 minutes)
+    fix: WriteTheWholeRate(5 per 10m)
     safe: "5 per 10m"
-S141@142..153 "7 per 1 day": `7 per 1 day` isn't a rate: a duration follows its `per`
-    fix: Write `7 per 1d`.
+S141@142..153 "7 per 1 day"
+    what: NoRateWithoutDuration(7 per 1 day)
+    fix: WriteTheWholeRate(7 per 1d)
     safe: "7 per 1d"
-S141@166..178 "2 per second": `2 per second` isn't a rate: a duration follows its `per`
-    fix: Write `2 per 1s`.
+S141@166..178 "2 per second"
+    what: NoRateWithoutDuration(2 per second)
+    fix: WriteTheWholeRate(2 per 1s)
     safe: "2 per 1s"
-S141@219..229 "3 per hour": `3 per hour` isn't a rate: a duration follows its `per`
-    fix: Write `3 per 1h`.
+S141@219..229 "3 per hour"
+    what: NoRateWithoutDuration(3 per hour)
+    fix: WriteTheWholeRate(3 per 1h)
     safe: "3 per 1h"
-S141@251..264 "4 per 2 hours": `4 per 2 hours` isn't a rate: a duration follows its `per`
-    fix: Write `4 per 2h`.
+S141@251..264 "4 per 2 hours"
+    what: NoRateWithoutDuration(4 per 2 hours)
+    fix: WriteTheWholeRate(4 per 2h)
     safe: "4 per 2h"

@@ -49,5 +49,5 @@ SOURCE_FILE@0..41
       R_BRACE@39..40 "}"
   NEWLINE@40..41 "\n"
 === DIAGNOSTICS ===
-S068@26..30 "...a": `...` isn't valid Laros code
-    fix: Write out what it stands for.
+S068@26..30 "...a"
+    fix: SpreadElsewhere(a)

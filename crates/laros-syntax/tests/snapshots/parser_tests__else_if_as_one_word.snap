@@ -155,7 +155,9 @@ SOURCE_FILE@0..117
       GT@115..116 ">"
   MARKUP_TEXT@116..117 "\n"
 === DIAGNOSTICS ===
-S159@23..29 "elseif": Laros has no `elseif`
-    fix: Write `else if (n > 1 && !b) { … }` instead.
-S159@59..63 "elif": Laros has no `elif`
-    fix: Write `else if (t.done) { … }` instead.
+S159@23..29 "elseif"
+    word: elseif
+    fix: WriteInstead(else if (n > 1 && !b) { … })
+S159@59..63 "elif"
+    word: elif
+    fix: WriteInstead(else if (t.done) { … })

@@ -32,5 +32,6 @@ SOURCE_FILE@0..23
         R_PAREN@21..22 ")"
   NEWLINE@22..23 "\n"
 === DIAGNOSTICS ===
-S067@13..18 "price": `price` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
-    fix: Put `price` on a line of its own, or write `;` before it.
+S067@13..18 "price"
+    word: price
+    what: AnotherStatement

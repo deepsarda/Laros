@@ -117,11 +117,15 @@ SOURCE_FILE@0..156
     R_BRACE@154..155 "}"
   NEWLINE@155..156 "\n"
 === DIAGNOSTICS ===
-S156@0..11 "import type": Laros has no `import type`
-    fix: Write `import` alone, like import { A, B as Bee } from "…".
-S156@39..50 "import type": Laros has no `import type`
-    fix: Write `import` alone, like import Chart from "…".
-S156@73..84 "import type": Laros has no `import type`
-    fix: Write `import` alone, like import * as d3 from "…".
-S156@103..116 "import typeof": Laros has no `import typeof`
-    fix: Write `import` alone, like import Maps from "…".
+S156@0..11 "import type"
+    word: import type
+    fix: WriteOneLike(ImportAlone, import { A, B as Bee } from "…")
+S156@39..50 "import type"
+    word: import type
+    fix: WriteOneLike(ImportAlone, import Chart from "…")
+S156@73..84 "import type"
+    word: import type
+    fix: WriteOneLike(ImportAlone, import * as d3 from "…")
+S156@103..116 "import typeof"
+    word: import typeof
+    fix: WriteOneLike(ImportAlone, import Maps from "…")

@@ -56,5 +56,5 @@ SOURCE_FILE@0..58
       R_BRACE@56..57 "}"
   NEWLINE@57..58 "\n"
 === DIAGNOSTICS ===
-S033@21..25 "head": head can only stand at the top of a page's or a layout's body, and this one is inside a component
-    fix: Move head { … } to the top of a page's or a layout's body.
+S033@21..25 "head"
+    where: AComponent

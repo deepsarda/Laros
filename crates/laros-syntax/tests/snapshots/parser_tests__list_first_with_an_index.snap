@@ -52,5 +52,7 @@ SOURCE_FILE@0..34
         R_PAREN@32..33 ")"
   NEWLINE@33..34 "\n"
 === DIAGNOSTICS ===
-S020@4..17 "names as n, i": expected `(`, found `names`
-    fix: Write `for (number i of List.range(0, names.length)) { … }`, and read each item in the block, like `names[i]`.
+S020@4..17 "names as n, i"
+    expected: Quoted(()
+    found: Quoted(names)
+    fix: ReadItemsByIndex(for (number i of List.range(0, names.length)) { … }, names[i])

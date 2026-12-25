@@ -41,5 +41,5 @@ SOURCE_FILE@0..26
         R_PAREN@24..25 ")"
   NEWLINE@25..26 "\n"
 === DIAGNOSTICS ===
-S077@4..11 "cleanup": `cleanup` can't start a statement
-    fix: Remove it, or complete the statement it belongs to.
+S077@4..11 "cleanup"
+    found: cleanup

@@ -149,13 +149,21 @@ SOURCE_FILE@0..182
     R_BRACE@180..181 "}"
   NEWLINE@181..182 "\n"
 === DIAGNOSTICS ===
-S156@0..13 "private const": Laros has no `private const`
-    fix: Write a function, like function number f() { … }.
-S156@26..39 "private const": Laros has no `private const`
-    fix: Read each field on its own, like `string a = c.a`.
-S179@53..85 "private function Card({ title })": `Card` is a component, written as in React
-    fix: Write `component Card(string title) { … }`, with its markup in the body and no `return`.
-S150@106..113 "private": `private` isn't a type, and a declaration starts with its type
-    fix: Write it like `number n`.
-S156@126..132 "public": Laros has no `public`
-    fix: Write a record, like record Point { number x; number y }.
+S156@0..13 "private const"
+    word: private const
+    fix: WriteOneLike(AFunction, function number f() { … })
+S156@26..39 "private const"
+    word: private const
+    fix: ReadEachFieldOnItsOwn(string a = c.a)
+S179@53..85 "private function Card({ title })"
+    name: Card
+    kind: AComponent
+    right: component Card(string title)
+    moved:
+    rest:
+S150@106..113 "private"
+    found: private
+    example: number n
+S156@126..132 "public"
+    word: public
+    fix: WriteOneLike(ARecord, record Point { number x; number y })

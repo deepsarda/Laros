@@ -33,5 +33,5 @@ SOURCE_FILE@0..14
         R_PAREN@12..13 ")"
   NEWLINE@13..14 "\n"
 === DIAGNOSTICS ===
-S154@2..5 "[0]": `[0]` can't be assigned to
-    fix: Assign to a variable, or to a field or an item of one, like `todos[0].done = true`.
+S154@2..5 "[0]"
+    found: [0]

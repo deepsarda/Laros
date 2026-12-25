@@ -191,21 +191,39 @@ SOURCE_FILE@0..115
       R_BRACKET@113..114 "]"
   NEWLINE@114..115 "\n"
 === DIAGNOSTICS ===
-S020@4..5 ",": expected an argument, found `,`
-    fix: Remove `,`, or write an argument in its place.
-S020@13..14 ",": expected an argument, found `,`
-    fix: Remove `,`, or write an argument in its place.
-S020@23..24 ",": expected an argument, found `,`
-    fix: Remove `,`, or write an argument in its place.
-S020@38..39 ",": expected a list item, found `,`
-    fix: Remove `,`, or write a list item in its place.
-S020@50..51 ",": expected a list item, found `,`
-    fix: Remove `,`, or write a list item in its place.
-S020@65..66 ",": expected a parameter, found `,`
-    fix: Remove `,`, or write a parameter in its place.
-S020@93..94 ",": expected an argument, found `,`
-    fix: Remove `,`, or write an argument in its place.
-S020@104..105 ",": expected an argument, found `,`
-    fix: Remove `,`, or write an argument in its place.
-S020@112..113 ",": expected a list item, found `,`
-    fix: Remove `,`, or write a list item in its place.
+S020@4..5 ","
+    expected: AnArgument
+    found: Quoted(,)
+    fix: RemoveOrWriteInItsPlace(Quoted(,), AnArgument)
+S020@13..14 ","
+    expected: AnArgument
+    found: Quoted(,)
+    fix: RemoveOrWriteInItsPlace(Quoted(,), AnArgument)
+S020@23..24 ","
+    expected: AnArgument
+    found: Quoted(,)
+    fix: RemoveOrWriteInItsPlace(Quoted(,), AnArgument)
+S020@38..39 ","
+    expected: AListItem
+    found: Quoted(,)
+    fix: RemoveOrWriteInItsPlace(Quoted(,), AListItem)
+S020@50..51 ","
+    expected: AListItem
+    found: Quoted(,)
+    fix: RemoveOrWriteInItsPlace(Quoted(,), AListItem)
+S020@65..66 ","
+    expected: AParameter
+    found: Quoted(,)
+    fix: RemoveOrWriteInItsPlace(Quoted(,), AParameter)
+S020@93..94 ","
+    expected: AnArgument
+    found: Quoted(,)
+    fix: RemoveOrWriteInItsPlace(Quoted(,), AnArgument)
+S020@104..105 ","
+    expected: AnArgument
+    found: Quoted(,)
+    fix: RemoveOrWriteInItsPlace(Quoted(,), AnArgument)
+S020@112..113 ","
+    expected: AListItem
+    found: Quoted(,)
+    fix: RemoveOrWriteInItsPlace(Quoted(,), AListItem)

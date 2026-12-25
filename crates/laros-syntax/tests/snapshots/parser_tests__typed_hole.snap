@@ -39,5 +39,5 @@ SOURCE_FILE@0..33
           NAME@31..32 "b"
       STRING_TEXT@32..33 " "
 === DIAGNOSTICS ===
-S046@29..31 "@{": this `@{` isn't closed on its line
-    fix: Put the expression on one line, or compute it into a constant first.
+S046@29..31 "@{"
+    sign: @{

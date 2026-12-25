@@ -50,5 +50,7 @@ SOURCE_FILE@0..56
     R_BRACE@54..55 "}"
   NEWLINE@55..56 "\n"
 === DIAGNOSTICS ===
-S153@0..33 "newtype N = () => string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `newtype N(() => Value)` here.
+S153@0..33 "newtype N = () => string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, newtype N(() => Value))

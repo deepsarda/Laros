@@ -39,5 +39,6 @@ SOURCE_FILE@0..23
       GT@21..22 ">"
   MARKUP_TEXT@22..23 "\n"
 === DIAGNOSTICS ===
-S021@7..8 "(": this `(` is never closed
-    fix: Close it with `)`.
+S021@7..8 "("
+    open: (
+    close: Quoted())

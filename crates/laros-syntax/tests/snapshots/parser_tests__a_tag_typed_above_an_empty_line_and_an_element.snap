@@ -40,5 +40,6 @@ SOURCE_FILE@0..31
       GT@29..30 ">"
   MARKUP_TEXT@30..31 "\n"
 === DIAGNOSTICS ===
-S021@8..9 "<": this `<sp` is never closed
-    fix: Close it with `>` or `/>`.
+S021@8..9 "<"
+    open: <sp
+    close: CloseStartTag

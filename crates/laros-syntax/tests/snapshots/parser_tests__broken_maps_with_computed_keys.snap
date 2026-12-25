@@ -122,9 +122,14 @@ SOURCE_FILE@0..77
         R_PAREN@75..76 ")"
   NEWLINE@76..77 "\n"
 === DIAGNOSTICS ===
-S020@16..16 "": expected `,` or `}`, found `;`
-    fix: Add `,` or `}` here.
-S020@44..44 "": expected `,` or `}`, found `c`
-    fix: Add `,` or `}` here.
-S065@69..69 "": a value is missing after `:`
-    fix: Write the value, or remove the `:`.
+S020@16..16 ""
+    expected: EitherQuoted(,, })
+    found: Quoted(;)
+    fix: AddHere(EitherQuoted(,, }))
+S020@44..44 ""
+    expected: EitherQuoted(,, })
+    found: Quoted(c)
+    fix: AddHere(EitherQuoted(,, }))
+S065@69..69 ""
+    sign: :
+    what: MissingValue

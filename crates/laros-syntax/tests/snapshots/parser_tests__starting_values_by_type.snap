@@ -110,13 +110,21 @@ SOURCE_FILE@0..147
       R_BRACE@145..146 "}"
   NEWLINE@146..147 "\n"
 === DIAGNOSTICS ===
-S032@29..34 "title": `title` has no starting value
-    fix: Give it one, like mut string title = "".
-S032@49..53 "done": `done` has no starting value
-    fix: Give it one, like mut boolean done = false.
-S032@73..76 "ids": `ids` has no starting value
-    fix: Give it one, like mut List<number> ids = [].
-S085@89..94 "price": `price` has no starting value
-    fix: Give it one: write `= value` after `price`.
-S032@109..113 "note": `note` has no starting value
-    fix: Give it one, like mut string? note = null.
+S032@29..34 "title"
+    declaration: title
+    start: mut string title
+    value: ""
+S032@49..53 "done"
+    declaration: done
+    start: mut boolean done
+    value: false
+S032@73..76 "ids"
+    declaration: ids
+    start: mut List<number> ids
+    value: []
+S085@89..94 "price"
+    name: price
+S032@109..113 "note"
+    declaration: note
+    start: mut string? note
+    value: null

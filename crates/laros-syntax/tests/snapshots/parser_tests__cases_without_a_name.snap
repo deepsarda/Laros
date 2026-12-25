@@ -82,9 +82,13 @@ SOURCE_FILE@0..81
       R_BRACE@79..80 "}"
   NEWLINE@80..81 "\n"
 === DIAGNOSTICS ===
-S095@31..33 "if": `if` is a keyword of the language, so it can't be a name
-    fix: Choose another name.
-S020@47..47 "": expected a name, found `=>`
-    fix: Add a name here.
-S020@61..61 "": expected a name, found `(`
-    fix: Add a name here.
+S095@31..33 "if"
+    name: if
+S020@47..47 ""
+    expected: AName
+    found: Quoted(=>)
+    fix: AddHere(AName)
+S020@61..61 ""
+    expected: AName
+    found: Quoted(()
+    fix: AddHere(AName)

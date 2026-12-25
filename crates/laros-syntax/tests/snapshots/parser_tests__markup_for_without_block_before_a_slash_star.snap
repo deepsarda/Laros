@@ -62,5 +62,7 @@ SOURCE_FILE@0..63
       R_BRACE@61..62 "}"
   NEWLINE@62..63 "\n"
 === DIAGNOSTICS ===
-S020@52..54 "/*": expected `{`, found `/*`
-    fix: Add `{` here.
+S020@52..54 "/*"
+    expected: Quoted({)
+    found: Quoted(/*)
+    fix: AddHere(Quoted({))

@@ -9,5 +9,6 @@ SOURCE_FILE@0..1
   ERROR@0..1
     R_BRACE@0..1 "}"
 === DIAGNOSTICS ===
-S022@0..1 "}": this `}` closes nothing: no `{` is open here
-    fix: Remove it, or add the `{` it was meant to close.
+S022@0..1 "}"
+    close: }
+    open: {

@@ -65,5 +65,7 @@ SOURCE_FILE@0..67
       R_BRACE@65..66 "}"
   NEWLINE@66..67 "\n"
 === DIAGNOSTICS ===
-S032@49..53 "flag": `flag` has no starting value
-    fix: Give it one, like url mut boolean flag = false.
+S032@49..53 "flag"
+    declaration: flag
+    start: url mut boolean flag
+    value: false

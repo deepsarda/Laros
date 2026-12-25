@@ -72,7 +72,7 @@ SOURCE_FILE@0..73
       NUMBER@71..72 "1"
   NEWLINE@72..73 "\n"
 === DIAGNOSTICS ===
-S046@14..16 "@{": this `@{` isn't closed on its line
-    fix: Put the expression on one line, or compute it into a constant first.
-S046@47..49 "@{": this `@{` isn't closed on its line
-    fix: Put the expression on one line, or compute it into a constant first.
+S046@14..16 "@{"
+    sign: @{
+S046@47..49 "@{"
+    sign: @{

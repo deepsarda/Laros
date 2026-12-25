@@ -39,9 +39,9 @@ SOURCE_FILE@0..32
         NAME@30..31 "g"
   NEWLINE@31..32 "\n"
 === DIAGNOSTICS ===
-S037@2..11 "“c d”": `“` can't stand in code: it's a typographic quote, and strings use `"`
-    fix: Write "…", with straight quotes.
+S037@2..11 "“c d”"
+    found: “
     safe: "\"c d\""
-S037@20..27 "‘e’": `‘` can't stand in code: it's a typographic quote, and strings use `"`
-    fix: Write "…", with straight quotes.
+S037@20..27 "‘e’"
+    found: ‘
     safe: "\"e\""

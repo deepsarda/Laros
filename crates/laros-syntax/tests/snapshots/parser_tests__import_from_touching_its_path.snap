@@ -79,11 +79,15 @@ SOURCE_FILE@0..91
     R_BRACE@89..90 "}"
   NEWLINE@90..91 "\n"
 === DIAGNOSTICS ===
-S020@13..22 "from\"./a\"": expected `from`, found `from"./a"`
-    fix: Put a space after `from`: a name that touches a string tags it.
-S095@30..32 "if": `if` is a keyword of the language, so it can't be a name
-    fix: Choose another name.
-S095@54..56 "if": `if` is a keyword of the language, so it can't be a name
-    fix: Choose another name.
-S020@59..68 "from\"./c\"": expected `from`, found `from"./c"`
-    fix: Put a space after `from`: a name that touches a string tags it.
+S020@13..22 "from\"./a\""
+    expected: Quoted(from)
+    found: Quoted(from"./a")
+    fix: SpaceBeforeString(from)
+S095@30..32 "if"
+    name: if
+S095@54..56 "if"
+    name: if
+S020@59..68 "from\"./c\""
+    expected: Quoted(from)
+    found: Quoted(from"./c")
+    fix: SpaceBeforeString(from)

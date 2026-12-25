@@ -233,18 +233,27 @@ SOURCE_FILE@0..242
       R_BRACE@240..241 "}"
   NEWLINE@241..242 "\n"
 === DIAGNOSTICS ===
-S022@28..29 ")": this `)` closes nothing: no `(` is open here
-    fix: Remove it, or add the `(` it was meant to close.
-S014@54..57 "===": `===` is JavaScript's. Laros's `==` always compares values
-    fix: Write a == b.
+S022@28..29 ")"
+    close: )
+    open: (
+S014@54..57 "==="
+    sign: ===
+    ours: ==
+    fix: a == b
     safe: "=="
-S055@68..70 "++": `++` is JavaScript's, and Laros has no increment
-    fix: Write x += 1.
-S065@111..111 "": a value is missing after `=`
-    fix: Write the value, or remove the `=`.
-S083@121..123 "<b": <b> is never closed: </li> closes the <li> around it first
-    fix: Close it before the </li>: <li><b>x</b></li>.
-S061@138..143 "</ul>": </ul> closes nothing: no <ul> is open here
-    fix: Remove it, or add the <ul> it was meant to close.
-S021@193..194 "{": this `{` is never closed
-    fix: Close it with `}` where its block ends.
+S055@68..70 "++"
+    sign: ++
+    what: Increment
+    fix: WriteTheCode(x += 1)
+S065@111..111 ""
+    sign: =
+    what: MissingValue
+S083@121..123 "<b"
+    name: b
+    outer: li
+    before: <li><b>x
+S061@138..143 "</ul>"
+    name: ul
+S021@193..194 "{"
+    open: {
+    close: CloseBlock

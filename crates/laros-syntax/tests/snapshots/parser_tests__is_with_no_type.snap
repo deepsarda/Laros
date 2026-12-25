@@ -159,15 +159,21 @@ SOURCE_FILE@0..115
       NAME@113..114 "x"
   NEWLINE@114..115 "\n"
 === DIAGNOSTICS ===
-S065@8..8 "": a type is missing after `is`
-    fix: Write the type, or remove the `is`.
-S065@28..28 "": a type is missing after `is`
-    fix: Write the type, or remove the `is`.
-S065@51..51 "": a type is missing after `is`
-    fix: Write the type, or remove the `is`.
-S065@65..65 "": a type is missing after `is`
-    fix: Write the type, or remove the `is`.
-S065@89..89 "": a type is missing after `is`
-    fix: Write the type, or remove the `is`.
-S065@104..104 "": a type is missing after `is`
-    fix: Write the type, or remove the `is`.
+S065@8..8 ""
+    sign: is
+    what: MissingType
+S065@28..28 ""
+    sign: is
+    what: MissingType
+S065@51..51 ""
+    sign: is
+    what: MissingType
+S065@65..65 ""
+    sign: is
+    what: MissingType
+S065@89..89 ""
+    sign: is
+    what: MissingType
+S065@104..104 ""
+    sign: is
+    what: MissingType

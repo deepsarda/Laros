@@ -26,5 +26,7 @@ SOURCE_FILE@0..14
       GT@12..13 ">"
   MARKUP_TEXT@13..14 "\n"
 === DIAGNOSTICS ===
-S083@4..7 "<BR": <BR> is never closed: </p> closes the <p> around it first
-    fix: Close it before the </p>: <p>a<BR>b</BR></p>.
+S083@4..7 "<BR"
+    name: BR
+    outer: p
+    before: <p>a<BR>b

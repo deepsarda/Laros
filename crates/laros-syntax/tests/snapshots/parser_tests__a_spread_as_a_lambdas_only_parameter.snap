@@ -58,5 +58,5 @@ SOURCE_FILE@0..54
       R_BRACE@52..53 "}"
   NEWLINE@53..54 "\n"
 === DIAGNOSTICS ===
-S068@27..34 "...args": `...` isn't valid Laros code
-    fix: Take a list instead, like: List<string> args
+S068@27..34 "...args"
+    fix: TakeAList(List<string> args)

@@ -71,7 +71,8 @@ SOURCE_FILE@0..48
       NUMBER@46..47 "2"
   NEWLINE@47..48 "\n"
 === DIAGNOSTICS ===
-S022@25..26 ")": this `)` closes nothing: no `(` is open here
-    fix: Remove it, or add the `(` it was meant to close.
-S071@29..30 ",": a comma can't stand between `match` arms: arms are items on lines
-    fix: Remove the `,` and put the next arm on a line of its own, or write `;` in its place.
+S022@25..26 ")"
+    close: )
+    open: (
+S071@29..30 ","
+    fix: EndTheArmWithoutComma

@@ -358,25 +358,36 @@ SOURCE_FILE@0..395
       R_BRACE@393..394 "}"
   NEWLINE@394..395 "\n"
 === DIAGNOSTICS ===
-S118@12..33 "record R { string a }": a store holds values and functions, so `record R { string a }` can't stand in it
-    fix: Move it out of the store, to the top level of the file.
-S118@55..70 "union U = A | B": a store holds values and functions, so `union U = A | B` can't stand in it
-    fix: Move it out of the store, to the top level of the file.
-S118@73..94 "if (n == 1) { n = 2 }": a store holds values and functions, so `if (n == 1) { n = 2 }` can't stand in it
-    fix: Move it into a function of the store.
-S118@97..101 "</p>": a store holds values and functions, so `</p>` can't stand in it
-    fix: Move it into a component, whose body holds markup.
-S118@127..149 "ref dom.HTMLElement el": a store holds values and functions, so `ref dom.HTMLElement el` can't stand in it
-    fix: Move it into a component: `ref`, `mount` and `effect` need markup of their own, and a store has none.
-S118@152..175 "mount Chart c = Chart()": a store holds values and functions, so `mount Chart c = Chart()` can't stand in it
-    fix: Move it into a component: `ref`, `mount` and `effect` need markup of their own, and a store has none.
-S118@178..194 "effect { n = 1 }": a store holds values and functions, so `effect { n = 1 }` can't stand in it
-    fix: Move it into a component: `ref`, `mount` and `effect` need markup of their own, and a store has none.
-S118@197..202 "n = 3": a store holds values and functions, so `n = 3` can't stand in it
-    fix: Move it into a function of the store.
-S118@205..218 "log.info(\"a\")": a store holds values and functions, so `log.info("a")` can't stand in it
-    fix: Move it into a function of the store.
-S118@221..229 "<p>a</p>": a store holds values and functions, so `<p>a</p>` can't stand in it
-    fix: Move it into a component, whose body holds markup.
-S118@232..240 "return 1": a store holds values and functions, so `return 1` can't stand in it
-    fix: Move it into a function of the store.
+S118@12..33 "record R { string a }"
+    found: record R { string a }
+    fix: MoveOutOfTheStore
+S118@55..70 "union U = A | B"
+    found: union U = A | B
+    fix: MoveOutOfTheStore
+S118@73..94 "if (n == 1) { n = 2 }"
+    found: if (n == 1) { n = 2 }
+    fix: MoveToAStoreFunction
+S118@97..101 "</p>"
+    found: </p>
+    fix: MoveToAComponent
+S118@127..149 "ref dom.HTMLElement el"
+    found: ref dom.HTMLElement el
+    fix: StoreHasNoMarkup
+S118@152..175 "mount Chart c = Chart()"
+    found: mount Chart c = Chart()
+    fix: StoreHasNoMarkup
+S118@178..194 "effect { n = 1 }"
+    found: effect { n = 1 }
+    fix: StoreHasNoMarkup
+S118@197..202 "n = 3"
+    found: n = 3
+    fix: MoveToAStoreFunction
+S118@205..218 "log.info(\"a\")"
+    found: log.info("a")
+    fix: MoveToAStoreFunction
+S118@221..229 "<p>a</p>"
+    found: <p>a</p>
+    fix: MoveToAComponent
+S118@232..240 "return 1"
+    found: return 1
+    fix: MoveToAStoreFunction

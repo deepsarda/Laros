@@ -50,5 +50,6 @@ SOURCE_FILE@0..65
     R_BRACE@63..64 "}"
   NEWLINE@64..65 "\n"
 === DIAGNOSTICS ===
-S156@0..14 "export default": Laros has no `export default`
-    fix: Write `export` alone, like export function void a().
+S156@0..14 "export default"
+    word: export default
+    fix: WriteOneLike(ExportAlone, export function void a())

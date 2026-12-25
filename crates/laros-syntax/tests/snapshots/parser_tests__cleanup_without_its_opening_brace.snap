@@ -55,7 +55,9 @@ SOURCE_FILE@0..51
         R_PAREN@49..50 ")"
   NEWLINE@50..51 "\n"
 === DIAGNOSTICS ===
-S067@25..32 "cleanup": `cleanup` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
-    fix: Put `cleanup` on a line of its own, or write `;` before it.
-S022@45..46 "}": this `}` closes nothing: no `{` is open here
-    fix: Remove it, or add the `{` it was meant to close.
+S067@25..32 "cleanup"
+    word: cleanup
+    what: AnotherStatement
+S022@45..46 "}"
+    close: }
+    open: {

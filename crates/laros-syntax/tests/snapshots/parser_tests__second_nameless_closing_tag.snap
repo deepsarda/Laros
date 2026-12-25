@@ -33,7 +33,7 @@ SOURCE_FILE@0..19
       GT@17..18 ">"
   MARKUP_TEXT@18..19 "\n"
 === DIAGNOSTICS ===
-S122@7..10 "</>": </> doesn't match the <b> it closes
-    fix: Write </b>.
-S131@11..14 "</>": this closing tag has no name, and there's nothing here for it to close
-    fix: Remove it.
+S122@7..10 "</>"
+    name:
+    open: b
+S131@11..14 "</>"

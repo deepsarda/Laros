@@ -44,5 +44,7 @@ SOURCE_FILE@0..27
       NUMBER@25..26 "2"
   NEWLINE@26..27 "\n"
 === DIAGNOSTICS ===
-S020@17..18 "b": expected `:`, found `}`
-    fix: Write `{ a: 1; b: b }` instead.
+S020@17..18 "b"
+    expected: Quoted(:)
+    found: Quoted(})
+    fix: WriteInstead({ a: 1; b: b })

@@ -25,5 +25,5 @@ SOURCE_FILE@0..24
       GT@22..23 ">"
   MARKUP_TEXT@23..24 "\n"
 === DIAGNOSTICS ===
-S120@8..17 "/?a=1&b=2": an attribute's value goes in double quotes, or in @{ } when it's code
-    fix: Write `href="/?a=1&b=2"`.
+S120@8..17 "/?a=1&b=2"
+    right: href="/?a=1&b=2"

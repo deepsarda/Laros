@@ -41,5 +41,6 @@ SOURCE_FILE@0..60
     R_BRACE@58..59 "}"
   NEWLINE@59..60 "\n"
 === DIAGNOSTICS ===
-S156@20..31 "number area": Laros has no `number area(…)`
-    fix: Write a function, like function number area().
+S156@20..31 "number area"
+    word: number area(…)
+    fix: WriteOneLike(AFunction, function number area())

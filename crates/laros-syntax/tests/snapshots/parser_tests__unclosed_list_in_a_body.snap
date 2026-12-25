@@ -32,5 +32,6 @@ SOURCE_FILE@0..16
       NUMBER@14..15 "3"
   NEWLINE@15..16 "\n"
 === DIAGNOSTICS ===
-S021@4..5 "[": this `[` is never closed
-    fix: Close it with `]`.
+S021@4..5 "["
+    open: [
+    close: Quoted(])

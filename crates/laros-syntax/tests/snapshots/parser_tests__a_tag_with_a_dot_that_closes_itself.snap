@@ -15,5 +15,6 @@ SOURCE_FILE@0..16
       SLASH_GT@13..15 "/>"
   MARKUP_TEXT@15..16 "\n"
 === DIAGNOSTICS ===
-S121@1..12 "Card.Header": `Card.Header` can't name a tag: a tag's name is made of letters, digits, `_` and `-`
-    fix: Write one name, like <CardHeader>.
+S121@1..12 "Card.Header"
+    name: Card.Header
+    fix: WriteOneName(CardHeader)

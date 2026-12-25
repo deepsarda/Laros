@@ -37,5 +37,7 @@ SOURCE_FILE@0..29
       GT@27..28 ">"
   MARKUP_TEXT@28..29 "\n"
 === DIAGNOSTICS ===
-S020@16..18 "=>": expected a pattern, found `=>`
-    fix: Add a pattern here.
+S020@16..18 "=>"
+    expected: APattern
+    found: Quoted(=>)
+    fix: AddHere(APattern)

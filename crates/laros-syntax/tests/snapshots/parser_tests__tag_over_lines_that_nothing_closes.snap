@@ -43,10 +43,10 @@ SOURCE_FILE@0..38
           GT@36..37 ">"
       MARKUP_TEXT@37..38 "\n"
 === DIAGNOSTICS ===
-S082@0..4 "<div": <div> is never closed
-    fix: Close it with `</div>`.
-S120@13..16 "big": an attribute's value goes in double quotes, or in @{ } when it's code
-    fix: Write `class="big"`.
-S120@22..25 "'b'": an attribute's value goes in double quotes, or in @{ } when it's code
-    fix: Write `id="b"`.
+S082@0..4 "<div"
+    name: div
+S120@13..16 "big"
+    right: class="big"
+S120@22..25 "'b'"
+    right: id="b"
     safe: "\"b\""

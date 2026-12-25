@@ -35,5 +35,6 @@ SOURCE_FILE@0..31
         R_PAREN@29..30 ")"
   NEWLINE@30..31 "\n"
 === DIAGNOSTICS ===
-S067@6..26 "the row that's there": `the row that's there` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
-    fix: Put `the row that's there` on a line of its own, or write `;` before it.
+S067@6..26 "the row that's there"
+    word: the row that's there
+    what: AnotherStatement

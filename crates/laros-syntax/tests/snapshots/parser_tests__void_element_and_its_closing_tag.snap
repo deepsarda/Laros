@@ -27,5 +27,5 @@ SOURCE_FILE@0..23
       GT@21..22 ">"
   MARKUP_TEXT@22..23 "\n"
 === DIAGNOSTICS ===
-S123@10..18 "</input>": </input> closes nothing: no <input> is open here
-    fix: Remove it.
+S123@10..18 "</input>"
+    name: input

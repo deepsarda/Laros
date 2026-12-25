@@ -39,5 +39,6 @@ SOURCE_FILE@0..41
       R_BRACE@39..40 "}"
   NEWLINE@40..41 "\n"
 === DIAGNOSTICS ===
-S156@5..10 "const": Laros has no `const`
-    fix: Write a type, like Item item.
+S156@5..10 "const"
+    word: const
+    fix: WriteOneLike(AType, Item item)

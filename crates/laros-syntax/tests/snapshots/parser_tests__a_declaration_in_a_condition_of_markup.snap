@@ -74,5 +74,5 @@ SOURCE_FILE@0..60
       GT@58..59 ">"
   MARKUP_TEXT@59..60 "\n"
 === DIAGNOSTICS ===
-S176@5..23 "let user = find(1)": a condition can't declare a variable
-    fix: Declare `user` on the line above, and test it here.
+S176@5..23 "let user = find(1)"
+    name: user

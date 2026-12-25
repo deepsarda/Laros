@@ -42,5 +42,5 @@ SOURCE_FILE@0..36
         R_PAREN@34..35 ")"
   NEWLINE@35..36 "\n"
 === DIAGNOSTICS ===
-S077@13..31 ".map(f)\n  .first()": `.map(f)` can't start a statement
-    fix: Remove it, or complete the statement it belongs to.
+S077@13..31 ".map(f)\n  .first()"
+    found: .map(f)

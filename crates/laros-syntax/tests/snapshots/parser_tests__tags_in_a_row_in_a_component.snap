@@ -50,5 +50,6 @@ SOURCE_FILE@0..40
       R_BRACE@38..39 "}"
   NEWLINE@39..40 "\n"
 === DIAGNOSTICS ===
-S067@29..37 "<p>B</p>": `<p>B</p>` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
-    fix: Put `<p>B</p>` on a line of its own, or write `;` before it.
+S067@29..37 "<p>B</p>"
+    word: <p>B</p>
+    what: AnotherStatement

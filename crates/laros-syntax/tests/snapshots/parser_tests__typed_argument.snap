@@ -34,7 +34,9 @@ SOURCE_FILE@0..26
                 NUMBER@24..25 "1"
             COMMA@25..26 ","
 === DIAGNOSTICS ===
-S021@18..19 "{": this `{` is never closed
-    fix: Close it with `}` where its block ends.
-S021@23..24 "(": this `(` is never closed
-    fix: Close it with `)`.
+S021@18..19 "{"
+    open: {
+    close: CloseBlock
+S021@23..24 "("
+    open: (
+    close: Quoted())

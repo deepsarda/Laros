@@ -41,5 +41,6 @@ SOURCE_FILE@0..31
       NUMBER@29..30 "2"
   NEWLINE@30..31 "\n"
 === DIAGNOSTICS ===
-S065@17..17 "": a value is missing after `else`
-    fix: Write the value, or remove the `else`.
+S065@17..17 ""
+    sign: else
+    what: MissingValue

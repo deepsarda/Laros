@@ -25,5 +25,4 @@ SOURCE_FILE@0..12
       NUMBER@10..11 "2"
   NEWLINE@11..12 "\n"
 === DIAGNOSTICS ===
-S040@5..6 "\r": U+000D, a lone carriage return, can't stand in code
-    fix: Use LF (`\n`) or CRLF (`\r\n`) line endings.
+S040@5..6 "\r"

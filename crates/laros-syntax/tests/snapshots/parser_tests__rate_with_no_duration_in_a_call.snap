@@ -30,5 +30,6 @@ SOURCE_FILE@0..16
       NUMBER@14..15 "2"
   NEWLINE@15..16 "\n"
 === DIAGNOSTICS ===
-S065@8..8 "": a duration is missing after `per`
-    fix: Write the duration, or remove the `per`.
+S065@8..8 ""
+    sign: per
+    what: MissingDuration

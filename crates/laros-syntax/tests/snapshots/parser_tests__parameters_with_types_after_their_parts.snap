@@ -193,9 +193,12 @@ SOURCE_FILE@0..214
     R_BRACE@212..213 "}"
   NEWLINE@213..214 "\n"
 === DIAGNOSTICS ===
-S108@16..33 "{ a }: () => void": `{ a }: () => void` can't stand in for a parameter, which is a type and a name
-    fix: Write a type and a name, like `Point point`, and read its fields in the body, like `point.x`.
-S108@55..99 "[b]: ({ c }: { c: string }) => { d: string }": `[b]: ({ c }: { c: string }) => { d: string }` can't stand in for a parameter, which is a type and a name
-    fix: Write a type and a name, like `List<string> items`, and read its items in the body, like `items[0]`.
-S108@147..182 "{ e }: Map<string, { f: string }[]>": `{ e }: Map<string, { f: string }[]>` can't stand in for a parameter, which is a type and a name
-    fix: Write a type and a name, like `Point point`, and read its fields in the body, like `point.x`.
+S108@16..33 "{ a }: () => void"
+    found: { a }: () => void
+    fix: ReadFieldsInTheBody
+S108@55..99 "[b]: ({ c }: { c: string }) => { d: string }"
+    found: [b]: ({ c }: { c: string }) => { d: string }
+    fix: ReadItemsInTheBody
+S108@147..182 "{ e }: Map<string, { f: string }[]>"
+    found: { e }: Map<string, { f: string }[]>
+    fix: ReadFieldsInTheBody

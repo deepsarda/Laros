@@ -50,5 +50,6 @@ SOURCE_FILE@0..52
       R_BRACE@50..51 "}"
   NEWLINE@51..52 "\n"
 === DIAGNOSTICS ===
-S067@29..49 "<is-land>B</is-land>": `<is-land>B</is-land>` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
-    fix: Put `<is-land>B</is-land>` on a line of its own, or write `;` before it.
+S067@29..49 "<is-land>B</is-land>"
+    word: <is-land>B</is-land>
+    what: AnotherStatement

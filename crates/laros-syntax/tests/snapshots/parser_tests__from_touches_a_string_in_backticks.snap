@@ -46,8 +46,12 @@ SOURCE_FILE@0..54
       STRING_CLOSE@52..53 "\""
   NEWLINE@53..54 "\n"
 === DIAGNOSTICS ===
-S020@9..18 "from`./b`": expected `from`, found `from`./b``
-    fix: Put a space after `from`: a name that touches a string tags it.
-S006@33..38 "`./c`": strings use double quotes, and `./c` uses backticks
-    fix: Write "./c". laros fix writes it.
+S020@9..18 "from`./b`"
+    expected: Quoted(from)
+    found: Quoted(from`./b`)
+    fix: SpaceBeforeString(from)
+S006@33..38 "`./c`"
+    found: `./c`
+    words: Backticks
+    right: "./c"
     safe: "\"./c\""

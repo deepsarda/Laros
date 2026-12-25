@@ -44,5 +44,6 @@ SOURCE_FILE@0..21
         R_PAREN@19..20 ")"
   NEWLINE@20..21 "\n"
 === DIAGNOSTICS ===
-S022@13..14 ")": this `)` closes nothing: no `(` is open here
-    fix: Remove it, or add the `(` it was meant to close.
+S022@13..14 ")"
+    close: )
+    open: (

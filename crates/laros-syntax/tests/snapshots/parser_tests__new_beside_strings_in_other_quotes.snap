@@ -120,26 +120,40 @@ SOURCE_FILE@0..107
         R_PAREN@105..106 ")"
   NEWLINE@106..107 "\n"
 === DIAGNOSTICS ===
-S149@4..7 "new": Laros has no `new`
-    fix: Write `Set("a", "b")` instead.
-S006@16..19 "'a'": strings use double quotes, and 'a' uses single ones
-    fix: Write "a". laros fix writes it.
+S149@4..7 "new"
+    word: new
+    fix: WriteInstead(Set("a", "b"))
+S006@16..19 "'a'"
+    found: 'a'
+    words: SingleQuotes
+    right: "a"
     safe: "\"a\""
-S149@31..34 "new": Laros has no `new`
-    fix: Write `{ "c": 1 }` instead.
-S006@44..47 "'c'": strings use double quotes, and 'c' uses single ones
-    fix: Write "c". laros fix writes it.
+S149@31..34 "new"
+    word: new
+    fix: WriteInstead({ "c": 1 })
+S006@44..47 "'c'"
+    found: 'c'
+    words: SingleQuotes
+    right: "c"
     safe: "\"c\""
-S149@58..61 "new": Laros has no `new`
-    fix: Write `regex("d", ignoreCase: true)` instead.
-S006@72..75 "'d'": strings use double quotes, and 'd' uses single ones
-    fix: Write "d". laros fix writes it.
+S149@58..61 "new"
+    word: new
+    fix: WriteInstead(regex("d", ignoreCase: true))
+S006@72..75 "'d'"
+    found: 'd'
+    words: SingleQuotes
+    right: "d"
     safe: "\"d\""
-S006@79..82 "'i'": strings use double quotes, and 'i' uses single ones
-    fix: Write "i". laros fix writes it.
+S006@79..82 "'i'"
+    found: 'i'
+    words: SingleQuotes
+    right: "i"
     safe: "\"i\""
-S149@88..91 "new": Laros has no `new`
-    fix: Write `regex("e")` instead.
-S006@102..105 "`e`": strings use double quotes, and `e` uses backticks
-    fix: Write "e". laros fix writes it.
+S149@88..91 "new"
+    word: new
+    fix: WriteInstead(regex("e"))
+S006@102..105 "`e`"
+    found: `e`
+    words: Backticks
+    right: "e"
     safe: "\"e\""

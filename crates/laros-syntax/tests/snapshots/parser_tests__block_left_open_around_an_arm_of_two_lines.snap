@@ -131,7 +131,9 @@ SOURCE_FILE@0..129
     R_BRACE@127..128 "}"
   NEWLINE@128..129 "\n"
 === DIAGNOSTICS ===
-S021@37..38 "{": this `{` is never closed
-    fix: Close it with `}` where its block ends.
-S147@74..77 "b()": an arm without braces holds one thing, and `b()` is left over
-    fix: Write `A => { a(); b() }` instead.
+S021@37..38 "{"
+    open: {
+    close: CloseBlock
+S147@74..77 "b()"
+    found: b()
+    fix: WriteInstead(A => { a(); b() })

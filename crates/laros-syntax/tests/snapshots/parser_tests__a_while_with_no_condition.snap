@@ -38,5 +38,5 @@ SOURCE_FILE@0..36
       R_BRACE@34..35 "}"
   NEWLINE@35..36 "\n"
 === DIAGNOSTICS ===
-S066@29..29 "": a value is missing: `while` tests a condition, and there's none here
-    fix: Write the condition between the parentheses, like `while (done)`.
+S066@29..29 ""
+    word: while

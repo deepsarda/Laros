@@ -36,5 +36,6 @@ SOURCE_FILE@0..30
       NUMBER@28..29 "2"
   NEWLINE@29..30 "\n"
 === DIAGNOSTICS ===
-S152@0..14 "string? | null": `string? | null` is how TypeScript writes this type
-    fix: Write `string?`.
+S152@0..14 "string? | null"
+    found: string? | null
+    fix: WriteType(string?)

@@ -145,24 +145,33 @@ SOURCE_FILE@0..109
           NAME@107..108 "d"
   NEWLINE@108..109 "\n"
 === DIAGNOSTICS ===
-S149@6..8 "in": Laros has no `in`
-    fix: Write ….has(a). In a text, write ….includes(a).
-S149@15..18 "and": Laros has no `and`
-    fix: Write `&&` instead.
+S149@6..8 "in"
+    word: in
+    fix: TestWhatHasIt(…, a)
+S149@15..18 "and"
+    word: and
+    fix: WriteInstead(&&)
     safe: "&&"
-S149@36..42 "not in": Laros has no `not in`
-    fix: Write !….has(a.b). In a text, write !….includes(a.b).
-S014@59..62 "===": `===` is JavaScript's. Laros's `==` always compares values
-    fix: Write a == ….
+S149@36..42 "not in"
+    word: not in
+    fix: TestThatNoneHas(…, a.b)
+S014@59..62 "==="
+    sign: ===
+    ours: ==
+    fix: a == …
     safe: "=="
-S149@68..70 "<>": Laros has no `<>`
-    fix: Write `!=` instead.
+S149@68..70 "<>"
+    word: <>
+    fix: WriteInstead(!=)
     safe: "!="
-S149@78..80 "?:": Laros has no `?:`
-    fix: Write `??` instead.
+S149@78..80 "?:"
+    word: ?:
+    fix: WriteInstead(??)
     safe: "??"
-S149@92..94 "as": Laros has no `as`
-    fix: Remove `as` where the value has that type. To test whether it does, use `is` or `match`.
-S149@101..103 "or": Laros has no `or`
-    fix: Write `||` instead.
+S149@92..94 "as"
+    word: as
+    fix: NoCast(as)
+S149@101..103 "or"
+    word: or
+    fix: WriteInstead(||)
     safe: "||"

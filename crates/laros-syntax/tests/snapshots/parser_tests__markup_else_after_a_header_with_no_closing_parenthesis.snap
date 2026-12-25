@@ -63,5 +63,7 @@ SOURCE_FILE@0..48
       TAG_NAME@44..47 "div"
       GT@47..48 ">"
 === DIAGNOSTICS ===
-S020@11..11 "": expected `)`, found `{`
-    fix: Add `)` here.
+S020@11..11 ""
+    expected: Quoted())
+    found: Quoted({)
+    fix: AddHere(Quoted()))

@@ -47,5 +47,6 @@ SOURCE_FILE@0..55
       R_BRACE@53..54 "}"
   NEWLINE@54..55 "\n"
 === DIAGNOSTICS ===
-S024@18..40 "record keeping, always": `record keeping, always` is text in the wrong place: a body's top level is code
-    fix: Put it inside a tag, like <p>record keeping, always</p>, or write it as a string: "record keeping, always".
+S024@18..40 "record keeping, always"
+    text: record keeping, always
+    fix: PutInATagOrAString(record keeping, always, record keeping, always)

@@ -179,7 +179,7 @@ SOURCE_FILE@0..185
       R_BRACE@183..184 "}"
   NEWLINE@184..185 "\n"
 === DIAGNOSTICS ===
-S191@77..78 "}": braces in page text show up on the page as written
-    fix: Write @{name} for a value, or \} for a real brace.
-S191@176..177 "}": braces in page text show up on the page as written
-    fix: Write @{name} for a value, or \} for a real brace.
+S191.in-page-text@77..78 "}"
+    brace: \}
+S191.in-page-text@176..177 "}"
+    brace: \}

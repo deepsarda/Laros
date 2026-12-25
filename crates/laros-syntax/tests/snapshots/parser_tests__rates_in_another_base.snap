@@ -91,11 +91,15 @@ SOURCE_FILE@0..97
         R_PAREN@95..96 ")"
   NEWLINE@96..97 "\n"
 === DIAGNOSTICS ===
-S141@9..13 "0xFF": `0xFF` isn't a decimal number, and a rate counts in one
-    fix: Write the rate as `255 per 1m`.
-S141@30..36 "0b1_01": `0b1_01` isn't a decimal number, and a rate counts in one
-    fix: Write the rate as `5 per 1m`.
-S141@53..57 "0o17": `0o17` isn't a decimal number, and a rate counts in one
-    fix: Write the rate as `15 per 1m`.
-S141@74..81 "0xff_ff": `0xff_ff` isn't a decimal number, and a rate counts in one
-    fix: Write the rate as `65535 per 1m`.
+S141@9..13 "0xFF"
+    what: ARateCountsInDecimal(0xFF)
+    fix: WriteTheRate(255, 1m)
+S141@30..36 "0b1_01"
+    what: ARateCountsInDecimal(0b1_01)
+    fix: WriteTheRate(5, 1m)
+S141@53..57 "0o17"
+    what: ARateCountsInDecimal(0o17)
+    fix: WriteTheRate(15, 1m)
+S141@74..81 "0xff_ff"
+    what: ARateCountsInDecimal(0xff_ff)
+    fix: WriteTheRate(65535, 1m)

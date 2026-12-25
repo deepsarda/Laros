@@ -68,9 +68,12 @@ SOURCE_FILE@0..56
       GT@54..55 ">"
   MARKUP_TEXT@55..56 "\n"
 === DIAGNOSTICS ===
-S122@6..13 "</\nDiv>": </Div> doesn't match the <div> it closes
-    fix: Write </div>.
-S122@25..28 "</>": </> doesn't match the <div> it closes
-    fix: Write </div>.
-S122@41..46 "</Div": </Div> doesn't match the <div> it closes
-    fix: Write </div>.
+S122@6..13 "</\nDiv>"
+    name: Div
+    open: div
+S122@25..28 "</>"
+    name:
+    open: div
+S122@41..46 "</Div"
+    name: Div
+    open: div

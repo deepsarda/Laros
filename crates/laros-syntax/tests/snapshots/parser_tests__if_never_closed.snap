@@ -40,5 +40,7 @@ SOURCE_FILE@0..21
         R_PAREN@19..20 ")"
   NEWLINE@20..21 "\n"
 === DIAGNOSTICS ===
-S020@6..6 "": expected `)`, found `{`
-    fix: Add `)` here.
+S020@6..6 ""
+    expected: Quoted())
+    found: Quoted({)
+    fix: AddHere(Quoted()))

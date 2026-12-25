@@ -181,9 +181,12 @@ SOURCE_FILE@0..216
       R_BRACE@214..215 "}"
   NEWLINE@215..216 "\n"
 === DIAGNOSTICS ===
-S104@16..36 "y?: (number) => void": `y?: (number) => void` is in TypeScript's order: in Laros the type comes first
-    fix: Write `((number) => void)? y`.
-S104@68..100 "on?: (number, string) => number?": `on?: (number, string) => number?` is in TypeScript's order: in Laros the type comes first
-    fix: Write `((number, string) => number?)? on`.
-S104@132..149 "done?: () => void": `done?: () => void` is in TypeScript's order: in Laros the type comes first
-    fix: Write `(() => void)? done`.
+S104@16..36 "y?: (number) => void"
+    found: y?: (number) => void
+    fix: WriteType(((number) => void)? y)
+S104@68..100 "on?: (number, string) => number?"
+    found: on?: (number, string) => number?
+    fix: WriteType(((number, string) => number?)? on)
+S104@132..149 "done?: () => void"
+    found: done?: () => void
+    fix: WriteType((() => void)? done)

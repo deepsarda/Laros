@@ -57,12 +57,15 @@ SOURCE_FILE@0..38
         R_PAREN@36..37 ")"
   NEWLINE@37..38 "\n"
 === DIAGNOSTICS ===
-S149@4..7 "not": Laros has no `not`
-    fix: Write `!` instead.
+S149@4..7 "not"
+    word: not
+    fix: WriteInstead(!)
     safe: "!"
-S149@12..15 "and": Laros has no `and`
-    fix: Write `&&` instead.
+S149@12..15 "and"
+    word: and
+    fix: WriteInstead(&&)
     safe: "&&"
-S149@20..22 "or": Laros has no `or`
-    fix: Write `||` instead.
+S149@20..22 "or"
+    word: or
+    fix: WriteInstead(||)
     safe: "||"

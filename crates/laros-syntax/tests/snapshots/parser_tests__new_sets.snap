@@ -393,33 +393,48 @@ SOURCE_FILE@0..334
         R_PAREN@332..333 ")"
   NEWLINE@333..334 "\n"
 === DIAGNOSTICS ===
-S149@4..7 "new": Laros has no `new`
-    fix: Write `Set.from(xs)` instead.
-S149@20..23 "new": Laros has no `new`
-    fix: Write `Set.from(xs)` instead.
-S149@44..47 "new": Laros has no `new`
-    fix: Write `Set.from(user.tags)` instead.
-S149@67..70 "new": Laros has no `new`
-    fix: Write `Set.from(xs.map(f))` instead.
-S149@90..93 "new": Laros has no `new`
-    fix: Write `Set.from(users.map((User u) => u.id))` instead.
-S149@131..134 "new": Laros has no `new`
-    fix: Write `Set()` instead.
-S149@145..148 "new": Laros has no `new`
-    fix: Write `Set()` instead.
-S149@157..160 "new": Laros has no `new`
-    fix: Write `Set()` instead.
-S149@173..176 "new": Laros has no `new`
-    fix: Write `Set<string>()` instead.
-S149@195..198 "new": Laros has no `new`
-    fix: Write `Set<string>()` instead.
-S149@219..222 "new": Laros has no `new`
-    fix: Write `Set(a, b)` instead.
-S149@239..242 "new": Laros has no `new`
-    fix: Write `Set(a, b)` instead.
-S149@267..270 "new": Laros has no `new`
-    fix: Write `Set(1)` instead.
-S149@285..288 "new": Laros has no `new`
-    fix: Write `Set([1, 2], [3])` instead.
-S149@312..315 "new": Laros has no `new`
-    fix: Write `Set(f(a, b), c)` instead.
+S149@4..7 "new"
+    word: new
+    fix: WriteInstead(Set.from(xs))
+S149@20..23 "new"
+    word: new
+    fix: WriteInstead(Set.from(xs))
+S149@44..47 "new"
+    word: new
+    fix: WriteInstead(Set.from(user.tags))
+S149@67..70 "new"
+    word: new
+    fix: WriteInstead(Set.from(xs.map(f)))
+S149@90..93 "new"
+    word: new
+    fix: WriteInstead(Set.from(users.map((User u) => u.id)))
+S149@131..134 "new"
+    word: new
+    fix: WriteInstead(Set())
+S149@145..148 "new"
+    word: new
+    fix: WriteInstead(Set())
+S149@157..160 "new"
+    word: new
+    fix: WriteInstead(Set())
+S149@173..176 "new"
+    word: new
+    fix: WriteInstead(Set<string>())
+S149@195..198 "new"
+    word: new
+    fix: WriteInstead(Set<string>())
+S149@219..222 "new"
+    word: new
+    fix: WriteInstead(Set(a, b))
+S149@239..242 "new"
+    word: new
+    fix: WriteInstead(Set(a, b))
+S149@267..270 "new"
+    word: new
+    fix: WriteInstead(Set(1))
+S149@285..288 "new"
+    word: new
+    fix: WriteInstead(Set([1, 2], [3]))
+S149@312..315 "new"
+    word: new
+    fix: WriteInstead(Set(f(a, b), c))

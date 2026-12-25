@@ -134,9 +134,12 @@ SOURCE_FILE@0..119
       R_BRACE@117..118 "}"
   NEWLINE@118..119 "\n"
 === DIAGNOSTICS ===
-S159@26..35 "effect(a)": Laros has no `effect(…) { … }`
-    fix: Write `effect { … }` instead.
-S159@47..55 "mount ()": Laros has no `mount() { … }`
-    fix: Write `effect { … }` instead.
-S159@88..97 "cleanup()": Laros has no `cleanup() { … }`
-    fix: Write `cleanup { … }` instead.
+S159@26..35 "effect(a)"
+    word: effect(…) { … }
+    fix: WriteInstead(effect { … })
+S159@47..55 "mount ()"
+    word: mount() { … }
+    fix: WriteInstead(effect { … })
+S159@88..97 "cleanup()"
+    word: cleanup() { … }
+    fix: WriteInstead(cleanup { … })

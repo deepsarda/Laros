@@ -75,7 +75,11 @@ SOURCE_FILE@0..68
     R_BRACE@66..67 "}"
   NEWLINE@67..68 "\n"
 === DIAGNOSTICS ===
-S020@19..19 "": expected a design token value, found `;`
-    fix: Add a design token value here.
-S020@54..54 "": expected a design token value, found a line break
-    fix: Add a design token value here.
+S020@19..19 ""
+    expected: ADesignTokenValue
+    found: Quoted(;)
+    fix: AddHere(ADesignTokenValue)
+S020@54..54 ""
+    expected: ADesignTokenValue
+    found: ALineBreak
+    fix: AddHere(ADesignTokenValue)

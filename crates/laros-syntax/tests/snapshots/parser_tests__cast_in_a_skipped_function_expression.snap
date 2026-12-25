@@ -94,5 +94,4 @@ SOURCE_FILE@0..101
       NUMBER@99..100 "1"
   NEWLINE@100..101 "\n"
 === DIAGNOSTICS ===
-S096@26..34 "function": a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda
-    fix: Write a lambda, like () => { … }, with a type before each parameter.
+S096@26..34 "function"

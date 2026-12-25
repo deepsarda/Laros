@@ -54,7 +54,9 @@ SOURCE_FILE@0..62
               NUMBER@60..61 "1"
   NEWLINE@61..62 "\n"
 === DIAGNOSTICS ===
-S021@28..29 "{": this `{` is never closed
-    fix: Close it with `}` where its block ends.
-S021@49..50 "{": this `{` is never closed
-    fix: Close it with `}`.
+S021@28..29 "{"
+    open: {
+    close: CloseBlock
+S021@49..50 "{"
+    open: {
+    close: Quoted(})

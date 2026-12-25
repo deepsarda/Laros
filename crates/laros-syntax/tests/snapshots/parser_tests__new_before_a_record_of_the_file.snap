@@ -158,13 +158,18 @@ SOURCE_FILE@0..164
       R_BRACE@162..163 "}"
   NEWLINE@163..164 "\n"
 === DIAGNOSTICS ===
-S149@55..58 "new": Laros has no `new`
-    fix: Write `Todo { … }` instead.
-S149@75..78 "new": Laros has no `new`
-    fix: Write `Todo { … }` instead.
-S149@106..109 "new": Laros has no `new`
-    fix: Write `Todo { … }` instead.
-S149@121..124 "new": Laros has no `new`
-    fix: Write `Todo { … }` instead.
-S149@147..150 "new": Laros has no `new`
-    fix: Call the class's name: Todos("b").
+S149@55..58 "new"
+    word: new
+    fix: WriteInstead(Todo { … })
+S149@75..78 "new"
+    word: new
+    fix: WriteInstead(Todo { … })
+S149@106..109 "new"
+    word: new
+    fix: WriteInstead(Todo { … })
+S149@121..124 "new"
+    word: new
+    fix: WriteInstead(Todo { … })
+S149@147..150 "new"
+    word: new
+    fix: CallTheClassName(Todos("b"), )

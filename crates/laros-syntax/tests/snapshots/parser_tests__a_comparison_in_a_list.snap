@@ -33,5 +33,5 @@ SOURCE_FILE@0..36
       GT@34..35 ">"
   MARKUP_TEXT@35..36 "\n"
 === DIAGNOSTICS ===
-S120@12..19 "[a > b]": an attribute's value goes in double quotes, or in @{ } when it's code
-    fix: Write `items=@{[a > b]}`.
+S120@12..19 "[a > b]"
+    right: items=@{[a > b]}

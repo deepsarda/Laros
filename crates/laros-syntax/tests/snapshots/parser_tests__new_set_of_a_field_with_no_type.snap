@@ -51,7 +51,10 @@ SOURCE_FILE@0..36
         R_PAREN@34..35 ")"
   NEWLINE@35..36 "\n"
 === DIAGNOSTICS ===
-S149@4..7 "new": Laros has no `new`
-    fix: Write `Set.from(xs.map((x) => x.id))` instead.
-S103@23..24 "x": `x` has no type
-    fix: Write it before the name, like `string x`.
+S149@4..7 "new"
+    word: new
+    fix: WriteInstead(Set.from(xs.map((x) => x.id)))
+S103@23..24 "x"
+    name: x
+    what: Type
+    fix: WriteItBeforeTheName(string x)

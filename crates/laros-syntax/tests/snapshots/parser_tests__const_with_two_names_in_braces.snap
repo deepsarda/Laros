@@ -42,5 +42,6 @@ SOURCE_FILE@0..27
       NUMBER@25..26 "2"
   NEWLINE@26..27 "\n"
 === DIAGNOSTICS ===
-S156@0..5 "const": Laros has no `const`
-    fix: Give the value a type and a name first, and read its fields from it, like `todo.id`.
+S156@0..5 "const"
+    word: const
+    fix: NameTheRecordFirst

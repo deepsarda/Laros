@@ -17,5 +17,6 @@ SOURCE_FILE@0..7
   ERROR@6..7
     R_PAREN@6..7 ")"
 === DIAGNOSTICS ===
-S022@6..7 ")": this `)` closes nothing: no `(` is open here
-    fix: Remove it, or add the `(` it was meant to close.
+S022@6..7 ")"
+    close: )
+    open: (

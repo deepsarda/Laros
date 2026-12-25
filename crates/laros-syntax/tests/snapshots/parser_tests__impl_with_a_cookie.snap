@@ -82,5 +82,7 @@ SOURCE_FILE@0..99
     R_BRACE@97..98 "}"
   NEWLINE@98..99 "\n"
 === DIAGNOSTICS ===
-S020@11..17 "cookie": expected a function, found `cookie`
-    fix: Add a function here.
+S020@11..17 "cookie"
+    expected: AFunction
+    found: Quoted(cookie)
+    fix: AddHere(AFunction)

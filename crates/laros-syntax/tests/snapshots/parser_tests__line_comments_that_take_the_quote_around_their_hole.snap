@@ -95,9 +95,12 @@ SOURCE_FILE@0..90
       NUMBER@88..89 "1"
   NEWLINE@89..90 "\n"
 === DIAGNOSTICS ===
-S003@26..31 "// b\"": `//` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike
-    fix: Put the text between <!-- and -->, and close it with --> where the comment ends.
-S003@60..66 "// c}\"": `//` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike
-    fix: Put the text between <!-- and -->, and close it with --> where the comment ends.
-S003@77..83 "// d\")": `//` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike
-    fix: Put the text between <!-- and -->, and close it with --> where the comment ends.
+S003@26..31 "// b\""
+    sign: //
+    fix: PutInCommentMarksWhereItEnds
+S003@60..66 "// c}\""
+    sign: //
+    fix: PutInCommentMarksWhereItEnds
+S003@77..83 "// d\")"
+    sign: //
+    fix: PutInCommentMarksWhereItEnds

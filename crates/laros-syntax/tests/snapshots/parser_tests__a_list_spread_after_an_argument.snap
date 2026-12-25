@@ -61,5 +61,5 @@ SOURCE_FILE@0..47
       R_BRACE@45..46 "}"
   NEWLINE@46..47 "\n"
 === DIAGNOSTICS ===
-S068@31..35 "...a": `...` isn't valid Laros code
-    fix: Write each argument, or let the function take a list and pass a.
+S068@31..35 "...a"
+    fix: SpreadInCall(a)

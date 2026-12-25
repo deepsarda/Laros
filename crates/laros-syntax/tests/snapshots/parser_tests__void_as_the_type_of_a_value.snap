@@ -204,15 +204,15 @@ SOURCE_FILE@0..200
       R_BRACE@198..199 "}"
   NEWLINE@199..200 "\n"
 === DIAGNOSTICS ===
-S102@0..4 "void": `h` can't have the type `void`: there would be nothing to put in it
-    fix: Write the type of the value it holds, or remove `h`.
-S102@23..27 "void": `i` can't have the type `void`: there would be nothing to put in it
-    fix: Write the type of the value it holds, or remove `i`.
-S102@40..44 "void": `j` can't have the type `void`: there would be nothing to put in it
-    fix: Write the type of the value it holds, or remove `j`.
-S102@94..98 "void": `k` can't have the type `void`: there would be nothing to put in it
-    fix: Write the type of the value it holds, or remove `k`.
-S102@140..144 "void": `l` can't have the type `void`: there would be nothing to put in it
-    fix: Write the type of the value it holds, or remove `l`.
-S102@159..163 "void": `m` can't have the type `void`: there would be nothing to put in it
-    fix: Write the type of the value it holds, or remove `m`.
+S102@0..4 "void"
+    name: h
+S102@23..27 "void"
+    name: i
+S102@40..44 "void"
+    name: j
+S102@94..98 "void"
+    name: k
+S102@140..144 "void"
+    name: l
+S102@159..163 "void"
+    name: m

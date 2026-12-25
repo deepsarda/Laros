@@ -65,7 +65,9 @@ SOURCE_FILE@0..91
     R_BRACE@89..90 "}"
   NEWLINE@90..91 "\n"
 === DIAGNOSTICS ===
-S156@0..4 "type": Laros has no `type`
-    fix: Write a record, like record Pair { string first; number second }.
-S156@36..40 "type": Laros has no `type`
-    fix: Write a record, like record Row<T> { T first; string? second }.
+S156@0..4 "type"
+    word: type
+    fix: WriteOneLike(ARecord, record Pair { string first; number second })
+S156@36..40 "type"
+    word: type
+    fix: WriteOneLike(ARecord, record Row<T> { T first; string? second })

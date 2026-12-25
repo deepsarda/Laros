@@ -172,17 +172,22 @@ SOURCE_FILE@0..160
       R_BRACE@158..159 "}"
   NEWLINE@159..160 "\n"
 === DIAGNOSTICS ===
-S059@6..7 "?": `? :` is JavaScript's, and Laros has no such operator
-    fix: Write if (c) {} else Set.from(xs).
-S059@38..39 "?": `? :` is JavaScript's, and Laros has no such operator
-    fix: Write if (c) {} else Set.from(xs).
-S149@42..45 "new": Laros has no `new`
-    fix: Write `{}` instead.
-S149@56..59 "new": Laros has no `new`
-    fix: Write `Set.from(xs)` instead.
-S149@72..78 "typeof": Laros has no `typeof`
-    fix: To test the type of a value, use `is`, like: … is string
-S149@115..121 "typeof": Laros has no `typeof`
-    fix: To test the type of a value, use `is`, like: f( … ) is string
-S149@127..130 "new": Laros has no `new`
-    fix: Use `time.now()` and the date types.
+S059@6..7 "?"
+    instead: if (c) {} else Set.from(xs)
+S059@38..39 "?"
+    instead: if (c) {} else Set.from(xs)
+S149@42..45 "new"
+    word: new
+    fix: WriteInstead({})
+S149@56..59 "new"
+    word: new
+    fix: WriteInstead(Set.from(xs))
+S149@72..78 "typeof"
+    word: typeof
+    fix: TestTheTypeWithIs(…)
+S149@115..121 "typeof"
+    word: typeof
+    fix: TestTheTypeWithIs(f( … ))
+S149@127..130 "new"
+    word: new
+    fix: UseInstead(UseTime)

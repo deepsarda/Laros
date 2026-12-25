@@ -38,7 +38,5 @@ SOURCE_FILE@0..31
       GT@29..30 ">"
   MARKUP_TEXT@30..31 "\n"
 === DIAGNOSTICS ===
-S124@8..10 "<>": a tag needs a name, and `<>` has none
-    fix: Remove it and its `</>`: markup holds any number of children side by side.
-S124@17..19 "<>": a tag needs a name, and `<>` has none
-    fix: Remove it and its `</>`: markup holds any number of children side by side.
+S124@8..10 "<>"
+S124@17..19 "<>"

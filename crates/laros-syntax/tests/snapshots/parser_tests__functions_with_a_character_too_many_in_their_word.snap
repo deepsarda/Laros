@@ -109,9 +109,12 @@ SOURCE_FILE@0..125
       R_BRACE@123..124 "}"
   NEWLINE@124..125 "\n"
 === DIAGNOSTICS ===
-S159@0..9 "functi_on": Laros has no `functi_on`
-    fix: Did you mean `function`?
-S038@31..34 "\u{200b}": U+200B, an invisible character, can't stand in code
-    fix: Remove it.
-S159@68..77 "function_": Laros has no `function_`
-    fix: Did you mean `function`?
+S159@0..9 "functi_on"
+    word: functi_on
+    fix: DidYouMeanTheKeyword(function)
+S038@31..34 "\u{200b}"
+    code: 200B
+    what: InvisibleCharacter
+S159@68..77 "function_"
+    word: function_
+    fix: DidYouMeanTheKeyword(function)

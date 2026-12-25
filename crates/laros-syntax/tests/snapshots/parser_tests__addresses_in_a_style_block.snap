@@ -79,7 +79,9 @@ SOURCE_FILE@0..163
       R_BRACE@161..162 "}"
   NEWLINE@162..163 "\n"
 === DIAGNOSTICS ===
-S183@57..86 "https://example.com/a_(b).png": `https://example.com/a_(b).png` is a text, and its quotes are missing
-    fix: Write url("https://example.com/a_(b).png").
-S183@127..154 "http://localhost:3000/c.png": `http://localhost:3000/c.png` is a text, and its quotes are missing
-    fix: Write url("http://localhost:3000/c.png").
+S183@57..86 "https://example.com/a_(b).png"
+    address: https://example.com/a_(b).png
+    right: url("https://example.com/a_(b).png")
+S183@127..154 "http://localhost:3000/c.png"
+    address: http://localhost:3000/c.png
+    right: url("http://localhost:3000/c.png")

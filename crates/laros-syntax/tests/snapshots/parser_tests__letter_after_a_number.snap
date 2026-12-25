@@ -27,5 +27,6 @@ SOURCE_FILE@0..13
         R_PAREN@11..12 ")"
   NEWLINE@12..13 "\n"
 === DIAGNOSTICS ===
-S067@6..8 "é": `é` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
-    fix: Put `é` on a line of its own, or write `;` before it.
+S067@6..8 "é"
+    word: é
+    what: AnotherStatement

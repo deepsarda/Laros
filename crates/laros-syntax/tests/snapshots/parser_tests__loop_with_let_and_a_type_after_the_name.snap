@@ -53,5 +53,6 @@ SOURCE_FILE@0..42
         R_PAREN@40..41 ")"
   NEWLINE@41..42 "\n"
 === DIAGNOSTICS ===
-S156@5..8 "let": Laros has no `let`
-    fix: Write a type, like string n.
+S156@5..8 "let"
+    word: let
+    fix: WriteOneLike(AType, string n)

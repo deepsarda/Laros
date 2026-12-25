@@ -59,9 +59,9 @@ SOURCE_FILE@0..42
       TAG_NAME@40..41 "p"
       GT@41..42 ">"
 === DIAGNOSTICS ===
-S034@17..18 "@": @ only switches to code inside markup, and here you're in code already
-    fix: Write `else` without the `@`.
+S034@17..18 "@"
+    word: else
     safe: ""
-S034@25..26 "@": @ only switches to code inside markup, and here you're in code already
-    fix: Write `if` without the `@`.
+S034@25..26 "@"
+    word: if
     safe: ""

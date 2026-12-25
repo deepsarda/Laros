@@ -174,15 +174,7 @@ SOURCE_FILE@0..163
       R_BRACE@161..162 "}"
   NEWLINE@162..163 "\n"
 === DIAGNOSTICS ===
-S143@27..31 "@{b}": A case of a `match` has to be a fixed text, so you can't insert a value into it
-    fix: To compare with a text that has a value in it, use an `if`, for example: `if (name == fullName) { … }`.
-To write the braces as text, put a `\` in front of each: `\{` and `\}`.
-S143@53..57 "@{e}": A case of a `match` has to be a fixed text, so you can't insert a value into it
-    fix: To compare with a text that has a value in it, use an `if`, for example: `if (name == fullName) { … }`.
-To write the braces as text, put a `\` in front of each: `\{` and `\}`.
-S143@79..83 "@{f}": A case of a `match` has to be a fixed text, so you can't insert a value into it
-    fix: To compare with a text that has a value in it, use an `if`, for example: `if (name == fullName) { … }`.
-To write the braces as text, put a `\` in front of each: `\{` and `\}`.
-S143@101..105 "@{g}": A case of a `match` has to be a fixed text, so you can't insert a value into it
-    fix: To compare with a text that has a value in it, use an `if`, for example: `if (name == fullName) { … }`.
-To write the braces as text, put a `\` in front of each: `\{` and `\}`.
+S143@27..31 "@{b}"
+S143@53..57 "@{e}"
+S143@79..83 "@{f}"
+S143@101..105 "@{g}"

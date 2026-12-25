@@ -207,19 +207,27 @@ SOURCE_FILE@0..143
       NUMBER@141..142 "2"
   NEWLINE@142..143 "\n"
 === DIAGNOSTICS ===
-S149@5..7 "?.": Laros has no `?.[`
-    fix: Test it first, like `if (a != null)`, and write `a[0]`.
-S149@16..18 "?.": Laros has no `?.[`
-    fix: Test it first, like `if (b.c != null)`, and write `b.c[i + 1]`.
-S149@35..37 "?.": Laros has no `?.[`
-    fix: Test it first, like `if (e != null)`, and write `e[0]`.
-S149@64..66 "?.": Laros has no `?.[`
-    fix: Test it first, like `if (h != null)`, and write `h["k"]`.
-S149@81..83 "?.": Laros has no `?.[`
-    fix: Test it first, like `if (l != null)`, and write `l[0]`.
-S149@96..98 "?.": Laros has no `?.(`
-    fix: Test it first, like `if (onDone != null)`, and write `onDone()`.
-S149@109..111 "?.": Laros has no `?.(`
-    fix: Test it first, like `if (u.onSave != null)`, and write `u.onSave(a, b: 1)`.
-S149@129..131 "?.": Laros has no `?.(`
-    fix: Test it first, like `if (pick != null)`, and write `pick(a)`.
+S149@5..7 "?."
+    word: ?.[
+    fix: TestForNullAndWrite(a, a[0])
+S149@16..18 "?."
+    word: ?.[
+    fix: TestForNullAndWrite(b.c, b.c[i + 1])
+S149@35..37 "?."
+    word: ?.[
+    fix: TestForNullAndWrite(e, e[0])
+S149@64..66 "?."
+    word: ?.[
+    fix: TestForNullAndWrite(h, h["k"])
+S149@81..83 "?."
+    word: ?.[
+    fix: TestForNullAndWrite(l, l[0])
+S149@96..98 "?."
+    word: ?.(
+    fix: TestForNullAndWrite(onDone, onDone())
+S149@109..111 "?."
+    word: ?.(
+    fix: TestForNullAndWrite(u.onSave, u.onSave(a, b: 1))
+S149@129..131 "?."
+    word: ?.(
+    fix: TestForNullAndWrite(pick, pick(a))

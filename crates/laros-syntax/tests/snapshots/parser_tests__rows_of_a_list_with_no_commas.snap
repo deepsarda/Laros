@@ -115,9 +115,15 @@ SOURCE_FILE@0..80
       R_BRACKET@78..79 "]"
   NEWLINE@79..80 "\n"
 === DIAGNOSTICS ===
-S020@17..18 "[": expected `,` or `]`, found `[`
-    fix: Add `,` or `]` here.
-S020@52..53 "[": expected `,` or `]`, found `[`
-    fix: Add `,` or `]` here.
-S020@71..72 "[": expected `,` or `]`, found `[`
-    fix: Add `,` or `]` here.
+S020@17..18 "["
+    expected: EitherQuoted(,, ])
+    found: Quoted([)
+    fix: AddHere(EitherQuoted(,, ]))
+S020@52..53 "["
+    expected: EitherQuoted(,, ])
+    found: Quoted([)
+    fix: AddHere(EitherQuoted(,, ]))
+S020@71..72 "["
+    expected: EitherQuoted(,, ])
+    found: Quoted([)
+    fix: AddHere(EitherQuoted(,, ]))

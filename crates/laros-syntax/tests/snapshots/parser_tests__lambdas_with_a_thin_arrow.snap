@@ -120,9 +120,15 @@ SOURCE_FILE@0..77
       NUMBER@75..76 "1"
   NEWLINE@76..77 "\n"
 === DIAGNOSTICS ===
-S145@21..23 "->": a lambda's parameters are followed by `=>`, and here `->` follows them
-    fix: Write (number a) => a * 2.
-S145@36..38 "->": a lambda's parameters are followed by `=>`, and here `->` follows them
-    fix: Write () => { g() }.
-S103@61..62 "b": `b` has no type
-    fix: Write it before the name, like `(string b) => …`.
+S145@21..23 "->"
+    found: ->
+    parameters: (number a)
+    body: a * 2
+S145@36..38 "->"
+    found: ->
+    parameters: ()
+    body: { g() }
+S103@61..62 "b"
+    name: b
+    what: Type
+    fix: WriteItBeforeTheName((string b) => …)

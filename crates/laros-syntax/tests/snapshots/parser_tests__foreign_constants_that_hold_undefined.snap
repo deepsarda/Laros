@@ -41,7 +41,9 @@ SOURCE_FILE@0..45
         R_PAREN@43..44 ")"
   NEWLINE@44..45 "\n"
 === DIAGNOSTICS ===
-S156@0..3 "let": Laros has no `let`
-    fix: Write a type, like mut …? a = null.
-S156@18..23 "const": Laros has no `const`
-    fix: Write a type, like …? b = null.
+S156@0..3 "let"
+    word: let
+    fix: WriteOneLike(AType, mut …? a = null)
+S156@18..23 "const"
+    word: const
+    fix: WriteOneLike(AType, …? b = null)

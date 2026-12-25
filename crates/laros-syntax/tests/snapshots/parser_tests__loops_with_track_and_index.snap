@@ -191,9 +191,12 @@ SOURCE_FILE@0..213
       GT@211..212 ">"
   MARKUP_TEXT@212..213 "\n"
 === DIAGNOSTICS ===
-S159@4..39 "@for (todo of todos; track todo.id)": Laros has no `@for (todo of todos; track todo.id)`
-    fix: Write `@for (Todo todo of todos; key todo.id) { … }` instead.
-S159@64..103 "@for (Todo todo of todos; track $index)": Laros has no `@for (Todo todo of todos; track $index)`
-    fix: Write `@for (number i of List.range(0, todos.length); key i) { … }`, and read each item in the block, like `todos[i]`.
-S159@128..136 "@foreach": Laros has no `@foreach`
-    fix: Write `@for (number i of List.range(0, todos.length); key todos[i].id) { … }`, and read each item in the block, like `todos[i]`.
+S159@4..39 "@for (todo of todos; track todo.id)"
+    word: @for (todo of todos; track todo.id)
+    fix: WriteInstead(@for (Todo todo of todos; key todo.id) { … })
+S159@64..103 "@for (Todo todo of todos; track $index)"
+    word: @for (Todo todo of todos; track $index)
+    fix: ReadItemsByIndex(@for (number i of List.range(0, todos.length); key i) { … }, todos[i])
+S159@128..136 "@foreach"
+    word: @foreach
+    fix: ReadItemsByIndex(@for (number i of List.range(0, todos.length); key todos[i].id) { … }, todos[i])

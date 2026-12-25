@@ -30,5 +30,6 @@ SOURCE_FILE@0..24
       GT@22..23 ">"
   MARKUP_TEXT@23..24 "\n"
 === DIAGNOSTICS ===
-S122@9..17 "</svg:g>": </svg:g> doesn't match the <g> it closes
-    fix: Write </g>.
+S122@9..17 "</svg:g>"
+    name: svg:g
+    open: g

@@ -36,5 +36,6 @@ SOURCE_FILE@0..32
       NUMBER@30..31 "2"
   NEWLINE@31..32 "\n"
 === DIAGNOSTICS ===
-S156@0..8 "Function": Laros has no `Function`
-    fix: Write a function, like function void f(number a) { … }.
+S156@0..8 "Function"
+    word: Function
+    fix: WriteOneLike(AFunction, function void f(number a) { … })

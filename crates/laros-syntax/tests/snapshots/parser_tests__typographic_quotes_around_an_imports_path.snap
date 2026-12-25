@@ -37,6 +37,6 @@ SOURCE_FILE@0..41
       NUMBER@39..40 "1"
   NEWLINE@40..41 "\n"
 === DIAGNOSTICS ===
-S037@18..27 "“./a”": `“` can't stand in code: it's a typographic quote, and strings use `"`
-    fix: Write "…", with straight quotes.
+S037@18..27 "“./a”"
+    found: “
     safe: "\"./a\""

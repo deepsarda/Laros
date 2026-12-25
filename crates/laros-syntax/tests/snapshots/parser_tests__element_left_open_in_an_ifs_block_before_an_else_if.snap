@@ -61,5 +61,5 @@ SOURCE_FILE@0..42
       GT@40..41 ">"
   MARKUP_TEXT@41..42 "\n"
 === DIAGNOSTICS ===
-S082@13..15 "<b": <b> is never closed
-    fix: Close it with `</b>`.
+S082@13..15 "<b"
+    name: b

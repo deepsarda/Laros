@@ -22,5 +22,4 @@ SOURCE_FILE@0..28
       TAG_NAME@26..27 "p"
       GT@27..28 ">"
 === DIAGNOSTICS ===
-S026@6..11 "@else": this @else doesn't follow an @if block, so there's nothing for it to continue
-    fix: Write `else` after the closing } of an @if, with no text between them. To show the text "@else", write `\@else`.
+S026@6..11 "@else"

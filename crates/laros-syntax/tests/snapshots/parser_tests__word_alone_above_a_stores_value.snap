@@ -40,5 +40,6 @@ SOURCE_FILE@0..38
       R_BRACE@36..37 "}"
   NEWLINE@37..38 "\n"
 === DIAGNOSTICS ===
-S118@12..19 "derived": a store holds values and functions, so `derived` can't stand in it
-    fix: Move it into a function of the store.
+S118@12..19 "derived"
+    found: derived
+    fix: MoveToAStoreFunction

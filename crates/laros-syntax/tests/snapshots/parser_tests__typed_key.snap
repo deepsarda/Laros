@@ -53,11 +53,16 @@ SOURCE_FILE@0..50
                   NAME_REF@49..50
                     NAME@49..50 "b"
 === DIAGNOSTICS ===
-S021@18..19 "{": this `{` is never closed
-    fix: Close it with `}` where its block ends.
-S021@23..24 "(": this `(` is never closed
-    fix: Close it with `)`.
-S021@29..30 "{": this `{` is never closed
-    fix: Close it with `}`.
-S020@50..50 "": expected `:`, found end of file
-    fix: Add `:` here.
+S021@18..19 "{"
+    open: {
+    close: CloseBlock
+S021@23..24 "("
+    open: (
+    close: Quoted())
+S021@29..30 "{"
+    open: {
+    close: Quoted(})
+S020@50..50 ""
+    expected: Quoted(:)
+    found: EndOfFile
+    fix: AddHere(Quoted(:))

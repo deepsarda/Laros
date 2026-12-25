@@ -148,9 +148,9 @@ SOURCE_FILE@0..125
       GT@123..124 ">"
   MARKUP_TEXT@124..125 "\n"
 === DIAGNOSTICS ===
-S173@7..8 "=": `=` gives a variable a value. It doesn't compare
-    fix: Write a == 1.
-S173@43..44 "=": `=` gives a variable a value. It doesn't compare
-    fix: Write c == d.
-S173@94..95 "=": a named argument takes `:`, not `=`
-    fix: Write title: "Tea".
+S173.test@7..8 "="
+    fix: WriteAComparison(a, 1)
+S173.test@43..44 "="
+    fix: WriteAComparison(c, d)
+S173.argument@94..95 "="
+    fix: WriteAColon(title, "Tea")

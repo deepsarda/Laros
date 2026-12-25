@@ -57,5 +57,6 @@ SOURCE_FILE@0..42
       NUMBER@40..41 "2"
   NEWLINE@41..42 "\n"
 === DIAGNOSTICS ===
-S147@26..33 ", 2 \"b\"": an arm without braces holds one thing, and `, 2 "b"` is left over
-    fix: Remove it, or put all the arm holds in braces, each statement on a line of its own.
+S147@26..33 ", 2 \"b\""
+    found: , 2 "b"
+    fix: RemoveItOrPutAllInBraces

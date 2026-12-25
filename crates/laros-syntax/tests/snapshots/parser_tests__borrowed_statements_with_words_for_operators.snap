@@ -163,13 +163,17 @@ SOURCE_FILE@0..119
         R_PAREN@117..118 ")"
   NEWLINE@118..119 "\n"
 === DIAGNOSTICS ===
-S159@15..19 "elif": Laros has no `elif`
-    fix: Write `else if (b && !c) { … }` instead.
-S159@42..48 "unless": Laros has no `unless`
-    fix: Write `if (!(a || b)) { … }` instead.
-S159@66..71 "until": Laros has no `until`
-    fix: Write `while (a) { … }` instead.
-S159@88..94 "unless": Laros has no `unless`
-    fix: Write `if (!(…)) { … }` instead.
-S173@101..102 "=": `=` gives a variable a value. It doesn't compare
-    fix: Write a == b.
+S159@15..19 "elif"
+    word: elif
+    fix: WriteInstead(else if (b && !c) { … })
+S159@42..48 "unless"
+    word: unless
+    fix: WriteInstead(if (!(a || b)) { … })
+S159@66..71 "until"
+    word: until
+    fix: WriteInstead(while (a) { … })
+S159@88..94 "unless"
+    word: unless
+    fix: WriteInstead(if (!(…)) { … })
+S173.test@101..102 "="
+    fix: WriteAComparison(a, b)

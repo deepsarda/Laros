@@ -94,7 +94,7 @@ SOURCE_FILE@0..108
       R_BRACE@106..107 "}"
   NEWLINE@107..108 "\n"
 === DIAGNOSTICS ===
-S111@18..20 "()": the parentheses of `Small` have nothing in them
-    fix: Write `Small` without them.
-S111@56..58 "()": the parentheses of `Catalog` have nothing in them
-    fix: Write `Catalog` without them.
+S111@18..20 "()"
+    name: Small
+S111@56..58 "()"
+    name: Catalog

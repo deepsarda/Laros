@@ -82,12 +82,15 @@ SOURCE_FILE@0..44
       NUMBER@42..43 "3"
   NEWLINE@43..44 "\n"
 === DIAGNOSTICS ===
-S149@4..6 ":=": Laros has no `:=`
-    fix: Write `=` instead.
+S149@4..6 ":="
+    word: :=
+    fix: WriteInstead(=)
     safe: "="
-S149@14..16 ":=": Laros has no `:=`
-    fix: Write `=` instead.
+S149@14..16 ":="
+    word: :=
+    fix: WriteInstead(=)
     safe: "="
-S149@32..34 ":=": Laros has no `:=`
-    fix: Write `=` instead.
+S149@32..34 ":="
+    word: :=
+    fix: WriteInstead(=)
     safe: "="

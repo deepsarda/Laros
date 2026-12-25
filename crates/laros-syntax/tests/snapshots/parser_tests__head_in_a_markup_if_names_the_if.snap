@@ -72,5 +72,5 @@ SOURCE_FILE@0..68
       R_BRACE@66..67 "}"
   NEWLINE@67..68 "\n"
 === DIAGNOSTICS ===
-S033@37..41 "head": head can only stand at the top of a page's or a layout's body, and this one is inside an `if`
-    fix: Move head { … } to the top of a page's or a layout's body.
+S033@37..41 "head"
+    where: AnIf

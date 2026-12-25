@@ -258,27 +258,39 @@ SOURCE_FILE@0..281
     R_BRACE@279..280 "}"
   NEWLINE@280..281 "\n"
 === DIAGNOSTICS ===
-S152@16..21 "int[]": `int[]` is how TypeScript writes this type
-    fix: Write `List<number>`.
-S104@27..33 "b: int": `b: int` is in TypeScript's order: in Laros the type comes first
-    fix: Write `number b`.
-S104@37..50 "c: Array<int>": `c: Array<int>` is in TypeScript's order: in Laros the type comes first
-    fix: Write `List<number> c`.
-S156@54..59 "const": Laros has no `const`
-    fix: Write a type, like number d.
-S105@72..74 "??": `int??` has a `?` too many: a type takes one
-    fix: Write `number?`.
-S152@98..110 "float | null": `float | null` is how TypeScript writes this type
-    fix: Write `number?`.
-S104@116..124 "b?: bool": `b?: bool` is in TypeScript's order: in Laros the type comes first
-    fix: Write `boolean? b`.
-S104@128..152 "c: Array<Array<Boolean>>": `c: Array<Array<Boolean>>` is in TypeScript's order: in Laros the type comes first
-    fix: Write `List<List<boolean>> c`.
-S152@156..164 "String[]": `String[]` is how TypeScript writes this type
-    fix: Write `List<string>`.
-S152@188..206 "Map<string, int>[]": `Map<string, int>[]` is how TypeScript writes this type
-    fix: Write `List<Map<string, number>>`.
-S152@217..225 "Number[]": `Number[]` is how TypeScript writes this type
-    fix: Write `List<number>`.
-S156@232..237 "const": Laros has no `const`
-    fix: Write a type, like List<string> c.
+S152@16..21 "int[]"
+    found: int[]
+    fix: WriteType(List<number>)
+S104@27..33 "b: int"
+    found: b: int
+    fix: WriteType(number b)
+S104@37..50 "c: Array<int>"
+    found: c: Array<int>
+    fix: WriteType(List<number> c)
+S156@54..59 "const"
+    word: const
+    fix: WriteOneLike(AType, number d)
+S105@72..74 "??"
+    found: int??
+    right: number
+S152@98..110 "float | null"
+    found: float | null
+    fix: WriteType(number?)
+S104@116..124 "b?: bool"
+    found: b?: bool
+    fix: WriteType(boolean? b)
+S104@128..152 "c: Array<Array<Boolean>>"
+    found: c: Array<Array<Boolean>>
+    fix: WriteType(List<List<boolean>> c)
+S152@156..164 "String[]"
+    found: String[]
+    fix: WriteType(List<string>)
+S152@188..206 "Map<string, int>[]"
+    found: Map<string, int>[]
+    fix: WriteType(List<Map<string, number>>)
+S152@217..225 "Number[]"
+    found: Number[]
+    fix: WriteType(List<number>)
+S156@232..237 "const"
+    word: const
+    fix: WriteOneLike(AType, List<string> c)

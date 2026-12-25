@@ -25,5 +25,7 @@ SOURCE_FILE@0..9
         R_PAREN@7..8 ")"
   NEWLINE@8..9 "\n"
 === DIAGNOSTICS ===
-S020@2..3 ",": expected an argument, found `,`
-    fix: Remove `,`, or write an argument in its place.
+S020@2..3 ","
+    expected: AnArgument
+    found: Quoted(,)
+    fix: RemoveOrWriteInItsPlace(Quoted(,), AnArgument)

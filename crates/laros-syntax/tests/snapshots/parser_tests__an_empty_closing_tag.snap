@@ -29,5 +29,6 @@ SOURCE_FILE@0..21
       GT@19..20 ">"
   MARKUP_TEXT@20..21 "\n"
 === DIAGNOSTICS ===
-S122@9..12 "</>": </> doesn't match the <b> it closes
-    fix: Write </b>.
+S122@9..12 "</>"
+    name:
+    open: b

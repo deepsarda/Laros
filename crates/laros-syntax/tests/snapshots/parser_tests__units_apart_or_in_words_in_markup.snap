@@ -58,12 +58,15 @@ SOURCE_FILE@0..72
       GT@70..71 ">"
   MARKUP_TEXT@71..72 "\n"
 === DIAGNOSTICS ===
-S171@11..20 "5 seconds": a unit touches its number, and `5 seconds` has a blank between them
-    fix: Write `5s`.
+S171@11..20 "5 seconds"
+    found: 5 seconds
+    right: 5s
     safe: "5s"
-S171@33..37 "30 s": a unit touches its number, and `30 s` has a blank between them
-    fix: Write `30s`.
+S171@33..37 "30 s"
+    found: 30 s
+    right: 30s
     safe: "30s"
-S171@60..66 "2 days": a unit touches its number, and `2 days` has a blank between them
-    fix: Write `2d`.
+S171@60..66 "2 days"
+    found: 2 days
+    right: 2d
     safe: "2d"

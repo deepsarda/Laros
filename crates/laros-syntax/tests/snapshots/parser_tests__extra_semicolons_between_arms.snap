@@ -182,13 +182,23 @@ SOURCE_FILE@0..168
       R_BRACE@166..167 "}"
   NEWLINE@167..168 "\n"
 === DIAGNOSTICS ===
-S020@30..31 ";": expected a `match` arm, found `;`
-    fix: Remove `;`, or write a `match` arm in its place.
-S020@71..73 ";;": expected a `match` arm, found `;;`
-    fix: Remove `;;`, or write a `match` arm in its place.
-S020@84..85 ";": expected a `match` arm, found `;`
-    fix: Remove `;`, or write a `match` arm in its place.
-S020@111..112 ";": expected a `match` arm, found `;`
-    fix: Remove `;`, or write a `match` arm in its place.
-S020@157..158 ";": expected a `match` arm, found `;`
-    fix: Remove `;`, or write a `match` arm in its place.
+S020@30..31 ";"
+    expected: AMatchArm
+    found: Quoted(;)
+    fix: RemoveOrWriteInItsPlace(Quoted(;), AMatchArm)
+S020@71..73 ";;"
+    expected: AMatchArm
+    found: Quoted(;;)
+    fix: RemoveOrWriteInItsPlace(Quoted(;;), AMatchArm)
+S020@84..85 ";"
+    expected: AMatchArm
+    found: Quoted(;)
+    fix: RemoveOrWriteInItsPlace(Quoted(;), AMatchArm)
+S020@111..112 ";"
+    expected: AMatchArm
+    found: Quoted(;)
+    fix: RemoveOrWriteInItsPlace(Quoted(;), AMatchArm)
+S020@157..158 ";"
+    expected: AMatchArm
+    found: Quoted(;)
+    fix: RemoveOrWriteInItsPlace(Quoted(;), AMatchArm)

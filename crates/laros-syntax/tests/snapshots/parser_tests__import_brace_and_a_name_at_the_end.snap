@@ -16,5 +16,6 @@ SOURCE_FILE@0..10
         NAME_DEF@9..10
           NAME@9..10 "a"
 === DIAGNOSTICS ===
-S021@7..8 "{": this `{` is never closed
-    fix: Close it with `}`.
+S021@7..8 "{"
+    open: {
+    close: Quoted(})

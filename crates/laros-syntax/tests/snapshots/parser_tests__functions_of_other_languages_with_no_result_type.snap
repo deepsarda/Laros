@@ -79,9 +79,12 @@ SOURCE_FILE@0..96
       R_BRACE@94..95 "}"
   NEWLINE@95..96 "\n"
 === DIAGNOSTICS ===
-S156@0..2 "fn": Laros has no `fn`
-    fix: Write a function, like function void save(… x) { … }.
-S156@20..24 "func": Laros has no `func`
-    fix: Write a function, like function number total(… x) { … }.
-S156@47..50 "def": Laros has no `def`
-    fix: Write a function, like function … first(… x) { … }.
+S156@0..2 "fn"
+    word: fn
+    fix: WriteOneLike(AFunction, function void save(… x) { … })
+S156@20..24 "func"
+    word: func
+    fix: WriteOneLike(AFunction, function number total(… x) { … })
+S156@47..50 "def"
+    word: def
+    fix: WriteOneLike(AFunction, function … first(… x) { … })

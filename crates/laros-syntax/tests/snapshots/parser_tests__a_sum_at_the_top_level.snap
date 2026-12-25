@@ -16,5 +16,6 @@ SOURCE_FILE@0..6
       NAME@4..5 "b"
   NEWLINE@5..6 "\n"
 === DIAGNOSTICS ===
-S072@0..5 "a + b": a file's top level holds declarations and setup statements, so `a + b` can't stand here
-    fix: Move it into the component or function that uses it.
+S072@0..5 "a + b"
+    found: a + b
+    fix: MoveIntoWhatUsesIt

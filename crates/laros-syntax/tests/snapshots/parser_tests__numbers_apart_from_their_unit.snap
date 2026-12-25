@@ -49,9 +49,11 @@ SOURCE_FILE@0..35
       R_BRACKET@33..34 "]"
   NEWLINE@34..35 "\n"
 === DIAGNOSTICS ===
-S171@6..9 "5 s": a unit touches its number, and `5 s` has a blank between them
-    fix: Write `5s`.
+S171@6..9 "5 s"
+    found: 5 s
+    right: 5s
     safe: "5s"
-S171@24..30 "50 pct": a unit touches its number, and `50 pct` has a blank between them
-    fix: Write `50pct`.
+S171@24..30 "50 pct"
+    found: 50 pct
+    right: 50pct
     safe: "50pct"

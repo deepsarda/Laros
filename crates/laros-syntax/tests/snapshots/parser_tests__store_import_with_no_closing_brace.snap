@@ -63,5 +63,6 @@ SOURCE_FILE@0..64
       R_BRACE@62..63 "}"
   NEWLINE@63..64 "\n"
 === DIAGNOSTICS ===
-S118@27..46 "import { b from \"y\"": a store holds values and functions, so `import { b from "y"` can't stand in it
-    fix: Move it to the top of the file, above every declaration.
+S118@27..46 "import { b from \"y\""
+    found: import { b from "y"
+    fix: MoveToTheTopOfTheFile

@@ -120,7 +120,9 @@ SOURCE_FILE@0..134
     R_BRACE@132..133 "}"
   NEWLINE@133..134 "\n"
 === DIAGNOSTICS ===
-S172@16..30 "{ id: string }": `{ id: string }` isn't a type: a record is declared, and has a name
-    fix: Declare it at the file's top level, like `record Value { string id }`, and write `Value` here.
-S172@65..81 "{ id: string }[]": `{ id: string }` isn't a type: a record is declared, and has a name
-    fix: Declare it at the file's top level, like `record Value { string id }`, and write `List<Value>` here.
+S172@16..30 "{ id: string }"
+    found: { id: string }
+    fix: DeclareItLike(record Value { string id }, Value)
+S172@65..81 "{ id: string }[]"
+    found: { id: string }
+    fix: DeclareItLike(record Value { string id }, List<Value>)

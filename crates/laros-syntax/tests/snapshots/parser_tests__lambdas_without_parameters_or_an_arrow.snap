@@ -106,9 +106,15 @@ SOURCE_FILE@0..49
         R_PAREN@47..48 ")"
   NEWLINE@48..49 "\n"
 === DIAGNOSTICS ===
-S145@5..6 "1": a lambda's parameters are followed by `=>`, and here `1` follows them
-    fix: Write () => 1.
-S145@13..14 "g": a lambda's parameters are followed by `=>`, and here `g` follows them
-    fix: Write () => g().
-S145@23..24 "{": a lambda's parameters are followed by `=>`, and here `{` follows them
-    fix: Write () => { g() }.
+S145@5..6 "1"
+    found: 1
+    parameters: ()
+    body: 1
+S145@13..14 "g"
+    found: g
+    parameters: ()
+    body: g()
+S145@23..24 "{"
+    found: {
+    parameters: ()
+    body: { g() }

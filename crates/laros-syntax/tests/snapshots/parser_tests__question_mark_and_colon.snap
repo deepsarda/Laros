@@ -45,6 +45,7 @@ SOURCE_FILE@0..23
         R_PAREN@21..22 ")"
   NEWLINE@22..23 "\n"
 === DIAGNOSTICS ===
-S149@12..14 "?:": Laros has no `?:`
-    fix: Write `??` instead.
+S149@12..14 "?:"
+    word: ?:
+    fix: WriteInstead(??)
     safe: "??"

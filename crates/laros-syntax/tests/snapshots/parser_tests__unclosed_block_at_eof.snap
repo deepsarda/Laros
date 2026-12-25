@@ -27,5 +27,6 @@ SOURCE_FILE@0..29
         KW_RETURN@22..28 "return"
   NEWLINE@28..29 "\n"
 === DIAGNOSTICS ===
-S021@18..19 "{": this `{` is never closed
-    fix: Close it with `}` where its block ends.
+S021@18..19 "{"
+    open: {
+    close: CloseBlock

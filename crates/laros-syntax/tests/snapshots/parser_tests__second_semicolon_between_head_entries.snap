@@ -68,5 +68,7 @@ SOURCE_FILE@0..64
       R_BRACE@62..63 "}"
   NEWLINE@63..64 "\n"
 === DIAGNOSTICS ===
-S020@29..30 ";": expected a head entry, found `;`
-    fix: Remove `;`, or write a head entry in its place.
+S020@29..30 ";"
+    expected: AHeadEntry
+    found: Quoted(;)
+    fix: RemoveOrWriteInItsPlace(Quoted(;), AHeadEntry)

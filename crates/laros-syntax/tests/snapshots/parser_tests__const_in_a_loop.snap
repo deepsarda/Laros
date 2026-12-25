@@ -105,7 +105,9 @@ SOURCE_FILE@0..107
       R_BRACE@105..106 "}"
   NEWLINE@106..107 "\n"
 === DIAGNOSTICS ===
-S156@5..10 "const": Laros has no `const`
-    fix: Write a type, like Row row.
-S156@43..46 "let": Laros has no `let`
-    fix: Write a type, like Of of.
+S156@5..10 "const"
+    word: const
+    fix: WriteOneLike(AType, Row row)
+S156@43..46 "let"
+    word: let
+    fix: WriteOneLike(AType, Of of)

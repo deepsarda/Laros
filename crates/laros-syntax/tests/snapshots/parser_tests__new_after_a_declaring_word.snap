@@ -103,17 +103,24 @@ SOURCE_FILE@0..105
         R_PAREN@103..104 ")"
   NEWLINE@104..105 "\n"
 === DIAGNOSTICS ===
-S156@0..5 "const": Laros has no `const`
-    fix: Write a type, like … s.
-S156@22..27 "const": Laros has no `const`
-    fix: Write a type, like … s.
-S149@34..37 "new": Laros has no `new`
-    fix: Write `Set.from(xs)` instead.
-S156@46..51 "const": Laros has no `const`
-    fix: Write a type, like … m.
-S149@58..61 "new": Laros has no `new`
-    fix: Write `{}` instead.
-S156@84..87 "let": Laros has no `let`
-    fix: Write a type, like mut … d.
-S149@94..97 "new": Laros has no `new`
-    fix: Use `time.now()` and the date types.
+S156@0..5 "const"
+    word: const
+    fix: WriteOneLike(AType, … s)
+S156@22..27 "const"
+    word: const
+    fix: WriteOneLike(AType, … s)
+S149@34..37 "new"
+    word: new
+    fix: WriteInstead(Set.from(xs))
+S156@46..51 "const"
+    word: const
+    fix: WriteOneLike(AType, … m)
+S149@58..61 "new"
+    word: new
+    fix: WriteInstead({})
+S156@84..87 "let"
+    word: let
+    fix: WriteOneLike(AType, mut … d)
+S149@94..97 "new"
+    word: new
+    fix: UseInstead(UseTime)

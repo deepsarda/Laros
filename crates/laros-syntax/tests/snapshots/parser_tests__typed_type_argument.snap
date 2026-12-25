@@ -25,7 +25,9 @@ SOURCE_FILE@0..24
           TYPE_ARG_LIST@23..24
             LT@23..24 "<"
 === DIAGNOSTICS ===
-S021@15..16 "(": this `(` is never closed
-    fix: Close it with `)`.
-S021@23..24 "<": this `<` is never closed
-    fix: Close it with `>` after its type arguments.
+S021@15..16 "("
+    open: (
+    close: Quoted())
+S021@23..24 "<"
+    open: <
+    close: CloseTypeArguments

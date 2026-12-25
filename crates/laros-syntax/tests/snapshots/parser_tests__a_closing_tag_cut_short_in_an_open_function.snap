@@ -35,7 +35,10 @@ SOURCE_FILE@0..28
             ERROR@27..28
               DOT@27..28 "."
 === DIAGNOSTICS ===
-S021@17..18 "{": this `{` is never closed
-    fix: Close it with `}` where its block ends.
-S020@27..28 ".": expected `>`, found `.`
-    fix: Remove `.`, or write `>` in its place.
+S021@17..18 "{"
+    open: {
+    close: CloseBlock
+S020@27..28 "."
+    expected: Quoted(>)
+    found: Quoted(.)
+    fix: RemoveOrWriteInItsPlace(Quoted(.), Quoted(>))

@@ -124,7 +124,9 @@ SOURCE_FILE@0..142
     R_BRACE@140..141 "}"
   NEWLINE@141..142 "\n"
 === DIAGNOSTICS ===
-S085@30..31 "c": `c` has no starting value
-    fix: Give it one: write `= value` after `c`.
-S032@51..52 "c": `c` has no starting value
-    fix: Give it one, like mount List<User> c = [].
+S085@30..31 "c"
+    name: c
+S032@51..52 "c"
+    declaration: c
+    start: mount List<User> c
+    value: []

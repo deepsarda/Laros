@@ -37,5 +37,4 @@ SOURCE_FILE@0..18
         R_PAREN@16..17 ")"
   NEWLINE@17..18 "\n"
 === DIAGNOSTICS ===
-S007@10..11 "\"": this string isn't closed before the end of its line
-    fix: Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+S007@10..11 "\""

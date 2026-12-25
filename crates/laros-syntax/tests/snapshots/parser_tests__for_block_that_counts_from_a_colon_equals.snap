@@ -78,5 +78,6 @@ SOURCE_FILE@0..62
       GT@60..61 ">"
   MARKUP_TEXT@61..62 "\n"
 === DIAGNOSTICS ===
-S159@4..29 "@for (i := 0; i < 3; i++)": Laros has no `@for (…; …; …)`
-    fix: Write `@for (number i of List.range(0, 3); key i) { … }` instead.
+S159@4..29 "@for (i := 0; i < 3; i++)"
+    word: @for (…; …; …)
+    fix: WriteInstead(@for (number i of List.range(0, 3); key i) { … })

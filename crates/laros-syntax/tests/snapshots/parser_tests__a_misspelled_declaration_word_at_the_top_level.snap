@@ -34,5 +34,6 @@ SOURCE_FILE@0..28
       R_BRACE@26..27 "}"
   NEWLINE@27..28 "\n"
 === DIAGNOSTICS ===
-S159@0..8 "componnt": Laros has no `componnt`
-    fix: Did you mean `component`?
+S159@0..8 "componnt"
+    word: componnt
+    fix: DidYouMeanTheKeyword(component)

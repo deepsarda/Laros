@@ -46,5 +46,6 @@ SOURCE_FILE@0..28
       NUMBER@26..27 "2"
   NEWLINE@27..28 "\n"
 === DIAGNOSTICS ===
-S021@9..10 "{": this `{` is never closed
-    fix: Close it with `}`.
+S021@9..10 "{"
+    open: {
+    close: Quoted(})

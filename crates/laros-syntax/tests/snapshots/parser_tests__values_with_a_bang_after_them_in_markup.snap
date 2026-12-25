@@ -93,11 +93,15 @@ SOURCE_FILE@0..77
       R_BRACE@75..76 "}"
   MARKUP_TEXT@76..77 "\n"
 === DIAGNOSTICS ===
-S149@12..13 "!": Laros has no `a!`
-    fix: Test it first, like `if (a != null)`, or write `a.orBug("…")`.
-S149@30..31 "!": Laros has no `c!`
-    fix: Test it first, like `if (c != null)`, or write `c.orBug("…")`.
-S149@42..43 "!": Laros has no `e!`
-    fix: Test it first, like `if (e != null)`, or write `e.orBug("…")`.
-S149@61..62 "!": Laros has no `h!`
-    fix: Test it first, like `if (h != null)`, or write `h.orBug("…")`.
+S149@12..13 "!"
+    word: a!
+    fix: TestForNullOrBug(a)
+S149@30..31 "!"
+    word: c!
+    fix: TestForNullOrBug(c)
+S149@42..43 "!"
+    word: e!
+    fix: TestForNullOrBug(e)
+S149@61..62 "!"
+    word: h!
+    fix: TestForNullOrBug(h)

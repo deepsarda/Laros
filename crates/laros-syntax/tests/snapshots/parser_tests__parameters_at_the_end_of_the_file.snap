@@ -23,5 +23,7 @@ SOURCE_FILE@0..14
             NAME@12..13 "n"
         R_PAREN@13..14 ")"
 === DIAGNOSTICS ===
-S020@14..14 "": expected `=>`, found end of file
-    fix: Add `=>` here.
+S020@14..14 ""
+    expected: Quoted(=>)
+    found: EndOfFile
+    fix: AddHere(Quoted(=>))

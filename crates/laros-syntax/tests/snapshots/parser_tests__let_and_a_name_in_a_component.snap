@@ -46,5 +46,6 @@ SOURCE_FILE@0..41
       R_BRACE@39..40 "}"
   NEWLINE@40..41 "\n"
 === DIAGNOSTICS ===
-S156@18..21 "let": Laros has no `let`
-    fix: Write a type, like mut string title = "".
+S156@18..21 "let"
+    word: let
+    fix: WriteOneLike(AType, mut string title = "")

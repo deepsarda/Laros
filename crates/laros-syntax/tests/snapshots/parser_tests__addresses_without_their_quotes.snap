@@ -234,19 +234,27 @@ SOURCE_FILE@0..447
       R_BRACE@445..446 "}"
   NEWLINE@446..447 "\n"
 === DIAGNOSTICS ===
-S183@14..35 "https://example.com/a": `https://example.com/a` is a text, and its quotes are missing
-    fix: Write "https://example.com/a".
-S183@67..88 "http://localhost:3000": `http://localhost:3000` is a text, and its quotes are missing
-    fix: Write "http://localhost:3000".
-S183@114..135 "https://example.com/b": `https://example.com/b` is a text, and its quotes are missing
-    fix: Write "https://example.com/b".
-S183@167..192 "https://example.com/k_(l)": `https://example.com/k_(l)` is a text, and its quotes are missing
-    fix: Write "https://example.com/k_(l)".
-S183@208..229 "https://example.com/e": `https://example.com/e` is a text, and its quotes are missing
-    fix: Write "https://example.com/e".
-S183@268..289 "http://localhost:4000": `http://localhost:4000` is a text, and its quotes are missing
-    fix: Write "http://localhost:4000".
-S183@320..341 "https://example.com/f": `https://example.com/f` is a text, and its quotes are missing
-    fix: Write "https://example.com/f".
-S183@396..417 "https://example.com/h": `https://example.com/h` is a text, and its quotes are missing
-    fix: Write "https://example.com/h".
+S183@14..35 "https://example.com/a"
+    address: https://example.com/a
+    right: "https://example.com/a"
+S183@67..88 "http://localhost:3000"
+    address: http://localhost:3000
+    right: "http://localhost:3000"
+S183@114..135 "https://example.com/b"
+    address: https://example.com/b
+    right: "https://example.com/b"
+S183@167..192 "https://example.com/k_(l)"
+    address: https://example.com/k_(l)
+    right: "https://example.com/k_(l)"
+S183@208..229 "https://example.com/e"
+    address: https://example.com/e
+    right: "https://example.com/e"
+S183@268..289 "http://localhost:4000"
+    address: http://localhost:4000
+    right: "http://localhost:4000"
+S183@320..341 "https://example.com/f"
+    address: https://example.com/f
+    right: "https://example.com/f"
+S183@396..417 "https://example.com/h"
+    address: https://example.com/h
+    right: "https://example.com/h"

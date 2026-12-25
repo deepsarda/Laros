@@ -122,11 +122,15 @@ SOURCE_FILE@0..150
       NUMBER@148..149 "3"
   NEWLINE@149..150 "\n"
 === DIAGNOSTICS ===
-S106@7..12 "Limit": constant names start with a lowercase letter
-    fix: Rename `Limit` to `limit`.
-S106@24..31 "API_KEY": constant names start with a lowercase letter
-    fix: Rename `API_KEY` to `apiKey`.
-S106@51..58 "URLBase": constant names start with a lowercase letter
-    fix: Rename `URLBase` to `urlBase`.
-S106@91..96 "Count": constant names start with a lowercase letter
-    fix: Rename `Count` to `count`.
+S106@7..12 "Limit"
+    kind: ConstantNames
+    fix: RenameTo(Limit, limit)
+S106@24..31 "API_KEY"
+    kind: ConstantNames
+    fix: RenameTo(API_KEY, apiKey)
+S106@51..58 "URLBase"
+    kind: ConstantNames
+    fix: RenameTo(URLBase, urlBase)
+S106@91..96 "Count"
+    kind: ConstantNames
+    fix: RenameTo(Count, count)

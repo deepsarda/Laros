@@ -56,5 +56,6 @@ SOURCE_FILE@0..62
     R_BRACE@60..61 "}"
   NEWLINE@61..62 "\n"
 === DIAGNOSTICS ===
-S119@20..31 "rgb(0, 0, 0": `rgb(0, 0, 0` isn't a token's value, which is a string, or a number with or without a CSS unit
-    fix: Write `"rgb(0, 0, 0)"`.
+S119@20..31 "rgb(0, 0, 0"
+    found: rgb(0, 0, 0
+    right: "rgb(0, 0, 0)"

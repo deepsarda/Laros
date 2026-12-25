@@ -62,6 +62,4 @@ SOURCE_FILE@0..47
       R_BRACE@45..46 "}"
   NEWLINE@46..47 "\n"
 === DIAGNOSTICS ===
-S143@20..24 "${b}": A case of a `match` has to be a fixed text, so you can't insert a value into it
-    fix: To compare with a text that has a value in it, use an `if`, for example: `if (name == fullName) { … }`.
-To write the braces as text, put a `\` in front of each: `\{` and `\}`.
+S143@20..24 "${b}"

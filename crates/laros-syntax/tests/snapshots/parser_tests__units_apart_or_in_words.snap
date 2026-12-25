@@ -210,33 +210,43 @@ SOURCE_FILE@0..192
       NUMBER@190..191 "2"
   NEWLINE@191..192 "\n"
 === DIAGNOSTICS ===
-S171@6..15 "5 seconds": a unit touches its number, and `5 seconds` has a blank between them
-    fix: Write `5s`.
+S171@6..15 "5 seconds"
+    found: 5 seconds
+    right: 5s
     safe: "5s"
-S171@31..37 "2 days": a unit touches its number, and `2 days` has a blank between them
-    fix: Write `2d`.
+S171@31..37 "2 days"
+    found: 2 days
+    right: 2d
     safe: "2d"
-S171@60..64 "30 s": a unit touches its number, and `30 s` has a blank between them
-    fix: Write `30s`.
+S171@60..64 "30 s"
+    found: 30 s
+    right: 30s
     safe: "30s"
-S171@67..76 "5 minutes": a unit touches its number, and `5 minutes` has a blank between them
-    fix: Write `5m`.
+S171@67..76 "5 minutes"
+    found: 5 minutes
+    right: 5m
     safe: "5m"
-S171@86..92 "100 ms": a unit touches its number, and `100 ms` has a blank between them
-    fix: Write `100ms`.
+S171@86..92 "100 ms"
+    found: 100 ms
+    right: 100ms
     safe: "100ms"
-S171@99..105 "1 hour": a unit touches its number, and `1 hour` has a blank between them
-    fix: Write `1h`.
+S171@99..105 "1 hour"
+    found: 1 hour
+    right: 1h
     safe: "1h"
-S171@114..119 "1 day": a unit touches its number, and `1 day` has a blank between them
-    fix: Write `1d`.
+S171@114..119 "1 day"
+    found: 1 day
+    right: 1d
     safe: "1d"
-S171@145..149 "2 kB": a unit touches its number, and `2 kB` has a blank between them
-    fix: Write `2kB`.
+S171@145..149 "2 kB"
+    found: 2 kB
+    right: 2kB
     safe: "2kB"
-S171@161..167 "40 pct": a unit touches its number, and `40 pct` has a blank between them
-    fix: Write `40pct`.
+S171@161..167 "40 pct"
+    found: 40 pct
+    right: 40pct
     safe: "40pct"
-S171@176..183 "2 weeks": a unit touches its number, and `2 weeks` has a blank between them
-    fix: Write `14d`.
+S171@176..183 "2 weeks"
+    found: 2 weeks
+    right: 14d
     safe: "14d"

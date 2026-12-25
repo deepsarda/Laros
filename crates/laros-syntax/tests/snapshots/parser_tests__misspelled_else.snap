@@ -115,9 +115,12 @@ SOURCE_FILE@0..79
       NUMBER@77..78 "1"
   NEWLINE@78..79 "\n"
 === DIAGNOSTICS ===
-S159@17..21 "esle": Laros has no `esle`
-    fix: Did you mean `else`?
-S159@39..42 "els": Laros has no `els`
-    fix: Did you mean `else`?
-S159@66..70 "eles": Laros has no `eles`
-    fix: Did you mean `else`?
+S159@17..21 "esle"
+    word: esle
+    fix: DidYouMeanTheKeyword(else)
+S159@39..42 "els"
+    word: els
+    fix: DidYouMeanTheKeyword(else)
+S159@66..70 "eles"
+    word: eles
+    fix: DidYouMeanTheKeyword(else)

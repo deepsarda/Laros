@@ -110,7 +110,9 @@ SOURCE_FILE@0..117
       R_BRACE@115..116 "}"
   NEWLINE@116..117 "\n"
 === DIAGNOSTICS ===
-S156@22..27 "async": Laros has no `async`
-    fix: Write the function without it: one that waits needs no word for it, like function void a().
-S156@76..81 "async": Laros has no `async`
-    fix: Write the function without it: one that waits needs no word for it, like function void b().
+S156@22..27 "async"
+    word: async
+    fix: WriteOneLike(TheFunctionWithoutIt, function void a())
+S156@76..81 "async"
+    word: async
+    fix: WriteOneLike(TheFunctionWithoutIt, function void b())

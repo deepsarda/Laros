@@ -22,5 +22,5 @@ SOURCE_FILE@0..20
         R_PAREN@18..19 ")"
   NEWLINE@19..20 "\n"
 === DIAGNOSTICS ===
-S085@7..15 "currency": `currency` has no starting value
-    fix: Give it one: write `= value` after `currency`.
+S085@7..15 "currency"
+    name: currency

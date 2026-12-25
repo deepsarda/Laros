@@ -71,5 +71,7 @@ SOURCE_FILE@0..53
       NUMBER@51..52 "2"
   NEWLINE@52..53 "\n"
 === DIAGNOSTICS ===
-S020@27..28 "(": expected a pattern, found `(`
-    fix: Add a pattern here.
+S020@27..28 "("
+    expected: APattern
+    found: Quoted(()
+    fix: AddHere(APattern)

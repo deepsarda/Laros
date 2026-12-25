@@ -61,5 +61,6 @@ SOURCE_FILE@0..44
         R_PAREN@42..43 ")"
   NEWLINE@43..44 "\n"
 === DIAGNOSTICS ===
-S149@8..14 "typeof": Laros has no `typeof`
-    fix: Write c.d is string.
+S149@8..14 "typeof"
+    word: typeof
+    fix: WriteTheCode(c.d is string)

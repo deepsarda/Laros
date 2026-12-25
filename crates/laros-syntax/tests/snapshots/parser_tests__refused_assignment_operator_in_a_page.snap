@@ -53,5 +53,6 @@ SOURCE_FILE@0..45
       R_BRACE@43..44 "}"
   NEWLINE@44..45 "\n"
 === DIAGNOSTICS ===
-S149@24..27 "??=": Laros has no `??=`
-    fix: Write page.title = page.title ?? "a".
+S149@24..27 "??="
+    word: ??=
+    fix: WriteTheCode(page.title = page.title ?? "a")

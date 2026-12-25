@@ -17,5 +17,6 @@ SOURCE_FILE@0..16
     PARAM_LIST@15..16
       L_PAREN@15..16 "("
 === DIAGNOSTICS ===
-S021@15..16 "(": this `(` is never closed
-    fix: Close it with `)`.
+S021@15..16 "("
+    open: (
+    close: Quoted())

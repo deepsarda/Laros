@@ -147,7 +147,9 @@ SOURCE_FILE@0..159
       R_BRACE@157..158 "}"
   NEWLINE@158..159 "\n"
 === DIAGNOSTICS ===
-S113@38..46 "<number>": a record is built by its name alone, so `<number>` can't stand between `Box` and its fields
-    fix: Declare the value with its type instead, like `Box<number> value = Box { … }`.
-S113@129..137 "<number>": a record is built by its name alone, so `<number>` can't stand between `Box` and its fields
-    fix: Declare the value with its type instead, like `Box<number> value = Box { … }`.
+S113@38..46 "<number>"
+    types: <number>
+    name: Box
+S113@129..137 "<number>"
+    types: <number>
+    name: Box

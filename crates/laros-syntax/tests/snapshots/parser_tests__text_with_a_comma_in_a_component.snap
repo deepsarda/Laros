@@ -47,5 +47,6 @@ SOURCE_FILE@0..53
       R_BRACE@51..52 "}"
   NEWLINE@52..53 "\n"
 === DIAGNOSTICS ===
-S024@18..38 "Welcome back, friend": `Welcome back, friend` is text in the wrong place: a body's top level is code
-    fix: Put it inside a tag, like <p>Welcome back, friend</p>, or write it as a string: "Welcome back, friend".
+S024@18..38 "Welcome back, friend"
+    text: Welcome back, friend
+    fix: PutInATagOrAString(Welcome back, friend, Welcome back, friend)

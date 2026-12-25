@@ -25,5 +25,5 @@ SOURCE_FILE@0..24
       GT@22..23 ">"
   MARKUP_TEXT@23..24 "\n"
 === DIAGNOSTICS ===
-S120@9..16 "/* a */": an attribute's value goes in double quotes, or in @{ } when it's code
-    fix: Write `class="…"`.
+S120@9..16 "/* a */"
+    right: class="…"

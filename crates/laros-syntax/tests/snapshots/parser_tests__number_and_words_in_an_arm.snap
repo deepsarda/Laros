@@ -80,5 +80,6 @@ SOURCE_FILE@0..85
       R_BRACE@83..84 "}"
   NEWLINE@84..85 "\n"
 === DIAGNOSTICS ===
-S024@47..59 "5 per person": `5 per person` is text in the wrong place: a body's top level is code
-    fix: Put it inside a tag, like <p>5 per person</p>, or write it as a string: "5 per person".
+S024@47..59 "5 per person"
+    text: 5 per person
+    fix: PutInATagOrAString(5 per person, 5 per person)

@@ -22,5 +22,4 @@ SOURCE_FILE@0..16
       GT@14..15 ">"
   MARKUP_TEXT@15..16 "\n"
 === DIAGNOSTICS ===
-S131@6..9 "</>": this closing tag has no name, and there's nothing here for it to close
-    fix: Remove it.
+S131@6..9 "</>"

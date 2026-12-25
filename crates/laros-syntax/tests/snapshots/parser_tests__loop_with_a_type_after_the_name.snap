@@ -50,5 +50,6 @@ SOURCE_FILE@0..38
         R_PAREN@36..37 ")"
   NEWLINE@37..38 "\n"
 === DIAGNOSTICS ===
-S104@5..14 "n: string": `n: string` is in TypeScript's order: in Laros the type comes first
-    fix: Write `string n`.
+S104@5..14 "n: string"
+    found: n: string
+    fix: WriteType(string n)

@@ -44,5 +44,6 @@ SOURCE_FILE@0..41
       R_BRACE@39..40 "}"
   NEWLINE@40..41 "\n"
 === DIAGNOSTICS ===
-S065@20..20 "": a value is missing after `provide`
-    fix: Write the value, or remove the `provide`.
+S065@20..20 ""
+    sign: provide
+    what: MissingValue

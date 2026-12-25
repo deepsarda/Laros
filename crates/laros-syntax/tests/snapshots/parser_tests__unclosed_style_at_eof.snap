@@ -53,7 +53,9 @@ SOURCE_FILE@0..57
         CSS_R_BRACE@55..56 "}"
   NEWLINE@56..57 "\n"
 === DIAGNOSTICS ===
-S021@14..15 "{": this `{` is never closed
-    fix: Close it with `}` where its block ends.
-S021@35..36 "{": this `{` is never closed
-    fix: Close it with `}` where its CSS ends.
+S021@14..15 "{"
+    open: {
+    close: CloseBlock
+S021@35..36 "{"
+    open: {
+    close: CloseCss

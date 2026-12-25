@@ -229,15 +229,21 @@ SOURCE_FILE@0..358
       NUMBER@356..357 "1"
   NEWLINE@357..358 "\n"
 === DIAGNOSTICS ===
-S156@0..5 "const": Laros has no `const`
-    fix: Write a `store`, like store Theme { … }.
-S156@62..67 "const": Laros has no `const`
-    fix: Write `mut number count = 0`, and `count = …` for `setCount(…)`.
-S156@110..115 "const": Laros has no `const`
-    fix: Write `ref dom.HTMLDivElement box`, and `box` for `box.current`.
-S156@153..158 "const": Laros has no `const`
-    fix: Write `derived … total = …`.
-S156@203..208 "const": Laros has no `const`
-    fix: Write a function, like function void save() { … }.
-S156@273..283 "useContext": Laros has no `useContext`
-    fix: Read it from a `store`, with `uses Theme` in the header.
+S156@0..5 "const"
+    word: const
+    fix: WriteOneLike(UseAStore, store Theme { … })
+S156@62..67 "const"
+    word: const
+    fix: WriteItAndItsUses(mut number count = 0, count = …, setCount(…))
+S156@110..115 "const"
+    word: const
+    fix: WriteItAndItsUses(ref dom.HTMLDivElement box, box, box.current)
+S156@153..158 "const"
+    word: const
+    fix: WriteType(derived … total = …)
+S156@203..208 "const"
+    word: const
+    fix: WriteOneLike(AFunction, function void save() { … })
+S156@273..283 "useContext"
+    word: useContext
+    fix: ReadItFromAStore(Theme)

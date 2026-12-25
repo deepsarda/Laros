@@ -34,5 +34,5 @@ SOURCE_FILE@0..38
       GT@36..37 ">"
   MARKUP_TEXT@37..38 "\n"
 === DIAGNOSTICS ===
-S127@17..20 "(e)": a @catch takes two names, for the failure and its context, and no types
-    fix: Write `@catch (e, ctx) { … }`.
+S127@17..20 "(e)"
+    right: @catch (e, ctx) { … }

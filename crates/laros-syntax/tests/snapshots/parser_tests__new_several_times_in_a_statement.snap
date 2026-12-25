@@ -245,25 +245,36 @@ SOURCE_FILE@0..228
       STRING_CLOSE@226..227 "\""
   NEWLINE@227..228 "\n"
 === DIAGNOSTICS ===
-S149@2..5 "new": Laros has no `new`
-    fix: Use `time.now()` and the date types.
-S149@16..19 "new": Laros has no `new`
-    fix: Write `{}` instead.
-S149@32..35 "new": Laros has no `new`
-    fix: Write `Set.from(xs)` instead.
-S149@47..50 "new": Laros has no `new`
-    fix: Use `time.now()` and the date types.
-S149@63..66 "new": Laros has no `new`
-    fix: Use `time.now()` and the date types.
-S149@78..81 "new": Laros has no `new`
-    fix: Use `time.now()` and the date types.
-S149@101..104 "new": Laros has no `new`
-    fix: Use `time.now()` and the date types.
-S149@126..129 "new": Laros has no `new`
-    fix: Write `Set()` instead.
-S149@150..153 "new": Laros has no `new`
-    fix: Use `time.now()` and the date types.
-S149@169..172 "new": Laros has no `new`
-    fix: Call the class's name: Foo(1).b.
-S149@196..199 "new": Laros has no `new`
-    fix: Use `time.now()` and the date types.
+S149@2..5 "new"
+    word: new
+    fix: UseInstead(UseTime)
+S149@16..19 "new"
+    word: new
+    fix: WriteInstead({})
+S149@32..35 "new"
+    word: new
+    fix: WriteInstead(Set.from(xs))
+S149@47..50 "new"
+    word: new
+    fix: UseInstead(UseTime)
+S149@63..66 "new"
+    word: new
+    fix: UseInstead(UseTime)
+S149@78..81 "new"
+    word: new
+    fix: UseInstead(UseTime)
+S149@101..104 "new"
+    word: new
+    fix: UseInstead(UseTime)
+S149@126..129 "new"
+    word: new
+    fix: WriteInstead(Set())
+S149@150..153 "new"
+    word: new
+    fix: UseInstead(UseTime)
+S149@169..172 "new"
+    word: new
+    fix: CallTheClassName(Foo(1).b, )
+S149@196..199 "new"
+    word: new
+    fix: UseInstead(UseTime)

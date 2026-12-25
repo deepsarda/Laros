@@ -13,5 +13,5 @@ SOURCE_FILE@0..9
     GT@6..7 ">"
   MARKUP_TEXT@7..9 "b\n"
 === DIAGNOSTICS ===
-S061@1..7 "</div>": </div> closes nothing: no <div> is open here
-    fix: Remove it, or add the <div> it was meant to close.
+S061@1..7 "</div>"
+    name: div

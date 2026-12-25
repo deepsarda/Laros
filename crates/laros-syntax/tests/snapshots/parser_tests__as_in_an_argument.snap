@@ -47,5 +47,6 @@ SOURCE_FILE@0..23
         R_PAREN@21..22 ")"
   NEWLINE@22..23 "\n"
 === DIAGNOSTICS ===
-S149@8..10 "as": Laros has no `as`
-    fix: Remove `as Foo` where the value has that type. To test whether it does, use `is` or `match`.
+S149@8..10 "as"
+    word: as
+    fix: NoCast(as Foo)

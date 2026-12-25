@@ -222,13 +222,18 @@ SOURCE_FILE@0..176
         R_PAREN@174..175 ")"
   NEWLINE@175..176 "\n"
 === DIAGNOSTICS ===
-S159@4..7 "iff": Laros has no `iff`
-    fix: Did you mean `if`?
-S159@31..36 "mtach": Laros has no `mtach`
-    fix: Did you mean `match`?
-S159@65..69 "evry": Laros has no `evry`
-    fix: Did you mean `every`?
-S159@86..92 "switch": Laros has no `switch`
-    fix: Write `match (a) { … }` instead.
-S159@143..146 "iff": Laros has no `iff`
-    fix: Did you mean `if`?
+S159@4..7 "iff"
+    word: iff
+    fix: DidYouMeanTheKeyword(if)
+S159@31..36 "mtach"
+    word: mtach
+    fix: DidYouMeanTheKeyword(match)
+S159@65..69 "evry"
+    word: evry
+    fix: DidYouMeanTheKeyword(every)
+S159@86..92 "switch"
+    word: switch
+    fix: WriteInstead(match (a) { … })
+S159@143..146 "iff"
+    word: iff
+    fix: DidYouMeanTheKeyword(if)

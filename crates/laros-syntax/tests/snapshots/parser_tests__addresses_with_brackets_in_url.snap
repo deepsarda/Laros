@@ -95,11 +95,19 @@ SOURCE_FILE@0..205
       R_BRACE@203..204 "}"
   NEWLINE@204..205 "\n"
 === DIAGNOSTICS ===
-S060@58..80 "url(/img/photo(1).png)": url(/img/photo(1).png) holds a `(`, which an address outside quotes can't
-    fix: Put the address in quotes: url("/img/photo(1).png").
-S060@88..103 "url(a(b(c).png)": url(a(b(c).png) holds a `(`, which an address outside quotes can't
-    fix: Put the address in quotes: url("a(b(c).png").
-S060@128..145 "url(/photo(2).png": url(/photo(2).png holds a `(`, which an address outside quotes can't
-    fix: Put the address in quotes: url("/photo(2).png").
-S060@174..186 "url( /x(1) )": url( /x(1) ) holds a `(`, which an address outside quotes can't
-    fix: Put the address in quotes: url("/x(1)").
+S060@58..80 "url(/img/photo(1).png)"
+    address: url(/img/photo(1).png)
+    what: AnOpenParen
+    right: url("/img/photo(1).png")
+S060@88..103 "url(a(b(c).png)"
+    address: url(a(b(c).png)
+    what: AnOpenParen
+    right: url("a(b(c).png")
+S060@128..145 "url(/photo(2).png"
+    address: url(/photo(2).png
+    what: AnOpenParen
+    right: url("/photo(2).png")
+S060@174..186 "url( /x(1) )"
+    address: url( /x(1) )
+    what: AnOpenParen
+    right: url("/x(1)")

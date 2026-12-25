@@ -42,5 +42,6 @@ SOURCE_FILE@0..38
       R_BRACE@36..37 "}"
   NEWLINE@37..38 "\n"
 === DIAGNOSTICS ===
-S118@31..35 "head": a store holds values and functions, so `head` can't stand in it
-    fix: Move it into a function of the store.
+S118@31..35 "head"
+    found: head
+    fix: MoveToAStoreFunction

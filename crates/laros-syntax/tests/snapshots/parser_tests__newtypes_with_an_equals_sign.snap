@@ -87,9 +87,11 @@ SOURCE_FILE@0..123
     R_BRACE@121..122 "}"
   NEWLINE@122..123 "\n"
 === DIAGNOSTICS ===
-S178@14..36 "newtype Email = string": a newtype's base type goes in parentheses
-    fix: Write `newtype Email(string)`.
+S178@14..36 "newtype Email = string"
+    what: ABaseGoesInParentheses
+    fix: WriteType(newtype Email(string))
     safe: "newtype Email(string)"
-S178@37..60 "newtype Tags = string[]": a newtype's base type goes in parentheses
-    fix: Write `newtype Tags(List<string>)`.
+S178@37..60 "newtype Tags = string[]"
+    what: ABaseGoesInParentheses
+    fix: WriteType(newtype Tags(List<string>))
     safe: "newtype Tags(List<string>)"

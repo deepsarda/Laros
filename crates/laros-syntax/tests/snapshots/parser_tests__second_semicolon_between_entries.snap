@@ -182,15 +182,27 @@ SOURCE_FILE@0..179
     R_BRACE@177..178 "}"
   NEWLINE@178..179 "\n"
 === DIAGNOSTICS ===
-S020@24..25 ";": expected a token entry, found `;`
-    fix: Remove `;`, or write a token entry in its place.
-S020@38..39 ";": expected a token group, found `;`
-    fix: Remove `;`, or write a token group in its place.
-S020@88..89 ";": expected a token entry, found `;`
-    fix: Remove `;`, or write a token entry in its place.
-S020@127..128 ";": expected a config setting, found `;`
-    fix: Remove `;`, or write a config setting in its place.
-S020@144..145 ";": expected a config setting, found `;`
-    fix: Remove `;`, or write a config setting in its place.
-S020@163..164 ";": expected an environment declaration, found `;`
-    fix: Remove `;`, or write an environment declaration in its place.
+S020@24..25 ";"
+    expected: ATokenEntry
+    found: Quoted(;)
+    fix: RemoveOrWriteInItsPlace(Quoted(;), ATokenEntry)
+S020@38..39 ";"
+    expected: ATokenGroup
+    found: Quoted(;)
+    fix: RemoveOrWriteInItsPlace(Quoted(;), ATokenGroup)
+S020@88..89 ";"
+    expected: ATokenEntry
+    found: Quoted(;)
+    fix: RemoveOrWriteInItsPlace(Quoted(;), ATokenEntry)
+S020@127..128 ";"
+    expected: AConfigEntry
+    found: Quoted(;)
+    fix: RemoveOrWriteInItsPlace(Quoted(;), AConfigEntry)
+S020@144..145 ";"
+    expected: AConfigEntry
+    found: Quoted(;)
+    fix: RemoveOrWriteInItsPlace(Quoted(;), AConfigEntry)
+S020@163..164 ";"
+    expected: AnEnvDeclaration
+    found: Quoted(;)
+    fix: RemoveOrWriteInItsPlace(Quoted(;), AnEnvDeclaration)

@@ -142,15 +142,21 @@ SOURCE_FILE@0..131
       NAME@124..130 "RegExp"
   NEWLINE@130..131 "\n"
 === DIAGNOSTICS ===
-S149@4..7 "new": Laros has no `new`
-    fix: Use `regex("…")`, with its pattern written out as a string, and its type `Regex`.
-S149@22..25 "new": Laros has no `new`
-    fix: Use `regex("…")`, with its pattern written out as a string, and its type `Regex`.
-S149@45..48 "new": Laros has no `new`
-    fix: Use `regex("…")`, with its pattern written out as a string, and its type `Regex`.
-S149@72..75 "new": Laros has no `new`
-    fix: Use `regex("…")`, with its pattern written out as a string, and its type `Regex`.
-S149@96..99 "new": Laros has no `new`
-    fix: Use `regex("…")`, with its pattern written out as a string, and its type `Regex`.
-S149@120..123 "new": Laros has no `new`
-    fix: Use `regex("…")`, with its pattern written out as a string, and its type `Regex`.
+S149@4..7 "new"
+    word: new
+    fix: UseInstead(UseRegex)
+S149@22..25 "new"
+    word: new
+    fix: UseInstead(UseRegex)
+S149@45..48 "new"
+    word: new
+    fix: UseInstead(UseRegex)
+S149@72..75 "new"
+    word: new
+    fix: UseInstead(UseRegex)
+S149@96..99 "new"
+    word: new
+    fix: UseInstead(UseRegex)
+S149@120..123 "new"
+    word: new
+    fix: UseInstead(UseRegex)

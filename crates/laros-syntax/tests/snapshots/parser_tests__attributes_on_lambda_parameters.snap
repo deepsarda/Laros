@@ -238,15 +238,21 @@ SOURCE_FILE@0..205
         R_PAREN@203..204 ")"
   NEWLINE@204..205 "\n"
 === DIAGNOSTICS ===
-S110@8..20 "@check(nope)": a parameter of a lambda takes no attributes
-    fix: Remove `@check(nope)`. A record's fields take attributes, so a record can hold a value that needs one.
-S110@55..62 "@min(1)": a parameter of a lambda takes no attributes
-    fix: Remove `@min(1)`. A record's fields take attributes, so a record can hold a value that needs one.
-S110@87..105 "@check @b(1, \"a)\")": a parameter of a lambda takes no attributes
-    fix: Remove `@check @b(1, "a)")`. A record's fields take attributes, so a record can hold a value that needs one.
-S110@139..144 "@trim": a parameter of a lambda takes no attributes
-    fix: Remove `@trim`. A record's fields take attributes, so a record can hold a value that needs one.
-S110@163..167 "@one": a parameter of a lambda takes no attributes
-    fix: Remove `@one`. A record's fields take attributes, so a record can hold a value that needs one.
-S110@180..184 "@two": a parameter of a lambda takes no attributes
-    fix: Remove `@two`. A record's fields take attributes, so a record can hold a value that needs one.
+S110@8..20 "@check(nope)"
+    of: ALambda
+    attribute: @check(nope)
+S110@55..62 "@min(1)"
+    of: ALambda
+    attribute: @min(1)
+S110@87..105 "@check @b(1, \"a)\")"
+    of: ALambda
+    attribute: @check @b(1, "a)")
+S110@139..144 "@trim"
+    of: ALambda
+    attribute: @trim
+S110@163..167 "@one"
+    of: ALambda
+    attribute: @one
+S110@180..184 "@two"
+    of: ALambda
+    attribute: @two

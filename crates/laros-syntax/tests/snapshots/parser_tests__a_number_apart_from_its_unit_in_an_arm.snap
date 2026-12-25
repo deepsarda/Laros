@@ -54,6 +54,7 @@ SOURCE_FILE@0..38
         R_PAREN@36..37 ")"
   NEWLINE@37..38 "\n"
 === DIAGNOSTICS ===
-S171@19..22 "5 s": a unit touches its number, and `5 s` has a blank between them
-    fix: Write `5s`.
+S171@19..22 "5 s"
+    found: 5 s
+    right: 5s
     safe: "5s"

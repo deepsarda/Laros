@@ -48,8 +48,10 @@ SOURCE_FILE@0..30
       NUMBER@28..29 "2"
   NEWLINE@29..30 "\n"
 === DIAGNOSTICS ===
-S141@2..10 "10 per 1": `10 per 1` isn't a rate: a duration follows its `per`
-    fix: Write the duration with its unit, like `10 per 1m`.
-S141@14..22 "10 per m": `10 per m` isn't a rate: a duration follows its `per`
-    fix: Write `10 per 1m`.
+S141@2..10 "10 per 1"
+    what: NoRateWithoutDuration(10 per 1)
+    fix: GiveTheDurationAUnit(10 per 1m)
+S141@14..22 "10 per m"
+    what: NoRateWithoutDuration(10 per m)
+    fix: WriteTheWholeRate(10 per 1m)
     safe: "10 per 1m"

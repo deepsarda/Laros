@@ -318,15 +318,21 @@ SOURCE_FILE@0..303
       R_BRACE@301..302 "}"
   NEWLINE@302..303 "\n"
 === DIAGNOSTICS ===
-S114@6..9 "<T>": a page takes no type parameters
-    fix: Remove `<T>`.
-S114@33..36 "<T>": a layout takes no type parameters
-    fix: Remove `<T>`.
-S114@80..83 "<T>": a store takes no type parameters
-    fix: Remove `<T>`.
-S114@115..118 "<T>": a newtype takes no type parameters
-    fix: Remove `<T>`.
-S114@134..137 "<T>": a tag takes no type parameters
-    fix: Remove `<T>`.
-S114@158..161 "<T>": the type in an `impl` takes no type parameters
-    fix: Write a generic function instead, like `function boolean isEmpty<T>(Paged<T> page)`.
+S114@6..9 "<T>"
+    kind: APage
+    fix: RemoveIt(<T>)
+S114@33..36 "<T>"
+    kind: ALayout
+    fix: RemoveIt(<T>)
+S114@80..83 "<T>"
+    kind: AStore
+    fix: RemoveIt(<T>)
+S114@115..118 "<T>"
+    kind: ANewtype
+    fix: RemoveIt(<T>)
+S114@134..137 "<T>"
+    kind: ATag
+    fix: RemoveIt(<T>)
+S114@158..161 "<T>"
+    kind: TheTypeInAnImpl
+    fix: WriteAGenericFunction

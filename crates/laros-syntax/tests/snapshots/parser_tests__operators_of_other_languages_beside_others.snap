@@ -124,16 +124,21 @@ SOURCE_FILE@0..85
       NUMBER@83..84 "2"
   NEWLINE@84..85 "\n"
 === DIAGNOSTICS ===
-S149@11..13 "in": Laros has no `in`
-    fix: Write c.has(b). In a text, write c.includes(b).
-S149@31..33 "<>": Laros has no `<>`
-    fix: Write `!=` instead.
+S149@11..13 "in"
+    word: in
+    fix: TestWhatHasIt(c, b)
+S149@31..33 "<>"
+    word: <>
+    fix: WriteInstead(!=)
     safe: "!="
-S149@48..50 "?:": Laros has no `?:`
-    fix: Write `??` instead.
+S149@48..50 "?:"
+    word: ?:
+    fix: WriteInstead(??)
     safe: "??"
-S149@55..57 "?:": Laros has no `?:`
-    fix: Write `??` instead.
+S149@55..57 "?:"
+    word: ?:
+    fix: WriteInstead(??)
     safe: "??"
-S149@68..74 "not in": Laros has no `not in`
-    fix: Write !c.d.has(a.b). In a text, write !c.d.includes(a.b).
+S149@68..74 "not in"
+    word: not in
+    fix: TestThatNoneHas(c.d, a.b)

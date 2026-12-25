@@ -44,5 +44,6 @@ SOURCE_FILE@0..41
       R_BRACE@39..40 "}"
   NEWLINE@40..41 "\n"
 === DIAGNOSTICS ===
-S024@18..27 "see below": `see below` is text in the wrong place: a body's top level is code
-    fix: Put it inside a tag, like <p>see below</p>, or write it as a string: "see below".
+S024@18..27 "see below"
+    text: see below
+    fix: PutInATagOrAString(see below, see below)

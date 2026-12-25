@@ -98,9 +98,12 @@ SOURCE_FILE@0..70
       NUMBER@68..69 "2"
   NEWLINE@69..70 "\n"
 === DIAGNOSTICS ===
-S149@5..8 "new": Laros has no `new`
-    fix: Call the class's name: Foo(1).
-S149@20..23 "new": Laros has no `new`
-    fix: Call the class's name: Foo<number>(1).b().
-S149@53..55 "as": Laros has no `as`
-    fix: Remove `as Bar` where the value has that type. To test whether it does, use `is` or `match`.
+S149@5..8 "new"
+    word: new
+    fix: CallTheClassName(Foo(1), )
+S149@20..23 "new"
+    word: new
+    fix: CallTheClassName(Foo<number>(1).b(), )
+S149@53..55 "as"
+    word: as
+    fix: NoCast(as Bar)

@@ -392,29 +392,42 @@ SOURCE_FILE@0..351
         R_PAREN@349..350 ")"
   NEWLINE@350..351 "\n"
 === DIAGNOSTICS ===
-S149@4..7 "new": Laros has no `new`
-    fix: Write `{}` instead.
-S149@18..21 "new": Laros has no `new`
-    fix: Write `{}` instead.
-S149@30..33 "new": Laros has no `new`
-    fix: Write `{}` instead.
-S149@46..49 "new": Laros has no `new`
-    fix: Write `{}` instead.
-S149@76..79 "new": Laros has no `new`
-    fix: Write `{}` instead.
-S149@112..115 "new": Laros has no `new`
-    fix: Write `{ "a": 1 }` instead.
-S149@136..139 "new": Laros has no `new`
-    fix: Write `{ "a": f(x, y), "b": [1, 2] }` instead.
-S149@181..184 "new": Laros has no `new`
-    fix: Write `{ 1: x, 2: y }` instead.
-S149@227..230 "new": Laros has no `new`
-    fix: Write `Map.from(pairs)` instead.
-S149@246..249 "new": Laros has no `new`
-    fix: Write `Map.from(pairs)` instead.
-S149@281..284 "new": Laros has no `new`
-    fix: Write `Map.from(…)` instead.
-S149@303..306 "new": Laros has no `new`
-    fix: Write `Map.from(…)` instead.
-S149@335..338 "new": Laros has no `new`
-    fix: Write `Map.from(…)` instead.
+S149@4..7 "new"
+    word: new
+    fix: WriteInstead({})
+S149@18..21 "new"
+    word: new
+    fix: WriteInstead({})
+S149@30..33 "new"
+    word: new
+    fix: WriteInstead({})
+S149@46..49 "new"
+    word: new
+    fix: WriteInstead({})
+S149@76..79 "new"
+    word: new
+    fix: WriteInstead({})
+S149@112..115 "new"
+    word: new
+    fix: WriteInstead({ "a": 1 })
+S149@136..139 "new"
+    word: new
+    fix: WriteInstead({ "a": f(x, y), "b": [1, 2] })
+S149@181..184 "new"
+    word: new
+    fix: WriteInstead({ 1: x, 2: y })
+S149@227..230 "new"
+    word: new
+    fix: WriteInstead(Map.from(pairs))
+S149@246..249 "new"
+    word: new
+    fix: WriteInstead(Map.from(pairs))
+S149@281..284 "new"
+    word: new
+    fix: WriteInstead(Map.from(…))
+S149@303..306 "new"
+    word: new
+    fix: WriteInstead(Map.from(…))
+S149@335..338 "new"
+    word: new
+    fix: WriteInstead(Map.from(…))

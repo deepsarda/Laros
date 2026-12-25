@@ -35,5 +35,7 @@ SOURCE_FILE@0..28
       NUMBER@26..27 "2"
   NEWLINE@27..28 "\n"
 === DIAGNOSTICS ===
-S153@0..15 "string | number": `string | number` isn't a type: `|` joins types only where a `union` is declared
-    fix: Declare it at the file's top level, like `union Value = string | number`, and write `Value` here.
+S153@0..15 "string | number"
+    found: string | number
+    why: PipesJoinTypesInUnions
+    fix: DeclareItLike(union Value = string | number, Value)

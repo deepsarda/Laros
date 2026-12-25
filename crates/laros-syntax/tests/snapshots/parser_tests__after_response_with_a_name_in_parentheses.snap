@@ -43,5 +43,7 @@ SOURCE_FILE@0..39
       NUMBER@37..38 "2"
   NEWLINE@38..39 "\n"
 === DIAGNOSTICS ===
-S020@15..22 "(order)": expected `{`, found `(order)`
-    fix: Remove `(order)`, or write `{` in its place.
+S020@15..22 "(order)"
+    expected: Quoted({)
+    found: Quoted((order))
+    fix: RemoveOrWriteInItsPlace(Quoted((order)), Quoted({))

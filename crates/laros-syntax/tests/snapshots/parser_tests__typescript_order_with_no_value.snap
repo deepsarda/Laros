@@ -34,5 +34,6 @@ SOURCE_FILE@0..36
       R_BRACE@34..35 "}"
   NEWLINE@35..36 "\n"
 === DIAGNOSTICS ===
-S104@0..13 "count: number": `count: number` is in TypeScript's order: in Laros the type comes first
-    fix: Write `number count`.
+S104@0..13 "count: number"
+    found: count: number
+    fix: WriteType(number count)

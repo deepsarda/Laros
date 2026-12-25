@@ -37,7 +37,9 @@ SOURCE_FILE@0..19
         R_PAREN@17..18 ")"
   NEWLINE@18..19 "\n"
 === DIAGNOSTICS ===
-S021@4..5 "{": this `{` is never closed
-    fix: Close it with `}`.
-S022@17..18 ")": this `)` closes nothing: no `(` is open here
-    fix: Remove it, or add the `(` it was meant to close.
+S021@4..5 "{"
+    open: {
+    close: Quoted(})
+S022@17..18 ")"
+    close: )
+    open: (

@@ -56,5 +56,6 @@ SOURCE_FILE@0..52
       R_BRACE@50..51 "}"
   NEWLINE@51..52 "\n"
 === DIAGNOSTICS ===
-S021@38..40 "@{": this `@{` is never closed
-    fix: Close it with `}` where its code ends.
+S021@38..40 "@{"
+    open: @{
+    close: CloseHole

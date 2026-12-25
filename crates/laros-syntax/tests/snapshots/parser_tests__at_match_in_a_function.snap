@@ -72,6 +72,6 @@ SOURCE_FILE@0..72
       R_BRACE@70..71 "}"
   NEWLINE@71..72 "\n"
 === DIAGNOSTICS ===
-S034@30..31 "@": @ only switches to code inside markup, and here you're in code already
-    fix: Write `match` without the `@`.
+S034@30..31 "@"
+    word: match
     safe: ""

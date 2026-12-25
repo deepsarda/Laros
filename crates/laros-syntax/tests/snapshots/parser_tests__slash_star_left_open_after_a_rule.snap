@@ -58,5 +58,5 @@ SOURCE_FILE@0..74
   WHITESPACE@58..62 "    "
   COMMENT@62..74 "/* hi\n  }\n}\n"
 === DIAGNOSTICS ===
-S041@62..74 "/* hi\n  }\n}\n": `/*` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike
-    fix: Put the text between <!-- and -->, and close it with --> where the comment ends.
+S041@62..74 "/* hi\n  }\n}\n"
+    sign: /*

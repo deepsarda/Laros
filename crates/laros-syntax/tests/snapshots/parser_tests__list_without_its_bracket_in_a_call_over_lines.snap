@@ -54,5 +54,6 @@ SOURCE_FILE@0..28
         R_PAREN@26..27 ")"
   NEWLINE@27..28 "\n"
 === DIAGNOSTICS ===
-S021@17..18 "[": this `[` is never closed
-    fix: Close it with `]`.
+S021@17..18 "["
+    open: [
+    close: Quoted(])

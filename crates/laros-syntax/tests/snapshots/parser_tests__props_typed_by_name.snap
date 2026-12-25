@@ -132,9 +132,15 @@ SOURCE_FILE@0..167
     R_BRACE@165..166 "}"
   NEWLINE@166..167 "\n"
 === DIAGNOSTICS ===
-S156@0..4 "type": Laros has no `type`
-    fix: Write a record, like record Props { … }.
-S179@31..62 "function Card({ title }: Props)": `Card` is a component, written as in React
-    fix: Write `component Card(string title) { … }`, with its markup in the body and no `return`.
-S108@104..123 "{ label }: RowProps": `{ label }: RowProps` can't stand in for a parameter, which is a type and a name
-    fix: Write a parameter for each prop, like `component Row(… label)`, with its type from `RowProps`.
+S156@0..4 "type"
+    word: type
+    fix: WriteOneLike(ARecord, record Props { … })
+S179@31..62 "function Card({ title }: Props)"
+    name: Card
+    kind: AComponent
+    right: component Card(string title)
+    moved:
+    rest:
+S108@104..123 "{ label }: RowProps"
+    found: { label }: RowProps
+    fix: WriteAParameterForEachWithTypesFrom(component Row(… label), RowProps)

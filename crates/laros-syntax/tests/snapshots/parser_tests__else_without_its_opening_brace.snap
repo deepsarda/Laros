@@ -56,7 +56,10 @@ SOURCE_FILE@0..32
         R_PAREN@30..31 ")"
   NEWLINE@31..32 "\n"
 === DIAGNOSTICS ===
-S020@19..19 "": expected `{`, found a line break
-    fix: Add `{` here.
-S022@26..27 "}": this `}` closes nothing: no `{` is open here
-    fix: Remove it, or add the `{` it was meant to close.
+S020@19..19 ""
+    expected: Quoted({)
+    found: ALineBreak
+    fix: AddHere(Quoted({))
+S022@26..27 "}"
+    close: }
+    open: {

@@ -113,9 +113,12 @@ SOURCE_FILE@0..85
         R_PAREN@83..84 ")"
   NEWLINE@84..85 "\n"
 === DIAGNOSTICS ===
-S159@0..6 "unless": Laros has no `unless`
-    fix: Write `if (!a) { … }` instead.
-S159@32..37 "until": Laros has no `until`
-    fix: Write `while (!a) { … }` instead.
-S159@50..57 "foreach": Laros has no `foreach`
-    fix: Write `for (Task t of l) { … }` instead.
+S159@0..6 "unless"
+    word: unless
+    fix: WriteInstead(if (!a) { … })
+S159@32..37 "until"
+    word: until
+    fix: WriteInstead(while (!a) { … })
+S159@50..57 "foreach"
+    word: foreach
+    fix: WriteInstead(for (Task t of l) { … })

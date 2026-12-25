@@ -43,7 +43,8 @@ SOURCE_FILE@0..39
       NUMBER@37..38 "1"
   NEWLINE@38..39 "\n"
 === DIAGNOSTICS ===
-S046@12..14 "@{": this `@{` isn't closed on its line
-    fix: Put the expression on one line, or compute it into a constant first.
-S065@32..32 "": a value is missing after `=`
-    fix: Write the value, or remove the `=`.
+S046@12..14 "@{"
+    sign: @{
+S065@32..32 ""
+    sign: =
+    what: MissingValue

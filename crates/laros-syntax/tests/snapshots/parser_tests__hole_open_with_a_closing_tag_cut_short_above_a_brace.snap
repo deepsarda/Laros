@@ -38,7 +38,9 @@ SOURCE_FILE@0..17
     BRACES_EXPR@16..17
       L_BRACE@16..17 "{"
 === DIAGNOSTICS ===
-S021@7..9 "@{": this `@{` is never closed
-    fix: Close it with `}` where its code ends.
-S021@16..17 "{": this `{` is never closed
-    fix: Close it with `}`.
+S021@7..9 "@{"
+    open: @{
+    close: CloseHole
+S021@16..17 "{"
+    open: {
+    close: Quoted(})

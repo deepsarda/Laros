@@ -20,5 +20,6 @@ SOURCE_FILE@0..16
           ATTR_TEXT@10..15 "a\n  b"
           STRING_CLOSE@15..16 "\""
 === DIAGNOSTICS ===
-S021@0..1 "<": this `<p` is never closed
-    fix: Close it with `>` or `/>`.
+S021@0..1 "<"
+    open: <p
+    close: CloseStartTag

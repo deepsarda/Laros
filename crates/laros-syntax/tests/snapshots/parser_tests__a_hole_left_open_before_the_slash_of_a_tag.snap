@@ -36,5 +36,6 @@ SOURCE_FILE@0..30
       GT@28..29 ">"
   MARKUP_TEXT@29..30 "\n"
 === DIAGNOSTICS ===
-S021@9..11 "@{": this `@{` is never closed
-    fix: Close it with `}` where its code ends.
+S021@9..11 "@{"
+    open: @{
+    close: CloseHole

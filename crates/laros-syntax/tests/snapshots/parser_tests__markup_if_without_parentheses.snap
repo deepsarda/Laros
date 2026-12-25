@@ -32,5 +32,10 @@ SOURCE_FILE@0..18
       TAG_NAME@16..17 "p"
       GT@17..18 ">"
 === DIAGNOSTICS ===
-S025@3..6 "@if": `@if x {` looks like an @if without the parentheses around its condition
-    fix: Write `@if (x) {`. To show the text "@if", write `\@if`.
+S025@3..6 "@if"
+    found: @if x {
+    word: an @if
+    missing: ParensAroundCondition
+    fix: WriteIt(@if (x) {)
+    text: @if
+    escaped: \@if

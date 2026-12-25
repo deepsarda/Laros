@@ -109,9 +109,9 @@ SOURCE_FILE@0..98
       GT@96..97 ">"
   MARKUP_TEXT@97..98 "\n"
 === DIAGNOSTICS ===
-S034@31..32 "@": @ only switches to code inside markup, and here you're in code already
-    fix: Write `else` without the `@`.
+S034@31..32 "@"
+    word: else
     safe: ""
-S034@72..73 "@": @ only switches to code inside markup, and here you're in code already
-    fix: Write `else` without the `@`.
+S034@72..73 "@"
+    word: else
     safe: ""

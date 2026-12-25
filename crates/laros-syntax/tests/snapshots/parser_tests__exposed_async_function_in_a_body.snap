@@ -48,5 +48,6 @@ SOURCE_FILE@0..45
       NUMBER@43..44 "2"
   NEWLINE@44..45 "\n"
 === DIAGNOSTICS ===
-S156@7..12 "async": Laros has no `async`
-    fix: Write the function without it: one that waits needs no word for it, like function void f().
+S156@7..12 "async"
+    word: async
+    fix: WriteOneLike(TheFunctionWithoutIt, function void f())

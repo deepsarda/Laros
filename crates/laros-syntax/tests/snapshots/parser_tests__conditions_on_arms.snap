@@ -178,9 +178,15 @@ SOURCE_FILE@0..162
       NUMBER@160..161 "2"
   NEWLINE@161..162 "\n"
 === DIAGNOSTICS ===
-S020@27..29 "if": expected `=>`, found `if`
-    fix: Write the `if` after the `=>`, like `number n => if (n > 1) …`.
-S020@88..90 "if": expected `=>`, found `if`
-    fix: Write the `if` after the `=>`, like `Paid(by) => if (by == a) …`.
-S020@123..125 "if": expected `=>`, found `if`
-    fix: Write the `if` after the `=>`, like `Sent(by) => if (by != a) …`.
+S020@27..29 "if"
+    expected: Quoted(=>)
+    found: Quoted(if)
+    fix: WriteTheIfAfterTheArrow(number n => if (n > 1) …)
+S020@88..90 "if"
+    expected: Quoted(=>)
+    found: Quoted(if)
+    fix: WriteTheIfAfterTheArrow(Paid(by) => if (by == a) …)
+S020@123..125 "if"
+    expected: Quoted(=>)
+    found: Quoted(if)
+    fix: WriteTheIfAfterTheArrow(Sent(by) => if (by != a) …)

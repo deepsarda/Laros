@@ -112,13 +112,18 @@ SOURCE_FILE@0..112
         R_PAREN@110..111 ")"
   NEWLINE@111..112 "\n"
 === DIAGNOSTICS ===
-S149@4..7 "new": Laros has no `new`
-    fix: Write this code without `WeakMap`: Laros has none, and needs nothing in its place.
-S149@22..25 "new": Laros has no `new`
-    fix: Write this code without `WeakMap`: Laros has none, and needs nothing in its place.
-S149@54..57 "new": Laros has no `new`
-    fix: Write this code without `WeakRef`: Laros has none, and needs nothing in its place.
-S149@73..76 "new": Laros has no `new`
-    fix: Write this code without `Proxy`: Laros has none, and needs nothing in its place.
-S149@94..97 "new": Laros has no `new`
-    fix: Write this code without `Function`: Laros has none, and needs nothing in its place.
+S149@4..7 "new"
+    word: new
+    fix: WriteItWithout(WeakMap)
+S149@22..25 "new"
+    word: new
+    fix: WriteItWithout(WeakMap)
+S149@54..57 "new"
+    word: new
+    fix: WriteItWithout(WeakRef)
+S149@73..76 "new"
+    word: new
+    fix: WriteItWithout(Proxy)
+S149@94..97 "new"
+    word: new
+    fix: WriteItWithout(Function)

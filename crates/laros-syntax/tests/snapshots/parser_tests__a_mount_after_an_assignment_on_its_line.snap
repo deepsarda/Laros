@@ -43,5 +43,6 @@ SOURCE_FILE@0..33
         R_PAREN@31..32 ")"
   NEWLINE@32..33 "\n"
 === DIAGNOSTICS ===
-S067@6..28 "mount Chart c = make()": `mount Chart c = make()` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
-    fix: Put `mount Chart c = make()` on a line of its own, or write `;` before it.
+S067@6..28 "mount Chart c = make()"
+    word: mount Chart c = make()
+    what: AnotherStatement

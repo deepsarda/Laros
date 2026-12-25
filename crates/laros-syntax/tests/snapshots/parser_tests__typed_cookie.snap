@@ -31,5 +31,7 @@ SOURCE_FILE@0..35
     R_BRACE@33..34 "}"
   NEWLINE@34..35 "\n"
 === DIAGNOSTICS ===
-S103@7..8 "x": `x` has no type
-    fix: Write it before the name, like `string x`.
+S103@7..8 "x"
+    name: x
+    what: Type
+    fix: WriteItBeforeTheName(string x)

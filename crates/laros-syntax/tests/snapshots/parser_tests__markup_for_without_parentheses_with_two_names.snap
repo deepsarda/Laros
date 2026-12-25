@@ -52,5 +52,10 @@ SOURCE_FILE@0..42
       TAG_NAME@39..41 "ul"
       GT@41..42 ">"
 === DIAGNOSTICS ===
-S025@4..8 "@for": `@for a, b of names {` looks like a @for without the parentheses around its header
-    fix: For a list, write `@for (number i of List.range(0, names.length); key i) {`, and read each item in the block, like `names[i]`. For a map, write `@for (MapEntry<string, number> e of names.entries; key e.key) {`, and read `e.key` and `e.value` in the block. To show the text "@for", write `\@for`.
+S025@4..8 "@for"
+    found: @for a, b of names {
+    word: a @for
+    missing: ParensAroundHeader
+    fix: ReadByIndexOrByEntry(@for (number i of List.range(0, names.length); key i) {, names[i], @for (MapEntry<string, number> e of names.entries; key e.key) {)
+    text: @for
+    escaped: \@for

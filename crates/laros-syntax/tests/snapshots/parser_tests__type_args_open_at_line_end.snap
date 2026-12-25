@@ -28,5 +28,6 @@ SOURCE_FILE@0..23
       NUMBER@21..22 "1"
   NEWLINE@22..23 "\n"
 === DIAGNOSTICS ===
-S021@4..5 "<": this `<` is never closed
-    fix: Close it with `>` on its line: List<Task>.
+S021@4..5 "<"
+    open: <
+    close: CloseTypeArgumentsOnItsLine(List<Task)

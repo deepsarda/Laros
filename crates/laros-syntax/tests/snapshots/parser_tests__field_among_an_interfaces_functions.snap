@@ -90,5 +90,5 @@ SOURCE_FILE@0..128
     R_BRACE@126..127 "}"
   NEWLINE@127..128 "\n"
 === DIAGNOSTICS ===
-S175@45..57 "name: string": An `interface` only holds functions in Laros, and this one has fields
-    fix: Move its fields into a record, like `record UserData { string name; number age }`.
+S175@45..57 "name: string"
+    fix: MoveFieldsIntoARecord(record UserData { string name; number age })

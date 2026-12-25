@@ -48,7 +48,6 @@ SOURCE_FILE@0..74
       GT@72..73 ">"
   MARKUP_TEXT@73..74 "\n"
 === DIAGNOSTICS ===
-S191@16..20 "{id}": Without an `@` in front, these braces would just be text
-    fix: To insert a value, write `@{id}` instead.
-To keep the braces as text, put a `\` in front of each: `href="/users/\{id\}?a=\{b\}"`.
+S191.beside-other-text@16..20 "{id}"
+    fix: TwoLines(InsertAValue(id), KeepBracesAsText(href="/users/\{id\}?a=\{b\}"))
     not safe: "@{id}"

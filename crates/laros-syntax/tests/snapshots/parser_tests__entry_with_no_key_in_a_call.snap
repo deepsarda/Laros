@@ -38,5 +38,4 @@ SOURCE_FILE@0..19
       NUMBER@17..18 "2"
   NEWLINE@18..19 "\n"
 === DIAGNOSTICS ===
-S090@6..7 ":": a value is missing: a map entry starts with its key, and there's none here
-    fix: Write the key before `:`, like `"name": value`.
+S090@6..7 ":"

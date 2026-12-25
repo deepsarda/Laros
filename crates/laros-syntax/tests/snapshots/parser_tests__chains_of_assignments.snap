@@ -93,9 +93,9 @@ SOURCE_FILE@0..57
         R_PAREN@55..56 ")"
   NEWLINE@56..57 "\n"
 === DIAGNOSTICS ===
-S173@10..11 "=": an assignment has no value of its own, so nothing can use it here
-    fix: Write y = 1 on a line of its own, and use `y` here.
-S173@24..25 "=": an assignment has no value of its own, so nothing can use it here
-    fix: Write z = 1 on a line of its own, and use `z` here.
-S173@49..50 "=": an assignment has no value of its own, so nothing can use it here
-    fix: Write z = 1 on a line of its own, and use `z` here.
+S173.inside-a-value@10..11 "="
+    fix: AssignAbove(y, =, 1)
+S173.inside-a-value@24..25 "="
+    fix: AssignAbove(z, =, 1)
+S173.inside-a-value@49..50 "="
+    fix: AssignAbove(z, =, 1)

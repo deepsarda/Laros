@@ -268,15 +268,15 @@ SOURCE_FILE@0..295
     R_BRACE@293..294 "}"
   NEWLINE@294..295 "\n"
 === DIAGNOSTICS ===
-S102@16..20 "void": `a` can't have the type `void`: there would be nothing to put in it
-    fix: Write the type of the value it holds, or remove `a`.
-S102@49..53 "void": `b` can't have the type `void`: there would be nothing to put in it
-    fix: Write the type of the value it holds, or remove `b`.
-S102@80..84 "void": `c` can't have the type `void`: there would be nothing to put in it
-    fix: Write the type of the value it holds, or remove `c`.
-S102@98..102 "void": `d` can't have the type `void`: there would be nothing to put in it
-    fix: Write the type of the value it holds, or remove `d`.
-S102@135..139 "void": `e` can't have the type `void`: there would be nothing to put in it
-    fix: Write the type of the value it holds, or remove `e`.
-S102@156..160 "void": `f` can't have the type `void`: there would be nothing to put in it
-    fix: Write the type of the value it holds, or remove `f`.
+S102@16..20 "void"
+    name: a
+S102@49..53 "void"
+    name: b
+S102@80..84 "void"
+    name: c
+S102@98..102 "void"
+    name: d
+S102@135..139 "void"
+    name: e
+S102@156..160 "void"
+    name: f

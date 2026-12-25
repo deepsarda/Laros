@@ -94,13 +94,13 @@ SOURCE_FILE@0..124
       NUMBER@122..123 "2"
   NEWLINE@123..124 "\n"
 === DIAGNOSTICS ===
-S013@7..17 "MAX_ÉÉ_B": `MAX_ÉÉ_B` isn't a name: a name's letters are a to z and A to Z
-    fix: Rename it with the letters a to z and A to Z.
-S013@29..33 "A_É": `A_É` isn't a name: a name's letters are a to z and A to Z
-    fix: Rename it with the letters a to z and A to Z.
-S013@45..49 "B_É": `B_É` isn't a name: a name's letters are a to z and A to Z
-    fix: Rename it with the letters a to z and A to Z.
-S013@75..79 "C_É": `C_É` isn't a name: a name's letters are a to z and A to Z
-    fix: Rename it with the letters a to z and A to Z.
-S013@96..104 "X_日本": `X_日本` isn't a name: a name's letters are a to z and A to Z
-    fix: Rename it with the letters a to z and A to Z.
+S013@7..17 "MAX_ÉÉ_B"
+    found: MAX_ÉÉ_B
+S013@29..33 "A_É"
+    found: A_É
+S013@45..49 "B_É"
+    found: B_É
+S013@75..79 "C_É"
+    found: C_É
+S013@96..104 "X_日本"
+    found: X_日本

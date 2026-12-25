@@ -40,5 +40,6 @@ SOURCE_FILE@0..31
         R_PAREN@29..30 ")"
   NEWLINE@30..31 "\n"
 === DIAGNOSTICS ===
-S149@15..18 "new": Laros has no `new`
-    fix: Write `Set.from(xs)` instead.
+S149@15..18 "new"
+    word: new
+    fix: WriteInstead(Set.from(xs))

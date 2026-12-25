@@ -53,9 +53,12 @@ SOURCE_FILE@0..49
       NUMBER@47..48 "1"
   NEWLINE@48..49 "\n"
 === DIAGNOSTICS ===
-S159@0..6 "delete": Laros has no `delete`
-    fix: Write a.b = null, if the field can be null.
-S159@20..26 "delete": Laros has no `delete`
-    fix: Write a.remove(k).
-S159@34..40 "delete": Laros has no `delete`
-    fix: Remove the line: a variable lasts as long as its block.
+S159@0..6 "delete"
+    word: delete
+    fix: SetTheFieldToNull(a.b)
+S159@20..26 "delete"
+    word: delete
+    fix: RemoveTheEntry(a, k)
+S159@34..40 "delete"
+    word: delete
+    fix: NoDeleteOfAVariable

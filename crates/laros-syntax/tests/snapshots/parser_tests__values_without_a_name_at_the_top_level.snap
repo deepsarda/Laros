@@ -52,7 +52,11 @@ SOURCE_FILE@0..53
       R_BRACE@51..52 "}"
   NEWLINE@52..53 "\n"
 === DIAGNOSTICS ===
-S020@6..6 "": expected a name, found `=`
-    fix: Add a name here.
-S020@25..25 "": expected a name, found `=`
-    fix: Add a name here.
+S020@6..6 ""
+    expected: AName
+    found: Quoted(=)
+    fix: AddHere(AName)
+S020@25..25 ""
+    expected: AName
+    found: Quoted(=)
+    fix: AddHere(AName)

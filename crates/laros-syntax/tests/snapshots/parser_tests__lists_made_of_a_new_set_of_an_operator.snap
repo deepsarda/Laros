@@ -78,7 +78,9 @@ SOURCE_FILE@0..66
         R_PAREN@64..65 ")"
   NEWLINE@65..66 "\n"
 === DIAGNOSTICS ===
-S149@4..24 "[...new Set(b ?? c)]": Laros has no `[...new Set(b ?? c)]`
-    fix: Write `(b ?? c).distinct()` instead.
-S149@29..65 "Array.from(new Set(if (b) c else d))": Laros has no `Array.from(new Set(if (b) c else d))`
-    fix: Write `(if (b) c else d).distinct()` instead.
+S149@4..24 "[...new Set(b ?? c)]"
+    word: [...new Set(b ?? c)]
+    fix: WriteInstead((b ?? c).distinct())
+S149@29..65 "Array.from(new Set(if (b) c else d))"
+    word: Array.from(new Set(if (b) c else d))
+    fix: WriteInstead((if (b) c else d).distinct())

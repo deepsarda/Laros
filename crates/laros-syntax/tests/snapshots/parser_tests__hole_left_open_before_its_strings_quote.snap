@@ -21,5 +21,6 @@ SOURCE_FILE@0..10
       STRING_CLOSE@8..9 "\""
   NEWLINE@9..10 "\n"
 === DIAGNOSTICS ===
-S021@5..7 "@{": this `@{` is never closed
-    fix: Close it with `}` where its code ends.
+S021@5..7 "@{"
+    open: @{
+    close: CloseHole

@@ -23,5 +23,7 @@ SOURCE_FILE@0..20
       NUMBER@18..19 "1"
   NEWLINE@19..20 "\n"
 === DIAGNOSTICS ===
-S020@6..6 "": expected an imported name, found a line break
-    fix: Add an imported name here.
+S020@6..6 ""
+    expected: AnImportedName
+    found: ALineBreak
+    fix: AddHere(AnImportedName)

@@ -19,5 +19,5 @@ SOURCE_FILE@0..16
       SLASH_GT@12..14 "/>"
   MARKUP_TEXT@14..16 "x\n"
 === DIAGNOSTICS ===
-S120@9..12 "big": an attribute's value goes in double quotes, or in @{ } when it's code
-    fix: Write `class="big"`.
+S120@9..12 "big"
+    right: class="big"

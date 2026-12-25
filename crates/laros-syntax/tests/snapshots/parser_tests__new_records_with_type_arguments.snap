@@ -151,21 +151,24 @@ SOURCE_FILE@0..165
   SEMI@163..164 ";"
   NEWLINE@164..165 "\n"
 === DIAGNOSTICS ===
-S149@4..7 "new": Laros has no `new`
-    fix: Write `Page { … }` instead.
-S173@28..29 "=": a field takes `:`, not `=`
-    fix: Write value: 1.
+S149@4..7 "new"
+    word: new
+    fix: WriteInstead(Page { … })
+S173.field@28..29 "="
+    fix: WriteAColon(value, 1)
     safe: "value :" over 22..29
-S149@38..41 "new": Laros has no `new`
-    fix: Write `Page { … }.value` instead.
-S173@70..71 "=": a field takes `:`, not `=`
-    fix: Write value: [1].
+S149@38..41 "new"
+    word: new
+    fix: WriteInstead(Page { … }.value)
+S173.field@70..71 "="
+    fix: WriteAColon(value, [1])
     safe: "value :" over 64..71
-S149@109..112 "new": Laros has no `new`
-    fix: Write `Pair { … }` instead.
-S173@141..142 "=": a field takes `:`, not `=`
-    fix: Write first: 2.
+S149@109..112 "new"
+    word: new
+    fix: WriteInstead(Pair { … })
+S173.field@141..142 "="
+    fix: WriteAColon(first, 2)
     safe: "first :" over 135..142
-S173@155..156 "=": a field takes `:`, not `=`
-    fix: Write second: "a".
+S173.field@155..156 "="
+    fix: WriteAColon(second, "a")
     safe: "second :" over 148..156

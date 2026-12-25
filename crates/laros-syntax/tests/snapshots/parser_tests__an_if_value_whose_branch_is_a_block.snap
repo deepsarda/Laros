@@ -31,5 +31,5 @@ SOURCE_FILE@0..17
         R_BRACE@15..16 "}"
   NEWLINE@16..17 "\n"
 === DIAGNOSTICS ===
-S094@4..6 "if": this `if` is a value, so it needs an `else`
-    fix: Add the `else`, like: else "".
+S094@4..6 "if"
+    fix: LikeAnEmptyElse

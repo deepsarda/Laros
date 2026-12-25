@@ -142,15 +142,9 @@ SOURCE_FILE@0..141
       NUMBER@139..140 "2"
   NEWLINE@140..141 "\n"
 === DIAGNOSTICS ===
-S096@6..14 "function": a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda
-    fix: Write a lambda, like () => { … }, with a type before each parameter.
-S096@41..49 "function": a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda
-    fix: Write a lambda, like () => { … }, with a type before each parameter.
-S096@65..73 "function": a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda
-    fix: Write a lambda, like () => { … }, with a type before each parameter.
-S096@79..87 "function": a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda
-    fix: Write a lambda, like () => { … }, with a type before each parameter.
-S096@103..111 "function": a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda
-    fix: Write a lambda, like () => { … }, with a type before each parameter.
-S096@126..134 "function": a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda
-    fix: Write a lambda, like () => { … }, with a type before each parameter.
+S096@6..14 "function"
+S096@41..49 "function"
+S096@65..73 "function"
+S096@79..87 "function"
+S096@103..111 "function"
+S096@126..134 "function"

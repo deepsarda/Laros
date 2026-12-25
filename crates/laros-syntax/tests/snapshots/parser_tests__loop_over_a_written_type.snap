@@ -72,5 +72,6 @@ SOURCE_FILE@0..59
         R_PAREN@57..58 ")"
   NEWLINE@58..59 "\n"
 === DIAGNOSTICS ===
-S159@0..26 "for (const { id, name: n }": Laros has no `for (const { id, name: n } of …)`
-    fix: Write `for (Task task of rows) { … }`, and read its fields in the block, like `task.id`.
+S159@0..26 "for (const { id, name: n }"
+    word: for (const { id, name: n } of …)
+    fix: ReadFieldsInTheBlock(for (Task task of rows) { … }, task.id)

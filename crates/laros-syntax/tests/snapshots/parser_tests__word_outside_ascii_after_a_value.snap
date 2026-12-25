@@ -52,5 +52,6 @@ SOURCE_FILE@0..49
       R_BRACE@47..48 "}"
   NEWLINE@48..49 "\n"
 === DIAGNOSTICS ===
-S067@36..40 "名s": `名s` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
-    fix: Put `名s` on a line of its own, or write `;` before it.
+S067@36..40 "名s"
+    word: 名s
+    what: AnotherStatement

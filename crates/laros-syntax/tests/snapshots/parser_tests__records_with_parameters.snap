@@ -141,9 +141,15 @@ SOURCE_FILE@0..169
       R_BRACE@167..168 "}"
   NEWLINE@168..169 "\n"
 === DIAGNOSTICS ===
-S020@12..32 "(number x, number y)": expected `{`, found `(number x, number y)`
-    fix: Write `record Point { number x; number y }`.
-S020@44..59 "(width: number)": expected `{`, found `(width: number)`
-    fix: Write `record Size { number width }`.
-S020@98..117 "(A first, B second)": expected `{`, found `(A first, B second)`
-    fix: Write `record Pair<A, B> { A first; B second }`.
+S020@12..32 "(number x, number y)"
+    expected: Quoted({)
+    found: Quoted((number x, number y))
+    fix: WriteType(record Point { number x; number y })
+S020@44..59 "(width: number)"
+    expected: Quoted({)
+    found: Quoted((width: number))
+    fix: WriteType(record Size { number width })
+S020@98..117 "(A first, B second)"
+    expected: Quoted({)
+    found: Quoted((A first, B second))
+    fix: WriteType(record Pair<A, B> { A first; B second })

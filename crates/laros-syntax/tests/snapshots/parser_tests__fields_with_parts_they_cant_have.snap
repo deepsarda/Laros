@@ -302,15 +302,27 @@ SOURCE_FILE@0..371
       R_BRACE@369..370 "}"
   NEWLINE@370..371 "\n"
 === DIAGNOSTICS ===
-S109@31..34 "= 1": a field of a union's case is a type and a name, so it can't have a default value
-    fix: Remove `= 1`.
-S109@73..78 "= \"a\"": a tag's parameter is a type and a name, so it can't have a default value
-    fix: Remove `= "a"`.
-S109@103..113 "(number v)": a field is a type and a name, so it can't have parameters of its own
-    fix: Give it a function type, like `(number) => void changed`.
-S109@150..160 "(number v)": a field of a union's case is a type and a name, so it can't have parameters of its own
-    fix: Give it a function type, like `(number) => void named`.
-S109@177..187 "(number v)": a tag's parameter is a type and a name, so it can't have parameters of its own
-    fix: Give it a function type, like `(number) => void done`.
-S109@244..254 "(number v)": a field is a type and a name, so it can't have parameters of its own
-    fix: Give it a function type, like `(number) => void saved`.
+S109@31..34 "= 1"
+    kind: ACaseField
+    what: ADefaultValue
+    fix: RemoveIt(= 1)
+S109@73..78 "= \"a\""
+    kind: ATagParameter
+    what: ADefaultValue
+    fix: RemoveIt(= "a")
+S109@103..113 "(number v)"
+    kind: AField
+    what: ParametersOfItsOwn
+    fix: GiveItAFunctionType((number) => void changed)
+S109@150..160 "(number v)"
+    kind: ACaseField
+    what: ParametersOfItsOwn
+    fix: GiveItAFunctionType((number) => void named)
+S109@177..187 "(number v)"
+    kind: ATagParameter
+    what: ParametersOfItsOwn
+    fix: GiveItAFunctionType((number) => void done)
+S109@244..254 "(number v)"
+    kind: AField
+    what: ParametersOfItsOwn
+    fix: GiveItAFunctionType((number) => void saved)

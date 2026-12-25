@@ -56,5 +56,6 @@ SOURCE_FILE@0..55
       R_BRACE@53..54 "}"
   NEWLINE@54..55 "\n"
 === DIAGNOSTICS ===
-S151@18..34 "local string mut": a value can't be declared with `local string mut`
-    fix: Write `local mut string q`.
+S151@18..34 "local string mut"
+    word: local string mut
+    right: local mut string q

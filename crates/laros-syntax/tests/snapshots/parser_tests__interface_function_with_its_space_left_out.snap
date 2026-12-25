@@ -60,5 +60,7 @@ SOURCE_FILE@0..91
     R_BRACE@89..90 "}"
   NEWLINE@90..91 "\n"
 === DIAGNOSTICS ===
-S020@20..34 "functionstring": expected a function signature, found `functionstring`
-    fix: Add a function signature here.
+S020@20..34 "functionstring"
+    expected: AFunctionSignature
+    found: Quoted(functionstring)
+    fix: AddHere(AFunctionSignature)

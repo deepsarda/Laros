@@ -62,5 +62,5 @@ SOURCE_FILE@0..48
       R_BRACE@46..47 "}"
   NEWLINE@47..48 "\n"
 === DIAGNOSTICS ===
-S097@20..43 "if (x) { 1 } else { 2 }": `if (x) { 1 } else { 2 }` can't stand in head, which holds fields and meta(…) and link(…) lines
-    fix: Write a field, like title: …, or a meta(…) or link(…) line.
+S097@20..43 "if (x) { 1 } else { 2 }"
+    found: if (x) { 1 } else { 2 }

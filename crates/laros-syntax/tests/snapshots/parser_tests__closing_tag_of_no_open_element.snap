@@ -23,5 +23,5 @@ SOURCE_FILE@0..16
       GT@14..15 ">"
   MARKUP_TEXT@15..16 "\n"
 === DIAGNOSTICS ===
-S061@5..10 "</ul>": </ul> closes nothing: no <ul> is open here
-    fix: Remove it, or add the <ul> it was meant to close.
+S061@5..10 "</ul>"
+    name: ul

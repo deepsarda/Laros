@@ -29,5 +29,6 @@ SOURCE_FILE@0..16
       GT@14..15 ">"
   MARKUP_TEXT@15..16 "\n"
 === DIAGNOSTICS ===
-S067@8..9 "y": `y` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
-    fix: Put `y` on a line of its own, or write `;` before it.
+S067@8..9 "y"
+    word: y
+    what: AnotherStatement

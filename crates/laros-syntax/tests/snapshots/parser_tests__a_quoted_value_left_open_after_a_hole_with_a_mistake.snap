@@ -38,5 +38,4 @@ SOURCE_FILE@0..37
       GT@35..36 ">"
   MARKUP_TEXT@36..37 "\n"
 === DIAGNOSTICS ===
-S047@9..10 "\"": this attribute value is never closed
-    fix: Close it with `"`.
+S047@9..10 "\""

@@ -65,7 +65,9 @@ SOURCE_FILE@0..96
     R_BRACE@94..95 "}"
   NEWLINE@95..96 "\n"
 === DIAGNOSTICS ===
-S119@23..35 "url(\"a.png\")": `url("a.png")` isn't a token's value, which is a string, or a number with or without a CSS unit
-    fix: Write `"url(\"a.png\")"`.
-S119@45..60 "1px solid \"red\"": `1px solid "red"` isn't a token's value, which is a string, or a number with or without a CSS unit
-    fix: Write `"1px solid \"red\""`.
+S119@23..35 "url(\"a.png\")"
+    found: url("a.png")
+    right: "url(\"a.png\")"
+S119@45..60 "1px solid \"red\""
+    found: 1px solid "red"
+    right: "1px solid \"red\""

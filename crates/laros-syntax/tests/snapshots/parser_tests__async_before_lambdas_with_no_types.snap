@@ -105,15 +105,24 @@ SOURCE_FILE@0..74
       NUMBER@72..73 "1"
   NEWLINE@73..74 "\n"
 === DIAGNOSTICS ===
-S149@4..9 "async": Laros has no `async`
-    fix: Write the lambda without it: one that waits needs no word for it.
-S149@21..26 "async": Laros has no `async`
-    fix: Write the lambda without it: one that waits needs no word for it.
-S103@31..32 "d": `d` has no type
-    fix: Write it before the name, like `string d`.
-S149@41..46 "async": Laros has no `async`
-    fix: Write the lambda without it: one that waits needs no word for it.
-S103@51..52 "b": `b` has no type
-    fix: Write it before the name, like `string b`.
-S103@56..57 "c": `c` has no type
-    fix: Write it before the name, like `string c`.
+S149@4..9 "async"
+    word: async
+    fix: LambdaWithoutAsync
+S149@21..26 "async"
+    word: async
+    fix: LambdaWithoutAsync
+S103@31..32 "d"
+    name: d
+    what: Type
+    fix: WriteItBeforeTheName(string d)
+S149@41..46 "async"
+    word: async
+    fix: LambdaWithoutAsync
+S103@51..52 "b"
+    name: b
+    what: Type
+    fix: WriteItBeforeTheName(string b)
+S103@56..57 "c"
+    name: c
+    what: Type
+    fix: WriteItBeforeTheName(string c)

@@ -34,5 +34,6 @@ SOURCE_FILE@0..26
       NUMBER@24..25 "1"
   NEWLINE@25..26 "\n"
 === DIAGNOSTICS ===
-S065@8..8 "": a value is missing after `==`
-    fix: Write the value, or remove the `==`.
+S065@8..8 ""
+    sign: ==
+    what: MissingValue

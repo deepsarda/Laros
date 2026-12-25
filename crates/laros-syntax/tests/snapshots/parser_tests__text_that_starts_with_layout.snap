@@ -45,5 +45,6 @@ SOURCE_FILE@0..48
       R_BRACE@46..47 "}"
   NEWLINE@47..48 "\n"
 === DIAGNOSTICS ===
-S024@18..33 "layout matters!": `layout matters!` is text in the wrong place: a body's top level is code
-    fix: Put it inside a tag, like <p>layout matters!</p>, or write it as a string: "layout matters!".
+S024@18..33 "layout matters!"
+    text: layout matters!
+    fix: PutInATagOrAString(layout matters!, layout matters!)

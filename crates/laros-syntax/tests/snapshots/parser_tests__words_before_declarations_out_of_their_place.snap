@@ -175,9 +175,12 @@ SOURCE_FILE@0..227
       NUMBER@225..226 "1"
   NEWLINE@226..227 "\n"
 === DIAGNOSTICS ===
-S157@30..39 "component": `component` can't stand in a body: only a file's top level holds it
-    fix: Move it out of the body, to the file's top level.
-S118@83..119 "public static tag InAStore(string a)": a store holds values and functions, so `public static tag InAStore(string a)` can't stand in it
-    fix: Move it out of the store, to the top level of the file.
-S020@152..160 "internal": expected a function, found `internal`
-    fix: Add a function here.
+S157@30..39 "component"
+    word: component
+S118@83..119 "public static tag InAStore(string a)"
+    found: public static tag InAStore(string a)
+    fix: MoveOutOfTheStore
+S020@152..160 "internal"
+    expected: AFunction
+    found: Quoted(internal)
+    fix: AddHere(AFunction)

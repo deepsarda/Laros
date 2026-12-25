@@ -157,11 +157,19 @@ SOURCE_FILE@0..160
     R_BRACE@158..159 "}"
   NEWLINE@159..160 "\n"
 === DIAGNOSTICS ===
-S020@25..25 "": expected a member name, found a line break
-    fix: Add a member name here.
-S020@65..65 "": expected a member name, found a line break
-    fix: Add a member name here.
-S020@117..117 "": expected a member name, found a line break
-    fix: Add a member name here.
-S020@142..142 "": expected a member name, found a line break
-    fix: Add a member name here.
+S020@25..25 ""
+    expected: AMemberName
+    found: ALineBreak
+    fix: AddHere(AMemberName)
+S020@65..65 ""
+    expected: AMemberName
+    found: ALineBreak
+    fix: AddHere(AMemberName)
+S020@117..117 ""
+    expected: AMemberName
+    found: ALineBreak
+    fix: AddHere(AMemberName)
+S020@142..142 ""
+    expected: AMemberName
+    found: ALineBreak
+    fix: AddHere(AMemberName)

@@ -127,7 +127,9 @@ SOURCE_FILE@0..130
     R_BRACE@128..129 "}"
   NEWLINE@129..130 "\n"
 === DIAGNOSTICS ===
-S108@15..34 "{ 0: first }: Props": `{ 0: first }: Props` can't stand in for a parameter, which is a type and a name
-    fix: Write a parameter for each prop, like `component Card(… first)`, with its type from `Props`.
-S108@72..94 "{ \"a-b\": c, 1: { d } }": `{ "a-b": c, 1: { d } }` can't stand in for a parameter, which is a type and a name
-    fix: Write a type and a name, like `Point point`, and read its fields in the body, like `point.x`.
+S108@15..34 "{ 0: first }: Props"
+    found: { 0: first }: Props
+    fix: WriteAParameterForEachWithTypesFrom(component Card(… first), Props)
+S108@72..94 "{ \"a-b\": c, 1: { d } }"
+    found: { "a-b": c, 1: { d } }
+    fix: ReadFieldsInTheBody

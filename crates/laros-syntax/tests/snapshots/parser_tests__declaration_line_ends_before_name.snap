@@ -23,5 +23,5 @@ SOURCE_FILE@0..21
       NUMBER@19..20 "0"
   NEWLINE@20..21 "\n"
 === DIAGNOSTICS ===
-S074@4..10 "number": `number` declares nothing: its line ends before the name
-    fix: Write the name on the same line, like `number total = 0`.
+S074@4..10 "number"
+    word: number

@@ -195,11 +195,17 @@ SOURCE_FILE@0..197
     R_BRACE@195..196 "}"
   NEWLINE@196..197 "\n"
 === DIAGNOSTICS ===
-S020@17..30 "extends Named": expected `>`, found `extends Named`
-    fix: Remove `extends Named`.
-S095@64..70 "string": `string` is a keyword of the language, so it can't be a name
-    fix: Choose another name.
-S020@111..111 "": expected `>`, found `{`
-    fix: Add `>` here.
-S020@145..145 "": expected `>`, found `(`
-    fix: Add `>` here.
+S020@17..30 "extends Named"
+    expected: Quoted(>)
+    found: Quoted(extends Named)
+    fix: RemoveIt(extends Named)
+S095@64..70 "string"
+    name: string
+S020@111..111 ""
+    expected: Quoted(>)
+    found: Quoted({)
+    fix: AddHere(Quoted(>))
+S020@145..145 ""
+    expected: Quoted(>)
+    found: Quoted(()
+    fix: AddHere(Quoted(>))

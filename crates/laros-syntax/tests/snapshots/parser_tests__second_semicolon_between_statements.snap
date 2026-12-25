@@ -140,9 +140,15 @@ SOURCE_FILE@0..128
       R_BRACE@126..127 "}"
   NEWLINE@127..128 "\n"
 === DIAGNOSTICS ===
-S020@24..25 ";": expected a statement, found `;`
-    fix: Remove `;`, or write a statement in its place.
-S020@72..73 ";": expected a `match` arm, found `;`
-    fix: Remove `;`, or write a `match` arm in its place.
-S020@115..116 ";": expected a statement, found `;`
-    fix: Remove `;`, or write a statement in its place.
+S020@24..25 ";"
+    expected: AStatement
+    found: Quoted(;)
+    fix: RemoveOrWriteInItsPlace(Quoted(;), AStatement)
+S020@72..73 ";"
+    expected: AMatchArm
+    found: Quoted(;)
+    fix: RemoveOrWriteInItsPlace(Quoted(;), AMatchArm)
+S020@115..116 ";"
+    expected: AStatement
+    found: Quoted(;)
+    fix: RemoveOrWriteInItsPlace(Quoted(;), AStatement)

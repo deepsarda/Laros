@@ -61,5 +61,5 @@ SOURCE_FILE@0..58
     R_BRACE@56..57 "}"
   NEWLINE@57..58 "\n"
 === DIAGNOSTICS ===
-S100@14..15 "f": `f` has no body
-    fix: Write its body after its header, between `{` and `}`.
+S100@14..15 "f"
+    name: f

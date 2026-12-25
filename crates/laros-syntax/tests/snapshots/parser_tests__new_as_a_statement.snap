@@ -39,5 +39,6 @@ SOURCE_FILE@0..19
         R_PAREN@17..18 ")"
   NEWLINE@18..19 "\n"
 === DIAGNOSTICS ===
-S149@4..7 "new": Laros has no `new`
-    fix: Call the class's name: Foo(1).
+S149@4..7 "new"
+    word: new
+    fix: CallTheClassName(Foo(1), )

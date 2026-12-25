@@ -40,7 +40,12 @@ SOURCE_FILE@0..40
       DURATION_LIT@37..39 "1m"
   NEWLINE@39..40 "\n"
 === DIAGNOSTICS ===
-S052@9..11 "0x": `0x` isn't a number: no digit follows its prefix
-    fix: Write the digits after it, like `0xFF`.
-S053@28..32 "0b12": `0b12` isn't a number: `2` isn't a binary digit
-    fix: A binary number uses only 0 and 1, and takes no unit.
+S052@9..11 "0x"
+    found: 0x
+    example: 0xFF
+S053@28..32 "0b12"
+    found: 0b12
+    wrong: 2
+    what: ABinaryDigit
+    kind: ABinaryNumber
+    digits: BinaryDigits

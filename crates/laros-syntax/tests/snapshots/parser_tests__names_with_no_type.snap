@@ -297,27 +297,51 @@ SOURCE_FILE@0..314
       R_BRACE@312..313 "}"
   NEWLINE@313..314 "\n"
 === DIAGNOSTICS ===
-S103@9..10 "f": `f` has no return type
-    fix: Write it before the name, like `function void f()`.
-S103@33..34 "a": `a` has no type
-    fix: Write it before the name, like `string a`.
-S103@48..49 "c": `c` has no type
-    fix: Write it before the name, like `string c`.
-S103@53..54 "d": `d` has no type
-    fix: Write it before the name, like `string d`.
-S103@75..76 "e": `e` has no type
-    fix: Write it before the name, like `string e`.
-S103@90..91 "f": `f` has no type
-    fix: Write it before the name, like `string f`.
-S103@110..115 "title": `title` has no type
-    fix: Write it before the name, like `string title`.
-S103@144..145 "g": `g` has no type
-    fix: Write it before the name, like `string g`.
-S103@169..171 "id": `id` has no type
-    fix: Write it before the name, like `string id`.
-S103@191..192 "h": `h` has no return type
-    fix: Write it before the name, like `function void h()`.
-S103@224..225 "i": `i` has no return type
-    fix: Write it before the name, like `function void i()`.
-S103@239..240 "j": `j` has no return type
-    fix: Write it before the name, like `function void j()`.
+S103@9..10 "f"
+    name: f
+    what: ReturnType
+    fix: WriteItBeforeTheName(function void f())
+S103@33..34 "a"
+    name: a
+    what: Type
+    fix: WriteItBeforeTheName(string a)
+S103@48..49 "c"
+    name: c
+    what: Type
+    fix: WriteItBeforeTheName(string c)
+S103@53..54 "d"
+    name: d
+    what: Type
+    fix: WriteItBeforeTheName(string d)
+S103@75..76 "e"
+    name: e
+    what: Type
+    fix: WriteItBeforeTheName(string e)
+S103@90..91 "f"
+    name: f
+    what: Type
+    fix: WriteItBeforeTheName(string f)
+S103@110..115 "title"
+    name: title
+    what: Type
+    fix: WriteItBeforeTheName(string title)
+S103@144..145 "g"
+    name: g
+    what: Type
+    fix: WriteItBeforeTheName(string g)
+S103@169..171 "id"
+    name: id
+    what: Type
+    fix: WriteItBeforeTheName(string id)
+S103@191..192 "h"
+    name: h
+    what: ReturnType
+    fix: WriteItBeforeTheName(function void h())
+S103@224..225 "i"
+    name: i
+    what: ReturnType
+    fix: WriteItBeforeTheName(function void i())
+S103@239..240 "j"
+    name: j
+    what: ReturnType
+    fix: WriteItBeforeTheName(function void j())

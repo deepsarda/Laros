@@ -410,17 +410,24 @@ SOURCE_FILE@0..368
         R_PAREN@366..367 ")"
   NEWLINE@367..368 "\n"
 === DIAGNOSTICS ===
-S149@4..7 "new": Laros has no `new`
-    fix: Write `users.indexedBy((User u) => u.id)` instead.
-S149@50..53 "new": Laros has no `new`
-    fix: Write `users.indexedBy((User u) => u.id)` instead.
-S149@110..113 "new": Laros has no `new`
-    fix: Write `all.filter(f).indexedBy((User u) => g(u.id, 1))` instead.
-S149@170..173 "new": Laros has no `new`
-    fix: Write `Map.from(…)` instead.
-S149@221..224 "new": Laros has no `new`
-    fix: Write `Map.from(…)` instead.
-S149@267..270 "new": Laros has no `new`
-    fix: Write `Map.from(…)` instead.
-S149@316..319 "new": Laros has no `new`
-    fix: Write `Map.from(…)` instead.
+S149@4..7 "new"
+    word: new
+    fix: WriteInstead(users.indexedBy((User u) => u.id))
+S149@50..53 "new"
+    word: new
+    fix: WriteInstead(users.indexedBy((User u) => u.id))
+S149@110..113 "new"
+    word: new
+    fix: WriteInstead(all.filter(f).indexedBy((User u) => g(u.id, 1)))
+S149@170..173 "new"
+    word: new
+    fix: WriteInstead(Map.from(…))
+S149@221..224 "new"
+    word: new
+    fix: WriteInstead(Map.from(…))
+S149@267..270 "new"
+    word: new
+    fix: WriteInstead(Map.from(…))
+S149@316..319 "new"
+    word: new
+    fix: WriteInstead(Map.from(…))

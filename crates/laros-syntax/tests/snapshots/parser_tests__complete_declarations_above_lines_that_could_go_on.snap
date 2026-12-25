@@ -137,9 +137,12 @@ SOURCE_FILE@0..161
     R_BRACE@159..160 "}"
   NEWLINE@160..161 "\n"
 === DIAGNOSTICS ===
-S072@50..51 "(": a file's top level holds declarations and setup statements, so `(` can't stand here
-    fix: Move it into the component or function that uses it.
-S072@74..75 "[": a file's top level holds declarations and setup statements, so `[` can't stand here
-    fix: Move it into the component or function that uses it.
-S072@123..124 "(": a file's top level holds declarations and setup statements, so `(` can't stand here
-    fix: Move it into the component or function that uses it.
+S072@50..51 "("
+    found: (
+    fix: MoveIntoWhatUsesIt
+S072@74..75 "["
+    found: [
+    fix: MoveIntoWhatUsesIt
+S072@123..124 "("
+    found: (
+    fix: MoveIntoWhatUsesIt

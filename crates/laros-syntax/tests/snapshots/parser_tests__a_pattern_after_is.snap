@@ -66,5 +66,4 @@ SOURCE_FILE@0..46
         R_PAREN@44..45 ")"
   NEWLINE@45..46 "\n"
 === DIAGNOSTICS ===
-S170@19..22 "(r)": a pattern can't follow `is`
-    fix: To look inside a case, use `match`. To compare with a whole value, use `==`.
+S170@19..22 "(r)"

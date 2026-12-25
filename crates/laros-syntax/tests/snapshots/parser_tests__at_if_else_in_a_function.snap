@@ -91,9 +91,9 @@ SOURCE_FILE@0..85
       R_BRACE@83..84 "}"
   NEWLINE@84..85 "\n"
 === DIAGNOSTICS ===
-S034@31..32 "@": @ only switches to code inside markup, and here you're in code already
-    fix: Write `if` without the `@`.
+S034@31..32 "@"
+    word: if
     safe: ""
-S034@59..60 "@": @ only switches to code inside markup, and here you're in code already
-    fix: Write `else` without the `@`.
+S034@59..60 "@"
+    word: else
     safe: ""

@@ -116,9 +116,12 @@ SOURCE_FILE@0..121
       R_BRACKET@119..120 "]"
   NEWLINE@120..121 "\n"
 === DIAGNOSTICS ===
-S149@4..7 "new": Laros has no `new`
-    fix: Write `Pair { left: 1 }` instead.
-S149@37..40 "new": Laros has no `new`
-    fix: Write `Pair { left: 1 }.left` instead.
-S149@75..78 "new": Laros has no `new`
-    fix: Write `a.Pair { left: 1 }.f()[0]` instead.
+S149@4..7 "new"
+    word: new
+    fix: WriteInstead(Pair { left: 1 })
+S149@37..40 "new"
+    word: new
+    fix: WriteInstead(Pair { left: 1 }.left)
+S149@75..78 "new"
+    word: new
+    fix: WriteInstead(a.Pair { left: 1 }.f()[0])

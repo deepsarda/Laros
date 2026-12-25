@@ -101,13 +101,17 @@ SOURCE_FILE@0..108
     R_BRACE@106..107 "}"
   NEWLINE@107..108 "\n"
 === DIAGNOSTICS ===
-S174@0..16 "number a: string": the type of `a` is written twice
-    fix: Write `number a = 1`.
-S174@37..53 "number b: number": the type of `b` is written twice
-    fix: Write `number b`.
+S174@0..16 "number a: string"
+    name: a
+    fix: WriteType(number a = 1)
+S174@37..53 "number b: number"
+    name: b
+    fix: WriteType(number b)
     safe: "number b"
-S149@72..74 ":=": Laros has no `:=`
-    fix: Write `mut number c = 2`.
+S149@72..74 ":="
+    word: :=
+    fix: WriteType(mut number c = 2)
     safe: "="
-S149@81..83 ":=": Laros has no `:=`
-    fix: Write `number d = 3`.
+S149@81..83 ":="
+    word: :=
+    fix: WriteType(number d = 3)

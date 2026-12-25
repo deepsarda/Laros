@@ -13,5 +13,6 @@ SOURCE_FILE@0..2
       ARG_LIST@1..2
         L_PAREN@1..2 "("
 === DIAGNOSTICS ===
-S021@1..2 "(": this `(` is never closed
-    fix: Close it with `)`.
+S021@1..2 "("
+    open: (
+    close: Quoted())

@@ -38,6 +38,6 @@ SOURCE_FILE@0..27
           R_BRACE@25..26 "}"
   NEWLINE@26..27 "\n"
 === DIAGNOSTICS ===
-S034@10..11 "@": @ only switches to code inside markup, and here you're in code already
-    fix: Write `else` without the `@`.
+S034@10..11 "@"
+    word: else
     safe: ""

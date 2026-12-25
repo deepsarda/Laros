@@ -145,13 +145,13 @@ SOURCE_FILE@0..90
         R_PAREN@88..89 ")"
   NEWLINE@89..90 "\n"
 === DIAGNOSTICS ===
-S059@6..7 "?": `? :` is JavaScript's, and Laros has no such operator
-    fix: Write if (c) a else b.
-S059@20..21 "?": `? :` is JavaScript's, and Laros has no such operator
-    fix: Write if (c) a else b.
-S059@36..37 "?": `? :` is JavaScript's, and Laros has no such operator
-    fix: Write if (c) a else b.
-S059@54..55 "?": `? :` is JavaScript's, and Laros has no such operator
-    fix: Write if (c) f(id: 1) else [b].
-S059@77..78 "?": `? :` is JavaScript's, and Laros has no such operator
-    fix: Write if (c) -a else b.
+S059@6..7 "?"
+    instead: if (c) a else b
+S059@20..21 "?"
+    instead: if (c) a else b
+S059@36..37 "?"
+    instead: if (c) a else b
+S059@54..55 "?"
+    instead: if (c) f(id: 1) else [b]
+S059@77..78 "?"
+    instead: if (c) -a else b

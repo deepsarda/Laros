@@ -21,5 +21,5 @@ SOURCE_FILE@0..11
       R_BRACE@9..10 "}"
   NEWLINE@10..11 "\n"
 === DIAGNOSTICS ===
-S066@4..4 "": a value is missing: `if` tests a condition, and there's none here
-    fix: Write the condition between the parentheses, like `if (done)`.
+S066@4..4 ""
+    word: if

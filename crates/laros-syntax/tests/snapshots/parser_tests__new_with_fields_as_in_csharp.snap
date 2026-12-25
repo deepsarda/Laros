@@ -158,21 +158,24 @@ SOURCE_FILE@0..138
       NUMBER@136..137 "1"
   NEWLINE@137..138 "\n"
 === DIAGNOSTICS ===
-S149@9..12 "new": Laros has no `new`
-    fix: Write `Todo { … }` instead.
-S173@30..31 "=": a field takes `:`, not `=`
-    fix: Write title: "b".
+S149@9..12 "new"
+    word: new
+    fix: WriteInstead(Todo { … })
+S173.field@30..31 "="
+    fix: WriteAColon(title, "b")
     safe: "title :" over 24..31
-S173@44..45 "=": a field takes `:`, not `=`
-    fix: Write done: true.
+S173.field@44..45 "="
+    fix: WriteAColon(done, true)
     safe: "done :" over 39..45
-S149@57..60 "new": Laros has no `new`
-    fix: Write `Todo { … }.n` instead.
-S173@76..77 "=": a field takes `:`, not `=`
-    fix: Write title: "c".
+S149@57..60 "new"
+    word: new
+    fix: WriteInstead(Todo { … }.n)
+S173.field@76..77 "="
+    fix: WriteAColon(title, "c")
     safe: "title :" over 70..77
-S149@94..97 "new": Laros has no `new`
-    fix: Write `ui.Todo { … }` instead.
-S173@117..118 "=": a field takes `:`, not `=`
-    fix: Write tags: [1, 2].
+S149@94..97 "new"
+    word: new
+    fix: WriteInstead(ui.Todo { … })
+S173.field@117..118 "="
+    fix: WriteAColon(tags, [1, 2])
     safe: "tags :" over 112..118

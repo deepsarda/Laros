@@ -93,7 +93,9 @@ SOURCE_FILE@0..110
     R_BRACE@108..109 "}"
   NEWLINE@109..110 "\n"
 === DIAGNOSTICS ===
-S156@24..32 "export *": Laros has no `export *`
-    fix: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.
-S156@44..52 "export {": Laros has no `export { … }`
-    fix: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.
+S156@24..32 "export *"
+    word: export *
+    fix: RemoveNeedlessExport
+S156@44..52 "export {"
+    word: export { … }
+    fix: RemoveNeedlessExport

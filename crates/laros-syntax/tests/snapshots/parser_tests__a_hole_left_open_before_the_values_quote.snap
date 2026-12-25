@@ -55,5 +55,5 @@ SOURCE_FILE@0..45
       GT@43..44 ">"
   MARKUP_TEXT@44..45 "\n"
 === DIAGNOSTICS ===
-S082@6..8 "<a": <a> is never closed
-    fix: Close it with `</a>`.
+S082@6..8 "<a"
+    name: a

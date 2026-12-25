@@ -18,5 +18,6 @@ SOURCE_FILE@0..16
       SLASH_GT@13..15 "/>"
   MARKUP_TEXT@15..16 "\n"
 === DIAGNOSTICS ===
-S065@12..12 "": a value is missing after `=`
-    fix: Write the value, or remove the `=`.
+S065@12..12 ""
+    sign: =
+    what: MissingValue

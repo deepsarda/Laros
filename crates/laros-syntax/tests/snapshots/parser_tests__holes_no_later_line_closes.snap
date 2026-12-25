@@ -121,7 +121,7 @@ SOURCE_FILE@0..106
       R_BRACE@104..105 "}"
   NEWLINE@105..106 "\n"
 === DIAGNOSTICS ===
-S046@47..49 "@{": this `@{` isn't closed on its line
-    fix: Put the expression on one line, or compute it into a constant first.
-S046@93..95 "@{": this `@{` isn't closed on its line
-    fix: Put the expression on one line, or compute it into a constant first.
+S046@47..49 "@{"
+    sign: @{
+S046@93..95 "@{"
+    sign: @{

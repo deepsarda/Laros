@@ -58,5 +58,5 @@ SOURCE_FILE@0..48
       GT@46..47 ">"
   MARKUP_TEXT@47..48 "\n"
 === DIAGNOSTICS ===
-S126@4..8 "@for": this @for shows a row per item, and it has no key
-    fix: Add one, like: @for (Row r of rows(1); key r.id) { … }.
+S126@4..8 "@for"
+    example: @for (Row r of rows(1); key r.id) { … }

@@ -61,5 +61,5 @@ SOURCE_FILE@0..53
       GT@51..52 ">"
   MARKUP_TEXT@52..53 "\n"
 === DIAGNOSTICS ===
-S061@41..45 "</i>": </i> closes nothing: no <i> is open here
-    fix: Remove it, or add the <i> it was meant to close.
+S061@41..45 "</i>"
+    name: i

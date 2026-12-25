@@ -56,5 +56,7 @@ SOURCE_FILE@0..38
         R_PAREN@36..37 ")"
   NEWLINE@37..38 "\n"
 === DIAGNOSTICS ===
-S020@4..21 "names as { a, b }": expected `(`, found `names`
-    fix: Write `for (Todo todo of todos) { … }` instead.
+S020@4..21 "names as { a, b }"
+    expected: Quoted(()
+    found: Quoted(names)
+    fix: WriteInstead(for (Todo todo of todos) { … })

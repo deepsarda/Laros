@@ -33,5 +33,5 @@ SOURCE_FILE@0..17
       NUMBER@15..16 "2"
   NEWLINE@16..17 "\n"
 === DIAGNOSTICS ===
-S046@5..7 "@{": this `@{` isn't closed on its line
-    fix: Put the expression on one line, or compute it into a constant first.
+S046@5..7 "@{"
+    sign: @{

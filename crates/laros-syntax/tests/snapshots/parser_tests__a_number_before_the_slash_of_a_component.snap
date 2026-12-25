@@ -19,5 +19,5 @@ SOURCE_FILE@0..17
       SLASH_GT@13..15 "/>"
   MARKUP_TEXT@15..17 "x\n"
 === DIAGNOSTICS ===
-S120@12..13 "5": an attribute's value goes in double quotes, or in @{ } when it's code
-    fix: Write `count=@{5}`.
+S120@12..13 "5"
+    right: count=@{5}

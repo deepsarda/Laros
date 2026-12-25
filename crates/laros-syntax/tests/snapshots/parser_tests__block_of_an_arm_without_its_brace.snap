@@ -70,5 +70,6 @@ SOURCE_FILE@0..49
         R_PAREN@47..48 ")"
   NEWLINE@48..49 "\n"
 === DIAGNOSTICS ===
-S021@30..31 "{": this `{` is never closed
-    fix: Close it with `}` where its block ends.
+S021@30..31 "{"
+    open: {
+    close: CloseBlock

@@ -25,7 +25,10 @@ SOURCE_FILE@0..20
         PATH_EXPR@18..20
           NAME@18..20 "db"
 === DIAGNOSTICS ===
-S021@9..10 "{": this `{` is never closed
-    fix: Close it with `}` where its block ends.
-S020@20..20 "": expected `=>`, found end of file
-    fix: Add `=>` here.
+S021@9..10 "{"
+    open: {
+    close: CloseBlock
+S020@20..20 ""
+    expected: Quoted(=>)
+    found: EndOfFile
+    fix: AddHere(Quoted(=>))

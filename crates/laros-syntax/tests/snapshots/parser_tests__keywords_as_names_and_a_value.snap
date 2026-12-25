@@ -41,9 +41,10 @@ SOURCE_FILE@0..57
       R_BRACE@55..56 "}"
   NEWLINE@56..57 "\n"
 === DIAGNOSTICS ===
-S095@16..18 "if": `if` is a keyword of the language, so it can't be a name
-    fix: Choose another name.
-S095@29..35 "return": `return` is a keyword of the language, so it can't be a name
-    fix: Choose another name.
-S065@47..47 "": a value is missing after `return`
-    fix: Write the value, or remove the `return`.
+S095@16..18 "if"
+    name: if
+S095@29..35 "return"
+    name: return
+S065@47..47 ""
+    sign: return
+    what: MissingValue

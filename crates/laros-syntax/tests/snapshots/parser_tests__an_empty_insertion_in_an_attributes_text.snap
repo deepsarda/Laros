@@ -31,5 +31,4 @@ SOURCE_FILE@0..25
       GT@23..24 ">"
   MARKUP_TEXT@24..25 "\n"
 === DIAGNOSTICS ===
-S125@12..15 "@{}": this @{ } is empty, and it inserts the value written in it
-    fix: Write a value between its braces, or remove it.
+S125@12..15 "@{}"

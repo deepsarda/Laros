@@ -64,5 +64,5 @@ SOURCE_FILE@0..43
       NUMBER@41..42 "2"
   NEWLINE@42..43 "\n"
 === DIAGNOSTICS ===
-S140@15..23 "<number>": `<number>` can't stand here: type arguments go right after a function's name
-    fix: Call the function by its name, like `name<number>(…)`, or remove `<number>`.
+S140@15..23 "<number>"
+    types: <number>

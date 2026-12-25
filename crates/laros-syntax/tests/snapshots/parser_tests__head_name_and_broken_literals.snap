@@ -59,5 +59,5 @@ SOURCE_FILE@0..51
       R_BRACE@49..50 "}"
   NEWLINE@50..51 "\n"
 === DIAGNOSTICS ===
-S097@20..35 "x 012 2..3 \"\\q\"": `x 012 2..3 "\q"` can't stand in head, which holds fields and meta(…) and link(…) lines
-    fix: Write a field, like title: …, or a meta(…) or link(…) line.
+S097@20..35 "x 012 2..3 \"\\q\""
+    found: x 012 2..3 "\q"

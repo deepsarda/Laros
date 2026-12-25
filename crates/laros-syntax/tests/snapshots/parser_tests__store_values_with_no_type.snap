@@ -59,7 +59,11 @@ SOURCE_FILE@0..56
       R_BRACE@54..55 "}"
   NEWLINE@55..56 "\n"
 === DIAGNOSTICS ===
-S103@16..17 "a": `a` has no type
-    fix: Write it before the name, like `mut number a`.
-S103@32..33 "b": `b` has no type
-    fix: Write it before the name, like `derived … b`.
+S103@16..17 "a"
+    name: a
+    what: Type
+    fix: WriteItBeforeTheName(mut number a)
+S103@32..33 "b"
+    name: b
+    what: Type
+    fix: WriteItBeforeTheName(derived … b)

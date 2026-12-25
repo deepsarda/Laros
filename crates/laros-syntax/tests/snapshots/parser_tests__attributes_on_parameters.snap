@@ -332,13 +332,18 @@ SOURCE_FILE@0..365
     R_BRACE@363..364 "}"
   NEWLINE@364..365 "\n"
 === DIAGNOSTICS ===
-S110@16..22 "@email": a parameter of a function takes no attributes
-    fix: Remove `@email`. A record's fields take attributes, so a record can hold a value that needs one.
-S110@59..71 "@one @two(1)": a parameter of a component takes no attributes
-    fix: Remove `@one @two(1)`. A record's fields take attributes, so a record can hold a value that needs one.
-S110@106..111 "@slug": a parameter of a page takes no attributes
-    fix: Remove `@slug`. A record's fields take attributes, so a record can hold a value that needs one.
-S110@144..149 "@main": a parameter of a layout takes no attributes
-    fix: Remove `@main`. A record's fields take attributes, so a record can hold a value that needs one.
-S110@214..219 "@item": a parameter of a lambda takes no attributes
-    fix: Remove `@item`. A record's fields take attributes, so a record can hold a value that needs one.
+S110@16..22 "@email"
+    of: AFunction
+    attribute: @email
+S110@59..71 "@one @two(1)"
+    of: AComponent
+    attribute: @one @two(1)
+S110@106..111 "@slug"
+    of: APage
+    attribute: @slug
+S110@144..149 "@main"
+    of: ALayout
+    attribute: @main
+S110@214..219 "@item"
+    of: ALambda
+    attribute: @item

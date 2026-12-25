@@ -75,11 +75,11 @@ SOURCE_FILE@0..61
       R_BRACE@59..60 "}"
   NEWLINE@60..61 "\n"
 === DIAGNOSTICS ===
-S021@16..18 "@{": this `@{` is never closed
-    fix: Close it with `}` where its code ends.
-S124@22..24 "<>": a tag needs a name, and `<>` has none
-    fix: Remove it and its `</>`: markup holds any number of children side by side.
-S021@41..43 "@{": this `@{` is never closed
-    fix: Close it with `}` where its code ends.
-S124@47..49 "<>": a tag needs a name, and `<>` has none
-    fix: Remove it and its `</>`: markup holds any number of children side by side.
+S021@16..18 "@{"
+    open: @{
+    close: CloseHole
+S124@22..24 "<>"
+S021@41..43 "@{"
+    open: @{
+    close: CloseHole
+S124@47..49 "<>"

@@ -26,5 +26,5 @@ SOURCE_FILE@0..30
       NUMBER@28..29 "1"
   NEWLINE@29..30 "\n"
 === DIAGNOSTICS ===
-S037@4..23 "“a ${b(\"c\")} d”": `“` can't stand in code: it's a typographic quote, and strings use `"`
-    fix: Write "…", with straight quotes.
+S037@4..23 "“a ${b(\"c\")} d”"
+    found: “

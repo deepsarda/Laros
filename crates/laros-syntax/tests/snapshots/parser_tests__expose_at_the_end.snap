@@ -28,5 +28,5 @@ SOURCE_FILE@0..29
     KW_EXPOSE@22..28 "expose"
   NEWLINE@28..29 "\n"
 === DIAGNOSTICS ===
-S115@22..28 "expose": `expose` has no declaration after it
-    fix: Remove it, or write the declaration it belongs to after it.
+S115@22..28 "expose"
+    found: expose

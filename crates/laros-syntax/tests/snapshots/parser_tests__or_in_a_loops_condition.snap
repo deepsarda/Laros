@@ -53,6 +53,7 @@ SOURCE_FILE@0..31
         R_PAREN@29..30 ")"
   NEWLINE@30..31 "\n"
 === DIAGNOSTICS ===
-S149@13..15 "or": Laros has no `or`
-    fix: Write `||` instead.
+S149@13..15 "or"
+    word: or
+    fix: WriteInstead(||)
     safe: "||"

@@ -270,17 +270,24 @@ SOURCE_FILE@0..226
         R_PAREN@224..225 ")"
   NEWLINE@225..226 "\n"
 === DIAGNOSTICS ===
-S149@4..7 "new": Laros has no `new`
-    fix: Write `Set(a, b)` instead.
-S149@31..34 "new": Laros has no `new`
-    fix: Write `{ "a": 1, "b": 2 }` instead.
-S149@72..75 "new": Laros has no `new`
-    fix: Write `Set.from(xs.map( … ))` instead.
-S149@99..102 "new": Laros has no `new`
-    fix: Write `Set.from(xs)` instead.
-S149@119..122 "new": Laros has no `new`
-    fix: Use `time.now()` and the date types.
-S149@147..150 "new": Laros has no `new`
-    fix: Write `regex("a", ignoreCase: true)` instead.
-S149@179..182 "new": Laros has no `new`
-    fix: Write `users.indexedBy((User u) => u.id)` instead.
+S149@4..7 "new"
+    word: new
+    fix: WriteInstead(Set(a, b))
+S149@31..34 "new"
+    word: new
+    fix: WriteInstead({ "a": 1, "b": 2 })
+S149@72..75 "new"
+    word: new
+    fix: WriteInstead(Set.from(xs.map( … )))
+S149@99..102 "new"
+    word: new
+    fix: WriteInstead(Set.from(xs))
+S149@119..122 "new"
+    word: new
+    fix: UseInstead(UseTime)
+S149@147..150 "new"
+    word: new
+    fix: WriteInstead(regex("a", ignoreCase: true))
+S149@179..182 "new"
+    word: new
+    fix: WriteInstead(users.indexedBy((User u) => u.id))

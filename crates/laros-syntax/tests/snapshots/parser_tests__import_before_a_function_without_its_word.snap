@@ -49,5 +49,5 @@ SOURCE_FILE@0..49
       R_BRACE@47..48 "}"
   NEWLINE@48..49 "\n"
 === DIAGNOSTICS ===
-S157@22..28 "import": `import` can't stand in a body: only a file's top level holds it
-    fix: Move it out of the body, to the file's top level.
+S157@22..28 "import"
+    word: import

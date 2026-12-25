@@ -101,9 +101,12 @@ SOURCE_FILE@0..116
   PLACEHOLDER@112..115 "..."
   NEWLINE@115..116 "\n"
 === DIAGNOSTICS ===
-S067@35..38 "...": `...` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does
-    fix: Put `...` on a line of its own, or write `;` before it.
-S067@79..82 "...": `...` starts another arm on this line, and nothing ends the one before it: a line break or a `;` does
-    fix: Put `...` on a line of its own, or write `;` before it.
-S067@112..115 "...": `...` starts another declaration on this line, and nothing ends the one before it: a line break or a `;` does
-    fix: Put `...` on a line of its own, or write `;` before it.
+S067@35..38 "..."
+    word: ...
+    what: AnotherStatement
+S067@79..82 "..."
+    word: ...
+    what: AnotherArm
+S067@112..115 "..."
+    word: ...
+    what: AnotherDeclaration

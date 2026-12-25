@@ -30,5 +30,5 @@ SOURCE_FILE@0..29
       SLASH_GT@26..28 "/>"
   MARKUP_TEXT@28..29 "\n"
 === DIAGNOSTICS ===
-S129@16..21 "title": `title` is on this tag already
-    fix: Keep one of them.
+S129@16..21 "title"
+    name: title

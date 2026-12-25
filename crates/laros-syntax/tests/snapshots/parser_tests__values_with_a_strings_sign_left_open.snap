@@ -76,13 +76,7 @@ SOURCE_FILE@0..62
       GT@60..61 ">"
   MARKUP_TEXT@61..62 "\n"
 === DIAGNOSTICS ===
-S193@10..12 "${": In Laros, a value goes in `@{ }`, not in `${ }`
-    fix: To insert a value, write an `@` in place of the `$`, for example: `Hello @{name}`.
-To write a `$` in front of the value, use both signs, for example: `$@{price}`.
-To write the text `${` itself, put a `\` in front of each brace: `$\{` and `\}`.
+S193.dollar-sign@10..12 "${"
     not safe: "@{"
-S193@40..42 "${": In Laros, a value goes in `@{ }`, not in `${ }`
-    fix: To insert a value, write an `@` in place of the `$`, for example: `Hello @{name}`.
-To write a `$` in front of the value, use both signs, for example: `$@{price}`.
-To write the text `${` itself, put a `\` in front of each brace: `$\{` and `\}`.
+S193.dollar-sign@40..42 "${"
     not safe: "@{"

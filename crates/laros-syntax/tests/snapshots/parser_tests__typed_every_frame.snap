@@ -26,5 +26,6 @@ SOURCE_FILE@0..22
             KW_NUMBER@15..21 "number"
   WHITESPACE@21..22 " "
 === DIAGNOSTICS ===
-S021@14..15 "(": this `(` is never closed
-    fix: Close it with `)`.
+S021@14..15 "("
+    open: (
+    close: Quoted())

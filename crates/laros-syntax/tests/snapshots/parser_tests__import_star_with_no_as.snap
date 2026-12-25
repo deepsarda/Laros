@@ -20,5 +20,7 @@ SOURCE_FILE@0..20
       STRING_CLOSE@18..19 "\""
   NEWLINE@19..20 "\n"
 === DIAGNOSTICS ===
-S020@8..8 "": expected `as`, found `from`
-    fix: Add `as` here.
+S020@8..8 ""
+    expected: Quoted(as)
+    found: Quoted(from)
+    fix: AddHere(Quoted(as))

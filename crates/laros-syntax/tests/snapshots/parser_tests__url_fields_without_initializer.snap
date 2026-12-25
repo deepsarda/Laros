@@ -65,5 +65,7 @@ SOURCE_FILE@0..69
       R_BRACE@67..68 "}"
   NEWLINE@68..69 "\n"
 === DIAGNOSTICS ===
-S032@51..55 "page": `page` has no starting value
-    fix: Give it one, like url mut number page = 0.
+S032@51..55 "page"
+    declaration: page
+    start: url mut number page
+    value: 0

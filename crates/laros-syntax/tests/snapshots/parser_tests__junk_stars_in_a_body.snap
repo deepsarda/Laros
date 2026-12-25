@@ -23,5 +23,5 @@ SOURCE_FILE@0..10
         R_PAREN@8..9 ")"
   NEWLINE@9..10 "\n"
 === DIAGNOSTICS ===
-S077@0..5 "* * *": `* * *` can't start a statement
-    fix: Remove it, or complete the statement it belongs to.
+S077@0..5 "* * *"
+    found: * * *

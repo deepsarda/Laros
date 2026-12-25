@@ -62,5 +62,4 @@ SOURCE_FILE@0..50
       GT@48..49 ">"
   MARKUP_TEXT@49..50 "\n"
 === DIAGNOSTICS ===
-S130@30..34 "else": this else follows the last else of its @if, so there's nothing for it to continue
-    fix: Put its block before the last `else { … }`, or remove it. To show the text "else", write `@{"else"}`.
+S130@30..34 "else"

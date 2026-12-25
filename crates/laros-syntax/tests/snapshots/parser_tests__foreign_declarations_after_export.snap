@@ -93,11 +93,15 @@ SOURCE_FILE@0..132
       NUMBER@130..131 "1"
   NEWLINE@131..132 "\n"
 === DIAGNOSTICS ===
-S156@7..11 "type": Laros has no `type`
-    fix: Write a record, like record Row { … }.
-S156@40..45 "const": Laros has no `const`
-    fix: Write a type, like number limit = 3.
-S156@64..68 "enum": Laros has no `enum`
-    fix: Write a union, like union Mode = On.
-S156@96..101 "class": Laros has no `class`
-    fix: Write a record, like record Cart { … } for its data, and impl Cart { … } for its methods.
+S156@7..11 "type"
+    word: type
+    fix: WriteOneLike(ARecord, record Row { … })
+S156@40..45 "const"
+    word: const
+    fix: WriteOneLike(AType, number limit = 3)
+S156@64..68 "enum"
+    word: enum
+    fix: WriteOneLike(AUnion, union Mode = On)
+S156@96..101 "class"
+    word: class
+    fix: WriteOneLike(ARecord, record Cart { … } for its data, and impl Cart { … } for its methods)

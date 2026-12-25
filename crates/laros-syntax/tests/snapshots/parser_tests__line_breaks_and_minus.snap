@@ -106,5 +106,5 @@ SOURCE_FILE@0..121
         NAME@112..120 "discount"
   NEWLINE@120..121 "\n"
 === DIAGNOSTICS ===
-S017@110..111 "-": this line starts with `-`, which could subtract from the line above or start a new value
-    fix: Put the `-` at the end of the line above, or write `(-discount)`.
+S017@110..111 "-"
+    fix: PutMinusAboveOrInParentheses(discount)

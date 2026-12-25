@@ -107,15 +107,18 @@ SOURCE_FILE@0..84
         R_PAREN@82..83 ")"
   NEWLINE@83..84 "\n"
 === DIAGNOSTICS ===
-S149@4..7 "new": Laros has no `new`
-    fix: Write `Set.from(…)` instead.
-S068@16..20 "...b": `...` isn't valid Laros code
-    fix: To join lists, write b.appendedAll(more). To add one item, write b.appended(item).
-S149@30..33 "new": Laros has no `new`
-    fix: Write `Set.from(…)` instead.
-S068@44..48 "...e": `...` isn't valid Laros code
-    fix: To join lists, write e.appendedAll(more). To add one item, write e.appended(item).
-S149@55..58 "new": Laros has no `new`
-    fix: Write `Map.from(…)` instead.
-S068@67..71 "...g": `...` isn't valid Laros code
-    fix: To join lists, write g.appendedAll(more). To add one item, write g.appended(item).
+S149@4..7 "new"
+    word: new
+    fix: WriteInstead(Set.from(…))
+S068@16..20 "...b"
+    fix: SpreadInList(b)
+S149@30..33 "new"
+    word: new
+    fix: WriteInstead(Set.from(…))
+S068@44..48 "...e"
+    fix: SpreadInList(e)
+S149@55..58 "new"
+    word: new
+    fix: WriteInstead(Map.from(…))
+S068@67..71 "...g"
+    fix: SpreadInList(g)

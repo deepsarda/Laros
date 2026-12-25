@@ -214,15 +214,15 @@ SOURCE_FILE@0..267
       R_BRACE@265..266 "}"
   NEWLINE@266..267 "\n"
 === DIAGNOSTICS ===
-S100@45..46 "a": `a` has no body
-    fix: Write its body after its header, between `{` and `}`.
-S100@65..66 "b": `b` has no body
-    fix: Write its body after its header, between `{` and `}`.
-S100@127..128 "c": `c` has no body
-    fix: Write its body after its header, between `{` and `}`.
-S100@147..148 "d": `d` has no body
-    fix: Write its body after its header, between `{` and `}`.
-S100@232..233 "e": `e` has no body
-    fix: Write its body after its header, between `{` and `}`.
-S100@252..253 "g": `g` has no body
-    fix: Write its body after its header, between `{` and `}`.
+S100@45..46 "a"
+    name: a
+S100@65..66 "b"
+    name: b
+S100@127..128 "c"
+    name: c
+S100@147..148 "d"
+    name: d
+S100@232..233 "e"
+    name: e
+S100@252..253 "g"
+    name: g

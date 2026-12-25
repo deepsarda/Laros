@@ -130,7 +130,9 @@ SOURCE_FILE@0..157
       NUMBER@155..156 "1"
   NEWLINE@156..157 "\n"
 === DIAGNOSTICS ===
-S156@0..20 "const a = 1, b = 'x'": Laros has no `const`
-    fix: Write a declaration for each: `number a = 1` and `string b = "x"`.
-S156@39..123 "let open = false, <!-- whether it shows -->\n    size: number = 1,\n    items = [1, 2]": Laros has no `let`
-    fix: Write a declaration for each: `mut boolean open = false`, `mut number size = 1` and `mut List<number> items = …`.
+S156@0..20 "const a = 1, b = 'x'"
+    word: const
+    fix: WriteEachDeclaration(number a = 1, string b = "x")
+S156@39..123 "let open = false, <!-- whether it shows -->\n    size: number = 1,\n    items = [1, 2]"
+    word: let
+    fix: WriteEachDeclaration(mut boolean open = false`, `mut number size = 1, mut List<number> items = …)

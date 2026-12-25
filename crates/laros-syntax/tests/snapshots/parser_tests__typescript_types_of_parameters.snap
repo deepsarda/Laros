@@ -276,21 +276,30 @@ SOURCE_FILE@0..295
       R_BRACE@293..294 "}"
   NEWLINE@294..295 "\n"
 === DIAGNOSTICS ===
-S152@16..24 "string[]": `string[]` is how TypeScript writes this type
-    fix: Write `List<string>`.
-S152@58..72 "boolean | null": `boolean | null` is how TypeScript writes this type
-    fix: Write `boolean?`.
-S152@83..91 "number[]": `number[]` is how TypeScript writes this type
-    fix: Write `List<number>`.
-S152@116..124 "Date[][]": `Date[][]` is how TypeScript writes this type
-    fix: Write `List<List<…>>`, and for `Date` use `time.now()` and the date types.
-S152@130..137 "User[]?": `User[]?` is how TypeScript writes this type
-    fix: Write `List<User>?`.
-S152@143..150 "Row? []": `Row? []` is how TypeScript writes this type
-    fix: Write `List<Row?>`.
-S152@184..190 "Item[]": `Item[]` is how TypeScript writes this type
-    fix: Write `List<Item>`.
-S152@225..229 "Id[]": `Id[]` is how TypeScript writes this type
-    fix: Write `List<Id>`.
-S152@272..278 "Post[]": `Post[]` is how TypeScript writes this type
-    fix: Write `List<Post>`.
+S152@16..24 "string[]"
+    found: string[]
+    fix: WriteType(List<string>)
+S152@58..72 "boolean | null"
+    found: boolean | null
+    fix: WriteType(boolean?)
+S152@83..91 "number[]"
+    found: number[]
+    fix: WriteType(List<number>)
+S152@116..124 "Date[][]"
+    found: Date[][]
+    fix: WriteAndUse(List<List<…>>, Date, UseTime)
+S152@130..137 "User[]?"
+    found: User[]?
+    fix: WriteType(List<User>?)
+S152@143..150 "Row? []"
+    found: Row? []
+    fix: WriteType(List<Row?>)
+S152@184..190 "Item[]"
+    found: Item[]
+    fix: WriteType(List<Item>)
+S152@225..229 "Id[]"
+    found: Id[]
+    fix: WriteType(List<Id>)
+S152@272..278 "Post[]"
+    found: Post[]
+    fix: WriteType(List<Post>)

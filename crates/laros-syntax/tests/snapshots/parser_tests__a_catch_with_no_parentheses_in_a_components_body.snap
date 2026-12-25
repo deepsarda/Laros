@@ -50,5 +50,4 @@ SOURCE_FILE@0..46
       R_BRACE@44..45 "}"
   NEWLINE@45..46 "\n"
 === DIAGNOSTICS ===
-S128@18..24 "@catch": @catch stands only inside a <Boundary>, as its last child
-    fix: Move it to the end of a <Boundary>, or remove it.
+S128@18..24 "@catch"

@@ -45,5 +45,6 @@ SOURCE_FILE@0..29
       GT@27..28 ">"
   MARKUP_TEXT@28..29 "\n"
 === DIAGNOSTICS ===
-S084@4..7 "<li": <li> is never closed: </ul> closes the <ul> around it first
-    fix: Close it with `</li>` before the </ul>.
+S084@4..7 "<li"
+    name: li
+    outer: ul

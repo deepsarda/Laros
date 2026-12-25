@@ -255,15 +255,27 @@ SOURCE_FILE@0..305
       R_BRACE@303..304 "}"
   NEWLINE@304..305 "\n"
 === DIAGNOSTICS ===
-S020@20..21 ";": expected a field, found `;`
-    fix: Remove `;`, or write a field in its place.
-S020@72..73 ";": expected a field, found `;`
-    fix: Remove `;`, or write a field in its place.
-S020@118..119 ";": expected a function signature, found `;`
-    fix: Remove `;`, or write a function signature in its place.
-S020@178..179 ";": expected a function, found `;`
-    fix: Remove `;`, or write a function in its place.
-S020@232..233 ";": expected a value or a function, found `;`
-    fix: Remove `;`, or write a value or a function in its place.
-S020@267..268 ";": expected a declaration, found `;`
-    fix: Remove `;`, or write a declaration in its place.
+S020@20..21 ";"
+    expected: AField
+    found: Quoted(;)
+    fix: RemoveOrWriteInItsPlace(Quoted(;), AField)
+S020@72..73 ";"
+    expected: AField
+    found: Quoted(;)
+    fix: RemoveOrWriteInItsPlace(Quoted(;), AField)
+S020@118..119 ";"
+    expected: AFunctionSignature
+    found: Quoted(;)
+    fix: RemoveOrWriteInItsPlace(Quoted(;), AFunctionSignature)
+S020@178..179 ";"
+    expected: AFunction
+    found: Quoted(;)
+    fix: RemoveOrWriteInItsPlace(Quoted(;), AFunction)
+S020@232..233 ";"
+    expected: AValueOrFunction
+    found: Quoted(;)
+    fix: RemoveOrWriteInItsPlace(Quoted(;), AValueOrFunction)
+S020@267..268 ";"
+    expected: ADeclaration
+    found: Quoted(;)
+    fix: RemoveOrWriteInItsPlace(Quoted(;), ADeclaration)

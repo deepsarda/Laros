@@ -169,9 +169,9 @@ SOURCE_FILE@0..153
       NUMBER@151..152 "1"
   NEWLINE@152..153 "\n"
 === DIAGNOSTICS ===
-S176@4..22 "let user = find(1)": a condition can't declare a variable
-    fix: Declare `user` on the line above, and test it here.
-S176@60..80 "string line = next()": a condition can't declare a variable
-    fix: Declare `line` on the line above, and test it here.
-S176@111..129 "Todo? t = first(l)": a condition can't declare a variable
-    fix: Declare `t` on the line above, and test it here.
+S176@4..22 "let user = find(1)"
+    name: user
+S176@60..80 "string line = next()"
+    name: line
+S176@111..129 "Todo? t = first(l)"
+    name: t

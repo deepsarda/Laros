@@ -209,23 +209,33 @@ SOURCE_FILE@0..212
       R_BRACE@210..211 "}"
   NEWLINE@211..212 "\n"
 === DIAGNOSTICS ===
-S156@22..25 "let": Laros has no `let`
-    fix: Write a type, like mut number a = 3.
-S156@34..37 "var": Laros has no `var`
-    fix: Write a type, like mut string b = "x".
-S156@48..53 "const": Laros has no `const`
-    fix: Write a type, like number c = 4.
-S156@62..66 "type": Laros has no `type`
-    fix: Write a newtype, like newtype T(string).
-S156@80..84 "enum": Laros has no `enum`
-    fix: Write a union, like union E = A | B.
-S156@98..103 "class": Laros has no `class`
-    fix: Write a record, like record K { … } for its data, and impl K { … } for its methods.
-S156@112..114 "fn": Laros has no `fn`
-    fix: Write a function, like function void g() { … }.
-S156@153..156 "let": Laros has no `let`
-    fix: Write a type, like mut number d = 3.
-S156@165..170 "const": Laros has no `const`
-    fix: Write a type, like number e = 4.
-S156@179..181 "fn": Laros has no `fn`
-    fix: Write a function, like function void h() { … }.
+S156@22..25 "let"
+    word: let
+    fix: WriteOneLike(AType, mut number a = 3)
+S156@34..37 "var"
+    word: var
+    fix: WriteOneLike(AType, mut string b = "x")
+S156@48..53 "const"
+    word: const
+    fix: WriteOneLike(AType, number c = 4)
+S156@62..66 "type"
+    word: type
+    fix: WriteOneLike(ANewtype, newtype T(string))
+S156@80..84 "enum"
+    word: enum
+    fix: WriteOneLike(AUnion, union E = A | B)
+S156@98..103 "class"
+    word: class
+    fix: WriteOneLike(ARecord, record K { … } for its data, and impl K { … } for its methods)
+S156@112..114 "fn"
+    word: fn
+    fix: WriteOneLike(AFunction, function void g() { … })
+S156@153..156 "let"
+    word: let
+    fix: WriteOneLike(AType, mut number d = 3)
+S156@165..170 "const"
+    word: const
+    fix: WriteOneLike(AType, number e = 4)
+S156@179..181 "fn"
+    word: fn
+    fix: WriteOneLike(AFunction, function void h() { … })

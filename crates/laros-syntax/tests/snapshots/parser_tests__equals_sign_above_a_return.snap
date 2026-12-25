@@ -17,5 +17,6 @@ SOURCE_FILE@0..11
     KW_RETURN@4..10 "return"
   NEWLINE@10..11 "\n"
 === DIAGNOSTICS ===
-S065@3..3 "": a value is missing after `=`
-    fix: Write the value, or remove the `=`.
+S065@3..3 ""
+    sign: =
+    what: MissingValue

@@ -112,7 +112,10 @@ SOURCE_FILE@0..88
         R_PAREN@86..87 ")"
   NEWLINE@87..88 "\n"
 === DIAGNOSTICS ===
-S147@42..46 ".c()": an arm without braces holds one thing, and `.c()` is left over
-    fix: Remove it, or put all the arm holds in braces, each statement on a line of its own.
-S020@66..67 ".": expected a pattern, found `.`
-    fix: Add a pattern here.
+S147@42..46 ".c()"
+    found: .c()
+    fix: RemoveItOrPutAllInBraces
+S020@66..67 "."
+    expected: APattern
+    found: Quoted(.)
+    fix: AddHere(APattern)

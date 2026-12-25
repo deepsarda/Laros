@@ -135,9 +135,14 @@ SOURCE_FILE@0..91
         R_PAREN@89..90 ")"
   NEWLINE@90..91 "\n"
 === DIAGNOSTICS ===
-S020@3..10 "a in xs": expected `(`, found `a`
-    fix: Write `if (xs.has(a)) { … }` instead. In a text, write xs.includes(a).
-S159@18..22 "elif": Laros has no `elif`
-    fix: Write `else if (!"yz".includes(b) && c) { … }` instead.
-S020@68..79 "a in [1, 2]": expected `(`, found `a`
-    fix: Write `while ([1, 2].has(a)) { … }` instead.
+S020@3..10 "a in xs"
+    expected: Quoted(()
+    found: Quoted(a)
+    fix: WriteInsteadOrInAText(if (xs.has(a)) { … }, BareNames(xs.includes(a)))
+S159@18..22 "elif"
+    word: elif
+    fix: WriteInstead(else if (!"yz".includes(b) && c) { … })
+S020@68..79 "a in [1, 2]"
+    expected: Quoted(()
+    found: Quoted(a)
+    fix: WriteInstead(while ([1, 2].has(a)) { … })

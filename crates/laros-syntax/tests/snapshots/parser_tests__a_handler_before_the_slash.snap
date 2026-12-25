@@ -19,5 +19,5 @@ SOURCE_FILE@0..28
       SLASH_GT@24..26 "/>"
   MARKUP_TEXT@26..28 "x\n"
 === DIAGNOSTICS ===
-S120@14..24 "()=>save()": an attribute's value goes in double quotes, or in @{ } when it's code
-    fix: Write `on:save=@{()=>save()}`.
+S120@14..24 "()=>save()"
+    right: on:save=@{()=>save()}

@@ -38,5 +38,6 @@ SOURCE_FILE@0..32
       R_BRACKET@30..31 "]"
   NEWLINE@31..32 "\n"
 === DIAGNOSTICS ===
-S065@11..11 "": a value is missing after `*`
-    fix: Write the value, or remove the `*`.
+S065@11..11 ""
+    sign: *
+    what: MissingValue

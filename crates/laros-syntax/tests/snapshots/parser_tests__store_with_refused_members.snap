@@ -98,7 +98,9 @@ SOURCE_FILE@0..101
       NUMBER@99..100 "1"
   NEWLINE@100..101 "\n"
 === DIAGNOSTICS ===
-S118@10..31 "record A { string a }": a store holds values and functions, so `record A { string a }` can't stand in it
-    fix: Move it out of the store, to the top level of the file.
-S118@52..67 "if (n == 1) { }": a store holds values and functions, so `if (n == 1) { }` can't stand in it
-    fix: Move it into a function of the store.
+S118@10..31 "record A { string a }"
+    found: record A { string a }
+    fix: MoveOutOfTheStore
+S118@52..67 "if (n == 1) { }"
+    found: if (n == 1) { }
+    fix: MoveToAStoreFunction

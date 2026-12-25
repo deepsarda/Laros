@@ -17,5 +17,7 @@ SOURCE_FILE@0..6
         NAME@4..5 "a"
       DOT@5..6 "."
 === DIAGNOSTICS ===
-S020@6..6 "": expected a member name, found end of file
-    fix: Add a member name here.
+S020@6..6 ""
+    expected: AMemberName
+    found: EndOfFile
+    fix: AddHere(AMemberName)

@@ -279,27 +279,39 @@ SOURCE_FILE@0..239
       NAME@237..238 "a"
   NEWLINE@238..239 "\n"
 === DIAGNOSTICS ===
-S149@4..7 "new": Laros has no `new`
-    fix: Call the class's name: Stripe(key).
-S149@24..27 "new": Laros has no `new`
-    fix: Call the class's name: Set2(xs).
-S149@41..44 "new": Laros has no `new`
-    fix: Call the class's name: Mapping().
-S149@59..62 "new": Laros has no `new`
-    fix: Call the class's name: Foo().
-S149@71..74 "new": Laros has no `new`
-    fix: Call the class's name: ui.Foo().
-S149@86..89 "new": Laros has no `new`
-    fix: Call the class's name: ui.Map().
-S149@103..106 "new": Laros has no `new`
-    fix: Call the class's name: Foo(1).name.
-S149@123..126 "new": Laros has no `new`
-    fix: Call the class's name: Foo(1).run(2).
-S149@145..148 "new": Laros has no `new`
-    fix: Call the class's name: Foo(1)[0].
-S149@163..166 "new": Laros has no `new`
-    fix: Call the class's name: Foo<string>(1).a.b.
-S149@190..193 "new": Laros has no `new`
-    fix: Call the class's name: Foo<string, number>(1).a.
-S149@223..226 "new": Laros has no `new`
-    fix: Call the class's name: ui.Foo(1).a.
+S149@4..7 "new"
+    word: new
+    fix: CallTheClassName(Stripe(key), )
+S149@24..27 "new"
+    word: new
+    fix: CallTheClassName(Set2(xs), )
+S149@41..44 "new"
+    word: new
+    fix: CallTheClassName(Mapping(), )
+S149@59..62 "new"
+    word: new
+    fix: CallTheClassName(Foo, ())
+S149@71..74 "new"
+    word: new
+    fix: CallTheClassName(ui.Foo, ())
+S149@86..89 "new"
+    word: new
+    fix: CallTheClassName(ui.Map(), )
+S149@103..106 "new"
+    word: new
+    fix: CallTheClassName(Foo(1).name, )
+S149@123..126 "new"
+    word: new
+    fix: CallTheClassName(Foo(1).run(2), )
+S149@145..148 "new"
+    word: new
+    fix: CallTheClassName(Foo(1)[0], )
+S149@163..166 "new"
+    word: new
+    fix: CallTheClassName(Foo<string>(1).a.b, )
+S149@190..193 "new"
+    word: new
+    fix: CallTheClassName(Foo<string, number>(1).a, )
+S149@223..226 "new"
+    word: new
+    fix: CallTheClassName(ui.Foo(1).a, )

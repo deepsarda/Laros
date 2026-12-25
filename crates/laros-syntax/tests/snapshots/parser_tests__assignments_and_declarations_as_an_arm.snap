@@ -130,11 +130,14 @@ SOURCE_FILE@0..93
       NUMBER@91..92 "2"
   NEWLINE@92..93 "\n"
 === DIAGNOSTICS ===
-S149@21..23 ":=": Laros has no `:=`
-    fix: Put it in braces with `=`, like: => { number x = 2 }
-S149@37..39 ":=": Laros has no `:=`
-    fix: Put it in braces with `=`, like: => { a.b = 2 }
-S146@49..57 "l[0] = 2": `l[0] = 2` is a statement, which an arm holds only in braces
-    fix: Put it in braces, like: => { l[0] = 2 }
-S156@65..68 "let": Laros has no `let`
-    fix: Put it in braces with its type, like: => { mut number x = 2 }
+S149@21..23 ":="
+    word: :=
+    fix: PutInBracesWithEq(number x = 2)
+S149@37..39 ":="
+    word: :=
+    fix: PutInBracesWithEq(a.b = 2)
+S146@49..57 "l[0] = 2"
+    statement: l[0] = 2
+S156@65..68 "let"
+    word: let
+    fix: PutInBracesWithType(mut number x = 2)

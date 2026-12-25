@@ -205,9 +205,12 @@ SOURCE_FILE@0..237
       NUMBER@235..236 "1"
   NEWLINE@236..237 "\n"
 === DIAGNOSTICS ===
-S156@7..12 "const": Laros has no `const`
-    fix: Write a function, like function number add(number a, number b) { … }.
-S156@51..56 "const": Laros has no `const`
-    fix: Write a function, like function User load(string id) { … }.
-S156@146..151 "const": Laros has no `const`
-    fix: Write a function, like function void close() { … }.
+S156@7..12 "const"
+    word: const
+    fix: WriteOneLike(AFunction, function number add(number a, number b) { … })
+S156@51..56 "const"
+    word: const
+    fix: WriteOneLike(AFunction, function User load(string id) { … })
+S156@146..151 "const"
+    word: const
+    fix: WriteOneLike(AFunction, function void close() { … })

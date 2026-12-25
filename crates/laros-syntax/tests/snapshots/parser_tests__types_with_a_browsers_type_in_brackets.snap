@@ -256,15 +256,21 @@ SOURCE_FILE@0..312
       NUMBER@310..311 "1"
   NEWLINE@311..312 "\n"
 === DIAGNOSTICS ===
-S104@16..48 "a: ChangeEvent<HTMLInputElement>": `a: ChangeEvent<HTMLInputElement>` is in TypeScript's order: in Laros the type comes first
-    fix: Write `dom.Event a`.
-S104@52..79 "b: Map<string, HTMLElement>": `b: Map<string, HTMLElement>` is in TypeScript's order: in Laros the type comes first
-    fix: Write `Map<string, dom.HTMLElement> b`.
-S156@93..98 "const": Laros has no `const`
-    fix: Write a function, like function void h(List<List<Markup>> a) { … }.
-S104@155..176 "a: Array<HTMLElement>": `a: Array<HTMLElement>` is in TypeScript's order: in Laros the type comes first
-    fix: Write `List<dom.HTMLElement> a`.
-S104@202..229 "a: Map<HTMLElement, string>": `a: Map<HTMLElement, string>` is in TypeScript's order: in Laros the type comes first
-    fix: Write `Map<dom.HTMLElement, string> a`.
-S156@235..240 "const": Laros has no `const`
-    fix: Write `mut List<dom.HTMLElement> b = []`, and `b = …` for `setB(…)`.
+S104@16..48 "a: ChangeEvent<HTMLInputElement>"
+    found: a: ChangeEvent<HTMLInputElement>
+    fix: WriteType(dom.Event a)
+S104@52..79 "b: Map<string, HTMLElement>"
+    found: b: Map<string, HTMLElement>
+    fix: WriteType(Map<string, dom.HTMLElement> b)
+S156@93..98 "const"
+    word: const
+    fix: WriteOneLike(AFunction, function void h(List<List<Markup>> a) { … })
+S104@155..176 "a: Array<HTMLElement>"
+    found: a: Array<HTMLElement>
+    fix: WriteType(List<dom.HTMLElement> a)
+S104@202..229 "a: Map<HTMLElement, string>"
+    found: a: Map<HTMLElement, string>
+    fix: WriteType(Map<dom.HTMLElement, string> a)
+S156@235..240 "const"
+    word: const
+    fix: WriteItAndItsUses(mut List<dom.HTMLElement> b = [], b = …, setB(…))

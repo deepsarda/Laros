@@ -297,22 +297,32 @@ SOURCE_FILE@0..307
       R_BRACE@305..306 "}"
   NEWLINE@306..307 "\n"
 === DIAGNOSTICS ===
-S149@17..20 "new": Laros has no `new`
-    fix: Write `[ … ]` instead.
-S006@45..48 "'b'": strings use double quotes, and 'b' uses single ones
-    fix: Write "b". laros fix writes it.
+S149@17..20 "new"
+    word: new
+    fix: WriteInstead([ … ])
+S006@45..48 "'b'"
+    found: 'b'
+    words: SingleQuotes
+    right: "b"
     safe: "\"b\""
-S149@56..59 "new": Laros has no `new`
-    fix: Write `[ … ]` instead.
-S149@120..123 "new": Laros has no `new`
-    fix: Write `[ … ]` instead.
-S149@141..144 "new": Laros has no `new`
-    fix: Write `Todo { title: "a" }` instead.
-S149@168..171 "new": Laros has no `new`
-    fix: Call the class's name: Todo("b").
-S149@188..191 "new": Laros has no `new`
-    fix: Write `[[1, 2], [3]]` instead.
-S149@237..240 "new": Laros has no `new`
-    fix: Write `Set("a")` instead.
-S149@279..282 "new": Laros has no `new`
-    fix: Write `[ … ]` instead.
+S149@56..59 "new"
+    word: new
+    fix: WriteInstead([ … ])
+S149@120..123 "new"
+    word: new
+    fix: WriteInstead([ … ])
+S149@141..144 "new"
+    word: new
+    fix: WriteInstead(Todo { title: "a" })
+S149@168..171 "new"
+    word: new
+    fix: CallTheClassName(Todo("b"), )
+S149@188..191 "new"
+    word: new
+    fix: WriteInstead([[1, 2], [3]])
+S149@237..240 "new"
+    word: new
+    fix: WriteInstead(Set("a"))
+S149@279..282 "new"
+    word: new
+    fix: WriteInstead([ … ])

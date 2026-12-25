@@ -58,7 +58,9 @@ SOURCE_FILE@0..91
       GT@89..90 ">"
   MARKUP_TEXT@90..91 "\n"
 === DIAGNOSTICS ===
-S121@1..15 "React.Fragment": `React.Fragment` can't name a tag: a tag's name is made of letters, digits, `_` and `-`
-    fix: Use what's inside it by itself: markup holds any number of children side by side.
-S121@28..42 "React.Fragment": `React.Fragment` can't name a tag: a tag's name is made of letters, digits, `_` and `-`
-    fix: Use what's inside it by itself: markup holds any number of children side by side.
+S121@1..15 "React.Fragment"
+    name: React.Fragment
+    fix: UseInstead(UseWhatIsInside)
+S121@28..42 "React.Fragment"
+    name: React.Fragment
+    fix: UseInstead(UseWhatIsInside)

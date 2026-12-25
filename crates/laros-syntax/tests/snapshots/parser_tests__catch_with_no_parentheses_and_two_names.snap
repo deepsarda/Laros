@@ -36,5 +36,10 @@ SOURCE_FILE@0..39
       GT@37..38 ">"
   MARKUP_TEXT@38..39 "\n"
 === DIAGNOSTICS ===
-S025@10..16 "@catch": `@catch e, c {` looks like a @catch without the parentheses around its parameters
-    fix: Write `@catch (e, c) {`. To show the text "@catch", write `\@catch`.
+S025@10..16 "@catch"
+    found: @catch e, c {
+    word: a @catch
+    missing: ParensAroundParameters
+    fix: WriteIt(@catch (e, c) {)
+    text: @catch
+    escaped: \@catch

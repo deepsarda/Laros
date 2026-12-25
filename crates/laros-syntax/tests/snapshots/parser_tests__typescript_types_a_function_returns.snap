@@ -133,11 +133,15 @@ SOURCE_FILE@0..173
     R_PAREN@171..172 ")"
   NEWLINE@172..173 "\n"
 === DIAGNOSTICS ===
-S152@9..17 "string[]": `string[]` is how TypeScript writes this type
-    fix: Write `List<string>`.
-S152@45..58 "number | null": `number | null` is how TypeScript writes this type
-    fix: Write `number?`.
-S152@102..108 "User[]": `User[]` is how TypeScript writes this type
-    fix: Write `List<User>`.
-S152@167..171 "Id[]": `Id[]` is how TypeScript writes this type
-    fix: Write `List<Id>`.
+S152@9..17 "string[]"
+    found: string[]
+    fix: WriteType(List<string>)
+S152@45..58 "number | null"
+    found: number | null
+    fix: WriteType(number?)
+S152@102..108 "User[]"
+    found: User[]
+    fix: WriteType(List<User>)
+S152@167..171 "Id[]"
+    found: Id[]
+    fix: WriteType(List<Id>)
