@@ -4,7 +4,10 @@
 //! part of its header, which is "one error at its first word" (Declarations → The order of parts).
 //! `where` is no keyword, so on any other line it may be a name.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S156},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
@@ -216,11 +219,12 @@ fn assert_one_error_at_the_first_words(files: &[&str], types: &[Written], right:
                 let written = on(line_break);
                 wrong.extend(differs((Entry::File, file), &written, right, |start| {
                     diag(
-                        Code::S156,
+                        S156 {
+                            word: *words,
+                            fix: format!("Write {advice}"),
+                        },
                         start..start + words.len(),
                         words,
-                        &format!("Laros has no `{words}`"),
-                        &format!("Write {advice}"),
                     )
                 }));
                 let input = file.replace('§', &written);
@@ -271,11 +275,14 @@ fn bounds_below_the_header_of_a_type_of_laross_are_the_error() {
                 let file = file.replace(" §", &format!("{line_break}§"));
                 wrong.extend(differs((Entry::File, &file), bound, "", |start| {
                     diag(
-                        Code::S020,
+                        S020 {
+                            expected: NoteId::Quoted.with(["{"]),
+                            found: NoteId::Quoted.with([bound]),
+                            fix: NoteId::RemoveOrWriteInItsPlace
+                                .with([NoteId::Quoted.with([bound]), NoteId::Quoted.with(["{"])]),
+                        },
                         start..start + bound.len(),
                         bound,
-                        &format!("expected `{{`, found `{bound}`"),
-                        &format!("Remove `{bound}`, or write `{{` in its place."),
                     )
                 }));
             }
@@ -356,17 +363,24 @@ fn a_name_where_below_a_type_of_another_language_is_no_bound() {
         (
             "class",
             " User",
-            "a record, like record User { … } for its data, and impl User { … } for its methods.",
+            NoteId::WriteOneLike.with([
+                Arg::from(NoteId::ARecord),
+                Arg::from("record User { … } for its data, and impl User { … } for its methods"),
+            ]),
         ),
         (
             "struct",
             " Id(string)",
-            "a record, like record Id { … } for its data, and impl Id { … } for its methods.",
+            NoteId::WriteOneLike.with([
+                Arg::from(NoteId::ARecord),
+                Arg::from("record Id { … } for its data, and impl Id { … } for its methods"),
+            ]),
         ),
         (
             "type",
             " Id = string",
-            "a newtype, like newtype Id(string).",
+            NoteId::WriteOneLike
+                .with([Arg::from(NoteId::ANewtype), Arg::from("newtype Id(string)")]),
         ),
     ];
     let mut wrong = Vec::new();
@@ -375,15 +389,16 @@ fn a_name_where_below_a_type_of_another_language_is_no_bound() {
         .map(|file| (file, "record Other { string s }"))
         .chain(in_a_body.iter().map(|file| (file, "number other = 1")));
     for (file, right) in places {
-        for (word, rest, advice) in types {
+        for (word, rest, advice) in types.clone() {
             let written = format!("{word}{rest}");
             wrong.extend(differs((Entry::File, file), &written, right, |start| {
                 diag(
-                    Code::S156,
+                    S156 {
+                        word,
+                        fix: advice.clone(),
+                    },
                     start..start + word.len(),
                     word,
-                    &format!("Laros has no `{word}`"),
-                    &format!("Write {advice}"),
                 )
             }));
         }
@@ -420,10 +435,7 @@ fn the_trees_of_types_with_bounds_on_lines_of_their_own() {
         "class User\n",
         "number where = 3\n",
     );
-    let first_word = |word: &str, fix: &str| {
-        let message = format!("Laros has no `{word}`");
-        diag(Code::S156, at(input, word, 0), word, &message, fix)
-    };
+    let first_word = |word: &str, fix: Arg| diag(S156 { word, fix }, at(input, word, 0), word);
     let user = at(input, "class User", 0).start;
     let clause = at(input, "where T is Named", 0);
     assert_parse(
@@ -431,23 +443,17 @@ fn the_trees_of_types_with_bounds_on_lines_of_their_own() {
         Entry::File,
         input,
         &[
-            first_word("public class", &format!("Write {REPO_OF_TWO}")),
+            first_word("public class", NoteId::WriteOneLike.with([Arg::from(NoteId::ARecord), Arg::from("record Repo<T, K> { … } for its data, and function … name<T, K>(Repo<T, K> repo) { … } for each of its methods")])),
             first_word(
                 "enum",
-                "Write a union, like union Shape<T> = Circle | Square.",
+                NoteId::WriteOneLike.with([Arg::from(NoteId::AUnion), Arg::from("union Shape<T> = Circle | Square")]),
             ),
-            diag(
-                Code::S020,
-                clause,
-                "where T is Named",
-                "expected `{`, found `where T is Named`",
-                "Remove `where T is Named`, or write `{` in its place.",
-            ),
+            diag(S020 { expected: NoteId::Quoted.with(["{"]), found: NoteId::Quoted.with(["where T is Named"]), fix: NoteId::RemoveOrWriteInItsPlace.with([NoteId::Quoted.with(["where T is Named"]), NoteId::Quoted.with(["{"])]) }, clause, "where T is Named"),
             Diag {
                 at: user..user + "class".len(),
                 ..first_word(
                     "class",
-                    "Write a record, like record User { … } for its data, and impl User { … } for its methods.",
+                    NoteId::WriteOneLike.with([Arg::from(NoteId::ARecord), Arg::from("record User { … } for its data, and impl User { … } for its methods")]),
                 )
             },
         ],

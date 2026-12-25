@@ -5,7 +5,7 @@
 //! name).
 
 use laros_db::{LarosDb, front_end_diagnostics};
-use laros_diagnostics::Code;
+use laros_diagnostics::{Message, messages::F007};
 
 use crate::{
     Keys, Shown, executed_queries, forget_executed_queries, fp, nth_range, queries, shown,
@@ -22,16 +22,14 @@ fn file(total: &str, [f, g, h]: [&str; 3]) -> String {
 
 /// The errors at each `totl` of `src`, which are offered `near`, in order.
 fn unknown(src: &str, near: &[Option<&str>]) -> Vec<Shown> {
+    let name = "totl";
     let error = |(nth, near): (usize, &Option<&str>)| Shown {
-        code: Code::F007,
-        at: (String::from(PATH), Some(nth_range(src, "totl", nth))),
-        text: Some(String::from("totl")),
-        message: String::from("`totl` isn't declared"),
-        fix: format!(
-            "Check the spelling, or declare or import it.{}",
-            near.map_or_else(String::new, |near| format!(" Did you mean `{near}`?"))
-        ),
-        edit: None,
+        at: (String::from(PATH), Some(nth_range(src, name, nth))),
+        text: Some(String::from(name)),
+        ..Shown::saying(match near {
+            Some(near) => Message::from(F007::Near { name, near: *near }),
+            None => Message::from(F007::Unknown { name }),
+        })
     };
     near.iter().enumerate().map(error).collect()
 }

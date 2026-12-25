@@ -11,7 +11,11 @@
 //! 3). Any other member of `dom` waits for its types.
 
 use laros_base::{FilePath, Name};
-use laros_diagnostics::{Anchor, Arg, Code, Diagnostic, Edit, NoteId, nearest_name};
+use laros_diagnostics::{
+    Anchor, Arg, Diagnostic, Edit, Message, NoteId,
+    messages::{F042, F043, F044, F045, F046, F047, F049},
+    nearest_name,
+};
 
 use crate::body::{Expr, ExprId};
 use crate::database_name::database_name;
@@ -247,7 +251,13 @@ impl ResolveCtx<'_> {
                 {
                     let written = Arg::Text(format!("{module}.{name}").into());
                     let by_name = self.import_by_name(item, name, path);
-                    self.report(Code::F049, at.dotted, vec![written, by_name]);
+                    self.report(
+                        F049 {
+                            name: written,
+                            fix: by_name,
+                        },
+                        at.dotted,
+                    );
                     return Member::UNKNOWN;
                 }
                 member
@@ -272,14 +282,14 @@ impl ResolveCtx<'_> {
         let info = match modules.lookup_db_file(name.as_str()) {
             DbLookup::Exact(info) => info,
             DbLookup::WrongCase(info) => {
-                let args = [
-                    Arg::Name(name.clone()),
-                    path_of(&info.file),
-                    Arg::Name(info.stem.clone()),
-                ];
+                let message = F042 {
+                    found: name.clone(),
+                    file: path_of(&info.file),
+                    right: info.stem.clone(),
+                };
                 let anchor = self.anchor(at);
                 let edit = Edit::safe_replace(anchor.clone(), info.stem.as_str());
-                let wrong_case = Diagnostic::new(Code::F042, anchor, args).with_edit(edit);
+                let wrong_case = Diagnostic::new(message, anchor).with_edit(edit);
                 self.out.diagnostics.push(wrong_case);
                 info
             }
@@ -288,12 +298,13 @@ impl ResolveCtx<'_> {
                 return Member::UNKNOWN;
             }
             DbLookup::Missing => {
-                let file = format!("{}/{name}.lr", ProjectModules::DATABASE_FOLDER);
-                let otherwise =
-                    Arg::Note(NoteId::AddDatabaseFile, Box::new([Arg::Text(file.into())]));
                 let names = modules.db_files.values().map(|info| info.stem.clone());
-                let fix = did_you_mean(name, names, otherwise);
-                self.report(Code::F043, at, vec![Arg::Name(name.clone()), fix]);
+                let (near, name) = (nearest(name, names), name.clone());
+                let message = match near {
+                    Some(near) => Message::from(F043::Near { name, near }),
+                    None => F043::Unknown { name }.into(),
+                };
+                self.report(message, at);
                 return Member::UNKNOWN;
             }
         };
@@ -324,11 +335,11 @@ impl ResolveCtx<'_> {
         if refused || modules.starts_a_misnamed_file(&format!("{}.{name}", info.stem)) {
             return Member::UNKNOWN;
         }
-        let (code, args) = match exports.and_then(|exports| not_a_function(&exports, info, name)) {
-            Some(args) => (Code::F045, args),
-            None => (Code::F044, not_in_db_file(info, name)),
-        };
-        self.report(code, at, args);
+        let not_a_function = exports.and_then(|exports| not_a_function(&exports, info, name));
+        self.report(
+            not_a_function.unwrap_or_else(|| not_in_db_file(info, name)),
+            at,
+        );
         Member::UNKNOWN
     }
 
@@ -347,8 +358,12 @@ impl ResolveCtx<'_> {
             return Member::UNKNOWN;
         }
         let names = declared.map(|other| as_renamed(other, true));
-        let fix = did_you_mean(name, names, note(NoteId::DeclareCollection));
-        self.report(Code::F047, at, vec![Arg::Name(name.clone()), fix]);
+        let (near, name) = (nearest(name, names), name.clone());
+        let message = match near {
+            Some(near) => Message::from(F047::Near { name, near }),
+            None => F047::Unknown { name }.into(),
+        };
+        self.report(message, at);
         Member::UNKNOWN
     }
 
@@ -367,8 +382,12 @@ impl ResolveCtx<'_> {
             return Member::UNKNOWN;
         }
         let names = declared.map(|other| as_renamed(other, false));
-        let fix = did_you_mean(name, names, note(NoteId::DeclareEnvEntry));
-        self.report(Code::F046, at, vec![Arg::Name(name.clone()), fix]);
+        let (near, name) = (nearest(name, names), name.clone());
+        let message = match near {
+            Some(near) => Message::from(F046::Near { name, near }),
+            None => F046::Unknown { name }.into(),
+        };
+        self.report(message, at);
         Member::UNKNOWN
     }
 
@@ -390,27 +409,24 @@ impl ResolveCtx<'_> {
             exports: &exports,
             importer: self.file_kind,
         };
-        let (code, args) = match written.find() {
+        let message = match written.find() {
             FoundName::Shared(entry) => {
                 return Member::Project(ProjectMember::Shared(entry.item.clone()));
             }
-            FoundName::NotShared(code, args) => (code, args),
+            FoundName::NotShared(message) => message,
             FoundName::Refused => return Member::UNKNOWN,
             FoundName::NotDeclared => {
-                let fix = match written.nearest() {
-                    Some(near) => Arg::Note(NoteId::DidYouMean, Box::new([Arg::Name(near)])),
-                    None => Arg::Note(
-                        NoteId::ItShares,
-                        Box::new([written.shared(NoteId::BareNames)]),
-                    ),
-                };
-                (
-                    Code::F044,
-                    vec![path_of(file), Arg::Name(name.clone()), fix],
-                )
+                let (file, name) = (path_of(file), name.clone());
+                match written.nearest() {
+                    Some(near) => F044::Near { file, name, near }.into(),
+                    None => {
+                        let names = written.shared(NoteId::BareNames);
+                        F044::OtherNames { file, name, names }.into()
+                    }
+                }
             }
         };
-        self.report(code, at, args);
+        self.report(message, at);
         Member::UNKNOWN
     }
 
@@ -423,8 +439,7 @@ impl ResolveCtx<'_> {
             |(_, binding)| matches!(binding, FileBinding::ImportedItem(bound) if bound == item),
         );
         if let Some((own, binding)) = imported_as {
-            let own = Arg::Name(binding.as_renamed(own));
-            return Arg::Note(NoteId::WriteOwnName, Box::new([own]));
+            return NoteId::WriteOwnName.with([binding.as_renamed(own)]);
         }
         let name = as_renamed(name, is_named_capitalized(item.kind));
         let import = if bindings.contains_key(&name) {
@@ -432,8 +447,7 @@ impl ResolveCtx<'_> {
         } else {
             NoteId::ImportItFrom
         };
-        let args = [Arg::Name(name), Arg::Text(path.into())];
-        Arg::Note(import, Box::new(args))
+        import.with([name.as_str(), path])
     }
 }
 
@@ -444,58 +458,57 @@ fn is_a_type(kind: ItemKind) -> bool {
     matches!(item_sort(kind), Some(Sort::Type | Sort::Store))
 }
 
-/// The arguments of `F045` for `name`, when the database file `info`, which shares `exports`,
-/// declares it and it's no function: what it is, and how the code can have it. A type or a tag the file shares is
+/// What `F045` says of `name`, when the database file `info`, which shares `exports`, declares it
+/// and it's no function: what it is, and how the code can have it. A type or a tag the file shares is
 /// imported by name; anything else is its own.
-fn not_a_function(exports: &FileExports, info: &DbModuleInfo, name: &Name) -> Option<Vec<Arg>> {
+fn not_a_function(exports: &FileExports, info: &DbModuleInfo, name: &Name) -> Option<Message> {
     let (kind, fix): (ItemKind, Arg) = if let Some(shared) = exports.get(name) {
         let path = format!("~/{}/{}", ProjectModules::DATABASE_FOLDER, info.stem);
         let shared_name = as_renamed(name, is_named_capitalized(shared.kind));
-        let args = [Arg::Name(shared_name), Arg::Text(path.into())];
-        (shared.kind, Arg::Note(NoteId::ImportItFrom, Box::new(args)))
+        let fix = NoteId::ImportItFrom.with([shared_name.as_str(), &path]);
+        (shared.kind, fix)
     } else {
         let kind = *exports.private_names.get(name)?;
-        (kind, note(NoteId::MoveToSharedFile))
+        (kind, NoteId::MoveToSharedFile.into())
     };
-    Some(vec![
-        Arg::Name(info.stem.clone()),
-        path_of(&info.file),
-        Arg::Name(name.clone()),
-        note(kind_note(kind)),
+    let message = F045 {
+        found: info.stem.clone(),
+        file: path_of(&info.file),
+        name: name.clone(),
+        kind: kind_note(kind),
         fix,
-    ])
-}
-
-/// The arguments of `F044` for `name`, which the database file `info` doesn't declare: the
-/// nearest of its functions, or all of them.
-fn not_in_db_file(info: &DbModuleInfo, name: &Name) -> Vec<Arg> {
-    let names = info.functions.keys().map(|other| as_renamed(other, false));
-    let listed = || Box::new([Arg::names(NoteId::BareNames, names.clone())]);
-    let all = match info.functions.len() {
-        0 => note(NoteId::ItHasNoFunctions),
-        1 => Arg::Note(NoteId::ItsOnlyFunctionIs, listed()),
-        _ => Arg::Note(NoteId::ItsFunctionsAre, listed()),
     };
-    vec![
-        path_of(&info.file),
-        Arg::Name(name.clone()),
-        did_you_mean(name, names, all),
-    ]
+    Some(message.into())
 }
 
-/// "Did you mean X?", the nearest of `names` to `written`, or `otherwise` when none is near.
-fn did_you_mean(written: &Name, names: impl Iterator<Item = Name>, otherwise: Arg) -> Arg {
-    let names: Vec<Name> = names.collect();
-    match nearest_name(written.as_str(), names.iter().map(Name::as_str)) {
-        Some(near) => Arg::Note(NoteId::DidYouMean, Box::new([Arg::Name(Name::new(near))])),
-        None => otherwise,
+/// What `F044` says of `name`, which the database file `info` doesn't declare: the nearest of its
+/// functions, or all of them.
+fn not_in_db_file(info: &DbModuleInfo, name: &Name) -> Message {
+    let functions = info.functions.keys().map(|other| as_renamed(other, false));
+    let (file, near) = (path_of(&info.file), nearest(name, functions.clone()));
+    let name = name.clone();
+    if let Some(near) = near {
+        return F044::Near { file, name, near }.into();
     }
+    let names = Arg::names(NoteId::BareNames, functions);
+    match info.functions.len() {
+        0 => F044::NoFunctions { file, name }.into(),
+        1 => F044::OnlyFunction {
+            file,
+            name,
+            only: names,
+        }
+        .into(),
+        _ => F044::OtherFunctions { file, name, names }.into(),
+    }
+}
+
+/// The nearest of `names` to `written`, if one is near.
+fn nearest(written: &Name, names: impl Iterator<Item = Name>) -> Option<Name> {
+    let names: Vec<Name> = names.collect();
+    nearest_name(written.as_str(), names.iter().map(Name::as_str)).map(Name::new)
 }
 
 fn path_of(file: &FilePath) -> Arg {
     Arg::At(Anchor::File(file.clone()))
-}
-
-fn note(id: NoteId) -> Arg {
-    Arg::Note(id, Box::new([]))
 }

@@ -4,7 +4,10 @@
 use std::collections::BTreeSet;
 
 use laros_base::{FilePath, TextRange};
-use laros_diagnostics::{Arg, Code};
+use laros_diagnostics::{
+    Arg,
+    messages::{S125, S126, S127, S128, S129},
+};
 
 use super::Errors;
 use crate::ast::{self, AstNode};
@@ -46,7 +49,7 @@ fn validate_attributes(tag: &ast::StartTag, errors: &mut Errors<'_>) {
         };
         if !seen.insert(same_as) {
             let written = Arg::Text(name.text().into());
-            errors.push(Code::S129, name.text_range(), [written]);
+            errors.push(S129 { name: written }, name.text_range());
         }
     }
 }
@@ -72,7 +75,7 @@ fn validate_insertion_value(insertion: &ast::InsertionExpr, errors: &mut Errors<
         && node.children().next().is_none()
         && token_of(node, SyntaxKind::R_BRACE).is_some()
     {
-        errors.push(Code::S125, node.text_range(), []);
+        errors.push(S125 {}, node.text_range());
         if token_of(node, SyntaxKind::AT_BRACE).is_some_and(|sign| sign.text() == "${") {
             errors.repeat_last();
         }
@@ -100,7 +103,7 @@ fn validate_for_key(markup_for: &ast::MarkupFor, errors: &mut Errors<'_>) {
     let is_said = keyword.text() == "@foreach";
     if whole && !is_said && markup_for.for_key().is_none() {
         let fix = keyed_for(errors.file, ty.syntax(), item.syntax(), list.syntax());
-        errors.push(Code::S126, keyword.text_range(), [Arg::Text(fix.into())]);
+        errors.push(S126 { example: fix }, keyword.text_range());
     }
 }
 
@@ -138,7 +141,7 @@ fn validate_catch(catch: &ast::MarkupCatch, errors: &mut Errors<'_>) {
     if is_last_child(node) {
         validate_catch_names(node, errors);
     } else if let Some(keyword) = token_of(node, SyntaxKind::AT_CATCH) {
-        errors.push(Code::S128, keyword.text_range(), []);
+        errors.push(S128 {}, keyword.text_range());
     }
 }
 
@@ -208,7 +211,7 @@ fn validate_catch_names(catch: &SyntaxNode, errors: &mut Errors<'_>) {
         .collect();
     let name = |at: usize, usual| names.get(at).map_or(usual, String::as_str);
     let fix = format!("@catch ({}, {}) {{ … }}", name(0, "err"), name(1, "ctx"));
-    errors.push(Code::S127, written, [Arg::Text(fix.into())]);
+    errors.push(S127 { right: fix }, written);
 }
 
 /// Whether `node` is a keyword of the language written where a name goes (`S095`).

@@ -16,7 +16,7 @@
 //! mistakes**: `f([1, 2))` has one for each bracket open, so the first `)` was typed for the `]`, and
 //! in `f([a)], b)`, one more than that, it's too many.
 
-use laros_diagnostics::{Arg, Code};
+use laros_diagnostics::messages::S144;
 
 use crate::SyntaxKind;
 use crate::lexer::Mode;
@@ -490,13 +490,13 @@ impl Parser<'_> {
         };
         let at = self.current_range();
         let own = close_text(self.close_reads_as(written));
-        let args = [
-            self.quote(open.at),
-            Arg::Text(own.into()),
-            self.quote(at),
-            Arg::Text(opener_text(written).into()),
-        ];
-        self.error_at(Code::S144, at, args);
+        let message = S144 {
+            open: self.quote(open.at),
+            right: own,
+            wrong: self.quote(at),
+            other: opener_text(written),
+        };
+        self.error_at(message, at);
     }
 
     /// Skips the closes at the cursor that are one too many, as one error node with one error,

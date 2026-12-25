@@ -36,27 +36,26 @@ pub struct PlacedDiagnostic {
 }
 
 impl PlacedDiagnostic {
-    /// Builds a [`PlacedDiagnostic`] by formatting the code row's `text` and `fix`
-    /// templates against `args` and settling severity for `command`: a printer's test input.
+    /// The one that says `message`, its severity settled for `command`: a printer's test input.
     /// A real list is placed from its diagnostics by [`crate::place_all`].
     #[cfg(test)]
     #[must_use]
-    pub(crate) fn from_code(
-        code: Code,
+    pub(crate) fn from_message(
+        message: impl Into<crate::Message>,
         command: crate::CommandKind,
-        args: &[crate::Arg],
         file: Option<FilePath>,
         range: Option<JsonRange>,
         chain: Vec<PlacedLink>,
         more: u32,
     ) -> Self {
-        let row = code.row();
+        let message = message.into();
+        let row = message.code().row();
         Self {
-            code,
+            code: message.code(),
             severity: row.severity.settle(command),
             lint: row.lint,
-            message: code.message(args),
-            fix: code.fix(args),
+            message: message.text(&crate::NoSource),
+            fix: message.help(&crate::NoSource),
             file,
             range,
             source_line: None,
@@ -249,17 +248,15 @@ pub fn render_json(diagnostics: &[PlacedDiagnostic]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use laros_base::Name;
-
     use super::*;
-    use crate::{Arg, CommandKind, render_text};
+    use crate::CommandKind;
+    use crate::messages::{F015, F019, H002, S004, S005};
 
     #[test]
     fn renders_missing_alt_error_terminal_and_json_matching_design_doc_exactly() {
-        let diag = PlacedDiagnostic::from_code(
-            Code::H002,
+        let diag = PlacedDiagnostic::from_message(
+            H002 {},
             CommandKind::Check,
-            &[],
             Some(FilePath::new("product/page.lr").unwrap()),
             Some(JsonRange {
                 line: 12,
@@ -322,33 +319,31 @@ mod tests {
     /// prints whatever place it's given.
     #[test]
     fn sorts_the_project_then_each_file_whole_then_by_line_and_column() {
-        let tokens = [
-            Arg::Text("tokens.lr".into()),
-            Arg::Text("the design tokens".into()),
-            Arg::Text("lib/tokens.lr".into()),
-        ];
-        let project = PlacedDiagnostic::from_code(
-            Code::F015,
+        let project = PlacedDiagnostic::from_message(
+            F015 {
+                file: "tokens.lr",
+                kind: "the design tokens",
+                name: "lib/tokens.lr",
+            },
             CommandKind::Check,
-            &tokens,
             None,
             None,
             vec![],
             0,
         );
-        let static_whole = PlacedDiagnostic::from_code(
-            Code::F019,
+        let static_whole = PlacedDiagnostic::from_message(
+            F019 {
+                file: "static/a.lr",
+            },
             CommandKind::Check,
-            &[Arg::Text("static/a.lr".into())],
             Some(FilePath::new("static/a.lr").unwrap()),
             None,
             vec![],
             0,
         );
-        let static_line2 = PlacedDiagnostic::from_code(
-            Code::S005,
+        let static_line2 = PlacedDiagnostic::from_message(
+            S005 {},
             CommandKind::Check,
-            &[],
             Some(FilePath::new("static/a.lr").unwrap()),
             Some(JsonRange {
                 line: 2,
@@ -359,10 +354,9 @@ mod tests {
             vec![],
             1,
         );
-        let b_line1 = PlacedDiagnostic::from_code(
-            Code::S004,
+        let b_line1 = PlacedDiagnostic::from_message(
+            S004 {},
             CommandKind::Check,
-            &[],
             Some(FilePath::new("b.lr").unwrap()),
             Some(JsonRange {
                 line: 1,
@@ -403,18 +397,9 @@ mod tests {
     }
 
     #[test]
-    fn template_substitutes_args_and_handles_escaped_braces_and_edge_cases() {
-        let s = render_text(
-            "`{0}` is {1} and braces {{stay}} literally; {99} {abc} {0",
-            &[Arg::Name(Name::new("count")), Arg::Count(3)],
-        );
-        assert_eq!(s, "`count` is 3 and braces {stay} literally; {99} {abc} {0");
-    }
-
-    #[test]
     fn renders_a_warning_with_its_count_and_a_summary_of_errors_and_warnings() {
         let mut warning =
-            PlacedDiagnostic::from_code(Code::H002, CommandKind::Check, &[], None, None, vec![], 6);
+            PlacedDiagnostic::from_message(H002 {}, CommandKind::Check, None, None, vec![], 6);
         warning.severity = SettledSeverity::Warning;
         assert_eq!(
             render_terminal(std::slice::from_ref(&warning)),
@@ -429,14 +414,13 @@ mod tests {
 
         let mut count_in_text = warning;
         count_in_text.count_in_text = true;
-        let e1 = PlacedDiagnostic::from_code(
-            Code::F015,
+        let e1 = PlacedDiagnostic::from_message(
+            F015 {
+                file: "app.config.lr",
+                kind: "the project's config",
+                name: "lib/app.config.lr",
+            },
             CommandKind::Check,
-            &[
-                Arg::Text("app.config.lr".into()),
-                Arg::Text("the project's config".into()),
-                Arg::Text("lib/app.config.lr".into()),
-            ],
             None,
             None,
             vec![],

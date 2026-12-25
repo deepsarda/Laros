@@ -2,7 +2,7 @@
 //! `\@{name}` is a text here too" (Language specification → Markup → Attributes). And a value with
 //! JavaScript's sign between quotes of another kind, which are an error of their own.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S120;
 
 use super::Sentence;
 use crate::around::{assert_none, differs};
@@ -88,11 +88,11 @@ fn a_value_in_other_quotes_is_written_out_with_the_signs_in_front_of_it() {
     ] {
         let input = format!("<a href={written}>b</a>\n");
         let expected = diag(
-            Code::S120,
+            S120 {
+                right: format!("href={laros}"),
+            },
             at(&input, written, 0),
             written,
-            "an attribute's value goes in double quotes, or in @{ } when it's code",
-            &format!("Write `href={laros}`."),
         );
         assert_eq!(check(Entry::Content, &input).diags, [expected]);
         let fixed = input.replace(written, laros);

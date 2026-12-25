@@ -4,7 +4,7 @@
 //! as it was read.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code};
+use laros_diagnostics::messages::{S018, S086};
 
 use crate::parser::Parser;
 use crate::parser::expr::code_to_write::{LEFT_OUT, part_between, part_in};
@@ -53,6 +53,7 @@ pub(super) fn refuse_mix(p: &mut Parser<'_>, left: Mixed, right: Option<Mixed>) 
     // is no mistake there.
     let third = right.map_or_else(|| LEFT_OUT.to_owned(), |right| right.whole(p));
     let first = left.whole(p);
+    // Each error has the code as it's written, and what each of its two meanings is written as.
     let on_left = left.op.map(|op| (op, left.around(p, op)));
     let on_right = right.and_then(|right| right.op.map(|op| (op, right.around(p, op))));
     if let Some((op, [first, second])) = on_left {
@@ -62,7 +63,16 @@ pub(super) fn refuse_mix(p: &mut Parser<'_>, left: Mixed, right: Option<Mixed>) 
             format!("({first} {sign} {second}) ?? {third}"),
             format!("{first} {sign} ({} ?? {third})", beside(&second, op, 1)),
         ];
-        report(p, Code::S086, op, ways);
+        let [code, left, right] = ways;
+        p.error_at(
+            S086 {
+                sign,
+                code,
+                left,
+                right,
+            },
+            op.range,
+        );
     }
     if let Some((op, [second, third])) = on_right {
         let sign = op_display(op.kind);
@@ -71,7 +81,16 @@ pub(super) fn refuse_mix(p: &mut Parser<'_>, left: Mixed, right: Option<Mixed>) 
             format!("{first} ?? ({second} {sign} {third})"),
             format!("({first} ?? {}) {sign} {third}", beside(&second, op, 0)),
         ];
-        report(p, Code::S018, op, ways);
+        let [code, left, right] = ways;
+        p.error_at(
+            S018 {
+                sign,
+                code,
+                left,
+                right,
+            },
+            op.range,
+        );
     }
 }
 
@@ -83,11 +102,4 @@ fn beside(part: &str, op: TopOp, side: usize) -> String {
     } else {
         part.to_owned()
     }
-}
-
-/// Reports `op`. The `ways` are the code as it's written, and what each of its two meanings is written as.
-fn report(p: &mut Parser<'_>, code: Code, op: TopOp, ways: [String; 3]) {
-    let [mixed, one, other] = ways.map(|way| Arg::Text(way.into()));
-    let sign = Arg::Text(op_display(op.kind).into());
-    p.error_at(code, op.range, [sign, mixed, one, other]);
 }

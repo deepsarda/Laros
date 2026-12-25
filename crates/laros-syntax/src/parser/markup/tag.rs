@@ -2,7 +2,10 @@
 //! `>` is missing (Language specification → Markup → Tags, and → Attributes).
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S021, S078, S121, S124},
+};
 
 use crate::SyntaxKind;
 use crate::lexer::{holds_hole, range_usize, starts_at_keyword, starts_tag, tag_name_len};
@@ -158,11 +161,14 @@ fn line_from(text: &str, at: usize) -> &str {
 
 /// `S021` at the `<` of a start tag, written `head`, whose `>` is missing.
 fn report_unfinished(p: &mut Parser<'_>, open: TextRange, head: TextRange) {
-    let args = [p.quote(head), note(NoteId::CloseStartTag)];
+    let message = S021 {
+        open: p.quote(head),
+        close: NoteId::CloseStartTag,
+    };
     if p.at(SyntaxKind::EOF) {
-        p.report_unclosed(open, Code::S021, args);
+        p.report_unclosed(message, open);
     } else {
-        p.error_at(Code::S021, open, args);
+        p.error_at(message, open);
     }
 }
 
@@ -195,7 +201,7 @@ fn parse_junk(p: &mut Parser<'_>, before: AttrEnd) -> bool {
             p.cover(span);
         } else {
             let quoted = p.quote(first_line_of(p.text(), span));
-            p.error_over(Code::S078, span, [quoted]);
+            p.error_over(S078 { found: quoted }, span);
         }
     }
     if let Some(unit) = cut {
@@ -210,7 +216,7 @@ fn parse_junk(p: &mut Parser<'_>, before: AttrEnd) -> bool {
 fn parse_start_tag_name(p: &mut Parser<'_>, open: TextRange) -> String {
     if p.at(SyntaxKind::GT) {
         let range = open.cover(p.current_range());
-        p.error_at(Code::S124, range, []);
+        p.error_at(S124 {}, range);
         return String::new();
     }
     if !p.at(SyntaxKind::ATTR_NAME) {
@@ -229,7 +235,13 @@ fn parse_start_tag_name(p: &mut Parser<'_>, open: TextRange) -> String {
                 [Arg::Text(one_name(name).into())].into(),
             )
         };
-        p.error_at(Code::S121, range, [p.quote(range), fix]);
+        p.error_at(
+            S121 {
+                name: p.quote(range),
+                fix,
+            },
+            range,
+        );
     }
     name.to_owned()
 }

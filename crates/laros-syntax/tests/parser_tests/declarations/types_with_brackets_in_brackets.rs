@@ -5,7 +5,7 @@
 
 use std::panic::catch_unwind;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S153};
 
 use crate::around::assert_none;
 use crate::{Entry, assert_parse, check, diag};
@@ -151,11 +151,13 @@ fn a_type_joined_to_a_string_is_one_error_and_the_line_below_stays() {
         Entry::Body,
         input,
         &[diag(
-            Code::S153,
+            S153 {
+                found: "Foo<\"a\\q\"> & 'b'",
+                why: NoteId::NoTypeOutOfAnother,
+                fix: NoteId::DeclareRecordWithItsFields,
+            },
             0..written.len(),
             written,
-            "`Foo<\"a\\q\"> & 'b'` isn't a type: Laros doesn't make one type out of another",
-            "Declare a record with the fields it has.",
         )],
     );
 }

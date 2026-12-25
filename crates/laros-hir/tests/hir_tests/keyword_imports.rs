@@ -45,7 +45,7 @@ fn import_and_scope(import_line: &str) -> Imported {
         .iter()
         .map(|e| {
             let range = syntax_range(e);
-            (e.code, range.start().into()..range.end().into())
+            (e.code(), range.start().into()..range.end().into())
         })
         .collect();
     let (tree, _) = lower_item_tree(&path, &parsed.syntax());

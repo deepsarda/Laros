@@ -141,7 +141,7 @@ mod tests {
     use std::panic::{AssertUnwindSafe, catch_unwind};
 
     use laros_base::FilePath;
-    use laros_diagnostics::Code;
+    use laros_diagnostics::messages::S019;
 
     use super::*;
     use crate::parser::Nest;
@@ -246,7 +246,7 @@ mod tests {
         p.bump();
         let message = stuck(&mut p, Step::Error.cost(), |p| {
             let range = p.current_range();
-            p.error_over(Code::S019, range, []);
+            p.error_over(S019 {}, range);
         });
         assert_eq!(
             message,

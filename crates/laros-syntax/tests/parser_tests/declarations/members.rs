@@ -2,7 +2,10 @@
 //! function's body, an interface's signatures, a field's parts, a parameter's attributes, and what
 //! stands in a store. Each mistake is one error, and the members around it stay.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S100, S101, S109, S110, S111, S112, S114, S118},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -11,13 +14,7 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 fn no_body(input: &str, header: &str) -> Diag {
     let name = header.rsplit(' ').next().unwrap_or(header);
     let end = at(input, header, 0).end;
-    diag(
-        Code::S100,
-        end - name.len()..end,
-        name,
-        &format!("`{name}` has no body"),
-        "Write its body after its header, between `{` and `}`.",
-    )
+    diag(S100 { name }, end - name.len()..end, name)
 }
 
 /// A `FunctionDecl` ends in a `Block` (Declarations → Functions), so one that ends after its header
@@ -124,15 +121,7 @@ fn what_a_signature_cant_have_is_one_error_that_names_it() {
         "  function string ok(Self other, number n = 1)\n",
         "}\n",
     );
-    let extra = |written: &str, what: &str| {
-        diag(
-            Code::S101,
-            at(input, written, 0),
-            written,
-            &format!("a function in an interface is a signature, so it can't have {what}"),
-            "Write only `function`, its return type, its name and its parameters.",
-        )
-    };
+    let extra = |written: &str, what: Arg| diag(S101 { what }, at(input, written, 0), written);
     let body = at(input, "{ save() }", 0);
     let checked = assert_parse(
         "interface_functions_with_more_than_a_signature",
@@ -140,16 +129,16 @@ fn what_a_signature_cant_have_is_one_error_that_names_it() {
         input,
         &[
             diag(
-                Code::S101,
+                S101 {
+                    what: NoteId::ABody,
+                },
                 body.start..body.start + 1,
                 "{",
-                "a function in an interface is a signature, so it can't have a body",
-                "Write only `function`, its return type, its name and its parameters.",
             ),
-            extra("@pure", "an attribute"),
-            extra("<T>", "type parameters"),
-            extra("requires Viewer", "a clause"),
-            extra("where T is N", "a clause"),
+            extra("@pure", Arg::from(NoteId::AnAttribute)),
+            extra("<T>", Arg::from(NoteId::TypeParameters)),
+            extra("requires Viewer", Arg::from(NoteId::AClause)),
+            extra("where T is N", Arg::from(NoteId::AClause)),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::INTERFACE_DECL), 1);
@@ -170,39 +159,41 @@ fn a_field_with_a_part_it_cant_have_is_one_error_at_that_part() {
         "record Ok { (number) => void changed; number n = 1 }\n",
         "function void fine(void changed(number v), number n = 1) { }\n",
     );
-    let no_default = |owner: &str, default: &str| {
+    let no_default = |owner: Arg, default: &str| {
         diag(
-            Code::S109,
+            S109 {
+                kind: owner,
+                what: NoteId::ADefaultValue,
+                fix: NoteId::RemoveIt.with([default]),
+            },
             at(input, default, 0),
             default,
-            &format!("{owner} is a type and a name, so it can't have a default value"),
-            &format!("Remove `{default}`."),
         )
     };
-    let no_params = |owner: &str, name: &str| {
+    let no_params = |owner: Arg, name: &str| {
         let params = "(number v)";
         let start = at(input, &format!("void {name}{params}"), 0).end - params.len();
         diag(
-            Code::S109,
+            S109 {
+                kind: owner,
+                what: NoteId::ParametersOfItsOwn,
+                fix: NoteId::GiveItAFunctionType.with([format!("(number) => void {name}")]),
+            },
             start..start + params.len(),
             params,
-            &format!("{owner} is a type and a name, so it can't have parameters of its own"),
-            &format!("Give it a function type, like `(number) => void {name}`."),
         )
     };
-    let case_field = "a field of a union's case";
-    let tag_param = "a tag's parameter";
     assert_parse(
         "fields_with_parts_they_cant_have",
         Entry::File,
         input,
         &[
-            no_default(case_field, "= 1"),
-            no_default(tag_param, "= \"a\""),
-            no_params("a field", "changed"),
-            no_params(case_field, "named"),
-            no_params(tag_param, "done"),
-            no_params("a field", "saved"),
+            no_default(Arg::from(NoteId::ACaseField), "= 1"),
+            no_default(Arg::from(NoteId::ATagParameter), "= \"a\""),
+            no_params(Arg::from(NoteId::AField), "changed"),
+            no_params(Arg::from(NoteId::ACaseField), "named"),
+            no_params(Arg::from(NoteId::ATagParameter), "done"),
+            no_params(Arg::from(NoteId::AField), "saved"),
         ],
     );
 }
@@ -223,16 +214,14 @@ fn attributes_on_a_parameter_that_takes_none_are_one_error() {
         "tag T(@owner string id)\n",
         "config { env { @masked string key } }\n",
     );
-    let attrs = |owner: &str, written: &str| {
+    let attrs = |owner: Arg, written: &str| {
         diag(
-            Code::S110,
+            S110 {
+                of: owner,
+                attribute: written,
+            },
             at(input, written, 0),
             written,
-            &format!("a parameter of {owner} takes no attributes"),
-            &format!(
-                "Remove `{written}`. A record's fields take attributes, so a record can hold a \
-                 value that needs one."
-            ),
         )
     };
     assert_parse(
@@ -240,11 +229,11 @@ fn attributes_on_a_parameter_that_takes_none_are_one_error() {
         Entry::File,
         input,
         &[
-            attrs("a function", "@email"),
-            attrs("a component", "@one @two(1)"),
-            attrs("a page", "@slug"),
-            attrs("a layout", "@main"),
-            attrs("a lambda", "@item"),
+            attrs(Arg::from(NoteId::AFunction), "@email"),
+            attrs(Arg::from(NoteId::AComponent), "@one @two(1)"),
+            attrs(Arg::from(NoteId::APage), "@slug"),
+            attrs(Arg::from(NoteId::ALayout), "@main"),
+            attrs(Arg::from(NoteId::ALambda), "@item"),
         ],
     );
 }
@@ -263,13 +252,7 @@ fn empty_parentheses_after_a_case_or_a_tag_are_one_error() {
     );
     let empty = |name: &str| {
         let start = at(input, &format!("{name}()"), 0).end - 2;
-        diag(
-            Code::S111,
-            start..start + 2,
-            "()",
-            &format!("the parentheses of `{name}` have nothing in them"),
-            &format!("Write `{name}` without them."),
-        )
+        diag(S111 { name }, start..start + 2, "()")
     };
     assert_parse(
         "empty_parentheses_after_a_name",
@@ -294,11 +277,12 @@ fn type_arguments_where_only_a_types_name_goes_are_one_error() {
     let arguments = |name: &str, written: &str| {
         let start = at(input, &format!("{name}{written}"), 0).start + name.len();
         diag(
-            Code::S112,
+            S112 {
+                found: written,
+                name,
+            },
             start..start + written.len(),
             written,
-            &format!("only a type's name goes here, so `{written}` can't follow it"),
-            &format!("Write `{name}` alone."),
         )
     };
     assert_parse(
@@ -329,14 +313,15 @@ fn type_parameters_on_a_declaration_that_takes_none_are_one_error() {
         "component C<T>(T a) { <p>a</p> }\n",
         "function void f<T>(T a) { }\n",
     );
-    let none = |owner: &str, name: &str| {
+    let none = |owner: Arg, name: &str| {
         let start = at(input, &format!("{name}<T>"), 0).start + name.len();
         diag(
-            Code::S114,
+            S114 {
+                kind: owner,
+                fix: NoteId::RemoveIt.with(["<T>"]),
+            },
             start..start + 3,
             "<T>",
-            &format!("{owner} takes no type parameters"),
-            "Remove `<T>`.",
         )
     };
     let paged = at(input, "Paged<T>", 0);
@@ -345,39 +330,34 @@ fn type_parameters_on_a_declaration_that_takes_none_are_one_error() {
         Entry::File,
         input,
         &[
-            none("a page", "P"),
-            none("a layout", "L"),
-            none("a store", "S"),
-            none("a newtype", "Id"),
-            none("a tag", "Row"),
+            none(Arg::from(NoteId::APage), "P"),
+            none(Arg::from(NoteId::ALayout), "L"),
+            none(Arg::from(NoteId::AStore), "S"),
+            none(Arg::from(NoteId::ANewtype), "Id"),
+            none(Arg::from(NoteId::ATag), "Row"),
             diag(
-                Code::S114,
+                S114 {
+                    kind: NoteId::TheTypeInAnImpl,
+                    fix: NoteId::WriteAGenericFunction,
+                },
                 paged.start + 5..paged.end,
                 "<T>",
-                "the type in an `impl` takes no type parameters",
-                "Write a generic function instead, like `function boolean isEmpty<T>(Paged<T> \
-                 page)`.",
             ),
         ],
     );
 }
 
 /// `S118` over `written`, with where to move it.
-fn not_in_a_store(input: &str, written: &str, fix: &str) -> Diag {
+fn not_in_a_store(input: &str, written: &str, fix: impl Into<Arg>) -> Diag {
     diag(
-        Code::S118,
+        S118 {
+            found: written,
+            fix,
+        },
         at(input, written, 0),
         written,
-        &format!("a store holds values and functions, so `{written}` can't stand in it"),
-        fix,
     )
 }
-
-const TO_THE_TOP_LEVEL: &str = "Move it out of the store, to the top level of the file.";
-const TO_A_FUNCTION: &str = "Move it into a function of the store.";
-const TO_A_COMPONENT: &str = "Move it into a component, whose body holds markup.";
-const NEEDS_MARKUP: &str = "Move it into a component: `ref`, `mount` and `effect` need markup of \
-                            their own, and a store has none.";
 
 /// `StoreDecl = "store" identifier "{" Lines( { Attribute } ( ValueDecl | FunctionDecl ) ) "}"`
 /// (Declarations → Stores).
@@ -411,17 +391,17 @@ fn what_a_store_cant_hold_is_one_error_that_says_where_it_goes() {
         Entry::File,
         input,
         &[
-            not_in_a_store(input, "record R { string a }", TO_THE_TOP_LEVEL),
-            not_in_a_store(input, "union U = A | B", TO_THE_TOP_LEVEL),
-            not_in_a_store(input, "if (n == 1) { n = 2 }", TO_A_FUNCTION),
-            not_in_a_store(input, "</p>", TO_A_COMPONENT),
-            not_in_a_store(input, "ref dom.HTMLElement el", NEEDS_MARKUP),
-            not_in_a_store(input, "mount Chart c = Chart()", NEEDS_MARKUP),
-            not_in_a_store(input, "effect { n = 1 }", NEEDS_MARKUP),
-            not_in_a_store(input, "n = 3", TO_A_FUNCTION),
-            not_in_a_store(input, "log.info(\"a\")", TO_A_FUNCTION),
-            not_in_a_store(input, "<p>a</p>", TO_A_COMPONENT),
-            not_in_a_store(input, "return 1", TO_A_FUNCTION),
+            not_in_a_store(input, "record R { string a }", NoteId::MoveOutOfTheStore),
+            not_in_a_store(input, "union U = A | B", NoteId::MoveOutOfTheStore),
+            not_in_a_store(input, "if (n == 1) { n = 2 }", NoteId::MoveToAStoreFunction),
+            not_in_a_store(input, "</p>", NoteId::MoveToAComponent),
+            not_in_a_store(input, "ref dom.HTMLElement el", NoteId::StoreHasNoMarkup),
+            not_in_a_store(input, "mount Chart c = Chart()", NoteId::StoreHasNoMarkup),
+            not_in_a_store(input, "effect { n = 1 }", NoteId::StoreHasNoMarkup),
+            not_in_a_store(input, "n = 3", NoteId::MoveToAStoreFunction),
+            not_in_a_store(input, "log.info(\"a\")", NoteId::MoveToAStoreFunction),
+            not_in_a_store(input, "<p>a</p>", NoteId::MoveToAComponent),
+            not_in_a_store(input, "return 1", NoteId::MoveToAStoreFunction),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 2);
@@ -439,7 +419,7 @@ fn an_import_in_a_store_is_sent_to_the_top_of_the_file() {
         &[not_in_a_store(
             input,
             "import { b } from \"y\"",
-            "Move it to the top of the file, above every declaration.",
+            NoteId::MoveToTheTopOfTheFile,
         )],
     );
 }
@@ -456,8 +436,8 @@ fn several_refused_members_of_a_store_are_one_error_each() {
         Entry::File,
         input,
         &[
-            not_in_a_store(input, "record A { string a }", TO_THE_TOP_LEVEL),
-            not_in_a_store(input, "if (n == 1) { }", TO_A_FUNCTION),
+            not_in_a_store(input, "record A { string a }", NoteId::MoveOutOfTheStore),
+            not_in_a_store(input, "if (n == 1) { }", NoteId::MoveToAStoreFunction),
         ],
     );
 }

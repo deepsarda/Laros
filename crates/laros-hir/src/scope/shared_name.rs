@@ -4,7 +4,11 @@
 //! and the same errors for one that's there and isn't shared.
 
 use laros_base::{FilePath, Name};
-use laros_diagnostics::{Anchor, Arg, Code, NoteId, nearest_name};
+use laros_diagnostics::{
+    Anchor, Arg, Message, NoteId,
+    messages::{F029, F031},
+    nearest_name,
+};
 
 use crate::database_name::reached_as;
 use crate::declared::{as_renamed, is_named_capitalized};
@@ -24,9 +28,8 @@ pub(crate) struct SharedName<'a> {
 pub(crate) enum FoundName<'a> {
     /// The declaration the file shares by that name.
     Shared(&'a ExportEntry),
-    /// A declaration of the file it doesn't share: the error that says so, `F029` or `F031`,
-    /// with its arguments.
-    NotShared(Code, Vec<Arg>),
+    /// A declaration of the file it doesn't share: what the error says, `F029` or `F031`.
+    NotShared(Message),
     /// One that an error in the file refuses to declare, or that a declaration there is to have
     /// once its first letter is right: that error is the one.
     Refused,
@@ -47,13 +50,26 @@ impl<'a> SharedName<'a> {
             return if is_visible_to(entry.visibility, self.importer) {
                 FoundName::Shared(entry)
             } else {
-                FoundName::NotShared(Code::F031, vec![Arg::Name(self.name.clone()), file()])
+                FoundName::NotShared(
+                    F031 {
+                        name: self.name.clone(),
+                        file: file(),
+                    }
+                    .into(),
+                )
             };
         }
         match self.exports.private_names.get(self.name) {
             Some(&kind) => {
                 let fix = self.or_import_shared(self.how_to_share(kind));
-                FoundName::NotShared(Code::F029, vec![Arg::Name(self.name.clone()), file(), fix])
+                FoundName::NotShared(
+                    F029 {
+                        name: self.name.clone(),
+                        file: file(),
+                        fix,
+                    }
+                    .into(),
+                )
             }
             None if self.exports.refused_names.contains(self.name) => FoundName::Refused,
             None => FoundName::NotDeclared,

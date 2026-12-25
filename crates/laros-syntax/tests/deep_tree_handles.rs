@@ -108,7 +108,7 @@ fn parse(deep: &Deep) -> Parse {
             let Anchor::Syntax { range, .. } = &e.anchor else {
                 panic!("a syntax error with no syntax anchor: {e:?}");
             };
-            (e.code, range.start().into()..range.end().into())
+            (e.code(), range.start().into()..range.end().into())
         })
         .collect();
     assert_eq!(errors, deep.errors, "{}", deep.name);

@@ -2,7 +2,7 @@
 //! The order of parts). So the one error is the only one, however the names are used, and a name
 //! that nothing declares is reported as ever, also in a value there.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S156;
 
 use crate::{Expected, assert_declares, assert_errors, error, unknown};
 
@@ -47,11 +47,10 @@ const SEVERAL: [(&str, &str, &str); 6] = [
 
 /// The error over the whole declaration.
 fn for_each(word: &str, written: &str) -> Expected {
-    error(
-        Code::S156,
-        &format!("Laros has no `{word}`"),
-        &format!("Write a declaration for each: {written}."),
-    )
+    error(S156 {
+        word,
+        fix: format!("Write a declaration for each: {written}."),
+    })
 }
 
 /// Asserts the one error of each row in the `§` of `text`, with its names used in the `¤`, and that

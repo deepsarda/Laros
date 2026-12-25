@@ -1,20 +1,17 @@
 //! The patterns that name a union's case or hold a string (Language specification → Patterns →
 //! Grammar: "`CasePattern = [ TypeName "." ] type_identifier [ "(" List(Pattern) ")" ]`").
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S006, S095, S142, S143},
+};
 
 use super::missing;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at `name`, written `like` this where the union declares it.
 fn not_a_case(input: &str, name: &str, nth: usize, like: &str) -> Diag {
-    diag(
-        Code::S142,
-        at(input, name, nth),
-        name,
-        &format!("`{name}` isn't a case: a case's name starts with an uppercase letter"),
-        &format!("Write it as its union declares it, like `{like}`."),
-    )
+    diag(S142 { name, right: like }, at(input, name, nth), name)
 }
 
 /// A bare lowercase name binds the value, so only one with a union before it, or with fields
@@ -82,13 +79,7 @@ fn a_union_with_a_keyword_or_nothing_after_its_dot_is_one_error_and_the_arm_stay
         Entry::Body,
         input,
         &[
-            diag(
-                Code::S095,
-                at(input, "if", 0),
-                "if",
-                "`if` is a keyword of the language, so it can't be a name",
-                "Choose another name.",
-            ),
+            diag(S095 { name: "if" }, at(input, "if", 0), "if"),
             missing(dot(1), "a name", "`=>`"),
             missing(dot(2), "a name", "`(`"),
         ],
@@ -97,15 +88,7 @@ fn a_union_with_a_keyword_or_nothing_after_its_dot_is_one_error_and_the_arm_stay
 
 /// The error at the first `hole` of a pattern's string, from its `@{` to its `}` if it has one.
 fn works_out(input: &str, hole: &str, nth: usize) -> Diag {
-    diag(
-        Code::S143,
-        at(input, hole, nth),
-        hole,
-        "A case of a `match` has to be a fixed text, so you can't insert a value into it",
-        "To compare with a text that has a value in it, use an `if`, for example: \
-         `if (name == fullName) { … }`.\n\
-         To write the braces as text, put a `\\` in front of each: `\\{` and `\\}`.",
-    )
+    diag(S143 {}, at(input, hole, nth), hole)
 }
 
 /// "A string here holds no `@{}`: it's a value to compare with, not one to work out" (Pattern
@@ -160,11 +143,13 @@ fn a_hole_left_open_in_a_patterns_string_is_its_one_error() {
         &[
             works_out(input, "@{b", 0),
             diag(
-                Code::S006,
+                S006 {
+                    found: "'a${b}'",
+                    words: NoteId::SingleQuotes,
+                    right: "\"a${b}\"",
+                },
                 at(input, "'a${b}'", 0),
                 "'a${b}'",
-                "strings use double quotes, and 'a${b}' uses single ones",
-                "Write \"a${b}\". laros fix writes it.",
             )
             .safe("\"a${b}\""),
         ],

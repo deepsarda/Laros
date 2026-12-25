@@ -1,7 +1,10 @@
 //! Whole-file snapshots of realistic inputs: the design document's own examples, and one
 //! file per area mixing every construct of it.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S014, S017, S018, S021, S022, S027, S028, S031, S055, S061, S065, S083},
+};
 use laros_syntax::{ast, ast::AstNode};
 
 use crate::{Entry, assert_parse, at, diag};
@@ -116,11 +119,11 @@ fn a_leading_operator_continues_the_line_above_except_minus() {
         Entry::Body,
         input,
         &[diag(
-            Code::S017,
+            S017 {
+                fix: NoteId::PutMinusAboveOrInParentheses.with(["discount"]),
+            },
             at(input, "-", 0),
             "-",
-            "this line starts with `-`, which could subtract from the line above or start a new value",
-            "Put the `-` at the end of the line above, or write `(-discount)`.",
         )],
     );
 }
@@ -138,11 +141,14 @@ fn operator_precedence_and_an_unparenthesised_nullish_mix() {
         Entry::Body,
         input,
         &[diag(
-            Code::S018,
+            S018 {
+                sign: "||",
+                code: "a ?? b || c",
+                left: "a ?? (b || c)",
+                right: "(a ?? b) || c",
+            },
             at(input, "||", 0),
             "||",
-            "`??` and `||` can't be mixed without parentheses: a ?? b || c could mean two things",
-            "Write a ?? (b || c), or (a ?? b) || c.",
         )],
     );
 }
@@ -171,55 +177,58 @@ fn stray_brackets_refused_operators_bad_tags_and_an_indentation_suspect() {
         input,
         &[
             diag(
-                Code::S022,
+                S022 {
+                    close: ")",
+                    open: "(",
+                },
                 at(input, ")", 2),
                 ")",
-                "this `)` closes nothing: no `(` is open here",
-                "Remove it, or add the `(` it was meant to close.",
             ),
             diag(
-                Code::S014,
+                S014 {
+                    sign: "===",
+                    ours: "==",
+                    fix: "a == b",
+                },
                 at(input, "===", 0),
                 "===",
-                "`===` is JavaScript's. Laros's `==` always compares values",
-                "Write a == b.",
             )
             .safe("=="),
             diag(
-                Code::S055,
+                S055 {
+                    sign: "++",
+                    what: NoteId::Increment,
+                    fix: NoteId::WriteTheCode.with(["x += 1"]),
+                },
                 at(input, "++", 0),
                 "++",
-                "`++` is JavaScript's, and Laros has no increment",
-                "Write x += 1.",
             ),
             diag(
-                Code::S065,
+                S065 {
+                    sign: "=",
+                    what: NoteId::MissingValue,
+                },
                 at(input, "type=", 0).end..at(input, "type=", 0).end,
                 "",
-                "a value is missing after `=`",
-                "Write the value, or remove the `=`.",
             ),
             // Language specification → Markup → Tags, rule 5: the message names the tag that closed the element's parent.
             diag(
-                Code::S083,
+                S083 {
+                    name: "b",
+                    outer: "li",
+                    before: "<li><b>x",
+                },
                 at(input, "<b", 0),
                 "<b",
-                "<b> is never closed: </li> closes the <li> around it first",
-                "Close it before the </li>: <li><b>x</b></li>.",
             ),
+            diag(S061 { name: "ul" }, at(input, "</ul>", 0), "</ul>"),
             diag(
-                Code::S061,
-                at(input, "</ul>", 0),
-                "</ul>",
-                "</ul> closes nothing: no <ul> is open here",
-                "Remove it, or add the <ul> it was meant to close.",
-            ),
-            diag(
-                Code::S021,
+                S021 {
+                    open: "{",
+                    close: NoteId::CloseBlock,
+                },
                 at(input, "{", 4),
                 "{",
-                "this `{` is never closed",
-                "Close it with `}` where its block ends.",
             ),
         ],
     );
@@ -242,26 +251,14 @@ fn a_misplaced_style_and_head_and_a_mutating_insertion() {
         Entry::File,
         input,
         &[
+            diag(S028 {}, at(input, "style", 0), "style"),
+            diag(S027 {}, at(input, "head", 0), "head"),
             diag(
-                Code::S028,
-                at(input, "style", 0),
-                "style",
-                "style must come last in a body, and here something stands below it",
-                "Move style { … } to the end of the body, and keep one style block per body.",
-            ),
-            diag(
-                Code::S027,
-                at(input, "head", 0),
-                "head",
-                "head must come first in a page's or a layout's body, and here something stands above it",
-                "Move head { … } to the top of the body.",
-            ),
-            diag(
-                Code::S031,
+                S031 {
+                    found: "count += 1",
+                },
                 at(input, "count += 1", 0),
                 "count += 1",
-                "a @{ } block holds constants and then its value, so `count += 1` can't stand here. Code inside markup can't change variables",
-                "Compute what you need above the markup, or change it in a handler, like on:click=@{() => count += 1}.",
             ),
         ],
     );

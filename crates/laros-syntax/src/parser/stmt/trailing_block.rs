@@ -6,7 +6,7 @@
 use std::ops::Range;
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, NoteId, messages::S159};
 
 use crate::SyntaxKind;
 use crate::parser::Parser;
@@ -53,7 +53,13 @@ pub(super) fn parse_trailing_block(p: &mut Parser<'_>, is_clean: bool) -> bool {
             [Arg::Text(instead.into())].into(),
         );
         let whole = call.callee.cover(brace);
-        p.error_at(Code::S159, whole, [Arg::Text(written.into()), advice]);
+        p.error_at(
+            S159 {
+                word: written,
+                fix: advice,
+            },
+            whole,
+        );
     }
     true
 }

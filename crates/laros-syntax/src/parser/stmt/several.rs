@@ -9,7 +9,10 @@
 //! is right is read ahead.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, MessageLine, NoteId, enough_to_show};
+use laros_diagnostics::{
+    Arg, MessageLine, NoteId, enough_to_show,
+    messages::{S156, S182},
+};
 
 use crate::SyntaxKind;
 use crate::lexer::{range_usize, starts_hole};
@@ -259,8 +262,8 @@ pub(super) fn parse_several<'a>(p: &mut Parser<'a>, several: Several<'a>) {
     shared.parse_others(p);
     if let Some(whole) = p.span_since(from) {
         match word {
-            Some(word) => p.error_at(Code::S156, whole, [word, advice]),
-            None => p.error_at(Code::S182, whole, [advice]),
+            Some(word) => p.error_at(S156 { word, fix: advice }, whole),
+            None => p.error_at(S182 { fix: advice }, whole),
         }
     }
 }
@@ -335,7 +338,7 @@ impl First {
         }
         shared.parse_others(p);
         if let (Some(whole), Some(advice)) = (p.span_since(from), advice) {
-            p.error_at(Code::S182, whole, [advice]);
+            p.error_at(S182 { fix: advice }, whole);
         }
     }
 }

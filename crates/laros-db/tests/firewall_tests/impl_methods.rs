@@ -5,7 +5,10 @@
 //! tested too: only an edit of the head itself resolves the methods again.
 
 use laros_db::{ItemId, LarosDb, SourceFile, file_items, front_end_diagnostics};
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{F034, S114},
+};
 
 use crate::{
     Keys, Shown, executed_queries, forget_executed_queries, fp, nth_range, queries, shown,
@@ -89,14 +92,13 @@ fn keys(db: &LarosDb, file: SourceFile) -> Keys {
 
 fn takes_none(src: &str, list: &str) -> Shown {
     Shown {
-        code: Code::S114,
         at: (String::from(PATH), Some(nth_range(src, list, 0))),
         text: Some(String::from(list)),
-        message: String::from("the type in an `impl` takes no type parameters"),
-        fix: String::from(
-            "Write a generic function instead, like `function boolean isEmpty<T>(Paged<T> page)`.",
-        ),
         edit: None,
+        ..Shown::saying(S114 {
+            kind: NoteId::TheTypeInAnImpl,
+            fix: NoteId::WriteAGenericFunction,
+        })
     }
 }
 
@@ -199,12 +201,10 @@ fn an_edit_of_the_names_the_head_refuses_resolves_every_method_again() {
     let no_type_t = |text: &str, nth: usize| {
         let start = nth_range(&after, text, nth).start;
         Shown {
-            code: Code::F034,
             at: (String::from(PATH), Some(start..start + 1)),
             text: Some(String::from("T")),
-            message: String::from("no type named T is declared or imported"),
-            fix: String::from("Check the spelling, or import it: import { T } from \"…\"."),
             edit: None,
+            ..Shown::saying(F034::Unknown { name: "T" })
         }
     };
     // A declaration's block is reported before its signature.

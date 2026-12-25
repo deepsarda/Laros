@@ -2,7 +2,10 @@
 //! specification → Modules → Imports; Language specification → Declarations → The order of parts).
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{
+    NoteId,
+    messages::{S072, S115, S117},
+};
 
 use crate::SyntaxKind;
 use crate::parser::decls::constants::parse_misnamed;
@@ -93,7 +96,7 @@ impl ImportOrder {
     /// Reports the import at the cursor when it's out of place.
     fn import(&mut self, p: &mut Parser<'_>) {
         if *self == Self::Items {
-            p.error_here(Code::S117, []);
+            p.error_here(S117 {});
             *self = Self::LateImports;
         }
     }
@@ -257,11 +260,11 @@ fn refuse_more_of_prefix(p: &mut Parser<'_>, word: TextRange) {
     }
     let more = p.quote(range);
     let found = quoted(more.clone());
-    let mut args = expected_found(note(NoteId::ADeclaration), found, true);
+    let mut message = expected_found(note(NoteId::ADeclaration), found, true);
     if attributes {
-        args[2] = Arg::Note(NoteId::WriteItBefore, [more, p.quote(word)].into());
+        message.fix = NoteId::WriteItBefore.with([more, p.quote(word)]);
     }
-    p.error_at(Code::S020, range, args);
+    p.error_at(message, range);
 }
 
 /// Whether nothing an attribute, `export` or `expose` can stand before follows it: the end of the
@@ -283,7 +286,12 @@ fn at_end_of_prefix(p: &mut Parser<'_>) -> bool {
 fn report_prefix_alone(p: &mut Parser<'_>, prefix: TextRange, said: bool) {
     if !said {
         let first_line = first_line_of(p.text(), prefix);
-        p.error_at(Code::S115, first_line, [p.quote(first_line)]);
+        p.error_at(
+            S115 {
+                found: p.quote(first_line),
+            },
+            first_line,
+        );
     }
 }
 
@@ -295,7 +303,13 @@ fn skip_unknown_item(p: &mut Parser<'_>, m: Marker, said: bool) {
         let range = p.current_range();
         if !said {
             let fix = setup::what_to_do_instead(p);
-            p.error_at(Code::S072, range, [p.quote(range), fix]);
+            p.error_at(
+                S072 {
+                    found: p.quote(range),
+                    fix,
+                },
+                range,
+            );
         }
         p.bump_unit();
         while !p.at(SyntaxKind::EOF)

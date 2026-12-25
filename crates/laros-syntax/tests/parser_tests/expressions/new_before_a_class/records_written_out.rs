@@ -6,7 +6,10 @@
 //! stand as `…`" (Compiler → 12. Diagnostics → How a message's text is put together, rule 4). That's a
 //! part over lines, and one that holds a mistake with an error of its own.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S006, S021, S059, S065, S173},
+};
 use laros_syntax::SyntaxKind;
 
 use super::{Call, DATE, Write, assert_the_first_new_on_one_line, no_new, no_new_at};
@@ -97,11 +100,11 @@ fn a_new_before_a_question_mark_leaves_it_and_what_follows_out_of_the_advice() {
     let ternary = |nth: usize, test: &str| {
         let sign = at(input, "  ? ", nth).start + 2;
         diag(
-            Code::S059,
+            S059 {
+                instead: format!("if ({test}) 1 else 2"),
+            },
             sign..sign + 1,
             "?",
-            "`? :` is JavaScript's, and Laros has no such operator",
-            &format!("Write if ({test}) 1 else 2."),
         )
     };
     assert_parse(
@@ -241,11 +244,13 @@ fn a_record_beside_another_mistake_is_written_without_it() {
     let quotes = |written: &str, nth: usize| {
         let right = written.replace('\'', "\"");
         diag(
-            Code::S006,
+            S006 {
+                found: written,
+                words: NoteId::SingleQuotes,
+                right: &right,
+            },
             at(input, written, nth),
             written,
-            &format!("strings use double quotes, and {written} uses single ones"),
-            &format!("Write {right}. laros fix writes it."),
         )
         .safe(&right)
     };
@@ -263,19 +268,20 @@ fn a_record_beside_another_mistake_is_written_without_it() {
             quotes("'c'", 0),
             no_new(input, 2, Write("Todo { … }.title")),
             diag(
-                Code::S065,
+                S065 {
+                    sign: ":",
+                    what: NoteId::MissingValue,
+                },
                 missing..missing,
                 "",
-                "a value is missing after `:`",
-                "Write the value, or remove the `:`.",
             ),
             no_new(input, 3, Write("Todo { … }.Title")),
             diag(
-                Code::S173,
+                S173::Field {
+                    fix: NoteId::WriteAColon.with(["title", "\"b\""]),
+                },
                 equals - 1..equals,
                 "=",
-                "a field takes `:`, not `=`",
-                "Write title: \"b\".",
             )
             .safe_over(equals - "Title =".len()..equals, "title :"),
         ],
@@ -336,11 +342,12 @@ fn a_record_left_open_behind_a_new_is_its_error_and_the_brackets() {
         let input = format!("x = new {record}\ny = 2\n");
         let checked = check(Entry::Body, &input);
         let never_closed = diag(
-            Code::S021,
+            S021 {
+                open,
+                close: NoteId::Quoted.with([close]),
+            },
             at(&input, open, 0),
             open,
-            &format!("this `{open}` is never closed"),
-            &format!("Close it with `{close}`."),
         );
         let mut expected = vec![no_new(&input, 0, Write(written))];
         if record.contains('\n') {

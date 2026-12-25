@@ -5,7 +5,10 @@
 //! specification → Statements → Statements of other languages, and Markup → Modes → Back to code with
 //! @, rule 3).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S025, S159},
+};
 
 use crate::around::{assert_none, differs};
 use crate::statements::headers_that_hold_strings::{
@@ -178,11 +181,12 @@ fn a_foreach_in_markup_over_a_value_with_a_string_is_one_error_that_keeps_the_st
                 let right = format!("@for ({})", right.replace('X', string));
                 wrong.extend(differs(place, &written, &right, |start| {
                     diag(
-                        Code::S159,
+                        S159 {
+                            word: "@foreach",
+                            fix: NoteId::WriteInstead.with([format!("{right} {{ … }}")]),
+                        },
                         start..start + "@foreach".len(),
                         "@foreach",
-                        "Laros has no `@foreach`",
-                        &format!("Write `{right} {{ … }}` instead."),
                     )
                 }));
             }
@@ -219,16 +223,16 @@ fn an_if_in_markup_with_a_string_and_no_parentheses_keeps_the_string() {
                 let right = format!("{word} ({})", condition.replace('X', string));
                 wrong.extend(differs((Entry::Content, text), &written, &right, |start| {
                     diag(
-                        Code::S025,
+                        S025 {
+                            found: format!("{written} {{"),
+                            word: called,
+                            missing: NoteId::ParensAroundCondition,
+                            fix: NoteId::WriteIt.with([format!("{right} {{")]),
+                            text: anchor,
+                            escaped: shown,
+                        },
                         start..start + anchor.len(),
                         anchor,
-                        &format!(
-                            "`{written} {{` looks like {called} without the parentheses around \
-                             its condition"
-                        ),
-                        &format!(
-                            "Write `{right} {{`. To show the text \"{anchor}\", write `{shown}`."
-                        ),
                     )
                 }));
             }
@@ -277,11 +281,12 @@ fn an_elif_in_markup_with_a_string_keeps_the_string() {
                 let right = format!("else if ({condition})");
                 wrong.extend(differs((Entry::Content, text), &written, &right, |start| {
                     diag(
-                        Code::S159,
+                        S159 {
+                            word,
+                            fix: NoteId::WriteInstead.with([format!("{right} {{ … }}")]),
+                        },
                         start..start + word.len(),
                         word,
-                        &format!("Laros has no `{word}`"),
-                        &format!("Write `{right} {{ … }}` instead."),
                     )
                 }));
             }

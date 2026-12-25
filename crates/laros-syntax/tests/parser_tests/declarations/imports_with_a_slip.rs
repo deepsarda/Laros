@@ -3,7 +3,10 @@
 //! | "*" "as" identifier | "{" List1(ImportName) "}"`). It's one error, and the names and the path
 //! that can be read stay, as does the declaration below.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S021, S156, S181},
+};
 
 use super::{missing, missing_at_the_end, missing_before};
 use crate::reads_as::{assert_goes_on, assert_reads_as};
@@ -16,11 +19,12 @@ const BELOW: &str = "record R { string s }\n";
 fn a_missing_brace_is_one_error_and_the_names_and_the_path_stay() {
     fn left_open(input: &str) -> Diag {
         diag(
-            Code::S021,
+            S021 {
+                open: "{",
+                close: NoteId::Quoted.with(["}"]),
+            },
             at(input, "{", 0),
             "{",
-            "this `{` is never closed",
-            "Close it with `}`.",
         )
     }
     fn never_opened(input: &str) -> Diag {
@@ -65,11 +69,15 @@ fn an_import_of_types_with_no_brace_is_the_error_of_its_type_and_the_names_stay(
         &format!("import {{ A, B }} from \"./a\"\n{BELOW}"),
         &["type"],
         &[diag(
-            Code::S156,
+            S156 {
+                word: "import type",
+                fix: NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::ImportAlone),
+                    Arg::from("import A from \"…\""),
+                ]),
+            },
             at(&input, "import type", 0),
             "import type",
-            "Laros has no `import type`",
-            "Write `import` alone, like import A from \"…\".",
         )],
     );
 }
@@ -86,11 +94,12 @@ fn a_name_beside_the_braces_is_one_error_over_the_names() {
         Entry::File,
         &input,
         &[diag(
-            Code::S181,
+            S181 {
+                first: "import a from \"./a\"",
+                second: "import { b } from \"./a\"",
+            },
             names,
             "a, { b }",
-            "an import has one form, and this has two at once",
-            "Write two imports: `import a from \"./a\"` and `import { b } from \"./a\"`.",
         )
         .safe_over(to_the_path, "a from \"./a\"\nimport { b } from \"./a\"")],
     );
@@ -113,7 +122,7 @@ fn a_name_in_quotes_or_parentheses_is_one_error_and_the_other_names_stay() {
         input,
         &[
             missing_before(input, "`as`", ",", 0),
-            missing(input, "an imported name", "(", 0),
+            missing(input, Arg::from(NoteId::AnImportedName), "(", 0),
         ],
     );
 }
@@ -127,11 +136,13 @@ fn a_path_with_no_quotes_is_one_error_and_the_names_stay() {
     );
     let path = |written: &str| {
         diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::AModulePath,
+                found: NoteId::Quoted.with([written]),
+                fix: NoteId::WriteInstead.with([format!("\"{written}\"")]),
+            },
             at(input, written, 0),
             written,
-            &format!("expected a module path string, found `{written}`"),
-            &format!("Write `\"{written}\"` instead."),
         )
     };
     assert_parse(

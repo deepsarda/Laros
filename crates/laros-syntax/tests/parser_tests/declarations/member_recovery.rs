@@ -2,22 +2,27 @@
 //! node, and the declarations after it still parse. An operator that only stands between two
 //! values can't start anything, so the fix offers to remove it as well as to replace it.
 
-use laros_diagnostics::Code;
+use std::ops::Range;
+
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S021, S022, S118},
+};
 
 use laros_syntax::SyntaxKind;
 
 use super::{missing, missing_before};
-use crate::{Checked, Entry, assert_parse, assert_snapshot, at, check, diag};
+use crate::{Checked, Diag, Entry, assert_parse, assert_snapshot, at, check, diag};
 
 macro_rules! bad_member {
-    ($($name:ident: $input:literal, at $needle:literal, $message:literal, $fix:literal;)*) => {$(
+    ($($name:ident: $input:literal, at $needle:literal, no $item:ident;)*) => {$(
         #[test]
         fn $name() {
             let input: &str = $input;
             let checked = check(Entry::File, input);
             assert_eq!(
                 checked.diags,
-                [diag(Code::S020, at(input, $needle, 0), $needle, $message, $fix)]
+                [no_place_for($needle, NoteId::$item, at(input, $needle, 0))]
             );
             // The one error node holds the bad token, and no zero-width member or error
             // node stands in front of it.
@@ -25,6 +30,20 @@ macro_rules! bad_member {
             assert_snapshot(stringify!($name), input, &checked);
         }
     )*};
+}
+
+/// The error of `found`, which can't stand where an `item` goes.
+fn no_place_for(found: &str, item: NoteId, at: Range<usize>) -> Diag {
+    let quoted = NoteId::Quoted.with([found]);
+    diag(
+        S020 {
+            expected: item,
+            found: quoted.clone(),
+            fix: NoteId::RemoveOrWriteInItsPlace.with([quoted, item.into()]),
+        },
+        at,
+        found,
+    )
 }
 
 fn error_texts(checked: &Checked) -> Vec<String> {
@@ -38,23 +57,17 @@ fn error_texts(checked: &Checked) -> Vec<String> {
 
 bad_member! {
     a_plus_in_a_record_is_not_a_field:
-        "record Foo { + }\n", at "+",
-        "expected a field, found `+`", "Remove `+`, or write a field in its place.";
+        "record Foo { + }\n", at "+", no AField;
     a_plus_in_an_env_block_is_not_a_declaration:
-        "config { env { + } }\n", at "+",
-        "expected a type, found `+`", "Remove `+`, or write a type in its place.";
+        "config { env { + } }\n", at "+", no AType;
     a_plus_in_tokens_is_not_a_group:
-        "tokens { + }\n", at "+",
-        "expected a name, found `+`", "Remove `+`, or write a name in its place.";
+        "tokens { + }\n", at "+", no AName;
     a_plus_in_a_token_group_is_not_a_token:
-        "tokens { color { + } }\n", at "+",
-        "expected a name, found `+`", "Remove `+`, or write a name in its place.";
+        "tokens { color { + } }\n", at "+", no AName;
     a_plus_in_a_head_is_not_an_entry:
-        "page P() { head { + } }\n", at "+",
-        "expected a head entry, found `+`", "Remove `+`, or write a head entry in its place.";
+        "page P() { head { + } }\n", at "+", no AHeadEntry;
     a_plus_in_a_record_literal_is_not_a_field:
-        "function void f() { x = User { + } }\n", at "+",
-        "expected a name, found `+`", "Remove `+`, or write a name in its place.";
+        "function void f() { x = User { + } }\n", at "+", no AName;
 }
 
 /// An attribute must be followed by the member it's on, which is missing right behind it (docs/errors.md →
@@ -96,22 +109,25 @@ fn a_cookie_in_an_impl_or_a_store_is_one_error_and_the_function_below_parses() {
             "impl_with_a_cookie",
             &in_impl,
             diag(
-                Code::S020,
+                S020 {
+                    expected: NoteId::AFunction,
+                    found: NoteId::Quoted.with(["cookie"]),
+                    fix: NoteId::AddHere.with([NoteId::AFunction]),
+                },
                 at(&in_impl, "cookie", 0),
                 "cookie",
-                "expected a function, found `cookie`",
-                "Add a function here.",
             ),
         ),
         (
             "store_with_a_cookie",
             &in_store,
             diag(
-                Code::S118,
+                S118 {
+                    found: "cookie List<string> seen",
+                    fix: NoteId::MoveOutOfTheStore,
+                },
                 at(&in_store, cookie, 0),
                 cookie,
-                "a store holds values and functions, so `cookie List<string> seen` can't stand in it",
-                "Move it out of the store, to the top level of the file.",
             ),
         ),
     ] {
@@ -129,7 +145,7 @@ fn a_value_with_no_name_in_a_record_literal_is_one_error_and_the_line_below_is_w
         "a_value_with_no_name_in_a_record_literal",
         Entry::Body,
         input,
-        &[missing(input, "a name", "2", 0)],
+        &[missing(input, Arg::from(NoteId::AName), "2", 0)],
     );
     assert_eq!(error_texts(&checked), ["2"]);
 }
@@ -139,11 +155,12 @@ fn a_value_with_no_name_in_a_record_literal_is_one_error_and_the_line_below_is_w
 fn a_word_alone_in_a_store_is_one_error_with_the_stores_brace_or_without_it() {
     let word = |input: &str| {
         diag(
-            Code::S118,
+            S118 {
+                found: "head",
+                fix: NoteId::MoveToAStoreFunction,
+            },
             at(input, "head", 0),
             "head",
-            "a store holds values and functions, so `head` can't stand in it",
-            "Move it into a function of the store.",
         )
     };
     let closed = "store S {\n  mut number n = 0\n  head\n}\n";
@@ -160,11 +177,12 @@ fn a_word_alone_in_a_store_is_one_error_with_the_stores_brace_or_without_it() {
         open,
         &[
             diag(
-                Code::S021,
+                S021 {
+                    open: "{",
+                    close: NoteId::CloseBlock,
+                },
                 at(open, "{", 0),
                 "{",
-                "this `{` is never closed",
-                "Close it with `}` where its block ends.",
             ),
             word(open),
         ],
@@ -177,11 +195,12 @@ fn a_stray_brace_in_match_arms_is_one_error_and_no_empty_arm() {
     assert_eq!(
         checked.diags,
         [diag(
-            Code::S022,
+            S022 {
+                close: "}",
+                open: "{"
+            },
             0..1,
-            "}",
-            "this `}` closes nothing: no `{` is open here",
-            "Remove it, or add the `{` it was meant to close.",
+            "}"
         )]
     );
     assert_eq!(error_texts(&checked), ["}"]);
@@ -223,11 +242,13 @@ fn a_word_that_starts_with_function_in_an_interface_is_one_error_and_the_next_fu
         Entry::File,
         input,
         &[diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::AFunctionSignature,
+                found: NoteId::Quoted.with(["functionstring"]),
+                fix: NoteId::AddHere.with([NoteId::AFunctionSignature]),
+            },
             at(input, "functionstring", 0),
             "functionstring",
-            "expected a function signature, found `functionstring`",
-            "Add a function signature here.",
         )],
     );
     assert_eq!(error_texts(&checked), ["functionstring name()"]);

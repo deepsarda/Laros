@@ -2,20 +2,17 @@
 //! the line above, and a test of its variable" (Language specification → Expressions). It's one
 //! error, from the declaration to the end of its value, and what the condition decides still reads.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S056, S156, S176},
+};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error over the declaration `text` of `name`, which starts at `start`.
 pub(crate) fn no_declaration(start: usize, text: &str, name: &str) -> Diag {
-    diag(
-        Code::S176,
-        start..start + text.len(),
-        text,
-        "a condition can't declare a variable",
-        &format!("Declare `{name}` on the line above, and test it here."),
-    )
+    diag(S176 { name }, start..start + text.len(), text)
 }
 
 /// Each declaration, and the name it declares.
@@ -122,19 +119,20 @@ fn a_mistake_in_the_value_of_a_declaration_in_a_condition_is_found_inside_its_er
     let text = "let a = f(b ** 2)";
     let found = [
         diag(
-            Code::S156,
+            S156 {
+                word: "let",
+                fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("mut … a")]),
+            },
             at(input, "let", 0),
             "let",
-            "Laros has no `let`",
-            "Write a type, like mut … a.",
         ),
         no_declaration(at(input, text, 0).start, text, "a"),
         diag(
-            Code::S056,
+            S056 {
+                instead: "math.pow(b, 2)",
+            },
             at(input, "**", 0),
             "**",
-            "`**` is JavaScript's, and Laros has no exponent operator",
-            "Write math.pow(b, 2).",
         ),
     ];
     let name = "a_mistake_in_a_declaration_in_a_condition";

@@ -5,7 +5,10 @@
 //! line break after any other token continues the statement" (Language specification → Lexical
 //! structure → Statements and line breaks, rule 1).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S149},
+};
 use laros_syntax::{SyntaxKind, SyntaxNode};
 
 use crate::reads_as::{assert_goes_on, outline};
@@ -13,18 +16,20 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The error right behind `line`, which ends in a `.`.
 fn no_member(input: &str, line: &str) -> Diag {
-    nothing_behind(input, line, "a member name")
+    nothing_behind(input, line, Arg::from(NoteId::AMemberName))
 }
 
 /// The error right behind `line`, at whose end `what` is missing.
-fn nothing_behind(input: &str, line: &str, what: &str) -> Diag {
+fn nothing_behind(input: &str, line: &str, what: Arg) -> Diag {
     let end = at(input, &format!("{line}\n"), 0).end - 1;
     diag(
-        Code::S020,
+        S020 {
+            expected: what.clone(),
+            found: NoteId::ALineBreak,
+            fix: NoteId::AddHere.with([what]),
+        },
         end..end,
         "",
-        &format!("expected {what}, found a line break"),
-        &format!("Add {what} here."),
     )
 }
 
@@ -114,7 +119,7 @@ fn a_member_below_a_dot_at_a_lines_end_stays_in_its_store_record_and_literal() {
 
     // A union's member is a type, which a `.` goes on in too.
     let input = "union A = page.\nunion B = C | lib.\nrecord Below { string s }\n";
-    let no_type = |line| nothing_behind(input, line, "a type name");
+    let no_type = |line| nothing_behind(input, line, Arg::from(NoteId::ATypeName));
     let checked = assert_parse(
         "dots_above_declarations_after_a_unions_members",
         Entry::File,
@@ -169,28 +174,16 @@ fn a_name_below_a_dot_at_a_lines_end_is_the_member() {
 /// Neither line is broken off: the member is the name, and the word after it is its own mistake.
 #[test]
 fn a_word_of_another_language_after_the_member_below_a_dot_is_the_one_error() {
-    let refused = |input: &str, word: &str, fix: &str| {
-        diag(
-            Code::S149,
-            at(input, word, 0),
-            word,
-            &format!("Laros has no `{word}`"),
-            fix,
-        )
-    };
+    let refused =
+        |input: &str, word: &str, fix: Arg| diag(S149 { word, fix }, at(input, word, 0), word);
     let input = "x = a.\n  b as Foo\nx = a.\n  b and c\n";
     assert_parse(
         "words_after_a_member_below_its_dot",
         Entry::Body,
         input,
         &[
-            refused(
-                input,
-                "as",
-                "Remove `as Foo` where the value has that type. To test whether it does, use `is` \
-                 or `match`.",
-            ),
-            refused(input, "and", "Write `&&` instead.").safe("&&"),
+            refused(input, "as", NoteId::NoCast.with(["as Foo"])),
+            refused(input, "and", NoteId::WriteInstead.with(["&&"])).safe("&&"),
         ],
     );
 }

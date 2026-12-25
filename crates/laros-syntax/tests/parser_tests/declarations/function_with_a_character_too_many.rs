@@ -5,7 +5,10 @@
 //! character like a non-breaking space" may not (Lexical structure → Source text): it "is a compile
 //! error" of its own, and removing it makes the word whole, so that's the one error.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S038, S159},
+};
 
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
@@ -37,22 +40,24 @@ const TYPES: [&str; 5] = ["void", "string", "number?", "List<string>", "Todo"];
 /// The error at `word`, written for `function`. "It's a guess, so `laros fix` leaves it to you."
 fn misspelled(input: &str, word: &str) -> Diag {
     diag(
-        Code::S159,
+        S159 {
+            word,
+            fix: NoteId::DidYouMeanTheKeyword.with(["function"]),
+        },
         at(input, word, 0),
         word,
-        &format!("Laros has no `{word}`"),
-        "Did you mean `function`?",
     )
 }
 
 /// The error at the `nth` zero-width space of `input`.
 fn invisible(input: &str, nth: usize) -> Diag {
     diag(
-        Code::S038,
+        S038 {
+            code: "200B",
+            what: NoteId::InvisibleCharacter,
+        },
         at(input, "\u{200B}", nth),
         "\u{200B}",
-        "U+200B, an invisible character, can't stand in code",
-        "Remove it.",
     )
 }
 

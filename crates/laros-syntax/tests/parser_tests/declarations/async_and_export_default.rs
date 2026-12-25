@@ -3,7 +3,7 @@
 //! one error at the word, and the declaration after it is read whole. Neither word is a keyword,
 //! so anywhere else they're names (Language specification → Declarations → The order of parts).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S156};
 
 use super::lists_after_export::{EXPORT_WHERE_DECLARED, REMOVE_IT};
 use crate::reads_as::assert_reads_as;
@@ -12,13 +12,13 @@ use crate::{Diag, EXPORTS, Entry, assert_parse, at, diag};
 /// The error at the `nth` `async` of the input, before the function written `like`.
 fn no_async(input: &str, nth: usize, like: &str) -> Diag {
     diag(
-        Code::S156,
+        S156 {
+            word: "async",
+            fix: NoteId::WriteOneLike
+                .with([Arg::from(NoteId::TheFunctionWithoutIt), Arg::from(like)]),
+        },
         at(input, "async", nth),
         "async",
-        "Laros has no `async`",
-        &format!(
-            "Write the function without it: one that waits needs no word for it, like {like}."
-        ),
     )
 }
 
@@ -36,11 +36,12 @@ fn no_default(input: &str, nth: usize, like: &str) -> Diag {
 /// The same error, with `fix` as its whole advice.
 fn no_default_but(input: &str, nth: usize, fix: &str) -> Diag {
     diag(
-        Code::S156,
+        S156 {
+            word: "export default",
+            fix,
+        },
         at(input, "export default", nth),
         "export default",
-        "Laros has no `export default`",
-        fix,
     )
 }
 

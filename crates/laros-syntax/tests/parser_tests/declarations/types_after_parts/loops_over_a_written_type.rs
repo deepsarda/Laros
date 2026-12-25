@@ -2,7 +2,7 @@
 //! written wins over the list's name: `for (const { id }: Task of rows)` is `for (Task task of rows)`,
 //! and `task.id`" (Language specification → Statements → Statements of other languages).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S159};
 
 use crate::around::assert_none;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -13,13 +13,15 @@ fn taken_apart(start: usize, item: &str, word: &str, header: &str, field: &str) 
     let marked = format!("{word} ({item}");
     let end = start + item.len();
     diag(
-        Code::S159,
+        S159 {
+            word: format!("{word} ({item} of …)"),
+            fix: NoteId::ReadFieldsInTheBlock.with([
+                Arg::from(format!("{word} ({header}) {{ … }}")),
+                Arg::from(field),
+            ]),
+        },
         end - marked.len()..end,
         &marked,
-        &format!("Laros has no `{word} ({item} of …)`"),
-        &format!(
-            "Write `{word} ({header}) {{ … }}`, and read its fields in the block, like `{field}`."
-        ),
     )
 }
 

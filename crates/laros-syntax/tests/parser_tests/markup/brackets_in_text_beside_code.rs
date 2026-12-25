@@ -5,7 +5,10 @@
 
 use std::ops::Range;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Code, NoteId,
+    messages::{S148, S159},
+};
 use laros_syntax::{SyntaxKind, SyntaxNode};
 
 use super::braces_in_text::{bare, unmark};
@@ -139,13 +142,7 @@ fn the_tree_of_braces_in_text_below_and_after_a_match() {
 /// The error at the `}` right after `arm`.
 fn one_too_many(input: &str, arm: &str, nth: usize) -> Diag {
     let end = at(input, &format!("{arm} }}"), nth).end;
-    diag(
-        Code::S148,
-        end - 1..end,
-        "}",
-        "this `}` is one too many",
-        "Remove it.",
-    )
+    diag(S148 { close: "}" }, end - 1..end, "}")
 }
 
 /// "An extra one is skipped, and the text after it is read as if it weren't there" (Compiler → 10.
@@ -257,11 +254,13 @@ fn a_comma_and_a_colon_in_text_part_no_arguments_in_the_advice_for_a_block() {
         let input = format!("g({markup}) {{ save() }}\ny = 2\n");
         let written = format!("g({markup}) {{");
         let expected = diag(
-            Code::S159,
+            S159 {
+                word: "g(…) { … }",
+                fix: NoteId::PassTheBlockAsALambda
+                    .with([format!("g({markup}, () => {{ save() }})")]),
+            },
             0..written.len(),
             &written,
-            "Laros has no `g(…) { … }`",
-            &format!("Pass the block as a lambda: `g({markup}, () => {{ save() }})`."),
         );
         assert_eq!(check(Entry::Body, &input).diags, [expected], "{input:?}");
     }

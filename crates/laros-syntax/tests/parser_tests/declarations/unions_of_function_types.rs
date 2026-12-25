@@ -4,7 +4,10 @@
 //! result starts the next member, and joins no types. One in brackets is no member's, so it's
 //! TypeScript's and an error there as anywhere else.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S152, S153},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
@@ -125,14 +128,14 @@ fn a_function_with_several_members_after_it_leaves_each_of_them_whole() {
 /// to write there once `Value` is declared.
 fn joined(start: usize, whole: &str, right: &str) -> Diag {
     diag(
-        Code::S153,
+        S153 {
+            found: "string | number",
+            why: NoteId::PipesJoinTypesInUnions,
+            fix: NoteId::DeclareItLike
+                .with([Arg::from("union Value = string | number"), Arg::from(right)]),
+        },
         start..start + whole.len(),
         whole,
-        "`string | number` isn't a type: `|` joins types only where a `union` is declared",
-        &format!(
-            "Declare it at the file's top level, like `union Value = string | number`, and write \
-             `{right}` here."
-        ),
     )
 }
 
@@ -204,11 +207,12 @@ fn a_list_with_brackets_in_a_function_type_is_one_error_and_every_member_stays()
             "List<string>",
             |start| {
                 diag(
-                    Code::S152,
+                    S152 {
+                        found: "string[]",
+                        fix: NoteId::WriteType.with(["List<string>"]),
+                    },
                     start..start + "string[]".len(),
                     "string[]",
-                    "`string[]` is how TypeScript writes this type",
-                    "Write `List<string>`.",
                 )
             },
         ));

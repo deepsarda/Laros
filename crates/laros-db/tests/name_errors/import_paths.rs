@@ -2,32 +2,28 @@
 //! 2 and Where a file is found, and What a module shares). A path is "never empty", and names one
 //! file: a folder is none.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{F002, F003, F029, F032, F050, S156},
+};
 
 use crate::{Expected, assert_errors, assert_no_errors, error};
 
-const NAMES: &str =
-    "Write the path of a file, as in \"./card\", or a package's name, as in \"chart.js\".";
-
-fn empty(fix: &str) -> Expected {
-    error(Code::F050, "this import's path is empty", fix)
+fn empty(fix: NoteId) -> Expected {
+    error(F050 { fix })
 }
 
 fn no_file(path: &str, file: &str) -> Expected {
-    error(
-        Code::F002,
-        &format!("{path} names no file: there's no {file}"),
-        "Check the path.",
-    )
+    error(F002::Unknown { found: path, file })
 }
 
 /// [`no_file`], where `near` is the nearest file of the folder.
 fn nearest(path: &str, file: &str, near: &str) -> Expected {
-    error(
-        Code::F002,
-        &format!("{path} names no file: there's no {file}"),
-        &format!("Check the path. The folder holds {near}."),
-    )
+    error(F002::Near {
+        found: path,
+        file,
+        near,
+    })
 }
 
 /// Its names are declared all the same, as any failed import's are.
@@ -46,10 +42,10 @@ fn an_empty_path_is_the_imports_one_error() {
             ),
         )],
         &[
-            empty(NAMES),
-            empty(NAMES),
-            empty(NAMES),
-            empty("Write the path of a package's stylesheet, as in \"leaflet/dist/leaflet.css\"."),
+            empty(NoteId::WriteImportPath),
+            empty(NoteId::WriteImportPath),
+            empty(NoteId::WriteImportPath),
+            empty(NoteId::WriteStylesheetPath),
         ],
     );
 }
@@ -108,11 +104,11 @@ fn a_one_letter_path_in_the_other_letter_case_names_its_file() {
             ),
             ("B.lr", "function void f() { }\n"),
         ],
-        &[error(
-            Code::F003,
-            "./b names the file B.lr in another letter case",
-            "Write \"./B\". laros fix writes it.",
-        )
+        &[error(F003 {
+            found: "./b",
+            file: "B.lr",
+            right: "./B",
+        })
         .rewritten_as("\"./B\"")],
     );
 }
@@ -205,11 +201,11 @@ fn a_path_near_the_files_own_name_offers_only_another_file() {
             ("index.lr", "import { f } from «\"./todso\"»\n"),
             ("todos.lr", "function void f() { }\n"),
         ],
-        &[error(
-            Code::F002,
-            "./todso names no file: there's no todso.lr",
-            "Check the path. The folder holds todos.lr.",
-        )],
+        &[error(F002::Near {
+            found: "./todso",
+            file: "todso.lr",
+            near: "todos.lr",
+        })],
     );
 }
 
@@ -217,12 +213,12 @@ fn a_path_near_the_files_own_name_offers_only_another_file() {
 /// functions are called through `db`.
 #[test]
 fn a_database_files_own_names_say_how_they_are_reached() {
-    let private = |name: &str, fix: &str| {
-        error(
-            Code::F029,
-            &format!("{name} is private to db/todos.lr, so other files can't import it"),
+    let private = |name: &str, fix: Arg| {
+        error(F029 {
+            name,
+            file: "db/todos.lr",
             fix,
-        )
+        })
     };
     assert_errors(
         &[
@@ -243,11 +239,17 @@ fn a_database_files_own_names_say_how_they_are_reached() {
         &[
             private(
                 "conn",
-                "Move it to a file that shares it, or import what the file shares: Secret.",
+                NoteId::OrImportShared.with([
+                    Arg::from(NoteId::MoveToSharedFile),
+                    NoteId::NamesAfterColon.with(["Secret"]),
+                ]),
             ),
             private(
                 "all",
-                "Call it from server code as db.todos.all, or import what the file shares: Secret.",
+                NoteId::OrImportShared.with([
+                    NoteId::CallThroughDb.with(["todos", "all"]),
+                    NoteId::NamesAfterColon.with(["Secret"]),
+                ]),
             ),
         ],
     );
@@ -269,16 +271,19 @@ fn a_private_name_after_the_word_type_is_still_private() {
             ),
         ],
         &[
-            error(
-                Code::F029,
-                "conn is private to db/todos.lr, so other files can't import it",
-                "Move it to a file that shares it, or import what the file shares: Todo.",
-            ),
-            error(
-                Code::S156,
-                "Laros has no `type`",
-                "Write the name alone, like { conn }.",
-            ),
+            error(F029 {
+                name: "conn",
+                file: "db/todos.lr",
+                fix: NoteId::OrImportShared.with([
+                    Arg::from(NoteId::MoveToSharedFile),
+                    NoteId::NamesAfterColon.with(["Todo"]),
+                ]),
+            }),
+            error(S156 {
+                word: "type",
+                fix: NoteId::WriteOneLike
+                    .with([Arg::from(NoteId::TheNameAlone), Arg::from("{ conn }")]),
+            }),
         ],
     );
 }
@@ -294,10 +299,10 @@ fn a_one_name_import_of_a_laros_file_is_an_error_at_the_name() {
                 "import «A» from \"./b\"\nfunction void f(A a) { log.info(a) }\n",
             ),
         ],
-        &[error(
-            Code::F032,
-            "lib/b.lr is a Laros file, which has no default export, so A can't be imported from it",
-            "Import its declarations by name: import { … } from \"./b\".",
-        )],
+        &[error(F032 {
+            name: "A",
+            file: "lib/b.lr",
+            path: "./b",
+        })],
     );
 }

@@ -1,7 +1,10 @@
 //! An attribute of a start tag: `name="text"`, `name=@{expr}`, a bare `name`, and a value written
 //! any other way, which is refused as one (Language specification → Markup → Attributes).
 
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{
+    NoteId,
+    messages::{S047, S120},
+};
 
 use crate::SyntaxKind;
 use crate::lexer::{CommentEnd, Mode, quoted_word_end, range_usize, refused_comment_end};
@@ -140,7 +143,7 @@ fn parse_quoted_value(p: &mut Parser<'_>, attribute: &str) -> AttrEnd {
             }
             ValuePart::CutAtLine => {
                 if !hole_broke_off {
-                    p.error_at(Code::S047, open_range, []);
+                    p.error_at(S047 {}, open_range);
                 }
                 p.note_broken_string(open_range);
                 break AttrEnd::CutAtLine;
@@ -202,12 +205,12 @@ fn parse_refused_value(p: &mut Parser<'_>, tag: &str, name: &str) -> AttrEnd {
 
     let range = range_usize(start, value.end);
     let right = written_right(p, tag, name, &value);
-    let args = [Arg::Text(right.text.into())];
+    let message = S120 { right: right.text };
     p.cover(range);
     match right.edit {
-        Some(edit) if edit.is_safe => p.error_with_fix(Code::S120, range, args, edit.value),
-        Some(edit) => p.error_with_unsafe_fix(Code::S120, range, args, range, edit.value),
-        None => p.error_at(Code::S120, range, args),
+        Some(edit) if edit.is_safe => p.error_with_fix(message, range, edit.value),
+        Some(edit) => p.error_with_unsafe_fix(message, range, range, edit.value),
+        None => p.error_at(message, range),
     }
     if let Some(rest_end) = rest_end {
         p.bump_text_to(SyntaxKind::ATTR_TEXT, rest_end);

@@ -5,8 +5,8 @@
 use super::{assert_files, assert_files_at};
 
 /// The error at the first word of a file that isn't a `config` block.
-const NO_BLOCK: &str = "\n! S190 settings in `app.config.lr` stand in one `config { … }` block\n\
-                        ! Write them like `config { target: Node() }`.\n";
+const NO_BLOCK: &str = "\n! S190  fix: Write them like `config { target: Node() }`., \
+                        what: settings in `app.config.lr`, word: config\n";
 
 /// Asserts that each of `files` has that one error.
 #[track_caller]
@@ -123,20 +123,17 @@ fn a_comment_of_another_language_is_an_error_of_its_own_only_beside_a_right_bloc
 == Next.js
 /** @type {import('next').NextConfig} */
 «const» nextConfig = { reactStrictMode: true }
-! S190 settings in `app.config.lr` stand in one `config { … }` block
-! Write them like `config { target: Node() }`.
+! S190  fix: Write them like `config { target: Node() }`., what: settings in `app.config.lr`, word: config
 
 == above a block that is right
 «// The shop's settings»
 config { publicUrl: "https://todos.example" }
-! S003 `//` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike
-! Put the text between <!-- and -->. `laros fix` does this. [writes <!-- The shop's settings -->]
+! S003  fix: Put the text between <!-- and -->. `laros fix` does this., sign: // [writes <!-- The shop's settings -->]
 
 == a `#` below a block that is right
 config { publicUrl: "https://todos.example" }
 # «more» settings to come
-! S190 settings in `app.config.lr` stand in one `config { … }` block
-! Write them like `config { target: Node() }`.
+! S190  fix: Write them like `config { target: Node() }`., what: settings in `app.config.lr`, word: config
 "##,
     );
 }
@@ -226,23 +223,19 @@ config {
   publicUrl: host
   navigation { «keptPage»: 5 }
 }
-! S190 settings in `app.config.lr` stand in one `config { … }` block
-! Write them like `config { target: Node() }`.
-! G001 `navigation` has no setting `keptPage`
-! Did you mean `keptPages`? [writes keptPages]
+! S190  fix: Write them like `config { target: Node() }`., what: settings in `app.config.lr`, word: config
+! G001.near  block: navigation, name: keptPage, near: keptPages [writes keptPages]
 
 == Laros's own declarations, of which the first is told
 «string» host = "https://todos.example"
 function string address() { return host }
 config { publicUrl: "https://todos.example" }
-! S190 settings in `app.config.lr` stand in one `config { … }` block
-! Write them like `config { target: Node() }`.
+! S190  fix: Write them like `config { target: Node() }`., what: settings in `app.config.lr`, word: config
 
 == a second block
 config { publicUrl: "https://todos.example" }
 «config» { navigation { keptPages: 5 } }
-! S190 settings in `app.config.lr` stand in one `config { … }` block
-! Put its settings in the first one.
+! S190  fix: Put its settings in the first one., what: settings in `app.config.lr`, word: config
 "##,
     );
 }
@@ -283,14 +276,10 @@ config {
   «port»: 3000,
   «plugins»: [],
 }
-! G003 `target` takes `Node(…)`, `Vercel(…)`, `Static` or `Custom(…)`
-! Write it like `target: Vercel(plan: Hobby)`.
-! G001 `config` has no setting `siteUrl`
-! In Laros it's `publicUrl`, like `publicUrl: "https://todos.example"`.
-! G002 `port` belongs in `Node`
-! Write it like `target: Node(port: 3000)`.
-! G002 `plugins` belongs in `vite`
-! Write it like `vite { plugins: [tailwindcss()] }`.
+! G003  example: target: Vercel(plan: Hobby), name: target, takes: `Node(…)`, `Vercel(…)`, `Static` or `Custom(…)`
+! G001.other-tools-name  block: config, example: publicUrl: "https://todos.example", name: siteUrl, ours: publicUrl
+! G002  example: target: Node(port: 3000), home: `Node`, name: port
+! G002  example: vite { plugins: [tailwindcss()] }, home: `vite`, name: plugins
 
 == a colon before every block, `env` too
 config {
@@ -300,12 +289,9 @@ config {
   db: «{ packages: ["postgres"] }»
   locales: «{ default: "hi" }»
 }
-! G003 `env` takes a block, with no `:`
-! Write it like `env { string databaseUrl }`. [writes  over 14..15]
-! G003 `db` takes a block, with no `:`
-! Write it like `db { packages: ["drizzle-orm"] }`. [writes  over 49..50]
-! G003 `locales` takes a block, with no `:`
-! Write it like `locales { default: "en" }`. [writes  over 87..88]
+! G003  example: env { string databaseUrl }, name: env, takes: a block, with no `:` [writes  over 14..15]
+! G003  example: db { packages: ["drizzle-orm"] }, name: db, takes: a block, with no `:` [writes  over 49..50]
+! G003  example: locales { default: "en" }, name: locales, takes: a block, with no `:` [writes  over 87..88]
 
 == names nearly right, and what other tools call them
 config {
@@ -314,14 +300,10 @@ config {
   «redirect» { "/old": "/new" }
   «publicurl»: "https://todos.example"
 }
-! G001 `config` has no setting `enviroment`
-! In Laros it's `env`, like `env { string databaseUrl }`.
-! G001 `config` has no setting `database`
-! In Laros it's `db`, like `db { packages: ["drizzle-orm"] }`.
-! G001 `config` has no setting `redirect`
-! In Laros it's `redirects`, like `redirects { "/old-blog/[slug]": "/blog/[slug]" }`.
-! G001 `config` has no setting `publicurl`
-! Did you mean `publicUrl`? [writes publicUrl]
+! G001.other-tools-name  block: config, example: env { string databaseUrl }, name: enviroment, ours: env
+! G001.other-tools-name  block: config, example: db { packages: ["drizzle-orm"] }, name: database, ours: db
+! G001.other-tools-name  block: config, example: redirects { "/old-blog/[slug]": "/blog/[slug]" }, name: redirect, ours: redirects
+! G001.near  block: config, name: publicurl, near: publicUrl [writes publicUrl]
 
 == keys written into the file
 config {
@@ -330,29 +312,23 @@ config {
     stripe: Destination { url: "https://api.stripe.com", credentials: Bearer(«"sk_live_1"») }
   }
 }
-! G003 `passphrases` takes a list of `@masked string` variables from `env`
-! Write it like `cookies { passphrases: [env.cookiePassphrase] }`.
-! G003 `Bearer` takes a `@masked string` variable from `env`
-! Write it like `destinations { rates: Destination { url: "https://api.rates.example", credentials: Bearer(env.ratesKey) } }`.
+! G003  example: cookies { passphrases: [env.cookiePassphrase] }, name: passphrases, takes: a list of `@masked string` variables from `env`
+! G003  example: destinations { rates: Destination { url: "https://api.rates.example", credentials: Bearer(env.ratesKey) } }, name: Bearer, takes: a `@masked string` variable from `env`
 
 == variables read as in Node
 config {
   publicUrl: «process.env.PUBLIC_URL»
   target: Node(port: «process.env.PORT»)
 }
-! G003 `publicUrl` takes an `https://` address with no path
-! Write it like `publicUrl: "https://todos.example"`.
-! G003 `port` takes a whole number from 1 to 65535
-! Write it like `target: Node(port: 3000)`.
+! G003  example: publicUrl: "https://todos.example", name: publicUrl, takes: an `https://` address with no path
+! G003  example: target: Node(port: 3000), name: port, takes: a whole number from 1 to 65535
 
 == nothing closes a block, and nothing the file
 config «{»
   navigation «{»
     keptPages: 5
-! S021 this `{` is never closed
-! Close it with `}`.
-! S021 this `{` is never closed
-! Close it with `}`.
+! S021  close: `}`, open: {
+! S021  close: `}`, open: {
 "##,
     );
 }
@@ -360,8 +336,8 @@ config «{»
 /// The one other file that holds one block, its design tokens. Themes may stand beside it.
 #[test]
 fn the_tokens_file_of_another_tool_is_one_error_too() {
-    let not_tokens = "! S190 design tokens in `tokens.lr` stand in one `tokens { … }` block\n\
-                      ! Write them like `tokens { color { brand: \"#0a7\" } }`.\n";
+    let not_tokens = "! S190  fix: Write them like `tokens { color { brand: \"#0a7\" } }`., \
+                      what: design tokens in `tokens.lr`, word: tokens\n";
     let files = r##"
 == the groups with no block
 «color» { brand: "#0a7" }
@@ -398,14 +374,12 @@ space { small: 4px }
 == a second block
 tokens { color { brand: "#0a7" } }
 «tokens» { space { small: 4px } }
-! S190 design tokens in `tokens.lr` stand in one `tokens { … }` block
-! Put its tokens in the first one.
+! S190  fix: Put its tokens in the first one., what: design tokens in `tokens.lr`, word: tokens
 
 == a constant of Laros beside the block
 string «brand» = "#0a7"
 tokens { color { brand: "#0a7" } }
-! F057 `tokens.lr` only holds your tokens and themes
-! Move `brand` to another file, for example `lib/words.lr`, and import it where you need it.
+! F057.in-the-tokens-file  name: brand
 
 == what may stand beside it
 <!-- Asha's shop -->

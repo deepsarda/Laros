@@ -2,6 +2,7 @@
 //! line is wrong. Its error says what was expected, and stands right behind the token before it
 //! (docs/errors.md → What an error looks like). Each is one error, and whatever is written stays.
 
+use laros_diagnostics::{Arg, NoteId};
 use laros_syntax::SyntaxKind;
 
 use super::{missing, missing_at_the_end, missing_before};
@@ -28,7 +29,7 @@ fn an_arm_with_no_pattern_is_one_error_at_its_arrow_and_keeps_its_value() {
             "<p>@match (a) { => \"b\" }</p>\n",
         ),
     ] {
-        let expected = [missing(input, "a pattern", "=>", 0)];
+        let expected = [missing(input, Arg::from(NoteId::APattern), "=>", 0)];
         let checked = assert_parse(name, entry, input, &expected);
         let arms = input.matches("=>").count();
         assert_eq!(checked.count(SyntaxKind::MATCH_ARM), arms, "{input:?}");

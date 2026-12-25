@@ -4,7 +4,10 @@
 //! names a field and not a value, is reported as ever. A component's props are in
 //! `components_written_as_in_react.rs`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S108, S156},
+};
 
 use crate::{Expected, assert_declares, assert_errors, assert_undeclared, error, unknown};
 
@@ -18,17 +21,14 @@ fn apart(written: &str) -> Expected {
     } else {
         written
     };
-    error(
-        Code::S108,
-        &format!("`{quoted}` can't stand in for a parameter, which is a type and a name"),
-        if written.starts_with('{') {
-            "Write a type and a name, like `Point point`, and read its fields in the body, like \
-             `point.x`."
+    error(S108 {
+        found: quoted,
+        fix: if written.starts_with('{') {
+            Arg::from(NoteId::ReadFieldsInTheBody)
         } else {
-            "Write a type and a name, like `List<string> items`, and read its items in the body, \
-             like `items[0]`."
+            Arg::from(NoteId::ReadItemsInTheBody)
         },
-    )
+    })
 }
 
 /// Each place of a parameter, with `§` for it and `¤` where its names are read.
@@ -175,8 +175,8 @@ fn a_name_in_a_parameters_parts_with_an_uppercase_letter_is_part_of_the_one_erro
     )]);
 }
 
-fn has_no(word: &str, fix: &str) -> Expected {
-    error(Code::S156, &format!("Laros has no `{word}`"), fix)
+fn has_no(word: &str, fix: impl Into<Arg>) -> Expected {
+    error(S156 { word, fix })
 }
 
 #[test]
@@ -195,14 +195,10 @@ fn the_names_of_a_constants_parts_are_declared_and_no_others() {
         assert_errors(
             &[(LR, &source)],
             &[
+                has_no(word, NoteId::NameTheRecordFirst),
                 has_no(
                     word,
-                    "Give the value a type and a name first, and read its fields from it, like \
-                     `todo.id`.",
-                ),
-                has_no(
-                    word,
-                    "Read each item on its own, like `string? one = t[0]`.",
+                    NoteId::ReadEachItemOnItsOwn.with(["string? one = t[0]"]),
                 ),
                 unknown("title", None),
                 unknown("wrong1", None),

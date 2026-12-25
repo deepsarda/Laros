@@ -4,7 +4,7 @@
 //! `derived stripe.Charge c = f()` does: `Plan.Pro` and `derived` are no type and name of a third
 //! declaration.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S065};
 
 use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
@@ -126,11 +126,12 @@ fn an_equals_sign_above_a_whole_declaration_is_one_error_and_both_stay() {
 
 fn missing_value(end: usize) -> Diag {
     diag(
-        Code::S065,
+        S065 {
+            sign: "=",
+            what: NoteId::MissingValue,
+        },
         end..end,
         "",
-        "a value is missing after `=`",
-        "Write the value, or remove the `=`.",
     )
 }
 

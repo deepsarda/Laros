@@ -1,7 +1,7 @@
 //! Attributes: `@name` or `@name(arguments)`, before a declaration or a member of one.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::{NoteId, messages::S116};
 
 use crate::SyntaxKind;
 use crate::parser::ahead::{Ahead, code_at};
@@ -103,7 +103,12 @@ fn refuse_markup_keyword(p: &mut Parser<'_>) {
     p.bump(); // `@`
     p.bump(); // the keyword
     if let Some(range) = p.span_since(from) {
-        p.error_at(Code::S116, range, [p.quote(range)]);
+        p.error_at(
+            S116 {
+                attribute: p.quote(range),
+            },
+            range,
+        );
     }
     if p.at(SyntaxKind::L_PAREN) && !p.current_break_before() {
         p.skip_construct();

@@ -6,7 +6,9 @@
 use laros_base::{BadUtf8, TextRange, TextSize};
 use laros_db::{DbLocate, LarosDb, front_end_diagnostics, placed_diagnostics};
 use laros_diagnostics::{
-    Anchor, CommandKind, JsonRange, MessageLine, PlacedDiagnostic, ShownCode, Source,
+    Anchor, CommandKind, JsonRange, Message, MessageLine, NoSource, NoteId, PlacedDiagnostic,
+    ShownCode, Source,
+    messages::{F007, F009, F020, F036, S001, S004, S021},
     render_terminal,
 };
 
@@ -22,6 +24,19 @@ type Printed = (
     String,
     u32,
 );
+
+/// An error that says `message`, alone on its line.
+fn error(message: impl Into<Message>, file: &str, place: Option<(u32, u32, u32, u32)>) -> Printed {
+    let message = message.into();
+    (
+        message.code().as_str(),
+        Some(file.to_owned()),
+        place,
+        message.text(&NoSource),
+        message.help(&NoSource),
+        0,
+    )
+}
 
 fn printed(placed: &[PlacedDiagnostic]) -> Vec<Printed> {
     placed
@@ -86,66 +101,45 @@ fn placed_diagnostics_are_printed_by_file_then_whole_file_then_line_and_column()
     assert_eq!(
         front_end_diagnostics(&db, a.laros(&db).expect("a Laros file"))
             .iter()
-            .map(|d| d.code.as_str())
+            .map(|d| d.code().as_str())
             .collect::<Vec<_>>(),
         ["F007", "F009", "F007"]
     );
     assert_eq!(
         front_end_diagnostics(&db, page.laros(&db).expect("a Laros file"))
             .iter()
-            .map(|d| d.code.as_str())
+            .map(|d| d.code().as_str())
             .collect::<Vec<_>>(),
         ["F020", "F007"]
     );
-    let lib = Some(String::from("lib/a.lr"));
-    let routes = Some(String::from("routes/b/Page.lr"));
-    let unknown = |name: &str| {
-        (
-            format!("`{name}` isn't declared"),
-            String::from("Check the spelling, or declare or import it."),
-        )
-    };
-    let (nope, nope_fix) = unknown("nope");
-    let (zip, zip_fix) = unknown("zip");
-    let (xyzzy, xyzzy_fix) = unknown("xyzzy");
+    let (lib, routes) = ("lib/a.lr", "routes/b/Page.lr");
+    let unknown =
+        |name: &str, file, src| error(F007::Unknown { name }, file, place(src, name, name));
     assert_eq!(
         printed(&placed_diagnostics(&db, CommandKind::Check)),
         vec![
-            (
-                "F009",
-                lib.clone(),
-                place(A_SRC, "a = b", "b"),
-                String::from("the default of `a` reads `b`, a parameter written after it"),
-                String::from("Move `b` before `a`, or work the value out in the body."),
-                0,
+            error(
+                F009 {
+                    name: "a",
+                    later: "b",
+                    what: NoteId::AParameter,
+                    r#where: NoteId::TheBody
+                },
+                lib,
+                place(A_SRC, "a = b", "b")
             ),
-            (
-                "F007",
-                lib.clone(),
-                place(A_SRC, "nope", "nope"),
-                nope,
-                nope_fix,
-                0
-            ),
-            ("F007", lib, place(A_SRC, "zip", "zip"), zip, zip_fix, 0),
-            (
-                "F020",
-                routes.clone(),
-                None,
-                String::from(
-                    "routes/b/Page.lr is named like page.lr in another letter case, so it isn't the page of /b"
-                ),
-                String::from("Rename it to page.lr. laros fix renames it."),
-                0,
-            ),
-            (
-                "F007",
+            unknown("nope", lib, A_SRC),
+            unknown("zip", lib, A_SRC),
+            error(
+                F020 {
+                    found: "routes/b/Page.lr",
+                    right: "page.lr",
+                    kind: NoteId::PageOf.with(["/b"])
+                },
                 routes,
-                place(PAGE_SRC, "xyzzy", "xyzzy"),
-                xyzzy,
-                xyzzy_fix,
-                0
+                None
             ),
+            unknown("xyzzy", routes, PAGE_SRC),
         ]
     );
 }
@@ -240,15 +234,13 @@ fn a_dotted_types_unknown_first_part_is_printed_as_no_module_with_the_nearest_im
     let placed = placed_diagnostics(&db, CommandKind::Check);
     assert_eq!(
         printed(&placed),
-        vec![(
-            "F036",
-            Some(String::from("lib/pay.lr")),
-            Some((2, 19, 2, 24)),
-            String::from("no module named Strpe is imported"),
-            String::from(
-                "Check the spelling, or import it: import * as Strpe from \"…\". Did you mean Stripe?"
-            ),
-            0,
+        vec![error(
+            F036::Near {
+                name: "Strpe",
+                near: "Stripe"
+            },
+            "lib/pay.lr",
+            Some((2, 19, 2, 24))
         )]
     );
     assert_eq!(
@@ -283,15 +275,13 @@ fn a_dotted_types_unknown_first_part_is_placed_at_its_name_alone_past_trivia() {
     );
     db.set_file(fp("lib/pay.lr"), src);
     let strpe = |line, column| {
-        (
-            "F036",
-            Some(String::from("lib/pay.lr")),
+        error(
+            F036::Near {
+                name: "Strpe",
+                near: "Stripe",
+            },
+            "lib/pay.lr",
             Some((line, column, line, column + 5)),
-            String::from("no module named Strpe is imported"),
-            String::from(
-                "Check the spelling, or import it: import * as Strpe from \"…\". Did you mean Stripe?",
-            ),
-            0,
         )
     };
     assert_eq!(
@@ -300,13 +290,10 @@ fn a_dotted_types_unknown_first_part_is_placed_at_its_name_alone_past_trivia() {
             strpe(2, 31),
             strpe(3, 17),
             strpe(5, 3),
-            (
-                "F036",
-                Some(String::from("lib/pay.lr")),
-                Some((8, 17, 8, 19)),
-                String::from("no module named gx is imported"),
-                String::from("Check the spelling, or import it: import * as gx from \"…\"."),
-                0,
+            error(
+                F036::Unknown { name: "gx" },
+                "lib/pay.lr",
+                Some((8, 17, 8, 19))
             ),
         ]
     );
@@ -329,27 +316,27 @@ fn errors_of_inputs_that_once_panicked_are_placed_and_printed() {
         let placed = placed_diagnostics(&db, CommandKind::Check);
         (printed(&placed), render_terminal(&placed))
     };
-    let file = Some(String::from("lib/broken.component.lr"));
+    let file = "lib/broken.component.lr";
 
     let (placed, rendered) = place_one("function void f() {\n  @deprecated(\"x\"\n");
     assert_eq!(
         placed,
         vec![
-            (
-                "S021",
-                file.clone(),
-                Some((1, 19, 1, 20)),
-                String::from("this `{` is never closed"),
-                String::from("Close it with `}` where its block ends."),
-                0,
+            error(
+                S021 {
+                    open: "{",
+                    close: NoteId::CloseBlock
+                },
+                file,
+                Some((1, 19, 1, 20))
             ),
-            (
-                "S021",
-                file.clone(),
-                Some((2, 14, 2, 15)),
-                String::from("this `(` is never closed"),
-                String::from("Close it with `)`."),
-                0,
+            error(
+                S021 {
+                    open: "(",
+                    close: NoteId::Quoted.with([")"])
+                },
+                file,
+                Some((2, 14, 2, 15))
             ),
         ]
     );
@@ -370,19 +357,7 @@ fn errors_of_inputs_that_once_panicked_are_placed_and_printed() {
     );
 
     let (placed, _) = place_one("component C() {\n  @a <!-- note\n");
-    assert_eq!(
-        placed,
-        vec![(
-            "S004",
-            file.clone(),
-            Some((2, 6, 2, 10)),
-            String::from("this <!-- is never closed, so the comment runs to the end of the file"),
-            String::from(
-                "Close it with -->. A <!-- inside a comment opens another one, which needs its own -->."
-            ),
-            0,
-        )]
-    );
+    assert_eq!(placed, vec![error(S004 {}, file, Some((2, 6, 2, 10)))]);
 
     // `é` is one character: the tag starts at column 3, and its name ends at 7. The wording of a
     // name's error in markup is still being settled, so only the code and the place are pinned;
@@ -393,7 +368,7 @@ fn errors_of_inputs_that_once_panicked_are_placed_and_printed() {
             .iter()
             .map(|p| (p.0, p.1.clone(), p.2))
             .collect::<Vec<_>>(),
-        [("S082", file, Some((2, 3, 2, 7)))]
+        [("S082", Some(file.to_owned()), Some((2, 3, 2, 7)))]
     );
 }
 
@@ -423,17 +398,13 @@ fn a_file_with_a_character_cut_short_reads_it_as_one_replacement_with_one_error(
     );
     assert_eq!(
         printed(&placed_diagnostics(&db, CommandKind::Check)),
-        vec![(
-            "S001",
-            Some(String::from("lib/bytes.lr")),
-            None,
-            String::from(
-                "this file isn't valid UTF-8: byte 0xF0 at line 2 isn't part of any character"
-            ),
-            String::from(
-                "Save the file as UTF-8. Until then, each broken byte sequence reads as U+FFFD."
-            ),
-            0,
+        vec![error(
+            S001 {
+                byte: "0xF0",
+                line: 2
+            },
+            "lib/bytes.lr",
+            None
         )]
     );
 

@@ -3,19 +3,13 @@
 //! specification → Lexical structure → Operators and punctuation), so each word is an error of its
 //! own, which shows where no other stands before it on its line, and the rest reads as it was meant.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::{S086, S149};
 
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// What `word`, at its `nth` place in `input`, is reported as.
 fn refused(input: &str, word: &str, nth: usize, fix: &str) -> Diag {
-    diag(
-        Code::S149,
-        at(input, word, nth),
-        word,
-        &format!("Laros has no `{word}`"),
-        fix,
-    )
+    diag(S149 { word, fix }, at(input, word, nth), word)
 }
 
 /// The word written as Laros's operator `op`.
@@ -80,11 +74,14 @@ fn and_as_a_word_beside_a_nullish_operator_is_the_error_before_the_missing_paren
     );
     let mended = input.replace("and", "&&");
     let mixed = diag(
-        Code::S086,
+        S086 {
+            sign: "&&",
+            code: "a && b ?? c",
+            left: "(a && b) ?? c",
+            right: "a && (b ?? c)",
+        },
         at(&mended, "&&", 0),
         "&&",
-        "`??` and `&&` can't be mixed without parentheses: a && b ?? c could mean two things",
-        "Write (a && b) ?? c, or a && (b ?? c).",
     );
     assert_eq!(check(Entry::Body, &mended).diags, [mixed]);
 }

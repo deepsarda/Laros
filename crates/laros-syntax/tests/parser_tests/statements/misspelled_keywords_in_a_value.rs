@@ -6,7 +6,7 @@
 //! The last tests are the other way round: a name of yours that's near a keyword, called as any
 //! function is, has no error.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S159};
 
 use super::misspelled_keywords::{Misspelled, assert_one_error_each, misspelled};
 use crate::around::{assert_none, differs};
@@ -42,11 +42,12 @@ const IN_AN_ARM: (Entry, &str) = (Entry::Body, "match (z) {\n  1 => ¶\n  _ => 2
 /// written".
 fn no_switch(start: usize, word: &str) -> Diag {
     diag(
-        Code::S159,
+        S159 {
+            word,
+            fix: NoteId::WriteInstead.with(["match (a) { … }"]),
+        },
         start..start + word.len(),
         word,
-        &format!("Laros has no `{word}`"),
-        "Write `match (a) { … }` instead.",
     )
 }
 

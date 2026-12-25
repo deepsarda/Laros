@@ -2,7 +2,10 @@
 //! `import type A`. Laros imports a type by its name alone, so the word is one error, and each
 //! name after it counts as imported. Every other name of the file is looked up as ever.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{F028, S156},
+};
 
 use crate::{Expected, assert_errors, assert_no_errors, error, no_type, unknown};
 
@@ -17,20 +20,24 @@ const TYPES: (&str, &str) = (
 
 /// The word `type` before `name` in the braces.
 fn type_before(name: &str) -> Expected {
-    error(
-        Code::S156,
-        "Laros has no `type`",
-        &format!("Write the name alone, like {{ {name} }}."),
-    )
+    error(S156 {
+        word: "type",
+        fix: NoteId::WriteOneLike.with([
+            Arg::from(NoteId::TheNameAlone),
+            Arg::from(format!("{{ {name} }}")),
+        ]),
+    })
 }
 
 /// The words `import type`, where `import {names}` is meant.
 fn import_type(names: &str) -> Expected {
-    error(
-        Code::S156,
-        "Laros has no `import type`",
-        &format!("Write `import` alone, like import {names} from \"…\"."),
-    )
+    error(S156 {
+        word: "import type",
+        fix: NoteId::WriteOneLike.with([
+            Arg::from(NoteId::ImportAlone),
+            Arg::from(format!("import {names} from \"…\"")),
+        ]),
+    })
 }
 
 #[test]
@@ -125,13 +132,6 @@ fn every_name_after_import_type_counts_as_imported_and_no_other_does() {
 /// The word is the mistake of how the import is written, and what it names is checked as ever.
 #[test]
 fn a_misspelled_name_after_type_is_still_no_export() {
-    let no_export = |name: &str, fix: &str| {
-        error(
-            Code::F028,
-            &format!("lib/b.lr declares no {name}"),
-            &format!("It shares A, B and C.{fix}"),
-        )
-    };
     assert_errors(
         &[
             TYPES,
@@ -146,8 +146,16 @@ fn a_misspelled_name_after_type_is_still_no_export() {
         ],
         &[
             import_type("{ Zed }"),
-            no_export("Zed", ""),
-            no_export("Zoo", ""),
+            error(F028::OtherNames {
+                name: "Zed",
+                file: "lib/b.lr",
+                names: NoteId::BareNames.with(["A", "B", "C"]),
+            }),
+            error(F028::OtherNames {
+                name: "Zoo",
+                file: "lib/b.lr",
+                names: NoteId::BareNames.with(["A", "B", "C"]),
+            }),
             type_before("Zoo"),
         ],
     );

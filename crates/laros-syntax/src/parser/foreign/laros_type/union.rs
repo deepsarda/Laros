@@ -2,8 +2,6 @@
 
 use std::collections::BTreeSet;
 
-use laros_diagnostics::Code;
-
 use crate::lexer::range_usize;
 use crate::name_case::in_upper_camel_case;
 use crate::parser::foreign::examples::union_example;
@@ -78,7 +76,7 @@ impl Writer<'_> {
         };
         let end = self.tokens[self.read - 1].end;
         self.declare(Declared {
-            code: Code::S153,
+            is_record: false,
             written: range_usize(start, end),
             example: union_example(NAME, &cases.unwrap_or_default()),
             values: type_of_values(&distinct),

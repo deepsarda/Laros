@@ -14,8 +14,8 @@ mod types;
 
 use super::WordRow;
 
-const LACKS: &str = "Laros doesn't have `{0}`";
-const NOT_NEEDED: &str = "You don't need `{0}` in Laros";
+const LACKS: &str = "Laros doesn't have `«word»`";
+const NOT_NEEDED: &str = "You don't need `«word»` in Laros";
 const COUNT: &str =
     "To count, use `List.range`, for example: `List.range(0, 10)`. That gives you 0 to 9.";
 const ITEMS: &str = "To turn a set into a list, ask it for its `items`, for example: `tags.items`.";
@@ -27,7 +27,8 @@ const FIELDS: &str = "For a record, write out the fields you need, for example: 
 const KEYS: &str = "For a map, ask the map itself, for example: `prices.keys`.";
 const PRINT: &str = "To print something, use `log.info`, for example: `log.info(\"saved\")`. To print a value, give it a name after the text, for example: `log.info(\"count\", count: count)`.";
 const ELEMENT: &str = "To get hold of an element on the page, use `ref` with the element's type, for example: `ref dom.HTMLInputElement box`.";
-const DOM: &str = "Write `dom.{0}` instead. Everything that only a browser has starts with `dom.`.";
+const DOM: &str =
+    "Write `dom.«word»` instead. Everything that only a browser has starts with `dom.`.";
 const WHOLE: &str = "For other whole numbers, use `number`. It's exact for up to 15 digits.";
 const LONG_ID: &str =
     "For something longer that you never calculate with, like an id, use a `string`.";

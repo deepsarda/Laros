@@ -2,7 +2,7 @@
 //! written as a string (Language specification → Modules → Imports, rules 2 and 6), and a test's
 //! name (Declarations → Other declarations, rule 8).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::{S007, S046, S160};
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
@@ -14,13 +14,12 @@ const TEST: (&str, &str) = ("the name of a test", "test \"adds two numbers\"");
 /// The one error of a string, at its first `@{…}`, the `nth` `hole` of the input.
 fn plain_text(input: &str, hole: &str, nth: usize, (what, example): (&str, &str)) -> Diag {
     diag(
-        Code::S160,
+        S160 {
+            what,
+            in_full: example,
+        },
         at(input, hole, nth),
         hole,
-        &format!(
-            "You can't insert a value into {what}, because Laros reads it before any of your code runs"
-        ),
-        &format!("Write it out in full, for example: `{example}`."),
     )
 }
 
@@ -102,15 +101,7 @@ fn one_left_open_is_one_error_and_what_stands_below_it_stays() {
         "}\n",
         "function void f() { }\n",
     );
-    let open_string = |nth| {
-        diag(
-            Code::S007,
-            at(input, "\"", nth),
-            "\"",
-            "this string isn't closed before the end of its line",
-            "Close it with `\"`, or use `\\n` or a `\"\"\"` string for text that spans lines.",
-        )
-    };
+    let open_string = |nth| diag(S007 {}, at(input, "\"", nth), "\"");
     let checked = assert_parse(
         "plain_text_strings_left_open",
         Entry::File,
@@ -122,13 +113,7 @@ fn one_left_open_is_one_error_and_what_stands_below_it_stays() {
         ],
     );
     let hole = at(input, "@{d", 0).start;
-    let open_hole = diag(
-        Code::S046,
-        hole..hole + 2,
-        "@{",
-        "this `@{` isn't closed on its line",
-        "Put the expression on one line, or compute it into a constant first.",
-    );
+    let open_hole = diag(S046 { sign: "@{" }, hole..hole + 2, "@{");
     assert!(checked.found.contains(&open_hole), "{:?}", checked.found);
 }
 

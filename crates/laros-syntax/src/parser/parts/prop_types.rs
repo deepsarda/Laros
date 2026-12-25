@@ -8,9 +8,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
-use laros_base::TextRange;
-use laros_diagnostics::Code;
-
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
@@ -21,6 +18,7 @@ use crate::parser::parts::ahead::{end_of_brackets, end_of_field, end_of_unit};
 use crate::parser::parts::props::DefaultValue;
 use crate::parser::parts::type_end::end_of_type;
 use crate::parser::type_scan::TypeNames;
+use laros_base::TextRange;
 
 /// How many fields of a type are read for the props'.
 const MOST_FIELDS: usize = 64;
@@ -403,7 +401,7 @@ pub(in crate::parser) fn type_of_field<'a>(
     // A record gets a name. A union has the type of its values, if that's one, and is left out
     // otherwise.
     let called = match &laros.declares {
-        Some(declared) if declared.code == Code::S172 => in_upper_camel_case(name)?,
+        Some(declared) if declared.is_record => in_upper_camel_case(name)?,
         Some(declared) => declared.values.unwrap_or(UNTOLD).to_owned(),
         None => String::new(), // nothing to name
     };

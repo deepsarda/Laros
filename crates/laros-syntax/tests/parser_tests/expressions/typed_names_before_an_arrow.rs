@@ -3,7 +3,7 @@
 //! `"(" List(LambdaParam) ")" "=>"` and a body (Expressions → Lambdas). It's one error over the type and
 //! the name. In a `match`, `Todo t => …` is an arm, and stays one.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S020};
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
@@ -12,11 +12,13 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 /// The error of the parameter `written`, which starts at byte `start`, whose fix writes `lambda`.
 fn no_parentheses(start: usize, written: &str, lambda: &str) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with(["("]),
+            found: NoteId::Quoted.with([written]),
+            fix: NoteId::WriteInstead.with([lambda]),
+        },
         start..start + written.len(),
         written,
-        &format!("expected `(`, found `{written}`"),
-        &format!("Write `{lambda}` instead."),
     )
 }
 

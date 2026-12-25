@@ -5,13 +5,13 @@
 //! the test kind (Effects and contexts: "A test body has its own context").
 
 use laros_base::{ArenaMap, Idx, Name};
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::{F007, F034};
 use laros_hir::{
     BinaryOp, Block, BlockRole, BodyKind, BodyKinds, CallArg, Expr, ExprId, FileKind, ItemKind,
     Literal, NumberBits, Path, ResolveAnchor, Stmt, compute_body_kinds,
 };
 
-use crate::resolve::{Full, full, named_resolutions, resolution_text, resolve_first_item};
+use crate::resolve::{Full, full, full_at, named_resolutions, resolution_text, resolve_first_item};
 
 fn e(raw: u32) -> ExprId {
     Idx::from_raw(raw)
@@ -32,14 +32,12 @@ fn pairs(items: &[(&str, &str)]) -> Vec<(String, String)> {
         .collect()
 }
 
-fn not_declared(at: ExprId, name: &str, near: &str) -> Full {
-    (
-        Code::F007,
-        ResolveAnchor::Expr(at),
-        format!("`{name}` isn't declared"),
-        format!("Check the spelling, or declare or import it.{near}"),
-        None,
-    )
+fn not_declared(at: ExprId, name: &str, near: Option<&str>) -> Full {
+    let at = ResolveAnchor::Expr(at);
+    match near {
+        Some(near) => full_at(at, F007::Near { name, near }, None),
+        None => full_at(at, F007::Unknown { name }, None),
+    }
 }
 
 #[test]
@@ -154,12 +152,10 @@ fn a_mock_of_a_name_that_names_nothing_is_one_error_at_the_mock() {
         );
         assert_eq!(
             full(&res),
-            [(
-                Code::F007,
+            [full_at(
                 ResolveAnchor::Stmt(mock),
-                String::from("`nope` isn't declared"),
-                String::from("Check the spelling, or declare or import it."),
-                None,
+                F007::Unknown { name: "nope" },
+                None
             )],
             "{src}"
         );
@@ -191,7 +187,7 @@ fn outside_a_test_assert_mock_and_provide_are_ordinary_names() {
             .all(|(_, s)| !matches!(s, Stmt::Assert(_) | Stmt::Mock { .. } | Stmt::Provide(_)))
     );
     let mock = crate::resolve::local(&body, "mock").into_raw();
-    assert_eq!(full(&res), [not_declared(e(1), "assert", "")]);
+    assert_eq!(full(&res), [not_declared(e(1), "assert", None)]);
     assert_eq!(
         named_resolutions(&body, &res),
         pairs(&[
@@ -224,7 +220,7 @@ fn outside_a_test_assert_mock_and_provide_are_ordinary_names() {
             },
         ]
     );
-    assert_eq!(full(&res), [not_declared(e(0), "assert", "")]);
+    assert_eq!(full(&res), [not_declared(e(0), "assert", None)]);
 }
 
 const HELPERS: &str = concat!(
@@ -295,16 +291,14 @@ fn outside_a_test_the_test_helpers_are_unknown_names() {
     assert_eq!(
         full(&res),
         [
-            (
-                Code::F034,
+            full_at(
                 ResolveAnchor::TypeRef(Idx::from_raw(0)),
-                String::from("no type named Screen is declared or imported"),
-                String::from("Check the spelling, or import it: import { Screen } from \"…\"."),
-                None,
+                F034::Unknown { name: "Screen" },
+                None
             ),
-            not_declared(render, "render", ""),
-            not_declared(network, "network", ""),
-            not_declared(clock, "clock", ""),
+            not_declared(render, "render", None),
+            not_declared(network, "network", None),
+            not_declared(clock, "clock", None),
         ]
     );
     assert_eq!(
@@ -326,9 +320,9 @@ fn a_locators_members_written_bare_in_a_test_are_unknown_names() {
             not_declared(
                 crate::resolve::uses(&body, "click")[0],
                 "click",
-                " Did you mean `clock`?"
+                Some("clock"),
             ),
-            not_declared(crate::resolve::uses(&body, "fill")[0], "fill", ""),
+            not_declared(crate::resolve::uses(&body, "fill")[0], "fill", None),
         ]
     );
 }

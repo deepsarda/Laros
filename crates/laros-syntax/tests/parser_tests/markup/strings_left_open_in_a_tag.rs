@@ -7,7 +7,7 @@
 //! and JSX's `{` with no `}`. A hole left open in a quoted value swallows nothing: see
 //! `holes_left_open_in_quoted_values`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S082;
 
 use super::{bad_value, quoted_value_left_open};
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -122,13 +122,7 @@ fn an_element_around_it_that_is_never_closed_still_is_an_error() {
         Entry::Content,
         input,
         &[
-            diag(
-                Code::S082,
-                at(input, "<div", 0),
-                "<div",
-                "<div> is never closed",
-                "Close it with `</div>`.",
-            ),
+            diag(S082 { name: "div" }, at(input, "<div", 0), "<div"),
             quoted_value_left_open(input, 0),
         ],
     );

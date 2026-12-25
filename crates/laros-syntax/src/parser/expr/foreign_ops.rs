@@ -7,7 +7,7 @@
 //! means the same, the tree holds that one, so what stands around the word is read as it was meant.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, NoteId, messages::S149};
 
 use crate::SyntaxKind;
 use crate::parser::expr::called_class::without_new;
@@ -186,11 +186,14 @@ impl OpenPrefix {
             PrefixWord::Not if self.is_spread(p) => (write_instead("!"), None),
             PrefixWord::Not => (write_instead("!"), Some("!")),
         };
-        let args = [p.quote(self.at), fix];
+        let message = S149 {
+            word: p.quote(self.at),
+            fix,
+        };
         if let Some(replacement) = replacement {
-            p.error_with_fix(Code::S149, self.at, args, replacement);
+            p.error_with_fix(message, self.at, replacement);
         } else {
-            p.error_at(Code::S149, self.at, args);
+            p.error_at(message, self.at);
         }
     }
 }

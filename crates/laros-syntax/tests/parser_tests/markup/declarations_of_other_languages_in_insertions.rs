@@ -4,7 +4,10 @@
 //! the braces. With a value after it a constant may stay, and what changes goes above, since "code
 //! inside markup can't change variables".
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, Message, NoteId,
+    messages::{S031, S104, S149, S156},
+};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -22,17 +25,31 @@ const INSERTIONS: [(Entry, &str); 5] = [
 ];
 
 /// The error at `sign` in `written`, which starts at `start`.
-fn no_such(start: usize, sign: &str, written: &str, fix: &str) -> Diag {
-    let code = if sign == ":=" { Code::S149 } else { Code::S156 };
+fn no_such(start: usize, sign: &str, written: &str, fix: &Arg) -> Diag {
+    let (word, fix) = (sign, fix.clone());
+    let message = if sign == ":=" {
+        Message::from(S149 { word, fix })
+    } else {
+        Message::from(S156 { word, fix })
+    };
     let from = start + at(written, sign, 0).start;
-    let message = format!("Laros has no `{sign}`");
-    diag(code, from..from + sign.len(), sign, &message, fix)
+    diag(message, from..from + sign.len(), sign)
+}
+
+/// The advice to write `declaration`, which declares `name`, above the markup.
+fn above(declaration: &str, name: &str) -> Arg {
+    NoteId::WriteAboveTheMarkup.with([declaration, name])
+}
+
+/// The advice to write a type, as in `declaration`.
+fn with_a_type(declaration: &str) -> Arg {
+    NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from(declaration)])
 }
 
 /// Asserts that each of `forms`, a sign, a text with it and the advice, is one error in each `@{ }`,
 /// and that what's around it reads as it does around a value.
 #[track_caller]
-fn assert_one_error_in_each_insertion(forms: &[(&str, &str, &str)]) {
+fn assert_one_error_in_each_insertion(forms: &[(&str, &str, Arg)]) {
     let mut wrong = Vec::new();
     for place in INSERTIONS {
         for (sign, written, fix) in forms {
@@ -46,21 +63,17 @@ fn assert_one_error_in_each_insertion(forms: &[(&str, &str, &str)]) {
 
 #[test]
 fn a_declaration_alone_in_an_insertion_is_one_error_that_writes_it_above_the_markup() {
-    let above = "Write `number a = 1` above the markup, and use `a` here.";
-    let above_mut = "Write `mut number a = 1` above the markup, and use `a` here.";
+    let number = || above("number a = 1", "a");
+    let changing = || above("mut number a = 1", "a");
     assert_one_error_in_each_insertion(&[
-        (":=", "a := 1", above),
-        (
-            ":=",
-            "a := true",
-            "Write `boolean a = true` above the markup, and use `a` here.",
-        ),
-        ("const", "const a = 1", above),
-        ("const", "const a = 1;", above),
-        ("const", "const number a = 1", above),
-        ("const", "const a: number = 1", above),
-        ("let", "let a = 1", above_mut),
-        ("var", "var a = 1", above_mut),
+        (":=", "a := 1", number()),
+        (":=", "a := true", above("boolean a = true", "a")),
+        ("const", "const a = 1", number()),
+        ("const", "const a = 1;", number()),
+        ("const", "const number a = 1", number()),
+        ("const", "const a: number = 1", number()),
+        ("let", "let a = 1", changing()),
+        ("var", "var a = 1", changing()),
     ]);
 }
 
@@ -75,11 +88,12 @@ fn a_declaration_with_its_type_after_its_name_alone_in_an_insertion_is_written_a
         for (typed, value, right) in declarations {
             wrong.extend(differs(place, &format!("{typed}{value}"), "a", |start| {
                 diag(
-                    Code::S104,
+                    S104 {
+                        found: typed,
+                        fix: NoteId::WriteAboveTheMarkup.with([Arg::from(right), Arg::from("a")]),
+                    },
                     start..start + typed.len(),
                     typed,
-                    &format!("`{typed}` is in TypeScript's order: in Laros the type comes first"),
-                    &format!("Write `{right}` above the markup, and use `a` here."),
                 )
             }));
         }
@@ -90,26 +104,21 @@ fn a_declaration_with_its_type_after_its_name_alone_in_an_insertion_is_written_a
 #[test]
 fn a_constant_before_an_insertions_value_stays_there() {
     assert_one_error_in_each_insertion(&[
-        (":=", "a := 1; a", "Write `number a = 1`."),
-        (
-            "const",
-            "const a = 1; a",
-            "Write a type, like number a = 1.",
-        ),
+        (":=", "a := 1; a", NoteId::WriteType.with(["number a = 1"])),
+        ("const", "const a = 1; a", with_a_type("number a = 1")),
         (
             "const",
             "const a = 1; number b = 2; a + b",
-            "Write a type, like number a = 1.",
+            with_a_type("number a = 1"),
         ),
     ]);
 }
 
 #[test]
 fn what_changes_before_an_insertions_value_goes_above_the_markup() {
-    let above = "Write `mut number a = 1` above the markup, and use `a` here.";
     assert_one_error_in_each_insertion(&[
-        ("let", "let a = 1; a", above),
-        ("var", "var a = 1; a", above),
+        ("let", "let a = 1; a", above("mut number a = 1", "a")),
+        ("var", "var a = 1; a", above("mut number a = 1", "a")),
     ]);
 }
 
@@ -123,13 +132,9 @@ fn an_assignment_with_a_colon_equals_in_an_insertion_is_the_error_of_an_assignme
         for written in assignments {
             wrong.extend(differs(place, written, "a", |start| {
                 diag(
-                    Code::S031,
+                    S031 { found: written },
                     start..start + written.len(),
                     written,
-                    &format!(
-                        "a @{{ }} block holds constants and then its value, so `{written}` can't stand here. Code inside markup can't change variables"
-                    ),
-                    "Compute what you need above the markup, or change it in a handler, like on:click=@{() => count += 1}.",
                 )
             }));
         }
@@ -140,23 +145,15 @@ fn an_assignment_with_a_colon_equals_in_an_insertion_is_the_error_of_an_assignme
 #[test]
 fn the_trees_of_declarations_of_other_languages_in_insertions() {
     let input = "<p>@{a := 1}</p>\n<p>@{const b = 1}</p>\n<p>@{const c = 1; c}</p>\n";
-    let error = |sign, written, fix| no_such(at(input, written, 0).start, sign, written, fix);
+    let error = |sign, written, fix| no_such(at(input, written, 0).start, sign, written, &fix);
     assert_parse(
         "declarations_of_other_languages_in_insertions",
         Entry::Content,
         input,
         &[
-            error(
-                ":=",
-                "a := 1",
-                "Write `number a = 1` above the markup, and use `a` here.",
-            ),
-            error(
-                "const",
-                "const b = 1",
-                "Write `number b = 1` above the markup, and use `b` here.",
-            ),
-            error("const", "const c = 1", "Write a type, like number c = 1."),
+            error(":=", "a := 1", above("number a = 1", "a")),
+            error("const", "const b = 1", above("number b = 1", "b")),
+            error("const", "const c = 1", with_a_type("number c = 1")),
         ],
     );
 }

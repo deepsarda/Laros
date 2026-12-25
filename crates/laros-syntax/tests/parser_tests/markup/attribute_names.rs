@@ -2,7 +2,7 @@
 //! though a digit, a `-` and a `:` may stand later in it (Language specification → Markup →
 //! Attributes).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S078;
 use laros_syntax::SyntaxKind;
 
 use crate::{Entry, assert_parse, at, diag};
@@ -18,11 +18,9 @@ fn an_attribute_whose_name_starts_with_no_letter_is_one_error_over_all_of_it() {
     ] {
         let input = format!("<p {attribute} id=\"d\">y</p>\n<i>z</i>\n");
         let expected = [diag(
-            Code::S078,
+            S078 { found: attribute },
             at(&input, attribute, 0),
             attribute,
-            &format!("`{attribute}` can't stand among a tag's attributes"),
-            "Remove it, or write an attribute: name=\"text\" or name=@{value}.",
         )];
         let checked = assert_parse(name, Entry::Content, &input, &expected);
         assert_eq!(checked.count(SyntaxKind::TAG_ATTRIBUTE), 1, "{input}");

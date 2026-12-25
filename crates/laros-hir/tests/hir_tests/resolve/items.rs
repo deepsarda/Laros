@@ -2,7 +2,10 @@
 //! an `impl`'s functions, and component element resolution.
 
 use laros_base::{ArenaMap, Idx, Name};
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{F005, F007, F037},
+};
 use laros_hir::{
     BodyOwner, Expr, FileKind, ItemKey, ItemKind, ItemName, Path, Resolution, ResolveAnchor, StdId,
     StdKind, compute_file_exports, lower_body, lower_item_tree, lower_signature_body, resolve_body,
@@ -10,10 +13,10 @@ use laros_hir::{
 };
 use laros_syntax::parse_file;
 
-use crate::resolve::{Full, full, resolve_first_item, resolve_first_signature};
+use crate::resolve::{Full, full, full_at, resolve_first_item, resolve_first_signature};
 use crate::{
     RelatedLocal, RelatedLocalKind, body_anchor, fp, related_local, render_diag_fix,
-    render_diag_message,
+    render_diag_message, said_at,
 };
 
 #[test]
@@ -85,15 +88,7 @@ fn every_frame_timer_binds_dt_parameter_cleanly() {
 /// Anywhere else it's a compile error, in an `impl` too, which writes the type's own name"
 /// (Types → Interfaces, rule 1).
 fn self_outside_an_interface(ty: u32) -> Full {
-    (
-        Code::F037,
-        ResolveAnchor::TypeRef(Idx::from_raw(ty)),
-        String::from(
-            "`Self` is written only inside an interface, where it means the type that implements it",
-        ),
-        String::from("Write the type's own name instead."),
-        None,
-    )
+    full_at(ResolveAnchor::TypeRef(Idx::from_raw(ty)), F037 {}, None)
 }
 
 #[test]
@@ -291,12 +286,12 @@ fn component_element_resolution_covers_imported_std_and_unknown_components() {
 
     assert_eq!(
         full(&res),
-        [(
-            Code::F007,
+        [full_at(
             ResolveAnchor::Element(unk_el),
-            String::from("`UnknownComp` isn't declared"),
-            String::from("Check the spelling, or declare or import it."),
-            None,
+            F007::Unknown {
+                name: "UnknownComp"
+            },
+            None
         )]
     );
 }
@@ -368,29 +363,23 @@ fn built_in_components_resolve_in_markup_and_other_frameworks_names_do_not() {
         .iter()
         .map(|d| {
             (
-                d.code,
+                d.code(),
                 body_anchor(d),
-                render_diag_message(d.code, &d.args),
-                render_diag_fix(d.code, &d.args),
+                render_diag_message(&d.message),
+                render_diag_fix(&d.message),
             )
         })
         .collect();
-    let not_declared = |name: &str, near: &str| {
-        (
-            Code::F007,
-            ResolveAnchor::Element(el_id(name)),
-            format!("`{name}` isn't declared"),
-            format!("Check the spelling, or declare or import it.{near}"),
-        )
-    };
+    let not_declared =
+        |name: &str| said_at(ResolveAnchor::Element(el_id(name)), F007::Unknown { name });
     assert_eq!(
         shown,
         vec![
-            not_declared("Form", ""),
-            not_declared("ErrorBoundary", ""),
-            not_declared("Link", ""),
-            not_declared("Head", ""),
-            not_declared("Slot", ""),
+            not_declared("Form"),
+            not_declared("ErrorBoundary"),
+            not_declared("Link"),
+            not_declared("Head"),
+            not_declared("Slot"),
         ]
     );
 }
@@ -487,18 +476,17 @@ fn or_pattern_bindings_allow_shared_names_and_diagnose_intra_arm_or_outer_duplic
     assert_eq!(x_locals.len(), 2);
     assert_eq!(
         crate::resolve::full(&dup_res),
-        vec![(
-            Code::F005,
+        vec![full_at(
             ResolveAnchor::Local(x_locals[1]),
-            format!(
-                "`x` is already declared: it's bound by a pattern at [dupAlt block local {}]",
-                x_locals[0].into_raw()
-            ),
-            String::from("Give this one another name."),
+            F005 {
+                name: "x",
+                first: NoteId::BoundByPatternAt
+                    .with([format!("[dupAlt block local {}]", x_locals[0].into_raw())])
+            },
             Some(RelatedLocal {
                 local: x_locals[0],
                 kind: RelatedLocalKind::FirstDeclared,
-            }),
+            })
         )]
     );
 
@@ -532,21 +520,22 @@ fn or_pattern_bindings_allow_shared_names_and_diagnose_intra_arm_or_outer_duplic
             .diagnostics
             .iter()
             .map(|d| (
-                d.code,
+                d.code(),
                 body_anchor(d),
-                render_diag_message(d.code, &d.args),
-                render_diag_fix(d.code, &d.args),
+                render_diag_message(&d.message),
+                render_diag_fix(&d.message),
                 related_local(d)
             ))
             .collect::<Vec<_>>(),
-        vec![(
-            Code::F005,
+        vec![full_at(
             ResolveAnchor::Local(r1),
-            format!(
-                "`r` is already declared: it's a value declared at [shadowOr block local {}]",
-                outer_r.into_raw()
-            ),
-            String::from("Give this one another name."),
+            F005 {
+                name: "r",
+                first: NoteId::DeclaredAt.with([
+                    Arg::from(NoteId::AValue),
+                    Arg::from(format!("[shadowOr block local {}]", outer_r.into_raw()))
+                ])
+            },
             outer_rel
         )]
     );

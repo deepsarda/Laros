@@ -1,23 +1,23 @@
 //! The arguments that the parser's errors print: what was expected and what was found, and code and
 //! tokens in backquotes.
 
-use laros_diagnostics::{Arg, NoteId};
+use laros_diagnostics::{Arg, NoteId, messages::S020};
 
 use crate::SyntaxKind;
 
-/// `S020`'s arguments: what was `expected`, what was `found`, and the fix. A found token
-/// that belongs to nothing there (`junk`) is to be removed; anything else follows where the
-/// expected thing is missing.
-pub(crate) fn expected_found(expected: Arg, found: Arg, junk: bool) -> [Arg; 3] {
+/// What was `expected`, what was `found`, and the fix. A found token that belongs to nothing there
+/// (`junk`) is to be removed; anything else follows where the expected thing is missing.
+pub(crate) fn expected_found(expected: Arg, found: Arg, junk: bool) -> S020<Arg, Arg, Arg> {
     let fix = if junk {
-        Arg::Note(
-            NoteId::RemoveOrWriteInItsPlace,
-            [found.clone(), expected.clone()].into(),
-        )
+        NoteId::RemoveOrWriteInItsPlace.with([found.clone(), expected.clone()])
     } else {
-        Arg::Note(NoteId::AddHere, [expected.clone()].into())
+        NoteId::AddHere.with([expected.clone()])
     };
-    [expected, found, fix]
+    S020 {
+        expected,
+        found,
+        fix,
+    }
 }
 
 /// Whether a token of `kind` is clearly extra wherever something is expected and missing:

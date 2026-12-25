@@ -4,7 +4,7 @@
 
 mod url;
 
-use laros_diagnostics::{Code, Diagnostic};
+use laros_diagnostics::{Diagnostic, messages::S005};
 use smallvec::SmallVec;
 
 use crate::SyntaxKind;
@@ -72,7 +72,7 @@ pub(crate) fn lex_css(src: Src<'_>, mut offset: usize) -> Lexed {
                     kind: SyntaxKind::COMMENT,
                     len: ts(3),
                 });
-                errors.push(src.error(Code::S005, offset, offset + 3, []));
+                errors.push(src.error(S005 {}, offset, offset + 3));
                 offset += 3;
             }
             b'/' if bytes[offset..].starts_with(b"//") => {

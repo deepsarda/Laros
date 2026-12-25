@@ -5,14 +5,13 @@
 //! tag's own. Holes that are closed, with code that looks like an attribute, are in
 //! `closed_holes_with_attributes_in_their_code`.
 
+use laros_diagnostics::NoteId;
 use laros_syntax::SyntaxKind;
 
 use super::left_open;
 use crate::around::{around, assert_none, differs};
 use crate::recovery::{mistakes, one_for_each_line};
 use crate::{Diag, Entry, check};
-
-const CLOSER: &str = "`}` where its code ends";
 
 /// Code of a hole.
 const CODES: [&str; 8] = [
@@ -94,7 +93,7 @@ fn hole_differs((entry, text): (Entry, &str), code: &str) -> Option<String> {
 fn hole_error(start: usize) -> Diag {
     Diag {
         at: start..start + "@{".len(),
-        ..left_open("@{", "@{", 0, CLOSER)
+        ..left_open("@{", "@{", 0, NoteId::CloseHole)
     }
 }
 
@@ -251,7 +250,7 @@ fn holes_left_open_one_after_another_are_a_mistake_each() {
         ("<Card title=@{ body=@{ />\n<i>z</i>\n", 2),
     ] {
         let expected: Vec<Diag> = (0..holes)
-            .map(|nth| left_open(input, "@{", nth, CLOSER))
+            .map(|nth| left_open(input, "@{", nth, NoteId::CloseHole))
             .collect();
         let checked = check(Entry::Content, input);
         assert_eq!(mistakes(&checked), expected, "{input:?}");

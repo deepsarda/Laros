@@ -3,7 +3,7 @@
 //! the branch after it reads as if it weren't there.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{NoteId, messages::S159};
 
 use crate::SyntaxKind;
 use crate::parser::stmt::misspelled::starts_value_after_word;
@@ -42,8 +42,8 @@ impl Then {
         } else {
             NoteId::ABlockForThen
         };
-        let args = [Arg::Text("then".into()), Arg::Note(fix, [].into())];
-        p.error_at(Code::S159, self.at, args);
+        let message = S159 { word: "then", fix };
+        p.error_at(message, self.at);
     }
 }
 

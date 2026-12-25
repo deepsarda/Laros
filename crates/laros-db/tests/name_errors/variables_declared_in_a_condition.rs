@@ -3,18 +3,14 @@
 //! mistake gives one message" (Compiler → 12. Diagnostics → What stops a flood of follow-on errors).
 //! A name that nothing declares is reported there as ever.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S176;
 
 use crate::{Expected, assert_declares, assert_errors, error, unknown};
 
 const PATH: &str = "components/c.component.lr";
 
 fn declared_in_a_condition(name: &str) -> Expected {
-    error(
-        Code::S176,
-        "a condition can't declare a variable",
-        &format!("Declare `{name}` on the line above, and test it here."),
-    )
+    error(S176 { name })
 }
 
 /// A file whose function and component hold `code` and `markup`.

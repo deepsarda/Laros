@@ -3,7 +3,7 @@
 //! specification → Grammar notation, its four errors). The error stands right behind the operator,
 //! whatever follows it.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S065};
 use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, check, diag};
@@ -28,11 +28,12 @@ const PLACES: [(Entry, &str); 7] = [
 /// The error right behind `operator`, which ends at byte `end`.
 fn no_value(end: usize, operator: &str) -> Diag {
     diag(
-        Code::S065,
+        S065 {
+            sign: operator,
+            what: NoteId::MissingValue,
+        },
         end..end,
         "",
-        &format!("a value is missing after `{operator}`"),
-        &format!("Write the value, or remove the `{operator}`."),
     )
 }
 

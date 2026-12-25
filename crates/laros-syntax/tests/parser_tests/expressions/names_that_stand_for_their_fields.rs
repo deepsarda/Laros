@@ -4,7 +4,7 @@
 //! `:` after it, which writes all of the braces, `{ id: id, title: title }`. A field that's written
 //! out stays as it is.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S020};
 use laros_syntax::SyntaxKind;
 
 use crate::advice::{Slip, misleads};
@@ -52,11 +52,13 @@ const BRACES: [(&str, &str); 10] = [
 /// to write, and leaves the rest of the error open.
 pub(super) fn no_colon(start: usize, name: &str, found: &str, right: &str) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with([":"]),
+            found: NoteId::Quoted.with([found]),
+            fix: NoteId::WriteInstead.with([right]),
+        },
         start..start + name.len(),
         name,
-        &format!("expected `:`, found `{found}`"),
-        &format!("Write `{right}` instead."),
     )
 }
 

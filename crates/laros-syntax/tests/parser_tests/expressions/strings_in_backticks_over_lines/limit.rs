@@ -28,7 +28,7 @@ fn a_backtick_up_to_500_lines_below_closes_the_string() {
         for lines in [1, 499, 500] {
             for (line_end, line) in [("\n", ""), ("\r\n", ""), ("\n", "  some text")] {
                 all += 1;
-                wrong.extend(wrong_in(place, &closed_below(lines, line_end, line), ""));
+                wrong.extend(wrong_in(place, &closed_below(lines, line_end, line), &[]));
             }
         }
     }

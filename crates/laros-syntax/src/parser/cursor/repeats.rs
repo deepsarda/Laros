@@ -27,7 +27,7 @@ impl Errors {
                 && !self.took_a_close.contains(&rec.range.start()))
                 || is_covered(&part_of_another, rec.range)
                 || (!rec.from_token
-                    && !says_left_open(rec.error.code)
+                    && !says_left_open(rec.error.code())
                     && after_arrows.binary_search(&rec.range.start()).is_ok());
         }
         self.repeat_what_a_token_says(text);
@@ -69,7 +69,7 @@ impl Errors {
         }
         let same_mistake = merged(&mut same_mistake);
         for rec in &mut self.list {
-            let is_element = matches!(rec.error.code, Code::S082 | Code::S083 | Code::S084);
+            let is_element = matches!(rec.error.code(), Code::S082 | Code::S083 | Code::S084);
             let is_unclosed = is_element || !closes_of(rec, text).is_empty();
             rec.error.repeats |= is_unclosed && is_covered(&same_mistake, rec.range);
         }
@@ -89,11 +89,11 @@ impl Errors {
         let is_right_itself = |code| matches!(code, Code::S021 | Code::S182);
         let of_text = own
             .map(|rec| &rec.error)
-            .filter(|error| !said_at_a_token(error.code) && !is_right_itself(error.code));
+            .filter(|error| !said_at_a_token(error.code()) && !is_right_itself(error.code()));
         let wrong: BTreeSet<TextSize> = of_text.map(|error| text_of(error).start()).collect();
         let mut said = BTreeSet::new();
         for rec in &mut self.list {
-            if rec.error.repeats || !said_at_a_token(rec.error.code) || rec.range.is_empty() {
+            if rec.error.repeats || !said_at_a_token(rec.error.code()) || rec.range.is_empty() {
                 continue;
             }
             let token = rec.range.start();
@@ -109,7 +109,10 @@ impl Errors {
     /// text order. The `-->` is trivia, so in `n --> 0` a second value follows the first with
     /// nothing between the two: whatever the grammar says of it is that one mistake again.
     fn tokens_after_stray_arrows(&self, text: &str) -> Vec<TextSize> {
-        let arrows = self.list.iter().filter(|rec| rec.error.code == Code::S005);
+        let arrows = self
+            .list
+            .iter()
+            .filter(|rec| rec.error.code() == Code::S005);
         let mut after: Vec<TextSize> = arrows
             .filter_map(|rec| {
                 let rest = &text[usize::from(rec.range.end())..];
@@ -127,7 +130,7 @@ impl Errors {
 /// else. A hole that's cut ends with its line, so the quote of the text around it would end it too.
 fn closes_of(rec: &Recorded, text: &str) -> &'static [char] {
     let opener = text[rec.range].chars().next_back();
-    match (rec.error.code, opener) {
+    match (rec.error.code(), opener) {
         (Code::S046, _) => &['}', '"'],
         (Code::S021 | Code::S081, Some('(')) => &[')'],
         (Code::S021, Some('[')) => &[']'],
@@ -151,7 +154,7 @@ fn taken_by(rec: &Recorded, text: &str, line_end: usize) -> Option<Taken> {
     let line = TextRange::new(rec.range.start(), ts(line_end));
     let own = rec.range.intersect(line)?;
     let after = TextRange::new(own.end(), line.end());
-    let (range, has_quote) = match rec.error.code {
+    let (range, has_quote) = match rec.error.code() {
         Code::S007 => (line, false),
         Code::S004 => (line, text[line].contains('"')),
         Code::S043 => (own, true),

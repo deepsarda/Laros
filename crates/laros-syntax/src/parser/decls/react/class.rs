@@ -6,7 +6,7 @@
 //! `this`.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code};
+use laros_diagnostics::Arg;
 
 use crate::SyntaxKind;
 use crate::parser::Parser;
@@ -107,7 +107,7 @@ pub(crate) fn parse_class(p: &mut Parser<'_>, component: &ReactClass) {
         TextRange::new(word, component.header.end())
     });
     let called: Arg = p.quote(called);
-    p.error_at(Code::S179, component.header, header.message(called, props));
+    p.error_at(header.message(called, props), component.header);
     for _ in 0..component.word {
         p.bump();
     }

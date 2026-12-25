@@ -3,7 +3,7 @@
 //! (Language specification → Markup → Control flow → @catch, rule 1). Its names and its block are
 //! read with it, so nothing in them is a second error, and what stands below it reads as usual.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S128;
 
 use crate::{Entry, assert_parse, at, diag};
 
@@ -17,13 +17,7 @@ macro_rules! one_catch_in_code {
                 stringify!($name),
                 Entry::File,
                 input,
-                &[diag(
-                    Code::S128,
-                    at(input, "@catch", 0),
-                    "@catch",
-                    "@catch stands only inside a <Boundary>, as its last child",
-                    "Move it to the end of a <Boundary>, or remove it.",
-                )],
+                &[diag(S128 {}, at(input, "@catch", 0), "@catch")],
             );
         }
     )*};

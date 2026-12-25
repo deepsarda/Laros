@@ -10,14 +10,14 @@
 //! and which one depends on its kind, so that error comes from the item tree (`F057`).
 
 use laros_base::{TextRange, TextSize};
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{NoteId, messages::S190};
 
 use crate::SyntaxKind;
+use crate::parser::Parser;
 use crate::parser::decls::attributes::after_attributes;
 use crate::parser::decls::dispatch;
 use crate::parser::decls::names::parse_name_def;
 use crate::parser::stmt::{KeywordPlace, read_misspelled_keyword};
-use crate::parser::{Parser, note};
 
 /// The block of such a file, and what was read of the file so far.
 pub(super) struct OneBlock {
@@ -97,8 +97,12 @@ impl OneBlock {
             } else {
                 self.write_like
             };
-            let args = [note(self.holds), Arg::Text(self.word.into()), note(fix)];
-            p.error_here(Code::S190, args);
+            let message = S190 {
+                what: self.holds,
+                word: self.word,
+                fix,
+            };
+            p.error_here(message);
         }
         let above = p
             .last_token_range()

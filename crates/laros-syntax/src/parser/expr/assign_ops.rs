@@ -3,7 +3,7 @@
 //! one is the whole assignment, with the code's own names: `name = name ?? "a"`.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, Code, NoteId, messages::S149};
 
 use crate::SyntaxKind;
 use crate::lexer::refused::{Holds, Operand, either_way, in_laros};
@@ -108,7 +108,13 @@ pub(crate) fn bump_assign_op<'a>(p: &mut Parser<'a>) -> AssignOp<'a> {
             // `~=` is some languages' `!=`.
             None => note(NoteId::CompareOrAssign),
         };
-        p.error_at(Code::S149, at, [p.quote(at), fix]);
+        p.error_at(
+            S149 {
+                word: p.quote(at),
+                fix,
+            },
+            at,
+        );
         op.error = p.last_error_at(Code::S149, at);
     }
     op
@@ -147,7 +153,13 @@ pub(crate) fn write_assignment_out(
     };
     let left = target.map_or_else(|| LEFT_OUT.to_owned(), |target| part_in(p, target));
     let (advice, whole) = written_out(p, operation, &left, value);
-    p.write_args(error, [p.quote(at), advice]);
+    p.restate_error(
+        error,
+        S149 {
+            word: p.quote(at),
+            fix: advice,
+        },
+    );
     if let Some((target, value)) = target.zip(value.and_then(|value| value.span(p))) {
         write_whole_in_advice(p, target.cover(value), at, &whole);
     }

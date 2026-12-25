@@ -5,13 +5,13 @@
 use std::collections::BTreeMap;
 
 use laros_base::Name;
-use laros_diagnostics::{Code, Diagnostic, ImportPart};
+use laros_diagnostics::{Diagnostic, ImportPart, messages::F023};
 use laros_hir::{
     AssetKind, FileBinding, FileKind, FileScope, ItemTree, lower_item_tree, resolve_file_scope,
 };
 use laros_syntax::parse_file;
 
-use crate::{fp, import_at, render_diag_fix, render_diag_message};
+use crate::{fp, import_at, render_diag_fix, render_diag_message, said_at};
 
 const IMPORTER: &str = "ui/card.component.lr";
 
@@ -74,18 +74,14 @@ fn an_import_with_no_names_is_an_error_unless_it_is_of_a_packages_stylesheet() {
         let errors: Vec<_> = errors
             .iter()
             .map(|d| {
-                let message = render_diag_message(d.code, &d.args);
-                let fix = render_diag_fix(d.code, &d.args);
-                (d.code, d.anchor.clone(), message, fix)
+                let message = render_diag_message(&d.message);
+                let fix = render_diag_fix(&d.message);
+                (d.code(), d.anchor.clone(), message, fix)
             })
             .collect();
-        let expected = (
-            Code::F023,
+        let expected = said_at(
             import_at(&tree, &fp(IMPORTER), 0, ImportPart::Path),
-            format!("{path} is imported with no names, and only a package's stylesheet can be"),
-            String::from(
-                "Import names from it, or bring in local styles with a style block or app.css.",
-            ),
+            F023 { path },
         );
         assert_eq!(errors, [expected]);
         assert_eq!(scope.bindings, BTreeMap::new(), "{path}");

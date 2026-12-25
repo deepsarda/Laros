@@ -3,28 +3,21 @@
 //! (Language specification → Declarations → The order of parts). A name close to it is still
 //! reported, and its scope is the one the declaration would have.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{F028, F034, F044, S118, S156, S157, S159},
+};
 
 use crate::{Expected, assert_errors, assert_undeclared, error, unknown};
 
 /// The one error of a declaration that starts with `word`, with what to write for it.
-fn has_no(word: &str, write: &str) -> Expected {
-    error(
-        Code::S156,
-        &format!("Laros has no `{word}`"),
-        &format!("Write {write}."),
-    )
+fn has_no(word: &str, write: impl Into<Arg>) -> Expected {
+    error(S156 { word, fix: write })
 }
 
 /// `F034`, for a type declared nowhere, with the nearest name offered for it.
 fn no_type_near(name: &str, near: &str) -> Expected {
-    error(
-        Code::F034,
-        &format!("no type named {name} is declared or imported"),
-        &format!(
-            "Check the spelling, or import it: import {{ {name} }} from \"…\". Did you mean {near}?"
-        ),
-    )
+    error(F034::Near { name, near })
 }
 
 /// So each name that the tests here use is known by its refused declaration alone.
@@ -64,20 +57,62 @@ fn a_use_of_a_refused_declarations_name_has_no_error() {
             ),
         )],
         &[
-            has_no("type", "a record, like record User { … }"),
-            has_no("type", "a newtype, like newtype Email(string)"),
-            has_no("type", "a union, like union Shape = Circle | Square"),
-            has_no("enum", "a union, like union Color = Red | Green"),
+            has_no(
+                "type",
+                NoteId::WriteOneLike
+                    .with([Arg::from(NoteId::ARecord), Arg::from("record User { … }")]),
+            ),
+            has_no(
+                "type",
+                NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::ANewtype),
+                    Arg::from("newtype Email(string)"),
+                ]),
+            ),
+            has_no(
+                "type",
+                NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::AUnion),
+                    Arg::from("union Shape = Circle | Square"),
+                ]),
+            ),
+            has_no(
+                "enum",
+                NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::AUnion),
+                    Arg::from("union Color = Red | Green"),
+                ]),
+            ),
             has_no(
                 "class",
-                "a record, like record Cart { … } for its data, and impl Cart { … } for its methods",
+                NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::ARecord),
+                    Arg::from(
+                        "record Cart { … } for its data, and impl Cart { … } for its methods",
+                    ),
+                ]),
             ),
             has_no(
                 "struct",
-                "a record, like record Point { … } for its data, and impl Point { … } for its methods",
+                NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::ARecord),
+                    Arg::from(
+                        "record Point { … } for its data, and impl Point { … } for its methods",
+                    ),
+                ]),
             ),
-            has_no("let", "a type, like number limit = 3"),
-            has_no("fn", "a function, like function void size() { … }"),
+            has_no(
+                "let",
+                NoteId::WriteOneLike
+                    .with([Arg::from(NoteId::AType), Arg::from("number limit = 3")]),
+            ),
+            has_no(
+                "fn",
+                NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::AFunction),
+                    Arg::from("function void size() { … }"),
+                ]),
+            ),
         ],
     );
 }
@@ -94,8 +129,20 @@ fn a_misspelled_use_of_a_refused_declarations_name_is_reported() {
             ),
         )],
         &[
-            has_no("enum", "a union, like union Color = Red | Green"),
-            has_no("fn", "a function, like function void loadRows() { … }"),
+            has_no(
+                "enum",
+                NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::AUnion),
+                    Arg::from("union Color = Red | Green"),
+                ]),
+            ),
+            has_no(
+                "fn",
+                NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::AFunction),
+                    Arg::from("function void loadRows() { … }"),
+                ]),
+            ),
             no_type_near("Colr", "Color"),
             unknown("loadRow", Some("loadRows")),
         ],
@@ -122,8 +169,20 @@ fn importing_a_refused_declarations_name_has_no_error() {
             ),
         ],
         &[
-            has_no("enum", "a union, like union Color = Red | Green"),
-            has_no("fn", "a function, like function void loadRows() { … }"),
+            has_no(
+                "enum",
+                NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::AUnion),
+                    Arg::from("union Color = Red | Green"),
+                ]),
+            ),
+            has_no(
+                "fn",
+                NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::AFunction),
+                    Arg::from("function void loadRows() { … }"),
+                ]),
+            ),
         ],
     );
 }
@@ -146,8 +205,18 @@ fn a_refused_declaration_in_a_body_is_declared_in_that_body_alone() {
             ),
         )],
         &[
-            has_no("fn", "a function, like function void loadRows() { … }"),
-            has_no("const", "a type, like number limit = 3"),
+            has_no(
+                "fn",
+                NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::AFunction),
+                    Arg::from("function void loadRows() { … }"),
+                ]),
+            ),
+            has_no(
+                "const",
+                NoteId::WriteOneLike
+                    .with([Arg::from(NoteId::AType), Arg::from("number limit = 3")]),
+            ),
             unknown("loadRows", None),
         ],
     );
@@ -163,12 +232,11 @@ fn a_use_of_a_refused_constant_with_an_uppercase_name_has_no_error() {
     let uses = uses.replace(['«', '»'], "");
     assert_errors(
         &[("lib/a.lr", &format!("«const» MAX_SIZE = 3\n{uses}"))],
-        &[has_no("const", "a type, like number maxSize = 3")],
+        &[has_no(
+            "const",
+            NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("number maxSize = 3")]),
+        )],
     );
-}
-
-fn declares_no(code: Code, file: &str, name: &str, fix: &str) -> Expected {
-    error(code, &format!("{file} declares no {name}"), fix)
 }
 
 #[test]
@@ -182,8 +250,17 @@ fn a_misspelled_import_or_member_beside_a_refused_declaration_is_reported() {
         ),
     );
     let refused = [
-        has_no("enum", "a union, like union Color = Red"),
-        has_no("fn", "a function, like function void make() { … }"),
+        has_no(
+            "enum",
+            NoteId::WriteOneLike.with([Arg::from(NoteId::AUnion), Arg::from("union Color = Red")]),
+        ),
+        has_no(
+            "fn",
+            NoteId::WriteOneLike.with([
+                Arg::from(NoteId::AFunction),
+                Arg::from("function void make() { … }"),
+            ]),
+        ),
     ];
     let [color, make] = refused.clone();
     assert_errors(
@@ -200,13 +277,17 @@ fn a_misspelled_import_or_member_beside_a_refused_declaration_is_reported() {
         &[
             color,
             make,
-            declares_no(Code::F028, "lib/b.lr", "Colr", "It shares size."),
-            declares_no(
-                Code::F028,
-                "lib/b.lr",
-                "sizes",
-                "It shares size. Did you mean size?",
-            ),
+            error(F028::OtherNames {
+                name: "Colr",
+                file: "lib/b.lr",
+                names: NoteId::BareNames.with(["size"]),
+            }),
+            error(F028::Near {
+                name: "sizes",
+                file: "lib/b.lr",
+                names: NoteId::BareNames.with(["size"]),
+                near: "size",
+            }),
         ],
     );
     let [color, make] = refused;
@@ -224,7 +305,11 @@ fn a_misspelled_import_or_member_beside_a_refused_declaration_is_reported() {
         &[
             color,
             make,
-            declares_no(Code::F044, "lib/b.lr", "mak", "It shares size."),
+            error(F044::OtherNames {
+                file: "lib/b.lr",
+                name: "mak",
+                names: NoteId::BareNames.with(["size"]),
+            }),
         ],
     );
 }
@@ -243,13 +328,18 @@ fn a_function_refused_in_a_database_file_is_still_one_of_its_functions() {
             ),
         ],
         &[
-            has_no("fn", "a function, like function void list() { … }"),
-            declares_no(
-                Code::F044,
-                "db/todos.lr",
-                "lists",
-                "Its only function is all.",
+            has_no(
+                "fn",
+                NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::AFunction),
+                    Arg::from("function void list() { … }"),
+                ]),
             ),
+            error(F044::OnlyFunction {
+                file: "db/todos.lr",
+                name: "lists",
+                only: NoteId::BareNames.with(["all"]),
+            }),
         ],
     );
 }
@@ -257,17 +347,6 @@ fn a_function_refused_in_a_database_file_is_still_one_of_its_functions() {
 /// In JavaScript `{ b: x }` declares `x`, and `b` is only where its value comes from.
 #[test]
 fn a_destructuring_declares_each_of_its_parts_and_not_what_they_are_read_from() {
-    // "A value that isn't a plain name, like `load()`, gets a type and a name first, so it runs
-    // once" (Declarations → The order of parts).
-    let named_first = |word: &str, parts: &str, like: &str| {
-        error(
-            Code::S156,
-            &format!("Laros has no `{word}`"),
-            &format!(
-                "Give the value a type and a name first, and read its {parts} from it, like `{like}`."
-            ),
-        )
-    };
     assert_errors(
         &[(
             "lib/a.lr",
@@ -287,11 +366,23 @@ fn a_destructuring_declares_each_of_its_parts_and_not_what_they_are_read_from() 
             ),
         )],
         &[
-            named_first("const", "fields", "todo.id"),
-            named_first("let", "items", "items[0]"),
+            error(S156 {
+                word: "const",
+                fix: NoteId::NameTheRecordFirst,
+            }),
+            error(S156 {
+                word: "let",
+                fix: NoteId::NameTheListFirst,
+            }),
             unknown("b", Some("db")),
-            named_first("const", "fields", "todo.id"),
-            named_first("const", "items", "items[0]"),
+            error(S156 {
+                word: "const",
+                fix: NoteId::NameTheRecordFirst,
+            }),
+            error(S156 {
+                word: "const",
+                fix: NoteId::NameTheListFirst,
+            }),
             unknown("n", None),
             unknown("m", None),
         ],
@@ -300,13 +391,7 @@ fn a_destructuring_declares_each_of_its_parts_and_not_what_they_are_read_from() 
 
 #[test]
 fn a_type_declared_in_a_body_is_declared_in_that_body_alone() {
-    let refused = |word: &str| {
-        error(
-            Code::S157,
-            &format!("`{word}` can't stand in a body: only a file's top level holds it"),
-            "Move it out of the body, to the file's top level.",
-        )
-    };
+    let refused = |word: &str| error(S157 { word });
     assert_errors(
         &[(
             "lib/a.lr",
@@ -329,11 +414,10 @@ fn a_type_declared_in_a_body_is_declared_in_that_body_alone() {
 #[test]
 fn a_type_declared_in_a_store_is_declared_in_that_store_alone() {
     let refused = |written: &str| {
-        error(
-            Code::S118,
-            &format!("a store holds values and functions, so `{written}` can't stand in it"),
-            "Move it out of the store, to the top level of the file.",
-        )
+        error(S118 {
+            found: written,
+            fix: NoteId::MoveOutOfTheStore,
+        })
     };
     assert_errors(
         &[(
@@ -363,15 +447,17 @@ fn a_function_without_its_word_still_declares_its_name() {
     let no_function = |written: &str, function: &str| {
         has_no(
             written,
-            &format!("a function, like function {function} {{ … }}"),
+            NoteId::WriteOneLike.with([
+                Arg::from(NoteId::AFunction),
+                Arg::from(format!("function {function} {{ … }}")),
+            ]),
         )
     };
     let misspelled = |word: &str| {
-        error(
-            Code::S159,
-            &format!("Laros has no `{word}`"),
-            "Did you mean `function`?",
-        )
+        error(S159 {
+            word,
+            fix: NoteId::DidYouMeanTheKeyword.with(["function"]),
+        })
     };
     assert_errors(
         &[(
@@ -410,17 +496,14 @@ fn a_function_without_its_word_still_declares_its_name() {
 /// An `async` on a line of its own is a name like any other.
 #[test]
 fn a_function_without_its_word_below_a_refused_word_declares_its_name() {
-    let not_in_a_body = |word: &str| {
-        error(
-            Code::S157,
-            &format!("`{word}` can't stand in a body: only a file's top level holds it"),
-            "Move it out of the body, to the file's top level.",
-        )
-    };
+    let not_in_a_body = |word: &str| error(S157 { word });
     let no_function = |name: &str| {
         has_no(
             &format!("void {name}(…)"),
-            &format!("a function, like function void {name}() {{ … }}"),
+            NoteId::WriteOneLike.with([
+                Arg::from(NoteId::AFunction),
+                Arg::from(format!("function void {name}() {{ … }}")),
+            ]),
         )
     };
     assert_errors(
@@ -458,8 +541,6 @@ fn a_function_without_its_word_below_a_refused_word_declares_its_name() {
 /// and nowhere else.
 #[test]
 fn a_cookie_declared_in_an_impl_or_a_store_is_declared_there_alone() {
-    let in_a_store = "a store holds values and functions, so `cookie List<string> seen` can't \
-                      stand in it";
     assert_errors(
         &[(
             "lib/a.server.lr",
@@ -473,7 +554,7 @@ fn a_cookie_declared_in_an_impl_or_a_store_is_declared_there_alone() {
             ),
         )],
         &[
-            crate::expected_found("a function", "cookie"),
+            crate::expected_found(Arg::from(NoteId::AFunction), "cookie"),
             unknown("seen", None),
         ],
     );
@@ -489,11 +570,10 @@ fn a_cookie_declared_in_an_impl_or_a_store_is_declared_there_alone() {
             ),
         )],
         &[
-            error(
-                Code::S118,
-                in_a_store,
-                "Move it out of the store, to the top level of the file.",
-            ),
+            error(S118 {
+                found: "cookie List<string> seen",
+                fix: NoteId::MoveOutOfTheStore,
+            }),
             unknown("seen", None),
         ],
     );

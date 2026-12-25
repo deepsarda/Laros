@@ -2,7 +2,7 @@
 //! 12. Diagnostics → What stops a flood of follow-on errors): its name counts as declared, and a
 //! call may pass any number of arguments, since nobody knows how many it would have taken.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S068};
 
 use crate::{Expected, assert_declares, assert_errors, error, no_type, not_laros, unknown};
 
@@ -11,11 +11,9 @@ const COMPONENT: &str = "components/a.component.lr";
 
 /// The one error over a rest parameter, which is `list` in Laros.
 fn no_rest(list: &str) -> Expected {
-    error(
-        Code::S068,
-        "`...` isn't valid Laros code",
-        &format!("Take a list instead, like: {list}"),
-    )
+    error(S068 {
+        fix: NoteId::TakeAList.with([list]),
+    })
 }
 
 /// Rest parameters, the names they declare, marked, and the list they are in Laros.

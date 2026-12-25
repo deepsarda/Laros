@@ -10,7 +10,10 @@
 //! it, since that's a question for the file it goes to" (File kinds).
 
 use laros_base::ItemKind;
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{F060, S104},
+};
 use laros_hir::FileKind;
 
 use super::errors::{
@@ -47,17 +50,15 @@ fn error_of_an_export_not_taken(kind: FileKind, item: ItemKind) -> Expected {
         .name
         .strip_prefix("impl ")
         .unwrap_or(declaration.name);
-    let shared_as_it_is =
-        || needless_export(&format!("other files can import `{imported}` without it"));
+    let shared_as_it_is = || needless_export(F060::SharedAnyway { name: imported });
     let its_file = match declaration.own_file {
         "" => "lib/words.lr",
         own_file => own_file,
     };
     match (kind, item) {
-        (_, ItemKind::Page | ItemKind::Layout) => needless_export(&format!(
-            "Laros finds a {} by the name of its file",
-            declaration.word
-        )),
+        (_, ItemKind::Page | ItemKind::Layout) => needless_export(F060::Page {
+            kind: declaration.word,
+        }),
         (FileKind::Ordinary | FileKind::Component | FileKind::Store, _) => {
             export_in_a_shared_file()
         }
@@ -65,13 +66,16 @@ fn error_of_an_export_not_taken(kind: FileKind, item: ItemKind) -> Expected {
             shared_as_it_is()
         }
         (FileKind::Database, item) if TYPES.contains(&item) => shared_as_it_is(),
-        (FileKind::Database, ItemKind::Function) => {
-            needless_export("server code can call this as `db.a.twice()?`")
-        }
+        (FileKind::Database, ItemKind::Function) => needless_export(F060::Database {
+            right: "db.a.twice",
+        }),
         (FileKind::Database | FileKind::Content, _) => {
-            export_that_shares_nothing(&format!("`{imported}`"), its_file)
+            export_that_shares_nothing(F060::NotShared {
+                name: imported,
+                file: its_file,
+            })
         }
-        _ => export_that_shares_nothing("anything", its_file),
+        _ => export_that_shares_nothing(F060::NotImportable { file: its_file }),
     }
 }
 
@@ -81,14 +85,12 @@ pub(super) fn error_of_expose(kind: FileKind, item: ItemKind) -> Option<Expected
     match (kind, item) {
         (_, item) if item != ItemKind::Function => Some(expose_before_no_function()),
         (FileKind::Server | FileKind::RouteServer, _) => None,
-        (FileKind::Ordinary, _) => Some(expose_outside_a_server_file(
-            "If everything in this file is for the server, call it `a.server.lr`.\n\
-             If not, move the function to a file like that, and import it here.",
-        )),
-        _ => Some(expose_outside_a_server_file(
-            "Move the function to a file of its own, for example `twice.server.lr`, and import it \
-             here.",
-        )),
+        (FileKind::Ordinary, _) => Some(expose_outside_a_server_file(F060::Expose {
+            file: "a.server.lr",
+        })),
+        _ => Some(expose_outside_a_server_file(F060::ExposeBesideOtherCode {
+            file: "twice.server.lr",
+        })),
     }
 }
 
@@ -184,10 +186,9 @@ fn each_word_in_the_wrong_file_is_an_error_of_its_own() {
             export_in_a_shared_file(),
             export_in_a_shared_file(),
             export_in_a_shared_file(),
-            expose_outside_a_server_file(
-                "If everything in this file is for the server, call it `save.server.lr`.\n\
-                 If not, move the function to a file like that, and import it here.",
-            ),
+            expose_outside_a_server_file(F060::Expose {
+                file: "save.server.lr",
+            }),
             expose_before_no_function(),
             export_before("test"),
         ],
@@ -197,11 +198,7 @@ fn each_word_in_the_wrong_file_is_an_error_of_its_own() {
 /// The name in a call and in the name of a file is the declaration's own, whatever it's made of.
 #[test]
 fn the_advice_calls_each_file_and_function_as_it_is_called_here() {
-    let move_to = |file: &str| {
-        expose_outside_a_server_file(&format!(
-            "Move the function to a file of its own, for example `{file}`, and import it here."
-        ))
-    };
+    let move_to = |file: &str| expose_outside_a_server_file(F060::ExposeBesideOtherCode { file });
     assert_errors(
         &[
             (
@@ -222,10 +219,14 @@ fn the_advice_calls_each_file_and_function_as_it_is_called_here() {
             ),
         ],
         &[
-            needless_export("server code can call this as `db.blogPosts.allTitles()?`"),
+            needless_export(F060::Database {
+                right: "db.blogPosts.allTitles",
+            }),
             move_to("save-card.server.lr"),
             move_to("send-http-request.server.lr"),
-            export_that_shares_nothing("anything", "todo-item.component.lr"),
+            export_that_shares_nothing(F060::NotImportable {
+                file: "todo-item.component.lr",
+            }),
         ],
     );
 }
@@ -296,11 +297,10 @@ fn a_word_beside_a_syntax_error_that_leaves_it_is_an_error_too() {
         )],
         &[
             export_in_a_shared_file().rewritten_with("\n", ""),
-            error(
-                Code::S104,
-                "`title: string` is in TypeScript's order: in Laros the type comes first",
-                "Write `string title`.",
-            ),
+            error(S104 {
+                found: "title: string",
+                fix: NoteId::WriteType.with(["string title"]),
+            }),
         ],
     );
 }

@@ -3,7 +3,10 @@
 //! and `laros fix` writes the fix into your file": so an edit that does only a part of the advice,
 //! and leaves a line with another error, isn't there.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S006, S012, S149, S174},
+};
 
 use crate::{Expected, assert_errors, error};
 
@@ -48,27 +51,25 @@ fn assert_mended_in(steps: &[(&str, Vec<Expected>)]) {
 }
 
 fn no_colon(declaration: &str) -> Expected {
-    error(
-        Code::S149,
-        "Laros has no `:=`",
-        &format!("Write `{declaration}`."),
-    )
+    error(S149 {
+        word: ":=",
+        fix: NoteId::WriteType.with([declaration]),
+    })
 }
 
 fn twice(name: &str, declaration: &str) -> Expected {
-    error(
-        Code::S174,
-        &format!("the type of `{name}` is written twice"),
-        &format!("Write `{declaration}`."),
-    )
+    error(S174 {
+        name,
+        fix: NoteId::WriteType.with([declaration]),
+    })
 }
 
 fn single_quotes() -> Expected {
-    error(
-        Code::S006,
-        "strings use double quotes, and 'a' uses single ones",
-        "Write \"a\". laros fix writes it.",
-    )
+    error(S006 {
+        found: "'a'",
+        words: NoteId::SingleQuotes,
+        right: "\"a\"",
+    })
     .rewritten_as("\"a\"")
 }
 
@@ -125,11 +126,10 @@ fn a_value_with_an_edit_of_its_own_is_mended_before_its_declaration() {
 /// Writing `=` alone would leave the value with an error, or the type without its `?`.
 #[test]
 fn a_declaration_that_one_edit_cant_mend_has_none() {
-    let half = error(
-        Code::S012,
-        "`.5` needs a digit before its decimal point",
-        "Write `0.5`.",
-    );
+    let half = error(S012 {
+        found: ".5",
+        right: "0.5",
+    });
     assert_mended_in(&[(
         "number g «:=»\n    «.5»",
         vec![no_colon("number g = 0.5"), half],

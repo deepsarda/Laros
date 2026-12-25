@@ -3,23 +3,25 @@
 //! every list the extra ones are one error, however many they are, and the items around them
 //! stay. One comma after the last item is allowed.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S020};
 
 use crate::reads_as::assert_reads_as;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at the extra comma of the `nth` `,,` of the input, where an `item` was expected.
-fn extra(input: &str, nth: usize, item: &str) -> Diag {
+fn extra(input: &str, nth: usize, item: Arg) -> Diag {
     at_comma(at(input, ",,", nth).end - 1, item)
 }
 
-fn at_comma(at: usize, item: &str) -> Diag {
+fn at_comma(at: usize, item: Arg) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: item.clone(),
+            found: NoteId::Quoted.with([","]),
+            fix: NoteId::RemoveOrWriteInItsPlace.with([NoteId::Quoted.with([","]), item]),
+        },
         at..at + 1,
         ",",
-        &format!("expected {item}, found `,`"),
-        &format!("Remove `,`, or write {item} in its place."),
     )
 }
 
@@ -40,16 +42,16 @@ fn a_second_comma_in_a_declarations_list_is_one_error() {
         Entry::File,
         input,
         &[
-            extra(input, 0, "an imported name"),
-            extra(input, 1, "a parameter"),
-            extra(input, 2, "a type parameter"),
-            extra(input, 3, "a parameter"),
-            extra(input, 4, "a parameter"),
-            extra(input, 5, "a type"),
-            extra(input, 6, "a field"),
-            extra(input, 7, "a field"),
-            extra(input, 8, "a token entry"),
-            extra(input, 9, "a config setting"),
+            extra(input, 0, Arg::from(NoteId::AnImportedName)),
+            extra(input, 1, Arg::from(NoteId::AParameter)),
+            extra(input, 2, Arg::from(NoteId::ATypeParameter)),
+            extra(input, 3, Arg::from(NoteId::AParameter)),
+            extra(input, 4, Arg::from(NoteId::AParameter)),
+            extra(input, 5, Arg::from(NoteId::AType)),
+            extra(input, 6, Arg::from(NoteId::AField)),
+            extra(input, 7, Arg::from(NoteId::AField)),
+            extra(input, 8, Arg::from(NoteId::ATokenEntry)),
+            extra(input, 9, Arg::from(NoteId::AConfigEntry)),
         ],
     );
 }
@@ -63,16 +65,16 @@ fn a_comma_before_the_first_item_is_the_same_error() {
         "function void g<,>() { }\n",
         "record R { , string a }\n",
     );
-    let first = |nth, item| at_comma(at(input, ",", nth).start, item);
+    let first = |nth, item: Arg| at_comma(at(input, ",", nth).start, item);
     assert_parse(
         "comma_before_the_first_item",
         Entry::File,
         input,
         &[
-            first(0, "an imported name"),
-            first(1, "a parameter"),
-            first(2, "a type parameter"),
-            first(3, "a field"),
+            first(0, Arg::from(NoteId::AnImportedName)),
+            first(1, Arg::from(NoteId::AParameter)),
+            first(2, Arg::from(NoteId::ATypeParameter)),
+            first(3, Arg::from(NoteId::AField)),
         ],
     );
 }
@@ -96,15 +98,15 @@ fn a_second_comma_among_values_is_one_error() {
         Entry::Body,
         input,
         &[
-            extra(input, 0, "an argument"),
-            extra(input, 1, "an argument"),
-            extra(input, 2, "an argument"),
-            extra(input, 3, "a list item"),
-            extra(input, 4, "a list item"),
-            extra(input, 5, "a parameter"),
-            at_comma(alone("a,\n  ,"), "an argument"),
-            at_comma(alone("f(,"), "an argument"),
-            at_comma(alone("x = [,"), "a list item"),
+            extra(input, 0, Arg::from(NoteId::AnArgument)),
+            extra(input, 1, Arg::from(NoteId::AnArgument)),
+            extra(input, 2, Arg::from(NoteId::AnArgument)),
+            extra(input, 3, Arg::from(NoteId::AListItem)),
+            extra(input, 4, Arg::from(NoteId::AListItem)),
+            extra(input, 5, Arg::from(NoteId::AParameter)),
+            at_comma(alone("a,\n  ,"), Arg::from(NoteId::AnArgument)),
+            at_comma(alone("f(,"), Arg::from(NoteId::AnArgument)),
+            at_comma(alone("x = [,"), Arg::from(NoteId::AListItem)),
         ],
     );
 }
@@ -118,13 +120,15 @@ fn a_run_of_commas_is_one_error() {
         "f(,,)\n",
         "g((number a,,,, number b) => a)\n",
     );
-    let run = |start: usize, text: &str, item: &str, fix: &str| {
+    let run = |start: usize, text: &str, item: Arg, fix: Arg| {
         diag(
-            Code::S020,
+            S020 {
+                expected: item,
+                found: NoteId::Quoted.with([text]),
+                fix,
+            },
             start..start + text.len(),
             text,
-            &format!("expected {item}, found `{text}`"),
-            fix,
         )
     };
     let start = |text: &str| at(input, text, 0).start;
@@ -136,20 +140,23 @@ fn a_run_of_commas_is_one_error() {
             run(
                 start("a,,,") + 2,
                 ",,",
-                "an argument",
-                "Remove `,,`, or write an argument in its place.",
+                Arg::from(NoteId::AnArgument),
+                NoteId::RemoveOrWriteInItsPlace
+                    .with([NoteId::Quoted.with([",,"]), Arg::from(NoteId::AnArgument)]),
             ),
             run(
                 start("(,,)") + 1,
                 ",,",
-                "an argument",
-                "Remove `,,`, or write an argument in its place.",
+                Arg::from(NoteId::AnArgument),
+                NoteId::RemoveOrWriteInItsPlace
+                    .with([NoteId::Quoted.with([",,"]), Arg::from(NoteId::AnArgument)]),
             ),
             run(
                 start("a,,,,") + 2,
                 ",,,",
-                "a parameter",
-                "Remove `,,,`, or write a parameter in its place.",
+                Arg::from(NoteId::AParameter),
+                NoteId::RemoveOrWriteInItsPlace
+                    .with([NoteId::Quoted.with([",,,"]), Arg::from(NoteId::AParameter)]),
             ),
         ],
     );
@@ -164,11 +171,14 @@ fn a_run_of_commas_in_a_list_is_one_error() {
         "x = [1, 2]\n",
         &[",,"],
         &[diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::AListItem,
+                found: NoteId::Quoted.with([",,"]),
+                fix: NoteId::RemoveOrWriteInItsPlace
+                    .with([NoteId::Quoted.with([",,"]), Arg::from(NoteId::AListItem)]),
+            },
             7..9,
             ",,",
-            "expected a list item, found `,,`",
-            "Remove `,,`, or write a list item in its place.",
         )],
     );
 }
@@ -181,7 +191,7 @@ fn a_second_comma_between_patterns_is_one_error() {
         input,
         "match (s) { Circle(a, b) => f(a) }\n",
         &[","],
-        &[extra(input, 0, "a pattern")],
+        &[extra(input, 0, Arg::from(NoteId::APattern))],
     );
 }
 
@@ -193,8 +203,8 @@ fn a_second_comma_between_the_entries_of_a_map_is_one_error() {
         Entry::Body,
         input,
         &[
-            extra(input, 0, "a map entry"),
-            extra(input, 1, "a map entry"),
+            extra(input, 0, Arg::from(NoteId::AMapEntry)),
+            extra(input, 1, Arg::from(NoteId::AMapEntry)),
         ],
     );
 }
@@ -206,7 +216,10 @@ fn a_second_comma_between_the_fields_of_a_record_literal_is_one_error() {
         "second_comma_in_a_record_literal",
         Entry::Body,
         input,
-        &[extra(input, 0, "a field"), extra(input, 1, "a field")],
+        &[
+            extra(input, 0, Arg::from(NoteId::AField)),
+            extra(input, 1, Arg::from(NoteId::AField)),
+        ],
     );
 }
 

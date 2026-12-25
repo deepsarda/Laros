@@ -5,7 +5,11 @@
 use std::collections::BTreeMap;
 
 use laros_base::Name;
-use laros_diagnostics::{Anchor, Arg, Code, ItemPart, NoteId, nearest_name};
+use laros_diagnostics::{
+    Anchor, Arg, ItemPart, Message, NoteId,
+    messages::{F005, F038},
+    nearest_name,
+};
 
 use crate::body::{InnerBodyId, TypeRef, TypeRefId};
 use crate::declared::{as_renamed, declared_in, is_to_be_called};
@@ -83,7 +87,13 @@ impl<'a> ResolveCtx<'a> {
                 .or_else(|| Some(self.type_param_declared(Some(function), earlier?)));
             if let Some(declared) = declared {
                 let at = ResolveAnchor::TypeParam { function, param: n };
-                self.report(Code::F005, at, vec![Arg::Name(name.clone()), declared]);
+                self.report(
+                    F005 {
+                        name: name.clone(),
+                        first: declared,
+                    },
+                    at,
+                );
             } else {
                 first.insert(name, n);
             }
@@ -144,11 +154,14 @@ impl<'a> ResolveCtx<'a> {
             let has_its_error = others.any(|other| other.is_missing() || other == name)
                 || is_to_be_called(name, own, true);
             if !name.is_missing() && !has_its_error {
-                let mut args = vec![Arg::Name(name.clone())];
                 let own: Vec<Name> = own.iter().map(|param| as_renamed(param, true)).collect();
                 let near = nearest_name(name.as_str(), own.iter().map(Name::as_str));
-                args.extend(near.map(|near| Arg::Name(Name::new(near))));
-                self.report(Code::F038, ResolveAnchor::TypeRef(constrained), args);
+                let name = name.clone();
+                let message: Message = match near {
+                    Some(near) => F038::Near { name, near }.into(),
+                    None => F038::Unknown { name }.into(),
+                };
+                self.report(message, ResolveAnchor::TypeRef(constrained));
             }
             Resolution::Unknown
         };

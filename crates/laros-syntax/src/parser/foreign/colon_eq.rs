@@ -5,7 +5,7 @@
 //! there again.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, NoteId, messages::S149};
 
 use crate::SyntaxKind;
 use crate::parser::foreign::laros_type::LarosType;
@@ -29,8 +29,11 @@ pub(crate) fn at_colon_eq(p: &mut Parser<'_>, n: usize) -> bool {
 /// Reports the `:=` [at the cursor](at_colon_eq), which stands for `laros`.
 pub(crate) fn report_colon_eq(p: &mut Parser<'_>, laros: &str) {
     let operator = tokens_range(p, 0, 2);
-    let args = [Arg::Text(":=".into()), expr::write_instead(laros)];
-    p.error_with_fix(Code::S149, operator, args, laros);
+    let message = S149 {
+        word: ":=",
+        fix: expr::write_instead(laros),
+    };
+    p.error_with_fix(message, operator, laros);
 }
 
 /// Takes the `:` of a `:=` at the cursor, if one stands there after an assignment's target, with its
@@ -59,7 +62,7 @@ pub(crate) fn refuse_colon_of_statement(
             let value = short_value_after(p, operator.end().into());
             let statement = format!("{target}{}", or_left_out(value));
             let fix = written_in(NoteId::PutInBracesWithEq, statement);
-            p.error_at(Code::S149, operator, [Arg::Text(":=".into()), fix]);
+            p.error_at(S149 { word: ":=", fix }, operator);
         }
         // Markup's code changes no variable, however that's written: the grammar's check reports the
         // whole assignment (`S031`).
@@ -85,7 +88,7 @@ pub(super) fn report_colon_value(
     let operator = tokens_range(p, pair.name + 1, pair.name + 3);
     let written = Arg::Text(":=".into());
     if let Some(fix) = elsewhere {
-        p.error_at(Code::S149, operator, [written, fix]);
+        p.error_at(S149 { word: written, fix }, operator);
         return;
     }
     let fix = if ty.is_some() || type_of_value_at(p, pair.name + 3).is_told {
@@ -98,16 +101,14 @@ pub(super) fn report_colon_value(
     };
     // With a `=` alone it's right only with a type and a value that are written as in Laros.
     let is_told = ty.is_some_and(|ty| !ty.changed) && !example.contains(" = ");
-    let args = [written, fix];
+    let message = S149 { word: written, fix };
     let edit = if is_told {
         edit_as_advised(p, pair, operator, "=")
     } else {
         None
     };
     match edit {
-        Some((replaced, text)) => {
-            p.error_with_wider_fix(Code::S149, operator, args, replaced, text)
-        }
-        None => p.error_at(Code::S149, operator, args),
+        Some((replaced, text)) => p.error_with_wider_fix(message, operator, replaced, text),
+        None => p.error_at(message, operator),
     }
 }

@@ -2,7 +2,7 @@
 //! its own and wherever it stands" (Language specification → Markup → Text, rule 1). Any other brace is
 //! right there ([`correct`]), as in JSON or in a pattern.
 
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, Message, NoteId, messages::S191};
 
 use super::unmark;
 use crate::around::around;
@@ -75,21 +75,23 @@ fn errors(attribute: &str, start: usize, marked: &str, help: Help) -> Vec<Diag> 
             let braces = &value[mark.clone()];
             let name = braces.trim_matches(['{', '}', ' ', '\t']);
             let is_whole = format!("\"{braces}\"") == value;
-            let (said, insert) = if is_whole {
-                (NoteId::AValueNeedsAnAtSign, NoteId::UseWithoutQuotes)
+            let insert = if is_whole {
+                NoteId::UseWithoutQuotes
             } else {
-                (NoteId::BracesAreJustText, NoteId::InsertAValue)
+                NoteId::InsertAValue
             };
             let (insert, keep) = (line(insert, name), keep.clone());
-            let help = match help {
-                Help::ValueFirst => Arg::Note(NoteId::TwoLines, [insert, keep].into()),
-                Help::TextFirst => Arg::Note(NoteId::TwoLines, [keep, insert].into()),
+            let fix = match help {
+                Help::ValueFirst => NoteId::TwoLines.with([insert, keep]),
+                Help::TextFirst => NoteId::TwoLines.with([keep, insert]),
                 Help::ValueAlone => insert,
             };
-            let args = [Arg::Note(said, [].into()), help];
-            let (message, fix) = (Code::S191.message(&args), Code::S191.fix(&args));
-            let at = start + mark.start..start + mark.end;
-            let error = diag(Code::S191, at, braces, &message, &fix);
+            let says: Message = if is_whole {
+                S191::WholeValue { fix }.into()
+            } else {
+                S191::BesideOtherText { fix }.into()
+            };
+            let error = diag(says, start + mark.start..start + mark.end, braces);
             let right = format!("@{{{name}}}");
             if is_whole {
                 error.not_safe_over(start..start + value.len(), &right)

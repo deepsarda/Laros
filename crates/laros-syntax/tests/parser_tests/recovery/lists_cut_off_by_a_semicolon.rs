@@ -4,7 +4,7 @@
 //! closed is part of that mistake, with no error of its own, and "a broken statement resumes at the
 //! next line that can start one" (rule 3).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S020};
 
 use super::behind_the_token_before;
 use crate::reads_as::assert_reads_as;
@@ -13,11 +13,14 @@ use crate::{Entry, assert_parse, diag};
 /// The error at the first `;` of `input`, in a list of items that `close` ends.
 fn cut_off(input: &str, close: &str) -> crate::Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::EitherQuoted.with([Arg::from(","), Arg::from(close)]),
+            found: NoteId::Quoted.with([";"]),
+            fix: NoteId::AddHere
+                .with([NoteId::EitherQuoted.with([Arg::from(","), Arg::from(close)])]),
+        },
         behind_the_token_before(input, ";", 0),
         "",
-        &format!("expected `,` or `{close}`, found `;`"),
-        &format!("Add `,` or `{close}` here."),
     )
 }
 

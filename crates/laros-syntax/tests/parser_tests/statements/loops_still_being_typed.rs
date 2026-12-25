@@ -4,38 +4,45 @@
 //! is part of that one mistake" (Compiler → 10. The front end → The parser → Recovery, item 3),
 //! and the lines below stay.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S021, S103, S106, S156},
+};
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// `const`, the word JavaScript starts a loop's name with.
 fn no_const(input: &str, like: &str) -> Diag {
     diag(
-        Code::S156,
+        S156 {
+            word: "const",
+            fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from(like)]),
+        },
         at(input, "const", 0),
         "const",
-        "Laros has no `const`",
-        &format!("Write a type, like {like}."),
     )
 }
 
 fn no_type(input: &str, name: &str) -> Diag {
     diag(
-        Code::S103,
+        S103 {
+            name,
+            what: NoteId::Type,
+            fix: NoteId::WriteItBeforeTheName.with([format!("string {name}")]),
+        },
         at(input, name, 0),
         name,
-        &format!("`{name}` has no type"),
-        &format!("Write it before the name, like `string {name}`."),
     )
 }
 
 fn never_closed(input: &str) -> Diag {
     diag(
-        Code::S021,
+        S021 {
+            open: "(",
+            close: NoteId::Quoted.with([")"]),
+        },
         at(input, "(", 1),
         "(",
-        "this `(` is never closed",
-        "Close it with `)`.",
     )
 }
 
@@ -47,11 +54,13 @@ fn a_header_that_stops_after_its_name_lacks_its_of() {
         Entry::Body,
         input,
         &[diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::Quoted.with(["of"]),
+                found: NoteId::Quoted.with([")"]),
+                fix: NoteId::AddHere.with([NoteId::Quoted.with(["of"])]),
+            },
             at(input, ")", 0).start..at(input, ")", 0).start,
             "",
-            "expected `of`, found `)`",
-            "Add `of` here.",
         )],
     );
 }
@@ -64,11 +73,13 @@ fn a_header_in_markup_that_stops_after_its_type_lacks_its_name() {
         Entry::Content,
         input,
         &[diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::AName,
+                found: NoteId::Quoted.with([")"]),
+                fix: NoteId::AddHere.with([NoteId::AName]),
+            },
             at(input, ")", 0).start..at(input, ")", 0).start,
             "",
-            "expected a name, found `)`",
-            "Add a name here.",
         )],
     );
 }
@@ -95,11 +106,12 @@ fn a_header_of_javascript_that_ends_with_the_file_is_one_error_at_its_open_paren
         never_closed(input),
         no_const(input, "string item"),
         diag(
-            Code::S106,
+            S106 {
+                kind: NoteId::ConstantNames,
+                fix: NoteId::RenameTo.with(["Item", "item"]),
+            },
             at(input, "Item", 0),
             "Item",
-            "constant names start with a lowercase letter",
-            "Rename `Item` to `item`.",
         ),
     ];
     assert_eq!(checked.found, found);

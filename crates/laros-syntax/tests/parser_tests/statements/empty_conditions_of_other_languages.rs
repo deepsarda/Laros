@@ -2,12 +2,12 @@
 //! advice … shows `…` for one that has another mistake, which keeps its own error" (Language specification
 //! → Statements → Statements of other languages). So the advice names nothing that the file doesn't have.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Code, NoteId, messages::S020};
 
 use super::conditions_in_the_advice::{IFS_AND_LOOPS, OTHERS};
 use super::first_of_each_line;
 use crate::around::assert_none;
-use crate::{Diag, Entry, check, diag};
+use crate::{Diag, Entry, check, diag, diag_in_full};
 
 /// The error right behind the `(` of a header with nothing in it, where Laros has `word`.
 fn nothing_between(behind: usize, word: &str) -> Diag {
@@ -15,7 +15,7 @@ fn nothing_between(behind: usize, word: &str) -> Diag {
         "match" | "@match" => (Code::S087, "value", "status"),
         _ => (Code::S066, "condition", "done"),
     };
-    diag(
+    diag_in_full(
         code,
         behind..behind,
         "",
@@ -68,11 +68,13 @@ fn an_else_with_empty_parentheses_and_a_block_is_dots_in_the_advice_too() {
         let open = open + text[open + 1..].find("()").expect("the ones of the `else`") + 1;
         let found = [
             diag(
-                Code::S020,
+                S020 {
+                    expected: NoteId::Quoted.with(["if"]),
+                    found: NoteId::Quoted.with(["("]),
+                    fix: NoteId::WriteIt.with(["else if (…) { … }"]),
+                },
                 open..open + 1,
                 "(",
-                "expected `if`, found `(`",
-                "Write `else if (…) { … }`.",
             ),
             nothing_between(open + 1, "if"),
         ];

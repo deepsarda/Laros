@@ -7,7 +7,10 @@
 use std::ops::Range;
 use std::panic::catch_unwind;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S021, S046, S072, S122, S150},
+};
 
 use super::{behind_the_token_before, mistakes};
 use crate::around::assert_none;
@@ -231,11 +234,12 @@ fn never_closed(input: &str, nth: usize) -> Diag {
 /// The error for the `nth` `opener` of `input`, which nothing closes.
 fn left_open(input: &str, opener: &str, nth: usize) -> Diag {
     diag(
-        Code::S021,
+        S021 {
+            open: opener,
+            close: NoteId::CloseHole,
+        },
         at(input, opener, nth),
         opener,
-        &format!("this `{opener}` is never closed"),
-        "Close it with `}` where its code ends.",
     )
 }
 
@@ -249,11 +253,12 @@ fn a_brace_far_into_the_line_below_an_open_hole_is_that_lines_own() {
         &[
             never_closed(input, 0),
             diag(
-                Code::S072,
+                S072 {
+                    found: "{",
+                    fix: NoteId::MoveIntoWhatUsesIt,
+                },
                 at(input, "{", 1),
                 "{",
-                "a file's top level holds declarations and setup statements, so `{` can't stand here",
-                "Move it into the component or function that uses it.",
             ),
         ],
     );
@@ -278,25 +283,28 @@ fn a_brace_below_an_open_hole_with_a_closing_tag_cut_short_is_that_lines_own() {
     let all = [
         never_closed(input, 0),
         diag(
-            Code::S150,
+            S150 {
+                found: "r",
+                example: "boolean e",
+            },
             at(input, "r", 0),
             "r",
-            "`r` isn't a type, and a declaration starts with its type",
-            "Write it like `boolean e`.",
         ),
         diag(
-            Code::S122,
+            S122 {
+                name: "",
+                open: "i",
+            },
             at(input, "</", 0),
             "</",
-            "</> doesn't match the <i> it closes",
-            "Write </i>.",
         ),
         diag(
-            Code::S021,
+            S021 {
+                open: "{",
+                close: NoteId::Quoted.with(["}"]),
+            },
             at(input, "{", 1),
             "{",
-            "this `{` is never closed",
-            "Close it with `}`.",
         ),
     ];
     let [hole, _, _, brace] = all.clone();
@@ -417,22 +425,16 @@ string a = \"\"\"
     \"\"\"
 string b = \"after\"
 ";
-    let hole = |nth: usize| {
-        diag(
-            Code::S046,
-            at(input, "@{", nth),
-            "@{",
-            "this `@{` isn't closed on its line",
-            "Put the expression on one line, or compute it into a constant first.",
-        )
-    };
+    let hole = |nth: usize| diag(S046 { sign: "@{" }, at(input, "@{", nth), "@{");
     let close = |place: Range<usize>, found: &str| {
         diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::Quoted.with(["}"]),
+                found: NoteId::Quoted.with([found]),
+                fix: NoteId::AddHere.with([NoteId::Quoted.with(["}"])]),
+            },
             place.clone(),
             &input[place],
-            &format!("expected `}}`, found `{found}`"),
-            "Add `}` here.",
         )
     };
     let checked = assert_parse(

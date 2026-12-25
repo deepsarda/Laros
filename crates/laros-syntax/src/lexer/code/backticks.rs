@@ -15,7 +15,7 @@
 //! A search stops at [`MOST_LINES`], [`MOST_UNDECIDED`] and [`MOST_IN_HOLES`]. Without the last two,
 //! code with a backtick on every line would take time that grows with the square of its length.
 
-use laros_diagnostics::{Arg, Code, Diagnostic, NoteId};
+use laros_diagnostics::{Arg, Diagnostic, NoteId, messages::S186};
 
 use crate::lexer::Src;
 use crate::lexer::code::js_string::{scan_js_string, skip_code};
@@ -330,13 +330,13 @@ pub(super) fn error_over_lines(
     } else {
         NoteId::TripleQuotesForBackticks
     };
-    let args = [
-        Arg::Note(quotes, [].into()),
-        also(needs.code, NoteId::AndTheCodeInHoles),
-        also(needs.escapes, NoteId::AndItsEscapes),
-        also(needs.quotes, NoteId::AndItsTripleQuotes),
-    ];
-    src.error(Code::S186, start, end, args)
+    let message = S186 {
+        words: quotes,
+        code: also(needs.code, NoteId::AndTheCodeInHoles),
+        escapes: also(needs.escapes, NoteId::AndItsEscapes),
+        quotes: also(needs.quotes, NoteId::AndItsTripleQuotes),
+    };
+    src.error(message, start, end)
 }
 
 /// What else changes in a string in backticks once it stands between `"""`.

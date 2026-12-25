@@ -11,8 +11,8 @@ use std::collections::{BTreeMap, HashMap};
 use laros_base::{FilePath, ImportKey, ItemKey, TextRange};
 
 use crate::{
-    Anchor, Arg, BodyNode, BodyRef, Code, CommandKind, Diagnostic, ImportPart, ItemPart, LineMap,
-    MessageLine, PlacedDiagnostic, PlacedLink, ShownCode, Source, sort_placed,
+    Anchor, BodyNode, BodyRef, Code, CommandKind, Diagnostic, ImportPart, ItemPart, LineMap,
+    Message, MessageLine, PlacedDiagnostic, PlacedLink, ShownCode, Source, sort_placed,
 };
 
 /// Where each kind of anchor is in the current text: the source maps' side of placing.
@@ -88,9 +88,9 @@ pub fn place_all(
 
 /// Merges a collected list's equal diagnostics into one each, which counts the others in
 /// `more` (What stops a flood of follow-on errors, rule 7). Diagnostics are equal by code,
-/// anchor and args, before any is placed; a graph error's copies, which carry a chain, by
+/// anchor and words, before any is placed; a graph error's copies, which carry a chain, by
 /// code and the anchors of its two ends, the refused end and the chain's start, since the
-/// args that name a route differ from route to route. The first copy in the list's order is
+/// words that name a route differ from route to route. The first copy in the list's order is
 /// the one kept, with its chain.
 #[must_use]
 pub fn merge(diagnostics: &[Diagnostic]) -> Vec<Diagnostic> {
@@ -116,9 +116,8 @@ pub fn merge(diagnostics: &[Diagnostic]) -> Vec<Diagnostic> {
 #[derive(PartialEq, Eq, Hash)]
 enum MergeKey<'a> {
     Equal {
-        code: Code,
+        message: &'a Message,
         anchor: &'a Anchor,
-        args: &'a [Arg],
     },
     /// A graph error: its refused end, where it's anchored, and its chain's start.
     Ends {
@@ -132,14 +131,13 @@ impl<'a> MergeKey<'a> {
     fn of(diagnostic: &'a Diagnostic) -> Self {
         match diagnostic.chain.first() {
             Some(start) => Self::Ends {
-                code: diagnostic.code,
+                code: diagnostic.code(),
                 refused: &diagnostic.anchor,
                 start: &start.at,
             },
             None => Self::Equal {
-                code: diagnostic.code,
+                message: &diagnostic.message,
                 anchor: &diagnostic.anchor,
-                args: &diagnostic.args,
             },
         }
     }
@@ -167,7 +165,7 @@ fn place(
     command: CommandKind,
 ) -> PlacedDiagnostic {
     let locate = lines.locate;
-    let code = diagnostic.code;
+    let code = diagnostic.code();
     let row = code.row();
     let file = diagnostic.anchor.file().cloned();
     let place = file.as_ref().and_then(|file| {
@@ -199,8 +197,8 @@ fn place(
         code,
         severity: row.severity.settle(command),
         lint: row.lint,
-        message: code.message_in(&diagnostic.args, locate),
-        fix: code.fix_in(&diagnostic.args, locate),
+        message: diagnostic.message.text(locate),
+        fix: diagnostic.message.help(locate),
         file,
         range,
         source_line,

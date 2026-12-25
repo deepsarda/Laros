@@ -2,7 +2,10 @@
 //! and their `@{ }` holes (Language specification → Lexical structure → Literals → Strings).
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{
+    Message, NoteId,
+    messages::{S007, S021},
+};
 
 use crate::SyntaxKind;
 use crate::lexer::Mode;
@@ -15,12 +18,12 @@ pub(crate) fn parse_string_expr(p: &mut Parser<'_>) -> CompletedMarker {
     parse_string(p).0
 }
 
-/// Parses a string that can hold no value. `code` says so over each `@{ }` in it, whatever its sign is and
+/// Parses a string that can hold no value. `message` says so over each `@{ }` in it, whatever its sign is and
 /// whatever stands in it: to mend that would only lead here.
-pub(crate) fn parse_string_without_values(p: &mut Parser<'_>, code: Code, args: &[Arg]) {
+pub(crate) fn parse_string_without_values(p: &mut Parser<'_>, message: &Message) {
     let (_, holes) = parse_string(p);
     for hole in holes {
-        p.error_over(code, hole, args);
+        p.error_over(message.clone(), hole);
     }
 }
 
@@ -57,12 +60,18 @@ fn parse_string(p: &mut Parser<'_>) -> (CompletedMarker, Vec<TextRange>) {
             }
             SyntaxKind::EOF => {
                 if !is_multi {
-                    p.error_at(Code::S007, open_range, []);
+                    p.error_at(S007 {}, open_range);
                     p.note_broken_string(open_range);
                 } else {
                     let opener = p.quote(open_range);
                     let closer = note(NoteId::CloseMultilineString);
-                    p.error_at(Code::S021, open_range, [opener, closer]);
+                    p.error_at(
+                        S021 {
+                            open: opener,
+                            close: closer,
+                        },
+                        open_range,
+                    );
                 }
                 break;
             }

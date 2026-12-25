@@ -4,7 +4,7 @@
 //! value is: with a `:` it would be gone without a word. The value's mistake is an error of its own, and
 //! with it the lambda can't be written out.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, Code, Message, NoteId, messages::S173};
 
 use super::statements_in_an_arguments_braces::PLACES;
 use crate::around::assert_none;
@@ -25,15 +25,14 @@ const VALUES: [(&str, Option<&str>); 9] = [
 ];
 
 /// The error at the `=` in `{ x = … }`, which starts at `start`. It has no automatic fix.
-fn no_value(start: usize, fix: &str) -> Diag {
+fn no_value(start: usize, fix: Arg) -> Diag {
     let equals = start + "{ x ".len();
-    diag(
-        Code::S173,
-        equals..equals + 1,
-        "=",
-        "an assignment has no value of its own, so nothing can use it here",
-        fix,
-    )
+    diag(S173::InsideAValue { fix }, equals..equals + 1, "=")
+}
+
+/// The advice to write a lambda that does `what`.
+fn a_lambda(what: &str) -> Arg {
+    NoteId::WriteTheCode.with([format!("() => {{ {what} }}")])
 }
 
 /// Between the assignment's `=` and its value. The value's mistake has its own error on another line.
@@ -93,18 +92,14 @@ fn an_assignment_of_a_mistaken_value_in_an_arguments_braces_is_never_made_an_ent
                 }
                 let fix = match right {
                     // The advice shows no block over lines.
-                    _ if before == "\n" => "Write () => { … }.".to_owned(),
-                    Some(right) if text.contains("on:") => {
-                        format!("Write () => {{ x = {right} }}.")
-                    }
-                    None if text.contains("on:") => "Write () => { … }.".to_owned(),
-                    _ => {
-                        "Write () => { x = … } to give `x` a value, or x: … for a field.".to_owned()
-                    }
+                    _ if before == "\n" => a_lambda("…"),
+                    Some(right) if text.contains("on:") => a_lambda(&format!("x = {right}")),
+                    None if text.contains("on:") => a_lambda("…"),
+                    _ => NoteId::AssignInALambdaOrWriteAField.with(["x"]),
                 };
                 let input = text.replace('§', &format!("{{ x ={before}{value} }}"));
                 let checked = check(entry, &input);
-                let is_wrong = wrong_with(&checked, before, no_value(start, &fix), mistake);
+                let is_wrong = wrong_with(&checked, before, no_value(start, fix), mistake);
                 wrong.extend(is_wrong.map(|found| format!("{input:?}\n  {found}")));
             }
         }
@@ -137,12 +132,10 @@ fn an_assignment_of_a_mistaken_value_beside_another_statement_is_told_to_write_a
                 };
                 let checked = check(entry, &input);
                 let fix = match right {
-                    Some(right) if before == " " => {
-                        format!("Write () => {{ x = {right}; save() }}.")
-                    }
-                    _ => "Write () => { … }.".to_owned(),
+                    Some(right) if before == " " => a_lambda(&format!("x = {right}; save()")),
+                    _ => a_lambda("…"),
                 };
-                let is_wrong = wrong_with(&checked, before, no_value(start, &fix), mistake);
+                let is_wrong = wrong_with(&checked, before, no_value(start, fix), mistake);
                 wrong.extend(is_wrong.map(|found| format!("{input:?}\n  {found}")));
             }
         }
@@ -154,30 +147,30 @@ fn an_assignment_of_a_mistaken_value_beside_another_statement_is_told_to_write_a
 /// word would be lost.
 #[test]
 fn an_assignment_of_a_used_count_as_a_value_leaves_the_count_out_of_its_advice() {
-    let no_value = "an assignment has no value of its own, so nothing can use it here";
-    let no_equals = "a named argument takes `:`, not `=`";
     for (value, right) in &VALUES[..3] {
         let right = right.unwrap_or("…");
         // The value stands on the line below, where its own error shows.
-        for (text, equals, message, fix) in [
+        for (text, equals, message) in [
             (
                 format!("x = y =\n  {value}\nz = 1\n"),
                 "x = y ".len(),
-                no_value,
-                format!("Write y = {right} on a line of its own, and use `y` here."),
+                Message::from(S173::InsideAValue {
+                    fix: NoteId::AssignAbove.with(["y", "=", right]),
+                }),
             ),
             (
                 format!("f(c, b =\n  {value})\nz = 1\n"),
                 "f(c, b ".len(),
-                no_equals,
-                format!("Write b: {right}."),
+                Message::from(S173::Argument {
+                    fix: NoteId::WriteAColon.with(["b", right]),
+                }),
             ),
         ] {
             let found = check(Entry::Body, &text).diags;
             let [assignment, own] = &found[..] else {
                 panic!("two mistakes: {text:?}\n  {found:?}");
             };
-            let expected = diag(Code::S173, equals..equals + 1, "=", message, &fix);
+            let expected = diag(message, equals..equals + 1, "=");
             assert_eq!(*assignment, expected, "{text:?}");
             let on_one_line = text.replacen("\n  ", " ", 1);
             assert_eq!(

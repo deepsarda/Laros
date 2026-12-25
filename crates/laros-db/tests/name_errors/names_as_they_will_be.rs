@@ -3,32 +3,29 @@
 //! (Language specification → Lexical structure → Names, rule 7; Compiler → 12. Diagnostics → A
 //! nearest name: every "Did you mean" line).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{F028, F029, F034, F038, F044, F045, F046, F047, S106, S177},
+};
 
 use crate::{Expected, assert_errors, error, unknown, uppercase_in_env};
 
-fn uppercase(kind: &str, wrong: &str, right: &str) -> Expected {
-    error(
-        Code::S177,
-        &format!("{kind} names start with an uppercase letter"),
-        &format!("Rename `{wrong}` to `{right}`."),
-    )
+fn uppercase(kind: impl Into<Arg>, wrong: &str, right: &str) -> Expected {
+    error(S177 {
+        kind,
+        fix: NoteId::RenameTo.with([Arg::from(wrong), Arg::from(right)]),
+    })
 }
 
-fn lowercase(kind: &str, wrong: &str, right: &str) -> Expected {
-    error(
-        Code::S106,
-        &format!("{kind} names start with a lowercase letter"),
-        &format!("Rename `{wrong}` to `{right}`."),
-    )
+fn lowercase(kind: impl Into<Arg>, wrong: &str, right: &str) -> Expected {
+    error(S106 {
+        kind,
+        fix: NoteId::RenameTo.with([Arg::from(wrong), Arg::from(right)]),
+    })
 }
 
 fn total() -> Expected {
-    lowercase("function", "Total", "total")
-}
-
-fn declares_no(code: Code, file: &str, name: &str, fix: &str) -> Expected {
-    error(code, &format!("{file} declares no {name}"), fix)
+    lowercase(NoteId::FunctionNames, "Total", "total")
 }
 
 const SERVER: &str = "lib/a.server.lr";
@@ -46,12 +43,11 @@ fn a_misspelled_collection_is_offered_the_name_the_collection_is_to_have() {
             (A, "function void f() { log.info(content.«Recip».all()) }\n"),
         ],
         &[
-            uppercase("collection", "recipe", "Recipe"),
-            error(
-                Code::F047,
-                "content has no Recip: no .content.lr file declares a collection of that name",
-                "Did you mean Recipe?",
-            ),
+            uppercase(NoteId::CollectionNames, "recipe", "Recipe"),
+            error(F047::Near {
+                name: "Recip",
+                near: "Recipe",
+            }),
         ],
     );
 }
@@ -65,14 +61,17 @@ fn a_misspelled_env_entry_is_offered_the_name_the_entry_is_to_have() {
         ],
         &[
             uppercase_in_env("ratesUrl", "RATES_URL"),
-            error(Code::F046, "env has no rateUrl", "Did you mean ratesUrl?"),
+            error(F046::Near {
+                name: "rateUrl",
+                near: "ratesUrl",
+            }),
         ],
     );
 }
 
 #[test]
 fn a_database_files_functions_are_offered_and_listed_by_the_names_they_are_to_have() {
-    let no = |name, fix| declares_no(Code::F044, "db/b.lr", name, fix);
+    let (file, name) = ("db/b.lr", "somethingElse");
     let use_them = "function void f() { log.info(db.b.«totl»(), db.b.«somethingElse»()) }\n";
     assert_errors(
         &[
@@ -84,8 +83,16 @@ fn a_database_files_functions_are_offered_and_listed_by_the_names_they_are_to_ha
         ],
         &[
             total(),
-            no("totl", "Did you mean total?"),
-            no("somethingElse", "Its only function is total."),
+            error(F044::Near {
+                file,
+                name: "totl",
+                near: "total",
+            }),
+            error(F044::OnlyFunction {
+                file,
+                name,
+                only: "total",
+            }),
         ],
     );
     assert_errors(
@@ -101,8 +108,16 @@ fn a_database_files_functions_are_offered_and_listed_by_the_names_they_are_to_ha
         ],
         &[
             total(),
-            no("totl", "Did you mean total?"),
-            no("somethingElse", "Its functions are total and count."),
+            error(F044::Near {
+                file,
+                name: "totl",
+                near: "total",
+            }),
+            error(F044::OtherFunctions {
+                file,
+                name,
+                names: NoteId::BareNames.with(["total", "count"]),
+            }),
         ],
     );
 }
@@ -112,7 +127,7 @@ const ROW_AND_TOTAL: &str = "record «row» { string id }\nfunction number «Tot
 
 #[test]
 fn an_import_lists_what_a_file_shares_by_the_names_they_are_to_have() {
-    let no = |name, fix| declares_no(Code::F028, B, name, fix);
+    let names = NoteId::BareNames.with(["Row", "total"]);
     assert_errors(
         &[
             (B, ROW_AND_TOTAL),
@@ -122,18 +137,31 @@ fn an_import_lists_what_a_file_shares_by_the_names_they_are_to_have() {
             ),
         ],
         &[
-            uppercase("record", "row", "Row"),
+            uppercase(NoteId::RecordNames, "row", "Row"),
             total(),
-            no("totl", "It shares Row and total. Did you mean total?"),
-            no("Rwo", "It shares Row and total. Did you mean Row?"),
-            no("somethingElse", "It shares Row and total."),
+            error(F028::Near {
+                name: "totl",
+                file: B,
+                names: names.clone(),
+                near: "total",
+            }),
+            error(F028::Near {
+                name: "Rwo",
+                file: B,
+                names: names.clone(),
+                near: "Row",
+            }),
+            error(F028::OtherNames {
+                name: "somethingElse",
+                file: B,
+                names,
+            }),
         ],
     );
 }
 
 #[test]
 fn a_member_of_a_whole_file_is_offered_the_names_the_file_is_to_share() {
-    let no = |name, fix| declares_no(Code::F044, B, name, fix);
     assert_errors(
         &[
             (B, ROW_AND_TOTAL),
@@ -146,10 +174,18 @@ fn a_member_of_a_whole_file_is_offered_the_names_the_file_is_to_share() {
             ),
         ],
         &[
-            uppercase("record", "row", "Row"),
+            uppercase(NoteId::RecordNames, "row", "Row"),
             total(),
-            no("totl", "Did you mean total?"),
-            no("somethingElse", "It shares Row and total."),
+            error(F044::Near {
+                file: B,
+                name: "totl",
+                near: "total",
+            }),
+            error(F044::OtherNames {
+                file: B,
+                name: "somethingElse",
+                names: NoteId::BareNames.with(["Row", "total"]),
+            }),
         ],
     );
 }
@@ -157,10 +193,7 @@ fn a_member_of_a_whole_file_is_offered_the_names_the_file_is_to_share() {
 /// What to do about a declaration that can't be imported: call it, or import what can be.
 #[test]
 fn a_private_declaration_is_reached_by_the_name_its_to_have() {
-    let private = |name: &str, file: &str, fix: &str| {
-        let message = format!("{name} is private to {file}, so other files can't import it");
-        error(Code::F029, &message, fix)
-    };
+    let private = |name: &str, file: &str, fix: Arg| error(F029 { name, file, fix });
     assert_errors(
         &[
             (
@@ -173,26 +206,31 @@ fn a_private_declaration_is_reached_by_the_name_its_to_have() {
             (SERVER, "import { «Total» } from \"~/db/b\"\n"),
         ],
         &[
-            uppercase("record", "row", "Row"),
+            uppercase(NoteId::RecordNames, "row", "Row"),
             total(),
             private(
                 "Total",
                 "db/b.lr",
-                "Call it from server code as db.b.total, or import what the file shares: Row.",
+                NoteId::OrImportShared.with([
+                    NoteId::CallThroughDb.with(["b", "total"]),
+                    NoteId::NamesAfterColon.with(["Row"]),
+                ]),
             ),
         ],
     );
-    let import_it = error(
-        Code::F045,
-        "db.b reaches only the functions of db/b.lr, and row is a record",
-        "Import it: import { Row } from \"~/db/b\".",
-    );
+    let import_it = error(F045 {
+        found: "b",
+        file: "db/b.lr",
+        name: "row",
+        kind: NoteId::ARecord,
+        fix: NoteId::ImportItFrom.with(["Row", "~/db/b"]),
+    });
     assert_errors(
         &[
             ("db/b.lr", "record «row» { string id }\n"),
             (SERVER, "function void f() { log.info(db.b.«row») }\n"),
         ],
-        &[uppercase("record", "row", "Row"), import_it],
+        &[uppercase(NoteId::RecordNames, "row", "Row"), import_it],
     );
 }
 
@@ -216,9 +254,9 @@ fn a_misspelled_name_in_code_is_offered_the_name_the_declaration_is_to_have() {
         ],
         &[
             total(),
-            lowercase("constant", "MAX_SIZE", "maxSize"),
-            lowercase("parameter", "Width", "width"),
-            lowercase("constant", "Count", "count"),
+            lowercase(NoteId::ConstantNames, "MAX_SIZE", "maxSize"),
+            lowercase(NoteId::ParameterNames, "Width", "width"),
+            lowercase(NoteId::ConstantNames, "Count", "count"),
             unknown("cuont", Some("count")),
             unknown("widht", Some("width")),
             unknown("maxSzie", Some("maxSize")),
@@ -229,16 +267,7 @@ fn a_misspelled_name_in_code_is_offered_the_name_the_declaration_is_to_have() {
 
 #[test]
 fn a_misspelled_type_is_offered_the_name_the_type_is_to_have() {
-    let no_type = |name: &str, near: &str| {
-        error(
-            Code::F034,
-            &format!("no type named {name} is declared or imported"),
-            &format!(
-                "Check the spelling, or import it: import {{ {name} }} from \"…\". Did you mean \
-                 {near}?"
-            ),
-        )
-    };
+    let no_type = |name: &str, near: &str| error(F034::Near { name, near });
     assert_errors(
         &[(
             A,
@@ -248,8 +277,8 @@ fn a_misspelled_type_is_offered_the_name_the_type_is_to_have() {
             ),
         )],
         &[
-            uppercase("record", "row", "Row"),
-            uppercase("type parameter", "item", "Item"),
+            uppercase(NoteId::RecordNames, "row", "Row"),
+            uppercase(NoteId::TypeParameterNames, "item", "Item"),
             no_type("Rwo", "Row"),
             no_type("Itme", "Item"),
         ],
@@ -258,13 +287,6 @@ fn a_misspelled_type_is_offered_the_name_the_type_is_to_have() {
 
 #[test]
 fn a_misspelled_name_in_a_where_clause_is_offered_the_name_the_type_parameter_is_to_have() {
-    let isnt_one = |name: &str, near: &str| {
-        error(
-            Code::F038,
-            &format!("`{name}` isn't a type parameter of this function"),
-            &format!("Write one of the function's own type parameters before `is`.{near}"),
-        )
-    };
     assert_errors(
         &[(
             A,
@@ -274,10 +296,13 @@ fn a_misspelled_name_in_a_where_clause_is_offered_the_name_the_type_parameter_is
             ),
         )],
         &[
-            uppercase("type parameter", "item", "Item"),
-            isnt_one("Itme", " Did you mean Item?"),
-            uppercase("type parameter", "t", "T"),
-            isnt_one("U", ""),
+            uppercase(NoteId::TypeParameterNames, "item", "Item"),
+            error(F038::Near {
+                name: "Itme",
+                near: "Item",
+            }),
+            uppercase(NoteId::TypeParameterNames, "t", "T"),
+            error(F038::Unknown { name: "U" }),
         ],
     );
 }
@@ -294,7 +319,10 @@ fn a_name_near_only_the_one_that_goes_is_offered_nothing() {
                 "function number f() { return «mAX_SIZE» }\n",
             ),
         )],
-        &[lowercase("constant", "MAX_SIZE", "maxSize"), far()],
+        &[
+            lowercase(NoteId::ConstantNames, "MAX_SIZE", "maxSize"),
+            far(),
+        ],
     );
     assert_errors(
         &[(
@@ -306,6 +334,9 @@ fn a_name_near_only_the_one_that_goes_is_offered_nothing() {
                 "}\n",
             ),
         )],
-        &[lowercase("constant", "MAX_SIZE", "maxSize"), far()],
+        &[
+            lowercase(NoteId::ConstantNames, "MAX_SIZE", "maxSize"),
+            far(),
+        ],
     );
 }

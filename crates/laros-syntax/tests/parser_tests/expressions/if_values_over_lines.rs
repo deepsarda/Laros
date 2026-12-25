@@ -4,7 +4,10 @@
 //! in an arm of a `match` does a line that starts with `-` still start the next arm" (Language
 //! specification → Lexical structure → Statements and line breaks).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S017, S020, S094, S140},
+};
 
 use super::missing;
 use crate::reads_as::{assert_goes_on, without_trivia};
@@ -192,11 +195,11 @@ fn braces_inside_an_ifs_value_end_what_they_hold_at_line_breaks() {
 
 fn minus_below(at: std::ops::Range<usize>, value: &str) -> Diag {
     diag(
-        Code::S017,
+        S017 {
+            fix: NoteId::PutMinusAboveOrInParentheses.with([value]),
+        },
         at,
         "-",
-        "this line starts with `-`, which could subtract from the line above or start a new value",
-        &format!("Put the `-` at the end of the line above, or write `(-{value})`."),
     )
 }
 
@@ -210,11 +213,9 @@ fn type_arguments_below_an_ifs_value_are_one_error() {
         Entry::Body,
         input,
         &[diag(
-            Code::S140,
+            S140 { types: "<Todo>" },
             at(input, "<Todo>", 0),
             "<Todo>",
-            "`<Todo>` can't stand here: type arguments go right after a function's name",
-            "Call the function by its name, like `name<Todo>(…)`, or remove `<Todo>`.",
         )],
     );
 }
@@ -225,11 +226,13 @@ fn type_arguments_below_an_ifs_value_are_one_error() {
 fn a_minus_below_the_value_of_an_if_in_an_arm_starts_the_next_arm() {
     let input = "x = match (k) {\n  1 => if (a) b\n  - c else d\n  _ => e\n}\nend()\n";
     let no_pattern = diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::APattern,
+            found: NoteId::Quoted.with(["-"]),
+            fix: NoteId::AddHere.with([NoteId::APattern]),
+        },
         at(input, "-", 0),
         "-",
-        "expected a pattern, found `-`",
-        "Add a pattern here.",
     );
     assert_parse(
         "minus_below_the_value_of_an_if_in_an_arm",
@@ -242,11 +245,11 @@ fn a_minus_below_the_value_of_an_if_in_an_arm_starts_the_next_arm() {
 /// The error of an `if` whose `else` was forgotten: at the first `if` of `input`.
 fn no_else(input: &str) -> Diag {
     diag(
-        Code::S094,
+        S094 {
+            fix: NoteId::LikeAnEmptyElse,
+        },
         at(input, "if", 0),
         "if",
-        "this `if` is a value, so it needs an `else`",
-        "Add the `else`, like: else \"\".",
     )
 }
 

@@ -5,7 +5,10 @@
 //! other languages). Both hold in a body, a store and at the top level alike, and the lines around
 //! the function stay.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S156, S159},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -14,11 +17,15 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 fn typed(input: &str, ty: &str, name: &str, params: &str) -> Diag {
     let start = format!("{ty} {name}");
     diag(
-        Code::S156,
+        S156 {
+            word: format!("{start}(…)"),
+            fix: NoteId::WriteOneLike.with([
+                Arg::from(NoteId::AFunction),
+                Arg::from(format!("function {ty} {name}({params}) {{ … }}")),
+            ]),
+        },
         at(input, &start, 0),
         &start,
-        &format!("Laros has no `{start}(…)`"),
-        &format!("Write a function, like function {ty} {name}({params}) {{ … }}."),
     )
 }
 
@@ -26,11 +33,12 @@ fn typed(input: &str, ty: &str, name: &str, params: &str) -> Diag {
 /// replacement.
 fn misspelled(input: &str, word: &str, nth: usize) -> Diag {
     diag(
-        Code::S159,
+        S159 {
+            word,
+            fix: NoteId::DidYouMeanTheKeyword.with(["function"]),
+        },
         at(input, word, nth),
         word,
-        &format!("Laros has no `{word}`"),
-        "Did you mean `function`?",
     )
 }
 

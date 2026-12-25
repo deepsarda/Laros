@@ -15,7 +15,7 @@ mod props;
 
 use std::ops::Range;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S108};
 use laros_syntax::{SyntaxKind, SyntaxNode};
 
 use crate::around::differs;
@@ -159,29 +159,22 @@ fn first_100_characters(code: &str) -> String {
 
 /// The one error over `written`, which stands for a parameter and starts at `start`, with the advice
 /// `fix`. Its message is one line, so of several lines it shows the brackets alone.
-fn stands_for_a_parameter(start: usize, written: &str, fix: &str) -> Diag {
-    let quoted = match written.as_bytes()[0] {
+fn stands_for_a_parameter(start: usize, written: &str, fix: impl Into<Arg>) -> Diag {
+    let found = match written.as_bytes()[0] {
         _ if !written.contains('\n') => first_100_characters(written),
         b'{' => String::from("{ … }"),
         _ => String::from("[ … ]"),
     };
-    diag(
-        Code::S108,
-        start..start + written.len(),
-        written,
-        &format!("`{quoted}` can't stand in for a parameter, which is a type and a name"),
-        fix,
-    )
+    let fix = fix.into();
+    diag(S108 { found, fix }, start..start + written.len(), written)
 }
 
 /// The error of [`stands_for_a_parameter`] in a function or a lambda.
 fn apart(start: usize, written: &str) -> Diag {
     let fix = if written.starts_with('{') {
-        "Write a type and a name, like `Point point`, and read its fields in the body, like \
-         `point.x`."
+        NoteId::ReadFieldsInTheBody
     } else {
-        "Write a type and a name, like `List<string> items`, and read its items in the body, like \
-         `items[0]`."
+        NoteId::ReadItemsInTheBody
     };
     stands_for_a_parameter(start, written, fix)
 }

@@ -115,7 +115,8 @@ fn code_of(list: &'static [(Around, &[&str])]) -> impl Iterator<Item = &'static 
 /// The sentences of a row for its first word: what's wrong, and each line of the help.
 fn sentences(row: &WordRow) -> Vec<String> {
     let said = [&row.wrong].into_iter().chain(row.help);
-    said.map(|text| text.replace("{0}", row.words[0])).collect()
+    said.map(|text| text.replace("«word»", row.words[0]))
+        .collect()
 }
 
 /// What stands in backticks in `text`.
@@ -164,7 +165,7 @@ fn what_a_row_says_to_write_instead_of_a_name_or_a_type_is_correct_there() {
         for (_, row) in all() {
             for word in row.words {
                 for line in row.help {
-                    let line = line.replace("{0}", word);
+                    let line = line.replace("«word»", word);
                     let Some((said, _)) = line.split_once("` instead") else {
                         continue;
                     };

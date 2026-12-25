@@ -21,7 +21,7 @@ macro_rules! define_notes {
             /// Every note, in catalogue order.
             pub const ALL: &'static [Self] = &[$(Self::$id,)*];
 
-            /// The note's text, with a hole `{N}` for each of its arguments. A
+            /// The note's text, with a hole `«N»` for each of its arguments. A
             /// [list](NoteId::list) has none: its arguments are its items.
             #[must_use]
             pub const fn text(self) -> &'static str {
@@ -41,11 +41,9 @@ mod files_and_names;
 mod syntax;
 #[macro_use]
 mod declarations;
-#[macro_use]
-mod file_contents;
 
 file_and_name_notes! {
-    syntax_notes, declaration_notes, file_content_notes, define_notes ;
+    syntax_notes, declaration_notes, define_notes ;
     // Lists: their arguments are their items, and an empty one prints "nothing".
 
     /// Names, each in backquotes: "`a`", "`a` and `b`", "`a`, `b` and `c`".
@@ -57,7 +55,7 @@ file_and_name_notes! {
     /// The functions a call runs, in the order it calls them: "sum", "sum, which calls rate".
     CallPath => "",
     /// The end of a list cut short, after "and": how many items it leaves out.
-    More => "{0} more",
+    More => "«0» more",
 }
 
 /// How a list note joins its items.

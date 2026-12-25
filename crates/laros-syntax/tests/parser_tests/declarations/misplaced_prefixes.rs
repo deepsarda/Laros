@@ -2,31 +2,22 @@
 //! Attribute } [ "export" | "expose" ] DeclarationBody`, Language specification → Declarations →
 //! The order of parts), and an import, which comes before every declaration (Modules → Imports).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S115, S116, S117},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// `S115` over `written`, a prefix with nothing to stand before.
 fn nothing_after(input: &str, written: &str, nth: usize) -> Diag {
-    diag(
-        Code::S115,
-        at(input, written, nth),
-        written,
-        &format!("`{written}` has no declaration after it"),
-        "Remove it, or write the declaration it belongs to after it.",
-    )
+    diag(S115 { found: written }, at(input, written, nth), written)
 }
 
 /// `S117` at the `nth` `import` of the input.
 fn below_a_declaration(input: &str, nth: usize) -> Diag {
-    diag(
-        Code::S117,
-        at(input, "import", nth),
-        "import",
-        "an import can't stand below a declaration: imports come first",
-        "Move it to the top of the file, above every declaration.",
-    )
+    diag(S117 {}, at(input, "import", nth), "import")
 }
 
 #[test]
@@ -85,11 +76,13 @@ fn an_attribute_after_export_or_expose_is_one_error_that_says_to_write_it_before
     let late = |written: &str, after: &str| {
         let start = at(input, &format!("{after} {written}"), 0).start + after.len() + 1;
         diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::ADeclaration,
+                found: NoteId::Quoted.with([written]),
+                fix: NoteId::WriteItBefore.with([Arg::from(written), Arg::from(after)]),
+            },
             start..start + written.len(),
             written,
-            &format!("expected a declaration, found `{written}`"),
-            &format!("Write `{written}` before `{after}`."),
         )
     };
     let checked = assert_parse(
@@ -117,15 +110,8 @@ fn a_keyword_of_markup_before_a_declaration_is_one_error() {
         "@catch function void i() { }\n",
         "@iffy function void ok() { }\n",
     );
-    let of_markup = |written: &str| {
-        diag(
-            Code::S116,
-            at(input, written, 0),
-            written,
-            &format!("`{written}` belongs to markup, so it can't stand before a declaration"),
-            "Remove it, or move it into a component's markup.",
-        )
-    };
+    let of_markup =
+        |written: &str| diag(S116 { attribute: written }, at(input, written, 0), written);
     let checked = assert_parse(
         "keywords_of_markup_before_declarations",
         Entry::File,

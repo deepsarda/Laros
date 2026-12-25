@@ -3,7 +3,10 @@
 //! `return` is part of the same mistake, and the component is declared, so `<Card />` finds it
 //! (Language specification → Declarations → The order of parts).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S106, S108, S156, S179},
+};
 
 use crate::{Expected, assert_declares, assert_errors, assert_undeclared, error, unknown};
 
@@ -12,26 +15,27 @@ const LR: &str = "lib/a.lr";
 
 /// The error over the header of `name`, a component that is `right` in Laros.
 fn as_in_react(name: &str, right: &str) -> Expected {
-    written_as_in_react(name, "a component", right, "")
+    written_as_in_react(name, NoteId::AComponent, right, "")
 }
 
 /// The error over the header of `name`, which is `what` and `right` in Laros. `read` is what the
 /// advice says of a prop that the body reads from its `props`.
-fn written_as_in_react(name: &str, what: &str, right: &str, read: &str) -> Expected {
-    error(
-        Code::S179,
-        &format!("`{name}` is {what}, written as in React"),
-        &format!("Write `{right} {{ … }}`, with its markup in the body and no `return`{read}."),
-    )
+fn written_as_in_react(name: &str, what: impl Into<Arg>, right: &str, read: &str) -> Expected {
+    error(S179 {
+        name,
+        kind: what,
+        right,
+        moved: "",
+        rest: read,
+    })
 }
 
 /// The error over the props that `written` takes apart in `header`, a component's in Laros.
 fn props_apart(written: &str, header: &str) -> Expected {
-    error(
-        Code::S108,
-        &format!("`{written}` can't stand in for a parameter, which is a type and a name"),
-        &format!("Write a parameter for each prop, like `{header}`."),
-    )
+    error(S108 {
+        found: written,
+        fix: NoteId::WriteAParameterForEach.with([header]),
+    })
 }
 
 /// The forms of a component, with marks around the header and `§` for the markup it gives, and the
@@ -141,7 +145,7 @@ fn a_component_as_in_react_that_reads_its_props_by_their_fields_is_one_error() {
         let read = ", and `title` for `props.title`";
         assert_errors(
             &[(COMPONENT, &file)],
-            &[written_as_in_react("Card", "a component", right, read)],
+            &[written_as_in_react("Card", NoteId::AComponent, right, read)],
         );
     }
 }
@@ -171,42 +175,42 @@ fn the_page_and_the_layout_of_a_route_as_in_react_are_written_as_what_they_are()
             "routes/page.lr",
             "«export default function Home()» { return <h1>a</h1> }\n",
             "Home",
-            "a page",
+            Arg::from(NoteId::APage),
             "page Home()",
         ),
         (
             "routes/layout.lr",
             "«export default function Frame({ children })» { return <main>@{children}</main> }\n",
             "Frame",
-            "a layout",
+            Arg::from(NoteId::ALayout),
             "layout Frame(Markup children)",
         ),
         (
             "routes/not-found.lr",
             "«export default function Missing()» { return <h1>a</h1> }\n",
             "Missing",
-            "a page",
+            Arg::from(NoteId::APage),
             "page Missing()",
         ),
         (
             "routes/forbidden.lr",
             "«export default function Refused()» {\n  return (\n    <h1>a</h1>\n  );\n}\n",
             "Refused",
-            "a page",
+            Arg::from(NoteId::APage),
             "page Refused()",
         ),
         (
             "routes/layout.lr",
             "«const Bar = ({ label }) =>» <nav>@{label}</nav>\nlayout Frame(Markup children) { <div><Bar label=\"a\" />@{children}</div> }\n",
             "Bar",
-            "a component",
+            Arg::from(NoteId::AComponent),
             "component Bar(string label)",
         ),
         (
             "routes/page.lr",
             "«function Row({ label })» { return <li>@{label}</li> }\npage Home() { <ul><Row label=\"a\" /></ul> }\n",
             "Row",
-            "a component",
+            Arg::from(NoteId::AComponent),
             "component Row(string label)",
         ),
     ] {
@@ -220,12 +224,10 @@ fn the_page_and_the_layout_of_a_route_as_in_react_are_written_as_what_they_are()
 
 /// The error at an `export default` with a name declared elsewhere, in a file that takes no `export`.
 fn needless_export_default() -> Expected {
-    error(
-        Code::S156,
-        "Laros has no `export default`",
-        "Remove it: only server, client and worker files write `export`, and an import names the file \
-         that declares what it takes.",
-    )
+    error(S156 {
+        word: "export default",
+        fix: NoteId::RemoveNeedlessExport,
+    })
 }
 
 /// `export default Home` below its declaration exports it as `export default function Home()` does.
@@ -237,28 +239,28 @@ fn a_page_or_a_layout_as_in_react_that_is_exported_below_is_what_it_is() {
             "routes/page.lr",
             "«const Home = () =>» <h1>a</h1>\n\n«export default» Home\n",
             "Home",
-            "a page",
+            Arg::from(NoteId::APage),
             "page Home()",
         ),
         (
             "routes/page.lr",
             "«function Home()» { return <h1>a</h1> }\n\n«export default» Home;\n",
             "Home",
-            "a page",
+            Arg::from(NoteId::APage),
             "page Home()",
         ),
         (
             "routes/layout.lr",
             "«function Frame({ children })» { return <main>@{children}</main> }\n«export default» Frame\n",
             "Frame",
-            "a layout",
+            Arg::from(NoteId::ALayout),
             "layout Frame(Markup children)",
         ),
         (
             COMPONENT,
             "«const Card = () =>» <p>a</p>\n«export default» Card\n",
             "Card",
-            "a component",
+            Arg::from(NoteId::AComponent),
             "component Card()",
         ),
     ] {
@@ -286,7 +288,7 @@ fn an_export_default_below_with_more_than_one_space_in_it_tells_the_page() {
             &[("routes/page.lr", &file)],
             &[
                 as_in_react("Header", "component Header()"),
-                written_as_in_react("Shop", "a page", "page Shop()", ""),
+                written_as_in_react("Shop", NoteId::APage, "page Shop()", ""),
                 needless_export_default(),
             ],
         );
@@ -322,11 +324,10 @@ fn an_uppercase_function_that_returns_a_number_is_to_be_renamed() {
                 path,
                 "function number «Total»(number n) { return n }\nfunction number twice() { return Total(1) * 2 }\n",
             )],
-            &[error(
-                Code::S106,
-                "function names start with a lowercase letter",
-                "Rename `Total` to `total`.",
-            )],
+            &[error(S106 {
+                kind: NoteId::FunctionNames,
+                fix: NoteId::RenameTo.with(["Total", "total"]),
+            })],
         );
     }
 }
@@ -371,7 +372,7 @@ fn the_names_of_props_taken_apart_are_declared_and_no_others() {
 fn the_names_of_props_whose_type_is_declared_nowhere_are_declared() {
     let markup = "<p title=@{title}>@{size}</p>";
     let right = "component Card(… title, number size = 2)";
-    let from = "each prop's type from `Props`, ";
+    let from = NoteId::EachTypeFrom.with(["Props"]);
     for form in [
         "«function Card({ title, size = 2 }: Props)» { return § }",
         "«const Card = ({ title, size = 2 }: Props) =>» §",
@@ -382,20 +383,22 @@ fn the_names_of_props_whose_type_is_declared_nowhere_are_declared() {
             "{}\ncomponent B() {{ <Card title=\"b\" size=@{{2}} /> }}\n",
             form.replace('§', markup)
         );
-        let expected = error(
-            Code::S179,
-            "`Card` is a component, written as in React",
-            &format!("Write `{right} {{ … }}`, with {from}its markup in the body and no `return`."),
-        );
+        let expected = error(S179 {
+            name: "Card",
+            kind: NoteId::AComponent,
+            right,
+            moved: from.clone(),
+            rest: "",
+        });
         assert_errors(&[(COMPONENT, &file)], &[expected]);
     }
     let file = format!(
         "component Card(«{{ title, size = 2 }}: Props») {{ {markup} }}\ncomponent B() {{ <Card title=\"b\" size=@{{2}} /> }}\n"
     );
-    let expected = error(
-        Code::S108,
-        "`{ title, size = 2 }: Props` can't stand in for a parameter, which is a type and a name",
-        &format!("Write a parameter for each prop, like `{right}`, with its type from `Props`."),
-    );
+    let expected = error(S108 {
+        found: "{ title, size = 2 }: Props",
+        fix: NoteId::WriteAParameterForEachWithTypesFrom
+            .with([Arg::from(right), Arg::from("Props")]),
+    });
     assert_errors(&[(COMPONENT, &file)], &[expected]);
 }

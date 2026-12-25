@@ -2,7 +2,7 @@
 //! for markup `if (c) { <p>a</p> } else { <b>b</b> }`, which stands in a body too" (Language
 //! specification → Lexical structure → Operators and punctuation). It's one error at the `?`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S059;
 
 use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
@@ -164,13 +164,7 @@ const TERNARIES: [(&str, &str, [&str; 2]); 28] = [
 
 /// The error at the `?` that starts at `start`, whose advice writes `right`.
 fn no_ternary(start: usize, right: &str) -> Diag {
-    diag(
-        Code::S059,
-        start..start + 1,
-        "?",
-        "`? :` is JavaScript's, and Laros has no such operator",
-        &format!("Write {right}."),
-    )
+    diag(S059 { instead: right }, start..start + 1, "?")
 }
 
 /// The `if` with braces for a ternary: "`if (c) { <p>a</p> } else { <b>b</b> }`". A `null` is a value like

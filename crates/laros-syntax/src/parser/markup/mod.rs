@@ -22,7 +22,7 @@ mod quoted_value;
 mod tag;
 mod tag_in_code;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::{S079, S124};
 
 use crate::SyntaxKind;
 use crate::lexer::{Mode, ends_at_keyword, escape_len, one_word_else_if, tag_name_len};
@@ -168,7 +168,7 @@ pub(crate) fn parse_content_until(
                     // Defensive fallback: consume unexpected token so we never loop infinitely.
                     let range = p.current_range();
                     let found = p.quote(range);
-                    p.error_bump(Code::S079, [found]);
+                    p.error_bump(S079 { found });
                 }
             }
             SyntaxKind::MARKUP_TEXT => {
@@ -224,7 +224,7 @@ fn parse_nameless_tag(p: &mut Parser<'_>) {
     p.bump(); // `<`
     p.bump(); // `>`
     if let Some(range) = err.span(p) {
-        p.error_at(Code::S124, range, []);
+        p.error_at(S124 {}, range);
     }
     err.complete(p, SyntaxKind::ERROR);
     p.expect_late_close("");

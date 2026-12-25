@@ -22,7 +22,7 @@ pub(crate) fn check_anchors(
 ) -> Result<(), Failure> {
     let locate = DbLocate::new(db);
     for diagnostic in list {
-        let code = diagnostic.code;
+        let code = diagnostic.code();
         let mut diagnostic = diagnostic.clone();
         for anchor in diagnostic.anchors_mut() {
             check_anchor(&locate, files, code, anchor)?;
@@ -123,7 +123,7 @@ pub(crate) fn check_placed(
         .iter()
         .map(|diagnostic| Placed {
             place: place(&diagnostic.anchor),
-            code: format!("{:?}", diagnostic.code),
+            code: format!("{:?}", diagnostic.code()),
             more: diagnostic.more,
             chain: diagnostic
                 .chain

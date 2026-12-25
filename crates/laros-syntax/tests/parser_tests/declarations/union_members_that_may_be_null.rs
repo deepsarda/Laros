@@ -3,7 +3,7 @@
 //! specification → Types → Unions, and Writing types). So no member may be `null`, and a value of the
 //! union that may be is one of the type `Lazy?`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S020};
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
@@ -12,11 +12,13 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 /// The one error of `member`, which starts at `start`, in the union `Lazy`.
 fn may_be_null(start: usize, member: &str) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::AUnionMember,
+            found: NoteId::Quoted.with([member]),
+            fix: NoteId::WriteUnionNullableInstead.with(["Lazy?"]),
+        },
         start..start + member.len(),
         member,
-        &format!("expected a union member, found `{member}`"),
-        "Leave out the `?`, and write `Lazy?` where a value may be `null`.",
     )
 }
 

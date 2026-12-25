@@ -5,41 +5,36 @@
 //! write here" (Language specification → Declarations → The order of parts),
 //! that error is the one for both.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S156, S157},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at `word`, which only a file's top level holds.
 fn not_in_a_body(input: &str, word: &str) -> Diag {
-    diag(
-        Code::S157,
-        at(input, word, 0),
-        word,
-        &format!("`{word}` can't stand in a body: only a file's top level holds it"),
-        "Move it out of the body, to the file's top level.",
-    )
+    diag(S157 { word }, at(input, word, 0), word)
 }
 
 /// The error at `word`, another language's.
-fn has_no(input: &str, word: &str, fix: &str) -> Diag {
-    diag(
-        Code::S156,
-        at(input, word, 0),
-        word,
-        &format!("Laros has no `{word}`"),
-        fix,
-    )
+fn has_no(input: &str, word: &str, fix: impl Into<Arg>) -> Diag {
+    diag(S156 { word, fix }, at(input, word, 0), word)
 }
 
 /// The error at `head`, the type and the name of a function written without its `function`.
 fn has_no_function(input: &str, head: &str) -> Diag {
     diag(
-        Code::S156,
+        S156 {
+            word: format!("{head}(…)"),
+            fix: NoteId::WriteOneLike.with([
+                Arg::from(NoteId::AFunction),
+                Arg::from(format!("function {head}() {{ … }}")),
+            ]),
+        },
         at(input, head, 0),
         head,
-        &format!("Laros has no `{head}(…)`"),
-        &format!("Write a function, like function {head}() {{ … }}."),
     )
 }
 
@@ -80,19 +75,25 @@ fn an_export_above_another_languages_word_is_that_words_one_error() {
             "expose_above_an_async_function",
             "function void f() {\n  expose\n  async function void g() {}\n}\n",
             "async",
-            "Write the function without it: one that waits needs no word for it, like function void g().",
+            NoteId::WriteOneLike.with([
+                Arg::from(NoteId::TheFunctionWithoutIt),
+                Arg::from("function void g()"),
+            ]),
         ),
         (
             "expose_above_a_let",
             "function void f() {\n  expose\n  let x = 1\n}\n",
             "let",
-            "Write a type, like mut number x = 1.",
+            NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("mut number x = 1")]),
         ),
         (
             "export_above_a_class_in_a_component",
             "component C() {\n  export\n  class K { }\n  <p>a</p>\n}\n",
             "class",
-            "Write a record, like record K { … } for its data, and impl K { … } for its methods.",
+            NoteId::WriteOneLike.with([
+                Arg::from(NoteId::ARecord),
+                Arg::from("record K { … } for its data, and impl K { … } for its methods"),
+            ]),
         ),
     ] {
         let expected = [has_no(input, word, fix)];

@@ -30,7 +30,7 @@ pub(crate) fn errors(parse: &Parse) -> Vec<(Code, Range<usize>)> {
             let Anchor::Syntax { range, .. } = &e.anchor else {
                 panic!("a syntax error with no syntax anchor: {e:?}");
             };
-            (e.code, range.start().into()..range.end().into())
+            (e.code(), range.start().into()..range.end().into())
         })
         .collect()
 }

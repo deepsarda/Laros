@@ -21,12 +21,15 @@
 //! (`S021`).
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, Diagnostic, NoteId};
+use laros_diagnostics::{
+    Code, Diagnostic, Message, NoteId,
+    messages::{S021, S046},
+};
 
 use crate::SyntaxKind;
 use crate::lexer::{Lexed, Mode, leave_comments_end_open, range_usize, ts};
+use crate::parser::Parser;
 use crate::parser::event::Event;
-use crate::parser::{Parser, note};
 
 /// How a hole ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -67,7 +70,7 @@ pub(super) struct OpenHole {
 pub(super) fn end_comments_with_line(lexed: &mut Lexed, text: &str) {
     leave_out_open_comment(lexed);
     for error in &mut lexed.errors {
-        if error.code == Code::S003 && takes_closing_quote(error, text) {
+        if error.code() == Code::S003 && takes_closing_quote(error, text) {
             leave_comments_end_open(error);
         }
     }
@@ -80,7 +83,7 @@ pub(super) fn end_comments_with_line(lexed: &mut Lexed, text: &str) {
 ///
 /// A `/*` left open further up, which its tag or another `/*` ended, stays, with its error.
 fn leave_out_open_comment(lexed: &mut Lexed) {
-    let left_open = |error: &Diagnostic| matches!(error.code, Code::S004 | Code::S041);
+    let left_open = |error: &Diagnostic| matches!(error.code(), Code::S004 | Code::S041);
     if lexed.token.kind == SyntaxKind::EOF && lexed.errors.last().is_some_and(left_open) {
         lexed.trivia.pop();
         lexed.errors.pop();
@@ -212,8 +215,8 @@ impl Parser<'_> {
         if self.hole_end.is_none() && self.text()[self.end_of_line()..].trim_start().is_empty() {
             self.note_text_end_inside_opening();
         }
-        let (code, args) = self.error_of_cut_hole(open, around);
-        self.error_at(code, open, args);
+        let message = self.message_of_cut_hole(open, around);
+        self.error_at(message, open);
     }
 
     /// Reports the hole opened at `open`, in a text read in the mode `around`, whose `}` was read, when that
@@ -223,18 +226,30 @@ impl Parser<'_> {
             .close_of_hole_below(open.end().into(), around)
             .is_some()
         {
-            self.error_at(Code::S046, open, [self.quote(open)]);
+            self.error_at(
+                S046 {
+                    sign: self.quote(open),
+                },
+                open,
+            );
         }
     }
 
-    /// The error of the hole opened at `open`, which ended before its `}`, with the error's arguments:
-    /// that this `}` is missing, or that it isn't on the hole's line.
-    pub(super) fn error_of_cut_hole(&self, open: TextRange, around: Mode) -> (Code, Vec<Arg>) {
+    /// What the error of the hole opened at `open` says, which ended before its `}`: that this `}` is
+    /// missing, or that it isn't on the hole's line.
+    pub(super) fn message_of_cut_hole(&self, open: TextRange, around: Mode) -> Message {
         let code = open.end().into();
         if self.end_of_hole_left_open(code, around).is_some() {
-            (Code::S021, vec![self.quote(open), note(NoteId::CloseHole)])
+            S021 {
+                open: self.quote(open),
+                close: NoteId::CloseHole,
+            }
+            .into()
         } else {
-            (Code::S046, vec![self.quote(open)])
+            S046 {
+                sign: self.quote(open),
+            }
+            .into()
         }
     }
 

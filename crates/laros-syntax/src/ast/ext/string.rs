@@ -1,7 +1,10 @@
 //! A string's value: the one decoder of string text, for every stage that reads one
 //! (Language specification → Lexical structure → Literals → Strings).
 
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{
+    Message, NoteId,
+    messages::{S030, S063, S064},
+};
 
 use crate::ast::{AstNode, StringExpr, StringInterp};
 use crate::lexer::{closes_refused_string, from_its_quote, is_address};
@@ -48,37 +51,33 @@ impl Indent {
         if c == '\t' { Self::Tab } else { Self::Spaces }
     }
 
-    fn note(self) -> Arg {
-        let id = match self {
+    const fn note(self) -> NoteId {
+        match self {
             Self::Tab => NoteId::ATab,
             Self::Spaces => NoteId::Spaces,
-        };
-        Arg::Note(id, [].into())
+        }
     }
 }
 
 impl MultilineStringError {
-    /// Its code, and the arguments its message takes.
+    /// What its error says.
     #[must_use]
-    pub fn code_and_args(self) -> (Code, Box<[Arg]>) {
+    pub fn message(self) -> Message {
         match self {
-            Self::TextAfterOpening => (Code::S030, [].into()),
-            Self::TextBeforeClosing => (Code::S063, [].into()),
+            Self::TextAfterOpening => S030 {}.into(),
+            Self::TextBeforeClosing => S063 {}.into(),
             Self::MixedIndentation {
                 line,
                 indent,
                 first_line,
                 first_indent,
-            } => (
-                Code::S064,
-                [
-                    Arg::Count(line),
-                    indent.note(),
-                    Arg::Count(first_line),
-                    first_indent.note(),
-                ]
-                .into(),
-            ),
+            } => S064 {
+                line,
+                indent: indent.note(),
+                other_line: first_line,
+                other_indent: first_indent.note(),
+            }
+            .into(),
         }
     }
 }

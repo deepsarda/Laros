@@ -5,7 +5,7 @@
 //! `class=@{name}`, and `"Hello @{name}"` with other text beside it. The braces may have been meant as text,
 //! so no edit that writes a value is safe.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S120;
 
 use super::attribute_values::{TAGS, VALUES, name_in};
 use crate::around::{assert_none, differs};
@@ -18,13 +18,7 @@ const QUOTES: [([&str; 2], bool); 3] =
 
 /// The error over `value`, which starts at byte `start` and is written right as `attribute`.
 fn refused(start: usize, value: &str, attribute: &str) -> Diag {
-    diag(
-        Code::S120,
-        start..start + value.len(),
-        value,
-        "an attribute's value goes in double quotes, or in @{ } when it's code",
-        &format!("Write `{attribute}`."),
-    )
+    diag(S120 { right: attribute }, start..start + value.len(), value)
 }
 
 #[test]

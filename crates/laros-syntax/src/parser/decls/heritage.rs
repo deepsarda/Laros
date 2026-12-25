@@ -6,7 +6,7 @@
 //! each one here names them.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, NoteId, messages::S020};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
@@ -82,7 +82,14 @@ impl Heritage {
     /// advice is `fix`.
     pub(super) fn refuse(&self, p: &mut Parser<'_>, fix: Arg) {
         let found = quoted(quote_line(p, self.written));
-        p.error_at(Code::S020, self.written, [token("{"), found, fix]);
+        p.error_at(
+            S020 {
+                expected: token("{"),
+                found,
+                fix,
+            },
+            self.written,
+        );
         self.skip(p);
     }
 

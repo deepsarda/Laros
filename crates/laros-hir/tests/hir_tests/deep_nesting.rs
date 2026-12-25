@@ -98,7 +98,7 @@ fn an_expression_past_the_limit_is_one_syntax_error_and_lowers_to_a_missing_valu
         let errors: Vec<_> = parse_file(&fp("lib/deep-expr.lr"), &deep_expr)
             .errors()
             .iter()
-            .map(|e| (e.code, usize::from(syntax_range(e).start())))
+            .map(|e| (e.code(), usize::from(syntax_range(e).start())))
             .collect();
         // The body's `{` is level 1, so the 1,000th `(` is the opening past the limit.
         let first_over = "function number deep(number x) {\n  return ".len() + 999;
@@ -126,7 +126,7 @@ fn an_element_past_the_limit_is_one_syntax_error_and_the_999_around_it_lower() {
         let errors: Vec<_> = parse_file(&fp("components/deep.component.lr"), &deep_markup)
             .errors()
             .iter()
-            .map(|e| (e.code, usize::from(syntax_range(e).start())))
+            .map(|e| (e.code(), usize::from(syntax_range(e).start())))
             .collect();
         // The body's `{` is level 1, so the 1,000th `<div>` is the opening past the limit.
         let first_over = "component DeepMarkup(string s) {\n  ".len() + 999 * "<div>".len();

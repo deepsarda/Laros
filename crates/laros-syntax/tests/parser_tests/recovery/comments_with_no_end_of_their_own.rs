@@ -5,31 +5,37 @@
 //! whose advice is to close the comment where it ends, and what stands around it reads as it does
 //! around `<!-- -->`. A comment whose end is known keeps its edit, whatever is in it.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Message, NoteId,
+    messages::{S003, S041, S042},
+};
 
 use super::mistakes;
 use crate::around::{around, assert_none, differs};
 use crate::reads_as::without_trivia;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
-/// The error over `written`, a comment that opens with `sign` at byte `start`, with `fix` as its advice.
-fn refused(code: Code, sign: &str, start: usize, written: &str, fix: &str) -> Diag {
-    diag(
-        code,
-        start..start + written.len(),
-        written,
-        &format!(
-            "`{sign}` doesn't start a comment. A comment is written <!-- -->, in code, markup and \
-             styles alike"
-        ),
-        fix,
-    )
+/// The error `message` over `written`, a comment that starts at byte `start`.
+fn refused(message: impl Into<Message>, start: usize, written: &str) -> Diag {
+    diag(message, start..start + written.len(), written)
 }
 
-/// The error of a comment that `laros fix` leaves alone.
-fn left_alone(code: Code, sign: &str, start: usize, written: &str) -> Diag {
-    let fix = "Put the text between <!-- and -->, and close it with --> where the comment ends.";
-    refused(code, sign, start, written, fix)
+/// The error of a comment that `laros fix` leaves alone, as nothing shows where it ends.
+fn left_alone(start: usize, written: &str) -> Diag {
+    let sign = &written[..2];
+    let message = if sign == "//" {
+        let fix = NoteId::PutInCommentMarksWhereItEnds;
+        Message::from(S003 { sign, fix })
+    } else {
+        Message::from(S041 { sign })
+    };
+    refused(message, start, written)
+}
+
+/// The error of a comment that's `right` once `laros fix` ran.
+fn mended(start: usize, written: &str, right: &str) -> Diag {
+    let (sign, fix) = (&written[..2], NoteId::PutInCommentMarks);
+    refused(S003 { sign, fix }, start, written).safe(right)
 }
 
 /// Tags with `§` where a `/*` ends with no `*/`: before the tag's `>` or `/>`, and with its line.
@@ -61,7 +67,7 @@ fn a_slash_star_never_closed_in_a_tag_is_one_error_with_no_edit_and_the_tag_read
     for tag in TAGS {
         for comment in comments {
             wrong.extend(differs(tag, comment, "<!-- b -->", |start| {
-                left_alone(Code::S041, "/*", start, comment)
+                left_alone(start, comment)
             }));
         }
     }
@@ -82,8 +88,8 @@ fn of_two_slash_stars_never_closed_in_a_tag_the_first_is_shown_with_no_edit() {
         let meant = check(entry, &tag.replace('§', right));
         assert_eq!(meant.diags, [], "{tag:?}");
         let expected = [
-            left_alone(Code::S041, "/*", start, first),
-            left_alone(Code::S041, "/*", start + first.len(), second),
+            left_alone(start, first),
+            left_alone(start + first.len(), second),
         ];
         let same = around(&checked.root(), &(start..start + written.len()))
             == around(&meant.root(), &(start..start + right.len()));
@@ -104,10 +110,9 @@ fn a_slash_star_never_closed_before_a_closed_comment_leaves_that_ones_edit_safe(
     let right = "<!-- c -->";
     for closed in ["/* c */", right] {
         let input = format!("<p /* b {closed} class=\"a\">x</p>\n<i>w</i>\n");
-        let mut expected = vec![left_alone(Code::S041, "/*", 3, "/* b ")];
+        let mut expected = vec![left_alone(3, "/* b ")];
         if closed != right {
-            let fix = "Put the text between <!-- and -->. `laros fix` does this.";
-            expected.push(refused(Code::S003, "/*", 8, closed, fix).safe(right));
+            expected.push(mended(8, closed, right));
         }
         let checked = check(Entry::Content, &input);
         let meant = check(
@@ -134,16 +139,16 @@ fn a_comment_that_ends_in_an_address_right_before_the_tags_end_is_one_error_with
         (Entry::Body, "x = <a §>t</a>\ny = 1\n"),
     ];
     let comments = [
-        (Code::S003, "// see https://example.com/"),
-        (Code::S003, "// https://example.com/a/b/"),
-        (Code::S003, "// see docs/css/"),
-        (Code::S041, "/* see https://example.com/"),
+        "// see https://example.com/",
+        "// https://example.com/a/b/",
+        "// see docs/css/",
+        "/* see https://example.com/",
     ];
     let mut wrong = Vec::new();
     for text in texts {
-        for (code, comment) in comments {
+        for comment in comments {
             wrong.extend(differs(text, comment, "<!-- b -->", |start| {
-                left_alone(code, &comment[..2], start, comment)
+                left_alone(start, comment)
             }));
         }
     }
@@ -164,13 +169,11 @@ fn a_closed_comment_in_a_tag_that_holds_a_laros_comment_is_one_error_up_to_its_o
         "/* a <!-- b -->\n  c */",
         "/* a <!-- b\n  --> c */",
     ];
-    let fix = "Put the text between <!-- and -->, without the <!-- or --> it holds: inside a \
-               comment, those open or end one.";
     let mut wrong = Vec::new();
     for text in texts {
         for comment in comments {
             wrong.extend(differs(text, comment, "<!-- b -->", |start| {
-                refused(Code::S042, "/*", start, comment, fix)
+                refused(S042 { sign: "/*" }, start, comment)
             }));
         }
     }
@@ -213,7 +216,7 @@ fn a_line_comment_that_takes_the_quote_around_its_hole_is_one_error_with_no_edit
         } else {
             &line
         };
-        let expected = [left_alone(Code::S003, "//", before.len(), comment)];
+        let expected = [left_alone(before.len(), comment)];
         if checked.diags != expected || statements != [first, "y = 1"] {
             wrong.push(format!(
                 "{input:?}\n  {:?}\n  {statements:?}",
@@ -232,7 +235,7 @@ fn the_trees_of_line_comments_that_take_the_quote_around_their_hole() {
         "f(\"a @{<p // d\")\n",
         "y = 1\n",
     );
-    let error = |written: &str| left_alone(Code::S003, "//", at(input, written, 0).start, written);
+    let error = |written: &str| left_alone(at(input, written, 0).start, written);
     assert_parse(
         "line_comments_that_take_the_quote_around_their_hole",
         Entry::Body,
@@ -300,8 +303,7 @@ fn a_comment_whose_end_is_known_keeps_its_edit_whatever_quotes_it_holds() {
     for (line, comment, right) in rows {
         let text = format!("{line}\ny = 1\n");
         wrong.extend(differs((Entry::Body, &text), comment, right, |start| {
-            let fix = "Put the text between <!-- and -->. `laros fix` does this.";
-            refused(Code::S003, &comment[..2], start, comment, fix).safe(right)
+            mended(start, comment, right)
         }));
     }
     assert_none(&wrong, rows.len());

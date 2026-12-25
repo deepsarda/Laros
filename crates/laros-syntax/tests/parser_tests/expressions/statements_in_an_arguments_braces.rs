@@ -5,12 +5,15 @@
 //! or an entry only "where nothing else can be meant" (Expressions, rule 2), and here an
 //! assignment can: with a `:` it would be gone without a word. So there's no automatic fix.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Code, NoteId,
+    messages::{S020, S173},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::advice::{Slip, misleads};
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, diag_in_full};
 
 /// Texts with `§` for a value that's a function's to run.
 pub(super) const PLACES: [(Entry, &str); 12] = [
@@ -57,11 +60,11 @@ const ASSIGNMENTS: [(&str, &str, &str); 9] = [
 /// and says that it has no automatic fix. It has no other words for it.
 fn no_value(start: usize, op: &str, lambda: &str) -> Diag {
     diag(
-        Code::S173,
+        S173::InsideAValue {
+            fix: NoteId::WriteTheCode.with([lambda]),
+        },
         start..start + op.len(),
         op,
-        "an assignment has no value of its own, so nothing can use it here",
-        &format!("Write {lambda}."),
     )
 }
 
@@ -69,11 +72,13 @@ fn no_value(start: usize, op: &str, lambda: &str) -> Diag {
 /// `found` after it. The advice is the lambda here too.
 pub(super) fn no_entry(end: usize, found: &str, lambda: &str) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with([":"]),
+            found: NoteId::Quoted.with([found]),
+            fix: NoteId::WriteInstead.with([lambda]),
+        },
         end..end,
         "",
-        &format!("expected `:`, found `{found}`"),
-        &format!("Write `{lambda}` instead."),
     )
 }
 
@@ -297,7 +302,7 @@ fn an_assignment_in_braces_as_a_statement_is_one_error_that_keeps_the_assignment
 /// The error at the `=` of `left = right`, which `laros fix` turns into the `:` of what `what` is.
 fn no_colon(start: usize, what: &str, left: &str, right: &str) -> Diag {
     let at = start + left.len() + 1;
-    diag(
+    diag_in_full(
         Code::S173,
         at..at + 1,
         "=",

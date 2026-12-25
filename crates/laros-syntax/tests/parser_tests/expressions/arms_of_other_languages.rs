@@ -5,7 +5,10 @@
 //! is one error, which writes the arm in Laros: `Paid => "x"`, or `_ => "x"`. It says nothing of the
 //! arm's value, which is read as it is there, and the arms around it stay.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S159},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::advice::{Slip, misleads};
@@ -69,28 +72,32 @@ const VALUES: [&str; 7] = [
 /// The error at an arm that starts at `start`. The specification has the code to write, and leaves
 /// the rest of the error open.
 fn no_arm(start: usize, wrong: Wrong, arm: &str) -> Diag {
-    let fix = format!("Write `{arm}` instead.");
     match wrong {
         Word(word) => diag(
-            Code::S159,
+            S159 {
+                word,
+                fix: NoteId::WriteInstead.with([arm]),
+            },
             start..start + word.len(),
             word,
-            &format!("Laros has no `{word}`"),
-            &fix,
         ),
         Else => diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::APattern,
+                found: NoteId::Quoted.with(["else"]),
+                fix: NoteId::WriteInstead.with([arm]),
+            },
             start..start + "else".len(),
             "else",
-            "expected a pattern, found `else`",
-            &fix,
         ),
         Arrow(written, after) => diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::Quoted.with(["=>"]),
+                found: NoteId::Quoted.with([written]),
+                fix: NoteId::WriteInstead.with([arm]),
+            },
             start + after..start + after + written.len(),
             written,
-            &format!("expected `=>`, found `{written}`"),
-            &fix,
         ),
     }
 }

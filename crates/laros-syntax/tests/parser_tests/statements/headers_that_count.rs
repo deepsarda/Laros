@@ -4,22 +4,23 @@
 //! (Language specification → Statements → Statements of other languages). That each loop goes over
 //! the numbers of the one that's written is what `loops_that_count.rs` tests.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S159};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, diag};
 
 /// The error over a loop of `word` up to the `)` of its `header`, which starts at `start`. Its `fix` writes
 /// the loop of Laros.
-fn counts(start: usize, word: &str, header: &str, fix: &str) -> Diag {
+fn counts(start: usize, word: &str, header: &str, fix: impl Into<Arg>) -> Diag {
     let written = format!("{word} ({header})");
     let start = start - word.len() - " (".len();
     diag(
-        Code::S159,
+        S159 {
+            word: format!("{word} (…; …; …)"),
+            fix,
+        },
         start..start + written.len(),
         &written,
-        &format!("Laros has no `{word} (…; …; …)`"),
-        fix,
     )
 }
 
@@ -70,9 +71,9 @@ fn a_count_by_one_is_one_error_that_writes_a_list_of_its_numbers() {
     for (entry, word, text, key) in places {
         for (header, list) in BY_ONE {
             let right = format!("number i of {list}{key}");
-            let fix = format!("Write `{word} ({right}) {{ … }}` instead.");
+            let fix = NoteId::WriteInstead.with([format!("{word} ({right}) {{ … }}")]);
             wrong.extend(differs((entry, text), header, &right, |start| {
-                counts(start, word, header, &fix)
+                counts(start, word, header, fix.clone())
             }));
         }
     }
@@ -89,15 +90,14 @@ fn a_count_by_another_step_that_shows_markup_is_one_error_that_asks_for_a_list()
     ];
     let mut wrong = Vec::new();
     for (word, entry, text) in IN_MARKUP {
-        let fix = format!(
-            "Make a list of the numbers first, and write `{word} (number i of numbers; key i) {{ … }}`."
-        );
+        let fix = NoteId::MakeAListOfNumbers
+            .with([format!("{word} (number i of numbers; key i) {{ … }}")]);
         for header in headers {
             wrong.extend(differs(
                 (entry, text),
                 header,
                 "number i of numbers; key i",
-                |start| counts(start, word, header, &fix),
+                |start| counts(start, word, header, fix.clone()),
             ));
         }
     }
@@ -139,14 +139,21 @@ fn a_loop_with_an_empty_header_is_one_error_that_writes_one_with_no_end() {
                 (Entry::Body, text),
                 header,
                 "Todo todo of todos",
-                |start| counts(start, "for", header, "Write `while (true) { … }` instead."),
+                |start| {
+                    counts(
+                        start,
+                        "for",
+                        header,
+                        NoteId::WriteInstead.with(["while (true) { … }"]),
+                    )
+                },
             ));
         }
         for (word, entry, text) in IN_MARKUP {
             let right = "Todo todo of todos; key todo.id";
-            let fix = format!("Write `{word} ({right}) {{ … }}` instead.");
+            let fix = NoteId::WriteInstead.with([format!("{word} ({right}) {{ … }}")]);
             wrong.extend(differs((entry, text), header, right, |start| {
-                counts(start, word, header, &fix)
+                counts(start, word, header, fix.clone())
             }));
         }
     }
@@ -178,14 +185,16 @@ fn a_count_by_another_step_is_one_error_that_writes_a_while() {
     let mut wrong = Vec::new();
     for text in places {
         for (header, [counter, line, step]) in headers {
-            let fix = format!(
-                "Write `{counter}` above, and `{line}` here, with `{step}` at the end of its block and before each `continue`."
-            );
+            let fix = NoteId::CountAboveAndStepInTheBlock.with([
+                Arg::from(counter),
+                Arg::from(line),
+                Arg::from(step),
+            ]);
             wrong.extend(differs(
                 (Entry::Body, text),
                 header,
                 "Todo todo of todos",
-                |start| counts(start, "for", header, &fix),
+                |start| counts(start, "for", header, fix.clone()),
             ));
         }
     }

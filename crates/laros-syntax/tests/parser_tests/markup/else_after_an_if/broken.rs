@@ -2,7 +2,10 @@
 //! what follows it is content again. An `else` after a block or a header that's broken itself
 //! still continues its `@if`, so the one error is the broken part's.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S021, S025, S066},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::recovery::behind_the_token_before;
@@ -12,11 +15,16 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 /// from the `else` to the end of the tag after it, to the end tag, or to the line's end.
 fn else_without_its_braces(input: &str, quoted: &str) -> Diag {
     diag(
-        Code::S025,
+        S025 {
+            found: quoted,
+            word: "an else",
+            missing: NoteId::ItsBraces,
+            fix: NoteId::WriteIt.with(["else { … }"]),
+            text: "else",
+            escaped: "@{\"else\"}",
+        },
         at(input, "else", 0),
         "else",
-        &format!("`{quoted}` looks like an else without its braces"),
-        "Write `else { … }`. To show the text \"else\", write `@{\"else\"}`.",
     )
 }
 
@@ -74,11 +82,16 @@ fn an_else_if_without_parentheses_is_one_error_and_the_chain_goes_on() {
         Entry::Content,
         input,
         &[diag(
-            Code::S025,
+            S025 {
+                found: "else if b {",
+                word: "an else if",
+                missing: NoteId::ParensAroundCondition,
+                fix: NoteId::WriteIt.with(["else if (b) {"]),
+                text: "else",
+                escaped: "@{\"else\"}",
+            },
             at(input, "else", 0),
             "else",
-            "`else if b {` looks like an else if without the parentheses around its condition",
-            "Write `else if (b) {`. To show the text \"else\", write `@{\"else\"}`.",
         )],
     );
     assert_eq!(checked.count(SyntaxKind::MARKUP_IF), 2);
@@ -103,11 +116,12 @@ fn an_else_after_a_block_with_no_closing_brace_still_continues_the_if() {
         Entry::Content,
         input,
         &[diag(
-            Code::S021,
+            S021 {
+                open: "{",
+                close: NoteId::CloseBlock,
+            },
             at(input, "{", 0),
             "{",
-            "this `{` is never closed",
-            "Close it with `}` where its block ends.",
         )],
     );
 }
@@ -120,11 +134,13 @@ fn an_else_after_a_header_with_no_closing_parenthesis_continues_the_if() {
         Entry::Content,
         input,
         &[diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::Quoted.with([")"]),
+                found: NoteId::Quoted.with(["{"]),
+                fix: NoteId::AddHere.with([NoteId::Quoted.with([")"])]),
+            },
             behind_the_token_before(input, "{", 0),
             "",
-            "expected `)`, found `{`",
-            "Add `)` here.",
         )],
     );
 }
@@ -137,11 +153,16 @@ fn an_else_after_a_header_with_no_parentheses_continues_the_if() {
         Entry::Content,
         input,
         &[diag(
-            Code::S025,
+            S025 {
+                found: "@if x {",
+                word: "an @if",
+                missing: NoteId::ParensAroundCondition,
+                fix: NoteId::WriteIt.with(["@if (x) {"]),
+                text: "@if",
+                escaped: "\\@if",
+            },
             at(input, "@if", 0),
             "@if",
-            "`@if x {` looks like an @if without the parentheses around its condition",
-            "Write `@if (x) {`. To show the text \"@if\", write `\\@if`.",
         )],
     );
 }
@@ -154,11 +175,9 @@ fn an_else_after_a_header_with_no_condition_continues_the_if() {
         Entry::Content,
         input,
         &[diag(
-            Code::S066,
+            S066 { word: "@if" },
             behind_the_token_before(input, ")", 0),
             "",
-            "a value is missing: `@if` tests a condition, and there's none here",
-            "Write the condition between the parentheses, like `@if (done)`.",
         )],
     );
 }

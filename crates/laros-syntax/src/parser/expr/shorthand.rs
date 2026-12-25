@@ -7,7 +7,7 @@
 //! with no type before them take only a `,`, and that's part of the one mistake too: the advice has it.
 
 use laros_base::TextRange;
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S020;
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
@@ -160,7 +160,11 @@ impl Shorthand {
             };
         }
         let braces = format!("{{ {fields} }}");
-        let args = [token(":"), quoted(p.quote(found)), write_instead(&braces)];
-        p.error_said_at(Code::S020, found, name, args);
+        let message = S020 {
+            expected: token(":"),
+            found: quoted(p.quote(found)),
+            fix: write_instead(&braces),
+        };
+        p.error_said_at(message, found, name);
     }
 }

@@ -3,7 +3,7 @@
 //! specification → Modules → Binding files). So an import of a script of the project's own is
 //! one error, which says where such code goes, and the names it brings in aren't reported again.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::{F053, F054};
 
 use crate::{Expected, assert_errors, assert_no_errors, error};
 
@@ -11,22 +11,17 @@ const SCRIPTS: [&str; 4] = [".js", ".jsx", ".tsx", ".mjs"];
 
 /// The import of `path`, a script that no file an import can name shares its name with.
 fn script(path: &str, ending: &str) -> Expected {
-    error(
-        Code::F054,
-        &format!(
-            "{path} ends with {ending}, and TypeScript or JavaScript of your own is imported only from a .ts file in bindings/"
-        ),
-        "Put its code in a .ts file in bindings/, and import it from there.",
-    )
+    error(F054 { path, ending })
 }
 
 /// The import of `path`, whose name `file` has: `import` is the path that names that file.
 fn named_like(path: &str, ending: &str, file: &str, import: &str) -> Expected {
-    error(
-        Code::F053,
-        &format!("{path} ends with {ending}, and the file of that name is {file}"),
-        &format!("Write \"{import}\". laros fix writes it."),
-    )
+    error(F053 {
+        path,
+        ending,
+        file,
+        right: import,
+    })
     .rewritten_as(&format!("\"{import}\""))
 }
 

@@ -5,6 +5,7 @@
 use super::missing_behind;
 use crate::Entry;
 use crate::around::{assert_none, differs};
+use laros_diagnostics::NoteId;
 
 /// Where a type stands.
 const PLACES: [(Entry, &str); 10] = [
@@ -51,7 +52,7 @@ fn two_type_arguments_with_no_comma_between_them_are_one_error_behind_the_first(
         for (written, right, second) in ARGUMENTS {
             let first = written.rfind(&format!(" {second}")).expect("a second type");
             wrong.extend(differs(place, written, right, |start| {
-                missing_behind(start + first, "`,` or `>`", &format!("`{second}`"))
+                missing_behind(start + first, "`,` or `>`", NoteId::Quoted.with([second]))
             }));
         }
     }

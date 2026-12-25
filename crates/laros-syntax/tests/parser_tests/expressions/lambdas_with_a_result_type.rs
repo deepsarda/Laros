@@ -2,7 +2,7 @@
 //! Types), so none is written. TypeScript's, after the parameters, is the same one error whether
 //! the lambda has parameters or not: its fix takes the type out, and what's left is the lambda.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S020};
 
 use crate::reads_as::assert_reads_as;
 use crate::{Diag, Entry, at, diag};
@@ -11,11 +11,13 @@ use crate::{Diag, Entry, at, diag};
 fn result_type(input: &str, ty: &str) -> Diag {
     let colon = at(input, ty, 0).start;
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with(["=>"]),
+            found: NoteId::Quoted.with([":"]),
+            fix: NoteId::RemoveIt.with([ty]),
+        },
         colon..colon + 1,
         ":",
-        "expected `=>`, found `:`",
-        &format!("Remove `{ty}`."),
     )
 }
 

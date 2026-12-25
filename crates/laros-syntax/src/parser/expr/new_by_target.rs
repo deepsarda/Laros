@@ -5,7 +5,7 @@
 //! The type stands right before the value, so it's read back from there. An argument or a `return` has
 //! none beside it, and the advice a `…` for it.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S149;
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
@@ -80,7 +80,13 @@ impl NewByTarget<'_> {
         let value = parse_postfix_chain(p, record);
         if let Some(made) = p.span_since(before) {
             let advice = literal_of(p, word.end().into(), self.class, made, before);
-            p.error_at(Code::S149, word, [p.quote(word), advice]);
+            p.error_at(
+                S149 {
+                    word: p.quote(word),
+                    fix: advice,
+                },
+                word,
+            );
         }
         value
     }

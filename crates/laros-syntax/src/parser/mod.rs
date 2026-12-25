@@ -49,7 +49,7 @@ pub(crate) use ahead::is_left_open;
 use cursor::CodeFrom;
 pub(crate) use cursor::{
     Checkpoint, ClosingTags, CompletedMarker, HoleEnd, Marker, OuterEnd, Parser, either,
-    expected_found, is_junk, missing_after, note, quoted, token,
+    expected_found, is_junk, note, quoted, token,
 };
 pub(crate) use expr::value_in_laros;
 pub(crate) use foreign::laros_name_in_type;

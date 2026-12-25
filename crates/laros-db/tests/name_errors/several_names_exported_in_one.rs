@@ -4,51 +4,73 @@
 //! imports it, as it is once the advice is followed. Of names with no `export`, each is as private as
 //! ever.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{F029, S156, S182},
+};
 
 use crate::{Expected, assert_errors, assert_no_errors, error, unknown};
 
-fn several(fix: &str) -> Expected {
-    error(
-        Code::S182,
-        "a declaration declares one name, and this one declares several",
-        fix,
-    )
+fn several(fix: impl Into<Arg>) -> Expected {
+    error(S182 { fix })
 }
 
-fn no_const(fix: &str) -> Expected {
-    error(Code::S156, "Laros has no `const`", fix)
+fn no_const(fix: impl Into<Arg>) -> Expected {
+    error(S156 { word: "const", fix })
 }
 
-fn no_let(fix: &str) -> Expected {
-    error(Code::S156, "Laros has no `let`", fix)
+fn no_let(fix: impl Into<Arg>) -> Expected {
+    error(S156 { word: "let", fix })
 }
 
 fn private(name: &str, shared: &str) -> Expected {
-    error(
-        Code::F029,
-        &format!("{name} is private to lib/a.server.lr, so other files can't import it"),
-        &format!(
-            "Mark it export to share it with other server files, or import what the file shares: {shared}."
-        ),
-    )
+    error(F029 {
+        name,
+        file: "lib/a.server.lr",
+        fix: NoteId::OrImportShared.with([
+            Arg::from(NoteId::MarkExportForServerFiles),
+            NoteId::NamesAfterColon.with([shared]),
+        ]),
+    })
 }
 
 #[test]
 fn each_name_of_several_exported_in_one_can_be_imported() {
-    let numbers = "Write a declaration for each: `export number a = 1` and `export number b = 2`.";
-    let strings =
-        "Write a declaration for each: `export string a = \"x\"` and `export string b = \"y\"`.";
-    let functions = "Write a declaration for each: `export function number a(number n) { … }` and \
-                     `export function number b(number n) { … }`.";
+    let functions = NoteId::WriteEachDeclaration.with([
+        "export function number a(number n) { … }",
+        "export function number b(number n) { … }",
+    ]);
     for (written, expected) in [
-        ("export «number a = 1, b = 2»\n", several(numbers)),
-        ("export «int a = 1, b = 2»\n", several(numbers)),
-        ("export «String a = \"x\", b = \"y\"»\n", several(strings)),
-        ("export «const a = 1, b = 2»\n", no_const(numbers)),
+        (
+            "export «number a = 1, b = 2»\n",
+            several(
+                NoteId::WriteEachDeclaration.with(["export number a = 1", "export number b = 2"]),
+            ),
+        ),
+        (
+            "export «int a = 1, b = 2»\n",
+            several(
+                NoteId::WriteEachDeclaration.with(["export number a = 1", "export number b = 2"]),
+            ),
+        ),
+        (
+            "export «String a = \"x\", b = \"y\"»\n",
+            several(
+                NoteId::WriteEachDeclaration
+                    .with(["export string a = \"x\"", "export string b = \"y\""]),
+            ),
+        ),
+        (
+            "export «const a = 1, b = 2»\n",
+            no_const(
+                NoteId::WriteEachDeclaration.with(["export number a = 1", "export number b = 2"]),
+            ),
+        ),
         (
             "export «let a: number = 1, b: number = 2»\n",
-            no_let(numbers),
+            no_let(
+                NoteId::WriteEachDeclaration.with(["export number a = 1", "export number b = 2"]),
+            ),
         ),
         (
             "export «const a = (n: number) => n, b = (n: number) => n»\n",
@@ -92,8 +114,10 @@ fn a_declaration_for_each_exported_name_has_no_error() {
 
 #[test]
 fn a_name_with_no_export_beside_several_exported_or_of_several_is_private() {
-    let functions = "Write a declaration for each: `function number a(number n) { … }` and \
-                     `function number b(number n) { … }`.";
+    let functions = NoteId::WriteEachDeclaration.with([
+        "function number a(number n) { … }",
+        "function number b(number n) { … }",
+    ]);
     assert_errors(
         &[
             (
@@ -110,7 +134,7 @@ fn a_name_with_no_export_beside_several_exported_or_of_several_is_private() {
         ],
         &[no_const(functions), private("a", "c"), private("b", "c")],
     );
-    let numbers = "Write a declaration for each: `export number a = 1` and `export number b = 2`.";
+    let numbers = NoteId::WriteEachDeclaration.with(["export number a = 1", "export number b = 2"]);
     assert_errors(
         &[
             (

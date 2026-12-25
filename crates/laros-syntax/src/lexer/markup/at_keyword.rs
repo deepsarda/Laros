@@ -4,7 +4,11 @@
 
 use std::ops::Range;
 
-use laros_diagnostics::{Arg, Code, Diagnostic, NoteId, nearest_name};
+use laros_diagnostics::{
+    Arg, Diagnostic, Message, NoteId,
+    messages::{S025, S159},
+    nearest_name,
+};
 use smallvec::{SmallVec, smallvec};
 
 use crate::SyntaxKind;
@@ -31,17 +35,19 @@ impl AtKeyword {
         AT_KEYWORDS.into_iter().find(|kw| kw.word == word)
     }
 
-    /// The arguments of the error (`S025`) at one that lacks its parentheses: the message quotes
-    /// `line`, and `advice` says what to write.
-    pub(crate) fn without_parens(&self, line: Arg, advice: Arg, written: Arg) -> [Arg; 6] {
-        [
-            line,
-            Arg::Text(self.called.into()),
-            Arg::Note(self.needs, [].into()),
-            advice,
-            written,
-            Arg::Text(format!(r"\@{}", self.word).into()),
-        ]
+    /// What the error of one that lacks its parentheses says, which is `written` so: it quotes its `line`,
+    /// and `fix` says what to write.
+    pub(crate) fn without_parens(&self, line: Arg, fix: Arg, written: Arg) -> Message {
+        let escaped = format!(r"\@{}", self.word);
+        S025 {
+            found: line,
+            word: self.called,
+            missing: self.needs,
+            fix,
+            text: written,
+            escaped,
+        }
+        .into()
     }
 }
 
@@ -135,8 +141,8 @@ pub(super) fn check_at_keyword(
     let line = src.quote(offset, end + header.quoted_len);
     let fix = Arg::Text(format!("@{} ({}) {{", kw.word, kw.placeholder).into());
     let advice = Arg::Note(NoteId::WriteIt, [fix].into());
-    let args = kw.without_parens(line, advice, src.quote(offset, end));
-    let error = src.error(Code::S025, offset, end, args);
+    let message = kw.without_parens(line, advice, src.quote(offset, end));
+    let error = src.error(message, offset, end);
     Some((SyntaxKind::MARKUP_TEXT, token_len, Some(error)))
 }
 
@@ -164,11 +170,11 @@ fn check_misspelled(
     })?;
     let end = offset + 1 + len;
     let meant = Arg::Text(format!("@{}", kw.word).into());
-    let args = [
-        src.quote(offset, end),
-        Arg::Note(NoteId::DidYouMeanTheKeyword, [meant].into()),
-    ];
-    let error = src.error(Code::S159, offset, end, args);
+    let message = S159 {
+        word: src.quote(offset, end),
+        fix: NoteId::DidYouMeanTheKeyword.with([meant]),
+    };
+    let error = src.error(message, offset, end);
     Some((kw.kind, 1 + len, Some(error)))
 }
 

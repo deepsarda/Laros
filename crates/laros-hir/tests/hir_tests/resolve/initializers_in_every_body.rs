@@ -5,10 +5,13 @@
 //! or by name; one kept in a record runs later, if ever (Effects and contexts, rule 2: "A
 //! function value is kept whenever it isn't handed straight to a call").
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{F006, F010},
+};
 use laros_hir::{Body, BodyResolution, ExprId, FileKind, ResolveAnchor};
 
-use crate::resolve::{Full, full, local, resolve_first_item, uses};
+use crate::resolve::{Full, full, full_at, local, resolve_first_item, uses};
 use crate::{RelatedLocal, RelatedLocalKind};
 
 fn resolve(file: &str, kind: FileKind, src: &str) -> (Body, BodyResolution) {
@@ -18,12 +21,14 @@ fn resolve(file: &str, kind: FileKind, src: &str) -> (Body, BodyResolution) {
 /// Rule 4's error: "`total` is set by calling sum, which calls rate, which reads `taxRate`,
 /// declared below" / "Move `taxRate` above `total`.", at the initializer's use of `chain`'s
 /// first function.
-fn reads_below(at: ExprId, value: &str, chain: &str, later: &str) -> Full {
-    (
-        Code::F010,
+fn reads_below(at: ExprId, value: &str, chain: impl Into<Arg>, later: &str) -> Full {
+    full_at(
         ResolveAnchor::Expr(at),
-        format!("`{value}` is set by calling {chain}, which reads `{later}`, declared below"),
-        format!("Move `{later}` above `{value}`."),
+        F010 {
+            name: value,
+            function: chain,
+            later,
+        },
         None,
     )
 }
@@ -51,8 +56,8 @@ fn a_function_handed_by_name_and_its_lambda_wrapper_give_the_same_error() {
     assert_eq!(
         full(&res),
         [
-            reads_below(f[0], "wrapped", "f, which calls g", "later"),
-            reads_below(f[1], "named", "f, which calls g", "later"),
+            reads_below(f[0], "wrapped", NoteId::CallPath.with(["f", "g"]), "later"),
+            reads_below(f[1], "named", NoteId::CallPath.with(["f", "g"]), "later"),
         ]
     );
 }
@@ -125,13 +130,13 @@ fn a_store_value_set_through_a_function_reading_a_later_value_is_the_error() {
             reads_below(
                 uses(&body, "start")[1],
                 "count",
-                "start, which calls read",
+                NoteId::CallPath.with(["start", "read"]),
                 "base"
             ),
             reads_below(
                 uses(&body, "twice")[0],
                 "doubled",
-                "twice, which calls start, which calls read",
+                NoteId::CallPath.with(["twice", "start", "read"]),
                 "base"
             ),
         ]
@@ -160,7 +165,7 @@ fn a_layout_value_set_through_a_function_reading_a_later_value_is_the_error() {
         [reads_below(
             uses(&body, "name")[0],
             "title",
-            "name, which calls site",
+            NoteId::CallPath.with(["name", "site"]),
             "shop"
         )]
     );
@@ -183,18 +188,16 @@ fn a_nested_function_reading_a_later_sibling_in_a_plain_function_is_not_declared
     );
     assert_eq!(
         full(&res),
-        [(
-            Code::F006,
+        [full_at(
             ResolveAnchor::Expr(uses(&body, "later")[0]),
-            format!(
-                "`later` isn't declared yet: it's declared below, at [outer block local {}]",
-                local(&body, "later").into_raw()
-            ),
-            String::from("Move its declaration above this line."),
+            F006 {
+                name: "later",
+                line: format!("[outer block local {}]", local(&body, "later").into_raw())
+            },
             Some(RelatedLocal {
                 local: local(&body, "later"),
                 kind: RelatedLocalKind::DeclaredBelow,
-            }),
+            })
         )]
     );
 }

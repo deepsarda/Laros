@@ -4,7 +4,10 @@
 //! two names are both written: `CatchBlock = "@catch" "(" identifier "," identifier ")" Block`.
 //! Its place in code has its tests in `code_around_markup`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S025, S127, S128},
+};
 
 use crate::recovery::behind_the_token_before;
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -12,11 +15,11 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 /// The error over `written`, a `@catch`'s parentheses that don't hold its two names.
 fn not_two_names(input: &str, written: &str, fix: &str) -> Diag {
     diag(
-        Code::S127,
+        S127 {
+            right: format!("@catch ({fix}) {{ … }}"),
+        },
         at(input, written, 0),
         written,
-        "a @catch takes two names, for the failure and its context, and no types",
-        &format!("Write `@catch ({fix}) {{ … }}`."),
     )
 }
 
@@ -101,22 +104,21 @@ fn a_catch_with_no_parentheses_and_a_trailing_comma_is_one_error_that_writes_no_
 /// `names`.
 fn no_parentheses(input: &str, quoted: &str, names: &str) -> Diag {
     diag(
-        Code::S025,
+        S025 {
+            found: quoted,
+            word: "a @catch",
+            missing: NoteId::ParensAroundParameters,
+            fix: NoteId::WriteIt.with([format!("@catch ({names}) {{")]),
+            text: "@catch",
+            escaped: "\\@catch",
+        },
         at(input, "@catch", 0),
         "@catch",
-        &format!("`{quoted}` looks like a @catch without the parentheses around its parameters"),
-        &format!("Write `@catch ({names}) {{`. To show the text \"@catch\", write `\\@catch`."),
     )
 }
 
 fn misplaced(input: &str, nth: usize) -> Diag {
-    diag(
-        Code::S128,
-        at(input, "@catch", nth),
-        "@catch",
-        "@catch stands only inside a <Boundary>, as its last child",
-        "Move it to the end of a <Boundary>, or remove it.",
-    )
+    diag(S128 {}, at(input, "@catch", nth), "@catch")
 }
 
 macro_rules! misplaced {
@@ -166,11 +168,13 @@ fn a_catch_with_no_braces_is_one_error_behind_its_names() {
         Entry::Content,
         input,
         &[diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::Quoted.with(["{"]),
+                found: NoteId::Quoted.with(["x"]),
+                fix: NoteId::AddHere.with([NoteId::Quoted.with(["{"])]),
+            },
             behind_the_token_before(input, "x<", 0),
             "",
-            "expected `{`, found `x`",
-            "Add `{` here.",
         )],
     );
 }

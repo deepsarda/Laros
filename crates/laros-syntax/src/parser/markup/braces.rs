@@ -10,11 +10,12 @@
 //! always an escape's, since the two start an insertion otherwise.
 
 use laros_base::{TextRange, TextSize};
+use laros_diagnostics::messages::{S191, S192};
 use laros_diagnostics::{Arg, Code, NoteId, enough_to_show};
 
 use crate::SyntaxKind;
 use crate::lexer::{escape_len, range_usize};
-use crate::parser::{Parser, note};
+use crate::parser::Parser;
 
 use super::attr_fix::takes_only_code;
 
@@ -156,32 +157,22 @@ impl TextBraces {
                 let end = start + word.len();
                 // The `<` of `if (a < b) {` is code's too.
                 p.make_part_of_error([range_usize(end, at)]);
-                p.error_at(
-                    Code::S192,
-                    range_usize(start, end),
-                    [Arg::Text(word.into())],
-                );
+                p.error_at(S192 { word }, range_usize(start, end));
                 continue;
             }
             if let Some(Keyword { word, .. }) = keyword {
-                let said = Arg::Note(
-                    NoteId::BracesBehindAnEscape,
-                    [Arg::Text(word.into())].into(),
-                );
-                let args = [said, note(NoteId::PutABackslashInFrontOfEach)];
-                p.error_at(Code::S191, range_usize(at, at + 1), args);
+                p.error_at(S191::BehindAnEscapedWord { word }, range_usize(at, at + 1));
                 continue;
             }
-            let brace = Arg::Text(format!("\\{}", &braces[..1]).into());
-            let help = Arg::Note(NoteId::WriteAValueOrABrace, [brace].into());
-            let args = [note(NoteId::BracesShowUpOnThePage), help];
+            let brace = format!("\\{}", &braces[..1]);
+            let message = S191::InPageText { brace };
             match name_in_braces(braces) {
                 Some((name, len)) => {
                     let range = range_usize(at, at + len);
                     let right = format!("@{{{name}}}");
-                    p.error_with_unsafe_fix(Code::S191, range, args, range, right);
+                    p.error_with_unsafe_fix(message, range, range, right);
                 }
-                None => p.error_at(Code::S191, range_usize(at, at + 1), args),
+                None => p.error_at(message, range_usize(at, at + 1)),
             }
         }
     }
@@ -282,25 +273,28 @@ pub(super) fn report_names_in_value(
             at = name.end;
         }
         out += &text[at..usize::from(value.end())];
-        let shown = Arg::Text(enough_to_show(&out).into());
-        Arg::Note(NoteId::KeepBracesAsText, [shown].into())
+        NoteId::KeepBracesAsText.with([Arg::from(enough_to_show(&out))])
     });
     for name in names {
         let braces = range_usize(name.start, name.end);
         let is_whole = braces.len() + TextSize::of("\"\"") == value.len();
-        let (said, insert, replaced) = if is_whole {
-            (NoteId::AValueNeedsAnAtSign, NoteId::UseWithoutQuotes, value)
+        let insert = if is_whole {
+            NoteId::UseWithoutQuotes
         } else {
-            (NoteId::BracesAreJustText, NoteId::InsertAValue, braces)
+            NoteId::InsertAValue
         };
-        let insert = Arg::Note(insert, [Arg::Text(name.name.into())].into());
-        let help = match keep.clone() {
-            Some(keep) if name.is_likely_text => Arg::Note(NoteId::TwoLines, [keep, insert].into()),
-            Some(keep) => Arg::Note(NoteId::TwoLines, [insert, keep].into()),
+        let insert = insert.with([Arg::from(name.name)]);
+        let fix = match keep.clone() {
+            Some(keep) if name.is_likely_text => NoteId::TwoLines.with([keep, insert]),
+            Some(keep) => NoteId::TwoLines.with([insert, keep]),
             None => insert,
         };
         let right = format!("@{{{}}}", name.name);
-        p.error_with_unsafe_fix(Code::S191, braces, [note(said), help], replaced, right);
+        if is_whole {
+            p.error_with_unsafe_fix(S191::WholeValue { fix }, braces, value, right);
+        } else {
+            p.error_with_unsafe_fix(S191::BesideOtherText { fix }, braces, braces, right);
+        }
     }
 }
 

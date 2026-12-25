@@ -6,14 +6,17 @@
 //! HTML never closes, like `</br>`, closes nothing either, and its fix is only to remove it." So
 //! does an empty one where no element is open.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Code,
+    messages::{S082, S083, S122, S123, S131},
+};
 
 use super::closes_nothing;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_parse, at, diag, diag_in_full};
 
 /// The error at `written`, which closes the innermost element, `<name>`.
 fn misspelled(input: &str, written: &str, name: &str) -> Diag {
-    diag(
+    diag_in_full(
         Code::S122,
         at(input, written, 0),
         written,
@@ -54,13 +57,7 @@ closes_the_innermost! {
 
 /// The error at the `nth` `</>` of `input`, where no element is left for it to close.
 fn nameless(input: &str, nth: usize) -> Diag {
-    diag(
-        Code::S131,
-        at(input, "</>", nth),
-        "</>",
-        "this closing tag has no name, and there's nothing here for it to close",
-        "Remove it.",
-    )
+    diag(S131 {}, at(input, "</>", nth), "</>")
 }
 
 /// The first `</>` of the first input closes the `<div>`, but it's written before the `</div>`
@@ -115,11 +112,12 @@ fn a_closing_tag_with_neither_name_nor_gt_closes_the_innermost() {
         Entry::Content,
         input,
         &[diag(
-            Code::S122,
+            S122 {
+                name: "",
+                open: "div",
+            },
             at(input, "</", 0),
             "</",
-            "</> doesn't match the <div> it closes",
-            "Write </div>.",
         )],
     );
 }
@@ -147,11 +145,13 @@ fn a_closing_tag_that_names_an_element_further_out_closes_that_one() {
         Entry::Content,
         input,
         &[diag(
-            Code::S083,
+            S083 {
+                name: "h2",
+                outer: "h1",
+                before: "<h1><h2>x",
+            },
             at(input, "<h2", 0),
             "<h2",
-            "<h2> is never closed: </h1> closes the <h1> around it first",
-            "Close it before the </h1>: <h1><h2>x</h2></h1>.",
         )],
     );
 }
@@ -212,13 +212,7 @@ fn a_closing_tag_in_place_of_the_elements_own_leaves_what_follows_the_block_as_i
 
 /// The error at the first `<b` of `input`, which no closing tag is written for.
 fn never_closed(input: &str) -> Diag {
-    diag(
-        Code::S082,
-        at(input, "<b", 0),
-        "<b",
-        "<b> is never closed",
-        "Close it with `</b>`.",
-    )
+    diag(S082 { name: "b" }, at(input, "<b", 0), "<b")
 }
 
 /// The block's `}` ends the `<b>` with it, and what's after the block is no part of either.
@@ -285,13 +279,7 @@ fn a_second_closing_tag_closes_nothing() {
 
 fn of_a_void_element(input: &str, name: &str) -> Diag {
     let tag = format!("</{name}>");
-    diag(
-        Code::S123,
-        at(input, &tag, 0),
-        &tag,
-        &format!("{tag} closes nothing: no <{name}> is open here"),
-        "Remove it.",
-    )
+    diag(S123 { name }, at(input, &tag, 0), &tag)
 }
 
 /// HTML's own habit of `<input></input>`, and a `</br>` for a `<br>`: never a misspelling of the

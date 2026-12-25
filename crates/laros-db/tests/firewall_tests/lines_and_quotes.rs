@@ -4,7 +4,10 @@
 //! 10. The front end → Queries, and what an edit rebuilds; Compiler → 12. Diagnostics).
 
 use laros_db::{LarosDb, placed_diagnostics};
-use laros_diagnostics::CommandKind;
+use laros_diagnostics::{
+    Arg, CommandKind, Message, NoSource, NoteId,
+    messages::{F007, S007, S055},
+};
 
 use crate::{Keys, REPARSE, executed_queries, forget_executed_queries, fp, queries};
 
@@ -30,6 +33,17 @@ const QUOTES_CODE: &str = concat!(
 
 /// A diagnostic as printed: its code, its line and column, its message and its fix.
 type Printed = (&'static str, (u32, u32), String, String);
+
+/// An error that says `message`.
+fn error(message: impl Into<Message>, place: (u32, u32)) -> Printed {
+    let message = message.into();
+    (
+        message.code().as_str(),
+        place,
+        message.text(&NoSource),
+        message.help(&NoSource),
+    )
+}
 
 fn printed(db: &LarosDb) -> Vec<Printed> {
     placed_diagnostics(db, CommandKind::Check)
@@ -57,36 +71,26 @@ fn read_to_print(db: &LarosDb, keys: &Keys) -> Vec<(String, String)> {
 /// The errors of [`QUOTES_NOTHING`], with `above` lines written over it.
 fn errors_that_quote_nothing(above: u32) -> Vec<Printed> {
     vec![
-        (
-            "S007",
-            (above + 2, 12),
-            String::from("this string isn't closed before the end of its line"),
-            String::from(
-                "Close it with `\"`, or use `\\n` or a `\"\"\"` string for text that spans lines.",
-            ),
-        ),
-        (
-            "F007",
-            (above + 3, 12),
-            String::from("`nope` isn't declared"),
-            String::from("Check the spelling, or declare or import it."),
-        ),
+        error(S007 {}, (above + 2, 12)),
+        error(F007::Unknown { name: "nope" }, (above + 3, 12)),
     ]
 }
 
 /// The errors of [`QUOTES_CODE`], with `above` lines written over it.
 fn errors_that_quote_code(above: u32) -> Vec<Printed> {
-    let count = |line, written: &str, what: &str, sign: &str| {
-        (
-            "S055",
+    let count = |line, written: &str, what: Arg, sign: &str| {
+        error(
+            S055 {
+                sign: written,
+                what,
+                fix: NoteId::WriteTheCode.with([format!("a {sign} 1")]),
+            },
             (above + line, 4),
-            format!("`{written}` is JavaScript's, and Laros has no {what}"),
-            format!("Write a {sign} 1."),
         )
     };
     vec![
-        count(3, "++", "increment", "+="),
-        count(4, "--", "decrement", "-="),
+        count(3, "++", Arg::from(NoteId::Increment), "+="),
+        count(4, "--", Arg::from(NoteId::Decrement), "-="),
     ]
 }
 

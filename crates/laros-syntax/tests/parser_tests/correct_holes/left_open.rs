@@ -4,7 +4,10 @@
 //! last on its line: then it ends the text, as in `title="@{b ?? """>`". "A hole that holds an element isn't
 //! guessed at", so those aren't here.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S021, S046},
+};
 
 use super::in_quoted_values::CONSTANTS;
 use super::{VALUES, in_quoted_values, in_strings};
@@ -14,11 +17,12 @@ use crate::{Diag, Entry, at, check, diag};
 /// The error at the `opener` that starts at `start`.
 pub(super) fn never_closed(start: usize, opener: &str) -> Diag {
     diag(
-        Code::S021,
+        S021 {
+            open: opener,
+            close: NoteId::CloseHole,
+        },
         start..start + opener.len(),
         opener,
-        &format!("this `{opener}` is never closed"),
-        "Close it with `}` where its code ends.",
     )
 }
 
@@ -104,13 +108,7 @@ fn a_quote_too_many_in_a_closed_hole_is_an_error_at_the_hole() {
             "<p title=\"@{b ?? \"\"\"}\">k</p>\n<i>below</i>\n",
         ),
     ] {
-        let expected = diag(
-            Code::S046,
-            at(input, opener, 0),
-            opener,
-            &format!("this `{opener}` isn't closed on its line"),
-            "Put the expression on one line, or compute it into a constant first.",
-        );
+        let expected = diag(S046 { sign: opener }, at(input, opener, 0), opener);
         assert_eq!(check(entry, input).diags, [expected], "{input:?}");
     }
 }

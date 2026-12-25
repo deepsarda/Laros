@@ -2,24 +2,15 @@
 //! files. The value is read (Language specification → Lexical structure → Literals → Strings, rule 2), so a
 //! name in it that's declared has no error, and every meaning that the message lists compiles.
 
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::messages::S193;
 
 use crate::{Expected, assert_errors, assert_no_errors, error, unknown};
 
 const PATH: &str = "ui/home.component.lr";
 
-fn wrong_sign(help: [NoteId; 2]) -> Expected {
-    let args = help.map(|line| Arg::Note(line, [].into()));
-    error(
-        Code::S193,
-        &Code::S193.message(&args),
-        &Code::S193.fix(&args),
-    )
-}
-
 /// The error of the sign, wherever it stands.
 fn dollar_sign() -> Expected {
-    wrong_sign([NoteId::InsertWithAnAtSign, NoteId::DollarAndBraceAsText]).rewritten_to_do("@{")
+    error(S193::DollarSign {}).rewritten_to_do("@{")
 }
 
 /// Asserts that the file `wrong` has the `expected` error alone, and each of the `right` ones has none.
@@ -47,10 +38,9 @@ fn a_value_with_the_wrong_sign_in_an_attribute_is_the_one_error_of_its_file() {
             link("\"/blog/$\\{slug\\}\""),
         ],
     );
-    let help = [NoteId::DollarAndBraceAsText, NoteId::InsertBehindABackslash];
     assert_meanings(
         &link("\"/\\«${»slug}\""),
-        wrong_sign(help),
+        error(S193::BehindABackslash {}),
         &[link("\"/$\\{slug\\}\""), link("\"/\\\\@{slug}\"")],
     );
 }

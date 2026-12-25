@@ -15,7 +15,7 @@
 //! items](super::new_list) are read as what they hold.
 
 use laros_base::{TextRange, TextSize};
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, Code, NoteId, messages::S149};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
@@ -218,7 +218,13 @@ impl ReplacedClass<'_> {
                 write_instead(&code)
             }
         };
-        p.error_at(Code::S149, word, [p.quote(word), advice]);
+        p.error_at(
+            S149 {
+                word: p.quote(word),
+                fix: advice,
+            },
+            word,
+        );
         p.make_part_of_error(self.params);
         if let Some(dots) = self.spread {
             p.drop_as_said(from, Code::S068, dots);

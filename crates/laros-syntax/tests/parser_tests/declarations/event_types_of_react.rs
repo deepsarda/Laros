@@ -3,7 +3,7 @@
 //! name written as in another language are one error, the same one wherever a type and a name can
 //! stand" (Language specification → Declarations → Scope), so its advice has the type to write.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S104};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -31,11 +31,12 @@ const EVENTS: [(&str, &str); 15] = [
 /// The error over `written`, a parameter with its type after its name.
 fn in_typescripts_order(start: usize, written: &str, right: &str) -> Diag {
     diag(
-        Code::S104,
+        S104 {
+            found: written,
+            fix: NoteId::WriteType.with([right]),
+        },
         start..start + written.len(),
         written,
-        &format!("`{written}` is in TypeScript's order: in Laros the type comes first"),
-        &format!("Write `{right}`."),
     )
 }
 

@@ -107,8 +107,7 @@ impl ReadStep {
             has_tight_neighbor: self.has_tight_neighbor,
         };
         if let Some(error) = self.sign.error {
-            let args = step.args(p.quote(self.sign.at));
-            p.write_args(error, args);
+            p.restate_error(error, step.message(p.quote(self.sign.at)));
         }
         step.in_laros()
     }

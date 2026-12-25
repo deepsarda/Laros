@@ -6,7 +6,10 @@
 //! What the error says to write is put in its place here, and leaves no error. A class that nothing
 //! declares may be a union's case, so whether there is one waits for the types, and none is here.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S149, S156},
+};
 
 use crate::advice_put_into_the_program::{Advised, assert_advice_works};
 use crate::{Expected, assert_errors, error, no_foreign_type, not_laros, unknown};
@@ -21,7 +24,10 @@ const PATTERN: &str =
 
 /// `S149` at a `new`.
 fn no_new(advice: &str) -> Expected {
-    error(Code::S149, "Laros has no `new`", advice)
+    error(S149 {
+        word: "new",
+        fix: advice,
+    })
 }
 
 /// A program with `code` as an argument, where the names of [`IN_SCOPE`] are declared.
@@ -213,11 +219,14 @@ fn a_reducer_is_one_error_by_itself_and_one_with_its_const() {
         &[(LR, file)],
         &[
             not_laros("useReducer"),
-            error(
-                Code::S156,
-                "Laros has no `const`",
-                "Write `mut number state = 0`, and `state = step(state, …)` for `dispatch(…)`.",
-            ),
+            error(S156 {
+                word: "const",
+                fix: NoteId::WriteItAndItsUses.with([
+                    "mut number state = 0",
+                    "state = step(state, …)",
+                    "dispatch(…)",
+                ]),
+            }),
         ],
     );
 }
@@ -328,11 +337,10 @@ fn a_list_made_of_a_new_set_is_one_error_and_distinct_has_none() {
     assert_errors(
         &[(LR, &with("«Array.from(new Set(«nope»))»"))],
         &[
-            error(
-                Code::S149,
-                "Laros has no `Array.from(new Set(nope))`",
-                "Write `nope.distinct()` instead.",
-            ),
+            error(S149 {
+                word: "Array.from(new Set(nope))",
+                fix: NoteId::WriteInstead.with(["nope.distinct()"]),
+            }),
             unknown("nope", None),
         ],
     );

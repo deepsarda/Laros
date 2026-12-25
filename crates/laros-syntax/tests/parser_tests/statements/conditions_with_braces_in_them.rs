@@ -7,7 +7,10 @@
 //! The last tests are the other way round: "A function of yours may have one as its name", so a call with
 //! such arguments is one, also above a map or a block, and Laros's own statements have no error.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S156, S159},
+};
 
 use super::conditions_in_the_advice::{BODY, IFS_AND_LOOPS, OTHERS};
 use crate::around::{assert_none, differs};
@@ -103,11 +106,13 @@ fn an_else_with_such_a_condition_and_a_block_is_one_error_that_writes_its_if() {
                 &format!("if ({right})"),
                 |start| {
                     diag(
-                        Code::S020,
+                        S020 {
+                            expected: NoteId::Quoted.with(["if"]),
+                            found: NoteId::Quoted.with(["("]),
+                            fix: NoteId::WriteIt.with([format!("else if ({right}) {{ … }}")]),
+                        },
                         start..start + 1,
                         "(",
-                        "expected `if`, found `(`",
-                        &format!("Write `else if ({right}) {{ … }}`."),
                     )
                 },
             ));
@@ -137,11 +142,12 @@ fn a_foreach_over_a_value_with_braces_is_one_error_that_keeps_the_value() {
                 &format!("{right} {{ g(todo) }}"),
                 |start| {
                     diag(
-                        Code::S159,
+                        S159 {
+                            word: "foreach",
+                            fix: NoteId::WriteInstead.with([format!("{right} {{ … }}")]),
+                        },
                         start..start + "foreach".len(),
                         "foreach",
-                        "Laros has no `foreach`",
-                        &format!("Write `{right} {{ … }}` instead."),
                     )
                 },
             ));
@@ -162,11 +168,12 @@ fn a_misspelled_word_before_a_condition_with_braces_is_one_error() {
                 &format!("{meant} ({condition}) {{ g() }}"),
                 |start| {
                     diag(
-                        Code::S159,
+                        S159 {
+                            word,
+                            fix: NoteId::DidYouMeanTheKeyword.with([meant]),
+                        },
                         start..start + word.len(),
                         word,
-                        &format!("Laros has no `{word}`"),
-                        &format!("Did you mean `{meant}`?"),
                     )
                 },
             ));
@@ -208,11 +215,15 @@ fn a_function_without_its_word_whose_parameter_starts_as_a_map_is_one_error() {
             wrong.extend(differs(place, &written, &right, |start| {
                 let shown = params.replace('¤', "…");
                 diag(
-                    Code::S156,
+                    S156 {
+                        word: format!("{name}(…)"),
+                        fix: NoteId::WriteOneLike.with([
+                            Arg::from(NoteId::AFunction),
+                            Arg::from(format!("function {name}({shown}) {{ … }}")),
+                        ]),
+                    },
                     start..start + name.len(),
                     name,
-                    &format!("Laros has no `{name}(…)`"),
-                    &format!("Write a function, like function {name}({shown}) {{ … }}."),
                 )
             }));
         }

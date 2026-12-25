@@ -4,7 +4,10 @@
 //! Brackets left open inside a list close at the `}` of the block around them, with the error
 //! at the bracket (Compiler → 10. The front end → The parser → Recovery, rule 2).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S007, S021, S082},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -16,13 +19,7 @@ fn a_string_open_at_the_end_of_the_file_is_one_error_at_its_quote() {
         "unclosed_string_at_eof",
         Entry::File,
         input,
-        &[diag(
-            Code::S007,
-            at(input, "\"", 0),
-            "\"",
-            "this string isn't closed before the end of its line",
-            "Close it with `\"`, or use `\\n` or a `\"\"\"` string for text that spans lines.",
-        )],
+        &[diag(S007 {}, at(input, "\"", 0), "\"")],
     );
 }
 
@@ -33,13 +30,7 @@ fn a_tag_open_at_its_blocks_end_is_one_error_at_the_tag() {
         "unclosed_tag_before_block_end",
         Entry::File,
         input,
-        &[diag(
-            Code::S082,
-            at(input, "<div", 0),
-            "<div",
-            "<div> is never closed",
-            "Close it with `</div>`.",
-        )],
+        &[diag(S082 { name: "div" }, at(input, "<div", 0), "<div")],
     );
 }
 
@@ -51,26 +42,26 @@ fn a_block_open_at_the_end_of_the_file_is_one_error_at_its_brace() {
         Entry::File,
         input,
         &[diag(
-            Code::S021,
+            S021 {
+                open: "{",
+                close: NoteId::CloseBlock,
+            },
             at(input, "{", 0),
             "{",
-            "this `{` is never closed",
-            "Close it with `}` where its block ends.",
         )],
     );
 }
 
-fn never_closed(input: &str, opener: &str, nth: usize, fix: &str) -> Diag {
+fn never_closed(input: &str, opener: &str, nth: usize, fix: impl Into<Arg>) -> Diag {
     diag(
-        Code::S021,
+        S021 {
+            open: opener,
+            close: fix,
+        },
         at(input, opener, nth),
         opener,
-        &format!("this `{opener}` is never closed"),
-        fix,
     )
 }
-
-const CLOSE_BLOCK: &str = "Close it with `}` where its block ends.";
 
 #[test]
 fn a_match_open_at_the_end_of_the_file_is_one_error_and_its_function_another() {
@@ -81,8 +72,8 @@ fn a_match_open_at_the_end_of_the_file_is_one_error_and_its_function_another() {
         Entry::File,
         input,
         &[
-            never_closed(input, "{", 0, CLOSE_BLOCK),
-            never_closed(input, "{", 1, "Close it with `}`."),
+            never_closed(input, "{", 0, NoteId::CloseBlock),
+            never_closed(input, "{", 1, NoteId::Quoted.with(["}"])),
         ],
     );
 }
@@ -94,7 +85,7 @@ fn a_record_open_at_the_end_of_the_file_is_one_error_at_its_brace() {
         "unclosed_record_at_eof",
         Entry::File,
         input,
-        &[never_closed(input, "{", 0, "Close it with `}`.")],
+        &[never_closed(input, "{", 0, NoteId::Quoted.with(["}"]))],
     );
 }
 
@@ -106,8 +97,8 @@ fn a_style_block_open_at_the_end_of_the_file_names_its_css_in_the_fix() {
         Entry::File,
         input,
         &[
-            never_closed(input, "{", 0, CLOSE_BLOCK),
-            never_closed(input, "{", 1, "Close it with `}` where its CSS ends."),
+            never_closed(input, "{", 0, NoteId::CloseBlock),
+            never_closed(input, "{", 1, NoteId::CloseCss),
         ],
     );
 }
@@ -119,7 +110,7 @@ fn a_call_open_before_its_blocks_brace_closes_there() {
         "unclosed_call_before_block_end",
         Entry::File,
         input,
-        &[never_closed(input, "(", 1, "Close it with `)`.")],
+        &[never_closed(input, "(", 1, NoteId::Quoted.with([")"]))],
     );
 }
 
@@ -130,7 +121,7 @@ fn a_paren_open_at_the_end_of_a_line_in_a_body() {
         "unclosed_paren_in_a_body",
         Entry::Body,
         input,
-        &[never_closed(input, "(", 0, "Close it with `)`.")],
+        &[never_closed(input, "(", 0, NoteId::Quoted.with([")"]))],
     );
 }
 
@@ -141,7 +132,7 @@ fn a_list_open_at_the_end_of_a_line_in_a_body() {
         "unclosed_list_in_a_body",
         Entry::Body,
         input,
-        &[never_closed(input, "[", 0, "Close it with `]`.")],
+        &[never_closed(input, "[", 0, NoteId::Quoted.with(["]"]))],
     );
 }
 
@@ -152,7 +143,7 @@ fn a_call_open_at_the_end_of_the_file() {
         "unclosed_call_at_eof",
         Entry::Body,
         input,
-        &[never_closed(input, "(", 0, "Close it with `)`.")],
+        &[never_closed(input, "(", 0, NoteId::Quoted.with([")"]))],
     );
 }
 
@@ -163,7 +154,7 @@ fn a_parameter_list_open_at_the_end_of_the_file() {
         "unclosed_params_at_eof",
         Entry::File,
         input,
-        &[never_closed(input, "(", 0, "Close it with `)`.")],
+        &[never_closed(input, "(", 0, NoteId::Quoted.with([")"]))],
     );
 }
 
@@ -181,7 +172,7 @@ fn a_multi_line_string_open_at_the_end_of_the_file_is_one_error_at_its_quotes() 
             input,
             "\"\"\"",
             0,
-            "Close it with `\"\"\"` on its own line.",
+            NoteId::CloseMultilineString,
         )];
         assert_parse(name, Entry::Body, input, &expected);
     }
@@ -194,12 +185,7 @@ fn type_arguments_open_at_the_end_of_the_file() {
         "unclosed_type_args_at_eof",
         Entry::Body,
         input,
-        &[never_closed(
-            input,
-            "<",
-            0,
-            "Close it with `>` after its type arguments.",
-        )],
+        &[never_closed(input, "<", 0, NoteId::CloseTypeArguments)],
     );
 }
 
@@ -218,7 +204,7 @@ fn a_value_left_open_after_a_comma_above_an_element_is_one_error_and_the_element
             &input,
             opener,
             nth,
-            &format!("Close it with `{closer}`."),
+            NoteId::Quoted.with([closer]),
         )];
         let checked = assert_parse(name, Entry::File, &input, &expected);
         assert_eq!(checked.count(SyntaxKind::ELEMENT), 1, "{input}");

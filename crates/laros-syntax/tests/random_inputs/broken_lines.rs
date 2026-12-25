@@ -3,7 +3,7 @@
 //! and has no error. Where it ends a statement, no line goes on with the one above without an
 //! error: `mount Pro` above `x = 1` is no declaration.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Code, Message, NoSource, NoteId, messages::S020};
 use laros_syntax::{SyntaxKind as K, SyntaxNode, SyntaxToken};
 use laros_test_support::fuzz::{Exercised, Failure, Fuzz, Input};
 
@@ -470,8 +470,14 @@ fn a_minus_starts_the_next_arm_below_one_that_has_its_value() {
         assert_eq!(errors_below_a_whole_arm(above, below), [], "{above}");
     }
     for (above, below, branch) in COMPLETE_BEFORE_ITS_ELSE {
-        let message = format!("expected `{{`, found `{branch}`");
-        let error = (Code::S020, message, String::from("  _ => if (c)«»"));
+        let quoted = |sign: &str| NoteId::Quoted.with([sign]);
+        let message = Message::from(S020 {
+            expected: quoted("{"),
+            found: quoted(branch),
+            fix: NoteId::AddHere.with([quoted("{")]),
+        });
+        let place = String::from("  _ => if (c)«»");
+        let error = (message.code(), message.text(&NoSource), place);
         assert_eq!(errors_below_a_whole_arm(above, below), [error], "{above}");
     }
 }

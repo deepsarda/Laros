@@ -3,7 +3,7 @@
 //! rule 4). So each is that one error wherever `<!-- -->` may stand, and the rest is read as it is
 //! around `<!-- -->`, whatever the comment says: an address in it is no error of its own.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S003};
 
 use crate::around::assert_none;
 use crate::reads_as::without_trivia;
@@ -77,14 +77,12 @@ fn a_javascript_comment_is_one_error_in_every_place_of_a_comment() {
                     .match_indices(&comment)
                     .map(|(start, _)| {
                         diag(
-                            Code::S003,
+                            S003 {
+                                sign,
+                                fix: NoteId::PutInCommentMarks,
+                            },
                             start..start + comment.len(),
                             &comment,
-                            &format!(
-                                "`{sign}` doesn't start a comment. A comment is written <!-- -->, \
-                                 in code, markup and styles alike"
-                            ),
-                            "Put the text between <!-- and -->. `laros fix` does this.",
                         )
                         .safe(&right)
                     })

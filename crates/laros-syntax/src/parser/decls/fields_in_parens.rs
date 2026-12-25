@@ -3,7 +3,7 @@
 //! name. A class of theirs may have them too: `data class Point(val x: Int)`.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::{NoteId, messages::S020};
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
@@ -65,7 +65,14 @@ pub(super) fn parse_fields_in_parens(p: &mut Parser<'_>, name: Option<&str>) -> 
         };
         let found = quoted(quote_line(p, parens));
         let fix = written_in(NoteId::WriteType, record);
-        p.error_over(Code::S020, parens, [token("{"), found, fix]);
+        p.error_over(
+            S020 {
+                expected: token("{"),
+                found,
+                fix,
+            },
+            parens,
+        );
     }
     if in_braces {
         Body::Fields.in_braces(p);

@@ -2,7 +2,10 @@
 //! are names like any other everywhere else (Language specification → Statements → Grammar,
 //! `TimerExpr`; Lexical structure → Contextual keywords: "At the start of a timer").
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S021, S022, S065, S103},
+};
 use laros_syntax::SyntaxKind;
 
 use super::missing;
@@ -70,13 +73,15 @@ fn with_no_block_after_them_the_words_are_names() {
     assert_eq!(checked.count(SyntaxKind::TIMER_EXPR), 0);
 }
 
-fn expected(found_at: usize, found: &str, needs: &str, add: &str) -> Diag {
+fn expected(found_at: usize, found: &str, needs: impl Into<Arg>, add: impl Into<Arg>) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: needs,
+            found: NoteId::Quoted.with([found]),
+            fix: NoteId::AddHere.with([add]),
+        },
         found_at..found_at + found.len(),
         found,
-        &format!("expected {needs}, found `{found}`"),
-        &format!("Add {add} here."),
     )
 }
 
@@ -95,22 +100,25 @@ fn anything_but_one_delay_is_one_error_and_the_block_stays() {
     let no_close = |delay: &str| {
         let end = at(input, delay, 0).end;
         diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::Quoted.with([")"]),
+                found: NoteId::Quoted.with([","]),
+                fix: NoteId::AddHere.with([NoteId::Quoted.with([")"])]),
+            },
             end..end,
             "",
-            "expected `)`, found `,`",
-            "Add `)` here.",
         )
     };
     let no_value = |timer: &str| {
         let open = timer.find('(').expect("a parenthesis");
         let end = at(input, timer, 0).start + open + 1;
         diag(
-            Code::S065,
+            S065 {
+                sign: "(",
+                what: NoteId::MissingValue,
+            },
             end..end,
             "",
-            "a value is missing after `(`",
-            "Write the value, or remove the `(`.",
         )
     };
     let checked = assert_parse(
@@ -145,13 +153,15 @@ fn anything_but_a_type_and_a_name_in_every_frame_is_one_error_and_the_block_stay
         &[
             missing(at(input, "(", 0).end, "a type", "`)`"),
             diag(
-                Code::S103,
+                S103 {
+                    name: "step",
+                    what: NoteId::Type,
+                    fix: NoteId::WriteItBeforeTheName.with(["Duration step"]),
+                },
                 at(input, "step", 0),
                 "step",
-                "`step` has no type",
-                "Write it before the name, like `Duration step`.",
             ),
-            expected(at(input, "3", 0).start, "3", "a type", "a type"),
+            expected(at(input, "3", 0).start, "3", NoteId::AType, NoteId::AType),
             missing(at(input, "Duration step", 0).end, "`)`", "`,`"),
         ],
     );
@@ -176,11 +186,12 @@ fn a_timers_parentheses_that_end_wrong_are_one_error_and_the_block_stays() {
             missing(at(input, "5s", 0).end, "`)`", "`{`"),
             missing(at(input, "step", 0).end, "`)`", "`{`"),
             diag(
-                Code::S022,
+                S022 {
+                    close: ")",
+                    open: "(",
+                },
                 extra..extra + 1,
                 ")",
-                "this `)` closes nothing: no `(` is open here",
-                "Remove it, or add the `(` it was meant to close.",
             ),
         ],
     );
@@ -196,11 +207,12 @@ fn a_timer_word_whose_parenthesis_its_line_ends_is_a_call_left_open() {
         Entry::Body,
         input,
         &[diag(
-            Code::S021,
+            S021 {
+                open: "(",
+                close: NoteId::Quoted.with([")"]),
+            },
             at(input, "(", 0),
             "(",
-            "this `(` is never closed",
-            "Close it with `)`.",
         )],
     );
 }

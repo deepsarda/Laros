@@ -2,7 +2,10 @@
 
 use std::ops::Range;
 
-use laros_diagnostics::{Arg, Code, Diagnostic, NoteId};
+use laros_diagnostics::{
+    Arg, Diagnostic, Message, NoteId,
+    messages::{S005, S006, S021, S037, S043, S044, S045, S187},
+};
 use logos::Logos;
 use smallvec::SmallVec;
 
@@ -101,7 +104,7 @@ pub(crate) fn lex_code(src: Src<'_>, mut offset: usize) -> Lexed {
                     kind: SyntaxKind::COMMENT,
                     len: ts(raw_len),
                 });
-                errors.push(src.error(Code::S005, offset, offset + raw_len, []));
+                errors.push(src.error(S005 {}, offset, offset + raw_len));
                 offset += raw_len;
             }
             Ok(CodeToken::RefusedLineComment) => {
@@ -416,11 +419,11 @@ fn scan_backtick_string(src: Src<'_>, start: usize) -> (usize, Diagnostic) {
     let error = if let Some(hole) = backticks::hole_left_open(inner) {
         let open = start + 1 + hole;
         let open = (open, open + "${".len());
-        let args = [
-            src.quote(open.0, open.1),
-            Arg::Note(NoteId::CloseHole, [].into()),
-        ];
-        src.error(Code::S021, open.0, open.1, args)
+        let message = S021 {
+            open: src.quote(open.0, open.1),
+            close: NoteId::CloseHole,
+        };
+        src.error(message, open.0, open.1)
     } else if inner.contains('\n') {
         backticks::error_over_lines(src, range, tagged_by.is_some())
     } else {
@@ -444,7 +447,14 @@ fn tagged_by_value(
 ) -> Diagnostic {
     let string = fixed.unwrap_or_else(|| "\"…\"".to_owned());
     let call = Arg::Text(format!("{value}({string})").into());
-    src.error(Code::S187, start, end, [src.quote(start, end), call])
+    src.error(
+        S187 {
+            found: src.quote(start, end),
+            right: call,
+        },
+        start,
+        end,
+    )
 }
 
 /// Python's string in single quotes at `start`, with the `prefix` it starts with: its length, and
@@ -475,24 +485,43 @@ fn refused_string(
     let (start, end) = range;
     let quote = src.quote(start, end);
     let may_have_lines = quotes == NoteId::Backticks;
-    let quotes = Arg::Note(quotes, [].into());
-    let code = match fixed {
+    let message: Message = match fixed {
         Some(Ok(fixed)) => {
-            let args = [quote, quotes, Arg::Text(fixed.as_str().into())];
-            return src.fixable_error(Code::S006, range, args, fixed);
+            let message = Message::from(S006 {
+                found: quote,
+                words: quotes,
+                right: &fixed,
+            });
+            return src.fixable_error(message, range, fixed);
         }
-        Some(Err(Unconvertible::Escape)) => Code::S044,
-        Some(Err(Unconvertible::Interpolation)) => Code::S045,
+        Some(Err(Unconvertible::Escape)) => S044 {
+            found: quote,
+            words: quotes,
+        }
+        .into(),
+        Some(Err(Unconvertible::Interpolation)) => S045 {
+            found: quote,
+            words: quotes,
+        }
+        .into(),
         None => {
-            let or_lines = if may_have_lines {
-                Arg::Note(NoteId::OrBetweenTripleQuotes, [].into())
+            let or_lines: Arg = if may_have_lines {
+                NoteId::OrBetweenTripleQuotes.into()
             } else {
-                Arg::Text("".into())
+                "".into()
             };
-            return src.error(Code::S043, start, end, [quote, quotes, or_lines]);
+            return src.error(
+                S043 {
+                    found: quote,
+                    words: quotes,
+                    or: or_lines,
+                },
+                start,
+                end,
+            );
         }
     };
-    src.error(code, start, end, [quote, quotes])
+    src.error(message, start, end)
 }
 
 /// A string in typographic quotes, like `“c d”`: its length, and its errors. The text between
@@ -507,11 +536,13 @@ fn scan_typographic_string(src: Src<'_>, start: usize) -> Option<(usize, Vec<Dia
     inner.next_back();
     let inner = inner.as_str();
     let inner_at = start + open.len_utf8();
-    let args = [src.quote(start, inner_at)];
+    let message = S037 {
+        found: src.quote(start, inner_at),
+    };
     let err = if closed && js_string::fits_in_straight_quotes(inner) {
-        src.fixable_error(Code::S037, (start, end), args, format!("\"{inner}\""))
+        src.fixable_error(message, (start, end), format!("\"{inner}\""))
     } else {
-        src.error(Code::S037, start, end, args)
+        src.error(message, start, end)
     };
     let errors = with_signs_left(src, err, inner_at..inner_at + inner.len());
     Some((written.len(), errors))

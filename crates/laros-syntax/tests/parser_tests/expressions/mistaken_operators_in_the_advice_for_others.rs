@@ -5,10 +5,13 @@
 //! statement, a spread's argument, a test for `null`, a list made with a `Set`, an arm's condition and
 //! Python's `a if b else c`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Code, Message, NoSource, NoteId,
+    messages::{S020, S068, S149, S155, S159},
+};
 
 use crate::around::assert_none;
-use crate::{Diag, Entry, check};
+use crate::{Diag, Entry, at, check, diag};
 
 /// What another language writes, and the same in Laros.
 const WRITTEN: [(&str, &str); 13] = [
@@ -31,46 +34,79 @@ const WRITTEN: [(&str, &str); 13] = [
 /// once that's followed.
 struct Around {
     text: &'static str,
-    code: Code,
-    fix: &'static str,
+    says: fn() -> Message,
     followed: &'static str,
 }
 
 const AROUND: [Around; 6] = [
     Around {
         text: "delete todos[pick(§)]",
-        code: Code::S159,
-        fix: "Write todos.remove(pick(§)).",
+        says: || {
+            let fix = NoteId::RemoveTheEntry.with(["todos", "pick(§)"]);
+            S159 {
+                word: "delete",
+                fix,
+            }
+            .into()
+        },
         followed: "todos.remove(pick(§))",
     },
     Around {
         text: "save(...pick(§))",
-        code: Code::S068,
-        fix: "Write each argument, or let the function take a list and pass pick(§).",
+        says: || {
+            let fix = NoteId::SpreadInCall.with(["pick(§)"]);
+            S068 { fix }.into()
+        },
         followed: "save(pick(§))",
     },
     Around {
         text: "pick(§)?.done = true",
-        code: Code::S155,
-        fix: "Test the value first, like `if (pick(§) != null)`, and write `.` there.",
+        says: || {
+            let (found, before) = ("pick(§)?.done", "pick(§)");
+            S155 {
+                found,
+                before,
+                tested: before,
+            }
+            .into()
+        },
         followed: "if (pick(§) != null) { close() }",
     },
     Around {
         text: "shown = [...new Set(pick(§))]",
-        code: Code::S149,
-        fix: "Write `pick(§).distinct()` instead.",
+        says: || {
+            let fix = NoteId::WriteInstead.with(["pick(§).distinct()"]);
+            S149 {
+                word: "[...new Set(pick(§))]",
+                fix,
+            }
+            .into()
+        },
         followed: "shown = pick(§).distinct()",
     },
     Around {
         text: "match (plan) { Pro p if pick(§) => save(); _ => close() }",
-        code: Code::S020,
-        fix: "Write the `if` after the `=>`, like `Pro p => if (pick(§)) …`.",
+        says: || {
+            let quoted = |sign| NoteId::Quoted.with([sign]);
+            S020 {
+                expected: quoted("=>"),
+                found: quoted("if"),
+                fix: NoteId::WriteTheIfAfterTheArrow.with(["Pro p => if (pick(§)) …"]),
+            }
+            .into()
+        },
         followed: "match (plan) { Pro p => if (pick(§)) { save() }; _ => close() }",
     },
     Around {
         text: "shown = § if pick(§) else §",
-        code: Code::S159,
-        fix: "Write `if (pick(§)) § else §` instead.",
+        says: || {
+            let fix = NoteId::WriteInstead.with(["if (pick(§)) § else §"]);
+            S159 {
+                word: "a if b else c",
+                fix,
+            }
+            .into()
+        },
         followed: "shown = if (pick(§)) § else §",
     },
 ];
@@ -84,13 +120,15 @@ fn is_its_own(error: &Diag, written: &str) -> bool {
 fn the_advice_around_an_operator_of_another_language_has_the_one_of_laros() {
     let (mut wrong, mut all) = (Vec::new(), 0);
     for around in &AROUND {
+        let says = (around.says)();
+        let (code, help) = (says.code(), says.help(&NoSource));
         for (written, meant) in WRITTEN {
             // A word of another language is made into no operator of the tree, so what holds it isn't
             // tested for the rest: that error comes once the word is gone.
             let is_a_word = ["in", "not in", "is not null"]
                 .iter()
                 .any(|word| written.contains(&format!(" {word}")));
-            if around.code == Code::S155 && is_a_word {
+            if code == Code::S155 && is_a_word {
                 continue;
             }
             all += 1;
@@ -103,8 +141,8 @@ fn the_advice_around_an_operator_of_another_language_has_the_one_of_laros() {
                 .filter(|error| !is_its_own(error, written))
                 .map(|error| (error.code, error.fix.as_str()))
                 .collect();
-            let fix = around.fix.replace('§', meant);
-            if others != [(around.code, fix.as_str())] {
+            let fix = help.replace('§', meant);
+            if others != [(code, fix.as_str())] {
                 wrong.push(format!("{input:?}\n  meant {fix:?}\n  {found:?}"));
             }
             let followed = format!("{}\nend()\n", around.followed.replace('§', meant));
@@ -119,10 +157,7 @@ fn the_advice_around_an_operator_of_another_language_has_the_one_of_laros() {
 fn an_is_before_a_not_in_is_no_test_for_a_type() {
     let input = "shown = todo is not in todos\nend()\n";
     let found = check(Entry::Body, input).diags;
-    let fixes: Vec<&str> = found.iter().map(|error| error.fix.as_str()).collect();
-    assert_eq!(
-        fixes,
-        ["Write !todos.has(todo). In a text, write !todos.includes(todo)."],
-        "{found:?}"
-    );
+    let word = "is not in";
+    let fix = NoteId::TestThatNoneHas.with(["todos", "todo"]);
+    assert_eq!(found, [diag(S149 { word, fix }, at(input, word, 0), word)]);
 }

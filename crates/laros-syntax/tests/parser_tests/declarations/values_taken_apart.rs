@@ -5,7 +5,10 @@
 //! `const { id, title } = t` and `const [a, b] = t`, "and with `let` or `var`", whose one error stands
 //! at the first word. What stands around either reads as it does around the right text.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S108, S156},
+};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -115,17 +118,16 @@ fn apart(start: usize, written: &str) -> Diag {
         _ => "[ … ]",
     };
     diag(
-        Code::S108,
+        S108 {
+            found: quoted,
+            fix: if written.starts_with('{') {
+                Arg::from(NoteId::ReadFieldsInTheBody)
+            } else {
+                Arg::from(NoteId::ReadItemsInTheBody)
+            },
+        },
         start..start + written.len(),
         written,
-        &format!("`{quoted}` can't stand in for a parameter, which is a type and a name"),
-        if written.starts_with('{') {
-            "Write a type and a name, like `Point point`, and read its fields in the body, like \
-             `point.x`."
-        } else {
-            "Write a type and a name, like `List<string> items`, and read its items in the body, \
-             like `items[0]`."
-        },
     )
 }
 
@@ -305,11 +307,12 @@ fn assert_one_error_at_the_word(table: &[(&str, &str)], fix: impl Fn(&str, &str)
             for (parts, right) in table {
                 wrong.extend(differs(place, &format!("{word} {parts}"), right, |start| {
                     diag(
-                        Code::S156,
+                        S156 {
+                            word,
+                            fix: fix(parts, right),
+                        },
                         start..start + word.len(),
                         word,
-                        &format!("Laros has no `{word}`"),
-                        &fix(parts, right),
                     )
                 }));
             }

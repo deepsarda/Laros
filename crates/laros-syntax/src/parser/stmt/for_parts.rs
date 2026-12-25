@@ -4,7 +4,7 @@
 //! in the body.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code};
+use laros_diagnostics::messages::S159;
 
 use crate::SyntaxKind;
 use crate::parser::ahead::end_on_line;
@@ -198,7 +198,13 @@ fn report_parts(p: &mut Parser<'_>, start: LoopStart, parts: TextRange) {
     let written = format!("{} ({written} of …)", start.word());
     let advice = parts::loop_instead(p, start, parts, PairOf::List);
     let whole = start.up_to(parts);
-    p.error_at(Code::S159, whole, [Arg::Text(written.into()), advice]);
+    p.error_at(
+        S159 {
+            word: written,
+            fix: advice,
+        },
+        whole,
+    );
 }
 
 /// Reports a `header` without parentheses, whose item is taken apart into `parts`.

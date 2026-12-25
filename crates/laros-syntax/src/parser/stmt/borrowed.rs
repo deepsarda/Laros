@@ -7,7 +7,7 @@
 //! too, so it's a misspelling only with parentheses and a block after it, as no name has them.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, Code, NoteId, messages::S159};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
@@ -251,7 +251,7 @@ fn report_instead(p: &mut Parser<'_>, instead: Instead) {
         Instead::Match => match_instead(p, "match", header),
     };
     let word = Arg::Text(p.current_text().into());
-    p.error_here(Code::S159, [word, advice]);
+    p.error_here(S159 { word, fix: advice });
 }
 
 /// What stands in the header after the word at the cursor: in its parentheses, or before its block
@@ -325,17 +325,17 @@ pub(super) fn refuse_loop_word(p: &mut Parser<'_>, start: LoopStart) {
     let advice = advice.unwrap_or_else(|| write_instead(&start.line_over("tasks")));
     let err = p.start();
     let word = Arg::Text(p.current_text().into());
-    p.error_here(Code::S159, [word, advice]);
+    p.error_here(S159 { word, fix: advice });
     p.bump();
     err.complete(p, SyntaxKind::ERROR);
 }
 
 /// Reports at the cursor's word that Laros has nothing `written` so, and what it has `instead`.
 pub(super) fn report_word(p: &mut Parser<'_>, written: &str, instead: &str) {
-    p.error_here(
-        Code::S159,
-        [Arg::Text(written.into()), write_instead(instead)],
-    );
+    p.error_here(S159 {
+        word: written,
+        fix: write_instead(instead),
+    });
 }
 
 /// Reports the `switch` at the cursor, or a misspelling of it. `None` when the word is none.

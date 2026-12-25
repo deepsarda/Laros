@@ -4,7 +4,7 @@
 //! after it, are one error each, right behind the token before the missing part, and the import
 //! reads on to its path.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S020};
 
 use crate::declarations::missing_before;
 use crate::{Entry, assert_parse, at, diag};
@@ -40,21 +40,31 @@ fn what_cant_start_an_imported_name_is_one_error_and_the_names_around_it_stay() 
             "import_list_with_a_spread",
             "import { ...a, b } from \"x\"\n",
             "...",
-            "Add an imported name here.",
+            NoteId::AddHere.with([NoteId::AnImportedName]),
         ),
         (
             "import_list_with_an_operator_before_a_name",
             "import { +a } from \"x\"\n",
             "+",
-            "Remove `+`, or write an imported name in its place.",
+            NoteId::RemoveOrWriteInItsPlace.with([
+                NoteId::Quoted.with(["+"]),
+                Arg::from(NoteId::AnImportedName),
+            ]),
         ),
     ] {
-        let message = format!("expected an imported name, found `{found}`");
         assert_parse(
             name,
             Entry::File,
             input,
-            &[diag(Code::S020, at(input, found, 0), found, &message, fix)],
+            &[diag(
+                S020 {
+                    expected: NoteId::AnImportedName,
+                    found: NoteId::Quoted.with([found]),
+                    fix,
+                },
+                at(input, found, 0),
+                found,
+            )],
         );
     }
 }

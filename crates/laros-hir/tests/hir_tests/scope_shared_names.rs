@@ -5,11 +5,14 @@
 
 use std::collections::BTreeMap;
 
-use laros_diagnostics::{Anchor, Code, ImportPart};
+use laros_diagnostics::{
+    Anchor, Arg, Code, ImportPart, NoteId,
+    messages::{F028, F029},
+};
 use laros_hir::{FileKind, classify_file_kind, compute_file_exports, lower_item_tree};
 use laros_syntax::parse_file;
 
-use crate::{fp, import_at, render_diag_fix, render_diag_message};
+use crate::{fp, import_at, render_diag_fix, render_diag_message, said};
 
 /// The import errors of `importer` (a page), with `files` the project's other files.
 fn import_errors(
@@ -43,10 +46,10 @@ fn import_errors(
         .map(|d| {
             assert_eq!(d.anchor, at, "the error is at the import's name");
             (
-                d.code,
+                d.code(),
                 d.anchor.clone(),
-                render_diag_message(d.code, &d.args),
-                render_diag_fix(d.code, &d.args),
+                render_diag_message(&d.message),
+                render_diag_fix(&d.message),
             )
         })
         .collect()
@@ -64,13 +67,14 @@ fn a_name_the_file_doesnt_declare_lists_what_it_shares_in_written_order() {
     assert_eq!(
         errors
             .iter()
-            .map(|(code, _, message, fix)| (*code, message.as_str(), fix.as_str()))
+            .map(|(code, _, message, fix)| (*code, message.clone(), fix.clone()))
             .collect::<Vec<_>>(),
-        [(
-            Code::F028,
-            "db/todos.lr declares no Tod",
-            "It shares Todo and NewTodo. Did you mean Todo?",
-        )]
+        [said(F028::Near {
+            name: "Tod",
+            file: "db/todos.lr",
+            names: NoteId::BareNames.with(["Todo", "NewTodo"]),
+            near: "Todo"
+        })]
     );
 }
 
@@ -91,13 +95,16 @@ fn a_private_name_lists_what_the_file_shares_in_written_order() {
     assert_eq!(
         errors
             .iter()
-            .map(|(code, _, message, fix)| (*code, message.as_str(), fix.as_str()))
+            .map(|(code, _, message, fix)| (*code, message.clone(), fix.clone()))
             .collect::<Vec<_>>(),
-        [(
-            Code::F029,
-            "clean is private to routes/todos.server.lr, so other files can't import it",
-            "Mark it export to share it with other server files, or import what the file shares: Todo, listTodos, countFor.",
-        )]
+        [said(F029 {
+            name: "clean",
+            file: "routes/todos.server.lr",
+            fix: NoteId::OrImportShared.with([
+                Arg::from(NoteId::MarkExportForServerFiles),
+                NoteId::NamesAfterColon.with(["Todo", "listTodos", "countFor"])
+            ])
+        })]
     );
 }
 
@@ -111,13 +118,13 @@ fn a_name_close_to_nothing_shared_has_no_nearest_name_line() {
     assert_eq!(
         errors
             .iter()
-            .map(|(code, _, message, fix)| (*code, message.as_str(), fix.as_str()))
+            .map(|(code, _, message, fix)| (*code, message.clone(), fix.clone()))
             .collect::<Vec<_>>(),
-        [(
-            Code::F028,
-            "db/todos.lr declares no Basket",
-            "It shares Todo.",
-        )]
+        [said(F028::OtherNames {
+            name: "Basket",
+            file: "db/todos.lr",
+            names: NoteId::BareNames.with(["Todo"])
+        })]
     );
 }
 
@@ -134,18 +141,18 @@ fn a_file_that_shares_nothing_says_so_in_both_errors() {
     };
     assert_eq!(
         errors("import { clean } from \"~/lib/todos.server\"\npage P() { <p>a</p> }\n"),
-        [(
-            Code::F029,
-            String::from("clean is private to lib/todos.server.lr, so other files can't import it"),
-            String::from("Mark it export to share it with other server files."),
-        )]
+        [said(F029 {
+            name: "clean",
+            file: "lib/todos.server.lr",
+            fix: NoteId::MarkExportForServerFiles
+        })]
     );
     assert_eq!(
         errors("import { Tod } from \"~/lib/todos.server\"\npage P() { <p>a</p> }\n"),
-        [(
-            Code::F028,
-            String::from("lib/todos.server.lr declares no Tod"),
-            String::from("It shares nothing."),
-        )]
+        [said(F028::OtherNames {
+            name: "Tod",
+            file: "lib/todos.server.lr",
+            names: NoteId::BareNames
+        })]
     );
 }

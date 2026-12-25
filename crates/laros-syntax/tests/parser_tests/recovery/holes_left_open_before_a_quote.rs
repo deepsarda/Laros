@@ -4,7 +4,7 @@
 //! hole. The one error is at the `@{` or the `@{`, and what follows the quote reads as usual" (Language
 //! specification → Lexical structure → Literals → Strings, rule 5).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S021};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -12,11 +12,12 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 /// The error at the `opener` at byte `start`, which no `}` closes.
 fn left_open(start: usize, opener: &str) -> Diag {
     diag(
-        Code::S021,
+        S021 {
+            open: opener,
+            close: NoteId::CloseHole,
+        },
         start..start + opener.len(),
         opener,
-        &format!("this `{opener}` is never closed"),
-        "Close it with `}` where its code ends.",
     )
 }
 

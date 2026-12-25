@@ -3,7 +3,7 @@
 //! Operators and punctuation), so the record's name comes from there. Where no type stands before it, the
 //! advice has a `…` for it, as wherever one isn't told.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S173};
 use laros_syntax::SyntaxKind;
 
 use super::{Write, assert_the_first_new_on_one_line, no_new, no_new_at};
@@ -98,11 +98,11 @@ fn the_trees_of_objects_without_their_class() {
         let written = at(input, &format!("\n  {field} ="), 0);
         let written = written.start + "\n  ".len()..written.end;
         diag(
-            Code::S173,
+            S173::Field {
+                fix: NoteId::WriteAColon.with([Arg::from(laros), Arg::from(value)]),
+            },
             written.end - 1..written.end,
             "=",
-            "a field takes `:`, not `=`",
-            &format!("Write {laros}: {value}."),
         )
         .safe_over(written, &format!("{laros} :"))
     };

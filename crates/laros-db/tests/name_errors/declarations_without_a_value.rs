@@ -3,34 +3,23 @@
 //! ("One mistake gives one message": Compiler → 16. Diagnostics, hover and the graph dump). One
 //! with a value is a declaration, so its unknown type is reported.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S032, S085, S156},
+};
 
 use crate::{Expected, assert_errors, error, expected_found, no_type};
 
 /// The error at the name of a declaration whose type has no value to show, like `Hello`.
 fn no_value(name: &str) -> Expected {
-    error(
-        Code::S085,
-        &format!("`{name}` has no starting value"),
-        &format!("Give it one: write `= value` after `{name}`."),
-    )
-}
-
-/// The error at the name of a declaration whose type has a plain value, as `like` writes it.
-fn no_value_like(name: &str, like: &str) -> Expected {
-    error(
-        Code::S032,
-        &format!("`{name}` has no starting value"),
-        &format!("Give it one, like {like}."),
-    )
+    error(S085 { name })
 }
 
 fn has_no(word: &str, like: &str) -> Expected {
-    error(
-        Code::S156,
-        &format!("Laros has no `{word}`"),
-        &format!("Write a type, like {like}."),
-    )
+    error(S156 {
+        word,
+        fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from(like)]),
+    })
 }
 
 #[test]
@@ -59,10 +48,22 @@ fn a_declaration_without_its_value_has_no_error_for_its_unknown_type() {
         )],
         &[
             no_value("there"),
-            no_value_like("all", "List<Hello> all = []"),
+            error(S032 {
+                declaration: "all",
+                start: "List<Hello> all",
+                value: "[]",
+            }),
             no_value("a"),
-            no_value_like("b", "List<Hello> b = []"),
-            no_value_like("c", "Hello? c = null"),
+            error(S032 {
+                declaration: "b",
+                start: "List<Hello> b",
+                value: "[]",
+            }),
+            error(S032 {
+                declaration: "c",
+                start: "Hello? c",
+                value: "null",
+            }),
             no_value("d"),
             no_value("e"),
             no_value("g"),
@@ -116,8 +117,14 @@ fn a_declaration_with_its_value_reports_its_unknown_type() {
 fn a_mount_without_its_equals_sign_has_no_error_for_its_unknown_type_and_a_ref_has() {
     let body = |declaration: &str| format!("component C() {{\n  {declaration}\n  <p>a</p>\n}}\n");
     for (declaration, expected) in [
-        ("mount Hello a«» 1", expected_found("`=`", "1")),
-        ("mount List<Hello> a«» 1", expected_found("`=`", "1")),
+        (
+            "mount Hello a«» 1",
+            expected_found(NoteId::Quoted.with(["="]), "1"),
+        ),
+        (
+            "mount List<Hello> a«» 1",
+            expected_found(NoteId::Quoted.with(["="]), "1"),
+        ),
         ("mount «Hello» a = 1", no_type("Hello")),
         ("ref «Hello» a", no_type("Hello")),
     ] {
@@ -139,11 +146,19 @@ fn a_mount_with_nothing_after_its_name_has_no_error_for_its_unknown_type() {
             ("mount Hello «a»", no_value("a")),
             (
                 "mount List<Hello> «a»",
-                no_value_like("a", "mount List<Hello> a = []"),
+                error(S032 {
+                    declaration: "a",
+                    start: "mount List<Hello> a",
+                    value: "[]",
+                }),
             ),
             (
                 "mount Hello? «a»",
-                no_value_like("a", "mount Hello? a = null"),
+                error(S032 {
+                    declaration: "a",
+                    start: "mount Hello? a",
+                    value: "null",
+                }),
             ),
         ] {
             let file = format!("component C() {{{}}}\n", body.replace('§', declaration));

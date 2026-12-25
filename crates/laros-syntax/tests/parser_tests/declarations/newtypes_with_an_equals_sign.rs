@@ -3,7 +3,7 @@
 //! another language, whose error "covers all of what's written"). It's a declaration all the same,
 //! and what's before and below it reads as it does around the right one.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S178};
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
@@ -12,11 +12,12 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 /// The error over `written`, which starts at `start`.
 fn in_parentheses(start: usize, written: &str, right: &str) -> Diag {
     diag(
-        Code::S178,
+        S178 {
+            what: NoteId::ABaseGoesInParentheses,
+            fix: NoteId::WriteType.with([right]),
+        },
         start..start + written.len(),
         written,
-        "a newtype's base type goes in parentheses",
-        &format!("Write `{right}`."),
     )
 }
 

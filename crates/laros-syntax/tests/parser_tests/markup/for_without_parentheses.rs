@@ -4,7 +4,7 @@
 //! Back to code with @, rule 3). The keyword is then parsed as its construct, so nothing after it
 //! is a second error, and its block and the text below stay.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S025};
 use laros_syntax::SyntaxKind;
 
 use crate::around::around;
@@ -12,12 +12,22 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The one error of the first `@for` of `input`, which quotes it up to its `{` and writes `meant`.
 fn no_parentheses(input: &str, quoted: &str, meant: &str) -> Diag {
+    with_advice(input, quoted, NoteId::WriteIt.with([meant]))
+}
+
+/// The same with the advice `fix`.
+fn with_advice(input: &str, quoted: &str, fix: Arg) -> Diag {
     diag(
-        Code::S025,
+        S025 {
+            found: quoted,
+            word: "a @for",
+            missing: NoteId::ParensAroundHeader,
+            fix,
+            text: "@for",
+            escaped: "\\@for",
+        },
         at(input, "@for", 0),
         "@for",
-        &format!("`{quoted}` looks like a @for without the parentheses around its header"),
-        &format!("Write `{meant}`. To show the text \"@for\", write `\\@for`."),
     )
 }
 
@@ -94,10 +104,16 @@ fn a_for_without_parentheses_and_with_track_for_its_key_is_one_error_that_writes
 #[test]
 fn a_for_without_parentheses_over_two_names_has_the_loop_of_a_list_and_of_a_map() {
     let input = "<ul>@for a, b of names { <li>a</li> }</ul>";
-    let error = Diag {
-        fix: "For a list, write `@for (number i of List.range(0, names.length); key i) {`, and read each item in the block, like `names[i]`. For a map, write `@for (MapEntry<string, number> e of names.entries; key e.key) {`, and read `e.key` and `e.value` in the block. To show the text \"@for\", write `\\@for`.".to_owned(),
-        ..no_parentheses(input, "@for a, b of names {", "")
-    };
+    let quoted = "@for a, b of names {";
+    let error = with_advice(
+        input,
+        quoted,
+        NoteId::ReadByIndexOrByEntry.with([
+            "@for (number i of List.range(0, names.length); key i) {",
+            "names[i]",
+            "@for (MapEntry<string, number> e of names.entries; key e.key) {",
+        ]),
+    );
     assert_parse(
         "markup_for_without_parentheses_with_two_names",
         Entry::Content,

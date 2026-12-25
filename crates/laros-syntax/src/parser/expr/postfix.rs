@@ -1,7 +1,10 @@
 //! What goes on after a value: its members, its calls, its indexes and its `?` (Language
 //! specification → Expressions → Precedence).
 
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::{
+    NoteId,
+    messages::{S089, S140},
+};
 
 use crate::SyntaxKind;
 use crate::lexer::type_args_start;
@@ -72,7 +75,12 @@ fn parse_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker, start: Checkpoint) 
                     && !p.found_mistake_since(before)
                     && let Some(types) = p.span_since(before)
                 {
-                    p.error_at(Code::S140, types, [p.quote(types)]);
+                    p.error_at(
+                        S140 {
+                            types: p.quote(types),
+                        },
+                        types,
+                    );
                 }
                 parse_arg_list(p);
                 lhs = wrap.complete(p, SyntaxKind::CALL_EXPR);
@@ -278,13 +286,13 @@ fn parse_index(p: &mut Parser<'_>, lhs: CompletedMarker) -> (CompletedMarker, bo
     let is_whole = p.nested(Nest::Bracket, |p| {
         p.bump(); // `[`
         let inside = p.checkpoint();
-        expect_expr_in(p, Code::S089, []);
+        expect_expr_in(p, "", S089 {});
         p.drop_edits_of_joints(inside);
         let item_of = below.filter(|_| p.at(SyntaxKind::COMMA));
         if let Some(close) = item_of {
             let found = quoted(p.quote(open));
-            let args = expected_found(either(",", close_text(close)), found, false);
-            p.error_at(Code::S020, open, args);
+            let expected = either(",", close_text(close));
+            p.error_at(expected_found(expected, found, false), open);
             let rest = p.start();
             while !p.at(SyntaxKind::R_BRACKET)
                 && !p.at(SyntaxKind::EOF)

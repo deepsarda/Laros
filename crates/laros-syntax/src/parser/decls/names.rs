@@ -1,7 +1,10 @@
 //! A name where it's declared or used, and what's written in its place that is none.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::{
+    NoteId,
+    messages::{S095, S106, S107},
+};
 
 use crate::SyntaxKind;
 use crate::name_case::{in_lower_camel_case, lowercase_fix};
@@ -46,7 +49,10 @@ fn parse_name(p: &mut Parser<'_>, kind: SyntaxKind) {
         let range = p.current_range();
         let written = p.quote(range);
         p.cover(range); // the lexer's own error for `1a`
-        p.error_bump(Code::S107, [written, note(why)]);
+        p.error_bump(S107 {
+            found: written,
+            why,
+        });
     } else if !skip_string_left_open(p) {
         p.error_expected(note(NoteId::AName));
     }
@@ -71,7 +77,7 @@ pub(super) fn why_no_name(p: &mut Parser<'_>, n: usize) -> Option<NoteId> {
 pub(crate) fn bump_keyword_as_name(p: &mut Parser<'_>) {
     let range = p.current_range();
     let keyword = p.quote(range);
-    p.error_bump(Code::S095, [keyword]);
+    p.error_bump(S095 { name: keyword });
 }
 
 /// Reports a constant declared with the name in `range`, which starts with an uppercase letter, and
@@ -81,7 +87,13 @@ pub(crate) fn report_uppercase_constant(p: &mut Parser<'_>, range: TextRange) ->
     let name = &p.text()[range];
     if name.is_ascii() {
         let fix = lowercase_fix(p.quote(range), name);
-        p.error_at(Code::S106, range, [note(NoteId::ConstantNames), fix]);
+        p.error_at(
+            S106 {
+                kind: NoteId::ConstantNames,
+                fix,
+            },
+            range,
+        );
     }
     in_lower_camel_case(name)
 }

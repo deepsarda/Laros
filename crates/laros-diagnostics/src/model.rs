@@ -1,17 +1,16 @@
 //! The diagnostic value every stage makes (Compiler → 12. Diagnostics → What a diagnostic is).
 //!
 //! It holds no words and no position except a [`Anchor::Syntax`] or [`Anchor::Text`] range:
-//! its place is an anchor, and its words come from the code table when it's printed. So an
+//! its place is an anchor, and its sentences come from the message's table when it's printed. So an
 //! answer that holds it comes out equal after an edit that only moves code.
 
 use std::time::Duration;
 
 use laros_base::{FilePath, Name};
 
-use crate::words::RowId;
-use crate::{Anchor, Code, NoteId};
+use crate::{Anchor, Code, Message, NoteId};
 
-/// One thing a message names, filling one hole of its code's text or fix.
+/// One thing a message names, filling one hole of its sentences.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Arg {
     /// A name of the code.
@@ -35,9 +34,6 @@ pub enum Arg {
     Line(Anchor),
     /// A fixed note from the catalogue, with holes of its own.
     Note(NoteId, Box<[Arg]>),
-    /// A word with a row in the [table of words](crate::words), as it's written. It fills both lines of
-    /// its message: the first says what's wrong with it, and the last what to do.
-    Word(RowId, Box<str>),
 }
 
 /// One line of a chain: the code at `at`, quoted, and its note.
@@ -103,12 +99,10 @@ impl Edit {
 /// One error or warning the compiler reports.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Diagnostic {
-    /// Its row of the code table.
-    pub code: Code,
+    /// What it says.
+    pub message: Message,
     /// Where it points.
     pub anchor: Anchor,
-    /// What its text names, one per hole.
-    pub args: Box<[Arg]>,
     /// The links between two ends: empty for most.
     pub chain: Box<[Link]>,
     /// What `laros fix` can write, when it can.
@@ -125,22 +119,22 @@ pub struct Diagnostic {
 impl Diagnostic {
     /// A diagnostic with no chain, edit or `@allow` target.
     #[must_use]
-    pub fn new(code: Code, anchor: Anchor, args: impl Into<Box<[Arg]>>) -> Self {
-        let args = args.into();
-        // A word's row fills both lines, whatever else its code has errors about.
-        if !matches!(&*args, [Arg::Word(..)]) {
-            code.debug_assert_arg_count(args.len());
-        }
+    pub fn new(message: impl Into<Message>, anchor: Anchor) -> Self {
         Self {
-            code,
+            message: message.into(),
             anchor,
-            args,
             chain: Box::new([]),
             edit: None,
             allow_on: None,
             more: 0,
             repeats: false,
         }
+    }
+
+    /// Its message's code.
+    #[must_use]
+    pub const fn code(&self) -> Code {
+        self.message.code()
     }
 
     /// Attaches what `laros fix` can write.
@@ -167,7 +161,8 @@ impl Diagnostic {
     /// Every anchor this diagnostic holds, its own first: the chain's, the edit's changes',
     /// its `@allow` target's and its quotes', nested notes included.
     pub fn anchors_mut(&mut self) -> impl Iterator<Item = &mut Anchor> {
-        let args = self.args.iter_mut().flat_map(Arg::anchors_mut);
+        let args = self.message.args_mut().iter_mut();
+        let args = args.flat_map(Arg::anchors_mut);
         let chain = self
             .chain
             .iter_mut()
@@ -191,6 +186,51 @@ impl Diagnostic {
 /// The most names that a message lists (Compiler -> 12. Diagnostics -> A nearest name, rule 5).
 const MOST_LISTED: usize = 10;
 
+impl From<Name> for Arg {
+    fn from(name: Name) -> Self {
+        Self::Name(name)
+    }
+}
+
+impl From<&str> for Arg {
+    fn from(text: &str) -> Self {
+        Self::Text(text.into())
+    }
+}
+
+impl From<&String> for Arg {
+    fn from(text: &String) -> Self {
+        text.as_str().into()
+    }
+}
+
+impl From<String> for Arg {
+    fn from(text: String) -> Self {
+        Self::Text(text.into())
+    }
+}
+
+impl From<u32> for Arg {
+    fn from(count: u32) -> Self {
+        Self::Count(count)
+    }
+}
+
+/// A note with no holes.
+impl From<NoteId> for Arg {
+    fn from(note: NoteId) -> Self {
+        Self::Note(note, Box::new([]))
+    }
+}
+
+impl NoteId {
+    /// The note with its holes filled, or with the items of its [list](Self::is_list).
+    #[must_use]
+    pub fn with<T: Into<Arg>>(self, args: impl IntoIterator<Item = T>) -> Arg {
+        Arg::Note(self, args.into_iter().map(Into::into).collect())
+    }
+}
+
 impl Arg {
     /// The names there are, as the list `list`: the first ten, and then how many more.
     #[must_use]
@@ -212,12 +252,9 @@ impl Arg {
                 Box::new(std::iter::once(anchor))
             }
             Self::Note(_, args) => Box::new(args.iter_mut().flat_map(Self::anchors_mut)),
-            Self::Name(_)
-            | Self::Ty(_)
-            | Self::Count(_)
-            | Self::Duration(_)
-            | Self::Text(_)
-            | Self::Word(..) => Box::new(std::iter::empty()),
+            Self::Name(_) | Self::Ty(_) | Self::Count(_) | Self::Duration(_) | Self::Text(_) => {
+                Box::new(std::iter::empty())
+            }
         }
     }
 }
@@ -227,6 +264,7 @@ mod tests {
     use laros_base::{ItemKey, ItemKind, ItemName, TextSize};
 
     use super::*;
+    use crate::messages::F017;
     use crate::{BodyNode, BodyPart, BodyRef, ItemPart, MessageLine, ShownCode, Source};
 
     fn item_key(file: &FilePath) -> ItemKey {
@@ -335,17 +373,21 @@ mod tests {
             at: Anchor::File(f.clone()),
             note: Arg::Text("here".into()),
         };
-        let args = [Arg::Text("m".into()), Arg::Text("fix".into())];
-        let d = Diagnostic::new(Code::F017, Anchor::File(f.clone()), args.clone())
+        let message = || {
+            Message::from(F017 {
+                file: "m",
+                kind: "fix",
+            })
+        };
+        let d = Diagnostic::new(message(), Anchor::File(f.clone()))
             .with_edit(edit.clone())
             .with_chain([link.clone()])
             .with_allow_on(Anchor::File(f.clone()));
         assert_eq!(
             d,
             Diagnostic {
-                code: Code::F017,
+                message: message(),
                 anchor: Anchor::File(f.clone()),
-                args: args.into(),
                 chain: Box::new([link]),
                 edit: Some(edit),
                 allow_on: Some(Anchor::File(f)),

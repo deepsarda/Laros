@@ -1,7 +1,10 @@
 //! Local declarations: values (with their modifiers), `effect`, and a test's `mock`.
 
 use laros_base::{Name, TextRange};
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S032, S074, S076, S085},
+};
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
@@ -174,7 +177,12 @@ fn parse_value_of(p: &mut Parser<'_>, site: ValueSite) -> Option<First> {
         if let Some(type_span) = type_span
             && !p.found_mistake_since(type_start)
         {
-            p.error_at(Code::S074, type_span, [p.quote(type_span)]);
+            p.error_at(
+                S074 {
+                    word: p.quote(type_span),
+                },
+                type_span,
+            );
         }
         return None;
     }
@@ -258,9 +266,16 @@ pub(super) fn report_no_value(
                 Some(ty) if ty.changed => Arg::Text(format!("{words}{} {written}", ty.text).into()),
                 _ => p.quote(decl),
             };
-            p.error_at(Code::S032, at, [name, decl, Arg::Text(value.into())]);
+            p.error_at(
+                S032 {
+                    declaration: name,
+                    start: decl,
+                    value,
+                },
+                at,
+            );
         }
-        _ => p.error_at(Code::S085, at, [name]),
+        _ => p.error_at(S085 { name }, at),
     }
 }
 
@@ -421,7 +436,7 @@ pub(super) fn parse_mock_stmt(p: &mut Parser<'_>) {
     if !p.at(SyntaxKind::NAME) || p.current_break_before() {
         // With no target, the rest of the line is one error node: `value` stays the
         // second expression only when a target stands first.
-        p.error_here(Code::S076, []);
+        p.error_here(S076 {});
         p.recover_rest_of_statement();
         m.complete(p, SyntaxKind::MOCK_STMT);
         return;

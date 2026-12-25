@@ -3,7 +3,7 @@
 //! code around it, so the skipping ends where it does for an element with plain words, and there's
 //! the one error.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S096;
 use laros_syntax::SyntaxKind;
 
 use crate::around::assert_none;
@@ -75,13 +75,7 @@ fn a_tag_with_no_end_in_a_skipped_function_ends_with_the_function() {
         let input = format!(
             "function void f() {{\n  {line}\n  h()\n}}\nrecord Below {{ string s }}\nnumber n = 1\n"
         );
-        let expected = diag(
-            Code::S096,
-            at(&input, "function", 1),
-            "function",
-            "a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda",
-            "Write a lambda, like () => { … }, with a type before each parameter.",
-        );
+        let expected = diag(S096 {}, at(&input, "function", 1), "function");
         let checked = assert_parse(name, Entry::File, &input, &[expected]);
         let below: Vec<SyntaxKind> = checked.root().children().map(|node| node.kind()).collect();
         assert_eq!(

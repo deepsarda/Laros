@@ -17,7 +17,7 @@ fn block_of(src: &str) -> (Body, Vec<(Code, Range<usize>)>) {
     let parsed = parse_file(&path, src);
     let errors = shown_errors(&parsed)
         .iter()
-        .map(|e| (e.code, syntax_range(e).into()))
+        .map(|e| (e.code(), syntax_range(e).into()))
         .collect();
     let (tree, map) = lower_item_tree(&path, &parsed.syntax());
     let decl = map

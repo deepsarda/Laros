@@ -3,7 +3,10 @@
 //! missing `{` is one error behind the header, where it goes, and the statement there is still the body,
 //! so the lines below it stay.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S022},
+};
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
@@ -19,11 +22,13 @@ fn no_brace(input: &str, header: &str) -> Diag {
         format!("`{}`", if word.is_empty() { &next[..1] } else { word })
     };
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with(["{"]),
+            found,
+            fix: NoteId::AddHere.with([NoteId::Quoted.with(["{"])]),
+        },
         behind..behind,
         "",
-        &format!("expected `{{`, found {found}"),
-        "Add `{` here.",
     )
 }
 
@@ -84,11 +89,12 @@ fn a_statement_in_a_timers_blocks_place_is_its_body() {
 /// The error at the `nth` `}`, which is left over.
 fn closes_nothing(input: &str, nth: usize) -> Diag {
     diag(
-        Code::S022,
+        S022 {
+            close: "}",
+            open: "{",
+        },
         at(input, "}", nth),
         "}",
-        "this `}` closes nothing: no `{` is open here",
-        "Remove it, or add the `{` it was meant to close.",
     )
 }
 

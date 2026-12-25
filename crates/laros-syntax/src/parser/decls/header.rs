@@ -18,7 +18,7 @@
 //! Otherwise the declaration has no body, and the next line starts another item.
 
 use laros_base::TextRange;
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S100;
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
@@ -234,7 +234,12 @@ fn pass_string_left_open(p: &mut Parser<'_>) -> bool {
 fn report_missing(p: &mut Parser<'_>, lacks: Lacks, inline: bool) {
     match lacks {
         Lacks::FunctionBody(name) if !inline => {
-            p.error_at(Code::S100, name, [p.quote(name)]);
+            p.error_at(
+                S100 {
+                    name: p.quote(name),
+                },
+                name,
+            );
         }
         Lacks::Brace | Lacks::FunctionBody(_) => p.error_expected(token("{")),
     }
@@ -268,7 +273,7 @@ pub(super) fn skip_words_before(
     if !said {
         if let Some(words) = words {
             let found = quoted(p.quote(words));
-            p.error_at(Code::S020, words, expected_found(token(text), found, true));
+            p.error_at(expected_found(token(text), found, true), words);
         } else if !p.at(next) && !string_left_open_at(p, 0) {
             p.error_expected(token(text));
         }
@@ -294,7 +299,7 @@ fn refuse_heritage(p: &mut Parser<'_>, end: usize, said: bool) {
     skip_to(p, end);
     if !said {
         let found = quoted(p.quote(words));
-        p.error_at(Code::S020, words, expected_found(token("{"), found, true));
+        p.error_at(expected_found(token("{"), found, true), words);
     }
 }
 

@@ -1,7 +1,7 @@
 //! The check of a written value against what its setting takes.
 
 use laros_base::Name;
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::{G003, G005, G006};
 
 use crate::body::{CallArg, Expr, ExprId, Stmt, TypeRef, TypeRefId, UnaryOp};
 use crate::item_tree::EnvEntry;
@@ -10,7 +10,7 @@ use crate::resolve::Resolution;
 use crate::settings::written::{fits_without_quotes, text_fits};
 use crate::settings::{Default, SettingRow, Takes};
 
-use super::report::{At, text};
+use super::report::At;
 use super::{Check, For};
 
 impl<'a> Check<'a> {
@@ -214,8 +214,13 @@ impl<'a> Check<'a> {
             } else if let Some(row) = leading.next() {
                 (Some(row), case)
             } else {
-                let args = [case, "its settings by name", first.example];
-                self.report(Code::G003, At::Expr(arg.value), args.map(text));
+                let takes = "its settings by name";
+                let message = G003 {
+                    name: case,
+                    takes,
+                    example: first.example,
+                };
+                self.report(message, At::Expr(arg.value));
                 self.settle_all(arg.value);
                 return;
             };
@@ -275,17 +280,21 @@ impl<'a> Check<'a> {
     /// and whether this one is declared as it needs. A name that isn't declared has its error.
     fn variable(&mut self, to: For<'a>, id: ExprId, name: &Name) {
         let Some(needed) = to.row.env else {
-            let args = [to.name, to.row.example].map(text);
-            self.report(Code::G005, At::Expr(id), args);
+            let message = G005 {
+                name: to.name,
+                example: to.row.example,
+            };
+            self.report(message, At::Expr(id));
             return;
         };
         let declared = self.variables.iter().find(|entry| entry.name == *name);
         if declared.is_some_and(|entry| !is_declared_as(entry, needed)) {
-            self.report(
-                Code::G006,
-                At::Expr(id),
-                [to.name, needed, name.as_str()].map(text),
-            );
+            let message = G006 {
+                name: to.name,
+                r#type: needed,
+                variable: name.clone(),
+            };
+            self.report(message, At::Expr(id));
         }
     }
 }

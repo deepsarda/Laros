@@ -7,7 +7,7 @@
 //! other language writes next: a value, a call or an assignment of that name reads as ever. A type's
 //! declaration is read in [`foreign_type`](crate::parser::stmt::foreign_type).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S156;
 
 use crate::SyntaxKind;
 use crate::parser::foreign::{Stands, is_declaring_word};
@@ -130,7 +130,13 @@ fn parse_value_in_parts(p: &mut Parser<'_>, words: usize, ValueInParts { value }
     let word = p.current_range().cover(p.nth_range(words));
     let open = p.nth_range(words + 1).start().into();
     let advice = parts::read_each_on_its_own(p, open, value);
-    p.error_at(Code::S156, word, [p.quote(word), advice]);
+    p.error_at(
+        S156 {
+            word: p.quote(word),
+            fix: advice,
+        },
+        word,
+    );
     for _ in 0..=words {
         p.bump();
     }

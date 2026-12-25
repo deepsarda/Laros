@@ -6,7 +6,10 @@
 //!
 //! It's the same for every advice that declares something, so each value here stands in each place.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, Code, Message, NoteId,
+    messages::{S103, S108, S149, S156, S173},
+};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, check, diag};
@@ -150,50 +153,55 @@ struct Place {
     error: fn(usize, &Value) -> Diag,
 }
 
-/// The error of a word or a sign, `at` characters behind the start.
-fn no_such(start: usize, at: usize, text: &str, fix: &str) -> Diag {
-    let code = if text == ":=" { Code::S149 } else { Code::S156 };
-    let start = start + at;
-    let message = format!("Laros has no `{}`", text.split(' ').next().expect("a word"));
-    diag(code, start..start + text.len(), text, &message, fix)
+/// The error over `text`, which starts with a word that Laros doesn't have.
+fn no_word(start: usize, text: &str, fix: Arg) -> Diag {
+    let word = text.split(' ').next().expect("a word");
+    diag(S156 { word, fix }, start..start + text.len(), text)
+}
+
+/// The error at the `:=` of `v := …`.
+fn no_walrus(start: usize, message: impl Into<Message>) -> Diag {
+    let start = start + "v ".len();
+    diag(message, start..start + ":=".len(), ":=")
+}
+
+/// `Write a type, like …`, with this declaration.
+fn a_type_like(declaration: String) -> Arg {
+    NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from(declaration)])
 }
 
 /// `Write a type, like …`, at a `const`, a `let` or a `var`.
 fn like(start: usize, word: &str, mutable: &str, value: &Value) -> Diag {
-    let fix = format!("Write a type, like {mutable}{}.", value.as_an_example());
-    no_such(start, 0, word, &fix)
+    let fix = a_type_like(format!("{mutable}{}", value.as_an_example()));
+    no_word(start, word, fix)
 }
 
 /// A `:=` on a line of its own.
 fn colon_equals(start: usize, value: &Value) -> Diag {
     let fix = if value.is_told() {
-        format!("Write `{} v = {}`.", value.ty, value.or_ellipsis())
+        NoteId::WriteType.with([format!("{} v = {}", value.ty, value.or_ellipsis())])
     } else {
-        format!("Write a type, like {}.", value.as_an_example())
+        a_type_like(value.as_an_example())
     };
-    no_such(start, 2, ":=", &fix)
+    no_walrus(start, S149 { word: ":=", fix })
 }
 
 /// A `:=` in a value's place, whose declaration stands on a line above.
 fn colon_equals_in_a_value(start: usize, value: &Value) -> Diag {
     let ty = value.ty;
     let fix = if value.is_told() && value.is_one_part() {
-        let whole = value.written;
-        format!("Write `{ty} v = {whole}` on a line of its own, and use `v` here.")
+        NoteId::DeclareAbove.with([ty, "v", value.written])
     } else {
-        format!("Write it on a line of its own with its type, like `{ty} v = …`, and use `v` here.")
+        NoteId::DeclareAboveWithType.with([ty, "v"])
     };
-    Diag {
-        code: Code::S173,
-        message: "an assignment has no value of its own, so nothing can use it here".to_owned(),
-        ..no_such(start, 2, ":=", &fix)
-    }
+    no_walrus(start, S173::InsideAValue { fix })
 }
 
 /// The error at the `const` of a function with the name on the left, whose header is `like` in Laros.
 fn no_const(start: usize, like: &str) -> Diag {
-    let fix = format!("Write a function, like function {like} {{ … }}.");
-    no_such(start, 0, "const", &fix)
+    let header = Arg::from(format!("function {like} {{ … }}"));
+    let fix = NoteId::WriteOneLike.with([NoteId::AFunction.into(), header]);
+    no_word(start, "const", fix)
 }
 
 const PLACES: [Place; 12] = [
@@ -226,8 +234,8 @@ const PLACES: [Place; 12] = [
         error: |start, value| {
             let written = format!("const v = {}, w = 1", value.written);
             let first = format!("{} v = {}", value.ty, value.empty_or_ellipsis());
-            let fix = format!("Write a declaration for each: `{first}` and `number w = 1`.");
-            no_such(start, 0, &written, &fix)
+            let fix = NoteId::WriteEachDeclaration.with([first.as_str(), "number w = 1"]);
+            no_word(start, &written, fix)
         },
     },
     Place {
@@ -266,15 +274,16 @@ const PLACES: [Place; 12] = [
         error: |start, value| {
             let written = format!("{{ v = {} }}", value.written);
             diag(
-                Code::S108,
+                S108 {
+                    found: &written,
+                    fix: NoteId::WriteAParameterForEach.with([format!(
+                        "component Card({} v = {})",
+                        value.ty,
+                        value.empty_or_ellipsis()
+                    )]),
+                },
                 start..start + written.len(),
                 &written,
-                &format!("`{written}` can't stand in for a parameter, which is a type and a name"),
-                &format!(
-                    "Write a parameter for each prop, like `component Card({} v = {})`.",
-                    value.ty,
-                    value.empty_or_ellipsis()
-                ),
             )
         },
     },
@@ -285,8 +294,8 @@ const PLACES: [Place; 12] = [
         right: "number a = 1",
         error: |start, value| {
             let state = format!("mut {} v = {}", value.ty, value.empty_or_ellipsis());
-            let fix = format!("Write `{state}`, and `v = …` for `setV(…)`.");
-            no_such(start, 0, "const", &fix)
+            let fix = NoteId::WriteItAndItsUses.with([state.as_str(), "v = …", "setV(…)"]);
+            no_word(start, "const", fix)
         },
     },
     Place {
@@ -296,8 +305,7 @@ const PLACES: [Place; 12] = [
         right: "number a = 1",
         error: |start, value| {
             let derived = format!("derived {} v = {}", value.ty, value.empty_or_ellipsis());
-            let fix = format!("Write `{derived}`.");
-            no_such(start, 0, "const", &fix)
+            no_word(start, "const", NoteId::WriteType.with([derived]))
         },
     },
     Place {
@@ -337,10 +345,13 @@ fn an_arm_has_the_type_that_its_value_tells_and_no_guess() {
     for value in &VALUES {
         let written = format!("v := {}", value.written);
         wrong.extend(differs(arm, &written, "{ g() }", |start| {
-            let how = if value.is_told() { "" } else { "its type and " };
-            let line = format!("{} v = {}", value.ty, value.or_ellipsis());
-            let fix = format!("Put it in braces with {how}`=`, like: => {{ {line} }}");
-            no_such(start, 2, ":=", &fix)
+            let how = if value.is_told() {
+                NoteId::PutInBracesWithEq
+            } else {
+                NoteId::PutInBracesWithTypeAndEq
+            };
+            let fix = how.with([format!("{} v = {}", value.ty, value.or_ellipsis())]);
+            no_walrus(start, S149 { word: ":=", fix })
         }));
     }
     assert_none(&wrong, VALUES.len());
@@ -356,13 +367,14 @@ fn an_insertion_has_the_type_that_its_value_tells_and_no_guess() {
     for value in &rows {
         let written = format!("v := {}", value.written);
         wrong.extend(differs(insertion, &written, "v", |start| {
-            let line = format!("`{} v = {}`", value.ty, value.or_ellipsis());
-            let fix = if value.is_told() {
-                format!("Write {line} above the markup, and use `v` here.")
+            let line = format!("{} v = {}", value.ty, value.or_ellipsis());
+            let how = if value.is_told() {
+                NoteId::WriteAboveTheMarkup
             } else {
-                format!("Write it above the markup with its type, like {line}, and use `v` here.")
+                NoteId::WriteAboveTheMarkupWithType
             };
-            no_such(start, 2, ":=", &fix)
+            let fix = how.with([line.as_str(), "v"]);
+            no_walrus(start, S149 { word: ":=", fix })
         }));
     }
     assert_none(&wrong, rows.len());
@@ -391,9 +403,15 @@ fn a_function_with_no_result_type_is_told_the_type_of_its_value_and_no_guess() {
         let written = format!("function f() {{ return {given} }}");
         wrong.extend(differs(file, &written, right, |start| {
             let name = start + "function ".len();
-            let fix = format!("Write it before the name, like `function {ty} f()`.");
-            let message = "`f` has no return type";
-            diag(Code::S103, name..name + 1, "f", message, &fix)
+            diag(
+                S103 {
+                    name: "f",
+                    what: NoteId::ReturnType,
+                    fix: NoteId::WriteItBeforeTheName.with([format!("function {ty} f()")]),
+                },
+                name..name + 1,
+                "f",
+            )
         }));
     }
     assert_none(&wrong, all);
@@ -408,7 +426,7 @@ fn a_variable_with_no_value_has_a_type_as_an_example() {
         ("let total", "let", "mut string total = \"\""),
         ("var total", "var", "mut string total = \"\""),
     ] {
-        let expected = no_such(0, 0, word, &format!("Write a type, like {like}."));
+        let expected = no_word(0, word, a_type_like(like.to_owned()));
         let input = format!("{written}\ny = 2\n");
         assert_eq!(check(Entry::Body, &input).diags, [expected], "{input:?}");
     }
@@ -422,7 +440,7 @@ fn a_value_that_laros_writes_another_way_tells_no_type() {
         let input = format!("const v = {value}\ny = 2\n");
         let found = check(Entry::Body, &input).diags;
         let words: Vec<&Diag> = found.iter().filter(|e| e.code == Code::S156).collect();
-        let expected = no_such(0, 0, "const", "Write a type, like … v.");
+        let expected = no_word(0, "const", a_type_like("… v".to_owned()));
         assert_eq!(words, [&expected], "{input:?}\n  {found:?}");
     }
 }

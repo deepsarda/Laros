@@ -2,7 +2,7 @@
 //! useState } from "react"` "is one error over the names" (Language specification → Modules →
 //! Imports, rule 2). "Every name counts as declared, and `laros fix` writes the two."
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S181;
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -104,14 +104,7 @@ const PLACES: [(Entry, &str); 4] = [
 fn two_imports(start: usize, names: &str, from: &str, [first, second]: [&str; 2]) -> Diag {
     let end = start + names.len();
     let names_of_the_first = first.trim_start_matches("import ");
-    diag(
-        Code::S181,
-        start..end,
-        names,
-        "an import has one form, and this has two at once",
-        &format!("Write two imports: `{first}` and `{second}`."),
-    )
-    .safe_over(
+    diag(S181 { first, second }, start..end, names).safe_over(
         start..end + 1 + from.len(),
         &format!("{names_of_the_first}\n{second}"),
     )

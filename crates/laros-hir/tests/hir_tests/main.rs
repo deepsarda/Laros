@@ -53,8 +53,8 @@ use std::ops::Range;
 
 use laros_base::{FilePath, Name, TextRange};
 use laros_diagnostics::{
-    Anchor, Arg, BodyNode, BodyPart, Change, Code, Diagnostic, ImportPart, LineMap, MessageLine,
-    Place, ShownCode, Source, one_per_line, words,
+    Anchor, Arg, BodyNode, BodyPart, Change, Code, Diagnostic, ImportPart, LineMap, Message,
+    MessageLine, NoSource, Place, ShownCode, Source, one_per_line, words,
 };
 use laros_hir::{
     BodyKind, BodyOwner, FileKind, ItemName, ItemTree, LocalId, MarkupChild, Resolution,
@@ -117,7 +117,7 @@ pub fn shown_errors(parsed: &Parse) -> Vec<Diagnostic> {
 /// The code of each of the [`shown_errors`].
 pub fn shown_codes(parsed: &Parse) -> Vec<Code> {
     let shown = shown_errors(parsed);
-    shown.iter().map(|error| error.code).collect()
+    shown.iter().map(|error| error.code()).collect()
 }
 
 /// A [`Source`] that prints each place a message names as the anchor it names, like
@@ -182,13 +182,13 @@ pub fn place_name(anchor: &Anchor) -> String {
 }
 
 /// A diagnostic's message, its places printed by [`NamedPlaces`].
-pub fn render_diag_message(code: Code, args: &[Arg]) -> String {
-    code.message_in(args, &NamedPlaces)
+pub fn render_diag_message(message: &Message) -> String {
+    message.text(&NamedPlaces)
 }
 
 /// A diagnostic's fix, its places printed by [`NamedPlaces`].
-pub fn render_diag_fix(code: Code, args: &[Arg]) -> String {
-    code.fix_in(args, &NamedPlaces)
+pub fn render_diag_fix(message: &Message) -> String {
+    message.help(&NamedPlaces)
 }
 
 /// The code, the message and the fix for the JavaScript name `js` where a value goes, as the row for it in
@@ -197,9 +197,32 @@ pub fn render_diag_fix(code: Code, args: &[Arg]) -> String {
 #[track_caller]
 pub fn replaced(js: &str) -> (Code, String, String) {
     let row = words::row(js, words::Place::Name).unwrap_or_else(|| panic!("no row for `{js}`"));
-    let args = [Arg::Word(row, js.into())];
-    let code = Code::F008;
-    (code, code.message(&args), code.fix(&args))
+    let says = Message::of_word(row, js);
+    (says.code(), says.text(&NoSource), says.help(&NoSource))
+}
+
+/// An error that says `message`, as these tests compare it: its code, its first line and its help. A test
+/// has the message's own words, and what the words stand in is written out once, in `all_messages` of
+/// `laros-diagnostics`.
+pub fn said(message: impl Into<Message>) -> (Code, String, String) {
+    let message = message.into();
+    let (text, help) = (message.text(&NoSource), message.help(&NoSource));
+    (message.code(), text, help)
+}
+
+/// What `message` says, as [`said`] writes it, its places printed by [`NamedPlaces`].
+pub fn says(message: &Message) -> (Code, String, String) {
+    (
+        message.code(),
+        render_diag_message(message),
+        render_diag_fix(message),
+    )
+}
+
+/// [`said`], with where the error is.
+pub fn said_at<At>(at: At, message: impl Into<Message>) -> (Code, At, String, String) {
+    let (code, text, help) = said(message);
+    (code, at, text, help)
 }
 
 /// A resolution diagnostic's link to a local of its body, read back from the place its message
@@ -248,12 +271,12 @@ pub fn related_local(diagnostic: &Diagnostic) -> Option<RelatedLocal> {
             None
         })
     }
-    let local = local_at(&diagnostic.args);
+    let local = local_at(diagnostic.message.args());
     if let Some(local) = local {
-        let kind = RelatedLocalKind::of(diagnostic.code).unwrap_or_else(|| {
+        let kind = RelatedLocalKind::of(diagnostic.code()).unwrap_or_else(|| {
             panic!(
                 "{} prints the place of local {local:?}, and no relation names it",
-                diagnostic.code
+                diagnostic.code()
             )
         });
         return Some(RelatedLocal { local, kind });

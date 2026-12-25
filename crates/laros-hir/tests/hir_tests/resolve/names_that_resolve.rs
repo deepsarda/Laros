@@ -7,7 +7,7 @@
 //! later", which is not "isn't declared").
 
 use laros_base::{Idx, Name};
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::F034;
 use laros_hir::{
     CallArg, Expr, ExprId, FileKind, HeadEntry, Literal, Path, ResolveAnchor, StdId, StdStatus,
     Stmt,
@@ -15,7 +15,7 @@ use laros_hir::{
 
 use crate::resolve::whole_file::resolve_whole_file;
 use crate::resolve::{
-    Full, full, named_resolutions, resolve_first_item, resolve_first_signature, type_names,
+    Full, full, full_at, named_resolutions, resolve_first_item, resolve_first_signature, type_names,
 };
 
 fn pairs(items: &[(&str, &str)]) -> Vec<(String, String)> {
@@ -26,11 +26,9 @@ fn pairs(items: &[(&str, &str)]) -> Vec<(String, String)> {
 }
 
 fn no_type(at: u32, name: &str) -> Full {
-    (
-        Code::F034,
+    full_at(
         ResolveAnchor::TypeRef(Idx::from_raw(at)),
-        format!("no type named {name} is declared or imported"),
-        format!("Check the spelling, or import it: import {{ {name} }} from \"…\"."),
+        F034::Unknown { name },
         None,
     )
 }

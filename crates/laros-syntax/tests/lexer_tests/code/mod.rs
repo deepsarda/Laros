@@ -7,7 +7,10 @@ mod python_strings;
 mod refused;
 mod two_colons;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S003, S004, S005, S042},
+};
 use laros_syntax::{Mode, SyntaxKind};
 
 use crate::{at, ldiag, lex_all_in_mode, lex_diags, tok, triv};
@@ -78,28 +81,24 @@ fn javascript_comments_and_a_stray_comment_close_are_errors_with_safe_rewrites()
         lex_diags(input, &errors),
         [
             ldiag(
-                Code::S003,
+                S003 {
+                    sign: "//",
+                    fix: NoteId::PutInCommentMarks
+                },
                 at(input, "// line", 0),
-                "// line",
-                "`//` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
-                "Put the text between <!-- and -->. `laros fix` does this.",
+                "// line"
             )
             .safe("<!-- line -->"),
             ldiag(
-                Code::S003,
+                S003 {
+                    sign: "/*",
+                    fix: NoteId::PutInCommentMarks
+                },
                 at(input, "/* block */", 0),
-                "/* block */",
-                "`/*` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
-                "Put the text between <!-- and -->. `laros fix` does this.",
+                "/* block */"
             )
             .safe("<!-- block -->"),
-            ldiag(
-                Code::S005,
-                66..69,
-                "-->",
-                "--> ends a comment, and no comment is open here",
-                "Remove it, or add the <!-- it was meant to close.",
-            ),
+            ldiag(S005 {}, 66..69, "-->"),
         ]
     );
 }
@@ -116,16 +115,7 @@ fn an_unclosed_nested_comment_runs_to_the_end_of_the_file() {
             triv(SyntaxKind::COMMENT, "<!-- <!-- inner -->"),
         ]
     );
-    assert_eq!(
-        lex_diags(input, &errors),
-        [ldiag(
-            Code::S004,
-            2..6,
-            "<!--",
-            "this <!-- is never closed, so the comment runs to the end of the file",
-            "Close it with -->. A <!-- inside a comment opens another one, which needs its own -->.",
-        )]
-    );
+    assert_eq!(lex_diags(input, &errors), [ldiag(S004 {}, 2..6, "<!--")]);
 }
 
 /// A comment holding `-->` or `<!--` can't be rewritten as one: those would end it early or
@@ -142,24 +132,11 @@ fn a_javascript_comment_holding_comment_delimiters_gets_no_safe_rewrite() {
             triv(SyntaxKind::COMMENT, "/* <!-- */"),
         ]
     );
-    let fix = "Put the text between <!-- and -->, without the <!-- or --> it holds: inside a comment, those open or end one.";
     assert_eq!(
         lex_diags(input, &errors),
         [
-            ldiag(
-                Code::S042,
-                0..10,
-                "// a --> b",
-                "`//` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
-                fix
-            ),
-            ldiag(
-                Code::S042,
-                11..21,
-                "/* <!-- */",
-                "`/*` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
-                fix
-            ),
+            ldiag(S042 { sign: "//" }, 0..10, "// a --> b"),
+            ldiag(S042 { sign: "/*" }, 11..21, "/* <!-- */"),
         ]
     );
 }

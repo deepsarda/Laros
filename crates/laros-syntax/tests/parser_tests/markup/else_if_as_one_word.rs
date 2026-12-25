@@ -3,7 +3,10 @@
 //! condition "Write `else if (…) { … }` instead."" (Language specification → Markup → Modes → Back to
 //! code with @, rule 2). The chain goes on after one, and anywhere else the word is text.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S130, S159},
+};
 
 use super::else_after_an_if::not_text;
 use crate::around::{assert_none, differs};
@@ -14,11 +17,12 @@ const WORDS: [&str; 3] = ["elseif", "elsif", "elif"];
 /// The error at `word`, which starts at `start`, before a condition of `c`.
 fn no_word(start: usize, word: &str, condition: &str) -> Diag {
     diag(
-        Code::S159,
+        S159 {
+            word,
+            fix: NoteId::WriteInstead.with([format!("else if ({condition}) {{ … }}")]),
+        },
         start..start + word.len(),
         word,
-        &format!("Laros has no `{word}`"),
-        &format!("Write `else if ({condition}) {{ … }}` instead."),
     )
 }
 
@@ -128,14 +132,7 @@ fn one_after_the_last_else_has_nothing_to_continue() {
         let input = format!("@if (a) {{ b }} else {{ c }} {word} (d) {{ e }}\n<p>y</p>\n");
         assert_eq!(
             check(Entry::Content, &input).diags,
-            [diag(
-                Code::S130,
-                at(&input, word, 0),
-                word,
-                "this else follows the last else of its @if, so there's nothing for it to continue",
-                "Put its block before the last `else { … }`, or remove it. To show the text \
-                 \"else\", write `@{\"else\"}`.",
-            )]
+            [diag(S130 {}, at(&input, word, 0), word)]
         );
     }
 }

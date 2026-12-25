@@ -4,7 +4,7 @@
 //! counts, open around it: brackets, blocks, elements, holes, and the `<` of a list of type
 //! arguments").
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S019;
 use laros_syntax::SyntaxKind;
 
 use super::on_small_stack;
@@ -81,13 +81,7 @@ impl Nested {
         let checked = check(self.entry, &self.input(fits + 1));
         assert_eq!(
             checked.diags,
-            [diag(
-                Code::S019,
-                at..at + opening.len(),
-                opening,
-                "this code nests more than 1,000 levels deep, counting brackets, blocks and elements together",
-                "Move part of it into a function or a component of its own.",
-            )],
+            [diag(S019 {}, at..at + opening.len(), opening)],
             "{} repetitions of {:?}",
             fits + 1,
             self.open

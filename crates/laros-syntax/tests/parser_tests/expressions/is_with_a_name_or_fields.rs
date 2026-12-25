@@ -2,7 +2,10 @@
 //! "a pattern can't follow `is`" (Language specification → Expressions → is, rule 1). Each is one error
 //! over what only a pattern has, and the rest reads as it does without that.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S059, S149, S170},
+};
 use laros_syntax::SyntaxKind;
 
 use super::missing;
@@ -11,13 +14,7 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The error over `pattern`, which starts at byte `start`.
 fn no_pattern(start: usize, pattern: &str) -> Diag {
-    diag(
-        Code::S170,
-        start..start + pattern.len(),
-        pattern,
-        "a pattern can't follow `is`",
-        "To look inside a case, use `match`. To compare with a whole value, use `==`.",
-    )
+    diag(S170 {}, start..start + pattern.len(), pattern)
 }
 
 /// Tests in parentheses, with `§` behind the type.
@@ -188,12 +185,13 @@ fn a_name_before_an_operator_of_another_language_is_an_error_beside_the_operator
     };
     let word = |input: &str, word: &str, laros: &str| {
         diag(
-            Code::S149,
+            S149 {
+                word,
+                fix: NoteId::WriteInstead.with([laros]),
+            },
             at(input, &format!(" {word} "), 0).start + 1
                 ..at(input, &format!(" {word} "), 0).end - 1,
             word,
-            &format!("Laros has no `{word}`"),
-            &format!("Write `{laros}` instead."),
         )
         .safe(laros)
     };
@@ -210,13 +208,7 @@ fn a_name_before_an_operator_of_another_language_is_an_error_beside_the_operator
         ("if (s is Circle c§? a : b) { g() }\n", "if (…) a else b"),
     ] {
         assert_both(text, &|input| {
-            diag(
-                Code::S059,
-                at(input, "?", 0),
-                "?",
-                "`? :` is JavaScript's, and Laros has no such operator",
-                &format!("Write {right}."),
-            )
+            diag(S059 { instead: right }, at(input, "?", 0), "?")
         });
     }
 }
@@ -226,11 +218,12 @@ fn a_name_before_an_operator_of_another_language_is_an_error_beside_the_operator
 fn a_word_of_another_language_after_the_type_is_no_name() {
     let and = |input: &str| {
         diag(
-            Code::S149,
+            S149 {
+                word: "and",
+                fix: NoteId::WriteInstead.with(["&&"]),
+            },
             at(input, "and", 0),
             "and",
-            "Laros has no `and`",
-            "Write `&&` instead.",
         )
         .safe("&&")
     };
@@ -244,11 +237,13 @@ fn a_word_of_another_language_after_the_type_is_no_name() {
     }
     let input = "if s is Circle then\n  g()\nend\n";
     let then = diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with(["("]),
+            found: NoteId::Quoted.with(["s"]),
+            fix: NoteId::WriteInstead.with(["if (s is Circle) { … }"]),
+        },
         3..14,
         "s is Circle",
-        "expected `(`, found `s`",
-        "Write `if (s is Circle) { … }` instead.",
     );
     assert_eq!(check(Entry::Body, input).diags, [then]);
 }
@@ -271,11 +266,13 @@ fn a_header_without_parentheses_that_names_the_tested_value_is_one_error() {
         for condition in conditions {
             wrong.extend(differs((Entry::Body, text), condition, "(b)", |start| {
                 diag(
-                    Code::S020,
+                    S020 {
+                        expected: NoteId::Quoted.with(["("]),
+                        found: NoteId::Quoted.with(["s"]),
+                        fix: NoteId::WriteInstead.with([format!("{word} (…) {{ … }}")]),
+                    },
                     start..start + condition.len(),
                     condition,
-                    "expected `(`, found `s`",
-                    &format!("Write `{word} (…) {{ … }}` instead."),
                 )
             }));
         }
@@ -310,11 +307,12 @@ fn a_name_after_an_instanceof_is_an_error_beside_the_words() {
     );
     let word = |nth| {
         diag(
-            Code::S149,
+            S149 {
+                word: "instanceof",
+                fix: NoteId::WriteInstead.with(["is"]),
+            },
             at(input, "instanceof", nth),
             "instanceof",
-            "Laros has no `instanceof`",
-            "Write `is` instead.",
         )
         .safe("is")
     };
@@ -352,11 +350,12 @@ fn a_name_after_an_is_not_is_part_of_its_one_error() {
                 |start| {
                     let start = start + "s ".len();
                     diag(
-                        Code::S149,
+                        S149 {
+                            word: test,
+                            fix: NoteId::NegateTheTest.with(["s", "Circle"]),
+                        },
                         start..start + test.len(),
                         test,
-                        &format!("Laros has no `{test}`"),
-                        "Write `!(s is Circle)`.",
                     )
                 },
             ));

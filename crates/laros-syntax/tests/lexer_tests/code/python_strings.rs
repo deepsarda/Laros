@@ -3,14 +3,17 @@
 //! specification → Lexical structure → Literals → Strings, rule 1; API reference → 3.10 JavaScript
 //! globals and what replaces them). What only Python reads as it's meant gets no edit.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Message, NoteId,
+    messages::{S006, S043, S044, S045},
+};
 use laros_syntax::{Mode, SyntaxKind};
 
-use crate::{LexDiag, ldiag, lex_all_in_mode, lex_diags, tok, triv};
+use crate::{ldiag, lex_all_in_mode, lex_diags, tok, triv};
 
 /// `string` alone is one token and one error, `expected` with the message every such string has.
 #[track_caller]
-fn assert_one_error(string: &str, code: Code, fix: &str, rewrite: Option<&str>) {
+fn assert_one_error(string: &str, message: impl Into<Message>, rewrite: Option<&str>) {
     println!("{string}");
     let input = format!("{string}\nx");
     let (items, errors) = lex_all_in_mode(Mode::Code, &input);
@@ -22,8 +25,7 @@ fn assert_one_error(string: &str, code: Code, fix: &str, rewrite: Option<&str>) 
             tok(SyntaxKind::NAME, "x", true),
         ]
     );
-    let message = format!("strings use double quotes, and {string} uses single ones");
-    let error: LexDiag = ldiag(code, 0..string.len(), string, &message, fix);
+    let error = ldiag(message, 0..string.len(), string);
     let error = match rewrite {
         Some(laros) => error.safe(laros),
         None => error,
@@ -56,8 +58,12 @@ fn a_python_string_in_single_quotes_is_rewritten_as_the_string_with_its_value() 
         (r"f'\U0001F600'", r#""\u{1F600}""#),
         (r"f'\0 \a\v'", r#""\0 \u{7}\u{B}""#),
     ] {
-        let fix = format!("Write {laros}. laros fix writes it.");
-        assert_one_error(string, Code::S006, &fix, Some(laros));
+        let message = S006 {
+            found: string,
+            words: NoteId::SingleQuotes,
+            right: laros,
+        };
+        assert_one_error(string, message, Some(laros));
     }
 }
 
@@ -81,8 +87,10 @@ fn code_that_only_python_reads_is_left_to_the_writer() {
     ] {
         assert_one_error(
             string,
-            Code::S045,
-            "Write it between double quotes, and the code in it as Laros code, in @{…}.",
+            S045 {
+                found: string,
+                words: NoteId::SingleQuotes,
+            },
             None,
         );
     }
@@ -99,8 +107,10 @@ fn an_escape_that_laros_has_no_form_for_gets_no_edit() {
     ] {
         assert_one_error(
             string,
-            Code::S044,
-            "Write it between double quotes, and check its escapes: there, only \\\\, \\\", \\@, \\{, \\}, \\n, \\r, \\t, \\0 and \\u{…} are escapes.",
+            S044 {
+                found: string,
+                words: NoteId::SingleQuotes,
+            },
             None,
         );
     }
@@ -118,8 +128,11 @@ fn a_python_string_left_open_ends_with_its_line() {
     ] {
         assert_one_error(
             string,
-            Code::S043,
-            "Write it between double quotes, closed where the string ends.",
+            S043 {
+                found: string,
+                words: NoteId::SingleQuotes,
+                or: "",
+            },
             None,
         );
     }
@@ -142,11 +155,13 @@ fn a_name_before_a_string_in_single_quotes_is_a_token_of_its_own() {
         assert_eq!(
             lex_diags(&input, &errors),
             [ldiag(
-                Code::S006,
+                S006 {
+                    found: "'hi'",
+                    words: NoteId::SingleQuotes,
+                    right: "\"hi\""
+                },
                 start..input.len(),
-                "'hi'",
-                "strings use double quotes, and 'hi' uses single ones",
-                "Write \"hi\". laros fix writes it.",
+                "'hi'"
             )
             .safe("\"hi\"")]
         );

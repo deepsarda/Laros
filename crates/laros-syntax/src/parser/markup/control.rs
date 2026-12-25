@@ -3,7 +3,7 @@
 //! block in `Mode::Code`, and hands back `Mode::Content`. `@if` is in `if_chain`.
 
 use laros_base::TextRange;
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S128;
 
 use super::borrowed::report_borrowed_word;
 use super::no_parens::report_if_no_parens;
@@ -95,7 +95,7 @@ pub(crate) fn is_boundary(name: &str) -> bool {
 /// (`S128`, at the `keyword` before the cursor): what the keyword, its parentheses or its braces
 /// lack goes with it, and only what the block after them holds is still checked.
 fn parse_misplaced_catch_header(p: &mut Parser<'_>, keyword: TextRange) {
-    p.error_over(Code::S128, keyword, []);
+    p.error_over(S128 {}, keyword);
     let header = p.checkpoint();
     let _ = p.keyword_paren_header("@catch", parse_catch_names);
     if let Some(header) = p.span_since(header) {
@@ -196,7 +196,7 @@ pub(super) fn parse_markup_body(p: &mut Parser<'_>, header: HeaderEnd, body: fn(
     if header == HeaderEnd::Closed && !hides_the_rest {
         let opener = range_usize(comment.start, comment.start + "/*".len());
         let found = quoted(p.quote(opener));
-        p.error_at(Code::S020, opener, expected_found(token("{"), found, false));
+        p.error_at(expected_found(token("{"), found, false), opener);
     }
     comment.skip(p);
 }

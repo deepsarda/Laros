@@ -1,6 +1,6 @@
 //! A value taken apart after `const`, `let` or `var`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S156;
 
 use crate::around::assert_none;
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -51,13 +51,7 @@ const VALUES: [(&str, &str, &str, &str); 4] = [
 
 /// The one error of a declaration that starts with `word`, at `start`.
 fn has_no(start: usize, word: &str, fix: &str) -> Diag {
-    diag(
-        Code::S156,
-        start..start + word.len(),
-        word,
-        &format!("Laros has no `{word}`"),
-        fix,
-    )
+    diag(S156 { word, fix }, start..start + word.len(), word)
 }
 
 /// The `=` after the type is the declaration's, and a function type's `=>` isn't.

@@ -3,30 +3,28 @@
 //! end → The parser → Recovery, item 3: "a broken statement resumes at the next line that can
 //! start one").
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S021, S024, S032, S065, S072, S085, S103, S104, S106, S118, S151, S156},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-fn cannot_declare(input: &str, words: &str, fix: &str) -> Diag {
+fn cannot_declare(input: &str, words: &str, fix: impl Into<Arg>) -> Diag {
     diag(
-        Code::S151,
+        S151 {
+            word: words,
+            right: fix,
+        },
         at(input, words, 0),
         words,
-        &format!("a value can't be declared with `{words}`"),
-        fix,
     )
 }
 
 /// The error at `word` of another language, whose fix starts like `fix`.
-fn has_no(input: &str, word: &str, fix: &str) -> Diag {
-    diag(
-        Code::S156,
-        at(input, word, 0),
-        word,
-        &format!("Laros has no `{word}`"),
-        fix,
-    )
+fn has_no(input: &str, word: &str, fix: impl Into<Arg>) -> Diag {
+    diag(S156 { word, fix }, at(input, word, 0), word)
 }
 
 /// A value that says how it's kept but stops before its `=` (Language specification →
@@ -39,21 +37,21 @@ fn a_value_with_its_words_out_of_order_and_no_value_is_one_error_that_writes_bot
             Entry::Body,
             "a()\nnumber mut count",
             "number mut",
-            "Write `mut number count = 0`.",
+            Arg::from("mut number count = 0"),
         ),
         (
             "typed_nullable_url",
             Entry::Body,
             "url string? q\nb()\n",
             "url",
-            "Write `url mut string? q = null`.",
+            Arg::from("url mut string? q = null"),
         ),
         (
             "typed_url_in_a_component",
             Entry::File,
             "component C() {\n  url string q\n  <p>a</p>\n}\n",
             "url",
-            "Write `url mut string q = \"\"`.",
+            Arg::from("url mut string q = \"\""),
         ),
     ] {
         assert_parse(name, entry, input, &[cannot_declare(input, words, fix)]);
@@ -68,11 +66,13 @@ fn a_value_with_no_type_after_its_words_is_one_error() {
         Entry::Body,
         input,
         &[diag(
-            Code::S103,
+            S103 {
+                name: "theme",
+                what: NoteId::Type,
+                fix: NoteId::WriteItBeforeTheName.with(["local mut string theme"]),
+            },
             at(input, "theme", 0),
             "theme",
-            "`theme` has no type",
-            "Write it before the name, like `local mut string theme`.",
         )],
     );
 }
@@ -93,11 +93,9 @@ fn a_word_and_a_name_are_a_declaration_in_a_function_and_text_in_a_component() {
             Entry::Body,
             input,
             &[diag(
-                Code::S085,
+                S085 { name: declared },
                 start..start + declared.len(),
                 declared,
-                &format!("`{declared}` has no starting value"),
-                &format!("Give it one: write `= value` after `{declared}`."),
             )],
         );
     }
@@ -107,11 +105,12 @@ fn a_word_and_a_name_are_a_declaration_in_a_function_and_text_in_a_component() {
         Entry::File,
         input,
         &[diag(
-            Code::S024,
+            S024 {
+                text: "see below",
+                fix: NoteId::PutInATagOrAString.with(["see below", "see below"]),
+            },
             at(input, "see below", 0),
             "see below",
-            "`see below` is text in the wrong place: a body's top level is code",
-            "Put it inside a tag, like <p>see below</p>, or write it as a string: \"see below\".",
         )],
     );
 }
@@ -127,33 +126,52 @@ fn a_const_or_a_let_is_one_error_for_the_word_whatever_else_its_line_lacks() {
         Entry::Body,
         input,
         &[
-            has_no(input, "const", "Write a type, like string a = …."),
-            has_no(input, "let", "Write a type, like mut string b = …."),
+            has_no(
+                input,
+                "const",
+                NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("string a = …")]),
+            ),
+            has_no(
+                input,
+                "let",
+                NoteId::WriteOneLike
+                    .with([Arg::from(NoteId::AType), Arg::from("mut string b = …")]),
+            ),
         ],
     );
     let input = "let a =\nstring? ok = null\n";
     let end = "let a =".len();
     let found = [
-        has_no(input, "let", "Write a type, like … a."),
+        has_no(
+            input,
+            "let",
+            NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("… a")]),
+        ),
         diag(
-            Code::S065,
+            S065 {
+                sign: "=",
+                what: NoteId::MissingValue,
+            },
             end..end,
             "",
-            "a value is missing after `=`",
-            "Write the value, or remove the `=`.",
         ),
     ];
     let checked = assert_parse("let_without_its_value", Entry::File, input, &found[..1]);
     assert_eq!(checked.found, found);
     let input = "const Total\nfunction void f() { }\n";
     let found = [
-        has_no(input, "const", "Write a type, like string total = \"\"."),
+        has_no(
+            input,
+            "const",
+            NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("string total = \"\"")]),
+        ),
         diag(
-            Code::S106,
+            S106 {
+                kind: NoteId::ConstantNames,
+                fix: NoteId::RenameTo.with(["Total", "total"]),
+            },
             at(input, "Total", 0),
             "Total",
-            "constant names start with a lowercase letter",
-            "Rename `Total` to `total`.",
         ),
     ];
     let name = "const_with_a_capital_and_no_value";
@@ -169,11 +187,12 @@ fn a_field_of_typescript_above_a_function_is_one_error_that_turns_it_round() {
         Entry::File,
         input,
         &[diag(
-            Code::S104,
+            S104 {
+                found: "count: number",
+                fix: NoteId::WriteType.with(["number count"]),
+            },
             at(input, "count: number", 0),
             "count: number",
-            "`count: number` is in TypeScript's order: in Laros the type comes first",
-            "Write `number count`.",
         )],
     );
 }
@@ -184,11 +203,12 @@ fn a_field_of_typescript_above_a_function_is_one_error_that_turns_it_round() {
 fn a_word_alone_in_a_store_is_one_error_at_the_word() {
     let refused = |input: &str| {
         diag(
-            Code::S118,
+            S118 {
+                found: "derived",
+                fix: NoteId::MoveToAStoreFunction,
+            },
             at(input, "derived", 0),
             "derived",
-            "a store holds values and functions, so `derived` can't stand in it",
-            "Move it into a function of the store.",
         )
     };
     let input = "store S {\n  derived\n  number ok = 1\n}\n";
@@ -205,11 +225,12 @@ fn a_word_alone_in_a_store_is_one_error_at_the_word() {
         input,
         &[
             diag(
-                Code::S021,
+                S021 {
+                    open: "{",
+                    close: NoteId::CloseBlock,
+                },
                 at(input, "{", 0),
                 "{",
-                "this `{` is never closed",
-                "Close it with `}` where its block ends.",
             ),
             refused(input),
         ],
@@ -229,11 +250,12 @@ fn a_word_that_ends_with_the_file_in_a_page_adds_no_error_of_its_own() {
             Entry::File,
             input,
             &[diag(
-                Code::S021,
+                S021 {
+                    open: "{",
+                    close: NoteId::CloseBlock,
+                },
                 at(input, "{", 0),
                 "{",
-                "this `{` is never closed",
-                "Close it with `}` where its block ends.",
             )],
         );
     }
@@ -254,11 +276,15 @@ fn a_function_of_another_language_that_stops_at_its_paren_leaves_the_line_below(
             entry,
             &input,
             &[diag(
-                Code::S156,
+                S156 {
+                    word: "number x(…)",
+                    fix: NoteId::WriteOneLike.with([
+                        Arg::from(NoteId::AFunction),
+                        Arg::from("function number x() { … }"),
+                    ]),
+                },
                 at(&input, "number x", 0),
                 "number x",
-                "Laros has no `number x(…)`",
-                "Write a function, like function number x() { … }.",
             )],
         );
     }
@@ -274,7 +300,10 @@ fn an_async_function_with_a_list_of_typescript_is_one_error_and_keeps_its_body()
         &[has_no(
             input,
             "async",
-            "Write a function, like function List<number> f() { … }.",
+            NoteId::WriteOneLike.with([
+                Arg::from(NoteId::AFunction),
+                Arg::from("function List<number> f() { … }"),
+            ]),
         )],
     );
 }
@@ -289,11 +318,13 @@ fn a_value_that_stops_after_its_name_takes_no_paren_from_the_line_below() {
         Entry::Body,
         input,
         &[diag(
-            Code::S032,
+            S032 {
+                declaration: "n",
+                start: "number n",
+                value: "0",
+            },
             at(input, "n", 1),
             "n",
-            "`n` has no starting value",
-            "Give it one, like number n = 0.",
         )],
     );
 }
@@ -306,11 +337,15 @@ fn a_function_of_an_interface_that_stops_at_its_paren_leaves_the_one_below() {
         Entry::File,
         input,
         &[diag(
-            Code::S156,
+            S156 {
+                word: "number area(…)",
+                fix: NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::AFunction),
+                    Arg::from("function number area()"),
+                ]),
+            },
             at(input, "number area", 0),
             "number area",
-            "Laros has no `number area(…)`",
-            "Write a function, like function number area().",
         )],
     );
 }
@@ -325,13 +360,12 @@ fn an_impl_that_lost_its_word_is_one_error_over_all_of_it() {
         Entry::File,
         input,
         &[diag(
-            Code::S072,
+            S072 {
+                found: line,
+                fix: NoteId::RemoveItOrDeclare,
+            },
             at(input, line, 0),
             line,
-            &format!(
-                "a file's top level holds declarations and setup statements, so `{line}` can't stand here"
-            ),
-            "Remove it, or make it a declaration, like `function void load() { … }`.",
         )],
     );
 }
@@ -361,7 +395,11 @@ fn a_let_or_a_const_and_a_name_in_a_component_is_one_error_for_the_word() {
         ),
     ] {
         let input = format!("component C() {{\n  {line}\n  <p>a</p>\n}}\n");
-        let expected = [has_no(&input, word, &format!("Write a type, like {like}."))];
+        let expected = [has_no(
+            &input,
+            word,
+            NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from(like)]),
+        )];
         let checked = assert_parse(name, Entry::File, &input, &expected);
         assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 1, "{input}");
         assert_eq!(checked.count(SyntaxKind::ELEMENT), 1, "{input}");

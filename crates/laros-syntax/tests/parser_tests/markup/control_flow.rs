@@ -3,7 +3,10 @@
 //! specification → Markup → Modes → Back to code with @). Its own cases are in
 //! `else_after_an_if`, and those of an `@for` with no parentheses in `for_without_parentheses`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S003, S020, S025, S026, S041, S066},
+};
 
 use crate::reads_as::without_trivia;
 use crate::recovery::behind_the_token_before;
@@ -64,13 +67,7 @@ fn an_at_else_after_text_has_no_if_to_continue() {
         "markup_else_after_text",
         Entry::File,
         input,
-        &[diag(
-            Code::S026,
-            at(input, "@else", 0),
-            "@else",
-            "this @else doesn't follow an @if block, so there's nothing for it to continue",
-            "Write `else` after the closing } of an @if, with no text between them. To show the text \"@else\", write `\\@else`.",
-        )],
+        &[diag(S026 {}, at(input, "@else", 0), "@else")],
     );
 }
 
@@ -82,11 +79,9 @@ fn an_if_with_no_condition_is_one_missing_value() {
         Entry::Content,
         input,
         &[diag(
-            Code::S066,
+            S066 { word: "@if" },
             behind_the_token_before(input, ")", 0),
             "",
-            "a value is missing: `@if` tests a condition, and there's none here",
-            "Write the condition between the parentheses, like `@if (done)`.",
         )],
     );
 }
@@ -100,11 +95,9 @@ fn an_else_if_with_no_condition_is_one_missing_value() {
         Entry::Content,
         input,
         &[diag(
-            Code::S066,
+            S066 { word: "if" },
             behind_the_token_before(input, ")", 1),
             "",
-            "a value is missing: `if` tests a condition, and there's none here",
-            "Write the condition between the parentheses, like `if (done)`.",
         )],
     );
 }
@@ -120,11 +113,16 @@ fn an_if_without_parentheses_is_one_error_quoting_up_to_its_brace() {
         Entry::Content,
         input,
         &[diag(
-            Code::S025,
+            S025 {
+                found: "@if x {",
+                word: "an @if",
+                missing: NoteId::ParensAroundCondition,
+                fix: NoteId::WriteIt.with(["@if (x) {"]),
+                text: "@if",
+                escaped: "\\@if",
+            },
             at(input, "@if", 0),
             "@if",
-            "`@if x {` looks like an @if without the parentheses around its condition",
-            "Write `@if (x) {`. To show the text \"@if\", write `\\@if`.",
         )],
     );
 }
@@ -135,19 +133,6 @@ fn at_signs_that_start_no_construct_are_text() {
     assert_parse("markup_at_signs_as_text", Entry::Content, input, &[]);
 }
 
-/// Rule 3's typo for each other keyword: one error at the keyword, quoting up to its `{`, with
-/// the fix that writes what was meant, in the shape the spec prints for `@if x {`. The keyword
-/// is then parsed as its construct, so nothing after it is a second error.
-fn keyword_typo(input: &str, keyword: &str, quoted: &str, missing: &str, meant: &str) -> Diag {
-    diag(
-        Code::S025,
-        at(input, keyword, 0),
-        keyword,
-        &format!("`{quoted}` looks like a {keyword} {missing}"),
-        &format!("Write `{meant}`. To show the text \"{keyword}\", write `\\{keyword}`."),
-    )
-}
-
 #[test]
 fn an_else_if_without_parentheses_is_one_error_at_the_else() {
     let input = "<div>@if (a) { <p>a</p> } else if y { <p>b</p> }</div>";
@@ -156,11 +141,16 @@ fn an_else_if_without_parentheses_is_one_error_at_the_else() {
         Entry::Content,
         input,
         &[diag(
-            Code::S025,
+            S025 {
+                found: "else if y {",
+                word: "an else if",
+                missing: NoteId::ParensAroundCondition,
+                fix: NoteId::WriteIt.with(["else if (y) {"]),
+                text: "else",
+                escaped: "@{\"else\"}",
+            },
             at(input, "else", 0),
             "else",
-            "`else if y {` looks like an else if without the parentheses around its condition",
-            "Write `else if (y) {`. To show the text \"else\", write `@{\"else\"}`.",
         )],
     );
 }
@@ -172,12 +162,17 @@ fn a_match_without_parentheses_is_one_error() {
         "markup_match_without_parentheses",
         Entry::Content,
         input,
-        &[keyword_typo(
-            input,
+        &[diag(
+            S025 {
+                found: "@match x {",
+                word: "a @match",
+                missing: NoteId::ParensAroundValue,
+                fix: NoteId::WriteIt.with(["@match (x) {"]),
+                text: "@match",
+                escaped: "\\@match",
+            },
+            at(input, "@match", 0),
             "@match",
-            "@match x {",
-            "without the parentheses around its value",
-            "@match (x) {",
         )],
     );
 }
@@ -189,12 +184,17 @@ fn a_catch_without_parentheses_is_one_error() {
         "markup_catch_without_parentheses",
         Entry::Content,
         input,
-        &[keyword_typo(
-            input,
+        &[diag(
+            S025 {
+                found: "@catch x {",
+                word: "a @catch",
+                missing: NoteId::ParensAroundParameters,
+                fix: NoteId::WriteIt.with(["@catch (x, ctx) {"]),
+                text: "@catch",
+                escaped: "\\@catch",
+            },
+            at(input, "@catch", 0),
             "@catch",
-            "@catch x {",
-            "without the parentheses around its parameters",
-            "@catch (x, ctx) {",
         )],
     );
 }
@@ -244,11 +244,13 @@ fn a_keyword_with_no_block_before_a_javascript_comment_is_one_error_at_it() {
 /// The error at the first `found` of `input`, which stands where a block's `{` should.
 fn block_missing(input: &str, found: &str) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with(["{"]),
+            found: NoteId::Quoted.with([found]),
+            fix: NoteId::AddHere.with([NoteId::Quoted.with(["{"])]),
+        },
         at(input, found, 0),
         found,
-        &format!("expected `{{`, found `{found}`"),
-        "Add `{` here.",
     )
 }
 
@@ -256,26 +258,14 @@ fn block_missing(input: &str, found: &str) -> Diag {
 /// ends in. "In code and in a `style` block, each is a compile error" (Lexical structure → Comments,
 /// rule 4).
 fn both_comments(input: &str, words: &str) -> [Diag; 2] {
-    let comment = |written: &str, code: Code, fix: &str| {
-        let start = &written[..2];
-        let message = format!(
-            "`{start}` doesn't start a comment. A comment is written <!-- -->, in code, markup \
-             and styles alike"
-        );
-        diag(code, at(input, written, 0), written, &message, fix)
+    let line = format!("// {words}");
+    let of_line = S003 {
+        sign: "//",
+        fix: NoteId::PutInCommentMarks,
     };
     [
-        comment(
-            &format!("// {words}"),
-            Code::S003,
-            "Put the text between <!-- and -->. `laros fix` does this.",
-        )
-        .safe(&format!("<!-- {words} -->")),
-        comment(
-            "/* b",
-            Code::S041,
-            "Put the text between <!-- and -->, and close it with --> where the comment ends.",
-        ),
+        diag(of_line, at(input, &line, 0), &line).safe(&format!("<!-- {words} -->")),
+        diag(S041 { sign: "/*" }, at(input, "/* b", 0), "/* b"),
     ]
 }
 

@@ -9,7 +9,7 @@ mod correct_addresses;
 mod data_images;
 mod properties;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S060};
 use laros_syntax::SyntaxKind;
 use laros_syntax::SyntaxKind::{CSS_L_BRACE, CSS_R_BRACE, CSS_TEXT};
 
@@ -75,15 +75,11 @@ fn assert_value(value: &str, tokens: &[(SyntaxKind, &str)], expected: impl FnOnc
 
 /// The error of `whole`, an address that holds `what` and is longer than a message shows. Its advice
 /// writes `quoted`.
-fn long_url(start: usize, whole: &str, what: &str, quoted: &str) -> Diag {
-    diag(
-        Code::S060,
-        start..start + whole.len(),
-        whole,
-        &format!(
-            "{}… holds {what}, which an address outside quotes can't",
-            &whole[..100]
-        ),
-        &format!("Put the address in quotes: {quoted}."),
-    )
+fn long_url(start: usize, whole: &str, what: NoteId, quoted: &str) -> Diag {
+    let message = S060 {
+        address: format!("{}…", &whole[..100]),
+        what,
+        right: quoted,
+    };
+    diag(message, start..start + whole.len(), whole)
 }

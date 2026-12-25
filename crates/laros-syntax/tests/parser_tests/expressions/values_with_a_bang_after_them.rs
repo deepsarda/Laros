@@ -3,22 +3,21 @@
 //! Nullable types, rule 4). So a `!` after a value is one error, which says to test the value or to
 //! write that reason. Before a value, a `!` is "not", and `a != b` compares.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S149};
 
 use super::operators_of_other_languages_in_every_place::PLACES;
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
-/// The error at the `bangs` behind `value`, which starts at `start`.
+/// The error at the `bangs` behind `value`, which starts at `start`, for one that a test narrows.
 fn no_bang(start: usize, value: &str, bangs: &str) -> Diag {
-    let at = start + value.len();
-    diag(
-        Code::S149,
-        at..at + bangs.len(),
-        bangs,
-        &format!("Laros has no `{value}{bangs}`"),
-        &format!("Test it first, like `if ({value} != null)`, or write `{value}.orBug(\"…\")`."),
-    )
+    told(start, value, bangs, NoteId::TestForNullOrBug.with([value]))
+}
+
+/// The same with the advice `fix`.
+fn told(start: usize, value: &str, bangs: &str, fix: Arg) -> Diag {
+    let (at, word) = (start + value.len(), format!("{value}{bangs}"));
+    diag(S149 { word, fix }, at..at + bangs.len(), bangs)
 }
 
 /// A value and its bangs, what's written after them, and all of it once the advice is followed.
@@ -62,9 +61,8 @@ fn a_bang_after_what_no_test_narrows_is_told_to_name_it_or_give_the_reason() {
     for place in PLACES {
         for value in values {
             let right = format!("{value}.orBug(\"set\")");
-            wrong.extend(differs(place, &format!("{value}!"), &right, |start| Diag {
-                fix: format!("Give it a name and test that, or write `{value}.orBug(\"…\")`."),
-                ..no_bang(start, value, "!")
+            wrong.extend(differs(place, &format!("{value}!"), &right, |start| {
+                told(start, value, "!", NoteId::NameAndTestOrBug.with([value]))
             }));
         }
     }
@@ -80,9 +78,9 @@ fn a_bang_after_a_chain_that_may_end_early_is_told_to_give_the_reason_behind_par
     for place in PLACES {
         for value in values {
             let right = format!("({value}).orBug(\"set\")");
-            wrong.extend(differs(place, &format!("{value}!"), &right, |start| Diag {
-                fix: format!("Give it a name and test that, or write `({value}).orBug(\"…\")`."),
-                ..no_bang(start, value, "!")
+            wrong.extend(differs(place, &format!("{value}!"), &right, |start| {
+                let of = format!("({value})");
+                told(start, value, "!", NoteId::NameAndTestOrBug.with([of]))
             }));
         }
     }
@@ -96,9 +94,8 @@ fn a_bang_after_a_literal_or_null_is_told_to_leave_it_out() {
     let values = ["null", "1", "5s", "true"];
     for place in PLACES {
         for value in values {
-            wrong.extend(differs(place, &format!("{value}!"), value, |start| Diag {
-                fix: format!("Write `{value}` instead."),
-                ..no_bang(start, value, "!")
+            wrong.extend(differs(place, &format!("{value}!"), value, |start| {
+                told(start, value, "!", NoteId::WriteInstead.with([value]))
             }));
         }
     }
@@ -234,12 +231,9 @@ fn each_bang_of_a_chain_is_an_error_whose_advice_has_no_bang() {
     let input = "x = a!.b!.c\nx = a!\n  .b!.c\ny = 2\n";
     let first = |nth| no_bang(at(input, "a!", nth).start, "a", "!");
     let end = at(input, "  .b!", 0).end;
-    let second = Diag {
-        at: end - 1..end,
-        // A line break in the code quoted is one space.
-        message: "Laros has no `a! .b!`".to_owned(),
-        ..no_bang(0, "a.b", "!")
-    };
+    // A line break in the code quoted is one space.
+    let (word, fix) = ("a! .b!", NoteId::TestForNullOrBug.with(["a.b"]));
+    let second = diag(S149 { word, fix }, end - 1..end, "!");
     let expected = [first(0), first(1), second];
     assert_eq!(check(Entry::Body, input).diags, expected);
 }

@@ -4,7 +4,7 @@
 //! → Imports).
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::{NoteId, messages::S067};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
@@ -72,11 +72,7 @@ impl LineItems {
         }
         if let Some(semis) = p.span_since(from) {
             let found = quoted(p.quote(semis));
-            p.error_at(
-                Code::S020,
-                semis,
-                expected_found(note(expected), found, true),
-            );
+            p.error_at(expected_found(note(expected), found, true), semis);
         }
         err.complete(p, SyntaxKind::ERROR);
         self.separated();
@@ -131,7 +127,14 @@ pub(super) fn report_missing_end(
 ) {
     let first_line = first_line_of(p.text(), span);
     let quoted = p.quote(first_line);
-    p.error_said_at(Code::S067, first, first_line, [quoted, note(another)]);
+    p.error_said_at(
+        S067 {
+            word: quoted,
+            what: another,
+        },
+        first,
+        first_line,
+    );
 }
 
 /// The first line of the text in `span`, without the spaces at its end: an item as a

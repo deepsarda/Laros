@@ -4,7 +4,7 @@
 //! `string` for any other" (Language specification → Declarations → The order of parts). It's the one
 //! error of a parameter taken apart, so only its advice is a component's own.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S108};
 
 use super::missing_before;
 use crate::around::{assert_none, differs};
@@ -60,11 +60,12 @@ fn apart(start: usize, header: &str, written: &str, params: &str) -> Diag {
         written
     };
     diag(
-        Code::S108,
+        S108 {
+            found: quoted,
+            fix: NoteId::WriteAParameterForEach.with([format!("{header}({params})")]),
+        },
         start..start + written.len(),
         written,
-        &format!("`{quoted}` can't stand in for a parameter, which is a type and a name"),
-        &format!("Write a parameter for each prop, like `{header}({params})`."),
     )
 }
 
@@ -136,12 +137,12 @@ fn a_list_taken_apart_in_a_component_has_the_advice_of_a_functions() {
 
 fn list_apart(start: usize, written: &str) -> Diag {
     diag(
-        Code::S108,
+        S108 {
+            found: written,
+            fix: NoteId::ReadItemsInTheBody,
+        },
         start..start + written.len(),
         written,
-        &format!("`{written}` can't stand in for a parameter, which is a type and a name"),
-        "Write a type and a name, like `List<string> items`, and read its items in the body, like \
-         `items[0]`.",
     )
 }
 

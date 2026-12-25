@@ -2,18 +2,18 @@
 //! Declarations → Scope): the places that are easily missed, since the code around them resolves
 //! without them. And the or-patterns and lost names that make no error, or one, by a hair.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{F007, F011, S020},
+};
 
 use super::marked::{Shown, errors, unmarked};
 
+use crate::said_at;
+
 /// The error of the name `name` at `at`, declared nowhere and near no other name.
 fn unknown(at: std::ops::Range<usize>, name: &str) -> Shown {
-    (
-        Code::F007,
-        at,
-        format!("`{name}` isn't declared"),
-        String::from("Check the spelling, or declare or import it."),
-    )
+    said_at(at, F007::Unknown { name })
 }
 
 /// Each name marked `«like this»` is declared nowhere, and there's no other error.
@@ -90,16 +90,12 @@ fn an_or_pattern_nested_in_an_alternative_binds_its_names_for_that_one() {
         assert_eq!(errors("lib/a.lr", &f(pattern)), [], "{pattern}");
     }
     let (src, places) = unmarked(&f("C(A(x, y) | B(x, y), _) | «A(x, _)»"));
-    let differs = (
-        Code::F011,
+    let differs = said_at(
         places[0].clone(),
-        String::from(
-            "this alternative binds `x`, but the first one binds `x` and `y`: the alternatives of \
-             an or-pattern must bind the same names, so its arm can use them whichever one matched",
-        ),
-        String::from(
-            "Bind the same names in every alternative, or give this alternative an arm of its own.",
-        ),
+        F011 {
+            these: NoteId::Names.with(["x"]),
+            those: NoteId::Names.with(["x", "y"]),
+        },
     );
     assert_eq!(errors("lib/a.lr", &src), [differs]);
 }
@@ -120,11 +116,13 @@ fn a_block_whose_declarations_lost_their_names_silences_nothing_after_it() {
         let (src, mut places) = unmarked(&marked);
         let after = places.pop().expect("the name after the block");
         let no_name = |at| {
-            (
-                Code::S020,
+            said_at(
                 at,
-                String::from("expected a name, found `=`"),
-                String::from("Add a name here."),
+                S020 {
+                    expected: NoteId::AName,
+                    found: NoteId::Quoted.with(["="]),
+                    fix: NoteId::AddHere.with([NoteId::AName]),
+                },
             )
         };
         let mut expected: Vec<Shown> = places.into_iter().map(no_name).collect();

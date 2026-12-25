@@ -4,7 +4,10 @@
 //! (the same, under ref, mount and effect, rule 3), so the same lambda after `mount` gets an `effect`
 //! too. Each is one error, and its block is read.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S077, S159},
+};
 
 use crate::around::{advises, assert_none, differs};
 use crate::{Entry, diag};
@@ -88,11 +91,9 @@ fn a_lambda_after_a_cleanup_with_nothing_above_it_is_one_error_that_never_writes
                 let valid = format!("effect {block}");
                 wrong.extend(differs(place, &written, &valid, |start| {
                     diag(
-                        Code::S077,
+                        S077 { found: "cleanup" },
                         start..start + "cleanup".len(),
                         "cleanup",
-                        "`cleanup` can't start a statement",
-                        "Remove it, or complete the statement it belongs to.",
                     )
                 }));
             }
@@ -113,11 +114,12 @@ fn a_mount_with_a_block_and_a_cleanup_is_one_error_that_writes_an_effect() {
                 let (written, right) = (format!("mount {parts}"), format!("effect {parts}"));
                 wrong.extend(differs(place, &written, &right, |start| {
                     diag(
-                        Code::S159,
+                        S159 {
+                            word: "mount { … }",
+                            fix: NoteId::WriteInstead.with(["effect { … }"]),
+                        },
                         start..start + "mount".len(),
                         "mount",
-                        "Laros has no `mount { … }`",
-                        "Write `effect { … }` instead.",
                     )
                 }));
             }

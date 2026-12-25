@@ -4,7 +4,7 @@
 //! and in Laros. With no block behind it the same text is a call: "these words aren't keywords, so a
 //! function of yours may have one as its name".
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S159;
 
 use super::parts_in_parentheses_above_an_indented_block::CONDITIONS;
 use crate::around::{assert_none, differs};
@@ -47,11 +47,12 @@ fn an_elif_whose_condition_has_a_part_in_parentheses_is_one_error_that_writes_it
                 let written = format!("{word} {}", condition.written);
                 wrong.extend(differs(place, &written, "else if (c)", |start| {
                     diag(
-                        Code::S159,
+                        S159 {
+                            word,
+                            fix: condition.advice("else if"),
+                        },
                         start..start + word.len(),
                         word,
-                        &format!("Laros has no `{word}`"),
-                        &condition.advice("else if"),
                     )
                 }));
             }

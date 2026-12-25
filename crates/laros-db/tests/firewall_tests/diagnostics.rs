@@ -5,8 +5,11 @@
 
 use laros_base::{TextRange, TextSize};
 use laros_db::{ItemId, LarosDb, body, docs, file_items, front_end_diagnostics, style_css};
-use laros_diagnostics::Code;
-use laros_diagnostics::words::Place;
+use laros_diagnostics::{
+    Arg, Message, NoteId,
+    messages::{F003, F005, F006, F009, F020, F028, F034, S027, S028, S031, S064, S095},
+    words::Place,
+};
 
 use crate::{Shown, TODO_ITEM_SRC, fp, nth_range, row_says, shown};
 
@@ -21,24 +24,19 @@ fn range_of(src: &str, needle: &str) -> TextRange {
 }
 
 /// One expected diagnostic, at the `nth` `needle` of `src` in `file`.
-#[allow(clippy::too_many_arguments)]
 fn at(
-    code: Code,
+    message: impl Into<Message>,
     file: &str,
     src: &str,
     needle: &str,
     nth: usize,
-    message: &str,
-    fix: &str,
     edit: Option<(Vec<String>, bool)>,
 ) -> Shown {
     Shown {
-        code,
         at: (file.to_owned(), Some(nth_range(src, needle, nth))),
         text: Some(needle.to_owned()),
-        message: message.to_owned(),
-        fix: fix.to_owned(),
         edit,
+        ..Shown::saying(message)
     }
 }
 
@@ -88,7 +86,6 @@ fn end_to_end_front_end_diagnostics_style_css_and_docs_queries() {
     // Every stage's errors, in stage order: the file's name, its imports, then the page's
     // block body (lowering, then resolution), then its signature.
     let ml = "\"\"\"\n  ok\n\tmixed\n  \"\"\"";
-    let [math, use_math] = row_says("Math", Place::Name);
     assert_eq!(
         shown(
             &db,
@@ -98,28 +95,30 @@ fn end_to_end_front_end_diagnostics_style_css_and_docs_queries() {
             // Imports, "Letter case counts": "routes/about/Page.lr is named like page.lr in
             // another letter case, so it isn't the page of /about."
             Shown {
-                code: Code::F020,
                 at: (page.to_owned(), None),
                 text: None,
-                message: String::from(
-                    "routes/todos/Page.lr is named like page.lr in another letter case, so it isn't the page of /todos"
-                ),
-                fix: String::from("Rename it to page.lr. laros fix renames it."),
                 edit: Some((
                     vec![String::from(
                         "rename routes/todos/Page.lr to routes/todos/page.lr"
                     )],
                     true
                 )),
+                ..Shown::saying(F020 {
+                    found: "routes/todos/Page.lr",
+                    right: "page.lr",
+                    kind: NoteId::PageOf.with(["/todos"])
+                })
             },
             at(
-                Code::F003,
+                F003 {
+                    found: "./Todo-Item.component",
+                    file: "routes/todos/todo-item.component.lr",
+                    right: "./todo-item.component"
+                },
                 page,
                 page_src,
                 "\"./Todo-Item.component\"",
                 0,
-                "./Todo-Item.component names the file routes/todos/todo-item.component.lr in another letter case",
-                "Write \"./todo-item.component\". laros fix writes it.",
                 Some((
                     vec![format!(
                         "replace {:?} with \"./todo-item.component\"",
@@ -130,47 +129,50 @@ fn end_to_end_front_end_diagnostics_style_css_and_docs_queries() {
             ),
             // At the whole string.
             at(
-                Code::S064,
+                S064 {
+                    line: 3,
+                    indent: NoteId::ATab,
+                    other_line: 2,
+                    other_indent: NoteId::Spaces
+                },
                 page,
                 page_src,
                 ml,
                 0,
-                "line 3 of this string is indented with a tab, and line 2 with spaces, so they share no indentation",
-                "Indent every line of the string the same way: all tabs, or all spaces.",
                 None,
             ),
             // Scope: "`title` is already declared: it's a parameter of `add`."
             at(
-                Code::F005,
+                F005 {
+                    name: "a",
+                    first: NoteId::ParameterOf.with(["Todos"])
+                },
                 page,
                 page_src,
                 "a",
                 // The `a` of `page`, of `string a = b`, then of `string a = "dup"`.
                 2,
-                "`a` is already declared: it's a parameter of `Todos`",
-                "Give this one another name.",
                 None,
             ),
             // Scope: "`toggle` isn't declared yet: it's declared below, at basket.component.lr:5."
             at(
-                Code::F006,
+                F006 {
+                    name: "later",
+                    line: "routes/todos/Page.lr:5"
+                },
                 page,
                 page_src,
                 "later",
                 0,
-                "`later` isn't declared yet: it's declared below, at routes/todos/Page.lr:5",
-                "Move its declaration above this line.",
                 None,
             ),
             // Scopes inside a body: `Math.max(a, b)`'s one error names `math`.
             at(
-                Code::F008,
+                row_says("Math", Place::Name),
                 page,
                 page_src,
                 "Math",
                 0,
-                &math,
-                &use_math,
                 Some((
                     vec![format!(
                         "replace {:?} with math",
@@ -181,13 +183,16 @@ fn end_to_end_front_end_diagnostics_style_css_and_docs_queries() {
             ),
             // Scope: "the default of `first` reads `last`, a parameter written after it."
             at(
-                Code::F009,
+                F009 {
+                    name: "a",
+                    later: "b",
+                    what: NoteId::AParameter,
+                    r#where: NoteId::TheBody
+                },
                 page,
                 page_src,
                 "b",
                 0,
-                "the default of `a` reads `b`, a parameter written after it",
-                "Move `b` before `a`, or work the value out in the body.",
                 None,
             ),
         ]
@@ -207,9 +212,7 @@ fn front_end_diagnostics_surfaces_late_head_non_trailing_style_and_insertion_ass
         "}\n",
     );
     let sf = db.set_file(fp(page), src);
-    let at = |code, needle: &str, message: &str, fix: &str| {
-        at(code, page, src, needle, 0, message, fix, None)
-    };
+    let at = |message: Message, needle: &str| at(message, page, src, needle, 0, None);
     assert_eq!(
         shown(
             &db,
@@ -217,26 +220,11 @@ fn front_end_diagnostics_surfaces_late_head_non_trailing_style_and_insertion_ass
         ),
         vec![
             // Declarations → Components, pages and layouts → The body, rule 2's errors.
-            at(
-                Code::S027,
-                "head",
-                "head must come first in a page's or a layout's body, and here something stands above it",
-                "Move head { … } to the top of the body.",
-            ),
-            at(
-                Code::S028,
-                "style",
-                "style must come last in a body, and here something stands below it",
-                "Move style { … } to the end of the body, and keep one style block per body.",
-            ),
+            at(S027 {}.into(), "head",),
+            at(S028 {}.into(), "style",),
             // Markup → Inserting values: "a @{ } block holds constants and then its value, so
             // `count += 1` can't stand here. Code inside markup can't change variables."
-            at(
-                Code::S031,
-                "n = 2",
-                "a @{ } block holds constants and then its value, so `n = 2` can't stand here. Code inside markup can't change variables",
-                "Compute what you need above the markup, or change it in a handler, like on:click=@{() => count += 1}.",
-            ),
+            at(S031 { found: "n = 2" }.into(), "n = 2",),
         ]
     );
 }
@@ -267,23 +255,29 @@ fn front_end_diagnostics_anchors_missing_export_on_import_spec_and_duplicate_ite
             // What a module shares: "db/todos.lr declares no Tod." / "It shares Todo and
             // NewTodo. Did you mean Todo?", with no line where no name is close.
             at(
-                Code::F028,
+                F028::OtherNames {
+                    name: "MissingExport",
+                    file: "routes/shop/todo-item.component.lr",
+                    names: NoteId::BareNames.with(["TodoItem"])
+                },
                 page,
                 page_src,
                 "MissingExport",
                 0,
-                "routes/shop/todo-item.component.lr declares no MissingExport",
-                "It shares TodoItem.",
                 None,
             ),
             at(
-                Code::F005,
+                F005 {
+                    name: "helper",
+                    first: NoteId::DeclaredAt.with([
+                        Arg::from(NoteId::AFunction),
+                        Arg::from("routes/shop/page.lr:2")
+                    ])
+                },
                 page,
                 page_src,
                 "helper",
                 1,
-                "`helper` is already declared: it's a function declared at routes/shop/page.lr:2",
-                "Give this one another name.",
                 None,
             ),
         ]
@@ -301,7 +295,6 @@ fn front_end_diagnostics_does_not_duplicate_unknown_parameter_type_errors() {
         "component Card(Date d) { <p>hi</p> }\n",
     );
     let sf = db.set_file(fp(path), src);
-    let [date, use_a_date_type] = row_says("Date", Place::Type);
     assert_eq!(
         shown(
             &db,
@@ -309,27 +302,9 @@ fn front_end_diagnostics_does_not_duplicate_unknown_parameter_type_errors() {
         ),
         vec![
             // Scope: "no type named Ordr is declared or imported."
-            at(
-                Code::F034,
-                path,
-                src,
-                "Bogus",
-                0,
-                "no type named Bogus is declared or imported",
-                "Check the spelling, or import it: import { Bogus } from \"…\".",
-                None,
-            ),
+            at(F034::Unknown { name: "Bogus" }, path, src, "Bogus", 0, None,),
             // API reference → 3.10: "`Date`, `Date.now()` | `time.now()` and the date types".
-            at(
-                Code::F034,
-                path,
-                src,
-                "Date",
-                0,
-                &date,
-                &use_a_date_type,
-                None,
-            ),
+            at(row_says("Date", Place::Type), path, src, "Date", 0, None,),
         ]
     );
 }
@@ -354,24 +329,16 @@ fn front_end_diagnostics_reports_record_unknown_field_type_and_duplicate_field()
             &front_end_diagnostics(&db, sf.laros(&db).expect("a Laros file"))
         ),
         vec![
+            at(F034::Unknown { name: "Bogus" }, path, src, "Bogus", 0, None,),
             at(
-                Code::F034,
-                path,
-                src,
-                "Bogus",
-                0,
-                "no type named Bogus is declared or imported",
-                "Check the spelling, or import it: import { Bogus } from \"…\".",
-                None,
-            ),
-            at(
-                Code::F005,
+                F005 {
+                    name: "dup",
+                    first: NoteId::FieldOf.with(["Bad"])
+                },
                 path,
                 src,
                 "dup",
                 1,
-                "`dup` is already declared: it's a field of Bad",
-                "Give this one another name.",
                 None,
             ),
         ]
@@ -386,18 +353,8 @@ fn front_end_diagnostics_reports_record_unknown_field_type_and_duplicate_field()
 /// inside a body, item 4).
 #[test]
 fn a_keyword_in_an_import_is_its_one_error_through_every_stage() {
-    let keyword_if = |src: &str, nth: usize| {
-        at(
-            Code::S095,
-            "routes/page.lr",
-            src,
-            "if",
-            nth,
-            "`if` is a keyword of the language, so it can't be a name",
-            "Choose another name.",
-            None,
-        )
-    };
+    let keyword_if =
+        |src: &str, nth: usize| at(S095 { name: "if" }, "routes/page.lr", src, "if", nth, None);
     for (import, nth) in [
         ("import { if as x } from \"./helpers\"", 0),
         ("import { if } from \"./helpers\"", 0),

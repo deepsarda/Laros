@@ -7,7 +7,7 @@
 //! The calls of React and Node that declare something, like `useState` and `require`, are in
 //! `names_declared_as_in_react.rs`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S156};
 
 use crate::{
     Expected, assert_declares, assert_errors, assert_no_errors, assert_undeclared, error, unknown,
@@ -17,16 +17,13 @@ const LR: &str = "lib/a.lr";
 const COMPONENT: &str = "components/a.component.lr";
 
 /// `S156`, at the declaration's word or at the function's name.
-fn no(name: &str, fix: &str) -> Expected {
-    error(Code::S156, &format!("Laros has no `{name}`"), fix)
+fn no(name: &str, fix: impl Into<Arg>) -> Expected {
+    error(S156 { word: name, fix })
 }
 
 /// The error of a declaration with `word` whose value is `value` in Laros, where `declared` is all of it.
 fn write_its_type(word: &str, value: &str, declared: &str) -> Expected {
-    no(
-        word,
-        &format!("Write its type, and `{value}`, like `{declared}`."),
-    )
+    no(word, NoteId::WriteItsTypeAndValue.with([value, declared]))
 }
 
 /// Where a declaration stands, with `§` for it and `¤` for what's read below it. Each has the same
@@ -92,15 +89,15 @@ const VALUES: [(&str, &str, &str); 33] = [
     ("encodeURIComponent(title)", "string", "Url.encode(title)"),
 ];
 
-const PRINT: &str = "Write only its statement: `log.info(\"…\")`.";
-const EFFECT: &str = "Write only its statement: `effect { … }`, or `mount` for what's made once.";
+/// The statements that are written alone, "`effect { … }`" for example.
+const PRINT: NoteId = NoteId::UseLogInfo;
+const EFFECT: NoteId = NoteId::UseEffectOrMount;
 
-const AFTER: &str =
-    "Write only its statement: `after(500ms) { ... }` to run code once, or `every(...)` to repeat.";
+const AFTER: NoteId = NoteId::UseAfter;
 
 /// The calls that give nothing, with marks around the name, and the advice for each.
 #[rustfmt::skip]
-const STATEMENTS: [(&str, &str); 11] = [
+const STATEMENTS: [(&str, NoteId); 11] = [
     ("«print»(title)", PRINT),
     ("«println»(title)", PRINT),
     ("«printf»(\"a\", count)", PRINT),
@@ -168,13 +165,14 @@ fn what_the_advice_writes_for_a_call_has_no_error() {
 #[test]
 fn a_call_that_gives_no_value_is_one_error_that_says_nothing_of_a_type() {
     for (path, place) in PLACES {
-        for (call, fix) in STATEMENTS {
+        for (call, statement) in STATEMENTS {
+            let fix = NoteId::WriteOnlyItsStatement.with([statement]);
             for (word, _) in WORDS {
                 assert_declares(
                     (path, place),
                     (&format!("{word} n = {call}"), ""),
                     "«n»",
-                    &[no(marked(call), fix)],
+                    &[no(marked(call), fix.clone())],
                 );
             }
         }
@@ -184,16 +182,23 @@ fn a_call_that_gives_no_value_is_one_error_that_says_nothing_of_a_type() {
 /// JavaScript's names tell no type here, so the advice has a `…` for it.
 #[test]
 fn a_call_that_gives_a_value_of_any_type_is_one_error_that_leaves_the_type_open() {
-    let parse = "Write its type, and `json.parse<…>(title)`, like `Result<…, DecodeError> n = json.parse<…>(title)`.";
-    let http =
-        "Write its type, like `… n`, and use `http` on a server, or `http.browser` in the browser.";
+    let parse = NoteId::WriteItsTypeAndValue.with([
+        "json.parse<…>(title)",
+        "Result<…, DecodeError> n = json.parse<…>(title)",
+    ]);
+    let http = NoteId::WriteItsTypeAndUse.with([Arg::from("… n"), Arg::from(NoteId::UseHttp)]);
     for (path, place) in PLACES {
         for (written, fix) in [
-            ("«const» n = JSON.parse(title)", parse),
-            ("«const» n = fetch(title)", http),
-            ("«const» n = await fetch(title)", http),
+            ("«const» n = JSON.parse(title)", &parse),
+            ("«const» n = fetch(title)", &http),
+            ("«const» n = await fetch(title)", &http),
         ] {
-            assert_declares((path, place), (written, ""), "«n»", &[no("const", fix)]);
+            assert_declares(
+                (path, place),
+                (written, ""),
+                "«n»",
+                &[no("const", fix.clone())],
+            );
         }
     }
     assert_no_errors(&[(
@@ -228,7 +233,7 @@ fn a_call_after_a_name_with_its_type_is_one_error_that_writes_the_declaration() 
                 (path, place),
                 (written, ""),
                 "«n»",
-                &[no("const", &format!("Write `{declared}`."))],
+                &[no("const", NoteId::WriteType.with([declared]))],
             );
         }
     }

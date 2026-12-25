@@ -3,7 +3,10 @@
 //! rules 1, 2 and 4).
 
 use laros_base::Name;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{
+    Arg, Message,
+    messages::{F006, F007, F034, F036, F037, F055},
+};
 
 use crate::body::{ExprId, StrPart};
 use crate::scope::FileBinding;
@@ -158,10 +161,16 @@ impl ResolveCtx<'_> {
                 if !self.scopes.refuses(name) {
                     let used = Arg::Name(name.clone());
                     if self.in_first_value_of.contains(&local) {
-                        self.report(Code::F055, anchor, vec![used]);
+                        self.report(F055 { name: used }, anchor);
                     } else {
                         let place = Arg::At(self.anchor(ResolveAnchor::Local(local)));
-                        self.report(Code::F006, anchor, vec![used, place]);
+                        self.report(
+                            F006 {
+                                name: used,
+                                line: place,
+                            },
+                            anchor,
+                        );
                     }
                 }
                 return ValueLookup {
@@ -194,7 +203,7 @@ impl ResolveCtx<'_> {
                 if self.in_interface() {
                     Some(Resolution::SelfType)
                 } else {
-                    self.report(Code::F037, anchor, Vec::new());
+                    self.report(F037 {}, anchor);
                     Some(Resolution::Unknown)
                 }
             }
@@ -294,45 +303,36 @@ impl ResolveCtx<'_> {
         {
             return Resolution::Unknown;
         }
-        let written = Arg::Name(name.clone());
-        let (code, args, at) = match namespace {
-            Namespace::Value { .. } if may_be_a_case || self.names_own_case(name) => {
-                return Resolution::CaseWaiting;
-            }
-            // The first part of a dotted type is a module, never a type (Types → Writing
-            // types, rule 6: `Stripe.Checkout.Session`, `dom.HTMLCanvasElement`), and the
-            // error points at that part alone.
-            Namespace::Type if wanted == Wanted::TypeHead => {
-                (Code::F036, vec![written], first_segment(anchor))
-            }
-            Namespace::Type | Namespace::IsTarget => {
-                let fix = Arg::Note(NoteId::ImportTheType, Box::new([written.clone()]));
-                (Code::F034, vec![written, fix], anchor)
-            }
-            Namespace::Value { .. } | Namespace::CasePattern { .. } | Namespace::Component => {
-                (Code::F007, vec![written], anchor)
-            }
+        if matches!(namespace, Namespace::Value { .. })
+            && (may_be_a_case || self.names_own_case(name))
+        {
+            return Resolution::CaseWaiting;
+        }
+        // The first part of a dotted type is a module, never a type (Types → Writing types, rule 6:
+        // `Stripe.Checkout.Session`, `dom.HTMLCanvasElement`), and the error points at that part alone.
+        let is_module = wanted == Wanted::TypeHead;
+        let at = if is_module {
+            first_segment(anchor)
+        } else {
+            anchor
         };
-        self.report_unknown_name(code, args, name, wanted, at);
-        Resolution::Unknown
-    }
-
-    /// Reports `code` at `at` for `name`, found nowhere, with `args` for its message and its
-    /// fix, and after them the nearest name `wanted` takes, or with none near, the keyword the
-    /// name misspells ([`Self::nearest_keyword`]).
-    pub(super) fn report_unknown_name(
-        &mut self,
-        code: Code,
-        mut args: Vec<Arg>,
-        name: &Name,
-        wanted: Wanted,
-        at: ResolveAnchor,
-    ) {
+        // The nearest name that may stand here, or with none near, the keyword that this one misspells.
         let near = self
             .nearest_name_of_kind(name, wanted)
             .or_else(|| self.nearest_keyword(name, at));
-        args.extend(near.map(Arg::Name));
-        self.report(code, at, args);
+        let name = name.clone();
+        let message: Message = match (namespace, near) {
+            (Namespace::Type, Some(near)) if is_module => F036::Near { name, near }.into(),
+            (Namespace::Type, None) if is_module => F036::Unknown { name }.into(),
+            (Namespace::Type | Namespace::IsTarget { .. }, Some(near)) => {
+                F034::Near { name, near }.into()
+            }
+            (Namespace::Type | Namespace::IsTarget { .. }, None) => F034::Unknown { name }.into(),
+            (_, Some(near)) => F007::Near { name, near }.into(),
+            (_, None) => F007::Unknown { name }.into(),
+        };
+        self.report(message, at);
+        Resolution::Unknown
     }
 
     /// Whether `name`, found nowhere, is a case of a union this file knows, where that decides

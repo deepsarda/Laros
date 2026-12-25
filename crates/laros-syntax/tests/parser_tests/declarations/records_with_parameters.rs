@@ -4,7 +4,7 @@
 //! over the parentheses, which writes the record with its fields in braces, each with its type first
 //! and as Laros names it. The fields and the declarations around the record stay in the tree.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S020};
 use laros_syntax::{SyntaxKind, SyntaxNode};
 
 use crate::advice::{Slip, misleads};
@@ -55,11 +55,13 @@ const RECORDS: [(&str, &str, &str); 23] = [
 fn no_parameters(start: usize, fields: &str, right: &str) -> Diag {
     let line = fields.lines().next().unwrap_or(fields);
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with(["{"]),
+            found: NoteId::Quoted.with([line]),
+            fix: NoteId::WriteType.with([right]),
+        },
         start..start + fields.len(),
         fields,
-        &format!("expected `{{`, found `{line}`"),
-        &format!("Write `{right}`."),
     )
 }
 

@@ -4,7 +4,10 @@
 //! 10. The front end → The lexers → How one mode is built, the worked case, and The parser →
 //! Recovery, rule 3); and `</` ends code inside an `@{` in markup (Recovery, rule 1's table).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S021, S046, S078},
+};
 
 use super::{bad_value, left_open, quoted_value_left_open};
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -58,11 +61,11 @@ fn a_jsx_spread_in_a_tag_is_one_error() {
         Entry::Content,
         input,
         &[diag(
-            Code::S078,
+            S078 {
+                found: "{...props}",
+            },
             at(input, "{...props}", 0),
             "{...props}",
-            "`{...props}` can't stand among a tag's attributes",
-            "Remove it, or write an attribute: name=\"text\" or name=@{value}.",
         )],
     );
 }
@@ -78,7 +81,7 @@ fn a_hole_left_open_in_a_quoted_value_is_one_error_and_ends_before_its_quote() {
         "attribute_hole_left_open",
         Entry::File,
         input,
-        &[left_open(input, "@{", 0, "`}` where its code ends")],
+        &[left_open(input, "@{", 0, NoteId::CloseHole)],
     );
 }
 
@@ -100,18 +103,12 @@ fn a_hole_in_a_quoted_value_ends_at_its_line() {
         "attribute_hole_ends_at_its_line",
         Entry::Content,
         input,
-        &[diag(
-            Code::S046,
-            at(input, "@{", 0),
-            "@{",
-            "this `@{` isn't closed on its line",
-            "Put the expression on one line, or compute it into a constant first.",
-        )],
+        &[diag(S046 { sign: "@{" }, at(input, "@{", 0), "@{")],
     );
 }
 
 fn insertion_never_closed(input: &str) -> Diag {
-    left_open(input, "@{", 0, "`}` where its code ends")
+    left_open(input, "@{", 0, NoteId::CloseHole)
 }
 
 #[test]
@@ -146,11 +143,12 @@ fn a_closing_tag_ends_a_block_and_an_insertion_left_open_with_one_error_each() {
         &[
             insertion_never_closed(input),
             diag(
-                Code::S021,
+                S021 {
+                    open: "{",
+                    close: NoteId::CloseBlock,
+                },
                 at(input, "{ x", 0).start..at(input, "{ x", 0).start + 1,
                 "{",
-                "this `{` is never closed",
-                "Close it with `}` where its block ends.",
             ),
         ],
     );

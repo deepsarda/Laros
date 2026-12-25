@@ -3,7 +3,10 @@
 //! Expression`; Types → Records: `FieldDecl`). Each mistake in one is one error, and the
 //! declaration keeps what's right in it.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, Message, NoteId,
+    messages::{S100, S102, S103, S104, S105, S106, S107, S108, S153},
+};
 
 use super::missing_before;
 use crate::reads_as::without_trivia;
@@ -12,47 +15,45 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 /// `S102`: the `void` that ends `before` is the type of `name`.
 fn void_type(input: &str, before: &str, name: &str) -> Diag {
     let end = at(input, &format!("{before} {name}"), 0).start + before.len();
-    diag(
-        Code::S102,
-        end - "void".len()..end,
-        "void",
-        &format!("`{name}` can't have the type `void`: there would be nothing to put in it"),
-        &format!("Write the type of the value it holds, or remove `{name}`."),
-    )
+    diag(S102 { name }, end - "void".len()..end, "void")
 }
 
 /// `S103`: the name `at` has no type before it, or, for a function, no `return type`.
-fn no_type(input: &str, at: std::ops::Range<usize>, what: &str, example: &str) -> Diag {
+fn no_type(input: &str, at: std::ops::Range<usize>, what: impl Into<Arg>, example: &str) -> Diag {
     let name = &input[at.clone()];
     diag(
-        Code::S103,
+        S103 {
+            name,
+            what,
+            fix: NoteId::WriteItBeforeTheName.with([example]),
+        },
         at,
         name,
-        &format!("`{name}` has no {what}"),
-        &format!("Write it before the name, like `{example}`."),
     )
 }
 
 /// `S104`: `written` has its type after its name, and `right` is Laros's order.
 fn type_after(input: &str, written: &str, nth: usize, right: &str) -> Diag {
     diag(
-        Code::S104,
+        S104 {
+            found: written,
+            fix: NoteId::WriteType.with([right]),
+        },
         at(input, written, nth),
         written,
-        &format!("`{written}` is in TypeScript's order: in Laros the type comes first"),
-        &format!("Write `{right}`."),
     )
 }
 
 /// `S107`: `written` stands where a name goes and can't be one.
-fn no_name(input: &str, context: &str, written: &str, why: &str) -> Diag {
+fn no_name(input: &str, context: &str, written: &str, why: impl Into<Arg>) -> Diag {
     let end = at(input, context, 0).end;
     diag(
-        Code::S107,
+        S107 {
+            found: written,
+            why,
+        },
         end - written.len()..end,
         written,
-        &format!("`{written}` isn't a name: {why}"),
-        "Write a name that starts with a letter.",
     )
 }
 
@@ -139,13 +140,13 @@ fn a_parameter_a_field_or_a_function_with_no_type_is_one_error_at_its_name() {
         no_type(
             input,
             after(before, name),
-            "type",
+            NoteId::Type,
             &format!("string {name}"),
         )
     };
     let unreturned = |before: &str, name: &str| {
         let example = format!("function void {name}()");
-        no_type(input, after(before, name), "return type", &example)
+        no_type(input, after(before, name), NoteId::ReturnType, &example)
     };
     assert_parse(
         "names_with_no_type",
@@ -176,8 +177,8 @@ fn a_stores_value_with_no_type_is_one_error_at_its_name() {
         Entry::File,
         input,
         &[
-            no_type(input, at(input, "a", 0), "type", "mut number a"),
-            no_type(input, at(input, "b", 0), "type", "derived … b"),
+            no_type(input, at(input, "a", 0), NoteId::Type, "mut number a"),
+            no_type(input, at(input, "b", 0), NoteId::Type, "derived … b"),
         ],
     );
 }
@@ -275,22 +276,18 @@ fn a_return_type_that_breaks_off_ends_above_the_next_declaration() {
         let input = format!("function f(\n){unfinished}\n{below}");
         let refused = if unfinished == ": A &" {
             diag(
-                Code::S153,
+                S153 {
+                    found: "A &",
+                    why: NoteId::NoTypeOutOfAnother,
+                    fix: NoteId::DeclareRecordWithItsFields,
+                },
                 at(&input, unfinished, 0),
                 unfinished,
-                "`A &` isn't a type: Laros doesn't make one type out of another",
-                "Declare a record with the fields it has.",
             )
         } else {
             type_after(&input, unfinished, 0, "function … f")
         };
-        let no_body = diag(
-            Code::S100,
-            at(&input, "f", 1),
-            "f",
-            "`f` has no body",
-            "Write its body after its header, between `{` and `}`.",
-        );
+        let no_body = diag(S100 { name: "f" }, at(&input, "f", 1), "f");
         let checked = check(Entry::File, &input);
         assert_eq!(checked.diags, [no_body, refused], "{input:?}");
         let record = check(Entry::File, below).root().last_child();
@@ -314,34 +311,57 @@ fn more_than_one_question_mark_after_a_type_is_one_error_at_the_marks() {
         "string? ok = null\n",
         "((number) => void)? fine = null\n",
     );
-    let marks = |written: &str, right: &str| {
+    let marks = |message: Message, written: &str| {
         let range = at(input, written, 0);
         let marks = written.trim_start_matches(|c| c != '?');
-        diag(
-            Code::S105,
-            range.end - marks.len()..range.end,
-            marks,
-            &format!("`{written}` has a `?` too many: a type takes one"),
-            &format!("Write `{right}`."),
-        )
+        diag(message, range.end - marks.len()..range.end, marks)
     };
     assert_parse(
         "too_many_question_marks",
         Entry::File,
         input,
         &[
-            marks("string??", "string?"),
-            marks("number???", "number?"),
-            marks("List<string>??", "List<string>?"),
-            marks("User??", "User?"),
+            marks(
+                S105 {
+                    found: "string??",
+                    right: "string",
+                }
+                .into(),
+                "string??",
+            ),
+            marks(
+                S105 {
+                    found: "number???",
+                    right: "number",
+                }
+                .into(),
+                "number???",
+            ),
+            marks(
+                S105 {
+                    found: "List<string>??",
+                    right: "List<string>",
+                }
+                .into(),
+                "List<string>??",
+            ),
+            marks(
+                S105 {
+                    found: "User??",
+                    right: "User",
+                }
+                .into(),
+                "User??",
+            ),
             {
                 let inner = at(input, "<string??", 0);
                 diag(
-                    Code::S105,
+                    S105 {
+                        found: "string??",
+                        right: "string",
+                    },
                     inner.end - 2..inner.end,
                     "??",
-                    "`string??` has a `?` too many: a type takes one",
-                    "Write `string?`.",
                 )
             },
         ],
@@ -363,11 +383,12 @@ fn a_constant_with_an_uppercase_name_is_one_error_that_writes_it_in_lowercase() 
     );
     let uppercase = |name: &str, right: &str| {
         diag(
-            Code::S106,
+            S106 {
+                kind: NoteId::ConstantNames,
+                fix: NoteId::RenameTo.with([Arg::from(name), Arg::from(right)]),
+            },
             at(input, name, 0),
             name,
-            "constant names start with a lowercase letter",
-            &format!("Rename `{name}` to `{right}`."),
         )
     };
     assert_parse(
@@ -397,22 +418,20 @@ fn a_wildcard_or_a_number_where_a_name_goes_is_one_error() {
         "tag 5e(string a)\n",
         "record A1_b { string a1 }\n",
     );
-    let wildcard = "on its own it's the wildcard in patterns";
-    let digit = "a name can't start with a digit";
     assert_parse(
         "what_is_no_name_where_one_goes",
         Entry::File,
         input,
         &[
-            no_name(input, "function void _", "_", wildcard),
-            no_name(input, "number _", "_", wildcard),
-            no_name(input, "record R { string _", "_", wildcard),
-            no_name(input, "string 1a", "1a", digit),
-            no_name(input, "f(string _", "_", wildcard),
-            no_name(input, "string 2b", "2b", digit),
-            no_name(input, "record 3d", "3d", digit),
-            no_name(input, "component 4c", "4c", digit),
-            no_name(input, "tag 5e", "5e", digit),
+            no_name(input, "function void _", "_", NoteId::TheWildcard),
+            no_name(input, "number _", "_", NoteId::TheWildcard),
+            no_name(input, "record R { string _", "_", NoteId::TheWildcard),
+            no_name(input, "string 1a", "1a", NoteId::StartsWithADigit),
+            no_name(input, "f(string _", "_", NoteId::TheWildcard),
+            no_name(input, "string 2b", "2b", NoteId::StartsWithADigit),
+            no_name(input, "record 3d", "3d", NoteId::StartsWithADigit),
+            no_name(input, "component 4c", "4c", NoteId::StartsWithADigit),
+            no_name(input, "tag 5e", "5e", NoteId::StartsWithADigit),
         ],
     );
 }
@@ -426,28 +445,27 @@ fn a_parameter_taken_apart_in_braces_is_one_error_over_what_stands_for_it() {
         "component C({ title }) { <p>a</p> }\n",
         "component Ok(Props props) { <p>@{props.title}</p> }\n",
     );
-    let apart = |written: &str, fix: &str| {
+    let apart = |written: &str, fix: Arg| {
         diag(
-            Code::S108,
+            S108 {
+                found: written,
+                fix,
+            },
             at(input, written, 0),
             written,
-            &format!("`{written}` can't stand in for a parameter, which is a type and a name"),
-            fix,
         )
     };
-    let fields = "Write a type and a name, like `Point point`, and read its fields in the body, \
-                  like `point.x`.";
     assert_parse(
         "parameters_taken_apart",
         Entry::File,
         input,
         &[
-            apart("{ a, b }", fields),
-            apart("{ c }: Props", fields),
-            apart("{ d = 1 }", fields),
+            apart("{ a, b }", Arg::from(NoteId::ReadFieldsInTheBody)),
+            apart("{ c }: Props", Arg::from(NoteId::ReadFieldsInTheBody)),
+            apart("{ d = 1 }", Arg::from(NoteId::ReadFieldsInTheBody)),
             apart(
                 "{ title }",
-                "Write a parameter for each prop, like `component C(string title)`.",
+                NoteId::WriteAParameterForEach.with(["component C(string title)"]),
             ),
         ],
     );

@@ -2,20 +2,12 @@
 //! (Language specification → Declarations → Components, pages and layouts → The body, rule 2
 //! and its printed errors). A misplaced `head` names what holds it.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::{S027, S028, S029, S033, S036};
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn head_inside(input: &str, holder: &str) -> Diag {
-    diag(
-        Code::S033,
-        at(input, "head", 0),
-        "head",
-        &format!(
-            "head can only stand at the top of a page's or a layout's body, and this one is inside {holder}"
-        ),
-        "Move head { … } to the top of a page's or a layout's body.",
-    )
+    diag(S033 { r#where: holder }, at(input, "head", 0), "head")
 }
 
 macro_rules! misplaced_head {
@@ -112,20 +104,8 @@ fn head_below_markup_is_one_error_and_a_second_head_another() {
         Entry::File,
         input,
         &[
-            diag(
-                Code::S027,
-                at(input, "head", 0),
-                "head",
-                "head must come first in a page's or a layout's body, and here something stands above it",
-                "Move head { … } to the top of the body.",
-            ),
-            diag(
-                Code::S029,
-                at(input, "head", 1),
-                "head",
-                "a page or layout can have only one `head` block",
-                "Merge the entries into a single `head { ... }` block at the top of the body.",
-            ),
+            diag(S027 {}, at(input, "head", 0), "head"),
+            diag(S029 {}, at(input, "head", 1), "head"),
         ],
     );
 }
@@ -145,13 +125,7 @@ fn of_two_style_blocks_only_the_first_is_an_error() {
         "two_style_blocks",
         Entry::File,
         input,
-        &[diag(
-            Code::S028,
-            at(input, "style", 0),
-            "style",
-            "style must come last in a body, and here something stands below it",
-            "Move style { … } to the end of the body, and keep one style block per body.",
-        )],
+        &[diag(S028 {}, at(input, "style", 0), "style")],
     );
 }
 
@@ -166,16 +140,7 @@ macro_rules! style_inside {
                 stringify!($name),
                 Entry::File,
                 input,
-                &[diag(
-                    Code::S036,
-                    at(input, "style", 0),
-                    "style",
-                    &format!(
-                        "style can only stand at the end of a component's, a page's or a layout's body, and this one is inside {}",
-                        $holder
-                    ),
-                    "Move style { … } to the end of a component's, a page's or a layout's body.",
-                )],
+                &[diag(S036 { r#where: $holder }, at(input, "style", 0), "style")],
             );
         }
     )*};
@@ -246,27 +211,9 @@ fn in_a_layout_a_late_head_a_second_head_and_an_early_style_are_one_error_each()
         Entry::File,
         input,
         &[
-            diag(
-                Code::S028,
-                at(input, "style", 0),
-                "style",
-                "style must come last in a body, and here something stands below it",
-                "Move style { … } to the end of the body, and keep one style block per body.",
-            ),
-            diag(
-                Code::S027,
-                at(input, "head", 0),
-                "head",
-                "head must come first in a page's or a layout's body, and here something stands above it",
-                "Move head { … } to the top of the body.",
-            ),
-            diag(
-                Code::S029,
-                at(input, "head", 1),
-                "head",
-                "a page or layout can have only one `head` block",
-                "Merge the entries into a single `head { ... }` block at the top of the body.",
-            ),
+            diag(S028 {}, at(input, "style", 0), "style"),
+            diag(S027 {}, at(input, "head", 0), "head"),
+            diag(S029 {}, at(input, "head", 1), "head"),
         ],
     );
 }

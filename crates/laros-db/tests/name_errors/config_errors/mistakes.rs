@@ -18,27 +18,19 @@ config {
   contentPolicy { tiles: Allow { «image»: ["https://a.example"] } }
   target: Node(«instance»: 2)
 }
-! G001 `config` has no setting `publicURL`
-! Did you mean `publicUrl`? [writes publicUrl]
-! G001 `config` has no setting `servrFiles`
-! Did you mean `serverFiles`? [writes serverFiles]
-! G001 `navigation` has no setting `keptPage`
-! Did you mean `keptPages`? [writes keptPages]
-! G001 `runtimeText` has no setting `notfound`
-! Did you mean `notFound`? [writes notFound]
-! G001 `Destination` has no setting `timeOut`
-! Did you mean `timeout`? [writes timeout]
-! G001 `Allow` has no setting `image`
-! Did you mean `images`? [writes images]
-! G001 `Node` has no setting `instance`
-! Did you mean `instances`? [writes instances]
+! G001.near  block: config, name: publicURL, near: publicUrl [writes publicUrl]
+! G001.near  block: config, name: servrFiles, near: serverFiles [writes serverFiles]
+! G001.near  block: navigation, name: keptPage, near: keptPages [writes keptPages]
+! G001.near  block: runtimeText, name: notfound, near: notFound [writes notFound]
+! G001.near  block: Destination, name: timeOut, near: timeout [writes timeout]
+! G001.near  block: Allow, name: image, near: images [writes images]
+! G001.near  block: Node, name: instance, near: instances [writes instances]
 
 == a name that is required
 config {
   target: Vercel(«plna»: Pro)
 }
-! G001 `Vercel` has no setting `plna`
-! Did you mean `plan`? [writes plan]
+! G001.near  block: Vercel, name: plna, near: plan [writes plan]
 "##,
     );
 }
@@ -69,29 +61,20 @@ config {
   cookies { «foo» { bar: 1 }; «domain»: "todos.example" }
   locales { «routing»: "prefix" }
 }
-! G001 `db` has no setting `foo`
-! Its settings are `packages` and `databases`.
-! G001 `db` has no setting `if`
-! Its settings are `packages` and `databases`.
-! G001 `auth` has no setting `foo`
-! Its one setting is `login`.
-! G001 `Node` has no setting `foo`
-! Its settings are `instances`, `proxies` and `port`.
-! G001 `Memory` has no setting `foo`
-! Its one setting is `limit`.
-! G001 `cookies` has no setting `foo`
-! Its one setting is `passphrases`.
-! G001 `cookies` has no setting `domain`
-! Its one setting is `passphrases`.
-! G001 `locales` has no setting `routing`
-! Its one setting is `default`.
+! G001.none-like-it  block: db, name: foo, names: `packages` and `databases`
+! G001.none-like-it  block: db, name: if, names: `packages` and `databases`
+! G001.only-one  block: auth, name: foo, only: login
+! G001.none-like-it  block: Node, name: foo, names: `instances`, `proxies` and `port`
+! G001.only-one  block: Memory, name: foo, only: limit
+! G001.only-one  block: cookies, name: foo, only: passphrases
+! G001.only-one  block: cookies, name: domain, only: passphrases
+! G001.only-one  block: locales, name: routing, only: default
 
 == `navigation`, whose later setting isn't offered
 config {
   navigation { «foo»: 1 }
 }
-! G001 `navigation` has no setting `foo`
-! Its one setting is `keptPages`.
+! G001.only-one  block: navigation, name: foo, only: keptPages
 "##,
     );
 }
@@ -114,19 +97,15 @@ config {
   "serverFiles": «"drizzle"»
   navigation { «"keptPage"»: 5 }
 }
-! G001 `config` has no setting `siteUrl`
-! In Laros it's `publicUrl`, like `publicUrl: "https://todos.example"`.
-! G003 `serverFiles` takes a list of paths in the project, each in quotes
-! Write it like `serverFiles: ["drizzle"]`.
-! G001 `navigation` has no setting `keptPage`
-! Did you mean `keptPages`? [writes keptPages]
+! G001.other-tools-name  block: config, example: publicUrl: "https://todos.example", name: siteUrl, ours: publicUrl
+! G003  example: serverFiles: ["drizzle"], name: serverFiles, takes: a list of paths in the project, each in quotes
+! G001.near  block: navigation, name: keptPage, near: keptPages [writes keptPages]
 
 == `env`, which is no setting but a word of the block
 config {
   «"env"» { string databaseUrl }
 }
-! G003 `env` takes a block, with no quotes around its name
-! Write it like `env { string databaseUrl }`.
+! G003  example: env { string databaseUrl }, name: env, takes: a block, with no quotes around its name
 "##,
     );
 }
@@ -158,12 +137,9 @@ config {
     export «=» tracing
   }
 }
-! G002 `export` belongs in `observability`
-! Write it like `observability { export: tracing }`.
-! G002 `notFound` belongs in `runtimeText`
-! Write it like `runtimeText { notFound: "No such page." }`.
-! S173 a setting takes `:`, not `=`
-! Write `:`. [writes :]
+! G002  example: observability { export: tracing }, home: `observability`, name: export
+! G002  example: runtimeText { notFound: "No such page." }, home: `runtimeText`, name: notFound
+! S173.setting  fix: Write `:`. [writes :]
 "##,
     );
 }
@@ -178,12 +154,9 @@ config {
   «metadataBase»: "https://todos.example"
   «i18n»: { "defaultLocale": "hi" }
 }
-! G001 `config` has no setting `siteUrl`
-! In Laros it's `publicUrl`, like `publicUrl: "https://todos.example"`.
-! G001 `config` has no setting `metadataBase`
-! In Laros it's `publicUrl`, like `publicUrl: "https://todos.example"`.
-! G001 `config` has no setting `i18n`
-! In Laros it's `locales`, like `locales { default: "en" }`.
+! G001.other-tools-name  block: config, example: publicUrl: "https://todos.example", name: siteUrl, ours: publicUrl
+! G001.other-tools-name  block: config, example: publicUrl: "https://todos.example", name: metadataBase, ours: publicUrl
+! G001.other-tools-name  block: config, example: locales { default: "en" }, name: i18n, ours: locales
 
 == in a block of it
 import appIcon from "./app-icon.png"
@@ -194,14 +167,10 @@ config {
   destinations { tracing: Destination { url: "https://otlp.example" } }
   observability { «exporter»: tracing }
 }
-! G001 `locales` has no setting `defaultLocale`
-! In Laros it's `default`, like `locales { default: "hi" }`.
-! G001 `app` has no setting `theme_color`
-! In Laros it's `themeColor`, like `app { name: "Asha's Shop", icon: appIcon, themeColor: "#1a1a1a" }`.
-! G001 `Allow` has no setting `connectSrc`
-! In Laros it's `connections`, like `contentPolicy { stripe: Allow { connections: ["https://api.stripe.com"] } }`.
-! G001 `observability` has no setting `exporter`
-! In Laros it's `export`, like `observability { export: tracing }`.
+! G001.other-tools-name  block: locales, example: locales { default: "hi" }, name: defaultLocale, ours: default
+! G001.other-tools-name  block: app, example: app { name: "Asha's Shop", icon: appIcon, themeColor: "#1a1a1a" }, name: theme_color, ours: themeColor
+! G001.other-tools-name  block: Allow, example: contentPolicy { stripe: Allow { connections: ["https://api.stripe.com"] } }, name: connectSrc, ours: connections
+! G001.other-tools-name  block: observability, example: observability { export: tracing }, name: exporter, ours: export
 "##,
     );
 }
@@ -218,16 +187,11 @@ config {
   «logLevel»: Warn
   «default»: "hi"
 }
-! G002 `keptPages` belongs in `navigation`
-! Write it like `navigation { keptPages: 5 }`.
-! G002 `login` belongs in `auth`
-! Write it like `auth { login: "/login" }`.
-! G002 `plugins` belongs in `vite`
-! Write it like `vite { plugins: [tailwindcss()] }`.
-! G002 `logLevel` belongs in `observability`
-! Write it like `observability { logLevel: Warn }`.
-! G002 `default` belongs in `locales`
-! Write it like `locales { default: "hi" }`.
+! G002  example: navigation { keptPages: 5 }, home: `navigation`, name: keptPages
+! G002  example: auth { login: "/login" }, home: `auth`, name: login
+! G002  example: vite { plugins: [tailwindcss()] }, home: `vite`, name: plugins
+! G002  example: observability { logLevel: Warn }, home: `observability`, name: logLevel
+! G002  example: locales { default: "hi" }, home: `locales`, name: default
 
 == settings of a call, and of more than one place
 config {
@@ -235,12 +199,9 @@ config {
   «plan»: Pro
   «packages»: ["drizzle-orm"]
 }
-! G002 `port` belongs in `Node`
-! Write it like `target: Node(port: 3000)`.
-! G002 `plan` belongs in `Vercel`
-! Write it like `target: Vercel(plan: Hobby)`.
-! G002 `packages` belongs in `db`, `Destination` or `Allow`
-! Write it like `db { packages: ["drizzle-orm"] }`.
+! G002  example: target: Node(port: 3000), home: `Node`, name: port
+! G002  example: target: Vercel(plan: Hobby), home: `Vercel`, name: plan
+! G002  example: db { packages: ["drizzle-orm"] }, home: `db`, `Destination` or `Allow`, name: packages
 
 == settings in a block, a call and a record that aren't theirs
 config {
@@ -249,14 +210,10 @@ config {
   target: Vercel(plan: Pro, «port»: 3000)
   destinations { a: Destination { url: "https://a.example", «images»: ["https://a.example"] } }
 }
-! G002 `publicUrl` belongs in `config`
-! Write it like `publicUrl: "https://todos.example"`.
-! G002 `env` belongs in `config`
-! Write it like `env { string databaseUrl }`.
-! G002 `port` belongs in `Node`
-! Write it like `target: Node(port: 3000)`.
-! G002 `images` belongs in `Allow`
-! Write it like `contentPolicy { tiles: Allow { images: ["https://tile.openstreetmap.org"] } }`.
+! G002  example: publicUrl: "https://todos.example", home: `config`, name: publicUrl
+! G002  example: env { string databaseUrl }, home: `config`, name: env
+! G002  example: target: Node(port: 3000), home: `Node`, name: port
+! G002  example: contentPolicy { tiles: Allow { images: ["https://tile.openstreetmap.org"] } }, home: `Allow`, name: images
 "##,
     );
 }
@@ -298,16 +255,11 @@ config {
   publicUrl: «address»
   vite { plugins: [«tailwindcs»()] }
 }
-! G001 `config` has no setting `siteUrl`
-! In Laros it's `publicUrl`, like `publicUrl: "https://todos.example"`.
-! G002 `port` belongs in `Node`
-! Write it like `target: Node(port: 3000)`.
-! G004 `versioning` ships later
-! Leave it out for now.
-! G003 `publicUrl` takes an `https://` address with no path
-! Write it like `publicUrl: "https://todos.example"`.
-! F007 `tailwindcs` isn't declared
-! Check the spelling, or declare or import it. Did you mean `tailwindcss`?
+! G001.other-tools-name  block: config, example: publicUrl: "https://todos.example", name: siteUrl, ours: publicUrl
+! G002  example: target: Node(port: 3000), home: `Node`, name: port
+! G004.setting  name: versioning
+! G003  example: publicUrl: "https://todos.example", name: publicUrl, takes: an `https://` address with no path
+! F007.near  name: tailwindcs, near: tailwindcss
 "##,
     );
 }
@@ -335,22 +287,14 @@ config {
     }
   }
 }
-! G004 `versioning` ships later
-! Leave it out for now.
-! G004 `fonts` ships later
-! Leave it out for now.
-! G004 `production` ships later
-! Leave it out for now.
-! G004 `development` ships later
-! Leave it out for now.
-! G004 `viewTransitions` ships later
-! Leave it out for now.
-! G004 `supported` ships later
-! Leave it out for now.
-! G004 `missing` ships later
-! Leave it out for now.
-! G004 `breaker` ships later
-! Leave it out for now.
+! G004.setting  name: versioning
+! G004.setting  name: fonts
+! G004.setting  name: production
+! G004.setting  name: development
+! G004.setting  name: viewTransitions
+! G004.setting  name: supported
+! G004.setting  name: missing
+! G004.setting  name: breaker
 "##,
     );
 }
@@ -359,22 +303,16 @@ config {
 /// own, like Cloudflare, it says that host waits for its target" (API reference → 18.1 Targets).
 #[test]
 fn a_later_host_is_told_what_to_use_until_then() {
-    let case = |target: &str, name: &str, fix: &str| {
-        format!(
-            "== {target}\nconfig {{\n  target: {target}\n}}\n! G004 `{name}` ships later\n! {fix}\n\n"
-        )
+    let case = |target: &str, name: &str, message: &str| {
+        format!("== {target}\nconfig {{\n  target: {target}\n}}\n! {message}  name: {name}\n\n")
     };
-    let custom = "Use `Custom(…)` for now, on a host that runs Node 26 or later.";
+    let on_node = "G004.target-on-node";
     let mut cases = String::new();
-    cases += &case("«Netlify»", "Netlify", custom);
-    cases += &case("«AWS»", "AWS", custom);
-    cases += &case("«Netlify»(edge: true)", "Netlify", custom);
+    cases += &case("«Netlify»", "Netlify", on_node);
+    cases += &case("«AWS»", "AWS", on_node);
+    cases += &case("«Netlify»(edge: true)", "Netlify", on_node);
     for name in ["Cloudflare", "Bun", "Deno"] {
-        let waits = format!(
-            "Choose another target for now. `Custom(…)` needs Node 26, and `{name}` has a runtime of \
-             its own."
-        );
-        cases += &case(&format!("«{name}»"), name, &waits);
+        cases += &case(&format!("«{name}»"), name, "G004.target-of-its-own");
     }
     assert_files(&cases);
 }
@@ -391,28 +329,22 @@ config {
   destinations { rates: «Destination» { timeout: 5s } }
   env { public string pushKey }
 }
-! G007 `app` needs `name` and `icon`
-! Write it like `app { name: "Asha's Shop", icon: appIcon }`.
-! G007 `push` needs `contact` and `privateKey`
-! Write it like `push { contact: "mailto:ops@shop.example", publicKey: env.pushPublicKey, privateKey: env.pushPrivateKey }`.
-! G007 `Destination` needs `url`
-! Write it like `destinations { stripe: Destination { url: "https://api.stripe.com" } }`.
+! G007  example: app { name: "Asha's Shop", icon: appIcon }, missing: `name` and `icon`, name: app
+! G007  example: push { contact: "mailto:ops@shop.example", publicKey: env.pushPublicKey, privateKey: env.pushPrivateKey }, missing: `contact` and `privateKey`, name: push
+! G007  example: destinations { stripe: Destination { url: "https://api.stripe.com" } }, missing: `url`, name: Destination
 
 == a target with no plan
 config {
   target: «Vercel»
 }
-! G007 `Vercel` needs `plan`
-! Write it like `target: Vercel(plan: Hobby)`.
+! G007  example: target: Vercel(plan: Hobby), missing: `plan`, name: Vercel
 
 == a target of your own
 config {
   target: «Custom»(preset: "bun", instances: 1, proxies: 1, cdn: «Cdn», stream: true)
 }
-! G007 `Custom` needs `timeLimit`, `requestBody`, `nodeApis` and `scheduledJobs`
-! Write it like `target: Custom(preset: "./my-host", instances: Many, cdn: Cdn(purgeByTag: true), stream: true, timeLimit: 60s, requestBody: 10MB, nodeApis: true, scheduledJobs: false)`.
-! G007 `Cdn` needs `purgeByTag`
-! Write it like `target: Custom(preset: "./my-host", instances: Many, cdn: Cdn(purgeByTag: true), stream: true, timeLimit: 60s, requestBody: 10MB, nodeApis: true, scheduledJobs: false)`.
+! G007  example: target: Custom(preset: "./my-host", instances: Many, cdn: Cdn(purgeByTag: true), stream: true, timeLimit: 60s, requestBody: 10MB, nodeApis: true, scheduledJobs: false), missing: `timeLimit`, `requestBody`, `nodeApis` and `scheduledJobs`, name: Custom
+! G007  example: target: Custom(preset: "./my-host", instances: Many, cdn: Cdn(purgeByTag: true), stream: true, timeLimit: 60s, requestBody: 10MB, nodeApis: true, scheduledJobs: false), missing: `purgeByTag`, name: Cdn
 
 == stores and credentials
 config {
@@ -425,16 +357,11 @@ config {
   }
   env { @masked string key }
 }
-! G007 `Redis` needs `url`
-! Write it like `storage: Redis(env.cacheRedisUrl)`.
-! G007 `Redis` needs `url`
-! Write it like `storage: Redis(env.cacheRedisUrl)`.
-! G007 `Bearer` needs `value`
-! Write it like `destinations { rates: Destination { url: "https://api.rates.example", credentials: Bearer(env.ratesKey) } }`.
-! G007 `Header` needs `name`
-! Write it like `destinations { rates: Destination { url: "https://api.rates.example", credentials: Header(name: "X-Api-Key", value: env.ratesKey) } }`.
-! G007 `Basic` needs `password`
-! Write it like `destinations { rates: Destination { url: "https://api.rates.example", credentials: Basic(user: env.ratesUser, password: env.ratesPassword) } }`.
+! G007  example: storage: Redis(env.cacheRedisUrl), missing: `url`, name: Redis
+! G007  example: storage: Redis(env.cacheRedisUrl), missing: `url`, name: Redis
+! G007  example: destinations { rates: Destination { url: "https://api.rates.example", credentials: Bearer(env.ratesKey) } }, missing: `value`, name: Bearer
+! G007  example: destinations { rates: Destination { url: "https://api.rates.example", credentials: Header(name: "X-Api-Key", value: env.ratesKey) } }, missing: `name`, name: Header
+! G007  example: destinations { rates: Destination { url: "https://api.rates.example", credentials: Basic(user: env.ratesUser, password: env.ratesPassword) } }, missing: `password`, name: Basic
 
 == what needs nothing
 config {
@@ -459,17 +386,14 @@ config {
   target: Node(«3000»)
   storage: Memory(«64MB»)
 }
-! G003 `Node` takes its settings by name
-! Write it like `target: Node(instances: 3)`.
-! G003 `Memory` takes its settings by name
-! Write it like `storage: Memory(limit: 128MB)`.
+! G003  example: target: Node(instances: 3), name: Node, takes: its settings by name
+! G003  example: storage: Memory(limit: 128MB), name: Memory, takes: its settings by name
 
 == a plan, which isn't missing too
 config {
   target: Vercel(«Pro»)
 }
-! G003 `Vercel` takes its settings by name
-! Write it like `target: Vercel(plan: Hobby)`.
+! G003  example: target: Vercel(plan: Hobby), name: Vercel, takes: its settings by name
 "##,
     );
 }
@@ -483,10 +407,8 @@ config {
   navigation: «{ keptPages: 3 }»
   redirects: «{ "/old": "/new" }»
 }
-! G003 `navigation` takes a block, with no `:`
-! Write it like `navigation { keptPages: 5 }`. [writes  over 21..22]
-! G003 `redirects` takes a block, with no `:`
-! Write it like `redirects { "/old-blog/[slug]": "/blog/[slug]" }`. [writes  over 51..52]
+! G003  example: navigation { keptPages: 5 }, name: navigation, takes: a block, with no `:` [writes  over 21..22]
+! G003  example: redirects { "/old-blog/[slug]": "/blog/[slug]" }, name: redirects, takes: a block, with no `:` [writes  over 51..52]
 
 == the one value of a block for the block
 config {
@@ -495,14 +417,10 @@ config {
   locales: «["en", "hi"]»
   db: «["drizzle-orm"]»
 }
-! G003 `offline` takes a block, with no `:`
-! Write it like `offline { enabled: true, fallback: "/offline" }`.
-! G003 `auth` takes a block, with no `:`
-! Write it like `auth { login: "/login" }`.
-! G003 `locales` takes a block, with no `:`
-! Write it like `locales { default: "en" }`.
-! G003 `db` takes a block, with no `:`
-! Write it like `db { packages: ["drizzle-orm"] }`.
+! G003  example: offline { enabled: true, fallback: "/offline" }, name: offline, takes: a block, with no `:`
+! G003  example: auth { login: "/login" }, name: auth, takes: a block, with no `:`
+! G003  example: locales { default: "en" }, name: locales, takes: a block, with no `:`
+! G003  example: db { packages: ["drizzle-orm"] }, name: db, takes: a block, with no `:`
 
 == a block for a value
 config {
@@ -510,22 +428,17 @@ config {
   «serverFiles» { drizzle: true }
   navigation { «keptPages» { max: 5 } }
 }
-! G003 `publicUrl` takes an `https://` address with no path
-! Write it like `publicUrl: "https://todos.example"`.
-! G003 `serverFiles` takes a list of paths in the project, each in quotes
-! Write it like `serverFiles: ["drizzle"]`.
-! G003 `keptPages` takes a whole number from 0 to 10
-! Write it like `navigation { keptPages: 5 }`.
+! G003  example: publicUrl: "https://todos.example", name: publicUrl, takes: an `https://` address with no path
+! G003  example: serverFiles: ["drizzle"], name: serverFiles, takes: a list of paths in the project, each in quotes
+! G003  example: navigation { keptPages: 5 }, name: keptPages, takes: a whole number from 0 to 10
 
 == a block for a record, and a field where its name goes
 config {
   destinations { «stripe» { url: "https://api.stripe.com" } }
   contentPolicy { images: «["https://a.example"]» }
 }
-! G003 `stripe` takes a `Destination { … }`
-! Write it like `destinations { stripe: Destination { url: "https://api.stripe.com" } }`.
-! G003 `images` takes an `Allow { … }`
-! Write it like `contentPolicy { tiles: Allow { images: ["https://tile.openstreetmap.org"] } }`.
+! G003  example: destinations { stripe: Destination { url: "https://api.stripe.com" } }, name: stripe, takes: a `Destination { … }`
+! G003  example: contentPolicy { tiles: Allow { images: ["https://tile.openstreetmap.org"] } }, name: images, takes: an `Allow { … }`
 "##,
     );
 }
@@ -540,19 +453,15 @@ config {
   auth { login «=» "/login" }
   target: Node(port «=» 3000)
 }
-! S173 a setting takes `:`, not `=`
-! Write `:`. [writes :]
-! S173 a setting takes `:`, not `=`
-! Write `:`. [writes :]
-! S173 a named argument takes `:`, not `=`
-! Write port: 3000.
+! S173.setting  fix: Write `:`. [writes :]
+! S173.setting  fix: Write `:`. [writes :]
+! S173.argument  fix: Write port: 3000.
 
 == before a block
 config {
   navigation «=» { keptPages: 3 }
 }
-! S173 a setting takes `:`, not `=`
-! Write a block's `{` right after its name, and `:` before any other value.
+! S173.setting  fix: Write a block's `{` right after its name, and `:` before any other value.
 
 == before the default of a variable, where it's right
 config {

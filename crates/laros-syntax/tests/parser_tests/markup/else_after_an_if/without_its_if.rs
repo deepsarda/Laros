@@ -3,7 +3,7 @@
 //! specification → Markup → Modes → Back to code with @, rule 2). Parentheses with a block behind them
 //! are a condition, and the block is its own.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S025};
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
@@ -18,13 +18,16 @@ fn no_if(start: usize, word: &str, written: &str, condition: &str, more: &str) -
         "\\@else"
     };
     diag(
-        Code::S025,
+        S025 {
+            found: format!("{word} ({written})"),
+            word: format!("an {word} if"),
+            missing: NoteId::ItsIf,
+            fix: format!("Write `else if ({condition}) {{ … }}`.{more}"),
+            text: word,
+            escaped: shown,
+        },
         start..start + word.len(),
         word,
-        &format!("`{word} ({written})` looks like an {word} if without its `if`"),
-        &format!(
-            "Write `else if ({condition}) {{ … }}`.{more} To show the text \"{word}\", write `{shown}`."
-        ),
     )
 }
 

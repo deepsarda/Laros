@@ -3,7 +3,10 @@
 use std::collections::BTreeMap;
 
 use laros_base::Name;
-use laros_diagnostics::{Arg, Code};
+use laros_diagnostics::{
+    Arg,
+    messages::{F039, F048},
+};
 
 use crate::body::{
     AttrPart, AttrPrefix, AttrValue, Body, CallArg, ElementId, Expr, ExprId, InnerBodyId,
@@ -149,7 +152,7 @@ impl ResolveCtx<'_> {
             }
             Expr::SelfValue => {
                 if !self.in_impl() {
-                    self.report(Code::F039, ResolveAnchor::Expr(expr_id), Vec::new());
+                    self.report(F039 {}, ResolveAnchor::Expr(expr_id));
                 }
             }
             Expr::Missing
@@ -203,7 +206,13 @@ impl ResolveCtx<'_> {
             let at = |name| ResolveAnchor::ExprName { expr: record, name };
             if let Some(&first) = first.get(name) {
                 let place = Arg::At(self.anchor(at(first)));
-                self.report(Code::F048, at(n), vec![Arg::Name(name.clone()), place]);
+                self.report(
+                    F048 {
+                        name: name.clone(),
+                        line: place,
+                    },
+                    at(n),
+                );
             } else if !name.is_missing() {
                 first.insert(name, n);
             }

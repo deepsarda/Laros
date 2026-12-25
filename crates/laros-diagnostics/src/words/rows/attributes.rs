@@ -8,7 +8,7 @@ use crate::words::WordRow;
 
 use super::{LACKS, UNSAFE};
 
-const EVENT: &str = "In Laros, an event starts with `on:`, so there's no `{0}`";
+const EVENT: &str = "In Laros, an event starts with `on:`, so there's no `«word»`";
 const NO_COLON: &str = "You don't need the `:` in front of an attribute";
 const ON: &str = "Write `on:` and the event's name in lowercase, for example: `on:click=@{save}`. An event of your own component keeps its name, for example: `on:itemAdded=@{add}`.";
 
@@ -71,7 +71,7 @@ pub(super) const ROWS: &[WordRow] = &[
         "To set a style from your code, write `style:` and its name, for example: `style:color=@{\"red\"}`. Write one of these for each style.",
         "If the styles never change, write them as text, for example: `style=\"color: red\"`.",
     ]),
-    attribute(&["bind:value", "v-model"], "Laros calls this `field`, not `{0}`", Forms, &[
+    attribute(&["bind:value", "v-model"], "Laros calls this `field`, not `«word»`", Forms, &[
         "Write `field`, for example: `field=@{name}`. It shows the value, and changes it when someone types.",
     ]),
     attribute(&["v-if"], LACKS, Conditions, &[

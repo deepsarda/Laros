@@ -1,7 +1,7 @@
 //! What stands in Laros for a `type` of TypeScript's or Go's, by its value: `type Id = string`,
 //! `type User = { … }`, `type Color = "red" | "green"` (Language specification → Declarations).
 
-use laros_diagnostics::{Code, MessageLine, NoteId};
+use laros_diagnostics::{MessageLine, NoteId};
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
@@ -98,7 +98,7 @@ pub(super) fn type_instead(p: &mut Parser<'_>, written: &WrittenType) -> (NoteId
         return a_record;
     }
     if let Some(ty) = &whole
-        && let Some(tuple) = ty.declares.as_ref().filter(|ty| ty.code == Code::S172)
+        && let Some(tuple) = ty.declares.as_ref().filter(|ty| ty.is_record)
     {
         return (NoteId::ARecord, tuple.named(&head));
     }
@@ -133,7 +133,7 @@ pub(super) fn type_instead(p: &mut Parser<'_>, written: &WrittenType) -> (NoteId
 /// has to be declared too: `record Value { … }, and newtype Rows(List<Value>)`.
 fn newtype_with_another(name: &str, ty: &LarosType) -> Option<(NoteId, String)> {
     let declared = ty.declares.as_ref().filter(|_| !ty.is_one_to_declare())?;
-    let instead = if declared.code == Code::S172 {
+    let instead = if declared.is_record {
         NoteId::ARecord
     } else {
         NoteId::AUnion

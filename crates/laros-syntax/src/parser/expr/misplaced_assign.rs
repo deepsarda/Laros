@@ -8,7 +8,10 @@
 //! name alone it [declares that name](parse_declared).
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{
+    Arg, Message, NoteId,
+    messages::{S149, S173},
+};
 
 use crate::SyntaxKind;
 use crate::name_case::right_name;
@@ -179,7 +182,13 @@ fn refuse_operator(
     } else {
         note(NoteId::CompareOrAssign)
     };
-    p.error_at(Code::S149, at, [p.quote(at), advice]);
+    p.error_at(
+        S149 {
+            word: p.quote(at),
+            fix: advice,
+        },
+        at,
+    );
 }
 
 /// Whether a name with a `:=` after it stands at the cursor, where a value is wanted: in Go and
@@ -374,49 +383,46 @@ fn report(
     if let Some(name) = &renamed {
         left = Arg::Text(name.as_str().into());
     }
-    let (text, fix) = match meant {
-        Meant::Comparison => (
-            NoteId::AssignmentComparesNothing,
-            Arg::Note(NoteId::WriteAComparison, [left, right].into()),
-        ),
+    let message: Message = match meant {
+        Meant::Comparison => {
+            let fix = NoteId::WriteAComparison.with([left, right]);
+            S173::Test { fix }.into()
+        }
         Meant::Colon { named, .. } => {
-            let text = match named {
-                Named::Argument => NoteId::ArgumentTakesAColon,
-                Named::Field | Named::FieldOfNew | Named::FieldInBraces => NoteId::FieldTakesAColon,
-                Named::MapEntry => NoteId::MapEntryTakesAColon,
-            };
-            (text, Arg::Note(NoteId::WriteAColon, [left, right].into()))
+            let fix = NoteId::WriteAColon.with([left, right]);
+            match named {
+                Named::Argument => S173::Argument { fix }.into(),
+                Named::Field | Named::FieldOfNew | Named::FieldInBraces => {
+                    S173::Field { fix }.into()
+                }
+                Named::MapEntry => S173::Key { fix }.into(),
+            }
         }
         Meant::Assignment(written) => {
-            let written = Arg::Text(written.into());
-            (
-                NoteId::AssignmentHasNoValue,
-                Arg::Note(NoteId::AssignAbove, [left, written, right].into()),
-            )
+            let fix = NoteId::AssignAbove.with([left, written.into(), right]);
+            S173::InsideAValue { fix }.into()
         }
         Meant::Value(operation) => {
             let left = part_in(p, sides.0);
-            let value = Arg::Text(worked_out(p, operation, &left, Some(sides.1)).code.into());
-            let fix = Arg::Note(NoteId::WriteTheCode, [value].into());
-            (NoteId::AssignmentHasNoValue, fix)
+            let value = worked_out(p, operation, &left, Some(sides.1)).code;
+            let fix = NoteId::WriteTheCode.with([value]);
+            S173::InsideAValue { fix }.into()
         }
         Meant::Declaration { ty, is_exact } => {
-            let ty = Arg::Text(ty.into());
             let fix = if is_exact {
-                Arg::Note(NoteId::DeclareAbove, [ty, left, right].into())
+                NoteId::DeclareAbove.with([ty.into(), left, right])
             } else {
-                Arg::Note(NoteId::DeclareAboveWithType, [ty, left].into())
+                NoteId::DeclareAboveWithType.with([ty.into(), left])
             };
-            (NoteId::AssignmentHasNoValue, fix)
+            S173::InsideAValue { fix }.into()
         }
     };
-    let args = [note(text), fix];
     if let Meant::Colon { is_sure: true, .. } = meant {
         let name = renamed.map(|name| (sides.0, name));
         let colon = (op, ":".to_owned());
-        p.error_with_changes(Code::S173, op, args, name.into_iter().chain([colon]));
+        p.error_with_changes(message, op, name.into_iter().chain([colon]));
     } else {
-        p.error_at(Code::S173, op, args);
+        p.error_at(message, op);
     }
 }
 
@@ -427,16 +433,15 @@ pub(super) fn report_indexed_entry(p: &mut Parser<'_>, entry: &IndexedEntry) {
         return;
     };
     let sides = [entry.key.at, value].map(|side| quote_code(p, side));
-    let args = [
-        note(NoteId::MapEntryTakesAColon),
-        Arg::Note(NoteId::WriteAColon, sides.into()),
-    ];
+    let message = S173::Key {
+        fix: NoteId::WriteAColon.with(sides),
+    };
     let [open, close] = entry.brackets;
     if is_constant(entry.key.node.kind(p)) || is_beside_a_comma(p, open) {
         let changes = [(open, ""), (close, ""), (entry.sign, ":")];
         let changes = changes.map(|(at, text)| (at, text.to_owned()));
-        p.error_with_changes(Code::S173, entry.sign, args, changes);
+        p.error_with_changes(message, entry.sign, changes);
     } else {
-        p.error_at(Code::S173, entry.sign, args);
+        p.error_at(message, entry.sign);
     }
 }

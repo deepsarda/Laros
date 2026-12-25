@@ -2,7 +2,7 @@
 //! (Language specification → Markup → Modes → Where a tag can start, rule 3; Compiler → 10. The
 //! front end → The parser → Where the grammar alone can't choose).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::{S073, S113};
 use laros_syntax::SyntaxKind;
 
 use crate::{Entry, assert_parse, at, diag};
@@ -25,11 +25,12 @@ fn type_arguments_at_a_statement_start_are_a_calls_and_an_error_in_a_record_lite
     );
     let in_a_record = |start: usize| {
         diag(
-            Code::S113,
+            S113 {
+                types: "<number>",
+                name: "Box",
+            },
             start..start + "<number>".len(),
             "<number>",
-            "a record is built by its name alone, so `<number>` can't stand between `Box` and its fields",
-            "Declare the value with its type instead, like `Box<number> value = Box { … }`.",
         )
     };
     let record = |nth| at(input, "<number> { value", nth).start;
@@ -49,11 +50,12 @@ fn a_comparison_at_a_statement_start_is_one_error_at_what_isnt_a_type() {
         Entry::File,
         input,
         &[diag(
-            Code::S073,
+            S073 {
+                found: "task.priority",
+                name: "High",
+            },
             at(input, "task.priority", 0),
             "task.priority",
-            "`task.priority` isn't a type: at the start of a statement, `High <` opens type arguments, never a comparison",
-            "Write the comparison where its value is used: after `=`, in a condition, or as an argument.",
         )],
     );
 }
@@ -85,11 +87,12 @@ fn a_tag_right_after_a_word_with_a_capital_is_one_error_at_its_name() {
         Entry::File,
         input,
         &[diag(
-            Code::S073,
+            S073 {
+                found: "b",
+                name: "Hello",
+            },
             at(input, "b>", 0).start..at(input, "b>", 0).end - 1,
             "b",
-            "`b` isn't a type: at the start of a statement, `Hello <` opens type arguments, never a comparison",
-            "Write the comparison where its value is used: after `=`, in a condition, or as an argument.",
         )],
     );
     assert_eq!(checked.count(SyntaxKind::ELEMENT), 1);

@@ -4,7 +4,10 @@
 //! error at `n`" (Compiler → 10. The front end → The parser → Where the grammar alone can't
 //! choose), which says how to write the whole.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S022, S065, S103, S104, S106, S145},
+};
 use laros_syntax::SyntaxKind;
 
 use super::missing;
@@ -15,21 +18,25 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 fn no_arrow(input: &str, params: &str, first: &str, body: &str) -> Diag {
     let start = at(input, &format!("{params} {first}"), 0).start + params.len() + 1;
     diag(
-        Code::S145,
+        S145 {
+            found: first,
+            parameters: params,
+            body,
+        },
         start..start + first.len(),
         first,
-        &format!("a lambda's parameters are followed by `=>`, and here `{first}` follows them"),
-        &format!("Write {params} => {body}."),
     )
 }
 
 fn no_type(input: &str, name: &str, nth: usize, example: &str) -> Diag {
     diag(
-        Code::S103,
+        S103 {
+            name,
+            what: NoteId::Type,
+            fix: NoteId::WriteItBeforeTheName.with([example]),
+        },
         at(input, name, nth),
         name,
-        &format!("`{name}` has no type"),
-        &format!("Write it before the name, like `{example}`."),
     )
 }
 
@@ -73,11 +80,13 @@ fn a_body_right_after_empty_parentheses_is_the_same_error() {
     let nth = |nth: usize, first: &str, body: &str| {
         let start = at(input, "()", nth).start + 3;
         diag(
-            Code::S145,
+            S145 {
+                found: first,
+                parameters: "()",
+                body,
+            },
             start..start + first.len(),
             first,
-            &format!("a lambda's parameters are followed by `=>`, and here `{first}` follows them"),
-            &format!("Write () => {body}."),
         )
     };
     let checked = assert_parse(
@@ -137,11 +146,12 @@ fn parameters_with_nothing_after_them_are_one_error_where_the_arrow_goes() {
 fn a_paren_too_many_before_the_arrow_is_one_error_and_the_lambda_stays() {
     let input = "x = (number m)) => m\ny = 2\n";
     let expected = [diag(
-        Code::S022,
+        S022 {
+            close: ")",
+            open: "(",
+        },
         14..15,
         ")",
-        "this `)` closes nothing: no `(` is open here",
-        "Remove it, or add the `(` it was meant to close.",
     )];
     assert_parse(
         "paren_too_many_before_an_arrow",
@@ -156,11 +166,12 @@ fn a_paren_too_many_before_the_arrow_is_one_error_and_the_lambda_stays() {
 fn empty_parentheses_before_a_less_than_sign_are_a_missing_value() {
     let input = "x = () < b\ny = 2\n";
     let expected = [diag(
-        Code::S065,
+        S065 {
+            sign: "(",
+            what: NoteId::MissingValue,
+        },
         5..5,
         "",
-        "a value is missing after `(`",
-        "Write the value, or remove the `(`.",
     )];
     assert_parse(
         "empty_parentheses_before_a_less_than_sign",
@@ -206,11 +217,12 @@ fn a_parameter_named_with_a_capital_letter_after_its_type_is_one_error_and_still
     let lowercase = |name: &str, right: &str| {
         let start = at(input, &format!(" {name}"), 0).start + 1;
         diag(
-            Code::S106,
+            S106 {
+                kind: NoteId::ParameterNames,
+                fix: NoteId::RenameTo.with([Arg::from(name), Arg::from(right)]),
+            },
             start..start + 1,
             name,
-            "parameter names start with a lowercase letter",
-            &format!("Rename `{name}` to `{right}`."),
         )
     };
     let checked = assert_parse(
@@ -242,11 +254,13 @@ fn a_return_type_before_the_arrow_is_one_error_and_the_lambda_stays() {
     ] {
         let colon = at(input, ty, 0).start;
         let expected = [diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::Quoted.with(["=>"]),
+                found: NoteId::Quoted.with([":"]),
+                fix: NoteId::RemoveIt.with([ty]),
+            },
             colon..colon + 1,
             ":",
-            "expected `=>`, found `:`",
-            &format!("Remove `{ty}`."),
         )];
         let checked = assert_parse(name, Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 1, "{input}");
@@ -258,11 +272,12 @@ fn a_return_type_before_the_arrow_is_one_error_and_the_lambda_stays() {
 fn a_parameter_and_a_return_type_in_typescripts_order_are_one_error() {
     let input = "x = (a: number): number => a\ny = 2\n";
     let expected = [diag(
-        Code::S104,
+        S104 {
+            found: "a: number",
+            fix: NoteId::WriteType.with(["number a"]),
+        },
         at(input, "a: number", 0),
         "a: number",
-        "`a: number` is in TypeScript's order: in Laros the type comes first",
-        "Write `number a`.",
     )];
     assert_parse("lambda_as_in_typescript", Entry::Body, input, &expected);
 }

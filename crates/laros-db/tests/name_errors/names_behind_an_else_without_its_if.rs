@@ -3,17 +3,17 @@
 
 use std::slice::from_ref;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S020};
 
 use crate::{assert_errors, error, unknown};
 
 #[test]
 fn the_names_of_a_condition_whose_if_is_forgotten_are_looked_up() {
-    let no_if = error(
-        Code::S020,
-        "expected `if`, found `(`",
-        "Write `else if (waiting) { … }`.",
-    );
+    let no_if = error(S020 {
+        expected: NoteId::Quoted.with(["if"]),
+        found: NoteId::Quoted.with(["("]),
+        fix: NoteId::WriteIt.with(["else if (waiting) { … }"]),
+    });
     let file = |params: &str, header: &str, block: &str| {
         format!(
             "function void g() {{ }}\nfunction void f({params}) {{\n  if (a) {{ g() }} else {header} {{ {block} }}\n}}\n"

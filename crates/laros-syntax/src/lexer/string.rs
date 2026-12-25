@@ -1,7 +1,10 @@
 //! String-mode lexers (`Mode::StringSingle` and `Mode::StringMulti`)
 //! implementing Language specification → Lexical structure → Literals → Strings.
 
-use laros_diagnostics::{Arg, Code, Diagnostic, Edit, NoteId};
+use laros_diagnostics::{
+    Arg, Diagnostic, Edit, NoteId,
+    messages::{S008, S009},
+};
 use smallvec::SmallVec;
 
 use crate::SyntaxKind;
@@ -75,11 +78,11 @@ fn scan_escape(src: Src<'_>, offset: usize) -> (usize, Option<Diagnostic>) {
     // `S009`: the escape, and what its backslash stands before.
     let unknown = |len: usize, after: Arg| {
         let escape = src.quote(offset, offset + len);
-        let args = [
-            Arg::Note(NoteId::NoSuchEscape, [escape.clone()].into()),
-            Arg::Note(NoteId::DoubleTheBackslash, [escape, after].into()),
-        ];
-        src.error(Code::S009, offset, offset + len, args)
+        let message = S009::NoSuchEscape {
+            found: escape,
+            letter: after,
+        };
+        src.error(message, offset, offset + len)
     };
 
     let Some(&next) = bytes.get(offset + 1) else {
@@ -114,18 +117,11 @@ fn scan_escape(src: Src<'_>, offset: usize) -> (usize, Option<Diagnostic>) {
 fn escaped_dollar(src: Src<'_>, offset: usize) -> Diagnostic {
     let escape = r"\$".len();
     let sign = src.at(offset, offset + escape);
-    let error = |args: [NoteId; 2]| {
-        let args = args.map(|id| Arg::Note(id, [].into()));
-        src.error(Code::S009, offset, offset + escape, args)
-    };
     let Some(code) = src.text[offset + escape..].strip_prefix('{') else {
-        let args = [NoteId::NoBackslashForADollar, NoteId::WriteTheDollarAlone];
-        return error(args).with_edit(Edit::unsafe_replace(sign, "$"));
+        let error = src.error(S009::Dollar {}, offset, offset + escape);
+        return error.with_edit(Edit::unsafe_replace(sign, "$"));
     };
-    let error = error([
-        NoteId::BackslashInFrontOfTheBraces,
-        NoteId::EscapeBothBraces,
-    ]);
+    let error = src.error(S009::DollarAndBrace {}, offset, offset + escape);
     let start = offset + escape + "{".len();
     // Only as far as the next escape, so each place is read once.
     let end = code.find(['}', '{', '"', '\\', '\n']);
@@ -170,8 +166,11 @@ fn scan_unicode_escape(src: Src<'_>, offset: usize) -> (usize, Option<Diagnostic
     };
 
     let err = fault.map(|fault| {
-        let args = [src.quote(offset, end), Arg::Note(fault, [].into())];
-        src.error(Code::S008, offset, end, args)
+        let message = S008 {
+            found: src.quote(offset, end),
+            why: fault,
+        };
+        src.error(message, offset, end)
     });
     (end - offset, err)
 }

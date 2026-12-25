@@ -3,20 +3,17 @@
 //! one: … each bracket opened on that line, as in `log.info("abc)`" (Compiler → 10. The front end
 //! → The parser → Recovery, rule 3). So the tree is the one of the text with its quote written.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S007, S043},
+};
 
 use crate::reads_as::assert_reads_as;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at the `nth` `"` of `input`, whose string its line ends.
 pub(super) fn left_open(input: &str, nth: usize) -> Diag {
-    diag(
-        Code::S007,
-        at(input, "\"", nth),
-        "\"",
-        "this string isn't closed before the end of its line",
-        "Close it with `\"`, or use `\\n` or a `\"\"\"` string for text that spans lines.",
-    )
+    diag(S007 {}, at(input, "\"", nth), "\"")
 }
 
 /// Each `(broken, nth, meant)`: the string at the `nth` quote is the one error.
@@ -245,11 +242,13 @@ fn a_single_quoted_string_left_open_ends_its_brackets_the_same_way() {
         ),
     ] {
         let expected = diag(
-            Code::S043,
+            S043 {
+                found: written,
+                words: NoteId::SingleQuotes,
+                or: "",
+            },
             at(broken, written, 0),
             written,
-            &format!("strings use double quotes, and {written} uses single ones"),
-            "Write it between double quotes, closed where the string ends.",
         );
         assert_reads_as(Entry::Body, broken, meant, &[], &[expected]);
     }

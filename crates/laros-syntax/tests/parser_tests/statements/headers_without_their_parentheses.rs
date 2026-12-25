@@ -5,7 +5,10 @@
 //! front end → The parser → Recovery, item 3). Its block is the statement's, and the lines below it
 //! stay.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S025, S159},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::reads_as::without_trivia;
@@ -18,11 +21,13 @@ fn no_opening_paren(input: &str, line: &str, found: &str) -> Diag {
     let behind = start + line.find(' ').expect("a space after the first word");
     assert!(input[behind + 1..].starts_with(found));
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with(["("]),
+            found: NoteId::Quoted.with([found]),
+            fix: NoteId::AddHere.with([NoteId::Quoted.with(["("])]),
+        },
         behind..behind,
         "",
-        &format!("expected `(`, found `{found}`"),
-        "Add `(` here.",
     )
 }
 
@@ -34,11 +39,13 @@ fn no_parens(input: &str, line: &str, header: &str, fix: &str) -> Diag {
         .next()
         .expect("the header's first word");
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with(["("]),
+            found: NoteId::Quoted.with([found]),
+            fix,
+        },
         start..start + header.len(),
         header,
-        &format!("expected `(`, found `{found}`"),
-        fix,
     )
 }
 
@@ -108,11 +115,12 @@ fn a_loop_of_another_language_is_one_error_over_its_header_and_keeps_its_block()
         let input = format!("a()\n{line}\nb()\n");
         let written = format!("for {header}");
         let expected = [diag(
-            Code::S159,
+            S159 {
+                word: &written,
+                fix,
+            },
             at(&input, &written, 0),
             &written,
-            &format!("Laros has no `{written}`"),
-            fix,
         )];
         let checked = assert_parse(name, Entry::Body, &input, &expected);
         assert_eq!(checked.root().children().count(), 3, "{input}");
@@ -307,12 +315,13 @@ fn a_loop_in_markup_without_its_opening_one_is_one_error_and_keeps_its_block() {
         (
             "markup_loop_without_its_opening_one",
             "Row r of rows",
-            "Write `@for (Row r of rows; key r.id) {`. To show the text \"@for\", write `\\@for`.",
+            NoteId::WriteIt.with(["@for (Row r of rows; key r.id) {"]),
         ),
         (
             "markup_loop_taken_apart_without_its_opening_one",
             "const [name, age] of ages; key name",
-            "Write `@for (MapEntry<string, number> e of ages.entries; key e.key) {`, and read `e.key` and `e.value` in the block. To show the text \"@for\", write `\\@for`.",
+            NoteId::ReadEntryInTheBlock
+                .with(["@for (MapEntry<string, number> e of ages.entries; key e.key) {"]),
         ),
     ] {
         let input = format!("<ul>@for {header}) {{ <li>a</li> }}</ul>\n<p>b</p>\n");
@@ -321,13 +330,16 @@ fn a_loop_in_markup_without_its_opening_one_is_one_error_and_keeps_its_block() {
             Entry::Content,
             &input,
             &[diag(
-                Code::S025,
+                S025 {
+                    found: format!("@for {header}) {{"),
+                    word: "a @for",
+                    missing: NoteId::ParensAroundHeader,
+                    fix,
+                    text: "@for",
+                    escaped: "\\@for",
+                },
                 at(&input, "@for", 0),
                 "@for",
-                &format!(
-                    "`@for {header}) {{` looks like a @for without the parentheses around its header"
-                ),
-                fix,
             )],
         );
         assert_eq!(checked.count(SyntaxKind::ELEMENT), 3, "{input}");
@@ -344,11 +356,13 @@ fn a_loops_word_alone_above_any_line_is_one_error_and_keeps_the_line() {
         let checked = check(Entry::Body, &input);
         let start = input.find(below).expect("the line is in the input");
         let mut expected = vec![diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::Quoted.with(["("]),
+                found: NoteId::ALineBreak,
+                fix: NoteId::AddHere.with([NoteId::Quoted.with(["("])]),
+            },
             start - 1..start - 1,
             "",
-            "expected `(`, found a line break",
-            "Add `(` here.",
         )];
         // The line's own mistake, a `,` between two values.
         expected.extend(line.diags.iter().cloned().map(|mut own| {

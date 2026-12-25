@@ -6,10 +6,10 @@
 //! the end of a statement and the start of one all ask it, so each is the same one error wherever a
 //! value can go on. The tokens that only JavaScript has, like `===` and `&`, are the lexer's to tell.
 
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, NoteId, messages::S149};
 
 use crate::SyntaxKind;
-use crate::lexer::refused::{Operand, code_of, operator_args};
+use crate::lexer::refused::{Operand, code_of, operator_message};
 use crate::parser::expr::code_to_write::{
     LEFT_OUT, code_in, operand_in, quote_code, quote_operand_at, write_form_in_advice,
 };
@@ -225,7 +225,14 @@ pub(super) fn bump_as_counterpart(p: &mut Parser<'_>, operator: SyntaxKind) {
         _ => "is",
     };
     if let Some(at) = p.span_since(before) {
-        p.error_with_fix(Code::S149, at, [p.quote(at), write_instead(laros)], laros);
+        p.error_with_fix(
+            S149 {
+                word: p.quote(at),
+                fix: write_instead(laros),
+            },
+            at,
+            laros,
+        );
         p.write_in_advice(at, laros);
     }
 }
@@ -263,7 +270,13 @@ fn parse_cast(p: &mut Parser<'_>, left: ReadExpr) -> ReadExpr {
     }
     if let Some(written) = p.span_since(before) {
         let fix = Arg::Note(NoteId::NoCast, [p.quote(written)].into());
-        p.error_at(Code::S149, word, [p.quote(word), fix]);
+        p.error_at(
+            S149 {
+                word: p.quote(word),
+                fix,
+            },
+            word,
+        );
         p.write_form_in_advice(written, word, "");
     }
     ReadExpr::ending_with_type(cast.complete(p, SyntaxKind::ERROR))
@@ -322,7 +335,13 @@ pub(super) fn parse_membership(
             };
             Arg::Note(note, [list, value].into())
         };
-        p.error_at(Code::S149, op, [p.quote(op), fix]);
+        p.error_at(
+            S149 {
+                word: p.quote(op),
+                fix,
+            },
+            op,
+        );
     }
     binary(test.complete(p, SyntaxKind::BIN_EXPR), right, None)
 }
@@ -354,9 +373,8 @@ fn parse_bitwise(p: &mut Parser<'_>, left: ReadExpr, infix: ForeignInfix) -> Rea
         _ => p.bump(),
     }
     let refused = p.span_since(before).zip(side).map(|(at, side)| {
-        if let Some(code) = code_of(op) {
-            let args = operator_args(op, p.quote(at), &Operand::default());
-            p.error_at(code, at, args);
+        if code_of(op).is_some() {
+            p.error_at(operator_message(op, p.quote(at), &Operand::default()), at);
         }
         RefusedInfix::read(p, op, at, side)
     });

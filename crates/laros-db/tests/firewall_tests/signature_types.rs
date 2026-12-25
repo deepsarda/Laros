@@ -5,7 +5,7 @@
 //! inside a block resolves none of them again, and an edit of a type resolves no block again.
 
 use laros_db::{ItemId, LarosDb, SourceFile, file_items, front_end_diagnostics};
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::F034;
 
 use crate::{
     Keys, REPARSE, Shown, executed_queries, forget_executed_queries, fp, nth_range, queries, shown,
@@ -27,12 +27,10 @@ const SRC: &str = concat!(
 /// "no type named Ordr is declared or imported", at the `nth` `Ordr` of `src`.
 fn no_type_ordr(src: &str, nth: usize) -> Shown {
     Shown {
-        code: Code::F034,
         at: (String::from(PATH), Some(nth_range(src, "Ordr", nth))),
         text: Some(String::from("Ordr")),
-        message: String::from("no type named Ordr is declared or imported"),
-        fix: String::from("Check the spelling, or import it: import { Ordr } from \"…\"."),
         edit: None,
+        ..Shown::saying(F034::Unknown { name: "Ordr" })
     }
 }
 

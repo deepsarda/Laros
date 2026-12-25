@@ -3,7 +3,7 @@
 //! rule 1; Compiler → The front end → The lexers, the table of the errors the lexers find).
 //! Code mode reads names this way, and so does tag mode, for tag names and attribute names.
 
-use laros_diagnostics::{Code, Diagnostic};
+use laros_diagnostics::{Diagnostic, messages::S013};
 
 use crate::lexer::Src;
 
@@ -47,7 +47,13 @@ pub(crate) fn scan_name(
     // added past it holds a character outside them.
     let error = (rest > 0).then(|| {
         let end = start + len;
-        src.error(Code::S013, start, end, [src.quote(start, end)])
+        src.error(
+            S013 {
+                found: src.quote(start, end),
+            },
+            start,
+            end,
+        )
     });
     Some((len, error))
 }

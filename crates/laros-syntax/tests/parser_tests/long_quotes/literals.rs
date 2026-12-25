@@ -1,172 +1,205 @@
 //! Codes that quote a string or a number.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{
+        S006, S008, S010, S011, S012, S013, S043, S044, S045, S048, S049, S051, S053, S054, S107,
+        S119, S141, S171, S183, S187,
+    },
+};
 
 use super::super::Entry::File;
 use super::{Row, assert_rows, row};
 
-pub(super) const ROWS: &[Row] = &[
-    row(
-        Code::S006,
-        File,
-        "x = «'NAME'»\n",
-        "strings use double quotes, and QUOTE uses single ones",
-        "Write \"NAME\". laros fix writes it.",
-    )
-    .safe("\"NAME\""),
-    row(
-        Code::S006,
-        File,
-        "x = «`NAME ${a} b`»\n",
-        "strings use double quotes, and QUOTE uses backticks",
-        "Write \"NAME @{a} b\". laros fix writes it.",
-    )
-    .safe("\"NAME @{a} b\""),
-    row(
-        Code::S008,
-        File,
-        "x = \"«\\u{DIGITS}»\"\n",
-        "QUOTE is too long, with more than six hex digits",
-        "Write a character's code point, from 1 to 6 hex digits, at most 10FFFF and outside D800 to DFFF.",
-    ),
-    row(
-        Code::S010,
-        File,
-        "x = «1NAME»\n",
-        "`QUOTE` isn't a number: a letter or `_` can't follow its last digit",
-        "Put a space or an operator between them, like `1 * NAME`.",
-    ),
-    row(
-        Code::S011,
-        File,
-        "x = «1__DIGITS»\n",
-        "`QUOTE` has a `_` that isn't between two digits",
-        "Write `1_DIGITS`.",
-    ),
-    row(
-        Code::S012,
-        File,
-        "x = «.DIGITS»\n",
-        "`QUOTE` needs a digit before its decimal point",
-        "Write `0.DIGITS`.",
-    ),
-    row(
-        Code::S013,
-        File,
-        "number «ÉNAME» = 1\n",
-        "`QUOTE` isn't a name: a name's letters are a to z and A to Z",
-        "Rename it with the letters a to z and A to Z.",
-    ),
-    row(
-        Code::S043,
-        File,
-        "x = «'NAME»\n",
-        "strings use double quotes, and QUOTE uses single ones",
-        "Write it between double quotes, closed where the string ends.",
-    ),
-    row(
-        Code::S043,
-        File,
-        "x = «`NAME»\n",
-        "strings use double quotes, and QUOTE uses backticks",
-        "Write it between double quotes, closed where the string ends, or between `\"\"\"` if its text has several lines.",
-    ),
-    row(
-        Code::S044,
-        File,
-        "x = «'NAME\\1'»\n",
-        "strings use double quotes, and QUOTE uses single ones",
-        "Write it between double quotes, and check its escapes: there, only \\\\, \\\", \\@, \\{, \\}, \\n, \\r, \\t, \\0 and \\u{…} are escapes.",
-    ),
-    row(
-        Code::S045,
-        File,
-        "x = «`NAME ${`b`} c`»\n",
-        "strings use double quotes, and QUOTE uses backticks",
-        "Write it between double quotes, and the code in it as Laros code, in @{…}.",
-    ),
-    row(
-        Code::S049,
-        File,
-        "x = «1DIGITSKB»\n",
-        "`QUOTE` isn't a number. Units are case-sensitive, and `KB` isn't one",
-        "Write `1DIGITSkB`.",
-    ),
-    row(
-        Code::S051,
-        File,
-        "x = «0DIGITS»\n",
-        "`QUOTE` has a leading zero, which older JavaScript read as octal",
-        "Write `DIGITS`.",
-    ),
-    row(
-        Code::S053,
-        File,
-        "x = «0bDIGITS»\n",
-        "`QUOTE` isn't a number: `2` isn't a binary digit",
-        "A binary number uses only 0 and 1, and takes no unit.",
-    ),
-    // The fix line has the number twice, so here it's one of 110 digits.
-    row(
-        Code::S054,
-        File,
-        "x = «12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890.»\n",
-        "`QUOTE` needs a digit after its decimal point",
-        "Write `12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890.0` or `12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890`.",
-    ),
-    row(
-        Code::S107,
-        File,
-        "union Size = «DIGITS»\n",
-        "`QUOTE` isn't a name: a name can't start with a digit",
-        "Write a name that starts with a letter.",
-    ),
-    row(
-        Code::S119,
-        File,
-        "tokens { space { gap: «4 NAME» } }\n",
-        "`QUOTE` isn't a token's value, which is a string, or a number with or without a CSS unit",
-        "Write `\"4 NAME\"`.",
-    ),
-    row(
-        Code::S141,
-        File,
-        "Rate r = «0xDIGITS» per 1m\n",
-        "`QUOTE` isn't a decimal number, and a rate counts in one",
-        "Write the rate as `… per 1m`.",
-    ),
-    row(
-        Code::S171,
-        File,
-        "x = f(«DIGITS s»)\n",
-        "a unit touches its number, and `QUOTE` has a blank between them",
-        "Write `DIGITSs`.",
-    )
-    .safe("DIGITSs"),
-    row(
-        Code::S183,
-        File,
-        "x = «https://example.com/NAME»\n",
-        "`QUOTE` is a text, and its quotes are missing",
-        "Write \"https://example.com/NAME\".",
-    ),
-    row(
-        Code::S048,
-        File,
-        "x = «DIGITSmin»\n",
-        "`QUOTE` isn't a number. `min` isn't a unit",
-        "A duration ends in `ms`, `s`, `m`, `h` or `d`. Write `DIGITSm`.",
-    ),
-    row(
-        Code::S187,
-        File,
-        "Button a = styled.button«`NAME`»\n",
-        "strings use double quotes, and QUOTE uses backticks",
-        "Write a call, styled.button(\"NAME\"): only a single name tags a string.",
-    ),
-];
+pub(super) fn rows() -> Vec<Row> {
+    vec![
+        row(
+            S006 {
+                found: "QUOTE",
+                words: NoteId::SingleQuotes,
+                right: "\"NAME\"",
+            },
+            File,
+            "x = «'NAME'»\n",
+        )
+        .safe("\"NAME\""),
+        row(
+            S006 {
+                found: "QUOTE",
+                words: NoteId::Backticks,
+                right: "\"NAME @{a} b\"",
+            },
+            File,
+            "x = «`NAME ${a} b`»\n",
+        )
+        .safe("\"NAME @{a} b\""),
+        row(
+            S008 {
+                found: "QUOTE",
+                why: NoteId::EscapeTooLong,
+            },
+            File,
+            "x = \"«\\u{DIGITS}»\"\n",
+        ),
+        row(
+            S010 {
+                found: "QUOTE",
+                digits: "1",
+                rest: "NAME",
+            },
+            File,
+            "x = «1NAME»\n",
+        ),
+        row(
+            S011 {
+                found: "QUOTE",
+                right: "1_DIGITS",
+            },
+            File,
+            "x = «1__DIGITS»\n",
+        ),
+        row(
+            S012 {
+                found: "QUOTE",
+                right: "0.DIGITS",
+            },
+            File,
+            "x = «.DIGITS»\n",
+        ),
+        row(S013 { found: "QUOTE" }, File, "number «ÉNAME» = 1\n"),
+        row(
+            S043 {
+                found: "QUOTE",
+                words: NoteId::SingleQuotes,
+                or: "",
+            },
+            File,
+            "x = «'NAME»\n",
+        ),
+        row(
+            S043 {
+                found: "QUOTE",
+                words: NoteId::Backticks,
+                or: NoteId::OrBetweenTripleQuotes,
+            },
+            File,
+            "x = «`NAME»\n",
+        ),
+        row(
+            S044 {
+                found: "QUOTE",
+                words: NoteId::SingleQuotes,
+            },
+            File,
+            "x = «'NAME\\1'»\n",
+        ),
+        row(
+            S045 {
+                found: "QUOTE",
+                words: NoteId::Backticks,
+            },
+            File,
+            "x = «`NAME ${`b`} c`»\n",
+        ),
+        row(
+            S049 {
+                found: "QUOTE",
+                unit: "KB",
+                right: "1DIGITSkB",
+            },
+            File,
+            "x = «1DIGITSKB»\n",
+        ),
+        row(
+            S051 {
+                found: "QUOTE",
+                fix: NoteId::WriteTheNumber.with(["DIGITS"]),
+            },
+            File,
+            "x = «0DIGITS»\n",
+        ),
+        row(
+            S053 {
+                found: "QUOTE",
+                wrong: "2",
+                what: NoteId::ABinaryDigit,
+                kind: NoteId::ABinaryNumber,
+                digits: NoteId::BinaryDigits,
+            },
+            File,
+            "x = «0bDIGITS»\n",
+        ),
+        // The fix line has the number twice, so here it's one of 110 digits.
+        row(
+            S054 {
+                found: "QUOTE",
+                right: "12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890.0` or `12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890",
+            },
+            File,
+            "x = «12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890.»\n",
+        ),
+        row(
+            S107 {
+                found: "QUOTE",
+                why: NoteId::StartsWithADigit,
+            },
+            File,
+            "union Size = «DIGITS»\n",
+        ),
+        row(
+            S119 {
+                found: "QUOTE",
+                right: "\"4 NAME\"",
+            },
+            File,
+            "tokens { space { gap: «4 NAME» } }\n",
+        ),
+        row(
+            S141 {
+                what: NoteId::ARateCountsInDecimal.with(["QUOTE"]),
+                fix: NoteId::WriteTheRate.with(["…", "1m"]),
+            },
+            File,
+            "Rate r = «0xDIGITS» per 1m\n",
+        ),
+        row(
+            S171 {
+                found: "QUOTE",
+                right: "DIGITSs",
+            },
+            File,
+            "x = f(«DIGITS s»)\n",
+        )
+        .safe("DIGITSs"),
+        row(
+            S183 {
+                address: "QUOTE",
+                right: "\"https://example.com/NAME\"",
+            },
+            File,
+            "x = «https://example.com/NAME»\n",
+        ),
+        row(
+            S048 {
+                found: "QUOTE",
+                unit: "min",
+                right: "DIGITSm",
+            },
+            File,
+            "x = «DIGITSmin»\n",
+        ),
+        row(
+            S187 {
+                found: "QUOTE",
+                right: "styled.button(\"NAME\")",
+            },
+            File,
+            "Button a = styled.button«`NAME`»\n",
+        ),
+    ]
+}
 
 #[test]
 fn an_error_in_a_very_long_literal_quotes_100_characters_of_it() {
-    assert_rows(ROWS);
+    assert_rows(&rows());
 }

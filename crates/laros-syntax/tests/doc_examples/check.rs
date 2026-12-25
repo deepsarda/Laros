@@ -68,10 +68,10 @@ impl Reported {
             .map(|range| (usize::from(range.start()), usize::from(range.end())));
         Self {
             finding: SyntaxFinding {
-                code: diagnostic.code.as_str(),
+                code: diagnostic.code().as_str(),
                 range,
                 line: range.map(|(start, _)| line_of(text, start)),
-                message: diagnostic.code.message_in(&diagnostic.args, parse),
+                message: diagnostic.message.text(parse),
             },
             printed: printed_message(diagnostic, parse),
         }

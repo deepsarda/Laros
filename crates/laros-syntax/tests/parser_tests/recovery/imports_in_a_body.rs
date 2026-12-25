@@ -2,7 +2,10 @@
 //! rule 1). In a body the whole of it is the one mistake, whatever its names look like and however
 //! many lines it takes, and the lines after it are read on.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S118, S157},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -26,11 +29,12 @@ const IMPORTS: [(&str, &str); 9] = [
 fn not_in_a_store(input: &str, import: &str) -> Diag {
     let quoted = import.lines().next().unwrap_or(import);
     diag(
-        Code::S118,
+        S118 {
+            found: quoted,
+            fix: NoteId::MoveToTheTopOfTheFile,
+        },
         at(input, import, 0),
         import,
-        &format!("a store holds values and functions, so `{quoted}` can't stand in it"),
-        "Move it to the top of the file, above every declaration.",
     )
 }
 
@@ -58,11 +62,9 @@ fn an_import_in_a_function_is_one_error_at_its_word() {
             Entry::File,
             &input,
             &[diag(
-                Code::S157,
+                S157 { word: "import" },
                 at(&input, "import", 0),
                 "import",
-                "`import` can't stand in a body: only a file's top level holds it",
-                "Move it out of the body, to the file's top level.",
             )],
         );
         assert_eq!(checked.count(SyntaxKind::CALL_EXPR), 1, "{input}");

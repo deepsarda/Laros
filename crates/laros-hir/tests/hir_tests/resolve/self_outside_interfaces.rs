@@ -3,20 +3,16 @@
 //! Interfaces, rule 1). Each place a file can write a type is checked with a `Self`: one error
 //! there, `F037`, and the name resolves to nothing, so nothing after it is reported.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::F037;
 
 use crate::resolve::where_names::not_its_type_parameter;
 use crate::resolve::whole_file::{Found, resolve_whole_file};
 
 fn self_at(at: &str) -> Found {
     Found {
-        code: Code::F037,
         at: String::from(at),
         text: String::from("Self"),
-        message: String::from(
-            "`Self` is written only inside an interface, where it means the type that implements it",
-        ),
-        fix: String::from("Write the type's own name instead."),
+        ..Found::saying(F037 {})
     }
 }
 

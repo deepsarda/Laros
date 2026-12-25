@@ -7,23 +7,14 @@
 //! (rule 2). One that lacks only its `function` is told to write it, as in a body (see
 //! `functions_without_their_word`).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S156},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::reads_as::assert_reads_as;
-use crate::{Diag, Entry, assert_parse, at, diag};
-
-/// `S156` over `written`, the type and the name of a function that starts with them. The fix has
-/// the `rest` too: its parameters, and a body where the declaration around it needs one.
-fn no_function_word(input: &str, written: &str, rest: &str) -> Diag {
-    diag(
-        Code::S156,
-        at(input, written, 0),
-        written,
-        &format!("Laros has no `{written}(…)`"),
-        &format!("Write a function, like function {written}{rest}."),
-    )
-}
+use crate::{Entry, assert_parse, at, diag};
 
 #[test]
 fn self_in_an_interfaces_signatures_parses_as_a_type() {
@@ -61,7 +52,17 @@ fn a_signature_without_function_is_one_error_over_its_line() {
         "interface_signature_without_function",
         Entry::File,
         input,
-        &[no_function_word(input, "number area", "()")],
+        &[diag(
+            S156 {
+                word: "number area(…)",
+                fix: NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::AFunction),
+                    Arg::from("function number area()"),
+                ]),
+            },
+            at(input, "number area", 0),
+            "number area",
+        )],
     );
     assert_eq!(checked.count(SyntaxKind::ERROR), 1);
     assert_eq!(checked.count(SyntaxKind::INTERFACE_DECL), 1);
@@ -77,11 +78,16 @@ fn a_run_of_operators_in_an_interface_is_one_error() {
         Entry::File,
         input,
         &[diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::AFunctionSignature,
+                found: NoteId::Quoted.with(["+"]),
+                fix: NoteId::RemoveOrWriteInItsPlace.with([
+                    NoteId::Quoted.with(["+"]),
+                    Arg::from(NoteId::AFunctionSignature),
+                ]),
+            },
             at(input, "+", 0),
             "+",
-            "expected a function signature, found `+`",
-            "Remove `+`, or write a function signature in its place.",
         )],
     );
     assert_eq!(checked.count(SyntaxKind::ERROR), 1);
@@ -96,7 +102,17 @@ fn a_function_without_function_in_an_impl_is_one_error_and_keeps_the_impls_brace
         "impl_function_without_function",
         Entry::File,
         input,
-        &[no_function_word(input, "number area", "() { … }")],
+        &[diag(
+            S156 {
+                word: "number area(…)",
+                fix: NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::AFunction),
+                    Arg::from("function number area() { … }"),
+                ]),
+            },
+            at(input, "number area", 0),
+            "number area",
+        )],
     );
     assert_eq!(checked.count(SyntaxKind::ERROR), 1);
     assert_eq!(checked.count(SyntaxKind::IMPL_DECL), 1);
@@ -124,7 +140,17 @@ fn a_signature_without_function_leaves_the_signature_after_it_on_its_line_whole(
             input,
             meant,
             &[&format!("number g{params}")],
-            &[no_function_word(input, "number g", params)],
+            &[diag(
+                S156 {
+                    word: "number g(…)",
+                    fix: NoteId::WriteOneLike.with([
+                        Arg::from(NoteId::AFunction),
+                        Arg::from(format!("function number g{params}")),
+                    ]),
+                },
+                at(input, "number g", 0),
+                "number g",
+            )],
         );
     }
 }
@@ -138,6 +164,16 @@ fn a_function_without_function_in_an_impl_leaves_the_function_after_it_on_its_li
         input,
         meant,
         &["number g() { return 1 }"],
-        &[no_function_word(input, "number g", "() { … }")],
+        &[diag(
+            S156 {
+                word: "number g(…)",
+                fix: NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::AFunction),
+                    Arg::from("function number g() { … }"),
+                ]),
+            },
+            at(input, "number g", 0),
+            "number g",
+        )],
     );
 }

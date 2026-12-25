@@ -4,7 +4,10 @@
 //! Anything else written there is one error spanning it, whatever names it uses: the grammar
 //! takes a call, a chain of calls or an assignment of any target, and the names decide later.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S021, S067, S072, S159},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::reads_as::{assert_reads_as, without_trivia};
@@ -39,16 +42,7 @@ const DECLARE_IT: &str = "Remove it, or make it a declaration, like `function vo
 
 /// The error over `line`, which is no item of a file.
 fn no_item(input: &str, line: &str, fix: &str) -> Diag {
-    diag(
-        Code::S072,
-        at(input, line, 0),
-        line,
-        &format!(
-            "a file's top level holds declarations and setup statements, so `{line}` can't stand \
-             here"
-        ),
-        fix,
-    )
+    diag(S072 { found: line, fix }, at(input, line, 0), line)
 }
 
 macro_rules! not_a_setup_statement {
@@ -111,11 +105,12 @@ fn a_misspelled_declaration_word_at_the_top_level() {
         Entry::File,
         input,
         &[diag(
-            Code::S159,
+            S159 {
+                word: "componnt",
+                fix: NoteId::DidYouMeanTheKeyword.with(["component"]),
+            },
             at(input, "componnt", 0),
             "componnt",
-            "Laros has no `componnt`",
-            "Did you mean `component`?",
         )],
     );
 }
@@ -272,11 +267,13 @@ fn a_chain_that_breaks_off_after_a_dot_is_one_error_behind_it() {
         "library.use(plugin).start(options).",
     ] {
         let no_member = diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::AMemberName,
+                found: NoteId::ALineBreak,
+                fix: NoteId::AddHere.with([NoteId::AMemberName]),
+            },
             chain.len()..chain.len(),
             "",
-            "expected a member name, found a line break",
-            "Add a member name here.",
         );
         assert_one_error_above_a_record(chain, |_| no_member.clone());
 
@@ -315,11 +312,12 @@ fn a_chain_whose_last_call_is_never_closed_is_one_error_and_the_record_below_is_
             &format!("{meant}\n{BELOW}\n"),
             &[],
             &[diag(
-                Code::S021,
+                S021 {
+                    open: "(",
+                    close: NoteId::Quoted.with([")"]),
+                },
                 open..open + 1,
                 "(",
-                "this `(` is never closed",
-                "Close it with `)`.",
             )],
         );
     }
@@ -330,8 +328,8 @@ fn a_chain_whose_last_call_is_never_closed_is_one_error_and_the_record_below_is_
 #[test]
 fn a_second_statement_on_a_chains_line_is_one_error_at_the_second() {
     for (second, what) in [
-        ("other.run().stop()", "statement"),
-        ("string s = \"x\"", "declaration"),
+        ("other.run().stop()", Arg::from(NoteId::AnotherStatement)),
+        ("string s = \"x\"", Arg::from(NoteId::AnotherDeclaration)),
     ] {
         let first = "library.use(plugin).start(options)";
         let input = format!("{first} {second}\n{BELOW}\n");
@@ -342,14 +340,9 @@ fn a_second_statement_on_a_chains_line_is_one_error_at_the_second() {
             &format!("{first}\n{second}\n{BELOW}\n"),
             &[],
             &[diag(
-                Code::S067,
+                S067 { word: second, what },
                 start..start + second.len(),
                 second,
-                &format!(
-                    "`{second}` starts another {what} on this line, and nothing ends the one \
-                     before it: a line break or a `;` does"
-                ),
-                &format!("Put `{second}` on a line of its own, or write `;` before it."),
             )],
         );
     }

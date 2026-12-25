@@ -3,10 +3,13 @@
 //! (Declarations → Components, pages and layouts → The body, rule 4; Compiler → 10. The front
 //! end → Name resolution → Scopes inside a body, rule 5). Code that runs later never starts or extends a chain.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{F006, F010, F013},
+};
 use laros_hir::{Body, BodyResolution, ExprId, FileKind, ResolveAnchor};
 
-use crate::resolve::{Full, full, local, resolve_first_item, uses};
+use crate::resolve::{Full, full, full_at, local, resolve_first_item, uses};
 use crate::{RelatedLocal, RelatedLocalKind};
 
 fn resolve(file: &str, kind: FileKind, src: &str) -> (Body, BodyResolution) {
@@ -25,11 +28,13 @@ fn component(src: &str) -> (Body, BodyResolution) {
 /// Move `taxRate` above `total`." The place at its end is the message's own; it prints no
 /// other.
 pub(super) fn reads_below(at: ExprId, value: &str, chain: &str, later: &str) -> Full {
-    (
-        Code::F010,
+    full_at(
         ResolveAnchor::Expr(at),
-        format!("`{value}` is set by calling {chain}, which reads `{later}`, declared below"),
-        format!("Move `{later}` above `{value}`."),
+        F010 {
+            name: value,
+            function: chain,
+            later,
+        },
         None,
     )
 }
@@ -68,18 +73,16 @@ fn a_function_reading_a_value_declared_below_it_is_the_not_declared_yet_error_on
     ));
     assert_eq!(
         full(&res),
-        [(
-            Code::F006,
+        [full_at(
             ResolveAnchor::Expr(uses(&body, "later")[0]),
-            format!(
-                "`later` isn't declared yet: it's declared below, at [C block local {}]",
-                local(&body, "later").into_raw()
-            ),
-            String::from("Move its declaration above this line."),
+            F006 {
+                name: "later",
+                line: format!("[C block local {}]", local(&body, "later").into_raw())
+            },
             Some(RelatedLocal {
                 local: local(&body, "later"),
                 kind: RelatedLocalKind::DeclaredBelow,
-            }),
+            })
         )]
     );
 }
@@ -110,14 +113,13 @@ fn an_initializer_reaching_its_own_value_reads_it_before_it_has_one() {
     ));
     assert_eq!(
         full(&res),
-        [(
-            Code::F013,
+        [full_at(
             ResolveAnchor::Expr(uses(&body, "getX")[0]),
-            String::from(
-                "`x` is set by calling getX, which calls readX, which reads `x` itself, before it has a value"
-            ),
-            String::from("Set `x` without calling a function that reads `x`."),
-            None,
+            F013 {
+                name: "x",
+                function: NoteId::CallPath.with(["getX", "readX"])
+            },
+            None
         )]
     );
 }
@@ -483,18 +485,16 @@ fn an_initializer_calling_a_function_declared_below_it_is_not_declared_yet() {
     );
     assert_eq!(
         full(&res),
-        [(
-            Code::F006,
+        [full_at(
             ResolveAnchor::Expr(uses(&body, "helper")[0]),
-            format!(
-                "`helper` isn't declared yet: it's declared below, at [Foo block local {}]",
-                local(&body, "helper").into_raw()
-            ),
-            String::from("Move its declaration above this line."),
+            F006 {
+                name: "helper",
+                line: format!("[Foo block local {}]", local(&body, "helper").into_raw())
+            },
             Some(RelatedLocal {
                 local: local(&body, "helper"),
                 kind: RelatedLocalKind::DeclaredBelow,
-            }),
+            })
         )]
     );
 }

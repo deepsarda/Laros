@@ -5,7 +5,10 @@
 //! todos` may go over either too. Where the list says which of the two it is, as Python's
 //! `enumerate(todos)` does, the advice is that one.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S159},
+};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -59,14 +62,14 @@ const PLACES: [(Entry, &str); 4] = [
 
 /// The error over a loop of `word` that starts at `start`, up to the `parts` in its parentheses.
 fn taken_apart(start: usize, word: &str, parts: &str, fix: &str) -> Diag {
-    let message = format!("Laros has no `{word} ({parts} of …)`");
     let marked = format!("{word} ({parts}");
     diag(
-        Code::S159,
+        S159 {
+            word: format!("{word} ({parts} of …)"),
+            fix,
+        },
         start..start + marked.len(),
         &marked,
-        &message,
-        fix,
     )
 }
 
@@ -140,11 +143,9 @@ fn two_names_with_no_parentheses_are_one_error_over_the_header() {
             let written = format!("{marked} {{ g(1) }}");
             wrong.extend(differs(place, &written, "g(1)", |start| {
                 diag(
-                    Code::S159,
+                    S159 { word: &marked, fix },
                     start..start + marked.len(),
                     &marked,
-                    &format!("Laros has no `{marked}`"),
-                    fix,
                 )
             }));
         }
@@ -190,11 +191,12 @@ fn two_names_alone_in_the_parentheses_are_one_error_over_the_header() {
             let written = format!("{marked} {{ {block} }}");
             wrong.extend(differs((entry, text), &written, right, |start| {
                 diag(
-                    Code::S159,
+                    S159 {
+                        word: &marked,
+                        fix: Advice { word, of: "xs" }.either(),
+                    },
                     start..start + marked.len(),
                     &marked,
-                    &format!("Laros has no `{marked}`"),
-                    &Advice { word, of: "xs" }.either(),
                 )
             }));
         }
@@ -220,11 +222,13 @@ fn a_list_before_its_two_names_with_no_parentheses_is_one_error_over_the_header(
                 let start = start + written.find(first).expect("the list");
                 let marked = header.trim_start_matches('$');
                 diag(
-                    Code::S020,
+                    S020 {
+                        expected: NoteId::Quoted.with(["("]),
+                        found: NoteId::Quoted.with([first]),
+                        fix: Advice { word: "for", of }.either(),
+                    },
                     start..start + marked.len(),
                     marked,
-                    &format!("expected `(`, found `{first}`"),
-                    &Advice { word: "for", of }.either(),
                 )
             }));
         }
@@ -248,8 +252,14 @@ fn the_trees_of_loops_over_pairs() {
     let parts = "const [i, x]";
     let over = |header: &str| {
         let marked = format!("for {header}");
-        let message = format!("Laros has no `{marked}`");
-        diag(Code::S159, at(input, &marked, 0), &marked, &message, &fix)
+        diag(
+            S159 {
+                word: format!("for {header}"),
+                fix: &fix,
+            },
+            at(input, &marked, 0),
+            &marked,
+        )
     };
     assert_parse(
         "loops_over_pairs",

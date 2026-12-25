@@ -4,7 +4,9 @@
 //! → Lexical structure: "An invisible one is named by its code point", like `U+00A0`).
 
 use laros_base::{FilePath, TextRange};
-use laros_diagnostics::{Anchor, Arg, Code, MessageLine, NoSource, ShownCode, Source};
+use laros_diagnostics::{
+    Anchor, Arg, Message, MessageLine, NoSource, ShownCode, Source, messages::F006,
+};
 
 /// A source that quotes and places every anchor as the text it was built with.
 struct Fixed {
@@ -29,6 +31,15 @@ fn anchor() -> Anchor {
     }
 }
 
+/// `F006` about `toggle`, which is declared at the [anchor].
+fn not_yet() -> Message {
+    F006 {
+        name: "toggle",
+        line: Arg::At(anchor()),
+    }
+    .into()
+}
+
 #[test]
 fn with_no_source_a_quote_and_a_place_print_an_ellipsis() {
     assert_eq!(
@@ -37,7 +48,7 @@ fn with_no_source_a_quote_and_a_place_print_an_ellipsis() {
     );
     assert_eq!(Arg::At(anchor()).print(&NoSource, MessageLine::First), "…");
     assert_eq!(
-        Code::F006.message(&[Arg::Name("toggle".into()), Arg::At(anchor())]),
+        not_yet().text(&NoSource),
         "`toggle` isn't declared yet: it's declared below, at …"
     );
 }
@@ -51,11 +62,11 @@ fn through_a_source_a_place_prints_as_the_source_places_it() {
         place: Some("basket.component.lr:5"),
     };
     assert_eq!(
-        Code::F006.message_in(&[Arg::Name("toggle".into()), Arg::At(anchor())], &source),
+        not_yet().text(&source),
         "`toggle` isn't declared yet: it's declared below, at basket.component.lr:5"
     );
     assert_eq!(
-        Code::F006.fix_in(&[Arg::Name("toggle".into()), Arg::At(anchor())], &source),
+        not_yet().help(&source),
         "Move its declaration above this line."
     );
     // A source with no place for the anchor (a node that's gone) prints the ellipsis too.

@@ -3,7 +3,10 @@
 //! it before that. The one error is at the hole or at the string it stands in, and what its line
 //! holds, the brackets and the tags the hole swallowed, has none of its own.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S007, S010, S043, S046, S125},
+};
 
 use super::{left_open, quoted_value_left_open};
 use crate::reads_as::without_trivia;
@@ -14,18 +17,12 @@ const BELOW: &str = "<i>below</i>\n";
 
 /// The error at the first `@{` of `input`, which no `}` closes.
 fn hole_left_open(input: &str) -> Diag {
-    left_open(input, "@{", 0, "`}` where its code ends")
+    left_open(input, "@{", 0, NoteId::CloseHole)
 }
 
 /// The error at the first `@{` of `input`, in a quoted value that its line cuts off.
 fn cut_off(input: &str) -> Diag {
-    diag(
-        Code::S046,
-        at(input, "@{", 0),
-        "@{",
-        "this `@{` isn't closed on its line",
-        "Put the expression on one line, or compute it into a constant first.",
-    )
+    diag(S046 { sign: "@{" }, at(input, "@{", 0), "@{")
 }
 
 /// Asserts that `line` above an element is the one error of its hole.
@@ -197,13 +194,7 @@ fn a_quoted_value_left_open_is_shown_before_the_empty_hole_in_it() {
     let input = format!("<p class=\"a @{{}}>x</p>\n{BELOW}");
     let errors = [
         quoted_value_left_open(&input, 0),
-        diag(
-            Code::S125,
-            at(&input, "@{}", 0),
-            "@{}",
-            "this @{ } is empty, and it inserts the value written in it",
-            "Write a value between its braces, or remove it.",
-        ),
+        diag(S125 {}, at(&input, "@{}", 0), "@{}"),
     ];
     assert_the_first_is_shown(
         "an_empty_hole_in_a_quoted_value_left_open",
@@ -220,11 +211,13 @@ fn a_quoted_value_left_open_is_shown_before_the_mistake_in_its_hole() {
     let errors = [
         quoted_value_left_open(&input, 0),
         diag(
-            Code::S010,
+            S010 {
+                found: "1a",
+                digits: "1",
+                rest: "a",
+            },
             at(&input, "1a", 0),
             "1a",
-            "`1a` isn't a number: a letter or `_` can't follow its last digit",
-            "Put a space or an operator between them, like `1 * a`.",
         ),
     ];
     assert_the_first_is_shown(
@@ -243,19 +236,18 @@ fn a_string_left_open_in_a_quoted_values_hole_is_one_error_with_the_brace_below_
     let quote = "Todo a = <s l=\"@{if (a) { b(\") } else if (b) {\n}\n";
     let backtick = "Todo a = <s l=\"@{b(`){\n}\n";
     let open_string = diag(
-        Code::S007,
+        S007 {},
         at(quote, "\")", 0).start..at(quote, "\")", 0).start + 1,
         "\"",
-        "this string isn't closed before the end of its line",
-        "Close it with `\"`, or use `\\n` or a `\"\"\"` string for text that spans lines.",
     );
     let in_backticks = diag(
-        Code::S043,
+        S043 {
+            found: "`){",
+            words: NoteId::Backticks,
+            or: NoteId::OrBetweenTripleQuotes,
+        },
         at(backtick, "`){", 0),
         "`){",
-        "strings use double quotes, and `){ uses backticks",
-        "Write it between double quotes, closed where the string ends, or between `\"\"\"` if its \
-         text has several lines.",
     );
     for (name, input, error) in [
         (

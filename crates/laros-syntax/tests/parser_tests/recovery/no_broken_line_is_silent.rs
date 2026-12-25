@@ -2,7 +2,10 @@
 //! doesn't parse always says so, since only a file with no error is compiled (Compiler → 10. The
 //! front end → The parser → Error nodes).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S067, S097},
+};
 
 use crate::recovery::open_strings_in_brackets::left_open;
 use crate::{Entry, assert_parse, at, diag};
@@ -17,11 +20,12 @@ fn a_word_outside_ascii_after_a_value_starts_another_statement() {
         Entry::File,
         input,
         &[diag(
-            Code::S067,
+            S067 {
+                word: "名s",
+                what: NoteId::AnotherStatement,
+            },
             at(input, "名s", 0),
             "名s",
-            "`名s` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does",
-            "Put `名s` on a line of its own, or write `;` before it.",
         )],
     );
 }
@@ -50,13 +54,12 @@ fn words_left_over_with_a_mistake_of_their_own_are_the_lines_one_error() {
             Entry::Body,
             &input,
             &[diag(
-                Code::S067,
+                S067 {
+                    word: rest,
+                    what: NoteId::AnotherStatement,
+                },
                 at(&input, rest, 0),
                 rest,
-                &format!(
-                    "`{rest}` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does"
-                ),
-                &format!("Put `{rest}` on a line of its own, or write `;` before it."),
             )],
         );
     }
@@ -92,15 +95,7 @@ fn a_head_entry_that_is_none_is_one_error_whatever_it_holds() {
             name,
             Entry::File,
             &input,
-            &[diag(
-                Code::S097,
-                at(&input, entry, 0),
-                entry,
-                &format!(
-                    "`{entry}` can't stand in head, which holds fields and meta(…) and link(…) lines"
-                ),
-                "Write a field, like title: …, or a meta(…) or link(…) line.",
-            )],
+            &[diag(S097 { found: entry }, at(&input, entry, 0), entry)],
         );
     }
 }

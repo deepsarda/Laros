@@ -40,7 +40,7 @@ pub(crate) fn check_in_file_list(
         let Some(at) = left.iter().position(is_same) else {
             return Err(Failure::new(
                 PROPERTY,
-                format!("{:?} isn't among its file's diagnostics", error.code),
+                format!("{:?} isn't among its file's diagnostics", error.code()),
                 format!("{path}: {error:?}"),
             ));
         };

@@ -3,13 +3,13 @@
 //! Statements and line breaks; Compiler → 10. The front end → The parser → Where a statement ends).
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, NoteId, messages::S017};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::decls::skip_with_lines_that_go_on;
 use crate::parser::lines::first_line_of;
-use crate::parser::{Checkpoint, Parser, note};
+use crate::parser::{Checkpoint, Parser};
 
 /// Such a `-`, whose line is still to be read.
 pub(super) struct LeadingMinus {
@@ -38,7 +38,7 @@ impl LeadingMinus {
             Arg::Text("…".into())
         };
         let fix = Arg::Note(NoteId::PutMinusAboveOrInParentheses, [value].into());
-        p.error_at(Code::S017, self.minus, [fix]);
+        p.error_at(S017 { fix }, self.minus);
     }
 }
 
@@ -50,7 +50,12 @@ pub(crate) fn refuse_minus_below<'a>(p: &mut Parser<'a>, skip_rest: fn(&mut Pars
     let Some(LeadingMinus { minus, .. }) = LeadingMinus::at_cursor(p) else {
         return false;
     };
-    p.error_at(Code::S017, minus, [note(NoteId::PutMinusAbove)]);
+    p.error_at(
+        S017 {
+            fix: NoteId::PutMinusAbove,
+        },
+        minus,
+    );
     let err = p.start();
     p.bump_unit();
     skip_with_lines_that_go_on(p, skip_rest);

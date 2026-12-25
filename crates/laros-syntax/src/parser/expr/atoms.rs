@@ -1,7 +1,10 @@
 //! Primary expressions.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::{
+    NoteId,
+    messages::{S062, S096},
+};
 
 use crate::SyntaxKind;
 use crate::parser::expr::if_expr::parse_if_expr;
@@ -191,7 +194,7 @@ fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
         // statements parsed so `validate` adds no `S031`.
         SyntaxKind::AT_BRACE => Some(p.nested_node(Nest::Block, |p| {
             let m = p.start();
-            p.error_here(Code::S062, []);
+            p.error_here(S062 {});
             p.bump(); // `@{`
             stmt::parse_stmt_list(p, SyntaxKind::R_BRACE, stmt::StmtList::Insertion);
             p.expect_close();
@@ -236,7 +239,7 @@ pub(crate) fn parse_path_expr(p: &mut Parser<'_>) -> CompletedMarker {
 fn parse_js_function_expr(p: &mut Parser<'_>, first: TextRange) -> CompletedMarker {
     let m = p.start();
     let words = first.cover(p.current_range());
-    p.error_at(Code::S096, words, []);
+    p.error_at(S096 {}, words);
     p.bump(); // `function`
     // A name or a return type, up to the parameters.
     while !p.at(SyntaxKind::L_PAREN)

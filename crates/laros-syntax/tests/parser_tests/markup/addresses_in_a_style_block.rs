@@ -2,7 +2,10 @@
 //! `color://red` is a comment there, and the advice is `url("…")`" (Language specification → Lexical
 //! structure → Comments, rule 4).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S003, S183},
+};
 
 use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
@@ -11,11 +14,12 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 /// The error over `address`, which starts at `start`. "`laros fix` leaves it alone."
 fn no_url(start: usize, address: &str) -> Diag {
     diag(
-        Code::S183,
+        S183 {
+            address,
+            right: format!("url(\"{address}\")"),
+        },
         start..start + address.len(),
         address,
-        &format!("`{address}` is a text, and its quotes are missing"),
-        &format!("Write url(\"{address}\")."),
     )
 }
 
@@ -90,11 +94,12 @@ fn a_comment_right_after_a_colon_in_a_rule_is_no_address() {
         };
         let input = rule(comment);
         let expected = diag(
-            Code::S003,
+            S003 {
+                sign: "//",
+                fix: NoteId::PutInCommentMarks,
+            },
             at(&input, comment, 0),
             comment,
-            "`//` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
-            "Put the text between <!-- and -->. `laros fix` does this.",
         )
         .safe(rewritten);
         let checked = check(Entry::File, &input);

@@ -3,7 +3,9 @@
 //! it stands, and nothing after it is read another way (Language specification → Lexical structure →
 //! Operators and punctuation).
 
-use laros_diagnostics::{Arg, Change, Code, Diagnostic, Edit, NoteId, Place, enough_to_show};
+use laros_diagnostics::{
+    Arg, Change, Diagnostic, Edit, NoteId, Place, enough_to_show, messages::S149,
+};
 
 use crate::lexer::Src;
 
@@ -41,8 +43,15 @@ pub(super) fn error_of(src: Src<'_>, at: usize) -> Option<Diagnostic> {
         safe: true,
     };
     Some(
-        src.error(Code::S149, at, end, [src.quote(at, end), fix])
-            .with_edit(edit),
+        src.error(
+            S149 {
+                word: src.quote(at, end),
+                fix,
+            },
+            at,
+            end,
+        )
+        .with_edit(edit),
     )
 }
 
@@ -62,7 +71,14 @@ pub(super) fn is_namespace_of_type(text: &str, end: usize) -> bool {
 pub(super) fn error_of_namespace(src: Src<'_>, start: usize, end: usize) -> Diagnostic {
     let ty = &src.text[end..end_of_name(src.text, end)];
     let fix = Arg::Note(NoteId::WriteInstead, [Arg::Text(ty.into())].into());
-    src.fixable_error(Code::S149, (start, end), [src.quote(start, end), fix], "")
+    src.fixable_error(
+        S149 {
+            word: src.quote(start, end),
+            fix,
+        },
+        (start, end),
+        "",
+    )
 }
 
 /// Whether a `::` stands at byte `at` with a name on each side that it touches.

@@ -5,7 +5,7 @@
 //! It's one error over the names. They're read as those of any import are, so each is declared.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code};
+use laros_diagnostics::messages::S181;
 
 use crate::SyntaxKind;
 use crate::lexer::{holds_hole, range_usize};
@@ -112,12 +112,13 @@ impl TwoImports {
     }
 
     fn report(self, p: &mut Parser<'_>, names: TextRange) {
-        let args = self.written.map(|import| Arg::Text(import.into()));
+        let [first, second] = self.written;
+        let message = S181 { first, second };
         match self.replacement.zip(self.path) {
             Some((replacement, path)) => {
-                p.error_with_wider_fix(Code::S181, names, args, names.cover(path), replacement);
+                p.error_with_wider_fix(message, names, names.cover(path), replacement);
             }
-            None => p.error_at(Code::S181, names, args),
+            None => p.error_at(message, names),
         }
         if let Some(path) = self.path {
             p.cover(path);

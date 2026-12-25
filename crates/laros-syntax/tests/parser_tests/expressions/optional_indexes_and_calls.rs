@@ -2,7 +2,7 @@
 //! when `a` isn't `null`" (Language specification → Expressions → Member access and indexing). So before
 //! a `[` or a `(` it's one error, which says to test the value, and to index or call it as it is.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S149};
 
 use super::operators_of_other_languages_in_every_place::PLACES;
 use crate::around::{assert_none, differs};
@@ -10,16 +10,13 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at the `?.` between `value`, which starts at `start`, and the index or the arguments
 /// `behind` it, with their brackets.
-/// The error at the `?.` between `value` and the index or the call `behind` it.
 fn no_optional(start: usize, value: &str, behind: &str) -> Diag {
     let at = start + value.len();
-    diag(
-        Code::S149,
-        at..at + "?.".len(),
-        "?.",
-        &format!("Laros has no `?.{}`", &behind[..1]),
-        &format!("Test it first, like `if ({value} != null)`, and write `{value}{behind}`."),
-    )
+    let message = S149 {
+        word: format!("?.{}", &behind[..1]),
+        fix: NoteId::TestForNullAndWrite.with([value, &format!("{value}{behind}")]),
+    };
+    diag(message, at..at + "?.".len(), "?.")
 }
 
 /// What's indexed, the index, and what's written after it.

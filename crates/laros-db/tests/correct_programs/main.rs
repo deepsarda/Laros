@@ -39,9 +39,9 @@ fn errors_of(files: &[(&str, String)]) -> Vec<String> {
                 .map(|range| &text[usize::from(range.start())..usize::from(range.end())]);
             errors.push(format!(
                 "{name}: {} {code:?}: {}. {}",
-                error.code.as_str(),
-                error.code.message_in(&error.args, &locate),
-                error.code.fix_in(&error.args, &locate)
+                error.code().as_str(),
+                error.message.text(&locate),
+                error.message.help(&locate)
             ));
         }
     }

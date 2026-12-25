@@ -3,7 +3,7 @@
 //! in each of the three ways a message lists names.
 
 use laros_base::Name;
-use laros_diagnostics::{Arg, NoteId};
+use laros_diagnostics::{Arg, MessageLine, NoSource, NoteId};
 
 const NAMES: [&str; 24] = [
     "x", "w", "v", "u", "t", "s", "r", "q", "p", "o", "n", "m", "l", "k", "j", "i", "h", "g", "f",
@@ -59,7 +59,7 @@ fn a_list_of_names_shows_ten_at_most_and_how_many_more_there_are() {
     ] {
         let names = NAMES[..count].iter().map(|name| Name::new(name));
         assert_eq!(
-            Arg::names(list, names).format_value(),
+            Arg::names(list, names).print(&NoSource, MessageLine::First),
             printed,
             "{list:?}, {count}"
         );

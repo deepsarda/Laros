@@ -8,8 +8,8 @@ use crate::words::WordRow;
 use super::{ELSE_IF, LACKS, NOT_NEEDED, UNSAFE};
 
 const ELSE_WITHOUT_AT: &str = "You don't need an `@` in front of an `else`";
-const SVELTES_AT: &str = "`{0}` comes from Svelte, and Laros uses an `@` for this";
-const SVELTES_BRACE: &str = "`{0}` comes from Svelte, and Laros uses normal braces for this";
+const SVELTES_AT: &str = "`«word»` comes from Svelte, and Laros uses an `@` for this";
+const SVELTES_BRACE: &str = "`«word»` comes from Svelte, and Laros uses normal braces for this";
 const CLOSE: &str = "Write `}` instead.";
 const AS_IT_IS: &str =
     "To show this on the page as it is, put a `\\` in front of each brace: `\\{` and `\\}`.";
@@ -70,7 +70,7 @@ pub(super) const ROWS: &[WordRow] = &[
         "Write `@for` and give each item a key, for example: `@for (Task task of tasks; key task.id) { … }`.",
     ]),
     text(&["{/each}"], SVELTES_BRACE, Loops, &[CLOSE]).swap("}"),
-    text(&["{@html}"], "`{0}` comes from Svelte, and Laros doesn't have it", Markup, &[
+    text(&["{@html}"], "`«word»` comes from Svelte, and Laros doesn't have it", Markup, &[
         "Make the HTML safe first, and then show it, for example: `@{html.sanitize(text)}`.",
         UNSAFE,
     ]),

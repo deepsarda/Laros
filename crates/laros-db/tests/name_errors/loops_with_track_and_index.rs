@@ -4,7 +4,7 @@
 //!
 //! The last test is the other way round: `track` and `index` are names like any other.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S159;
 
 use crate::{assert_errors, assert_no_errors, error};
 
@@ -56,7 +56,7 @@ fn a_loop_with_track_or_index_is_one_error_and_no_name_in_it_is_undeclared() {
             );
             assert_errors(
                 &[("components/a.component.lr", &text)],
-                &[error(Code::S159, &format!("Laros has no `{message}`"), fix)],
+                &[error(S159 { word: message, fix })],
             );
         }
     }
@@ -83,7 +83,7 @@ fn a_loop_that_shows_nothing_with_track_or_index_is_one_error_and_no_name_in_it_
             );
             assert_errors(
                 &[("lib/a.lr", &text)],
-                &[error(Code::S159, &format!("Laros has no `{message}`"), fix)],
+                &[error(S159 { word: message, fix })],
             );
         }
     }

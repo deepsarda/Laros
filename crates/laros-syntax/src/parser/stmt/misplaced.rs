@@ -2,7 +2,7 @@
 //! a test outside one, and a block with its header missing or wrong.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code};
+use laros_diagnostics::messages::{S077, S157, S158, S159};
 
 use crate::SyntaxKind;
 use crate::parser::expr::write_instead;
@@ -78,11 +78,21 @@ pub(super) fn parse_top_level_item(p: &mut Parser<'_>) {
             // That word has the one error, on the line below too, so the list always reads it.
             p.last_token_can_end_stmt = false;
         } else {
-            p.error_at(Code::S157, word, [p.quote(word)]);
+            p.error_at(
+                S157 {
+                    word: p.quote(word),
+                },
+                word,
+            );
             skip_unless_a_bodys(p);
         }
     } else {
-        p.error_at(Code::S157, word, [p.quote(word)]);
+        p.error_at(
+            S157 {
+                word: p.quote(word),
+            },
+            word,
+        );
         bump_through_name(p);
         skip_declaration(p);
     }
@@ -174,7 +184,12 @@ fn parse_test_stmt_outside(p: &mut Parser<'_>, list: StmtList) -> bool {
     }
     let err = p.start();
     let word = p.current_range();
-    p.error_at(Code::S158, word, [p.quote(word)]);
+    p.error_at(
+        S158 {
+            word: p.quote(word),
+        },
+        word,
+    );
     match p.current_text() {
         "assert" => parse_keyword_value_stmt(p, SyntaxKind::ASSERT_STMT),
         "provide" => parse_keyword_value_stmt(p, SyntaxKind::PROVIDE_STMT),
@@ -253,7 +268,12 @@ fn parse_block_with_wrong_header(p: &mut Parser<'_>) -> bool {
                 p.bump();
                 read_head_with_open_string(p);
             } else {
-                p.error_at(Code::S077, word, [p.quote(word)]);
+                p.error_at(
+                    S077 {
+                        found: p.quote(word),
+                    },
+                    word,
+                );
                 p.bump();
                 if let Some(head) = skip_foreign_head(p) {
                     p.cover(head);
@@ -384,9 +404,11 @@ pub(super) fn refuse_foreign_head(p: &mut Parser<'_>, word: TextRange, instead: 
         let written = format!("{}{shown} {{ … }}", &p.text()[word]);
         let advice = write_instead(&format!("{instead} {{ … }}"));
         p.error_over(
-            Code::S159,
+            S159 {
+                word: written,
+                fix: advice,
+            },
             word.cover(head),
-            [Arg::Text(written.into()), advice],
         );
     }
 }
@@ -419,11 +441,7 @@ pub(super) fn refuse_parens(p: &mut Parser<'_>, expected: &str) {
     skip_brackets(p);
     if let Some(parens) = p.span_since(from) {
         let found = quoted(p.quote(parens));
-        p.error_at(
-            Code::S020,
-            parens,
-            expected_found(token(expected), found, true),
-        );
+        p.error_at(expected_found(token(expected), found, true), parens);
     }
     err.complete(p, SyntaxKind::ERROR);
 }

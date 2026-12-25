@@ -4,7 +4,10 @@
 //! it doesn't, a type would be a guess, so `…` stands there. (With no value at all it's `string a`,
 //! as in the spec's table: `name_errors/types_and_names_in_every_place/` in laros-db.)
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S104, S156},
+};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, diag};
@@ -50,10 +53,8 @@ const NOT_TOLD: [Row; 11] = [
     ("Map<string, any>", "g()", "Map<string, …>"),
 ];
 
-fn write_the_type_it_holds(like: &str) -> String {
-    format!(
-        "Laros has no type for any value, so write the type it holds before the name, like `{like}`."
-    )
+fn write_the_type_it_holds(like: &str) -> Arg {
+    NoteId::NoTypeForAnyValueBefore.with([like])
 }
 
 /// The places of a declaration with a value, where the type is written behind the name. A type
@@ -88,13 +89,12 @@ fn assert_advised(table: &[Row]) {
             let whole = format!("{declared} = {value}");
             wrong.extend(differs(place, &whole, right, |start| {
                 diag(
-                    Code::S104,
+                    S104 {
+                        found: &declared,
+                        fix: write_the_type_it_holds(&format!("{laros} a")),
+                    },
                     start..start + declared.len(),
                     &declared,
-                    &format!(
-                        "`{declared}` is in TypeScript's order: in Laros the type comes first"
-                    ),
-                    &write_the_type_it_holds(&format!("{laros} a")),
                 )
             }));
             if nth >= PLACES_FOR_A_WORD {
@@ -119,11 +119,12 @@ fn assert_advised(table: &[Row]) {
 
 fn no_word(start: usize, word: &str, like: &str) -> Diag {
     diag(
-        Code::S156,
+        S156 {
+            word,
+            fix: write_the_type_it_holds(like),
+        },
         start..start + word.len(),
         word,
-        &format!("Laros has no `{word}`"),
-        &write_the_type_it_holds(like),
     )
 }
 
@@ -169,11 +170,12 @@ fn a_function_with_any_as_its_return_type_has_the_type_it_gives_back() {
             wrong.extend(differs(place, &whole, right, |start| {
                 let start = start + header.len();
                 diag(
-                    Code::S104,
+                    S104 {
+                        found: &behind,
+                        fix: write_the_type_it_holds(&format!("function {laros} f")),
+                    },
                     start..start + behind.len(),
                     &behind,
-                    &format!("`{behind}` is in TypeScript's order: in Laros the type comes first"),
-                    &write_the_type_it_holds(&format!("function {laros} f")),
                 )
             }));
         }

@@ -3,7 +3,10 @@
 //! Statements of other languages). What follows the word reads as it does after the keyword, and
 //! "it's a guess, so `laros fix` leaves it to you".
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S056, S085, S159},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
@@ -12,11 +15,12 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 /// The error at `word`, which starts at `start` and is nearest to `keyword`.
 pub(super) fn misspelled(start: usize, word: &str, keyword: &str) -> Diag {
     diag(
-        Code::S159,
+        S159 {
+            word,
+            fix: NoteId::DidYouMeanTheKeyword.with([keyword]),
+        },
         start..start + word.len(),
         word,
-        &format!("Laros has no `{word}`"),
-        &format!("Did you mean `{keyword}`?"),
     )
 }
 
@@ -328,11 +332,9 @@ fn a_word_too_far_from_every_keyword_gets_no_guess() {
     for word in ["retn", "rtrn2", "banana"] {
         let input = format!("{word} a\nz = 1\n");
         let expected = [diag(
-            Code::S085,
+            S085 { name: "a" },
             at(&input, " a\n", 0).start + 1..at(&input, " a\n", 0).end - 1,
             "a",
-            "`a` has no starting value",
-            "Give it one: write `= value` after `a`.",
         )];
         assert_eq!(check(Entry::Body, &input).diags, expected, "{input:?}");
     }
@@ -363,13 +365,7 @@ fn a_mistake_in_what_follows_a_misspelled_keyword_is_still_an_error() {
     ] {
         let expected = [
             misspelled(0, word, keyword),
-            diag(
-                Code::S056,
-                at(input, "**", 0),
-                "**",
-                "`**` is JavaScript's, and Laros has no exponent operator",
-                &format!("Write {power}."),
-            ),
+            diag(S056 { instead: power }, at(input, "**", 0), "**"),
         ];
         assert_eq!(check(Entry::Body, input).diags, expected, "{input:?}");
     }

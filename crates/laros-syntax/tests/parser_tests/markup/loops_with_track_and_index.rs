@@ -9,7 +9,7 @@
 //! The last test is the other way round: loops with a `key`, and names like `track` and `index`, have
 //! no error.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S159;
 
 use crate::around::{assert_none, differs, holds_whole};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -53,11 +53,12 @@ fn no_loop(start: usize, word: &str, header: &str, fix: &str) -> Diag {
         format!("{word} ({header})")
     };
     diag(
-        Code::S159,
+        S159 {
+            word: &written,
+            fix,
+        },
         start..start + written.len(),
         &written,
-        &format!("Laros has no `{written}`"),
-        fix,
     )
 }
 

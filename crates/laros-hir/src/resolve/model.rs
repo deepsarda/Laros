@@ -189,6 +189,9 @@ impl BodyResolution {
 fn dump_diagnostic(d: &Diagnostic) -> String {
     format!(
         "{}@{:?} (chain={:?}): {:?}",
-        d.code, d.anchor, d.chain, d.args
+        d.code(),
+        d.anchor,
+        d.chain,
+        d.message.args()
     )
 }

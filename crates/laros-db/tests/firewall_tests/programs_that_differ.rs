@@ -259,7 +259,9 @@ fn read(db: &LarosDb, file: SourceFile) -> (Arc<ItemTree>, Vec<Bodies>) {
     let text = file.text(db).to_string();
     let file = file.laros(db).expect("a Laros file");
     let errors = front_end_diagnostics(db, file);
-    let mut others = errors.iter().filter(|d| !d.code.as_str().starts_with('G'));
+    let mut others = errors
+        .iter()
+        .filter(|d| !d.code().as_str().starts_with('G'));
     assert_eq!(others.next(), None, "{text}");
     let _ = file_scope(db, file);
     let items = file_items(db, file);

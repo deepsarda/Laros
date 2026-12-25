@@ -7,8 +7,11 @@
 //! equal stops the rebuild".
 
 use laros_db::{ItemId, LarosDb, body_kinds, body_resolution, file_items, front_end_diagnostics};
-use laros_diagnostics::Code;
-use laros_diagnostics::words::Place;
+use laros_diagnostics::{
+    Message, NoteId,
+    messages::{F007, F043, F044, F046, F049},
+    words::Place,
+};
 
 use crate::{
     CONFIG, Keys, REPARSE, Shown, executed_queries, forget_executed_queries, fp, nth_range,
@@ -61,16 +64,13 @@ impl Edited<'_> {
         shown(db, &front_end_diagnostics(db, file))
     }
 
-    /// `code` at the one `name` of the reader.
-    fn error(&self, code: Code, name: &str, message: &str, fix: &str) -> Shown {
+    /// The error that says `message` at the one `name` of the reader.
+    fn error(&self, message: impl Into<Message>, name: &str) -> Shown {
         let (path, src) = self.reader;
         Shown {
-            code,
             at: (String::from(path), Some(nth_range(src, name, 0))),
             text: Some(String::from(name)),
-            message: String::from(message),
-            fix: String::from(fix),
-            edit: None,
+            ..Shown::saying(message)
         }
     }
 
@@ -115,12 +115,7 @@ fn a_missing_database_file_is_no_error_once_the_file_is_added() {
         from: None,
         to: "@reads\nfunction number find() { return 1 }\n",
     };
-    let missing = edited.error(
-        Code::F043,
-        "users",
-        "db/ has no file users.lr, so there's no db.users",
-        "Check the spelling, or add db/users.lr.",
-    );
+    let missing = edited.error(F043::Unknown { name: "users" }, "users");
     edited.assert_errors(
         &[missing],
         &[],
@@ -151,10 +146,12 @@ fn a_function_a_database_file_lacks_is_no_error_once_it_declares_it() {
         to: "@reads\nfunction number find() { return 1 }\n",
     };
     let missing = edited.error(
-        Code::F044,
+        F044::OnlyFunction {
+            file: "db/users.lr",
+            name: "find",
+            only: NoteId::BareNames.with(["other"]),
+        },
         "find",
-        "db/users.lr declares no find",
-        "Its only function is other.",
     );
     edited.assert_errors(
         &[missing],
@@ -185,10 +182,12 @@ fn a_name_a_file_brought_in_whole_lacks_is_no_error_once_it_declares_it() {
         to: "function void find() { }\n",
     };
     let missing = edited.error(
-        Code::F044,
+        F044::OtherNames {
+            file: "lib/b.lr",
+            name: "find",
+            names: NoteId::BareNames.with(["other"]),
+        },
         "find",
-        "lib/b.lr declares no find",
-        "It shares other.",
     );
     edited.assert_errors(
         &[missing],
@@ -213,12 +212,7 @@ fn a_name_env_lacks_is_no_error_once_the_config_declares_it() {
         from: Some("config { env { string OTHER } }\n"),
         to: "config { env { string OTHER; string KEY } }\n",
     };
-    let missing = edited.error(
-        Code::F046,
-        "KEY",
-        "env has no KEY",
-        "Check the spelling, or declare it in the env block of app.config.lr.",
-    );
+    let missing = edited.error(F046::Unknown { name: "KEY" }, "KEY");
     edited.assert_errors(
         &[missing],
         &[],
@@ -249,8 +243,7 @@ fn a_replaced_javascript_name_is_no_error_once_an_imported_union_has_a_case_of_i
         from: Some("union U = Fine | Slow\n"),
         to: "union U = Fine | Date\n",
     };
-    let [message, fix] = row_says("Date", Place::Name);
-    let replaced = edited.error(Code::F008, "Date", &message, &fix);
+    let replaced = edited.error(row_says("Date", Place::Name), "Date");
     edited.assert_errors(
         &[replaced],
         &[],
@@ -284,23 +277,28 @@ fn an_error_of_a_signature_follows_what_a_file_brought_in_whole_declares() {
     edited.assert_errors(
         &[
             edited.error(
-                Code::F044,
+                F044::OtherNames {
+                    file: "lib/b.lr",
+                    name: "Todo",
+                    names: NoteId::BareNames.with(["other"]),
+                },
                 "Todo",
-                "lib/b.lr declares no Todo",
-                "It shares other.",
             ),
             edited.error(
-                Code::F044,
+                F044::OtherNames {
+                    file: "lib/b.lr",
+                    name: "least",
+                    names: NoteId::BareNames.with(["other"]),
+                },
                 "least",
-                "lib/b.lr declares no least",
-                "It shares other.",
             ),
         ],
         &[edited.error(
-            Code::F049,
+            F049 {
+                name: "b.Todo",
+                fix: NoteId::ImportItFrom.with(["Todo", "./b"]),
+            },
             "b.Todo",
-            "b.Todo is a type of your own, which is written without a dot",
-            "Import it: import { Todo } from \"./b\".",
         )],
         &[
             (OTHER, &["file_exports"]),
@@ -321,10 +319,18 @@ fn an_error_offers_the_nearest_name_of_now() {
         from: Some("@reads\nfunction number other() { return 1 }\n"),
         to: "@reads\nfunction number fund() { return 1 }\n",
     };
-    let missing = |fix| edited.error(Code::F044, "find", "db/users.lr declares no find", fix);
+    let (file, name) = ("db/users.lr", "find");
+    let only = NoteId::BareNames.with(["other"]);
     edited.assert_errors(
-        &[missing("Its only function is other.")],
-        &[missing("Did you mean fund?")],
+        &[edited.error(F044::OnlyFunction { file, name, only }, name)],
+        &[edited.error(
+            F044::Near {
+                file,
+                name,
+                near: "fund",
+            },
+            name,
+        )],
         &[
             ("db/users.lr", REPARSE),
             // What else the file declares, to say so of a name that's no function.
@@ -363,12 +369,10 @@ fn a_held_error_of_a_bare_key_that_changed_runs_what_reads_the_resolution() {
             .collect::<Vec<_>>()
     };
     let held = |src: &str, near: &str| Shown {
-        code: Code::F007,
         at: (String::from(READER), Some(nth_range(src, "colr", 0))),
         text: Some(String::from("colr")),
-        message: String::from("`colr` isn't declared"),
-        fix: format!("Check the spelling, or declare or import it. Did you mean `{near}`?"),
         edit: None,
+        ..Shown::saying(F007::Near { name: "colr", near })
     };
     assert_eq!(shown(&db, &read(&db)), [held(before, "color")]);
     forget_executed_queries(&db);
@@ -421,10 +425,12 @@ fn a_resolution_that_comes_out_equal_collects_no_errors_again() {
     let mut db = edited.before();
     db.set_file(fp(users.0), users.1);
     let missing = [edited.error(
-        Code::F044,
+        F044::OnlyFunction {
+            file: "db/users.lr",
+            name: "nope",
+            only: NoteId::BareNames.with(["find"]),
+        },
         "nope",
-        "db/users.lr declares no nope",
-        "Its only function is find.",
     )];
     assert_eq!(edited.errors(&db), missing);
     forget_executed_queries(&db);
@@ -465,8 +471,7 @@ fn assert_no_new_case(to: &str, ran: Ran<'_>) {
         from: Some("union U = Fine | Slow\nrecord R { string id }\n"),
         to,
     };
-    let [message, fix] = row_says("Date", Place::Name);
-    let replaced = [edited.error(Code::F008, "Date", &message, &fix)];
+    let replaced = [edited.error(row_says("Date", Place::Name), "Date")];
     let edit: [(&str, &[&str]); 2] = [(OTHER, REPARSE), (OTHER, &["file_exports"])];
     edited.assert_errors(&replaced, &replaced, &[&edit[..], ran].concat());
 }

@@ -5,7 +5,10 @@
 //! type parameters' names. "What the advice already writes is no error of its own" (Declarations →
 //! The order of parts).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S114, S156},
+};
 
 use super::holds_only_fields;
 use crate::around::{assert_none, differs};
@@ -40,14 +43,8 @@ const FILES: [&str; 4] = [
 ];
 
 /// The one error, at the `word` that starts at `start`.
-fn has_no(start: usize, word: &str, instead: &str) -> Diag {
-    diag(
-        Code::S156,
-        start..start + word.len(),
-        word,
-        &format!("Laros has no `{word}`"),
-        &format!("Write {instead}."),
-    )
+fn has_no(start: usize, word: &str, instead: impl Into<Arg>) -> Diag {
+    diag(S156 { word, fix: instead }, start..start + word.len(), word)
 }
 
 /// Asserts that `declared`, with each of [`TYPES`] for its `¶`, is one error in every file, which is
@@ -104,7 +101,11 @@ fn a_type_with_type_parameters_is_one_error_that_writes_a_record_with_them() {
         let right = format!("record A¶ {{ {valid} }}");
         assert_one_error(&declared, &right, |start, _, types| {
             let example = format!("record A{types} {{ {fields} }}");
-            has_no(start, "type", &format!("a record, like {example}"))
+            has_no(
+                start,
+                "type",
+                NoteId::WriteOneLike.with([Arg::from(NoteId::ARecord), Arg::from(&example)]),
+            )
         });
     }
 }
@@ -123,7 +124,8 @@ fn a_type_with_type_parameters_joined_to_another_is_one_error_that_names_the_oth
                 has_no(
                     start,
                     "type",
-                    &format!("`{record}`, with the fields of `Row` in it"),
+                    NoteId::WithTheFieldsOf
+                        .with([Arg::from(&record), NoteId::Quoted.with(["Row"])]),
                 )
             },
         );
@@ -153,11 +155,8 @@ fn a_class_with_type_parameters_is_one_error_that_writes_a_record_and_functions(
                 &declared,
                 "record Box¶ { string title }",
                 |start, _, types| {
-                    let instead = format!(
-                        "a record, like record Box{types} {{ … }} for its data, and function … \
-                     name{types}(Box{types} box) {{ … }} for each of its methods"
-                    );
-                    has_no(start, word, &instead)
+                    let instead = NoteId::WriteOneLike.with([Arg::from(NoteId::ARecord), Arg::from(format!("record Box{types} {{ … }} for its data, and function … name{types}(Box{types} box) {{ … }} for each of its methods"))]);
+                    has_no(start, word, instead)
                 },
             );
         }
@@ -171,7 +170,10 @@ fn an_enum_with_type_parameters_is_one_error_that_writes_a_union_with_them() {
         has_no(
             start,
             "enum",
-            &format!("a union, like union A{types} = X | Y"),
+            NoteId::WriteOneLike.with([
+                Arg::from(NoteId::AUnion),
+                Arg::from(format!("union A{types} = X | Y")),
+            ]),
         )
     });
 }
@@ -183,7 +185,14 @@ fn a_trait_and_an_interface_of_functions_have_no_type_parameters() {
     let right = "interface A { function void g() }";
     for body in ["{ }", "{ fn g(&self); }"] {
         assert_one_error(&format!("trait A¶ {body}"), right, |start, _, _| {
-            has_no(start, "trait", "an interface, like interface A { … }")
+            has_no(
+                start,
+                "trait",
+                NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::AnInterface),
+                    Arg::from("interface A { … }"),
+                ]),
+            )
         });
     }
     let mut wrong = Vec::new();
@@ -195,11 +204,12 @@ fn a_trait_and_an_interface_of_functions_have_no_type_parameters() {
                 // Line breaks and spaces are quoted as one space.
                 let quoted = types.split_whitespace().collect::<Vec<_>>().join(" ");
                 diag(
-                    Code::S114,
+                    S114 {
+                        kind: NoteId::AnInterface,
+                        fix: NoteId::RemoveIt.with([&quoted]),
+                    },
                     start..start + types.len(),
                     types,
-                    "an interface takes no type parameters",
-                    &format!("Remove `{quoted}`."),
                 )
             }));
         }

@@ -8,44 +8,55 @@ mod backticks_that_close_nothing;
 mod limit;
 mod tagged;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S006, S186},
+};
 use laros_syntax::{SyntaxKind, SyntaxNode};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
-/// What the advice says for every such string.
-const QUOTES: &str = "Write `\"\"\"` for each backtick: the first ends its line, and the last stands on a line of its own. The indentation that all the lines share isn't part of the text.";
-
-/// What it adds for a string with code in it.
-const HOLES: &str = " Write the code in it as Laros code in @{…}, on one line.";
-
-/// What the advice for `string` adds, if all it may hold beside its text is code.
-fn about_code(string: &str) -> &'static str {
-    if string.contains("${") { HOLES } else { "" }
+/// The one error of `string`, which starts at byte `start`. Its advice goes on with each sentence of
+/// `also`. It has no edit: "`laros fix` leaves that one alone".
+fn over_lines(start: usize, string: &str, also: &[NoteId]) -> Diag {
+    starts_with(NoteId::TripleQuotesForBackticks, start, string, also)
 }
 
-/// The one error of `string`, which starts at byte `start`. Its advice goes on with `also`. It has no
-/// edit: "`laros fix` leaves that one alone".
-fn over_lines(start: usize, string: &str, also: &str) -> Diag {
-    diag(
-        Code::S186,
-        start..start + string.len(),
-        string,
-        "a string over several lines stands between `\"\"\"`, and this one between backticks",
-        &format!("{QUOTES}{also}"),
-    )
+/// What it adds for a string with code in it.
+const HOLES: NoteId = NoteId::AndTheCodeInHoles;
+
+/// What the advice for `string` adds, if all it may hold beside its text is code.
+fn about_code(string: &str) -> &'static [NoteId] {
+    if string.contains("${") { &[HOLES] } else { &[] }
+}
+
+/// The same, with advice that starts by telling to write these `words`.
+fn starts_with(words: NoteId, start: usize, string: &str, also: &[NoteId]) -> Diag {
+    let if_told = |sentence: NoteId| match also.contains(&sentence) {
+        true => Arg::from(sentence),
+        false => Arg::from(""),
+    };
+    let message = S186 {
+        words,
+        code: if_told(NoteId::AndTheCodeInHoles),
+        escapes: if_told(NoteId::AndItsEscapes),
+        quotes: if_told(NoteId::AndItsTripleQuotes),
+    };
+    diag(message, start..start + string.len(), string)
 }
 
 /// The error of `string`, which stands in backticks on one line, and what `laros fix` writes for it.
 fn on_one_line(start: usize, string: &str) -> Diag {
     let fixed = format!("\"{}\"", string.trim_matches('`').replace("${", "@{"));
     diag(
-        Code::S006,
+        S006 {
+            found: string,
+            words: NoteId::Backticks,
+            right: &fixed,
+        },
         start..start + string.len(),
         string,
-        &format!("strings use double quotes, and {string} uses backticks"),
-        &format!("Write {fixed}. laros fix writes it."),
     )
     .safe(&fixed)
 }
@@ -64,7 +75,7 @@ fn tokens_at(root: &SyntaxNode, start: usize, string: &str) -> Vec<(SyntaxKind, 
 
 /// What's wrong with `string` in the `§` of a place, if anything: it isn't one error and one token, or
 /// the tree around it isn't the one around a string that's right.
-fn wrong_in(place: (Entry, &str), string: &str, also: &str) -> Option<String> {
+fn wrong_in(place: (Entry, &str), string: &str, also: &[NoteId]) -> Option<String> {
     let start = place.1.find('§').expect("a place for the string");
     let input = place.1.replace('§', string);
     let tokens = tokens_at(&check(place.0, &input).root(), start, string);
@@ -151,7 +162,7 @@ fn each_string_over_several_lines_in_a_list_is_one_error() {
                     over_lines(
                         at(&input, &format!("  {string},\n"), nth).start + 2,
                         &string,
-                        "",
+                        &[],
                     )
                 })
                 .collect();

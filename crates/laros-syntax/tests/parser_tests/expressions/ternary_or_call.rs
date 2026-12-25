@@ -4,7 +4,10 @@
 
 use std::slice;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S059, S103},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::around::assert_none;
@@ -98,11 +101,11 @@ fn a_member_named_like_a_keyword_is_a_ternarys_value_too() {
         let input = format!("x = Todo {{\n  a: c ? {value}\n  d: 2\n}}\ny = 2\n");
         let (first, _) = value.split_once(" :").expect("the colon");
         let expected = diag(
-            Code::S059,
+            S059 {
+                instead: format!("if (c) {first} else b"),
+            },
             at(&input, "?", 0),
             "?",
-            "`? :` is JavaScript's, and Laros has no such operator",
-            &format!("Write if (c) {first} else b."),
         );
         assert_eq!(check(Entry::Body, &input).diags, [expected], "{input:?}");
     }
@@ -162,15 +165,7 @@ fn a_ternary_is_one_error_whatever_its_values_look_like() {
     let expected: Vec<_> = rights
         .into_iter()
         .enumerate()
-        .map(|(nth, right)| {
-            diag(
-                Code::S059,
-                at(input, "?", nth),
-                "?",
-                "`? :` is JavaScript's, and Laros has no such operator",
-                &format!("Write {right}."),
-            )
-        })
+        .map(|(nth, right)| diag(S059 { instead: right }, at(input, "?", nth), "?"))
         .collect();
     assert_parse("ternaries", Entry::Body, input, &expected);
 }
@@ -181,21 +176,23 @@ fn a_ternary_is_one_error_whatever_its_values_look_like() {
 fn a_ternary_whose_second_value_is_a_lambda_keeps_its_first_in_parentheses() {
     let no_type = |input: &str, name: &str, like: &str| {
         diag(
-            Code::S103,
+            S103 {
+                name,
+                what: NoteId::Type,
+                fix: NoteId::WriteItBeforeTheName.with([like]),
+            },
             at(input, name, 0),
             name,
-            &format!("`{name}` has no type"),
-            &format!("Write it before the name, like `{like}`."),
         )
     };
     for text in ["x = a ? (b)§: c => d\n", "f(a ? (b)§: c => d, 2)\ny = 2\n"] {
         let ternary = diag(
-            Code::S059,
+            S059 {
+                // The lambda has a mistake of its own, so the advice doesn't copy it.
+                instead: "if (a) b else …",
+            },
             at(text, "?", 0),
             "?",
-            "`? :` is JavaScript's, and Laros has no such operator",
-            // The lambda has a mistake of its own, so the advice doesn't copy it.
-            "Write if (a) b else ….",
         );
         let on_one_line = text.replace('§', " ");
         let shown = check(Entry::Body, &on_one_line).diags;
@@ -247,13 +244,7 @@ fn a_ternary_with_colons_in_its_strings_or_over_lines_is_one_error() {
             "if (c) a else b",
         ),
     ] {
-        let expected = [diag(
-            Code::S059,
-            at(input, "?", 0),
-            "?",
-            "`? :` is JavaScript's, and Laros has no such operator",
-            &format!("Write {right}."),
-        )];
+        let expected = [diag(S059 { instead: right }, at(input, "?", 0), "?")];
         let checked = assert_parse(name, Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2, "{input}");
     }
@@ -268,11 +259,11 @@ fn a_ternary_below_a_line_that_ends_with_a_question_mark_is_one_error() {
         Entry::Body,
         input,
         &[diag(
-            Code::S059,
+            S059 {
+                instead: "if (c) -a else b",
+            },
             at(input, "?", 1),
             "?",
-            "`? :` is JavaScript's, and Laros has no such operator",
-            "Write if (c) -a else b.",
         )],
     );
 }
@@ -290,11 +281,11 @@ fn a_ternary_between_elements_is_one_error_in_an_insertion_and_in_code() {
     );
     let ternary = |nth| {
         diag(
-            Code::S059,
+            S059 {
+                instead: "if (c) { <b>a</b> } else { <i>d</i> }",
+            },
             at(input, "?", nth),
             "?",
-            "`? :` is JavaScript's, and Laros has no such operator",
-            "Write if (c) { <b>a</b> } else { <i>d</i> }.",
         )
     };
     let checked = assert_parse(

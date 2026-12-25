@@ -2,7 +2,10 @@
 //! all is an error at the name" (Language specification → Modules → Imports → Where a file is
 //! found), wherever it's written: in a body, a default, a type, or the target of a `mock`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{F042, F043, F044, F045, F046, F047},
+};
 
 use crate::{Expected, assert_errors, assert_no_errors, error, expected_found};
 
@@ -46,24 +49,12 @@ fn assert_errors_at(marked: &str, expected: &[Expected]) {
     assert_errors_in("lib/use.server.lr", &src, expected);
 }
 
-fn no_file(name: &str, fix: &str) -> Expected {
-    error(
-        Code::F043,
-        &format!("db/ has no file {name}.lr, so there's no db.{name}"),
-        fix,
-    )
-}
-
-fn declares_no(file: &str, name: &str, fix: &str) -> Expected {
-    error(Code::F044, &format!("{file} declares no {name}"), fix)
-}
-
 fn other_case(written: &str) -> Expected {
-    error(
-        Code::F042,
-        &format!("db.{written} names the database file db/todos.lr in another letter case"),
-        "Write db.todos. laros fix writes it.",
-    )
+    error(F042 {
+        found: written,
+        file: "db/todos.lr",
+        right: "todos",
+    })
     .rewritten_as("todos")
 }
 
@@ -98,16 +89,16 @@ fn a_project_whose_names_are_all_there_has_no_error() {
 
 #[test]
 fn a_name_no_file_of_db_has_offers_the_nearest_file_or_to_add_one() {
+    assert_errors_at("db.«nope».all()", &[error(F043::Unknown { name: "nope" })]);
     assert_errors_at(
-        "db.«nope».all()",
-        &[no_file("nope", "Check the spelling, or add db/nope.lr.")],
+        "db.«todo».all()",
+        &[error(F043::Near {
+            name: "todo",
+            near: "todos",
+        })],
     );
-    assert_errors_at("db.«todo».all()", &[no_file("todo", "Did you mean todos?")]);
     // One error, at the file: what a missing file declares is no question.
-    assert_errors_at(
-        "db.«nope».all.x",
-        &[no_file("nope", "Check the spelling, or add db/nope.lr.")],
-    );
+    assert_errors_at("db.«nope».all.x", &[error(F043::Unknown { name: "nope" })]);
 }
 
 /// "error: db.Todos names the database file db/todos.lr in another letter case. … laros fix
@@ -120,7 +111,11 @@ fn a_name_of_a_file_of_db_in_another_letter_case_is_rewritten() {
         "db.«Todos».«al»()",
         &[
             other_case("Todos"),
-            declares_no("db/todos.lr", "al", "Did you mean all?"),
+            error(F044::Near {
+                file: "db/todos.lr",
+                name: "al",
+                near: "all",
+            }),
         ],
     );
 }
@@ -129,24 +124,35 @@ fn a_name_of_a_file_of_db_in_another_letter_case_is_rewritten() {
 fn a_function_a_database_file_doesnt_declare_offers_the_nearest_or_lists_what_it_has() {
     assert_errors_at(
         "db.todos.«al»()",
-        &[declares_no("db/todos.lr", "al", "Did you mean all?")],
+        &[error(F044::Near {
+            file: "db/todos.lr",
+            name: "al",
+            near: "all",
+        })],
     );
     assert_errors_at(
         "db.todos.«somethingElse»()",
-        &[declares_no(
-            "db/todos.lr",
-            "somethingElse",
-            "Its functions are all and count.",
-        )],
+        &[error(F044::OtherFunctions {
+            file: "db/todos.lr",
+            name: "somethingElse",
+            names: NoteId::BareNames.with(["all", "count"]),
+        })],
     );
     assert_errors_at(
         "db.shapes.«area»()",
-        &[declares_no("db/shapes.lr", "area", "It has no functions.")],
+        &[error(F044::NoFunctions {
+            file: "db/shapes.lr",
+            name: "area",
+        })],
     );
     // Without a call, it's as unknown.
     assert_errors_at(
         "db.todos.«al»",
-        &[declares_no("db/todos.lr", "al", "Did you mean all?")],
+        &[error(F044::Near {
+            file: "db/todos.lr",
+            name: "al",
+            near: "all",
+        })],
     );
 }
 
@@ -164,11 +170,11 @@ fn a_database_file_with_one_function_says_so() {
                 "function void f() { log.info(db.index.«somethingElse»()) }\n",
             ),
         ],
-        &[declares_no(
-            "db/index.lr",
-            "somethingElse",
-            "Its only function is all.",
-        )],
+        &[error(F044::OnlyFunction {
+            file: "db/index.lr",
+            name: "somethingElse",
+            only: NoteId::BareNames.with(["all"]),
+        })],
     );
 }
 
@@ -176,70 +182,64 @@ fn a_database_file_with_one_function_says_so() {
 /// and tags, from anywhere", by an import (What a module shares).
 #[test]
 fn a_name_a_database_file_declares_that_is_no_function_says_what_it_is() {
-    let is_a = |name: &str, what: &str, fix: &str| {
-        error(
-            Code::F045,
-            &format!("db.todos reaches only the functions of db/todos.lr, and {name} is {what}"),
+    let is_a = |name: &str, kind: NoteId, fix: Arg| {
+        error(F045 {
+            found: "todos",
+            file: "db/todos.lr",
+            name,
+            kind,
             fix,
-        )
+        })
     };
-    let import = |name: &str| format!("Import it: import {{ {name} }} from \"~/db/todos\".");
+    let import = |name: &str| NoteId::ImportItFrom.with([name, "~/db/todos"]);
     assert_errors_at(
         "db.todos.«Todo»",
-        &[is_a("Todo", "a record", &import("Todo"))],
+        &[is_a("Todo", NoteId::ARecord, import("Todo"))],
     );
     assert_errors_at(
         "db.todos.«Todos»",
-        &[is_a("Todos", "a tag", &import("Todos"))],
+        &[is_a("Todos", NoteId::ATag, import("Todos"))],
     );
     assert_errors_at(
         "db.todos.«conn»",
         &[is_a(
             "conn",
-            "a constant",
-            "Move it to a file that shares it.",
+            NoteId::AConstant,
+            NoteId::MoveToSharedFile.into(),
         )],
     );
 }
 
 #[test]
 fn a_variable_env_doesnt_declare_offers_the_nearest_or_to_declare_it() {
-    let env_has_no = |name: &str, fix: &str| error(Code::F046, &format!("env has no {name}"), fix);
     assert_errors_at(
         "env.«databaseUlr»",
-        &[env_has_no("databaseUlr", "Did you mean databaseUrl?")],
+        &[error(F046::Near {
+            name: "databaseUlr",
+            near: "databaseUrl",
+        })],
     );
-    assert_errors_at(
-        "env.«port»",
-        &[env_has_no(
-            "port",
-            "Check the spelling, or declare it in the env block of app.config.lr.",
-        )],
-    );
+    assert_errors_at("env.«port»", &[error(F046::Unknown { name: "port" })]);
 }
 
 #[test]
 fn a_collection_no_content_file_declares_offers_the_nearest_or_to_declare_it() {
-    let content_has_no = |name: &str, fix: &str| {
-        error(
-            Code::F047,
-            &format!(
-                "content has no {name}: no .content.lr file declares a collection of that name"
-            ),
-            fix,
-        )
-    };
     assert_errors_at(
         "content.«Recip».all()",
-        &[content_has_no("Recip", "Did you mean Recipe?")],
+        &[error(F047::Near {
+            name: "Recip",
+            near: "Recipe",
+        })],
     );
-    let declare = "Check the spelling, or declare it in a .content.lr file.";
-    assert_errors_at("content.«Post».all()", &[content_has_no("Post", declare)]);
+    assert_errors_at(
+        "content.«Post».all()",
+        &[error(F047::Unknown { name: "Post" })],
+    );
     // As a type, too.
     assert_errors_in(
         "lib/use.lr",
         "function string f(content.Recipe r, List<content.«Post»> posts) { return r.title }\n",
-        &[content_has_no("Post", declare)],
+        &[error(F047::Unknown { name: "Post" })],
     );
 }
 
@@ -248,7 +248,11 @@ fn a_collection_no_content_file_declares_offers_the_nearest_or_to_declare_it() {
 /// and the target of a `mock`.
 #[test]
 fn a_missing_member_is_an_error_wherever_it_is_written() {
-    let no_al = declares_no("db/todos.lr", "al", "Did you mean all?");
+    let no_al = error(F044::Near {
+        file: "db/todos.lr",
+        name: "al",
+        near: "all",
+    });
     for marked in [
         "function void f(number n = db.todos.«al»()) { }\n",
         "record R { number n = db.todos.«al»() }\n",
@@ -268,10 +272,7 @@ fn a_missing_member_is_an_error_wherever_it_is_written() {
             "  mock db.«nope».all => 1\n",
             "}\n",
         ),
-        &[
-            other_case("Todos"),
-            no_file("nope", "Check the spelling, or add db/nope.lr."),
-        ],
+        &[other_case("Todos"), error(F043::Unknown { name: "nope" })],
     );
 }
 
@@ -282,7 +283,7 @@ fn a_member_name_not_written_yet_is_one_syntax_error() {
         assert_errors_in(
             "lib/use.server.lr",
             &format!("function void f() {{\n  log.info({marked}«»)\n}}\n"),
-            &[expected_found("a member name", ")")],
+            &[expected_found(Arg::from(NoteId::AMemberName), ")")],
         );
     }
 }

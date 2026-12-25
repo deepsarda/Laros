@@ -7,8 +7,10 @@
 
 use laros_base::{FilePath, ItemKey, ItemKind, ItemName, Name, TextRange};
 use laros_diagnostics::{
-    Anchor, Arg, BodyNode, BodyPart, BodyRef, Code, CommandKind, Diagnostic, ImportPart, ItemPart,
-    LineMap, Link, Locate, MessageLine, ShownCode, Source, merge, place_all, render_terminal,
+    Anchor, Arg, BodyNode, BodyPart, BodyRef, CommandKind, Diagnostic, ImportPart, ItemPart,
+    LineMap, Link, Locate, MessageLine, ShownCode, Source, merge,
+    messages::{F007, F010, F012},
+    place_all, render_terminal,
 };
 
 fn fp(path: &str) -> FilePath {
@@ -41,7 +43,12 @@ fn expr(part: BodyPart, n: u32) -> Anchor {
 
 /// "`name` isn't declared", `F007`, at `anchor`.
 fn undeclared(anchor: Anchor, name: &str) -> Diagnostic {
-    Diagnostic::new(Code::F007, anchor, [Arg::Name(Name::new(name))])
+    Diagnostic::new(
+        F007::Unknown {
+            name: Name::new(name),
+        },
+        anchor,
+    )
 }
 
 fn with_more(mut diagnostic: Diagnostic, more: u32) -> Diagnostic {
@@ -87,14 +94,16 @@ fn a_different_code_anchor_or_argument_stays_a_diagnostic_of_its_own() {
         // The two arguments print alike, and are two different ones all the same.
         (
             "the kind of argument",
-            Diagnostic::new(Code::F007, at(3, 4), [Arg::Text("x".into())]),
+            Diagnostic::new(F007::Unknown { name: "x" }, at(3, 4)),
         ),
         (
-            "one more argument",
+            "another message of the code",
             Diagnostic::new(
-                Code::F007,
+                F007::Near {
+                    name: Name::new("x"),
+                    near: Name::new("ex"),
+                },
                 at(3, 4),
-                [Arg::Name(Name::new("x")), Arg::Name(Name::new("ex"))],
             ),
         ),
         // The same start, so the same line and column once it's placed.
@@ -111,7 +120,12 @@ fn a_different_code_anchor_or_argument_stays_a_diagnostic_of_its_own() {
         ),
         (
             "the code",
-            Diagnostic::new(Code::F012, at(3, 4), [Arg::Name(Name::new("x"))]),
+            Diagnostic::new(
+                F012 {
+                    name: Name::new("x"),
+                },
+                at(3, 4),
+            ),
         ),
     ];
     for (what, other) in cases {
@@ -135,12 +149,12 @@ fn a_different_code_anchor_or_argument_stays_a_diagnostic_of_its_own() {
 /// error's: merging reads the chain, not the row.
 fn no_theme(refused: Anchor, start: Anchor, route: &str) -> Diagnostic {
     let name = Arg::Name(Name::new("ThemeButton"));
-    Diagnostic::new(
-        Code::F010,
-        refused.clone(),
-        [name.clone(), Arg::Text(route.into()), name],
-    )
-    .with_chain([
+    let message = F010 {
+        name: name.clone(),
+        function: route,
+        later: name,
+    };
+    Diagnostic::new(message, refused.clone()).with_chain([
         Link {
             at: start,
             note: Arg::Text(format!("rendered on {route}").into()),

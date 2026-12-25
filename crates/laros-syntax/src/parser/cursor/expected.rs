@@ -2,7 +2,7 @@
 //! in its place (docs/errors.md → What an error looks like).
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, Message, NoteId};
 
 use crate::SyntaxKind;
 use crate::parser::Parser;
@@ -11,9 +11,9 @@ use crate::parser::cursor::error_args::{expected_found, is_junk, is_word_or_valu
 
 impl Parser<'_> {
     /// Records that something is missing at the cursor, in its [place](Self::place_of_missing).
-    pub(crate) fn error_missing_here(&mut self, code: Code, args: impl Into<Box<[Arg]>>) {
+    pub(crate) fn error_missing_here(&mut self, message: impl Into<Message>) {
         let (token, place) = (self.current_range(), self.place_of_missing());
-        self.error_said_at(code, token, place, args);
+        self.error_said_at(message, token, place);
     }
 
     /// Where something is that's missing at the cursor: straight behind the token before it (docs/errors.md
@@ -83,7 +83,7 @@ impl Parser<'_> {
         } else {
             self.found()
         };
-        self.error_missing_here(Code::S020, expected_found(expected, found, false));
+        self.error_missing_here(expected_found(expected, found, false));
     }
 
     /// Reports `S020`, "expected `expected`, found …", at the current token: that one is wrong, wherever it
@@ -95,7 +95,7 @@ impl Parser<'_> {
         }
         let found = self.found();
         let junk = is_junk(self.current());
-        self.error_here(Code::S020, expected_found(expected, found, junk));
+        self.error_here(expected_found(expected, found, junk));
     }
 
     /// Eats a token of `kind`, or reports it missing: `S020`, "expected `text`".

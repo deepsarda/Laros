@@ -2,7 +2,7 @@
 //! the one the file must have.
 
 use laros_base::ItemKind;
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::F041;
 use laros_hir::FileKind;
 
 use super::errors::{not_taken, outside_the_block};
@@ -27,11 +27,7 @@ pub(super) fn error_in(
         return (marked, Some(outside_the_block(file)));
     }
     if kind == ItemKind::Setup {
-        let refused = error(
-            Code::F041,
-            &format!("{} takes no setup statements", row.called),
-            "Write it in the function that needs it.",
-        );
+        let refused = error(F041 { file: row.called });
         return (whole(), Some(refused));
     }
     let marked = if kind == ItemKind::Impl {

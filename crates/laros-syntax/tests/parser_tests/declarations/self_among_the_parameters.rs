@@ -2,7 +2,7 @@
 //! since a method has it without one: `self`, `&self` and `self: Version` among the parameters are
 //! one error each, which says to leave it out" (Language specification → Types → Interfaces, rule 2).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S188;
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
@@ -33,11 +33,9 @@ const FUNCTIONS: [&str; 5] = [
 /// The error at `written`, which starts at `start`.
 fn left_out(written: &str, start: usize) -> Diag {
     diag(
-        Code::S188,
+        S188 { found: written },
         start..start + written.len(),
         written,
-        &format!("`{written}` isn't written as a parameter"),
-        "Leave it out: a method in an `impl` has `self` already. Anywhere else, write a type and a name, like `Todo todo`.",
     )
 }
 

@@ -3,7 +3,10 @@
 //! characters would be as code: a blank before the name, or the start of a comment that ends behind the
 //! `new`. So the advice has a `…` for the class, and the error of the line above stands beside it.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S007, S021, S065, S078, S082},
+};
 
 use super::{Advice, Call, Write, no_new};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -27,26 +30,12 @@ impl Above {
         match self {
             Nothing => None,
             InTheTag(written) => Some(diag(
-                Code::S078,
+                S078 { found: written },
                 at(input, written, 0),
                 written,
-                &format!("`{written}` can't stand among a tag's attributes"),
-                "Remove it, or write an attribute: name=\"text\" or name=@{value}.",
             )),
-            TagLeftOpen => Some(diag(
-                Code::S082,
-                at(input, "<b", 0),
-                "<b",
-                "<b> is never closed",
-                "Close it with `</b>`.",
-            )),
-            StringLeftOpen => Some(diag(
-                Code::S007,
-                at(input, "\"", 0),
-                "\"",
-                "this string isn't closed before the end of its line",
-                "Close it with `\"`, or use `\\n` or a `\"\"\"` string for text that spans lines.",
-            )),
+            TagLeftOpen => Some(diag(S082 { name: "b" }, at(input, "<b", 0), "<b")),
+            StringLeftOpen => Some(diag(S007 {}, at(input, "\"", 0), "\"")),
         }
     }
 }
@@ -54,11 +43,12 @@ impl Above {
 /// The error at the first `(` of `input`, which nothing closes.
 fn never_closed(input: &str) -> Diag {
     diag(
-        Code::S021,
+        S021 {
+            open: "(",
+            close: NoteId::Quoted.with([")"]),
+        },
         at(input, "(", 0),
         "(",
-        "this `(` is never closed",
-        "Close it with `)`.",
     )
 }
 
@@ -66,11 +56,12 @@ fn never_closed(input: &str) -> Diag {
 fn no_value_after_the_star(input: &str) -> Diag {
     let behind = at(input, "*/", 0).start + 1;
     diag(
-        Code::S065,
+        S065 {
+            sign: "*",
+            what: NoteId::MissingValue,
+        },
         behind..behind,
         "",
-        "a value is missing after `*`",
-        "Write the value, or remove the `*`.",
     )
 }
 

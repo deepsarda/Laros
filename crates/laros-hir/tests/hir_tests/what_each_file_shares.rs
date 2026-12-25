@@ -5,14 +5,17 @@
 use std::collections::BTreeMap;
 
 use laros_base::Name;
-use laros_diagnostics::{Code, ImportPart};
+use laros_diagnostics::{
+    Arg, Code, ImportPart, NoteId,
+    messages::{F029, F031},
+};
 use laros_hir::{
     FileBinding, FileExports, FileKind, ItemTree, classify_file_kind, compute_file_exports,
     lower_item_tree, resolve_file_scope,
 };
 use laros_syntax::parse_file;
 
-use crate::{fp, import_at, render_diag_fix, render_diag_message};
+use crate::{fp, import_at, render_diag_fix, render_diag_message, said};
 
 /// What every file here declares: a type of each sort, a tag, a function shared each way and in
 /// none, and a constant.
@@ -61,8 +64,8 @@ fn imported(path: &str, more: &str, importer: &str) -> Vec<(String, Outcome)> {
     let mut errors: Vec<_> = scope_errors
         .iter()
         .map(|d| {
-            let message = render_diag_message(d.code, &d.args);
-            let error = (d.code, message, render_diag_fix(d.code, &d.args));
+            let message = render_diag_message(&d.message);
+            let error = (d.code(), message, render_diag_fix(&d.message));
             (d.anchor.clone(), error)
         })
         .collect();
@@ -86,15 +89,15 @@ fn imported(path: &str, more: &str, importer: &str) -> Vec<(String, Outcome)> {
 }
 
 /// What to do about a private declaration, by its name: how it could reach other files.
-type Advice = fn(&str) -> String;
+type Advice = fn(&str) -> Arg;
 
-const MOVE_IT: Advice = |_| String::from("Move it to a file that shares it");
+const MOVE_IT: Advice = |_| NoteId::MoveToSharedFile.into();
 
 /// `how` for a function. Only a function can be marked or called through its file, so anything
 /// else has to move.
-fn for_a_function(name: &str, how: &str) -> String {
+fn for_a_function(name: &str, how: impl Into<Arg>) -> Arg {
     if ["exported", "exposed", "plain"].contains(&name) {
-        return how.replace("{name}", name);
+        return how.into();
     }
     MOVE_IT(name)
 }
@@ -103,14 +106,17 @@ fn for_a_function(name: &str, how: &str) -> String {
 fn private(name: &str, path: &str, shared: &[&str], advice: Advice) -> Outcome {
     let how = advice(name);
     let fix = match shared {
-        [] => format!("{how}."),
-        _ => format!(
-            "{how}, or import what the file shares: {}.",
-            shared.join(", ")
-        ),
+        [] => how,
+        _ => {
+            let names = NoteId::NamesAfterColon.with(shared.iter().copied());
+            NoteId::OrImportShared.with([how, names])
+        }
     };
-    let message = format!("{name} is private to {path}, so other files can't import it");
-    Some((Code::F029, message, fix))
+    Some(said(F029 {
+        name,
+        file: path,
+        fix,
+    }))
 }
 
 /// Importing each name of the file `path` into `importer`: those of `shared` come in, and every
@@ -171,8 +177,7 @@ fn an_ordinary_file_a_component_and_a_store_share_all_they_declare() {
 #[test]
 fn a_server_file_shares_its_types_its_tags_and_the_functions_it_marks() {
     let shared = [&TYPES[..], &["Notes", "exported", "exposed"]].concat();
-    let advice: Advice =
-        |name| for_a_function(name, "Mark it export to share it with other server files");
+    let advice: Advice = |name| for_a_function(name, NoteId::MarkExportForServerFiles);
     let more = "cookie Note currency\nmetric Counter saves\n";
     for path in ["lib/notes.server.lr", "routes/notes/route.server.lr"] {
         assert_shares_with_all(path, more, &shared, advice);
@@ -184,7 +189,7 @@ fn a_server_file_shares_its_types_its_tags_and_the_functions_it_marks() {
 #[test]
 fn a_database_file_shares_its_types_and_its_tags() {
     let shared = [&TYPES[..], &["Notes"]].concat();
-    let advice: Advice = |name| for_a_function(name, "Call it from server code as db.notes.{name}");
+    let advice: Advice = |name| for_a_function(name, NoteId::CallThroughDb.with(["notes", name]));
     assert_shares_with_all("db/notes.lr", "", &shared, advice);
 }
 
@@ -192,7 +197,7 @@ fn a_database_file_shares_its_types_and_its_tags() {
 #[test]
 fn a_client_file_and_a_worker_file_share_their_types_and_exported_functions() {
     let shared = [&TYPES[..], &["exported"]].concat();
-    let advice: Advice = |name| for_a_function(name, "Mark it export to share it");
+    let advice: Advice = |name| for_a_function(name, NoteId::MarkExport);
     for path in ["lib/notes.client.lr", "lib/notes.worker.lr"] {
         assert_shares_with_all(path, "", &shared, advice);
     }
@@ -247,12 +252,13 @@ fn a_routes_file_shares_its_page_or_its_layout_with_test_files_alone() {
                 if name != own {
                     return (name.clone(), private(name, path, &[], MOVE_IT));
                 }
-                let message = format!(
-                    "{own} is declared in {path}, a route's file, which only test files can \
-                     import from"
-                );
-                let fix = format!("Move {own} to a file that shares it.");
-                (name.clone(), Some((Code::F031, message, fix)))
+                (
+                    name.clone(),
+                    Some(said(F031 {
+                        name: own,
+                        file: path,
+                    })),
+                )
             })
             .collect();
         assert_eq!(found, expected, "{path}");

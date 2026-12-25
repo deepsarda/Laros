@@ -4,7 +4,10 @@
 //! with names that no message would make up, in every place where a value or a statement stands, and what
 //! its advice writes has no error there.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Message, NoteId,
+    messages::{S014, S055, S056, S057, S058, S059, S149},
+};
 
 use super::operators_of_other_languages_in_every_place::PLACES;
 use crate::around::{assert_none, differs};
@@ -21,23 +24,28 @@ pub(super) struct Mistake {
 }
 
 impl Mistake {
-    pub(super) fn new(written: String, op: &str, right: String, code: Code, message: &str) -> Self {
-        let fix = format!("Write {right}.");
-        Self::of_forms(written, op, vec![right], code, (message, &fix))
+    /// `op` in `written`, which is `right` in Laros. That's what `says` gets, to put it in the advice.
+    pub(super) fn new(
+        written: String,
+        op: &str,
+        right: String,
+        says: impl FnOnce(&str) -> Message,
+    ) -> Self {
+        let message = says(&right);
+        Self::of_forms(written, op, vec![right], message)
     }
 
     pub(super) fn of_forms(
         written: String,
         op: &str,
         forms: Vec<String>,
-        code: Code,
-        (message, fix): (&str, &str),
+        message: impl Into<Message>,
     ) -> Self {
         Self {
             at: written.find(op).expect("the operator"),
             written,
             forms,
-            error: diag(code, 0..0, op, message, fix),
+            error: diag(message, 0..0, op),
         }
     }
 
@@ -61,30 +69,40 @@ fn between(values: &[(&str, &str)]) -> Vec<Mistake> {
     let mut all = Vec::new();
     for (left, right) in values {
         for (op, equals) in [("===", "=="), ("!==", "!=")] {
-            let message =
-                format!("`{op}` is JavaScript's. Laros's `{equals}` always compares values");
             let mut mistake = Mistake::new(
                 format!("{left} {op} {right}"),
                 op,
                 format!("{left} {equals} {right}"),
-                Code::S014,
-                &message,
+                |fix| {
+                    S014 {
+                        sign: op,
+                        ours: equals,
+                        fix,
+                    }
+                    .into()
+                },
             );
             mistake.error = mistake.error.safe(equals);
             all.push(mistake);
         }
-        for (op, name, function, code) in [
-            ("^", "bitwise XOR", "bitXor", Code::S057),
-            ("<<", "shift", "shiftLeft", Code::S057),
-            (">>", "shift", "shiftRight", Code::S057),
-            (">>>", "shift", "shiftRightUnsigned", Code::S057),
+        for (op, what, function) in [
+            ("^", NoteId::BitwiseXor, "bitXor"),
+            ("<<", NoteId::Shift, "shiftLeft"),
+            (">>", NoteId::Shift, "shiftRight"),
+            (">>>", NoteId::Shift, "shiftRightUnsigned"),
         ] {
             all.push(Mistake::new(
                 format!("{left} {op} {right}"),
                 op,
                 format!("math.{function}({left}, {right})"),
-                code,
-                &format!("`{op}` is JavaScript's {name} operator, which Laros doesn't have"),
+                |instead| {
+                    S057 {
+                        sign: op,
+                        what,
+                        instead,
+                    }
+                    .into()
+                },
             ));
         }
         all.extend(["&", "|"].map(|op| either(left, op, right)));
@@ -92,38 +110,33 @@ fn between(values: &[(&str, &str)]) -> Vec<Mistake> {
             format!("{left} ** {right}"),
             "**",
             format!("math.pow({left}, {right})"),
-            Code::S056,
-            "`**` is JavaScript's, and Laros has no exponent operator",
+            |instead| S056 { instead }.into(),
         ));
     }
     all
 }
 
-/// The message about a `&` or a `|`, and the function in `math` for it.
-pub(super) fn bitwise(op: &str) -> (String, &'static str) {
-    let (name, function) = match op {
-        "&" => ("AND", "bitAnd"),
-        _ => ("OR", "bitOr"),
-    };
-    let message =
-        format!("`{op}` is JavaScript's bitwise {name} operator, which Laros doesn't have");
-    (message, function)
+/// What the message calls a `&` or a `|`, and the function in `math` for it.
+pub(super) fn bitwise(op: &str) -> (NoteId, &'static str) {
+    match op {
+        "&" => (NoteId::And, "bitAnd"),
+        _ => (NoteId::Or, "bitOr"),
+    }
 }
 
 /// `&` or `|` between two values that may be whole numbers or booleans.
 fn either(left: &str, op: &str, right: &str) -> Mistake {
-    let (message, function) = bitwise(op);
+    let (what, function) = bitwise(op);
     let number = format!("math.{function}({left}, {right})");
     let boolean = format!("{left} {op}{op} {right}");
-    let fix = format!("Write {number} for whole numbers, or {boolean} for booleans.");
+    let fix = NoteId::WriteTheCallOrTheTest.with([&number, &boolean]);
     let written = format!("{left} {op} {right}");
-    Mistake::of_forms(
-        written,
-        op,
-        vec![number, boolean],
-        Code::S058,
-        (&message, &fix),
-    )
+    let message = S058 {
+        sign: op,
+        what,
+        fix,
+    };
+    Mistake::of_forms(written, op, vec![number, boolean], message)
 }
 
 /// `~` before each of `values`.
@@ -133,8 +146,14 @@ fn before(values: &[&str]) -> Vec<Mistake> {
             format!("~{value}"),
             "~",
             format!("math.bitNot({value})"),
-            Code::S057,
-            "`~` is JavaScript's bitwise NOT operator, which Laros doesn't have",
+            |instead| {
+                S057 {
+                    sign: "~",
+                    what: NoteId::BitwiseNot,
+                    instead,
+                }
+                .into()
+            },
         )
     };
     values.iter().map(not).collect()
@@ -142,13 +161,9 @@ fn before(values: &[&str]) -> Vec<Mistake> {
 
 /// A `? :` of a condition and two values, and `right`, Laros's form of it.
 fn ternary(written: &str, right: &str) -> Mistake {
-    Mistake::new(
-        written.to_owned(),
-        "?",
-        right.to_owned(),
-        Code::S059,
-        "`? :` is JavaScript's, and Laros has no such operator",
-    )
+    Mistake::new(written.to_owned(), "?", right.to_owned(), |instead| {
+        S059 { instead }.into()
+    })
 }
 
 /// Asserts that each of `mistakes` is its one error in each of `places`.
@@ -183,7 +198,15 @@ fn an_operator_between_two_values_is_told_laros_form_of_them_in_every_place() {
 fn a_bitwise_operator_beside_a_number_or_a_boolean_is_told_the_one_form_that_fits() {
     let mut mistakes = Vec::new();
     for op in ["&", "|"] {
-        let (message, function) = bitwise(op);
+        let (what, function) = bitwise(op);
+        let says = |right: &str| {
+            let fix = NoteId::WriteTheCode.with([right]);
+            Message::from(S058 {
+                sign: op,
+                what,
+                fix,
+            })
+        };
         for (left, right) in [
             ("flags", "4"),
             ("4", "flags"),
@@ -194,8 +217,7 @@ fn a_bitwise_operator_beside_a_number_or_a_boolean_is_told_the_one_form_that_fit
                 format!("{left} {op} {right}"),
                 op,
                 format!("math.{function}({left}, {right})"),
-                Code::S058,
-                &message,
+                says,
             ));
         }
         for (left, right) in [
@@ -211,8 +233,7 @@ fn a_bitwise_operator_beside_a_number_or_a_boolean_is_told_the_one_form_that_fit
                 format!("{left} {op} {right}"),
                 op,
                 format!("{left} {op}{op} {right}"),
-                Code::S058,
-                &message,
+                says,
             ));
         }
     }
@@ -337,14 +358,23 @@ fn a_ternary_of_markup_is_told_the_if_with_its_own_elements_in_braces() {
 fn a_count_alone_is_told_the_assignment_to_its_own_variable() {
     let mut mistakes = Vec::new();
     for value in ["count", "todo.count", "sizes[0]", "sizes[todo.at]"] {
-        for (op, name, assign) in [("++", "increment", "+="), ("--", "decrement", "-=")] {
+        for (op, what, assign) in [
+            ("++", NoteId::Increment, "+="),
+            ("--", NoteId::Decrement, "-="),
+        ] {
             for written in [format!("{value}{op}"), format!("{op}{value}")] {
                 mistakes.push(Mistake::new(
                     written,
                     op,
                     format!("{value} {assign} 1"),
-                    Code::S055,
-                    &format!("`{op}` is JavaScript's, and Laros has no {name}"),
+                    |right| {
+                        S055 {
+                            sign: op,
+                            what,
+                            fix: NoteId::WriteTheCode.with([right]),
+                        }
+                        .into()
+                    },
                 ));
             }
         }
@@ -367,7 +397,6 @@ fn a_count_alone_is_told_the_assignment_to_its_own_variable() {
 /// other in it.
 #[test]
 fn a_ternary_inside_another_is_told_its_own_if_unless_it_goes_on_as_a_chain() {
-    let title = "`? :` is JavaScript's, and Laros has no such operator";
     for (written, inner, outer) in [
         (
             "none ? 0 : many ? 9 : 1",
@@ -388,10 +417,7 @@ fn a_ternary_inside_another_is_told_its_own_if_unless_it_goes_on_as_a_chain() {
         for before_the_inner in ["", "\n  "] {
             let written = written.replace('§', before_the_inner);
             let input = format!("number shown = {written}\nclose()\n");
-            let told = |nth, right: &str| {
-                let fix = format!("Write {right}.");
-                diag(Code::S059, at(&input, "?", nth), "?", title, &fix)
-            };
+            let told = |nth, right: &str| diag(S059 { instead: right }, at(&input, "?", nth), "?");
             let mut expected = vec![told(0, outer)];
             if !inner.is_empty() && !before_the_inner.is_empty() {
                 expected.push(told(1, inner));
@@ -414,66 +440,85 @@ fn the_trees_of_operators_of_javascript_with_the_codes_own_names() {
         "string text = \"@{count !== 1 ? many : one}\"\n",
         "string text = \"@{count == 2 ? many : one}\"\n",
     );
-    let refused = |code, op: &str, message: &str, right: &str| {
-        diag(
-            code,
-            at(input, op, 0),
-            op,
-            message,
-            &format!("Write {right}."),
-        )
-    };
-    let no_ternary = "`? :` is JavaScript's, and Laros has no such operator";
-    let mut second = refused(Code::S059, "?", no_ternary, "if (count == 2) many else one");
+    let mut second = diag(
+        S059 {
+            instead: "if (count == 2) many else one",
+        },
+        at(input, "?", 0),
+        "?",
+    );
     second.at = at(input, " ? many", 1).start + 1..at(input, " ? many", 1).start + 2;
     assert_parse(
         "operators_of_javascript_with_the_codes_own_names",
         Entry::Body,
         input,
         &[
-            refused(Code::S059, "?", no_ternary, "if (done) \"yes\" else \"no\""),
-            refused(
-                Code::S014,
+            diag(
+                S059 {
+                    instead: "if (done) \"yes\" else \"no\"",
+                },
+                at(input, "?", 0),
+                "?",
+            ),
+            diag(
+                S014 {
+                    sign: "===",
+                    ours: "==",
+                    fix: "count == 3",
+                },
+                at(input, "===", 0),
                 "===",
-                "`===` is JavaScript's. Laros's `==` always compares values",
-                "count == 3",
             )
             .safe("=="),
-            refused(
-                Code::S055,
+            diag(
+                S055 {
+                    sign: "++",
+                    what: NoteId::Increment,
+                    fix: NoteId::WriteTheCode.with(["count += 1"]),
+                },
+                at(input, "++", 0),
                 "++",
-                "`++` is JavaScript's, and Laros has no increment",
-                "count += 1",
             ),
-            refused(
-                Code::S149,
+            diag(
+                S149 {
+                    word: "&=",
+                    fix: NoteId::WriteTheCode.with(["flags = math.bitAnd(flags, 4)"]),
+                },
+                at(input, "&=", 0),
                 "&=",
-                "Laros has no `&=`",
-                "flags = math.bitAnd(flags, 4)",
             ),
-            refused(
-                Code::S149,
+            diag(
+                S149 {
+                    word: "??=",
+                    fix: NoteId::WriteTheCode.with(["name = name ?? \"\""]),
+                },
+                at(input, "??=", 0),
                 "??=",
-                "Laros has no `??=`",
-                "name = name ?? \"\"",
             ),
-            refused(
-                Code::S056,
+            diag(
+                S056 {
+                    instead: "math.pow(rate, years)",
+                },
+                at(input, "**", 0),
                 "**",
-                "`**` is JavaScript's, and Laros has no exponent operator",
-                "math.pow(rate, years)",
             ),
-            refused(
-                Code::S057,
+            diag(
+                S057 {
+                    sign: "~",
+                    what: NoteId::BitwiseNot,
+                    instead: "math.bitNot(flags)",
+                },
+                at(input, "~", 0),
                 "~",
-                "`~` is JavaScript's bitwise NOT operator, which Laros doesn't have",
-                "math.bitNot(flags)",
             ),
-            refused(
-                Code::S014,
+            diag(
+                S014 {
+                    sign: "!==",
+                    ours: "!=",
+                    fix: "count != 1",
+                },
+                at(input, "!==", 0),
                 "!==",
-                "`!==` is JavaScript's. Laros's `!=` always compares values",
-                "count != 1",
             )
             .safe("!="),
             second,

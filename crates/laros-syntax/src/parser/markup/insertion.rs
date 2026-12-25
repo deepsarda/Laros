@@ -2,13 +2,13 @@
 //! (Language specification → Markup → Inserting values).
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::{NoteId, messages::S021};
 
 use crate::SyntaxKind;
 use crate::lexer::{
     Mode, starts_at_keyword, starts_hole, starts_tag, starts_tag_in_code, tag_name_len,
 };
-use crate::parser::{ClosingTags, HoleEnd, Nest, Parser, note, stmt};
+use crate::parser::{ClosingTags, HoleEnd, Nest, Parser, stmt};
 
 use super::next_attribute::{attributes_at, name_at_end};
 
@@ -106,14 +106,17 @@ pub(super) fn parse_insertion(p: &mut Parser<'_>, place: InsertionIn) -> HoleEnd
                 p.report_hole_over_lines(open_range, caller_mode);
             }
         } else {
-            let args = [p.quote(open_range), note(NoteId::CloseHole)];
+            let message = S021 {
+                open: p.quote(open_range),
+                close: NoteId::CloseHole,
+            };
             if one_line {
                 p.report_cut_hole(open_range, caller_mode);
             } else if left_open {
                 p.note_cut_bracket(open_range);
-                p.error_at(Code::S021, open_range, args);
+                p.error_at(message, open_range);
             } else {
-                p.report_unclosed(open_range, Code::S021, args);
+                p.report_unclosed(message, open_range);
             }
         }
         m.complete(p, SyntaxKind::INSERTION_EXPR);

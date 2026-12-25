@@ -4,7 +4,10 @@
 //! (Language specification → Lexical structure → Statements and line breaks). A `(`, a `[`, a `{`
 //! and a tag aren't such tokens, though on one line they could go on.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S017, S072},
+};
 
 use crate::reads_as::{assert_reads_as, without_trivia};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -127,14 +130,12 @@ fn assert_two_items(firsts: &[&str]) {
 fn no_item(input: &str, line: &str, token: &str) -> Diag {
     let start = at(input, line, 0).start;
     diag(
-        Code::S072,
+        S072 {
+            found: token,
+            fix: NoteId::MoveIntoWhatUsesIt,
+        },
         start..start + token.len(),
         token,
-        &format!(
-            "a file's top level holds declarations and setup statements, so `{token}` can't stand \
-             here"
-        ),
-        "Move it into the component or function that uses it.",
     )
 }
 
@@ -192,11 +193,11 @@ fn assert_could_subtract(above: &str, line: &str, below: &str) {
         &format!("{above}\n{below}\n"),
         &[line.trim_start()],
         &[diag(
-            Code::S017,
+            S017 {
+                fix: NoteId::PutMinusAbove,
+            },
             minus..minus + 1,
             "-",
-            "this line starts with `-`, which could subtract from the line above or start a new value",
-            "Put the `-` at the end of the line above.",
         )],
     );
 }

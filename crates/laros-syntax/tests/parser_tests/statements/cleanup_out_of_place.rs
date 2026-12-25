@@ -3,18 +3,22 @@
 //! (Contextual keywords), so its line is one that can't be read, and what it was meant for is
 //! still read.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S022, S067, S077},
+};
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// `cleanup` on the line of what it follows, with no `{` that would make it a part of it.
 fn another(input: &str) -> Diag {
     diag(
-        Code::S067,
+        S067 {
+            word: "cleanup",
+            what: NoteId::AnotherStatement,
+        },
         at(input, "cleanup", 0),
         "cleanup",
-        "`cleanup` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does",
-        "Put `cleanup` on a line of its own, or write `;` before it.",
     )
 }
 
@@ -26,11 +30,9 @@ fn without_an_effect_or_a_mount_above_it_it_starts_nothing() {
         Entry::Body,
         input,
         &[diag(
-            Code::S077,
+            S077 { found: "cleanup" },
             at(input, "cleanup", 0),
             "cleanup",
-            "`cleanup` can't start a statement",
-            "Remove it, or complete the statement it belongs to.",
         )],
     );
 }
@@ -58,11 +60,12 @@ fn without_its_opening_brace_it_is_an_error_and_so_is_its_closing_one() {
         &[
             another(input),
             diag(
-                Code::S022,
+                S022 {
+                    close: "}",
+                    open: "{",
+                },
                 at(input, "}", 0),
                 "}",
-                "this `}` closes nothing: no `{` is open here",
-                "Remove it, or add the `{` it was meant to close.",
             ),
         ],
     );

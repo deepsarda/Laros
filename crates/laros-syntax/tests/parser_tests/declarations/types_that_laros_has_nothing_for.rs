@@ -4,7 +4,7 @@
 //! what replaces them). The advice has a `…` for it, in the type that's around it, and says what the name
 //! is in Laros. "A type of yours with such a name is found first, as ever."
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S104;
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -86,11 +86,12 @@ const PLACES: [(Entry, &str); 6] = [
 /// The error over `written`, whose advice is the type and the name, and what `more` says.
 fn no_type(start: usize, written: &str, right: &str, more: &str) -> Diag {
     diag(
-        Code::S104,
+        S104 {
+            found: written,
+            fix: format!("Write `{right}`{more}"),
+        },
         start..start + written.len(),
         written,
-        &format!("`{written}` is in TypeScript's order: in Laros the type comes first"),
-        &format!("Write `{right}`{more}"),
     )
 }
 

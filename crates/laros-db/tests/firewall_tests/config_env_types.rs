@@ -4,7 +4,7 @@
 
 use laros_base::FilePath;
 use laros_db::{ItemId, LarosDb, SourceFile, file_items, front_end_diagnostics};
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::F034;
 use laros_hir::ItemKey;
 
 use crate::{
@@ -46,12 +46,10 @@ fn errors(db: &LarosDb, file: SourceFile) -> Vec<Shown> {
 /// "no type named Ordr is declared or imported", at the one `Ordr` of `src`.
 fn no_type_ordr(src: &str) -> Shown {
     Shown {
-        code: Code::F034,
         at: (String::from(PATH), Some(nth_range(src, "Ordr", 0))),
         text: Some(String::from("Ordr")),
-        message: String::from("no type named Ordr is declared or imported"),
-        fix: String::from("Check the spelling, or import it: import { Ordr } from \"…\"."),
         edit: None,
+        ..Shown::saying(F034::Unknown { name: "Ordr" })
     }
 }
 

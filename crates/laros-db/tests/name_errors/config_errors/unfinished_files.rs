@@ -70,17 +70,14 @@ fn wrong_errors(text: &str) -> Option<String> {
 
 fn wrong_error(db: &LarosDb, text: &str, error: &Diagnostic) -> Option<String> {
     let locate = DbLocate::new(db);
-    let code = error.code;
+    let code = error.code();
     for anchor in error.clone().anchors_mut() {
         let range = locate.range(anchor);
         if range.is_none_or(|range| usize::from(range.end()) > text.len()) {
             return Some(format!("{code:?} at {anchor:?}, which is {range:?}"));
         }
     }
-    let said = [
-        code.message_in(&error.args, &locate),
-        code.fix_in(&error.args, &locate),
-    ];
+    let said = [error.message.text(&locate), error.message.help(&locate)];
     let is_empty = |words: &String| words.trim().is_empty() || words.contains("``");
     said.iter()
         .any(is_empty)
@@ -111,85 +108,64 @@ fn what_is_typed_so_far_is_told_what_it_lacks() {
         r##"
 == `config` alone
 config«»
-! S020 expected `{`, found end of file
-! Add `{` here.
+! S020  expected: `{`, fix: Add `{` here., found: end of file
 
 == a block's name
 config «{»
   push«»
-! S021 this `{` is never closed
-! Close it with `}`.
-! S020 expected `:` or `{`, found end of file
-! Add `:` or `{` here.
+! S021  close: `}`, open: {
+! S020  expected: `:` or `{`, fix: Add `:` or `{` here., found: end of file
 
 == a block's name, with no `{` before it
 config«»
   push«»
-! S020 expected `{`, found a line break
-! Add `{` here.
-! S020 expected `:` or `{`, found end of file
-! Add `:` or `{` here.
+! S020  expected: `{`, fix: Add `{` here., found: a line break
+! S020  expected: `:` or `{`, fix: Add `:` or `{` here., found: end of file
 
 == a block that is open
 config «{»
   «push» «{»
-! S021 this `{` is never closed
-! Close it with `}`.
-! G007 `push` needs `contact`, `publicKey` and `privateKey`
-! Write it like `push { contact: "mailto:ops@shop.example", publicKey: env.pushPublicKey, privateKey: env.pushPrivateKey }`.
-! S021 this `{` is never closed
-! Close it with `}`.
+! S021  close: `}`, open: {
+! G007  example: push { contact: "mailto:ops@shop.example", publicKey: env.pushPublicKey, privateKey: env.pushPrivateKey }, missing: `contact`, `publicKey` and `privateKey`, name: push
+! S021  close: `}`, open: {
 
 == a setting with no value
 config «{»
   target:«»
-! S021 this `{` is never closed
-! Close it with `}`.
-! S065 a value is missing after `:`
-! Write the value, or remove the `:`.
+! S021  close: `}`, open: {
+! S065  sign: :, what: value
 
 == a setting with no value, on the line of the open bracket
 config «{» target:
-! S021 this `{` is never closed
-! Close it with `}`.
+! S021  close: `}`, open: {
 
 == a call that is open
 config «{»
   target: Vercel«(»
     plan:«»
-! S021 this `{` is never closed
-! Close it with `}`.
-! S021 this `(` is never closed
-! Close it with `)`.
-! S065 a value is missing after `:`
-! Write the value, or remove the `:`.
+! S021  close: `}`, open: {
+! S021  close: `)`, open: (
+! S065  sign: :, what: value
 
 == an attribute in `env`
 config «{»
   env «{»
     @masked«»
-! S021 this `{` is never closed
-! Close it with `}`.
-! S021 this `{` is never closed
-! Close it with `}`.
-! S020 expected a type, found end of file
-! Add a type here.
+! S021  close: `}`, open: {
+! S021  close: `}`, open: {
+! S020  expected: a type, fix: Add a type here., found: end of file
 
 == a type in `env`
 config «{»
   env «{»
     public string«»
-! S021 this `{` is never closed
-! Close it with `}`.
-! S021 this `{` is never closed
-! Close it with `}`.
-! S020 expected a name, found end of file
-! Add a name here.
+! S021  close: `}`, open: {
+! S021  close: `}`, open: {
+! S020  expected: a name, fix: Add a name here., found: end of file
 
 == an `@` alone, with every bracket closed
 config { env { @«»; } }
-! S020 expected an attribute name, found `;`
-! Add an attribute name here.
+! S020  expected: an attribute name, fix: Add an attribute name here., found: `;`
 "##,
     );
 }
@@ -206,15 +182,12 @@ config {
     string «url»
   }
 }
-! S020 expected a name, found a line break
-! Add a name here.
-! G002 `url` belongs in `env`
-! Write it like `env { string databaseUrl }`.
+! S020  expected: a name, fix: Add a name here., found: a line break
+! G002  example: env { string databaseUrl }, home: `env`, name: url
 
 == a field
 config { contentPolicy { clips: Allow { «:» 1 } } }
-! S020 expected a name, found `:`
-! Add a name here.
+! S020  expected: a name, fix: Add a name here., found: `:`
 "##,
     );
 }

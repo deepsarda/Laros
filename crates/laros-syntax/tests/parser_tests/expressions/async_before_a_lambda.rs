@@ -3,7 +3,10 @@
 //! what follows reads as the lambda without it does. `async` is no keyword, so anywhere else it's a
 //! name. The trees of two are among `words_of_other_languages`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S096, S103, S149},
+};
 
 use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
@@ -11,11 +14,12 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 fn no_async(input: &str) -> Diag {
     diag(
-        Code::S149,
+        S149 {
+            word: "async",
+            fix: NoteId::LambdaWithoutAsync,
+        },
         at(input, "async", 0),
         "async",
-        "Laros has no `async`",
-        "Write the lambda without it: one that waits needs no word for it.",
     )
 }
 
@@ -79,11 +83,13 @@ fn async_before_a_lambda_with_no_types_is_an_error_beside_the_ones_of_its_parame
     let no_type = |name: &str, nth: usize, like: &str| {
         let at = at(input, name, nth);
         diag(
-            Code::S103,
+            S103 {
+                name,
+                what: NoteId::Type,
+                fix: NoteId::WriteItBeforeTheName.with([like]),
+            },
             at,
             name,
-            &format!("`{name}` has no type"),
-            &format!("Write it before the name, like `{like}`."),
         )
     };
     let word = |nth| Diag {
@@ -114,11 +120,9 @@ fn async_before_a_function_expression_is_one_error_with_it() {
         Entry::Body,
         input,
         &[diag(
-            Code::S096,
+            S096 {},
             at(input, "async function", 0),
             "async function",
-            "a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda",
-            "Write a lambda, like () => { … }, with a type before each parameter.",
         )],
     );
 }
@@ -136,11 +140,9 @@ fn async_with_no_lambda_after_it_on_its_line_is_a_name() {
 /// The error of JavaScript's `function` in the `§` of a place, whose `async` starts at `start`.
 fn no_function(start: usize) -> Diag {
     diag(
-        Code::S096,
+        S096 {},
         start..start + "async function".len(),
         "async function",
-        "a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda",
-        "Write a lambda, like () => { … }, with a type before each parameter.",
     )
 }
 

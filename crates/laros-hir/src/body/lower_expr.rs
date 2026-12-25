@@ -2,7 +2,10 @@
 //! Lambdas are in `lower_fn`.
 
 use laros_base::Name;
-use laros_diagnostics::{BodyNode, Code};
+use laros_diagnostics::{
+    BodyNode, Message,
+    messages::{S093, S099},
+};
 use laros_syntax::lexer::Unit;
 use laros_syntax::{
     SyntaxElement, SyntaxKind, SyntaxNode, SyntaxNodePtr, SyntaxToken,
@@ -322,12 +325,11 @@ impl LowerCtx {
         // Arms, rule 3). Whether a lambda's value is used is its type's to say, so a `match` in
         // a `Lambda` place is type checking's.
         if role == BlockRole::Value
-            && let Some((code, stmt)) = self.arm_with_no_value(arm, &body)
+            && let Some((message, stmt)) = self.arm_with_no_value(arm, &body)
         {
             self.body.diagnostics.push(BodyDiagnostic {
-                code,
+                message,
                 node: BodyNode::StmtWord(stmt.into_raw()),
-                args: Vec::new(),
             });
         }
         MatchArm { pat, body }
@@ -343,14 +345,14 @@ impl LowerCtx {
         &self,
         arm: &ast::MatchArm,
         body: &MatchArmBody,
-    ) -> Option<(Code, StmtId)> {
+    ) -> Option<(Message, StmtId)> {
         let MatchArmBody::Block(block) = *body else {
             return None;
         };
         let mut stmt = *self.body.blocks[block].stmts.first()?;
         let written = arm.stmt()?;
         if let ast::Stmt::ForStmt(_) = written {
-            return Some((Code::S099, stmt));
+            return Some((S099 {}.into(), stmt));
         }
         let ast::Stmt::IfStmt(mut if_stmt) = written else {
             return None;
@@ -365,7 +367,7 @@ impl LowerCtx {
             };
             (if_stmt, stmt) = (next, next_stmt);
         }
-        if_stmt.lacks_else().then_some((Code::S093, stmt))
+        if_stmt.lacks_else().then(|| (S093 {}.into(), stmt))
     }
 
     fn lower_record_fields(

@@ -1,0 +1,483 @@
+---
+source: crates/laros-diagnostics/tests/all_messages.rs
+expression: "notes.collect::<String>()"
+---
+Names: 
+BareNames: 
+NamesAfterColon: 
+CallPath: 
+More: «0» more
+ParameterOf: a parameter of `«0»`
+ParameterAt: a parameter declared at «0»
+FieldOf: a field of «0»
+TypeParameterOf: a type parameter of `«0»`
+CaseOf: a case of «0»
+DeclaredAt: «0» declared at «1»
+BoundByPatternAt: bound by a pattern at «0»
+BoundByCatchAt: bound by a @catch at «0»
+ImportedFrom: imported from "«0»" at «1»
+AValue: a value
+ARef: a ref
+ALoopVariable: a loop variable
+AFunction: a function
+AComponent: a component
+APage: a page
+ALayout: a layout
+AStore: a store
+ARecord: a record
+AUnion: a union
+ANewtype: a newtype
+AnInterface: an interface
+ACollection: a collection
+ATag: a tag
+ACookie: a cookie
+AMetric: a metric
+AConstant: a constant
+ATypeParameter: a type parameter
+ACase: a case
+AnEnvEntry: an env entry
+ADeclaration: a declaration
+AParameter: a parameter
+TheBody: the body
+PageFile: a page
+PageFiles: pages
+LayoutFile: a layout
+LayoutFiles: layouts
+NotFoundFile: a not-found page
+NotFoundFiles: not-found pages
+ForbiddenFile: a forbidden page
+ForbiddenFiles: forbidden pages
+RouteFile: a server route
+RouteFiles: server routes
+TokensFile: the design tokens
+ConfigFile: the project's config
+ServerFile: a server file
+ClientFile: a client file
+WorkerFile: a worker file
+ComponentFile: a component file
+StoreFile: a store file
+ContentFile: a content file
+TestFile: a test file
+DatabaseFile: a database file
+OrdinaryFile: an ordinary file
+LarosFile: a Laros file
+PageOf: the page of «0»
+LayoutOf: the layout of «0»
+NotFoundOf: the not-found page of «0»
+ForbiddenOf: the forbidden page of «0»
+RouteOf: the server route of «0»
+FileOf: the file of «0»
+RenameItTo: Rename it to «0»
+RenameWithNameLetters: Rename it with the letters a to z and A to Z, digits and _, and no digit first
+MarkExportForServerFiles: Mark it export to share it with other server files
+MarkExport: Mark it export to share it
+CallThroughDb: Call it from server code as db.«0».«1»
+MoveToSharedFile: Move it to a file that shares it
+OrImportShared: «0», or import what the file shares: «1»
+YourOwnFunction: your own function
+YourOwnConstant: your own constant
+YourOwnStore: your own store
+YourOwnType: your own type
+YourOwnCase: a case of your own union
+YourOwnDeclaration: your own declaration
+YourOwnModule: your own file
+YourOwnAsset: your own asset
+BindingFiles: a binding file's
+StandardLibrarys: the standard library's
+CallItInside: Call it inside the function or the component that needs it
+SetItInside: Set it inside the function or the component that needs it
+RemoveLine: Remove this line
+ImportItFrom: Import it: import { «0» } from "«1»"
+ImportItAs: Import it under another name: import { «0» as … } from "«1»"
+WriteOwnName: Write «0»: the file imports it by that name
+WriteType: Write `«0»`.
+WriteTypeAsIn: Write the type it holds, as in `«0»`.
+NoTypeForAnyValue: Laros has no type for any value, so write the type it holds.
+DeclareRecordWithItsFields: Declare a record with the fields it has.
+DeclareRecordInAnotherFile: In another file, declare a record with the fields it has, and import it.
+NoTypeForAnyValueBefore: Laros has no type for any value, so write the type it holds before the name, like `«0»`.
+NoTypeOfReact: Laros has none of React's types, so write the type it holds.
+WriteAndUse: Write `«0»`, and for `«1»` use «2».
+WriteWithNothingFor: Write `«0»`, without `«1»`: Laros has none, and needs nothing in its place.
+WriteWithNoneOfReact: Write `«0»`, with the type it holds: Laros has none of React's types.
+WriteImportPath: Write the path of a file, as in "./card", or a package's name, as in "chart.js"
+WriteStylesheetPath: Write the path of a package's stylesheet, as in "leaflet/dist/leaflet.css"
+UseListOrSet: `List.range` or `Set.from`, and `is` to test a type
+UseTime: `time.now()` and the date types
+UseResult: `Result`, `?` and `panic`
+UseFormat: `format.…`, `text.compare` or `text.graphemes`
+UseJson: `json.parse<T>` and `json.stringify`
+UseMath: `math.…`, and `random.number()` for a random number
+UseNumberAndMath: `number.parse(text)` and `math.…`
+UseMapOrWith: a map's `keys`, `entries` and `values`, `Map.from`, or a record's `.with(…)`
+UseAsync: line order in server code, browser functions and worker functions, and an `Async` in components
+UseStringFrom: `string.from(bytes)`
+UseBytesFrom: `Bytes.from(text)`
+UseUrl: `Url`
+UseUrlQuery: `url.query` and `url.withQuery(…)`
+UseRegex: `regex("…")`, with its pattern written out as a string, and its type `Regex`
+UseBytesFromBase64: `Bytes.fromBase64`
+UseToBase64: `bytes.toBase64()`
+UseLog: `log.…`
+UseUrlDecode: `Url.decode`
+UseUrlEncode: `Url.encode`
+UseDomDocument: `dom.document`
+UseDomWindow: `dom.window`
+UseDomNavigator: `dom.navigator`
+UseHttp: `http` on a server, or `http.browser` in the browser
+UseIsFinite: `math.isFinite`
+UseIsNaN: `math.isNaN`
+UseLocalMut: a `local mut` field
+UseNumberParse: `number.parse(text)`, or `Money.of(text, currency)` for an amount of money
+UseElapsed: `time.elapsed()`
+UseEveryFrame: `everyFrame (Duration step) { ... }` to run code on every frame
+UseEvery: `every(...) { ... }` to run code again and again
+UseAfter: `after(500ms) { ... }` to run code once, or `every(...)` to repeat
+UseMathMember: `math.«0»`
+UseMathRound: `math.round(x)`, with `rounding: Nearest` for a tie away from zero
+UseRandom: `random.number()`, `random.whole` or `random.pick`
+UseIsWhole: `math.isWhole`
+UseMaxSafeWhole: `math.maxSafeWhole`
+UseTimeNow: `time.now()`
+UseJsonParse: `json.parse<T>`
+UseJsonStringify: `json.stringify`
+UseTextCompare: `text.compare(a, b)`
+UseTextGraphemes: `text.graphemes(s)`
+UseFormatMember: `format.…`
+UseMut: `mut number count = 0` for a value that changes
+UseEffectOrMount: `effect { … }`, or `mount` for what's made once
+UseDerived: a `derived` value
+UseRefOrMut: `ref` for an element, or `mut` for a value
+UseTheFunction: the function by itself
+UseAStore: a `store`
+UseLogInfo: `log.info("…")`
+UseWhatIsInside: what's inside it by itself: markup holds any number of children side by side
+UseAnImport: an `import` at the top of the file
+Quoted: `«0»`
+EitherQuoted: `«0»` or `«1»`
+EndOfFile: end of file
+AddHere: Add «0» here.
+RemoveOrWriteInItsPlace: Remove «0», or write «1» in its place.
+EndTheArmWithoutComma: Remove the `,` and put the next arm on a line of its own, or write `;` in its place.
+EndTheArmAtItsSemicolon: Remove the `,`.
+PutInCommentMarks: Put the text between <!-- and -->. `laros fix` does this.
+PutInCommentMarksWhereItEnds: Put the text between <!-- and -->, and close it with --> where the comment ends.
+PutMinusAbove: Put the `-` at the end of the line above.
+PutMinusAboveOrInParentheses: Put the `-` at the end of the line above, or write `(-«0»)`.
+AnAttributeName: an attribute name
+AField: a field
+AUnionMember: a union member
+AFunctionSignature: a function signature
+AnImportedName: an imported name
+AModulePath: a module path string
+ATestName: a test name string
+ATypeName: a type name
+AType: a type
+MissingValue: value
+MissingType: type
+MissingDuration: duration
+AName: a name
+AnArgument: an argument
+APattern: a pattern
+AMemberName: a member name
+ATagName: a tag name
+AHeadEntry: a head entry
+AConfigSetting: a config setting's name
+ADesignTokenValue: a design token value
+AnEnvDeclaration: an environment declaration
+ATokenGroup: a token group
+ATokenEntry: a token entry
+AMatchArm: a `match` arm
+AStatement: a statement
+AListItem: a list item
+AMapEntry: a map entry
+AnotherStatement: another statement
+AnotherImport: another import
+AnotherDeclaration: another declaration
+AnotherFunction: another function
+AnotherArm: another arm
+AnotherGroup: another group
+AnIf: an `if`
+AFor: a `for`
+Markup: markup
+ABlock: a block
+CloseBlock: `}` where its block ends
+CloseTypeArguments: `>` after its type arguments
+CloseTypeArgumentsOnItsLine: `>` on its line: «0»>
+CloseCaseFields: `)` after the case's fields
+CloseCss: `}` where its CSS ends
+CloseHole: `}` where its code ends
+CloseStartTag: `>` or `/>`
+CloseMultilineString: `"""` on its own line
+InvisibleCharacter: an invisible character
+NulCharacter: a NUL character
+ControlCharacter: a control character
+MisplacedByteOrderMark: a byte-order mark that isn't the file's first character
+NonBreakingSpace: a non-breaking space
+SpaceCharacter: a space that isn't an ordinary one
+SingleQuotes: single ones
+Backticks: backticks
+OrBetweenTripleQuotes: , or between `"""` if its text has several lines
+TripleQuotesForBackticks: `"""` for each backtick
+TripleQuotesInACall: a call, with `("""` for the first backtick and `""")` for the last, since only a single name tags a string
+AndTheCodeInHoles:  Write the code in it as Laros code in @{…}, on one line.
+AndItsEscapes:  Check its escapes: there, only \\, \", \@, \{, \}, \n, \r, \t, \0 and \u{…} are escapes.
+AndItsTripleQuotes:  Write a `"""` in the text as `\"""`.
+EscapeNotClosed: missing its closing `}`
+EscapeWithNoDigit: empty, with no hex digit
+EscapeTooLong: too long, with more than six hex digits
+EscapeNotHex: written with a character that isn't a hex digit
+PastHighestCodePoint: past 10FFFF, the highest Unicode code point
+Surrogate: a surrogate, which isn't a character on its own
+AChar: a «0»
+Nothing: nothing
+ALineBreak: a line break
+AHexDigit: a hex digit
+ABinaryDigit: a binary digit
+AnOctalDigit: an octal digit
+AHexNumber: A hex
+ABinaryNumber: A binary
+AnOctalNumber: An octal
+HexDigits: 0 to 9, a to f and A to F
+BinaryDigits: only 0 and 1
+OctalDigits: only 0 to 7
+Increment: increment
+Decrement: decrement
+AssignBelow: Write «0» on a line of its own, below this one, and use `«1»` here.
+AssignOnTheLineAbove: Write «0» on a line of its own, above this one, and use `«1»` here.
+AssignFirstInTheLoop: Write «0» as the first line of the loop's block, and use `«1»` here.
+WriteTheLoop: Write while («0») { … }, with `«1»` as the first line of the loop's block.
+AssignWhereItChanges: Use `«0»` here, and write «1» where it changes, like in an `on:` handler.
+AssignInTheLambda: Give the lambda a body in braces, and write «0» on a line of its own in it.
+AssignOnItsOwn: Write «0» as a statement of its own: an assignment has no value.
+BitwiseXor: bitwise XOR
+BitwiseNot: bitwise NOT
+Shift: shift
+And: AND
+Or: OR
+WriteTheCallOrTheTest: Write «0» for whole numbers, or «1» for booleans.
+ASpace: a space
+ADoubleQuote: a `"`
+ASingleQuote: a `'`
+AnOpenParen: a `(`
+ParensAroundCondition: the parentheses around its condition
+ItsBraces: its braces
+ItsIf: its `if`
+ParensAroundHeader: the parentheses around its header
+ParensAroundValue: the parentheses around its value
+ParensAroundParameters: the parentheses around its parameters
+ATab: a tab
+Spaces: spaces
+LikeAnEmptyElse: like: else ""
+IfValueInBraces: or put the `if` in braces: «0» { if «1» { «2» } }
+IfInBraces: or put the `if` in braces: «0» { «1» }
+WriteItOrOctal: Write `«0»`, or `0o«0»` for an octal number.
+WriteTheNumber: Write `«0»`.
+ARateCountsInDecimal: `«0»` isn't a decimal number, and a rate counts in one
+WriteTheRate: Write the rate as `«0» per «1»`.
+NoRateWithoutDuration: `«0»` isn't a rate: a duration follows its `per`
+WriteTheWholeRate: Write `«0»`.
+GiveTheDurationAUnit: Write the duration with its unit, like `«0»`.
+RealCodeOrTodo: Replace `...` with real code or `todo()`.
+SpreadInList: To join lists, write «0».appendedAll(more). To add one item, write «0».appended(item).
+SpreadInCall: Write each argument, or let the function take a list and pass «0».
+SpreadInBraces: To copy «0» with a change, use its `with`: «0».with(name: value) for a record, «0».with(key, value) for a map.
+SpreadInParameters: Take a list instead, like: List<string> «0»
+TakeAList: Take a list instead, like: «0»
+SpreadElsewhere: Write out what it stands for.
+WriteOneLike: Write «0», like «1».
+MakeItARecord: Make it a `record`, for example: `record User { string name }`.
+MoveFieldsIntoARecord: Move its fields into a record, like `«0»`.
+PutTheMarkupInAnIf: To show nothing in some case, put the markup in an if: if (…) { <p>…</p> }.
+RemoveReturnAndAddBraces: Remove `return`, and put the markup in braces, like: { <p>…</p> }.
+PutWhatsBelowInAnElse: Remove `return`, and put the markup below in an else.
+PutWhatsBelowInItsBranch: Remove `return`, and put the markup below into the branch it belongs to.
+RemoveReturnOrFindTheItem: Remove `return`: without it, every item shows. To show only one, find it first, like «0».find(…).
+LeaveTheLoop: To leave the loop, write `«0»`.
+LeaveTheLoopAndShowBelow: To leave the loop, write `«0»`. A while shows nothing, so put the markup below it, in an if: if (…) { <p>…</p> }.
+TheLastLineIsTheValue: Remove `return`: a block's value is its last line, so choose there, like: if (…) { … } else { … }.
+PutTheLinesBelowInAnElse: «0», and put the lines below in an else.
+PutTheLinesBelowInTheirBranch: «0», and put the lines below into the branch they belong to.
+WriteTheIf: Write «0».
+WriteTheIfOrInAText: Write «0». In a text, write «1».
+DidYouMeanTheKeyword: Did you mean `«0»`?
+NoThenBeforeAValue: Remove it: the value comes right after the condition.
+NoThenBeforeABlock: Remove it: the block comes right after the condition.
+ABlockForThen: Write a block instead: `if (a) { … }`.
+SetTheFieldToNull: Write «0» = null, if the field can be null.
+RemoveTheEntry: Write «0».remove(«1»).
+RemoveAtThePosition: Write «0».removeAt(«1»).
+TestForNullFirst: Write if («0» != null) { «1» }.
+NoDeleteOfAVariable: Remove the line: a variable lasts as long as its block.
+PassTheBlockAsALambda: Pass the block as a lambda: `«0»`.
+CallTheClassName: Call the class's name: «0»«1».
+TestTheTypeWithIs: To test the type of a value, use `is`, like: «0» is string
+NoCast: Remove `«0»` where the value has that type. To test whether it does, use `is` or `match`.
+WriteInstead: Write `«0»` instead.
+WriteItWithTheFieldsFor: Write `«0»` instead, with the fields for `«1»` in it too, by their names.
+TestForNullOrBug: Test it first, like `if («0» != null)`, or write `«0».orBug("…")`.
+TestForNull: Test it first, like `if («0» != null)`.
+NameAndTestOrBug: Give it a name and test that, or write `«0».orBug("…")`.
+NameAndTest: Give it a name and test that.
+TestForNullAndWrite: Test it first, like `if («0» != null)`, and write `«1»`.
+NameAndTestAndWrite: Give it a name first, like `value`, test that, and write `value«0»`.
+NameAndWrite: Give it a name first, like `value`, and write `«0»`.
+WriteTheIfAfterTheArrow: Write the `if` after the `=>`, like `«0»`.
+RemoveItOrPutAllInBraces: Remove it, or put all the arm holds in braces, each statement on a line of its own.
+WriteItWithout: Write this code without `«0»`: Laros has none, and needs nothing in its place.
+WriteInsteadOrInAText: Write `«0»` instead. In a text, write «1».
+PutInATagOrAString: Put it inside a tag, like <p>«0»</p>, or write it as a string: "«1»".
+PutInATag: Put it inside a tag, like <«1»>«0»</«1»>.
+WriteIt: Write `«0»`.
+WriteItOrInAText: Write `«0»`. In a text, write «1».
+PutInBraces: Put it in braces, like: => { «0» }
+PutInBracesWithType: Put it in braces with its type, like: => { «0» }
+PutInBracesWithEq: Put it in braces with `=`, like: => { «0» }
+PutInBracesWithTypeAndEq: Put it in braces with its type and `=`, like: => { «0» }
+WriteAboveTheMarkup: Write `«0»` above the markup, and use `«1»` here.
+WriteAboveTheMarkupWithType: Write it above the markup with its type, like `«0»`, and use `«1»` here.
+ReadFieldsInTheBody: Write a type and a name, like `Point point`, and read its fields in the body, like `point.x`.
+WriteAParameterForEach: Write a parameter for each prop, like `«0»`.
+WriteAParameterForEachWithTypesFrom: Write a parameter for each prop, like `«0»`, with its type from `«1»`.
+EachTypeFrom: each prop's type from `«0»`, 
+AndThePropAlone: , and `«0»` for `«1».«0»`
+ReadItemsInTheBody: Write a type and a name, like `List<string> items`, and read its items in the body, like `items[0]`.
+ReadEachFieldOnItsOwn: Read each field on its own, like `«0»`.
+ReadEachItemOnItsOwn: Read each item on its own, like `«0»`.
+WriteItAndItsUses: Write `«0»`, and `«1»` for `«2»`.
+PipesJoinTypesInUnions: `|` joins types only where a `union` is declared
+NoTypeOutOfAnother: Laros doesn't make one type out of another
+DeclareItLike: Declare it at the file's top level, like `«0»`, and write `«1»` here.
+DeclareItInAnotherFile: Declare it in another file, like `«0»`, import it, and write `«1»` here.
+WriteTypeWithTextForm: An environment variable holds text, so write one type that has a text form, like `«0»`.
+WriteItBeforeTheName: Write it before the name, like `«0»`.
+WriteEachDeclaration: Write a declaration for each: `«0»` and `«1»`.
+ReadItFromAStore: Read it from a `store`, with `uses «0»` in the header.
+WriteAtTheTop: Write `«0»` at the top of the file.
+UseInstead: Use «0».
+WriteItsTypeAndValue: Write its type, and `«0»`, like `«1»`.
+WriteItsTypeAndUse: Write its type, like `«0»`, and use «1».
+WriteOnlyItsStatement: Write only its statement: «0».
+WriteOneName: Write one name, like <«0»>.
+NameTheRecordFirst: Give the value a type and a name first, and read its fields from it, like `todo.id`.
+NameTheListFirst: Give the value a type and a name first, and read its items from it, like `items[0]`.
+ReadFieldsInTheBlock: Write `«0»`, and read its fields in the block, like `«1»`.
+ReadEntryInTheBlock: Write `«0»`, and read `e.key` and `e.value` in the block.
+ReadItemsByIndex: Write `«0»`, and read each item in the block, like `«1»`.
+ReadByIndexOrByEntry: For a list, write `«0»`, and read each item in the block, like `«1»`. For a map, write `«2»`, and read `e.key` and `e.value` in the block.
+CountAbove: Write `«0»` above, and `«1»` here.
+StepInTheBlock: Write `«0»` here, with `«1»` at the end of its block and before each `continue`.
+CountAboveAndStepInTheBlock: Write `«0»` above, and `«1»` here, with `«2»` at the end of its block and before each `continue`.
+MakeAListOfNumbers: Make a list of the numbers first, and write `«0»`.
+NotInParens: Write !(«0»).
+CompareInstead: Write `«0» «1» «2»`.
+NegateTheTest: Write `!(«0» is «1»)`.
+TestTheLiteral: Write «0».«1»(«2»).
+TestTheLiteralForNone: Write !«0».«1»(«2»).
+TestWhatHasIt: Write «0».has(«1»). In a text, write «0».includes(«1»).
+TestThatNoneHas: Write !«0».has(«1»). In a text, write !«0».includes(«1»).
+InParentheses: («0»)
+LambdaWithoutAsync: Write the lambda without it: one that waits needs no word for it.
+CompareOrAssign: To compare, write `!=`. To change a value, write `=`.
+SettingsInConfig: settings in `app.config.lr`
+TokensInTokens: design tokens in `tokens.lr`
+WriteSettingsLike: Write them like `config { target: Node() }`.
+WriteTokensLike: Write them like `tokens { color { brand: "#0a7" } }`.
+PutSettingsInTheFirst: Put its settings in the first one.
+PutTokensInTheFirst: Put its tokens in the first one.
+WriteTheColon: Write `:`.
+WriteBraceOrColon: Write a block's `{` right after its name, and `:` before any other value.
+WriteAComparison: Write «0» == «1».
+WriteAColon: Write «0»: «1».
+WriteTheCode: Write «0».
+AssignInALambdaOrWriteAField: Write () => { «0» = … } to give `«0»` a value, or «0»: … for a field.
+WriteWithoutTheBraces: Write what's in the braces without them.
+ReturnOrMoveIntoTheLoop: Return from the function, or move the «0» into the loop.
+AssignAbove: Write «0» «1» «2» on a line of its own, and use `«0»` here.
+DeclareAbove: Write `«0» «1» = «2»` on a line of its own, and use `«1»` here.
+DeclareAboveWithType: Write it on a line of its own with its type, like `«0» «1» = …`, and use `«1»` here.
+InsertAValue: To insert a value, write `@{«0»}` instead.
+UseWithoutQuotes: To use a value, write it without the quotes, and with an `@`: `@{«0»}`.
+KeepBracesAsText: To keep the braces as text, put a `\` in front of each: `«0»`.
+TwoLines: «0»
+«1»
+AValueOrFunction: a value or a function
+AContentPath: a content path string
+AConfigEntry: a config setting
+ABody: a body
+AnAttribute: an attribute
+TypeParameters: type parameters
+AClause: a clause
+Type: type
+ReturnType: return type
+TheWildcard: on its own it's the wildcard in patterns
+StartsWithADigit: a name can't start with a digit
+ACaseField: a field of a union's case
+ATagParameter: a tag's parameter
+ALambdasParameter: a lambda's parameter
+ADefaultValue: a default value
+ParametersOfItsOwn: parameters of its own
+GiveItAFunctionType: Give it a function type, like `«0»`.
+RemoveIt: Remove `«0»`.
+QuotedAnd: `«0»` and `«1»`
+WithTheFieldsOf: Write `«0»`, with the fields of «1» in it.
+WithTheFunctionsOf: Write `«0»`, with the functions of «1» in it.
+WithTheFieldsOrTheFunctionsOf: Write `«0»` with the fields of «1», or `«2»` with the functions of «1».
+ALambda: a lambda
+ATheme: a theme
+AnImpl: an `impl`
+TheTypeInAnImpl: the type in an `impl`
+WriteAGenericFunction: Write a generic function instead, like `function boolean isEmpty<T>(Paged<T> page)`.
+StoreHasNoMarkup: Move it into a component: `ref`, `mount` and `effect` need markup of their own, and a store has none.
+MoveToAComponent: Move it into a component, whose body holds markup.
+MoveToAStoreFunction: Move it into a function of the store.
+MoveOutOfTheStore: Move it out of the store, to the top level of the file.
+MoveToTheTopOfTheFile: Move it to the top of the file, above every declaration.
+MoveIntoWhatUsesIt: Move it into the component or function that uses it.
+RemoveItOrDeclare: Remove it, or make it a declaration, like `function void load() { … }`.
+WriteUnionsNullable: Leave it out, and write `«0»` where a value may be `null`.
+NullOfAFunctionOrUnion: If the function returns it, write `«0»`. Otherwise leave it out, and write `«1»` where a value may be `null`.
+WriteUnionAndItsNullable: Write a union, like «0», and `«1»` where a value may be `null`.
+WriteUnionNullableInstead: Leave out the `?`, and write `«0»` where a value may be `null`.
+WriteItBefore: Write `«0»` before `«1»`.
+SpaceBeforeString: Put a space after `«0»`: a name that touches a string tags it.
+AnImportsPath: the path of an import
+APathInFull: "~/lib/words"
+AnExportedName: the name of an export
+AnExportedNameInFull: "$t"
+ATestsName: the name of a test
+ATestsNameInFull: test "adds two numbers"
+ABaseGoesInParentheses: a newtype's base type goes in parentheses
+ANewtypeHoldsOneType: a newtype holds one type
+ExportAlone: `export` alone
+ExportWhereDeclared: `export` where each name is declared
+ImportAlone: `import` alone
+TheNameAlone: the name alone
+TheFunctionWithoutIt: the function without it: one that waits needs no word for it
+TheDeclarationWithoutIt: the declaration without it
+RecordNames: record names
+UnionNames: union names
+NewtypeNames: newtype names
+InterfaceNames: interface names
+CollectionNames: collection names
+TypeParameterNames: type parameter names
+CaseNames: case names
+ComponentNames: component names
+PageNames: page names
+LayoutNames: layout names
+StoreNames: store names
+TagNames: tag names
+ThemeNames: theme names
+FunctionNames: function names
+ConstantNames: constant names
+VariableNames: variable names
+NamesInEnv: names in `env`
+ParameterNames: parameter names
+FieldNames: field names
+CookieNames: cookie names
+MetricNames: metric names
+RenameTo: Rename `«0»` to `«1»`.
+WriteForVariable: Write `«0»`: it reads the variable `«1»`.
+StartWithUppercase: Start it with an uppercase letter.
+LowercaseIsAKeyword: Choose a name that starts with a lowercase letter and isn't a keyword, as `«0»` is.
+RemoveNeedlessExport: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.

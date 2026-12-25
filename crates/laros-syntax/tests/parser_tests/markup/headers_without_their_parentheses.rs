@@ -3,53 +3,71 @@
 //! what was meant" (Language specification → Markup → Modes → Back to code with @, rule 3). The one
 //! error quotes the text from the `@` to the `{`, and its fix has the header as it's written there.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S025};
 
 use crate::reads_as::assert_reads_as;
 use crate::{Diag, Entry, at, check, diag};
 
 /// The error at the `keyword`, which reads as "an @if", or as "a @match" and "a" each other one.
-fn no_parentheses(input: &str, keyword: &str, header: &str, needs: &str, written: &str) -> Diag {
+fn no_parentheses(
+    input: &str,
+    keyword: &str,
+    header: &str,
+    needs: impl Into<Arg>,
+    written: &str,
+) -> Diag {
     let article = if keyword == "@if" { "an" } else { "a" };
     diag(
-        Code::S025,
+        S025 {
+            found: format!("{keyword} {header}{{"),
+            word: format!("{article} {keyword}"),
+            missing: needs,
+            fix: NoteId::WriteIt.with([format!("{keyword} ({written}) {{")]),
+            text: keyword,
+            escaped: format!("\\{keyword}"),
+        },
         at(input, keyword, 0),
         keyword,
-        &format!(
-            "`{keyword} {header}{{` looks like {article} {keyword} without the parentheses around {needs}"
-        ),
-        &format!(
-            "Write `{keyword} ({written}) {{`. To show the text \"{keyword}\", write `\\{keyword}`."
-        ),
     )
 }
 
 #[test]
 fn a_header_without_its_parentheses_is_one_error_that_writes_it_with_them() {
-    let condition = "its condition";
-    let parameters = "its parameters";
+    let parameters = Arg::from(NoteId::ParensAroundParameters);
     for (keyword, header, needs, written, block) in [
-        ("@if", "a && b ", condition, "a && b", "{ <b>x</b> }"),
-        ("@if", "y ", condition, "y", "{ <b>x</b> }"),
+        (
+            "@if",
+            "a && b ",
+            Arg::from(NoteId::ParensAroundCondition),
+            "a && b",
+            "{ <b>x</b> }",
+        ),
+        (
+            "@if",
+            "y ",
+            Arg::from(NoteId::ParensAroundCondition),
+            "y",
+            "{ <b>x</b> }",
+        ),
         // A character of four bytes, a long way behind the keyword.
         (
             "@if",
             "a == \"aaaaaaaaaaaaaaa😀\" ",
-            condition,
+            Arg::from(NoteId::ParensAroundCondition),
             "a == \"aaaaaaaaaaaaaaa😀\"",
             "{ <b>x</b> }",
         ),
         (
             "@for",
             "Todo t of todos; key t.id ",
-            "its header",
+            Arg::from(NoteId::ParensAroundHeader),
             "Todo t of todos; key t.id",
             "{ <b>x</b> }",
         ),
         (
             "@match",
             "status ",
-            "its value",
+            Arg::from(NoteId::ParensAroundValue),
             "status",
             "{ _ => <b>x</b> }",
         ),
@@ -79,7 +97,7 @@ fn a_catch_without_its_parentheses_and_with_one_name_is_one_error_that_writes_bo
         input,
         "@catch",
         "failure ",
-        "its parameters",
+        NoteId::ParensAroundParameters,
         "failure, ctx",
     );
     assert_eq!(check(Entry::Content, input).diags, [error]);

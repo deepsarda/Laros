@@ -26,11 +26,11 @@ impl Printer {
     }
 
     pub(crate) fn message(&self, error: &Diagnostic) -> String {
-        error.code.message_in(&error.args, self)
+        error.message.text(self)
     }
 
     pub(crate) fn fix(&self, error: &Diagnostic) -> String {
-        error.code.fix_in(&error.args, self)
+        error.message.help(self)
     }
 }
 
@@ -67,10 +67,10 @@ fn errors_print_the_same_from_the_tokens_as_from_the_parse() {
         let printer = Printer::new(&parsed, &text);
         let from_tokens = errors
             .iter()
-            .map(|e| (e.code, printer.message(e), printer.fix(e)));
+            .map(|e| (e.code(), printer.message(e), printer.fix(e)));
         let from_parse = errors.iter().map(|error| {
-            let message = error.code.message_in(&error.args, &parsed);
-            (error.code, message, error.code.fix_in(&error.args, &parsed))
+            let message = error.message.text(&parsed);
+            (error.code(), message, error.message.help(&parsed))
         });
         let from_tokens: Vec<_> = from_tokens.collect();
         assert_eq!(from_tokens, from_parse.collect::<Vec<_>>(), "{text:?}");

@@ -3,7 +3,10 @@
 //! own" (Language specification → Statements → after response, on a server, rule 3). That's so
 //! wherever the block stands, in a component's body too, and in every branch and loop of it.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S180, S184},
+};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -136,30 +139,20 @@ const RETURNS: [&str; 9] = [
     "return Err(Gone);",
 ];
 
-const REMOVE: &str = "Remove `return`.";
-const BREAK: &str = "To leave the loop, write `break`.";
-const IN_AN_ELSE: &str = "Remove `return`, and put the lines below in an else.";
-
 /// The one error at the `return` that starts at `start`.
-fn no_return(start: usize, fix: &str) -> Diag {
-    diag(
-        Code::S184,
-        start..start + "return".len(),
-        "return",
-        "an `after response` block has no `return`: it runs once the answer has gone",
-        fix,
-    )
+fn no_return(start: usize, fix: impl Into<Arg>) -> Diag {
+    diag(S184 { fix }, start..start + "return".len(), "return")
 }
 
 /// Asserts that every `return` in each of `places` is the one error with `fix`, and that `right`
 /// stands there with no error and with the same tree around it.
 #[track_caller]
-fn assert_one_error(places: &[(Entry, &str)], fix: &str, right: &str) {
+fn assert_one_error(places: &[(Entry, &str)], fix: impl Into<Arg> + Clone, right: &str) {
     let mut wrong = Vec::new();
     for &place in places {
         for written in RETURNS {
             wrong.extend(differs(place, written, right, |start| {
-                no_return(start, fix)
+                no_return(start, fix.clone())
             }));
         }
     }
@@ -168,12 +161,12 @@ fn assert_one_error(places: &[(Entry, &str)], fix: &str, right: &str) {
 
 #[test]
 fn a_return_after_the_response_is_one_error_that_removes_it() {
-    assert_one_error(&BLOCKS, REMOVE, "g()");
+    assert_one_error(&BLOCKS, NoteId::RemoveIt.with(["return"]), "g()");
 }
 
 #[test]
 fn a_return_in_a_loop_after_the_response_is_one_error_that_writes_break() {
-    assert_one_error(&LOOPS, BREAK, "break");
+    assert_one_error(&LOOPS, NoteId::LeaveTheLoop.with(["break"]), "break");
 }
 
 /// Without the word, the lines below would run too: `if (b) { return }` above `mail(a)` sends the
@@ -198,7 +191,11 @@ fn a_return_that_guards_the_lines_below_it_is_told_to_put_them_in_an_else() {
             "component Card() {\n  after response {\n    if (b) { § }\n    mail(a)\n  }\n  <p>a</p>\n}\nnumber n = 1\n",
         ),
     ];
-    assert_one_error(&places, IN_AN_ELSE, "g()");
+    assert_one_error(
+        &places,
+        NoteId::PutTheLinesBelowInAnElse.with(["Remove `return`"]),
+        "g()",
+    );
 }
 
 /// An arm has no `else`, so they go into the arm that they're for.
@@ -214,7 +211,7 @@ fn a_return_in_an_arm_above_other_lines_is_told_to_put_them_into_their_branch() 
             "expose function void save(string a) {\n  after response {\n    match (a) {\n      \"\" => {\n        g()\n        §\n      }\n      _ => h()\n    }\n    mail(a)\n  }\n}\nnumber n = 1\n",
         ),
     ];
-    let fix = "Remove `return`, and put the lines below into the branch they belong to.";
+    let fix = NoteId::PutTheLinesBelowInTheirBranch.with(["Remove `return`"]);
     assert_one_error(&places, fix, "g()");
 }
 
@@ -288,25 +285,29 @@ fn the_trees_of_returns_after_the_response() {
         "}\n",
         "number n = 1\n",
     );
-    let error = |nth: usize, fix: &str| no_return(at(input, "return", nth).start, fix);
+    let error = |nth: usize, fix: Arg| no_return(at(input, "return", nth).start, fix);
     let of_the_body = at(input, "return <p>", 0).start;
     let checked = assert_parse(
         "returns_after_the_response",
         Entry::File,
         input,
         &[
-            error(0, BREAK),
-            error(1, BREAK),
-            error(2, REMOVE),
-            error(3, IN_AN_ELSE),
-            error(4, REMOVE),
-            error(6, REMOVE),
+            error(0, NoteId::LeaveTheLoop.with(["break"])),
+            error(1, NoteId::LeaveTheLoop.with(["break"])),
+            error(2, NoteId::RemoveIt.with(["return"])),
+            error(
+                3,
+                NoteId::PutTheLinesBelowInAnElse.with(["Remove `return`"]),
+            ),
+            error(4, NoteId::RemoveIt.with(["return"])),
+            error(6, NoteId::RemoveIt.with(["return"])),
             diag(
-                Code::S180,
+                S180 {
+                    whose: NoteId::AComponent,
+                    fix: NoteId::RemoveIt.with(["return"]),
+                },
                 of_the_body..of_the_body + "return".len(),
                 "return",
-                "a component's body has no `return`: its markup stands in it",
-                REMOVE,
             )
             .safe(""),
         ],

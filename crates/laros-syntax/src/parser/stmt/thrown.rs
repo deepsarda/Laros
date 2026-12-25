@@ -7,7 +7,7 @@
 //! throws none, so the one error stands for both.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, NoteId, messages::S159};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
@@ -30,7 +30,10 @@ pub(super) fn parse_throw(p: &mut Parser<'_>) {
     let laros = value_in_laros(p, value).filter(|_| !is_of_throw && !has_more);
     let line = format!("return Err({})", laros.as_deref().unwrap_or("…"));
     let word = Arg::Text(p.current_text().into());
-    p.error_here(Code::S159, [word, write_instead(&line)]);
+    p.error_here(S159 {
+        word,
+        fix: write_instead(&line),
+    });
     let err = p.start();
     p.bump(); // `throw`
     err.complete(p, SyntaxKind::ERROR);

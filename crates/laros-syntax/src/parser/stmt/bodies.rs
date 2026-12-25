@@ -6,7 +6,7 @@
 //! names of a `for` are known in it.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::NoteId;
 
 use crate::SyntaxKind;
 use crate::parser::lines::LineItems;
@@ -100,7 +100,7 @@ impl Bodies {
         let err = p.start();
         if !self.said {
             let found = p.found();
-            p.error_here(Code::S020, expected_found(token("{"), found, true));
+            p.error_here(expected_found(token("{"), found, true));
         }
         p.bump();
         err.complete(p, SyntaxKind::ERROR);
@@ -111,7 +111,7 @@ impl Bodies {
         let err = p.start();
         let semi = p.current_range();
         let found = quoted(p.quote(semi));
-        p.error_at(Code::S020, semi, expected_found(token("{"), found, true));
+        p.error_at(expected_found(token("{"), found, true), semi);
         p.bump();
         err.complete(p, SyntaxKind::ERROR);
     }

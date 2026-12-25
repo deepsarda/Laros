@@ -4,7 +4,10 @@
 //! keystroke, so the lines below must keep their own trees. The error is at the tag's `<`, and
 //! says how a start tag closes.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S021, S065, S082},
+};
 
 use super::quoted_value_left_open;
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -13,11 +16,12 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 fn still_open(input: &str, tag: &str, nth: usize) -> Diag {
     let lt = at(input, tag, nth).start;
     diag(
-        Code::S021,
+        S021 {
+            open: tag,
+            close: NoteId::CloseStartTag,
+        },
         lt..lt + 1,
         "<",
-        &format!("this `{tag}` is never closed"),
-        "Close it with `>` or `/>`.",
     )
 }
 
@@ -112,14 +116,8 @@ fn a_tag_typed_at_the_end_of_the_file_inside_an_element_leaves_both_open() {
         Entry::File,
         input,
         &[
-            super::left_open(input, "{", 0, "`}` where its block ends"),
-            diag(
-                Code::S082,
-                at(input, "<div", 0),
-                "<div",
-                "<div> is never closed",
-                "Close it with `</div>`.",
-            ),
+            super::left_open(input, "{", 0, NoteId::CloseBlock),
+            diag(S082 { name: "div" }, at(input, "<div", 0), "<div"),
             still_open(input, "<sp", 0),
         ],
     );
@@ -161,11 +159,12 @@ fn a_tag_typed_up_to_an_equals_sign_is_only_the_missing_value() {
             Entry::Content,
             input,
             &[diag(
-                Code::S065,
+                S065 {
+                    sign: "=",
+                    what: NoteId::MissingValue,
+                },
                 end..end,
                 "",
-                "a value is missing after `=`",
-                "Write the value, or remove the `=`.",
             )],
         );
     }

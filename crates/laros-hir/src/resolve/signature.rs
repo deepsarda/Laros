@@ -5,7 +5,10 @@
 use std::collections::BTreeMap;
 
 use laros_base::Name;
-use laros_diagnostics::{Arg, BodyPart, BodyRef, Code, NoteId};
+use laros_diagnostics::{
+    Arg, BodyPart, BodyRef, NoteId,
+    messages::{F005, F009, F012, G008},
+};
 
 use crate::body::{Body, ClauseTypes, ExprId, LocalId, LocalOrigin, TypeRef, TypeRefId};
 use crate::file_kind::FileKind;
@@ -104,8 +107,11 @@ impl ResolveCtx<'_> {
                 continue;
             }
             if let Some(&first) = seen.get(&name) {
-                let args = vec![Arg::Name(name), self.local_declared(first)];
-                self.report(Code::F005, ResolveAnchor::Local(local), args);
+                let message = F005 {
+                    name,
+                    first: self.local_declared(first),
+                };
+                self.report(message, ResolveAnchor::Local(local));
             } else {
                 seen.insert(name, local);
             }
@@ -148,7 +154,7 @@ impl ResolveCtx<'_> {
         {
             let name = Arg::Text(std.name().into());
             self.out.diagnostics.truncate(errors_before);
-            self.report(Code::G008, ResolveAnchor::TypeRef(ty), vec![name]);
+            self.report(G008 { r#type: name }, ResolveAnchor::TypeRef(ty));
         }
     }
 
@@ -223,8 +229,10 @@ impl ResolveCtx<'_> {
     ) {
         let name_of = |local: LocalId| Arg::Name(self.body.locals[local].name.clone());
         if read == owner {
-            let args = vec![name_of(owner)];
-            self.report(Code::F012, anchor, args);
+            let message = F012 {
+                name: name_of(owner),
+            };
+            self.report(message, anchor);
             return;
         }
         // Language specification → Declarations → Scope, rules 6 and 7: a parameter's value can
@@ -239,12 +247,12 @@ impl ResolveCtx<'_> {
         } else {
             (Arg::Note(NoteId::AParameter, Box::new([])), NoteId::TheBody)
         };
-        let args = vec![
-            name_of(owner),
-            name_of(read),
-            written,
-            Arg::Note(instead, Box::new([])),
-        ];
-        self.report(Code::F009, anchor, args);
+        let message = F009 {
+            name: name_of(owner),
+            later: name_of(read),
+            what: written,
+            r#where: instead,
+        };
+        self.report(message, anchor);
     }
 }

@@ -5,7 +5,7 @@
 //! Each is one error at its words, which says what to write here, and the rest is skipped with it.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::{NoteId, messages::S156};
 
 use crate::SyntaxKind;
 use crate::name_case::right_name;
@@ -223,7 +223,13 @@ fn report_foreign_type(p: &mut Parser<'_>, ty: ForeignType) {
             if let Some(joined) = JoinedTypes::at(p, written.value) {
                 let head = written.head();
                 let fix = joined.named.record(p, export, &head, joined.fields);
-                p.error_at(Code::S156, words, [p.quote(words), fix]);
+                p.error_at(
+                    S156 {
+                        word: p.quote(words),
+                        fix,
+                    },
+                    words,
+                );
                 return;
             }
             type_instead(p, &written)

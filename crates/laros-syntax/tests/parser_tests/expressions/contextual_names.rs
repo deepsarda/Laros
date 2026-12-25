@@ -1,7 +1,7 @@
 //! Contextual keywords are ordinary names outside their position (Language
 //! specification → Lexical structure → Keywords → Contextual keywords).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S020};
 use laros_syntax::{ast, ast::AstNode};
 
 use crate::{Entry, assert_parse, diag};
@@ -154,11 +154,13 @@ fn a_call_of_mount_above_an_assignment_is_a_call_and_an_assignment() {
 fn a_mount_without_its_name_is_one_error_and_the_line_below_is_a_statement() {
     let no_name = |start: usize| {
         diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::AName,
+                found: NoteId::ALineBreak,
+                fix: NoteId::AddHere.with([NoteId::AName]),
+            },
             start..start,
             "",
-            "expected a name, found a line break",
-            "Add a name here.",
         )
     };
     for word in ["mount", "ref"] {

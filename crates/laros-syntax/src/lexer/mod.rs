@@ -17,7 +17,10 @@ mod string;
 mod units;
 
 use laros_base::{FilePath, TextRange, TextSize, is_invisible_char};
-use laros_diagnostics::{Anchor, Arg, Code, Diagnostic, Edit, NoteId};
+use laros_diagnostics::{
+    Anchor, Arg, Code, Diagnostic, Edit, Message, NoteId,
+    messages::{S002, S003, S004, S037, S038, S039, S040, S041, S042},
+};
 use smallvec::SmallVec;
 
 use crate::SyntaxKind;
@@ -118,26 +121,19 @@ impl<'a> Src<'a> {
     }
 
     /// An error at the text from byte `start` to byte `end`.
-    pub(crate) fn error(
-        self,
-        code: Code,
-        start: usize,
-        end: usize,
-        args: impl Into<Box<[Arg]>>,
-    ) -> Diagnostic {
-        Diagnostic::new(code, self.at(start, end), args)
+    pub(crate) fn error(self, message: impl Into<Message>, start: usize, end: usize) -> Diagnostic {
+        Diagnostic::new(message, self.at(start, end))
     }
 
     /// An error at the text from byte `start` to byte `end`, which `laros fix` safely
     /// replaces with `replacement`.
     pub(crate) fn fixable_error(
         self,
-        code: Code,
+        message: impl Into<Message>,
         (start, end): (usize, usize),
-        args: impl Into<Box<[Arg]>>,
         replacement: impl Into<String>,
     ) -> Diagnostic {
-        self.error(code, start, end, args)
+        self.error(message, start, end)
             .with_edit(Edit::safe_replace(self.at(start, end), replacement))
     }
 }
@@ -228,7 +224,7 @@ pub(crate) fn scan_nested_comment(src: Src<'_>, start: usize) -> (usize, bool, O
     let has_newline = src.text[start..end].contains('\n');
     let error = close
         .is_none()
-        .then(|| src.error(Code::S004, start, start + 4, []));
+        .then(|| src.error(S004 {}, start, start + 4));
     (end - start, has_newline, error)
 }
 
@@ -269,25 +265,31 @@ fn refused_comment_error(
     let body = body.trim();
     let opener = src.quote(start, start + 2);
     if !closed {
-        return src.error(Code::S041, start, end, [opener]);
+        return src.error(S041 { sign: opener }, start, end);
     }
     if body.contains("<!--") || body.contains("-->") {
-        return src.error(Code::S042, start, end, [opener]);
+        return src.error(S042 { sign: opener }, start, end);
     }
     let written = if body.is_empty() {
         String::from("<!---->")
     } else {
         format!("<!-- {body} -->")
     };
-    let args = [opener, Arg::Note(NoteId::PutInCommentMarks, [].into())];
-    src.fixable_error(Code::S003, (start, end), args, written)
+    let message = S003 {
+        sign: opener,
+        fix: NoteId::PutInCommentMarks,
+    };
+    src.fixable_error(message, (start, end), written)
 }
 
-/// Makes `error`, a comment's `S003`, that of one whose end is a guess: a `<!-- -->` around all of it
-/// might hold code. So `laros fix` leaves it alone, and the advice says to close it where it ends.
+/// Makes `error`, if it's a comment's `S003`, that of one whose end is a guess: a `<!-- -->` around all of
+/// it might hold code. So `laros fix` leaves it alone, and the advice says to close it where it ends.
 pub(crate) fn leave_comments_end_open(error: &mut Diagnostic) {
-    if error.code == Code::S003 {
-        error.args[1] = Arg::Note(NoteId::PutInCommentMarksWhereItEnds, [].into());
+    if error.code() == Code::S003
+        && let Some(sign) = error.message.word("sign").cloned()
+    {
+        let fix = NoteId::PutInCommentMarksWhereItEnds;
+        error.message = S003 { sign, fix }.into();
         error.edit = None;
     }
 }
@@ -302,22 +304,34 @@ pub(crate) fn unexpected_char_error(
     start: usize,
     end: usize,
 ) -> Diagnostic {
-    let code_point = || Arg::Text(format!("{:04X}", ch as u32).into());
-    let named =
-        |code, note| src.error(code, start, end, [code_point(), Arg::Note(note, [].into())]);
+    let code = format!("{:04X}", ch as u32);
+    let of_control = |code, what| src.error(S038 { code, what }, start, end);
+    let of_space = |code, what| src.error(S039 { code, what }, start, end);
     match ch {
-        '“' | '”' | '‘' | '’' => src.error(Code::S037, start, end, [src.quote(start, end)]),
-        '\r' => src.error(Code::S040, start, end, []),
-        c if !is_invisible_char(c) => src.error(Code::S002, start, end, [src.quote(start, end)]),
-        '\u{00A0}' => named(Code::S039, NoteId::NonBreakingSpace),
-        '\0' => named(Code::S038, NoteId::NulCharacter),
+        '“' | '”' | '‘' | '’' => src.error(
+            S037 {
+                found: src.quote(start, end),
+            },
+            start,
+            end,
+        ),
+        '\r' => src.error(S040 {}, start, end),
+        c if !is_invisible_char(c) => src.error(
+            S002 {
+                found: src.quote(start, end),
+            },
+            start,
+            end,
+        ),
+        '\u{00A0}' => of_space(code, NoteId::NonBreakingSpace),
+        '\0' => of_control(code, NoteId::NulCharacter),
         // Only a file's first character is a byte-order mark (Compiler → 10. The front end → The
         // lexers → Errors the lexer finds).
-        '\u{FEFF}' => named(Code::S038, NoteId::MisplacedByteOrderMark),
-        c if c.is_control() => named(Code::S038, NoteId::ControlCharacter),
-        c if c.is_whitespace() => named(Code::S039, NoteId::SpaceCharacter),
+        '\u{FEFF}' => of_control(code, NoteId::MisplacedByteOrderMark),
+        c if c.is_control() => of_control(code, NoteId::ControlCharacter),
+        c if c.is_whitespace() => of_space(code, NoteId::SpaceCharacter),
         // The rest print as nothing: quoting one would show an empty pair of quotes.
-        _ => named(Code::S038, NoteId::InvisibleCharacter),
+        _ => of_control(code, NoteId::InvisibleCharacter),
     }
 }
 

@@ -13,9 +13,9 @@ use crate::words::WordRow;
 
 use super::{DERIVED, DOM, FIELDS, KEYS, LONG_ID, NOT_NEEDED, ON_CHANGE, REMEMBER, UNION, WHOLE};
 
-const ONE_NUMBER: &str = "Laros has just one type for numbers, so there's no `{0}`";
-const NO_TYPE: &str = "Laros doesn't have a type `{0}`";
-const NEEDS_DOM: &str = "`{0}` needs a `dom.` in front";
+const ONE_NUMBER: &str = "Laros has just one type for numbers, so there's no `«word»`";
+const NO_TYPE: &str = "Laros doesn't have a type `«word»`";
+const NEEDS_DOM: &str = "`«word»` needs a `dom.` in front";
 const NO_TYPES_OF_REACT: &str = "You don't need React's types in Laros";
 
 /// Whether `word` is a number's type by its size, as Rust, Go and C# have them: `i32`, `float64`.
@@ -159,7 +159,7 @@ pub(super) const ROWS: &[WordRow] = &[
     // The browser's. An `Event` or a `File` may well be the program's own.
     ty(&["CanvasRenderingContext2D", "HTMLDivElement"], NEEDS_DOM, Elements, &[
         DOM,
-    ]).and_each(is_element).swap("dom.{0}"),
+    ]).and_each(is_element).swap("dom.«word»"),
     // React wraps the browser's events under the same names, with an element as a type argument that
     // goes too.
     ty(&[

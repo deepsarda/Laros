@@ -1,6 +1,6 @@
 //! What each setting takes, with its limits: every value of [`super::each_setting`] is tried.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::{G003, G005};
 
 use super::BESIDE;
 use super::each_setting::{CUSTOM, SETTINGS};
@@ -74,11 +74,11 @@ impl<'t> Row<'t> {
     }
 
     fn wrong_value(&self, fixed: Option<&str>) -> Expected {
-        let e = error(
-            Code::G003,
-            &format!("`{}` takes {}", self.name(), self.one("takes")),
-            &format!("Write it like `{}`.", self.example()),
-        );
+        let e = error(G003 {
+            name: self.name(),
+            takes: self.one("takes"),
+            example: self.example(),
+        });
         match fixed {
             Some(text) => e.rewritten_as(text),
             None => e,
@@ -144,11 +144,10 @@ fn a_variable_is_an_error_for_each_setting_that_is_read_when_you_build() {
         if takes_one || row.all("env").next().is_some() {
             return None;
         }
-        let e = error(
-            Code::G005,
-            &format!("`{}` can't come from `env`", row.name()),
-            &format!("Write the value here, like `{}`.", row.example()),
-        );
+        let e = error(G005 {
+            name: row.name(),
+            example: row.example(),
+        });
         row.difference("«env.siteUrl»", &[e])
     }));
 }

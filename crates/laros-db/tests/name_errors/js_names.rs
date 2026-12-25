@@ -3,7 +3,7 @@
 //! Interfaces, rule 2), and which names are close enough to a short one to be offered (Compiler →
 //! Diagnostics → A nearest name).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::{F034, F039};
 
 use crate::{
     Expected, assert_errors, assert_no_errors, error, no_foreign_type, no_type, not_laros, unknown,
@@ -129,11 +129,7 @@ fn what_dom_has_and_what_the_file_declares_are_no_error() {
 /// compile error".
 #[test]
 fn self_is_an_error_outside_an_impl_wherever_it_is_written() {
-    let outside = error(
-        Code::F039,
-        "`self` is written only inside an impl, where it's the value the method was called on",
-        "Take the value as a parameter instead.",
-    );
+    let outside = error(F039 {});
     for (path, marked) in [
         ("lib/a.lr", "function string f() { return «self».id }\n"),
         ("lib/a.lr", "function void f(string x = «self».id) { }\n"),
@@ -175,11 +171,10 @@ fn an_unknown_one_letter_name_is_offered_no_other_letter() {
         )],
         &[
             unknown("x", Some("x1")),
-            error(
-                Code::F034,
-                "no type named q is declared or imported",
-                "Check the spelling, or import it: import { q } from \"…\". Did you mean Q?",
-            ),
+            error(F034::Near {
+                name: "q",
+                near: "Q",
+            }),
         ],
     );
 }

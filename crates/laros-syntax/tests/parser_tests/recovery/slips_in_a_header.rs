@@ -2,7 +2,10 @@
 //! and the lines below it are read as if it stood there (Compiler → 10. The front end → The parser
 //! → Recovery, items 2 and 3).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S100},
+};
 use laros_syntax::SyntaxKind;
 
 use super::behind_the_token_before;
@@ -11,11 +14,13 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 /// `expected` is missing where the `nth` `found` of `input` stands.
 fn missing(input: &str, expected: &str, found: &str, nth: usize) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with([expected]),
+            found: NoteId::Quoted.with([found]),
+            fix: NoteId::AddHere.with([NoteId::Quoted.with([expected])]),
+        },
         behind_the_token_before(input, found, nth),
         "",
-        &format!("expected `{expected}`, found `{found}`"),
-        &format!("Add `{expected}` here."),
     )
 }
 
@@ -84,11 +89,13 @@ fn a_brace_missing_after_a_header_is_one_error_and_its_function_stays_whole() {
         // Behind the header, on its line.
         let end = input[..at(&input, "a()", 0).start].trim_end().len();
         let missing = diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::Quoted.with(["{"]),
+                found: NoteId::ALineBreak,
+                fix: NoteId::AddHere.with([NoteId::Quoted.with(["{"])]),
+            },
             end..end,
             "",
-            "expected `{`, found a line break",
-            "Add `{` here.",
         );
         let checked = assert_parse(name, Entry::File, &input, &[missing]);
         assert_eq!(checked.root().children().count(), 2, "{input}");
@@ -105,11 +112,9 @@ fn a_brace_missing_after_a_functions_header_is_one_error_and_its_lines_are_the_b
         Entry::File,
         input,
         &[diag(
-            Code::S100,
+            S100 { name: "f" },
             at(input, "f(", 0).start..at(input, "f(", 0).start + 1,
             "f",
-            "`f` has no body",
-            "Write its body after its header, between `{` and `}`.",
         )],
     );
     assert_eq!(checked.count(SyntaxKind::BLOCK), 1);
@@ -138,11 +143,13 @@ fn a_for_without_its_of_is_one_error_before_its_list() {
         &[
             missing(input, "of", "l", 0),
             diag(
-                Code::S020,
+                S020 {
+                    expected: NoteId::Quoted.with(["of"]),
+                    found: NoteId::Quoted.with(["f"]),
+                    fix: NoteId::AddHere.with([NoteId::Quoted.with(["of"])]),
+                },
                 behind_the_token_before(input, "f(", 0),
                 "",
-                "expected `of`, found `f`",
-                "Add `of` here.",
             ),
         ],
     );

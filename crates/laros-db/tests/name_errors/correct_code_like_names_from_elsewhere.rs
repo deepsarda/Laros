@@ -7,7 +7,7 @@
 //! Name lookup never reports some names, whatever declares them. So each program here has a twin that
 //! does have an error: the same without its declaration, or with the mistake beside the correct code.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::F039;
 
 use crate::{assert_declares, assert_errors, assert_no_errors, error, no_function, not_laros};
 
@@ -252,13 +252,7 @@ fn the_real_forms_of_the_words_are_right() {
 /// `self` is right all over an `impl`, in functions and lambdas too, and an error anywhere else.
 #[test]
 fn self_in_an_impl_is_right_wherever_it_stands() {
-    let outside = || {
-        error(
-            Code::F039,
-            "`self` is written only inside an impl, where it's the value the method was called on",
-            "Take the value as a parameter instead.",
-        )
-    };
+    let outside = || error(F039 {});
     for uses in [
         "log.info(«self».title)",
         "log.info(«self»)",

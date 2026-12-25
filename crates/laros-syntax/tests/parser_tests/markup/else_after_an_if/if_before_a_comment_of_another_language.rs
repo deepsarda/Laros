@@ -3,7 +3,10 @@
 //! condition has no parentheses" (Language specification → Markup → Modes → Back to code with @), whose
 //! advice takes nothing from the lines below. The parser once stopped on these.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S003, S021, S025, S082},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::around::assert_none;
@@ -18,13 +21,16 @@ fn no_parentheses(input: &str, keyword: &str, line: &str) -> Diag {
         "\\@else"
     };
     diag(
-        Code::S025,
+        S025 {
+            found: format!("{keyword} if{line}"),
+            word: format!("an {keyword} if"),
+            missing: NoteId::ParensAroundCondition,
+            fix: NoteId::WriteIt.with(["else if (x) {"]),
+            text: keyword,
+            escaped: shown,
+        },
         at(input, keyword, 0),
         keyword,
-        &format!(
-            "`{keyword} if{line}` looks like an {keyword} if without the parentheses around its condition"
-        ),
-        &format!("Write `else if (x) {{`. To show the text \"{keyword}\", write `{shown}`."),
     )
 }
 
@@ -87,19 +93,14 @@ fn an_else_if_and_a_comment_at_the_end_of_the_file_have_the_error_beside_those_o
         let input = format!("component C() {{\n  <div>\n    @if (a) {{ <b>x</b> }} else if{line}");
         let expected = [
             diag(
-                Code::S021,
+                S021 {
+                    open: "{",
+                    close: NoteId::CloseBlock,
+                },
                 at(&input, "{", 0),
                 "{",
-                "this `{` is never closed",
-                "Close it with `}` where its block ends.",
             ),
-            diag(
-                Code::S082,
-                at(&input, "<div", 0),
-                "<div",
-                "<div> is never closed",
-                "Close it with `</div>`.",
-            ),
+            diag(S082 { name: "div" }, at(&input, "<div", 0), "<div"),
             no_parentheses(&input, "else", line),
         ];
         assert_eq!(check(Entry::File, &input).diags, expected, "{input:?}");
@@ -112,11 +113,12 @@ fn a_comment_between_an_else_if_and_its_parentheses_is_the_one_error() {
     let input = "<div>@if (a) { <b>x</b> } else if /* late */ (c) { <b>y</b> }</div>\n";
     let meant = "<div>@if (a) { <b>x</b> } else if (c) { <b>y</b> }</div>\n";
     let expected = diag(
-        Code::S003,
+        S003 {
+            sign: "/*",
+            fix: NoteId::PutInCommentMarks,
+        },
         at(input, "/* late */", 0),
         "/* late */",
-        "`/*` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
-        "Put the text between <!-- and -->. `laros fix` does this.",
     )
     .safe("<!-- late -->");
     assert_reads_as(Entry::Content, input, meant, &[], &[expected]);

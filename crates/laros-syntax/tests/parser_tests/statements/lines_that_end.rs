@@ -3,7 +3,10 @@
 //! place". So two complete lines are two statements, though the second starts with a token that
 //! could go on with the first on one line: a `(`, a `[`, a `{` or a tag.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S017, S067},
+};
 
 use crate::reads_as::without_trivia;
 use crate::{Entry, assert_parse, at, check, diag};
@@ -147,12 +150,12 @@ fn a_line_that_starts_with_a_minus_after_a_complete_one_is_an_error_at_it() {
         assert_eq!(
             checked.diags,
             [diag(
-                Code::S017,
+                S017 {
+                    fix: NoteId::PutMinusAboveOrInParentheses.with([value])
+                },
                 at(&input, "\n", 0).end + minus.len() - minus.trim_start().len()
                     ..at(&input, "\n", 0).end + minus.trim_end().len(),
-                "-",
-                "this line starts with `-`, which could subtract from the line above or start a new value",
-                &format!("Put the `-` at the end of the line above, or write `(-{value})`."),
+                "-"
             )],
             "{input:?}"
         );
@@ -169,11 +172,11 @@ fn a_line_that_starts_with_a_minus_is_a_statement_that_negates() {
         Entry::Body,
         input,
         &[diag(
-            Code::S017,
+            S017 {
+                fix: NoteId::PutMinusAboveOrInParentheses.with(["discount"]),
+            },
             at(input, "-", 0),
             "-",
-            "this line starts with `-`, which could subtract from the line above or start a new value",
-            "Put the `-` at the end of the line above, or write `(-discount)`.",
         )],
     );
 }
@@ -190,11 +193,11 @@ fn a_line_that_starts_with_a_minus_below_a_field_of_a_record_literal_is_the_same
         Entry::Body,
         input,
         &[diag(
-            Code::S017,
+            S017 {
+                fix: NoteId::PutMinusAbove,
+            },
             at(input, "-", 0),
             "-",
-            "this line starts with `-`, which could subtract from the line above or start a new value",
-            "Put the `-` at the end of the line above.",
         )],
     );
     assert_parse(
@@ -239,11 +242,11 @@ fn the_fix_for_a_line_that_starts_with_a_minus_writes_its_whole_value() {
         assert_eq!(
             check(Entry::Body, &input).diags,
             [diag(
-                Code::S017,
+                S017 {
+                    fix: NoteId::PutMinusAboveOrInParentheses.with([value])
+                },
                 2..3,
-                "-",
-                "this line starts with `-`, which could subtract from the line above or start a new value",
-                &format!("Put the `-` at the end of the line above, or write `(-{value})`."),
+                "-"
             )],
             "{input:?}"
         );
@@ -260,11 +263,12 @@ fn a_line_that_starts_with_per_below_a_number_is_a_statement_of_its_own() {
 
     let input = "x = 10\nper 1m\ny = 2\n";
     let expected = [diag(
-        Code::S067,
+        S067 {
+            word: "1m",
+            what: NoteId::AnotherStatement,
+        },
         at(input, "1m", 0),
         "1m",
-        "`1m` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does",
-        "Put `1m` on a line of its own, or write `;` before it.",
     )];
     assert_parse("rate_broken_before_its_per", Entry::Body, input, &expected);
 }

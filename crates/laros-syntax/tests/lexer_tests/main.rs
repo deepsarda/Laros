@@ -14,7 +14,7 @@ mod value_signs;
 use std::ops::Range;
 
 use laros_base::{FilePath, TextRange, TextSize};
-use laros_diagnostics::{Change, Code, Diagnostic};
+use laros_diagnostics::{Change, Code, Diagnostic, Message, NoSource};
 use laros_syntax::{Mode, SyntaxKind, TextSource, lex};
 use laros_test_support::{
     assert_contiguous_coverage, assert_lossless_round_trip, assert_span_in_bounds,
@@ -165,8 +165,26 @@ impl LexDiag {
     }
 }
 
-/// An expected lexer error with no edit.
-pub(crate) fn ldiag(code: Code, at: Range<usize>, text: &str, message: &str, fix: &str) -> LexDiag {
+/// An expected lexer error with no edit, which says `message`. It has the message's own words, and what the words stand
+/// in is written out once, in `all_messages` of `laros-diagnostics`.
+pub(crate) fn ldiag(message: impl Into<Message>, at: Range<usize>, text: &str) -> LexDiag {
+    let message = message.into();
+    let (code, says, help) = (
+        message.code(),
+        message.text(&NoSource),
+        message.help(&NoSource),
+    );
+    ldiag_in_full(code, at, text, &says, &help)
+}
+
+/// An expected lexer error with no edit, with its sentences as a test writes them.
+pub(crate) fn ldiag_in_full(
+    code: Code,
+    at: Range<usize>,
+    text: &str,
+    message: &str,
+    fix: &str,
+) -> LexDiag {
     LexDiag {
         code,
         at,
@@ -188,7 +206,7 @@ pub(crate) fn at(input: &str, needle: &str, nth: usize) -> Range<usize> {
     start..start + needle.len()
 }
 
-/// Renders every error in full; each code's message and fix must take exactly its args.
+/// Renders every error in full.
 pub(crate) fn lex_diags(input: &str, errors: &[Diagnostic]) -> Vec<LexDiag> {
     let file = test_file();
     let source = TextSource::new(&file, input);
@@ -198,12 +216,6 @@ pub(crate) fn lex_diags(input: &str, errors: &[Diagnostic]) -> Vec<LexDiag> {
             let range = error_range(e);
             let (start, end) = (usize::from(range.start()), usize::from(range.end()));
             assert_span_in_bounds(input, start, end);
-            assert_eq!(
-                e.args.len(),
-                e.code.arg_count(),
-                "{:?} built with the wrong number of arguments",
-                e.code
-            );
             let written = replacement(e);
             let is_safe = e.edit.as_ref().is_some_and(|edit| edit.safe);
             let (safe, not_safe) = if is_safe {
@@ -212,11 +224,11 @@ pub(crate) fn lex_diags(input: &str, errors: &[Diagnostic]) -> Vec<LexDiag> {
                 (None, written)
             };
             LexDiag {
-                code: e.code,
+                code: e.code(),
                 at: start..end,
                 text: input[start..end].to_owned(),
-                message: e.code.message_in(&e.args, &source),
-                fix: e.code.fix_in(&e.args, &source),
+                message: e.message.text(&source),
+                fix: e.message.help(&source),
                 safe,
                 not_safe,
             }
@@ -230,6 +242,9 @@ fn replacement(error: &Diagnostic) -> Option<String> {
     let edit = error.edit.as_ref()?;
     match &edit.changes[..] {
         [Change::Text { at, text, .. }] if *at == error.anchor => Some(text.clone()),
-        _ => panic!("{:?}'s edit is not one replacement of its text", error.code),
+        _ => panic!(
+            "{:?}'s edit is not one replacement of its text",
+            error.code()
+        ),
     }
 }

@@ -3,14 +3,17 @@
 //! the part goes, right behind the token before it, whatever else the import has is still read, and it
 //! ends with its line, so the declaration below it stays.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S021, S095},
+};
 
 use super::{missing, missing_at_the_end, missing_before};
 use crate::reads_as::assert_reads_as;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// What a part that's missing is told: the text, the part, and what stands there.
-type Missing = fn(&str, &str, &str, usize) -> Diag;
+type Missing = fn(&str, Arg, &str, usize) -> Diag;
 
 const NAME: &str = "an imported name";
 const PATH: &str = "a module path string";
@@ -18,67 +21,67 @@ const PATH: &str = "a module path string";
 #[test]
 fn an_import_with_a_part_missing_is_one_error_and_the_declaration_below_stays() {
     // A string where a name goes is what's wrong, and marked itself.
-    let rows: [(&str, &str, &str, &str, Missing); 9] = [
+    let rows: [(&str, &str, Arg, &str, Missing); 9] = [
         (
             "import_with_no_from",
             "import { a }",
-            "`from`",
+            NoteId::Quoted.with(["from"]),
             "record",
             missing_before,
         ),
         (
             "import_with_no_path",
             "import { a } from",
-            PATH,
+            Arg::from(NoteId::AModulePath),
             "record",
             missing_before,
         ),
         (
             "import_with_no_names",
             "import from \"./a\"",
-            NAME,
+            Arg::from(NoteId::AnImportedName),
             "from",
             missing_before,
         ),
         (
             "import_of_empty_braces",
             "import { } from \"./a\"",
-            NAME,
+            Arg::from(NoteId::AnImportedName),
             "}",
             missing_before,
         ),
         (
             "import_with_a_path_and_no_from",
             "import { a } \"./a\"",
-            "`from`",
+            NoteId::Quoted.with(["from"]),
             "\"",
             missing_before,
         ),
         (
             "import_of_a_whole_module_with_no_as",
             "import * a from \"./a\"",
-            "`as`",
+            NoteId::Quoted.with(["as"]),
             "a",
             missing_before,
         ),
         (
             "import_of_a_whole_module_as_a_string",
             "import * as \"a\" from \"./a\"",
-            "a name",
+            Arg::from(NoteId::AName),
             "\"",
             missing,
         ),
         (
             "import_list_with_no_comma",
             "import { a b, c } from \"./a\"",
-            "`,` or `}`",
+            NoteId::EitherQuoted.with([",", "}"]),
             "b",
             missing_before,
         ),
         (
             "import_list_with_no_comma_before_a_string",
             "import { a \"b\" as c } from \"./a\"",
-            "`,` or `}`",
+            NoteId::EitherQuoted.with([",", "}"]),
             "\"",
             missing_before,
         ),
@@ -133,11 +136,12 @@ fn an_import_the_file_ends_in_is_one_error_there() {
 
 fn brace_left_open(input: &str) -> Diag {
     diag(
-        Code::S021,
+        S021 {
+            open: "{",
+            close: NoteId::Quoted.with(["}"]),
+        },
         at(input, "{", 0),
         "{",
-        "this `{` is never closed",
-        "Close it with `}`.",
     )
 }
 
@@ -222,7 +226,7 @@ fn an_as_with_no_name_before_the_from_is_one_error() {
         let error = if import.contains('}') {
             missing_before(&input, "a name", "}", 0)
         } else {
-            missing(&input, "a name", "from", 0)
+            missing(&input, Arg::from(NoteId::AName), "from", 0)
         };
         assert_parse(name, Entry::File, &input, &[error]);
     }
@@ -236,7 +240,10 @@ fn a_brace_left_open_above_an_as_with_no_name_is_two_errors() {
         "import_brace_and_as_with_no_name",
         Entry::File,
         input,
-        &[brace_left_open(input), missing(input, "a name", "from", 0)],
+        &[
+            brace_left_open(input),
+            missing(input, Arg::from(NoteId::AName), "from", 0),
+        ],
     );
 }
 
@@ -262,22 +269,16 @@ fn a_from_that_touches_its_path_is_one_error_beside_or_below_a_keyword_as_a_name
     );
     let touching = |written: &str| {
         diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::Quoted.with(["from"]),
+                found: NoteId::Quoted.with([written]),
+                fix: NoteId::SpaceBeforeString.with(["from"]),
+            },
             at(input, written, 0),
             written,
-            &format!("expected `from`, found `{written}`"),
-            "Put a space after `from`: a name that touches a string tags it.",
         )
     };
-    let keyword = |nth| {
-        diag(
-            Code::S095,
-            at(input, "if", nth),
-            "if",
-            "`if` is a keyword of the language, so it can't be a name",
-            "Choose another name.",
-        )
-    };
+    let keyword = |nth| diag(S095 { name: "if" }, at(input, "if", nth), "if");
     let [a, b, c] = ["from\"./a\"", "from\"./b\"", "from\"./c\""].map(touching);
     let checked = assert_parse(
         "import_from_touching_its_path",

@@ -3,7 +3,10 @@
 //! { "|" UnionMember }`). Each is one error, and the union and its members that can be read stay, as
 //! does the declaration below.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S072, S095, S107, S150},
+};
 
 use super::{missing_at_the_end, missing_before};
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -11,11 +14,13 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 /// The error at the `nth` `found`, which stands where the `=` of `union` goes.
 fn no_equals(input: &str, (found, nth): (&str, usize), union: &str) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with(["="]),
+            found: NoteId::Quoted.with([found]),
+            fix: NoteId::WriteType.with([union]),
+        },
         at(input, found, nth),
         found,
-        &format!("expected `=`, found `{found}`"),
-        &format!("Write `{union}`."),
     )
 }
 
@@ -72,14 +77,12 @@ fn members_joined_with_a_comma_or_two_bars_are_one_error_at_it() {
             Entry::File,
             &input,
             &[diag(
-                Code::S072,
+                S072 {
+                    found: joiner,
+                    fix: NoteId::RemoveItOrDeclare,
+                },
                 at(&input, joiner, 0),
                 joiner,
-                &format!(
-                    "a file's top level holds declarations and setup statements, so `{joiner}` \
-                     can't stand here"
-                ),
-                "Remove it, or make it a declaration, like `function void load() { … }`.",
             )],
         );
     }
@@ -142,19 +145,14 @@ fn a_cases_value_with_a_word_too_many_or_its_words_swapped_is_one_error() {
         input,
         &[
             diag(
-                Code::S150,
+                S150 {
+                    found: "owner",
+                    example: "UserId id",
+                },
                 at(input, "owner", 0),
                 "owner",
-                "`owner` isn't a type, and a declaration starts with its type",
-                "Write it like `UserId id`.",
             ),
-            diag(
-                Code::S095,
-                at(input, "number", 0),
-                "number",
-                "`number` is a keyword of the language, so it can't be a name",
-                "Choose another name.",
-            ),
+            diag(S095 { name: "number" }, at(input, "number", 0), "number"),
         ],
     );
 }
@@ -169,11 +167,12 @@ fn numbers_as_a_unions_members_are_one_error_each_and_the_other_members_stay() {
     );
     let not_a_name = |number: &str| {
         diag(
-            Code::S107,
+            S107 {
+                found: number,
+                why: NoteId::StartsWithADigit,
+            },
             at(input, number, 0),
             number,
-            &format!("`{number}` isn't a name: a name can't start with a digit"),
-            "Write a name that starts with a letter.",
         )
     };
     assert_parse(

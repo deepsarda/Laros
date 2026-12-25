@@ -3,7 +3,10 @@
 //! loop to write (Language specification → Statements → Statements of other languages). The type is part
 //! of that one mistake, and the `of` after it is the loop's.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S156, S159},
+};
 
 use crate::around::{around, assert_none};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -93,11 +96,12 @@ fn taken_apart(start: usize, item: &str, word: &str, header: Header) -> Diag {
     let marked = format!("{word} ({item}");
     let end = start + item.len();
     diag(
-        Code::S159,
+        S159 {
+            word: format!("{word} ({item} of …)"),
+            fix: &fix,
+        },
         end - marked.len()..end,
         &marked,
-        &format!("Laros has no `{word} ({item} of …)`"),
-        &fix,
     )
 }
 
@@ -223,11 +227,15 @@ fn an_item_with_its_own_name_and_a_type_keeps_both_in_the_advice() {
                     let input =
                         format!("for ({word} {name}: {ty} of {list}) {{ g({name}) }}\nh()\n");
                     let expected = [diag(
-                        Code::S156,
+                        S156 {
+                            word,
+                            fix: NoteId::WriteOneLike.with([
+                                Arg::from(NoteId::AType),
+                                Arg::from(format!("{ty} {name}")),
+                            ]),
+                        },
                         5..5 + word.len(),
                         word,
-                        &format!("Laros has no `{word}`"),
-                        &format!("Write a type, like {ty} {name}."),
                     )];
                     let checked = check(Entry::Body, &input);
                     if checked.diags != expected

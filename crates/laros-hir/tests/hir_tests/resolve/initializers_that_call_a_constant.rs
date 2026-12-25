@@ -3,11 +3,11 @@
 //! values, rule 1). So an initializer that calls one runs the function then, and every value it
 //! reads must be declared above (Declarations → Components, pages and layouts → The body, rule 4).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::F013};
 use laros_hir::{Body, BodyResolution, FileKind, ResolveAnchor};
 
 use crate::resolve::initializer_call_order::reads_below;
-use crate::resolve::{Full, full, resolve_first_item, uses};
+use crate::resolve::{Full, full, full_at, resolve_first_item, uses};
 
 const COMPONENT: (&str, FileKind) = ("components/c.component.lr", FileKind::Component);
 
@@ -163,15 +163,13 @@ fn an_initializer_that_calls_a_constant_which_reads_it_reads_itself() {
     );
     assert_eq!(
         full(&res),
-        [(
-            Code::F013,
+        [full_at(
             ResolveAnchor::Expr(uses(&body, "compute")[0]),
-            String::from(
-                "`shown` is set by calling compute, which calls total, which calls withTax, \
-                 which reads `shown` itself, before it has a value"
-            ),
-            String::from("Set `shown` without calling a function that reads `shown`."),
-            None,
+            F013 {
+                name: "shown",
+                function: NoteId::CallPath.with(["compute", "total", "withTax"])
+            },
+            None
         )]
     );
 }

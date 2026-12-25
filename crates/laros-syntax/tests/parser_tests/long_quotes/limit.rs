@@ -3,7 +3,9 @@
 
 use laros_diagnostics::Code;
 
-use super::super::{Diag, Entry, at, check, diag};
+use super::super::{Diag, Entry, at, check};
+
+use crate::diag_in_full;
 
 fn a(count: usize) -> String {
     "a".repeat(count)
@@ -16,7 +18,7 @@ fn assert_string(inner: &str, quote: &str) {
     let input = format!("x = {string}\n");
     let message = format!("strings use double quotes, and {quote} uses single ones");
     let fix = format!("Write \"{inner}\". laros fix writes it.");
-    let expected = diag(Code::S006, at(&input, &string, 0), &string, &message, &fix)
+    let expected = diag_in_full(Code::S006, at(&input, &string, 0), &string, &message, &fix)
         .safe(&format!("\"{inner}\""));
     assert_eq!(check(Entry::File, &input).diags, [expected]);
 }
@@ -24,7 +26,7 @@ fn assert_string(inner: &str, quote: &str) {
 /// The one error of a statement that assigns to `target`, which can't be assigned to and which
 /// the message quotes as `quote`: its place is all of `target`.
 fn not_assignable(input: &str, target: &str, quote: &str) -> Diag {
-    diag(
+    diag_in_full(
         Code::S154,
         at(input, target, 0),
         target,
@@ -169,7 +171,7 @@ fn a_fix_line_writes_300_characters_of_code_and_the_edit_all_of_it() {
             a(99)
         );
         let fix = format!("Write {written}. laros fix writes it.");
-        let expected = diag(Code::S006, at(&input, &string, 0), &string, &message, &fix)
+        let expected = diag_in_full(Code::S006, at(&input, &string, 0), &string, &message, &fix)
             .safe(&format!("\"{}\"", a(count)));
         assert_eq!(check(Entry::File, &input).diags, [expected], "{count}");
     }

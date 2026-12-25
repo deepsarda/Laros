@@ -4,25 +4,30 @@
 //! specification → Declarations → The order of parts). What a class extends tells that it's one, and
 //! the first of its type arguments is what its props are. Any other class is a record and an `impl`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S156, S179},
+};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, diag};
 
-/// What the advice says of props whose type is only a name: "nothing is guessed, and the advice says
-/// to take the types from there".
-const FROM: &str = "each prop's type from `Props`, ";
-
-/// The one error over `header`, which starts at `start`: a class that is `right` in Laros. `from`
-/// is what's said of its props' types.
-fn class_component(start: usize, header: &str, right: &str, from: &str) -> Diag {
-    diag(
-        Code::S179,
-        start..start + header.len(),
-        header,
-        "`App` is a component, written as in React",
-        &format!("Write `{right} {{ … }}`, with {from}its markup in the body and no `return`."),
-    )
+/// The one error over `header`, which starts at `start`: a class that is `right` in Laros. Where its props
+/// have the type `Props`, "nothing is guessed, and the advice says to take the types from there".
+fn class_component(start: usize, header: &str, right: &str) -> Diag {
+    let from = |types: Arg| S179 {
+        name: "App",
+        kind: NoteId::AComponent,
+        right,
+        moved: types,
+        rest: "",
+    };
+    let message = if right.contains('…') {
+        from(NoteId::EachTypeFrom.with(["Props"]))
+    } else {
+        from("".into())
+    };
+    diag(message, start..start + header.len(), header)
 }
 
 /// What stands before the class. "No file of components, pages or layouts takes" an `export`, so the
@@ -30,24 +35,24 @@ fn class_component(start: usize, header: &str, right: &str, from: &str) -> Diag 
 const BEFORE: [&str; 3] = ["", "export ", "export default "];
 const ENTRIES: [Entry; 2] = [Entry::File, Entry::ServerFile];
 
-/// What a class component extends, the component's parameters, and what's said of their types.
+/// What a class component extends, and the component's parameters.
 #[rustfmt::skip]
-const BASES: [(&str, &str, &str); 14] = [
-    ("React.Component", "", ""),
-    ("Component", "", ""),
-    ("PureComponent", "", ""),
-    ("React.PureComponent", "", ""),
-    ("React.Component<Props>", "…", FROM),
-    ("Component<Props>", "…", FROM),
-    ("PureComponent<Props, State>", "…", FROM),
-    ("React.Component<Props, State>", "…", FROM),
-    ("React.Component<\n  Props,\n  State\n>", "…", FROM),
-    ("React.Component<{ title: string }>", "string title", ""),
-    ("React.PureComponent<{ title: string; count?: number }>", "string title, number? count", ""),
+const BASES: [(&str, &str); 14] = [
+    ("React.Component", ""),
+    ("Component", ""),
+    ("PureComponent", ""),
+    ("React.PureComponent", ""),
+    ("React.Component<Props>", "…"),
+    ("Component<Props>", "…"),
+    ("PureComponent<Props, State>", "…"),
+    ("React.Component<Props, State>", "…"),
+    ("React.Component<\n  Props,\n  State\n>", "…"),
+    ("React.Component<{ title: string }>", "string title"),
+    ("React.PureComponent<{ title: string; count?: number }>", "string title, number? count"),
     // The second is the state, and no prop.
-    ("Component<{ title: string }, { n: number }>", "string title", ""),
-    ("React.Component<{}, State>", "", ""),
-    ("Component<{\n  title: string\n  children: React.ReactNode\n}>", "string title, Markup children", ""),
+    ("Component<{ title: string }, { n: number }>", "string title"),
+    ("React.Component<{}, State>", ""),
+    ("Component<{\n  title: string\n  children: React.ReactNode\n}>", "string title, Markup children"),
 ];
 
 /// The class's block: `render` alone, then with a state, a constructor, handlers and lists.
@@ -73,7 +78,7 @@ fn assert_one_error(break_: &str) {
     let mut wrong = Vec::new();
     for file in FILES {
         for before in BEFORE {
-            for (base, params, from) in BASES {
+            for (base, params) in BASES {
                 for body in BODIES {
                     let header = format!("{before}class App{break_}extends {base}");
                     let right = format!("component App({params})");
@@ -82,7 +87,7 @@ fn assert_one_error(break_: &str) {
                             (entry, file),
                             &format!("{header} {body}"),
                             "component App() { <p>a</p> }",
-                            |start| class_component(start, &header, &right, from),
+                            |start| class_component(start, &header, &right),
                         ));
                     }
                 }
@@ -115,12 +120,17 @@ fn a_class_that_extends_anything_else_is_a_record_and_an_impl() {
             let right = "record App { number title }";
             wrong.extend(differs((Entry::File, file), &written, right, |start| {
                 diag(
-                    Code::S156,
+                    S156 {
+                        word: "class",
+                        fix: NoteId::WriteOneLike.with([
+                            Arg::from(NoteId::ARecord),
+                            Arg::from(
+                                "record App { … } for its data, and impl App { … } for its methods",
+                            ),
+                        ]),
+                    },
                     start..start + "class".len(),
                     "class",
-                    "Laros has no `class`",
-                    "Write a record, like record App { … } for its data, and impl App { … } for its \
-                     methods.",
                 )
             }));
         }

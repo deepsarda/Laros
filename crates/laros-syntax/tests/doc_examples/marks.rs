@@ -171,7 +171,7 @@ fn a_files_placeholders_are_code_left_out_and_its_other_errors_stay() {
     let raw: Vec<&str> = laros_syntax::parse_file(&file, code)
         .errors()
         .iter()
-        .map(|diagnostic| diagnostic.code.as_str())
+        .map(|diagnostic| diagnostic.code().as_str())
         .collect();
     assert_eq!(raw, ["S068", "S068"]);
     assert_eq!(syntax_findings(Entry::File, code), vec![]);

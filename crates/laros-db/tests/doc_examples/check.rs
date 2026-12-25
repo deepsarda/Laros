@@ -195,13 +195,13 @@ fn look_up(file: &WholeFile<'_>, files: &[WholeFile<'_>]) -> (Vec<NameError>, Ve
     let mut errors: Vec<(u32, NameError)> = front_end_diagnostics(&db, source)
         .iter()
         // `laros-syntax` checks the syntax errors, a real file's `...` among them.
-        .filter(|d| !d.code.as_str().starts_with('S'))
+        .filter(|d| !d.code().as_str().starts_with('S'))
         .map(|d| {
             let error = |written, line| NameError {
-                code: d.code,
+                code: d.code(),
                 written,
                 line,
-                message: d.code.message_in(&d.args, &locate),
+                message: d.message.text(&locate),
             };
             // An error at the file as a whole stands at no text of it: the list names its path, which
             // is the example's first line.

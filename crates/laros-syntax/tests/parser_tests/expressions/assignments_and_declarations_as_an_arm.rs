@@ -3,7 +3,10 @@
 //! assignment there has them, with another language's `:=` or `let` too: `number x = 2` alone would
 //! be refused in turn.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Message, NoteId,
+    messages::{S104, S146, S149, S156},
+};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -25,29 +28,58 @@ const ARMS: [(Entry, &str); 6] = [
 ];
 
 /// A word or a sign of another language, what's written with it, and the statement in Laros.
-const OF_OTHER_LANGUAGES: [(&str, &str, &str, &str); 9] = [
-    (":=", "x := 2", "with `=`", "number x = 2"),
-    (":=", "x := \"b\"", "with `=`", "string x = \"b\""),
-    (":=", "a.b := 2", "with `=`", "a.b = 2"),
-    (":=", "l[0] := 2", "with `=`", "l[0] = 2"),
-    (":=", "l[0].b := true", "with `=`", "l[0].b = true"),
-    (":=", "x := f()", "with its type and `=`", "… x = …"),
-    ("let", "let x = 2", "with its type", "mut number x = 2"),
-    ("var", "var x = 2", "with its type", "mut number x = 2"),
-    ("const", "const x = 2", "with its type", "number x = 2"),
+const OF_OTHER_LANGUAGES: [(&str, &str, NoteId, &str); 9] = [
+    (":=", "x := 2", NoteId::PutInBracesWithEq, "number x = 2"),
+    (
+        ":=",
+        "x := \"b\"",
+        NoteId::PutInBracesWithEq,
+        "string x = \"b\"",
+    ),
+    (":=", "a.b := 2", NoteId::PutInBracesWithEq, "a.b = 2"),
+    (":=", "l[0] := 2", NoteId::PutInBracesWithEq, "l[0] = 2"),
+    (
+        ":=",
+        "l[0].b := true",
+        NoteId::PutInBracesWithEq,
+        "l[0].b = true",
+    ),
+    (
+        ":=",
+        "x := f()",
+        NoteId::PutInBracesWithTypeAndEq,
+        "… x = …",
+    ),
+    (
+        "let",
+        "let x = 2",
+        NoteId::PutInBracesWithType,
+        "mut number x = 2",
+    ),
+    (
+        "var",
+        "var x = 2",
+        NoteId::PutInBracesWithType,
+        "mut number x = 2",
+    ),
+    (
+        "const",
+        "const x = 2",
+        NoteId::PutInBracesWithType,
+        "number x = 2",
+    ),
 ];
 
-/// The error at `sign` in `written`, which starts at `start`.
-fn no_such(start: usize, (sign, written, how, statement): (&str, &str, &str, &str)) -> Diag {
-    let code = if sign == ":=" { Code::S149 } else { Code::S156 };
-    let from = start + at(written, sign, 0).start;
-    diag(
-        code,
-        from..from + sign.len(),
-        sign,
-        &format!("Laros has no `{sign}`"),
-        &format!("Put it in braces {how}, like: => {{ {statement} }}"),
-    )
+/// The error at `word` in `written`, which starts at `start`.
+fn no_such(start: usize, (word, written, how, statement): (&str, &str, NoteId, &str)) -> Diag {
+    let fix = how.with([statement]);
+    let message = if word == ":=" {
+        Message::from(S149 { word, fix })
+    } else {
+        Message::from(S156 { word, fix })
+    };
+    let from = start + at(written, word, 0).start;
+    diag(message, from..from + word.len(), word)
 }
 
 #[test]
@@ -80,13 +112,12 @@ fn a_declaration_with_its_type_after_its_name_as_an_arm_is_one_error_that_writes
                 "{ g() }",
                 |start| {
                     diag(
-                        Code::S104,
+                        S104 {
+                            found: typed,
+                            fix: NoteId::PutInBraces.with([statement]),
+                        },
                         start..start + typed.len(),
                         typed,
-                        &format!(
-                            "`{typed}` is in TypeScript's order: in Laros the type comes first"
-                        ),
-                        &format!("Put it in braces, like: => {{ {statement} }}"),
                     )
                 },
             ));
@@ -98,11 +129,9 @@ fn a_declaration_with_its_type_after_its_name_as_an_arm_is_one_error_that_writes
 /// The error over `written`, a statement of Laros that starts at `start`.
 fn needs_braces(start: usize, written: &str) -> Diag {
     diag(
-        Code::S146,
+        S146 { statement: written },
         start..start + written.len(),
         written,
-        &format!("`{written}` is a statement, which an arm holds only in braces"),
-        &format!("Put it in braces, like: => {{ {written} }}"),
     )
 }
 

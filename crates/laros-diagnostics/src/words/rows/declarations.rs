@@ -18,7 +18,7 @@ const SERVER_FILES: &str = "In a server, client or worker file, write `export` i
 
 #[rustfmt::skip]
 pub(super) const ROWS: &[WordRow] = &[
-    WordRow::new(&["def", "fn", "fun", "func"], Declaration, "Laros writes `function`, not `{0}`", Functions, &[
+    WordRow::new(&["def", "fn", "fun", "func"], Declaration, "Laros writes `function`, not `«word»`", Functions, &[
         "Write `function`, then what it gives back, its name and its parameters, for example: `function number total(number price) { … }`. If it gives nothing back, write `void`.",
     ]).reads(ReadAs::Declaration),
     WordRow::new(&["abstract class", "class", "data class"], Declaration, LACKS, Records, &[
@@ -42,7 +42,7 @@ pub(super) const ROWS: &[WordRow] = &[
         "For an id or something like it that shouldn't get mixed up with others, use `newtype`, for example: `newtype UserId(string)`.",
         "For a function, write its type right where you need it, for example: `(number) => string`.",
     ]).reads(ReadAs::Declaration),
-    WordRow::new(&["protocol", "trait"], Declaration, "Laros calls this an `interface`, not a `{0}`", Methods, &[
+    WordRow::new(&["protocol", "trait"], Declaration, "Laros calls this an `interface`, not a `«word»`", Methods, &[
         "Write `interface` instead.",
     ]).reads(ReadAs::Declaration),
     WordRow::new(&["mod", "module", "namespace"], Declaration, NOT_NEEDED, Sharing, &[

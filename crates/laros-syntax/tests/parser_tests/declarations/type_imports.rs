@@ -3,7 +3,7 @@
 //! what's imported, or before a name in the braces), so the word is one error, and the import
 //! around it is whole.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S156};
 use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -11,11 +11,15 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 /// The words `written`, where `import {names}` is meant.
 fn import_type(input: &str, written: &str, nth: usize, names: &str) -> Diag {
     diag(
-        Code::S156,
+        S156 {
+            word: written,
+            fix: NoteId::WriteOneLike.with([
+                Arg::from(NoteId::ImportAlone),
+                Arg::from(format!("import {names} from \"…\"")),
+            ]),
+        },
         at(input, written, nth),
         written,
-        &format!("Laros has no `{written}`"),
-        &format!("Write `import` alone, like import {names} from \"…\"."),
     )
 }
 
@@ -51,11 +55,15 @@ fn a_type_word_before_a_name_in_the_braces_is_one_error_and_every_name_stays() {
     );
     let type_before = |nth: usize, name: &str| {
         diag(
-            Code::S156,
+            S156 {
+                word: "type",
+                fix: NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::TheNameAlone),
+                    Arg::from(format!("{{ {name} }}")),
+                ]),
+            },
             at(input, "type", nth),
             "type",
-            "Laros has no `type`",
-            &format!("Write the name alone, like {{ {name} }}."),
         )
     };
     let checked = assert_parse(

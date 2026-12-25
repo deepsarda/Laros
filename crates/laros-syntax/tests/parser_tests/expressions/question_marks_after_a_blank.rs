@@ -4,7 +4,7 @@
 //! markup and colons it holds. The blank is trivia: the tree is the one of `load()?`. JavaScript's
 //! `c ? <a/> : <b/>` is an error on one line and over several.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S059;
 use laros_syntax::SyntaxKind;
 
 use crate::around::assert_none;
@@ -192,13 +192,7 @@ fn the_tree_of_a_component_with_blanks_before_its_question_marks() {
 
 /// The error at the `nth` `?` of `input`, whose advice writes `right`.
 fn no_ternary(input: &str, nth: usize, right: &str) -> Diag {
-    diag(
-        Code::S059,
-        at(input, "?", nth),
-        "?",
-        "`? :` is JavaScript's, and Laros has no such operator",
-        &format!("Write {right}."),
-    )
+    diag(S059 { instead: right }, at(input, "?", nth), "?")
 }
 
 /// The `:` after the first value is what makes it one, on its line or on a line below.

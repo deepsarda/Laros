@@ -4,9 +4,12 @@
 //! whole number. Any other code is the writer's to write again, since it's no code in Laros, like
 //! `{a if b else c}`, or other code there: `//` starts a comment, and `items[-1]` is no last item.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S006, S045},
+};
 
-use crate::{Diag, Entry, check, diag};
+use crate::{Entry, at, check, diag};
 
 /// Code that Python and Laros read alike.
 const SAME: [&str; 29] = [
@@ -122,22 +125,23 @@ const AROUND: [&str; 7] = [
     "rate(total(¤) / 2)",
 ];
 
-fn single_quotes(string: &str) -> String {
-    format!("strings use double quotes, and {string} uses single ones")
+/// `x = f'n: {code}!'` with a line below it, and its string.
+fn in_a_string(code: &str) -> (String, String) {
+    let string = format!("f'n: {{{code}}}!'");
+    (format!("x = {string}\ny = 1"), string)
 }
 
-/// The error of `x = f'n: {code}!'`, whose string starts at byte 4.
-fn error_of(input: &str, code: &str) -> Diag {
-    let string = format!("f'n: {{{code}}}!'");
-    let at = 4..4 + string.len();
-    assert_eq!(input[at.clone()], string);
-    diag(
-        Code::S045,
-        at,
-        &string,
-        &single_quotes(&string),
-        "Write it between double quotes, and the code in it as Laros code, in @{…}.",
-    )
+/// Asserts that `code` is no Laros where it stands in a string of Python's, so that has no edit.
+#[track_caller]
+fn assert_no_edit(code: &str) {
+    println!("{code}");
+    let (input, found) = in_a_string(code);
+    let message = S045 {
+        found: &found,
+        words: NoteId::SingleQuotes,
+    };
+    let expected = diag(message, at(&input, &found, 0), &found);
+    assert_eq!(check(Entry::Body, &input).diags, [expected]);
 }
 
 #[test]
@@ -146,12 +150,15 @@ fn code_that_python_and_laros_read_alike_is_rewritten_and_parses_with_no_error()
         for around in AROUND {
             let code = around.replace('¤', code);
             println!("{code}");
-            let input = format!("x = f'n: {{{code}}}!'\ny = 1");
+            let (input, found) = in_a_string(&code);
             let laros = format!("\"n: @{{{code}}}!\"");
-            let mut expected = error_of(&input, &code);
-            expected.code = Code::S006;
-            expected.fix = format!("Write {laros}. laros fix writes it.");
-            assert_eq!(check(Entry::Body, &input).diags, [expected.safe(&laros)]);
+            let message = S006 {
+                found: &found,
+                words: NoteId::SingleQuotes,
+                right: &laros,
+            };
+            let expected = diag(message, at(&input, &found, 0), &found).safe(&laros);
+            assert_eq!(check(Entry::Body, &input).diags, [expected]);
 
             let fixed = format!("x = {laros}\ny = 1");
             assert_eq!(check(Entry::Body, &fixed).diags, []);
@@ -163,10 +170,7 @@ fn code_that_python_and_laros_read_alike_is_rewritten_and_parses_with_no_error()
 fn code_that_laros_reads_otherwise_or_not_at_all_gets_no_edit() {
     for code in OTHER {
         for around in AROUND {
-            let code = around.replace('¤', code);
-            println!("{code}");
-            let input = format!("x = f'n: {{{code}}}!'\ny = 1");
-            assert_eq!(check(Entry::Body, &input).diags, [error_of(&input, &code)]);
+            assert_no_edit(&around.replace('¤', code));
         }
     }
     // These are only code by themselves.
@@ -184,8 +188,6 @@ fn code_that_laros_reads_otherwise_or_not_at_all_gets_no_edit() {
         "",
         " ",
     ] {
-        println!("{code}");
-        let input = format!("x = f'n: {{{code}}}!'\ny = 1");
-        assert_eq!(check(Entry::Body, &input).diags, [error_of(&input, code)]);
+        assert_no_edit(code);
     }
 }

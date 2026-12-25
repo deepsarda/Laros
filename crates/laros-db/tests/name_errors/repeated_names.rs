@@ -4,25 +4,20 @@
 //! specification → Declarations → Scope, rule 3). Each later one is an error at its name that
 //! says where the first is.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{F005, F048},
+};
 
 use crate::{Expected, assert_errors, assert_no_errors, error};
 
-fn declared(name: &str, first: &str) -> Expected {
-    error(
-        Code::F005,
-        &format!("`{name}` is already declared: it's {first}"),
-        "Give this one another name.",
-    )
+fn declared(name: &str, first: impl Into<Arg>) -> Expected {
+    error(F005 { name, first })
 }
 
 /// "`title` is already set, at todo.lr:3".
 fn set(name: &str, at: &str) -> Expected {
-    error(
-        Code::F048,
-        &format!("`{name}` is already set, at {at}"),
-        "Keep one of them.",
-    )
+    error(F048 { name, line: at })
 }
 
 #[test]
@@ -43,13 +38,13 @@ fn a_type_parameter_stands_once_in_its_declarations_list() {
             ),
         )],
         &[
-            declared("T", "a type parameter of `first`"),
-            declared("T", "a type parameter of `Row`"),
-            declared("U", "a type parameter of `Row`"),
-            declared("T", "a type parameter of `Pair`"),
-            declared("T", "a type parameter of `Either`"),
-            declared("T", "a type parameter of `each`"),
-            declared("T", "a type parameter of `inner`"),
+            declared("T", NoteId::TypeParameterOf.with(["first"])),
+            declared("T", NoteId::TypeParameterOf.with(["Row"])),
+            declared("U", NoteId::TypeParameterOf.with(["Row"])),
+            declared("T", NoteId::TypeParameterOf.with(["Pair"])),
+            declared("T", NoteId::TypeParameterOf.with(["Either"])),
+            declared("T", NoteId::TypeParameterOf.with(["each"])),
+            declared("T", NoteId::TypeParameterOf.with(["inner"])),
         ],
     );
 }
@@ -65,10 +60,10 @@ fn a_case_stands_once_in_its_union_and_a_field_once_in_its_case() {
             ),
         )],
         &[
-            declared("r", "a field of Circle"),
-            declared("Circle", "a case of Shape"),
-            declared("Square", "a case of Shape"),
-            declared("a", "a field of Square"),
+            declared("r", NoteId::FieldOf.with(["Circle"])),
+            declared("Circle", NoteId::CaseOf.with(["Shape"])),
+            declared("Square", NoteId::CaseOf.with(["Shape"])),
+            declared("a", NoteId::FieldOf.with(["Square"])),
         ],
     );
     // "Two unions can each have a case `Missing`", and two cases a field of one name.
@@ -92,9 +87,9 @@ fn a_field_stands_once_in_its_record_and_in_its_collection() {
             ),
         ],
         &[
-            declared("id", "a field of Todo"),
-            declared("id", "a field of Todo"),
-            declared("title", "a field of Post"),
+            declared("id", NoteId::FieldOf.with(["Todo"])),
+            declared("id", NoteId::FieldOf.with(["Todo"])),
+            declared("title", NoteId::FieldOf.with(["Post"])),
         ],
     );
 }
@@ -114,7 +109,10 @@ fn an_env_entry_stands_once_in_the_config() {
                 "}\n",
             ),
         )],
-        &[declared("key", "an env entry declared at app.config.lr:3")],
+        &[declared(
+            "key",
+            NoteId::DeclaredAt.with([Arg::from(NoteId::AnEnvEntry), Arg::from("app.config.lr:3")]),
+        )],
     );
 }
 
@@ -160,9 +158,18 @@ fn a_token_stands_once_in_its_group_and_a_group_once_in_its_block() {
             ),
         )],
         &[
-            declared("text", "a token entry declared at tokens.lr:2"),
-            declared("color", "a token group declared at tokens.lr:2"),
-            declared("text", "a token entry declared at tokens.lr:6"),
+            declared(
+                "text",
+                NoteId::DeclaredAt.with([Arg::from(NoteId::ATokenEntry), Arg::from("tokens.lr:2")]),
+            ),
+            declared(
+                "color",
+                NoteId::DeclaredAt.with([Arg::from(NoteId::ATokenGroup), Arg::from("tokens.lr:2")]),
+            ),
+            declared(
+                "text",
+                NoteId::DeclaredAt.with([Arg::from(NoteId::ATokenEntry), Arg::from("tokens.lr:6")]),
+            ),
         ],
     );
 }
@@ -228,9 +235,23 @@ fn a_collections_name_stands_once_in_the_project() {
             ),
         ],
         &[
-            declared("Recipe", "a collection declared at a.content.lr:1"),
-            declared("Recipe", "a collection declared at b/z.content.lr:1"),
-            declared("Post", "a collection declared at a.content.lr:2"),
+            declared(
+                "Recipe",
+                NoteId::DeclaredAt
+                    .with([Arg::from(NoteId::ACollection), Arg::from("a.content.lr:1")]),
+            ),
+            declared(
+                "Recipe",
+                NoteId::DeclaredAt.with([
+                    Arg::from(NoteId::ACollection),
+                    Arg::from("b/z.content.lr:1"),
+                ]),
+            ),
+            declared(
+                "Post",
+                NoteId::DeclaredAt
+                    .with([Arg::from(NoteId::ACollection), Arg::from("a.content.lr:2")]),
+            ),
         ],
     );
 }

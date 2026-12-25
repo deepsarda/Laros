@@ -3,7 +3,7 @@
 //! rule 2), so whatever goes on with a value goes on with it after the bracket too, and the bracket
 //! is the one error.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S022;
 
 use crate::reads_as::assert_reads_as;
 use crate::{Entry, assert_parse, at, diag};
@@ -20,11 +20,12 @@ const ASSIGNS: [&str; 6] = ["= b", "+= b", "-= b", "*= b", "/= b", "%= b"];
 
 fn closes_nothing(input: &str, closer: &str, opener: &str) -> crate::Diag {
     diag(
-        Code::S022,
+        S022 {
+            close: closer,
+            open: opener,
+        },
         at(input, closer, 0),
         closer,
-        &format!("this `{closer}` closes nothing: no `{opener}` is open here"),
-        &format!("Remove it, or add the `{opener}` it was meant to close."),
     )
 }
 

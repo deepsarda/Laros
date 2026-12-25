@@ -2,7 +2,10 @@
 //! as `lib.name`. Another name is an error at the name, as an import of it by name would be
 //! (Language specification → Modules → Imports, rule 7, and What a module shares).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{F002, F029, F031, F044},
+};
 
 use crate::{Expected, assert_errors, assert_no_errors, error};
 
@@ -16,10 +19,6 @@ const SERVER: (&str, &str) = (
         "function void clean() { }\n",
     ),
 );
-
-fn declares_no(file: &str, name: &str, fix: &str) -> Expected {
-    error(Code::F044, &format!("{file} declares no {name}"), fix)
-}
 
 #[track_caller]
 fn assert_errors_of_calls(marked: &str, expected: &[Expected]) {
@@ -55,19 +54,19 @@ fn what_a_file_shares_is_reached_through_its_name() {
 fn a_name_the_file_doesnt_declare_offers_the_nearest_or_lists_what_it_shares() {
     assert_errors_of_calls(
         "lib.«listTodo»()",
-        &[declares_no(
-            "lib/todos.server.lr",
-            "listTodo",
-            "Did you mean listTodos?",
-        )],
+        &[error(F044::Near {
+            file: "lib/todos.server.lr",
+            name: "listTodo",
+            near: "listTodos",
+        })],
     );
     assert_errors_of_calls(
         "lib.«somethingElse»()",
-        &[declares_no(
-            "lib/todos.server.lr",
-            "somethingElse",
-            "It shares Todo, listTodos and countFor.",
-        )],
+        &[error(F044::OtherNames {
+            file: "lib/todos.server.lr",
+            name: "somethingElse",
+            names: NoteId::BareNames.with(["Todo", "listTodos", "countFor"]),
+        })],
     );
 }
 
@@ -77,12 +76,14 @@ fn a_name_the_file_doesnt_declare_offers_the_nearest_or_lists_what_it_shares() {
 fn a_private_name_is_no_more_reached_through_the_files_name_than_imported() {
     assert_errors_of_calls(
         "lib.«clean»()",
-        &[error(
-            Code::F029,
-            "clean is private to lib/todos.server.lr, so other files can't import it",
-            "Mark it export to share it with other server files, or import what the file shares: \
-             Todo, listTodos, countFor.",
-        )],
+        &[error(F029 {
+            name: "clean",
+            file: "lib/todos.server.lr",
+            fix: NoteId::OrImportShared.with([
+                Arg::from(NoteId::MarkExportForServerFiles),
+                NoteId::NamesAfterColon.with(["Todo", "listTodos", "countFor"]),
+            ]),
+        })],
     );
 }
 
@@ -96,7 +97,11 @@ fn a_file_that_shares_nothing_says_so() {
                 "import * as lib from \"./empty\"\nfunction void f() { lib.«x»() }\n",
             ),
         ],
-        &[declares_no("lib/empty.lr", "x", "It shares nothing.")],
+        &[error(F044::OtherNames {
+            file: "lib/empty.lr",
+            name: "x",
+            names: NoteId::BareNames,
+        })],
     );
 }
 
@@ -105,11 +110,10 @@ fn a_file_that_shares_nothing_says_so() {
 #[test]
 fn a_page_is_reached_through_its_files_name_from_a_test_file_alone() {
     let page = ("routes/page.lr", "page Home() { <p>x</p> }\n");
-    let home = error(
-        Code::F031,
-        "Home is declared in routes/page.lr, a route's file, which only test files can import from",
-        "Move Home to a file that shares it.",
-    );
+    let home = error(F031 {
+        name: "Home",
+        file: "routes/page.lr",
+    });
     assert_errors(
         &[
             page,
@@ -137,10 +141,9 @@ fn nothing_is_looked_up_through_a_file_that_isnt_there() {
             "lib/use.lr",
             "import * as lib from «\"./nope\"»\nfunction void f(lib.Todo t) { lib.x(lib.y.z) }\n",
         )],
-        &[error(
-            Code::F002,
-            "./nope names no file: there's no lib/nope.lr",
-            "Check the path.",
-        )],
+        &[error(F002::Unknown {
+            found: "./nope",
+            file: "lib/nope.lr",
+        })],
     );
 }

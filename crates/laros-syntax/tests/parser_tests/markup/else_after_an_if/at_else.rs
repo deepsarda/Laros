@@ -2,7 +2,10 @@
 //! is read as `else`, so nothing after it breaks. Anywhere else there's nothing for it to
 //! continue." `\@else` writes the text, and in a quoted attribute value `@else` is text already.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S025, S026, S034},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::{Checked, Diag, Entry, assert_parse, at, check, diag};
@@ -10,14 +13,7 @@ use crate::{Checked, Diag, Entry, assert_parse, at, check, diag};
 /// The `nth` `@else` of `input`, straight after an `@if`'s block: one error at its `@`.
 fn at_else_in_code(input: &str, nth: usize) -> Diag {
     let at_else = at(input, "@else", nth);
-    diag(
-        Code::S034,
-        at_else.start..at_else.start + 1,
-        "@",
-        "@ only switches to code inside markup, and here you're in code already",
-        "Write `else` without the `@`.",
-    )
-    .safe("")
+    diag(S034 { word: "else" }, at_else.start..at_else.start + 1, "@").safe("")
 }
 
 /// Each node and token of a tree but its `@`s: how deep it stands, its kind and, for a token,
@@ -77,11 +73,16 @@ fn an_at_else_without_its_braces_is_one_error_and_the_element_after_it_stands() 
         Entry::Content,
         input,
         &[diag(
-            Code::S025,
+            S025 {
+                found: "@else <p>",
+                word: "an @else",
+                missing: NoteId::ItsBraces,
+                fix: NoteId::WriteIt.with(["else { … }"]),
+                text: "@else",
+                escaped: "\\@else",
+            },
             at(input, "@else", 0),
             "@else",
-            "`@else <p>` looks like an @else without its braces",
-            "Write `else { … }`. To show the text \"@else\", write `\\@else`.",
         )],
     );
 }
@@ -94,11 +95,16 @@ fn an_at_else_if_without_parentheses_is_one_error_and_its_block_still_parses() {
         Entry::Content,
         input,
         &[diag(
-            Code::S025,
+            S025 {
+                found: "@else if b {",
+                word: "an @else if",
+                missing: NoteId::ParensAroundCondition,
+                fix: NoteId::WriteIt.with(["else if (b) {"]),
+                text: "@else",
+                escaped: "\\@else",
+            },
             at(input, "@else", 0),
             "@else",
-            "`@else if b {` looks like an @else if without the parentheses around its condition",
-            "Write `else if (b) {`. To show the text \"@else\", write `\\@else`.",
         )],
     );
 }
@@ -106,14 +112,7 @@ fn an_at_else_if_without_parentheses_is_one_error_and_its_block_still_parses() {
 /// The `nth` `@if` of `input`, where code is already read: one error at its `@`.
 fn at_if_in_code(input: &str, nth: usize) -> Diag {
     let at_if = at(input, "@if", nth);
-    diag(
-        Code::S034,
-        at_if.start..at_if.start + 1,
-        "@",
-        "@ only switches to code inside markup, and here you're in code already",
-        "Write `if` without the `@`.",
-    )
-    .safe("")
+    diag(S034 { word: "if" }, at_if.start..at_if.start + 1, "@").safe("")
 }
 
 /// The `if` after an `else` takes no `@` either: one error at each `@`, and the chain reads on as
@@ -145,24 +144,23 @@ fn an_at_if_after_the_else_without_parentheses_is_one_error_at_the_else() {
         Entry::Content,
         input,
         &[diag(
-            Code::S025,
+            S025 {
+                found: "else @if b {",
+                word: "an else if",
+                missing: NoteId::ParensAroundCondition,
+                fix: NoteId::WriteIt.with(["else if (b) {"]),
+                text: "else",
+                escaped: "@{\"else\"}",
+            },
             at(input, "else", 0),
             "else",
-            "`else @if b {` looks like an else if without the parentheses around its condition",
-            "Write `else if (b) {`. To show the text \"else\", write `@{\"else\"}`.",
         )],
     );
 }
 
 /// The `nth` `@else` of `input`, with no `@if`'s block before it.
 fn stray_at_else(input: &str, nth: usize) -> Diag {
-    diag(
-        Code::S026,
-        at(input, "@else", nth),
-        "@else",
-        "this @else doesn't follow an @if block, so there's nothing for it to continue",
-        "Write `else` after the closing } of an @if, with no text between them. To show the text \"@else\", write `\\@else`.",
-    )
+    diag(S026 {}, at(input, "@else", nth), "@else")
 }
 
 /// After text it's the same error: `control_flow::an_at_else_after_text_has_no_if_to_continue`.

@@ -18,7 +18,7 @@ pub use place::Place;
 pub use row::{QuickFix, ReadAs, WordRow};
 pub use topic::Topic;
 
-use crate::{Anchor, Arg, Diagnostic, Edit};
+use crate::{Anchor, Diagnostic, Edit, Message};
 
 /// Names a row of the table. It holds for one version of the compiler, so nothing stores it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -64,11 +64,7 @@ impl Diagnostic {
     /// safe.
     #[must_use]
     pub fn of_word(row: RowId, word: &str, at: Anchor) -> Self {
-        let error = Self::new(
-            row.row().place.code(),
-            at.clone(),
-            [Arg::Word(row, word.into())],
-        );
+        let error = Self::new(Message::of_word(row, word), at.clone());
         match row.row().swapped(word) {
             Some(code) => error.with_edit(Edit {
                 safe: row.row().help.len() == 1,

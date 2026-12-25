@@ -3,7 +3,7 @@
 //! yours with such a name is found first, as ever" (Language specification → Declarations →
 //! Scope). The error is the one for an unknown type.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::F034};
 
 use crate::{
     Expected, assert_errors, assert_no_errors, error, no_foreign_type, no_type, not_laros,
@@ -11,11 +11,10 @@ use crate::{
 
 /// `F034` for the type `name`, found nowhere, for which Laros writes `laros`.
 pub(crate) fn write_instead(name: &str, laros: &str) -> Expected {
-    error(
-        Code::F034,
-        &format!("no type named {name} is declared or imported"),
-        &format!("Write `{laros}`."),
-    )
+    error(F034::InLaros {
+        name,
+        fix: NoteId::WriteType.with([laros]),
+    })
 }
 
 /// Another language's name for a type, and Laros's.
@@ -234,12 +233,14 @@ fn promise() -> Expected {
 /// Laros has no name for a promise, so the one advice says what to write for both.
 #[test]
 fn an_array_of_promises_is_one_error_that_names_both() {
-    let expected = error(
-        Code::F034,
-        "no type named Array is declared or imported",
-        "Write `List<…>`, and for `Promise` use line order in server code, browser functions and worker \
-         functions, and an `Async` in components.",
-    );
+    let expected = error(F034::InLaros {
+        name: "Array",
+        fix: NoteId::WriteAndUse.with([
+            Arg::from("List<…>"),
+            Arg::from("Promise"),
+            Arg::from(NoteId::UseAsync),
+        ]),
+    });
     for marked in [
         "function void f(«Array<Promise<int>>» a) { }\n",
         "function void f(List<«Array<Promise<string>>»> a) { }\n",
@@ -252,11 +253,10 @@ fn an_array_of_promises_is_one_error_that_names_both() {
 #[test]
 fn a_type_of_any_value_has_no_name_in_laros() {
     for name in ["any", "unknown", "object"] {
-        let expected = error(
-            Code::F034,
-            &format!("no type named {name} is declared or imported"),
-            "Laros has no type for any value, so write the type it holds.",
-        );
+        let expected = error(F034::InLaros {
+            name,
+            fix: NoteId::NoTypeForAnyValue,
+        });
         for marked in [
             "function void f(«T» a, List<«T»> b) { }\n",
             "function «T» f() { return f() }\n",

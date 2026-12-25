@@ -3,7 +3,7 @@
 //! Bodies): the node says that its error was given, so nothing looks the name up, and nothing more
 //! is said of it. Where no error writes the value, it's a name like any other.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, Code, NoteId, messages::S156};
 use laros_hir::{BodyOwner, FileKind, lower_body, lower_item_tree, lower_signature_body};
 use laros_syntax::parse_file;
 
@@ -281,11 +281,13 @@ fn a_name_the_program_declares_is_its_own_where_no_error_rewrites_it() {
             ]
         );
         let of_the_let = Found {
-            code: Code::S156,
             at: String::from("2:3"),
             text: String::from("let"),
-            message: String::from("Laros has no `let`"),
-            fix: String::from("Write a type, like mut …? a = null."),
+            ..Found::saying(S156 {
+                word: "let",
+                fix: NoteId::WriteOneLike
+                    .with([Arg::from(NoteId::AType), Arg::from("mut …? a = null")]),
+            })
         };
         assert_eq!(file.errors, [of_the_let]);
     }

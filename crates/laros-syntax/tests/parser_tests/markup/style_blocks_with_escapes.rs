@@ -5,6 +5,7 @@
 
 use super::left_open;
 use crate::{Entry, assert_parse};
+use laros_diagnostics::NoteId;
 
 #[test]
 fn an_escaped_quote_or_brace_in_a_selector_is_part_of_its_name() {
@@ -81,6 +82,6 @@ fn a_rule_whose_only_brace_is_escaped_is_never_closed() {
         "a_rule_closed_by_an_escaped_brace",
         Entry::File,
         input,
-        &[left_open(input, "{", 2, "`}` where its block ends")],
+        &[left_open(input, "{", 2, NoteId::CloseBlock)],
     );
 }

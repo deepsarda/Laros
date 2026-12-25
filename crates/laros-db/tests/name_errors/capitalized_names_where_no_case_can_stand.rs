@@ -3,7 +3,10 @@
 //! `mock` names what it changes: no case can stand there, so an unknown name is an error at once"
 //! (Compiler → 10. The front end → Name resolution, the row `CaseWaiting`).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{F002, S020},
+};
 
 use crate::{assert_errors, error, not_laros, unknown};
 
@@ -328,11 +331,11 @@ fn an_unknown_capitalized_name_where_a_case_can_stand_waits_for_its_type() {
 #[test]
 fn an_unknown_capitalized_name_beside_a_declaration_that_lost_its_name_adds_no_error() {
     let no_name = |found: &str| {
-        error(
-            Code::S020,
-            &format!("expected a name, found `{found}`"),
-            "Add a name here.",
-        )
+        error(S020 {
+            expected: NoteId::AName,
+            found: NoteId::Quoted.with([found]),
+            fix: NoteId::AddHere.with([NoteId::AName]),
+        })
     };
     assert_errors(
         &[(
@@ -353,11 +356,10 @@ fn an_unknown_capitalized_name_beside_a_declaration_that_lost_its_name_adds_no_e
 /// Each of these names is declared, or its declaration has an error that says why it isn't.
 #[test]
 fn a_capitalized_name_that_an_import_or_a_declaration_brings_in_is_no_error_before_a_dot() {
-    let nope = error(
-        Code::F002,
-        "./nope names no file: there's no lib/nope.lr",
-        "Check the path.",
-    );
+    let nope = error(F002::Unknown {
+        found: "./nope",
+        file: "lib/nope.lr",
+    });
     assert_errors(
         &[
             ("bindings/x.ts", "export type Row = { a: string }\n"),

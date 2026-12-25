@@ -4,8 +4,10 @@
 
 use laros_base::{FilePath, Name};
 use laros_diagnostics::{
-    Anchor, Arg, Code, LineMap, MessageLine, PlacedDiagnostic, PlacedLink, SettledSeverity,
-    ShownCode, Source, render_json, render_terminal,
+    Anchor, Arg, Code, LineMap, Message, MessageLine, NoSource, PlacedDiagnostic, PlacedLink,
+    SettledSeverity, ShownCode, Source,
+    messages::{F007, S016, S017, S181},
+    render_json, render_terminal,
 };
 
 /// The space in front of the help of an error, as wide as `error[S159]: `.
@@ -299,9 +301,12 @@ fn assert_shown_in_the_help(code: &str, shown: &str) {
         Arg::Quote(anchor()),
     ] {
         // `S017`'s help is its one hole, and `S016`'s has one in a sentence.
-        let alone = Code::S017.fix_in(std::slice::from_ref(&arg), &source);
+        let alone = Message::from(S017 { fix: arg.clone() }).help(&source);
         assert_eq!(alone, shown, "{arg:?}");
-        let help = Code::S016.fix_in(std::slice::from_ref(&arg), &source);
+        let help = Message::from(S016 {
+            example: arg.clone(),
+        })
+        .help(&source);
         assert_eq!(
             help,
             format!("Close it with ) on the same line: {shown}."),
@@ -397,17 +402,20 @@ fn long_code_with_a_line_break_ends_at_the_break() {
 /// What stands between them is the message's own.
 #[test]
 fn each_piece_of_code_in_the_help_is_shortened_by_itself() {
-    let two = [
-        Arg::Text("import { a,\nb } from \"c\"".into()),
-        Arg::Text("import { d,\n\ne } from \"f\"".into()),
-    ];
+    let two = S181 {
+        first: "import { a,\nb } from \"c\"",
+        second: "import { d,\n\ne } from \"f\"",
+    };
     assert_eq!(
-        printed(&Code::S181.fix_in(&two, &laros_diagnostics::NoSource)),
+        printed(&Message::from(two).help(&NoSource)),
         ["Write two imports: `import { a,…b } from \"c\"` and `import { d,…e } from \"f\"`."]
     );
-    let near = [Arg::Name(Name::new("x")), Arg::Name(Name::new("a\nb\n- c"))];
+    let near = F007::Near {
+        name: Name::new("x"),
+        near: Name::new("a\nb\n- c"),
+    };
     assert_eq!(
-        printed(&Code::F007.fix_in(&near, &laros_diagnostics::NoSource)),
+        printed(&Message::from(near).help(&NoSource)),
         ["Check the spelling, or declare or import it. Did you mean `a…- c`?"]
     );
 }
@@ -419,7 +427,10 @@ fn a_line_break_in_a_files_name_is_named_in_the_help_too() {
         code: "",
         place: "lib/a\n- b.lr:1",
     };
-    let help = Code::S016.fix_in(&[Arg::At(anchor())], &source);
+    let help = Message::from(S016 {
+        example: Arg::At(anchor()),
+    })
+    .help(&source);
     assert_eq!(
         printed(&help),
         ["Close it with ) on the same line: lib/aU+000A- b.lr:1."]
@@ -429,7 +440,10 @@ fn a_line_break_in_a_files_name_is_named_in_the_help_too() {
 /// It's about the code itself, so nothing of it is left out there.
 #[test]
 fn a_line_break_in_the_first_line_of_a_message_is_named() {
-    let message = Code::F007.message(&[Arg::Name(Name::new("a\nb\n- c"))]);
+    let message = F007::Unknown {
+        name: Name::new("a\nb\n- c"),
+    };
+    let message = Message::from(message).text(&NoSource);
     let shown = render_terminal(&[PlacedDiagnostic {
         message,
         ..placed("Remove it.")
@@ -475,7 +489,7 @@ fn every_mixture_of_code_and_line_breaks_is_one_line_of_the_help() {
                     code: text,
                     place: "",
                 };
-                let help = Code::S017.fix_in(std::slice::from_ref(&arg), &source);
+                let help = Message::from(S017 { fix: arg.clone() }).help(&source);
                 assert_eq!(help, shown, "{text:?} as {arg:?}");
             }
         }

@@ -3,7 +3,7 @@
 //! follows on its line; the parser reads what stands before that, as code.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code};
+use laros_diagnostics::Arg;
 
 use crate::SyntaxKind;
 use crate::lexer::{AtKeyword, BareHeader, bare_header, range_usize, ts};
@@ -37,8 +37,8 @@ pub(in crate::parser) fn report_no_parens(p: &mut Parser<'_>, keyword: TextRange
         let header = header_after(p, keyword.end().into());
         TextRange::new(keyword.start(), keyword.end() + ts(header.quoted_len))
     };
-    let args = kw.without_parens(p.quote(line), advice, p.quote(keyword));
-    p.error_at(Code::S025, keyword, args);
+    let message = kw.without_parens(p.quote(line), advice, p.quote(keyword));
+    p.error_at(message, keyword);
 }
 
 /// The header without parentheses after a keyword that ends at byte `end`.

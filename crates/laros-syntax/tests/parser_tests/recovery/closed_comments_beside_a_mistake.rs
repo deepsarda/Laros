@@ -4,7 +4,10 @@
 //! → 12. Diagnostics) for each of the two: the comment hides none of the other's errors, and brings
 //! none.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Code, NoteId,
+    messages::{S003, S021, S046},
+};
 use laros_syntax::{SyntaxElement, SyntaxKind, SyntaxNode, SyntaxToken};
 
 use super::comments_before_an_element_in_skipped_code::moved;
@@ -96,15 +99,12 @@ fn token_at(root: &SyntaxNode, at: usize) -> SyntaxToken {
 /// The error over `comment` at byte `start`, whose edit writes `right`.
 fn refused(start: usize, comment: &str, right: &str) -> Diag {
     diag(
-        Code::S003,
+        S003 {
+            sign: &comment[..2],
+            fix: NoteId::PutInCommentMarks,
+        },
         start..start + comment.len(),
         comment,
-        &format!(
-            "`{}` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles \
-             alike",
-            &comment[..2]
-        ),
-        "Put the text between <!-- and -->. `laros fix` does this.",
     )
     .safe(right)
 }
@@ -250,21 +250,14 @@ fn the_trees_of_closed_comments_in_holes_left_open() {
         "y = 1\n",
     );
     let comment = |written: &str, right: &str| refused(at(input, written, 0).start, written, right);
-    let hole = |nth: usize| {
-        diag(
-            Code::S046,
-            at(input, "@{", nth),
-            "@{",
-            "this `@{` isn't closed on its line",
-            "Put the expression on one line, or compute it into a constant first.",
-        )
-    };
+    let hole = |nth: usize| diag(S046 { sign: "@{" }, at(input, "@{", nth), "@{");
     let tag = diag(
-        Code::S021,
+        S021 {
+            open: "<p",
+            close: NoteId::CloseStartTag,
+        },
         at(input, "<p", 0).start..at(input, "<p", 0).start + 1,
         "<",
-        "this `<p` is never closed",
-        "Close it with `>` or `/>`.",
     );
     // The hole isn't closed before it, so it may start a string.
     let quote = left_open(input, 3);

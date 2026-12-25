@@ -3,12 +3,12 @@
 //! it's to hold and what it shares". So the error of its folder is the one error, whatever declarations the
 //! file has, and whatever word stands before them.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{F014, F015, F016, F018, F019},
+};
 
 use crate::{assert_errors_and_misnamed, error};
-
-const IN_DB: &str = "db/ holds only database files and their tests, and";
-const IN_STATIC: &str = "static/ serves its files as they are, so";
 
 /// Texts that each would be an error in a file of the kind that the name says, or in an ordinary one: one
 /// that lacks what the file is there for (`F059`), one with what it doesn't take (`F057`), ones with a
@@ -27,80 +27,89 @@ const TEXTS: [&str; 8] = [
 
 #[test]
 fn a_file_in_the_wrong_folder_has_the_error_of_its_folder_alone() {
-    let routes = |path: &str, name: &str, of: &str, many: &str| {
+    let routes = |path: &str, name: &str, of: Arg, many: Arg| {
         (
             String::from(path),
-            error(
-                Code::F014,
-                &format!("{name} is the file of {of}, and {many} live under routes/"),
-                &format!("Move {path} under routes/, or rename it."),
-            ),
+            error(F014 {
+                file: name,
+                kind: of,
+                kinds: many,
+                name: path,
+            }),
         )
     };
-    let root = |path: &str, name: &str, of: &str| {
+    let root = |path: &str, name: &str, of: Arg| {
         (
             String::from(path),
-            error(
-                Code::F015,
-                &format!("{name} is the file of {of}, and it lives at the project root"),
-                &format!("Move {path} to the project root, or rename it."),
-            ),
+            error(F015 {
+                file: name,
+                kind: of,
+                name: path,
+            }),
         )
     };
     for (path, folder) in [
-        routes("lib/page.lr", "page.lr", "a page", "pages"),
-        routes("lib/layout.lr", "layout.lr", "a layout", "layouts"),
+        routes(
+            "lib/page.lr",
+            "page.lr",
+            Arg::from(NoteId::PageFile),
+            Arg::from(NoteId::PageFiles),
+        ),
+        routes(
+            "lib/layout.lr",
+            "layout.lr",
+            Arg::from(NoteId::LayoutFile),
+            Arg::from(NoteId::LayoutFiles),
+        ),
         routes(
             "lib/not-found.lr",
             "not-found.lr",
-            "a not-found page",
-            "not-found pages",
+            Arg::from(NoteId::NotFoundFile),
+            Arg::from(NoteId::NotFoundFiles),
         ),
         routes(
             "lib/forbidden.lr",
             "forbidden.lr",
-            "a forbidden page",
-            "forbidden pages",
+            Arg::from(NoteId::ForbiddenFile),
+            Arg::from(NoteId::ForbiddenFiles),
         ),
         routes(
             "lib/route.server.lr",
             "route.server.lr",
-            "a server route",
-            "server routes",
+            Arg::from(NoteId::RouteFile),
+            Arg::from(NoteId::RouteFiles),
         ),
-        root("lib/tokens.lr", "tokens.lr", "the design tokens"),
-        root("lib/app.config.lr", "app.config.lr", "the project's config"),
+        root("lib/tokens.lr", "tokens.lr", Arg::from(NoteId::TokensFile)),
+        root(
+            "lib/app.config.lr",
+            "app.config.lr",
+            Arg::from(NoteId::ConfigFile),
+        ),
         (
             String::from("db/todos.server.lr"),
-            error(
-                Code::F018,
-                &format!("{IN_DB} db/todos.server.lr ends like a server file"),
-                "Rename it to db/todos.lr, or move it out of db/.",
-            ),
+            error(F018 {
+                file: "db/todos.server.lr",
+                kind: NoteId::ServerFile,
+                right: "db/todos.lr",
+            }),
         ),
         (
             String::from("db/old/todos.lr"),
-            error(
-                Code::F016,
-                &format!("{IN_DB} db/old/todos.lr is in a folder inside it"),
-                "Move it directly into db/, or out of db/.",
-            ),
+            error(F016 {
+                file: "db/old/todos.lr",
+            }),
         ),
         (
             String::from("static/seed.server.lr"),
-            error(
-                Code::F019,
-                &format!("{IN_STATIC} static/seed.server.lr would publish its code"),
-                "Move it out of static/, or give it an ending like .txt if it's meant to be served as text.",
-            ),
+            error(F019 {
+                file: "static/seed.server.lr",
+            }),
         ),
         (
             String::from("static/seed.lr"),
-            error(
-                Code::F019,
-                &format!("{IN_STATIC} static/seed.lr would publish its code"),
-                "Move it out of static/, or give it an ending like .txt if it's meant to be served as text.",
-            ),
+            error(F019 {
+                file: "static/seed.lr",
+            }),
         ),
     ] {
         for text in TEXTS {

@@ -5,7 +5,10 @@
 
 use std::ops::Range;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S152, S153},
+};
 
 use crate::{Diag, Entry, assert_parse, diag};
 
@@ -85,17 +88,17 @@ fn a_nullable_list_of_typescript_in_every_place_leaves_its_name_and_what_is_arou
         .map(|(at, name)| {
             let end = at.end - name.len() - 1;
             let fix = if name == ENV_ENTRY {
-                "An environment variable holds text, so write one type that has a text form, like \
-                 `string?`."
+                NoteId::WriteTypeWithTextForm.with(["string?"])
             } else {
-                "Write `List<string>?`."
+                NoteId::WriteType.with(["List<string>?"])
             };
             diag(
-                Code::S152,
+                S152 {
+                    found: "string[]?",
+                    fix,
+                },
                 end - "string[]?".len()..end,
                 "string[]?",
-                "`string[]?` is how TypeScript writes this type",
-                fix,
             )
         })
         .collect();
@@ -118,22 +121,21 @@ fn a_union_after_its_name_in_every_place_leaves_the_name_and_what_is_around_it()
             let written = &input[at.clone()];
             let words = written.split(name.as_str()).next().unwrap_or_default();
             let fix = if name == ENV_ENTRY {
-                format!(
-                    "An environment variable holds text, so write one type that has a text form, \
-                     like `string {name}`."
-                )
+                NoteId::WriteTypeWithTextForm.with([format!("string {name}")])
             } else {
-                format!(
-                    "Declare it at the file's top level, like `union Value = string | number`, \
-                     and write `{words}Value {name}` here."
-                )
+                NoteId::DeclareItLike.with([
+                    Arg::from("union Value = string | number"),
+                    Arg::from(format!("{words}Value {name}")),
+                ])
             };
             diag(
-                Code::S153,
+                S153 {
+                    found: "string | number",
+                    why: NoteId::PipesJoinTypesInUnions,
+                    fix,
+                },
                 at.clone(),
                 written,
-                "`string | number` isn't a type: `|` joins types only where a `union` is declared",
-                &fix,
             )
         })
         .collect();

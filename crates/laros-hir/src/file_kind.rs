@@ -3,7 +3,10 @@
 //! Imports, the table of where a name is compared).
 
 use laros_base::{FilePath, Name};
-use laros_diagnostics::{Anchor, Arg, Change, Code, Diagnostic, Edit, NoteId};
+use laros_diagnostics::{
+    Anchor, Arg, Change, Code, Diagnostic, Edit, NoteId,
+    messages::{F014, F015, F016, F017, F018, F019, F020, F052},
+};
 
 use crate::database_name::{database_name, is_plain_name, plain_name_for};
 
@@ -140,7 +143,7 @@ impl FileKindResult {
     pub(crate) fn is_in_a_wrong_folder(&self) -> bool {
         self.diagnostics.iter().any(|diagnostic| {
             matches!(
-                diagnostic.code,
+                diagnostic.code(),
                 Code::F014 | Code::F015 | Code::F016 | Code::F017 | Code::F018 | Code::F019
             )
         })
@@ -310,9 +313,10 @@ pub fn classify_file_kind(path: &FilePath) -> FileKindResult {
     // Rule 4 of folder rules: no `.lr` file under root `static/`.
     if in_root_static {
         diagnostics.push(Diagnostic::new(
-            Code::F019,
+            F019 {
+                file: path_arg(path),
+            },
             Anchor::File(path.clone()),
-            [path_arg(path)],
         ));
     }
 
@@ -377,18 +381,21 @@ pub fn classify_file_kind(path: &FilePath) -> FileKindResult {
         let directly_in_db = parent_segments.len() == 1;
         if !directly_in_db {
             diagnostics.push(Diagnostic::new(
-                Code::F016,
+                F016 {
+                    file: path_arg(path),
+                },
                 Anchor::File(path.clone()),
-                [path_arg(path)],
             ));
             matched_kind
                 .or_else(|| matched_ending.map(|(_, k, _)| k))
                 .unwrap_or(FileKind::Database)
         } else if let Some(whole) = matched_whole {
             diagnostics.push(Diagnostic::new(
-                Code::F017,
+                F017 {
+                    file: path_arg(path),
+                    kind: whole.is,
+                },
                 Anchor::File(path.clone()),
-                [path_arg(path), note(whole.is)],
             ));
             whole.kind
         } else if let Some((ending, end_kind, is)) = matched_ending {
@@ -398,13 +405,12 @@ pub fn classify_file_kind(path: &FilePath) -> FileKindResult {
                 let stem = &effective_name[..effective_name.len() - ending.len()];
                 let stem = plain_name_for(stem).unwrap_or_else(|| stem.to_owned());
                 diagnostics.push(Diagnostic::new(
-                    Code::F018,
+                    F018 {
+                        file: path_arg(path),
+                        kind: is,
+                        right: format!("db/{stem}.lr"),
+                    },
                     Anchor::File(path.clone()),
-                    [
-                        path_arg(path),
-                        note(is),
-                        Arg::Text(format!("db/{stem}.lr").into()),
-                    ],
                 ));
                 end_kind
             }
@@ -417,19 +423,21 @@ pub fn classify_file_kind(path: &FilePath) -> FileKindResult {
         // project's at its root.
         let misplaced = match route_name(whole.kind) {
             Some(route) if !in_root_routes && !in_root_static => Some(Diagnostic::new(
-                Code::F014,
+                F014 {
+                    file: whole.name,
+                    kind: whole.is,
+                    kinds: route.plural,
+                    name: path_arg(path),
+                },
                 Anchor::File(path.clone()),
-                [
-                    Arg::Text(whole.name.into()),
-                    note(whole.is),
-                    note(route.plural),
-                    path_arg(path),
-                ],
             )),
             None if !parent_segments.is_empty() && !in_root_static => Some(Diagnostic::new(
-                Code::F015,
+                F015 {
+                    file: whole.name,
+                    kind: whole.is,
+                    name: path_arg(path),
+                },
                 Anchor::File(path.clone()),
-                [Arg::Text(whole.name.into()), note(whole.is), path_arg(path)],
             )),
             Some(_) | None => None,
         };
@@ -449,18 +457,15 @@ pub fn classify_file_kind(path: &FilePath) -> FileKindResult {
 fn not_a_plain_name(path: &FilePath) -> Option<Diagnostic> {
     let written = database_name(path).filter(|name| !is_plain_name(name))?;
     let fix = match plain_name_for(written) {
-        Some(plain) => Arg::Note(
-            NoteId::RenameItTo,
-            Box::new([Arg::Text(format!("db/{plain}.lr").into())]),
-        ),
-        None => note(NoteId::RenameWithNameLetters),
+        Some(plain) => NoteId::RenameItTo.with([format!("db/{plain}.lr")]),
+        None => NoteId::RenameWithNameLetters.into(),
     };
-    let args = [path_arg(path), Arg::Name(Name::new(written)), fix];
-    Some(Diagnostic::new(
-        Code::F052,
-        Anchor::File(path.clone()),
-        args,
-    ))
+    let message = F052 {
+        file: path_arg(path),
+        name: Name::new(written),
+        fix,
+    };
+    Some(Diagnostic::new(message, Anchor::File(path.clone())))
 }
 
 fn ends_with_ascii_ignore_case(haystack: &str, ascii_suffix: &str) -> bool {
@@ -501,9 +506,12 @@ fn route_url(parent_segments: &[&str]) -> String {
 /// with the rename as a safe edit.
 fn make_rename_diag(path: &FilePath, fixed_name: &str, isnt: Arg) -> Diagnostic {
     let mut diag = Diagnostic::new(
-        Code::F020,
+        F020 {
+            found: path_arg(path),
+            right: fixed_name,
+            kind: isnt,
+        },
         Anchor::File(path.clone()),
-        [path_arg(path), Arg::Text(fixed_name.into()), isnt],
     );
     if let Some(to) = replace_file_name(path, fixed_name) {
         diag = diag.with_edit(Edit {

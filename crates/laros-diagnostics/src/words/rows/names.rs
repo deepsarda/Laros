@@ -14,7 +14,7 @@ use super::{
     REMEMBER,
 };
 
-const NO_FUNCTION: &str = "`{0}` isn't a function";
+const NO_FUNCTION: &str = "`«word»` isn't a function";
 
 const fn name(
     words: &'static [&'static str],

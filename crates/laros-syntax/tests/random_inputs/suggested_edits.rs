@@ -44,7 +44,7 @@ fn fault(
     let error = &before[mended];
     let edit = Edit::of(error)?;
     let fault = |what, detail| {
-        let edit = format!("{:?}: {}", error.code, edit.in_words(text));
+        let edit = format!("{:?}: {}", error.code(), edit.in_words(text));
         Some(Fault { edit, what, detail })
     };
     if !edit.is_in_order() {
@@ -65,14 +65,14 @@ fn fault(
     // One of the others may be of the same code, and stand where the mended one stood by now.
     for (_, other) in before.iter().enumerate().filter(|&(i, _)| i != mended) {
         let stays = |now: &Diagnostic| {
-            now.code == other.code && edit.moves(&range_of(other), &range_of(now))
+            now.code() == other.code() && edit.moves(&range_of(other), &range_of(now))
         };
         if let Some(stays) = after.iter().position(stays) {
             after.remove(stays);
         }
     }
     let is_again = |now: &&Diagnostic| {
-        now.code == error.code && edit.is_where(&range_of(error), range_of(now).start)
+        now.code() == error.code() && edit.is_where(&range_of(error), range_of(now).start)
     };
     let again = after.iter().find(is_again)?;
     let detail = format!("{edited:?} has it at {:?}", range_of(again));

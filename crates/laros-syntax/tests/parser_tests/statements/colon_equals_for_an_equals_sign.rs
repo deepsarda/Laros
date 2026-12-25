@@ -4,7 +4,10 @@
 //! lambda's body with no braces and in a setup statement, only a `=` can be meant, and in `config`
 //! only a `:`. So `laros fix` writes it.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S149, S159},
+};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -12,11 +15,12 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 /// The error at a `:=` that starts at `start`, where Laros writes `right`.
 fn no_colon_equals(start: usize, right: &str) -> Diag {
     diag(
-        Code::S149,
+        S149 {
+            word: ":=",
+            fix: NoteId::WriteInstead.with([right]),
+        },
         start..start + 2,
         ":=",
-        "Laros has no `:=`",
-        &format!("Write `{right}` instead."),
     )
     .safe(right)
 }
@@ -195,11 +199,13 @@ fn counts(input: &str, keyword: &str, header: &str, list: &str) -> Diag {
     let key = if keyword == "@for" { "; key i" } else { "" };
     let written = format!("{keyword} ({header})");
     diag(
-        Code::S159,
+        S159 {
+            word: format!("{keyword} (…; …; …)"),
+            fix: NoteId::WriteInstead
+                .with([format!("{keyword} (number i of {list}{key}) {{ … }}")]),
+        },
         at(input, &written, 0),
         &written,
-        &format!("Laros has no `{keyword} (…; …; …)`"),
-        &format!("Write `{keyword} (number i of {list}{key}) {{ … }}` instead."),
     )
 }
 

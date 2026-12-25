@@ -5,7 +5,10 @@
 //! that isn't imported yet, and its error is the one for any unknown type. The last four are plainly
 //! TypeScript's with any type arguments at all.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{F034, S152, S153, S156, S172},
+};
 
 use crate::types_of_other_languages::write_instead;
 use crate::{Expected, assert_errors, assert_no_errors, error, no_type};
@@ -126,11 +129,11 @@ fn the_advice_for_a_readonly_type_fits_before_a_question_mark() {
 /// the error is the one for the texts alone, which says to declare it.
 #[test]
 fn a_map_with_a_few_texts_for_its_keys_is_told_to_declare_a_union_of_them() {
-    let union = error(
-        Code::S153,
-        "`\"x\" | \"y\"` isn't a type: `|` joins types only where a `union` is declared",
-        "Declare it at the file's top level, like `union Value = X | Y`, and write `Value` here.",
-    );
+    let union = error(S153 {
+        found: "\"x\" | \"y\"",
+        why: NoteId::PipesJoinTypesInUnions,
+        fix: NoteId::DeclareItLike.with(["union Value = X | Y", "Value"]),
+    });
     for name in ["Record", "Dict", "Dictionary", "HashMap", "Map"] {
         for place in PLACES {
             let file = format!(
@@ -144,11 +147,10 @@ fn a_map_with_a_few_texts_for_its_keys_is_told_to_declare_a_union_of_them() {
 }
 
 fn declare_a_record(name: &str) -> Expected {
-    error(
-        Code::F034,
-        &format!("no type named {name} is declared or imported"),
-        "Declare a record with the fields it has.",
-    )
+    error(F034::InLaros {
+        name,
+        fix: NoteId::DeclareRecordWithItsFields,
+    })
 }
 
 #[test]
@@ -230,17 +232,15 @@ fn such_a_name_without_the_arguments_it_takes_there_may_be_a_type_to_import() {
 #[test]
 fn a_type_with_a_part_that_the_parser_refuses_has_the_parsers_error_alone() {
     let typescript = |written: &str, laros: &str| {
-        error(
-            Code::S152,
-            &format!("`{written}` is how TypeScript writes this type"),
-            &format!("Write `{laros}`."),
-        )
+        error(S152 {
+            found: written,
+            fix: NoteId::WriteType.with([laros]),
+        })
     };
-    let record = error(
-        Code::S172,
-        "`{ id: string }` isn't a type: a record is declared, and has a name",
-        "Declare it at the file's top level, like `record Value { string id }`, and write `Value` here.",
-    );
+    let record = error(S172 {
+        found: "{ id: string }",
+        fix: NoteId::DeclareItLike.with(["record Value { string id }", "Value"]),
+    });
     for (written, expected) in [
         (
             "Record<string, «int[]»>",
@@ -303,11 +303,10 @@ fn a_collection_with_no_arguments_is_told_an_example() {
         ("HashSet", "Set<string>"),
         ("HashMap", "Map<string, string>"),
     ] {
-        let expected = error(
-            Code::F034,
-            &format!("no type named {name} is declared or imported"),
-            &format!("Write the type it holds, as in `{laros}`."),
-        );
+        let expected = error(F034::InLaros {
+            name,
+            fix: NoteId::WriteTypeAsIn.with([laros]),
+        });
         assert_one_error(name, &expected);
     }
 }
@@ -322,12 +321,7 @@ fn a_type_of_yours_whose_declaration_has_a_mistake_is_not_renamed() {
             "«class» Vec<T> { T first }\nfunction void f(Vec<string> a, «Array<Vec<string>>» b) { }\n",
         )],
         &[
-            error(
-                Code::S156,
-                "Laros has no `class`",
-                "Write a record, like record Vec<T> { … } for its data, and function … name<T>(Vec<T> vec) \
-                 { … } for each of its methods.",
-            ),
+            error(S156 { word: "class", fix: NoteId::WriteOneLike.with([Arg::from(NoteId::ARecord), Arg::from("record Vec<T> { … } for its data, and function … name<T>(Vec<T> vec) { … } for each of its methods")]) }),
             write_instead("Array", "List<Vec<string>>"),
         ],
     );

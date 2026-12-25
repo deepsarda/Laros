@@ -3,19 +3,21 @@
 //! or between commas, the extra ones are one error and one error node, and the items around them
 //! stay. One `;` between two items, and one after the last, are both allowed.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S020};
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at the extra `;` of the `nth` `;;` of the input, where `item` was expected.
-fn extra(input: &str, nth: usize, item: &str) -> Diag {
+fn extra(input: &str, nth: usize, item: Arg) -> Diag {
     let extra = at(input, ";;", nth).end - 1;
     diag(
-        Code::S020,
+        S020 {
+            expected: item.clone(),
+            found: NoteId::Quoted.with([";"]),
+            fix: NoteId::RemoveOrWriteInItsPlace.with([NoteId::Quoted.with([";"]), item]),
+        },
         extra..extra + 1,
         ";",
-        &format!("expected {item}, found `;`"),
-        &format!("Remove `;`, or write {item} in its place."),
     )
 }
 
@@ -35,12 +37,12 @@ fn a_second_semicolon_between_two_members_is_one_error() {
         Entry::File,
         input,
         &[
-            extra(input, 0, "a field"),
-            extra(input, 1, "a field"),
-            extra(input, 2, "a function signature"),
-            extra(input, 3, "a function"),
-            extra(input, 4, "a value or a function"),
-            extra(input, 5, "a declaration"),
+            extra(input, 0, Arg::from(NoteId::AField)),
+            extra(input, 1, Arg::from(NoteId::AField)),
+            extra(input, 2, Arg::from(NoteId::AFunctionSignature)),
+            extra(input, 3, Arg::from(NoteId::AFunction)),
+            extra(input, 4, Arg::from(NoteId::AValueOrFunction)),
+            extra(input, 5, Arg::from(NoteId::ADeclaration)),
         ],
     );
 }
@@ -57,12 +59,12 @@ fn a_second_semicolon_between_two_entries_is_one_error() {
         Entry::File,
         input,
         &[
-            extra(input, 0, "a token entry"),
-            extra(input, 1, "a token group"),
-            extra(input, 2, "a token entry"),
-            extra(input, 3, "a config setting"),
-            extra(input, 4, "a config setting"),
-            extra(input, 5, "an environment declaration"),
+            extra(input, 0, Arg::from(NoteId::ATokenEntry)),
+            extra(input, 1, Arg::from(NoteId::ATokenGroup)),
+            extra(input, 2, Arg::from(NoteId::ATokenEntry)),
+            extra(input, 3, Arg::from(NoteId::AConfigEntry)),
+            extra(input, 4, Arg::from(NoteId::AConfigEntry)),
+            extra(input, 5, Arg::from(NoteId::AnEnvDeclaration)),
         ],
     );
 }
@@ -79,9 +81,9 @@ fn a_second_semicolon_between_two_statements_or_arms_is_one_error() {
         Entry::File,
         input,
         &[
-            extra(input, 0, "a statement"),
-            extra(input, 1, "a `match` arm"),
-            extra(input, 2, "a statement"),
+            extra(input, 0, Arg::from(NoteId::AStatement)),
+            extra(input, 1, Arg::from(NoteId::AMatchArm)),
+            extra(input, 2, Arg::from(NoteId::AStatement)),
         ],
     );
 }
@@ -95,7 +97,7 @@ fn a_second_semicolon_between_two_head_entries_is_one_error() {
         "second_semicolon_between_head_entries",
         Entry::File,
         input,
-        &[extra(input, 0, "a head entry")],
+        &[extra(input, 0, Arg::from(NoteId::AHeadEntry))],
     );
 }
 
@@ -112,11 +114,14 @@ fn several_extra_semicolons_are_one_error_and_one_first_in_the_braces_is_too() {
     );
     let field = |range: std::ops::Range<usize>, text: &str| {
         diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::AField,
+                found: NoteId::Quoted.with([text]),
+                fix: NoteId::RemoveOrWriteInItsPlace
+                    .with([NoteId::Quoted.with([text]), Arg::from(NoteId::AField)]),
+            },
             range,
             text,
-            &format!("expected a field, found `{text}`"),
-            &format!("Remove `{text}`, or write a field in its place."),
         )
     };
     let run = at(input, ";;;;", 0);

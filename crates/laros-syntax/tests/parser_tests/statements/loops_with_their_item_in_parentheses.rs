@@ -4,7 +4,7 @@
 //! item, and `foreach` for its word too. The error is over the word and the header, and the loop is read
 //! as one.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S159};
 
 use super::loops_of_other_languages::{LOOPS, no_loop_at_word};
 use crate::around::{assert_none, differs};
@@ -64,11 +64,12 @@ fn a_foreach_with_its_item_alone_in_parentheses_is_one_error_at_its_word() {
             let right = format!("for ({right})");
             wrong.extend(differs((entry, &text), &written, &right, |start| {
                 diag(
-                    Code::S159,
+                    S159 {
+                        word: "foreach",
+                        fix: NoteId::WriteInstead.with([format!("{right} {{ … }}")]),
+                    },
                     start..start + "foreach".len(),
                     "foreach",
-                    "Laros has no `foreach`",
-                    &format!("Write `{right} {{ … }}` instead."),
                 )
             }));
         }
@@ -146,11 +147,12 @@ fn the_trees_of_loops_with_their_item_in_parentheses() {
             over("(Todo todo) of todos", "for (Todo todo of todos)"),
             over("(i) in range(3)", "for (number i of List.range(0, 3))"),
             diag(
-                Code::S159,
+                S159 {
+                    word: "foreach",
+                    fix: NoteId::WriteInstead.with(["for (Todo todo of todos) { … }"]),
+                },
                 at(input, "foreach", 0),
                 "foreach",
-                "Laros has no `foreach`",
-                "Write `for (Todo todo of todos) { … }` instead.",
             ),
         ],
     );

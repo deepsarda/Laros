@@ -4,7 +4,7 @@
 //! `LambdaParam` (Expressions → Lambdas) end at their name. So a default value there is one error
 //! over it, whose advice is to remove it, whether a `=` stands before it or another language's `:=`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S109};
 
 use crate::around::{assert_none, differs};
 use crate::{Entry, assert_parse, at, diag};
@@ -56,11 +56,13 @@ fn assert_one_error_over_the_value(owners: &[(&str, &str)], values: &[&str]) {
                 "",
                 |start| {
                     diag(
-                        Code::S109,
+                        S109 {
+                            kind: owner,
+                            what: NoteId::ADefaultValue,
+                            fix: NoteId::RemoveIt.with([*value]),
+                        },
                         start + 1..start + 1 + value.len(),
                         value,
-                        &format!("{owner} is a type and a name, so it can't have a default value"),
-                        &format!("Remove `{value}`."),
                     )
                 },
             ));
@@ -100,13 +102,15 @@ fn the_trees_of_default_values_where_none_goes() {
         "tag T(string e := 4)\n",
         "record R { number f = 5 }\n",
     );
-    let removed = |owner: &str, value: &str| {
+    let removed = |owner: Arg, value: &str| {
         diag(
-            Code::S109,
+            S109 {
+                kind: owner,
+                what: NoteId::ADefaultValue,
+                fix: NoteId::RemoveIt.with([value]),
+            },
             at(input, value, 0),
             value,
-            &format!("{owner} is a type and a name, so it can't have a default value"),
-            &format!("Remove `{value}`."),
         )
     };
     assert_parse(
@@ -114,11 +118,11 @@ fn the_trees_of_default_values_where_none_goes() {
         Entry::File,
         input,
         &[
-            removed("a cookie", "= \"x\""),
-            removed("a cookie", ":= 1"),
-            removed("a metric", ":= 2"),
-            removed("a field of a union's case", ":= 3"),
-            removed("a tag's parameter", ":= 4"),
+            removed(Arg::from(NoteId::ACookie), "= \"x\""),
+            removed(Arg::from(NoteId::ACookie), ":= 1"),
+            removed(Arg::from(NoteId::AMetric), ":= 2"),
+            removed(Arg::from(NoteId::ACaseField), ":= 3"),
+            removed(Arg::from(NoteId::ATagParameter), ":= 4"),
         ],
     );
 }

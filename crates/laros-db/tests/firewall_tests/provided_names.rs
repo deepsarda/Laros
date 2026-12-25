@@ -6,7 +6,7 @@
 //! with such a name again, and an edit of anything else in the signature resolves none.
 
 use laros_db::{LarosDb, SourceFile, front_end_diagnostics};
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::{F007, F034};
 
 use crate::{
     Keys, REPARSE, Shown, executed_queries, forget_executed_queries, fp, nth_range, queries, shown,
@@ -26,12 +26,10 @@ const SRC: &str = concat!(
 /// The error of a clause of `src` with the type `name`, at the `nth` `name` there.
 fn no_type(src: &str, name: &str, nth: usize) -> Shown {
     Shown {
-        code: Code::F034,
         at: (String::from(PATH), Some(nth_range(src, name, nth))),
         text: Some(String::from(name)),
-        message: format!("no type named {name} is declared or imported"),
-        fix: format!("Check the spelling, or import it: import {{ {name} }} from \"…\"."),
         edit: None,
+        ..Shown::saying(F034::Unknown { name })
     }
 }
 
@@ -89,12 +87,10 @@ fn an_edit_of_a_clause_resolves_only_the_block_that_uses_its_value_again() {
         ])
     );
     let not_declared = Shown {
-        code: Code::F007,
         at: (String::from(PATH), Some(nth_range(&edited, "Viewer", 0))),
         text: Some(String::from("Viewer")),
-        message: String::from("`Viewer` isn't declared"),
-        fix: String::from("Check the spelling, or declare or import it."),
         edit: None,
+        ..Shown::saying(F007::Unknown { name: "Viewer" })
     };
     // A declaration's block is reported before its signature.
     assert_eq!(

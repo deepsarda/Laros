@@ -3,7 +3,10 @@
 //! and a list takes what it gathers: `List<string> rest`. So it's one error over the parameter, in
 //! every list of parameters, whose advice has the type that's written.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S068},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
@@ -97,11 +100,11 @@ const RESTS_OF_JAVA: [(&str, &str); 5] = [
 /// The one error over `written`, which starts at `start`.
 fn no_rest(start: usize, written: &str, list: &str) -> Diag {
     diag(
-        Code::S068,
+        S068 {
+            fix: NoteId::TakeAList.with([list]),
+        },
         start..start + written.len(),
         written,
-        "`...` isn't valid Laros code",
-        &format!("Take a list instead, like: {list}"),
     )
 }
 
@@ -191,11 +194,13 @@ fn three_dots_alone_in_a_declarations_list_are_a_missing_parameter() {
         count += 1;
         wrong.extend(differs(*place, "...", "string s", |start| {
             diag(
-                Code::S020,
+                S020 {
+                    expected: NoteId::AType,
+                    found: NoteId::Quoted.with(["..."]),
+                    fix: NoteId::AddHere.with([NoteId::AType]),
+                },
                 start..start + 3,
                 "...",
-                "expected a type, found `...`",
-                "Add a type here.",
             )
         }));
     }

@@ -3,31 +3,29 @@
 //! Strings), so the hole ends at its line, and a mistake below it is an error of its own: "one
 //! mistake gives one message" (Compiler → 12. Diagnostics), and two give two.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S003, S046, S065},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at the `@{` of `input`, whose `}` the comment holds.
 fn hole_left_open(input: &str) -> Diag {
-    diag(
-        Code::S046,
-        at(input, "@{", 0),
-        "@{",
-        "this `@{` isn't closed on its line",
-        "Put the expression on one line, or compute it into a constant first.",
-    )
+    diag(S046 { sign: "@{" }, at(input, "@{", 0), "@{")
 }
 
 /// The error after the `=` of `number x =`.
 fn no_value(input: &str) -> Diag {
     let end = at(input, "number x =", 0).end;
     diag(
-        Code::S065,
+        S065 {
+            sign: "=",
+            what: NoteId::MissingValue,
+        },
         end..end,
         "",
-        "a value is missing after `=`",
-        "Write the value, or remove the `=`.",
     )
 }
 
@@ -65,11 +63,12 @@ fn a_comments_end_many_lines_below_a_strings_hole_does_not_hide_the_lines_betwee
             hole_left_open(input),
             no_value(input),
             diag(
-                Code::S003,
+                S003 {
+                    sign: "/*",
+                    fix: NoteId::PutInCommentMarks,
+                },
                 at(input, "/* i */", 0),
                 "/* i */",
-                "`/*` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
-                "Put the text between <!-- and -->. `laros fix` does this.",
             )
             .safe("<!-- i -->"),
         ],

@@ -4,7 +4,10 @@
 //! starts there the same way, with a `:` after its name or key on that line, and the next arm with a
 //! `=>`: "an error node where the text breaks off, and everything around it intact".
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S059, S065, S149},
+};
 
 use super::missing;
 use super::operators_with_nothing_after_them::operators_alone;
@@ -121,13 +124,18 @@ fn places() -> Vec<(Entry, String, &'static str)> {
 
 /// The error right after `written`, which ends at `end` with nothing after it on its line.
 fn missing_after(written: &str, end: usize) -> Diag {
-    let what = if written == "is" { "type" } else { "value" };
+    let what = if written == "is" {
+        Arg::from(NoteId::MissingType)
+    } else {
+        Arg::from(NoteId::MissingValue)
+    };
     diag(
-        Code::S065,
+        S065 {
+            sign: written,
+            what,
+        },
         end..end,
         "",
-        &format!("a {what} is missing after `{written}`"),
-        &format!("Write the {what}, or remove the `{written}`."),
     )
 }
 
@@ -318,11 +326,13 @@ fn a_minus_or_a_not_at_a_lines_end_takes_the_value_below_that_starts_with_one() 
 fn a_variable_called_not_ends_its_arm() {
     let input = "x = match (c) {\n  1 => not\n  -1 => not\n  !a => d\n  _ => e\n}\nz = 1\n";
     let no_pattern = diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::APattern,
+            found: NoteId::Quoted.with(["!"]),
+            fix: NoteId::AddHere.with([NoteId::APattern]),
+        },
         at(input, "!", 0),
         "!",
-        "expected a pattern, found `!`",
-        "Add a pattern here.",
     );
     assert_parse(
         "a_variable_called_not_in_an_arm",
@@ -349,11 +359,11 @@ fn a_maps_key_over_two_lines_is_one_key() {
 fn a_colon_after_a_name_below_a_question_mark_starts_no_entry() {
     let input = "x = {\n  \"c\": a ? b +\n    d : e\n}\nz = 1\n";
     let expected = diag(
-        Code::S059,
+        S059 {
+            instead: "if (a) … else e",
+        },
         at(input, "?", 0),
         "?",
-        "`? :` is JavaScript's, and Laros has no such operator",
-        "Write if (a) … else e.",
     );
     assert_eq!(check(Entry::Body, input).diags, [expected]);
 }
@@ -382,15 +392,7 @@ fn the_trees_of_values_missing_above_the_next_entry() {
         "z = 1\n",
     );
     let after = |line: &str, written: &str| missing_after(written, at(input, line, 0).end);
-    let no_such = |op: &str, fix: &str| {
-        diag(
-            Code::S149,
-            at(input, op, 0),
-            op,
-            &format!("Laros has no `{op}`"),
-            fix,
-        )
-    };
+    let no_such = |op: &str, fix: Arg| diag(S149 { word: op, fix }, at(input, op, 0), op);
     assert_parse(
         "values_missing_above_the_next_entry",
         Entry::Body,
@@ -399,13 +401,10 @@ fn the_trees_of_values_missing_above_the_next_entry() {
             after("c:", ":"),
             after("d: a +", "+"),
             after("e: b is", "is"),
-            no_such("and", "Write `&&` instead.").safe("&&"),
+            no_such("and", NoteId::WriteInstead.with(["&&"])).safe("&&"),
             after("\"h\":", ":"),
             after("\"i\": a ??", "??"),
-            no_such(
-                "as",
-                "Remove `as` where the value has that type. To test whether it does, use `is` or `match`.",
-            ),
+            no_such("as", NoteId::NoCast.with(["as"])),
             after("j:", ":"),
             after("k: c -", "-"),
         ],

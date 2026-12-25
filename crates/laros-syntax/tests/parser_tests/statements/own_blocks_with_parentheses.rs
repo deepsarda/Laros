@@ -7,7 +7,10 @@
 //!
 //! The last test is the other way round: each of the three as Laros has it has no error.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S077, S159},
+};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -48,11 +51,12 @@ const PARENTHESES: [(&str, &str); 7] = [
 /// message writes it.
 fn no_parentheses(start: usize, written: &str, shown: &str, right: &str) -> Diag {
     diag(
-        Code::S159,
+        S159 {
+            word: format!("{shown} {{ … }}"),
+            fix: NoteId::WriteInstead.with([format!("{right} {{ … }}")]),
+        },
         start..start + written.len(),
         written,
-        &format!("Laros has no `{shown} {{ … }}`"),
-        &format!("Write `{right} {{ … }}` instead."),
     )
 }
 
@@ -133,11 +137,9 @@ fn a_cleanup_with_parentheses_and_nothing_above_it_is_one_error_that_never_write
             let written = format!("cleanup{parentheses} {{ g(1) }}");
             wrong.extend(differs(place, &written, "effect { g(1) }", |start| {
                 diag(
-                    Code::S077,
+                    S077 { found: "cleanup" },
                     start..start + "cleanup".len(),
                     "cleanup",
-                    "`cleanup` can't start a statement",
-                    "Remove it, or complete the statement it belongs to.",
                 )
             }));
         }

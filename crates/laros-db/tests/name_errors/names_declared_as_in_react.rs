@@ -3,7 +3,10 @@
 //! stops a flood of follow-on errors). So every use below, the calls of a setter and the reads of
 //! `.current` too, adds none, and a name that nothing declares is reported as ever.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S156, S181, S182},
+};
 
 use crate::{Expected, assert_declares, assert_errors, assert_undeclared, error, unknown};
 
@@ -11,7 +14,7 @@ const COMPONENT: &str = "components/a.component.lr";
 const SERVER: &str = "lib/a.server.lr";
 
 fn no_word(word: &str, fix: &str) -> Expected {
-    error(Code::S156, &format!("Laros has no `{word}`"), fix)
+    error(S156 { word, fix })
 }
 
 /// What's written with `«…»` around the error's place, the word it names, its advice, and a use of
@@ -221,12 +224,10 @@ fn a_required_module_and_the_names_out_of_it_are_declared() {
 #[test]
 fn the_names_of_two_imports_in_one_are_declared() {
     let two_imports = |names: &str, second: &str| {
-        let fix = format!("Write two imports: `import {names} from \"react\"` and `{second}`.");
-        error(
-            Code::S181,
-            "an import has one form, and this has two at once",
-            &fix,
-        )
+        error(S181 {
+            first: format!("import {names} from \"react\""),
+            second,
+        })
         .rewritten_with(
             " from \"react\"",
             &format!("{names} from \"react\"\n{second}"),
@@ -319,25 +320,19 @@ fn each_name_of_several_declarations_in_one_is_declared() {
 /// under each name is there for the other file.
 #[test]
 fn each_name_behind_one_type_is_declared() {
-    let one_for_each = |fix: &str| {
-        error(
-            Code::S182,
-            "a declaration declares one name, and this one declares several",
-            fix,
-        )
-    };
+    let one_for_each = |fix: Arg| error(S182 { fix });
     for (written, fix) in [
         (
             "«int a = 1, b = 2»",
-            "Write a declaration for each: `number a = 1` and `number b = 2`.",
+            NoteId::WriteEachDeclaration.with(["number a = 1", "number b = 2"]),
         ),
         (
             "«mut number a = 1, b = 2»",
-            "Write a declaration for each: `mut number a = 1` and `mut number b = 2`.",
+            NoteId::WriteEachDeclaration.with(["mut number a = 1", "mut number b = 2"]),
         ),
         (
             "«String a, b = \"x\"»",
-            "Write a declaration for each: `string a = \"\"` and `string b = \"x\"`.",
+            NoteId::WriteEachDeclaration.with(["string a = \"\"", "string b = \"x\""]),
         ),
     ] {
         assert_declares(
@@ -359,7 +354,7 @@ fn each_name_behind_one_type_is_declared() {
             ),
         ],
         &[
-            one_for_each("Write a declaration for each: `number a = 1` and `number b = 2`."),
+            one_for_each(NoteId::WriteEachDeclaration.with(["number a = 1", "number b = 2"])),
             unknown("wrong1", None),
         ],
     );

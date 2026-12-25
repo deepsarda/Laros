@@ -55,7 +55,7 @@ pub(crate) fn check_bad_bytes_reported(
     for (path, diagnostics) in &observation.diagnostics {
         let s001: Vec<_> = diagnostics
             .iter()
-            .filter(|d| d.code == Code::S001)
+            .filter(|d| d.code() == Code::S001)
             .collect();
         let bytes = files
             .iter()
@@ -73,7 +73,7 @@ pub(crate) fn check_bad_bytes_reported(
         let matches = match (&expected, s001.as_slice()) {
             (None, []) => true,
             (Some(args), [only]) => {
-                only.anchor == Anchor::File(path.clone()) && *only.args == args[..]
+                only.anchor == Anchor::File(path.clone()) && only.message.args() == args
             }
             _ => false,
         };

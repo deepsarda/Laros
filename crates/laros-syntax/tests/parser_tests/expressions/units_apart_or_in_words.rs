@@ -3,7 +3,10 @@
 //! and `30 seconds` are `30s`, `2 weeks` is `14d`, `2 kB` is `2kB`" (Language specification → Lexical
 //! structure → Unit literals, rule 1). A name may be spelled like any of the words.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S067, S171},
+};
 use laros_syntax::SyntaxKind;
 
 use super::operators_of_other_languages_in_every_place::PLACES;
@@ -60,11 +63,12 @@ const SIZES_AND_PERCENTAGES_IN_WORDS: [(&str, &str); 6] = [
 /// The error at the number and its unit, as `written`, whose safe edit is the literal `right`.
 fn apart(start: usize, written: &str, right: &str) -> Diag {
     diag(
-        Code::S171,
+        S171 {
+            found: written,
+            right,
+        },
         start..start + written.len(),
         written,
-        &format!("a unit touches its number, and `{written}` has a blank between them"),
-        &format!("Write `{right}`."),
     )
     .safe(right)
 }
@@ -222,11 +226,12 @@ fn a_name_spelled_like_a_unit_and_a_text_with_one_are_no_error() {
 fn a_word_that_names_no_unit_after_a_number_is_a_second_statement() {
     let input = "number x = 30 items\ny = 2\n";
     let expected = [diag(
-        Code::S067,
+        S067 {
+            word: "items",
+            what: NoteId::AnotherStatement,
+        },
         at(input, "items", 0),
         "items",
-        "`items` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does",
-        "Put `items` on a line of its own, or write `;` before it.",
     )];
     assert_eq!(check(Entry::Body, input).diags, expected);
 }

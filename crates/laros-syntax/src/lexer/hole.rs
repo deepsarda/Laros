@@ -7,7 +7,7 @@
 //! **JavaScript's `${` starts a hole too**, with an error (`S193`). So what follows is read as it was most
 //! likely meant, and only the sign is wrong.
 
-use laros_diagnostics::{Arg, Code, Diagnostic, Edit, NoteId};
+use laros_diagnostics::{Diagnostic, Edit, messages::S193};
 
 use crate::lexer::Src;
 
@@ -36,15 +36,12 @@ pub(super) fn wrong_sign(src: Src<'_>, at: usize, around: Around) -> Option<Diag
         return None;
     }
     let end = at + "${".len();
-    let line = |id| Arg::Note(id, [].into());
     // JavaScript's `\${` is text, and `\@{` would be text here too. So nothing is written there. In a
     // string, a `\` straight before this is the second one of an escape.
     if around == Around::Markup && before.ends_with('\\') {
-        let help = [NoteId::DollarAndBraceAsText, NoteId::InsertBehindABackslash];
-        return Some(src.error(Code::S193, at, end, help.map(line)));
+        return Some(src.error(S193::BehindABackslash {}, at, end));
     }
-    let help = [NoteId::InsertWithAnAtSign, NoteId::DollarAndBraceAsText];
-    let error = src.error(Code::S193, at, end, help.map(line));
+    let error = src.error(S193::DollarSign {}, at, end);
     // It's a guess even so: the two may be meant as text.
     Some(error.with_edit(Edit::unsafe_replace(src.at(at, end), "@{")))
 }

@@ -9,7 +9,10 @@
 //!
 //! Each tree is written out: a node is `KIND[…]`, a token its text.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Code, NoteId,
+    messages::{S020, S077, S094, S147},
+};
 
 use crate::around::assert_none;
 use crate::reads_as::shape;
@@ -126,11 +129,11 @@ const WHOLE: [Value; 5] = [
 
 fn needs_an_else(start: usize) -> Diag {
     diag(
-        Code::S094,
+        S094 {
+            fix: NoteId::LikeAnEmptyElse,
+        },
         start..start + "if".len(),
         "if",
-        "this `if` is a value, so it needs an `else`",
-        "Add the `else`, like: else \"\".",
     )
 }
 
@@ -250,11 +253,12 @@ fn nothing_goes_on_from_the_loop_or_the_block_of_an_arm() {
         {
             let end = "match (s) {\n  1 => ".len() + written.len();
             let left_over = diag(
-                Code::S147,
+                S147 {
+                    found: behind,
+                    fix: NoteId::RemoveItOrPutAllInBraces,
+                },
                 end..end + behind.len(),
                 behind,
-                &format!("an arm without braces holds one thing, and `{behind}` is left over"),
-                "Remove it, or put all the arm holds in braces, each statement on a line of its own.",
             );
             let sign = if behind.starts_with("?.") {
                 "?."
@@ -263,11 +267,13 @@ fn nothing_goes_on_from_the_loop_or_the_block_of_an_arm() {
             };
             let below = end + "\n    ".len();
             let no_pattern = diag(
-                Code::S020,
+                S020 {
+                    expected: NoteId::APattern,
+                    found: NoteId::Quoted.with([sign]),
+                    fix: NoteId::AddHere.with([NoteId::APattern]),
+                },
                 below..below + sign.len(),
                 sign,
-                &format!("expected a pattern, found `{sign}`"),
-                "Add a pattern here.",
             );
             for (line, expected) in [("", left_over), ("\n    ", no_pattern)] {
                 all += 1;
@@ -292,13 +298,7 @@ fn nothing_goes_on_from_the_block_of_a_lambda() {
         for behind in [".b()", "?.b"] {
             let input = format!("x = () => {{ b() }}{line}{behind}\nend()\n");
             let at = start + line.len();
-            let expected = diag(
-                Code::S077,
-                at..at + behind.len(),
-                behind,
-                &format!("`{behind}` can't start a statement"),
-                "Remove it, or complete the statement it belongs to.",
-            );
+            let expected = diag(S077 { found: behind }, at..at + behind.len(), behind);
             assert_eq!(check(Entry::Body, &input).diags, [expected], "{input:?}");
         }
     }
@@ -338,18 +338,21 @@ fn the_trees_of_what_stands_behind_a_brace() {
         input,
         &[
             diag(
-                Code::S147,
+                S147 {
+                    found: ".c()",
+                    fix: NoteId::RemoveItOrPutAllInBraces,
+                },
                 at(input, ".c()", 0),
                 ".c()",
-                "an arm without braces holds one thing, and `.c()` is left over",
-                "Remove it, or put all the arm holds in braces, each statement on a line of its own.",
             ),
             diag(
-                Code::S020,
+                S020 {
+                    expected: NoteId::APattern,
+                    found: NoteId::Quoted.with(["."]),
+                    fix: NoteId::AddHere.with([NoteId::APattern]),
+                },
                 at(input, ".", 1),
                 ".",
-                "expected a pattern, found `.`",
-                "Add a pattern here.",
             ),
         ],
     );

@@ -105,20 +105,19 @@ mod words_of_other_languages_together;
 
 use std::cmp::Reverse;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S020};
 
 use crate::{Diag, diag};
 
 /// The error for `needed`, which is missing right behind the token that ends at byte `end`. What stands
 /// there is `found`, in its quotes, or a line break.
 fn missing(end: usize, needed: &str, found: &str) -> Diag {
-    diag(
-        Code::S020,
-        end..end,
-        "",
-        &format!("expected {needed}, found {found}"),
-        &format!("Add {needed} here."),
-    )
+    let message = S020 {
+        expected: needed,
+        found,
+        fix: NoteId::AddHere.with([needed]),
+    };
+    diag(message, end..end, "")
 }
 
 /// Of the `errors` in `input`, the ones that people see: the first that starts on each line, and of two at

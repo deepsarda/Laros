@@ -8,7 +8,10 @@
 //! returning nothing, and what the arguments do (rules 3 to 5).
 
 use laros_base::Name;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{F040, F041},
+};
 
 use crate::body::{Body, Expr, ExprId, Stmt};
 use crate::file_kind::FileKind;
@@ -54,7 +57,7 @@ impl ResolveCtx<'_> {
             match self.owner_of(head) {
                 Owner::Package => {
                     if let Some(file) = takes_no_setup(self.file_kind) {
-                        self.report(Code::F041, ResolveAnchor::Stmt(stmt), vec![file]);
+                        self.report(F041 { file }, ResolveAnchor::Stmt(stmt));
                     }
                 }
                 Owner::Other { whose, assigned } => {
@@ -63,12 +66,12 @@ impl ResolveCtx<'_> {
                     } else {
                         assigned
                     };
-                    let args = vec![
-                        Arg::Name(name.clone()),
-                        Arg::Note(whose, Box::new([])),
-                        Arg::Note(fix, Box::new([])),
-                    ];
-                    self.report(Code::F040, ResolveAnchor::Expr(head), args);
+                    let message = F040 {
+                        call: name.clone(),
+                        whose,
+                        fix,
+                    };
+                    self.report(message, ResolveAnchor::Expr(head));
                 }
                 Owner::Unknown => {}
             }

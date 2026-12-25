@@ -5,22 +5,19 @@
 //! (Compiler → 10. The front end → The parser → Recovery). What stands beside the element or
 //! below it reads as usual.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, Message, NoteId,
+    messages::{S020, S082, S083, S084, S122, S123},
+};
 
 use crate::reads_as::assert_reads_as;
 use crate::recovery::assert_the_first_is_shown;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at `written`, which closes the innermost element, `<name>`.
-fn doesnt_match(written: std::ops::Range<usize>, input: &str, shown: &str, name: &str) -> Diag {
+fn doesnt_match(message: impl Into<Message>, written: std::ops::Range<usize>, input: &str) -> Diag {
     let text = &input[written.clone()];
-    diag(
-        Code::S122,
-        written,
-        text,
-        &format!("{shown} doesn't match the <{name}> it closes"),
-        &format!("Write </{name}>."),
-    )
+    diag(message, written, text)
 }
 
 /// The error at the first `<tag` of `input` after `before`, which the closing tag of the element
@@ -29,23 +26,26 @@ fn closed_from_outside(input: &str, before: &str, tag: &str, around: &str) -> Di
     let start = at(input, before, 0).end;
     let text = format!("<{tag}");
     diag(
-        Code::S084,
+        S084 {
+            name: tag,
+            outer: around,
+        },
         start..start + text.len(),
         &text,
-        &format!("<{tag}> is never closed: </{around}> closes the <{around}> around it first"),
-        &format!("Close it with `</{tag}>` before the </{around}>."),
     )
 }
 
 /// The `>` is missing behind `tag`, and `found` comes next.
-fn no_gt(input: &str, tag: &str, found: &str) -> Diag {
+fn no_gt(input: &str, tag: &str, found: impl Into<Arg>) -> Diag {
     let end = at(input, tag, 0).end;
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with([">"]),
+            found,
+            fix: NoteId::AddHere.with([NoteId::Quoted.with([">"])]),
+        },
         end..end,
         "",
-        &format!("expected `>`, found {found}"),
-        "Add `>` here.",
     )
 }
 
@@ -55,11 +55,14 @@ fn a_character_too_many_in_a_closing_tag_is_one_error_and_the_line_below_is_whol
     for extra in ["\"", ")", "]"] {
         let input = format!("<b>x</b{extra}>\ny = 2\n");
         let error = diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::Quoted.with([">"]),
+                found: NoteId::Quoted.with([extra]),
+                fix: NoteId::RemoveOrWriteInItsPlace
+                    .with([NoteId::Quoted.with([extra]), NoteId::Quoted.with([">"])]),
+            },
             7..8,
             extra,
-            &format!("expected `>`, found `{extra}`"),
-            &format!("Remove `{extra}`, or write `>` in its place."),
         );
         assert_reads_as(Entry::Body, &input, meant, &[extra], &[error]);
     }
@@ -78,9 +81,9 @@ fn a_closing_tag_with_no_gt_is_one_error_behind_its_name() {
         Entry::Content,
         input,
         &[
-            no_gt(input, "</h1", "`<`"),
-            no_gt(input, "</b", "`</`"),
-            no_gt(input, "<p>e</p", "a line break"),
+            no_gt(input, "</h1", NoteId::Quoted.with(["<"])),
+            no_gt(input, "</b", NoteId::Quoted.with(["</"])),
+            no_gt(input, "<p>e</p", NoteId::ALineBreak),
         ],
     );
 }
@@ -92,7 +95,7 @@ fn a_closing_tag_with_no_gt_in_a_component_is_one_error_and_the_line_below_is_wh
         "a_closing_tag_with_no_gt_in_a_component",
         Entry::File,
         input,
-        &[no_gt(input, "</h1", "a line break")],
+        &[no_gt(input, "</h1", NoteId::ALineBreak)],
     );
 }
 
@@ -104,11 +107,13 @@ fn a_closing_tag_with_no_gt_at_the_files_end_is_one_error_there() {
         Entry::Content,
         input,
         &[diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::Quoted.with([">"]),
+                found: NoteId::EndOfFile,
+                fix: NoteId::AddHere.with([NoteId::Quoted.with([">"])]),
+            },
             input.len()..input.len(),
             "",
-            "expected `>`, found end of file",
-            "Add `>` here.",
         )],
     );
 }
@@ -130,9 +135,30 @@ fn a_closing_tag_over_two_lines_or_with_no_name_closes_the_innermost() {
         Entry::Content,
         input,
         &[
-            doesnt_match(at(input, "</\nDiv>", 0), input, "</Div>", "div"),
-            doesnt_match(at(input, "</>", 0), input, "</>", "div"),
-            doesnt_match(at(input, "</Div", 0), input, "</Div>", "div"),
+            doesnt_match(
+                S122 {
+                    name: "Div",
+                    open: "div",
+                },
+                at(input, "</\nDiv>", 0),
+                input,
+            ),
+            doesnt_match(
+                S122 {
+                    name: "",
+                    open: "div",
+                },
+                at(input, "</>", 0),
+                input,
+            ),
+            doesnt_match(
+                S122 {
+                    name: "Div",
+                    open: "div",
+                },
+                at(input, "</Div", 0),
+                input,
+            ),
         ],
     );
 }
@@ -146,7 +172,14 @@ fn a_closing_tag_being_typed_in_a_value_is_one_error_and_the_line_below_is_whole
         "a_closing_tag_being_typed_in_a_value",
         Entry::Body,
         input,
-        &[doesnt_match(at(input, "</", 0), input, "</>", "p")],
+        &[doesnt_match(
+            S122 {
+                name: "",
+                open: "p",
+            },
+            at(input, "</", 0),
+            input,
+        )],
     );
 }
 
@@ -176,11 +209,13 @@ fn a_br_in_capitals_that_nothing_closes_is_one_error_and_the_paragraph_closes() 
         Entry::Content,
         closing_over_lines,
         &[diag(
-            Code::S083,
+            S083 {
+                name: "BR",
+                outer: "p",
+                before: "<p>a<BR>b",
+            },
             at(closing_over_lines, "<BR", 0),
             "<BR",
-            "<BR> is never closed: </p> closes the <p> around it first",
-            "Close it before the </p>: <p>a<BR>b</BR></p>.",
         )],
     );
     let opening_over_lines = "<p\n>a<BR>b</p>\n<i>c</i>\n";
@@ -202,20 +237,8 @@ fn a_closing_tag_for_br_leaves_the_bold_element_open() {
         Entry::Content,
         input,
         &[
-            diag(
-                Code::S082,
-                at(input, "<b", 0),
-                "<b",
-                "<b> is never closed",
-                "Close it with `</b>`.",
-            ),
-            diag(
-                Code::S123,
-                at(input, "</br>", 0),
-                "</br>",
-                "</br> closes nothing: no <br> is open here",
-                "Remove it.",
-            ),
+            diag(S082 { name: "b" }, at(input, "<b", 0), "<b"),
+            diag(S123 { name: "br" }, at(input, "</br>", 0), "</br>"),
         ],
     );
 }

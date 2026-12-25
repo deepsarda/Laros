@@ -2,7 +2,7 @@
 //! another name (Language specification → Types → Newtypes).
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::{NoteId, messages::S178};
 
 use crate::SyntaxKind;
 use crate::parser::decls::header::skip_words_before;
@@ -111,7 +111,13 @@ fn report_base(
         && ty.is_to_declare()
     {
         let fix = written_in(NoteId::WriteType, declared.named(called));
-        p.error_at(Code::S178, whole, [note(NoteId::ANewtypeHoldsOneType), fix]);
+        p.error_at(
+            S178 {
+                what: NoteId::ANewtypeHoldsOneType,
+                fix,
+            },
+            whole,
+        );
         return;
     }
     if let Some(ty) = &base
@@ -122,17 +128,20 @@ fn report_base(
     let message = note(NoteId::ABaseGoesInParentheses);
     if base.as_ref().is_some_and(|ty| ty.holds_anything) {
         let fix = written_in(NoteId::WriteTypeAsIn, right);
-        p.error_at(Code::S178, whole, [message, fix]);
+        p.error_at(S178 { what: message, fix }, whole);
         return;
     }
-    let args = [message, what_to_write(base.as_ref(), right.clone())];
+    let message = S178 {
+        what: message,
+        fix: what_to_write(base.as_ref(), right.clone()),
+    };
     let has_comment = ["<!--", "/*", "//"]
         .iter()
         .any(|open| p.text()[whole].contains(open));
     let is_told = base.as_ref().is_some_and(LarosType::is_told);
     if ty.is_some() && is_told && is_all && !has_comment {
-        p.error_with_fix(Code::S178, whole, args, right);
+        p.error_with_fix(message, whole, right);
     } else {
-        p.error_at(Code::S178, whole, args);
+        p.error_at(message, whole);
     }
 }

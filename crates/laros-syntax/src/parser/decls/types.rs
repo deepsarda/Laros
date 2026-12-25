@@ -1,7 +1,10 @@
 //! Type expressions and type argument lists.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S021, S105, S112, S114},
+};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
@@ -137,7 +140,13 @@ fn refuse_second_question(
             let start = usize::from(ty.start());
             p.quote(range_usize(start, start + base.len()))
         };
-        p.error_at(Code::S105, extra, [p.quote(whole), base]);
+        p.error_at(
+            S105 {
+                found: p.quote(whole),
+                right: base,
+            },
+            extra,
+        );
     }
     let mut node = match wrap {
         Some(wrap) => wrap.complete(p, SyntaxKind::NULLABLE_TYPE),
@@ -271,15 +280,20 @@ pub(super) fn parse_type_name(p: &mut Parser<'_>, site: NameAlone) -> Option<Com
     {
         match site {
             NameAlone::TypeName => {
-                p.error_at(Code::S112, range, [p.quote(range), p.quote(name)]);
+                p.error_at(
+                    S112 {
+                        found: p.quote(range),
+                        name: p.quote(name),
+                    },
+                    range,
+                );
             }
             NameAlone::InAnImpl => p.error_at(
-                Code::S114,
+                S114 {
+                    kind: NoteId::TheTypeInAnImpl,
+                    fix: NoteId::WriteAGenericFunction,
+                },
                 range,
-                [
-                    note(NoteId::TheTypeInAnImpl),
-                    note(NoteId::WriteAGenericFunction),
-                ],
             ),
         }
     }
@@ -381,7 +395,13 @@ pub(crate) fn parse_type_arg_list(p: &mut Parser<'_>, type_start: Option<Checkpo
             if !p.found_mistake_since(before) {
                 let opener = p.quote(open);
                 let closer = note(NoteId::CloseTypeArguments);
-                p.report_unclosed(open, Code::S021, [opener, closer]);
+                p.report_unclosed(
+                    S021 {
+                        open: opener,
+                        close: closer,
+                    },
+                    open,
+                );
             }
         } else if !skip_string_left_open(p) && !p.found_mistake_since(before) {
             p.error_expected(either(",", ">"));
@@ -432,5 +452,11 @@ fn report_open_type_args(p: &mut Parser<'_>, open: TextRange, type_start: Option
         }
         _ => note(NoteId::CloseTypeArguments),
     };
-    p.report_unclosed(open, Code::S021, [opener, closer]);
+    p.report_unclosed(
+        S021 {
+            open: opener,
+            close: closer,
+        },
+        open,
+    );
 }

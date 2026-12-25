@@ -3,19 +3,13 @@
 //! closed (Language specification → Lexical structure → Comments, the printed errors; Compiler
 //! → 10. The front end → The lexers → Errors the lexer finds). The same holds in every mode.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::{S004, S005};
 use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn comment_never_closed(input: &str, nth: usize) -> Diag {
-    diag(
-        Code::S004,
-        at(input, "<!--", nth),
-        "<!--",
-        "this <!-- is never closed, so the comment runs to the end of the file",
-        "Close it with -->. A <!-- inside a comment opens another one, which needs its own -->.",
-    )
+    diag(S004 {}, at(input, "<!--", nth), "<!--")
 }
 
 macro_rules! only_the_comments_error {
@@ -62,13 +56,7 @@ fn a_comments_end_between_two_values_is_one_error_and_its_header_closes() {
         ),
         ("comments_end_in_parentheses", "x = (n --> 0)\nb()\n"),
     ] {
-        let expected = [diag(
-            Code::S005,
-            at(input, "-->", 0),
-            "-->",
-            "--> ends a comment, and no comment is open here",
-            "Remove it, or add the <!-- it was meant to close.",
-        )];
+        let expected = [diag(S005 {}, at(input, "-->", 0), "-->")];
         let checked = assert_parse(name, Entry::Body, input, &expected);
         assert_eq!(checked.root().children().count(), 2, "{input}");
     }

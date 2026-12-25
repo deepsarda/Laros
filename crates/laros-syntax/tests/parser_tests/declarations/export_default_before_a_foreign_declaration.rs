@@ -5,7 +5,7 @@
 //! no error of its own" (Language specification → Declarations → The order of parts). An interface that
 //! only holds fields has the error that it has without them, over both.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S156;
 
 use super::holds_only_fields;
 use crate::around::{assert_none, differs};
@@ -15,11 +15,12 @@ use crate::{Diag, EXPORTS, diag};
 /// declaration's own.
 fn has_no(start: usize, words: &str, instead: &str) -> Diag {
     diag(
-        Code::S156,
+        S156 {
+            word: words,
+            fix: format!("Write {instead}."),
+        },
         start..start + words.len(),
         words,
-        &format!("Laros has no `{words}`"),
-        &format!("Write {instead}."),
     )
 }
 

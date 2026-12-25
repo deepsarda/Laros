@@ -5,7 +5,7 @@
 //! punctuation) and a value behind any other. An operator of another language has an error of its own at
 //! the same place, whose text must never get into this one.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Code, Message, NoSource, NoteId, messages::S065};
 
 use super::operators_of_other_languages_in_every_place::PLACES;
 use crate::around::assert_none;
@@ -115,17 +115,21 @@ fn wrong_with((entry, text): (Entry, &str), written: &str, seen: &mut usize) -> 
     let wrong = missing.filter_map(|diag| {
         *seen += 1;
         let sign = last_sign(&input[..diag.at.start]);
-        let what = if sign == "is" { "type" } else { "value" };
+        let what = if sign == "is" {
+            NoteId::MissingType
+        } else {
+            NoteId::MissingValue
+        };
         let is_right = |sign: &str| {
-            diag.message == format!("a {what} is missing after `{sign}`")
-                && diag.fix == format!("Write the {what}, or remove the `{sign}`.")
+            let says = Message::from(S065 { sign, what });
+            (&diag.message, &diag.fix) == (&says.text(&NoSource), &says.help(&NoSource))
         };
         // A `:=` has an error of its own that writes `=`, and a `:` and a `=` read as one.
         let is_named = match sign {
             "=" | ":=" => is_right("=") || is_right(":="),
             _ => is_right(sign),
         };
-        (!is_named).then(|| format!("{input:?}\n  meant: a {what} after `{sign}`\n  {diag:?}"))
+        (!is_named).then(|| format!("{input:?}\n  meant: {what:?} after `{sign}`\n  {diag:?}"))
     });
     wrong.collect()
 }

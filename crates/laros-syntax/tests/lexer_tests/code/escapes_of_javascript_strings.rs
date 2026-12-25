@@ -4,7 +4,7 @@
 //! escape with no one meaning is left to the writer. The edit is safe, so nobody looks at it: a wrong
 //! one would change the text of a program silently.
 
-use laros_diagnostics::{Change, Code};
+use laros_diagnostics::{Arg, Change, Code, NoteId, messages::S044};
 use laros_syntax::ast::{AstNode, StringExpr};
 use laros_syntax::{Mode, SyntaxKind, parse_body_snippet};
 
@@ -12,7 +12,12 @@ use super::refused::converted;
 use crate::{ldiag, lex_all_in_mode, lex_diags, test_file, tok};
 
 /// The two quotes that a string of JavaScript may have, and how a message calls each.
-const QUOTES: [(char, &str); 2] = [('\'', "single ones"), ('`', "backticks")];
+fn quotes() -> [(char, Arg); 2] {
+    [
+        ('\'', Arg::from(NoteId::SingleQuotes)),
+        ('`', Arg::from(NoteId::Backticks)),
+    ]
+}
 
 /// The text of `laros`, a string of Laros, which has no error.
 #[track_caller]
@@ -30,7 +35,7 @@ fn text_of(laros: &str) -> String {
 /// whose edit writes `laros`, and that `laros` is the text `value`.
 #[track_caller]
 fn assert_converted(inner: &str, laros: &str, value: &str) {
-    for (quote, called) in QUOTES {
+    for (quote, called) in quotes() {
         let input = format!("{quote}{inner}{quote}");
         let (items, errors) = lex_all_in_mode(Mode::Code, &input);
         assert_eq!(items, [tok(SyntaxKind::BAD_STRING, &input, false)]);
@@ -153,7 +158,7 @@ fn text_of_the_edit(inner: &str) -> String {
         panic!("not one change for {input}: {edit:?}")
     };
     assert_eq!(
-        (error.code, edit.safe, at),
+        (error.code(), edit.safe, at),
         (Code::S006, true, &error.anchor)
     );
     text_of(text)
@@ -249,7 +254,7 @@ fn an_escape_with_no_one_meaning_gets_no_edit() {
     ]
     .concat()
     {
-        for (quote, called) in QUOTES {
+        for (quote, called) in quotes() {
             let input = format!("{quote}{inner}{quote}");
             let (items, errors) = lex_all_in_mode(Mode::Code, &input);
             assert_eq!(items, [tok(SyntaxKind::BAD_STRING, &input, false)]);
@@ -259,11 +264,12 @@ fn an_escape_with_no_one_meaning_gets_no_edit() {
             assert_eq!(
                 lex_diags(&input, &errors),
                 [ldiag(
-                    Code::S044,
+                    S044 {
+                        found: &shown,
+                        words: called
+                    },
                     0..input.len(),
-                    &input,
-                    &format!("strings use double quotes, and {shown} uses {called}"),
-                    "Write it between double quotes, and check its escapes: there, only \\\\, \\\", \\@, \\{, \\}, \\n, \\r, \\t, \\0 and \\u{…} are escapes.",
+                    &input
                 )]
             );
         }

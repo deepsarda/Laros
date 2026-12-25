@@ -4,7 +4,10 @@
 //! `dom.HTMLElement` and a `ReactNode` is `Markup`, and each keeps the brackets it stands in: a `>`
 //! too few is a type that doesn't compile.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S104, S108, S156, S179},
+};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -52,23 +55,18 @@ struct Place {
 /// `S104` over `written`, a name with its type after it.
 fn type_after(start: usize, written: &str, ty: &str) -> Diag {
     diag(
-        Code::S104,
+        S104 {
+            found: written,
+            fix: NoteId::WriteType.with([format!("{ty} a")]),
+        },
         start..start + written.len(),
         written,
-        &format!("`{written}` is in TypeScript's order: in Laros the type comes first"),
-        &format!("Write `{ty} a`."),
     )
 }
 
 /// `S156` at `word`.
-fn no_word(start: usize, word: &str, fix: &str) -> Diag {
-    diag(
-        Code::S156,
-        start..start + word.len(),
-        word,
-        &format!("Laros has no `{word}`"),
-        fix,
-    )
+fn no_word(start: usize, word: &str, fix: impl Into<Arg>) -> Diag {
+    diag(S156 { word, fix }, start..start + word.len(), word)
 }
 
 const FUNCTION: &str = "§ { g(a) }\nrecord R { string s }\n";
@@ -96,8 +94,14 @@ const PLACES: [Place; 13] = [
         written: "const f = (a: §) =>",
         right: "function void f(§ a)",
         error: |start, _, ty| {
-            let fix = format!("Write a function, like function void f({ty} a) {{ … }}.");
-            no_word(start, "const", &fix)
+            no_word(
+                start,
+                "const",
+                NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::AFunction),
+                    Arg::from(format!("function void f({ty} a) {{ … }}")),
+                ]),
+            )
         },
     },
     Place {
@@ -106,8 +110,14 @@ const PLACES: [Place; 13] = [
         written: "const f = (a: §, n: number) =>",
         right: "function void f(§ a, number n)",
         error: |start, _, ty| {
-            let fix = format!("Write a function, like function void f({ty} a, number n) {{ … }}.");
-            no_word(start, "const", &fix)
+            no_word(
+                start,
+                "const",
+                NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::AFunction),
+                    Arg::from(format!("function void f({ty} a, number n) {{ … }}")),
+                ]),
+            )
         },
     },
     Place {
@@ -116,8 +126,14 @@ const PLACES: [Place; 13] = [
         written: "const f = (): § =>",
         right: "function § f()",
         error: |start, _, ty| {
-            let fix = format!("Write a function, like function {ty} f() {{ … }}.");
-            no_word(start, "const", &fix)
+            no_word(
+                start,
+                "const",
+                NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::AFunction),
+                    Arg::from(format!("function {ty} f() {{ … }}")),
+                ]),
+            )
         },
     },
     // A value, which is a call here, so the advice doesn't repeat it.
@@ -126,14 +142,27 @@ const PLACES: [Place; 13] = [
         text: "§\nrecord R { string s }\n",
         written: "const a: § = g()",
         right: "§ a = g()",
-        error: |start, _, ty| no_word(start, "const", &format!("Write a type, like {ty} a.")),
+        error: |start, _, ty| {
+            no_word(
+                start,
+                "const",
+                NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from(format!("{ty} a"))]),
+            )
+        },
     },
     Place {
         entry: Entry::Body,
         text: "§\ny = 2\n",
         written: "let a: § = g()",
         right: "mut § a = g()",
-        error: |start, _, ty| no_word(start, "let", &format!("Write a type, like mut {ty} a.")),
+        error: |start, _, ty| {
+            no_word(
+                start,
+                "let",
+                NoteId::WriteOneLike
+                    .with([Arg::from(NoteId::AType), Arg::from(format!("mut {ty} a"))]),
+            )
+        },
     },
     // A field.
     Place {
@@ -165,11 +194,12 @@ const PLACES: [Place; 13] = [
         right: "§ a",
         error: |start, written, ty| {
             diag(
-                Code::S108,
+                S108 {
+                    found: written,
+                    fix: NoteId::WriteAParameterForEach.with([format!("component Card({ty} a)")]),
+                },
                 start..start + written.len(),
                 written,
-                &format!("`{written}` can't stand in for a parameter, which is a type and a name"),
-                &format!("Write a parameter for each prop, like `component Card({ty} a)`."),
             )
         },
     },
@@ -180,8 +210,15 @@ const PLACES: [Place; 13] = [
         written: "const [a, setA] = useState<§>(null)",
         right: "mut §? a = null",
         error: |start, _, ty| {
-            let fix = format!("Write `mut {ty}? a = null`, and `a = …` for `setA(…)`.");
-            no_word(start, "const", &fix)
+            no_word(
+                start,
+                "const",
+                NoteId::WriteItAndItsUses.with([
+                    Arg::from(format!("mut {ty}? a = null")),
+                    Arg::from("a = …"),
+                    Arg::from("setA(…)"),
+                ]),
+            )
         },
     },
     Place {
@@ -190,8 +227,15 @@ const PLACES: [Place; 13] = [
         written: "const [a, setA] = useState<§>(g())",
         right: "mut § a = g()",
         error: |start, _, ty| {
-            let fix = format!("Write `mut {ty} a = …`, and `a = …` for `setA(…)`.");
-            no_word(start, "const", &fix)
+            no_word(
+                start,
+                "const",
+                NoteId::WriteItAndItsUses.with([
+                    Arg::from(format!("mut {ty} a = …")),
+                    Arg::from("a = …"),
+                    Arg::from("setA(…)"),
+                ]),
+            )
         },
     },
 ];
@@ -229,13 +273,15 @@ fn a_react_components_prop_of_a_browsers_type_is_written_whole() {
             &format!("{laros} {{ <p>a</p> }}"),
             |start| {
                 diag(
-                    Code::S179,
+                    S179 {
+                        name: "Card",
+                        kind: NoteId::AComponent,
+                        right: &laros,
+                        moved: "",
+                        rest: "",
+                    },
                     start..start + header.len(),
                     &header,
-                    "`Card` is a component, written as in React",
-                    &format!(
-                        "Write `{laros} {{ … }}`, with its markup in the body and no `return`."
-                    ),
                 )
             },
         ));
@@ -275,7 +321,10 @@ fn the_trees_of_types_with_a_browsers_type_in_brackets() {
             no_word(
                 at(input, "const h", 0).start,
                 "const",
-                "Write a function, like function void h(List<List<Markup>> a) { … }.",
+                NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::AFunction),
+                    Arg::from("function void h(List<List<Markup>> a) { … }"),
+                ]),
             ),
             after("a: Array<HTMLElement>", "List<dom.HTMLElement>"),
             after(
@@ -285,7 +334,11 @@ fn the_trees_of_types_with_a_browsers_type_in_brackets() {
             no_word(
                 state,
                 "const",
-                "Write `mut List<dom.HTMLElement> b = []`, and `b = …` for `setB(…)`.",
+                NoteId::WriteItAndItsUses.with([
+                    "mut List<dom.HTMLElement> b = []",
+                    "b = …",
+                    "setB(…)",
+                ]),
             ),
         ],
     );

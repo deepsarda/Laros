@@ -5,9 +5,12 @@
 //! each is one error, and its advice, put in place of what was written, has no error and holds the
 //! string byte for byte. The same headers in markup are in `markup/headers_that_hold_strings.rs`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S159},
+};
 
-use super::loops_of_other_languages::no_loop_at_word;
+use super::loops_of_other_languages::{no_loop, no_loop_at_word};
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, check, diag};
 
@@ -166,9 +169,9 @@ fn a_loop_that_counts_up_to_a_value_with_a_string_keeps_the_string() {
                 (entry, text),
                 &format!("({header})"),
                 &right,
-                |start| Diag {
-                    message: "Laros has no `for (…; …; …)`".to_owned(),
-                    ..no_loop_at_word(start, "for", &format!("for ({header})"), &line)
+                |start| {
+                    let written = format!("for ({header})");
+                    no_loop(start - "for ".len(), &written, "for (…; …; …)", &line)
                 },
             ));
             let put = text.replace('§', &right);
@@ -198,11 +201,12 @@ fn a_foreach_over_a_value_with_a_string_is_one_error_that_keeps_the_string() {
                 let right = format!("for (string todo of text.split({string}))");
                 wrong.extend(differs((entry, &text), &written, &right, |start| {
                     diag(
-                        Code::S159,
+                        S159 {
+                            word: "foreach",
+                            fix: NoteId::WriteInstead.with([format!("{right} {{ … }}")]),
+                        },
                         start..start + "foreach".len(),
                         "foreach",
-                        "Laros has no `foreach`",
-                        &format!("Write `{right} {{ … }}` instead."),
                     )
                 }));
             }
@@ -261,11 +265,13 @@ pub(crate) fn put_together(part: &str, next: &str, rest: &str) -> (String, usize
 /// The error at `next`, which stands at `start`, behind a part in parentheses.
 pub(crate) fn only_a_part(start: usize, next: &str, word: &str, condition: &str) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with(["{"]),
+            found: NoteId::Quoted.with([next]),
+            fix: NoteId::WriteInstead.with([format!("{word} ({condition}) {{ … }}")]),
+        },
         start..start + next.len(),
         next,
-        &format!("expected `{{`, found `{next}`"),
-        &format!("Write `{word} ({condition}) {{ … }}` instead."),
     )
 }
 
@@ -297,11 +303,13 @@ fn a_condition_with_a_string_and_no_parentheses_is_one_error_that_keeps_the_stri
                 let right = format!("({condition})");
                 wrong.extend(differs((entry, text), &written, &right, |start| {
                     diag(
-                        Code::S020,
+                        S020 {
+                            expected: NoteId::Quoted.with(["("]),
+                            found: NoteId::Quoted.with([first]),
+                            fix: NoteId::WriteInstead.with([format!("{word} {right} {{ … }}")]),
+                        },
                         start..start + written.len(),
                         &written,
-                        &format!("expected `(`, found `{first}`"),
-                        &format!("Write `{word} {right} {{ … }}` instead."),
                     )
                 }));
             }
@@ -351,11 +359,12 @@ fn an_elif_with_a_string_is_one_error_that_keeps_the_string() {
                 let right = format!("else if ({})", condition.replace('X', string));
                 wrong.extend(differs((Entry::Body, text), &written, &right, |start| {
                     diag(
-                        Code::S159,
+                        S159 {
+                            word: "elif",
+                            fix: NoteId::WriteInstead.with([format!("{right} {{ … }}")]),
+                        },
                         start..start + "elif".len(),
                         "elif",
-                        "Laros has no `elif`",
-                        &format!("Write `{right} {{ … }}` instead."),
                     )
                 }));
             }

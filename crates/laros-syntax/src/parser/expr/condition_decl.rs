@@ -2,7 +2,7 @@
 //! statement, so it goes on the line above (Language specification → Expressions → Precedence,
 //! rule 2).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S176;
 
 use crate::SyntaxKind;
 use crate::parser::expr::expect_expr_after;
@@ -44,7 +44,7 @@ pub(super) fn parse_declaration(p: &mut Parser<'_>, pair: Pair) -> CompletedMark
         && let Some(range) = p.span_since(from)
     {
         let name = p.quote(read.name);
-        p.error_at(Code::S176, range, [name]);
+        p.error_at(S176 { name }, range);
     }
     declaration.complete(p, SyntaxKind::ERROR)
 }

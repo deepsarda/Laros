@@ -1,7 +1,10 @@
 //! A `new` in every place that a value stands: the one error at the `new`, with the same advice
 //! wherever it is, and what's around the object reads as it does around any call.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S059, S149, S156, S159},
+};
 
 use super::{
     Advice, Call, DATE, ERROR, Use, Without, Write, assert_the_first_new_on_one_line, no_new,
@@ -137,20 +140,21 @@ fn a_new_in_a_ternary_or_after_a_typeof_is_an_error_beside_theirs() {
     );
     let ternary = |nth| {
         diag(
-            Code::S059,
+            S059 {
+                instead: "if (c) {} else Set.from(xs)",
+            },
             at(input, "?", nth),
             "?",
-            "`? :` is JavaScript's, and Laros has no such operator",
-            "Write if (c) {} else Set.from(xs).",
         )
     };
     let type_of = |nth, value: &str| {
         diag(
-            Code::S149,
+            S149 {
+                word: "typeof",
+                fix: NoteId::TestTheTypeWithIs.with([value]),
+            },
             at(input, "typeof", nth),
             "typeof",
-            "Laros has no `typeof`",
-            &format!("To test the type of a value, use `is`, like: {value} is string"),
         )
     };
     assert_parse(
@@ -180,26 +184,36 @@ fn a_new_after_a_declaring_word_is_an_error_beside_the_words() {
         "const m =\n  new Map<string, number>()\n",
         "let d =\n  new Date()\n",
     );
-    let no_word = |word: &str, nth: usize, advice: &str| {
-        diag(
-            Code::S156,
-            at(input, word, nth),
-            word,
-            &format!("Laros has no `{word}`"),
-            advice,
-        )
+    let no_word = |word: &str, nth: usize, advice: Arg| {
+        diag(S156 { word, fix: advice }, at(input, word, nth), word)
     };
     assert_parse(
         "new_after_a_declaring_word",
         Entry::Body,
         input,
         &[
-            no_word("const", 0, "Write a type, like … s."),
-            no_word("const", 1, "Write a type, like … s."),
+            no_word(
+                "const",
+                0,
+                NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("… s")]),
+            ),
+            no_word(
+                "const",
+                1,
+                NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("… s")]),
+            ),
             no_new(input, 1, Write("Set.from(xs)")),
-            no_word("const", 2, "Write a type, like … m."),
+            no_word(
+                "const",
+                2,
+                NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("… m")]),
+            ),
             no_new(input, 2, Write("{}")),
-            no_word("let", 0, "Write a type, like mut … d."),
+            no_word(
+                "let",
+                0,
+                NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("mut … d")]),
+            ),
             no_new(input, 3, DATE),
         ],
     );
@@ -220,11 +234,12 @@ fn a_new_that_is_thrown_is_part_of_the_throws_one_error() {
     let expected: Vec<Diag> = (0..5)
         .map(|nth| {
             diag(
-                Code::S159,
+                S159 {
+                    word: "throw",
+                    fix: NoteId::WriteInstead.with(["return Err(…)"]),
+                },
                 at(input, "throw", nth),
                 "throw",
-                "Laros has no `throw`",
-                "Write `return Err(…)` instead.",
             )
         })
         .collect();

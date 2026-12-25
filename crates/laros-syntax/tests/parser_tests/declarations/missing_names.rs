@@ -7,7 +7,10 @@
 //! name goes, right behind the word, and everything after it is read as usual. `component(x)` is still a
 //! call.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S103, S104, S108},
+};
 use laros_syntax::SyntaxKind;
 
 use super::{missing, missing_before};
@@ -155,7 +158,7 @@ fn a_collection_with_no_name_is_one_error_at_its_from_and_keeps_its_path_and_its
         "a_collection_with_no_name",
         Entry::File,
         input,
-        &[missing(input, "a name", "from", 0)],
+        &[missing(input, Arg::from(NoteId::AName), "from", 0)],
     );
 }
 
@@ -202,27 +205,32 @@ fn a_nameless_component_written_as_in_react_has_the_errors_of_its_parameters_too
         &[
             no_name_after(input, "component ", 0),
             diag(
-                Code::S108,
+                S108 {
+                    found: "{ title, size = 1 }",
+                    fix: NoteId::WriteAParameterForEach
+                        .with(["component Card(string title, number size = 1)"]),
+                },
                 at(input, "{ title, size = 1 }", 0),
                 "{ title, size = 1 }",
-                "`{ title, size = 1 }` can't stand in for a parameter, which is a type and a name",
-                "Write a parameter for each prop, like `component Card(string title, number size = 1)`.",
             ),
             no_name_after(input, "component ", 1),
             diag(
-                Code::S104,
+                S104 {
+                    found: "label: string",
+                    fix: NoteId::WriteType.with(["string label"]),
+                },
                 at(input, "label: string", 0),
                 "label: string",
-                "`label: string` is in TypeScript's order: in Laros the type comes first",
-                "Write `string label`.",
             ),
             no_name_after(input, "component ", 2),
             diag(
-                Code::S103,
+                S103 {
+                    name: "name",
+                    what: NoteId::Type,
+                    fix: NoteId::WriteItBeforeTheName.with(["string name"]),
+                },
                 at(input, "name", 0),
                 "name",
-                "`name` has no type",
-                "Write it before the name, like `string name`.",
             ),
         ],
     );

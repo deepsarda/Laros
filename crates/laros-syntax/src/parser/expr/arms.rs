@@ -5,7 +5,10 @@
 //! in braces. The next arm starts on the next line, or after an `=>` further on in this one.
 
 use laros_base::{TextRange, TextSize};
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{
+    Arg, Code, NoteId,
+    messages::{S023, S071, S087, S146, S147, S148},
+};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
@@ -104,7 +107,7 @@ pub(crate) fn parse_match_header(p: &mut Parser<'_>, keyword: &str) -> HeaderEnd
 pub(crate) fn read_matched_value(p: &mut Parser<'_>, keyword: &str) {
     if !stmt::at_unclosed_header_end(p) {
         in_value_of(p, keyword, |p| {
-            expect_expr_in(p, Code::S087, [Arg::Text(keyword.into())]);
+            expect_expr_in(p, keyword, S087 { word: keyword });
         });
     }
 }
@@ -230,7 +233,12 @@ fn skip_extra_braces(p: &mut Parser<'_>) -> bool {
         p.bump();
     }
     err.complete(p, SyntaxKind::ERROR);
-    p.error_at(Code::S148, first, [p.quote(first)]);
+    p.error_at(
+        S148 {
+            close: p.quote(first),
+        },
+        first,
+    );
     true
 }
 
@@ -259,9 +267,9 @@ pub(super) fn stray_arm_comma(p: &mut Parser<'_>, report: bool, after_clean_arm:
     };
     if after_clean_arm {
         let replacement = if ends_line { "" } else { ";" };
-        p.error_with_fix(Code::S071, comma, [fix], replacement);
+        p.error_with_fix(S071 { fix }, comma, replacement);
     } else {
-        p.error_at(Code::S071, comma, [fix]);
+        p.error_at(S071 { fix }, comma);
     }
 }
 
@@ -397,7 +405,13 @@ fn parse_held(p: &mut Parser<'_>, head: Option<TextRange>, arm: Checkpoint, list
             let first_line = first_line_of(p.text(), rest);
             let quoted = p.quote(first_line);
             let advice = note(NoteId::RemoveItOrPutAllInBraces);
-            p.error_over(Code::S147, rest, [quoted, advice]);
+            p.error_over(
+                S147 {
+                    found: quoted,
+                    fix: advice,
+                },
+                rest,
+            );
         }
     }
 }
@@ -473,7 +487,7 @@ fn report_statement(p: &mut Parser<'_>, from: Checkpoint) {
     if let Some(statement) = p.span_since(from) {
         let first_line = first_line_of(p.text(), statement);
         let quoted = quote_code(p, first_line);
-        p.error_over(Code::S146, first_line, [quoted]);
+        p.error_over(S146 { statement: quoted }, first_line);
     }
 }
 
@@ -513,7 +527,14 @@ fn parse_arm_value(p: &mut Parser<'_>, head: Option<TextRange>) -> Option<Comple
     let head = quote_code(p, head);
     let sign = TextRange::at(span.start(), TextSize::of("@{"));
     if let Some(own) = p.error_since(before, Code::S062, sign) {
-        p.replace_error(own, Code::S023, sign, [head, inner]);
+        p.replace_error(
+            own,
+            S023 {
+                arrow: head,
+                value: inner,
+            },
+            sign,
+        );
     }
     value
 }

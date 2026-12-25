@@ -5,7 +5,10 @@
 
 use std::panic::catch_unwind;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S072, S103, S108},
+};
 use laros_syntax::SyntaxNode;
 
 use crate::around::assert_none;
@@ -130,16 +133,13 @@ fn a_mistake_below_an_open_hole_adds_nothing_to_the_errors_of_broken_code() {
 /// The code before a string that has no place there, with the string. Its message has no line breaks.
 fn stands_at_the_top_level(input: &str) -> Diag {
     let code = input.trim_end();
-    let message = format!(
-        "a file's top level holds declarations and setup statements, so `{}` can't stand here",
-        code.replace('\n', " ")
-    );
     diag(
-        Code::S072,
+        S072 {
+            found: code.replace('\n', " "),
+            fix: NoteId::MoveIntoWhatUsesIt,
+        },
         0..code.len(),
         code,
-        &message,
-        "Move it into the component or function that uses it.",
     )
 }
 
@@ -166,19 +166,21 @@ fn a_mistake_below_an_open_hole_in_a_parameter_taken_apart_is_part_of_the_parame
         input,
         &[
             diag(
-                Code::S103,
+                S103 {
+                    name: "f",
+                    what: NoteId::ReturnType,
+                    fix: NoteId::WriteItBeforeTheName.with(["function void f()"]),
+                },
                 at(input, "f", 1),
                 "f",
-                "`f` has no return type",
-                "Write it before the name, like `function void f()`.",
             ),
             diag(
-                Code::S108,
+                S108 {
+                    found: "{ … }",
+                    fix: NoteId::ReadFieldsInTheBody,
+                },
                 at(input, parameter, 0),
                 parameter,
-                "`{ … }` can't stand in for a parameter, which is a type and a name",
-                "Write a type and a name, like `Point point`, and read its fields in the body, like \
-                 `point.x`.",
             ),
         ],
     );

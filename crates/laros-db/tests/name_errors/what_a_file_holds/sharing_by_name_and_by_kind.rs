@@ -4,7 +4,7 @@
 
 use laros_base::{FilePath, ItemKind};
 use laros_db::{LarosDb, front_end_diagnostics};
-use laros_diagnostics::Code;
+use laros_diagnostics::{Code, NoteId, messages::S156};
 use laros_syntax::file_takes_export;
 
 use super::{Declaration, FILES, File};
@@ -18,7 +18,7 @@ fn takes_export_by_its_kind(path: &str, declaration: &str) -> bool {
     db.set_file(path.clone(), format!("export {declaration}"));
     let file = db.laros_file(&path).expect("a Laros file");
     let diagnostics = front_end_diagnostics(&db, file);
-    !diagnostics.iter().any(|d| d.code == Code::F060)
+    !diagnostics.iter().any(|d| d.code() == Code::F060)
 }
 
 #[test]
@@ -73,13 +73,11 @@ fn an_advice_for_an_exported_declaration_has_the_word_where_the_file_takes_it() 
                 file.path,
                 &format!("{}export «const a = 1, b = 2»\n", file.whole()),
             )],
-            &[error(
-                Code::S156,
-                "Laros has no `const`",
-                &format!(
-                    "Write a declaration for each: `{word}number a = 1` and `{word}number b = 2`."
-                ),
-            )],
+            &[error(S156 {
+                word: "const",
+                fix: NoteId::WriteEachDeclaration
+                    .with([format!("{word}number a = 1"), format!("{word}number b = 2")]),
+            })],
         );
     }
 }

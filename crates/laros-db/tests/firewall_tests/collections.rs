@@ -6,10 +6,11 @@
 //! an edit it backdates across reaches neither.
 
 use laros_db::{LarosDb, front_end_diagnostics};
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::F005};
 
 use crate::{
-    CONFIG, Keys, REPARSE, executed_queries, forget_executed_queries, fp, nth_range, queries, shown,
+    CONFIG, Keys, REPARSE, Shown, executed_queries, forget_executed_queries, fp, nth_range,
+    queries, shown,
 };
 
 const DB: &str = "db/todos.lr";
@@ -21,20 +22,13 @@ const FILES: [&str; 4] = [DB, BLOG, NOTES, PLAIN];
 const DB_SRC: &str = "@reads\nfunction number count() { return 1 }\n";
 const NOTES_SRC: &str = "collection Note from \"notes/*.md\" { string title }\n";
 
-/// A diagnostic of the project: its file, its bytes, its code and its message.
-type Found = (String, Option<std::ops::Range<u32>>, Code, String);
-
 /// The diagnostics of the project's four files, in the order of [`FILES`].
-fn diagnostics(db: &LarosDb) -> Vec<Found> {
+fn diagnostics(db: &LarosDb) -> Vec<Shown> {
     let of = |path| {
         let file = db.laros_file(&fp(path)).expect("a Laros file");
         shown(db, &front_end_diagnostics(db, file))
     };
-    FILES
-        .into_iter()
-        .flat_map(of)
-        .map(|d| (d.at.0, d.at.1, d.code, d.message))
-        .collect()
+    FILES.into_iter().flat_map(of).collect()
 }
 
 /// A project of a database file, two content files of a collection each and an ordinary file,
@@ -135,14 +129,18 @@ fn a_collection_given_a_name_another_has_is_that_files_error_until_its_renamed_b
     let mut db = read_once();
     let renamed = "collection Note from \"posts/*.md\" { string title }\n";
     let declared = |name| {
-        vec![(
-            NOTES.to_owned(),
-            Some(nth_range(NOTES_SRC, name, 0)),
-            Code::F005,
-            format!(
-                "`{name}` is already declared: it's a collection declared at lib/blog.content.lr:1"
-            ),
-        )]
+        let first = [
+            Arg::from(NoteId::ACollection),
+            Arg::from("lib/blog.content.lr:1"),
+        ];
+        vec![Shown {
+            at: (NOTES.to_owned(), Some(nth_range(NOTES_SRC, name, 0))),
+            text: Some(String::from(name)),
+            ..Shown::saying(F005 {
+                name,
+                first: NoteId::DeclaredAt.with(first),
+            })
+        }]
     };
     for (source, name, expected) in [
         (renamed, "Note", declared("Note")),

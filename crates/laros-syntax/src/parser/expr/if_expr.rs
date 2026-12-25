@@ -6,7 +6,10 @@
 //! reads the same in every place and its length never deepens the Rust stack.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::{
+    NoteId,
+    messages::{S088, S094},
+};
 
 use crate::SyntaxKind;
 use crate::parser::cursor::SwallowedElse;
@@ -20,7 +23,7 @@ use crate::parser::stmt::{
     parse_if_header, read_misspelled_else, stray_at_keyword,
 };
 use crate::parser::{
-    CompletedMarker, HeaderEnd, Marker, Parser, expected_found, note, quoted, stmt, token,
+    CompletedMarker, HeaderEnd, Marker, Parser, expected_found, quoted, stmt, token,
 };
 
 /// `if (cond) a else b`: an `IF_EXPR`. Its branches are values or blocks, and each `else` is an
@@ -112,11 +115,16 @@ impl ValueBranch {
         match self {
             Self::Bare(first_token, place) => {
                 let found = quoted(p.quote(first_token));
-                p.error_at(Code::S020, place, expected_found(token("{"), found, false));
+                p.error_at(expected_found(token("{"), found, false), place);
                 p.recover_rest_of_statement();
             }
             Self::Entries => {
-                p.error_at(Code::S094, last_if, [note(NoteId::LikeAnEmptyElse)]);
+                p.error_at(
+                    S094 {
+                        fix: NoteId::LikeAnEmptyElse,
+                    },
+                    last_if,
+                );
             }
             Self::Broken => {}
         }
@@ -216,7 +224,7 @@ impl Chain {
                 p.with_ctx(ctx, |p| {
                     branches.read(p, |p| {
                         stmt::skip_return_before_value(p);
-                        expect_in(p, Code::S088, [], read);
+                        expect_in(p, S088 {}, read);
                     });
                 });
             } else if !is_pythons {

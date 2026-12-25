@@ -4,18 +4,22 @@
 //! error at its word, which says what to write, and its blocks are read as statements, so nothing
 //! in them is a second error.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S021, S159},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn has_no(input: &str, word: &str, nth: usize, instead: &str) -> Diag {
     diag(
-        Code::S159,
+        S159 {
+            word,
+            fix: NoteId::WriteInstead.with([instead]),
+        },
         at(input, word, nth),
         word,
-        &format!("Laros has no `{word}`"),
-        &format!("Write `{instead}` instead."),
     )
 }
 
@@ -194,11 +198,12 @@ fn another_languages_else_if_still_being_typed_is_one_error_at_its_word() {
     let found = [
         has_no(input, "elif", 0, "else if (…) { … }"),
         diag(
-            Code::S021,
+            S021 {
+                open: "(",
+                close: NoteId::Quoted.with([")"]),
+            },
             at(input, "(", 2),
             "(",
-            "this `(` is never closed",
-            "Close it with `)`.",
         ),
     ];
     let checked = assert_parse("typed_elif", Entry::Body, input, &found[..1]);

@@ -3,7 +3,7 @@
 //! "}"`, Language specification → Markup → Attributes), and white space around a `=` changes nothing.
 //! Only a hole with no `}` ends before the next attribute: `holes_left_open_before_another_attribute`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Code, messages::S031};
 
 use crate::around::{around, assert_none};
 use crate::reads_as::without_trivia;
@@ -205,11 +205,11 @@ fn an_assignment_alone_in_a_closed_hole_of_a_tag_is_the_assignments_one_error() 
         ),
     ] {
         let expected = diag(
-            Code::S031,
+            S031 {
+                found: "body=\"b\"",
+            },
             at(input, "body=\"b\"", 0),
             "body=\"b\"",
-            "a @{ } block holds constants and then its value, so `body=\"b\"` can't stand here. Code inside markup can't change variables",
-            "Compute what you need above the markup, or change it in a handler, like on:click=@{() => count += 1}.",
         );
         assert_parse(name, Entry::Content, input, &[expected]);
     }

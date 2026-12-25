@@ -1,6 +1,9 @@
 //! List literals, brace/map literals, and record literals.
 
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::{
+    NoteId,
+    messages::{S090, S095},
+};
 
 use crate::SyntaxKind;
 use crate::parser::expr::called_class::parse_class_of_object;
@@ -265,7 +268,7 @@ fn parse_record_field(p: &mut Parser<'_>, named: Named) -> Option<Field> {
     let name = if at_keyword_as_field(p) {
         let keyword = p.current_range();
         let keyword = p.quote(keyword);
-        p.error_bump(Code::S095, [keyword]);
+        p.error_bump(S095 { name: keyword });
         None
     } else {
         p.node_of(decls::parse_name_ref)
@@ -290,7 +293,7 @@ pub(super) fn parse_map_entry(p: &mut Parser<'_>) {
         m.abandon(p);
         if !p.report_stray_close() {
             // The entry starts here, so nothing is missing behind what stands before it.
-            p.error_here(Code::S090, []);
+            p.error_here(S090 {});
         }
         return;
     }

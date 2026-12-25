@@ -6,11 +6,14 @@
 
 use std::ops::Range;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Code, Message, NoteId,
+    messages::{S030, S063, S064},
+};
 use laros_hir::{BodyOwner, Literal, Pat, lower_body, lower_item_tree};
 use laros_syntax::parse_file;
 
-use crate::{fp, render_diag_fix, render_diag_message};
+use crate::{fp, render_diag_fix, render_diag_message, said};
 
 /// One error: its code, its place and the text there, its message and its fix.
 #[derive(Debug, PartialEq)]
@@ -20,6 +23,20 @@ struct LayoutError {
     text: String,
     message: String,
     fix: String,
+}
+
+impl LayoutError {
+    /// One that says `message`, for a test that gives the rest.
+    fn saying(message: impl Into<Message>) -> Self {
+        let (code, message, fix) = said(message);
+        Self {
+            code,
+            message,
+            fix,
+            at: 0..0,
+            text: String::new(),
+        }
+    }
 }
 
 /// The errors of lowering a function whose one statement is a `match` with `arms`, in the order
@@ -36,11 +53,11 @@ fn lowered(arms: &str) -> (String, Vec<LayoutError>, Vec<Pat>) {
     let errors = body.diagnostics.iter().map(|error| {
         let range = places.node_range(&root, error.node).expect("a place");
         LayoutError {
-            code: error.code,
+            code: error.message.code(),
             at: usize::from(range.start())..usize::from(range.end()),
             text: src[range].to_owned(),
-            message: render_diag_message(error.code, &error.args),
-            fix: render_diag_fix(error.code, &error.args),
+            message: render_diag_message(&error.message),
+            fix: render_diag_fix(&error.message),
         }
     });
     let errors = errors.collect();
@@ -49,46 +66,35 @@ fn lowered(arms: &str) -> (String, Vec<LayoutError>, Vec<Pat>) {
 }
 
 /// The error at `string`, which stands once in `src`.
-fn at_string(src: &str, string: &str, code: Code, message: &str, fix: &str) -> LayoutError {
+fn at_string(src: &str, string: &str, message: impl Into<Message>) -> LayoutError {
     let mut places = src.match_indices(string).map(|(at, _)| at);
     let start = places.next().expect("the string is in the source");
     assert_eq!(places.next(), None, "{string} stands twice in {src}");
     LayoutError {
-        code,
         at: start..start + string.len(),
         text: string.to_owned(),
-        message: message.to_owned(),
-        fix: fix.to_owned(),
+        ..LayoutError::saying(message)
     }
 }
 
 fn text_after_the_opening(src: &str, string: &str) -> LayoutError {
-    at_string(
-        src,
-        string,
-        Code::S030,
-        "text follows the opening \"\"\" on its line, and a \"\"\" string starts on the next line",
-        "Move the text to the line below the \"\"\".",
-    )
+    at_string(src, string, S030 {})
 }
 
 fn text_before_the_closing(src: &str, string: &str) -> LayoutError {
-    at_string(
-        src,
-        string,
-        Code::S063,
-        "text precedes the closing \"\"\" on its line, and a \"\"\" closing delimiter starts its line",
-        "Put the closing \"\"\" on its own line.",
-    )
+    at_string(src, string, S063 {})
 }
 
-fn indented_both_ways(src: &str, string: &str, message: &str) -> LayoutError {
+fn indented_both_ways(src: &str, string: &str, [third, second]: [NoteId; 2]) -> LayoutError {
     at_string(
         src,
         string,
-        Code::S064,
-        message,
-        "Indent every line of the string the same way: all tabs, or all spaces.",
+        S064 {
+            line: 3_u32,
+            indent: third,
+            other_line: 2_u32,
+            other_indent: second,
+        },
     )
 }
 
@@ -125,12 +131,12 @@ fn a_pattern_indented_with_tabs_and_spaces_is_one_error_at_the_string() {
             indented_both_ways(
                 &src,
                 "\"\"\"\n\t\tx\n    y\n\t\t\"\"\"",
-                "line 3 of this string is indented with spaces, and line 2 with a tab, so they share no indentation",
+                [NoteId::Spaces, NoteId::ATab],
             ),
             indented_both_ways(
                 &src,
                 "\"\"\"\n    z\n\t\t\"\"\"",
-                "line 3 of this string is indented with a tab, and line 2 with spaces, so they share no indentation",
+                [NoteId::ATab, NoteId::Spaces],
             ),
         ]
     );
@@ -154,7 +160,7 @@ fn each_string_of_a_pattern_has_an_error_of_its_own() {
             indented_both_ways(
                 &src,
                 "\"\"\"\n\t\te\n    \"\"\"",
-                "line 3 of this string is indented with spaces, and line 2 with a tab, so they share no indentation",
+                [NoteId::Spaces, NoteId::ATab],
             ),
         ]
     );

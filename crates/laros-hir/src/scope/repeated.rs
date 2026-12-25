@@ -14,7 +14,10 @@
 use std::collections::BTreeMap;
 
 use laros_base::{Container, Name};
-use laros_diagnostics::{Anchor, Arg, Code, Diagnostic, ItemPart, NoteId};
+use laros_diagnostics::{
+    Anchor, Arg, Diagnostic, ItemPart, Message, NoteId,
+    messages::{F005, F048},
+};
 
 use crate::declared::{declared_at, declared_in, item_declared};
 use crate::item_tree::{
@@ -50,8 +53,11 @@ pub fn collections_named_elsewhere(tree: &ItemTree, project: &ProjectModules) ->
                 item: item.key.clone(),
                 part: ItemPart::Name,
             };
-            let args = [Arg::Name(item.name.clone()), item_declared(first)];
-            Diagnostic::new(Code::F005, anchor, args)
+            let message = F005 {
+                name: item.name.clone(),
+                first: item_declared(first),
+            };
+            Diagnostic::new(message, anchor)
         })
     };
     tree.items
@@ -118,8 +124,11 @@ impl Lists<'_> {
             let around = self.scope.declared(name, true);
             own.push(if around.is_some() { &missing } else { name });
             if let Some(declared) = around {
-                let args = [Arg::Name(name.clone()), declared];
-                self.report(Code::F005, ItemPart::TypeParam(n), args);
+                let message = F005 {
+                    name: name.clone(),
+                    first: declared,
+                };
+                self.report(message, ItemPart::TypeParam(n));
             }
         }
         self.names(own, ItemPart::TypeParam, |place| {
@@ -182,9 +191,11 @@ impl Lists<'_> {
                     if let Some(&first) = first.get(key) {
                         let place = Arg::At(self.at(ItemPart::Setting(first)));
                         self.report(
-                            Code::F048,
+                            F048 {
+                                name: key,
+                                line: place,
+                            },
                             ItemPart::Setting(n),
-                            [Arg::Text(key.into()), place],
                         );
                     } else {
                         first.insert(key, n);
@@ -210,15 +221,21 @@ impl Lists<'_> {
             }
             if let Some(&first) = first.get(name) {
                 let what = declared(self.at(part(first)));
-                self.report(Code::F005, part(n), [Arg::Name(name.clone()), what]);
+                self.report(
+                    F005 {
+                        name: name.clone(),
+                        first: what,
+                    },
+                    part(n),
+                );
             } else {
                 first.insert(name, n);
             }
         }
     }
 
-    fn report(&mut self, code: Code, part: ItemPart, args: [Arg; 2]) {
-        self.out.push(Diagnostic::new(code, self.at(part), args));
+    fn report(&mut self, message: impl Into<Message>, part: ItemPart) {
+        self.out.push(Diagnostic::new(message, self.at(part)));
     }
 
     fn at(&self, part: ItemPart) -> Anchor {

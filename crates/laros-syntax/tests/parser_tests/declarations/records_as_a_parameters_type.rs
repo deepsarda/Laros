@@ -3,7 +3,7 @@
 //! that's one error over the type, with the record to declare (Language specification →
 //! Declarations → Scope, the table of types and names written as in another language).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S172};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -51,13 +51,12 @@ fn no_record(start: usize, ty: &Unnamed) -> Diag {
         right,
     } = ty;
     diag(
-        Code::S172,
+        S172 {
+            found: *record,
+            fix: NoteId::DeclareItLike.with([Arg::from(*declared), Arg::from(*right)]),
+        },
         start..start + written.len(),
         written,
-        &format!("`{record}` isn't a type: a record is declared, and has a name"),
-        &format!(
-            "Declare it at the file's top level, like `{declared}`, and write `{right}` here."
-        ),
     )
 }
 

@@ -3,7 +3,7 @@
 //! specification → Patterns → Grammar) has none, so it's one error, which tells to put the `if` behind
 //! the `=>`. The arm is one all the same, and the arms around it stay.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S020};
 use laros_syntax::SyntaxKind;
 
 use super::arms_of_other_languages::PLACES;
@@ -17,11 +17,13 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 fn no_condition(start: usize, pattern: &str, condition: &str) -> Diag {
     let at = start + pattern.len() + 1;
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with(["=>"]),
+            found: NoteId::Quoted.with(["if"]),
+            fix: NoteId::WriteTheIfAfterTheArrow.with([format!("{pattern} => if {condition} …")]),
+        },
         at..at + "if".len(),
         "if",
-        "expected `=>`, found `if`",
-        &format!("Write the `if` after the `=>`, like `{pattern} => if {condition} …`."),
     )
 }
 

@@ -4,7 +4,10 @@
 //! use in its scope may mean either, so `lib.nope()` there says nothing about what `lib` imports.
 //! Outside that scope it's looked up as ever.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{F005, F044, F049},
+};
 
 use crate::{Expected, assert_errors, error};
 
@@ -13,24 +16,20 @@ const LIB: (&str, &str) = (
     "function void make() { }\nnewtype UserId(string)\n",
 );
 
-fn declared(name: &str, first: &str) -> Expected {
-    error(
-        Code::F005,
-        &format!("`{name}` is already declared: it's {first}"),
-        "Give this one another name.",
-    )
+fn declared(name: &str, first: impl Into<Arg>) -> Expected {
+    error(F005 { name, first })
 }
 
 fn lib_again() -> Expected {
-    declared("lib", "imported from \"./b\" at lib/a.lr:1")
+    declared("lib", NoteId::ImportedFrom.with(["./b", "lib/a.lr:1"]))
 }
 
 fn no_nope() -> Expected {
-    error(
-        Code::F044,
-        "lib/b.lr declares no nope",
-        "It shares make and UserId.",
-    )
+    error(F044::OtherNames {
+        file: "lib/b.lr",
+        name: "nope",
+        names: NoteId::BareNames.with(["make", "UserId"]),
+    })
 }
 
 /// Asserts the errors of a file that imports [`LIB`] whole, as `lib`, before `marked`.
@@ -133,7 +132,10 @@ fn a_file_level_name_like_an_import_is_the_one_error_all_through_the_file() {
         let src = format!(
             "import * as lib from \"./b\"\n{declaration}function void f() {{ lib.nope(); lib.make() }}\n"
         );
-        let again = declared("lib", &format!("imported from \"./b\" at {path}:1"));
+        let again = declared(
+            "lib",
+            NoteId::ImportedFrom.with([Arg::from("./b"), Arg::from(format!("{path}:1"))]),
+        );
         assert_errors(&[LIB, (path, &src)], &[again]);
     }
 }
@@ -150,11 +152,10 @@ fn a_type_reached_through_the_import_is_an_error_of_its_own() {
         ),
         &[
             lib_again(),
-            error(
-                Code::F049,
-                "lib.UserId is a type of your own, which is written without a dot",
-                "Import it: import { UserId } from \"./b\".",
-            ),
+            error(F049 {
+                name: "lib.UserId",
+                fix: NoteId::ImportItFrom.with(["UserId", "./b"]),
+            }),
         ],
     );
 }
@@ -172,9 +173,12 @@ fn a_name_declared_twice_with_no_import_is_the_one_error_too() {
             ),
         )],
         &[
-            declared("a", "a parameter of `f`"),
-            declared("a", "a parameter of `g`"),
-            declared("tax", "a constant declared at lib/a.lr:1"),
+            declared("a", NoteId::ParameterOf.with(["f"])),
+            declared("a", NoteId::ParameterOf.with(["g"])),
+            declared(
+                "tax",
+                NoteId::DeclaredAt.with([Arg::from(NoteId::AConstant), Arg::from("lib/a.lr:1")]),
+            ),
         ],
     );
 }

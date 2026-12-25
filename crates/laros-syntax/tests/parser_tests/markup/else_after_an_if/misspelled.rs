@@ -4,7 +4,10 @@
 //! specification → Markup → Modes → Back to code with @, rule 2). `elseif`, `elsif` and `elif` with their
 //! conditions have a [file of their own](crate::markup::else_if_as_one_word).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S130, S159},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
@@ -26,22 +29,21 @@ const MISSPELLED: [&str; 14] = [
 const ELSE_IFS: [&str; 6] = ["elseif", "elsif", "elif", "@elseif", "@elsif", "@elif"];
 
 /// The error at `word`, which starts at `start`.
-fn no_word(start: usize, word: &str, fix: &str) -> Diag {
-    let message = format!("Laros has no `{word}`");
-    diag(Code::S159, start..start + word.len(), word, &message, fix)
+fn no_word(start: usize, word: &str, fix: impl Into<Arg>) -> Diag {
+    diag(S159 { word, fix }, start..start + word.len(), word)
 }
 
 /// Asserts that each of `words` is the one error in the `§` of each of `chains`, wherever the chain
 /// stands, that its advice is `fix`, and that everything else reads as it does around `right`.
 #[track_caller]
-fn assert_read_as(chains: &[&str], words: &[&str], right: &str, fix: &str) {
+fn assert_read_as(chains: &[&str], words: &[&str], right: &str, fix: impl Into<Arg> + Clone) {
     let mut wrong = Vec::new();
     for place in PLACES {
         for chain in chains {
             let text = place.replace('¤', chain);
             for word in words {
                 wrong.extend(differs((Entry::Content, &text), word, right, |start| {
-                    no_word(start, word, fix)
+                    no_word(start, word, fix.clone())
                 }));
             }
         }
@@ -64,7 +66,12 @@ const BEFORE_A_BLOCK: [&str; 8] = [
 
 #[test]
 fn a_misspelled_else_before_a_block_is_one_error_and_its_block_is_code() {
-    assert_read_as(&BEFORE_A_BLOCK, &MISSPELLED, "else", "Did you mean `else`?");
+    assert_read_as(
+        &BEFORE_A_BLOCK,
+        &MISSPELLED,
+        "else",
+        NoteId::DidYouMeanTheKeyword.with(["else"]),
+    );
 }
 
 /// It has no condition, so what it's read as is an `else`, and the advice shows where one goes.
@@ -74,7 +81,7 @@ fn an_else_if_in_one_word_with_no_condition_is_one_error_and_its_block_is_code()
         &BEFORE_A_BLOCK,
         &ELSE_IFS,
         "else",
-        "Write `else if (…) { … }` instead.",
+        NoteId::WriteInstead.with(["else if (…) { … }"]),
     );
 }
 
@@ -87,7 +94,12 @@ fn a_misspelled_else_before_an_if_is_one_error_and_the_chain_goes_on() {
         "@if (a) { <p>b</p> } § if (c) { <p>c</p> } else if (d) { <p>d</p> } else { <p>e</p> }",
         "@if (a) { <p>b</p> } else if (c) { <p>c</p> } § if (f(d)[0] > 1) { <p>d</p> }",
     ];
-    assert_read_as(&chains, &MISSPELLED, "else", "Did you mean `else`?");
+    assert_read_as(
+        &chains,
+        &MISSPELLED,
+        "else",
+        NoteId::DidYouMeanTheKeyword.with(["else"]),
+    );
 }
 
 /// The condition says that an `else if` is meant.
@@ -101,7 +113,7 @@ fn a_misspelled_else_with_a_condition_is_one_error_that_writes_else_if() {
         "@if (a) { <p>b</p> } § (c) { <p>c</p> } else if (d) { <p>d</p> } else { <p>e</p> }",
         "@if (a) { <p>b</p> } else if (d) { <p>d</p> } § (c) { <p>c</p> } else { <p>e</p> }",
     ];
-    let fix = "Write `else if (c) { … }` instead.";
+    let fix = NoteId::WriteInstead.with(["else if (c) { … }"]);
     assert_read_as(&chains, &MISSPELLED, "else if", fix);
 }
 
@@ -115,7 +127,7 @@ fn a_misspelled_elseif_with_a_condition_is_one_error_that_writes_else_if() {
     let words = [
         "elseIf", "ElseIf", "ELSEIF", "Elif", "elseifs", "esleif", "elsfi", "@elseIf",
     ];
-    let fix = "Write `else if (c) { … }` instead.";
+    let fix = NoteId::WriteInstead.with(["else if (c) { … }"]);
     assert_read_as(&chains, &words, "else if", fix);
 }
 
@@ -128,14 +140,7 @@ fn a_misspelled_else_after_the_last_else_has_nothing_to_continue() {
         let start = at(&input, &format!("{word} {{ d"), 0).start;
         assert_eq!(
             check(Entry::Content, &input).diags,
-            [diag(
-                Code::S130,
-                start..start + word.len(),
-                word,
-                "this else follows the last else of its @if, so there's nothing for it to continue",
-                "Put its block before the last `else { … }`, or remove it. To show the text \
-                 \"else\", write `@{\"else\"}`.",
-            )]
+            [diag(S130 {}, start..start + word.len(), word)]
         );
     }
 }
@@ -157,16 +162,16 @@ fn each_word_of_a_chain_is_an_error_of_its_own_and_every_branch_stays() {
         "}\n",
         "<p>@if (e) { f } elif { g }</p>\n",
     );
-    let error = |word: &str, fix: &str| no_word(at(input, word, 0).start, word, fix);
+    let error = |word: &str, fix: Arg| no_word(at(input, word, 0).start, word, fix);
     let checked = assert_parse(
         "misspelled_elses_after_an_if",
         Entry::Content,
         input,
         &[
-            error("esle", "Did you mean `else`?"),
-            error("Else", "Write `else if (c) { … }` instead."),
-            error("@elze", "Did you mean `else`?"),
-            error("elif", "Write `else if (…) { … }` instead."),
+            error("esle", NoteId::DidYouMeanTheKeyword.with(["else"])),
+            error("Else", NoteId::WriteInstead.with(["else if (c) { … }"])),
+            error("@elze", NoteId::DidYouMeanTheKeyword.with(["else"])),
+            error("elif", NoteId::WriteInstead.with(["else if (…) { … }"])),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::MARKUP_IF), 4);

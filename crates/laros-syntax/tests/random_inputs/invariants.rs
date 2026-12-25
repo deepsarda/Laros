@@ -76,7 +76,7 @@ pub(crate) fn errors_in_place(entry: &str, text: &str) -> Vec<(Code, String, Ran
             let message = printer.message(error);
             let range = error.anchor.direct_range();
             let range = range.expect("a syntax error is anchored at text").into();
-            (error.code, message, range)
+            (error.code(), message, range)
         })
         .collect()
 }
@@ -171,7 +171,7 @@ fn check_shown(found: &[Diagnostic], text: &str) -> Result<(), Failure> {
     lost.map_or(Ok(()), |error| {
         Err(Failure::new(
             "each line with a mistake shows one",
-            format!("{:?} is lost", error.code),
+            format!("{:?} is lost", error.code()),
             format!("{error:?}, of {found:?}"),
         ))
     })
@@ -250,12 +250,12 @@ fn check_anchors(error: &Diagnostic, file: &FilePath, text: &str) -> Result<(), 
     if !matches!(&error.anchor, Anchor::Syntax { file: at, .. } if at == file) {
         return Err(Failure::new(
             "ranges in bounds",
-            format!("{:?} isn't anchored at the text of its file", error.code),
+            format!("{:?} isn't anchored at the text of its file", error.code()),
             format!("{:?}", error.anchor),
         ));
     }
     let mut error = error.clone();
-    let code = error.code;
+    let code = error.code();
     for anchor in error.anchors_mut() {
         let Some(range) = anchor.direct_range() else {
             continue;

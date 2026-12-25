@@ -48,7 +48,7 @@ fn errors(text: &str) -> Vec<Code> {
     db.set_file(path.clone(), text);
     let file = db.laros_file(&path).expect("a Laros file");
     let errors = front_end_diagnostics(&db, file);
-    errors.iter().map(|error| error.code).collect()
+    errors.iter().map(|error| error.code()).collect()
 }
 
 #[test]

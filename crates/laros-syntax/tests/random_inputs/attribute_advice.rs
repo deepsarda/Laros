@@ -35,7 +35,7 @@ const NAMES: &[&str] = &[
 
 /// The attribute that `error` says to write, when it's of a refused value: `alt="…"`.
 fn advised<'a>(error: &Diagnostic, fix: &'a str) -> Option<&'a str> {
-    if error.code != Code::S120 {
+    if error.code() != Code::S120 {
         return None;
     }
     let attribute = fix
@@ -147,7 +147,7 @@ fn the_attribute_that_a_refused_values_error_says_to_write_parses_with_no_error(
 fn advice_of(attribute: &str) -> (String, Result<(), Failure>) {
     let text = format!("<x {attribute}/>");
     let (parsed, errors) = errors_of("content", &text);
-    let refused = errors.iter().find(|error| error.code == Code::S120);
+    let refused = errors.iter().find(|error| error.code() == Code::S120);
     let refused = refused.unwrap_or_else(|| panic!("no S120 in {text:?}: {errors:?}"));
     let fix = Printer::new(&parsed, &text).fix(refused);
     let checked = check_attribute_advice(refused, &fix);

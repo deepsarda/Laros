@@ -2,7 +2,10 @@
 //! over its type, "which says what to write here", and "the name in such a declaration counts as
 //! declared" (Language specification → Declarations → The order of parts).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S102, S152, S153, S156, S182},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -10,23 +13,18 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 /// The error at `word`, whose example is `like`.
 fn has_no(input: &str, word: &str, like: &str) -> Diag {
     diag(
-        Code::S156,
+        S156 {
+            word,
+            fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from(like)]),
+        },
         at(input, word, 0),
         word,
-        &format!("Laros has no `{word}`"),
-        &format!("Write a type, like {like}."),
     )
 }
 
 /// The error at `word`, before the parts of a value that's taken apart.
 fn takes_nothing_apart(input: &str, word: &str, fix: &str) -> Diag {
-    diag(
-        Code::S156,
-        at(input, word, 0),
-        word,
-        &format!("Laros has no `{word}`"),
-        fix,
-    )
+    diag(S156 { word, fix }, at(input, word, 0), word)
 }
 
 /// `const { id, title } = t` and `const [a, b] = t` are "each field or item on its own: `string id =
@@ -125,11 +123,13 @@ fn types_joined_by_a_pipe_are_one_error_that_declares_a_union() {
         ),
     ] {
         let expected = [diag(
-            Code::S153,
+            S153 {
+                found: ty,
+                why: NoteId::PipesJoinTypesInUnions,
+                fix: NoteId::DeclareItLike.with(["union Value = string | number", "Value"]),
+            },
             at(input, ty, 0),
             ty,
-            &format!("`{ty}` isn't a type: `|` joins types only where a `union` is declared"),
-            "Declare it at the file's top level, like `union Value = string | number`, and write `Value` here.",
         )];
         assert_parse(name, Entry::Body, input, &expected);
     }
@@ -158,21 +158,23 @@ fn a_type_or_null_and_a_list_with_brackets_are_one_error_that_writes_laross_type
         ),
     ] {
         let expected = [diag(
-            Code::S152,
+            S152 {
+                found: ty,
+                fix: NoteId::WriteType.with([right]),
+            },
             at(input, ty, 0),
             ty,
-            &format!("`{ty}` is how TypeScript writes this type"),
-            &format!("Write `{right}`."),
         )];
         assert_parse(name, Entry::Body, input, &expected);
     }
     let input = "component C() {\n  int[] x\n  <p>a</p>\n}\n";
     let expected = [diag(
-        Code::S152,
+        S152 {
+            found: "int[]",
+            fix: NoteId::WriteType.with(["List<number>"]),
+        },
         at(input, "int[]", 0),
         "int[]",
-        "`int[]` is how TypeScript writes this type",
-        "Write `List<number>`.",
     )];
     assert_parse("list_of_ints_in_a_component", Entry::File, input, &expected);
 }
@@ -188,11 +190,11 @@ fn an_int_before_two_names_is_one_error_that_writes_a_declaration_for_each() {
         Entry::Body,
         input,
         &[diag(
-            Code::S182,
+            S182 {
+                fix: NoteId::WriteEachDeclaration.with(["number x = 0", "number y = 0"]),
+            },
             at(input, "int x, y", 0),
             "int x, y",
-            "a declaration declares one name, and this one declares several",
-            "Write a declaration for each: `number x = 0` and `number y = 0`.",
         )],
     );
 }
@@ -206,13 +208,7 @@ fn a_mounted_value_of_the_type_void_is_one_error_over_the_void() {
         "mounted_void",
         Entry::Body,
         input,
-        &[diag(
-            Code::S102,
-            at(input, "void", 0),
-            "void",
-            "`x` can't have the type `void`: there would be nothing to put in it",
-            "Write the type of the value it holds, or remove `x`.",
-        )],
+        &[diag(S102 { name: "x" }, at(input, "void", 0), "void")],
     );
     assert_eq!(checked.count(SyntaxKind::MOUNT_DECL), 1);
 }
@@ -225,36 +221,31 @@ fn a_name_of_the_type_void_with_no_value_is_one_error_over_the_void() {
         "void_and_a_name",
         Entry::Body,
         input,
-        &[diag(
-            Code::S102,
-            at(input, "void", 0),
-            "void",
-            "`x` can't have the type `void`: there would be nothing to put in it",
-            "Write the type of the value it holds, or remove `x`.",
-        )],
+        &[diag(S102 { name: "x" }, at(input, "void", 0), "void")],
     );
     assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 1);
 }
 
 #[test]
 fn a_class_or_a_function_of_another_language_in_a_body_is_one_error_with_its_block() {
-    for (name, input, word, message, fix) in [
+    for (name, input, word, kind, like) in [
         (
             "class_that_implements_an_interface",
             "class X implements Y { a() }\ny = 2\n",
             "class",
-            "Laros has no `class`",
-            "Write a record, like record X { … } for its data, and impl X { … } for its methods.",
+            NoteId::ARecord,
+            "record X { … } for its data, and impl X { … } for its methods",
         ),
         (
             "function_word_with_a_capital",
             "Function f(int a) { b() }\ny = 2\n",
             "Function",
-            "Laros has no `Function`",
-            "Write a function, like function void f(number a) { … }.",
+            NoteId::AFunction,
+            "function void f(number a) { … }",
         ),
     ] {
-        let expected = [diag(Code::S156, at(input, word, 0), word, message, fix)];
+        let fix = NoteId::WriteOneLike.with([Arg::from(kind), Arg::from(like)]);
+        let expected = [diag(S156 { word, fix }, at(input, word, 0), word)];
         let checked = assert_parse(name, Entry::Body, input, &expected);
         assert_eq!(checked.root().children().count(), 2, "{input}");
     }

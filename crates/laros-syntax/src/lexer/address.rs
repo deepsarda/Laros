@@ -3,7 +3,7 @@
 //! would take what stands after the address with it, a `)` or a `}` too.
 
 use laros_base::is_invisible_char;
-use laros_diagnostics::{Arg, Code, Diagnostic, enough_to_show};
+use laros_diagnostics::{Diagnostic, enough_to_show, messages::S183};
 
 use crate::lexer::Src;
 
@@ -102,8 +102,11 @@ fn missing_quotes(
     in_quotes: impl FnOnce(&str) -> String,
 ) -> Diagnostic {
     let written = enough_to_show(&src.text[start..end]);
-    let args = [src.quote(start, end), Arg::Text(in_quotes(written).into())];
-    src.error(Code::S183, start, end, args)
+    let message = S183 {
+        address: src.quote(start, end),
+        right: in_quotes(written),
+    };
+    src.error(message, start, end)
 }
 
 /// The error of an address in code, whose advice is a string. A `${id}` in it is a value, as Laros writes one.

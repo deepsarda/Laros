@@ -2,7 +2,10 @@
 //! quotes a tag doesn't take, and a comment written as JavaScript writes one. The lexer gives each
 //! as one piece, whole, so the parser can give one mistake one error over all of it.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S003, S038, S041},
+};
 use laros_syntax::{Mode, SyntaxKind};
 
 use crate::{LexDiag, StreamItem, at, ldiag, lex_all_in_mode, lex_diags, tok, triv};
@@ -34,14 +37,12 @@ fn space() -> StreamItem<'static> {
 /// The `//` or `/*` at `range` of `input`, with the comment its safe fix writes.
 fn refused_comment(input: &str, text: &str, rewritten: &str) -> LexDiag {
     ldiag(
-        Code::S003,
+        S003 {
+            sign: &text[..2],
+            fix: NoteId::PutInCommentMarks,
+        },
         at(input, text, 0),
         text,
-        &format!(
-            "`{}` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
-            &text[..2]
-        ),
-        "Put the text between <!-- and -->. `laros fix` does this.",
     )
     .safe(rewritten)
 }
@@ -57,11 +58,12 @@ fn an_invisible_character_is_one_error_and_the_name_behind_it_is_read() {
         assert_eq!(items, expected, "of {input:?}");
         let code_point = u32::from(ch.chars().next().unwrap());
         let error = ldiag(
-            Code::S038,
+            S038 {
+                code: format!("{:04X}", code_point),
+                what: NoteId::InvisibleCharacter,
+            },
             0..ch.len(),
             &ch,
-            &format!("U+{code_point:04X}, an invisible character, can't stand in code"),
-            "Remove it.",
         );
         assert_eq!(lex_diags(&input, &errors), [error], "of {input:?}");
     }
@@ -269,13 +271,7 @@ fn a_slash_star_left_open_in_a_tag_ends_at_its_line() {
     // Where it was meant to end is a guess, so nothing is rewritten.
     assert_eq!(
         lex_diags(input, &errors),
-        [ldiag(
-            Code::S041,
-            at(input, "/* b", 0),
-            "/* b",
-            "`/*` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
-            "Put the text between <!-- and -->, and close it with --> where the comment ends.",
-        )]
+        [ldiag(S041 { sign: "/*" }, at(input, "/* b", 0), "/* b")]
     );
 }
 

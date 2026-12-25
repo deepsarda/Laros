@@ -3,7 +3,10 @@
 //! (Compiler → 10. The front end → The parser → Recovery): the body's members are still read, and so
 //! is the declaration below.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S022, S072},
+};
 
 use super::{missing, missing_before};
 use crate::reads_as::assert_reads_as;
@@ -13,13 +16,15 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 const BELOW: &str = "record R { string s }\n";
 
 /// The error over `words`, which stand where `item` goes.
-fn in_place_of(input: &str, item: &str, words: &str) -> Diag {
+fn in_place_of(input: &str, item: Arg, words: &str) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: item.clone(),
+            found: NoteId::Quoted.with([words]),
+            fix: NoteId::RemoveOrWriteInItsPlace.with([NoteId::Quoted.with([words]), item]),
+        },
         at(input, words, 0),
         words,
-        &format!("expected {item}, found `{words}`"),
-        &format!("Remove `{words}`, or write {item} in its place."),
     )
 }
 
@@ -27,11 +32,12 @@ fn in_place_of(input: &str, item: &str, words: &str) -> Diag {
 fn closes_nothing(input: &str, closer: &str, nth: usize) -> Diag {
     let opener = if closer == ")" { "(" } else { "{" };
     diag(
-        Code::S022,
+        S022 {
+            close: closer,
+            open: opener,
+        },
         at(input, closer, nth),
         closer,
-        &format!("this `{closer}` closes nothing: no `{opener}` is open here"),
-        &format!("Remove it, or add the `{opener}` it was meant to close."),
     )
 }
 
@@ -153,7 +159,7 @@ fn words_where_the_brace_goes_are_one_error_over_them_and_the_body_stays() {
             &input,
             &format!("{meant}{BELOW}"),
             &[words],
-            &[in_place_of(&input, "`{`", words)],
+            &[in_place_of(&input, NoteId::Quoted.with(["{"]), words)],
         );
     }
 }
@@ -164,7 +170,7 @@ fn a_record_that_extends_another_is_one_error_that_names_it() {
     let input = format!("record Q extends P {{ string a }}\n{BELOW}");
     let error = Diag {
         fix: "Write `record Q { … }`, with the fields of `P` in it.".to_owned(),
-        ..in_place_of(&input, "`{`", "extends P")
+        ..in_place_of(&input, NoteId::Quoted.with(["{"]), "extends P")
     };
     let meant = format!("record Q {{ string a }}\n{BELOW}");
     assert_reads_as(Entry::File, &input, &meant, &["extends P"], &[error]);
@@ -289,7 +295,7 @@ fn a_test_named_with_words_is_one_error_and_keeps_its_body() {
         "test_named_with_words",
         Entry::File,
         input,
-        &[missing(input, "a test name string", "adds", 0)],
+        &[missing(input, Arg::from(NoteId::ATestName), "adds", 0)],
     );
 }
 
@@ -320,12 +326,12 @@ fn tokens_with_parentheses_is_one_error_over_all_of_it() {
         Entry::File,
         &input,
         &[diag(
-            Code::S072,
+            S072 {
+                found: "tokens() { color { ink: \"#111\" } }",
+                fix: NoteId::MoveIntoWhatUsesIt,
+            },
             0..block.len(),
             block,
-            "a file's top level holds declarations and setup statements, so `tokens() { color { \
-             ink: \"#111\" } }` can't stand here",
-            "Move it into the component or function that uses it.",
         )],
     );
 }

@@ -3,7 +3,7 @@
 //! nodes, rule 1). So the block it stands before is code of the body still, whose names resolve,
 //! and a wrong one is an error of its own.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S026;
 use laros_hir::FileKind;
 
 use crate::resolve::resolve_first_item;
@@ -12,15 +12,9 @@ use crate::resolve::whole_file::{Found, not_declared, resolve_whole_file};
 /// `S026` at the `@else` at `at`.
 fn no_if_to_continue(at: &str) -> Found {
     Found {
-        code: Code::S026,
         at: String::from(at),
         text: String::from("@else"),
-        message: String::from(
-            "this @else doesn't follow an @if block, so there's nothing for it to continue",
-        ),
-        fix: String::from(
-            "Write `else` after the closing } of an @if, with no text between them. To show the text \"@else\", write `\\@else`.",
-        ),
+        ..Found::saying(S026 {})
     }
 }
 

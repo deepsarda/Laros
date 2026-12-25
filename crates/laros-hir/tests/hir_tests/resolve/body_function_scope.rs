@@ -5,10 +5,10 @@
 //! same section's worked scope tree).
 
 use laros_base::ArenaMap;
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::F006;
 use laros_hir::{Body, BodyResolution, ExprId, FileKind, Resolution, ResolveAnchor};
 
-use crate::resolve::{Full, full, local, resolve_first_item, uses};
+use crate::resolve::{Full, full, full_at, local, resolve_first_item, uses};
 use crate::{RelatedLocal, RelatedLocalKind};
 
 fn component(src: &str) -> (Body, BodyResolution) {
@@ -31,14 +31,12 @@ fn all_local(body: &Body, names: &[&str]) -> ArenaMap<ExprId, Resolution> {
 /// The error for `name` used at `at`, above its declaration in the body `C`.
 fn not_declared_yet(body: &Body, at: ExprId, name: &str) -> Full {
     let declared = local(body, name);
-    (
-        Code::F006,
+    full_at(
         ResolveAnchor::Expr(at),
-        format!(
-            "`{name}` isn't declared yet: it's declared below, at [C block local {}]",
-            declared.into_raw()
-        ),
-        String::from("Move its declaration above this line."),
+        F006 {
+            name,
+            line: format!("[C block local {}]", declared.into_raw()),
+        },
         Some(RelatedLocal {
             local: declared,
             kind: RelatedLocalKind::DeclaredBelow,

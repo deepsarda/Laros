@@ -4,9 +4,14 @@
 //! `env`. It may use the name as it's written there, or as the error says to write it: once it's
 //! renamed, that use is right.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Code, NoteId,
+    messages::{F028, F049},
+};
 
-use crate::{Expected, assert_errors, assert_reported, compare, error, uppercase_in_env};
+use crate::{
+    Expected, assert_errors, assert_reported, compare, error, error_in_full, uppercase_in_env,
+};
 
 /// A file that declares a name and another that uses it, with `§` for the name and marks around
 /// the one that declares it.
@@ -70,7 +75,7 @@ fn wrong_letter(kind: &str, wrong: &str, right: &str) -> Expected {
     } else {
         (Code::S106, "a lowercase")
     };
-    error(
+    error_in_full(
         code,
         &format!("{kind} names start with {letter} letter"),
         &format!("Rename `{wrong}` to `{right}`."),
@@ -154,11 +159,12 @@ fn another_files_use_of_a_name_that_nothing_declares_is_an_error() {
 #[test]
 fn an_import_with_the_wrong_first_letter_of_a_well_named_declaration_is_the_error() {
     let declares_no = |name: &str, near: &str| {
-        error(
-            Code::F028,
-            &format!("lib/b.lr declares no {name}"),
-            &format!("It shares Todo and total. Did you mean {near}?"),
-        )
+        error(F028::Near {
+            name,
+            file: "lib/b.lr",
+            names: NoteId::BareNames.with(["Todo", "total"]),
+            near,
+        })
     };
     assert_errors(
         &[
@@ -195,11 +201,10 @@ fn a_misnamed_type_read_through_star_is_told_the_name_to_import() {
         ],
         &[row()],
     );
-    let dotted = error(
-        Code::F049,
-        "lib.row is a type of your own, which is written without a dot",
-        "Import it: import { Row } from \"./b\".",
-    );
+    let dotted = error(F049 {
+        name: "lib.row",
+        fix: NoteId::ImportItFrom.with(["Row", "./b"]),
+    });
     assert_errors(
         &[
             b,
@@ -215,11 +220,10 @@ fn a_misnamed_type_read_through_star_is_told_the_name_to_import() {
 /// The file imports the type by its own name already, so that's the name to write.
 #[test]
 fn a_misnamed_type_read_through_star_and_imported_too_is_told_its_name_to_be() {
-    let dotted = error(
-        Code::F049,
-        "lib.row is a type of your own, which is written without a dot",
-        "Write Row: the file imports it by that name.",
-    );
+    let dotted = error(F049 {
+        name: "lib.row",
+        fix: NoteId::WriteOwnName.with(["Row"]),
+    });
     assert_errors(
         &[
             (B, "record «row» { string id }\n"),

@@ -2,29 +2,27 @@
 //! (Compiler → 10. The front end → The parser → Recovery, rule 1), and the line after it parses
 //! as if the run weren't there.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S065, S077, S096},
+};
 use laros_syntax::SyntaxKind;
 
 use super::behind_the_token_before;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn cant_start_a_statement(input: &str, run: &str) -> Diag {
-    diag(
-        Code::S077,
-        at(input, run, 0),
-        run,
-        &format!("`{run}` can't start a statement"),
-        "Remove it, or complete the statement it belongs to.",
-    )
+    diag(S077 { found: run }, at(input, run, 0), run)
 }
 
 fn value_missing_after(input: &str, found: &str, nth: usize, operator: &str) -> Diag {
     diag(
-        Code::S065,
+        S065 {
+            sign: operator,
+            what: NoteId::MissingValue,
+        },
         behind_the_token_before(input, found, nth),
         "",
-        &format!("a value is missing after `{operator}`"),
-        &format!("Write the value, or remove the `{operator}`."),
     )
 }
 
@@ -75,11 +73,14 @@ fn two_commas_with_no_argument_are_one_error() {
         Entry::Body,
         input,
         &[diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::AnArgument,
+                found: NoteId::Quoted.with([",,"]),
+                fix: NoteId::RemoveOrWriteInItsPlace
+                    .with([NoteId::Quoted.with([",,"]), Arg::from(NoteId::AnArgument)]),
+            },
             at(input, ",,", 0),
             ",,",
-            "expected an argument, found `,,`",
-            "Remove `,,`, or write an argument in its place.",
         )],
     );
     assert_eq!(checked.count(SyntaxKind::ERROR), 1);
@@ -121,13 +122,7 @@ fn the_specs_operator_run_case_is_one_error_and_the_next_line_parses() {
 /// Laros writes instead, and one error node over the function's whole text, its balanced braces
 /// included.
 fn javascript_function(input: &str, nth: usize) -> Diag {
-    diag(
-        Code::S096,
-        at(input, "function", nth),
-        "function",
-        "a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda",
-        "Write a lambda, like () => { … }, with a type before each parameter.",
-    )
+    diag(S096 {}, at(input, "function", nth), "function")
 }
 
 #[test]

@@ -6,13 +6,13 @@
 //! error, and the last one is right" (Language specification → Declarations → The body, rule 2's
 //! errors).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S028, S041},
+};
 
 use super::super::left_open;
 use crate::{Diag, Entry, assert_parse, at, diag};
-
-const CSS_ENDS: &str = "`}` where its CSS ends";
-const BLOCK_ENDS: &str = "`}` where its block ends";
 
 #[test]
 fn a_style_block_with_no_closing_brace_is_one_error_at_its_brace() {
@@ -21,7 +21,7 @@ fn a_style_block_with_no_closing_brace_is_one_error_at_its_brace() {
         "style_block_left_open_in_a_component",
         Entry::File,
         input,
-        &[left_open(input, "{", 1, CSS_ENDS)],
+        &[left_open(input, "{", 1, NoteId::CloseCss)],
     );
 }
 
@@ -44,7 +44,7 @@ fn a_style_block_left_open_leaves_the_components_around_its_own_whole() {
         "style_block_left_open_between_components",
         Entry::File,
         input,
-        &[left_open(input, "{", 4, CSS_ENDS)],
+        &[left_open(input, "{", 4, NoteId::CloseCss)],
     );
 }
 
@@ -56,7 +56,7 @@ fn a_rule_with_no_closing_brace_is_one_error_at_its_brace() {
         "css_rule_left_open",
         Entry::File,
         input,
-        &[left_open(input, "{", 2, BLOCK_ENDS)],
+        &[left_open(input, "{", 2, NoteId::CloseBlock)],
     );
 }
 
@@ -78,19 +78,13 @@ fn a_rule_left_open_in_a_media_query_is_one_error_and_the_rules_below_stay() {
         "css_rule_left_open_in_a_media_query",
         Entry::File,
         input,
-        &[left_open(input, "{", 2, BLOCK_ENDS)],
+        &[left_open(input, "{", 2, NoteId::CloseBlock)],
     );
 }
 
 fn comment_left_open(input: &str) -> Diag {
     let start = at(input, "/*", 0).start;
-    diag(
-        Code::S041,
-        start..input.len(),
-        &input[start..],
-        "`/*` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
-        "Put the text between <!-- and -->, and close it with --> where the comment ends.",
-    )
+    diag(S041 { sign: "/*" }, start..input.len(), &input[start..])
 }
 
 #[test]
@@ -114,13 +108,7 @@ fn a_comment_left_open_is_the_one_error_and_what_it_hides_is_none() {
 }
 
 fn not_last(input: &str, nth: usize) -> Diag {
-    diag(
-        Code::S028,
-        at(input, "style", nth),
-        "style",
-        "style must come last in a body, and here something stands below it",
-        "Move style { … } to the end of the body, and keep one style block per body.",
-    )
+    diag(S028 {}, at(input, "style", nth), "style")
 }
 
 #[test]

@@ -85,7 +85,8 @@ impl Body {
         if !self.diagnostics.is_empty() {
             out.push_str("diagnostics:\n");
             for d in &self.diagnostics {
-                let _ = writeln!(out, "  {} at {}: {:?}", d.code, node_label(d.node), d.args);
+                let (code, args) = (d.message.code(), d.message.args());
+                let _ = writeln!(out, "  {code} at {}: {args:?}", node_label(d.node));
             }
         }
         out

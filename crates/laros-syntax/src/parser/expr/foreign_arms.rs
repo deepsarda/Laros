@@ -13,7 +13,10 @@
 //! word tells.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S159},
+};
 
 use crate::SyntaxKind;
 use crate::lexer::Mode;
@@ -31,7 +34,7 @@ use crate::parser::expr::record_map::parse_value_or_block;
 use crate::parser::expr::steps::as_all_of;
 use crate::parser::parts::end_of_brackets;
 use crate::parser::stmt::{self, StmtList};
-use crate::parser::{Checkpoint, CompletedMarker, Marker, Parser, note, quoted, token};
+use crate::parser::{Checkpoint, CompletedMarker, Marker, Parser, quoted, token};
 
 /// The word that an arm of another language starts with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -349,23 +352,41 @@ fn report(
     let advice = write_instead(&arm);
     match wrong {
         Wrong::Word(ArmWord::Case | ArmWord::Default, word) => {
-            p.error_at(Code::S159, word, [p.quote(word), advice]);
+            p.error_at(
+                S159 {
+                    word: p.quote(word),
+                    fix: advice,
+                },
+                word,
+            );
         }
         Wrong::Word(ArmWord::Is | ArmWord::Else, word) => {
-            let args = [note(NoteId::APattern), quoted(p.quote(word)), advice];
-            p.error_at(Code::S020, word, args);
+            let message = S020 {
+                expected: NoteId::APattern,
+                found: quoted(p.quote(word)),
+                fix: advice,
+            };
+            p.error_at(message, word);
         }
         Wrong::Condition(word) => {
             let advice = Arg::Note(
                 NoteId::WriteTheIfAfterTheArrow,
                 [Arg::Text(arm.into())].into(),
             );
-            let args = [token("=>"), quoted(p.quote(word)), advice];
-            p.error_at(Code::S020, word, args);
+            let message = S020 {
+                expected: token("=>"),
+                found: quoted(p.quote(word)),
+                fix: advice,
+            };
+            p.error_at(message, word);
         }
         Wrong::Sign(found) | Wrong::Comma(found) => {
-            let args = [token("=>"), quoted(p.quote(found)), advice];
-            p.error_at(Code::S020, found, args);
+            let message = S020 {
+                expected: token("=>"),
+                found: quoted(p.quote(found)),
+                fix: advice,
+            };
+            p.error_at(message, found);
         }
     }
 }

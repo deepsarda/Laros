@@ -6,7 +6,7 @@
 //! hold the branch, and a block on a line below starts another statement.
 
 use laros_base::TextRange;
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S020;
 
 use crate::SyntaxKind;
 use crate::parser::markup::{else_with_if, parens_before_block};
@@ -42,6 +42,13 @@ impl WithoutIf {
     pub(crate) fn report(self, p: &mut Parser<'_>) {
         let open = quoted(p.quote(self.open));
         let fix = else_with_if(p, self.condition);
-        p.error_at(Code::S020, self.open, [token("if"), open, fix]);
+        p.error_at(
+            S020 {
+                expected: token("if"),
+                found: open,
+                fix,
+            },
+            self.open,
+        );
     }
 }

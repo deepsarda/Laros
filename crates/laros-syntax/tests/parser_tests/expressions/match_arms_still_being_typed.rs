@@ -3,7 +3,10 @@
 //! `=>` that ends the next arm's pattern (Compiler → 10. The front end → The parser → Recovery,
 //! rule 1).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S021, S022, S061, S065, S071, S081, S088, S146, S147, S148, S180},
+};
 use laros_syntax::SyntaxKind;
 
 use super::missing;
@@ -13,21 +16,23 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 fn no_value_after_the_arrow(input: &str) -> Diag {
     let end = at(input, "=>", 0).end;
     diag(
-        Code::S065,
+        S065 {
+            sign: "=>",
+            what: NoteId::MissingValue,
+        },
         end..end,
         "",
-        "a value is missing after `=>`",
-        "Write the value, or remove the `=>`.",
     )
 }
 
-fn never_closed(input: &str, opener: &str, nth: usize, fix: &str) -> Diag {
+fn never_closed(input: &str, opener: &str, nth: usize, fix: impl Into<Arg>) -> Diag {
     diag(
-        Code::S021,
+        S021 {
+            open: opener,
+            close: fix,
+        },
         at(input, opener, nth),
         opener,
-        &format!("this `{opener}` is never closed"),
-        fix,
     )
 }
 
@@ -54,13 +59,7 @@ fn an_arm_with_no_value_above_another_arm_is_one_error_at_its_arrow() {
 fn an_arms_if_with_no_value_above_another_arm_is_one_error_and_the_next_arm_stays() {
     let input = "x = match (s) {\n  1 => if (a)\n  _ => 2\n}\ny = 2\n";
     let condition = at(input, "(a)", 0).end;
-    let expected = [diag(
-        Code::S088,
-        condition..condition,
-        "",
-        "a value is missing: an `if` gives a value, and there's none after its condition",
-        "Write the value, like `if (ok) 1 else 0`.",
-    )];
+    let expected = [diag(S088 {}, condition..condition, "")];
     assert_arms("arms_if_with_no_value", Entry::Body, input, 2, &expected);
 }
 
@@ -68,8 +67,8 @@ fn an_arms_if_with_no_value_above_another_arm_is_one_error_and_the_next_arm_stay
 fn a_map_still_open_in_an_arms_if_is_an_error_at_it_and_at_the_match() {
     let input = "x = match (s) {\n  1 => if (b) { \"a\": 1\n";
     let expected = [
-        never_closed(input, "{", 0, "Close it with `}`."),
-        never_closed(input, "{", 1, "Close it with `}`."),
+        never_closed(input, "{", 0, NoteId::Quoted.with(["}"])),
+        never_closed(input, "{", 1, NoteId::Quoted.with(["}"])),
     ];
     assert_arms("arms_if_with_an_open_map", Entry::Body, input, 1, &expected);
 }
@@ -79,11 +78,12 @@ fn a_map_still_open_in_an_arms_if_is_an_error_at_it_and_at_the_match() {
 fn a_comma_and_an_arm_with_no_arrow_are_one_error_over_what_is_left() {
     let input = "x = match (s) {\n  1 => \"a\", 2 \"b\"\n}\ny = 2\n";
     let expected = [diag(
-        Code::S147,
+        S147 {
+            found: ", 2 \"b\"",
+            fix: NoteId::RemoveItOrPutAllInBraces,
+        },
         at(input, ", 2 \"b\"", 0),
         ", 2 \"b\"",
-        "an arm without braces holds one thing, and `, 2 \"b\"` is left over",
-        "Remove it, or put all the arm holds in braces, each statement on a line of its own.",
     )];
     let name = "comma_and_an_arm_with_no_arrow";
     assert_arms(name, Entry::Body, input, 1, &expected);
@@ -94,13 +94,7 @@ fn a_comma_and_an_arm_with_no_arrow_are_one_error_over_what_is_left() {
 #[test]
 fn a_brace_too_many_after_an_arm_is_one_error_and_the_next_arm_stays() {
     let input = "match (s) {\n  A => a() }\n  _ => { b() }\n}\ny = 2\n";
-    let expected = [diag(
-        Code::S148,
-        at(input, "}", 0),
-        "}",
-        "this `}` is one too many",
-        "Remove it.",
-    )];
+    let expected = [diag(S148 { close: "}" }, at(input, "}", 0), "}")];
     assert_arms(
         "brace_too_many_after_an_arm",
         Entry::Body,
@@ -111,13 +105,7 @@ fn a_brace_too_many_after_an_arm_is_one_error_and_the_next_arm_stays() {
 
     // The `{` it was meant to close is what's missing, after the `=>`.
     let input = "x = match (s) {\n  \"a\" =>\n    c()\n  }\n  \"d\" => 2\n}\ny = 2\n";
-    let expected = [diag(
-        Code::S148,
-        at(input, "}", 0),
-        "}",
-        "this `}` is one too many",
-        "Remove it.",
-    )];
+    let expected = [diag(S148 { close: "}" }, at(input, "}", 0), "}")];
     assert_arms("arm_without_its_brace", Entry::Body, input, 2, &expected);
 }
 
@@ -130,11 +118,11 @@ fn a_statement_as_an_arms_value_in_markup_is_one_error_over_it() {
         "}\n",
     );
     let expected = [diag(
-        Code::S146,
+        S146 {
+            statement: "while (a) { b() }",
+        },
         at(input, "while (a) { b() }", 0),
         "while (a) { b() }",
-        "`while (a) { b() }` is a statement, which an arm holds only in braces",
-        "Put it in braces, like: => { while (a) { b() } }",
     )];
     let name = "statement_as_an_arms_value_in_markup";
     assert_arms(name, Entry::File, input, 2, &expected);
@@ -149,11 +137,12 @@ fn a_return_as_an_arms_value_in_markup_is_the_error_of_one_in_a_body() {
         "}\n",
     );
     let expected = [diag(
-        Code::S180,
+        S180 {
+            whose: NoteId::AComponent,
+            fix: NoteId::RemoveIt.with(["return"]),
+        },
         at(input, "return", 0),
         "return",
-        "a component's body has no `return`: its markup stands in it",
-        "Remove `return`.",
     )];
     let name = "return_as_an_arms_value_in_markup";
     assert_arms(name, Entry::File, input, 2, &expected);
@@ -167,18 +156,19 @@ fn a_paren_too_many_before_a_comma_between_arms_is_an_error_at_each() {
     let comma = at(input, ",", 0);
     let expected = [
         diag(
-            Code::S022,
+            S022 {
+                close: ")",
+                open: "(",
+            },
             paren..paren + 1,
             ")",
-            "this `)` closes nothing: no `(` is open here",
-            "Remove it, or add the `(` it was meant to close.",
         ),
         diag(
-            Code::S071,
+            S071 {
+                fix: NoteId::EndTheArmWithoutComma,
+            },
             comma,
             ",",
-            "a comma can't stand between `match` arms: arms are items on lines",
-            "Remove the `,` and put the next arm on a line of its own, or write `;` in its place.",
         ),
     ];
     let name = "paren_too_many_before_a_comma_between_arms";
@@ -188,13 +178,7 @@ fn a_paren_too_many_before_a_comma_between_arms_is_an_error_at_each() {
 #[test]
 fn a_tag_that_lost_its_opening_bracket_in_an_arm_is_one_error() {
     let input = "x = match (s) {\n  1 => p>a</p>\n  _ => 1\n}\ny = 2\n";
-    let expected = [diag(
-        Code::S061,
-        at(input, "</p>", 0),
-        "</p>",
-        "</p> closes nothing: no <p> is open here",
-        "Remove it, or add the <p> it was meant to close.",
-    )];
+    let expected = [diag(S061 { name: "p" }, at(input, "</p>", 0), "</p>")];
     let name = "arms_tag_without_its_opening_bracket";
     assert_arms(name, Entry::Body, input, 2, &expected);
 
@@ -208,7 +192,6 @@ fn a_tag_that_lost_its_opening_bracket_in_an_arm_is_one_error() {
 /// The fields end at the `=>`, or at their line where there's none.
 #[test]
 fn a_cases_fields_left_open_end_with_their_pattern_and_the_next_arm_stays() {
-    let fix = "Close it with `)` after the case's fields.";
     for (name, input) in [
         (
             "cases_fields_open_before_the_arrow",
@@ -219,13 +202,7 @@ fn a_cases_fields_left_open_end_with_their_pattern_and_the_next_arm_stays() {
             "x = match (s) {\n  Circle( => 1\n  _ => 2\n}\ny = 2\n",
         ),
     ] {
-        let expected = [diag(
-            Code::S081,
-            at(input, "(", 1),
-            "(",
-            "this `(` is never closed, so the case's fields end at the `=>`",
-            fix,
-        )];
+        let expected = [diag(S081 {}, at(input, "(", 1), "(")];
         assert_arms(name, Entry::Body, input, 2, &expected);
     }
     for (name, input) in [
@@ -238,7 +215,7 @@ fn a_cases_fields_left_open_end_with_their_pattern_and_the_next_arm_stays() {
             "x = match (s) {\n  Circle(r\n  _ => 2\n}\ny = 2\n",
         ),
     ] {
-        let expected = [never_closed(input, "(", 1, fix)];
+        let expected = [never_closed(input, "(", 1, NoteId::CloseCaseFields)];
         assert_arms(name, Entry::Body, input, 2, &expected);
     }
 }
@@ -248,11 +225,13 @@ fn a_cases_fields_left_open_end_with_their_pattern_and_the_next_arm_stays() {
 fn a_string_pattern_that_lost_its_opening_quote_is_one_error_and_the_next_arm_stays() {
     let input = "x = match (s) {\n  a\" => 1\n  _ => 2\n}\ny = 2\n";
     let expected = [diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::APattern,
+            found: NoteId::Quoted.with(["a"]),
+            fix: NoteId::AddHere.with([NoteId::APattern]),
+        },
         at(input, "a\"", 0).start..at(input, "a\"", 0).start + 1,
         "a",
-        "expected a pattern, found `a`",
-        "Add a pattern here.",
     )];
     let name = "string_pattern_without_its_opening_quote";
     assert_arms(name, Entry::Body, input, 1, &expected);
@@ -268,11 +247,9 @@ fn a_statement_on_the_line_below_an_arms_arrow_is_one_error_over_it() {
     ] {
         let input = format!("match (s) {{\n  A =>\n    {statement}\n  _ => c()\n}}\ny = 2\n");
         let expected = [diag(
-            Code::S146,
+            S146 { statement },
             at(&input, statement, 0),
             statement,
-            &format!("`{statement}` is a statement, which an arm holds only in braces"),
-            &format!("Put it in braces, like: => {{ {statement} }}"),
         )];
         assert_arms(name, Entry::Body, &input, 2, &expected);
     }

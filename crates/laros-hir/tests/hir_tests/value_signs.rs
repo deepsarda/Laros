@@ -18,7 +18,7 @@ fn errors_in(input: &str) -> Vec<(Code, usize)> {
     parse_file(&fp(PATH), input)
         .errors()
         .iter()
-        .map(|error| (error.code, syntax_range(error).start().into()))
+        .map(|error| (error.code(), syntax_range(error).start().into()))
         .collect()
 }
 

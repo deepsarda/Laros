@@ -2,7 +2,10 @@
 //! parser → Recovery, rule 2): what
 //! breaks inside it is one error there, and the string around it still closes.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S021, S022, S065},
+};
 
 use super::behind_the_token_before;
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -10,21 +13,24 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 /// The hole's one error, at the `end` of its value: `found` stands where its `}` should be.
 fn expected_close(end: usize, found: &str) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with(["}"]),
+            found: NoteId::Quoted.with([found]),
+            fix: NoteId::AddHere.with([NoteId::Quoted.with(["}"])]),
+        },
         end..end,
         "",
-        &format!("expected `}}`, found `{found}`"),
-        "Add `}` here.",
     )
 }
 
 fn closes_nothing(input: &str) -> Diag {
     diag(
-        Code::S022,
+        S022 {
+            close: ")",
+            open: "(",
+        },
         at(input, ")", 0),
         ")",
-        "this `)` closes nothing: no `(` is open here",
-        "Remove it, or add the `(` it was meant to close.",
     )
 }
 
@@ -104,11 +110,12 @@ fn a_hole_left_open_before_its_strings_quote_is_one_error() {
         Entry::Body,
         input,
         &[diag(
-            Code::S021,
+            S021 {
+                open: "@{",
+                close: NoteId::CloseHole,
+            },
             at(input, "@{", 0),
             "@{",
-            "this `@{` is never closed",
-            "Close it with `}` where its code ends.",
         )],
     );
 }
@@ -121,11 +128,12 @@ fn an_empty_hole_inside_a_call_is_a_missing_value() {
         Entry::Body,
         input,
         &[diag(
-            Code::S065,
+            S065 {
+                sign: "@{",
+                what: NoteId::MissingValue,
+            },
             behind_the_token_before(input, ")", 0),
             "",
-            "a value is missing after `@{`",
-            "Write the value, or remove the `@{`.",
         )],
     );
 }

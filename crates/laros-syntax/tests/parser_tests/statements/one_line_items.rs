@@ -4,19 +4,21 @@
 //! is one error over it, once per line; a comma is never a separator of `match`
 //! arms; and a line that ends inside a type's `<` or before a declaration's name is one error.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S021, S065, S067, S071, S074},
+};
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn another(input: &str, item: &str, what: &str) -> Diag {
     diag(
-        Code::S067,
+        S067 {
+            word: item,
+            what: format!("another {what}"),
+        },
         at(input, item, 0),
         item,
-        &format!(
-            "`{item}` starts another {what} on this line, and nothing ends the one before it: a line break or a `;` does"
-        ),
-        &format!("Put `{item}` on a line of its own, or write `;` before it."),
     )
 }
 
@@ -83,11 +85,14 @@ fn a_semicolon_between_two_items_on_a_line_ends_the_first() {
 fn an_item_beside_a_broken_one_on_its_line_adds_no_second_error() {
     let missing_arg = |input: &str| {
         diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::AnArgument,
+                found: NoteId::Quoted.with([","]),
+                fix: NoteId::RemoveOrWriteInItsPlace
+                    .with([NoteId::Quoted.with([","]), Arg::from(NoteId::AnArgument)]),
+            },
             at(input, ",", 0),
             ",",
-            "expected an argument, found `,`",
-            "Remove `,`, or write an argument in its place.",
         )
     };
     for (name, input, expected) in [
@@ -105,11 +110,12 @@ fn an_item_beside_a_broken_one_on_its_line_adds_no_second_error() {
             "item_missing_a_value_then_clean_item",
             "f(1 +) g()\n",
             diag(
-                Code::S065,
+                S065 {
+                    sign: "+",
+                    what: NoteId::MissingValue,
+                },
                 5..5,
                 "",
-                "a value is missing after `+`",
-                "Write the value, or remove the `+`.",
             ),
         ),
     ] {
@@ -119,11 +125,11 @@ fn an_item_beside_a_broken_one_on_its_line_adds_no_second_error() {
 
 fn comma_between_arms(input: &str, safe: &str) -> Diag {
     diag(
-        Code::S071,
+        S071 {
+            fix: NoteId::EndTheArmWithoutComma,
+        },
         at(input, ",", 0),
         ",",
-        "a comma can't stand between `match` arms: arms are items on lines",
-        "Remove the `,` and put the next arm on a line of its own, or write `;` in its place.",
     )
     .safe(safe)
 }
@@ -160,11 +166,12 @@ fn type_arguments_left_open_at_a_line_end_are_one_error_at_the_angle() {
         Entry::Body,
         input,
         &[diag(
-            Code::S021,
+            S021 {
+                open: "<",
+                close: NoteId::CloseTypeArgumentsOnItsLine.with(["List<Task"]),
+            },
             at(input, "<", 0),
             "<",
-            "this `<` is never closed",
-            "Close it with `>` on its line: List<Task>.",
         )],
     );
 }
@@ -178,11 +185,12 @@ fn type_arguments_left_open_at_a_files_top_level_are_the_same_one_error() {
         Entry::File,
         input,
         &[diag(
-            Code::S021,
+            S021 {
+                open: "<",
+                close: NoteId::CloseTypeArgumentsOnItsLine.with(["List<Task"]),
+            },
             at(input, "<", 0),
             "<",
-            "this `<` is never closed",
-            "Close it with `>` on its line: List<Task>.",
         )],
     );
 }
@@ -195,11 +203,9 @@ fn a_declaration_whose_line_ends_before_its_name_declares_nothing() {
         Entry::Body,
         input,
         &[diag(
-            Code::S074,
+            S074 { word: "number" },
             at(input, "number", 0),
             "number",
-            "`number` declares nothing: its line ends before the name",
-            "Write the name on the same line, like `number total = 0`.",
         )],
     );
 }

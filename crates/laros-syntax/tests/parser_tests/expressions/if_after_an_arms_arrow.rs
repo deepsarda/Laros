@@ -4,7 +4,7 @@
 //! branch needs its braces. The choice never depends on how long the condition is" (Compiler →
 //! The front end → The parser → Where the grammar alone can't choose).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S094};
 use laros_syntax::SyntaxKind;
 
 use super::missing;
@@ -139,11 +139,11 @@ fn an_if_with_a_branch_that_is_no_block_and_no_else_is_one_error() {
         Entry::Body,
         &input,
         &[diag(
-            Code::S094,
+            S094 {
+                fix: NoteId::LikeAnEmptyElse,
+            },
             at(&input, "if", 0),
             "if",
-            "this `if` is a value, so it needs an `else`",
-            "Add the `else`, like: else \"\".",
         )],
     );
     assert_eq!(statements_values_blocks(&checked), (1, 0, 0));

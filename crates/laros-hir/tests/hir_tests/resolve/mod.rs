@@ -44,7 +44,10 @@ mod worked_scope_examples;
 use std::collections::BTreeMap;
 
 use laros_base::{ArenaMap, Idx, Name};
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Code, Message, NoteId,
+    messages::{F005, F007, F034},
+};
 use laros_hir::{
     Body, BodyKind, BodyOwner, BodyResolution, Expr, ExprId, FileKind, ItemKind, LocalId, Path,
     Resolution, ResolveAnchor, TypeRef, compute_body_kinds, lower_body, lower_item_tree,
@@ -52,7 +55,9 @@ use laros_hir::{
 };
 use laros_syntax::parse_file;
 
-use crate::{RelatedLocal, body_anchor, fp, related_local, render_diag_fix, render_diag_message};
+use crate::{
+    RelatedLocal, body_anchor, fp, related_local, render_diag_fix, render_diag_message, said,
+};
 
 pub(crate) fn resolve_first_item(
     path_str: &str,
@@ -106,16 +111,26 @@ pub(crate) fn resolve_first_signature(
 /// prints.
 pub(crate) type Full = (Code, ResolveAnchor, String, String, Option<RelatedLocal>);
 
+/// An expected error that says `message`, as [`Full`].
+pub(crate) fn full_at(
+    at: ResolveAnchor,
+    message: impl Into<Message>,
+    related: Option<RelatedLocal>,
+) -> Full {
+    let (code, text, help) = said(message);
+    (code, at, text, help, related)
+}
+
 /// Every diagnostic of `res`, in order, as [`Full`].
 pub(crate) fn full(res: &BodyResolution) -> Vec<Full> {
     res.diagnostics
         .iter()
         .map(|d| {
             (
-                d.code,
+                d.code(),
                 body_anchor(d),
-                render_diag_message(d.code, &d.args),
-                render_diag_fix(d.code, &d.args),
+                render_diag_message(&d.message),
+                render_diag_fix(&d.message),
                 related_local(d),
             )
         })
@@ -327,19 +342,18 @@ fn signature_body_resolves_record_fields_and_decl_vs_field_attribute_scopes() {
     assert_eq!(
         full(&bad_sig_res),
         vec![
-            (
-                Code::F034,
+            full_at(
                 ResolveAnchor::TypeRef(Idx::from_raw(0)),
-                String::from("no type named Bogus is declared or imported"),
-                String::from("Check the spelling, or import it: import { Bogus } from \"…\"."),
-                None,
+                F034::Unknown { name: "Bogus" },
+                None
             ),
-            (
-                Code::F005,
+            full_at(
                 ResolveAnchor::Local(Idx::from_raw(2)),
-                String::from("`dup` is already declared: it's a field of Bad"),
-                String::from("Give this one another name."),
-                None,
+                F005 {
+                    name: "dup",
+                    first: NoteId::FieldOf.with(["Bad"])
+                },
+                None
             ),
         ],
         "got: {}",
@@ -358,14 +372,10 @@ fn signature_body_resolves_record_fields_and_decl_vs_field_attribute_scopes() {
         resolve_signature_body(&checked_item.key, FileKind::Database, &checked_sig, &scope);
     assert_eq!(
         full(&checked_res),
-        vec![(
-            Code::F007,
+        vec![full_at(
             ResolveAnchor::Expr(Idx::from_raw(0)),
-            String::from("`a` isn't declared"),
-            // "An unknown `x` never suggests `y`" (Compiler → 12. Diagnostics → A nearest name,
-            // rule 2), so the reserved `t`, one edit away, isn't offered.
-            String::from("Check the spelling, or declare or import it."),
-            None,
+            F007::Unknown { name: "a" },
+            None
         )],
         "got: {}",
         checked_res.dump()

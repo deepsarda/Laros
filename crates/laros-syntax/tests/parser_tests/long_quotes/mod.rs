@@ -20,10 +20,12 @@ use std::collections::BTreeSet;
 use std::ops::Range;
 use std::sync::LazyLock;
 
-use laros_diagnostics::{Arg, Code, MessageLine};
+use laros_diagnostics::{Arg, Code, Message, MessageLine, NoSource};
 use laros_syntax::Parse;
 
-use super::{Diag, Entry, check, diag};
+use super::{Diag, Entry, check};
+
+use crate::diag_in_full;
 
 /// The most characters of the file's code a quote shows.
 const MOST: usize = 100;
@@ -72,33 +74,23 @@ const QUOTES_A_WORD: &[Code] = &[
 ///
 /// The words in capitals that [`written_out`] knows stand for long names, types, calls and
 /// numbers. In `text`, `«…»` is the code quoted, `‹…›` a second piece quoted, and `⟦…⟧` where the
-/// error is, when that isn't all of `«…»`. In what's expected, `QUOTE` and `OTHER` are those two
-/// pieces as that line shows them, up to [`MOST`] characters in the message and [`MOST_WRITTEN`] in
+/// error is, when that isn't all of `«…»`. In the words of what's expected, `QUOTE` and `OTHER` are those
+/// two pieces as that line shows them, up to [`MOST`] characters in the message and [`MOST_WRITTEN`] in
 /// the fix, and a word in capitals is the whole of what it stands for.
 struct Row {
-    code: Code,
+    message: Message,
     entry: Entry,
     text: &'static str,
-    message: &'static str,
-    fix: &'static str,
     safe: Option<&'static str>,
     /// Whether it's an error however long its code is.
     at_any_length: bool,
 }
 
-const fn row(
-    code: Code,
-    entry: Entry,
-    text: &'static str,
-    message: &'static str,
-    fix: &'static str,
-) -> Row {
+fn row(message: impl Into<Message>, entry: Entry, text: &'static str) -> Row {
     Row {
-        code,
+        message: message.into(),
         entry,
         text,
-        message,
-        fix,
         safe: None,
         at_any_length: true,
     }
@@ -106,13 +98,13 @@ const fn row(
 
 impl Row {
     /// The same row, with the safe replacement `laros fix` writes over the error's place.
-    const fn safe(mut self, replacement: &'static str) -> Self {
+    fn safe(mut self, replacement: &'static str) -> Self {
         self.safe = Some(replacement);
         self
     }
 
     /// The same row, whose code is only looked at up to some length, and is a page's text beyond.
-    const fn while_its_short(mut self) -> Self {
+    fn while_its_short(mut self) -> Self {
         self.at_any_length = false;
         self
     }
@@ -131,12 +123,12 @@ impl Row {
         };
         let expected = Diag {
             safe: self.safe.map(written_out),
-            ..diag(
-                self.code,
+            ..diag_in_full(
+                self.message.code(),
                 place.clone(),
                 &input[place],
-                &expected(self.message, MOST),
-                &expected(self.fix, MOST_WRITTEN),
+                &expected(&self.message.text(&NoSource), MOST),
+                &expected(&self.message.help(&NoSource), MOST_WRITTEN),
             )
         };
         let found = check(self.entry, &input).diags;
@@ -200,13 +192,13 @@ fn shown(code: &str, most: usize) -> String {
 }
 
 /// The whole table.
-fn rows() -> impl Iterator<Item = &'static Row> {
+fn rows() -> impl Iterator<Item = Row> {
     [
-        declarations::ROWS,
-        expressions::ROWS,
-        literals::ROWS,
-        markup::ROWS,
-        types::ROWS,
+        declarations::rows(),
+        expressions::rows(),
+        literals::rows(),
+        markup::rows(),
+        types::rows(),
     ]
     .into_iter()
     .flatten()
@@ -214,7 +206,7 @@ fn rows() -> impl Iterator<Item = &'static Row> {
 
 /// The codes with a row.
 static IN_THE_TABLE: LazyLock<BTreeSet<Code>> =
-    LazyLock::new(|| rows().map(|row| row.code).collect());
+    LazyLock::new(|| rows().map(|row| row.message.code()).collect());
 
 /// Asserts that an error of `code` which quotes the source has a row in the table, or quotes
 /// only a word.
@@ -241,7 +233,6 @@ pub(crate) fn assert_has_a_row(code: Code, args: &[Arg], parse: &Parse) {
             | Arg::Duration(_)
             | Arg::Text(_)
             | Arg::At(_)
-            | Arg::Word(..)
             | Arg::Line(_) => {}
         }
     }

@@ -2,7 +2,7 @@
 //! (Language specification → Lexical structure → Operators and punctuation). It's the token of a `.`,
 //! and two colons anywhere else are two.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S149};
 use laros_syntax::{Mode, SyntaxKind};
 
 use crate::{at, ldiag, lex_all_in_mode, lex_diags, tok, triv};
@@ -30,11 +30,12 @@ fn two_colons_between_names_are_one_dot() {
     );
     let error = |nth: usize, laros: &str| {
         ldiag(
-            Code::S149,
+            S149 {
+                word: "::",
+                fix: NoteId::WriteInstead.with([laros]),
+            },
             at(input, "::", nth),
             "::",
-            "Laros has no `::`",
-            &format!("Write `{laros}` instead."),
         )
         .safe(".")
     };
@@ -66,19 +67,21 @@ fn a_namespace_before_a_built_in_type_is_no_token() {
         lex_diags(input, &errors),
         vec![
             ldiag(
-                Code::S149,
+                S149 {
+                    word: "std::",
+                    fix: NoteId::WriteInstead.with(["string"])
+                },
                 at(input, "std::", 0),
-                "std::",
-                "Laros has no `std::`",
-                "Write `string` instead.",
+                "std::"
             )
             .safe(""),
             ldiag(
-                Code::S149,
+                S149 {
+                    word: "::",
+                    fix: NoteId::WriteInstead.with(["std.strings"])
+                },
                 at(input, "::", 1),
-                "::",
-                "Laros has no `::`",
-                "Write `std.strings` instead.",
+                "::"
             )
             .safe("."),
         ]

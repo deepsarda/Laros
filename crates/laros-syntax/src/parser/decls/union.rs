@@ -1,7 +1,7 @@
 //! `union Shape = Circle(number r) | Square`, and a union with no `=`, whose members may stand as an
 //! `enum`'s do (Language specification → Types → Unions).
 
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, NoteId, messages::S020};
 
 use crate::SyntaxKind;
 use crate::parser::decls::at_type_start;
@@ -91,7 +91,14 @@ fn parse_members(p: &mut Parser<'_>, name: Option<&str>) {
             Arg::Note(NoteId::WriteUnionsNullable, [nullable].into())
         };
         let found = quoted(p.quote(value));
-        p.error_at(Code::S020, value, [note(NoteId::AUnionMember), found, fix]);
+        p.error_at(
+            S020 {
+                expected: NoteId::AUnionMember,
+                found,
+                fix,
+            },
+            value,
+        );
     }
 }
 
@@ -105,9 +112,12 @@ fn refuse_nullable(p: &mut Parser<'_>, member: Member, name: Option<&str>) {
     let fix = Arg::Note(NoteId::WriteUnionNullableInstead, [unions].into());
     let found = quoted(p.quote(nullable));
     p.error_at(
-        Code::S020,
+        S020 {
+            expected: NoteId::AUnionMember,
+            found,
+            fix,
+        },
         nullable,
-        [note(NoteId::AUnionMember), found, fix],
     );
 }
 
@@ -289,7 +299,14 @@ fn parse_list_without_eq(p: &mut Parser<'_>, list: List, name: Option<&str>) {
     // With no name, that's the one error.
     if name.is_some() {
         let found = quoted(p.quote(first));
-        p.error_at(Code::S020, first, [token("="), found, fix]);
+        p.error_at(
+            S020 {
+                expected: token("="),
+                found,
+                fix,
+            },
+            first,
+        );
     }
 }
 

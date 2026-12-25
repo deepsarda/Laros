@@ -2,16 +2,15 @@
 //! "never empty. The same holds for a name written as a string" (Language specification → Modules
 //! → Imports, rules 2 and 6), so it's an error at the quotes, whatever the file it names shares.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{F002, F033, F050, F051, S006},
+};
 
 use crate::{Expected, assert_errors, error, unknown};
 
 fn empty() -> Expected {
-    error(
-        Code::F051,
-        "this imported name is empty",
-        "Write the export's name between the quotes.",
-    )
+    error(F051 {})
 }
 
 /// A name that can't be found is the same mistake, so a file that declares none has no error of
@@ -67,17 +66,14 @@ fn an_empty_name_and_a_wrong_path_are_two_errors() {
         ],
         &[
             empty(),
-            error(
-                Code::F002,
-                "./nope names no file: there's no app/nope.lr",
-                "Check the path.",
-            ),
+            error(F002::Unknown {
+                found: "./nope",
+                file: "app/nope.lr",
+            }),
             empty(),
-            error(
-                Code::F050,
-                "this import's path is empty",
-                "Write the path of a file, as in \"./card\", or a package's name, as in \"chart.js\".",
-            ),
+            error(F050 {
+                fix: NoteId::WriteImportPath,
+            }),
         ],
     );
 }
@@ -90,11 +86,11 @@ fn an_empty_name_in_single_quotes_is_the_quotes_error_and_its_own() {
         &[("app/a.lr", "import { ««''»» as x } from \"pkg\"\n")],
         &[
             empty(),
-            error(
-                Code::S006,
-                "strings use double quotes, and '' uses single ones",
-                "Write \"\". laros fix writes it.",
-            )
+            error(S006 {
+                found: "''",
+                words: NoteId::SingleQuotes,
+                right: "\"\"",
+            })
             .rewritten_as("\"\""),
         ],
     );
@@ -112,10 +108,6 @@ fn an_empty_name_in_an_assets_list_is_the_lists_error() {
                 "import { \"\" as x } from «\"./hero.png\"»\nfunction void f() { x() }\n",
             ),
         ],
-        &[error(
-            Code::F033,
-            "./hero.png is an asset, which is imported with one name",
-            "Import it with one name of your choosing, like import hero from \"./hero.png\".",
-        )],
+        &[error(F033 { path: "./hero.png" })],
     );
 }

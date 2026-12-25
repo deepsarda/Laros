@@ -4,16 +4,17 @@
 use super::{HOLES, over_lines, wrong_in};
 use crate::around::assert_none;
 use crate::{Entry, check};
+use laros_diagnostics::NoteId;
 
-const ESCAPES: &str = " Check its escapes: there, only \\\\, \\\", \\@, \\{, \\}, \\n, \\r, \\t, \\0 and \\u{…} are escapes.";
-const TRIPLE_QUOTES: &str = " Write a `\"\"\"` in the text as `\\\"\"\"`.";
+const ESCAPES: NoteId = NoteId::AndItsEscapes;
+const TRIPLE_QUOTES: NoteId = NoteId::AndItsTripleQuotes;
 
 const PLACE: (Entry, &str) = (Entry::File, "string a = §\nstring b = \"x\"\n");
 
 /// Asserts that a string over several lines with each of `pieces` in it, on its first line, between
 /// two others and on its last, has the advice that goes on with `also`.
 #[track_caller]
-fn assert_adds(also: &str, pieces: &[&str]) {
+fn assert_adds(also: &[NoteId], pieces: &[&str]) {
     let (mut wrong, mut all) = (Vec::new(), 0);
     for piece in pieces {
         for string in [
@@ -32,7 +33,7 @@ fn assert_adds(also: &str, pieces: &[&str]) {
 #[test]
 fn a_string_that_reads_the_same_between_triple_quotes_needs_no_more_advice() {
     assert_adds(
-        "",
+        &[],
         &[
             // A `$` with no `{` right after it is text.
             "$5 $ {a} $",
@@ -49,7 +50,7 @@ fn a_string_that_reads_the_same_between_triple_quotes_needs_no_more_advice() {
 #[test]
 fn code_in_a_hole_is_named() {
     assert_adds(
-        HOLES,
+        &[HOLES],
         &[
             "${id}",
             "${user.name}${count + 1} ${f(a, b)} ${items[0]}",
@@ -79,7 +80,7 @@ fn a_hole_left_open_above_the_last_line_is_named() {
         "`one ${id\r\n  two`",
     ] {
         all += 1;
-        wrong.extend(wrong_in(PLACE, string, HOLES));
+        wrong.extend(wrong_in(PLACE, string, &[HOLES]));
     }
     assert_none(&wrong, all);
 }
@@ -87,7 +88,7 @@ fn a_hole_left_open_above_the_last_line_is_named() {
 #[test]
 fn an_escape_that_laros_doesnt_have_is_named() {
     assert_adds(
-        ESCAPES,
+        &[ESCAPES],
         &[
             "\\x41",
             "\\u0041",
@@ -112,7 +113,7 @@ fn an_escape_that_laros_doesnt_have_is_named() {
 
 #[test]
 fn three_quotes_in_the_text_are_named() {
-    assert_adds(TRIPLE_QUOTES, &["\"\"\"", "a\"\"\"\"b", "\"\"\"a\"\"\""]);
+    assert_adds(&[TRIPLE_QUOTES], &["\"\"\"", "a\"\"\"\"b", "\"\"\"a\"\"\""]);
 }
 
 /// Each sentence stands by itself or beside the others, always in this order.
@@ -125,12 +126,8 @@ fn what_else_to_change_is_said_once_each_and_in_one_order() {
     ];
     let mut wrong = Vec::new();
     for chosen in 0..1 << causes.len() {
-        let is_chosen = |nth: usize| chosen & (1 << nth) != 0;
-        let of = |part: fn(&(&'static str, &'static str)) -> &'static str| -> Vec<&str> {
-            let nths = (0..causes.len()).filter(|&nth| is_chosen(nth));
-            nths.map(|nth| part(&causes[nth])).collect()
-        };
-        let (mut pieces, also) = (of(|cause| cause.0), of(|cause| cause.1).concat());
+        let nths = (0..causes.len()).filter(|nth| chosen & (1 << nth) != 0);
+        let (mut pieces, also): (Vec<&str>, Vec<NoteId>) = nths.map(|nth| causes[nth]).unzip();
         for _ in 0..2 {
             // Each one twice, on two lines.
             let string = format!("`{0}\n  {0}`", pieces.join(" b "));
@@ -148,23 +145,23 @@ fn a_string_written_as_the_advice_says_has_no_error() {
     for (string, also, followed) in [
         (
             "`one ${id}\n  two`",
-            HOLES,
+            &[HOLES][..],
             "\"\"\"\n  one @{id}\n  two\n  \"\"\"",
         ),
-        ("`\n  one\n  two\n`", "", "\"\"\"\n  one\n  two\n  \"\"\""),
+        ("`\n  one\n  two\n`", &[], "\"\"\"\n  one\n  two\n  \"\"\""),
         (
             "`${ok ? `a` : `b`}\n  ${f(\n    id)}`",
-            HOLES,
+            &[HOLES],
             "\"\"\"\n  @{if (ok) \"a\" else \"b\"}\n  @{f(id)}\n  \"\"\"",
         ),
         (
             "`\\x41 don\\'t\n  \\`two\\``",
-            ESCAPES,
+            &[ESCAPES],
             "\"\"\"\n  \\u{41} don't\n  `two`\n  \"\"\"",
         ),
         (
             "`one \"\"\"\n  two`",
-            TRIPLE_QUOTES,
+            &[TRIPLE_QUOTES],
             "\"\"\"\n  one \\\"\"\"\n  two\n  \"\"\"",
         ),
     ] {

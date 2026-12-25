@@ -3,7 +3,10 @@
 //! (Language specification → Expressions → is, rule 1). Any other whole value is compared with `==`
 //! too. What was meant is read, so the code around it stays as it was.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S065, S149},
+};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -73,11 +76,12 @@ const PLACES: [(Entry, &str); 13] = [
 fn no(start: usize, written: &str, fix: &str) -> Diag {
     let quoted = written.split_whitespace().collect::<Vec<_>>().join(" ");
     diag(
-        Code::S149,
+        S149 {
+            word: &quoted,
+            fix: format!("Write `{fix}`."),
+        },
         start..start + written.len(),
         written,
-        &format!("Laros has no `{quoted}`"),
-        &format!("Write `{fix}`."),
     )
 }
 
@@ -127,11 +131,12 @@ fn a_value_on_the_line_below_an_is_is_not_compared() {
     for below in ["\"a\".f()", "true", "3"] {
         let input = format!("z = x is\n{below}\n");
         let missing = diag(
-            Code::S065,
+            S065 {
+                sign: "is",
+                what: NoteId::MissingType,
+            },
             8..8,
             "",
-            "a type is missing after `is`",
-            "Write the type, or remove the `is`.",
         );
         assert_eq!(check(Entry::Body, &input).diags, [missing], "{input}");
     }

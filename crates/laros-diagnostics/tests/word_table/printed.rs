@@ -26,7 +26,7 @@ What `laros explain` says about a word below its rows: how Laros does it, and an
 fn every_row_as_it_reads() {
     let rows: Vec<(RowId, &WordRow)> = all().collect();
     let section = |&(id, row): &(RowId, &WordRow)| {
-        let code = error_of(id, row.words[0]).code;
+        let code = error_of(id, row.words[0]).code();
         format!("{code}, {}", row.place.name())
     };
     // The code is what a section starts with, and the places of one code stay as the table has them.

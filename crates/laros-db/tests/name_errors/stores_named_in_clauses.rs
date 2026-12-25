@@ -4,7 +4,7 @@
 //! (Compiler → 12. Diagnostics → A nearest name: "the names it could have meant, of the same
 //! kind").
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::F034;
 
 use crate::{Expected, assert_errors, error, no_type, unknown};
 
@@ -12,13 +12,7 @@ const STORE: (&str, &str) = ("lib/cart.store.lr", "store Cart { mut number n = 0
 const IMPORT: &str = "import { Cart } from \"../lib/cart.store\"\n";
 
 fn did_you_mean(name: &str, near: &str) -> Expected {
-    error(
-        Code::F034,
-        &format!("no type named {name} is declared or imported"),
-        &format!(
-            "Check the spelling, or import it: import {{ {name} }} from \"…\". Did you mean {near}?"
-        ),
-    )
+    error(F034::Near { name, near })
 }
 
 /// `header`, before a component's body, in a file that imports the store `Cart`.

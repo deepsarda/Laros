@@ -4,19 +4,21 @@
 //! has the name as it was written or as the fix writes it. `<>` and `</>`, JSX's fragment, is one error at the `<>`: a body, a block and an element
 //! hold any number of children side by side (rule 6: "a body may have several root elements").
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S015, S121, S124},
+};
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn no_tag_name(input: &str, written: &str, fix: &str) -> Diag {
     diag(
-        Code::S121,
+        S121 {
+            name: written,
+            fix: NoteId::WriteOneName.with([fix]),
+        },
         at(input, written, 0),
         written,
-        &format!(
-            "`{written}` can't name a tag: a tag's name is made of letters, digits, `_` and `-`"
-        ),
-        &format!("Write one name, like <{fix}>."),
     )
 }
 
@@ -56,25 +58,12 @@ fn a_name_that_starts_with_a_digit_is_one_error_at_its_first_bracket() {
         "tag_name_that_starts_with_a_digit",
         Entry::Content,
         input,
-        &[diag(
-            Code::S015,
-            at(input, "<", 1),
-            "<",
-            "a < in text always starts a tag or a comment, and this one starts neither",
-            "Write &lt; for the character: b &lt;1a.",
-        )
-        .safe("&lt;")],
+        &[diag(S015 { or: ": b &lt;1a" }, at(input, "<", 1), "<").safe("&lt;")],
     );
 }
 
 fn no_name_at_all(input: &str, nth: usize) -> Diag {
-    diag(
-        Code::S124,
-        at(input, "<>", nth),
-        "<>",
-        "a tag needs a name, and `<>` has none",
-        "Remove it and its `</>`: markup holds any number of children side by side.",
-    )
+    diag(S124 {}, at(input, "<>", nth), "<>")
 }
 
 macro_rules! one_fragment {

@@ -3,7 +3,10 @@
 //! error at its word, over the whole of it: the statement after it is read as ever, and its name
 //! stays a name in the tree, since "the name in such a declaration counts as declared".
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S022, S156, S157},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -12,13 +15,7 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 fn not_in_a_body(input: &str, start: &str) -> Diag {
     let word = start.split(' ').next().unwrap_or(start);
     let at = at(input, start, 0).start;
-    diag(
-        Code::S157,
-        at..at + word.len(),
-        word,
-        &format!("`{word}` can't stand in a body: only a file's top level holds it"),
-        "Move it out of the body, to the file's top level.",
-    )
+    diag(S157 { word }, at..at + word.len(), word)
 }
 
 /// Every declaration of a file's top level alone, on a line each, with the name it declares.
@@ -172,11 +169,12 @@ fn a_record_in_a_body_that_lost_its_opening_brace_leaves_its_closing_one_over() 
         &[
             not_in_a_body(input, "record Row"),
             diag(
-                Code::S022,
+                S022 {
+                    close: "}",
+                    open: "{",
+                },
                 at(input, "}", 1),
                 "}",
-                "this `}` closes nothing: no `{` is open here",
-                "Remove it, or add the `{` it was meant to close.",
             ),
         ],
     );
@@ -186,56 +184,59 @@ fn a_record_in_a_body_that_lost_its_opening_brace_leaves_its_closing_one_over() 
 /// that word has the one error.
 #[test]
 fn an_export_before_another_languages_declaration_is_that_words_one_error() {
-    let has_no = |input: &str, word: &str, fix: &str| {
-        diag(
-            Code::S156,
-            at(input, word, 0),
-            word,
-            &format!("Laros has no `{word}`"),
-            fix,
-        )
-    };
+    let has_no =
+        |input: &str, word: &str, fix: Arg| diag(S156 { word, fix }, at(input, word, 0), word);
     for (name, input, word, fix) in [
         (
             "exported_const_in_a_body",
             "export const x = 1\ny = 2\n",
             "const",
-            "Write a type, like number x = 1.",
+            NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("number x = 1")]),
         ),
         (
             "exposed_let_in_a_body",
             "expose let x = 1\ny = 2\n",
             "let",
-            "Write a type, like mut number x = 1.",
+            NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("mut number x = 1")]),
         ),
         (
             "exported_class_in_a_body",
             "export class X { }\ny = 2\n",
             "class",
-            "Write a record, like record X { … } for its data, and impl X { … } for its methods.",
+            NoteId::WriteOneLike.with([
+                Arg::from(NoteId::ARecord),
+                Arg::from("record X { … } for its data, and impl X { … } for its methods"),
+            ]),
         ),
         (
             "exported_enum_in_a_body",
             "export enum X { A, B }\ny = 2\n",
             "enum",
-            "Write a union, like union X = A | B.",
+            NoteId::WriteOneLike.with([Arg::from(NoteId::AUnion), Arg::from("union X = A | B")]),
         ),
         (
             "exposed_async_function_in_a_body",
             "expose async function void f() { a() }\ny = 2\n",
             "async",
-            "Write the function without it: one that waits needs no word for it, like function void f().",
+            NoteId::WriteOneLike.with([
+                Arg::from(NoteId::TheFunctionWithoutIt),
+                Arg::from("function void f()"),
+            ]),
         ),
     ] {
         assert_parse(name, Entry::Body, input, &[has_no(input, word, fix)]);
     }
     let input = "expose number f() { a() }\ny = 2\n";
     let expected = [diag(
-        Code::S156,
+        S156 {
+            word: "number f(…)",
+            fix: NoteId::WriteOneLike.with([
+                Arg::from(NoteId::AFunction),
+                Arg::from("function number f() { … }"),
+            ]),
+        },
         at(input, "number f", 0),
         "number f",
-        "Laros has no `number f(…)`",
-        "Write a function, like function number f() { … }.",
     )];
     let name = "exposed_function_without_its_word_in_a_body";
     assert_parse(name, Entry::Body, input, &expected);

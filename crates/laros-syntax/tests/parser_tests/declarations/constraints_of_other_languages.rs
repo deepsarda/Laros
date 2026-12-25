@@ -6,7 +6,10 @@
 //! interface, and "a constraint limits a type parameter to types that implement an interface" (Types →
 //! Generics, rule 2), so there the advice has no `where`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S156},
+};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, diag};
@@ -96,11 +99,13 @@ fn a_constraint_with_another_sign_or_word_is_one_error_that_writes_the_whole_cla
             wrong.extend(differs((Entry::File, file), written, right, |start| {
                 let start = start + before.len();
                 diag(
-                    Code::S020,
+                    S020 {
+                        expected: NoteId::Quoted.with(["is"]),
+                        found: NoteId::Quoted.with([found]),
+                        fix: NoteId::WriteType.with([format!("where {right}")]),
+                    },
                     start..start + found.len(),
                     found,
-                    &format!("expected `is`, found `{found}`"),
-                    &format!("Write `where {right}`."),
                 )
             }));
         }
@@ -184,11 +189,15 @@ fn a_method_of_csharp_with_constraints_is_one_error_that_writes_its_header_with_
                         words
                     };
                     diag(
-                        Code::S156,
+                        S156 {
+                            word: told,
+                            fix: NoteId::WriteOneLike.with([
+                                Arg::from(NoteId::AFunction),
+                                Arg::from(format!("function {right} {{ … }}")),
+                            ]),
+                        },
                         start..start + words.len(),
                         words,
-                        &format!("Laros has no `{told}`"),
-                        &format!("Write a function, like function {right} {{ … }}."),
                     )
                 }));
             }
@@ -210,11 +219,13 @@ fn no_bound(start: usize, bound: &str, fix: impl Fn(&str) -> String) -> Diag {
     let found = bound.lines().next().expect("a bound");
     let quoted = bound.split_whitespace().collect::<Vec<_>>().join(" ");
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with([">"]),
+            found: NoteId::Quoted.with([found]),
+            fix: fix(&quoted),
+        },
         start..start + bound.len(),
         bound,
-        &format!("expected `>`, found `{found}`"),
-        &fix(&quoted),
     )
 }
 

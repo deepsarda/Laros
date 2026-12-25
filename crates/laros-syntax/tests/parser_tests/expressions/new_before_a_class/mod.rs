@@ -18,7 +18,7 @@ mod records_with_type_arguments;
 mod records_written_out;
 mod without_a_type;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S149;
 
 use crate::{Diag, Entry, at, check, diag};
 
@@ -60,11 +60,12 @@ const PATTERN: Advice<'_> =
 /// The one error of a `new` that starts at byte `start`.
 fn no_new_at(start: usize, advice: Advice<'_>) -> Diag {
     diag(
-        Code::S149,
+        S149 {
+            word: "new",
+            fix: advice.fix(),
+        },
         start..start + "new".len(),
         "new",
-        "Laros has no `new`",
-        &advice.fix(),
     )
 }
 

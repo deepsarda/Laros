@@ -3,7 +3,7 @@
 //! specification → Declarations → The order of parts). The words that Kotlin, Java and C# have before
 //! it change nothing about that: none is a type, so the line is no value that belongs in a component.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S156;
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -44,11 +44,12 @@ impl Instead {
 /// The one error, over `words`, which start at `start` and end with `class`.
 fn no_class(start: usize, words: &str, name: &str, instead: Instead) -> Diag {
     diag(
-        Code::S156,
+        S156 {
+            word: words,
+            fix: format!("Write {}.", instead.advice(name)),
+        },
         start..start + words.len(),
         words,
-        &format!("Laros has no `{words}`"),
-        &format!("Write {}.", instead.advice(name)),
     )
 }
 

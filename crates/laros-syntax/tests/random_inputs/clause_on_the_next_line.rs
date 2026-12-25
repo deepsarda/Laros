@@ -3,7 +3,7 @@
 //! The line break ends what was left open, and the parser had read ahead to the clause below. It once
 //! went on to that clause, past the end, and stood still there for good.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Message, NoSource, NoteId, messages::S021};
 use laros_test_support::fuzz::{Input, assert_passes};
 
 use crate::check_input;
@@ -29,11 +29,15 @@ fn a_declaration_in_an_open_hole_of_markup_has_the_holes_error_alone() {
     ];
     for (entry, before, after) in places {
         let hole = before.len() - 2..before.len();
+        let says = Message::from(S021 {
+            open: "@{",
+            close: NoteId::CloseHole,
+        });
         let expected = [(
-            Code::S021,
+            says.code(),
             hole,
-            "this `@{` is never closed".to_owned(),
-            "Close it with `}` where its code ends.".to_owned(),
+            says.text(&NoSource),
+            says.help(&NoSource),
         )];
         for word in WORDS {
             for clause in CLAUSES {
@@ -48,7 +52,7 @@ fn a_declaration_in_an_open_hole_of_markup_has_the_holes_error_alone() {
                         let range = error.anchor.direct_range();
                         let range = range.expect("a syntax error is anchored at text").into();
                         (
-                            error.code,
+                            error.code(),
                             range,
                             printer.message(error),
                             printer.fix(error),

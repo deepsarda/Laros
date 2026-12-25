@@ -3,19 +3,13 @@
 //! Values, `ValueKind`). Any other order, a word written twice, and a `url` or `local` with no
 //! `mut` are one error over the words, which writes them right, and the value is still declared.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S151;
 use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn cannot_declare(input: &str, words: &str, right: &str) -> Diag {
-    diag(
-        Code::S151,
-        at(input, words, 0),
-        words,
-        &format!("a value can't be declared with `{words}`"),
-        &format!("Write `{right}`."),
-    )
+    diag(S151 { word: words, right }, at(input, words, 0), words)
 }
 
 /// Asserts one error over `words` in a function's body and in a component.

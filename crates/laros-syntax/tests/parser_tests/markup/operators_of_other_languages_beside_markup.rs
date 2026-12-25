@@ -4,18 +4,22 @@
 //! so the words are text a body's top level can't hold. A line that starts with one after a value
 //! continues it.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S021, S024, S124, S149},
+};
 
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The one error over `text`, written between the statements of a body.
 fn text_in_a_body(input: &str, text: &str) -> Diag {
     diag(
-        Code::S024,
+        S024 {
+            text,
+            fix: NoteId::PutInATagOrAString.with([text, text]),
+        },
         at(input, text, 0),
         text,
-        &format!("`{text}` is text in the wrong place: a body's top level is code"),
-        &format!("Put it inside a tag, like <p>{text}</p>, or write it as a string: \"{text}\"."),
     )
 }
 
@@ -88,11 +92,12 @@ fn the_trees_of_an_operators_word_below_an_element_and_below_a_value() {
             text_after(input, "p", "<b>Hello</b>", "and welcome"),
             text_in_a_body(input, "in the list"),
             diag(
-                Code::S149,
+                S149 {
+                    word: "and",
+                    fix: NoteId::WriteInstead.with(["&&"]),
+                },
                 at(input, "and", 1),
                 "and",
-                "Laros has no `and`",
-                "Write `&&` instead.",
             )
             .safe("&&"),
         ],
@@ -113,22 +118,15 @@ fn an_empty_tag_below_an_insertion_left_open_is_an_error_of_its_own() {
     );
     let left_open = |nth| {
         diag(
-            Code::S021,
+            S021 {
+                open: "@{",
+                close: NoteId::CloseHole,
+            },
             at(input, "@{", nth),
             "@{",
-            "this `@{` is never closed",
-            "Close it with `}` where its code ends.",
         )
     };
-    let no_name = |nth| {
-        diag(
-            Code::S124,
-            at(input, "<>", nth),
-            "<>",
-            "a tag needs a name, and `<>` has none",
-            "Remove it and its `</>`: markup holds any number of children side by side.",
-        )
-    };
+    let no_name = |nth| diag(S124 {}, at(input, "<>", nth), "<>");
     assert_parse(
         "empty_tags_below_insertions_left_open",
         Entry::File,

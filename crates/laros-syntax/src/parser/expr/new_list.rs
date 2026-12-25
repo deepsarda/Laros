@@ -11,7 +11,7 @@
 //! The same classes with no items are called, and [so are read as other classes](super::new_class).
 
 use laros_base::TextRange;
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S149;
 
 use crate::SyntaxKind;
 use crate::parser::ahead::{Ahead, code_at};
@@ -235,7 +235,13 @@ impl NewList {
         let value = parse_postfix_chain(p, value);
         let laros = code_since(p, before).or(made).filter(|_| !self.copies);
         let advice = write_instead(laros.as_deref().unwrap_or(left_out));
-        p.error_at(Code::S149, word, [p.quote(word), advice]);
+        p.error_at(
+            S149 {
+                word: p.quote(word),
+                fix: advice,
+            },
+            word,
+        );
         value
     }
 

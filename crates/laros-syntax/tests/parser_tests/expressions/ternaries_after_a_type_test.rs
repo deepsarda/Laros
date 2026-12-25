@@ -3,7 +3,10 @@
 //! b` for a value", and "as a statement, `if (c) { a } else { b }`" (Language specification → Lexical
 //! structure → Operators and punctuation). It's the one error of any other ternary, at the `?`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S059, S149},
+};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -99,13 +102,7 @@ fn branch(value: &str) -> &str {
 
 /// The error at the `?` that starts at `start`, whose advice writes `right`.
 fn no_ternary(start: usize, right: &str) -> Diag {
-    diag(
-        Code::S059,
-        start..start + 1,
-        "?",
-        "`? :` is JavaScript's, and Laros has no such operator",
-        &format!("Write {right}."),
-    )
+    diag(S059 { instead: right }, start..start + 1, "?")
 }
 
 /// What's wrong with the ternary of `test` and two values in `place`, if anything, where `right` is
@@ -236,15 +233,8 @@ fn the_tree_of_ternaries_after_type_tests() {
         "f = if (x is Admin) 1 else 2\n",
     );
     let question = |nth, right| no_ternary(at(input, "?", nth).start, right);
-    let no = |written: &str, fix: &str| {
-        diag(
-            Code::S149,
-            at(input, written, 0),
-            written,
-            &format!("Laros has no `{written}`"),
-            &format!("Write `{fix}`."),
-        )
-    };
+    let no =
+        |written: &str, fix: Arg| diag(S149 { word: written, fix }, at(input, written, 0), written);
     assert_parse(
         "ternaries_after_type_tests",
         Entry::Body,
@@ -253,9 +243,9 @@ fn the_tree_of_ternaries_after_type_tests() {
             question(0, "if (x is Admin) \"a\" else \"b\""),
             question(1, "if (x is Admin) 1 else if (x is lib.User) 2 else 3"),
             question(3, "if (x is List<Todo>) 1 else 2"),
-            no("is null", "x == null"),
+            no("is null", NoteId::CompareInstead.with(["x", "==", "null"])),
             question(4, "if (x == null) 1 else 2"),
-            no("is not Admin", "!(x is Admin)"),
+            no("is not Admin", NoteId::NegateTheTest.with(["x", "Admin"])),
             question(5, "if (!(x is Admin)) 1 else 2"),
             question(6, "if (x is Admin) { save() } else { stop() }"),
         ],

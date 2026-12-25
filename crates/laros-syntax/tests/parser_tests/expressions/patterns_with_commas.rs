@@ -3,7 +3,10 @@
 //! Laros has `A | B => "z"`. It's one error at the first comma, which writes the whole arm: whoever
 //! follows it keeps every pattern.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Message, NoteId,
+    messages::{S020, S071, S159},
+};
 use laros_syntax::SyntaxKind;
 
 use super::arms_of_other_languages::PLACES;
@@ -48,11 +51,13 @@ const VALUES: [&str; 6] = [
 /// The error at the comma at `start`.
 fn no_comma(start: usize, arm: &str) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with(["=>"]),
+            found: NoteId::Quoted.with([","]),
+            fix: NoteId::WriteInstead.with([arm]),
+        },
         start..start + 1,
         ",",
-        "expected `=>`, found `,`",
-        &format!("Write `{arm}` instead."),
     )
 }
 
@@ -107,11 +112,12 @@ fn patterns_with_commas_after_a_case_are_part_of_the_one_error_at_it() {
                     let arm = format!("{right} => {value}");
                     wrong.extend(misleads(place, Slip::whole(&written, &arm), |start| {
                         diag(
-                            Code::S159,
+                            S159 {
+                                word: "case",
+                                fix: NoteId::WriteInstead.with([&arm]),
+                            },
                             start..start + "case".len(),
                             "case",
-                            "Laros has no `case`",
-                            &format!("Write `{arm}` instead."),
                         )
                     }));
                 }
@@ -159,17 +165,16 @@ fn patterns_with_commas_over_lines_or_with_a_condition_are_one_error() {
 fn no_such_arm(input: &str, written: &str, wrong: &str, right: &str) -> Diag {
     let start = at(input, written, 0).start;
     let start = start + written.find(wrong).expect("the wrong token");
-    let (code, message) = match wrong {
-        "case" => (Code::S159, "Laros has no `case`".to_owned()),
-        _ => (Code::S020, format!("expected `=>`, found `{wrong}`")),
+    let fix = NoteId::WriteInstead.with([right]);
+    let message = match wrong {
+        "case" => Message::from(S159 { word: "case", fix }),
+        _ => Message::from(S020 {
+            expected: NoteId::Quoted.with(["=>"]),
+            found: NoteId::Quoted.with([wrong]),
+            fix,
+        }),
     };
-    diag(
-        code,
-        start..start + wrong.len(),
-        wrong,
-        &message,
-        &format!("Write `{right}` instead."),
-    )
+    diag(message, start..start + wrong.len(), wrong)
 }
 
 /// The arm above ends at its line, so no pattern below it is a part of its value or gets lost.
@@ -277,11 +282,11 @@ fn a_comma_between_two_arms_is_still_the_error_of_one() {
     ] {
         let input = format!("x = match (s) {{ {arms} }}\ny = 2\n");
         let expected = diag(
-            Code::S071,
+            S071 {
+                fix: NoteId::EndTheArmWithoutComma,
+            },
             at(&input, ",", 0),
             ",",
-            "a comma can't stand between `match` arms: arms are items on lines",
-            "Remove the `,` and put the next arm on a line of its own, or write `;` in its place.",
         )
         .safe(safe);
         let checked = check(Entry::Body, &input);
@@ -302,11 +307,11 @@ fn patterns_with_commas_below_an_arm_that_ends_with_one_are_an_error_beside_it()
     ] {
         let input = format!("x = match (s) {{{arms}}}\ny = 2\n");
         let between_arms = diag(
-            Code::S071,
+            S071 {
+                fix: NoteId::EndTheArmWithoutComma,
+            },
             at(&input, ",", 0),
             ",",
-            "a comma can't stand between `match` arms: arms are items on lines",
-            "Remove the `,` and put the next arm on a line of its own, or write `;` in its place.",
         )
         .safe(safe);
         let checked = check(Entry::Body, &input);

@@ -5,7 +5,10 @@
 //! unknown type is reported once, at the type"). Each file below is resolved whole, every
 //! declaration's two bodies, so an error reported twice, or by a second declaration, shows.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Code, Message, NoteId,
+    messages::{F034, F036, S020},
+};
 use laros_hir::{
     BodyOwner, BodySourceMap, FileKind, classify_file_kind, lower_body, lower_item_tree,
     lower_signature_body, resolve_body, resolve_file_scope, resolve_signature_body,
@@ -13,7 +16,7 @@ use laros_hir::{
 use laros_syntax::parse_file;
 
 use crate::resolve::{full, resolve_first_signature};
-use crate::{fp, shown_errors, syntax_range};
+use crate::{fp, said, shown_errors, syntax_range};
 
 /// An error as a reader sees it: its code, the bytes it's at, its message and its fix.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -24,6 +27,19 @@ struct Reported {
     fix: String,
 }
 
+impl Reported {
+    /// One that says `message`, for a test that gives the rest.
+    fn saying(message: impl Into<Message>) -> Self {
+        let (code, message, fix) = said(message);
+        Self {
+            code,
+            message,
+            fix,
+            at: 0..0,
+        }
+    }
+}
+
 /// Every error of the file `src`: its syntax's, then each declaration's in written order, an
 /// `impl`'s functions after it, its signature body's before its block body's.
 fn reported(path: &str, src: &str) -> Vec<Reported> {
@@ -32,10 +48,10 @@ fn reported(path: &str, src: &str) -> Vec<Reported> {
     let mut found: Vec<Reported> = shown_errors(&parsed)
         .iter()
         .map(|d| Reported {
-            code: d.code,
+            code: d.code(),
             at: syntax_range(d).into(),
-            message: d.code.message_in(&d.args, &parsed),
-            fix: d.code.fix_in(&d.args, &parsed),
+            message: d.message.text(&parsed),
+            fix: d.message.help(&parsed),
         })
         .collect();
     let kind = classify_file_kind(&path).kind;
@@ -83,13 +99,11 @@ fn at(src: &str, name: &str, nth: usize) -> std::ops::Range<usize> {
 /// The unknown type `name`, at its `nth` place in `src`, with the nearest name offered for it.
 fn no_type(src: &str, name: &str, nth: usize, near: Option<&str>) -> Reported {
     Reported {
-        code: Code::F034,
         at: at(src, name, nth),
-        message: format!("no type named {name} is declared or imported"),
-        fix: format!(
-            "Check the spelling, or import it: import {{ {name} }} from \"…\".{}",
-            near.map_or_else(String::new, |near| format!(" Did you mean {near}?"))
-        ),
+        ..Reported::saying(match near {
+            Some(near) => Message::from(F034::Near { name, near }),
+            None => Message::from(F034::Unknown { name }),
+        })
     }
 }
 
@@ -156,10 +170,8 @@ fn an_impls_dotted_type_is_reported_at_the_module_no_import_brings_in() {
     assert_eq!(
         reported("lib/a.lr", &src),
         [Reported {
-            code: Code::F036,
             at: at(&src, "Strip", 0),
-            message: String::from("no module named Strip is imported"),
-            fix: String::from("Check the spelling, or import it: import * as Strip from \"…\"."),
+            ..Reported::saying(F036::Unknown { name: "Strip" })
         }]
     );
 }
@@ -179,10 +191,12 @@ fn an_impl_with_no_type_is_one_syntax_error() {
     assert_eq!(
         reported("lib/a.lr", src),
         [Reported {
-            code: Code::S020,
             at: "impl".len().."impl".len(),
-            message: String::from("expected a type, found `{`"),
-            fix: String::from("Add a type here."),
+            ..Reported::saying(S020 {
+                expected: NoteId::AType,
+                found: NoteId::Quoted.with(["{"]),
+                fix: NoteId::AddHere.with([NoteId::AType])
+            })
         }]
     );
 }
@@ -224,13 +238,15 @@ fn a_timers_unknown_type_and_its_missing_name_are_one_error_each() {
         reported("components/c.component.lr", &src),
         [
             Reported {
-                code: Code::S020,
                 at: {
                     let ty = at(&src, "Ordr", 0);
                     ty.end..ty.end
                 },
-                message: String::from("expected a name, found `)`"),
-                fix: String::from("Add a name here."),
+                ..Reported::saying(S020 {
+                    expected: NoteId::AName,
+                    found: NoteId::Quoted.with([")"]),
+                    fix: NoteId::AddHere.with([NoteId::AName])
+                })
             },
             no_type(&src, "Ordr", 0, Some("Order")),
         ]

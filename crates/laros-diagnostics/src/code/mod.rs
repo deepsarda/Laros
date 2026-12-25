@@ -1,10 +1,7 @@
-//! Diagnostic codes: the code table's rows, severity settlement, and printing a code's message
-//! and fix from its arguments.
+//! Diagnostic codes: the code table's rows, and severity settlement. What the errors of a code say is
+//! in [`messages`](crate::messages).
 
 use std::fmt;
-
-use crate::text::{Source, fill};
-use crate::{Arg, MessageLine, NoSource};
 
 /// Severity declared on a [`CodeRow`]. Settled per command via [`Severity::settle`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -76,7 +73,7 @@ impl SettledSeverity {
     }
 }
 
-/// One row of the code table: a code's words and severity.
+/// One row of the code table: a code's severity, and its page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CodeRow {
     /// The area's letter, then three digits: `"H002"`.
@@ -86,16 +83,6 @@ pub struct CodeRow {
     pub lint: Option<&'static str>,
     /// The text names the merged count itself, so no `and N more` line is printed.
     pub count_in_text: bool,
-    /// The first line, with a hole `{N}` for each argument.
-    pub text: &'static str,
-    /// What to do, with holes like the text's: a line for each thing that the reader could have meant,
-    /// the likeliest first, and a `\n` between two.
-    pub fix: &'static str,
-    /// The end of the fix line when the nearest-name rule found a name, like
-    /// ``"Did you mean `{1}`?"``: its one hole is the argument after the text's and the fix's,
-    /// given only when a name was found. With none close enough, the line is left out
-    /// (Compiler → 12. Diagnostics → A nearest name: every "Did you mean" line).
-    pub near: Option<&'static str>,
     /// The page `laros explain` prints.
     pub explain: &'static str,
 }
@@ -114,9 +101,6 @@ macro_rules! define_codes {
             severity: $severity:ident,
             lint: $lint:expr,
             count_in_text: $count_in_text:literal,
-            text: $text:literal,
-            fix: $fix:literal,
-            $(near: $near:literal,)?
             explain: $explain:literal $(,)?
         }
     )*) => {
@@ -140,9 +124,6 @@ macro_rules! define_codes {
                         severity: $crate::Severity::$severity,
                         lint: $lint,
                         count_in_text: $count_in_text,
-                        text: $text,
-                        fix: $fix,
-                        near: define_codes!(@near $($near)?),
                         explain: $explain,
                     },)*
                 }
@@ -157,8 +138,6 @@ macro_rules! define_codes {
             }
         }
     };
-    (@near) => { None };
-    (@near $near:literal) => { Some($near) };
 }
 
 // The table's rows, one file per area (several for S), in table order. Each defines the macro
@@ -205,112 +184,6 @@ impl Code {
     pub const fn as_str(self) -> &'static str {
         self.row().code
     }
-
-    /// The message's first line, its holes filled from `args`, with no tree at hand: a quote
-    /// prints as `…`. Placing a diagnostic prints its quotes through [`Code::message_in`].
-    #[must_use]
-    pub fn message(self, args: &[Arg]) -> String {
-        self.message_in(args, &NoSource)
-    }
-
-    /// The message's first line, its holes filled from `args`, quotes printed from `source`.
-    #[must_use]
-    pub fn message_in(self, args: &[Arg], source: &dyn Source) -> String {
-        fill(
-            self.template(self.row().text, args),
-            args,
-            source,
-            MessageLine::First,
-        )
-    }
-
-    /// The fix line, its holes filled from `args`, with no tree at hand.
-    #[must_use]
-    pub fn fix(self, args: &[Arg]) -> String {
-        self.fix_in(args, &NoSource)
-    }
-
-    /// The fix line, its holes filled from `args`, quotes printed from `source`, and ended by
-    /// the row's nearest-name line when `args` holds the name it names.
-    #[must_use]
-    pub fn fix_in(self, args: &[Arg], source: &dyn Source) -> String {
-        let row = self.row();
-        let fix = fill(self.template(row.fix, args), args, source, MessageLine::Fix);
-        match row.near {
-            Some(near) if args.len() > self.arg_count() => {
-                format!("{fix} {}", fill(near, args, source, MessageLine::Fix))
-            }
-            Some(_) | None => fix,
-        }
-    }
-
-    /// The text that `args` fill: this code's own `text`, or, for a word of the
-    /// [table](crate::words), nothing around what its row says. A code like `F034` has errors of both
-    /// kinds.
-    const fn template(self, text: &'static str, args: &[Arg]) -> &'static str {
-        if matches!(args, [Arg::Word(..)]) {
-            "{0}"
-        } else {
-            text
-        }
-    }
-
-    /// How many arguments this code's message and fix take: one more than the highest
-    /// `{N}` either template names (`{{` and `}}` are escaped braces, not placeholders). A row
-    /// with a nearest-name line takes one more when a name was found.
-    #[must_use]
-    pub const fn arg_count(self) -> usize {
-        let row = self.row();
-        let text = template_arg_count(row.text.as_bytes());
-        let fix = template_arg_count(row.fix.as_bytes());
-        if text > fix { text } else { fix }
-    }
-
-    /// Checks, in debug builds, that `given` arguments fill exactly this code's
-    /// placeholders, the nearest name included when its row has that line: a missing one
-    /// would render as a literal `{N}`, and an extra one is text no one sees.
-    pub fn debug_assert_arg_count(self, given: usize) {
-        let count = self.arg_count();
-        let near = self.row().near.is_some();
-        debug_assert!(
-            given == count || (near && given == count + 1),
-            "{self} takes {count} arguments{}, and {given} were given",
-            if near {
-                " (one more with a nearest name)"
-            } else {
-                ""
-            }
-        );
-    }
-}
-
-/// One more than the highest `{N}` in `template`, read the way `render_text` reads it.
-const fn template_arg_count(template: &[u8]) -> usize {
-    let mut count = 0;
-    let mut i = 0;
-    while i < template.len() {
-        if template[i] == b'{' && i + 1 < template.len() && template[i + 1] == b'{' {
-            i += 2;
-            continue;
-        }
-        if template[i] == b'{' {
-            let mut j = i + 1;
-            let mut index = 0;
-            while j < template.len() && template[j].is_ascii_digit() {
-                index = index * 10 + (template[j] - b'0') as usize;
-                j += 1;
-            }
-            if j > i + 1 && j < template.len() && template[j] == b'}' {
-                if index + 1 > count {
-                    count = index + 1;
-                }
-                i = j + 1;
-                continue;
-            }
-        }
-        i += 1;
-    }
-    count
 }
 
 impl fmt::Display for Code {
@@ -391,8 +264,6 @@ mod tests {
                     "duplicate lint name `{lint}` in code table"
                 );
             }
-            assert!(!row.text.is_empty(), "empty text on {}", row.code);
-            assert!(!row.fix.is_empty(), "empty fix on {}", row.code);
             assert!(!row.explain.is_empty(), "empty explain on {}", row.code);
             active_in_enum.push(row.code);
         }
@@ -400,167 +271,6 @@ mod tests {
         assert_eq!(
             active_in_enum, active_in_list,
             "Code::ALL and non-retired entries in codes.list must match 1:1 in order"
-        );
-    }
-
-    /// The `{N}` holes of `template`, read independently of `template_arg_count`:
-    /// `{{`/`}}` are escaped braces, and `{` followed by digits and `}` is a hole.
-    fn holes(template: &str) -> Vec<usize> {
-        let mut out = Vec::new();
-        let mut rest = template;
-        while let Some(at) = rest.find('{') {
-            let after = &rest[at + 1..];
-            if let Some(escaped) = after.strip_prefix('{') {
-                rest = escaped;
-                continue;
-            }
-            let digits: String = after.chars().take_while(char::is_ascii_digit).collect();
-            if !digits.is_empty() && after[digits.len()..].starts_with('}') {
-                out.push(digits.parse().unwrap());
-                rest = &after[digits.len() + 1..];
-            } else {
-                rest = after;
-            }
-        }
-        out
-    }
-
-    #[test]
-    fn every_code_uses_holes_numbered_contiguously_from_zero() {
-        for &code in Code::ALL {
-            let row = code.row();
-            let mut used: Vec<usize> = holes(row.text);
-            used.extend(holes(row.fix));
-            used.sort_unstable();
-            used.dedup();
-            let expected: Vec<usize> = (0..code.arg_count()).collect();
-            assert_eq!(
-                used,
-                expected,
-                "{code}'s message and fix must use exactly the holes {{0}}..{{{}}}",
-                code.arg_count()
-            );
-        }
-    }
-
-    #[test]
-    fn arg_count_reads_the_highest_hole_of_message_or_fix() {
-        let cases = [
-            (Code::S019, 0),
-            (Code::S031, 1),
-            (Code::S034, 1),
-            (Code::S035, 1),
-            (Code::S022, 2),
-            (Code::S002, 1),
-            (Code::S021, 2),
-            (Code::F010, 3),
-            (Code::F015, 3),
-            (Code::F020, 3),
-            (Code::F014, 4),
-            (Code::S018, 4),
-            (Code::S025, 6),
-        ];
-        for (code, count) in cases {
-            assert_eq!(code.arg_count(), count, "{code}");
-        }
-        assert_eq!(template_arg_count(b"no holes"), 0);
-        assert_eq!(template_arg_count(b"{{0}} is escaped"), 0);
-        assert_eq!(template_arg_count(b"{} {x} {1"), 0);
-        assert_eq!(template_arg_count(b"{2} and {{ {0}"), 3);
-        assert_eq!(template_arg_count(b"{10}"), 11);
-    }
-
-    #[test]
-    fn every_code_renders_with_exactly_its_arg_count_and_leaves_no_hole() {
-        for &code in Code::ALL {
-            let row = code.row();
-            let args: Vec<crate::Arg> = (0..code.arg_count())
-                .map(|i| crate::Arg::Text(format!("ARG{i}").into()))
-                .collect();
-            code.debug_assert_arg_count(args.len());
-            let text = crate::render_text(row.text, &args);
-            let fix = crate::render_text(row.fix, &args);
-            for i in 0..code.arg_count() {
-                let filled = format!("ARG{i}");
-                assert!(
-                    text.contains(&filled) || fix.contains(&filled),
-                    "{code}: argument {i} appears in neither its message nor its fix"
-                );
-            }
-            for rendered in [&text, &fix] {
-                assert!(
-                    holes(rendered).is_empty(),
-                    "{code} left a hole unfilled: {rendered:?}"
-                );
-            }
-        }
-    }
-
-    /// The panic message of `code.debug_assert_arg_count(given)`, or `None` when it accepts
-    /// `given`.
-    #[cfg(debug_assertions)]
-    fn arg_count_panic(code: Code, given: usize) -> Option<String> {
-        std::panic::catch_unwind(|| code.debug_assert_arg_count(given))
-            .err()
-            .map(|caught| caught.downcast::<String>().map(|s| *s).unwrap_or_default())
-    }
-
-    #[test]
-    #[cfg(debug_assertions)]
-    fn a_wrong_arg_count_is_caught_in_debug_builds() {
-        for &code in Code::ALL {
-            let count = code.arg_count();
-            let near = code.row().near.is_some();
-            // A row with a nearest-name line takes one more argument when a name was found.
-            let accepted: Vec<usize> = if near {
-                vec![count, count + 1]
-            } else {
-                vec![count]
-            };
-            for &given in &accepted {
-                assert_eq!(arg_count_panic(code, given), None, "{code} with {given}");
-            }
-            let too_many = accepted.last().copied().unwrap_or(count) + 1;
-            for wrong in [Some(too_many), count.checked_sub(1)].into_iter().flatten() {
-                let suffix = if near {
-                    " (one more with a nearest name)"
-                } else {
-                    ""
-                };
-                assert_eq!(
-                    arg_count_panic(code, wrong),
-                    Some(format!(
-                        "{code} takes {count} arguments{suffix}, and {wrong} were given"
-                    )),
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn the_rows_with_a_nearest_name_line_are_the_lookups_that_can_suggest_one() {
-        let near: Vec<(Code, &str)> = Code::ALL
-            .iter()
-            .filter_map(|&code| code.row().near.map(|near| (code, near)))
-            .collect();
-        // F002: "Check the path. The folder holds todo-item.component.lr." (Modules → Imports,
-        // under Where a file is found). F028: "It shares Todo and NewTodo. Did you mean Todo?"
-        // (Modules → What a module shares). F007 and F034: a name found nowhere, in code or as
-        // a type (Declarations → Scope, "no type named Ordr is declared or imported"); F034's {1}
-        // is its fix, which may be Laros's own name for the type instead. F036: a
-        // dotted type's first part, which names a module (Types → Writing types, rule 6). F038:
-        // a `where` name, which is one of the function's own type parameters (Types → Generics,
-        // rule 2).
-        assert_eq!(
-            near,
-            vec![
-                (Code::F002, "The folder holds {2}."),
-                (Code::F007, "Did you mean `{1}`?"),
-                (Code::F028, "Did you mean {3}?"),
-                (Code::F034, "Did you mean {2}?"),
-                (Code::F036, "Did you mean {1}?"),
-                (Code::F038, "Did you mean {1}?"),
-            ]
         );
     }
 

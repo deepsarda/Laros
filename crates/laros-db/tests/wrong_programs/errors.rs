@@ -1,12 +1,11 @@
 //! The errors of a project, each with its place, what it says, and what its quick fix changes.
 
-use std::collections::BTreeMap;
 use std::fmt;
 use std::ops::{Range, RangeInclusive};
 
 use laros_base::FilePath;
 use laros_db::{DbLocate, LarosDb, shown_diagnostics};
-use laros_diagnostics::{Arg, Change, Diagnostic, Edit, Locate, Place};
+use laros_diagnostics::{Change, Edit, Locate, Place};
 use laros_test_support::programs::{Message, Project};
 
 /// An error of a project.
@@ -100,11 +99,14 @@ pub(crate) fn errors_of(project: &Project) -> Vec<Found> {
                         .clone()
                         .map_or_else(String::new, |at| text[at].to_owned()),
                     range,
-                    wrong: error.code.message_in(&error.args, &locate),
-                    write: error.code.fix_in(&error.args, &locate),
-                    message: message_of(error),
+                    wrong: error.message.text(&locate),
+                    write: error.message.help(&locate),
+                    message: Some(Message {
+                        name: error.message.name(),
+                        filled: error.message.words(&locate).collect(),
+                    }),
                     fix: error.edit.as_ref().map(|edit| changes_of(edit, &locate)),
-                    code: error.code.as_str(),
+                    code: error.code().as_str(),
                 }
             })
             .collect();
@@ -112,17 +114,6 @@ pub(crate) fn errors_of(project: &Project) -> Vec<Found> {
         found.extend(of_file);
     }
     found
-}
-
-/// The name of what `error` says, if it's a word of another language: its row.
-fn message_of(error: &Diagnostic) -> Option<Message> {
-    let [Arg::Word(row, word)] = &*error.args else {
-        return None;
-    };
-    Some(Message {
-        name: format!("{}: {word}", row.row().place.name()),
-        filled: BTreeMap::new(),
-    })
 }
 
 fn file_path(path: &str) -> FilePath {

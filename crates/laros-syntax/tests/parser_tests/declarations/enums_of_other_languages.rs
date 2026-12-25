@@ -4,7 +4,7 @@
 //! that stand in its own braces, whatever stands before them. An `enum` with no braces has no case to
 //! tell, and the declaration below it is another one.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S156};
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
@@ -16,11 +16,15 @@ type Written<'a> = (&'a str, &'a str, &'a str);
 /// The error over the first `words` of an `enum` at `start`, whose advice declares `union`.
 fn no_enum(start: usize, words: &str, union: &str) -> Diag {
     diag(
-        Code::S156,
+        S156 {
+            word: words,
+            fix: NoteId::WriteOneLike.with([
+                Arg::from(NoteId::AUnion),
+                Arg::from(format!("union {union}")),
+            ]),
+        },
         start..start + words.len(),
         words,
-        &format!("Laros has no `{words}`"),
-        &format!("Write a union, like union {union}."),
     )
 }
 

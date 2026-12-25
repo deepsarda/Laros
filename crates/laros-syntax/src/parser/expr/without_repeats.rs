@@ -4,7 +4,7 @@
 //! for `new`. A `Set` or an `Array` that the file declares or imports is its own, and none of these.
 
 use laros_base::{TextRange, TextSize};
-use laros_diagnostics::Code;
+use laros_diagnostics::{Code, messages::S149};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
@@ -171,8 +171,11 @@ impl ListOfSet<'_> {
         };
         let in_laros = self.set.in_laros(p);
         write_whole_in_advice(p, self.whole, self.whole, &in_laros);
-        let args = [p.quote(self.whole), write_instead(&in_laros)];
-        p.error_at(Code::S149, self.whole, args);
+        let message = S149 {
+            word: p.quote(self.whole),
+            fix: write_instead(&in_laros),
+        };
+        p.error_at(message, self.whole);
         p.make_part_of_error([self.set.new]);
         if let Some(dots) = self.set.spread {
             p.drop_as_said(from, Code::S068, dots);

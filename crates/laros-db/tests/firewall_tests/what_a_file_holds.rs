@@ -4,7 +4,7 @@
 //! file makes no body resolve again (Compiler → 10. The front end → Queries, and what an edit rebuilds).
 
 use laros_db::{ItemId, LarosDb, file_items, front_end_diagnostics};
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::{F057, F058, F060};
 
 use crate::{
     Keys, Shown, executed_queries, forget_executed_queries, fp, nth_range, queries, shown,
@@ -39,36 +39,25 @@ fn errors(db: &LarosDb, path: &str) -> Vec<Shown> {
 fn second_page(text: &str) -> Shown {
     let at = nth_range(text, "page", 1);
     let first = nth_range(text, "page", 0).start as usize;
-    let line = text[..first].matches('\n').count() + 1;
+    let line = text[..first].matches('\n').count() as u32 + 1;
     Shown {
-        code: Code::F058,
         at: (String::from(PAGE), Some(at.clone())),
         text: Some(String::from("page")),
-        message: format!("This file already has a page, on line {line}"),
-        fix: String::from(
-            "To make another page, put it in a `page.lr` in a folder of its own: \
-             `routes/cart/page.lr` is `/cart`.\n\
-             If it's only a part of a page, make it a component: write `component` in place of `page`.",
-        ),
         edit: Some((vec![format!("replace {at:?} with component")], false)),
+        ..Shown::saying(F058::Page { line })
     }
 }
 
 /// `F060`, at the first `export` of `text`, the ordinary file.
 fn exported(text: &str) -> Shown {
     Shown {
-        code: Code::F060,
         at: (String::from(LIB), Some(nth_range(text, "export", 0))),
         text: Some(String::from("export")),
-        message: String::from(
-            "You don't need `export` here, because other files can import everything in this one",
-        ),
-        fix: String::from("Take it out."),
-        // `laros fix` takes it away, with the blank behind it.
         edit: Some((
             vec![format!("replace {:?} with ", nth_range(text, "export ", 0))],
             true,
         )),
+        ..Shown::saying(F060::Shared {})
     }
 }
 
@@ -204,14 +193,13 @@ fn a_new_misplaced_declaration_makes_no_other_body_resolve_again() {
     assert_eq!(
         errors(&db, LIB),
         [Shown {
-            code: Code::F057,
             at: (String::from(LIB), Some(nth_range(&text, "tokens", 0))),
             text: Some(String::from("tokens")),
-            message: String::from(
-                "`tokens` goes in the file `tokens.lr`, in the top folder of your project",
-            ),
-            fix: String::from("Move it there. If you don't have that file yet, make it."),
             edit: None,
+            ..Shown::saying(F057::WholeApp {
+                word: "tokens",
+                file: "tokens.lr"
+            })
         }]
     );
     let file = db.laros_file(&fp(LIB)).expect("a Laros file");

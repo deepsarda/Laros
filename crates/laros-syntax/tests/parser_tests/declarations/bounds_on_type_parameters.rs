@@ -4,7 +4,10 @@
 //! specification → Types → Generics, rule 2). So the one error of a function's bound writes its whole
 //! header, and any other's leaves the bound out.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S156},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
@@ -15,11 +18,13 @@ fn no_bound(start: usize, written: &str, bound: &str, fix: &str) -> Diag {
     let before = written.find(bound).expect("the bound");
     let start = start + before;
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with([">"]),
+            found: NoteId::Quoted.with([bound]),
+            fix,
+        },
         start..start + bound.len(),
         bound,
-        &format!("expected `>`, found `{bound}`"),
-        fix,
     )
 }
 
@@ -206,11 +211,15 @@ fn the_advice_for_another_languages_function_has_its_bound_in_a_where() {
             &format!("function {like} {{ return l[0] }}"),
             |start| {
                 diag(
-                    Code::S156,
+                    S156 {
+                        word,
+                        fix: NoteId::WriteOneLike.with([
+                            Arg::from(NoteId::AFunction),
+                            Arg::from(format!("function {like} {{ … }}")),
+                        ]),
+                    },
                     start..start + word.len(),
                     word,
-                    &format!("Laros has no `{word}`"),
-                    &format!("Write a function, like function {like} {{ … }}."),
                 )
             },
         ));

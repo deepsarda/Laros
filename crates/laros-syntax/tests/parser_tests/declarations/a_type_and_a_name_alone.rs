@@ -5,7 +5,10 @@
 //! layout's body that is a type and a name is one too, while words like `Hello there` are "text in
 //! the wrong place" (Language specification → Markup → Text, rule 2).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Message, NoteId,
+    messages::{S024, S032, S085},
+};
 
 use super::several_declarations_in_one::names_declared;
 use crate::around::{assert_none, differs};
@@ -27,37 +30,36 @@ const BODIES: [&str; 11] = [
     "function void f() {\n  §\n  g()\n}\n",
 ];
 
+/// What's told of `declaration` with no value, in advice that writes `like`.
+fn starts_like(declaration: &str, like: &str) -> Message {
+    let (start, value) = like.split_once(" = ").expect("a value");
+    S032 {
+        declaration,
+        start,
+        value,
+    }
+    .into()
+}
+
 /// The error at `a`, which starts at `at`, in a declaration that `like` writes with a value.
 fn no_value_like(at: usize, like: &str) -> Diag {
-    let fix = format!("Give it one, like {like}.");
-    diag(
-        Code::S032,
-        at..at + 1,
-        "a",
-        "`a` has no starting value",
-        &fix,
-    )
+    diag(starts_like("a", like), at..at + 1, "a")
 }
 
 /// The same for a type that has no empty value.
 fn no_value(at: usize) -> Diag {
-    diag(
-        Code::S085,
-        at..at + 1,
-        "a",
-        "`a` has no starting value",
-        "Give it one: write `= value` after `a`.",
-    )
+    diag(S085 { name: "a" }, at..at + 1, "a")
 }
 
 /// The error over the whole of `line`.
 fn text(input: &str, line: &str) -> Diag {
     diag(
-        Code::S024,
+        S024 {
+            text: line,
+            fix: NoteId::PutInATagOrAString.with([line, line]),
+        },
         at(input, line, 0),
         line,
-        &format!("`{line}` is text in the wrong place: a body's top level is code"),
-        &format!("Put it inside a tag, like <p>{line}</p>, or write it as a string: \"{line}\"."),
     )
 }
 
@@ -190,25 +192,20 @@ fn the_tree_of_types_and_names_alone_beside_text_and_markup() {
         "}\n",
         "record Todo { string s }\n",
     );
-    let named = |written: &str, code, fix: &str| {
+    let named = |written: &str, message: Message| {
         let end = at(input, written, 0).end;
         let name = &written[written.len() - 1..];
-        let message = format!("`{name}` has no starting value");
-        diag(code, end - 1..end, name, &message, fix)
+        diag(message, end - 1..end, name)
     };
     assert_parse(
         "types_and_names_alone_in_a_body",
         Entry::File,
         input,
         &[
-            named("int a", Code::S032, "Give it one, like number a = 0."),
-            named("Todo? b", Code::S032, "Give it one, like Todo? b = null."),
+            named("int a", starts_like("a", "number a = 0")),
+            named("Todo? b", starts_like("b", "Todo? b = null")),
             text(input, "Hello there"),
-            named(
-                "Todo c",
-                Code::S085,
-                "Give it one: write `= value` after `c`.",
-            ),
+            named("Todo c", S085 { name: "c" }.into()),
         ],
     );
 }

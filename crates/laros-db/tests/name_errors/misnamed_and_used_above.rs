@@ -4,7 +4,7 @@
 //! still declared, by the name written and by the one it's to have (Language specification →
 //! Lexical structure → Names, rule 7), so a use above it has no error of its own.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S106};
 
 use crate::{assert_errors, assert_no_errors, assert_reported, error};
 
@@ -74,11 +74,10 @@ const USED_ABOVE: [Used; 4] = [
 #[test]
 fn a_use_above_a_misnamed_declaration_has_no_error_by_either_name() {
     for used in USED_ABOVE {
-        let the_one = error(
-            Code::S106,
-            &format!("{} names start with a lowercase letter", used.kind),
-            &format!("Rename `{}` to `{}`.", used.wrong, used.right),
-        );
+        let the_one = error(S106 {
+            kind: format!("{} names", used.kind),
+            fix: NoteId::RenameTo.with([Arg::from(used.wrong), Arg::from(used.right)]),
+        });
         for name in [used.wrong, used.right] {
             let file = used.file.replace('§', name);
             let file = file.replace("«name»", &format!("«{}»", used.wrong));

@@ -5,7 +5,7 @@
 //! specification → Declarations → Scope). They stand before the name here, as Laros has a type, so the
 //! error is the one for an unknown type.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::F034};
 
 use crate::generic_types_of_other_languages::assert_one_error;
 use crate::types_of_other_languages::write_instead;
@@ -63,11 +63,10 @@ const REST: [&str; 9] = [
 
 /// The error for a type of React's that Laros has nothing for.
 fn none_of_reacts(name: &str) -> Expected {
-    error(
-        Code::F034,
-        &format!("no type named {name} is declared or imported"),
-        "Laros has none of React's types, so write the type it holds.",
-    )
+    error(F034::InLaros {
+        name,
+        fix: NoteId::NoTypeOfReact,
+    })
 }
 
 fn name_of(written: &str) -> &str {

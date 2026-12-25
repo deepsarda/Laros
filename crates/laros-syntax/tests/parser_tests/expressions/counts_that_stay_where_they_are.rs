@@ -3,7 +3,7 @@
 //! `f(i++, i)`. So the advice doesn't say where it goes" (Language specification → Lexical structure →
 //! Operators and punctuation).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S059;
 
 use super::counts_whose_value_is_used::{VALUES, assignment, count_error, own_line};
 use crate::around::{assert_none, differs};
@@ -171,13 +171,7 @@ fn a_count_in_a_ternarys_value_is_told_no_place() {
     let row_with = |line_break: &str, statement: &str, choice: &str, op: &str, value: &str| {
         let statement = statement.replace('§', line_break);
         let input = format!("{statement}\nclose()\n");
-        let ternary = diag(
-            Code::S059,
-            at(&input, "?", 0),
-            "?",
-            "`? :` is JavaScript's, and Laros has no such operator",
-            &format!("Write {choice}."),
-        );
+        let ternary = diag(S059 { instead: choice }, at(&input, "?", 0), "?");
         let count = count_error(at(&input, op, 0).start, op, &no_place(op, value));
         let found = check(Entry::Body, &input).diags;
         let mut expected: Vec<Diag> = vec![ternary, count];

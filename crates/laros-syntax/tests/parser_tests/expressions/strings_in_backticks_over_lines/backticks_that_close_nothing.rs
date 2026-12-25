@@ -1,7 +1,7 @@
 //! "A backtick that nothing closes ends at its line, and so does one after which the next backtick
 //! opens a string of its own." So the code below one keeps its strings, each with its own error.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S043};
 
 use super::{on_one_line, over_lines};
 use crate::reads_as::assert_reads_as;
@@ -10,11 +10,13 @@ use crate::{Diag, Entry, at, diag};
 /// The error of `string`, which starts at byte `start` and ends at its line's end.
 pub(super) fn never_closed(start: usize, string: &str) -> Diag {
     diag(
-        Code::S043,
+        S043 {
+            found: string,
+            words: NoteId::Backticks,
+            or: NoteId::OrBetweenTripleQuotes,
+        },
         start..start + string.len(),
         string,
-        &format!("strings use double quotes, and {string} uses backticks"),
-        "Write it between double quotes, closed where the string ends, or between `\"\"\"` if its text has several lines.",
     )
 }
 
@@ -37,7 +39,7 @@ fn assert_keeps(below: &str, meant: &str, closed: &[&str]) {
                 let string = string.replace('\n', line_end);
                 let start = at(&broken, &string, 0).start;
                 expected.push(if string.contains('\n') {
-                    over_lines(start, &string, "")
+                    over_lines(start, &string, &[])
                 } else {
                     on_one_line(start, &string)
                 });

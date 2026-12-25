@@ -3,7 +3,7 @@
 //! (Language specification → Lexical structure → Literals → Strings, the printed errors). In a regular
 //! expression, the `\` may be the pattern's own. So both are told, and the edit is only a quick fix.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S009;
 use laros_syntax::SyntaxNode;
 use laros_syntax::ast::{AstNode, StringExpr, StringPart};
 
@@ -27,27 +27,13 @@ const STRINGS: [(Entry, &str); 11] = [
 
 /// The error of the `\$` at `start`, with no `{` behind it.
 fn alone(start: usize) -> Diag {
-    diag(
-        Code::S009,
-        start..start + 2,
-        "\\$",
-        "A `$` doesn't need a `\\` in front",
-        "Write just the `$`.\nFor a `\\` in front of the `$`, as in a pattern, write `\\\\$`.",
-    )
-    .not_safe("$")
+    diag(S009::Dollar {}, start..start + 2, "\\$").not_safe("$")
 }
 
 /// The error of the `\$` at `start`, in front of a `{`. The edit writes `right` for `written`.
 fn before_a_brace(start: usize, written: &str, right: &str) -> Diag {
-    diag(
-        Code::S009,
-        start..start + 2,
-        "\\$",
-        "To write the text `${`, the `\\` goes in front of the braces, not in front of the `$`",
-        "Write `$\\{` and `\\}`, for example: `\"$\\{name\\}\"`.\nFor a pattern that looks for the text \
-         `${`, write `\\\\$\\\\{` and `\\\\}`, for example: `regex(\"\\\\$\\\\{name\\\\}\")`.",
-    )
-    .not_safe_over(start..start + written.len(), right)
+    diag(S009::DollarAndBrace {}, start..start + 2, "\\$")
+        .not_safe_over(start..start + written.len(), right)
 }
 
 /// The value of the first string in `root`, with each value it inserts as `→`.

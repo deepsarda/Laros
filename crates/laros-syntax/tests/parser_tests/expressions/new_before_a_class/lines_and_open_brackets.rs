@@ -1,7 +1,7 @@
 //! A `new` whose brackets go over lines, or that nothing closes yet, as while it's being typed. The
 //! advice is one line of code, so of what goes over lines it shows the form.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S021};
 use laros_syntax::SyntaxKind;
 
 use super::{Advice, Call, DATE, PATTERN, Without, Write, no_new, no_new_at};
@@ -95,11 +95,12 @@ fn a_new_left_open_is_its_error_and_the_brackets() {
     let expected = [
         no_new(input, 0, Write("Set.from(…)")),
         diag(
-            Code::S021,
+            S021 {
+                open: "(",
+                close: NoteId::Quoted.with([")"]),
+            },
             at(input, "(", 0),
             "(",
-            "this `(` is never closed",
-            "Close it with `)`.",
         ),
     ];
     assert_eq!(check(Entry::Body, input).diags, expected);

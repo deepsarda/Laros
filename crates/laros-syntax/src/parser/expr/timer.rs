@@ -8,15 +8,14 @@
 //! told sooner: its parentheses hold a type and a name, which no call does.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Message, NoteId, messages::S065};
 
 use crate::SyntaxKind;
 use crate::parser::expr::args::{ArgRead, parse_args};
 use crate::parser::expr::atoms::parse_path_expr;
 use crate::parser::foreign::{Pair, Place, pair_at, parse_pair, report_no_type};
 use crate::parser::{
-    CompletedMarker, HeaderEnd, Nest, Parser, decls, expected_found, missing_after, note, quoted,
-    stmt, token,
+    CompletedMarker, HeaderEnd, Nest, Parser, decls, expected_found, note, quoted, stmt, token,
 };
 
 /// Whether `after(`, `every(` or `everyFrame(` stands at the cursor.
@@ -74,14 +73,13 @@ pub(super) fn parse_timer_or_call(p: &mut Parser<'_>) -> CompletedMarker {
         take_value(p, &args, open, comma)
     };
     if let Some(Stray {
-        code,
+        message,
         found,
         place,
-        args,
     }) = stray
         && !p.found_mistake_since(before)
     {
-        p.error_said_at(code, found, place, args);
+        p.error_said_at(message, found, place);
     }
     word.dissolve(p);
     if let Some(list) = list {
@@ -93,12 +91,11 @@ pub(super) fn parse_timer_or_call(p: &mut Parser<'_>) -> CompletedMarker {
 
 /// What a timer's parentheses hold wrong: the error to report, unless they have one.
 struct Stray {
-    code: Code,
+    message: Message,
     /// The token it's found at.
     found: TextRange,
     /// What's marked.
     place: TextRange,
-    args: Box<[Arg]>,
 }
 
 /// Makes the one argument of an `after` or an `every` its value: there must be one, and neither a
@@ -112,10 +109,13 @@ fn take_value(
 ) -> Option<Stray> {
     let Some((value, more)) = args.split_first() else {
         return Some(Stray {
-            code: Code::S065,
+            message: S065 {
+                sign: "(",
+                what: NoteId::MissingValue,
+            }
+            .into(),
             found: p.last_token_range()?,
             place: TextRange::empty(open.end()),
-            args: missing_after("(", NoteId::MissingValue).into(),
         });
     };
     if value.colon.is_some() {
@@ -129,12 +129,11 @@ fn take_value(
     let behind_name = TextRange::empty(value.first_token.end());
     let colon = value.colon.map(|colon| (colon, behind_name));
     let (found, place) = colon.or(comma)?;
-    let args = expected_found(token(")"), quoted(p.quote(found)), false);
+    let message = expected_found(token(")"), quoted(p.quote(found)), false).into();
     Some(Stray {
-        code: Code::S020,
+        message,
         found,
         place,
-        args: args.into(),
     })
 }
 
@@ -144,12 +143,11 @@ fn refuse_values(p: &mut Parser<'_>, args: &[ArgRead]) -> Option<Stray> {
         arg.node.restate(p, SyntaxKind::ERROR);
     }
     let found = args.first()?.first_token;
-    let args = expected_found(note(NoteId::AType), quoted(p.quote(found)), false);
+    let message = expected_found(note(NoteId::AType), quoted(p.quote(found)), false).into();
     Some(Stray {
-        code: Code::S020,
+        message,
         found,
         place: found,
-        args: args.into(),
     })
 }
 

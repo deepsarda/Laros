@@ -18,7 +18,7 @@
 use std::collections::BTreeMap;
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code};
+use laros_diagnostics::messages::S059;
 
 use crate::SyntaxKind;
 use crate::lexer::Mode;
@@ -236,7 +236,12 @@ pub(super) fn parse_ternary(p: &mut Parser<'_>, first: ReadExpr) -> ReadExpr {
     let form = Form::of(p, start, is_statement);
     let laros = if_in_laros(p, &cases, last, form);
     if let Some(mark) = mark {
-        p.error_at(Code::S059, mark, [Arg::Text(laros.as_str().into())]);
+        p.error_at(
+            S059 {
+                instead: laros.as_str(),
+            },
+            mark,
+        );
     }
     let mut whole = first.whole;
     while let Some(outer) = opened.pop() {

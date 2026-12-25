@@ -17,7 +17,7 @@ use super::{
     ON_CHANGE, PRINT, RETURN, TRUNC, UNION, WHOLE,
 };
 
-const NOT_BY_ITSELF: &str = "Laros doesn't have `{0}` by itself";
+const NOT_BY_ITSELF: &str = "Laros doesn't have `«word»` by itself";
 const MEASURE: &str =
     "To measure how long something takes, call `time.elapsed()` before and after it, and subtract.";
 const MAKE_ID: &str = "To make an id, use `random.id`, for example: `random.id()`.";
@@ -226,7 +226,7 @@ pub(super) const ROWS: &[WordRow] = &[
         "Anywhere else, write `Url.encode` instead.",
     ]),
     name(&["document"], NOT_BY_ITSELF, Browser, &[
-        "To work with the whole page, write `dom.{0}` instead. Everything that only a browser has starts with `dom.`.",
+        "To work with the whole page, write `dom.«word»` instead. Everything that only a browser has starts with `dom.`.",
         ELEMENT,
         "To do something when someone clicks or types anywhere on the page, use `<Document>`, for example: `<Document on:click=@{close} />`.",
         "To set the title of a page, use `head`, for example: `head { title: \"About us\" }`.",
@@ -239,8 +239,8 @@ pub(super) const ROWS: &[WordRow] = &[
         "To know how wide the window is, use a source, for example: `source number width = sources.windowSize().width`.",
     ]).swap("dom.window"),
     name(&["alert", "confirm", "prompt"], NOT_BY_ITSELF, Browser, &[
-        "Write `dom.window.{0}` instead. Everything that only a browser has starts with `dom.`.",
-    ]).swap("dom.window.{0}"),
+        "Write `dom.window.«word»` instead. Everything that only a browser has starts with `dom.`.",
+    ]).swap("dom.window.«word»"),
     name(&["history"], NOT_BY_ITSELF, Browser, &[
         NAVIGATE,
         "To go back, write `dom.history.back()`. Everything that only a browser has starts with `dom.`.",

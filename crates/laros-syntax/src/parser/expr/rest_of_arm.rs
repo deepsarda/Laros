@@ -13,7 +13,10 @@
 //! **What may be a pattern is one**, `Sent` and `Sent(by)` included, since its `=>` may still be to come.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S147},
+};
 
 use crate::SyntaxKind;
 use crate::parser::expr::arms::{arm_starts_at, directly_in_arms};
@@ -24,7 +27,7 @@ use crate::parser::expr::foreign_infix::write_instead;
 use crate::parser::foreign::at_colon_eq;
 use crate::parser::lines::first_line_of;
 use crate::parser::stmt::{self, StmtList};
-use crate::parser::{Checkpoint, Parser, note, quoted};
+use crate::parser::{Checkpoint, Parser, quoted};
 
 /// The statements read behind an arm, which its braces should hold.
 #[derive(Debug)]
@@ -92,12 +95,15 @@ impl RestOfArm {
         let advice = write_instead(&arm);
         if self.has_braces {
             p.error_at(
-                Code::S020,
+                S020 {
+                    expected: NoteId::APattern,
+                    found: quoted(found),
+                    fix: advice,
+                },
                 self.first,
-                [note(NoteId::APattern), quoted(found), advice],
             );
         } else {
-            p.error_at(Code::S147, self.first, [found, advice]);
+            p.error_at(S147 { found, fix: advice }, self.first);
         }
     }
 }

@@ -4,7 +4,7 @@
 //! `?.`, which has the message). In a value's place, where no assignment goes, the error is another one
 //! (`assignments_to_what_cant_be_assigned`).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S155;
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -16,13 +16,13 @@ fn through(input: &str, target: &str, nth: usize, owner: &str) -> Diag {
 
 fn through_at(start: usize, target: &str, owner: &str) -> Diag {
     diag(
-        Code::S155,
+        S155 {
+            found: target,
+            before: owner,
+            tested: owner,
+        },
         start..start + target.len(),
         target,
-        &format!(
-            "`{target}` can't be assigned to: where `{owner}` is `null`, there's nothing to change"
-        ),
-        &format!("Test the value first, like `if ({owner} != null)`, and write `.` there."),
     )
 }
 
@@ -111,11 +111,13 @@ fn the_trees_of_targets_through_a_question_dot() {
             through(input, "a?.b[0]", 0, "a"),
             through(input, "a?.b?.c", 0, "a?.b"),
             diag(
-                Code::S155,
+                S155 {
+                    found: "a ?.b",
+                    before: "a",
+                    tested: "a",
+                },
                 at(input, "a <!-- one -->\n  ?.b", 0),
                 "a <!-- one -->\n  ?.b",
-                "`a ?.b` can't be assigned to: where `a` is `null`, there's nothing to change",
-                "Test the value first, like `if (a != null)`, and write `.` there.",
             ),
         ],
     );

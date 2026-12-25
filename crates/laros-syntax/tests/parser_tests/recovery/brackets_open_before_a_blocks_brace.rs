@@ -3,7 +3,7 @@
 //! parser → Recovery, rule 2). The `}` is the block's, whatever follows it on the line, so the block
 //! and the lines below stay.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S021};
 
 use crate::reads_as::assert_reads_as;
 use crate::{Entry, assert_parse, at, diag};
@@ -12,11 +12,12 @@ use crate::{Entry, assert_parse, at, diag};
 fn never_closed(block: &str, open: &str, close: &str) -> crate::Diag {
     let nth = block.matches(open).count() - 1;
     diag(
-        Code::S021,
+        S021 {
+            open,
+            close: NoteId::Quoted.with([close]),
+        },
         at(block, open, nth),
         open,
-        &format!("this `{open}` is never closed"),
-        &format!("Close it with `{close}`."),
     )
 }
 

@@ -4,7 +4,10 @@
 //! It's one error, which writes the lambda. None of these can be read as an entry with something
 //! missing, so nothing is said of a key, of a `:` or of an `else`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S055, S095, S159},
+};
 use laros_syntax::SyntaxKind;
 
 use super::statements_in_an_arguments_braces::{PLACES, no_entry};
@@ -64,11 +67,13 @@ pub(super) fn every_place() -> impl Iterator<Item = (Entry, &'static str)> {
 /// The error at the `word` that a statement starts with, at `start`: no entry of a map does.
 pub(super) fn no_map_entry(start: usize, word: &str, lambda: &str) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::AMapEntry,
+            found: NoteId::Quoted.with([word]),
+            fix: NoteId::WriteInstead.with([lambda]),
+        },
         start..start + word.len(),
         word,
-        &format!("expected a map entry, found `{word}`"),
-        &format!("Write `{lambda}` instead."),
     )
 }
 
@@ -170,13 +175,19 @@ const COUNTS: [(&str, &str, &str); 5] = [
 
 /// The error at `op`, which starts at `start`.
 pub(super) fn no_such_operator(start: usize, op: &str, lambda: &str) -> Diag {
-    let what = if op == "++" { "increment" } else { "decrement" };
+    let what = if op == "++" {
+        Arg::from(NoteId::Increment)
+    } else {
+        Arg::from(NoteId::Decrement)
+    };
     diag(
-        Code::S055,
+        S055 {
+            sign: op,
+            what,
+            fix: NoteId::WriteInstead.with([lambda]),
+        },
         start..start + op.len(),
         op,
-        &format!("`{op}` is JavaScript's, and Laros has no {what}"),
-        &format!("Write `{lambda}` instead."),
     )
 }
 
@@ -204,11 +215,12 @@ fn a_count_in_a_values_braces_is_one_error_that_writes_a_lambda_with_an_assignme
 /// statement too, which the same braces couldn't hold either, so the advice has its lambda.
 fn no_such_word(start: usize, word: &str, right: &str) -> Diag {
     diag(
-        Code::S159,
+        S159 {
+            word,
+            fix: NoteId::WriteInstead.with([format!("() => {{ {right} }}")]),
+        },
         start..start + word.len(),
         word,
-        &format!("Laros has no `{word}`"),
-        &format!("Write `() => {{ {right} }}` instead."),
     )
 }
 
@@ -250,11 +262,13 @@ fn a_throw_or_a_try_in_a_values_braces_is_one_error_at_the_word() {
 /// no loop around it.
 fn no_loop_around(start: usize, word: &str) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::AMapEntry,
+            found: NoteId::Quoted.with([word]),
+            fix: NoteId::ReturnOrMoveIntoTheLoop.with([word]),
+        },
         start..start + word.len(),
         word,
-        &format!("expected a map entry, found `{word}`"),
-        &format!("Return from the function, or move the {word} into the loop."),
     )
 }
 
@@ -376,13 +390,7 @@ fn such_words_and_statements_have_no_error_where_they_belong() {
 
 /// The error at `word`, a keyword in the place of a name, which starts at `start`.
 fn no_name(start: usize, word: &str) -> Diag {
-    diag(
-        Code::S095,
-        start..start + word.len(),
-        word,
-        &format!("`{word}` is a keyword of the language, so it can't be a name"),
-        "Choose another name.",
-    )
+    diag(S095 { name: word }, start..start + word.len(), word)
 }
 
 /// "A field whose name is a reserved word is written quoted" (Expressions → Literals), so one as it is

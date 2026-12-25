@@ -8,7 +8,10 @@
 //! and those with the `->` of Java, Kotlin and Rust in place of the `=>`: `(n) -> …`, `n -> …`.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S145, S149},
+};
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
@@ -27,7 +30,7 @@ use crate::parser::foreign::{
 use crate::parser::lines::first_line_of;
 use crate::parser::stmt::{StmtList, at_assignment, in_function};
 use crate::parser::type_scan::TypeNames;
-use crate::parser::{Checkpoint, CompletedMarker, Parser, decls, note, parts, quoted, token};
+use crate::parser::{Checkpoint, CompletedMarker, Parser, decls, parts, quoted, token};
 
 /// How the parameters of a lambda are written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -295,8 +298,11 @@ pub(super) fn skip_async(p: &mut Parser<'_>) {
         return;
     }
     let word = p.current_range();
-    let args = [p.quote(word), note(NoteId::LambdaWithoutAsync)];
-    p.error_at(Code::S149, word, args);
+    let message = S149 {
+        word: p.quote(word),
+        fix: NoteId::LambdaWithoutAsync,
+    };
+    p.error_at(message, word);
     let err = p.start();
     p.bump();
     err.complete(p, SyntaxKind::ERROR);
@@ -339,14 +345,25 @@ pub(super) fn parse_lambda(p: &mut Parser<'_>, head: Head) -> CompletedMarker {
         if let Some(param) = typed {
             let lambda = format!("({param}) => {}", show_body(p, body));
             let found = quoted(p.quote(params));
-            let args = [token("("), found, write_instead(&lambda)];
-            p.error_at(Code::S020, params, args);
+            let message = S020 {
+                expected: token("("),
+                found,
+                fix: write_instead(&lambda),
+            };
+            p.error_at(message, params);
         } else if head == Head::List && arrow == Arrow::Foreign {
             let params = on_its_line(p, params).filter(|_| are_right);
             let params = params.unwrap_or_else(|| format!("({LEFT_OUT})"));
             let body = show_body(p, body);
             let [params, body] = [params, body].map(|code| Arg::Text(code.into()));
-            p.error_at(Code::S145, written, [p.quote(written), params, body]);
+            p.error_at(
+                S145 {
+                    found: p.quote(written),
+                    parameters: params,
+                    body,
+                },
+                written,
+            );
         }
         // The one error of a name alone shows the `=>` too.
     }
@@ -432,9 +449,12 @@ fn skip_return_type(p: &mut Parser<'_>, before: Checkpoint) {
     if !is_said && let Some(ty) = p.span_since(from) {
         let fix = Arg::Note(NoteId::RemoveIt, [p.quote(ty)].into());
         p.error_at(
-            Code::S020,
+            S020 {
+                expected: token("=>"),
+                found: quoted(p.quote(colon)),
+                fix,
+            },
             colon,
-            [token("=>"), quoted(p.quote(colon)), fix],
         );
     }
 }
@@ -500,6 +520,10 @@ fn parse_body_without_arrow(p: &mut Parser<'_>, params: Option<TextRange>) {
     } else {
         Arg::Text("…".into())
     };
-    let args = [p.quote(first), quote_code(p, params), shown];
-    p.error_at(Code::S145, first, args);
+    let message = S145 {
+        found: p.quote(first),
+        parameters: quote_code(p, params),
+        body: shown,
+    };
+    p.error_at(message, first);
 }

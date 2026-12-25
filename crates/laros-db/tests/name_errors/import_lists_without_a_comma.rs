@@ -3,7 +3,10 @@
 //! error, there or where it's used ("One mistake gives one message", Compiler → 12. Diagnostics →
 //! What stops a flood of follow-on errors).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{F005, F051},
+};
 
 use crate::{Expected, assert_errors, error, expected_found, no_type};
 
@@ -13,7 +16,7 @@ const TYPES: (&str, &str) = (
 );
 
 fn no_comma(found: &str) -> Expected {
-    expected_found("`,` or `}`", found)
+    expected_found(NoteId::EitherQuoted.with([",", "}"]), found)
 }
 
 #[test]
@@ -33,11 +36,10 @@ fn a_shared_name_beside_a_missing_comma_is_imported() {
         &[
             no_comma("B"),
             no_type("C"),
-            error(
-                Code::F005,
-                "`B` is already declared: it's imported from \"./b\" at lib/a.lr:1",
-                "Give this one another name.",
-            ),
+            error(F005 {
+                name: "B",
+                first: NoteId::ImportedFrom.with(["./b", "lib/a.lr:1"]),
+            }),
         ],
     );
 }
@@ -70,7 +72,7 @@ fn a_keyword_beside_a_missing_comma_may_be_any_name() {
                 "import { A«» if } from \"./b\"\nfunction void f(A a, C c) { d() }\n",
             ),
         ],
-        &[expected_found("`}`", "if")],
+        &[expected_found(NoteId::Quoted.with(["}"]), "if")],
     );
 }
 
@@ -95,10 +97,6 @@ fn an_empty_name_beside_a_missing_comma_is_no_second_error() {
                 "import { A, «\"\"» as x } from \"./b\"\nfunction void f(A a) { x() }\n",
             ),
         ],
-        &[error(
-            Code::F051,
-            "this imported name is empty",
-            "Write the export's name between the quotes.",
-        )],
+        &[error(F051 {})],
     );
 }

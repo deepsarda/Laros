@@ -2,7 +2,10 @@
 //! body": there "the error is that place's own, and the only one" (Language specification → Lexical
 //! structure → Comments, rule 4).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S024, S072},
+};
 
 use crate::around::{around, assert_none};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -11,11 +14,12 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 /// (Markup → Text, rule 2).
 fn text_in_the_wrong_place(input: &str, line: &str) -> Diag {
     diag(
-        Code::S024,
+        S024 {
+            text: line,
+            fix: NoteId::PutInATagOrAString.with([line, line]),
+        },
         at(input, line, 0),
         line,
-        &format!("`{line}` is text in the wrong place: a body's top level is code"),
-        &format!("Put it inside a tag, like <p>{line}</p>, or write it as a string: \"{line}\"."),
     )
 }
 
@@ -23,13 +27,12 @@ fn text_in_the_wrong_place(input: &str, line: &str) -> Diag {
 /// Imports, rule 1).
 fn no_item(input: &str, line: &str) -> Diag {
     diag(
-        Code::S072,
+        S072 {
+            found: line,
+            fix: NoteId::MoveIntoWhatUsesIt,
+        },
         at(input, line, 0),
         line,
-        &format!(
-            "a file's top level holds declarations and setup statements, so `{line}` can't stand here"
-        ),
-        "Move it into the component or function that uses it.",
     )
 }
 

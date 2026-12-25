@@ -5,7 +5,10 @@
 use std::collections::BTreeMap;
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId, enough_to_show};
+use laros_diagnostics::{
+    Arg, NoteId, enough_to_show,
+    messages::{S024, S077, S098},
+};
 
 use crate::SyntaxKind;
 use crate::lexer::{Mode, is_address, range_usize, tag_name_len};
@@ -43,10 +46,10 @@ pub(super) fn skip_junk_run(p: &mut Parser<'_>, end_tok: SyntaxKind, after_state
         if said {
             p.cover(span);
         } else if joins {
-            p.error_over(Code::S098, span, []);
+            p.error_over(S098 {}, span);
         } else {
             let quoted = p.quote(first_line_of(p.text(), span));
-            p.error_over(Code::S077, span, [quoted]);
+            p.error_over(S077 { found: quoted }, span);
         }
     }
     m.complete(p, SyntaxKind::ERROR);
@@ -409,7 +412,13 @@ fn parse_text(p: &mut Parser<'_>, element: Option<TextRange>) {
             Some(element) => show_line(p, element.cover(first_line)),
             None => show_text(p, &phrase),
         };
-        p.error_at(Code::S024, range, [Arg::Text(phrase.into()), advice]);
+        p.error_at(
+            S024 {
+                text: phrase,
+                fix: advice,
+            },
+            range,
+        );
     }
     m.complete(p, SyntaxKind::ERROR);
 }

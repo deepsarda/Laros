@@ -8,7 +8,10 @@
 //! was meant to say, so the rename is the file's one error").
 
 use laros_db::{LarosDb, file_items, file_kind, front_end_diagnostics, placed_diagnostics};
-use laros_diagnostics::{CommandKind, JsonRange, PlacedDiagnostic};
+use laros_diagnostics::{
+    CommandKind, JsonRange, Message, NoSource, NoteId, PlacedDiagnostic,
+    messages::{F002, F020, S065},
+};
 use laros_hir::{FileKind, ItemKind};
 
 use crate::{CONFIG, Keys, REPARSE, executed_queries, fp, queries};
@@ -22,6 +25,18 @@ type Printed = (
     String,
     String,
 );
+
+/// An error that says `message`.
+fn error(message: impl Into<Message>, file: &str, place: Option<(u32, u32, u32, u32)>) -> Printed {
+    let message = message.into();
+    (
+        message.code().as_str(),
+        Some(file.to_owned()),
+        place,
+        message.text(&NoSource),
+        message.help(&NoSource),
+    )
+}
 
 fn printed(placed: &[PlacedDiagnostic]) -> Vec<Printed> {
     placed
@@ -97,21 +112,22 @@ fn a_project_reports_only_its_laros_sources_mistakes() {
     assert_eq!(
         printed(&placed_diagnostics(&db, CommandKind::Check)),
         [
-            (
-                "F020",
-                Some(String::from("lib/Shout.LR")),
-                None,
-                String::from(
-                    "lib/Shout.LR is named like Shout.lr in another letter case, so it isn't a Laros file",
-                ),
-                String::from("Rename it to Shout.lr. laros fix renames it."),
+            error(
+                F020 {
+                    found: "lib/Shout.LR",
+                    right: "Shout.lr",
+                    kind: NoteId::LarosFile
+                },
+                "lib/Shout.LR",
+                None
             ),
-            (
-                "F002",
-                Some(String::from("lib/app.lr")),
-                Some((2, 19, 2, 33)),
-                String::from("~/.cache/gen names no file: there's no .cache/gen.lr"),
-                String::from("Check the path."),
+            error(
+                F002::Unknown {
+                    found: "~/.cache/gen",
+                    file: ".cache/gen.lr"
+                },
+                "lib/app.lr",
+                Some((2, 19, 2, 33))
             ),
         ]
     );
@@ -148,29 +164,28 @@ fn a_missing_files_suggestion_names_only_laros_files() {
         "p { color: red; }\n",
     );
     db.set_file(fp(".cache/gen.lr"), "function number k() { return 1 }\n");
-    let missing = |fix: &str| {
+    let missing = |the_file: Message| {
         vec![
-            (
-                "F002",
-                Some(String::from("routes/todos/page.lr")),
-                Some((1, 26, 1, 49)),
-                String::from(
-                    "./todo-itme.component names no file: there's no routes/todos/todo-itme.component.lr",
-                ),
-                String::from(fix),
-            ),
-            (
-                "F002",
-                Some(String::from("routes/todos/page.lr")),
+            error(the_file, "routes/todos/page.lr", Some((1, 26, 1, 49))),
+            error(
+                F002::Unknown {
+                    found: "~/.Cache/gen",
+                    file: ".Cache/gen.lr",
+                },
+                "routes/todos/page.lr",
                 Some((2, 19, 2, 33)),
-                String::from("~/.Cache/gen names no file: there's no .Cache/gen.lr"),
-                String::from("Check the path."),
             ),
         ]
     };
     assert_eq!(
         printed(&placed_diagnostics(&db, CommandKind::Check)),
-        missing("Check the path.")
+        missing(
+            F002::Unknown {
+                found: "./todo-itme.component",
+                file: "routes/todos/todo-itme.component.lr",
+            }
+            .into()
+        )
     );
 
     // With a Laros file beside them, that one is offered.
@@ -180,7 +195,14 @@ fn a_missing_files_suggestion_names_only_laros_files() {
     );
     assert_eq!(
         printed(&placed_diagnostics(&db, CommandKind::Check)),
-        missing("Check the path. The folder holds todo-item.component.lr.")
+        missing(
+            F002::Near {
+                found: "./todo-itme.component",
+                file: "routes/todos/todo-itme.component.lr",
+                near: "todo-item.component.lr",
+            }
+            .into()
+        )
     );
 }
 
@@ -206,20 +228,20 @@ fn a_miscased_page_is_checked_as_a_page_and_its_name_is_its_one_error() {
     assert_eq!(
         front_end_diagnostics(&db, file)
             .iter()
-            .map(|d| d.code.as_str())
+            .map(|d| d.code().as_str())
             .collect::<Vec<_>>(),
         ["F020"]
     );
     assert_eq!(
         printed(&placed_diagnostics(&db, CommandKind::Check)),
-        [(
-            "F020",
-            Some(String::from("routes/about/Page.lr")),
-            None,
-            String::from(
-                "routes/about/Page.lr is named like page.lr in another letter case, so it isn't the page of /about"
-            ),
-            String::from("Rename it to page.lr. laros fix renames it."),
+        [error(
+            F020 {
+                found: "routes/about/Page.lr",
+                right: "page.lr",
+                kind: NoteId::PageOf.with(["/about"])
+            },
+            "routes/about/Page.lr",
+            None
         )]
     );
 }
@@ -234,21 +256,22 @@ fn a_miscased_file_with_a_syntax_error_reports_both() {
     assert_eq!(
         printed(&placed_diagnostics(&db, CommandKind::Check)),
         [
-            (
-                "F020",
-                Some(String::from("lib/Shout.LR")),
-                None,
-                String::from(
-                    "lib/Shout.LR is named like Shout.lr in another letter case, so it isn't a Laros file",
-                ),
-                String::from("Rename it to Shout.lr. laros fix renames it."),
+            error(
+                F020 {
+                    found: "lib/Shout.LR",
+                    right: "Shout.lr",
+                    kind: NoteId::LarosFile
+                },
+                "lib/Shout.LR",
+                None
             ),
-            (
-                "S065",
-                Some(String::from("lib/Shout.LR")),
-                Some((1, 45, 1, 45)),
-                String::from("a value is missing after `+`"),
-                String::from("Write the value, or remove the `+`."),
+            error(
+                S065 {
+                    sign: "+",
+                    what: NoteId::MissingValue
+                },
+                "lib/Shout.LR",
+                Some((1, 45, 1, 45))
             ),
         ]
     );

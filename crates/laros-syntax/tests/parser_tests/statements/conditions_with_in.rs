@@ -6,7 +6,10 @@
 //! `in` whose condition has its parentheses, or that stands in a value, is the one error itself
 //! (Lexical structure → Operators and punctuation).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S025, S149, S159},
+};
 
 use crate::around::{assert_none, differs};
 use crate::{Entry, assert_parse, at, diag};
@@ -138,14 +141,16 @@ fn assert_written_in_parentheses(conditions: &[Condition]) {
             wrong.extend(differs((entry, text), &slip, &right, |start| {
                 let start = start + word.len() + 1;
                 diag(
-                    Code::S020,
+                    S020 {
+                        expected: NoteId::Quoted.with(["("]),
+                        found: NoteId::Quoted.with([*first]),
+                        fix: format!(
+                            "Write `{word} ({laros}) {{ … }}` instead.{}",
+                            or_in_a_text(in_a_text)
+                        ),
+                    },
                     start..start + written.len(),
                     written,
-                    &format!("expected `(`, found `{first}`"),
-                    &format!(
-                        "Write `{word} ({laros}) {{ … }}` instead.{}",
-                        or_in_a_text(in_a_text)
-                    ),
                 )
             }));
         }
@@ -185,14 +190,15 @@ fn an_elif_with_in_and_no_parentheses_is_one_error_that_writes_the_else_if() {
                 "else if (c)",
                 |start| {
                     diag(
-                        Code::S159,
+                        S159 {
+                            word: "elif",
+                            fix: format!(
+                                "Write `else if ({laros}) {{ … }}` instead.{}",
+                                or_in_a_text(in_a_text)
+                            ),
+                        },
                         start..start + "elif".len(),
                         "elif",
-                        "Laros has no `elif`",
-                        &format!(
-                            "Write `else if ({laros}) {{ … }}` instead.{}",
-                            or_in_a_text(in_a_text)
-                        ),
                     )
                 },
             ));
@@ -217,18 +223,16 @@ fn a_condition_with_in_and_no_parentheses_in_markup_is_one_error_that_writes_the
             let right = format!("{word} (c)");
             wrong.extend(differs((Entry::Content, text), &slip, &right, |start| {
                 diag(
-                    Code::S025,
+                    S025 {
+                        found: format!("{slip} {{"),
+                        word: called,
+                        missing: NoteId::ParensAroundCondition,
+                        fix: format!("Write `{word} ({laros}) {{`.{}", or_in_a_text(in_a_text)),
+                        text: anchor,
+                        escaped: shown,
+                    },
                     start..start + anchor.len(),
                     anchor,
-                    &format!(
-                        "`{slip} {{` looks like {called} without the parentheses around its \
-                         condition"
-                    ),
-                    &format!(
-                        "Write `{word} ({laros}) {{`.{} To show the text \"{anchor}\", write \
-                         `{shown}`.",
-                        or_in_a_text(in_a_text)
-                    ),
                 )
             }));
         }
@@ -282,14 +286,16 @@ fn parentheses_around_a_part_of_a_condition_with_in_are_one_error_that_writes_th
                 let part = written.find(')').expect("the part's `)`") + ") ".len();
                 let start = start + word.len() + 1 + part;
                 diag(
-                    Code::S020,
+                    S020 {
+                        expected: NoteId::Quoted.with(["{"]),
+                        found: NoteId::Quoted.with([next]),
+                        fix: format!(
+                            "Write `{word} ({laros}) {{ … }}` instead.{}",
+                            or_in_a_text(in_a_text)
+                        ),
+                    },
                     start..start + next.len(),
                     next,
-                    &format!("expected `{{`, found `{next}`"),
-                    &format!(
-                        "Write `{word} ({laros}) {{ … }}` instead.{}",
-                        or_in_a_text(in_a_text)
-                    ),
                 )
             }));
         }
@@ -376,14 +382,15 @@ fn a_word_of_another_template_language_with_in_is_one_error_that_writes_the_test
         let right = format!("{instead} (c)");
         wrong.extend(differs((Entry::Content, text), &slip, &right, |start| {
             diag(
-                Code::S159,
+                S159 {
+                    word,
+                    fix: format!(
+                        "Write `{instead} ({laros}) {{ … }}` instead.{}",
+                        or_in_a_text(in_a_text)
+                    ),
+                },
                 start..start + word.len(),
                 word,
-                &format!("Laros has no `{word}`"),
-                &format!(
-                    "Write `{instead} ({laros}) {{ … }}` instead.{}",
-                    or_in_a_text(in_a_text)
-                ),
             )
         }));
     }
@@ -405,44 +412,65 @@ fn an_in_before_a_list_or_a_text_written_out_names_the_one_test_it_has() {
         (Entry::Content, "<p class:done=@{§}>x</p>\n<i>z</i>\n"),
     ];
     let rows = [
-        ("a in [1, 2]", "in", "Write [1, 2].has(a)."),
-        ("a not in [1, 2]", "not in", "Write ![1, 2].has(a)."),
-        ("a in []", "in", "Write [].has(a)."),
-        ("c in \"aeiou\"", "in", "Write \"aeiou\".includes(c)."),
+        (
+            "a in [1, 2]",
+            "in",
+            NoteId::TestTheLiteral.with(["[1, 2]", "has", "a"]),
+        ),
+        (
+            "a not in [1, 2]",
+            "not in",
+            NoteId::TestTheLiteralForNone.with(["[1, 2]", "has", "a"]),
+        ),
+        (
+            "a in []",
+            "in",
+            NoteId::TestTheLiteral.with(["[]", "has", "a"]),
+        ),
+        (
+            "c in \"aeiou\"",
+            "in",
+            NoteId::TestTheLiteral.with(["\"aeiou\"", "includes", "c"]),
+        ),
         (
             "c not in \"aeiou\"",
             "not in",
-            "Write !\"aeiou\".includes(c).",
+            NoteId::TestTheLiteralForNone.with(["\"aeiou\"", "includes", "c"]),
         ),
-        ("c in \"x@{b}\"", "in", "Write \"x@{b}\".includes(c)."),
+        (
+            "c in \"x@{b}\"",
+            "in",
+            NoteId::TestTheLiteral.with(["\"x@{b}\"", "includes", "c"]),
+        ),
         // What a literal is only a part of may be either.
         (
             "a in [\"x\", y][0]",
             "in",
-            "Write [\"x\", y][0].has(a). In a text, write [\"x\", y][0].includes(a).",
+            NoteId::TestWhatHasIt.with(["[\"x\", y][0]", "a"]),
         ),
         (
             "a in [1] + xs",
             "in",
-            "Write ([1] + xs).has(a). In a text, write ([1] + xs).includes(a).",
+            NoteId::TestWhatHasIt.with([NoteId::InParentheses.with(["[1] + xs"]), Arg::from("a")]),
         ),
         (
             "a not in h([1])",
             "not in",
-            "Write !h([1]).has(a). In a text, write !h([1]).includes(a).",
+            NoteId::TestThatNoneHas.with(["h([1])", "a"]),
         ),
     ];
     let mut wrong = Vec::new();
     for place in places {
-        for (written, op, fix) in rows {
+        for (written, op, fix) in rows.clone() {
             wrong.extend(differs(place, written, "a == b", |start| {
                 let start = start + 2;
                 diag(
-                    Code::S149,
+                    S149 {
+                        word: op,
+                        fix: fix.clone(),
+                    },
                     start..start + op.len(),
                     op,
-                    &format!("Laros has no `{op}`"),
-                    fix,
                 )
             }));
         }
@@ -464,9 +492,16 @@ fn conditions_with_in_whose_block_is_indented_below_a_colon_are_one_error_each()
         "  g()\n",
         "k()\n",
     );
-    let no_paren = |condition: &str, fix: &str| {
-        let message = "expected `(`, found `a`";
-        diag(Code::S020, at(input, condition, 0), condition, message, fix)
+    let no_paren = |condition: &str, fix: Arg| {
+        diag(
+            S020 {
+                expected: NoteId::Quoted.with(["("]),
+                found: NoteId::Quoted.with(["a"]),
+                fix,
+            },
+            at(input, condition, 0),
+            condition,
+        )
     };
     let checked = assert_parse(
         "conditions_with_in_above_an_indented_block",
@@ -475,18 +510,22 @@ fn conditions_with_in_whose_block_is_indented_below_a_colon_are_one_error_each()
         &[
             no_paren(
                 "a in xs",
-                "Write `if (xs.has(a)) { … }` instead. In a text, write xs.includes(a).",
+                NoteId::WriteInsteadOrInAText.with([
+                    Arg::from("if (xs.has(a)) { … }"),
+                    NoteId::BareNames.with(["xs.includes(a)"]),
+                ]),
             ),
             diag(
-                Code::S159,
+                S159 {
+                    word: "elif",
+                    fix: NoteId::WriteInstead.with(["else if (!\"yz\".includes(b) && c) { … }"]),
+                },
                 at(input, "elif", 0),
                 "elif",
-                "Laros has no `elif`",
-                "Write `else if (!\"yz\".includes(b) && c) { … }` instead.",
             ),
             no_paren(
                 "a in [1, 2]",
-                "Write `while ([1, 2].has(a)) { … }` instead.",
+                NoteId::WriteInstead.with(["while ([1, 2].has(a)) { … }"]),
             ),
         ],
     );

@@ -2,20 +2,13 @@
 //! that drops it, then read as the keyword so nothing after it breaks (Language
 //! specification → Markup → Modes → Back to code with @, rules 3 and 6 and the printed errors). `@{ }` in code is its own error.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::{S023, S034, S062};
 
 use super::first_of_each_line;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 fn at_in_code(input: &str, nth: usize, keyword: &str) -> Diag {
-    diag(
-        Code::S034,
-        at(input, "@", nth),
-        "@",
-        "@ only switches to code inside markup, and here you're in code already",
-        &format!("Write `{keyword}` without the `@`."),
-    )
-    .safe("")
+    diag(S034 { word: keyword }, at(input, "@", nth), "@").safe("")
 }
 
 #[test]
@@ -60,13 +53,7 @@ fn an_at_brace_in_code_is_one_error_read_as_its_value() {
         "at_brace_in_code",
         Entry::Body,
         input,
-        &[diag(
-            Code::S062,
-            at(input, "@{", 0),
-            "@{",
-            "this place is code already, so @{ } isn't needed here",
-            "Write the expression directly without `@{ }`.",
-        )],
+        &[diag(S062 {}, at(input, "@{", 0), "@{")],
     );
 }
 
@@ -86,11 +73,12 @@ fn an_at_brace_as_an_arms_value_says_the_arm_is_code_already() {
         Entry::File,
         input,
         &[diag(
-            Code::S023,
+            S023 {
+                arrow: "Done(Cart c) =>",
+                value: "if (inCart(c)) \"In your cart\" else \"\"",
+            },
             at(input, "@{", 0),
             "@{",
-            "an arm's value is code already, so @{ } isn't needed here",
-            "Write the value itself: Done(Cart c) => if (inCart(c)) \"In your cart\" else \"\".",
         )],
     );
 }

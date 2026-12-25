@@ -3,7 +3,7 @@
 //! Laros. A return type that isn't written, and that the value doesn't tell, is `…`" (Language
 //! specification → Declarations → The order of parts).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S156};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -288,11 +288,15 @@ const PLACES: [(Entry, &str); 7] = [
 /// The one error at the `word` a header starts with, whose function in Laros has `like`.
 fn no_word(start: usize, word: &str, like: &str) -> Diag {
     diag(
-        Code::S156,
+        S156 {
+            word,
+            fix: NoteId::WriteOneLike.with([
+                Arg::from(NoteId::AFunction),
+                Arg::from(format!("function {like} {{ … }}")),
+            ]),
+        },
         start..start + word.len(),
         word,
-        &format!("Laros has no `{word}`"),
-        &format!("Write a function, like function {like} {{ … }}."),
     )
 }
 

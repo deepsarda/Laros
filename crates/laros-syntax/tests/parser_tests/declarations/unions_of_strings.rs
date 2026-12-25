@@ -4,7 +4,7 @@
 //! first one, however many there are. Its advice is the one of `type Status = "open" | "closed"`,
 //! the union with a case for each, and the members that are right stay in the tree.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S020};
 use laros_syntax::SyntaxKind;
 
 use crate::advice::{Slip, misleads};
@@ -53,11 +53,13 @@ const ONLY_IN_LAROS: [(&str, &str, &str); 4] = [
 /// words for it.
 fn no_member(start: usize, found: &str, right: &str) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::AUnionMember,
+            found: NoteId::Quoted.with([found]),
+            fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AUnion), Arg::from(right)]),
+        },
         start..start + found.len(),
         found,
-        &format!("expected a union member, found `{found}`"),
-        &format!("Write a union, like {right}."),
     )
 }
 

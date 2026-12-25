@@ -3,18 +3,20 @@
 //! declared" (Language specification → Declarations → The order of parts). So the uses of
 //! its name have no error of their own.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S150, S156},
+};
 
 use crate::types_of_other_languages::write_instead;
 use crate::{Expected, assert_declares, assert_errors, error, no_type, unknown};
 
 /// The error for the words `written`, which says to write `instead`.
-fn has_no(written: &str, instead: &str) -> Expected {
-    error(
-        Code::S156,
-        &format!("Laros has no `{written}`"),
-        &format!("Write {instead}."),
-    )
+fn has_no(written: &str, instead: impl Into<Arg>) -> Expected {
+    error(S156 {
+        word: written,
+        fix: instead,
+    })
 }
 
 /// Asserts that `declaration`, with marks around what its error is about, has the one error `expected`,
@@ -30,38 +32,56 @@ fn a_declaration_behind_a_word_of_another_language_is_declared() {
     for (declaration, instead, used) in [
         (
             "function void save() { }",
-            "the declaration without it, like function void save()",
+            NoteId::WriteOneLike.with([
+                Arg::from(NoteId::TheDeclarationWithoutIt),
+                Arg::from("function void save()"),
+            ]),
             "function void go() { «save»() }",
         ),
         (
             "function number total() { return 1 }",
-            "the declaration without it, like function number total()",
+            NoteId::WriteOneLike.with([
+                Arg::from(NoteId::TheDeclarationWithoutIt),
+                Arg::from("function number total()"),
+            ]),
             "function number go() { return «total»() + 1 }",
         ),
         (
             "record Task { string id }",
-            "the declaration without it, like record Task",
+            NoteId::WriteOneLike.with([
+                Arg::from(NoteId::TheDeclarationWithoutIt),
+                Arg::from("record Task"),
+            ]),
             "function string go(«Task» one) { return one.id }",
         ),
         (
             "interface Named { function string label() }",
-            "the declaration without it, like interface Named",
+            NoteId::WriteOneLike.with([
+                Arg::from(NoteId::TheDeclarationWithoutIt),
+                Arg::from("interface Named"),
+            ]),
             "record R { string s }\nimpl «Named» for R { function string label() { return self.s } }",
         ),
         (
             "newtype Email(string)",
-            "the declaration without it, like newtype Email",
+            NoteId::WriteOneLike.with([
+                Arg::from(NoteId::TheDeclarationWithoutIt),
+                Arg::from("newtype Email"),
+            ]),
             "function «Email»? go() { return null }",
         ),
         (
             "component Card() { <p>a</p> }",
-            "the declaration without it, like component Card",
+            NoteId::WriteOneLike.with([
+                Arg::from(NoteId::TheDeclarationWithoutIt),
+                Arg::from("component Card"),
+            ]),
             "component Page() { <div>«<Card />»</div> }",
         ),
     ] {
         for words in ["private", "public static", "pub", "internal"] {
             let written = format!("«{words}» {declaration}");
-            assert_declared(&written, used, has_no(words, instead));
+            assert_declared(&written, used, has_no(words, instead.clone()));
         }
     }
 }
@@ -73,11 +93,10 @@ fn a_constant_behind_a_word_of_another_language_is_declared() {
         assert_declared(
             &format!("«{word}» number limit = 3"),
             "function number go() { return «limit» + 1 }",
-            error(
-                Code::S150,
-                &format!("`{word}` isn't a type, and a declaration starts with its type"),
-                "Write it like `number limit`.",
-            ),
+            error(S150 {
+                found: word,
+                example: "number limit",
+            }),
         );
     }
 }
@@ -90,7 +109,10 @@ fn a_function_kept_by_a_private_constant_is_declared() {
         "function number go() { return «f»() + 1 }",
         has_no(
             "private const",
-            "a function, like function number f() { … }",
+            NoteId::WriteOneLike.with([
+                Arg::from(NoteId::AFunction),
+                Arg::from("function number f() { … }"),
+            ]),
         ),
     );
 }
@@ -123,7 +145,8 @@ fn a_mistake_inside_a_declaration_behind_such_a_word_has_its_own_error() {
     ] {
         let mut expected = vec![has_no(
             "private",
-            &format!("the declaration without it, like {like}"),
+            NoteId::WriteOneLike
+                .with([Arg::from(NoteId::TheDeclarationWithoutIt), Arg::from(like)]),
         )];
         expected.extend(inside);
         let path = "lib/a.lr";

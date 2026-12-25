@@ -71,7 +71,7 @@ fn changes(
                 "an edit that's safe or not, and wrongly so: {error:?}"
             ));
         }
-        if error.code != Code::F060 || at.file() != Some(&fp(path)) {
+        if error.code() != Code::F060 || at.file() != Some(&fp(path)) {
             return Err(format!("another error, or one at another file: {error:?}"));
         }
         let range = locate.range(at).ok_or(format!("places nowhere: {at:?}"))?;

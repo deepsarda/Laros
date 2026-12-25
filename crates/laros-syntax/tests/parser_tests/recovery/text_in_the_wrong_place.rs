@@ -4,25 +4,28 @@
 //! end → The parser → Where the grammar alone can't choose, words at the top level of a body).
 //! The next line parses as if the text weren't there.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S024, S072},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::{Checked, Diag, Entry, assert_parse, at, check, diag};
 
 /// A string would show a tag as text, so a phrase with one is told to go in a tag alone.
 fn text_in_the_wrong_place(input: &str, phrase: &str) -> Diag {
-    let in_a_tag = format!("Put it inside a tag, like <p>{phrase}</p>");
     let advice = if phrase.contains('<') {
-        format!("{in_a_tag}.")
+        NoteId::PutInATag.with([Arg::from(phrase), Arg::from("p")])
     } else {
-        format!("{in_a_tag}, or write it as a string: \"{phrase}\".")
+        NoteId::PutInATagOrAString.with([phrase, phrase])
     };
     diag(
-        Code::S024,
+        S024 {
+            text: phrase,
+            fix: advice,
+        },
         at(input, phrase, 0),
         phrase,
-        &format!("`{phrase}` is text in the wrong place: a body's top level is code"),
-        &advice,
     )
 }
 
@@ -139,11 +142,12 @@ fn markup_at_a_files_top_level_is_one_error_and_the_next_line_parses() {
         Entry::File,
         input,
         &[diag(
-            Code::S072,
+            S072 {
+                found: "<",
+                fix: NoteId::MoveIntoWhatUsesIt,
+            },
             at(input, "<", 0),
             "<",
-            "a file's top level holds declarations and setup statements, so `<` can't stand here",
-            "Move it into the component or function that uses it.",
         )],
     );
 }

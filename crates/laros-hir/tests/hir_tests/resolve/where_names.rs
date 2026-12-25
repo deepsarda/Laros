@@ -3,19 +3,19 @@
 //! spec prints under Generics, and it resolves to nothing: a type in scope isn't one, nor is a
 //! type parameter of a function around this one.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Message, messages::F038};
 
 use crate::resolve::whole_file::{Found, no_type_named, resolve_whole_file};
 
 /// `F038` at `at`: `name` is no type parameter of the function, and `near` is the nearest one.
 pub(crate) fn not_its_type_parameter(at: &str, name: &str, near: Option<&str>) -> Found {
-    let near = near.map_or_else(String::new, |near| format!(" Did you mean {near}?"));
     Found {
-        code: Code::F038,
         at: String::from(at),
         text: String::from(name),
-        message: format!("`{name}` isn't a type parameter of this function"),
-        fix: format!("Write one of the function's own type parameters before `is`.{near}"),
+        ..Found::saying(match near {
+            Some(near) => Message::from(F038::Near { name, near }),
+            None => Message::from(F038::Unknown { name }),
+        })
     }
 }
 

@@ -1,6 +1,9 @@
 //! The patterns of a `match`'s arms (Language specification → Patterns → Pattern forms).
 
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{
+    NoteId,
+    messages::{S021, S081, S142, S143},
+};
 
 use crate::SyntaxKind;
 use crate::parser::expr::strings::parse_string_without_values;
@@ -135,7 +138,7 @@ fn at_typed_binding(p: &mut Parser<'_>, read_to: &mut usize) -> bool {
 /// A string to compare with, which holds no `@{ }` (Language specification → Patterns → Pattern forms).
 fn parse_string_pattern(p: &mut Parser<'_>) -> CompletedMarker {
     let m = p.start();
-    parse_string_without_values(p, Code::S143, &[]);
+    parse_string_without_values(p, &S143 {}.into());
     m.complete(p, SyntaxKind::LITERAL_PAT)
 }
 
@@ -156,7 +159,13 @@ fn report_lowercase_case(p: &mut Parser<'_>) {
         ),
         None => "Circle".to_owned(),
     };
-    p.error_at(Code::S142, name, [p.quote(name), Arg::Text(example.into())]);
+    p.error_at(
+        S142 {
+            name: p.quote(name),
+            right: example,
+        },
+        name,
+    );
 }
 
 /// The fields after a case's name, if its `(` stands there.
@@ -200,11 +209,17 @@ fn parse_case_field_list(p: &mut Parser<'_>) {
     }
     if !p.found_mistake_since(before) {
         if p.at(SyntaxKind::FAT_ARROW) {
-            p.report_unclosed(open, Code::S081, []);
+            p.report_unclosed(S081 {}, open);
         } else {
             let opener = p.quote(open);
             let closer = note(NoteId::CloseCaseFields);
-            p.report_unclosed(open, Code::S021, [opener, closer]);
+            p.report_unclosed(
+                S021 {
+                    open: opener,
+                    close: closer,
+                },
+                open,
+            );
         }
     } else {
         p.note_unclosed(usize::from(open.start()));

@@ -1,5 +1,8 @@
 use laros_base::TextSize;
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S003, S016, S060},
+};
 use laros_syntax::{Mode, SyntaxKind, lex};
 
 use crate::{LexDiag, at, ldiag, lex_all_in_mode, lex_diags, test_file, tok, triv};
@@ -111,15 +114,26 @@ fn urls_strings_and_comments_with_an_unclosed_url_ending_at_its_line() {
         lex_diags(css, &errors),
         [
             unclosed_url(at(css, "url(bg.png;", 0), "url(bg.png;", "url(bg.png)"),
-            bad_url(at(css, "url(a b.png)", 0), "url(a b.png)", "a space", "url(\"a b.png\")"),
+            bad_url(
+                at(css, "url(a b.png)", 0),
+                "url(a b.png)",
+                NoteId::ASpace,
+                "url(\"a b.png\")"
+            ),
             // Up to the `)` that closes the `url(`, though CSS ends the address at the first one.
-            bad_url(at(css, "url(a(b))", 0), "url(a(b))", "a `(`", "url(\"a(b)\")"),
+            bad_url(
+                at(css, "url(a(b))", 0),
+                "url(a(b))",
+                NoteId::AnOpenParen,
+                "url(\"a(b)\")"
+            ),
             ldiag(
-                Code::S003,
+                S003 {
+                    sign: "//",
+                    fix: NoteId::PutInCommentMarks
+                },
                 at(css, "// bad", 0),
-                "// bad",
-                "`//` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
-                "Put the text between <!-- and -->. `laros fix` does this.",
+                "// bad"
             )
             .safe("<!-- bad -->"),
         ]
@@ -129,23 +143,19 @@ fn urls_strings_and_comments_with_an_unclosed_url_ending_at_its_line() {
 /// The fix line closes the address the `url(` holds, on its own line
 /// (Language specification → Styles → Syntax, rule 7).
 fn unclosed_url(at: std::ops::Range<usize>, text: &str, closed: &str) -> LexDiag {
-    ldiag(
-        Code::S016,
-        at,
-        text,
-        "this url( is never closed, so it ends at the end of its line",
-        &format!("Close it with ) on the same line: {closed}."),
-    )
+    ldiag(S016 { example: closed }, at, text)
 }
 
 /// The fix line quotes the address the `url(` holds (Language specification → Styles → Syntax, rule 7).
-fn bad_url(at: std::ops::Range<usize>, text: &str, what: &str, quoted: &str) -> LexDiag {
+fn bad_url(at: std::ops::Range<usize>, text: &str, what: impl Into<Arg>, quoted: &str) -> LexDiag {
     ldiag(
-        Code::S060,
+        S060 {
+            address: text,
+            what,
+            right: quoted,
+        },
         at,
         text,
-        &format!("{text} holds {what}, which an address outside quotes can't"),
-        &format!("Put the address in quotes: {quoted}."),
     )
 }
 

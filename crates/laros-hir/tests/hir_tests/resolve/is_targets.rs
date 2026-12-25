@@ -3,7 +3,7 @@
 //! tested value's type, so a capitalized name that's no type in scope is no error here, whatever
 //! its spelling. Anything that can only be a type and names none is the error of an unknown type.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::F036;
 
 use crate::resolve::whole_file::{Found, no_type_named, resolve_whole_file};
 
@@ -95,11 +95,9 @@ fn an_unknown_first_part_of_a_dotted_name_is_the_error_at_that_part() {
     assert_target(
         "Plna.Free",
         &[Found {
-            code: Code::F036,
             at: String::from("4:18"),
             text: String::from("Plna"),
-            message: String::from("no module named Plna is imported"),
-            fix: String::from("Check the spelling, or import it: import * as Plna from \"…\"."),
+            ..Found::saying(F036::Unknown { name: "Plna" })
         }],
         &["4:18 Plna.Free = unknown"],
     );

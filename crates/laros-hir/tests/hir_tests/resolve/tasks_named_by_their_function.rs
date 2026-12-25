@@ -6,13 +6,13 @@
 
 use std::collections::BTreeMap;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::F006;
 use laros_hir::{
     Body, BodyKind, BodyResolution, FileKind, InnerBodyOrigin, ItemKind, ResolveAnchor,
     compute_body_kinds,
 };
 
-use crate::resolve::{full, local, resolve_first_item, uses};
+use crate::resolve::{full, full_at, local, resolve_first_item, uses};
 use crate::{RelatedLocal, RelatedLocalKind};
 use BodyKind::{Lifetime, WaitedCalls};
 
@@ -406,18 +406,16 @@ fn a_task_named_above_its_function_is_not_declared_yet_and_still_a_task() {
     let send = local(&body, "send");
     assert_eq!(
         full(&res),
-        [(
-            Code::F006,
+        [full_at(
             ResolveAnchor::Expr(uses(&body, "send")[0]),
-            format!(
-                "`send` isn't declared yet: it's declared below, at [C block local {}]",
-                send.into_raw()
-            ),
-            String::from("Move its declaration above this line."),
+            F006 {
+                name: "send",
+                line: format!("[C block local {}]", send.into_raw())
+            },
             Some(RelatedLocal {
                 local: send,
                 kind: RelatedLocalKind::DeclaredBelow,
-            }),
+            })
         )]
     );
     assert_eq!(

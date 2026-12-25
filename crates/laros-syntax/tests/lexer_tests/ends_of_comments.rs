@@ -6,7 +6,10 @@
 //! `parser_tests/recovery/comments_open_in_a_hole.rs`.
 
 use laros_base::TextSize;
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S003, S004, S005, S041, S042},
+};
 use laros_syntax::{Mode, SyntaxKind, lex};
 
 use crate::{LexDiag, StreamItem, at, ldiag, lex_all_in_mode, lex_diags, test_file, tok, triv};
@@ -35,60 +38,40 @@ fn assert_code(items: &[StreamItem<'_>], expected: impl Fn(&str) -> Vec<LexDiag>
 
 /// The error at the `nth` `<!--` of `input`, which nothing closes.
 fn never_closed(input: &str, nth: usize) -> LexDiag {
-    ldiag(
-        Code::S004,
-        at(input, "<!--", nth),
-        "<!--",
-        "this <!-- is never closed, so the comment runs to the end of the file",
-        "Close it with -->. A <!-- inside a comment opens another one, which needs its own -->.",
-    )
+    ldiag(S004 {}, at(input, "<!--", nth), "<!--")
 }
 
 /// The error at the `nth` `-->` of `input`, which closes nothing.
 fn closes_nothing(input: &str, nth: usize) -> LexDiag {
-    ldiag(
-        Code::S005,
-        at(input, "-->", nth),
-        "-->",
-        "--> ends a comment, and no comment is open here",
-        "Remove it, or add the <!-- it was meant to close.",
-    )
+    ldiag(S005 {}, at(input, "-->", nth), "-->")
 }
 
 /// The error over the comment `written` of `input`, with the comment that its safe fix writes.
 fn block(input: &str, written: &str, in_laros: &str) -> LexDiag {
     ldiag(
-        Code::S003,
+        S003 {
+            sign: "/*",
+            fix: NoteId::PutInCommentMarks,
+        },
         at(input, written, 0),
         written,
-        "`/*` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
-        "Put the text between <!-- and -->. `laros fix` does this.",
     )
     .safe(in_laros)
 }
 
 /// The error over the comment `written` of `input`, which nothing closes.
 fn open_block(input: &str, written: &str) -> LexDiag {
-    ldiag(
-        Code::S041,
-        at(input, written, 0),
-        written,
-        "`/*` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
-        "Put the text between <!-- and -->, and close it with --> where the comment ends.",
-    )
+    ldiag(S041 { sign: "/*" }, at(input, written, 0), written)
 }
 
 /// The error over the comment `written` of `input`, which holds a `<!--` or a `-->`.
 fn holds_a_mark(input: &str, written: &str) -> LexDiag {
     ldiag(
-        Code::S042,
+        S042 {
+            sign: &written[..2],
+        },
         at(input, written, 0),
         written,
-        &format!(
-            "`{}` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
-            &written[..2]
-        ),
-        "Put the text between <!-- and -->, without the <!-- or --> it holds: inside a comment, those open or end one.",
     )
 }
 

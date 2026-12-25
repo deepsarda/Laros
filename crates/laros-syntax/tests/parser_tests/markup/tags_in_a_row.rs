@@ -3,19 +3,18 @@
 //! tags on one line are two statements, with the one error of two statements on a line.
 //! Less-than still needs a space after it, or a value that isn't a tag on its left.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S067};
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn another_tag(input: &str, tag: &str) -> Diag {
     diag(
-        Code::S067,
+        S067 {
+            word: tag,
+            what: NoteId::AnotherStatement,
+        },
         at(input, tag, 0),
         tag,
-        &format!(
-            "`{tag}` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does"
-        ),
-        &format!("Put `{tag}` on a line of its own, or write `;` before it."),
     )
 }
 

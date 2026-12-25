@@ -2,7 +2,7 @@
 //! '`useState` comes from React, and Laros doesn't need it', with what to write. As with the names above, one that your file declares or
 //! imports is yours" (API reference → 3.10 JavaScript globals and what replaces them).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S156};
 
 use crate::{assert_errors, assert_no_errors, error, not_laros, unknown};
 
@@ -236,8 +236,7 @@ fn a_name_that_another_function_declares_is_still_one_from_elsewhere() {
 /// where the advice copies it.
 #[test]
 fn a_name_given_to_a_function_from_elsewhere_is_looked_up_as_ever() {
-    let no_word =
-        |word: &str, advice: &str| error(Code::S156, &format!("Laros has no `{word}`"), advice);
+    let no_word = |word: &str, advice: &str| error(S156 { word, fix: advice });
     for (declaration, word, advice) in [
         (
             "«const» [count, setCount] = useState(«wrong1»)",
@@ -277,11 +276,14 @@ fn undefined_given_to_a_function_from_elsewhere_is_no_error_of_its_own() {
         let file = format!(
             "function void go() {{\n  «const» [count, setCount] = useState({name})\n  log.info(count)\n}}\n"
         );
-        let form = error(
-            Code::S156,
-            "Laros has no `const`",
-            "Write `mut …? count = null`, and `count = …` for `setCount(…)`.",
-        );
+        let form = error(S156 {
+            word: "const",
+            fix: NoteId::WriteItAndItsUses.with([
+                "mut …? count = null",
+                "count = …",
+                "setCount(…)",
+            ]),
+        });
         assert_errors(&[(PATH, &file)], &[form]);
     }
 }
@@ -294,11 +296,10 @@ fn a_call_from_elsewhere_that_goes_on_is_an_error_beside_the_declarations() {
     assert_errors(
         &[(PATH, file)],
         &[
-            error(
-                Code::S156,
-                "Laros has no `const`",
-                "Write a type, like … count.",
-            ),
+            error(S156 {
+                word: "const",
+                fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("… count")]),
+            }),
             not_laros("useRef"),
         ],
     );
@@ -316,10 +317,9 @@ fn a_function_of_the_files_own_is_told_the_laros_form_after_a_const_alone() {
         "  log.info(x, y, useRef(3))\n",
         "}\n",
     );
-    let form = error(
-        Code::S156,
-        "Laros has no `const`",
-        "Write `mut number x = 1`, and `x` for `x.current`.",
-    );
+    let form = error(S156 {
+        word: "const",
+        fix: NoteId::WriteItAndItsUses.with(["mut number x = 1", "x", "x.current"]),
+    });
     assert_errors(&[(PATH, file)], &[form]);
 }

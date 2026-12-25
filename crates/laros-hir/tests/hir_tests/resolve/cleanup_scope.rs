@@ -3,7 +3,7 @@
 //! the effect. A constant of a block inside, or a `mut`, isn't one, so it isn't declared there. A
 //! `mount`'s cleanup sees the value the `mount` keeps (rule 3).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::F005};
 
 use crate::resolve::whole_file::{Found, not_declared, resolve_whole_file};
 
@@ -119,11 +119,12 @@ fn a_cleanups_local_named_like_its_effects_constant_is_declared_twice() {
             "  }\n",
         ),
         &[Found {
-            code: Code::F005,
             at: String::from("5:12"),
             text: String::from("joined"),
-            message: String::from("`joined` is already declared: it's a value declared at 3:12"),
-            fix: String::from("Give this one another name."),
+            ..Found::saying(F005 {
+                name: "joined",
+                first: NoteId::DeclaredAt.with([Arg::from(NoteId::AValue), Arg::from("3:12")]),
+            })
         }],
         &[
             "3:5 string = std string",

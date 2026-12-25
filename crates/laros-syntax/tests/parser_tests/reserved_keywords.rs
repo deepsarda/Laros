@@ -2,7 +2,10 @@
 //! A keyword where a declaration's name goes is one error, and parsing reads on as if the name
 //! were there.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S065, S095},
+};
 
 use crate::declarations::missing_before;
 use crate::reads_as::without_trivia;
@@ -10,13 +13,7 @@ use crate::{Entry, assert_parse, at, check, diag};
 
 /// A keyword as a declared name, at the `nth` time `keyword` is written.
 fn keyword_as_name(input: &str, keyword: &str, nth: usize) -> crate::Diag {
-    diag(
-        Code::S095,
-        at(input, keyword, nth),
-        keyword,
-        &format!("`{keyword}` is a keyword of the language, so it can't be a name"),
-        "Choose another name.",
-    )
+    diag(S095 { name: keyword }, at(input, keyword, nth), keyword)
 }
 
 #[test]
@@ -54,11 +51,12 @@ fn keywords_as_a_function_and_parameter_name_and_as_a_value_are_three_errors() {
             keyword_as_name(input, "if", 0),
             keyword_as_name(input, "return", 0),
             diag(
-                Code::S065,
+                S065 {
+                    sign: "return",
+                    what: NoteId::MissingValue,
+                },
                 at(input, "return", 1).end..at(input, "return", 1).end,
                 "",
-                "a value is missing after `return`",
-                "Write the value, or remove the `return`.",
             ),
         ],
     );
@@ -182,11 +180,12 @@ fn every_keyword_before_a_colon_is_a_settings_name() {
 fn is_below_a_settings_value_belongs_to_that_value() {
     let input = "config {\n  port: 1\n  is: a\n}\n";
     let missing = diag(
-        Code::S065,
+        S065 {
+            sign: "is",
+            what: NoteId::MissingType,
+        },
         at(input, "is", 0).end..at(input, "is", 0).end,
         "",
-        "a type is missing after `is`",
-        "Write the type, or remove the `is`.",
     );
     assert_eq!(check(Entry::File, input).diags, [missing]);
 }

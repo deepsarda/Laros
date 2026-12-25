@@ -5,7 +5,7 @@
 
 use std::ops::Range;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S183;
 use laros_syntax::SyntaxKind;
 
 use super::first_of_each_line;
@@ -16,11 +16,12 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 /// The error over `address`, which starts at `start`. "`laros fix` leaves it alone."
 fn no_quotes(start: usize, address: &str) -> Diag {
     diag(
-        Code::S183,
+        S183 {
+            address,
+            right: format!("\"{}\"", address.replace("${", "@{")),
+        },
         start..start + address.len(),
         address,
-        &format!("`{address}` is a text, and its quotes are missing"),
-        &format!("Write \"{}\".", address.replace("${", "@{")),
     )
 }
 

@@ -3,14 +3,17 @@
 //! (`S006`), markup `\@` escaping, and `<pre>` whitespace preservation.
 
 use laros_base::Name;
-use laros_diagnostics::{Anchor, Arg, Code, NoteId};
+use laros_diagnostics::{
+    Anchor, Arg, Code, NoteId,
+    messages::{S030, S063},
+};
 use laros_hir::{
     Attr, AttrPrefix, AttrValue, BodyOwner, Expr, Literal, MarkupChild, Stmt, StrPart, lower_body,
     lower_item_tree,
 };
 use laros_syntax::parse_file;
 
-use crate::{fp, render_diag_fix, render_diag_message, shown_codes, shown_errors, syntax_range};
+use crate::{fp, said, says, shown_codes, shown_errors, syntax_range};
 
 #[test]
 fn multiline_strings_escapes_blank_lines_trailing_spaces_crlf_interp_and_errors() {
@@ -104,15 +107,7 @@ fn multiline_strings_escapes_blank_lines_trailing_spaces_crlf_interp_and_errors(
         .expect("a declaration"),
     );
     assert_eq!(b_open.diagnostics.len(), 1);
-    assert_eq!(b_open.diagnostics[0].code, Code::S030);
-    assert_eq!(
-        render_diag_message(b_open.diagnostics[0].code, &b_open.diagnostics[0].args),
-        "text follows the opening \"\"\" on its line, and a \"\"\" string starts on the next line"
-    );
-    assert_eq!(
-        render_diag_fix(b_open.diagnostics[0].code, &b_open.diagnostics[0].args),
-        "Move the text to the line below the \"\"\"."
-    );
+    assert_eq!(says(&b_open.diagnostics[0].message), said(S030 {}));
 
     let close_err = "string b = \"\"\"\n  hello\n  world\"\"\"\n";
     let p_close = parse_file(&fp("lib/close.lr"), close_err);
@@ -127,15 +122,7 @@ fn multiline_strings_escapes_blank_lines_trailing_spaces_crlf_interp_and_errors(
         .expect("a declaration"),
     );
     assert_eq!(b_close.diagnostics.len(), 1);
-    assert_eq!(b_close.diagnostics[0].code, Code::S063);
-    assert_eq!(
-        render_diag_message(b_close.diagnostics[0].code, &b_close.diagnostics[0].args),
-        "text precedes the closing \"\"\" on its line, and a \"\"\" closing delimiter starts its line"
-    );
-    assert_eq!(
-        render_diag_fix(b_close.diagnostics[0].code, &b_close.diagnostics[0].args),
-        "Put the closing \"\"\" on its own line."
-    );
+    assert_eq!(says(&b_close.diagnostics[0].message), said(S063 {}));
 
     let unclosed_eof = "string c = \"\"\"\n  unterminated";
     let p_eof = parse_file(&fp("lib/eof.lr"), unclosed_eof);
@@ -146,7 +133,7 @@ fn multiline_strings_escapes_blank_lines_trailing_spaces_crlf_interp_and_errors(
     assert_eq!(&unclosed_eof[opening], "\"\"\"");
     let eof_errors: Vec<_> = shown_errors(&p_eof)
         .iter()
-        .map(|e| (e.code, syntax_range(e), e.args.to_vec()))
+        .map(|e| (e.code(), syntax_range(e), e.message.args().to_vec()))
         .collect();
     assert_eq!(
         eof_errors,
@@ -161,10 +148,6 @@ fn multiline_strings_escapes_blank_lines_trailing_spaces_crlf_interp_and_errors(
                 Arg::Note(NoteId::CloseMultilineString, Box::new([])),
             ],
         )]
-    );
-    assert_eq!(
-        render_diag_fix(p_eof.errors()[0].code, &p_eof.errors()[0].args),
-        "Close it with `\"\"\"` on its own line."
     );
     let (t_eof, sm_eof) = lower_item_tree(&fp("lib/eof.lr"), &p_eof.syntax());
     let (b_eof, _) = lower_body(

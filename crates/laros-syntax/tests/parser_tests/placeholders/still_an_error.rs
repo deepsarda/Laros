@@ -2,7 +2,10 @@
 //! item's line another item already stands on. And what a file's parse says of one where only a
 //! constant, an entry or a parameter could stand.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S067, S073},
+};
 
 use super::InAFile::{Expected, Value};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -63,11 +66,12 @@ fn a_type_argument() {
         &[
             Expected("a type").diag(at(input, "...", 0), "..."),
             diag(
-                Code::S073,
+                S073 {
+                    found: "...",
+                    name: "Map",
+                },
                 at(input, "...", 1),
                 "...",
-                "`...` isn't a type: at the start of a statement, `Map <` opens type arguments, never a comparison",
-                "Write the comparison where its value is used: after `=`, in a condition, or as an argument.",
             ),
         ],
     );
@@ -85,15 +89,14 @@ fn an_item_on_another_items_line() {
         "}\n",
         "record A { string id } ...\n",
     );
-    let not_ended = |nth: usize, item: &str| {
+    let not_ended = |nth: usize, item: Arg| {
         diag(
-            Code::S067,
+            S067 {
+                word: "...",
+                what: item,
+            },
             at(input, "...", nth),
             "...",
-            &format!(
-                "`...` starts another {item} on this line, and nothing ends the one before it: a line break or a `;` does"
-            ),
-            "Put `...` on a line of its own, or write `;` before it.",
         )
     };
     assert_parse(
@@ -101,9 +104,9 @@ fn an_item_on_another_items_line() {
         Entry::Example,
         input,
         &[
-            not_ended(0, "statement"),
-            not_ended(1, "arm"),
-            not_ended(2, "declaration"),
+            not_ended(0, Arg::from(NoteId::AnotherStatement)),
+            not_ended(1, Arg::from(NoteId::AnotherArm)),
+            not_ended(2, Arg::from(NoteId::AnotherDeclaration)),
         ],
     );
 }

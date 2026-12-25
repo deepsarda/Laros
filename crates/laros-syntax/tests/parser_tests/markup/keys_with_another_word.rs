@@ -3,7 +3,7 @@
 //! Expression ] ")"`). It's one error, which writes `key`, and the value after it is still the key: so
 //! the loop has no second error for having none, and the rest reads as usual.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S020};
 use laros_syntax::SyntaxKind;
 
 use crate::reads_as::{assert_reads_as, assert_reads_as_without, lose, without_trivia};
@@ -12,11 +12,13 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 /// The error at `word`, which stands where a `key` goes.
 fn no_key(input: &str, word: &str, nth: usize) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with(["key"]),
+            found: NoteId::Quoted.with([word]),
+            fix: NoteId::WriteInstead.with(["key"]),
+        },
         at(input, word, nth),
         word,
-        &format!("expected `key`, found `{word}`"),
-        "Write `key` instead.",
     )
 }
 
@@ -205,11 +207,14 @@ fn a_sign_after_key_is_one_error_and_its_value_is_the_key() {
             &rows("key r.id"),
             &[sign],
             &[diag(
-                Code::S020,
+                S020 {
+                    expected: NoteId::AValue,
+                    found: NoteId::Quoted.with([sign]),
+                    fix: NoteId::RemoveOrWriteInItsPlace
+                        .with([NoteId::Quoted.with([sign]), Arg::from(NoteId::AValue)]),
+                },
                 at(&input, sign, 0),
                 sign,
-                &format!("expected a value, found `{sign}`"),
-                &format!("Remove `{sign}`, or write a value in its place."),
             )],
         );
     }

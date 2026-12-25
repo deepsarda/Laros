@@ -6,7 +6,10 @@
 //! The names of such declarations still resolve, so nothing else follows from these errors.
 
 use laros_base::{FilePath, ItemKind, ItemName};
-use laros_diagnostics::{Anchor, Arg, Code, Diagnostic, Edit, ItemPart, NoteId};
+use laros_diagnostics::{
+    Anchor, Arg, Diagnostic, Edit, ItemPart, Message,
+    messages::{F057, F058, F059, F060},
+};
 use laros_syntax::{file_name_for, file_takes_export};
 
 use crate::database_name::{is_plain_name, reached_as};
@@ -41,9 +44,7 @@ pub fn misplaced_items(
             && the_one.kind == item.kind()
         {
             match first {
-                Some(first) => {
-                    out.extend(the_one.another.map(|to_do| a_second(item, first, to_do)))
-                }
+                Some(first) => out.extend(the_one.another.map(|says| a_second(item, first, says))),
                 None => first = Some(item),
             }
         }
@@ -115,38 +116,40 @@ const fn home_of(item: ItemKind) -> FileKind {
 /// `F057` for `item`, in a file of the kind `file`.
 fn not_taken(item: &Item, file: FileKind) -> Diagnostic {
     let home = home_of(item.kind());
-    let (wrong, fix) = if item.kind() == ItemKind::Tag {
-        (
-            note(NoteId::ATagNeedsAServerFile, []),
-            note(NoteId::MoveTheTag, [name_of(item)]),
-        )
+    let name = name_of(item);
+    let message: Message = if item.kind() == ItemKind::Tag {
+        F057::Tag { name }.into()
     } else if item.kind() == ItemKind::Page {
-        (
-            note(NoteId::APageNeedsItsFile, []),
-            note(NoteId::MoveThePageOrMakeAComponent, [name_of(item)]),
-        )
+        F057::Page { name }.into()
     } else if item.kind() == ItemKind::Layout {
-        (
-            note(NoteId::ALayoutNeedsItsFile, []),
-            note(NoteId::MoveTheLayout, []),
-        )
-    } else if let Some(name) = home.whole_name() {
-        let wrong = note(NoteId::GoesInTheProjectsFile, [word_of(item), text(name)]);
-        (wrong, note(NoteId::MoveToTheProjectsFile, []))
+        F057::Layout {}.into()
+    } else if let Some(file) = home.whole_name() {
+        let word = word_of(item);
+        F057::WholeApp { word, file }.into()
     } else if let Some(ending) = home.ending() {
-        let wrong = note(NoteId::NeedsAnEnding, [word_of(item), text(ending)]);
-        let fix = if file.takes_any_name() {
-            NoteId::RenameTheFileOrMove
+        let kind = word_of(item);
+        let own_file = file_for(item);
+        if file.takes_any_name() {
+            F057::Ending {
+                kind,
+                ending,
+                name,
+                file: own_file,
+            }
+            .into()
         } else {
-            NoteId::MoveToAFileOfItsOwn
-        };
-        (wrong, note(fix, [name_of(item), text(&file_for(item))]))
+            F057::EndingInAFileWithAFixedName {
+                kind,
+                ending,
+                name,
+                file: own_file,
+            }
+            .into()
+        }
     } else {
-        let wrong = note(NoteId::OnlyTokensInTokensLr, []);
-        let fix = note(NoteId::MoveOutOfTokensLr, [name_of(item)]);
-        return Diagnostic::new(Code::F057, at(item, ItemPart::Name), [wrong, fix]);
+        return Diagnostic::new(F057::InTheTokensFile { name }, at(item, ItemPart::Name));
     };
-    Diagnostic::new(Code::F057, at(item, ItemPart::Word), [wrong, fix])
+    Diagnostic::new(message, at(item, ItemPart::Word))
 }
 
 /// The declaration a kind of file takes once and is there for, so one without it is a mistake.
@@ -155,8 +158,8 @@ struct TheOne {
     /// What a message calls it.
     called: &'static str,
     example: &'static str,
-    /// What to do with a second one, or `None` where the parser refuses it (`S190`).
-    another: Option<NoteId>,
+    /// `F058` for a second one, with the line of the first, or `None` where the parser refuses it (`S190`).
+    another: Option<fn(Arg) -> Message>,
 }
 
 const fn the_one_declaration(file: FileKind) -> Option<TheOne> {
@@ -165,25 +168,25 @@ const fn the_one_declaration(file: FileKind) -> Option<TheOne> {
             kind: ItemKind::Page,
             called: "page",
             example: "page Home() { <h1>Hello</h1> }",
-            another: Some(NoteId::MoveToAnotherPageLr),
+            another: Some(|line| F058::Page { line }.into()),
         },
         FileKind::NotFound => TheOne {
             kind: ItemKind::Page,
             called: "page",
             example: "page NotFound() { <h1>Nothing here</h1> }",
-            another: Some(NoteId::KeepOnePage),
+            another: Some(|line| F058::OnlyPage { line }.into()),
         },
         FileKind::Forbidden => TheOne {
             kind: ItemKind::Page,
             called: "page",
             example: "page Forbidden() { <h1>This page isn't for you</h1> }",
-            another: Some(NoteId::KeepOnePage),
+            another: Some(|line| F058::OnlyPage { line }.into()),
         },
         FileKind::Layout => TheOne {
             kind: ItemKind::Layout,
             called: "layout",
             example: "layout Main(Markup children) { <main>@{children}</main> }",
-            another: Some(NoteId::MoveToAnotherLayoutLr),
+            another: Some(|line| F058::Layout { line }.into()),
         },
         FileKind::Config => TheOne {
             kind: ItemKind::Config,
@@ -207,73 +210,68 @@ const fn the_one_declaration(file: FileKind) -> Option<TheOne> {
     })
 }
 
-/// `F058` for `item`, in a file that has `first` already, with what `to_do` with it.
-fn a_second(item: &Item, first: &Item, to_do: NoteId) -> Diagnostic {
-    let args = [
-        word_of(item),
-        Arg::Line(at(first, ItemPart::Word)),
-        note(to_do, []),
-    ];
+/// The error that `says` for `item`, in a file that has `first` already.
+fn a_second(item: &Item, first: &Item, says: fn(Arg) -> Message) -> Diagnostic {
+    let message = says(Arg::Line(at(first, ItemPart::Word)));
     // It may be a page of its own, or the one to keep, so that's for the reader to say.
     let edit = Edit {
         safe: false,
         ..Edit::safe_replace(at(item, ItemPart::Word), "component")
     };
-    Diagnostic::new(Code::F058, at(item, ItemPart::Word), args).with_edit(edit)
+    Diagnostic::new(message, at(item, ItemPart::Word)).with_edit(edit)
 }
 
 /// `F059` for `file`, which is there for `the_one` and has none. That may be lost to any other
 /// mistake: a syntax error, or a page written as a component.
 fn lacking(file: &FilePath, the_one: &TheOne) -> Diagnostic {
-    let args = [text(the_one.called), text(the_one.example)];
+    let message = F059 {
+        what: the_one.called,
+        example: the_one.example,
+    };
     Diagnostic {
         repeats: true,
-        ..Diagnostic::new(Code::F059, Anchor::File(file.clone()), args)
+        ..Diagnostic::new(message, Anchor::File(file.clone()))
     }
 }
 
 /// `F060` for the word before `item`, in `file`, of the kind `kind`, which takes the declaration: an
 /// `export` before what has no name to import, in any file, or either word where its file takes none.
 fn shared_wrongly(file: &FilePath, item: &Item, kind: FileKind) -> Option<Diagnostic> {
-    let (wrong, fix, edit) = match item.shared {
+    let (message, edit): (Message, _) = match item.shared {
         Shared::None => return None,
         // A block like `tokens`, or a test. An `impl` goes wherever its type does.
-        Shared::Export if !item.kind().has_file_scope_name() && item.kind() != ItemKind::Impl => (
-            note(NoteId::ExportOfWhatNoFileShares, [word_of(item)]),
-            note(NoteId::TakeItOut, []),
-            Some(without_the_word(item)),
-        ),
+        Shared::Export if !item.kind().has_file_scope_name() && item.kind() != ItemKind::Impl => {
+            let word = word_of(item);
+            let message = F060::NotImportableBlock { word };
+            (message.into(), Some(without_the_word(item)))
+        }
         Shared::Export if file_takes_export(file) => return None,
-        Shared::Export => needless_export(file, item, kind),
-        Shared::Expose if item.kind() != ItemKind::Function => (
-            note(NoteId::ExposeNeedsAFunction, []),
-            note(NoteId::TakeItOut, []),
-            Some(without_the_word(item)),
-        ),
+        Shared::Export => {
+            let (message, edit) = needless_export(file, item, kind);
+            (message, Some(edit))
+        }
+        Shared::Expose if item.kind() != ItemKind::Function => {
+            let message = F060::ExposeSomethingElse {};
+            (message.into(), Some(without_the_word(item)))
+        }
         Shared::Expose if matches!(kind, FileKind::Server | FileKind::RouteServer) => return None,
         // It asks for a function that the browser can call, so no edit takes it away.
+        Shared::Expose if kind == FileKind::Ordinary => {
+            let file = as_a_server_file(file);
+            (F060::Expose { file }.into(), None)
+        }
         Shared::Expose => {
-            let fix = if kind == FileKind::Ordinary {
-                note(
-                    NoteId::MakeItAServerFileOrMove,
-                    [text(&as_a_server_file(file))],
-                )
-            } else {
-                note(
-                    NoteId::MoveTheExposedFunction,
-                    [text(&own_file(item, SERVER))],
-                )
-            };
-            (note(NoteId::ExposeNeedsAServerFile, []), fix, None)
+            let file = own_file(item, SERVER);
+            (F060::ExposeBesideOtherCode { file }.into(), None)
         }
     };
-    let error = Diagnostic::new(Code::F060, at(item, ItemPart::Sharing), [wrong, fix]);
+    let error = Diagnostic::new(message, at(item, ItemPart::Sharing));
     Some(Diagnostic { edit, ..error })
 }
 
-/// What's wrong with the `export` before `item`, in `file`, of the kind `kind`, which takes none, what
-/// to do about it, and the edit (What a module shares, the table of what other files can import).
-fn needless_export(file: &FilePath, item: &Item, kind: FileKind) -> (Arg, Arg, Option<Edit>) {
+/// What's wrong with the `export` before `item`, in `file`, of the kind `kind`, which takes none, and
+/// the edit (What a module shares, the table of what other files can import).
+fn needless_export(file: &FilePath, item: &Item, kind: FileKind) -> (Message, Edit) {
     // An `impl` goes wherever its type does.
     let (imported, name) = if let ItemName::Impl(key) = &item.key.name {
         (ItemKind::Record, text(key.target_type.as_str()))
@@ -282,41 +280,41 @@ fn needless_export(file: &FilePath, item: &Item, kind: FileKind) -> (Arg, Arg, O
     };
     let is_shared_by =
         |file, shared| visibility(file, imported, shared) == Some(ExportVisibility::AnyFile);
-    let needless = if matches!(item.kind(), ItemKind::Page | ItemKind::Layout) {
-        Some(note(NoteId::ExportOfAPage, [word_of(item)]))
+    let needless: Option<Message> = if matches!(item.kind(), ItemKind::Page | ItemKind::Layout) {
+        let kind = word_of(item);
+        Some(F060::Page { kind }.into())
     } else if matches!(
         kind,
         FileKind::Ordinary | FileKind::Component | FileKind::Store
     ) {
-        Some(note(NoteId::ExportInASharedFile, []))
+        Some(F060::Shared {}.into())
     } else if is_shared_by(kind, Shared::None) {
-        Some(note(NoteId::ExportOfWhatIsShared, [name.clone()]))
-    } else if kind == FileKind::Database && item.kind() == ItemKind::Function {
-        reached_as(file).map(|file| {
-            let args = [Arg::Name(file), name.clone()];
-            note(NoteId::ExportOfADatabaseFunction, args)
-        })
+        let name = name.clone();
+        Some(F060::SharedAnyway { name }.into())
+    } else if kind == FileKind::Database
+        && item.kind() == ItemKind::Function
+        && let (Some(file), ItemName::Ident(name)) = (reached_as(file), &item.key.name)
+    {
+        let right = format!("db.{file}.{name}");
+        Some(F060::Database { right }.into())
     } else {
         None
     };
     let edit = without_the_word(item);
     if let Some(needless) = needless {
-        return (needless, note(NoteId::TakeItOut, []), Some(edit));
+        return (needless, edit);
     }
-    let wrong = if matches!(kind, FileKind::Database | FileKind::Content) {
-        note(NoteId::ExportOfWhatStaysPrivate, [name])
+    let file = file_for(item);
+    let message = if matches!(kind, FileKind::Database | FileKind::Content) {
+        F060::NotShared { name, file }.into()
     } else {
-        note(NoteId::ExportFromAPrivateFile, [])
+        F060::NotImportable { file }.into()
     };
-    let fix = note(NoteId::TakeExportOutOrMove, [text(&file_for(item))]);
-    (
-        wrong,
-        fix,
-        Some(Edit {
-            safe: false,
-            ..edit
-        }),
-    )
+    let is_a_guess = Edit {
+        safe: false,
+        ..edit
+    };
+    (message, is_a_guess)
 }
 
 /// Takes the `export` or the `expose` before `item` away.
@@ -383,8 +381,4 @@ fn at(item: &Item, part: ItemPart) -> Anchor {
 
 fn text(text: &str) -> Arg {
     Arg::Text(text.into())
-}
-
-fn note<const N: usize>(id: NoteId, args: [Arg; N]) -> Arg {
-    Arg::Note(id, Box::new(args))
 }

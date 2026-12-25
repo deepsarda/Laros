@@ -3,7 +3,7 @@
 //! Replaces `[...new Set(a)]`" (API reference → 1.4 `List<T>`). So it's one error over the code that
 //! the form stands for, and neither the `...`, the `Array` nor the `new` is another.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S149;
 
 use super::{Call, Write, no_new};
 use crate::around::{assert_none, differs};
@@ -13,11 +13,12 @@ use crate::{Diag, Entry, assert_parse, diag};
 /// `S149` over `list`, which starts at byte `start`, with the code that makes the same list.
 fn no_such_list(start: usize, list: &str, laros: &str) -> Diag {
     diag(
-        Code::S149,
+        S149 {
+            word: list,
+            fix: Write(laros).fix(),
+        },
         start..start + list.len(),
         list,
-        &format!("Laros has no `{list}`"),
-        &Write(laros).fix(),
     )
 }
 

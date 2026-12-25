@@ -61,42 +61,34 @@ mod words_of_other_template_languages;
 
 pub(crate) use braces_in_text::bare;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg,
+    messages::{S021, S047, S061, S120},
+};
 
 use crate::{Diag, Entry, at, diag};
 
 /// "A value written any other way is one error, over the whole value": the error over the first
 /// `value` of `input`, whose fix writes `fix` (Language specification → Markup → Attributes).
 fn bad_value(input: &str, value: &str, fix: &str) -> Diag {
-    diag(
-        Code::S120,
-        at(input, value, 0),
-        value,
-        "an attribute's value goes in double quotes, or in @{ } when it's code",
-        &format!("Write `{fix}`."),
-    )
+    diag(S120 { right: fix }, at(input, value, 0), value)
 }
 
 /// The error at the `nth` closing tag `</name>` of `input`, which no open element matches.
 fn closes_nothing(input: &str, name: &str, nth: usize) -> Diag {
     let tag = format!("</{name}>");
-    diag(
-        Code::S061,
-        at(input, &tag, nth),
-        &tag,
-        &format!("{tag} closes nothing: no <{name}> is open here"),
-        &format!("Remove it, or add the <{name}> it was meant to close."),
-    )
+    diag(S061 { name }, at(input, &tag, nth), &tag)
 }
 
 /// The error at the `nth` `opener` of `input`, whose closer is never written.
-fn left_open(input: &str, opener: &str, nth: usize, closer: &str) -> Diag {
+fn left_open(input: &str, opener: &str, nth: usize, closer: impl Into<Arg>) -> Diag {
     diag(
-        Code::S021,
+        S021 {
+            open: opener,
+            close: closer,
+        },
         at(input, opener, nth),
         opener,
-        &format!("this `{opener}` is never closed"),
-        &format!("Close it with {closer}."),
     )
 }
 
@@ -121,11 +113,5 @@ const SKIPPED_TAGS: [(Entry, &str); 7] = [
 
 /// The error at the quote of an attribute's value that nothing closes, `nth` of `input`.
 fn quoted_value_left_open(input: &str, nth: usize) -> Diag {
-    diag(
-        Code::S047,
-        at(input, "\"", nth),
-        "\"",
-        "this attribute value is never closed",
-        "Close it with `\"`.",
-    )
+    diag(S047 {}, at(input, "\"", nth), "\"")
 }

@@ -2,7 +2,10 @@
 //! component, a page and a layout take.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::{
+    NoteId,
+    messages::{S101, S103, S104, S112},
+};
 
 use crate::SyntaxKind;
 use crate::ast::ClauseKeyword;
@@ -233,13 +236,12 @@ fn parse_type_after_params(p: &mut Parser<'_>, name: TextRange) {
     let returned = returned_type(p, name);
     let example = format!("function {returned} {}()", name_of_value(&p.text()[name]));
     p.error_at(
-        Code::S103,
+        S103 {
+            name: p.quote(name),
+            what: NoteId::ReturnType,
+            fix: written_in(NoteId::WriteItBeforeTheName, example),
+        },
         name,
-        [
-            p.quote(name),
-            note(NoteId::ReturnType),
-            written_in(NoteId::WriteItBeforeTheName, example),
-        ],
     );
 }
 
@@ -269,8 +271,11 @@ fn parse_promise_after_params(p: &mut Parser<'_>, name: TextRange) -> bool {
     let returned = returned_type(p, name);
     skip_to(p, written.end().into());
     let order = format!("function {returned} {}", name_of_value(&p.text()[name]));
-    let args = [quote_line(p, whole), written_in(NoteId::WriteType, order)];
-    p.error_at(Code::S104, whole, args);
+    let message = S104 {
+        found: quote_line(p, whole),
+        fix: written_in(NoteId::WriteType, order),
+    };
+    p.error_at(message, whole);
     true
 }
 
@@ -305,7 +310,7 @@ pub(super) fn parse_signature(p: &mut Parser<'_>, attributes: Option<TextRange>)
     // None of it is the signature's, so later stages don't read it as such.
     err.complete_unless_empty(p, SyntaxKind::ERROR);
     if let Some((range, what)) = refused {
-        p.error_at(Code::S101, range, [note(what)]);
+        p.error_at(S101 { what }, range);
     }
 }
 
@@ -371,7 +376,13 @@ fn parse_bounded_name(p: &mut Parser<'_>) {
     if let Some(args) = p.span_since(args)
         && !p.found_mistake_since(from)
     {
-        p.error_at(Code::S112, args, [p.quote(args), p.quote(name)]);
+        p.error_at(
+            S112 {
+                found: p.quote(args),
+                name: p.quote(name),
+            },
+            args,
+        );
     }
 }
 

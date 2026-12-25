@@ -2,7 +2,7 @@
 //! type's word, so there's no tag (Language specification → Markup → Modes → Where a tag can start,
 //! rule 1), and it's one mistake, as after a `=`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S065};
 use laros_syntax::SyntaxKind;
 
 use crate::recovery::behind_the_token_before;
@@ -16,11 +16,12 @@ fn a_returned_cast_to_a_types_word_is_one_error_where_the_value_goes() {
         Entry::Body,
         input,
         &[diag(
-            Code::S065,
+            S065 {
+                sign: "return",
+                what: NoteId::MissingValue,
+            },
             behind_the_token_before(input, "<", 0),
             "",
-            "a value is missing after `return`",
-            "Write the value, or remove the `return`.",
         )],
     );
     assert_eq!(checked.count(SyntaxKind::ELEMENT), 0);

@@ -7,7 +7,10 @@
 //! ```
 
 use laros_base::{TextRange, TextSize};
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S021},
+};
 
 use crate::SyntaxKind;
 use crate::parser::decls::dispatch;
@@ -85,7 +88,15 @@ fn report_no_path(p: &mut Parser<'_>) {
     let in_quotes = expr::write_instead(&format!("\"{path}\""));
     let path = TextRange::at(first.start(), TextSize::of(path));
     let found = quoted(p.quote(path));
-    p.error_said_at(Code::S020, first, path, [expected, found, in_quotes]);
+    p.error_said_at(
+        S020 {
+            expected,
+            found,
+            fix: in_quotes,
+        },
+        first,
+        path,
+    );
 }
 
 /// Refuses another word where the `from` before an import's path goes, like the `of` in `import { a }
@@ -97,8 +108,14 @@ fn refuse_word_for_from(p: &mut Parser<'_>) {
         SyntaxKind::NAME | SyntaxKind::EQ | SyntaxKind::COLON
     ) || p.current().is_reserved_keyword();
     if stands_for_it && !p.current_break_before() {
-        let [expected, found, _] = expected_found(token("from"), p.found(), true);
-        p.error_bump(Code::S020, [expected, found, expr::write_instead("from")]);
+        let S020 {
+            expected, found, ..
+        } = expected_found(token("from"), p.found(), true);
+        p.error_bump(S020 {
+            expected,
+            found,
+            fix: expr::write_instead("from"),
+        });
     }
 }
 
@@ -185,7 +202,13 @@ pub(super) fn parse_import_list(p: &mut Parser<'_>) -> bool {
         let left_open = at_from_and_path(p);
         if left_open {
             let opener = p.quote(brace);
-            p.report_unclosed(brace, Code::S021, [opener, token("}")]);
+            p.report_unclosed(
+                S021 {
+                    open: opener,
+                    close: token("}"),
+                },
+                brace,
+            );
         } else {
             p.expect_close();
         }
@@ -319,8 +342,17 @@ pub(super) fn take_word_touching_string(p: &mut Parser<'_>, word: &str) -> bool 
         expr::parse_string_expr(p);
     }
     let whole = p.span_since(at).unwrap_or(range);
-    let [expected, found, _] = expected_found(token(word), quoted(p.quote(whole)), false);
+    let S020 {
+        expected, found, ..
+    } = expected_found(token(word), quoted(p.quote(whole)), false);
     let fix = Arg::Note(NoteId::SpaceBeforeString, [p.quote(range)].into());
-    p.error_at(Code::S020, whole, [expected, found, fix]);
+    p.error_at(
+        S020 {
+            expected,
+            found,
+            fix,
+        },
+        whole,
+    );
     true
 }

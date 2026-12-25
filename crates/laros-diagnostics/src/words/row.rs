@@ -1,11 +1,10 @@
 //! A row of the table.
 
 use super::{Place, Topic};
-use crate::{MessageLine, ShownCode};
 
 /// A word, or several with one answer, and what Laros has in its place.
 ///
-/// Its sentences stand here as they're printed. `{0}` in one is the word, as the reader wrote it.
+/// Its sentences stand here as they're printed. `«word»` in one is the word, as the reader wrote it.
 #[derive(Debug, Clone, Copy)]
 pub struct WordRow {
     /// Every spelling with this answer: `["elif", "elsif", "elseif"]`. A name read through another has
@@ -32,7 +31,7 @@ pub struct WordRow {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum QuickFix {
     No,
-    /// This in place of the word, `{0}` being the word. Nothing, to take it out.
+    /// This in place of the word, `«word»` being the word. Nothing, to take it out.
     Swap(&'static str),
     /// What finds the word makes the edit where it can, since more than the word changes.
     Own,
@@ -110,24 +109,11 @@ impl WordRow {
         self
     }
 
-    /// What's wrong, for `word` as it's written.
-    pub(crate) fn message(&self, word: &str) -> String {
-        self.wrong
-            .replace("{0}", &ShownCode::of(word, MessageLine::First).into_text())
-    }
-
-    /// What to do, as [`CodeRow::fix`](crate::CodeRow::fix) has it.
-    pub(crate) fn fix(&self, word: &str) -> String {
-        let help = self.help.join("\n");
-        let word = ShownCode::of(word, MessageLine::Fix);
-        help.replace("{0}", &word.into_one_line())
-    }
-
     /// What the quick fix writes in place of `word`, when the row has one that's the same everywhere.
     #[must_use]
     pub fn swapped(&self, word: &str) -> Option<String> {
         match self.quick_fix {
-            QuickFix::Swap(code) => Some(code.replace("{0}", word)),
+            QuickFix::Swap(code) => Some(code.replace("«word»", word)),
             QuickFix::No | QuickFix::Own => None,
         }
     }

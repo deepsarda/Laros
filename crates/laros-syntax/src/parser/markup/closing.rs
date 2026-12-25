@@ -3,7 +3,11 @@
 //! rule 5).
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId, nearest_name};
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S061, S082, S083, S084, S122, S123, S131},
+    nearest_name,
+};
 
 use crate::SyntaxKind;
 use crate::lexer::{Mode, range_usize, tag_name_len};
@@ -161,11 +165,11 @@ pub(super) fn parse_stray_closing_tag(p: &mut Parser<'_>, reported: bool) {
         if reported {
             p.cover(range);
         } else if !has_name {
-            p.error_over(Code::S131, range, []);
+            p.error_over(S131 {}, range);
         } else if is_void_element(name) {
-            p.error_over(Code::S123, range, [quoted]);
+            p.error_over(S123 { name: quoted }, range);
         } else {
-            p.error_over(Code::S061, range, [quoted]);
+            p.error_over(S061 { name: quoted }, range);
         }
     }
     err.complete(p, SyntaxKind::ERROR);
@@ -199,7 +203,7 @@ pub(super) fn report_unclosed_element(p: &mut Parser<'_>, tag: &StartTag) {
     }
     let inner_name = Arg::Text(tag.name.as_str().into());
     let Some(at) = outer else {
-        p.report_unclosed(tag.head, Code::S082, [inner_name]);
+        p.report_unclosed(S082 { name: inner_name }, tag.head);
         return;
     };
     let parent_is_outer = at + 1 == inside;
@@ -215,9 +219,22 @@ pub(super) fn report_unclosed_element(p: &mut Parser<'_>, tag: &StartTag) {
                 && p.text()[written].chars().count() <= MAX_QUOTED_CHARS =>
         {
             let written = p.quote(written);
-            p.report_unclosed(tag.head, Code::S083, [inner_name, outer_name, written]);
+            p.report_unclosed(
+                S083 {
+                    name: inner_name,
+                    outer: outer_name,
+                    before: written,
+                },
+                tag.head,
+            );
         }
-        _ => p.report_unclosed(tag.head, Code::S084, [inner_name, outer_name]),
+        _ => p.report_unclosed(
+            S084 {
+                name: inner_name,
+                outer: outer_name,
+            },
+            tag.head,
+        ),
     }
 }
 
@@ -232,8 +249,11 @@ pub(super) fn parse_end_tag(p: &mut Parser<'_>, name: &str, written: ClosingName
     let closed = p.eat(SyntaxKind::GT) || eat_text_before_gt(p, !wrong);
     if wrong {
         let range = end_tag.span(p).unwrap_or(open);
-        let args = [Arg::Text(closing.into()), Arg::Text(name.into())];
-        p.error_over(Code::S122, range, args);
+        let message = S122 {
+            name: closing,
+            open: name,
+        };
+        p.error_over(message, range);
     } else if !closed {
         recover_end_tag(p, around);
     }
@@ -316,8 +336,7 @@ fn report_missing_gt(p: &mut Parser<'_>, range: TextRange, junk: bool) {
         quoted(p.quote(range))
     };
     let place = if junk { range } else { p.place_of_missing() };
-    let args = expected_found(token(">"), found, junk);
-    p.error_said_at(Code::S020, range, place, args);
+    p.error_said_at(expected_found(token(">"), found, junk), range, place);
 }
 
 /// Whether the cursor, in code, stands at what may follow an element there: the end of its line

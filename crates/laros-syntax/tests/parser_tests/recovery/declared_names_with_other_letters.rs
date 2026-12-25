@@ -3,20 +3,14 @@
 //! the name. Its first letter's case is no second one: the advice about that rewrites the name, and
 //! this one has to be written anew.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S013;
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The error at `name`, which starts at `start`.
 fn no_name(start: usize, name: &str) -> Diag {
-    diag(
-        Code::S013,
-        start..start + name.len(),
-        name,
-        &format!("`{name}` isn't a name: a name's letters are a to z and A to Z"),
-        "Rename it with the letters a to z and A to Z.",
-    )
+    diag(S013 { found: name }, start..start + name.len(), name)
 }
 
 /// Names whose first letter is right for a value, right for a type, or neither's.

@@ -2,7 +2,10 @@
 //! next line starts a declaration or a statement: `number x =` above `number y = 2` doesn't take
 //! `number` as its value" (Compiler → 10. The front end → The parser → Recovery, item 3).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S065, S156},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::reads_as::outline;
@@ -13,11 +16,12 @@ fn missing_after(input: &str, written: &str) -> Diag {
     let end = input.find('\n').expect("two lines");
     assert!(input[..end].ends_with(written), "{input:?}");
     diag(
-        Code::S065,
+        S065 {
+            sign: written,
+            what: NoteId::MissingValue,
+        },
         end..end,
         "",
-        &format!("a value is missing after `{written}`"),
-        &format!("Write the value, or remove the `{written}`."),
     )
 }
 
@@ -81,11 +85,12 @@ fn an_assert_or_a_provide_with_no_value_is_one_error_and_the_statement_below_sta
         let input = format!("test \"t\" {{\n  {first}\n  {second}\n}}\n");
         let end = at(&input, first, 0).end;
         let expected = [diag(
-            Code::S065,
+            S065 {
+                sign: first,
+                what: NoteId::MissingValue,
+            },
             end..end,
             "",
-            &format!("a value is missing after `{first}`"),
-            &format!("Write the value, or remove the `{first}`."),
         )];
         let checked = assert_parse(name, Entry::File, &input, &expected);
         assert_eq!(checked.count(statement), 1, "{input:?}");
@@ -277,11 +282,13 @@ fn a_value_missing_above_a_const_is_one_error_beside_the_consts() {
         &[
             missing_after(input, "+"),
             diag(
-                Code::S156,
+                S156 {
+                    word: "const",
+                    fix: NoteId::WriteOneLike
+                        .with([Arg::from(NoteId::AType), Arg::from("number y = 2")]),
+                },
                 at(input, "const", 0),
                 "const",
-                "Laros has no `const`",
-                "Write a type, like number y = 2.",
             ),
         ],
     );
@@ -301,11 +308,13 @@ fn a_members_name_missing_above_a_statement_is_one_error_and_the_statement_stays
     ] {
         let end = at(input, "\n", 0).start;
         let expected = [diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::AMemberName,
+                found: NoteId::ALineBreak,
+                fix: NoteId::AddHere.with([NoteId::AMemberName]),
+            },
             end..end,
             "",
-            "expected a member name, found a line break",
-            "Add a member name here.",
         )];
         let checked = assert_parse(name, Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::ERROR), 0, "{input:?}");

@@ -4,7 +4,10 @@
 //! can take there", and "one that's never closed" at its opening (Language specification → Grammar
 //! notation; Markup → Attributes).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S003, S021, S078},
+};
 
 use super::quoted_value_left_open;
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -13,23 +16,18 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 fn tag_left_open(input: &str, tag: &str) -> Diag {
     let lt = at(input, tag, 0).start;
     diag(
-        Code::S021,
+        S021 {
+            open: tag,
+            close: NoteId::CloseStartTag,
+        },
         lt..lt + 1,
         "<",
-        &format!("this `{tag}` is never closed"),
-        "Close it with `>` or `/>`.",
     )
 }
 
 /// The error over the first `written` of `input`, which is no attribute.
 pub(super) fn no_attribute(input: &str, written: &str) -> Diag {
-    diag(
-        Code::S078,
-        at(input, written, 0),
-        written,
-        &format!("`{written}` can't stand among a tag's attributes"),
-        "Remove it, or write an attribute: name=\"text\" or name=@{value}.",
-    )
+    diag(S078 { found: written }, at(input, written, 0), written)
 }
 
 /// Asserts that `line` above an element is the one error `expected`.
@@ -99,11 +97,12 @@ fn a_javascript_comment_below_a_tag_being_typed_is_an_error_beside_the_tags() {
         "record R { string s }\n",
     );
     let comment = diag(
-        Code::S003,
+        S003 {
+            sign: "/*",
+            fix: NoteId::PutInCommentMarks,
+        },
         at(input, "/* note */", 0),
         "/* note */",
-        "`/*` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
-        "Put the text between <!-- and -->. `laros fix` does this.",
     )
     .safe("<!-- note -->");
     assert_parse(

@@ -3,7 +3,7 @@
 //! TypeName { "," identifier "is" TypeName }` (Language specification → Types → Generics). So it's one
 //! error, whose advice is the whole clause. Each name is an interface, so there's no record to declare.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S020};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, diag};
@@ -13,11 +13,13 @@ use crate::{Diag, Entry, diag};
 fn joined_in_one(start: usize, joined: &str, right: &str) -> Diag {
     let start = start + joined.find('&').expect("a sign");
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with([","]),
+            found: NoteId::Quoted.with(["&"]),
+            fix: NoteId::WriteType.with([format!("where {right}")]),
+        },
         start..start + 1,
         "&",
-        "expected `,`, found `&`",
-        &format!("Write `where {right}`."),
     )
 }
 
@@ -107,11 +109,13 @@ fn a_second_interface_after_a_comma_is_one_error_that_writes_a_constraint_for_ea
             wrong.extend(differs((Entry::File, file), written, right, |start| {
                 let start = start + written.find("Named").expect("the second interface");
                 diag(
-                    Code::S020,
+                    S020 {
+                        expected: NoteId::Quoted.with(["T is"]),
+                        found: NoteId::Quoted.with(["Named"]),
+                        fix: NoteId::WriteType.with([format!("where {right}")]),
+                    },
                     start..start + "Named".len(),
                     "Named",
-                    "expected `T is`, found `Named`",
-                    &format!("Write `where {right}`."),
                 )
             }));
         }

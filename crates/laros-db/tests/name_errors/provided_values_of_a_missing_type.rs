@@ -3,7 +3,7 @@
 //! none of its own" (Compiler → 10. The front end → Name resolution → Scopes inside a body, rule 4):
 //! one import is missing, however often its value is used.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::{F034, F036};
 
 use crate::{assert_errors, error, no_type, unknown};
 
@@ -58,11 +58,7 @@ fn each_missing_type_of_a_clause_is_one_error_with_or_without_its_question_mark(
 /// Of a dotted type, it's the module that's found nowhere.
 #[test]
 fn a_dotted_type_of_a_module_that_isnt_imported_is_one_error_too() {
-    let no_module = error(
-        Code::F036,
-        "no module named Stripe is imported",
-        "Check the spelling, or import it: import * as Stripe from \"…\".",
-    );
+    let no_module = error(F036::Unknown { name: "Stripe" });
     assert_errors(
         &[(
             SERVER,
@@ -189,11 +185,10 @@ fn a_misspelled_use_is_an_error_beside_the_clauses() {
         &[unknown("Viewr", Some("Viewer"))],
     );
     // Misspelled in the clause, and the same in the code: the clause's is the one.
-    let near = error(
-        Code::F034,
-        "no type named Viewr is declared or imported",
-        "Check the spelling, or import it: import { Viewr } from \"…\". Did you mean Viewer?",
-    );
+    let near = error(F034::Near {
+        name: "Viewr",
+        near: "Viewer",
+    });
     assert_errors(
         &[(
             SERVER,

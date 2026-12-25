@@ -1,7 +1,7 @@
 //! Position-free HIR data structures for [`Body`] and [`BodySourceMap`].
 
 use laros_base::{Arena, Idx, Name};
-use laros_diagnostics::{Anchor, Arg as DiagArg, BodyNode, BodyRef, Code, Diagnostic};
+use laros_diagnostics::{Anchor, BodyNode, BodyRef, Diagnostic, Message};
 
 use crate::item_tree::SettingKey;
 use crate::literal::Literal;
@@ -481,9 +481,8 @@ pub struct InnerBody {
 /// [`Self::in_body`].
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct BodyDiagnostic {
-    pub code: Code,
+    pub message: Message,
     pub node: BodyNode,
-    pub args: Vec<DiagArg>,
 }
 
 impl BodyDiagnostic {
@@ -494,7 +493,7 @@ impl BodyDiagnostic {
             body: body.clone(),
             node: self.node,
         };
-        Diagnostic::new(self.code, anchor, self.args.clone())
+        Diagnostic::new(self.message.clone(), anchor)
     }
 }
 

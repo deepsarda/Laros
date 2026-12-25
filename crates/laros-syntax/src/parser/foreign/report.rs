@@ -2,7 +2,10 @@
 //! them, and what to write instead. What it says to write is never refused in turn.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S102, S103, S104, S150, S151, S152, S156, S174},
+};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
@@ -45,7 +48,13 @@ pub(super) fn report_type(
         }
     };
     let written = quote_line(p, range);
-    p.error_at(Code::S152, range, [written, fix]);
+    p.error_at(
+        S152 {
+            found: written,
+            fix,
+        },
+        range,
+    );
 }
 
 /// Reports `whole`, a type written after the name it's for, whose own order is `order`.
@@ -64,7 +73,13 @@ pub(crate) fn report_type_after(
         Some(in_text) => written_in(NoteId::WriteTypeWithTextForm, in_text),
         None => what_to_write(Some(ty), order),
     };
-    p.error_at(Code::S104, whole, [written, fix]);
+    p.error_at(
+        S104 {
+            found: written,
+            fix,
+        },
+        whole,
+    );
 }
 
 /// The first line of the text in `range`.
@@ -131,12 +146,17 @@ pub(crate) fn report_word_as(
         NoteId::WriteOneLike,
         [note(instead), Arg::Text(example.into())].into(),
     );
-    p.error_at(Code::S156, range, [written, fix]);
+    p.error_at(S156 { word: written, fix }, range);
 }
 
 /// Reports the `void` that stands as the type of the value called `name`.
 pub(crate) fn report_void(p: &mut Parser<'_>, void: TextRange, name: TextRange) {
-    p.error_at(Code::S102, void, [p.quote(name)]);
+    p.error_at(
+        S102 {
+            name: p.quote(name),
+        },
+        void,
+    );
 }
 
 /// Reports that nothing before the name in `range` is its type, with an `example` of one.
@@ -147,8 +167,12 @@ pub(crate) fn report_no_type(p: &mut Parser<'_>, range: TextRange, example: Stri
 
 /// [`report_no_type`] with a `fix` of its own.
 pub(crate) fn report_no_type_with(p: &mut Parser<'_>, range: TextRange, fix: Arg) {
-    let args = [p.quote(range), note(NoteId::Type), fix];
-    p.error_at(Code::S103, range, args);
+    let message = S103 {
+        name: p.quote(range),
+        what: NoteId::Type,
+        fix,
+    };
+    p.error_at(message, range);
 }
 
 /// Reports what's wrong with `pair`, once: a type that has to be declared, then the first word
@@ -191,15 +215,29 @@ pub(super) fn report_pair(
         let range = p.nth_range(pair.start + n);
         if word == Word::Unknown {
             p.error_at(
-                Code::S150,
+                S150 {
+                    found: p.quote(range),
+                    example,
+                },
                 range,
-                [p.quote(range), Arg::Text(example.into())],
             );
         } else if let Some(fix) = elsewhere {
-            p.error_at(Code::S156, range, [p.quote(range), fix]);
+            p.error_at(
+                S156 {
+                    word: p.quote(range),
+                    fix,
+                },
+                range,
+            );
         } else if ty.is_some_and(|ty| ty.holds_anything || ty.has_example || ty.lacks.is_some()) {
             let fix = what_to_write(ty, example);
-            p.error_at(Code::S156, range, [p.quote(range), fix]);
+            p.error_at(
+                S156 {
+                    word: p.quote(range),
+                    fix,
+                },
+                range,
+            );
         } else {
             let value = value_after(p, pair, &example);
             report_word(p, range, NoteId::AType, format!("{example}{value}"));
@@ -214,9 +252,11 @@ pub(super) fn report_pair(
         };
         let range = tokens_range(p, pair.start, last);
         p.error_at(
-            Code::S151,
+            S151 {
+                word: p.quote(range),
+                right: example,
+            },
             range,
-            [p.quote(range), Arg::Text(example.into())],
         );
         return;
     }
@@ -241,7 +281,13 @@ pub(super) fn report_pair(
                 report_type_twice(p, pair, whole, ty, &example, elsewhere);
             } else if let Some(fix) = elsewhere {
                 let written = quote_line(p, whole);
-                p.error_at(Code::S104, whole, [written, fix]);
+                p.error_at(
+                    S104 {
+                        found: written,
+                        fix,
+                    },
+                    whole,
+                );
             } else {
                 report_type_after(p, whole, ty, example, pair.place.takes());
             }
@@ -267,7 +313,10 @@ fn report_type_twice(
     let value = value_after(p, pair, example);
     let fix = elsewhere.unwrap_or_else(|| what_to_write(Some(ty), format!("{example}{value}")));
     let name = p.nth_range(pair.name);
-    let args = [p.quote(name), fix];
+    let message = S174 {
+        name: p.quote(name),
+        fix,
+    };
     // Only the same type can go with nothing else to decide. With a third one behind it, that would
     // be the second one then, and the error the same.
     let is_told = !goes_elsewhere
@@ -281,8 +330,8 @@ fn report_type_twice(
         None
     };
     match edit {
-        Some((replaced, text)) => p.error_with_wider_fix(Code::S174, whole, args, replaced, text),
-        None => p.error_at(Code::S174, whole, args),
+        Some((replaced, text)) => p.error_with_wider_fix(message, whole, replaced, text),
+        None => p.error_at(message, whole),
     }
 }
 

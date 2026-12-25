@@ -1,15 +1,18 @@
 //! Words before what isn't Laros's either, whose own error is about the words too, and before a
 //! declaration that can't stand where it does, whose place is the one error.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, Message, NoteId,
+    messages::{S020, S024, S118, S150, S156, S157, S179},
+};
 
 use super::WORDS;
 use crate::around::assert_none;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The one error over `written`.
-fn error(code: Code, input: &str, written: &str, message: &str, fix: &str) -> Diag {
-    diag(code, at(input, written, 0), written, message, fix)
+fn error(message: impl Into<Message>, input: &str, written: &str) -> Diag {
+    diag(message, at(input, written, 0), written)
 }
 
 /// "One error over the words", whose advice writes what they stand before in Laros too.
@@ -30,43 +33,56 @@ fn a_word_before_another_languages_declaration_is_part_of_its_one_error() {
         input,
         &[
             error(
-                Code::S156,
+                S156 {
+                    word: "private const",
+                    fix: NoteId::WriteOneLike.with([
+                        Arg::from(NoteId::AFunction),
+                        Arg::from("function number f() { … }"),
+                    ]),
+                },
                 input,
                 "private const",
-                "Laros has no `private const`",
-                "Write a function, like function number f() { … }.",
             ),
             {
                 let start = at(input, "private const {", 0).start;
                 diag(
-                    Code::S156,
+                    S156 {
+                        word: "private const",
+                        fix: NoteId::ReadEachFieldOnItsOwn.with(["string a = c.a"]),
+                    },
                     start..start + "private const".len(),
                     "private const",
-                    "Laros has no `private const`",
-                    "Read each field on its own, like `string a = c.a`.",
                 )
             },
             error(
-                Code::S179,
+                S179 {
+                    name: "Card",
+                    kind: NoteId::AComponent,
+                    right: "component Card(string title)",
+                    moved: "",
+                    rest: "",
+                },
                 input,
                 "private function Card({ title })",
-                "`Card` is a component, written as in React",
-                "Write `component Card(string title) { … }`, with its markup in the body and no \
-                 `return`.",
             ),
             diag(
-                Code::S150,
+                S150 {
+                    found: "private",
+                    example: "number n",
+                },
                 n..n + "private".len(),
                 "private",
-                "`private` isn't a type, and a declaration starts with its type",
-                "Write it like `number n`.",
             ),
             error(
-                Code::S156,
+                S156 {
+                    word: "public",
+                    fix: NoteId::WriteOneLike.with([
+                        Arg::from(NoteId::ARecord),
+                        Arg::from("record Point { number x; number y }"),
+                    ]),
+                },
                 input,
                 "public",
-                "Laros has no `public`",
-                "Write a record, like record Point { number x; number y }.",
             ),
         ],
     );
@@ -82,31 +98,31 @@ fn words_before_a_declaration_out_of_its_place_leave_that_the_one_error() {
     for words in WORDS {
         let line = format!("{words} {COMPONENT}");
         let first = words.split(' ').next().unwrap_or(words);
-        let in_a_body = (
-            Code::S157,
-            "component",
-            "`component` can't stand in a body: only a file's top level holds it".to_owned(),
-            "Move it out of the body, to the file's top level.",
-        );
+        let in_a_body = (Message::from(S157 { word: "component" }), "component");
         let in_a_store = (
-            Code::S118,
+            Message::from(S118 {
+                found: &line,
+                fix: NoteId::MoveOutOfTheStore,
+            }),
             line.as_str(),
-            format!("a store holds values and functions, so `{line}` can't stand in it"),
-            "Move it out of the store, to the top level of the file.",
         );
         let in_an_impl = (
-            Code::S020,
+            Message::from(S020 {
+                expected: NoteId::AFunction,
+                found: NoteId::Quoted.with([first]),
+                fix: NoteId::AddHere.with([NoteId::AFunction]),
+            }),
             first,
-            format!("expected a function, found `{first}`"),
-            "Add a function here.",
         );
         let in_an_interface = (
-            Code::S020,
+            Message::from(S020 {
+                expected: NoteId::AFunctionSignature,
+                found: NoteId::Quoted.with([first]),
+                fix: NoteId::AddHere.with([NoteId::AFunctionSignature]),
+            }),
             first,
-            format!("expected a function signature, found `{first}`"),
-            "Add a function signature here.",
         );
-        for (text, (code, written, message, fix)) in [
+        for (text, (message, written)) in [
             (
                 "function void f() {\n  §\n  a()\n}\nnumber n = 1\n",
                 &in_a_body,
@@ -127,7 +143,7 @@ fn words_before_a_declaration_out_of_its_place_leave_that_the_one_error() {
         ] {
             let input = text.replace('§', &line);
             let found = check(Entry::File, &input).diags;
-            if found != [error(*code, &input, written, message, fix)] {
+            if found != [error(message.clone(), &input, written)] {
                 wrong.push(format!("{input:?}\n  {found:?}"));
             }
         }
@@ -157,27 +173,23 @@ fn the_trees_around_words_before_a_declaration_out_of_its_place() {
         Entry::File,
         input,
         &[
+            error(S157 { word: "component" }, input, "component"),
             error(
-                Code::S157,
-                input,
-                "component",
-                "`component` can't stand in a body: only a file's top level holds it",
-                "Move it out of the body, to the file's top level.",
-            ),
-            error(
-                Code::S118,
+                S118 {
+                    found: "public static tag InAStore(string a)",
+                    fix: NoteId::MoveOutOfTheStore,
+                },
                 input,
                 "public static tag InAStore(string a)",
-                "a store holds values and functions, so `public static tag InAStore(string a)` can't \
-                 stand in it",
-                "Move it out of the store, to the top level of the file.",
             ),
             error(
-                Code::S020,
+                S020 {
+                    expected: NoteId::AFunction,
+                    found: NoteId::Quoted.with(["internal"]),
+                    fix: NoteId::AddHere.with([NoteId::AFunction]),
+                },
                 input,
                 "internal",
-                "expected a function, found `internal`",
-                "Add a function here.",
             ),
         ],
     );
@@ -194,13 +206,12 @@ fn a_line_of_words_in_markup_is_text_whatever_its_words() {
     ] {
         let input = format!("component C() {{\n  {line}\n  <p>b</p>\n}}\nnumber n = 1\n");
         let expected = error(
-            Code::S024,
+            S024 {
+                text: line,
+                fix: NoteId::PutInATagOrAString.with([line, line]),
+            },
             &input,
             line,
-            &format!("`{line}` is text in the wrong place: a body's top level is code"),
-            &format!(
-                "Put it inside a tag, like <p>{line}</p>, or write it as a string: \"{line}\"."
-            ),
         );
         assert_eq!(check(Entry::File, &input).diags, [expected], "{input:?}");
     }

@@ -5,7 +5,7 @@
 //! front end → Name resolution → Imports). The whole of it, with its braces
 //! and its path, is one mistake, so it's one error, and the declaration below it stays.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S156;
 use laros_syntax::SyntaxKind;
 
 use crate::reads_as::assert_reads_as;
@@ -41,13 +41,7 @@ fn no_list(input: &str, start: &str, fix: &str) -> Diag {
 
 /// The error over `start`, the first time it's written, whose message shows it as `written`.
 fn no_export(input: &str, start: &str, written: &str, fix: &str) -> Diag {
-    diag(
-        Code::S156,
-        at(input, start, 0),
-        start,
-        &format!("Laros has no `{written}`"),
-        fix,
-    )
+    diag(S156 { word: written, fix }, at(input, start, 0), start)
 }
 
 #[test]

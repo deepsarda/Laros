@@ -5,11 +5,14 @@
 //! none that stands in the same place, the advice shows the form alone, and the operator has its own
 //! error, which shows once the parentheses are there.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Code, NoteId,
+    messages::{S020, S025, S065, S149},
+};
 
 use crate::around::{around, assert_none, differs};
 use crate::table_rows::strings_in;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, diag_in_full};
 
 /// The word whose header lacks its parentheses, and texts with `§` for that header.
 const HEADERS: [(&str, Entry, &str); 6] = [
@@ -32,11 +35,13 @@ const HEADERS: [(&str, Entry, &str); 6] = [
 /// The error over `written`, a header that starts with the word `first`, whose advice writes `condition`.
 fn no_paren(start: usize, word: &str, written: &str, first: &str, condition: &str) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with(["("]),
+            found: NoteId::Quoted.with([first]),
+            fix: NoteId::WriteInstead.with([format!("{word} ({condition}) {{ … }}")]),
+        },
         start..start + written.len(),
         written,
-        &format!("expected `(`, found `{first}`"),
-        &format!("Write `{word} ({condition}) {{ … }}` instead."),
     )
 }
 
@@ -151,11 +156,13 @@ fn assert_part_written(parts: &[(String, String)]) {
             wrong.extend(differs((entry, text), &written, &right, |start| {
                 let start = start + part.len() + 1;
                 diag(
-                    Code::S020,
+                    S020 {
+                        expected: NoteId::Quoted.with(["{"]),
+                        found: NoteId::Quoted.with(["&&"]),
+                        fix: NoteId::WriteInstead.with([format!("{word} ({condition}) {{ … }}")]),
+                    },
                     start..start + "&&".len(),
                     "&&",
-                    "expected `{`, found `&&`",
-                    &format!("Write `{word} ({condition}) {{ … }}` instead."),
                 )
             }));
         }
@@ -261,7 +268,7 @@ fn a_header_with_is_not_is_one_error_that_writes_the_test_of_laros() {
 fn a_header_with_an_operator_that_laros_has_none_for_is_shown_the_form_alone() {
     let math = |code: Code, op: &str, message: &str, function: &str| {
         let message = format!("`{op}` is JavaScript's{message}");
-        diag(
+        diag_in_full(
             code,
             2..2 + op.len(),
             op,
@@ -271,28 +278,36 @@ fn a_header_with_an_operator_that_laros_has_none_for_is_shown_the_form_alone() {
     };
     let cast = || {
         diag(
-            Code::S149,
+            S149 {
+                word: "as",
+                fix: NoteId::NoCast.with(["as Todo"]),
+            },
             2..4,
             "as",
-            "Laros has no `as`",
-            "Remove `as Todo` where the value has that type. To test whether it does, use `is` or `match`.",
         )
     };
     let missing = |behind: usize, op: &str| {
         diag(
-            Code::S065,
+            S065 {
+                sign: op,
+                what: NoteId::MissingValue,
+            },
             behind..behind,
             "",
-            &format!("a value is missing after `{op}`"),
-            &format!("Write the value, or remove the `{op}`."),
         )
     };
     let borrowed = |word: &str, laros: &str| {
-        let message = format!("Laros has no `{word}`");
-        let fix = format!("Write `{laros}` instead.");
         let behind = 2 + word.len();
         vec![
-            diag(Code::S149, 2..behind, word, &message, &fix).safe(laros),
+            diag(
+                S149 {
+                    word,
+                    fix: NoteId::WriteInstead.with([laros]),
+                },
+                2..behind,
+                word,
+            )
+            .safe(laros),
             missing(behind, laros),
         ]
     };
@@ -351,11 +366,12 @@ fn a_header_with_an_operator_that_laros_has_none_for_is_shown_the_form_alone() {
             "a in",
             vec![
                 diag(
-                    Code::S149,
+                    S149 {
+                        word: "in",
+                        fix: NoteId::TestWhatHasIt.with(["…", "a"]),
+                    },
                     2..4,
                     "in",
-                    "Laros has no `in`",
-                    "Write ….has(a). In a text, write ….includes(a).",
                 ),
                 missing(4, "in"),
             ],
@@ -363,11 +379,13 @@ fn a_header_with_an_operator_that_laros_has_none_for_is_shown_the_form_alone() {
         (
             "f<>(1)",
             vec![diag(
-                Code::S020,
+                S020 {
+                    expected: NoteId::AType,
+                    found: NoteId::Quoted.with([">"]),
+                    fix: NoteId::AddHere.with([NoteId::AType]),
+                },
                 2..2,
                 "",
-                "expected a type, found `>`",
-                "Add a type here.",
             )],
         ),
     ];
@@ -414,13 +432,16 @@ fn an_if_in_markup_with_operators_of_other_languages_is_one_error_that_writes_la
             let (slip, right) = (format!("@if {written}"), format!("@if ({laros})"));
             wrong.extend(differs((Entry::Content, text), &slip, &right, |start| {
                 diag(
-                    Code::S025,
+                    S025 {
+                        found: format!("{slip} {{"),
+                        word: "an @if",
+                        missing: NoteId::ParensAroundCondition,
+                        fix: NoteId::WriteIt.with([format!("{right} {{")]),
+                        text: "@if",
+                        escaped: "\\@if",
+                    },
                     start..start + "@if".len(),
                     "@if",
-                    &format!(
-                        "`{slip} {{` looks like an @if without the parentheses around its condition"
-                    ),
-                    &format!("Write `{right} {{`. To show the text \"@if\", write `\\@if`."),
                 )
             }));
         }

@@ -6,7 +6,7 @@
 //! still backdates at `file_items` or `file_exports`.
 
 use laros_db::{LarosDb, file_exports};
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::F028};
 use laros_hir::ExportEntry;
 
 use crate::{
@@ -35,14 +35,17 @@ const IMPORTER_SRC: &str = concat!(
 
 /// The importer's one error: the name it imports isn't declared, and the fix lists what the
 /// file shares, in the order given.
-fn declares_no_tod(shares: &str) -> Vec<Shown> {
+fn declares_no_tod(shares: impl Into<Arg>) -> Vec<Shown> {
     vec![Shown {
-        code: Code::F028,
         at: (String::from(PAGE), Some(nth_range(IMPORTER_SRC, "Tod", 0))),
         text: Some(String::from("Tod")),
-        message: String::from("db/todos.lr declares no Tod"),
-        fix: format!("It shares {shares}. Did you mean Todo?"),
         edit: None,
+        ..Shown::saying(F028::Near {
+            name: "Tod",
+            file: "db/todos.lr",
+            names: shares,
+            near: "Todo",
+        })
     }]
 }
 
@@ -66,7 +69,7 @@ fn reordering_shared_declarations_reruns_importers_while_comments_and_bodies_bac
             &db,
             &scope_errors(&db, page_sf.laros(&db).expect("a Laros file"))
         ),
-        declares_no_tod("Todo and NewTodo")
+        declares_no_tod(NoteId::BareNames.with(["Todo", "NewTodo"]))
     );
     let keys = Keys::files(&db, &[DB, PAGE]);
     forget_executed_queries(&db);
@@ -128,5 +131,8 @@ fn reordering_shared_declarations_reruns_importers_while_comments_and_bodies_bac
         executed_queries(&db, &keys),
         queries(&[(DB, REPARSE), (DB, &["file_exports"]), (PAGE, SCOPE),])
     );
-    assert_eq!(shown(&db, &after), declares_no_tod("NewTodo and Todo"));
+    assert_eq!(
+        shown(&db, &after),
+        declares_no_tod(NoteId::BareNames.with(["NewTodo", "Todo"]))
+    );
 }

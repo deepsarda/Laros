@@ -3,7 +3,10 @@
 //! layout): the names in the markup are looked up as ever, and the body with the advice followed has
 //! no error.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S180, S184},
+};
 
 use crate::advice_put_into_the_program::{Advised, assert_advice_works};
 use crate::{Expected, assert_errors, error, unknown};
@@ -11,12 +14,11 @@ use crate::{Expected, assert_errors, error, unknown};
 const COMPONENT: &str = "components/a.component.lr";
 const SERVER: &str = "lib/a.server.lr";
 
-fn no_return(whose: &str) -> Expected {
-    error(
-        Code::S180,
-        &format!("{whose}'s body has no `return`: its markup stands in it"),
-        "Remove `return`.",
-    )
+fn no_return(whose: impl Into<Arg>) -> Expected {
+    error(S180 {
+        whose,
+        fix: NoteId::RemoveIt.with(["return"]),
+    })
     .rewritten_as("")
 }
 
@@ -24,22 +26,22 @@ fn no_return(whose: &str) -> Expected {
 fn the_names_in_a_returned_markup_are_looked_up() {
     for (whose, path, file) in [
         (
-            "a component",
+            Arg::from(NoteId::AComponent),
             COMPONENT,
             "component A(string s) {\n  number n = 1\n  «return» <p title=@{s}>@{n} @{«wrong1»}</p>\n}\n",
         ),
         (
-            "a component",
+            Arg::from(NoteId::AComponent),
             COMPONENT,
             "component A(boolean b) {\n  if (b) {\n    string s = \"a\"\n    «return» (\n      <p>@{s} @{«wrong1»}</p>\n    );\n  }\n}\n",
         ),
         (
-            "a page",
+            Arg::from(NoteId::APage),
             "routes/page.lr",
             "page Home() {\n  number n = 1\n  «return» <p>@{n} @{«wrong1»}</p>\n}\n",
         ),
         (
-            "a layout",
+            Arg::from(NoteId::ALayout),
             "routes/layout.lr",
             "layout Frame(Markup children) { «return» <main>@{children} @{«wrong1»}</main> }\n",
         ),
@@ -56,61 +58,58 @@ fn the_names_in_a_returned_markup_are_looked_up() {
 /// block has an error of its own, and the names after it are looked up all the same.
 #[test]
 fn the_names_after_a_return_in_a_block_of_code_are_looked_up() {
-    let in_a_body = |fix: &str| {
-        let message = "a component's body has no `return`: its markup stands in it";
-        error(Code::S180, message, fix)
+    let in_a_body = |fix: Arg| {
+        error(S180 {
+            whose: NoteId::AComponent,
+            fix,
+        })
     };
-    let after_response = |fix: &str| {
-        let message = "an `after response` block has no `return`: it runs once the answer has gone";
-        error(Code::S184, message, fix)
-    };
-    let leave = "To leave the loop, write `break`.";
-    let remove = "Remove `return`.";
+    let after_response = |fix: Arg| error(S184 { fix });
     for (path, file, expected) in [
         (
             COMPONENT,
             "component A(boolean b) {\n  while (b) {\n    string s = \"a\"\n    «return» log.info(s, «wrong1»)\n  }\n}\n",
-            in_a_body(leave),
+            in_a_body(NoteId::LeaveTheLoop.with(["break"])),
         ),
         (
             COMPONENT,
             "component A(boolean b) {\n  string s = if (b) { «return» «wrong1» } else { \"c\" }\n  <p>@{s}</p>\n}\n",
-            in_a_body(remove).rewritten_as(""),
+            in_a_body(NoteId::RemoveIt.with(["return"])).rewritten_as(""),
         ),
         (
             COMPONENT,
             "component A(string s) {\n  <p>@{match (s) { \"a\" => { «return» «wrong1» }; _ => s }}</p>\n}\n",
-            in_a_body(remove).rewritten_as(""),
+            in_a_body(NoteId::RemoveIt.with(["return"])).rewritten_as(""),
         ),
         (
             COMPONENT,
             "component A(boolean b, boolean c) {\n  string s = if (b) {\n    if (c) { «return» «wrong1» } else { \"c\" }\n  } else { \"d\" }\n  <p>@{s}</p>\n}\n",
-            in_a_body(remove).rewritten_as(""),
+            in_a_body(NoteId::RemoveIt.with(["return"])).rewritten_as(""),
         ),
         (
             COMPONENT,
             "component A(boolean b) {\n  string s = if (b) «return» «wrong1» else \"c\"\n  <p>@{s}</p>\n}\n",
-            in_a_body(remove).rewritten_as(""),
+            in_a_body(NoteId::RemoveIt.with(["return"])).rewritten_as(""),
         ),
         (
             COMPONENT,
             "component A(string s) {\n  <p>@{match (s) { \"a\" => «return» «wrong1»; _ => s }}</p>\n}\n",
-            in_a_body(remove).rewritten_as(""),
+            in_a_body(NoteId::RemoveIt.with(["return"])).rewritten_as(""),
         ),
         (
             SERVER,
             "function void save(string a) {\n  after response { «return» log.info(a, «wrong1») }\n}\n",
-            after_response(remove),
+            after_response(NoteId::RemoveIt.with(["return"])),
         ),
         (
             SERVER,
             "function void save(boolean b) {\n  after response {\n    while (b) { «return» log.info(«wrong1») }\n  }\n}\n",
-            after_response(leave),
+            after_response(NoteId::LeaveTheLoop.with(["break"])),
         ),
         (
             SERVER,
             "function void save(List<string> l) {\n  after response {\n    for (string s of l) { «return» log.info(s, «wrong1») }\n  }\n}\n",
-            after_response(leave),
+            after_response(NoteId::LeaveTheLoop.with(["break"])),
         ),
     ] {
         println!("{file}");

@@ -5,7 +5,10 @@
 //! statements that show markup is read by [`returns`](crate::parser::stmt::returns).
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{
+    Arg, Code, Message, NoteId,
+    messages::{S180, S184},
+};
 
 use crate::SyntaxKind;
 use crate::parser::cursor::{CodeOf, ErrorId, MarkupBody};
@@ -58,15 +61,18 @@ pub(in crate::parser) fn arent_last(p: &mut Parser<'_>, from: usize) {
     while p.last_returns.len() > from
         && let Some(last) = p.last_returns.pop()
     {
-        let args = args_for(last.body_of, note(NoteId::TheLastLineIsTheValue));
-        p.widen_error(last.error, last.word, args);
+        let message = no_return(last.body_of, note(NoteId::TheLastLineIsTheValue));
+        p.replace_error(last.error, message, last.word);
     }
 }
 
 /// What the error for a `return` says: whose body it's in, unless it's an `after response` block, and
 /// the advice.
-fn args_for(body_of: Option<NoteId>, advice: Arg) -> Vec<Arg> {
-    body_of.map(note).into_iter().chain([advice]).collect()
+fn no_return(body_of: Option<NoteId>, fix: Arg) -> Message {
+    match body_of {
+        Some(whose) => S180 { whose, fix }.into(),
+        None => S184 { fix }.into(),
+    }
 }
 
 /// Whether a `return` stands at the cursor where no statement of the `list` can be one.
@@ -150,16 +156,8 @@ pub(super) fn report_return(p: &mut Parser<'_>, stands_in: StandsIn) {
         StandsIn::Loop | StandsIn::Markup => {
             let shows = body_of.is_some() && at_markup(p, 1) && !ends_return(p, 1);
             let advice = leave_the_loop(p, shows);
-            p.error_at(code_for(body_of), word, args_for(body_of, advice));
+            p.error_at(no_return(body_of, advice), word);
         }
-    }
-}
-
-const fn code_for(body_of: Option<NoteId>) -> Code {
-    if body_of.is_some() {
-        Code::S180
-    } else {
-        Code::S184
     }
 }
 
@@ -167,18 +165,18 @@ const fn code_for(body_of: Option<NoteId>) -> Code {
 /// stands without it.
 fn report_in_value(p: &mut Parser<'_>, body_of: Option<NoteId>) {
     let (word, before) = (p.current_range(), p.checkpoint());
-    let code = code_for(body_of);
     // Without its braces, an `if` has no value.
     if ends_return(p, 1) || is_body_without_braces(p) {
         let advice = note(NoteId::TheLastLineIsTheValue);
-        p.error_at(code, word, args_for(body_of, advice));
+        p.error_at(no_return(body_of, advice), word);
         return;
     }
-    let args = args_for(body_of, remove_return());
+    let message = no_return(body_of, remove_return());
+    let code = message.code();
     if body_of.is_some() {
-        p.error_with_fix(code, word, args, "");
+        p.error_with_fix(message, word, "");
     } else {
-        p.error_at(code, word, args);
+        p.error_at(message, word);
     }
     if let Some(error) = p.error_since(before, code, word) {
         p.last_returns.push(LastReturn {
@@ -199,7 +197,7 @@ fn report_after_response(p: &mut Parser<'_>) {
         (true, true) => (write_instead("{}"), "Write `{}` instead"),
         (true, false) => (write_instead("{ … }"), "Write `{ … }` instead"),
     };
-    p.error_at(Code::S184, word, [advice]);
+    p.error_at(S184 { fix: advice }, word);
     if let Some(error) = p.error_since(before, Code::S184, word) {
         let early = EarlyReturn::after_response(p, word, error, what_to_do);
         p.early_returns.push(early);

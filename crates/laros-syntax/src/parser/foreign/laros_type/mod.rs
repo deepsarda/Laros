@@ -15,9 +15,6 @@ mod writer;
 
 use std::collections::BTreeSet;
 
-use laros_base::TextRange;
-use laros_diagnostics::Code;
-
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
@@ -29,6 +26,7 @@ use crate::parser::foreign::laros_type::writer::Writer;
 use crate::parser::foreign::names::may_be_foreign;
 use crate::parser::parts::end_of_brackets;
 use crate::replaced_globals::Replacement;
+use laros_base::TextRange;
 
 pub(crate) use self::refused::{RefusedTypes, refused_in_laros};
 pub use self::tokens::{TypeTokens, WrittenOut};
@@ -133,8 +131,8 @@ impl LarosType {
 /// A declaration that a type written in place of its name needs.
 #[derive(Debug, Clone)]
 pub(crate) struct Declared {
-    /// The error for such a type.
-    pub(crate) code: Code,
+    /// Whether it's a record. Any other is a union.
+    pub(crate) is_record: bool,
     /// Where it's written.
     pub(crate) written: TextRange,
     /// `union Value = string | number`.

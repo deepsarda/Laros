@@ -8,7 +8,10 @@
 
 use std::ops::Range;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S159},
+};
 
 use super::calls_that_hold_text::{TEXTS, places, tree_of, wrong_in};
 use crate::around::{assert_none, differs};
@@ -82,13 +85,7 @@ const HEADERS: [Header; 10] = [
 
 /// The error at `word`, which starts at `start`.
 fn has_no(start: usize, word: &str, fix: &str) -> Diag {
-    diag(
-        Code::S159,
-        start..start + word.len(),
-        word,
-        &format!("Laros has no `{word}`"),
-        fix,
-    )
+    diag(S159 { word, fix }, start..start + word.len(), word)
 }
 
 /// What's wrong with `written` in the `§` of `place`, if anything, as [`differs`] says it. The advice counts
@@ -211,11 +208,12 @@ fn a_call_with_a_block_behind_it_is_one_error_that_passes_the_block_along() {
                 let start = text.find('§').expect("a place for the statement");
                 let found = check(entry, &text.replace('§', &written)).found;
                 let mut expected = diag(
-                    Code::S159,
+                    S159 {
+                        word: format!("{word}(…) {{ … }}"),
+                        fix: NoteId::PassTheBlockAsALambda.with([&right]),
+                    },
                     start..start + header.len(),
                     &header,
-                    &format!("Laros has no `{word}(…) {{ … }}`"),
-                    &format!("Pass the block as a lambda: `{right}`."),
                 );
                 if let ([found], false) = (&found[..], is_repeated) {
                     expected.fix.clone_from(&found.fix);
@@ -236,11 +234,13 @@ fn a_header_without_its_parentheses_is_one_error_whatever_text_it_holds() {
     let place = (Entry::Body, "§ { g() }\ny = 2\n");
     let expected = |marked: Range<usize>, text: &str, wanted: &str, found: &str, right: &str| {
         diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::Quoted.with([wanted]),
+                found: NoteId::Quoted.with([found]),
+                fix: NoteId::WriteInstead.with([format!("{right} {{ … }}")]),
+            },
             marked,
             text,
-            &format!("expected `{wanted}`, found `{found}`"),
-            &format!("Write `{right} {{ … }}` instead."),
         )
     };
     let mut wrong = Vec::new();
@@ -335,11 +335,13 @@ fn the_trees_of_statements_of_other_languages_over_elements() {
                 &format!("Write `{RESULT}` instead."),
             ),
             diag(
-                Code::S159,
+                S159 {
+                    word: "retry(…) { … }",
+                    fix: NoteId::PassTheBlockAsALambda
+                        .with(["retry(<p>\") \\{</p>, () => { g() })"]),
+                },
                 at(input, retry, 0),
                 retry,
-                "Laros has no `retry(…) { … }`",
-                "Pass the block as a lambda: `retry(<p>\") \\{</p>, () => { g() })`.",
             ),
         ],
     );

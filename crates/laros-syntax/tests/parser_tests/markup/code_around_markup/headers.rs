@@ -3,7 +3,7 @@
 //! that same one mistake, as is a loop where a value goes (Compiler → 10. The front end → The
 //! parser → Recovery).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S020};
 
 use super::super::left_open;
 use crate::recovery::behind_the_token_before;
@@ -18,7 +18,7 @@ macro_rules! one_paren_left_open {
                 stringify!($name),
                 Entry::$entry,
                 input,
-                &[left_open(input, "(", $nth, "`)`")],
+                &[left_open(input, "(", $nth, NoteId::Quoted.with([")"]))],
             );
         }
     )*};
@@ -46,11 +46,13 @@ fn a_keyword_alone_in_an_insertion_is_one_error_after_it() {
             Entry::Content,
             input,
             &[diag(
-                Code::S020,
+                S020 {
+                    expected: NoteId::Quoted.with(["("]),
+                    found: NoteId::Quoted.with(["}"]),
+                    fix: NoteId::AddHere.with([NoteId::Quoted.with(["("])]),
+                },
                 behind_the_token_before(input, "}", 0),
                 "",
-                "expected `(`, found `}`",
-                "Add `(` here.",
             )],
         );
     }

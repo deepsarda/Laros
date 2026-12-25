@@ -3,7 +3,10 @@
 //! specification → Types → Writing types). A value's own type is in
 //! `declarations_of_other_languages`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S104, S105, S152, S156},
+};
 use laros_syntax::{SyntaxKind, SyntaxNode};
 
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -11,33 +14,36 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 /// The error over the `nth` `written` of the input, with the type to write.
 fn typescript(input: &str, written: &str, nth: usize, right: &str) -> Diag {
     diag(
-        Code::S152,
+        S152 {
+            found: written,
+            fix: NoteId::WriteType.with([right]),
+        },
         at(input, written, nth),
         written,
-        &format!("`{written}` is how TypeScript writes this type"),
-        &format!("Write `{right}`."),
     )
 }
 
 /// The error over `written`, a `name: type`.
 fn type_after(input: &str, written: &str, right: &str) -> Diag {
     diag(
-        Code::S104,
+        S104 {
+            found: written,
+            fix: NoteId::WriteType.with([right]),
+        },
         at(input, written, 0),
         written,
-        &format!("`{written}` is in TypeScript's order: in Laros the type comes first"),
-        &format!("Write `{right}`."),
     )
 }
 
 /// The error at the `nth` `const`, whose fix writes the type and the name after it.
 fn no_const(input: &str, nth: usize, right: &str) -> Diag {
     diag(
-        Code::S156,
+        S156 {
+            word: "const",
+            fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from(right)]),
+        },
         at(input, "const", nth),
         "const",
-        "Laros has no `const`",
-        &format!("Write a type, like {right}."),
     )
 }
 
@@ -61,11 +67,16 @@ fn a_parameters_type_is_one_error() {
             typescript(input, "number[]", 0, "List<number>"),
             // Laros has no `Date` either, so writing it in the list would be the next error.
             diag(
-                Code::S152,
+                S152 {
+                    found: "Date[][]",
+                    fix: NoteId::WriteAndUse.with([
+                        Arg::from("List<List<…>>"),
+                        Arg::from("Date"),
+                        Arg::from(NoteId::UseTime),
+                    ]),
+                },
                 at(input, "Date[][]", 0),
                 "Date[][]",
-                "`Date[][]` is how TypeScript writes this type",
-                "Write `List<List<…>>`, and for `Date` use `time.now()` and the date types.",
             ),
             typescript(input, "User[]?", 0, "List<User>?"),
             typescript(input, "Row? []", 0, "List<Row?>"),
@@ -98,12 +109,12 @@ fn a_fields_type_is_one_error() {
             typescript(input, "Post[]", 0, "List<Post>"),
             // A list has no text form, so it's no type of a variable.
             diag(
-                Code::S152,
+                S152 {
+                    found: "Id[]",
+                    fix: NoteId::WriteTypeWithTextForm.with(["string"]),
+                },
                 at(input, "Id[]", 0),
                 "Id[]",
-                "`Id[]` is how TypeScript writes this type",
-                "An environment variable holds text, so write one type that has a text form, like \
-                 `string`.",
             ),
         ],
     );
@@ -204,11 +215,12 @@ fn the_fix_never_writes_another_languages_name_for_a_type() {
             type_after(input, "c: Array<int>", "List<number> c"),
             no_const(input, 0, "number d"),
             diag(
-                Code::S105,
+                S105 {
+                    found: "int??",
+                    right: "number",
+                },
                 at(input, "??", 0),
                 "??",
-                "`int??` has a `?` too many: a type takes one",
-                "Write `number?`.",
             ),
             typescript(input, "float | null", 0, "number?"),
             type_after(input, "b?: bool", "boolean? b"),
@@ -251,11 +263,12 @@ fn a_constants_type_has_the_error_of_its_form_though_its_name_is_another_languag
         (
             marks,
             diag(
-                Code::S105,
+                S105 {
+                    found: "int??",
+                    right: "number",
+                },
                 at(marks, "??", 0),
                 "??",
-                "`int??` has a `?` too many: a type takes one",
-                "Write `number?`.",
             ),
             &["int??"][..],
             "c",

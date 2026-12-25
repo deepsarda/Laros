@@ -2,7 +2,7 @@
 //! keeps its body" (Compiler → 10. The front end → The parser → Recovery, rule 2). So the tree is
 //! the one of the text with no extra closer, but for the error node that holds it.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::{S022, S148};
 
 use crate::reads_as::assert_reads_as;
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -11,11 +11,12 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 fn closes_nothing(input: &str, closer: &str, nth: usize) -> Diag {
     let opener = if closer == ")" { "(" } else { "[" };
     diag(
-        Code::S022,
+        S022 {
+            close: closer,
+            open: opener,
+        },
         at(input, closer, nth),
         closer,
-        &format!("this `{closer}` closes nothing: no `{opener}` is open here"),
-        &format!("Remove it, or add the `{opener}` it was meant to close."),
     )
 }
 
@@ -84,13 +85,7 @@ fn in_a_record_a_map_or_a_list_in_a_call_it_leaves_the_call_its_own_paren() {
         ("f({ \"a\": g(1)) })\nc()\n", "f({ \"a\": g(1) })\nc()\n"),
         ("f([g(1))])\nc()\n", "f([g(1)])\nc()\n"),
     ] {
-        let expected = diag(
-            Code::S148,
-            at(broken, ")", 1),
-            ")",
-            "this `)` is one too many",
-            "Remove it.",
-        );
+        let expected = diag(S148 { close: ")" }, at(broken, ")", 1), ")");
         assert_reads_as(Entry::Body, broken, meant, &[")"], &[expected]);
     }
 }

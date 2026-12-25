@@ -3,7 +3,10 @@
 //! Lexical structure → Operators and punctuation), and Laros has no spread and no pattern after
 //! `is`. So each of these is one error at what was written, and the statements around it stay.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S037, S149, S170},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
@@ -14,11 +17,12 @@ use crate::{Checked, Diag, Entry, assert_parse, at, check, diag};
 /// What the assignment operator `op` in `input` is reported as, where `whole` is the assignment in full.
 fn no_such_assignment(input: &str, op: &str, whole: &str) -> Diag {
     diag(
-        Code::S149,
+        S149 {
+            word: op,
+            fix: NoteId::WriteTheCode.with([whole]),
+        },
         at(input, op, 0),
         op,
-        &format!("Laros has no `{op}`"),
-        &format!("Write {whole}."),
     )
 }
 
@@ -188,11 +192,12 @@ fn a_tilde_and_an_equals_sign_may_have_meant_a_comparison_or_an_assignment() {
         Entry::Body,
         input,
         &[diag(
-            Code::S149,
+            S149 {
+                word: "~=",
+                fix: NoteId::CompareOrAssign,
+            },
             at(input, "~=", 0),
             "~=",
-            "Laros has no `~=`",
-            "To compare, write `!=`. To change a value, write `=`.",
         )],
     );
 }
@@ -200,13 +205,7 @@ fn a_tilde_and_an_equals_sign_may_have_meant_a_comparison_or_an_assignment() {
 /// What the fields `fields` after a case in `input` are reported as.
 fn no_pattern_after_is(input: &str, fields: &str) -> Diag {
     let start = at(input, &format!("Circle{fields}"), 0).start + "Circle".len();
-    diag(
-        Code::S170,
-        start..start + fields.len(),
-        fields,
-        "a pattern can't follow `is`",
-        "To look inside a case, use `match`. To compare with a whole value, use `==`.",
-    )
+    diag(S170 {}, start..start + fields.len(), fields)
 }
 
 /// "What follows `is` is a type, or a union's case without its fields. `shape is Circle(r)` is one
@@ -263,11 +262,11 @@ fn strings(checked: &Checked) -> Vec<String> {
 fn typographic_pair(input: &str, pair: &str, text: &str) -> Diag {
     let opening = pair.chars().next().expect("a quote");
     diag(
-        Code::S037,
+        S037 {
+            found: opening.to_string(),
+        },
         at(input, pair, 0),
         pair,
-        &format!("`{opening}` can't stand in code: it's a typographic quote, and strings use `\"`"),
-        "Write \"…\", with straight quotes.",
     )
     .safe(&format!("\"{text}\""))
 }
@@ -324,13 +323,11 @@ fn a_typographic_quote_with_no_other_is_one_error_and_the_line_below_stays() {
         let input = format!("{line}\ny = 1\n");
         let quote = text.chars().next().expect("a quote");
         let expected = diag(
-            Code::S037,
+            S037 {
+                found: quote.to_string(),
+            },
             at(&input, text, 0),
             text,
-            &format!(
-                "`{quote}` can't stand in code: it's a typographic quote, and strings use `\"`"
-            ),
-            "Write \"…\", with straight quotes.",
         );
         let checked = assert_parse(name, Entry::Body, &input, &[expected]);
         let below = checked.root().children().last().expect("a statement");

@@ -7,7 +7,10 @@
 //! advice that says where that goes. The same goes for the lines of an `after response` block.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{
+    Arg, Code, Message, NoteId,
+    messages::{S180, S184},
+};
 
 use crate::SyntaxKind;
 use crate::parser::ahead::{code_at, end_on_line};
@@ -73,7 +76,7 @@ impl EarlyReturn {
     }
 
     /// What its error says once something stands below it, where that's more than it said.
-    fn args_for_below(&self) -> Option<Vec<Arg>> {
+    fn message_for_below(&self) -> Option<Message> {
         Some(match self.stands_in {
             EarlyIn::BodyOf(what) => {
                 let advice = match self.held_by {
@@ -82,14 +85,21 @@ impl EarlyReturn {
                     None if self.is_plain => remove_return(),
                     None => return None,
                 };
-                vec![note(what), advice]
+                S180 {
+                    whose: what,
+                    fix: advice,
+                }
+                .into()
             }
             EarlyIn::AfterResponse(what_to_do) => {
                 let advice = match self.held_by? {
                     HeldBy::If => NoteId::PutTheLinesBelowInAnElse,
                     HeldBy::Other => NoteId::PutTheLinesBelowInTheirBranch,
                 };
-                vec![Arg::Note(advice, [Arg::Text(what_to_do.into())].into())]
+                S184 {
+                    fix: advice.with([what_to_do]),
+                }
+                .into()
             }
         })
     }
@@ -148,8 +158,8 @@ impl ReturnsAbove {
         }
         let above: Vec<_> = p.early_returns.drain(self.outside..above).collect();
         for early in above {
-            if let Some(args) = early.args_for_below() {
-                p.widen_error(early.error, early.word, args);
+            if let Some(message) = early.message_for_below() {
+                p.replace_error(early.error, message, early.word);
             }
         }
     }
@@ -225,7 +235,14 @@ pub(super) fn parse_return_of_markup(p: &mut Parser<'_>, list: StmtList) {
             write_the_if(&written, lacks_braces)
         }
     };
-    p.widen_error(error, word, [note(what), advice]);
+    p.replace_error(
+        error,
+        S180 {
+            whose: what,
+            fix: advice,
+        },
+        word,
+    );
 }
 
 /// The advice to write the `if` that shows the same, in braces where the `return` lacks them.
@@ -264,7 +281,13 @@ pub(super) fn report_return(p: &mut Parser<'_>) {
     };
     if nothing_after(p).is_some() {
         let advice = note(NoteId::PutTheMarkupInAnIf);
-        p.error_at(Code::S180, word, [note(what), advice]);
+        p.error_at(
+            S180 {
+                whose: what,
+                fix: advice,
+            },
+            word,
+        );
         return;
     }
     let more = if let Some(header) = p.ctx().loop_header() {
@@ -275,14 +298,17 @@ pub(super) fn report_return(p: &mut Parser<'_>) {
         advice_for_choice(p).map(note)
     };
     let is_plain = more.is_none();
-    let args = [note(what), more.unwrap_or_else(remove_return)];
+    let message = S180 {
+        whose: what,
+        fix: more.unwrap_or_else(remove_return),
+    };
     let before = p.checkpoint();
     // In the markup's own blocks, what else shows isn't a statement.
     let is_in_element = !p.open_elements.is_empty();
     if is_plain && !is_in_element && at_markup(p, 1) {
-        p.error_with_fix(Code::S180, word, args, "");
+        p.error_with_fix(message, word, "");
     } else {
-        p.error_at(Code::S180, word, args);
+        p.error_at(message, word);
     }
     let error = p.error_since(before, Code::S180, word);
     if let Some(error) = error.filter(|_| !is_in_element) {
@@ -305,7 +331,10 @@ pub(super) fn report_said_return(p: &mut Parser<'_>) {
         Some(MarkupBody::AsInReact) | None => NoteId::AComponent,
     };
     let from = p.checkpoint();
-    p.error_here(Code::S180, [note(what), remove_return()]);
+    p.error_here(S180 {
+        whose: what,
+        fix: remove_return(),
+    });
     p.repeat_errors_since(from);
 }
 

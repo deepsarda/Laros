@@ -4,7 +4,7 @@
 //! (Compiler → 10. The front end → The parser → Recovery, rule 3). So the body on the lines below is
 //! still the declaration's, and the declaration after it starts afresh.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S007;
 use laros_syntax::SyntaxKind;
 
 use super::missing_before;
@@ -12,13 +12,7 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The string's own error, at the `nth` `"` of the input.
 fn left_open(input: &str, nth: usize) -> Diag {
-    diag(
-        Code::S007,
-        at(input, "\"", nth),
-        "\"",
-        "this string isn't closed before the end of its line",
-        "Close it with `\"`, or use `\\n` or a `\"\"\"` string for text that spans lines.",
-    )
+    diag(S007 {}, at(input, "\"", nth), "\"")
 }
 
 /// A string may stand here, so it's the one mistake.

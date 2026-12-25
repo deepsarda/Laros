@@ -25,7 +25,7 @@ mod props;
 mod type_end;
 mod value_type;
 
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, NoteId, messages::S108};
 
 use crate::SyntaxKind;
 use crate::parser::ahead::{Ahead, code_at};
@@ -207,8 +207,11 @@ pub(super) fn parse_param(p: &mut Parser<'_>, instead: Option<Arg>) {
     }
     if let Some(param) = p.span_since(from) {
         let written = on_one_line(&p.text()[param]);
-        let args = [Arg::Text(written.into()), advice];
-        p.error_at(Code::S108, param, args);
+        let message = S108 {
+            found: written,
+            fix: advice,
+        };
+        p.error_at(message, param);
     }
 }
 

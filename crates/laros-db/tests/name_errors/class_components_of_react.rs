@@ -3,18 +3,20 @@
 //! specification → Declarations → The order of parts), "and in a layout's `layout Frame(Markup children)
 //! { … }`": that's what the file exports by default, and any other class in it is a component.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S179};
 
 use crate::{Expected, assert_errors, assert_undeclared, error};
 
 /// The error over the header of the class `name`, which is `what` and `right` in Laros. `from` is what
 /// the advice says of the props' types.
-fn class_component(name: &str, what: &str, right: &str, from: &str) -> Expected {
-    error(
-        Code::S179,
-        &format!("`{name}` is {what}, written as in React"),
-        &format!("Write `{right} {{ … }}`, with {from}its markup in the body and no `return`."),
-    )
+fn class_component(name: &str, what: impl Into<Arg>, right: &str, from: &str) -> Expected {
+    error(S179 {
+        name,
+        kind: what,
+        right,
+        moved: from,
+        rest: "",
+    })
 }
 
 /// So the class alone is what declares each of them below.
@@ -48,7 +50,7 @@ fn a_class_component_is_declared_and_its_body_adds_no_error() {
             let right = format!("component Card({params})");
             assert_errors(
                 &[(path, &file)],
-                &[class_component("Card", "a component", &right, from)],
+                &[class_component("Card", NoteId::AComponent, &right, from)],
             );
         }
     }
@@ -64,7 +66,7 @@ fn a_class_component_that_a_pages_file_exports_by_default_is_a_page() {
         for path in ["routes/page.lr", "routes/not-found.lr"] {
             assert_errors(
                 &[(path, &page)],
-                &[class_component("Home", "a page", "page Home()", "")],
+                &[class_component("Home", NoteId::APage, "page Home()", "")],
             );
         }
         let row = format!(
@@ -72,7 +74,12 @@ fn a_class_component_that_a_pages_file_exports_by_default_is_a_page() {
         );
         assert_errors(
             &[("routes/page.lr", &row)],
-            &[class_component("Row", "a component", "component Row()", "")],
+            &[class_component(
+                "Row",
+                NoteId::AComponent,
+                "component Row()",
+                "",
+            )],
         );
     }
 }
@@ -92,18 +99,23 @@ fn a_class_component_that_a_layouts_file_exports_by_default_is_a_layout() {
         let right = "layout Frame(Markup children)";
         assert_errors(
             &[("routes/layout.lr", &layout)],
-            &[class_component("Frame", "a layout", right, "")],
+            &[class_component("Frame", NoteId::ALayout, right, "")],
         );
     }
     let function = "«export default function Frame()» { return <main>a</main> }\n";
     let right = "layout Frame(Markup children)";
     assert_errors(
         &[("routes/layout.lr", function)],
-        &[class_component("Frame", "a layout", right, "")],
+        &[class_component("Frame", NoteId::ALayout, right, "")],
     );
     let bar = "«class Bar extends Component» { render() { return <nav>a</nav>; } }\nlayout Frame(Markup children) { <div><Bar />@{children}</div> }\n";
     assert_errors(
         &[("routes/layout.lr", bar)],
-        &[class_component("Bar", "a component", "component Bar()", "")],
+        &[class_component(
+            "Bar",
+            NoteId::AComponent,
+            "component Bar()",
+            "",
+        )],
     );
 }

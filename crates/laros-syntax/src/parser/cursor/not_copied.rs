@@ -31,7 +31,7 @@ impl NotCopied {
     /// The token that `error` is about, as Laros writes it, where that's its one mistake: a string in
     /// other quotes, or a `===`. `None` for any other mistake.
     pub(in crate::parser) fn token(error: &Diagnostic) -> Option<Self> {
-        let is_other_spelling = matches!(error.code, Code::S006 | Code::S014);
+        let is_other_spelling = matches!(error.code(), Code::S006 | Code::S014);
         let edit = error.edit.as_ref().filter(|_| is_other_spelling)?;
         let [
             Change::Text {

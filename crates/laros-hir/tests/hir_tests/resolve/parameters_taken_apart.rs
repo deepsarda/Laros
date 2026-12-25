@@ -4,18 +4,16 @@
 //! parts). They count where a parameter would: in the function or the lambda, and nowhere after. The
 //! parameter keeps its place, and holds them (Compiler → 10. The front end → Bodies).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, Code, NoteId,
+    messages::{F007, S108},
+};
 use laros_hir::{BodyOwner, lower_body, lower_item_tree};
 use laros_syntax::parse_file;
 
 use super::marked::{Shown, errors, unmarked};
 use super::whole_file::{Found, not_declared, resolve_whole_file};
-use crate::{fp, shown_codes};
-
-const READ_FIELDS: &str = "Write a type and a name, like `Point point`, and read its fields in \
-                           the body, like `point.x`.";
-const READ_ITEMS: &str = "Write a type and a name, like `List<string> items`, and read its items \
-                          in the body, like `items[0]`.";
+use crate::{fp, said_at, shown_codes};
 
 /// The errors of `src` are those of `marked`: at each place that opens with a `{` or a `[`, the one
 /// about a parameter taken apart, and at each name, that it isn't declared.
@@ -26,20 +24,17 @@ fn assert_apart_and_unknown(path: &str, marked: &str) {
         .into_iter()
         .partition(|at| src[at.clone()].starts_with(['{', '[']));
     let apart = parts.into_iter().map(|at| {
-        let written = &src[at.clone()];
-        let message =
-            format!("`{written}` can't stand in for a parameter, which is a type and a name");
-        let fix = if written.starts_with('{') {
-            READ_FIELDS
+        let found = &src[at.clone()];
+        let fix = if found.starts_with('{') {
+            NoteId::ReadFieldsInTheBody
         } else {
-            READ_ITEMS
+            NoteId::ReadItemsInTheBody
         };
-        (Code::S108, at, message, String::from(fix))
+        said_at(at, S108 { found, fix })
     });
     let unknown = names.into_iter().map(|at| {
-        let message = format!("`{}` isn't declared", &src[at.clone()]);
-        let fix = String::from("Check the spelling, or declare or import it.");
-        (Code::F007, at, message, fix)
+        let name = &src[at.clone()];
+        said_at(at, F007::Unknown { name })
     });
     let expected: Vec<Shown> = apart.chain(unknown).collect();
     assert_eq!(errors(path, &src), expected, "{src}");
@@ -128,13 +123,16 @@ fn the_names_of_each_way_to_take_a_parameter_apart_are_declared_in_its_code() {
 #[test]
 fn the_props_a_component_takes_apart_are_declared_in_its_markup() {
     let (src, places) = unmarked("component C(«{ title }») { <p>@{title}</p> }\n");
-    let message = "`{ title }` can't stand in for a parameter, which is a type and a name";
-    let fix = "Write a parameter for each prop, like `component C(string title)`.";
-    let expected: Vec<Shown> = places
-        .into_iter()
-        .map(|at| (Code::S108, at, message.to_owned(), fix.to_owned()))
-        .collect();
-    assert_eq!(expected.len(), 1);
+    let [at] = &places[..] else {
+        panic!("one place")
+    };
+    let expected = [said_at(
+        at.clone(),
+        S108 {
+            found: "{ title }",
+            fix: NoteId::WriteAParameterForEach.with(["component C(string title)"]),
+        },
+    )];
     assert_eq!(errors("lib/c.component.lr", &src), expected);
 }
 
@@ -183,23 +181,23 @@ fn a_misspelled_use_of_a_name_taken_apart_offers_the_name() {
     let [parts, inside, after] = &places[..] else {
         panic!("three places")
     };
-    let unknown = |at: &std::ops::Range<usize>, fix: &str| {
-        let message = String::from("`titel` isn't declared");
-        (Code::F007, at.clone(), message, String::from(fix))
-    };
-    let apart = "`{ title }` can't stand in for a parameter, which is a type and a name";
+    let name = "titel";
     let expected = [
-        (
-            Code::S108,
+        said_at(
             parts.clone(),
-            String::from(apart),
-            String::from(READ_FIELDS),
+            S108 {
+                found: "{ title }",
+                fix: NoteId::ReadFieldsInTheBody,
+            },
         ),
-        unknown(
-            inside,
-            "Check the spelling, or declare or import it. Did you mean `title`?",
+        said_at(
+            inside.clone(),
+            F007::Near {
+                name,
+                near: "title",
+            },
         ),
-        unknown(after, "Check the spelling, or declare or import it."),
+        said_at(after.clone(), F007::Unknown { name }),
     ];
     assert_eq!(errors("lib/a.lr", &src), expected);
 }
@@ -207,11 +205,12 @@ fn a_misspelled_use_of_a_name_taken_apart_offers_the_name() {
 /// The one error of the parameter `text`, taken apart at `at`.
 fn taken_apart(at: &str, text: &str) -> Found {
     Found {
-        code: Code::S108,
         at: String::from(at),
         text: String::from(text),
-        message: format!("`{text}` can't stand in for a parameter, which is a type and a name"),
-        fix: String::from(READ_FIELDS),
+        ..Found::saying(S108 {
+            found: text,
+            fix: Arg::from(NoteId::ReadFieldsInTheBody),
+        })
     }
 }
 
@@ -302,12 +301,7 @@ fn a_name_that_no_lost_parameter_takes_apart_is_still_an_error() {
         };
         assert_eq!((lost.0, lost.1.start), (code, 16), "{src}");
         let at = head.len() + "log.info(".len();
-        let expected: Shown = (
-            Code::F007,
-            at..at + "wrong".len(),
-            String::from("`wrong` isn't declared"),
-            String::from("Check the spelling, or declare or import it."),
-        );
+        let expected: Shown = said_at(at..at + "wrong".len(), F007::Unknown { name: "wrong" });
         assert_eq!(*unknown, expected, "{src}");
     }
 }

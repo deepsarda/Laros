@@ -7,7 +7,7 @@
 //! and line breaks), and a function of your own with such a name is called above a line that starts with
 //! the `{` of a map.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S159};
 
 use super::conditions_in_the_advice::{BODY, IFS_AND_LOOPS, OTHERS, Statement, same};
 use crate::around::{assert_none, differs};
@@ -116,11 +116,12 @@ fn a_misspelled_word_with_its_brace_on_the_next_line_is_the_same_one_error() {
             let right = written.replacen(word, meant, 1);
             wrong.extend(differs(BODY, &written, &right, |start| {
                 diag(
-                    Code::S159,
+                    S159 {
+                        word,
+                        fix: NoteId::DidYouMeanTheKeyword.with([meant]),
+                    },
                     start + at..start + at + word.len(),
                     word,
-                    &format!("Laros has no `{word}`"),
-                    &format!("Did you mean `{meant}`?"),
                 )
             }));
         }
@@ -142,11 +143,12 @@ fn the_tree_of_borrowed_statements_with_each_brace_on_a_line_of_its_own() {
     );
     let error = |word: &str, instead: &str| -> Diag {
         diag(
-            Code::S159,
+            S159 {
+                word,
+                fix: NoteId::WriteInstead.with([instead]),
+            },
             at(input, word, 0),
             word,
-            &format!("Laros has no `{word}`"),
-            &format!("Write `{instead}` instead."),
         )
     };
     assert_parse(

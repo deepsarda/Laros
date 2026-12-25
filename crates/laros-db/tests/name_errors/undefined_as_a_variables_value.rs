@@ -2,18 +2,20 @@
 //! declaration's advice already writes `null`" (API reference → 3.10 JavaScript globals and what
 //! replaces them). Where the advice leaves the value out, the value has its own error still.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S104, S149, S150, S156, S174},
+};
 
 use crate::{Expected, assert_errors, error, not_laros};
 
 const PATH: &str = "lib/a.lr";
 
 fn has_no(word: &str, declaration: &str) -> Expected {
-    error(
-        Code::S156,
-        &format!("Laros has no `{word}`"),
-        &format!("Write a type, like {declaration}."),
-    )
+    error(S156 {
+        word,
+        fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from(declaration)]),
+    })
 }
 
 fn use_null(name: &str) -> Expected {
@@ -47,22 +49,32 @@ fn a_variable_whose_value_is_undefined_or_nil_is_one_error_that_writes_null() {
 /// message" (Compiler → 12. Diagnostics → What stops a flood of follow-on errors).
 #[test]
 fn an_undefined_that_another_errors_advice_writes_as_null_adds_no_error() {
-    let no_colon = |fix: &str| error(Code::S149, "Laros has no `:=`", fix);
+    let no_colon = |fix: Arg| error(S149 { word: ":=", fix });
     let kept = |header: &str| {
-        let fix = format!("Write a function, like {header} {{ … }}.");
-        error(Code::S156, "Laros has no `const`", &fix)
+        let fix = NoteId::WriteOneLike.with([
+            Arg::from(NoteId::AFunction),
+            Arg::from(format!("{header} {{ … }}")),
+        ]);
+        error(S156 { word: "const", fix })
     };
     for name in ["undefined", "nil"] {
         for (declaration, expected) in [
-            ("c «:=» §", no_colon("Write a type, like …? c = null.")),
-            ("string c «:=» §", no_colon("Write `string? c = null`.")),
+            (
+                "c «:=» §",
+                no_colon(
+                    NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("…? c = null")]),
+                ),
+            ),
+            (
+                "string c «:=» §",
+                no_colon(NoteId::WriteType.with(["string? c = null"])),
+            ),
             (
                 "«string c: string» = §",
-                error(
-                    Code::S174,
-                    "the type of `c` is written twice",
-                    "Write `string? c = null`.",
-                ),
+                error(S174 {
+                    name: "c",
+                    fix: NoteId::WriteType.with(["string? c = null"]),
+                }),
             ),
             (
                 "«const» c = (a = §) => { return a }",
@@ -88,10 +100,9 @@ fn an_undefined_that_another_errors_advice_writes_as_null_adds_no_error() {
 #[test]
 fn a_default_of_undefined_that_the_advice_for_async_writes_as_null_adds_no_error() {
     let no_async = |header: &str| {
-        let fix = format!(
-            "Write the function without it: one that waits needs no word for it, like {header}."
-        );
-        error(Code::S156, "Laros has no `async`", &fix)
+        let fix =
+            NoteId::WriteOneLike.with([Arg::from(NoteId::TheFunctionWithoutIt), Arg::from(header)]);
+        error(S156 { word: "async", fix })
     };
     for name in ["undefined", "nil"] {
         for (path, place, header, result) in [
@@ -152,11 +163,13 @@ fn a_default_of_undefined_that_no_advice_writes_keeps_its_error() {
             "«async» function string g(string? a = «{name}») {{ return \"a\" }}\n\
              function string? h(string? a = «{name}») {{ return a }}\n"
         );
-        let no_async = error(
-            Code::S156,
-            "Laros has no `async`",
-            "Write the function without it: one that waits needs no word for it, like function string g().",
-        );
+        let no_async = error(S156 {
+            word: "async",
+            fix: NoteId::WriteOneLike.with([
+                Arg::from(NoteId::TheFunctionWithoutIt),
+                Arg::from("function string g()"),
+            ]),
+        });
         assert_errors(
             &[(PATH, &file)],
             &[no_async, use_null(name), use_null(name)],
@@ -173,11 +186,11 @@ fn a_default_of_undefined_that_the_advice_for_a_bound_writes_as_null_adds_no_err
             "record Foo {{ string id }}\n\
              function T g<T «extends Foo»>(T? a = {name}) {{ return a.orBug(\"\") }}\n"
         );
-        let bound = error(
-            Code::S020,
-            "expected `>`, found `extends Foo`",
-            "Write `function T g<T>(T? a = null) where T is Foo`.",
-        );
+        let bound = error(S020 {
+            expected: NoteId::Quoted.with([">"]),
+            found: NoteId::Quoted.with(["extends Foo"]),
+            fix: NoteId::WriteType.with(["function T g<T>(T? a = null) where T is Foo"]),
+        });
         assert_errors(&[(PATH, &file)], &[bound]);
     }
 }
@@ -189,23 +202,25 @@ fn an_undefined_that_the_first_errors_advice_leaves_is_a_second_error() {
         for (statement, first) in [
             (
                 "«any» c := «§»",
-                error(
-                    Code::S150,
-                    "`any` isn't a type, and a declaration starts with its type",
-                    "Write it like `…? c`.",
-                ),
+                error(S150 {
+                    found: "any",
+                    example: "…? c",
+                }),
             ),
             (
                 "s.x «:=» «§»",
-                error(Code::S149, "Laros has no `:=`", "Write `=` instead.").rewritten_as("="),
+                error(S149 {
+                    word: ":=",
+                    fix: NoteId::WriteInstead.with(["="]),
+                })
+                .rewritten_as("="),
             ),
             (
                 "«x: string» = «§»",
-                error(
-                    Code::S104,
-                    "`x: string` is in TypeScript's order: in Laros the type comes first",
-                    "Write `string? x`.",
-                ),
+                error(S104 {
+                    found: "x: string",
+                    fix: NoteId::WriteType.with(["string? x"]),
+                }),
             ),
         ] {
             let statement = statement.replace('§', name);
@@ -308,10 +323,9 @@ fn a_variable_whose_value_is_the_files_own_undefined_is_one_error_too() {
         assert_errors(&[(PATH, file)], &[has_no("let", "mut …? x = null")]);
     }
     let file = "function void go(number nil) {\n  x «:=» nil\n  log.info(x)\n}\n";
-    let no_colon = error(
-        Code::S149,
-        "Laros has no `:=`",
-        "Write a type, like …? x = null.",
-    );
+    let no_colon = error(S149 {
+        word: ":=",
+        fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("…? x = null")]),
+    });
     assert_errors(&[(PATH, file)], &[no_colon]);
 }

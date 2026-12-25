@@ -2,8 +2,8 @@
 
 use std::fmt::Write as _;
 
-use super::{Topic, WordRow, all, row};
-use crate::{Code, help};
+use super::{RowId, Topic, all, row};
+use crate::{Code, Message, NoSource, help};
 
 /// The page for `asked`: a code, the name of a lint, a word of the table, or a setting of `app.config.lr`,
 /// whose text `setting` gives. A word that's several of them has a part for each. `None` for one that's
@@ -39,12 +39,13 @@ fn page_of_word(word: &str) -> Option<String> {
     }
     let mut page = String::new();
     let mut topics: Vec<Topic> = Vec::new();
-    for row in &rows {
+    for &id in &rows {
+        let (row, message) = (id.row(), Message::of_word(id, word));
         if rows.len() > 1 {
             let _ = write!(page, "{}: ", row.place.heading());
         }
-        let _ = writeln!(page, "{}.", row.message(word));
-        help::print(&mut page, &row.fix(word), 0);
+        let _ = writeln!(page, "{}.", message.text(&NoSource));
+        help::print(&mut page, &message.help(&NoSource), 0);
         if !topics.contains(&row.topic) {
             topics.push(row.topic);
         }
@@ -61,9 +62,9 @@ fn page_of_word(word: &str) -> Option<String> {
 }
 
 /// The row of `word` in each place that has one.
-fn rows_of(word: &str) -> Vec<&'static WordRow> {
+fn rows_of(word: &str) -> Vec<RowId> {
     all()
         .filter(|&(id, of_place)| row(word, of_place.place) == Some(id))
-        .map(|(_, row)| row)
+        .map(|(id, _)| id)
         .collect()
 }

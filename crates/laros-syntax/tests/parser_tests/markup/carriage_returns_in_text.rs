@@ -5,7 +5,7 @@
 //! text"). It is never a line break there either: a line break is a line feed, or a carriage
 //! return and a line feed (Lexical structure → Statements and line breaks).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S040;
 use laros_syntax::SyntaxKind;
 
 use crate::{Entry, assert_parse, at, diag};
@@ -66,12 +66,6 @@ fn a_lone_carriage_return_in_code_is_one_error() {
         "lone_cr_in_code",
         Entry::Body,
         input,
-        &[diag(
-            Code::S040,
-            at(input, "\r", 0),
-            "\r",
-            "U+000D, a lone carriage return, can't stand in code",
-            "Use LF (`\\n`) or CRLF (`\\r\\n`) line endings.",
-        )],
+        &[diag(S040 {}, at(input, "\r", 0), "\r")],
     );
 }

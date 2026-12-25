@@ -2,7 +2,10 @@
 //! specification → Modules → Imports: `import = "import" ImportNames "from" string_lit`). It's one
 //! error, which writes `from`, and the names and the path stay.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S159},
+};
 
 use crate::around::{assert_none, differs};
 use crate::reads_as::{assert_reads_as_without, lose};
@@ -14,11 +17,13 @@ const BELOW: &str = "record R { string s }\n";
 fn no_from(input: &str, word: &str) -> Diag {
     let start = at(input, &format!(" {word} \""), 0).start + 1;
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with(["from"]),
+            found: NoteId::Quoted.with([word]),
+            fix: NoteId::WriteInstead.with(["from"]),
+        },
         start..start + word.len(),
         word,
-        &format!("expected `from`, found `{word}`"),
-        "Write `from` instead.",
     )
 }
 
@@ -47,11 +52,12 @@ fn another_word_for_from_is_one_error_and_the_names_and_the_path_stay() {
 fn a_misspelled_from_is_one_error_that_names_it() {
     let misspelled = |start: usize, word: &str| {
         diag(
-            Code::S159,
+            S159 {
+                word,
+                fix: NoteId::DidYouMeanTheKeyword.with(["from"]),
+            },
             start..start + word.len(),
             word,
-            &format!("Laros has no `{word}`"),
-            "Did you mean `from`?",
         )
     };
     let words = [

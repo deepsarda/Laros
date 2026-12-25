@@ -3,7 +3,10 @@
 //! changes only the quotes, "and the `${` has rule 2's error, as between double quotes" (Language
 //! specification → Lexical structure → Literals → Strings).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, Message, NoteId,
+    messages::{S006, S043, S044, S045},
+};
 
 use super::Sentence;
 use crate::recovery::mistakes;
@@ -15,11 +18,11 @@ fn with(string: &str) -> String {
 }
 
 /// What the quotes of `written` are called.
-fn called(written: &str) -> &'static str {
+fn called(written: &str) -> Arg {
     if written.starts_with('`') {
-        "backticks"
+        Arg::from(NoteId::Backticks)
     } else {
-        "single ones"
+        Arg::from(NoteId::SingleQuotes)
     }
 }
 
@@ -27,11 +30,13 @@ fn called(written: &str) -> &'static str {
 fn quotes(input: &str, written: &str, laros: &str) -> Diag {
     let called = called(written);
     diag(
-        Code::S006,
+        S006 {
+            found: written,
+            words: called,
+            right: laros,
+        },
         at(input, written, 0),
         written,
-        &format!("strings use double quotes, and {written} uses {called}"),
-        &format!("Write {laros}. laros fix writes it."),
     )
     .safe(laros)
 }
@@ -131,30 +136,29 @@ fn a_value_with_the_right_sign_has_only_the_error_of_its_quotes() {
 /// it.
 #[test]
 fn a_string_that_is_left_open_or_written_again_by_hand_has_no_error_of_its_sign() {
-    const CLOSE_IT: &str = "Write it between double quotes, closed where the string ends.";
-    const CLOSE_IT_OR_LINES: &str = "Write it between double quotes, closed where the string ends, or between `\"\"\"` if its text has several lines.";
-    const ESCAPES: &str = "Write it between double quotes, and check its escapes: there, only \\\\, \\\", \\@, \\{, \\}, \\n, \\r, \\t, \\0 and \\u{…} are escapes.";
-    const CODE: &str = "Write it between double quotes, and the code in it as Laros code, in @{…}.";
-    for (written, code, fix) in [
-        ("'Hello ${name}", Code::S043, CLOSE_IT),
-        ("'${name} and ${b", Code::S043, CLOSE_IT),
-        ("`Hello ${name}", Code::S043, CLOSE_IT_OR_LINES),
-        ("'\\1 ${name}'", Code::S044, ESCAPES),
-        ("'${name} \\xZ'", Code::S044, ESCAPES),
-        ("`\\1 ${name}`", Code::S044, ESCAPES),
-        ("'a ${f(\"b\")} ${c}'", Code::S045, CODE),
-        ("`a ${f(\"b\")} ${c}`", Code::S045, CODE),
-        ("`a ${`b`} ${c}`", Code::S045, CODE),
-    ] {
+    let assert_one = |written: &str, says: Message| {
         let input = with(written);
-        let called = called(written);
-        let expected = diag(
-            code,
-            at(&input, written, 0),
-            written,
-            &format!("strings use double quotes, and {written} uses {called}"),
-            fix,
-        );
+        let expected = diag(says, at(&input, written, 0), written);
         assert_eq!(mistakes(&check(Entry::Body, &input)), [expected]);
+    };
+    for (found, or) in [
+        ("'Hello ${name}", Arg::from("")),
+        ("'${name} and ${b", Arg::from("")),
+        ("`Hello ${name}", NoteId::OrBetweenTripleQuotes.into()),
+    ] {
+        let words = called(found);
+        assert_one(found, S043 { found, words, or }.into());
+    }
+    for found in ["'\\1 ${name}'", "'${name} \\xZ'", "`\\1 ${name}`"] {
+        let words = called(found);
+        assert_one(found, S044 { found, words }.into());
+    }
+    for found in [
+        "'a ${f(\"b\")} ${c}'",
+        "`a ${f(\"b\")} ${c}`",
+        "`a ${`b`} ${c}`",
+    ] {
+        let words = called(found);
+        assert_one(found, S045 { found, words }.into());
     }
 }

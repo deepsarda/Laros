@@ -3,7 +3,7 @@
 //! "a body may have several root elements" (Language specification → Markup → Tags, rule 6). So its tags
 //! are the one mistake, whatever they hold.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S121};
 use laros_syntax::SyntaxKind;
 
 use crate::around::assert_none;
@@ -13,11 +13,12 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 /// The one error of a fragment, at the name in its start tag that starts at `start`.
 fn no_fragment(start: usize) -> Diag {
     diag(
-        Code::S121,
+        S121 {
+            name: "React.Fragment",
+            fix: NoteId::UseInstead.with([NoteId::UseWhatIsInside]),
+        },
         start..start + NAME.len(),
         NAME,
-        "`React.Fragment` can't name a tag: a tag's name is made of letters, digits, `_` and `-`",
-        "Use what's inside it by itself: markup holds any number of children side by side.",
     )
 }
 
@@ -127,13 +128,12 @@ fn a_tag_with_a_dot_that_is_no_fragment_is_told_to_have_one_name() {
         let input = format!("<{name}>a</{name}>\n<i>z</i>\n");
         let found = check(Entry::Content, &input).diags;
         let meant = diag(
-            Code::S121,
+            S121 {
+                name,
+                fix: NoteId::WriteOneName.with([one_name]),
+            },
             at(&input, name, 0),
             name,
-            &format!(
-                "`{name}` can't name a tag: a tag's name is made of letters, digits, `_` and `-`"
-            ),
-            &format!("Write one name, like <{one_name}>."),
         );
         if found != [meant] {
             wrong.push(format!("{input:?}\n  {found:?}"));

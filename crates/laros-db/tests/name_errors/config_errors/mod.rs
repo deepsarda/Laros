@@ -2,9 +2,9 @@
 //! message says, `docs/errors.md` → The config file).
 //!
 //! The files are written as text. Each starts with `== ` and what it shows, marks the place of each
-//! error with `«…»`, and lists the errors below it in the order they stand: a line with the code and
-//! the message, one with the fix, and `[writes …]` where `laros fix` can do it. A file with no such
-//! lines has no error. Each file is also checked with its quick fixes made: "none after the quick fix"
+//! error with `«…»`, and lists the errors below it in the order they stand: a line for each, with the
+//! name of its message, the words that are filled in, and `[writes …]` where `laros fix` can do it. A
+//! file with no such lines has no error. Each file is also checked with its quick fixes made: "none after the quick fix"
 //! (`docs/errors.md` → How a message is tested).
 
 mod each_setting;
@@ -16,7 +16,11 @@ mod variables;
 
 use std::ops::Range;
 
-use crate::{errors_of, project};
+use laros_db::DbLocate;
+use laros_diagnostics::Message;
+use laros_test_support::programs;
+
+use crate::{errors_as, project};
 
 /// The files a config imports in these tests.
 const BESIDE: [(&str, &str); 2] = [
@@ -70,9 +74,7 @@ fn with_its_errors(path: &str, text: &str) -> String {
             marks.push((at.start, 1, "«"));
             marks.push((at.end, 0, "»"));
         }
-        for line in words.replacen(": ", " ", 1).lines() {
-            said += &format!("\n! {line}");
-        }
+        said += &format!("\n! {words}");
     }
     marks.sort_by_key(|&(at, opens, _)| (at, opens));
     let mut marked = String::from(text);
@@ -82,15 +84,21 @@ fn with_its_errors(path: &str, text: &str) -> String {
     String::from(marked.trim_end()) + &said
 }
 
-/// The errors of the file `text` at `path`: the place of each, and its words.
+/// The errors of the file `text` at `path`: the place of each, and what it says, by name.
 fn errors_at(path: &str, text: &str) -> Vec<(Range<usize>, String)> {
     let mut files = BESIDE.to_vec();
     files.push((path, text));
     let (db, _) = project(&files);
-    let errors = errors_of(&db, &files).into_iter().map(|(_, at, words)| {
-        let at = at.expect("an error at a place in the file");
-        (at.start as usize..at.end as usize, words)
-    });
+    let by_name = |message: &Message, locate: &DbLocate<'_>| {
+        let (name, filled) = (message.name(), message.words(locate).collect());
+        programs::Message { name, filled }.to_string()
+    };
+    let errors = errors_as(&db, &files, by_name)
+        .into_iter()
+        .map(|(_, at, words)| {
+            let at = at.expect("an error at a place in the file");
+            (at.start as usize..at.end as usize, words)
+        });
     errors.collect()
 }
 

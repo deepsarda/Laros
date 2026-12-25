@@ -7,7 +7,10 @@
 //! strings and comments hold, and neither has a call of your own function with another language's word for
 //! its name.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S025},
+};
 
 use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
@@ -82,11 +85,13 @@ const PLAIN: [&str; 11] = [
 fn error(at: usize, marked: &str, [wanted, found]: [&str; 2], word: &str, condition: &str) -> Diag {
     let condition = condition.replace("\n{b}\n", "…");
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with([wanted]),
+            found: NoteId::Quoted.with([found]),
+            fix: NoteId::WriteInstead.with([format!("{word} ({condition}) {{ … }}")]),
+        },
         at..at + marked.len(),
         marked,
-        &format!("expected `{wanted}`, found `{found}`"),
-        &format!("Write `{word} ({condition}) {{ … }}` instead."),
     )
 }
 
@@ -145,17 +150,16 @@ fn an_if_of_markup_without_parentheses_is_one_error_that_quotes_the_whole_condit
                 wrong.extend(differs((entry, text), &written, &right, |start| {
                     let word_at = start - word.len() - 1;
                     diag(
-                        Code::S025,
+                        S025 {
+                            found: format!("@if {condition} {{"),
+                            word: "an @if",
+                            missing: NoteId::ParensAroundCondition,
+                            fix: NoteId::WriteIt.with([format!("@if ({condition}) {{")]),
+                            text: "@if",
+                            escaped: "\\@if",
+                        },
                         word_at..word_at + word.len(),
                         word,
-                        &format!(
-                            "`@if {condition} {{` looks like an @if without the parentheses \
-                             around its condition"
-                        ),
-                        &format!(
-                            "Write `@if ({condition}) {{`. To show the text \"@if\", write \
-                             `\\@if`."
-                        ),
                     )
                 }));
             }

@@ -4,7 +4,10 @@
 //! (Lexical structure → Operators and punctuation), and `laros fix` writes the `.`. Java's and Kotlin's
 //! lambda has the same arrow, so what stands behind it tells one from the other.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S103, S107, S149},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
@@ -20,11 +23,12 @@ fn no_arrow(start: usize, written: &str, laros: &str) -> Diag {
     };
     let last = written.rfind("->").expect("an arrow") + "->".len();
     let error = diag(
-        Code::S149,
+        S149 {
+            word: arrow,
+            fix: NoteId::WriteInstead.with([laros]),
+        },
         start + first..start + first + arrow.len(),
         arrow,
-        &format!("Laros has no `{arrow}`"),
-        &format!("Write `{laros}` instead."),
     );
     let replaced = written[first..last].replace("->", ".");
     if first + arrow.len() == last {
@@ -130,11 +134,12 @@ fn the_trees_of_members_behind_arrows() {
         let whole = "a->b(c->d, e)->f";
         let start = at(input, whole, 0).start;
         diag(
-            Code::S149,
+            S149 {
+                word: "->",
+                fix: NoteId::WriteInstead.with(["a.b(c.d, e).f"]),
+            },
             start + 1..start + 3,
             "->",
-            "Laros has no `->`",
-            "Write `a.b(c.d, e).f` instead.",
         )
         .safe_over(start + 1..start + whole.len() - 1, ".b(c->d, e).")
     };
@@ -251,11 +256,13 @@ fn an_arrow_before_a_lambdas_body_is_no_members() {
         for arrow in ["->", " -> ", "-> ", " ->"] {
             let input = format!("x = l.map(n{arrow}{body})\ny = 1\n");
             let no_type = diag(
-                Code::S103,
+                S103 {
+                    name: "n",
+                    what: NoteId::Type,
+                    fix: NoteId::WriteItBeforeTheName.with(["(string n) => …"]),
+                },
                 at(&input, "n", 0),
                 "n",
-                "`n` has no type",
-                "Write it before the name, like `(string n) => …`.",
             );
             let checked = check(Entry::Body, &input);
             assert_eq!(checked.diags, [no_type], "{input:?}");
@@ -272,11 +279,13 @@ fn an_arrow_with_the_body_apart_from_it_is_a_lambdas() {
             let input = format!("x = l.map(n{gap}{body})\ny = 1\n");
             let checked = check(Entry::Body, &input);
             let no_type = diag(
-                Code::S103,
+                S103 {
+                    name: "n",
+                    what: NoteId::Type,
+                    fix: NoteId::WriteItBeforeTheName.with(["(string n) => …"]),
+                },
                 at(&input, "n", 0),
                 "n",
-                "`n` has no type",
-                "Write it before the name, like `(string n) => …`.",
             );
             assert_eq!(checked.diags, [no_type], "{input:?}");
             assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 1, "{input:?}");
@@ -292,11 +301,12 @@ fn an_arrow_behind_an_underscore_is_a_lambdas() {
             let input = format!("x = l.map(_{arrow}{body})\ny = 1\n");
             let checked = check(Entry::Body, &input);
             let no_name = diag(
-                Code::S107,
+                S107 {
+                    found: "_",
+                    why: NoteId::TheWildcard,
+                },
                 at(&input, "_", 0),
                 "_",
-                "`_` isn't a name: on its own it's the wildcard in patterns",
-                "Write a name that starts with a letter.",
             );
             assert_eq!(checked.diags, [no_name], "{input:?}");
             assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 1, "{input:?}");

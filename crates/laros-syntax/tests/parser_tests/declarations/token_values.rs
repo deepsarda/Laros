@@ -3,7 +3,7 @@
 //! `1.5rem` or `700`". Any other CSS is one error over the value, whose fix writes it as a string,
 //! and the entries around it stay.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S119;
 use laros_syntax::SyntaxKind;
 
 use super::missing_before;
@@ -14,14 +14,12 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 /// `S119` over `written`, with `right` to write in its place. A message shows a tab by its number.
 fn no_value(input: &str, written: &str, nth: usize, right: &str) -> Diag {
     diag(
-        Code::S119,
+        S119 {
+            found: written.replace('\t', "U+0009"),
+            right,
+        },
         at(input, written, nth),
         written,
-        &format!(
-            "`{}` isn't a token's value, which is a string, or a number with or without a CSS unit",
-            written.replace('\t', "U+0009")
-        ),
-        &format!("Write `{right}`."),
     )
 }
 

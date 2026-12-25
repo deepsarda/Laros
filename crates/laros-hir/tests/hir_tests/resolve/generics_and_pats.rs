@@ -2,7 +2,7 @@
 //! `Pat::Case` resolution (`F007`/`F008` on unresolved qualifiers vs `CaseWaiting` on unqualified).
 
 use laros_base::{ArenaMap, Idx, Name};
-use laros_diagnostics::Code;
+use laros_diagnostics::{Code, messages::F007};
 use laros_hir::{
     Body, BodyOwner, CallArg, ExprId, FileKind, MemberAttrArgs, Pat, Path, Resolution,
     ResolveAnchor, lower_item_tree, lower_signature_body, resolve_file_scope,
@@ -10,7 +10,7 @@ use laros_hir::{
 };
 use laros_syntax::parse_file;
 
-use crate::resolve::{full, resolve_first_item};
+use crate::resolve::{full, full_at, resolve_first_item};
 use crate::{body_anchor, fp, related_local};
 
 #[test]
@@ -100,7 +100,7 @@ fn a_case_pattern_behind_a_name_that_is_no_union_is_an_unknown_name() {
     assert_eq!(
         res.diagnostics
             .iter()
-            .map(|d| (d.code, body_anchor(d), related_local(d)))
+            .map(|d| (d.code(), body_anchor(d), related_local(d)))
             .collect::<Vec<_>>(),
         vec![
             (Code::F007, ResolveAnchor::Pat(p_typo), None),
@@ -164,12 +164,10 @@ fn a_tags_signature_body_lowers_and_resolves_its_parameters_attribute_arguments(
     let greet_res = resolve_signature_body(&greet_item.key, FileKind::Database, &greet_sig, &scope);
     assert_eq!(
         full(&greet_res),
-        [(
-            Code::F007,
+        [full_at(
             ResolveAnchor::Expr(bogus_expr),
-            String::from("`bogus` isn't declared"),
-            String::from("Check the spelling, or declare or import it."),
-            None,
+            F007::Unknown { name: "bogus" },
+            None
         )],
         "got: {}",
         greet_res.dump()

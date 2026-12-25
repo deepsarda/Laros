@@ -3,7 +3,7 @@
 //! line above." And "**where nothing runs below the line, or not each time**, the advice says where it goes
 //! instead" (Language specification → Lexical structure → Operators and punctuation).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S055;
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -12,11 +12,13 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 pub(super) fn count_error(start: usize, op: &str, fix: &str) -> Diag {
     let name = if op == "++" { "increment" } else { "decrement" };
     diag(
-        Code::S055,
+        S055 {
+            sign: op,
+            what: name,
+            fix,
+        },
         start..start + 2,
         op,
-        &format!("`{op}` is JavaScript's, and Laros has no {name}"),
-        fix,
     )
 }
 

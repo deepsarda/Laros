@@ -4,7 +4,7 @@
 //! parameters lack are no second mistake: "one mistake gives one message" (Compiler → 12. Diagnostics →
 //! What stops a flood of follow-on errors).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S103};
 
 use crate::{Expected, assert_errors, assert_no_errors, error, no_function, not_laros, unknown};
 
@@ -25,11 +25,11 @@ const FUNCTIONS: [&str; 6] = [
 
 /// The error at a parameter that lacks its type, `like` that.
 fn no_type(name: &str, like: &str) -> Expected {
-    error(
-        Code::S103,
-        &format!("`{name}` has no type"),
-        &format!("Write it before the name, like `{like}`."),
-    )
+    error(S103 {
+        name,
+        what: NoteId::Type,
+        fix: NoteId::WriteItBeforeTheName.with([like]),
+    })
 }
 
 /// What stands in the parentheses: lambdas with parameters that have no type, whose names count as

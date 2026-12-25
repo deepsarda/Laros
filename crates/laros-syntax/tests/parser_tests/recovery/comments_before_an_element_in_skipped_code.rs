@@ -3,7 +3,7 @@
 //! Comments, rule 4), there too. A `>` in the comment ends no tag, since none is open before the
 //! element's `<`, so the error is over the whole comment and its fix writes the `-->` behind it.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S003};
 
 use super::{mistakes, one_for_each_line};
 use crate::around::assert_none;
@@ -77,14 +77,12 @@ fn a_javascript_comment_before_an_element_in_skipped_code_is_an_error_over_all_o
                 let mut expected = moved(mistakes(&meant), start, (&right, &written), &input);
                 expected.push(
                     diag(
-                        Code::S003,
+                        S003 {
+                            sign,
+                            fix: NoteId::PutInCommentMarks,
+                        },
                         start..start + written.len(),
                         &written,
-                        &format!(
-                            "`{sign}` doesn't start a comment. A comment is written <!-- -->, \
-                             in code, markup and styles alike"
-                        ),
-                        "Put the text between <!-- and -->. `laros fix` does this.",
                     )
                     .safe(&right),
                 );

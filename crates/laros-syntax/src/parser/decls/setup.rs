@@ -11,7 +11,7 @@
 //! that starts with a name and isn't a declaration or a setup statement is one error over the whole
 //! line, never a value nothing uses.
 
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, NoteId, messages::S072};
 
 use crate::SyntaxKind;
 use crate::parser::decls::words_before::words_before_value_of_a_body;
@@ -74,7 +74,13 @@ pub(super) fn parse_setup_stmt(p: &mut Parser<'_>, m: Marker) -> SyntaxKind {
     skip_with_lines_that_go_on(p, Parser::skip_rest_of_line);
     err.complete_unless_empty(p, SyntaxKind::ERROR);
     if !broke_off && let Some(range) = p.span_since(start) {
-        p.error_at(Code::S072, range, [p.quote(range), instead]);
+        p.error_at(
+            S072 {
+                found: p.quote(range),
+                fix: instead,
+            },
+            range,
+        );
     }
     m.complete(p, SyntaxKind::ERROR);
     SyntaxKind::ERROR

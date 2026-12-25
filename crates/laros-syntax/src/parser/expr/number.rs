@@ -10,7 +10,10 @@
 use std::num::IntErrorKind;
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId, enough_to_show};
+use laros_diagnostics::{
+    Arg, NoteId, enough_to_show,
+    messages::{S141, S171},
+};
 
 use crate::SyntaxKind;
 use crate::lexer::{SaidUnit, Unit};
@@ -164,11 +167,11 @@ fn parse_rate(p: &mut Parser<'_>, after_per: AfterPer) -> CompletedMarker {
                 Count::Broken => LEFT_OUT.to_owned(),
             };
             let rate = format!("{count} per {like}");
-            let args = [
-                no_duration(p, whole),
-                write(NoteId::GiveTheDurationAUnit, &rate),
-            ];
-            p.error_at(Code::S141, whole, args);
+            let message = S141 {
+                what: no_duration(p, whole),
+                fix: write(NoteId::GiveTheDurationAUnit, &rate),
+            };
+            p.error_at(message, whole);
             (tokens, SyntaxKind::ERROR)
         }
         AfterPer::Nothing => (2, SyntaxKind::ERROR),
@@ -197,14 +200,14 @@ fn report_said_duration(p: &mut Parser<'_>, count: Count<'_>, tokens: usize, dur
     };
     let whole = p.current_range().cover(p.nth_range(tokens - 1));
     let rate = format!("{} per {}", count.unwrap_or(LEFT_OUT), duration.code);
-    let args = [
-        no_duration(p, whole),
-        write(NoteId::WriteTheWholeRate, &rate),
-    ];
+    let message = S141 {
+        what: no_duration(p, whole),
+        fix: write(NoteId::WriteTheWholeRate, &rate),
+    };
     if count.is_some() && duration.is_right {
-        p.error_with_fix(Code::S141, whole, args, rate);
+        p.error_with_fix(message, whole, rate);
     } else {
-        p.error_at(Code::S141, whole, args);
+        p.error_at(message, whole);
     }
 }
 
@@ -263,14 +266,11 @@ impl<'t> Count<'t> {
 /// Reports the count at the cursor, which isn't written in `decimal`, with its rate's `duration`.
 fn report_prefixed_count(p: &mut Parser<'_>, decimal: String, duration: Arg) {
     let count = p.current_range();
-    let args = [
-        Arg::Note(NoteId::ARateCountsInDecimal, [p.quote(count)].into()),
-        Arg::Note(
-            NoteId::WriteTheRate,
-            [Arg::Text(decimal.into()), duration].into(),
-        ),
-    ];
-    p.error_at(Code::S141, count, args);
+    let message = S141 {
+        what: NoteId::ARateCountsInDecimal.with([p.quote(count)]),
+        fix: NoteId::WriteTheRate.with([Arg::Text(decimal.into()), duration]),
+    };
+    p.error_at(message, count);
 }
 
 /// Whether a number's `text` has no prefix like `0x`, so a unit may follow it.
@@ -320,14 +320,14 @@ fn is_value_over_at(p: &mut Parser<'_>, n: usize) -> bool {
 fn parse_number_apart_from_unit(p: &mut Parser<'_>, unit: SaidUnit) -> CompletedMarker {
     let whole = p.current_range().cover(p.nth_range(1));
     let literal = Literal::of(p, 0, unit);
-    let args = [
-        p.quote(whole),
-        Arg::Text(enough_to_show(&literal.code).into()),
-    ];
+    let message = S171 {
+        found: p.quote(whole),
+        right: Arg::from(enough_to_show(&literal.code)),
+    };
     if literal.is_right {
-        p.error_with_fix(Code::S171, whole, args, literal.code);
+        p.error_with_fix(message, whole, literal.code);
     } else {
-        p.error_at(Code::S171, whole, args);
+        p.error_at(message, whole);
     }
     let m = p.start();
     p.bump(); // number

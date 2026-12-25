@@ -3,29 +3,16 @@
 //! (Language specification → Markup → Modes → Back to code with @, rule 6): both are found, and the `@`'s
 //! is shown, since it comes first on the line.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::{S034, S075};
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn else_without_if(input: &str) -> Diag {
-    diag(
-        Code::S075,
-        at(input, "else", 0),
-        "else",
-        "this `else` doesn't follow an `if` block, so there's nothing for it to continue",
-        "Put it after the closing `}` of an `if`, or remove it.",
-    )
+    diag(S075 {}, at(input, "else", 0), "else")
 }
 
 fn at_else_in_code(input: &str) -> Diag {
-    diag(
-        Code::S034,
-        at(input, "@", 0),
-        "@",
-        "@ only switches to code inside markup, and here you're in code already",
-        "Write `else` without the `@`.",
-    )
-    .safe("")
+    diag(S034 { word: "else" }, at(input, "@", 0), "@").safe("")
 }
 
 #[test]

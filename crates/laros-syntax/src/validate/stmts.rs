@@ -4,7 +4,10 @@ use std::collections::VecDeque;
 use std::iter::successors;
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, MessageLine};
+use laros_diagnostics::{
+    Arg, MessageLine,
+    messages::{S154, S155},
+};
 
 use super::Errors;
 use crate::lexer::refused::LEFT_OUT;
@@ -51,8 +54,12 @@ pub(super) fn validate_assignment(
                 if tokens(&part).any(|token| token.kind() == SyntaxKind::QUESTION_DOT) {
                     if let Some(code) = code_range(&owner) {
                         let in_laros = Arg::Text(in_laros(errors, &owner, code).into());
-                        let args = [quote(errors, whole), quote(errors, code), in_laros];
-                        errors.push(Code::S155, whole, args);
+                        let message = S155 {
+                            found: quote(errors, whole),
+                            before: quote(errors, code),
+                            tested: in_laros,
+                        };
+                        errors.push(message, whole);
                     }
                     return;
                 }
@@ -73,8 +80,10 @@ pub(super) fn validate_assignment(
                 return;
             }
             _ => {
-                let args = [quote(errors, whole)];
-                errors.push(Code::S154, whole, args);
+                let message = S154 {
+                    found: quote(errors, whole),
+                };
+                errors.push(message, whole);
                 return;
             }
         }

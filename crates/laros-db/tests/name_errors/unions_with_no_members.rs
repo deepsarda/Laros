@@ -3,6 +3,7 @@
 //! is still declared, and whatever uses it, in its file or in one that imports it, adds nothing.
 
 use crate::{assert_errors, expected_found};
+use laros_diagnostics::NoteId;
 
 #[test]
 fn a_union_cut_off_by_a_semicolon_is_one_error_and_its_name_is_declared() {
@@ -13,7 +14,7 @@ fn a_union_cut_off_by_a_semicolon_is_one_error_and_its_name_is_declared() {
         );
         assert_errors(
             &[("lib/a.server.lr", &source)],
-            &[expected_found("`=`", ";")],
+            &[expected_found(NoteId::Quoted.with(["="]), ";")],
         );
     }
 }
@@ -28,6 +29,6 @@ fn a_union_cut_off_by_a_semicolon_is_no_error_in_a_file_that_imports_it() {
                 "import { A } from \"./a\"\nfunction A f(A a) { return a }\n",
             ),
         ],
-        &[expected_found("`=`", ";")],
+        &[expected_found(NoteId::Quoted.with(["="]), ";")],
     );
 }

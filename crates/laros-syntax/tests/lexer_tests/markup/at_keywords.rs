@@ -3,7 +3,7 @@
 //! parentheses, is an error when other words stand after it on its line, and is text in every other
 //! case.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S025};
 use laros_syntax::{Mode, SyntaxKind};
 
 use crate::{LexDiag, StreamItem, at, ldiag, lex_all_in_mode, lex_diags, tok, triv};
@@ -15,16 +15,25 @@ fn text(text: &str) -> StreamItem<'_> {
 /// The error at the first `keyword` of `input`, which reads as "an @if", or as "a @for" and "a"
 /// each other one: `quoted` is the person's own text from the `@`,
 /// `needs` what stands in the parentheses it lacks, and `written` the construct in full.
-fn no_construct(input: &str, keyword: &str, quoted: &str, needs: &str, written: &str) -> LexDiag {
+fn no_construct(
+    input: &str,
+    keyword: &str,
+    quoted: &str,
+    needs: impl Into<Arg>,
+    written: &str,
+) -> LexDiag {
     let article = if keyword == "@if" { "an" } else { "a" };
     ldiag(
-        Code::S025,
+        S025 {
+            found: quoted,
+            word: format!("{article} {keyword}"),
+            missing: needs,
+            fix: NoteId::WriteIt.with([written]),
+            text: keyword,
+            escaped: format!("\\{keyword}"),
+        },
         at(input, keyword, 0),
         keyword,
-        &format!(
-            "`{quoted}` looks like {article} {keyword} without the parentheses around {needs}"
-        ),
-        &format!("Write `{written}`. To show the text \"{keyword}\", write `\\{keyword}`."),
     )
 }
 
@@ -79,10 +88,22 @@ fn an_at_keyword_before_a_header_with_no_parentheses_is_the_keyword() {
 #[test]
 fn an_at_keyword_before_words_with_no_brace_is_text_and_one_error() {
     for (keyword, needs, written) in [
-        ("@if", "its condition", "@if (x) {"),
-        ("@for", "its header", "@for (T x of xs; key x.id) {"),
-        ("@match", "its value", "@match (x) {"),
-        ("@catch", "its parameters", "@catch (err, ctx) {"),
+        ("@if", Arg::from(NoteId::ParensAroundCondition), "@if (x) {"),
+        (
+            "@for",
+            Arg::from(NoteId::ParensAroundHeader),
+            "@for (T x of xs; key x.id) {",
+        ),
+        (
+            "@match",
+            Arg::from(NoteId::ParensAroundValue),
+            "@match (x) {",
+        ),
+        (
+            "@catch",
+            Arg::from(NoteId::ParensAroundParameters),
+            "@catch (err, ctx) {",
+        ),
     ] {
         let input = format!("use {keyword} when needed\nand {{");
         let (items, errors) = lex_all_in_mode(Mode::Content, &input);

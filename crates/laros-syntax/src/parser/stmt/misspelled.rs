@@ -7,7 +7,7 @@
 //! what follows the keyword. It's one error at the word, which is then read as the keyword, so
 //! what the statement holds has only the mistakes of its own.
 
-use laros_diagnostics::{Arg, Code, NoteId, nearest_name};
+use laros_diagnostics::{Arg, NoteId, messages::S159, nearest_name};
 
 use crate::SyntaxKind;
 use crate::lexer::ELSE_IFS;
@@ -284,7 +284,13 @@ fn read_with_advice(p: &mut Parser<'_>, has_at: bool, keyword: &'static str, adv
     let n = usize::from(has_at);
     let whole = p.current_range().cover(p.nth_range(n));
     let written = Arg::Text(p.text()[whole].into());
-    p.error_at(Code::S159, whole, [written, advice]);
+    p.error_at(
+        S159 {
+            word: written,
+            fix: advice,
+        },
+        whole,
+    );
     p.read_word_as(n, keyword);
 }
 

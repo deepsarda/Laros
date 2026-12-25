@@ -3,7 +3,10 @@
 //! value doesn't tell, is `…`" (Language specification → Declarations → The order of parts). The
 //! same values with no `new` are rows of `types_told_by_a_value.rs`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S108, S149, S156},
+};
 
 use crate::around::{around, assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -35,20 +38,14 @@ const VALUES: [(&str, &str, &str); 5] = [
 
 /// `S156` at `word`, which starts at `start`.
 fn no_word(start: usize, word: &str, fix: &str) -> Diag {
-    let message = format!("Laros has no `{word}`");
-    diag(Code::S156, start..start + word.len(), word, &message, fix)
+    diag(S156 { word, fix }, start..start + word.len(), word)
 }
 
 /// `S149` at the `new` that starts at `start`: "`new Todo(title)`" is "`Todo(title)`" (Language
 /// specification → Lexical structure → Operators and punctuation).
 fn no_new(start: usize, call: &str) -> Diag {
-    diag(
-        Code::S149,
-        start..start + "new".len(),
-        "new",
-        "Laros has no `new`",
-        &format!("Call the class's name: {call}."),
-    )
+    let fix = NoteId::CallTheClassName.with([call, ""]);
+    diag(S149 { word: "new", fix }, start..start + "new".len(), "new")
 }
 
 /// Where a value is declared, the word that declares it there, and what that is in Laros.
@@ -166,11 +163,13 @@ fn a_new_with_type_arguments_is_no_comparison_as_a_default() {
         let written = format!("{{ v = {value} }}");
         wrong.extend(differs(place, &written, "Point p", |start| {
             diag(
-                Code::S108,
+                S108 {
+                    found: &written,
+                    fix: NoteId::WriteAParameterForEach
+                        .with([format!("component Card({ty} v = …)")]),
+                },
                 start..start + written.len(),
                 &written,
-                &format!("`{written}` can't stand in for a parameter, which is a type and a name"),
-                &format!("Write a parameter for each prop, like `component Card({ty} v = …)`."),
             )
         }));
     }

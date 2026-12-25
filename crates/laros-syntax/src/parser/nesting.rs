@@ -5,7 +5,10 @@
 use std::ops::Range;
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code};
+use laros_diagnostics::{
+    Arg, Code,
+    messages::{S019, S020, S021, S022, S148},
+};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
@@ -141,7 +144,7 @@ impl Parser<'_> {
             let m = self.start();
             if !self.too_deep_reported {
                 self.too_deep_reported = true;
-                self.error_here(Code::S019, []);
+                self.error_here(S019 {});
             }
             match nest {
                 Nest::TypeArgs => self.skip_type_args(),
@@ -214,7 +217,13 @@ impl Parser<'_> {
         let close_text = close_text(close);
         if self.at_bracket_run_end() {
             let opener = self.quote(open.at);
-            self.report_unclosed(open.at, Code::S021, [opener, token(close_text)]);
+            self.report_unclosed(
+                S021 {
+                    open: opener,
+                    close: token(close_text),
+                },
+                open.at,
+            );
             return false;
         }
         if !after_tag {
@@ -369,7 +378,15 @@ impl Parser<'_> {
                 let seen = range_usize(own.start, own.end);
                 read.map_or(seen, |read| seen.cover(read))
             });
-            self.widen_error(recorded, whole, [token("("), found, advice]);
+            self.replace_error(
+                recorded,
+                S020 {
+                    expected: token("("),
+                    found,
+                    fix: advice,
+                },
+                whole,
+            );
         }
         HeaderEnd::Broken
     }
@@ -487,9 +504,12 @@ impl Parser<'_> {
         let range = self.current_range();
         let found = self.quote(range);
         if self.at_extra_close() {
-            self.error_here(Code::S148, [found]);
+            self.error_here(S148 { close: found });
         } else {
-            self.error_here(Code::S022, [found, Arg::Text(opener.into())]);
+            self.error_here(S022 {
+                close: found,
+                open: opener,
+            });
         }
         true
     }

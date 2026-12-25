@@ -2,7 +2,10 @@
 //! Declarations). Each returns its node's kind.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::{
+    NoteId,
+    messages::{S035, S114},
+};
 
 use crate::SyntaxKind;
 use crate::parser::decls::body::Body;
@@ -92,7 +95,7 @@ fn refuse_type_params(p: &mut Parser<'_>, decl: NoteId, instead: Option<NoteId>)
         && !p.found_mistake_since(from)
     {
         let fix = instead.map_or_else(|| remove_it(p, range), note);
-        p.error_at(Code::S114, range, [note(decl), fix]);
+        p.error_at(S114 { kind: decl, fix }, range);
     }
 }
 
@@ -243,7 +246,7 @@ pub(super) fn parse_later_messages(p: &mut Parser<'_>) -> SyntaxKind {
     let keyword = p.current_range();
     if !p.is_misspelled(keyword) {
         let quoted = p.quote(keyword);
-        p.error_at(Code::S035, keyword, [quoted]);
+        p.error_at(S035 { word: quoted }, keyword);
     }
     p.bump(); // `messages`
     if p.at(SyntaxKind::L_BRACE) {

@@ -3,7 +3,10 @@
 //! (Language specification → Lexical structure → Statements and line breaks, rule 3). So an item
 //! that could go on from the one above does, and any other is an error where the comma goes.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S021},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::reads_as::{assert_goes_on, without_trivia};
@@ -13,11 +16,14 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 /// that `close` closes.
 fn no_comma(input: &str, close: char, nth: usize) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::EitherQuoted.with([Arg::from(","), Arg::from(close.to_string())]),
+            found: NoteId::Quoted.with(["["]),
+            fix: NoteId::AddHere
+                .with([NoteId::EitherQuoted.with([Arg::from(","), Arg::from(close.to_string())])]),
+        },
         at(input, "[", nth),
         "[",
-        &format!("expected `,` or `{close}`, found `[`"),
-        &format!("Add `,` or `{close}` here."),
     )
 }
 
@@ -77,22 +83,24 @@ fn a_tag_below_a_value_in_brackets_is_one_error_behind_the_value() {
         (
             "a_tag_below_a_value_in_a_call",
             "f(a\n  <b>c</b>, 1)\ny = 1\n",
-            "`,` or `)`",
-            "Add `,` or `)` here.",
+            NoteId::EitherQuoted.with([",", ")"]),
+            NoteId::AddHere.with([NoteId::EitherQuoted.with([",", ")"])]),
         ),
         (
             "a_tag_below_a_value_in_parentheses",
             "x = (a\n  <b>c</b>)\ny = 1\n",
-            "`)`",
-            "Add `)` here.",
+            NoteId::Quoted.with([")"]),
+            NoteId::AddHere.with([NoteId::Quoted.with([")"])]),
         ),
     ] {
         let error = diag(
-            Code::S020,
+            S020 {
+                expected,
+                found: NoteId::ALineBreak,
+                fix,
+            },
             at(input, "\n", 0).start..at(input, "\n", 0).start,
             "",
-            &format!("expected {expected}, found a line break"),
-            fix,
         );
         let checked = assert_parse(name, Entry::Body, input, &[error]);
         assert_eq!(checked.root().children().count(), 2);
@@ -108,11 +116,12 @@ fn a_bracket_left_open_above_a_line_in_brackets_is_one_error_and_the_line_stays(
     ] {
         let checked = check(Entry::Body, input);
         let error = diag(
-            Code::S021,
+            S021 {
+                open: opener,
+                close: NoteId::Quoted.with([if opener == "(" { ")" } else { "]" }]),
+            },
             at(input, opener, 0),
             opener,
-            &format!("this `{opener}` is never closed"),
-            &format!("Close it with `{}`.", if opener == "(" { ")" } else { "]" }),
         );
         assert_eq!(checked.diags, [error], "{input:?}");
         let below = input.split_once('\n').expect("two lines").1;
@@ -129,11 +138,13 @@ fn a_bracket_left_open_above_a_line_in_brackets_is_one_error_and_the_line_stays(
 fn a_second_value_in_an_index_is_one_error_behind_the_first() {
     let input = "x = l[0, 1]\ny = 1\n";
     let expected = diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with(["]"]),
+            found: NoteId::Quoted.with([","]),
+            fix: NoteId::AddHere.with([NoteId::Quoted.with(["]"])]),
+        },
         at(input, ",", 0).start..at(input, ",", 0).start,
         "",
-        "expected `]`, found `,`",
-        "Add `]` here.",
     );
     let checked = assert_parse("two_values_in_an_index", Entry::Body, input, &[expected]);
     assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2);

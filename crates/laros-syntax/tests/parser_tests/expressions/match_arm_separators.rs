@@ -2,7 +2,10 @@
 //! last (Language specification → How to read this specification → Grammar notation: "Two commas
 //! or two `;` in a row are a syntax error"; "A comma between two match arms is a syntax error").
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, Message, NoteId,
+    messages::{S020, S067, S071},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -10,11 +13,14 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 /// The error over `extra`, a run of `;` that starts at `start`.
 fn extra(start: usize, extra: &str) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::AMatchArm,
+            found: NoteId::Quoted.with([extra]),
+            fix: NoteId::RemoveOrWriteInItsPlace
+                .with([NoteId::Quoted.with([extra]), Arg::from(NoteId::AMatchArm)]),
+        },
         start..start + extra.len(),
         extra,
-        &format!("expected a `match` arm, found `{extra}`"),
-        &format!("Remove `{extra}`, or write a `match` arm in its place."),
     )
 }
 
@@ -72,11 +78,14 @@ fn an_extra_semicolon_after_a_broken_arm_is_still_an_error() {
         input,
         &[
             diag(
-                Code::S020,
+                S020 {
+                    expected: NoteId::APattern,
+                    found: NoteId::Quoted.with(["+"]),
+                    fix: NoteId::RemoveOrWriteInItsPlace
+                        .with([NoteId::Quoted.with(["+"]), Arg::from(NoteId::APattern)]),
+                },
                 at(input, "+", 0),
                 "+",
-                "expected a pattern, found `+`",
-                "Remove `+`, or write a pattern in its place.",
             ),
             extra(at(input, ";", 1).start, ";"),
         ],
@@ -93,11 +102,11 @@ fn a_comma_before_a_semicolon_between_arms_is_one_error_fixed_by_dropping_it() {
         Entry::Body,
         input,
         &[diag(
-            Code::S071,
+            S071 {
+                fix: NoteId::EndTheArmAtItsSemicolon,
+            },
             at(input, ",", 0),
             ",",
-            "a comma can't stand between `match` arms: arms are items on lines",
-            "Remove the `,`.",
         )
         .safe("")],
     );
@@ -107,37 +116,38 @@ fn a_comma_before_a_semicolon_between_arms_is_one_error_fixed_by_dropping_it() {
 /// isn't: it's that arm's value, so what's wrong is what stands between the arms.
 #[test]
 fn a_name_for_an_arms_value_in_a_component_is_no_text_before_the_next_arm() {
-    for (name, arms, code, wrong, message, fix, safe) in [
+    for (name, arms, message, wrong, safe) in [
         (
             "names_arm_and_a_comma_at_its_lines_end",
             "\n    A => loading,\n    B => <p>b</p>\n  ",
-            Code::S071,
+            Message::from(S071 {
+                fix: NoteId::EndTheArmWithoutComma,
+            }),
             ",",
-            "a comma can't stand between `match` arms: arms are items on lines",
-            "Remove the `,` and put the next arm on a line of its own, or write `;` in its place.",
             Some(""),
         ),
         (
             "names_arm_and_a_comma_before_the_next_on_its_line",
             " A => loading, B => <p>b</p> ",
-            Code::S071,
+            Message::from(S071 {
+                fix: NoteId::EndTheArmWithoutComma,
+            }),
             ",",
-            "a comma can't stand between `match` arms: arms are items on lines",
-            "Remove the `,` and put the next arm on a line of its own, or write `;` in its place.",
             Some(";"),
         ),
         (
             "names_arm_and_the_next_on_its_line",
             " A => loading B => <p>b</p> ",
-            Code::S067,
+            Message::from(S067 {
+                word: "B => <p>b</p>",
+                what: NoteId::AnotherArm,
+            }),
             "B => <p>b</p>",
-            "`B => <p>b</p>` starts another arm on this line, and nothing ends the one before it: a line break or a `;` does",
-            "Put `B => <p>b</p>` on a line of its own, or write `;` before it.",
             None,
         ),
     ] {
         let input = format!("component C(Status s) {{\n  match (s) {{{arms}}}\n}}\n");
-        let error = diag(code, at(&input, wrong, 0), wrong, message, fix);
+        let error = diag(message, at(&input, wrong, 0), wrong);
         let expected = [match safe {
             Some(edit) => error.safe(edit),
             None => error,

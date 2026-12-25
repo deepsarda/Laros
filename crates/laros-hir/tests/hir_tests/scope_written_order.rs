@@ -9,14 +9,19 @@
 use std::collections::BTreeMap;
 
 use laros_base::{ItemKey, ItemKind, ItemName, Name, TextRange};
-use laros_diagnostics::{Anchor, Code, Diagnostic, ImportPart, ItemPart};
+use laros_diagnostics::{
+    Anchor, Code, Diagnostic, ImportPart, ItemPart,
+    messages::{F005, S117},
+};
 use laros_hir::{
     FileBinding, FileKind, FileScope, ItemTree, compute_file_exports, lower_item_tree,
     resolve_file_scope,
 };
 use laros_syntax::parse_file;
 
-use crate::{fp, import_at, render_diag_fix, render_diag_message, shown_errors, syntax_range};
+use crate::{
+    fp, import_at, render_diag_fix, render_diag_message, said_at, shown_errors, syntax_range,
+};
 
 const PATH: &str = "lib/a.lr";
 const OTHER: &str = "lib/other.lr";
@@ -40,24 +45,14 @@ fn scope_of(src: &str, late: &[TextRange]) -> (ItemTree, (FileScope, Vec<Diagnos
         .iter()
         .map(|d| {
             (
-                d.code,
+                d.code(),
                 syntax_range(d),
-                d.code.message_in(&d.args, &parsed),
-                d.code.fix_in(&d.args, &parsed),
+                d.message.text(&parsed),
+                d.message.help(&parsed),
             )
         })
         .collect();
-    let expected: Vec<_> = late
-        .iter()
-        .map(|&at| {
-            (
-                Code::S117,
-                at,
-                String::from("an import can't stand below a declaration: imports come first"),
-                String::from("Move it to the top of the file, above every declaration."),
-            )
-        })
-        .collect();
+    let expected: Vec<_> = late.iter().map(|&at| said_at(at, S117 {})).collect();
     assert_eq!(errors, expected, "{src}");
     let (tree, _) = lower_item_tree(&path, &parsed.syntax());
     let scope = resolve_file_scope(
@@ -107,10 +102,10 @@ fn holds((scope, errors): &(FileScope, Vec<Diagnostic>)) -> Holds {
         .iter()
         .map(|d| {
             (
-                d.code,
+                d.code(),
                 d.anchor.clone(),
-                render_diag_message(d.code, &d.args),
-                render_diag_fix(d.code, &d.args),
+                render_diag_message(&d.message),
+                render_diag_fix(&d.message),
             )
         })
         .collect();
@@ -118,12 +113,7 @@ fn holds((scope, errors): &(FileScope, Vec<Diagnostic>)) -> Holds {
 }
 
 fn again(at: Anchor, name: &str, first: &str) -> (Code, Anchor, String, String) {
-    (
-        Code::F005,
-        at,
-        format!("`{name}` is already declared: {first}"),
-        String::from("Give this one another name."),
-    )
+    said_at(at, F005 { name, first })
 }
 
 /// The range of the `nth` `import` of `src`.
@@ -158,7 +148,7 @@ fn a_function_below_an_import_of_its_name_is_the_one_declared_again() {
             vec![again(
                 at_function("one"),
                 "one",
-                "it's imported from \"./other\" at [import ./other Specifier(0)]"
+                "imported from \"./other\" at [import ./other Specifier(0)]"
             )],
         )
     );
@@ -179,7 +169,7 @@ fn an_import_below_a_function_of_its_name_is_the_one_declared_again() {
             vec![again(
                 import_at(&tree, &fp(PATH), 0, ImportPart::Specifier(0)),
                 "one",
-                "it's a function declared at [one Name]"
+                "a function declared at [one Name]"
             )],
         )
     );
@@ -207,12 +197,12 @@ fn an_import_between_two_declarations_is_after_one_and_before_the_other() {
                 again(
                     import_at(&tree, &fp(PATH), 0, ImportPart::Specifier(1)),
                     "one",
-                    "it's a function declared at [one Name]"
+                    "a function declared at [one Name]"
                 ),
                 again(
                     at_function("two"),
                     "two",
-                    "it's imported from \"./other\" at [import ./other Specifier(0)]"
+                    "imported from \"./other\" at [import ./other Specifier(0)]"
                 ),
             ],
         )
@@ -240,7 +230,7 @@ fn two_imports_of_one_local_name_clash_at_the_second() {
             vec![again(
                 import_at(&tree, &fp(PATH), 1, ImportPart::Specifier(0)),
                 "one",
-                "it's imported from \"./other\" at [import ./other Specifier(0)]"
+                "imported from \"./other\" at [import ./other Specifier(0)]"
             )],
         )
     );

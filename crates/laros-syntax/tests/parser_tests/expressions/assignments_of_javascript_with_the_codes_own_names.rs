@@ -2,10 +2,16 @@
 //! operator: `name = name ?? ""`", and "the same functions, with `=`: `flags = math.bitAnd(flags, 4)`", with
 //! the code's own names (Language specification → Lexical structure → Operators and punctuation).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Message, NoteId, messages::S149};
 
 use super::operators_of_javascript_with_the_codes_own_names::{IN_A_BODY, Mistake, assert_told};
 use crate::Entry;
+
+/// What's said of the operator `op` of an assignment that is `right` in Laros.
+fn no_operator(op: &str, right: &str) -> Message {
+    let fix = NoteId::WriteTheCode.with([right]);
+    S149 { word: op, fix }.into()
+}
 
 /// "`=` with the operator", and "the same functions, with `=`".
 #[test]
@@ -28,8 +34,7 @@ fn an_assignment_operator_is_told_the_whole_assignment_to_its_own_variable() {
                 format!("{left} {op} {right}"),
                 op,
                 format!("{left} = {value}"),
-                Code::S149,
-                &format!("Laros has no `{op}`"),
+                |right| no_operator(op, right),
             ));
         }
     }
@@ -79,8 +84,7 @@ fn the_right_side_of_a_logical_assignment_stays_together() {
             written.to_owned(),
             op,
             right.to_owned(),
-            Code::S149,
-            &format!("Laros has no `{op}`"),
+            |right| no_operator(op, right),
         ));
     }
     assert_told(&IN_A_BODY[..], &mistakes);
@@ -92,7 +96,6 @@ fn the_right_side_of_a_logical_assignment_stays_together() {
 fn a_bitwise_assignment_of_a_boolean_or_of_a_name_is_told_what_fits() {
     let mut mistakes = Vec::new();
     for (op, logical, function) in [("&=", "&&", "bitAnd"), ("|=", "||", "bitOr")] {
-        let message = format!("Laros has no `{op}`");
         for right in [
             "ready == 1",
             "count > limit",
@@ -104,8 +107,7 @@ fn a_bitwise_assignment_of_a_boolean_or_of_a_name_is_told_what_fits() {
                 format!("done {op} {right}"),
                 op,
                 format!("done = done {logical} {right}"),
-                Code::S149,
-                &message,
+                |right| no_operator(op, right),
             ));
         }
         for (left, right) in [
@@ -115,13 +117,12 @@ fn a_bitwise_assignment_of_a_boolean_or_of_a_name_is_told_what_fits() {
         ] {
             let number = format!("{left} = math.{function}({left}, {right})");
             let boolean = format!("{left} = {left} {logical} {right}");
-            let fix = format!("Write {number} for whole numbers, or {boolean} for booleans.");
+            let fix = NoteId::WriteTheCallOrTheTest.with([&number, &boolean]);
             mistakes.push(Mistake::of_forms(
                 format!("{left} {op} {right}"),
                 op,
                 vec![number, boolean],
-                Code::S149,
-                (&message, &fix),
+                S149 { word: op, fix },
             ));
         }
     }

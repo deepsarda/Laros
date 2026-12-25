@@ -28,7 +28,10 @@ mod names;
 mod stmts;
 
 use laros_base::{FilePath, TextRange};
-use laros_diagnostics::{Arg, Code, Diagnostic, NoteId};
+use laros_diagnostics::{
+    Arg, Diagnostic, Message, NoteId,
+    messages::{S027, S028, S029, S031, S033, S036, S092},
+};
 
 use crate::ast::MissingElses;
 use crate::lexer::syntax_anchor;
@@ -52,10 +55,20 @@ pub fn validate(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
                 }
             }
             SyntaxKind::HEAD_BLOCK if !is_direct_body_stmt(&node, takes_head) => {
-                errors.push_at_word(Code::S033, &node, [holder(&node)]);
+                errors.push_at_word(
+                    S033 {
+                        r#where: holder(&node),
+                    },
+                    &node,
+                );
             }
             SyntaxKind::STYLE_BLOCK if !is_direct_body_stmt(&node, takes_style) => {
-                errors.push_at_word(Code::S036, &node, [holder(&node)]);
+                errors.push_at_word(
+                    S036 {
+                        r#where: holder(&node),
+                    },
+                    &node,
+                );
             }
             SyntaxKind::INSERTION_EXPR => validate_insertion_block(&node, &mut errors),
             SyntaxKind::NAME_DEF => names::validate_first_letter(&node, &mut errors),
@@ -79,9 +92,9 @@ struct Errors<'a> {
 }
 
 impl Errors<'_> {
-    fn push(&mut self, code: Code, range: TextRange, args: impl Into<Box<[Arg]>>) {
+    fn push(&mut self, message: impl Into<Message>, range: TextRange) {
         let anchor = syntax_anchor(self.file, range);
-        self.list.push(Diagnostic::new(code, anchor, args));
+        self.list.push(Diagnostic::new(message, anchor));
     }
 
     /// Marks the error pushed last as one that [repeats](Diagnostic::repeats) another.
@@ -93,11 +106,11 @@ impl Errors<'_> {
 
     /// An error at the first word of `block`, a `head` or a `style`, about its place. One that's
     /// spelled wrong has its error there, and its place shows once it's spelled right.
-    fn push_at_word(&mut self, code: Code, block: &SyntaxNode, args: impl Into<Box<[Arg]>>) {
+    fn push_at_word(&mut self, message: impl Into<Message>, block: &SyntaxNode) {
         if let Some(word) = block.first_token()
             && matches!(word.text(), "head" | "style")
         {
-            self.push(code, word.text_range(), args);
+            self.push(message, word.text_range());
         }
     }
 }
@@ -182,22 +195,17 @@ fn validate_ui_body(body: &SyntaxNode, errors: &mut Errors<'_>) {
         match stmt.kind() {
             // A component's `head` is `S033`, from `validate`'s walk.
             SyntaxKind::HEAD_BLOCK if takes_head => {
-                let code = if seen_head {
-                    Some(Code::S029)
+                if seen_head {
+                    errors.push_at_word(S029 {}, stmt);
                 } else if idx != 0 {
-                    Some(Code::S027)
-                } else {
-                    None
-                };
-                seen_head = true;
-                if let Some(code) = code {
-                    errors.push_at_word(code, stmt, []);
+                    errors.push_at_word(S027 {}, stmt);
                 }
+                seen_head = true;
             }
             SyntaxKind::STYLE_BLOCK => {
                 // With two, the last one is right (Language specification → Styles → Syntax).
                 if idx + 1 != stmts.len() {
-                    errors.push_at_word(Code::S028, stmt, []);
+                    errors.push_at_word(S028 {}, stmt);
                 }
             }
             _ => {}
@@ -215,35 +223,37 @@ fn validate_insertion_block(node: &SyntaxNode, errors: &mut Errors<'_>) {
     let total = stmts.len();
     for (idx, stmt) in stmts.iter().enumerate() {
         let is_last = idx + 1 == total;
+        let found = || Arg::Quote(syntax_anchor(errors.file, stmt.text_range()));
+        let changes = || Message::from(S031 { found: found() });
+        let ignored = || Message::from(S092 { found: found() });
         let misplaced = match stmt.kind() {
             // The parser's error says where the declaration goes.
             SyntaxKind::VALUE_DECL if is_told_where_it_goes(stmt) => None,
             // Code inside markup can't change variables: a state declaration (`mut`,
             // `derived`, `source`, `url mut`, `local mut`), an assignment or a loop.
-            SyntaxKind::VALUE_DECL if has_state_modifier(stmt) => Some(Code::S031),
-            SyntaxKind::ASSIGN_STMT => Some(Code::S031),
+            SyntaxKind::VALUE_DECL if has_state_modifier(stmt) => Some(changes()),
+            SyntaxKind::ASSIGN_STMT => Some(changes()),
             // One without its body broke off, as `@{for}` does, and has its error.
             SyntaxKind::FOR_STMT | SyntaxKind::WHILE_STMT => stmt
                 .children()
                 .any(|child| child.kind() == SyntaxKind::BLOCK)
-                .then_some(Code::S031),
+                .then(changes),
             // Constants, then the value.
-            SyntaxKind::VALUE_DECL => is_last.then_some(Code::S092),
+            SyntaxKind::VALUE_DECL => is_last.then(ignored),
             // It stands for whatever goes there, and a command has its own error for it.
             SyntaxKind::EXPR_STMT if is_placeholder(stmt) => None,
-            SyntaxKind::EXPR_STMT => (!is_last).then_some(Code::S092),
+            SyntaxKind::EXPR_STMT => (!is_last).then(ignored),
             // A `head` or a `style` here is its own placement error (`S033`, `S036`):
             // one mistake, one message.
             SyntaxKind::HEAD_BLOCK | SyntaxKind::STYLE_BLOCK => None,
-            _ => Some(Code::S092),
+            _ => Some(ignored()),
         };
         // A value that is only out of place because the next statement runs into it on its
         // line is part of the parser's error for that line ("starts another statement on
         // this line", or the next one's own): one mistake, one message.
         let same_mistake = stmt.kind() == SyntaxKind::EXPR_STMT && runs_into_next_on_its_line(stmt);
-        if let Some(code) = misplaced.filter(|_| !same_mistake) {
-            let range = stmt.text_range();
-            errors.push(code, range, [Arg::Quote(syntax_anchor(errors.file, range))]);
+        if let Some(message) = misplaced.filter(|_| !same_mistake) {
+            errors.push(message, stmt.text_range());
         }
     }
 }

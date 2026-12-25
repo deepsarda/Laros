@@ -70,13 +70,13 @@ pub(crate) fn compare_with_fence(
 /// The message the terminal prints for `diagnostic`, an error of `parse`, without its code and
 /// its path, on one line. The terminal's own printer writes it, so its shape is checked too.
 pub(crate) fn printed_message(diagnostic: &Diagnostic, parse: &Parse) -> String {
-    let row = diagnostic.code.row();
+    let row = diagnostic.code().row();
     let printed = render_terminal(&[PlacedDiagnostic {
-        code: diagnostic.code,
+        code: diagnostic.code(),
         severity: row.severity.settle(CommandKind::Check),
         lint: row.lint,
-        message: diagnostic.code.message_in(&diagnostic.args, parse),
-        fix: diagnostic.code.fix_in(&diagnostic.args, parse),
+        message: diagnostic.message.text(parse),
+        fix: diagnostic.message.help(parse),
         file: None,
         range: None,
         source_line: None,

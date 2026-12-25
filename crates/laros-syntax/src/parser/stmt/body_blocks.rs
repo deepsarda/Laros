@@ -2,7 +2,10 @@
 //! Components, pages and layouts → The body; Language specification → Styles).
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::{
+    NoteId,
+    messages::{S021, S097},
+};
 
 use crate::SyntaxKind;
 use crate::lexer::Mode;
@@ -72,7 +75,7 @@ fn parse_value_that_is_no_head_entry(p: &mut Parser<'_>) {
     p.skip_rest_of_field_item();
     if !said && let Some(range) = m.span(p) {
         let line = p.quote(range);
-        p.error_over(Code::S097, range, [line]);
+        p.error_over(S097 { found: line }, range);
     }
     m.complete(p, SyntaxKind::ERROR);
 }
@@ -117,11 +120,23 @@ pub(super) fn parse_style_block(p: &mut Parser<'_>) {
         }
         if closed && let Some(&rule) = rules.first() {
             let opener = p.quote(rule);
-            p.error_at(Code::S021, rule, [opener, note(NoteId::CloseBlock)]);
+            p.error_at(
+                S021 {
+                    open: opener,
+                    close: NoteId::CloseBlock,
+                },
+                rule,
+            );
         } else if !closed {
             let opener = p.quote(open);
             let closer = note(NoteId::CloseCss);
-            p.report_unclosed(open, Code::S021, [opener, closer]);
+            p.report_unclosed(
+                S021 {
+                    open: opener,
+                    close: closer,
+                },
+                open,
+            );
         }
         p.switch_mode(Mode::Code);
     });

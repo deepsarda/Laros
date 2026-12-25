@@ -63,7 +63,6 @@ use hole_quote::LeftOpenHoles;
 pub(crate) use last_call::Call;
 use late_hole::LateHoles;
 pub(crate) use marker::{CompletedMarker, Marker};
-pub(crate) use missing_value::missing_after;
 use misspelled::MisspelledWord;
 pub(super) use not_copied::NotCopied;
 pub(crate) use progress::Checkpoint;

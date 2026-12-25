@@ -2,7 +2,10 @@
 //! rules give and no more (Compiler → 10. The front end → The parser → Recovery), and the parse
 //! looks ahead over each bracket once, however many there are.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S019, S021, S072},
+};
 use laros_syntax::SyntaxKind;
 use laros_test_support::fuzz::growth::{Shape, assert_linear};
 
@@ -65,11 +68,12 @@ fn assert_one_run(checked: &Checked, input: &str) {
     assert_eq!(
         checked.diags,
         [diag(
-            Code::S072,
+            S072 {
+                found: "(",
+                fix: NoteId::MoveIntoWhatUsesIt
+            },
             0..1,
-            "(",
-            "a file's top level holds declarations and setup statements, so `(` can't stand here",
-            "Move it into the component or function that uses it.",
+            "("
         )]
     );
     let nodes: Vec<(SyntaxKind, String)> = checked
@@ -92,22 +96,17 @@ fn ten_thousand_open_parens_are_found_each_up_to_the_nesting_limit() {
             .map(|nth| before.len() + nth)
             .map(|at| {
                 diag(
-                    Code::S021,
+                    S021 {
+                        open: "(",
+                        close: NoteId::Quoted.with([")"]),
+                    },
                     at..at + 1,
                     "(",
-                    "this `(` is never closed",
-                    "Close it with `)`.",
                 )
             })
             .collect();
         let over = before.len() + 1_000;
-        expected.push(diag(
-            Code::S019,
-            over..over + 1,
-            "(",
-            "this code nests more than 1,000 levels deep, counting brackets, blocks and elements together",
-            "Move part of it into a function or a component of its own.",
-        ));
+        expected.push(diag(S019 {}, over..over + 1, "("));
         assert_eq!(checked.diags, expected[..1]);
         assert_eq!(checked.found, expected);
         assert_eq!(checked.count(SyntaxKind::PAREN_EXPR), 1_000);

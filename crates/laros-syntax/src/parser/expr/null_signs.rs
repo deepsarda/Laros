@@ -8,7 +8,7 @@
 //! name and nothing else.
 
 use laros_base::{TextRange, TextSize};
-use laros_diagnostics::{Arg, Code, NoteId, enough_to_show};
+use laros_diagnostics::{Arg, NoteId, enough_to_show, messages::S149};
 
 use crate::SyntaxKind;
 use crate::parser::expr::assign_ops::at_assign_op;
@@ -256,7 +256,13 @@ impl NullSign {
                 (text(format!("?.{open}")), advice)
             }
         };
-        p.error_at(Code::S149, at, [sign, advice]);
+        p.error_at(
+            S149 {
+                word: sign,
+                fix: advice,
+            },
+            at,
+        );
     }
 }
 

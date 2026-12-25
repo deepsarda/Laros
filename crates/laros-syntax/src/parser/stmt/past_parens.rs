@@ -4,7 +4,7 @@
 //! error says so. Python needs none either, and its body starts with a `:`.
 
 use laros_base::TextRange;
-use laros_diagnostics::Code;
+use laros_diagnostics::{Code, messages::S020};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
@@ -174,9 +174,13 @@ pub(in crate::parser) fn read_past_parens(
     }
     let (at_operator, before) = (p.checkpoint(), p.recorded_errors());
     let found = quoted(p.quote(operator));
-    let args = |header: &InLaros| [token("{"), found.clone(), header.write_instead(keyword)];
+    let message = |header: &InLaros| S020 {
+        expected: token("{"),
+        found: found.clone(),
+        fix: header.write_instead(keyword),
+    };
     let rest = p.start();
-    p.error_at(Code::S020, operator, args(&InLaros::unknown()));
+    p.error_at(message(&InLaros::unknown()), operator);
     let recorded = p.error_since(at_operator, Code::S020, operator);
     let mut is_whole = true;
     let ctx = if holds_condition(keyword) {
@@ -195,7 +199,7 @@ pub(in crate::parser) fn read_past_parens(
         .unwrap_or(own.into());
     if let Some(recorded) = recorded {
         let shown = p.header_to_show(keyword, own.clone(), is_right && !has_mistake_inside);
-        p.widen_error(recorded, operator, args(&shown.laros));
+        p.replace_error(recorded, message(&shown.laros), operator);
         if shown.is_rewritten {
             p.make_part_of_error([
                 range_usize(own.start, operator.start().into()),

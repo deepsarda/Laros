@@ -3,7 +3,7 @@
 //! under the names people bring along from React). Where the code tells that form, the error is at
 //! the word. Where it doesn't, it's at the name of the function, with what there is in Laros.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S156;
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -177,8 +177,7 @@ const PLACES: [(Entry, &str); 6] = [
 
 /// The error at the word that starts at `start`.
 pub(super) fn no_word(start: usize, word: &str, fix: &str) -> Diag {
-    let message = format!("Laros has no `{word}`");
-    diag(Code::S156, start..start + word.len(), word, &message, fix)
+    diag(S156 { word, fix }, start..start + word.len(), word)
 }
 
 /// Asserts that `written` after each word and in each place is the one error `expected` gives, from

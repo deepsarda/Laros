@@ -4,7 +4,10 @@
 //! specification → Statements → Statements of other languages). The error is over the loop's word and
 //! its header, which its message quotes, and the advice has the person's own names.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S156, S159},
+};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -32,11 +35,12 @@ pub(super) const LOOPS: [(Entry, &str); 6] = [
 /// its message writes it, and `line` is the loop in Laros.
 pub(crate) fn no_loop(start: usize, written: &str, shown: &str, line: &str) -> Diag {
     diag(
-        Code::S159,
+        S159 {
+            word: shown,
+            fix: NoteId::WriteInstead.with([format!("{line} {{ … }}")]),
+        },
         start..start + written.len(),
         written,
-        &format!("Laros has no `{shown}`"),
-        &format!("Write `{line} {{ … }}` instead."),
     )
 }
 
@@ -281,11 +285,13 @@ fn a_for_with_a_condition_alone_is_one_error_that_writes_a_while() {
         for (condition, first) in conditions {
             wrong.extend(differs(place, condition, "(T t of l)", |start| {
                 diag(
-                    Code::S020,
+                    S020 {
+                        expected: NoteId::Quoted.with(["("]),
+                        found: NoteId::Quoted.with([first]),
+                        fix: NoteId::WriteInstead.with([format!("while ({condition}) {{ … }}")]),
+                    },
                     start..start + condition.len(),
                     condition,
-                    &format!("expected `(`, found `{first}`"),
-                    &format!("Write `while ({condition}) {{ … }}` instead."),
                 )
             }));
         }
@@ -344,11 +350,13 @@ fn the_trees_of_loops_of_other_languages() {
             over("for _, todo := range todos", todos),
             over("for i in 0..=n", "for (number i of List.range(0, n + 1))"),
             diag(
-                Code::S020,
+                S020 {
+                    expected: NoteId::Quoted.with(["("]),
+                    found: NoteId::Quoted.with(["n"]),
+                    fix: NoteId::WriteInstead.with(["while (n < 3) { … }"]),
+                },
                 at(input, "n < 3", 0),
                 "n < 3",
-                "expected `(`, found `n`",
-                "Write `while (n < 3) { … }` instead.",
             ),
         ],
     );
@@ -382,11 +390,13 @@ fn a_loop_with_const_or_let_is_one_error_that_writes_the_items_type() {
                     &right,
                     |start| {
                         diag(
-                            Code::S156,
+                            S156 {
+                                word,
+                                fix: NoteId::WriteOneLike
+                                    .with([Arg::from(NoteId::AType), Arg::from(item)]),
+                            },
                             start + 1..start + 1 + word.len(),
                             word,
-                            &format!("Laros has no `{word}`"),
-                            &format!("Write a type, like {item}."),
                         )
                     },
                 ));

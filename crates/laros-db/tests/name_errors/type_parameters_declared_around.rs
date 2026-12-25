@@ -3,17 +3,9 @@
 //! and imports" (Language specification → Declarations → Scope, rule 3). What the standard
 //! library names isn't declared in the file, and two scopes side by side can use one name.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::F005};
 
-use crate::{Expected, assert_errors, assert_no_errors, error};
-
-fn declared(name: &str, first: &str) -> Expected {
-    error(
-        Code::F005,
-        &format!("`{name}` is already declared: it's {first}"),
-        "Give this one another name.",
-    )
-}
+use crate::{assert_errors, assert_no_errors, error};
 
 /// One error, at the second `T`: its uses mean one of the two, and either is a type.
 #[test]
@@ -34,10 +26,22 @@ fn a_nested_functions_type_parameter_cant_be_one_of_a_function_around_it() {
             ),
         )],
         &[
-            declared("T", "a type parameter of `outer`"),
-            declared("U", "a type parameter of `a`"),
-            declared("T", "a type parameter of `a`"),
-            declared("V", "a type parameter of `b`"),
+            error(F005 {
+                name: "T",
+                first: NoteId::TypeParameterOf.with(["outer"]),
+            }),
+            error(F005 {
+                name: "U",
+                first: NoteId::TypeParameterOf.with(["a"]),
+            }),
+            error(F005 {
+                name: "T",
+                first: NoteId::TypeParameterOf.with(["a"]),
+            }),
+            error(F005 {
+                name: "V",
+                first: NoteId::TypeParameterOf.with(["b"]),
+            }),
         ],
     );
     assert_errors(
@@ -50,25 +54,35 @@ fn a_nested_functions_type_parameter_cant_be_one_of_a_function_around_it() {
                 "}\n",
             ),
         )],
-        &[declared("T", "a type parameter of `Rows`")],
+        &[error(F005 {
+            name: "T",
+            first: NoteId::TypeParameterOf.with(["Rows"]),
+        })],
     );
 }
 
 #[test]
 fn a_type_parameter_cant_be_a_type_of_its_file() {
     for (declaration, what) in [
-        ("record Todo { string a }", "a record"),
-        ("union Todo = A | B", "a union"),
-        ("newtype Todo(string)", "a newtype"),
-        ("interface Todo { function string a() }", "an interface"),
-        ("component Todo() { <p>a</p> }", "a component"),
+        ("record Todo { string a }", Arg::from(NoteId::ARecord)),
+        ("union Todo = A | B", Arg::from(NoteId::AUnion)),
+        ("newtype Todo(string)", Arg::from(NoteId::ANewtype)),
+        (
+            "interface Todo { function string a() }",
+            Arg::from(NoteId::AnInterface),
+        ),
+        (
+            "component Todo() { <p>a</p> }",
+            Arg::from(NoteId::AComponent),
+        ),
     ] {
         println!("{declaration}");
         let first = |line: u32| {
-            declared(
-                "Todo",
-                &format!("{what} declared at ui/a.component.lr:{line}"),
-            )
+            error(F005 {
+                name: "Todo",
+                first: NoteId::DeclaredAt
+                    .with([what.clone(), Arg::from(format!("ui/a.component.lr:{line}"))]),
+            })
         };
         let generic = concat!(
             "function Todo first<«Todo»>(List<Todo> xs, Todo other) { return xs[0] ?? other }\n",
@@ -98,8 +112,16 @@ fn a_type_parameter_cant_be_the_name_of_its_own_declaration() {
             "record Box<«Box»> { string a }\nunion Tree<«Tree»> = Leaf | Node(Tree left)\n",
         )],
         &[
-            declared("Box", "a record declared at lib/a.lr:1"),
-            declared("Tree", "a union declared at lib/a.lr:2"),
+            error(F005 {
+                name: "Box",
+                first: NoteId::DeclaredAt
+                    .with([Arg::from(NoteId::ARecord), Arg::from("lib/a.lr:1")]),
+            }),
+            error(F005 {
+                name: "Tree",
+                first: NoteId::DeclaredAt
+                    .with([Arg::from(NoteId::AUnion), Arg::from("lib/a.lr:2")]),
+            }),
         ],
     );
 }
@@ -121,8 +143,14 @@ fn a_type_parameter_cant_be_an_imported_name() {
             ),
         ],
         &[
-            declared("Task", "imported from \"./b\" at lib/a.lr:1"),
-            declared("Chart", "imported from \"chart.js\" at lib/a.lr:2"),
+            error(F005 {
+                name: "Task",
+                first: NoteId::ImportedFrom.with(["./b", "lib/a.lr:1"]),
+            }),
+            error(F005 {
+                name: "Chart",
+                first: NoteId::ImportedFrom.with(["chart.js", "lib/a.lr:2"]),
+            }),
         ],
     );
 }
@@ -142,7 +170,10 @@ fn a_methods_type_parameter_cant_be_a_type_of_its_file() {
                 "}\n",
             ),
         )],
-        &[declared("Page", "a record declared at lib/a.lr:1")],
+        &[error(F005 {
+            name: "Page",
+            first: NoteId::DeclaredAt.with([Arg::from(NoteId::ARecord), Arg::from("lib/a.lr:1")]),
+        })],
     );
 }
 

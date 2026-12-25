@@ -11,7 +11,10 @@ mod places;
 
 use std::collections::BTreeSet;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{F034, S102, S104, S105, S150, S152, S153, S156, S172, S174},
+};
 use laros_syntax::{SyntaxKind, parse_file};
 
 use self::forms::{Form, OTHERS, Slip, TYPE_FIRST};
@@ -152,29 +155,21 @@ fn expected(place: &Place, form: &Form) -> (String, Expected) {
     } else {
         right.clone()
     };
-    let the_type_it_holds = format!(
-        "Laros has no type for any value, so write the type it holds before the name, like \
-         `{like}`."
-    );
-    let or_its_type = |fix: String| {
+    let or_its_type = |fix: Arg| {
         if form.holds_anything {
-            the_type_it_holds.clone()
+            NoteId::NoTypeForAnyValueBefore.with([&like])
         } else {
             fix
         }
     };
-    let no_type_named = |name: &str, fix: &str| {
+    let no_type_named = |name: &str, fix: Arg| {
         let name = name.split('<').next().unwrap_or(name);
-        let message = format!("no type named {name} is declared or imported");
-        error(Code::F034, &message, fix)
+        error(F034::InLaros { name, fix })
     };
     // Of a type with no text form, `or` is what a place that may have it says.
-    let unless_text = |value: &str, or: String| {
+    let unless_text = |value: &str, or: Arg| {
         if gets_a_text_form(place, form) {
-            format!(
-                "An environment variable holds text, so write one type that has a text form, like \
-                 `{value}`."
-            )
+            NoteId::WriteTypeWithTextForm.with([value])
         } else {
             or
         }
@@ -182,13 +177,11 @@ fn expected(place: &Place, form: &Form) -> (String, Expected) {
     // Neither the project's config nor its tokens hold a type, so there it's another file's.
     let declare_it = |like: &str, value: &str| {
         let or = if place.path == CONFIG {
-            format!(
-                "Declare it in another file, like `{like}`, import it, and write `{value}` here."
-            )
+            NoteId::DeclareItInAnotherFile
         } else {
-            format!("Declare it at the file's top level, like `{like}`, and write `{value}` here.")
+            NoteId::DeclareItLike
         };
-        unless_text(value, or)
+        unless_text(value, or.with([like, value]))
     };
     // Of a type that has to be declared, what's marked is what the advice replaces: the type where
     // only that is wrong.
@@ -203,15 +196,16 @@ fn expected(place: &Place, form: &Form) -> (String, Expected) {
     let (at, error) = match form.slip {
         Slip::Order => (
             whole.as_str(),
-            error(
-                Code::S104,
-                &format!("`{whole}` is in TypeScript's order: in Laros the type comes first"),
-                &unless_text(&right, or_its_type(format!("Write `{right}`."))),
-            ),
+            error(S104 {
+                found: &whole,
+                fix: unless_text(&right, or_its_type(NoteId::WriteType.with([&right]))),
+            }),
         ),
         Slip::Twice => {
-            let fix = format!("Write `{right}`.");
-            let error = error(Code::S174, "the type of `a` is written twice", &fix);
+            let error = error(S174 {
+                name: "a",
+                fix: NoteId::WriteType.with([&right]),
+            });
             let ty = form.right.trim_end_matches(" a");
             // Of two types that differ, either may be the right one.
             let same = whole == format!("{right}: {ty}");
@@ -224,62 +218,55 @@ fn expected(place: &Place, form: &Form) -> (String, Expected) {
         }
         Slip::Type(written, laros) => (
             written,
-            error(
-                Code::S152,
-                &format!("`{written}` is how TypeScript writes this type"),
-                &unless_text(
+            error(S152 {
+                found: written,
+                fix: unless_text(
                     right.trim_end_matches(" a"),
-                    or_its_type(format!("Write `{laros}`.")),
+                    or_its_type(NoteId::WriteType.with([laros])),
                 ),
-            ),
+            }),
         ),
         Slip::Joined(types, members) => {
             let (at, value) = declared(types);
-            let message =
-                format!("`{types}` isn't a type: `|` joins types only where a `union` is declared");
             let fix = declare_it(&format!("union Value = {members}"), value);
-            (at, error(Code::S153, &message, &fix))
+            (
+                at,
+                error(S153 {
+                    found: types,
+                    why: NoteId::PipesJoinTypesInUnions,
+                    fix,
+                }),
+            )
         }
         Slip::Record(ty, record) => {
             let (at, value) = declared(ty);
-            let message = format!("`{ty}` isn't a type: a record is declared, and has a name");
             let fix = declare_it(record, value);
-            (at, error(Code::S172, &message, &fix))
+            (at, error(S172 { found: ty, fix }))
         }
         Slip::Word(word) => {
             // With no value either, the type is an example.
             let written = if form.names_no_type() { &like } else { &right };
+            let with_a_type = [Arg::from(NoteId::AType), Arg::from(written)];
             (
                 word,
-                error(
-                    Code::S156,
-                    &format!("Laros has no `{word}`"),
-                    &unless_text(
-                        &right,
-                        or_its_type(format!("Write a type, like {written}.")),
-                    ),
-                ),
+                error(S156 {
+                    word,
+                    fix: unless_text(&right, or_its_type(NoteId::WriteOneLike.with(with_a_type))),
+                }),
             )
         }
         Slip::NoType(word) => (
             word,
-            error(
-                Code::S150,
-                &format!("`{word}` isn't a type, and a declaration starts with its type"),
-                &format!("Write it like `{right}`."),
-            ),
+            error(S150 {
+                found: word,
+                example: &right,
+            }),
         ),
         Slip::Named(name, laros) => {
-            let fix = unless_text("string", format!("Write `{laros}`."));
-            (name, no_type_named(name, &fix))
+            let fix = unless_text("string", NoteId::WriteType.with([laros]));
+            (name, no_type_named(name, fix))
         }
-        Slip::Nameless(name) => (
-            name,
-            no_type_named(
-                name,
-                "Laros has no type for any value, so write the type it holds.",
-            ),
-        ),
+        Slip::Nameless(name) => (name, no_type_named(name, NoteId::NoTypeForAnyValue.into())),
         // After a name, what's wrong is the whole of both, as for a union.
         Slip::Fields(ty) => {
             let (at, value) = if is_first {
@@ -287,37 +274,33 @@ fn expected(place: &Place, form: &Form) -> (String, Expected) {
             } else {
                 (whole.as_str(), right.as_str())
             };
-            let message =
-                format!("`{ty}` isn't a type: Laros doesn't make one type out of another");
-            let fix = unless_text(value, fields_it_has());
-            (at, error(Code::S153, &message, &fix))
+            let fix = unless_text(value, NoteId::DeclareRecordWithItsFields.into());
+            (
+                at,
+                error(S153 {
+                    found: ty,
+                    why: NoteId::NoTypeOutOfAnother,
+                    fix,
+                }),
+            )
         }
         Slip::Made(ty) => (
             ty,
-            no_type_named(ty, &unless_text("string", fields_it_has())),
+            no_type_named(
+                ty,
+                unless_text("string", NoteId::DeclareRecordWithItsFields.into()),
+            ),
         ),
         Slip::Marks(ty, marks) => (
             marks,
-            error(
-                Code::S105,
-                &format!("`{ty}{marks}` has a `?` too many: a type takes one"),
-                &format!("Write `{ty}?`."),
-            ),
+            error(S105 {
+                found: format!("{ty}{marks}"),
+                right: ty,
+            }),
         ),
-        Slip::Void => (
-            "void",
-            error(
-                Code::S102,
-                "`a` can't have the type `void`: there would be nothing to put in it",
-                "Write the type of the value it holds, or remove `a`.",
-            ),
-        ),
+        Slip::Void => ("void", error(S102 { name: "a" })),
     };
     (whole.replacen(at, &format!("«{at}»"), 1), error)
-}
-
-fn fields_it_has() -> String {
-    String::from("Declare a record with the fields it has.")
 }
 
 /// Fails with every cell in `wrong`, if there's one.

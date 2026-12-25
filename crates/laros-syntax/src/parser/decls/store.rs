@@ -5,9 +5,10 @@
 //! where the store uses it.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::{NoteId, messages::S118};
 
 use crate::SyntaxKind;
+use crate::parser::Parser;
 use crate::parser::decls::attributes::token_after_attributes;
 use crate::parser::decls::constants::parse_misnamed;
 use crate::parser::decls::dispatch;
@@ -17,7 +18,6 @@ use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::words_before::{refuse_words_before_function, words_before_declaration};
 use crate::parser::lines::first_line_of;
 use crate::parser::stmt::{self, StmtList, ValueSite};
-use crate::parser::{Parser, note};
 
 pub(super) fn parse_members(p: &mut Parser<'_>) {
     let mut lines = Lines::of(NoteId::AValueOrFunction);
@@ -125,7 +125,13 @@ fn parse_other_line(p: &mut Parser<'_>) {
 
 fn report(p: &mut Parser<'_>, range: TextRange, fix: NoteId) {
     let first_line = first_line_of(p.text(), range);
-    p.error_over(Code::S118, range, [p.quote(first_line), note(fix)]);
+    p.error_over(
+        S118 {
+            found: p.quote(first_line),
+            fix,
+        },
+        range,
+    );
 }
 
 /// Where the line at the cursor belongs instead.

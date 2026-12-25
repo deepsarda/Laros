@@ -4,7 +4,10 @@ use laros_db::{
     ItemId, LarosDb, body_kinds, body_resolution, body_source_map, docs, file_exports, file_items,
     file_kind, file_scope, project_modules, signature_body, signature_resolution,
 };
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{F002, F009, F028},
+};
 
 use crate::{
     CONFIG, DB_TODOS_SRC, Keys, PAGE_SRC, REPARSE, SCOPE, Shown, TODO_ITEM_SRC, executed_queries,
@@ -209,15 +212,17 @@ fn firewall_comment_body_signature_export_and_file_list_edits() {
     assert_eq!(
         shown(&db, &page_errors_after),
         [Shown {
-            code: Code::F028,
             at: (
                 String::from("routes/todos/page.lr"),
                 Some(nth_range(PAGE_SRC, "TodoItem", 0)),
             ),
             text: Some(String::from("TodoItem")),
-            message: String::from("routes/todos/todo-item.component.lr declares no TodoItem"),
-            fix: String::from("It shares TodoRow."),
             edit: None,
+            ..Shown::saying(F028::OtherNames {
+                name: "TodoItem",
+                file: "routes/todos/todo-item.component.lr",
+                names: NoteId::BareNames.with(["TodoRow"])
+            })
         }]
     );
 }
@@ -276,17 +281,16 @@ fn firewall_remove_file_backdates_unrelated_and_reports_missing_import_on_import
     assert_eq!(
         shown(&db, &errors_after),
         [Shown {
-            code: Code::F002,
             at: (
                 String::from("routes/todos/page.lr"),
                 Some(nth_range(PAGE_SRC, "\"./todo-item.component\"", 0)),
             ),
             text: Some(String::from("\"./todo-item.component\"")),
-            message: String::from(
-                "./todo-item.component names no file: there's no routes/todos/todo-item.component.lr"
-            ),
-            fix: String::from("Check the path."),
             edit: None,
+            ..Shown::saying(F002::Unknown {
+                found: "./todo-item.component",
+                file: "routes/todos/todo-item.component.lr"
+            })
         }]
     );
 }
@@ -392,15 +396,18 @@ fn firewall_signature_body_and_resolution_backdate_on_comment_and_body_edits() {
     assert_eq!(
         shown(&db, &sig_res_3.diagnostics),
         [Shown {
-            code: Code::F009,
             at: (
                 String::from("lib/range.lr"),
                 Some(nth_range(sig_edited, "to", 0)),
             ),
             text: Some(String::from("to")),
-            message: String::from("the default of `from` reads `to`, a parameter written after it"),
-            fix: String::from("Move `to` before `from`, or work the value out in the body."),
             edit: None,
+            ..Shown::saying(F009 {
+                name: "from",
+                later: "to",
+                what: NoteId::AParameter,
+                r#where: NoteId::TheBody
+            })
         }]
     );
 }

@@ -1,5 +1,5 @@
 use laros_base::TextSize;
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S015;
 use laros_syntax::{Mode, SyntaxKind, lex};
 use laros_test_support::{assert_contiguous_coverage, assert_lossless_round_trip};
 
@@ -278,11 +278,11 @@ fn content_mode_at_keywords_emails_escapes_comments_and_stray_lt() {
             // The fix ends with the person's own text, back to the `{` before it (Language
             // specification → Markup → Text, the printed error).
             ldiag(
-                Code::S015,
+                S015 {
+                    or: ": else if (z) a &lt; b"
+                },
                 at(input, "<", 1),
-                "<",
-                "a < in text always starts a tag or a comment, and this one starts neither",
-                "Write &lt; for the character: else if (z) a &lt; b.",
+                "<"
             )
             .safe("&lt;"),
         ]

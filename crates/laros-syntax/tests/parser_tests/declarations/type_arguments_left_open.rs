@@ -9,7 +9,7 @@
 use std::collections::BTreeSet;
 use std::panic::catch_unwind;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S021};
 use laros_syntax::foreign_type;
 
 use super::missing_before;
@@ -273,13 +273,14 @@ fn a_type_whose_arguments_are_closed_has_no_error_in_the_same_places() {
 }
 
 /// The error over the `nth` `bracket` of the input, and what closes it.
-fn never_closed(input: &str, bracket: &str, nth: usize, close: &str) -> Diag {
+fn never_closed(input: &str, bracket: &str, nth: usize, close: impl Into<Arg>) -> Diag {
     diag(
-        Code::S021,
+        S021 {
+            open: bracket,
+            close,
+        },
         at(input, bracket, nth),
         bracket,
-        &format!("this `{bracket}` is never closed"),
-        &format!("Close it with {close}."),
     )
 }
 
@@ -301,9 +302,9 @@ fn the_tree_of_a_record_with_no_name_whose_fields_type_is_left_open() {
         input,
         &[
             missing_before(input, "a name", "{", 0),
-            never_closed(input, "{", 0, "`}`"),
+            never_closed(input, "{", 0, NoteId::Quoted.with(["}"])),
             missing_before(input, "`,` or `>`", "l", 0),
-            never_closed(input, "(", 0, "`)`"),
+            never_closed(input, "(", 0, NoteId::Quoted.with([")"])),
         ],
     );
 }

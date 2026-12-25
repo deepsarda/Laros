@@ -6,7 +6,7 @@
 //! The other tests are the other way round: a function, a parameter or a variable of your own with such
 //! a name has no error, called or read as any other.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S159};
 
 use crate::{Expected, assert_errors, assert_no_errors, assert_undeclared, error};
 
@@ -18,20 +18,18 @@ const FUNCTIONS: &str = concat!(
 
 /// The one error of a word that's near to `keyword`.
 fn near(word: &str, keyword: &str) -> Expected {
-    error(
-        Code::S159,
-        &format!("Laros has no `{word}`"),
-        &format!("Did you mean `{keyword}`?"),
-    )
+    error(S159 {
+        word,
+        fix: NoteId::DidYouMeanTheKeyword.with([keyword]),
+    })
 }
 
 /// The one error of another language's `switch`, with the word as it's written.
 fn no_switch(word: &str) -> Expected {
-    error(
-        Code::S159,
-        &format!("Laros has no `{word}`"),
-        "Write `match (s) { … }` instead.",
-    )
+    error(S159 {
+        word,
+        fix: NoteId::WriteInstead.with(["match (s) { … }"]),
+    })
 }
 
 #[test]

@@ -4,7 +4,7 @@
 //! by white space, `/>`, `>` or the end of the file. One that's never closed is
 //! `quoted_values_left_open`'s.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S021};
 
 use super::SKIPPED_TAGS;
 use super::braces_in_text::{bare, unmark};
@@ -265,11 +265,12 @@ fn a_value_over_lines_closed_at_the_end_of_the_file_leaves_only_its_tag_open() {
         Entry::Content,
         input,
         &[diag(
-            Code::S021,
+            S021 {
+                open: "<p",
+                close: NoteId::CloseStartTag,
+            },
             at(input, "<", 0),
             "<",
-            "this `<p` is never closed",
-            "Close it with `>` or `/>`.",
         )],
     );
 }

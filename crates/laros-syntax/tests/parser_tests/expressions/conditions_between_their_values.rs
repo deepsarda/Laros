@@ -3,7 +3,7 @@
 //! → Operators and punctuation). It's one error at the `if`, which writes the whole of it in Laros,
 //! and what stands around it stays.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S159};
 use laros_syntax::SyntaxKind;
 
 use crate::advice::{Slip, misleads};
@@ -64,11 +64,12 @@ const VALUES: [(&str, &str, &str, &str); 12] = [
 /// leaves the rest of the error open.
 fn no_such_if(start: usize, right: &str) -> Diag {
     diag(
-        Code::S159,
+        S159 {
+            word: "a if b else c",
+            fix: NoteId::WriteInstead.with([right]),
+        },
         start..start + "if".len(),
         "if",
-        "Laros has no `a if b else c`",
-        &format!("Write `{right}` instead."),
     )
 }
 

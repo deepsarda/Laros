@@ -3,8 +3,11 @@
 //! 10. The front end → Queries, and what an edit rebuilds), and only its place is another one.
 
 use laros_db::{LarosDb, front_end_diagnostics};
-use laros_diagnostics::words::{Place, row};
 use laros_diagnostics::{Anchor, Code, Diagnostic};
+use laros_diagnostics::{
+    NoSource,
+    words::{Place, row},
+};
 
 use crate::{
     Keys, REPARSE, Shown, executed_queries, forget_executed_queries, fp, nth_range, queries, shown,
@@ -44,8 +47,8 @@ fn errors_in(text: &str) -> Vec<Shown> {
             code,
             at: (String::from(PATH), Some(within(word))),
             text: Some(String::from(word)),
-            message: said.code.message(&said.args),
-            fix: said.code.fix(&said.args),
+            message: said.message.text(&NoSource),
+            fix: said.message.help(&NoSource),
             edit: (!changes.is_empty()).then_some((changes, true)),
         }
     };

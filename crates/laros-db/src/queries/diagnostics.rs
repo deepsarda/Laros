@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use laros_base::{BadUtf8, TextRange};
 use laros_diagnostics::{
-    Anchor, Arg, BodyPart, BodyRef, Code, CommandKind, Diagnostic, Locate, PlacedDiagnostic,
+    Anchor, BodyPart, BodyRef, CommandKind, Diagnostic, Locate, PlacedDiagnostic, messages::S001,
     one_per_line, place_all,
 };
 use laros_hir::{
@@ -147,12 +147,11 @@ fn heads_of_replaced_lambdas(db: &dyn Db, file: SourceFile) -> Vec<TextRange> {
 /// hex (`0xE9`), and that byte's line.
 fn bad_utf8_diagnostic(file: &laros_base::FilePath, bad: BadUtf8) -> Diagnostic {
     Diagnostic::new(
-        Code::S001,
+        S001 {
+            byte: format!("0x{:02X}", bad.byte),
+            line: bad.line,
+        },
         Anchor::File(file.clone()),
-        [
-            Arg::Text(format!("0x{:02X}", bad.byte).into()),
-            Arg::Count(bad.line),
-        ],
     )
 }
 

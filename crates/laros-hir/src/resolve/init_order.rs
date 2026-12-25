@@ -25,7 +25,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::Name;
-use laros_diagnostics::{Arg, Code, Diagnostic, NoteId};
+use laros_diagnostics::{
+    Arg, Diagnostic, NoteId,
+    messages::{F010, F013},
+};
 
 use crate::body::{Body, Expr, ExprId, LocalId, Stmt};
 
@@ -384,12 +387,21 @@ impl ResolveCtx<'_> {
         let at = self.anchor(ResolveAnchor::Expr(steps[path[0]].via.at));
         if read.local == declared {
             // The value the initializer sets, read before it exists.
-            Diagnostic::new(Code::F013, at, [name_of(declared), calls])
+            Diagnostic::new(
+                F013 {
+                    name: name_of(declared),
+                    function: calls,
+                },
+                at,
+            )
         } else {
             Diagnostic::new(
-                Code::F010,
+                F010 {
+                    name: name_of(declared),
+                    function: calls,
+                    later: name_of(read.local),
+                },
                 at,
-                [name_of(declared), calls, name_of(read.local)],
             )
         }
     }

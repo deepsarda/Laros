@@ -3,7 +3,10 @@
 //! lambda reads as it does with a `=>` there. Where no parameters stand before it, a `-` and a `>` stay
 //! the two operators.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S103, S145},
+};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -11,22 +14,26 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 /// The error of the `->` at byte `start`, behind `params` and before what the fix writes as `body`.
 fn no_thin_arrow(start: usize, params: &str, body: &str) -> Diag {
     diag(
-        Code::S145,
+        S145 {
+            found: "->",
+            parameters: params,
+            body,
+        },
         start..start + 2,
         "->",
-        "a lambda's parameters are followed by `=>`, and here `->` follows them",
-        &format!("Write {params} => {body}."),
     )
 }
 
 /// `n` of `n -> …`, which lacks its type and its parentheses too: one error, which shows the `=>`.
 fn no_type(start: usize, name: &str) -> Diag {
     diag(
-        Code::S103,
+        S103 {
+            name,
+            what: NoteId::Type,
+            fix: NoteId::WriteItBeforeTheName.with([format!("(string {name}) => …")]),
+        },
         start..start + name.len(),
         name,
-        &format!("`{name}` has no type"),
-        &format!("Write it before the name, like `(string {name}) => …`."),
     )
 }
 
@@ -128,11 +135,13 @@ fn parameters_with_a_mistake_are_left_out_of_the_fix() {
     );
     let no_type = |name: &str, nth: usize| {
         diag(
-            Code::S103,
+            S103 {
+                name,
+                what: NoteId::Type,
+                fix: NoteId::WriteItBeforeTheName.with([format!("string {name}")]),
+            },
             at(input, name, nth),
             name,
-            &format!("`{name}` has no type"),
-            &format!("Write it before the name, like `string {name}`."),
         )
     };
     let arrow = |nth: usize| at(input, "->", nth).start;

@@ -3,7 +3,7 @@
 //! Declarations → Scope), and one that has a name already is the record of that name, with a field
 //! for each of its types.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S156};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -38,11 +38,12 @@ const TUPLES: [(&str, &str); 11] = [
 /// The one error, at the `type` that starts at `start`.
 fn no_type(start: usize, record: &str) -> Diag {
     diag(
-        Code::S156,
+        S156 {
+            word: "type",
+            fix: NoteId::WriteOneLike.with([Arg::from(NoteId::ARecord), Arg::from(record)]),
+        },
         start..start + "type".len(),
         "type",
-        "Laros has no `type`",
-        &format!("Write a record, like {record}."),
     )
 }
 

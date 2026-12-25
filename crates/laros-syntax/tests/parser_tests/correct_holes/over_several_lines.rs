@@ -5,7 +5,7 @@
 //! (Language specification → Lexical structure → Literals → Strings, rule 5). Otherwise the last of the
 //! three quotes ends the text around the hole, which was left open.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S046;
 
 use super::left_open::{never_closed, wrong_with};
 use super::{PLAIN, in_quoted_values, in_strings, inside};
@@ -14,13 +14,7 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The error at the `opener` that starts at `start`.
 fn over_lines(start: usize, opener: &str) -> Diag {
-    diag(
-        Code::S046,
-        start..start + opener.len(),
-        opener,
-        &format!("this `{opener}` isn't closed on its line"),
-        "Put the expression on one line, or compute it into a constant first.",
-    )
+    diag(S046 { sign: opener }, start..start + opener.len(), opener)
 }
 
 /// A hole's code, with `§` for the string.

@@ -6,7 +6,11 @@
 //! rest is skipped with it, and its name is declared.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId, nearest_name};
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S101},
+    nearest_name,
+};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
@@ -16,7 +20,7 @@ use crate::parser::foreign::{
     told_by_body, type_in_code_at, written_in,
 };
 use crate::parser::stmt::{self, borrowed, misplaced, misspelled, parens};
-use crate::parser::{Parser, decls, note, quoted};
+use crate::parser::{Parser, decls, quoted};
 
 /// How many words before the type are read as the function's, like `public static`.
 const MOST_WORDS: usize = 4;
@@ -308,7 +312,14 @@ pub(crate) fn parse_method(p: &mut Parser<'_>, expected: NoteId, body: &str) -> 
         let right = decls::header_after_name(p, name) + body;
         let found = quoted(p.quote(name));
         let fix = written_in(NoteId::WriteType, right);
-        p.error_at(Code::S020, name, [note(expected), found, fix]);
+        p.error_at(
+            S020 {
+                expected,
+                found,
+                fix,
+            },
+            name,
+        );
     }
     decls::parse_name_def(p);
     skip_rest(p, name);
@@ -333,9 +344,10 @@ fn refuse_type_params(p: &mut Parser<'_>, name: TextRange, open: Option<usize>) 
     let start = end - written.trim_start().len();
     let end = start + written.trim().len();
     p.error_at(
-        Code::S101,
+        S101 {
+            what: NoteId::TypeParameters,
+        },
         range_usize(start, end),
-        [note(NoteId::TypeParameters)],
     );
     true
 }

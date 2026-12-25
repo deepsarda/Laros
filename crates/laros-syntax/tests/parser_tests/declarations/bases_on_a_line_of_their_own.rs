@@ -3,7 +3,7 @@
 //! declaration reads as it does on one line: "one error at its first word", which has nothing to say
 //! of the line below (Language specification → Declarations → The order of parts).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S020};
 
 use crate::reads_as::without_trivia;
 use crate::{Diag, Entry, at, check, diag};
@@ -99,11 +99,16 @@ fn a_base_on_the_line_below_an_interface_of_functions_is_the_error() {
             assert_eq!(
                 checked.diags,
                 [diag(
-                    Code::S020,
+                    S020 {
+                        expected: NoteId::Quoted.with(["{"]),
+                        found: NoteId::Quoted.with(["extends Base"]),
+                        fix: NoteId::WithTheFunctionsOf.with([
+                            Arg::from("interface Named { … }"),
+                            NoteId::Quoted.with(["Base"])
+                        ])
+                    },
                     start..start + base.len(),
-                    base,
-                    "expected `{`, found `extends Base`",
-                    "Write `interface Named { … }`, with the functions of `Base` in it.",
+                    base
                 )],
                 "{input:?}"
             );

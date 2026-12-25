@@ -4,7 +4,10 @@
 use std::collections::BTreeMap;
 
 use laros_base::{FilePath, ImportKey, Name};
-use laros_diagnostics::{Anchor, Arg, Code, Diagnostic, Edit, ImportPart, ItemPart};
+use laros_diagnostics::{
+    Anchor, Arg, Diagnostic, Edit, ImportPart, ItemPart, Message,
+    messages::{F002, F003, F005, F021, F022, F033, F051, F053, F054},
+};
 
 use crate::declared::{imported_from, item_declared, right_name};
 use crate::item_tree::{ImportKind, ImportSpec, Item, ItemTree};
@@ -107,9 +110,11 @@ impl<'a> ScopeResolver<'a> {
             });
             if !one_is_misnamed {
                 self.diagnostics.push(Diagnostic::new(
-                    Code::F005,
+                    F005 {
+                        name: name.clone(),
+                        first: first.clone(),
+                    },
                     at,
-                    [Arg::Name(name.clone()), first.clone()],
                 ));
             }
             self.lost.refused.insert(name.clone());
@@ -129,22 +134,21 @@ impl<'a> ScopeResolver<'a> {
         self.diagnostics.push(diagnostic);
     }
 
-    /// Reports `code` at the path of the file's `index`th import.
-    pub(super) fn report_at_path(&mut self, index: usize, code: Code, args: Vec<Arg>) {
+    /// Reports `message` at the path of the file's `index`th import.
+    pub(super) fn report_at_path(&mut self, index: usize, message: impl Into<Message>) {
         let at = self.import_anchor(index, ImportPart::Path);
-        self.report(Diagnostic::new(code, at, args));
+        self.report(Diagnostic::new(message, at));
     }
 
-    /// Reports `code` at the `spec`th name of the file's `index`th import.
+    /// Reports `message` at the `spec`th name of the file's `index`th import.
     pub(super) fn report_at_specifier(
         &mut self,
         index: usize,
         spec: usize,
-        code: Code,
-        args: Vec<Arg>,
+        message: impl Into<Message>,
     ) {
         let at = self.specifier_anchor(index, spec);
-        self.report(Diagnostic::new(code, at, args));
+        self.report(Diagnostic::new(message, at));
     }
 
     /// The scope, and the errors reported while it was built.
@@ -181,13 +185,12 @@ impl<'a> ScopeResolver<'a> {
                 );
                 let at = self.import_anchor(index, ImportPart::Path);
                 let diagnostic = Diagnostic::new(
-                    Code::F003,
+                    F003 {
+                        found: raw_path,
+                        file: Arg::At(Anchor::File(real_path.clone())),
+                        right: suggested.as_str(),
+                    },
                     at.clone(),
-                    [
-                        Arg::Text(raw_path.into()),
-                        Arg::At(Anchor::File(real_path.clone())),
-                        Arg::Text(suggested.as_str().into()),
-                    ],
                 )
                 .with_edit(Edit::safe_replace(at, format!("\"{suggested}\"")));
                 self.report(diagnostic);
@@ -196,18 +199,15 @@ impl<'a> ScopeResolver<'a> {
             LocalLookup::Several => {}
             LocalLookup::Missing(..) if self.report_script(index, raw_path) => {}
             LocalLookup::Missing(expected, all_files) => {
-                let mut args = vec![
-                    Arg::Text(raw_path.into()),
-                    Arg::Text(expected.as_str().into()),
-                ];
                 let near = nearest_sibling(&expected, target_kind, self.file, &all_files);
-                if let Some(near) = near {
-                    args.push(Arg::Text(near.into()));
+                let (found, file) = (raw_path, expected.as_str());
+                match near {
+                    Some(near) => self.report_at_path(index, F002::Near { found, file, near }),
+                    None => self.report_at_path(index, F002::Unknown { found, file }),
                 }
-                self.report_at_path(index, Code::F002, args);
             }
             LocalLookup::OutsideProject => {
-                self.report_at_path(index, Code::F022, vec![Arg::Text(raw_path.into())]);
+                self.report_at_path(index, F022 { path: raw_path });
             }
         }
         // Still bind the names as `ImportError`, so their uses don't cascade.
@@ -223,15 +223,23 @@ impl<'a> ScopeResolver<'a> {
             return false;
         };
         let at = self.import_anchor(index, ImportPart::Path);
-        let text = |text: &str| Arg::Text(text.into());
-        let mut args = vec![text(raw_path), text(&format!(".{ext}"))];
+        let (path, ending) = (raw_path, format!(".{ext}"));
         let error = match file_named_like_script(self.file, raw_path, ext, self.project) {
-            Some((file, path)) => {
-                args.extend([Arg::At(Anchor::File(file)), text(&path)]);
-                Diagnostic::new(Code::F053, at.clone(), args)
-                    .with_edit(Edit::safe_replace(at, format!("\"{path}\"")))
+            Some((file, right)) => {
+                let edit = Edit::safe_replace(at.clone(), format!("\"{right}\""));
+                let file = Arg::At(Anchor::File(file));
+                Diagnostic::new(
+                    F053 {
+                        path,
+                        ending,
+                        file,
+                        right,
+                    },
+                    at,
+                )
+                .with_edit(edit)
             }
-            None => Diagnostic::new(Code::F054, at, args),
+            None => Diagnostic::new(F054 { path, ending }, at),
         };
         self.report(error);
         true
@@ -282,11 +290,8 @@ impl<'a> ScopeResolver<'a> {
             return;
         };
         if !is_in_bindings(&target_path) {
-            self.report_at_path(
-                index,
-                Code::F021,
-                vec![Arg::At(Anchor::File(target_path.clone()))],
-            );
+            let file = Arg::At(Anchor::File(target_path.clone()));
+            self.report_at_path(index, F021 { file });
             self.bind_import_error(kind, index);
             return;
         }
@@ -347,7 +352,7 @@ impl<'a> ScopeResolver<'a> {
                 );
             }
             ImportKind::Named(_) | ImportKind::Namespace(_) | ImportKind::SideEffect => {
-                self.report_at_path(index, Code::F033, vec![Arg::Text(raw_path.into())]);
+                self.report_at_path(index, F033 { path: raw_path });
                 self.bind_import_error(kind, index);
             }
         }
@@ -383,7 +388,7 @@ impl<'a> ScopeResolver<'a> {
             if spec.renames_an_empty_name() && !spec.misses_comma {
                 let part = ImportPart::Imported(place_in_list(spec_idx));
                 let at = self.import_anchor(index, part);
-                self.report(Diagnostic::new(Code::F051, at, []));
+                self.report(Diagnostic::new(F051 {}, at));
             }
         }
     }

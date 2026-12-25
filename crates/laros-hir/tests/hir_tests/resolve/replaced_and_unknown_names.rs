@@ -6,13 +6,16 @@
 //! bind the same names.
 
 use laros_base::{ArenaMap, Name};
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, Code, NoteId,
+    messages::{F007, F011},
+};
 use laros_hir::{
     Body, BodyResolution, ElementId, Expr, FileKind, Pat, PatId, Path, Resolution, ResolveAnchor,
 };
 
 use crate::resolve::{local, resolve_first_item};
-use crate::{body_anchor, related_local, render_diag_fix, render_diag_message};
+use crate::{body_anchor, related_local, render_diag_fix, render_diag_message, said_at};
 
 type Full = (Code, ResolveAnchor, String, String);
 
@@ -22,10 +25,10 @@ fn full(res: &BodyResolution) -> Vec<Full> {
         .iter()
         .map(|d| {
             (
-                d.code,
+                d.code(),
                 body_anchor(d),
-                render_diag_message(d.code, &d.args),
-                render_diag_fix(d.code, &d.args),
+                render_diag_message(&d.message),
+                render_diag_fix(&d.message),
             )
         })
         .collect()
@@ -120,14 +123,8 @@ fn a_component_element_named_like_a_javascript_name_is_a_component_that_nobody_d
         element(&body, "Math"),
         element(&body, "Nope"),
     ];
-    let undeclared = |at, name: &str| -> Full {
-        (
-            Code::F007,
-            ResolveAnchor::Element(at),
-            format!("`{name}` isn't declared"),
-            String::from("Check the spelling, or declare or import it."),
-        )
-    };
+    let undeclared =
+        |at, name: &str| -> Full { said_at(ResolveAnchor::Element(at), F007::Unknown { name }) };
     assert_eq!(
         full(&res),
         [
@@ -176,25 +173,34 @@ fn or_pattern_alternatives_binding_other_names_are_each_one_error() {
         ),
         false,
     );
-    let binds = |at: PatId, this: &str, first: &str| -> Full {
-        (
-            Code::F011,
+    let binds = |at: PatId, this: Arg, first: Arg| -> Full {
+        said_at(
             ResolveAnchor::Pat(at),
-            format!(
-                "this alternative binds {this}, but the first one binds {first}: the alternatives of an or-pattern must bind the same names, so its arm can use them whichever one matched"
-            ),
-            String::from(
-                "Bind the same names in every alternative, or give this alternative an arm of its own.",
-            ),
+            F011 {
+                these: this,
+                those: first,
+            },
         )
     };
     // The same names in another order are the same names: `Two(q, p)` is fine.
     assert_eq!(
         full(&res),
         [
-            binds(case_pat(&body, "Square", 0), "`s`", "`r`"),
-            binds(case_pat(&body, "Single", 0), "`a`", "`a` and `b`"),
-            binds(case_pat(&body, "None", 0), "nothing", "`m`"),
+            binds(
+                case_pat(&body, "Square", 0),
+                NoteId::Names.with(["s"]),
+                NoteId::Names.with(["r"])
+            ),
+            binds(
+                case_pat(&body, "Single", 0),
+                NoteId::Names.with(["a"]),
+                NoteId::Names.with(["a", "b"])
+            ),
+            binds(
+                case_pat(&body, "None", 0),
+                Arg::from(NoteId::Names),
+                NoteId::Names.with(["m"])
+            ),
         ]
     );
 }

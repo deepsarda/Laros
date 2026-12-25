@@ -8,7 +8,7 @@
 
 use std::ops::Range;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::{S191, S192};
 use laros_syntax::{SyntaxElement, SyntaxKind, SyntaxNode};
 
 use crate::around::assert_none;
@@ -189,13 +189,7 @@ impl Row {
 pub(crate) fn bare(input: &str, at: Range<usize>) -> Diag {
     let text = &input[at.clone()];
     if text.starts_with(char::is_alphabetic) {
-        return diag(
-            Code::S192,
-            at,
-            text,
-            &format!("`{text}` in page text needs an @"),
-            &format!("Write @{text} (…) {{ … }}."),
-        );
+        return diag(S192 { word: text }, at, text);
     }
     if text == "${" {
         let sentence = if input[..at.start].ends_with('\\') {
@@ -206,24 +200,12 @@ pub(crate) fn bare(input: &str, at: Range<usize>) -> Diag {
         return sentence.at(at.start);
     }
     let brace = if text == "}" { "\\}" } else { "\\{" };
-    diag(
-        Code::S191,
-        at,
-        text,
-        "braces in page text show up on the page as written",
-        &format!("Write @{{name}} for a value, or {brace} for a real brace."),
-    )
+    diag(S191::InPageText { brace }, at, text)
 }
 
 /// The error of the `{` at `at`, which stands behind a `\@` and the word `keyword`.
 fn bare_behind(keyword: &str, at: Range<usize>) -> Diag {
-    diag(
-        Code::S191,
-        at,
-        "{",
-        &format!("Behind `\\@{keyword}`, the braces need a `\\` too"),
-        "Put one in front of each: `\\{` and `\\}`.",
-    )
+    diag(S191::BehindAnEscapedWord { word: keyword }, at, "{")
 }
 
 /// `marked` without its marks, and what each of them holds, in order.

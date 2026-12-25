@@ -3,7 +3,7 @@
 //! other, and takes nothing from the line below: only the next line's own first token could go on
 //! from it (Language specification → Lexical structure → Statements and line breaks, rule 2).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S154;
 
 use crate::{Entry, assert_parse, at, diag};
 
@@ -32,13 +32,7 @@ fn an_index_below_its_name_is_a_list_that_nothing_is_assigned_to() {
         "index_below_its_name",
         Entry::Body,
         input,
-        &[diag(
-            Code::S154,
-            at(input, "[0]", 0),
-            "[0]",
-            "`[0]` can't be assigned to",
-            "Assign to a variable, or to a field or an item of one, like `todos[0].done = true`.",
-        )],
+        &[diag(S154 { found: "[0]" }, at(input, "[0]", 0), "[0]")],
     );
 }
 

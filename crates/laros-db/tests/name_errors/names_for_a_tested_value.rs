@@ -3,18 +3,17 @@
 //! there on, so its uses add none: "One mistake gives one message" (Compiler → 12. Diagnostics → What
 //! stops a flood of follow-on errors). A name that nothing declares is reported beside it as ever.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S149, S170},
+};
 
 use crate::{Expected, assert_errors, error, unknown};
 
 const SHAPES: &str = "record Circle { number r }\nrecord Square { number r }\nunion Shape = type Circle | type Square\n";
 
 fn no_pattern() -> Expected {
-    error(
-        Code::S170,
-        "a pattern can't follow `is`",
-        "To look inside a case, use `match`. To compare with a whole value, use `==`.",
-    )
+    error(S170 {})
 }
 
 /// Asserts the errors of a file with `rest` below the shapes.
@@ -76,21 +75,19 @@ fn the_names_in_a_cases_fields_are_known_too() {
 
 #[test]
 fn a_name_after_an_instanceof_or_an_is_not_is_known_too() {
-    let instanceof = error(
-        Code::S149,
-        "Laros has no `instanceof`",
-        "Write `is` instead.",
-    )
+    let instanceof = error(S149 {
+        word: "instanceof",
+        fix: NoteId::WriteInstead.with(["is"]),
+    })
     .rewritten_as("is");
     assert_beside_the_shapes(
         &function_with("if (s «instanceof»\n    Circle «found») { return found.r }\n  return 1"),
         &[instanceof, no_pattern()],
     );
-    let is_not = error(
-        Code::S149,
-        "Laros has no `is not Circle found`",
-        "Write `!(s is Circle)`.",
-    );
+    let is_not = error(S149 {
+        word: "is not Circle found",
+        fix: NoteId::NegateTheTest.with(["s", "Circle"]),
+    });
     assert_beside_the_shapes(
         &function_with("if (s «is not Circle found») { return 1 }\n  return found.r"),
         &[is_not],

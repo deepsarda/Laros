@@ -3,7 +3,10 @@
 //! → What stops a flood of follow-on errors), so its uses add no errors (Language specification →
 //! Declarations → Scope, the table of types and names written as in another language).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S149, S174, S175, S178},
+};
 
 use crate::{Expected, assert_errors, assert_undeclared, error, unknown};
 
@@ -21,13 +24,17 @@ fn slips() -> [Slip; 6] {
         expected,
     };
     let newtype = || {
-        error(
-            Code::S178,
-            "a newtype's base type goes in parentheses",
-            "Write `newtype Email(string)`.",
-        )
+        error(S178 {
+            what: NoteId::ABaseGoesInParentheses,
+            fix: NoteId::WriteType.with(["newtype Email(string)"]),
+        })
     };
-    let no_walrus = || error(Code::S149, "Laros has no `:=`", "Write `number limit = 3`.");
+    let no_walrus = || {
+        error(S149 {
+            word: ":=",
+            fix: NoteId::WriteType.with(["number limit = 3"]),
+        })
+    };
     [
         slip(
             "Email",
@@ -38,11 +45,10 @@ fn slips() -> [Slip; 6] {
         slip(
             "limit",
             "«number limit: number» = 3\n",
-            error(
-                Code::S174,
-                "the type of `limit` is written twice",
-                "Write `number limit = 3`.",
-            )
+            error(S174 {
+                name: "limit",
+                fix: NoteId::WriteType.with(["number limit = 3"]),
+            })
             .rewritten_as("number limit"),
         ),
         slip(
@@ -54,11 +60,11 @@ fn slips() -> [Slip; 6] {
         slip(
             "Shape",
             "union Shape\n  «Circle»\n  Square\n",
-            error(
-                Code::S020,
-                "expected `=`, found `Circle`",
-                "Write `union Shape = Circle | Square`.",
-            ),
+            error(S020 {
+                expected: NoteId::Quoted.with(["="]),
+                found: NoteId::Quoted.with(["Circle"]),
+                fix: NoteId::WriteType.with(["union Shape = Circle | Square"]),
+            }),
         ),
     ]
 }
@@ -115,11 +121,9 @@ fn an_interface_of_fields_is_declared_for_the_types_that_name_it() {
             ),
         )],
         &[
-            error(
-                Code::S175,
-                "An `interface` only holds functions in Laros, and this one has fields",
-                "Make it a `record`, for example: `record User { string name }`.",
-            ),
+            error(S175 {
+                fix: NoteId::MakeItARecord,
+            }),
             unknown("wrong1", None),
         ],
     );

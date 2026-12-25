@@ -1,7 +1,7 @@
 //! An `if` used as a value has an `else` (`S094`; Language specification → Expressions → Grammar).
 
 use laros_base::{FilePath, TextRange};
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, NoteId, messages::S094};
 
 use crate::ast::{self, AstNode, MissingElses};
 use crate::lexer::syntax_anchor;
@@ -19,7 +19,7 @@ pub(super) fn validate_if_value(
     errors: &mut Errors<'_>,
 ) {
     if let Some((word, fix)) = missing_else(if_expr, missing, errors.file) {
-        errors.push(Code::S094, word, [fix]);
+        errors.push(S094 { fix }, word);
     }
 }
 

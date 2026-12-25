@@ -57,7 +57,7 @@ mod unopened_arms;
 mod unread_code;
 mod without_repeats;
 
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Message, NoteId};
 
 use crate::SyntaxKind;
 use crate::lexer::refused::{StepLine, StepUse};
@@ -247,19 +247,14 @@ pub(crate) fn expect_stmt_value_after(p: &mut Parser<'_>, after: &str) -> Option
 }
 
 /// Parses a value the grammar requires where no single token comes before it (like an
-/// `if`'s condition): when there's none, reports one error, `code` with `args` ("a value is
-/// missing: …"), at the first token that can't start one.
+/// `if`'s condition): when there's none, reports one error, `message` ("a value is missing: …"), at
+/// the first token that can't start one. `word` is the one whose header the value stands in, if any.
 pub(crate) fn expect_expr_in(
     p: &mut Parser<'_>,
-    code: Code,
-    args: impl Into<Box<[Arg]>>,
+    word: &str,
+    message: impl Into<Message>,
 ) -> Option<CompletedMarker> {
-    let args = args.into();
-    let word = match args.first() {
-        Some(Arg::Text(word)) => word.to_string(),
-        _ => String::new(),
-    };
-    let value = in_value_of(p, &word, |p| expect_in(p, code, args, parse_expr));
+    let value = in_value_of(p, word, |p| expect_in(p, message, parse_expr));
     if word == "while" {
         as_all_of(p, value.and_then(|value| value.span(p)), StepUse::Test);
     }
@@ -295,21 +290,20 @@ fn is_markups_header(p: &Parser<'_>) -> bool {
 /// [`expect_expr_in`] for the value that `read` reads.
 fn expect_in(
     p: &mut Parser<'_>,
-    code: Code,
-    args: impl Into<Box<[Arg]>>,
+    message: impl Into<Message>,
     read: ReadValue,
 ) -> Option<CompletedMarker> {
     let (parsed, reported) = parse_past_closing_tags(p, read);
     if parsed.is_none() && !reported {
-        missing_value_in(p, code, args);
+        missing_value_in(p, message);
     }
     parsed
 }
 
-/// Reports `code` with `args` ("a value is missing: …") where one is missing at the current token.
-fn missing_value_in(p: &mut Parser<'_>, code: Code, args: impl Into<Box<[Arg]>>) {
+/// Reports `message` ("a value is missing: …") where one is missing at the current token.
+fn missing_value_in(p: &mut Parser<'_>, message: impl Into<Message>) {
     if !p.report_stray_close() {
-        p.error_missing_here(code, args);
+        p.error_missing_here(message);
     }
 }
 

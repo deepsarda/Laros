@@ -3,7 +3,10 @@
 //! One that extends another has what's in that one written in it too, since nothing inherits.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S156, S175},
+};
 
 use crate::SyntaxKind;
 use crate::parser::decls::attributes::after_attributes;
@@ -20,7 +23,7 @@ use crate::parser::foreign::{
 };
 use crate::parser::sharing::export_before;
 use crate::parser::stmt::ends_line;
-use crate::parser::{Checkpoint, Parser, note};
+use crate::parser::{Checkpoint, Parser};
 
 pub(super) fn parse_interface_decl(p: &mut Parser<'_>) -> SyntaxKind {
     let interface = InterfaceAhead::at(p, 0);
@@ -136,7 +139,13 @@ fn parse_with_functions(
 /// `export default` before the interface, whose advice it is too, or else there.
 fn refuse_extended(p: &mut Parser<'_>, extended: &Heritage, default: Option<TextRange>, fix: Arg) {
     if let Some(default) = default {
-        p.error_at(Code::S156, default, [p.quote(default), fix]);
+        p.error_at(
+            S156 {
+                word: p.quote(default),
+                fix,
+            },
+            default,
+        );
         extended.skip(p);
     } else {
         extended.refuse(p, fix);
@@ -240,7 +249,12 @@ fn parse_as_record(p: &mut Parser<'_>, extended: Option<&Heritage>, from: Checkp
     // A name that's missing is the one error.
     if let (Some(_), Some(whole)) = (name, p.span_since(from)) {
         p.repeat_errors_since(from);
-        p.error_at(Code::S175, whole, [note(NoteId::MakeItARecord)]);
+        p.error_at(
+            S175 {
+                fix: NoteId::MakeItARecord,
+            },
+            whole,
+        );
     }
 }
 
@@ -277,7 +291,7 @@ pub(super) fn parse_field_among_functions(
         let name = interface.map_or("", |name| &p.text()[name]);
         let example = record_example(&record_beside(name), &fields_among(p, 0));
         let fix = written_in(NoteId::MoveFieldsIntoARecord, example);
-        p.error_at(Code::S175, field.range, [fix]);
+        p.error_at(S175 { fix }, field.range);
     }
     let _ = parse_typed_name(p, Place::Alone, false);
     p.eat(SyntaxKind::COMMA);

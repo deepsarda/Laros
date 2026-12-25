@@ -7,7 +7,7 @@ use laros_base::Name;
 use laros_db::{
     ItemId, LarosDb, body, body_resolution, file_items, signature_body, signature_resolution,
 };
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::F044;
 use laros_hir::{
     Body, BodyResolution, Expr, FileBinding, ImportTarget, Pat, Path, ProjectMember, Resolution,
     TypeRef,
@@ -114,11 +114,11 @@ fn imported(binding: &FileBinding) -> String {
 
 /// `F044` for `Shap`, which [`LIB`] doesn't declare.
 fn no_shap() -> Expected {
-    error(
-        Code::F044,
-        "lib/lib.lr declares no Shap",
-        "Did you mean Shape?",
-    )
+    error(F044::Near {
+        file: "lib/lib.lr",
+        name: "Shap",
+        near: "Shape",
+    })
 }
 
 #[test]

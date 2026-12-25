@@ -4,14 +4,17 @@
 //! redeclaration, an unknown name and a default that reads a later parameter or field.
 
 use laros_base::Name;
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{F005, F006, F007, F009, F034},
+};
 use laros_hir::{
     BodyKind, BodyOwner, FileKind, ResolveAnchor, compute_body_kinds, lower_item_tree,
     lower_signature_body, resolve_file_scope, resolve_signature_body,
 };
 use laros_syntax::parse_file;
 
-use crate::resolve::{Full, full, local, named_resolutions, resolve_first_item, uses};
+use crate::resolve::{Full, full, full_at, local, named_resolutions, resolve_first_item, uses};
 use crate::{RelatedLocal, RelatedLocalKind, fp};
 
 fn pairs(items: &[(&str, &str)]) -> Vec<(String, String)> {
@@ -51,18 +54,16 @@ fn the_basket_lambda_calling_a_body_function_declared_below_is_its_one_error() {
     let toggle = local(&body, "toggle");
     assert_eq!(
         full(&res),
-        vec![(
-            Code::F006,
+        vec![full_at(
             ResolveAnchor::Expr(uses(&body, "toggle")[0]),
-            format!(
-                "`toggle` isn't declared yet: it's declared below, at [Basket block local {}]",
-                toggle.into_raw()
-            ),
-            String::from("Move its declaration above this line."),
+            F006 {
+                name: "toggle",
+                line: format!("[Basket block local {}]", toggle.into_raw())
+            },
             Some(RelatedLocal {
                 local: toggle,
                 kind: RelatedLocalKind::DeclaredBelow,
-            }),
+            })
         )]
     );
     let lines = local(&body, "lines").into_raw();
@@ -136,12 +137,13 @@ fn a_local_named_like_a_parameter_is_a_redeclaration_naming_the_parameter() {
     assert_eq!(titles.len(), 2);
     assert_eq!(
         full(&res),
-        vec![(
-            Code::F005,
+        vec![full_at(
             ResolveAnchor::Local(titles[1]),
-            String::from("`title` is already declared: it's a parameter of `add`"),
-            String::from("Give this one another name."),
-            None,
+            F005 {
+                name: "title",
+                first: NoteId::ParameterOf.with(["add"])
+            },
+            None
         )]
     );
 }
@@ -153,12 +155,13 @@ fn an_unknown_name_offers_the_nearest_name_in_scope() {
     let (body, res) = resolve_first_item("lib/near.lr", FileKind::Ordinary, src, false);
     assert_eq!(
         full(&res),
-        vec![(
-            Code::F007,
+        vec![full_at(
             ResolveAnchor::Expr(uses(&body, "titl")[0]),
-            String::from("`titl` isn't declared"),
-            String::from("Check the spelling, or declare or import it. Did you mean `title`?"),
-            None,
+            F007::Near {
+                name: "titl",
+                near: "title"
+            },
+            None
         )]
     );
 }
@@ -178,12 +181,10 @@ fn an_unknown_type_is_offered_only_type_names() {
         .expect("the type `Sum`");
     assert_eq!(
         full(&res),
-        vec![(
-            Code::F034,
+        vec![full_at(
             ResolveAnchor::TypeRef(sum_type),
-            String::from("no type named Sum is declared or imported"),
-            String::from("Check the spelling, or import it: import { Sum } from \"…\"."),
-            None,
+            F034::Unknown { name: "Sum" },
+            None
         )]
     );
 }
@@ -200,15 +201,13 @@ fn an_unknown_type_one_edit_from_a_declared_type_is_offered_it() {
     let (_, shown) = signature_full(src, 1);
     assert_eq!(
         shown,
-        vec![(
-            Code::F034,
-            // The signature body's types: the return type `string`, then the parameter's.
+        vec![full_at(
             ResolveAnchor::TypeRef(laros_base::Idx::from_raw(1)),
-            String::from("no type named Ordr is declared or imported"),
-            String::from(
-                "Check the spelling, or import it: import { Ordr } from \"…\". Did you mean Order?"
-            ),
-            None,
+            F034::Near {
+                name: "Ordr",
+                near: "Order"
+            },
+            None
         )]
     );
 }
@@ -275,12 +274,15 @@ fn a_parameter_default_reading_a_later_parameter_names_it() {
     );
     assert_eq!(
         shown,
-        vec![(
-            Code::F009,
+        vec![full_at(
             ResolveAnchor::Expr(uses(&body, "last")[0]),
-            String::from("the default of `first` reads `last`, a parameter written after it"),
-            String::from("Move `last` before `first`, or work the value out in the body."),
-            None,
+            F009 {
+                name: "first",
+                later: "last",
+                what: NoteId::AParameter,
+                r#where: NoteId::TheBody
+            },
+            None
         )]
     );
 }
@@ -298,12 +300,15 @@ fn a_field_default_reading_a_later_field_names_it_and_an_earlier_one_is_fine() {
     let (body, shown) = signature_full(src, 1);
     assert_eq!(
         shown,
-        vec![(
-            Code::F009,
+        vec![full_at(
             ResolveAnchor::Expr(uses(&body, "end")[0]),
-            String::from("the default of `start` reads `end`, a field of Slot written after it"),
-            String::from("Move `end` before `start`, or work the value out in a function."),
-            None,
+            F009 {
+                name: "start",
+                later: "end",
+                what: NoteId::FieldOf.with(["Slot"]),
+                r#where: NoteId::AFunction
+            },
+            None
         )]
     );
 }

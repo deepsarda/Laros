@@ -2,7 +2,7 @@
 //! that isn't in parentheses, and the tree stays as parsed (Language specification → Expressions → Precedence, rule 5; Compiler → 10. The front end →
 //! The parser → Its method).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::{S018, S086};
 
 use crate::{Entry, assert_parse, at, diag};
 
@@ -14,11 +14,14 @@ fn nullish_then_or_is_one_error_at_the_or() {
         Entry::Body,
         input,
         &[diag(
-            Code::S018,
+            S018 {
+                sign: "||",
+                code: "x ?? y || z",
+                left: "x ?? (y || z)",
+                right: "(x ?? y) || z",
+            },
             at(input, "||", 0),
             "||",
-            "`??` and `||` can't be mixed without parentheses: x ?? y || z could mean two things",
-            "Write x ?? (y || z), or (x ?? y) || z.",
         )],
     );
 }
@@ -31,11 +34,14 @@ fn or_then_nullish_is_one_error_at_the_or() {
         Entry::Body,
         input,
         &[diag(
-            Code::S086,
+            S086 {
+                sign: "||",
+                code: "x || y ?? z",
+                left: "(x || y) ?? z",
+                right: "x || (y ?? z)",
+            },
             at(input, "||", 0),
             "||",
-            "`??` and `||` can't be mixed without parentheses: x || y ?? z could mean two things",
-            "Write (x || y) ?? z, or x || (y ?? z).",
         )],
     );
 }
@@ -48,11 +54,14 @@ fn nullish_then_and_is_one_error_at_the_and() {
         Entry::Body,
         input,
         &[diag(
-            Code::S018,
+            S018 {
+                sign: "&&",
+                code: "x ?? y && z",
+                left: "x ?? (y && z)",
+                right: "(x ?? y) && z",
+            },
             at(input, "&&", 0),
             "&&",
-            "`??` and `&&` can't be mixed without parentheses: x ?? y && z could mean two things",
-            "Write x ?? (y && z), or (x ?? y) && z.",
         )],
     );
 }
@@ -65,11 +74,14 @@ fn and_then_nullish_is_one_error_at_the_and() {
         Entry::Body,
         input,
         &[diag(
-            Code::S086,
+            S086 {
+                sign: "&&",
+                code: "x && y ?? z",
+                left: "(x && y) ?? z",
+                right: "x && (y ?? z)",
+            },
             at(input, "&&", 0),
             "&&",
-            "`??` and `&&` can't be mixed without parentheses: x && y ?? z could mean two things",
-            "Write (x && y) ?? z, or x && (y ?? z).",
         )],
     );
 }

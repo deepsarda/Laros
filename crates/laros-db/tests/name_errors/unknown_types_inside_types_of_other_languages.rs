@@ -3,22 +3,19 @@
 //! since the advice writes it again. "A type of yours with such a name is found first, as ever"
 //! (Language specification → Declarations → Scope).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{F034, S152},
+};
 
 use crate::types_of_other_languages::write_instead;
 use crate::{Expected, assert_errors, assert_no_errors, error, no_foreign_type, no_type};
 
 const PATH: &str = "lib/a.lr";
 
-const NONE_OF_REACT: &str = "Laros has none of React's types, so write the type it holds.";
-
 /// `F034` for the type `name`, with `advice` for what to write.
-fn no_such_type(name: &str, advice: &str) -> Expected {
-    error(
-        Code::F034,
-        &format!("no type named {name} is declared or imported"),
-        advice,
-    )
+fn no_such_type(name: &str, advice: impl Into<Arg>) -> Expected {
+    error(F034::InLaros { name, fix: advice })
 }
 
 fn no_promise() -> Expected {
@@ -27,11 +24,10 @@ fn no_promise() -> Expected {
 
 /// `S152`, for a type written as TypeScript does.
 fn as_in_typescript(written: &str, laros: &str) -> Expected {
-    error(
-        Code::S152,
-        &format!("`{written}` is how TypeScript writes this type"),
-        &format!("Write `{laros}`."),
-    )
+    error(S152 {
+        found: written,
+        fix: NoteId::WriteType.with([laros]),
+    })
 }
 
 /// A type of another language's around `§`, and the error it has with any type there: at the whole type, or at
@@ -59,8 +55,11 @@ fn around(name: &str) -> Vec<(&'static str, Expected)> {
             write_instead("Vec", &format!("List<{name}>")),
         ),
         ("«Promise»<§>", no_promise()),
-        ("React.FC<§>", no_such_type("React.FC", NONE_OF_REACT)),
-        ("FC<§>", no_such_type("FC", NONE_OF_REACT)),
+        (
+            "React.FC<§>",
+            no_such_type("React.FC", NoteId::NoTypeOfReact),
+        ),
+        ("FC<§>", no_such_type("FC", NoteId::NoTypeOfReact)),
     ]
 }
 

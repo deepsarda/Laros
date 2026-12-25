@@ -1,7 +1,7 @@
 //! Declarations' rules that the tree shows and the parser accepts.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code};
+use laros_diagnostics::{Arg, messages::S113};
 
 use super::Errors;
 use crate::lexer::{range_usize, syntax_anchor};
@@ -29,7 +29,13 @@ pub(super) fn validate_record_literal(record: &SyntaxNode, errors: &mut Errors<'
         return;
     };
     let [written, name] = [args, name].map(|range| Arg::Quote(syntax_anchor(errors.file, range)));
-    errors.push(Code::S113, args, [written, name]);
+    errors.push(
+        S113 {
+            types: written,
+            name,
+        },
+        args,
+    );
 }
 
 /// Whether the list of type arguments `args` holds a type, and its `>` closes it.

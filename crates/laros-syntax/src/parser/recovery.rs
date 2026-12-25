@@ -2,7 +2,7 @@
 //! (Compiler → 10. The front end → The parser → Recovery, rules 1 to 3). Rule 4, the second
 //! parse, is in `indent.rs`.
 
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, Message, NoteId};
 
 use crate::SyntaxKind;
 use crate::parser::nesting::close_text;
@@ -36,14 +36,14 @@ impl Parser<'_> {
 }
 
 impl Parser<'_> {
-    /// Wraps a single unexpected token into an `ERROR` node, reported with `code` and `args`.
+    /// Wraps a single unexpected token into an `ERROR` node, reported with `message`.
     /// A token that opens a string or a hole takes the whole string or hole with it.
-    pub(crate) fn error_bump(&mut self, code: Code, args: impl Into<Box<[Arg]>>) {
+    pub(crate) fn error_bump(&mut self, message: impl Into<Message>) {
         if self.at(SyntaxKind::EOF) {
             return;
         }
         let m = self.start();
-        self.error_here(code, args);
+        self.error_here(message);
         self.bump_unit();
         m.complete(self, SyntaxKind::ERROR);
     }
@@ -55,7 +55,7 @@ impl Parser<'_> {
         }
         let found = self.found();
         let junk = is_junk(self.current());
-        self.error_bump(Code::S020, expected_found(expected, found, junk));
+        self.error_bump(expected_found(expected, found, junk));
     }
 
     /// Reads one item of a list closed by `close` with `read`, or, in an example, the
@@ -149,8 +149,7 @@ impl Parser<'_> {
         }
         if let Some(commas) = m.span(self) {
             let found = quoted(self.quote(commas));
-            let args = expected_found(note(expected), found, true);
-            self.error_at(Code::S020, commas, args);
+            self.error_at(expected_found(note(expected), found, true), commas);
         }
         m.complete(self, SyntaxKind::ERROR);
     }

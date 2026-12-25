@@ -5,7 +5,10 @@
 //! rest of its line, in one error node; a value that already reported its own error gets no
 //! second one (Compiler → 10. The front end → The parser → Recovery, rule 1).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S021, S065, S097},
+};
 
 use super::missing_before;
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -16,13 +19,7 @@ fn in_a_page(head: &str) -> String {
 
 /// The one error over `part`, the `nth` time it's written, which is no head entry.
 fn no_entry(input: &str, part: &str, nth: usize) -> Diag {
-    diag(
-        Code::S097,
-        at(input, part, nth),
-        part,
-        &format!("`{part}` can't stand in head, which holds fields and meta(…) and link(…) lines"),
-        "Write a field, like title: …, or a meta(…) or link(…) line.",
-    )
+    diag(S097 { found: part }, at(input, part, nth), part)
 }
 
 /// Each line is a value, and no field or name's call: one error over the whole of it.
@@ -132,11 +129,12 @@ fn a_broken_value_in_head_is_its_own_error_only() {
         Entry::File,
         &input,
         &[diag(
-            Code::S021,
+            S021 {
+                open: "(",
+                close: NoteId::Quoted.with([")"]),
+            },
             at(&input, "(", 1),
             "(",
-            "this `(` is never closed",
-            "Close it with `)`.",
         )],
     );
 
@@ -146,11 +144,12 @@ fn a_broken_value_in_head_is_its_own_error_only() {
         Entry::File,
         &input,
         &[diag(
-            Code::S065,
+            S065 {
+                sign: "+",
+                what: NoteId::MissingValue,
+            },
             at(&input, "+", 0).end..at(&input, "+", 0).end,
             "",
-            "a value is missing after `+`",
-            "Write the value, or remove the `+`.",
         )],
     );
 }

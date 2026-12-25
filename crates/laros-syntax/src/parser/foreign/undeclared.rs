@@ -3,7 +3,10 @@
 //! place that takes only some types, another one is written.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId, enough_to_show};
+use laros_diagnostics::{
+    Arg, Message, NoteId, enough_to_show,
+    messages::{S153, S172},
+};
 
 use crate::parser::foreign::laros_type::LarosType;
 use crate::parser::foreign::report::{quote_line, written_in};
@@ -32,19 +35,32 @@ pub(crate) fn report_undeclared(
     if let Some(declared) = &ty.declares {
         let written = quote_type(p, declared.written);
         let fix = what_to_declare(p, ty, write, takes);
-        if declared.code == Code::S153 {
-            let args = [written, note(NoteId::PipesJoinTypesInUnions), fix];
-            p.error_at(Code::S153, whole, args);
+        let message: Message = if declared.is_record {
+            S172 {
+                found: written,
+                fix,
+            }
+            .into()
         } else {
-            p.error_at(declared.code, whole, [written, fix]);
-        }
+            S153 {
+                found: written,
+                why: NoteId::PipesJoinTypesInUnions,
+                fix,
+            }
+            .into()
+        };
+        p.error_at(message, whole);
         return true;
     }
     if let Some(made) = ty.made_of_another {
         let written = quote_type(p, made);
         let fix = what_to_declare(p, ty, write, takes);
-        let args = [written, note(NoteId::NoTypeOutOfAnother), fix];
-        p.error_at(Code::S153, whole, args);
+        let message = S153 {
+            found: written,
+            why: NoteId::NoTypeOutOfAnother,
+            fix,
+        };
+        p.error_at(message, whole);
         return true;
     }
     false

@@ -2,7 +2,10 @@
 //! parser → Recovery, rule 1): what an error node wraps was never read, so a string or a hole left
 //! open inside it is no second error, and the node still ends where the text fits again.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S096},
+};
 
 use super::behind_the_token_before;
 use super::open_strings_in_brackets::left_open;
@@ -10,11 +13,13 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn no_comma(input: &str, found: &str, nth: usize) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::EitherQuoted.with([",", ")"]),
+            found: NoteId::Quoted.with([found]),
+            fix: NoteId::AddHere.with([NoteId::EitherQuoted.with([",", ")"])]),
+        },
         behind_the_token_before(input, found, nth),
         "",
-        &format!("expected `,` or `)`, found `{found}`"),
-        "Add `,` or `)` here.",
     )
 }
 
@@ -55,15 +60,7 @@ fn a_string_left_open_in_a_function_expression_is_no_second_error_of_its_line() 
         "}\n",
         "g()\n",
     );
-    let expression = |nth: usize| {
-        diag(
-            Code::S096,
-            at(input, "function", nth),
-            "function",
-            "a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda",
-            "Write a lambda, like () => { … }, with a type before each parameter.",
-        )
-    };
+    let expression = |nth: usize| diag(S096 {}, at(input, "function", nth), "function");
     assert_parse(
         "open_strings_in_a_function_expression",
         Entry::Body,

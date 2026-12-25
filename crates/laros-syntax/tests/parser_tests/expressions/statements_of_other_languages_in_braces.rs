@@ -5,7 +5,10 @@
 //! the advice has the lambda around it: "what the advice writes has to compile" (Declarations → The
 //! order of parts). None of these words is a keyword, so each may still name a field.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S006, S159},
+};
 use laros_syntax::SyntaxKind;
 
 use super::names_that_stand_for_their_fields::no_colon;
@@ -37,11 +40,12 @@ const STATEMENTS: [(&str, &str, &str); 6] = [
 
 fn no_such_word(start: usize, word: &str, right: &str) -> Diag {
     diag(
-        Code::S159,
+        S159 {
+            word,
+            fix: NoteId::WriteInstead.with([right]),
+        },
         start..start + word.len(),
         word,
-        &format!("Laros has no `{word}`"),
-        &format!("Write `{right}` instead."),
     )
 }
 
@@ -141,9 +145,9 @@ fn a_text_in_other_quotes_in_the_braces_is_an_error_beside_theirs() {
         let start = text.find('§').expect("a place");
         for (word, written, quoted, lambda) in rows {
             let quotes = if quoted.starts_with('`') {
-                "backticks"
+                Arg::from(NoteId::Backticks)
             } else {
-                "single ones"
+                Arg::from(NoteId::SingleQuotes)
             };
             // On a line of its own, the text's error shows too. The advice shows no block over lines.
             for (line_break, right) in [("", lambda), ("\n  ", "() => { … }")] {
@@ -153,11 +157,13 @@ fn a_text_in_other_quotes_in_the_braces_is_an_error_beside_theirs() {
                 let mut expected = vec![no_map_entry(start + "{ ".len(), word, right)];
                 if !line_break.is_empty() {
                     let text = diag(
-                        Code::S006,
+                        S006 {
+                            found: quoted,
+                            words: quotes.clone(),
+                            right: "\"a\"",
+                        },
                         quote..quote + quoted.len(),
                         quoted,
-                        &format!("strings use double quotes, and {quoted} uses {quotes}"),
-                        "Write \"a\". laros fix writes it.",
                     );
                     expected.push(text.safe("\"a\""));
                 }

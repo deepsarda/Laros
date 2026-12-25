@@ -2,7 +2,7 @@
 //! "Nothing inherits" (Language specification → Types → No classes), but what it extends is no error beside
 //! its fields': "a field in one is one error over the declaration" (Declarations → Scope).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, Message, NoteId, messages::S020};
 
 use super::field_among_functions;
 use super::interfaces_with_fields::is_no_record;
@@ -69,36 +69,56 @@ fn an_interface_of_fields_that_extends_others_is_one_error_over_it_and_declares_
 #[test]
 fn an_empty_interface_that_extends_another_is_told_a_record_and_an_interface() {
     let mut wrong = Vec::new();
-    let headers: [(&str, &str, &str, &str); 5] = [
-        ("interface Props ", "extends Base", "Props", "`Base`"),
-        ("interface Props\n  ", "extends Base", "Props", "`Base`"),
-        ("interface Props ", "extends A, B", "Props", "`A` and `B`"),
+    let headers = [
+        (
+            "interface Props ",
+            "extends Base",
+            "Props",
+            NoteId::Quoted.with(["Base"]),
+        ),
+        (
+            "interface Props\n  ",
+            "extends Base",
+            "Props",
+            NoteId::Quoted.with(["Base"]),
+        ),
+        (
+            "interface Props ",
+            "extends A, B",
+            "Props",
+            NoteId::QuotedAnd.with(["A", "B"]),
+        ),
         (
             "interface Props<T> ",
             "extends Base<T>",
             "Props<T>",
-            "`Base<T>`",
+            NoteId::Quoted.with(["Base<T>"]),
         ),
         (
             "interface Props ",
             "extends R<{ a: string }>",
             "Props",
-            "`R<{ a: string }>`",
+            NoteId::Quoted.with(["R<{ a: string }>"]),
         ),
     ];
     for place in PLACES {
-        for (before, bases, record, named) in headers {
+        for (before, bases, record, named) in headers.clone() {
             for block in [" { }", " {\n}"] {
                 let written = format!("{before}{bases}{block}");
                 let right = "record Props { string title }";
                 wrong.extend(differs((Entry::File, place), &written, right, |start| {
                     in_place_of_the_brace(
+                        S020 {
+                            expected: NoteId::Quoted.with(["{"]),
+                            found: NoteId::Quoted.with([bases]),
+                            fix: NoteId::WithTheFieldsOrTheFunctionsOf.with([
+                                Arg::from(format!("record {record} {{ … }}")),
+                                named.clone(),
+                                Arg::from("interface Props { … }"),
+                            ]),
+                        },
                         start + before.len(),
                         bases,
-                        &format!(
-                            "Write `record {record} {{ … }}` with the fields of {named}, or \
-                             `interface Props {{ … }}` with the functions of {named}."
-                        ),
                     )
                 }));
             }
@@ -108,14 +128,8 @@ fn an_empty_interface_that_extends_another_is_told_a_record_and_an_interface() {
 }
 
 /// The error over the bases, where the interface's `{` goes.
-fn in_place_of_the_brace(start: usize, bases: &str, fix: &str) -> Diag {
-    diag(
-        Code::S020,
-        start..start + bases.len(),
-        bases,
-        &format!("expected `{{`, found `{bases}`"),
-        fix,
-    )
+fn in_place_of_the_brace(message: impl Into<Message>, start: usize, bases: &str) -> Diag {
+    diag(message, start..start + bases.len(), bases)
 }
 
 /// One with functions and fields is two things in Laros. Its field has its own error, as it has with
@@ -132,9 +146,17 @@ fn an_interface_of_fields_and_functions_that_extends_another_has_an_error_for_ea
             let input = place.replace('§', &format!("interface Props {bases} {{\n  {members} }}"));
             let expected = [
                 in_place_of_the_brace(
+                    S020 {
+                        expected: NoteId::Quoted.with(["{"]),
+                        found: NoteId::Quoted.with([bases]),
+                        fix: NoteId::WithTheFieldsOrTheFunctionsOf.with([
+                            Arg::from("record PropsData { … }"),
+                            NoteId::Quoted.with(["Base"]),
+                            Arg::from("interface Props { … }"),
+                        ]),
+                    },
                     at(&input, bases, 0).start,
                     bases,
-                    "Write `record PropsData { … }` with the fields of `Base`, or `interface Props { … }` with the functions of `Base`.",
                 ),
                 field_among_functions(&input, field, "record PropsData { string title }"),
             ];

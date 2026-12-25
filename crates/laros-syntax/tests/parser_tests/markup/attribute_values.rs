@@ -9,7 +9,10 @@
 //! worked case `<input type= />` (Compiler → 10. The front end → The parser → Recovery). JSX's
 //! `{…}` has its own cases in `attributes`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S021, S046, S065, S082},
+};
 
 use super::bad_value;
 use crate::recovery::assert_the_first_is_shown;
@@ -202,19 +205,14 @@ fn a_handler_with_no_braces_and_spaces_in_it_is_one_error() {
 #[test]
 fn a_bracket_left_open_in_a_tag_inside_a_quoted_value_is_one_error() {
     let input = "<u v=\"@{<p a=f(.\n)/>}\">t</u>\n<i>z</i>\n";
-    let hole = diag(
-        Code::S046,
-        at(input, "@{", 0),
-        "@{",
-        "this `@{` isn't closed on its line",
-        "Put the expression on one line, or compute it into a constant first.",
-    );
+    let hole = diag(S046 { sign: "@{" }, at(input, "@{", 0), "@{");
     let tag = diag(
-        Code::S021,
+        S021 {
+            open: "<p",
+            close: NoteId::CloseStartTag,
+        },
         at(input, "<p", 0).start..at(input, "<p", 0).start + 1,
         "<",
-        "this `<p` is never closed",
-        "Close it with `>` or `/>`.",
     );
     assert_the_first_is_shown(
         "bracket_left_open_in_a_tag_inside_a_quoted_value",
@@ -248,13 +246,7 @@ fn a_tag_over_lines_that_nothing_closes_keeps_the_errors_of_its_other_lines() {
         Entry::Content,
         input,
         &[
-            diag(
-                Code::S082,
-                at(input, "<div", 0),
-                "<div",
-                "<div> is never closed",
-                "Close it with `</div>`.",
-            ),
+            diag(S082 { name: "div" }, at(input, "<div", 0), "<div"),
             bad_value(input, "big", "class=\"big\""),
             bad_value(input, "'b'", "id=\"b\"").safe("\"b\""),
         ],
@@ -265,11 +257,12 @@ fn a_tag_over_lines_that_nothing_closes_keeps_the_errors_of_its_other_lines() {
 fn value_missing(input: &str) -> Diag {
     let end = at(input, "=", 0).end;
     diag(
-        Code::S065,
+        S065 {
+            sign: "=",
+            what: NoteId::MissingValue,
+        },
         end..end,
         "",
-        "a value is missing after `=`",
-        "Write the value, or remove the `=`.",
     )
 }
 

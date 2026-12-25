@@ -5,7 +5,10 @@
 //! same below it as beside it, a number with its unit too. With another entry there, the value is
 //! missing.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S021, S119},
+};
 use laros_syntax::SyntaxKind;
 
 use super::missing_before;
@@ -95,14 +98,12 @@ fn other_css_below_a_tokens_colon_is_one_error_that_writes_it_as_a_string() {
                 wrong.extend(misleads((Entry::File, text), slip, |start| {
                     let at = start + ":".len() + between.len();
                     diag(
-                        Code::S119,
+                        S119 {
+                            found: value,
+                            right: &quoted,
+                        },
                         at..at + value.len(),
                         value,
-                        &format!(
-                            "`{value}` isn't a token's value, which is a string, or a number with \
-                             or without a CSS unit"
-                        ),
-                        &format!("Write `{quoted}`."),
                     )
                 }));
             }
@@ -154,11 +155,12 @@ fn a_declaration_below_a_tokens_colon_is_no_value_and_stays_a_declaration() {
     let input = "tokens {\n  space {\n    list:\nrecord R { string s }\nnumber n = 1\n";
     let never_closed = |nth| {
         diag(
-            Code::S021,
+            S021 {
+                open: "{",
+                close: NoteId::Quoted.with(["}"]),
+            },
             at(input, "{", nth),
             "{",
-            "this `{` is never closed",
-            "Close it with `}`.",
         )
     };
     let checked = check(Entry::File, input);

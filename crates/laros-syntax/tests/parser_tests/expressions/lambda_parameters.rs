@@ -1,7 +1,10 @@
 //! A lambda's parameter is a type and a name "and nothing else" (Language specification →
 //! Expressions → Lambdas: "`LambdaParam = Type identifier`").
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S034, S062, S110},
+};
 use laros_syntax::SyntaxKind;
 
 use super::missing;
@@ -10,14 +13,12 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 /// The error over `written`, the attributes before one parameter.
 fn takes_none(input: &str, written: &str, nth: usize) -> Diag {
     diag(
-        Code::S110,
+        S110 {
+            of: NoteId::ALambda,
+            attribute: written,
+        },
         at(input, written, nth),
         written,
-        "a parameter of a lambda takes no attributes",
-        &format!(
-            "Remove `{written}`. A record's fields take attributes, so a record can hold a value \
-             that needs one."
-        ),
     )
 }
 
@@ -60,14 +61,7 @@ fn the_at_of_markup_in_parentheses_has_its_own_error() {
     );
     let in_code = |word: &str| {
         let start = at(input, word, 0).start;
-        diag(
-            Code::S034,
-            start..start + 1,
-            "@",
-            "@ only switches to code inside markup, and here you're in code already",
-            &format!("Write `{}` without the `@`.", &word[1..]),
-        )
-        .safe("")
+        diag(S034 { word: &word[1..] }, start..start + 1, "@").safe("")
     };
     let checked = assert_parse(
         "the_at_of_markup_in_parentheses",
@@ -76,13 +70,7 @@ fn the_at_of_markup_in_parentheses_has_its_own_error() {
         &[
             in_code("@if"),
             in_code("@match"),
-            diag(
-                Code::S062,
-                at(input, "@{", 0),
-                "@{",
-                "this place is code already, so @{ } isn't needed here",
-                "Write the expression directly without `@{ }`.",
-            ),
+            diag(S062 {}, at(input, "@{", 0), "@{"),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 0);
@@ -101,11 +89,13 @@ fn parentheses_that_break_off_with_no_arrow_after_them_are_one_error() {
         &[
             missing(at(input, "number", 0).end, "`)`", "`x`"),
             diag(
-                Code::S020,
+                S020 {
+                    expected: NoteId::AType,
+                    found: NoteId::Quoted.with(["3"]),
+                    fix: NoteId::AddHere.with([NoteId::AType]),
+                },
                 at(input, "3", 0),
                 "3",
-                "expected a type, found `3`",
-                "Add a type here.",
             ),
         ],
     );

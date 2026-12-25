@@ -4,7 +4,10 @@
 //! field for each `.`; a target that is missing, or that stops at a `.`, is one error, and the
 //! rest of the statement reads on.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S076},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::{Entry, assert_parse, at, diag};
@@ -56,11 +59,13 @@ fn a_mock_target_ending_in_a_dot_is_one_error_behind_the_dot() {
         Entry::File,
         &input,
         &[diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::AMemberName,
+                found: NoteId::Quoted.with(["=>"]),
+                fix: NoteId::AddHere.with([NoteId::AMemberName]),
+            },
             at(&input, " =>", 0).start..at(&input, " =>", 0).start,
             "",
-            "expected a member name, found `=>`",
-            "Add a member name here.",
         )],
     );
 }
@@ -73,12 +78,6 @@ fn a_mock_with_no_target_is_one_error() {
         "mock_with_no_target",
         Entry::File,
         &input,
-        &[diag(
-            Code::S076,
-            at(&input, "=>", 0),
-            "=>",
-            "`mock` names the function it replaces, and there's none here",
-            "Write the function after `mock`, like `mock api.fetch => value`.",
-        )],
+        &[diag(S076 {}, at(&input, "=>", 0), "=>")],
     );
 }

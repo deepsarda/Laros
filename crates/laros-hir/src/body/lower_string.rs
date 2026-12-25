@@ -50,13 +50,9 @@ impl LowerCtx {
     /// Reports the layout mistakes of the `"""` string that `node`, a value or a pattern, is.
     /// Everywhere else a string goes, like an import's path, takes no `"""` string.
     pub(super) fn report_layout(&mut self, mistakes: Vec<MultilineStringError>, node: BodyNode) {
-        let mistakes = mistakes.into_iter().map(|mistake| {
-            let (code, args) = mistake.code_and_args();
-            BodyDiagnostic {
-                code,
-                node,
-                args: args.into_vec(),
-            }
+        let mistakes = mistakes.into_iter().map(|mistake| BodyDiagnostic {
+            message: mistake.message(),
+            node,
         });
         self.body.diagnostics.extend(mistakes);
     }

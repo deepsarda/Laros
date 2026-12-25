@@ -2,7 +2,7 @@
 //! the value, `title="Hello @{name}"`, and `value="{count}"` for `value=@{count}`" (Language specification →
 //! Markup → Text, rule 1).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S021};
 
 use super::{Help, TAGS, VALUES, differs, errors};
 use crate::around::assert_none;
@@ -159,11 +159,12 @@ fn a_dollar_sign_right_before_the_braces_of_such_a_value_is_the_one_error() {
 fn a_name_before_an_insertion_that_is_left_open_is_an_error_beside_its_own() {
     let left_open = |input: &str, sign: &str| {
         diag(
-            Code::S021,
+            S021 {
+                open: sign,
+                close: NoteId::CloseHole,
+            },
             at(input, sign, 0),
             sign,
-            &format!("this `{sign}` is never closed"),
-            "Close it with `}` where its code ends.",
         )
     };
     for tag in ["<p title=§>a</p>\n", "<p title=§ class=\"b\">a</p>\n"] {

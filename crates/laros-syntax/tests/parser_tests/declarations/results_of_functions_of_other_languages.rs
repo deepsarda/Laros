@@ -3,7 +3,7 @@
 //! The order of parts). One that isn't written comes from the body: what its `return` shows, `…`
 //! where that isn't clear, and `void` where no `return` has a value.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S156};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -52,11 +52,15 @@ const PLACES: [(Entry, &str); 4] = [
 /// parameters `rest`.
 fn no_such(start: usize, word: &str, ty: &str, rest: &str) -> Diag {
     diag(
-        Code::S156,
+        S156 {
+            word,
+            fix: NoteId::WriteOneLike.with([
+                Arg::from(NoteId::AFunction),
+                Arg::from(format!("function {ty} {rest} {{ … }}")),
+            ]),
+        },
         start..start + word.len(),
         word,
-        &format!("Laros has no `{word}`"),
-        &format!("Write a function, like function {ty} {rest} {{ … }}."),
     )
 }
 

@@ -3,7 +3,7 @@
 //! `5 per 1m`" (Language specification → Lexical structure → Unit literals, rule 1). `per` and the words
 //! are names anywhere else.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S141};
 
 use super::operators_of_other_languages_in_every_place::PLACES;
 use crate::advice::{Slip, misleads};
@@ -34,11 +34,12 @@ const RATES: [(&str, &str); 16] = [
 /// The error at the rate `written`, whose safe edit is the rate `right`.
 pub(super) fn no_rate(start: usize, written: &str, right: &str) -> Diag {
     diag(
-        Code::S141,
+        S141 {
+            what: NoteId::NoRateWithoutDuration.with([written]),
+            fix: NoteId::WriteTheWholeRate.with([right]),
+        },
         start..start + written.len(),
         written,
-        &format!("`{written}` isn't a rate: a duration follows its `per`"),
-        &format!("Write `{right}`."),
     )
     .safe(right)
 }

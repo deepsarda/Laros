@@ -67,10 +67,10 @@ pub(in crate::parser) fn name_lines(
 
 /// The advice of `error`, where that names the line of a `++`'s assignment.
 fn advice_with_line(error: &mut Diagnostic) -> Option<&mut Arg> {
-    if error.code != Code::S055 {
+    if error.code() != Code::S055 {
         return None;
     }
-    error.args.last_mut().filter(|advice| {
+    error.message.word_mut("fix").filter(|advice| {
         matches!(
             advice,
             Arg::Note(

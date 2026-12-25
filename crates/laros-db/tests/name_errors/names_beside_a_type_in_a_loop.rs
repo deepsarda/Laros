@@ -3,7 +3,7 @@
 //! specification → Declarations → The order of parts), in the loop's block and not below it. The type
 //! is part of the one error, so nothing in it is looked up, and the list after it is.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S159};
 
 use crate::{Expected, assert_errors, error, unknown};
 
@@ -94,8 +94,10 @@ fn taken_apart(item: &str, word: &str, (ty, one): (&str, &str)) -> Expected {
              `e.key` and `e.value` in the block."
         )
     };
-    let message = format!("Laros has no `{word} ({item} of …)`");
-    error(Code::S159, &message, &fix)
+    error(S159 {
+        word: format!("{word} ({item} of …)"),
+        fix: &fix,
+    })
 }
 
 #[test]
@@ -128,11 +130,14 @@ fn a_wrong_name_after_the_type_is_a_second_error() {
             "function void f() {{\n  «for (const {{ id }}»: {ty} of «wrong1») {{ log.info(id) }}\n}}\n"
         );
         let (ty, one) = item_to_write(written, ("Item", "item"));
-        let fix = format!(
-            "Write `for ({ty} {one} of wrong1) {{ … }}`, and read its fields in the block, like \
-             `{one}.id`."
-        );
-        let loop_error = error(Code::S159, "Laros has no `for (const { id } of …)`", &fix);
+        let fix = NoteId::ReadFieldsInTheBlock.with([
+            format!("for ({ty} {one} of wrong1) {{ … }}"),
+            format!("{one}.id"),
+        ]);
+        let loop_error = error(S159 {
+            word: "for (const { id } of …)",
+            fix,
+        });
         assert_errors(
             &[("lib/a.lr", &source)],
             &[loop_error, unknown("wrong1", None)],

@@ -7,7 +7,7 @@
 //! the items for an item's fields, over a map's entries for the two parts of one, and over the
 //! indexes for an item and its index.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S159;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
@@ -21,11 +21,12 @@ const COUNT: &str = "Write `@for (number i of List.range(0, todos.length); key i
 fn taken_apart(input: &str, parts: &str, fix: &str) -> Diag {
     let written = format!("@for ({parts}");
     diag(
-        Code::S159,
+        S159 {
+            word: format!("@for ({parts} of …)"),
+            fix,
+        },
         at(input, &written, 0),
         &written,
-        &format!("Laros has no `@for ({parts} of …)`"),
-        fix,
     )
 }
 

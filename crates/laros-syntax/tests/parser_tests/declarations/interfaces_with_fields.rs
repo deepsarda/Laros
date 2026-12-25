@@ -4,7 +4,7 @@
 //! reads as a record, so its name and its fields are declared. Among an interface's functions a field is
 //! one error at it, and the functions stay.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S020};
 use laros_syntax::SyntaxKind;
 
 use super::{field_among_functions, holds_only_fields};
@@ -120,14 +120,14 @@ fn a_function_with_its_type_after_it_shows_the_function_to_write() {
             (
                 "interface I {\n  ",
                 "\n  function void f()\n}\n",
-                "a function signature",
+                Arg::from(NoteId::AFunctionSignature),
                 "",
                 "",
             ),
             (
                 "impl R {\n  ",
                 "\n  function void f() { }\n}\n",
-                "a function",
+                Arg::from(NoteId::AFunction),
                 " { g() }",
                 " { … }",
             ),
@@ -135,11 +135,13 @@ fn a_function_with_its_type_after_it_shows_the_function_to_write() {
             let input = format!("{start}{written}{body}{end}number a = 1\n");
             let checked = check(Entry::File, &input);
             let expected = [diag(
-                Code::S020,
+                S020 {
+                    expected: what,
+                    found: NoteId::Quoted.with(["greet"]),
+                    fix: NoteId::WriteType.with([format!("{function}{shown}")]),
+                },
                 at(&input, "greet", 0),
                 "greet",
-                &format!("expected {what}, found `greet`"),
-                &format!("Write `{function}{shown}`."),
             )];
             assert_eq!(checked.diags, expected, "{input:?}");
             assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 1, "{input:?}");

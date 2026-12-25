@@ -3,7 +3,7 @@
 //! the variable in its place leave no error, and the variable is known below the mistake: "One
 //! mistake gives one message" (Compiler → 12. Diagnostics → What stops a flood of follow-on errors).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S173};
 
 use crate::advice_put_into_the_program::{Advised, assert_advice_works};
 use crate::{assert_errors, error, unknown};
@@ -95,13 +95,9 @@ fn assert_one_error(code: &str, name: &str, others: &[crate::Expected]) {
     let source = format!(
         "function string? next() {{ return null }}\nfunction void f(boolean ready) {{\n  {code}\n  log.info(ready)\n}}\n"
     );
-    let mut expected = vec![error(
-        Code::S173,
-        "an assignment has no value of its own, so nothing can use it here",
-        &format!(
-            "Write it on a line of its own with its type, like `… {name} = …`, and use `{name}` here."
-        ),
-    )];
+    let mut expected = vec![error(S173::InsideAValue {
+        fix: NoteId::DeclareAboveWithType.with([Arg::from("…"), Arg::from(name)]),
+    })];
     expected.extend_from_slice(others);
     assert_errors(&[(PATH, &source)], &expected);
 }

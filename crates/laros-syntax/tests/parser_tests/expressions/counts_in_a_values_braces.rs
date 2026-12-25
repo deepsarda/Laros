@@ -5,7 +5,7 @@
 //! an assignment there, so the advice has the lambda around it. See
 //! [`statements_in_a_values_braces`](super::statements_in_a_values_braces) for a count alone.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S055};
 use laros_syntax::SyntaxKind;
 
 use super::statements_in_a_values_braces::{every_place, no_such_operator};
@@ -163,11 +163,13 @@ fn the_tree_of_two_counts_in_an_arguments_braces_has_both_in_a_lambda() {
             no_such_operator(first(0), "++", "() => { a += 1; b -= 1 }"),
             no_such_operator(first(1), "++", "() => { … }"),
             diag(
-                Code::S055,
+                S055 {
+                    sign: "--",
+                    what: NoteId::Decrement,
+                    fix: NoteId::WriteTheCode.with(["b -= 1"]),
+                },
                 at(input, "--", 1),
                 "--",
-                "`--` is JavaScript's, and Laros has no decrement",
-                "Write b -= 1.",
             ),
         ],
     );

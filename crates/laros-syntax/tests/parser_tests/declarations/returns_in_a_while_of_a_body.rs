@@ -3,7 +3,7 @@
 //! pages and layouts, rule 8). It's the same in an `if`, a `for` or a `match` arm inside the loop. A
 //! `while` never shows markup, so a tag after the `return` is told where it goes too.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S180;
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -91,13 +91,7 @@ const BELOW: &str =
 
 /// The one error at the `return` that starts at `start`, in the body of `whose`.
 fn no_return(start: usize, whose: &str, fix: &str) -> Diag {
-    diag(
-        Code::S180,
-        start..start + "return".len(),
-        "return",
-        &format!("{whose}'s body has no `return`: its markup stands in it"),
-        fix,
-    )
+    diag(S180 { whose, fix }, start..start + "return".len(), "return")
 }
 
 const RETURNS: [&str; 11] = [

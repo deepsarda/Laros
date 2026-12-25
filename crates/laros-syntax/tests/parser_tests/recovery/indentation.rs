@@ -2,18 +2,15 @@
 //! opener's column, is closed there, with one error (Compiler → 10. The front end → The
 //! parser → Recovery, rule 4: indentation, as a hint, on a second parse).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S021, S082},
+};
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn div_never_closed(input: &str, nth: usize) -> Diag {
-    diag(
-        Code::S082,
-        at(input, "<div", nth),
-        "<div",
-        "<div> is never closed",
-        "Close it with `</div>`.",
-    )
+    diag(S082 { name: "div" }, at(input, "<div", nth), "<div")
 }
 
 #[test]
@@ -85,17 +82,16 @@ fn an_element_left_open_after_a_comment_keeps_the_comment_inside() {
     );
 }
 
-fn brace_never_closed(input: &str, nth: usize, fix: &str) -> Diag {
+fn brace_never_closed(input: &str, nth: usize, fix: impl Into<Arg>) -> Diag {
     diag(
-        Code::S021,
+        S021 {
+            open: "{",
+            close: fix,
+        },
         at(input, "{", nth),
         "{",
-        "this `{` is never closed",
-        fix,
     )
 }
-
-const CLOSE_BLOCK: &str = "Close it with `}` where its block ends.";
 
 /// The spec's own case, with its indentation written in tabs: a tab counts as one step, so the
 /// `<button>` line stands at the `if`'s step and ends it, with one error at the `if`'s `{`.
@@ -107,7 +103,7 @@ fn an_if_left_open_closes_where_a_tab_indented_sibling_dedents() {
         "indent_if_left_open_tabs",
         Entry::File,
         input,
-        &[brace_never_closed(input, 1, CLOSE_BLOCK)],
+        &[brace_never_closed(input, 1, NoteId::CloseBlock)],
     );
     assert_eq!(checked.count(laros_syntax::SyntaxKind::IF_STMT), 1);
 }
@@ -126,7 +122,7 @@ fn an_if_left_open_closes_where_a_four_space_indented_sibling_dedents() {
         "indent_if_left_open_four_spaces",
         Entry::File,
         input,
-        &[brace_never_closed(input, 1, CLOSE_BLOCK)],
+        &[brace_never_closed(input, 1, NoteId::CloseBlock)],
     );
 }
 
@@ -148,7 +144,7 @@ fn a_match_left_open_closes_where_the_next_statement_dedents() {
         "indent_match_left_open",
         Entry::File,
         input,
-        &[brace_never_closed(input, 1, "Close it with `}`.")],
+        &[brace_never_closed(input, 1, NoteId::Quoted.with(["}"]))],
     );
 }
 
@@ -161,7 +157,7 @@ fn a_record_left_open_closes_before_the_next_declaration_at_its_column() {
         "indent_record_left_open",
         Entry::File,
         input,
-        &[brace_never_closed(input, 0, "Close it with `}`.")],
+        &[brace_never_closed(input, 0, NoteId::Quoted.with(["}"]))],
     );
     assert_eq!(checked.count(laros_syntax::SyntaxKind::RECORD_DECL), 2);
 }
@@ -183,7 +179,7 @@ fn a_markup_for_left_open_closes_before_the_closing_tag_of_its_element() {
         "indent_markup_for_left_open",
         Entry::File,
         input,
-        &[brace_never_closed(input, 1, CLOSE_BLOCK)],
+        &[brace_never_closed(input, 1, NoteId::CloseBlock)],
     );
 }
 
@@ -197,7 +193,7 @@ fn a_brace_left_of_an_inner_block_closes_the_outer_one() {
         "indent_brace_left_of_an_inner_block",
         Entry::File,
         input,
-        &[brace_never_closed(input, 1, CLOSE_BLOCK)],
+        &[brace_never_closed(input, 1, NoteId::CloseBlock)],
     );
     assert_eq!(checked.count(laros_syntax::SyntaxKind::IF_STMT), 1);
     assert_eq!(checked.count(laros_syntax::SyntaxKind::ERROR), 0);
@@ -211,7 +207,7 @@ fn a_brace_left_of_an_if_with_markup_closes_the_component() {
         "indent_brace_left_of_an_if_with_markup",
         Entry::File,
         input,
-        &[brace_never_closed(input, 1, CLOSE_BLOCK)],
+        &[brace_never_closed(input, 1, NoteId::CloseBlock)],
     );
 }
 
@@ -259,7 +255,7 @@ fn the_price_case_after_an_import_indented_deeper_than_its_body() {
         "indent_price_case_after_a_deep_import",
         Entry::File,
         input,
-        &[brace_never_closed(input, 2, CLOSE_BLOCK)],
+        &[brace_never_closed(input, 2, NoteId::CloseBlock)],
     );
     assert_eq!(
         elements_in_an_if(&checked),
@@ -288,7 +284,7 @@ fn the_price_case_after_an_aligned_continuation_line() {
         "indent_price_case_after_an_aligned_line",
         Entry::File,
         input,
-        &[brace_never_closed(input, 2, CLOSE_BLOCK)],
+        &[brace_never_closed(input, 2, NoteId::CloseBlock)],
     );
     assert_eq!(
         elements_in_an_if(&checked),

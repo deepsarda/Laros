@@ -4,7 +4,10 @@
 //! advice already writes is no error of its own" (Language specification → Declarations → The order of
 //! parts), but only beside that advice: a function is never without any error there.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S059, S096, S103, S104},
+};
 
 use super::operators_of_other_languages_in_every_place::PLACES;
 use crate::around::{assert_none, differs};
@@ -15,13 +18,7 @@ use crate::{Diag, Entry, assert_parse, check, diag};
 fn no_function(start: usize, function: &str) -> Diag {
     let word = function.find("function").expect("a function");
     let words = &function[..word + "function".len()];
-    diag(
-        Code::S096,
-        start..start + words.len(),
-        words,
-        "a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda",
-        "Write a lambda, like () => { … }, with a type before each parameter.",
-    )
+    diag(S096 {}, start..start + words.len(), words)
 }
 
 /// Asserts that each of `functions` is one error in each of [`PLACES`], with each of `before` in front of
@@ -221,20 +218,23 @@ fn a_declaration_right_after_a_value_is_never_without_an_error() {
 fn a_function_after_a_name_like_such_a_word_keeps_its_own_error() {
     let no_type = |at: usize| {
         diag(
-            Code::S103,
+            S103 {
+                name: "f",
+                what: NoteId::ReturnType,
+                fix: NoteId::WriteItBeforeTheName.with(["function void f()"]),
+            },
             at..at + 1,
             "f",
-            "`f` has no return type",
-            "Write it before the name, like `function void f()`.",
         )
     };
     let type_behind = |at: usize| {
         diag(
-            Code::S104,
+            S104 {
+                found: ": Promise<number>",
+                fix: NoteId::WriteType.with(["function number f"]),
+            },
             at..at + ": Promise<number>".len(),
             ": Promise<number>",
-            "`: Promise<number>` is in TypeScript's order: in Laros the type comes first",
-            "Write `function number f`.",
         )
     };
     let (mut wrong, mut all) = (Vec::new(), 0);
@@ -323,9 +323,13 @@ fn a_colon_and_a_brace_behind_other_parentheses_read_as_ever() {
 fn the_colon_of_a_ternary_starts_no_result_type() {
     let ternary = |input: &str, first: &str| {
         let at = input.find('?').expect("a question mark");
-        let fix = format!("Write if (a) {first} else {{ \"c\": 1 }}.");
-        let message = "`? :` is JavaScript's, and Laros has no such operator";
-        diag(Code::S059, at..at + 1, "?", message, &fix)
+        diag(
+            S059 {
+                instead: format!("if (a) {first} else {{ \"c\": 1 }}"),
+            },
+            at..at + 1,
+            "?",
+        )
     };
     // The advice needs no parentheses around a name.
     for (value, advised) in [

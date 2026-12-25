@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 
 use laros_base::TextRange;
 
-use crate::{Arg, Diagnostic, LineMap};
+use crate::{Diagnostic, LineMap};
 
 /// Which error of a line is shown: one of the first kind that it has.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -22,8 +22,7 @@ enum Rank {
 impl Rank {
     fn of(error: &Diagnostic) -> Self {
         // `lambda v: v + 1` is another language's, though only the name lookup finds the word.
-        let is_from_the_words = matches!(*error.args, [Arg::Word(..)]);
-        if is_from_the_words || error.code.as_str().starts_with('S') {
+        if error.message.row().is_some() || error.code().as_str().starts_with('S') {
             Self::Writing
         } else {
             Self::Meaning

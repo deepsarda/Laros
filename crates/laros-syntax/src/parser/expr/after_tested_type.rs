@@ -11,7 +11,10 @@
 //! reads the tree: a `c` in the lines after `is Circle c` is no second mistake.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId, enough_to_show};
+use laros_diagnostics::{
+    NoteId, enough_to_show,
+    messages::{S149, S170},
+};
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
@@ -290,7 +293,7 @@ impl Tested {
         of_word: Option<ErrorId>,
     ) {
         if let Some(pattern) = after.pattern.filter(|_| !negated) {
-            p.error_at(Code::S170, pattern, []);
+            p.error_at(S170 {}, pattern);
             return;
         }
         let (code, repeats) = self.write_out(p, &after.tests, negated);
@@ -299,13 +302,16 @@ impl Tested {
         let advice = if repeats {
             write_instead(&code)
         } else {
-            Arg::Note(NoteId::NameAndWrite, [Arg::Text(code.into())].into())
+            NoteId::NameAndWrite.with([code])
         };
-        let args = [p.quote(written), advice];
+        let message = S149 {
+            word: p.quote(written),
+            fix: advice,
+        };
         if let Some(word) = of_word {
-            p.widen_error(word, written, args);
+            p.replace_error(word, message, written);
         } else {
-            p.error_at(Code::S149, written, args);
+            p.error_at(message, written);
         }
     }
 

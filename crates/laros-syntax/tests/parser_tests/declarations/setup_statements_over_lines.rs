@@ -5,7 +5,7 @@
 //! breaks, rule 2). Its target may be a word that starts a declaration elsewhere, since these are
 //! "keywords only in the position shown" (Lexical structure → Keywords → Contextual keywords).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S072};
 
 use crate::reads_as::{assert_goes_on, without_trivia};
 use crate::{Entry, assert_parse, check, diag};
@@ -226,14 +226,12 @@ fn a_chain_over_lines_that_ends_in_no_call_is_one_error_over_all_its_lines() {
         assert_eq!(
             checked.diags,
             [diag(
-                Code::S072,
+                S072 {
+                    found: quoted,
+                    fix: NoteId::MoveIntoWhatUsesIt
+                },
                 0..chain.len(),
-                chain,
-                &format!(
-                    "a file's top level holds declarations and setup statements, so `{quoted}` \
-                     can't stand here"
-                ),
-                "Move it into the component or function that uses it.",
+                chain
             )],
             "{input:?}"
         );

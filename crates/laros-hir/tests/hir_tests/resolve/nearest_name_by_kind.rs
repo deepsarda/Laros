@@ -7,7 +7,7 @@
 //! and one of the right kind only within `max(1, length / 3)` edits (rule 2).
 
 use laros_base::{Idx, Name};
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::{F007, F034, F036};
 use laros_hir::{
     Body, BodyOwner, BodyResolution, FileKind, ResolveAnchor, TypeRef, lower_body, lower_item_tree,
     resolve_body, resolve_file_scope,
@@ -15,7 +15,7 @@ use laros_hir::{
 use laros_syntax::parse_file;
 
 use crate::fp;
-use crate::resolve::{Full, full, resolve_first_signature, uses};
+use crate::resolve::{Full, full, full_at, resolve_first_signature, uses};
 
 /// Resolves the first declaration of `src` at `path`, in a project that also holds `others`.
 fn resolve(path: &str, kind: FileKind, src: &str, others: &[&str]) -> (Body, BodyResolution) {
@@ -55,16 +55,12 @@ fn type_ref(body: &Body, written: &str) -> ResolveAnchor {
 
 /// The unknown type error at the type `written`.
 fn no_type(body: &Body, written: &str, near: Option<&str>) -> Full {
-    (
-        Code::F034,
-        type_ref(body, written),
-        format!("no type named {written} is declared or imported"),
-        format!(
-            "Check the spelling, or import it: import {{ {written} }} from \"…\".{}",
-            near.map_or_else(String::new, |n| format!(" Did you mean {n}?"))
-        ),
-        None,
-    )
+    let at = type_ref(body, written);
+    let name = written;
+    match near {
+        Some(near) => full_at(at, F034::Near { name, near }, None),
+        None => full_at(at, F034::Unknown { name }, None),
+    }
 }
 
 /// The error at the first part, `written`, of the dotted type `ty`, which no import brings in.
@@ -74,37 +70,22 @@ fn no_type(body: &Body, written: &str, near: Option<&str>) -> Full {
 /// (Compiler → 12. Diagnostics, Anchors: "one part of a dotted written type, by the type's id
 /// and the part's index from 0").
 fn no_module(body: &Body, ty: u32, written: &str, near: Option<&str>) -> Full {
-    assert_eq!(
-        type_ref(body, written),
-        ResolveAnchor::TypeRef(Idx::from_raw(ty)),
-        "`{written}` heads type {ty}"
-    );
-    (
-        Code::F036,
-        ResolveAnchor::TypeSegment {
-            ty: Idx::from_raw(ty),
-            segment: 0,
-        },
-        format!("no module named {written} is imported"),
-        format!(
-            "Check the spelling, or import it: import * as {written} from \"…\".{}",
-            near.map_or_else(String::new, |n| format!(" Did you mean {n}?"))
-        ),
-        None,
-    )
+    let ty = Idx::from_raw(ty);
+    let head = ResolveAnchor::TypeRef(ty);
+    assert_eq!(type_ref(body, written), head, "`{written}`");
+    let at = ResolveAnchor::TypeSegment { ty, segment: 0 };
+    let name = written;
+    match near {
+        Some(near) => full_at(at, F036::Near { name, near }, None),
+        None => full_at(at, F036::Unknown { name }, None),
+    }
 }
 
 fn not_declared(at: ResolveAnchor, name: &str, near: Option<&str>) -> Full {
-    (
-        Code::F007,
-        at,
-        format!("`{name}` isn't declared"),
-        format!(
-            "Check the spelling, or declare or import it.{}",
-            near.map_or_else(String::new, |n| format!(" Did you mean `{n}`?"))
-        ),
-        None,
-    )
+    match near {
+        Some(near) => full_at(at, F007::Near { name, near }, None),
+        None => full_at(at, F007::Unknown { name }, None),
+    }
 }
 
 fn use_of(body: &Body, name: &str) -> ResolveAnchor {

@@ -20,7 +20,7 @@ mod require;
 mod state;
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::{NoteId, messages::S156};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
@@ -312,7 +312,13 @@ pub(super) fn parse_foreign_value<'a>(p: &mut Parser<'a>, declaration: ForeignVa
         instead,
         copied,
     } = advice_for(p, &declaration);
-    p.error_at(Code::S156, at, [p.quote(at), instead]);
+    p.error_at(
+        S156 {
+            word: p.quote(at),
+            fix: instead,
+        },
+        at,
+    );
     p.bump(); // `const`
     match declaration.declared() {
         Declared::Parts(_) => {

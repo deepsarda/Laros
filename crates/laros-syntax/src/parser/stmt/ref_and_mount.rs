@@ -2,7 +2,7 @@
 //! Each is a type and a name after its word, and a `mount` goes on with a `=`.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::NoteId;
 
 use crate::SyntaxKind;
 use crate::parser::foreign::{Place, pair_at, parse_pair};
@@ -64,7 +64,7 @@ fn parse_type_and_name(p: &mut Parser<'_>) -> Option<TypeBefore> {
         && let Some(ty) = range
     {
         let missing = expected_found(note(NoteId::AName), note(NoteId::ALineBreak), false);
-        p.error_at(Code::S020, TextRange::empty(ty.end()), missing);
+        p.error_at(missing, TextRange::empty(ty.end()));
     }
     None
 }

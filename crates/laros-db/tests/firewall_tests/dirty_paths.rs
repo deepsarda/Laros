@@ -6,7 +6,10 @@
 use laros_db::{
     ItemId, LarosDb, body_resolution, file_items, front_end_diagnostics, project_modules,
 };
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, Message, NoteId,
+    messages::{F005, F007, F009, F028, F043},
+};
 
 use crate::{
     CONFIG, Keys, REPARSE, Shown, executed_queries, forget_executed_queries, fp, nth_range,
@@ -28,51 +31,52 @@ fn errors_with(prefix: &str) -> Vec<Shown> {
     let src = format!("{prefix}{ERRORS_SRC}");
     let line = |n: usize| n + prefix.matches('\n').count();
     // `needle`, where `context` is written.
-    let at = |code, context: &str, needle: &str, message: String, fix: &str| {
+    let at = |message: Message, context: &str, needle: &str| {
         let start = nth_range(&src, context, 0).start + nth_range(context, needle, 0).start;
         Shown {
-            code,
             at: (
                 String::from("lib/errors.lr"),
                 Some(start..start + needle.len() as u32),
             ),
             text: Some(needle.to_owned()),
-            message,
-            fix: fix.to_owned(),
             edit: None,
+            ..Shown::saying(message)
         }
     };
     vec![
         at(
-            Code::F028,
+            F028::OtherNames {
+                name: "Missing",
+                file: "lib/other.lr",
+                names: NoteId::BareNames.with(["other"]),
+            }
+            .into(),
             "{ Missing }",
             "Missing",
-            String::from("lib/other.lr declares no Missing"),
-            "It shares other.",
         ),
         at(
-            Code::F005,
+            F005 {
+                name: "helper",
+                first: NoteId::DeclaredAt.with([
+                    Arg::from(NoteId::AFunction),
+                    Arg::from(format!("lib/errors.lr:{}", line(2))),
+                ]),
+            }
+            .into(),
             "helper() { return 2 }",
             "helper",
-            format!(
-                "`helper` is already declared: it's a function declared at lib/errors.lr:{}",
-                line(2)
-            ),
-            "Give this one another name.",
         ),
+        at(F007::Unknown { name: "nope" }.into(), "return nope", "nope"),
         at(
-            Code::F007,
-            "return nope",
-            "nope",
-            String::from("`nope` isn't declared"),
-            "Check the spelling, or declare or import it.",
-        ),
-        at(
-            Code::F009,
+            F009 {
+                name: "a",
+                later: "b",
+                what: NoteId::AParameter,
+                r#where: NoteId::TheBody,
+            }
+            .into(),
             "a = b",
             "b",
-            String::from("the default of `a` reads `b`, a parameter written after it"),
-            "Move `b` before `a`, or work the value out in the body.",
         ),
     ]
 }
@@ -164,12 +168,10 @@ fn a_new_db_file_reruns_only_the_resolutions_of_bodies_that_name_db() {
     assert_eq!(
         shown(&db, &from_db.diagnostics),
         [Shown {
-            code: Code::F043,
             at: (String::from(user), Some(nth_range(src, "orders", 0))),
             text: Some(String::from("orders")),
-            message: String::from("db/ has no file orders.lr, so there's no db.orders"),
-            fix: String::from("Check the spelling, or add db/orders.lr."),
             edit: None,
+            ..Shown::saying(F043::Unknown { name: "orders" })
         }]
     );
     assert_eq!(plain.diagnostics, []);

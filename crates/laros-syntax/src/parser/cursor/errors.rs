@@ -28,7 +28,9 @@
 use std::collections::BTreeSet;
 
 use laros_base::{TextRange, TextSize};
-use laros_diagnostics::{Anchor, Arg, Change, Code, Diagnostic, Edit, NoteId, Place};
+use laros_diagnostics::{
+    Anchor, Arg, Change, Code, Diagnostic, Edit, Message, NoteId, Place, messages::S007,
+};
 
 use crate::lexer::{Mode, syntax_anchor};
 use crate::parser::cursor::Step;
@@ -109,7 +111,7 @@ impl Errors {
         let mut recorded = Recorded::new(error, range, true);
         recorded.in_blanks = usize::from(recorded.range.start()) < token;
         self.found += usize::from(recorded.counted);
-        match recorded.error.code {
+        match recorded.error.code() {
             Code::S004 => self.comment_runs_to_end = true,
             Code::S041 => self.open_js_comment_end = Some(recorded.range.end()),
             _ => {}
@@ -158,7 +160,7 @@ pub(super) const fn said_at_a_token(code: Code) -> bool {
 /// It reads as the `<!-- -->` it should be, so the code around it has no mistake for it. An `S003` with
 /// no edit is a `//` whose end is a guess.
 const fn is_whole_comment(error: &Diagnostic) -> bool {
-    match error.code {
+    match error.code() {
         Code::S003 => error.edit.is_some(),
         Code::S042 => true,
         _ => false,
@@ -187,22 +189,21 @@ impl Parser<'_> {
         }
     }
 
-    /// Records one error. Its `args` must fill exactly the placeholders of `code`'s templates.
-    pub(crate) fn error_at(&mut self, code: Code, range: TextRange, args: impl Into<Box<[Arg]>>) {
-        self.error_said_at(code, range, range, args);
+    /// Records one error.
+    pub(crate) fn error_at(&mut self, message: impl Into<Message>, range: TextRange) {
+        self.error_said_at(message, range, range);
     }
 
     /// Records one error about the text at `range`, found at `token`.
     pub(crate) fn error_said_at(
         &mut self,
-        code: Code,
+        message: impl Into<Message>,
         token: TextRange,
         range: TextRange,
-        args: impl Into<Box<[Arg]>>,
     ) {
+        let mut error = Diagnostic::new(message, self.anchor(range));
         let at_text_end = token.is_empty() && usize::from(token.start()) == self.text().len();
-        let is_at_token = said_at_a_token(code);
-        let mut error = Diagnostic::new(code, self.anchor(range), args);
+        let is_at_token = said_at_a_token(error.code());
         error.repeats = (at_text_end
             && (self.errors.ended_inside_opening || self.ends_inside_comment()))
             || (is_at_token && self.is_swallowed(token));
@@ -223,7 +224,7 @@ impl Parser<'_> {
     /// recorded: for text over lines that's all one mistake. What's left open in it is one of its own.
     pub(crate) fn repeat_errors_since(&mut self, cp: Checkpoint) {
         for rec in &mut self.errors.list[cp.errors()..] {
-            rec.error.repeats |= !says_left_open(rec.error.code);
+            rec.error.repeats |= !says_left_open(rec.error.code());
         }
     }
 
@@ -239,9 +240,9 @@ impl Parser<'_> {
         self.errors.refused_words == Some(self.consumed.count())
     }
 
-    pub(crate) fn error_here(&mut self, code: Code, args: impl Into<Box<[Arg]>>) {
+    pub(crate) fn error_here(&mut self, message: impl Into<Message>) {
         let range = self.current_range();
-        self.error_at(code, range, args);
+        self.error_at(message, range);
     }
 
     /// Whether the last error was said at the token at the cursor: whatever else is wrong with
@@ -254,55 +255,51 @@ impl Parser<'_> {
 
     /// Records an error that stands for all the text in `range`: whatever a token in it
     /// reports on its own is part of this one mistake (`S024`'s line of words).
-    pub(crate) fn error_over(&mut self, code: Code, range: TextRange, args: impl Into<Box<[Arg]>>) {
+    pub(crate) fn error_over(&mut self, message: impl Into<Message>, range: TextRange) {
         self.cover(range);
-        self.error_at(code, range, args);
+        self.error_at(message, range);
     }
 
     /// Records an error whose text `laros fix` safely replaces with `replacement`.
     pub(crate) fn error_with_fix(
         &mut self,
-        code: Code,
+        message: impl Into<Message>,
         range: TextRange,
-        args: impl Into<Box<[Arg]>>,
         replacement: impl Into<String>,
     ) {
-        self.error_with_wider_fix(code, range, args, range, replacement);
+        self.error_with_wider_fix(message, range, range, replacement);
     }
 
     /// [`Self::error_with_fix`] whose `replacement` stands for all of `replaced`, which takes in more
     /// than the text that the error is about.
     pub(crate) fn error_with_wider_fix(
         &mut self,
-        code: Code,
+        message: impl Into<Message>,
         range: TextRange,
-        args: impl Into<Box<[Arg]>>,
         replaced: TextRange,
         replacement: impl Into<String>,
     ) {
-        self.error_with_changes(code, range, args, [(replaced, replacement.into())]);
+        self.error_with_changes(message, range, [(replaced, replacement.into())]);
     }
 
     /// [`Self::error_with_wider_fix`] for one that changes what the page shows, so that it isn't safe.
     pub(crate) fn error_with_unsafe_fix(
         &mut self,
-        code: Code,
+        message: impl Into<Message>,
         range: TextRange,
-        args: impl Into<Box<[Arg]>>,
         replaced: TextRange,
         replacement: impl Into<String>,
     ) {
         let edit = Edit::unsafe_replace(self.anchor(replaced), replacement);
-        let error = Diagnostic::new(code, self.anchor(range), args).with_edit(edit);
+        let error = Diagnostic::new(message, self.anchor(range)).with_edit(edit);
         self.record(error, range);
     }
 
     /// [`Self::error_with_fix`] that writes each of the `changes`, in text order, in place of its range.
     pub(crate) fn error_with_changes(
         &mut self,
-        code: Code,
+        message: impl Into<Message>,
         range: TextRange,
-        args: impl Into<Box<[Arg]>>,
         changes: impl IntoIterator<Item = (TextRange, String)>,
     ) {
         let changes = changes.into_iter().map(|(replaced, text)| Change::Text {
@@ -314,7 +311,7 @@ impl Parser<'_> {
             changes: changes.collect(),
             safe: true,
         };
-        let error = Diagnostic::new(code, self.anchor(range), args).with_edit(edit);
+        let error = Diagnostic::new(message, self.anchor(range)).with_edit(edit);
         self.record(error, range);
     }
 
@@ -374,14 +371,14 @@ impl Parser<'_> {
     /// The code of each error recorded from the one at `index` on, in the order found.
     pub(in crate::parser) fn codes_since(&self, index: usize) -> impl Iterator<Item = Code> + '_ {
         let since = self.errors.list.get(index..).unwrap_or_default();
-        since.iter().map(|rec| rec.error.code)
+        since.iter().map(|rec| rec.error.code())
     }
 
     /// [`Self::codes_since`] `cp`, without those of the blanks and the comments between the tokens.
     pub(in crate::parser) fn mistakes_since(&self, cp: Checkpoint) -> impl Iterator<Item = Code> {
         let since = self.errors.list.get(cp.errors()..).unwrap_or_default();
         let mistakes = since.iter().filter(|rec| !rec.in_blanks);
-        mistakes.map(|rec| rec.error.code)
+        mistakes.map(|rec| rec.error.code())
     }
 
     /// The errors recorded since `cp`, without a [whole comment's](is_whole_comment), each with the text
@@ -408,17 +405,12 @@ impl Parser<'_> {
         last.is_some_and(|last| last.from_token && last.range == range)
     }
 
-    /// Reports the opening at `open` as never closed, with `code` and `args`: `S021` and
-    /// the openings' own forms of it. It's a suspect too: the second parse may end it by
-    /// indentation (The front end → Recovery, rule 4).
-    pub(crate) fn report_unclosed(
-        &mut self,
-        open: TextRange,
-        code: Code,
-        args: impl Into<Box<[Arg]>>,
-    ) {
+    /// Reports with `message` that the opening at `open` is never closed: `S021` and the openings'
+    /// own forms of it. It's a suspect too: the second parse may end it by indentation (The front end →
+    /// Recovery, rule 4).
+    pub(crate) fn report_unclosed(&mut self, message: impl Into<Message>, open: TextRange) {
         self.note_cut_bracket(open);
-        self.error_at(code, open, args);
+        self.error_at(message, open);
         let string = self.string_it_ends_with();
         if string.is_none() {
             self.note_text_end_inside_opening();
@@ -443,10 +435,10 @@ impl Parser<'_> {
     /// a hole in one. It took what follows it on the line. One in other quotes said so itself.
     pub(in crate::parser) fn note_skipped_opening(&mut self, open: TextRange, around: Mode) {
         if self.text()[open].starts_with(['$', '@']) {
-            let (code, args) = self.error_of_cut_hole(open, around);
-            self.error_at(code, open, args);
+            let message = self.message_of_cut_hole(open, around);
+            self.error_at(message, open);
         } else if !self.last_error_is_of_token(open) {
-            self.error_at(Code::S007, open, []);
+            self.error_at(S007 {}, open);
         }
     }
 
@@ -471,13 +463,13 @@ impl Parser<'_> {
         }
         let waiting = self.lookahead.front().and_then(|eof| {
             let mut errors = eof.lexed.errors.iter();
-            errors.find(|error| match error.code {
+            errors.find(|error| match error.code() {
                 Code::S004 => true,
                 Code::S041 => error.anchor.direct_range().map(TextRange::end) == Some(text_end),
                 _ => false,
             })
         });
-        if waiting.is_some_and(|error| error.code == Code::S041) {
+        if waiting.is_some_and(|error| error.code() == Code::S041) {
             self.errors.left_to_js_comment_at = Some(self.offset);
         }
         waiting.is_some()

@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use laros_base::{Container, Name};
-use laros_diagnostics::{Anchor, Arg, BodyRef, Code, Diagnostic};
+use laros_diagnostics::{Anchor, Arg, BodyRef, Diagnostic, Message, messages::F005};
 
 use crate::body::{Body, ClauseTypes, ExprId, LocalId, LocalOrigin, TypeRefId};
 use crate::declared::{local_declared, right_name};
@@ -444,9 +444,9 @@ impl<'a> ResolveCtx<'a> {
         local_declared(self.body, &self.at, local, function)
     }
 
-    /// Reports `code` at `node`.
-    pub(super) fn report(&mut self, code: Code, node: ResolveAnchor, args: Vec<Arg>) {
-        let diagnostic = Diagnostic::new(code, self.anchor(node), args);
+    /// Reports `message` at `node`.
+    pub(super) fn report(&mut self, message: impl Into<Message>, node: ResolveAnchor) {
+        let diagnostic = Diagnostic::new(message, self.anchor(node));
         self.out.diagnostics.push(diagnostic);
     }
 
@@ -560,8 +560,11 @@ impl<'a> ResolveCtx<'a> {
 
         match previous {
             Some(first) => {
-                let args = vec![Arg::Name(name.clone()), first];
-                self.report(Code::F005, ResolveAnchor::Local(local_id), args);
+                let message = F005 {
+                    name: name.clone(),
+                    first,
+                };
+                self.report(message, ResolveAnchor::Local(local_id));
                 self.scopes.refuse(std::slice::from_ref(name));
             }
             None => {

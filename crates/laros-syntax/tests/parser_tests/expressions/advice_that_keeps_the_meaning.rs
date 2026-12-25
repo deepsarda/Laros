@@ -6,7 +6,10 @@
 //!
 //! Each advice is read too: it has no error, and in its tree the value is still one node.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Message, NoteId,
+    messages::{S068, S149, S173},
+};
 
 use crate::around::{assert_none, holds_whole};
 use crate::{Diag, Entry, at, check, diag};
@@ -91,14 +94,14 @@ fn a_list_spread_into_a_list_is_appended_to_as_a_whole() {
             format!("{whole}.appended(item)"),
         ];
         let error = diag(
-            Code::S068,
+            S068 {
+                fix: format!(
+                    "To join lists, write {}. To add one item, write {}.",
+                    writes[0], writes[1]
+                ),
+            },
             at(&input, &spread, 0),
             &spread,
-            "`...` isn't valid Laros code",
-            &format!(
-                "To join lists, write {}. To add one item, write {}.",
-                writes[0], writes[1]
-            ),
         );
         Mistake {
             input,
@@ -120,14 +123,14 @@ fn a_map_or_a_record_spread_into_braces_is_copied_as_a_whole() {
                 format!("{whole}.with(key, value)"),
             ];
             let error = diag(
-                Code::S068,
+                S068 {
+                    fix: format!(
+                        "To copy {whole} with a change, use its `with`: {} for a record, {} for a map.",
+                        writes[0], writes[1]
+                    ),
+                },
                 at(&input, &spread, 0),
                 &spread,
-                "`...` isn't valid Laros code",
-                &format!(
-                    "To copy {whole} with a change, use its `with`: {} for a record, {} for a map.",
-                    writes[0], writes[1]
-                ),
             );
             Mistake {
                 input,
@@ -146,11 +149,11 @@ fn a_list_spread_into_arguments_is_passed_as_it_is() {
         let input = format!("f(...{value})\ny = 1\n");
         let spread = format!("...{value}");
         let error = diag(
-            Code::S068,
+            S068 {
+                fix: NoteId::SpreadInCall.with([value]),
+            },
             at(&input, &spread, 0),
             &spread,
-            "`...` isn't valid Laros code",
-            &format!("Write each argument, or let the function take a list and pass {value}."),
         );
         Mistake {
             input,
@@ -167,11 +170,12 @@ fn no_in(input: String, word: &str, negated: &str, list: &str, item: &str) -> Mi
         format!("{negated}{list}.includes({item})"),
     ];
     let error = diag(
-        Code::S149,
+        S149 {
+            word,
+            fix: format!("Write {}. In a text, write {}.", writes[0], writes[1]),
+        },
         at(&input, word, 0),
         word,
-        &format!("Laros has no `{word}`"),
-        &format!("Write {}. In a text, write {}.", writes[0], writes[1]),
     );
     Mistake {
         input,
@@ -212,11 +216,12 @@ fn what_an_in_looks_through_tells_which_of_the_two_to_ask() {
             let input = format!("x = k {word} {value}\ny = 1\n");
             let writes = vec![format!("{negated}{value}.{method}(k)")];
             let error = diag(
-                Code::S149,
+                S149 {
+                    word,
+                    fix: NoteId::WriteTheCode.with([&writes[0]]),
+                },
                 at(&input, word, 0),
                 word,
-                &format!("Laros has no `{word}`"),
-                &format!("Write {}.", writes[0]),
             );
             let mistake = Mistake {
                 input,
@@ -282,11 +287,12 @@ fn the_value_of_a_typeof_is_tested_as_a_whole() {
         let input = format!("x = typeof {value}\ny = 1\n");
         let writes = vec![format!("{whole} is string")];
         let error = diag(
-            Code::S149,
+            S149 {
+                word: "typeof",
+                fix: format!("To test the type of a value, use `is`, like: {}", writes[0]),
+            },
             at(&input, "typeof", 0),
             "typeof",
-            "Laros has no `typeof`",
-            &format!("To test the type of a value, use `is`, like: {}", writes[0]),
         );
         Mistake {
             input,
@@ -301,21 +307,14 @@ fn no_value_of_an_assignment(sign: &str, value: &str, whole: &str) -> Mistake {
     let operator = sign.strip_suffix('=').expect("an assignment's sign");
     let input = format!("x = g(a() {sign} {value})\ny = 1\n");
     let writes = vec![format!("a() {operator} {whole}")];
-    let (code, message) = if matches!(operator, "||" | "&&" | "??") {
-        (Code::S149, format!("Laros has no `{sign}`"))
+    let fix = NoteId::WriteTheCode.with([&writes[0]]);
+    let message = if matches!(operator, "||" | "&&" | "??") {
+        Message::from(S149 { word: sign, fix })
     } else {
-        (
-            Code::S173,
-            "an assignment has no value of its own, so nothing can use it here".to_owned(),
-        )
+        Message::from(S173::InsideAValue { fix })
     };
-    let error = diag(
-        code,
-        at(&input, &format!(" {sign} "), 0).start + 1..at(&input, &format!(" {sign} "), 0).end - 1,
-        sign,
-        &message,
-        &format!("Write {}.", writes[0]),
-    );
+    let around = at(&input, &format!(" {sign} "), 0);
+    let error = diag(message, around.start + 1..around.end - 1, sign);
     Mistake {
         input,
         error,
@@ -374,11 +373,12 @@ fn a_not_before_a_comparison_has_it_in_parentheses() {
         let input = format!("x = not {value}\ny = 1\n");
         let writes = vec![format!("!{whole}")];
         let error = diag(
-            Code::S149,
+            S149 {
+                word: "not",
+                fix: NoteId::WriteTheCode.with([&writes[0]]),
+            },
             at(&input, "not", 0),
             "not",
-            "Laros has no `not`",
-            &format!("Write {}.", writes[0]),
         );
         Mistake {
             input,
@@ -402,11 +402,12 @@ fn a_tested_value_stands_before_the_test_as_it_was_written() {
             let input = format!("x = {value} {words}\ny = 1\n");
             let writes = vec![format!("{before}{value}{after}")];
             let error = diag(
-                Code::S149,
+                S149 {
+                    word: words,
+                    fix: NoteId::WriteType.with([&writes[0]]),
+                },
                 at(&input, words, 0),
                 words,
-                &format!("Laros has no `{words}`"),
-                &format!("Write `{}`.", writes[0]),
             );
             Mistake {
                 input,
@@ -426,11 +427,12 @@ fn the_value_before_a_bang_keeps_its_parentheses() {
         let bang = input.find("!\n").expect("a bang");
         let writes = vec![format!("{whole}.orBug(\"…\")")];
         let error = diag(
-            Code::S149,
+            S149 {
+                word: format!("{whole}!"),
+                fix: format!("Give it a name and test that, or write `{}`.", writes[0]),
+            },
             bang..bang + 1,
             "!",
-            &format!("Laros has no `{whole}!`"),
-            &format!("Give it a name and test that, or write `{}`.", writes[0]),
         );
         Mistake {
             input,

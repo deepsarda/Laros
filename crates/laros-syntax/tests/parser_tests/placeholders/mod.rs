@@ -13,7 +13,10 @@ mod still_an_error;
 
 use std::ops::Range;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S068, S072},
+};
 use laros_syntax::{Parse, SyntaxKind};
 
 use crate::{Diag, Entry, assert_parse, check, diag};
@@ -36,27 +39,28 @@ impl InAFile {
     fn diag(self, at: Range<usize>, found: &str) -> Diag {
         match self {
             Self::Value => diag(
-                Code::S068,
+                S068 {
+                    fix: NoteId::RealCodeOrTodo,
+                },
                 at,
                 found,
-                "`...` isn't valid Laros code",
-                "Replace `...` with real code or `todo()`.",
             ),
             Self::Expected(item) => diag(
-                Code::S020,
+                S020 {
+                    expected: item,
+                    found: NoteId::Quoted.with([found]),
+                    fix: NoteId::AddHere.with([item]),
+                },
                 at,
                 found,
-                &format!("expected {item}, found `{found}`"),
-                &format!("Add {item} here."),
             ),
             Self::TopLevel => diag(
-                Code::S072,
+                S072 {
+                    found,
+                    fix: NoteId::MoveIntoWhatUsesIt,
+                },
                 at,
                 found,
-                &format!(
-                    "a file's top level holds declarations and setup statements, so `{found}` can't stand here"
-                ),
-                "Move it into the component or function that uses it.",
             ),
         }
     }

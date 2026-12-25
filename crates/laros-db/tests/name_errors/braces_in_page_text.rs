@@ -2,17 +2,13 @@
 //! what's in them is no code, and its names aren't looked up. Once the quick fix has written the `@`,
 //! they are.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S191;
 
 use crate::{Expected, assert_errors, error, unknown};
 
 /// The error of the bare braces at a mark.
 fn shown() -> Expected {
-    error(
-        Code::S191,
-        "braces in page text show up on the page as written",
-        "Write @{name} for a value, or \\{ for a real brace.",
-    )
+    error(S191::InPageText { brace: "\\{" })
 }
 
 /// It, where the quick fix writes `inserted` over them.

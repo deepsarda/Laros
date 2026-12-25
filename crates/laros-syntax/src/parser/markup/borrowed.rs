@@ -3,7 +3,7 @@
 //! @, rule 3). The lexer tells them, and what each is read as.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, NoteId, messages::S159};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
@@ -36,8 +36,11 @@ pub(super) fn report_borrowed_word(p: &mut Parser<'_>) -> bool {
         "@unless" => opposite(p, header).write_instead("@if"),
         _ => else_if_instead(p, header),
     };
-    let args = [p.quote(word), advice];
-    p.error_at(Code::S159, word, args);
+    let message = S159 {
+        word: p.quote(word),
+        fix: advice,
+    };
+    p.error_at(message, word);
     true
 }
 

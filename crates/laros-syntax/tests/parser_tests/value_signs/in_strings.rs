@@ -1,7 +1,7 @@
 //! "A string uses `@{ }` like markup", so JavaScript's `${` in one is an error, in a string on one line as in
 //! one of several, and the hole is read as an `@{`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Code, NoteId, messages::S021};
 
 use super::{Sentence, assert_read_as_with_the_right_signs};
 use crate::recovery::mistakes;
@@ -193,11 +193,12 @@ fn a_hole_that_is_left_open_before_its_value_is_one_error() {
         let start = marked.find('§').expect("a sign");
         let right = marked.replace('§', "@");
         let left_open = diag(
-            Code::S021,
+            S021 {
+                open: "@{",
+                close: NoteId::CloseHole,
+            },
             start..start + 2,
             "@{",
-            "this `@{` is never closed",
-            "Close it with `}` where its code ends.",
         );
         assert_eq!(check(*entry, &right).diags, [left_open], "{right:?}");
     }

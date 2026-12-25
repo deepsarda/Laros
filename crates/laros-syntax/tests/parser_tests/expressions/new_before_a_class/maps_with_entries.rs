@@ -3,7 +3,7 @@
 //! punctuation). C#'s older form has each entry in braces, `{ { "a", 1 } }`. It's one error at the `new`,
 //! and the keys and the values stay in the tree, with the errors of their own.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S006};
 use laros_syntax::SyntaxKind;
 
 use super::{Write, no_new, no_new_at};
@@ -167,11 +167,13 @@ fn the_trees_of_maps_with_their_entries() {
         "  { \"a\", new List<int> { 1 } } }\n",
     );
     let quotes = diag(
-        Code::S006,
+        S006 {
+            found: "'a'",
+            words: NoteId::SingleQuotes,
+            right: "\"a\"",
+        },
         at(input, "'a'", 1),
         "'a'",
-        "strings use double quotes, and 'a' uses single ones",
-        "Write \"a\". laros fix writes it.",
     )
     .safe("\"a\"");
     let checked = assert_parse(

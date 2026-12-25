@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 
 use laros_base::Idx;
 use laros_diagnostics::words::{RowId, Topic};
-use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic};
+use laros_diagnostics::{Anchor, BodyNode, Diagnostic};
 
 use crate::body::{Body, Expr, ExprId};
 
@@ -47,12 +47,8 @@ fn replaced_by_statement(error: &Diagnostic) -> Option<ExprId> {
     else {
         return None;
     };
-    let is_statement = |arg: &Arg| matches!(arg, Arg::Word(row, _) if takes_no_lambda(*row));
-    error
-        .args
-        .iter()
-        .any(is_statement)
-        .then(|| Idx::from_raw(at))
+    let row = error.message.row();
+    row.is_some_and(takes_no_lambda).then(|| Idx::from_raw(at))
 }
 
 /// Whether `row` says to write what takes a block, or a value by itself, where a function took a lambda.

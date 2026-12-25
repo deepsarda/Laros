@@ -2,7 +2,7 @@
 //! written. It's the one error that it is with the `=`, and "a declaration below an unfinished one is
 //! kept whole" (Compiler → 10. The front end → The parser → Recovery).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S156};
 
 use crate::around::assert_none;
 use crate::reads_as::without_trivia;
@@ -14,17 +14,11 @@ use super::declared_in;
 /// part from, so its advice is to give it a name.
 fn has_no(start: usize, word: &str, parts: &str) -> Diag {
     let fix = if parts.starts_with('{') {
-        "Give the value a type and a name first, and read its fields from it, like `todo.id`."
+        Arg::from(NoteId::NameTheRecordFirst)
     } else {
-        "Give the value a type and a name first, and read its items from it, like `items[0]`."
+        Arg::from(NoteId::NameTheListFirst)
     };
-    diag(
-        Code::S156,
-        start..start + word.len(),
-        word,
-        &format!("Laros has no `{word}`"),
-        fix,
-    )
+    diag(S156 { word, fix }, start..start + word.len(), word)
 }
 
 /// What stands after the parts, with nothing below it that's part of the declaration.

@@ -7,13 +7,16 @@ mod value;
 
 use std::collections::HashSet;
 
-use laros_diagnostics::{Anchor, BodyPart, BodyRef, Code, Diagnostic, ItemPart};
+use laros_diagnostics::{
+    Anchor, BodyPart, BodyRef, Diagnostic, ItemPart,
+    messages::{G002, G003},
+};
 
 use crate::body::{Body, Expr, ExprId, Stmt, StmtId};
 use crate::item_tree::{ConfigItem, EnvEntry, Item, SettingKey, Signature};
 use crate::resolve::BodyResolution;
 
-use self::report::{At, setting, text};
+use self::report::{At, setting};
 use super::{SettingRow, Takes};
 
 /// What the check of a config found.
@@ -130,8 +133,12 @@ impl<'a> Check<'a> {
             *next += 1;
             if !is_said && let Some(row) = SettingRow::find("config", "env") {
                 is_said = true;
-                let args = [name, home, row.example].map(text);
-                self.report(Code::G002, At::Part(at), args);
+                let message = G002 {
+                    name,
+                    home,
+                    example: row.example,
+                };
+                self.report(message, At::Part(at));
             }
         }
     }
@@ -181,9 +188,12 @@ impl<'a> Check<'a> {
                     self.report_wrong(to, takes, setting(n), Some(without_colon));
                 } else {
                     // `"env" { … }`: a word of the block, and no setting's name.
-                    let takes = "a block, with no quotes around its name";
-                    let args = [to.name, takes, to.row.example].map(text);
-                    self.report(Code::G003, setting(n), args);
+                    let message = G003 {
+                        name: to.name,
+                        takes: "a block, with no quotes around its name",
+                        example: to.row.example,
+                    };
+                    self.report(message, setting(n));
                 }
                 self.pass(None, nested);
             }

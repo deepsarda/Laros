@@ -2,7 +2,10 @@
 //! component, a page, a layout, a lambda, a union's case and a `tag`.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S109, S110, S111},
+};
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
@@ -168,7 +171,12 @@ pub(super) fn parse_param_list(
         && site.holds_one()
         && let (Some(name), Some(parens)) = (owner, p.span_since(from))
     {
-        p.error_at(Code::S111, parens, [p.quote(name)]);
+        p.error_at(
+            S111 {
+                name: p.quote(name),
+            },
+            parens,
+        );
     }
     closed
 }
@@ -250,7 +258,13 @@ fn parse_param(p: &mut Parser<'_>, site: ParamSite, owner: Option<TextRange>) {
         && let Some(owner) = site.refuses_attributes()
         && !p.found_mistake_since(from)
     {
-        p.error_at(Code::S110, attributes, [note(owner), p.quote(attributes)]);
+        p.error_at(
+            S110 {
+                of: owner,
+                attribute: p.quote(attributes),
+            },
+            attributes,
+        );
         if matches!(p.current(), SyntaxKind::COMMA | SyntaxKind::R_PAREN) {
             m.complete(p, SyntaxKind::PARAM); // `f(@owner)`: there's no more of it to read
             return;
@@ -348,7 +362,14 @@ pub(super) fn refuse_more_than_a_pair(p: &mut Parser<'_>, pair: NoteId, typed: O
         ),
         None => remove_it(p, range),
     };
-    p.error_at(Code::S109, range, [note(pair), note(what), fix]);
+    p.error_at(
+        S109 {
+            kind: pair,
+            what,
+            fix,
+        },
+        range,
+    );
 }
 
 /// The pair that `typed`, with its own parameters at the cursor, is meant to be: `void

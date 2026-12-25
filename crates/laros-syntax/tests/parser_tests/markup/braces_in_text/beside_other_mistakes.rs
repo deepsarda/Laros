@@ -1,7 +1,10 @@
 //! Bare braces beside another mistake. One mistake has one error: braces that are only bare since
 //! something else is wrong have none of their own, and those that are a second mistake have theirs.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S021, S026, S065, S067, S082, S120},
+};
 
 use super::bare;
 use crate::recovery::behind_the_token_before;
@@ -15,11 +18,9 @@ fn assert_errors(entry: Entry, input: &str, expected: &[Diag]) {
 /// The error at the only `tag`, which nothing closes.
 fn never_closed(input: &str, tag: &str) -> Diag {
     diag(
-        Code::S082,
+        S082 { name: tag },
         at(input, &format!("<{tag}"), 0),
         &format!("<{tag}"),
-        &format!("<{tag}> is never closed"),
-        &format!("Close it with `</{tag}>`."),
     )
 }
 
@@ -72,11 +73,12 @@ fn the_block_behind_a_broken_header_has_no_error_of_its_own() {
         "<p>@match (a + ) { A => <b>b</b> }</p>",
     ] {
         let expected = diag(
-            Code::S065,
+            S065 {
+                sign: "+",
+                what: NoteId::MissingValue,
+            },
             behind_the_token_before(input, ")", 0),
             "",
-            "a value is missing after `+`",
-            "Write the value, or remove the `+`.",
         );
         assert_errors(Entry::Content, input, &[expected]);
     }
@@ -87,31 +89,33 @@ fn the_block_behind_a_broken_header_has_no_error_of_its_own() {
 fn braces_behind_a_tag_that_isnt_whole_are_part_of_its_mistake() {
     let never_closed = "<p title=@{a>{b}</p>";
     let expected = diag(
-        Code::S021,
+        S021 {
+            open: "@{",
+            close: NoteId::CloseHole,
+        },
         at(never_closed, "@{", 0),
         "@{",
-        "this `@{` is never closed",
-        "Close it with `}` where its code ends.",
     );
     assert_errors(Entry::Content, never_closed, &[expected]);
 
     let no_value = "<p><b title=>{b}</b></p>";
     let expected = diag(
-        Code::S065,
+        S065 {
+            sign: "=",
+            what: NoteId::MissingValue,
+        },
         behind_the_token_before(no_value, ">", 1),
         "",
-        "a value is missing after `=`",
-        "Write the value, or remove the `=`.",
     );
     assert_errors(Entry::Content, no_value, &[expected]);
 
     let handler = "<p on:click=() => { save() }>x</p>";
     let expected = diag(
-        Code::S120,
+        S120 {
+            right: "on:click=@{() => …}",
+        },
         at(handler, "()", 0),
         "()",
-        "an attribute's value goes in double quotes, or in @{ } when it's code",
-        "Write `on:click=@{() => …}`.",
     );
     assert_errors(Entry::Content, handler, &[expected]);
 }
@@ -121,21 +125,26 @@ fn braces_behind_a_tag_that_isnt_whole_are_part_of_its_mistake() {
 fn the_else_behind_a_broken_for_or_match_has_no_error_of_its_own() {
     let list = "<p>@for (string x in xs; key x) { <b>a</b> } else { c }</p>";
     let expected = diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with(["of"]),
+            found: NoteId::Quoted.with(["in"]),
+            fix: NoteId::RemoveOrWriteInItsPlace
+                .with([NoteId::Quoted.with(["in"]), NoteId::Quoted.with(["of"])]),
+        },
         at(list, "in", 1),
         "in",
-        "expected `of`, found `in`",
-        "Remove `in`, or write `of` in its place.",
     );
     assert_errors(Entry::Content, list, &[expected]);
 
     let arms = "<p>@match (a) { A = <b>a</b> } else { c }</p>";
     let expected = diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with(["=>"]),
+            found: NoteId::Quoted.with(["="]),
+            fix: NoteId::AddHere.with([NoteId::Quoted.with(["=>"])]),
+        },
         at(arms, "=", 0),
         "=",
-        "expected `=>`, found `=`",
-        "Add `=>` here.",
     );
     assert_errors(Entry::Content, arms, &[expected]);
 }
@@ -147,13 +156,7 @@ fn the_blocks_of_an_at_else_with_no_if_have_no_error_of_their_own() {
         "<p>hi @else if (b) { y }</p>",
         "<p>hi @else if (b) { y } else { z }</p>",
     ] {
-        let expected = diag(
-            Code::S026,
-            at(input, "@else", 0),
-            "@else",
-            "this @else doesn't follow an @if block, so there's nothing for it to continue",
-            "Write `else` after the closing } of an @if, with no text between them. To show the text \"@else\", write `\\@else`.",
-        );
+        let expected = diag(S026 {}, at(input, "@else", 0), "@else");
         assert_errors(Entry::Content, input, &[expected]);
     }
 }
@@ -165,13 +168,12 @@ fn braces_beside_a_mistake_in_code_have_their_own_error() {
     let two_values = |nth: usize, value: &str| {
         let start = at(input, "@{", nth).end + "a ".len();
         diag(
-            Code::S067,
+            S067 {
+                word: value,
+                what: NoteId::AnotherStatement,
+            },
             start..start + 1,
             value,
-            &format!(
-                "`{value}` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does"
-            ),
-            &format!("Put `{value}` on a line of its own, or write `;` before it."),
         )
     };
     let braces = bare(input, at(input, "{name}", 0)).not_safe("@{name}");

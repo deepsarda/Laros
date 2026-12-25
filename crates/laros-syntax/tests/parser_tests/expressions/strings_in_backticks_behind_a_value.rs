@@ -5,7 +5,10 @@
 //! is one error whose advice is that call, and `laros fix` leaves it alone" (Language specification →
 //! Lexical structure → Literals → Strings → Tagged strings, rule 1).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S006, S021, S186, S187},
+};
 
 use crate::around::{around, assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -65,11 +68,12 @@ const PLACES: [(Entry, &str); 15] = [
 /// The error of `string`, in backticks on one line, whose advice is `call`.
 fn on_one_line(start: usize, string: &str, call: &str) -> Diag {
     diag(
-        Code::S187,
+        S187 {
+            found: string,
+            right: call,
+        },
         start..start + string.len(),
         string,
-        &format!("strings use double quotes, and {string} uses backticks"),
-        &format!("Write a call, {call}: only a single name tags a string."),
     )
 }
 
@@ -82,13 +86,14 @@ fn over_lines(start: usize, string: &str) -> Diag {
         ""
     };
     diag(
-        Code::S186,
+        S186 {
+            words: NoteId::TripleQuotesInACall,
+            code: "",
+            escapes: "",
+            quotes: code,
+        },
         start..start + string.len(),
         string,
-        "a string over several lines stands between `\"\"\"`, and this one between backticks",
-        &format!(
-            "Write a call, with `(\"\"\"` for the first backtick and `\"\"\")` for the last, since only a single name tags a string: the first ends its line, and the last stands on a line of its own. The indentation that all the lines share isn't part of the text.{code}"
-        ),
     )
 }
 
@@ -140,11 +145,12 @@ fn a_hole_left_open_in_such_a_string_is_its_one_error() {
     for (value, _) in VALUES.into_iter().chain(MEMBERS) {
         let input = format!("x = {value}`a ${{b`\nlog.info(\"x\")\n");
         let left_open = diag(
-            Code::S021,
+            S021 {
+                open: "${",
+                close: NoteId::CloseHole,
+            },
             at(&input, "${", 0),
             "${",
-            "this `${` is never closed",
-            "Close it with `}` where its code ends.",
         );
         let found = check(Entry::Body, &input).diags;
         if found != [left_open] {
@@ -206,11 +212,13 @@ fn a_string_in_backticks_behind_a_comparison_is_compared() {
         let found = check(Entry::Body, &text.replace('§', "`d`"));
         let meant = check(Entry::Body, &text.replace('§', "\"d\""));
         let wrong_quotes = diag(
-            Code::S006,
+            S006 {
+                found: "`d`",
+                words: NoteId::Backticks,
+                right: "\"d\"",
+            },
             string.clone(),
             "`d`",
-            "strings use double quotes, and `d` uses backticks",
-            "Write \"d\". laros fix writes it.",
         )
         .safe("\"d\"");
         let mut others = found.diags.clone();

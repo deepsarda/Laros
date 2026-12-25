@@ -4,7 +4,10 @@
 //! never says that `A` is `Comparable`. The error is told once, and what's lost is told nothing.
 
 use laros_base::Name;
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, Message, NoteId,
+    messages::{S020, S095},
+};
 use laros_hir::{
     Body, BodyOwner, Clause, ClauseTypes, Constraint, FunctionSig, Param, Signature, TypeRef,
     TypeRefId, WrittenType, lower_body, lower_item_tree, lower_signature_body,
@@ -63,8 +66,8 @@ fn own_clauses(signature: &mut Signature) -> &mut Vec<Clause> {
     }
 }
 
-/// `S020` for each part of `marked` in « », with its message and its fix, and the source without
-/// the marks.
+/// An error for each part of `marked` in « », which says what `told` has for it, and the source
+/// without the marks.
 fn marked_errors(marked: &str, told: &[Told]) -> (String, Vec<Found>) {
     let mut src = String::new();
     let mut errors = Vec::new();
@@ -75,13 +78,10 @@ fn marked_errors(marked: &str, told: &[Told]) -> (String, Vec<Found>) {
                 .rsplit('\n')
                 .next()
                 .map_or(0, |text| text.chars().count());
-            let (message, fix) = told[errors.len()];
             errors.push(Found {
-                code: Code::S020,
                 at: format!("{line}:{}", before + 1),
                 text: String::from(part),
-                message: String::from(message),
-                fix: String::from(fix),
+                ..Found::saying(told[errors.len()]())
             });
         }
         src.push_str(part);
@@ -90,15 +90,31 @@ fn marked_errors(marked: &str, told: &[Told]) -> (String, Vec<Found>) {
     (src, errors)
 }
 
-/// The message of an error, and its fix.
-type Told = (&'static str, &'static str);
+/// What an error says.
+type Told = fn() -> Message;
 
-const NO_TYPE_AT_COMMA: Told = ("expected a type, found `,`", "Add a type here.");
-const NO_TYPE_AT_BRACE: Told = ("expected a type, found `{`", "Add a type here.");
-const EXTRA_COMMA: Told = (
-    "expected a type parameter, found `,`",
-    "Remove `,`, or write a type parameter in its place.",
-);
+/// `item` is missing, before `next`.
+fn missing(item: impl Into<Arg>, next: &str) -> Message {
+    let item = item.into();
+    S020 {
+        expected: item.clone(),
+        found: NoteId::Quoted.with([next]),
+        fix: NoteId::AddHere.with([item]),
+    }
+    .into()
+}
+
+const NO_TYPE_AT_COMMA: Told = || missing(NoteId::AType, ",");
+const NO_TYPE_AT_BRACE: Told = || missing(NoteId::AType, "{");
+const EXTRA_COMMA: Told = || {
+    let comma = NoteId::Quoted.with([","]);
+    S020 {
+        expected: NoteId::ATypeParameter,
+        found: comma.clone(),
+        fix: NoteId::RemoveOrWriteInItsPlace.with([comma, NoteId::ATypeParameter.into()]),
+    }
+    .into()
+};
 
 /// A `where` that lacks a type, written out with all that's kept of it.
 #[test]
@@ -196,7 +212,7 @@ fn a_where_that_lacks_a_type_or_has_a_comma_too_many_keeps_each_constraint_as_wr
         (
             "A is Comparable, B is Shape,«» { }",
             "A is Comparable, B is Shape { }",
-            &[("expected a name, found `{`", "Add a name here.")],
+            &[|| missing(NoteId::AName, "{")],
         ),
     ];
     for (path, before, after) in PLACES {
@@ -231,18 +247,14 @@ fn a_where_that_lacks_a_type_or_has_a_comma_too_many_keeps_each_constraint_as_wr
 /// constraint's own: each half is what it is with `Lost` for the word, and that one missing.
 #[test]
 fn a_constraint_that_lacks_its_name_keeps_its_interface_and_every_other_constraint() {
-    const NO_NAME: Told = (
-        "`string` is a keyword of the language, so it can't be a name",
-        "Choose another name.",
-    );
+    const NO_NAME: Told = || S095 { name: "string" }.into();
     for clause in [
         "«string» is Comparable, B is Shape { }",
         "A is Comparable, «string» is Shape { }",
     ] {
         for (path, before, after) in PLACES {
             let marked = format!("{before}{clause}{after}{SHAPE}");
-            let (src, mut errors) = marked_errors(&marked, &[NO_NAME]);
-            errors[0].code = Code::S095;
+            let (src, errors) = marked_errors(&marked, &[NO_NAME]);
             assert_eq!(resolve_whole_file(path, &src).errors, errors, "{src}");
 
             let (mut signature, bodies) = lower(path, &marked.replace("«string»", "Lost"));
@@ -372,18 +384,18 @@ fn a_where_that_lacks_an_is_or_a_name_gives_no_interface_to_another_type_paramet
 
 #[test]
 fn a_where_that_lacks_an_is_has_one_error() {
-    let expected = |what| (what, "Add `is` here.");
-    for (marked, told) in [
-        ("A«», B is Shape { }", expected("expected `is`, found `,`")),
-        (
-            "A«» Comparable, B is Shape { }",
-            expected("expected `is`, found `Comparable`"),
-        ),
-        (
-            "A is Comparable, B«» { }",
-            expected("expected `is`, found `{`"),
-        ),
-    ] {
+    let no_is: [(&str, Told); 3] = [
+        ("A«», B is Shape { }", || {
+            missing(NoteId::Quoted.with(["is"]), ",")
+        }),
+        ("A«» Comparable, B is Shape { }", || {
+            missing(NoteId::Quoted.with(["is"]), "Comparable")
+        }),
+        ("A is Comparable, B«» { }", || {
+            missing(NoteId::Quoted.with(["is"]), "{")
+        }),
+    ];
+    for (marked, told) in no_is {
         for (path, before, after) in PLACES {
             let (src, errors) = marked_errors(&format!("{before}{marked}{after}{SHAPE}"), &[told]);
             assert_eq!(resolve_whole_file(path, &src).errors, errors, "{src}");
@@ -395,11 +407,13 @@ fn a_where_that_lacks_an_is_has_one_error() {
 #[test]
 fn every_name_beside_a_lost_type_is_resolved_as_it_would_be_alone() {
     let lost = |at: &str| Found {
-        code: Code::S020,
         at: String::from(at),
         text: String::new(),
-        message: String::from("expected a type, found `,`"),
-        fix: String::from("Add a type here."),
+        ..Found::saying(S020 {
+            expected: NoteId::AType,
+            found: NoteId::Quoted.with([","]),
+            fix: NoteId::AddHere.with([NoteId::AType]),
+        })
     };
     let found = resolve_whole_file(
         "a.lr",

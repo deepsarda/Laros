@@ -17,8 +17,8 @@ pub(crate) fn shape_if_clean(parsed: &Parse) -> Result<TreeShape, String> {
     let root = parsed.syntax();
     let of_structure = validate(&file(), &root);
     if let Some(error) = parsed.errors().iter().chain(&of_structure).next() {
-        let message = error.code.message_in(&error.args, parsed);
-        return Err(format!("{:?}: {message}", error.code));
+        let message = error.message.text(parsed);
+        return Err(format!("{:?}: {message}", error.code()));
     }
     let elements = root.descendants_with_tokens().map(|element| {
         let node = element.as_node();

@@ -106,7 +106,11 @@ use std::ops::Range;
 
 use laros_base::FilePath;
 use laros_db::{DbLocate, LarosDb, front_end_diagnostics, shown_diagnostics};
-use laros_diagnostics::{Anchor, Arg, Change, Code, Diagnostic, Locate, Place, words};
+use laros_diagnostics::{
+    Anchor, Arg, Change, Code, Diagnostic, Locate, Message, NoSource, NoteId, Place,
+    messages::{F007, F034, F036, S020, S106},
+    words,
+};
 
 /// An error a marked project expects at one of its marks.
 #[derive(Debug, Clone)]
@@ -125,7 +129,19 @@ pub struct Expected {
     rename: Option<String>,
 }
 
-pub fn error(code: Code, message: &str, fix: &str) -> Expected {
+/// An error that says `message`. It has the message's own words, and what the words stand in is
+/// written out once, in `all_messages` of `laros-diagnostics`.
+pub fn error(message: impl Into<Message>) -> Expected {
+    let message = message.into();
+    error_in_full(
+        message.code(),
+        &message.text(&NoSource),
+        &message.help(&NoSource),
+    )
+}
+
+/// An error, with its sentences as a test writes them.
+pub fn error_in_full(code: Code, message: &str, fix: &str) -> Expected {
     Expected {
         code,
         message: String::from(message),
@@ -140,11 +156,10 @@ pub fn error(code: Code, message: &str, fix: &str) -> Expected {
 /// The error at an uppercase name in `env`: `right` is the one to write, which reads the variable
 /// `outside` (API reference → 17.2 Environment variables).
 fn uppercase_in_env(right: &str, outside: &str) -> Expected {
-    error(
-        Code::S106,
-        "names in `env` start with a lowercase letter",
-        &format!("Write `{right}`: it reads the variable `{outside}`."),
-    )
+    error(S106 {
+        kind: NoteId::NamesInEnv,
+        fix: NoteId::WriteForVariable.with([Arg::from(right), Arg::from(outside)]),
+    })
 }
 
 impl Expected {
@@ -194,28 +209,25 @@ impl Expected {
         let over = (end != at.end).then_some(at.start..end);
         assert_eq!(self.rename, None);
         let rewrite = self.rewrite.as_deref().map(|text| (text, over));
-        let words = said(self.code, &self.message, &self.fix, rewrite);
+        let words = in_full(self.code, &self.message, &self.fix);
+        let words = with_rewrite(words, rewrite);
         with_safety(words, self.changes_the_program)
     }
 
     /// What it says at a file as a whole, where there's nothing to rewrite.
     fn said_of_a_file(&self) -> String {
         assert_eq!(self.rewrite, None);
-        let words = said(self.code, &self.message, &self.fix, None);
+        let words = in_full(self.code, &self.message, &self.fix);
         with_rename(words, self.rename.as_deref())
     }
 }
 
 /// `F007`, for a name declared nowhere, with the nearest name offered for it.
 pub fn unknown(name: &str, near: Option<&str>) -> Expected {
-    error(
-        Code::F007,
-        &format!("`{name}` isn't declared"),
-        &format!(
-            "Check the spelling, or declare or import it.{}",
-            near.map_or_else(String::new, |near| format!(" Did you mean `{near}`?"))
-        ),
-    )
+    match near {
+        Some(near) => error(F007::Near { name, near }),
+        None => error(F007::Unknown { name }),
+    }
 }
 
 /// The error of the row for `word` at `place` in the table of words, if it has one. The sentences of all
@@ -223,9 +235,9 @@ pub fn unknown(name: &str, near: Option<&str>) -> Expected {
 fn of_row(word: &str, place: words::Place) -> Option<Expected> {
     // One of React's may stand behind its name, and is told as it's written.
     let row = words::row(word.strip_prefix("React.").unwrap_or(word), place)?;
-    let args = [Arg::Word(row, word.into())];
-    let code = place.code();
-    Some(error(code, &code.message(&args), &code.fix(&args)))
+    let says = Message::of_word(row, word);
+    let (text, help) = (says.text(&NoSource), says.help(&NoSource));
+    Some(error_in_full(says.code(), &text, &help))
 }
 
 /// The error of `word` at `place`, which has a row.
@@ -257,20 +269,16 @@ pub fn no_foreign_type(name: &str) -> Expected {
 
 /// `F034`, for a type declared nowhere, with no name near it.
 pub fn no_type(name: &str) -> Expected {
-    error(
-        Code::F034,
-        &format!("no type named {name} is declared or imported"),
-        &format!("Check the spelling, or import it: import {{ {name} }} from \"…\"."),
-    )
+    error(F034::Unknown { name })
 }
 
 /// `S020`, where the parser expected `what`, like "a name" or "`from`", and found `found`.
-pub fn expected_found(what: &str, found: &str) -> Expected {
-    error(
-        Code::S020,
-        &format!("expected {what}, found `{found}`"),
-        &format!("Add {what} here."),
-    )
+pub fn expected_found(what: Arg, found: &str) -> Expected {
+    error(S020 {
+        expected: what.clone(),
+        found: NoteId::Quoted.with([found]),
+        fix: NoteId::AddHere.with([what]),
+    })
 }
 
 /// One error as it's compared: where it is, then what it says, on a line each. An error at a
@@ -341,6 +349,17 @@ fn project<'p>(files: &[(&'p str, &str)]) -> (LarosDb, Vec<Mark<'p>>) {
 /// see. They see [one for a line](shown_diagnostics), but what's tested here is which names are
 /// found, and a line may look up several, or have another mistake beside them.
 fn errors_of(db: &LarosDb, files: &[(&str, &str)]) -> Vec<Line> {
+    errors_as(db, files, |message, locate| {
+        in_full(message.code(), &message.text(locate), &message.help(locate))
+    })
+}
+
+/// [`errors_of`], each with what `says` gives for its message.
+fn errors_as(
+    db: &LarosDb,
+    files: &[(&str, &str)],
+    says: fn(&Message, &DbLocate<'_>) -> String,
+) -> Vec<Line> {
     let mut found: Vec<Line> = Vec::new();
     for &(path, _) in files {
         // A file that's no Laros source, like a binding file, has no errors to ask for.
@@ -350,13 +369,13 @@ fn errors_of(db: &LarosDb, files: &[(&str, &str)]) -> Vec<Line> {
         let (all, shown) = (front_end_diagnostics(db, file), shown_diagnostics(db, file));
         let is_name_error = |d: &Diagnostic| {
             let is_of_the_file =
-                matches!(d.code, Code::F057 | Code::F058 | Code::F059 | Code::F060);
-            !d.repeats && !is_of_the_file && !d.code.as_str().starts_with('S')
+                matches!(d.code(), Code::F057 | Code::F058 | Code::F059 | Code::F060);
+            !d.repeats && !is_of_the_file && !d.code().as_str().starts_with('S')
         };
         let mut of_file: Vec<Line> = all
             .iter()
             .filter(|&d| is_name_error(d) || shown.contains(d))
-            .map(|d| line_of(db, d))
+            .map(|d| line_of(db, d, says))
             .collect();
         // What order the stages report in is tested with the queries; here an error is known by
         // its place. An outer one comes before those inside it, as its mark does.
@@ -386,6 +405,7 @@ pub fn assert_undeclared(files: &[(&str, &str)]) {
         .into_iter()
         .map(|(path, at, said)| (path, at, first_line(&said)))
         .collect();
+    let says = |message: Message| format!("{:?}: {}", message.code(), message.text(&NoSource));
     let expected: Vec<Line> = marks
         .into_iter()
         .enumerate()
@@ -398,9 +418,9 @@ pub fn assert_undeclared(files: &[(&str, &str)]) {
             // A value's or a tag's, a type's, a dotted type's, and the same for a name that React or
             // another language has, and for a word of Laros's own that's called.
             let mut as_each_kind = vec![
-                format!("F007: `{name}` isn't declared"),
-                format!("F034: no type named {name} is declared or imported"),
-                format!("F036: no module named {name} is imported"),
+                says(F007::Unknown { name }.into()),
+                says(F034::Unknown { name }.into()),
+                says(F036::Unknown { name }.into()),
             ];
             let of_a_word = [
                 words::Place::Element,
@@ -468,15 +488,15 @@ pub fn assert_no_errors(files: &[(&str, &str)]) {
     assert_errors(files, &[]);
 }
 
-fn line_of(db: &LarosDb, d: &Diagnostic) -> Line {
+fn line_of(db: &LarosDb, d: &Diagnostic, says: fn(&Message, &DbLocate<'_>) -> String) -> Line {
     let locate = DbLocate::new(db);
     let bytes = |anchor: &Anchor| {
         let range = locate
             .range(anchor)
-            .unwrap_or_else(|| panic!("{:?} at {anchor:?} places nowhere", d.code));
+            .unwrap_or_else(|| panic!("{:?} at {anchor:?} places nowhere", d.code()));
         u32::from(range.start())..u32::from(range.end())
     };
-    assert_eq!(d.chain.as_ref(), &[], "{:?} has a chain", d.code);
+    assert_eq!(d.chain.as_ref(), &[], "{:?} has a chain", d.code());
     let at = (!matches!(d.anchor, Anchor::File(_))).then(|| bytes(&d.anchor));
     let rename = d.edit.as_ref().and_then(|edit| match &edit.changes[..] {
         [Change::Rename { file, to }] => {
@@ -494,12 +514,10 @@ fn line_of(db: &LarosDb, d: &Diagnostic) -> Line {
         });
         (text, (Some(&over) != at.as_ref()).then_some(over))
     });
-    let message = d.code.message_in(&d.args, &locate);
-    let fix = d.code.fix_in(&d.args, &locate);
     let file = d.anchor.file().expect("an error in a file");
     let rewrite = rewrite.as_ref();
     let rewrite = rewrite.map(|(text, over)| (text.as_str(), over.clone()));
-    let words = said(d.code, &message, &fix, rewrite);
+    let words = with_rewrite(says(&d.message, &locate), rewrite);
     let words = with_safety(words, text_edit.is_some_and(|edit| !edit.safe));
     (file.to_string(), at, with_rename(words, rename))
 }
@@ -533,21 +551,20 @@ fn as_one_replacement(
     (written, over.expect("a change"))
 }
 
-/// An error's words, and what `laros fix` writes: its text, and where, when that isn't the error's
-/// own place.
-fn said(
-    code: Code,
-    message: &str,
-    fix: &str,
-    rewrite: Option<(&str, Option<Range<u32>>)>,
-) -> String {
+/// An error's code and its sentences.
+fn in_full(code: Code, message: &str, fix: &str) -> String {
+    format!("{code:?}: {message}\n{fix}")
+}
+
+/// `words`, and what `laros fix` writes: its text, and where, when that isn't the error's own place.
+fn with_rewrite(words: String, rewrite: Option<(&str, Option<Range<u32>>)>) -> String {
     let rewrite = rewrite.map_or_else(String::new, |(text, over)| {
         let over = over.map_or_else(String::new, |over| {
             format!(" over {}..{}", over.start, over.end)
         });
         format!(" [writes {text}{over}]")
     });
-    format!("{code:?}: {message}\n{fix}{rewrite}")
+    words + &rewrite
 }
 
 /// `words`, and whether what `laros fix` writes changes what the program does.

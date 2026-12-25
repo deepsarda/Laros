@@ -4,17 +4,16 @@
 //! table of types_and_names_in_every_place has each of them in every place; these are the types
 //! inside one another, and "a type of yours with such a name is found first, as ever".
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::F034};
 
 use crate::types_of_other_languages::write_instead;
 use crate::{Expected, assert_errors, assert_no_errors, error, no_type};
 
 fn made_out_of_another(name: &str) -> Expected {
-    error(
-        Code::F034,
-        &format!("no type named {name} is declared or imported"),
-        "Declare a record with the fields it has.",
-    )
+    error(F034::InLaros {
+        name,
+        fix: NoteId::DeclareRecordWithItsFields,
+    })
 }
 
 /// The error is at the whole type and so is its advice, so what that mends inside is no other.

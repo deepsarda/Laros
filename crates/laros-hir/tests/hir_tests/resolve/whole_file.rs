@@ -7,7 +7,8 @@ use std::fmt::Write as _;
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    Anchor, BodyNode, BodyPart, BodyRef, Code, MessageLine, ShownCode, Source,
+    Anchor, BodyNode, BodyPart, BodyRef, Code, Message, MessageLine, ShownCode, Source,
+    messages::{F007, F034},
 };
 use laros_hir::{
     BodyOwner, BodySourceMap, Expr, ItemKind, Pat, Resolution, TypeRef, classify_file_kind,
@@ -16,7 +17,7 @@ use laros_hir::{
 };
 use laros_syntax::{SyntaxNode, parse_file};
 
-use crate::{fp, shown_errors, syntax_range};
+use crate::{fp, said, shown_errors, syntax_range};
 
 /// One error: its code, its place as `line:column`, the text it's at, its message and its fix.
 /// A place the message names is printed as `line:column` too.
@@ -27,6 +28,20 @@ pub(crate) struct Found {
     pub(crate) text: String,
     pub(crate) message: String,
     pub(crate) fix: String,
+}
+
+impl Found {
+    /// One that says `message`, for a test that gives the rest.
+    pub(crate) fn saying(message: impl Into<Message>) -> Self {
+        let (code, message, fix) = said(message);
+        Self {
+            code,
+            message,
+            fix,
+            at: String::new(),
+            text: String::new(),
+        }
+    }
 }
 
 /// What resolving a file finds.
@@ -124,11 +139,11 @@ pub(crate) fn resolve_whole_file(path: &str, src: &str) -> WholeFile {
     let syntax_errors = shown.iter().map(|d| {
         let range = syntax_range(d);
         let found = Found {
-            code: d.code,
+            code: d.code(),
             at: maps.line_col(range.start().into()),
             text: src[range].to_owned(),
-            message: d.code.message_in(&d.args, &parsed),
-            fix: d.code.fix_in(&d.args, &parsed),
+            message: d.message.text(&parsed),
+            fix: d.message.help(&parsed),
         };
         (range, found)
     });
@@ -142,11 +157,11 @@ pub(crate) fn resolve_whole_file(path: &str, src: &str) -> WholeFile {
             assert_eq!(body, at, "{src}");
             let range = maps.range(body, *node);
             let found = Found {
-                code: d.code,
+                code: d.code(),
                 at: maps.line_col(range.start().into()),
                 text: src[range].to_owned(),
-                message: d.code.message_in(&d.args, &maps),
-                fix: d.code.fix_in(&d.args, &maps),
+                message: d.message.text(&maps),
+                fix: d.message.help(&maps),
             };
             errors.push((range, found));
         }
@@ -226,23 +241,21 @@ fn item_word(kind: ItemKind) -> String {
 /// `F007` at `at`: nothing declares `name`.
 pub(crate) fn not_declared(at: &str, name: &str) -> Found {
     Found {
-        code: Code::F007,
         at: String::from(at),
         text: String::from(name),
-        message: format!("`{name}` isn't declared"),
-        fix: String::from("Check the spelling, or declare or import it."),
+        ..Found::saying(F007::Unknown { name })
     }
 }
 
 /// `F034` at `at`, the type written `text`: no type is named `name`, and `near` is the nearest
 /// one.
 pub(crate) fn no_type_named(at: &str, text: &str, name: &str, near: Option<&str>) -> Found {
-    let near = near.map_or_else(String::new, |near| format!(" Did you mean {near}?"));
     Found {
-        code: Code::F034,
         at: String::from(at),
         text: String::from(text),
-        message: format!("no type named {name} is declared or imported"),
-        fix: format!("Check the spelling, or import it: import {{ {name} }} from \"…\".{near}"),
+        ..Found::saying(match near {
+            Some(near) => Message::from(F034::Near { name, near }),
+            None => Message::from(F034::Unknown { name }),
+        })
     }
 }

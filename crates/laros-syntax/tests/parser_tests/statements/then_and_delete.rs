@@ -3,26 +3,15 @@
 //! and what the statement holds adds none". Neither word is a keyword, so each is a name of yours
 //! wherever its statement doesn't follow it.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S159};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at `word`, which starts at `start`.
-fn has_no(start: usize, word: &str, fix: &str) -> Diag {
-    diag(
-        Code::S159,
-        start..start + word.len(),
-        word,
-        &format!("Laros has no `{word}`"),
-        fix,
-    )
+fn has_no(start: usize, word: &str, fix: impl Into<Arg>) -> Diag {
+    diag(S159 { word, fix }, start..start + word.len(), word)
 }
-
-const BEFORE_A_VALUE: &str = "Remove it: the value comes right after the condition.";
-const BEFORE_A_BLOCK: &str = "Remove it: the block comes right after the condition.";
-/// A statement needs its block, so removing the word alone would leave another mistake.
-const WITH_NO_BLOCK: &str = "Write a block instead: `if (a) { … }`.";
 
 /// `§` is where the `then` stands, and what's left without it is right.
 #[test]
@@ -70,12 +59,12 @@ fn a_then_after_a_condition_is_one_error_at_it_and_both_branches_read_as_without
     ] {
         all += 1;
         let fix = if text.contains("§{") {
-            BEFORE_A_BLOCK
+            Arg::from(NoteId::NoThenBeforeABlock)
         } else {
-            BEFORE_A_VALUE
+            Arg::from(NoteId::NoThenBeforeAValue)
         };
         wrong.extend(differs((entry, text), "then ", "", |start| {
-            has_no(start, "then", fix)
+            has_no(start, "then", fix.clone())
         }));
     }
     assert_none(&wrong, all);
@@ -112,7 +101,7 @@ fn a_then_with_no_block_after_it_in_a_statement_is_one_error_that_writes_the_blo
                 (entry, text),
                 statement,
                 "if (a) { b() }",
-                |start| has_no(start + then, "then", WITH_NO_BLOCK),
+                |start| has_no(start + then, "then", NoteId::ABlockForThen),
             ));
         }
     }
@@ -128,16 +117,16 @@ fn a_then_in_each_link_of_a_chain_is_an_error_each() {
         "else if (c) then { d() } else { e() }\n",
         "z = 1\n",
     );
-    let error = |nth, fix| has_no(at(input, "then", nth).start, "then", fix);
+    let error = |nth, fix: Arg| has_no(at(input, "then", nth).start, "then", fix);
     assert_parse(
         "thens_in_a_chain",
         Entry::Body,
         input,
         &[
-            error(0, BEFORE_A_VALUE),
-            error(1, BEFORE_A_VALUE),
-            error(2, BEFORE_A_BLOCK),
-            error(3, BEFORE_A_BLOCK),
+            error(0, Arg::from(NoteId::NoThenBeforeAValue)),
+            error(1, Arg::from(NoteId::NoThenBeforeAValue)),
+            error(2, Arg::from(NoteId::NoThenBeforeABlock)),
+            error(3, Arg::from(NoteId::NoThenBeforeABlock)),
         ],
     );
 }
@@ -146,19 +135,16 @@ fn a_then_in_each_link_of_a_chain_is_an_error_each() {
 fn a_delete_is_one_error_whose_advice_fits_what_it_deletes() {
     let (mut wrong, mut all) = (Vec::new(), 0);
     for (deleted, fix) in [
-        ("a.b", "Write a.b = null, if the field can be null."),
-        ("a.b.c", "Write a.b.c = null, if the field can be null."),
-        ("a[0].b", "Write a[0].b = null, if the field can be null."),
-        ("a[k]", "Write a.remove(k)."),
-        ("a.b[c.d]", "Write a.b.remove(c.d)."),
-        ("a[\"b\"]", "Write a.remove(\"b\")."),
+        ("a.b", NoteId::SetTheFieldToNull.with(["a.b"])),
+        ("a.b.c", NoteId::SetTheFieldToNull.with(["a.b.c"])),
+        ("a[0].b", NoteId::SetTheFieldToNull.with(["a[0].b"])),
+        ("a[k]", NoteId::RemoveTheEntry.with(["a", "k"])),
+        ("a.b[c.d]", NoteId::RemoveTheEntry.with(["a.b", "c.d"])),
+        ("a[\"b\"]", NoteId::RemoveTheEntry.with(["a", "\"b\""])),
         // A number is an item's place in a list, and a map's key is its own to remove.
-        ("todos[0]", "Write todos.removeAt(0)."),
-        ("a.b[12]", "Write a.b.removeAt(12)."),
-        (
-            "a",
-            "Remove the line: a variable lasts as long as its block.",
-        ),
+        ("todos[0]", NoteId::RemoveAtThePosition.with(["todos", "0"])),
+        ("a.b[12]", NoteId::RemoveAtThePosition.with(["a.b", "12"])),
+        ("a", Arg::from(NoteId::NoDeleteOfAVariable)),
     ] {
         for (entry, text) in [
             (Entry::Body, "¶\nz = 1\n"),
@@ -181,7 +167,7 @@ fn a_delete_is_one_error_whose_advice_fits_what_it_deletes() {
                 (entry, &text),
                 &format!("delete {deleted}"),
                 "f()",
-                |start| has_no(start, "delete", fix),
+                |start| has_no(start, "delete", fix.clone()),
             ));
         }
     }
@@ -191,15 +177,15 @@ fn a_delete_is_one_error_whose_advice_fits_what_it_deletes() {
 #[test]
 fn the_trees_of_deletes() {
     let input = "delete a.b\nif (c) { delete a[k] }\ndelete d\nz = 1\n";
-    let error = |nth, fix| has_no(at(input, "delete", nth).start, "delete", fix);
+    let error = |nth, fix: Arg| has_no(at(input, "delete", nth).start, "delete", fix);
     assert_parse(
         "deletes",
         Entry::Body,
         input,
         &[
-            error(0, "Write a.b = null, if the field can be null."),
-            error(1, "Write a.remove(k)."),
-            error(2, "Remove the line: a variable lasts as long as its block."),
+            error(0, NoteId::SetTheFieldToNull.with(["a.b"])),
+            error(1, NoteId::RemoveTheEntry.with(["a", "k"])),
+            error(2, Arg::from(NoteId::NoDeleteOfAVariable)),
         ],
     );
 }

@@ -13,8 +13,6 @@ macro_rules! syntax_codes_s160_to_s169 {
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                text: "You can't insert a value into {0}, because Laros reads it before any of your code runs",
-                fix: "Write it out in full, for example: `{1}`.",
                 explain: "The compiler reads an import's path to find the file, an exported name to find what's imported, and a test's name to list the tests and pick some. It does so before any code runs, so none of the three can hold a value that code works out. An `@{` that belongs to the text is written `\\@{`.",
             }
         }

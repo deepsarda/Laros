@@ -4,7 +4,10 @@
 //! on both sides of the point, no zero before the first, and no unit after a hex or a binary one.
 //! Each number written wrong is one error over the value, which writes it right.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Message, NoteId,
+    messages::{S011, S012, S054, S119},
+};
 use laros_syntax::SyntaxKind;
 
 use super::{end_of_the_token_before, missing_behind};
@@ -26,17 +29,15 @@ const PLACES: [&str; 6] = [
 /// with the text that `says` gives for it, and that its entry and the ones around it stay. The second
 /// of each two is what the error writes.
 #[track_caller]
-fn assert_written_right(code: Code, says: impl Fn(&str) -> String, values: &[(&str, &str)]) {
+fn assert_written_right(message: fn(&str, &str) -> Message, values: &[(&str, &str)]) {
     let mut wrong = Vec::new();
     for place in PLACES {
         for (written, right) in values {
             wrong.extend(differs((Entry::File, place), written, right, |start| {
                 diag(
-                    code,
+                    message(written, right),
                     start..start + written.len(),
                     written,
-                    &says(written),
-                    &format!("Write `{right}`."),
                 )
             }));
             let input = place.replace('§', written);
@@ -52,20 +53,16 @@ fn assert_written_right(code: Code, says: impl Fn(&str) -> String, values: &[(&s
 }
 
 /// A tab in the value is named by its code point, as in any message.
-fn no_value(written: &str) -> String {
-    let written = written.replace('\t', "U+0009");
-    format!(
-        "`{written}` isn't a token's value, which is a string, or a number with or without a CSS \
-         unit"
-    )
+fn no_value(written: &str, right: &str) -> Message {
+    let found = written.replace('\t', "U+0009");
+    S119 { found, right }.into()
 }
 
 /// "Write `0.5`, not `.5`."
 #[test]
 fn a_number_with_no_digit_before_its_point_is_one_error_that_writes_the_zero() {
     assert_written_right(
-        Code::S012,
-        |written| format!("`{written}` needs a digit before its decimal point"),
+        |found, right| S012 { found, right }.into(),
         &[
             (".5rem", "0.5rem"),
             (".5", "0.5"),
@@ -79,8 +76,7 @@ fn a_number_with_no_digit_before_its_point_is_one_error_that_writes_the_zero() {
 #[test]
 fn a_number_with_no_digit_after_its_point_is_one_error_that_writes_the_zero() {
     assert_written_right(
-        Code::S054,
-        |written| format!("`{written}` needs a digit after its decimal point"),
+        |found, right| S054 { found, right }.into(),
         &[("5.", "5.0"), ("5.px", "5.0px"), ("50.%", "50.0%")],
     );
 }
@@ -89,8 +85,7 @@ fn a_number_with_no_digit_after_its_point_is_one_error_that_writes_the_zero() {
 #[test]
 fn a_number_with_an_underscore_out_of_place_is_one_error_that_writes_it_between_two_digits() {
     assert_written_right(
-        Code::S011,
-        |written| format!("`{written}` has a `_` that isn't between two digits"),
+        |found, right| S011 { found, right }.into(),
         &[
             ("1__0px", "1_0px"),
             ("1___000", "1_000"),
@@ -104,7 +99,6 @@ fn a_number_with_an_underscore_out_of_place_is_one_error_that_writes_it_between_
 #[test]
 fn a_number_with_a_zero_before_its_first_digit_is_one_error_that_leaves_it_out() {
     assert_written_right(
-        Code::S119,
         no_value,
         &[("007px", "7px"), ("010", "10"), ("00.5em", "0.5em")],
     );
@@ -114,7 +108,6 @@ fn a_number_with_a_zero_before_its_first_digit_is_one_error_that_leaves_it_out()
 #[test]
 fn a_hex_a_binary_and_an_octal_number_are_one_error_that_writes_the_decimal_one() {
     assert_written_right(
-        Code::S119,
         no_value,
         &[
             ("0x1F", "31"),
@@ -128,7 +121,6 @@ fn a_hex_a_binary_and_an_octal_number_are_one_error_that_writes_the_decimal_one(
 #[test]
 fn a_unit_apart_from_its_number_is_one_error_that_joins_them_whatever_the_unit() {
     assert_written_right(
-        Code::S119,
         no_value,
         &[
             ("4 px", "4px"),
@@ -148,7 +140,6 @@ fn a_unit_apart_from_its_number_is_one_error_that_joins_them_whatever_the_unit()
 #[test]
 fn a_number_with_a_word_that_is_no_unit_after_it_is_one_error_that_writes_a_string() {
     assert_written_right(
-        Code::S119,
         no_value,
         &[
             ("0 auto", "\"0 auto\""),
@@ -229,7 +220,7 @@ fn two_tokens_on_one_line_with_nothing_between_them_are_one_error_behind_the_fir
             let (name, _) = second.split_once(':').expect("a name");
             wrong.extend(differs((Entry::File, file), second, "", |start| {
                 let end = end_of_the_token_before(file, start);
-                missing_behind(end, "`,` or `}`", &format!("`{name}`"))
+                missing_behind(end, "`,` or `}`", NoteId::Quoted.with([name]))
             }));
         }
     }
@@ -258,36 +249,40 @@ fn the_trees_of_numbers_in_design_tokens() {
         "  }\n",
         "}\n",
     );
-    let error = |code, written: &str, text: &str, right: &str| {
-        let fix = format!("Write `{right}`.");
-        diag(code, at(input, written, 0), written, text, &fix)
-    };
+    let error = |message: Message, written: &str| diag(message, at(input, written, 0), written);
+    let no_value = |written, right| error(no_value(written, right), written);
     let checked = assert_parse(
         "design_tokens_with_numbers",
         Entry::File,
         input,
         &[
             error(
-                Code::S012,
+                S012 {
+                    found: ".5rem",
+                    right: "0.5rem",
+                }
+                .into(),
                 ".5rem",
-                "`.5rem` needs a digit before its decimal point",
-                "0.5rem",
             ),
             error(
-                Code::S054,
+                S054 {
+                    found: "5.",
+                    right: "5.0",
+                }
+                .into(),
                 "5.",
-                "`5.` needs a digit after its decimal point",
-                "5.0",
             ),
             error(
-                Code::S011,
+                S011 {
+                    found: "1__0px",
+                    right: "1_0px",
+                }
+                .into(),
                 "1__0px",
-                "`1__0px` has a `_` that isn't between two digits",
-                "1_0px",
             ),
-            error(Code::S119, "007px", &no_value("007px"), "7px"),
-            error(Code::S119, "0x1F", &no_value("0x1F"), "31"),
-            error(Code::S119, "4 rem", &no_value("4 rem"), "4rem"),
+            no_value("007px", "7px"),
+            no_value("0x1F", "31"),
+            no_value("4 rem", "4rem"),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::TOKEN_ENTRY), 10);

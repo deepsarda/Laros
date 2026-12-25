@@ -8,7 +8,10 @@
 //! none: the error for the constant writes the function with its new name. So does the error for a
 //! variable of `env` that's written as another language or a `.env` file has it.
 
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{
+    Arg, Message, NoteId,
+    messages::{S106, S177},
+};
 
 use super::Errors;
 use crate::lexer::syntax_anchor;
@@ -40,20 +43,22 @@ pub(super) fn validate_first_letter(name_def: &SyntaxNode, errors: &mut Errors<'
     };
     let range = name.text_range();
     let written = Arg::Quote(syntax_anchor(errors.file, range));
-    let (code, names, fix) = match expected {
-        FirstLetter::Uppercase(names) if !is_uppercase => {
-            (Code::S177, names, uppercase_fix(written, text))
+    let message: Message = match expected {
+        FirstLetter::Uppercase(kind) if !is_uppercase => S177 {
+            kind,
+            fix: uppercase_fix(written, text),
         }
-        FirstLetter::Lowercase(names) if is_uppercase => {
-            let in_env = (names == NoteId::NamesInEnv)
+        .into(),
+        FirstLetter::Lowercase(kind) if is_uppercase => {
+            let in_env = (kind == NoteId::NamesInEnv)
                 .then(|| fix_in_env(text, name_of_value(text)))
                 .flatten();
             let fix = in_env.unwrap_or_else(|| lowercase_fix(written, text));
-            (Code::S106, names, fix)
+            S106 { kind, fix }.into()
         }
         FirstLetter::Uppercase(_) | FirstLetter::Lowercase(_) => return,
     };
-    errors.push(code, range, [Arg::Note(names, [].into()), fix]);
+    errors.push(message, range);
 }
 
 /// The letter that the name `name_def` starts with, by what declares it. `None` where either will

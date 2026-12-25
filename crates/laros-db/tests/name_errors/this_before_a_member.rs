@@ -3,7 +3,7 @@
 //! them). An arrow behind it is a mistake of its own, which shows once `this` is mended, since a line shows
 //! one error. Each says what stands in its place, so both followed leave a program with no error.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S149};
 
 use crate::{Expected, assert_errors, assert_no_errors, error, not_laros};
 
@@ -11,8 +11,12 @@ const COMPONENT: &str = "components/a.component.lr";
 
 /// The error for the arrow, whose advice is the member with a `.`.
 fn no_arrow(whole: &str) -> Expected {
-    let advice = format!("Write `{whole}` instead.");
-    error(Code::S149, "Laros has no `->`", &advice).rewritten_as(".")
+    let advice = NoteId::WriteInstead.with([whole]);
+    error(S149 {
+        word: "->",
+        fix: advice,
+    })
+    .rewritten_as(".")
 }
 
 /// Asserts that `«this»` in the `§` of `file` has the error `this`, the one for it with that sign behind it,

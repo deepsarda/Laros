@@ -3,10 +3,13 @@
 //!
 //! **The advice is written with the code's own names and values**: `flags & 4` is
 //! `math.bitAnd(flags, 4)`. The lexer reads the operator alone, so in its error a `…` stands for each
-//! side. The parser gives the error [the same](operator_args) again with both, once it has read them.
+//! side. The parser gives the error [the same](operator_message) again with both, once it has read them.
 //! Where it never reads the operator as one, as in a broken line, the `…` stays.
 
-use laros_diagnostics::{Arg, Code, Diagnostic, NoteId};
+use laros_diagnostics::{
+    Arg, Code, Diagnostic, Message, NoteId,
+    messages::{S014, S055, S056, S057, S058},
+};
 
 use crate::SyntaxKind;
 use crate::lexer::Src;
@@ -53,13 +56,13 @@ pub(super) fn error_of(
             stands: StepUse::Statement,
             has_tight_neighbor: false,
         };
-        return Some(src.error(code, start, end, step.args(written)));
+        return Some(src.error(step.message(written), start, end));
     }
     let missing = Operand::default();
-    let args = operator_args(op, written, &in_laros(op, &missing, &missing));
+    let message = operator_message(op, written, &in_laros(op, &missing, &missing));
     Some(match comparison(op) {
-        Some((_, laros)) => src.fixable_error(code, (start, end), args, laros),
-        None => src.error(code, start, end, args),
+        Some((_, laros)) => src.fixable_error(message, (start, end), laros),
+        None => src.error(message, start, end),
     })
 }
 
@@ -107,25 +110,41 @@ impl Operand {
     }
 }
 
-/// What the error of `op` prints, an operator that's `written` so. `laros` is what it and the values beside
+/// What the error of `op` says, an operator that's `written` so. `laros` is what it and the values beside
 /// it are in Laros.
 #[expect(clippy::wildcard_enum_match_arm, reason = "the others are the shifts")]
-pub(crate) fn operator_args(op: SyntaxKind, written: Arg, laros: &Operand) -> Vec<Arg> {
-    let note = |id| Arg::Note(id, [].into());
-    let text = |code: &str| Arg::Text(code.into());
-    let code = text(&laros.code);
-    if let Some((javascript, comparison)) = comparison(op) {
-        return vec![text(javascript), text(comparison), code];
+pub(crate) fn operator_message(op: SyntaxKind, sign: Arg, laros: &Operand) -> Message {
+    let code = laros.code.as_str();
+    if let Some((javascript, ours)) = comparison(op) {
+        return S014 {
+            sign: javascript,
+            ours,
+            fix: code,
+        }
+        .into();
     }
-    let which = match op {
-        SyntaxKind::REFUSED_STAR_STAR => return vec![code],
-        SyntaxKind::REFUSED_BIT_XOR => return vec![written, note(NoteId::BitwiseXor), code],
-        SyntaxKind::REFUSED_BIT_NOT => return vec![written, note(NoteId::BitwiseNot), code],
+    let of_bits = |what| {
+        S057 {
+            sign: sign.clone(),
+            what,
+            instead: code,
+        }
+        .into()
+    };
+    let what = match op {
+        SyntaxKind::REFUSED_STAR_STAR => return S056 { instead: code }.into(),
+        SyntaxKind::REFUSED_BIT_XOR => return of_bits(NoteId::BitwiseXor),
+        SyntaxKind::REFUSED_BIT_NOT => return of_bits(NoteId::BitwiseNot),
         SyntaxKind::REFUSED_BIT_AND => NoteId::And,
         SyntaxKind::PIPE => NoteId::Or,
-        _ => return vec![written, note(NoteId::Shift), code],
+        _ => return of_bits(NoteId::Shift),
     };
-    vec![written, note(which), either_way(laros)]
+    S058 {
+        sign,
+        what,
+        fix: either_way(laros),
+    }
+    .into()
 }
 
 /// The advice to write `laros`: both of its forms, where it has two.
@@ -331,8 +350,8 @@ impl Step<'_> {
         }
     }
 
-    /// What its error prints, where it's `written` so.
-    pub(crate) fn args(self, written: Arg) -> [Arg; 3] {
+    /// What the error of its `sign` says.
+    pub(crate) fn message(self, sign: Arg) -> Message {
         let what = if self.is_increment() {
             NoteId::Increment
         } else {
@@ -358,10 +377,7 @@ impl Step<'_> {
                 (NoteId::AssignOnTheLineAbove, vec![assignment, laros])
             }
         };
-        [
-            written,
-            Arg::Note(what, [].into()),
-            Arg::Note(advice, parts.into()),
-        ]
+        let fix = advice.with(parts);
+        S055 { sign, what, fix }.into()
     }
 }

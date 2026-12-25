@@ -4,7 +4,10 @@
 //! and anywhere else the assignment on a line of its own. What stands around it reads as it does
 //! around the right text.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Message, NoteId,
+    messages::{S020, S056, S173},
+};
 use laros_syntax::SyntaxKind;
 
 use super::first_of_each_line;
@@ -202,20 +205,26 @@ pub(super) fn sides(meant: Meant) -> &'static [(&'static str, &'static str)] {
 
 /// The error at the operator `op` of `left op right`, which starts at `start`.
 pub(super) fn no_assignment(meant: Meant, start: usize, left: &str, op: &str, right: &str) -> Diag {
+    let with_a_colon = || NoteId::WriteAColon.with([left, right]);
     let message = match meant {
-        Comparison => "`=` gives a variable a value. It doesn't compare",
-        Argument => "a named argument takes `:`, not `=`",
-        Field | LoneField => "a field takes `:`, not `=`",
-        MapEntry => "a map's entry takes `:`, not `=`",
-        Value => "an assignment has no value of its own, so nothing can use it here",
-    };
-    let fix = match meant {
-        Comparison => format!("Write {left} == {right}."),
-        Argument | Field | LoneField | MapEntry => format!("Write {left}: {right}."),
-        Value => format!("Write {left} {op} {right} on a line of its own, and use `{left}` here."),
+        Comparison => Message::from(S173::Test {
+            fix: NoteId::WriteAComparison.with([left, right]),
+        }),
+        Argument => Message::from(S173::Argument {
+            fix: with_a_colon(),
+        }),
+        Field | LoneField => Message::from(S173::Field {
+            fix: with_a_colon(),
+        }),
+        MapEntry => Message::from(S173::Key {
+            fix: with_a_colon(),
+        }),
+        Value => Message::from(S173::InsideAValue {
+            fix: NoteId::AssignAbove.with([left, op, right]),
+        }),
     };
     let at = start + left.len() + 1;
-    let error = diag(Code::S173, at..at + op.len(), op, message, &fix);
+    let error = diag(message, at..at + op.len(), op);
     // "`laros fix` writes the `:` of a field or a map's entry where nothing else can be meant: after a
     // record's name, beside another entry, or after a key that's no variable".
     match meant {
@@ -353,11 +362,11 @@ fn an_equals_sign_after_a_member_in_braces_has_an_edit_only_beside_another_entry
 fn a_mistake_in_either_side_of_the_equals_sign_is_still_an_error() {
     let no_power = |input: &str| {
         diag(
-            Code::S056,
+            S056 {
+                instead: "math.pow(c, 2)",
+            },
             at(input, "**", 0),
             "**",
-            "`**` is JavaScript's, and Laros has no exponent operator",
-            "Write math.pow(c, 2).",
         )
     };
     for (meant, text, left, right) in [
@@ -500,11 +509,13 @@ fn a_reserved_word_before_an_equals_sign_in_an_argument_is_no_named_argument() {
         (Entry::Body, "f(a, for = 1)\nz = 1\n"),
     ] {
         let expected = diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::AnArgument,
+                found: NoteId::Quoted.with(["for ="]),
+                fix: NoteId::AddHere.with([NoteId::AnArgument]),
+            },
             at(input, "for =", 0),
             "for =",
-            "expected an argument, found `for =`",
-            "Add an argument here.",
         );
         assert_eq!(check(entry, input).diags, [expected], "{input:?}");
     }

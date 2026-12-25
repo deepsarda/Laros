@@ -4,7 +4,10 @@
 //! One that an element is open for ends the block it stands in, as "any `</`" is in the recovery
 //! set of an element's content: the block's `{` is the one never closed.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S061, S083, S123, S131},
+};
 
 use super::super::{closes_nothing, left_open};
 use crate::recovery::assert_the_first_is_shown;
@@ -58,22 +61,10 @@ closes_nothing_in_code! {
 fn cut_short(input: &str, written: &str) -> Diag {
     let range = at(input, written, 0);
     match written.strip_prefix("</") {
-        Some("") => diag(
-            Code::S131,
-            range,
-            written,
-            "this closing tag has no name, and there's nothing here for it to close",
-            "Remove it.",
-        ),
+        Some("") => diag(S131 {}, range, written),
         name => {
             let name = name.expect("a closing tag");
-            diag(
-                Code::S061,
-                range,
-                written,
-                &format!("</{name}> closes nothing: no <{name}> is open here"),
-                &format!("Remove it, or add the <{name}> it was meant to close."),
-            )
+            diag(S061 { name }, range, written)
         }
     }
 }
@@ -109,13 +100,7 @@ fn a_closing_tag_of_a_void_element_in_code_is_only_to_be_removed() {
         "void_closing_tag_in_a_component",
         Entry::File,
         input,
-        &[diag(
-            Code::S123,
-            at(input, "</br>", 0),
-            "</br>",
-            "</br> closes nothing: no <br> is open here",
-            "Remove it.",
-        )],
+        &[diag(S123 { name: "br" }, at(input, "</br>", 0), "</br>")],
     );
 }
 
@@ -143,12 +128,7 @@ fn a_closing_tag_of_an_element_around_a_block_ends_the_block() {
             name,
             Entry::File,
             input,
-            &[left_open(
-                input,
-                "{",
-                last_brace,
-                "`}` where its block ends",
-            )],
+            &[left_open(input, "{", last_brace, NoteId::CloseBlock)],
         );
     }
 }
@@ -162,13 +142,15 @@ fn a_closing_tag_that_ends_a_block_and_an_element_in_it_is_a_mistake_of_each() {
         Entry::Content,
         input,
         &[
-            left_open(input, "{", 0, "`}` where its block ends"),
+            left_open(input, "{", 0, NoteId::CloseBlock),
             diag(
-                Code::S083,
+                S083 {
+                    name: "b",
+                    outer: "div",
+                    before: "<div>@if (a) { <b>x",
+                },
                 at(input, "<b", 0),
                 "<b",
-                "<b> is never closed: </div> closes the <div> around it first",
-                "Close it before the </div>: <div>@if (a) { <b>x</b></div>.",
             ),
         ],
     );

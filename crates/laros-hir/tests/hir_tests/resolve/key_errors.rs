@@ -3,10 +3,15 @@
 //! nothing in scope is an error only once the expected type is known to be a map" (Language
 //! specification → Expressions → Literals), so none is among the body's own errors.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{F006, F007, F009, F010},
+};
 use laros_hir::{Body, BodyResolution, ExprId, FileKind, ResolveAnchor};
 
-use crate::resolve::{Full, full, local, resolve_first_item, resolve_first_signature, uses};
+use crate::resolve::{
+    Full, full, full_at, local, resolve_first_item, resolve_first_signature, uses,
+};
 use crate::{
     RelatedLocal, RelatedLocalKind, body_anchor, related_local, render_diag_fix,
     render_diag_message,
@@ -18,10 +23,10 @@ fn held_with_keys(res: &BodyResolution) -> Vec<(ExprId, Full)> {
         .iter()
         .map(|(key, d)| {
             let error = (
-                d.code,
+                d.code(),
                 body_anchor(d),
-                render_diag_message(d.code, &d.args),
-                render_diag_fix(d.code, &d.args),
+                render_diag_message(&d.message),
+                render_diag_fix(&d.message),
                 related_local(d),
             );
             (*key, error)
@@ -61,40 +66,27 @@ fn each_bare_key_beside_a_quoted_one_keeps_its_own_error_in_written_order() {
     assert_eq!(
         held(&res),
         [
-            (
-                Code::F007,
-                key("zebra"),
-                String::from("`zebra` isn't declared"),
-                String::from("Check the spelling, or declare or import it."),
-                None,
-            ),
-            (
-                Code::F007,
+            full_at(key("zebra"), F007::Unknown { name: "zebra" }, None),
+            full_at(
                 key("colr"),
-                String::from("`colr` isn't declared"),
-                String::from("Check the spelling, or declare or import it. Did you mean `color`?"),
-                None,
+                F007::Near {
+                    name: "colr",
+                    near: "color"
+                },
+                None
             ),
-            (
-                Code::F006,
+            full_at(
                 key("later"),
-                format!(
-                    "`later` isn't declared yet: it's declared below, at [f block local {}]",
-                    later.into_raw()
-                ),
-                String::from("Move its declaration above this line."),
+                F006 {
+                    name: "later",
+                    line: format!("[f block local {}]", later.into_raw())
+                },
                 Some(RelatedLocal {
                     local: later,
                     kind: RelatedLocalKind::DeclaredBelow,
-                }),
+                })
             ),
-            (
-                Code::F007,
-                key("inner"),
-                String::from("`inner` isn't declared"),
-                String::from("Check the spelling, or declare or import it."),
-                None,
-            ),
+            full_at(key("inner"), F007::Unknown { name: "inner" }, None),
             (code, key("document"), message, fix, None),
         ]
     );
@@ -107,12 +99,15 @@ fn a_key_that_reads_a_later_parameter_in_a_default_keeps_its_error() {
     assert_eq!(full(&res), []);
     assert_eq!(
         held(&res),
-        [(
-            Code::F009,
+        [full_at(
             ResolveAnchor::Expr(uses(&body, "b")[0]),
-            String::from("the default of `a` reads `b`, a parameter written after it"),
-            String::from("Move `b` before `a`, or work the value out in the body."),
-            None,
+            F009 {
+                name: "a",
+                later: "b",
+                what: NoteId::AParameter,
+                r#where: NoteId::TheBody
+            },
+            None
         )]
     );
 }
@@ -135,11 +130,9 @@ fn where_no_key_is_a_string_no_error_is_held() {
         assert_eq!(held(&res), [], "{braces}");
         let expected: Vec<Full> = (0..own)
             .map(|nth| {
-                (
-                    Code::F007,
+                full_at(
                     ResolveAnchor::Expr(uses(&body, "mode")[nth]),
-                    String::from("`mode` isn't declared"),
-                    String::from("Check the spelling, or declare or import it."),
+                    F007::Unknown { name: "mode" },
                     None,
                 )
             })
@@ -174,13 +167,13 @@ fn an_initializer_that_reaches_a_key_keeps_its_error_with_that_key() {
         )
     };
     let reads_below = |body: &Body| {
-        (
-            Code::F010,
+        full_at(
             ResolveAnchor::Expr(uses(body, "first")[0]),
-            String::from(
-                "`t` is set by calling first, which calls second, which reads `mode`, declared below",
-            ),
-            String::from("Move `mode` above `t`."),
+            F010 {
+                name: "t",
+                function: NoteId::CallPath.with(["first", "second"]),
+                later: "mode",
+            },
             None,
         )
     };

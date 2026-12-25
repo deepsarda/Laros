@@ -3,7 +3,10 @@
 //! Declarations → The order of parts). The names in its type are fields and parameters of the type,
 //! and declare nothing. The type is part of the one error, so nothing in it is looked up.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S108, S156},
+};
 
 use crate::{Expected, assert_declares, assert_errors, assert_undeclared, error, unknown};
 
@@ -32,11 +35,7 @@ fn apart(written: &str, fix: &str) -> Expected {
     } else {
         written
     };
-    error(
-        Code::S108,
-        &format!("`{quoted}` can't stand in for a parameter, which is a type and a name"),
-        fix,
-    )
+    error(S108 { found: quoted, fix })
 }
 
 const READ_FIELDS: &str =
@@ -130,11 +129,10 @@ fn only_the_names_before_the_type_are_declared_by_props() {
 #[test]
 fn only_the_names_before_the_type_are_declared_by_a_constant() {
     let has_no_const = || {
-        error(
-            Code::S156,
-            "Laros has no `const`",
-            "Give the value a type and a name first, and read its fields from it, like `todo.id`.",
-        )
+        error(S156 {
+            word: "const",
+            fix: NoteId::NameTheRecordFirst,
+        })
     };
     for ty in TYPES {
         let declaration = format!("«const» {{ id, title: heading }}: {ty} = make()");
@@ -159,7 +157,11 @@ fn the_names_before_a_type_are_declared_where_the_list_is_not_closed() {
     let written = "{ id }: Missing<{ wrong1: string }>";
     let source =
         format!("function void f(\n  «{written}»,\n  number n«» {{ log.info(id, n, «wrong1») }}\n");
-    let missing = error(Code::S020, "expected `)`, found `{`", "Add `)` here.");
+    let missing = error(S020 {
+        expected: NoteId::Quoted.with([")"]),
+        found: NoteId::Quoted.with(["{"]),
+        fix: NoteId::AddHere.with([NoteId::Quoted.with([")"])]),
+    });
     assert_errors(
         &[(LR, &source)],
         &[

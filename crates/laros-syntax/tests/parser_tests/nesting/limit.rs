@@ -3,20 +3,14 @@
 //! (Language specification → Lexical structure → Source text; Compiler → 10. The front end →
 //! The parser → Recovery, "Nesting stops at 1,000 levels"). An element's level opens at its `<`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::{S019, S062};
 use laros_syntax::SyntaxKind;
 
 use super::on_small_stack;
 use crate::{Checked, Diag, Entry, check, diag};
 
 fn too_deep(at: usize, text: &str) -> Diag {
-    diag(
-        Code::S019,
-        at..at + text.len(),
-        text,
-        "this code nests more than 1,000 levels deep, counting brackets, blocks and elements together",
-        "Move part of it into a function or a component of its own.",
-    )
+    diag(S019 {}, at..at + text.len(), text)
 }
 
 /// Asserts the error nodes, in source order, hold exactly `subtrees`.
@@ -229,15 +223,7 @@ fn nested_at_braces_in_code_are_each_an_error_until_the_limit() {
         let checked = check(Entry::Body, &input);
         let mut expected: Vec<Diag> = (0..1_000)
             .map(|i| i * open.len())
-            .map(|start| {
-                diag(
-                    Code::S062,
-                    start..start + 2,
-                    "@{",
-                    "this place is code already, so @{ } isn't needed here",
-                    "Write the expression directly without `@{ }`.",
-                )
-            })
+            .map(|start| diag(S062 {}, start..start + 2, "@{"))
             .collect();
         expected.push(too_deep(1_000 * open.len(), "@{"));
         assert_eq!(checked.diags, expected);

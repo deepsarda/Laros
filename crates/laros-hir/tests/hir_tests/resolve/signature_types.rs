@@ -5,7 +5,7 @@
 //! unknown one: the signature body's resolution reports it, at the type's own bytes, and the
 //! block body, which refers to the types there, reports nothing.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Code, messages::F034};
 use laros_hir::{
     BodyOwner, ClauseTypes, ConstraintTypes, MemberTypes, SignatureTypes, TypeRefId,
     classify_file_kind, lower_body, lower_item_tree, lower_signature_body, resolve_body,
@@ -14,7 +14,7 @@ use laros_hir::{
 use laros_syntax::parse_file;
 
 use crate::resolve::{full, resolve_first_signature, type_names};
-use crate::{body_anchor, fp};
+use crate::{body_anchor, fp, said};
 
 /// One unknown type a signature reports: its code, the text it's anchored at with that text's
 /// place in the file, and its message.
@@ -65,12 +65,9 @@ fn reported(path: &str, src: &str) -> (Vec<Reported>, Vec<Reported>) {
 fn unknown_at_each_ordr(src: &str) -> Vec<Reported> {
     src.match_indices("Ordr")
         .map(|(at, _)| {
-            (
-                Code::F034,
-                String::from("Ordr"),
-                u32::try_from(at).unwrap(),
-                String::from("no type named Ordr is declared or imported"),
-            )
+            let (code, message, _) = said(F034::Unknown { name: "Ordr" });
+            let at = u32::try_from(at).unwrap();
+            (code, String::from("Ordr"), at, message)
         })
         .collect()
 }

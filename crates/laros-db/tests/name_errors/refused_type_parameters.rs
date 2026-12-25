@@ -2,25 +2,23 @@
 //! (Language specification → Types → Generics, rules 3 and 5). A use of one of them inside the
 //! declaration adds none, and anything else in it that's declared nowhere is reported.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S114};
 
 use crate::{Expected, assert_errors, error, no_type, unknown};
 
 /// The one error of the list `list` on `owner`, like "a page".
-fn takes_none(owner: &str, list: &str) -> Expected {
-    error(
-        Code::S114,
-        &format!("{owner} takes no type parameters"),
-        &format!("Remove `{list}`."),
-    )
+fn takes_none(owner: impl Into<Arg>, list: &str) -> Expected {
+    error(S114 {
+        kind: owner,
+        fix: NoteId::RemoveIt.with([list]),
+    })
 }
 
 fn an_impl_takes_none() -> Expected {
-    error(
-        Code::S114,
-        "the type in an `impl` takes no type parameters",
-        "Write a generic function instead, like `function boolean isEmpty<T>(Paged<T> page)`.",
-    )
+    error(S114 {
+        kind: NoteId::TheTypeInAnImpl,
+        fix: NoteId::WriteAGenericFunction,
+    })
 }
 
 #[test]
@@ -57,14 +55,14 @@ fn a_refused_type_parameter_is_silent_all_through_its_declaration() {
             ("lib/posts.content.lr", "collection Posts«<T>» { T a }\n"),
         ],
         &[
-            takes_none("a page", "<T>"),
-            takes_none("a layout", "<T>"),
-            takes_none("a store", "<T>"),
-            takes_none("a newtype", "<T>"),
-            takes_none("a tag", "<T, U>"),
-            takes_none("an interface", "<T>"),
+            takes_none(NoteId::APage, "<T>"),
+            takes_none(NoteId::ALayout, "<T>"),
+            takes_none(NoteId::AStore, "<T>"),
+            takes_none(NoteId::ANewtype, "<T>"),
+            takes_none(NoteId::ATag, "<T, U>"),
+            takes_none(NoteId::AnInterface, "<T>"),
             an_impl_takes_none(),
-            takes_none("a collection", "<T>"),
+            takes_none(NoteId::ACollection, "<T>"),
         ],
     );
 }
@@ -88,12 +86,12 @@ fn an_unknown_name_beside_a_refused_type_parameter_is_reported() {
             ),
         ],
         &[
-            takes_none("a page", "<T>"),
+            takes_none(NoteId::APage, "<T>"),
             no_type("Nope"),
             unknown("nope", None),
-            takes_none("a store", "<T>"),
+            takes_none(NoteId::AStore, "<T>"),
             no_type("U"),
-            takes_none("an interface", "<T>"),
+            takes_none(NoteId::AnInterface, "<T>"),
             no_type("U"),
             an_impl_takes_none(),
             no_type("U"),
@@ -115,7 +113,7 @@ fn a_refused_type_parameter_is_unknown_outside_its_declaration() {
             ),
         )],
         &[
-            takes_none("an interface", "<Item>"),
+            takes_none(NoteId::AnInterface, "<Item>"),
             an_impl_takes_none(),
             no_type("Item"),
             no_type("Item"),

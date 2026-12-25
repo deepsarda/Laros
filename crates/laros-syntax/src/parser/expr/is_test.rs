@@ -5,7 +5,7 @@
 //! `!(x is Admin)`. The tree holds what was meant, so nothing after it is read another way. What other
 //! languages write [behind the type](read_after_type) is one error too.
 
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, Code, NoteId, messages::S149};
 
 use crate::SyntaxKind;
 use crate::parser::expr::after_tested_type::{
@@ -189,7 +189,13 @@ fn parse_comparison(
         let [written, right] = [written, &right].map(|code| Arg::Text(code.into()));
         let sides = [quote_code(p, left), written, right];
         let fix = Arg::Note(NoteId::CompareInstead, sides.into());
-        p.error_at(Code::S149, test, [p.quote(test), fix]);
+        p.error_at(
+            S149 {
+                word: p.quote(test),
+                fix,
+            },
+            test,
+        );
     }
     let right = literal.map(|literal| parse_rest_of_operand(p, literal, bp));
     binary(comparison.complete(p, SyntaxKind::BIN_EXPR), right, None)
@@ -213,7 +219,13 @@ fn parse_negated(p: &mut Parser<'_>, tested: ReadExpr, to_repeat: Tested) -> Rea
     } else if let (Some(value), Some(ty), Some(written)) = (value, ty, written) {
         let parts = [value, ty].map(|part| quote_code(p, part));
         let fix = Arg::Note(NoteId::NegateTheTest, parts.into());
-        p.error_at(Code::S149, written, [p.quote(written), fix]);
+        p.error_at(
+            S149 {
+                word: p.quote(written),
+                fix,
+            },
+            written,
+        );
         write_form_in_advice(p, value.cover(written), written, |p| {
             let [value, ty] = [value, ty].map(|part| code_in(p, part));
             Some(format!("!({value} is {ty})"))

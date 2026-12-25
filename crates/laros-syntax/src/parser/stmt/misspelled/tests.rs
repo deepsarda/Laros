@@ -94,10 +94,10 @@ fn errors(parse: &Parse) -> Vec<(Code, Range<usize>, String, String, bool)> {
     all.map(|error| {
         let range = error.anchor.direct_range().expect("a place in the file");
         (
-            error.code,
+            error.code(),
             range.into(),
-            error.code.message_in(&error.args, parse),
-            error.code.fix_in(&error.args, parse),
+            error.message.text(parse),
+            error.message.help(parse),
             error.edit.is_some(),
         )
     })

@@ -1,24 +1,26 @@
 //! An address with a `(`, a space or a quote in it, like `/img/photo(1).png`: its one error is over all
 //! of it, and writes all of it in quotes.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S060, S183},
+};
 use laros_syntax::SyntaxKind::{CSS_BAD_URL, CSS_TEXT};
 
 use super::{assert_value, long_url, styled};
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
-const A_BRACKET: &str = "a `(`";
+const A_BRACKET: NoteId = NoteId::AnOpenParen;
 
 /// The error of `url`, which starts at byte `start` and holds `what`. Its advice writes `quoted`.
-fn bad_url(start: usize, url: &str, what: &str, quoted: &str) -> Diag {
-    diag(
-        Code::S060,
-        start..start + url.len(),
-        url,
-        &format!("{url} holds {what}, which an address outside quotes can't"),
-        &format!("Put the address in quotes: {quoted}."),
-    )
+fn bad_url(start: usize, url: &str, what: NoteId, quoted: &str) -> Diag {
+    let message = S060 {
+        address: url,
+        what,
+        right: quoted,
+    };
+    diag(message, start..start + url.len(), url)
 }
 
 #[test]
@@ -103,10 +105,10 @@ fn an_address_with_brackets_left_open_at_its_line_is_closed_by_the_advice() {
 #[test]
 fn an_address_with_a_space_or_a_quote_is_one_error_over_all_of_it() {
     for (url, what, quoted) in [
-        ("url(a b.png)", "a space", "url(\"a b.png\")"),
-        ("url( a b.png )", "a space", "url(\"a b.png\")"),
-        ("url(a\"b.png)", "a `\"`", "url(\"a\\\"b.png\")"),
-        ("url(a'b.png)", "a `'`", "url(\"a'b.png\")"),
+        ("url(a b.png)", NoteId::ASpace, "url(\"a b.png\")"),
+        ("url( a b.png )", NoteId::ASpace, "url(\"a b.png\")"),
+        ("url(a\"b.png)", NoteId::ADoubleQuote, "url(\"a\\\"b.png\")"),
+        ("url(a'b.png)", NoteId::ASingleQuote, "url(\"a'b.png\")"),
     ] {
         assert_value(
             &format!("{url};"),
@@ -201,11 +203,12 @@ fn an_address_outside_url_keeps_its_escapes_in_the_advice() {
         let right = format!("url({address})");
         wrong.extend(differs((Entry::File, &text), address, &right, |start| {
             diag(
-                Code::S183,
+                S183 {
+                    address,
+                    right: format!("url(\"{address}\")"),
+                },
                 start..start + address.len(),
                 address,
-                &format!("`{address}` is a text, and its quotes are missing"),
-                &format!("Write url(\"{address}\")."),
             )
         }));
     }

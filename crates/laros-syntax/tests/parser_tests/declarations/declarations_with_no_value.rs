@@ -4,7 +4,10 @@
 //! has none: `let user: User` is `mut User user = …`" (Language specification → Declarations →
 //! Scope).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S024, S156},
+};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, at, check, diag};
@@ -58,11 +61,12 @@ const PLACES: [(Entry, &str, bool); 8] = [
 
 fn no_word(start: usize, word: &str, like: &str) -> Diag {
     diag(
-        Code::S156,
+        S156 {
+            word,
+            fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from(like)]),
+        },
         start..start + word.len(),
         word,
-        &format!("Laros has no `{word}`"),
-        &format!("Write a type, like {like}."),
     )
 }
 
@@ -101,13 +105,12 @@ fn words_after_let_with_no_type_are_text_in_the_wrong_place() {
         assert_eq!(
             check(Entry::File, &input).diags,
             [diag(
-                Code::S024,
+                S024 {
+                    text: line,
+                    fix: NoteId::PutInATagOrAString.with([line, line])
+                },
                 at(&input, line, 0),
-                line,
-                &format!("`{line}` is text in the wrong place: a body's top level is code"),
-                &format!(
-                    "Put it inside a tag, like <p>{line}</p>, or write it as a string: \"{line}\"."
-                ),
+                line
             )]
         );
     }

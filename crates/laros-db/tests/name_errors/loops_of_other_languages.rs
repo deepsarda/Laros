@@ -3,7 +3,7 @@
 //! that its header gives are known in its block, and the line that the error writes, put in its
 //! place, leaves a program with no error at all.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S159};
 
 use crate::advice_put_into_the_program::{Advised, assert_advice_works};
 use crate::{Expected, assert_errors, error, unknown};
@@ -336,11 +336,10 @@ fn a_loop_of_another_language_in_a_components_body_is_told_a_key() {
 
 /// The one error over a header, whose loop is written `line` in Laros.
 fn no_loop(shown: &str, line: &str) -> Expected {
-    error(
-        Code::S159,
-        &format!("Laros has no `{shown}`"),
-        &format!("Write `{line} {{ … }}` instead."),
-    )
+    error(S159 {
+        word: shown,
+        fix: NoteId::WriteInstead.with([format!("{line} {{ … }}")]),
+    })
 }
 
 #[test]

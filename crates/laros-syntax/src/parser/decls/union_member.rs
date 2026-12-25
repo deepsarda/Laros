@@ -2,7 +2,7 @@
 //! (Language specification → Types → Unions → Members: type cases and new cases).
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::{NoteId, messages::S020};
 
 use crate::SyntaxKind;
 use crate::parser::ahead::{Ahead, code_at};
@@ -210,7 +210,14 @@ fn parse_type_as_no_member_is_written(p: &mut Parser<'_>) -> Option<CompletedMar
             NoteId::WriteType
         };
         let fix = written_in(advice, member);
-        p.error_at(Code::S020, range, [token("type"), found, fix]);
+        p.error_at(
+            S020 {
+                expected: token("type"),
+                found,
+                fix,
+            },
+            range,
+        );
     }
     parse_type_node(p)
 }

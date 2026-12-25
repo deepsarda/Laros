@@ -3,7 +3,7 @@
 //! there" (Language specification → Lexical structure → Operators and punctuation). The rest of
 //! the line reads as it was meant, and the lines around it stay.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S149;
 
 use crate::{Diag, Entry, assert_parse, check, diag};
 
@@ -19,13 +19,7 @@ fn refused(input: &str, word: &str, fix: &str) -> Diag {
         .match_indices(word)
         .find(|&(at, _)| !(at > 0 && is_part(at - 1)) && !is_part(at + word.len()))
         .unwrap_or_else(|| panic!("no word {word:?} in {input:?}"));
-    diag(
-        Code::S149,
-        start..start + word.len(),
-        word,
-        &format!("Laros has no `{word}`"),
-        fix,
-    )
+    diag(S149 { word, fix }, start..start + word.len(), word)
 }
 
 /// One test for each line: one error at the word, with `$fix`, which `laros fix` applies where it

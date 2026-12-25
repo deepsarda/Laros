@@ -3,13 +3,16 @@
 //! Compiler → The front end → The parser → Where the grammar alone can't choose).
 
 use laros_base::{TextRange, TextSize};
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{
+    Arg, Code, NoteId,
+    messages::{S025, S026, S130, S159},
+};
 
 use crate::SyntaxKind;
 use crate::lexer::{Mode, else_if_word, ends_at_keyword, one_word_else_if, starts_tag, ts};
+use crate::parser::Parser;
 use crate::parser::cursor::SwallowedElse;
 use crate::parser::stmt::{self, Branch, eat_then, parse_condition};
-use crate::parser::{Parser, note};
 
 use super::borrowed::{else_if_instead, else_with_if, parens_before_block, report_borrowed_word};
 use super::control::{parse_markup_body, skip_comment_for_block};
@@ -161,7 +164,7 @@ fn parse_extra_else(p: &mut Parser<'_>, word: ElseWord) -> bool {
     if p.raw_token(0).0 == SyntaxKind::AT {
         written = written.cover(p.nth_range(1));
     }
-    p.error_at(Code::S130, written, []);
+    p.error_at(S130 {}, written);
     let ended_in_else = match eat_else(p, word) {
         AfterElse::Block => {
             stmt::parse_ui_body(p);
@@ -282,8 +285,11 @@ fn eat_else(p: &mut Parser<'_>, word: ElseWord) -> AfterElse {
 fn refuse_else_if_word(p: &mut Parser<'_>, header: Option<TextRange>) {
     let has_at = p.raw_token(0).0 == SyntaxKind::AT;
     let written = p.current_range().cover(p.nth_range(usize::from(has_at)));
-    let args = [p.quote(written), else_if_instead(p, header)];
-    p.error_at(Code::S159, written, args);
+    let message = S159 {
+        word: p.quote(written),
+        fix: else_if_instead(p, header),
+    };
+    p.error_at(message, written);
     let err = p.start();
     if has_at {
         p.bump();
@@ -298,7 +304,7 @@ fn is_hidden_after(p: &Parser<'_>, end: TextSize) -> bool {
     let after = &p.text_in_reach()[end.into()..];
     after.trim_start().starts_with("<!--") && {
         let next = p.lex_text(Mode::Code, end.into(), None);
-        next.errors.iter().any(|error| error.code == Code::S004)
+        next.errors.iter().any(|error| error.code() == Code::S004)
     }
 }
 
@@ -346,15 +352,15 @@ fn report_no_construct(
     } else {
         "@{\"else\"}"
     };
-    let args = [
-        p.quote(TextRange::new(written.start(), quoted_end)),
-        Arg::Text(format!("an {word}{and_if}").into()),
-        note(needs),
-        advice,
-        p.quote(written),
-        Arg::Text(escape.into()),
-    ];
-    p.error_at(Code::S025, written, args);
+    let message = S025 {
+        found: p.quote(TextRange::new(written.start(), quoted_end)),
+        word: format!("an {word}{and_if}"),
+        missing: needs,
+        fix: advice,
+        text: p.quote(written),
+        escaped: escape,
+    };
+    p.error_at(message, written);
 }
 
 /// How much of `after`, the text after an `else` with no block, the message quotes: a start tag
@@ -388,7 +394,7 @@ pub(super) fn parse_stray_at_else(p: &mut Parser<'_>) {
     let err_m = p.start();
     p.switch_mode(Mode::Code);
     let written = p.current_range().cover(p.nth_range(1));
-    p.error_at(Code::S026, written, []);
+    p.error_at(S026 {}, written);
     p.bump(); // `@`
     p.bump(); // `else`
     if p.at(SyntaxKind::L_BRACE) {

@@ -10,10 +10,11 @@
 //! declaration. A capitalized value may be a case, which waits for its type, so in the lines it's
 //! read before a `.`, or is a name of JavaScript's, like `Date`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Code, messages::S013};
 
 use crate::{
-    Expected, assert_errors, assert_no_errors, assert_reported, compare, error, uppercase_in_env,
+    Expected, assert_errors, assert_no_errors, assert_reported, compare, error, error_in_full,
+    uppercase_in_env,
 };
 
 /// A project that declares a name and uses it.
@@ -108,7 +109,7 @@ fn wrong_letter(code: Code, letter: &str, line: &Declared) -> Expected {
     if line.path == "app.config.lr" {
         return uppercase_in_env(line.right, "CACHE_URL");
     }
-    error(
+    error_in_full(
         code,
         &format!("{} names start with {letter} letter", line.kind),
         &format!("Rename `{}` to `{}`.", line.wrong, line.right),
@@ -261,11 +262,7 @@ fn a_declared_name_with_a_letter_outside_a_to_z_is_one_error() {
         ("function void f(number «Größe») { }\n", "Größe"),
     ] {
         println!("{file}");
-        let expected = error(
-            Code::S013,
-            &format!("`{name}` isn't a name: a name's letters are a to z and A to Z"),
-            "Rename it with the letters a to z and A to Z.",
-        );
+        let expected = error(S013 { found: name });
         assert_errors(&[(LR, file)], &[expected]);
     }
 }

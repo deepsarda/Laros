@@ -36,7 +36,9 @@ use std::ops::Range;
 use std::sync::{Mutex, PoisonError};
 
 use laros_base::FilePath;
-use laros_diagnostics::{Change, Code, Diagnostic, LineMap, Place, one_per_line};
+use laros_diagnostics::{
+    Change, Code, Diagnostic, LineMap, Message, NoSource, Place, one_per_line,
+};
 use laros_syntax::{
     Parse, SyntaxKind, SyntaxNode, parse_body_snippet, parse_config_snippet, parse_content_snippet,
     parse_example_file, parse_file, parse_match_arms_snippet, validate,
@@ -110,8 +112,26 @@ pub(crate) struct Diag {
     pub(crate) over: Option<Range<usize>>,
 }
 
-/// An expected diagnostic with no safe replacement.
-pub(crate) fn diag(code: Code, at: Range<usize>, text: &str, message: &str, fix: &str) -> Diag {
+/// An expected diagnostic with no safe replacement, which says `message`. It has the message's own words, and what the words stand
+/// in is written out once, in `all_messages` of `laros-diagnostics`.
+pub(crate) fn diag(message: impl Into<Message>, at: Range<usize>, text: &str) -> Diag {
+    let message = message.into();
+    let (code, says, help) = (
+        message.code(),
+        message.text(&NoSource),
+        message.help(&NoSource),
+    );
+    diag_in_full(code, at, text, &says, &help)
+}
+
+/// An expected diagnostic with no safe replacement, with its sentences as a test writes them.
+pub(crate) fn diag_in_full(
+    code: Code,
+    at: Range<usize>,
+    text: &str,
+    message: &str,
+    fix: &str,
+) -> Diag {
     Diag {
         code,
         at,
@@ -250,8 +270,7 @@ fn to_diag(parse: &Parse, input: &str, error: &Diagnostic) -> Diag {
         .expect("a syntax error is anchored at its text");
     let (start, end) = (usize::from(range.start()), usize::from(range.end()));
     assert_span_in_bounds(input, start, end);
-    error.code.debug_assert_arg_count(error.args.len());
-    long_quotes::assert_has_a_row(error.code, &error.args, parse);
+    long_quotes::assert_has_a_row(error.code(), error.message.args(), parse);
     let (written, over) = replacement(input, error).unzip();
     let is_safe = error.edit.as_ref().is_some_and(|edit| edit.safe);
     let (safe, not_safe) = if is_safe {
@@ -260,11 +279,11 @@ fn to_diag(parse: &Parse, input: &str, error: &Diagnostic) -> Diag {
         (None, written)
     };
     Diag {
-        code: error.code,
+        code: error.code(),
         at: start..end,
         text: input[start..end].to_owned(),
-        message: error.code.message_in(&error.args, parse),
-        fix: error.code.fix_in(&error.args, parse),
+        message: error.message.text(parse),
+        fix: error.message.help(parse),
         safe,
         not_safe,
         over: over.filter(|over| *over != (start..end)),
@@ -285,7 +304,7 @@ fn replacement(input: &str, error: &Diagnostic) -> Option<(String, Range<usize>)
             text,
         } = change
         else {
-            panic!("{:?}'s edit is no replacement: {change:?}", error.code)
+            panic!("{:?}'s edit is no replacement: {change:?}", error.code())
         };
         assert_eq!(at.file(), error.anchor.file());
         let range = at.direct_range().expect("an edit's text");
@@ -294,13 +313,13 @@ fn replacement(input: &str, error: &Diagnostic) -> Option<(String, Range<usize>)
         whole = Some(match whole {
             None => (text.clone(), start..end),
             Some((written, over)) => {
-                assert!(over.end <= start, "{:?}'s edits are in order", error.code);
+                assert!(over.end <= start, "{:?}'s edits are in order", error.code());
                 let between = &input[over.end..start];
                 (format!("{written}{between}{text}"), over.start..end)
             }
         });
     }
-    assert!(whole.is_some(), "{:?}'s edit changes nothing", error.code);
+    assert!(whole.is_some(), "{:?}'s edit changes nothing", error.code());
     whole
 }
 

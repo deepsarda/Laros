@@ -6,29 +6,35 @@
 //! bracket's own closer is never swallowed), and `}` or a word that starts a declaration or a
 //! statement for a body, whose run also ends at its line (rule 3).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S065, S077, S098},
+};
 use laros_syntax::SyntaxKind;
 
 use super::behind_the_token_before;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
-fn expected_found(input: &str, found: &str, nth: usize, expected: &str) -> Diag {
+fn expected_found(input: &str, found: &str, nth: usize, expected: Arg) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: expected.clone(),
+            found: NoteId::Quoted.with([found]),
+            fix: NoteId::AddHere.with([expected]),
+        },
         behind_the_token_before(input, found, nth),
         "",
-        &format!("expected {expected}, found `{found}`"),
-        &format!("Add {expected} here."),
     )
 }
 
 fn value_missing_after(input: &str, found: &str, nth: usize, operator: &str) -> Diag {
     diag(
-        Code::S065,
+        S065 {
+            sign: operator,
+            what: NoteId::MissingValue,
+        },
         behind_the_token_before(input, found, nth),
         "",
-        &format!("a value is missing after `{operator}`"),
-        &format!("Write the value, or remove the `{operator}`."),
     )
 }
 
@@ -38,7 +44,10 @@ fn value_missing_after(input: &str, found: &str, nth: usize, operator: &str) -> 
 fn a_second_value_inside_brackets_is_one_error_and_the_bracket_still_closes() {
     let input = "if (a b) { g(a) }\n";
     let checked = check(Entry::Body, input);
-    assert_eq!(checked.diags, [expected_found(input, "b", 0, "`)`")]);
+    assert_eq!(
+        checked.diags,
+        [expected_found(input, "b", 0, NoteId::Quoted.with([")"]))]
+    );
     assert_eq!(checked.count(SyntaxKind::ERROR), 1);
     assert_eq!(checked.count(SyntaxKind::IF_STMT), 1);
     assert_eq!(checked.count(SyntaxKind::CALL_EXPR), 1);
@@ -46,7 +55,10 @@ fn a_second_value_inside_brackets_is_one_error_and_the_bracket_still_closes() {
     let input = "number c = (a b)\n";
     let checked = check(Entry::Body, input);
     // The first `b` of the text is in `number`.
-    assert_eq!(checked.diags, [expected_found(input, "b", 1, "`)`")]);
+    assert_eq!(
+        checked.diags,
+        [expected_found(input, "b", 1, NoteId::Quoted.with([")"]))]
+    );
     assert_eq!(checked.count(SyntaxKind::ERROR), 1);
 }
 
@@ -63,7 +75,7 @@ fn a_second_value_inside_brackets_over_lines_is_one_error_up_to_their_close() {
             "x = (a b\n  + c)\ny = 2\n",
         ),
     ] {
-        let expected = [expected_found(input, "b", 0, "`)`")];
+        let expected = [expected_found(input, "b", 0, NoteId::Quoted.with([")"]))];
         let checked = assert_parse(name, Entry::Body, input, &expected);
         assert_eq!(checked.root().children().count(), 2, "{input:?}");
     }
@@ -128,7 +140,12 @@ fn a_run_of_dots_after_a_member_dot_is_one_error() {
         ("two_dots_before_a_members_name", "x = a..b\ny = 2\n"),
         ("dots_and_blanks_before_a_members_name", "x.. .. ..z\n"),
     ] {
-        let expected = [expected_found(input, ".", 1, "a member name")];
+        let expected = [expected_found(
+            input,
+            ".",
+            1,
+            Arg::from(NoteId::AMemberName),
+        )];
         let checked = assert_parse(name, Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::ERROR), 1, "{input:?}");
     }
@@ -143,17 +160,23 @@ fn a_dot_too_many_at_a_lines_end_is_one_error_and_the_lines_below_stay() {
         (
             "dot_at_the_end_and_at_the_start_of_a_chains_lines",
             "x = a.b.\n  .c()\n  .d()\ny = 2\n",
-            "a line break",
+            Arg::from(NoteId::ALineBreak),
         ),
-        ("two_dots_at_a_lines_end", "x = a.b..\ny = 2\n", "`.`"),
+        (
+            "two_dots_at_a_lines_end",
+            "x = a.b..\ny = 2\n",
+            NoteId::Quoted.with(["."]),
+        ),
     ] {
         let end = "x = a.b.".len();
         let expected = [diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::AMemberName,
+                found,
+                fix: NoteId::AddHere.with([NoteId::AMemberName]),
+            },
             end..end,
             "",
-            &format!("expected a member name, found {found}"),
-            "Add a member name here.",
         )];
         let checked = assert_parse(name, Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2, "{input:?}");
@@ -170,11 +193,9 @@ fn a_junk_run_in_a_body_takes_the_names_after_it_to_the_lines_end() {
     assert_eq!(
         checked.diags,
         [diag(
-            Code::S077,
+            S077 { found: "* foo bar" },
             at(input, "* foo bar", 0),
-            "* foo bar",
-            "`* foo bar` can't start a statement",
-            "Remove it, or complete the statement it belongs to.",
+            "* foo bar"
         )]
     );
     assert_eq!(checked.count(SyntaxKind::ERROR), 1);
@@ -197,13 +218,7 @@ fn values_separated_by_commas_where_one_goes_are_one_error_at_the_first_comma() 
         let run = &line[line.find(',').expect("a comma")..line.len() - 1];
         assert_eq!(
             checked.diags,
-            [diag(
-                Code::S098,
-                at(&input, run, 0),
-                run,
-                "a `,` can't join two statements or two values: Laros has no comma operator",
-                "Write each statement on a line of its own, without the `,`.",
-            )],
+            [diag(S098 {}, at(&input, run, 0), run)],
             "{line:?}"
         );
         assert_eq!(checked.count(SyntaxKind::ERROR), 1, "{line:?}");

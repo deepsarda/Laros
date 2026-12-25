@@ -5,7 +5,10 @@
 
 use std::slice;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S007, S082},
+};
 
 use super::left_open;
 use crate::around::{assert_none, differs};
@@ -14,7 +17,7 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The error at the first `@{` of `input`, which no `}` closes.
 fn hole_left_open(input: &str) -> Diag {
-    left_open(input, "@{", 0, "`}` where its code ends")
+    left_open(input, "@{", 0, NoteId::CloseHole)
 }
 
 #[test]
@@ -53,13 +56,7 @@ fn a_closing_tag_never_written_is_an_error_beside_the_holes() {
             "<p>\n  <a href=\"/@{id\">home\n</p>\n<i>below</i>\n",
         ),
     ] {
-        let never_closed = diag(
-            Code::S082,
-            at(input, "<a", 0),
-            "<a",
-            "<a> is never closed",
-            "Close it with `</a>`.",
-        );
+        let never_closed = diag(S082 { name: "a" }, at(input, "<a", 0), "<a");
         let closed = input.replace("\">", "}\">");
         assert_eq!(
             check(Entry::Content, &closed).diags,
@@ -144,7 +141,7 @@ fn of_holes_left_open_in_two_attributes_the_first_is_shown() {
         "holes_left_open_in_two_values",
         Entry::Content,
         input,
-        &[0, 1].map(|nth| left_open(input, "@{", nth, "`}` where its code ends")),
+        &[0, 1].map(|nth| left_open(input, "@{", nth, NoteId::CloseHole)),
     );
 }
 
@@ -153,12 +150,6 @@ fn of_holes_left_open_in_two_attributes_the_first_is_shown() {
 #[test]
 fn a_quote_behind_a_hole_left_open_in_text_opens_a_string() {
     let input = "<p>@{b\">Hi</p>\n<i>below</i>\n";
-    let not_closed = diag(
-        Code::S007,
-        at(input, "\"", 0),
-        "\"",
-        "this string isn't closed before the end of its line",
-        "Close it with `\"`, or use `\\n` or a `\"\"\"` string for text that spans lines.",
-    );
+    let not_closed = diag(S007 {}, at(input, "\"", 0), "\"");
     assert_eq!(check(Entry::Content, input).diags, [not_closed]);
 }

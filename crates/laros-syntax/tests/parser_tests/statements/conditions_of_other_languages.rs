@@ -5,7 +5,7 @@
 //! for the `{`. In `if (a || b) && c { … }` only a part has them, and "the parentheses go around the
 //! whole condition".
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S020};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -63,11 +63,13 @@ const CONDITIONS: [(&str, &str); 8] = [
 /// The error over `written`, which starts at `start` with the word `first`, and is `condition` in Laros.
 fn no_paren(start: usize, word: &str, written: &str, first: &str, condition: &str) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with(["("]),
+            found: NoteId::Quoted.with([first]),
+            fix: NoteId::WriteInstead.with([format!("{word} ({condition}) {{ … }}")]),
+        },
         start..start + written.len(),
         written,
-        &format!("expected `(`, found `{first}`"),
-        &format!("Write `{word} ({condition}) {{ … }}` instead."),
     )
 }
 
@@ -133,11 +135,13 @@ const PARTS_IN_PARENTHESES: [(&str, &str, &str); 17] = [
 /// The error at `next`, which stands at `start`, right after a part of the condition of `word`.
 fn only_a_part(start: usize, word: &str, condition: &str, next: &str) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with(["{"]),
+            found: NoteId::Quoted.with([next]),
+            fix: NoteId::WriteInstead.with([format!("{word} ({condition}) {{ … }}")]),
+        },
         start..start + next.len(),
         next,
-        &format!("expected `{{`, found `{next}`"),
-        &format!("Write `{word} ({condition}) {{ … }}` instead."),
     )
 }
 

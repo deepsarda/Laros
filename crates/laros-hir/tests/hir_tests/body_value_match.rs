@@ -7,13 +7,16 @@
 //! at the `for`, and is one statement of an arm everywhere else. A lambda's body is a value only
 //! if its type says so, which is type checking's to know, so lowering says nothing there.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Code, Message, NoteId,
+    messages::{S020, S065, S088, S093, S099},
+};
 use laros_hir::{BlockRole, Body, BodyOwner, lower_body, lower_item_tree};
 use laros_syntax::parse_file;
 
 use crate::{
-    fp, marked_in_its_line, render_diag_fix, render_diag_message, shown_errors, syntax_range,
-    unmarked,
+    fp, marked_in_its_line, render_diag_fix, render_diag_message, said_at, shown_errors,
+    syntax_range, unmarked,
 };
 
 /// The first declaration of `src`, lowered, with each of its body's diagnostics as its code,
@@ -36,10 +39,10 @@ pub(crate) fn lowered(path: &str, src: &str) -> (Body, Vec<(Code, String, String
                 .node_range(&parsed.syntax(), d.node)
                 .expect("the node has a range");
             (
-                d.code,
+                d.message.code(),
                 marked_in_its_line(src, range.into()).trim().to_owned(),
-                render_diag_message(d.code, &d.args),
-                render_diag_fix(d.code, &d.args),
+                render_diag_message(&d.message),
+                render_diag_fix(&d.message),
             )
         })
         .collect();
@@ -48,22 +51,12 @@ pub(crate) fn lowered(path: &str, src: &str) -> (Body, Vec<(Code, String, String
 
 /// Patterns → Arms, rule 3's error, word for word, at the `if` marked in its `line`.
 pub(crate) fn needs_else(line: &str) -> (Code, String, String, String) {
-    (
-        Code::S093,
-        line.to_owned(),
-        String::from("this match is a value, so each arm needs one, and this `if` has no `else`"),
-        String::from("Add the `else`, like: else \"\"."),
-    )
+    said_at(line.to_owned(), S093 {})
 }
 
 /// The same rule's error for a `for`, marked in its `line`.
 pub(crate) fn no_value(line: &str) -> (Code, String, String, String) {
-    (
-        Code::S099,
-        line.to_owned(),
-        String::from("this match is a value, so each arm needs one, and a `for` has none"),
-        String::from("Write a value here, or run the `for` before the `match`."),
-    )
+    said_at(line.to_owned(), S099 {})
 }
 
 #[test]
@@ -258,22 +251,25 @@ fn statement_and_markup_matches_take_a_for_as_an_arm() {
 /// also told that it lacks an `else`.
 #[test]
 fn an_arms_if_that_a_syntax_error_broke_off_isnt_told_it_has_no_else() {
-    for (marked, message, fix) in [
-        (
-            "if (loud)«»",
-            "a value is missing: an `if` gives a value, and there's none after its condition",
-            "Write the value, like `if (ok) 1 else 0`.",
-        ),
+    for (marked, message) in [
+        ("if (loud)«»", Message::from(S088 {})),
         (
             "if (loud)«» \"x\"",
-            "expected `{`, found `\"`",
-            "Add `{` here.",
+            S020 {
+                expected: NoteId::Quoted.with(["{"]),
+                found: NoteId::Quoted.with(["\""]),
+                fix: NoteId::AddHere.with([NoteId::Quoted.with(["{"])]),
+            }
+            .into(),
         ),
         (
             // The next line starts an arm, so the value is missing at the end of this one.
             "if (loud) { \"x\" } else«»",
-            "a value is missing after `else`",
-            "Write the value, or remove the `else`.",
+            S065 {
+                sign: "else",
+                what: NoteId::MissingValue,
+            }
+            .into(),
         ),
     ] {
         let (src, places) = unmarked(&format!(
@@ -281,17 +277,18 @@ fn an_arms_if_that_a_syntax_error_broke_off_isnt_told_it_has_no_else() {
         ));
         let file = fp("lib/a.lr");
         let parsed = parse_file(&file, &src);
-        let syntax: Vec<(std::ops::Range<usize>, String, String)> = shown_errors(&parsed)
+        let syntax: Vec<(Code, std::ops::Range<usize>, String, String)> = shown_errors(&parsed)
             .iter()
             .map(|d| {
                 (
+                    d.code(),
                     std::ops::Range::<usize>::from(syntax_range(d)),
-                    d.code.message_in(&d.args, &parsed),
-                    d.code.fix_in(&d.args, &parsed),
+                    d.message.text(&parsed),
+                    d.message.help(&parsed),
                 )
             })
             .collect();
-        let expected = (places[0].clone(), message.to_owned(), fix.to_owned());
+        let expected = said_at(places[0].clone(), message);
         assert_eq!(syntax, [expected], "{marked}");
         let (tree, smap) = lower_item_tree(&file, &parsed.syntax());
         let decl = smap

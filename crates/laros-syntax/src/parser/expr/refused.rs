@@ -14,7 +14,7 @@ use laros_base::TextRange;
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::lexer::refused::{
-    Holds, LEFT_OUT, Operand, code_of, in_laros, math_function, operator_args,
+    Holds, LEFT_OUT, Operand, code_of, in_laros, math_function, operator_message,
 };
 use crate::parser::cursor::ErrorId;
 use crate::parser::expr::code_to_write::{
@@ -204,21 +204,20 @@ impl RefusedInfix {
     /// Writes its advice out, now that `right` was read, or is missing.
     pub(super) fn write_out(self, p: &mut Parser<'_>, right: Option<ReadExpr>) {
         let right = right.and_then(|right| Side::of(p, right));
-        let whole = self.write_args(p, right.as_ref());
+        let whole = self.write_advice(p, right.as_ref());
         self.write_in_advice(p, &whole);
     }
 
     /// Writes its error's advice, with `right` on its other side, and gives back what it stands for:
     /// the whole, as Laros writes it.
-    fn write_args(&self, p: &mut Parser<'_>, right: Option<&Side>) -> Side {
+    fn write_advice(&self, p: &mut Parser<'_>, right: Option<&Side>) -> Side {
         let compared = right.and_then(|right| self.compared_after(right));
         let laros = compared.unwrap_or_else(|| {
             let right = right.map(|right| right.laros.clone());
             in_laros(self.op, &self.left.laros, &right.unwrap_or_default())
         });
         if let Some(error) = self.error {
-            let args = operator_args(self.op, p.quote(self.at), &laros);
-            p.write_args(error, args);
+            p.restate_error(error, operator_message(self.op, p.quote(self.at), &laros));
         }
         let end = right.map_or(self.at, |right| right.span);
         let span = self.left.span.cover(end);
@@ -325,7 +324,7 @@ impl Powers {
     pub(super) fn write_out(&mut self, p: &mut Parser<'_>) {
         let mut exponent = self.last.take();
         while let Some(op) = self.run.pop() {
-            let mut whole = op.write_args(p, exponent.as_ref());
+            let mut whole = op.write_advice(p, exponent.as_ref());
             if self.run.is_empty() {
                 op.write_in_advice(p, &whole);
             } else {
@@ -359,8 +358,7 @@ impl RefusedPrefix {
         };
         let laros = in_laros(NOT, &Operand::default(), &value.laros);
         if let Some(error) = self.error {
-            let args = operator_args(NOT, p.quote(self.at), &laros);
-            p.write_args(error, args);
+            p.restate_error(error, operator_message(NOT, p.quote(self.at), &laros));
         }
         let whole = self.at.cover(value.span);
         write_form_in_advice(p, whole, self.at, |_| Some(laros.code));

@@ -5,38 +5,34 @@
 
 use laros_base::ItemKind;
 use laros_db::{LarosDb, front_end_diagnostics};
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, Message, messages::F058};
 use laros_hir::FileKind;
 
 use super::errors::missing;
 use super::{DECLARATIONS, Declaration, FILES, File, TYPES_FILE};
 use crate::{Expected, assert_errors, assert_errors_and_misnamed, assert_no_errors, error, fp};
 
-/// `F058`, at the word of a second page or layout, where the first stands on `line`. Whether it's a page of
-/// its own, a part of the first or the one to keep is for the author to say, so the edit isn't safe.
-fn second(called: &str, line: usize, fix: &str) -> Expected {
-    let message = format!("This file already has a {called}, on line {line}");
-    error(Code::F058, &message, fix).rewritten_to_do("component")
+/// `F058`, at the word of a second page or layout. Whether it's a page of its own, a part of the first or
+/// the one to keep is for the author to say, so the edit isn't safe.
+fn second(message: impl Into<Message>) -> Expected {
+    error(message).rewritten_to_do("component")
 }
 
-const ANOTHER_PAGE: &str = "To make another page, put it in a `page.lr` in a folder of its own: \
-    `routes/cart/page.lr` is `/cart`.\nIf it's only a part of a page, make it a component: write \
-    `component` in place of `page`.";
-/// A folder has one page for what it doesn't match, and one for whom it refuses, so another has no place
-/// to go.
-const ONE_OF_THEM: &str = "Keep one of them. If the other one is only a part of it, make that a \
-    component: write `component` in place of `page`.";
-const ANOTHER_LAYOUT: &str = "To use this one for some of your pages, put it in a `layout.lr` in \
-    their folder, for example `routes/shop/layout.lr`.\nIf it's only a part of the first one, make it \
-    a component: write `component` in place of `layout`.";
+/// `F058`, where the first page stands on `line`.
+fn second_page(line: u32) -> Expected {
+    second(F058::Page { line })
+}
 
 #[test]
 fn a_second_page_of_a_file_is_an_error_at_its_word() {
-    for (path, fix) in [
-        ("routes/page.lr", ANOTHER_PAGE),
-        ("routes/shop/[id]/page.lr", ANOTHER_PAGE),
-        ("routes/not-found.lr", ONE_OF_THEM),
-        ("routes/forbidden.lr", ONE_OF_THEM),
+    // A folder has one page for what it doesn't match, and one for whom it refuses, so another has no
+    // place to go.
+    let only_page = || second(F058::OnlyPage { line: 3_u32 });
+    for (path, expected) in [
+        ("routes/page.lr", second_page(3)),
+        ("routes/shop/[id]/page.lr", second_page(3)),
+        ("routes/not-found.lr", only_page()),
+        ("routes/forbidden.lr", only_page()),
     ] {
         assert_errors(
             &[(
@@ -47,7 +43,7 @@ fn a_second_page_of_a_file_is_an_error_at_its_word() {
                     "«page» About() {\n  <h1>About</h1>\n}\n",
                 ),
             )],
-            &[second("page", 3, fix)],
+            &[expected],
         );
     }
 }
@@ -62,7 +58,7 @@ fn a_second_layout_of_a_file_is_an_error_at_its_word() {
                 "«layout» Wide(Markup children) { <div>@{children}</div> }\n",
             ),
         )],
-        &[second("layout", 1, ANOTHER_LAYOUT)],
+        &[second(F058::Layout { line: 1_u32 })],
     );
 }
 
@@ -78,10 +74,7 @@ fn a_third_page_of_a_file_is_an_error_beside_the_second() {
                 "«page» Terms() { <h1>Terms</h1> }\n",
             ),
         )],
-        &[
-            second("page", 1, ANOTHER_PAGE),
-            second("page", 1, ANOTHER_PAGE),
-        ],
+        &[second_page(1), second_page(1)],
     );
 }
 
@@ -109,7 +102,7 @@ fn the_line_of_the_first_page_is_the_one_that_says_page() {
         println!("{text}");
         assert_errors(
             &[TYPES_FILE, ("routes/page.lr", &text)],
-            &[second("page", line, ANOTHER_PAGE)],
+            &[second_page(line)],
         );
     }
 }
@@ -214,8 +207,9 @@ fn the_example_of_what_a_file_lacks_is_one_that_leaves_no_error() {
         let [error] = &errors[..] else {
             panic!("one error in {}, not {errors:?}", file.path);
         };
-        let fix = error.code.fix(&error.args);
-        let example = fix.split('`').nth(1).expect("an example in backticks");
+        let Some(Arg::Text(example)) = error.message.word("example") else {
+            panic!("an example in {error:?}");
+        };
         assert_no_errors(&[(file.path, example)]);
     }
 }

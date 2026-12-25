@@ -4,7 +4,7 @@
 
 use std::ops::Range;
 
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, NoteId, messages::S159};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
@@ -24,7 +24,10 @@ pub(super) fn parse_delete(p: &mut Parser<'_>, list: StmtList) -> bool {
         return false;
     };
     let m = p.start();
-    p.error_here(Code::S159, [Arg::Text("delete".into()), advice]);
+    p.error_here(S159 {
+        word: "delete",
+        fix: advice,
+    });
     p.bump();
     p.skip_rest_of_line();
     m.complete(p, SyntaxKind::ERROR);

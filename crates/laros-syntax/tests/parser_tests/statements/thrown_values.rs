@@ -6,7 +6,10 @@
 //! The last test is the other way round: `return Err(…)`, and a function or a field of your own that's
 //! called `throw`, have no error.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S159, S173},
+};
 
 use crate::around::{around, assert_none, differs};
 use crate::{Diag, Entry, check, diag};
@@ -26,11 +29,12 @@ const PLACES: [(Entry, &str); 5] = [
 /// The error at the `throw` that starts at `start`, where `value` stands in the advice.
 fn no_throw(start: usize, value: &str) -> Diag {
     diag(
-        Code::S159,
+        S159 {
+            word: "throw",
+            fix: NoteId::WriteInstead.with([format!("return Err({value})")]),
+        },
         start..start + "throw".len(),
         "throw",
-        "Laros has no `throw`",
-        &format!("Write `return Err({value})` instead."),
     )
 }
 
@@ -101,11 +105,11 @@ fn a_mistake_in_a_thrown_value_is_dots_in_the_advice_and_is_found_beside_it() {
         let found = [
             no_throw(start, "…"),
             diag(
-                Code::S173,
+                S173::InsideAValue {
+                    fix: NoteId::AssignAbove.with(["a", "=", "b"]),
+                },
                 equals..equals + 1,
                 "=",
-                "an assignment has no value of its own, so nothing can use it here",
-                "Write a = b on a line of its own, and use `a` here.",
             ),
         ];
         let checked = check(entry, &input);

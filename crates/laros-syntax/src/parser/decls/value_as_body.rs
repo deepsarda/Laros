@@ -2,7 +2,7 @@
 //! `function number add(number a, number b) => a + b`. The value is read as the body, and the one
 //! error writes the braces, and the `return`.
 
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::{NoteId, messages::S020};
 
 use crate::SyntaxKind;
 use crate::parser::decls::body::Body;
@@ -30,7 +30,14 @@ pub(super) fn parse_value_as_body(p: &mut Parser<'_>, body: Body, returns: bool)
     if p.at(SyntaxKind::L_BRACE) {
         let found = quoted(p.quote(arrow));
         let fix = remove_it(p, arrow);
-        p.error_at(Code::S020, arrow, [token("{"), found, fix]);
+        p.error_at(
+            S020 {
+                expected: token("{"),
+                found,
+                fix,
+            },
+            arrow,
+        );
         body.in_braces(p);
         return;
     }
@@ -54,7 +61,14 @@ pub(super) fn parse_value_as_body(p: &mut Parser<'_>, body: Body, returns: bool)
     };
     let found = quoted(quote_line(p, whole));
     let fix = written_in(NoteId::WriteType, braces);
-    p.error_at(Code::S020, whole, [token("{"), found, fix]);
+    p.error_at(
+        S020 {
+            expected: token("{"),
+            found,
+            fix,
+        },
+        whole,
+    );
 }
 
 /// Whether no value follows the `=>` before the cursor: its item ends, or another starts on the

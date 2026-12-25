@@ -2,7 +2,10 @@
 //! used as a value" (Language specification → Modules → Imports, rule 7), so `lib.Todo` is an
 //! error at the dotted name, however it's used, that says what to import.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{F029, F044, F049},
+};
 
 use crate::{Expected, assert_errors, assert_no_errors, error};
 
@@ -18,19 +21,15 @@ pub(crate) const LIB: (&str, &str) = (
     ),
 );
 
-fn dotted(name: &str, fix: &str) -> Expected {
-    error(
-        Code::F049,
-        &format!("{name} is a type of your own, which is written without a dot"),
-        fix,
-    )
+fn dotted(name: &str, fix: impl Into<Arg>) -> Expected {
+    error(F049 { name, fix })
 }
 
 /// The error at `lib.<name>`, a type of [`LIB`] imported from beside it.
 pub(crate) fn lib(name: &str) -> Expected {
     dotted(
         &format!("lib.{name}"),
-        &format!("Import it: import {{ {name} }} from \"./lib\"."),
+        NoteId::ImportItFrom.with([Arg::from(name), Arg::from("./lib")]),
     )
 }
 
@@ -151,14 +150,8 @@ fn a_type_used_as_a_value_or_in_a_patterns_path_is_an_error_at_the_dotted_name()
         ),
         // The file imports it by its own name, so that's the one to write.
         &[
-            dotted(
-                "lib.Shape",
-                "Write Shape: the file imports it by that name.",
-            ),
-            dotted(
-                "lib.Shape",
-                "Write Shape: the file imports it by that name.",
-            ),
+            dotted("lib.Shape", NoteId::WriteOwnName.with(["Shape"])),
+            dotted("lib.Shape", NoteId::WriteOwnName.with(["Shape"])),
         ],
     );
 }
@@ -167,7 +160,7 @@ fn a_type_used_as_a_value_or_in_a_patterns_path_is_an_error_at_the_dotted_name()
 /// builds it, and an arm may try two cases.
 #[test]
 fn a_type_named_alone_or_in_either_pattern_of_an_arm_is_an_error_at_the_dotted_name() {
-    let own = dotted("lib.Shape", "Write S: the file imports it by that name.");
+    let own = dotted("lib.Shape", NoteId::WriteOwnName.with(["S"]));
     assert_errors(
         &[
             LIB,
@@ -192,15 +185,15 @@ fn a_type_named_alone_or_in_either_pattern_of_an_arm_is_an_error_at_the_dotted_n
             ),
         ],
         &[
-            dotted("none.Guest", "Import it: import { Guest } from \"./none\"."),
+            dotted("none.Guest", NoteId::ImportItFrom.with(["Guest", "./none"])),
             lib("UserId"),
             own.clone(),
             own,
-            error(
-                Code::F044,
-                "lib/lib.lr declares no Shap",
-                "Did you mean Shape?",
-            ),
+            error(F044::Near {
+                file: "lib/lib.lr",
+                name: "Shap",
+                near: "Shape",
+            }),
         ],
     );
 }
@@ -211,7 +204,7 @@ fn a_store_read_through_its_files_name_is_an_error_at_the_dotted_name() {
     let cart = || {
         dotted(
             "cart.Cart",
-            "Import it: import { Cart } from \"./cart.store\".",
+            NoteId::ImportItFrom.with(["Cart", "./cart.store"]),
         )
     };
     assert_errors(
@@ -244,7 +237,7 @@ fn a_component_a_page_and_a_store_write_no_dotted_type_either() {
     let viewer = |name: &str, path: &str| {
         dotted(
             &format!("lib.{name}"),
-            &format!("Import it: import {{ {name} }} from \"{path}\"."),
+            NoteId::ImportItFrom.with([Arg::from(name), Arg::from(path)]),
         )
     };
     assert_errors(
@@ -284,21 +277,18 @@ fn the_fix_is_a_name_the_file_can_use() {
         "record Todo { string id }\nfunction void f(«lib.Todo» t) { }\n",
         &[dotted(
             "lib.Todo",
-            "Import it under another name: import { Todo as … } from \"./lib\".",
+            NoteId::ImportItAs.with(["Todo", "./lib"]),
         )],
     );
     assert_errors_in(
         "import { Todo as Mine } from \"~/lib/lib\"\nfunction void f(«lib.Todo» t) { }\n",
-        &[dotted(
-            "lib.Todo",
-            "Write Mine: the file imports it by that name.",
-        )],
+        &[dotted("lib.Todo", NoteId::WriteOwnName.with(["Mine"]))],
     );
     assert_errors_in(
         "newtype UserId(string)\nfunction void f() { log.info(«lib.UserId»(\"1\")) }\n",
         &[dotted(
             "lib.UserId",
-            "Import it under another name: import { UserId as … } from \"./lib\".",
+            NoteId::ImportItAs.with(["UserId", "./lib"]),
         )],
     );
 }
@@ -322,26 +312,28 @@ fn a_dotted_type_the_file_doesnt_share_is_the_names_error() {
             ),
         ],
         &[
-            error(
-                Code::F044,
-                "lib/data.server.lr declares no Nope",
-                "It shares Shown.",
-            ),
-            error(
-                Code::F044,
-                "lib/data.server.lr declares no Show",
-                "Did you mean Shown?",
-            ),
+            error(F044::OtherNames {
+                file: "lib/data.server.lr",
+                name: "Nope",
+                names: NoteId::BareNames.with(["Shown"]),
+            }),
+            error(F044::Near {
+                file: "lib/data.server.lr",
+                name: "Show",
+                near: "Shown",
+            }),
             dotted(
                 "data.Shown",
-                "Import it: import { Shown } from \"./data.server\".",
+                NoteId::ImportItFrom.with(["Shown", "./data.server"]),
             ),
-            error(
-                Code::F029,
-                "secret is private to lib/data.server.lr, so other files can't import it",
-                "Mark it export to share it with other server files, or import what the file \
-                 shares: Shown.",
-            ),
+            error(F029 {
+                name: "secret",
+                file: "lib/data.server.lr",
+                fix: NoteId::OrImportShared.with([
+                    Arg::from(NoteId::MarkExportForServerFiles),
+                    NoteId::NamesAfterColon.with(["Shown"]),
+                ]),
+            }),
         ],
     );
 }

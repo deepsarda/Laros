@@ -5,7 +5,10 @@
 //! structure → Comments, rules 1 and 4). Braces are no attribute, so what's in them is part of their
 //! one error (Markup → Attributes), whatever it swallows of its line.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S003, S046},
+};
 
 use super::bad_value;
 use super::start_tags_with_a_slip::no_attribute;
@@ -56,11 +59,12 @@ fn refused(input: &str) -> Vec<Diag> {
             let len = input[start..].find("*/").expect("a closed comment") + "*/".len();
             let written = &input[start..start + len];
             diag(
-                Code::S003,
+                S003 {
+                    sign: "/*",
+                    fix: NoteId::PutInCommentMarks,
+                },
                 start..start + len,
                 written,
-                "`/*` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
-                "Put the text between <!-- and -->. `laros fix` does this.",
             )
             .safe(&as_laros(written))
         })
@@ -157,13 +161,7 @@ fn a_slash_star_left_open_before_a_value_in_a_strings_hole_is_the_holes_one_erro
             let input = format!("{line}\n{below}\n");
             let checked = check(Entry::Body, &input);
             let hole = line.find("@{").expect("the hole");
-            let cut = diag(
-                Code::S046,
-                hole..hole + 2,
-                "@{",
-                "this `@{` isn't closed on its line",
-                "Put the expression on one line, or compute it into a constant first.",
-            );
+            let cut = diag(S046 { sign: "@{" }, hole..hole + 2, "@{");
             let statements: Vec<String> = checked
                 .root()
                 .children()

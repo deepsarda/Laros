@@ -1,12 +1,12 @@
 //! What each declaration's braces hold, and reading it with its `{` or without one.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::{NoteId, messages::S021};
 
 use crate::SyntaxKind;
 use crate::parser::decls::{config, items, lists, members, store, tokens};
 use crate::parser::stmt::StmtList;
-use crate::parser::{Nest, Parser, note, stmt};
+use crate::parser::{Nest, Parser, stmt};
 
 /// What a declaration's braces hold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70,7 +70,13 @@ impl Body {
                         p.expect_close();
                     } else {
                         let opener = p.quote(open);
-                        p.report_unclosed(open, Code::S021, [opener, note(NoteId::CloseBlock)]);
+                        p.report_unclosed(
+                            S021 {
+                                open: opener,
+                                close: NoteId::CloseBlock,
+                            },
+                            open,
+                        );
                     }
                     block.complete(p, SyntaxKind::BLOCK)
                 });

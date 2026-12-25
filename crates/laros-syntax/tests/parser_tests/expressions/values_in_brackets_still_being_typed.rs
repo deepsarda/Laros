@@ -3,7 +3,10 @@
 //! where a bracket around it closes, or where the next line starts a statement (Compiler → 10. The
 //! front end → The parser → Recovery, rules 2 and 3), and the rest of the line, and the next, stay.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S007, S020, S021, S022, S061, S090},
+};
 use laros_syntax::SyntaxKind;
 
 use super::missing;
@@ -12,32 +15,29 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn never_closed(input: &str, opener: &str, close: &str) -> Diag {
     diag(
-        Code::S021,
+        S021 {
+            open: opener,
+            close: NoteId::Quoted.with([close]),
+        },
         at(input, opener, 0),
         opener,
-        &format!("this `{opener}` is never closed"),
-        &format!("Close it with `{close}`."),
     )
 }
 
 fn string_never_closed(input: &str) -> Diag {
-    diag(
-        Code::S007,
-        at(input, "\"", 0),
-        "\"",
-        "this string isn't closed before the end of its line",
-        "Close it with `\"`, or use `\\n` or a `\"\"\"` string for text that spans lines.",
-    )
+    diag(S007 {}, at(input, "\"", 0), "\"")
 }
 
 /// The error at the first `found` of `input`, which stands where `expected` goes.
-fn in_place_of(input: &str, expected: &str, found: &str) -> Diag {
+fn in_place_of(input: &str, expected: Arg, found: &str) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: expected.clone(),
+            found: NoteId::Quoted.with([found]),
+            fix: NoteId::AddHere.with([expected]),
+        },
         at(input, found, 0),
         found,
-        &format!("expected {expected}, found `{found}`"),
-        &format!("Add {expected} here."),
     )
 }
 
@@ -97,7 +97,7 @@ fn a_field_as_javascript_writes_it_is_one_error_and_the_fields_around_it_stay() 
             "[",
         ),
     ] {
-        let expected = [in_place_of(input, "a name", found)];
+        let expected = [in_place_of(input, Arg::from(NoteId::AName), found)];
         let checked = assert_parse(name, Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 2, "{input:?}");
     }
@@ -153,13 +153,7 @@ fn a_maps_entry_with_no_key_in_a_call_is_one_error_at_its_colon() {
         "entry_with_no_key_in_a_call",
         Entry::Body,
         input,
-        &[diag(
-            Code::S090,
-            at(input, ":", 0),
-            ":",
-            "a value is missing: a map entry starts with its key, and there's none here",
-            "Write the key before `:`, like `\"name\": value`.",
-        )],
+        &[diag(S090 {}, at(input, ":", 0), ":")],
     );
 }
 
@@ -197,11 +191,12 @@ fn a_paren_too_many_in_a_map_left_open_is_an_error_of_its_own() {
         &[
             never_closed(input, "{", "}"),
             diag(
-                Code::S022,
+                S022 {
+                    close: ")",
+                    open: "(",
+                },
                 paren..paren + 1,
                 ")",
-                "this `)` closes nothing: no `(` is open here",
-                "Remove it, or add the `(` it was meant to close.",
             ),
         ],
     );
@@ -212,11 +207,13 @@ fn a_closing_tag_cut_short_in_a_list_ends_at_the_lists_bracket() {
     let input = "x = [<p>a</p]\ny = 2\n";
     let end = at(input, "</p", 0).end;
     let expected = [diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with([">"]),
+            found: NoteId::Quoted.with(["]"]),
+            fix: NoteId::AddHere.with([NoteId::Quoted.with([">"])]),
+        },
         end..end,
         "",
-        "expected `>`, found `]`",
-        "Add `>` here.",
     )];
     assert_parse(
         "closing_tag_cut_short_in_a_list",
@@ -232,11 +229,16 @@ fn an_operator_alone_where_an_argument_goes_is_one_error() {
     let input = "x = f(+)\nx = f(1, *)\ny = 2\n";
     let expected = ["+", "*"].map(|operator| {
         diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::AnArgument,
+                found: NoteId::Quoted.with([operator]),
+                fix: NoteId::RemoveOrWriteInItsPlace.with([
+                    NoteId::Quoted.with([operator]),
+                    Arg::from(NoteId::AnArgument),
+                ]),
+            },
             at(input, operator, 0),
             operator,
-            &format!("expected an argument, found `{operator}`"),
-            &format!("Remove `{operator}`, or write an argument in its place."),
         )
     });
     assert_parse(
@@ -273,12 +275,6 @@ fn a_closing_tag_alone_as_a_value_is_one_error_and_the_next_line_stays() {
         "closing_tag_alone_as_a_value",
         Entry::Body,
         input,
-        &[diag(
-            Code::S061,
-            at(input, "</p>", 0),
-            "</p>",
-            "</p> closes nothing: no <p> is open here",
-            "Remove it, or add the <p> it was meant to close.",
-        )],
+        &[diag(S061 { name: "p" }, at(input, "</p>", 0), "</p>")],
     );
 }

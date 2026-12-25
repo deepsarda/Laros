@@ -7,7 +7,10 @@
 use std::collections::BTreeMap;
 
 use laros_base::{ArenaMap, FilePath, Name};
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Message, NoteId,
+    messages::{F007, F042, F043, F044, F046, F047},
+};
 use laros_hir::{
     Body, BodyOwner, BodyResolution, Expr, ExprId, FileKind, ItemKey, ItemKind, ItemName, ItemTree,
     ProjectMember, ProjectModules, ResolveAnchor, lower_body, lower_item_tree,
@@ -16,7 +19,7 @@ use laros_hir::{
 use laros_syntax::parse_file;
 
 use crate::fp;
-use crate::resolve::{full, named_resolutions};
+use crate::resolve::{full, full_at, named_resolutions};
 
 const FILES: &[(&str, &str)] = &[
     (
@@ -138,42 +141,22 @@ fn a_member_the_project_lacks_is_an_error_at_its_name_and_resolves_to_unknown() 
         expr: fields(&body, name)[0],
         name: 0,
     };
-    let error = |code, name: &str, message: &str, fix: &str| {
-        (
-            code,
-            at_name(name),
-            String::from(message),
-            String::from(fix),
-            None,
-        )
-    };
+    let error = |message: Message, name: &str| full_at(at_name(name), message, None);
     assert_eq!(
         full(&res),
         [
+            error(F043::Unknown { name: "orders" }.into(), "orders"),
             error(
-                Code::F043,
-                "orders",
-                "db/ has no file orders.lr, so there's no db.orders",
-                "Check the spelling, or add db/orders.lr.",
+                F044::OnlyFunction {
+                    file: "db/todos.lr",
+                    name: "missing",
+                    only: NoteId::BareNames.with(["forUser"])
+                }
+                .into(),
+                "missing"
             ),
-            error(
-                Code::F044,
-                "missing",
-                "db/todos.lr declares no missing",
-                "Its only function is forUser.",
-            ),
-            error(
-                Code::F047,
-                "Nope",
-                "content has no Nope: no .content.lr file declares a collection of that name",
-                "Check the spelling, or declare it in a .content.lr file.",
-            ),
-            error(
-                Code::F046,
-                "NOPE",
-                "env has no NOPE",
-                "Check the spelling, or declare it in the env block of app.config.lr.",
-            ),
+            error(F047::Unknown { name: "Nope" }.into(), "Nope"),
+            error(F046::Unknown { name: "NOPE" }.into(), "NOPE"),
         ],
         "got: {}",
         res.dump()
@@ -206,15 +189,17 @@ fn a_database_file_in_another_letter_case_is_an_error_and_resolves_to_the_file()
     );
     assert_eq!(
         full(&res),
-        [(
-            Code::F042,
+        [full_at(
             ResolveAnchor::ExprName {
                 expr: fields(&body, "Todos")[0],
                 name: 0,
             },
-            String::from("db.Todos names the database file db/todos.lr in another letter case"),
-            String::from("Write db.todos. laros fix writes it."),
-            None,
+            F042 {
+                found: "Todos",
+                file: "db/todos.lr",
+                right: "todos"
+            },
+            None
         )],
         "got: {}",
         res.dump()
@@ -309,11 +294,12 @@ fn a_mocks_unknown_head_is_one_error_and_its_members_resolve_to_nothing() {
     let (mock, _) = body.stmts.iter().next().expect("the mock");
     assert_eq!(
         full(&res),
-        [(
-            laros_diagnostics::Code::F007,
+        [full_at(
             ResolveAnchor::Stmt(mock),
-            String::from("`dbx` isn't declared"),
-            String::from("Check the spelling, or declare or import it. Did you mean `db`?"),
+            F007::Near {
+                name: "dbx",
+                near: "db"
+            },
             None,
         )]
     );

@@ -3,62 +3,65 @@
 //! what to write here". The words aren't keywords, "so this is only for one that starts a
 //! declaration, with a name after it", and anywhere else they are names like any other.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S072, S104, S106, S152, S156},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::reads_as::{assert_reads_as, outline};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// `S156` at the first word of `declaration`, with what to write for it.
-fn has_no(input: &str, declaration: &str, write: &str) -> Diag {
+fn has_no(input: &str, declaration: &str, write: impl Into<Arg>) -> Diag {
     let start = at(input, declaration, 0).start;
     let word = declaration.split(' ').next().unwrap_or(declaration);
-    diag(
-        Code::S156,
-        start..start + word.len(),
-        word,
-        &format!("Laros has no `{word}`"),
-        &format!("Write {write}."),
-    )
+    diag(S156 { word, fix: write }, start..start + word.len(), word)
 }
 
 /// What to write for a `class` or a `struct` named `name`.
-fn record_and_impl(name: &str) -> String {
-    format!(
-        "a record, like record {name} {{ … }} for its data, and impl {name} {{ … }} for its methods"
-    )
+fn record_and_impl(name: &str) -> Arg {
+    NoteId::WriteOneLike.with([
+        Arg::from(NoteId::ARecord),
+        Arg::from(format!(
+            "record {name} {{ … }} for its data, and impl {name} {{ … }} for its methods"
+        )),
+    ])
 }
 
 /// `S106` at `name`, the constant named by the `nth` one in the input.
 fn uppercase(input: &str, name: &str, nth: usize, right: &str) -> Diag {
     diag(
-        Code::S106,
+        S106 {
+            kind: NoteId::ConstantNames,
+            fix: NoteId::RenameTo.with([Arg::from(name), Arg::from(right)]),
+        },
         at(input, name, nth),
         name,
-        "constant names start with a lowercase letter",
-        &format!("Rename `{name}` to `{right}`."),
     )
 }
 
 /// `S104` over a `name: type`.
 fn type_after(input: &str, written: &str, right: &str) -> Diag {
     diag(
-        Code::S104,
+        S104 {
+            found: written,
+            fix: NoteId::WriteType.with([right]),
+        },
         at(input, written, 0),
         written,
-        &format!("`{written}` is in TypeScript's order: in Laros the type comes first"),
-        &format!("Write `{right}`."),
     )
 }
 
 /// `S152` over `written`, a type as TypeScript writes it.
 fn typescript_type(input: &str, written: &str, nth: usize, right: &str) -> Diag {
     diag(
-        Code::S152,
+        S152 {
+            found: written,
+            fix: NoteId::WriteType.with([right]),
+        },
         at(input, written, nth),
         written,
-        &format!("`{written}` is how TypeScript writes this type"),
-        &format!("Write `{right}`."),
     )
 }
 
@@ -85,20 +88,56 @@ fn each_declaration_of_typescript_is_one_error_that_writes_it_as_laros_does() {
         Entry::File,
         input,
         &[
-            has_no(input, "let a", "a type, like number a = 3"),
-            has_no(input, "const b", "a type, like string b = \"x\""),
-            has_no(input, "var c", "a type, like boolean c = true"),
-            has_no(input, "let d", "a type, like number d = 3"),
-            has_no(input, "type User", "a record, like record User { … }"),
-            has_no(input, "type Id", "a newtype, like newtype Id(string)"),
-            has_no(input, "type Shape", "a union, like union Shape = A | B"),
+            has_no(
+                input,
+                "let a",
+                NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("number a = 3")]),
+            ),
+            has_no(
+                input,
+                "const b",
+                NoteId::WriteOneLike
+                    .with([Arg::from(NoteId::AType), Arg::from("string b = \"x\"")]),
+            ),
+            has_no(
+                input,
+                "var c",
+                NoteId::WriteOneLike
+                    .with([Arg::from(NoteId::AType), Arg::from("boolean c = true")]),
+            ),
+            has_no(
+                input,
+                "let d",
+                NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("number d = 3")]),
+            ),
+            has_no(
+                input,
+                "type User",
+                NoteId::WriteOneLike
+                    .with([Arg::from(NoteId::ARecord), Arg::from("record User { … }")]),
+            ),
+            has_no(
+                input,
+                "type Id",
+                NoteId::WriteOneLike
+                    .with([Arg::from(NoteId::ANewtype), Arg::from("newtype Id(string)")]),
+            ),
+            has_no(
+                input,
+                "type Shape",
+                NoteId::WriteOneLike
+                    .with([Arg::from(NoteId::AUnion), Arg::from("union Shape = A | B")]),
+            ),
             has_no(
                 input,
                 "enum Color",
-                "a union, like union Color = Red | Green",
+                NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::AUnion),
+                    Arg::from("union Color = Red | Green"),
+                ]),
             ),
-            has_no(input, "class Cart", &record_and_impl("Cart")),
-            has_no(input, "class Big", &record_and_impl("Big")),
+            has_no(input, "class Cart", record_and_impl("Cart")),
+            has_no(input, "class Big", record_and_impl("Big")),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 1);
@@ -118,21 +157,30 @@ fn the_declaration_words_of_other_languages_are_one_error_each() {
         Entry::File,
         input,
         &[
-            has_no(input, "struct Point", &record_and_impl("Point")),
+            has_no(input, "struct Point", record_and_impl("Point")),
             has_no(
                 input,
                 "fn size",
-                "a function, like function number size(number a) { … }",
+                NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::AFunction),
+                    Arg::from("function number size(number a) { … }"),
+                ]),
             ),
             has_no(
                 input,
                 "func area",
-                "a function, like function number area(number a) { … }",
+                NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::AFunction),
+                    Arg::from("function number area(number a) { … }"),
+                ]),
             ),
             has_no(
                 input,
                 "def width",
-                "a function, like function … width(… x) { … }",
+                NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::AFunction),
+                    Arg::from("function … width(… x) { … }"),
+                ]),
             ),
         ],
     );
@@ -154,10 +202,25 @@ fn export_and_attributes_before_a_foreign_declaration_add_no_error() {
         Entry::File,
         input,
         &[
-            has_no(input, "type Row", "a record, like record Row { … }"),
-            has_no(input, "const limit", "a type, like number limit = 3"),
-            has_no(input, "enum Mode", "a union, like union Mode = On"),
-            has_no(input, "class Cart", &record_and_impl("Cart")),
+            has_no(
+                input,
+                "type Row",
+                NoteId::WriteOneLike
+                    .with([Arg::from(NoteId::ARecord), Arg::from("record Row { … }")]),
+            ),
+            has_no(
+                input,
+                "const limit",
+                NoteId::WriteOneLike
+                    .with([Arg::from(NoteId::AType), Arg::from("number limit = 3")]),
+            ),
+            has_no(
+                input,
+                "enum Mode",
+                NoteId::WriteOneLike
+                    .with([Arg::from(NoteId::AUnion), Arg::from("union Mode = On")]),
+            ),
+            has_no(input, "class Cart", record_and_impl("Cart")),
         ],
     );
 }
@@ -188,16 +251,63 @@ fn a_foreign_declaration_in_a_body_or_a_store_is_one_error() {
         Entry::File,
         input,
         &[
-            has_no(input, "let a", "a type, like mut number a = 3"),
-            has_no(input, "var b", "a type, like mut string b = \"x\""),
-            has_no(input, "const c", "a type, like number c = 4"),
-            has_no(input, "type T", "a newtype, like newtype T(string)"),
-            has_no(input, "enum E", "a union, like union E = A | B"),
-            has_no(input, "class K", &record_and_impl("K")),
-            has_no(input, "fn g", "a function, like function void g() { … }"),
-            has_no(input, "let d", "a type, like mut number d = 3"),
-            has_no(input, "const e", "a type, like number e = 4"),
-            has_no(input, "fn h", "a function, like function void h() { … }"),
+            has_no(
+                input,
+                "let a",
+                NoteId::WriteOneLike
+                    .with([Arg::from(NoteId::AType), Arg::from("mut number a = 3")]),
+            ),
+            has_no(
+                input,
+                "var b",
+                NoteId::WriteOneLike
+                    .with([Arg::from(NoteId::AType), Arg::from("mut string b = \"x\"")]),
+            ),
+            has_no(
+                input,
+                "const c",
+                NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("number c = 4")]),
+            ),
+            has_no(
+                input,
+                "type T",
+                NoteId::WriteOneLike
+                    .with([Arg::from(NoteId::ANewtype), Arg::from("newtype T(string)")]),
+            ),
+            has_no(
+                input,
+                "enum E",
+                NoteId::WriteOneLike
+                    .with([Arg::from(NoteId::AUnion), Arg::from("union E = A | B")]),
+            ),
+            has_no(input, "class K", record_and_impl("K")),
+            has_no(
+                input,
+                "fn g",
+                NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::AFunction),
+                    Arg::from("function void g() { … }"),
+                ]),
+            ),
+            has_no(
+                input,
+                "let d",
+                NoteId::WriteOneLike
+                    .with([Arg::from(NoteId::AType), Arg::from("mut number d = 3")]),
+            ),
+            has_no(
+                input,
+                "const e",
+                NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("number e = 4")]),
+            ),
+            has_no(
+                input,
+                "fn h",
+                NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::AFunction),
+                    Arg::from("function void h() { … }"),
+                ]),
+            ),
         ],
     );
 }
@@ -229,7 +339,11 @@ fn a_foreign_constant_with_an_uppercase_name_is_one_error_that_writes_it_lowerca
     .map(|(word, name, like, right)| {
         let written = format!("{word} {name}");
         [
-            has_no(input, &written, &format!("a type, like {like}")),
+            has_no(
+                input,
+                &written,
+                NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from(like)]),
+            ),
             uppercase(input, name, 0, right),
         ]
     });
@@ -307,7 +421,11 @@ fn the_fix_for_a_let_that_holds_null_writes_a_nullable_type() {
         "foreign_constant_that_holds_null",
         Entry::File,
         input,
-        &[has_no(input, "let a", "a type, like …? a = null")],
+        &[has_no(
+            input,
+            "let a",
+            NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("…? a = null")]),
+        )],
     );
 }
 
@@ -317,11 +435,12 @@ fn the_fix_for_a_let_that_holds_null_writes_a_nullable_type() {
 fn the_fix_for_a_const_that_holds_a_list_or_a_map_stops_at_the_name() {
     let no_const = |like: &str| {
         diag(
-            Code::S156,
+            S156 {
+                word: "const",
+                fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from(like)]),
+            },
             0..5,
             "const",
-            "Laros has no `const`",
-            &format!("Write a type, like {like}."),
         )
     };
     for (declared, value) in [
@@ -429,14 +548,12 @@ fn one_of_the_words_alone_on_its_line_is_no_declaration() {
     let input = "type\nlet\nenum\nnumber ok = 1\n";
     let alone = |word: &str| {
         diag(
-            Code::S072,
+            S072 {
+                found: word,
+                fix: NoteId::RemoveItOrDeclare,
+            },
             at(input, word, 0),
             word,
-            &format!(
-                "a file's top level holds declarations and setup statements, so `{word}` can't \
-                 stand here"
-            ),
-            "Remove it, or make it a declaration, like `function void load() { … }`.",
         )
     };
     assert_parse(

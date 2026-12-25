@@ -3,7 +3,7 @@
 //! a list is written out, `["a", "b"]`, and a set made by its call, `Set("a", "b")` (Expressions →
 //! Literals). It's one error at the `new`, and the items stay in the tree, with the errors of their own.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S006};
 use laros_syntax::SyntaxKind;
 
 use super::{Call, Use, Write, no_new, no_new_at};
@@ -199,11 +199,13 @@ fn the_trees_of_lists_and_sets_with_their_items() {
         "x = new List<string>(a) { \"b\" }\n",
     );
     let quotes = diag(
-        Code::S006,
+        S006 {
+            found: "'b'",
+            words: NoteId::SingleQuotes,
+            right: "\"b\"",
+        },
         at(input, "'b'", 0),
         "'b'",
-        "strings use double quotes, and 'b' uses single ones",
-        "Write \"b\". laros fix writes it.",
     )
     .safe("\"b\"");
     let checked = assert_parse(

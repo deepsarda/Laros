@@ -2,19 +2,13 @@
 //! to go on from: the `;` above ended the statement, the left side was deleted, or the call above
 //! is closed (Language specification → Lexical structure → Statements and line breaks, rule 2). It's one error over the text up to where the next statement can start.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S077;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error over `text`, whose first line is `shown`.
 fn cannot_start(input: &str, text: &str, shown: &str) -> Diag {
-    diag(
-        Code::S077,
-        at(input, text, 0),
-        text,
-        &format!("`{shown}` can't start a statement"),
-        "Remove it, or complete the statement it belongs to.",
-    )
+    diag(S077 { found: shown }, at(input, text, 0), text)
 }
 
 #[test]

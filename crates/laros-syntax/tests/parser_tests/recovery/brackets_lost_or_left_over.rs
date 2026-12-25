@@ -2,29 +2,34 @@
 //! The parser → Recovery, item 2): "brackets are never swallowed", so each of the others still
 //! closes its own, and the lines below stay.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S021, S022, S028, S061, S148},
+};
 
 use super::assert_the_first_is_shown;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-fn never_closed(input: &str, opener: &str, nth: usize, fix: &str) -> Diag {
+fn never_closed(input: &str, opener: &str, nth: usize, fix: impl Into<Arg>) -> Diag {
     diag(
-        Code::S021,
+        S021 {
+            open: opener,
+            close: fix,
+        },
         at(input, opener, nth),
         opener,
-        &format!("this `{opener}` is never closed"),
-        fix,
     )
 }
 
 fn closes_nothing(input: &str, closer: &str, nth: usize) -> Diag {
     let opener = if closer == ")" { "(" } else { "{" };
     diag(
-        Code::S022,
+        S022 {
+            close: closer,
+            open: opener,
+        },
         at(input, closer, nth),
         closer,
-        &format!("this `{closer}` closes nothing: no `{opener}` is open here"),
-        &format!("Remove it, or add the `{opener}` it was meant to close."),
     )
 }
 
@@ -48,13 +53,7 @@ fn a_paren_too_many_in_a_hole_never_closes_one_open_around_the_element() {
         "paren_too_many_in_a_hole_in_parentheses",
         Entry::Body,
         input,
-        &[diag(
-            Code::S148,
-            at(input, ")", 1),
-            ")",
-            "this `)` is one too many",
-            "Remove it.",
-        )],
+        &[diag(S148 { close: ")" }, at(input, ")", 1), ")")],
     );
 }
 
@@ -73,11 +72,13 @@ fn a_lambda_or_a_map_that_lost_its_opening_brace_is_one_error() {
         Entry::Body,
         input,
         &[diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::EitherQuoted.with([",", ")"]),
+                found: NoteId::Quoted.with([":"]),
+                fix: NoteId::AddHere.with([NoteId::EitherQuoted.with([",", ")"])]),
+            },
             at(input, ":", 0),
             ":",
-            "expected `,` or `)`, found `:`",
-            "Add `,` or `)` here.",
         )],
     );
 }
@@ -102,7 +103,7 @@ fn a_list_that_lost_its_bracket_in_a_call_over_lines_is_one_error_at_its_opening
         "list_without_its_bracket_in_a_call_over_lines",
         Entry::Body,
         input,
-        &[never_closed(input, "[", 0, "Close it with `]`.")],
+        &[never_closed(input, "[", 0, NoteId::Quoted.with(["]"]))],
     );
 }
 
@@ -113,7 +114,7 @@ fn a_call_that_lost_its_paren_in_a_strings_hole_is_one_error_and_the_text_goes_o
         "call_without_its_paren_in_a_strings_hole",
         Entry::Body,
         input,
-        &[never_closed(input, "(", 0, "Close it with `)`.")],
+        &[never_closed(input, "(", 0, NoteId::Quoted.with([")"]))],
     );
 }
 
@@ -125,12 +126,7 @@ fn a_hole_that_lost_its_brace_is_one_error_and_its_element_closes() {
         "hole_without_its_brace",
         Entry::Content,
         input,
-        &[never_closed(
-            input,
-            "@{",
-            0,
-            "Close it with `}` where its code ends.",
-        )],
+        &[never_closed(input, "@{", 0, NoteId::CloseHole)],
     );
 }
 
@@ -142,13 +138,7 @@ fn a_tag_that_lost_its_opening_bracket_is_one_error_at_its_closing_tag() {
         "tag_without_its_opening_bracket",
         Entry::File,
         input,
-        &[diag(
-            Code::S061,
-            at(input, "</h1>", 0),
-            "</h1>",
-            "</h1> closes nothing: no <h1> is open here",
-            "Remove it, or add the <h1> it was meant to close.",
-        )],
+        &[diag(S061 { name: "h1" }, at(input, "</h1>", 0), "</h1>")],
     );
 }
 
@@ -159,7 +149,7 @@ fn an_if_without_its_paren_in_a_hole_is_one_error_and_the_hole_closes() {
         "typed_if_in_a_hole",
         Entry::Content,
         input,
-        &[never_closed(input, "(", 0, "Close it with `)`.")],
+        &[never_closed(input, "(", 0, NoteId::Quoted.with([")"]))],
     );
 }
 
@@ -172,12 +162,7 @@ fn a_block_that_lost_its_closing_brace_ends_where_the_indentation_says() {
         "block_of_an_arm_without_its_brace",
         Entry::Body,
         input,
-        &[never_closed(
-            input,
-            "{",
-            1,
-            "Close it with `}` where its block ends.",
-        )],
+        &[never_closed(input, "{", 1, NoteId::CloseBlock)],
     );
 }
 
@@ -186,14 +171,8 @@ fn a_block_that_lost_its_closing_brace_ends_where_the_indentation_says() {
 #[test]
 fn a_style_block_that_lost_its_closing_brace_above_a_tag_ends_before_the_tag() {
     let input = "component C() {\n  style {\n  <p>x</p>\n}\nrecord R { string s }\n";
-    let place = diag(
-        Code::S028,
-        at(input, "style", 0),
-        "style",
-        "style must come last in a body, and here something stands below it",
-        "Move style { … } to the end of the body, and keep one style block per body.",
-    );
-    let brace = never_closed(input, "{", 1, "Close it with `}` where its CSS ends.");
+    let place = diag(S028 {}, at(input, "style", 0), "style");
+    let brace = never_closed(input, "{", 1, NoteId::CloseCss);
     assert_the_first_is_shown(
         "style_block_without_its_brace_above_a_tag",
         Entry::File,

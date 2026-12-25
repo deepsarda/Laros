@@ -2,7 +2,7 @@
 //! test; here is each kind of file with everything it may hold at once, with tests, and as an app has them.
 
 use laros_base::ItemKind;
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::F014};
 
 use super::{DECLARATIONS, Declaration, FILES, File, TYPES_FILE};
 use crate::{assert_errors_and_misnamed, assert_no_errors, error};
@@ -81,11 +81,12 @@ fn types_functions_constants_and_components_may_stand_beside_a_page_and_a_layout
 /// In the wrong folder it's a page's file all the same, and holds one.
 #[test]
 fn a_page_in_a_page_file_outside_routes_has_the_error_of_the_folder_alone() {
-    let folder = error(
-        Code::F014,
-        "page.lr is the file of a page, and pages live under routes/",
-        "Move lib/page.lr under routes/, or rename it.",
-    );
+    let folder = error(F014 {
+        file: "page.lr",
+        kind: NoteId::PageFile,
+        kinds: NoteId::PageFiles,
+        name: "lib/page.lr",
+    });
     assert_errors_and_misnamed(
         &[("lib/page.lr", "page Home() { <h1>Home</h1> }\n")],
         ("lib/page.lr", &folder),

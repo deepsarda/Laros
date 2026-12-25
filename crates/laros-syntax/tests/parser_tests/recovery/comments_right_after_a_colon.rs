@@ -4,7 +4,7 @@
 
 use std::ops::Range;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Code, NoteId, messages::S003};
 
 use super::mistakes;
 use crate::reads_as::without_trivia;
@@ -21,11 +21,12 @@ fn a_comment_right_after_a_label_is_no_address() {
         "x = b// c\nz = 1\n",
     ] {
         let expected = diag(
-            Code::S003,
+            S003 {
+                sign: "//",
+                fix: NoteId::PutInCommentMarks,
+            },
             at(text, "// c", 0),
             "// c",
-            "`//` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
-            "Put the text between <!-- and -->. `laros fix` does this.",
         )
         .safe("<!-- c -->");
         let checked = check(Entry::Body, text);

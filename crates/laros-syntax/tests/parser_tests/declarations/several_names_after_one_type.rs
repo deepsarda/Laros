@@ -3,7 +3,10 @@
 //! with no values is the same error, in a component's or a page's body too" (Language specification
 //! → Declarations → The order of parts).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S006, S024, S182},
+};
 
 use super::several_declarations_in_one::{PLACES, names_declared};
 use crate::around::{assert_none, differs};
@@ -71,14 +74,14 @@ pub(super) fn one_name_only(start: usize, written: &str, declarations: &[String]
     let quoted: Vec<String> = declarations.iter().map(|d| format!("`{d}`")).collect();
     let (last, others) = quoted.split_last().expect("a declaration");
     diag(
-        Code::S182,
+        S182 {
+            fix: format!(
+                "Write a declaration for each: {} and {last}.",
+                others.join(", ")
+            ),
+        },
         start..start + written.len(),
         written,
-        "a declaration declares one name, and this one declares several",
-        &format!(
-            "Write a declaration for each: {} and {last}.",
-            others.join(", ")
-        ),
     )
 }
 
@@ -167,13 +170,12 @@ fn words_with_a_comma_that_start_with_no_type_are_text_in_the_wrong_place() {
     for line in ["Hello there, you", "Todo a, b"] {
         let input = format!("component A() {{\n  {line}\n  <p>a</p>\n}}\n");
         let expected = diag(
-            Code::S024,
+            S024 {
+                text: line,
+                fix: NoteId::PutInATagOrAString.with([line, line]),
+            },
             at(&input, line, 0),
             line,
-            &format!("`{line}` is text in the wrong place: a body's top level is code"),
-            &format!(
-                "Put it inside a tag, like <p>{line}</p>, or write it as a string: \"{line}\"."
-            ),
         );
         assert_eq!(check(Entry::File, &input).diags, [expected]);
     }
@@ -188,11 +190,13 @@ fn a_value_that_the_advice_writes_as_dots_keeps_its_own_errors() {
     let quotes = |written: &str| {
         let right = written.replace('\'', "\"");
         diag(
-            Code::S006,
+            S006 {
+                found: written,
+                words: NoteId::SingleQuotes,
+                right: &right,
+            },
             at(input, written, 0),
             written,
-            &format!("strings use double quotes, and {written} uses single ones"),
-            &format!("Write {right}. laros fix writes it."),
         )
         .safe(&right)
     };

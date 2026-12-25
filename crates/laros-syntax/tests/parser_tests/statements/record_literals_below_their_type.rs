@@ -4,7 +4,7 @@
 //! breaks). An `if` used as a value isn't complete before its `else`, so a `{` below the type its
 //! branch starts with opens that type's fields. After a complete statement, it starts a map.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S020};
 use laros_syntax::SyntaxKind;
 
 use crate::reads_as::assert_goes_on;
@@ -92,11 +92,13 @@ fn a_body_below_a_header_with_no_closing_paren_stays_the_body() {
     ] {
         let end = at(input, "\n", 0).start;
         let expected = [diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::Quoted.with([")"]),
+                found: NoteId::ALineBreak,
+                fix: NoteId::AddHere.with([NoteId::Quoted.with([")"])]),
+            },
             end..end,
             "",
-            "expected `)`, found a line break",
-            "Add `)` here.",
         )];
         let checked = assert_parse(name, Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::IF_STMT), 1, "{input}");

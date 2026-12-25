@@ -4,7 +4,10 @@
 //! declared below the function isn't declared yet, and an initializer that calls the function
 //! runs its defaults (Components, pages and layouts → The body, rule 4).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Message, NoteId,
+    messages::{F005, F006, F009, F010, F012},
+};
 
 use crate::resolve::whole_file::{Found, not_declared, resolve_whole_file};
 
@@ -13,13 +16,11 @@ fn inside_f(inside: &str) -> String {
     format!("function void f() {{\n  {inside}\n}}\n")
 }
 
-fn found(code: Code, at: &str, text: &str, message: &str, fix: &str) -> Found {
+fn found(message: impl Into<Message>, at: &str, text: &str) -> Found {
     Found {
-        code,
         at: String::from(at),
         text: String::from(text),
-        message: String::from(message),
-        fix: String::from(fix),
+        ..Found::saying(message)
     }
 }
 
@@ -48,19 +49,16 @@ fn a_default_reading_its_own_or_a_later_parameter_is_the_error_there() {
     assert_eq!(
         file.errors,
         [
+            found(F012 { name: "a" }, "2:30", "a"),
             found(
-                Code::F012,
-                "2:30",
-                "a",
-                "the default of `a` reads `a` itself, which has no value until its default is worked out",
-                "Give `a` a default that doesn't read it, like a constant or a parameter or field written before it.",
-            ),
-            found(
-                Code::F009,
+                F009 {
+                    name: "b",
+                    later: "c",
+                    what: NoteId::AParameter,
+                    r#where: NoteId::TheBody
+                },
                 "2:44",
-                "c",
-                "the default of `b` reads `c`, a parameter written after it",
-                "Move `c` before `b`, or work the value out in the body.",
+                "c"
             ),
         ]
     );
@@ -87,11 +85,12 @@ fn a_default_reading_a_local_declared_below_the_function_is_the_error_there() {
     assert_eq!(
         file.errors,
         [found(
-            Code::F006,
+            F006 {
+                name: "q",
+                line: "3:10"
+            },
             "2:30",
-            "q",
-            "`q` isn't declared yet: it's declared below, at 3:10",
-            "Move its declaration above this line.",
+            "q"
         )]
     );
     assert_eq!(
@@ -138,11 +137,12 @@ fn a_parameter_declared_twice_is_the_one_error_and_its_default_reads_the_first()
     assert_eq!(
         file.errors,
         [found(
-            Code::F005,
+            F005 {
+                name: "x",
+                first: NoteId::ParameterOf.with(["g"])
+            },
             "2:50",
-            "x",
-            "`x` is already declared: it's a parameter of `g`",
-            "Give this one another name.",
+            "x"
         )]
     );
     assert_eq!(
@@ -178,11 +178,13 @@ fn an_initializer_whose_call_runs_a_default_that_reads_a_later_value_is_an_error
     assert_eq!(
         file.errors,
         [found(
-            Code::F010,
+            F010 {
+                name: "total",
+                function: NoteId::CallPath.with(["sum", "low"]),
+                later: "rate"
+            },
             "3:18",
-            "sum",
-            "`total` is set by calling sum, which calls low, which reads `rate`, declared below",
-            "Move `rate` above `total`.",
+            "sum"
         )]
     );
     assert_eq!(

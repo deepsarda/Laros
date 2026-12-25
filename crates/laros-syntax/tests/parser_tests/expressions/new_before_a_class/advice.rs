@@ -1,7 +1,10 @@
 //! What the error at a `new` says to write, for every class that Laros has something else for, and
 //! for the ones that are called (API reference → 3.10 JavaScript globals and what replaces them).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, Code, NoteId,
+    messages::{S006, S068},
+};
 use laros_syntax::SyntaxKind;
 
 use super::{
@@ -29,13 +32,15 @@ fn assert_one_error_each(name: &str, rows: &[(&str, Advice<'_>)]) {
 }
 
 /// `S006` over `written`, a string in the quotes that `kind` names.
-fn quotes(input: &str, written: &str, kind: &str, right: &str) -> Diag {
+fn quotes(input: &str, written: &str, kind: impl Into<Arg>, right: &str) -> Diag {
     diag(
-        Code::S006,
+        S006 {
+            found: written,
+            words: kind,
+            right,
+        },
         at(input, written, 0),
         written,
-        &format!("strings use double quotes, and {written} uses {kind}"),
-        &format!("Write {right}. laros fix writes it."),
     )
     .safe(right)
 }
@@ -43,14 +48,11 @@ fn quotes(input: &str, written: &str, kind: &str, right: &str) -> Diag {
 /// `S068` over `written`, a `...` with the list `list` behind it, in a list.
 fn spread(input: &str, written: &str, list: &str) -> Diag {
     diag(
-        Code::S068,
+        S068 {
+            fix: NoteId::SpreadInList.with([list]),
+        },
         at(input, written, 0),
         written,
-        "`...` isn't valid Laros code",
-        &format!(
-            "To join lists, write {list}.appendedAll(more). To add one item, write \
-             {list}.appended(item)."
-        ),
     )
 }
 
@@ -194,7 +196,7 @@ fn a_string_in_other_quotes_is_an_error_beside_it_and_stands_in_laross_in_the_ad
         Write("regex(\"d\", ignoreCase: true)"),
         Write("regex(\"e\")"),
     ];
-    let single = |written: &str, right: &str| quotes(input, written, "single ones", right);
+    let single = |written: &str, right: &str| quotes(input, written, NoteId::SingleQuotes, right);
     assert_parse(
         "new_beside_strings_in_other_quotes",
         Entry::Body,
@@ -208,7 +210,7 @@ fn a_string_in_other_quotes_is_an_error_beside_it_and_stands_in_laross_in_the_ad
             single("'d'", "\"d\""),
             single("'i'", "\"i\""),
             no_new(input, 3, advice[3]),
-            quotes(input, "`e`", "backticks", "\"e\""),
+            quotes(input, "`e`", NoteId::Backticks, "\"e\""),
         ],
     );
     assert_the_first_new_on_one_line(input, &advice);

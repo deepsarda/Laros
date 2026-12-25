@@ -5,8 +5,11 @@
 //! with them, and whether what they say to write is Laros, is tested in `laros-db`.
 
 use laros_base::{FilePath, TextRange};
-use laros_diagnostics::words::{RowId, WordRow, all};
 use laros_diagnostics::{Anchor, Change, Diagnostic, Edit, Place};
+use laros_diagnostics::{
+    NoSource,
+    words::{RowId, WordRow, all},
+};
 
 mod explain;
 mod printed;
@@ -27,9 +30,9 @@ fn error_of(row: RowId, word: &str) -> Diagnostic {
 /// thing that the reader could have meant.
 fn said(row: RowId, word: &str) -> (String, Vec<String>) {
     let error = error_of(row, word);
-    let help = error.code.fix(&error.args);
+    let help = error.message.help(&NoSource);
     (
-        error.code.message(&error.args),
+        error.message.text(&NoSource),
         help.split('\n').map(str::to_owned).collect(),
     )
 }

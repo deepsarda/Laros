@@ -1,7 +1,7 @@
 //! The key of a loop, `; key item.id` in the header of a `for` (Language specification → Statements),
 //! and what other languages write in its place.
 
-use laros_diagnostics::{Code, MessageLine, NoteId};
+use laros_diagnostics::{MessageLine, NoteId, messages::S020};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
@@ -37,8 +37,14 @@ pub(super) fn parse_key(p: &mut Parser<'_>) {
     if !comma && !p.eat(SyntaxKind::SEMI) {
         if p.at(SyntaxKind::COMMA) {
             let found = p.found();
-            let [expected, found, _] = expected_found(token(";"), found, true);
-            p.error_bump(Code::S020, [expected, found, write_instead(";")]);
+            let S020 {
+                expected, found, ..
+            } = expected_found(token(";"), found, true);
+            p.error_bump(S020 {
+                expected,
+                found,
+                fix: write_instead(";"),
+            });
         } else {
             p.error_expected_here(token(";"));
         }
@@ -49,7 +55,9 @@ pub(super) fn parse_key(p: &mut Parser<'_>) {
     } else if let Some(word) = other_word_for_key(p, usize::from(comma)) {
         let err = p.start();
         let (missing, semi) = if comma { (";", "; ") } else { ("key", "") };
-        let [expected, found, _] = expected_found(token(missing), p.found(), true);
+        let S020 {
+            expected, found, ..
+        } = expected_found(token(missing), p.found(), true);
         let end = match word {
             OtherWord::Alone { end } | OtherWord::WithParens { end, .. } => end,
         };
@@ -58,7 +66,14 @@ pub(super) fn parse_key(p: &mut Parser<'_>) {
             OtherWord::WithParens { key, .. } => format!("{semi}key {key}"),
         };
         let range = range_usize(p.current_token_start(), end);
-        p.error_at(Code::S020, range, [expected, found, write_instead(&laros)]);
+        p.error_at(
+            S020 {
+                expected,
+                found,
+                fix: write_instead(&laros),
+            },
+            range,
+        );
         if comma {
             p.bump();
         }
@@ -74,10 +89,7 @@ pub(super) fn parse_key(p: &mut Parser<'_>) {
     }
     if is_own && at_sign_before_key(p) {
         let found = p.found();
-        p.error_bump(
-            Code::S020,
-            expected_found(note(NoteId::AValue), found, true),
-        );
+        p.error_bump(expected_found(note(NoteId::AValue), found, true));
     }
     expr::expect_expr_after(p, "key");
     key.complete(p, SyntaxKind::FOR_KEY);

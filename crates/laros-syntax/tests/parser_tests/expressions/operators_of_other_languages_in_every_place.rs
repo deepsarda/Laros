@@ -5,53 +5,71 @@
 //! that only ever continues what came before it continues the line above", a binary operator among
 //! them (Statements and line breaks, rule 2), so each is that one error on the line below too.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, Message, NoteId,
+    messages::{S014, S056, S057, S058, S149},
+};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// Each operator, its right side after an `a`, and its error.
 pub(super) fn operators() -> Vec<(&'static str, &'static str, Diag)> {
-    let bitwise = |op: &'static str, name: &str, function: &str| {
-        let message = format!("`{op}` is JavaScript's {name} operator, which Laros doesn't have");
-        let fix = if matches!(op, "&" | "|") {
-            format!("Write math.{function}(a, b) for whole numbers, or a {op}{op} b for booleans.")
+    let bitwise = |op: &'static str, what: NoteId, function: &str| {
+        let instead = format!("math.{function}(a, b)");
+        let message = if matches!(op, "&" | "|") {
+            let fix = NoteId::WriteTheCallOrTheTest.with([instead, format!("a {op}{op} b")]);
+            Message::from(S058 {
+                sign: op,
+                what,
+                fix,
+            })
         } else {
-            format!("Write math.{function}(a, b).")
+            Message::from(S057 {
+                sign: op,
+                what,
+                instead,
+            })
         };
-        let code = if matches!(op, "&" | "|") {
-            Code::S058
-        } else {
-            Code::S057
-        };
-        (op, "b", diag(code, 0..0, op, &message, &fix))
+        (op, "b", diag(message, 0..0, op))
     };
     let strict = |op: &'static str, instead: &str| {
-        let message = format!("`{op}` is JavaScript's. Laros's `{instead}` always compares values");
-        let fix = format!("Write a {instead} b.");
-        let error = diag(Code::S014, 0..0, op, &message, &fix).safe(instead);
+        let error = diag(
+            S014 {
+                sign: op,
+                ours: instead,
+                fix: format!("a {instead} b"),
+            },
+            0..0,
+            op,
+        )
+        .safe(instead);
         (op, "b", error)
     };
-    let foreign = |op: &'static str, right: &'static str, fix: &str| {
-        let message = format!("Laros has no `{op}`");
-        (op, right, diag(Code::S149, 0..0, op, &message, fix))
+    let foreign = |op: &'static str, right: &'static str, fix: Arg| {
+        (op, right, diag(S149 { word: op, fix }, 0..0, op))
     };
     let written = |op: &'static str, right: &'static str, instead: &str| {
-        let (op, right, error) = foreign(op, right, &format!("Write `{instead}` instead."));
+        let (op, right, error) = foreign(op, right, NoteId::WriteInstead.with([instead]));
         (op, right, error.safe(instead))
     };
-    let power = "`**` is JavaScript's, and Laros has no exponent operator";
     vec![
-        bitwise("<<", "shift", "shiftLeft"),
-        bitwise(">>", "shift", "shiftRight"),
-        bitwise(">>>", "shift", "shiftRightUnsigned"),
-        bitwise("^", "bitwise XOR", "bitXor"),
-        bitwise("&", "bitwise AND", "bitAnd"),
-        bitwise("|", "bitwise OR", "bitOr"),
+        bitwise("<<", NoteId::Shift, "shiftLeft"),
+        bitwise(">>", NoteId::Shift, "shiftRight"),
+        bitwise(">>>", NoteId::Shift, "shiftRightUnsigned"),
+        bitwise("^", NoteId::BitwiseXor, "bitXor"),
+        bitwise("&", NoteId::And, "bitAnd"),
+        bitwise("|", NoteId::Or, "bitOr"),
         (
             "**",
             "b",
-            diag(Code::S056, 0..0, "**", power, "Write math.pow(a, b)."),
+            diag(
+                S056 {
+                    instead: "math.pow(a, b)",
+                },
+                0..0,
+                "**",
+            ),
         ),
         strict("===", "=="),
         strict("!==", "!="),
@@ -60,17 +78,9 @@ pub(super) fn operators() -> Vec<(&'static str, &'static str, Diag)> {
         written("instanceof", "B", "is"),
         written("<>", "b", "!="),
         written("?:", "b", "??"),
-        foreign("in", "b", "Write b.has(a). In a text, write b.includes(a)."),
-        foreign(
-            "not in",
-            "b",
-            "Write !b.has(a). In a text, write !b.includes(a).",
-        ),
-        foreign(
-            "as",
-            "B",
-            "Remove `as B` where the value has that type. To test whether it does, use `is` or `match`.",
-        ),
+        foreign("in", "b", NoteId::TestWhatHasIt.with(["b", "a"])),
+        foreign("not in", "b", NoteId::TestThatNoneHas.with(["b", "a"])),
+        foreign("as", "B", NoteId::NoCast.with(["as B"])),
     ]
 }
 
@@ -196,47 +206,41 @@ fn a_membership_test_an_inequality_and_an_elvis_operator_of_another_language_rea
             "in_between_members",
             "if (c.d in e.f) { g() }",
             "in",
-            "Write e.f.has(c.d). In a text, write e.f.includes(c.d).",
+            NoteId::TestWhatHasIt.with(["e.f", "c.d"]),
             None,
         ),
         (
             "in_before_a_list",
             "while (c in [1, 2]) { e() }",
             "in",
-            "Write [1, 2].has(c).",
+            NoteId::TestTheLiteral.with(["[1, 2]", "has", "c"]),
             None,
         ),
         (
             "not_in_before_a_name",
             "if (c not in d) { e() }",
             "not in",
-            "Write !d.has(c). In a text, write !d.includes(c).",
+            NoteId::TestThatNoneHas.with(["d", "c"]),
             None,
         ),
         (
             "less_than_and_greater_than",
             "if (c <> d) { e() }",
             "<>",
-            "Write `!=` instead.",
+            NoteId::WriteInstead.with(["!="]),
             Some("!="),
         ),
         (
             "question_mark_and_colon",
             "x = c.d ?: \"e\"",
             "?:",
-            "Write `??` instead.",
+            NoteId::WriteInstead.with(["??"]),
             Some("??"),
         ),
     ] {
         let input = format!("a()\n{line}\nb()\n");
         let spaced = at(&input, &format!(" {op} "), 0);
-        let error = diag(
-            Code::S149,
-            spaced.start + 1..spaced.end - 1,
-            op,
-            &format!("Laros has no `{op}`"),
-            fix,
-        );
+        let error = diag(S149 { word: op, fix }, spaced.start + 1..spaced.end - 1, op);
         let expected = match safe {
             Some(safe) => error.safe(safe),
             None => error,
@@ -256,24 +260,17 @@ fn operators_of_other_languages_group_as_the_ones_they_stand_for() {
         "x = a.b not in c.d\n",
         "y = 2\n",
     );
-    let error = |op: &str, nth, fix: &str| {
-        let message = format!("Laros has no `{op}`");
-        diag(Code::S149, at(input, op, nth), op, &message, fix)
-    };
+    let error = |op: &str, nth, fix: Arg| diag(S149 { word: op, fix }, at(input, op, nth), op);
     assert_parse(
         "operators_of_other_languages_beside_others",
         Entry::Body,
         input,
         &[
-            error("in", 0, "Write c.has(b). In a text, write c.includes(b)."),
-            error("<>", 0, "Write `!=` instead.").safe("!="),
-            error("?:", 0, "Write `??` instead.").safe("??"),
-            error("?:", 1, "Write `??` instead.").safe("??"),
-            error(
-                "not in",
-                0,
-                "Write !c.d.has(a.b). In a text, write !c.d.includes(a.b).",
-            ),
+            error("in", 0, NoteId::TestWhatHasIt.with(["c", "b"])),
+            error("<>", 0, NoteId::WriteInstead.with(["!="])).safe("!="),
+            error("?:", 0, NoteId::WriteInstead.with(["??"])).safe("??"),
+            error("?:", 1, NoteId::WriteInstead.with(["??"])).safe("??"),
+            error("not in", 0, NoteId::TestThatNoneHas.with(["c.d", "a.b"])),
         ],
     );
 }
@@ -308,24 +305,17 @@ fn the_right_side_of_an_operator_of_another_language_may_be_in_parentheses() {
         "x = { a?: 1, b: c ?: 2 }\n",
         "y = 2\n",
     );
-    let error = |op: &str, nth, fix: &str| {
-        let message = format!("Laros has no `{op}`");
-        diag(Code::S149, at(input, op, nth), op, &message, fix)
-    };
+    let error = |op: &str, nth, fix: Arg| diag(S149 { word: op, fix }, at(input, op, nth), op);
     assert_parse(
         "operators_of_other_languages_before_parentheses",
         Entry::Body,
         input,
         &[
-            error("<>", 0, "Write `!=` instead.").safe("!="),
-            error(
-                "in",
-                0,
-                "Write (b || c).has(a). In a text, write (b || c).includes(a).",
-            ),
-            error("in", 1, "Write b.has(a). In a text, write b.includes(a)."),
+            error("<>", 0, NoteId::WriteInstead.with(["!="])).safe("!="),
+            error("in", 0, NoteId::TestWhatHasIt.with(["(b || c)", "a"])),
+            error("in", 1, NoteId::TestWhatHasIt.with(["b", "a"])),
             // The first `?:` is a key's `?` and the entry's `:`.
-            error("?:", 1, "Write `??` instead.").safe("??"),
+            error("?:", 1, NoteId::WriteInstead.with(["??"])).safe("??"),
         ],
     );
 }

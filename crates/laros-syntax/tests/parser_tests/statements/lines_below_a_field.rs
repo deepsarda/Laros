@@ -4,7 +4,10 @@
 //! structure → Statements and line breaks). Any other line that goes on from a value goes on from
 //! the field's, and one that starts a value is no field.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S017, S020},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::reads_as::assert_goes_on;
@@ -13,22 +16,24 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 /// The error at the `-` at its `nth` place in `input`, where the line can't be a value of its own.
 fn starts_with_minus(input: &str, nth: usize) -> Diag {
     diag(
-        Code::S017,
+        S017 {
+            fix: NoteId::PutMinusAbove,
+        },
         at(input, "-", nth),
         "-",
-        "this line starts with `-`, which could subtract from the line above or start a new value",
-        "Put the `-` at the end of the line above.",
     )
 }
 
 /// The error at `found`, where a field's name goes.
 fn no_field(input: &str, found: &str, nth: usize) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::AName,
+            found: NoteId::Quoted.with([found]),
+            fix: NoteId::AddHere.with([NoteId::AName]),
+        },
         at(input, found, nth),
         found,
-        &format!("expected a name, found `{found}`"),
-        "Add a name here.",
     )
 }
 

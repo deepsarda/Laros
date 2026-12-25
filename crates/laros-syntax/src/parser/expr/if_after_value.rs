@@ -6,7 +6,7 @@
 //! with nothing between them, as in `x = 1 if (b) { g() }`. So the [`else` tells](at_if_after_value),
 //! with no brace before it.
 
-use laros_diagnostics::{Arg, Code};
+use laros_diagnostics::{Arg, messages::S159};
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
@@ -98,7 +98,13 @@ pub(super) fn parse_if_after_value(
     if has_else {
         let laros = if_in_laros(p, &cases, value, Form::of(p, from, is_statement));
         let written = Arg::Text("a if b else c".into());
-        p.error_at(Code::S159, word, [written, write_instead(&laros)]);
+        p.error_at(
+            S159 {
+                word: written,
+                fix: write_instead(&laros),
+            },
+            word,
+        );
         if let Some(whole) = whole.span(p) {
             write_whole_in_advice(p, whole, word, &laros);
         }

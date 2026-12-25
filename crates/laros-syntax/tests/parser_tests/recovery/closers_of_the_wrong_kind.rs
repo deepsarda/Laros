@@ -2,7 +2,10 @@
 //! open" (Compiler → 10. The front end → The parser → Recovery, rule 2). So the tree is the one
 //! of the text with the right closer there.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S021, S022, S144},
+};
 
 use crate::reads_as::assert_reads_as;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -20,11 +23,14 @@ fn wrong_kind(input: &str, open: char, found: &str, nth: usize) -> Diag {
         _ => "{",
     };
     diag(
-        Code::S144,
+        S144 {
+            open: open.to_string(),
+            right: close,
+            wrong: found,
+            other: its_open,
+        },
         at(input, found, nth),
         found,
-        &format!("`{open}` closes with `{close}`, and this is `{found}`"),
-        &format!("Write `{close}` here, or the `{its_open}` that this `{found}` closes."),
     )
 }
 
@@ -240,11 +246,12 @@ fn it_closes_a_block_all_on_one_line_that_ends_there() {
 fn extra(input: &str, closer: &str, nth: usize) -> Diag {
     let open = if closer == ")" { "(" } else { "[" };
     diag(
-        Code::S022,
+        S022 {
+            close: closer,
+            open,
+        },
         at(input, closer, nth),
         closer,
-        &format!("this `{closer}` closes nothing: no `{open}` is open here"),
-        &format!("Remove it, or add the `{open}` it was meant to close."),
     )
 }
 
@@ -313,11 +320,12 @@ fn it_leaves_a_block_over_lines_with_no_closer_never_closed() {
         input,
         &[
             diag(
-                Code::S021,
+                S021 {
+                    open: "{",
+                    close: NoteId::CloseBlock,
+                },
                 at(input, "{", 0),
                 "{",
-                "this `{` is never closed",
-                "Close it with `}` where its block ends.",
             ),
             extra(input, ")", 2),
         ],
@@ -329,35 +337,29 @@ fn it_leaves_a_block_over_lines_with_no_closer_never_closed() {
 /// at the `(`".
 #[test]
 fn it_closes_the_bracket_of_its_own_kind_when_one_is_open() {
-    let never_closed = |input: &str, open: &str, nth: usize, fix: &str| {
-        diag(
-            Code::S021,
-            at(input, open, nth),
-            open,
-            &format!("this `{open}` is never closed"),
-            fix,
-        )
+    let never_closed = |input: &str, open: &str, nth: usize, fix: Arg| {
+        diag(S021 { open, close: fix }, at(input, open, nth), open)
     };
     for (input, open, nth, fix, meant) in [
         (
             "x = f([1, 2)\ng()\n",
             "[",
             0,
-            "Close it with `]`.",
+            NoteId::Quoted.with(["]"]),
             "x = f([1, 2])\ng()\n",
         ),
         (
             "x = [f(1, 2]\ng()\n",
             "(",
             0,
-            "Close it with `)`.",
+            NoteId::Quoted.with([")"]),
             "x = [f(1, 2)]\ng()\n",
         ),
         (
             "f(() => { g(1 })\ng()\n",
             "(",
             2,
-            "Close it with `)`.",
+            NoteId::Quoted.with([")"]),
             "f(() => { g(1) })\ng()\n",
         ),
     ] {

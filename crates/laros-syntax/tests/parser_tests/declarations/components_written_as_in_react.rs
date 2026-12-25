@@ -4,7 +4,10 @@
 //! specification → Declarations → The order of parts). That's a function, or a `const`, `let` or
 //! `var` with a lambda, whose name starts with an uppercase letter and whose body gives markup.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S103, S104, S106, S156, S179},
+};
 use laros_syntax::SyntaxKind;
 
 use super::lists_after_export::{EXPORT_WHERE_DECLARED, REMOVE_IT};
@@ -18,11 +21,15 @@ fn as_in_react(start: usize, header: &str, right: &str) -> Diag {
         .and_then(|(_, rest)| rest.split(['(', '<']).next())
         .expect("a component's header");
     diag(
-        Code::S179,
+        S179 {
+            name,
+            kind: NoteId::AComponent,
+            right,
+            moved: "",
+            rest: "",
+        },
         start..start + header.len(),
         header,
-        &format!("`{name}` is a component, written as in React"),
-        &format!("Write `{right} {{ … }}`, with its markup in the body and no `return`."),
     )
 }
 
@@ -141,11 +148,12 @@ fn an_export_default_of_a_name_alone_is_one_error_that_says_to_remove_it() {
             ] {
                 wrong.extend(differs((entry, file), line, "number a = 1", |start| {
                     diag(
-                        Code::S156,
+                        S156 {
+                            word: "export default",
+                            fix,
+                        },
                         start..start + "export default".len(),
                         "export default",
-                        "Laros has no `export default`",
-                        fix,
                     )
                 }));
             }
@@ -192,22 +200,25 @@ fn the_trees_of_components_written_as_in_react() {
 /// `S103` at the name of a function that has no type before it and returns a number.
 fn returns_a_number(input: &str, name: &str) -> Diag {
     diag(
-        Code::S103,
+        S103 {
+            name,
+            what: NoteId::ReturnType,
+            fix: NoteId::WriteItBeforeTheName.with([format!("function number {name}()")]),
+        },
         at(input, name, 0),
         name,
-        &format!("`{name}` has no return type"),
-        &format!("Write it before the name, like `function number {name}()`."),
     )
 }
 
 /// `S106` at a function's name.
 fn uppercase(input: &str, name: &str, right: &str) -> Diag {
     diag(
-        Code::S106,
+        S106 {
+            kind: NoteId::FunctionNames,
+            fix: NoteId::RenameTo.with([Arg::from(name), Arg::from(right)]),
+        },
         at(input, name, 0),
         name,
-        "function names start with a lowercase letter",
-        &format!("Rename `{name}` to `{right}`."),
     )
 }
 
@@ -259,11 +270,12 @@ fn a_lowercase_function_with_no_type_that_returns_markup_is_told_markup() {
                 (Entry::ServerFile, "`export` alone, like export function"),
             ] {
                 let default = diag(
-                    Code::S156,
+                    S156 {
+                        word: "export default",
+                        fix: format!("Write {instead} Markup card{parameters}."),
+                    },
                     0.."export default".len(),
                     "export default",
-                    "Laros has no `export default`",
-                    &format!("Write {instead} Markup card{parameters}."),
                 );
                 assert_eq!(check(entry, &input).diags, [default], "{entry:?}: {input}");
             }
@@ -285,11 +297,12 @@ fn a_lowercase_function_with_a_type_of_reacts_after_it_is_told_markup() {
         let input = format!("function card(): {written} {{ return <p>a</p> }}\nnumber n = 1\n");
         let after = format!(": {written}");
         let expected = [diag(
-            Code::S104,
+            S104 {
+                found: &after,
+                fix: NoteId::WriteType.with([format!("function {right} card")]),
+            },
             at(&input, &after, 0),
             &after,
-            &format!("`{after}` is in TypeScript's order: in Laros the type comes first"),
-            &format!("Write `function {right} card`."),
         )];
         assert_eq!(check(Entry::File, &input).diags, expected, "{input}");
     }
@@ -298,11 +311,13 @@ fn a_lowercase_function_with_a_type_of_reacts_after_it_is_told_markup() {
 /// `S103` at the name of `card`, which returns markup.
 fn no_markup_type(input: &str) -> Diag {
     diag(
-        Code::S103,
+        S103 {
+            name: "card",
+            what: NoteId::ReturnType,
+            fix: NoteId::WriteItBeforeTheName.with(["function Markup card()"]),
+        },
         at(input, "card", 0),
         "card",
-        "`card` has no return type",
-        "Write it before the name, like `function Markup card()`.",
     )
 }
 

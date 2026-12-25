@@ -3,42 +3,94 @@
 //!
 //! The examples write each error that was found as its code and the whole text, with `«»` around the part
 //! it's about, or `«»` alone where something is missing. What an error says plays no part in the choice, so
-//! these have no arguments and are never printed. Only that a word has a row in the table counts, so its
+//! these have no words and are never printed. Only that a word has a row in the table counts, so its
 //! error is made from the row.
 
 use std::cmp::Reverse;
 
 use laros_base::{FilePath, TextRange};
-use laros_diagnostics::words::{self, Place};
-use laros_diagnostics::{Anchor, Code, Diagnostic, LineMap, one_per_line};
+use laros_diagnostics::{
+    Anchor, Diagnostic, LineMap, Message,
+    messages::{F007, F020, F034, F059, S014, S020, S021, S055},
+    one_per_line,
+    words::{self, Place},
+};
 
 fn file() -> FilePath {
     FilePath::new("lib/a.lr").expect("a valid path")
 }
 
+/// The codes of the errors here, in place of the compiler's own `Code`: a test can't name one that has no
+/// message in [`Self::message`].
+#[derive(Clone, Copy)]
+enum Code {
+    F007,
+    F020,
+    F034,
+    F059,
+    S014,
+    S020,
+    S021,
+    S055,
+}
+
+impl Code {
+    fn message(self) -> Message {
+        match self {
+            Self::F007 => F007::Unknown { name: "" }.into(),
+            Self::F020 => F020 {
+                found: "",
+                right: "",
+                kind: "",
+            }
+            .into(),
+            Self::F034 => F034::Unknown { name: "" }.into(),
+            Self::F059 => F059 {
+                what: "",
+                example: "",
+            }
+            .into(),
+            Self::S014 => S014 {
+                sign: "",
+                ours: "",
+                fix: "",
+            }
+            .into(),
+            Self::S020 => S020 {
+                expected: "",
+                found: "",
+                fix: "",
+            }
+            .into(),
+            Self::S021 => S021 {
+                open: "",
+                close: "",
+            }
+            .into(),
+            Self::S055 => S055 {
+                sign: "",
+                what: "",
+                fix: "",
+            }
+            .into(),
+        }
+    }
+}
+
 fn error(code: Code, anchor: Anchor) -> Diagnostic {
-    Diagnostic {
-        code,
-        anchor,
-        args: Box::new([]),
-        chain: Box::new([]),
-        edit: None,
-        allow_on: None,
-        more: 0,
-        repeats: false,
+    Diagnostic::new(code.message(), anchor)
+}
+
+fn anchor(start: usize, end: usize) -> Anchor {
+    let offset = |at: usize| u32::try_from(at).expect("a short text").into();
+    Anchor::Syntax {
+        file: file(),
+        range: TextRange::new(offset(start), offset(end)),
     }
 }
 
 fn error_at(code: Code, start: usize, end: usize) -> Diagnostic {
-    let offset = |at: usize| u32::try_from(at).expect("a short text").into();
-    let range = TextRange::new(offset(start), offset(end));
-    error(
-        code,
-        Anchor::Syntax {
-            file: file(),
-            range,
-        },
-    )
+    error(code, anchor(start, end))
 }
 
 fn repeating(error: Diagnostic) -> Diagnostic {
@@ -48,13 +100,18 @@ fn repeating(error: Diagnostic) -> Diagnostic {
     }
 }
 
-/// The error `code` at the `«»` of `marked`, and the text without them.
-fn read((code, marked): (Code, &str)) -> (Diagnostic, String) {
+/// The `«»` of `marked`, what stands in it, and the text without it.
+fn read_mark(marked: &str) -> (Anchor, &str, String) {
     let (before, rest) = marked.split_once('«').expect("a `«`");
     let (inside, after) = rest.split_once('»').expect("a `»`");
-    let start = before.len();
-    let error = error_at(code, start, start + inside.len());
-    (error, [before, inside, after].concat())
+    let anchor = anchor(before.len(), before.len() + inside.len());
+    (anchor, inside, [before, inside, after].concat())
+}
+
+/// The error `code` at the `«»` of `marked`, and the text without them.
+fn read((code, marked): (Code, &str)) -> (Diagnostic, String) {
+    let (anchor, _, text) = read_mark(marked);
+    (error(code, anchor), text)
 }
 
 fn choose(found: Vec<Diagnostic>, text: &str) -> Vec<Diagnostic> {
@@ -68,11 +125,9 @@ fn choose(found: Vec<Diagnostic>, text: &str) -> Vec<Diagnostic> {
 /// The error of the table's row for the word at the `«»` of `marked`, and the text without them.
 #[track_caller]
 fn read_word(place: Place, marked: &str) -> (Diagnostic, String) {
-    let (plain, text) = read((place.code(), marked));
-    let range = plain.anchor.direct_range().expect("a text");
-    let word = &text[range];
+    let (anchor, word, text) = read_mark(marked);
     let row = words::row(word, place).unwrap_or_else(|| panic!("no row for `{word}`"));
-    (Diagnostic::of_word(row, word, plain.anchor), text)
+    (Diagnostic::of_word(row, word, anchor), text)
 }
 
 /// Asserts that of the errors `found` in one text, those of `shown` are shown, in that order, whichever
@@ -160,7 +215,8 @@ fn a_word_of_another_language_counts_as_an_error_in_the_writing() {
 /// The code of an error for a word may be that of a name declared nowhere too, which has no row.
 #[test]
 fn an_unknown_name_with_the_code_of_a_word_counts_as_a_name() {
-    let code = Place::Type.code();
+    let code = Code::F034;
+    assert_eq!(code.message().code(), Place::Type.code());
     assert_shown(
         &[
             (Code::F007, "f(«nope», (Nothing m) => m)\n"),
@@ -342,7 +398,7 @@ fn by_the_rule(found: &[Diagnostic], text: &str) -> Vec<Diagnostic> {
         let range = error.anchor.direct_range().expect("a text");
         (usize::from(range.start()), usize::from(range.end()))
     };
-    let of_writing = |error: &Diagnostic| error.code != Code::F007;
+    let of_writing = |error: &Diagnostic| error.code() != laros_diagnostics::Code::F007;
     let line = |error: &Diagnostic| text[..place(error).0].matches('\n').count();
     let counts: Vec<&Diagnostic> = if found.iter().all(|error| error.repeats) {
         found.iter().collect()

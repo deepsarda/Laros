@@ -3,7 +3,7 @@
 //! specification → Types → Unions: `UnionDecl = "union" type_identifier … "=" … UnionMember`). What
 //! stands below the members is as written.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S020};
 
 use super::{missing_before, missing_behind};
 use crate::around::{assert_none, differs};
@@ -12,11 +12,13 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 /// The error at `first`, which starts at `start`.
 fn no_equals(start: usize, first: &str, union: &str) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with(["="]),
+            found: NoteId::Quoted.with([first]),
+            fix: NoteId::WriteType.with([union]),
+        },
         start..start + first.len(),
         first,
-        &format!("expected `=`, found `{first}`"),
-        &format!("Write `{union}`."),
     )
 }
 

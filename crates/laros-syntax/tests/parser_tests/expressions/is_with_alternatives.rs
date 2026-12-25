@@ -3,29 +3,33 @@
 //! operator, the `|` would lead to `s is Circle || Square`, which tests nothing for the second. So it's
 //! one error from the `is` to the last type, whose advice writes every test out.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S058, S149, S170},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs, holds_whole};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The error of `test`, which starts with its `is` at byte `start`, with `fix`.
-fn no_alternatives(start: usize, test: &str, fix: &str) -> Diag {
+fn no_alternatives(start: usize, test: &str, fix: impl Into<Arg>) -> Diag {
     let shown: Vec<&str> = test.split_whitespace().collect();
     diag(
-        Code::S149,
+        S149 {
+            word: shown.join(" "),
+            fix,
+        },
         start..start + test.len(),
         test,
-        &format!("Laros has no `{}`", shown.join(" ")),
-        fix,
     )
 }
 
 /// What's wrong with `test` after the value `value` in `text`, if anything, where the advice is `laros`.
 fn differs_from(place: (Entry, &str), value: &str, test: &str, laros: &str) -> Option<String> {
-    let fix = format!("Write `{laros}` instead.");
+    let fix = NoteId::WriteInstead.with([laros]);
     differs(place, &format!("{value} {test}"), laros, |start| {
-        no_alternatives(start + value.len() + 1, test, &fix)
+        no_alternatives(start + value.len() + 1, test, fix.clone())
     })
 }
 
@@ -131,7 +135,7 @@ fn behind_another_or_they_need_no_parentheses() {
         let error = no_alternatives(
             "x = b || s ".len(),
             test,
-            &format!("Write `{laros}` instead."),
+            NoteId::WriteInstead.with([laros]),
         );
         assert_eq!(check(Entry::Body, &input).diags, [error], "{input:?}");
         let written = check(Entry::Body, &format!("x = b || {laros}\nz = 1\n"));
@@ -188,8 +192,8 @@ fn a_tested_value_that_is_no_path_gets_a_name_first() {
         ] {
             let written = format!("{value} is Circle | Square");
             wrong.extend(differs((Entry::Body, text), &written, "(c)", |start| {
-                let fix = format!("Give it a name first, like `value`, and write `{tests}`.");
-                no_alternatives(start + value.len() + 1, "is Circle | Square", &fix)
+                let fix = NoteId::NameAndWrite.with([tests]);
+                no_alternatives(start + value.len() + 1, "is Circle | Square", fix)
             }));
         }
     }
@@ -230,11 +234,9 @@ fn a_name_or_fields_behind_one_of_the_types_are_the_one_error() {
         for text in ["if (§) { g() }\nz = 1\n", "x = §\nz = 1\n"] {
             wrong.extend(differs((Entry::Body, text), written, "(d)", |start| {
                 diag(
-                    Code::S170,
+                    S170 {},
                     start + behind..start + behind + pattern.len(),
                     pattern,
-                    "a pattern can't follow `is`",
-                    "To look inside a case, use `match`. To compare with a whole value, use `==`.",
                 )
             }));
         }
@@ -246,11 +248,13 @@ fn a_name_or_fields_behind_one_of_the_types_are_the_one_error() {
 /// side can only be a `boolean`, like … an `is`".
 fn no_bar(start: usize, value: &str) -> Diag {
     diag(
-        Code::S058,
+        S058 {
+            sign: "|",
+            what: NoteId::Or,
+            fix: NoteId::WriteTheCode.with([format!("s is Circle || {value}")]),
+        },
         start..start + 1,
         "|",
-        "`|` is JavaScript's bitwise OR operator, which Laros doesn't have",
-        &format!("Write s is Circle || {value}."),
     )
 }
 
@@ -300,7 +304,7 @@ fn the_trees_of_tests_for_several_types() {
         "x = f(s) instanceof Circle | List<string>\n",
         "z = 1\n",
     );
-    let error = |test: &str, fix: &str| no_alternatives(at(input, test, 0).start, test, fix);
+    let error = |test: &str, fix: Arg| no_alternatives(at(input, test, 0).start, test, fix);
     let checked = assert_parse(
         "tests_for_several_types",
         Entry::Body,
@@ -308,15 +312,15 @@ fn the_trees_of_tests_for_several_types() {
         &[
             error(
                 "is Circle | ui.Square",
-                "Write `(s is Circle || s is ui.Square)` instead.",
+                NoteId::WriteInstead.with(["(s is Circle || s is ui.Square)"]),
             ),
             error(
                 "is not Circle or null",
-                "Write `!(s is Circle || s == null)` instead.",
+                NoteId::WriteInstead.with(["!(s is Circle || s == null)"]),
             ),
             error(
                 "instanceof Circle | List<string>",
-                "Give it a name first, like `value`, and write `value is Circle || value is List<string>`.",
+                NoteId::NameAndWrite.with(["value is Circle || value is List<string>"]),
             ),
         ],
     );

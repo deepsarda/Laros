@@ -3,7 +3,7 @@
 //! case" (Pattern forms, rule 4), and a function type can be a union's member. So a `(` that starts
 //! a pattern is only an error where no such type follows.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S020};
 use laros_syntax::SyntaxKind;
 
 use crate::{Entry, assert_parse, at, diag};
@@ -40,11 +40,13 @@ fn a_pattern_in_parentheses_is_one_error_and_every_arm_stays() {
     ] {
         let input = format!("x = match (h) {{\n  0 => 1\n  {pattern} => 2\n  _ => 3\n}}\ny = 2\n");
         let expected = [diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::APattern,
+                found: NoteId::Quoted.with(["("]),
+                fix: NoteId::AddHere.with([NoteId::APattern]),
+            },
             at(&input, "(", 1),
             "(",
-            "expected a pattern, found `(`",
-            "Add a pattern here.",
         )];
         let checked = assert_parse(name, Entry::Body, &input, &expected);
         assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 3, "{input}");

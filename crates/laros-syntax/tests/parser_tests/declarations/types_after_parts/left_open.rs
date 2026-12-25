@@ -3,14 +3,14 @@
 //! two: the parameter that's taken apart, and the bracket. "A declaration below an unfinished one is
 //! kept whole" (Compiler → 10. The front end → The parser → Recovery).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S021};
 use laros_syntax::{SyntaxKind, SyntaxNode};
 
 use crate::around::assert_none;
 use crate::reads_as::without_trivia;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
-use super::super::{end_of_the_token_before, missing_behind};
+use super::super::{a_parameter_for_each, end_of_the_token_before, missing_behind};
 use super::{apart, declared_in, stands_for_a_parameter, types};
 
 /// Declarations with a parameter, up to its `(`, and their body.
@@ -37,8 +37,8 @@ fn title_apart(start: usize, header: &str, written: &str) -> Diag {
         return apart(start, written);
     }
     let header = header.trim_start_matches("export ");
-    let fix = format!("Write a parameter for each prop, like `{header}(string title)`.");
-    stands_for_a_parameter(start, written, &fix)
+    let fix = a_parameter_for_each(&format!("{header}(string title)"), None);
+    stands_for_a_parameter(start, written, fix)
 }
 
 /// The error behind the last parameter, before the body's `{` at byte `brace`, where the `)` is missing.
@@ -171,11 +171,12 @@ const BROKEN_OFF: [&str; 12] = [
 /// The error over the `(` at byte `open`, which nothing closes.
 fn never_closed(open: usize) -> Diag {
     diag(
-        Code::S021,
+        S021 {
+            open: "(",
+            close: NoteId::Quoted.with([")"]),
+        },
         open..open + 1,
         "(",
-        "this `(` is never closed",
-        "Close it with `)`.",
     )
 }
 
@@ -271,12 +272,12 @@ fn the_tree_of_a_component_with_no_close_after_its_props_type() {
             stands_for_a_parameter(
                 at(input, written, 0).start,
                 written,
-                "Write a parameter for each prop, like `component Card(… title)`, with its type from `Array`.",
+                a_parameter_for_each("component Card(… title)", Some("Array")),
             ),
             stands_for_a_parameter(
                 at(input, written, 1).start,
                 written,
-                "Write a parameter for each prop, like `component Row(… title)`, with its type from `Array`.",
+                a_parameter_for_each("component Row(… title)", Some("Array")),
             ),
             no_close_before(input, brace),
         ],
@@ -320,11 +321,12 @@ fn markup_below_a_type_in_a_list_not_closed_stays() {
             let checked = check(Entry::Body, &input);
             let open = |at: usize| {
                 diag(
-                    Code::S021,
+                    S021 {
+                        open: "(",
+                        close: NoteId::Quoted.with([")"]),
+                    },
                     at..at + 1,
                     "(",
-                    "this `(` is never closed",
-                    "Close it with `)`.",
                 )
             };
             let expected = [open(1), open(5), apart(20, &written)];

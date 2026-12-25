@@ -3,7 +3,10 @@
 //! or `string?` where one of them is `null`, since that's the one type which both fit: "in `Markup? footer = if (editing) <SaveBar /> else
 //! null`, both do" (Language specification → Expressions → if and match as values, rule 2).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S059, S103, S156},
+};
 
 use crate::around::assert_none;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -92,13 +95,7 @@ fn ternaries(input: &str) -> Vec<Diag> {
                     && input[space + 1 - question..].starts_with(written)
             };
             let (_, right) = TERNARIES.iter().find(is_it).expect("one of the ternaries");
-            diag(
-                Code::S059,
-                space + 1..space + 2,
-                "?",
-                "`? :` is JavaScript's, and Laros has no such operator",
-                &format!("Write {right}."),
-            )
+            diag(S059 { instead: *right }, space + 1..space + 2, "?")
         })
         .collect()
 }
@@ -107,11 +104,13 @@ fn ternaries(input: &str) -> Vec<Diag> {
 fn no_result(input: &str, ty: &str) -> Diag {
     let start = at(input, "function f", 0).end - 1;
     diag(
-        Code::S103,
+        S103 {
+            name: "f",
+            what: NoteId::ReturnType,
+            fix: NoteId::WriteItBeforeTheName.with([format!("function {ty} f()")]),
+        },
         start..start + 1,
         "f",
-        "`f` has no return type",
-        &format!("Write it before the name, like `function {ty} f()`."),
     )
 }
 
@@ -157,11 +156,15 @@ fn an_arrow_function_with_a_name_is_told_the_type_of_what_it_gives() {
         |body| format!("{header} {{\n  {body}\n}}"),
         |input, ty| {
             diag(
-                Code::S156,
+                S156 {
+                    word: "const",
+                    fix: NoteId::WriteOneLike.with([
+                        Arg::from(NoteId::AFunction),
+                        Arg::from(format!("function {ty} f(boolean a, boolean b) {{ … }}")),
+                    ]),
+                },
                 at(input, "const", 0),
                 "const",
-                "Laros has no `const`",
-                &format!("Write a function, like function {ty} f(boolean a, boolean b) {{ … }}."),
             )
         },
     );
@@ -182,11 +185,15 @@ fn a_function_isnt_told_the_type_of_what_a_function_in_it_gives() {
         for place in PLACES {
             let input = place.replace('§', &format!("function f() {{\n  {inner} {body}\n}}"));
             let told = diag(
-                Code::S156,
+                S156 {
+                    word: "const",
+                    fix: NoteId::WriteOneLike.with([
+                        Arg::from(NoteId::AFunction),
+                        Arg::from(format!("function {inners} g() {{ … }}")),
+                    ]),
+                },
                 at(&input, "const", 0),
                 "const",
-                "Laros has no `const`",
-                &format!("Write a function, like function {inners} g() {{ … }}."),
             );
             let found = check(Entry::File, &input).diags;
             if found != [no_result(&input, own), told] {
@@ -202,11 +209,15 @@ fn a_function_isnt_told_the_type_of_what_a_function_in_it_gives() {
 fn an_arrow_function_that_gives_another_isnt_told_the_type_of_that_ones_markup() {
     let input = "const f = () => () => <b>x</b>\nnumber n = 1\n";
     let expected = diag(
-        Code::S156,
+        S156 {
+            word: "const",
+            fix: NoteId::WriteOneLike.with([
+                Arg::from(NoteId::AFunction),
+                Arg::from("function … f() { … }"),
+            ]),
+        },
         0.."const".len(),
         "const",
-        "Laros has no `const`",
-        "Write a function, like function … f() { … }.",
     );
     assert_eq!(check(Entry::File, input).diags, [expected]);
 }

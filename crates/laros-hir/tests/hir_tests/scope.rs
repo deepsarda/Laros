@@ -3,7 +3,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::{FilePath, Name};
-use laros_diagnostics::{Anchor, Code, ImportPart};
+use laros_diagnostics::{
+    Arg, ImportPart, NoteId,
+    messages::{F002, F003, F021, F028, F029},
+};
 use laros_hir::{
     AssetKind, DbLookup, DbModuleInfo, EnvVarInfo, ExportEntry, ExportVisibility, FileBinding,
     FileExports, FileKind, ImportKind, ItemKey, ItemKind, ItemName, ItemTree, ProjectModules,
@@ -11,7 +14,7 @@ use laros_hir::{
 };
 use laros_syntax::parse_file;
 
-use crate::{fp, import_at, render_diag_fix, render_diag_message, safe_replacement};
+use crate::{fp, import_at, render_diag_fix, render_diag_message, safe_replacement, said_at};
 
 #[test]
 fn exports_project_modules_and_file_scope_exact_case_and_errors() {
@@ -282,74 +285,84 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
     );
 
     // Assert EXACT diagnostics: code, anchor, safe_replacement, rendered message, and rendered fix.
-    let rendered: Vec<(Code, Anchor, Option<&str>, String, String)> = scope_errors
+    let rendered: Vec<_> = scope_errors
         .iter()
         .map(|d| {
-            (
-                d.code,
+            let says = (
+                d.code(),
                 d.anchor.clone(),
-                safe_replacement(d),
-                render_diag_message(d.code, &d.args),
-                render_diag_fix(d.code, &d.args),
-            )
+                render_diag_message(&d.message),
+                render_diag_fix(&d.message),
+            );
+            (says, safe_replacement(d))
         })
         .collect();
     assert_eq!(
         rendered,
         vec![
             (
-                Code::F003,
-                import_at(&page_tree, &page_path, 1, ImportPart::Path),
-                Some("\"./todo-item.component\""),
-                String::from(
-                    "./Todo-Item.component names the file routes/shop/todo-item.component.lr in another letter case"
+                said_at(
+                    import_at(&page_tree, &page_path, 1, ImportPart::Path),
+                    F003 {
+                        found: "./Todo-Item.component",
+                        file: "routes/shop/todo-item.component.lr",
+                        right: "./todo-item.component"
+                    }
                 ),
-                String::from("Write \"./todo-item.component\". laros fix writes it."),
+                Some("\"./todo-item.component\"")
             ),
             // What a module shares: "db/todos.lr declares no Tod." / "It shares Todo and
             // NewTodo. Did you mean Todo?"
             (
-                Code::F028,
-                import_at(&page_tree, &page_path, 2, ImportPart::Specifier(0)),
-                None,
-                String::from("db/todos.lr declares no Tod"),
-                String::from("It shares Todo and Todos. Did you mean Todo?"),
+                said_at(
+                    import_at(&page_tree, &page_path, 2, ImportPart::Specifier(0)),
+                    F028::Near {
+                        name: "Tod",
+                        file: "db/todos.lr",
+                        names: NoteId::BareNames.with(["Todo", "Todos"]),
+                        near: "Todo"
+                    }
+                ),
+                None
             ),
             // "clean is private to todos.server.lr, so other files can't import it." / "Mark it
             // export to share it with other server files, or import what the file shares: Todo,
             // listTodos, countFor.": the shared names in written order (the spec's file declares
             // Todo, listTodos, countFor, then clean; `scope_shared_names` pins the order alone).
             (
-                Code::F029,
-                import_at(&page_tree, &page_path, 3, ImportPart::Specifier(0)),
-                None,
-                String::from(
-                    "secretHelper is private to routes/shop/todos.server.lr, so other files can't import it"
+                said_at(
+                    import_at(&page_tree, &page_path, 3, ImportPart::Specifier(0)),
+                    F029 {
+                        name: "secretHelper",
+                        file: "routes/shop/todos.server.lr",
+                        fix: NoteId::OrImportShared.with([
+                            Arg::from(NoteId::MarkExportForServerFiles),
+                            NoteId::NamesAfterColon.with(["Order", "listOrders", "countOrders"])
+                        ])
+                    }
                 ),
-                String::from(
-                    "Mark it export to share it with other server files, or import what the file shares: Order, listOrders, countOrders."
-                ),
+                None
             ),
             // Imports: "./todo-itme.component names no file: there's no
             // routes/(app)/todos/todo-itme.component.lr." / "Check the path. The folder holds
             // todo-item.component.lr."
             (
-                Code::F002,
-                import_at(&page_tree, &page_path, 4, ImportPart::Path),
-                None,
-                String::from(
-                    "./todo-itme.component names no file: there's no routes/shop/todo-itme.component.lr"
+                said_at(
+                    import_at(&page_tree, &page_path, 4, ImportPart::Path),
+                    F002::Near {
+                        found: "./todo-itme.component",
+                        file: "routes/shop/todo-itme.component.lr",
+                        near: "todo-item.component.lr"
+                    }
                 ),
-                String::from("Check the path. The folder holds todo-item.component.lr."),
+                None
             ),
             (
-                Code::F021,
-                import_at(&page_tree, &page_path, 7, ImportPart::Path),
-                None,
-                String::from(
-                    "lib/raw.ts is a binding file outside bindings/, where binding files live"
+                said_at(
+                    import_at(&page_tree, &page_path, 7, ImportPart::Path),
+                    F021 { file: "lib/raw.ts" }
                 ),
-                String::from("Move it into bindings/, and import it from there."),
+                None
             ),
         ]
     );

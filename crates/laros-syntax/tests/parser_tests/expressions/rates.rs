@@ -2,7 +2,10 @@
 //! literals: "`RateLit = decimal_lit "per" duration_lit`"). One written in hex, binary or octal
 //! is one error, whose fix writes the same number in decimal.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S052, S053, S065, S141},
+};
 
 use super::rates_in_words::no_rate;
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -10,11 +13,12 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 /// The error at `number`, which is `decimal` in decimal.
 fn not_decimal(input: &str, number: &str, decimal: &str) -> Diag {
     diag(
-        Code::S141,
+        S141 {
+            what: NoteId::ARateCountsInDecimal.with([number]),
+            fix: NoteId::WriteTheRate.with([Arg::from(decimal), Arg::from("1m")]),
+        },
         at(input, number, 0),
         number,
-        &format!("`{number}` isn't a decimal number, and a rate counts in one"),
-        &format!("Write the rate as `{decimal} per 1m`."),
     )
 }
 
@@ -66,18 +70,23 @@ fn a_rate_whose_number_is_broken_has_the_numbers_error_alone() {
         input,
         &[
             diag(
-                Code::S052,
+                S052 {
+                    found: "0x",
+                    example: "0xFF",
+                },
                 at(input, "0x", 0),
                 "0x",
-                "`0x` isn't a number: no digit follows its prefix",
-                "Write the digits after it, like `0xFF`.",
             ),
             diag(
-                Code::S053,
+                S053 {
+                    found: "0b12",
+                    wrong: "2",
+                    what: NoteId::ABinaryDigit,
+                    kind: NoteId::ABinaryNumber,
+                    digits: NoteId::BinaryDigits,
+                },
                 at(input, "0b12", 0),
                 "0b12",
-                "`0b12` isn't a number: `2` isn't a binary digit",
-                "A binary number uses only 0 and 1, and takes no unit.",
             ),
         ],
     );
@@ -94,11 +103,12 @@ fn a_rate_that_ends_with_its_per_is_one_error_for_its_duration() {
     ] {
         let end = at(input, "per", 0).end;
         let no_duration = diag(
-            Code::S065,
+            S065 {
+                sign: "per",
+                what: NoteId::MissingDuration,
+            },
             end..end,
             "",
-            "a duration is missing after `per`",
-            "Write the duration, or remove the `per`.",
         );
         assert_parse(name, Entry::Body, input, &[no_duration]);
     }
@@ -121,11 +131,12 @@ fn a_rate_whose_duration_lacks_its_number_or_its_unit_is_one_error() {
         input,
         &[
             diag(
-                Code::S141,
+                S141 {
+                    what: NoteId::NoRateWithoutDuration.with(["10 per 1"]),
+                    fix: NoteId::GiveTheDurationAUnit.with(["10 per 1m"]),
+                },
                 at(input, "10 per 1", 0),
                 "10 per 1",
-                "`10 per 1` isn't a rate: a duration follows its `per`",
-                "Write the duration with its unit, like `10 per 1m`.",
             ),
             no_rate(at(input, "10 per m", 0).start, "10 per m", "10 per 1m"),
         ],

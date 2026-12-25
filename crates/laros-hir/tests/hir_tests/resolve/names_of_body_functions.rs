@@ -5,18 +5,19 @@
 //! declared around it." Every place here is read twice, with the function above it and below
 //! it, and both times gives the one error, at the second name and naming the function's place.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::F005;
 
 use crate::resolve::whole_file::{Found, resolve_whole_file};
 
 /// `F005` at `at`: `name` is declared at `place` as `what` already.
 fn already(at: &str, name: &str, what: &str, place: &str) -> Found {
     Found {
-        code: Code::F005,
         at: String::from(at),
         text: String::from(name),
-        message: format!("`{name}` is already declared: it's {what} declared at {place}"),
-        fix: String::from("Give this one another name."),
+        ..Found::saying(F005 {
+            name,
+            first: format!("{what} declared at {place}"),
+        })
     }
 }
 

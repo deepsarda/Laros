@@ -42,7 +42,7 @@ pub(super) const ROWS: &[WordRow] = &[
         "Put it between `{` and `}`, for example: `import { Card } from \"~/ui/card.component\"`. Only a package or a file like a picture or a PDF can go without them.",
     ]),
     import(&["from"], "In Laros, an import starts with `import`", Sharing, &[IMPORTED_LIKE]),
-    import(&["#include", "use", "using"], "Laros writes `import`, not `{0}`", Sharing, &[
+    import(&["#include", "use", "using"], "Laros writes `import`, not `«word»`", Sharing, &[
         IMPORTED_LIKE,
     ]),
     import(&["package"], NOT_NEEDED, Sharing, &[

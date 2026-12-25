@@ -3,7 +3,10 @@
 //! what stands there with a mistake in it, and the names of a misplaced declaration are still declared.
 
 use laros_base::ItemKind;
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{F002, F020, F060, S159},
+};
 use laros_hir::FileKind;
 
 use super::errors::{export_that_shares_nothing, missing, not_taken};
@@ -27,7 +30,7 @@ fn a_file_with_any_other_mistake_does_not_lack_its_page_yet() {
         (
             page,
             "function void save(«» { }\n",
-            expected_found("`)`", "{"),
+            expected_found(NoteId::Quoted.with([")"]), "{"),
             "function void save() { }\n",
         ),
         // A name that nothing declares, in a function and in markup.
@@ -47,11 +50,10 @@ fn a_file_with_any_other_mistake_does_not_lack_its_page_yet() {
         (
             FileKind::Config,
             "import { a } from «\"~/lib/none\"»\n",
-            error(
-                Code::F002,
-                "~/lib/none names no file: there's no lib/none.lr",
-                "Check the path.",
-            ),
+            error(F002::Unknown {
+                found: "~/lib/none",
+                file: "lib/none.lr",
+            }),
             "import { Visit } from \"~/lib/types\"\n",
         ),
         // A declaration that the file doesn't take: it may be the page, by another name.
@@ -77,7 +79,9 @@ fn a_file_with_any_other_mistake_does_not_lack_its_page_yet() {
         (
             FileKind::Forbidden,
             "«export» number limit = 3\n",
-            export_that_shares_nothing("anything", "lib/words.lr"),
+            export_that_shares_nothing(F060::NotImportable {
+                file: "lib/words.lr",
+            }),
             "number limit = 3\n",
         ),
     ] {
@@ -92,11 +96,11 @@ fn a_file_with_any_other_mistake_does_not_lack_its_page_yet() {
 /// mistake to put right first.
 #[test]
 fn a_misnamed_file_does_not_lack_its_page_yet() {
-    let name = error(
-        Code::F020,
-        "routes/Page.lr is named like page.lr in another letter case, so it isn't the page of /",
-        "Rename it to page.lr. laros fix renames it.",
-    )
+    let name = error(F020 {
+        found: "routes/Page.lr",
+        right: "page.lr",
+        kind: NoteId::PageOf.with(["/"]),
+    })
     .renamed_to("routes/page.lr");
     assert_errors_and_misnamed(&[("routes/Page.lr", "")], ("routes/Page.lr", &name), &[]);
 }
@@ -122,16 +126,15 @@ fn two_pages_in_a_layouts_file_are_each_in_the_wrong_file() {
 
 /// `S159`, at a word that's nearly `keyword`.
 fn misspelled(word: &str, keyword: &str) -> Expected {
-    error(
-        Code::S159,
-        &format!("Laros has no `{word}`"),
-        &format!("Did you mean `{keyword}`?"),
-    )
+    error(S159 {
+        word,
+        fix: NoteId::DidYouMeanTheKeyword.with([keyword]),
+    })
 }
 
 #[test]
 fn a_page_a_layout_or_a_config_lost_to_a_slip_has_the_error_of_the_slip_alone() {
-    let paren = || expected_found("`)`", "{");
+    let paren = || expected_found(NoteId::Quoted.with([")"]), "{");
     for (path, text, expected) in [
         (
             "routes/page.lr",
@@ -146,7 +149,7 @@ fn a_page_a_layout_or_a_config_lost_to_a_slip_has_the_error_of_the_slip_alone() 
         (
             "routes/page.lr",
             "page«» () { <h1>Home</h1> }\n",
-            expected_found("a name", "("),
+            expected_found(Arg::from(NoteId::AName), "("),
         ),
         (
             "routes/page.lr",

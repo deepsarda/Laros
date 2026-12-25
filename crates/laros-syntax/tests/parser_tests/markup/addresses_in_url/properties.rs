@@ -1,7 +1,10 @@
 //! "A `var(…)` in it is an error of its own, because CSS reads none there: the property has to hold the
 //! whole `url("…")`." Quotes around the address would change nothing.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S060, S185},
+};
 use laros_syntax::SyntaxKind;
 use laros_syntax::SyntaxKind::{CSS_BAD_URL, CSS_TEXT, CSS_UNCLOSED_URL};
 
@@ -11,13 +14,12 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 /// The error of `url`, which starts at byte `start` and reads `property`.
 fn reads(start: usize, url: &str, property: &str) -> Diag {
     diag(
-        Code::S185,
+        S185 {
+            found: url,
+            property,
+        },
         start..start + url.len(),
         url,
-        &format!("{url} doesn't read `{property}`: a url(…) takes its address as it's written"),
-        &format!(
-            "Put the whole `url(\"…\")` in the property, `{property}: url(\"…\")`, and write `var({property})` here."
-        ),
     )
 }
 
@@ -81,11 +83,13 @@ fn a_bracket_that_reads_no_property_only_needs_quotes() {
         let tokens = [(CSS_BAD_URL, url.as_str()), (CSS_TEXT, ";")];
         assert_value(&format!("{url};"), &tokens, |start| {
             diag(
-                Code::S060,
+                S060 {
+                    address: &url,
+                    what: NoteId::AnOpenParen,
+                    right: format!("url(\"{address}\")"),
+                },
                 start..start + url.len(),
                 &url,
-                &format!("{url} holds a `(`, which an address outside quotes can't"),
-                &format!("Put the address in quotes: url(\"{address}\")."),
             )
         });
     }

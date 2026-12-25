@@ -5,7 +5,10 @@
 //! (Keywords → Contextual keywords), so `() => Plan.Pro cleanup` is a declaration's type and name only
 //! where no `{` follows.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S065, S149},
+};
 
 use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
@@ -220,11 +223,12 @@ fn an_equals_sign_above_a_declaration_named_cleanup_is_one_error_and_both_stay()
             wrong.extend(differs((Entry::File, &text), first, &right, |start| {
                 let end = start + first.len();
                 diag(
-                    Code::S065,
+                    S065 {
+                        sign: "=",
+                        what: NoteId::MissingValue,
+                    },
                     end..end,
                     "",
-                    "a value is missing after `=`",
-                    "Write the value, or remove the `=`.",
                 )
             }));
         }
@@ -268,9 +272,15 @@ fn a_word_of_another_language_behind_a_value_on_the_line_below_is_one_error() {
             let line = format!("{value} {word} B");
             wrong.extend(differs((Entry::File, text), &line, "a == b", |start| {
                 let at = start + value.len() + 1;
-                let message = format!("Laros has no `{word}`");
-                let fix = format!("Write `{instead}` instead.");
-                diag(Code::S149, at..at + word.len(), word, &message, &fix).safe(instead)
+                diag(
+                    S149 {
+                        word,
+                        fix: NoteId::WriteInstead.with([instead]),
+                    },
+                    at..at + word.len(),
+                    word,
+                )
+                .safe(instead)
             }));
         }
     }

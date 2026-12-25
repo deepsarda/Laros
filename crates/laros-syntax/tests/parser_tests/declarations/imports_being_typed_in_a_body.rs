@@ -3,7 +3,10 @@
 //! where it stands is its one error, whatever is wrong with the import itself. It ends with its
 //! line, and the lines after it are read as if it weren't there.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S118, S157},
+};
 
 use crate::reads_as::assert_reads_as;
 use crate::{Entry, at, diag};
@@ -31,11 +34,9 @@ fn in_a_function_it_is_one_error_and_the_lines_after_it_stay() {
             &around(""),
             &[import],
             &[diag(
-                Code::S157,
+                S157 { word: "import" },
                 at(&input, "import", 0),
                 "import",
-                "`import` can't stand in a body: only a file's top level holds it",
-                "Move it out of the body, to the file's top level.",
             )],
         );
     }
@@ -66,11 +67,12 @@ fn in_a_store_it_is_one_error_over_it_and_the_values_after_it_stay() {
             &around(""),
             &[import],
             &[diag(
-                Code::S118,
+                S118 {
+                    found: first_line,
+                    fix: NoteId::MoveToTheTopOfTheFile,
+                },
                 at(&input, import, 0),
                 import,
-                &format!("a store holds values and functions, so `{first_line}` can't stand in it"),
-                "Move it to the top of the file, above every declaration.",
             )],
         );
     }

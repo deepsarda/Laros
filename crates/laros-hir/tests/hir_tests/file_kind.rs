@@ -2,10 +2,13 @@
 //! exact letter case, and the errors of a name and a folder (Language specification → Modules →
 //! File kinds; Imports, "Letter case counts, on every machine").
 
-use laros_diagnostics::{Anchor, Change, Code, Edit};
+use laros_diagnostics::{
+    Anchor, Arg, Change, Code, Edit, Message, NoteId,
+    messages::{F014, F015, F016, F017, F018, F019, F020},
+};
 use laros_hir::{FileKind, classify_file_kind};
 
-use crate::{fp, render_diag_fix, render_diag_message};
+use crate::{fp, render_diag_fix, render_diag_message, said};
 
 /// One error of a file's name or folder as a test reads it: its code, message, fix, and the
 /// file it renames to when `laros fix` can rename it (always a safe edit).
@@ -32,9 +35,9 @@ fn classify(path: &str) -> (FileKind, Vec<Shown>) {
                 Edit { safe: false, .. } => panic!("{path}: a rename is a safe edit"),
             });
             (
-                d.code,
-                render_diag_message(d.code, &d.args),
-                render_diag_fix(d.code, &d.args),
+                d.code(),
+                render_diag_message(&d.message),
+                render_diag_fix(&d.message),
                 rename,
             )
         })
@@ -42,21 +45,19 @@ fn classify(path: &str) -> (FileKind, Vec<Shown>) {
     (result.kind, shown)
 }
 
-fn shown(code: Code, message: &str, fix: &str, rename: Option<&str>) -> Shown {
-    (
-        code,
-        String::from(message),
-        String::from(fix),
-        rename.map(String::from),
-    )
+fn shown(message: impl Into<Message>, rename: Option<&str>) -> Shown {
+    let (code, text, help) = said(message);
+    (code, text, help, rename.map(String::from))
 }
 
 /// `F020` for `path`, named like `real` in another letter case, so it isn't `isnt`.
-fn renamed(path: &str, real: &str, isnt: &str, to: &str) -> Shown {
+fn renamed(path: &str, real: &str, isnt: impl Into<Arg>, to: &str) -> Shown {
     shown(
-        Code::F020,
-        &format!("{path} is named like {real} in another letter case, so it isn't {isnt}"),
-        &format!("Rename it to {real}. laros fix renames it."),
+        F020 {
+            found: path,
+            right: real,
+            kind: isnt,
+        },
         Some(to),
     )
 }
@@ -115,7 +116,7 @@ fn a_routes_name_in_another_letter_case_names_the_url_it_isnt_the_file_of() {
             renamed(
                 "routes/about/Page.lr",
                 "page.lr",
-                "the page of /about",
+                NoteId::PageOf.with(["/about"]),
                 "routes/about/page.lr",
             ),
         ),
@@ -125,7 +126,7 @@ fn a_routes_name_in_another_letter_case_names_the_url_it_isnt_the_file_of() {
             renamed(
                 "routes/Page.lr",
                 "page.lr",
-                "the page of /",
+                NoteId::PageOf.with(["/"]),
                 "routes/page.lr",
             ),
         ),
@@ -135,7 +136,7 @@ fn a_routes_name_in_another_letter_case_names_the_url_it_isnt_the_file_of() {
             renamed(
                 "routes/(app)/todos/PAGE.lr",
                 "page.lr",
-                "the page of /todos",
+                NoteId::PageOf.with(["/todos"]),
                 "routes/(app)/todos/page.lr",
             ),
         ),
@@ -145,7 +146,7 @@ fn a_routes_name_in_another_letter_case_names_the_url_it_isnt_the_file_of() {
             renamed(
                 "routes/(marketing)/Layout.lr",
                 "layout.lr",
-                "the layout of /",
+                NoteId::LayoutOf.with(["/"]),
                 "routes/(marketing)/layout.lr",
             ),
         ),
@@ -155,7 +156,7 @@ fn a_routes_name_in_another_letter_case_names_the_url_it_isnt_the_file_of() {
             renamed(
                 "routes/blog/Not-Found.lr",
                 "not-found.lr",
-                "the not-found page of /blog",
+                NoteId::NotFoundOf.with(["/blog"]),
                 "routes/blog/not-found.lr",
             ),
         ),
@@ -165,7 +166,7 @@ fn a_routes_name_in_another_letter_case_names_the_url_it_isnt_the_file_of() {
             renamed(
                 "routes/admin/Forbidden.lr",
                 "forbidden.lr",
-                "the forbidden page of /admin",
+                NoteId::ForbiddenOf.with(["/admin"]),
                 "routes/admin/forbidden.lr",
             ),
         ),
@@ -175,7 +176,7 @@ fn a_routes_name_in_another_letter_case_names_the_url_it_isnt_the_file_of() {
             renamed(
                 "routes/api/(v1)/hooks/Route.Server.lr",
                 "route.server.lr",
-                "the server route of /api/hooks",
+                NoteId::RouteOf.with(["/api/hooks"]),
                 "routes/api/(v1)/hooks/route.server.lr",
             ),
         ),
@@ -196,7 +197,7 @@ fn a_project_files_name_in_another_letter_case_names_what_it_isnt() {
             vec![renamed(
                 "Tokens.lr",
                 "tokens.lr",
-                "the file of the design tokens",
+                NoteId::FileOf.with([NoteId::TokensFile]),
                 "tokens.lr"
             )]
         )
@@ -208,7 +209,7 @@ fn a_project_files_name_in_another_letter_case_names_what_it_isnt() {
             vec![renamed(
                 "App.Config.lr",
                 "app.config.lr",
-                "the file of the project's config",
+                NoteId::FileOf.with([NoteId::ConfigFile]),
                 "app.config.lr"
             )]
         )
@@ -226,7 +227,7 @@ fn an_ending_or_the_extension_in_another_letter_case_is_one_rename() {
             renamed(
                 "components/todo.Component.lr",
                 "todo.component.lr",
-                "a component file",
+                NoteId::ComponentFile,
                 "components/todo.component.lr",
             ),
         ),
@@ -236,14 +237,14 @@ fn an_ending_or_the_extension_in_another_letter_case_is_one_rename() {
             renamed(
                 "lib/todos.SERVER.lr",
                 "todos.server.lr",
-                "a server file",
+                NoteId::ServerFile,
                 "lib/todos.server.lr",
             ),
         ),
         (
             "lib/todo.LR",
             FileKind::Ordinary,
-            renamed("lib/todo.LR", "todo.lr", "a Laros file", "lib/todo.lr"),
+            renamed("lib/todo.LR", "todo.lr", NoteId::LarosFile, "lib/todo.lr"),
         ),
         (
             "components/card.Component.LR",
@@ -251,7 +252,7 @@ fn an_ending_or_the_extension_in_another_letter_case_is_one_rename() {
             renamed(
                 "components/card.Component.LR",
                 "card.component.lr",
-                "a component file",
+                NoteId::ComponentFile,
                 "components/card.component.lr",
             ),
         ),
@@ -261,7 +262,7 @@ fn an_ending_or_the_extension_in_another_letter_case_is_one_rename() {
             renamed(
                 "routes/Page.LR",
                 "page.lr",
-                "the page of /",
+                NoteId::PageOf.with(["/"]),
                 "routes/page.lr",
             ),
         ),
@@ -277,34 +278,40 @@ fn an_ending_or_the_extension_in_another_letter_case_is_one_rename() {
 #[test]
 fn a_routes_file_outside_routes_names_where_its_kind_lives() {
     let cases = [
-        ("lib/page.lr", FileKind::Page, "page.lr", "a page", "pages"),
+        (
+            "lib/page.lr",
+            FileKind::Page,
+            "page.lr",
+            Arg::from(NoteId::PageFile),
+            Arg::from(NoteId::PageFiles),
+        ),
         (
             "lib/layout.lr",
             FileKind::Layout,
             "layout.lr",
-            "a layout",
-            "layouts",
+            Arg::from(NoteId::LayoutFile),
+            Arg::from(NoteId::LayoutFiles),
         ),
         (
             "lib/not-found.lr",
             FileKind::NotFound,
             "not-found.lr",
-            "a not-found page",
-            "not-found pages",
+            Arg::from(NoteId::NotFoundFile),
+            Arg::from(NoteId::NotFoundFiles),
         ),
         (
             "forbidden.lr",
             FileKind::Forbidden,
             "forbidden.lr",
-            "a forbidden page",
-            "forbidden pages",
+            Arg::from(NoteId::ForbiddenFile),
+            Arg::from(NoteId::ForbiddenFiles),
         ),
         (
             "lib/routes/route.server.lr",
             FileKind::RouteServer,
             "route.server.lr",
-            "a server route",
-            "server routes",
+            Arg::from(NoteId::RouteFile),
+            Arg::from(NoteId::RouteFiles),
         ),
     ];
     for (path, kind, name, is, plural) in cases {
@@ -313,9 +320,12 @@ fn a_routes_file_outside_routes_names_where_its_kind_lives() {
             (
                 kind,
                 vec![shown(
-                    Code::F014,
-                    &format!("{name} is the file of {is}, and {plural} live under routes/"),
-                    &format!("Move {path} under routes/, or rename it."),
+                    F014 {
+                        file: name,
+                        kind: is,
+                        kinds: plural,
+                        name: path
+                    },
                     None,
                 )]
             ),
@@ -336,13 +346,16 @@ fn a_misplaced_routes_file_in_another_letter_case_is_both_errors() {
                 renamed(
                     "lib/Page.lr",
                     "page.lr",
-                    "the file of a page",
+                    NoteId::FileOf.with([NoteId::PageFile]),
                     "lib/page.lr"
                 ),
                 shown(
-                    Code::F014,
-                    "page.lr is the file of a page, and pages live under routes/",
-                    "Move lib/Page.lr under routes/, or rename it.",
+                    F014 {
+                        file: "page.lr",
+                        kind: NoteId::PageFile,
+                        kinds: NoteId::PageFiles,
+                        name: "lib/Page.lr"
+                    },
                     None,
                 ),
             ]
@@ -359,19 +372,19 @@ fn the_project_files_live_at_the_root() {
             "sub/tokens.lr",
             FileKind::Tokens,
             "tokens.lr",
-            "the design tokens",
+            Arg::from(NoteId::TokensFile),
         ),
         (
             "routes/tokens.lr",
             FileKind::Tokens,
             "tokens.lr",
-            "the design tokens",
+            Arg::from(NoteId::TokensFile),
         ),
         (
             "sub/app.config.lr",
             FileKind::Config,
             "app.config.lr",
-            "the project's config",
+            Arg::from(NoteId::ConfigFile),
         ),
     ];
     for (path, kind, name, is) in cases {
@@ -380,9 +393,11 @@ fn the_project_files_live_at_the_root() {
             (
                 kind,
                 vec![shown(
-                    Code::F015,
-                    &format!("{name} is the file of {is}, and it lives at the project root"),
-                    &format!("Move {path} to the project root, or rename it."),
+                    F015 {
+                        file: name,
+                        kind: is,
+                        name: path
+                    },
                     None,
                 )]
             ),
@@ -396,15 +411,16 @@ fn the_project_files_live_at_the_root() {
 /// db/." The same for a whole name, and for a file in a folder inside `db/`.
 #[test]
 fn db_holds_only_database_files_and_their_tests() {
-    const DB: &str = "db/ holds only database files and their tests, and";
     let cases = [
         (
             "db/todos.server.lr",
             FileKind::Server,
             shown(
-                Code::F018,
-                &format!("{DB} db/todos.server.lr ends like a server file"),
-                "Rename it to db/todos.lr, or move it out of db/.",
+                F018 {
+                    file: "db/todos.server.lr",
+                    kind: NoteId::ServerFile,
+                    right: "db/todos.lr",
+                },
                 None,
             ),
         ),
@@ -412,9 +428,11 @@ fn db_holds_only_database_files_and_their_tests() {
             "db/todos.component.lr",
             FileKind::Component,
             shown(
-                Code::F018,
-                &format!("{DB} db/todos.component.lr ends like a component file"),
-                "Rename it to db/todos.lr, or move it out of db/.",
+                F018 {
+                    file: "db/todos.component.lr",
+                    kind: NoteId::ComponentFile,
+                    right: "db/todos.lr",
+                },
                 None,
             ),
         ),
@@ -422,9 +440,10 @@ fn db_holds_only_database_files_and_their_tests() {
             "db/page.lr",
             FileKind::Page,
             shown(
-                Code::F017,
-                &format!("{DB} db/page.lr is the file of a page"),
-                "Rename it, or move it out of db/.",
+                F017 {
+                    file: "db/page.lr",
+                    kind: NoteId::PageFile,
+                },
                 None,
             ),
         ),
@@ -432,9 +451,9 @@ fn db_holds_only_database_files_and_their_tests() {
             "db/sub/todos.lr",
             FileKind::Database,
             shown(
-                Code::F016,
-                &format!("{DB} db/sub/todos.lr is in a folder inside it"),
-                "Move it directly into db/, or out of db/.",
+                F016 {
+                    file: "db/sub/todos.lr",
+                },
                 None,
             ),
         ),
@@ -457,17 +476,7 @@ fn a_laros_file_under_static_would_publish_its_code() {
     ] {
         assert_eq!(
             classify(path),
-            (
-                kind,
-                vec![shown(
-                    Code::F019,
-                    &format!(
-                        "static/ serves its files as they are, so {path} would publish its code"
-                    ),
-                    "Move it out of static/, or give it an ending like .txt if it's meant to be served as text.",
-                    None,
-                )]
-            ),
+            (kind, vec![shown(F019 { file: path }, None,)]),
             "{path}"
         );
     }
@@ -488,7 +497,7 @@ fn names_with_multi_byte_characters_are_classified_and_renamed_whole() {
             vec![renamed(
                 "lib/caf\u{00E9}\u{1F600}.LR",
                 "caf\u{00E9}\u{1F600}.lr",
-                "a Laros file",
+                NoteId::LarosFile,
                 "lib/caf\u{00E9}\u{1F600}.lr",
             )]
         )

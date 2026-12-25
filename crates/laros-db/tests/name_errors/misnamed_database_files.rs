@@ -3,7 +3,7 @@
 //! with another name has the one error: code that uses it has none, whichever name it writes,
 //! because renaming the file is what's left to do.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::F052};
 
 use crate::{Expected, assert_errors_and_misnamed, assert_no_errors, error, unknown};
 
@@ -16,18 +16,22 @@ const ITEMS: &str = concat!(
 );
 
 /// The error of the file `path`, whose name without `.lr` is `name`.
-fn misnamed(path: &str, name: &str, fix: &str) -> Expected {
-    error(
-        Code::F052,
-        &format!("server code reaches {path} as db.<name>, and `{name}` isn't a name"),
+fn misnamed(path: &str, name: &str, fix: impl Into<Arg>) -> Expected {
+    error(F052 {
+        file: path,
+        name,
         fix,
-    )
+    })
 }
 
 const ORDER_ITEMS: &str = "db/order-items.lr";
 
 fn order_items() -> Expected {
-    misnamed(ORDER_ITEMS, "order-items", "Rename it to db/orderItems.lr.")
+    misnamed(
+        ORDER_ITEMS,
+        "order-items",
+        NoteId::RenameItTo.with(["db/orderItems.lr"]),
+    )
 }
 
 /// Each use alone, in a server file: as the file is called, which reads as a difference, and as
@@ -127,15 +131,19 @@ fn a_misnamed_database_file_quiets_no_other_name() {
 /// structure → Names).
 #[test]
 fn a_database_file_is_misnamed_when_its_name_isnt_one_plain_name() {
-    let letters = "Rename it with the letters a to z and A to Z, digits and _, and no digit first.";
+    let letters = Arg::from(NoteId::RenameWithNameLetters);
     for (path, name, fix) in [
-        ("db/a.b.lr", "a.b", "Rename it to db/aB.lr."),
+        ("db/a.b.lr", "a.b", NoteId::RenameItTo.with(["db/aB.lr"])),
         (
             "db/order items.lr",
             "order items",
-            "Rename it to db/orderItems.lr.",
+            NoteId::RenameItTo.with(["db/orderItems.lr"]),
         ),
-        ("db/2024.lr", "2024", "Rename it to db/_2024.lr."),
+        (
+            "db/2024.lr",
+            "2024",
+            NoteId::RenameItTo.with(["db/_2024.lr"]),
+        ),
         ("db/größe.lr", "größe", letters),
     ] {
         println!("{path}");

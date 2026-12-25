@@ -55,24 +55,24 @@ macro_rules! declaration_notes {
             ADefaultValue => "a default value",
             /// `(number v)` after its name.
             ParametersOfItsOwn => "parameters of its own",
-            /// The fix for a field or a tag's parameter written as a function's signature: `{0}`
+            /// The fix for a field or a tag's parameter written as a function's signature: `«0»`
             /// is it with the type of that function.
-            GiveItAFunctionType => "Give it a function type, like `{0}`.",
-            /// The fix for what has no place there: `{0}` is the text.
-            RemoveIt => "Remove `{0}`.",
+            GiveItAFunctionType => "Give it a function type, like `«0»`.",
+            /// The fix for what has no place there: `«0»` is the text.
+            RemoveIt => "Remove `«0»`.",
 
-            // What a declaration extends, as in TypeScript: `{1}` is the types that it names, each in
+            // What a declaration extends, as in TypeScript: `«1»` is the types that it names, each in
             // backquotes.
 
-            /// Two names or more: `{0}` is each of them but the last, joined by `` `, ` ``.
-            QuotedAnd => "`{0}` and `{1}`",
-            /// For a record, `{0}`.
-            WithTheFieldsOf => "Write `{0}`, with the fields of {1} in it.",
-            /// For an interface, `{0}`.
-            WithTheFunctionsOf => "Write `{0}`, with the functions of {1} in it.",
-            /// For an interface that may be a record, or need one: `{0}` is that, and `{2}` the
+            /// Two names or more: `«0»` is each of them but the last, joined by `` `, ` ``.
+            QuotedAnd => "`«0»` and `«1»`",
+            /// For a record, `«0»`.
+            WithTheFieldsOf => "Write `«0»`, with the fields of «1» in it.",
+            /// For an interface, `«0»`.
+            WithTheFunctionsOf => "Write `«0»`, with the functions of «1» in it.",
+            /// For an interface that may be a record, or need one: `«0»` is that, and `«2»` the
             /// interface.
-            WithTheFieldsOrTheFunctionsOf => "Write `{0}` with the fields of {1}, or `{2}` with the functions of {1}.",
+            WithTheFieldsOrTheFunctionsOf => "Write `«0»` with the fields of «1», or `«2»` with the functions of «1».",
 
             /// Whose parameter it is: `(number a) => a * 2`.
             ALambda => "a lambda",
@@ -106,23 +106,23 @@ macro_rules! declaration_notes {
             // What to write where a union has `null` for a member (`S020`), which its own type
             // allows, where it's used, with a `?`.
 
-            /// `{0}` is the union's type with its `?`.
-            WriteUnionsNullable => "Leave it out, and write `{0}` where a value may be `null`.",
-            /// The same, where the member before it is a function: `{0}` is that one, whose result
-            /// may be `null`, and `{1}` the union's type with its `?`.
-            NullOfAFunctionOrUnion => "If the function returns it, write `{0}`. Otherwise leave it out, and write `{1}` where a value may be `null`.",
-            /// The same, where the other members are no members either: `{0}` is the union with a
+            /// `«0»` is the union's type with its `?`.
+            WriteUnionsNullable => "Leave it out, and write `«0»` where a value may be `null`.",
+            /// The same, where the member before it is a function: `«0»` is that one, whose result
+            /// may be `null`, and `«1»` the union's type with its `?`.
+            NullOfAFunctionOrUnion => "If the function returns it, write `«0»`. Otherwise leave it out, and write `«1»` where a value may be `null`.",
+            /// The same, where the other members are no members either: `«0»` is the union with a
             /// case for each.
-            WriteUnionAndItsNullable => "Write a union, like {0}, and `{1}` where a value may be `null`.",
-            /// For the `?` of a member, `type string?`: `{0}` is the union's type with its own.
-            WriteUnionNullableInstead => "Leave out the `?`, and write `{0}` where a value may be `null`.",
+            WriteUnionAndItsNullable => "Write a union, like «0», and `«1»` where a value may be `null`.",
+            /// For the `?` of a member, `type string?`: `«0»` is the union's type with its own.
+            WriteUnionNullableInstead => "Leave out the `?`, and write `«0»` where a value may be `null`.",
 
-            /// The fix for an attribute after `export`: `{0}` is the attribute, and `{1}` the word
+            /// The fix for an attribute after `export`: `«0»` is the attribute, and `«1»` the word
             /// it stands after.
-            WriteItBefore => "Write `{0}` before `{1}`.",
+            WriteItBefore => "Write `«0»` before `«1»`.",
 
-            /// The fix for a word that touches the string after it: `{0}` is the word.
-            SpaceBeforeString => "Put a space after `{0}`: a name that touches a string tags it.",
+            /// The fix for a word that touches the string after it: `«0»` is the word.
+            SpaceBeforeString => "Put a space after `«0»`: a name that touches a string tags it.",
 
             // The strings that hold plain text (S160), and one of each written out in full.
 
@@ -207,15 +207,15 @@ macro_rules! declaration_notes {
 
             // What to do with a name that starts with the other letter.
 
-            /// `{0}` is the name, and `{1}` the same with the right first letter.
-            RenameTo => "Rename `{0}` to `{1}`.",
+            /// `«0»` is the name, and `«1»` the same with the right first letter.
+            RenameTo => "Rename `«0»` to `«1»`.",
             /// For a variable of `env` with the server's name for it: how it's written in `env`, and the
-            /// environment variable `{1}` that this one reads.
-            WriteForVariable => "Write `{0}`: it reads the variable `{1}`.",
+            /// environment variable `«1»` that this one reads.
+            WriteForVariable => "Write `«0»`: it reads the variable `«1»`.",
             /// A name with no letter to change, like `_1`.
             StartWithUppercase => "Start it with an uppercase letter.",
-            /// A name that a lowercase first letter makes the keyword `{0}`.
-            LowercaseIsAKeyword => "Choose a name that starts with a lowercase letter and isn't a keyword, as `{0}` is.",
+            /// A name that a lowercase first letter makes the keyword `«0»`.
+            LowercaseIsAKeyword => "Choose a name that starts with a lowercase letter and isn't a keyword, as `«0»` is.",
 
             // An `export` of what's declared elsewhere.
 

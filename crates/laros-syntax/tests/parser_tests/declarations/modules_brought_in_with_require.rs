@@ -3,7 +3,7 @@
 //! A module of Node's has its `node:` in the advice, a package's own export comes in by its name,
 //! and a file of the project whole.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S156};
 
 use crate::around::{assert_none, differs};
 use crate::table_rows::strings_in;
@@ -59,11 +59,12 @@ const PLACES: [(Entry, &str); 5] = [
 
 fn no_word(start: usize, word: &str, import: &str) -> Diag {
     diag(
-        Code::S156,
+        S156 {
+            word,
+            fix: NoteId::WriteAtTheTop.with([import]),
+        },
         start..start + word.len(),
         word,
-        &format!("Laros has no `{word}`"),
-        &format!("Write `{import}` at the top of the file."),
     )
 }
 
@@ -215,11 +216,12 @@ fn a_required_module_that_is_used_at_once_is_one_error_at_require() {
             wrong.extend(differs(place, &text, "number a = 1", |start| {
                 let start = start + text.find("require").expect("the call");
                 diag(
-                    Code::S156,
+                    S156 {
+                        word: "require",
+                        fix: NoteId::UseInstead.with([NoteId::UseAnImport]),
+                    },
                     start..start + "require".len(),
                     "require",
-                    "Laros has no `require`",
-                    "Use an `import` at the top of the file.",
                 )
             }));
         }

@@ -3,7 +3,7 @@
 //! larger value is looked up like any other. The records only a setting takes, `Destination`, `Allow`
 //! and `Breaker`, are known in the config alone.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::{F034, F046};
 
 use crate::{assert_errors, assert_no_errors, error, no_type, unknown};
 
@@ -37,11 +37,10 @@ fn a_wrong_name_inside_a_settings_value_and_in_a_default_is_an_error() {
             unknown("wrong3", None),
             unknown("wrong4", None),
             unknown("wrong5", None),
-            error(
-                Code::F046,
-                "env has no stripeKye",
-                "Did you mean stripeKey?",
-            ),
+            error(F046::Near {
+                name: "stripeKye",
+                near: "stripeKey",
+            }),
         ],
     );
 }
@@ -49,15 +48,7 @@ fn a_wrong_name_inside_a_settings_value_and_in_a_default_is_an_error() {
 /// A misspelled record is an unknown type, and the config's records are offered for it.
 #[test]
 fn a_misspelled_settings_record_is_offered_the_right_one() {
-    let no_type = |name: &str, near: &str| {
-        error(
-            Code::F034,
-            &format!("no type named {name} is declared or imported"),
-            &format!(
-                "Check the spelling, or import it: import {{ {name} }} from \"…\". Did you mean {near}?"
-            ),
-        )
-    };
+    let no_type = |name: &str, near: &str| error(F034::Near { name, near });
     assert_errors(
         &[(
             "app.config.lr",

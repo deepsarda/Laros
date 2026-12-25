@@ -4,7 +4,7 @@
 //! A method of an `impl` has its `self` without one (Language specification → Types → Interfaces,
 //! rule 2), and a call gives none, so it's an error node of its own that is no parameter's place.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S188;
 
 use crate::SyntaxKind;
 use crate::parser::Parser;
@@ -40,7 +40,7 @@ pub(super) fn eat_self_param(p: &mut Parser<'_>) -> bool {
     err.complete(p, SyntaxKind::ERROR);
     if let Some(written) = p.span_since(from) {
         let quote = p.quote(written);
-        p.error_at(Code::S188, written, [quote]);
+        p.error_at(S188 { found: quote }, written);
     }
     true
 }

@@ -5,7 +5,7 @@
 //! matches no open element is reported at itself, so a `</br>` closes nothing. Rule 2: an
 //! uppercase tag is a component, so `<BR>` is no void element and needs its closing tag.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::{S083, S123};
 
 use crate::{Entry, assert_parse, at, diag};
 
@@ -55,13 +55,7 @@ fn a_closing_tag_of_a_void_element_closes_nothing() {
         "void_element_stray_close",
         Entry::Content,
         input,
-        &[diag(
-            Code::S123,
-            at(input, "</br>", 0),
-            "</br>",
-            "</br> closes nothing: no <br> is open here",
-            "Remove it.",
-        )],
+        &[diag(S123 { name: "br" }, at(input, "</br>", 0), "</br>")],
     );
 }
 
@@ -76,11 +70,13 @@ fn an_uppercase_br_is_a_component_and_needs_its_closing_tag() {
         Entry::Content,
         input,
         &[diag(
-            Code::S083,
+            S083 {
+                name: "BR",
+                outer: "p",
+                before: "<p>a<BR>b",
+            },
             at(input, "<BR", 0),
             "<BR",
-            "<BR> is never closed: </p> closes the <p> around it first",
-            "Close it before the </p>: <p>a<BR>b</BR></p>.",
         )],
     );
 }

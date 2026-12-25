@@ -4,7 +4,10 @@
 //! one: … a start tag, its element when no closing tag for it stands on a later line, and each
 //! bracket opened on that line" (Compiler → 10. The front end → The parser → Recovery, rule 3).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S002, S005, S007, S043, S046, S082, S128},
+};
 
 use super::left_open;
 use crate::recovery::assert_the_first_is_shown;
@@ -12,34 +15,20 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error of a string that no quote closes on its line.
 fn open_string(input: &str) -> Diag {
-    diag(
-        Code::S007,
-        at(input, "\"", 0),
-        "\"",
-        "this string isn't closed before the end of its line",
-        "Close it with `\"`, or use `\\n` or a `\"\"\"` string for text that spans lines.",
-    )
+    diag(S007 {}, at(input, "\"", 0), "\"")
 }
 
 /// The error of a string's hole that its line cuts off.
 fn open_hole(input: &str) -> Diag {
-    diag(
-        Code::S046,
-        at(input, "@{", 0),
-        "@{",
-        "this `@{` isn't closed on its line",
-        "Put the expression on one line, or compute it into a constant first.",
-    )
+    diag(S046 { sign: "@{" }, at(input, "@{", 0), "@{")
 }
 
 /// The error at the first `<Boundary` of `input`, which nothing closes.
 fn boundary_left_open(input: &str) -> Diag {
     diag(
-        Code::S082,
+        S082 { name: "Boundary" },
         at(input, "<Boundary", 0),
         "<Boundary",
-        "<Boundary> is never closed",
-        "Close it with `</Boundary>`.",
     )
 }
 
@@ -152,29 +141,31 @@ fn a_backtick_or_a_single_quote_in_a_catch_is_one_error() {
         (
             "a_backtick_after_a_catchs_parenthesis",
             "`",
-            "backticks",
+            Arg::from(NoteId::Backticks),
             or_lines,
         ),
         (
             "a_single_quote_after_a_catchs_parenthesis",
             "'",
-            "single ones",
+            Arg::from(NoteId::SingleQuotes),
             "",
         ),
         (
             "a_backtick_for_a_catchs_names_with_its_block_on_the_line",
             "`) { <p>b</p> }</Boundary>",
-            "backticks",
+            Arg::from(NoteId::Backticks),
             or_lines,
         ),
     ] {
         let input = in_a_catch(written);
         let error = diag(
-            Code::S043,
+            S043 {
+                found: written,
+                words: uses,
+                or: or_lines,
+            },
             at(&input, written, 0),
             written,
-            &format!("strings use double quotes, and {written} uses {uses}"),
-            &format!("Write it between double quotes, closed where the string ends{or_lines}."),
         );
         assert_parse(name, Entry::File, &input, &[error]);
     }
@@ -183,24 +174,9 @@ fn a_backtick_or_a_single_quote_in_a_catch_is_one_error() {
 /// A character that can't stand after a name is its own one error, and the fallback stays.
 #[test]
 fn a_stray_character_after_a_catchs_names_is_one_error_and_its_block_stays() {
-    let cannot_stand = |input: &str, written: &str| {
-        diag(
-            Code::S002,
-            at(input, written, 0),
-            written,
-            &format!("`{written}` can't stand in code"),
-            "Remove this character.",
-        )
-    };
-    let ends_a_comment = |input: &str, written: &str| {
-        diag(
-            Code::S005,
-            at(input, written, 0),
-            written,
-            "--> ends a comment, and no comment is open here",
-            "Remove it, or add the <!-- it was meant to close.",
-        )
-    };
+    let cannot_stand =
+        |input: &str, written: &str| diag(S002 { found: written }, at(input, written, 0), written);
+    let ends_a_comment = |input: &str, written: &str| diag(S005 {}, at(input, written, 0), written);
     for (name, names, written) in [
         ("a_dollar_sign_after_a_catchs_names", "(err, ctx$)", "$"),
         ("a_hash_after_a_catchs_first_name", "(err#, ctx)", "#"),
@@ -231,7 +207,10 @@ fn a_catch_cut_off_in_its_names_leaves_its_parenthesis_and_its_boundary_open() {
         ("a_catch_cut_off_after_its_first_name", "e"),
     ] {
         let input = in_a_catch(names);
-        let expected = [boundary_left_open(&input), left_open(&input, "(", 1, "`)`")];
+        let expected = [
+            boundary_left_open(&input),
+            left_open(&input, "(", 1, NoteId::Quoted.with([")"])),
+        ];
         assert_the_first_is_shown(name, Entry::File, &input, &expected);
     }
 }
@@ -270,12 +249,6 @@ fn a_quote_in_a_misplaced_catch_is_the_misplaced_catchs_one_error() {
         "a_quote_in_a_misplaced_catch",
         Entry::File,
         input,
-        &[diag(
-            Code::S128,
-            at(input, "@catch", 0),
-            "@catch",
-            "@catch stands only inside a <Boundary>, as its last child",
-            "Move it to the end of a <Boundary>, or remove it.",
-        )],
+        &[diag(S128 {}, at(input, "@catch", 0), "@catch")],
     );
 }

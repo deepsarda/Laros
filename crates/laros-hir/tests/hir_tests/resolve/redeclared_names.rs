@@ -10,10 +10,10 @@
 //! type's name (a value's name starts lowercase), so the file's components, records and other
 //! types are never what a local redeclares.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::F005};
 use laros_hir::{FileKind, LocalId, ResolveAnchor};
 
-use crate::resolve::{Full, full, local, resolve_first_item};
+use crate::resolve::{Full, full, full_at, local, resolve_first_item};
 use crate::{RelatedLocal, RelatedLocalKind};
 
 /// The locals of `body` named `name`, in arena order.
@@ -31,14 +31,12 @@ fn again_as_local(body: &laros_hir::Body, item: &str, name: &str, what: &str) ->
     let [first, second] = locals_named(body, name)[..] else {
         panic!("expected two locals named `{name}`");
     };
-    (
-        Code::F005,
+    full_at(
         ResolveAnchor::Local(second),
-        format!(
-            "`{name}` is already declared: it's {what} at [{item} block local {}]",
-            first.into_raw()
-        ),
-        String::from("Give this one another name."),
+        F005 {
+            name,
+            first: format!("{what} at [{item} block local {}]", first.into_raw()),
+        },
         Some(RelatedLocal {
             local: first,
             kind: RelatedLocalKind::FirstDeclared,
@@ -47,12 +45,10 @@ fn again_as_local(body: &laros_hir::Body, item: &str, name: &str, what: &str) ->
 }
 
 /// `F005` at the local `name`, whose first declaration is the file's `what`.
-fn again_as_file_name(body: &laros_hir::Body, name: &str, what: &str) -> Full {
-    (
-        Code::F005,
+fn again_as_file_name(body: &laros_hir::Body, name: &str, what: impl Into<Arg>) -> Full {
+    full_at(
         ResolveAnchor::Local(local(body, name)),
-        format!("`{name}` is already declared: it's {what}"),
-        String::from("Give this one another name."),
+        F005 { name, first: what },
         None,
     )
 }
@@ -93,12 +89,13 @@ fn a_local_named_like_a_nested_functions_parameter_names_the_function() {
     // message prints no place.
     assert_eq!(
         full(&res),
-        [(
-            Code::F005,
+        [full_at(
             ResolveAnchor::Local(second),
-            String::from("`a` is already declared: it's a parameter of `g`"),
-            String::from("Give this one another name."),
-            None,
+            F005 {
+                name: "a",
+                first: NoteId::ParameterOf.with(["g"])
+            },
+            None
         )]
     );
 }
@@ -196,9 +193,21 @@ fn a_local_named_like_a_files_constant_metric_or_cookie_names_its_kind() {
     assert_eq!(
         full(&res),
         [
-            again_as_file_name(&body, "limit", "a constant declared at [limit Name]"),
-            again_as_file_name(&body, "visits", "a metric declared at [visits Name]"),
-            again_as_file_name(&body, "currency", "a cookie declared at [currency Name]"),
+            again_as_file_name(
+                &body,
+                "limit",
+                NoteId::DeclaredAt.with([Arg::from(NoteId::AConstant), Arg::from("[limit Name]")])
+            ),
+            again_as_file_name(
+                &body,
+                "visits",
+                NoteId::DeclaredAt.with([Arg::from(NoteId::AMetric), Arg::from("[visits Name]")])
+            ),
+            again_as_file_name(
+                &body,
+                "currency",
+                NoteId::DeclaredAt.with([Arg::from(NoteId::ACookie), Arg::from("[currency Name]")])
+            ),
         ]
     );
 }
@@ -219,7 +228,7 @@ fn a_local_named_like_an_import_names_where_it_was_imported_from() {
         [again_as_file_name(
             &body,
             "listTodos",
-            "imported from \"./todos.server\" at [import ./todos.server Specifier(0)]"
+            NoteId::ImportedFrom.with(["./todos.server", "[import ./todos.server Specifier(0)]"])
         )]
     );
 }

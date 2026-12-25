@@ -2,21 +2,14 @@
 //! → Markup → Text, rule 1): one error at the `<`, whose fix shows the person's own text with the
 //! `<` written as `&lt;`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S015;
 use laros_syntax::{Mode, SyntaxKind};
 
 use crate::{LexDiag, ldiag, lex_all_in_mode, lex_diags, tok};
 
 /// The error at byte `at` of an input, whose fix ends with `example`.
 fn stray(at: usize, example: &str) -> LexDiag {
-    ldiag(
-        Code::S015,
-        at..at + 1,
-        "<",
-        "a < in text always starts a tag or a comment, and this one starts neither",
-        &format!("Write &lt; for the character{example}."),
-    )
-    .safe("&lt;")
+    ldiag(S015 { or: example }, at..at + 1, "<").safe("&lt;")
 }
 
 #[test]

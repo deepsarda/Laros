@@ -13,7 +13,6 @@ A choice with `? :`
 A comma after an arm of a `match`
 A comma forgotten in a list over lines
 A component as a function
-A component in an ordinary file
 A condition partly in parentheses
 A dash in a database file's name
 A declaration in a condition
@@ -32,12 +31,9 @@ A lambda with types behind the names
 A list as a pattern
 A lowercase component, or an uppercase function
 A misspelled closing tag
-A misspelled setting
 A name spelled wrong
 A page as a function
 A page file in the wrong folder
-A page file with a component in place of the page
-A page in a file with a name of its own
 A page or a component without its `()`
 A page that uses a function its server file keeps
 A parameter with a type and no name
@@ -49,7 +45,6 @@ A shorthand field
 A spread in a list
 A spread in a record
 A string left open
-A target that ships later
 A template string
 A type spelled wrong
 A typed function
@@ -66,7 +61,6 @@ An assignment as a handler
 An attribute with `{…}`
 An early `return null`
 An early `return`
-An import below a declaration
 An import without braces
 An operator with nothing after it
 Closing tags the wrong way round
@@ -83,7 +77,6 @@ The `?` behind the name
 The name before its type
 The same name twice
 The wrong kind of value
-Two pages in one file
 `"a" | "b"` as a type
 `"use client"`
 `"use server"`
@@ -94,7 +87,6 @@ Two pages in one file
 `<script>` in a component
 `===`
 `=` where `==` is meant
-`@if` in code
 `and`, `or`, `not`
 `any`
 `async function`
@@ -104,17 +96,13 @@ Two pages in one file
 `elif`
 `export default { … }`
 `export default` before a component
-`export` before a page
 `export` in a database file
-`export` in an ordinary file
-`expose` in an ordinary file
 `fetch` in a component
 `fn add(a: i32) -> i32`
 `for (const x of xs)`
 `for (let i = 0; …)`
 `for (…) { … }` in a tag, with no `@`
 `for x in xs {`
-`head` below the markup
 `if (…) { … }` in a tag, with no `@`
 `if let`
 `import Link from "next/link"`
@@ -130,7 +118,6 @@ Two pages in one file
 `string | null`
 `string[]`
 `style={{ … }}`
-`style` above the markup
 `switch`
 `try` and `catch`
 `type User = { … }`

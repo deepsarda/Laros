@@ -3,37 +3,44 @@
 //! title` stands for a prop whose type isn't known. A type that the same file declares, above or
 //! below, is read, so the advice has its fields' own types.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, Message, NoteId,
+    messages::{S108, S156, S175, S179},
+};
 
-use super::HAS_FIELDS;
+use super::a_parameter_for_each;
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
-/// The error over props taken apart. `from` is what its advice says of their types.
-fn apart(start: usize, written: &str, right: &str, from: &str) -> Diag {
+/// The error over props taken apart. `from` is the type that its advice says theirs are in.
+fn apart(start: usize, written: &str, right: &str, from: Option<&str>) -> Diag {
     diag(
-        Code::S108,
+        S108 {
+            found: written,
+            fix: a_parameter_for_each(&format!("component Card({right})"), from),
+        },
         start..start + written.len(),
         written,
-        &format!("`{written}` can't stand in for a parameter, which is a type and a name"),
-        &format!("Write a parameter for each prop, like `component Card({right})`{from}."),
     )
 }
 
 /// The error over the header of a component as in React. `right` is the component's, and `from` is
 /// what its advice says of the props' types.
-fn as_in_react(start: usize, header: &str, right: &str, from: &str) -> Diag {
+fn as_in_react(start: usize, header: &str, right: &str, from: impl Into<Arg>) -> Diag {
     diag(
-        Code::S179,
+        S179 {
+            name: "Card",
+            kind: NoteId::AComponent,
+            right,
+            moved: from,
+            rest: "",
+        },
         start..start + header.len(),
         header,
-        "`Card` is a component, written as in React",
-        &format!("Write `{right} {{ … }}`, with {from}its markup in the body and no `return`."),
     )
 }
 
-const FROM: &str = ", with its type from `Props`";
-const EACH_FROM: &str = "each prop's type from `Props`, ";
+const FROM: Option<&str> = Some("Props");
 
 /// Props whose type the file doesn't declare, and what each is in a component's list.
 #[rustfmt::skip]
@@ -85,7 +92,9 @@ fn a_component_as_in_react_whose_props_are_declared_nowhere_in_the_file_gives_th
                     (Entry::File, file),
                     &format!("{header}{body}"),
                     "component Card(string title) { <p>a</p> }",
-                    |start| as_in_react(start, &header, &right, EACH_FROM),
+                    |start| {
+                        as_in_react(start, &header, &right, NoteId::EachTypeFrom.with(["Props"]))
+                    },
                 ));
             }
         }
@@ -116,12 +125,13 @@ fn as_in_react_with(props: &str, ty: &str) -> [(String, &'static str); 5] {
     ]
 }
 
-/// A declaration of `Props`, and the error it has of its own, by its code, its text, what it says and what
-/// to do.
+/// A declaration of `Props`, and the error it has of its own: what it says, and its text.
 struct Declared {
     written: &'static str,
-    error: Option<(Code, &'static str, &'static str, &'static str)>,
+    error: Option<(Says, &'static str)>,
 }
+
+type Says = fn() -> Message;
 
 const RECORD: Declared = Declared {
     written: "record Props { string title; number? count; () => void onSave; List<string> tags }",
@@ -131,20 +141,25 @@ const RECORD: Declared = Declared {
 const INTERFACE: Declared = Declared {
     written: "interface Props { title: string; count?: number; onSave: () => void; tags: string[] }",
     error: Some((
-        Code::S175,
+        || {
+            S175 {
+                fix: NoteId::MakeItARecord,
+            }
+            .into()
+        },
         "interface Props { title: string; count?: number; onSave: () => void; tags: string[] }",
-        HAS_FIELDS,
-        "Make it a `record`, for example: `record User { string name }`.",
     )),
 };
 
 const TYPE: Declared = Declared {
     written: "type Props = {\n  title: string;\n  count?: number;\n  onSave: () => void;\n  tags: string[];\n}",
     error: Some((
-        Code::S156,
+        || {
+            let record = Arg::from("record Props { … }");
+            let fix = NoteId::WriteOneLike.with([NoteId::ARecord.into(), record]);
+            S156 { word: "type", fix }.into()
+        },
         "type",
-        "Laros has no `type`",
-        "Write a record, like record Props { … }.",
     )),
 };
 
@@ -155,9 +170,9 @@ impl Declared {
     fn assert_errors(&self, rest: &str, error: impl Fn(usize) -> Diag) {
         let own = |start: usize| {
             self.error
-                .map(|(code, text, message, fix)| {
+                .map(|(message, text)| {
                     let start = start + at(self.written, text, 0).start;
-                    diag(code, start..start + text.len(), text, message, fix)
+                    diag(message(), start..start + text.len(), text)
                 })
                 .into_iter()
         };
@@ -188,7 +203,7 @@ fn props_whose_type_the_file_declares_have_the_types_of_its_fields() {
     for declared in [RECORD, INTERFACE, TYPE] {
         for (props, right, all) in KNOWN {
             let written = format!("{props}: Props");
-            let from = if all { "" } else { FROM };
+            let from = if all { None } else { FROM };
             declared.assert_errors(
                 &format!("component Card({written}) {{ <p>a</p> }}"),
                 |start| apart(start + "component Card(".len(), &written, right, from),
@@ -202,10 +217,14 @@ fn a_component_as_in_react_whose_props_the_file_declares_has_the_types_of_its_fi
     for declared in [RECORD, INTERFACE, TYPE] {
         for (props, right, all) in KNOWN {
             let right = format!("component Card({right})");
-            let from = if all { "" } else { EACH_FROM };
+            let from = if all {
+                Arg::from("")
+            } else {
+                NoteId::EachTypeFrom.with(["Props"])
+            };
             for (header, body) in as_in_react_with(props, "Props") {
                 declared.assert_errors(&format!("{header}{body}"), |start| {
-                    as_in_react(start, &header, &right, from)
+                    as_in_react(start, &header, &right, from.clone())
                 });
             }
         }
@@ -221,20 +240,30 @@ fn a_prop_whose_declared_type_tells_none_is_not_given_one() {
     let right = "… title, number size";
     let alone = "component Card(§) { <p>a</p> }\nnumber n = 1\n";
     let below = "record Props<T> { T title; number size }\ncomponent Card(§) { <p>a</p> }\n";
-    for (file, written, from) in [(alone, any, ""), (below, generic, FROM)] {
+    for (file, written, from) in [(alone, any, None), (below, generic, FROM)] {
         wrong.extend(differs((Entry::File, file), written, "Point p", |start| {
             apart(start, written, right, from)
         }));
     }
     let alone = "§\nnumber n = 1\n";
     let below = "record Props<T> { T title; number size }\n§\n";
-    for (file, written, from) in [(alone, any, ""), (below, generic, EACH_FROM)] {
+    for (file, written, from) in [
+        (alone, any, Arg::from("")),
+        (below, generic, NoteId::EachTypeFrom.with(["Props"])),
+    ] {
         let header = format!("function Card({written})");
         wrong.extend(differs(
             (Entry::File, file),
             &format!("{header} {{ return <p>a</p> }}"),
             "component Card(string title) { <p>a</p> }",
-            |start| as_in_react(start, &header, &format!("component Card({right})"), from),
+            |start| {
+                as_in_react(
+                    start,
+                    &header,
+                    &format!("component Card({right})"),
+                    from.clone(),
+                )
+            },
         ));
     }
     assert_none(&wrong, 4);
@@ -245,22 +274,28 @@ fn a_prop_whose_declared_type_tells_none_is_not_given_one() {
 fn a_component_as_in_react_that_reads_its_props_by_their_fields_names_each_it_reads() {
     let file = "function Card(props: Props) { return <p>@{props.title}</p> }";
     let header = "function Card(props: Props)";
-    let error = |start: usize, title: &str, from: &str| {
+    let error = |start: usize, title: &str, from: Arg| {
         diag(
-            Code::S179,
+            S179 {
+                name: "Card",
+                kind: NoteId::AComponent,
+                right: format!("component Card({title})"),
+                moved: from,
+                rest: NoteId::AndThePropAlone.with(["title", "props"]),
+            },
             start..start + header.len(),
             header,
-            "`Card` is a component, written as in React",
-            &format!(
-                "Write `component Card({title}) {{ … }}`, with {from}its markup in the body and no `return`, and `title` for `props.title`."
-            ),
         )
     };
     let input = format!("{file}\n");
-    let expected = [error(0, "… title", EACH_FROM)];
+    let expected = [error(0, "… title", NoteId::EachTypeFrom.with(["Props"]))];
     assert_eq!(check(Entry::File, &input).diags, expected);
     let input = format!("record Props {{ string title }}\n{file}\n");
-    let expected = [error(at(&input, header, 0).start, "string title", "")];
+    let expected = [error(
+        at(&input, header, 0).start,
+        "string title",
+        Arg::from(""),
+    )];
     assert_eq!(check(Entry::File, &input).diags, expected);
 }
 
@@ -280,11 +315,13 @@ fn the_trees_of_props_typed_by_name() {
         input,
         &[
             diag(
-                Code::S156,
+                S156 {
+                    word: "type",
+                    fix: NoteId::WriteOneLike
+                        .with([Arg::from(NoteId::ARecord), Arg::from("record Props { … }")]),
+                },
                 0..4,
                 "type",
-                "Laros has no `type`",
-                "Write a record, like record Props { … }.",
             ),
             as_in_react(
                 at(input, header, 0).start,
@@ -293,11 +330,13 @@ fn the_trees_of_props_typed_by_name() {
                 "",
             ),
             diag(
-                Code::S108,
+                S108 {
+                    found: "{ label }: RowProps",
+                    fix: NoteId::WriteAParameterForEachWithTypesFrom
+                        .with(["component Row(… label)", "RowProps"]),
+                },
                 at(input, row, 0),
                 row,
-                "`{ label }: RowProps` can't stand in for a parameter, which is a type and a name",
-                "Write a parameter for each prop, like `component Row(… label)`, with its type from `RowProps`.",
             ),
         ],
     );

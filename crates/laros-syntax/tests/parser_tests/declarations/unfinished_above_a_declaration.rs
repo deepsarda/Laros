@@ -5,7 +5,10 @@
 //! like). Every header may break between any two of its words, so a word that a declaration starts with
 //! is never the name or the type the line above still lacks.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S072, S103, S156, S178},
+};
 
 use super::lists_after_export::{EXPORT_WHERE_DECLARED, REMOVE_IT};
 use super::missing_behind;
@@ -209,12 +212,15 @@ fn an_async_function_with_no_type_yet_is_the_error_of_async_and_the_record_below
         ("async function", RECORD),
         |_| {
             vec![diag(
-                Code::S156,
+                S156 {
+                    word: "async",
+                    fix: NoteId::WriteOneLike.with([
+                        Arg::from(NoteId::TheFunctionWithoutIt),
+                        Arg::from("function void load()"),
+                    ]),
+                },
                 0..5,
                 "async",
-                "Laros has no `async`",
-                "Write the function without it: one that waits needs no word for it, like \
-                 function void load().",
             )]
         },
         &["FUNCTION_DECL function"],
@@ -238,8 +244,14 @@ fn an_export_star_is_one_error_and_the_declaration_below_is_whole() {
                 entry,
                 ("export *", below),
                 |_| {
-                    let message = "Laros has no `export *`";
-                    vec![diag(Code::S156, 0..8, "export *", message, fix)]
+                    vec![diag(
+                        S156 {
+                            word: "export *",
+                            fix,
+                        },
+                        0..8,
+                        "export *",
+                    )]
                 },
                 &[],
                 &["export *"],
@@ -315,11 +327,13 @@ fn a_cookie_of_one_lowercase_word_is_one_error_that_asks_for_its_type() {
             ("cookie last", below),
             |input| {
                 vec![diag(
-                    Code::S103,
+                    S103 {
+                        name: "last",
+                        what: NoteId::Type,
+                        fix: NoteId::WriteItBeforeTheName.with(["string last"]),
+                    },
                     at(input, "last", 0),
                     "last",
-                    "`last` has no type",
-                    "Write it before the name, like `string last`.",
                 )]
             },
             &["COOKIE_DECL cookie", "  NAME_DEF last"],
@@ -335,11 +349,12 @@ fn a_newtype_with_its_type_and_no_parentheses_is_one_error_over_it() {
         ("newtype Id string", RECORD),
         |input| {
             let error = diag(
-                Code::S178,
+                S178 {
+                    what: NoteId::ABaseGoesInParentheses,
+                    fix: NoteId::WriteType.with(["newtype Id(string)"]),
+                },
                 at(input, "newtype Id string", 0),
                 "newtype Id string",
-                "a newtype's base type goes in parentheses",
-                "Write `newtype Id(string)`.",
             );
             vec![error.safe("newtype Id(string)")]
         },
@@ -360,11 +375,12 @@ fn markup_below_a_type_is_an_error_of_its_own_line() {
         ("session User\n<p>a</p>", RECORD),
         |input| {
             vec![diag(
-                Code::S072,
+                S072 {
+                    found: "<",
+                    fix: NoteId::MoveIntoWhatUsesIt,
+                },
                 at(input, "<", 0),
                 "<",
-                "a file's top level holds declarations and setup statements, so `<` can't stand here",
-                "Move it into the component or function that uses it.",
             )]
         },
         &["SESSION_DECL session", "  NAME_TYPE User"],

@@ -60,7 +60,7 @@ fn lex_code(input: &str) -> Lexed<'_> {
             let Anchor::Syntax { range, .. } = &e.anchor else {
                 panic!("a lexer error with no syntax anchor: {e:?}");
             };
-            (e.code, range.start().into()..range.end().into())
+            (e.code(), range.start().into()..range.end().into())
         }));
         if lexed.token.kind == SyntaxKind::EOF {
             return (tokens, errors);

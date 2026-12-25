@@ -86,15 +86,15 @@ struct Told {
     code: Code,
     message: String,
     fix: String,
-    /// The notes that its text is put together from.
-    notes: Vec<NoteId>,
+    /// The names of its message and of the notes in it.
+    sentences: Vec<String>,
 }
 
-fn notes_in(args: &[Arg], notes: &mut Vec<NoteId>) {
+fn notes_in(args: &[Arg], sentences: &mut Vec<String>) {
     for arg in args {
         if let Arg::Note(note, inside) = arg {
-            notes.push(*note);
-            notes_in(inside, notes);
+            sentences.push(format!("{note:?}"));
+            notes_in(inside, sentences);
         }
     }
 }
@@ -108,13 +108,13 @@ fn errors_of((path, text): Place, code: &str) -> Vec<Told> {
     let file = db.laros_file(&fp(path)).expect("a Laros file");
     let locate = laros_db::DbLocate::new(&db);
     let told = |d: &laros_diagnostics::Diagnostic| {
-        let mut notes = Vec::new();
-        notes_in(&d.args, &mut notes);
+        let mut sentences = vec![d.message.name()];
+        notes_in(d.message.args(), &mut sentences);
         Told {
-            code: d.code,
-            message: d.code.message_in(&d.args, &locate),
-            fix: d.code.fix_in(&d.args, &locate),
-            notes,
+            code: d.code(),
+            message: d.message.text(&locate),
+            fix: d.message.help(&locate),
+            sentences,
         }
     };
     let found = front_end_diagnostics(&db, file);
@@ -183,8 +183,8 @@ fn wrong_with(piece: &str, place: Place, code: &str) -> Option<String> {
     (!left.is_empty()).then(|| format!("`{piece}`, written as `{code}`, has {left:?}"))
 }
 
-/// What's wrong with `row`, and the notes its error is put together from.
-fn try_out(row: &Row) -> (Vec<String>, Vec<NoteId>) {
+/// What's wrong with `row`, and the sentences its error is put together from.
+fn try_out(row: &Row) -> (Vec<String>, Vec<String>) {
     let found = errors_of(row.place, row.mistake);
     let [told] = &found[..] else {
         let codes: Vec<Code> = found.iter().map(|e| e.code).collect();
@@ -209,13 +209,13 @@ fn try_out(row: &Row) -> (Vec<String>, Vec<NoteId>) {
             wrong.extend(wrong_with(piece, *place, code));
         }
     }
-    (wrong, told.notes.clone())
+    (wrong, told.sentences.clone())
 }
 
 /// Asserts that the code in the advice of each of `rows` is right once it's written, and that the errors
-/// of the rows are put together from all the `notes`. It lists every row and every note that isn't so.
+/// of the rows are put together from all the `sentences`. It lists every row and every sentence that isn't so.
 #[track_caller]
-fn assert_code_is_right(rows: &[&[Row]], notes: &[NoteId]) {
+fn assert_code_is_right(rows: &[&[Row]], sentences: &[String]) {
     let mut tried = BTreeSet::new();
     let mut wrong = Vec::new();
     for row in rows.iter().copied().flatten() {
@@ -223,8 +223,8 @@ fn assert_code_is_right(rows: &[&[Row]], notes: &[NoteId]) {
         wrong.extend(of_the_row.iter().map(|w| format!("{}: {w}", row.mistake)));
         tried.extend(of_its_error);
     }
-    let missing = notes.iter().filter(|note| !tried.contains(note));
-    wrong.extend(missing.map(|note| format!("no row has a message with {note:?}")));
+    let missing = sentences.iter().filter(|name| !tried.contains(*name));
+    wrong.extend(missing.map(|name| format!("no row has a message with {name}")));
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
@@ -237,30 +237,32 @@ const OF_THE_TABLES: (NoteId, NoteId) = (NoteId::UseListOrSet, NoteId::Quoted);
 #[test]
 fn every_note_for_a_name_of_another_language_writes_code_that_is_right() {
     let (first, end) = OF_THE_TABLES;
-    let of_the_tables =
-        |note: &NoteId| (first..end).contains(note) && !OF_THE_SETTINGS.contains(note);
-    let notes: Vec<NoteId> = NoteId::ALL.iter().copied().filter(of_the_tables).collect();
-    let rows = [classes::ROWS, values::ROWS];
-    assert_code_is_right(&rows, &notes);
+    let notes = NoteId::ALL
+        .iter()
+        .filter(|note| (first..end).contains(note))
+        .map(|note| format!("{note:?}"))
+        .filter(|note| !OF_THE_SETTINGS.contains(&note.as_str()));
+    let notes: Vec<String> = notes.collect();
+    assert_code_is_right(&[classes::ROWS, values::ROWS], &notes);
 }
 
-/// The notes of the errors about the files with one block, `app.config.lr` and `tokens.lr`.
-const OF_THE_SETTINGS: [NoteId; 10] = [
-    NoteId::WriteSettingsLike,
-    NoteId::PutSettingsInTheFirst,
-    NoteId::WriteTokensLike,
-    NoteId::PutTokensInTheFirst,
-    NoteId::InLarosItIs,
-    NoteId::ItsSettings,
-    NoteId::ItsOneSetting,
-    NoteId::LeaveItOutForNow,
-    NoteId::UseCustomForNow,
-    NoteId::WaitsForItsTarget,
+/// The sentences of the errors about the files with one block, `app.config.lr` and `tokens.lr`.
+const OF_THE_SETTINGS: [&str; 10] = [
+    "WriteSettingsLike",
+    "PutSettingsInTheFirst",
+    "WriteTokensLike",
+    "PutTokensInTheFirst",
+    "G001.other-tools-name",
+    "G001.none-like-it",
+    "G001.only-one",
+    "G004.setting",
+    "G004.target-on-node",
+    "G004.target-of-its-own",
 ];
 
 #[test]
 fn every_message_about_a_setting_writes_code_that_is_right() {
-    assert_code_is_right(&[settings::ROWS], &OF_THE_SETTINGS);
+    assert_code_is_right(&[settings::ROWS], &OF_THE_SETTINGS.map(String::from));
 }
 
 /// The notes that say it for a call as a declaration's value, where it's more than one declaration.
@@ -276,7 +278,7 @@ const OF_A_VALUE: [NoteId; 7] = [
 
 #[test]
 fn every_message_for_a_call_as_a_declarations_value_writes_code_that_is_right() {
-    assert_code_is_right(&[values::ROWS], &OF_A_VALUE);
+    assert_code_is_right(&[values::ROWS], &OF_A_VALUE.map(|note| format!("{note:?}")));
 }
 
 /// The places say when code in them is wrong, and so does a row: `everyFrame { … }` was once in a

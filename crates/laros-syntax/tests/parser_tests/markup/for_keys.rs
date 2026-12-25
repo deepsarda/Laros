@@ -4,18 +4,21 @@
 //! string, a number or a boolean, which has none. An item that may be `null`, a list or a map has
 //! no key to suggest, so the fix leaves it open: `key …`. The rest of the loop reads as usual.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S065, S126},
+};
 
 use crate::recovery::behind_the_token_before;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn no_key(input: &str, nth: usize, header: &str) -> Diag {
     diag(
-        Code::S126,
+        S126 {
+            example: format!("@for ({header}) {{ … }}"),
+        },
         at(input, "@for", nth),
         "@for",
-        "this @for shows a row per item, and it has no key",
-        &format!("Add one, like: @for ({header}) {{ … }}."),
     )
 }
 
@@ -97,11 +100,13 @@ fn a_for_with_neither_a_key_nor_a_block_is_only_the_missing_block() {
             Entry::Content,
             input,
             &[diag(
-                Code::S020,
+                S020 {
+                    expected: NoteId::Quoted.with(["{"]),
+                    found: NoteId::Quoted.with([found]),
+                    fix: NoteId::AddHere.with([NoteId::Quoted.with(["{"])]),
+                },
                 behind_the_token_before(input, found, nth),
                 "",
-                &format!("expected `{{`, found `{found}`"),
-                "Add `{` here.",
             )],
         );
     }
@@ -133,11 +138,13 @@ fn a_semicolon_with_no_key_after_it_is_one_error_there() {
         Entry::Content,
         input,
         &[diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::Quoted.with(["key"]),
+                found: NoteId::Quoted.with([")"]),
+                fix: NoteId::AddHere.with([NoteId::Quoted.with(["key"])]),
+            },
             behind_the_token_before(input, ")", 0),
             "",
-            "expected `key`, found `)`",
-            "Add `key` here.",
         )],
     );
 }
@@ -150,11 +157,12 @@ fn a_key_with_no_value_is_one_error_behind_the_word_key() {
         Entry::Content,
         input,
         &[diag(
-            Code::S065,
+            S065 {
+                sign: "key",
+                what: NoteId::MissingValue,
+            },
             behind_the_token_before(input, ")", 0),
             "",
-            "a value is missing after `key`",
-            "Write the value, or remove the `key`.",
         )],
     );
 }
@@ -168,11 +176,12 @@ fn a_for_whose_list_is_missing_is_only_that_error() {
         Entry::Content,
         input,
         &[diag(
-            Code::S065,
+            S065 {
+                sign: "of",
+                what: NoteId::MissingValue,
+            },
             behind_the_token_before(input, ")", 0),
             "",
-            "a value is missing after `of`",
-            "Write the value, or remove the `of`.",
         )],
     );
 }

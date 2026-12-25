@@ -4,7 +4,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::{FilePath, Name};
-use laros_diagnostics::{Anchor, Code, ImportPart};
+use laros_diagnostics::{
+    Anchor, Code, ImportPart,
+    messages::{F023, F024, F025, F026, F027, F031, F032},
+};
 use laros_hir::{
     DbModuleInfo, ExportEntry, ExportVisibility, FileBinding, FileExports, FileKind, ImportKind,
     ImportTarget, ItemKey, ItemKind, ItemName, ItemTree, ProjectModules, compute_file_exports,
@@ -12,7 +15,7 @@ use laros_hir::{
 };
 use laros_syntax::parse_file;
 
-use crate::{fp, import_at, render_diag_fix, render_diag_message, safe_replacement};
+use crate::{fp, import_at, render_diag_fix, render_diag_message, safe_replacement, said_at};
 
 #[test]
 fn session_and_record_with_same_name_do_not_emit_duplicate_f005() {
@@ -288,16 +291,16 @@ fn file_scope_enforces_visibility_rejects_local_extensions_and_disallows_default
         ])
     );
 
-    let comp_diags: Vec<(Code, Anchor, Option<&str>, String, String)> = comp_errors
+    let comp_diags: Vec<_> = comp_errors
         .iter()
         .map(|d| {
-            (
-                d.code,
+            let says = (
+                d.code(),
                 d.anchor.clone(),
-                safe_replacement(d),
-                render_diag_message(d.code, &d.args),
-                render_diag_fix(d.code, &d.args),
-            )
+                render_diag_message(&d.message),
+                render_diag_fix(&d.message),
+            );
+            (says, safe_replacement(d))
         })
         .collect();
     // Each import names what's wrong with it: the `.lr` extension (Imports, rule 3), a JSON
@@ -307,54 +310,61 @@ fn file_scope_enforces_visibility_rejects_local_extensions_and_disallows_default
         comp_diags,
         vec![
             (
-                Code::F027,
-                import_at(&comp_tree, &comp_path, 1, ImportPart::Path),
-                Some("\"~/db/todos\""),
-                String::from("~/db/todos.lr ends with .lr, which an import leaves off"),
-                String::from("Write \"~/db/todos\". laros fix writes it."),
-            ),
-            (
-                Code::F024,
-                import_at(&comp_tree, &comp_path, 2, ImportPart::Path),
-                None,
-                String::from("./data.json is a JSON file, which can't be imported"),
-                String::from(
-                    "Read data through a content collection, or decode text with json.parse<T>."
+                said_at(
+                    import_at(&comp_tree, &comp_path, 1, ImportPart::Path),
+                    F027 {
+                        path: "~/db/todos.lr",
+                        right: "~/db/todos"
+                    }
                 ),
+                Some("\"~/db/todos\"")
             ),
             (
-                Code::F026,
-                import_at(&comp_tree, &comp_path, 3, ImportPart::Path),
-                None,
-                String::from("./local.css is a CSS file of your own, which can't be imported"),
-                String::from("Use a style block or app.css."),
-            ),
-            (
-                Code::F025,
-                import_at(&comp_tree, &comp_path, 4, ImportPart::Path),
-                None,
-                String::from("./font.woff2 is a font, and fonts aren't imported"),
-                String::from("Write @font-face in app.css, with the files in static/."),
-            ),
-            (
-                Code::F023,
-                import_at(&comp_tree, &comp_path, 5, ImportPart::Path),
-                None,
-                String::from(
-                    "./local.css is imported with no names, and only a package's stylesheet can be"
+                said_at(
+                    import_at(&comp_tree, &comp_path, 2, ImportPart::Path),
+                    F024 {
+                        path: "./data.json"
+                    }
                 ),
-                String::from(
-                    "Import names from it, or bring in local styles with a style block or app.css."
-                ),
+                None
             ),
             (
-                Code::F032,
-                import_at(&comp_tree, &comp_path, 6, ImportPart::Specifier(0)),
-                None,
-                String::from(
-                    "db/todos.lr is a Laros file, which has no default export, so TodoDef can't be imported from it"
+                said_at(
+                    import_at(&comp_tree, &comp_path, 3, ImportPart::Path),
+                    F026 {
+                        path: "./local.css"
+                    }
                 ),
-                String::from("Import its declarations by name: import { … } from \"~/db/todos\"."),
+                None
+            ),
+            (
+                said_at(
+                    import_at(&comp_tree, &comp_path, 4, ImportPart::Path),
+                    F025 {
+                        path: "./font.woff2"
+                    }
+                ),
+                None
+            ),
+            (
+                said_at(
+                    import_at(&comp_tree, &comp_path, 5, ImportPart::Path),
+                    F023 {
+                        path: "./local.css"
+                    }
+                ),
+                None
+            ),
+            (
+                said_at(
+                    import_at(&comp_tree, &comp_path, 6, ImportPart::Specifier(0)),
+                    F032 {
+                        name: "TodoDef",
+                        file: "db/todos.lr",
+                        path: "~/db/todos"
+                    }
+                ),
+                None
             ),
         ]
     );
@@ -386,22 +396,21 @@ fn file_scope_enforces_visibility_rejects_local_extensions_and_disallows_default
         .iter()
         .map(|d| {
             (
-                d.code,
+                d.code(),
                 d.anchor.clone(),
-                render_diag_message(d.code, &d.args),
-                render_diag_fix(d.code, &d.args),
+                render_diag_message(&d.message),
+                render_diag_fix(&d.message),
             )
         })
         .collect();
     assert_eq!(
         ord_diags,
-        vec![(
-            Code::F031,
+        vec![said_at(
             import_at(&ord_tree, &ord_path, 0, ImportPart::Specifier(0)),
-            String::from(
-                "Shop is declared in routes/shop/page.lr, a route's file, which only test files can import from"
-            ),
-            String::from("Move Shop to a file that shares it."),
+            F031 {
+                name: "Shop",
+                file: "routes/shop/page.lr"
+            }
         )]
     );
 }

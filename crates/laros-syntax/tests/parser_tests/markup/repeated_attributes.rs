@@ -5,20 +5,14 @@
 //! one. After a `:` it does: `class:done` and `class:Done` are two classes.
 //! On a component they're two names, like any others."
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S129;
 
 use super::bad_value;
 use crate::recovery::assert_the_first_is_shown;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn repeated(input: &str, name: &str, nth: usize) -> Diag {
-    diag(
-        Code::S129,
-        at(input, name, nth),
-        name,
-        &format!("`{name}` is on this tag already"),
-        "Keep one of them.",
-    )
+    diag(S129 { name }, at(input, name, nth), name)
 }
 
 macro_rules! repeated_once {

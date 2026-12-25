@@ -7,7 +7,7 @@ mod kinds;
 mod places;
 mod with_another_mistake;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S156};
 
 use crate::{Diag, diag};
 
@@ -22,10 +22,12 @@ const WORDS: [&str; 4] = [
 /// The one error over `words`, which start at `start`, before a declaration written `like`.
 fn no_words(start: usize, words: &str, like: &str) -> Diag {
     diag(
-        Code::S156,
+        S156 {
+            word: words,
+            fix: NoteId::WriteOneLike
+                .with([Arg::from(NoteId::TheDeclarationWithoutIt), Arg::from(like)]),
+        },
         start..start + words.len(),
         words,
-        &format!("Laros has no `{words}`"),
-        &format!("Write the declaration without it, like {like}."),
     )
 }

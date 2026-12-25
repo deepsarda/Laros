@@ -20,11 +20,11 @@
 //! leaves nothing out there. The error covers both, and names the member that does its work.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, Diagnostic, NoteId};
+use laros_diagnostics::{Arg, Code, Diagnostic, NoteId, messages::S068};
 
 use crate::SyntaxKind;
 use crate::parser::expr::{self, SetForList};
-use crate::parser::{CompletedMarker, Nest, Parser, note};
+use crate::parser::{CompletedMarker, Nest, Parser};
 
 impl Parser<'_> {
     /// Whether lookahead token `n` is a placeholder. Never in a command's parse.
@@ -67,8 +67,10 @@ impl Parser<'_> {
 
     /// Reports the `...` at `range` as no code of Laros's.
     pub(super) fn report_placeholder(&mut self, range: TextRange) {
-        let instead = [note(NoteId::RealCodeOrTodo)];
-        let error = Diagnostic::new(Code::S068, self.anchor(range), instead);
+        let instead = S068 {
+            fix: NoteId::RealCodeOrTodo,
+        };
+        let error = Diagnostic::new(instead, self.anchor(range));
         self.errors.push_from_token(error, range.start().into());
     }
 
@@ -111,8 +113,13 @@ impl Parser<'_> {
                 }
             };
             if let (Some(whole), Some(value), Some(reported)) = (m.span(self), value, reported) {
-                let fix = Arg::Note(instead, [value].into());
-                self.widen_error(reported, whole, [fix]);
+                self.replace_error(
+                    reported,
+                    S068 {
+                        fix: instead.with([value]),
+                    },
+                    whole,
+                );
             }
         }
         m.complete(self, SyntaxKind::ERROR)

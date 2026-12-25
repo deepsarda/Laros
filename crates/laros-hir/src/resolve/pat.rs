@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::Name;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, NoteId, messages::F011};
 
 use crate::body::{Body, LocalId, Pat, PatId};
 
@@ -93,8 +93,11 @@ impl ResolveCtx<'_> {
             match &first {
                 None => first = Some((binds.clone(), lost)),
                 Some((first, first_lost)) if *first != binds && !first_lost && !lost => {
-                    let args = vec![names_list(&binds), names_list(first)];
-                    self.report(Code::F011, ResolveAnchor::Pat(alternative), args);
+                    let message = F011 {
+                        these: names_list(&binds),
+                        those: names_list(first),
+                    };
+                    self.report(message, ResolveAnchor::Pat(alternative));
                 }
                 Some(_) => {}
             }

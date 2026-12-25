@@ -3,24 +3,16 @@
 //! error spanning it (Markup → Inserting values), and its value may be any expression, an `if` or a
 //! `match` included.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S031, S036, S062, S067, S092},
+};
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-/// S031's one fix, for a `mut`, an assignment or a loop alike, word for word as the spec prints
-/// it (Language specification → Markup → Inserting values, the error for `count += 1`).
-const IN_A_HANDLER: &str = "Compute what you need above the markup, or change it in a handler, like on:click=@{() => count += 1}.";
-
+/// S031, whose one fix is for a `mut`, an assignment or a loop alike.
 fn not_a_constant(input: &str, decl: &str) -> Diag {
-    diag(
-        Code::S031,
-        at(input, decl, 0),
-        decl,
-        &format!(
-            "a @{{ }} block holds constants and then its value, so `{decl}` can't stand here. Code inside markup can't change variables"
-        ),
-        IN_A_HANDLER,
-    )
+    diag(S031 { found: decl }, at(input, decl, 0), decl)
 }
 
 macro_rules! rejected_declaration {
@@ -112,13 +104,7 @@ fn an_insertion_where_code_is_already_written_is_one_error() {
         "insertion_in_code_with_if",
         Entry::Body,
         input,
-        &[diag(
-            Code::S062,
-            at(input, "@{", 0),
-            "@{",
-            "this place is code already, so @{ } isn't needed here",
-            "Write the expression directly without `@{ }`.",
-        )],
+        &[diag(S062 {}, at(input, "@{", 0), "@{")],
     );
 }
 
@@ -130,11 +116,11 @@ fn style_in_an_insertion_is_one_error_naming_markup() {
         Entry::File,
         input,
         &[diag(
-            Code::S036,
+            S036 {
+                r#where: NoteId::Markup,
+            },
             at(input, "style", 0),
             "style",
-            "style can only stand at the end of a component's, a page's or a layout's body, and this one is inside markup",
-            "Move style { … } to the end of a component's, a page's or a layout's body.",
         )],
     );
 }
@@ -147,11 +133,12 @@ fn two_values_on_an_insertions_line_are_only_the_line_error() {
         Entry::Content,
         input,
         &[diag(
-            Code::S067,
+            S067 {
+                word: "y",
+                what: NoteId::AnotherStatement,
+            },
             at(input, "y", 0),
             "y",
-            "`y` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does",
-            "Put `y` on a line of its own, or write `;` before it.",
         )],
     );
 }
@@ -163,13 +150,7 @@ fn a_value_on_its_own_line_before_the_last_is_not_a_constant() {
         "insertion_value_before_the_last",
         Entry::Content,
         input,
-        &[diag(
-            Code::S092,
-            at(input, "x", 0),
-            "x",
-            "a @{ } block holds constants and then its value, so `x` can't stand here",
-            "Leave only constants in the block, then the value it inserts.",
-        )],
+        &[diag(S092 { found: "x" }, at(input, "x", 0), "x")],
     );
 }
 

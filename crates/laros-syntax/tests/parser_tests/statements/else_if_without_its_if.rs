@@ -2,7 +2,10 @@
 //! [ "else" ( IfStmt | Block ) ]` (Language specification → Statements), so behind an `else` stands an
 //! `if` or a block. Parentheses with a block behind them are a condition, and the block is its own.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S034, S094},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
@@ -12,11 +15,13 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 /// writes between the parentheses, and `more` what it says behind that.
 fn no_if(start: usize, condition: &str, more: &str) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with(["if"]),
+            found: NoteId::Quoted.with(["("]),
+            fix: format!("Write `else if ({condition}) {{ … }}`.{more}"),
+        },
         start..start + 1,
         "(",
-        "expected `if`, found `(`",
-        &format!("Write `else if ({condition}) {{ … }}`.{more}"),
     )
 }
 
@@ -209,14 +214,7 @@ fn an_at_before_such_an_else_is_a_second_mistake() {
     let input = "if (a) { g() } @else (b) { h() }\nz = 1\n";
     let sign = at(input, "@", 0);
     let found = [
-        diag(
-            Code::S034,
-            sign,
-            "@",
-            "@ only switches to code inside markup, and here you're in code already",
-            "Write `else` without the `@`.",
-        )
-        .safe(""),
+        diag(S034 { word: "else" }, sign, "@").safe(""),
         no_if(at(input, "(b", 0).start, "b", ""),
     ];
     let checked = check(Entry::Body, input);
@@ -237,11 +235,11 @@ fn a_value_with_such_an_else_and_no_other_lacks_its_else_too() {
         let found = [
             no_if(start, "b", ""),
             diag(
-                Code::S094,
+                S094 {
+                    fix: NoteId::LikeAnEmptyElse,
+                },
                 start..start + 1,
                 "(",
-                "this `if` is a value, so it needs an `else`",
-                "Add the `else`, like: else \"\".",
             ),
         ];
         let checked = check(Entry::Body, input);

@@ -2,7 +2,7 @@
 //! specification → Lexical structure → Operators and punctuation). A path is one mistake however many
 //! `::` it has, and it reads as it does with a `.` for each: in a value, a pattern and a type.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S149};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -14,11 +14,12 @@ fn no_colons(start: usize, written: &str) -> Diag {
     let last = start + written.rfind("::").expect("a joint");
     let laros = written.replace("::", ".");
     let error = diag(
-        Code::S149,
+        S149 {
+            word: "::",
+            fix: NoteId::WriteInstead.with([&laros]),
+        },
         first..first + 2,
         "::",
-        "Laros has no `::`",
-        &format!("Write `{laros}` instead."),
     );
     if first == last {
         return error.safe(".");
@@ -30,11 +31,12 @@ fn no_colons(start: usize, written: &str) -> Diag {
 /// The one error of `std::` at byte `start`, before the built-in type `ty`.
 fn no_namespace(start: usize, namespace: &str, ty: &str) -> Diag {
     diag(
-        Code::S149,
+        S149 {
+            word: namespace,
+            fix: NoteId::WriteInstead.with([ty]),
+        },
         start..start + namespace.len(),
         namespace,
-        &format!("Laros has no `{namespace}`"),
-        &format!("Write `{ty}` instead."),
     )
     .safe("")
 }

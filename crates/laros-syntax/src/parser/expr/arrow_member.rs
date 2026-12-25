@@ -10,7 +10,7 @@
 //! (`F008`), so the one here is of the arrow alone.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId, enough_to_show};
+use laros_diagnostics::{Arg, NoteId, enough_to_show, messages::S149};
 
 use crate::SyntaxKind;
 use crate::parser::ahead::{Ahead, code_at};
@@ -109,15 +109,15 @@ impl ArrowMembers {
             }
             _ => quote_code(p, chain),
         };
-        let args = [
-            p.quote(first),
-            Arg::Note(NoteId::WriteInstead, [laros].into()),
-        ];
+        let message = S149 {
+            word: p.quote(first),
+            fix: NoteId::WriteInstead.with([laros]),
+        };
         let changes = self
             .found
             .drain(..)
             .map(|(at, laros)| (at, laros.to_owned()));
-        p.error_with_changes(Code::S149, first, args, changes);
+        p.error_with_changes(message, first, changes);
     }
 }
 

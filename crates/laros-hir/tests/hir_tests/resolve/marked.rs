@@ -25,9 +25,9 @@ pub(super) fn errors(path: &str, src: &str) -> Vec<Shown> {
     assert_eq!(root.text(), src);
     let shown = shown_errors(&parsed);
     let syntax = shown.iter().map(|d| {
-        let message = d.code.message_in(&d.args, &parsed);
-        let fix = d.code.fix_in(&d.args, &parsed);
-        (d.code, syntax_range(d).into(), message, fix)
+        let message = d.message.text(&parsed);
+        let fix = d.message.help(&parsed);
+        (d.code(), syntax_range(d).into(), message, fix)
     });
 
     let (tree, map) = lower_item_tree(&file, &root);
@@ -46,13 +46,8 @@ pub(super) fn errors(path: &str, src: &str) -> Vec<Shown> {
             panic!("an error in the body, not at {:?}", d.anchor);
         };
         let range = source_map.node_range(&root, node).expect("a place");
-        let message = render_diag_message(d.code, &d.args);
-        (
-            d.code,
-            range.into(),
-            message,
-            render_diag_fix(d.code, &d.args),
-        )
+        let message = render_diag_message(&d.message);
+        (d.code(), range.into(), message, render_diag_fix(&d.message))
     });
     syntax.chain(found).collect()
 }

@@ -6,7 +6,7 @@
 //! list still read, where it's told ahead which they are.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, enough_to_show};
+use laros_diagnostics::{Arg, enough_to_show, messages::S159};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
@@ -317,7 +317,13 @@ pub(super) fn report_header(
     } else {
         let close = p.at(SyntaxKind::R_PAREN).then(|| p.current_range());
         let whole = start.up_to(close.unwrap_or(header));
-        p.error_at(Code::S159, whole, [Arg::Text(shown.into()), advice]);
+        p.error_at(
+            S159 {
+                word: shown,
+                fix: advice,
+            },
+            whole,
+        );
     }
 }
 

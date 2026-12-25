@@ -6,7 +6,10 @@
 //! line, and so may a comment in it: "a comment never closed" is "a comment to the end of the file,
 //! with one error at its `<!--`" (Compiler → 10. The front end → The lexers → Errors the lexer finds).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S003, S004, S020, S021, S041, S046, S065},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::around::assert_none;
@@ -133,44 +136,27 @@ fn errors_of_the_close(above: usize) -> Vec<Diag> {
 /// The error over `/* a */` at byte `start`.
 fn closed_comment(start: usize) -> Diag {
     diag(
-        Code::S003,
+        S003 {
+            sign: "/*",
+            fix: NoteId::PutInCommentMarks,
+        },
         start..start + 7,
         "/* a */",
-        "`/*` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
-        "Put the text between <!-- and -->. `laros fix` does this.",
     )
     .safe("<!-- a -->")
 }
 
 /// The error at the `nth` `@{` of `input`, which its line cuts off.
 fn hole_cut(input: &str, nth: usize) -> Diag {
-    diag(
-        Code::S046,
-        at(input, "@{", nth),
-        "@{",
-        "this `@{` isn't closed on its line",
-        "Put the expression on one line, or compute it into a constant first.",
-    )
+    diag(S046 { sign: "@{" }, at(input, "@{", nth), "@{")
 }
 
 /// The error over the comment that starts at `start` and runs to the end of `input`.
 fn comment_to_the_end(input: &str, start: usize) -> Diag {
     if input[start..].starts_with("<!--") {
-        return diag(
-            Code::S004,
-            start..start + 4,
-            "<!--",
-            "this <!-- is never closed, so the comment runs to the end of the file",
-            "Close it with -->. A <!-- inside a comment opens another one, which needs its own -->.",
-        );
+        return diag(S004 {}, start..start + 4, "<!--");
     }
-    diag(
-        Code::S041,
-        start..input.len(),
-        &input[start..],
-        "`/*` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
-        "Put the text between <!-- and -->, and close it with --> where the comment ends.",
-    )
+    diag(S041 { sign: "/*" }, start..input.len(), &input[start..])
 }
 
 #[test]
@@ -361,26 +347,30 @@ fn a_comment_open_in_the_first_of_two_strings_in_an_insertion_leaves_the_second_
             // The one behind the insertion's own.
             hole_cut(&input, 1),
             diag(
-                Code::S065,
+                S065 {
+                    sign: "@{",
+                    what: NoteId::MissingValue,
+                },
                 at(&input, "@{", 1).end..at(&input, "@{", 1).end,
                 "",
-                "a value is missing after `@{`",
-                "Write the value, or remove the `@{`.",
             ),
             hole_cut(&input, 2),
             diag(
-                Code::S021,
+                S021 {
+                    open: "{",
+                    close: NoteId::Quoted.with(["}"]),
+                },
                 at(&input, "{", 3),
                 "{",
-                "this `{` is never closed",
-                "Close it with `}`.",
             ),
             diag(
-                Code::S020,
+                S020 {
+                    expected: NoteId::Quoted.with([":"]),
+                    found: NoteId::Quoted.with([")"]),
+                    fix: NoteId::AddHere.with([NoteId::Quoted.with([":"])]),
+                },
                 behind_the_token_before(&input, ")", 0),
                 "",
-                "expected `:`, found `)`",
-                "Add `:` here.",
             ),
         ];
         assert_the_first_is_shown(name, Entry::Content, &input, &expected);

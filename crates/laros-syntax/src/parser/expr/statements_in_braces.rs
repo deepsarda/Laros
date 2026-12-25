@@ -11,7 +11,10 @@
 //! `count++` for its value, so braces with one of those are a function's there too.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, Diagnostic, NoteId, enough_to_show};
+use laros_diagnostics::{
+    Arg, Code, Diagnostic, NoteId, enough_to_show,
+    messages::{S020, S173},
+};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
@@ -107,9 +110,12 @@ fn report_without_its_loop(p: &mut Parser<'_>, lost: TextRange, from: Checkpoint
     let word = p.quote(lost);
     let advice = Arg::Note(NoteId::ReturnOrMoveIntoTheLoop, [word.clone()].into());
     p.error_at(
-        Code::S020,
+        S020 {
+            expected: NoteId::AMapEntry,
+            found: quoted(word),
+            fix: advice,
+        },
         lost,
-        [note(NoteId::AMapEntry), quoted(word), advice],
     );
 }
 
@@ -146,7 +152,7 @@ fn amend_own_error(
                     let Arg::Note(
                         note @ (NoteId::WriteInstead | NoteId::WriteInsteadOrInAText),
                         args,
-                    ) = error.args.last()?
+                    ) = error.message.word("fix")?
                     else {
                         return None;
                     };
@@ -169,8 +175,11 @@ fn amend_own_error(
 
 /// Whether `error` is that of a `++` which is a statement, so that it has a form in a block.
 fn is_step_alone(error: &Diagnostic) -> bool {
-    let is_statement = matches!(error.args.last(), Some(Arg::Note(NoteId::WriteTheCode, _)));
-    error.code == Code::S055 && is_statement
+    let is_statement = matches!(
+        error.message.word("fix"),
+        Some(Arg::Note(NoteId::WriteTheCode, _))
+    );
+    error.code() == Code::S055 && is_statement
 }
 
 /// Whether what was read since `from` has mistakes of `code` and no other.
@@ -231,11 +240,11 @@ fn report(p: &mut Parser<'_>, sign: Sign, runs: Runs, braces: TextRange, from: C
         Some(lambda(code.as_deref()))
     };
     let no_value = || {
-        let write = code.as_deref().map_or_else(
+        let fix = code.as_deref().map_or_else(
             || note(NoteId::WriteWithoutTheBraces),
-            |code| Arg::Note(NoteId::WriteTheCode, [Arg::Text(code.into())].into()),
+            |code| NoteId::WriteTheCode.with([code]),
         );
-        [note(NoteId::AssignmentHasNoValue), write]
+        S173::InsideAValue { fix }
     };
     match sign {
         Sign::Assignment { op, name } => {
@@ -244,18 +253,18 @@ fn report(p: &mut Parser<'_>, sign: Sign, runs: Runs, braces: TextRange, from: C
                 let is_one = !is_over_lines(p, inside(p, braces));
                 runs == Runs::AsArgument && has_own_mistake && is_one
             });
-            let mut args = no_value();
+            let mut message = no_value();
             if let Some(name) = field.filter(|&name| !has_another_after(p, name)) {
-                let name = [p.quote(name)].into();
-                args[1] = Arg::Note(NoteId::AssignInALambdaOrWriteAField, name);
+                let fix = NoteId::AssignInALambdaOrWriteAField.with([p.quote(name)]);
+                message = S173::InsideAValue { fix };
             }
-            p.error_at(Code::S173, op, args);
+            p.error_at(message, op);
         }
         Sign::ColonEq { op, .. } => {
             // The statement's own error is right only where that may stand. This one takes its place,
             // with no edit.
             if let Some(own) = p.error_since(from, Code::S149, op) {
-                p.replace_error(own, Code::S173, op, no_value());
+                p.replace_error(own, no_value(), op);
             }
         }
         // Its error is the operator's own.
@@ -277,7 +286,15 @@ fn report(p: &mut Parser<'_>, sign: Sign, runs: Runs, braces: TextRange, from: C
                 .as_deref()
                 .map_or_else(|| note(NoteId::WriteWithoutTheBraces), write_instead);
             let quoted = quoted(p.quote(found));
-            p.error_said_at(Code::S020, found, place, [expected, quoted, write]);
+            p.error_said_at(
+                S020 {
+                    expected,
+                    found: quoted,
+                    fix: write,
+                },
+                found,
+                place,
+            );
         }
     }
 }

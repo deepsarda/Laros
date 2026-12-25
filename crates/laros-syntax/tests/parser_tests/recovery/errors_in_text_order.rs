@@ -2,7 +2,10 @@
 //! character the lexer refuses when its token is read, and an opening never closed only once what it
 //! holds has been, by the second parse.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S006, S020, S021},
+};
 
 use super::{assert_the_first_is_shown, behind_the_token_before};
 use crate::{Entry, assert_parse, at, diag};
@@ -27,41 +30,50 @@ fn a_block_never_closed_comes_before_the_errors_inside_it_and_after_those_above_
         input,
         &[
             diag(
-                Code::S006,
+                S006 {
+                    found: "'x'",
+                    words: NoteId::SingleQuotes,
+                    right: "\"x\"",
+                },
                 at(input, "'x'", 0),
                 "'x'",
-                "strings use double quotes, and 'x' uses single ones",
-                "Write \"x\". laros fix writes it.",
             )
             .safe("\"x\""),
             diag(
-                Code::S021,
+                S021 {
+                    open: "{",
+                    close: NoteId::CloseBlock,
+                },
                 at(input, "{", 1),
                 "{",
-                "this `{` is never closed",
-                "Close it with `}` where its block ends.",
             ),
             diag(
-                Code::S020,
+                S020 {
+                    expected: NoteId::EitherQuoted.with([",", ")"]),
+                    found: NoteId::Quoted.with(["b"]),
+                    fix: NoteId::AddHere.with([NoteId::EitherQuoted.with([",", ")"])]),
+                },
                 behind_the_token_before(input, "b", 0),
                 "",
-                "expected `,` or `)`, found `b`",
-                "Add `,` or `)` here.",
             ),
             diag(
-                Code::S006,
+                S006 {
+                    found: "`y`",
+                    words: NoteId::Backticks,
+                    right: "\"y\"",
+                },
                 at(input, "`y`", 0),
                 "`y`",
-                "strings use double quotes, and `y` uses backticks",
-                "Write \"y\". laros fix writes it.",
             )
             .safe("\"y\""),
             diag(
-                Code::S020,
+                S020 {
+                    expected: NoteId::EitherQuoted.with([",", ")"]),
+                    found: NoteId::Quoted.with(["2"]),
+                    fix: NoteId::AddHere.with([NoteId::EitherQuoted.with([",", ")"])]),
+                },
                 behind_the_token_before(input, "2", 0),
                 "",
-                "expected `,` or `)`, found `2`",
-                "Add `,` or `)` here.",
             ),
         ],
     );
@@ -78,18 +90,21 @@ fn a_name_missing_before_a_brace_is_shown_before_that_the_brace_is_never_closed(
         input,
         &[
             diag(
-                Code::S020,
+                S020 {
+                    expected: NoteId::AName,
+                    found: NoteId::Quoted.with(["{"]),
+                    fix: NoteId::AddHere.with([NoteId::AName]),
+                },
                 behind_the_token_before(input, "{", 0),
                 "",
-                "expected a name, found `{`",
-                "Add a name here.",
             ),
             diag(
-                Code::S021,
+                S021 {
+                    open: "{",
+                    close: NoteId::Quoted.with(["}"]),
+                },
                 at(input, "{", 0),
                 "{",
-                "this `{` is never closed",
-                "Close it with `}`.",
             ),
         ],
     );

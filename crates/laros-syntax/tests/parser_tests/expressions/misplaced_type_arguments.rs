@@ -2,7 +2,7 @@
 //! Expressions → Grammar: `Primary` and `Selector` take `[ TypeArgs Call ]`, and no other
 //! postfix does). After any other value they're one error, and the call goes on after them.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::{S077, S140};
 use laros_syntax::SyntaxKind;
 
 use super::missing;
@@ -11,11 +11,9 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 /// The error at the `nth` `<number>` of `input`.
 fn misplaced(input: &str, nth: usize) -> Diag {
     diag(
-        Code::S140,
+        S140 { types: "<number>" },
         at(input, "<number>", nth),
         "<number>",
-        "`<number>` can't stand here: type arguments go right after a function's name",
-        "Call the function by its name, like `name<number>(…)`, or remove `<number>`.",
     )
 }
 
@@ -140,15 +138,7 @@ fn a_calls_type_arguments_on_a_line_of_their_own_are_one_error_and_the_lines_aro
 #[test]
 fn a_types_word_alone_in_angle_brackets_is_one_error_and_the_line_below_stays() {
     let input = "x = a\n<string>\nb(c)\nx = d\n<number> e\ny = 2\n";
-    let cant_start = |nth| {
-        diag(
-            Code::S077,
-            at(input, "<", nth),
-            "<",
-            "`<` can't start a statement",
-            "Remove it, or complete the statement it belongs to.",
-        )
-    };
+    let cant_start = |nth| diag(S077 { found: "<" }, at(input, "<", nth), "<");
     let name = "a_types_word_in_angle_brackets_as_a_statement";
     let checked = assert_parse(name, Entry::Body, input, &[cant_start(0), cant_start(1)]);
     assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 3);

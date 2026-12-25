@@ -9,7 +9,7 @@ mod in_strings;
 mod messages;
 mod on_a_page;
 
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Code, messages::S193};
 use laros_syntax::SyntaxNode;
 
 use crate::around::assert_none;
@@ -29,18 +29,10 @@ impl Sentence {
     /// The error of the sign at byte `start`, and what `laros fix` writes for it. That isn't safe, since
     /// the sign may be meant as text too. Behind a `\` it writes nothing: "`\@{name}` is a text here too".
     pub(crate) fn at(self, start: usize) -> Diag {
-        let help = match self {
-            Self::DollarSign => [NoteId::InsertWithAnAtSign, NoteId::DollarAndBraceAsText],
-            Self::DollarSignBehindABackslash => {
-                [NoteId::DollarAndBraceAsText, NoteId::InsertBehindABackslash]
-            }
-        };
-        let args = help.map(|line| Arg::Note(line, [].into()));
-        let (message, fix) = (Code::S193.message(&args), Code::S193.fix(&args));
-        let error = diag(Code::S193, start..start + "${".len(), "${", &message, &fix);
+        let at = start..start + "${".len();
         match self {
-            Self::DollarSign => error.not_safe("@{"),
-            Self::DollarSignBehindABackslash => error,
+            Self::DollarSign => diag(S193::DollarSign {}, at, "${").not_safe("@{"),
+            Self::DollarSignBehindABackslash => diag(S193::BehindABackslash {}, at, "${"),
         }
     }
 }

@@ -42,15 +42,16 @@ use laros_db::{
     DbLocate, FilePathId, FolderPathId, ItemId, LarosDb, LarosFile, file_items, file_scope,
     file_scope_errors,
 };
-use laros_diagnostics::{Anchor, Arg, Change, Code, Diagnostic, Edit, Locate, Place, words};
+use laros_diagnostics::{
+    Anchor, Change, Code, Diagnostic, Edit, Locate, Message, NoSource, Place, words,
+};
 
-/// The message and the fix for `word`, as the row for it at `place` in the table of words has them. The
-/// sentences of all rows are written out in the table's own snapshot, so a test names the word alone.
+/// What the row for `word` at `place` in the table of words says. The sentences of all rows are written
+/// out in the table's own snapshot, so a test names the word alone.
 #[track_caller]
-fn row_says(word: &str, place: words::Place) -> [String; 2] {
+fn row_says(word: &str, place: words::Place) -> Message {
     let row = words::row(word, place).unwrap_or_else(|| panic!("no row for `{word}`"));
-    let args = [Arg::Word(row, word.into())];
-    [place.code().message(&args), place.code().fix(&args)]
+    Message::of_word(row, word)
 }
 
 pub fn fp(s: &str) -> FilePath {
@@ -266,6 +267,22 @@ pub struct Shown {
     pub edit: Option<(Vec<String>, bool)>,
 }
 
+impl Shown {
+    /// An expected error that says `message`, for a test that gives the rest. A test has the message's own
+    /// words, and what the words stand in is written out once, in `all_messages` of `laros-diagnostics`.
+    pub fn saying(message: impl Into<Message>) -> Self {
+        let message = message.into();
+        Self {
+            code: message.code(),
+            at: (String::new(), None),
+            text: None,
+            message: message.text(&NoSource),
+            fix: message.help(&NoSource),
+            edit: None,
+        }
+    }
+}
+
 /// The bytes `anchor` names in the database's text, as a range of byte offsets.
 pub fn bytes(db: &LarosDb, anchor: &Anchor) -> Option<Range<u32>> {
     DbLocate::new(db)
@@ -279,7 +296,7 @@ pub fn shown(db: &LarosDb, diagnostics: &[Diagnostic]) -> Vec<Shown> {
     diagnostics
         .iter()
         .map(|d| {
-            assert_eq!(d.chain.as_ref(), &[], "{:?} has a chain", d.code);
+            assert_eq!(d.chain.as_ref(), &[], "{:?} has a chain", d.code());
             let file = d
                 .anchor
                 .file()
@@ -290,7 +307,7 @@ pub fn shown(db: &LarosDb, diagnostics: &[Diagnostic]) -> Vec<Shown> {
                 assert!(
                     range.is_some(),
                     "{:?}'s anchor {:?} places nowhere",
-                    d.code,
+                    d.code(),
                     d.anchor
                 );
             }
@@ -319,11 +336,11 @@ pub fn shown(db: &LarosDb, diagnostics: &[Diagnostic]) -> Vec<Shown> {
                 source.text(db)[bytes.start as usize..bytes.end as usize].to_owned()
             });
             Shown {
-                code: d.code,
+                code: d.code(),
                 at: (file, range),
                 text,
-                message: d.code.message_in(&d.args, &locate),
-                fix: d.code.fix_in(&d.args, &locate),
+                message: d.message.text(&locate),
+                fix: d.message.help(&locate),
                 edit,
             }
         })

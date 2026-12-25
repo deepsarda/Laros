@@ -4,29 +4,27 @@
 //! own: the lost name's error is the one" (Compiler → 10. The front end → Scopes inside a body,
 //! item 4). A name it couldn't mean, out of its scope or of another kind, is reported as ever.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{F044, S020, S067, S073, S095, S107, S171, S181},
+};
 
 use crate::{Expected, assert_errors, error, expected_found, no_type, not_laros, unknown};
 
 /// The error at a token where a declaration's name goes.
 fn no_name(found: &str) -> Expected {
-    expected_found("a name", found)
+    expected_found(Arg::from(NoteId::AName), found)
 }
 
 fn keyword(word: &str) -> Expected {
-    error(
-        Code::S095,
-        &format!("`{word}` is a keyword of the language, so it can't be a name"),
-        "Choose another name.",
-    )
+    error(S095 { name: word })
 }
 
 fn digit(written: &str) -> Expected {
-    error(
-        Code::S107,
-        &format!("`{written}` isn't a name: a name can't start with a digit"),
-        "Write a name that starts with a letter.",
-    )
+    error(S107 {
+        found: written,
+        why: NoteId::StartsWithADigit,
+    })
 }
 
 #[track_caller]
@@ -159,11 +157,14 @@ fn a_type_parameter_without_its_name_silences_unknown_types_in_its_declaration()
         ("<«5»>", digit("5")),
         (
             "<A, «,»>",
-            error(
-                Code::S020,
-                "expected a type parameter, found `,`",
-                "Remove `,`, or write a type parameter in its place.",
-            ),
+            error(S020 {
+                expected: NoteId::ATypeParameter,
+                found: NoteId::Quoted.with([","]),
+                fix: NoteId::RemoveOrWriteInItsPlace.with([
+                    NoteId::Quoted.with([","]),
+                    Arg::from(NoteId::ATypeParameter),
+                ]),
+            }),
         ),
         ("<«»>", no_name(">")),
     ] {
@@ -226,16 +227,15 @@ fn a_function_without_its_name_silences_unknown_values_in_its_scope() {
 /// An import brings in names of every kind and spelling.
 #[test]
 fn an_import_without_its_names_silences_every_unknown_name_of_the_file() {
-    let imported_name = "an imported name";
     for (import, expected) in [
         ("import { «if» } from \"./b\"", keyword("if")),
         (
             "import { «5» } from \"./b\"",
-            expected_found(imported_name, "5"),
+            expected_found(Arg::from(NoteId::AnImportedName), "5"),
         ),
         (
             "import«» from \"./b\"",
-            expected_found(imported_name, "from"),
+            expected_found(Arg::from(NoteId::AnImportedName), "from"),
         ),
         ("import { A as«» } from \"./b\"", no_name("}")),
         ("import * as «5» from \"./b\"", digit("5")),
@@ -253,7 +253,10 @@ fn an_import_that_keeps_its_names_silences_nothing() {
     assert_errors_in(
         "lib/a.lr",
         "import { A }«» \"./b\"\nfunction void f(A a) { «nope» }\n",
-        &[expected_found("`from`", "\""), unknown("nope", None)],
+        &[
+            expected_found(NoteId::Quoted.with(["from"]), "\""),
+            unknown("nope", None),
+        ],
     );
     // JavaScript's import of a default and of names: the ones it writes are what's lost.
     assert_errors_in(
@@ -263,11 +266,10 @@ fn an_import_that_keeps_its_names_silences_nothing() {
             "function void f() { React.x; useState(); «other»() }\n",
         ),
         &[
-            error(
-                Code::S181,
-                "an import has one form, and this has two at once",
-                "Write two imports: `import React from \"react\"` and `import { useState } from \"react\"`.",
-            )
+            error(S181 {
+                first: "import React from \"react\"",
+                second: "import { useState } from \"react\"",
+            })
             .rewritten_with(
                 " from \"react\"",
                 "React from \"react\"\nimport { useState } from \"react\"",
@@ -287,7 +289,7 @@ fn a_setup_statement_on_a_name_an_import_lost_has_no_error() {
             "Chart.register(1)\n",
             "chart.register(1)\n",
         ),
-        &[expected_found("an imported name", "5")],
+        &[expected_found(Arg::from(NoteId::AnImportedName), "5")],
     );
 }
 
@@ -336,7 +338,10 @@ fn a_loop_without_its_variable_silences_unknown_values_in_its_body() {
             "  <p>@{«q»}</p>\n",
             "}\n",
         ),
-        &[expected_found("a type", "5"), unknown("q", None)],
+        &[
+            expected_found(Arg::from(NoteId::AType), "5"),
+            unknown("q", None),
+        ],
     );
 }
 
@@ -347,13 +352,10 @@ fn a_loop_without_its_variable_silences_unknown_values_in_its_body() {
 #[test]
 fn a_word_left_over_on_a_line_isnt_looked_up() {
     let second = |word: &str| {
-        error(
-            Code::S067,
-            &format!(
-                "`{word}` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does"
-            ),
-            &format!("Put `{word}` on a line of its own, or write `;` before it."),
-        )
+        error(S067 {
+            word,
+            what: NoteId::AnotherStatement,
+        })
     };
     assert_errors_in(
         "lib/a.lr",
@@ -367,11 +369,10 @@ fn a_word_left_over_on_a_line_isnt_looked_up() {
         ),
         &[
             second("items"),
-            error(
-                Code::S171,
-                "a unit touches its number, and `30 s` has a blank between them",
-                "Write `30s`.",
-            )
+            error(S171 {
+                found: "30 s",
+                right: "30s",
+            })
             .rewritten_as("30s"),
             second("y"),
             unknown("s", None),
@@ -387,11 +388,10 @@ fn a_comparison_at_a_statement_start_is_its_one_error() {
     assert_errors_in(
         "lib/a.lr",
         "function void f() {\n  High < «task.priority»\n}\n",
-        &[error(
-            Code::S073,
-            "`task.priority` isn't a type: at the start of a statement, `High <` opens type arguments, never a comparison",
-            "Write the comparison where its value is used: after `=`, in a condition, or as an argument.",
-        )],
+        &[error(S073 {
+            found: "task.priority",
+            name: "High",
+        })],
     );
 }
 
@@ -400,21 +400,19 @@ fn a_comparison_at_a_statement_start_is_its_one_error() {
 /// the name that's lost.
 #[test]
 fn the_value_of_a_declaration_whose_name_is_no_name_is_looked_up() {
-    let no_name = |written: &str, why: &str| {
-        error(
-            Code::S107,
-            &format!("`{written}` isn't a name: {why}"),
-            "Write a name that starts with a letter.",
-        )
+    let no_name = |written: &str, why: Arg| {
+        error(S107 {
+            found: written,
+            why,
+        })
     };
-    let wildcard = "on its own it's the wildcard in patterns";
-    let digit = "a name can't start with a digit";
+    let digit = Arg::from(NoteId::StartsWithADigit);
     let no_member = |name: &str| {
-        error(
-            Code::F044,
-            &format!("lib/b.lr declares no {name}"),
-            "It shares total.",
-        )
+        error(F044::OtherNames {
+            file: "lib/b.lr",
+            name,
+            names: NoteId::BareNames.with(["total"]),
+        })
     };
     assert_errors(
         &[
@@ -433,9 +431,9 @@ fn the_value_of_a_declaration_whose_name_is_no_name_is_looked_up() {
             ),
         ],
         &[
-            no_name("_", wildcard),
+            no_name("_", Arg::from(NoteId::TheWildcard)),
             no_member("nope"),
-            no_name("_", wildcard),
+            no_name("_", Arg::from(NoteId::TheWildcard)),
             no_member("zilch"),
             no_name("1a", digit),
         ],

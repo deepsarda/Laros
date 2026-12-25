@@ -3,27 +3,24 @@
 //! gives one message" (Compiler → 12. Diagnostics → What stops a flood of follow-on errors). A name
 //! that the header doesn't give is reported as ever, and so is one of its names after the loop.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S025, S159},
+};
 
 use crate::{Expected, assert_declares, assert_errors, error, expected_found, unknown};
 
-fn taken_apart(keyword: &str, parts: &str, fix: &str) -> Expected {
-    error(
-        Code::S159,
-        &format!("Laros has no `{keyword} ({parts} of …)`"),
+fn taken_apart(keyword: &str, parts: &str, fix: impl Into<Arg>) -> Expected {
+    error(S159 {
+        word: format!("{keyword} ({parts} of …)"),
         fix,
-    )
+    })
 }
-
-/// The advice for each way to take the items of `todos` apart in an `@for`.
-const READ_FIELDS: &str = "Write `@for (Todo todo of todos; key todo.id) { … }`, and read its fields in the block, like `todo.id`.";
-const READ_ENTRIES: &str = "Write `@for (MapEntry<string, number> e of todos.entries; key e.key) { … }`, and read `e.key` and `e.value` in the block.";
-const COUNT: &str = "Write `@for (number i of List.range(0, todos.length); key i) { … }`, and read each item in the block, like `todos[i]`.";
 
 /// The one error of a component that shows `@for (header) { block }`, whose parts are `parts` and
 /// declare the names marked in `block`.
 #[track_caller]
-fn assert_only_the_parts(header: &str, parts: &str, block: &str, fix: &str) {
+fn assert_only_the_parts(header: &str, parts: &str, block: &str, fix: impl Into<Arg>) {
     let marked = format!("@for ({header})").replacen(parts, &format!("{parts}»"), 1);
     let marked = format!("«{marked}");
     let text = concat!(
@@ -47,49 +44,61 @@ fn the_names_of_an_items_parts_are_declared_in_the_loops_block() {
             "{ id, title } of todos; key id",
             "{ id, title }",
             "<li>@{«id»} @{«title»}</li>",
-            READ_FIELDS,
+            NoteId::ReadFieldsInTheBlock
+                .with(["@for (Todo todo of todos; key todo.id) { … }", "todo.id"]),
         ),
         (
             "{ id, title } of todos",
             "{ id, title }",
             "<li>@{«id»} @{«title»}</li>",
-            READ_FIELDS,
+            NoteId::ReadFieldsInTheBlock
+                .with(["@for (Todo todo of todos; key todo.id) { … }", "todo.id"]),
         ),
         (
             "{ id: a, title: b } of todos; key a",
             "{ id: a, title: b }",
             "<li>@{«a»} @{«b»}</li>",
-            READ_FIELDS,
+            NoteId::ReadFieldsInTheBlock
+                .with(["@for (Todo todo of todos; key todo.id) { … }", "todo.id"]),
         ),
         (
             "{ id, ...rest } of todos; key id",
             "{ id, ...rest }",
             "<li>@{«id»} @{«rest»}</li>",
-            READ_FIELDS,
+            NoteId::ReadFieldsInTheBlock
+                .with(["@for (Todo todo of todos; key todo.id) { … }", "todo.id"]),
         ),
         (
             "[a, b] of todos; key a",
             "[a, b]",
             "<li>@{«a»} @{«b»}</li>",
-            READ_ENTRIES,
+            NoteId::ReadEntryInTheBlock
+                .with(["@for (MapEntry<string, number> e of todos.entries; key e.key) { … }"]),
         ),
         (
             "const [a, b] of todos; key a",
             "const [a, b]",
             "<li>@{«a»} @{«b»}</li>",
-            READ_ENTRIES,
+            NoteId::ReadEntryInTheBlock
+                .with(["@for (MapEntry<string, number> e of todos.entries; key e.key) { … }"]),
         ),
         (
             "(row, i) of todos; key i",
             "(row, i)",
             "<li>@{«row».id} @{«i»}</li>",
-            COUNT,
+            NoteId::ReadItemsByIndex.with([
+                "@for (number i of List.range(0, todos.length); key i) { … }",
+                "todos[i]",
+            ]),
         ),
         (
             "Todo row, number i of todos; key row.id",
             "Todo row, number i",
             "<li>@{«row».id} @{«i»}</li>",
-            COUNT,
+            NoteId::ReadItemsByIndex.with([
+                "@for (number i of List.range(0, todos.length); key i) { … }",
+                "todos[i]",
+            ]),
         ),
     ] {
         assert_only_the_parts(header, parts, block, fix);
@@ -109,7 +118,12 @@ fn a_name_in_none_of_the_parts_and_a_part_after_the_loop_are_unknown() {
             ),
         )],
         &[
-            taken_apart("@for", "{ id }", READ_FIELDS),
+            taken_apart(
+                "@for",
+                "{ id }",
+                NoteId::ReadFieldsInTheBlock
+                    .with(["@for (Todo todo of todos; key todo.id) { … }", "todo.id"]),
+            ),
             unknown("wrong", None),
             unknown("id", None),
         ],
@@ -131,18 +145,21 @@ fn a_for_in_code_declares_the_names_of_its_items_parts_too() {
         &[taken_apart(
             "for",
             "{ id, title }",
-            "Write `for (Todo todo of todos) { … }`, and read its fields in the block, like `todo.id`.",
+            NoteId::ReadFieldsInTheBlock.with(["for (Todo todo of todos) { … }", "todo.id"]),
         )],
     );
 }
 
 /// `S025` at an `@for` with no parentheses, which quotes its header and writes `meant`.
 fn no_parentheses(header: &str, meant: &str) -> Expected {
-    error(
-        Code::S025,
-        &format!("`@for {header} {{` looks like a @for without the parentheses around its header"),
-        &format!("Write `@for ({meant}) {{`. To show the text \"@for\", write `\\@for`."),
-    )
+    error(S025 {
+        found: format!("@for {header} {{"),
+        word: "a @for",
+        missing: NoteId::ParensAroundHeader,
+        fix: NoteId::WriteIt.with([format!("@for ({meant}) {{")]),
+        text: "@for",
+        escaped: "\\@for",
+    })
 }
 
 /// A component with the list `names`, with `§` for a loop up to its block, and `¤` for the row it
@@ -194,10 +211,22 @@ fn a_loop_without_its_parentheses_is_one_error_and_declares_the_names_its_header
 fn a_loop_without_its_parentheses_over_two_names_declares_both_and_has_the_loop_of_a_list_and_of_a_map()
  {
     let header = "a, b of names";
-    let message =
-        format!("`@for {header} {{` looks like a @for without the parentheses around its header");
-    let fix = "For a list, write `@for (number i of List.range(0, names.length); key i) {`, and read each item in the block, like `names[i]`. For a map, write `@for (MapEntry<string, number> e of names.entries; key e.key) {`, and read `e.key` and `e.value` in the block. To show the text \"@for\", write `\\@for`.";
-    assert_loop_declares(header, "@{«a»} @{«b»}", &[error(Code::S025, &message, fix)]);
+    assert_loop_declares(
+        header,
+        "@{«a»} @{«b»}",
+        &[error(S025 {
+            found: "@for a, b of names {",
+            word: "a @for",
+            missing: NoteId::ParensAroundHeader,
+            fix: NoteId::ReadByIndexOrByEntry.with([
+                "@for (number i of List.range(0, names.length); key i) {",
+                "names[i]",
+                "@for (MapEntry<string, number> e of names.entries; key e.key) {",
+            ]),
+            text: "@for",
+            escaped: "\\@for",
+        })],
+    );
 }
 
 /// `@for x {` gives a list and no name for its item, and no `x` is declared to be the list. A list
@@ -230,16 +259,20 @@ fn a_name_the_header_of_a_loop_without_its_parentheses_does_not_give_is_unknown(
 /// each header here.
 #[test]
 fn the_names_of_a_header_without_its_parentheses_are_declared_in_its_block() {
-    let add = |found: &str| expected_found("`(`", found);
+    let add = |found: &str| expected_found(NoteId::Quoted.with(["("]), found);
     let write = |found: &str, line: &str| {
-        error(
-            Code::S020,
-            &format!("expected `(`, found `{found}`"),
-            &format!("Write `{line} {{ … }}` instead."),
-        )
+        error(S020 {
+            expected: NoteId::Quoted.with(["("]),
+            found: NoteId::Quoted.with([found]),
+            fix: NoteId::WriteInstead.with([format!("{line} {{ … }}")]),
+        })
     };
-    let no_loop =
-        |header: &str, fix: &str| error(Code::S159, &format!("Laros has no `for {header}`"), fix);
+    let no_loop = |header: &str, fix: &str| {
+        error(S159 {
+            word: format!("for {header}"),
+            fix,
+        })
+    };
     let over_names = "Write `for (string n of names) { … }` instead.";
     let pairs = "For a list, write `for (number i of List.range(0, ages.length)) { … }`, and read each item in the block, like `ages[i]`. For a map, write `for (MapEntry<string, number> e of ages.entries) { … }`, and read `e.key` and `e.value` in the block.";
     assert_errors(

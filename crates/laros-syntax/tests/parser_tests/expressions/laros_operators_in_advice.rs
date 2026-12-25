@@ -6,7 +6,10 @@
 
 use std::ops::Range;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Code, Message, NoSource, NoteId,
+    messages::{S018, S020, S086, S149, S173},
+};
 
 use super::first_of_each_line;
 use crate::around::assert_none;
@@ -42,138 +45,136 @@ const VALUES: [(&str, &str); 21] = [
 struct Mistake {
     /// The text, with `«»` around the place of its error.
     text: &'static str,
-    code: Code,
-    /// The message, where a `§` is the value as it's written.
-    message: &'static str,
-    /// The fix line, where a `§` is the value in Laros.
-    fix: &'static str,
+    /// What the error says, where a `§` is the value: as it's written in the first line, and in Laros in
+    /// the advice.
+    message: Message,
     safe: Option<&'static str>,
     /// The text once that's followed.
     followed: &'static str,
 }
 
-const fn mistake(
-    text: &'static str,
-    code: Code,
-    message: &'static str,
-    fix: &'static str,
-    followed: &'static str,
-) -> Mistake {
+fn mistake(text: &'static str, message: impl Into<Message>, followed: &'static str) -> Mistake {
     Mistake {
         text,
-        code,
-        message,
-        fix,
+        message: message.into(),
         safe: None,
         followed,
     }
 }
 
-const NO_VALUE: &str = "an assignment has no value of its own, so nothing can use it here";
-
-const MISTAKES: [Mistake; 14] = [
-    mistake(
-        "x = «new» Foo(§)",
-        Code::S149,
-        "Laros has no `new`",
-        "Call the class's name: Foo(§).",
-        "x = Foo(§)",
-    ),
-    mistake(
-        "x = «new» Foo(§).d",
-        Code::S149,
-        "Laros has no `new`",
-        "Call the class's name: Foo(§).d.",
-        "x = Foo(§).d",
-    ),
-    Mistake {
-        safe: Some("."),
-        ..mistake(
-            "x = f(§)«->»d",
-            Code::S149,
-            "Laros has no `->`",
-            "Write `f(§).d` instead.",
-            "x = f(§).d",
-        )
-    },
-    mistake(
-        "x = d[§] «=» 1",
-        Code::S173,
-        NO_VALUE,
-        "Write d[§] = 1 on a line of its own, and use `d[§]` here.",
-        "d[§] = 1\nx = d[§]",
-    ),
-    mistake(
-        "x = y «=» f(§)",
-        Code::S173,
-        NO_VALUE,
-        "Write y = f(§) on a line of its own, and use `y` here.",
-        "y = f(§)\nx = y",
-    ),
-    mistake(
-        "x = g(d() «+=» f(§))",
-        Code::S173,
-        NO_VALUE,
-        "Write d() + f(§).",
-        "x = g(d() + f(§))",
-    ),
-    mistake(
-        "x = { d «=» § }",
-        Code::S173,
-        "a field takes `:`, not `=`",
-        "Write d: §.",
-        "x = { d: § }",
-    ),
-    mistake(
-        "x = g(d «=» §)",
-        Code::S173,
-        "a named argument takes `:`, not `=`",
-        "Write d: §.",
-        "x = g(d: §)",
-    ),
-    mistake(
-        "if (f(§) «=» d) { g() }",
-        Code::S173,
-        "`=` gives a variable a value. It doesn't compare",
-        "Write f(§) == d.",
-        "if (f(§) == d) { g() }",
-    ),
-    mistake(
-        "x = f(§) «is not D»",
-        Code::S149,
-        "Laros has no `is not D`",
-        "Write `!(f(§) is D)`.",
-        "x = !(f(§) is D)",
-    ),
-    mistake(
-        "x = f(§) «is not null»",
-        Code::S149,
-        "Laros has no `is not null`",
-        "Write `f(§) != null`.",
-        "x = f(§) != null",
-    ),
-    mistake(
-        "x = f(§) «in» d",
-        Code::S149,
-        "Laros has no `in`",
-        "Write d.has(f(§)). In a text, write d.includes(f(§)).",
-        "x = d.has(f(§)) && d.includes(f(§))",
-    ),
-    mistake(
-        "x = «not» f(§) == d",
-        Code::S149,
-        "Laros has no `not`",
-        "Write !(f(§) == d).",
-        "x = !(f(§) == d)",
-    ),
-    mistake(
-        "x = «typeof» f(§)",
-        Code::S149,
-        "Laros has no `typeof`",
-        "To test the type of a value, use `is`, like: f(§) is string",
-        "x = f(§) is string",
-    ),
-];
+fn mistakes() -> [Mistake; 14] {
+    [
+        mistake(
+            "x = «new» Foo(§)",
+            S149 {
+                word: "new",
+                fix: NoteId::CallTheClassName.with(["", "Foo(§)"]),
+            },
+            "x = Foo(§)",
+        ),
+        mistake(
+            "x = «new» Foo(§).d",
+            S149 {
+                word: "new",
+                fix: NoteId::CallTheClassName.with(["", "Foo(§).d"]),
+            },
+            "x = Foo(§).d",
+        ),
+        Mistake {
+            safe: Some("."),
+            ..mistake(
+                "x = f(§)«->»d",
+                S149 {
+                    word: "->",
+                    fix: NoteId::WriteInstead.with(["f(§).d"]),
+                },
+                "x = f(§).d",
+            )
+        },
+        mistake(
+            "x = d[§] «=» 1",
+            S173::InsideAValue {
+                fix: NoteId::AssignAbove.with(["d[§]", "=", "1"]),
+            },
+            "d[§] = 1\nx = d[§]",
+        ),
+        mistake(
+            "x = y «=» f(§)",
+            S173::InsideAValue {
+                fix: NoteId::AssignAbove.with(["y", "=", "f(§)"]),
+            },
+            "y = f(§)\nx = y",
+        ),
+        mistake(
+            "x = g(d() «+=» f(§))",
+            S173::InsideAValue {
+                fix: NoteId::WriteTheCode.with(["d() + f(§)"]),
+            },
+            "x = g(d() + f(§))",
+        ),
+        mistake(
+            "x = { d «=» § }",
+            S173::Field {
+                fix: NoteId::WriteAColon.with(["d", "§"]),
+            },
+            "x = { d: § }",
+        ),
+        mistake(
+            "x = g(d «=» §)",
+            S173::Argument {
+                fix: NoteId::WriteAColon.with(["d", "§"]),
+            },
+            "x = g(d: §)",
+        ),
+        mistake(
+            "if (f(§) «=» d) { g() }",
+            S173::Test {
+                fix: NoteId::WriteAComparison.with(["f(§)", "d"]),
+            },
+            "if (f(§) == d) { g() }",
+        ),
+        mistake(
+            "x = f(§) «is not D»",
+            S149 {
+                word: "is not D",
+                fix: NoteId::NegateTheTest.with(["f(§)", "D"]),
+            },
+            "x = !(f(§) is D)",
+        ),
+        mistake(
+            "x = f(§) «is not null»",
+            S149 {
+                word: "is not null",
+                fix: NoteId::CompareInstead.with(["f(§)", "!=", "null"]),
+            },
+            "x = f(§) != null",
+        ),
+        mistake(
+            "x = f(§) «in» d",
+            S149 {
+                word: "in",
+                fix: NoteId::TestWhatHasIt.with(["d", "f(§)"]),
+            },
+            "x = d.has(f(§)) && d.includes(f(§))",
+        ),
+        mistake(
+            "x = «not» f(§) == d",
+            S149 {
+                word: "not",
+                fix: NoteId::NotInParens.with(["f(§) == d"]),
+            },
+            "x = !(f(§) == d)",
+        ),
+        mistake(
+            "x = «typeof» f(§)",
+            S149 {
+                word: "typeof",
+                fix: NoteId::TestTheTypeWithIs.with(["f(§)"]),
+            },
+            "x = f(§) is string",
+        ),
+    ]
+}
 
 /// All the errors of `value` alone, those that share a line too, for which `start` is where it stands.
 fn errors_of_the_value(value: &str, start: usize) -> Vec<Diag> {
@@ -207,18 +208,19 @@ fn in_order(mut errors: Vec<Diag>) -> Vec<Diag> {
 #[test]
 fn a_value_that_an_advice_repeats_has_the_operators_of_laros() {
     let mut wrong = Vec::new();
-    for mistake in &MISTAKES {
+    let mistakes = mistakes();
+    for mistake in &mistakes {
         for (written, meant) in VALUES {
             let text = format!("{}\ny = 1\n", mistake.text.replace('§', written));
             let start = text.find('«').expect("where the error is");
             let end = text.find('»').expect("where it ends") - '«'.len_utf8();
             let input = text.replace(['«', '»'], "");
             let error = Diag {
-                code: mistake.code,
+                code: mistake.message.code(),
                 at: start..end,
                 text: input[start..end].to_owned(),
-                message: mistake.message.replace('§', written),
-                fix: mistake.fix.replace('§', meant),
+                message: mistake.message.text(&NoSource).replace('§', written),
+                fix: mistake.message.help(&NoSource).replace('§', meant),
                 safe: mistake.safe.map(str::to_owned),
                 not_safe: None,
                 over: None,
@@ -239,7 +241,7 @@ fn a_value_that_an_advice_repeats_has_the_operators_of_laros() {
             }
         }
     }
-    assert_none(&wrong, 2 * MISTAKES.len() * VALUES.len());
+    assert_none(&wrong, 2 * mistakes.len() * VALUES.len());
 }
 
 /// Values whose Laros form binds as they do, so nothing needs other parentheses once they're mended.
@@ -345,11 +347,12 @@ fn a_value_in_a_set_or_in_an_arms_condition_is_repeated_with_the_operators_of_la
         let set = format!("[...new Set(f({written}))]");
         let input = format!("x = {set}\ny = 1\n");
         let error = diag(
-            Code::S149,
+            S149 {
+                word: &set,
+                fix: NoteId::WriteInstead.with([format!("f({meant}).distinct()")]),
+            },
             at(&input, &set, 0),
             &set,
-            &format!("Laros has no `{set}`"),
-            &format!("Write `f({meant}).distinct()` instead."),
         );
         let mut expected = errors_of_the_value(written, "x = [...new Set(f(".len());
         expected.push(error);
@@ -363,11 +366,13 @@ fn a_value_in_a_set_or_in_an_arms_condition_is_repeated_with_the_operators_of_la
 
         let input = format!("x = match (a) {{ B t if f({written}) => 1; _ => 2 }}\ny = 1\n");
         let error = diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::Quoted.with(["=>"]),
+                found: NoteId::Quoted.with(["if"]),
+                fix: NoteId::WriteTheIfAfterTheArrow.with([format!("B t => if (f({meant})) …")]),
+            },
             at(&input, "if", 0),
             "if",
-            "expected `=>`, found `if`",
-            &format!("Write the `if` after the `=>`, like `B t => if (f({meant})) …`."),
         );
         assert_eq!(check(Entry::Body, &input).diags, [error], "{input:?}");
         let followed =
@@ -382,30 +387,38 @@ fn a_value_in_a_set_or_in_an_arms_condition_is_repeated_with_the_operators_of_la
 #[test]
 fn parentheses_beside_a_nullish_operator_are_advised_around_the_operators_of_laros() {
     for (word, operator) in [("and", "&&"), ("or", "||")] {
-        for (code, written, first, second) in [
-            (Code::S086, "a § b ?? c", "(a § b) ?? c", "a § (b ?? c)"),
-            (Code::S018, "a ?? b § c", "a ?? (b § c)", "(a ?? b) § c"),
+        for (is_before, written, first, second) in [
+            (true, "a § b ?? c", "(a § b) ?? c", "a § (b ?? c)"),
+            (false, "a ?? b § c", "a ?? (b § c)", "(a ?? b) § c"),
         ] {
             let of_laros = |code: &str| code.replace('§', operator);
             let input = format!("x = {}\ny = 1\n", written.replace('§', word));
             let mended = format!("x = {}\ny = 1\n", of_laros(written));
-            let mixed = diag(
-                code,
-                at(&mended, operator, 0),
-                operator,
-                &format!(
-                    "`??` and `{operator}` can't be mixed without parentheses: {} could mean two \
-                     things",
-                    of_laros(written)
-                ),
-                &format!("Write {}, or {}.", of_laros(first), of_laros(second)),
-            );
+            let (sign, code) = (operator, of_laros(written));
+            let (left, right) = (of_laros(first), of_laros(second));
+            let message = if is_before {
+                Message::from(S086 {
+                    sign,
+                    code,
+                    left,
+                    right,
+                })
+            } else {
+                Message::from(S018 {
+                    sign,
+                    code,
+                    left,
+                    right,
+                })
+            };
+            let mixed = diag(message, at(&mended, operator, 0), operator);
             let own = diag(
-                Code::S149,
+                S149 {
+                    word,
+                    fix: NoteId::WriteInstead.with([operator]),
+                },
                 at(&input, word, 0),
                 word,
-                &format!("Laros has no `{word}`"),
-                &format!("Write `{operator}` instead."),
             )
             .safe(operator);
             assert_eq!(check(Entry::Body, &input).diags, [own], "{input:?}");

@@ -6,7 +6,10 @@
 //! A line below an arm may be the next arm's pattern. It isn't one when it can't start a pattern, or
 //! when it's a whole statement with no `=>` after it on its line.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S142, S147},
+};
 use laros_syntax::SyntaxKind;
 
 use super::missing;
@@ -61,11 +64,12 @@ const PATTERNS: [&str; 4] = ["A", "A(n)", "\"a\"", "1 | 2"];
 /// The error at the statement `second`, which starts at `start` and is one too many for its arm.
 fn too_many(start: usize, second: &str, arm: &str) -> Diag {
     diag(
-        Code::S147,
+        S147 {
+            found: second,
+            fix: NoteId::WriteInstead.with([arm]),
+        },
         start..start + second.len(),
         second,
-        &format!("an arm without braces holds one thing, and `{second}` is left over"),
-        &format!("Write `{arm}` instead."),
     )
 }
 
@@ -209,11 +213,12 @@ fn a_pattern_over_lines_and_its_arrow_below_it_have_no_error() {
 fn a_lowercase_case_below_an_arm_is_no_call() {
     let input = "x = match (s) {\n  A => a()\n  paid(by) => by\n}\ny = 2\n";
     let expected = diag(
-        Code::S142,
+        S142 {
+            name: "paid",
+            right: "Paid",
+        },
         at(input, "paid", 0),
         "paid",
-        "`paid` isn't a case: a case's name starts with an uppercase letter",
-        "Write it as its union declares it, like `Paid`.",
     );
     let checked = check(Entry::Body, input);
     assert_eq!(checked.diags, [expected]);

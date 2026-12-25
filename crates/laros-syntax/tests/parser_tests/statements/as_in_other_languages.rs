@@ -3,29 +3,35 @@
 //! one error, and what's around it is read as if it weren't there (Compiler → 10. The front end →
 //! The parser → Recovery).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S006, S020, S043, S106, S156},
+};
 
 use crate::reads_as::assert_reads_as;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn has_no(input: &str, nth: usize, word: &str, like: &str) -> Diag {
     diag(
-        Code::S156,
+        S156 {
+            word,
+            fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from(like)]),
+        },
         at(input, word, nth),
         word,
-        &format!("Laros has no `{word}`"),
-        &format!("Write a type, like {like}."),
     )
 }
 
 /// `text`, found where `needs` was expected.
-fn remove(input: &str, text: &str, needs: &str) -> Diag {
+fn remove(input: &str, text: &str, needs: Arg) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: needs.clone(),
+            found: NoteId::Quoted.with([text]),
+            fix: NoteId::RemoveOrWriteInItsPlace.with([NoteId::Quoted.with([text]), needs]),
+        },
         at(input, text, 0),
         text,
-        &format!("expected {needs}, found `{text}`"),
-        &format!("Remove `{text}`, or write {needs} in its place."),
     )
 }
 
@@ -57,11 +63,12 @@ fn const_in_a_loop_comes_before_the_mistake_in_its_uppercase_name() {
     let found = [
         has_no(input, 0, "const", "Item item"),
         diag(
-            Code::S106,
+            S106 {
+                kind: NoteId::ConstantNames,
+                fix: NoteId::RenameTo.with(["Item", "item"]),
+            },
             at(input, "Item", 0),
             "Item",
-            "constant names start with a lowercase letter",
-            "Rename `Item` to `item`.",
         ),
     ];
     let checked = assert_parse(
@@ -82,7 +89,7 @@ fn await_after_for_is_one_error_and_the_loop_stays() {
         input,
         "for (number n of numbers()) { save(n) }\nb()\n",
         &["await"],
-        &[remove(input, "await", "`(`")],
+        &[remove(input, "await", NoteId::Quoted.with(["("]))],
     );
 }
 
@@ -96,7 +103,7 @@ fn a_semicolon_between_a_header_and_its_block_is_one_error_and_the_block_stays()
                 &input,
                 &format!("{header} {block}\nb()\n"),
                 &[";"],
-                &[remove(&input, ";", "`{`")],
+                &[remove(&input, ";", NoteId::Quoted.with(["{"]))],
             );
         }
     }
@@ -109,11 +116,13 @@ fn a_foreign_constant_in_single_quotes_is_two_errors() {
     let input = "const a =\n  'x'\nlet b =\n  'y'\nsave()\n";
     let quotes = |written: &str, right: &str| {
         diag(
-            Code::S006,
+            S006 {
+                found: written,
+                words: NoteId::SingleQuotes,
+                right,
+            },
             at(input, written, 0),
             written,
-            &format!("strings use double quotes, and {written} uses single ones"),
-            &format!("Write {right}. laros fix writes it."),
         )
         .safe(right)
     };
@@ -156,11 +165,13 @@ fn an_apostrophe_in_a_block_on_one_line_is_one_error() {
         Entry::Body,
         input,
         &[diag(
-            Code::S043,
+            S043 {
+                found: "'s fine }",
+                words: NoteId::SingleQuotes,
+                or: "",
+            },
             at(input, "'s fine }", 0),
             "'s fine }",
-            "strings use double quotes, and 's fine } uses single ones",
-            "Write it between double quotes, closed where the string ends.",
         )],
     );
 }
@@ -169,11 +180,13 @@ fn an_apostrophe_in_a_block_on_one_line_is_one_error() {
 fn no_name(input: &str, nth: usize) -> Diag {
     let behind = at(input, " =", nth).start;
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::AName,
+            found: NoteId::Quoted.with(["="]),
+            fix: NoteId::AddHere.with([NoteId::AName]),
+        },
         behind..behind,
         "",
-        "expected a name, found `=`",
-        "Add a name here.",
     )
 }
 
@@ -211,11 +224,15 @@ fn a_function_without_its_word_is_one_error_and_all_of_its_body_is_part_of_it() 
         Entry::File,
         input,
         &[diag(
-            Code::S156,
+            S156 {
+                word: "void save(…)",
+                fix: NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::AFunction),
+                    Arg::from("function void save() { … }"),
+                ]),
+            },
             at(input, "void save", 0),
             "void save",
-            "Laros has no `void save(…)`",
-            "Write a function, like function void save() { … }.",
         )],
     );
 }

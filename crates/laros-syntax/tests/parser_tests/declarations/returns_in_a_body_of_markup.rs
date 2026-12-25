@@ -8,7 +8,7 @@
 //! `returns_in_blocks_used_as_a_value.rs`, and one of a choice in
 //! `returns_that_choose_what_to_show.rs`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S180;
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -73,13 +73,7 @@ pub(super) const NOTHING: &str =
 
 /// The one error at the `return` that starts at `start`, in the body of `whose`.
 pub(super) fn no_return(start: usize, whose: &str, fix: &str) -> Diag {
-    diag(
-        Code::S180,
-        start..start + "return".len(),
-        "return",
-        &format!("{whose}'s body has no `return`: its markup stands in it"),
-        fix,
-    )
+    diag(S180 { whose, fix }, start..start + "return".len(), "return")
 }
 
 const RETURNS_OF_MARKUP: [&str; 6] = [

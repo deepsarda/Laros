@@ -3,7 +3,10 @@
 //! an import's path. With JavaScript's `${` in one, the error that people see says that at once. The one that
 //! a `${` has elsewhere is found too, but it says how to insert a value, which would only lead to this one.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Code, NoteId,
+    messages::{S006, S007, S009, S143, S160},
+};
 
 use crate::around::assert_none;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -77,24 +80,14 @@ impl Place {
     fn takes_none(&self, start: usize, hole: &str) -> Diag {
         let at = self.start() + start..self.start() + start + hole.len();
         match self.holds {
-            Holds::Pattern => diag(
-                Code::S143,
-                at,
-                hole,
-                "A case of a `match` has to be a fixed text, so you can't insert a value into it",
-                "To compare with a text that has a value in it, use an `if`, for example: \
-                 `if (name == fullName) { … }`.\nTo write the braces as text, put a `\\` in front of each: \
-                 `\\{` and `\\}`.",
-            ),
+            Holds::Pattern => diag(S143 {}, at, hole),
             Holds::PlainText(what, example) => diag(
-                Code::S160,
+                S160 {
+                    what,
+                    in_full: example,
+                },
                 at,
                 hole,
-                &format!(
-                    "You can't insert a value into {what}, because Laros reads it before any of your \
-                     code runs"
-                ),
-                &format!("Write it out in full, for example: `{example}`."),
             ),
         }
     }
@@ -227,13 +220,7 @@ fn a_string_left_open_behind_a_value_has_the_same_errors_with_either_sign() {
     ] {
         let input = code.replace('§', "${b}");
         let checked = check(entry, &input);
-        let not_closed = diag(
-            Code::S007,
-            at(&input, "\"", 0),
-            "\"",
-            "this string isn't closed before the end of its line",
-            "Close it with `\"`, or use `\\n` or a `\"\"\"` string for text that spans lines.",
-        );
+        let not_closed = diag(S007 {}, at(&input, "\"", 0), "\"");
         assert_eq!(checked.diags.first(), Some(&not_closed), "{input:?}");
         let mut meant = check(entry, &code.replace('§', "@{b}")).found;
         for error in &mut meant {
@@ -259,11 +246,13 @@ fn single_quotes_around_a_value_are_told_before_that_the_string_takes_none() {
         let input = place.code.replace("\"§\"", &quoted);
         let checked = check(place.entry, &input);
         let quotes = diag(
-            Code::S006,
+            S006 {
+                found: &quoted,
+                words: NoteId::SingleQuotes,
+                right: &right,
+            },
             at(&input, &quoted, 0),
             &quoted,
-            &format!("strings use double quotes, and {quoted} uses single ones"),
-            &format!("Write {right}. laros fix writes it."),
         )
         .safe(&right);
         // JavaScript's sign is found too, and nothing else.
@@ -283,12 +272,12 @@ fn a_value_beside_another_mistake_of_the_string_is_told_the_same() {
     let not_an_escape = |place: &Place| {
         let start = place.start();
         diag(
-            Code::S009,
+            S009::NoSuchEscape {
+                found: "\\q",
+                letter: NoteId::AChar.with(["q"]),
+            },
             start..start + 2,
             "\\q",
-            "\\q isn't an escape",
-            "Write \\\\q for a backslash and a q. The escapes are \\\\, \\\", \\@, \\{, \\}, \\n, \\r, \\t, \\0 \
-             and \\u{…}.",
         )
     };
     let behind_it = [

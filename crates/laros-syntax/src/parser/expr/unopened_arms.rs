@@ -2,7 +2,7 @@
 //! its error stands where the `{` goes, so the arms are still read as the `match`'s, up to the `}` they
 //! were written with. The bodies of an `if` and of a loop are [read so too](crate::parser::stmt).
 
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::NoteId;
 
 use crate::SyntaxKind;
 use crate::parser::expr::arms::{
@@ -24,7 +24,7 @@ pub(super) fn skip_colon(p: &mut Parser<'_>, is_said: bool) {
     let err = p.start();
     if !is_said {
         let found = p.found();
-        p.error_here(Code::S020, expected_found(token("{"), found, true));
+        p.error_here(expected_found(token("{"), found, true));
     }
     p.bump();
     err.complete(p, SyntaxKind::ERROR);

@@ -5,7 +5,10 @@
 //! a value, but one can start the next line, so there it's a misspelling only before a `{`, an `if` or
 //! a value.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S067, S094},
+};
 use laros_syntax::{SyntaxKind, SyntaxNode};
 
 use super::misspelled_keywords::misspelled;
@@ -174,14 +177,12 @@ fn a_name_like_else_that_goes_on_as_one_after_a_block_is_told_the_line_it_lacks(
     for (rest, shown) in [("els()", "els()"), ("els.push(1)", "els.push(1)")] {
         let input = format!("if (a) {{ b() }} {rest}\nz = 1\n");
         let expected = [diag(
-            Code::S067,
+            S067 {
+                word: shown,
+                what: NoteId::AnotherStatement,
+            },
             at(&input, rest, 0),
             rest,
-            &format!(
-                "`{shown}` starts another statement on this line, and nothing ends the one before \
-                 it: a line break or a `;` does"
-            ),
-            &format!("Put `{shown}` on a line of its own, or write `;` before it."),
         )];
         assert_eq!(check(Entry::Body, &input).diags, expected, "{input:?}");
     }
@@ -214,11 +215,11 @@ fn a_call_like_a_misspelled_else_below_an_if_that_is_a_value_is_a_call() {
         let input = format!("x = if (a) b\n{call}\nz = 1\n");
         let checked = check(Entry::Body, &input);
         let expected = diag(
-            Code::S094,
+            S094 {
+                fix: NoteId::LikeAnEmptyElse,
+            },
             at(&input, "if", 0),
             "if",
-            "this `if` is a value, so it needs an `else`",
-            "Add the `else`, like: else \"\".",
         );
         assert_eq!(checked.diags, [expected], "{input:?}");
         let meant = check(Entry::Body, &input.replace("if (a) b", "if (a) b else b"));

@@ -9,7 +9,7 @@ use laros_db::{
     ItemId, LarosDb, SourceFile, body_resolution, file_items, front_end_diagnostics, parse,
     placed_diagnostics, signature_resolution,
 };
-use laros_diagnostics::{Anchor, Arg, Code, CommandKind, Diagnostic};
+use laros_diagnostics::{Anchor, CommandKind, Diagnostic, messages::S001};
 
 use crate::{Keys, REPARSE, Shown, executed_queries, forget_executed_queries, fp, queries, shown};
 
@@ -19,16 +19,10 @@ const PATH: &str = "lib/bytes.lr";
 /// its own.
 fn not_utf8(byte: &str, line: u32) -> Shown {
     Shown {
-        code: Code::S001,
         at: (String::from(PATH), None),
         text: None,
-        message: format!(
-            "this file isn't valid UTF-8: byte {byte} at line {line} isn't part of any character"
-        ),
-        fix: String::from(
-            "Save the file as UTF-8. Until then, each broken byte sequence reads as U+FFFD.",
-        ),
         edit: None,
+        ..Shown::saying(S001 { byte, line })
     }
 }
 
@@ -61,9 +55,11 @@ fn a_file_with_several_broken_sequences_has_one_error_naming_the_first() {
     assert_eq!(
         found,
         [Diagnostic::new(
-            Code::S001,
+            S001 {
+                byte: "0xE2",
+                line: 1
+            },
             Anchor::File(fp(PATH)),
-            [Arg::Text("0xE2".into()), Arg::Count(1)],
         )]
     );
     assert_eq!(shown(&db, &found), [not_utf8("0xE2", 1)]);

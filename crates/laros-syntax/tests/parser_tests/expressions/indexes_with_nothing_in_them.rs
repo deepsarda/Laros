@@ -2,20 +2,14 @@
 //! Expressions → Grammar). With none, that's the one error, right behind the `[`, and what stands around
 //! it reads as it does with an index written.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S089;
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error right behind the `[` that ends at `end`.
 fn no_index(end: usize) -> Diag {
-    diag(
-        Code::S089,
-        end..end,
-        "",
-        "a value is missing: an index goes between `[` and `]`, and there's none here",
-        "Write the index, like `items[0]`.",
-    )
+    diag(S089 {}, end..end, "")
 }
 
 /// Where a value may stand that has an index.

@@ -4,7 +4,7 @@
 //! last token before the `;` (docs/errors.md → What an error looks like). It says what was expected, as
 //! it does at the end of the file, and the declaration below stays.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S100;
 use laros_syntax::SyntaxKind;
 
 use super::missing_before;
@@ -111,7 +111,7 @@ fn assert_each_says_what_goes_next(prefix: &str, headers: &[Header]) {
         assert_eq!(check(Entry::File, &whole).diags, [], "{whole:?}");
         let head = format!("{prefix}{head}");
         wrong.extend(wrong_above(&head, |input| {
-            missing_before(input, item, ";", 0)
+            missing_before(input, *item, ";", 0)
         }));
     }
     assert!(
@@ -170,13 +170,7 @@ fn a_function_with_only_its_body_missing_is_one_error_at_its_name() {
     ] {
         let wrong = wrong_above(head, |input| {
             let end = at(input, "void f", 0).end;
-            diag(
-                Code::S100,
-                end - 1..end,
-                "f",
-                "`f` has no body",
-                "Write its body after its header, between `{` and `}`.",
-            )
+            diag(S100 { name: "f" }, end - 1..end, "f")
         });
         assert_eq!(wrong, None);
     }

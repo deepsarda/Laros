@@ -2,7 +2,10 @@
 //! and characters no token takes (Language specification → Lexical structure → Comments, Names, Literals → Strings, and
 //! Operators and punctuation).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, Message, NoteId,
+    messages::{S006, S013, S014, S037, S038, S039, S043, S045, S055, S056, S057, S058},
+};
 use laros_syntax::{Mode, SyntaxKind};
 
 use crate::value_signs::dollar_sign;
@@ -62,110 +65,118 @@ fn javascript_operators_quotes_and_stray_characters_are_each_one_error() {
 
     let mut expected = vec![
         ldiag(
-            Code::S014,
+            S014 {
+                sign: "===",
+                ours: "==",
+                fix: "… == …",
+            },
             at(input, "===", 0),
             "===",
-            "`===` is JavaScript's. Laros's `==` always compares values",
-            "Write … == ….",
         )
         .safe("=="),
         ldiag(
-            Code::S014,
+            S014 {
+                sign: "!==",
+                ours: "!=",
+                fix: "… != …",
+            },
             at(input, "!==", 0),
             "!==",
-            "`!==` is JavaScript's. Laros's `!=` always compares values",
-            "Write … != ….",
         )
         .safe("!="),
         ldiag(
-            Code::S056,
+            S056 {
+                instead: "math.pow(…, …)",
+            },
             at(input, "**", 0),
             "**",
-            "`**` is JavaScript's, and Laros has no exponent operator",
-            "Write math.pow(…, …).",
         ),
         ldiag(
-            Code::S055,
+            S055 {
+                sign: "++",
+                what: NoteId::Increment,
+                fix: NoteId::WriteTheCode.with(["… += 1"]),
+            },
             at(input, "++", 0),
             "++",
-            "`++` is JavaScript's, and Laros has no increment",
-            "Write … += 1.",
         ),
         ldiag(
-            Code::S055,
+            S055 {
+                sign: "--",
+                what: NoteId::Decrement,
+                fix: NoteId::WriteTheCode.with(["… -= 1"]),
+            },
             at(input, "--", 0),
             "--",
-            "`--` is JavaScript's, and Laros has no decrement",
-            "Write … -= 1.",
         ),
         ldiag(
-            Code::S058,
+            S058 {
+                sign: "&",
+                what: NoteId::And,
+                fix: NoteId::WriteTheCallOrTheTest.with(["math.bitAnd(…, …)", "… && …"]),
+            },
             at(input, "&", 0),
             "&",
-            "`&` is JavaScript's bitwise AND operator, which Laros doesn't have",
-            "Write math.bitAnd(…, …) for whole numbers, or … && … for booleans.",
         ),
         ldiag(
-            Code::S057,
+            S057 {
+                sign: "^",
+                what: NoteId::BitwiseXor,
+                instead: "math.bitXor(…, …)",
+            },
             at(input, "^", 0),
             "^",
-            "`^` is JavaScript's bitwise XOR operator, which Laros doesn't have",
-            "Write math.bitXor(…, …).",
         ),
         ldiag(
-            Code::S057,
+            S057 {
+                sign: "~",
+                what: NoteId::BitwiseNot,
+                instead: "math.bitNot(…)",
+            },
             at(input, "~", 0),
             "~",
-            "`~` is JavaScript's bitwise NOT operator, which Laros doesn't have",
-            "Write math.bitNot(…).",
         ),
         ldiag(
-            Code::S006,
+            S006 {
+                found: "'hi'",
+                words: NoteId::SingleQuotes,
+                right: "\"hi\"",
+            },
             at(input, "'hi'", 0),
             "'hi'",
-            "strings use double quotes, and 'hi' uses single ones",
-            "Write \"hi\". laros fix writes it.",
         )
         .safe("\"hi\""),
         ldiag(
-            Code::S006,
+            S006 {
+                found: "`yo`",
+                words: NoteId::Backticks,
+                right: "\"yo\"",
+            },
             at(input, "`yo`", 0),
             "`yo`",
-            "strings use double quotes, and `yo` uses backticks",
-            "Write \"yo\". laros fix writes it.",
         )
         .safe("\"yo\""),
+        ldiag(S013 { found: "größe" }, at(input, "größe", 0), "größe"),
+        ldiag(S037 { found: "“" }, at(input, "“", 0), "“"),
         ldiag(
-            Code::S013,
-            at(input, "größe", 0),
-            "größe",
-            "`größe` isn't a name: a name's letters are a to z and A to Z",
-            "Rename it with the letters a to z and A to Z.",
-        ),
-        ldiag(
-            Code::S037,
-            at(input, "“", 0),
-            "“",
-            "`“` can't stand in code: it's a typographic quote, and strings use `\"`",
-            "Write \"…\", with straight quotes.",
-        ),
-        ldiag(
-            Code::S039,
+            S039 {
+                code: "00A0",
+                what: NoteId::NonBreakingSpace,
+            },
             at(input, "\u{00a0}", 0),
             "\u{00a0}",
-            "U+00A0, a non-breaking space, can't stand in code",
-            "Replace it with an ordinary space.",
         ),
     ];
     // A byte-order mark anywhere but the very start is a stray character (Lexical structure → Source text),
     // named by its code point since it's invisible.
     let last_bom = input.len() - '\u{feff}'.len_utf8();
     expected.push(ldiag(
-        Code::S038,
+        S038 {
+            code: "FEFF",
+            what: NoteId::MisplacedByteOrderMark,
+        },
         last_bom..input.len(),
         "\u{feff}",
-        "U+FEFF, a byte-order mark that isn't the file's first character, can't stand in code",
-        "Remove it.",
     ));
     assert_eq!(lex_diags(input, &errors), expected);
 }
@@ -173,19 +184,21 @@ fn javascript_operators_quotes_and_stray_characters_are_each_one_error() {
 /// `laros fix` turns every closed single-quoted or backtick string into the double-quoted
 /// string with the same text (Lexical structure → Literals → Strings, rule 1): JavaScript's escapes are rewritten,
 /// a `"` gets its backslash, and a backtick's `${` becomes the sign of Laros's own values.
-pub(super) fn converted(input: &str, quotes: &str, laros: &str) -> LexDiag {
+pub(super) fn converted(input: &str, quotes: impl Into<Arg>, laros: &str) -> LexDiag {
     ldiag(
-        Code::S006,
+        S006 {
+            found: input,
+            words: quotes,
+            right: laros,
+        },
         0..input.len(),
         input,
-        &format!("strings use double quotes, and {input} uses {quotes}"),
-        &format!("Write {laros}. laros fix writes it."),
     )
     .safe(laros)
 }
 
 macro_rules! closed_js_string {
-    ($($name:ident: $input:literal, $quotes:literal => $laros:literal;)*) => {$(
+    ($($name:ident: $input:literal, $quotes:expr => $laros:literal;)*) => {$(
         #[test]
         fn $name() {
             let input: &str = $input;
@@ -198,13 +211,13 @@ macro_rules! closed_js_string {
 
 closed_js_string! {
     a_double_quote_inside_single_quotes_gets_a_backslash:
-        "'say \"hi\"'", "single ones" => "\"say \\\"hi\\\"\"";
+        "'say \"hi\"'", NoteId::SingleQuotes => "\"say \\\"hi\\\"\"";
     an_escaped_apostrophe_becomes_a_plain_one:
-        "'it\\'s'", "single ones" => "\"it's\"";
+        "'it\\'s'", NoteId::SingleQuotes => "\"it's\"";
     an_escaped_double_quote_stays_escaped:
-        "'a\\\"b'", "single ones" => "\"a\\\"b\"";
+        "'a\\\"b'", NoteId::SingleQuotes => "\"a\\\"b\"";
     a_backtick_interpolation_stays_a_value:
-        "`a ${b} c`", "backticks" => "\"a @{b} c\"";
+        "`a ${b} c`", NoteId::Backticks => "\"a @{b} c\"";
 }
 
 /// "In single quotes it can be the value or text. So the fix … changes only the quotes, … and the `${` has
@@ -226,11 +239,13 @@ fn an_unclosed_single_quoted_string_gets_advice_and_no_rewrite() {
     assert_eq!(
         lex_diags(input, &errors),
         [ldiag(
-            Code::S043,
+            S043 {
+                found: "'open",
+                words: NoteId::SingleQuotes,
+                or: ""
+            },
             0..5,
-            "'open",
-            "strings use double quotes, and 'open uses single ones",
-            "Write it between double quotes, closed where the string ends.",
+            "'open"
         )]
     );
 }
@@ -244,11 +259,12 @@ fn a_backtick_string_nested_in_a_backtick_interpolation_is_one_error_with_no_rew
     assert_eq!(
         lex_diags(input, &errors),
         [ldiag(
-            Code::S045,
+            S045 {
+                found: "`a ${`b`} c`",
+                words: NoteId::Backticks
+            },
             0..input.len(),
-            input,
-            "strings use double quotes, and `a ${`b`} c` uses backticks",
-            "Write it between double quotes, and the code in it as Laros code, in @{…}.",
+            input
         )]
     );
 }
@@ -260,29 +276,25 @@ fn a_backtick_string_nested_in_a_backtick_interpolation_is_one_error_with_no_rew
 /// either side are read as they are.
 #[test]
 fn every_invisible_character_is_one_error_naming_its_code_point() {
-    let space = "a space that isn't an ordinary one";
-    let invisible = "an invisible character";
-    for (ch, code, what, fix) in [
-        (
-            '\u{2003}',
-            Code::S039,
-            space,
-            "Replace it with an ordinary space.",
-        ),
-        (
-            '\u{3000}',
-            Code::S039,
-            space,
-            "Replace it with an ordinary space.",
-        ),
-        ('\0', Code::S038, "a NUL character", "Remove it."),
-        ('\u{7}', Code::S038, "a control character", "Remove it."),
-        ('\u{200B}', Code::S038, invisible, "Remove it."),
-        ('\u{00AD}', Code::S038, invisible, "Remove it."),
-        ('\u{202E}', Code::S038, invisible, "Remove it."),
-        ('\u{061C}', Code::S038, invisible, "Remove it."),
-        ('\u{FFF9}', Code::S038, invisible, "Remove it."),
-        ('\u{E0041}', Code::S038, invisible, "Remove it."),
+    let space = |code| {
+        Message::from(S039 {
+            code,
+            what: NoteId::SpaceCharacter,
+        })
+    };
+    let not_shown = |code, what| Message::from(S038 { code, what });
+    let invisible = |code| not_shown(code, NoteId::InvisibleCharacter);
+    for (ch, message) in [
+        ('\u{2003}', space("2003")),
+        ('\u{3000}', space("3000")),
+        ('\0', not_shown("0000", NoteId::NulCharacter)),
+        ('\u{7}', not_shown("0007", NoteId::ControlCharacter)),
+        ('\u{200B}', invisible("200B")),
+        ('\u{00AD}', invisible("00AD")),
+        ('\u{202E}', invisible("202E")),
+        ('\u{061C}', invisible("061C")),
+        ('\u{FFF9}', invisible("FFF9")),
+        ('\u{E0041}', invisible("E0041")),
     ] {
         let input = format!("a{ch}b");
         let ch_text = ch.to_string();
@@ -298,13 +310,7 @@ fn every_invisible_character_is_one_error_naming_its_code_point() {
         );
         assert_eq!(
             lex_diags(&input, &errors),
-            [ldiag(
-                code,
-                1..1 + ch.len_utf8(),
-                &ch_text,
-                &format!("U+{:04X}, {what}, can't stand in code", u32::from(ch)),
-                fix,
-            )],
+            [ldiag(message, 1..1 + ch.len_utf8(), &ch_text)],
             "{ch:?}"
         );
     }

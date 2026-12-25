@@ -17,8 +17,11 @@ use std::ops::Range;
 
 use laros_base::{FilePath, TextRange};
 use laros_db::{DbLocate, LarosDb, front_end_diagnostics};
-use laros_diagnostics::words::{Place, RowId, WordRow, all};
-use laros_diagnostics::{Anchor, Change, Code, Diagnostic, Locate, Place as Beside};
+use laros_diagnostics::{
+    Anchor, Change, Code, Diagnostic, Locate, Message, NoSource, Place as Beside,
+    messages::F007,
+    words::{Place, RowId, WordRow, all},
+};
 
 /// A file's path and its text.
 type File<'f> = (&'f str, &'f str);
@@ -90,8 +93,8 @@ fn found_in(text: &str, error: &Diagnostic, locate: &DbLocate<'_>) -> Found {
         let range = locate.range(at)?;
         Some(range.start().into()..range.end().into())
     };
-    assert_eq!(error.chain.as_ref(), &[], "{:?} has a chain", error.code);
-    assert_eq!(error.more, 0, "{:?} counts others", error.code);
+    assert_eq!(error.chain.as_ref(), &[], "{:?} has a chain", error.code());
+    assert_eq!(error.more, 0, "{:?} counts others", error.code());
     let fixed = error.edit.as_ref().map(|edit| {
         let mut changes: Vec<(Range<usize>, &str)> = edit
             .changes
@@ -121,12 +124,9 @@ fn found_in(text: &str, error: &Diagnostic, locate: &DbLocate<'_>) -> Found {
         }
     });
     Found {
-        code: error.code,
+        code: error.code(),
         range: bytes(&error.anchor),
-        said: [
-            error.code.message_in(&error.args, locate),
-            error.code.fix_in(&error.args, locate),
-        ],
+        said: [error.message.text(locate), error.message.help(locate)],
         fixed,
     }
 }
@@ -174,9 +174,9 @@ fn without_fix(row: RowId, word: &str, range: Range<usize>) -> Found {
     };
     let error = Diagnostic::of_word(row, word, at);
     Found {
-        code: error.code,
+        code: error.code(),
         range: Some(range),
-        said: [error.code.message(&error.args), error.code.fix(&error.args)],
+        said: [error.message.text(&NoSource), error.message.help(&NoSource)],
         fixed: None,
     }
 }
@@ -187,13 +187,11 @@ fn offset(at: usize) -> laros_base::TextSize {
 
 /// The error for a name that's declared nowhere and that no row is about there.
 fn undeclared(name: &str, range: Range<usize>) -> Found {
+    let says = Message::from(F007::Unknown { name });
     Found {
-        code: Code::F007,
+        code: says.code(),
         range: Some(range),
-        said: [
-            format!("`{name}` isn't declared"),
-            String::from("Check the spelling, or declare or import it."),
-        ],
+        said: [says.text(&NoSource), says.help(&NoSource)],
         fixed: None,
     }
 }

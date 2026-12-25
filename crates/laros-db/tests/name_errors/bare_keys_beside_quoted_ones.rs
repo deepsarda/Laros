@@ -4,7 +4,10 @@
 //! a bare key that names nothing in scope is an error only once the expected type is known to be
 //! a map" (Language specification → Expressions → Literals), and name resolution knows no types.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{F006, F009, F010},
+};
 
 use crate::{Expected, assert_errors, assert_no_errors, error, not_laros, unknown};
 
@@ -123,16 +126,16 @@ fn a_key_that_could_be_a_field_has_no_error_for_a_name_out_of_reach_either() {
     assert_errors(
         &[("lib/a.lr", &marked)],
         &[
-            error(
-                Code::F006,
-                "`mode` isn't declared yet: it's declared below, at lib/a.lr:4",
-                "Move its declaration above this line.",
-            ),
-            error(
-                Code::F009,
-                "the default of `a` reads `mode`, a parameter written after it",
-                "Move `mode` before `a`, or work the value out in the body.",
-            ),
+            error(F006 {
+                name: "mode",
+                line: "lib/a.lr:4",
+            }),
+            error(F009 {
+                name: "a",
+                later: "mode",
+                what: NoteId::AParameter,
+                r#where: NoteId::TheBody,
+            }),
             not_laros("document").rewritten_to_do("dom.document"),
             not_laros("Date"),
         ],
@@ -158,11 +161,11 @@ fn component_that_builds(result: &str) -> String {
 }
 
 fn reads_mode_below() -> Expected {
-    error(
-        Code::F010,
-        "`t` is set by calling first, which calls second, which reads `mode`, declared below",
-        "Move `mode` above `t`.",
-    )
+    error(F010 {
+        name: "t",
+        function: NoteId::CallPath.with(["first", "second"]),
+        later: "mode",
+    })
 }
 
 /// "Every value the function reads, itself or through the functions it calls, must be declared

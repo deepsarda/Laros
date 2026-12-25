@@ -247,7 +247,7 @@ fn the_place_gives_the_code() {
             | Place::Unit => Code::S159,
             Place::PageText => Code::S191,
         };
-        let odd = row.words.iter().map(|word| error_of(id, word).code);
+        let odd = row.words.iter().map(|word| error_of(id, word).code());
         odd.filter(|&found| found != code)
             .map(|found| format!("has {found}, not {code}"))
             .collect()

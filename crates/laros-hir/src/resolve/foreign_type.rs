@@ -7,7 +7,7 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use laros_base::Name;
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, NoteId, messages::F034};
 use laros_syntax::{TypeInLaros, TypeTokens, foreign_type};
 
 use crate::body::{Path, TypeRef, TypeRefId};
@@ -93,8 +93,8 @@ impl ResolveCtx<'_> {
         if self.in_laros(meant).is_some() {
             self.written_out.insert(meant);
         }
-        let name = self.path_of(ty).map(written).unwrap_or_default();
-        self.report(Code::F034, at, vec![Arg::Name(Name::new(&name)), fix]);
+        let name = Arg::from(&*self.path_of(ty).map(written).unwrap_or_default());
+        self.report(F034::InLaros { name, fix }, at);
         true
     }
 

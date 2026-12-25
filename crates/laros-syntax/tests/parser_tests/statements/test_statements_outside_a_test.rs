@@ -3,19 +3,13 @@
 //! and what it holds is read, so the names in it stay known. The words are ordinary names there too,
 //! so one that a name could stand for is that name.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S158;
 use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn only_in_a_test(input: &str, word: &str, nth: usize) -> Diag {
-    diag(
-        Code::S158,
-        at(input, word, nth),
-        word,
-        &format!("`{word}` works only in a `test`"),
-        "Move it into a `test`, or remove it.",
-    )
+    diag(S158 { word }, at(input, word, nth), word)
 }
 
 #[test]

@@ -3,20 +3,27 @@
 //! has an initializer" (Declarations → Values). So it's one error at its name, as after any other
 //! declaration's, and what stands below it is no value.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Message,
+    messages::{S032, S085},
+};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
-/// The error for `c` at `start`, whose fix says to write `value` after it.
-fn no_value(start: usize, code: Code, fix: &str) -> Diag {
-    diag(
-        code,
-        start..start + 1,
-        "c",
-        "`c` has no starting value",
-        fix,
-    )
+/// The error for `c` at `start`.
+fn no_value(start: usize, message: impl Into<Message>) -> Diag {
+    diag(message, start..start + 1, "c")
+}
+
+/// What it says of a type that has the empty `value`.
+fn with_a_plain_value(ty: &str, value: &str) -> Message {
+    S032 {
+        declaration: "c",
+        start: format!("mount {ty} c"),
+        value,
+    }
+    .into()
 }
 
 /// Types for which no value is plain.
@@ -58,19 +65,17 @@ fn a_mount_with_no_value_is_one_error_at_its_name() {
     let mut wrong = Vec::new();
     let mut rows = Vec::new();
     for ty in NO_PLAIN_VALUE {
-        let fix = "Give it one: write `= value` after `c`.".to_owned();
-        rows.push((ty, Code::S085, fix));
+        rows.push((ty, Message::from(S085 { name: "c" })));
     }
     for (ty, value) in WITH_A_PLAIN_VALUE {
-        let fix = format!("Give it one, like mount {ty} c = {value}.");
-        rows.push((ty, Code::S032, fix));
+        rows.push((ty, with_a_plain_value(ty, value)));
     }
     for place in PLACES {
-        for (ty, code, fix) in &rows {
+        for (ty, message) in &rows {
             let written = format!("mount {ty} c");
             let right = format!("mount {ty} c = f()");
             wrong.extend(differs((Entry::File, place), &written, &right, |start| {
-                no_value(start + written.len() - 1, *code, fix)
+                no_value(start + written.len() - 1, message.clone())
             }));
         }
     }
@@ -94,16 +99,8 @@ fn the_trees_of_mounts_with_no_value() {
         Entry::File,
         input,
         &[
-            no_value(
-                name("Hello c"),
-                Code::S085,
-                "Give it one: write `= value` after `c`.",
-            ),
-            no_value(
-                name("List<User> c"),
-                Code::S032,
-                "Give it one, like mount List<User> c = [].",
-            ),
+            no_value(name("Hello c"), S085 { name: "c" }),
+            no_value(name("List<User> c"), with_a_plain_value("List<User>", "[]")),
         ],
     );
 }

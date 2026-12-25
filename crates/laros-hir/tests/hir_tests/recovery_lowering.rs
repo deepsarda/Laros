@@ -24,7 +24,7 @@ fn lower_first(path: &str, src: &str) -> (Item, Body, Vec<(Code, Range<usize>)>)
         .iter()
         .map(|e| {
             (
-                e.code,
+                e.code(),
                 syntax_range(e).start().into()..syntax_range(e).end().into(),
             )
         })

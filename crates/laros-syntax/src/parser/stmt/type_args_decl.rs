@@ -2,7 +2,7 @@
 //! comparison written where only that can stand.
 
 use laros_base::TextRange;
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::S073;
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
@@ -176,7 +176,13 @@ fn report_non_type_arg(p: &mut Parser<'_>, type_name: TextRange) {
         p.skip_construct();
     }
     match err.span(p) {
-        Some(range) => p.error_at(Code::S073, range, [p.quote(range), p.quote(type_name)]),
+        Some(range) => p.error_at(
+            S073 {
+                found: p.quote(range),
+                name: p.quote(type_name),
+            },
+            range,
+        ),
         // Nothing stands where the lookahead saw the argument: the list's `>` is missing.
         None => p.error_expected_here(token(">")),
     }

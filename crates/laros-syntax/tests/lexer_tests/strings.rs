@@ -1,9 +1,12 @@
 use laros_base::TextSize;
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S008, S009},
+};
 use laros_syntax::{Mode, SyntaxKind, lex};
 use laros_test_support::assert_lossless_round_trip;
 
-use crate::{LexDiag, ldiag, lex_all_in_mode, lex_diags, test_file, tok};
+use crate::{ldiag, lex_all_in_mode, lex_diags, test_file, tok};
 
 #[test]
 fn string_single_and_multi_escapes_interpolations_and_errors() {
@@ -111,30 +114,54 @@ fn string_single_and_multi_escapes_interpolations_and_errors() {
     assert_eq!(
         lex_diags(bad, &bad_errs),
         [
-            bad_code_point(0..4, "\\u{}", "\\u{} is empty, with no hex digit"),
-            bad_code_point(
-                4..15,
-                "\\u{1234567}",
-                "\\u{1234567} is too long, with more than six hex digits"
-            ),
-            bad_code_point(
-                15..25,
-                "\\u{110000}",
-                "\\u{110000} is past 10FFFF, the highest Unicode code point",
-            ),
-            bad_code_point(
-                25..33,
-                "\\u{D800}",
-                "\\u{D800} is a surrogate, which isn't a character on its own",
+            ldiag(
+                S008 {
+                    found: "\\u{}",
+                    why: NoteId::EscapeWithNoDigit
+                },
+                0..4,
+                "\\u{}"
             ),
             ldiag(
-                Code::S009,
-                33..35,
-                "\\q",
-                "\\q isn't an escape",
-                "Write \\\\q for a backslash and a q. The escapes are \\\\, \\\", \\@, \\{, \\}, \\n, \\r, \\t, \\0 and \\u{…}.",
+                S008 {
+                    found: "\\u{1234567}",
+                    why: NoteId::EscapeTooLong
+                },
+                4..15,
+                "\\u{1234567}"
             ),
-            bad_code_point(35..40, "\\u{1F", "\\u{1F is missing its closing `}`"),
+            ldiag(
+                S008 {
+                    found: "\\u{110000}",
+                    why: NoteId::PastHighestCodePoint
+                },
+                15..25,
+                "\\u{110000}"
+            ),
+            ldiag(
+                S008 {
+                    found: "\\u{D800}",
+                    why: NoteId::Surrogate
+                },
+                25..33,
+                "\\u{D800}"
+            ),
+            ldiag(
+                S009::NoSuchEscape {
+                    found: "\\q",
+                    letter: NoteId::AChar.with(["q"])
+                },
+                33..35,
+                "\\q"
+            ),
+            ldiag(
+                S008 {
+                    found: "\\u{1F",
+                    why: NoteId::EscapeNotClosed
+                },
+                35..40,
+                "\\u{1F"
+            ),
         ]
     );
     assert_eq!(&bad[off..], "\n"); // newline left for parser (which emits S007 at opening quote)!
@@ -277,11 +304,12 @@ fn string_single_crlf_and_trailing_lone_backslash_at_eof() {
     assert_eq!(
         lex_diags(lone_bs, &bs_errs),
         [ldiag(
-            Code::S009,
+            S009::NoSuchEscape {
+                found: "\\",
+                letter: NoteId::Nothing
+            },
             3..4,
-            "\\",
-            "\\ isn't an escape",
-            "Write \\\\ for a backslash and nothing. The escapes are \\\\, \\\", \\@, \\{, \\}, \\n, \\r, \\t, \\0 and \\u{…}.",
+            "\\"
         )]
     );
 }
@@ -319,15 +347,4 @@ fn escapes_for_signs_stand_alone_and_other_signs_are_text() {
         );
         assert_eq!(lex_diags(&input, &errors), [], "{input:?}");
     }
-}
-
-/// Every `\u{…}` mistake shares one fix line (Language specification → Lexical structure → Literals → Strings, the printed errors).
-fn bad_code_point(at: std::ops::Range<usize>, text: &str, message: &str) -> LexDiag {
-    ldiag(
-        Code::S008,
-        at,
-        text,
-        message,
-        "Write a character's code point, from 1 to 6 hex digits, at most 10FFFF and outside D800 to DFFF.",
-    )
 }

@@ -7,7 +7,10 @@
 
 use std::ops::Range;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S067, S159},
+};
 use laros_syntax::SyntaxKind;
 
 use super::braces_in_text::{bare, unmark};
@@ -32,11 +35,12 @@ const PLACES: [(Entry, &str); 5] = [
 /// The error at `word`, which starts at `start`. `instead` is what Laros has.
 fn no_such(start: usize, word: &str, instead: &str) -> Diag {
     diag(
-        Code::S159,
+        S159 {
+            word,
+            fix: NoteId::WriteInstead.with([format!("{instead} {{ … }}")]),
+        },
         start..start + word.len(),
         word,
-        &format!("Laros has no `{word}`"),
-        &format!("Write `{instead} {{ … }}` instead."),
     )
 }
 
@@ -183,11 +187,12 @@ fn a_mistake_inside_the_block_of_such_a_word_is_reported_too() {
     let block = "{\n  <p>@{a b}</p>\n}";
     let in_the_block = |start: usize| {
         diag(
-            Code::S067,
+            S067 {
+                word: "b",
+                what: NoteId::AnotherStatement,
+            },
             start..start + 1,
             "b",
-            "`b` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does",
-            "Put `b` on a line of its own, or write `;` before it.",
         )
     };
     let todos = "@for (Todo todo of todos; key todo.id)";

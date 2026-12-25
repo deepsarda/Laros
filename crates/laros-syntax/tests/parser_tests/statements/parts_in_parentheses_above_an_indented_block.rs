@@ -3,7 +3,10 @@
 //! → Statements of other languages). The parentheses go around the whole condition, so the error is
 //! at what follows the part that has them, and the advice is the condition in Laros.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S159},
+};
 
 use crate::around::{around, assert_none};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -75,11 +78,13 @@ impl Condition {
         let next = part + self.written[part..].find(self.next).expect("what follows");
         let start = start + word.len() + 1 + next;
         diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::Quoted.with(["{"]),
+                found: NoteId::Quoted.with([self.next]),
+                fix: self.advice(word),
+            },
             start..start + self.next.len(),
             self.next,
-            &format!("expected `{{`, found `{}`", self.next),
-            &self.advice(word),
         )
     }
 }
@@ -169,15 +174,20 @@ fn the_tree_of_a_chain_and_of_blocks_in_blocks() {
         "    o()\n",
         "y = 2\n",
     );
-    let part = |line: &str, next: &str, fix: &str| {
+    let part = |line: &str, next: &str, fix: Arg| {
         let start = at(input, line, 0).start + line.find(next).expect("what follows");
-        let message = format!("expected `{{`, found `{next}`");
-        diag(Code::S020, start..start + next.len(), next, &message, fix)
+        diag(
+            S020 {
+                expected: NoteId::Quoted.with(["{"]),
+                found: NoteId::Quoted.with([next]),
+                fix,
+            },
+            start..start + next.len(),
+            next,
+        )
     };
-    let elif = |nth: usize, fix: &str| {
-        let message = "Laros has no `elif`";
-        diag(Code::S159, at(input, "elif", nth), "elif", message, fix)
-    };
+    let elif =
+        |nth: usize, fix: Arg| diag(S159 { word: "elif", fix }, at(input, "elif", nth), "elif");
     let checked = assert_parse(
         "parts_in_parentheses_above_indented_blocks",
         Entry::Body,
@@ -186,18 +196,24 @@ fn the_tree_of_a_chain_and_of_blocks_in_blocks() {
             part(
                 "if (a or b) and",
                 "and",
-                "Write `if ((a || b) && c) { … }` instead.",
+                NoteId::WriteInstead.with(["if ((a || b) && c) { … }"]),
             ),
             part(
                 "while (d) and",
                 "and",
-                "Write `while ((d) && e) { … }` instead.",
+                NoteId::WriteInstead.with(["while ((d) && e) { … }"]),
             ),
             elif(
                 0,
-                "Write `else if (xs.has(a)) { … }` instead. In a text, write xs.includes(a).",
+                NoteId::WriteInsteadOrInAText.with([
+                    Arg::from("else if (xs.has(a)) { … }"),
+                    NoteId::BareNames.with(["xs.includes(a)"]),
+                ]),
             ),
-            elif(1, "Write `else if ((a || b) && c) { … }` instead."),
+            elif(
+                1,
+                NoteId::WriteInstead.with(["else if ((a || b) && c) { … }"]),
+            ),
         ],
     );
     assert_eq!(checked.root().children().count(), 2);

@@ -3,7 +3,10 @@
 //! meant by a number and a unit there: they're one error whose fix joins them, in brackets and on a
 //! statement's own line. `units_apart_or_in_words` has them in every place of a value.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S065, S067, S171},
+};
 
 use super::missing;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -14,11 +17,12 @@ fn apart_from_its_unit(input: &str, apart: &str) -> Diag {
     // A message quotes a run of blanks as one space.
     let quoted = apart.split_whitespace().collect::<Vec<_>>().join(" ");
     diag(
-        Code::S171,
+        S171 {
+            found: &quoted,
+            right: &joined,
+        },
         at(input, apart, 0),
         apart,
-        &format!("a unit touches its number, and `{quoted}` has a blank between them"),
-        &format!("Write `{joined}`."),
     )
     .safe(&joined)
 }
@@ -88,11 +92,12 @@ fn a_blank_before_a_unit_on_a_statements_line_is_one_error_whose_fix_joins_them(
 fn a_unit_after_a_blank_and_a_number_in_another_base_is_a_second_statement() {
     let input = "a()\nx = 0x5 s\nz()\n";
     let expected = [diag(
-        Code::S067,
+        S067 {
+            word: "s",
+            what: NoteId::AnotherStatement,
+        },
         at(input, "s", 0),
         "s",
-        "`s` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does",
-        "Put `s` on a line of its own, or write `;` before it.",
     )];
     assert_eq!(check(Entry::Body, input).diags, expected);
 }
@@ -140,11 +145,12 @@ fn a_percent_sign_after_a_number_is_a_remainder_with_a_missing_value() {
         Entry::Body,
         input,
         &[diag(
-            Code::S065,
+            S065 {
+                sign: "%",
+                what: NoteId::MissingValue,
+            },
             end..end,
             "",
-            "a value is missing after `%`",
-            "Write the value, or remove the `%`.",
         )],
     );
 }

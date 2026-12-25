@@ -3,18 +3,22 @@
 //! rule 2: brackets are never swallowed), and what stands around it parses as if it weren't
 //! there.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S021, S022, S065, S066, S144},
+};
 
 use super::{assert_the_first_is_shown, behind_the_token_before};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn closes_nothing(input: &str, nth: usize) -> Diag {
     diag(
-        Code::S022,
+        S022 {
+            close: ")",
+            open: "(",
+        },
         at(input, ")", nth),
         ")",
-        "this `)` closes nothing: no `(` is open here",
-        "Remove it, or add the `(` it was meant to close.",
     )
 }
 
@@ -38,11 +42,14 @@ stray_paren! {
 /// The error at the `found` of `input` that closes an `open`, whose own closer is `close`.
 fn wrong_kind(input: &str, open: &str, close: &str, found: &str, its_open: &str) -> Diag {
     diag(
-        Code::S144,
+        S144 {
+            open,
+            right: close,
+            wrong: found,
+            other: its_open,
+        },
         at(input, found, 0),
         found,
-        &format!("`{open}` closes with `{close}`, and this is `{found}`"),
-        &format!("Write `{close}` here, or the `{its_open}` that this `{found}` closes."),
     )
 }
 
@@ -87,11 +94,12 @@ fn a_closer_of_a_bracket_further_out_closes_that_one() {
         Entry::Body,
         input,
         &[diag(
-            Code::S021,
+            S021 {
+                open: "[",
+                close: NoteId::Quoted.with(["]"]),
+            },
             at(input, "[", 0),
             "[",
-            "this `[` is never closed",
-            "Close it with `]`.",
         )],
     );
 }
@@ -107,11 +115,9 @@ fn an_empty_condition_is_shown_before_a_stray_paren_and_the_if_keeps_its_body() 
         input,
         &[
             diag(
-                Code::S066,
+                S066 { word: "if" },
                 behind_the_token_before(input, ")", 0),
                 "",
-                "a value is missing: `if` tests a condition, and there's none here",
-                "Write the condition between the parentheses, like `if (done)`.",
             ),
             closes_nothing(input, 1),
         ],
@@ -126,22 +132,24 @@ fn a_default_with_no_value_before_its_lists_paren_is_a_missing_value() {
         Entry::File,
         input,
         &[diag(
-            Code::S065,
+            S065 {
+                sign: "=",
+                what: NoteId::MissingValue,
+            },
             behind_the_token_before(input, ")", 0),
             "",
-            "a value is missing after `=`",
-            "Write the value, or remove the `=`.",
         )],
     );
 }
 
 fn brace_closes_nothing(input: &str, nth: usize) -> Diag {
     diag(
-        Code::S022,
+        S022 {
+            close: "}",
+            open: "{",
+        },
         at(input, "}", nth),
         "}",
-        "this `}` closes nothing: no `{` is open here",
-        "Remove it, or add the `{` it was meant to close.",
     )
 }
 
@@ -178,11 +186,12 @@ fn a_brace_where_a_value_goes_closes_its_function_and_the_last_brace_is_stray() 
         input,
         &[
             diag(
-                Code::S065,
+                S065 {
+                    sign: "=",
+                    what: NoteId::MissingValue,
+                },
                 behind_the_token_before(input, "}", 0),
                 "",
-                "a value is missing after `=`",
-                "Write the value, or remove the `=`.",
             ),
             brace_closes_nothing(input, 1),
         ],
@@ -199,11 +208,12 @@ fn a_brace_in_a_call_closes_its_function_and_leaves_the_paren_open() {
         input,
         &[
             diag(
-                Code::S021,
+                S021 {
+                    open: "(",
+                    close: NoteId::Quoted.with([")"]),
+                },
                 at(input, "(", 1),
                 "(",
-                "this `(` is never closed",
-                "Close it with `)`.",
             ),
             brace_closes_nothing(input, 1),
         ],

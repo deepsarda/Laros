@@ -3,7 +3,10 @@
 //! written as in another language are one error, the same one wherever a type and a name can stand"
 //! (Language specification → Declarations → Scope), and what's declared stays.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S149, S174},
+};
 
 use crate::around::{assert_none, differs};
 use crate::reads_as::assert_reads_as;
@@ -12,11 +15,12 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 /// The error over `written`, a type and the name `a` with a type after it.
 fn written_twice(start: usize, written: &str, right: &str) -> Diag {
     diag(
-        Code::S174,
+        S174 {
+            name: "a",
+            fix: NoteId::WriteType.with([right]),
+        },
         start..start + written.len(),
         written,
-        "the type of `a` is written twice",
-        &format!("Write `{right}`."),
     )
 }
 
@@ -175,21 +179,11 @@ fn a_declaration_keeps_the_first_of_its_two_types() {
         "record R { string s }\n",
     );
     let twice = |written: &str, name: &str, right: &str| {
-        let message = format!("the type of `{name}` is written twice");
-        Diag {
-            message,
-            ..written_twice(at(input, written, 0).start, written, right)
-        }
+        let fix = NoteId::WriteType.with([right]);
+        diag(S174 { name, fix }, at(input, written, 0), written)
     };
-    let no_operator = |nth: usize, fix: &str| {
-        diag(
-            Code::S149,
-            at(input, ":=", nth),
-            ":=",
-            "Laros has no `:=`",
-            fix,
-        )
-    };
+    let no_operator =
+        |nth: usize, fix: Arg| diag(S149 { word: ":=", fix }, at(input, ":=", nth), ":=");
     assert_parse(
         "types_written_twice",
         Entry::File,
@@ -197,21 +191,15 @@ fn a_declaration_keeps_the_first_of_its_two_types() {
         &[
             twice("number a: string", "a", "number a = 1"),
             twice("number b: number", "b", "number b").safe("number b"),
-            no_operator(0, "Write `mut number c = 2`.").safe("="),
-            no_operator(1, "Write `number d = 3`."),
+            no_operator(0, NoteId::WriteType.with(["mut number c = 2"])).safe("="),
+            no_operator(1, NoteId::WriteType.with(["number d = 3"])),
         ],
     );
 }
 
 /// The error at `:=`.
-fn no_walrus(input: &str, fix: &str) -> Diag {
-    diag(
-        Code::S149,
-        at(input, ":=", 0),
-        ":=",
-        "Laros has no `:=`",
-        fix,
-    )
+fn no_walrus(input: &str, fix: impl Into<Arg>) -> Diag {
+    diag(S149 { word: ":=", fix }, at(input, ":=", 0), ":=")
 }
 
 #[test]
@@ -242,7 +230,7 @@ fn a_colon_and_an_equals_sign_after_a_declared_name_are_one_error() {
         ),
     ] {
         let input = file.replace('§', ":=");
-        let expected = no_walrus(&input, &format!("Write `{right}`.")).safe("=");
+        let expected = no_walrus(&input, NoteId::WriteType.with([right])).safe("=");
         assert_reads_as(entry, &input, &file.replace('§', "="), &[":"], &[expected]);
     }
 }
@@ -252,28 +240,40 @@ fn a_colon_and_an_equals_sign_after_a_declared_name_are_one_error() {
 #[test]
 fn a_colon_and_an_equals_sign_after_a_name_with_no_type_show_the_type() {
     let written = [
-        ("x := 1", "number x = 1", "Write `number x = 1`."),
+        (
+            "x := 1",
+            "number x = 1",
+            NoteId::WriteType.with(["number x = 1"]),
+        ),
         (
             "x := \"a\"",
             "string x = \"a\"",
-            "Write `string x = \"a\"`.",
+            NoteId::WriteType.with(["string x = \"a\""]),
         ),
-        ("x := true", "boolean x = true", "Write `boolean x = true`."),
+        (
+            "x := true",
+            "boolean x = true",
+            NoteId::WriteType.with(["boolean x = true"]),
+        ),
         (
             "x := [1, 2]",
             "List<number> x = [1, 2]",
-            "Write `List<number> x = …`.",
+            NoteId::WriteType.with(["List<number> x = …"]),
         ),
         (
             "x := [\"a\"]",
             "List<string> x = [\"a\"]",
-            "Write `List<string> x = …`.",
+            NoteId::WriteType.with(["List<string> x = …"]),
         ),
-        ("x := f()", "string x = f()", "Write a type, like … x."),
+        (
+            "x := f()",
+            "string x = f()",
+            NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("… x")]),
+        ),
         (
             "x := []",
             "List<string> x = []",
-            "Write a type, like List<…> x.",
+            NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("List<…> x")]),
         ),
     ];
     let places = [
@@ -287,10 +287,17 @@ fn a_colon_and_an_equals_sign_after_a_name_with_no_type_show_the_type() {
     ];
     let mut wrong = Vec::new();
     for place in places {
-        for (slip, right, fix) in written {
+        for (slip, right, fix) in written.clone() {
             wrong.extend(differs(place, slip, right, |start| {
                 let at = start + "x ".len();
-                diag(Code::S149, at..at + 2, ":=", "Laros has no `:=`", fix)
+                diag(
+                    S149 {
+                        word: ":=",
+                        fix: fix.clone(),
+                    },
+                    at..at + 2,
+                    ":=",
+                )
             }));
         }
     }

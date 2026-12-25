@@ -4,7 +4,7 @@
 //! an attribute, a word or a comment. In `tokens.lr` a whole declaration has its `F057` all the same.
 
 use laros_base::ItemKind;
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::F020};
 use laros_hir::FileKind;
 
 use super::errors::{a_second_block, not_taken, outside_the_block};
@@ -101,23 +101,23 @@ fn a_config_and_a_tokens_file_in_another_letter_case_hold_one_block_too() {
         (
             "App.Config.lr",
             CONFIG,
-            "the file of the project's config",
+            NoteId::FileOf.with([NoteId::ConfigFile]),
             FileKind::Config,
             "config { }",
         ),
         (
             "Tokens.lr",
             TOKENS,
-            "the file of the design tokens",
+            NoteId::FileOf.with([NoteId::TokensFile]),
             FileKind::Tokens,
             "tokens { }",
         ),
     ] {
-        let name = error(
-            Code::F020,
-            &format!("{path} is named like {right} in another letter case, so it isn't {not_yet}"),
-            &format!("Rename it to {right}. laros fix renames it."),
-        )
+        let name = error(F020 {
+            found: path,
+            right,
+            kind: not_yet,
+        })
         .renamed_to(right);
         assert_errors_and_misnamed(&[(path, &format!("{block}\n"))], (path, &name), &[]);
         assert_errors_and_misnamed(

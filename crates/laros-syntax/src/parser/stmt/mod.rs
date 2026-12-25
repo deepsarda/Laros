@@ -41,7 +41,7 @@ mod type_args_start;
 mod type_instead;
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::{NoteId, messages::S021};
 
 use self::contextual::parse_contextual_stmt;
 use self::leading_minus::LeadingMinus;
@@ -209,7 +209,13 @@ pub(crate) fn close_block(p: &mut Parser<'_>, open: TextRange) {
     } else {
         let opener = p.quote(open);
         let closer = note(NoteId::CloseBlock);
-        p.report_unclosed(open, Code::S021, [opener, closer]);
+        p.report_unclosed(
+            S021 {
+                open: opener,
+                close: closer,
+            },
+            open,
+        );
     }
 }
 

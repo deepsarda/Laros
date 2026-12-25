@@ -7,7 +7,10 @@
 //! What isn't finished around them is a mistake of its own. On the list's line it stands first, so it's
 //! the one that's shown, and the list's is recorded (docs/errors.md → One error for a line).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S021, S103},
+};
 
 use super::missing_before;
 use super::several_declarations_in_one::names_declared;
@@ -25,13 +28,14 @@ fn no_brace(input: &str, word: &str) -> Diag {
 }
 
 /// The error of the first `opener` of `input`, which nothing closes.
-fn never_closed(input: &str, opener: &str, fix: &str) -> Diag {
+fn never_closed(input: &str, opener: &str, fix: impl Into<Arg>) -> Diag {
     diag(
-        Code::S021,
+        S021 {
+            open: opener,
+            close: fix,
+        },
         at(input, opener, 0),
         opener,
-        &format!("this `{opener}` is never closed"),
-        fix,
     )
 }
 
@@ -190,7 +194,7 @@ fn a_list_in_a_block_that_nothing_closes_is_one_error_beside_the_blocks() {
     for place in places {
         for written in ["number h,\na", "number h,\n  a", "number h, a"] {
             wrong.extend(wrong_in(place, written, two, |input| {
-                let fix = "Close it with `}` where its block ends.";
+                let fix = Arg::from(NoteId::CloseBlock);
                 [never_closed(input, "{", fix), several(input, written, two)]
             }));
         }
@@ -229,11 +233,13 @@ fn a_list_in_a_block_that_is_closed_is_the_one_error() {
 fn a_list_behind_a_function_with_no_return_type_and_no_brace_is_whole() {
     let input = "function f() number h,\na\nrecord R { string s }\n";
     let no_type = diag(
-        Code::S103,
+        S103 {
+            name: "f",
+            what: NoteId::ReturnType,
+            fix: NoteId::WriteItBeforeTheName.with(["function void f()"]),
+        },
         at(input, "f", 1),
         "f",
-        "`f` has no return type",
-        "Write it before the name, like `function void f()`.",
     );
     let checked = assert_parse(
         "several_names_behind_a_function_with_no_brace",

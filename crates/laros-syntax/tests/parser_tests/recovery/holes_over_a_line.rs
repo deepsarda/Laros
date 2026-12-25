@@ -2,20 +2,17 @@
 //! Recovery, rule 3), so what's still open in it there, a value, a call, a tag, an `if` or
 //! another hole, is the one mistake: one error, at the `@{`, and the next line reads as usual.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S021, S022, S046, S065, S094},
+};
 
 use super::{assert_the_first_is_shown, behind_the_token_before, mistakes};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at the `nth` `@{` of `input`, a hole with no `}` on its line.
 fn not_closed(input: &str, nth: usize) -> Diag {
-    diag(
-        Code::S046,
-        at(input, "@{", nth),
-        "@{",
-        "this `@{` isn't closed on its line",
-        "Put the expression on one line, or compute it into a constant first.",
-    )
+    diag(S046 { sign: "@{" }, at(input, "@{", nth), "@{")
 }
 
 macro_rules! one_error_at_the_hole {
@@ -125,11 +122,12 @@ fn a_hole_closed_on_a_later_line_is_shown_before_the_value_missing_in_it() {
         &[
             not_closed(input, 0),
             diag(
-                Code::S065,
+                S065 {
+                    sign: "+",
+                    what: NoteId::MissingValue,
+                },
                 behind_the_token_before(input, "*", 0),
                 "",
-                "a value is missing after `+`",
-                "Write the value, or remove the `+`.",
             ),
         ],
     );
@@ -165,11 +163,11 @@ fn an_if_with_no_else_in_a_closed_hole_is_the_ifs_error() {
         Entry::Body,
         input,
         &[diag(
-            Code::S094,
+            S094 {
+                fix: NoteId::LikeAnEmptyElse,
+            },
             at(input, "if", 0),
             "if",
-            "this `if` is a value, so it needs an `else`",
-            "Add the `else`, like: else \"\".",
         )],
     );
 }
@@ -183,25 +181,28 @@ fn junk_on_the_line_below_an_open_hole_is_that_lines_own_error() {
     let errors = [
         not_closed(input, 0),
         diag(
-            Code::S021,
+            S021 {
+                open: "(",
+                close: NoteId::Quoted.with([")"]),
+            },
             at(input, "(", 0),
             "(",
-            "this `(` is never closed",
-            "Close it with `)`.",
         ),
         diag(
-            Code::S065,
+            S065 {
+                sign: "*",
+                what: NoteId::MissingValue,
+            },
             behind_the_token_before(input, "/", 0),
             "",
-            "a value is missing after `*`",
-            "Write the value, or remove the `*`.",
         ),
         diag(
-            Code::S022,
+            S022 {
+                close: ")",
+                open: "(",
+            },
             at(input, ")", 0),
             ")",
-            "this `)` closes nothing: no `(` is open here",
-            "Remove it, or add the `(` it was meant to close.",
         ),
     ];
     let shown = [errors[0].clone(), errors[2].clone()];

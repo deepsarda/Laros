@@ -3,7 +3,10 @@
 //! specification → Markup → Modes → Where a tag can start, rule 1). So such a tag, in every place
 //! that rule names, reads as one with any other name does.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S021, S065, S067, S082},
+};
 use laros_syntax::SyntaxKind;
 
 use super::SKIPPED_TAGS;
@@ -260,11 +263,12 @@ fn a_tag_named_after_a_word_right_after_another_tag_is_a_second_statement() {
         Entry::File,
         input,
         &[diag(
-            Code::S067,
+            S067 {
+                word: "<is-land>B</is-land>",
+                what: NoteId::AnotherStatement,
+            },
             at(input, "<is-land>B</is-land>", 0),
             "<is-land>B</is-land>",
-            "`<is-land>B</is-land>` starts another statement on this line, and nothing ends the one before it: a line break or a `;` does",
-            "Put `<is-land>B</is-land>` on a line of its own, or write `;` before it.",
         )],
     );
     assert_eq!(checked.count(SyntaxKind::ELEMENT), 2);
@@ -279,11 +283,9 @@ fn a_tag_named_after_a_word_and_never_closed_is_one_error_with_its_whole_name() 
         Entry::File,
         input,
         &[diag(
-            Code::S082,
+            S082 { name: "self-check" },
             at(input, "<self-check", 0),
             "<self-check",
-            "<self-check> is never closed",
-            "Close it with `</self-check>`.",
         )],
     );
     assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1);
@@ -299,11 +301,12 @@ fn a_tag_named_after_a_word_and_still_being_typed_leaves_the_line_below_whole() 
         Entry::File,
         input,
         &[diag(
-            Code::S021,
+            S021 {
+                open: "<for-each",
+                close: NoteId::CloseStartTag,
+            },
             at(input, "<", 0),
             "<",
-            "this `<for-each` is never closed",
-            "Close it with `>` or `/>`.",
         )],
     );
     assert_eq!(checked.count(SyntaxKind::ELEMENT), 2);
@@ -318,22 +321,25 @@ fn a_cast_to_a_types_word_is_no_tag_and_stays_one_error() {
         ("a_cast_with_no_parentheses", "x = <number>b\ny = 1\n"),
     ] {
         let expected = diag(
-            Code::S065,
+            S065 {
+                sign: "=",
+                what: NoteId::MissingValue,
+            },
             behind_the_token_before(input, "<", 0),
             "",
-            "a value is missing after `=`",
-            "Write the value, or remove the `=`.",
         );
         let checked = assert_parse(name, Entry::Body, input, &[expected]);
         assert_eq!(checked.count(SyntaxKind::ELEMENT), 0, "{input}");
     }
     let input = "f(<number>(b), 1)\ny = 1\n";
     let expected = diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::AnArgument,
+            found: NoteId::Quoted.with(["<"]),
+            fix: NoteId::AddHere.with([NoteId::AnArgument]),
+        },
         at(input, "<", 0),
         "<",
-        "expected an argument, found `<`",
-        "Add an argument here.",
     );
     let checked = assert_parse("a_cast_as_an_argument", Entry::Body, input, &[expected]);
     assert_eq!(checked.count(SyntaxKind::ELEMENT), 0);

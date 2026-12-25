@@ -24,16 +24,11 @@ config {
     number apiHost
   }
 }
-! G006 `port` takes a `number` variable, and `serverPort` isn't one
-! Declare it `number serverPort`.
-! G006 `Redis` takes a `@masked string` variable, and `cachePort` isn't one
-! Declare it `@masked string cachePort`.
-! G006 `sampling` takes a `Percent` variable, and `share` isn't one
-! Declare it `Percent share`.
-! G006 `logLevel` takes a `LogLevel` variable, and `level` isn't one
-! Declare it `LogLevel level`.
-! G006 `connections` takes a `string` variable, and `apiHost` isn't one
-! Declare it `string apiHost`.
+! G006  name: port, type: number, variable: serverPort
+! G006  name: Redis, type: @masked string, variable: cachePort
+! G006  name: sampling, type: Percent, variable: share
+! G006  name: logLevel, type: LogLevel, variable: level
+! G006  name: connections, type: string, variable: apiHost
 
 == a key or a Redis address that isn't `@masked`, in each place where it's required
 config {
@@ -60,22 +55,14 @@ config {
     public string p
   }
 }
-! G006 `Redis` takes a `@masked string` variable, and `h` isn't one
-! Declare it `@masked string h`.
-! G006 `Redis` takes a `@masked string` variable, and `i` isn't one
-! Declare it `@masked string i`.
-! G006 `passphrases` takes a `@masked string` variable, and `b` isn't one
-! Declare it `@masked string b`.
-! G006 `privateKey` takes a `@masked string` variable, and `c` isn't one
-! Declare it `@masked string c`.
-! G006 `Bearer` takes a `@masked string` variable, and `d` isn't one
-! Declare it `@masked string d`.
-! G006 `value` takes a `@masked string` variable, and `e` isn't one
-! Declare it `@masked string e`.
-! G006 `value` takes a `@masked string` variable, and `f` isn't one
-! Declare it `@masked string f`.
-! G006 `password` takes a `@masked string` variable, and `g` isn't one
-! Declare it `@masked string g`.
+! G006  name: Redis, type: @masked string, variable: h
+! G006  name: Redis, type: @masked string, variable: i
+! G006  name: passphrases, type: @masked string, variable: b
+! G006  name: privateKey, type: @masked string, variable: c
+! G006  name: Bearer, type: @masked string, variable: d
+! G006  name: value, type: @masked string, variable: e
+! G006  name: value, type: @masked string, variable: f
+! G006  name: password, type: @masked string, variable: g
 
 == an address and a key that pages read, which aren't `public`
 config {
@@ -87,10 +74,8 @@ config {
     @masked string key
   }
 }
-! G006 `publicUrl` takes a `public string` variable, and `siteUrl` isn't one
-! Declare it `public string siteUrl`.
-! G006 `publicKey` takes a `public string` variable, and `pushKey` isn't one
-! Declare it `public string pushKey`.
+! G006  name: publicUrl, type: public string, variable: siteUrl
+! G006  name: publicKey, type: public string, variable: pushKey
 "##,
     );
 }
@@ -112,10 +97,8 @@ config {
   target: Node(port: env.«serverPrt»)
   env { number serverPort }
 }
-! F046 env has no cacheUrl
-! Check the spelling, or declare it in the env block of app.config.lr.
-! F046 env has no serverPrt
-! Did you mean serverPort?
+! F046.unknown  name: cacheUrl
+! F046.near  name: serverPrt, near: serverPort
 
 == an address as a `Url`, which is as good as a `string`
 config {
@@ -128,8 +111,7 @@ config {
   publicUrl: «env.siteUrl»
   env { Url siteUrl }
 }
-! G006 `publicUrl` takes a `public string` variable, and `siteUrl` isn't one
-! Declare it `public string siteUrl`.
+! G006  name: publicUrl, type: public string, variable: siteUrl
 
 == more than the setting asks for
 config {
@@ -165,10 +147,7 @@ fn a_variable_has_a_type_that_text_can_be_read_as() {
         .into_iter()
         .chain(["List", "Password"])
     {
-        cases += &format!(
-            "! G008 an environment variable holds text, so it can't be a `{name}`\n\
-             ! Write a type like `string`, `number` or `boolean`.\n"
-        );
+        cases += &format!("! G008  type: {name}\n");
     }
     assert_files(&cases);
     assert_files(
@@ -213,14 +192,10 @@ config {
     public «SITE_URL»
   }
 }
-! S103 `API_KEY` has no type
-! Write `string apiKey`: it reads the variable `API_KEY`.
-! S103 `DATABASE_URL` has no type
-! Write `string databaseUrl`: it reads the variable `DATABASE_URL`.
-! S103 `STRIPE_KEY` has no type
-! Write `string stripeKey`: it reads the variable `STRIPE_KEY`.
-! S103 `SITE_URL` has no type
-! Write `string siteUrl`: it reads the variable `SITE_URL`.
+! S103  fix: Write `string apiKey`: it reads the variable `API_KEY`., name: API_KEY, what: type
+! S103  fix: Write `string databaseUrl`: it reads the variable `DATABASE_URL`., name: DATABASE_URL, what: type
+! S103  fix: Write `string stripeKey`: it reads the variable `STRIPE_KEY`., name: STRIPE_KEY, what: type
+! S103  fix: Write `string siteUrl`: it reads the variable `SITE_URL`., name: SITE_URL, what: type
 
 == under Laros's names
 config {
@@ -230,12 +205,9 @@ config {
     @masked «stripeKey» = "x"
   }
 }
-! S103 `port` has no type
-! Write it before the name, like `string port`.
-! S103 `siteUrl` has no type
-! Write it before the name, like `string siteUrl`.
-! S103 `stripeKey` has no type
-! Write it before the name, like `string stripeKey`.
+! S103  fix: Write it before the name, like `string port`., name: port, what: type
+! S103  fix: Write it before the name, like `string siteUrl`., name: siteUrl, what: type
+! S103  fix: Write it before the name, like `string stripeKey`., name: stripeKey, what: type
 
 == with a value after the name, as YAML has them, or with Zod
 config {
@@ -246,14 +218,10 @@ config {
     «serverPort»: z.coerce.number().default(3000)
   }
 }
-! S103 `API_KEY` has no type
-! Write `string apiKey`: it reads the variable `API_KEY`.
-! S103 `PORT` has no type
-! Write `string port`: it reads the variable `PORT`.
-! S103 `apiKey` has no type
-! Write it before the name, like `string apiKey`.
-! S103 `serverPort` has no type
-! Write it before the name, like `string serverPort`.
+! S103  fix: Write `string apiKey`: it reads the variable `API_KEY`., name: API_KEY, what: type
+! S103  fix: Write `string port`: it reads the variable `PORT`., name: PORT, what: type
+! S103  fix: Write it before the name, like `string apiKey`., name: apiKey, what: type
+! S103  fix: Write it before the name, like `string serverPort`., name: serverPort, what: type
 "##,
     );
 }
@@ -275,16 +243,11 @@ config {
     string «SMTP_2_HOST»
   }
 }
-! S106 names in `env` start with a lowercase letter
-! Write `databaseUrl`: it reads the variable `DATABASE_URL`.
-! S106 names in `env` start with a lowercase letter
-! Write `stripeKey`: it reads the variable `STRIPE_KEY`.
-! S106 names in `env` start with a lowercase letter
-! Write `ratesUrl`: it reads the variable `RATES_URL`.
-! S106 names in `env` start with a lowercase letter
-! Write `myHttpServer`: it reads the variable `MY_HTTP_SERVER`.
-! S106 names in `env` start with a lowercase letter
-! Write `smtp2Host`: it reads the variable `SMTP2_HOST`.
+! S106  fix: Write `databaseUrl`: it reads the variable `DATABASE_URL`., kind: names in `env`
+! S106  fix: Write `stripeKey`: it reads the variable `STRIPE_KEY`., kind: names in `env`
+! S106  fix: Write `ratesUrl`: it reads the variable `RATES_URL`., kind: names in `env`
+! S106  fix: Write `myHttpServer`: it reads the variable `MY_HTTP_SERVER`., kind: names in `env`
+! S106  fix: Write `smtp2Host`: it reads the variable `SMTP2_HOST`., kind: names in `env`
 
 == before its type
 config {
@@ -295,21 +258,16 @@ config {
     «const» API_KEY = "x"
   }
 }
-! S104 `DATABASE_URL: string` is in TypeScript's order: in Laros the type comes first
-! Write `string databaseUrl`: it reads the variable `DATABASE_URL`.
-! S104 `PORT: number` is in TypeScript's order: in Laros the type comes first
-! Write `number port`: it reads the variable `PORT`.
-! S104 `siteUrl: string` is in TypeScript's order: in Laros the type comes first
-! Write `string siteUrl`.
-! S156 Laros has no `const`
-! Write `string apiKey`: it reads the variable `API_KEY`.
+! S104  fix: Write `string databaseUrl`: it reads the variable `DATABASE_URL`., found: DATABASE_URL: string
+! S104  fix: Write `number port`: it reads the variable `PORT`., found: PORT: number
+! S104  fix: Write `string siteUrl`., found: siteUrl: string
+! S156  fix: Write `string apiKey`: it reads the variable `API_KEY`., word: const
 
 == a word of Laros, which it can't be renamed to
 config {
   env { string «NUMBER» }
 }
-! S106 names in `env` start with a lowercase letter
-! Choose a name that starts with a lowercase letter and isn't a keyword, as `number` is.
+! S106  fix: Choose a name that starts with a lowercase letter and isn't a keyword, as `number` is., kind: names in `env`
 
 == names that are right
 config {
@@ -334,8 +292,7 @@ config {
   @masked string stripeKey
   publicUrl: "https://todos.example"
 }
-! G002 `databaseUrl` belongs in `env`
-! Write it like `env { string databaseUrl }`.
+! G002  example: env { string databaseUrl }, home: `env`, name: databaseUrl
 
 == in another block
 config {
@@ -344,15 +301,13 @@ config {
     string «databaseUrl»
   }
 }
-! G002 `databaseUrl` belongs in `env`
-! Write it like `env { string databaseUrl }`.
+! G002  example: env { string databaseUrl }, home: `env`, name: databaseUrl
 
 == under the name it has outside, which is told once it stands in `env`
 config {
   string «DATABASE_URL»
 }
-! G002 `DATABASE_URL` belongs in `env`
-! Write it like `env { string databaseUrl }`.
+! G002  example: env { string databaseUrl }, home: `env`, name: DATABASE_URL
 "##,
     );
 }

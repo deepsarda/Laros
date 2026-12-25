@@ -3,11 +3,12 @@
 //! by name, like `Props`, nothing is guessed, and the advice says to take the types from there"
 //! (Language specification → Declarations → The order of parts).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S179};
 
 use crate::around::assert_none;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
+use super::super::a_parameter_for_each;
 use super::{misread, stands_for_a_parameter, types};
 
 /// Files with `§` for a parameter, and the header up to its `(`.
@@ -84,9 +85,8 @@ fn props_apart(
     params: &str,
     from: Option<&str>,
 ) -> Diag {
-    let from = from.map_or(String::new(), |ty| format!(", with its type from `{ty}`"));
-    let fix = format!("Write a parameter for each prop, like `{header}({params})`{from}.");
-    stands_for_a_parameter(start, written, &fix)
+    let fix = a_parameter_for_each(&format!("{header}({params})"), from);
+    stands_for_a_parameter(start, written, fix)
 }
 
 #[test]
@@ -127,13 +127,15 @@ fn as_in_react(start: usize, header: &str, params: &str, from: Option<&str>) -> 
         format!("each prop's type from `{ty}`, ")
     });
     diag(
-        Code::S179,
+        S179 {
+            name: "Card",
+            kind: NoteId::AComponent,
+            right: format!("component Card({params})"),
+            moved: &from,
+            rest: "",
+        },
         start..start + header.len(),
         header,
-        "`Card` is a component, written as in React",
-        &format!(
-            "Write `component Card({params}) {{ … }}`, with {from}its markup in the body and no `return`."
-        ),
     )
 }
 

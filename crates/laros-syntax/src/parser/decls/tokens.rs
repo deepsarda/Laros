@@ -3,7 +3,10 @@
 //! css_number )`).
 
 use laros_base::{TextRange, is_invisible_char};
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{
+    Message, NoteId,
+    messages::{S011, S012, S054, S119},
+};
 
 use crate::SyntaxKind;
 use crate::lexer::{Mode, range_usize};
@@ -144,7 +147,13 @@ fn refuse_multiline_string(p: &mut Parser<'_>) {
             .collect();
         let on_one_line = css_number::as_string(&words.join(" "));
         let opener = p.quote(first_line_of(p.text(), range));
-        p.error_at(Code::S119, range, [opener, Arg::Text(on_one_line.into())]);
+        p.error_at(
+            S119 {
+                found: opener,
+                right: on_one_line,
+            },
+            range,
+        );
     }
 }
 
@@ -193,11 +202,12 @@ fn report_value(p: &mut Parser<'_>, range: TextRange, value: &str) {
     let Err(wrong) = css_number::check(value) else {
         return;
     };
-    let (code, fixed) = match wrong {
-        css_number::Wrong::Underscore(fixed) => (Code::S011, fixed),
-        css_number::Wrong::NoDigitBeforePoint(fixed) => (Code::S012, fixed),
-        css_number::Wrong::NoDigitAfterPoint(fixed) => (Code::S054, fixed),
-        css_number::Wrong::NoValue(fixed) => (Code::S119, fixed),
+    let found = p.quote(range);
+    let message: Message = match wrong {
+        css_number::Wrong::Underscore(right) => S011 { found, right }.into(),
+        css_number::Wrong::NoDigitBeforePoint(right) => S012 { found, right }.into(),
+        css_number::Wrong::NoDigitAfterPoint(right) => S054 { found, right }.into(),
+        css_number::Wrong::NoValue(right) => S119 { found, right }.into(),
     };
-    p.error_at(code, range, [p.quote(range), Arg::Text(fixed.into())]);
+    p.error_at(message, range);
 }

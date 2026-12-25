@@ -3,7 +3,10 @@
 //! So a string stands in Laros's quotes, a comment stays where it is, and a `!` or a `?.` that Laros
 //! lacks is left out: each of them has its own error, or needs none.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S006, S149},
+};
 
 use super::{Call, Write, assert_the_first_new_on_one_line, no_new, no_new_at};
 use crate::around::{assert_none, differs};
@@ -12,16 +15,18 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 /// The error of a string in other quotes, whose edit writes `right`.
 fn other_quotes(input: &str, written: &str, right: &str) -> Diag {
     let uses = if written.contains('`') {
-        "backticks"
+        Arg::from(NoteId::Backticks)
     } else {
-        "single ones"
+        Arg::from(NoteId::SingleQuotes)
     };
     diag(
-        Code::S006,
+        S006 {
+            found: written,
+            words: uses,
+            right,
+        },
         at(input, written, 0),
         written,
-        &format!("strings use double quotes, and {written} uses {uses}"),
-        &format!("Write {right}. laros fix writes it."),
     )
     .safe(right)
 }
@@ -247,21 +252,23 @@ fn a_bang_and_a_question_dot_are_left_out_of_the_advice() {
     let no_bang = |line: &str, value: &str, form: &str| {
         let bang = at(input, line, 0).end;
         diag(
-            Code::S149,
+            S149 {
+                word: format!("{value}!"),
+                fix: NoteId::NameAndTestOrBug.with([form]),
+            },
             bang - 1..bang,
             "!",
-            &format!("Laros has no `{value}!`"),
-            &format!("Give it a name and test that, or write `{form}.orBug(\"…\")`."),
         )
     };
     let no_question = |bracket: &str, call: &str| {
         let sign = at(input, &format!("?.{bracket}"), 1).start;
         diag(
-            Code::S149,
+            S149 {
+                word: format!("?.{bracket}"),
+                fix: NoteId::NameAndTestAndWrite.with([call]),
+            },
             sign..sign + 2,
             "?.",
-            &format!("Laros has no `?.{bracket}`"),
-            &format!("Give it a name first, like `value`, test that, and write `value{call}`."),
         )
     };
     assert_parse(
@@ -307,11 +314,12 @@ fn an_index_behind_a_records_value_follows_it_with_no_blank() {
     );
     let bang = at(input, "a!", 1).end;
     let no_bang = diag(
-        Code::S149,
+        S149 {
+            word: "a!",
+            fix: NoteId::TestForNullOrBug.with(["a"]),
+        },
         bang - 1..bang,
         "!",
-        "Laros has no `a!`",
-        "Test it first, like `if (a != null)`, or write `a.orBug(\"…\")`.",
     );
     assert_eq!(
         check(Entry::Body, input).diags,
@@ -336,13 +344,12 @@ fn a_bang_inside_brackets_leaves_a_gap_there() {
     let no_bang = |value: &str| {
         let bang = at(input, &format!("{value}!"), 0).end;
         diag(
-            Code::S149,
+            S149 {
+                word: format!("{value}!"),
+                fix: NoteId::TestForNullOrBug.with([value]),
+            },
             bang - 1..bang,
             "!",
-            &format!("Laros has no `{value}!`"),
-            &format!(
-                "Test it first, like `if ({value} != null)`, or write `{value}.orBug(\"…\")`."
-            ),
         )
     };
     let advice = [

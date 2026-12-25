@@ -2,14 +2,14 @@
 //! invalid binary/unary operators, string-keyed config entries, and markup whitespace helpers.
 
 use laros_base::Name;
-use laros_diagnostics::Code;
+use laros_diagnostics::{Code, NoteId, messages::S064};
 use laros_hir::{
     BodyOwner, ElseBranch, Expr, Literal, MarkupChild, NumberBits, Pat, Path, Stmt,
     decode_percent_token, lower_body, lower_item_tree, normalize_markup_text,
 };
 use laros_syntax::parse_file;
 
-use crate::{fp, render_diag_message, shown_errors, syntax_range};
+use crate::{fp, said, says, shown_errors, syntax_range};
 
 /// Every syntax error of `parsed`: its code and the bytes it points at.
 fn errors_at(parsed: &laros_syntax::Parse) -> Vec<(Code, std::ops::Range<usize>)> {
@@ -17,7 +17,7 @@ fn errors_at(parsed: &laros_syntax::Parse) -> Vec<(Code, std::ops::Range<usize>)
         .iter()
         .map(|e| {
             let range = syntax_range(e);
-            (e.code, range.start().into()..range.end().into())
+            (e.code(), range.start().into()..range.end().into())
         })
         .collect()
 }
@@ -73,10 +73,14 @@ fn multiline_string_dedent_markup_whitespace_and_broken_match_pat() {
         .to_node(&p.syntax());
     let (bad_body, _) = lower_body(&BodyOwner::cast(bad_decl.clone()).expect("a declaration"));
     assert_eq!(bad_body.diagnostics.len(), 1);
-    assert_eq!(bad_body.diagnostics[0].code, Code::S064);
     assert_eq!(
-        render_diag_message(bad_body.diagnostics[0].code, &bad_body.diagnostics[0].args),
-        "line 3 of this string is indented with a tab, and line 2 with spaces, so they share no indentation"
+        says(&bad_body.diagnostics[0].message),
+        said(S064 {
+            line: 3,
+            indent: NoteId::ATab,
+            other_line: 2,
+            other_indent: NoteId::Spaces
+        })
     );
 
     // `Failed( => raise` -> `Pat::Case { path: Failed, args: [Pat::Missing] }`.

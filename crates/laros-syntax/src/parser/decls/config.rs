@@ -1,7 +1,7 @@
 //! `config`: its settings, and the variables of its `env` block (Language specification →
 //! Declarations → Other declarations).
 
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::{NoteId, messages::S173};
 
 use crate::SyntaxKind;
 use crate::name_case::{fix_in_env, name_of_value};
@@ -115,13 +115,19 @@ fn parse_config_entry(p: &mut Parser<'_>) {
 /// where it `is_colon`.
 fn report_equals(p: &mut Parser<'_>, is_colon: bool) {
     let equals = p.current_range();
-    let text = note(NoteId::SettingTakesAColon);
     if is_colon {
-        let args = [text, note(NoteId::WriteTheColon)];
-        p.error_with_changes(Code::S173, equals, args, [(equals, ":".to_owned())]);
+        let message = S173::Setting {
+            fix: NoteId::WriteTheColon,
+        };
+        p.error_with_changes(message, equals, [(equals, ":".to_owned())]);
         p.bump_remap(Some(SyntaxKind::COLON));
     } else {
-        p.error_at(Code::S173, equals, [text, note(NoteId::WriteBraceOrColon)]);
+        p.error_at(
+            S173::Setting {
+                fix: NoteId::WriteBraceOrColon,
+            },
+            equals,
+        );
         let err = p.start();
         p.bump();
         err.complete(p, SyntaxKind::ERROR);

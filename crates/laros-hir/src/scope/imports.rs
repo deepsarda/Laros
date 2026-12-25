@@ -5,7 +5,10 @@
 use std::sync::Arc;
 
 use laros_base::FilePath;
-use laros_diagnostics::{Anchor, Arg, Code, Diagnostic, Edit, ImportPart, NoteId};
+use laros_diagnostics::{
+    Anchor, Arg, Diagnostic, Edit, ImportPart, Message, NoteId,
+    messages::{F023, F024, F025, F026, F027, F028, F032, F050},
+};
 
 use crate::exports::FileExports;
 use crate::file_kind::FileKind;
@@ -122,8 +125,7 @@ fn resolve_import(
                 NoteId::WriteImportPath
             }
         };
-        let write = Arg::Note(write, Box::new([]));
-        resolver.report_at_path(index, Code::F050, vec![write]);
+        resolver.report_at_path(index, F050 { fix: write });
         resolver.bind_import_error(kind, index);
         return;
     }
@@ -133,7 +135,7 @@ fn resolve_import(
         if raw_path.ends_with(".css") && !is_local_path(raw_path) {
             resolver.add_stylesheet(raw_path);
         } else {
-            resolver.report_at_path(index, Code::F023, vec![Arg::Text(raw_path.into())]);
+            resolver.report_at_path(index, F023 { path: raw_path });
         }
         return;
     }
@@ -205,16 +207,13 @@ fn resolve_import(
             // A name error recovery lost has its error already, and nothing says it was one
             // name rather than some in braces.
             if !local.is_missing() {
-                resolver.report_at_specifier(
-                    index,
-                    0,
-                    Code::F032,
-                    vec![
-                        Arg::Name(local.clone()),
-                        Arg::At(Anchor::File(target.clone())),
-                        Arg::Text(raw_path.into()),
-                    ],
-                );
+                let file = Arg::At(Anchor::File(target.clone()));
+                let message = F032 {
+                    name: local.clone(),
+                    file,
+                    path: raw_path,
+                };
+                resolver.report_at_specifier(index, 0, message);
             }
             resolver.insert_import_binding(local, FileBinding::ImportError, index, 0);
         }
@@ -256,21 +255,23 @@ impl Refused {
     /// The error at the import's path: `F024` to `F027`.
     fn diagnostic(self, resolver: &ScopeResolver<'_>, index: usize, raw_path: &str) -> Diagnostic {
         let at = resolver.import_anchor(index, ImportPart::Path);
-        let code = match self {
-            Self::Json => Code::F024,
-            Self::Font => Code::F025,
-            Self::LocalCss => Code::F026,
+        let message: Message = match self {
+            Self::Json => F024 { path: raw_path }.into(),
+            Self::Font => F025 { path: raw_path }.into(),
+            Self::LocalCss => F026 { path: raw_path }.into(),
             Self::WithLrExtension => {
                 let without = &raw_path[..raw_path.len() - ".lr".len()];
                 return Diagnostic::new(
-                    Code::F027,
+                    F027 {
+                        path: raw_path,
+                        right: without,
+                    },
                     at.clone(),
-                    [Arg::Text(raw_path.into()), Arg::Text(without.into())],
                 )
                 .with_edit(Edit::safe_replace(at, format!("\"{without}\"")));
             }
         };
-        Diagnostic::new(code, at, [Arg::Text(raw_path.into())])
+        Diagnostic::new(message, at)
     }
 }
 
@@ -285,21 +286,27 @@ fn bind_shared_name(
     name: &SharedName<'_>,
     may_be_a_part: bool,
 ) -> FileBinding {
-    let (code, args) = match name.find() {
+    let message = match name.find() {
         FoundName::Shared(entry) => return FileBinding::ImportedItem(entry.item.clone()),
-        FoundName::NotShared(code, args) => (code, args),
+        FoundName::NotShared(message) => message,
         FoundName::Refused => return FileBinding::ImportError,
         FoundName::NotDeclared if may_be_a_part => return FileBinding::ImportError,
         FoundName::NotDeclared => {
-            let mut args = vec![
-                Arg::Name(name.name.clone()),
-                Arg::At(Anchor::File(name.file.clone())),
-                name.shared(NoteId::BareNames),
-            ];
-            args.extend(name.nearest().map(Arg::Name));
-            (Code::F028, args)
+            let file = Arg::At(Anchor::File(name.file.clone()));
+            let (names, near) = (name.shared(NoteId::BareNames), name.nearest());
+            let name = name.name.clone();
+            match near {
+                Some(near) => F028::Near {
+                    name,
+                    file,
+                    names,
+                    near,
+                }
+                .into(),
+                None => F028::OtherNames { name, file, names }.into(),
+            }
         }
     };
-    resolver.report_at_specifier(index, spec, code, args);
+    resolver.report_at_specifier(index, spec, message);
     FileBinding::ImportError
 }

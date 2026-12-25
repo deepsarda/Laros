@@ -3,7 +3,7 @@
 //! The parser → Where the grammar alone can't choose).
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code};
+use laros_diagnostics::messages::{S034, S066, S075};
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
@@ -47,7 +47,13 @@ pub(crate) fn eat_stray_at(p: &mut Parser<'_>) -> bool {
 
 /// `S034` at the `@` at `at`, written before `keyword` in code.
 pub(crate) fn report_stray_at(p: &mut Parser<'_>, at: TextRange, keyword: TextRange) {
-    p.error_with_fix(Code::S034, at, [p.quote(keyword)], "");
+    p.error_with_fix(
+        S034 {
+            word: p.quote(keyword),
+        },
+        at,
+        "",
+    );
 }
 
 /// Parses `if (cond) { ... } else if (cond2) { ... } else { ... }` iteratively, so long
@@ -201,7 +207,7 @@ fn is_header_just_begun(p: &mut Parser<'_>, open: usize) -> bool {
 pub(super) fn parse_orphan_else(p: &mut Parser<'_>, list: StmtList) {
     let m = p.start();
     eat_stray_at(p);
-    p.error_here(Code::S075, []);
+    p.error_here(S075 {});
     p.bump(); // `else`
     if p.at(SyntaxKind::KW_IF) || stray_at_keyword(p) == Some(SyntaxKind::KW_IF) {
         parse_if_stmt(p, list);
@@ -235,7 +241,7 @@ fn read_condition(p: &mut Parser<'_>, keyword: &str) {
     }
     let condition = p.ctx().condition(p.nest.len());
     p.with_ctx(condition, |p| {
-        expr::expect_expr_in(p, Code::S066, [Arg::Text(keyword.into())]);
+        expr::expect_expr_in(p, keyword, S066 { word: keyword });
     });
 }
 

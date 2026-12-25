@@ -4,7 +4,7 @@
 //! specification → Statements → Statements of other languages), a list that's one stands in
 //! parentheses.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S020};
 
 use crate::around::{assert_none, differs};
 use crate::{Entry, diag};
@@ -43,11 +43,13 @@ fn assert_written(rows: &[(&str, &str, &str)]) {
             };
             wrong.extend(differs((entry, text), condition, "(c)", |start| {
                 diag(
-                    Code::S020,
+                    S020 {
+                        expected: NoteId::Quoted.with(["("]),
+                        found: NoteId::Quoted.with([first]),
+                        fix: format!("Write `{word} ({laros}) {{ … }}` instead.{or_in_a_text}"),
+                    },
                     start..start + condition.len(),
                     condition,
-                    &format!("expected `(`, found `{first}`"),
-                    &format!("Write `{word} ({laros}) {{ … }}` instead.{or_in_a_text}"),
                 )
             }));
         }

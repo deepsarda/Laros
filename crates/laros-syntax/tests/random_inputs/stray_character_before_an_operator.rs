@@ -5,32 +5,31 @@
 
 use std::ops::Range;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Code, Message, NoSource, NoteId,
+    messages::{S002, S038, S039, S040},
+};
 use laros_test_support::fuzz::{Input, assert_passes};
 
 use crate::check_input;
 use crate::invariants::errors_in_place;
 
-/// Each character, and its own error.
-const CHARACTERS: [(&str, Code, &str); 6] = [
-    (
-        "\r",
-        Code::S040,
-        "U+000D, a lone carriage return, can't stand in code",
-    ),
-    ("#", Code::S002, "`#` can't stand in code"),
-    ("\\", Code::S002, "`\\` can't stand in code"),
-    ("⟧", Code::S002, "`⟧` can't stand in code"),
-    (
-        "\u{a0}",
-        Code::S039,
-        "U+00A0, a non-breaking space, can't stand in code",
-    ),
-    (
-        "\u{200b}",
-        Code::S038,
-        "U+200B, an invisible character, can't stand in code",
-    ),
+type Says = fn() -> Message;
+
+/// Each character, and what its own error says.
+const CHARACTERS: [(&str, Says); 6] = [
+    ("\r", || S040 {}.into()),
+    ("#", || S002 { found: "#" }.into()),
+    ("\\", || S002 { found: "\\" }.into()),
+    ("⟧", || S002 { found: "⟧" }.into()),
+    ("\u{a0}", || {
+        let what = NoteId::NonBreakingSpace;
+        S039 { code: "00A0", what }.into()
+    }),
+    ("\u{200b}", || {
+        let what = NoteId::InvisibleCharacter;
+        S038 { code: "200B", what }.into()
+    }),
 ];
 
 /// What follows a value and the character.
@@ -69,7 +68,8 @@ const AROUND: [(&str, &str); 4] = [
 #[test]
 fn a_stray_character_has_its_own_error_and_leaves_the_operators_after_it_as_they_are() {
     let mut wrong = Vec::new();
-    for (character, code, message) in CHARACTERS {
+    for (character, message) in CHARACTERS {
+        let message = message();
         for after in AFTER {
             for (before, end) in AROUND {
                 let text = format!("{before}{character} {after}{end}");
@@ -80,7 +80,7 @@ fn a_stray_character_has_its_own_error_and_leaves_the_operators_after_it_as_they
                 let mut expected =
                     errors_in_place("body", &format!("{before}{spaces} {after}{end}"));
                 let at = before.len()..before.len() + character.len();
-                expected.push((code, message.to_owned(), at));
+                expected.push((message.code(), message.text(&NoSource), at));
                 let mut errors = errors_in_place("body", &text);
                 let by_place = |error: &(Code, String, Range<usize>)| {
                     (error.2.start, error.2.end, error.0, error.1.clone())

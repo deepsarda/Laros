@@ -5,7 +5,10 @@
 //! `string??` is an error (rule 2). "What the advice already writes is no error of its own"
 //! (Declarations, below its table of declarations written as in TypeScript).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S104, S156},
+};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -85,11 +88,12 @@ const PLACES: [(Entry, &str); 12] = [
 /// The error over a type after its name, whose advice is `right`.
 fn in_typescripts_order(start: usize, written: &str, right: &str) -> Diag {
     diag(
-        Code::S104,
+        S104 {
+            found: written,
+            fix: NoteId::WriteType.with([right]),
+        },
         start..start + written.len(),
         written,
-        &format!("`{written}` is in TypeScript's order: in Laros the type comes first"),
-        &format!("Write `{right}`."),
     )
 }
 
@@ -307,11 +311,15 @@ fn a_function_of_another_language_has_nullable_parameters_in_its_header() {
             let right = "function void other() { h() }";
             wrong.extend(differs((Entry::File, place), written, right, |start| {
                 diag(
-                    Code::S156,
+                    S156 {
+                        word,
+                        fix: NoteId::WriteOneLike.with([
+                            Arg::from(NoteId::AFunction),
+                            Arg::from(format!("function {header} {{ … }}")),
+                        ]),
+                    },
                     start..start + word.len(),
                     word,
-                    &format!("Laros has no `{word}`"),
-                    &format!("Write a function, like function {header} {{ … }}."),
                 )
             }));
         }
@@ -352,11 +360,13 @@ fn a_variable_of_another_language_that_holds_nothing_is_nullable() {
         for (written, word, right) in VALUES {
             wrong.extend(differs(place, written, right, |start| {
                 diag(
-                    Code::S156,
+                    S156 {
+                        word,
+                        fix: NoteId::WriteOneLike
+                            .with([Arg::from(NoteId::AType), Arg::from(right)]),
+                    },
                     start..start + word.len(),
                     word,
-                    &format!("Laros has no `{word}`"),
-                    &format!("Write a type, like {right}."),
                 )
             }));
         }
@@ -385,11 +395,15 @@ fn the_trees_of_python_functions_and_fields_with_a_default_of_none() {
         input,
         &[
             diag(
-                Code::S156,
+                S156 {
+                    word: "async def",
+                    fix: NoteId::WriteOneLike.with([
+                        Arg::from(NoteId::AFunction),
+                        Arg::from("function … load(string? a = null) { … }"),
+                    ]),
+                },
                 at(input, "async def", 0),
                 "async def",
-                "Laros has no `async def`",
-                "Write a function, like function … load(string? a = null) { … }.",
             ),
             order("name: str", "string? name = null"),
             order("title: Optional[str]", "string? title = null"),
@@ -412,11 +426,15 @@ fn each_field_of_a_python_class_that_holds_none_is_told_in_laros() {
     ] {
         let mut input = format!("{above}{header}\n    \"\"\"What it is.\"\"\"\n");
         let mut expected = vec![diag(
-            Code::S156,
+            S156 {
+                word: "class",
+                fix: NoteId::WriteOneLike.with([
+                    Arg::from(NoteId::ARecord),
+                    Arg::from("record A { … } for its data, and impl A { … } for its methods"),
+                ]),
+            },
             above.len()..above.len() + "class".len(),
             "class",
-            "Laros has no `class`",
-            "Write a record, like record A { … } for its data, and impl A { … } for its methods.",
         )];
         for (written, right) in fields {
             input.push_str("    ");

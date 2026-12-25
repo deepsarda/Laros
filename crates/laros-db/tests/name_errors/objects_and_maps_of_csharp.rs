@@ -3,7 +3,10 @@
 //! built by its name alone", and a map is written out (Language specification → Lexical structure →
 //! Operators and punctuation). What the braces hold is looked up as anywhere.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S149, S173},
+};
 
 use crate::{Expected, assert_errors, assert_no_errors, error, unknown};
 
@@ -11,20 +14,17 @@ const LR: &str = "lib/a.lr";
 
 /// The error at a `new` whose object is `laros` in Laros.
 fn no_new(laros: &str) -> Expected {
-    error(
-        Code::S149,
-        "Laros has no `new`",
-        &format!("Write `{laros}` instead."),
-    )
+    error(S149 {
+        word: "new",
+        fix: NoteId::WriteInstead.with([laros]),
+    })
 }
 
 /// The error at the `=` of a field whose value is `value`.
 fn no_equals(field: &str, value: &str) -> Expected {
-    error(
-        Code::S173,
-        "a field takes `:`, not `=`",
-        &format!("Write {field}: {value}."),
-    )
+    error(S173::Field {
+        fix: NoteId::WriteAColon.with([Arg::from(field), Arg::from(value)]),
+    })
     .rewritten_as(":")
 }
 

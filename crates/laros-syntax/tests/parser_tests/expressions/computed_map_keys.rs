@@ -2,7 +2,10 @@
 //! Expression ":" Expression`"), so where a map or a block may follow, the braces hold a map when
 //! a `:` follows their first expression, however long it is, and a block when none does.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S021, S065, S077},
+};
 use laros_syntax::SyntaxKind;
 
 use super::missing;
@@ -114,11 +117,12 @@ fn braces_whose_first_statement_has_no_colon_after_it_are_a_block() {
 /// The error right behind the `:` that ends at byte `end`.
 fn no_value(end: usize) -> Diag {
     diag(
-        Code::S065,
+        S065 {
+            sign: ":",
+            what: NoteId::MissingValue,
+        },
         end..end,
         "",
-        "a value is missing after `:`",
-        "Write the value, or remove the `:`.",
     )
 }
 
@@ -177,11 +181,13 @@ fn an_arguments_braces_without_a_colon_are_one_error_and_read_as_what_was_meant(
     let name = |text: &str| at(input, text, 0).start;
     let call_end = at(input, "save()", 0).end;
     let a_call = diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with([":"]),
+            found: NoteId::Quoted.with(["}"]),
+            fix: NoteId::WriteInstead.with(["() => { save() }"]),
+        },
         call_end..call_end,
         "",
-        "expected `:`, found `}`",
-        "Write `() => { save() }` instead.",
     );
     let checked = assert_parse(
         "maps_without_a_colon",
@@ -200,13 +206,7 @@ fn an_arguments_braces_without_a_colon_are_one_error_and_read_as_what_was_meant(
 }
 
 fn cant_start(input: &str, text: &str, nth: usize) -> Diag {
-    diag(
-        Code::S077,
-        at(input, text, nth),
-        text,
-        &format!("`{text}` can't start a statement"),
-        "Remove it, or complete the statement it belongs to.",
-    )
+    diag(S077 { found: text }, at(input, text, nth), text)
 }
 
 /// The braces of an `if` that is a statement, and those whose first item is a statement, are a
@@ -236,22 +236,20 @@ fn an_entry_in_a_block_is_one_error_at_its_colon() {
 #[test]
 fn a_map_and_a_call_that_the_lines_below_never_close_are_an_error_each() {
     let input = "function void f() {\n  f(\n    () => { a.b: 1\n}\n";
-    let never_closed = |start: usize, open: &str, fix: &str| {
-        diag(
-            Code::S021,
-            start..start + 1,
-            open,
-            &format!("this `{open}` is never closed"),
-            fix,
-        )
+    let never_closed = |start: usize, open: &str, fix: Arg| {
+        diag(S021 { open, close: fix }, start..start + 1, open)
     };
     assert_parse(
         "map_with_a_computed_key_left_open",
         Entry::File,
         input,
         &[
-            never_closed(at(input, "f(\n", 0).start + 1, "(", "Close it with `)`."),
-            never_closed(at(input, "{ a.b", 0).start, "{", "Close it with `}`."),
+            never_closed(
+                at(input, "f(\n", 0).start + 1,
+                "(",
+                NoteId::Quoted.with([")"]),
+            ),
+            never_closed(at(input, "{ a.b", 0).start, "{", NoteId::Quoted.with(["}"])),
         ],
     );
 }

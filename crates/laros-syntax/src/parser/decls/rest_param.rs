@@ -4,7 +4,7 @@
 //! parameter and writes that list, with the type that's written, in any language's order:
 //! `...string rest`, `...rest: string[]`, or Java's `string... rest`. The name counts as declared.
 
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, NoteId, messages::S068};
 
 use crate::SyntaxKind;
 use crate::parser::decls::params::parse_param_end;
@@ -63,7 +63,7 @@ pub(super) fn parse_rest_param(p: &mut Parser<'_>) {
         return;
     }
     let fix: Arg = written_in(NoteId::TakeAList, list);
-    p.error_at(Code::S068, whole, [fix]);
+    p.error_at(S068 { fix }, whole);
 }
 
 /// Reads what stands after the `...`, and returns the type and the name in it.

@@ -7,7 +7,7 @@ use crate::words::WordRow;
 
 use super::{DERIVE, DERIVED, EFFECT, ELEMENT, LACKS, MOUNT, MUT, NOT_NEEDED, REMEMBER};
 
-const OF_REACT: &str = "`{0}` comes from React, and Laros doesn't need it";
+const OF_REACT: &str = "`«word»` comes from React, and Laros doesn't need it";
 
 const fn name(
     words: &'static [&'static str],

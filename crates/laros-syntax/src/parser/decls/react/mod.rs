@@ -19,10 +19,11 @@ pub(crate) use self::class::{class_at, parse_class};
 
 use std::cell::OnceCell;
 
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, Message, NoteId, messages::S179};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
+use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::params::{ParamSite, parse_param_list, parse_type_param_list};
 use crate::parser::decls::parse_name_def;
@@ -35,7 +36,6 @@ use crate::parser::decls::words_before::words_before_kept_function;
 use crate::parser::parts::end_of_brackets;
 use crate::parser::stmt::{self, StmtList};
 use crate::parser::tag_starts::TagStarts;
-use crate::parser::{Parser, note};
 
 /// A component written as in React, read ahead of the cursor.
 #[derive(Debug, Clone, Copy)]
@@ -247,7 +247,7 @@ pub(super) fn parse_component(p: &mut Parser<'_>, component: ReactComponent) -> 
         body,
     } = component;
     let ScriptFunction { name, params, .. } = function;
-    let args = message(p, component);
+    let message = message(p, component);
     let header = p.checkpoint();
     p.eat(SyntaxKind::KW_EXPORT);
     skip_to(p, name.start().into());
@@ -265,7 +265,7 @@ pub(super) fn parse_component(p: &mut Parser<'_>, component: ReactComponent) -> 
     }
     skip_to(p, body.start);
     if let Some(header) = p.span_since(header) {
-        p.error_over(Code::S179, header, args);
+        p.error_over(message, header);
     }
     if p.at(SyntaxKind::L_BRACE) {
         stmt::parse_react_body(p);
@@ -282,7 +282,7 @@ pub(super) fn parse_component(p: &mut Parser<'_>, component: ReactComponent) -> 
 }
 
 /// What the error for `component` says.
-fn message(p: &mut Parser<'_>, component: ReactComponent) -> [Arg; 5] {
+fn message(p: &mut Parser<'_>, component: ReactComponent) -> Message {
     let name = component.function.name;
     let props = props::props_of(p, component);
     let types = type_params_of(p, &component.function).names();
@@ -306,7 +306,7 @@ struct Header<'a> {
 
 impl Header<'_> {
     /// What the error says for a component with it and these `props`, which is `called` so.
-    fn message(&self, called: Arg, props: Props) -> [Arg; 5] {
+    fn message(&self, called: Arg, props: Props) -> Message {
         let of_markup = self.site.of_markup();
         let (word, what) = of_markup.unwrap_or(("component", NoteId::AComponent));
         let params = props.params;
@@ -318,17 +318,15 @@ impl Header<'_> {
             &params.text
         };
         let header = format!("{word} {name}{types}({list})");
-        let types_in = match params.types_in {
-            Some(ty) => Arg::Note(NoteId::EachTypeFrom, [Arg::Text(ty.into())].into()),
-            None => Arg::Text("".into()),
+        let types_in = params.types_in.map(|ty| NoteId::EachTypeFrom.with([ty]));
+        let read = props.read.map(|read| NoteId::AndThePropAlone.with(read));
+        let message = S179 {
+            name: called,
+            kind: what,
+            right: header,
+            moved: types_in.unwrap_or_else(|| "".into()),
+            rest: read.unwrap_or_else(|| "".into()),
         };
-        let read = match props.read {
-            Some(read) => Arg::Note(
-                NoteId::AndThePropAlone,
-                read.map(|text| Arg::Text(text.into())).into(),
-            ),
-            None => Arg::Text("".into()),
-        };
-        [called, note(what), Arg::Text(header.into()), types_in, read]
+        message.into()
     }
 }

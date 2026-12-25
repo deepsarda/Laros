@@ -4,6 +4,7 @@
 use crate::around::assert_none;
 use crate::{Entry, assert_parse, at};
 
+use super::super::a_parameter_for_each;
 use super::{apart, misread, stands_for_a_parameter};
 
 /// Parts whose first field has no name for a key, and the names they declare.
@@ -93,15 +94,11 @@ fn a_prop_whose_key_is_a_number_or_a_text_is_written_by_the_name_it_declares() {
     ];
     for (header, file) in places {
         for (written, names, params) in props {
-            let from = if written.ends_with("Props") {
-                ", with its type from `Props`"
-            } else {
-                ""
-            };
-            let fix = format!("Write a parameter for each prop, like `{header}({params})`{from}.");
+            let from = written.ends_with("Props").then_some("Props");
+            let fix = a_parameter_for_each(&format!("{header}({params})"), from);
             let place = (Entry::File, file);
             wrong.extend(misread(place, written, "Point p", names, |start| {
-                stands_for_a_parameter(start, written, &fix)
+                stands_for_a_parameter(start, written, fix.clone())
             }));
         }
     }
@@ -124,7 +121,7 @@ fn the_trees_of_parts_whose_first_key_is_a_number_or_a_text() {
             stands_for_a_parameter(
                 at(input, props, 0).start,
                 props,
-                "Write a parameter for each prop, like `component Card(… first)`, with its type from `Props`.",
+                a_parameter_for_each("component Card(… first)", Some("Props")),
             ),
             apart(at(input, fields, 0).start, fields),
         ],

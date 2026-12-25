@@ -6,26 +6,26 @@
 //! business, checked where the `match` is known to be a value, and an `if` statement needs no
 //! `else`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S065, S094},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-const LIKE_AN_EMPTY_ELSE: &str = "Add the `else`, like: else \"\".";
+const LIKE_AN_EMPTY_ELSE: NoteId = NoteId::LikeAnEmptyElse;
 
 /// The error of the `nth` `if` of `input`.
-fn needs_an_else(input: &str, nth: usize, fix: &str) -> Diag {
-    diag(
-        Code::S094,
-        at(input, "if", nth),
-        "if",
-        "this `if` is a value, so it needs an `else`",
-        fix,
-    )
+fn needs_an_else(input: &str, nth: usize, fix: impl Into<Arg>) -> Diag {
+    diag(S094 { fix }, at(input, "if", nth), "if")
 }
 
-fn in_braces(written: &str) -> String {
-    format!("Add the `else`, or put the `if` in braces: {written}.")
+/// The advice for the lambda `written` with braces around its `if`.
+fn in_braces(written: &str) -> Arg {
+    let (parameters, body) = written.split_once(" { ").expect("the body's brace");
+    let body = body.strip_suffix(" }").expect("the body's end");
+    NoteId::IfInBraces.with([parameters, body])
 }
 
 macro_rules! value_if_without_else {
@@ -33,12 +33,11 @@ macro_rules! value_if_without_else {
         #[test]
         fn $name() {
             let input: &str = $input;
-            let fix: &str = &$fix;
             let checked = assert_parse(
                 stringify!($name),
                 Entry::$entry,
                 input,
-                &[needs_an_else(input, $nth, fix)],
+                &[needs_an_else(input, $nth, $fix)],
             );
             assert_eq!(checked.count(SyntaxKind::ERROR), 0);
         }
@@ -112,11 +111,12 @@ fn an_else_with_nothing_after_it_is_only_a_missing_value() {
         Entry::Body,
         input,
         &[diag(
-            Code::S065,
+            S065 {
+                sign: "else",
+                what: NoteId::MissingValue,
+            },
             input.len()..input.len(),
             "",
-            "a value is missing after `else`",
-            "Write the value, or remove the `else`.",
         )],
     );
 }

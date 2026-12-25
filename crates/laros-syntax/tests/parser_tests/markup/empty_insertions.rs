@@ -4,18 +4,12 @@
 //! out). White space and comments are no value. Where code stands already, the `@{` is the one
 //! mistake, empty or not (Markup → Modes → Back to code with @, rule 6).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::{S023, S125};
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn empty(input: &str, written: &str) -> Diag {
-    diag(
-        Code::S125,
-        at(input, written, 0),
-        written,
-        "this @{ } is empty, and it inserts the value written in it",
-        "Write a value between its braces, or remove it.",
-    )
+    diag(S125 {}, at(input, written, 0), written)
 }
 
 macro_rules! one_empty_insertion {
@@ -62,11 +56,12 @@ fn an_empty_insertion_as_an_arms_value_is_one_error_whose_fix_leaves_the_value_o
             entry,
             input,
             &[diag(
-                Code::S023,
+                S023 {
+                    arrow: "1 =>",
+                    value: "…",
+                },
                 at(input, "@{", 0),
                 "@{",
-                "an arm's value is code already, so @{ } isn't needed here",
-                "Write the value itself: 1 => ….",
             )],
         );
     }

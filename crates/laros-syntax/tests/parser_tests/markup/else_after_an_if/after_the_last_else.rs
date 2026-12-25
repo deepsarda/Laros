@@ -3,7 +3,10 @@
 //! is still parsed as code, so nothing in it turns into text on the page and its own mistakes
 //! are found.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S065, S130},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::recovery::behind_the_token_before;
@@ -12,13 +15,7 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 /// The error at `written`, the `nth` of `input`: the `else` or `@else` that has nothing to
 /// continue.
 fn nothing_to_continue(input: &str, written: &str, nth: usize) -> Diag {
-    diag(
-        Code::S130,
-        at(input, written, nth),
-        written,
-        "this else follows the last else of its @if, so there's nothing for it to continue",
-        "Put its block before the last `else { … }`, or remove it. To show the text \"else\", write `@{\"else\"}`.",
-    )
+    diag(S130 {}, at(input, written, nth), written)
 }
 
 #[test]
@@ -119,11 +116,12 @@ fn the_block_of_an_else_after_the_last_one_is_checked() {
         &[
             nothing_to_continue(input, "else", 1),
             diag(
-                Code::S065,
+                S065 {
+                    sign: "+",
+                    what: NoteId::MissingValue,
+                },
                 behind_the_token_before(input, ")", 1),
                 "",
-                "a value is missing after `+`",
-                "Write the value, or remove the `+`.",
             ),
         ],
     );

@@ -3,9 +3,9 @@
 //! exports without it.
 
 use laros_base::{FilePath, TextRange};
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, NoteId, messages::S156};
 
-use crate::parser::{Parser, note};
+use crate::parser::Parser;
 
 /// The endings of the files whose declarations may have an `export`.
 const ENDINGS: [&str; 3] = [".server.lr", ".client.lr", ".worker.lr"];
@@ -37,9 +37,9 @@ pub(crate) fn export_before(p: &Parser<'_>, is_exported: bool) -> &'static str {
 /// Reports the `export` in `range`, `written` so in the message, which shares what's declared
 /// elsewhere in a file that takes none.
 pub(crate) fn report_needless_export(p: &mut Parser<'_>, range: TextRange, written: Arg) {
-    p.error_at(
-        Code::S156,
-        range,
-        [written, note(NoteId::RemoveNeedlessExport)],
-    );
+    let message = S156 {
+        word: written,
+        fix: NoteId::RemoveNeedlessExport,
+    };
+    p.error_at(message, range);
 }

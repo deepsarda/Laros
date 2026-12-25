@@ -50,14 +50,14 @@ fn run_every_stage_reporting(src: String, codes: &'static [Code]) -> Counts {
                 parse(&db, file.laros(&db).expect("a Laros file"))
                     .errors()
                     .iter()
-                    .map(|d| d.code)
+                    .map(|d| d.code())
                     .collect::<Vec<_>>(),
                 codes
             );
             assert_eq!(
                 front_end_diagnostics(&db, file.laros(&db).expect("a Laros file"))
                     .iter()
-                    .map(|d| d.code)
+                    .map(|d| d.code())
                     .collect::<Vec<_>>(),
                 codes
             );

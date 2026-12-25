@@ -7,7 +7,10 @@
 //! The last test is the other way round: the statements that the advice writes, functions of your own
 //! with these names, and page text that starts with one of them have no error.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Message, NoteId,
+    messages::{S020, S058, S159, S173},
+};
 
 use super::first_of_each_line;
 use crate::around::{around, assert_none, differs};
@@ -237,11 +240,12 @@ impl Statement {
     pub(super) fn error(&self, start: usize, condition: &str) -> Diag {
         let advice = self.right.replace('¤', "…").replace('§', condition);
         diag(
-            Code::S159,
+            S159 {
+                word: self.word,
+                fix: NoteId::WriteInstead.with([&advice]),
+            },
             start..start + self.word.len(),
             self.word,
-            &format!("Laros has no `{}`", self.word),
-            &format!("Write `{advice}` instead."),
         )
     }
 
@@ -255,11 +259,12 @@ impl Statement {
         self.arms.iter().map(move |(word, advice)| {
             let at = start + written.find(word).expect("the word of an arm");
             diag(
-                Code::S159,
+                S159 {
+                    word: *word,
+                    fix: NoteId::WriteInstead.with([*advice]),
+                },
                 at..at + word.len(),
                 word,
-                &format!("Laros has no `{word}`"),
-                &format!("Write `{advice}` instead."),
             )
         })
     }
@@ -294,47 +299,52 @@ fn the_advice_has_the_statements_own_condition_with_laros_operators_and_can_be_w
     assert_none(&wrong, all);
 }
 
-/// A mistake in a condition: its code, the text before what's marked, that text, and what the error says
-/// there.
-type Mistake = (
-    &'static str,
-    Code,
-    [&'static str; 2],
-    &'static str,
-    &'static str,
-);
+/// A mistake in a condition: what its error says, the text before what's marked, and that text.
+type Mistake = (&'static str, fn() -> Message, [&'static str; 2]);
 
 /// A `match` compares a value with its arms, so an assignment there may be meant as one.
 const IN_A_MATCH: Mistake = (
     "a = b",
-    Code::S173,
+    || {
+        let fix = NoteId::AssignAbove.with(["a", "=", "b"]);
+        S173::InsideAValue { fix }.into()
+    },
     ["a ", "="],
-    "an assignment has no value of its own, so nothing can use it here",
-    "Write a = b on a line of its own, and use `a` here.",
 );
 
 const IN_A_TEST: Mistake = (
     "a = b",
-    Code::S173,
+    || {
+        let fix = NoteId::WriteAComparison.with(["a", "b"]);
+        S173::Test { fix }.into()
+    },
     ["a ", "="],
-    "`=` gives a variable a value. It doesn't compare",
-    "Write a == b.",
 );
 
 const ANYWHERE: [Mistake; 2] = [
     (
         "a & 1",
-        Code::S058,
+        || {
+            S058 {
+                sign: "&",
+                what: NoteId::And,
+                fix: NoteId::WriteTheCode.with(["math.bitAnd(a, 1)"]),
+            }
+            .into()
+        },
         ["a ", "&"],
-        "`&` is JavaScript's bitwise AND operator, which Laros doesn't have",
-        "Write math.bitAnd(a, 1).",
     ),
     (
         "a, b",
-        Code::S020,
+        || {
+            S020 {
+                expected: NoteId::Quoted.with([")"]),
+                found: NoteId::Quoted.with([","]),
+                fix: NoteId::AddHere.with([NoteId::Quoted.with([")"])]),
+            }
+            .into()
+        },
         ["a", ""],
-        "expected `)`, found `,`",
-        "Add `)` here.",
     ),
 ];
 
@@ -354,9 +364,7 @@ fn a_mistake_in_the_condition_is_dots_in_the_advice_and_keeps_its_own_error() {
         }
         let is_match = statement.right.contains("match");
         let assigned = if is_match { IN_A_MATCH } else { IN_A_TEST };
-        for (condition, code, [in_front, sign], message, fix) in
-            [assigned].into_iter().chain(ANYWHERE)
-        {
+        for (condition, message, [in_front, sign]) in [assigned].into_iter().chain(ANYWHERE) {
             let (entry, text) = statement.place;
             let condition = format!("{before}{condition}");
             let written = statement.written.replace('§', &condition);
@@ -367,7 +375,7 @@ fn a_mistake_in_the_condition_is_dots_in_the_advice_and_keeps_its_own_error() {
             let dots = if statement.opposite { "!(…)" } else { "…" };
             let mut found = vec![
                 statement.error(start, dots),
-                diag(code, own..own + sign.len(), sign, message, fix),
+                diag(message(), own..own + sign.len(), sign),
             ];
             found.extend(statement.errors_of_arms(start, &condition));
             let shown = first_of_each_line(&input, &found);
@@ -397,11 +405,12 @@ fn the_trees_of_borrowed_statements_with_words_for_their_operators() {
     );
     let error = |word: &str, instead: &str| {
         diag(
-            Code::S159,
+            S159 {
+                word,
+                fix: NoteId::WriteInstead.with([instead]),
+            },
             at(input, word, 0),
             word,
-            &format!("Laros has no `{word}`"),
-            &format!("Write `{instead}` instead."),
         )
     };
     let second = at(input, "unless", 1);
@@ -414,18 +423,19 @@ fn the_trees_of_borrowed_statements_with_words_for_their_operators() {
             error("unless", "if (!(a || b)) { … }"),
             error("until", "while (a) { … }"),
             diag(
-                Code::S159,
+                S159 {
+                    word: "unless",
+                    fix: NoteId::WriteInstead.with(["if (!(…)) { … }"]),
+                },
                 second,
                 "unless",
-                "Laros has no `unless`",
-                "Write `if (!(…)) { … }` instead.",
             ),
             diag(
-                Code::S173,
+                S173::Test {
+                    fix: NoteId::WriteAComparison.with(["a", "b"]),
+                },
                 at(input, "=", 0),
                 "=",
-                "`=` gives a variable a value. It doesn't compare",
-                "Write a == b.",
             ),
         ],
     );

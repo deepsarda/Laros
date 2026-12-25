@@ -7,7 +7,7 @@
 //! whether or not there is a folder `x`. A path never climbs above the project root, not even to
 //! come back down" (under Where a file is found, rule 2). Both forms go by that one rule.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::messages::{F002, F003, F022, F027, F053};
 
 use crate::{Expected, assert_errors, assert_no_errors, error};
 
@@ -45,11 +45,11 @@ fn a_path_in_another_letter_case_is_rewritten_from_the_importing_files_folder() 
         let import = format!("import {{ f }} from «\"{written}\"»\n{USE}");
         assert_errors(
             &[(importer, &import), (file, SHARED)],
-            &[error(
-                Code::F003,
-                &format!("{written} names the file {file} in another letter case"),
-                &format!("Write \"{right}\". laros fix writes it."),
-            )
+            &[error(F003 {
+                found: written,
+                file,
+                right,
+            })
             .rewritten_as(&format!("\"{right}\""))],
         );
         // What it says to write is right.
@@ -121,11 +121,10 @@ fn a_path_that_goes_up_in_its_middle_names_the_file_it_leads_to() {
 #[test]
 fn a_path_that_goes_up_in_its_middle_to_no_file_is_told_which_file_is_not_there() {
     let missing = |written: &str, file: &str| {
-        error(
-            Code::F002,
-            &format!("{written} names no file: there's no {file}"),
-            "Check the path.",
-        )
+        error(F002::Unknown {
+            found: written,
+            file,
+        })
     };
     for (importer, from_root, from_folder) in TWINS {
         for folder in [from_root, from_folder] {
@@ -164,21 +163,21 @@ fn an_ending_on_a_path_that_goes_up_in_its_middle_is_told_as_on_any_other() {
         let import = format!("import {{ f }} from «\"{folder}b.js\"»\n{USE}");
         assert_errors(
             &[("lib/x/a.lr", &import), ("lib/b.lr", SHARED)],
-            &[error(
-                Code::F053,
-                &format!("{folder}b.js ends with .js, and the file of that name is lib/b.lr"),
-                &format!("Write \"{right}\". laros fix writes it."),
-            )
+            &[error(F053 {
+                path: format!("{folder}b.js"),
+                ending: ".js",
+                file: "lib/b.lr",
+                right,
+            })
             .rewritten_as(&format!("\"{right}\""))],
         );
         let import = format!("import {{ f }} from «\"{folder}b.lr\"»\n{USE}");
         assert_errors(
             &[("lib/x/a.lr", &import), ("lib/b.lr", SHARED)],
-            &[error(
-                Code::F027,
-                &format!("{folder}b.lr ends with .lr, which an import leaves off"),
-                &format!("Write \"{folder}b\". laros fix writes it."),
-            )
+            &[error(F027 {
+                path: format!("{folder}b.lr"),
+                right: format!("{folder}b"),
+            })
             .rewritten_as(&format!("\"{folder}b\""))],
         );
     }
@@ -186,11 +185,7 @@ fn an_ending_on_a_path_that_goes_up_in_its_middle_is_told_as_on_any_other() {
 
 /// `F022`, at the import of `path`.
 fn outside(path: &str) -> Expected {
-    error(
-        Code::F022,
-        &format!("{path} leads out of the project"),
-        "Write a path that stays inside the project, starting with ./, ../ or ~/.",
-    )
+    error(F022 { path })
 }
 
 #[test]

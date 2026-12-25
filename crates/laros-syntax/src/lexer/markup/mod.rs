@@ -4,7 +4,7 @@ mod at_keyword;
 mod borrowed;
 mod tag;
 
-use laros_diagnostics::{Arg, Code, Diagnostic};
+use laros_diagnostics::{Arg, Diagnostic, messages::S015};
 use smallvec::SmallVec;
 
 use crate::SyntaxKind;
@@ -185,7 +185,7 @@ pub(crate) fn lex_content(src: Src<'_>, mut offset: usize) -> Lexed {
         }
         // Stray `<` in text (rule 1 of Markup -> Text).
         let example = Arg::Text(escaped_example(text, offset).into());
-        errors.push(src.fixable_error(Code::S015, (offset, offset + 1), [example], "&lt;"));
+        errors.push(src.fixable_error(S015 { or: example }, (offset, offset + 1), "&lt;"));
         return Lexed {
             trivia,
             token: Token {

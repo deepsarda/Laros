@@ -3,29 +3,35 @@
 //! (Compiler → 10. The front end → The parser → Recovery, items 1 and 2), and what stands there
 //! already is read.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S021, S046, S103, S159},
+};
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at the end of `input`, where `expected` is missing.
-fn missing_at_the_end(input: &str, expected: &str) -> Diag {
+fn missing_at_the_end(input: &str, expected: Arg) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: expected.clone(),
+            found: NoteId::EndOfFile,
+            fix: NoteId::AddHere.with([expected]),
+        },
         input.trim_end().len()..input.trim_end().len(),
         "",
-        &format!("expected {expected}, found end of file"),
-        &format!("Add {expected} here."),
     )
 }
 
 /// The error at the `nth` `opener` of `input`.
-fn never_closed(input: &str, opener: &str, nth: usize, fix: &str) -> Diag {
+fn never_closed(input: &str, opener: &str, nth: usize, fix: impl Into<Arg>) -> Diag {
     diag(
-        Code::S021,
+        S021 {
+            open: opener,
+            close: fix,
+        },
         at(input, opener, nth),
         opener,
-        &format!("this `{opener}` is never closed"),
-        fix,
     )
 }
 
@@ -36,7 +42,7 @@ fn a_statement_that_ends_with_the_file_is_one_error_or_none() {
             name,
             Entry::Body,
             input,
-            &[missing_at_the_end(input, "`{`")],
+            &[missing_at_the_end(input, NoteId::Quoted.with(["{"]))],
         );
     }
     assert_parse("typed_return", Entry::Body, "a()\nreturn ", &[]);
@@ -45,7 +51,7 @@ fn a_statement_that_ends_with_the_file_is_one_error_or_none() {
         "typed_every_frame",
         Entry::Body,
         input,
-        &[never_closed(input, "(", 1, "Close it with `)`.")],
+        &[never_closed(input, "(", 1, NoteId::Quoted.with([")"]))],
     );
     let input = "try { g() } catch ";
     assert_parse(
@@ -53,11 +59,12 @@ fn a_statement_that_ends_with_the_file_is_one_error_or_none() {
         Entry::Body,
         input,
         &[diag(
-            Code::S159,
+            S159 {
+                word: "try",
+                fix: NoteId::WriteInstead.with(["match (…) { Ok(value) => …; Err(error) => … }"]),
+            },
             at(input, "try", 0),
             "try",
-            "Laros has no `try`",
-            "Write `match (…) { Ok(value) => …; Err(error) => … }` instead.",
         )],
     );
 }
@@ -73,12 +80,7 @@ fn a_pattern_that_ends_with_the_file_is_one_error_at_its_paren() {
             name,
             Entry::MatchArms,
             input,
-            &[never_closed(
-                input,
-                "(",
-                0,
-                "Close it with `)` after the case's fields.",
-            )],
+            &[never_closed(input, "(", 0, NoteId::CloseCaseFields)],
         );
     }
 }
@@ -90,22 +92,24 @@ fn a_setting_that_ends_with_the_file_lacks_its_value() {
         "typed_setting",
         Entry::Config,
         input,
-        &[missing_at_the_end(input, "`:` or `{`")],
+        &[missing_at_the_end(
+            input,
+            NoteId::EitherQuoted.with([":", "{"]),
+        )],
     );
 }
 
 /// Each bracket is open for a reason of its own, so each is an error on its line, the outer ones first.
 #[test]
 fn every_bracket_open_at_the_end_is_an_error_at_it() {
-    const BLOCK: &str = "Close it with `}` where its block ends.";
     let input = "function void f() {\n  g(1,";
     assert_parse(
         "typed_argument",
         Entry::File,
         input,
         &[
-            never_closed(input, "{", 0, BLOCK),
-            never_closed(input, "(", 1, "Close it with `)`."),
+            never_closed(input, "{", 0, NoteId::CloseBlock),
+            never_closed(input, "(", 1, NoteId::Quoted.with([")"])),
         ],
     );
     let input = "function void f() {\n  g(\n    {\n      a: 1,\n      b";
@@ -114,10 +118,10 @@ fn every_bracket_open_at_the_end_is_an_error_at_it() {
         Entry::File,
         input,
         &[
-            never_closed(input, "{", 0, BLOCK),
-            never_closed(input, "(", 1, "Close it with `)`."),
-            never_closed(input, "{", 1, "Close it with `}`."),
-            missing_at_the_end(input, "`:`"),
+            never_closed(input, "{", 0, NoteId::CloseBlock),
+            never_closed(input, "(", 1, NoteId::Quoted.with([")"])),
+            never_closed(input, "{", 1, NoteId::Quoted.with(["}"])),
+            missing_at_the_end(input, NoteId::Quoted.with([":"])),
         ],
     );
     let input = "function void f(\n  List<";
@@ -126,8 +130,8 @@ fn every_bracket_open_at_the_end_is_an_error_at_it() {
         Entry::File,
         input,
         &[
-            never_closed(input, "(", 0, "Close it with `)`."),
-            never_closed(input, "<", 0, "Close it with `>` after its type arguments."),
+            never_closed(input, "(", 0, NoteId::Quoted.with([")"])),
+            never_closed(input, "<", 0, NoteId::CloseTypeArguments),
         ],
     );
     let input = "test \"t\" {\n  mock db";
@@ -136,8 +140,8 @@ fn every_bracket_open_at_the_end_is_an_error_at_it() {
         Entry::File,
         input,
         &[
-            never_closed(input, "{", 0, BLOCK),
-            missing_at_the_end(input, "`=>`"),
+            never_closed(input, "{", 0, NoteId::CloseBlock),
+            missing_at_the_end(input, NoteId::Quoted.with(["=>"])),
         ],
     );
 }
@@ -150,13 +154,7 @@ fn a_hole_that_ends_with_the_file_is_one_error_at_its_opening() {
         "typed_hole",
         Entry::File,
         input,
-        &[diag(
-            Code::S046,
-            at(input, "@{", 0),
-            "@{",
-            "this `@{` isn't closed on its line",
-            "Put the expression on one line, or compute it into a constant first.",
-        )],
+        &[diag(S046 { sign: "@{" }, at(input, "@{", 0), "@{")],
     );
 }
 
@@ -168,11 +166,12 @@ fn a_tag_typed_inside_another_on_its_line_is_one_error_and_the_outer_one_closes(
         Entry::Content,
         input,
         &[diag(
-            Code::S021,
+            S021 {
+                open: "<sp",
+                close: NoteId::CloseStartTag,
+            },
             at(input, "<", 1),
             "<",
-            "this `<sp` is never closed",
-            "Close it with `>` or `/>`.",
         )],
     );
 }
@@ -186,11 +185,13 @@ fn a_line_with_a_word_and_a_name_leaves_the_declaration_below_it_whole() {
         Entry::File,
         input,
         &[diag(
-            Code::S103,
+            S103 {
+                name: "x",
+                what: NoteId::Type,
+                fix: NoteId::WriteItBeforeTheName.with(["string x"]),
+            },
             at(input, "x", 0),
             "x",
-            "`x` has no type",
-            "Write it before the name, like `string x`.",
         )],
     );
 }

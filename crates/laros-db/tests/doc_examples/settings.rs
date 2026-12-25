@@ -205,11 +205,11 @@ fn errors_in(text: &str) -> Vec<(usize, Code, String)> {
     let locate = DbLocate::new(&db);
     front_end_diagnostics(&db, file)
         .iter()
-        .filter(|d| d.code.as_str().starts_with('G') || d.code == Code::S190)
+        .filter(|d| d.code().as_str().starts_with('G') || d.code() == Code::S190)
         .map(|d| {
             let at = locate.range(&d.anchor).expect("an error in the file");
-            let said = d.code.message_in(&d.args, &locate);
-            (line_of(text, at.start().into()), d.code, said)
+            let said = d.message.text(&locate);
+            (line_of(text, at.start().into()), d.code(), said)
         })
         .filter(|(line, ..)| !marked.contains(line))
         .collect()

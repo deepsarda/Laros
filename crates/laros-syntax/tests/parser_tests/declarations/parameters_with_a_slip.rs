@@ -3,7 +3,10 @@
 //! then leaves a token of the set to the parent" (Compiler → 10. The front end → The parser →
 //! Recovery, item 1): the list ends where it was meant to, and the body after it stays.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S021, S095, S103},
+};
 
 use super::{missing, missing_before};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -12,11 +15,12 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 fn left_open(input: &str, before: &str) -> Diag {
     let end = at(input, before, 0).end;
     diag(
-        Code::S021,
+        S021 {
+            open: "(",
+            close: NoteId::Quoted.with([")"]),
+        },
         end - 1..end,
         "(",
-        "this `(` is never closed",
-        "Close it with `)`.",
     )
 }
 
@@ -39,19 +43,15 @@ fn type_parameters_with_a_bound_a_type_or_no_end_are_one_error_and_the_body_stay
         input,
         &[
             diag(
-                Code::S020,
+                S020 {
+                    expected: NoteId::Quoted.with([">"]),
+                    found: NoteId::Quoted.with(["extends Named"]),
+                    fix: NoteId::RemoveIt.with(["extends Named"]),
+                },
                 at(input, "extends Named", 0),
                 "extends Named",
-                "expected `>`, found `extends Named`",
-                "Remove `extends Named`.",
             ),
-            diag(
-                Code::S095,
-                at(input, "string", 0),
-                "string",
-                "`string` is a keyword of the language, so it can't be a name",
-                "Choose another name.",
-            ),
+            diag(S095 { name: "string" }, at(input, "string", 0), "string"),
             missing_before(input, "`>`", "{", 2),
             missing_before(input, "`>`", "(", 2),
         ],
@@ -79,11 +79,13 @@ fn a_parameter_that_isnt_a_type_and_a_name_is_one_error_and_the_body_stays() {
         &[
             missing_before(input, "a name", ")", 0),
             diag(
-                Code::S103,
+                S103 {
+                    name: "a",
+                    what: NoteId::Type,
+                    fix: NoteId::WriteItBeforeTheName.with(["string a"]),
+                },
                 at(input, "a:", 0).start..at(input, "a:", 0).start + 1,
                 "a",
-                "`a` has no type",
-                "Write it before the name, like `string a`.",
             ),
             missing_before(input, "`=>`", ")", 3),
             missing_before(input, "`)`", "{", 3),
@@ -133,6 +135,6 @@ fn void_as_a_lambdas_only_parameter_is_one_error_and_the_lambda_stays() {
         "lambda_of_void",
         Entry::Body,
         input,
-        &[missing(input, "a type", "void", 0)],
+        &[missing(input, Arg::from(NoteId::AType), "void", 0)],
     );
 }

@@ -1,7 +1,10 @@
 //! A string left open ends at its line, with what it swallowed there (Compiler → 10. The front
 //! end → The parser → Recovery, item 3), and the lines below are read as they'd be without it.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S021, S156},
+};
 
 use crate::recovery::open_strings_in_brackets::left_open;
 use crate::{Entry, assert_parse, at, diag};
@@ -39,11 +42,12 @@ fn a_call_left_open_on_the_line_below_is_a_mistake_of_its_own() {
         &[
             left_open(input, 0),
             diag(
-                Code::S021,
+                S021 {
+                    open: "(",
+                    close: NoteId::Quoted.with([")"]),
+                },
                 at(input, "(", 1),
                 "(",
-                "this `(` is never closed",
-                "Close it with `)`.",
             ),
         ],
     );
@@ -59,11 +63,13 @@ fn a_let_with_an_open_string_leaves_the_declaration_below_it() {
         input,
         &[
             diag(
-                Code::S156,
+                S156 {
+                    word: "let",
+                    fix: NoteId::WriteOneLike
+                        .with([Arg::from(NoteId::AType), Arg::from("string a")]),
+                },
                 at(input, "let", 0),
                 "let",
-                "Laros has no `let`",
-                "Write a type, like string a.",
             ),
             left_open(input, 0),
         ],

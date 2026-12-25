@@ -3,9 +3,14 @@
 //! variable is and whatever body or block declares it. A variable is in scope from its
 //! declaration on (rule 2), so nothing in its own first value can read it.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Code,
+    messages::{F006, F055},
+};
 
 use super::marked::{Shown, errors, unmarked};
+
+use crate::said_at;
 
 /// Every name marked `«like this»` in `marked` reads the variable whose first value it's in, and
 /// the body has no other error.
@@ -16,10 +21,7 @@ fn assert_read_themselves(path: &str, marked: &str) {
         .into_iter()
         .map(|at| {
             let name = &src[at.clone()];
-            let message =
-                format!("the value of `{name}` reads `{name}` itself, which has no value yet");
-            let fix = format!("Give `{name}` a first value that doesn't need it.");
-            (Code::F055, at, message, fix)
+            said_at(at, F055 { name })
         })
         .collect();
     assert_eq!(errors(path, &src), expected, "{src}");
@@ -189,11 +191,12 @@ fn a_variable_is_read_after_its_first_value_and_a_member_of_its_name_never_reads
 fn a_first_value_that_reads_a_later_variable_is_told_to_move_it() {
     let (src, uses) =
         unmarked("function number f() {\n  number a = «b»\n  number b = a\n  return b\n}\n");
-    let expected: Shown = (
-        Code::F006,
+    let expected: Shown = said_at(
         uses[0].clone(),
-        String::from("`b` isn't declared yet: it's declared below, at [f block local 1]"),
-        String::from("Move its declaration above this line."),
+        F006 {
+            name: "b",
+            line: "[f block local 1]",
+        },
     );
     assert_eq!(errors("lib/a.lr", &src), [expected]);
 }

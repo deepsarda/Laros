@@ -3,15 +3,22 @@
 //! advice has both there too: `math.bitAnd(flags, READ) == 0`, or `flags && READ == 0`" (Language
 //! specification → Lexical structure → Operators and punctuation).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Message, NoteId, messages::S058};
 
 use super::operators_of_javascript_with_the_codes_own_names::{Mistake, assert_told, bitwise};
 use super::operators_of_other_languages_in_every_place::PLACES;
 use crate::{Diag, Entry, at, check, diag};
 
-/// "Write … for whole numbers, or … for booleans."
-fn both(number: &str, boolean: &str) -> String {
-    format!("Write {number} for whole numbers, or {boolean} for booleans.")
+/// What's said of `op`, which is `number` between whole numbers and `boolean` between booleans.
+fn both(op: &str, number: &str, boolean: &str) -> Message {
+    let (what, _) = bitwise(op);
+    let fix = NoteId::WriteTheCallOrTheTest.with([number, boolean]);
+    S058 {
+        sign: op,
+        what,
+        fix,
+    }
+    .into()
 }
 
 #[test]
@@ -46,14 +53,7 @@ fn each_bitwise_operator_of_a_chain_is_told_both_forms_of_what_stands_before_it(
             // Each operator stands behind a name of one letter and a space or a line break.
             let told = |nth: usize, [number, boolean]: [&str; 2]| -> Diag {
                 let at = start + 2 + nth * 4;
-                let (message, _) = bitwise(ops[nth]);
-                diag(
-                    Code::S058,
-                    at..at + 1,
-                    ops[nth],
-                    &message,
-                    &both(number, boolean),
-                )
+                diag(both(ops[nth], number, boolean), at..at + 1, ops[nth])
             };
             let on_one_line = text.replace('§', written);
             let found = check(Entry::Body, &on_one_line).diags;
@@ -73,7 +73,7 @@ fn each_bitwise_operator_of_a_chain_is_told_both_forms_of_what_stands_before_it(
 fn a_bitwise_operator_before_a_comparison_is_told_both_things_it_may_have_meant() {
     let mut mistakes = Vec::new();
     for (op, logical) in [("&", "&&"), ("|", "||")] {
-        let (message, function) = bitwise(op);
+        let (_, function) = bitwise(op);
         for (left, right, test) in [
             ("flags", "READ", "== 0"),
             ("flags", "READ", "!= 0"),
@@ -81,13 +81,12 @@ fn a_bitwise_operator_before_a_comparison_is_told_both_things_it_may_have_meant(
         ] {
             let number = format!("math.{function}({left}, {right}) {test}");
             let boolean = format!("{left} {logical} {right} {test}");
-            let fix = both(&number, &boolean);
+            let message = both(op, &number, &boolean);
             mistakes.push(Mistake::of_forms(
                 format!("{left} {op} {right} {test}"),
                 op,
                 vec![number, boolean],
-                Code::S058,
-                (&message, &fix),
+                message,
             ));
         }
     }
@@ -100,9 +99,14 @@ fn a_bitwise_operator_before_a_comparison_is_told_both_things_it_may_have_meant(
 fn a_bitwise_operator_between_two_comparisons_is_told_the_logical_one() {
     for (op, logical) in [("&", "&&"), ("|", "||")] {
         let input = format!("if (a > 0 {op} b == 0) {{ close() }}\n");
-        let (message, _) = bitwise(op);
-        let fix = format!("Write a > 0 {logical} b == 0.");
-        let expected = diag(Code::S058, at(&input, op, 0), op, &message, &fix);
+        let (what, _) = bitwise(op);
+        let fix = NoteId::WriteTheCode.with([format!("a > 0 {logical} b == 0")]);
+        let message = S058 {
+            sign: op,
+            what,
+            fix,
+        };
+        let expected = diag(message, at(&input, op, 0), op);
         assert_eq!(check(Entry::Body, &input).diags, [expected], "{input:?}");
     }
 }

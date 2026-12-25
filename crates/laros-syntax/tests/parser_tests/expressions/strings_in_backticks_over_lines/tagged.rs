@@ -2,9 +2,9 @@
 //! the name and the quote" either (Language specification → Lexical structure → Literals → Strings), so
 //! the backticks are all that's wrong with it.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S020};
 
-use super::{about_code, on_one_line, over_lines};
+use super::{about_code, on_one_line, over_lines, starts_with};
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
@@ -55,14 +55,7 @@ fn a_tagged_string_in_backticks_over_several_lines_is_one_error() {
 /// string. Behind a member, a call, an index or type arguments the string is an argument", so the advice
 /// is that call (Language specification → Lexical structure → Literals → Strings → Tagged strings, rule 1).
 fn over_lines_behind_a_member(start: usize, string: &str) -> Diag {
-    let fix = over_lines(start, string, "").fix.replace(
-        "Write `\"\"\"` for each backtick",
-        "Write a call, with `(\"\"\"` for the first backtick and `\"\"\")` for the last, since only a single name tags a string",
-    );
-    Diag {
-        fix,
-        ..over_lines(start, string, "")
-    }
+    starts_with(NoteId::TripleQuotesInACall, start, string, &[])
 }
 
 /// The name before each string stays a name.
@@ -101,11 +94,13 @@ fn the_tree_of_an_import_whose_from_touches_a_string_in_backticks() {
     let input = "import b from`./b`\nimport c from `./c`\nstring a = \"x\"\n";
     let expected = [
         diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::Quoted.with(["from"]),
+                found: NoteId::Quoted.with(["from`./b`"]),
+                fix: NoteId::SpaceBeforeString.with(["from"]),
+            },
             at(input, "from`./b`", 0),
             "from`./b`",
-            "expected `from`, found `from`./b``",
-            "Put a space after `from`: a name that touches a string tags it.",
         ),
         on_one_line(at(input, "`./c`", 0).start, "`./c`"),
     ];

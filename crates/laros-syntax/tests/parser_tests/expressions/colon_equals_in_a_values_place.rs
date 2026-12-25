@@ -3,7 +3,10 @@
 //! what's written there in Laros" (Language specification → Expressions, rule 2). In a condition it
 //! declares the variable it tests, like `if (let user = find())`.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S059, S065, S103, S149},
+};
 
 use super::equals_signs_after_a_value::Meant::{
     Argument, Comparison, Field, LoneField, MapEntry, Value,
@@ -166,11 +169,12 @@ fn a_colon_equals_in_a_block_that_gives_a_value_is_told_to_declare_its_variable(
         for (written, right) in declarations {
             wrong.extend(differs((Entry::Body, text), written, right, |start| {
                 diag(
-                    Code::S149,
+                    S149 {
+                        word: ":=",
+                        fix: NoteId::WriteType.with([right]),
+                    },
                     start + 2..start + 4,
                     ":=",
-                    "Laros has no `:=`",
-                    &format!("Write `{right}`."),
                 )
             }));
         }
@@ -218,11 +222,12 @@ fn a_colon_equals_in_the_block_after_an_unclosed_condition_declares_its_variable
         &[
             missing(at(input, "f(", 0).end, "`)`", "`{`"),
             diag(
-                Code::S149,
+                S149 {
+                    word: ":=",
+                    fix: NoteId::WriteType.with(["number y = 2"]),
+                },
                 at(input, ":=", 0),
                 ":=",
-                "Laros has no `:=`",
-                "Write `number y = 2`.",
             ),
         ],
     );
@@ -322,20 +327,22 @@ fn a_colon_equals_beside_another_mistake_is_still_an_error() {
             // Its text holds the assignment, so it stands for the error of that too.
             no_declaration(start("y := b"), "y := b = 1", "y"),
             diag(
-                Code::S059,
+                S059 {
+                    instead: "if (c) … else 2",
+                },
                 at(input, "?", 0),
                 "?",
-                "`? :` is JavaScript's, and Laros has no such operator",
-                "Write if (c) … else 2.",
             ),
             no_colon_equals(Value, start("y := 1 :"), "y", "1"),
             with_no_type("y :=\n  (d"),
             diag(
-                Code::S103,
+                S103 {
+                    name: "d",
+                    what: NoteId::Type,
+                    fix: NoteId::WriteItBeforeTheName.with(["string d"]),
+                },
                 at(input, "(d", 0).start + 1..at(input, "(d", 0).end,
                 "d",
-                "`d` has no type",
-                "Write it before the name, like `string d`.",
             ),
             no_colon_equals(MapEntry, start("c && y"), "c && y", "2"),
             // A line break in the code quoted is one space.
@@ -365,11 +372,12 @@ fn a_value_missing_after_a_colon_equals_names_the_colon_equals() {
     for input in texts {
         let end = at(input, ":=", 0).end;
         let expected = diag(
-            Code::S065,
+            S065 {
+                sign: ":=",
+                what: NoteId::MissingValue,
+            },
             end..end,
             "",
-            "a value is missing after `:=`",
-            "Write the value, or remove the `:=`.",
         );
         let diags = check(Entry::Body, input).diags;
         if diags != [expected] {
@@ -381,11 +389,12 @@ fn a_value_missing_after_a_colon_equals_names_the_colon_equals() {
     // In a condition it declares a variable, so the `:=` itself comes first on the line.
     let input = "if (y :=) { g() }\nz = 1\n";
     let no_sign = diag(
-        Code::S149,
+        S149 {
+            word: ":=",
+            fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("… y")]),
+        },
         at(input, ":=", 0),
         ":=",
-        "Laros has no `:=`",
-        "Write a type, like … y.",
     );
     assert_eq!(check(Entry::Body, input).diags, [no_sign]);
 }

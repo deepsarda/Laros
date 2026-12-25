@@ -5,7 +5,7 @@
 //! statement or a line of text could start the same way, so this decides which it is.
 
 use laros_base::Name;
-use laros_diagnostics::{Arg, Code};
+use laros_diagnostics::{Arg, messages::S085};
 
 use crate::SyntaxKind;
 use crate::parser::foreign::{
@@ -153,7 +153,7 @@ fn parse_two_words(p: &mut Parser<'_>) {
     p.bump();
     let name = p.current_range();
     let written = Arg::Name(Name::new(p.current_text()));
-    p.error_at(Code::S085, name, [written]);
+    p.error_at(S085 { name: written }, name);
     p.skip_rest_of_line();
     err.complete(p, SyntaxKind::ERROR);
 }

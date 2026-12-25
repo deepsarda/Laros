@@ -3,7 +3,10 @@
 //! the next statement below" (Language specification → Lexical structure → Operators and
 //! punctuation). An operator that Laros has, like `&&`, has the error of its missing value there.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, Message, NoteId,
+    messages::{S014, S032, S055, S056, S057, S058, S085, S149, S156},
+};
 
 use super::operators_of_other_languages_in_every_place::{PLACES, operators};
 use super::types_missing_after_is::OTHER_STATEMENTS;
@@ -16,29 +19,75 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 /// Each operator between two values, and its error after `a` when nothing follows it. "The Laros
 /// form shows where the value goes": "a side that's missing is `…`".
 pub(super) fn operators_alone() -> Vec<(&'static str, Diag)> {
-    operators()
-        .into_iter()
-        .map(|(op, _, error)| {
-            let fix = match op {
-                "in" => "Write ….has(a). In a text, write ….includes(a).",
-                "not in" => "Write !….has(a). In a text, write !….includes(a).",
-                "===" => "Write a == ….",
-                "!==" => "Write a != ….",
-                "**" => "Write math.pow(a, …).",
-                "&" => "Write math.bitAnd(a, …) for whole numbers, or a && … for booleans.",
-                "|" => "Write math.bitOr(a, …) for whole numbers, or a || … for booleans.",
-                "^" => "Write math.bitXor(a, …).",
-                "<<" => "Write math.shiftLeft(a, …).",
-                ">>" => "Write math.shiftRight(a, …).",
-                ">>>" => "Write math.shiftRightUnsigned(a, …).",
-                "as" => {
-                    "Remove `as` where the value has that type. To test whether it does, use `is` or `match`."
-                }
-                _ => return (op, error),
-            };
-            let fix = fix.to_owned();
-            (op, Diag { fix, ..error })
-        })
+    let either =
+        |number: &str, boolean: &str| NoteId::WriteTheCallOrTheTest.with([number, boolean]);
+    let alone = |op: &'static str, error: Diag| {
+        let instead = |instead: &str, what| {
+            Message::from(S057 {
+                sign: op,
+                what,
+                instead,
+            })
+        };
+        let message = match op {
+            "in" => S149 {
+                word: op,
+                fix: NoteId::TestWhatHasIt.with(["…", "a"]),
+            }
+            .into(),
+            "not in" => S149 {
+                word: op,
+                fix: NoteId::TestThatNoneHas.with(["…", "a"]),
+            }
+            .into(),
+            "===" => S014 {
+                sign: op,
+                ours: "==",
+                fix: "a == …",
+            }
+            .into(),
+            "!==" => S014 {
+                sign: op,
+                ours: "!=",
+                fix: "a != …",
+            }
+            .into(),
+            "**" => S056 {
+                instead: "math.pow(a, …)",
+            }
+            .into(),
+            "&" => S058 {
+                sign: op,
+                what: NoteId::And,
+                fix: either("math.bitAnd(a, …)", "a && …"),
+            }
+            .into(),
+            "|" => S058 {
+                sign: op,
+                what: NoteId::Or,
+                fix: either("math.bitOr(a, …)", "a || …"),
+            }
+            .into(),
+            "^" => instead("math.bitXor(a, …)", NoteId::BitwiseXor),
+            "<<" => instead("math.shiftLeft(a, …)", NoteId::Shift),
+            ">>" => instead("math.shiftRight(a, …)", NoteId::Shift),
+            ">>>" => instead("math.shiftRightUnsigned(a, …)", NoteId::Shift),
+            "as" => S149 {
+                word: op,
+                fix: NoteId::NoCast.with(["as"]),
+            }
+            .into(),
+            _ => return error,
+        };
+        // Its edit stays: it writes Laros's sign, whatever stands around it.
+        Diag {
+            safe: error.safe,
+            ..diag(message, error.at, op)
+        }
+    };
+    let operators = operators().into_iter();
+    operators
+        .map(|(op, _, error)| (op, alone(op, error)))
         .collect()
 }
 
@@ -167,11 +216,12 @@ fn an_operator_of_another_language_before_another_operator_is_one_error() {
 fn a_question_mark_and_a_colon_after_a_name_in_a_record_is_the_operators_one_error() {
     let input = "x = { c: 1, a ?:, d: 2 }\nz = 1\n";
     let expected = diag(
-        Code::S149,
+        S149 {
+            word: "?:",
+            fix: NoteId::WriteInstead.with(["??"]),
+        },
         at(input, "?:", 0),
         "?:",
-        "Laros has no `?:`",
-        "Write `??` instead.",
     )
     .safe("??");
     assert_eq!(check(Entry::Body, input).diags, [expected]);
@@ -181,24 +231,30 @@ fn a_question_mark_and_a_colon_after_a_name_in_a_record_is_the_operators_one_err
 #[test]
 fn a_prefix_operator_laros_has_none_of_with_no_value_is_one_error() {
     let (mut wrong, mut all) = (Vec::new(), 0);
-    for (op, code, message, fix) in [
+    for (op, message) in [
         (
             "~",
-            Code::S057,
-            "`~` is JavaScript's bitwise NOT operator, which Laros doesn't have",
-            "Write math.bitNot(…).",
+            Message::from(S057 {
+                sign: "~",
+                what: NoteId::BitwiseNot,
+                instead: "math.bitNot(…)",
+            }),
         ),
         (
             "++",
-            Code::S055,
-            "`++` is JavaScript's, and Laros has no increment",
-            "Write … += 1.",
+            Message::from(S055 {
+                sign: "++",
+                what: NoteId::Increment,
+                fix: NoteId::WriteTheCode.with(["… += 1"]),
+            }),
         ),
         (
             "--",
-            Code::S055,
-            "`--` is JavaScript's, and Laros has no decrement",
-            "Write … -= 1.",
+            Message::from(S055 {
+                sign: "--",
+                what: NoteId::Decrement,
+                fix: NoteId::WriteTheCode.with(["… -= 1"]),
+            }),
         ),
     ] {
         for (entry, text) in PLACES {
@@ -208,7 +264,7 @@ fn a_prefix_operator_laros_has_none_of_with_no_value_is_one_error() {
             }
             all += 1;
             wrong.extend(differs((entry, text), op, "a", |start| {
-                diag(code, start..start + op.len(), op, message, fix)
+                diag(message.clone(), start..start + op.len(), op)
             }));
         }
     }
@@ -241,34 +297,38 @@ fn what_follows_an_operator_of_another_language_and_starts_no_value_is_no_error_
 #[test]
 fn an_operators_word_after_a_type_at_the_end_of_its_line_is_a_name() {
     for word in ["in", "and", "or", "as", "instanceof"] {
-        for (line, before, code, message, fix) in [
+        for (line, before, message) in [
             (
                 format!("Todo {word}"),
                 "Todo ",
-                Code::S085,
-                format!("`{word}` has no starting value"),
-                format!("Give it one: write `= value` after `{word}`."),
+                Message::from(S085 { name: word }),
             ),
             (
                 format!("number {word}"),
                 "number ",
-                Code::S032,
-                format!("`{word}` has no starting value"),
-                format!("Give it one, like number {word} = 0."),
+                Message::from(S032 {
+                    declaration: word,
+                    start: format!("number {word}"),
+                    value: "0",
+                }),
             ),
             (
                 format!("let {word}"),
                 "",
-                Code::S156,
-                "Laros has no `let`".to_owned(),
-                format!("Write a type, like mut string {word} = \"\"."),
+                Message::from(S156 {
+                    word: "let",
+                    fix: NoteId::WriteOneLike.with([
+                        Arg::from(NoteId::AType),
+                        Arg::from(format!("mut string {word} = \"\"")),
+                    ]),
+                }),
             ),
         ] {
             let text = if before.is_empty() { "let" } else { word };
             for after in ["\n", "\ny = 1\n", ";\ny = 1\n"] {
                 let input = format!("{line}{after}");
                 let at = before.len()..before.len() + text.len();
-                let expected = diag(code, at, text, &message, &fix);
+                let expected = diag(message.clone(), at, text);
                 assert_eq!(check(Entry::Body, &input).diags, [expected], "{input:?}");
             }
         }
@@ -287,44 +347,81 @@ fn the_trees_of_operators_of_other_languages_with_nothing_after_them() {
         "Todo t = b as\n",
         "x = c or || d\n",
     );
-    let error = |op: &str, nth, message: &str, fix: &str| {
-        diag(Code::S149, at(input, op, nth), op, message, fix)
-    };
     assert_parse(
         "operators_of_other_languages_with_nothing_after_them",
         Entry::Body,
         input,
         &[
-            error(
+            diag(
+                S149 {
+                    word: "in",
+                    fix: NoteId::TestWhatHasIt.with(["…", "a"]),
+                },
+                at(input, "in", 0),
                 "in",
-                0,
-                "Laros has no `in`",
-                "Write ….has(a). In a text, write ….includes(a).",
-            ),
-            error("and", 0, "Laros has no `and`", "Write `&&` instead.").safe("&&"),
-            error(
-                "not in",
-                0,
-                "Laros has no `not in`",
-                "Write !….has(a.b). In a text, write !….includes(a.b).",
             ),
             diag(
-                Code::S014,
+                S149 {
+                    word: "and",
+                    fix: NoteId::WriteInstead.with(["&&"]),
+                },
+                at(input, "and", 0),
+                "and",
+            )
+            .safe("&&"),
+            diag(
+                S149 {
+                    word: "not in",
+                    fix: NoteId::TestThatNoneHas.with(["…", "a.b"]),
+                },
+                at(input, "not in", 0),
+                "not in",
+            ),
+            diag(
+                S014 {
+                    sign: "===",
+                    ours: "==",
+                    fix: "a == …",
+                },
                 at(input, "===", 0),
                 "===",
-                "`===` is JavaScript's. Laros's `==` always compares values",
-                "Write a == ….",
             )
             .safe("=="),
-            error("<>", 0, "Laros has no `<>`", "Write `!=` instead.").safe("!="),
-            error("?:", 0, "Laros has no `?:`", "Write `??` instead.").safe("??"),
-            error(
+            diag(
+                S149 {
+                    word: "<>",
+                    fix: NoteId::WriteInstead.with(["!="]),
+                },
+                at(input, "<>", 0),
+                "<>",
+            )
+            .safe("!="),
+            diag(
+                S149 {
+                    word: "?:",
+                    fix: NoteId::WriteInstead.with(["??"]),
+                },
+                at(input, "?:", 0),
+                "?:",
+            )
+            .safe("??"),
+            diag(
+                S149 {
+                    word: "as",
+                    fix: NoteId::NoCast.with(["as"]),
+                },
+                at(input, "as", 0),
                 "as",
-                0,
-                "Laros has no `as`",
-                "Remove `as` where the value has that type. To test whether it does, use `is` or `match`.",
             ),
-            error("or", 0, "Laros has no `or`", "Write `||` instead.").safe("||"),
+            diag(
+                S149 {
+                    word: "or",
+                    fix: NoteId::WriteInstead.with(["||"]),
+                },
+                at(input, "or", 0),
+                "or",
+            )
+            .safe("||"),
         ],
     );
 }

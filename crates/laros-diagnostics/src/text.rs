@@ -1,4 +1,4 @@
-//! How a message's text is put together from its row and its arguments (Compiler →
+//! How a message's text is put together from its sentences and its words (Compiler →
 //! 12. Diagnostics → How a message's text is put together).
 //!
 //! Whatever an argument holds of someone's code prints through a [`ShownCode`], so no message shows
@@ -83,11 +83,10 @@ impl Arg {
                 .map_or_else(|| UNPRINTED.to_owned(), |line| line.to_string()),
             Self::Note(note, args) => match note.list() {
                 Some(list) => print_list(list, args, source, line),
-                None => fill(note.text(), args, source, line),
-            },
-            Self::Word(row, word) => match line {
-                MessageLine::First => row.row().message(word),
-                MessageLine::Fix => row.row().fix(word),
+                None => {
+                    let arg = |number: &str| args.get(number.parse::<usize>().ok()?);
+                    fill(note.text(), arg, source, line)
+                }
             },
         }
     }
@@ -165,16 +164,7 @@ fn print_list(list: List, items: &[Arg], source: &dyn Source, line: MessageLine)
     }
 }
 
-impl Arg {
-    /// This argument printed with no tree at hand, a quote as `…`: [`Arg::print`] with
-    /// [`NoSource`]. Kept for callers on the old path until they print through a source.
-    #[must_use]
-    pub fn format_value(&self) -> String {
-        self.print(&NoSource, MessageLine::First)
-    }
-}
-
-/// A row's or a note's text as its holes are filled.
+/// A sentence as its holes are filled.
 ///
 /// In a fix line, what stands between two backticks is one piece of code to write, whatever parts
 /// it's put together from, so the line's limit is for all of it. A quote is one hole's.
@@ -227,66 +217,88 @@ impl Filled {
     }
 }
 
-/// Fills each `{N}` hole of `template`, a text of `line`, with `args[N]`, printed through `source`.
-/// `{{` and `}}` print as `{` and `}`; a hole with no argument is left as written.
-pub(crate) fn fill(template: &str, args: &[Arg], source: &dyn Source, line: MessageLine) -> String {
+/// Fills each hole of `sentence`, a text of `line`, with the argument that `arg` has for its name, printed
+/// through `source`. One with none is left as written.
+pub(crate) fn fill<'a>(
+    sentence: &str,
+    arg: impl Fn(&str) -> Option<&'a Arg>,
+    source: &dyn Source,
+    line: MessageLine,
+) -> String {
     let mut out = Filled {
         line,
-        text: String::with_capacity(template.len()),
+        text: String::with_capacity(sentence.len()),
         code: None,
     };
-    let mut rest = template;
-    while let Some(at) = rest.find(['{', '}']) {
-        out.push_own(&rest[..at]);
-        let tail = &rest[at..];
-        if let Some(after) = tail.strip_prefix("{{") {
-            out.push("{");
-            rest = after;
-        } else if let Some(after) = tail.strip_prefix("}}") {
-            out.push("}");
-            rest = after;
-        } else if let Some(hole) = hole_at(tail)
-            && let Some(arg) = args.get(hole.index)
-        {
-            out.push(&arg.print(source, line));
-            rest = &tail[hole.len..];
-        } else {
-            // A brace is one byte.
-            out.push(&tail[..1]);
-            rest = &tail[1..];
+    let mut rest = sentence;
+    while let Some((before, hole)) = rest.split_once(OPENS_HOLE)
+        && let Some((name, after)) = hole.split_once(CLOSES_HOLE)
+    {
+        out.push_own(before);
+        match arg(name) {
+            Some(arg) => out.push(&arg.print(source, line)),
+            None => out.push(&format!("{OPENS_HOLE}{name}{CLOSES_HOLE}")),
         }
+        rest = after;
     }
     out.push_own(rest);
     out.finish()
 }
 
-/// A hole `{N}` at the start of a template's tail.
-struct Hole {
-    index: usize,
-    len: usize,
+/// What stands around a hole's name in a sentence of a table: `«name»`. No code of Laros or of another
+/// language has them, so code in a sentence stands there as it's printed.
+const OPENS_HOLE: char = '«';
+const CLOSES_HOLE: char = '»';
+
+/// The name of the hole that a message's table writes as `hole`: Rust's own words, like `type`, have an
+/// `r#` there.
+pub(crate) fn hole_name(hole: &str) -> &str {
+    hole.strip_prefix("r#").unwrap_or(hole)
 }
 
-fn hole_at(tail: &str) -> Option<Hole> {
-    let digits = tail
-        .strip_prefix('{')?
-        .bytes()
-        .take_while(u8::is_ascii_digit)
-        .count();
-    if digits == 0 || tail.as_bytes().get(digits + 1) != Some(&b'}') {
-        return None;
+/// Which of `holes` stand in `sentence`, a bit for each. Read as the table is built, where one that isn't
+/// among them stops the build.
+pub(crate) const fn holes_used(sentence: &str, holes: &[&str]) -> u32 {
+    let (text, mut used) = (sentence.as_bytes(), 0);
+    let mut at = 0;
+    while at + 1 < text.len() {
+        // `«` and `»` are two bytes each.
+        if text[at] != 0xC2 || text[at + 1] != 0xAB {
+            at += 1;
+            continue;
+        }
+        let start = at + 2;
+        let mut end = start;
+        while text[end] != 0xC2 || text[end + 1] != 0xBB {
+            end += 1;
+        }
+        let mut hole = 0;
+        while !is_name(holes[hole].as_bytes(), text, start, end) {
+            hole += 1;
+            assert!(
+                hole < holes.len(),
+                "a hole that isn't in the message's list"
+            );
+        }
+        used |= 1 << hole;
+        at = end + 2;
     }
-    let index = tail[1..=digits].parse().ok()?;
-    Some(Hole {
-        index,
-        len: digits + 2,
-    })
+    used
 }
 
-/// Fills a code row's template with `args`, quotes printing as `…`.
-///
-/// Prefer [`crate::Code::message`] and [`crate::Code::fix`]; this stays public for callers that
-/// print a row's template by hand until they move to those.
-#[must_use]
-pub fn render_text(template: &str, args: &[Arg]) -> String {
-    fill(template, args, &NoSource, MessageLine::First)
+/// Whether `text` has the name of `hole` from `start` to `end`.
+const fn is_name(hole: &[u8], text: &[u8], start: usize, end: usize) -> bool {
+    let is_raw = hole.len() > 2 && hole[0] == b'r' && hole[1] == b'#';
+    let skipped = if is_raw { 2 } else { 0 };
+    if hole.len() - skipped != end - start {
+        return false;
+    }
+    let mut at = 0;
+    while at < end - start {
+        if hole[skipped + at] != text[start + at] {
+            return false;
+        }
+        at += 1;
+    }
+    true
 }

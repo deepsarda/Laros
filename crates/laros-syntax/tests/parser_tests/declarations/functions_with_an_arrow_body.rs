@@ -5,7 +5,10 @@
 //! nothing. The value is the body in the tree, and what stands around it stays. Components are in
 //! [`super::components_with_an_arrow_body`].
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S056, S101, S103},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::advice::{Slip, misleads};
@@ -55,11 +58,13 @@ const SIGNS: [&str; 2] = ["=>", "="];
 /// alone. The specification has the code to write, and no other words for it.
 pub(super) fn no_block(start: usize, written: &str, right: &str) -> Diag {
     diag(
-        Code::S020,
+        S020 {
+            expected: NoteId::Quoted.with(["{"]),
+            found: NoteId::Quoted.with([written]),
+            fix: NoteId::WriteType.with([right]),
+        },
         start..start + written.len(),
         written,
-        &format!("expected `{{`, found `{written}`"),
-        &format!("Write `{right}`."),
     )
 }
 
@@ -170,11 +175,11 @@ fn an_arrow_with_no_value_is_one_error_and_the_declaration_below_it_stays() {
 fn a_mistake_in_the_value_after_an_arrow_is_still_an_error() {
     let input = "function number g(number a) =>\n  a ** 2\nnumber n = 1\n";
     let power = diag(
-        Code::S056,
+        S056 {
+            instead: "math.pow(a, 2)",
+        },
         at(input, "**", 0),
         "**",
-        "`**` is JavaScript's, and Laros has no exponent operator",
-        "Write math.pow(a, 2).",
     );
     let arrow = no_block(at(input, "=>", 0).start, "=>", "{ return … }");
     assert_parse(
@@ -193,11 +198,13 @@ fn a_function_with_an_arrow_and_no_type_is_told_the_type_of_its_value() {
         let input = format!("function g()\n  => {value}\nnumber n = 1\n");
         let start = "function g()\n  ".len();
         let no_type = diag(
-            Code::S103,
+            S103 {
+                name: "g",
+                what: NoteId::ReturnType,
+                fix: NoteId::WriteItBeforeTheName.with([format!("function {ty} g()")]),
+            },
             "function ".len().."function g".len(),
             "g",
-            "`g` has no return type",
-            &format!("Write it before the name, like `function {ty} g()`."),
         );
         let arrow = no_block(
             start,
@@ -224,11 +231,11 @@ fn an_arrow_after_an_interfaces_function_is_a_body_that_it_cant_have() {
         );
         let checked = check(Entry::File, &input);
         let expected = diag(
-            Code::S101,
+            S101 {
+                what: NoteId::ABody,
+            },
             at(&input, sign, 0),
             sign,
-            "a function in an interface is a signature, so it can't have a body",
-            "Write only `function`, its return type, its name and its parameters.",
         );
         assert_eq!(checked.diags, [expected], "{input:?}");
         assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 2, "{input:?}");

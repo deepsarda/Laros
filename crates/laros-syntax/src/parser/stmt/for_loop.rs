@@ -5,7 +5,7 @@
 
 use std::ops::Range;
 
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, NoteId};
 
 use crate::SyntaxKind;
 use crate::parser::ahead::{code_at, end_on_line};
@@ -53,7 +53,7 @@ pub(super) fn parse_for_stmt_in(p: &mut Parser<'_>, list: StmtList) {
     if p.at(SyntaxKind::KW_AWAIT) && p.nth(1) == SyntaxKind::L_PAREN {
         // A `for` waits for what its list needs on its own.
         let found = p.found();
-        p.error_bump(Code::S020, expected_found(token("("), found, true));
+        p.error_bump(expected_found(token("("), found, true));
     }
     let from = p.checkpoint();
     let last_outside = p.last_returns.len();
@@ -314,7 +314,7 @@ pub(super) fn parse_item(p: &mut Parser<'_>) {
     if p.at(SyntaxKind::KW_MUT) {
         // Each turn of the loop declares the item afresh, so it never changes.
         let found = p.found();
-        p.error_bump(Code::S020, expected_found(note(NoteId::AType), found, true));
+        p.error_bump(expected_found(note(NoteId::AType), found, true));
         if at_name_with_no_type(p) {
             decls::parse_name_def(p); // it's the same mistake: `mut` stands where the type goes
             return;
@@ -390,7 +390,7 @@ pub(super) fn parse_of(p: &mut Parser<'_>, said: bool) -> bool {
         let found = p.found();
         let err = p.start();
         if !said {
-            p.error_here(Code::S020, expected_found(token("of"), found, true));
+            p.error_here(expected_found(token("of"), found, true));
         }
         p.bump();
         err.complete(p, SyntaxKind::ERROR);

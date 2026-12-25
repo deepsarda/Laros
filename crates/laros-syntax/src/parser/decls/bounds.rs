@@ -3,7 +3,7 @@
 //! Named>` are a function's `where T is Named`, and anything else that's declared has no bounds.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::{NoteId, messages::S020};
 
 use crate::parser::decls::params::remove_it;
 use crate::parser::decls::script_function::{TypeParams, skip_to, where_clause_at};
@@ -19,7 +19,14 @@ pub(super) fn refuse_bounds_of_function(
     if let Some(first) = params.refused().next() {
         let found = quoted(quote_line(p, first));
         let fix = written_in(NoteId::WriteType, header);
-        p.error_at(Code::S020, first, [token(">"), found, fix]);
+        p.error_at(
+            S020 {
+                expected: token(">"),
+                found,
+                fix,
+            },
+            first,
+        );
     }
 }
 
@@ -39,7 +46,14 @@ pub(super) fn refuse_bounds(p: &mut Parser<'_>, params: &TypeParams<'_>, name: O
         _ => remove_it(p, first),
     };
     let found = quoted(quote_line(p, first));
-    p.error_at(Code::S020, first, [token(">"), found, fix]);
+    p.error_at(
+        S020 {
+            expected: token(">"),
+            found,
+            fix,
+        },
+        first,
+    );
 }
 
 /// Reads the bounds at the cursor, after the word `where` of the declaration called `declared`,
@@ -63,6 +77,13 @@ pub(super) fn parse_bounds_of_others(
         written_in(NoteId::WriteType, right)
     };
     let found = quoted(p.quote(clause.sign));
-    p.error_at(Code::S020, clause.sign, [token(&clause.meant), found, fix]);
+    p.error_at(
+        S020 {
+            expected: token(&clause.meant),
+            found,
+            fix,
+        },
+        clause.sign,
+    );
     true
 }

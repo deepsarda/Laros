@@ -15,10 +15,10 @@ use super::{
     ARROW, COPY, DERIVE, IN_BROWSER, IS, ITEMS, LACKS, MUT, NO_VALUE, NOT, NOT_NEEDED, TRUNC, WAITS,
 };
 
-const OF_SVELTE: &str = "`{0}` comes from Svelte, and Laros doesn't need it";
+const OF_SVELTE: &str = "`«word»` comes from Svelte, and Laros doesn't need it";
 const IS_FOR_TYPES: &str = "`is` checks for a type or for a case of a union";
 const ONLY_A_NAME: &str = "`?.` only works in front of a name";
-const NO_PARAMETER: &str = "You don't write `{0}` as a parameter in Laros";
+const NO_PARAMETER: &str = "You don't write `«word»` as a parameter in Laros";
 const OR_ELSE: &str =
     "To use something else when it's `null`, write `??`, for example: `name ?? \"none\"`.";
 const IN_IMPL: &str = "In an `impl`, take it out. You can use `self` there without it.";
@@ -290,7 +290,7 @@ pub(super) const ROWS: &[WordRow] = &[
     WordRow::new(&["%"], Unit, "Laros writes a percentage with `pct`, not with `%`", Numbers, &[
         "Put `pct` right after the number, for example: `40pct`.",
     ]).own_fix(),
-    WordRow::new(&["#", "/*", "//"], Comment, "A comment doesn't start with `{0}` in Laros", Comments, &[
+    WordRow::new(&["#", "/*", "//"], Comment, "A comment doesn't start with `«word»` in Laros", Comments, &[
         "Write it between `<!--` and `-->`, for example: `<!-- a comment -->`.",
     ]).own_fix(),
 ];

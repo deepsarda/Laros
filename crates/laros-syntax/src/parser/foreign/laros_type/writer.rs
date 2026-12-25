@@ -3,9 +3,6 @@
 use std::borrow::Cow;
 use std::collections::BTreeSet;
 
-use laros_base::TextRange;
-use laros_diagnostics::Code;
-
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::ahead::Ahead;
@@ -16,6 +13,7 @@ use crate::parser::foreign::laros_type::refused::RefusedType;
 use crate::parser::foreign::laros_type::{
     AnyValue, Declared, LEFT_OUT, Lacked, LarosType, NAME, REFUSED_TYPE, UNTOLD, refused_at,
 };
+use laros_base::TextRange;
 
 #[derive(Debug)]
 pub(super) struct Writer<'a> {
@@ -522,7 +520,7 @@ impl<'a> Writer<'a> {
         self.changed = true;
         let written = range_usize(open.from, close.end);
         self.declare(Declared {
-            code: Code::S172,
+            is_record: true,
             written,
             example: record_example(NAME, &open.fields),
             values: None,

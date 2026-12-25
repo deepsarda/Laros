@@ -1,7 +1,10 @@
 //! JavaScript's shift, bitwise and increment operators: each one refused token, one error with
 //! the fix of Language specification → Lexical structure → Operators and punctuation, and the expression still parsed around it.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S014, S055, S057, S058},
+};
 
 use crate::{Entry, assert_parse, at, diag};
 
@@ -10,11 +13,13 @@ fn shift_bitwise_and_increment_operators_are_each_one_error() {
     let input = "x = a << b\ny = a >> b\nz = a >>> b\nw = a * b | c\nu = ++x\nv = --y\n";
     let shift = |op: &str, function: &str| {
         diag(
-            Code::S057,
+            S057 {
+                sign: op,
+                what: NoteId::Shift,
+                instead: format!("math.{function}(a, b)"),
+            },
             at(input, op, 0),
             op,
-            &format!("`{op}` is JavaScript's shift operator, which Laros doesn't have"),
-            &format!("Write math.{function}(a, b)."),
         )
     };
     assert_parse(
@@ -26,25 +31,31 @@ fn shift_bitwise_and_increment_operators_are_each_one_error() {
             shift(">>", "shiftRight"),
             shift(">>>", "shiftRightUnsigned"),
             diag(
-                Code::S058,
+                S058 {
+                    sign: "|",
+                    what: NoteId::Or,
+                    fix: NoteId::WriteTheCallOrTheTest.with(["math.bitOr(a * b, c)", "a * b || c"]),
+                },
                 at(input, "|", 0),
                 "|",
-                "`|` is JavaScript's bitwise OR operator, which Laros doesn't have",
-                "Write math.bitOr(a * b, c) for whole numbers, or a * b || c for booleans.",
             ),
             diag(
-                Code::S055,
+                S055 {
+                    sign: "++",
+                    what: NoteId::Increment,
+                    fix: NoteId::AssignOnTheLineAbove.with(["x += 1", "x"]),
+                },
                 at(input, "++", 0),
                 "++",
-                "`++` is JavaScript's, and Laros has no increment",
-                "Write x += 1 on a line of its own, above this one, and use `x` here.",
             ),
             diag(
-                Code::S055,
+                S055 {
+                    sign: "--",
+                    what: NoteId::Decrement,
+                    fix: NoteId::AssignOnTheLineAbove.with(["y -= 1", "y"]),
+                },
                 at(input, "--", 0),
                 "--",
-                "`--` is JavaScript's, and Laros has no decrement",
-                "Write y -= 1 on a line of its own, above this one, and use `y` here.",
             ),
         ],
     );
@@ -60,19 +71,23 @@ fn triple_equals_is_one_error_whose_safe_fix_writes_double_equals() {
         input,
         &[
             diag(
-                Code::S014,
+                S014 {
+                    sign: "===",
+                    ours: "==",
+                    fix: "a == b",
+                },
                 at(input, "===", 0),
                 "===",
-                "`===` is JavaScript's. Laros's `==` always compares values",
-                "Write a == b.",
             )
             .safe("=="),
             diag(
-                Code::S055,
+                S055 {
+                    sign: "++",
+                    what: NoteId::Increment,
+                    fix: NoteId::WriteTheCode.with(["x += 1"]),
+                },
                 at(input, "++", 0),
                 "++",
-                "`++` is JavaScript's, and Laros has no increment",
-                "Write x += 1.",
             ),
         ],
     );

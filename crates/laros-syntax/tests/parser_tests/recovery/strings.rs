@@ -1,7 +1,10 @@
 //! Recovery skips a string as one token: a `//`, a `'` or a brace inside a string is never
 //! read as code, so it gives no S003, S006 or bracket error of its own.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S006, S020, S072},
+};
 
 use crate::{Entry, assert_parse, at, diag};
 
@@ -13,11 +16,12 @@ fn a_url_in_a_string_in_a_stray_top_level_block_is_not_a_comment() {
         Entry::File,
         input,
         &[diag(
-            Code::S072,
+            S072 {
+                found: "{",
+                fix: NoteId::MoveIntoWhatUsesIt,
+            },
             0..1,
             "{",
-            "a file's top level holds declarations and setup statements, so `{` can't stand here",
-            "Move it into the component or function that uses it.",
         )],
     );
 }
@@ -30,11 +34,12 @@ fn an_apostrophe_in_a_string_in_a_stray_top_level_block_is_not_a_quote() {
         Entry::File,
         input,
         &[diag(
-            Code::S072,
+            S072 {
+                found: "{",
+                fix: NoteId::MoveIntoWhatUsesIt,
+            },
             0..1,
             "{",
-            "a file's top level holds declarations and setup statements, so `{` can't stand here",
-            "Move it into the component or function that uses it.",
         )],
     );
 }
@@ -47,11 +52,13 @@ fn a_string_where_a_field_belongs_is_one_error_and_its_slashes_are_text() {
         Entry::File,
         input,
         &[diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::AField,
+                found: NoteId::Quoted.with(["\""]),
+                fix: NoteId::AddHere.with([NoteId::AField]),
+            },
             at(input, "\"", 0),
             "\"",
-            "expected a field, found `\"`",
-            "Add a field here.",
         )],
     );
 }
@@ -65,19 +72,23 @@ fn closed_single_quoted_and_backtick_strings_get_a_safe_double_quoted_rewrite() 
         input,
         &[
             diag(
-                Code::S006,
+                S006 {
+                    found: "'a'",
+                    words: NoteId::SingleQuotes,
+                    right: "\"a\"",
+                },
                 at(input, "'a'", 0),
                 "'a'",
-                "strings use double quotes, and 'a' uses single ones",
-                "Write \"a\". laros fix writes it.",
             )
             .safe("\"a\""),
             diag(
-                Code::S006,
+                S006 {
+                    found: "`b`",
+                    words: NoteId::Backticks,
+                    right: "\"b\"",
+                },
                 at(input, "`b`", 0),
                 "`b`",
-                "strings use double quotes, and `b` uses backticks",
-                "Write \"b\". laros fix writes it.",
             )
             .safe("\"b\""),
         ],

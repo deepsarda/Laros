@@ -3,23 +3,25 @@
 //! asserts both), with exactly the errors the recovery rules give (Compiler → 10. The front end →
 //! The parser → Recovery): one for each thing really broken, and none that follows from another.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, Code, NoteId,
+    messages::{S004, S021, S043, S046, S072, S117},
+};
 
 use super::open_strings_in_brackets::left_open;
 use super::{mistakes, one_for_each_line};
 use crate::{Diag, Entry, at, check, diag};
 
-fn never_closed(input: &str, opener: &str, nth: usize, fix: &str) -> Diag {
+fn never_closed(input: &str, opener: &str, nth: usize, fix: impl Into<Arg>) -> Diag {
     diag(
-        Code::S021,
+        S021 {
+            open: opener,
+            close: fix,
+        },
         at(input, opener, nth),
         opener,
-        &format!("this `{opener}` is never closed"),
-        fix,
     )
 }
-
-const CLOSE_BLOCK: &str = "Close it with `}` where its block ends.";
 
 /// An annotation's `(` left open at the end of its line ends there, with one error at the
 /// `(` (rule 3: a broken statement ends at its line), and the function's `{`, open at the end of
@@ -35,8 +37,8 @@ fn an_annotations_call_open_at_the_end_of_the_file_is_its_error_and_the_function
         assert_eq!(
             check(Entry::File, input).diags,
             [
-                never_closed(input, "{", 0, CLOSE_BLOCK),
-                never_closed(input, "(", 1, "Close it with `)`."),
+                never_closed(input, "{", 0, NoteId::CloseBlock),
+                never_closed(input, "(", 1, NoteId::Quoted.with([")"])),
             ],
             "{input:?}"
         );
@@ -52,13 +54,7 @@ fn a_comment_open_after_an_annotation_in_a_component_is_the_only_error() {
     let input = "component C() {\n  @a <!-- note\n";
     assert_eq!(
         check(Entry::File, input).diags,
-        [diag(
-            Code::S004,
-            at(input, "<!--", 0),
-            "<!--",
-            "this <!-- is never closed, so the comment runs to the end of the file",
-            "Close it with -->. A <!-- inside a comment opens another one, which needs its own -->.",
-        )]
+        [diag(S004 {}, at(input, "<!--", 0), "<!--")]
     );
 }
 
@@ -84,21 +80,20 @@ fn a_tag_name_starting_outside_ascii_is_one_name_on_character_boundaries() {
 }
 
 /// For a statement, or a value, that a file's top level can't hold.
-const MOVE_IT: &str = "Move it into the component or function that uses it.";
+const MOVE_IT: NoteId = NoteId::MoveIntoWhatUsesIt;
 
 /// For what no component or function can hold either.
-const DECLARE_IT: &str = "Remove it, or make it a declaration, like `function void load() { … }`.";
+const DECLARE_IT: NoteId = NoteId::RemoveItOrDeclare;
 
 /// Text a file's top level can't hold: `written`, the first line of it or its first word.
-fn not_at_the_top(input: &str, (written, fix): (&str, &str)) -> Diag {
+fn not_at_the_top(input: &str, (written, fix): (&str, NoteId)) -> Diag {
     diag(
-        Code::S072,
+        S072 {
+            found: written,
+            fix,
+        },
         at(input, written, 0),
         written,
-        &format!(
-            "a file's top level holds declarations and setup statements, so `{written}` can't stand here"
-        ),
-        fix,
     )
 }
 
@@ -153,12 +148,13 @@ fn a_string_left_open_before_a_brace_that_ends_the_file_is_the_one_error() {
         assert_eq!(
             check(Entry::File, input).diags,
             [diag(
-                Code::S043,
+                S043 {
+                    found: string,
+                    words: NoteId::Backticks,
+                    or: NoteId::OrBetweenTripleQuotes
+                },
                 at(input, string, 0),
-                string,
-                &format!("strings use double quotes, and {string} uses backticks"),
-                "Write it between double quotes, closed where the string ends, or between `\"\"\"` if \
-                 its text has several lines.",
+                string
             )],
             "{input}"
         );
@@ -173,13 +169,7 @@ fn a_hole_left_open_above_a_brace_that_ends_the_file_is_one_error_and_the_brace_
     assert_eq!(
         check(Entry::File, input).diags,
         [
-            diag(
-                Code::S046,
-                at(input, "@{", 0),
-                "@{",
-                "this `@{` isn't closed on its line",
-                "Put the expression on one line, or compute it into a constant first.",
-            ),
+            diag(S046 { sign: "@{" }, at(input, "@{", 0), "@{"),
             not_at_the_top(input, ("c {", MOVE_IT)),
         ]
     );
@@ -193,8 +183,8 @@ fn a_call_left_open_above_a_string_left_open_is_an_error_at_each() {
     assert_eq!(
         check(Entry::File, input).diags,
         [
-            never_closed(input, "(", 1, "Close it with `)`."),
-            never_closed(input, "{", 1, "Close it with `}`."),
+            never_closed(input, "(", 1, NoteId::Quoted.with([")"])),
+            never_closed(input, "{", 1, NoteId::Quoted.with(["}"])),
             left_open(input, 0),
         ]
     );
@@ -206,16 +196,10 @@ fn a_call_left_open_above_a_string_left_open_is_an_error_at_each() {
 fn an_import_below_a_string_and_a_call_left_open_is_an_item_of_the_file() {
     let input = "d({\n\"\nimport \"./a.css\"\n";
     let errors = [
-        never_closed(input, "(", 0, "Close it with `)`."),
-        never_closed(input, "{", 0, "Close it with `}`."),
+        never_closed(input, "(", 0, NoteId::Quoted.with([")"])),
+        never_closed(input, "{", 0, NoteId::Quoted.with(["}"])),
         left_open(input, 0),
-        diag(
-            Code::S117,
-            at(input, "import", 0),
-            "import",
-            "an import can't stand below a declaration: imports come first",
-            "Move it to the top of the file, above every declaration.",
-        ),
+        diag(S117 {}, at(input, "import", 0), "import"),
     ];
     let checked = check(Entry::File, input);
     assert_eq!(mistakes(&checked), errors);

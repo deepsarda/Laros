@@ -135,7 +135,7 @@ fn check(
     for error in parse.errors() {
         let Anchor::Syntax { range, .. } = &error.anchor else {
             add(
-                format!("{:?} has no syntax anchor", error.code),
+                format!("{:?} has no syntax anchor", error.code()),
                 String::new(),
             );
             continue;
@@ -144,7 +144,7 @@ fn check(
         let inside = start <= end && end <= prefix.len();
         if !inside || !prefix.is_char_boundary(start) || !prefix.is_char_boundary(end) {
             add(
-                format!("{:?} out of bounds", error.code),
+                format!("{:?} out of bounds", error.code()),
                 format!("at {start}..{end}"),
             );
         }

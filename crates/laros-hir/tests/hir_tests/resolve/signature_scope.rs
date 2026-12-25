@@ -6,7 +6,10 @@
 //! default can't read itself.
 
 use laros_base::Name;
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Code, NoteId,
+    messages::{F007, F009, F012},
+};
 use laros_hir::{
     Body, BodyOwner, BodyResolution, Expr, ExprId, FileKind, ItemTree, LocalId, Path, Resolution,
     ResolveAnchor, lower_item_tree, lower_signature_body, resolve_file_scope,
@@ -14,6 +17,7 @@ use laros_hir::{
 };
 use laros_syntax::parse_file;
 
+use crate::resolve::full_at;
 use crate::{RelatedLocal, body_anchor, fp, related_local, render_diag_fix, render_diag_message};
 
 type Full = (Code, ResolveAnchor, String, String, Option<RelatedLocal>);
@@ -49,10 +53,10 @@ fn full(res: &BodyResolution) -> Vec<Full> {
         .iter()
         .map(|d| {
             (
-                d.code,
+                d.code(),
                 body_anchor(d),
-                render_diag_message(d.code, &d.args),
-                render_diag_fix(d.code, &d.args),
+                render_diag_message(&d.message),
+                render_diag_fix(&d.message),
                 related_local(d),
             )
         })
@@ -76,27 +80,11 @@ fn uses(body: &Body, name: &str) -> Vec<ExprId> {
 }
 
 fn unknown(at: ExprId, name: &str) -> Full {
-    (
-        Code::F007,
-        ResolveAnchor::Expr(at),
-        format!("`{name}` isn't declared"),
-        String::from("Check the spelling, or declare or import it."),
-        None,
-    )
+    full_at(ResolveAnchor::Expr(at), F007::Unknown { name }, None)
 }
 
 fn reads_itself(at: ExprId, name: &str) -> Full {
-    (
-        Code::F012,
-        ResolveAnchor::Expr(at),
-        format!(
-            "the default of `{name}` reads `{name}` itself, which has no value until its default is worked out"
-        ),
-        format!(
-            "Give `{name}` a default that doesn't read it, like a constant or a parameter or field written before it."
-        ),
-        None,
-    )
+    full_at(ResolveAnchor::Expr(at), F012 { name }, None)
 }
 
 fn resolutions(res: &BodyResolution) -> Vec<(ExprId, Resolution)> {
@@ -194,12 +182,15 @@ fn defaults_keep_their_order_rules_beside_attributes_that_see_every_parameter() 
     assert_eq!(
         full(&res),
         [
-            (
-                Code::F009,
+            full_at(
                 ResolveAnchor::Expr(before),
-                String::from("the default of `a` reads `b`, a parameter written after it"),
-                String::from("Move `b` before `a`, or work the value out in the body."),
-                None,
+                F009 {
+                    name: "a",
+                    later: "b",
+                    what: NoteId::AParameter,
+                    r#where: NoteId::TheBody
+                },
+                None
             ),
             reads_itself(itself, "b"),
         ]

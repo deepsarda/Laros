@@ -2,7 +2,10 @@
 //! response { … }`): two words and a block, with no parentheses. Where it may stand is a question of
 //! the body around it, so the parser takes it in any.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S159},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::{Entry, assert_parse, at, diag};
@@ -53,11 +56,14 @@ fn parentheses_before_its_block_are_one_error_and_the_block_stays() {
         ),
     ] {
         let expected = [diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::Quoted.with(["{"]),
+                found: NoteId::Quoted.with([parens]),
+                fix: NoteId::RemoveOrWriteInItsPlace
+                    .with([NoteId::Quoted.with([parens]), NoteId::Quoted.with(["{"])]),
+            },
             at(input, parens, 0),
             parens,
-            &format!("expected `{{`, found `{parens}`"),
-            &format!("Remove `{parens}`, or write `{{` in its place."),
         )];
         let checked = assert_parse(name, Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::AFTER_RESPONSE_STMT), 1, "{input}");
@@ -76,11 +82,12 @@ fn a_mount_with_a_block_alone_is_one_error_that_writes_an_effect() {
         ),
     ] {
         let expected = [diag(
-            Code::S159,
+            S159 {
+                word: "mount { … }",
+                fix: NoteId::WriteInstead.with(["effect { … }"]),
+            },
             at(input, "mount", 0),
             "mount",
-            "Laros has no `mount { … }`",
-            "Write `effect { … }` instead.",
         )];
         assert_parse(name, Entry::Body, input, &expected);
     }

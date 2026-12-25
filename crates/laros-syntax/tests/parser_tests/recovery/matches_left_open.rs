@@ -4,25 +4,26 @@
 //! Recovery, rule 4). So it's one error, at the `match`'s `{`. The statements below it are no arms, though
 //! a call, a name or a value may start a pattern too, and all of them stay where they were meant.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S021, S147},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::reads_as::assert_reads_as;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at the `{` at `start`.
-fn never_closed(start: usize, fix: &str) -> Diag {
+fn never_closed(start: usize, fix: impl Into<Arg>) -> Diag {
     diag(
-        Code::S021,
+        S021 {
+            open: "{",
+            close: fix,
+        },
         start..start + 1,
         "{",
-        "this `{` is never closed",
-        fix,
     )
 }
-
-const CLOSE_MATCH: &str = "Close it with `}`.";
-const CLOSE_BLOCK: &str = "Close it with `}` where its block ends.";
 
 /// Asserts that `text` without what stands between its `¦` has the one error at the `{` after `head`,
 /// and is read as it is with it.
@@ -34,7 +35,7 @@ fn assert_only_the_end_is_missing(text: &str, head: &str) {
     };
     let broken = format!("{before}{after}");
     let start = at(&broken, head, 0).end - 1;
-    let expected = never_closed(start, CLOSE_MATCH);
+    let expected = never_closed(start, NoteId::Quoted.with(["}"]));
     let meant = format!("{before}{end}{after}");
     assert_reads_as(Entry::File, &broken, &meant, &[], &[expected]);
 }
@@ -148,7 +149,10 @@ fn the_tree_of_a_match_that_lacks_its_brace_keeps_the_statements_and_the_functio
         "  a()\n",
         "}\n",
     );
-    let error = never_closed(at(input, "match (s) {", 0).end - 1, CLOSE_MATCH);
+    let error = never_closed(
+        at(input, "match (s) {", 0).end - 1,
+        NoteId::Quoted.with(["}"]),
+    );
     let checked = assert_parse("match_left_open", Entry::File, input, &[error]);
     assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 2);
     assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 2);
@@ -171,18 +175,19 @@ fn a_block_left_open_around_an_arm_of_two_lines_is_an_error_beside_it() {
         "record R { string s }\n",
     );
     let left_over = diag(
-        Code::S147,
+        S147 {
+            found: "b()",
+            fix: NoteId::WriteInstead.with(["A => { a(); b() }"]),
+        },
         at(input, "b()", 0),
         "b()",
-        "an arm without braces holds one thing, and `b()` is left over",
-        "Write `A => { a(); b() }` instead.",
     );
     let checked = assert_parse(
         "block_left_open_around_an_arm_of_two_lines",
         Entry::File,
         input,
         &[
-            never_closed(at(input, "if (a) {", 0).end - 1, CLOSE_BLOCK),
+            never_closed(at(input, "if (a) {", 0).end - 1, NoteId::CloseBlock),
             left_over,
         ],
     );

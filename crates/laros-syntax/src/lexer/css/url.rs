@@ -1,6 +1,9 @@
 //! Unquoted CSS `url(…)` tokens (Language specification → Styles → Syntax, rule 7).
 
-use laros_diagnostics::{Arg, Code, Diagnostic, NoteId, enough_to_show};
+use laros_diagnostics::{
+    Arg, Diagnostic, NoteId, enough_to_show,
+    messages::{S016, S060, S185},
+};
 
 use crate::SyntaxKind;
 use crate::lexer::Src;
@@ -152,7 +155,7 @@ pub(super) fn scan_unquoted_css_url(
     let address = unclosed_address(rest);
     let err = reads_property(src, (start, i), address).unwrap_or_else(|| {
         let fixed = closed_url(opening, address);
-        src.error(Code::S016, start, i, [Arg::Text(fixed.into())])
+        src.error(S016 { example: fixed }, start, i)
     });
     (SyntaxKind::CSS_UNCLOSED_URL, i - start, Some(err))
 }
@@ -172,12 +175,12 @@ fn bad_url(
         return error;
     }
     let shown = address.map_or("…", enough_to_show);
-    let args = [
-        src.quote(start, end),
-        Arg::Note(fault.note(), [].into()),
-        Arg::Text(quoted_url(&src.text[start..from], shown).into()),
-    ];
-    src.error(Code::S060, start, end, args)
+    let message = S060 {
+        address: src.quote(start, end),
+        what: Arg::Note(fault.note(), [].into()),
+        right: quoted_url(&src.text[start..from], shown),
+    };
+    src.error(message, start, end)
 }
 
 /// The address from byte `from` as it was meant, where one `)` is missing on its line and the first
@@ -200,8 +203,11 @@ fn meant_address(text: &str, from: usize, close: usize) -> Option<(&str, usize)>
 /// reads none there, with quotes or without, so quotes are no advice for it. `None` for any other.
 fn reads_property(src: Src<'_>, range: (usize, usize), address: &str) -> Option<Diagnostic> {
     let property = property_read(address)?;
-    let args = [src.quote(range.0, range.1), Arg::Text(property.into())];
-    Some(src.error(Code::S185, range.0, range.1, args))
+    let message = S185 {
+        found: src.quote(range.0, range.1),
+        property,
+    };
+    Some(src.error(message, range.0, range.1))
 }
 
 /// The property that the first `var(--…)` in `address` names.

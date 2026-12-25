@@ -3,17 +3,16 @@
 //! known as with the hole closed, one that's declared nowhere is reported, and what follows the quote is
 //! no code whose words would be names declared nowhere.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{NoteId, messages::S021};
 
 use crate::{Expected, assert_errors, assert_no_errors, error, unknown};
 
 /// The error of a hole's `opener`, which no `}` closes.
 fn left_open(opener: &str) -> Expected {
-    error(
-        Code::S021,
-        &format!("this `{opener}` is never closed"),
-        "Close it with `}` where its code ends.",
-    )
+    error(S021 {
+        open: opener,
+        close: NoteId::CloseHole,
+    })
 }
 
 #[test]

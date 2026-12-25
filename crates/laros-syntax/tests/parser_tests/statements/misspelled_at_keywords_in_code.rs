@@ -3,7 +3,10 @@
 //! In code `if`, `for` and `match` take no `@` (rule 6), so the one error there names the keyword
 //! alone, and what follows it reads as it does after the keyword.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S159},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
@@ -12,11 +15,12 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 /// The error at `word`, with its `@`, which starts at `start`.
 fn misspelled(start: usize, word: &str, keyword: &str) -> Diag {
     diag(
-        Code::S159,
+        S159 {
+            word,
+            fix: NoteId::DidYouMeanTheKeyword.with([keyword]),
+        },
         start..start + word.len(),
         word,
-        &format!("Laros has no `{word}`"),
-        &format!("Did you mean `{keyword}`?"),
     )
 }
 
@@ -87,11 +91,13 @@ fn a_word_with_an_at_that_is_as_near_to_catch_is_told_no_match() {
     for word in ["@watch", "@patch", "@atch", "@catc", "@ctach"] {
         let input = format!("{word} (a) {{ b() }}\nz = 1\n");
         let expected = [diag(
-            Code::S020,
+            S020 {
+                expected: NoteId::AType,
+                found: NoteId::Quoted.with(["{"]),
+                fix: NoteId::AddHere.with([NoteId::AType]),
+            },
             at(&input, " {", 0).start..at(&input, " {", 0).start,
             "",
-            "expected a type, found `{`",
-            "Add a type here.",
         )];
         assert_eq!(check(Entry::Body, &input).diags, expected, "{input:?}");
     }

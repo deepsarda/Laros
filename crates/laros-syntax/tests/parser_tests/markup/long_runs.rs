@@ -5,7 +5,10 @@
 
 use std::ops::Range;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S025, S041},
+};
 use laros_syntax::SyntaxKind;
 use laros_test_support::fuzz::growth::{Shape, assert_linear};
 
@@ -64,22 +67,21 @@ fn parsed(piece: &str) -> (String, Checked) {
 
 /// The error of the `/*` at the start of `range`, which nothing closes before the file's end.
 fn comment_left_open(input: &str, range: Range<usize>) -> Diag {
-    diag(
-        Code::S041,
-        range.clone(),
-        &input[range],
-        "`/*` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
-        "Put the text between <!-- and -->, and close it with --> where the comment ends.",
-    )
+    diag(S041 { sign: "/*" }, range.clone(), &input[range])
 }
 
 fn else_with_no_braces(input: &str) -> Diag {
     diag(
-        Code::S025,
+        S025 {
+            found: "else",
+            word: "an else",
+            missing: NoteId::ItsBraces,
+            fix: NoteId::WriteIt.with(["else { … }"]),
+            text: "else",
+            escaped: "@{\"else\"}",
+        },
         at(input, "else", 0),
         "else",
-        "`else` looks like an else without its braces",
-        "Write `else { … }`. To show the text \"else\", write `@{\"else\"}`.",
     )
 }
 

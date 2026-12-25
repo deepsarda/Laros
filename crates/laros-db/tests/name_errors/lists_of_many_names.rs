@@ -2,9 +2,12 @@
 //! in its usual order, and then says how many more there are: 'and 14 more'. The nearest name is
 //! looked for among all of them" (Compiler → 12. Diagnostics → A nearest name, rule 5).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, Message, NoteId,
+    messages::{F011, F028, F029, F044},
+};
 
-use crate::{Expected, assert_errors, error};
+use crate::{assert_errors, error};
 
 /// Twenty-four names, none near another, in an order that isn't the alphabet's: the one they're
 /// declared in, which is the usual one.
@@ -13,7 +16,6 @@ const NAMES: [&str; 24] = [
     "uniform", "foxtrot", "tango", "golf", "sierra", "hotel", "romeo", "india", "quebec",
     "juliett", "papa", "kilo", "oscar", "lima",
 ];
-const FIRST_TEN: &str = "zulu, alpha, yankee, bravo, xray, charlie, whiskey, delta, victor, echo";
 
 /// What a list of the first `count` names says, by hand.
 const LISTS: [(usize, &str); 5] = [
@@ -39,19 +41,15 @@ fn functions(before: &str, count: usize) -> String {
     NAMES[..count].iter().map(declare).collect()
 }
 
-fn declares_no(file: &str, name: &str, fix: &str) -> Expected {
-    error(Code::F044, &format!("{file} declares no {name}"), fix)
-}
-
 #[test]
 fn a_wrong_import_lists_ten_names_at_most_and_says_how_many_more_there_are() {
     for (count, list) in LISTS {
         println!("{count}");
-        let wrong = error(
-            Code::F028,
-            "lib/b.lr declares no nothingNear",
-            &format!("It shares {list}."),
-        );
+        let wrong = error(F028::OtherNames {
+            name: "nothingNear",
+            file: "lib/b.lr",
+            names: NoteId::BareNames.with([list]),
+        });
         assert_errors(
             &[
                 ("lib/a.lr", "import { «nothingNear» } from \"./b\"\n"),
@@ -65,11 +63,24 @@ fn a_wrong_import_lists_ten_names_at_most_and_says_how_many_more_there_are() {
 /// `lima`, the last of all, isn't one of the ten.
 #[test]
 fn a_wrong_import_is_offered_a_near_name_that_its_list_leaves_out() {
-    let wrong = error(
-        Code::F028,
-        "lib/b.lr declares no lmia",
-        &format!("It shares {FIRST_TEN} and 14 more. Did you mean lima?"),
-    );
+    let wrong = error(F028::Near {
+        name: "lmia",
+        file: "lib/b.lr",
+        names: NoteId::BareNames.with([
+            Arg::from("zulu"),
+            Arg::from("alpha"),
+            Arg::from("yankee"),
+            Arg::from("bravo"),
+            Arg::from("xray"),
+            Arg::from("charlie"),
+            Arg::from("whiskey"),
+            Arg::from("delta"),
+            Arg::from("victor"),
+            Arg::from("echo"),
+            NoteId::More.with([14]),
+        ]),
+        near: "lima",
+    });
     assert_errors(
         &[
             ("lib/a.lr", "import { «lmia» } from \"./b\"\n"),
@@ -94,11 +105,11 @@ fn a_name_read_through_a_whole_files_import_lists_ten_at_most_too() {
                 ),
                 ("lib/b.lr", &functions("", count)),
             ],
-            &[declares_no(
-                "lib/b.lr",
-                "nothingNear",
-                &format!("It shares {list}."),
-            )],
+            &[error(F044::OtherNames {
+                file: "lib/b.lr",
+                name: "nothingNear",
+                names: list,
+            })],
         );
     }
 }
@@ -122,13 +133,21 @@ const SORTED: [(usize, &str); 3] = [
 /// `db` lists a file's functions by their names, so the ten are the first of the alphabet.
 #[test]
 fn a_wrong_function_of_a_database_file_lists_ten_functions_at_most() {
+    let (file, name) = ("db/b.lr", "nothingNear");
+    let functions_are = |names: &str| Message::from(F044::OtherFunctions { file, name, names });
     let few = [
-        (1, "Its only function is zulu."),
-        (2, "Its functions are alpha and zulu."),
+        (
+            1,
+            Message::from(F044::OnlyFunction {
+                file,
+                name,
+                only: "zulu",
+            }),
+        ),
+        (2, functions_are("alpha and zulu")),
     ];
-    let few = few.map(|(count, fix)| (count, String::from(fix)));
-    let many = SORTED.map(|(count, list)| (count, format!("Its functions are {list}.")));
-    for (count, fix) in few.iter().chain(&many) {
+    let many = SORTED.map(|(count, list)| (count, functions_are(list)));
+    for (count, message) in few.iter().chain(&many) {
         println!("{count}");
         assert_errors(
             &[
@@ -138,7 +157,7 @@ fn a_wrong_function_of_a_database_file_lists_ten_functions_at_most() {
                 ),
                 ("db/b.lr", &functions("@reads\n", *count)),
             ],
-            &[declares_no("db/b.lr", "nothingNear", fix)],
+            &[error(message.clone())],
         );
     }
 }
@@ -148,26 +167,28 @@ fn a_wrong_function_of_a_database_file_lists_ten_functions_at_most() {
 fn alternatives_that_bind_different_names_list_ten_of_each_at_most() {
     for (count, list) in SORTED {
         println!("{count}");
-        let list = NAMES.iter().fold(String::from(list), |list, name| {
-            list.replace(name, &format!("`{name}`"))
+        // Its names, and how many more there are, each an item of the list.
+        let list = list.replace(" and ", ", ");
+        let items = list.split(", ").map(|item| match item.split_once(' ') {
+            Some((more, _)) => NoteId::More.with([more]),
+            None => Arg::from(item),
         });
+        let list = NoteId::Names.with(items);
+        let other = NoteId::Names.with(["other"]);
         let all = NAMES[..count].join(", ");
         for (pattern, second, first) in [
-            (format!("Many({all}) | «One(other)»"), "`other`", &list[..]),
-            (format!("One(other) | «Many({all})»"), &list[..], "`other`"),
+            (format!("Many({all}) | «One(other)»"), &other, &list),
+            (format!("One(other) | «Many({all})»"), &list, &other),
         ] {
             let file = format!(
                 "function number go(number x) {{\n  return match (x) {{\n    {pattern} => 1\n    _ => 2\n  }}\n}}\n"
             );
             assert_errors(
                 &[("lib/a.lr", &file)],
-                &[error(
-                    Code::F011,
-                    &format!(
-                        "this alternative binds {second}, but the first one binds {first}: the alternatives of an or-pattern must bind the same names, so its arm can use them whichever one matched"
-                    ),
-                    "Bind the same names in every alternative, or give this alternative an arm of its own.",
-                )],
+                &[error(F011 {
+                    these: second.clone(),
+                    those: first.clone(),
+                })],
             );
         }
     }
@@ -176,6 +197,13 @@ fn alternatives_that_bind_different_names_list_ten_of_each_at_most() {
 /// Where one name is near enough, the message is that name in place of the list.
 #[test]
 fn a_member_of_a_file_is_offered_a_near_name_that_a_list_would_leave_out() {
+    let near = |file| {
+        error(F044::Near {
+            file,
+            name: "lmia",
+            near: "lima",
+        })
+    };
     assert_errors(
         &[
             (
@@ -188,10 +216,7 @@ fn a_member_of_a_file_is_offered_a_near_name_that_a_list_would_leave_out() {
             ("lib/b.lr", &functions("", 24)),
             ("db/b.lr", &functions("@reads\n", 24)),
         ],
-        &[
-            declares_no("lib/b.lr", "lmia", "Did you mean lima?"),
-            declares_no("db/b.lr", "lmia", "Did you mean lima?"),
-        ],
+        &[near("lib/b.lr"), near("db/b.lr")],
     );
 }
 
@@ -199,9 +224,45 @@ fn a_member_of_a_file_is_offered_a_near_name_that_a_list_would_leave_out() {
 #[test]
 fn a_private_name_lists_ten_of_those_the_file_shares_at_most() {
     for (count, list) in [
-        (10, String::from(FIRST_TEN)),
-        (11, format!("{FIRST_TEN} and 1 more")),
-        (24, format!("{FIRST_TEN} and 14 more")),
+        (
+            10,
+            NoteId::NamesAfterColon.with([
+                "zulu", "alpha", "yankee", "bravo", "xray", "charlie", "whiskey", "delta",
+                "victor", "echo",
+            ]),
+        ),
+        (
+            11,
+            NoteId::NamesAfterColon.with([
+                Arg::from("zulu"),
+                Arg::from("alpha"),
+                Arg::from("yankee"),
+                Arg::from("bravo"),
+                Arg::from("xray"),
+                Arg::from("charlie"),
+                Arg::from("whiskey"),
+                Arg::from("delta"),
+                Arg::from("victor"),
+                Arg::from("echo"),
+                NoteId::More.with([1]),
+            ]),
+        ),
+        (
+            24,
+            NoteId::NamesAfterColon.with([
+                Arg::from("zulu"),
+                Arg::from("alpha"),
+                Arg::from("yankee"),
+                Arg::from("bravo"),
+                Arg::from("xray"),
+                Arg::from("charlie"),
+                Arg::from("whiskey"),
+                Arg::from("delta"),
+                Arg::from("victor"),
+                Arg::from("echo"),
+                NoteId::More.with([14]),
+            ]),
+        ),
     ] {
         println!("{count}");
         let shared = functions("export ", count);
@@ -216,13 +277,12 @@ fn a_private_name_lists_ten_of_those_the_file_shares_at_most() {
                     &format!("function number hidden() {{ return 1 }}\n{shared}"),
                 ),
             ],
-            &[error(
-                Code::F029,
-                "hidden is private to lib/b.server.lr, so other files can't import it",
-                &format!(
-                    "Mark it export to share it with other server files, or import what the file shares: {list}."
-                ),
-            )],
+            &[error(F029 {
+                name: "hidden",
+                file: "lib/b.server.lr",
+                fix: NoteId::OrImportShared
+                    .with([Arg::from(NoteId::MarkExportForServerFiles), list]),
+            })],
         );
     }
 }

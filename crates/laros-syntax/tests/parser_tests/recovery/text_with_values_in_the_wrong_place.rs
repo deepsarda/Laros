@@ -3,7 +3,7 @@
 //! Markup → Text, rule 2). "A string uses `@{ }` like markup", so the same text shows the same in both. One
 //! that would show something else in a string has the tag alone.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Code, messages::S024};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, check, diag};
@@ -31,13 +31,7 @@ const PLACES: [(Entry, &str); 5] = [
 
 /// The error over `text`, with `advice` for its fix.
 fn in_the_wrong_place(start: usize, text: &str, advice: &str) -> Diag {
-    diag(
-        Code::S024,
-        start..start + text.len(),
-        text,
-        &format!("`{text}` is text in the wrong place: a body's top level is code"),
-        advice,
-    )
+    diag(S024 { text, fix: advice }, start..start + text.len(), text)
 }
 
 #[test]

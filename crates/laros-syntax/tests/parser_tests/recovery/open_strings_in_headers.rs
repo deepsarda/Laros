@@ -3,7 +3,10 @@
 //! 10. The front end → The parser → Recovery, rule 3): so the lines below are still that block,
 //! up to its `}`, as in the text with its quote written.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S043, S094, S159},
+};
 use laros_syntax::SyntaxKind;
 
 use super::assert_the_first_is_shown;
@@ -214,11 +217,13 @@ fn an_else_on_the_line_of_a_single_quoted_string_is_no_missing_else() {
     assert_eq!(
         checked.diags,
         [crate::diag(
-            laros_diagnostics::Code::S043,
+            S043 {
+                found: "'abc else 2",
+                words: NoteId::SingleQuotes,
+                or: ""
+            },
             crate::at(input, "'abc else 2", 0),
-            "'abc else 2",
-            "strings use double quotes, and 'abc else 2 uses single ones",
-            "Write it between double quotes, closed where the string ends.",
+            "'abc else 2"
         )]
     );
 }
@@ -231,11 +236,11 @@ fn an_else_that_no_string_swallowed_is_still_missing() {
     assert_eq!(
         checked.diags,
         [crate::diag(
-            laros_diagnostics::Code::S094,
+            S094 {
+                fix: NoteId::LikeAnEmptyElse
+            },
             crate::at(input, "if", 0),
-            "if",
-            "this `if` is a value, so it needs an `else`",
-            "Add the `else`, like: else \"\".",
+            "if"
         )]
     );
 }
@@ -262,11 +267,12 @@ fn in_a_switch_or_a_catch_the_word_is_shown_before_the_string_and_the_function_b
     ] {
         let input = in_a_function(statement);
         let refused = diag(
-            Code::S159,
+            S159 {
+                word,
+                fix: NoteId::WriteInstead.with([instead]),
+            },
             at(&input, word, 0),
             word,
-            &format!("Laros has no `{word}`"),
-            &format!("Write `{instead}` instead."),
         );
         let errors = [refused, left_open(&input, 0)];
         let checked = assert_the_first_is_shown(name, Entry::File, &input, &errors);

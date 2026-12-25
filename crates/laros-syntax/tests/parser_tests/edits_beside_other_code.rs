@@ -4,7 +4,10 @@
 //! spacing stays the writer's" (Compiler → 12. Diagnostics → What a diagnostic
 //! is).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S065, S068, S149},
+};
 
 use crate::{Entry, at, check, diag};
 
@@ -47,11 +50,12 @@ fn an_edit_writes_a_space_where_it_would_become_one_word_or_operator_with_the_co
     for (text, sign) in [("y = x!= =1\n", "!="), ("x> =1\n", ">")] {
         let end = at(text, sign, 0).end;
         let rest = diag(
-            Code::S065,
+            S065 {
+                sign,
+                what: NoteId::MissingValue,
+            },
             end..end,
             "",
-            &format!("a value is missing after `{sign}`"),
-            &format!("Write the value, or remove the `{sign}`."),
         );
         assert_eq!(check(Entry::Body, text).diags, [rest], "{text:?}");
     }
@@ -85,29 +89,29 @@ fn a_not_behind_a_spread_has_no_edit() {
     let not = |input: &str| {
         let start = input.find("not").expect("a `not`");
         diag(
-            Code::S149,
+            S149 {
+                word: "not",
+                fix: NoteId::WriteInstead.with(["!"]),
+            },
             start..start + "not".len(),
             "not",
-            "Laros has no `not`",
-            "Write `!` instead.",
         )
     };
     for (input, spread, fix) in [
         (
             "x = [...not f(a), 3]\n",
             "...not f(a)",
-            "To join lists, write (!f(a)).appendedAll(more). To add one item, write (!f(a)).appended(item).",
+            NoteId::SpreadInList.with([NoteId::InParentheses.with(["!f(a)"])]),
         ),
         (
             "g(...not a)\n",
             "...not a",
-            "Write each argument, or let the function take a list and pass !a.",
+            NoteId::SpreadInCall.with(["!a"]),
         ),
     ] {
         let start = input.find("...").expect("a spread");
-        let message = "`...` isn't valid Laros code";
         let whole = start..start + spread.len();
-        let spread = diag(Code::S068, whole, spread, message, fix);
+        let spread = diag(S068 { fix }, whole, spread);
         let checked = check(Entry::Body, input);
         assert_eq!(checked.diags, std::slice::from_ref(&spread), "{input:?}");
         assert_eq!(checked.found, [spread, not(input)], "{input:?}");

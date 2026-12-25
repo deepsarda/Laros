@@ -4,7 +4,10 @@
 //! at the line's end (Compiler → 10. The front end → The parser → Recovery, item 3). With something
 //! else after it on its line, the one error is right behind the `is` too.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S065, S170},
+};
 
 use super::operators_of_other_languages_in_every_place::PLACES;
 use crate::around::{assert_none, differs};
@@ -38,11 +41,12 @@ pub(super) const OTHER_STATEMENTS: [&str; 17] = [
 /// The error right behind the `is` that ends at `end`, whatever stands after it.
 fn no_type(end: usize) -> Diag {
     diag(
-        Code::S065,
+        S065 {
+            sign: "is",
+            what: NoteId::MissingType,
+        },
         end..end,
         "",
-        "a type is missing after `is`",
-        "Write the type, or remove the `is`.",
     )
 }
 
@@ -187,13 +191,7 @@ fn a_case_with_its_fields_on_the_line_below_an_is_is_a_pattern_and_no_missing_ty
         let place = (Entry::Body, "x = §\nz = 1\n");
         wrong.extend(differs(place, &written, &right, |start| {
             let fields = start + right.len();
-            diag(
-                Code::S170,
-                fields..fields + "(r)".len(),
-                "(r)",
-                "a pattern can't follow `is`",
-                "To look inside a case, use `match`. To compare with a whole value, use `==`.",
-            )
+            diag(S170 {}, fields..fields + "(r)".len(), "(r)")
         }));
     }
     assert_none(&wrong, cases.len());

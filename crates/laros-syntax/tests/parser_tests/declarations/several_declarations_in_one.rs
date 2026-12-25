@@ -2,7 +2,10 @@
 //! its own: `mut number a = 1` and `mut number b = 2`. It's one error, and every name counts as
 //! declared" (Language specification → Declarations → The order of parts).
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S006, S024, S156},
+};
 use laros_syntax::SyntaxKind;
 
 use super::several_names_after_one_type::{WITH_A_TYPE, one_name_only};
@@ -93,14 +96,15 @@ fn one_for_each(start: usize, written: &str, word: &str, declarations: &[String]
     let quoted: Vec<String> = declarations.iter().map(|d| format!("`{d}`")).collect();
     let (last, others) = quoted.split_last().expect("a declaration");
     diag(
-        Code::S156,
+        S156 {
+            word,
+            fix: format!(
+                "Write a declaration for each: {} and {last}.",
+                others.join(", ")
+            ),
+        },
         start..start + written.len(),
         written,
-        &format!("Laros has no `{word}`"),
-        &format!(
-            "Write a declaration for each: {} and {last}.",
-            others.join(", ")
-        ),
     )
 }
 
@@ -237,13 +241,12 @@ fn a_line_of_words_that_starts_with_let_is_text_in_the_wrong_place() {
     ] {
         let input = format!("component A() {{\n  {line}\n  <p>a</p>\n}}\n");
         let expected = diag(
-            Code::S024,
+            S024 {
+                text: line,
+                fix: NoteId::PutInATagOrAString.with([line, line]),
+            },
             at(&input, line, 0),
             line,
-            &format!("`{line}` is text in the wrong place: a body's top level is code"),
-            &format!(
-                "Put it inside a tag, like <p>{line}</p>, or write it as a string: \"{line}\"."
-            ),
         );
         assert_eq!(check(Entry::File, &input).diags, [expected]);
     }
@@ -266,11 +269,13 @@ fn a_value_that_the_advice_leaves_as_it_was_keeps_its_own_error() {
         let written = format!("'{name}'");
         let right = format!("\"{name}\"");
         diag(
-            Code::S006,
+            S006 {
+                found: &written,
+                words: NoteId::SingleQuotes,
+                right: &right,
+            },
             at(input, &written, 0),
             &written,
-            &format!("strings use double quotes, and {written} uses single ones"),
-            &format!("Write {right}. laros fix writes it."),
         )
         .safe(&right)
     };

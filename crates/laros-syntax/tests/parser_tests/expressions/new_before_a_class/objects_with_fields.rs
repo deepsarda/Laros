@@ -3,7 +3,10 @@
 //! Operators and punctuation). The `()` is part of the one mistake at the `new`, and the braces are
 //! fields wherever they aren't a block that something else has.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S095, S149, S159, S173},
+};
 use laros_syntax::SyntaxKind;
 
 use super::{Advice, Call, Write, assert_the_first_new_on_one_line, no_new, no_new_at};
@@ -91,11 +94,11 @@ fn no_equals(input: &str, (field, laros): (&str, &str), nth: usize, right: &str)
     let name = at(input, &format!("{field} = "), nth).start;
     let equals = name + field.len() + 1;
     let error = diag(
-        Code::S173,
+        S173::Field {
+            fix: NoteId::WriteAColon.with([Arg::from(laros), Arg::from(right)]),
+        },
         equals..equals + 1,
         "=",
-        "a field takes `:`, not `=`",
-        &format!("Write {laros}: {right}."),
     );
     if laros == field {
         error.safe(":")
@@ -242,13 +245,13 @@ fn arguments_before_the_fields_are_told_to_go_into_them_by_name() {
             let written = format!("new {object}");
             wrong.extend(differs(place, &written, record, |start| {
                 diag(
-                    Code::S149,
+                    S149 {
+                        word: "new",
+                        fix: NoteId::WriteItWithTheFieldsFor
+                            .with([Arg::from(record), Arg::from(args)]),
+                    },
                     start..start + 3,
                     "new",
-                    "Laros has no `new`",
-                    &format!(
-                        "Write `{record}` instead, with the fields for `{args}` in it too, by their names."
-                    ),
                 )
             }));
         }
@@ -296,11 +299,12 @@ fn the_block_of_a_loop_without_parentheses_is_no_fields() {
     let input = "for t in new Todos() { a = 1 }\nz = 1\n";
     let header = "for t in new Todos()";
     let expected = diag(
-        Code::S159,
+        S159 {
+            word: header,
+            fix: NoteId::WriteInstead.with(["for (string t of …) { … }"]),
+        },
         at(input, header, 0),
         header,
-        &format!("Laros has no `{header}`"),
-        "Write `for (string t of …) { … }` instead.",
     );
     let checked = check(Entry::Body, input);
     assert_eq!(checked.diags, [expected]);
@@ -313,13 +317,7 @@ fn the_block_of_a_loop_without_parentheses_is_no_fields() {
 #[test]
 fn fields_with_a_mistake_of_their_own_are_the_objects() {
     let input = "x = new Todo() {\n  if: 1, a: 2 }\ny = new Todo() {\n  title, done }\n";
-    let keyword = diag(
-        Code::S095,
-        at(input, "if", 0),
-        "if",
-        "`if` is a keyword of the language, so it can't be a name",
-        "Choose another name.",
-    );
+    let keyword = diag(S095 { name: "if" }, at(input, "if", 0), "if");
     let title = at(input, "title", 0).start;
     let names = no_colon(title, "title", ",", "{ title: title, done: done }");
     let advice = [Write("Todo { … }"); 2];

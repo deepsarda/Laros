@@ -13,8 +13,6 @@ macro_rules! markup_codes {
                 severity: Error,
                 lint: Some("useAltText"),
                 count_in_text: false,
-                text: "this <img> has no alt",
-                fix: "Add alt=\"...\" that describes the image, or alt=\"\" if it's purely decorative.",
                 explain: "Every `<img>`, `<Image>`, and imported SVG must carry an `alt` attribute (`alt=\"\"` for decorative images).",
             }
         }

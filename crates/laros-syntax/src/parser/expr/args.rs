@@ -1,7 +1,7 @@
 //! Argument lists.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::NoteId;
 
 use crate::SyntaxKind;
 use crate::parser::expr::atoms::at_primary_start;
@@ -111,8 +111,7 @@ fn skip_missing_args(p: &mut Parser<'_>) {
     }
     if let Some(range) = m.span(p) {
         let found = quoted(p.quote(range));
-        let args = expected_found(note(NoteId::AnArgument), found, junk);
-        p.error_over(Code::S020, range, args);
+        p.error_over(expected_found(note(NoteId::AnArgument), found, junk), range);
     }
     m.complete(p, SyntaxKind::ERROR);
 }

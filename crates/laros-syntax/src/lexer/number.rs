@@ -2,7 +2,10 @@
 //! Literals → Numbers; Language specification → Lexical structure → Literals → Unit literals;
 //! Compiler → 10. The front end → The lexers → How one mode is built).
 
-use laros_diagnostics::{Arg, Code, Diagnostic, NoteId};
+use laros_diagnostics::{
+    Diagnostic, Message, NoteId,
+    messages::{S010, S011, S012, S048, S049, S050, S051, S052, S053, S054},
+};
 
 use crate::SyntaxKind;
 use crate::lexer::Src;
@@ -19,11 +22,14 @@ pub(crate) struct NumberResult {
 pub(crate) fn classify_dot_digit(src: Src<'_>, raw: &str, start: usize) -> NumberResult {
     let end = start + raw.len();
     let fixed = Decimal::of(&format!("0{raw}")).written_right();
-    let args = [src.quote(start, end), Arg::Text(fixed.into())];
+    let message = S012 {
+        found: src.quote(start, end),
+        right: fixed,
+    };
     NumberResult {
         kind: SyntaxKind::NUMBER,
         len: raw.len(),
-        error: Some(src.error(Code::S012, start, end, args)),
+        error: Some(src.error(message, start, end)),
     }
 }
 
@@ -54,10 +60,7 @@ pub(crate) fn classify_number(src: Src<'_>, raw: &str, start: usize) -> NumberRe
 
     // 3. A decimal number, with a unit after it or without one.
     let decimal = Decimal::of(effective);
-    let error = |code, fixed: String| {
-        let args = [number(), Arg::Text(fixed.into())];
-        number_error(len, src.error(code, start, start + len, args))
-    };
+    let error = |message: Message| number_error(len, src.error(message, start, start + len));
     // What can't follow the number is the one error, and its fix writes the number right too.
     if !decimal.suffix.is_empty() && Unit::from_suffix(decimal.suffix).is_none() {
         return refuse_suffix(src, start, &decimal, len);
@@ -65,10 +68,23 @@ pub(crate) fn classify_number(src: Src<'_>, raw: &str, start: usize) -> NumberRe
     // `5.`
     if let Some("") = decimal.fraction {
         let whole = decimal.whole_written_right();
-        return error(Code::S054, format!("{whole}.0` or `{whole}"));
+        let right = format!("{whole}.0` or `{whole}");
+        return error(
+            S054 {
+                found: number(),
+                right,
+            }
+            .into(),
+        );
     }
     if decimal.has_bad_underscores() {
-        return error(Code::S011, decimal.written_right());
+        return error(
+            S011 {
+                found: number(),
+                right: decimal.written_right(),
+            }
+            .into(),
+        );
     }
     // `007`, `010` and `00.5`; `0` and `0.5` are valid.
     if decimal.whole.len() > 1 && decimal.whole.starts_with('0') {
@@ -80,8 +96,11 @@ pub(crate) fn classify_number(src: Src<'_>, raw: &str, start: usize) -> NumberRe
         } else {
             NoteId::WriteTheNumber
         };
-        let args = [number(), Arg::Note(fix, [Arg::Text(fixed.into())].into())];
-        return number_error(len, src.error(Code::S051, start, start + len, args));
+        let message = S051 {
+            found: number(),
+            fix: fix.with([fixed]),
+        };
+        return number_error(len, src.error(message, start, start + len));
     }
     NumberResult {
         kind: Unit::from_suffix(decimal.suffix).map_or(SyntaxKind::NUMBER, Unit::token_kind),
@@ -213,10 +232,7 @@ fn check_radix_prefix(src: Src<'_>, effective: &str, start: usize) -> Option<Num
     let len = effective.len();
     let end = start + len;
     let number = || src.quote(start, end);
-    let error = |code, args: &[Arg]| {
-        let args = [&[number()], args].concat();
-        Some(number_error(len, src.error(code, start, end, args)))
-    };
+    let error = |message: Message| Some(number_error(len, src.error(message, start, end)));
     let prefix = bytes[1].to_ascii_lowercase();
     if !matches!(prefix, b'x' | b'b' | b'o') {
         return None;
@@ -228,23 +244,43 @@ fn check_radix_prefix(src: Src<'_>, effective: &str, start: usize) -> Option<Num
         .find(|&(_, c)| !(c.is_ascii() && base.takes(c as u8)) && c != '_');
     if let Some((at, c)) = bad_digit {
         let at = start + 2 + at;
-        let args = [
-            src.quote(at, at + c.len_utf8()),
-            Arg::Note(base.a_digit, [].into()),
-            Arg::Note(base.a_number, [].into()),
-            Arg::Note(base.digits, [].into()),
-        ];
-        return error(Code::S053, &args);
+        let wrong = src.quote(at, at + c.len_utf8());
+        let message = S053 {
+            found: number(),
+            wrong,
+            what: base.a_digit,
+            kind: base.a_number,
+            digits: base.digits,
+        };
+        return error(message.into());
     }
     if digits.bytes().all(|b| b == b'_') {
-        return error(Code::S052, &[Arg::Text(base.example.into())]);
+        return error(
+            S052 {
+                found: number(),
+                example: base.example,
+            }
+            .into(),
+        );
     }
     let fixed = format!("0{}{}", char::from(prefix), clean_underscores(digits));
     if bytes[1] != prefix {
-        return error(Code::S050, &[Arg::Text(fixed.into())]);
+        return error(
+            S050 {
+                found: number(),
+                right: fixed,
+            }
+            .into(),
+        );
     }
     if has_bad_underscores(digits) {
-        return error(Code::S011, &[Arg::Text(fixed.into())]);
+        return error(
+            S011 {
+                found: number(),
+                right: fixed,
+            }
+            .into(),
+        );
     }
     Some(NumberResult {
         kind: SyntaxKind::NUMBER,
@@ -307,12 +343,19 @@ fn refuse_suffix(src: Src<'_>, start: usize, decimal: &Decimal<'_>, len: usize) 
     let (suffix, end) = (decimal.suffix, start + len);
     let written = src.quote(start, end);
     let number = decimal.number_written_right();
-    let error = |code, args: [Arg; 3]| number_error(len, src.error(code, start, end, args));
+    let error = |message: Message| number_error(len, src.error(message, start, end));
     let quoted_suffix = src.quote(end - suffix.len(), end);
     // `10KB` for `10kB`.
     if let Some(unit) = Unit::from_suffix_ignoring_case(suffix) {
-        let fixed = Arg::Text(format!("{number}{}", unit.suffix()).into());
-        return error(Code::S049, [written, quoted_suffix, fixed]);
+        let right = format!("{number}{}", unit.suffix());
+        return error(
+            S049 {
+                found: written,
+                unit: quoted_suffix,
+                right,
+            }
+            .into(),
+        );
     }
     let duration_unit = match suffix {
         "min" | "mins" => Some("m"),
@@ -322,13 +365,27 @@ fn refuse_suffix(src: Src<'_>, start: usize, decimal: &Decimal<'_>, len: usize) 
         _ => None,
     };
     if let Some(unit) = duration_unit {
-        let fixed = Arg::Text(format!("{number}{unit}").into());
-        return error(Code::S048, [written, quoted_suffix, fixed]);
+        let right = format!("{number}{unit}");
+        return error(
+            S048 {
+                found: written,
+                unit: quoted_suffix,
+                right,
+            }
+            .into(),
+        );
     }
     // The `_`s before the word are the word's: `1_x` is `1` and `_x`.
     let last_digit = src.text[start..end - suffix.len()].trim_end_matches('_');
     let word = src.quote(start + last_digit.len(), end);
-    error(Code::S010, [written, Arg::Text(number.into()), word])
+    error(
+        S010 {
+            found: written,
+            digits: number,
+            rest: word,
+        }
+        .into(),
+    )
 }
 
 fn has_bad_underscores(part: &str) -> bool {

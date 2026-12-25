@@ -113,18 +113,24 @@ mod values_taken_apart;
 mod what_a_choice_shows;
 mod words_before_a_declaration;
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S020, S175},
+};
 
 use crate::{Diag, at, diag};
 
 /// The error at `found`, the `nth` time it's written, which stands where `item` goes.
-fn missing(input: &str, item: &str, found: &str, nth: usize) -> Diag {
+fn missing(input: &str, item: impl Into<Arg>, found: &str, nth: usize) -> Diag {
+    let item = item.into();
     diag(
-        Code::S020,
+        S020 {
+            expected: item.clone(),
+            found: NoteId::Quoted.with([found]),
+            fix: NoteId::AddHere.with([item]),
+        },
         at(input, found, nth),
         found,
-        &format!("expected {item}, found `{found}`"),
-        &format!("Add {item} here."),
     )
 }
 
@@ -132,30 +138,33 @@ fn missing(input: &str, item: &str, found: &str, nth: usize) -> Diag {
 /// the last token before it, on that token's line", and "never at the next token, which may stand on
 /// another line and be right" (docs/errors.md → What an error looks like). So where `next` is on another
 /// line, what's found is the line break.
-pub(crate) fn missing_before(input: &str, item: &str, next: &str, nth: usize) -> Diag {
+pub(crate) fn missing_before(input: &str, item: impl Into<Arg>, next: &str, nth: usize) -> Diag {
     let start = at(input, next, nth).start;
     let end = end_of_the_token_before(input, start);
     if input[end..start].contains('\n') {
-        missing_behind(end, item, "a line break")
+        missing_behind(end, item, NoteId::ALineBreak)
     } else {
-        missing_behind(end, item, &format!("`{next}`"))
+        missing_behind(end, item, NoteId::Quoted.with([next]))
     }
 }
 
 /// The same behind the last token of `input`.
-fn missing_at_the_end(input: &str, item: &str) -> Diag {
+fn missing_at_the_end(input: &str, item: impl Into<Arg>) -> Diag {
     let end = end_of_the_token_before(input, input.len());
-    missing_behind(end, item, "end of file")
+    missing_behind(end, item, NoteId::EndOfFile)
 }
 
 /// The error at `end`, the end of the last token before the place of `item`.
-fn missing_behind(end: usize, item: &str, found: &str) -> Diag {
+fn missing_behind(end: usize, item: impl Into<Arg>, found: impl Into<Arg>) -> Diag {
+    let item = item.into();
     diag(
-        Code::S020,
+        S020 {
+            expected: item.clone(),
+            found,
+            fix: NoteId::AddHere.with([item]),
+        },
         end..end,
         "",
-        &format!("expected {item}, found {found}"),
-        &format!("Add {item} here."),
     )
 }
 
@@ -169,28 +178,34 @@ pub(crate) fn end_of_the_token_before(input: &str, start: usize) -> usize {
     before.len()
 }
 
-/// What `S175` says, whatever the interface holds.
-const HAS_FIELDS: &str = "An `interface` only holds functions in Laros, and this one has fields";
+/// What a component's advice says of its props taken apart: `header` has a parameter for each, whose types
+/// are in `from` where the props have theirs by a name.
+fn a_parameter_for_each(header: &str, from: Option<&str>) -> Arg {
+    match from {
+        Some(ty) => NoteId::WriteAParameterForEachWithTypesFrom.with([header, ty]),
+        None => NoteId::WriteAParameterForEach.with([header]),
+    }
+}
 
 /// The error over an `interface` that only holds fields, which starts at `start`: "a field in one is one
 /// error over the declaration" (Language specification → Declarations → Scope).
 fn holds_only_fields(start: usize, interface: &str) -> Diag {
     diag(
-        Code::S175,
+        S175 {
+            fix: NoteId::MakeItARecord,
+        },
         start..start + interface.len(),
         interface,
-        HAS_FIELDS,
-        "Make it a `record`, for example: `record User { string name }`.",
     )
 }
 
 /// The error at the first `field` among an interface's functions. `record` is the one for all its fields.
 fn field_among_functions(input: &str, field: &str, record: &str) -> Diag {
     diag(
-        Code::S175,
+        S175 {
+            fix: NoteId::MoveFieldsIntoARecord.with([record]),
+        },
         at(input, field, 0),
         field,
-        HAS_FIELDS,
-        &format!("Move its fields into a record, like `{record}`."),
     )
 }
