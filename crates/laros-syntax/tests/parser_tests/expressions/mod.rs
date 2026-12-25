@@ -43,6 +43,7 @@ mod if_after_an_arms_arrow;
 mod if_value_needs_else;
 mod if_values_over_lines;
 mod if_values_right_after_the_condition;
+mod ifs_with_something_behind;
 mod indexes_with_nothing_in_them;
 mod is_with_a_name_or_fields;
 mod is_with_alternatives;

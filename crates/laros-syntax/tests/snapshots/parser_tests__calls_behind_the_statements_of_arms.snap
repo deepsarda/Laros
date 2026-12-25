@@ -1,0 +1,118 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (88 bytes, trailing-lf) ===
+match (s) {
+  1 => for (T t of ts) { b() }.c()
+  2 => { b() }
+    .c()
+  _ => 2
+}
+end()
+=== OUTPUT ===
+SOURCE_FILE@0..88
+  EXPR_STMT@0..81
+    MATCH_EXPR@0..81
+      KW_MATCH@0..5 "match"
+      WHITESPACE@5..6 " "
+      L_PAREN@6..7 "("
+      PATH_EXPR@7..8
+        NAME@7..8 "s"
+      R_PAREN@8..9 ")"
+      WHITESPACE@9..10 " "
+      L_BRACE@10..11 "{"
+      NEWLINE@11..12 "\n"
+      WHITESPACE@12..14 "  "
+      MATCH_ARM@14..46
+        LITERAL_PAT@14..15
+          NUMBER@14..15 "1"
+        WHITESPACE@15..16 " "
+        FAT_ARROW@16..18 "=>"
+        WHITESPACE@18..19 " "
+        FOR_STMT@19..42
+          KW_FOR@19..22 "for"
+          WHITESPACE@22..23 " "
+          L_PAREN@23..24 "("
+          NAME_TYPE@24..25
+            NAME@24..25 "T"
+          WHITESPACE@25..26 " "
+          NAME_DEF@26..27
+            NAME@26..27 "t"
+          WHITESPACE@27..28 " "
+          NAME@28..30 "of"
+          WHITESPACE@30..31 " "
+          PATH_EXPR@31..33
+            NAME@31..33 "ts"
+          R_PAREN@33..34 ")"
+          WHITESPACE@34..35 " "
+          BLOCK@35..42
+            L_BRACE@35..36 "{"
+            WHITESPACE@36..37 " "
+            EXPR_STMT@37..40
+              CALL_EXPR@37..40
+                PATH_EXPR@37..38
+                  NAME@37..38 "b"
+                ARG_LIST@38..40
+                  L_PAREN@38..39 "("
+                  R_PAREN@39..40 ")"
+            WHITESPACE@40..41 " "
+            R_BRACE@41..42 "}"
+        ERROR@42..46
+          DOT@42..43 "."
+          NAME@43..44 "c"
+          L_PAREN@44..45 "("
+          R_PAREN@45..46 ")"
+      NEWLINE@46..47 "\n"
+      WHITESPACE@47..49 "  "
+      MATCH_ARM@49..61
+        LITERAL_PAT@49..50
+          NUMBER@49..50 "2"
+        WHITESPACE@50..51 " "
+        FAT_ARROW@51..53 "=>"
+        WHITESPACE@53..54 " "
+        BLOCK@54..61
+          L_BRACE@54..55 "{"
+          WHITESPACE@55..56 " "
+          EXPR_STMT@56..59
+            CALL_EXPR@56..59
+              PATH_EXPR@56..57
+                NAME@56..57 "b"
+              ARG_LIST@57..59
+                L_PAREN@57..58 "("
+                R_PAREN@58..59 ")"
+          WHITESPACE@59..60 " "
+          R_BRACE@60..61 "}"
+      NEWLINE@61..62 "\n"
+      WHITESPACE@62..66 "    "
+      ERROR@66..70
+        DOT@66..67 "."
+        NAME@67..68 "c"
+        L_PAREN@68..69 "("
+        R_PAREN@69..70 ")"
+      NEWLINE@70..71 "\n"
+      WHITESPACE@71..73 "  "
+      MATCH_ARM@73..79
+        WILDCARD_PAT@73..74
+          UNDERSCORE@73..74 "_"
+        WHITESPACE@74..75 " "
+        FAT_ARROW@75..77 "=>"
+        WHITESPACE@77..78 " "
+        LITERAL_EXPR@78..79
+          NUMBER@78..79 "2"
+      NEWLINE@79..80 "\n"
+      R_BRACE@80..81 "}"
+  NEWLINE@81..82 "\n"
+  EXPR_STMT@82..87
+    CALL_EXPR@82..87
+      PATH_EXPR@82..85
+        NAME@82..85 "end"
+      ARG_LIST@85..87
+        L_PAREN@85..86 "("
+        R_PAREN@86..87 ")"
+  NEWLINE@87..88 "\n"
+=== DIAGNOSTICS ===
+S147@42..46 ".c()": an arm without braces holds one thing, and `.c()` is left over
+    fix: Remove it, or put all the arm holds in braces, each statement on a line of its own.
+S020@66..67 ".": expected a pattern, found `.`
+    fix: Add a pattern here.

@@ -38,8 +38,8 @@ pub(super) fn parse_if_expr(p: &mut Parser<'_>) -> CompletedMarker {
 ///
 /// The branches decide, so they're read first, as an `if` value's anywhere are. Looking ahead for
 /// the `{` after the condition couldn't tell: the condition may be of any length and hold
-/// strings, and the `{` may open a map. An `if` with an operator after it is that operator's
-/// operand, which only a value can be.
+/// strings, and the `{` may open a map. An `if` with an operator or a member after it is that one's
+/// operand, which only a value can be, and so is one that an `else` before it holds.
 ///
 /// A branch's block holds statements of `list`.
 pub(super) fn parse_arm_if(p: &mut Parser<'_>, list: StmtList) -> CompletedMarker {
@@ -50,7 +50,8 @@ pub(super) fn parse_arm_if(p: &mut Parser<'_>, list: StmtList) -> CompletedMarke
         stmt::arent_last(p, last_outside);
     }
     let whole = pratt::parse_rest_of_expr(p, chain.first);
-    if !whole.is(chain.first) || (chain.has_else && chain.value_branch.is_some()) {
+    let is_operand = chain.goes_on || !whole.is(chain.first);
+    if is_operand || (chain.has_else && chain.value_branch.is_some()) {
         chain.report_thens(p, Branch::Value);
         return whole;
     }
@@ -82,6 +83,8 @@ struct Chain {
     value_branch: Option<ValueBranch>,
     /// The last `if` has an `else`.
     has_else: bool,
+    /// More of a value stands behind one that an `else` holds, as in `else if (b) { c }.d()`.
+    goes_on: bool,
     /// The `then`s of another language after its conditions.
     thens: Vec<Then>,
 }
@@ -267,9 +270,11 @@ impl Chain {
 
         let mut first = last.complete(p, SyntaxKind::IF_EXPR);
         let mut ifs = vec![first];
+        let mut goes_on = false;
         for (if_m, else_m) in open.into_iter().rev() {
             // An `else` takes a whole value, so an operator after the last branch is part of it.
-            pratt::parse_rest_of_expr(p, first);
+            let value = pratt::parse_rest_of_expr(p, first);
+            goes_on |= !value.is(first);
             else_m.complete(p, SyntaxKind::ELSE_BRANCH);
             first = if_m.complete(p, SyntaxKind::IF_EXPR);
             ifs.push(first);
@@ -281,6 +286,7 @@ impl Chain {
             empty_braces: branches.empty_braces,
             value_branch: branches.value,
             has_else,
+            goes_on,
             thens,
         }
     }

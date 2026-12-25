@@ -190,3 +190,16 @@ fn a_call_named_like_another_languages_statement_may_hold_an_element() {
         assert_passes(&Input::one("file", text), check_well_formed);
     }
 }
+
+/// The `if` that's a value in an arm, since something stands behind its `}`, and has no `else`. With one, it's
+/// correct, and its tree holds the value all the same.
+#[test]
+fn an_else_if_of_an_arm_with_something_behind_it_is_a_value() {
+    for behind in [".b()", "?.b", "[0]", "(1)", "\n.b()"] {
+        let chain = "match (s) { 1=>if(a){\"\"}else if(b){\"\"}";
+        let text = format!("{chain}{behind} }}");
+        assert_passes(&Input::one("body", text), check_input);
+        let text = format!("{chain}else{{\"\"}}{behind} }}");
+        assert_passes(&Input::one("body", text), check_well_formed);
+    }
+}
