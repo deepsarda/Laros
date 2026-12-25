@@ -2,7 +2,8 @@
 //! "Where one stands as the operator, it's one compile error there" (Language specification → Lexical
 //! structure → Operators and punctuation), and what an advice writes "has to compile" (Declarations → The
 //! order of parts), so the advice around it has Laros's operator. That's so for a call that stands for a
-//! statement, a spread's argument, a test for `null`, a list made with a `Set` and an arm's condition.
+//! statement, a spread's argument, a test for `null`, a list made with a `Set`, an arm's condition and
+//! Python's `a if b else c`.
 
 use laros_diagnostics::Code;
 
@@ -35,7 +36,7 @@ struct Around {
     followed: &'static str,
 }
 
-const AROUND: [Around; 5] = [
+const AROUND: [Around; 6] = [
     Around {
         text: "delete todos[pick(§)]",
         code: Code::S159,
@@ -66,6 +67,12 @@ const AROUND: [Around; 5] = [
         fix: "Write the `if` after the `=>`, like `Pro p => if (pick(§)) …`.",
         followed: "match (plan) { Pro p => if (pick(§)) { save() }; _ => close() }",
     },
+    Around {
+        text: "shown = § if pick(§) else §",
+        code: Code::S159,
+        fix: "Write `if (pick(§)) § else §` instead.",
+        followed: "shown = if (pick(§)) § else §",
+    },
 ];
 
 /// Whether `error` is about the operator that `written` has, alone.
@@ -88,7 +95,9 @@ fn the_advice_around_an_operator_of_another_language_has_the_one_of_laros() {
             }
             all += 1;
             let input = format!("{}\nend()\n", around.text.replace('§', written));
-            let found = check(Entry::Body, &input).diags;
+            // All that were found: where the operator stands before the other mistake, its own error is the
+            // one shown.
+            let found = check(Entry::Body, &input).found;
             let others: Vec<(Code, &str)> = found
                 .iter()
                 .filter(|error| !is_its_own(error, written))

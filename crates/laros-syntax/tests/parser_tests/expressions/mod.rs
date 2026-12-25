@@ -38,6 +38,7 @@ mod counts_whose_value_is_used;
 mod equals_signs_after_a_value;
 mod forms_of_other_languages;
 mod function_types_in_patterns;
+mod functions_where_a_value_goes;
 mod if_after_an_arms_arrow;
 mod if_value_needs_else;
 mod if_values_over_lines;
