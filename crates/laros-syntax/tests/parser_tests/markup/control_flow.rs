@@ -130,7 +130,7 @@ fn an_if_without_parentheses_is_one_error_quoting_up_to_its_brace() {
 
 #[test]
 fn at_signs_that_start_no_construct_are_text() {
-    let input = "<p>deep@example.com bob@match.com @@if (x) @@{ me@@example.com</p>";
+    let input = "<p>deep@example.com bob@match.com @@if (x) @@\\{ me@@example.com</p>";
     assert_parse("markup_at_signs_as_text", Entry::Content, input, &[]);
 }
 

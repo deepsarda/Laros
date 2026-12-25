@@ -214,7 +214,7 @@ fn two_ats_before_else_are_text_right_after_the_block_too() {
     let checked = assert_parse(
         "markup_escaped_at_else",
         Entry::Content,
-        "<p>@if (a) {} @@else { x } @@else</p>",
+        "<p>@if (a) {} @@else \\{ x \\} @@else</p>",
         &[],
     );
     assert_eq!(checked.count(SyntaxKind::ELSE_BRANCH), 0);

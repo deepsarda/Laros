@@ -37,7 +37,7 @@ const OBJECTS: [(&str, &str); 13] = [
         "Todo() { sizes: { \"a\": 1 } }",
         "Todo { sizes: { \"a\": 1 } }",
     ),
-    ("Todo() { body: <p>{a}</p> }", "Todo { body: <p>{a}</p> }"),
+    ("Todo() { body: <p>@{a}</p> }", "Todo { body: <p>@{a}</p> }"),
 ];
 
 const PLACES: [(Entry, &str); 19] = [

@@ -16,8 +16,8 @@ use crate::lexer::{Mode, lex};
 pub(super) fn keep_edits_apart(file: &FilePath, text: &str, errors: &mut [Diagnostic]) {
     let mut changes: Vec<(TextRange, &mut String)> = errors
         .iter_mut()
-        // An `&lt;` stands in markup's text, which has no words and no operators.
-        .filter(|error| error.code != Code::S015)
+        // An `&lt;` and an `@{name}` stand in markup, whose text has no words and no operators.
+        .filter(|error| !matches!(error.code, Code::S015 | Code::S191))
         .filter_map(|error| error.edit.as_mut())
         .flat_map(|edit| edit.changes.iter_mut())
         .filter_map(|change| match change {

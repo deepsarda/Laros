@@ -2,26 +2,27 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (66 bytes, no-trailing-lf) ===
-<p>deep@example.com bob@match.com @@if (x) @@{ me@@example.com</p>
+=== SOURCE (67 bytes, no-trailing-lf) ===
+<p>deep@example.com bob@match.com @@if (x) @@\{ me@@example.com</p>
 === OUTPUT ===
-SOURCE_FILE@0..66
-  ELEMENT@0..66
+SOURCE_FILE@0..67
+  ELEMENT@0..67
     START_TAG@0..3
       LT@0..1 "<"
       TAG_NAME@1..2 "p"
       GT@2..3 ">"
-    CONTENT@3..62
+    CONTENT@3..63
       MARKUP_TEXT@3..34 "deep@example.com bob@match.com "
       MARKUP_TEXT@34..36 "@@"
       MARKUP_TEXT@36..43 "if (x) "
       MARKUP_TEXT@43..45 "@@"
-      MARKUP_TEXT@45..49 "{ me"
-      MARKUP_TEXT@49..51 "@@"
-      MARKUP_TEXT@51..62 "example.com"
-    END_TAG@62..66
-      LT_SLASH@62..64 "</"
-      TAG_NAME@64..65 "p"
-      GT@65..66 ">"
+      MARKUP_TEXT@45..47 "\\{"
+      MARKUP_TEXT@47..50 " me"
+      MARKUP_TEXT@50..52 "@@"
+      MARKUP_TEXT@52..63 "example.com"
+    END_TAG@63..67
+      LT_SLASH@63..65 "</"
+      TAG_NAME@65..66 "p"
+      GT@66..67 ">"
 === DIAGNOSTICS ===
 (none)

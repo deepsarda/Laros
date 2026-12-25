@@ -122,6 +122,8 @@ pub(super) const TEXT_WORDS: &[&str] = &[
     "x --> y",
     "@@",
     "@@{",
+    "{name}",
+    "\\{x\\}",
     "a@b.c",
     "—",
     "✓",

@@ -6,7 +6,7 @@
 //! 1. an error node;
 //! 2. a token only wrong text has: a character no code holds, a string of the wrong quotes, an
 //!    operator of JavaScript's, a comment left open, a number or an escape its grammar refuses
-//!    ([`crate::literals`]);
+//!    ([`crate::literals`]), a brace in page text without its `\`;
 //! 3. an opening, of a bracket, a string, a tag or an element, with no close, or a close with no
 //!    opening;
 //! 4. two items of a list with nothing between them that separates two, or two separators in a
@@ -94,10 +94,30 @@ fn wrong_token(token: &SyntaxToken, snippet: bool) -> Option<String> {
         | K::REFUSED_USHR => true,
         K::PLACEHOLDER => !snippet,
         K::COMMENT => !is_whole_comment(token.text()),
+        K::MARKUP_TEXT => holds_bare_brace(token.text()) && !is_script_or_style(token),
         _ if stands_loose(token) => return Some(format!("a {kind:?} token of no item")),
         _ => !is_well_formed(kind, token.text()),
     };
     is_wrong.then(|| format!("a {kind:?} token"))
+}
+
+/// Whether `text`, of a page, has a `{` or `}` with no `\` straight before it (Language specification →
+/// Markup → Text, rule 1).
+fn holds_bare_brace(text: &str) -> bool {
+    let is_brace = |(at, _): (usize, &str)| !text[..at].ends_with('\\');
+    text.match_indices(['{', '}']).any(is_brace)
+}
+
+/// Whether `token` stands straight in a `<script>` or a `<style>`, whose text is no page text.
+fn is_script_or_style(token: &SyntaxToken) -> bool {
+    let element = token.parent().and_then(|content| content.parent());
+    let start = element.and_then(|it| it.children().find(|it| it.kind() == K::START_TAG));
+    start.is_some_and(|start| {
+        start
+            .children_with_tokens()
+            .filter_map(SyntaxElement::into_token)
+            .any(|it| it.kind() == K::TAG_NAME && matches!(it.text(), "script" | "style"))
+    })
 }
 
 /// Whether `token` stands straight in a node that holds items, and isn't one of its brackets, a

@@ -27,7 +27,7 @@ component A(Todo todo, List<Todo> todos, number a, number b, string name) {
     @if (a > b) { <p>a > b</p> } else if (a < b && b > 1) { <p>b</p> } else { <p>c = d</p> }
     @for (Todo t of todos; key t.title) { <p>@t.title @{t.done && a > b} and not in new</p> }
     <p>@{todos.filter((Todo t) => t.done).length > 1} @{a > b} @{count -1}</p>
-    <p>x = 1, a -> b, { y = 2 }, new Todo() { Title = "b" }, user->name</p>
+    <p>x = 1, a -> b, \{ y = 2 \}, new Todo() \{ Title = "b" \}, user->name</p>
     @match (a) { 1 => <p>one</p>; _ => <p>@name</p> }
   </div>
 }

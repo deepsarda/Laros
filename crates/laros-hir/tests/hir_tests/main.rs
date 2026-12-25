@@ -11,6 +11,7 @@ mod body_owners_and_signatures;
 mod body_strings;
 mod body_value_match;
 mod body_walk_and_source_map;
+mod braces_in_page_text;
 mod comparisons_and_tests_after_is;
 mod config_env_types;
 mod config_settings;

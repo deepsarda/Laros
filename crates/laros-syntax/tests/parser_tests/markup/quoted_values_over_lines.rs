@@ -7,8 +7,10 @@
 use laros_diagnostics::Code;
 
 use super::SKIPPED_TAGS;
+use super::braces_in_text::{bare, unmark};
+use crate::around::assert_none;
 use crate::reads_as::without_trivia;
-use crate::{Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// What a value holds, with `¶` for each line break.
 const VALUES: [&str; 42] = [
@@ -29,29 +31,29 @@ const VALUES: [&str; 42] = [
     "a¶@{<i class=\"c\">c // b</i>}",
     "a¶@{<i>http://x</i>} d",
     "a¶@{<i>5\" b</i>} d",
-    "a¶@{<i>} b</i>} d",
-    "a¶@{<i>{ b</i>} d",
+    "a¶@{<i>\\} b</i>} d",
+    "a¶@{<i>\\{ b</i>} d",
     "a¶@{<i>/* b</i>} d",
     "a¶@{<i title=\"} // b\">c</i>} d",
-    "a¶@{<i>b\" @{f(\"}\")} } // c</i>} d",
-    "a¶@{<i>b<br>5\" <img alt=\"}\" /> } c</i>} d",
+    "a¶@{<i>b\" @{f(\"}\")} \\} // c</i>} d",
+    "a¶@{<i>b<br>5\" <img alt=\"}\" /> \\} c</i>} d",
     "a¶@{if (b) { <i>c // d</i> } else { <b>5\"</b> }} d",
-    "a¶@{<i>@if (b) { <b>c }</b> } else { <u>5\"</u> } } d</i>} e",
+    "a¶@{<i>@if (b) { <b>c \\}</b> } else { <u>5\"</u> } \\} d</i>} e",
     "@{<i>c // b</i>}¶@{<i>5\" b</i>}",
     // So is that of one after a header's `)`, an `else` or a `=>`, and in an argument.
     "a¶@{if (b) <i>c // d\"</i> else <b>5\"</b>} d",
-    "a¶@{if (b) <i>} c // d\"</i> else \"e\"} f",
-    "a¶@{if (b) \"c\" else <i>} d // e\"</i>} f",
-    "a¶@{if (b) <i>c // \"</i> else if (d) <i>} e // \"</i> else <b>} \"</b>} f",
-    "a¶@{if (f(b)) <i>} c // d\"</i> else \"e\"} f",
-    "a¶@{f(() => <i>} c // d\"</i>)} e",
-    "a¶@{f((T b) => <i>} c // d\"</i>, \"g\")} e",
-    "a¶@{match (b) { 1 => <i>} c // d\"</i>; _ => \"e\" }} f",
-    "a¶@{f(<i>} c // d\"</i>, \"b\")} e",
-    "a¶@{f(\"b\", <i>} c // d\"</i>)} e",
-    "a¶@{f(b: <i>} c // d\"</i>)} e",
-    "a¶@{[<i>} c // d\"</i>, \"b\"]} e",
-    "a¶@{b ?? <i>} c // d\"</i>} e",
+    "a¶@{if (b) <i>\\} c // d\"</i> else \"e\"} f",
+    "a¶@{if (b) \"c\" else <i>\\} d // e\"</i>} f",
+    "a¶@{if (b) <i>c // \"</i> else if (d) <i>\\} e // \"</i> else <b>\\} \"</b>} f",
+    "a¶@{if (f(b)) <i>\\} c // d\"</i> else \"e\"} f",
+    "a¶@{f(() => <i>\\} c // d\"</i>)} e",
+    "a¶@{f((T b) => <i>\\} c // d\"</i>, \"g\")} e",
+    "a¶@{match (b) { 1 => <i>\\} c // d\"</i>; _ => \"e\" }} f",
+    "a¶@{f(<i>\\} c // d\"</i>, \"b\")} e",
+    "a¶@{f(\"b\", <i>\\} c // d\"</i>)} e",
+    "a¶@{f(b: <i>\\} c // d\"</i>)} e",
+    "a¶@{[<i>\\} c // d\"</i>, \"b\"]} e",
+    "a¶@{b ?? <i>\\} c // d\"</i>} e",
     // After a value's `)`, a `<` compares.
     "a¶@{if ((b) <c) \"d\" else \"e\"} f",
     "a¶@{f((b) <c, \"d\")} e",
@@ -116,6 +118,43 @@ fn a_value_over_lines_reads_as_it_does_on_one_line() {
         wrong.len(),
         wrong.join("\n")
     );
+}
+
+/// A bare brace in an element's text is a mistake of its own (Markup → Text, rule 1), and closes nothing
+/// of the value around it.
+#[test]
+fn a_bare_brace_in_an_element_in_a_value_over_lines_is_the_only_error() {
+    let values = [
+        "a¶@{<i>«}» b</i>} d",
+        "a¶@{<i>«{» b</i>} d",
+        "a¶@{<i>b\" @{f(\"}\")} «}» // c</i>} d",
+        "a¶@{<i>@if (b) { <b>c «}»</b> } else { <u>5\"</u> } d</i>} e",
+        "a¶@{if (b) <i>«}» c // d\"</i> else \"e\"} f",
+        "a¶@{if (b) \"c\" else <i>«}» d // e\"</i>} f",
+        "a¶@{f(() => <i>«}» c // d\"</i>)} e",
+        "a¶@{match (b) { 1 => <i>«}» c // d\"</i>; _ => \"e\" }} f",
+        "a¶@{[<i>«}» c // d\"</i>, \"b\"]} e",
+    ];
+    let mut wrong = Vec::new();
+    for (entry, tag) in TAGS {
+        for value in values {
+            let read = |line_break: &str| {
+                let value = value.replace('¶', line_break);
+                let (input, marks) = unmark(&tag.replace('§', &value));
+                let expected: Vec<Diag> = marks.into_iter().map(|at| bare(&input, at)).collect();
+                let checked = check(entry, &input);
+                assert_eq!(checked.diags, expected, "{input:?}");
+                without_trivia(&checked.root())
+            };
+            let on_one_line = read("¶");
+            for line_break in LINE_BREAKS {
+                if read(line_break) != with_breaks(&on_one_line, line_break) {
+                    wrong.push(format!("{value:?} with {line_break:?} in {tag:?}"));
+                }
+            }
+        }
+    }
+    assert_none(&wrong, TAGS.len() * values.len() * LINE_BREAKS.len());
 }
 
 /// So does one in a tag that broken code skips, whose brackets are text on every line of it.
@@ -206,7 +245,7 @@ fn the_text_of_an_element_in_an_insertion_ends_nothing_of_the_value_over_lines()
         ("two_slashes", "<i class=\"c\">c // b</i>"),
         ("a_url", "<i class=\"c\">http://x</i>"),
         ("a_quote", "<i class=\"c\">5\" b</i>"),
-        ("a_brace", "<i class=\"c\">c } b</i>"),
+        ("a_brace", "<i class=\"c\">c \\} b</i>"),
     ] {
         let input = format!("<p title=\"a\n@{{{element}}}\">b</p>\n");
         let snapshot = format!("{name}_in_an_element_in_a_value_over_lines");

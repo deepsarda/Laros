@@ -2,16 +2,16 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (37 bytes, no-trailing-lf) ===
-<p>@if (a) {} @@else { x } @@else</p>
+=== SOURCE (39 bytes, no-trailing-lf) ===
+<p>@if (a) {} @@else \{ x \} @@else</p>
 === OUTPUT ===
-SOURCE_FILE@0..37
-  ELEMENT@0..37
+SOURCE_FILE@0..39
+  ELEMENT@0..39
     START_TAG@0..3
       LT@0..1 "<"
       TAG_NAME@1..2 "p"
       GT@2..3 ">"
-    CONTENT@3..33
+    CONTENT@3..35
       MARKUP_IF@3..13
         AT_IF@3..6 "@if"
         WHITESPACE@6..7 " "
@@ -26,12 +26,16 @@ SOURCE_FILE@0..37
           R_BRACE@12..13 "}"
       MARKUP_TEXT@13..14 " "
       MARKUP_TEXT@14..16 "@@"
-      MARKUP_TEXT@16..27 "else { x } "
-      MARKUP_TEXT@27..29 "@@"
-      MARKUP_TEXT@29..33 "else"
-    END_TAG@33..37
-      LT_SLASH@33..35 "</"
-      TAG_NAME@35..36 "p"
-      GT@36..37 ">"
+      MARKUP_TEXT@16..21 "else "
+      MARKUP_TEXT@21..23 "\\{"
+      MARKUP_TEXT@23..26 " x "
+      MARKUP_TEXT@26..28 "\\}"
+      MARKUP_TEXT@28..29 " "
+      MARKUP_TEXT@29..31 "@@"
+      MARKUP_TEXT@31..35 "else"
+    END_TAG@35..39
+      LT_SLASH@35..37 "</"
+      TAG_NAME@37..38 "p"
+      GT@38..39 ">"
 === DIAGNOSTICS ===
 (none)

@@ -73,11 +73,11 @@ fn an_empty_insertion_as_an_arms_value_is_one_error_whose_fix_leaves_the_value_o
 }
 
 #[test]
-fn an_insertion_with_a_value_and_braces_that_are_text_are_clean() {
+fn an_insertion_with_a_value_and_real_braces_beside_it_are_clean() {
     assert_parse(
         "insertions_that_hold_a_value",
         Entry::Content,
-        "<p class=\"a {} @{b}\" id=@{c}>@{\"\"} @@{} {} @{ <!-- d --> e }</p>\n",
+        "<p class=\"a {} @{b}\" id=@{c}>@{\"\"} @@\\{\\} \\{\\} @{ <!-- d --> e }</p>\n",
         &[],
     );
 }

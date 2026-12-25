@@ -34,7 +34,7 @@ const ALONE: [&str; 40] = [
     "!a && b",
     "!(a) || b",
     "<b>a</b>",
-    "<b>{a}</b>",
+    "<b>\\{a\\}</b>",
     "<b>@{a}</b>",
     "<b>a: b; c</b>",
     "<b>a > b</b>",
@@ -101,7 +101,7 @@ const ELSES: [&str; 4] = [
     "2",
     "- 1 != \"\"\"\n{b}\n\"\"\"",
     "if (b) - a else (c)",
-    "<b>{a}</b>",
+    "<b>\\{a\\}</b>",
 ];
 
 /// Each value of the tables above, with the ones around another filled in.
@@ -187,7 +187,7 @@ fn comments_and_line_breaks_around_the_value_change_nothing() {
         "(a) != \"${b}\"",
         "[1]",
         "!a",
-        "<b>{a}</b>",
+        "<b>\\{a\\}</b>",
     ];
     let mut wrong = Vec::new();
     for value in values {

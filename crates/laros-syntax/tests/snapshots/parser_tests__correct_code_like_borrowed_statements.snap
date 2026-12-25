@@ -2,7 +2,7 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (735 bytes, trailing-lf) ===
+=== SOURCE (745 bytes, trailing-lf) ===
 function void loop() { }
 function boolean unless(boolean a) { return !a }
 function boolean until(boolean a, () => void run) {
@@ -22,18 +22,18 @@ function void f(boolean a, boolean b, number n) {
 }
 component C(boolean a) {
   <p>unless (a) it stops</p>
-  <p>until (a) { b }</p>
-  <p>switch (a) { case 1 }</p>
+  <p>until (a) \{ b \}</p>
+  <p>switch (a) \{ case 1 \}</p>
   <p>
-    loop { a }
-    do { a } while (b)
-    elif (a) { b }
+    loop \{ a \}
+    do \{ a \} while (b)
+    elif (a) \{ b \}
   </p>
   <p>@unless (a) it stops</p>
   <div>@if (!a) { <i>unless (a) you go</i> }</div>
 }
 === OUTPUT ===
-SOURCE_FILE@0..735
+SOURCE_FILE@0..745
   FUNCTION_DECL@0..24
     KW_FUNCTION@0..8 "function"
     WHITESPACE@8..9 " "
@@ -462,7 +462,7 @@ SOURCE_FILE@0..735
       NEWLINE@469..470 "\n"
       R_BRACE@470..471 "}"
   NEWLINE@471..472 "\n"
-  COMPONENT_DECL@472..734
+  COMPONENT_DECL@472..744
     NAME@472..481 "component"
     WHITESPACE@481..482 " "
     NAME_DEF@482..483
@@ -477,7 +477,7 @@ SOURCE_FILE@0..735
           NAME@492..493 "a"
       R_PAREN@493..494 ")"
     WHITESPACE@494..495 " "
-    BLOCK@495..734
+    BLOCK@495..744
       L_BRACE@495..496 "{"
       NEWLINE@496..497 "\n"
       WHITESPACE@497..499 "  "
@@ -495,103 +495,121 @@ SOURCE_FILE@0..735
             GT@524..525 ">"
       NEWLINE@525..526 "\n"
       WHITESPACE@526..528 "  "
-      EXPR_STMT@528..550
-        ELEMENT@528..550
+      EXPR_STMT@528..552
+        ELEMENT@528..552
           START_TAG@528..531
             LT@528..529 "<"
             TAG_NAME@529..530 "p"
             GT@530..531 ">"
-          CONTENT@531..546
-            MARKUP_TEXT@531..546 "until (a) { b }"
-          END_TAG@546..550
-            LT_SLASH@546..548 "</"
-            TAG_NAME@548..549 "p"
-            GT@549..550 ">"
-      NEWLINE@550..551 "\n"
-      WHITESPACE@551..553 "  "
-      EXPR_STMT@553..581
-        ELEMENT@553..581
-          START_TAG@553..556
-            LT@553..554 "<"
-            TAG_NAME@554..555 "p"
-            GT@555..556 ">"
-          CONTENT@556..577
-            MARKUP_TEXT@556..577 "switch (a) { case 1 }"
-          END_TAG@577..581
-            LT_SLASH@577..579 "</"
-            TAG_NAME@579..580 "p"
-            GT@580..581 ">"
-      NEWLINE@581..582 "\n"
-      WHITESPACE@582..584 "  "
-      EXPR_STMT@584..651
-        ELEMENT@584..651
-          START_TAG@584..587
-            LT@584..585 "<"
-            TAG_NAME@585..586 "p"
-            GT@586..587 ">"
-          CONTENT@587..647
-            MARKUP_TEXT@587..647 "\n    loop { a }\n    do { a } while (b)\n    elif (a) { b }\n  "
-          END_TAG@647..651
-            LT_SLASH@647..649 "</"
-            TAG_NAME@649..650 "p"
-            GT@650..651 ">"
-      NEWLINE@651..652 "\n"
-      WHITESPACE@652..654 "  "
-      EXPR_STMT@654..681
-        ELEMENT@654..681
-          START_TAG@654..657
-            LT@654..655 "<"
-            TAG_NAME@655..656 "p"
-            GT@656..657 ">"
-          CONTENT@657..677
-            MARKUP_TEXT@657..677 "@unless (a) it stops"
-          END_TAG@677..681
-            LT_SLASH@677..679 "</"
-            TAG_NAME@679..680 "p"
-            GT@680..681 ">"
-      NEWLINE@681..682 "\n"
-      WHITESPACE@682..684 "  "
-      EXPR_STMT@684..732
-        ELEMENT@684..732
-          START_TAG@684..689
-            LT@684..685 "<"
-            TAG_NAME@685..688 "div"
-            GT@688..689 ">"
-          CONTENT@689..726
-            MARKUP_IF@689..726
-              AT_IF@689..692 "@if"
-              WHITESPACE@692..693 " "
-              CONDITION@693..697
-                L_PAREN@693..694 "("
-                PREFIX_EXPR@694..696
-                  BANG@694..695 "!"
-                  PATH_EXPR@695..696
-                    NAME@695..696 "a"
-                R_PAREN@696..697 ")"
-              WHITESPACE@697..698 " "
-              BLOCK@698..726
-                L_BRACE@698..699 "{"
-                WHITESPACE@699..700 " "
-                EXPR_STMT@700..724
-                  ELEMENT@700..724
-                    START_TAG@700..703
-                      LT@700..701 "<"
-                      TAG_NAME@701..702 "i"
-                      GT@702..703 ">"
-                    CONTENT@703..720
-                      MARKUP_TEXT@703..720 "unless (a) you go"
-                    END_TAG@720..724
-                      LT_SLASH@720..722 "</"
-                      TAG_NAME@722..723 "i"
-                      GT@723..724 ">"
-                WHITESPACE@724..725 " "
-                R_BRACE@725..726 "}"
-          END_TAG@726..732
-            LT_SLASH@726..728 "</"
-            TAG_NAME@728..731 "div"
-            GT@731..732 ">"
-      NEWLINE@732..733 "\n"
-      R_BRACE@733..734 "}"
-  NEWLINE@734..735 "\n"
+          CONTENT@531..548
+            MARKUP_TEXT@531..541 "until (a) "
+            MARKUP_TEXT@541..543 "\\{"
+            MARKUP_TEXT@543..546 " b "
+            MARKUP_TEXT@546..548 "\\}"
+          END_TAG@548..552
+            LT_SLASH@548..550 "</"
+            TAG_NAME@550..551 "p"
+            GT@551..552 ">"
+      NEWLINE@552..553 "\n"
+      WHITESPACE@553..555 "  "
+      EXPR_STMT@555..585
+        ELEMENT@555..585
+          START_TAG@555..558
+            LT@555..556 "<"
+            TAG_NAME@556..557 "p"
+            GT@557..558 ">"
+          CONTENT@558..581
+            MARKUP_TEXT@558..569 "switch (a) "
+            MARKUP_TEXT@569..571 "\\{"
+            MARKUP_TEXT@571..579 " case 1 "
+            MARKUP_TEXT@579..581 "\\}"
+          END_TAG@581..585
+            LT_SLASH@581..583 "</"
+            TAG_NAME@583..584 "p"
+            GT@584..585 ">"
+      NEWLINE@585..586 "\n"
+      WHITESPACE@586..588 "  "
+      EXPR_STMT@588..661
+        ELEMENT@588..661
+          START_TAG@588..591
+            LT@588..589 "<"
+            TAG_NAME@589..590 "p"
+            GT@590..591 ">"
+          CONTENT@591..657
+            MARKUP_TEXT@591..601 "\n    loop "
+            MARKUP_TEXT@601..603 "\\{"
+            MARKUP_TEXT@603..606 " a "
+            MARKUP_TEXT@606..608 "\\}"
+            MARKUP_TEXT@608..616 "\n    do "
+            MARKUP_TEXT@616..618 "\\{"
+            MARKUP_TEXT@618..621 " a "
+            MARKUP_TEXT@621..623 "\\}"
+            MARKUP_TEXT@623..647 " while (b)\n    elif (a) "
+            MARKUP_TEXT@647..649 "\\{"
+            MARKUP_TEXT@649..652 " b "
+            MARKUP_TEXT@652..654 "\\}"
+            MARKUP_TEXT@654..657 "\n  "
+          END_TAG@657..661
+            LT_SLASH@657..659 "</"
+            TAG_NAME@659..660 "p"
+            GT@660..661 ">"
+      NEWLINE@661..662 "\n"
+      WHITESPACE@662..664 "  "
+      EXPR_STMT@664..691
+        ELEMENT@664..691
+          START_TAG@664..667
+            LT@664..665 "<"
+            TAG_NAME@665..666 "p"
+            GT@666..667 ">"
+          CONTENT@667..687
+            MARKUP_TEXT@667..687 "@unless (a) it stops"
+          END_TAG@687..691
+            LT_SLASH@687..689 "</"
+            TAG_NAME@689..690 "p"
+            GT@690..691 ">"
+      NEWLINE@691..692 "\n"
+      WHITESPACE@692..694 "  "
+      EXPR_STMT@694..742
+        ELEMENT@694..742
+          START_TAG@694..699
+            LT@694..695 "<"
+            TAG_NAME@695..698 "div"
+            GT@698..699 ">"
+          CONTENT@699..736
+            MARKUP_IF@699..736
+              AT_IF@699..702 "@if"
+              WHITESPACE@702..703 " "
+              CONDITION@703..707
+                L_PAREN@703..704 "("
+                PREFIX_EXPR@704..706
+                  BANG@704..705 "!"
+                  PATH_EXPR@705..706
+                    NAME@705..706 "a"
+                R_PAREN@706..707 ")"
+              WHITESPACE@707..708 " "
+              BLOCK@708..736
+                L_BRACE@708..709 "{"
+                WHITESPACE@709..710 " "
+                EXPR_STMT@710..734
+                  ELEMENT@710..734
+                    START_TAG@710..713
+                      LT@710..711 "<"
+                      TAG_NAME@711..712 "i"
+                      GT@712..713 ">"
+                    CONTENT@713..730
+                      MARKUP_TEXT@713..730 "unless (a) you go"
+                    END_TAG@730..734
+                      LT_SLASH@730..732 "</"
+                      TAG_NAME@732..733 "i"
+                      GT@733..734 ">"
+                WHITESPACE@734..735 " "
+                R_BRACE@735..736 "}"
+          END_TAG@736..742
+            LT_SLASH@736..738 "</"
+            TAG_NAME@738..741 "div"
+            GT@741..742 ">"
+      NEWLINE@742..743 "\n"
+      R_BRACE@743..744 "}"
+  NEWLINE@744..745 "\n"
 === DIAGNOSTICS ===
 (none)

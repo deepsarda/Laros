@@ -109,7 +109,7 @@ fn push_shown(line: &mut String, code: &str) -> usize {
 
 /// How many columns of a terminal the visible `ch` takes, close enough to put marks under it:
 /// terminals differ on the rest.
-fn width(ch: char) -> usize {
+pub(crate) fn width(ch: char) -> usize {
     /// The emoji that stand alone between narrow signs.
     const WIDE_SIGNS: &str = "⌚⌛⏩⏪⏫⏬⏰⏳◽◾☔☕♈♉♊♋♌♍♎♏♐♑♒♓♿⚓⚡⚪⚫⚽⚾⛄⛅⛎⛔⛪⛲⛳⛵⛺⛽✅✊✋✨❌❎❓❔❕❗➕➖➗➰➿⬛⬜⭐⭕🀄🃏🆎🆑🆒🆓🆔🆕🆖🆗🆘🆙🆚";
     if ch.is_ascii() {

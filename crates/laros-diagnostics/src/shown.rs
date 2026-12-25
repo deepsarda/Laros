@@ -92,6 +92,25 @@ impl ShownCode {
         }
         self.text
     }
+
+    /// [`Self::into_text`] for the help, whose own lines end with a line break. A `…` stands for all from
+    /// the code's first line break to its last, and for the rest of it where it's cut after one. The
+    /// blanks beside those breaks go too, so no line's indent is left over. A `…` that would touch it is
+    /// the same one.
+    pub(crate) fn into_one_line(self) -> String {
+        const BREAKS: [char; 2] = ['\r', '\n'];
+        let Some((before, rest)) = self.text.split_once(BREAKS) else {
+            return self.into_text();
+        };
+        let after = match rest.rsplit_once(BREAKS) {
+            _ if self.is_cut => "",
+            Some((_, after)) => after,
+            None => rest,
+        };
+        let before = before.trim_end().trim_end_matches('…');
+        let after = after.trim_start().trim_start_matches('…');
+        format!("{before}…{after}")
+    }
 }
 
 /// Whether it reads as `text`, its `…` included: for a test.

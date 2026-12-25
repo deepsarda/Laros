@@ -94,7 +94,7 @@ fn each_of_several_in_a_chain_is_an_error() {
 }
 
 /// The words are ones that a page may show, so it's the parentheses, the `{` and the place that make
-/// one a mistake.
+/// one a mistake. Elsewhere the braces behind it are the page's own, a mistake where they're bare.
 #[test]
 fn the_word_is_text_with_no_block_after_it_and_anywhere_else() {
     let texts = [
@@ -102,14 +102,14 @@ fn the_word_is_text_with_no_block_after_it_and_anywhere_else() {
         "@if (a) { b } § is a word\n",
         "@if (a) { b } § (c)\n",
         "@if (a) { b } § (c) d\n",
-        "@if (a) { b } x § (c) { d }\n",
-        "@if (a) { b } <b>x</b> § (c) { d }\n",
-        "@if (a) { b } @{\"§\"} (c) { d }\n",
-        "§ (c) { d }\n",
-        "<p>§ (c) { d }</p>\n",
-        "<p>a</p> § (c) { d }\n",
-        "@for (Row r of rows; key r.id) { b } § (c) { d }\n",
-        "@match (a) { One => { b } } § (c) { d }\n",
+        "@if (a) { b } x § (c) «{ d }»\n",
+        "@if (a) { b } <b>x</b> § (c) «{ d }»\n",
+        "@if (a) { b } @{\"§\"} (c) «{ d }»\n",
+        "§ (c) «{ d }»\n",
+        "<p>§ (c) «{ d }»</p>\n",
+        "<p>a</p> § (c) «{ d }»\n",
+        "@for (Row r of rows; key r.id) { b } § (c) «{ d }»\n",
+        "@match (a) { One => { b } } § (c) «{ d }»\n",
     ];
     let mut wrong = Vec::new();
     for text in texts {

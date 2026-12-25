@@ -88,7 +88,8 @@ pub struct CodeRow {
     pub count_in_text: bool,
     /// The first line, with a hole `{N}` for each argument.
     pub text: &'static str,
-    /// The indented fix line, with holes like the text's.
+    /// What to do, with holes like the text's: a line for each thing that the reader could have meant,
+    /// the likeliest first, and a `\n` between two.
     pub fix: &'static str,
     /// The end of the fix line when the nearest-name rule found a name, like
     /// ``"Did you mean `{1}`?"``: its one hole is the argument after the text's and the fix's,

@@ -9,6 +9,7 @@ use crate::parser::{HoleEnd, Parser};
 
 use super::attr_fix::{Value, written_right};
 use super::bare_value::{BareValue, at_root_path, comment_end, rest_in_brackets};
+use super::braces::report_value_in_braces;
 use super::insertion::{InsertionIn, parse_insertion};
 use super::quoted_value::{QuotedValue, ValuePart};
 
@@ -127,6 +128,8 @@ fn parse_quoted_value(p: &mut Parser<'_>) -> AttrEnd {
             }
             ValuePart::Close => {
                 p.bump();
+                let start = open_range.start().into();
+                report_value_in_braces(p, range_usize(start, p.offset()));
                 break AttrEnd::Read;
             }
             ValuePart::CutAtLine => {
@@ -150,8 +153,8 @@ fn parse_quoted_value(p: &mut Parser<'_>) -> AttrEnd {
 /// after that, up to where they close on a later one, goes into the node too, and is no attribute
 /// with a mistake of its own.
 ///
-/// `laros fix` rewrites only a value in other quotes: that's text for certain. What the rest was
-/// meant to be, text or code, is a guess the fix line shows.
+/// `laros fix` rewrites only a value in other quotes: that's text for certain, unless it's nothing but a
+/// name in braces. What the rest was meant to be, text or code, is a guess the fix line shows.
 fn parse_refused_value(p: &mut Parser<'_>, tag: &str, name: &str) -> AttrEnd {
     let err = p.start();
     let rest = &p.text()[p.offset()..];
@@ -195,8 +198,9 @@ fn parse_refused_value(p: &mut Parser<'_>, tag: &str, name: &str) -> AttrEnd {
     let right = written_right(p, tag, name, &value);
     let args = [Arg::Text(right.text.into())];
     p.cover(range);
-    match right.value_if_certain {
-        Some(replacement) => p.error_with_fix(Code::S120, range, args, replacement),
+    match right.edit {
+        Some(edit) if edit.is_safe => p.error_with_fix(Code::S120, range, args, edit.value),
+        Some(edit) => p.error_with_unsafe_fix(Code::S120, range, args, range, edit.value),
         None => p.error_at(Code::S120, range, args),
     }
     if let Some(rest_end) = rest_end {

@@ -89,7 +89,8 @@ fn a_dangerous_character_in_a_files_name_is_named_by_its_code_point() {
     }
 }
 
-/// Every one of them, in the message, the fix and both columns of a chain.
+/// Every one of them, in the message, the fix and both columns of a chain. In the fix, a line break ends
+/// one of its lines, so what puts it together has named one of a path by then, and left the code's out.
 #[test]
 fn a_dangerous_character_in_a_message_is_named_by_its_code_point() {
     let characters = controls()
@@ -99,7 +100,10 @@ fn a_dangerous_character_in_a_message_is_named_by_its_code_point() {
     for ch in characters {
         let mut placed = Mistake::read("«elif»\n").unwrap().placed();
         placed.message = format!("`a{ch}b` is wrong");
-        placed.fix = format!("Write `c{ch}`.");
+        placed.fix = match ch {
+            '\n' => "Write `cU+000A`.".to_owned(),
+            _ => format!("Write `c{ch}`."),
+        };
         placed.chain = vec![PlacedLink {
             text: format!("d{ch}()"),
             note: format!("reads {ch}e"),

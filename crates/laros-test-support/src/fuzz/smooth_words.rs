@@ -186,10 +186,12 @@ pub(super) const SMOOTH_ATTRS: &[&str] = &[
     "my_attribute=\"1\"",
     "xlink:href=\"#a\"",
     "content=\"@{title}: @{count}/@{total}\"",
+    // Braces and a `\` are text in quotes.
+    "pattern=\"\\d{2}\"",
 ];
 
-/// Words of markup text. A `<`, and an `@` before something that reads as code, are written as
-/// their escapes.
+/// Words of markup text. A `<`, a brace, and an `@` before something that reads as code, are written as
+/// their escapes. Any other `\` is text.
 pub(super) const SMOOTH_TEXT_WORDS: &[&str] = &[
     "Hello",
     "world",
@@ -202,14 +204,15 @@ pub(super) const SMOOTH_TEXT_WORDS: &[&str] = &[
     "&lt;",
     "50%",
     "@@",
-    "@@{",
+    "@@\\{",
     "a@b.c",
     "—",
     "✓",
     "€5",
     "  ",
     "\t",
-    "} and {",
+    "\\} and \\{",
+    "C:\\dir",
     "(c)",
     "or else",
 ];

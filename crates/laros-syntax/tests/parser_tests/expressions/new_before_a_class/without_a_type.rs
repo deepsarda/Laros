@@ -170,7 +170,7 @@ fn a_call_of_a_function_called_new_has_no_error() {
         ),
         (
             Entry::Content,
-            "<p>@{new()} new() { a }</p>\n@if (new()) { <b>x</b> }\n",
+            "<p>@{new()} new() \\{ a \\}</p>\n@if (new()) { <b>x</b> }\n",
         ),
     ] {
         let checked = check(entry, input);

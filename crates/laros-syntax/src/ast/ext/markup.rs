@@ -2,6 +2,7 @@
 //! tokens once here: they are contextual words and escapes, not token kinds of their own.
 
 use crate::ast::{AstNode, TagAttribute, TimerExpr};
+use crate::lexer::is_escaped_brace;
 use crate::{SyntaxElement, SyntaxKind, SyntaxToken};
 
 /// Which timer a `TIMER_EXPR` is, by the word it starts with.
@@ -84,7 +85,8 @@ impl TagAttribute {
 }
 
 /// A piece of an element's text or of a quoted attribute value. The lexer gives the escape
-/// `@@` a token of its own, so a piece is either that escape or text with none in it.
+/// `@@` a token of its own, and page text's `\{` and `\}` too, so a piece is either an escape or text with
+/// none in it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct TextPiece(SyntaxToken);
 
@@ -104,12 +106,15 @@ impl TextPiece {
         &self.0
     }
 
-    /// The text the piece stands for: `@` for the escape `@@`, and the piece's own text
-    /// otherwise.
+    /// The text the piece stands for: an escape's second character, and the piece's own text
+    /// otherwise. In an attribute's value a `\` is text.
     #[must_use]
     pub fn value(&self) -> &str {
         match self.0.text() {
             "@@" => "@",
+            text if self.0.kind() == SyntaxKind::MARKUP_TEXT && is_escaped_brace(text) => {
+                &text[1..]
+            }
             text => text,
         }
     }

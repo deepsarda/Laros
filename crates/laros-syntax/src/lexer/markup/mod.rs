@@ -119,7 +119,9 @@ pub(crate) fn lex_attr_text(src: Src<'_>, offset: usize) -> Lexed {
 ///   parser switches to `Mode::Tag`.
 /// - At a stray `<` (neither tag nor comment, e.g. `a < b`), emits `MARKUP_TEXT` with `S015`.
 /// - At `@{`, emits `AT_BRACE`.
-/// - At `@@`, emits `MARKUP_TEXT` (2 bytes).
+/// - At `@@`, `\{` and `\}`, which each stand for their second character, emits `MARKUP_TEXT`
+///   (2 bytes). Bare braces stay in the text around them: whether they're a mistake depends on the element
+///   they're in, so the parser tells (`parser/markup/braces.rs`).
 /// - At `@if`, `@for`, `@match`, `@catch`, emits the control-flow token when
 ///   followed by its construct, or, with `S025`, by white space and a `{` further on its line
 ///   (`@if x {`). With `S025` and no `{`, it's a word of a sentence, and stays `MARKUP_TEXT`.
@@ -192,6 +194,18 @@ pub(crate) fn lex_content(src: Src<'_>, mut offset: usize) -> Lexed {
         };
     }
 
+    if at_escaped_brace(text, offset) {
+        return Lexed {
+            trivia,
+            token: Token {
+                kind: SyntaxKind::MARKUP_TEXT,
+                len: ts(2),
+                break_before,
+            },
+            errors,
+        };
+    }
+
     if bytes[offset] == b'@' {
         if bytes[offset..].starts_with(b"@{") {
             return Lexed {
@@ -240,6 +254,7 @@ pub(crate) fn lex_content(src: Src<'_>, mut offset: usize) -> Lexed {
     while offset < bytes.len() {
         match bytes[offset] {
             b'<' => break,
+            b'\\' if at_escaped_brace(text, offset) => break,
             b'@' => {
                 if bytes[offset..].starts_with(b"@{")
                     || bytes[offset..].starts_with(b"@@")
@@ -262,6 +277,17 @@ pub(crate) fn lex_content(src: Src<'_>, mut offset: usize) -> Lexed {
         },
         errors,
     }
+}
+
+fn at_escaped_brace(text: &str, offset: usize) -> bool {
+    text.as_bytes()
+        .get(offset..offset + 2)
+        .is_some_and(|two| matches!(two, br"\{" | br"\}"))
+}
+
+/// Whether `token`, a piece of page text, is a brace that's meant to be seen: `\{` or `\}`.
+pub(crate) fn is_escaped_brace(token: &str) -> bool {
+    token.len() == 2 && at_escaped_brace(token, 0)
 }
 
 /// Whether the `<` at `offset` of markup starts a tag: a `/` or a name follows it directly. A

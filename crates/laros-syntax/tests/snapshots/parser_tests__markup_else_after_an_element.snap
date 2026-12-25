@@ -2,16 +2,16 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (36 bytes, no-trailing-lf) ===
-<p>@if (a) {}<i>x</i> else { y }</p>
+=== SOURCE (38 bytes, no-trailing-lf) ===
+<p>@if (a) {}<i>x</i> else \{ y \}</p>
 === OUTPUT ===
-SOURCE_FILE@0..36
-  ELEMENT@0..36
+SOURCE_FILE@0..38
+  ELEMENT@0..38
     START_TAG@0..3
       LT@0..1 "<"
       TAG_NAME@1..2 "p"
       GT@2..3 ">"
-    CONTENT@3..32
+    CONTENT@3..34
       MARKUP_IF@3..13
         AT_IF@3..6 "@if"
         WHITESPACE@6..7 " "
@@ -35,10 +35,13 @@ SOURCE_FILE@0..36
           LT_SLASH@17..19 "</"
           TAG_NAME@19..20 "i"
           GT@20..21 ">"
-      MARKUP_TEXT@21..32 " else { y }"
-    END_TAG@32..36
-      LT_SLASH@32..34 "</"
-      TAG_NAME@34..35 "p"
-      GT@35..36 ">"
+      MARKUP_TEXT@21..27 " else "
+      MARKUP_TEXT@27..29 "\\{"
+      MARKUP_TEXT@29..32 " y "
+      MARKUP_TEXT@32..34 "\\}"
+    END_TAG@34..38
+      LT_SLASH@34..36 "</"
+      TAG_NAME@36..37 "p"
+      GT@37..38 ">"
 === DIAGNOSTICS ===
 (none)

@@ -1,6 +1,7 @@
-//! What `laros fix` writes on its own. Each of these edits is safe, so nobody reads it first. So
-//! every text of these tests that has an error with an edit is read once more with that edit made:
-//! the error is gone, and no other one has come, but for one that it hid (see [`HIDDEN`]).
+//! What `laros fix` writes. Many people take an edit without reading it first, and a safe one asks for
+//! no look at all. So every text of these tests that has an error with an edit is read once more with
+//! that edit made: the error is gone, and no other one has come, but for one that it hid (see
+//! [`HIDDEN`]).
 
 use std::ops::Range;
 
@@ -17,18 +18,21 @@ const MOST_READ: usize = 16 * 1024;
 /// mended. These are the errors with an edit that hide another on their line, and which.
 ///
 /// An operator hides one more, wherever its line is: that there's nothing after it.
-const HIDDEN: [(Code, &[Code]); 3] = [
+const HIDDEN: [(Code, &[Code]); 4] = [
     // `<1a>x</1a>`: the first `<` is text, and then the closing tag closes nothing.
     (Code::S015, &[Code::S131]),
     // In a type or a header that's broken already, what comes after the edit was passed over.
     (Code::S006, &[Code::S067, Code::S173]),
     (Code::S149, &[Code::S067, Code::S159]),
+    // `{ a } b }`: behind bare braces, a `}` alone and the block of an `else` are told of once these are
+    // gone.
+    (Code::S191, &[Code::S191, Code::S192]),
 ];
 
 /// Asserts that each edit in `diags`, the errors of `input`, mends its own error and brings no other.
 #[track_caller]
 pub(crate) fn assert_edits_mend(entry: Entry, input: &str, diags: &[Diag]) {
-    let edited = diags.iter().filter(|diag| diag.safe.is_some());
+    let edited = diags.iter().filter(|diag| diag.written().is_some());
     let tried = MOST_READ / input.len().max(1);
     for mended in edited.take(tried.max(1)) {
         let edit = Edit::of(mended);
@@ -65,7 +69,7 @@ impl<'a> Edit<'a> {
     fn of(diag: &'a Diag) -> Self {
         Self {
             replaced: diag.over.as_ref().unwrap_or(&diag.at),
-            written: diag.safe.as_deref().expect("an edit"),
+            written: diag.written().expect("an edit"),
         }
     }
 

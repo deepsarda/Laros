@@ -5,7 +5,7 @@ use laros_base::FilePath;
 use serde::Serialize;
 
 use crate::text::{for_terminal, visible};
-use crate::{Code, JsonRange, SettledSeverity, SourceLine};
+use crate::{Code, JsonRange, SettledSeverity, SourceLine, help};
 
 /// One resolved chain link ready for terminal, JSON, or LSP output.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -24,6 +24,7 @@ pub struct PlacedDiagnostic {
     pub severity: SettledSeverity,
     pub lint: Option<&'static str>,
     pub message: String,
+    /// What to do. A `\n` stands between two lines, each for one thing that the reader could have meant.
     pub fix: String,
     pub file: Option<FilePath>,
     pub range: Option<JsonRange>,
@@ -107,7 +108,7 @@ fn format_one_terminal(diag: &PlacedDiagnostic) -> String {
     if diag.more > 0 && !diag.count_in_text {
         out.push_str(&format!("{indent}  and {} more\n", diag.more));
     }
-    out.push_str(&format!("{indent}{}\n", for_terminal(&diag.fix)));
+    help::print(&mut out, &diag.fix, indent.len());
     out
 }
 
@@ -390,7 +391,8 @@ mod tests {
                 "error[S004]: this <!-- is never closed, so the comment runs to the end of the file (b.lr:1).\n",
                 "             Close it with -->. A <!-- inside a comment opens another one, which needs its own -->.\n",
                 "error[F019]: static/ serves its files as they are, so static/a.lr would publish its code (static/a.lr).\n",
-                "             Move it out of static/, or give it an ending like .txt if it's meant to be served as text.\n",
+                "             Move it out of static/, or give it an ending like .txt if it's meant to be served as\n",
+                "             text.\n",
                 "error[S005]: --> ends a comment, and no comment is open here (static/a.lr:2).\n",
                 "               and 1 more\n",
                 "             Remove it, or add the <!-- it was meant to close.\n",

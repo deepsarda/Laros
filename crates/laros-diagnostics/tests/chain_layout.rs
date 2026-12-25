@@ -90,7 +90,8 @@ fn a_chains_notes_line_up_past_its_longest_link_counted_in_characters() {
             "               add.run(n).optimistic(todos, …)   Optimistic.create(Todo { … }) adds a row to todos (routes/todos/page.lr:14)\n",
             "                 → @for (Todo t of todos)        a row of TodoItem (routes/todos/page.lr:20)\n",
             "                 → TodoItem                      derived User who = await getAssignee(t.assignee) (routes/todos/todo-item.component.lr:9)\n",
-            "             Write match on getAssignee(t.assignee) with a Pending arm, so a new row shows before its data arrives.\n",
+            "             Write match on getAssignee(t.assignee) with a Pending arm, so a new row shows before\n",
+            "             its data arrives.\n",
             "1 error\n",
             "Read more: laros explain F010\n",
         )
@@ -117,7 +118,8 @@ fn a_short_first_link_takes_its_notes_column_from_the_longer_link_after_it() {
             "error[F010]: getMe can hand a Pii to a visitor who isn't signed in (lib/me.server.lr:4).\n",
             "               getMe            @public, uses Viewer? (lib/me.server.lr:3)\n",
             "                 → User.email   Pii<string> (lib/user.lr:7)\n",
-            "             Test Viewer itself, not id, which is made from it: match (Viewer) { null => null  Viewer v => … }.\n",
+            "             Test Viewer itself, not id, which is made from it: match (Viewer) { null => null\n",
+            "             Viewer v => … }.\n",
             "1 error\n",
             "Read more: laros explain F010\n",
         )

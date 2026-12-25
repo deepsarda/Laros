@@ -345,6 +345,21 @@ impl Parser<'_> {
         self.error_with_changes(code, range, args, [(replaced, replacement.into())]);
     }
 
+    /// [`Self::error_with_wider_fix`] for one that changes what the page shows, so that it isn't safe.
+    pub(crate) fn error_with_unsafe_fix(
+        &mut self,
+        code: Code,
+        range: TextRange,
+        args: impl Into<Box<[Arg]>>,
+        replaced: TextRange,
+        replacement: impl Into<String>,
+    ) {
+        let mut edit = Edit::safe_replace(self.anchor(replaced), replacement);
+        edit.safe = false;
+        self.errors.found += 1;
+        self.record(Diagnostic::new(code, self.anchor(range), args).with_edit(edit));
+    }
+
     /// [`Self::error_with_fix`] that writes each of the `changes`, in text order, in place of its range.
     pub(crate) fn error_with_changes(
         &mut self,

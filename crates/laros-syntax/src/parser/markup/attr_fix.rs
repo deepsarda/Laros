@@ -10,6 +10,7 @@ use crate::lexer::quoted_word_end;
 use crate::parser::Parser;
 
 use super::attr_list::list_or_map;
+use super::braces::name_as_value;
 use super::quoted_value::follows_a_value;
 
 /// A refused value as the parser read it.
@@ -90,8 +91,16 @@ impl<'a> Value<'a> {
 pub(super) struct Right {
     /// The whole attribute, `alt="Logo"`, with `…` for a value that can't be shown.
     pub(super) text: String,
-    /// The value alone, when it's certain what was meant.
-    pub(super) value_if_certain: Option<String>,
+    /// The value alone, when a quick fix can write it.
+    pub(super) edit: Option<Edit>,
+}
+
+/// What a quick fix writes in the place of a refused value.
+#[derive(Debug)]
+pub(super) struct Edit {
+    pub(super) value: String,
+    /// Whether it's certain that this was meant, so that `laros fix` may write it.
+    pub(super) is_safe: bool,
 }
 
 /// Stands in the fix line for a value, or a part of one, that can't be shown.
@@ -129,27 +138,33 @@ pub(super) fn written_right(p: &Parser<'_>, tag: &str, name: &str, value: &Value
         && !on_component
         && let Some(text) = list_or_map(p, name, code, !value.is_cut())
     {
-        return Right {
-            text,
-            value_if_certain: None,
-        };
+        return Right { text, edit: None };
     }
-    let mut value_if_certain = None;
+    // A quick fix changes the value alone, which isn't all there is to do for `className`.
+    let certain = certain_text(p, value).filter(|_| name == written_name);
+    let mut edit = None;
     let written = match meant {
         Meant::Text(text) => {
             let is_whole = value.whole && !value.goes_on;
             let shown = shown(&text).filter(|_| is_whole).unwrap_or(LEFT_OUT);
-            let written = format!("\"{shown}\"");
-            // `laros fix` changes the value alone, which isn't all there is to do for `className`.
-            value_if_certain = certain_text(p, value)
-                .filter(|_| name == written_name)
-                .map(|text| format!("\"{text}\""));
-            written
+            edit = certain.map(|text| Edit {
+                value: format!("\"{text}\""),
+                is_safe: true,
+            });
+            format!("\"{shown}\"")
         }
         Meant::Code(code) => {
             let whole = shown(&code).filter(|_| !value.is_cut());
             let right = whole.filter(|code| p.kind_of_inserted(code).is_some());
-            format!("@{{{}}}", right.unwrap_or(LEFT_OUT))
+            let written = format!("@{{{}}}", right.unwrap_or(LEFT_OUT));
+            // In quotes, a name in braces may be text as well, and nobody knows whether a `$` is to stay.
+            edit = certain
+                .filter(|text| right.is_some() && !text.starts_with('$'))
+                .map(|_| Edit {
+                    value: written.clone(),
+                    is_safe: false,
+                });
+            written
         }
         Meant::Handler(code) => {
             let whole = shown(&code).filter(|_| !value.is_cut());
@@ -164,7 +179,7 @@ pub(super) fn written_right(p: &Parser<'_>, tag: &str, name: &str, value: &Value
     };
     Right {
         text: format!("{name}={written}"),
-        value_if_certain,
+        edit,
     }
 }
 
@@ -251,9 +266,11 @@ fn meant_by(p: &Parser<'_>, value: &Value<'_>, name: &str, on_component: bool) -
     }
     if value.quoted {
         return if is_handler && !on_component {
-            Meant::Handler(statement(unquoted(written)).to_owned())
+            let inner = unquoted(written);
+            let code = name_as_value(inner).unwrap_or_else(|| statement(inner));
+            Meant::Handler(code.to_owned())
         } else {
-            Meant::Text(text_in_quotes(p, written))
+            meant_in_quotes(p, written)
         };
     }
     if let Some(code) = value.in_one_pair() {
@@ -261,7 +278,7 @@ fn meant_by(p: &Parser<'_>, value: &Value<'_>, name: &str, on_component: bool) -
         return if is_handler || code.starts_with("()") {
             Meant::Handler(statement(code).to_owned())
         } else if is_quoted {
-            Meant::Text(text_in_quotes(p, code))
+            meant_in_quotes(p, code)
         } else {
             Meant::Code(statement(code).to_owned())
         };
@@ -303,6 +320,16 @@ fn meant_by(p: &Parser<'_>, value: &Value<'_>, name: &str, on_component: bool) -
         Meant::Text(LEFT_OUT.to_owned())
     } else {
         Meant::Text(escaped(bare))
+    }
+}
+
+/// What the value `quoted`, in quotes of whatever kind, was meant to be: its text, or the value of the name
+/// that's all there is in it, in braces.
+fn meant_in_quotes(p: &Parser<'_>, quoted: &str) -> Meant {
+    let text = text_in_quotes(p, quoted);
+    match name_as_value(&text) {
+        Some(name) => Meant::Code(name.to_owned()),
+        None => Meant::Text(text),
     }
 }
 

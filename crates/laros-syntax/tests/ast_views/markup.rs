@@ -2,7 +2,7 @@
 //! specification → Statements → Grammar, and `everyFrame`, API reference → Timers), an
 //! attribute's name, its prefix and its `=` (`TagAttribute`, Markup → Attributes; the bindings,
 //! API reference → 14.4), and the text a piece of content stands for (`@@`, Markup → Back to
-//! code with @).
+//! code with @; `\{`, Markup → Text).
 
 use std::ops::Range;
 
@@ -148,13 +148,14 @@ fn pieces(parse: &Parse) -> Vec<(SyntaxKind, String, String)> {
         .collect()
 }
 
-/// `@@` is one `@`, wherever it stands; an `@` that starts no construct is itself. A string
+/// `@@` is one `@`, wherever it stands; an `@` that starts no construct is itself. In page text `\{` and
+/// `\}` are braces, and any other `\` is itself; in a quoted value each `\` is (Text, rule 1). A string
 /// inside a hole is no piece of the element's text.
 #[test]
-fn a_double_at_stands_for_one_and_any_other_text_for_itself() {
+fn a_double_at_and_an_escaped_brace_stand_for_one_character_and_any_other_text_for_itself() {
     let parse = clean_body(concat!(
-        "<p title=\"@@if (a) @{\"@@\"} b@c.com\">",
-        "me@d.io @@@@ @@{x}@{y} &amp; @@",
+        "<p title=\"@@if (a) @{\"@@\"} b@c.com \\{\">",
+        "me@d.io @@@@ @@\\{x\\}@{y} \\ &amp; @@",
         "</p>\n",
     ));
     let piece = |kind, source: &str, value: &str| (kind, source.to_owned(), value.to_owned());
@@ -163,14 +164,16 @@ fn a_double_at_stands_for_one_and_any_other_text_for_itself() {
         [
             piece(SyntaxKind::ATTR_TEXT, "@@", "@"),
             piece(SyntaxKind::ATTR_TEXT, "if (a) ", "if (a) "),
-            piece(SyntaxKind::ATTR_TEXT, " b@c.com", " b@c.com"),
+            piece(SyntaxKind::ATTR_TEXT, " b@c.com \\{", " b@c.com \\{"),
             piece(SyntaxKind::MARKUP_TEXT, "me@d.io ", "me@d.io "),
             piece(SyntaxKind::MARKUP_TEXT, "@@", "@"),
             piece(SyntaxKind::MARKUP_TEXT, "@@", "@"),
             piece(SyntaxKind::MARKUP_TEXT, " ", " "),
             piece(SyntaxKind::MARKUP_TEXT, "@@", "@"),
-            piece(SyntaxKind::MARKUP_TEXT, "{x}", "{x}"),
-            piece(SyntaxKind::MARKUP_TEXT, " &amp; ", " &amp; "),
+            piece(SyntaxKind::MARKUP_TEXT, "\\{", "{"),
+            piece(SyntaxKind::MARKUP_TEXT, "x", "x"),
+            piece(SyntaxKind::MARKUP_TEXT, "\\}", "}"),
+            piece(SyntaxKind::MARKUP_TEXT, " \\ &amp; ", " \\ &amp; "),
             piece(SyntaxKind::MARKUP_TEXT, "@@", "@"),
         ]
     );

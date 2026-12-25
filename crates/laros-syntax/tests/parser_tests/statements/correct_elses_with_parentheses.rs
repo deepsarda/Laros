@@ -6,7 +6,8 @@
 use laros_syntax::SyntaxKind;
 
 use crate::around::assert_none;
-use crate::{Entry, assert_parse, check};
+use crate::markup::bare;
+use crate::{Entry, assert_parse, at, check};
 
 /// Asserts that each of `texts` has no error, and as many `else`s as it says.
 #[track_caller]
@@ -57,14 +58,30 @@ fn a_value_whose_else_is_in_parentheses_has_no_error() {
             "number n = if (a) 1 else (b)\nrecord R { string s }\n",
             1,
         ),
-        (Content, "<p>@{if (a) \"x\" else (b)} { y }</p>\n", 1),
-        (Content, "<p title=@{if (a) \"x\" else (b)}>{ y }</p>\n", 1),
+        (Content, "<p>@{if (a) \"x\" else (b)} \\{ y \\}</p>\n", 1),
+        (
+            Content,
+            "<p title=@{if (a) \"x\" else (b)}>\\{ y \\}</p>\n",
+            1,
+        ),
         (
             Content,
             "<p title=\"@{if (a) \"x\" else (b)} (c) { d }\">c</p>\n",
             1,
         ),
     ]);
+}
+
+/// The insertion is whole, so braces in the text behind it are only bare ones.
+#[test]
+fn bare_braces_behind_such_a_value_in_an_insertion_are_their_own_mistake() {
+    for input in [
+        "<p>@{if (a) \"x\" else (b)} { y }</p>\n",
+        "<p title=@{if (a) \"x\" else (b)}>{ y }</p>\n",
+    ] {
+        let expected = bare(input, at(input, "{ y }", 0)).not_safe("@{y}");
+        assert_eq!(check(Entry::Content, input).diags, [expected], "{input}");
+    }
 }
 
 /// The `{` behind it is the block of the header, or stands in the next arm or the statement below.

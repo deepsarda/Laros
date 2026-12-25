@@ -85,6 +85,40 @@ fn mistakes_in_markup_are_marked_behind_hindi_and_an_emoji() {
     );
 }
 
+/// The two errors that Language specification → Markup → Text, rule 1 prints for braces, and the first of
+/// them for a `}`.
+#[test]
+fn bare_braces_and_an_if_without_its_at_are_marked_in_a_page() {
+    let text = concat!(
+        "page Home(string name, boolean late) {\n",
+        "  <h1>Hello {name}</h1>\n",
+        "  <p>\n",
+        "    if (late) { <b>Hurry</b> }\n",
+        "  </p>\n",
+        "  <p>:-}</p>\n",
+        "}\n",
+    );
+    assert_eq!(
+        check(&[("routes/page.lr", text)]),
+        concat!(
+            "error[S191]: braces in page text show up on the page as written (routes/page.lr:2).\n",
+            "           2 |   <h1>Hello {name}</h1>\n",
+            "             |             ^^^^^^\n",
+            "             Write @{name} for a value, or \\{ for a real brace.\n",
+            "error[S192]: `if` in page text needs an @ (routes/page.lr:4).\n",
+            "           4 |     if (late) { <b>Hurry</b> }\n",
+            "             |     ^^\n",
+            "             Write @if (…) { … }.\n",
+            "error[S191]: braces in page text show up on the page as written (routes/page.lr:6).\n",
+            "           6 |   <p>:-}</p>\n",
+            "             |        ^\n",
+            "             Write @{name} for a value, or \\} for a real brace.\n",
+            "3 errors\n",
+            "Read more: laros explain S191\n",
+        )
+    );
+}
+
 /// A setting written twice, beside a mistake in the design tokens; and one that's misspelled, in a
 /// config that's right around it.
 #[test]
@@ -206,7 +240,8 @@ fn a_mistake_over_several_lines_is_marked_to_the_end_of_its_first() {
             "error[S186]: a string over several lines stands between `\"\"\"`, and this one between backticks (lib/letter.lr:1).\n",
             "           1 | string letter = `Dear\n",
             "             |                 ^^^^^\n",
-            "             Write `\"\"\"` for each backtick: the first ends its line, and the last stands on a line of its own. The indentation that all the lines share isn't part of the text.\n",
+            "             Write `\"\"\"` for each backtick: the first ends its line, and the last stands on a line\n",
+            "             of its own. The indentation that all the lines share isn't part of the text.\n",
             "1 error\n",
             "Read more: laros explain S186\n",
         )

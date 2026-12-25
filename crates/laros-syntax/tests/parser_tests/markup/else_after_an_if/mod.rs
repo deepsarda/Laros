@@ -14,20 +14,46 @@ mod misspelled;
 mod stays_text;
 mod without_its_if;
 
+use super::braces_in_text::{bare, unmark};
 use crate::reads_as::without_trivia;
-use crate::{Entry, check};
+use crate::{Diag, Entry, check};
 
-/// What's wrong with `word` in the `§` of `text`, if anything, where it's text: there's an error, or
-/// the tree isn't the one that a word of nothing but `x` has there.
+/// What's wrong with `word` in the `§` of `text`, if anything, where it's text: the tree isn't the one
+/// that a word of nothing but `x` has there, or there's another error than those at the bare braces
+/// behind it. These stand between `«` and `»`, or for a block with an `if` before it, that word does.
+/// With real braces in their place there's none.
 pub(super) fn not_text(text: &str, word: &str) -> Option<String> {
+    let as_marked = not_text_beside(text, word);
+    let mut real = text.replace("«{", "\\{").replace("}»", "\\}");
+    if let Some((before, block)) = real.split_once("«if» (c) {") {
+        real = format!("{before}if (c) \\{{{}", block.replacen('}', "\\}", 1));
+    }
+    as_marked.or_else(|| not_text_beside(&real, word))
+}
+
+fn not_text_beside(text: &str, word: &str) -> Option<String> {
     let any_word = "x".repeat(word.len());
-    let written = check(Entry::Content, &text.replace('§', word));
-    let meant = check(Entry::Content, &text.replace('§', &any_word));
-    assert_eq!(meant.diags, [], "{text:?}");
+    let read = |word: &str| {
+        let (input, marks) = unmark(&text.replace('§', word));
+        let expected: Vec<Diag> = marks
+            .into_iter()
+            .map(|mark| match input[mark.clone()].strip_prefix("{ ") {
+                Some(name) => {
+                    let inserted = format!("@{{{}}}", name.trim_end_matches(" }"));
+                    bare(&input, mark).not_safe(&inserted)
+                }
+                None => bare(&input, mark),
+            })
+            .collect();
+        (check(Entry::Content, &input), expected)
+    };
+    let (written, expected) = read(word);
+    let (meant, beside_any_word) = read(&any_word);
+    assert_eq!(meant.diags, beside_any_word, "{text:?}");
     let as_text: Vec<String> = without_trivia(&meant.root())
         .iter()
         .map(|line| line.replace(&any_word, word))
         .collect();
-    let is_text = written.diags.is_empty() && without_trivia(&written.root()) == as_text;
+    let is_text = written.diags == expected && without_trivia(&written.root()) == as_text;
     (!is_text).then(|| format!("{word} in {text:?}\n  {:?}", written.diags))
 }

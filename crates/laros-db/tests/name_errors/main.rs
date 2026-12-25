@@ -13,6 +13,7 @@ mod advice_for_types_and_headers;
 mod advice_put_into_the_program;
 mod bare_keys_beside_quoted_ones;
 mod bodies_with_very_many_unknown_names;
+mod braces_in_page_text;
 mod calls_from_elsewhere_after_a_const;
 mod capitalized_names_where_no_case_can_stand;
 mod class_components_of_react;
@@ -103,7 +104,7 @@ use std::ops::Range;
 
 use laros_base::FilePath;
 use laros_db::{DbLocate, LarosDb, front_end_diagnostics};
-use laros_diagnostics::{Anchor, Change, Code, Diagnostic, Edit, Locate, Place};
+use laros_diagnostics::{Anchor, Change, Code, Diagnostic, Locate, Place};
 
 /// An error a marked project expects at one of its marks.
 #[derive(Debug, Clone)]
@@ -113,6 +114,9 @@ pub struct Expected {
     fix: String,
     /// What `laros fix` writes in place of the marked text, for an error whose edit is that.
     rewrite: Option<String>,
+    /// Whether that isn't a safe edit: "the program does something else after the edit" (Compiler →
+    /// Diagnostics → What a diagnostic is, the table of `safe`).
+    changes_the_program: bool,
     /// The text behind the mark that `rewrite` replaces too.
     and_after: String,
     /// The path `laros fix` gives the file, for an error at a file whose name is the mistake.
@@ -125,6 +129,7 @@ pub fn error(code: Code, message: &str, fix: &str) -> Expected {
         message: String::from(message),
         fix: String::from(fix),
         rewrite: None,
+        changes_the_program: false,
         and_after: String::new(),
         rename: None,
     }
@@ -145,6 +150,14 @@ impl Expected {
         Self {
             rewrite: Some(String::from(text)),
             ..self
+        }
+    }
+
+    /// [`rewritten_as`](Self::rewritten_as) for an edit that changes what the program does.
+    pub fn rewritten_to_do(self, text: &str) -> Self {
+        Self {
+            changes_the_program: true,
+            ..self.rewritten_as(text)
         }
     }
 
@@ -178,7 +191,8 @@ impl Expected {
         let over = (end != at.end).then_some(at.start..end);
         assert_eq!(self.rename, None);
         let rewrite = self.rewrite.as_deref().map(|text| (text, over));
-        said(self.code, &self.message, &self.fix, rewrite)
+        let words = said(self.code, &self.message, &self.fix, rewrite);
+        with_safety(words, self.changes_the_program)
     }
 
     /// What it says at a file as a whole, where there's nothing to rewrite.
@@ -416,30 +430,25 @@ fn line_of(db: &LarosDb, d: &Diagnostic) -> Line {
         _ => None,
     });
     let text_edit = d.edit.as_ref().filter(|_| rename.is_none());
-    let rewrite = text_edit.map(|edit| match edit {
-        Edit {
-            changes,
-            safe: true,
-        } => match &changes[..] {
-            [
-                Change::Text {
-                    at: changed,
-                    place: Place::Replace,
-                    text,
-                },
-            ] => {
-                assert_eq!(changed.file(), d.anchor.file());
-                let over = bytes(changed);
-                (text.as_str(), (Some(&over) != at.as_ref()).then_some(over))
-            }
-            _ => panic!("the edit isn't one replacement: {edit:?}"),
-        },
-        Edit { safe: false, .. } => panic!("the edit isn't safe: {edit:?}"),
+    let rewrite = text_edit.map(|edit| match &edit.changes[..] {
+        [
+            Change::Text {
+                at: changed,
+                place: Place::Replace,
+                text,
+            },
+        ] => {
+            assert_eq!(changed.file(), d.anchor.file());
+            let over = bytes(changed);
+            (text.as_str(), (Some(&over) != at.as_ref()).then_some(over))
+        }
+        _ => panic!("the edit isn't one replacement: {edit:?}"),
     });
     let message = d.code.message_in(&d.args, &locate);
     let fix = d.code.fix_in(&d.args, &locate);
     let file = d.anchor.file().expect("an error in a file");
     let words = said(d.code, &message, &fix, rewrite);
+    let words = with_safety(words, text_edit.is_some_and(|edit| !edit.safe));
     (file.to_string(), at, with_rename(words, rename))
 }
 
@@ -458,6 +467,15 @@ fn said(
         format!(" [writes {text}{over}]")
     });
     format!("{code:?}: {message}\n{fix}{rewrite}")
+}
+
+/// `words`, and whether what `laros fix` writes changes what the program does.
+fn with_safety(words: String, changes_the_program: bool) -> String {
+    if changes_the_program {
+        format!("{words} [changes what the code does]")
+    } else {
+        words
+    }
 }
 
 /// `words`, and the path that `laros fix` gives the file, if any.

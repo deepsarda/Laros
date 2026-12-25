@@ -77,7 +77,10 @@ const PLAIN: [&str; 11] = [
     "a.b(() => { g(b) })",
 ];
 
+/// The error at `found`. Its advice writes the whole condition, with `…` for the lines of a string: the
+/// lines of the help are its own.
 fn error(at: usize, found: &str, wanted: &str, word: &str, condition: &str) -> Diag {
+    let condition = condition.replace("\n{b}\n", "…");
     diag(
         Code::S020,
         at..at + found.len(),

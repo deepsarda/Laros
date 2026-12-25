@@ -135,7 +135,7 @@ fn an_else_with_anything_between_it_and_the_last_ones_block_is_clean() {
     for (name, input, elses) in [
         (
             "else_after_a_word_after_the_last_else",
-            "<div>@if (a) { x } else { y } or else { z }</div>\n",
+            "<div>@if (a) { x } else { y } or else \\{ z \\}</div>\n",
             1,
         ),
         (

@@ -2,26 +2,26 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (45 bytes, trailing-lf) ===
+=== SOURCE (46 bytes, trailing-lf) ===
 <p title="a
-@{<i class="c">c } b</i>}">b</p>
+@{<i class="c">c \} b</i>}">b</p>
 === OUTPUT ===
-SOURCE_FILE@0..45
-  ELEMENT@0..44
-    START_TAG@0..39
+SOURCE_FILE@0..46
+  ELEMENT@0..45
+    START_TAG@0..40
       LT@0..1 "<"
       TAG_NAME@1..2 "p"
       WHITESPACE@2..3 " "
-      TAG_ATTRIBUTE@3..38
+      TAG_ATTRIBUTE@3..39
         ATTR_NAME@3..8 "title"
         EQ@8..9 "="
-        ATTR_VALUE_STR@9..38
+        ATTR_VALUE_STR@9..39
           STRING_OPEN@9..10 "\""
           ATTR_TEXT@10..12 "a\n"
-          INSERTION_EXPR@12..37
+          INSERTION_EXPR@12..38
             AT_BRACE@12..14 "@{"
-            EXPR_STMT@14..36
-              ELEMENT@14..36
+            EXPR_STMT@14..37
+              ELEMENT@14..37
                 START_TAG@14..27
                   LT@14..15 "<"
                   TAG_NAME@15..16 "i"
@@ -34,21 +34,23 @@ SOURCE_FILE@0..45
                       ATTR_TEXT@24..25 "c"
                       STRING_CLOSE@25..26 "\""
                   GT@26..27 ">"
-                CONTENT@27..32
-                  MARKUP_TEXT@27..32 "c } b"
-                END_TAG@32..36
-                  LT_SLASH@32..34 "</"
-                  TAG_NAME@34..35 "i"
-                  GT@35..36 ">"
-            R_BRACE@36..37 "}"
-          STRING_CLOSE@37..38 "\""
-      GT@38..39 ">"
-    CONTENT@39..40
-      MARKUP_TEXT@39..40 "b"
-    END_TAG@40..44
-      LT_SLASH@40..42 "</"
-      TAG_NAME@42..43 "p"
-      GT@43..44 ">"
-  MARKUP_TEXT@44..45 "\n"
+                CONTENT@27..33
+                  MARKUP_TEXT@27..29 "c "
+                  MARKUP_TEXT@29..31 "\\}"
+                  MARKUP_TEXT@31..33 " b"
+                END_TAG@33..37
+                  LT_SLASH@33..35 "</"
+                  TAG_NAME@35..36 "i"
+                  GT@36..37 ">"
+            R_BRACE@37..38 "}"
+          STRING_CLOSE@38..39 "\""
+      GT@39..40 ">"
+    CONTENT@40..41
+      MARKUP_TEXT@40..41 "b"
+    END_TAG@41..45
+      LT_SLASH@41..43 "</"
+      TAG_NAME@43..44 "p"
+      GT@44..45 ">"
+  MARKUP_TEXT@45..46 "\n"
 === DIAGNOSTICS ===
 (none)

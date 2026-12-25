@@ -8,6 +8,7 @@ mod attr_fix;
 mod attr_list;
 mod bare_value;
 mod borrowed;
+mod braces;
 mod closing;
 mod control;
 mod if_chain;
@@ -24,7 +25,7 @@ mod tag_in_code;
 use laros_diagnostics::Code;
 
 use crate::SyntaxKind;
-use crate::lexer::{Mode, ends_at_keyword, one_word_else_if, tag_name_len};
+use crate::lexer::{Mode, ends_at_keyword, is_escaped_brace, one_word_else_if, tag_name_len};
 use crate::parser::{CompletedMarker, Nest, Parser};
 
 pub(crate) use self::bare_value::ClosedBrackets;
@@ -33,6 +34,7 @@ pub(super) use self::borrowed::{
     else_if_instead, else_with_if, match_instead, opposite, parens_after, parens_before_block,
     shown,
 };
+use self::braces::TextBraces;
 use self::closing::{
     Closes, parse_end_tag, parse_stray_closing_tag_in_content, report_unclosed_element, what_closes,
 };
@@ -124,6 +126,10 @@ pub(crate) fn parse_content_until(
     p: &mut Parser<'_>,
     element: Option<usize>,
 ) -> Option<ClosingName> {
+    let mut braces = TextBraces::new(p);
+    if element.is_some() {
+        braces.follow(p, '>');
+    }
     loop {
         p.switch_mode(Mode::Content);
 
@@ -140,10 +146,16 @@ pub(crate) fn parse_content_until(
                 p.bump();
                 p.switch_mode(Mode::Tag);
                 if p.at(SyntaxKind::EOF) {
+                    if element.is_none() {
+                        braces.report(p);
+                    }
                     return None;
                 } else if p.at(SyntaxKind::LT_SLASH) {
                     match what_closes(p) {
-                        Closes::This(written) => return Some(written),
+                        Closes::This(written) => {
+                            braces.report(p);
+                            return Some(written);
+                        }
                         Closes::Outer => return None,
                         Closes::Nothing => parse_stray_closing_tag_in_content(p),
                     }
@@ -151,6 +163,7 @@ pub(crate) fn parse_content_until(
                     parse_nameless_tag(p);
                 } else if p.at(SyntaxKind::LT) {
                     let _ = parse_element(p);
+                    braces.follow(p, '>');
                 } else {
                     // Defensive fallback: consume unexpected token so we never loop infinitely.
                     let range = p.current_range();
@@ -166,19 +179,22 @@ pub(crate) fn parse_content_until(
                     return None;
                 }
                 let starts_no_tag = p.current_text() == "<";
+                let text = p.current_range();
                 p.bump();
+                braces.read(p, text);
                 if starts_no_tag {
                     expect_close_of_no_tag(p);
                 }
             }
             SyntaxKind::AT_BRACE => {
                 parse_insertion(p, InsertionIn::Content);
+                braces.follow(p, '}');
             }
-            SyntaxKind::AT_IF => if_chain::parse_markup_if(p),
-            SyntaxKind::AT => if_chain::parse_stray_at_else(p),
-            SyntaxKind::AT_FOR => control::parse_markup_for(p),
-            SyntaxKind::AT_MATCH => control::parse_markup_match(p),
-            SyntaxKind::AT_CATCH => control::parse_markup_catch(p),
+            SyntaxKind::AT_IF => braces.around(p, if_chain::parse_markup_if),
+            SyntaxKind::AT => braces.around(p, if_chain::parse_stray_at_else),
+            SyntaxKind::AT_FOR => braces.around(p, control::parse_markup_for),
+            SyntaxKind::AT_MATCH => braces.around(p, control::parse_markup_match),
+            SyntaxKind::AT_CATCH => braces.around(p, control::parse_markup_catch),
             _ => p.bump(),
         }
     }
@@ -221,7 +237,7 @@ fn parse_nameless_tag(p: &mut Parser<'_>) {
 fn split_text_before_block_close(p: &mut Parser<'_>, open_offset: usize) -> bool {
     let range = p.current_range();
     let text = &p.text()[range];
-    if !text.contains('}') {
+    if !text.contains('}') || is_escaped_brace(text) {
         return false;
     }
     let end = usize::from(range.end());

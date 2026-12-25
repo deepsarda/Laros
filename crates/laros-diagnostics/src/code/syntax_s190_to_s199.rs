@@ -17,6 +17,24 @@ macro_rules! syntax_codes_s190_to_s199 {
                 fix: "{2}",
                 explain: "`app.config.lr` holds one `config { … }` block, with all the settings in it, and only imports and tests stand beside it. So `export default { target: … }` and `target: Node()` alone are wrong, and `config { target: Node() }` is right. A helper, like a function, goes in a file of its own. In the same way, `tokens.lr` holds one `tokens { … }` block, with its themes beside it.",
             }
+            S191 {
+                meaning: "bare `{` or `}` in page text, like `<h1>Hello {name}</h1>`",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                text: "braces in page text show up on the page as written",
+                fix: "Write @{{name}} for a value, or {0} for a real brace.",
+                explain: "Text in a tag is shown as it's written, so `<h1>Hello {name}</h1>` would show the braces to your visitors. A value goes in `@{ }`: `<h1>Hello @{name}</h1>`. For a brace that's meant to be seen, write `\\{` or `\\}`, and for a piece of code with many of them a string: `@{\"\"\"…\"\"\"}`. In a quoted attribute value braces are text, since it may hold JSON, but a value that's only a name in braces, like `value=\"{count}\"`, was meant for the value: `value=@{count}`.",
+            }
+            S192 {
+                meaning: "`if`, `for` or `match` in page text without its `@`, like `<p>if (late) { … }</p>`",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                text: "`{0}` in page text needs an @",
+                fix: "Write @{0} (…) {{ … }}.",
+                explain: "Text in a tag is shown as it's written, and an `@` switches to code: `<p>@if (late) { <b>Hurry!</b> }</p>`. The `else` after its block takes none, and neither does an `if` that stands outside a tag's content, where you're in code already. To show the word and its braces as text, write the braces as `\\{` and `\\}`.",
+            }
         }
     };
 }

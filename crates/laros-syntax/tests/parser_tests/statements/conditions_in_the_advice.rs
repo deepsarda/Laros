@@ -384,7 +384,7 @@ fn the_trees_of_borrowed_statements_with_words_for_their_operators() {
 
 /// "These words aren't keywords, so a function of yours may have one as its name" (Statements of other
 /// languages), and in markup "without the `{` they're text" (Markup → Modes → Back to code with @,
-/// rule 3), as a word with no `@` always is.
+/// rule 3), as a word with no `@` always is. A brace behind one is a brace that the page shows.
 #[test]
 fn laros_statements_own_functions_and_page_text_with_these_words_have_no_error() {
     assert_parse(
@@ -407,9 +407,9 @@ fn laros_statements_own_functions_and_page_text_with_these_words_have_no_error()
             "}\n",
             "component C(boolean a) {\n",
             "  <p>unless (a) it stops</p>\n",
-            "  <p>until (a) { b }</p>\n",
-            "  <p>switch (a) { case 1 }</p>\n",
-            "  <p>\n    loop { a }\n    do { a } while (b)\n    elif (a) { b }\n  </p>\n",
+            "  <p>until (a) \\{ b \\}</p>\n",
+            "  <p>switch (a) \\{ case 1 \\}</p>\n",
+            "  <p>\n    loop \\{ a \\}\n    do \\{ a \\} while (b)\n    elif (a) \\{ b \\}\n  </p>\n",
             "  <p>@unless (a) it stops</p>\n",
             "  <div>@if (!a) { <i>unless (a) you go</i> }</div>\n",
             "}\n",

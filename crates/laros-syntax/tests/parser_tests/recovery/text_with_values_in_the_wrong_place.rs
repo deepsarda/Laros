@@ -95,13 +95,13 @@ fn text_that_no_string_holds_as_it_is_is_told_the_tag_alone() {
         "They say \"hi\" to @{name}",
         "Hello there, @{f(\"x\")}!",
         "The files are in C:\\temp",
-        "It costs ${price} now",
-        "Hello there, ${name} and @{other}",
+        "It costs $\\{price\\} now",
+        "Hello there, $\\{name\\} and @{other}",
         "Fish &amp; chips",
         "Less than 5&nbsp;kg, @{name}",
         "It&#39;s @{name} again",
         "Write to us @@home",
-        "Hello there, @@{name}",
+        "Hello there, @@\\{name\\}",
     ];
     let mut wrong = Vec::new();
     for place in PLACES {
@@ -109,6 +109,32 @@ fn text_that_no_string_holds_as_it_is_is_told_the_tag_alone() {
             let tag = format!("<p>{text}</p>");
             wrong.extend(differs(place, text, &tag, |start| {
                 in_the_wrong_place(start, text, &format!("Put it inside a tag, like {tag}."))
+            }));
+        }
+    }
+    assert_none(&wrong, PLACES.len() * texts.len());
+}
+
+/// In a tag, bare braces are a mistake of their own (Markup → Text, rule 1). So the advice doesn't show the
+/// line in one as it's written, and shows no string, which would have the braces on the page.
+#[test]
+fn text_with_bare_braces_is_told_a_tag_without_its_words() {
+    let texts = [
+        ("Hello there, {name}!", "Hello there, @{name}!"),
+        ("Hello there, {user.name}", "Hello there, @{user.name}"),
+        ("It costs ${price} now", "It costs @{price} now"),
+        (
+            "Hello there, ${name} and @{other}",
+            "Hello there, @{name} and @{other}",
+        ),
+        ("Hello there, @@{name}", "Hello there, @{name}"),
+        ("You have {count + 1} items", "You have @{count + 1} items"),
+    ];
+    let mut wrong = Vec::new();
+    for place in PLACES {
+        for (text, right) in texts {
+            wrong.extend(differs(place, text, &format!("<p>{right}</p>"), |start| {
+                in_the_wrong_place(start, text, "Put it inside a tag, like <p>…</p>.")
             }));
         }
     }

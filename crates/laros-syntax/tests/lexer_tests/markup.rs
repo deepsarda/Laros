@@ -6,6 +6,7 @@ use laros_test_support::{assert_contiguous_coverage, assert_lossless_round_trip}
 use crate::{at, ldiag, lex_all_in_mode, lex_diags, test_file, tok, triv};
 
 mod at_keywords;
+mod escaped_braces;
 mod stray_less_than;
 mod tag_words;
 

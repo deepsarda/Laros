@@ -219,6 +219,7 @@ fn a_value_that_an_advice_repeats_has_the_operators_of_laros() {
                 message: mistake.message.replace('§', written),
                 fix: mistake.fix.replace('§', meant),
                 safe: mistake.safe.map(str::to_owned),
+                not_safe: None,
                 over: None,
             };
             let value = input.find(written).expect("the value");

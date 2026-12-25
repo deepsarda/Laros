@@ -209,20 +209,28 @@ impl Writer<'_> {
         }
     }
 
+    /// A statement that only a test has, and often more of them in a row: a test mocks and provides several
+    /// things, then asserts.
     pub(super) fn test_statement(&mut self, depth: u32) {
-        let head = self.pick(&[
-            "mock listTodos => ",
-            "mock db.todos.forUser => ",
-            "provide ",
-            "provide ",
-            "assert ",
-            "assert ",
-        ]);
-        self.text(head);
-        if self.rng.one_in(2) {
-            self.value_before_a_word(depth);
-        } else {
-            self.expr(depth);
+        loop {
+            let head = self.pick(&[
+                "mock listTodos => ",
+                "mock db.todos.forUser => ",
+                "provide ",
+                "provide ",
+                "assert ",
+                "assert ",
+            ]);
+            self.text(head);
+            if self.rng.one_in(2) {
+                self.value_before_a_word(depth);
+            } else {
+                self.expr(depth);
+            }
+            if self.full() || self.rng.one_in(2) {
+                break;
+            }
+            self.start_line(false);
         }
     }
 

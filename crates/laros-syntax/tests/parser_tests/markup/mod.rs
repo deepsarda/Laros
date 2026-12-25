@@ -59,6 +59,8 @@ mod tags_named_after_words;
 mod void_elements;
 mod words_of_other_template_languages;
 
+pub(crate) use braces_in_text::bare;
+
 use laros_diagnostics::Code;
 
 use crate::{Diag, Entry, at, diag};

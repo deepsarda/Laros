@@ -423,14 +423,16 @@ fn at_end_of_entity(p: &mut Parser<'_>) -> bool {
 }
 
 /// The advice to show `text`, which stands where code goes: in a tag, or as a string where one shows the
-/// same.
+/// same. A text that's a mistake in a tag, like one with a bare `{name}`, is none as a string either, and
+/// would show what its writer didn't mean.
 fn show_text(p: &Parser<'_>, text: &str) -> Arg {
     /// What a tag's content reads as something else than its characters, and a string doesn't, or the
     /// other way around: a tag, an entity, `@@`, a quote, an escape and a hole.
     const DIFFERS: [&str; 6] = ["<", "&", "@@", "\"", "\\", "${"];
     let string = text.replace("@{", "${");
     let is_same = !DIFFERS.iter().any(|sign| text.contains(sign));
-    if is_same && is_right_or_cut(p, text, &format!("\"{string}\"")) {
+    let forms = [format!("<p>{text}</p>"), format!("\"{string}\"")];
+    if is_same && forms.iter().all(|form| is_right_or_cut(p, text, form)) {
         let args = [in_a_tag(p, text, "p"), Arg::Text(string.into())];
         Arg::Note(NoteId::PutInATagOrAString, args.into())
     } else {

@@ -11,6 +11,7 @@
 
 mod anchor;
 mod code;
+mod help;
 mod line_map;
 mod locate;
 mod model;

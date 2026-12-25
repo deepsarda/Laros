@@ -53,8 +53,8 @@ impl Arg {
     #[must_use]
     pub fn print(&self, source: &dyn Source, line: MessageLine) -> String {
         match self {
-            Self::Name(name) => ShownCode::of(name.as_str(), line).into_text(),
-            Self::Ty(text) | Self::Text(text) => ShownCode::of(text, line).into_text(),
+            Self::Name(name) => shown(ShownCode::of(name.as_str(), line), line),
+            Self::Ty(text) | Self::Text(text) => shown(ShownCode::of(text, line), line),
             Self::Count(count) => count.to_string(),
             Self::Duration(duration) => {
                 let millis = duration.as_millis();
@@ -66,7 +66,7 @@ impl Arg {
             }
             Self::Quote(anchor) => source
                 .quote(anchor, line)
-                .map_or_else(|| UNPRINTED.to_owned(), |code| visible(&code.into_text())),
+                .map_or_else(|| UNPRINTED.to_owned(), |code| visible(&shown(code, line))),
             Self::At(anchor) => source
                 .place(anchor)
                 .map_or_else(|| UNPRINTED.to_owned(), |place| visible(&place)),
@@ -75,6 +75,15 @@ impl Arg {
                 None => fill(note.text(), args, source, line),
             },
         }
+    }
+}
+
+/// `code` as `line` shows it. It never has a line break in the help, where nothing of the reader's code
+/// may look like a line of its own.
+fn shown(code: ShownCode, line: MessageLine) -> String {
+    match line {
+        MessageLine::First => code.into_text(),
+        MessageLine::Fix => code.into_one_line(),
     }
 }
 

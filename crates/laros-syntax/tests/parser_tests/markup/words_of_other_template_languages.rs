@@ -5,11 +5,14 @@
 //! `{` they're text, like `@watch (new)`". Each is read as what Laros has, so only what it's told
 //! of is said, and a mistake inside its block is reported as ever.
 
+use std::ops::Range;
+
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use super::braces_in_text::{bare, unmark};
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Checked, Diag, Entry, assert_parse, at, check, diag};
 
 /// Texts with `§` for the word and its parentheses.
 const PLACES: [(Entry, &str); 5] = [
@@ -206,12 +209,12 @@ fn a_mistake_inside_the_block_of_such_a_word_is_reported_too() {
 #[test]
 fn such_a_word_without_a_brace_after_its_parentheses_is_text() {
     let input = concat!(
-        "<p>@watch (new) and @maria (she's new) { a }</p>\n",
+        "<p>@watch (new) and @maria (she's new) \\{ a \\}</p>\n",
         "<p>@foreach (a), @while (b), @switch (c), @unless (d), @elseif (e) and @elif (f)</p>\n",
-        "<p>@foreach a { b } @while { c }</p>\n",
-        "<p>@foreach (a)\n{ b }</p>\n",
-        "<p>@unless (a) b { c } @foreaches (a) { b }</p>\n",
-        "<p>@@foreach (a) { b } @@switch (a) { b }</p>\n",
+        "<p>@foreach a \\{ b \\} @while \\{ c \\}</p>\n",
+        "<p>@foreach (a)\n\\{ b \\}</p>\n",
+        "<p>@unless (a) b \\{ c \\} @foreaches (a) \\{ b \\}</p>\n",
+        "<p>@@foreach (a) \\{ b \\} @@switch (a) \\{ b \\}</p>\n",
         "<p title=\"@unless (a) { b }\">c</p>\n",
         "@if (a) { b }\n<p>@elseif (b)</p>\n",
     );
@@ -221,6 +224,24 @@ fn such_a_word_without_a_brace_after_its_parentheses_is_text() {
         input,
         &[],
     );
+}
+
+/// The word is text there too with bare braces behind it, and these are the mistake.
+#[test]
+fn bare_braces_behind_such_a_word_that_is_text_are_their_own_mistake() {
+    for (marked, writes) in [
+        ("<p>@maria (she's new) «{ a }»</p>\n", "@{a}"),
+        ("<p>@foreach a «{ b }»</p>\n", "@{b}"),
+        ("<p>@while «{ c }»</p>\n", "@{c}"),
+        ("<p>@foreach (a)\n«{ b }»</p>\n", "@{b}"),
+        ("<p>@unless (a) b «{ c }»</p>\n", "@{c}"),
+        ("<p>@foreaches (a) «{ b }»</p>\n", "@{b}"),
+        ("<p>@@foreach (a) «{ b }»</p>\n", "@{b}"),
+    ] {
+        let (input, marks) = unmark(marked);
+        let expected = bare(&input, marks[0].clone()).not_safe(writes);
+        assert_eq!(check(Entry::Content, &input).diags, [expected], "{input}");
+    }
 }
 
 /// "As its own word": after a letter or a number the `@` is part of an address or a handle.
@@ -234,19 +255,36 @@ fn such_a_word_right_after_another_word_is_text() {
     for file in places {
         for word in words {
             for before in ["me", "3", "a.b", "a-b"] {
-                let written = format!("{before}{word} (a) {{ b }}");
-                let input = file.replace('§', &written);
-                let checked = check(Entry::Content, &input);
-                let text = checked.root().descendants_with_tokens().any(|part| {
-                    part.kind() == SyntaxKind::MARKUP_TEXT && part.to_string().contains(&written)
-                });
-                if !checked.diags.is_empty() || !text {
-                    wrong.push(format!("{input}  {:?}", checked.diags));
+                for block in ["\\{ b \\}", "{ b }"] {
+                    let written = format!("{before}{word} (a) {block}");
+                    let input = file.replace('§', &written);
+                    let braces = input.find("{ b }").map(|start| start..start + block.len());
+                    let expected: Vec<Diag> = braces
+                        .map(|braces| bare(&input, braces).not_safe("@{b}"))
+                        .into_iter()
+                        .collect();
+                    let checked = check(Entry::Content, &input);
+                    if checked.diags != expected || !is_text(&checked, at(&input, &written, 0)) {
+                        wrong.push(format!("{input}  {:?}", checked.diags));
+                    }
                 }
             }
         }
     }
-    assert_none(&wrong, 4 * places.len() * words.len());
+    assert_none(&wrong, 2 * 4 * places.len() * words.len());
+}
+
+/// Whether all that stands at `place` is the page's text.
+fn is_text(checked: &Checked, place: Range<usize>) -> bool {
+    let root = checked.root();
+    let tokens = root.descendants_with_tokens();
+    let mut there = tokens
+        .filter_map(|element| element.into_token())
+        .filter(|token| {
+            let range = token.text_range();
+            usize::from(range.start()) < place.end && place.start < usize::from(range.end())
+        });
+    there.all(|token| token.kind() == SyntaxKind::MARKUP_TEXT)
 }
 
 #[test]

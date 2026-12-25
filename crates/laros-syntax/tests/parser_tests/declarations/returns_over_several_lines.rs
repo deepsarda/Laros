@@ -5,7 +5,8 @@
 
 use super::returns_in_a_body_of_markup::{NOTHING, no_return};
 use crate::around::assert_none;
-use crate::{Diag, Entry, check};
+use crate::markup::bare;
+use crate::{Diag, Entry, at, check};
 
 /// Bodies with a `return` in the `§`.
 const FILES: [(&str, &str); 3] = [
@@ -121,9 +122,9 @@ fn returned_markup_over_several_lines_only_loses_its_return_whatever_stands_in_i
         "(\n    <p>x</p>\n  )",
         "(\n    <div>\n      <p>x && y ?? w</p>\n    </div>\n  )",
         "(\n    <div>\n      @{a && b}\n    </div>\n  )",
-        // "Braces are ordinary text", and the element in them is markup.
-        "(\n    <div>{a && <p>x</p>}</div>\n  )",
-        "(\n    <div>\n      {a ?? (\n        <p>x</p>\n      )}\n    </div>\n  )",
+        // Real braces, and the element between them is markup.
+        "(\n    <div>\\{a && <p>x</p>\\}</div>\n  )",
+        "(\n    <div>\n      \\{a ?? (\n        <p>x</p>\n      )\\}\n    </div>\n  )",
         "(\n    <div\n      hidden=@{a && b}\n    >\n      x\n    </div>\n  )",
         "(\n    <p title=\"a && b\">x</p>\n  )",
         "(\n    <ul>\n      @if (a && b) { <li>x</li> }\n    </ul>\n  )",
@@ -136,6 +137,33 @@ fn returned_markup_over_several_lines_only_loses_its_return_whatever_stands_in_i
         for markup in markups {
             let (input, diags) = errors_of(file, markup);
             if diags != [no_return(start, whose, ONLY_THE_WORD).safe("")] {
+                wrong.push(format!("{input:?}\n  {diags:?}"));
+            }
+        }
+    }
+    assert_none(&wrong, FILES.len() * markups.len());
+}
+
+/// React's own form has two mistakes, and each has its error: "a bare `{` or `}` in text is an error"
+/// (Language specification → Markup → Text, rule 1).
+#[test]
+fn returned_markup_with_a_test_in_bare_braces_has_an_error_for_each_mistake() {
+    let markups = [
+        "(\n    <div>{a && <p>x</p>}</div>\n  )",
+        "(\n    <div>\n      {a ?? (\n        <p>x</p>\n      )}\n    </div>\n  )",
+        "<div>{a && <p>x</p>}</div>",
+    ];
+    let mut wrong = Vec::new();
+    for (whose, file) in FILES {
+        let start = file.find('§').expect("a place");
+        for markup in markups {
+            let (input, diags) = errors_of(file, markup);
+            let brace = at(&input, "{a", 0).start;
+            let expected = [
+                no_return(start, whose, ONLY_THE_WORD).safe(""),
+                bare(&input, brace..brace + 1),
+            ];
+            if diags != expected {
                 wrong.push(format!("{input:?}\n  {diags:?}"));
             }
         }

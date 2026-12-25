@@ -2,21 +2,21 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (180 bytes, trailing-lf) ===
-<p>@if (a) { b } also { this }</p>
-<p>@if (a) { b } Elsie said {</p>
+=== SOURCE (185 bytes, trailing-lf) ===
+<p>@if (a) { b } also \{ this \}</p>
+<p>@if (a) { b } Elsie said \{</p>
 <p>@if (a) { b } esle</p>
 <p>@if (a) { b } esle (b) more</p>
-<p>esle { c }</p>
+<p>esle \{ c \}</p>
 <p>@if (a) { b } else { c }</p>
 === OUTPUT ===
-SOURCE_FILE@0..180
-  ELEMENT@0..34
+SOURCE_FILE@0..185
+  ELEMENT@0..36
     START_TAG@0..3
       LT@0..1 "<"
       TAG_NAME@1..2 "p"
       GT@2..3 ">"
-    CONTENT@3..30
+    CONTENT@3..32
       MARKUP_IF@3..16
         AT_IF@3..6 "@if"
         WHITESPACE@6..7 " "
@@ -34,150 +34,157 @@ SOURCE_FILE@0..180
               NAME@13..14 "b"
           WHITESPACE@14..15 " "
           R_BRACE@15..16 "}"
-      MARKUP_TEXT@16..30 " also { this }"
-    END_TAG@30..34
-      LT_SLASH@30..32 "</"
-      TAG_NAME@32..33 "p"
-      GT@33..34 ">"
-  MARKUP_TEXT@34..35 "\n"
-  ELEMENT@35..68
-    START_TAG@35..38
-      LT@35..36 "<"
-      TAG_NAME@36..37 "p"
-      GT@37..38 ">"
-    CONTENT@38..64
-      MARKUP_IF@38..51
-        AT_IF@38..41 "@if"
-        WHITESPACE@41..42 " "
-        CONDITION@42..45
-          L_PAREN@42..43 "("
-          PATH_EXPR@43..44
-            NAME@43..44 "a"
-          R_PAREN@44..45 ")"
-        WHITESPACE@45..46 " "
-        BLOCK@46..51
-          L_BRACE@46..47 "{"
-          WHITESPACE@47..48 " "
-          EXPR_STMT@48..49
-            PATH_EXPR@48..49
-              NAME@48..49 "b"
+      MARKUP_TEXT@16..22 " also "
+      MARKUP_TEXT@22..24 "\\{"
+      MARKUP_TEXT@24..30 " this "
+      MARKUP_TEXT@30..32 "\\}"
+    END_TAG@32..36
+      LT_SLASH@32..34 "</"
+      TAG_NAME@34..35 "p"
+      GT@35..36 ">"
+  MARKUP_TEXT@36..37 "\n"
+  ELEMENT@37..71
+    START_TAG@37..40
+      LT@37..38 "<"
+      TAG_NAME@38..39 "p"
+      GT@39..40 ">"
+    CONTENT@40..67
+      MARKUP_IF@40..53
+        AT_IF@40..43 "@if"
+        WHITESPACE@43..44 " "
+        CONDITION@44..47
+          L_PAREN@44..45 "("
+          PATH_EXPR@45..46
+            NAME@45..46 "a"
+          R_PAREN@46..47 ")"
+        WHITESPACE@47..48 " "
+        BLOCK@48..53
+          L_BRACE@48..49 "{"
           WHITESPACE@49..50 " "
-          R_BRACE@50..51 "}"
-      MARKUP_TEXT@51..64 " Elsie said {"
-    END_TAG@64..68
-      LT_SLASH@64..66 "</"
-      TAG_NAME@66..67 "p"
-      GT@67..68 ">"
-  MARKUP_TEXT@68..69 "\n"
-  ELEMENT@69..94
-    START_TAG@69..72
-      LT@69..70 "<"
-      TAG_NAME@70..71 "p"
-      GT@71..72 ">"
-    CONTENT@72..90
-      MARKUP_IF@72..85
-        AT_IF@72..75 "@if"
-        WHITESPACE@75..76 " "
-        CONDITION@76..79
-          L_PAREN@76..77 "("
-          PATH_EXPR@77..78
-            NAME@77..78 "a"
-          R_PAREN@78..79 ")"
-        WHITESPACE@79..80 " "
-        BLOCK@80..85
-          L_BRACE@80..81 "{"
-          WHITESPACE@81..82 " "
-          EXPR_STMT@82..83
-            PATH_EXPR@82..83
-              NAME@82..83 "b"
-          WHITESPACE@83..84 " "
-          R_BRACE@84..85 "}"
-      MARKUP_TEXT@85..90 " esle"
-    END_TAG@90..94
-      LT_SLASH@90..92 "</"
-      TAG_NAME@92..93 "p"
-      GT@93..94 ">"
-  MARKUP_TEXT@94..95 "\n"
-  ELEMENT@95..129
-    START_TAG@95..98
-      LT@95..96 "<"
-      TAG_NAME@96..97 "p"
-      GT@97..98 ">"
-    CONTENT@98..125
-      MARKUP_IF@98..111
-        AT_IF@98..101 "@if"
-        WHITESPACE@101..102 " "
-        CONDITION@102..105
-          L_PAREN@102..103 "("
-          PATH_EXPR@103..104
-            NAME@103..104 "a"
-          R_PAREN@104..105 ")"
-        WHITESPACE@105..106 " "
-        BLOCK@106..111
-          L_BRACE@106..107 "{"
-          WHITESPACE@107..108 " "
-          EXPR_STMT@108..109
-            PATH_EXPR@108..109
-              NAME@108..109 "b"
-          WHITESPACE@109..110 " "
-          R_BRACE@110..111 "}"
-      MARKUP_TEXT@111..125 " esle (b) more"
-    END_TAG@125..129
-      LT_SLASH@125..127 "</"
-      TAG_NAME@127..128 "p"
-      GT@128..129 ">"
-  MARKUP_TEXT@129..130 "\n"
-  ELEMENT@130..147
-    START_TAG@130..133
-      LT@130..131 "<"
-      TAG_NAME@131..132 "p"
-      GT@132..133 ">"
-    CONTENT@133..143
-      MARKUP_TEXT@133..143 "esle { c }"
-    END_TAG@143..147
-      LT_SLASH@143..145 "</"
-      TAG_NAME@145..146 "p"
-      GT@146..147 ">"
-  MARKUP_TEXT@147..148 "\n"
-  ELEMENT@148..179
-    START_TAG@148..151
-      LT@148..149 "<"
-      TAG_NAME@149..150 "p"
-      GT@150..151 ">"
-    CONTENT@151..175
-      MARKUP_IF@151..175
-        AT_IF@151..154 "@if"
-        WHITESPACE@154..155 " "
-        CONDITION@155..158
-          L_PAREN@155..156 "("
-          PATH_EXPR@156..157
-            NAME@156..157 "a"
-          R_PAREN@157..158 ")"
-        WHITESPACE@158..159 " "
-        BLOCK@159..164
-          L_BRACE@159..160 "{"
-          WHITESPACE@160..161 " "
-          EXPR_STMT@161..162
-            PATH_EXPR@161..162
-              NAME@161..162 "b"
-          WHITESPACE@162..163 " "
-          R_BRACE@163..164 "}"
-        WHITESPACE@164..165 " "
-        ELSE_BRANCH@165..175
-          KW_ELSE@165..169 "else"
-          WHITESPACE@169..170 " "
-          BLOCK@170..175
-            L_BRACE@170..171 "{"
-            WHITESPACE@171..172 " "
-            EXPR_STMT@172..173
-              PATH_EXPR@172..173
-                NAME@172..173 "c"
-            WHITESPACE@173..174 " "
-            R_BRACE@174..175 "}"
-    END_TAG@175..179
-      LT_SLASH@175..177 "</"
-      TAG_NAME@177..178 "p"
-      GT@178..179 ">"
-  MARKUP_TEXT@179..180 "\n"
+          EXPR_STMT@50..51
+            PATH_EXPR@50..51
+              NAME@50..51 "b"
+          WHITESPACE@51..52 " "
+          R_BRACE@52..53 "}"
+      MARKUP_TEXT@53..65 " Elsie said "
+      MARKUP_TEXT@65..67 "\\{"
+    END_TAG@67..71
+      LT_SLASH@67..69 "</"
+      TAG_NAME@69..70 "p"
+      GT@70..71 ">"
+  MARKUP_TEXT@71..72 "\n"
+  ELEMENT@72..97
+    START_TAG@72..75
+      LT@72..73 "<"
+      TAG_NAME@73..74 "p"
+      GT@74..75 ">"
+    CONTENT@75..93
+      MARKUP_IF@75..88
+        AT_IF@75..78 "@if"
+        WHITESPACE@78..79 " "
+        CONDITION@79..82
+          L_PAREN@79..80 "("
+          PATH_EXPR@80..81
+            NAME@80..81 "a"
+          R_PAREN@81..82 ")"
+        WHITESPACE@82..83 " "
+        BLOCK@83..88
+          L_BRACE@83..84 "{"
+          WHITESPACE@84..85 " "
+          EXPR_STMT@85..86
+            PATH_EXPR@85..86
+              NAME@85..86 "b"
+          WHITESPACE@86..87 " "
+          R_BRACE@87..88 "}"
+      MARKUP_TEXT@88..93 " esle"
+    END_TAG@93..97
+      LT_SLASH@93..95 "</"
+      TAG_NAME@95..96 "p"
+      GT@96..97 ">"
+  MARKUP_TEXT@97..98 "\n"
+  ELEMENT@98..132
+    START_TAG@98..101
+      LT@98..99 "<"
+      TAG_NAME@99..100 "p"
+      GT@100..101 ">"
+    CONTENT@101..128
+      MARKUP_IF@101..114
+        AT_IF@101..104 "@if"
+        WHITESPACE@104..105 " "
+        CONDITION@105..108
+          L_PAREN@105..106 "("
+          PATH_EXPR@106..107
+            NAME@106..107 "a"
+          R_PAREN@107..108 ")"
+        WHITESPACE@108..109 " "
+        BLOCK@109..114
+          L_BRACE@109..110 "{"
+          WHITESPACE@110..111 " "
+          EXPR_STMT@111..112
+            PATH_EXPR@111..112
+              NAME@111..112 "b"
+          WHITESPACE@112..113 " "
+          R_BRACE@113..114 "}"
+      MARKUP_TEXT@114..128 " esle (b) more"
+    END_TAG@128..132
+      LT_SLASH@128..130 "</"
+      TAG_NAME@130..131 "p"
+      GT@131..132 ">"
+  MARKUP_TEXT@132..133 "\n"
+  ELEMENT@133..152
+    START_TAG@133..136
+      LT@133..134 "<"
+      TAG_NAME@134..135 "p"
+      GT@135..136 ">"
+    CONTENT@136..148
+      MARKUP_TEXT@136..141 "esle "
+      MARKUP_TEXT@141..143 "\\{"
+      MARKUP_TEXT@143..146 " c "
+      MARKUP_TEXT@146..148 "\\}"
+    END_TAG@148..152
+      LT_SLASH@148..150 "</"
+      TAG_NAME@150..151 "p"
+      GT@151..152 ">"
+  MARKUP_TEXT@152..153 "\n"
+  ELEMENT@153..184
+    START_TAG@153..156
+      LT@153..154 "<"
+      TAG_NAME@154..155 "p"
+      GT@155..156 ">"
+    CONTENT@156..180
+      MARKUP_IF@156..180
+        AT_IF@156..159 "@if"
+        WHITESPACE@159..160 " "
+        CONDITION@160..163
+          L_PAREN@160..161 "("
+          PATH_EXPR@161..162
+            NAME@161..162 "a"
+          R_PAREN@162..163 ")"
+        WHITESPACE@163..164 " "
+        BLOCK@164..169
+          L_BRACE@164..165 "{"
+          WHITESPACE@165..166 " "
+          EXPR_STMT@166..167
+            PATH_EXPR@166..167
+              NAME@166..167 "b"
+          WHITESPACE@167..168 " "
+          R_BRACE@168..169 "}"
+        WHITESPACE@169..170 " "
+        ELSE_BRANCH@170..180
+          KW_ELSE@170..174 "else"
+          WHITESPACE@174..175 " "
+          BLOCK@175..180
+            L_BRACE@175..176 "{"
+            WHITESPACE@176..177 " "
+            EXPR_STMT@177..178
+              PATH_EXPR@177..178
+                NAME@177..178 "c"
+            WHITESPACE@178..179 " "
+            R_BRACE@179..180 "}"
+    END_TAG@180..184
+      LT_SLASH@180..182 "</"
+      TAG_NAME@182..183 "p"
+      GT@183..184 ">"
+  MARKUP_TEXT@184..185 "\n"
 === DIAGNOSTICS ===
 (none)

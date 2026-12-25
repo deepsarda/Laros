@@ -79,11 +79,18 @@ fn the_terminal_and_json_show_100_characters_and_the_place_is_all_the_code() {
     let blank = " ".repeat("error[S006]: ".len());
     let line_of_string: String = format!("'{words}'").chars().take(100).collect();
     let marks_of_string = format!(" {}", "^".repeat(100));
+    let lines_of_fix = [
+        "Write \"naïve words naïve words naïve words naïve words naïve words naïve words naïve",
+        "words naïve words naïve words naïve words naïve words naïve words naïve words naïve",
+        "words naïve words naïve words naïve words naïve words naïve words naïve words \". laros",
+        "fix writes it.",
+    ]
+    .join(&format!("\n{blank}"));
     assert_eq!(
         render_terminal(&placed),
         format!(
             "error[S006]: {message_of_string} (lib/a.lr:1).\n\
-             \x20          1 | …{line_of_string}…\n{blank}| {marks_of_string}\n{blank}{fix_of_string}\n\
+             \x20          1 | …{line_of_string}…\n{blank}| {marks_of_string}\n{blank}{lines_of_fix}\n\
              error[S154]: {message_of_list} (lib/a.lr:4).\n\
              \x20          4 |   [\n{blank}|   ^\n{blank}{fix_of_list}\n\
              2 errors\nRead more: laros explain S006\n"

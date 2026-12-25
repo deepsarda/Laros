@@ -76,7 +76,7 @@ pub(crate) fn test_file() -> FilePath {
 }
 
 /// One syntax error, as tests assert it: its code, its anchor and the source text under it,
-/// the rendered message and fix line, and the safe replacement `laros fix` writes.
+/// the rendered message and fix line, and the replacement `laros fix` writes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Diag {
     pub(crate) code: Code,
@@ -85,7 +85,10 @@ pub(crate) struct Diag {
     pub(crate) message: String,
     pub(crate) fix: String,
     pub(crate) safe: Option<String>,
-    /// The bytes that `safe` replaces, where they aren't the anchor's.
+    /// The replacement, where it isn't safe: "the program does something else after the edit" (Compiler →
+    /// Diagnostics → What a diagnostic is, the table of `safe`).
+    pub(crate) not_safe: Option<String>,
+    /// The bytes that the replacement takes the place of, where they aren't the anchor's.
     pub(crate) over: Option<Range<usize>>,
 }
 
@@ -98,6 +101,7 @@ pub(crate) fn diag(code: Code, at: Range<usize>, text: &str, message: &str, fix:
         message: message.to_owned(),
         fix: fix.to_owned(),
         safe: None,
+        not_safe: None,
         over: None,
     }
 }
@@ -117,6 +121,26 @@ impl Diag {
             over: Some(range),
             ..self.safe(replacement)
         }
+    }
+
+    /// The same diagnostic, with a replacement over its anchor that changes what the program does.
+    pub(crate) fn not_safe(mut self, replacement: &str) -> Self {
+        self.not_safe = Some(replacement.to_owned());
+        self
+    }
+
+    /// [`not_safe`](Self::not_safe), with the replacement over `range`, which isn't the anchor.
+    pub(crate) fn not_safe_over(self, range: Range<usize>, replacement: &str) -> Self {
+        assert_ne!(range, self.at, "`not_safe` is for the anchor");
+        Self {
+            over: Some(range),
+            ..self.not_safe(replacement)
+        }
+    }
+
+    /// What `laros fix` writes for it, safe or not.
+    pub(crate) fn written(&self) -> Option<&str> {
+        self.safe.as_deref().or(self.not_safe.as_deref())
     }
 }
 
@@ -189,7 +213,13 @@ fn to_diag(parse: &Parse, input: &str, error: &Diagnostic) -> Diag {
     assert_span_in_bounds(input, start, end);
     error.code.debug_assert_arg_count(error.args.len());
     long_quotes::assert_has_a_row(error.code, &error.args, parse);
-    let (safe, over) = safe_replacement(input, error).unzip();
+    let (written, over) = replacement(input, error).unzip();
+    let is_safe = error.edit.as_ref().is_some_and(|edit| edit.safe);
+    let (safe, not_safe) = if is_safe {
+        (written, None)
+    } else {
+        (None, written)
+    };
     Diag {
         code: error.code,
         at: start..end,
@@ -197,17 +227,17 @@ fn to_diag(parse: &Parse, input: &str, error: &Diagnostic) -> Diag {
         message: error.code.message_in(&error.args, parse),
         fix: error.code.fix_in(&error.args, parse),
         safe,
+        not_safe,
         over: over.filter(|over| *over != (start..end)),
     }
 }
 
-/// The text `laros fix` writes for an error, and the bytes it replaces, when it has an edit: safe
+/// The text `laros fix` writes for an error, and the bytes it replaces, when it has an edit:
 /// replacements in the error's file. Several of them, one behind another, are one from the first to the
 /// last, with what stands between them as it was. A test has no way to expect any other edit, so none
 /// goes unseen.
-fn safe_replacement(input: &str, error: &Diagnostic) -> Option<(String, Range<usize>)> {
+fn replacement(input: &str, error: &Diagnostic) -> Option<(String, Range<usize>)> {
     let edit = error.edit.as_ref()?;
-    assert!(edit.safe, "{:?}'s edit isn't safe", error.code);
     let mut whole: Option<(String, Range<usize>)> = None;
     for change in &edit.changes {
         let Change::Text {
@@ -326,6 +356,9 @@ pub(crate) fn format_diags(diags: &[Diag]) -> Vec<String> {
             );
             if let Some(safe) = &d.safe {
                 line.push_str(&format!("\n    safe: {safe:?}"));
+            }
+            if let Some(not_safe) = &d.not_safe {
+                line.push_str(&format!("\n    not safe: {not_safe:?}"));
             }
             if let Some(over) = &d.over {
                 line.push_str(&format!(" over {}..{}", over.start, over.end));
