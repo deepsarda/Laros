@@ -7,18 +7,42 @@ What an error in Laros says, how it's printed, and which mistakes get a message 
 ## What an error looks like
 
 ```text
-error[S159]: Laros has no `elif` (routes/cart/page.lr:12).
+error[S159]: Laros doesn't have `elif` (routes/cart/page.lr:12).
           12 |   } elif (total > 100) {
              |     ^^^^
-             Write `else if`.
+             Write `else if` instead.
 ```
 
 1. **The first line** says what's wrong, with the code and the place.
 2. **The source line** follows as the file has it, with marks under the part that's wrong.
-3. **The last line** says what to do. A message has one.
-4. **After the last error** comes the count, and once, not for each error, how to read more, with the code of the first one printed: `Read more: laros explain S159`.
+3. **The help** comes last and says what to do. It's one line, or one for each thing the reader could have meant.
+4. **After the last error** comes the count, like `3 errors, 1 warning`.
+5. **If `laros fix` can correct at least one of them**, the next line says how many: "`laros fix` can correct 2 of these." With only one error it's "`laros fix` can correct it." It counts what's shown, not what "One error for a line" hides, and no message says it by itself.
+6. **How to read more** comes last, once and not for each error, with the code of the first one printed: `Read more: laros explain S159`.
 
-The links of a chain (`→ …`) stand between the source line and the last line, each with its own place.
+The links of a chain (`→ …`) stand between the source line and the help, each with its own place.
+
+Where the reader could have meant several things, each has a line of its own, with `- ` in front:
+
+```text
+error[F008]: Laros doesn't have `Date` (lib/orders.lr:3).
+           3 |   Instant now = new Date()
+             |                     ^^^^
+             - To get the current time, use `time.now()`.
+             - To write down a certain day, use `PlainDate`, for example: `PlainDate("2026-10-03")`.
+             - To read a day that someone typed in, use `PlainDate.parse`, for example:
+               `PlainDate.parse(text)`.
+             - To write down a certain moment, use `Instant`, for example:
+               `Instant("2026-10-03T04:00:00Z")`.
+```
+
+Rules for the help:
+
+- **A line has at most 100 characters,** with the 13 spaces in front. A longer one is broken between two words.
+- **What goes on below stands under the first word**, so behind the `- ` where there is one. A help of one line has no `- `.
+- **Code in backticks is never broken.** If it doesn't fit any more, it moves to the next line. Only code that's longer than a whole line sticks out.
+- **The first line of an error is never broken**, however long it is. Then the place at its end stays one piece, and a terminal can open it.
+- **The editor and `--json`** get each line whole. In `--json`, `fix` is one text, with a line break between two lines.
 
 Rules for the source line:
 
@@ -36,11 +60,28 @@ Rules for the source line:
 
 ## What a message says
 
-1. **It's fixed text.** A message may name the word, the name or the number that's wrong. It never rewrites the reader's line in Laros: they see their own line right above it.
-2. **It shows the Laros form**, with a short example where a word alone doesn't explain it. **An example that isn't the reader's code says "like"**: "Write a lambda, like `(number v) => v + 1`." After "Write" alone stands exactly what replaces the marked part: "Write `else if`."
-3. **It's true and it's Laros.** What it tells the reader to write is valid at that place. When the compiler can't know, it says less.
-4. **It talks about the reader's mistake**, not about the parser: "`(` is never closed", not "unexpected token".
-5. **Short words.** One sentence for what's wrong, one for what to do.
+Write it the way a friendly colleague would say it, who sees the line and knows what the reader was trying to do.
+
+1. **The first sentence says what's wrong**, in everyday words: "This `(` is never closed", not "unexpected token". If it helps, it says where a word comes from: "`useMemo` comes from React, and Laros doesn't need it."
+2. **The help says what to do**, in one to three whole sentences. It says "you", and why, where that isn't clear. Longer is fine when it's easier to read. Longer with nothing new isn't.
+3. **It shows everything the reader could have meant**, however many that is, the likeliest first. Each starts with what they want: "To get the current time, …", "If it's one too many, …". What the compiler can rule out isn't shown.
+4. **It shows the Laros form.** An example comes after "for example:" and is correct Laros. What replaces the marked part exactly is said as "Write `else if` instead."
+5. **It's fixed text.** A message may fill in a name, a word or a number that's wrong. It never rewrites the reader's line in Laros: they see their own line right above it.
+6. **It's true, everywhere it's shown.** What it tells the reader to write is valid at that place. When the compiler can't know, it says less.
+7. **It has no compiler words**, like "declaration", "expression", "operand", "token" or "literal". It says "function", "value", "case", "line", "text".
+8. **It's calm.** No jokes, no exclamation marks, no "please", no praise and no blame. People read it for the tenth time, too.
+
+Some messages, with their help:
+
+| What's wrong | What to do |
+| --- | --- |
+| Laros doesn't have `elif`. | Write `else if` instead. |
+| Laros doesn't have `not`. | Put a `!` in front and the whole test in parentheses, for example: `if (!(a == b)) { … }`. |
+| `useMemo` comes from React, and Laros doesn't need it. | Put `derived` in front of the value, for example: `derived number total = price * count`. It's always up to date. |
+| You don't need `let` in Laros. | Start with the type instead, and put `mut` in front if it changes later, for example: `mut number total = 0`. |
+| In Laros, the type comes in front of the name. | Swap the two, like this: `string title`. |
+| This `}` doesn't close anything. | If it's one too many, take it out.<br>If the start is missing, add the `{` that it should close. |
+| Without an `@` in front, these braces would just be text. | To insert a value, write `@{name}` instead.<br>To keep the braces as text, put a `\` in front of each: `\{` and `\}`. |
 
 ## One error for a line
 
@@ -89,10 +130,11 @@ Everything else belongs in the documentation, on a page like "Coming from Python
 
 | Part | Is |
 | --- | --- |
-| **The word or sign** | What the reader wrote |
-| **What's wrong** | A sentence of its own. "Laros has no `elif`" is right for most words, but false for `type`, `function` or `self`, which mean something else in Laros |
-| **What to write** | Either what replaces the marked part, or an example. The printer writes "Write `else if`" for the first and "Write …, like `…`" for the second, so an example is never mistaken for the reader's own code |
-| **A quick fix** | Only where swapping the text is right everywhere, like `else if` for `elif`. `not` has none: `not a == b` would become `!a == b`, which means something else. What needs a type or a decision has none either |
+| **The word or sign** | What the reader wrote. A family that nobody can list is told by its spelling, like every `on` with an uppercase letter behind it |
+| **A place** | Where it stands: a value, a call, a type, a statement, before a value, behind one, an attribute and so on. `new` before a value and `new()` say different things, so they're two rows |
+| **What's wrong** | A sentence of its own. "Laros doesn't have `elif`" is right for most words, but false for `type`, `function` or `self`, which mean something else in Laros |
+| **What to do** | A list of lines, one for each thing the reader could have meant. Each is written out in full, with its example. The printer adds nothing but the `- ` |
+| **A quick fix** | One at most: the first line that has an exact change gets it. Swapping the text has to be right everywhere, like `else if` for `elif`. `not` has none: `not a == b` would become `!a == b`, which means something else. What needs a type or a decision has none either. **Where a message shows several meanings, the quick fix is `safe: false`**, since the reader may have meant another one: `laros fix` then says what it changes before it asks. Where more than the word changes, as from `string[]` to `List<string>`, the code that finds the mistake makes the edit, and only when it can make all of it |
 | **Wrong examples** | Every way people really write it: `elif (a) {`, `} elif a:`, `elif` on a line of its own. At least one, and as many as differ |
 | **Right examples** | Every correct use that looks like it: a variable, a field or a parameter with that name, and the Laros form itself |
 | **A topic** | Like loops, functions or `null`. A topic has one explanation and one page of the documentation, which all its words share |
@@ -101,7 +143,7 @@ Everything else belongs in the documentation, on a page like "Coming from Python
 
 **A quick fix never changes what a program means.** A variable called `json` hides the module, so `json.stringify` in place of `JSON.stringify` would call the variable. There the error stays, without a quick fix.
 
-**A row is right in every place where it's shown**, or it isn't one row. "Write `!`" for `not` would turn `not a == b` into `!a == b`, so its row says `!(…)`. "Write `export`" for `pub` is wrong in files that share every declaration.
+**A row is right in every place where it's shown**, or it isn't one row. "Write `!` instead" for `not` would turn `not a == b` into `!a == b`, so its row puts the whole test in parentheses. "Write `export` instead" for `pub` is wrong in a file that shares everything it has.
 
 `laros explain elif` prints the row, with its topic's explanation and link. The editor puts the link on the error's code.
 
@@ -114,10 +156,11 @@ Everything else belongs in the documentation, on a page like "Coming from Python
 | Mistake | The error says |
 | --- | --- |
 | A misspelled setting | The nearest name |
-| A name that's no setting | Which settings its block has |
-| A setting outside its block | Which block it belongs in, with an example |
-| A wrong value | What it takes, with an example |
-| A setting that ships later | That it ships later |
+| Another tool's name for a setting | What Laros calls it, with an example |
+| A name that's no setting | Which settings its block has. At the top, also how to add an environment variable |
+| A setting outside its block | Which block it belongs in, with an example. If several blocks have it, a line for each |
+| A wrong value | What it needs, with an example |
+| A setting that ships later | That it isn't in this version yet, and what to use until then |
 | Anything but `config { … }` at the top | That the file holds one `config` block, with an example |
 
 Names and written values are checked without type checking. A value that comes from an expression waits for it.
@@ -127,7 +170,7 @@ Names and written values are checked without type checking. A value that comes f
 - **The exact errors:** their number, codes, places and text. One test for a message, and one for its correct lookalike, which has no error.
 - **Each sentence is written out once,** in a snapshot of all sentences. A test names the sentence it expects, and the words filled in. So a better sentence changes one line, and the check is as exact as with the text in each test.
 - **The syntax tree** is compared whole for correct code, and once for each way the parser recovers. A test of a message doesn't need it.
-- **What a message tells the reader to write** is tried by a test: the wrong program, changed as the message says, has no error, and still does what the reader meant. For the rows of the table, see below.
+- **What a message tells the reader to write** is tried by a test, for each of its lines: the wrong program, changed as the line says, has no error, and does what the line promises. For the rows of the table, see below.
 - **A row is tested in every place, not only with its examples.** The test puts each word and sign wherever code can stand: at the start of a statement, inside an expression, in a condition, in a lambda, in an `@{ }`, at the top of a file. Each gives exactly one error, and none after the quick fix. It also puts each word wherever a name can stand: a variable, a parameter, a field, a member, a map's key, an import, and text in a page or a string. Those give no error.
 - **The random tests use the same words** as names in correct programs, and damage correct programs with them.
 - **A form that takes code to recognize has tests of its own,** with its variants and its correct lookalikes. The table's test doesn't replace those.
