@@ -1,6 +1,7 @@
 //! The Laros text that the compiler's own tests are written about: every string of their Rust code.
 //! It holds each mistake that somebody thought of, so it reaches the errors that a random change of
-//! correct code hardly ever makes.
+//! correct code hardly ever makes. The code of the crate's [programs](crate::programs), and the strings
+//! of tests that are gone, belong to it too.
 
 mod rust_strings;
 
@@ -10,6 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use super::corpus::{sorted_dir, workspace_root};
+use crate::programs::{code_of_programs, kept_strings};
 use rust_strings::strings;
 
 /// Whose tests are read.
@@ -22,7 +24,7 @@ const RANDOM_TESTS: [&str; 2] = ["random_inputs", "random_projects"];
 /// What stands for a place in one of [`TestTexts::places`], as the tests' own templates write it.
 pub const PLACE: char = '§';
 
-/// The strings of the compiler's tests.
+/// The strings of the compiler's tests, and the code of the programs beside them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TestTexts {
     /// The whole ones.
@@ -32,7 +34,7 @@ pub struct TestTexts {
 }
 
 /// The strings of the compiler's tests, each once, in the order of the files' paths and then of
-/// their code, read once. As with [`super::corpus`], a seed draws the same ones on every run until a
+/// their code, then those kept as text files, read once. As with [`super::corpus`], a seed draws the same ones on every run until a
 /// test changes.
 pub fn test_texts() -> &'static TestTexts {
     static TEXTS: OnceLock<TestTexts> = OnceLock::new();
@@ -49,6 +51,8 @@ fn read_tests() -> TestTexts {
     let (places, texts) = files
         .iter()
         .flat_map(|path| strings(&fs::read_to_string(path).expect("a test's code is read")))
+        .chain(kept_strings())
+        .chain(code_of_programs())
         .filter(|text| !text.trim().is_empty() && !is_sentence(text))
         .filter(|text| seen.insert(text.clone()))
         .partition(|text| text.contains(PLACE));

@@ -1,0 +1,588 @@
+Names that JavaScript and Node.js have everywhere: values, functions and types.
+
+=== name: Array
+--- wrong, in a function
+List<string> xs = «Array».of(text)
+--- corrected
+List<number> xs = [1, 2, 3]
+--- lookalike, lib/a.lr
+record Array { number a }
+function Array f(Array b) { return b }
+
+=== name: Array.from
+--- wrong, in a function
+List<string> xs = «Array.from»(names)
+--- corrected
+List<number> xs = List.range(0, 10)
+--- lookalike
+log.info("Array.from")
+
+=== name: Array.isArray
+--- wrong
+union Value = string | List<string>
+function boolean f(Value v) {
+  return «Array.isArray»(v)
+}
+--- corrected
+union Value = string | List<string>
+function boolean f(Value v) {
+  return v is List<string>
+}
+--- lookalike, in a function
+log.info("Array.isArray")
+
+=== name: BigInt
+--- wrong, in a function
+log.info("a", v: «BigInt»(count))
+--- lookalike, lib/a.lr
+record BigInt { number a }
+function BigInt f(BigInt b) { return b }
+
+=== name: Function, Proxy, Reflect, Symbol, WeakMap, WeakRef
+--- wrong, in a function
+log.info("a", v: «§».name)
+--- lookalike, lib/a.lr
+record § { number a }
+function § f(§ b) { return b }
+
+=== name: eval, queueMicrotask
+--- wrong, in a function
+«§»(text)
+--- lookalike, lib/a.lr
+function number f(number §) { return § + 1 }
+
+=== name: globalThis
+--- wrong, in a function
+log.info("a", v: «globalThis».name)
+--- lookalike, lib/a.lr
+function number f(number globalThis) { return globalThis + 1 }
+
+=== name: Date
+--- wrong, in a function
+log.info("a", at: new «Date»())
+--- corrected
+log.info("a", at: time.now())
+--- lookalike, lib/a.lr
+record Date { number a }
+function Date f(Date b) { return b }
+
+=== name: Date.now
+--- wrong, in a function
+log.info("a", at: «Date.now»())
+--- corrected
+log.info("a", at: time.now())
+--- lookalike, lib/a.lr
+record Date { number a }
+function Date f(Date b) { return b }
+
+=== name: Error
+--- wrong, in a function
+log.error("a", e: new «Error»("no"))
+--- corrected, with the usual types
+function Result<number, Fault> f(number count) {
+  if (count < 0) { return Err(NotFound) }
+  return Ok(count)
+}
+--- lookalike, lib/a.lr
+record Error { number a }
+function Error f(Error b) { return b }
+
+=== name: Intl
+--- wrong, in a function
+log.info("a", v: «Intl».NumberFormat("en"))
+--- corrected
+log.info("a", v: format.number(count))
+--- lookalike, lib/a.lr
+record Intl { number a }
+function Intl f(Intl b) { return b }
+
+=== name: Intl.Collator
+--- wrong, in a function
+log.info("a", v: new «Intl.Collator»("en"))
+--- corrected, lib/a.lr
+function number f(string a, string b) { return text.compare(a, b) }
+--- lookalike
+log.info("Intl.Collator")
+
+=== name: Intl.Segmenter
+--- wrong, in a function
+log.info("a", v: new «Intl.Segmenter»("en"))
+--- corrected, lib/a.lr
+function List<string> f(string name) { return text.graphemes(name) }
+--- lookalike
+log.info("Intl.Segmenter")
+
+=== name: JSON
+--- wrong, in a function
+log.info("a", v: «JSON».rawJSON(text))
+--- corrected
+log.info("a", v: json.parse<Todo>(text))
+--- lookalike, lib/a.lr
+record JSON { number a }
+function JSON f(JSON b) { return b }
+
+=== name: JSON.parse
+--- wrong, in a function
+log.info("a", v: «JSON.parse»(text))
+--- corrected
+log.info("a", v: json.parse<Todo>(text))
+--- lookalike, lib/a.lr
+record JSON { number a }
+function JSON f(JSON b) { return b }
+
+=== name: JSON.stringify
+--- wrong, in a function
+log.info("a", v: «JSON.stringify»(todo))
+--- after the quick fix
+log.info("a", v: json.stringify(todo))
+--- wrong
+log.info("a", v: «JSON.stringify»(todo, null, 2))
+--- corrected
+log.info("a", v: json.stringify(todo, indent: 2))
+--- wrong, lib/a.lr
+function void f(string json) { log.info("a", v: «JSON.stringify»(json)) }
+--- lookalike, lib/a.lr
+record JSON { number a }
+function JSON f(JSON b) { return b }
+
+=== name: Math
+--- wrong, in a function
+log.info("a", v: «Math».max(a, b))
+--- after the quick fix
+log.info("a", v: math.max(a, b))
+--- lookalike, lib/a.lr
+record Math { number a }
+function Math f(Math b) { return b }
+
+=== name: Math.PI
+--- wrong, in a function
+number c = 2 * «Math.PI» * a
+--- after the quick fix
+number c = 2 * math.pi * a
+--- lookalike
+log.info("Math.PI")
+
+=== name: Math.E
+--- wrong, in a function
+number c = math.pow(«Math.E», a)
+--- after the quick fix
+number c = math.pow(math.e, a)
+--- lookalike
+log.info("Math.E")
+
+=== name: Math.random
+--- wrong, in a function
+log.info("a", v: «Math.random»())
+--- corrected
+log.info("a", v: random.number())
+--- lookalike, lib/a.lr
+record Math { number a }
+function Math f(Math b) { return b }
+
+=== name: Math.round
+--- wrong, in a function
+log.info("a", v: «Math.round»(a))
+--- corrected
+log.info("a", v: math.round(a))
+--- lookalike, lib/a.lr
+record Math { number a }
+function Math f(Math b) { return b }
+
+=== name: Number
+--- wrong, in a function
+number? v = «Number»(text)
+--- corrected
+number? v = number.parse(text)
+--- lookalike, lib/a.lr
+record Number { number a }
+function Number f(Number b) { return b }
+
+=== name: Number.parseFloat, Number.parseInt
+--- wrong, in a function
+number? v = «§»(text)
+--- corrected
+number? v = number.parse(text)
+--- lookalike, lib/a.lr
+record Number { number a }
+function Number f(Number b) { return b }
+
+=== name: parseFloat, parseInt
+--- wrong, in a function
+number? v = «§»(text)
+--- corrected
+number? v = number.parse(text)
+--- lookalike, lib/a.lr
+function number f(number §) { return § + 1 }
+
+=== name: Number.isInteger
+--- wrong, in a function
+if («Number.isInteger»(a)) { log.info("a") }
+--- after the quick fix
+if (math.isWhole(a)) { log.info("a") }
+--- lookalike, lib/a.lr
+record Number { number a }
+function Number f(Number b) { return b }
+
+=== name: Number.isFinite
+--- wrong, in a function
+if («Number.isFinite»(a)) { log.info("a") }
+--- after the quick fix
+if (math.isFinite(a)) { log.info("a") }
+--- lookalike, lib/a.lr
+record Number { number a }
+function Number f(Number b) { return b }
+
+=== name: isFinite
+--- wrong, in a function
+if («isFinite»(a)) { log.info("a") }
+--- after the quick fix
+if (math.isFinite(a)) { log.info("a") }
+--- lookalike, lib/a.lr
+function number f(number isFinite) { return isFinite + 1 }
+
+=== name: Number.isNaN
+--- wrong, in a function
+if («Number.isNaN»(a)) { log.info("a") }
+--- corrected
+if (math.isNaN(a)) { log.info("a") }
+--- corrected
+if (number.parse(text) == null) { log.info("a") }
+--- lookalike, lib/a.lr
+record Number { number a }
+function Number f(Number b) { return b }
+
+=== name: isNaN
+--- wrong, in a function
+if («isNaN»(a)) { log.info("a") }
+--- corrected
+if (math.isNaN(a)) { log.info("a") }
+--- corrected
+if (number.parse(text) == null) { log.info("a") }
+--- lookalike, lib/a.lr
+function number f(number isNaN) { return isNaN + 1 }
+
+=== name: Number.MAX_SAFE_INTEGER
+--- wrong, in a function
+if (a > «Number.MAX_SAFE_INTEGER») { log.info("a") }
+--- after the quick fix
+if (a > math.maxSafeWhole) { log.info("a") }
+--- lookalike, lib/a.lr
+record Number { number a }
+function Number f(Number b) { return b }
+
+=== name: Object
+--- wrong, in a function
+log.info("a", v: «Object».is(a, b))
+--- corrected
+log.info("a", v: prices.keys)
+--- lookalike, lib/a.lr
+record Object { number a }
+function Object f(Object b) { return b }
+
+=== name: Object.keys
+--- wrong, in a function
+log.info("a", v: «Object.keys»(prices))
+--- corrected
+log.info("a", v: prices.keys)
+--- lookalike
+log.info("Object.keys")
+
+=== name: Object.values
+--- wrong, in a function
+log.info("a", v: «Object.values»(prices))
+--- corrected
+log.info("a", v: prices.values)
+--- lookalike
+log.info("Object.values")
+
+=== name: Object.entries
+--- wrong, in a function
+log.info("a", v: «Object.entries»(prices))
+--- corrected
+log.info("a", v: prices.entries)
+--- lookalike
+log.info("Object.entries")
+
+=== name: Object.fromEntries
+--- wrong, in a function
+Map<string, number> m = «Object.fromEntries»(prices.entries)
+--- corrected
+Map<string, number> m = Map.from(prices.entries)
+--- lookalike
+log.info("Object.fromEntries")
+
+=== name: Object.assign
+--- wrong, in a function
+Todo t = «Object.assign»(todo, todo)
+--- corrected
+Todo t = todo.with(done: true)
+--- lookalike
+log.info("Object.assign")
+
+=== name: Object.freeze
+--- wrong, in a function
+Todo t = «Object.freeze»(todo)
+--- corrected
+Todo t = todo
+--- lookalike
+log.info("Object.freeze")
+
+=== name: Object.groupBy
+--- wrong
+record Todo { string title; boolean done }
+function void f(List<Todo> todos) {
+  log.info("a", v: «Object.groupBy»(todos, (Todo t) => t.done))
+}
+--- corrected
+record Todo { string title; boolean done }
+function void f(List<Todo> todos) {
+  log.info("a", v: todos.groupedBy((Todo t) => t.done))
+}
+--- lookalike, in a function
+log.info("Object.groupBy")
+
+=== name: Promise
+--- wrong, in a function
+«Promise».race([a, b])
+--- corrected
+log.info("a", v: [a, b])
+--- lookalike, lib/a.lr
+record Promise { number a }
+function Promise f(Promise b) { return b }
+
+=== name: Promise.all
+--- wrong
+function number price() { return 1 }
+function number tax() { return 2 }
+function void f() {
+  log.info("a", v: «Promise.all»([price(), tax()]))
+}
+--- corrected
+function number price() { return 1 }
+function number tax() { return 2 }
+function void f() {
+  log.info("a", v: Async.all(price(), tax()))
+}
+--- lookalike, in a function
+log.info("Promise.all")
+
+=== name: Promise.allSettled
+--- wrong
+function number price() { return 1 }
+function number tax() { return 2 }
+function void f() {
+  log.info("a", v: «Promise.allSettled»([price(), tax()]))
+}
+--- corrected, lib/a.server.lr
+function number price() { return 1 }
+function number tax() { return 2 }
+export function void f() {
+  log.info("a", v: Async.settled(price(), tax()))
+}
+--- lookalike, in a function
+log.info("Promise.allSettled")
+
+=== name: RegExp
+--- wrong, in a function
+log.info("a", v: «RegExp»("[0-9]+"))
+--- corrected
+log.info("a", v: regex("[0-9]+").test(text))
+--- lookalike, lib/a.lr
+record RegExp { number a }
+function RegExp f(RegExp b) { return b }
+
+=== name: TextDecoder
+--- wrong, in a function
+log.info("a", v: new «TextDecoder»().decode(text))
+--- corrected, lib/a.lr
+function string? f(Bytes bytes) {
+  return string.from(bytes)
+}
+--- lookalike, lib/a.lr
+record TextDecoder { number a }
+function TextDecoder f(TextDecoder b) { return b }
+
+=== name: TextEncoder
+--- wrong, in a function
+log.info("a", v: new «TextEncoder»().encode(text))
+--- corrected
+log.info("a", v: Bytes.from(text))
+--- lookalike, lib/a.lr
+record TextEncoder { number a }
+function TextEncoder f(TextEncoder b) { return b }
+
+=== name: URL
+--- wrong, in a function
+log.info("a", v: «URL».parse(text))
+--- corrected
+log.info("a", v: Url.parse(text))
+--- lookalike, lib/a.lr
+record URL { number a }
+function URL f(URL b) { return b }
+
+=== name: URLSearchParams
+--- wrong, in a function
+log.info("a", v: new «URLSearchParams»(text))
+--- corrected, lib/a.lr
+function void f(Url url) {
+  log.info("a", v: url.query)
+}
+--- lookalike, lib/a.lr
+record URLSearchParams { number a }
+function URLSearchParams f(URLSearchParams b) { return b }
+
+=== name: atob
+--- wrong, in a function
+log.info("a", v: «atob»(text))
+--- corrected
+log.info("a", v: Bytes.fromBase64(text))
+--- lookalike, lib/a.lr
+function number f(number atob) { return atob + 1 }
+
+=== name: btoa
+--- wrong, in a function
+log.info("a", v: «btoa»(text))
+--- corrected, lib/a.lr
+function string f(Bytes bytes) {
+  return bytes.toBase64()
+}
+--- lookalike, lib/a.lr
+function number f(number btoa) { return btoa + 1 }
+
+=== name: console
+--- wrong, in a function
+«console».table(names)
+--- corrected
+log.info("saved")
+--- lookalike, lib/a.lr
+function number f(number console) { return console + 1 }
+
+=== name: console.log
+--- wrong, in a function
+«console.log»("saved")
+--- after the quick fix
+log.info("saved")
+--- wrong
+«console.log»("saved", text)
+--- corrected
+log.info("saved", text: text)
+--- lookalike, lib/a.lr
+record Box { number log }
+function number f(Box console) { return console.log }
+
+=== name: console.info
+--- wrong, in a function
+«console.info»("saved")
+--- after the quick fix
+log.info("saved")
+--- wrong
+«console.info»("saved", text)
+--- corrected
+log.info("saved", text: text)
+--- lookalike, lib/a.lr
+record Box { number info }
+function number f(Box console) { return console.info }
+
+=== name: console.warn
+--- wrong, in a function
+«console.warn»("saved")
+--- after the quick fix
+log.warn("saved")
+--- wrong
+«console.warn»("saved", text)
+--- corrected
+log.warn("saved", text: text)
+--- lookalike, lib/a.lr
+record Box { number warn }
+function number f(Box console) { return console.warn }
+
+=== name: console.error
+--- wrong, in a function
+«console.error»("saved")
+--- after the quick fix
+log.error("saved")
+--- wrong
+«console.error»("saved", text)
+--- corrected
+log.error("saved", text: text)
+--- lookalike, lib/a.lr
+record Box { number error }
+function number f(Box console) { return console.error }
+
+=== name: encodeURIComponent
+--- wrong, in a function
+log.info("a", v: «encodeURIComponent»(text))
+--- corrected
+log.info("a", v: Url.encode(text))
+--- corrected
+log.info("a", v: Url("https://example.com/search?q=${text}"))
+--- lookalike, lib/a.lr
+function number f(number encodeURIComponent) { return encodeURIComponent + 1 }
+
+=== name: decodeURIComponent
+--- wrong, in a function
+log.info("a", v: «decodeURIComponent»(text))
+--- after the quick fix
+log.info("a", v: Url.decode(text))
+--- lookalike, lib/a.lr
+function number f(number decodeURIComponent) { return decodeURIComponent + 1 }
+
+=== name: structuredClone
+--- wrong, in a function
+Todo copy = «structuredClone»(todo)
+--- corrected
+Todo copy = todo
+--- lookalike, lib/a.lr
+function number f(number structuredClone) { return structuredClone + 1 }
+
+=== name: process.env
+--- wrong, in a function
+log.info("a", v: «process.env».API_KEY)
+--- corrected, lib/a.server.lr
+@public
+expose function void f() {
+  log.info("a", v: env.apiKey)
+}
+--- with app.config.lr
+config {
+  target: Node()
+  env {
+    string apiKey
+  }
+}
+--- lookalike, lib/a.lr
+record Box { number env }
+function number f(Box process) { return process.env }
+
+=== name: process.argv, process.cwd, process.exit, process.nextTick, process.on, process.stdout
+--- wrong, in a function
+log.info("a", v: «§»)
+--- lookalike
+log.info("§")
+
+=== name: module.exports
+--- wrong
+function number twice(number a) {
+  return a * 2
+}
+«module.exports» = { twice }
+--- corrected
+function number twice(number a) {
+  return a * 2
+}
+--- lookalike
+record Box { number exports }
+function number f(Box module) { return module.exports }
+
+=== name: exports
+--- wrong
+function number twice(number a) {
+  return a * 2
+}
+«exports».twice = twice
+--- corrected
+function number twice(number a) {
+  return a * 2
+}
+--- lookalike
+function number f(number exports) { return exports + 1 }

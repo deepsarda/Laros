@@ -1,0 +1,139 @@
+Rust.
+
+=== `fn add(a: i32) -> i32`
+From: Rust.
+One error for the line. That line 2 returns nothing waits for type checking.
+--- wrong
+fn area(width: i32, height: i32) -> i32 {
+!! declaration: fn
+    width + height
+}
+--- corrected
+function number area(number width, number height) {
+  return width + height
+}
+
+=== `let mut x = 0;`
+From: Rust.
+One error for the line, and none for the `;`.
+--- wrong
+function number sum(List<number> xs) {
+  let mut amount = 0;
+!! statement: let
+  for (number x of xs) {
+    amount += x
+  }
+  return amount
+}
+--- corrected
+function number sum(List<number> xs) {
+  mut number amount = 0
+  for (number x of xs) {
+    amount += x
+  }
+  return amount
+}
+
+=== `|v| v + 1`
+From: Rust.
+--- wrong
+function List<number> next(List<number> xs) {
+  return xs.map(|v| v + 1)
+!! before: |v|
+}
+--- corrected
+function List<number> next(List<number> xs) {
+  return xs.map((number v) => v + 1)
+}
+
+=== `for x in xs {`
+From: Rust, Python, Swift.
+--- wrong
+function void show(List<string> tags) {
+  for tag in tags {
+!! S195.in
+    log.info(tag)
+  }
+}
+--- corrected
+function void show(List<string> tags) {
+  for (string tag of tags) {
+    log.info(tag)
+  }
+}
+
+=== `if let`
+From: Rust.
+One error for the line, and none for `n` below.
+--- wrong
+function void show(string? title) {
+  if let Some(n) = title {
+!! S176.if-let
+    log.info(n)
+  }
+}
+--- corrected
+function void show(string? title) {
+  if (title != null) {
+    log.info(title)
+  }
+}
+
+=== `match p { … }`, with commas
+From: Rust.
+Once for the `match`.
+--- wrong
+union Size = Small | Large
+function string label(Size s) {
+  return match s {
+!! S194.parentheses-around-a-value
+    Small => "S",
+!! S071
+    Large => "L",
+  }
+}
+--- after the quick fix
+union Size = Small | Large
+function string label(Size s) {
+  return match (s) {
+    Small => "S"
+    Large => "L"
+  }
+}
+
+=== A list as a pattern
+From: Rust.
+--- wrong
+function string label(List<string> all) {
+  return match (all) {
+    [] => "nothing"
+!! S200.list-as-a-case
+    _ => "something"
+  }
+}
+--- corrected
+function string label(List<string> all) {
+  return if (all.isEmpty) "nothing" else "something"
+}
+
+=== `self` outside an `impl`
+From: Rust, Python.
+--- wrong
+record Point { number x }
+
+function number twice(Point point) {
+  return self.x * 2
+!! F039.outside
+}
+--- corrected
+record Point { number x }
+
+function number twice(Point point) {
+  return point.x * 2
+}
+--- corrected
+record Point { number x }
+
+impl Point {
+  function number twice() { return self.x * 2 }
+}

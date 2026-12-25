@@ -1,0 +1,1709 @@
+Conditions as other languages write them.
+
+=== A condition of `&&`, `||`, `!`, `and`, `or` and `not`, in each statement of another language that has one
+--- body
+1 | do { g() } until (§)\n
+1 | do { g() } while (§)\n
+1 | if (z) { f() } elif (§) { g() }\n
+1 | unless (§) { g() }\n
+1 | until (§) { g() }\n
+--- content
+1 | <p>@unless (§) { <b>x</b> }</p>\n
+--- for each §
+!!!c
+!!(a || n == 1)
+!!(b && c)
+!!(n == 1)
+!!b
+!!c && !!c
+!!c && !(a || n == 1)
+!!c && !(b && c)
+!!c && !(n == 1)
+!!c && !a && c
+!!c && !b
+!!c && (!(n == 1) || b)
+!!c && (b || n == 1)
+!!c && a && b
+!!c && a
+!!c && n == 1
+!!c || !!c
+!!c || !(a || n == 1)
+!!c || !(b && c)
+!!c || !(n == 1) || b
+!!c || !(n == 1)
+!!c || !a && c
+!!c || !b
+!!c || a && b
+!!c || a
+!!c || b || n == 1
+!!c || n == 1
+!!c
+!(!!c && !!c)
+!(!!c && !(a || n == 1))
+!(!!c && !(b && c))
+!(!!c && !(n == 1))
+!(!!c && !a && c)
+!(!!c && !b)
+!(!!c && (!(n == 1) || b))
+!(!!c && (b || n == 1))
+!(!!c && a && b)
+!(!!c && a)
+!(!!c && n == 1)
+!(!!c || !!c)
+!(!!c || !(a || n == 1))
+!(!!c || !(b && c))
+!(!!c || !(n == 1) || b)
+!(!!c || !(n == 1))
+!(!!c || !a && c)
+!(!!c || !b)
+!(!!c || a && b)
+!(!!c || a)
+!(!!c || b || n == 1)
+!(!!c || n == 1)
+!(!(a || n == 1) && !!c)
+!(!(a || n == 1) && !(a || n == 1))
+!(!(a || n == 1) && !(b && c))
+!(!(a || n == 1) && !(n == 1))
+!(!(a || n == 1) && !a && c)
+!(!(a || n == 1) && !b)
+!(!(a || n == 1) && (!(n == 1) || b))
+!(!(a || n == 1) && (b || n == 1))
+!(!(a || n == 1) && a && b)
+!(!(a || n == 1) && a)
+!(!(a || n == 1) && n == 1)
+!(!(a || n == 1) || !!c)
+!(!(a || n == 1) || !(a || n == 1))
+!(!(a || n == 1) || !(b && c))
+!(!(a || n == 1) || !(n == 1) || b)
+!(!(a || n == 1) || !(n == 1))
+!(!(a || n == 1) || !a && c)
+!(!(a || n == 1) || !b)
+!(!(a || n == 1) || a && b)
+!(!(a || n == 1) || a)
+!(!(a || n == 1) || b || n == 1)
+!(!(a || n == 1) || n == 1)
+!(!(b && c) && !!c)
+!(!(b && c) && !(a || n == 1))
+!(!(b && c) && !(b && c))
+!(!(b && c) && !(n == 1))
+!(!(b && c) && !a && c)
+!(!(b && c) && !b)
+!(!(b && c) && (!(n == 1) || b))
+!(!(b && c) && (b || n == 1))
+!(!(b && c) && a && b)
+!(!(b && c) && a)
+!(!(b && c) && n == 1)
+!(!(b && c) || !!c)
+!(!(b && c) || !(a || n == 1))
+!(!(b && c) || !(b && c))
+!(!(b && c) || !(n == 1) || b)
+!(!(b && c) || !(n == 1))
+!(!(b && c) || !a && c)
+!(!(b && c) || !b)
+!(!(b && c) || a && b)
+!(!(b && c) || a)
+!(!(b && c) || b || n == 1)
+!(!(b && c) || n == 1)
+!(!(n == 1) && !!c)
+!(!(n == 1) && !(a || n == 1))
+!(!(n == 1) && !(b && c))
+!(!(n == 1) && !(n == 1))
+!(!(n == 1) && !a && c)
+!(!(n == 1) && !b)
+!(!(n == 1) && (!(n == 1) || b))
+!(!(n == 1) && (b || n == 1))
+!(!(n == 1) && a && b)
+!(!(n == 1) && a)
+!(!(n == 1) && n == 1)
+!(!(n == 1) || !!c)
+!(!(n == 1) || !(a || n == 1))
+!(!(n == 1) || !(b && c))
+!(!(n == 1) || !(n == 1) || b)
+!(!(n == 1) || !(n == 1))
+!(!(n == 1) || !a && c)
+!(!(n == 1) || !b)
+!(!(n == 1) || a && b)
+!(!(n == 1) || a)
+!(!(n == 1) || b || !!c)
+!(!(n == 1) || b || !(a || n == 1))
+!(!(n == 1) || b || !(b && c))
+!(!(n == 1) || b || !(n == 1) || b)
+!(!(n == 1) || b || !(n == 1))
+!(!(n == 1) || b || !a && c)
+!(!(n == 1) || b || !b)
+!(!(n == 1) || b || a && b)
+!(!(n == 1) || b || a)
+!(!(n == 1) || b || b || n == 1)
+!(!(n == 1) || b || n == 1)
+!(!(n == 1) || b)
+!(!(n == 1) || n == 1)
+!(!a && c && !!c)
+!(!a && c && !(a || n == 1))
+!(!a && c && !(b && c))
+!(!a && c && !(n == 1))
+!(!a && c && !a && c)
+!(!a && c && !b)
+!(!a && c && (!(n == 1) || b))
+!(!a && c && (b || n == 1))
+!(!a && c && a && b)
+!(!a && c && a)
+!(!a && c && n == 1)
+!(!a && c || !!c)
+!(!a && c || !(a || n == 1))
+!(!a && c || !(b && c))
+!(!a && c || !(n == 1) || b)
+!(!a && c || !(n == 1))
+!(!a && c || !a && c)
+!(!a && c || !b)
+!(!a && c || a && b)
+!(!a && c || a)
+!(!a && c || b || n == 1)
+!(!a && c || n == 1)
+!(!a && c)
+!(!b && !!c)
+!(!b && !(a || n == 1))
+!(!b && !(b && c))
+!(!b && !(n == 1))
+!(!b && !a && c)
+!(!b && !b)
+!(!b && (!(n == 1) || b))
+!(!b && (b || n == 1))
+!(!b && a && b)
+!(!b && a)
+!(!b && n == 1)
+!(!b || !!c)
+!(!b || !(a || n == 1))
+!(!b || !(b && c))
+!(!b || !(n == 1) || b)
+!(!b || !(n == 1))
+!(!b || !a && c)
+!(!b || !b)
+!(!b || a && b)
+!(!b || a)
+!(!b || b || n == 1)
+!(!b || n == 1)
+!((!(n == 1) || b) && !!c)
+!((!(n == 1) || b) && !(a || n == 1))
+!((!(n == 1) || b) && !(b && c))
+!((!(n == 1) || b) && !(n == 1))
+!((!(n == 1) || b) && !a && c)
+!((!(n == 1) || b) && !b)
+!((!(n == 1) || b) && (!(n == 1) || b))
+!((!(n == 1) || b) && (b || n == 1))
+!((!(n == 1) || b) && a && b)
+!((!(n == 1) || b) && a)
+!((!(n == 1) || b) && n == 1)
+!((b || n == 1) && !!c)
+!((b || n == 1) && !(a || n == 1))
+!((b || n == 1) && !(b && c))
+!((b || n == 1) && !(n == 1))
+!((b || n == 1) && !a && c)
+!((b || n == 1) && !b)
+!((b || n == 1) && (!(n == 1) || b))
+!((b || n == 1) && (b || n == 1))
+!((b || n == 1) && a && b)
+!((b || n == 1) && a)
+!((b || n == 1) && n == 1)
+!(a && !!c)
+!(a && !(a || n == 1))
+!(a && !(b && c))
+!(a && !(n == 1))
+!(a && !a && c)
+!(a && !b)
+!(a && (!(n == 1) || b))
+!(a && (b || n == 1))
+!(a && a && b)
+!(a && a)
+!(a && b && !!c)
+!(a && b && !(a || n == 1))
+!(a && b && !(b && c))
+!(a && b && !(n == 1))
+!(a && b && !a && c)
+!(a && b && !b)
+!(a && b && (!(n == 1) || b))
+!(a && b && (b || n == 1))
+!(a && b && a && b)
+!(a && b && a)
+!(a && b && n == 1)
+!(a && b || !!c)
+!(a && b || !(a || n == 1))
+!(a && b || !(b && c))
+!(a && b || !(n == 1) || b)
+!(a && b || !(n == 1))
+!(a && b || !a && c)
+!(a && b || !b)
+!(a && b || a && b)
+!(a && b || a)
+!(a && b || b || n == 1)
+!(a && b || n == 1)
+!(a && b)
+!(a && n == 1)
+!(a || !!c)
+!(a || !(a || n == 1))
+!(a || !(b && c))
+!(a || !(n == 1) || b)
+!(a || !(n == 1))
+!(a || !a && c)
+!(a || !b)
+!(a || a && b)
+!(a || a)
+!(a || b || n == 1)
+!(a || n == 1) && !!c
+!(a || n == 1) && !(a || n == 1)
+!(a || n == 1) && !(b && c)
+!(a || n == 1) && !(n == 1)
+!(a || n == 1) && !a && c
+!(a || n == 1) && !b
+!(a || n == 1) && (!(n == 1) || b)
+!(a || n == 1) && (b || n == 1)
+!(a || n == 1) && a && b
+!(a || n == 1) && a
+!(a || n == 1) && n == 1
+!(a || n == 1) || !!c
+!(a || n == 1) || !(a || n == 1)
+!(a || n == 1) || !(b && c)
+!(a || n == 1) || !(n == 1) || b
+!(a || n == 1) || !(n == 1)
+!(a || n == 1) || !a && c
+!(a || n == 1) || !b
+!(a || n == 1) || a && b
+!(a || n == 1) || a
+!(a || n == 1) || b || n == 1
+!(a || n == 1) || n == 1
+!(a || n == 1)
+!(b && c) && !!c
+!(b && c) && !(a || n == 1)
+!(b && c) && !(b && c)
+!(b && c) && !(n == 1)
+!(b && c) && !a && c
+!(b && c) && !b
+!(b && c) && (!(n == 1) || b)
+!(b && c) && (b || n == 1)
+!(b && c) && a && b
+!(b && c) && a
+!(b && c) && n == 1
+!(b && c) || !!c
+!(b && c) || !(a || n == 1)
+!(b && c) || !(b && c)
+!(b && c) || !(n == 1) || b
+!(b && c) || !(n == 1)
+!(b && c) || !a && c
+!(b && c) || !b
+!(b && c) || a && b
+!(b && c) || a
+!(b && c) || b || n == 1
+!(b && c) || n == 1
+!(b && c)
+!(b || n == 1 || !!c)
+!(b || n == 1 || !(a || n == 1))
+!(b || n == 1 || !(b && c))
+!(b || n == 1 || !(n == 1) || b)
+!(b || n == 1 || !(n == 1))
+!(b || n == 1 || !a && c)
+!(b || n == 1 || !b)
+!(b || n == 1 || a && b)
+!(b || n == 1 || a)
+!(b || n == 1 || b || n == 1)
+!(b || n == 1 || n == 1)
+!(b || n == 1)
+!(n == 1 && !!c)
+!(n == 1 && !(a || n == 1))
+!(n == 1 && !(b && c))
+!(n == 1 && !(n == 1))
+!(n == 1 && !a && c)
+!(n == 1 && !b)
+!(n == 1 && (!(n == 1) || b))
+!(n == 1 && (b || n == 1))
+!(n == 1 && a && b)
+!(n == 1 && a)
+!(n == 1 && n == 1)
+!(n == 1 || !!c)
+!(n == 1 || !(a || n == 1))
+!(n == 1 || !(b && c))
+!(n == 1 || !(n == 1) || b)
+!(n == 1 || !(n == 1))
+!(n == 1 || !a && c)
+!(n == 1 || !b)
+!(n == 1 || a && b)
+!(n == 1 || a)
+!(n == 1 || b || n == 1)
+!(n == 1 || n == 1)
+!(n == 1) && !!c
+!(n == 1) && !(a || n == 1)
+!(n == 1) && !(b && c)
+!(n == 1) && !(n == 1)
+!(n == 1) && !a && c
+!(n == 1) && !b
+!(n == 1) && (!(n == 1) || b)
+!(n == 1) && (b || n == 1)
+!(n == 1) && a && b
+!(n == 1) && a
+!(n == 1) && n == 1
+!(n == 1) || !!c
+!(n == 1) || !(a || n == 1)
+!(n == 1) || !(b && c)
+!(n == 1) || !(n == 1) || b
+!(n == 1) || !(n == 1)
+!(n == 1) || !a && c
+!(n == 1) || !b
+!(n == 1) || a && b
+!(n == 1) || a
+!(n == 1) || b || !!c
+!(n == 1) || b || !(a || n == 1)
+!(n == 1) || b || !(b && c)
+!(n == 1) || b || !(n == 1) || b
+!(n == 1) || b || !(n == 1)
+!(n == 1) || b || !a && c
+!(n == 1) || b || !b
+!(n == 1) || b || a && b
+!(n == 1) || b || a
+!(n == 1) || b || b || n == 1
+!(n == 1) || b || n == 1
+!(n == 1) || b
+!(n == 1) || n == 1
+!(n == 1)
+!a && c && !!c
+!a && c && !(a || n == 1)
+!a && c && !(b && c)
+!a && c && !(n == 1)
+!a && c && !a && c
+!a && c && !b
+!a && c && (!(n == 1) || b)
+!a && c && (b || n == 1)
+!a && c && a && b
+!a && c && a
+!a && c && n == 1
+!a && c || !!c
+!a && c || !(a || n == 1)
+!a && c || !(b && c)
+!a && c || !(n == 1) || b
+!a && c || !(n == 1)
+!a && c || !a && c
+!a && c || !b
+!a && c || a && b
+!a && c || a
+!a && c || b || n == 1
+!a && c || n == 1
+!a && c
+!a
+!b && !!c
+!b && !(a || n == 1)
+!b && !(b && c)
+!b && !(n == 1)
+!b && !a && c
+!b && !b
+!b && (!(n == 1) || b)
+!b && (b || n == 1)
+!b && a && b
+!b && a
+!b && n == 1
+!b || !!c
+!b || !(a || n == 1)
+!b || !(b && c)
+!b || !(n == 1) || b
+!b || !(n == 1)
+!b || !a && c
+!b || !b
+!b || a && b
+!b || a
+!b || b || n == 1
+!b || n == 1
+!b
+(!(n == 1) || b) && !!c
+(!(n == 1) || b) && !(a || n == 1)
+(!(n == 1) || b) && !(b && c)
+(!(n == 1) || b) && !(n == 1)
+(!(n == 1) || b) && !a && c
+(!(n == 1) || b) && !b
+(!(n == 1) || b) && (!(n == 1) || b)
+(!(n == 1) || b) && (b || n == 1)
+(!(n == 1) || b) && a && b
+(!(n == 1) || b) && a
+(!(n == 1) || b) && n == 1
+(b or n == 1) and (b or n == 1)
+(b or n == 1) and (not n == 1 or b)
+(b or n == 1) and a and b
+(b or n == 1) and a
+(b or n == 1) and n == 1
+(b or n == 1) and not (a or n == 1)
+(b or n == 1) and not (b and c)
+(b or n == 1) and not a and c
+(b or n == 1) and not b
+(b or n == 1) and not n == 1
+(b or n == 1) and not not c
+(b || n == 1) && !!c
+(b || n == 1) && !(a || n == 1)
+(b || n == 1) && !(b && c)
+(b || n == 1) && !(n == 1)
+(b || n == 1) && !a && c
+(b || n == 1) && !b
+(b || n == 1) && (!(n == 1) || b)
+(b || n == 1) && (b || n == 1)
+(b || n == 1) && a && b
+(b || n == 1) && a
+(b || n == 1) && n == 1
+(not n == 1 or b) and (b or n == 1)
+(not n == 1 or b) and (not n == 1 or b)
+(not n == 1 or b) and a and b
+(not n == 1 or b) and a
+(not n == 1 or b) and n == 1
+(not n == 1 or b) and not (a or n == 1)
+(not n == 1 or b) and not (b and c)
+(not n == 1 or b) and not a and c
+(not n == 1 or b) and not b
+(not n == 1 or b) and not n == 1
+(not n == 1 or b) and not not c
+a && !!c
+a && !(a || n == 1)
+a && !(b && c)
+a && !(n == 1)
+a && !a && c
+a && !b
+a && (!(n == 1) || b)
+a && (b || n == 1)
+a && a && b
+a && a
+a && b && !!c
+a && b && !(a || n == 1)
+a && b && !(b && c)
+a && b && !(n == 1)
+a && b && !a && c
+a && b && !b
+a && b && (!(n == 1) || b)
+a && b && (b || n == 1)
+a && b && a && b
+a && b && a
+a && b && n == 1
+a && b || !!c
+a && b || !(a || n == 1)
+a && b || !(b && c)
+a && b || !(n == 1) || b
+a && b || !(n == 1)
+a && b || !a && c
+a && b || !b
+a && b || a && b
+a && b || a
+a && b || b || n == 1
+a && b || n == 1
+a && b
+a && n == 1
+a and (b or n == 1)
+a and (not n == 1 or b)
+a and a and b
+a and a
+a and b and (b or n == 1)
+a and b and (not n == 1 or b)
+a and b and a and b
+a and b and a
+a and b and n == 1
+a and b and not (a or n == 1)
+a and b and not (b and c)
+a and b and not a and c
+a and b and not b
+a and b and not n == 1
+a and b and not not c
+a and b or a and b
+a and b or a
+a and b or b or n == 1
+a and b or n == 1
+a and b or not (a or n == 1)
+a and b or not (b and c)
+a and b or not a and c
+a and b or not b
+a and b or not n == 1 or b
+a and b or not n == 1
+a and b or not not c
+a and b
+a and n == 1
+a and not (a or n == 1)
+a and not (b and c)
+a and not a and c
+a and not b
+a and not n == 1
+a and not not c
+a or a and b
+a or a
+a or b or n == 1
+a or n == 1
+a or not (a or n == 1)
+a or not (b and c)
+a or not a and c
+a or not b
+a or not n == 1 or b
+a or not n == 1
+a or not not c
+a || !!c
+a || !(a || n == 1)
+a || !(b && c)
+a || !(n == 1) || b
+a || !(n == 1)
+a || !a && c
+a || !b
+a || a && b
+a || a
+a || b || n == 1
+a || n == 1
+a
+b or n == 1 or a and b
+b or n == 1 or a
+b or n == 1 or b or n == 1
+b or n == 1 or n == 1
+b or n == 1 or not (a or n == 1)
+b or n == 1 or not (b and c)
+b or n == 1 or not a and c
+b or n == 1 or not b
+b or n == 1 or not n == 1 or b
+b or n == 1 or not n == 1
+b or n == 1 or not not c
+b or n == 1
+b || n == 1 || !!c
+b || n == 1 || !(a || n == 1)
+b || n == 1 || !(b && c)
+b || n == 1 || !(n == 1) || b
+b || n == 1 || !(n == 1)
+b || n == 1 || !a && c
+b || n == 1 || !b
+b || n == 1 || a && b
+b || n == 1 || a
+b || n == 1 || b || n == 1
+b || n == 1 || n == 1
+b || n == 1
+n == 1 && !!c
+n == 1 && !(a || n == 1)
+n == 1 && !(b && c)
+n == 1 && !(n == 1)
+n == 1 && !a && c
+n == 1 && !b
+n == 1 && (!(n == 1) || b)
+n == 1 && (b || n == 1)
+n == 1 && a && b
+n == 1 && a
+n == 1 && n == 1
+n == 1 and (b or n == 1)
+n == 1 and (not n == 1 or b)
+n == 1 and a and b
+n == 1 and a
+n == 1 and n == 1
+n == 1 and not (a or n == 1)
+n == 1 and not (b and c)
+n == 1 and not a and c
+n == 1 and not b
+n == 1 and not n == 1
+n == 1 and not not c
+n == 1 or a and b
+n == 1 or a
+n == 1 or b or n == 1
+n == 1 or n == 1
+n == 1 or not (a or n == 1)
+n == 1 or not (b and c)
+n == 1 or not a and c
+n == 1 or not b
+n == 1 or not n == 1 or b
+n == 1 or not n == 1
+n == 1 or not not c
+n == 1 || !!c
+n == 1 || !(a || n == 1)
+n == 1 || !(b && c)
+n == 1 || !(n == 1) || b
+n == 1 || !(n == 1)
+n == 1 || !a && c
+n == 1 || !b
+n == 1 || a && b
+n == 1 || a
+n == 1 || b || n == 1
+n == 1 || n == 1
+n == 1
+not ((b or n == 1) and (b or n == 1))
+not ((b or n == 1) and (not n == 1 or b))
+not ((b or n == 1) and a and b)
+not ((b or n == 1) and a)
+not ((b or n == 1) and n == 1)
+not ((b or n == 1) and not (a or n == 1))
+not ((b or n == 1) and not (b and c))
+not ((b or n == 1) and not a and c)
+not ((b or n == 1) and not b)
+not ((b or n == 1) and not n == 1)
+not ((b or n == 1) and not not c)
+not ((not n == 1 or b) and (b or n == 1))
+not ((not n == 1 or b) and (not n == 1 or b))
+not ((not n == 1 or b) and a and b)
+not ((not n == 1 or b) and a)
+not ((not n == 1 or b) and n == 1)
+not ((not n == 1 or b) and not (a or n == 1))
+not ((not n == 1 or b) and not (b and c))
+not ((not n == 1 or b) and not a and c)
+not ((not n == 1 or b) and not b)
+not ((not n == 1 or b) and not n == 1)
+not ((not n == 1 or b) and not not c)
+not (a and (b or n == 1))
+not (a and (not n == 1 or b))
+not (a and a and b)
+not (a and a)
+not (a and b and (b or n == 1))
+not (a and b and (not n == 1 or b))
+not (a and b and a and b)
+not (a and b and a)
+not (a and b and n == 1)
+not (a and b and not (a or n == 1))
+not (a and b and not (b and c))
+not (a and b and not a and c)
+not (a and b and not b)
+not (a and b and not n == 1)
+not (a and b and not not c)
+not (a and b or a and b)
+not (a and b or a)
+not (a and b or b or n == 1)
+not (a and b or n == 1)
+not (a and b or not (a or n == 1))
+not (a and b or not (b and c))
+not (a and b or not a and c)
+not (a and b or not b)
+not (a and b or not n == 1 or b)
+not (a and b or not n == 1)
+not (a and b or not not c)
+not (a and b)
+not (a and n == 1)
+not (a and not (a or n == 1))
+not (a and not (b and c))
+not (a and not a and c)
+not (a and not b)
+not (a and not n == 1)
+not (a and not not c)
+not (a or a and b)
+not (a or a)
+not (a or b or n == 1)
+not (a or n == 1) and (b or n == 1)
+not (a or n == 1) and (not n == 1 or b)
+not (a or n == 1) and a and b
+not (a or n == 1) and a
+not (a or n == 1) and n == 1
+not (a or n == 1) and not (a or n == 1)
+not (a or n == 1) and not (b and c)
+not (a or n == 1) and not a and c
+not (a or n == 1) and not b
+not (a or n == 1) and not n == 1
+not (a or n == 1) and not not c
+not (a or n == 1) or a and b
+not (a or n == 1) or a
+not (a or n == 1) or b or n == 1
+not (a or n == 1) or n == 1
+not (a or n == 1) or not (a or n == 1)
+not (a or n == 1) or not (b and c)
+not (a or n == 1) or not a and c
+not (a or n == 1) or not b
+not (a or n == 1) or not n == 1 or b
+not (a or n == 1) or not n == 1
+not (a or n == 1) or not not c
+not (a or n == 1)
+not (a or not (a or n == 1))
+not (a or not (b and c))
+not (a or not a and c)
+not (a or not b)
+not (a or not n == 1 or b)
+not (a or not n == 1)
+not (a or not not c)
+not (b and c) and (b or n == 1)
+not (b and c) and (not n == 1 or b)
+not (b and c) and a and b
+not (b and c) and a
+not (b and c) and n == 1
+not (b and c) and not (a or n == 1)
+not (b and c) and not (b and c)
+not (b and c) and not a and c
+not (b and c) and not b
+not (b and c) and not n == 1
+not (b and c) and not not c
+not (b and c) or a and b
+not (b and c) or a
+not (b and c) or b or n == 1
+not (b and c) or n == 1
+not (b and c) or not (a or n == 1)
+not (b and c) or not (b and c)
+not (b and c) or not a and c
+not (b and c) or not b
+not (b and c) or not n == 1 or b
+not (b and c) or not n == 1
+not (b and c) or not not c
+not (b and c)
+not (b or n == 1 or a and b)
+not (b or n == 1 or a)
+not (b or n == 1 or b or n == 1)
+not (b or n == 1 or n == 1)
+not (b or n == 1 or not (a or n == 1))
+not (b or n == 1 or not (b and c))
+not (b or n == 1 or not a and c)
+not (b or n == 1 or not b)
+not (b or n == 1 or not n == 1 or b)
+not (b or n == 1 or not n == 1)
+not (b or n == 1 or not not c)
+not (b or n == 1)
+not (n == 1 and (b or n == 1))
+not (n == 1 and (not n == 1 or b))
+not (n == 1 and a and b)
+not (n == 1 and a)
+not (n == 1 and n == 1)
+not (n == 1 and not (a or n == 1))
+not (n == 1 and not (b and c))
+not (n == 1 and not a and c)
+not (n == 1 and not b)
+not (n == 1 and not n == 1)
+not (n == 1 and not not c)
+not (n == 1 or a and b)
+not (n == 1 or a)
+not (n == 1 or b or n == 1)
+not (n == 1 or n == 1)
+not (n == 1 or not (a or n == 1))
+not (n == 1 or not (b and c))
+not (n == 1 or not a and c)
+not (n == 1 or not b)
+not (n == 1 or not n == 1 or b)
+not (n == 1 or not n == 1)
+not (n == 1 or not not c)
+not (not (a or n == 1) and (b or n == 1))
+not (not (a or n == 1) and (not n == 1 or b))
+not (not (a or n == 1) and a and b)
+not (not (a or n == 1) and a)
+not (not (a or n == 1) and n == 1)
+not (not (a or n == 1) and not (a or n == 1))
+not (not (a or n == 1) and not (b and c))
+not (not (a or n == 1) and not a and c)
+not (not (a or n == 1) and not b)
+not (not (a or n == 1) and not n == 1)
+not (not (a or n == 1) and not not c)
+not (not (a or n == 1) or a and b)
+not (not (a or n == 1) or a)
+not (not (a or n == 1) or b or n == 1)
+not (not (a or n == 1) or n == 1)
+not (not (a or n == 1) or not (a or n == 1))
+not (not (a or n == 1) or not (b and c))
+not (not (a or n == 1) or not a and c)
+not (not (a or n == 1) or not b)
+not (not (a or n == 1) or not n == 1 or b)
+not (not (a or n == 1) or not n == 1)
+not (not (a or n == 1) or not not c)
+not (not (b and c) and (b or n == 1))
+not (not (b and c) and (not n == 1 or b))
+not (not (b and c) and a and b)
+not (not (b and c) and a)
+not (not (b and c) and n == 1)
+not (not (b and c) and not (a or n == 1))
+not (not (b and c) and not (b and c))
+not (not (b and c) and not a and c)
+not (not (b and c) and not b)
+not (not (b and c) and not n == 1)
+not (not (b and c) and not not c)
+not (not (b and c) or a and b)
+not (not (b and c) or a)
+not (not (b and c) or b or n == 1)
+not (not (b and c) or n == 1)
+not (not (b and c) or not (a or n == 1))
+not (not (b and c) or not (b and c))
+not (not (b and c) or not a and c)
+not (not (b and c) or not b)
+not (not (b and c) or not n == 1 or b)
+not (not (b and c) or not n == 1)
+not (not (b and c) or not not c)
+not (not a and c and (b or n == 1))
+not (not a and c and (not n == 1 or b))
+not (not a and c and a and b)
+not (not a and c and a)
+not (not a and c and n == 1)
+not (not a and c and not (a or n == 1))
+not (not a and c and not (b and c))
+not (not a and c and not a and c)
+not (not a and c and not b)
+not (not a and c and not n == 1)
+not (not a and c and not not c)
+not (not a and c or a and b)
+not (not a and c or a)
+not (not a and c or b or n == 1)
+not (not a and c or n == 1)
+not (not a and c or not (a or n == 1))
+not (not a and c or not (b and c))
+not (not a and c or not a and c)
+not (not a and c or not b)
+not (not a and c or not n == 1 or b)
+not (not a and c or not n == 1)
+not (not a and c or not not c)
+not (not a and c)
+not (not b and (b or n == 1))
+not (not b and (not n == 1 or b))
+not (not b and a and b)
+not (not b and a)
+not (not b and n == 1)
+not (not b and not (a or n == 1))
+not (not b and not (b and c))
+not (not b and not a and c)
+not (not b and not b)
+not (not b and not n == 1)
+not (not b and not not c)
+not (not b or a and b)
+not (not b or a)
+not (not b or b or n == 1)
+not (not b or n == 1)
+not (not b or not (a or n == 1))
+not (not b or not (b and c))
+not (not b or not a and c)
+not (not b or not b)
+not (not b or not n == 1 or b)
+not (not b or not n == 1)
+not (not b or not not c)
+not (not n == 1 and (b or n == 1))
+not (not n == 1 and (not n == 1 or b))
+not (not n == 1 and a and b)
+not (not n == 1 and a)
+not (not n == 1 and n == 1)
+not (not n == 1 and not (a or n == 1))
+not (not n == 1 and not (b and c))
+not (not n == 1 and not a and c)
+not (not n == 1 and not b)
+not (not n == 1 and not n == 1)
+not (not n == 1 and not not c)
+not (not n == 1 or a and b)
+not (not n == 1 or a)
+not (not n == 1 or b or a and b)
+not (not n == 1 or b or a)
+not (not n == 1 or b or b or n == 1)
+not (not n == 1 or b or n == 1)
+not (not n == 1 or b or not (a or n == 1))
+not (not n == 1 or b or not (b and c))
+not (not n == 1 or b or not a and c)
+not (not n == 1 or b or not b)
+not (not n == 1 or b or not n == 1 or b)
+not (not n == 1 or b or not n == 1)
+not (not n == 1 or b or not not c)
+not (not n == 1 or b)
+not (not n == 1 or n == 1)
+not (not n == 1 or not (a or n == 1))
+not (not n == 1 or not (b and c))
+not (not n == 1 or not a and c)
+not (not n == 1 or not b)
+not (not n == 1 or not n == 1 or b)
+not (not n == 1 or not n == 1)
+not (not n == 1 or not not c)
+not (not not c and (b or n == 1))
+not (not not c and (not n == 1 or b))
+not (not not c and a and b)
+not (not not c and a)
+not (not not c and n == 1)
+not (not not c and not (a or n == 1))
+not (not not c and not (b and c))
+not (not not c and not a and c)
+not (not not c and not b)
+not (not not c and not n == 1)
+not (not not c and not not c)
+not (not not c or a and b)
+not (not not c or a)
+not (not not c or b or n == 1)
+not (not not c or n == 1)
+not (not not c or not (a or n == 1))
+not (not not c or not (b and c))
+not (not not c or not a and c)
+not (not not c or not b)
+not (not not c or not n == 1 or b)
+not (not not c or not n == 1)
+not (not not c or not not c)
+not a and c and (b or n == 1)
+not a and c and (not n == 1 or b)
+not a and c and a and b
+not a and c and a
+not a and c and n == 1
+not a and c and not (a or n == 1)
+not a and c and not (b and c)
+not a and c and not a and c
+not a and c and not b
+not a and c and not n == 1
+not a and c and not not c
+not a and c or a and b
+not a and c or a
+not a and c or b or n == 1
+not a and c or n == 1
+not a and c or not (a or n == 1)
+not a and c or not (b and c)
+not a and c or not a and c
+not a and c or not b
+not a and c or not n == 1 or b
+not a and c or not n == 1
+not a and c or not not c
+not a and c
+not a
+not b and (b or n == 1)
+not b and (not n == 1 or b)
+not b and a and b
+not b and a
+not b and n == 1
+not b and not (a or n == 1)
+not b and not (b and c)
+not b and not a and c
+not b and not b
+not b and not n == 1
+not b and not not c
+not b or a and b
+not b or a
+not b or b or n == 1
+not b or n == 1
+not b or not (a or n == 1)
+not b or not (b and c)
+not b or not a and c
+not b or not b
+not b or not n == 1 or b
+not b or not n == 1
+not b or not not c
+not b
+not n == 1 and (b or n == 1)
+not n == 1 and (not n == 1 or b)
+not n == 1 and a and b
+not n == 1 and a
+not n == 1 and n == 1
+not n == 1 and not (a or n == 1)
+not n == 1 and not (b and c)
+not n == 1 and not a and c
+not n == 1 and not b
+not n == 1 and not n == 1
+not n == 1 and not not c
+not n == 1 or a and b
+not n == 1 or a
+not n == 1 or b or a and b
+not n == 1 or b or a
+not n == 1 or b or b or n == 1
+not n == 1 or b or n == 1
+not n == 1 or b or not (a or n == 1)
+not n == 1 or b or not (b and c)
+not n == 1 or b or not a and c
+not n == 1 or b or not b
+not n == 1 or b or not n == 1 or b
+not n == 1 or b or not n == 1
+not n == 1 or b or not not c
+not n == 1 or b
+not n == 1 or n == 1
+not n == 1 or not (a or n == 1)
+not n == 1 or not (b and c)
+not n == 1 or not a and c
+not n == 1 or not b
+not n == 1 or not n == 1 or b
+not n == 1 or not n == 1
+not n == 1 or not not c
+not n == 1
+not not (a or n == 1)
+not not (b and c)
+not not b
+not not c and (b or n == 1)
+not not c and (not n == 1 or b)
+not not c and a and b
+not not c and a
+not not c and n == 1
+not not c and not (a or n == 1)
+not not c and not (b and c)
+not not c and not a and c
+not not c and not b
+not not c and not n == 1
+not not c and not not c
+not not c or a and b
+not not c or a
+not not c or b or n == 1
+not not c or n == 1
+not not c or not (a or n == 1)
+not not c or not (b and c)
+not not c or not a and c
+not not c or not b
+not not c or not n == 1 or b
+not not c or not n == 1
+not not c or not not c
+not not c
+not not n == 1
+not not not c
+
+=== The same conditions as Laros writes them
+--- body
+- | x = §\n
+--- for each §
+!!!c
+!!(a || n == 1)
+!!(b && c)
+!!(n == 1)
+!!b
+!!c && !!c
+!!c && !(a || n == 1)
+!!c && !(b && c)
+!!c && !(n == 1)
+!!c && !a && c
+!!c && !b
+!!c && (!(n == 1) || b)
+!!c && (b || n == 1)
+!!c && a && b
+!!c && a
+!!c && n == 1
+!!c || !!c
+!!c || !(a || n == 1)
+!!c || !(b && c)
+!!c || !(n == 1) || b
+!!c || !(n == 1)
+!!c || !a && c
+!!c || !b
+!!c || a && b
+!!c || a
+!!c || b || n == 1
+!!c || n == 1
+!!c
+!(!!c && !!c)
+!(!!c && !(a || n == 1))
+!(!!c && !(b && c))
+!(!!c && !(n == 1))
+!(!!c && !a && c)
+!(!!c && !b)
+!(!!c && (!(n == 1) || b))
+!(!!c && (b || n == 1))
+!(!!c && a && b)
+!(!!c && a)
+!(!!c && n == 1)
+!(!!c || !!c)
+!(!!c || !(a || n == 1))
+!(!!c || !(b && c))
+!(!!c || !(n == 1) || b)
+!(!!c || !(n == 1))
+!(!!c || !a && c)
+!(!!c || !b)
+!(!!c || a && b)
+!(!!c || a)
+!(!!c || b || n == 1)
+!(!!c || n == 1)
+!(!(a || n == 1) && !!c)
+!(!(a || n == 1) && !(a || n == 1))
+!(!(a || n == 1) && !(b && c))
+!(!(a || n == 1) && !(n == 1))
+!(!(a || n == 1) && !a && c)
+!(!(a || n == 1) && !b)
+!(!(a || n == 1) && (!(n == 1) || b))
+!(!(a || n == 1) && (b || n == 1))
+!(!(a || n == 1) && a && b)
+!(!(a || n == 1) && a)
+!(!(a || n == 1) && n == 1)
+!(!(a || n == 1) || !!c)
+!(!(a || n == 1) || !(a || n == 1))
+!(!(a || n == 1) || !(b && c))
+!(!(a || n == 1) || !(n == 1) || b)
+!(!(a || n == 1) || !(n == 1))
+!(!(a || n == 1) || !a && c)
+!(!(a || n == 1) || !b)
+!(!(a || n == 1) || a && b)
+!(!(a || n == 1) || a)
+!(!(a || n == 1) || b || n == 1)
+!(!(a || n == 1) || n == 1)
+!(!(b && c) && !!c)
+!(!(b && c) && !(a || n == 1))
+!(!(b && c) && !(b && c))
+!(!(b && c) && !(n == 1))
+!(!(b && c) && !a && c)
+!(!(b && c) && !b)
+!(!(b && c) && (!(n == 1) || b))
+!(!(b && c) && (b || n == 1))
+!(!(b && c) && a && b)
+!(!(b && c) && a)
+!(!(b && c) && n == 1)
+!(!(b && c) || !!c)
+!(!(b && c) || !(a || n == 1))
+!(!(b && c) || !(b && c))
+!(!(b && c) || !(n == 1) || b)
+!(!(b && c) || !(n == 1))
+!(!(b && c) || !a && c)
+!(!(b && c) || !b)
+!(!(b && c) || a && b)
+!(!(b && c) || a)
+!(!(b && c) || b || n == 1)
+!(!(b && c) || n == 1)
+!(!(n == 1) && !!c)
+!(!(n == 1) && !(a || n == 1))
+!(!(n == 1) && !(b && c))
+!(!(n == 1) && !(n == 1))
+!(!(n == 1) && !a && c)
+!(!(n == 1) && !b)
+!(!(n == 1) && (!(n == 1) || b))
+!(!(n == 1) && (b || n == 1))
+!(!(n == 1) && a && b)
+!(!(n == 1) && a)
+!(!(n == 1) && n == 1)
+!(!(n == 1) || !!c)
+!(!(n == 1) || !(a || n == 1))
+!(!(n == 1) || !(b && c))
+!(!(n == 1) || !(n == 1) || b)
+!(!(n == 1) || !(n == 1))
+!(!(n == 1) || !a && c)
+!(!(n == 1) || !b)
+!(!(n == 1) || a && b)
+!(!(n == 1) || a)
+!(!(n == 1) || b || !!c)
+!(!(n == 1) || b || !(a || n == 1))
+!(!(n == 1) || b || !(b && c))
+!(!(n == 1) || b || !(n == 1) || b)
+!(!(n == 1) || b || !(n == 1))
+!(!(n == 1) || b || !a && c)
+!(!(n == 1) || b || !b)
+!(!(n == 1) || b || a && b)
+!(!(n == 1) || b || a)
+!(!(n == 1) || b || b || n == 1)
+!(!(n == 1) || b || n == 1)
+!(!(n == 1) || b)
+!(!(n == 1) || n == 1)
+!(!(n == 1))
+!(!a && c && !!c)
+!(!a && c && !(a || n == 1))
+!(!a && c && !(b && c))
+!(!a && c && !(n == 1))
+!(!a && c && !a && c)
+!(!a && c && !b)
+!(!a && c && (!(n == 1) || b))
+!(!a && c && (b || n == 1))
+!(!a && c && a && b)
+!(!a && c && a)
+!(!a && c && n == 1)
+!(!a && c || !!c)
+!(!a && c || !(a || n == 1))
+!(!a && c || !(b && c))
+!(!a && c || !(n == 1) || b)
+!(!a && c || !(n == 1))
+!(!a && c || !a && c)
+!(!a && c || !b)
+!(!a && c || a && b)
+!(!a && c || a)
+!(!a && c || b || n == 1)
+!(!a && c || n == 1)
+!(!a && c)
+!(!b && !!c)
+!(!b && !(a || n == 1))
+!(!b && !(b && c))
+!(!b && !(n == 1))
+!(!b && !a && c)
+!(!b && !b)
+!(!b && (!(n == 1) || b))
+!(!b && (b || n == 1))
+!(!b && a && b)
+!(!b && a)
+!(!b && n == 1)
+!(!b || !!c)
+!(!b || !(a || n == 1))
+!(!b || !(b && c))
+!(!b || !(n == 1) || b)
+!(!b || !(n == 1))
+!(!b || !a && c)
+!(!b || !b)
+!(!b || a && b)
+!(!b || a)
+!(!b || b || n == 1)
+!(!b || n == 1)
+!((!(n == 1) || b) && !!c)
+!((!(n == 1) || b) && !(a || n == 1))
+!((!(n == 1) || b) && !(b && c))
+!((!(n == 1) || b) && !(n == 1))
+!((!(n == 1) || b) && !a && c)
+!((!(n == 1) || b) && !b)
+!((!(n == 1) || b) && (!(n == 1) || b))
+!((!(n == 1) || b) && (b || n == 1))
+!((!(n == 1) || b) && a && b)
+!((!(n == 1) || b) && a)
+!((!(n == 1) || b) && n == 1)
+!((b || n == 1) && !!c)
+!((b || n == 1) && !(a || n == 1))
+!((b || n == 1) && !(b && c))
+!((b || n == 1) && !(n == 1))
+!((b || n == 1) && !a && c)
+!((b || n == 1) && !b)
+!((b || n == 1) && (!(n == 1) || b))
+!((b || n == 1) && (b || n == 1))
+!((b || n == 1) && a && b)
+!((b || n == 1) && a)
+!((b || n == 1) && n == 1)
+!(a && !!c)
+!(a && !(a || n == 1))
+!(a && !(b && c))
+!(a && !(n == 1))
+!(a && !a && c)
+!(a && !b)
+!(a && (!(n == 1) || b))
+!(a && (b || n == 1))
+!(a && a && b)
+!(a && a)
+!(a && b && !!c)
+!(a && b && !(a || n == 1))
+!(a && b && !(b && c))
+!(a && b && !(n == 1))
+!(a && b && !a && c)
+!(a && b && !b)
+!(a && b && (!(n == 1) || b))
+!(a && b && (b || n == 1))
+!(a && b && a && b)
+!(a && b && a)
+!(a && b && n == 1)
+!(a && b || !!c)
+!(a && b || !(a || n == 1))
+!(a && b || !(b && c))
+!(a && b || !(n == 1) || b)
+!(a && b || !(n == 1))
+!(a && b || !a && c)
+!(a && b || !b)
+!(a && b || a && b)
+!(a && b || a)
+!(a && b || b || n == 1)
+!(a && b || n == 1)
+!(a && b)
+!(a && n == 1)
+!(a || !!c)
+!(a || !(a || n == 1))
+!(a || !(b && c))
+!(a || !(n == 1) || b)
+!(a || !(n == 1))
+!(a || !a && c)
+!(a || !b)
+!(a || a && b)
+!(a || a)
+!(a || b || n == 1)
+!(a || n == 1) && !!c
+!(a || n == 1) && !(a || n == 1)
+!(a || n == 1) && !(b && c)
+!(a || n == 1) && !(n == 1)
+!(a || n == 1) && !a && c
+!(a || n == 1) && !b
+!(a || n == 1) && (!(n == 1) || b)
+!(a || n == 1) && (b || n == 1)
+!(a || n == 1) && a && b
+!(a || n == 1) && a
+!(a || n == 1) && n == 1
+!(a || n == 1) || !!c
+!(a || n == 1) || !(a || n == 1)
+!(a || n == 1) || !(b && c)
+!(a || n == 1) || !(n == 1) || b
+!(a || n == 1) || !(n == 1)
+!(a || n == 1) || !a && c
+!(a || n == 1) || !b
+!(a || n == 1) || a && b
+!(a || n == 1) || a
+!(a || n == 1) || b || n == 1
+!(a || n == 1) || n == 1
+!(a || n == 1)
+!(b && c) && !!c
+!(b && c) && !(a || n == 1)
+!(b && c) && !(b && c)
+!(b && c) && !(n == 1)
+!(b && c) && !a && c
+!(b && c) && !b
+!(b && c) && (!(n == 1) || b)
+!(b && c) && (b || n == 1)
+!(b && c) && a && b
+!(b && c) && a
+!(b && c) && n == 1
+!(b && c) || !!c
+!(b && c) || !(a || n == 1)
+!(b && c) || !(b && c)
+!(b && c) || !(n == 1) || b
+!(b && c) || !(n == 1)
+!(b && c) || !a && c
+!(b && c) || !b
+!(b && c) || a && b
+!(b && c) || a
+!(b && c) || b || n == 1
+!(b && c) || n == 1
+!(b && c)
+!(b || n == 1 || !!c)
+!(b || n == 1 || !(a || n == 1))
+!(b || n == 1 || !(b && c))
+!(b || n == 1 || !(n == 1) || b)
+!(b || n == 1 || !(n == 1))
+!(b || n == 1 || !a && c)
+!(b || n == 1 || !b)
+!(b || n == 1 || a && b)
+!(b || n == 1 || a)
+!(b || n == 1 || b || n == 1)
+!(b || n == 1 || n == 1)
+!(b || n == 1)
+!(n == 1 && !!c)
+!(n == 1 && !(a || n == 1))
+!(n == 1 && !(b && c))
+!(n == 1 && !(n == 1))
+!(n == 1 && !a && c)
+!(n == 1 && !b)
+!(n == 1 && (!(n == 1) || b))
+!(n == 1 && (b || n == 1))
+!(n == 1 && a && b)
+!(n == 1 && a)
+!(n == 1 && n == 1)
+!(n == 1 || !!c)
+!(n == 1 || !(a || n == 1))
+!(n == 1 || !(b && c))
+!(n == 1 || !(n == 1) || b)
+!(n == 1 || !(n == 1))
+!(n == 1 || !a && c)
+!(n == 1 || !b)
+!(n == 1 || a && b)
+!(n == 1 || a)
+!(n == 1 || b || n == 1)
+!(n == 1 || n == 1)
+!(n == 1) && !!c
+!(n == 1) && !(a || n == 1)
+!(n == 1) && !(b && c)
+!(n == 1) && !(n == 1)
+!(n == 1) && !a && c
+!(n == 1) && !b
+!(n == 1) && (!(n == 1) || b)
+!(n == 1) && (b || n == 1)
+!(n == 1) && a && b
+!(n == 1) && a
+!(n == 1) && n == 1
+!(n == 1) || !!c
+!(n == 1) || !(a || n == 1)
+!(n == 1) || !(b && c)
+!(n == 1) || !(n == 1) || b
+!(n == 1) || !(n == 1)
+!(n == 1) || !a && c
+!(n == 1) || !b
+!(n == 1) || a && b
+!(n == 1) || a
+!(n == 1) || b || !!c
+!(n == 1) || b || !(a || n == 1)
+!(n == 1) || b || !(b && c)
+!(n == 1) || b || !(n == 1) || b
+!(n == 1) || b || !(n == 1)
+!(n == 1) || b || !a && c
+!(n == 1) || b || !b
+!(n == 1) || b || a && b
+!(n == 1) || b || a
+!(n == 1) || b || b || n == 1
+!(n == 1) || b || n == 1
+!(n == 1) || b
+!(n == 1) || n == 1
+!(n == 1)
+!a && c && !!c
+!a && c && !(a || n == 1)
+!a && c && !(b && c)
+!a && c && !(n == 1)
+!a && c && !a && c
+!a && c && !b
+!a && c && (!(n == 1) || b)
+!a && c && (b || n == 1)
+!a && c && a && b
+!a && c && a
+!a && c && n == 1
+!a && c || !!c
+!a && c || !(a || n == 1)
+!a && c || !(b && c)
+!a && c || !(n == 1) || b
+!a && c || !(n == 1)
+!a && c || !a && c
+!a && c || !b
+!a && c || a && b
+!a && c || a
+!a && c || b || n == 1
+!a && c || n == 1
+!a && c
+!a
+!b && !!c
+!b && !(a || n == 1)
+!b && !(b && c)
+!b && !(n == 1)
+!b && !a && c
+!b && !b
+!b && (!(n == 1) || b)
+!b && (b || n == 1)
+!b && a && b
+!b && a
+!b && n == 1
+!b || !!c
+!b || !(a || n == 1)
+!b || !(b && c)
+!b || !(n == 1) || b
+!b || !(n == 1)
+!b || !a && c
+!b || !b
+!b || a && b
+!b || a
+!b || b || n == 1
+!b || n == 1
+!b
+!c
+(!(n == 1) || b) && !!c
+(!(n == 1) || b) && !(a || n == 1)
+(!(n == 1) || b) && !(b && c)
+(!(n == 1) || b) && !(n == 1)
+(!(n == 1) || b) && !a && c
+(!(n == 1) || b) && !b
+(!(n == 1) || b) && (!(n == 1) || b)
+(!(n == 1) || b) && (b || n == 1)
+(!(n == 1) || b) && a && b
+(!(n == 1) || b) && a
+(!(n == 1) || b) && n == 1
+(b || n == 1) && !!c
+(b || n == 1) && !(a || n == 1)
+(b || n == 1) && !(b && c)
+(b || n == 1) && !(n == 1)
+(b || n == 1) && !a && c
+(b || n == 1) && !b
+(b || n == 1) && (!(n == 1) || b)
+(b || n == 1) && (b || n == 1)
+(b || n == 1) && a && b
+(b || n == 1) && a
+(b || n == 1) && n == 1
+a && !!c
+a && !(a || n == 1)
+a && !(b && c)
+a && !(n == 1)
+a && !a && c
+a && !b
+a && (!(n == 1) || b)
+a && (b || n == 1)
+a && a && b
+a && a
+a && b && !!c
+a && b && !(a || n == 1)
+a && b && !(b && c)
+a && b && !(n == 1)
+a && b && !a && c
+a && b && !b
+a && b && (!(n == 1) || b)
+a && b && (b || n == 1)
+a && b && a && b
+a && b && a
+a && b && n == 1
+a && b || !!c
+a && b || !(a || n == 1)
+a && b || !(b && c)
+a && b || !(n == 1) || b
+a && b || !(n == 1)
+a && b || !a && c
+a && b || !b
+a && b || a && b
+a && b || a
+a && b || b || n == 1
+a && b || n == 1
+a && b
+a && n == 1
+a || !!c
+a || !(a || n == 1)
+a || !(b && c)
+a || !(n == 1) || b
+a || !(n == 1)
+a || !a && c
+a || !b
+a || a && b
+a || a
+a || b || n == 1
+a || n == 1
+a
+b && c
+b || n == 1 || !!c
+b || n == 1 || !(a || n == 1)
+b || n == 1 || !(b && c)
+b || n == 1 || !(n == 1) || b
+b || n == 1 || !(n == 1)
+b || n == 1 || !a && c
+b || n == 1 || !b
+b || n == 1 || a && b
+b || n == 1 || a
+b || n == 1 || b || n == 1
+b || n == 1 || n == 1
+b || n == 1
+b
+n == 1 && !!c
+n == 1 && !(a || n == 1)
+n == 1 && !(b && c)
+n == 1 && !(n == 1)
+n == 1 && !a && c
+n == 1 && !b
+n == 1 && (!(n == 1) || b)
+n == 1 && (b || n == 1)
+n == 1 && a && b
+n == 1 && a
+n == 1 && n == 1
+n == 1 || !!c
+n == 1 || !(a || n == 1)
+n == 1 || !(b && c)
+n == 1 || !(n == 1) || b
+n == 1 || !(n == 1)
+n == 1 || !a && c
+n == 1 || !b
+n == 1 || a && b
+n == 1 || a
+n == 1 || b || n == 1
+n == 1 || n == 1
+n == 1
+
+=== `in` between a field, a call or an item and another
+--- body
+- | if (c) { g() }\ny = 2\n
+- | if (z) { g() } else if (c) {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a in (xs) {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a in b?.xs {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a in f(b)? {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a in xs[0] {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a.b in c.xs {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a?.b in xs {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a[0] in xs {\n  h()\n} else { k() }\ny = 2\n
+1 | if a in (xs) { g() }\ny = 2\n
+1 | if a in b?.xs { g() }\ny = 2\n
+1 | if a in f(b)? { g() }\ny = 2\n
+1 | if a in xs[0] { g() }\ny = 2\n
+1 | if a.b in c.xs { g() }\ny = 2\n
+1 | if a?.b in xs { g() }\ny = 2\n
+1 | if a[0] in xs { g() }\ny = 2\n
+- | while (c) {\n  g()\n}\ny = 2\n
+1 | while a in (xs) {\n  g()\n}\ny = 2\n
+1 | while a in b?.xs {\n  g()\n}\ny = 2\n
+1 | while a in f(b)? {\n  g()\n}\ny = 2\n
+1 | while a in xs[0] {\n  g()\n}\ny = 2\n
+1 | while a.b in c.xs {\n  g()\n}\ny = 2\n
+1 | while a?.b in xs {\n  g()\n}\ny = 2\n
+1 | while a[0] in xs {\n  g()\n}\ny = 2\n
+--- file
+- | component A() {\n  if (c) { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a in (xs) { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a in b?.xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a in f(b)? { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a in xs[0] { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a.b in c.xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a?.b in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a[0] in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+
+=== `in` beside a sum
+--- body
+1 | if (z) { g() } else if -a in xs {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a % 2 in xs {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a * 2 in xs {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a + 1 in xs {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a - 1 in xs {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a / 2 in xs {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a in xs % 2 {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a in xs * 2 {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a in xs + ys {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a in xs - ys {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a in xs / 2 {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a not in xs - ys {\n  h()\n} else { k() }\ny = 2\n
+1 | if -a in xs { g() }\ny = 2\n
+1 | if a % 2 in xs { g() }\ny = 2\n
+1 | if a * 2 in xs { g() }\ny = 2\n
+1 | if a + 1 in xs { g() }\ny = 2\n
+1 | if a - 1 in xs { g() }\ny = 2\n
+1 | if a / 2 in xs { g() }\ny = 2\n
+1 | if a in xs % 2 { g() }\ny = 2\n
+1 | if a in xs * 2 { g() }\ny = 2\n
+1 | if a in xs + ys { g() }\ny = 2\n
+1 | if a in xs - ys { g() }\ny = 2\n
+1 | if a in xs / 2 { g() }\ny = 2\n
+1 | if a not in xs - ys { g() }\ny = 2\n
+1 | while -a in xs {\n  g()\n}\ny = 2\n
+1 | while a % 2 in xs {\n  g()\n}\ny = 2\n
+1 | while a * 2 in xs {\n  g()\n}\ny = 2\n
+1 | while a + 1 in xs {\n  g()\n}\ny = 2\n
+1 | while a - 1 in xs {\n  g()\n}\ny = 2\n
+1 | while a / 2 in xs {\n  g()\n}\ny = 2\n
+1 | while a in xs % 2 {\n  g()\n}\ny = 2\n
+1 | while a in xs * 2 {\n  g()\n}\ny = 2\n
+1 | while a in xs + ys {\n  g()\n}\ny = 2\n
+1 | while a in xs - ys {\n  g()\n}\ny = 2\n
+1 | while a in xs / 2 {\n  g()\n}\ny = 2\n
+1 | while a not in xs - ys {\n  g()\n}\ny = 2\n
+--- file
+2 | component A() {\n  if -a in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a % 2 in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a * 2 in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a + 1 in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a - 1 in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a / 2 in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a in xs % 2 { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a in xs * 2 { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a in xs + ys { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a in xs - ys { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a in xs / 2 { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a not in xs - ys { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+
+=== `in` beside another test
+--- body
+1 | if !(a in xs) { g() }\ny = 2\n
+1 | if (z) { g() } else if !(a in xs) {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a in xs && b {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a in xs and b === c {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a in xs and not b {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a in xs or b instanceof Todo {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a in xs or b {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a in xs || b {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if b && a in xs {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if b || a in xs {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if not (a in xs or b) {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if not (a in xs) and b {\n  h()\n} else { k() }\ny = 2\n
+1 | if a in xs && b { g() }\ny = 2\n
+1 | if a in xs and b === c { g() }\ny = 2\n
+1 | if a in xs and not b { g() }\ny = 2\n
+1 | if a in xs or b instanceof Todo { g() }\ny = 2\n
+1 | if a in xs or b { g() }\ny = 2\n
+1 | if a in xs || b { g() }\ny = 2\n
+1 | if b && a in xs { g() }\ny = 2\n
+1 | if b || a in xs { g() }\ny = 2\n
+1 | if not (a in xs or b) { g() }\ny = 2\n
+1 | if not (a in xs) and b { g() }\ny = 2\n
+1 | while !(a in xs) {\n  g()\n}\ny = 2\n
+1 | while a in xs && b {\n  g()\n}\ny = 2\n
+1 | while a in xs and b === c {\n  g()\n}\ny = 2\n
+1 | while a in xs and not b {\n  g()\n}\ny = 2\n
+1 | while a in xs or b instanceof Todo {\n  g()\n}\ny = 2\n
+1 | while a in xs or b {\n  g()\n}\ny = 2\n
+1 | while a in xs || b {\n  g()\n}\ny = 2\n
+1 | while b && a in xs {\n  g()\n}\ny = 2\n
+1 | while b || a in xs {\n  g()\n}\ny = 2\n
+1 | while not (a in xs or b) {\n  g()\n}\ny = 2\n
+1 | while not (a in xs) and b {\n  g()\n}\ny = 2\n
+--- file
+2 | component A() {\n  if !(a in xs) { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a in xs && b { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a in xs and b === c { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a in xs and not b { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a in xs or b instanceof Todo { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a in xs or b { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a in xs || b { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if b && a in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if b || a in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if not (a in xs or b) { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if not (a in xs) and b { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+
+=== `in` beside a test that isn't whole
+--- body
+1 | if (z) { g() } else if a == b in xs {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a as Todo in xs {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a in xs == b {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a in xs ?? ys {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a in xs and {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a in xs as Todo {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a in xs in ys {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a in xs instanceof Todo {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a in xs is Todo {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a instanceof Todo in xs {\n  h()\n} else { k() }\ny = 2\n
+1 | if (z) { g() } else if a is Todo in xs {\n  h()\n} else { k() }\ny = 2\n
+1 | if a == b in xs { g() }\ny = 2\n
+1 | if a as Todo in xs { g() }\ny = 2\n
+1 | if a in xs == b { g() }\ny = 2\n
+1 | if a in xs ?? ys { g() }\ny = 2\n
+1 | if a in xs and { g() }\ny = 2\n
+1 | if a in xs as Todo { g() }\ny = 2\n
+1 | if a in xs in ys { g() }\ny = 2\n
+1 | if a in xs instanceof Todo { g() }\ny = 2\n
+1 | if a in xs is Todo { g() }\ny = 2\n
+1 | if a instanceof Todo in xs { g() }\ny = 2\n
+1 | if a is Todo in xs { g() }\ny = 2\n
+1 | while a == b in xs {\n  g()\n}\ny = 2\n
+1 | while a as Todo in xs {\n  g()\n}\ny = 2\n
+1 | while a in xs == b {\n  g()\n}\ny = 2\n
+1 | while a in xs ?? ys {\n  g()\n}\ny = 2\n
+1 | while a in xs and {\n  g()\n}\ny = 2\n
+1 | while a in xs as Todo {\n  g()\n}\ny = 2\n
+1 | while a in xs in ys {\n  g()\n}\ny = 2\n
+1 | while a in xs instanceof Todo {\n  g()\n}\ny = 2\n
+1 | while a in xs is Todo {\n  g()\n}\ny = 2\n
+1 | while a instanceof Todo in xs {\n  g()\n}\ny = 2\n
+1 | while a is Todo in xs {\n  g()\n}\ny = 2\n
+--- file
+2 | component A() {\n  if a == b in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a as Todo in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a in xs == b { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a in xs ?? ys { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a in xs and { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a in xs as Todo { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a in xs in ys { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a in xs instanceof Todo { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a in xs is Todo { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a instanceof Todo in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+2 | component A() {\n  if a is Todo in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n

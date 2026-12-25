@@ -1,0 +1,269 @@
+JavaScript and TypeScript: signs and values.
+
+=== `===`
+From: JS.
+--- wrong
+function boolean isHome(string path) {
+  return path === "/"
+!! between: ===
+}
+--- after the quick fix
+function boolean isHome(string path) {
+  return path == "/"
+}
+
+=== `count++`
+From: JS.
+--- wrong, ui/counter.component.lr
+component Counter() {
+  mut number likes = 0
+  <button on:click=@{() => likes++}>@{likes}</button>
+!! behind: ++
+}
+--- after the quick fix
+component Counter() {
+  mut number likes = 0
+  <button on:click=@{() => likes += 1}>@{likes}</button>
+}
+
+=== A choice with `? :`
+From: JS.
+--- wrong, routes/page.lr
+page Home() {
+  boolean shown = true
+  string label = shown ? "Close" : "Open"
+!! between: ? :
+  <button>@{label}</button>
+}
+--- corrected
+page Home() {
+  boolean shown = true
+  string label = if (shown) "Close" else "Open"
+  <button>@{label}</button>
+}
+
+=== Single quotes
+From: JS.
+--- wrong
+string title = 'Home'
+!! S006  words: single quotes
+--- after the quick fix
+string title = "Home"
+
+=== A template string
+From: JS.
+--- wrong
+function string hello(string name) {
+  return `Hello, ${name}!`
+!! S006  words: backticks
+}
+--- after the quick fix
+function string hello(string name) {
+  return "Hello, ${name}!"
+}
+
+=== A `//` comment
+From: JS.
+--- wrong
+// The number of retries.
+!! comment: //
+number retries = 3
+--- after the quick fix
+<!-- The number of retries. -->
+number retries = 3
+
+=== A `/* */` comment
+From: JS.
+--- wrong
+/* The number of retries. */
+!! comment: /*
+number retries = 3
+--- after the quick fix
+<!-- The number of retries. -->
+number retries = 3
+
+=== `const`
+From: JS.
+--- wrong
+function number size(List<string> names) {
+  const amount = names.length
+!! statement: const
+  return amount
+}
+--- corrected
+function number size(List<string> names) {
+  number amount = names.length
+  return amount
+}
+
+=== `let` for a value that changes
+From: JS.
+--- wrong
+function number sum(List<number> xs) {
+  let amount = 0
+!! statement: let
+  for (number x of xs) {
+    amount += x
+  }
+  return amount
+}
+--- corrected
+function number sum(List<number> xs) {
+  mut number amount = 0
+  for (number x of xs) {
+    amount += x
+  }
+  return amount
+}
+
+=== `undefined`
+From: JS.
+--- wrong
+function string? find(string id) {
+  return undefined
+!! name: undefined
+}
+--- after the quick fix
+function string? find(string id) {
+  return null
+}
+
+=== Optional value with `user!`
+From: TS.
+--- wrong
+function number size(string? title) {
+  return title!.length
+!! behind: !
+}
+--- corrected
+function number size(string? title) {
+  if (title != null) { return title.length }
+  return 0
+}
+
+=== A cast with `as`
+From: TS.
+--- wrong
+record Order { string name }
+
+function Order read(string text) {
+  return json.parse(text) as Order
+!! between: as
+}
+--- corrected
+record Order { string name }
+
+function Order read(string text) {
+  return match (json.parse<Order>(text)) {
+    Ok(order) => order
+    Err(error) => Order { name: "" }
+  }
+}
+
+=== A spread in a list
+From: JS.
+--- wrong
+function List<string> add(List<string> tags, string tag) {
+  return [...tags, tag]
+!! list: ...
+}
+--- corrected
+function List<string> add(List<string> tags, string tag) {
+  return tags.appended(tag)
+}
+
+=== A spread in a record
+From: JS.
+--- wrong
+record Task { string id; boolean open }
+
+function Task close(Task task) {
+  return { ...task, open: false }
+!! record: ...
+}
+--- corrected
+record Task { string id; boolean open }
+
+function Task close(Task task) {
+  return task.with(open: false)
+}
+
+=== `new Set()`
+From: JS.
+--- wrong
+Set<string> tags = new Set()
+!! before: new Set
+--- corrected
+Set<string> tags = Set()
+
+=== `new` with a class of one's own
+From: JS, Java, C#.
+--- wrong
+record Point { number x; number y }
+
+Point start = new Point(1, 2)
+!! before: new
+--- corrected
+record Point { number x; number y }
+
+Point start = Point { x: 1, y: 2 }
+
+=== `console.log`
+From: JS.
+--- wrong
+function void save(string title) {
+  console.log("saving", title)
+!! name: console.log
+}
+--- corrected
+function void save(string title) {
+  log.info("saving", title: title)
+}
+
+=== `Math.max`
+From: JS.
+--- wrong
+function number most(number a, number b) {
+  return Math.max(a, b)
+!! name: Math
+}
+--- after the quick fix
+function number most(number a, number b) {
+  return math.max(a, b)
+}
+
+=== `setTimeout`
+From: JS.
+--- wrong, ui/note.component.lr
+component Note() {
+  mut boolean open = true
+  function void hide() {
+    setTimeout(() => { open = false }, 3000)
+!! name: setTimeout
+  }
+  <button on:click=@{hide}>Hide</button>
+}
+--- corrected
+component Note() {
+  mut boolean open = true
+  function void hide() {
+    after(3s) { open = false }
+  }
+  <button on:click=@{hide}>Hide</button>
+}
+
+=== A declaration in a condition
+From: JS, Go, Swift.
+--- wrong
+function void show(string? title) {
+  if (string n = title) {
+!! S176.variable
+    log.info(n)
+  }
+}
+--- corrected
+function void show(string? title) {
+  if (title != null) {
+    log.info(title)
+  }
+}

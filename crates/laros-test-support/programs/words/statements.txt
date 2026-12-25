@@ -1,0 +1,250 @@
+Words that start a statement, or an arm of a `match`, in other languages.
+
+=== statement: elif, elsif, elseif
+--- wrong, in a function
+if (a > b) {
+  log.info("a")
+} «§» (a > 1) {
+  log.info("b")
+}
+--- after the quick fix
+if (a > b) {
+  log.info("a")
+} else if (a > 1) {
+  log.info("b")
+}
+--- lookalike, lib/a.lr
+function number f(number §) { return § + 1 }
+
+=== statement: unless
+--- wrong, in a function
+«unless» (a == b) {
+  log.info("a")
+}
+--- corrected
+if (!(a == b)) { log.info("a") }
+--- lookalike, lib/a.lr
+function number f(number unless) { return unless + 1 }
+
+=== statement: until
+--- wrong, in a function
+mut number i = 0
+«until» (i == 3) {
+  i += 1
+}
+--- corrected
+mut number i = 0
+while (!(i == 3)) {
+  i += 1
+}
+--- lookalike, lib/a.lr
+function number f(number until) { return until + 1 }
+
+=== statement: foreach
+--- wrong, in a function
+«foreach» (string s in names) {
+  log.info(s)
+}
+--- corrected
+for (string s of names) { log.info(s) }
+--- lookalike, lib/a.lr
+function number f(number foreach) { return foreach + 1 }
+
+=== statement: do
+--- wrong, in a function
+«do» {
+  log.info("a")
+} while (open)
+--- corrected
+while (true) {
+  log.info("a")
+  if (!open) { break }
+}
+--- lookalike, lib/a.lr
+function number f(number do) { return do + 1 }
+
+=== statement: loop
+--- wrong, in a function
+«loop» {
+  break
+}
+--- corrected
+while (true) {
+  break
+}
+--- lookalike, lib/a.lr
+function number f(number loop) { return loop + 1 }
+
+=== statement: switch
+--- wrong, in a function
+«switch» (plan) {
+  case Free: log.info("a")
+}
+--- corrected
+string s = match (plan) { Free => "free"; Pro => "pro" }
+--- lookalike, lib/a.lr
+function number f(number switch) { return switch + 1 }
+
+=== statement: try
+--- wrong, in a function
+«try» {
+  log.info("a")
+} catch (e) {
+  log.info("b")
+}
+--- corrected, lib/a.lr
+record Todo { string title }
+union Fault = NotFound
+function Result<Todo, Fault> load() { return Err(NotFound) }
+function string f() {
+  return match (load()) { Ok(todo) => todo.title; Err(error) => "failed" }
+}
+--- lookalike, lib/a.lr
+function number f(number try) { return try + 1 }
+
+=== statement: catch
+--- wrong, in a function
+if (open) {
+  log.info("a")
+} «catch» (e) {
+  log.info("b")
+}
+--- corrected, lib/a.lr
+record Todo { string title }
+union Fault = NotFound
+function Result<Todo, Fault> load() { return Err(NotFound) }
+function string f() {
+  return match (load()) { Ok(todo) => todo.title; Err(error) => "failed" }
+}
+--- lookalike, lib/a.lr
+function number f(number catch) { return catch + 1 }
+
+=== statement: throw
+--- wrong, in a function
+«throw» new Error("no")
+--- corrected, with the usual types
+function Result<number, Fault> f(number count) {
+  if (count < 0) { return Err(NotFound) }
+  return Ok(count)
+}
+--- lookalike, lib/a.lr
+function number f(number throw) { return throw + 1 }
+
+=== statement: then
+--- wrong, in a function
+if (a > b) «then» { log.info("a") }
+--- after the quick fix
+if (a > b) { log.info("a") }
+--- lookalike, lib/a.lr
+function number f(number then) { return then + 1 }
+
+=== statement: delete, del
+--- wrong, in a function
+«§» prices["a"]
+--- corrected
+mut Map<string, number> m = prices
+m.remove("a")
+--- lookalike, lib/a.lr
+function number f(number §) { return § + 1 }
+
+=== statement: goto
+--- wrong, in a function
+«goto» end
+--- lookalike, lib/a.lr
+function number f(number goto) { return goto + 1 }
+
+=== statement: yield
+--- wrong, in a function
+«yield» count
+--- lookalike, lib/a.lr
+function number f(number yield) { return yield + 1 }
+
+=== statement: with
+--- wrong, in a function
+«with» open("a.txt") as f:
+  log.info("a")
+--- lookalike, lib/a.lr
+function number f(number with) { return with + 1 }
+
+=== statement: assert
+--- wrong, in a function
+«assert»(a > 0)
+--- corrected
+if (count < 0) { panic("no count") }
+--- lookalike, lib/a.test.lr
+test "adds" {
+  assert(1 + 1 == 2)
+}
+
+=== statement: let, var
+--- wrong, in a function
+«§» total = 0
+--- corrected
+mut number total = 0
+total += 1
+--- lookalike, lib/a.lr
+function number f(number §) { return § + 1 }
+
+=== statement: const, val, auto
+--- wrong, in a function
+«§» total = 0
+--- corrected
+number total = 0
+--- lookalike, lib/a.lr
+function number f(number §) { return § + 1 }
+
+=== statement: final
+--- wrong, in a function
+«final» number total = 0
+--- after the quick fix
+number total = 0
+--- lookalike, lib/a.lr
+function number f(number final) { return final + 1 }
+
+=== statement: let … else
+--- wrong, in a function
+«let Some(s) = name else» { return }
+--- corrected
+if (name == null) { return }
+--- lookalike
+if (name == null) { return } else { log.info(name) }
+
+=== statement: end
+--- wrong, in a function
+if (open) {
+  log.info("a")
+«end»
+--- corrected
+if (open) {
+  log.info("a")
+}
+--- lookalike, lib/a.lr
+function number f(number end) { return end + 1 }
+
+=== arm: case
+--- wrong, in a function
+string s = match (plan) {
+  Free => "a"
+  «case» Pro => "b"
+}
+--- corrected
+string s = match (plan) {
+  Free => "a"
+  Pro => "b"
+}
+--- lookalike, lib/a.lr
+function number f(number case) { return case + 1 }
+
+=== arm: default
+--- wrong, in a function
+string s = match (plan) {
+  Free => "a"
+  «default» => "b"
+}
+--- corrected
+string s = match (plan) {
+  Free => "a"
+  _ => "b"
+}
+--- lookalike, lib/a.lr
+function number f(number default) { return default + 1 }

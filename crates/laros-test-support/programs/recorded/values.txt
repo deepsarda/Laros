@@ -1,0 +1,2843 @@
+Values as other languages write them: spreads, tests, `new` and operators, beside code of every kind.
+
+=== A list spread into a list
+--- body
+- | x = "a".appended(item)\ny = 1\n
+- | x = "a".appendedAll(more)\ny = 1\n
+- | x = (1).appended(item)\ny = 1\n
+- | x = (1).appendedAll(more)\ny = 1\n
+- | x = (a && b).appended(item)\ny = 1\n
+- | x = (a && b).appendedAll(more)\ny = 1\n
+- | x = (a * b).appended(item)\ny = 1\n
+- | x = (a * b).appendedAll(more)\ny = 1\n
+- | x = (a + b).appended(item)\ny = 1\n
+- | x = (a + b).appendedAll(more)\ny = 1\n
+- | x = (a < b).appended(item)\ny = 1\n
+- | x = (a < b).appendedAll(more)\ny = 1\n
+- | x = (a == b).appended(item)\ny = 1\n
+- | x = (a == b).appendedAll(more)\ny = 1\n
+- | x = (a ?? b).appended(item)\ny = 1\n
+- | x = (a ?? b).appendedAll(more)\ny = 1\n
+- | x = (a is B).appended(item)\ny = 1\n
+- | x = (a is B).appendedAll(more)\ny = 1\n
+- | x = (a || b).appended(item)\ny = 1\n
+- | x = (a || b).appendedAll(more)\ny = 1\n
+- | x = (a?).appended(item)\ny = 1\n
+- | x = (a?).appendedAll(more)\ny = 1\n
+- | x = (await a).appended(item)\ny = 1\n
+- | x = (await a).appendedAll(more)\ny = 1\n
+- | x = R { a: 1 }.appended(item)\ny = 1\n
+- | x = R { a: 1 }.appendedAll(more)\ny = 1\n
+- | x = R { a: 1 }.b.appended(item)\ny = 1\n
+- | x = R { a: 1 }.b.appendedAll(more)\ny = 1\n
+1 | x = [..."a", 3]\ny = 1\n
+1 | x = [...(1), 3]\ny = 1\n
+1 | x = [...(a ?? b), 3]\ny = 1\n
+1 | x = [...R { a: 1 }, 3]\ny = 1\n
+1 | x = [...R { a: 1 }.b, 3]\ny = 1\n
+1 | x = [...[1, 2], 3]\ny = 1\n
+1 | x = [...a && b, 3]\ny = 1\n
+1 | x = [...a * b, 3]\ny = 1\n
+1 | x = [...a + b, 3]\ny = 1\n
+1 | x = [...a < b, 3]\ny = 1\n
+1 | x = [...a == b, 3]\ny = 1\n
+1 | x = [...a ?? b, 3]\ny = 1\n
+1 | x = [...a is B, 3]\ny = 1\n
+1 | x = [...a || b, 3]\ny = 1\n
+1 | x = [...a, 3]\ny = 1\n
+1 | x = [...a.b, 3]\ny = 1\n
+1 | x = [...a?, 3]\ny = 1\n
+1 | x = [...a?.b, 3]\ny = 1\n
+1 | x = [...a[0], 3]\ny = 1\n
+1 | x = [...await a, 3]\ny = 1\n
+1 | x = [...f(a), 3]\ny = 1\n
+1 | x = [...n.map((number x) => x), 3]\ny = 1\n
+1 | x = [...self, 3]\ny = 1\n
+1 | x = [...{ "a": 1 }, 3]\ny = 1\n
+- | x = [1, 2].appended(item)\ny = 1\n
+- | x = [1, 2].appendedAll(more)\ny = 1\n
+- | x = a.appended(item)\ny = 1\n
+- | x = a.appendedAll(more)\ny = 1\n
+- | x = a.b.appended(item)\ny = 1\n
+- | x = a.b.appendedAll(more)\ny = 1\n
+- | x = a?.b.appended(item)\ny = 1\n
+- | x = a?.b.appendedAll(more)\ny = 1\n
+- | x = a[0].appended(item)\ny = 1\n
+- | x = a[0].appendedAll(more)\ny = 1\n
+- | x = f(a).appended(item)\ny = 1\n
+- | x = f(a).appendedAll(more)\ny = 1\n
+- | x = n.map((number x) => x).appended(item)\ny = 1\n
+- | x = n.map((number x) => x).appendedAll(more)\ny = 1\n
+- | x = self.appended(item)\ny = 1\n
+- | x = self.appendedAll(more)\ny = 1\n
+- | x = { "a": 1 }.appended(item)\ny = 1\n
+- | x = { "a": 1 }.appendedAll(more)\ny = 1\n
+
+=== A list spread into the arguments of a call
+--- body
+1 | f(...(a ?? b))\ny = 1\n
+1 | f(...R { a: 1 })\ny = 1\n
+1 | f(...R { a: 1 }.b)\ny = 1\n
+1 | f(...a && b)\ny = 1\n
+1 | f(...a * b)\ny = 1\n
+1 | f(...a + b)\ny = 1\n
+1 | f(...a < b)\ny = 1\n
+1 | f(...a == b)\ny = 1\n
+1 | f(...a ?? b)\ny = 1\n
+1 | f(...a is B)\ny = 1\n
+1 | f(...a || b)\ny = 1\n
+1 | f(...a)\ny = 1\n
+1 | f(...a.b)\ny = 1\n
+1 | f(...a?)\ny = 1\n
+1 | f(...a?.b)\ny = 1\n
+1 | f(...a[0])\ny = 1\n
+1 | f(...await a)\ny = 1\n
+1 | f(...f(a))\ny = 1\n
+1 | f(...n.map((number x) => x))\ny = 1\n
+- | x = (a ?? b)\ny = 1\n
+- | x = R { a: 1 }.b\ny = 1\n
+- | x = R { a: 1 }\ny = 1\n
+- | x = a && b\ny = 1\n
+- | x = a * b\ny = 1\n
+- | x = a + b\ny = 1\n
+- | x = a < b\ny = 1\n
+- | x = a == b\ny = 1\n
+- | x = a ?? b\ny = 1\n
+- | x = a is B\ny = 1\n
+- | x = a || b\ny = 1\n
+- | x = a.b\ny = 1\n
+- | x = a?.b\ny = 1\n
+- | x = a?\ny = 1\n
+- | x = a[0]\ny = 1\n
+- | x = a\ny = 1\n
+- | x = await a\ny = 1\n
+- | x = f(a)\ny = 1\n
+- | x = n.map((number x) => x)\ny = 1\n
+
+=== A map or a record spread into braces
+--- body
+- | x = "a".with(key, value)\ny = 1\n
+- | x = "a".with(name: value)\ny = 1\n
+- | x = (1).with(key, value)\ny = 1\n
+- | x = (1).with(name: value)\ny = 1\n
+- | x = (a && b).with(key, value)\ny = 1\n
+- | x = (a && b).with(name: value)\ny = 1\n
+- | x = (a * b).with(key, value)\ny = 1\n
+- | x = (a * b).with(name: value)\ny = 1\n
+- | x = (a + b).with(key, value)\ny = 1\n
+- | x = (a + b).with(name: value)\ny = 1\n
+- | x = (a < b).with(key, value)\ny = 1\n
+- | x = (a < b).with(name: value)\ny = 1\n
+- | x = (a == b).with(key, value)\ny = 1\n
+- | x = (a == b).with(name: value)\ny = 1\n
+- | x = (a ?? b).with(key, value)\ny = 1\n
+- | x = (a ?? b).with(name: value)\ny = 1\n
+- | x = (a is B).with(key, value)\ny = 1\n
+- | x = (a is B).with(name: value)\ny = 1\n
+- | x = (a || b).with(key, value)\ny = 1\n
+- | x = (a || b).with(name: value)\ny = 1\n
+- | x = (a?).with(key, value)\ny = 1\n
+- | x = (a?).with(name: value)\ny = 1\n
+- | x = (await a).with(key, value)\ny = 1\n
+- | x = (await a).with(name: value)\ny = 1\n
+1 | x = R { ..."a", k: 1 }\ny = 1\n
+1 | x = R { ...(1), k: 1 }\ny = 1\n
+1 | x = R { ...(a ?? b), k: 1 }\ny = 1\n
+1 | x = R { ...R { a: 1 }, k: 1 }\ny = 1\n
+1 | x = R { ...R { a: 1 }.b, k: 1 }\ny = 1\n
+1 | x = R { ...[1, 2], k: 1 }\ny = 1\n
+1 | x = R { ...a && b, k: 1 }\ny = 1\n
+1 | x = R { ...a * b, k: 1 }\ny = 1\n
+1 | x = R { ...a + b, k: 1 }\ny = 1\n
+1 | x = R { ...a < b, k: 1 }\ny = 1\n
+1 | x = R { ...a == b, k: 1 }\ny = 1\n
+1 | x = R { ...a ?? b, k: 1 }\ny = 1\n
+1 | x = R { ...a is B, k: 1 }\ny = 1\n
+1 | x = R { ...a || b, k: 1 }\ny = 1\n
+1 | x = R { ...a, k: 1 }\ny = 1\n
+1 | x = R { ...a.b, k: 1 }\ny = 1\n
+1 | x = R { ...a?, k: 1 }\ny = 1\n
+1 | x = R { ...a?.b, k: 1 }\ny = 1\n
+1 | x = R { ...a[0], k: 1 }\ny = 1\n
+1 | x = R { ...await a, k: 1 }\ny = 1\n
+1 | x = R { ...f(a), k: 1 }\ny = 1\n
+1 | x = R { ...n.map((number x) => x), k: 1 }\ny = 1\n
+1 | x = R { ...self, k: 1 }\ny = 1\n
+1 | x = R { ...{ "a": 1 }, k: 1 }\ny = 1\n
+- | x = R { a: 1 }.b.with(key, value)\ny = 1\n
+- | x = R { a: 1 }.b.with(name: value)\ny = 1\n
+- | x = R { a: 1 }.with(key, value)\ny = 1\n
+- | x = R { a: 1 }.with(name: value)\ny = 1\n
+1 | x = R { k: 1, ..."a" }\ny = 1\n
+1 | x = R { k: 1, ...(1) }\ny = 1\n
+1 | x = R { k: 1, ...(a ?? b) }\ny = 1\n
+1 | x = R { k: 1, ...R { a: 1 } }\ny = 1\n
+1 | x = R { k: 1, ...R { a: 1 }.b }\ny = 1\n
+1 | x = R { k: 1, ...[1, 2] }\ny = 1\n
+1 | x = R { k: 1, ...a && b }\ny = 1\n
+1 | x = R { k: 1, ...a * b }\ny = 1\n
+1 | x = R { k: 1, ...a + b }\ny = 1\n
+1 | x = R { k: 1, ...a < b }\ny = 1\n
+1 | x = R { k: 1, ...a == b }\ny = 1\n
+1 | x = R { k: 1, ...a ?? b }\ny = 1\n
+1 | x = R { k: 1, ...a is B }\ny = 1\n
+1 | x = R { k: 1, ...a || b }\ny = 1\n
+1 | x = R { k: 1, ...a }\ny = 1\n
+1 | x = R { k: 1, ...a.b }\ny = 1\n
+1 | x = R { k: 1, ...a? }\ny = 1\n
+1 | x = R { k: 1, ...a?.b }\ny = 1\n
+1 | x = R { k: 1, ...a[0] }\ny = 1\n
+1 | x = R { k: 1, ...await a }\ny = 1\n
+1 | x = R { k: 1, ...f(a) }\ny = 1\n
+1 | x = R { k: 1, ...n.map((number x) => x) }\ny = 1\n
+1 | x = R { k: 1, ...self }\ny = 1\n
+1 | x = R { k: 1, ...{ "a": 1 } }\ny = 1\n
+- | x = [1, 2].with(key, value)\ny = 1\n
+- | x = [1, 2].with(name: value)\ny = 1\n
+- | x = a.b.with(key, value)\ny = 1\n
+- | x = a.b.with(name: value)\ny = 1\n
+- | x = a.with(key, value)\ny = 1\n
+- | x = a.with(name: value)\ny = 1\n
+- | x = a?.b.with(key, value)\ny = 1\n
+- | x = a?.b.with(name: value)\ny = 1\n
+- | x = a[0].with(key, value)\ny = 1\n
+- | x = a[0].with(name: value)\ny = 1\n
+- | x = f(a).with(key, value)\ny = 1\n
+- | x = f(a).with(name: value)\ny = 1\n
+- | x = n.map((number x) => x).with(key, value)\ny = 1\n
+- | x = n.map((number x) => x).with(name: value)\ny = 1\n
+- | x = self.with(key, value)\ny = 1\n
+- | x = self.with(name: value)\ny = 1\n
+- | x = { "a": 1 }.with(key, value)\ny = 1\n
+- | x = { "a": 1 }.with(name: value)\ny = 1\n
+1 | x = { ..."a", "k": 1 }\ny = 1\n
+1 | x = { ...(1), "k": 1 }\ny = 1\n
+1 | x = { ...(a ?? b), "k": 1 }\ny = 1\n
+1 | x = { ...R { a: 1 }, "k": 1 }\ny = 1\n
+1 | x = { ...R { a: 1 }.b, "k": 1 }\ny = 1\n
+1 | x = { ...[1, 2], "k": 1 }\ny = 1\n
+1 | x = { ...a && b, "k": 1 }\ny = 1\n
+1 | x = { ...a * b, "k": 1 }\ny = 1\n
+1 | x = { ...a + b, "k": 1 }\ny = 1\n
+1 | x = { ...a < b, "k": 1 }\ny = 1\n
+1 | x = { ...a == b, "k": 1 }\ny = 1\n
+1 | x = { ...a ?? b, "k": 1 }\ny = 1\n
+1 | x = { ...a is B, "k": 1 }\ny = 1\n
+1 | x = { ...a || b, "k": 1 }\ny = 1\n
+1 | x = { ...a, "k": 1 }\ny = 1\n
+1 | x = { ...a.b, "k": 1 }\ny = 1\n
+1 | x = { ...a?, "k": 1 }\ny = 1\n
+1 | x = { ...a?.b, "k": 1 }\ny = 1\n
+1 | x = { ...a[0], "k": 1 }\ny = 1\n
+1 | x = { ...await a, "k": 1 }\ny = 1\n
+1 | x = { ...f(a), "k": 1 }\ny = 1\n
+1 | x = { ...n.map((number x) => x), "k": 1 }\ny = 1\n
+1 | x = { ...self, "k": 1 }\ny = 1\n
+1 | x = { ...{ "a": 1 }, "k": 1 }\ny = 1\n
+
+=== `not` before a comparison
+--- body
+- | x = !(a != b)\ny = 1\n
+- | x = !(a * b)\ny = 1\n
+- | x = !(a + b)\ny = 1\n
+- | x = !(a < b)\ny = 1\n
+- | x = !(a == b)\ny = 1\n
+- | x = !(a >= b)\ny = 1\n
+- | x = !(a is B)\ny = 1\n
+1 | x = not a != b\ny = 1\n
+1 | x = not a * b\ny = 1\n
+1 | x = not a + b\ny = 1\n
+1 | x = not a < b\ny = 1\n
+1 | x = not a == b\ny = 1\n
+1 | x = not a >= b\ny = 1\n
+1 | x = not a is B\ny = 1\n
+
+=== `is not null` and its like behind each kind of value
+--- body
+- | x = !(!a is B)\ny = 1\n
+- | x = !((a ?? b) is B)\ny = 1\n
+- | x = !(-a is B)\ny = 1\n
+- | x = !(R { a: 1 } is B)\ny = 1\n
+- | x = !(R { a: 1 }.b is B)\ny = 1\n
+- | x = !(a * b is B)\ny = 1\n
+- | x = !(a + b is B)\ny = 1\n
+- | x = !(a.b is B)\ny = 1\n
+- | x = !(a? is B)\ny = 1\n
+- | x = !(a?.b is B)\ny = 1\n
+- | x = !(a[0] is B)\ny = 1\n
+- | x = !(await a is B)\ny = 1\n
+- | x = !(f(a) is B)\ny = 1\n
+- | x = !(n.map((number x) => x) is B)\ny = 1\n
+- | x = !a != null\ny = 1\n
+- | x = !a == null\ny = 1\n
+1 | x = !a is not B\ny = 1\n
+1 | x = !a is not null\ny = 1\n
+1 | x = !a is null\ny = 1\n
+- | x = (a ?? b) != null\ny = 1\n
+- | x = (a ?? b) == null\ny = 1\n
+1 | x = (a ?? b) is not B\ny = 1\n
+1 | x = (a ?? b) is not null\ny = 1\n
+1 | x = (a ?? b) is null\ny = 1\n
+- | x = -a != null\ny = 1\n
+- | x = -a == null\ny = 1\n
+1 | x = -a is not B\ny = 1\n
+1 | x = -a is not null\ny = 1\n
+1 | x = -a is null\ny = 1\n
+- | x = R { a: 1 } != null\ny = 1\n
+- | x = R { a: 1 } == null\ny = 1\n
+1 | x = R { a: 1 } is not B\ny = 1\n
+1 | x = R { a: 1 } is not null\ny = 1\n
+1 | x = R { a: 1 } is null\ny = 1\n
+- | x = R { a: 1 }.b != null\ny = 1\n
+- | x = R { a: 1 }.b == null\ny = 1\n
+1 | x = R { a: 1 }.b is not B\ny = 1\n
+1 | x = R { a: 1 }.b is not null\ny = 1\n
+1 | x = R { a: 1 }.b is null\ny = 1\n
+- | x = a != null\ny = 1\n
+- | x = a * b != null\ny = 1\n
+- | x = a * b == null\ny = 1\n
+1 | x = a * b is not B\ny = 1\n
+1 | x = a * b is not null\ny = 1\n
+1 | x = a * b is null\ny = 1\n
+- | x = a + b != null\ny = 1\n
+- | x = a + b == null\ny = 1\n
+1 | x = a + b is not B\ny = 1\n
+1 | x = a + b is not null\ny = 1\n
+1 | x = a + b is null\ny = 1\n
+- | x = a == null\ny = 1\n
+1 | x = a is not B\ny = 1\n
+1 | x = a is not null\ny = 1\n
+1 | x = a is null\ny = 1\n
+- | x = a.b != null\ny = 1\n
+- | x = a.b == null\ny = 1\n
+1 | x = a.b is not B\ny = 1\n
+1 | x = a.b is not null\ny = 1\n
+1 | x = a.b is null\ny = 1\n
+- | x = a? != null\ny = 1\n
+- | x = a? == null\ny = 1\n
+1 | x = a? is not B\ny = 1\n
+1 | x = a? is not null\ny = 1\n
+1 | x = a? is null\ny = 1\n
+- | x = a?.b != null\ny = 1\n
+- | x = a?.b == null\ny = 1\n
+1 | x = a?.b is not B\ny = 1\n
+1 | x = a?.b is not null\ny = 1\n
+1 | x = a?.b is null\ny = 1\n
+- | x = a[0] != null\ny = 1\n
+- | x = a[0] == null\ny = 1\n
+1 | x = a[0] is not B\ny = 1\n
+1 | x = a[0] is not null\ny = 1\n
+1 | x = a[0] is null\ny = 1\n
+- | x = await a != null\ny = 1\n
+- | x = await a == null\ny = 1\n
+1 | x = await a is not B\ny = 1\n
+1 | x = await a is not null\ny = 1\n
+1 | x = await a is null\ny = 1\n
+- | x = f(a) != null\ny = 1\n
+- | x = f(a) == null\ny = 1\n
+1 | x = f(a) is not B\ny = 1\n
+1 | x = f(a) is not null\ny = 1\n
+1 | x = f(a) is null\ny = 1\n
+- | x = n.map((number x) => x) != null\ny = 1\n
+- | x = n.map((number x) => x) == null\ny = 1\n
+1 | x = n.map((number x) => x) is not B\ny = 1\n
+1 | x = n.map((number x) => x) is not null\ny = 1\n
+1 | x = n.map((number x) => x) is null\ny = 1\n
+
+=== `typeof` before each kind of value
+--- body
+- | x = "a" is string\ny = 1\n
+- | x = (!a) is string\ny = 1\n
+- | x = (a?) is string\ny = 1\n
+- | x = (if (c) a else b) is string\ny = 1\n
+- | x = (match (a) { _ => b }) is string\ny = 1\n
+- | x = 1 is string\ny = 1\n
+- | x = 5s is string\ny = 1\n
+- | x = a is string\ny = 1\n
+- | x = a.b is string\ny = 1\n
+- | x = a[0] is string\ny = 1\n
+- | x = f(a) is string\ny = 1\n
+- | x = n.map((number x) => x) is string\ny = 1\n
+- | x = notFound is string\ny = 1\n
+- | x = nothing is string\ny = 1\n
+- | x = null is string\ny = 1\n
+- | x = self is string\ny = 1\n
+1 | x = typeof !a\ny = 1\n
+1 | x = typeof "a"\ny = 1\n
+1 | x = typeof 1\ny = 1\n
+1 | x = typeof 5s\ny = 1\n
+1 | x = typeof a.b\ny = 1\n
+1 | x = typeof a?\ny = 1\n
+1 | x = typeof a[0]\ny = 1\n
+1 | x = typeof a\ny = 1\n
+1 | x = typeof f(a)\ny = 1\n
+1 | x = typeof if (c) a else b\ny = 1\n
+1 | x = typeof match (a) { _ => b }\ny = 1\n
+1 | x = typeof n.map((number x) => x)\ny = 1\n
+1 | x = typeof notFound\ny = 1\n
+1 | x = typeof nothing\ny = 1\n
+1 | x = typeof null\ny = 1\n
+1 | x = typeof self\ny = 1\n
+
+=== `!` behind each kind of value
+--- body
+1 | x = (!a)!\ny = 1\n
+- | x = (!a).orBug("…")\ny = 1\n
+1 | x = (-a)!\ny = 1\n
+- | x = (-a).orBug("…")\ny = 1\n
+1 | x = (a && b)!\ny = 1\n
+- | x = (a && b).orBug("…")\ny = 1\n
+1 | x = (a * b)!\ny = 1\n
+- | x = (a * b).orBug("…")\ny = 1\n
+1 | x = (a + b)!\ny = 1\n
+- | x = (a + b).orBug("…")\ny = 1\n
+1 | x = (a < b)!\ny = 1\n
+- | x = (a < b).orBug("…")\ny = 1\n
+1 | x = (a == b)!\ny = 1\n
+- | x = (a == b).orBug("…")\ny = 1\n
+1 | x = (a ?? b)!\ny = 1\n
+- | x = (a ?? b).orBug("…")\ny = 1\n
+1 | x = (a is B)!\ny = 1\n
+- | x = (a is B).orBug("…")\ny = 1\n
+1 | x = (a || b)!\ny = 1\n
+- | x = (a || b).orBug("…")\ny = 1\n
+1 | x = (a?)!\ny = 1\n
+- | x = (a?).orBug("…")\ny = 1\n
+1 | x = (await a)!\ny = 1\n
+- | x = (await a).orBug("…")\ny = 1\n
+1 | x = (if (c) a else b)!\ny = 1\n
+- | x = (if (c) a else b).orBug("…")\ny = 1\n
+1 | x = (match (a) { _ => b })!\ny = 1\n
+- | x = (match (a) { _ => b }).orBug("…")\ny = 1\n
+
+=== Operators that assign, like `**=`, with each kind of value
+--- body
+- | x = a() % !a\ny = 1\n
+- | x = a() % (a % b)\ny = 1\n
+- | x = a() % (a && b)\ny = 1\n
+- | x = a() % (a * b)\ny = 1\n
+- | x = a() % (a + b)\ny = 1\n
+- | x = a() % (a - b)\ny = 1\n
+- | x = a() % (a / b)\ny = 1\n
+- | x = a() % (a < b)\ny = 1\n
+- | x = a() % (a == b)\ny = 1\n
+- | x = a() % (a ?? b)\ny = 1\n
+- | x = a() % (a is B)\ny = 1\n
+- | x = a() % (a || b)\ny = 1\n
+- | x = a() % -a\ny = 1\n
+- | x = a() % a.b\ny = 1\n
+- | x = a() % a?\ny = 1\n
+- | x = a() % await a\ny = 1\n
+- | x = a() % if (c) a else b\ny = 1\n
+- | x = a() && !a\ny = 1\n
+- | x = a() && (a && b)\ny = 1\n
+- | x = a() && (a - b)\ny = 1\n
+- | x = a() && (a ?? b)\ny = 1\n
+- | x = a() && (a || b)\ny = 1\n
+- | x = a() && -a\ny = 1\n
+- | x = a() && a % b\ny = 1\n
+- | x = a() && a * b\ny = 1\n
+- | x = a() && a + b\ny = 1\n
+- | x = a() && a - b\ny = 1\n
+- | x = a() && a / b\ny = 1\n
+- | x = a() && a < b\ny = 1\n
+- | x = a() && a == b\ny = 1\n
+- | x = a() && a is B\ny = 1\n
+- | x = a() && a.b\ny = 1\n
+- | x = a() && a?\ny = 1\n
+- | x = a() && await a\ny = 1\n
+- | x = a() && if (c) a else b\ny = 1\n
+- | x = a() * !a\ny = 1\n
+- | x = a() * (a % b)\ny = 1\n
+- | x = a() * (a && b)\ny = 1\n
+- | x = a() * (a * b)\ny = 1\n
+- | x = a() * (a + b)\ny = 1\n
+- | x = a() * (a - b)\ny = 1\n
+- | x = a() * (a / b)\ny = 1\n
+- | x = a() * (a < b)\ny = 1\n
+- | x = a() * (a == b)\ny = 1\n
+- | x = a() * (a ?? b)\ny = 1\n
+- | x = a() * (a is B)\ny = 1\n
+- | x = a() * (a || b)\ny = 1\n
+- | x = a() * -a\ny = 1\n
+- | x = a() * a.b\ny = 1\n
+- | x = a() * a?\ny = 1\n
+- | x = a() * await a\ny = 1\n
+- | x = a() * if (c) a else b\ny = 1\n
+- | x = a() + !a\ny = 1\n
+- | x = a() + (a && b)\ny = 1\n
+- | x = a() + (a + b)\ny = 1\n
+- | x = a() + (a - b)\ny = 1\n
+- | x = a() + (a < b)\ny = 1\n
+- | x = a() + (a == b)\ny = 1\n
+- | x = a() + (a ?? b)\ny = 1\n
+- | x = a() + (a is B)\ny = 1\n
+- | x = a() + (a || b)\ny = 1\n
+- | x = a() + -a\ny = 1\n
+- | x = a() + a % b\ny = 1\n
+- | x = a() + a * b\ny = 1\n
+- | x = a() + a / b\ny = 1\n
+- | x = a() + a.b\ny = 1\n
+- | x = a() + a?\ny = 1\n
+- | x = a() + await a\ny = 1\n
+- | x = a() + if (c) a else b\ny = 1\n
+- | x = a() - !a\ny = 1\n
+- | x = a() - (a && b)\ny = 1\n
+- | x = a() - (a + b)\ny = 1\n
+- | x = a() - (a - b)\ny = 1\n
+- | x = a() - (a < b)\ny = 1\n
+- | x = a() - (a == b)\ny = 1\n
+- | x = a() - (a ?? b)\ny = 1\n
+- | x = a() - (a is B)\ny = 1\n
+- | x = a() - (a || b)\ny = 1\n
+- | x = a() - -a\ny = 1\n
+- | x = a() - a % b\ny = 1\n
+- | x = a() - a * b\ny = 1\n
+- | x = a() - a / b\ny = 1\n
+- | x = a() - a.b\ny = 1\n
+- | x = a() - a?\ny = 1\n
+- | x = a() - await a\ny = 1\n
+- | x = a() - if (c) a else b\ny = 1\n
+- | x = a() / !a\ny = 1\n
+- | x = a() / (a % b)\ny = 1\n
+- | x = a() / (a && b)\ny = 1\n
+- | x = a() / (a * b)\ny = 1\n
+- | x = a() / (a + b)\ny = 1\n
+- | x = a() / (a - b)\ny = 1\n
+- | x = a() / (a / b)\ny = 1\n
+- | x = a() / (a < b)\ny = 1\n
+- | x = a() / (a == b)\ny = 1\n
+- | x = a() / (a ?? b)\ny = 1\n
+- | x = a() / (a is B)\ny = 1\n
+- | x = a() / (a || b)\ny = 1\n
+- | x = a() / -a\ny = 1\n
+- | x = a() / a.b\ny = 1\n
+- | x = a() / a?\ny = 1\n
+- | x = a() / await a\ny = 1\n
+- | x = a() / if (c) a else b\ny = 1\n
+- | x = a() ?? !a\ny = 1\n
+- | x = a() ?? (a && b)\ny = 1\n
+- | x = a() ?? (a - b)\ny = 1\n
+- | x = a() ?? (a ?? b)\ny = 1\n
+- | x = a() ?? (a || b)\ny = 1\n
+- | x = a() ?? -a\ny = 1\n
+- | x = a() ?? a % b\ny = 1\n
+- | x = a() ?? a * b\ny = 1\n
+- | x = a() ?? a + b\ny = 1\n
+- | x = a() ?? a - b\ny = 1\n
+- | x = a() ?? a / b\ny = 1\n
+- | x = a() ?? a < b\ny = 1\n
+- | x = a() ?? a == b\ny = 1\n
+- | x = a() ?? a is B\ny = 1\n
+- | x = a() ?? a.b\ny = 1\n
+- | x = a() ?? a?\ny = 1\n
+- | x = a() ?? await a\ny = 1\n
+- | x = a() ?? if (c) a else b\ny = 1\n
+- | x = a() || !a\ny = 1\n
+- | x = a() || (a - b)\ny = 1\n
+- | x = a() || (a ?? b)\ny = 1\n
+- | x = a() || (a || b)\ny = 1\n
+- | x = a() || -a\ny = 1\n
+- | x = a() || a % b\ny = 1\n
+- | x = a() || a && b\ny = 1\n
+- | x = a() || a * b\ny = 1\n
+- | x = a() || a + b\ny = 1\n
+- | x = a() || a - b\ny = 1\n
+- | x = a() || a / b\ny = 1\n
+- | x = a() || a < b\ny = 1\n
+- | x = a() || a == b\ny = 1\n
+- | x = a() || a is B\ny = 1\n
+- | x = a() || a.b\ny = 1\n
+- | x = a() || a?\ny = 1\n
+- | x = a() || await a\ny = 1\n
+- | x = a() || if (c) a else b\ny = 1\n
+1 | x = g(a() %= !a)\ny = 1\n
+1 | x = g(a() %= (a - b))\ny = 1\n
+1 | x = g(a() %= -a)\ny = 1\n
+1 | x = g(a() %= a % b)\ny = 1\n
+1 | x = g(a() %= a && b)\ny = 1\n
+1 | x = g(a() %= a * b)\ny = 1\n
+1 | x = g(a() %= a + b)\ny = 1\n
+1 | x = g(a() %= a - b)\ny = 1\n
+1 | x = g(a() %= a / b)\ny = 1\n
+1 | x = g(a() %= a < b)\ny = 1\n
+1 | x = g(a() %= a == b)\ny = 1\n
+1 | x = g(a() %= a ?? b)\ny = 1\n
+1 | x = g(a() %= a is B)\ny = 1\n
+1 | x = g(a() %= a || b)\ny = 1\n
+1 | x = g(a() %= a.b)\ny = 1\n
+1 | x = g(a() %= a?)\ny = 1\n
+1 | x = g(a() %= await a)\ny = 1\n
+1 | x = g(a() %= if (c) a else b)\ny = 1\n
+1 | x = g(a() &&= !a)\ny = 1\n
+1 | x = g(a() &&= (a - b))\ny = 1\n
+1 | x = g(a() &&= -a)\ny = 1\n
+1 | x = g(a() &&= a % b)\ny = 1\n
+1 | x = g(a() &&= a && b)\ny = 1\n
+1 | x = g(a() &&= a * b)\ny = 1\n
+1 | x = g(a() &&= a + b)\ny = 1\n
+1 | x = g(a() &&= a - b)\ny = 1\n
+1 | x = g(a() &&= a / b)\ny = 1\n
+1 | x = g(a() &&= a < b)\ny = 1\n
+1 | x = g(a() &&= a == b)\ny = 1\n
+1 | x = g(a() &&= a ?? b)\ny = 1\n
+1 | x = g(a() &&= a is B)\ny = 1\n
+1 | x = g(a() &&= a || b)\ny = 1\n
+1 | x = g(a() &&= a.b)\ny = 1\n
+1 | x = g(a() &&= a?)\ny = 1\n
+1 | x = g(a() &&= await a)\ny = 1\n
+1 | x = g(a() &&= if (c) a else b)\ny = 1\n
+1 | x = g(a() *= !a)\ny = 1\n
+1 | x = g(a() *= (a - b))\ny = 1\n
+1 | x = g(a() *= -a)\ny = 1\n
+1 | x = g(a() *= a % b)\ny = 1\n
+1 | x = g(a() *= a && b)\ny = 1\n
+1 | x = g(a() *= a * b)\ny = 1\n
+1 | x = g(a() *= a + b)\ny = 1\n
+1 | x = g(a() *= a - b)\ny = 1\n
+1 | x = g(a() *= a / b)\ny = 1\n
+1 | x = g(a() *= a < b)\ny = 1\n
+1 | x = g(a() *= a == b)\ny = 1\n
+1 | x = g(a() *= a ?? b)\ny = 1\n
+1 | x = g(a() *= a is B)\ny = 1\n
+1 | x = g(a() *= a || b)\ny = 1\n
+1 | x = g(a() *= a.b)\ny = 1\n
+1 | x = g(a() *= a?)\ny = 1\n
+1 | x = g(a() *= await a)\ny = 1\n
+1 | x = g(a() *= if (c) a else b)\ny = 1\n
+1 | x = g(a() += !a)\ny = 1\n
+1 | x = g(a() += (a - b))\ny = 1\n
+1 | x = g(a() += -a)\ny = 1\n
+1 | x = g(a() += a % b)\ny = 1\n
+1 | x = g(a() += a && b)\ny = 1\n
+1 | x = g(a() += a * b)\ny = 1\n
+1 | x = g(a() += a + b)\ny = 1\n
+1 | x = g(a() += a - b)\ny = 1\n
+1 | x = g(a() += a / b)\ny = 1\n
+1 | x = g(a() += a < b)\ny = 1\n
+1 | x = g(a() += a == b)\ny = 1\n
+1 | x = g(a() += a ?? b)\ny = 1\n
+1 | x = g(a() += a is B)\ny = 1\n
+1 | x = g(a() += a || b)\ny = 1\n
+1 | x = g(a() += a.b)\ny = 1\n
+1 | x = g(a() += a?)\ny = 1\n
+1 | x = g(a() += await a)\ny = 1\n
+1 | x = g(a() += if (c) a else b)\ny = 1\n
+1 | x = g(a() -= !a)\ny = 1\n
+1 | x = g(a() -= (a - b))\ny = 1\n
+1 | x = g(a() -= -a)\ny = 1\n
+1 | x = g(a() -= a % b)\ny = 1\n
+1 | x = g(a() -= a && b)\ny = 1\n
+1 | x = g(a() -= a * b)\ny = 1\n
+1 | x = g(a() -= a + b)\ny = 1\n
+1 | x = g(a() -= a - b)\ny = 1\n
+1 | x = g(a() -= a / b)\ny = 1\n
+1 | x = g(a() -= a < b)\ny = 1\n
+1 | x = g(a() -= a == b)\ny = 1\n
+1 | x = g(a() -= a ?? b)\ny = 1\n
+1 | x = g(a() -= a is B)\ny = 1\n
+1 | x = g(a() -= a || b)\ny = 1\n
+1 | x = g(a() -= a.b)\ny = 1\n
+1 | x = g(a() -= a?)\ny = 1\n
+1 | x = g(a() -= await a)\ny = 1\n
+1 | x = g(a() -= if (c) a else b)\ny = 1\n
+1 | x = g(a() /= !a)\ny = 1\n
+1 | x = g(a() /= (a - b))\ny = 1\n
+1 | x = g(a() /= -a)\ny = 1\n
+1 | x = g(a() /= a % b)\ny = 1\n
+1 | x = g(a() /= a && b)\ny = 1\n
+1 | x = g(a() /= a * b)\ny = 1\n
+1 | x = g(a() /= a + b)\ny = 1\n
+1 | x = g(a() /= a - b)\ny = 1\n
+1 | x = g(a() /= a / b)\ny = 1\n
+1 | x = g(a() /= a < b)\ny = 1\n
+1 | x = g(a() /= a == b)\ny = 1\n
+1 | x = g(a() /= a ?? b)\ny = 1\n
+1 | x = g(a() /= a is B)\ny = 1\n
+1 | x = g(a() /= a || b)\ny = 1\n
+1 | x = g(a() /= a.b)\ny = 1\n
+1 | x = g(a() /= a?)\ny = 1\n
+1 | x = g(a() /= await a)\ny = 1\n
+1 | x = g(a() /= if (c) a else b)\ny = 1\n
+1 | x = g(a() ??= !a)\ny = 1\n
+1 | x = g(a() ??= (a - b))\ny = 1\n
+1 | x = g(a() ??= -a)\ny = 1\n
+1 | x = g(a() ??= a % b)\ny = 1\n
+1 | x = g(a() ??= a && b)\ny = 1\n
+1 | x = g(a() ??= a * b)\ny = 1\n
+1 | x = g(a() ??= a + b)\ny = 1\n
+1 | x = g(a() ??= a - b)\ny = 1\n
+1 | x = g(a() ??= a / b)\ny = 1\n
+1 | x = g(a() ??= a < b)\ny = 1\n
+1 | x = g(a() ??= a == b)\ny = 1\n
+1 | x = g(a() ??= a ?? b)\ny = 1\n
+1 | x = g(a() ??= a is B)\ny = 1\n
+1 | x = g(a() ??= a || b)\ny = 1\n
+1 | x = g(a() ??= a.b)\ny = 1\n
+1 | x = g(a() ??= a?)\ny = 1\n
+1 | x = g(a() ??= await a)\ny = 1\n
+1 | x = g(a() ??= if (c) a else b)\ny = 1\n
+1 | x = g(a() ||= !a)\ny = 1\n
+1 | x = g(a() ||= (a - b))\ny = 1\n
+1 | x = g(a() ||= -a)\ny = 1\n
+1 | x = g(a() ||= a % b)\ny = 1\n
+1 | x = g(a() ||= a && b)\ny = 1\n
+1 | x = g(a() ||= a * b)\ny = 1\n
+1 | x = g(a() ||= a + b)\ny = 1\n
+1 | x = g(a() ||= a - b)\ny = 1\n
+1 | x = g(a() ||= a / b)\ny = 1\n
+1 | x = g(a() ||= a < b)\ny = 1\n
+1 | x = g(a() ||= a == b)\ny = 1\n
+1 | x = g(a() ||= a ?? b)\ny = 1\n
+1 | x = g(a() ||= a is B)\ny = 1\n
+1 | x = g(a() ||= a || b)\ny = 1\n
+1 | x = g(a() ||= a.b)\ny = 1\n
+1 | x = g(a() ||= a?)\ny = 1\n
+1 | x = g(a() ||= await a)\ny = 1\n
+1 | x = g(a() ||= if (c) a else b)\ny = 1\n
+
+=== `in` beside `&&` and `||`
+--- body
+- | x = a.has(k)\ny = 1\n
+- | x = a.includes(k)\ny = 1\n
+1 | x = b && k in a\ny = 1\n
+1 | x = b == k in a\ny = 1\n
+1 | x = b ?? k in a\ny = 1\n
+1 | x = b || k in a\ny = 1\n
+1 | x = k in a && b\ny = 1\n
+1 | x = k in a == b\ny = 1\n
+1 | x = k in a ?? b\ny = 1\n
+1 | x = k in a || b\ny = 1\n
+
+=== `in` behind each kind of value
+--- body
+1 | x = !a in l\ny = 1\n
+1 | x = !a not in l\ny = 1\n
+- | x = !l.has(!a)\ny = 1\n
+- | x = !l.has("a")\ny = 1\n
+- | x = !l.has(-a)\ny = 1\n
+- | x = !l.has([1, 2])\ny = 1\n
+- | x = !l.has(a * b)\ny = 1\n
+- | x = !l.has(a + b)\ny = 1\n
+- | x = !l.has(a)\ny = 1\n
+- | x = !l.has(a.b)\ny = 1\n
+- | x = !l.has(a?)\ny = 1\n
+- | x = !l.has(await a)\ny = 1\n
+- | x = !l.has(f(a))\ny = 1\n
+- | x = !l.includes(!a)\ny = 1\n
+- | x = !l.includes("a")\ny = 1\n
+- | x = !l.includes(-a)\ny = 1\n
+- | x = !l.includes([1, 2])\ny = 1\n
+- | x = !l.includes(a * b)\ny = 1\n
+- | x = !l.includes(a + b)\ny = 1\n
+- | x = !l.includes(a)\ny = 1\n
+- | x = !l.includes(a.b)\ny = 1\n
+- | x = !l.includes(a?)\ny = 1\n
+- | x = !l.includes(await a)\ny = 1\n
+- | x = !l.includes(f(a))\ny = 1\n
+1 | x = "a" in l\ny = 1\n
+1 | x = "a" not in l\ny = 1\n
+1 | x = -a in l\ny = 1\n
+1 | x = -a not in l\ny = 1\n
+1 | x = [1, 2] in l\ny = 1\n
+1 | x = [1, 2] not in l\ny = 1\n
+1 | x = a * b in l\ny = 1\n
+1 | x = a * b not in l\ny = 1\n
+1 | x = a + b in l\ny = 1\n
+1 | x = a + b not in l\ny = 1\n
+1 | x = a in l\ny = 1\n
+1 | x = a not in l\ny = 1\n
+1 | x = a.b in l\ny = 1\n
+1 | x = a.b not in l\ny = 1\n
+1 | x = a? in l\ny = 1\n
+1 | x = a? not in l\ny = 1\n
+1 | x = await a in l\ny = 1\n
+1 | x = await a not in l\ny = 1\n
+1 | x = f(a) in l\ny = 1\n
+1 | x = f(a) not in l\ny = 1\n
+- | x = l.has(!a)\ny = 1\n
+- | x = l.has("a")\ny = 1\n
+- | x = l.has(-a)\ny = 1\n
+- | x = l.has([1, 2])\ny = 1\n
+- | x = l.has(a * b)\ny = 1\n
+- | x = l.has(a + b)\ny = 1\n
+- | x = l.has(a)\ny = 1\n
+- | x = l.has(a.b)\ny = 1\n
+- | x = l.has(a?)\ny = 1\n
+- | x = l.has(await a)\ny = 1\n
+- | x = l.has(f(a))\ny = 1\n
+- | x = l.includes(!a)\ny = 1\n
+- | x = l.includes("a")\ny = 1\n
+- | x = l.includes(-a)\ny = 1\n
+- | x = l.includes([1, 2])\ny = 1\n
+- | x = l.includes(a * b)\ny = 1\n
+- | x = l.includes(a + b)\ny = 1\n
+- | x = l.includes(a)\ny = 1\n
+- | x = l.includes(a.b)\ny = 1\n
+- | x = l.includes(a?)\ny = 1\n
+- | x = l.includes(await a)\ny = 1\n
+- | x = l.includes(f(a))\ny = 1\n
+
+=== `in` before each kind of value
+--- body
+1 | g(k in !a, 1)\ny = 1\n
+1 | g(k in (a ?? b), 1)\ny = 1\n
+1 | g(k in -a, 1)\ny = 1\n
+1 | g(k in R { a: 1 }, 1)\ny = 1\n
+1 | g(k in R { a: 1 }.b, 1)\ny = 1\n
+1 | g(k in a * b, 1)\ny = 1\n
+1 | g(k in a + b, 1)\ny = 1\n
+1 | g(k in a, 1)\ny = 1\n
+1 | g(k in a.b, 1)\ny = 1\n
+1 | g(k in a?, 1)\ny = 1\n
+1 | g(k in a?.b, 1)\ny = 1\n
+1 | g(k in a[0], 1)\ny = 1\n
+1 | g(k in await a, 1)\ny = 1\n
+1 | g(k in f(a), 1)\ny = 1\n
+1 | g(k in if (c) a else b, 1)\ny = 1\n
+1 | g(k in match (a) { _ => b }, 1)\ny = 1\n
+1 | g(k in n.map((number x) => x), 1)\ny = 1\n
+1 | g(k not in !a, 1)\ny = 1\n
+1 | g(k not in (a ?? b), 1)\ny = 1\n
+1 | g(k not in -a, 1)\ny = 1\n
+1 | g(k not in R { a: 1 }, 1)\ny = 1\n
+1 | g(k not in R { a: 1 }.b, 1)\ny = 1\n
+1 | g(k not in a * b, 1)\ny = 1\n
+1 | g(k not in a + b, 1)\ny = 1\n
+1 | g(k not in a, 1)\ny = 1\n
+1 | g(k not in a.b, 1)\ny = 1\n
+1 | g(k not in a?, 1)\ny = 1\n
+1 | g(k not in a?.b, 1)\ny = 1\n
+1 | g(k not in a[0], 1)\ny = 1\n
+1 | g(k not in await a, 1)\ny = 1\n
+1 | g(k not in f(a), 1)\ny = 1\n
+1 | g(k not in if (c) a else b, 1)\ny = 1\n
+1 | g(k not in match (a) { _ => b }, 1)\ny = 1\n
+1 | g(k not in n.map((number x) => x), 1)\ny = 1\n
+1 | if (k in !a) { g() }\ny = 1\n
+1 | if (k in (a ?? b)) { g() }\ny = 1\n
+1 | if (k in -a) { g() }\ny = 1\n
+1 | if (k in R { a: 1 }) { g() }\ny = 1\n
+1 | if (k in R { a: 1 }.b) { g() }\ny = 1\n
+1 | if (k in a * b) { g() }\ny = 1\n
+1 | if (k in a + b) { g() }\ny = 1\n
+1 | if (k in a) { g() }\ny = 1\n
+1 | if (k in a.b) { g() }\ny = 1\n
+1 | if (k in a?) { g() }\ny = 1\n
+1 | if (k in a?.b) { g() }\ny = 1\n
+1 | if (k in a[0]) { g() }\ny = 1\n
+1 | if (k in await a) { g() }\ny = 1\n
+1 | if (k in f(a)) { g() }\ny = 1\n
+1 | if (k in if (c) a else b) { g() }\ny = 1\n
+1 | if (k in match (a) { _ => b }) { g() }\ny = 1\n
+1 | if (k in n.map((number x) => x)) { g() }\ny = 1\n
+1 | if (k not in !a) { g() }\ny = 1\n
+1 | if (k not in (a ?? b)) { g() }\ny = 1\n
+1 | if (k not in -a) { g() }\ny = 1\n
+1 | if (k not in R { a: 1 }) { g() }\ny = 1\n
+1 | if (k not in R { a: 1 }.b) { g() }\ny = 1\n
+1 | if (k not in a * b) { g() }\ny = 1\n
+1 | if (k not in a + b) { g() }\ny = 1\n
+1 | if (k not in a) { g() }\ny = 1\n
+1 | if (k not in a.b) { g() }\ny = 1\n
+1 | if (k not in a?) { g() }\ny = 1\n
+1 | if (k not in a?.b) { g() }\ny = 1\n
+1 | if (k not in a[0]) { g() }\ny = 1\n
+1 | if (k not in await a) { g() }\ny = 1\n
+1 | if (k not in f(a)) { g() }\ny = 1\n
+1 | if (k not in if (c) a else b) { g() }\ny = 1\n
+1 | if (k not in match (a) { _ => b }) { g() }\ny = 1\n
+1 | if (k not in n.map((number x) => x)) { g() }\ny = 1\n
+- | x = !(!a).has(k)\ny = 1\n
+- | x = !(!a).includes(k)\ny = 1\n
+- | x = !(-a).has(k)\ny = 1\n
+- | x = !(-a).includes(k)\ny = 1\n
+- | x = !(a * b).has(k)\ny = 1\n
+- | x = !(a * b).includes(k)\ny = 1\n
+- | x = !(a + b).has(k)\ny = 1\n
+- | x = !(a + b).includes(k)\ny = 1\n
+- | x = !(a ?? b).has(k)\ny = 1\n
+- | x = !(a ?? b).includes(k)\ny = 1\n
+- | x = !(a?).has(k)\ny = 1\n
+- | x = !(a?).includes(k)\ny = 1\n
+- | x = !(await a).has(k)\ny = 1\n
+- | x = !(await a).includes(k)\ny = 1\n
+- | x = !(if (c) a else b).has(k)\ny = 1\n
+- | x = !(if (c) a else b).includes(k)\ny = 1\n
+- | x = !(match (a) { _ => b }).has(k)\ny = 1\n
+- | x = !(match (a) { _ => b }).includes(k)\ny = 1\n
+- | x = !R { a: 1 }.b.has(k)\ny = 1\n
+- | x = !R { a: 1 }.b.includes(k)\ny = 1\n
+- | x = !R { a: 1 }.has(k)\ny = 1\n
+- | x = !R { a: 1 }.includes(k)\ny = 1\n
+- | x = !a.b.has(k)\ny = 1\n
+- | x = !a.b.includes(k)\ny = 1\n
+- | x = !a.has(k)\ny = 1\n
+- | x = !a.includes(k)\ny = 1\n
+- | x = !a?.b.has(k)\ny = 1\n
+- | x = !a?.b.includes(k)\ny = 1\n
+- | x = !a[0].has(k)\ny = 1\n
+- | x = !a[0].includes(k)\ny = 1\n
+- | x = !f(a).has(k)\ny = 1\n
+- | x = !f(a).includes(k)\ny = 1\n
+- | x = !n.map((number x) => x).has(k)\ny = 1\n
+- | x = !n.map((number x) => x).includes(k)\ny = 1\n
+- | x = (!a).has(k)\ny = 1\n
+- | x = (!a).includes(k)\ny = 1\n
+- | x = (-a).has(k)\ny = 1\n
+- | x = (-a).includes(k)\ny = 1\n
+- | x = (a * b).has(k)\ny = 1\n
+- | x = (a * b).includes(k)\ny = 1\n
+- | x = (a + b).has(k)\ny = 1\n
+- | x = (a + b).includes(k)\ny = 1\n
+- | x = (a ?? b).has(k)\ny = 1\n
+- | x = (a ?? b).includes(k)\ny = 1\n
+- | x = (a?).has(k)\ny = 1\n
+- | x = (a?).includes(k)\ny = 1\n
+- | x = (await a).has(k)\ny = 1\n
+- | x = (await a).includes(k)\ny = 1\n
+- | x = (if (c) a else b).has(k)\ny = 1\n
+- | x = (if (c) a else b).includes(k)\ny = 1\n
+- | x = (match (a) { _ => b }).has(k)\ny = 1\n
+- | x = (match (a) { _ => b }).includes(k)\ny = 1\n
+- | x = R { a: 1 }.b.has(k)\ny = 1\n
+- | x = R { a: 1 }.b.includes(k)\ny = 1\n
+- | x = R { a: 1 }.has(k)\ny = 1\n
+- | x = R { a: 1 }.includes(k)\ny = 1\n
+- | x = a.b.has(k)\ny = 1\n
+- | x = a.b.includes(k)\ny = 1\n
+- | x = a?.b.has(k)\ny = 1\n
+- | x = a?.b.includes(k)\ny = 1\n
+- | x = a[0].has(k)\ny = 1\n
+- | x = a[0].includes(k)\ny = 1\n
+- | x = f(a).has(k)\ny = 1\n
+- | x = f(a).includes(k)\ny = 1\n
+1 | x = k in !a\ny = 1\n
+1 | x = k in (a ?? b)\ny = 1\n
+1 | x = k in -a\ny = 1\n
+1 | x = k in R { a: 1 }.b\ny = 1\n
+1 | x = k in R { a: 1 }\ny = 1\n
+1 | x = k in a * b\ny = 1\n
+1 | x = k in a + b\ny = 1\n
+1 | x = k in a.b\ny = 1\n
+1 | x = k in a?.b\ny = 1\n
+1 | x = k in a?\ny = 1\n
+1 | x = k in a[0]\ny = 1\n
+1 | x = k in a\ny = 1\n
+1 | x = k in await a\ny = 1\n
+1 | x = k in f(a)\ny = 1\n
+1 | x = k in if (c) a else b\ny = 1\n
+1 | x = k in match (a) { _ => b }\ny = 1\n
+1 | x = k in n.map((number x) => x)\ny = 1\n
+1 | x = k not in !a\ny = 1\n
+1 | x = k not in (a ?? b)\ny = 1\n
+1 | x = k not in -a\ny = 1\n
+1 | x = k not in R { a: 1 }.b\ny = 1\n
+1 | x = k not in R { a: 1 }\ny = 1\n
+1 | x = k not in a * b\ny = 1\n
+1 | x = k not in a + b\ny = 1\n
+1 | x = k not in a.b\ny = 1\n
+1 | x = k not in a?.b\ny = 1\n
+1 | x = k not in a?\ny = 1\n
+1 | x = k not in a[0]\ny = 1\n
+1 | x = k not in a\ny = 1\n
+1 | x = k not in await a\ny = 1\n
+1 | x = k not in f(a)\ny = 1\n
+1 | x = k not in if (c) a else b\ny = 1\n
+1 | x = k not in match (a) { _ => b }\ny = 1\n
+1 | x = k not in n.map((number x) => x)\ny = 1\n
+- | x = n.map((number x) => x).has(k)\ny = 1\n
+- | x = n.map((number x) => x).includes(k)\ny = 1\n
+
+=== `in` before a list, a text and a map
+--- body
+- | x = !"a ${b} c".includes(k)\ny = 1\n
+- | x = !"abc".includes(k)\ny = 1\n
+- | x = ![1, 2].has(k)\ny = 1\n
+- | x = ![].has(k)\ny = 1\n
+- | x = "a ${b} c".includes(k)\ny = 1\n
+- | x = "abc".includes(k)\ny = 1\n
+- | x = [1, 2].has(k)\ny = 1\n
+- | x = [].has(k)\ny = 1\n
+1 | x = k in "a ${b} c"\ny = 1\n
+1 | x = k in "abc"\ny = 1\n
+1 | x = k in [1, 2]\ny = 1\n
+1 | x = k in []\ny = 1\n
+1 | x = k not in "a ${b} c"\ny = 1\n
+1 | x = k not in "abc"\ny = 1\n
+1 | x = k not in [1, 2]\ny = 1\n
+1 | x = k not in []\ny = 1\n
+
+=== Operators of other languages inside other code of theirs
+--- body
+- | d[!!a] = 1\nx = d[!!a]\ny = 1\n
+- | d[!(a == b)] = 1\nx = d[!(a == b)]\ny = 1\n
+- | d[!(a is B)] = 1\nx = d[!(a is B)]\ny = 1\n
+- | d[!a] = 1\nx = d[!a]\ny = 1\n
+- | d[!l.has(a)] = 1\nx = d[!l.has(a)]\ny = 1\n
+- | d["bc".includes(a)] = 1\nx = d["bc".includes(a)]\ny = 1\n
+- | d[a != b] = 1\nx = d[a != b]\ny = 1\n
+- | d[a != null] = 1\nx = d[a != null]\ny = 1\n
+- | d[a && !b || c] = 1\nx = d[a && !b || c]\ny = 1\n
+- | d[a && b] = 1\nx = d[a && b]\ny = 1\n
+- | d[a == b] = 1\nx = d[a == b]\ny = 1\n
+- | d[a == null] = 1\nx = d[a == null]\ny = 1\n
+- | d[a ?? b] = 1\nx = d[a ?? b]\ny = 1\n
+- | d[a is B || a is C] = 1\nx = d[a is B || a is C]\ny = 1\n
+- | d[a is B] = 1\nx = d[a is B]\ny = 1\n
+- | d[a || b] = 1\nx = d[a || b]\ny = 1\n
+- | d[l.has(a) && b] = 1\nx = d[l.has(a) && b]\ny = 1\n
+- | d[l.has(a)] = 1\nx = d[l.has(a)]\ny = 1\n
+1 | if (f(! a) = d) { g() }\ny = 1\n
+1 | if (f(! not a) = d) { g() }\ny = 1\n
+- | if (f(!!a) == d) { g() }\ny = 1\n
+- | if (f(!(a == b)) == d) { g() }\ny = 1\n
+- | if (f(!(a is B)) == d) { g() }\ny = 1\n
+- | if (f(!a) == d) { g() }\ny = 1\n
+- | if (f(!l.has(a)) == d) { g() }\ny = 1\n
+- | if (f("bc".includes(a)) == d) { g() }\ny = 1\n
+1 | if (f(a != b) = d) { g() }\ny = 1\n
+- | if (f(a != b) == d) { g() }\ny = 1\n
+- | if (f(a != null) == d) { g() }\ny = 1\n
+1 | if (f(a !== b) = d) { g() }\ny = 1\n
+- | if (f(a && !b || c) == d) { g() }\ny = 1\n
+1 | if (f(a && b) = d) { g() }\ny = 1\n
+- | if (f(a && b) == d) { g() }\ny = 1\n
+1 | if (f(a && not b or c) = d) { g() }\ny = 1\n
+1 | if (f(a <> b) = d) { g() }\ny = 1\n
+1 | if (f(a == b) = d) { g() }\ny = 1\n
+- | if (f(a == b) == d) { g() }\ny = 1\n
+- | if (f(a == null) == d) { g() }\ny = 1\n
+1 | if (f(a === b) = d) { g() }\ny = 1\n
+1 | if (f(a ?: b) = d) { g() }\ny = 1\n
+1 | if (f(a ?? b) = d) { g() }\ny = 1\n
+- | if (f(a ?? b) == d) { g() }\ny = 1\n
+1 | if (f(a and ! b or c) = d) { g() }\ny = 1\n
+1 | if (f(a and b) = d) { g() }\ny = 1\n
+1 | if (f(a and not b or c) = d) { g() }\ny = 1\n
+1 | if (f(a and not b || c) = d) { g() }\ny = 1\n
+1 | if (f(a in "bc") = d) { g() }\ny = 1\n
+1 | if (f(a in l && b) = d) { g() }\ny = 1\n
+1 | if (f(a in l and b) = d) { g() }\ny = 1\n
+1 | if (f(a in l) = d) { g() }\ny = 1\n
+1 | if (f(a instanceof B) = d) { g() }\ny = 1\n
+1 | if (f(a is B or C) = d) { g() }\ny = 1\n
+- | if (f(a is B || a is C) == d) { g() }\ny = 1\n
+1 | if (f(a is B) = d) { g() }\ny = 1\n
+- | if (f(a is B) == d) { g() }\ny = 1\n
+1 | if (f(a is not B) = d) { g() }\ny = 1\n
+1 | if (f(a is not null) = d) { g() }\ny = 1\n
+1 | if (f(a is null) = d) { g() }\ny = 1\n
+1 | if (f(a not in l) = d) { g() }\ny = 1\n
+1 | if (f(a or b) = d) { g() }\ny = 1\n
+1 | if (f(a || b) = d) { g() }\ny = 1\n
+- | if (f(a || b) == d) { g() }\ny = 1\n
+- | if (f(l.has(a) && b) == d) { g() }\ny = 1\n
+- | if (f(l.has(a)) == d) { g() }\ny = 1\n
+1 | if (f(not ! a) = d) { g() }\ny = 1\n
+1 | if (f(not a == b) = d) { g() }\ny = 1\n
+1 | if (f(not a in l) = d) { g() }\ny = 1\n
+1 | if (f(not a instanceof B) = d) { g() }\ny = 1\n
+1 | if (f(not a is B) = d) { g() }\ny = 1\n
+1 | if (f(not a) = d) { g() }\ny = 1\n
+1 | if (f(not not a) = d) { g() }\ny = 1\n
+- | x = !(f(!!a) == d)\ny = 1\n
+- | x = !(f(!!a) is D)\ny = 1\n
+- | x = !(f(!(a == b)) == d)\ny = 1\n
+- | x = !(f(!(a == b)) is D)\ny = 1\n
+- | x = !(f(!(a is B)) == d)\ny = 1\n
+- | x = !(f(!(a is B)) is D)\ny = 1\n
+- | x = !(f(!a) == d)\ny = 1\n
+- | x = !(f(!a) is D)\ny = 1\n
+- | x = !(f(!l.has(a)) == d)\ny = 1\n
+- | x = !(f(!l.has(a)) is D)\ny = 1\n
+- | x = !(f("bc".includes(a)) == d)\ny = 1\n
+- | x = !(f("bc".includes(a)) is D)\ny = 1\n
+- | x = !(f(a != b) == d)\ny = 1\n
+- | x = !(f(a != b) is D)\ny = 1\n
+- | x = !(f(a != null) == d)\ny = 1\n
+- | x = !(f(a != null) is D)\ny = 1\n
+- | x = !(f(a && !b || c) == d)\ny = 1\n
+- | x = !(f(a && !b || c) is D)\ny = 1\n
+- | x = !(f(a && b) == d)\ny = 1\n
+- | x = !(f(a && b) is D)\ny = 1\n
+- | x = !(f(a == b) == d)\ny = 1\n
+- | x = !(f(a == b) is D)\ny = 1\n
+- | x = !(f(a == null) == d)\ny = 1\n
+- | x = !(f(a == null) is D)\ny = 1\n
+- | x = !(f(a ?? b) == d)\ny = 1\n
+- | x = !(f(a ?? b) is D)\ny = 1\n
+- | x = !(f(a is B || a is C) == d)\ny = 1\n
+- | x = !(f(a is B || a is C) is D)\ny = 1\n
+- | x = !(f(a is B) == d)\ny = 1\n
+- | x = !(f(a is B) is D)\ny = 1\n
+- | x = !(f(a || b) == d)\ny = 1\n
+- | x = !(f(a || b) is D)\ny = 1\n
+- | x = !(f(l.has(a) && b) == d)\ny = 1\n
+- | x = !(f(l.has(a) && b) is D)\ny = 1\n
+- | x = !(f(l.has(a)) == d)\ny = 1\n
+- | x = !(f(l.has(a)) is D)\ny = 1\n
+1 | x = (! not a)\ny = 1\n
+1 | x = (a <> b)\ny = 1\n
+1 | x = (a ?: b)\ny = 1\n
+1 | x = (a in "bc")\ny = 1\n
+1 | x = (a in l && b)\ny = 1\n
+1 | x = (a in l and b)\ny = 1\n
+1 | x = (a in l)\ny = 1\n
+1 | x = (a is B or C)\ny = 1\n
+1 | x = (a is not B)\ny = 1\n
+1 | x = (a is not null)\ny = 1\n
+1 | x = (a is null)\ny = 1\n
+1 | x = (a not in l)\ny = 1\n
+1 | x = (not ! a)\ny = 1\n
+1 | x = (not a == b)\ny = 1\n
+1 | x = (not a in l)\ny = 1\n
+1 | x = (not a instanceof B)\ny = 1\n
+1 | x = (not a is B)\ny = 1\n
+1 | x = (not not a)\ny = 1\n
+- | x = Foo(!!a).d\ny = 1\n
+- | x = Foo(!!a)\ny = 1\n
+- | x = Foo(!(a == b)).d\ny = 1\n
+- | x = Foo(!(a == b))\ny = 1\n
+- | x = Foo(!(a is B)).d\ny = 1\n
+- | x = Foo(!(a is B))\ny = 1\n
+- | x = Foo(!a).d\ny = 1\n
+- | x = Foo(!a)\ny = 1\n
+- | x = Foo(!l.has(a)).d\ny = 1\n
+- | x = Foo(!l.has(a))\ny = 1\n
+- | x = Foo("bc".includes(a)).d\ny = 1\n
+- | x = Foo("bc".includes(a))\ny = 1\n
+- | x = Foo(a != b).d\ny = 1\n
+- | x = Foo(a != b)\ny = 1\n
+- | x = Foo(a != null).d\ny = 1\n
+- | x = Foo(a != null)\ny = 1\n
+- | x = Foo(a && !b || c).d\ny = 1\n
+- | x = Foo(a && !b || c)\ny = 1\n
+- | x = Foo(a && b).d\ny = 1\n
+- | x = Foo(a && b)\ny = 1\n
+- | x = Foo(a == b).d\ny = 1\n
+- | x = Foo(a == b)\ny = 1\n
+- | x = Foo(a == null).d\ny = 1\n
+- | x = Foo(a == null)\ny = 1\n
+- | x = Foo(a ?? b).d\ny = 1\n
+- | x = Foo(a ?? b)\ny = 1\n
+- | x = Foo(a is B || a is C).d\ny = 1\n
+- | x = Foo(a is B || a is C)\ny = 1\n
+- | x = Foo(a is B).d\ny = 1\n
+- | x = Foo(a is B)\ny = 1\n
+- | x = Foo(a || b).d\ny = 1\n
+- | x = Foo(a || b)\ny = 1\n
+- | x = Foo(l.has(a) && b).d\ny = 1\n
+- | x = Foo(l.has(a) && b)\ny = 1\n
+- | x = Foo(l.has(a)).d\ny = 1\n
+- | x = Foo(l.has(a))\ny = 1\n
+- | x = d.has(f(!!a)) && d.includes(f(!!a))\ny = 1\n
+- | x = d.has(f(!(a == b))) && d.includes(f(!(a == b)))\ny = 1\n
+- | x = d.has(f(!(a is B))) && d.includes(f(!(a is B)))\ny = 1\n
+- | x = d.has(f(!a)) && d.includes(f(!a))\ny = 1\n
+- | x = d.has(f(!l.has(a))) && d.includes(f(!l.has(a)))\ny = 1\n
+- | x = d.has(f("bc".includes(a))) && d.includes(f("bc".includes(a)))\ny = 1\n
+- | x = d.has(f(a != b)) && d.includes(f(a != b))\ny = 1\n
+- | x = d.has(f(a != null)) && d.includes(f(a != null))\ny = 1\n
+- | x = d.has(f(a && !b || c)) && d.includes(f(a && !b || c))\ny = 1\n
+- | x = d.has(f(a && b)) && d.includes(f(a && b))\ny = 1\n
+- | x = d.has(f(a == b)) && d.includes(f(a == b))\ny = 1\n
+- | x = d.has(f(a == null)) && d.includes(f(a == null))\ny = 1\n
+- | x = d.has(f(a ?? b)) && d.includes(f(a ?? b))\ny = 1\n
+- | x = d.has(f(a is B || a is C)) && d.includes(f(a is B || a is C))\ny = 1\n
+- | x = d.has(f(a is B)) && d.includes(f(a is B))\ny = 1\n
+- | x = d.has(f(a || b)) && d.includes(f(a || b))\ny = 1\n
+- | x = d.has(f(l.has(a) && b)) && d.includes(f(l.has(a) && b))\ny = 1\n
+- | x = d.has(f(l.has(a))) && d.includes(f(l.has(a)))\ny = 1\n
+1 | x = d[! a] = 1\ny = 1\n
+1 | x = d[! not a] = 1\ny = 1\n
+1 | x = d[a != b] = 1\ny = 1\n
+1 | x = d[a !== b] = 1\ny = 1\n
+1 | x = d[a && b] = 1\ny = 1\n
+1 | x = d[a && not b or c] = 1\ny = 1\n
+1 | x = d[a <> b] = 1\ny = 1\n
+1 | x = d[a == b] = 1\ny = 1\n
+1 | x = d[a === b] = 1\ny = 1\n
+1 | x = d[a ?: b] = 1\ny = 1\n
+1 | x = d[a ?? b] = 1\ny = 1\n
+1 | x = d[a and ! b or c] = 1\ny = 1\n
+1 | x = d[a and b] = 1\ny = 1\n
+1 | x = d[a and not b or c] = 1\ny = 1\n
+1 | x = d[a and not b || c] = 1\ny = 1\n
+1 | x = d[a in "bc"] = 1\ny = 1\n
+1 | x = d[a in l && b] = 1\ny = 1\n
+1 | x = d[a in l and b] = 1\ny = 1\n
+1 | x = d[a in l] = 1\ny = 1\n
+1 | x = d[a instanceof B] = 1\ny = 1\n
+1 | x = d[a is B or C] = 1\ny = 1\n
+1 | x = d[a is B] = 1\ny = 1\n
+1 | x = d[a is not B] = 1\ny = 1\n
+1 | x = d[a is not null] = 1\ny = 1\n
+1 | x = d[a is null] = 1\ny = 1\n
+1 | x = d[a not in l] = 1\ny = 1\n
+1 | x = d[a or b] = 1\ny = 1\n
+1 | x = d[a || b] = 1\ny = 1\n
+1 | x = d[not ! a] = 1\ny = 1\n
+1 | x = d[not a == b] = 1\ny = 1\n
+1 | x = d[not a in l] = 1\ny = 1\n
+1 | x = d[not a instanceof B] = 1\ny = 1\n
+1 | x = d[not a is B] = 1\ny = 1\n
+1 | x = d[not a] = 1\ny = 1\n
+1 | x = d[not not a] = 1\ny = 1\n
+1 | x = f(! a) in d\ny = 1\n
+1 | x = f(! a) is not D\ny = 1\n
+1 | x = f(! a) is not null\ny = 1\n
+1 | x = f(! a)->d\ny = 1\n
+1 | x = f(! not a) in d\ny = 1\n
+1 | x = f(! not a) is not D\ny = 1\n
+1 | x = f(! not a) is not null\ny = 1\n
+1 | x = f(! not a)->d\ny = 1\n
+- | x = f(!!a) != null\ny = 1\n
+- | x = f(!!a) is string\ny = 1\n
+- | x = f(!!a).d\ny = 1\n
+- | x = f(!(a == b)) != null\ny = 1\n
+- | x = f(!(a == b)) is string\ny = 1\n
+- | x = f(!(a == b)).d\ny = 1\n
+- | x = f(!(a is B)) != null\ny = 1\n
+- | x = f(!(a is B)) is string\ny = 1\n
+- | x = f(!(a is B)).d\ny = 1\n
+- | x = f(!a) != null\ny = 1\n
+- | x = f(!a) is string\ny = 1\n
+- | x = f(!a).d\ny = 1\n
+- | x = f(!l.has(a)) != null\ny = 1\n
+- | x = f(!l.has(a)) is string\ny = 1\n
+- | x = f(!l.has(a)).d\ny = 1\n
+- | x = f("bc".includes(a)) != null\ny = 1\n
+- | x = f("bc".includes(a)) is string\ny = 1\n
+- | x = f("bc".includes(a)).d\ny = 1\n
+- | x = f(a != b) != null\ny = 1\n
+1 | x = f(a != b) in d\ny = 1\n
+1 | x = f(a != b) is not D\ny = 1\n
+1 | x = f(a != b) is not null\ny = 1\n
+- | x = f(a != b) is string\ny = 1\n
+1 | x = f(a != b)->d\ny = 1\n
+- | x = f(a != b).d\ny = 1\n
+- | x = f(a != null) != null\ny = 1\n
+- | x = f(a != null) is string\ny = 1\n
+- | x = f(a != null).d\ny = 1\n
+1 | x = f(a !== b) in d\ny = 1\n
+1 | x = f(a !== b) is not D\ny = 1\n
+1 | x = f(a !== b) is not null\ny = 1\n
+1 | x = f(a !== b)->d\ny = 1\n
+1 | x = f(a !== b).d\ny = 1\n
+- | x = f(a && !b || c) != null\ny = 1\n
+- | x = f(a && !b || c) is string\ny = 1\n
+- | x = f(a && !b || c).d\ny = 1\n
+- | x = f(a && b) != null\ny = 1\n
+1 | x = f(a && b) in d\ny = 1\n
+1 | x = f(a && b) is not D\ny = 1\n
+1 | x = f(a && b) is not null\ny = 1\n
+- | x = f(a && b) is string\ny = 1\n
+1 | x = f(a && b)->d\ny = 1\n
+- | x = f(a && b).d\ny = 1\n
+1 | x = f(a && not b or c) in d\ny = 1\n
+1 | x = f(a && not b or c) is not D\ny = 1\n
+1 | x = f(a && not b or c) is not null\ny = 1\n
+1 | x = f(a && not b or c)->d\ny = 1\n
+1 | x = f(a <> b) in d\ny = 1\n
+1 | x = f(a <> b) is not D\ny = 1\n
+1 | x = f(a <> b) is not null\ny = 1\n
+1 | x = f(a <> b)->d\ny = 1\n
+1 | x = f(a <> b).d\ny = 1\n
+- | x = f(a == b) != null\ny = 1\n
+1 | x = f(a == b) in d\ny = 1\n
+1 | x = f(a == b) is not D\ny = 1\n
+1 | x = f(a == b) is not null\ny = 1\n
+- | x = f(a == b) is string\ny = 1\n
+1 | x = f(a == b)->d\ny = 1\n
+- | x = f(a == b).d\ny = 1\n
+- | x = f(a == null) != null\ny = 1\n
+- | x = f(a == null) is string\ny = 1\n
+- | x = f(a == null).d\ny = 1\n
+1 | x = f(a === b) in d\ny = 1\n
+1 | x = f(a === b) is not D\ny = 1\n
+1 | x = f(a === b) is not null\ny = 1\n
+1 | x = f(a === b)->d\ny = 1\n
+1 | x = f(a === b).d\ny = 1\n
+1 | x = f(a ?: b) in d\ny = 1\n
+1 | x = f(a ?: b) is not D\ny = 1\n
+1 | x = f(a ?: b) is not null\ny = 1\n
+1 | x = f(a ?: b)->d\ny = 1\n
+1 | x = f(a ?: b).d\ny = 1\n
+- | x = f(a ?? b) != null\ny = 1\n
+1 | x = f(a ?? b) in d\ny = 1\n
+1 | x = f(a ?? b) is not D\ny = 1\n
+1 | x = f(a ?? b) is not null\ny = 1\n
+- | x = f(a ?? b) is string\ny = 1\n
+1 | x = f(a ?? b)->d\ny = 1\n
+- | x = f(a ?? b).d\ny = 1\n
+1 | x = f(a and ! b or c) in d\ny = 1\n
+1 | x = f(a and ! b or c) is not D\ny = 1\n
+1 | x = f(a and ! b or c) is not null\ny = 1\n
+1 | x = f(a and ! b or c)->d\ny = 1\n
+1 | x = f(a and b) in d\ny = 1\n
+1 | x = f(a and b) is not D\ny = 1\n
+1 | x = f(a and b) is not null\ny = 1\n
+1 | x = f(a and b)->d\ny = 1\n
+1 | x = f(a and b).d\ny = 1\n
+1 | x = f(a and not b or c) in d\ny = 1\n
+1 | x = f(a and not b or c) is not D\ny = 1\n
+1 | x = f(a and not b or c) is not null\ny = 1\n
+1 | x = f(a and not b or c)->d\ny = 1\n
+1 | x = f(a and not b or c).d\ny = 1\n
+1 | x = f(a and not b || c) in d\ny = 1\n
+1 | x = f(a and not b || c) is not D\ny = 1\n
+1 | x = f(a and not b || c) is not null\ny = 1\n
+1 | x = f(a and not b || c)->d\ny = 1\n
+1 | x = f(a in "bc") in d\ny = 1\n
+1 | x = f(a in "bc") is not D\ny = 1\n
+1 | x = f(a in "bc") is not null\ny = 1\n
+1 | x = f(a in "bc")->d\ny = 1\n
+1 | x = f(a in "bc").d\ny = 1\n
+1 | x = f(a in l && b) in d\ny = 1\n
+1 | x = f(a in l && b) is not D\ny = 1\n
+1 | x = f(a in l && b) is not null\ny = 1\n
+1 | x = f(a in l && b)->d\ny = 1\n
+1 | x = f(a in l and b) in d\ny = 1\n
+1 | x = f(a in l and b) is not D\ny = 1\n
+1 | x = f(a in l and b) is not null\ny = 1\n
+1 | x = f(a in l and b)->d\ny = 1\n
+1 | x = f(a in l and b).d\ny = 1\n
+1 | x = f(a in l) in d\ny = 1\n
+1 | x = f(a in l) is not D\ny = 1\n
+1 | x = f(a in l) is not null\ny = 1\n
+1 | x = f(a in l)->d\ny = 1\n
+1 | x = f(a in l).d\ny = 1\n
+1 | x = f(a instanceof B) in d\ny = 1\n
+1 | x = f(a instanceof B) is not D\ny = 1\n
+1 | x = f(a instanceof B) is not null\ny = 1\n
+1 | x = f(a instanceof B)->d\ny = 1\n
+1 | x = f(a instanceof B).d\ny = 1\n
+1 | x = f(a is B or C) in d\ny = 1\n
+1 | x = f(a is B or C) is not D\ny = 1\n
+1 | x = f(a is B or C) is not null\ny = 1\n
+1 | x = f(a is B or C)->d\ny = 1\n
+1 | x = f(a is B or C).d\ny = 1\n
+- | x = f(a is B || a is C) != null\ny = 1\n
+- | x = f(a is B || a is C) is string\ny = 1\n
+- | x = f(a is B || a is C).d\ny = 1\n
+- | x = f(a is B) != null\ny = 1\n
+1 | x = f(a is B) in d\ny = 1\n
+1 | x = f(a is B) is not D\ny = 1\n
+1 | x = f(a is B) is not null\ny = 1\n
+- | x = f(a is B) is string\ny = 1\n
+1 | x = f(a is B)->d\ny = 1\n
+- | x = f(a is B).d\ny = 1\n
+1 | x = f(a is not B) in d\ny = 1\n
+1 | x = f(a is not B) is not D\ny = 1\n
+1 | x = f(a is not B) is not null\ny = 1\n
+1 | x = f(a is not B)->d\ny = 1\n
+1 | x = f(a is not B).d\ny = 1\n
+1 | x = f(a is not null) in d\ny = 1\n
+1 | x = f(a is not null) is not D\ny = 1\n
+1 | x = f(a is not null) is not null\ny = 1\n
+1 | x = f(a is not null)->d\ny = 1\n
+1 | x = f(a is not null).d\ny = 1\n
+1 | x = f(a is null) in d\ny = 1\n
+1 | x = f(a is null) is not D\ny = 1\n
+1 | x = f(a is null) is not null\ny = 1\n
+1 | x = f(a is null)->d\ny = 1\n
+1 | x = f(a is null).d\ny = 1\n
+1 | x = f(a not in l) in d\ny = 1\n
+1 | x = f(a not in l) is not D\ny = 1\n
+1 | x = f(a not in l) is not null\ny = 1\n
+1 | x = f(a not in l)->d\ny = 1\n
+1 | x = f(a not in l).d\ny = 1\n
+1 | x = f(a or b) in d\ny = 1\n
+1 | x = f(a or b) is not D\ny = 1\n
+1 | x = f(a or b) is not null\ny = 1\n
+1 | x = f(a or b)->d\ny = 1\n
+1 | x = f(a or b).d\ny = 1\n
+- | x = f(a || b) != null\ny = 1\n
+1 | x = f(a || b) in d\ny = 1\n
+1 | x = f(a || b) is not D\ny = 1\n
+1 | x = f(a || b) is not null\ny = 1\n
+- | x = f(a || b) is string\ny = 1\n
+1 | x = f(a || b)->d\ny = 1\n
+- | x = f(a || b).d\ny = 1\n
+- | x = f(l.has(a) && b) != null\ny = 1\n
+- | x = f(l.has(a) && b) is string\ny = 1\n
+- | x = f(l.has(a) && b).d\ny = 1\n
+- | x = f(l.has(a)) != null\ny = 1\n
+- | x = f(l.has(a)) is string\ny = 1\n
+- | x = f(l.has(a)).d\ny = 1\n
+1 | x = f(not ! a) in d\ny = 1\n
+1 | x = f(not ! a) is not D\ny = 1\n
+1 | x = f(not ! a) is not null\ny = 1\n
+1 | x = f(not ! a)->d\ny = 1\n
+1 | x = f(not a == b) in d\ny = 1\n
+1 | x = f(not a == b) is not D\ny = 1\n
+1 | x = f(not a == b) is not null\ny = 1\n
+1 | x = f(not a == b)->d\ny = 1\n
+1 | x = f(not a == b).d\ny = 1\n
+1 | x = f(not a in l) in d\ny = 1\n
+1 | x = f(not a in l) is not D\ny = 1\n
+1 | x = f(not a in l) is not null\ny = 1\n
+1 | x = f(not a in l)->d\ny = 1\n
+1 | x = f(not a in l).d\ny = 1\n
+1 | x = f(not a instanceof B) in d\ny = 1\n
+1 | x = f(not a instanceof B) is not D\ny = 1\n
+1 | x = f(not a instanceof B) is not null\ny = 1\n
+1 | x = f(not a instanceof B)->d\ny = 1\n
+1 | x = f(not a instanceof B).d\ny = 1\n
+1 | x = f(not a is B) in d\ny = 1\n
+1 | x = f(not a is B) is not D\ny = 1\n
+1 | x = f(not a is B) is not null\ny = 1\n
+1 | x = f(not a is B)->d\ny = 1\n
+1 | x = f(not a) in d\ny = 1\n
+1 | x = f(not a) is not D\ny = 1\n
+1 | x = f(not a) is not null\ny = 1\n
+1 | x = f(not a)->d\ny = 1\n
+1 | x = f(not a).d\ny = 1\n
+1 | x = f(not not a) in d\ny = 1\n
+1 | x = f(not not a) is not D\ny = 1\n
+1 | x = f(not not a) is not null\ny = 1\n
+1 | x = f(not not a)->d\ny = 1\n
+1 | x = f(not not a).d\ny = 1\n
+1 | x = g(d = ! a)\ny = 1\n
+1 | x = g(d = ! not a)\ny = 1\n
+1 | x = g(d = a != b)\ny = 1\n
+1 | x = g(d = a !== b)\ny = 1\n
+1 | x = g(d = a && b)\ny = 1\n
+1 | x = g(d = a && not b or c)\ny = 1\n
+1 | x = g(d = a <> b)\ny = 1\n
+1 | x = g(d = a == b)\ny = 1\n
+1 | x = g(d = a === b)\ny = 1\n
+1 | x = g(d = a ?: b)\ny = 1\n
+1 | x = g(d = a ?? b)\ny = 1\n
+1 | x = g(d = a and ! b or c)\ny = 1\n
+1 | x = g(d = a and b)\ny = 1\n
+1 | x = g(d = a and not b or c)\ny = 1\n
+1 | x = g(d = a and not b || c)\ny = 1\n
+1 | x = g(d = a in "bc")\ny = 1\n
+1 | x = g(d = a in l && b)\ny = 1\n
+1 | x = g(d = a in l and b)\ny = 1\n
+1 | x = g(d = a in l)\ny = 1\n
+1 | x = g(d = a instanceof B)\ny = 1\n
+1 | x = g(d = a is B or C)\ny = 1\n
+1 | x = g(d = a is B)\ny = 1\n
+1 | x = g(d = a is not B)\ny = 1\n
+1 | x = g(d = a is not null)\ny = 1\n
+1 | x = g(d = a is null)\ny = 1\n
+1 | x = g(d = a not in l)\ny = 1\n
+1 | x = g(d = a or b)\ny = 1\n
+1 | x = g(d = a || b)\ny = 1\n
+1 | x = g(d = not ! a)\ny = 1\n
+1 | x = g(d = not a == b)\ny = 1\n
+1 | x = g(d = not a in l)\ny = 1\n
+1 | x = g(d = not a instanceof B)\ny = 1\n
+1 | x = g(d = not a is B)\ny = 1\n
+1 | x = g(d = not a)\ny = 1\n
+1 | x = g(d = not not a)\ny = 1\n
+- | x = g(d() + f(!!a))\ny = 1\n
+- | x = g(d() + f(!(a == b)))\ny = 1\n
+- | x = g(d() + f(!(a is B)))\ny = 1\n
+- | x = g(d() + f(!a))\ny = 1\n
+- | x = g(d() + f(!l.has(a)))\ny = 1\n
+- | x = g(d() + f("bc".includes(a)))\ny = 1\n
+- | x = g(d() + f(a != b))\ny = 1\n
+- | x = g(d() + f(a != null))\ny = 1\n
+- | x = g(d() + f(a && !b || c))\ny = 1\n
+- | x = g(d() + f(a && b))\ny = 1\n
+- | x = g(d() + f(a == b))\ny = 1\n
+- | x = g(d() + f(a == null))\ny = 1\n
+- | x = g(d() + f(a ?? b))\ny = 1\n
+- | x = g(d() + f(a is B || a is C))\ny = 1\n
+- | x = g(d() + f(a is B))\ny = 1\n
+- | x = g(d() + f(a || b))\ny = 1\n
+- | x = g(d() + f(l.has(a) && b))\ny = 1\n
+- | x = g(d() + f(l.has(a)))\ny = 1\n
+1 | x = g(d() += f(! a))\ny = 1\n
+1 | x = g(d() += f(! not a))\ny = 1\n
+1 | x = g(d() += f(a != b))\ny = 1\n
+1 | x = g(d() += f(a !== b))\ny = 1\n
+1 | x = g(d() += f(a && b))\ny = 1\n
+1 | x = g(d() += f(a && not b or c))\ny = 1\n
+1 | x = g(d() += f(a <> b))\ny = 1\n
+1 | x = g(d() += f(a == b))\ny = 1\n
+1 | x = g(d() += f(a === b))\ny = 1\n
+1 | x = g(d() += f(a ?: b))\ny = 1\n
+1 | x = g(d() += f(a ?? b))\ny = 1\n
+1 | x = g(d() += f(a and ! b or c))\ny = 1\n
+1 | x = g(d() += f(a and b))\ny = 1\n
+1 | x = g(d() += f(a and not b or c))\ny = 1\n
+1 | x = g(d() += f(a and not b || c))\ny = 1\n
+1 | x = g(d() += f(a in "bc"))\ny = 1\n
+1 | x = g(d() += f(a in l && b))\ny = 1\n
+1 | x = g(d() += f(a in l and b))\ny = 1\n
+1 | x = g(d() += f(a in l))\ny = 1\n
+1 | x = g(d() += f(a instanceof B))\ny = 1\n
+1 | x = g(d() += f(a is B or C))\ny = 1\n
+1 | x = g(d() += f(a is B))\ny = 1\n
+1 | x = g(d() += f(a is not B))\ny = 1\n
+1 | x = g(d() += f(a is not null))\ny = 1\n
+1 | x = g(d() += f(a is null))\ny = 1\n
+1 | x = g(d() += f(a not in l))\ny = 1\n
+1 | x = g(d() += f(a or b))\ny = 1\n
+1 | x = g(d() += f(a || b))\ny = 1\n
+1 | x = g(d() += f(not ! a))\ny = 1\n
+1 | x = g(d() += f(not a == b))\ny = 1\n
+1 | x = g(d() += f(not a in l))\ny = 1\n
+1 | x = g(d() += f(not a instanceof B))\ny = 1\n
+1 | x = g(d() += f(not a is B))\ny = 1\n
+1 | x = g(d() += f(not a))\ny = 1\n
+1 | x = g(d() += f(not not a))\ny = 1\n
+- | x = g(d: !!a)\ny = 1\n
+- | x = g(d: !(a == b))\ny = 1\n
+- | x = g(d: !(a is B))\ny = 1\n
+- | x = g(d: !a)\ny = 1\n
+- | x = g(d: !l.has(a))\ny = 1\n
+- | x = g(d: "bc".includes(a))\ny = 1\n
+- | x = g(d: a != b)\ny = 1\n
+- | x = g(d: a != null)\ny = 1\n
+- | x = g(d: a && !b || c)\ny = 1\n
+- | x = g(d: a && b)\ny = 1\n
+- | x = g(d: a == b)\ny = 1\n
+- | x = g(d: a == null)\ny = 1\n
+- | x = g(d: a ?? b)\ny = 1\n
+- | x = g(d: a is B || a is C)\ny = 1\n
+- | x = g(d: a is B)\ny = 1\n
+- | x = g(d: a || b)\ny = 1\n
+- | x = g(d: l.has(a) && b)\ny = 1\n
+- | x = g(d: l.has(a))\ny = 1\n
+1 | x = new Foo(! a).d\ny = 1\n
+1 | x = new Foo(! a)\ny = 1\n
+1 | x = new Foo(! not a).d\ny = 1\n
+1 | x = new Foo(! not a)\ny = 1\n
+1 | x = new Foo(a != b).d\ny = 1\n
+1 | x = new Foo(a != b)\ny = 1\n
+1 | x = new Foo(a !== b).d\ny = 1\n
+1 | x = new Foo(a !== b)\ny = 1\n
+1 | x = new Foo(a && b).d\ny = 1\n
+1 | x = new Foo(a && b)\ny = 1\n
+1 | x = new Foo(a && not b or c).d\ny = 1\n
+1 | x = new Foo(a && not b or c)\ny = 1\n
+1 | x = new Foo(a <> b).d\ny = 1\n
+1 | x = new Foo(a <> b)\ny = 1\n
+1 | x = new Foo(a == b).d\ny = 1\n
+1 | x = new Foo(a == b)\ny = 1\n
+1 | x = new Foo(a === b).d\ny = 1\n
+1 | x = new Foo(a === b)\ny = 1\n
+1 | x = new Foo(a ?: b).d\ny = 1\n
+1 | x = new Foo(a ?: b)\ny = 1\n
+1 | x = new Foo(a ?? b).d\ny = 1\n
+1 | x = new Foo(a ?? b)\ny = 1\n
+1 | x = new Foo(a and ! b or c).d\ny = 1\n
+1 | x = new Foo(a and ! b or c)\ny = 1\n
+1 | x = new Foo(a and b).d\ny = 1\n
+1 | x = new Foo(a and b)\ny = 1\n
+1 | x = new Foo(a and not b or c).d\ny = 1\n
+1 | x = new Foo(a and not b or c)\ny = 1\n
+1 | x = new Foo(a and not b || c).d\ny = 1\n
+1 | x = new Foo(a and not b || c)\ny = 1\n
+1 | x = new Foo(a in "bc").d\ny = 1\n
+1 | x = new Foo(a in "bc")\ny = 1\n
+1 | x = new Foo(a in l && b).d\ny = 1\n
+1 | x = new Foo(a in l && b)\ny = 1\n
+1 | x = new Foo(a in l and b).d\ny = 1\n
+1 | x = new Foo(a in l and b)\ny = 1\n
+1 | x = new Foo(a in l).d\ny = 1\n
+1 | x = new Foo(a in l)\ny = 1\n
+1 | x = new Foo(a instanceof B).d\ny = 1\n
+1 | x = new Foo(a instanceof B)\ny = 1\n
+1 | x = new Foo(a is B or C).d\ny = 1\n
+1 | x = new Foo(a is B or C)\ny = 1\n
+1 | x = new Foo(a is B).d\ny = 1\n
+1 | x = new Foo(a is B)\ny = 1\n
+1 | x = new Foo(a is not B).d\ny = 1\n
+1 | x = new Foo(a is not B)\ny = 1\n
+1 | x = new Foo(a is not null).d\ny = 1\n
+1 | x = new Foo(a is not null)\ny = 1\n
+1 | x = new Foo(a is null).d\ny = 1\n
+1 | x = new Foo(a is null)\ny = 1\n
+1 | x = new Foo(a not in l).d\ny = 1\n
+1 | x = new Foo(a not in l)\ny = 1\n
+1 | x = new Foo(a or b).d\ny = 1\n
+1 | x = new Foo(a or b)\ny = 1\n
+1 | x = new Foo(a || b).d\ny = 1\n
+1 | x = new Foo(a || b)\ny = 1\n
+1 | x = new Foo(not ! a).d\ny = 1\n
+1 | x = new Foo(not ! a)\ny = 1\n
+1 | x = new Foo(not a == b).d\ny = 1\n
+1 | x = new Foo(not a == b)\ny = 1\n
+1 | x = new Foo(not a in l).d\ny = 1\n
+1 | x = new Foo(not a in l)\ny = 1\n
+1 | x = new Foo(not a instanceof B).d\ny = 1\n
+1 | x = new Foo(not a instanceof B)\ny = 1\n
+1 | x = new Foo(not a is B).d\ny = 1\n
+1 | x = new Foo(not a is B)\ny = 1\n
+1 | x = new Foo(not a).d\ny = 1\n
+1 | x = new Foo(not a)\ny = 1\n
+1 | x = new Foo(not not a).d\ny = 1\n
+1 | x = new Foo(not not a)\ny = 1\n
+1 | x = not f(! a) == d\ny = 1\n
+1 | x = not f(! not a) == d\ny = 1\n
+1 | x = not f(a != b) == d\ny = 1\n
+1 | x = not f(a !== b) == d\ny = 1\n
+1 | x = not f(a && b) == d\ny = 1\n
+1 | x = not f(a && not b or c) == d\ny = 1\n
+1 | x = not f(a <> b) == d\ny = 1\n
+1 | x = not f(a == b) == d\ny = 1\n
+1 | x = not f(a === b) == d\ny = 1\n
+1 | x = not f(a ?: b) == d\ny = 1\n
+1 | x = not f(a ?? b) == d\ny = 1\n
+1 | x = not f(a and ! b or c) == d\ny = 1\n
+1 | x = not f(a and b) == d\ny = 1\n
+1 | x = not f(a and not b or c) == d\ny = 1\n
+1 | x = not f(a and not b || c) == d\ny = 1\n
+1 | x = not f(a in "bc") == d\ny = 1\n
+1 | x = not f(a in l && b) == d\ny = 1\n
+1 | x = not f(a in l and b) == d\ny = 1\n
+1 | x = not f(a in l) == d\ny = 1\n
+1 | x = not f(a instanceof B) == d\ny = 1\n
+1 | x = not f(a is B or C) == d\ny = 1\n
+1 | x = not f(a is B) == d\ny = 1\n
+1 | x = not f(a is not B) == d\ny = 1\n
+1 | x = not f(a is not null) == d\ny = 1\n
+1 | x = not f(a is null) == d\ny = 1\n
+1 | x = not f(a not in l) == d\ny = 1\n
+1 | x = not f(a or b) == d\ny = 1\n
+1 | x = not f(a || b) == d\ny = 1\n
+1 | x = not f(not ! a) == d\ny = 1\n
+1 | x = not f(not a == b) == d\ny = 1\n
+1 | x = not f(not a in l) == d\ny = 1\n
+1 | x = not f(not a instanceof B) == d\ny = 1\n
+1 | x = not f(not a is B) == d\ny = 1\n
+1 | x = not f(not a) == d\ny = 1\n
+1 | x = not f(not not a) == d\ny = 1\n
+1 | x = typeof f(! a)\ny = 1\n
+1 | x = typeof f(! not a)\ny = 1\n
+1 | x = typeof f(a != b)\ny = 1\n
+1 | x = typeof f(a !== b)\ny = 1\n
+1 | x = typeof f(a && b)\ny = 1\n
+1 | x = typeof f(a && not b or c)\ny = 1\n
+1 | x = typeof f(a <> b)\ny = 1\n
+1 | x = typeof f(a == b)\ny = 1\n
+1 | x = typeof f(a === b)\ny = 1\n
+1 | x = typeof f(a ?: b)\ny = 1\n
+1 | x = typeof f(a ?? b)\ny = 1\n
+1 | x = typeof f(a and ! b or c)\ny = 1\n
+1 | x = typeof f(a and b)\ny = 1\n
+1 | x = typeof f(a and not b or c)\ny = 1\n
+1 | x = typeof f(a and not b || c)\ny = 1\n
+1 | x = typeof f(a in "bc")\ny = 1\n
+1 | x = typeof f(a in l && b)\ny = 1\n
+1 | x = typeof f(a in l and b)\ny = 1\n
+1 | x = typeof f(a in l)\ny = 1\n
+1 | x = typeof f(a instanceof B)\ny = 1\n
+1 | x = typeof f(a is B or C)\ny = 1\n
+1 | x = typeof f(a is B)\ny = 1\n
+1 | x = typeof f(a is not B)\ny = 1\n
+1 | x = typeof f(a is not null)\ny = 1\n
+1 | x = typeof f(a is null)\ny = 1\n
+1 | x = typeof f(a not in l)\ny = 1\n
+1 | x = typeof f(a or b)\ny = 1\n
+1 | x = typeof f(a || b)\ny = 1\n
+1 | x = typeof f(not ! a)\ny = 1\n
+1 | x = typeof f(not a == b)\ny = 1\n
+1 | x = typeof f(not a in l)\ny = 1\n
+1 | x = typeof f(not a instanceof B)\ny = 1\n
+1 | x = typeof f(not a is B)\ny = 1\n
+1 | x = typeof f(not a)\ny = 1\n
+1 | x = typeof f(not not a)\ny = 1\n
+1 | x = y = f(! a)\ny = 1\n
+1 | x = y = f(! not a)\ny = 1\n
+1 | x = y = f(a != b)\ny = 1\n
+1 | x = y = f(a !== b)\ny = 1\n
+1 | x = y = f(a && b)\ny = 1\n
+1 | x = y = f(a && not b or c)\ny = 1\n
+1 | x = y = f(a <> b)\ny = 1\n
+1 | x = y = f(a == b)\ny = 1\n
+1 | x = y = f(a === b)\ny = 1\n
+1 | x = y = f(a ?: b)\ny = 1\n
+1 | x = y = f(a ?? b)\ny = 1\n
+1 | x = y = f(a and ! b or c)\ny = 1\n
+1 | x = y = f(a and b)\ny = 1\n
+1 | x = y = f(a and not b or c)\ny = 1\n
+1 | x = y = f(a and not b || c)\ny = 1\n
+1 | x = y = f(a in "bc")\ny = 1\n
+1 | x = y = f(a in l && b)\ny = 1\n
+1 | x = y = f(a in l and b)\ny = 1\n
+1 | x = y = f(a in l)\ny = 1\n
+1 | x = y = f(a instanceof B)\ny = 1\n
+1 | x = y = f(a is B or C)\ny = 1\n
+1 | x = y = f(a is B)\ny = 1\n
+1 | x = y = f(a is not B)\ny = 1\n
+1 | x = y = f(a is not null)\ny = 1\n
+1 | x = y = f(a is null)\ny = 1\n
+1 | x = y = f(a not in l)\ny = 1\n
+1 | x = y = f(a or b)\ny = 1\n
+1 | x = y = f(a || b)\ny = 1\n
+1 | x = y = f(not ! a)\ny = 1\n
+1 | x = y = f(not a == b)\ny = 1\n
+1 | x = y = f(not a in l)\ny = 1\n
+1 | x = y = f(not a instanceof B)\ny = 1\n
+1 | x = y = f(not a is B)\ny = 1\n
+1 | x = y = f(not a)\ny = 1\n
+1 | x = y = f(not not a)\ny = 1\n
+1 | x = { d = ! a }\ny = 1\n
+1 | x = { d = ! not a }\ny = 1\n
+1 | x = { d = a != b }\ny = 1\n
+1 | x = { d = a !== b }\ny = 1\n
+1 | x = { d = a && b }\ny = 1\n
+1 | x = { d = a && not b or c }\ny = 1\n
+1 | x = { d = a <> b }\ny = 1\n
+1 | x = { d = a == b }\ny = 1\n
+1 | x = { d = a === b }\ny = 1\n
+1 | x = { d = a ?: b }\ny = 1\n
+1 | x = { d = a ?? b }\ny = 1\n
+1 | x = { d = a and ! b or c }\ny = 1\n
+1 | x = { d = a and b }\ny = 1\n
+1 | x = { d = a and not b or c }\ny = 1\n
+1 | x = { d = a and not b || c }\ny = 1\n
+1 | x = { d = a in "bc" }\ny = 1\n
+1 | x = { d = a in l && b }\ny = 1\n
+1 | x = { d = a in l and b }\ny = 1\n
+1 | x = { d = a in l }\ny = 1\n
+1 | x = { d = a instanceof B }\ny = 1\n
+1 | x = { d = a is B or C }\ny = 1\n
+1 | x = { d = a is B }\ny = 1\n
+1 | x = { d = a is not B }\ny = 1\n
+1 | x = { d = a is not null }\ny = 1\n
+1 | x = { d = a is null }\ny = 1\n
+1 | x = { d = a not in l }\ny = 1\n
+1 | x = { d = a or b }\ny = 1\n
+1 | x = { d = a || b }\ny = 1\n
+1 | x = { d = not ! a }\ny = 1\n
+1 | x = { d = not a == b }\ny = 1\n
+1 | x = { d = not a in l }\ny = 1\n
+1 | x = { d = not a instanceof B }\ny = 1\n
+1 | x = { d = not a is B }\ny = 1\n
+1 | x = { d = not a }\ny = 1\n
+1 | x = { d = not not a }\ny = 1\n
+- | x = { d: !!a }\ny = 1\n
+- | x = { d: !(a == b) }\ny = 1\n
+- | x = { d: !(a is B) }\ny = 1\n
+- | x = { d: !a }\ny = 1\n
+- | x = { d: !l.has(a) }\ny = 1\n
+- | x = { d: "bc".includes(a) }\ny = 1\n
+- | x = { d: a != b }\ny = 1\n
+- | x = { d: a != null }\ny = 1\n
+- | x = { d: a && !b || c }\ny = 1\n
+- | x = { d: a && b }\ny = 1\n
+- | x = { d: a == b }\ny = 1\n
+- | x = { d: a == null }\ny = 1\n
+- | x = { d: a ?? b }\ny = 1\n
+- | x = { d: a is B || a is C }\ny = 1\n
+- | x = { d: a is B }\ny = 1\n
+- | x = { d: a || b }\ny = 1\n
+- | x = { d: l.has(a) && b }\ny = 1\n
+- | x = { d: l.has(a) }\ny = 1\n
+- | y = f(!!a)\nx = y\ny = 1\n
+- | y = f(!(a == b))\nx = y\ny = 1\n
+- | y = f(!(a is B))\nx = y\ny = 1\n
+- | y = f(!a)\nx = y\ny = 1\n
+- | y = f(!l.has(a))\nx = y\ny = 1\n
+- | y = f("bc".includes(a))\nx = y\ny = 1\n
+- | y = f(a != b)\nx = y\ny = 1\n
+- | y = f(a != null)\nx = y\ny = 1\n
+- | y = f(a && !b || c)\nx = y\ny = 1\n
+- | y = f(a && b)\nx = y\ny = 1\n
+- | y = f(a == b)\nx = y\ny = 1\n
+- | y = f(a == null)\nx = y\ny = 1\n
+- | y = f(a ?? b)\nx = y\ny = 1\n
+- | y = f(a is B || a is C)\nx = y\ny = 1\n
+- | y = f(a is B)\nx = y\ny = 1\n
+- | y = f(a || b)\nx = y\ny = 1\n
+- | y = f(l.has(a) && b)\nx = y\ny = 1\n
+- | y = f(l.has(a))\nx = y\ny = 1\n
+
+=== Other mistakes around an operator of another language
+--- body
+1 | for (let i = 0; i < n && !a; i++) { g() }\ny = 1\n
+1 | for (let i = 0; i < n && a != b; i++) { g() }\ny = 1\n
+1 | for (let i = 0; i < n && a !== b; i++) { g() }\ny = 1\n
+1 | for (let i = 0; i < n && a && !b || c; i++) { g() }\ny = 1\n
+1 | for (let i = 0; i < n && a && b; i++) { g() }\ny = 1\n
+1 | for (let i = 0; i < n && a <> b; i++) { g() }\ny = 1\n
+1 | for (let i = 0; i < n && a == b; i++) { g() }\ny = 1\n
+1 | for (let i = 0; i < n && a === b; i++) { g() }\ny = 1\n
+1 | for (let i = 0; i < n && a ?: b; i++) { g() }\ny = 1\n
+1 | for (let i = 0; i < n && a ?? b; i++) { g() }\ny = 1\n
+1 | for (let i = 0; i < n && a and b; i++) { g() }\ny = 1\n
+1 | for (let i = 0; i < n && a and not b or c; i++) { g() }\ny = 1\n
+1 | for (let i = 0; i < n && a instanceof B; i++) { g() }\ny = 1\n
+1 | for (let i = 0; i < n && a is B; i++) { g() }\ny = 1\n
+1 | for (let i = 0; i < n && a or b; i++) { g() }\ny = 1\n
+1 | for (let i = 0; i < n && a || b; i++) { g() }\ny = 1\n
+1 | for (let i = 0; i < n && not a; i++) { g() }\ny = 1\n
+1 | if (a != b = d) { g() }\ny = 1\n
+1 | if (a !== b = d) { g() }\ny = 1\n
+1 | if (a && !b || c = d) { g() }\ny = 1\n
+1 | if (a && b = d) { g() }\ny = 1\n
+1 | if (a && not b or c = d) { g() }\ny = 1\n
+1 | if (a <> b = d) { g() }\ny = 1\n
+1 | if (a == b = d) { g() }\ny = 1\n
+1 | if (a === b = d) { g() }\ny = 1\n
+1 | if (a ?: b = d) { g() }\ny = 1\n
+1 | if (a ?? b = d) { g() }\ny = 1\n
+1 | if (a and ! b or c = d) { g() }\ny = 1\n
+1 | if (a and b = d) { g() }\ny = 1\n
+1 | if (a and not b or c = d) { g() }\ny = 1\n
+1 | if (a and not b || c = d) { g() }\ny = 1\n
+1 | if (a or b = d) { g() }\ny = 1\n
+1 | if (a || b = d) { g() }\ny = 1\n
+1 | if (d = ! a) { g() }\ny = 1\n
+1 | if (d = !a) { g() }\ny = 1\n
+1 | if (d = a != b) { g() }\ny = 1\n
+1 | if (d = a !== b) { g() }\ny = 1\n
+1 | if (d = a && !b || c) { g() }\ny = 1\n
+1 | if (d = a && b) { g() }\ny = 1\n
+1 | if (d = a && not b or c) { g() }\ny = 1\n
+1 | if (d = a <> b) { g() }\ny = 1\n
+1 | if (d = a == b) { g() }\ny = 1\n
+1 | if (d = a === b) { g() }\ny = 1\n
+1 | if (d = a ?: b) { g() }\ny = 1\n
+1 | if (d = a ?? b) { g() }\ny = 1\n
+1 | if (d = a and ! b or c) { g() }\ny = 1\n
+1 | if (d = a and b) { g() }\ny = 1\n
+1 | if (d = a and not b or c) { g() }\ny = 1\n
+1 | if (d = a and not b || c) { g() }\ny = 1\n
+1 | if (d = a instanceof B) { g() }\ny = 1\n
+1 | if (d = a is B) { g() }\ny = 1\n
+1 | if (d = a or b) { g() }\ny = 1\n
+1 | if (d = a || b) { g() }\ny = 1\n
+1 | if (d = not a) { g() }\ny = 1\n
+1 | if (let d = ! a) { g() }\ny = 1\n
+1 | if (let d = !a) { g() }\ny = 1\n
+1 | if (let d = a != b) { g() }\ny = 1\n
+1 | if (let d = a !== b) { g() }\ny = 1\n
+1 | if (let d = a && !b || c) { g() }\ny = 1\n
+1 | if (let d = a && b) { g() }\ny = 1\n
+1 | if (let d = a && not b or c) { g() }\ny = 1\n
+1 | if (let d = a <> b) { g() }\ny = 1\n
+1 | if (let d = a == b) { g() }\ny = 1\n
+1 | if (let d = a === b) { g() }\ny = 1\n
+1 | if (let d = a ?: b) { g() }\ny = 1\n
+1 | if (let d = a ?? b) { g() }\ny = 1\n
+1 | if (let d = a and ! b or c) { g() }\ny = 1\n
+1 | if (let d = a and b) { g() }\ny = 1\n
+1 | if (let d = a and not b or c) { g() }\ny = 1\n
+1 | if (let d = a and not b || c) { g() }\ny = 1\n
+1 | if (let d = a instanceof B) { g() }\ny = 1\n
+1 | if (let d = a is B) { g() }\ny = 1\n
+1 | if (let d = a or b) { g() }\ny = 1\n
+1 | if (let d = a || b) { g() }\ny = 1\n
+1 | if (let d = not a) { g() }\ny = 1\n
+1 | if a != b { g() }\ny = 1\n
+1 | if a !== b { g() }\ny = 1\n
+1 | if a && !b || c { g() }\ny = 1\n
+1 | if a && b { g() }\ny = 1\n
+1 | if a <> b { g() }\ny = 1\n
+1 | if a == b { g() }\ny = 1\n
+1 | if a === b { g() }\ny = 1\n
+1 | if a and b { g() }\ny = 1\n
+1 | if a and not b or c { g() }\ny = 1\n
+1 | if a instanceof B { g() }\ny = 1\n
+1 | if a is B { g() }\ny = 1\n
+1 | if a or b { g() }\ny = 1\n
+1 | if a || b { g() }\ny = 1\n
+1 | while a != b { g() }\ny = 1\n
+1 | while a !== b { g() }\ny = 1\n
+1 | while a && !b || c { g() }\ny = 1\n
+1 | while a && b { g() }\ny = 1\n
+1 | while a <> b { g() }\ny = 1\n
+1 | while a == b { g() }\ny = 1\n
+1 | while a === b { g() }\ny = 1\n
+1 | while a and b { g() }\ny = 1\n
+1 | while a and not b or c { g() }\ny = 1\n
+1 | while a instanceof B { g() }\ny = 1\n
+1 | while a is B { g() }\ny = 1\n
+1 | while a or b { g() }\ny = 1\n
+1 | while a || b { g() }\ny = 1\n
+- | x = ! !a\ny = 1\n
+- | x = ! a && !b || c\ny = 1\n
+- | x = ! a && b\ny = 1\n
+1 | x = ! a ? d : e\ny = 1\n
+1 | x = ! a ?: b\ny = 1\n
+- | x = ! a ?? b\ny = 1\n
+1 | x = ! a ?? d && e\ny = 1\n
+- | x = ! a ?? d\ny = 1\n
+1 | x = ! a and b\ny = 1\n
+1 | x = ! a and not b or c\ny = 1\n
+1 | x = ! a or b\ny = 1\n
+- | x = ! a || b\ny = 1\n
+1 | x = ! not a\ny = 1\n
+1 | x = !a ? d : e\ny = 1\n
+1 | x = !a ?? d && e\ny = 1\n
+- | x = !a ?? d\ny = 1\n
+1 | x = R { ...a != b, k: 1 }\ny = 1\n
+1 | x = R { ...a !== b, k: 1 }\ny = 1\n
+1 | x = R { ...a && !b || c, k: 1 }\ny = 1\n
+1 | x = R { ...a && not b or c, k: 1 }\ny = 1\n
+1 | x = R { ...a <> b, k: 1 }\ny = 1\n
+1 | x = R { ...a === b, k: 1 }\ny = 1\n
+1 | x = R { ...a ?: b, k: 1 }\ny = 1\n
+1 | x = R { ...a and ! b or c, k: 1 }\ny = 1\n
+1 | x = R { ...a and b, k: 1 }\ny = 1\n
+1 | x = R { ...a and not b or c, k: 1 }\ny = 1\n
+1 | x = R { ...a and not b || c, k: 1 }\ny = 1\n
+1 | x = R { ...a instanceof B, k: 1 }\ny = 1\n
+1 | x = R { ...a or b, k: 1 }\ny = 1\n
+1 | x = [...a != b, 3]\ny = 1\n
+1 | x = [...a !== b, 3]\ny = 1\n
+1 | x = [...a && !b || c, 3]\ny = 1\n
+1 | x = [...a && not b or c, 3]\ny = 1\n
+1 | x = [...a <> b, 3]\ny = 1\n
+1 | x = [...a === b, 3]\ny = 1\n
+1 | x = [...a ?: b, 3]\ny = 1\n
+1 | x = [...a and ! b or c, 3]\ny = 1\n
+1 | x = [...a and b, 3]\ny = 1\n
+1 | x = [...a and not b or c, 3]\ny = 1\n
+1 | x = [...a and not b || c, 3]\ny = 1\n
+1 | x = [...a instanceof B, 3]\ny = 1\n
+1 | x = [...a or b, 3]\ny = 1\n
+1 | x = a != b ? d : e\ny = 1\n
+1 | x = a != b ?? d && e\ny = 1\n
+- | x = a != b ?? d\ny = 1\n
+1 | x = a != b in d\ny = 1\n
+1 | x = a != b is not null\ny = 1\n
+1 | x = a !== b ? d : e\ny = 1\n
+1 | x = a !== b ?? d && e\ny = 1\n
+1 | x = a !== b ?? d\ny = 1\n
+1 | x = a !== b in d\ny = 1\n
+1 | x = a !== b is not null\ny = 1\n
+1 | x = a && !b || c ? d : e\ny = 1\n
+1 | x = a && !b || c ?? d && e\ny = 1\n
+1 | x = a && !b || c ?? d\ny = 1\n
+1 | x = a && !b || c in d\ny = 1\n
+1 | x = a && !b || c is not null\ny = 1\n
+1 | x = a && b ? d : e\ny = 1\n
+1 | x = a && b ?? d && e\ny = 1\n
+1 | x = a && b ?? d\ny = 1\n
+1 | x = a && b in d\ny = 1\n
+1 | x = a && b is not null\ny = 1\n
+1 | x = a && not b or c ? d : e\ny = 1\n
+1 | x = a && not b or c ?? d && e\ny = 1\n
+1 | x = a && not b or c ?? d\ny = 1\n
+1 | x = a && not b or c in d\ny = 1\n
+1 | x = a && not b or c is not null\ny = 1\n
+1 | x = a <> b ? d : e\ny = 1\n
+1 | x = a <> b ?? d && e\ny = 1\n
+1 | x = a <> b ?? d\ny = 1\n
+1 | x = a <> b in d\ny = 1\n
+1 | x = a <> b is not null\ny = 1\n
+1 | x = a == b ? d : e\ny = 1\n
+1 | x = a == b ?? d && e\ny = 1\n
+- | x = a == b ?? d\ny = 1\n
+1 | x = a == b in d\ny = 1\n
+1 | x = a == b is not null\ny = 1\n
+1 | x = a === b ? d : e\ny = 1\n
+1 | x = a === b ?? d && e\ny = 1\n
+1 | x = a === b ?? d\ny = 1\n
+1 | x = a === b in d\ny = 1\n
+1 | x = a === b is not null\ny = 1\n
+1 | x = a ?: b ? d : e\ny = 1\n
+1 | x = a ?: b ?? d && e\ny = 1\n
+1 | x = a ?: b ?? d\ny = 1\n
+1 | x = a ?: b in d\ny = 1\n
+1 | x = a ?: b is not null\ny = 1\n
+1 | x = a ?? b ? d : e\ny = 1\n
+1 | x = a ?? b ?? d && e\ny = 1\n
+- | x = a ?? b ?? d\ny = 1\n
+1 | x = a ?? b in d\ny = 1\n
+1 | x = a ?? b is not null\ny = 1\n
+1 | x = a and ! b or c ? d : e\ny = 1\n
+1 | x = a and ! b or c ?? d && e\ny = 1\n
+1 | x = a and ! b or c ?? d\ny = 1\n
+1 | x = a and ! b or c in d\ny = 1\n
+1 | x = a and ! b or c is not null\ny = 1\n
+1 | x = a and b ? d : e\ny = 1\n
+1 | x = a and b ?? d && e\ny = 1\n
+1 | x = a and b ?? d\ny = 1\n
+1 | x = a and b in d\ny = 1\n
+1 | x = a and b is not null\ny = 1\n
+1 | x = a and not b or c ? d : e\ny = 1\n
+1 | x = a and not b or c ?? d && e\ny = 1\n
+1 | x = a and not b or c ?? d\ny = 1\n
+1 | x = a and not b or c in d\ny = 1\n
+1 | x = a and not b or c is not null\ny = 1\n
+1 | x = a and not b || c ? d : e\ny = 1\n
+1 | x = a and not b || c ?? d && e\ny = 1\n
+1 | x = a and not b || c ?? d\ny = 1\n
+1 | x = a and not b || c in d\ny = 1\n
+1 | x = a and not b || c is not null\ny = 1\n
+1 | x = a instanceof B ? d : e\ny = 1\n
+1 | x = a instanceof B ?? d && e\ny = 1\n
+1 | x = a instanceof B ?? d\ny = 1\n
+1 | x = a instanceof B in d\ny = 1\n
+1 | x = a instanceof B is not null\ny = 1\n
+1 | x = a is B ? d : e\ny = 1\n
+1 | x = a is B ?? d && e\ny = 1\n
+- | x = a is B ?? d\ny = 1\n
+1 | x = a is B in d\ny = 1\n
+1 | x = a is B is not null\ny = 1\n
+1 | x = a or b ? d : e\ny = 1\n
+1 | x = a or b ?? d && e\ny = 1\n
+1 | x = a or b ?? d\ny = 1\n
+1 | x = a or b in d\ny = 1\n
+1 | x = a or b is not null\ny = 1\n
+1 | x = a || b ? d : e\ny = 1\n
+1 | x = a || b ?? d && e\ny = 1\n
+1 | x = a || b ?? d\ny = 1\n
+1 | x = a || b in d\ny = 1\n
+1 | x = a || b is not null\ny = 1\n
+1 | x = d ? ! a : e\ny = 1\n
+1 | x = d ? !a : e\ny = 1\n
+1 | x = d ? a != b : e\ny = 1\n
+1 | x = d ? a !== b : e\ny = 1\n
+1 | x = d ? a && !b || c : e\ny = 1\n
+1 | x = d ? a && b : e\ny = 1\n
+1 | x = d ? a && not b or c : e\ny = 1\n
+1 | x = d ? a <> b : e\ny = 1\n
+1 | x = d ? a == b : e\ny = 1\n
+1 | x = d ? a === b : e\ny = 1\n
+1 | x = d ? a and ! b or c : e\ny = 1\n
+1 | x = d ? a and b : e\ny = 1\n
+1 | x = d ? a and not b or c : e\ny = 1\n
+1 | x = d ? a and not b || c : e\ny = 1\n
+1 | x = d ? a instanceof B : e\ny = 1\n
+1 | x = d ? a is B : e\ny = 1\n
+1 | x = d ? a or b : e\ny = 1\n
+1 | x = d ? a || b : e\ny = 1\n
+1 | x = d ? not a : e\ny = 1\n
+- | x = d ?? ! a\ny = 1\n
+- | x = d ?? !a\ny = 1\n
+- | x = d ?? a != b\ny = 1\n
+1 | x = d ?? a !== b\ny = 1\n
+1 | x = d ?? a && !b || c\ny = 1\n
+1 | x = d ?? a && b\ny = 1\n
+1 | x = d ?? a && not b or c\ny = 1\n
+1 | x = d ?? a <> b\ny = 1\n
+- | x = d ?? a == b\ny = 1\n
+1 | x = d ?? a === b\ny = 1\n
+1 | x = d ?? a ?: b\ny = 1\n
+- | x = d ?? a ?? b\ny = 1\n
+1 | x = d ?? a and ! b or c\ny = 1\n
+1 | x = d ?? a and b\ny = 1\n
+1 | x = d ?? a and not b or c\ny = 1\n
+1 | x = d ?? a and not b || c\ny = 1\n
+1 | x = d ?? a instanceof B\ny = 1\n
+- | x = d ?? a is B\ny = 1\n
+1 | x = d ?? a or b\ny = 1\n
+1 | x = d ?? a || b\ny = 1\n
+1 | x = d ?? not a\ny = 1\n
+1 | x = d in (! a)\ny = 1\n
+1 | x = d in (!a)\ny = 1\n
+1 | x = d in (a != b)\ny = 1\n
+1 | x = d in (a !== b)\ny = 1\n
+1 | x = d in (a && !b || c)\ny = 1\n
+1 | x = d in (a && b)\ny = 1\n
+1 | x = d in (a && not b or c)\ny = 1\n
+1 | x = d in (a <> b)\ny = 1\n
+1 | x = d in (a == b)\ny = 1\n
+1 | x = d in (a === b)\ny = 1\n
+1 | x = d in (a ?: b)\ny = 1\n
+1 | x = d in (a ?? b)\ny = 1\n
+1 | x = d in (a and ! b or c)\ny = 1\n
+1 | x = d in (a and b)\ny = 1\n
+1 | x = d in (a and not b or c)\ny = 1\n
+1 | x = d in (a and not b || c)\ny = 1\n
+1 | x = d in (a instanceof B)\ny = 1\n
+1 | x = d in (a is B)\ny = 1\n
+1 | x = d in (a or b)\ny = 1\n
+1 | x = d in (a || b)\ny = 1\n
+1 | x = d in (not a)\ny = 1\n
+1 | x = d() += ! a\ny = 1\n
+1 | x = d() += !a\ny = 1\n
+1 | x = d() += a != b\ny = 1\n
+1 | x = d() += a !== b\ny = 1\n
+1 | x = d() += a && !b || c\ny = 1\n
+1 | x = d() += a && b\ny = 1\n
+1 | x = d() += a && not b or c\ny = 1\n
+1 | x = d() += a <> b\ny = 1\n
+1 | x = d() += a == b\ny = 1\n
+1 | x = d() += a === b\ny = 1\n
+1 | x = d() += a ?: b\ny = 1\n
+1 | x = d() += a ?? b\ny = 1\n
+1 | x = d() += a and ! b or c\ny = 1\n
+1 | x = d() += a and b\ny = 1\n
+1 | x = d() += a and not b or c\ny = 1\n
+1 | x = d() += a and not b || c\ny = 1\n
+1 | x = d() += a instanceof B\ny = 1\n
+1 | x = d() += a is B\ny = 1\n
+1 | x = d() += a or b\ny = 1\n
+1 | x = d() += a || b\ny = 1\n
+1 | x = d() += not a\ny = 1\n
+1 | x = g(d ||= ! a)\ny = 1\n
+1 | x = g(d ||= !a)\ny = 1\n
+1 | x = g(d ||= a != b)\ny = 1\n
+1 | x = g(d ||= a !== b)\ny = 1\n
+1 | x = g(d ||= a && !b || c)\ny = 1\n
+1 | x = g(d ||= a && b)\ny = 1\n
+1 | x = g(d ||= a && not b or c)\ny = 1\n
+1 | x = g(d ||= a <> b)\ny = 1\n
+1 | x = g(d ||= a == b)\ny = 1\n
+1 | x = g(d ||= a === b)\ny = 1\n
+1 | x = g(d ||= a ?: b)\ny = 1\n
+1 | x = g(d ||= a ?? b)\ny = 1\n
+1 | x = g(d ||= a and ! b or c)\ny = 1\n
+1 | x = g(d ||= a and b)\ny = 1\n
+1 | x = g(d ||= a and not b or c)\ny = 1\n
+1 | x = g(d ||= a and not b || c)\ny = 1\n
+1 | x = g(d ||= a instanceof B)\ny = 1\n
+1 | x = g(d ||= a is B)\ny = 1\n
+1 | x = g(d ||= a or b)\ny = 1\n
+1 | x = g(d ||= a || b)\ny = 1\n
+1 | x = g(d ||= not a)\ny = 1\n
+1 | x = g(d() ??= ! a)\ny = 1\n
+1 | x = g(d() ??= !a)\ny = 1\n
+1 | x = g(d() ??= a != b)\ny = 1\n
+1 | x = g(d() ??= a !== b)\ny = 1\n
+1 | x = g(d() ??= a && !b || c)\ny = 1\n
+1 | x = g(d() ??= a && b)\ny = 1\n
+1 | x = g(d() ??= a && not b or c)\ny = 1\n
+1 | x = g(d() ??= a <> b)\ny = 1\n
+1 | x = g(d() ??= a == b)\ny = 1\n
+1 | x = g(d() ??= a === b)\ny = 1\n
+1 | x = g(d() ??= a ?: b)\ny = 1\n
+1 | x = g(d() ??= a ?? b)\ny = 1\n
+1 | x = g(d() ??= a and ! b or c)\ny = 1\n
+1 | x = g(d() ??= a and b)\ny = 1\n
+1 | x = g(d() ??= a and not b or c)\ny = 1\n
+1 | x = g(d() ??= a and not b || c)\ny = 1\n
+1 | x = g(d() ??= a instanceof B)\ny = 1\n
+1 | x = g(d() ??= a is B)\ny = 1\n
+1 | x = g(d() ??= a or b)\ny = 1\n
+1 | x = g(d() ??= a || b)\ny = 1\n
+1 | x = g(d() ??= not a)\ny = 1\n
+1 | x = not ! a\ny = 1\n
+1 | x = not !a\ny = 1\n
+1 | x = not a !== b\ny = 1\n
+1 | x = not a && !b || c\ny = 1\n
+1 | x = not a && b\ny = 1\n
+1 | x = not a && not b or c\ny = 1\n
+1 | x = not a <> b\ny = 1\n
+1 | x = not a === b\ny = 1\n
+1 | x = not a ? d : e\ny = 1\n
+1 | x = not a ?: b\ny = 1\n
+1 | x = not a ?? b\ny = 1\n
+1 | x = not a ?? d && e\ny = 1\n
+1 | x = not a ?? d\ny = 1\n
+1 | x = not a and ! b or c\ny = 1\n
+1 | x = not a and b\ny = 1\n
+1 | x = not a and not b or c\ny = 1\n
+1 | x = not a and not b || c\ny = 1\n
+1 | x = not a instanceof B\ny = 1\n
+1 | x = not a or b\ny = 1\n
+1 | x = not a || b\ny = 1\n
+1 | x = not not a\ny = 1\n
+1 | x = y = ! a\ny = 1\n
+1 | x = y = !a\ny = 1\n
+1 | x = y = a != b\ny = 1\n
+1 | x = y = a !== b\ny = 1\n
+1 | x = y = a && !b || c\ny = 1\n
+1 | x = y = a && b\ny = 1\n
+1 | x = y = a && not b or c\ny = 1\n
+1 | x = y = a <> b\ny = 1\n
+1 | x = y = a == b\ny = 1\n
+1 | x = y = a === b\ny = 1\n
+1 | x = y = a ?: b\ny = 1\n
+1 | x = y = a ?? b\ny = 1\n
+1 | x = y = a and ! b or c\ny = 1\n
+1 | x = y = a and b\ny = 1\n
+1 | x = y = a and not b or c\ny = 1\n
+1 | x = y = a and not b || c\ny = 1\n
+1 | x = y = a instanceof B\ny = 1\n
+1 | x = y = a is B\ny = 1\n
+1 | x = y = a or b\ny = 1\n
+1 | x = y = a || b\ny = 1\n
+1 | x = y = not a\ny = 1\n
+1 | x = { ...a != b }\ny = 1\n
+1 | x = { ...a !== b }\ny = 1\n
+1 | x = { ...a && !b || c }\ny = 1\n
+1 | x = { ...a && b }\ny = 1\n
+1 | x = { ...a && not b or c }\ny = 1\n
+1 | x = { ...a <> b }\ny = 1\n
+1 | x = { ...a == b }\ny = 1\n
+1 | x = { ...a === b }\ny = 1\n
+1 | x = { ...a ?: b }\ny = 1\n
+1 | x = { ...a ?? b }\ny = 1\n
+1 | x = { ...a and ! b or c }\ny = 1\n
+1 | x = { ...a and b }\ny = 1\n
+1 | x = { ...a and not b or c }\ny = 1\n
+1 | x = { ...a and not b || c }\ny = 1\n
+1 | x = { ...a instanceof B }\ny = 1\n
+1 | x = { ...a is B }\ny = 1\n
+1 | x = { ...a or b }\ny = 1\n
+1 | x = { ...a || b }\ny = 1\n
+
+=== Operators of other languages in a set and in an arm's condition
+--- body
+- | x = (! a)\ny = 1\n
+- | x = (a != b)\ny = 1\n
+1 | x = (a !== b)\ny = 1\n
+- | x = (a && b)\ny = 1\n
+1 | x = (a && not b or c)\ny = 1\n
+- | x = (a == b)\ny = 1\n
+1 | x = (a === b)\ny = 1\n
+1 | x = (a and ! b or c)\ny = 1\n
+1 | x = (a and b)\ny = 1\n
+1 | x = (a and not b or c)\ny = 1\n
+1 | x = (a and not b || c)\ny = 1\n
+1 | x = (a instanceof B)\ny = 1\n
+- | x = (a is B)\ny = 1\n
+1 | x = (a or b)\ny = 1\n
+- | x = (a || b)\ny = 1\n
+1 | x = (not a)\ny = 1\n
+1 | x = [...new Set(f(! a))]\ny = 1\n
+1 | x = [...new Set(f(a != b))]\ny = 1\n
+1 | x = [...new Set(f(a !== b))]\ny = 1\n
+1 | x = [...new Set(f(a && b))]\ny = 1\n
+1 | x = [...new Set(f(a && not b or c))]\ny = 1\n
+1 | x = [...new Set(f(a == b))]\ny = 1\n
+1 | x = [...new Set(f(a === b))]\ny = 1\n
+1 | x = [...new Set(f(a and ! b or c))]\ny = 1\n
+1 | x = [...new Set(f(a and b))]\ny = 1\n
+1 | x = [...new Set(f(a and not b or c))]\ny = 1\n
+1 | x = [...new Set(f(a and not b || c))]\ny = 1\n
+1 | x = [...new Set(f(a instanceof B))]\ny = 1\n
+1 | x = [...new Set(f(a is B))]\ny = 1\n
+1 | x = [...new Set(f(a or b))]\ny = 1\n
+1 | x = [...new Set(f(a || b))]\ny = 1\n
+1 | x = [...new Set(f(not a))]\ny = 1\n
+- | x = f(!a).distinct()\ny = 1\n
+- | x = f(a != b).distinct()\ny = 1\n
+- | x = f(a && !b || c).distinct()\ny = 1\n
+- | x = f(a && b).distinct()\ny = 1\n
+- | x = f(a == b).distinct()\ny = 1\n
+- | x = f(a is B).distinct()\ny = 1\n
+- | x = f(a || b).distinct()\ny = 1\n
+- | x = match (a) { B t => if (f(!a)) 1 else 2; _ => 2 }\ny = 1\n
+- | x = match (a) { B t => if (f(a != b)) 1 else 2; _ => 2 }\ny = 1\n
+- | x = match (a) { B t => if (f(a && !b || c)) 1 else 2; _ => 2 }\ny = 1\n
+- | x = match (a) { B t => if (f(a && b)) 1 else 2; _ => 2 }\ny = 1\n
+- | x = match (a) { B t => if (f(a == b)) 1 else 2; _ => 2 }\ny = 1\n
+- | x = match (a) { B t => if (f(a is B)) 1 else 2; _ => 2 }\ny = 1\n
+- | x = match (a) { B t => if (f(a || b)) 1 else 2; _ => 2 }\ny = 1\n
+1 | x = match (a) { B t if f(a !== b) => 1; _ => 2 }\ny = 1\n
+1 | x = match (a) { B t if f(a === b) => 1; _ => 2 }\ny = 1\n
+1 | x = match (a) { B t if f(a and b) => 1; _ => 2 }\ny = 1\n
+1 | x = match (a) { B t if f(a and not b or c) => 1; _ => 2 }\ny = 1\n
+1 | x = match (a) { B t if f(a instanceof B) => 1; _ => 2 }\ny = 1\n
+1 | x = match (a) { B t if f(a or b) => 1; _ => 2 }\ny = 1\n
+1 | x = match (a) { B t if f(not a) => 1; _ => 2 }\ny = 1\n
+
+=== `??` beside `&&`, `||` and words for them
+--- body
+- | x = (a && b) ?? c\ny = 1\n
+- | x = (a ?? b) && c\ny = 1\n
+- | x = (a ?? b) || c\ny = 1\n
+- | x = (a || b) ?? c\ny = 1\n
+- | x = a && (b ?? c)\ny = 1\n
+1 | x = a && b ?? c\ny = 1\n
+- | x = a ?? (b && c)\ny = 1\n
+- | x = a ?? (b || c)\ny = 1\n
+1 | x = a ?? b && c\ny = 1\n
+1 | x = a ?? b and c\ny = 1\n
+1 | x = a ?? b or c\ny = 1\n
+1 | x = a ?? b || c\ny = 1\n
+1 | x = a and b ?? c\ny = 1\n
+1 | x = a or b ?? c\ny = 1\n
+- | x = a || (b ?? c)\ny = 1\n
+1 | x = a || b ?? c\ny = 1\n
+
+=== A word of another language where an operator belongs
+--- body
+1 | a?.b = c in d\nend()\n
+1 | f(a && b).c = d or e\nend()\n
+1 | f(a && b).c++\nend()\n
+1 | f(a and b).c = d or e\nend()\n
+1 | f(a and b).c = d || e\nend()\n
+1 | f(a and b).c++\nend()\n
+1 | for (let i = 0; i < n and b; i++) { g() }\nend()\n
+1 | g(a && b) = 1\nend()\n
+1 | g(a and b) = 1\nend()\n
+1 | g({ x = a && b })\nend()\n
+1 | g({ x = a and b })\nend()\n
+1 | if (a && b = c) { g() }\nend()\n
+1 | if (a = b && c) { g() }\nend()\n
+1 | if (a = b and c) { g() }\nend()\n
+1 | if (a = b in c) { g() }\nend()\n
+1 | if (a and b = c) { g() }\nend()\n
+1 | if (a and b) and c { g() }\nend()\n
+1 | if (f(a && b) = c) { g() }\nend()\n
+1 | if (f(a and b) = c) { g() }\nend()\n
+1 | if (let x = a && b) { g() }\nend()\n
+1 | if (let x = a and b) { g() }\nend()\n
+1 | if a and b { g() }\nend()\n
+1 | if a instanceof Todo { g() }\nend()\n
+1 | if a is Todo or User { g() }\nend()\n
+1 | if a not in l and b { g() }\nend()\n
+1 | if not a { g() }\nend()\n
+1 | number x = a && b ?? c\nend()\n
+1 | number x = a and b ?? c\nend()\n
+1 | return a = b && c\nend()\n
+1 | return a = b and c\nend()\n
+1 | return x := a in b\nend()\n
+1 | while a in l { g() }\nend()\n
+1 | x += a in b\nend()\n
+1 | x = ! a ? c : d\nend()\n
+1 | x = ! not a in l\nend()\n
+1 | x = ! not a\nend()\n
+1 | x = "a" "b" && c\nend()\n
+1 | x = "a" "b" and c\nend()\n
+1 | x = (! a) in m\nend()\n
+1 | x = (a && b) as T\nend()\n
+1 | x = (a && b) in l\nend()\n
+1 | x = (a && b)!.c\nend()\n
+1 | x = (a && b)!\nend()\n
+1 | x = (a and b) as T\nend()\n
+1 | x = (a and b) in l\nend()\n
+1 | x = (a and b)!.c\nend()\n
+1 | x = (a and b)!\nend()\n
+1 | x = (a in l) is Todo or User\nend()\n
+1 | x = (a is not null) in m\nend()\n
+1 | x = (not a) in m\nend()\n
+1 | x = -a in l\nend()\n
+1 | x = Array.from({ length: a or b }, (_, i) => i)\nend()\n
+1 | x = Array.from({ length: a || b }, (_, i) => i)\nend()\n
+1 | x = Todo { a and b }\nend()\n
+1 | x = Todo { title: a && b, c in d }\nend()\n
+1 | x = Todo { title: a and b, c in d }\nend()\n
+1 | x = [...a && b, 3]\nend()\n
+1 | x = [...a and b, 3]\nend()\n
+1 | x = [...new Set(a && b)]\nend()\n
+1 | x = [...new Set(a and b)]\nend()\n
+1 | x = [...new Set(l.filter((x) => x && y))]\nend()\n
+1 | x = [...new Set(l.filter((x) => x and y))]\nend()\n
+1 | x = a && b ? c : d\nend()\n
+1 | x = a && b ?? c\nend()\n
+1 | x = a && b if c or d else e\nend()\n
+1 | x = a && b is Todo or User\nend()\n
+1 | x = a && not b in c\nend()\n
+- | x = a &&\nend()\n
+1 | x = a ?? b && c\nend()\n
+1 | x = a ?? b and c\nend()\n
+1 | x = a ?? b or c\nend()\n
+1 | x = a ?? b || c\nend()\n
+1 | x = a and b ? c : d\nend()\n
+1 | x = a and b ?? c\nend()\n
+1 | x = a and b if c or d else e\nend()\n
+1 | x = a and b if c || d else e\nend()\n
+1 | x = a and b is Todo or User\nend()\n
+1 | x = a and not b in c\nend()\n
+1 | x = a and\nend()\n
+1 | x = a in (b or c)\nend()\n
+1 | x = a in (b || c)\nend()\n
+1 | x = a in l ? c : d\nend()\n
+1 | x = a in l in m\nend()\n
+1 | x = a in l |> f\nend()\n
+1 | x = a in\nend()\n
+- | x = a is Todo && User\nend()\n
+1 | x = a is Todo and User\nend()\n
+1 | x = a is Todo or User\nend()\n
+1 | x = a is Todo or b in l\nend()\n
+1 | x = a is Todo || b in l\nend()\n
+1 | x = a or b && c ?? d\nend()\n
+1 | x = a or b ?? c\nend()\n
+1 | x = a or b and c ?? d\nend()\n
+1 | x = a || b ?? c\nend()\n
+1 | x = a || b and c ?? d\nend()\n
+1 | x = a() += b && c\nend()\n
+1 | x = a() += b and c\nend()\n
+1 | x = a[b && c] = 1\nend()\n
+1 | x = a[b && c]->d\nend()\n
+1 | x = a[b and c] = 1\nend()\n
+1 | x = a[b and c]->d\nend()\n
+1 | x = a[b and c].d\nend()\n
+1 | x = f((a) => { return a && b })\nend()\n
+1 | x = f((a) => { return a and b })\nend()\n
+1 | x = f(**a && b)\nend()\n
+1 | x = f(**a and b)\nend()\n
+1 | x = f(a && b) == null ? 1 : 2\nend()\n
+1 | x = f(a && b) is 1\nend()\n
+1 | x = f(a && b) is not null\nend()\n
+1 | x = f(a && b)++\nend()\n
+1 | x = f(a && b)->c\nend()\n
+1 | x = f(a := b in c)\nend()\n
+1 | x = f(a = b in c)\nend()\n
+1 | x = f(a and b) == null ? 1 : 2\nend()\n
+1 | x = f(a and b) is 1\nend()\n
+1 | x = f(a and b) is not null\nend()\n
+1 | x = f(a and b)++\nend()\n
+1 | x = f(a and b)->c\nend()\n
+1 | x = f(a and b).c\nend()\n
+1 | x = f(a in l) in m\nend()\n
+1 | x = f(a in l) is Todo or User\nend()\n
+1 | x = f(a in l) is not Todo\nend()\n
+1 | x = f(a=b && c)\nend()\n
+1 | x = f(a=b and c)\nend()\n
+1 | x = f(async (a) => a && b)\nend()\n
+1 | x = f(async (a) => a and b)\nend()\n
+1 | x = f(function(a) { return a and b })\nend()\n
+1 | x = f(function(a) { return a not in b })\nend()\n
+1 | x = f(lambda a: a and b)\nend()\n
+1 | x = f(lambda a: a in b)\nend()\n
+1 | x = g(a.b = c or d)\nend()\n
+1 | x = g(a.b = c || d)\nend()\n
+1 | x = if a in l then b else c\nend()\n
+1 | x = l.filter(x => x is not null)\nend()\n
+1 | x = l.map((x) -> x in m)\nend()\n
+1 | x = l.map(x -> ! x)\nend()\n
+1 | x = l.map(x -> not x)\nend()\n
+1 | x = match (a) { 1 => a && b; b in c; _ => 2 }\nend()\n
+1 | x = match (a) { 1 => a and b; b in c; _ => 2 }\nend()\n
+1 | x = match (a) { Todo t if t and b: 1, _ => 2 }\nend()\n
+1 | x = match (a) { Todo t if t in l => 1, _ => 2 }\nend()\n
+1 | x = match (a) { a and b => 1, _ => 2 }\nend()\n
+1 | x = match (a) { case 1: a && b; default: not c }\nend()\n
+1 | x = match (a) { case 1: a and b; default: ! c }\nend()\n
+1 | x = match (a) { case 1: a and b; default: not c }\nend()\n
+1 | x = new Foo(a && b).c\nend()\n
+1 | x = new Foo(a && b)\nend()\n
+1 | x = new Foo(a and b).c\nend()\n
+1 | x = new Foo(a and b)\nend()\n
+1 | x = new List<string> { a && b, c }\nend()\n
+1 | x = new List<string> { a and b, c }\nend()\n
+1 | x = new Todo { title: a && b }\nend()\n
+1 | x = new Todo { title: a and b }\nend()\n
+1 | x = not ! a\nend()\n
+- | x = not (a && b)\nend()\n
+1 | x = not (a and b)\nend()\n
+1 | x = not (a in l)\nend()\n
+1 | x = not a != b\nend()\n
+1 | x = not a + 1 in l\nend()\n
+1 | x = not a <> b\nend()\n
+1 | x = not a == b\nend()\n
+1 | x = not a === b\nend()\n
+1 | x = not a ? c : d\nend()\n
+1 | x = not a in "abc"\nend()\n
+1 | x = not a in 'abc'\nend()\n
+1 | x = not a in [1, 2]\nend()\n
+1 | x = not a in f(b)\nend()\n
+1 | x = not a in l && b\nend()\n
+1 | x = not a in l ? c : d\nend()\n
+1 | x = not a in l and b\nend()\n
+1 | x = not a in l\nend()\n
+1 | x = not a instanceof Todo\nend()\n
+1 | x = not a is Todo\nend()\n
+1 | x = not a is not Todo\nend()\n
+1 | x = not a is null\nend()\n
+1 | x = not a not in l\nend()\n
+1 | x = not a.b in c.d\nend()\n
+1 | x = not not a in l\nend()\n
+1 | x = not not a\nend()\n
+- | x = typeof (a && b) == "string"\nend()\n
+- | x = typeof (a && b)\nend()\n
+1 | x = typeof (a and b) == "string"\nend()\n
+1 | x = typeof (a and b)\nend()\n
+1 | x = typeof f(a && b) == "string"\nend()\n
+1 | x = typeof f(a and b) == "string"\nend()\n
+1 | x = { ...a && b }\nend()\n
+1 | x = { ...a and b }\nend()\n
+1 | x = { ...a not in l, "k": 1 }\nend()\n
+1 | x = { a = b && c }\nend()\n
+1 | x = { a = b and c }\nend()\n
+
+=== Operators of other languages inside calls and lists
+--- body
+1 | delete todos[pick(count !== 3)]\nend()\n
+1 | delete todos[pick(count <> 3)]\nend()\n
+1 | delete todos[pick(count === 3)]\nend()\n
+1 | delete todos[pick(name ?: "")]\nend()\n
+1 | delete todos[pick(not open)]\nend()\n
+1 | delete todos[pick(open and ready)]\nend()\n
+1 | delete todos[pick(open or ready)]\nend()\n
+1 | delete todos[pick(todo in todos)]\nend()\n
+1 | delete todos[pick(todo instanceof Done)]\nend()\n
+1 | delete todos[pick(todo is not Done)]\nend()\n
+1 | delete todos[pick(todo is not null)]\nend()\n
+1 | delete todos[pick(todo is null)]\nend()\n
+1 | delete todos[pick(todo not in todos)]\nend()\n
+- | if (pick(!(todo is Done)) != null) { close() }\nend()\n
+- | if (pick(!open) != null) { close() }\nend()\n
+- | if (pick(count != 3) != null) { close() }\nend()\n
+- | if (pick(count == 3) != null) { close() }\nend()\n
+- | if (pick(name ?? "") != null) { close() }\nend()\n
+- | if (pick(open && ready) != null) { close() }\nend()\n
+- | if (pick(open || ready) != null) { close() }\nend()\n
+- | if (pick(todo == null) != null) { close() }\nend()\n
+- | match (plan) { Pro p => if (pick(!(todo is Done))) { save() }; _ => close() }\nend()\n
+- | match (plan) { Pro p => if (pick(!open)) { save() }; _ => close() }\nend()\n
+- | match (plan) { Pro p => if (pick(!todos.has(todo))) { save() }; _ => close() }\nend()\n
+- | match (plan) { Pro p => if (pick(count != 3)) { save() }; _ => close() }\nend()\n
+- | match (plan) { Pro p => if (pick(count == 3)) { save() }; _ => close() }\nend()\n
+- | match (plan) { Pro p => if (pick(name ?? "")) { save() }; _ => close() }\nend()\n
+- | match (plan) { Pro p => if (pick(open && ready)) { save() }; _ => close() }\nend()\n
+- | match (plan) { Pro p => if (pick(open || ready)) { save() }; _ => close() }\nend()\n
+- | match (plan) { Pro p => if (pick(todo != null)) { save() }; _ => close() }\nend()\n
+- | match (plan) { Pro p => if (pick(todo == null)) { save() }; _ => close() }\nend()\n
+- | match (plan) { Pro p => if (pick(todo is Done)) { save() }; _ => close() }\nend()\n
+- | match (plan) { Pro p => if (pick(todos.has(todo))) { save() }; _ => close() }\nend()\n
+1 | match (plan) { Pro p if pick(count !== 3) => save(); _ => close() }\nend()\n
+1 | match (plan) { Pro p if pick(count <> 3) => save(); _ => close() }\nend()\n
+1 | match (plan) { Pro p if pick(count === 3) => save(); _ => close() }\nend()\n
+1 | match (plan) { Pro p if pick(name ?: "") => save(); _ => close() }\nend()\n
+1 | match (plan) { Pro p if pick(not open) => save(); _ => close() }\nend()\n
+1 | match (plan) { Pro p if pick(open and ready) => save(); _ => close() }\nend()\n
+1 | match (plan) { Pro p if pick(open or ready) => save(); _ => close() }\nend()\n
+1 | match (plan) { Pro p if pick(todo in todos) => save(); _ => close() }\nend()\n
+1 | match (plan) { Pro p if pick(todo instanceof Done) => save(); _ => close() }\nend()\n
+1 | match (plan) { Pro p if pick(todo is not Done) => save(); _ => close() }\nend()\n
+1 | match (plan) { Pro p if pick(todo is not null) => save(); _ => close() }\nend()\n
+1 | match (plan) { Pro p if pick(todo is null) => save(); _ => close() }\nend()\n
+1 | match (plan) { Pro p if pick(todo not in todos) => save(); _ => close() }\nend()\n
+1 | pick(! open)?.done = true\nend()\n
+1 | pick(count != 3)?.done = true\nend()\n
+1 | pick(count !== 3)?.done = true\nend()\n
+1 | pick(count <> 3)?.done = true\nend()\n
+1 | pick(count == 3)?.done = true\nend()\n
+1 | pick(count === 3)?.done = true\nend()\n
+1 | pick(name ?: "")?.done = true\nend()\n
+1 | pick(name ?? "")?.done = true\nend()\n
+1 | pick(not open)?.done = true\nend()\n
+1 | pick(open && ready)?.done = true\nend()\n
+1 | pick(open and ready)?.done = true\nend()\n
+1 | pick(open or ready)?.done = true\nend()\n
+1 | pick(open || ready)?.done = true\nend()\n
+1 | pick(todo is not Done)?.done = true\nend()\n
+1 | pick(todo is null)?.done = true\nend()\n
+1 | save(...pick(! open))\nend()\n
+1 | save(...pick(count != 3))\nend()\n
+1 | save(...pick(count !== 3))\nend()\n
+1 | save(...pick(count <> 3))\nend()\n
+1 | save(...pick(count == 3))\nend()\n
+1 | save(...pick(count === 3))\nend()\n
+1 | save(...pick(name ?: ""))\nend()\n
+1 | save(...pick(name ?? ""))\nend()\n
+1 | save(...pick(not open))\nend()\n
+1 | save(...pick(open && ready))\nend()\n
+1 | save(...pick(open and ready))\nend()\n
+1 | save(...pick(open or ready))\nend()\n
+1 | save(...pick(open || ready))\nend()\n
+1 | save(...pick(todo in todos))\nend()\n
+1 | save(...pick(todo instanceof Done))\nend()\n
+1 | save(...pick(todo is Done))\nend()\n
+1 | save(...pick(todo is not Done))\nend()\n
+1 | save(...pick(todo is not null))\nend()\n
+1 | save(...pick(todo is null))\nend()\n
+1 | save(...pick(todo not in todos))\nend()\n
+- | save(pick(!(todo is Done)))\nend()\n
+- | save(pick(!open))\nend()\n
+- | save(pick(!todos.has(todo)))\nend()\n
+- | save(pick(count != 3))\nend()\n
+- | save(pick(count == 3))\nend()\n
+- | save(pick(name ?? ""))\nend()\n
+- | save(pick(open && ready))\nend()\n
+- | save(pick(open || ready))\nend()\n
+- | save(pick(todo != null))\nend()\n
+- | save(pick(todo == null))\nend()\n
+- | save(pick(todo is Done))\nend()\n
+- | save(pick(todos.has(todo)))\nend()\n
+1 | shown = [...new Set(pick(! open))]\nend()\n
+1 | shown = [...new Set(pick(count != 3))]\nend()\n
+1 | shown = [...new Set(pick(count !== 3))]\nend()\n
+1 | shown = [...new Set(pick(count <> 3))]\nend()\n
+1 | shown = [...new Set(pick(count == 3))]\nend()\n
+1 | shown = [...new Set(pick(count === 3))]\nend()\n
+1 | shown = [...new Set(pick(name ?: ""))]\nend()\n
+1 | shown = [...new Set(pick(name ?? ""))]\nend()\n
+1 | shown = [...new Set(pick(not open))]\nend()\n
+1 | shown = [...new Set(pick(open && ready))]\nend()\n
+1 | shown = [...new Set(pick(open and ready))]\nend()\n
+1 | shown = [...new Set(pick(open or ready))]\nend()\n
+1 | shown = [...new Set(pick(open || ready))]\nend()\n
+1 | shown = [...new Set(pick(todo in todos))]\nend()\n
+1 | shown = [...new Set(pick(todo instanceof Done))]\nend()\n
+1 | shown = [...new Set(pick(todo is Done))]\nend()\n
+1 | shown = [...new Set(pick(todo is not Done))]\nend()\n
+1 | shown = [...new Set(pick(todo is not null))]\nend()\n
+1 | shown = [...new Set(pick(todo is null))]\nend()\n
+1 | shown = [...new Set(pick(todo not in todos))]\nend()\n
+- | shown = pick(!(todo is Done)).distinct()\nend()\n
+- | shown = pick(!open).distinct()\nend()\n
+- | shown = pick(!todos.has(todo)).distinct()\nend()\n
+- | shown = pick(count != 3).distinct()\nend()\n
+- | shown = pick(count == 3).distinct()\nend()\n
+- | shown = pick(name ?? "").distinct()\nend()\n
+- | shown = pick(open && ready).distinct()\nend()\n
+- | shown = pick(open || ready).distinct()\nend()\n
+- | shown = pick(todo != null).distinct()\nend()\n
+- | shown = pick(todo == null).distinct()\nend()\n
+- | shown = pick(todo is Done).distinct()\nend()\n
+- | shown = pick(todos.has(todo)).distinct()\nend()\n
+- | todos.remove(pick(!(todo is Done)))\nend()\n
+- | todos.remove(pick(!open))\nend()\n
+- | todos.remove(pick(!todos.has(todo)))\nend()\n
+- | todos.remove(pick(count != 3))\nend()\n
+- | todos.remove(pick(count == 3))\nend()\n
+- | todos.remove(pick(name ?? ""))\nend()\n
+- | todos.remove(pick(open && ready))\nend()\n
+- | todos.remove(pick(open || ready))\nend()\n
+- | todos.remove(pick(todo != null))\nend()\n
+- | todos.remove(pick(todo == null))\nend()\n
+- | todos.remove(pick(todo is Done))\nend()\n
+- | todos.remove(pick(todos.has(todo)))\nend()\n
+
+=== `is` before `not in`
+--- body
+1 | shown = todo is not in todos\nend()\n
+
+=== `new` with strings in other quotes
+--- body
+- | x = Foo("")\ny = 1\n
+- | x = Foo("\\\\d+")\ny = 1\n
+- | x = Foo("a ${b} c")\ny = 1\n
+- | x = Foo("b")\ny = 1\n
+- | x = Foo("hi ${b}")\ny = 1\n
+- | x = Foo("it's")\ny = 1\n
+- | x = Foo("say \\"b\\"")\ny = 1\n
+- | x = Foo(1, "").c\ny = 1\n
+- | x = Foo(1, "\\\\d+").c\ny = 1\n
+- | x = Foo(1, "a ${b} c").c\ny = 1\n
+- | x = Foo(1, "b").c\ny = 1\n
+- | x = Foo(1, "hi ${b}").c\ny = 1\n
+- | x = Foo(1, "it's").c\ny = 1\n
+- | x = Foo(1, "say \\"b\\"").c\ny = 1\n
+- | x = Foo<string>("")\ny = 1\n
+- | x = Foo<string>("\\\\d+")\ny = 1\n
+- | x = Foo<string>("a ${b} c")\ny = 1\n
+- | x = Foo<string>("b")\ny = 1\n
+- | x = Foo<string>("hi ${b}")\ny = 1\n
+- | x = Foo<string>("it's")\ny = 1\n
+- | x = Foo<string>("say \\"b\\"")\ny = 1\n
+- | x = Set(a, "")\ny = 1\n
+- | x = Set(a, "\\\\d+")\ny = 1\n
+- | x = Set(a, "a ${b} c")\ny = 1\n
+- | x = Set(a, "b")\ny = 1\n
+- | x = Set(a, "hi ${b}")\ny = 1\n
+- | x = Set(a, "it's")\ny = 1\n
+- | x = Set(a, "say \\"b\\"")\ny = 1\n
+- | x = Todo { title: "" }.f(1)\ny = 1\n
+- | x = Todo { title: "" }.title\ny = 1\n
+- | x = Todo { title: "" }\ny = 1\n
+- | x = Todo { title: "\\\\d+" }.f(1)\ny = 1\n
+- | x = Todo { title: "\\\\d+" }.title\ny = 1\n
+- | x = Todo { title: "\\\\d+" }\ny = 1\n
+- | x = Todo { title: "a ${b} c" }.f(1)\ny = 1\n
+- | x = Todo { title: "a ${b} c" }.title\ny = 1\n
+- | x = Todo { title: "a ${b} c" }\ny = 1\n
+- | x = Todo { title: "b" }.f(1)\ny = 1\n
+- | x = Todo { title: "c" }.f("")\ny = 1\n
+- | x = Todo { title: "c" }.f("\\\\d+")\ny = 1\n
+- | x = Todo { title: "c" }.f("a ${b} c")\ny = 1\n
+- | x = Todo { title: "c" }.f("b")\ny = 1\n
+- | x = Todo { title: "c" }.f("hi ${b}")\ny = 1\n
+- | x = Todo { title: "c" }.f("it's")\ny = 1\n
+- | x = Todo { title: "c" }.f("say \\"b\\"")\ny = 1\n
+- | x = Todo { title: "hi ${b}" }.f(1)\ny = 1\n
+- | x = Todo { title: "hi ${b}" }.title\ny = 1\n
+- | x = Todo { title: "hi ${b}" }\ny = 1\n
+- | x = Todo { title: "it's" }.f(1)\ny = 1\n
+- | x = Todo { title: "it's" }.title\ny = 1\n
+- | x = Todo { title: "it's" }\ny = 1\n
+- | x = Todo { title: "say \\"b\\"" }.f(1)\ny = 1\n
+- | x = Todo { title: "say \\"b\\"" }.title\ny = 1\n
+- | x = Todo { title: "say \\"b\\"" }\ny = 1\n
+1 | x = new Foo("")\ny = 1\n
+1 | x = new Foo("\\\\d+")\ny = 1\n
+1 | x = new Foo("a ${b} c")\ny = 1\n
+1 | x = new Foo("b")\ny = 1\n
+1 | x = new Foo("hi ${b}")\ny = 1\n
+1 | x = new Foo("it's")\ny = 1\n
+1 | x = new Foo("say \\"b\\"")\ny = 1\n
+1 | x = new Foo('')\ny = 1\n
+1 | x = new Foo('\\\\d+')\ny = 1\n
+1 | x = new Foo('b')\ny = 1\n
+1 | x = new Foo('it\\'s')\ny = 1\n
+1 | x = new Foo('say "b"')\ny = 1\n
+1 | x = new Foo(1, "").c\ny = 1\n
+1 | x = new Foo(1, "\\\\d+").c\ny = 1\n
+1 | x = new Foo(1, "a ${b} c").c\ny = 1\n
+1 | x = new Foo(1, "b").c\ny = 1\n
+1 | x = new Foo(1, "hi ${b}").c\ny = 1\n
+1 | x = new Foo(1, "it's").c\ny = 1\n
+1 | x = new Foo(1, "say \\"b\\"").c\ny = 1\n
+1 | x = new Foo(1, '').c\ny = 1\n
+1 | x = new Foo(1, '\\\\d+').c\ny = 1\n
+1 | x = new Foo(1, 'b').c\ny = 1\n
+1 | x = new Foo(1, 'it\\'s').c\ny = 1\n
+1 | x = new Foo(1, 'say "b"').c\ny = 1\n
+1 | x = new Foo(1, `a ${b} c`).c\ny = 1\n
+1 | x = new Foo(1, `b`).c\ny = 1\n
+1 | x = new Foo(1, f'hi {b}').c\ny = 1\n
+1 | x = new Foo(`a ${b} c`)\ny = 1\n
+1 | x = new Foo(`b`)\ny = 1\n
+1 | x = new Foo(f'hi {b}')\ny = 1\n
+1 | x = new Foo<string>("")\ny = 1\n
+1 | x = new Foo<string>("\\\\d+")\ny = 1\n
+1 | x = new Foo<string>("a ${b} c")\ny = 1\n
+1 | x = new Foo<string>("b")\ny = 1\n
+1 | x = new Foo<string>("hi ${b}")\ny = 1\n
+1 | x = new Foo<string>("it's")\ny = 1\n
+1 | x = new Foo<string>("say \\"b\\"")\ny = 1\n
+1 | x = new Foo<string>('')\ny = 1\n
+1 | x = new Foo<string>('\\\\d+')\ny = 1\n
+1 | x = new Foo<string>('b')\ny = 1\n
+1 | x = new Foo<string>('it\\'s')\ny = 1\n
+1 | x = new Foo<string>('say "b"')\ny = 1\n
+1 | x = new Foo<string>(`a ${b} c`)\ny = 1\n
+1 | x = new Foo<string>(`b`)\ny = 1\n
+1 | x = new Foo<string>(f'hi {b}')\ny = 1\n
+1 | x = new Map([["", 1]])\ny = 1\n
+1 | x = new Map([["\\\\d+", 1]])\ny = 1\n
+1 | x = new Map([["a ${b} c", 1]])\ny = 1\n
+1 | x = new Map([["b", 1]])\ny = 1\n
+1 | x = new Map([["hi ${b}", 1]])\ny = 1\n
+1 | x = new Map([["it's", 1]])\ny = 1\n
+1 | x = new Map([["say \\"b\\"", 1]])\ny = 1\n
+1 | x = new Map([['', 1]])\ny = 1\n
+1 | x = new Map([['\\\\d+', 1]])\ny = 1\n
+1 | x = new Map([['b', 1]])\ny = 1\n
+1 | x = new Map([['it\\'s', 1]])\ny = 1\n
+1 | x = new Map([['say "b"', 1]])\ny = 1\n
+1 | x = new Map([[`a ${b} c`, 1]])\ny = 1\n
+1 | x = new Map([[`b`, 1]])\ny = 1\n
+1 | x = new Map([[f'hi {b}', 1]])\ny = 1\n
+1 | x = new Set([a, ""])\ny = 1\n
+1 | x = new Set([a, "\\\\d+"])\ny = 1\n
+1 | x = new Set([a, "a ${b} c"])\ny = 1\n
+1 | x = new Set([a, "b"])\ny = 1\n
+1 | x = new Set([a, "hi ${b}"])\ny = 1\n
+1 | x = new Set([a, "it's"])\ny = 1\n
+1 | x = new Set([a, "say \\"b\\""])\ny = 1\n
+1 | x = new Set([a, ''])\ny = 1\n
+1 | x = new Set([a, '\\\\d+'])\ny = 1\n
+1 | x = new Set([a, 'b'])\ny = 1\n
+1 | x = new Set([a, 'it\\'s'])\ny = 1\n
+1 | x = new Set([a, 'say "b"'])\ny = 1\n
+1 | x = new Set([a, `a ${b} c`])\ny = 1\n
+1 | x = new Set([a, `b`])\ny = 1\n
+1 | x = new Set([a, f'hi {b}'])\ny = 1\n
+1 | x = new Todo { title: "" }.f(1)\ny = 1\n
+1 | x = new Todo { title: "" }\ny = 1\n
+1 | x = new Todo { title: "\\\\d+" }.f(1)\ny = 1\n
+1 | x = new Todo { title: "\\\\d+" }\ny = 1\n
+1 | x = new Todo { title: "a ${b} c" }.f(1)\ny = 1\n
+1 | x = new Todo { title: "a ${b} c" }\ny = 1\n
+1 | x = new Todo { title: "b" }.f(1)\ny = 1\n
+1 | x = new Todo { title: "b" }\ny = 1\n
+1 | x = new Todo { title: "c" }.f("")\ny = 1\n
+1 | x = new Todo { title: "c" }.f("\\\\d+")\ny = 1\n
+1 | x = new Todo { title: "c" }.f("a ${b} c")\ny = 1\n
+1 | x = new Todo { title: "c" }.f("b")\ny = 1\n
+1 | x = new Todo { title: "c" }.f("hi ${b}")\ny = 1\n
+1 | x = new Todo { title: "c" }.f("it's")\ny = 1\n
+1 | x = new Todo { title: "c" }.f("say \\"b\\"")\ny = 1\n
+1 | x = new Todo { title: "c" }.f('')\ny = 1\n
+1 | x = new Todo { title: "c" }.f('\\\\d+')\ny = 1\n
+1 | x = new Todo { title: "c" }.f('b')\ny = 1\n
+1 | x = new Todo { title: "c" }.f('it\\'s')\ny = 1\n
+1 | x = new Todo { title: "c" }.f('say "b"')\ny = 1\n
+1 | x = new Todo { title: "c" }.f(`a ${b} c`)\ny = 1\n
+1 | x = new Todo { title: "c" }.f(`b`)\ny = 1\n
+1 | x = new Todo { title: "c" }.f(f'hi {b}')\ny = 1\n
+1 | x = new Todo { title: "hi ${b}" }.f(1)\ny = 1\n
+1 | x = new Todo { title: "hi ${b}" }\ny = 1\n
+1 | x = new Todo { title: "it's" }.f(1)\ny = 1\n
+1 | x = new Todo { title: "it's" }\ny = 1\n
+1 | x = new Todo { title: "say \\"b\\"" }.f(1)\ny = 1\n
+1 | x = new Todo { title: "say \\"b\\"" }\ny = 1\n
+1 | x = new Todo { title: '' }.f(1)\ny = 1\n
+1 | x = new Todo { title: '' }\ny = 1\n
+1 | x = new Todo { title: '\\\\d+' }.f(1)\ny = 1\n
+1 | x = new Todo { title: '\\\\d+' }\ny = 1\n
+1 | x = new Todo { title: 'b' }.f(1)\ny = 1\n
+1 | x = new Todo { title: 'b' }\ny = 1\n
+1 | x = new Todo { title: 'it\\'s' }.f(1)\ny = 1\n
+1 | x = new Todo { title: 'it\\'s' }\ny = 1\n
+1 | x = new Todo { title: 'say "b"' }.f(1)\ny = 1\n
+1 | x = new Todo { title: 'say "b"' }\ny = 1\n
+1 | x = new Todo { title: `a ${b} c` }.f(1)\ny = 1\n
+1 | x = new Todo { title: `a ${b} c` }\ny = 1\n
+1 | x = new Todo { title: `b` }.f(1)\ny = 1\n
+1 | x = new Todo { title: `b` }\ny = 1\n
+1 | x = new Todo { title: f'hi {b}' }.f(1)\ny = 1\n
+1 | x = new Todo { title: f'hi {b}' }\ny = 1\n
+1 | x = new Todo() { title: "" }.title\ny = 1\n
+1 | x = new Todo() { title: "\\\\d+" }.title\ny = 1\n
+1 | x = new Todo() { title: "a ${b} c" }.title\ny = 1\n
+1 | x = new Todo() { title: "b" }.title\ny = 1\n
+1 | x = new Todo() { title: "hi ${b}" }.title\ny = 1\n
+1 | x = new Todo() { title: "it's" }.title\ny = 1\n
+1 | x = new Todo() { title: "say \\"b\\"" }.title\ny = 1\n
+1 | x = new Todo() { title: '' }.title\ny = 1\n
+1 | x = new Todo() { title: '\\\\d+' }.title\ny = 1\n
+1 | x = new Todo() { title: 'b' }.title\ny = 1\n
+1 | x = new Todo() { title: 'it\\'s' }.title\ny = 1\n
+1 | x = new Todo() { title: 'say "b"' }.title\ny = 1\n
+1 | x = new Todo() { title: `a ${b} c` }.title\ny = 1\n
+1 | x = new Todo() { title: `b` }.title\ny = 1\n
+1 | x = new Todo() { title: f'hi {b}' }.title\ny = 1\n
+- | x = { "": 1 }\ny = 1\n
+- | x = { "\\\\d+": 1 }\ny = 1\n
+- | x = { "a ${b} c": 1 }\ny = 1\n
+- | x = { "b": 1 }\ny = 1\n
+- | x = { "hi ${b}": 1 }\ny = 1\n
+- | x = { "it's": 1 }\ny = 1\n
+- | x = { "say \\"b\\"": 1 }\ny = 1\n
+
+=== `new` with quotes inside a string or a comment
+--- body
+- | x = Todo { body: <p>it's 'c' `d`</p> }.body\ny = 1\n
+- | x = Todo { title: "a ${f("it's")}" }\ny = 1\n
+- | x = Todo { title: "it's `b`" }.title\ny = 1\n
+1 | x = new Todo { body: <p>it's 'c' `d`</p> }.body\ny = 1\n
+1 | x = new Todo { title: "a ${f("it's")}" }\ny = 1\n
+1 | x = new Todo { title: "it's `b`" }.title\ny = 1\n
+
+=== `new` with comments in its call
+--- body
+- | x = Foo(1).a\ny = 1\n
+- | x = Foo<string>().a\ny = 1\n
+- | x = Set(a, b)\ny = 1\n
+- | x = Todo { tags: [a] }\ny = 1\n
+- | x = Todo { title: "<!-- c -->" }\ny = 1\n
+- | x = Todo { title: "b" }.f()\ny = 1\n
+- | x = Todo { title: "b" }.f(a, e)\ny = 1\n
+- | x = Todo { title: "b" }.title\ny = 1\n
+- | x = Todo { title: "b" }\ny = 1\n
+- | x = Todo { title: "b", n: 1 }\ny = 1\n
+- | x = Todo { title: a + b }\ny = 1\n
+- | x = Todo { title: a is B }\ny = 1\n
+- | x = Todo { title: a+b }\ny = 1\n
+- | x = Todo { title: await b }\ny = 1\n
+- | x = Todo { title: f(a) }\ny = 1\n
+- | x = Todo { title: f(a, b) }\ny = 1\n
+1 | x = new Foo(1 <!-- c -->).a\ny = 1\n
+1 | x = new Foo<string> <!-- c --> .a\ny = 1\n
+1 | x = new Set([a, <!-- c --> b])\ny = 1\n
+1 | x = new Todo { <!-- c --> title: "b" }.title\ny = 1\n
+1 | x = new Todo { tags: [ <!-- c --> a] }\ny = 1\n
+1 | x = new Todo { title: "<!-- c -->" }\ny = 1\n
+1 | x = new Todo { title: "b" <!-- c --> }\ny = 1\n
+1 | x = new Todo { title: "b" <!-- c -->, n: 1 }\ny = 1\n
+1 | x = new Todo { title: "b" <!-- c\nd --> }\ny = 1\n
+1 | x = new Todo { title: "b" } <!-- c --> .f()\ny = 1\n
+1 | x = new Todo { title: "b" }.f(<!-- c -->)\ny = 1\n
+1 | x = new Todo { title: "b" }.f(a <!-- c -->, <!-- d --> e)\ny = 1\n
+1 | x = new Todo { title: a +<!-- c --> b }\ny = 1\n
+1 | x = new Todo { title: a <!-- c --> <!-- d --> is B }\ny = 1\n
+1 | x = new Todo { title: a is<!-- c -->B }\ny = 1\n
+1 | x = new Todo { title: a<!-- c -->+<!-- d -->b }\ny = 1\n
+1 | x = new Todo { title: await<!-- c -->b }\ny = 1\n
+1 | x = new Todo { title: f( <!-- c --> a) }\ny = 1\n
+1 | x = new Todo { title: f(a,<!-- c --> b) }\ny = 1\n
+
+=== `new` with `!` and `?.` behind it
+--- body
+1 | x = new Todo { title: "b" }.f()!\nx = new Todo { title: "c" }!.g\nx = new Todo { title: "d" }?.[0]\nx = new Todo { title: "e" }.f?.(1)\nx = new Foo(1).f()!\nx = new Foo(2)!.f()\nx = new Todo { title: "g" }?.x\ny = 1\n
+
+=== `new` with `!` inside its call
+--- body
+1 | x = new Todo { title: "b" }.f(a!)\nx = new Todo { title: b! }.f()\ny = 1\n
+
+=== `new` with an index on the next line
+--- body
+1 | f(new Todo { title: "b" }\n  [0])\nf(new Todo { title: "b" }\n  .f())\nx = new Todo { title: "b" }[a!]\ny = 1\n

@@ -1,0 +1,130 @@
+app.config.lr.
+
+=== A misspelled setting
+From: all.
+--- wrong, app.config.lr
+config {
+  publicUlr: "https://todos.example"
+!! G001.near  block: config, name: publicUlr, near: publicUrl
+}
+--- after the quick fix
+config {
+  publicUrl: "https://todos.example"
+}
+
+=== A setting of another tool
+From: Vite, Next.js.
+--- wrong, app.config.lr
+config {
+  plugins: [tailwindcss()]
+!! G002.one-home  name: plugins, home: vite, example: vite { plugins: [] }
+}
+--- corrected
+config {
+  vite { plugins: [] }
+}
+
+=== A setting outside its block
+From: all.
+--- wrong, app.config.lr
+config {
+  enabled: true
+!! G002.one-home  name: enabled, home: offline
+!!   example: offline { enabled: true, fallback: "/offline" }
+}
+--- corrected
+config {
+  offline { enabled: true, fallback: "/offline" }
+}
+
+=== The wrong kind of value
+From: all.
+--- wrong, app.config.lr
+config {
+  navigation { keptPages: "3" }
+!! G003.in-quotes  name: keptPages, value: 3
+}
+--- after the quick fix
+config {
+  navigation { keptPages: 3 }
+}
+
+=== A target that ships later
+From: all.
+--- wrong, app.config.lr
+config {
+  target: Cloudflare
+!! G004.target-of-its-own  name: Cloudflare
+}
+--- corrected
+config {
+  target: Node()
+}
+
+=== A setting with `=`
+From: all.
+--- wrong, app.config.lr
+config {
+  target = Static
+!! S173.setting
+}
+--- after the quick fix
+config {
+  target : Static
+}
+
+=== `export default { … }`
+From: Vite, Next.js.
+--- wrong, app.config.lr
+export default {
+!! S190.config
+  target: "node"
+}
+--- corrected
+config {
+  target: Node()
+}
+
+=== JSON
+From: tsconfig.
+--- wrong, app.config.lr
+{
+!! S190.config
+  "target": "node"
+}
+--- corrected
+config {
+  target: Node()
+}
+
+=== A variable of `env` with no type
+From: dotenv.
+--- wrong, app.config.lr
+config {
+  env {
+    databaseUrl
+!! S103.variable  name: databaseUrl
+  }
+}
+--- corrected
+config {
+  env {
+    string databaseUrl
+  }
+}
+
+=== `:` in `env`
+From: dotenv, TS.
+--- wrong, app.config.lr
+config {
+  env {
+    databaseUrl: string
+!! S104.variable  right: string databaseUrl
+  }
+}
+--- after the quick fix
+config {
+  env {
+    string databaseUrl
+  }
+}

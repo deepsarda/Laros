@@ -1,0 +1,384 @@
+Names of React, Svelte, Python, Rust and other languages, and the words of Laros that are called like
+functions.
+
+=== name: useState
+--- wrong, in a component
+const [count, setCount] = «useState»(0)
+<p>@{count}</p>
+--- corrected
+mut number count = 0
+<p>a</p>
+--- lookalike, lib/a.lr
+function number f(number useState) { return useState + 1 }
+
+=== name: useReducer
+--- wrong, in a component
+const [count, dispatch] = «useReducer»(reducer, 0)
+<p>@{count}</p>
+--- corrected
+mut number count = 0
+<p>a</p>
+--- lookalike, lib/a.lr
+function number f(number useReducer) { return useReducer + 1 }
+
+=== name: useEffect, useLayoutEffect
+--- wrong, in a component
+«§»(() => { log.info("a") }, [])
+<p>a</p>
+--- corrected
+effect { log.info("a") }
+<p>a</p>
+--- lookalike, lib/a.lr
+function number f(number §) { return § + 1 }
+
+=== name: useMemo
+--- wrong, in a component
+const total = «useMemo»(() => tasks.length * 2, [tasks])
+<p>@{total}</p>
+--- corrected
+derived number total = tasks.length * 2
+<p>@{total}</p>
+--- lookalike, lib/a.lr
+function number f(number useMemo) { return useMemo + 1 }
+
+=== name: useCallback
+--- wrong, in a component
+const save = «useCallback»(() => { log.info("a") }, [])
+<button on:click=@{save}>a</button>
+--- corrected, lib/a.lr
+function void save() { log.info("a") }
+--- lookalike, lib/a.lr
+function number f(number useCallback) { return useCallback + 1 }
+
+=== name: useRef
+--- wrong, in a component
+const box = «useRef»(null)
+<input ref=@{box} />
+--- corrected
+ref dom.HTMLInputElement box
+<input ref=@{box} />
+--- lookalike, lib/a.lr
+function number f(number useRef) { return useRef + 1 }
+
+=== name: useContext, createContext
+--- wrong, in a component
+const theme = «§»(ThemeContext)
+<p>@{theme}</p>
+--- corrected, ui/theme.store.lr
+store Theme {
+  mut string color = "red"
+}
+--- lookalike, lib/a.lr
+function number f(number §) { return § + 1 }
+
+=== name: forwardRef
+--- wrong, ui/a.component.lr
+component Card() {
+  <p>a</p>
+}
+const Fast = «forwardRef»(Card)
+--- corrected
+component Card() {
+  <p>a</p>
+}
+--- lookalike, lib/a.lr
+function number f(number forwardRef) { return forwardRef + 1 }
+
+=== name: React
+--- wrong, in a component
+<p>@{«React».version}</p>
+--- corrected
+<p>a</p>
+--- lookalike, lib/a.lr
+record React { number a }
+function React f(React b) { return b }
+
+=== name: props
+--- wrong, in a component
+<p>@{«props».title}</p>
+--- after the quick fix
+<p>@{title}</p>
+--- wrong
+<p>@{«props»}</p>
+--- corrected, ui/a.component.lr
+component Card(string title) { <p>@{title}</p> }
+--- lookalike, lib/a.lr
+function number f(number props) { return props + 1 }
+
+=== name: nil
+--- wrong, in a function
+string? s = «nil»
+--- after the quick fix
+string? s = null
+--- lookalike, lib/a.lr
+function number f(number nil) { return nil + 1 }
+
+=== name: None
+--- wrong, in a function
+string? s = «None»
+--- after the quick fix
+string? s = null
+--- lookalike, lib/a.lr
+record None { number a }
+function None f(None b) { return b }
+--- lookalike, lib/a.lr
+union Choice = None | Some(string value)
+function Choice f() { return None }
+
+=== name: undefined
+--- wrong, in a function
+string? s = «undefined»
+--- after the quick fix
+string? s = null
+--- lookalike, lib/a.lr
+function number f(number undefined) { return undefined + 1 }
+
+=== name: print, println, printf
+--- wrong, in a function
+«§»("saved")
+--- corrected
+log.info("saved")
+--- lookalike, lib/a.lr
+function number f(number §) { return § + 1 }
+--- lookalike, lib/a.lr
+function void §(string text) { log.info(text) }
+function void f() { §("saved") }
+
+=== name: this
+--- wrong, in a component
+<p>@{«this».title}</p>
+--- after the quick fix
+<p>@{title}</p>
+--- wrong
+<p>@{«this»}</p>
+--- corrected, lib/a.lr
+record Shape { number side }
+impl Shape {
+  function number area() { return self.side * self.side }
+}
+--- lookalike
+function number f(number this) { return this + 1 }
+
+=== name: super
+--- wrong, in a function
+«super»(count)
+--- corrected, lib/a.lr
+record Base { string id }
+record Item { Base base; string title }
+--- lookalike, lib/a.lr
+function number f(number super) { return super + 1 }
+
+=== name: lambda
+--- wrong, in a function
+List<string> xs = names.map(«lambda» v: v + 1)
+--- corrected
+List<number> xs = [a, b].map((number v) => v + 1)
+--- lookalike, lib/a.lr
+function number f(number lambda) { return lambda + 1 }
+
+=== called name: memo
+--- wrong, ui/a.component.lr
+component Card() {
+  <p>a</p>
+}
+const Fast = «memo»(Card)
+--- corrected
+component Card() {
+  <p>a</p>
+}
+--- lookalike, lib/a.lr
+function number f(number memo) { return memo + 1 }
+
+=== called name: onMount
+--- wrong, in a component
+«onMount»(() => { log.info("a") })
+<p>a</p>
+--- corrected
+effect { log.info("a") }
+<p>a</p>
+--- lookalike, lib/a.lr
+function number f(number onMount) { return onMount + 1 }
+
+=== called name: onDestroy
+--- wrong, in a component
+«onDestroy»(() => { log.info("a") })
+<p>a</p>
+--- corrected
+effect { log.info("a") } cleanup { log.info("b") }
+<p>a</p>
+--- lookalike, lib/a.lr
+function number f(number onDestroy) { return onDestroy + 1 }
+
+=== called name: len
+--- wrong, in a function
+log.info("a", v: «len»(names))
+--- corrected
+log.info("a", v: names.length)
+--- lookalike, lib/a.lr
+function number f(number len) { return len + 1 }
+
+=== called name: range
+--- wrong, in a function
+for (number i of «range»(10)) { log.info("a", i: i) }
+--- corrected
+for (number i of List.range(0, 10)) { log.info("a", i: i) }
+--- lookalike, lib/a.lr
+function number f(number range) { return range + 1 }
+
+=== called name: require
+--- wrong
+const fs = «require»("fs")
+--- corrected, lib/a.server.lr
+import { readFile } from "node:fs/promises"
+--- lookalike
+function number f(number require) { return require + 1 }
+
+=== called name: str
+--- wrong, in a function
+string s = «str»(count)
+--- corrected
+string s = "${count}"
+--- lookalike, lib/a.lr
+function number f(number str) { return str + 1 }
+
+=== called name: new
+--- wrong, in a function
+List<string> xs = «new»()
+--- corrected
+List<string> xs = []
+--- corrected
+Map<string, number> m = {}
+--- corrected
+Todo t = Todo { id: "a", title: "Buy milk", done: false }
+--- lookalike, lib/a.lr
+function number new(number a) { return a + 1 }
+function number f() { return new(1) }
+
+=== called name: not
+--- wrong, in a function
+if («not»(a == b)) { log.info("a") }
+--- corrected
+if (!(a == b)) { log.info("a") }
+--- lookalike, lib/a.lr
+function boolean not(boolean a) { return !a }
+function boolean f() { return not(true) }
+
+=== called name: typeof
+--- wrong, in a function
+if («typeof»(name) == "string") { log.info("a") }
+--- corrected
+if (name is string) { log.info("a") }
+--- corrected
+if (name == null) { log.info("a") }
+--- lookalike, lib/a.lr
+function string typeof(number a) { return "number" }
+function string f() { return typeof(1) }
+
+=== called word: effect
+--- wrong, in a component
+«effect»(() => { log.info("a") })
+<p>a</p>
+--- corrected
+effect { log.info("a") }
+<p>a</p>
+--- lookalike
+effect {
+  log.info("a")
+}
+<p>a</p>
+
+=== called word: mount
+--- wrong, in a component
+«mount»(() => { log.info("a") })
+<p>a</p>
+--- corrected
+effect { log.info("a") }
+<p>a</p>
+--- lookalike
+effect {
+  log.info("a")
+}
+<p>a</p>
+
+=== called word: after
+--- wrong, in a component
+«after»(() => { log.info("a") }, 3s)
+<p>a</p>
+--- corrected
+after(3s) { log.info("a") }
+<p>a</p>
+--- lookalike
+after(3s) {
+  log.info("a")
+}
+<p>a</p>
+
+=== called word: every
+--- wrong, in a component
+«every»(() => { log.info("a") }, 5s)
+<p>a</p>
+--- corrected
+every(5s) { log.info("a") }
+<p>a</p>
+--- lookalike
+every(5s) {
+  log.info("a")
+}
+<p>a</p>
+
+=== called word: everyFrame
+--- wrong, in a component
+«everyFrame»(() => { log.info("a") })
+<p>a</p>
+--- corrected
+everyFrame (Duration step) { log.info("a") }
+<p>a</p>
+--- lookalike
+everyFrame (Duration step) {
+  log.info("a")
+}
+<p>a</p>
+
+=== called word: derived
+--- wrong, in a component
+number total = «derived»(() => tasks.length)
+<p>@{total}</p>
+--- corrected
+derived number total = tasks.length * 2
+<p>@{total}</p>
+--- lookalike
+derived number total = tasks.length
+<p>@{total}</p>
+
+=== called word: ref
+--- wrong, in a component
+dom.HTMLInputElement? box = «ref»(null)
+<p>a</p>
+--- corrected
+ref dom.HTMLInputElement box
+<input ref=@{box} />
+--- lookalike
+ref dom.HTMLInputElement box
+<input ref=@{box} />
+
+=== line: pass
+--- wrong, in a function
+if (open) { «pass» }
+--- corrected
+if (open) { }
+--- lookalike, lib/a.lr
+function number f(number pass) { return pass + 1 }
+
+=== tag: f
+--- wrong
+function string greet(string name) {
+  return «f»"hi {name}"
+}
+--- after the quick fix
+function string greet(string name) {
+  return "hi ${name}"
+}
+--- lookalike
+function void g(string f) {
+  log.info(f)
+}

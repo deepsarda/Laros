@@ -1,0 +1,342 @@
+React, Next.js and Svelte.
+
+=== An attribute with `{…}`
+From: React, Svelte.
+--- wrong, ui/field.component.lr
+component Field(string text) {
+  <input value={text} />
+!! S120.braces
+}
+--- after the quick fix
+component Field(string text) {
+  <input value=@{text} />
+}
+
+=== `onClick={…}`
+From: React.
+The quick fix writes the name and adds the `@`.
+--- wrong, ui/counter.component.lr
+component Counter() {
+  mut number likes = 0
+  <button onClick={() => likes += 1}>@{likes}</button>
+!! attribute: onClick
+}
+--- after the quick fix
+component Counter() {
+  mut number likes = 0
+  <button on:click=@{() => likes += 1}>@{likes}</button>
+}
+
+=== A `return` around the markup
+From: React.
+--- wrong, ui/card.component.lr
+component Card(string title) {
+  return (
+!! S180.last  kind: component
+    <h2>@{title}</h2>
+  )
+}
+--- after the quick fix
+component Card(string title) {
+  <h2>@{title}</h2>
+}
+
+=== A `return` in front of one tag
+From: React.
+A function inside the component keeps its own.
+--- wrong, ui/card.component.lr
+component Card(string title) {
+  function string label() { return title.trim() }
+  return <h2>@{label()}</h2>
+!! S180.last  kind: component
+}
+--- after the quick fix
+component Card(string title) {
+  function string label() { return title.trim() }
+  <h2>@{label()}</h2>
+}
+
+=== An early `return`
+From: React.
+--- wrong, ui/welcome.component.lr
+component Welcome(string? user) {
+  if (user == null) {
+    return <p>Sign in</p>
+!! S180.early  kind: component
+  }
+  return <h1>Hello</h1>
+!! S180.last  kind: component
+}
+--- left by the quick fix
+component Welcome(string? user) {
+  if (user == null) {
+    return <p>Sign in</p>
+  }
+  <h1>Hello</h1>
+}
+--- corrected
+component Welcome(string? user) {
+  if (user == null) {
+    <p>Sign in</p>
+  } else {
+    <h1>Hello</h1>
+  }
+}
+
+=== An early `return null`
+From: React.
+Not the one about braces, which starts further right.
+--- wrong, ui/hint.component.lr
+component Hint(boolean shown) {
+  if (!shown) return null
+!! S180.nothing  kind: component
+  return <p>Press Enter</p>
+!! S180.last  kind: component
+}
+--- left by the quick fix
+component Hint(boolean shown) {
+  if (!shown) return null
+  <p>Press Enter</p>
+}
+--- corrected
+component Hint(boolean shown) {
+  if (shown) {
+    <p>Press Enter</p>
+  }
+}
+
+=== `useState`
+From: React.
+It wins over the row of `const`. None for `setLikes` below: the line declares both.
+--- wrong, ui/counter.component.lr
+import { useState } from "react"
+!! import: react
+
+component Counter() {
+  const [likes, setLikes] = useState(0)
+!! name: useState
+  <button on:click=@{() => setLikes(likes + 1)}>@{likes}</button>
+}
+--- left by the quick fix
+component Counter() {
+  const [likes, setLikes] = useState(0)
+  <button on:click=@{() => setLikes(likes + 1)}>@{likes}</button>
+}
+--- corrected
+component Counter() {
+  mut number likes = 0
+  <button on:click=@{() => likes += 1}>@{likes}</button>
+}
+
+=== `useEffect`
+From: React.
+--- wrong, ui/title.component.lr
+component Title(string title) {
+  useEffect(() => {
+!! name: useEffect
+    dom.document.title = title
+  }, [title])
+  <h1>@{title}</h1>
+}
+--- corrected
+component Title(string title) {
+  effect {
+    dom.document.title = title
+  }
+  <h1>@{title}</h1>
+}
+
+=== A component as a function
+From: React.
+One error, which stands for the whole function: its lines come after it, on the next run.
+--- wrong, ui/panel.component.lr
+export default function Panel({ heading }) {
+!! S179.component
+  return <h2>{heading}</h2>
+}
+--- corrected
+component Panel(string heading) {
+  <h2>@{heading}</h2>
+}
+
+=== A page as a function
+From: Next.js.
+The same, for the whole function.
+--- wrong, routes/page.lr
+export default function Start() {
+!! S179.page
+  return <h1>Hello</h1>
+}
+--- corrected
+page Start() {
+  <h1>Hello</h1>
+}
+
+=== Props taken apart in the header
+From: React.
+--- wrong, ui/panel.component.lr
+component Panel({ heading }) {
+!! S108.component
+  <h2>@{heading}</h2>
+}
+--- corrected
+component Panel(string heading) {
+  <h2>@{heading}</h2>
+}
+
+=== `import Link from "next/link"`
+From: Next.js.
+--- wrong, routes/page.lr
+import Link from "next/link"
+!! import: next/link
+
+page Home() {
+  <Link href="/about">About</Link>
+}
+--- corrected
+page Home() {
+  <a href="/about">About</a>
+}
+
+=== A fragment
+From: React.
+--- wrong, ui/list.component.lr
+component Pair() {
+  <>
+!! markup word: <>
+    <p>One</p>
+    <p>Two</p>
+  </>
+}
+--- after the quick fix
+component Pair() {
+  <p>One</p>
+  <p>Two</p>
+}
+
+=== `"use client"`
+From: Next.js.
+--- wrong, ui/counter.component.lr
+"use client"
+!! top: "use client"
+
+component Counter() {
+  mut number likes = 0
+  <button on:click=@{() => likes += 1}>@{likes}</button>
+}
+--- after the quick fix
+component Counter() {
+  mut number likes = 0
+  <button on:click=@{() => likes += 1}>@{likes}</button>
+}
+
+=== `$state`
+From: Svelte.
+It wins over the row of `let`.
+--- wrong, ui/counter.component.lr
+component Counter() {
+  let likes = $state(0)
+!! before: $state
+  <button on:click=@{() => likes += 1}>@{likes}</button>
+}
+--- corrected
+component Counter() {
+  mut number likes = 0
+  <button on:click=@{() => likes += 1}>@{likes}</button>
+}
+
+=== `<script>` in a component
+From: Svelte, Vue.
+One error for the block.
+It stands for the `{likes}` in it.
+--- wrong, ui/counter.component.lr
+<script>
+!! top: <script>
+  let likes = 0
+</script>
+
+<button>{likes}</button>
+!! S072.tag
+--- corrected
+component Counter() {
+  mut number likes = 0
+  <button>@{likes}</button>
+}
+
+=== `style={{ … }}`
+From: React.
+--- wrong, ui/card.component.lr
+component Card() {
+  <p style={{ color: "red" }}>Sale</p>
+!! attribute: style={{ … }}
+}
+--- corrected
+component Card() {
+  <p style:color=@{"red"}>Sale</p>
+}
+
+=== `{...props}` on a tag
+From: React.
+--- wrong, ui/card.component.lr
+component Card(string label) {
+  <a {...props}>@{label}</a>
+!! attribute: {...props}
+}
+--- corrected
+component Card(string label) {
+  <a title=@{label}>@{label}</a>
+}
+
+=== An assignment as a handler
+From: React, Svelte.
+--- wrong, ui/card.component.lr
+component Menu() {
+  mut boolean shown = false
+  <button on:click=@{shown = true}>Open</button>
+!! S031.change-in-an-event  event: on:click
+}
+--- after the quick fix
+component Menu() {
+  mut boolean shown = false
+  <button on:click=@{() => shown = true}>Open</button>
+}
+
+=== A page that uses a function its server file keeps
+From: Next.js.
+--- wrong, routes/page.lr
+import { loadAll } from "~/lib/tasks.server"
+!! F029.server  name: loadAll
+
+page Home() {
+  List<string> all = await loadAll()
+  <p>@{all.length} tasks</p>
+}
+--- with lib/tasks.server.lr
+function List<string> loadAll() {
+  return ["Buy milk"]
+}
+--- corrected
+import { loadAll } from "~/lib/tasks.server"
+
+page Home() {
+  List<string> all = await loadAll()
+  <p>@{all.length} tasks</p>
+}
+--- with lib/tasks.server.lr
+expose function List<string> loadAll() {
+  return ["Buy milk"]
+}
+
+=== `"use server"`
+From: Next.js.
+--- wrong, lib/actions.lr
+"use server"
+!! top: "use server"
+
+function void save(string title) {
+  log.info(title)
+}
+--- corrected, lib/todos.server.lr
+expose function void save(string title) {
+  log.info(title)
+}

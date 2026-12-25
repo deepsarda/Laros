@@ -37,6 +37,7 @@ mod open_strings_before_an_else;
 mod open_strings_below_an_opening;
 mod open_strings_in_brackets;
 mod open_strings_in_headers;
+mod recorded_texts;
 mod slips_in_a_header;
 mod stray_closers;
 mod string_holes;

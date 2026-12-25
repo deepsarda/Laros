@@ -1,0 +1,165 @@
+Attributes of other languages.
+
+=== attribute: onClick
+--- wrong, in a component
+function void save() { log.info("a") }
+<button «onClick»={save}>a</button>
+--- after the quick fix
+function void save() { log.info("a") }
+<button on:click=@{save}>a</button>
+--- lookalike
+<p title="onClick">a</p>
+
+=== attribute: onDoubleClick
+--- wrong, in a component
+function void edit() { log.info("a") }
+<button «onDoubleClick»={edit}>a</button>
+--- after the quick fix
+function void edit() { log.info("a") }
+<button on:dblclick=@{edit}>a</button>
+--- lookalike
+<p title="onDoubleClick">a</p>
+
+=== attribute: onChange, onInput, onchange, oninput
+--- wrong, in a component
+mut string s = ""
+function void save() { log.info("a") }
+<input «§»={save} />
+--- corrected
+mut string s = ""
+<input field=@{s} />
+--- corrected
+function void save() { log.info("a") }
+<input on:change=@{save} />
+--- lookalike
+<p title="§">a</p>
+
+=== attribute: onclick, onblur, onfocus, onkeydown, onkeyup, onload, onsubmit
+--- wrong, in a component
+function void save() { log.info("a") }
+<button «§»={save}>a</button>
+--- corrected
+function void save() { log.info("a") }
+<button on:click=@{save}>a</button>
+--- lookalike
+<p title="§">a</p>
+
+=== attribute: className
+--- wrong, in a component
+<p «className»={name}>a</p>
+--- after the quick fix
+<p class=@{name}>a</p>
+--- lookalike
+<p title="className">a</p>
+
+=== attribute: htmlFor
+--- wrong, in a component
+<label «htmlFor»={name}>a</label>
+--- after the quick fix
+<label for=@{name}>a</label>
+--- lookalike
+<p title="htmlFor">a</p>
+
+=== attribute: style={{ … }}
+--- wrong, in a component
+<p «style={{ color: "red" }}»>a</p>
+--- corrected
+<p style:color=@{"red"}>a</p>
+--- lookalike
+<p style="color: red">a</p>
+
+=== attribute: bind:value
+--- wrong, in a component
+mut string s = ""
+<input «bind:value»={s} />
+--- corrected
+mut string s = ""
+<input field=@{s} />
+--- lookalike
+<p title="bind:value">a</p>
+
+=== attribute: v-model
+--- wrong, in a component
+mut string s = ""
+<input «v-model»="s" />
+--- corrected
+mut string s = ""
+<input field=@{s} />
+--- lookalike
+<p title="v-model">a</p>
+
+=== attribute: v-if
+--- wrong, in a component
+<p «v-if»="open">a</p>
+--- corrected
+<div>
+  @if (open) { <p>a</p> }
+</div>
+--- lookalike
+<p title="v-if">a</p>
+
+=== attribute: v-show
+--- wrong, in a component
+<p «v-show»="open">a</p>
+--- corrected
+<p hidden=@{!open}>a</p>
+--- corrected
+<div>
+  @if (open) { <p>a</p> }
+</div>
+--- lookalike
+<p title="v-show">a</p>
+
+=== attribute: v-for
+--- wrong, in a component
+<li «v-for»="task in tasks">a</li>
+--- corrected
+<ul>
+  @for (Task task of tasks; key task.id) {
+    <li>@{task.title}</li>
+  }
+</ul>
+--- lookalike
+<p title="v-for">a</p>
+
+=== attribute: @click
+--- wrong, in a component
+function void save() { log.info("a") }
+<button «@click»="save">a</button>
+--- corrected
+function void save() { log.info("a") }
+<button on:click=@{save}>a</button>
+--- lookalike
+<p title="@click">a</p>
+
+=== attribute: :class
+--- wrong, in a component
+<p «:class»="name">a</p>
+--- corrected
+<p class=@{name}>a</p>
+--- lookalike
+<p title=":class">a</p>
+
+=== attribute: :href
+--- wrong, in a component
+<a «:href»="link">a</a>
+--- corrected
+<a href=@{title}>a</a>
+--- lookalike
+<p title=":href">a</p>
+
+=== attribute: dangerouslySetInnerHTML
+--- wrong, in a component
+<div «dangerouslySetInnerHTML»={{ __html: title }} />
+--- corrected
+<div>@{html.sanitize(title)}</div>
+--- lookalike
+<p title="dangerouslySetInnerHTML">a</p>
+
+=== attribute: {...props}
+--- wrong, in a component
+<a «{...props}»>a</a>
+--- corrected
+<a title=@{title}>a</a>
+--- lookalike
+<p title="...props">a</p>

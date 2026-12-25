@@ -1,0 +1,9 @@
+The mistakes with a line that has no error at all today. Each stands on the list of those not done too.
+This list only gets shorter.
+
+A comma forgotten in a list over lines
+A half-typed member
+A value in braces in an attribute's text
+`<script>` in a component
+`import Link from "next/link"`
+`useState`

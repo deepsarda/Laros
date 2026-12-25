@@ -1,0 +1,68 @@
+Files, modules and servers.
+
+=== Code at the top of a file
+From: JS.
+--- wrong
+number retries = 3
+retries = 4
+!! S072.changed-variable  name: retries
+--- corrected
+number retries = 4
+
+=== An import below a declaration
+From: JS.
+--- wrong
+number retries = 3
+import { greet } from "~/greetings"
+!! S117
+--- corrected
+import { greet } from "~/greetings"
+number retries = 3
+--- with greetings.lr
+function string greet(string name) {
+  return "Hello, ${name}!"
+}
+
+=== A page file in the wrong folder
+From: Next.js.
+--- wrong, app/page.lr
+!! F014.page  file: page.lr
+page Home() {
+  <h1>Hello</h1>
+}
+--- corrected, routes/page.lr
+page Home() {
+  <h1>Hello</h1>
+}
+
+=== `process.env.X`
+From: Node.
+--- wrong, routes/todos.server.lr
+@public
+expose function string key() {
+  return process.env.API_KEY
+!! name: process.env
+}
+--- corrected
+@public
+expose function string key() {
+  return env.apiKey
+}
+--- with app.config.lr
+config {
+  env {
+    string apiKey
+  }
+}
+
+=== A dash in a database file's name
+From: all.
+--- wrong, db/blog-posts.lr
+!! F052.name  right: blogPosts.lr
+function number countAll() {
+  return 1
+}
+--- after the quick fix, db/blogPosts.lr
+function number countAll() {
+  return 1
+}

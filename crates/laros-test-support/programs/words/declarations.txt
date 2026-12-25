@@ -1,0 +1,248 @@
+Words that start a declaration in other languages, and those that stand before one.
+
+=== declaration: fn, func, fun, def
+--- wrong
+«§» total(price) {
+  return price
+}
+--- corrected
+function number total(number price) { return price }
+--- lookalike
+function number f(number §) { return § + 1 }
+
+=== declaration: async
+--- wrong
+«async» function number one() { return 1 }
+--- after the quick fix
+function number one() { return 1 }
+--- lookalike
+function number f(number async) { return async + 1 }
+
+=== declaration: private, protected
+--- wrong
+«§» function number one() { return 1 }
+--- after the quick fix
+function number one() { return 1 }
+--- lookalike
+function number f(number §) { return § + 1 }
+
+=== declaration: pub, public
+--- wrong
+«§» function number one() { return 1 }
+--- corrected
+function number one() { return 1 }
+--- corrected, lib/a.server.lr
+export function number one() { return 1 }
+--- corrected, lib/a.server.lr
+@public
+expose function number one() { return 1 }
+--- lookalike
+function number f(number §) { return § + 1 }
+
+=== declaration: static
+--- wrong
+«static» function number one() { return 1 }
+--- corrected
+function number one() { return 1 }
+--- lookalike
+function number f(number static) { return static + 1 }
+
+=== declaration: readonly
+--- wrong
+record User {
+  «readonly» string id
+}
+--- after the quick fix
+record User {
+  string id
+}
+--- lookalike
+function number f(number readonly) { return readonly + 1 }
+
+=== declaration: inline, inner, internal, open, override, partial, suspend, unsafe, virtual
+--- wrong
+«§» function number one() { return 1 }
+--- after the quick fix
+function number one() { return 1 }
+--- lookalike
+function number f(number §) { return § + 1 }
+
+=== declaration: abstract
+--- wrong
+«abstract» function number one() { return 1 }
+--- corrected
+function number one() { return 1 }
+--- corrected
+interface Shape {
+  function number area()
+}
+--- lookalike
+function number f(number abstract) { return abstract + 1 }
+
+=== declaration: declare, extern
+--- wrong
+«§» function string nanoid()
+--- corrected, lib/a.server.lr
+import { nanoid } from "nanoid"
+--- lookalike, lib/a.lr
+function number f(number §) { return § + 1 }
+
+=== declaration: case
+--- wrong
+«case» record User { string name }
+--- after the quick fix
+record User { string name }
+--- lookalike
+function number f(number case) { return case + 1 }
+
+=== declaration: data, sealed, value
+--- wrong
+«§» record User { string id }
+--- after the quick fix
+record User { string id }
+--- lookalike
+function number f(number §) { return § + 1 }
+
+=== declaration: #[derive(…)]
+--- wrong
+«#[derive(Debug, Clone)]»
+record User { string id }
+--- after the quick fix
+
+record User { string id }
+--- lookalike, in a function
+log.info("#[derive]")
+
+=== declaration: #[test]
+--- wrong
+«#[test]»
+function void adds() { }
+--- corrected, lib/a.test.lr
+test "adds two numbers" {
+  assert(1 + 1 == 2)
+}
+--- lookalike, in a function
+log.info("#[test]")
+
+=== declaration: class
+--- wrong
+«class» User {
+  string name
+}
+--- corrected
+record User { string name }
+--- lookalike, in a component
+<p class="a">a</p>
+
+=== declaration: abstract class, data class
+--- wrong
+«§» User {
+  string name
+}
+--- corrected
+record User { string name }
+--- lookalike, in a component
+<p class="abstract data">a</p>
+
+=== declaration: struct
+--- wrong
+«struct» User {
+  name: String
+}
+--- corrected
+record User { string name }
+--- lookalike
+function number f(number struct) { return struct + 1 }
+
+=== declaration: enum
+--- wrong
+«enum» Color { Red, Green }
+--- corrected
+union Color = Red | Green
+--- lookalike
+function number f(number enum) { return enum + 1 }
+
+=== declaration: type
+--- wrong
+«type» User = {
+  name: string
+}
+--- corrected
+record User { string name }
+union Theme = Light | Dark
+newtype UserId(string)
+--- lookalike
+function number f(number type) { return type + 1 }
+
+=== declaration: trait, protocol
+--- wrong
+«§» Shape {
+  function number area()
+}
+--- corrected
+interface Shape {
+  function number area()
+}
+--- lookalike
+function number f(number §) { return § + 1 }
+
+=== declaration: namespace
+--- wrong
+«namespace» Shapes {
+  function number area() { return 1 }
+}
+--- corrected
+function number area() { return 1 }
+--- lookalike
+function number f(number namespace) { return namespace + 1 }
+
+=== declaration: module
+--- wrong
+«module» Shapes {
+  function number area() { return 1 }
+}
+--- corrected
+function number area() { return 1 }
+--- lookalike
+function number f(number module) { return module + 1 }
+
+=== declaration: mod
+--- wrong
+«mod» shapes;
+function number area() { return 1 }
+--- corrected
+function number area() { return 1 }
+--- lookalike
+function number f(number mod) { return mod + 1 }
+
+=== declaration: default, export default
+--- wrong, ui/a.component.lr
+«§» component Card() {
+  <p>a</p>
+}
+--- corrected
+component Card() {
+  <p>a</p>
+}
+--- corrected, lib/a.server.lr
+export function number one() { return 1 }
+--- lookalike, lib/a.lr
+function number f(number default) { return default + 1 }
+
+=== declaration: export { … }
+--- wrong
+function number one() { return 1 }
+«export { one }»
+--- corrected
+function number one() { return 1 }
+--- lookalike, lib/a.server.lr
+export function number one() { return 1 }
+
+=== declaration: export * from
+--- wrong
+«export * from» "./b"
+function number one() { return 1 }
+--- corrected
+function number one() { return 1 }
+--- lookalike, lib/a.server.lr
+export function number one() { return 1 }

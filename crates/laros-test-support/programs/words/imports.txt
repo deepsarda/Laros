@@ -1,0 +1,204 @@
+What other languages import, and what starts a file's or a page's code there.
+
+=== import: import type
+--- wrong
+«import type» { B } from "./b"
+--- with lib/b.lr
+record B { string id }
+--- after the quick fix
+import { B } from "./b"
+--- lookalike, in a function
+log.info("import type")
+
+=== import: type
+--- wrong, lib/a.server.lr
+import { «type» Stats } from "node:fs"
+--- after the quick fix
+import { Stats } from "node:fs"
+--- lookalike, in a function
+log.info("import { type X }")
+
+=== import: import X from
+--- wrong, ui/a.component.lr
+import «Card» from "~/ui/card.component"
+component A() {
+  <Card />
+}
+--- with ui/card.component.lr
+component Card() {
+  <p>a</p>
+}
+--- corrected
+import { Card } from "~/ui/card.component"
+component A() {
+  <Card />
+}
+--- lookalike, lib/a.server.lr
+import stripe from "stripe"
+
+=== import: react, svelte
+--- wrong, ui/a.component.lr
+import React from "«§»"
+component A() {
+  <p>a</p>
+}
+--- after the quick fix
+component A() {
+  <p>a</p>
+}
+--- lookalike, lib/a.server.lr
+import { readFile } from "node:fs/promises"
+
+=== import: react-dom, next, vue
+--- wrong, ui/a.component.lr
+import { x } from "«§»"
+component A() {
+  <p>a</p>
+}
+--- after the quick fix
+component A() {
+  <p>a</p>
+}
+--- lookalike, lib/a.server.lr
+import { readFile } from "node:fs/promises"
+
+=== import: next/link
+--- wrong, ui/a.component.lr
+import Link from "«next/link»"
+component A() {
+  <Link href="/blog">Blog</Link>
+}
+--- corrected
+component A() {
+  <a href="/blog">Blog</a>
+}
+--- lookalike, lib/a.server.lr
+import { readFile } from "node:fs/promises"
+
+=== import: next/image
+--- wrong, ui/a.component.lr
+import Image from "«next/image»"
+component A() {
+  <Image src="/a.png" alt="" />
+}
+--- after the quick fix
+component A() {
+  <Image src="/a.png" alt="" />
+}
+--- lookalike, lib/a.server.lr
+import { readFile } from "node:fs/promises"
+
+=== import: next/head
+--- wrong, routes/page.lr
+import Head from "«next/head»"
+page Home() {
+  <Head><title>Home</title></Head>
+}
+--- corrected
+page Home() {
+  head { title: "Home" }
+  <p>a</p>
+}
+--- lookalike, lib/a.server.lr
+import { readFile } from "node:fs/promises"
+
+=== import: from
+--- wrong
+«from» todos import load
+--- corrected
+import { b } from "./b"
+--- with lib/b.lr
+number b = 1
+--- lookalike, in a function
+string from = "a"
+log.info(from)
+
+=== import: use
+--- wrong
+«use» crate::todos;
+--- corrected
+import { b } from "./b"
+--- with lib/b.lr
+number b = 1
+--- lookalike
+function number f(number use) { return use + 1 }
+
+=== import: using
+--- wrong
+«using» System.Linq;
+--- corrected
+import { b } from "./b"
+--- with lib/b.lr
+number b = 1
+--- lookalike
+function number f(number using) { return using + 1 }
+
+=== import: #include
+--- wrong
+«#include» <todos.h>
+--- corrected
+import { b } from "./b"
+--- with lib/b.lr
+number b = 1
+--- lookalike, in a component
+<p>#include</p>
+
+=== import: package
+--- wrong
+«package» todos
+function number one() { return 1 }
+--- corrected
+function number one() { return 1 }
+--- lookalike
+function number f(number package) { return package + 1 }
+
+=== top: "use client"
+--- wrong, ui/a.component.lr
+«"use client"»
+component A() {
+  <p>a</p>
+}
+--- after the quick fix
+
+component A() {
+  <p>a</p>
+}
+--- lookalike, in a function
+log.info("use client")
+
+=== top: "use server"
+--- wrong
+«"use server"»
+function number load() { return 1 }
+--- corrected, lib/a.server.lr
+@public
+expose function number load() { return 1 }
+--- lookalike, in a function
+log.info("use server")
+
+=== top: "use strict"
+--- wrong, ui/a.component.lr
+«"use strict"»
+component A() {
+  <p>a</p>
+}
+--- after the quick fix
+
+component A() {
+  <p>a</p>
+}
+--- lookalike, in a function
+log.info("use strict")
+
+=== top: <script>
+--- wrong, ui/a.component.lr
+«<script>»
+  let count = 0
+</script>
+--- corrected
+component Counter() {
+  mut number count = 0
+  <p>@{count}</p>
+}
+--- lookalike, in a component
+<p>a script</p>

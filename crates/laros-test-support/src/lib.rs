@@ -6,10 +6,12 @@
 //! 3. Contiguous token+trivia coverage summing to `input.len()`.
 //! 4. Complete tree structure + complete diagnostic list (never single-node checks).
 //!
-//! [`fuzz`] checks properties like these on generated and mutated inputs.
+//! [`fuzz`] checks properties like these on generated and mutated inputs. [`programs`] has wrong programs
+//! as text files, each with the errors it must give.
 
 pub mod fuzz;
 mod processors;
+pub mod programs;
 
 use std::path::Path;
 

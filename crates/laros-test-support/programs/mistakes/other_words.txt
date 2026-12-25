@@ -1,0 +1,80 @@
+Words from other languages.
+
+=== `elif`
+From: Python.
+--- wrong
+function string size(number n) {
+  if (n > 100) {
+    return "big"
+  } elif (n > 10) {
+!! statement: elif
+    return "medium"
+  }
+  return "small"
+}
+--- after the quick fix
+function string size(number n) {
+  if (n > 100) {
+    return "big"
+  } else if (n > 10) {
+    return "medium"
+  }
+  return "small"
+}
+
+=== `and`, `or`, `not`
+From: Python.
+The row of `not` shows on the next run: one error for a line.
+--- wrong
+function boolean ok(boolean a, boolean b) {
+  return a and not b
+!! between: and
+}
+--- left by the quick fix
+function boolean ok(boolean a, boolean b) {
+  return a && not b
+}
+--- corrected
+function boolean ok(boolean a, boolean b) {
+  return a && !b
+}
+
+=== `lambda`
+From: Python.
+--- wrong
+function List<number> next(List<number> xs) {
+  return xs.map(lambda v: v + 1)
+!! name: lambda
+}
+--- corrected
+function List<number> next(List<number> xs) {
+  return xs.map((number v) => v + 1)
+}
+
+=== `int`, `bool`
+From: C#, Java, Go.
+--- wrong
+record Item {
+  int count
+!! type: int
+  bool done
+!! type: bool
+}
+--- after the quick fix
+record Item {
+  number count
+  boolean done
+}
+
+=== The name before its type
+From: Go.
+One error, not two.
+--- wrong
+function number area(width number, height number) {
+!! S104.function
+  return width * height
+}
+--- after the quick fix
+function number area(number width, number height) {
+  return width * height
+}

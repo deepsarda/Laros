@@ -1,0 +1,523 @@
+Slips that everyone makes, after a year too.
+
+=== A forgotten `}` of an inner block
+From: all.
+--- wrong, routes/page.lr
+page Counter() {
+  mut number count = 0
+
+  function void add() {
+    if (count < 10) {
+!! S021.brace
+      count += 1
+  }
+
+  <button on:click=@{add}>@{count}</button>
+}
+--- corrected
+page Counter() {
+  mut number count = 0
+
+  function void add() {
+    if (count < 10) {
+      count += 1
+    }
+  }
+
+  <button on:click=@{add}>@{count}</button>
+}
+
+=== A forgotten `)` of a header
+From: all.
+--- wrong
+function number total(List<number> xs) {
+  mut number sum = 0
+  for (number x of xs {
+!! S021.parenthesis
+    sum += x
+  }
+  return sum
+}
+--- after the quick fix
+function number total(List<number> xs) {
+  mut number sum = 0
+  for (number x of xs) {
+    sum += x
+  }
+  return sum
+}
+
+=== A forgotten `)` of a call
+From: all.
+--- wrong
+function number area(number a, number b) {
+  number c = math.max(a, b
+!! S021.parenthesis
+  return c
+}
+--- after the quick fix
+function number area(number a, number b) {
+  number c = math.max(a, b)
+  return c
+}
+
+=== A `}` too many
+From: all.
+--- wrong
+function number twice(number a) {
+  return a * 2
+}
+}
+!! S022  close: }, open: {
+
+function number half(number a) {
+  return a / 2
+}
+--- after the quick fix
+function number twice(number a) {
+  return a * 2
+}
+
+function number half(number a) {
+  return a / 2
+}
+
+=== A string left open
+From: all.
+--- wrong
+string title = "Home
+!! S007
+string path = "/home"
+--- after the quick fix
+string title = "Home"
+string path = "/home"
+
+=== A forgotten closing tag
+From: all.
+--- wrong, routes/page.lr
+page Home() {
+  <section>
+    <h2>News
+!! S082  name: h2
+    <p>Nothing new.</p>
+  </section>
+}
+--- after the quick fix
+page Home() {
+  <section>
+    <h2>News</h2>
+    <p>Nothing new.</p>
+  </section>
+}
+
+=== Closing tags the wrong way round
+From: all.
+--- wrong, routes/page.lr
+page Home() {
+  <p>Read <b>this</p></b>
+!! S083.wrong-way-round  name: b, outer: p
+}
+--- after the quick fix
+page Home() {
+  <p>Read <b>this</b></p>
+}
+
+=== A misspelled closing tag
+From: all.
+--- wrong, routes/page.lr
+page Home() {
+  <section>
+    <p>Hello</p>
+  </secton>
+!! S122  name: secton, open: section
+}
+--- after the quick fix
+page Home() {
+  <section>
+    <p>Hello</p>
+  </section>
+}
+
+=== A forgotten `}` of an insertion
+From: all.
+--- wrong, routes/page.lr
+page Home() {
+  string name = "Asha"
+  <p>Hello, @{name</p>
+!! S021.value
+}
+--- after the quick fix
+page Home() {
+  string name = "Asha"
+  <p>Hello, @\{name</p>
+}
+--- corrected
+page Home() {
+  string name = "Asha"
+  <p>Hello, @{name}</p>
+}
+
+=== A name spelled wrong
+From: all.
+--- wrong
+function number total(number price, number count) {
+  return price * cuont
+!! F007.near  name: cuont, near: count
+}
+--- after the quick fix
+function number total(number price, number count) {
+  return price * count
+}
+
+=== A keyword spelled wrong
+From: all.
+--- wrong
+fucntion number twice(number a) {
+!! S189  found: fucntion, near: function
+  retrun a * 2
+!! S189  found: retrun, near: return
+}
+--- after the quick fix
+function number twice(number a) {
+  return a * 2
+}
+
+=== A type spelled wrong
+From: all.
+--- wrong
+record Order {
+  string id
+}
+
+function string idOf(Ordr order) {
+!! F034.near  name: Ordr, near: Order
+  return order.id
+}
+--- after the quick fix
+record Order {
+  string id
+}
+
+function string idOf(Order order) {
+  return order.id
+}
+
+=== A path spelled wrong in an import
+From: all.
+--- wrong, routes/page.lr
+import { Card } from "~/ui/crad.component"
+!! F002.near  found: ~/ui/crad.component, near: ~/ui/card.component
+
+page Home() {
+  <Card />
+}
+--- with ui/card.component.lr
+component Card() {
+  <h2>News</h2>
+}
+--- after the quick fix
+import { Card } from "~/ui/card.component"
+
+page Home() {
+  <Card />
+}
+
+=== The same name twice
+From: all.
+--- wrong
+function number area(number width) {
+  number width = width * 2
+!! F005.anything-else  name: width, first: the parameter of `area`
+  return width
+}
+--- corrected
+function number area(number width) {
+  number double = width * 2
+  return double
+}
+
+=== A value used above its declaration
+From: all.
+--- wrong
+function number price(number net) {
+  number total = net + tax
+!! F006  name: tax, line: 3
+  number tax = net * 0.18
+  return total
+}
+--- corrected
+function number price(number net) {
+  number tax = net * 0.18
+  number total = net + tax
+  return total
+}
+
+=== A field with `=` and not `:`
+From: all.
+--- wrong
+record Todo {
+  string id
+  string title
+}
+
+Todo first = Todo { id = "1", title: "Buy milk" }
+!! S173.field  kind: field
+--- after the quick fix
+record Todo {
+  string id
+  string title
+}
+
+Todo first = Todo { id : "1", title: "Buy milk" }
+
+=== `=` where `==` is meant
+From: all.
+--- wrong
+function boolean isHome(string path) {
+  if (path = "/") {
+!! S173.test
+    return true
+  }
+  return false
+}
+--- after the quick fix
+function boolean isHome(string path) {
+  if (path == "/") {
+    return true
+  }
+  return false
+}
+
+=== An operator with nothing after it
+From: all.
+--- wrong
+function number sum(number a) {
+  number b = a +
+!! S065.value  sign: +
+  return b
+}
+--- after the quick fix
+function number sum(number a) {
+  number b = a
+  return b
+}
+--- corrected
+function number sum(number a) {
+  number b = a + 1
+  return b
+}
+
+=== A half-typed member
+From: all.
+--- wrong
+function string tidy(string name) {
+  string short = name.
+!! S020.after-a-dot  before: name
+  return short
+}
+--- after the quick fix
+function string tidy(string name) {
+  string short = name
+  return short
+}
+--- corrected
+function string tidy(string name) {
+  string short = name.trim()
+  return short
+}
+
+=== A comma forgotten in a list over lines
+From: all.
+--- wrong
+List<string> names = [
+  "Asha"
+!! S020.comma  where: after this text
+  "Ravi"
+]
+--- after the quick fix
+List<string> names = [
+  "Asha",
+  "Ravi"
+]
+
+=== A comma after an arm of a `match`
+From: all.
+The quick fix removes it here, and writes `;` where the next arm is on the same line.
+--- wrong
+union Plan = Free | Pro
+
+function string label(Plan plan) {
+  return match (plan) {
+    Free => "Free",
+!! S071
+    Pro  => "Pro",
+  }
+}
+--- after the quick fix
+union Plan = Free | Pro
+
+function string label(Plan plan) {
+  return match (plan) {
+    Free => "Free"
+    Pro  => "Pro"
+  }
+}
+
+=== An `if` value without `else`
+From: all.
+--- wrong
+function string mark(boolean done) {
+  string text = if (done) "x"
+!! S094.if
+  return text
+}
+--- corrected
+function string mark(boolean done) {
+  string text = if (done) "x" else ""
+  return text
+}
+
+=== `style` above the markup
+From: all.
+--- wrong, ui/card.component.lr
+component Card() {
+  style {
+!! S028
+    .card { color: gray; }
+  }
+
+  <div class="card">Hello</div>
+}
+--- corrected
+component Card() {
+  <div class="card">Hello</div>
+
+  style {
+    .card { color: gray; }
+  }
+}
+
+=== `head` below the markup
+From: all.
+--- wrong, routes/page.lr
+page Home() {
+  <h1>Hello</h1>
+  head { title: "Home" }
+!! S027
+}
+--- corrected
+page Home() {
+  head { title: "Home" }
+  <h1>Hello</h1>
+}
+
+=== An `@for` without a key
+From: all.
+--- wrong, routes/page.lr
+page Home() {
+  List<string> names = ["Asha", "Ravi"]
+  <ul>
+    @for (string name of names) {
+!! S126
+      <li>@{name}</li>
+    }
+  </ul>
+}
+--- corrected
+page Home() {
+  List<string> names = ["Asha", "Ravi"]
+  <ul>
+    @for (string name of names; key name) {
+      <li>@{name}</li>
+    }
+  </ul>
+}
+
+=== A lowercase component, or an uppercase function
+From: all.
+--- wrong, ui/card.component.lr
+component card(string title) {
+!! S106.uppercase-component  right: Card
+  <h2>@{title}</h2>
+}
+--- after the quick fix
+component Card(string title) {
+  <h2>@{title}</h2>
+}
+
+=== Text beside the tags of a body
+From: all.
+--- wrong, routes/page.lr
+page Home() {
+  Welcome back
+!! S024
+  <h1>Hello</h1>
+}
+--- after the quick fix
+page Home() {
+  <p>Welcome back</p>
+  <h1>Hello</h1>
+}
+
+=== A parameter with a type and no name
+From: all.
+--- wrong
+function number add(number, number b) {
+!! S020.name-after-a-type  kind: parameter
+  return b
+}
+--- corrected
+function number add(number a, number b) {
+  return b
+}
+
+=== A page or a component without its `()`
+From: all.
+--- wrong, routes/about/page.lr
+page About {
+!! S202.parentheses-after-a-name  kind: page, name: About
+  <h1>About us</h1>
+}
+--- after the quick fix
+page About() {
+  <h1>About us</h1>
+}
+
+=== The `?` behind the name
+From: all.
+--- wrong
+record User {
+  string id
+  string nickname?
+!! S199.question-mark
+}
+--- after the quick fix
+record User {
+  string id
+  string? nickname
+}
+
+=== A condition partly in parentheses
+From: all.
+--- wrong
+function number most(number x, number y, number limit) {
+  if (x > y) && (x < limit) {
+!! S194.partly-in-parentheses  word: if
+    return x
+  }
+  return y
+}
+--- after the quick fix
+function number most(number x, number y, number limit) {
+  if ((x > y) && (x < limit)) {
+    return x
+  }
+  return y
+}
+--- corrected
+function number most(number x, number y, number limit) {
+  if (x > y && x < limit) {
+    return x
+  }
+  return y
+}

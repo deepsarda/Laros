@@ -1,0 +1,192 @@
+Names that a browser gives to JavaScript.
+
+=== name: document
+--- wrong, in a component
+effect {
+  «document».title = title
+}
+<p>a</p>
+--- after the quick fix
+effect {
+  dom.document.title = title
+}
+<p>a</p>
+--- lookalike, lib/a.lr
+function number f(number document) { return document + 1 }
+
+=== name: window
+--- wrong, in a component
+effect {
+  «window».scrollTo(0, 0)
+}
+<p>a</p>
+--- after the quick fix
+effect {
+  dom.window.scrollTo(0, 0)
+}
+<p>a</p>
+--- lookalike, lib/a.lr
+function number f(number window) { return window + 1 }
+
+=== name: navigator
+--- wrong, in a component
+effect {
+  log.info("a", v: «navigator».language)
+}
+<p>a</p>
+--- after the quick fix
+effect {
+  log.info("a", v: dom.navigator.language)
+}
+<p>a</p>
+--- lookalike, lib/a.lr
+function number f(number navigator) { return navigator + 1 }
+
+=== name: alert, confirm, prompt
+--- wrong, in a component
+<button on:click=@{() => «§»("saved")}>a</button>
+--- after the quick fix
+<button on:click=@{() => dom.window.§("saved")}>a</button>
+--- lookalike, lib/a.lr
+function number f(number §) { return § + 1 }
+--- lookalike, lib/a.lr
+function void §(string text) { log.info(text) }
+function void f() { §("saved") }
+
+=== name: history
+--- wrong, in a component
+<button on:click=@{() => «history».back()}>a</button>
+--- corrected
+<button on:click=@{() => dom.history.back()}>a</button>
+--- corrected
+<button on:click=@{() => navigate("/settings")}>a</button>
+--- lookalike, lib/a.lr
+function List<string> f(List<string> history, string text) { return history.appended(text) }
+
+=== name: location
+--- wrong, in a component
+<button on:click=@{() => «location».reload()}>a</button>
+--- corrected
+<button on:click=@{() => navigate("/settings")}>a</button>
+--- corrected
+<button on:click=@{() => dom.window.location.reload()}>a</button>
+--- corrected
+url mut string q = ""
+<p>@{q}</p>
+--- lookalike, lib/a.lr
+record Shop { string location }
+function string f(string location, Shop shop) { return location + shop.location }
+
+=== name: addEventListener, removeEventListener
+--- wrong, in a component
+function void press() { log.info("a") }
+effect {
+  «§»("keydown", press)
+}
+<p>a</p>
+--- corrected
+function void press() { log.info("a") }
+<Window on:keydown=@{press} />
+--- corrected
+function void press() { log.info("a") }
+<button on:click=@{press}>a</button>
+--- lookalike, lib/a.lr
+function number f(number §) { return § + 1 }
+
+=== name: fetch
+--- wrong, lib/a.server.lr
+@public
+expose function void f() {
+  log.info("a", v: «fetch»("https://example.com"))
+}
+--- corrected
+@public
+expose function void f() {
+  log.info("a", v: http.get<string>("https://example.com"))
+}
+--- lookalike, lib/a.lr
+function number f(number fetch) { return fetch + 1 }
+
+=== name: localStorage, sessionStorage
+--- wrong, in a component
+<button on:click=@{() => «§».setItem("theme", "dark")}>a</button>
+--- corrected
+local mut string theme = "light"
+<p>@{theme}</p>
+--- lookalike, lib/a.lr
+function number f(number §) { return § + 1 }
+
+=== name: performance
+--- wrong, in a function
+log.info("a", v: «performance».timeOrigin)
+--- corrected
+log.info("a", v: time.elapsed())
+--- lookalike, lib/a.lr
+function number f(number performance) { return performance + 1 }
+
+=== name: performance.now
+--- wrong, in a function
+log.info("a", v: «performance.now»())
+--- after the quick fix
+log.info("a", v: time.elapsed())
+--- lookalike, lib/a.lr
+record Box { number now }
+function number f(Box performance) { return performance.now }
+
+=== name: requestAnimationFrame
+--- wrong, in a component
+mut number x = 0
+effect {
+  «requestAnimationFrame»(() => { x = 1 })
+}
+<p>@{x}</p>
+--- corrected
+mut Duration at = 0s
+everyFrame (Duration step) {
+  at = at + step
+}
+<p>@{at}</p>
+--- lookalike, lib/a.lr
+function number f(number requestAnimationFrame) { return requestAnimationFrame + 1 }
+
+=== name: setInterval
+--- wrong, in a component
+mut number x = 0
+effect {
+  «setInterval»(() => { x = 1 }, 5000)
+}
+<p>@{x}</p>
+--- corrected
+mut number x = 0
+every(5s) {
+  x += 1
+}
+<p>@{x}</p>
+--- lookalike, lib/a.lr
+function number f(number setInterval) { return setInterval + 1 }
+
+=== name: setTimeout
+--- wrong, in a component
+mut boolean shown = true
+function void hide() {
+  «setTimeout»(() => { shown = false }, 3000)
+}
+<button on:click=@{hide}>a</button>
+--- corrected
+mut boolean shown = true
+after(3s) {
+  shown = false
+}
+<p>@{shown}</p>
+--- lookalike, lib/a.lr
+function number f(number setTimeout) { return setTimeout + 1 }
+
+=== name: clearInterval, clearTimeout
+--- wrong, in a component
+mut number hide = 0
+<button on:click=@{() => «§»(hide)}>a</button>
+--- corrected
+mut Timer? hide = null
+<button on:click=@{() => hide?.cancel()}>a</button>
+--- lookalike, lib/a.lr
+function number f(number §) { return § + 1 }

@@ -1,0 +1,20 @@
+The words that give no error at all today. Each stands on the list of those not done too. This list only
+gets shorter.
+
+arm: default
+attribute: v-for
+attribute: v-if
+attribute: v-model
+attribute: v-show
+behind is: None
+import: next
+import: next/head
+import: next/image
+import: next/link
+import: react
+import: react-dom
+import: svelte
+import: vue
+name: None
+page text: {/each}
+page text: {/if}

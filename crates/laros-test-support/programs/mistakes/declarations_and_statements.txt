@@ -1,0 +1,380 @@
+JavaScript and TypeScript: declarations and statements.
+
+=== A typed function
+From: TS.
+One error, not one for each parameter.
+--- wrong
+function area(width: number, height: number): number {
+!! S104.function
+  return width + height
+}
+--- after the quick fix
+function number area(number width, number height) {
+  return width + height
+}
+
+=== A function with no types
+From: JS.
+One error, not three.
+--- wrong
+function area(width, height) {
+!! S103.function-and-parameters  name: area
+  return width + height
+}
+--- corrected
+function number area(number width, number height) {
+  return width + height
+}
+
+=== An arrow function in a constant
+From: JS.
+--- wrong
+const area = (width: number, height: number) => width + height
+!! S196.function-in-a-variable
+--- corrected
+function number area(number width, number height) {
+  return width + height
+}
+
+=== `async function`
+From: JS.
+--- wrong
+async function void save(string title) {
+!! declaration: async
+  log.info(title)
+}
+--- after the quick fix
+function void save(string title) {
+  log.info(title)
+}
+
+=== A lambda with no types
+From: JS.
+--- wrong
+function List<number> twice(List<number> xs) {
+  return xs.map(x => x * 2)
+!! S103.lambda  name: x
+}
+--- corrected
+function List<number> twice(List<number> xs) {
+  return xs.map((number x) => x * 2)
+}
+
+=== A lambda with types behind the names
+From: TS.
+--- wrong
+function List<number> twice(List<number> xs) {
+  return xs.map((x: number) => x * 2)
+!! S104.variable  right: number x
+}
+--- after the quick fix
+function List<number> twice(List<number> xs) {
+  return xs.map((number x) => x * 2)
+}
+
+=== `type User = { … }`
+From: TS.
+--- wrong
+type Order = {
+!! declaration: type
+  id: string
+  title: string
+}
+--- corrected
+record Order {
+  string id
+  string title
+}
+
+=== `interface User { id: string }`
+From: TS.
+One error for the interface.
+--- wrong
+interface Order {
+!! S175
+  id: string
+  title: string
+}
+--- corrected
+record Order {
+  string id
+  string title
+}
+
+=== `"a" | "b"` as a type
+From: TS.
+--- wrong
+type Size = "small" | "large"
+!! declaration: type
+--- corrected
+union Size = Small | Large
+
+=== `class`
+From: JS.
+One error for the class.
+--- wrong
+class Order {
+!! declaration: class
+  constructor(title) {
+    this.title = title
+  }
+}
+--- corrected
+record Order {
+  string title
+}
+
+=== `string | null`
+From: TS.
+--- wrong
+function string label(string | null title) {
+!! behind type: | null
+  return title ?? "Guest"
+}
+--- after the quick fix
+function string label(string? title) {
+  return title ?? "Guest"
+}
+
+=== `string[]`
+From: TS.
+--- wrong
+string[] names = ["Asha", "Ravi"]
+!! behind type: []
+--- after the quick fix
+List<string> names = ["Asha", "Ravi"]
+
+=== `any`
+From: TS.
+--- wrong
+function string show(any value) {
+!! type: any
+  return "${value}"
+}
+--- corrected
+function string show(number value) {
+  return "${value}"
+}
+
+=== `export default` before a component
+From: JS.
+--- wrong, ui/card.component.lr
+export default component Card(string title) {
+!! declaration: export default
+  <h2>@{title}</h2>
+}
+--- corrected
+component Card(string title) {
+  <h2>@{title}</h2>
+}
+
+=== An import without braces
+From: JS.
+--- wrong, routes/page.lr
+import Panel from "~/ui/panel.component"
+!! import: import X from
+
+page Home() {
+  <Panel title="Hi" />
+}
+--- with ui/panel.component.lr
+component Panel(string title) {
+  <h2>@{title}</h2>
+}
+--- corrected
+import { Panel } from "~/ui/panel.component"
+
+page Home() {
+  <Panel title="Hi" />
+}
+
+=== `switch`
+From: JS.
+One error for the whole `switch`.
+--- wrong
+union Size = Small | Large
+
+function string label(Size size) {
+  switch (size) {
+!! statement: switch
+    case Small: return "S"
+    default: return "L"
+  }
+}
+--- corrected
+union Size = Small | Large
+
+function string label(Size size) {
+  return match (size) {
+    Small => "S"
+    _ => "L"
+  }
+}
+
+=== `try` and `catch`
+From: JS.
+One error for both blocks.
+--- wrong
+function void sync() {
+  try {
+!! statement: try
+    send()
+  } catch (e) {
+    log.info("failed")
+  }
+}
+
+function void send() { }
+--- corrected
+function void sync() {
+  match (send()) {
+    Ok(done) => log.info("sent")
+    Err(error) => log.info("failed")
+  }
+}
+
+function Result<boolean, string> send() {
+  return Ok(true)
+}
+
+=== `for (let i = 0; …)`
+From: JS.
+--- wrong
+function void show(List<string> tags) {
+  for (let i = 0; i < tags.length; i++) {
+!! S195.counter
+    log.info(tags[i] ?? "")
+  }
+}
+--- corrected
+function void show(List<string> tags) {
+  for (number i of List.range(0, tags.length)) {
+    log.info(tags[i] ?? "")
+  }
+}
+
+=== `for (const x of xs)`
+From: JS.
+--- wrong
+function void show(List<string> tags) {
+  for (const tag of tags) {
+!! S195.item-without-a-type
+    log.info(tag)
+  }
+}
+--- corrected
+function void show(List<string> tags) {
+  for (string tag of tags) {
+    log.info(tag)
+  }
+}
+
+=== An `if` without parentheses
+From: Rust, Python.
+--- wrong
+function number most(number a, number b) {
+  if a > b {
+!! S194.parentheses-around-a-test  word: if
+    return a
+  }
+  return b
+}
+--- after the quick fix
+function number most(number a, number b) {
+  if (a > b) {
+    return a
+  }
+  return b
+}
+
+=== An `if` without braces
+From: JS.
+--- wrong
+function number most(number a, number b) {
+  if (a > b) return a
+!! S194.braces-around-a-block  word: if, example: if (count > 1) { log.info("many") }
+  return b
+}
+--- after the quick fix
+function number most(number a, number b) {
+  if (a > b) { return a }
+  return b
+}
+
+=== Destructuring a record
+From: JS.
+None for `title` and `id` below: the line declares both.
+--- wrong
+record Order { string id; string title }
+
+function string label(Order order) {
+  const { title, id } = order
+!! S108.braces
+  return "${title} ${id}"
+}
+--- corrected
+record Order { string id; string title }
+
+function string label(Order order) {
+  return "${order.title} ${order.id}"
+}
+
+=== `x = 5` with no type
+From: Python.
+A name that's written to is declared for what's below it, so line 4 has no error.
+--- wrong
+function number area() {
+  width = 5
+!! F007.new-variable  name: width, type: number, value: 0
+  height = width * 2
+!! F007.new-variable  name: height, type: number, value: 0
+  return width * height
+}
+--- after the quick fix
+function number area() {
+  number width = 5
+  number height = width * 2
+  return width * height
+}
+
+=== A shorthand field
+From: JS.
+--- wrong
+record Point { number lat; number lng }
+function Point at(number lat, number lng) {
+  return Point { lat, lng }
+!! S201.field-without-a-value  name: lat
+}
+--- after the quick fix
+record Point { number lat; number lng }
+function Point at(number lat, number lng) {
+  return Point { lat: lat, lng: lng }
+}
+
+=== Names in a function's type
+From: TS, and people who know Laros.
+The same for `(text: string) => void`.
+--- wrong, ui/card.component.lr
+component Search((string text) => void onSearch) {
+!! S152.function-type
+  <button on:click=@{() => onSearch("all")}>Search</button>
+}
+--- after the quick fix
+component Search((string) => void onSearch) {
+  <button on:click=@{() => onSearch("all")}>Search</button>
+}
+
+=== `fetch` in a component
+From: JS.
+It wins over the row of `const`.
+--- wrong, ui/tasks.component.lr
+component Tasks() {
+  const res = await fetch("/api/tasks")
+!! name: fetch
+  <p>@{res.status}</p>
+}
+--- corrected
+component Tasks() {
+  string title = "Tasks"
+  <p>@{title}</p>
+}

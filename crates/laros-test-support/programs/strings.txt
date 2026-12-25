@@ -1,0 +1,1007 @@
+The strings of tests that are gone, one on a line, with `\n`, `\r`, `\t` and `\\`. The tests were about
+advice for code of other languages. Each string is code, or a piece of it, that somebody thought of, so
+the random tests still draw them. A `§` is a place where a test put something of its own.
+
+n№: string
+; 
+string n№
+"n№"
+ | 
+N№
+n№
+, 
+Laros has no `const`
+Laros has no `type`
+record R(§)
+(§)
+expected `{`, found `¶`
+number n№
+record R { § }
+Write `¶`.
+union S = §
+¤
+interface User { § }
+record User { § }
+interface User { §; function void f() }
+record UserData { § }
+type S = §
+type
+enum S { § }
+enum
+Laros has no `enum`
+function void f(x: { § }) { }
+x: { § }
+{ § }
+record Value { § }
+function void f(x: §) { }
+x: §
+§
+union Value = §
+import x, { § } from "y"
+x, { § }
+import { § } from "y"
+x from "y"\nimport { § } from "y"
+const { § } = require("y")
+const
+const f = (§) => 1
+const f = (§) =>
+function number f(§) { … }
+record R { void changed(§) }
+number
+(§) => void changed
+component Card({ § }) { <p>a</p> }
+component Card(§)
+const Card = ({ § }) => <p>a</p>
+const Card = ({ § }) =>
+component Card(§) { … }
+function Card(props) { return <p>§</p> }
+function Card(props)
+@{props.n№}
+§…
+§\nnumber below = 1\n
+§\n  §
+{shown}
+first
+second
+third
+fourth
+fifth
+sixth
+seventh
+eighth
+item§
+[§]
+string
+string §
+function void f(§) { }\nnumber below = 1\n
+§\n
+a declaration
+two declarations
+§`, `§
+…
+let
+Laros has no `let`
+mut number
+ = №
+var
+Laros has no `var`
+int
+ = 0
+ = ""
+n№§
+§ §
+§ n№§
+§\nbelow = 1\n
+a
+b
+c
+d
+§ = 1
+let §
+mut number §
+import §, { b } from "./a"\n
+§, { b }
+import § from "./a"
+import { b } from "./a"
+§, { b } from "./a"
+§ from "./a"\nimport { b } from "./a"
+import a, { b } from "./§"\n
+a, { b }
+import a from "./§"
+import { b } from "./§"
+a, { b } from "./§"
+a from "./§"\nimport { b } from "./§"
+let § = 1, b = 2\n
+let § = 1, b = 2
+mut number § = 1
+mut number b = 2
+const § = 1\n
+number § = 1
+const § = (a: number) => a\n
+const § = (a: number) =>
+function number §(number a) { … }
+§: string = ""\n
+§: string
+Write `¤`.
+component Card({ § }) { <p>a</p> }\n
+component Card(string §)
+const Card = ({ § }) => <p>a</p>\n
+Card
+component Card(string §) { … }
+function void f(...§: string[]) { g() }\n
+...§: string[]
+List<string> §
+newtype Id = §\n
+newtype Id = §
+newtype Id(§)
+interface User { §: string }\n
+interface User { §: string }
+record User { string § }
+for (let i = 0; i < §; i++) { g(i) }\n
+let i = 0; i < §; i++
+Write `¤` instead.
+for (number i of List.range(0, §)) { … }
+<ul>@for (Row r of §) { <li>a</li> }</ul>\n
+@for
+Add one, like: ¤.
+@for (Row r of §; key r.id) { … }
+the error's text
+the text that's replaced
+§, with a name of §\n  §
+n
+é
+名
+😀
+1
+"c"
+true
+boolean
+5m
+Duration
+150kB
+Size
+40pct
+Percent
+null
+…?
+2 < count
+items.length == 0
+!open
+a == b && !open
+count > 1 && open
+open || true
+1 < 2
+a < b
+a < b && c > d
+make<string>(1) == b
+[true, false]
+List<boolean>
+[-1, 2]
+List<number>
+["c", "d"]
+List<string>
+[]
+List<…>
+[n - 1, 2]
+[a < b, c > d]
+[a < b, c > (d)]
+[Map<string, number>()]
+[f()]
+2 * 3
+-1 - 2
+(1 + 2) * 3
+count + 1
+a - b
+b * 2
+pause * 2
+-pause
+items.length - 1
+time.now() - started
+5m * 2
+"a" + n * 2
+a && b
+a || b
+name || "c"
+count > 1 || "c"
+f()
+make<string>(1)
+make<string, number>(1)
+Map<string, number>()
+Map<string, List<number>>()
+f(a < b)
+a.b
+l[0]
+ = §
+§ v§
+:=
+Laros has no `§`
+a word
+Write a function, like function § { … }.
+§\nrecord R { string s }\n
+const v = §
+number a = 1
+§\ny = 2\n
+let v = §
+mut 
+component A() {\n  §\n  <p>a</p>\n}\nrecord R { string s }\n
+var v = §
+const v = §, w = 1
+§ v = §
+v := §
+x = (§)\ny = 2\n
+g([1, §])\ny = 2\n
+return §\n
+component Card(§) {\n  <p>a</p>\n}\nrecord R { string s }\n
+{ v = § }
+Point p
+const [v, setV] = useState(§)
+mut § v = §
+const v = useMemo(() => §, [])
+derived § v = §
+Write `§`.
+const f = (v = §) => { g(v) }
+function void f(number v = 1) { g(v) }
+const f = (v = §) =>
+void f(§ v = §)
+match (s) {\n  1 => §\n  _ => 3\n}\ny = 2\n
+{ g() }
+its type and 
+Put it in braces with §`=`, like: => { § }
+<p>@{§}</p>\n<i>z</i>\n
+v
+`§ v = §`
+function number f() { return 1 }
+() => §
+() => { return § }
+const f = §
+const f = () =>
+§ f()
+function f() { return § }
+function 
+f
+const total
+string total = ""
+let total
+mut string total = ""
+var total
+{input:?}
+/ab/g
+open && <p>a</p>
+const v = §\ny = 2\n
+{input:?}\n  {found:?}
+if (
+§!(§)§
+&&
+||
+§§§§§
+{choice:?} isn't {advice:?}
+{advice:?} has no test
+{fault:?} goes unseen
+no bracket closes {code:?}
+{code:?} is read whole
+===
+!==
+==
+!=
+>=
+<=
+=
+</
+a closing tag
+a closing tag's end
+a closing quote
+{token:?} in {:?} at {}
+{
+}
+if
+(
+)
+else
+and
+?
+:
+or
+not
+!
+! §
+§ == §
+<
+>
+§ § §
+includes
+has
+§ . § ( § )
+in
+is
+instanceof
+undefined
+None
+nil
+§ is §
+|
+a type
+a value in {:?} at {}
+a?.b
+f(a)
+a[0]
+(a ?? b)
+n.map((number x) => x)
+R { a: 1 }
+R { a: 1 }.b
+self
+"a"
+[1, 2]
+{ "a": 1 }
+(1)
+a + b
+a * b
+await a
+a?
+!a
+-a
+if (c) a else b
+match (a) { _ => b }
+a ?? b
+a == b
+a is B
+{code:?} in the fix
+x = §\ny = 1\n
+§ doesn't read: §
+x = [...§, 3]\ny = 1\n
+...§
+§.appendedAll(more)
+§.appended(item)
+{ ...§, "k": 1 }
+R { ...§, k: 1 }
+R { k: 1, ...§ }
+§.with(name: value)
+§.with(key, value)
+f(...§)\ny = 1\n
+§§.has(§)
+§§.includes(§)
+not in
+if (§) { g() }\ny = 1\n
+g(§, 1)\ny = 1\n
+k § §
+k
+"abc"
+"a ${b} c"
+x = k § §\ny = 1\n
+§§.§(k)
+Write §.
+k in a == b
+b == k in a
+x = § § l\ny = 1\n
+l
+5s
+nothing
+notFound
+x = typeof §\ny = 1\n
+§ is string
+typeof
+Laros has no `typeof`
+an assignment's sign
+x = g(a() § §)\ny = 1\n
+a() § §
+??
+ § 
+(a - b)
+a / b
+a % b
++=
+-=
+*=
+/=
+%=
+||=
+&&=
+??=
+a != b
+a >= b
+x = not §\ny = 1\n
+!§
+Laros has no `not`
+is null
+ == null
+is not null
+ != null
+is not B
+!(
+ is B)
+x = § §\ny = 1\n
+§§§
+x = §!\ny = 1\n
+!\n
+a bang
+§.orBug("…")
+Laros has no `§!`
+a and b
+a or b
+not a
+not not a
+!!a
+a in l
+l.has(a)
+a not in l
+!l.has(a)
+not a in l
+l.has(a) && b
+a in "bc"
+"bc".includes(a)
+a instanceof B
+not a instanceof B
+!(a is B)
+a is null
+a == null
+a is not null
+a != null
+a is not B
+not a == b
+!(a == b)
+a <> b
+a ?: b
+a === b
+a !== b
+x = new Foo(§)
+Laros has no `new`
+Call the class's name: Foo(§).
+x = Foo(§)
+x = new Foo(§).d
+Call the class's name: Foo(§).d.
+x = Foo(§).d
+.
+x = f(§)->d
+Laros has no `->`
+Write `f(§).d` instead.
+x = f(§).d
+x = d[§] = 1
+Write d[§] = 1 on a line of its own, and use `d[§]` here.
+d[§] = 1\nx = d[§]
+x = y = f(§)
+Write y = f(§) on a line of its own, and use `y` here.
+y = f(§)\nx = y
+x = g(d() += f(§))
+Write d() + f(§).
+x = g(d() + f(§))
+x = { d = § }
+Write d: §.
+x = { d: § }
+x = g(d = §)
+x = g(d: §)
+if (f(§) = d) { g() }
+Write f(§) == d.
+if (f(§) == d) { g() }
+x = f(§) is not D
+Write `!(f(§) is D)`.
+x = !(f(§) is D)
+x = f(§) is not null
+Write `f(§) != null`.
+x = f(§) != null
+x = f(§) in d
+Laros has no `in`
+Write d.has(f(§)). In a text, write d.includes(f(§)).
+x = d.has(f(§)) && d.includes(f(§))
+x = not f(§) == d
+Write !(f(§) == d).
+x = !(f(§) == d)
+x = typeof f(§)
+To test the type of a value, use `is`, like: f(§) is string
+x = f(§) is string
+x = (
+§§)\ny = 1\n
+{value:?} has no error
+§\ny = 1\n
+where the error is
+where it ends
+the value
+followed, §\n  §
+x = [...§, 3]
+x = { ...§ }
+x = R { ...§, k: 1 }
+x = d() += §
+x = g(d() ??= §)
+x = g(d ||= §)
+x = § ?? d
+x = d ?? §
+x = § ?? d && e
+if (§ = d) { g() }
+if (d = §) { g() }
+if (let d = §) { g() }
+x = y = §
+x = § in d
+x = d in (§)
+x = not §
+x = § is not null
+x = d ? § : e
+x = § ? d : e
+if § { g() }
+while § { g() }
+for (let i = 0; i < n && §; i++) { g() }
+<>
+?:
+Write `
+§ in §\n  §\n  §
+[...new Set(f(§))]
+Write `f(§).distinct()` instead.
+x = [...new Set(f(
+x = f(§).distinct()\ny = 1\n
+{followed:?}
+x = match (a) { B t if f(§) => 1; _ => 2 }\ny = 1\n
+expected `=>`, found `if`
+x = match (a) { B t => if (f(§)) 1 else 2; _ => 2 }\ny = 1\n
+(a § b) ?? c
+a § (b ?? c)
+a ?? (b § c)
+(a ?? b) § c
+Write §, or §.
+Write `§` instead.
+open and ready
+open && ready
+open or ready
+open || ready
+not open
+todo in todos
+todos.has(todo)
+todo not in todos
+!todos.has(todo)
+todo is null
+todo == null
+todo is not null
+todo != null
+todo is not Done
+!(todo is Done)
+todo instanceof Done
+todo is Done
+count <> 3
+count != 3
+name ?: ""
+name ?? ""
+count === 3
+count == 3
+count !== 3
+delete todos[pick(§)]
+Write todos.remove(pick(§)).
+todos.remove(pick(§))
+save(...pick(§))
+Write each argument, or let the function take a list and pass pick(§).
+save(pick(§))
+pick(§)?.done = true
+if (pick(§) != null) { close() }
+shown = [...new Set(pick(§))]
+Write `pick(§).distinct()` instead.
+shown = pick(§).distinct()
+match (plan) { Pro p if pick(§) => save(); _ => close() }
+match (plan) { Pro p => if (pick(§)) { save() }; _ => close() }
+ §
+§\nend()\n
+§\n  meant §\n  §
+shown = todo is not in todos\nend()\n
+Write !todos.has(todo). In a text, write !todos.includes(todo).
+{found:?}
+backticks
+single ones
+'b'
+"b"
+`b`
+''
+""
+'it\\'s'
+"it's"
+'say "b"'
+"say \\"b\\""
+`a ${b} c`
+'\\\\d+'
+"\\\\d+"
+f'hi {b}'
+"hi ${b}"
+Todo { title: § }
+Todo { title: § }.f(1)
+Todo() { title: § }.title
+Todo { title: § }.title
+Todo { title: "c" }.f(§)
+Foo(§)
+Foo(1, §).c
+Foo<string>(§)
+Set([a, §])
+Set(a, §)
+Map([[§, 1]])
+{ §: 1 }
+x = new §\ny = 1\n
+{advice:?}
+Todo { body: <p>it's 'c' `d`</p> }.body
+Todo { title: "it's `b`" }.title
+Todo { title: "a ${f("it's")}" }
+new §
+Todo { title: "b" <!-- c --> }
+Todo { title: "b" }
+Todo { <!-- c --> title: "b" }.title
+Todo { title: "b" }.title
+Todo { title: "b" <!-- c -->, n: 1 }
+Todo { title: "b", n: 1 }
+Todo { title: "b" }.f(<!-- c -->)
+Todo { title: "b" }.f()
+Todo { title: "b" }.f(a <!-- c -->, <!-- d --> e)
+Todo { title: "b" }.f(a, e)
+Todo { title: "b" } <!-- c --> .f()
+Todo { title: a <!-- c --> <!-- d --> is B }
+Todo { title: a is B }
+Todo { title: a<!-- c -->+<!-- d -->b }
+Todo { title: a+b }
+Todo { title: "b" <!-- c\nd --> }
+Todo { title: "<!-- c -->" }
+Todo { title: await<!-- c -->b }
+Todo { title: await b }
+Todo { title: a is<!-- c -->B }
+Todo { title: a +<!-- c --> b }
+Todo { title: a + b }
+Todo { title: f(a,<!-- c --> b) }
+Todo { title: f(a, b) }
+Todo { title: f( <!-- c --> a) }
+Todo { title: f(a) }
+Todo { tags: [ <!-- c --> a] }
+Todo { tags: [a] }
+Foo(1 <!-- c -->).a
+Foo(1).a
+Foo<string> <!-- c --> .a
+Foo<string>().a
+Set([a, <!-- c --> b])
+Set(a, b)
+x = new Todo { title: "b" }.f()!\n
+x = new Todo { title: "c" }!.g\n
+x = new Todo { title: "d" }?.[0]\n
+x = new Todo { title: "e" }.f?.(1)\n
+x = new Foo(1).f()!\n
+x = new Foo(2)!.f()\n
+x = new Todo { title: "g" }?.x\n
+y = 1\n
+§!
+?.§
+?.
+Laros has no `?.§`
+new_before_what_ends_in_null_signs
+Todo { title: "c" }.g
+Todo { title: "c" }
+Todo { title: "d" }[0]
+[
+[0]
+Todo { title: "e" }.f(1)
+Foo(1).f()
+Foo(2).f()
+Foo(2)
+Todo { title: "g" }?.x
+f(new Todo { title: "b" }\n
+  [0])\n
+  .f())\n
+x = new Todo { title: "b" }[a!]\n
+a!
+Laros has no `a!`
+Todo { title: "b" }[0]
+Todo { title: "b" }[ … ]
+x = new Todo { title: "b" }.f(a!)\n
+x = new Todo { title: b! }.f()\n
+Todo { title: "b" }.f( … )
+Todo { … }.f()
+ Write the code in each ${…} as Laros code, on one line.
+ Check its escapes: there, only \\\\, \\", \\$, \\n, \\r, \\t, \\0 and \\u{…} are escapes.
+string a = §\nstring b = "x"\n
+`\n  §\n`
+${id}
+${user.name}${count + 1} ${f(a, b)} ${items[0]}
+$5 $ {a} $
+\\${id}
+\\${'a'}
+\\\\ \\" \\$ \\n \\r \\t \\0 \\u{1F600} \\u{a}
+"one" "" two
+\\"""
+${f(\n    id)}
+${\n    id\n  }
+${'a'}
+${ok ? `a` : `b`}
+${items.map((i) => `<li>${i}</li>`)}
+${items.map((i) => `\n    <li>${i}</li>\n  `)}
+${}
+${'\\x41'}
+${f('"""')}
+`one ${id\n  two`
+`one ${f(id\n  two`
+`one ${id\r\n  two`
+\\x41
+\\u0041
+don\\'t
+\\`a\\`
+\\v
+a \\\n
+\\01
+\\u{D800}
+\\u{110000}
+\\u{0000041}
+\\u{}
+"""
+a""""b
+"""a"""
+`§\n  §`
+ b 
+`one ${id}\n  two`
+"""\n  one ${id}\n  two\n  """
+"""\n  one\n  two\n  """
+"""\n  ${if (ok) "a" else "b"}\n  ${f(id)}\n  """
+`\\x41 don\\'t\n  \\`two\\``
+"""\n  \\u{41} don't\n  `two`\n  """
+`one """\n  two`
+"""\n  one \\"""\n  two\n  """
+{followed}
+x = a and b ?? c
+x = a or b ?? c
+x = a ?? b and c
+x = a ?? b or c
+x = not a in l
+x = not a not in l
+x = not (a in l)
+x = not a in l and b
+x = not a in [1, 2]
+x = not a in "abc"
+x = not a in 'abc'
+x = not a + 1 in l
+x = not a in f(b)
+x = not a == b
+x = not a === b
+x = not a is Todo
+x = not a is not Todo
+x = not a is null
+x = not a instanceof Todo
+x = not (a and b)
+x = not not a
+x = not a <> b
+x = (a and b) in l
+x = a in (b or c)
+x = a in l in m
+x = f(a in l) in m
+x = (not a) in m
+x = (a is not null) in m
+x = typeof (a and b)
+x = typeof (a and b) == "string"
+x = f(a and b)->c
+x = (a and b) as T
+x = a[b and c] = 1
+f(a and b).c = d or e
+x = new Foo(a and b)
+x = new Foo(a and b).c
+x = new Todo { title: a and b }
+x = new List<string> { a and b, c }
+x = [...new Set(a and b)]
+x = [...new Set(l.filter((x) => x and y))]
+x = Array.from({ length: a or b }, (_, i) => i)
+x = l.map(x -> not x)
+x = l.map((x) -> x in m)
+x = l.filter(x => x is not null)
+if (a = b and c) { g() }
+if (a and b = c) { g() }
+g({ x = a and b })
+x = { a = b and c }
+x = (a and b)!
+x = (a and b)!.c
+x = a and b if c or d else e
+x = a is Todo or User
+x = a is Todo and User
+x = a is Todo or b in l
+x = a and b is Todo or User
+x = (a in l) is Todo or User
+x = f(a in l) is Todo or User
+x = f(a in l) is not Todo
+x = f(a and b) is not null
+x = f(a and b) == null ? 1 : 2
+x = match (a) { a and b => 1, _ => 2 }
+x = match (a) { Todo t if t in l => 1, _ => 2 }
+x = match (a) { Todo t if t and b: 1, _ => 2 }
+x = match (a) { case 1: a and b; default: not c }
+x = match (a) { 1 => a and b; b in c; _ => 2 }
+x = f(a and b)++
+f(a and b).c++
+x = a and b ? c : d
+x = a in l ? c : d
+x = not a ? c : d
+x = not a in l ? c : d
+x = f(async (a) => a and b)
+x = f((a) => { return a and b })
+x = f(function(a) { return a and b })
+x = f(function(a) { return a not in b })
+x = f(lambda a: a and b)
+x = f(lambda a: a in b)
+x = Todo { a and b }
+x = Todo { title: a and b, c in d }
+x = { ...a and b }
+x = f(**a and b)
+x = f(a=b and c)
+x = f(a = b in c)
+x = f(a := b in c)
+x += a in b
+x = a in l |> f
+x = "a" "b" and c
+x = a and
+x = a in
+x = [...a and b, 3]
+x = { ...a not in l, "k": 1 }
+x = a() += b and c
+x = g(a.b = c or d)
+if a and b { g() }
+if not a { g() }
+if a not in l and b { g() }
+if (a and b) and c { g() }
+while a in l { g() }
+if a is Todo or User { g() }
+if a instanceof Todo { g() }
+for (let i = 0; i < n and b; i++) { g() }
+x = if a in l then b else c
+if (a = b in c) { g() }
+if (f(a and b) = c) { g() }
+return a = b and c
+if (let x = a and b) { g() }
+return x := a in b
+g(a and b) = 1
+a?.b = c in d
+x = typeof f(a and b) == "string"
+x = a[b and c]->d
+x = f(a and b) is 1
+x = -a in l
+x = not a.b in c.d
+x = not not a in l
+x = a and not b in c
+number x = a and b ?? c
+x = a or b and c ?? d
+{line:?} has no error
+x = f(a and b)->c or not (d in "in") and handle.in
+" in "
+) and h
+c or n
+d in "
+not (
+<p §>x</p>
+class={["card", size]}
+class="card @{size}"
+class=[card, size]
+class="@{card} @{size}"
+<p § id="c">x</p>
+class=[a, b]
+class="@{a} @{b}"
+class={[a, b]}
+class={[a, b.c]}
+class="@{a} @{b.c}"
+class={["a b", c]}
+class="a b @{c}"
+class={["card"]}
+class="card"
+className={["card", size]}
+<img § />
+<my-card §>x</my-card>
+class={[]}
+class="…"
+class={[a ? "b" : "c"]}
+class={[a, b && "c"]}
+class={[a > b]}
+class=[a > b]
+class={["a\\"b", c]}
+style={[a, b]}
+style="…"
+title={[a, b]}
+title="…"
+class={{ done: a }}
+class:done=@{a}
+class={{ done: a, late: b }}
+class:done=@{a} class:late=@{b}
+class={{ done: a && b }}
+class:done=@{a && b}
+class={{ "is-done": a.b }}
+class:is-done=@{a.b}
+class={{ done }}
+class:done=@{done}
+className={{ done: a }}
+style={{ color: "red" }}
+style:color=@{"red"}
+style={{ color: "red", fontSize: size }}
+style:color=@{"red"} style:font-size=@{size}
+style={{ "font-size": size }}
+style:font-size=@{size}
+class={{ [k]: a }}
+class:…=@{…}
+class={{}}
+style={{ color: a ? "red" : "blue" }}
+style:…=@{…}
+<Card § />
+class=@{["card", size]}
+items=[a, b]
+items=@{[a, b]}
+class=@{{ done: a }}
+style=@{{ color: "red" }}
+<Card §>x</Card>
+items={[a]}
+items=@{[a]}
+not 
+n == 1
+§§
+one of the variables
+no condition of the ones tried: {node:#?}
+…; if (
+) { break }
+) { … }`
+if (z) { f() } elif (§) { g() }\n
+unless (§) { g() }\n
+until (§) { g() }\n
+do { g() } while (§)\n
+do { g() } until (§)\n
+<p>@unless (§) { <b>x</b> }</p>\n
+x = §\n
+{advised:?}
+the statement
+its value
+if § { g() }\ny = 2\n
+if (z) { g() } else if § {\n  h()\n} else { k() }\ny = 2\n
+component A() {\n  if § { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+while
+while § {\n  g()\n}\ny = 2\n
+(c)
+expected `(`, found `§`
+xs.has(a + 1)
+xs.includes(a + 1)
+xs.has(a - 1)
+xs.includes(a - 1)
+xs.has(a * 2)
+xs.includes(a * 2)
+xs.has(a / 2)
+xs.includes(a / 2)
+xs.has(a % 2)
+xs.includes(a % 2)
+-a in xs
+xs.has(-a)
+xs.includes(-a)
+(xs + ys).has(a)
+(xs + ys).includes(a)
+(xs - ys).has(a)
+(xs - ys).includes(a)
+(xs * 2).has(a)
+(xs * 2).includes(a)
+(xs / 2).has(a)
+(xs / 2).includes(a)
+(xs % 2).has(a)
+(xs % 2).includes(a)
+!(xs - ys).has(a)
+!(xs - ys).includes(a)
+a.b in c.xs
+c.xs.has(a.b)
+c.xs.includes(a.b)
+a?.b in xs
+xs.has(a?.b)
+xs.includes(a?.b)
+a in b?.xs
+b?.xs.has(a)
+b?.xs.includes(a)
+a[0] in xs
+xs.has(a[0])
+xs.includes(a[0])
+a in xs[0]
+xs[0].has(a)
+xs[0].includes(a)
+a in f(b)?
+f(b)?.has(a)
+f(b)?.includes(a)
+a in (xs)
+(xs).has(a)
+(xs).includes(a)
+xs.has(a) && b
+xs.includes(a)
+xs.has(a) || b
+b && xs.has(a)
+b || xs.has(a)
+xs.has(a) && !b
+a in xs and b === c
+xs.has(a) && b == c
+xs.has(a) || b is Todo
+!(a in xs)
+!xs.has(a)
+!xs.includes(a)
+not (a in xs or b)
+!(xs.has(a) || b)
+not (a in xs) and b
+!xs.has(a) && b
+a == b in xs
+a in xs == b
+a in xs and

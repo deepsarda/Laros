@@ -1,0 +1,30 @@
+The code that stands around the programs of a word or a mistake, by the name that a section gives
+after its `,`. The program's lines stand in place of the line with the `§`.
+
+=== in a function
+--- lib/a.lr
+record Todo { string id; string title; boolean done }
+record Task { string id; string title }
+union Plan = Free | Pro
+union Fault = NotFound | Broken
+function void f(List<string> names, number count, string? name, string text, Map<string, number> prices, Todo todo, boolean open, boolean ready, Plan plan, number a, number b) {
+  §
+}
+
+=== in a component
+--- ui/a.component.lr
+record Todo { string id; string title; boolean done }
+record Task { string id; string title }
+union Plan = Free | Pro
+union Fault = NotFound | Broken
+component A(boolean open, boolean ready, string title, string name, List<Task> tasks, Plan plan) {
+  §
+}
+
+=== with the usual types
+--- lib/a.lr
+record Todo { string id; string title; boolean done }
+record Task { string id; string title }
+union Plan = Free | Pro
+union Fault = NotFound | Broken
+§

@@ -1,0 +1,406 @@
+Signs and words that stand before or behind a value in other languages, or start a comment.
+
+=== behind is: "…"
+--- wrong, in a function
+if (text is «"free"») { log.info("a") }
+--- corrected
+if (text == "free") { log.info("a") }
+--- lookalike
+if (name is string) { log.info(name) }
+
+=== before: function
+--- wrong, in a function
+List<string> xs = names.map(«function» (v) { return v })
+--- corrected
+List<string> xs = names.map((string v) => v)
+--- lookalike
+function string g() { return "a" }
+log.info(g())
+
+=== before: $state
+--- wrong, in a component
+let count = «$state»(0)
+<p>@{count}</p>
+--- corrected
+mut number count = 0
+<p>a</p>
+--- lookalike
+<p>It costs $5, or $state</p>
+
+=== before: $derived
+--- wrong, in a component
+let total = «$derived»(tasks.length)
+<p>@{total}</p>
+--- corrected
+derived number total = tasks.length * 2
+<p>@{total}</p>
+--- lookalike, in a function
+log.info("$derived")
+
+=== before: $effect
+--- wrong, in a component
+«$effect»(() => { log.info("a") })
+<p>a</p>
+--- corrected
+effect { log.info("a") }
+<p>a</p>
+--- lookalike, in a function
+log.info("$effect")
+
+=== before: $props
+--- wrong, in a component
+let { label } = «$props»()
+<p>@{label}</p>
+--- corrected, ui/a.component.lr
+component Card(string title) { <p>a</p> }
+--- lookalike, in a function
+log.info("$props")
+
+=== before: not
+--- wrong, in a function
+if («not» open) { log.info("a") }
+--- corrected
+if (!(a == b)) { log.info("a") }
+--- lookalike, lib/a.lr
+function number f(number not) { return not + 1 }
+
+=== before: ~
+--- wrong, in a function
+number c = «~»a
+--- corrected
+number c = math.bitNot(a)
+--- lookalike, lib/a.server.lr
+import { b } from "~/lib/b"
+--- with lib/b.lr
+number b = 1
+
+=== before: &
+--- wrong, in a function
+log.info("a", v: «&»todo)
+--- after the quick fix
+log.info("a", v: todo)
+--- lookalike
+boolean v = open && ready
+
+=== before: &mut
+--- wrong, in a function
+log.info("a", v: «&mut» todo)
+--- corrected, lib/a.lr
+function List<string> cleaned(List<string> names) {
+  return names.map((string name) => name.trim())
+}
+function void f(List<string> given) {
+  mut List<string> names = given
+  names = cleaned(names)
+}
+--- lookalike, in a function
+boolean v = open && ready
+
+=== before: typeof
+--- wrong, in a function
+if («typeof» name === "string") { log.info("a") }
+--- corrected
+if (name is string) { log.info("a") }
+--- lookalike, lib/a.lr
+function number f(number typeof) { return typeof + 1 }
+
+=== before: new
+--- wrong, in a function
+Todo t = «new» Todo("a")
+--- corrected
+Todo t = Todo { id: "a", title: "Buy milk", done: false }
+--- lookalike, lib/a.lr
+function number f(number new) { return new + 1 }
+
+=== before: new Set
+--- wrong, in a function
+Set<string> tags = «new Set»(names)
+--- corrected
+Set<string> tags = Set("a", "b")
+--- lookalike
+Set<string> tags = Set("a")
+
+=== before: new Map
+--- wrong, in a function
+Map<string, number> m = «new Map»()
+--- corrected
+Map<string, number> m = { "a": 1 }
+--- lookalike
+Map<string, number> m = {}
+
+=== before: async
+--- wrong, in a component
+<button on:click=@{«async» () => log.info("a")}>a</button>
+--- after the quick fix
+<button on:click=@{() => log.info("a")}>a</button>
+--- lookalike
+mut boolean async = false
+<button on:click=@{() => async = true}>a</button>
+
+=== before: |v|
+--- wrong, in a function
+List<string> xs = names.map(«|v|» v)
+--- corrected
+List<number> xs = [a, b].map((number v) => v + 1)
+--- lookalike
+boolean v = open || ready
+
+=== before: ||
+--- wrong, in a component
+<button on:click=@{«||» log.info("a")}>a</button>
+--- corrected
+<button on:click=@{() => log.info("a")}>a</button>
+--- lookalike
+<p>@{open || ready}</p>
+
+=== before: move
+--- wrong, in a component
+<button on:click=@{«move» || log.info("a")}>a</button>
+--- corrected
+<button on:click=@{() => log.info("a")}>a</button>
+--- lookalike, in a function
+number move = 1
+log.info("a", v: move)
+
+=== behind: ++
+--- wrong, in a function
+mut number i = 0
+i«++»
+--- after the quick fix
+mut number i = 0
+i += 1
+--- wrong
+mut number i = 0
+log.info("a", i: i«++»)
+--- corrected
+mut number i = 0
+i += 1
+log.info("a", i: i)
+--- lookalike
+log.info("C++")
+
+=== behind: --
+--- wrong, in a function
+mut number i = 0
+i«--»
+--- after the quick fix
+mut number i = 0
+i -= 1
+--- wrong
+mut number i = 0
+log.info("a", i: i«--»)
+--- corrected
+mut number i = 0
+i -= 1
+log.info("a", i: i)
+--- lookalike
+number c = a - -b
+
+=== behind: !
+--- wrong, in a function
+number c = name«!».length
+--- corrected
+if (name != null) { log.info("a", v: name.length) }
+--- lookalike
+boolean v = !open
+
+=== behind: ?.[
+--- wrong
+function void f(List<string>? names) {
+  log.info("a", v: names«?.»[0])
+}
+--- corrected
+function void f(List<string>? names) {
+  if (names != null) { log.info("a", v: names[0]) }
+}
+--- lookalike
+function void f(List<string>? names) {
+  log.info("a", v: names?.length)
+}
+
+=== behind: ?.(
+--- wrong
+function void f((() => void)? done) {
+  done«?.»()
+}
+--- corrected
+function void f((() => void)? done) {
+  if (done != null) { done() }
+}
+--- lookalike
+function void f(string? s) {
+  log.info("a", v: s?.trim())
+}
+
+=== behind: !(
+--- wrong
+function void f((() => void)? save) {
+  save«!»()
+}
+--- corrected
+function void f((() => void)? save) {
+  if (save != null) { save() }
+}
+--- lookalike, in a function
+if (!(open)) { log.info("a") }
+
+=== behind: ![
+--- wrong
+function void f(List<string>? names) {
+  log.info("a", v: names«!»[0])
+}
+--- corrected
+function void f(List<string>? names) {
+  log.info("a", v: names.orBug("checked before")[0])
+}
+--- corrected
+function void f(List<string>? names) {
+  if (names != null) { log.info("a", v: names[0]) }
+}
+--- lookalike, in a function
+if (open == ![ready].has(true)) { log.info("a") }
+
+=== behind: vec!
+--- wrong, in a function
+List<number> xs = «vec!»[1, 2]
+--- corrected
+List<number> xs = [1, 2]
+--- lookalike
+if (open == ![ready].has(true)) { log.info("a") }
+
+=== behind is: null, undefined, None, nil
+--- wrong, in a function
+if (name is «§») { log.info("a") }
+--- corrected
+if (name == null) { log.info("a") }
+--- lookalike
+if (name == null) { log.info("a") }
+
+=== list: ...
+--- wrong, in a function
+List<string> xs = [«...»names, text]
+--- corrected
+List<string> xs = names.appended(text)
+--- lookalike
+log.info("Loading...")
+
+=== record: ...
+--- wrong, in a function
+Todo t = { «...»todo, done: true }
+--- corrected
+Todo t = todo.with(done: true)
+--- lookalike, in a component
+<p>Loading...</p>
+
+=== call: ...
+--- wrong
+function number sum(List<number> values) { return values.length }
+function number f(List<number> values) {
+  return sum(«...»values)
+}
+--- corrected
+function number sum(List<number> values) { return values.length }
+function number f(List<number> values) {
+  return sum(values)
+}
+--- corrected
+function number? f(List<number> prices) {
+  return prices.max()
+}
+--- lookalike, in a function
+log.info("a...b")
+
+=== parameter: ...
+--- wrong
+function number sum(«...»number values) {
+  return 0
+}
+--- corrected
+function number sum(List<number> values) {
+  return values.length
+}
+--- lookalike, in a function
+log.info("...")
+
+=== parameter: &self, self
+--- wrong
+record Shape { number side }
+impl Shape {
+  function number area(«§») { return self.side * self.side }
+}
+--- corrected
+record Shape { number side }
+impl Shape {
+  function number area() { return self.side * self.side }
+}
+--- corrected
+record Shape { number side }
+function number area(Shape shape) { return shape.side * shape.side }
+--- lookalike
+record Shape { number side }
+impl Shape {
+  function boolean same(Shape other) { return self.side == other.side }
+}
+
+=== parameter: &mut self
+--- wrong
+record Todo { string title; boolean done }
+impl Todo {
+  function Todo finished(«&mut self») { return self.with(done: true) }
+}
+--- corrected
+record Todo { string title; boolean done }
+impl Todo {
+  function Todo finished() { return self.with(done: true) }
+}
+--- lookalike
+record Todo { string title; boolean done }
+impl Todo {
+  function Todo finished(boolean mutable) { return self.with(done: mutable) }
+}
+
+=== lambda: ->
+--- wrong, in a function
+List<string> xs = names.map((string v) «->» v)
+--- after the quick fix
+List<string> xs = names.map((string v) => v)
+--- lookalike
+number c = a - (if (a > b) a else b)
+
+=== comment: //
+--- wrong, in a function
+«//» a note
+log.info("a")
+--- after the quick fix
+<!-- a note -->
+log.info("a")
+--- lookalike
+log.info("https://example.com")
+
+=== comment: /*
+--- wrong, in a function
+«/*» a note */
+log.info("a")
+--- after the quick fix
+<!-- a note -->
+log.info("a")
+--- lookalike
+log.info("/*")
+
+=== comment: #
+--- wrong, in a function
+«#» a note
+log.info("a")
+--- after the quick fix
+<!-- a note -->
+log.info("a")
+--- lookalike, in a component
+<a href="#top">#1</a>
+
+=== unit: %
+--- wrong, in a component
+<p>@{format.percent(40«%»)}</p>
+--- after the quick fix
+<p>@{format.percent(40pct)}</p>
+--- lookalike, in a function
+number c = a % b

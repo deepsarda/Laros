@@ -1,0 +1,1429 @@
+Declarations as other languages write them, with one part or many, short or long.
+
+=== Several names declared on one line
+--- body
+1 | const n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8, n9 = 9, n10 = 10, n11 = 11, n12 = 12, n13 = 13, n14 = 14, n15 = 15, n16 = 16, n17 = 17, n18 = 18, n19 = 19, n20 = 20, n21 = 21, n22 = 22, n23 = 23, n24 = 24, n25 = 25, n26 = 26, n27 = 27, n28 = 28, n29 = 29, n30 = 30, n31 = 31, n32 = 32, n33 = 33, n34 = 34, n35 = 35, n36 = 36, n37 = 37, n38 = 38, n39 = 39, n40 = 40, n41 = 41, n42 = 42, n43 = 43, n44 = 44, n45 = 45, n46 = 46, n47 = 47, n48 = 48, n49 = 49, n50 = 50, n51 = 51, n52 = 52, n53 = 53, n54 = 54, n55 = 55, n56 = 56, n57 = 57, n58 = 58, n59 = 59, n60 = 60, n61 = 61, n62 = 62, n63 = 63, n64 = 64, n65 = 65, n66 = 66, n67 = 67, n68 = 68, n69 = 69, n70 = 70, n71 = 71, n72 = 72, n73 = 73, n74 = 74, n75 = 75, n76 = 76, n77 = 77, n78 = 78, n79 = 79, n80 = 80, n81 = 81, n82 = 82, n83 = 83, n84 = 84, n85 = 85, n86 = 86, n87 = 87, n88 = 88, n89 = 89, n90 = 90, n91 = 91, n92 = 92, n93 = 93, n94 = 94, n95 = 95, n96 = 96, n97 = 97, n98 = 98, n99 = 99, n100 = 100\nbelow = 1\n
+1 | const n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8, n9 = 9, n10 = 10, n11 = 11, n12 = 12, n13 = 13, n14 = 14\nbelow = 1\n
+1 | const n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8, n9 = 9, n10 = 10, n11 = 11, n12 = 12\nbelow = 1\n
+1 | const n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8, n9 = 9, n10 = 10\nbelow = 1\n
+1 | const n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8\nbelow = 1\n
+1 | const n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6\nbelow = 1\n
+1 | const n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5\nbelow = 1\n
+1 | const n1 = 1, n2 = 2, n3 = 3, n4 = 4\nbelow = 1\n
+1 | const n1 = 1, n2 = 2, n3 = 3\nbelow = 1\n
+1 | const n1 = 1, n2 = 2\nbelow = 1\n
+1 | int n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8, n9 = 9, n10 = 10, n11 = 11, n12 = 12, n13 = 13, n14 = 14, n15 = 15, n16 = 16, n17 = 17, n18 = 18, n19 = 19, n20 = 20, n21 = 21, n22 = 22, n23 = 23, n24 = 24, n25 = 25, n26 = 26, n27 = 27, n28 = 28, n29 = 29, n30 = 30, n31 = 31, n32 = 32, n33 = 33, n34 = 34, n35 = 35, n36 = 36, n37 = 37, n38 = 38, n39 = 39, n40 = 40, n41 = 41, n42 = 42, n43 = 43, n44 = 44, n45 = 45, n46 = 46, n47 = 47, n48 = 48, n49 = 49, n50 = 50, n51 = 51, n52 = 52, n53 = 53, n54 = 54, n55 = 55, n56 = 56, n57 = 57, n58 = 58, n59 = 59, n60 = 60, n61 = 61, n62 = 62, n63 = 63, n64 = 64, n65 = 65, n66 = 66, n67 = 67, n68 = 68, n69 = 69, n70 = 70, n71 = 71, n72 = 72, n73 = 73, n74 = 74, n75 = 75, n76 = 76, n77 = 77, n78 = 78, n79 = 79, n80 = 80, n81 = 81, n82 = 82, n83 = 83, n84 = 84, n85 = 85, n86 = 86, n87 = 87, n88 = 88, n89 = 89, n90 = 90, n91 = 91, n92 = 92, n93 = 93, n94 = 94, n95 = 95, n96 = 96, n97 = 97, n98 = 98, n99 = 99, n100 = 100\nbelow = 1\n
+1 | int n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8, n9 = 9, n10 = 10, n11 = 11, n12 = 12, n13 = 13, n14 = 14\nbelow = 1\n
+1 | int n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8, n9 = 9, n10 = 10, n11 = 11, n12 = 12\nbelow = 1\n
+1 | int n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8, n9 = 9, n10 = 10\nbelow = 1\n
+1 | int n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8\nbelow = 1\n
+1 | int n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6\nbelow = 1\n
+1 | int n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5\nbelow = 1\n
+1 | int n1 = 1, n2 = 2, n3 = 3, n4 = 4\nbelow = 1\n
+1 | int n1 = 1, n2 = 2, n3 = 3\nbelow = 1\n
+1 | int n1 = 1, n2 = 2\nbelow = 1\n
+1 | int n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14, n15, n16, n17, n18, n19, n20, n21, n22, n23, n24, n25, n26, n27, n28, n29, n30, n31, n32, n33, n34, n35, n36, n37, n38, n39, n40, n41, n42, n43, n44, n45, n46, n47, n48, n49, n50, n51, n52, n53, n54, n55, n56, n57, n58, n59, n60, n61, n62, n63, n64, n65, n66, n67, n68, n69, n70, n71, n72, n73, n74, n75, n76, n77, n78, n79, n80, n81, n82, n83, n84, n85, n86, n87, n88, n89, n90, n91, n92, n93, n94, n95, n96, n97, n98, n99, n100\nbelow = 1\n
+1 | int n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14\nbelow = 1\n
+1 | int n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12\nbelow = 1\n
+1 | int n1, n2, n3, n4, n5, n6, n7, n8, n9, n10\nbelow = 1\n
+1 | int n1, n2, n3, n4, n5, n6, n7, n8\nbelow = 1\n
+1 | int n1, n2, n3, n4, n5, n6\nbelow = 1\n
+1 | int n1, n2, n3, n4, n5\nbelow = 1\n
+1 | int n1, n2, n3, n4\nbelow = 1\n
+1 | int n1, n2, n3\nbelow = 1\n
+1 | int n1, n2\nbelow = 1\n
+1 | let n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8, n9 = 9, n10 = 10, n11 = 11, n12 = 12, n13 = 13, n14 = 14, n15 = 15, n16 = 16, n17 = 17, n18 = 18, n19 = 19, n20 = 20, n21 = 21, n22 = 22, n23 = 23, n24 = 24, n25 = 25, n26 = 26, n27 = 27, n28 = 28, n29 = 29, n30 = 30, n31 = 31, n32 = 32, n33 = 33, n34 = 34, n35 = 35, n36 = 36, n37 = 37, n38 = 38, n39 = 39, n40 = 40, n41 = 41, n42 = 42, n43 = 43, n44 = 44, n45 = 45, n46 = 46, n47 = 47, n48 = 48, n49 = 49, n50 = 50, n51 = 51, n52 = 52, n53 = 53, n54 = 54, n55 = 55, n56 = 56, n57 = 57, n58 = 58, n59 = 59, n60 = 60, n61 = 61, n62 = 62, n63 = 63, n64 = 64, n65 = 65, n66 = 66, n67 = 67, n68 = 68, n69 = 69, n70 = 70, n71 = 71, n72 = 72, n73 = 73, n74 = 74, n75 = 75, n76 = 76, n77 = 77, n78 = 78, n79 = 79, n80 = 80, n81 = 81, n82 = 82, n83 = 83, n84 = 84, n85 = 85, n86 = 86, n87 = 87, n88 = 88, n89 = 89, n90 = 90, n91 = 91, n92 = 92, n93 = 93, n94 = 94, n95 = 95, n96 = 96, n97 = 97, n98 = 98, n99 = 99, n100 = 100\nbelow = 1\n
+1 | let n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8, n9 = 9, n10 = 10, n11 = 11, n12 = 12, n13 = 13, n14 = 14\nbelow = 1\n
+1 | let n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8, n9 = 9, n10 = 10, n11 = 11, n12 = 12\nbelow = 1\n
+1 | let n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8, n9 = 9, n10 = 10\nbelow = 1\n
+1 | let n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8\nbelow = 1\n
+1 | let n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6\nbelow = 1\n
+1 | let n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5\nbelow = 1\n
+1 | let n1 = 1, n2 = 2, n3 = 3, n4 = 4\nbelow = 1\n
+1 | let n1 = 1, n2 = 2, n3 = 3\nbelow = 1\n
+1 | let n1 = 1, n2 = 2\nbelow = 1\n
+1 | mut number n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8, n9 = 9, n10 = 10, n11 = 11, n12 = 12, n13 = 13, n14 = 14, n15 = 15, n16 = 16, n17 = 17, n18 = 18, n19 = 19, n20 = 20, n21 = 21, n22 = 22, n23 = 23, n24 = 24, n25 = 25, n26 = 26, n27 = 27, n28 = 28, n29 = 29, n30 = 30, n31 = 31, n32 = 32, n33 = 33, n34 = 34, n35 = 35, n36 = 36, n37 = 37, n38 = 38, n39 = 39, n40 = 40, n41 = 41, n42 = 42, n43 = 43, n44 = 44, n45 = 45, n46 = 46, n47 = 47, n48 = 48, n49 = 49, n50 = 50, n51 = 51, n52 = 52, n53 = 53, n54 = 54, n55 = 55, n56 = 56, n57 = 57, n58 = 58, n59 = 59, n60 = 60, n61 = 61, n62 = 62, n63 = 63, n64 = 64, n65 = 65, n66 = 66, n67 = 67, n68 = 68, n69 = 69, n70 = 70, n71 = 71, n72 = 72, n73 = 73, n74 = 74, n75 = 75, n76 = 76, n77 = 77, n78 = 78, n79 = 79, n80 = 80, n81 = 81, n82 = 82, n83 = 83, n84 = 84, n85 = 85, n86 = 86, n87 = 87, n88 = 88, n89 = 89, n90 = 90, n91 = 91, n92 = 92, n93 = 93, n94 = 94, n95 = 95, n96 = 96, n97 = 97, n98 = 98, n99 = 99, n100 = 100\nbelow = 1\n
+1 | mut number n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8, n9 = 9, n10 = 10, n11 = 11, n12 = 12, n13 = 13, n14 = 14\nbelow = 1\n
+1 | mut number n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8, n9 = 9, n10 = 10, n11 = 11, n12 = 12\nbelow = 1\n
+1 | mut number n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8, n9 = 9, n10 = 10\nbelow = 1\n
+1 | mut number n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8\nbelow = 1\n
+1 | mut number n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6\nbelow = 1\n
+1 | mut number n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5\nbelow = 1\n
+1 | mut number n1 = 1, n2 = 2, n3 = 3, n4 = 4\nbelow = 1\n
+1 | mut number n1 = 1, n2 = 2, n3 = 3\nbelow = 1\n
+1 | mut number n1 = 1, n2 = 2\nbelow = 1\n
+1 | number n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8, n9 = 9, n10 = 10, n11 = 11, n12 = 12, n13 = 13, n14 = 14, n15 = 15, n16 = 16, n17 = 17, n18 = 18, n19 = 19, n20 = 20, n21 = 21, n22 = 22, n23 = 23, n24 = 24, n25 = 25, n26 = 26, n27 = 27, n28 = 28, n29 = 29, n30 = 30, n31 = 31, n32 = 32, n33 = 33, n34 = 34, n35 = 35, n36 = 36, n37 = 37, n38 = 38, n39 = 39, n40 = 40, n41 = 41, n42 = 42, n43 = 43, n44 = 44, n45 = 45, n46 = 46, n47 = 47, n48 = 48, n49 = 49, n50 = 50, n51 = 51, n52 = 52, n53 = 53, n54 = 54, n55 = 55, n56 = 56, n57 = 57, n58 = 58, n59 = 59, n60 = 60, n61 = 61, n62 = 62, n63 = 63, n64 = 64, n65 = 65, n66 = 66, n67 = 67, n68 = 68, n69 = 69, n70 = 70, n71 = 71, n72 = 72, n73 = 73, n74 = 74, n75 = 75, n76 = 76, n77 = 77, n78 = 78, n79 = 79, n80 = 80, n81 = 81, n82 = 82, n83 = 83, n84 = 84, n85 = 85, n86 = 86, n87 = 87, n88 = 88, n89 = 89, n90 = 90, n91 = 91, n92 = 92, n93 = 93, n94 = 94, n95 = 95, n96 = 96, n97 = 97, n98 = 98, n99 = 99, n100 = 100\nbelow = 1\n
+1 | number n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8, n9 = 9, n10 = 10, n11 = 11, n12 = 12, n13 = 13, n14 = 14\nbelow = 1\n
+1 | number n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8, n9 = 9, n10 = 10, n11 = 11, n12 = 12\nbelow = 1\n
+1 | number n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8, n9 = 9, n10 = 10\nbelow = 1\n
+1 | number n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8\nbelow = 1\n
+1 | number n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6\nbelow = 1\n
+1 | number n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5\nbelow = 1\n
+1 | number n1 = 1, n2 = 2, n3 = 3, n4 = 4\nbelow = 1\n
+1 | number n1 = 1, n2 = 2, n3 = 3\nbelow = 1\n
+1 | number n1 = 1, n2 = 2\nbelow = 1\n
+1 | number n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14, n15, n16, n17, n18, n19, n20, n21, n22, n23, n24, n25, n26, n27, n28, n29, n30, n31, n32, n33, n34, n35, n36, n37, n38, n39, n40, n41, n42, n43, n44, n45, n46, n47, n48, n49, n50, n51, n52, n53, n54, n55, n56, n57, n58, n59, n60, n61, n62, n63, n64, n65, n66, n67, n68, n69, n70, n71, n72, n73, n74, n75, n76, n77, n78, n79, n80, n81, n82, n83, n84, n85, n86, n87, n88, n89, n90, n91, n92, n93, n94, n95, n96, n97, n98, n99, n100\nbelow = 1\n
+1 | number n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14\nbelow = 1\n
+1 | number n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12\nbelow = 1\n
+1 | number n1, n2, n3, n4, n5, n6, n7, n8, n9, n10\nbelow = 1\n
+1 | number n1, n2, n3, n4, n5, n6, n7, n8\nbelow = 1\n
+1 | number n1, n2, n3, n4, n5, n6\nbelow = 1\n
+1 | number n1, n2, n3, n4, n5\nbelow = 1\n
+1 | number n1, n2, n3, n4\nbelow = 1\n
+1 | number n1, n2, n3\nbelow = 1\n
+1 | number n1, n2\nbelow = 1\n
+1 | string n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14, n15, n16, n17, n18, n19, n20, n21, n22, n23, n24, n25, n26, n27, n28, n29, n30, n31, n32, n33, n34, n35, n36, n37, n38, n39, n40, n41, n42, n43, n44, n45, n46, n47, n48, n49, n50, n51, n52, n53, n54, n55, n56, n57, n58, n59, n60, n61, n62, n63, n64, n65, n66, n67, n68, n69, n70, n71, n72, n73, n74, n75, n76, n77, n78, n79, n80, n81, n82, n83, n84, n85, n86, n87, n88, n89, n90, n91, n92, n93, n94, n95, n96, n97, n98, n99, n100\nbelow = 1\n
+1 | string n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14\nbelow = 1\n
+1 | string n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12\nbelow = 1\n
+1 | string n1, n2, n3, n4, n5, n6, n7, n8, n9, n10\nbelow = 1\n
+1 | string n1, n2, n3, n4, n5, n6, n7, n8\nbelow = 1\n
+1 | string n1, n2, n3, n4, n5, n6\nbelow = 1\n
+1 | string n1, n2, n3, n4, n5\nbelow = 1\n
+1 | string n1, n2, n3, n4\nbelow = 1\n
+1 | string n1, n2, n3\nbelow = 1\n
+1 | string n1, n2\nbelow = 1\n
+1 | var n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8, n9 = 9, n10 = 10, n11 = 11, n12 = 12, n13 = 13, n14 = 14, n15 = 15, n16 = 16, n17 = 17, n18 = 18, n19 = 19, n20 = 20, n21 = 21, n22 = 22, n23 = 23, n24 = 24, n25 = 25, n26 = 26, n27 = 27, n28 = 28, n29 = 29, n30 = 30, n31 = 31, n32 = 32, n33 = 33, n34 = 34, n35 = 35, n36 = 36, n37 = 37, n38 = 38, n39 = 39, n40 = 40, n41 = 41, n42 = 42, n43 = 43, n44 = 44, n45 = 45, n46 = 46, n47 = 47, n48 = 48, n49 = 49, n50 = 50, n51 = 51, n52 = 52, n53 = 53, n54 = 54, n55 = 55, n56 = 56, n57 = 57, n58 = 58, n59 = 59, n60 = 60, n61 = 61, n62 = 62, n63 = 63, n64 = 64, n65 = 65, n66 = 66, n67 = 67, n68 = 68, n69 = 69, n70 = 70, n71 = 71, n72 = 72, n73 = 73, n74 = 74, n75 = 75, n76 = 76, n77 = 77, n78 = 78, n79 = 79, n80 = 80, n81 = 81, n82 = 82, n83 = 83, n84 = 84, n85 = 85, n86 = 86, n87 = 87, n88 = 88, n89 = 89, n90 = 90, n91 = 91, n92 = 92, n93 = 93, n94 = 94, n95 = 95, n96 = 96, n97 = 97, n98 = 98, n99 = 99, n100 = 100\nbelow = 1\n
+1 | var n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8, n9 = 9, n10 = 10, n11 = 11, n12 = 12, n13 = 13, n14 = 14\nbelow = 1\n
+1 | var n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8, n9 = 9, n10 = 10, n11 = 11, n12 = 12\nbelow = 1\n
+1 | var n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8, n9 = 9, n10 = 10\nbelow = 1\n
+1 | var n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6, n7 = 7, n8 = 8\nbelow = 1\n
+1 | var n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5, n6 = 6\nbelow = 1\n
+1 | var n1 = 1, n2 = 2, n3 = 3, n4 = 4, n5 = 5\nbelow = 1\n
+1 | var n1 = 1, n2 = 2, n3 = 3, n4 = 4\nbelow = 1\n
+1 | var n1 = 1, n2 = 2, n3 = 3\nbelow = 1\n
+1 | var n1 = 1, n2 = 2\nbelow = 1\n
+
+=== A very long declaration among several on one line
+--- body
+1 | let a = 1, b = 1, cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc = 1, d = 1\nbelow = 1\n
+1 | let a = 1, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb = 1, c = 1\nbelow = 1\n
+1 | let a = 1, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb = 1\nbelow = 1\n
+1 | let aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa = 1, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb = 1, c = 1\nbelow = 1\n
+1 | let aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa = 1, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb = 1, c = 1\nbelow = 1\n
+1 | let aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa = 1, b = 1, c = 1\nbelow = 1\n
+1 | let aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa = 1, b = 1\nbelow = 1\n
+1 | let aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa = 1, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb = 1\nbelow = 1\n
+
+=== A `record`, or another language's type, that lists its fields' types alone
+--- file
+1 | function void f(x: [string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string]) { }\nnumber below = 1\n
+1 | function void f(x: [string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string]) { }\nnumber below = 1\n
+1 | function void f(x: [string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string]) { }\nnumber below = 1\n
+1 | function void f(x: [string, string, string, string, string, string, string, string, string, string, string, string]) { }\nnumber below = 1\n
+1 | function void f(x: [string, string, string, string, string, string, string, string, string, string, string]) { }\nnumber below = 1\n
+1 | function void f(x: [string, string, string, string, string, string, string, string, string, string]) { }\nnumber below = 1\n
+1 | function void f(x: [string, string, string, string, string, string, string, string, string]) { }\nnumber below = 1\n
+1 | function void f(x: [string, string, string, string, string, string, string, string]) { }\nnumber below = 1\n
+1 | function void f(x: [string, string, string, string, string, string, string]) { }\nnumber below = 1\n
+1 | function void f(x: [string, string, string, string, string, string]) { }\nnumber below = 1\n
+1 | function void f(x: [string, string, string, string, string]) { }\nnumber below = 1\n
+1 | function void f(x: [string, string, string, string]) { }\nnumber below = 1\n
+1 | function void f(x: [string, string, string]) { }\nnumber below = 1\n
+1 | function void f(x: [string, string]) { }\nnumber below = 1\n
+1 | function void f(x: [string]) { }\nnumber below = 1\n
+- | record Value { string first }\n
+- | record Value { string first; string second }\n
+- | record Value { string first; string second; string third }\n
+- | record Value { string first; string second; string third; string fourth }\n
+- | record Value { string first; string second; string third; string fourth; string fifth }\n
+- | record Value { string first; string second; string third; string fourth; string fifth; string sixth }\n
+- | record Value { string first; string second; string third; string fourth; string fifth; string sixth; string seventh }\n
+- | record Value { string first; string second; string third; string fourth; string fifth; string sixth; string seventh; string eighth }\n
+- | record Value { string first; string second; string third; string fourth; string fifth; string sixth; string seventh; string eighth; string item9 }\n
+- | record Value { string first; string second; string third; string fourth; string fifth; string sixth; string seventh; string eighth; string item9; string item10 }\n
+- | record Value { string first; string second; string third; string fourth; string fifth; string sixth; string seventh; string eighth; string item9; string item10; string item11 }\n
+- | record Value { string first; string second; string third; string fourth; string fifth; string sixth; string seventh; string eighth; string item9; string item10; string item11; string item12 }\n
+- | record Value { string first; string second; string third; string fourth; string fifth; string sixth; string seventh; string eighth; string item9; string item10; string item11; string item12; string item13; string item14; string item15; string item16; string item17 }\n
+- | record Value { string first; string second; string third; string fourth; string fifth; string sixth; string seventh; string eighth; string item9; string item10; string item11; string item12; string item13; string item14; string item15; string item16; string item17; string item18; string item19; string item20; string item21; string item22; string item23; string item24; string item25; string item26; string item27; string item28; string item29; string item30; string item31; string item32; string item33; string item34; string item35; string item36; string item37; string item38; string item39; string item40 }\n
+
+=== Declarations and calls with four parts or more
+--- file
+1 | component Card({ n1, n2 }) { <p>a</p> }\nnumber below = 1\n
+1 | component Card({ n1, n2, n3 }) { <p>a</p> }\nnumber below = 1\n
+1 | component Card({ n1, n2, n3, n4 }) { <p>a</p> }\nnumber below = 1\n
+1 | component Card({ n1, n2, n3, n4, n5 }) { <p>a</p> }\nnumber below = 1\n
+1 | component Card({ n1, n2, n3, n4, n5, n6 }) { <p>a</p> }\nnumber below = 1\n
+1 | component Card({ n1, n2, n3, n4, n5, n6, n7 }) { <p>a</p> }\nnumber below = 1\n
+1 | component Card({ n1, n2, n3, n4, n5, n6, n7, n8 }) { <p>a</p> }\nnumber below = 1\n
+1 | component Card({ n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12 }) { <p>a</p> }\nnumber below = 1\n
+1 | component Card({ n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14, n15, n16, n17 }) { <p>a</p> }\nnumber below = 1\n
+1 | component Card({ n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14, n15, n16, n17, n18, n19, n20 }) { <p>a</p> }\nnumber below = 1\n
+1 | const Card = ({ n1, n2 }) => <p>a</p>\nnumber below = 1\n
+1 | const Card = ({ n1, n2, n3 }) => <p>a</p>\nnumber below = 1\n
+1 | const Card = ({ n1, n2, n3, n4 }) => <p>a</p>\nnumber below = 1\n
+1 | const Card = ({ n1, n2, n3, n4, n5 }) => <p>a</p>\nnumber below = 1\n
+1 | const Card = ({ n1, n2, n3, n4, n5, n6 }) => <p>a</p>\nnumber below = 1\n
+1 | const Card = ({ n1, n2, n3, n4, n5, n6, n7 }) => <p>a</p>\nnumber below = 1\n
+1 | const Card = ({ n1, n2, n3, n4, n5, n6, n7, n8 }) => <p>a</p>\nnumber below = 1\n
+1 | const Card = ({ n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12 }) => <p>a</p>\nnumber below = 1\n
+1 | const Card = ({ n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14, n15, n16, n17 }) => <p>a</p>\nnumber below = 1\n
+1 | const Card = ({ n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14, n15, n16, n17, n18, n19, n20 }) => <p>a</p>\nnumber below = 1\n
+1 | const f = (n1: string, n2: string) => 1\nnumber below = 1\n
+1 | const f = (n1: string, n2: string, n3: string) => 1\nnumber below = 1\n
+1 | const f = (n1: string, n2: string, n3: string, n4: string) => 1\nnumber below = 1\n
+1 | const f = (n1: string, n2: string, n3: string, n4: string, n5: string) => 1\nnumber below = 1\n
+1 | const f = (n1: string, n2: string, n3: string, n4: string, n5: string, n6: string) => 1\nnumber below = 1\n
+1 | const f = (n1: string, n2: string, n3: string, n4: string, n5: string, n6: string, n7: string) => 1\nnumber below = 1\n
+1 | const f = (n1: string, n2: string, n3: string, n4: string, n5: string, n6: string, n7: string, n8: string) => 1\nnumber below = 1\n
+1 | const f = (n1: string, n2: string, n3: string, n4: string, n5: string, n6: string, n7: string, n8: string, n9: string, n10: string, n11: string, n12: string) => 1\nnumber below = 1\n
+1 | const f = (n1: string, n2: string, n3: string, n4: string, n5: string, n6: string, n7: string, n8: string, n9: string, n10: string, n11: string, n12: string, n13: string, n14: string, n15: string, n16: string, n17: string) => 1\nnumber below = 1\n
+1 | const f = (n1: string, n2: string, n3: string, n4: string, n5: string, n6: string, n7: string, n8: string, n9: string, n10: string, n11: string, n12: string, n13: string, n14: string, n15: string, n16: string, n17: string, n18: string, n19: string, n20: string) => 1\nnumber below = 1\n
+1 | const { n1, n2 } = require("y")\nnumber below = 1\n
+1 | const { n1, n2, n3 } = require("y")\nnumber below = 1\n
+1 | const { n1, n2, n3, n4 } = require("y")\nnumber below = 1\n
+1 | const { n1, n2, n3, n4, n5 } = require("y")\nnumber below = 1\n
+1 | const { n1, n2, n3, n4, n5, n6 } = require("y")\nnumber below = 1\n
+1 | const { n1, n2, n3, n4, n5, n6, n7 } = require("y")\nnumber below = 1\n
+1 | const { n1, n2, n3, n4, n5, n6, n7, n8 } = require("y")\nnumber below = 1\n
+1 | const { n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12 } = require("y")\nnumber below = 1\n
+1 | const { n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14, n15, n16, n17 } = require("y")\nnumber below = 1\n
+1 | const { n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14, n15, n16, n17, n18, n19, n20 } = require("y")\nnumber below = 1\n
+1 | enum S { N1, N2 }\nnumber below = 1\n
+1 | enum S { N1, N2, N3 }\nnumber below = 1\n
+1 | enum S { N1, N2, N3, N4 }\nnumber below = 1\n
+1 | enum S { N1, N2, N3, N4, N5 }\nnumber below = 1\n
+1 | enum S { N1, N2, N3, N4, N5, N6 }\nnumber below = 1\n
+1 | enum S { N1, N2, N3, N4, N5, N6, N7 }\nnumber below = 1\n
+1 | enum S { N1, N2, N3, N4, N5, N6, N7, N8 }\nnumber below = 1\n
+1 | enum S { N1, N2, N3, N4, N5, N6, N7, N8, N9, N10, N11, N12 }\nnumber below = 1\n
+1 | enum S { N1, N2, N3, N4, N5, N6, N7, N8, N9, N10, N11, N12, N13, N14, N15, N16, N17 }\nnumber below = 1\n
+1 | enum S { N1, N2, N3, N4, N5, N6, N7, N8, N9, N10, N11, N12, N13, N14, N15, N16, N17, N18, N19, N20 }\nnumber below = 1\n
+1 | function Card(props) { return <p>@{props.n1} @{props.n2} @{props.n3} @{props.n4} @{props.n5} @{props.n6} @{props.n7} @{props.n8} @{props.n9} @{props.n10} @{props.n11} @{props.n12} @{props.n13} @{props.n14} @{props.n15} @{props.n16} @{props.n17} @{props.n18} @{props.n19} @{props.n20}</p> }\nnumber below = 1\n
+1 | function Card(props) { return <p>@{props.n1} @{props.n2} @{props.n3} @{props.n4} @{props.n5} @{props.n6} @{props.n7} @{props.n8} @{props.n9} @{props.n10} @{props.n11} @{props.n12} @{props.n13} @{props.n14} @{props.n15} @{props.n16} @{props.n17}</p> }\nnumber below = 1\n
+1 | function Card(props) { return <p>@{props.n1} @{props.n2} @{props.n3} @{props.n4} @{props.n5} @{props.n6} @{props.n7} @{props.n8} @{props.n9} @{props.n10} @{props.n11} @{props.n12}</p> }\nnumber below = 1\n
+1 | function Card(props) { return <p>@{props.n1} @{props.n2} @{props.n3} @{props.n4} @{props.n5} @{props.n6} @{props.n7} @{props.n8}</p> }\nnumber below = 1\n
+1 | function Card(props) { return <p>@{props.n1} @{props.n2} @{props.n3} @{props.n4} @{props.n5} @{props.n6} @{props.n7}</p> }\nnumber below = 1\n
+1 | function Card(props) { return <p>@{props.n1} @{props.n2} @{props.n3} @{props.n4} @{props.n5} @{props.n6}</p> }\nnumber below = 1\n
+1 | function Card(props) { return <p>@{props.n1} @{props.n2} @{props.n3} @{props.n4} @{props.n5}</p> }\nnumber below = 1\n
+1 | function Card(props) { return <p>@{props.n1} @{props.n2} @{props.n3} @{props.n4}</p> }\nnumber below = 1\n
+1 | function Card(props) { return <p>@{props.n1} @{props.n2} @{props.n3}</p> }\nnumber below = 1\n
+1 | function Card(props) { return <p>@{props.n1} @{props.n2}</p> }\nnumber below = 1\n
+1 | function void f(x: "n1" | "n2" | "n3" | "n4" | "n5" | "n6" | "n7" | "n8" | "n9" | "n10" | "n11" | "n12" | "n13" | "n14" | "n15" | "n16" | "n17" | "n18" | "n19" | "n20") { }\nnumber below = 1\n
+1 | function void f(x: "n1" | "n2" | "n3" | "n4" | "n5" | "n6" | "n7" | "n8" | "n9" | "n10" | "n11" | "n12" | "n13" | "n14" | "n15" | "n16" | "n17") { }\nnumber below = 1\n
+1 | function void f(x: "n1" | "n2" | "n3" | "n4" | "n5" | "n6" | "n7" | "n8" | "n9" | "n10" | "n11" | "n12") { }\nnumber below = 1\n
+1 | function void f(x: "n1" | "n2" | "n3" | "n4" | "n5" | "n6" | "n7" | "n8") { }\nnumber below = 1\n
+1 | function void f(x: "n1" | "n2" | "n3" | "n4" | "n5" | "n6" | "n7") { }\nnumber below = 1\n
+1 | function void f(x: "n1" | "n2" | "n3" | "n4" | "n5" | "n6") { }\nnumber below = 1\n
+1 | function void f(x: "n1" | "n2" | "n3" | "n4" | "n5") { }\nnumber below = 1\n
+1 | function void f(x: "n1" | "n2" | "n3" | "n4") { }\nnumber below = 1\n
+1 | function void f(x: "n1" | "n2" | "n3") { }\nnumber below = 1\n
+1 | function void f(x: "n1" | "n2") { }\nnumber below = 1\n
+1 | function void f(x: { n1: string; n2: string }) { }\nnumber below = 1\n
+1 | function void f(x: { n1: string; n2: string; n3: string }) { }\nnumber below = 1\n
+1 | function void f(x: { n1: string; n2: string; n3: string; n4: string }) { }\nnumber below = 1\n
+1 | function void f(x: { n1: string; n2: string; n3: string; n4: string; n5: string }) { }\nnumber below = 1\n
+1 | function void f(x: { n1: string; n2: string; n3: string; n4: string; n5: string; n6: string }) { }\nnumber below = 1\n
+1 | function void f(x: { n1: string; n2: string; n3: string; n4: string; n5: string; n6: string; n7: string }) { }\nnumber below = 1\n
+1 | function void f(x: { n1: string; n2: string; n3: string; n4: string; n5: string; n6: string; n7: string; n8: string }) { }\nnumber below = 1\n
+1 | function void f(x: { n1: string; n2: string; n3: string; n4: string; n5: string; n6: string; n7: string; n8: string; n9: string; n10: string; n11: string; n12: string }) { }\nnumber below = 1\n
+1 | function void f(x: { n1: string; n2: string; n3: string; n4: string; n5: string; n6: string; n7: string; n8: string; n9: string; n10: string; n11: string; n12: string; n13: string; n14: string; n15: string; n16: string; n17: string }) { }\nnumber below = 1\n
+1 | function void f(x: { n1: string; n2: string; n3: string; n4: string; n5: string; n6: string; n7: string; n8: string; n9: string; n10: string; n11: string; n12: string; n13: string; n14: string; n15: string; n16: string; n17: string; n18: string; n19: string; n20: string }) { }\nnumber below = 1\n
+- | import x from "y"\nimport { n1, n2 } from "y"\nnumber below = 1\n
+- | import x from "y"\nimport { n1, n2, n3 } from "y"\nnumber below = 1\n
+- | import x from "y"\nimport { n1, n2, n3, n4 } from "y"\nnumber below = 1\n
+- | import x from "y"\nimport { n1, n2, n3, n4, n5 } from "y"\nnumber below = 1\n
+- | import x from "y"\nimport { n1, n2, n3, n4, n5, n6 } from "y"\nnumber below = 1\n
+- | import x from "y"\nimport { n1, n2, n3, n4, n5, n6, n7 } from "y"\nnumber below = 1\n
+- | import x from "y"\nimport { n1, n2, n3, n4, n5, n6, n7, n8 } from "y"\nnumber below = 1\n
+- | import x from "y"\nimport { n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12 } from "y"\nnumber below = 1\n
+- | import x from "y"\nimport { n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14, n15, n16, n17 } from "y"\nnumber below = 1\n
+- | import x from "y"\nimport { n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14, n15, n16, n17, n18, n19, n20 } from "y"\nnumber below = 1\n
+1 | import x, { n1, n2 } from "y"\nnumber below = 1\n
+1 | import x, { n1, n2, n3 } from "y"\nnumber below = 1\n
+1 | import x, { n1, n2, n3, n4 } from "y"\nnumber below = 1\n
+1 | import x, { n1, n2, n3, n4, n5 } from "y"\nnumber below = 1\n
+1 | import x, { n1, n2, n3, n4, n5, n6 } from "y"\nnumber below = 1\n
+1 | import x, { n1, n2, n3, n4, n5, n6, n7 } from "y"\nnumber below = 1\n
+1 | import x, { n1, n2, n3, n4, n5, n6, n7, n8 } from "y"\nnumber below = 1\n
+1 | import x, { n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12 } from "y"\nnumber below = 1\n
+1 | import x, { n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14, n15, n16, n17 } from "y"\nnumber below = 1\n
+1 | import x, { n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14, n15, n16, n17, n18, n19, n20 } from "y"\nnumber below = 1\n
+1 | interface User { n1: string; n2: string }\nnumber below = 1\n
+1 | interface User { n1: string; n2: string; function void f() }\nnumber below = 1\n
+1 | interface User { n1: string; n2: string; n3: string }\nnumber below = 1\n
+1 | interface User { n1: string; n2: string; n3: string; function void f() }\nnumber below = 1\n
+1 | interface User { n1: string; n2: string; n3: string; n4: string }\nnumber below = 1\n
+1 | interface User { n1: string; n2: string; n3: string; n4: string; function void f() }\nnumber below = 1\n
+1 | interface User { n1: string; n2: string; n3: string; n4: string; n5: string }\nnumber below = 1\n
+1 | interface User { n1: string; n2: string; n3: string; n4: string; n5: string; function void f() }\nnumber below = 1\n
+1 | interface User { n1: string; n2: string; n3: string; n4: string; n5: string; n6: string }\nnumber below = 1\n
+1 | interface User { n1: string; n2: string; n3: string; n4: string; n5: string; n6: string; function void f() }\nnumber below = 1\n
+1 | interface User { n1: string; n2: string; n3: string; n4: string; n5: string; n6: string; n7: string }\nnumber below = 1\n
+1 | interface User { n1: string; n2: string; n3: string; n4: string; n5: string; n6: string; n7: string; function void f() }\nnumber below = 1\n
+1 | interface User { n1: string; n2: string; n3: string; n4: string; n5: string; n6: string; n7: string; n8: string }\nnumber below = 1\n
+1 | interface User { n1: string; n2: string; n3: string; n4: string; n5: string; n6: string; n7: string; n8: string; function void f() }\nnumber below = 1\n
+1 | interface User { n1: string; n2: string; n3: string; n4: string; n5: string; n6: string; n7: string; n8: string; n9: string; n10: string; n11: string; n12: string }\nnumber below = 1\n
+1 | interface User { n1: string; n2: string; n3: string; n4: string; n5: string; n6: string; n7: string; n8: string; n9: string; n10: string; n11: string; n12: string; function void f() }\nnumber below = 1\n
+1 | interface User { n1: string; n2: string; n3: string; n4: string; n5: string; n6: string; n7: string; n8: string; n9: string; n10: string; n11: string; n12: string; n13: string; n14: string; n15: string; n16: string; n17: string }\nnumber below = 1\n
+1 | interface User { n1: string; n2: string; n3: string; n4: string; n5: string; n6: string; n7: string; n8: string; n9: string; n10: string; n11: string; n12: string; n13: string; n14: string; n15: string; n16: string; n17: string; function void f() }\nnumber below = 1\n
+1 | interface User { n1: string; n2: string; n3: string; n4: string; n5: string; n6: string; n7: string; n8: string; n9: string; n10: string; n11: string; n12: string; n13: string; n14: string; n15: string; n16: string; n17: string; n18: string; n19: string; n20: string }\nnumber below = 1\n
+1 | interface User { n1: string; n2: string; n3: string; n4: string; n5: string; n6: string; n7: string; n8: string; n9: string; n10: string; n11: string; n12: string; n13: string; n14: string; n15: string; n16: string; n17: string; n18: string; n19: string; n20: string; function void f() }\nnumber below = 1\n
+1 | record R { void changed(number n1, number n2) }\nnumber below = 1\n
+1 | record R { void changed(number n1, number n2, number n3) }\nnumber below = 1\n
+1 | record R { void changed(number n1, number n2, number n3, number n4) }\nnumber below = 1\n
+1 | record R { void changed(number n1, number n2, number n3, number n4, number n5) }\nnumber below = 1\n
+1 | record R { void changed(number n1, number n2, number n3, number n4, number n5, number n6) }\nnumber below = 1\n
+1 | record R { void changed(number n1, number n2, number n3, number n4, number n5, number n6, number n7) }\nnumber below = 1\n
+1 | record R { void changed(number n1, number n2, number n3, number n4, number n5, number n6, number n7, number n8) }\nnumber below = 1\n
+1 | record R { void changed(number n1, number n2, number n3, number n4, number n5, number n6, number n7, number n8, number n9, number n10, number n11, number n12) }\nnumber below = 1\n
+1 | record R { void changed(number n1, number n2, number n3, number n4, number n5, number n6, number n7, number n8, number n9, number n10, number n11, number n12, number n13, number n14, number n15, number n16, number n17) }\nnumber below = 1\n
+1 | record R { void changed(number n1, number n2, number n3, number n4, number n5, number n6, number n7, number n8, number n9, number n10, number n11, number n12, number n13, number n14, number n15, number n16, number n17, number n18, number n19, number n20) }\nnumber below = 1\n
+1 | record R(number n1, number n2)\nnumber below = 1\n
+1 | record R(number n1, number n2, number n3)\nnumber below = 1\n
+1 | record R(number n1, number n2, number n3, number n4)\nnumber below = 1\n
+1 | record R(number n1, number n2, number n3, number n4, number n5)\nnumber below = 1\n
+1 | record R(number n1, number n2, number n3, number n4, number n5, number n6)\nnumber below = 1\n
+1 | record R(number n1, number n2, number n3, number n4, number n5, number n6, number n7)\nnumber below = 1\n
+1 | record R(number n1, number n2, number n3, number n4, number n5, number n6, number n7, number n8)\nnumber below = 1\n
+1 | record R(number n1, number n2, number n3, number n4, number n5, number n6, number n7, number n8, number n9, number n10, number n11, number n12)\nnumber below = 1\n
+1 | record R(number n1, number n2, number n3, number n4, number n5, number n6, number n7, number n8, number n9, number n10, number n11, number n12, number n13, number n14, number n15, number n16, number n17)\nnumber below = 1\n
+1 | record R(number n1, number n2, number n3, number n4, number n5, number n6, number n7, number n8, number n9, number n10, number n11, number n12, number n13, number n14, number n15, number n16, number n17, number n18, number n19, number n20)\nnumber below = 1\n
+1 | type S = "n1" | "n2" | "n3" | "n4" | "n5" | "n6" | "n7" | "n8" | "n9" | "n10" | "n11" | "n12" | "n13" | "n14" | "n15" | "n16" | "n17" | "n18" | "n19" | "n20"\nnumber below = 1\n
+1 | type S = "n1" | "n2" | "n3" | "n4" | "n5" | "n6" | "n7" | "n8" | "n9" | "n10" | "n11" | "n12" | "n13" | "n14" | "n15" | "n16" | "n17"\nnumber below = 1\n
+1 | type S = "n1" | "n2" | "n3" | "n4" | "n5" | "n6" | "n7" | "n8" | "n9" | "n10" | "n11" | "n12"\nnumber below = 1\n
+1 | type S = "n1" | "n2" | "n3" | "n4" | "n5" | "n6" | "n7" | "n8"\nnumber below = 1\n
+1 | type S = "n1" | "n2" | "n3" | "n4" | "n5" | "n6" | "n7"\nnumber below = 1\n
+1 | type S = "n1" | "n2" | "n3" | "n4" | "n5" | "n6"\nnumber below = 1\n
+1 | type S = "n1" | "n2" | "n3" | "n4" | "n5"\nnumber below = 1\n
+1 | type S = "n1" | "n2" | "n3" | "n4"\nnumber below = 1\n
+1 | type S = "n1" | "n2" | "n3"\nnumber below = 1\n
+1 | type S = "n1" | "n2"\nnumber below = 1\n
+1 | type S = N1 | N2 | N3 | N4 | N5 | N6 | N7 | N8 | N9 | N10 | N11 | N12 | N13 | N14 | N15 | N16 | N17 | N18 | N19 | N20\nnumber below = 1\n
+1 | type S = N1 | N2 | N3 | N4 | N5 | N6 | N7 | N8 | N9 | N10 | N11 | N12 | N13 | N14 | N15 | N16 | N17\nnumber below = 1\n
+1 | type S = N1 | N2 | N3 | N4 | N5 | N6 | N7 | N8 | N9 | N10 | N11 | N12\nnumber below = 1\n
+1 | type S = N1 | N2 | N3 | N4 | N5 | N6 | N7 | N8\nnumber below = 1\n
+1 | type S = N1 | N2 | N3 | N4 | N5 | N6 | N7\nnumber below = 1\n
+1 | type S = N1 | N2 | N3 | N4 | N5 | N6\nnumber below = 1\n
+1 | type S = N1 | N2 | N3 | N4 | N5\nnumber below = 1\n
+1 | type S = N1 | N2 | N3 | N4\nnumber below = 1\n
+1 | type S = N1 | N2 | N3\nnumber below = 1\n
+1 | type S = N1 | N2\nnumber below = 1\n
+1 | union S = "n1" | "n2" | "n3" | "n4" | "n5" | "n6" | "n7" | "n8" | "n9" | "n10" | "n11" | "n12" | "n13" | "n14" | "n15" | "n16" | "n17" | "n18" | "n19" | "n20"\nnumber below = 1\n
+1 | union S = "n1" | "n2" | "n3" | "n4" | "n5" | "n6" | "n7" | "n8" | "n9" | "n10" | "n11" | "n12" | "n13" | "n14" | "n15" | "n16" | "n17"\nnumber below = 1\n
+1 | union S = "n1" | "n2" | "n3" | "n4" | "n5" | "n6" | "n7" | "n8" | "n9" | "n10" | "n11" | "n12"\nnumber below = 1\n
+1 | union S = "n1" | "n2" | "n3" | "n4" | "n5" | "n6" | "n7" | "n8"\nnumber below = 1\n
+1 | union S = "n1" | "n2" | "n3" | "n4" | "n5" | "n6" | "n7"\nnumber below = 1\n
+1 | union S = "n1" | "n2" | "n3" | "n4" | "n5" | "n6"\nnumber below = 1\n
+1 | union S = "n1" | "n2" | "n3" | "n4" | "n5"\nnumber below = 1\n
+1 | union S = "n1" | "n2" | "n3" | "n4"\nnumber below = 1\n
+1 | union S = "n1" | "n2" | "n3"\nnumber below = 1\n
+1 | union S = "n1" | "n2"\nnumber below = 1\n
+
+=== Declarations with dozens of parts
+--- file
+1 | component Card({ n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14, n15, n16, n17, n18, n19, n20, n21, n22, n23, n24, n25, n26, n27, n28, n29, n30, n31, n32, n33, n34, n35, n36, n37, n38, n39, n40, n41, n42, n43, n44, n45, n46, n47, n48, n49, n50, n51, n52, n53, n54, n55, n56, n57, n58, n59, n60, n61, n62, n63, n64, n65, n66, n67, n68, n69, n70, n71, n72, n73, n74, n75, n76, n77, n78, n79, n80, n81, n82, n83, n84, n85, n86, n87, n88, n89, n90, n91, n92, n93, n94, n95, n96, n97, n98, n99, n100 }) { <p>a</p> }\nnumber below = 1\n
+1 | const Card = ({ n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14, n15, n16, n17, n18, n19, n20, n21, n22, n23, n24, n25, n26, n27, n28, n29, n30, n31, n32, n33, n34, n35, n36, n37, n38, n39, n40, n41, n42, n43, n44, n45, n46, n47, n48, n49, n50, n51, n52, n53, n54, n55, n56, n57, n58, n59, n60, n61, n62, n63, n64, n65, n66, n67, n68, n69, n70, n71, n72, n73, n74, n75, n76, n77, n78, n79, n80, n81, n82, n83, n84, n85, n86, n87, n88, n89, n90, n91, n92, n93, n94, n95, n96, n97, n98, n99, n100 }) => <p>a</p>\nnumber below = 1\n
+1 | const f = (n1: string, n2: string, n3: string, n4: string, n5: string, n6: string, n7: string, n8: string, n9: string, n10: string, n11: string, n12: string, n13: string, n14: string, n15: string, n16: string, n17: string, n18: string, n19: string, n20: string, n21: string, n22: string, n23: string, n24: string, n25: string, n26: string, n27: string, n28: string, n29: string, n30: string, n31: string, n32: string, n33: string, n34: string, n35: string, n36: string, n37: string, n38: string, n39: string, n40: string, n41: string, n42: string, n43: string, n44: string, n45: string, n46: string, n47: string, n48: string, n49: string, n50: string, n51: string, n52: string, n53: string, n54: string, n55: string, n56: string, n57: string, n58: string, n59: string, n60: string, n61: string, n62: string, n63: string, n64: string, n65: string, n66: string, n67: string, n68: string, n69: string, n70: string, n71: string, n72: string, n73: string, n74: string, n75: string, n76: string, n77: string, n78: string, n79: string, n80: string, n81: string, n82: string, n83: string, n84: string, n85: string, n86: string, n87: string, n88: string, n89: string, n90: string, n91: string, n92: string, n93: string, n94: string, n95: string, n96: string, n97: string, n98: string, n99: string, n100: string) => 1\nnumber below = 1\n
+1 | const { n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14, n15, n16, n17, n18, n19, n20, n21, n22, n23, n24, n25, n26, n27, n28, n29, n30, n31, n32, n33, n34, n35, n36, n37, n38, n39, n40, n41, n42, n43, n44, n45, n46, n47, n48, n49, n50, n51, n52, n53, n54, n55, n56, n57, n58, n59, n60, n61, n62, n63, n64, n65, n66, n67, n68, n69, n70, n71, n72, n73, n74, n75, n76, n77, n78, n79, n80, n81, n82, n83, n84, n85, n86, n87, n88, n89, n90, n91, n92, n93, n94, n95, n96, n97, n98, n99, n100 } = require("y")\nnumber below = 1\n
+1 | enum S { N1, N2, N3, N4, N5, N6, N7, N8, N9, N10, N11, N12, N13, N14, N15, N16, N17, N18, N19, N20, N21, N22, N23, N24, N25, N26, N27, N28, N29, N30, N31, N32, N33, N34, N35, N36, N37, N38, N39, N40, N41, N42, N43, N44, N45, N46, N47, N48, N49, N50, N51, N52, N53, N54, N55, N56, N57, N58, N59, N60, N61, N62, N63, N64, N65, N66, N67, N68, N69, N70, N71, N72, N73, N74, N75, N76, N77, N78, N79, N80, N81, N82, N83, N84, N85, N86, N87, N88, N89, N90, N91, N92, N93, N94, N95, N96, N97, N98, N99, N100 }\nnumber below = 1\n
+1 | function Card(props) { return <p>@{props.n1} @{props.n2} @{props.n3} @{props.n4} @{props.n5} @{props.n6} @{props.n7} @{props.n8} @{props.n9} @{props.n10} @{props.n11} @{props.n12} @{props.n13} @{props.n14} @{props.n15} @{props.n16} @{props.n17} @{props.n18} @{props.n19} @{props.n20} @{props.n21} @{props.n22} @{props.n23} @{props.n24} @{props.n25} @{props.n26} @{props.n27} @{props.n28} @{props.n29} @{props.n30} @{props.n31} @{props.n32} @{props.n33} @{props.n34} @{props.n35} @{props.n36} @{props.n37} @{props.n38} @{props.n39} @{props.n40} @{props.n41} @{props.n42} @{props.n43} @{props.n44} @{props.n45} @{props.n46} @{props.n47} @{props.n48} @{props.n49} @{props.n50} @{props.n51} @{props.n52} @{props.n53} @{props.n54} @{props.n55} @{props.n56} @{props.n57} @{props.n58} @{props.n59} @{props.n60} @{props.n61} @{props.n62} @{props.n63} @{props.n64} @{props.n65} @{props.n66} @{props.n67} @{props.n68} @{props.n69} @{props.n70} @{props.n71} @{props.n72} @{props.n73} @{props.n74} @{props.n75} @{props.n76} @{props.n77} @{props.n78} @{props.n79} @{props.n80} @{props.n81} @{props.n82} @{props.n83} @{props.n84} @{props.n85} @{props.n86} @{props.n87} @{props.n88} @{props.n89} @{props.n90} @{props.n91} @{props.n92} @{props.n93} @{props.n94} @{props.n95} @{props.n96} @{props.n97} @{props.n98} @{props.n99} @{props.n100}</p> }\nnumber below = 1\n
+1 | function void f(x: "n1" | "n2" | "n3" | "n4" | "n5" | "n6" | "n7" | "n8" | "n9" | "n10" | "n11" | "n12" | "n13" | "n14" | "n15" | "n16" | "n17" | "n18" | "n19" | "n20" | "n21" | "n22" | "n23" | "n24" | "n25" | "n26" | "n27" | "n28" | "n29" | "n30" | "n31" | "n32" | "n33" | "n34" | "n35" | "n36" | "n37" | "n38" | "n39" | "n40" | "n41" | "n42" | "n43" | "n44" | "n45" | "n46" | "n47" | "n48" | "n49" | "n50" | "n51" | "n52" | "n53" | "n54" | "n55" | "n56" | "n57" | "n58" | "n59" | "n60" | "n61" | "n62" | "n63" | "n64" | "n65" | "n66" | "n67" | "n68" | "n69" | "n70" | "n71" | "n72" | "n73" | "n74" | "n75" | "n76" | "n77" | "n78" | "n79" | "n80" | "n81" | "n82" | "n83" | "n84" | "n85" | "n86" | "n87" | "n88" | "n89" | "n90" | "n91" | "n92" | "n93" | "n94" | "n95" | "n96" | "n97" | "n98" | "n99" | "n100") { }\nnumber below = 1\n
+1 | function void f(x: { n1: string; n2: string; n3: string; n4: string; n5: string; n6: string; n7: string; n8: string; n9: string; n10: string; n11: string; n12: string; n13: string; n14: string; n15: string; n16: string; n17: string; n18: string; n19: string; n20: string; n21: string; n22: string; n23: string; n24: string; n25: string; n26: string; n27: string; n28: string; n29: string; n30: string; n31: string; n32: string; n33: string; n34: string; n35: string; n36: string; n37: string; n38: string; n39: string; n40: string; n41: string; n42: string; n43: string; n44: string; n45: string; n46: string; n47: string; n48: string; n49: string; n50: string; n51: string; n52: string; n53: string; n54: string; n55: string; n56: string; n57: string; n58: string; n59: string; n60: string; n61: string; n62: string; n63: string; n64: string; n65: string; n66: string; n67: string; n68: string; n69: string; n70: string; n71: string; n72: string; n73: string; n74: string; n75: string; n76: string; n77: string; n78: string; n79: string; n80: string; n81: string; n82: string; n83: string; n84: string; n85: string; n86: string; n87: string; n88: string; n89: string; n90: string; n91: string; n92: string; n93: string; n94: string; n95: string; n96: string; n97: string; n98: string; n99: string; n100: string }) { }\nnumber below = 1\n
+- | import x from "y"\nimport { n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14, n15, n16, n17, n18, n19, n20, n21, n22, n23, n24, n25, n26, n27, n28, n29, n30, n31, n32, n33, n34, n35, n36, n37, n38, n39, n40, n41, n42, n43, n44, n45, n46, n47, n48, n49, n50, n51, n52, n53, n54, n55, n56, n57, n58, n59, n60, n61, n62, n63, n64, n65, n66, n67, n68, n69, n70, n71, n72, n73, n74, n75, n76, n77, n78, n79, n80, n81, n82, n83, n84, n85, n86, n87, n88, n89, n90, n91, n92, n93, n94, n95, n96, n97, n98, n99, n100 } from "y"\nnumber below = 1\n
+1 | import x, { n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14, n15, n16, n17, n18, n19, n20, n21, n22, n23, n24, n25, n26, n27, n28, n29, n30, n31, n32, n33, n34, n35, n36, n37, n38, n39, n40, n41, n42, n43, n44, n45, n46, n47, n48, n49, n50, n51, n52, n53, n54, n55, n56, n57, n58, n59, n60, n61, n62, n63, n64, n65, n66, n67, n68, n69, n70, n71, n72, n73, n74, n75, n76, n77, n78, n79, n80, n81, n82, n83, n84, n85, n86, n87, n88, n89, n90, n91, n92, n93, n94, n95, n96, n97, n98, n99, n100 } from "y"\nnumber below = 1\n
+1 | interface User { n1: string; n2: string; n3: string; n4: string; n5: string; n6: string; n7: string; n8: string; n9: string; n10: string; n11: string; n12: string; n13: string; n14: string; n15: string; n16: string; n17: string; n18: string; n19: string; n20: string; n21: string; n22: string; n23: string; n24: string; n25: string; n26: string; n27: string; n28: string; n29: string; n30: string; n31: string; n32: string; n33: string; n34: string; n35: string; n36: string; n37: string; n38: string; n39: string; n40: string; n41: string; n42: string; n43: string; n44: string; n45: string; n46: string; n47: string; n48: string; n49: string; n50: string; n51: string; n52: string; n53: string; n54: string; n55: string; n56: string; n57: string; n58: string; n59: string; n60: string; n61: string; n62: string; n63: string; n64: string; n65: string; n66: string; n67: string; n68: string; n69: string; n70: string; n71: string; n72: string; n73: string; n74: string; n75: string; n76: string; n77: string; n78: string; n79: string; n80: string; n81: string; n82: string; n83: string; n84: string; n85: string; n86: string; n87: string; n88: string; n89: string; n90: string; n91: string; n92: string; n93: string; n94: string; n95: string; n96: string; n97: string; n98: string; n99: string; n100: string }\nnumber below = 1\n
+1 | interface User { n1: string; n2: string; n3: string; n4: string; n5: string; n6: string; n7: string; n8: string; n9: string; n10: string; n11: string; n12: string; n13: string; n14: string; n15: string; n16: string; n17: string; n18: string; n19: string; n20: string; n21: string; n22: string; n23: string; n24: string; n25: string; n26: string; n27: string; n28: string; n29: string; n30: string; n31: string; n32: string; n33: string; n34: string; n35: string; n36: string; n37: string; n38: string; n39: string; n40: string; n41: string; n42: string; n43: string; n44: string; n45: string; n46: string; n47: string; n48: string; n49: string; n50: string; n51: string; n52: string; n53: string; n54: string; n55: string; n56: string; n57: string; n58: string; n59: string; n60: string; n61: string; n62: string; n63: string; n64: string; n65: string; n66: string; n67: string; n68: string; n69: string; n70: string; n71: string; n72: string; n73: string; n74: string; n75: string; n76: string; n77: string; n78: string; n79: string; n80: string; n81: string; n82: string; n83: string; n84: string; n85: string; n86: string; n87: string; n88: string; n89: string; n90: string; n91: string; n92: string; n93: string; n94: string; n95: string; n96: string; n97: string; n98: string; n99: string; n100: string; function void f() }\nnumber below = 1\n
+1 | record R { void changed(number n1, number n2, number n3, number n4, number n5, number n6, number n7, number n8, number n9, number n10, number n11, number n12, number n13, number n14, number n15, number n16, number n17, number n18, number n19, number n20, number n21, number n22, number n23, number n24, number n25, number n26, number n27, number n28, number n29, number n30, number n31, number n32, number n33, number n34, number n35, number n36, number n37, number n38, number n39, number n40, number n41, number n42, number n43, number n44, number n45, number n46, number n47, number n48, number n49, number n50, number n51, number n52, number n53, number n54, number n55, number n56, number n57, number n58, number n59, number n60, number n61, number n62, number n63, number n64, number n65, number n66, number n67, number n68, number n69, number n70, number n71, number n72, number n73, number n74, number n75, number n76, number n77, number n78, number n79, number n80, number n81, number n82, number n83, number n84, number n85, number n86, number n87, number n88, number n89, number n90, number n91, number n92, number n93, number n94, number n95, number n96, number n97, number n98, number n99, number n100) }\nnumber below = 1\n
+1 | record R(number n1, number n2, number n3, number n4, number n5, number n6, number n7, number n8, number n9, number n10, number n11, number n12, number n13, number n14, number n15, number n16, number n17, number n18, number n19, number n20, number n21, number n22, number n23, number n24, number n25, number n26, number n27, number n28, number n29, number n30, number n31, number n32, number n33, number n34, number n35, number n36, number n37, number n38, number n39, number n40, number n41, number n42, number n43, number n44, number n45, number n46, number n47, number n48, number n49, number n50, number n51, number n52, number n53, number n54, number n55, number n56, number n57, number n58, number n59, number n60, number n61, number n62, number n63, number n64, number n65, number n66, number n67, number n68, number n69, number n70, number n71, number n72, number n73, number n74, number n75, number n76, number n77, number n78, number n79, number n80, number n81, number n82, number n83, number n84, number n85, number n86, number n87, number n88, number n89, number n90, number n91, number n92, number n93, number n94, number n95, number n96, number n97, number n98, number n99, number n100)\nnumber below = 1\n
+1 | type S = "n1" | "n2" | "n3" | "n4" | "n5" | "n6" | "n7" | "n8" | "n9" | "n10" | "n11" | "n12" | "n13" | "n14" | "n15" | "n16" | "n17" | "n18" | "n19" | "n20" | "n21" | "n22" | "n23" | "n24" | "n25" | "n26" | "n27" | "n28" | "n29" | "n30" | "n31" | "n32" | "n33" | "n34" | "n35" | "n36" | "n37" | "n38" | "n39" | "n40" | "n41" | "n42" | "n43" | "n44" | "n45" | "n46" | "n47" | "n48" | "n49" | "n50" | "n51" | "n52" | "n53" | "n54" | "n55" | "n56" | "n57" | "n58" | "n59" | "n60" | "n61" | "n62" | "n63" | "n64" | "n65" | "n66" | "n67" | "n68" | "n69" | "n70" | "n71" | "n72" | "n73" | "n74" | "n75" | "n76" | "n77" | "n78" | "n79" | "n80" | "n81" | "n82" | "n83" | "n84" | "n85" | "n86" | "n87" | "n88" | "n89" | "n90" | "n91" | "n92" | "n93" | "n94" | "n95" | "n96" | "n97" | "n98" | "n99" | "n100"\nnumber below = 1\n
+1 | type S = N1 | N2 | N3 | N4 | N5 | N6 | N7 | N8 | N9 | N10 | N11 | N12 | N13 | N14 | N15 | N16 | N17 | N18 | N19 | N20 | N21 | N22 | N23 | N24 | N25 | N26 | N27 | N28 | N29 | N30 | N31 | N32 | N33 | N34 | N35 | N36 | N37 | N38 | N39 | N40 | N41 | N42 | N43 | N44 | N45 | N46 | N47 | N48 | N49 | N50 | N51 | N52 | N53 | N54 | N55 | N56 | N57 | N58 | N59 | N60 | N61 | N62 | N63 | N64 | N65 | N66 | N67 | N68 | N69 | N70 | N71 | N72 | N73 | N74 | N75 | N76 | N77 | N78 | N79 | N80 | N81 | N82 | N83 | N84 | N85 | N86 | N87 | N88 | N89 | N90 | N91 | N92 | N93 | N94 | N95 | N96 | N97 | N98 | N99 | N100\nnumber below = 1\n
+1 | union S = "n1" | "n2" | "n3" | "n4" | "n5" | "n6" | "n7" | "n8" | "n9" | "n10" | "n11" | "n12" | "n13" | "n14" | "n15" | "n16" | "n17" | "n18" | "n19" | "n20" | "n21" | "n22" | "n23" | "n24" | "n25" | "n26" | "n27" | "n28" | "n29" | "n30" | "n31" | "n32" | "n33" | "n34" | "n35" | "n36" | "n37" | "n38" | "n39" | "n40" | "n41" | "n42" | "n43" | "n44" | "n45" | "n46" | "n47" | "n48" | "n49" | "n50" | "n51" | "n52" | "n53" | "n54" | "n55" | "n56" | "n57" | "n58" | "n59" | "n60" | "n61" | "n62" | "n63" | "n64" | "n65" | "n66" | "n67" | "n68" | "n69" | "n70" | "n71" | "n72" | "n73" | "n74" | "n75" | "n76" | "n77" | "n78" | "n79" | "n80" | "n81" | "n82" | "n83" | "n84" | "n85" | "n86" | "n87" | "n88" | "n89" | "n90" | "n91" | "n92" | "n93" | "n94" | "n95" | "n96" | "n97" | "n98" | "n99" | "n100"\nnumber below = 1\n
+
+=== Names and texts just under and just over 100 and 300 characters
+--- body
+1 | const nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn = 1\n
+1 | const nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn = 1\n
+1 | const nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn = 1\n
+1 | const nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn = 1\n
+1 | const nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn = 1\n
+1 | const nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn = 1\n
+1 | const nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn = 1\n
+1 | for (let i = 0; i < nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn; i++) { g(i) }\n
+1 | for (let i = 0; i < nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn; i++) { g(i) }\n
+1 | for (let i = 0; i < nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn; i++) { g(i) }\n
+1 | for (let i = 0; i < nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn; i++) { g(i) }\n
+1 | for (let i = 0; i < nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn; i++) { g(i) }\n
+1 | for (let i = 0; i < nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn; i++) { g(i) }\n
+1 | for (let i = 0; i < nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn; i++) { g(i) }\n
+1 | for (let i = 0; i < nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn; i++) { g(i) }\n
+1 | let nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn = 1, b = 2\n
+1 | let nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn = 1, b = 2\n
+1 | let nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn = 1, b = 2\n
+1 | let nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn = 1, b = 2\n
+1 | let nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn = 1, b = 2\n
+1 | let nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn = 1, b = 2\n
+1 | let nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn = 1, b = 2\n
+1 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string = ""\n
+1 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string = ""\n
+1 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string = ""\n
+1 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string = ""\n
+1 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string = ""\n
+1 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string = ""\n
+1 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string = ""\n
+1 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string = ""\n
+1 | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string = ""\n
+--- content
+1 | <ul>@for (Row r of nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn) { <li>a</li> }</ul>\n
+1 | <ul>@for (Row r of nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn) { <li>a</li> }</ul>\n
+1 | <ul>@for (Row r of nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn) { <li>a</li> }</ul>\n
+1 | <ul>@for (Row r of nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn) { <li>a</li> }</ul>\n
+1 | <ul>@for (Row r of nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn) { <li>a</li> }</ul>\n
+1 | <ul>@for (Row r of nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn) { <li>a</li> }</ul>\n
+1 | <ul>@for (Row r of nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn) { <li>a</li> }</ul>\n
+--- file
+1 | component Card({ nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn }) { <p>a</p> }\n
+1 | component Card({ nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn }) { <p>a</p> }\n
+1 | component Card({ nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn }) { <p>a</p> }\n
+1 | component Card({ nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn }) { <p>a</p> }\n
+1 | component Card({ nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn }) { <p>a</p> }\n
+1 | component Card({ nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn }) { <p>a</p> }\n
+1 | component Card({ nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn }) { <p>a</p> }\n
+1 | component Card({ nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn }) { <p>a</p> }\n
+1 | component Card({ nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn }) { <p>a</p> }\n
+1 | component Card({ nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn }) { <p>a</p> }\n
+1 | component Card({ nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn }) { <p>a</p> }\n
+1 | component Card({ nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn }) { <p>a</p> }\n
+1 | component Card({ nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn }) { <p>a</p> }\n
+1 | component Card({ nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn }) { <p>a</p> }\n
+1 | const Card = ({ nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn }) => <p>a</p>\n
+1 | const Card = ({ nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn }) => <p>a</p>\n
+1 | const Card = ({ nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn }) => <p>a</p>\n
+1 | const Card = ({ nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn }) => <p>a</p>\n
+1 | const Card = ({ nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn }) => <p>a</p>\n
+1 | const Card = ({ nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn }) => <p>a</p>\n
+1 | const Card = ({ nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn }) => <p>a</p>\n
+1 | const nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn = (a: number) => a\n
+1 | const nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn = (a: number) => a\n
+1 | const nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn = (a: number) => a\n
+1 | const nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn = (a: number) => a\n
+1 | const nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn = (a: number) => a\n
+1 | const nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn = (a: number) => a\n
+1 | const nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn = (a: number) => a\n
+1 | const nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn = (a: number) => a\n
+1 | function void f(...nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string[]) { g() }\n
+1 | function void f(...nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string[]) { g() }\n
+1 | function void f(...nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string[]) { g() }\n
+1 | function void f(...nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string[]) { g() }\n
+1 | function void f(...nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string[]) { g() }\n
+1 | function void f(...nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string[]) { g() }\n
+1 | function void f(...nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string[]) { g() }\n
+- | import a from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\nimport { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+- | import a from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\nimport { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+- | import a from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\nimport { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+- | import a from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\nimport { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+- | import a from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\nimport { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+- | import a from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\nimport { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+- | import a from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\nimport { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+- | import a from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\nimport { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+- | import a from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\nimport { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+- | import a from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\nimport { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+- | import a from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\nimport { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+- | import a from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\nimport { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+- | import a from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\nimport { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+- | import a from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\nimport { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+1 | import a, { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+1 | import a, { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+1 | import a, { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+1 | import a, { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+1 | import a, { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+1 | import a, { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+1 | import a, { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+1 | import a, { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+1 | import a, { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+1 | import a, { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+1 | import a, { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+1 | import a, { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+1 | import a, { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+1 | import a, { b } from "./nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"\n
+- | import nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn from "./a"\nimport { b } from "./a"\n
+1 | import nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn, { b } from "./a"\n
+- | import nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn from "./a"\nimport { b } from "./a"\n
+1 | import nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn, { b } from "./a"\n
+- | import nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn from "./a"\nimport { b } from "./a"\n
+1 | import nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn, { b } from "./a"\n
+- | import nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn from "./a"\nimport { b } from "./a"\n
+1 | import nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn, { b } from "./a"\n
+- | import nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn from "./a"\nimport { b } from "./a"\n
+1 | import nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn, { b } from "./a"\n
+- | import nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn from "./a"\nimport { b } from "./a"\n
+1 | import nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn, { b } from "./a"\n
+- | import nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn from "./a"\nimport { b } from "./a"\n
+1 | import nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn, { b } from "./a"\n
+1 | interface User { nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string }\n
+1 | interface User { nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string }\n
+1 | interface User { nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string }\n
+1 | interface User { nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string }\n
+1 | interface User { nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string }\n
+1 | interface User { nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string }\n
+1 | interface User { nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string }\n
+1 | interface User { nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string }\n
+1 | interface User { nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string }\n
+1 | interface User { nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string }\n
+1 | interface User { nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string }\n
+1 | interface User { nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string }\n
+1 | interface User { nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string }\n
+1 | interface User { nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn: string }\n
+1 | newtype Id = nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\n
+1 | newtype Id = nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\n
+1 | newtype Id = nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\n
+1 | newtype Id = nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\n
+1 | newtype Id = nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\n
+1 | newtype Id = nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\n
+1 | newtype Id = nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\n
+- | newtype Id(nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn)\n
+- | newtype Id(nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn)\n
+- | newtype Id(nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn)\n
+- | newtype Id(nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn)\n
+- | newtype Id(nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn)\n
+- | newtype Id(nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn)\n
+- | newtype Id(nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn)\n
+
+=== The same with characters of many bytes
+--- file
+- | import a from "./ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\nimport { b } from "./ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+- | import a from "./éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\nimport { b } from "./éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+- | import a from "./ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\nimport { b } from "./ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+- | import a from "./ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\nimport { b } from "./ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+- | import a from "./éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\nimport { b } from "./éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+- | import a from "./ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\nimport { b } from "./ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+- | import a from "./ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\nimport { b } from "./ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+- | import a from "./éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\nimport { b } from "./éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+- | import a from "./ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\nimport { b } from "./ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+- | import a from "./éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\nimport { b } from "./éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+- | import a from "./ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\nimport { b } from "./ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+- | import a from "./éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\nimport { b } from "./éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+- | import a from "./ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\nimport { b } from "./ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+- | import a from "./éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\nimport { b } from "./éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+- | import a from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\nimport { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+- | import a from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\nimport { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+- | import a from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\nimport { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+- | import a from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\nimport { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+- | import a from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\nimport { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+- | import a from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\nimport { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+- | import a from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\nimport { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+- | import a from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\nimport { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+- | import a from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\nimport { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+- | import a from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\nimport { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+- | import a from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\nimport { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+- | import a from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\nimport { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+- | import a from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\nimport { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+- | import a from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\nimport { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+- | import a from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\nimport { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+- | import a from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\nimport { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+- | import a from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\nimport { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+- | import a from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\nimport { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+- | import a from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\nimport { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+- | import a from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\nimport { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+- | import a from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\nimport { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+- | import a from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\nimport { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+- | import a from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\nimport { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+- | import a from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\nimport { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+- | import a from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\nimport { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+- | import a from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\nimport { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+- | import a from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\nimport { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+- | import a from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\nimport { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+1 | import a, { b } from "./ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+1 | import a, { b } from "./éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+1 | import a, { b } from "./ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+1 | import a, { b } from "./ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+1 | import a, { b } from "./éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+1 | import a, { b } from "./ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+1 | import a, { b } from "./ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+1 | import a, { b } from "./éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+1 | import a, { b } from "./ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+1 | import a, { b } from "./éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+1 | import a, { b } from "./ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+1 | import a, { b } from "./éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+1 | import a, { b } from "./ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+1 | import a, { b } from "./éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"\n
+1 | import a, { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+1 | import a, { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+1 | import a, { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+1 | import a, { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+1 | import a, { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+1 | import a, { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+1 | import a, { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+1 | import a, { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+1 | import a, { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+1 | import a, { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+1 | import a, { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+1 | import a, { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+1 | import a, { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+1 | import a, { b } from "./名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"\n
+1 | import a, { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+1 | import a, { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+1 | import a, { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+1 | import a, { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+1 | import a, { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+1 | import a, { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+1 | import a, { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+1 | import a, { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+1 | import a, { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+1 | import a, { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+1 | import a, { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+1 | import a, { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+1 | import a, { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+1 | import a, { b } from "./😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"\n
+
+=== A value with no type, wherever something can be declared
+--- body
+1 | const v = !open, w = 1\ny = 2\n
+1 | const v = "a" + n * 2, w = 1\ny = 2\n
+1 | const v = "c", w = 1\ny = 2\n
+1 | const v = (1 + 2) * 3, w = 1\ny = 2\n
+1 | const v = -1 - 2, w = 1\ny = 2\n
+1 | const v = -pause, w = 1\ny = 2\n
+1 | const v = 1 < 2, w = 1\ny = 2\n
+1 | const v = 1, w = 1\ny = 2\n
+1 | const v = 150kB, w = 1\ny = 2\n
+1 | const v = 2 * 3, w = 1\ny = 2\n
+1 | const v = 2 < count, w = 1\ny = 2\n
+1 | const v = 40pct, w = 1\ny = 2\n
+1 | const v = 5m * 2, w = 1\ny = 2\n
+1 | const v = 5m, w = 1\ny = 2\n
+1 | const v = Map<string, List<number>>(), w = 1\ny = 2\n
+1 | const v = Map<string, number>(), w = 1\ny = 2\n
+1 | const v = ["c", "d"], w = 1\ny = 2\n
+1 | const v = [-1, 2], w = 1\ny = 2\n
+1 | const v = [Map<string, number>()], w = 1\ny = 2\n
+1 | const v = [], w = 1\ny = 2\n
+1 | const v = [a < b, c > (d)], w = 1\ny = 2\n
+1 | const v = [a < b, c > d], w = 1\ny = 2\n
+1 | const v = [f()], w = 1\ny = 2\n
+1 | const v = [n - 1, 2], w = 1\ny = 2\n
+1 | const v = [true, false], w = 1\ny = 2\n
+1 | const v = a && b, w = 1\ny = 2\n
+1 | const v = a - b, w = 1\ny = 2\n
+1 | const v = a < b && c > d, w = 1\ny = 2\n
+1 | const v = a < b, w = 1\ny = 2\n
+1 | const v = a == b && !open, w = 1\ny = 2\n
+1 | const v = a || b, w = 1\ny = 2\n
+1 | const v = a.b, w = 1\ny = 2\n
+1 | const v = b * 2, w = 1\ny = 2\n
+1 | const v = count + 1, w = 1\ny = 2\n
+1 | const v = count > 1 && open, w = 1\ny = 2\n
+1 | const v = count > 1 || "c", w = 1\ny = 2\n
+1 | const v = f(), w = 1\ny = 2\n
+1 | const v = f(a < b), w = 1\ny = 2\n
+1 | const v = items.length - 1, w = 1\ny = 2\n
+1 | const v = items.length == 0, w = 1\ny = 2\n
+1 | const v = l[0], w = 1\ny = 2\n
+1 | const v = make<string, number>(1), w = 1\ny = 2\n
+1 | const v = make<string>(1) == b, w = 1\ny = 2\n
+1 | const v = make<string>(1), w = 1\ny = 2\n
+1 | const v = name || "c", w = 1\ny = 2\n
+1 | const v = null, w = 1\ny = 2\n
+1 | const v = open || true, w = 1\ny = 2\n
+1 | const v = pause * 2, w = 1\ny = 2\n
+1 | const v = time.now() - started, w = 1\ny = 2\n
+1 | const v = true, w = 1\ny = 2\n
+- | g([1, a])\ny = 2\n
+1 | g([1, v := !open])\ny = 2\n
+1 | g([1, v := "a" + n * 2])\ny = 2\n
+1 | g([1, v := "c"])\ny = 2\n
+1 | g([1, v := (1 + 2) * 3])\ny = 2\n
+1 | g([1, v := -1 - 2])\ny = 2\n
+1 | g([1, v := -pause])\ny = 2\n
+1 | g([1, v := 1 < 2])\ny = 2\n
+1 | g([1, v := 150kB])\ny = 2\n
+1 | g([1, v := 1])\ny = 2\n
+1 | g([1, v := 2 * 3])\ny = 2\n
+1 | g([1, v := 2 < count])\ny = 2\n
+1 | g([1, v := 40pct])\ny = 2\n
+1 | g([1, v := 5m * 2])\ny = 2\n
+1 | g([1, v := 5m])\ny = 2\n
+1 | g([1, v := Map<string, List<number>>()])\ny = 2\n
+1 | g([1, v := Map<string, number>()])\ny = 2\n
+1 | g([1, v := ["c", "d"]])\ny = 2\n
+1 | g([1, v := [-1, 2]])\ny = 2\n
+1 | g([1, v := [Map<string, number>()]])\ny = 2\n
+1 | g([1, v := []])\ny = 2\n
+1 | g([1, v := [a < b, c > (d)]])\ny = 2\n
+1 | g([1, v := [a < b, c > d]])\ny = 2\n
+1 | g([1, v := [f()]])\ny = 2\n
+1 | g([1, v := [n - 1, 2]])\ny = 2\n
+1 | g([1, v := [true, false]])\ny = 2\n
+1 | g([1, v := a && b])\ny = 2\n
+1 | g([1, v := a - b])\ny = 2\n
+1 | g([1, v := a < b && c > d])\ny = 2\n
+1 | g([1, v := a < b])\ny = 2\n
+1 | g([1, v := a == b && !open])\ny = 2\n
+1 | g([1, v := a || b])\ny = 2\n
+1 | g([1, v := a.b])\ny = 2\n
+1 | g([1, v := b * 2])\ny = 2\n
+1 | g([1, v := count + 1])\ny = 2\n
+1 | g([1, v := count > 1 && open])\ny = 2\n
+1 | g([1, v := count > 1 || "c"])\ny = 2\n
+1 | g([1, v := f()])\ny = 2\n
+1 | g([1, v := f(a < b)])\ny = 2\n
+1 | g([1, v := items.length - 1])\ny = 2\n
+1 | g([1, v := items.length == 0])\ny = 2\n
+1 | g([1, v := l[0]])\ny = 2\n
+1 | g([1, v := make<string, number>(1)])\ny = 2\n
+1 | g([1, v := make<string>(1) == b])\ny = 2\n
+1 | g([1, v := make<string>(1)])\ny = 2\n
+1 | g([1, v := name || "c"])\ny = 2\n
+1 | g([1, v := null])\ny = 2\n
+1 | g([1, v := open || true])\ny = 2\n
+1 | g([1, v := pause * 2])\ny = 2\n
+1 | g([1, v := time.now() - started])\ny = 2\n
+1 | g([1, v := true])\ny = 2\n
+1 | let v = !open\ny = 2\n
+1 | let v = "a" + n * 2\ny = 2\n
+1 | let v = "c"\ny = 2\n
+1 | let v = (1 + 2) * 3\ny = 2\n
+1 | let v = -1 - 2\ny = 2\n
+1 | let v = -pause\ny = 2\n
+1 | let v = 1 < 2\ny = 2\n
+1 | let v = 150kB\ny = 2\n
+1 | let v = 1\ny = 2\n
+1 | let v = 2 * 3\ny = 2\n
+1 | let v = 2 < count\ny = 2\n
+1 | let v = 40pct\ny = 2\n
+1 | let v = 5m * 2\ny = 2\n
+1 | let v = 5m\ny = 2\n
+1 | let v = Map<string, List<number>>()\ny = 2\n
+1 | let v = Map<string, number>()\ny = 2\n
+1 | let v = ["c", "d"]\ny = 2\n
+1 | let v = [-1, 2]\ny = 2\n
+1 | let v = [Map<string, number>()]\ny = 2\n
+1 | let v = []\ny = 2\n
+1 | let v = [a < b, c > (d)]\ny = 2\n
+1 | let v = [a < b, c > d]\ny = 2\n
+1 | let v = [f()]\ny = 2\n
+1 | let v = [n - 1, 2]\ny = 2\n
+1 | let v = [true, false]\ny = 2\n
+1 | let v = a && b\ny = 2\n
+1 | let v = a - b\ny = 2\n
+1 | let v = a < b && c > d\ny = 2\n
+1 | let v = a < b\ny = 2\n
+1 | let v = a == b && !open\ny = 2\n
+1 | let v = a || b\ny = 2\n
+1 | let v = a.b\ny = 2\n
+1 | let v = b * 2\ny = 2\n
+1 | let v = count + 1\ny = 2\n
+1 | let v = count > 1 && open\ny = 2\n
+1 | let v = count > 1 || "c"\ny = 2\n
+1 | let v = f()\ny = 2\n
+1 | let v = f(a < b)\ny = 2\n
+1 | let v = items.length - 1\ny = 2\n
+1 | let v = items.length == 0\ny = 2\n
+1 | let v = l[0]\ny = 2\n
+1 | let v = make<string, number>(1)\ny = 2\n
+1 | let v = make<string>(1) == b\ny = 2\n
+1 | let v = make<string>(1)\ny = 2\n
+1 | let v = name || "c"\ny = 2\n
+1 | let v = null\ny = 2\n
+1 | let v = open || true\ny = 2\n
+1 | let v = pause * 2\ny = 2\n
+1 | let v = time.now() - started\ny = 2\n
+1 | let v = true\ny = 2\n
+- | number a = 1\ny = 2\n
+- | return a\n
+1 | return v := !open\n
+1 | return v := "a" + n * 2\n
+1 | return v := "c"\n
+1 | return v := (1 + 2) * 3\n
+1 | return v := -1 - 2\n
+1 | return v := -pause\n
+1 | return v := 1 < 2\n
+1 | return v := 150kB\n
+1 | return v := 1\n
+1 | return v := 2 * 3\n
+1 | return v := 2 < count\n
+1 | return v := 40pct\n
+1 | return v := 5m * 2\n
+1 | return v := 5m\n
+1 | return v := Map<string, List<number>>()\n
+1 | return v := Map<string, number>()\n
+1 | return v := ["c", "d"]\n
+1 | return v := [-1, 2]\n
+1 | return v := [Map<string, number>()]\n
+1 | return v := []\n
+1 | return v := [a < b, c > (d)]\n
+1 | return v := [a < b, c > d]\n
+1 | return v := [f()]\n
+1 | return v := [n - 1, 2]\n
+1 | return v := [true, false]\n
+1 | return v := a && b\n
+1 | return v := a - b\n
+1 | return v := a < b && c > d\n
+1 | return v := a < b\n
+1 | return v := a == b && !open\n
+1 | return v := a || b\n
+1 | return v := a.b\n
+1 | return v := b * 2\n
+1 | return v := count + 1\n
+1 | return v := count > 1 && open\n
+1 | return v := count > 1 || "c"\n
+1 | return v := f()\n
+1 | return v := f(a < b)\n
+1 | return v := items.length - 1\n
+1 | return v := items.length == 0\n
+1 | return v := l[0]\n
+1 | return v := make<string, number>(1)\n
+1 | return v := make<string>(1) == b\n
+1 | return v := make<string>(1)\n
+1 | return v := name || "c"\n
+1 | return v := null\n
+1 | return v := open || true\n
+1 | return v := pause * 2\n
+1 | return v := time.now() - started\n
+1 | return v := true\n
+1 | v := !open\ny = 2\n
+1 | v := "a" + n * 2\ny = 2\n
+1 | v := "c"\ny = 2\n
+1 | v := (1 + 2) * 3\ny = 2\n
+1 | v := -1 - 2\ny = 2\n
+1 | v := -pause\ny = 2\n
+1 | v := 1 < 2\ny = 2\n
+1 | v := 150kB\ny = 2\n
+1 | v := 1\ny = 2\n
+1 | v := 2 * 3\ny = 2\n
+1 | v := 2 < count\ny = 2\n
+1 | v := 40pct\ny = 2\n
+1 | v := 5m * 2\ny = 2\n
+1 | v := 5m\ny = 2\n
+1 | v := Map<string, List<number>>()\ny = 2\n
+1 | v := Map<string, number>()\ny = 2\n
+1 | v := ["c", "d"]\ny = 2\n
+1 | v := [-1, 2]\ny = 2\n
+1 | v := [Map<string, number>()]\ny = 2\n
+1 | v := []\ny = 2\n
+1 | v := [a < b, c > (d)]\ny = 2\n
+1 | v := [a < b, c > d]\ny = 2\n
+1 | v := [f()]\ny = 2\n
+1 | v := [n - 1, 2]\ny = 2\n
+1 | v := [true, false]\ny = 2\n
+1 | v := a && b\ny = 2\n
+1 | v := a - b\ny = 2\n
+1 | v := a < b && c > d\ny = 2\n
+1 | v := a < b\ny = 2\n
+1 | v := a == b && !open\ny = 2\n
+1 | v := a || b\ny = 2\n
+1 | v := a.b\ny = 2\n
+1 | v := b * 2\ny = 2\n
+1 | v := count + 1\ny = 2\n
+1 | v := count > 1 && open\ny = 2\n
+1 | v := count > 1 || "c"\ny = 2\n
+1 | v := f()\ny = 2\n
+1 | v := f(a < b)\ny = 2\n
+1 | v := items.length - 1\ny = 2\n
+1 | v := items.length == 0\ny = 2\n
+1 | v := l[0]\ny = 2\n
+1 | v := make<string, number>(1)\ny = 2\n
+1 | v := make<string>(1) == b\ny = 2\n
+1 | v := make<string>(1)\ny = 2\n
+1 | v := name || "c"\ny = 2\n
+1 | v := null\ny = 2\n
+1 | v := open || true\ny = 2\n
+1 | v := pause * 2\ny = 2\n
+1 | v := time.now() - started\ny = 2\n
+1 | v := true\ny = 2\n
+- | x = (a)\ny = 2\n
+1 | x = (v := !open)\ny = 2\n
+1 | x = (v := "a" + n * 2)\ny = 2\n
+1 | x = (v := "c")\ny = 2\n
+1 | x = (v := (1 + 2) * 3)\ny = 2\n
+1 | x = (v := -1 - 2)\ny = 2\n
+1 | x = (v := -pause)\ny = 2\n
+1 | x = (v := 1 < 2)\ny = 2\n
+1 | x = (v := 1)\ny = 2\n
+1 | x = (v := 150kB)\ny = 2\n
+1 | x = (v := 2 * 3)\ny = 2\n
+1 | x = (v := 2 < count)\ny = 2\n
+1 | x = (v := 40pct)\ny = 2\n
+1 | x = (v := 5m * 2)\ny = 2\n
+1 | x = (v := 5m)\ny = 2\n
+1 | x = (v := Map<string, List<number>>())\ny = 2\n
+1 | x = (v := Map<string, number>())\ny = 2\n
+1 | x = (v := ["c", "d"])\ny = 2\n
+1 | x = (v := [-1, 2])\ny = 2\n
+1 | x = (v := [Map<string, number>()])\ny = 2\n
+1 | x = (v := [])\ny = 2\n
+1 | x = (v := [a < b, c > (d)])\ny = 2\n
+1 | x = (v := [a < b, c > d])\ny = 2\n
+1 | x = (v := [f()])\ny = 2\n
+1 | x = (v := [n - 1, 2])\ny = 2\n
+1 | x = (v := [true, false])\ny = 2\n
+1 | x = (v := a && b)\ny = 2\n
+1 | x = (v := a - b)\ny = 2\n
+1 | x = (v := a < b && c > d)\ny = 2\n
+1 | x = (v := a < b)\ny = 2\n
+1 | x = (v := a == b && !open)\ny = 2\n
+1 | x = (v := a || b)\ny = 2\n
+1 | x = (v := a.b)\ny = 2\n
+1 | x = (v := b * 2)\ny = 2\n
+1 | x = (v := count + 1)\ny = 2\n
+1 | x = (v := count > 1 && open)\ny = 2\n
+1 | x = (v := count > 1 || "c")\ny = 2\n
+1 | x = (v := f())\ny = 2\n
+1 | x = (v := f(a < b))\ny = 2\n
+1 | x = (v := items.length - 1)\ny = 2\n
+1 | x = (v := items.length == 0)\ny = 2\n
+1 | x = (v := l[0])\ny = 2\n
+1 | x = (v := make<string, number>(1))\ny = 2\n
+1 | x = (v := make<string>(1) == b)\ny = 2\n
+1 | x = (v := make<string>(1))\ny = 2\n
+1 | x = (v := name || "c")\ny = 2\n
+1 | x = (v := null)\ny = 2\n
+1 | x = (v := open || true)\ny = 2\n
+1 | x = (v := pause * 2)\ny = 2\n
+1 | x = (v := time.now() - started)\ny = 2\n
+1 | x = (v := true)\ny = 2\n
+--- file
+2 | component A() {\n  const [v, setV] = useState(!open)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState("a" + n * 2)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState("c")\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState((1 + 2) * 3)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(-1 - 2)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(-pause)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(1 < 2)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(1)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(150kB)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(2 * 3)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(2 < count)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(40pct)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(5m * 2)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(5m)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(Map<string, List<number>>())\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(Map<string, number>())\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(["c", "d"])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState([-1, 2])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState([Map<string, number>()])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState([])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState([a < b, c > (d)])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState([a < b, c > d])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState([f()])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState([n - 1, 2])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState([true, false])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(a && b)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(a - b)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(a < b && c > d)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(a < b)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(a == b && !open)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(a || b)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(a.b)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(b * 2)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(count + 1)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(count > 1 && open)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(count > 1 || "c")\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(f())\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(f(a < b))\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(items.length - 1)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(items.length == 0)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(l[0])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(make<string, number>(1))\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(make<string>(1) == b)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(make<string>(1))\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(name || "c")\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(null)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(open || true)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(pause * 2)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(time.now() - started)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const [v, setV] = useState(true)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => !open, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => "a" + n * 2, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => "c", [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => (1 + 2) * 3, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => -1 - 2, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => -pause, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => 1 < 2, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => 1, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => 150kB, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => 2 * 3, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => 2 < count, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => 40pct, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => 5m * 2, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => 5m, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => Map<string, List<number>>(), [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => Map<string, number>(), [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => ["c", "d"], [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => [-1, 2], [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => [Map<string, number>()], [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => [], [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => [a < b, c > (d)], [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => [a < b, c > d], [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => [f()], [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => [n - 1, 2], [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => [true, false], [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => a && b, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => a - b, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => a < b && c > d, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => a < b, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => a == b && !open, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => a || b, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => a.b, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => b * 2, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => count + 1, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => count > 1 && open, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => count > 1 || "c", [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => f(), [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => f(a < b), [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => items.length - 1, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => items.length == 0, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => l[0], [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => make<string, number>(1), [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => make<string>(1) == b, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => make<string>(1), [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => name || "c", [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => null, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => open || true, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => pause * 2, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => time.now() - started, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  const v = useMemo(() => true, [])\n  <p>a</p>\n}\nrecord R { string s }\n
+- | component A() {\n  number a = 1\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = !open\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = "a" + n * 2\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = "c"\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = (1 + 2) * 3\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = -1 - 2\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = -pause\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = 1 < 2\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = 150kB\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = 1\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = 2 * 3\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = 2 < count\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = 40pct\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = 5m * 2\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = 5m\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = Map<string, List<number>>()\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = Map<string, number>()\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = ["c", "d"]\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = [-1, 2]\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = [Map<string, number>()]\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = []\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = [a < b, c > (d)]\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = [a < b, c > d]\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = [f()]\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = [n - 1, 2]\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = [true, false]\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = a && b\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = a - b\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = a < b && c > d\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = a < b\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = a == b && !open\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = a || b\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = a.b\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = b * 2\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = count + 1\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = count > 1 && open\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = count > 1 || "c"\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = f()\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = f(a < b)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = items.length - 1\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = items.length == 0\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = l[0]\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = make<string, number>(1)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = make<string>(1) == b\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = make<string>(1)\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = name || "c"\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = null\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = open || true\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = pause * 2\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = time.now() - started\n  <p>a</p>\n}\nrecord R { string s }\n
+2 | component A() {\n  var v = true\n  <p>a</p>\n}\nrecord R { string s }\n
+- | component Card(Point p) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = !open }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = "a" + n * 2 }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = "c" }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = (1 + 2) * 3 }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = -1 - 2 }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = -pause }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = 1 < 2 }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = 1 }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = 150kB }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = 2 * 3 }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = 2 < count }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = 40pct }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = 5m * 2 }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = 5m }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = Map<string, List<number>>() }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = Map<string, number>() }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = ["c", "d"] }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = [-1, 2] }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = [Map<string, number>()] }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = [] }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = [a < b, c > (d)] }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = [a < b, c > d] }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = [f()] }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = [n - 1, 2] }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = [true, false] }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = a && b }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = a - b }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = a < b && c > d }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = a < b }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = a == b && !open }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = a || b }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = a.b }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = b * 2 }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = count + 1 }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = count > 1 && open }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = count > 1 || "c" }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = f() }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = f(a < b) }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = items.length - 1 }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = items.length == 0 }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = l[0] }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = make<string, number>(1) }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = make<string>(1) == b }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = make<string>(1) }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = name || "c" }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = null }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = open || true }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = pause * 2 }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = time.now() - started }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | component Card({ v = true }) {\n  <p>a</p>\n}\nrecord R { string s }\n
+1 | const f = (v = !open) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = "a" + n * 2) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = "c") => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = (1 + 2) * 3) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = -1 - 2) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = -pause) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = 1 < 2) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = 1) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = 150kB) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = 2 * 3) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = 2 < count) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = 40pct) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = 5m * 2) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = 5m) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = Map<string, List<number>>()) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = Map<string, number>()) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = ["c", "d"]) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = [-1, 2]) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = [Map<string, number>()]) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = []) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = [a < b, c > (d)]) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = [a < b, c > d]) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = [f()]) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = [n - 1, 2]) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = [true, false]) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = a && b) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = a - b) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = a < b && c > d) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = a < b) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = a == b && !open) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = a || b) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = a.b) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = b * 2) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = count + 1) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = count > 1 && open) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = count > 1 || "c") => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = f()) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = f(a < b)) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = items.length - 1) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = items.length == 0) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = l[0]) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = make<string, number>(1)) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = make<string>(1) == b) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = make<string>(1)) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = name || "c") => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = null) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = open || true) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = pause * 2) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = time.now() - started) => { g(v) }\nrecord R { string s }\n
+1 | const f = (v = true) => { g(v) }\nrecord R { string s }\n
+1 | const v = !open\nrecord R { string s }\n
+1 | const v = "a" + n * 2\nrecord R { string s }\n
+1 | const v = "c"\nrecord R { string s }\n
+1 | const v = (1 + 2) * 3\nrecord R { string s }\n
+1 | const v = -1 - 2\nrecord R { string s }\n
+1 | const v = -pause\nrecord R { string s }\n
+1 | const v = 1 < 2\nrecord R { string s }\n
+1 | const v = 150kB\nrecord R { string s }\n
+1 | const v = 1\nrecord R { string s }\n
+1 | const v = 2 * 3\nrecord R { string s }\n
+1 | const v = 2 < count\nrecord R { string s }\n
+1 | const v = 40pct\nrecord R { string s }\n
+1 | const v = 5m * 2\nrecord R { string s }\n
+1 | const v = 5m\nrecord R { string s }\n
+1 | const v = Map<string, List<number>>()\nrecord R { string s }\n
+1 | const v = Map<string, number>()\nrecord R { string s }\n
+1 | const v = ["c", "d"]\nrecord R { string s }\n
+1 | const v = [-1, 2]\nrecord R { string s }\n
+1 | const v = [Map<string, number>()]\nrecord R { string s }\n
+1 | const v = []\nrecord R { string s }\n
+1 | const v = [a < b, c > (d)]\nrecord R { string s }\n
+1 | const v = [a < b, c > d]\nrecord R { string s }\n
+1 | const v = [f()]\nrecord R { string s }\n
+1 | const v = [n - 1, 2]\nrecord R { string s }\n
+1 | const v = [true, false]\nrecord R { string s }\n
+1 | const v = a && b\nrecord R { string s }\n
+1 | const v = a - b\nrecord R { string s }\n
+1 | const v = a < b && c > d\nrecord R { string s }\n
+1 | const v = a < b\nrecord R { string s }\n
+1 | const v = a == b && !open\nrecord R { string s }\n
+1 | const v = a || b\nrecord R { string s }\n
+1 | const v = a.b\nrecord R { string s }\n
+1 | const v = b * 2\nrecord R { string s }\n
+1 | const v = count + 1\nrecord R { string s }\n
+1 | const v = count > 1 && open\nrecord R { string s }\n
+1 | const v = count > 1 || "c"\nrecord R { string s }\n
+1 | const v = f()\nrecord R { string s }\n
+1 | const v = f(a < b)\nrecord R { string s }\n
+1 | const v = items.length - 1\nrecord R { string s }\n
+1 | const v = items.length == 0\nrecord R { string s }\n
+1 | const v = l[0]\nrecord R { string s }\n
+1 | const v = make<string, number>(1)\nrecord R { string s }\n
+1 | const v = make<string>(1) == b\nrecord R { string s }\n
+1 | const v = make<string>(1)\nrecord R { string s }\n
+1 | const v = name || "c"\nrecord R { string s }\n
+1 | const v = null\nrecord R { string s }\n
+1 | const v = open || true\nrecord R { string s }\n
+1 | const v = pause * 2\nrecord R { string s }\n
+1 | const v = time.now() - started\nrecord R { string s }\n
+1 | const v = true\nrecord R { string s }\n
+- | function void f(number v = 1) { g(v) }\nrecord R { string s }\n
+- | number a = 1\nrecord R { string s }\n
+
+=== A function with no type for its result, for each kind of value
+--- file
+1 | const f = () => !open\nrecord R { string s }\n
+1 | const f = () => "a" + n * 2\nrecord R { string s }\n
+1 | const f = () => "c"\nrecord R { string s }\n
+1 | const f = () => (1 + 2) * 3\nrecord R { string s }\n
+1 | const f = () => -1 - 2\nrecord R { string s }\n
+1 | const f = () => -pause\nrecord R { string s }\n
+1 | const f = () => 1 < 2\nrecord R { string s }\n
+1 | const f = () => 150kB\nrecord R { string s }\n
+1 | const f = () => 1\nrecord R { string s }\n
+1 | const f = () => 2 * 3\nrecord R { string s }\n
+1 | const f = () => 2 < count\nrecord R { string s }\n
+1 | const f = () => 40pct\nrecord R { string s }\n
+1 | const f = () => 5m * 2\nrecord R { string s }\n
+1 | const f = () => 5m\nrecord R { string s }\n
+1 | const f = () => Map<string, List<number>>()\nrecord R { string s }\n
+1 | const f = () => Map<string, number>()\nrecord R { string s }\n
+1 | const f = () => ["c", "d"]\nrecord R { string s }\n
+1 | const f = () => [-1, 2]\nrecord R { string s }\n
+1 | const f = () => [Map<string, number>()]\nrecord R { string s }\n
+1 | const f = () => []\nrecord R { string s }\n
+1 | const f = () => [a < b, c > (d)]\nrecord R { string s }\n
+1 | const f = () => [a < b, c > d]\nrecord R { string s }\n
+1 | const f = () => [f()]\nrecord R { string s }\n
+1 | const f = () => [n - 1, 2]\nrecord R { string s }\n
+1 | const f = () => [true, false]\nrecord R { string s }\n
+1 | const f = () => a && b\nrecord R { string s }\n
+1 | const f = () => a - b\nrecord R { string s }\n
+1 | const f = () => a < b && c > d\nrecord R { string s }\n
+1 | const f = () => a < b\nrecord R { string s }\n
+1 | const f = () => a == b && !open\nrecord R { string s }\n
+1 | const f = () => a || b\nrecord R { string s }\n
+1 | const f = () => a.b\nrecord R { string s }\n
+1 | const f = () => b * 2\nrecord R { string s }\n
+1 | const f = () => count + 1\nrecord R { string s }\n
+1 | const f = () => count > 1 && open\nrecord R { string s }\n
+1 | const f = () => count > 1 || "c"\nrecord R { string s }\n
+1 | const f = () => f()\nrecord R { string s }\n
+1 | const f = () => f(a < b)\nrecord R { string s }\n
+1 | const f = () => items.length - 1\nrecord R { string s }\n
+1 | const f = () => items.length == 0\nrecord R { string s }\n
+1 | const f = () => l[0]\nrecord R { string s }\n
+1 | const f = () => make<string, number>(1)\nrecord R { string s }\n
+1 | const f = () => make<string>(1) == b\nrecord R { string s }\n
+1 | const f = () => make<string>(1)\nrecord R { string s }\n
+1 | const f = () => name || "c"\nrecord R { string s }\n
+1 | const f = () => open || true\nrecord R { string s }\n
+1 | const f = () => pause * 2\nrecord R { string s }\n
+1 | const f = () => time.now() - started\nrecord R { string s }\n
+1 | const f = () => true\nrecord R { string s }\n
+1 | const f = () => { return !open }\nrecord R { string s }\n
+1 | const f = () => { return "a" + n * 2 }\nrecord R { string s }\n
+1 | const f = () => { return "c" }\nrecord R { string s }\n
+1 | const f = () => { return (1 + 2) * 3 }\nrecord R { string s }\n
+1 | const f = () => { return -1 - 2 }\nrecord R { string s }\n
+1 | const f = () => { return -pause }\nrecord R { string s }\n
+1 | const f = () => { return 1 < 2 }\nrecord R { string s }\n
+1 | const f = () => { return 1 }\nrecord R { string s }\n
+1 | const f = () => { return 150kB }\nrecord R { string s }\n
+1 | const f = () => { return 2 * 3 }\nrecord R { string s }\n
+1 | const f = () => { return 2 < count }\nrecord R { string s }\n
+1 | const f = () => { return 40pct }\nrecord R { string s }\n
+1 | const f = () => { return 5m * 2 }\nrecord R { string s }\n
+1 | const f = () => { return 5m }\nrecord R { string s }\n
+1 | const f = () => { return Map<string, List<number>>() }\nrecord R { string s }\n
+1 | const f = () => { return Map<string, number>() }\nrecord R { string s }\n
+1 | const f = () => { return ["c", "d"] }\nrecord R { string s }\n
+1 | const f = () => { return [-1, 2] }\nrecord R { string s }\n
+1 | const f = () => { return [Map<string, number>()] }\nrecord R { string s }\n
+1 | const f = () => { return [] }\nrecord R { string s }\n
+1 | const f = () => { return [a < b, c > (d)] }\nrecord R { string s }\n
+1 | const f = () => { return [a < b, c > d] }\nrecord R { string s }\n
+1 | const f = () => { return [f()] }\nrecord R { string s }\n
+1 | const f = () => { return [n - 1, 2] }\nrecord R { string s }\n
+1 | const f = () => { return [true, false] }\nrecord R { string s }\n
+1 | const f = () => { return a && b }\nrecord R { string s }\n
+1 | const f = () => { return a - b }\nrecord R { string s }\n
+1 | const f = () => { return a < b && c > d }\nrecord R { string s }\n
+1 | const f = () => { return a < b }\nrecord R { string s }\n
+1 | const f = () => { return a == b && !open }\nrecord R { string s }\n
+1 | const f = () => { return a || b }\nrecord R { string s }\n
+1 | const f = () => { return a.b }\nrecord R { string s }\n
+1 | const f = () => { return b * 2 }\nrecord R { string s }\n
+1 | const f = () => { return count + 1 }\nrecord R { string s }\n
+1 | const f = () => { return count > 1 && open }\nrecord R { string s }\n
+1 | const f = () => { return count > 1 || "c" }\nrecord R { string s }\n
+1 | const f = () => { return f() }\nrecord R { string s }\n
+1 | const f = () => { return f(a < b) }\nrecord R { string s }\n
+1 | const f = () => { return items.length - 1 }\nrecord R { string s }\n
+1 | const f = () => { return items.length == 0 }\nrecord R { string s }\n
+1 | const f = () => { return l[0] }\nrecord R { string s }\n
+1 | const f = () => { return make<string, number>(1) }\nrecord R { string s }\n
+1 | const f = () => { return make<string>(1) == b }\nrecord R { string s }\n
+1 | const f = () => { return make<string>(1) }\nrecord R { string s }\n
+1 | const f = () => { return name || "c" }\nrecord R { string s }\n
+1 | const f = () => { return open || true }\nrecord R { string s }\n
+1 | const f = () => { return pause * 2 }\nrecord R { string s }\n
+1 | const f = () => { return time.now() - started }\nrecord R { string s }\n
+1 | const f = () => { return true }\nrecord R { string s }\n
+1 | function f() { return !open }\nrecord R { string s }\n
+1 | function f() { return "a" + n * 2 }\nrecord R { string s }\n
+1 | function f() { return "c" }\nrecord R { string s }\n
+1 | function f() { return (1 + 2) * 3 }\nrecord R { string s }\n
+1 | function f() { return -1 - 2 }\nrecord R { string s }\n
+1 | function f() { return -pause }\nrecord R { string s }\n
+1 | function f() { return 1 < 2 }\nrecord R { string s }\n
+1 | function f() { return 1 }\nrecord R { string s }\n
+1 | function f() { return 150kB }\nrecord R { string s }\n
+1 | function f() { return 2 * 3 }\nrecord R { string s }\n
+1 | function f() { return 2 < count }\nrecord R { string s }\n
+1 | function f() { return 40pct }\nrecord R { string s }\n
+1 | function f() { return 5m * 2 }\nrecord R { string s }\n
+1 | function f() { return 5m }\nrecord R { string s }\n
+1 | function f() { return Map<string, List<number>>() }\nrecord R { string s }\n
+1 | function f() { return Map<string, number>() }\nrecord R { string s }\n
+1 | function f() { return ["c", "d"] }\nrecord R { string s }\n
+1 | function f() { return [-1, 2] }\nrecord R { string s }\n
+1 | function f() { return [Map<string, number>()] }\nrecord R { string s }\n
+1 | function f() { return [] }\nrecord R { string s }\n
+1 | function f() { return [a < b, c > (d)] }\nrecord R { string s }\n
+1 | function f() { return [a < b, c > d] }\nrecord R { string s }\n
+1 | function f() { return [f()] }\nrecord R { string s }\n
+1 | function f() { return [n - 1, 2] }\nrecord R { string s }\n
+1 | function f() { return [true, false] }\nrecord R { string s }\n
+1 | function f() { return a && b }\nrecord R { string s }\n
+1 | function f() { return a - b }\nrecord R { string s }\n
+1 | function f() { return a < b && c > d }\nrecord R { string s }\n
+1 | function f() { return a < b }\nrecord R { string s }\n
+1 | function f() { return a == b && !open }\nrecord R { string s }\n
+1 | function f() { return a || b }\nrecord R { string s }\n
+1 | function f() { return a.b }\nrecord R { string s }\n
+1 | function f() { return b * 2 }\nrecord R { string s }\n
+1 | function f() { return count + 1 }\nrecord R { string s }\n
+1 | function f() { return count > 1 && open }\nrecord R { string s }\n
+1 | function f() { return count > 1 || "c" }\nrecord R { string s }\n
+1 | function f() { return f() }\nrecord R { string s }\n
+1 | function f() { return f(a < b) }\nrecord R { string s }\n
+1 | function f() { return items.length - 1 }\nrecord R { string s }\n
+1 | function f() { return items.length == 0 }\nrecord R { string s }\n
+1 | function f() { return l[0] }\nrecord R { string s }\n
+1 | function f() { return make<string, number>(1) }\nrecord R { string s }\n
+1 | function f() { return make<string>(1) == b }\nrecord R { string s }\n
+1 | function f() { return make<string>(1) }\nrecord R { string s }\n
+1 | function f() { return name || "c" }\nrecord R { string s }\n
+1 | function f() { return open || true }\nrecord R { string s }\n
+1 | function f() { return pause * 2 }\nrecord R { string s }\n
+1 | function f() { return time.now() - started }\nrecord R { string s }\n
+1 | function f() { return true }\nrecord R { string s }\n
+- | function number f() { return 1 }\nrecord R { string s }\n
+
+=== A declaration with `:=` in an arm of a `match`
+--- body
+2 | match (s) {\n  1 => v := !open\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := "a" + n * 2\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := "c"\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := (1 + 2) * 3\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := -1 - 2\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := -pause\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := 1 < 2\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := 150kB\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := 1\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := 2 * 3\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := 2 < count\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := 40pct\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := 5m * 2\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := 5m\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := Map<string, List<number>>()\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := Map<string, number>()\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := ["c", "d"]\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := [-1, 2]\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := [Map<string, number>()]\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := []\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := [a < b, c > (d)]\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := [a < b, c > d]\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := [f()]\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := [n - 1, 2]\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := [true, false]\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := a && b\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := a - b\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := a < b && c > d\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := a < b\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := a == b && !open\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := a || b\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := a.b\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := b * 2\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := count + 1\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := count > 1 && open\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := count > 1 || "c"\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := f()\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := f(a < b)\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := items.length - 1\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := items.length == 0\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := l[0]\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := make<string, number>(1)\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := make<string>(1) == b\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := make<string>(1)\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := name || "c"\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := null\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := open || true\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := pause * 2\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := time.now() - started\n  _ => 3\n}\ny = 2\n
+2 | match (s) {\n  1 => v := true\n  _ => 3\n}\ny = 2\n
+- | match (s) {\n  1 => { g() }\n  _ => 3\n}\ny = 2\n
+
+=== A declaration with `:=` in `@{ }`
+--- content
+1 | <p>@{v := "c"}</p>\n<i>z</i>\n
+1 | <p>@{v := -pause}</p>\n<i>z</i>\n
+1 | <p>@{v := 150kB}</p>\n<i>z</i>\n
+1 | <p>@{v := 1}</p>\n<i>z</i>\n
+1 | <p>@{v := 40pct}</p>\n<i>z</i>\n
+1 | <p>@{v := 5m * 2}</p>\n<i>z</i>\n
+1 | <p>@{v := 5m}</p>\n<i>z</i>\n
+1 | <p>@{v := Map<string, List<number>>()}</p>\n<i>z</i>\n
+1 | <p>@{v := Map<string, number>()}</p>\n<i>z</i>\n
+1 | <p>@{v := [Map<string, number>()]}</p>\n<i>z</i>\n
+1 | <p>@{v := []}</p>\n<i>z</i>\n
+1 | <p>@{v := [f()]}</p>\n<i>z</i>\n
+1 | <p>@{v := [n - 1, 2]}</p>\n<i>z</i>\n
+1 | <p>@{v := a && b}</p>\n<i>z</i>\n
+1 | <p>@{v := a - b}</p>\n<i>z</i>\n
+1 | <p>@{v := a || b}</p>\n<i>z</i>\n
+1 | <p>@{v := a.b}</p>\n<i>z</i>\n
+1 | <p>@{v := b * 2}</p>\n<i>z</i>\n
+1 | <p>@{v := count + 1}</p>\n<i>z</i>\n
+1 | <p>@{v := count > 1 || "c"}</p>\n<i>z</i>\n
+1 | <p>@{v := f()}</p>\n<i>z</i>\n
+1 | <p>@{v := f(a < b)}</p>\n<i>z</i>\n
+1 | <p>@{v := items.length - 1}</p>\n<i>z</i>\n
+1 | <p>@{v := l[0]}</p>\n<i>z</i>\n
+1 | <p>@{v := make<string, number>(1)}</p>\n<i>z</i>\n
+1 | <p>@{v := make<string>(1)}</p>\n<i>z</i>\n
+1 | <p>@{v := name || "c"}</p>\n<i>z</i>\n
+1 | <p>@{v := null}</p>\n<i>z</i>\n
+1 | <p>@{v := pause * 2}</p>\n<i>z</i>\n
+1 | <p>@{v := time.now() - started}</p>\n<i>z</i>\n
+1 | <p>@{v := true}</p>\n<i>z</i>\n
+- | <p>@{v}</p>\n<i>z</i>\n
+
+=== A declaration whose value is another language's too
+--- body
+1 | const v = /ab/g\ny = 2\n
+1 | const v = open && <p>a</p>\ny = 2\n
+
+=== A variable with no type and no value
+--- body
+1 | const total\ny = 2\n
+1 | let total\ny = 2\n
+1 | var total\ny = 2\n

@@ -1,0 +1,337 @@
+Signs and words that stand between two values in other languages.
+
+=== between: and
+--- wrong, in a function
+if (open «and» ready) { log.info("a") }
+--- after the quick fix
+if (open && ready) { log.info("a") }
+--- lookalike, lib/a.lr
+function number f(number and) { return and + 1 }
+
+=== between: or
+--- wrong, in a function
+if (open «or» ready) { log.info("a") }
+--- after the quick fix
+if (open || ready) { log.info("a") }
+--- lookalike, lib/a.lr
+function number f(number or) { return or + 1 }
+
+=== between: instanceof
+--- wrong
+record A { string id }
+record B { string id }
+union Any = A | B
+function boolean f(Any v) {
+  return v «instanceof» A
+}
+--- after the quick fix
+record A { string id }
+record B { string id }
+union Any = A | B
+function boolean f(Any v) {
+  return v is A
+}
+--- lookalike
+function number f(number instanceof) { return instanceof + 1 }
+
+=== between: as
+--- wrong, in a function
+string s = name «as» string
+--- corrected
+log.info("a", v: json.parse<Todo>(text))
+--- lookalike, lib/a.server.lr
+import { readFile as read } from "node:fs/promises"
+
+=== between: satisfies
+--- wrong, in a function
+number c = a «satisfies» number
+--- corrected
+number c = a
+--- lookalike, lib/a.lr
+function number f(number satisfies) { return satisfies + 1 }
+
+=== between: in
+--- wrong, in a function
+if (text «in» names) { log.info("a") }
+--- corrected
+if (names.has(text)) { log.info("a") }
+--- lookalike, lib/a.lr
+function number f(number in) { return in + 1 }
+
+=== between: not in
+--- wrong, in a function
+if (text «not in» names) { log.info("a") }
+--- corrected
+if (!names.has(text)) { log.info("a") }
+--- lookalike
+log.info("not in")
+
+=== between: <>
+--- wrong, in a function
+if (a «<>» b) { log.info("a") }
+--- after the quick fix
+if (a != b) { log.info("a") }
+--- lookalike
+if (a < b || a > b) { log.info("<>") }
+
+=== between: ===
+--- wrong, in a function
+if (a «===» b) { log.info("a") }
+--- after the quick fix
+if (a == b) { log.info("a") }
+--- lookalike
+if (a == b) { log.info("===") }
+
+=== between: !==
+--- wrong, in a function
+if (a «!==» b) { log.info("a") }
+--- after the quick fix
+if (a != b) { log.info("a") }
+--- lookalike
+if (a != b) { log.info("!==") }
+
+=== between: =!
+--- wrong, in a function
+if (a «=!» b) { log.info("a") }
+--- after the quick fix
+if (a != b) { log.info("a") }
+--- lookalike
+boolean closed = !open
+
+=== between: **
+--- wrong, in a function
+number c = a «**» 2
+--- corrected
+number c = math.pow(a, 2)
+--- lookalike
+log.info("**bold**")
+
+=== between: ^
+--- wrong, in a function
+number c = a «^» b
+--- corrected
+number c = math.bitXor(a, b)
+--- lookalike
+log.info("a^b")
+
+=== between: &
+--- wrong, in a function
+number c = a «&» b
+--- corrected
+number c = math.bitAnd(a, b)
+--- lookalike, in a component
+<p>Salt & pepper</p>
+
+=== between: |
+--- wrong, in a function
+number c = a «|» b
+--- corrected
+number c = math.bitOr(a, b)
+--- lookalike, lib/a.lr
+union Plan = Free | Pro
+
+=== between: <<
+--- wrong, in a function
+number c = a «<<» 2
+--- corrected
+number c = math.shiftLeft(a, 2)
+--- lookalike
+log.info("<<")
+
+=== between: >>
+--- wrong, in a function
+number c = a «>>» 2
+--- corrected
+number c = math.shiftRight(a, 2)
+--- lookalike, lib/a.lr
+function List<List<number>> f() { return [[1]] }
+
+=== between: >>>
+--- wrong, in a function
+number c = a «>>>» 2
+--- corrected
+number c = math.shiftRightUnsigned(a, 2)
+--- lookalike, lib/a.lr
+function List<List<List<number>>> f() { return [[[1]]] }
+
+=== between: ? :
+--- wrong, in a function
+string s = open «? "yes" :» "no"
+--- corrected
+string s = if (open) "yes" else "no"
+--- lookalike, with the usual types
+function Result<number, Fault> f(number count) {
+  number v = f(count)?
+  return Ok(count)
+}
+
+=== between: :=
+--- wrong, in a function
+total «:=» 5
+--- corrected
+number total = 5
+--- lookalike
+log.info(":=")
+
+=== between: ::
+--- wrong, in a function
+log.info("a", v: Plan«::»Free)
+--- after the quick fix
+log.info("a", v: Plan.Free)
+--- wrong
+log.info("a", v: todo«::»title)
+--- corrected
+log.info("a", v: todo.title)
+--- lookalike
+log.info("a::b")
+
+=== between: ->
+--- wrong, in a function
+log.info("a", v: todo«->»title)
+--- corrected
+log.info("a", v: todo.title)
+--- corrected
+List<number> xs = [a, b].map((number v) => v + 1)
+--- lookalike
+log.info("a -> b")
+
+=== between: ?->
+--- wrong, in a function
+log.info("a", v: name«?->»length)
+--- after the quick fix
+log.info("a", v: name?.length)
+--- lookalike
+log.info("?->")
+
+=== between: ?:
+--- wrong, in a function
+string s = name «?:» "none"
+--- after the quick fix
+string s = name ?? "none"
+--- lookalike
+log.info("?:")
+
+=== between: ??=
+--- wrong, in a function
+mut string? s = name
+s «??=» "none"
+--- corrected
+mut string? s = name
+s = s ?? "none"
+--- lookalike
+string s = name ?? "none"
+
+=== between: ||=
+--- wrong, in a function
+mut boolean v = open
+v «||=» ready
+--- corrected
+mut boolean v = open
+v = v || ready
+--- lookalike
+boolean v = open || ready
+
+=== between: &&=
+--- wrong, in a function
+mut boolean v = open
+v «&&=» ready
+--- corrected
+mut boolean v = open
+v = v && ready
+--- lookalike
+boolean v = open && ready
+
+=== between: **=
+--- wrong, in a function
+mut number v = a
+v «**=» 2
+--- corrected
+mut number v = a
+v = math.pow(v, 2)
+--- lookalike
+mut number v = a
+v *= 2
+
+=== between: &=
+--- wrong, in a function
+mut number v = a
+v «&=» 4
+--- corrected
+mut number v = a
+v = math.bitAnd(v, 4)
+--- lookalike
+log.info("&=")
+
+=== between: |=
+--- wrong, in a function
+mut number v = a
+v «|=» 4
+--- corrected
+mut number v = a
+v = math.bitOr(v, 4)
+--- lookalike
+log.info("|=")
+
+=== between: ^=
+--- wrong, in a function
+mut number v = a
+v «^=» 4
+--- corrected
+mut number v = a
+v = math.bitXor(v, 4)
+--- lookalike
+log.info("^=")
+
+=== between: <<=
+--- wrong, in a function
+mut number v = a
+v «<<=» 4
+--- corrected
+mut number v = a
+v = math.shiftLeft(v, 4)
+--- lookalike
+log.info("<<=")
+
+=== between: >>=
+--- wrong, in a function
+mut number v = a
+v «>>=» 4
+--- corrected
+mut number v = a
+v = math.shiftRight(v, 4)
+--- lookalike
+log.info(">>=")
+
+=== between: >>>=
+--- wrong, in a function
+mut number v = a
+v «>>>=» 4
+--- corrected
+mut number v = a
+v = math.shiftRightUnsigned(v, 4)
+--- lookalike
+log.info(">>>=")
+
+=== between: ..
+--- wrong, in a function
+for (number i of 0«..»3) { log.info("a", i: i) }
+--- corrected
+for (number i of List.range(0, 10)) { log.info("a", i: i) }
+--- lookalike
+log.info("a..b", v: 0.5)
+
+=== between: ..=
+--- wrong, in a function
+for (number i of 0«..=»3) { log.info("a", i: i) }
+--- corrected
+for (number i of List.range(0, 10)) { log.info("a", i: i) }
+--- lookalike
+log.info("a..=b")
+
+=== between: is not
+--- wrong, in a function
+if (name «is not» string) { log.info("a") }
+--- corrected
+if (!(name is string)) { log.info("a") }
+--- lookalike
+if (name is string) { log.info(name) }

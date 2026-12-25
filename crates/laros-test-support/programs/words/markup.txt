@@ -1,0 +1,309 @@
+Elements and page text of other languages.
+
+=== element: Fragment
+--- wrong, in a component
+<«Fragment»>
+  <p>a</p>
+  <p>b</p>
+</Fragment>
+--- wrong
+<«React.Fragment»>
+  <p>a</p>
+  <p>b</p>
+</React.Fragment>
+--- corrected
+<p>a</p>
+<p>b</p>
+--- lookalike, ui/a.component.lr
+component Fragment() {
+  <p>a</p>
+}
+component Card() {
+  <Fragment />
+}
+
+=== markup word: <>
+--- wrong, in a component
+«<>»
+  <p>a</p>
+  <p>b</p>
+</>
+--- after the quick fix
+<p>a</p>
+<p>b</p>
+--- lookalike
+<p>a</p>
+<p>b</p>
+
+=== markup word: @foreach
+--- wrong, in a component
+<ul>
+  «@foreach» (Task task in tasks) {
+    <li>@{task.title}</li>
+  }
+</ul>
+--- corrected
+<ul>
+  @for (Task task of tasks; key task.id) {
+    <li>@{task.title}</li>
+  }
+</ul>
+--- lookalike
+<p>me@foreach.example</p>
+
+=== markup word: @while
+--- wrong, in a component
+<ul>
+  «@while» (open) {
+    <li>a</li>
+  }
+</ul>
+--- corrected
+<ul>
+  @for (Task task of tasks; key task.id) {
+    <li>@{task.title}</li>
+  }
+</ul>
+--- lookalike
+<p>me@while.example</p>
+
+=== markup word: @switch
+--- wrong, in a component
+<div>
+  «@switch» (plan) {
+    <p>a</p>
+  }
+</div>
+--- corrected
+<div>
+  @match (plan) { Free => <p>Free</p>; Pro => <p>Pro</p> }
+</div>
+--- lookalike
+<p>me@switch.example</p>
+
+=== markup word: @unless
+--- wrong, in a component
+<div>
+  «@unless» (open) {
+    <p>a</p>
+  }
+</div>
+--- corrected
+<div>
+  @if (!(title == name)) { <p>a</p> }
+</div>
+--- lookalike
+<p>me@unless.example</p>
+
+=== markup word: @elseif, @elsif, @elif, @else if
+--- wrong, in a component
+<div>
+  @if (open) {
+    <p>a</p>
+  } «§» (ready) {
+    <p>b</p>
+  }
+</div>
+--- after the quick fix
+<div>
+  @if (open) {
+    <p>a</p>
+  } else if (ready) {
+    <p>b</p>
+  }
+</div>
+--- lookalike
+<div>
+  @if (open) {
+    <p>a</p>
+  } else if (ready) {
+    <p>b</p>
+  }
+</div>
+
+=== markup word: @else
+--- wrong, in a component
+<div>
+  @if (open) {
+    <p>a</p>
+  } «@else» {
+    <p>b</p>
+  }
+</div>
+--- after the quick fix
+<div>
+  @if (open) {
+    <p>a</p>
+  } else {
+    <p>b</p>
+  }
+</div>
+--- lookalike
+<div>
+  @if (open) {
+    <p>a</p>
+  } else {
+    <p>b</p>
+  }
+</div>
+
+=== page text: {#if}
+--- wrong, in a component
+<div>
+  «{#if open}»
+    <p>a</p>
+</div>
+--- corrected
+<div>
+  @if (open) {
+    <p>a</p>
+  }
+</div>
+--- lookalike
+<p>\{#if\}</p>
+
+=== page text: {:else}
+--- wrong, in a component
+<div>
+  @if (open) {
+    <p>a</p>
+  «{:else}»
+    <p>b</p>
+  }
+</div>
+--- after the quick fix
+<div>
+  @if (open) {
+    <p>a</p>
+  } else {
+    <p>b</p>
+  }
+</div>
+--- wrong
+<div>
+  @for (Task task of tasks; key task.id) {
+    <p>@{task.title}</p>
+  «{:else}»
+    <p>b</p>
+  }
+</div>
+--- corrected
+<div>
+  @for (Task task of tasks; key task.id) {
+    <p>@{task.title}</p>
+  }
+  @if (tasks.length == 0) { <p>b</p> }
+</div>
+--- lookalike
+<p>\{:else\}</p>
+
+=== page text: {:else if}
+--- wrong, in a component
+<div>
+  @if (open) {
+    <p>a</p>
+  «{:else if ready}»
+    <p>b</p>
+  }
+</div>
+--- corrected
+<div>
+  @if (open) {
+    <p>a</p>
+  } else if (ready) {
+    <p>b</p>
+  }
+</div>
+--- lookalike
+<p>\{:else if\}</p>
+
+=== page text: {/if}
+--- wrong, in a component
+<div>
+  @if (open) {
+    <p>a</p>
+  «{/if}»
+</div>
+--- after the quick fix
+<div>
+  @if (open) {
+    <p>a</p>
+  }
+</div>
+--- lookalike
+<p>\{/if\}</p>
+
+=== page text: {/each}
+--- wrong, in a component
+<ul>
+  @for (Task task of tasks; key task.id) {
+    <li>a</li>
+  «{/each}»
+</ul>
+--- after the quick fix
+<ul>
+  @for (Task task of tasks; key task.id) {
+    <li>a</li>
+  }
+</ul>
+--- lookalike
+<p>\{/each\}</p>
+
+=== page text: {#each}
+--- wrong, in a component
+<ul>
+  «{#each tasks as task}»
+    <li>a</li>
+</ul>
+--- corrected
+<ul>
+  @for (Task task of tasks; key task.id) {
+    <li>a</li>
+  }
+</ul>
+--- lookalike
+<p>\{#each\}</p>
+
+=== page text: {@html}
+--- wrong, in a component
+<div>«{@html title}»</div>
+--- corrected
+<div>@{html.sanitize(title)}</div>
+--- lookalike
+<p>\{@@html\}</p>
+
+=== page text: {/* … */}
+--- wrong, in a component
+<div>
+  «{/* the title */}»
+  <h1>a</h1>
+</div>
+--- after the quick fix
+<div>
+  <!-- the title -->
+  <h1>a</h1>
+</div>
+--- lookalike
+<p>\{/* a */\}</p>
+
+=== page text: {… && …}
+--- wrong, in a component
+<ul>«{tasks.map(task => <li>{task.title}</li>)}»</ul>
+--- corrected
+<ul>
+  @for (Task task of tasks; key task.id) {
+    <li>@{task.title}</li>
+  }
+</ul>
+--- lookalike
+<p>\{open && ready\}</p>
+
+=== page text: {… ? … : …}
+--- wrong, in a component
+<p>«{open ? <b>yes</b> : <b>no</b>}»</p>
+--- corrected
+<p>@if (open) { <b>yes</b> } else { <b>no</b> }</p>
+--- corrected
+<p>\{open ? <b>yes</b> : <b>no</b>\}</p>
+--- lookalike
+<p>Is it open? Yes: from 9 to 5</p>

@@ -1,0 +1,352 @@
+Values in page text.
+
+=== `{name}`
+From: React, Svelte.
+--- wrong, routes/page.lr
+page Home() {
+  string title = "Asha"
+  <h1>Hello {title}</h1>
+!! S191.name  name: title
+}
+--- after the quick fix
+page Home() {
+  string title = "Asha"
+  <h1>Hello @{title}</h1>
+}
+
+=== `{{ name }}`
+From: Vue.
+One error, not two.
+--- wrong, routes/page.lr
+page Home() {
+  string title = "Asha"
+  <h1>Hello {{ title }}</h1>
+!! S191.name  name: title
+}
+--- after the quick fix
+page Home() {
+  string title = "Asha"
+  <h1>Hello @{title}</h1>
+}
+
+=== `${name}`
+From: JS.
+No quick fix: in React the `$` shows up on the page, and in a string it doesn't.
+--- wrong, routes/page.lr
+page Home() {
+  string title = "Asha"
+  <h1>Hello ${title}</h1>
+!! S191.dollar-sign  name: title
+}
+--- corrected
+page Home() {
+  string title = "Asha"
+  <h1>Hello @{title}</h1>
+}
+--- corrected
+page Home() {
+  string title = "Asha"
+  <h1>Hello $@{title}</h1>
+}
+--- corrected
+page Home() {
+  string title = "Asha"
+  <h1>Hello $\{title\}</h1>
+}
+
+=== A calculation in braces
+From: React, Svelte, Vue.
+--- wrong, routes/page.lr
+page Home() {
+  number price = 5
+  <p>Two cost {price * 2}</p>
+!! S191.anything-else
+}
+--- corrected
+page Home() {
+  number price = 5
+  <p>Two cost @{price * 2}</p>
+}
+--- corrected
+page Home() {
+  number price = 5
+  <p>Two cost \{price * 2\}</p>
+}
+--- corrected
+page Home() {
+  <p>@{"p { color: red }"}</p>
+}
+
+=== A `}` left over in page text
+From: all.
+--- wrong, routes/page.lr
+page Home() {
+  <p>Hello }</p>
+!! S191.closing-brace
+}
+--- after the quick fix
+page Home() {
+  <p>Hello </p>
+}
+--- corrected
+page Home() {
+  string name = "Asha"
+  <p>Hello @{name}</p>
+}
+--- corrected
+page Home() {
+  <p>Hello \}</p>
+}
+
+=== A value in braces between an attribute's quotes
+From: Svelte.
+--- wrong, routes/page.lr
+page Home() {
+  string title = "Asha"
+  <input aria-label="Name" value="{title}">
+!! S191.whole-value  name: title
+}
+--- after the quick fix
+page Home() {
+  string title = "Asha"
+  <input aria-label="Name" value=@{title}>
+}
+--- corrected
+page Home() {
+  <input aria-label="Name" value=@{"{title}"}>
+}
+
+=== A value in braces in an attribute's text
+From: Svelte.
+--- wrong, routes/page.lr
+page Home() {
+  string name = "Asha"
+  <p title="Hello {name}">Hi</p>
+!! S191.name  name: name
+}
+--- after the quick fix
+page Home() {
+  string name = "Asha"
+  <p title="Hello @{name}">Hi</p>
+}
+
+=== `{names.map(…)}`
+From: React.
+One error for the whole block, and none for the lambda in it.
+--- wrong, routes/page.lr
+page Home() {
+  List<string> tags = ["Asha", "Ravi"]
+  <ul>
+    {tags.map((tag) => <li key={tag}>{tag}</li>)}
+!! page text: {… && …}
+  </ul>
+}
+--- corrected
+page Home() {
+  List<string> tags = ["Asha", "Ravi"]
+  <ul>
+    @for (string tag of tags; key tag) {
+      <li>@{tag}</li>
+    }
+  </ul>
+}
+
+=== `{open ? <a/> : <b/>}`
+From: React.
+--- wrong, routes/page.lr
+page Home() {
+  boolean shown = true
+  <p>{shown ? "Open" : "Closed"}</p>
+!! page text: {… ? … : …}
+}
+--- corrected
+page Home() {
+  boolean shown = true
+  <p>@if (shown) { Open } else { Closed }</p>
+}
+
+=== `{open && <p/>}`
+From: React.
+--- wrong, routes/page.lr
+page Home() {
+  boolean shown = true
+  <div>{shown && <p>Open</p>}</div>
+!! page text: {… && …}
+}
+--- corrected
+page Home() {
+  boolean shown = true
+  <div>@if (shown) { <p>Open</p> }</div>
+}
+
+=== `{#if open}`
+From: Svelte.
+--- wrong, routes/page.lr
+page Home() {
+  boolean shown = true
+  <div>
+    {#if shown}
+!! page text: {#if}
+      <p>Open</p>
+    {/if}
+!! page text: {/if}
+  </div>
+}
+--- left by the quick fix
+page Home() {
+  boolean shown = true
+  <div>
+    {#if shown}
+      <p>Open</p>
+    }
+  </div>
+}
+--- corrected
+page Home() {
+  boolean shown = true
+  <div>
+    @if (shown) {
+      <p>Open</p>
+    }
+  </div>
+}
+
+=== `if (…) { … }` in a tag, with no `@`
+From: all.
+Its closing `}` belongs to it, so line 6 has no error.
+--- wrong, routes/page.lr
+page Home() {
+  boolean shown = true
+  <div>
+    if (shown) {
+!! S192  word: if
+      <p>Open</p>
+    }
+  </div>
+}
+--- after the quick fix
+page Home() {
+  boolean shown = true
+  <div>
+    @if (shown) {
+      <p>Open</p>
+    }
+  </div>
+}
+
+=== `for (…) { … }` in a tag, with no `@`
+From: all.
+Its closing `}` belongs to it, so line 6 has no error.
+--- wrong, routes/page.lr
+page Home() {
+  List<string> tags = ["Asha", "Ravi"]
+  <ul>
+    for (string tag of tags; key tag) {
+!! S192  word: for
+      <li>@{tag}</li>
+    }
+  </ul>
+}
+--- after the quick fix
+page Home() {
+  List<string> tags = ["Asha", "Ravi"]
+  <ul>
+    @for (string tag of tags; key tag) {
+      <li>@{tag}</li>
+    }
+  </ul>
+}
+
+=== `@if` in code
+From: all.
+--- wrong, routes/page.lr
+page Home() {
+  boolean open = true
+  @if (open) {
+!! S034  word: if
+    <p>Open</p>
+  }
+}
+--- after the quick fix
+page Home() {
+  boolean open = true
+  if (open) {
+    <p>Open</p>
+  }
+}
+
+=== `{#each names as name}`
+From: Svelte.
+--- wrong, routes/page.lr
+page Home() {
+  List<string> tags = ["Asha", "Ravi"]
+  <ul>
+    {#each tags as tag}
+!! page text: {#each}
+      <li>{tag}</li>
+!! S191.name  name: tag
+    {/each}
+!! page text: {/each}
+  </ul>
+}
+--- left by the quick fix
+page Home() {
+  List<string> tags = ["Asha", "Ravi"]
+  <ul>
+    {#each tags as tag}
+      <li>@{tag}</li>
+    }
+  </ul>
+}
+--- corrected
+page Home() {
+  List<string> tags = ["Asha", "Ravi"]
+  <ul>
+    @for (string tag of tags; key tag) {
+      <li>@{tag}</li>
+    }
+  </ul>
+}
+
+=== `{/* note */}`
+From: React.
+The mark and the quick fix cover the braces too.
+--- wrong, routes/page.lr
+page Home() {
+  <div>
+    {/* shown on every visit */}
+!! page text: {/* … */}
+    <h1>Hello</h1>
+  </div>
+}
+--- after the quick fix
+page Home() {
+  <div>
+    <!-- shown on every visit -->
+    <h1>Hello</h1>
+  </div>
+}
+
+=== Text that touches a tag in a body
+From: all.
+--- wrong, routes/page.lr
+page Home() {
+  Hello<b>you</b>
+!! S024
+}
+--- after the quick fix
+page Home() {
+  <p>Hello<b>you</b></p>
+}
+
+=== `${…}` in an attribute's quotes
+From: JS, React, Vue, and Laros's own strings.
+--- wrong, routes/weather/[city]/page.lr
+page Weather(string city) {
+  <a href="/weather/${city}/tomorrow">Tomorrow</a>
+!! S193
+}
+--- after the quick fix
+page Weather(string city) {
+  <a href="/weather/@{city}/tomorrow">Tomorrow</a>
+}

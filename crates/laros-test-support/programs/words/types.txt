@@ -1,0 +1,498 @@
+Types of other languages.
+
+=== type: Self
+--- wrong
+record Point { number x }
+impl Point {
+  function «Self» copy() { return self }
+}
+--- corrected
+record Point { number x }
+impl Point {
+  function Point copy() { return self }
+}
+--- lookalike
+interface Shape {
+  function boolean same(Self other)
+}
+
+=== type: int, integer, float, double, long, short, decimal, num, isize, uint, usize, i8, i16, i32, i64, i128, u8, u16, u32, u64, u128, f32, f64, int8, int16, int32, int64, uint8, uint16, uint32, uint64
+--- wrong
+function void f(«§» a) { }
+--- after the quick fix
+function void f(number a) { }
+--- lookalike
+function number f(number §) { return § + 1 }
+
+=== type: byte
+--- wrong
+function void f(«byte» a) { }
+--- corrected
+function void f(number a) { }
+--- corrected
+function void f(Bytes a) { }
+--- lookalike
+function number f(number byte) { return byte + 1 }
+
+=== type: Integer, Int, Long, Double, Float, Number
+--- wrong
+function void f(«§» a) { }
+--- after the quick fix
+function void f(number a) { }
+--- lookalike
+record § { number a }
+function § f(§ b) { return b }
+
+=== type: str, char
+--- wrong
+function void f(«§» a) { }
+--- after the quick fix
+function void f(string a) { }
+--- lookalike
+function number f(number §) { return § + 1 }
+
+=== type: String, Char
+--- wrong
+function void f(«§» a) { }
+--- after the quick fix
+function void f(string a) { }
+--- lookalike
+record § { number a }
+function § f(§ b) { return b }
+
+=== type: bool
+--- wrong
+function void f(«bool» a) { }
+--- after the quick fix
+function void f(boolean a) { }
+--- lookalike
+function number f(number bool) { return bool + 1 }
+
+=== type: Boolean
+--- wrong
+function void f(«Boolean» a) { }
+--- after the quick fix
+function void f(boolean a) { }
+--- lookalike
+record Boolean { number a }
+function Boolean f(Boolean b) { return b }
+
+=== type: Array, ReadonlyArray, Vec, ArrayList
+--- wrong
+record User { string id }
+function void f(«§»<User> a) { }
+--- after the quick fix
+record User { string id }
+function void f(List<User> a) { }
+--- lookalike
+record § { string id }
+function void f(§ a) { }
+
+=== type: HashMap, Dict, Dictionary
+--- wrong
+function void f(«§»<string, number> a) { }
+--- after the quick fix
+function void f(Map<string, number> a) { }
+--- lookalike
+record § { number a }
+function § f(§ b) { return b }
+
+=== type: Record
+--- wrong
+function void f(«Record»<string, number> a) { }
+--- after the quick fix
+function void f(Map<string, number> a) { }
+--- lookalike
+record Record { number a }
+function Record f(Record b) { return b }
+
+=== type: HashSet
+--- wrong
+record User { string id }
+function void f(«HashSet»<User> a) { }
+--- after the quick fix
+record User { string id }
+function void f(Set<User> a) { }
+--- lookalike
+record HashSet { string id }
+function void f(HashSet a) { }
+
+=== type: ReactNode, ReactElement, ReactChild, ReactPortal
+--- wrong
+function void f(«§» a) { }
+--- after the quick fix
+function void f(Markup a) { }
+--- wrong
+function void f(«React.§» a) { }
+--- after the quick fix
+function void f(Markup a) { }
+--- lookalike
+record § { number a }
+function § f(§ b) { return b }
+--- lookalike
+record React { number a }
+function React f(React b) { return b }
+
+=== type: JSX.Element
+--- wrong
+function void f(«JSX.Element» a) { }
+--- after the quick fix
+function void f(Markup a) { }
+--- lookalike
+record JSX { number a }
+function JSX f(JSX b) { return b }
+
+=== type: Readonly
+--- wrong
+record User { string id }
+function void f(«Readonly»<User> a) { }
+--- corrected
+record User { string id }
+function void f(User a) { }
+--- lookalike
+record Readonly { string id }
+function void f(Readonly a) { }
+
+=== type: Partial
+--- wrong
+record User { string id }
+function void f(«Partial»<User> a) { }
+--- corrected
+record NewUser { string name }
+function void f(NewUser a) { }
+--- lookalike
+record Partial { string id }
+function void f(Partial a) { }
+
+=== type: Pick, Omit
+--- wrong
+record User { string id }
+function void f(«§»<User, "id"> a) { }
+--- corrected
+record NewUser { string name }
+function void f(NewUser a) { }
+--- lookalike
+record § { number a }
+function § f(§ b) { return b }
+
+=== type: any
+--- wrong
+function void f(«any» a) { }
+--- corrected
+function void f(string a) { }
+--- lookalike
+function number f(number any) { return any + 1 }
+
+=== type: unknown
+--- wrong
+function void f(«unknown» a) { }
+--- corrected
+function void f(string a) { }
+--- lookalike
+function number f(number unknown) { return unknown + 1 }
+
+=== type: object
+--- wrong
+function void f(«object» a) { }
+--- corrected
+record User { string name }
+function void f(User a) { }
+--- lookalike
+function number f(number object) { return object + 1 }
+
+=== type: Object
+--- wrong
+function void f(«Object» a) { }
+--- corrected
+record User { string name }
+function void f(User a) { }
+--- lookalike
+record Object { number a }
+function Object f(Object b) { return b }
+
+=== type: undefined, nil
+--- wrong
+function «§» f() { }
+--- corrected
+function void f(string? a) { }
+--- lookalike
+function number f(number §) { return § + 1 }
+
+=== type: None
+--- wrong
+function «None» f() { }
+--- corrected
+function void f(string? a) { }
+--- lookalike
+record None { number a }
+function None f(None b) { return b }
+
+=== type: Option, Optional
+--- wrong
+record User { string id }
+function void f(«§»<User> a) { }
+--- corrected
+function void f(string? a) { }
+--- lookalike
+record § { string id }
+function void f(§ a) { }
+
+=== type: HTMLDivElement, CanvasRenderingContext2D
+--- wrong
+function void f(«§» a) { }
+--- after the quick fix
+function void f(dom.§ a) { }
+--- lookalike
+record § { number a }
+function § f(§ b) { return b }
+
+=== type: MouseEvent, KeyboardEvent, FocusEvent, PointerEvent, DragEvent, AnimationEvent, ClipboardEvent, CompositionEvent, InputEvent, SubmitEvent, ToggleEvent, TouchEvent, TransitionEvent, UIEvent, WheelEvent
+--- wrong
+function void f(«§» a) { }
+--- after the quick fix
+function void f(dom.§ a) { }
+--- wrong
+function void f(«React.§» a) { }
+--- after the quick fix
+function void f(dom.§ a) { }
+--- wrong
+function void f(«React.§»<HTMLButtonElement> a) { }
+--- after the quick fix
+function void f(dom.§ a) { }
+--- lookalike
+record § { number a }
+function § f(§ b) { return b }
+
+=== type: BeforeUnloadEvent
+--- wrong
+function void f(«BeforeUnloadEvent» a) { }
+--- after the quick fix
+function void f(dom.BeforeUnloadEvent a) { }
+--- lookalike
+record BeforeUnloadEvent { number a }
+function BeforeUnloadEvent f(BeforeUnloadEvent b) { return b }
+
+=== type: ChangeEvent, SyntheticEvent
+--- wrong
+function void f(«§» a) { }
+--- wrong
+function void f(«React.§» a) { }
+--- corrected
+function void f(dom.Event a) { }
+--- lookalike
+record § { number a }
+function § f(§ b) { return b }
+
+=== type: FormEvent
+--- wrong
+function void f(«FormEvent» a) { }
+--- after the quick fix
+function void f(dom.SubmitEvent a) { }
+--- wrong
+function void f(«React.FormEvent» a) { }
+--- after the quick fix
+function void f(dom.SubmitEvent a) { }
+--- corrected
+function void f(dom.InputEvent a) { }
+--- lookalike
+record FormEvent { number a }
+function FormEvent f(FormEvent b) { return b }
+
+=== type: React.Component
+--- wrong, ui/a.component.lr
+function void f(«React.Component» a) { }
+--- corrected
+component Card(string title) { <p>a</p> }
+--- lookalike, lib/a.lr
+record React { number a }
+function React f(React b) { return b }
+
+=== type: FC, FunctionComponent, VFC
+--- wrong, ui/a.component.lr
+function void f(«§» a) { }
+--- wrong, ui/a.component.lr
+function void f(«React.§» a) { }
+--- corrected
+component Card(string title) { <p>a</p> }
+--- lookalike, lib/a.lr
+record § { number a }
+function § f(§ b) { return b }
+
+=== type: PropsWithChildren
+--- wrong, ui/a.component.lr
+function void f(«PropsWithChildren» a) { }
+--- corrected
+component Card(Markup children) { <p>a</p> }
+--- lookalike, lib/a.lr
+record PropsWithChildren { number a }
+function PropsWithChildren f(PropsWithChildren b) { return b }
+
+=== type: RefObject, MutableRefObject, ForwardedRef
+--- wrong, ui/a.component.lr
+function void f(«§» a) { }
+--- corrected, in a component
+ref dom.HTMLInputElement box
+<input ref=@{box} />
+--- lookalike, lib/a.lr
+record § { number a }
+function § f(§ b) { return b }
+
+=== type: CSSProperties, HTMLAttributes, ComponentProps, ComponentPropsWithRef, ComponentPropsWithoutRef, ComponentType, JSXElementConstructor
+--- wrong, ui/a.component.lr
+function void f(«§» a) { }
+--- corrected
+component Card(string title) { <p>a</p> }
+--- lookalike, lib/a.lr
+record § { number a }
+function § f(§ b) { return b }
+
+=== type: React
+--- wrong, ui/a.component.lr
+function void f(«React» a) { }
+--- corrected
+component Card(string title) { <p>a</p> }
+--- lookalike, lib/a.lr
+record React { number a }
+function React f(React b) { return b }
+
+=== type: Dispatch, SetStateAction
+--- wrong, ui/a.component.lr
+component A(«§»<number> set) {
+  <p>a</p>
+}
+--- corrected
+component A((number) => void set) {
+  <p>a</p>
+}
+--- lookalike, lib/a.lr
+record § { number a }
+function § f(§ b) { return b }
+
+=== behind type: []
+--- wrong
+function void f(string«[]» a) { }
+--- after the quick fix
+function void f(List<string> a) { }
+--- lookalike, in a function
+string? first = names[0]
+
+=== behind type: | null, | undefined
+--- wrong
+function void f(string «§» a) { }
+--- after the quick fix
+function void f(string? a) { }
+--- lookalike
+union Answer = Yes | No
+
+=== behind type: |
+--- wrong
+function void f("a" «|» "b" theme) { }
+--- corrected
+union Theme = Light | Dark
+function void f(Theme theme) { }
+--- lookalike
+function string f(string s) {
+  return match (s) {
+    "a" | "b" => "x"
+    _ => "y"
+  }
+}
+
+=== type: Date
+--- wrong
+function void f(«Date» a) { }
+--- corrected
+function void f(Instant a) { }
+--- lookalike
+record Date { number a }
+function Date f(Date b) { return b }
+
+=== type: Error
+--- wrong
+function void f(«Error» a) { }
+--- corrected
+union LoadError = NotFound | Offline
+function void f(LoadError a) { }
+--- lookalike
+record Error { number a }
+function Error f(Error b) { return b }
+
+=== type: Function
+--- wrong
+function void f(«Function» a) { }
+--- corrected
+function void f((number) => string a) { }
+--- lookalike
+record Function { number a }
+function Function f(Function b) { return b }
+
+=== type: Intl
+--- wrong
+function void f(«Intl».NumberFormat a) { }
+--- corrected
+function string f(number a) { return format.number(a) }
+--- lookalike
+record Intl { number a }
+function Intl f(Intl b) { return b }
+
+=== type: JSON
+--- wrong
+function void f(«JSON» a) { }
+--- after the quick fix
+function void f(Json a) { }
+--- lookalike
+record JSON { number a }
+function JSON f(JSON b) { return b }
+
+=== type: RegExp
+--- wrong
+function void f(«RegExp» a) { }
+--- after the quick fix
+function void f(Regex a) { }
+--- lookalike
+record RegExp { number a }
+function RegExp f(RegExp b) { return b }
+
+=== type: URL
+--- wrong
+function void f(«URL» a) { }
+--- after the quick fix
+function void f(Url a) { }
+--- lookalike
+record URL { number a }
+function URL f(URL b) { return b }
+
+=== type: URLSearchParams
+--- wrong
+function void f(«URLSearchParams» a) { }
+--- corrected
+function void f(Url url) { }
+--- lookalike
+record URLSearchParams { number a }
+function URLSearchParams f(URLSearchParams b) { return b }
+
+=== type: Promise
+--- wrong
+function «Promise»<string> f() { return "a" }
+--- corrected
+function string f() { return "a" }
+--- lookalike
+record Promise { number a }
+function Promise f(Promise b) { return b }
+
+=== type: TextDecoder, TextEncoder
+--- wrong
+function void f(«§» a) { }
+--- corrected
+function string? f(Bytes a) { return string.from(a) }
+function Bytes g(string a) { return Bytes.from(a) }
+--- lookalike
+record § { number a }
+function § f(§ b) { return b }
+
+=== type: BigInt, Proxy, Reflect, Symbol, WeakMap, WeakRef
+--- wrong
+function void f(«§» a) { }
+--- lookalike
+record § { number a }
+function § f(§ b) { return b }

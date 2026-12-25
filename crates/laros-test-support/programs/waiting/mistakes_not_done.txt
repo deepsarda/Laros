@@ -1,0 +1,141 @@
+The mistakes whose block in `mistakes/` doesn't hold yet. This list only gets shorter: a mistake that's
+done must leave it, which `LAROS_UPDATE_RECORDS=1` does.
+
+A `/* */` comment
+A `//` comment
+A `return` around the markup
+A `return` in front of one tag
+A `}` left over in page text
+A `}` too many
+A calculation in braces
+A cast with `as`
+A choice with `? :`
+A comma after an arm of a `match`
+A comma forgotten in a list over lines
+A component as a function
+A condition partly in parentheses
+A dash in a database file's name
+A declaration in a condition
+A field with `=` and not `:`
+A forgotten `)` of a call
+A forgotten `)` of a header
+A forgotten `}` of an inner block
+A forgotten `}` of an insertion
+A forgotten closing tag
+A fragment
+A function with no types
+A half-typed member
+A keyword spelled wrong
+A lambda with no types
+A lambda with types behind the names
+A list as a pattern
+A lowercase component, or an uppercase function
+A misspelled closing tag
+A misspelled setting
+A name spelled wrong
+A page as a function
+A page file in the wrong folder
+A page or a component without its `()`
+A page that uses a function its server file keeps
+A parameter with a type and no name
+A path spelled wrong in an import
+A setting of another tool
+A setting outside its block
+A setting with `=`
+A shorthand field
+A spread in a list
+A spread in a record
+A string left open
+A target that ships later
+A template string
+A type spelled wrong
+A typed function
+A value in braces between an attribute's quotes
+A value in braces in an attribute's text
+A value used above its declaration
+A variable of `env` with no type
+An `@for` without a key
+An `if` value without `else`
+An `if` without braces
+An `if` without parentheses
+An arrow function in a constant
+An assignment as a handler
+An attribute with `{…}`
+An early `return null`
+An early `return`
+An import below a declaration
+An import without braces
+An operator with nothing after it
+Closing tags the wrong way round
+Code at the top of a file
+Destructuring a record
+JSON
+Names in a function's type
+Optional value with `user!`
+Props taken apart in the header
+Single quotes
+Text beside the tags of a body
+Text that touches a tag in a body
+The `?` behind the name
+The name before its type
+The same name twice
+The wrong kind of value
+`"a" | "b"` as a type
+`"use client"`
+`"use server"`
+`$state`
+`${name}`
+`${…}` in an attribute's quotes
+`:` in `env`
+`<script>` in a component
+`===`
+`=` where `==` is meant
+`@if` in code
+`and`, `or`, `not`
+`any`
+`async function`
+`class`
+`const`
+`count++`
+`elif`
+`export default { … }`
+`export default` before a component
+`fetch` in a component
+`fn add(a: i32) -> i32`
+`for (const x of xs)`
+`for (let i = 0; …)`
+`for (…) { … }` in a tag, with no `@`
+`for x in xs {`
+`head` below the markup
+`if (…) { … }` in a tag, with no `@`
+`if let`
+`import Link from "next/link"`
+`int`, `bool`
+`interface User { id: string }`
+`lambda`
+`let mut x = 0;`
+`let` for a value that changes
+`match p { … }`, with commas
+`new Set()`
+`new` with a class of one's own
+`onClick={…}`
+`self` outside an `impl`
+`string | null`
+`string[]`
+`style={{ … }}`
+`style` above the markup
+`switch`
+`try` and `catch`
+`type User = { … }`
+`useState`
+`x = 5` with no type
+`{#each names as name}`
+`{#if open}`
+`{...props}` on a tag
+`{/* note */}`
+`{names.map(…)}`
+`{name}`
+`{open && <p/>}`
+`{open ? <a/> : <b/>}`
+`{{ name }}`
+`|v| v + 1`
