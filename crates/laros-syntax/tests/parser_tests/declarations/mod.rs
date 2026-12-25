@@ -111,6 +111,7 @@ mod unions_with_no_equals_sign;
 mod unions_with_no_member;
 mod values_taken_apart;
 mod what_a_choice_shows;
+mod what_a_type_builds_on;
 mod words_before_a_declaration;
 
 use laros_diagnostics::{

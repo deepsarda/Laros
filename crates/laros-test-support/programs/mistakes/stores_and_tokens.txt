@@ -1,0 +1,249 @@
+What can't stand in a store, and slips in the design tokens. The store and the tokens around it are
+declared all the same.
+
+=== Something to do in a store
+From: slips.
+--- wrong, ui/cart.store.lr
+store Cart {
+  mut number count = 0
+  «log.info("cart")»
+!! S118.to-do
+  «count = 1»
+!! S118.to-do
+  «if (count > 1) {
+!! S118.to-do
+    log.info("many")
+  }»
+  «after(3s) { count = 0 }»
+!! S118.to-do
+}
+--- with ui/total.component.lr
+import { Cart } from "./cart.store"
+component Total() uses Cart { <p>@{Cart.count}</p> }
+--- corrected
+store Cart {
+  mut number count = 0
+  function void start() {
+    log.info("cart")
+    count = 1
+    if (count > 1) {
+      log.info("many")
+    }
+    after(3s) { count = 0 }
+  }
+}
+
+=== A tag in a store
+From: Svelte, Vue.
+--- wrong, ui/cart.store.lr
+store Cart {
+  mut number count = 0
+  «<p>
+!! S118.tag
+    @{count}
+  </p>»
+}
+--- with ui/total.component.lr
+import { Cart } from "./cart.store"
+component Total() uses Cart { <p>@{Cart.count}</p> }
+--- corrected
+store Cart {
+  mut number count = 0
+}
+--- lookalike, ui/note.store.lr
+store Note {
+  mut string note = "<p>"
+  mut boolean many = 1 < 2
+}
+
+=== An effect in a store
+From: React, Svelte.
+--- wrong, ui/cart.store.lr
+store Cart {
+  «ref» Div box
+!! S118.effect  word: ref
+  mut number count = 0
+  «mount» { log.info("cart") }
+!! S118.effect  word: mount
+  «effect» {
+!! S118.effect  word: effect
+    log.info("cart", count: count)
+  }
+}
+--- corrected
+store Cart {
+  mut number count = 0
+  mut boolean saved = false
+  derived number total = count * 2
+  function void save() {
+    saved = true
+    after(3s) { saved = false }
+  }
+}
+--- lookalike
+store Cart {
+  mut number ref = 0
+  mut number mount = 0
+  mut number effect = 0
+  function void add() { effect += ref + mount }
+}
+
+=== A record in a store
+From: slips.
+It isn't something to do, and it can stand in the same file.
+--- wrong, ui/cart.store.lr
+store Cart {
+  «record» Item { string name }
+!! S157  word: record
+  mut List<Item> items = []
+}
+--- corrected
+record Item { string name }
+store Cart {
+  mut List<Item> items = []
+}
+
+=== A comma behind a value of a store
+From: JS, TS.
+--- wrong, ui/cart.store.lr
+store Cart {
+  mut number count = 0«,»
+!! S020.leftover  found: `,`
+  mut string note = ""
+}
+--- after the quick fix
+store Cart {
+  mut number count = 0
+  mut string note = ""
+}
+--- lookalike
+store Cart {
+  mut number count = 0;
+  mut string note = "";
+}
+
+=== A token without its quotes
+From: CSS.
+--- wrong, tokens.lr
+tokens {
+  color {
+    brand: «#1a1a1a»
+!! S119
+    accent: «red»
+!! S119
+  }
+}
+theme Dark { color { accent: «white» } }
+!! S119
+--- after the quick fix
+tokens {
+  color {
+    brand: "#1a1a1a"
+    accent: "red"
+  }
+}
+theme Dark { color { accent: "white" } }
+--- lookalike
+tokens {
+  color { brand: "#1a1a1a"; accent: "red" }
+  space { small: 4px, big: 1.5rem }
+  weight { bold: 700 }
+}
+
+=== A token of several words without its quotes
+From: CSS.
+The quotes go around all of it, up to the next token or the line's end.
+--- wrong, tokens.lr
+tokens {
+  color {
+    brand: «rgb(0, 0, 0)»;
+!! S119
+    accent: «var(--color-brand)»
+!! S119
+  }
+  font { body: «Inter, sans-serif» }
+!! S119
+  space {
+    small: «-4px»
+!! S119
+    wide: «4px 8px»
+!! S119
+  }
+}
+--- after the quick fix
+tokens {
+  color {
+    brand: "rgb(0, 0, 0)";
+    accent: "var(--color-brand)"
+  }
+  font { body: "Inter, sans-serif" }
+  space {
+    small: "-4px"
+    wide: "4px 8px"
+  }
+}
+
+=== A space in front of a token's unit
+From: slips.
+In quotes, `4 px` would be no size in CSS. So there's no quick fix that writes them.
+--- wrong, tokens.lr
+tokens {
+  space { small: «4 px» }
+!! S119
+}
+--- corrected
+tokens {
+  space { small: 4px }
+}
+
+=== A token with a dash in its name
+From: CSS.
+--- wrong, tokens.lr
+tokens {
+  color { «brand-dark»: "#111" }
+!! S013.dash  right: brandDark
+}
+--- after the quick fix
+tokens {
+  color { brandDark: "#111" }
+}
+--- lookalike
+tokens {
+  color { brand: "var(--brand-dark)" }
+}
+
+=== A token in no group
+From: CSS, Tailwind.
+--- wrong, tokens.lr
+tokens {
+  «brand»: "#0a7"
+!! S190.group
+}
+--- corrected
+tokens {
+  color { brand: "#0a7" }
+}
+
+=== A colon in front of a group of tokens
+From: JS, Tailwind.
+--- wrong, tokens.lr
+tokens {
+  color«:» { brand: "#0a7" }
+!! S020.leftover  found: `:`
+}
+--- after the quick fix
+tokens {
+  color { brand: "#0a7" }
+}
+
+=== An equals sign behind a token's name
+From: slips.
+--- wrong, tokens.lr
+tokens {
+  color { brand «=» "#0a7" }
+!! S020.instead  right: :, wrong: =
+}
+--- after the quick fix
+tokens {
+  color { brand : "#0a7" }
+}

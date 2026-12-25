@@ -1,0 +1,151 @@
+Unions as other languages write them, and slips in the signs between their cases. The union is declared all
+the same, so what uses it has no error of its own.
+
+=== A union with its cases in braces
+From: TS, Rust, Java.
+--- wrong
+union Shape «{» Circle, Square }
+!! S204.equals-sign
+union Plan = «{» Free, Paid, Team }
+!! S204.equals-sign
+function boolean f(Shape shape, Plan plan) { return shape is Circle && plan is Team }
+--- with lib/b.lr
+import { Shape, Plan } from "./a"
+record Row { Shape shape; Plan plan }
+--- after the quick fix
+union Shape = Circle | Square
+union Plan = Free | Paid | Team
+function boolean f(Shape shape, Plan plan) { return shape is Circle && plan is Team }
+
+=== A union with its cases in braces over lines
+From: TS, Rust, Java.
+Every case needs a sign in front, so there's no quick fix.
+--- wrong
+union Plan «{»
+!! S204.equals-sign
+  Free
+  Paid(number price)
+}
+function boolean f(Plan plan) { return plan is Free }
+--- corrected
+union Plan =
+  | Free
+  | Paid(number price)
+function boolean f(Plan plan) { return plan is Free }
+
+=== A union without its equals sign
+From: slips.
+--- wrong
+union Plan«» Free | Paid(number price)
+!! S204.equals-sign
+union Size«:» Small | Large
+!! S204.equals-sign
+union Shape«»
+!! S204.equals-sign
+  | Circle
+  | Square
+record Row { Plan plan; Size size; Shape shape }
+--- after the quick fix
+union Plan = Free | Paid(number price)
+union Size = Small | Large
+union Shape =
+  | Circle
+  | Square
+record Row { Plan plan; Size size; Shape shape }
+--- lookalike
+union Plan
+  = Free
+  | Paid
+union Size =
+  Small |
+  Large
+
+=== A union with no sign at all
+From: slips.
+With only the `=`, the second case would be the next error. So there's no quick fix.
+--- wrong
+union Shape«»
+!! S204.equals-sign
+  Circle
+  Square
+record Row { Shape shape }
+--- corrected
+union Shape = Circle | Square
+record Row { Shape shape }
+
+=== A union with another sign between its cases
+From: slips.
+One error for all of them, at the first one.
+--- wrong
+union Shape = Circle(number radius)«,» Square, Dot
+!! S204.equals-sign
+union Plan = Free «||» Paid || Team
+!! S204.equals-sign
+union Size =
+  Small«,»
+!! S204.equals-sign
+  Large
+function boolean f(Shape shape, Plan plan, Size size) { return shape is Dot }
+--- after the quick fix
+union Shape = Circle(number radius) | Square | Dot
+union Plan = Free | Paid | Team
+union Size =
+  Small |
+  Large
+function boolean f(Shape shape, Plan plan, Size size) { return shape is Dot }
+
+=== A union of strings or numbers
+From: TS.
+One error for each union, at its first value.
+--- wrong
+union Status = «"open"» | "closed" | Unknown
+!! S204.values
+union Size = «1» | 2
+!! S204.values
+record Row { Status status; Size size }
+--- with lib/b.lr
+import { Status } from "./a"
+function Status same(Status status) { return status }
+--- corrected
+union Status = Open | Closed | Unknown
+union Size = One | Two
+record Row { Status status; Size size }
+--- lookalike
+union Status = string | number | Unknown
+
+=== `null` in a union
+From: TS.
+--- wrong
+union Shape = Circle | Square «| null»
+!! S204.nullable  found: | null
+union Size = «null |» Small | Large
+!! S204.nullable  found: null |
+union Plan = Free | Paid«?»
+!! S204.nullable  found: ?
+record Row { Shape shape; Size size; Plan plan }
+--- after the quick fix
+union Shape = Circle | Square
+union Size = Small | Large
+union Plan = Free | Paid
+record Row { Shape shape; Size size; Plan plan }
+--- corrected
+union Shape = Circle | Square
+union Size = Small | Large
+union Plan = Free | Paid
+record Row { Shape? shape; Size? size; Plan? plan }
+--- lookalike
+union Plan = Free | Paid(number? price)
+
+=== Empty parentheses behind a case
+From: Java, Kotlin.
+--- wrong
+union Shape = Circle(number radius) | Dot«()»
+!! S111  name: Dot
+function Shape dot() { return Dot }
+--- after the quick fix
+union Shape = Circle(number radius) | Dot
+function Shape dot() { return Dot }
+--- lookalike
+function void dot() { }
+function void f() { dot() }
+union Shape = Circle(() => void changed) | Dot

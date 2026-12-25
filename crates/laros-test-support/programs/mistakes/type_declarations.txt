@@ -1,0 +1,396 @@
+Types as other languages declare them: what each error marks, what its quick fix leaves, and the correct
+code that looks most like it. A type with a slip is declared all the same, with its fields. So what uses
+it here, in its own file and in another, has no error of its own.
+
+=== An interface that only has fields
+From: TS.
+One error for all of them.
+--- wrong
+«interface Order {
+!! S175
+  id: string
+  title?: string
+}»
+record Row { Order order; List<Order> more }
+function string idOf(Order order) { return order.id }
+--- with lib/b.lr
+import { Order } from "./a"
+function string titleOf(Order order) { return order.title ?? "" }
+--- corrected
+record Order {
+  string id
+  string? title
+}
+record Row { Order order; List<Order> more }
+function string idOf(Order order) { return order.id }
+--- lookalike, lib/c.lr
+interface Titled {
+  function string title()
+}
+record Order { string id }
+impl Titled for Order {
+  function string title() { return self.id }
+}
+
+=== An interface of fields on one line that extends another
+From: TS.
+Both mistakes start on one line, so the one that's about the whole interface is shown first.
+--- wrong
+record Base { string id }
+«interface Props extends Base { title: string; size: number }»
+!! S175
+function string titleOf(Props props) { return props.title }
+--- corrected
+record Base { string id }
+record Props { Base base; string title; number size }
+function string titleOf(Props props) { return props.title }
+
+=== An interface with functions and fields
+From: TS.
+One error, at the first field. The functions stay, so it can't simply be made a record.
+--- wrong
+interface Order {
+  function string label()
+  «id: string»
+!! S175.with-functions
+  title: string
+}
+--- corrected
+record Order { string id; string title }
+impl Order {
+  function string label() { return self.title }
+}
+--- lookalike
+interface Order {
+  function string label()
+  function string id()
+}
+
+=== A record that extends another
+From: TS, Java.
+--- wrong
+record User { string name }
+record Admin «extends User» {
+!! S198.extends
+  string role
+}
+function string roleOf(Admin admin) { return admin.role }
+--- with lib/b.lr
+import { Admin } from "./a"
+function Admin same(Admin admin) { return admin }
+--- corrected
+record User { string name }
+record Admin {
+  User user
+  string role
+}
+function string roleOf(Admin admin) { return admin.role }
+--- lookalike
+record Admin { string extends; string implements }
+function string roleOf(Admin admin) { return admin.extends + admin.implements }
+
+=== A record that implements an interface
+From: TS, Java.
+--- wrong
+interface Shape { function number area() }
+record Square «implements Shape» { number side }
+!! S198.extends
+function number sideOf(Square square) { return square.side }
+--- corrected
+interface Shape { function number area() }
+record Square { number side }
+impl Shape for Square {
+  function number area() { return self.side * self.side }
+}
+function number sideOf(Square square) { return square.side }
+
+=== A type that builds on another behind a colon
+From: C#, Kotlin, Swift.
+--- wrong
+record User { string name }
+record Admin «: User» { string role }
+!! S198.extends
+function string roleOf(Admin admin) { return admin.role }
+--- corrected
+record User { string name }
+record Admin { User user; string role }
+function string roleOf(Admin admin) { return admin.role }
+
+=== A type that builds on several, over lines
+From: TS, Java.
+One error, on the line where it says so.
+--- wrong
+interface Named { function string label() }
+interface Shape { function number area() }
+record Square
+  «extends Named, Shape» {
+!! S198.extends
+  number side
+}
+function number sideOf(Square square) { return square.side }
+--- corrected
+record Square { number side }
+function number sideOf(Square square) { return square.side }
+
+=== An interface of functions that extends another
+From: TS.
+--- wrong
+interface Shape { function number area() }
+interface Solid «extends Shape» { function number volume() }
+!! S198.extends
+--- corrected
+interface Shape { function number area() }
+interface Solid { function number area(); function number volume() }
+
+=== An empty interface that extends another
+From: TS.
+--- wrong
+record Base { string id }
+interface Props «extends Base» { }
+!! S198.extends
+record Row { Props props }
+--- corrected
+record Base { string id }
+record Row { Base props }
+
+=== `class … extends`
+From: JS, TS, Java.
+One error for the class, on one line and over lines.
+--- wrong
+record User { string name }
+«class» Admin extends User {
+!! declaration: class
+  string role
+}
+«class» Guest
+!! declaration: class
+  extends User
+  implements Named {
+  number visits
+}
+function string roleOf(Admin admin, Guest guest) { return admin.role }
+--- with lib/b.lr
+import { Admin, Guest } from "./a"
+record Both { Admin admin; Guest guest }
+--- corrected
+record User { string name }
+record Admin { User user; string role }
+record Guest { User user; number visits }
+function string roleOf(Admin admin, Guest guest) { return admin.role }
+
+=== Every kind of `type X = …`
+From: TS.
+One error for each, however many lines it has.
+--- wrong
+«type» Id = string
+!! declaration: type
+«type» Size =
+!! declaration: type
+  | "small"
+  | "large"
+«type» Shape = Circle | Square;
+!! declaration: type
+«type» Both = Id & Size
+!! declaration: type
+«type» Box<T> = {
+!! declaration: type
+  value: T;
+  next?: Box<T>;
+};
+«type» Handler = (value: string) => void
+!! declaration: type
+«type» Names = string[]
+!! declaration: type
+record Row { Id id; Size size; Shape shape; Both both; Box<string> box; Handler handler; Names names }
+--- with lib/b.lr
+import { Id, Size, Shape, Both, Box, Handler, Names } from "./a"
+record Row { Id id; Size size; Shape shape; Both both; Box<string> box; Handler handler; Names names }
+--- corrected
+newtype Id(string)
+union Size = Small | Large
+union Shape = Circle | Square
+record Both { Id id; Size size }
+record Box<T> { T value; Box<T>? next }
+newtype Handler((string) => void)
+newtype Names(List<string>)
+record Row { Id id; Size size; Shape shape; Both both; Box<string> box; Handler handler; Names names }
+--- lookalike, lib/c.lr
+record User { string name }
+record Admin { string type }
+union Account = type User | type Admin
+function string f(string type) { return type }
+
+=== `type X { … }`
+From: Go, GraphQL.
+--- wrong
+«type» Order { string title }
+!! declaration: type
+function string titleOf(Order order) { return order.title }
+--- corrected
+record Order { string title }
+function string titleOf(Order order) { return order.title }
+
+=== A record with its fields in parentheses
+From: Java, C#, Kotlin.
+One error for all of its fields, whichever way they're written.
+--- wrong
+record Point«(int x, int y)»
+!! S194.braces-around-fields
+record Size«(width: number, height: number)»
+!! S194.braces-around-fields
+record Order«(
+!! S194.braces-around-fields
+  string title,
+  number price = 0,
+)»
+function number f(Point point, Size size, Order order) { return point.x * size.width * order.price }
+--- with lib/b.lr
+import { Point } from "./a"
+function number xOf(Point point) { return point.x }
+--- corrected
+record Point { number x; number y }
+record Size { number width; number height }
+record Order {
+  string title
+  number price = 0
+}
+function number f(Point point, Size size, Order order) { return point.x * size.width * order.price }
+--- lookalike
+newtype Point(string)
+union Shape = Circle(number x, number y) | Dot
+record Size { number width, number height }
+
+=== A newtype with an equals sign
+From: TS, Rust.
+--- wrong
+«newtype Email = string»
+!! S178
+«newtype Tags=List<string>»;
+!! S178
+function string textOf(Email email, Tags tags) { return email.value }
+--- with lib/b.lr
+import { Email } from "./a"
+record User { Email email }
+--- after the quick fix
+newtype Email(string)
+newtype Tags(List<string>);
+function string textOf(Email email, Tags tags) { return email.value }
+--- lookalike
+newtype Email(string)
+Email first = Email("asha@example.com")
+
+=== A newtype with a colon, or with nothing in front of its type
+From: slips.
+--- wrong
+«newtype Email: string»
+!! S178
+«newtype Price number»
+!! S178
+--- after the quick fix
+newtype Email(string)
+newtype Price(number)
+
+=== A newtype with an attribute and an equals sign
+From: slips.
+What stands in front of it stays.
+--- wrong, lib/a.server.lr
+@email export «newtype Email = string»
+!! S178
+--- after the quick fix
+@email export newtype Email(string)
+
+=== A newtype without its first parenthesis
+From: slips.
+The quick fix writes no second `)`.
+--- wrong
+«newtype Id string)»
+!! S178
+function string textOf(Id id) { return id.value }
+--- after the quick fix
+newtype Id(string)
+function string textOf(Id id) { return id.value }
+
+=== A newtype with no type yet
+From: unfinished.
+There's no type to put in the parentheses, so there's no quick fix.
+--- wrong
+«newtype Email =»
+!! S178
+record User { Email email }
+--- corrected
+newtype Email(string)
+record User { Email email }
+
+=== A newtype of several types
+From: TS.
+In parentheses these would be the next error.
+--- wrong
+«newtype Id = string | number»
+!! S178.several-types
+«newtype Size = "small" | "large"»
+!! S178.several-types
+«newtype User = { name: string }»
+!! S178.several-types
+record Row { Id id; Size size; User user }
+--- corrected
+union Id = string | number
+union Size = Small | Large
+record User { string name }
+record Row { Id id; Size size; User user }
+
+=== A function with a body in an interface
+From: Java, Rust.
+--- wrong
+interface Shape {
+  function number area() «{» return 1 }
+!! S101
+  function number volume() «{»
+!! S101
+    return 2
+  }
+  function string label()
+}
+--- after the quick fix
+interface Shape {
+  function number area()
+  function number volume()
+  function string label()
+}
+--- lookalike
+interface Shape { function number area() }
+record Square { number side }
+impl Shape for Square {
+  function number area() { return self.side * self.side }
+}
+
+=== An attribute or a clause on a function of an interface
+From: slips.
+--- wrong
+interface Orders {
+  «@validate» function void add(string title)
+!! S101.anything-else
+  function void remove(string id) «requires User»
+!! S101.anything-else
+}
+record User { string name }
+--- after the quick fix
+interface Orders {
+  function void add(string title)
+  function void remove(string id)
+}
+record User { string name }
+
+=== Types in `< >` on a function of an interface
+From: TS, Rust.
+Without them the `T` behind them would be the next error, so there's no quick fix.
+--- wrong
+interface Orders {
+  function number count«<T>»(List<T> items)
+!! S101.anything-else
+}
+--- corrected
+interface Orders {
+  function number count(List<string> items)
+}
+--- lookalike
+function number count<T>(List<T> items) { return items.length }

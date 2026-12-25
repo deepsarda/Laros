@@ -1,0 +1,209 @@
+//! A type with a slip in its declaration, like `record Admin extends User { string role }`, holds in the
+//! item tree exactly what it holds when it's written right: its kind, its name, its type parameters, and its
+//! fields, its cases or the type it's made of. So nothing that uses it has an error of its own: "One mistake
+//! gives one message" (Compiler → 12. Diagnostics → What stops a flood of follow-on errors).
+
+use laros_hir::{ItemTree, Signature, lower_item_tree};
+use laros_syntax::parse_file;
+
+use crate::{fp, shown_errors};
+
+/// Declarations with a slip, and the same ones without it.
+const SLIPS: [(&str, &str); 30] = [
+    // Fields in an interface.
+    (
+        "interface User { name: string }",
+        "record User { string name }",
+    ),
+    (
+        "interface User {\n  string name\n  age: number\n}",
+        "record User { string name; number age }",
+    ),
+    (
+        "interface Page<T> { items: List<T> }",
+        "record Page<T> { List<T> items }",
+    ),
+    (
+        "interface Props extends Base { title: string }",
+        "record Props { string title }",
+    ),
+    (
+        "interface Props<T>\n  extends A<T>, B {\n  title: T\n}",
+        "record Props<T> { T title }",
+    ),
+    (
+        "interface User {\n  function string greet()\n  name: string\n  number age\n}",
+        "interface User { function string greet() }",
+    ),
+    // What a function of an interface can't have.
+    (
+        "interface Shape { function number area() { return 1 } }",
+        "interface Shape { function number area() }",
+    ),
+    (
+        "interface Shape {\n  function number area() => 1\n  function string label()\n}",
+        "interface Shape { function number area(); function string label() }",
+    ),
+    // What a type builds on.
+    (
+        "record Admin extends User { string role }",
+        "record Admin { string role }",
+    ),
+    (
+        "record Admin\n  extends User, Base\n  implements Named {\n  string role\n  number age = 1\n}",
+        "record Admin { string role; number age = 1 }",
+    ),
+    (
+        "record Page<T> extends Base<T> { List<T> items }",
+        "record Page<T> { List<T> items }",
+    ),
+    (
+        "record Admin : User { string role }",
+        "record Admin { string role }",
+    ),
+    (
+        "interface Solid extends Shape { function number volume() }",
+        "interface Solid { function number volume() }",
+    ),
+    (
+        "union Shape extends Thing = Circle(number radius) | Dot",
+        "union Shape = Circle(number radius) | Dot",
+    ),
+    (
+        "newtype Email extends Text(string)",
+        "newtype Email(string)",
+    ),
+    // Another sign, or none, where a newtype's type goes in parentheses.
+    ("newtype Email = string", "newtype Email(string)"),
+    ("newtype Email: string", "newtype Email(string)"),
+    ("newtype Email string", "newtype Email(string)"),
+    ("newtype Email string)", "newtype Email(string)"),
+    (
+        "@email newtype Email = string",
+        "@email newtype Email(string)",
+    ),
+    // Another sign, or none, where a union's `=` goes.
+    ("union Shape { Circle, Dot }", "union Shape = Circle | Dot"),
+    (
+        "union Shape {\n  Circle(number radius)\n  Dot\n}",
+        "union Shape = Circle(number radius) | Dot",
+    ),
+    (
+        "union Shape<T> { Circle(T radius), Dot }",
+        "union Shape<T> = Circle(T radius) | Dot",
+    ),
+    ("union Shape: Circle | Dot", "union Shape = Circle | Dot"),
+    ("union Shape Circle | Dot", "union Shape = Circle | Dot"),
+    ("union Shape\n  Circle\n  Dot", "union Shape = Circle | Dot"),
+    (
+        "union Shape\n  | Circle\n  | Dot",
+        "union Shape = Circle | Dot",
+    ),
+    // What can't be a case, beside those that are.
+    ("union Shape = Circle | null", "union Shape = Circle"),
+    ("union Shape = Circle | Dot?", "union Shape = Circle | Dot"),
+    (
+        "union Shape = Circle | \"dot\" | Square",
+        "union Shape = Circle | Square",
+    ),
+];
+
+/// Slips behind which a type is written in a way that Laros doesn't have, or stands where none belongs.
+/// Such a type may be lost, since an unknown type has no error of its own. A wrong type would have one.
+const SLIPS_THAT_MAY_LOSE_A_TYPE: [(&str, &str); 11] = [
+    (
+        "interface User {\n  string name\n  tags: string[]\n}",
+        "record User { string name; List<string> tags }",
+    ),
+    ("newtype Tags = string[]", "newtype Tags(List<string>)"),
+    // The fields in parentheses, as in Java, C# and Kotlin.
+    (
+        "record Point(number x, number y)",
+        "record Point { number x; number y }",
+    ),
+    (
+        "record Point(int x, int y)",
+        "record Point { number x; number y }",
+    ),
+    (
+        "record Point(x: number, y: number)",
+        "record Point { number x; number y }",
+    ),
+    (
+        "record Point(val x: Int, val y: Int)",
+        "record Point { number x; number y }",
+    ),
+    (
+        "record Point(\n  number x,\n  number y,\n)",
+        "record Point { number x; number y }",
+    ),
+    ("record Point<T>(T x, T y)", "record Point<T> { T x; T y }"),
+    (
+        "record Point(number x, number y) : Base(x)",
+        "record Point { number x; number y }",
+    ),
+    (
+        "record Point(number x) { number y }",
+        "record Point { number x; number y }",
+    ),
+    ("record Point()", "record Point { }"),
+];
+
+/// The item tree of `src`, and whether it has an error.
+fn lowered(src: &str) -> (ItemTree, bool) {
+    let parsed = parse_file(&fp("lib/a.lr"), src);
+    assert_eq!(parsed.syntax().text(), src);
+    let (tree, _) = lower_item_tree(&fp("lib/a.lr"), &parsed.syntax());
+    (tree, !shown_errors(&parsed).is_empty())
+}
+
+/// `declaration` between two others, which stay as they are.
+fn among_others(declaration: &str) -> String {
+    format!("record Above {{ string s }}\n{declaration}\nfunction void below() {{ }}\n")
+}
+
+/// Asserts that each slip has an error, and lowers to the same item tree as what's right beside it. With
+/// `may_lose_types`, a type may be missing in the first one.
+fn assert_same_trees<'a>(
+    pairs: impl IntoIterator<Item = (&'a str, &'a str)>,
+    may_lose_types: bool,
+) {
+    let mut wrong = Vec::new();
+    for (slip, right) in pairs {
+        let (written, has_error) = lowered(&among_others(slip));
+        assert!(has_error, "{slip}");
+        let (mut meant, has_error) = lowered(&among_others(right));
+        assert!(!has_error, "{right}");
+        if may_lose_types {
+            take_lost_types_out(&written.items[1].signature, &mut meant.items[1].signature);
+        }
+        if written != meant {
+            let item = |tree: &ItemTree| format!("{:?}", tree.items.get(1));
+            wrong.push(format!("{slip}\n  {}\n  {}", item(&written), item(&meant)));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Takes each type out of `meant` that's missing in `written`.
+fn take_lost_types_out(written: &Signature, meant: &mut Signature) {
+    match (written, meant) {
+        (Signature::Record(written), Signature::Record(meant)) => {
+            for (written, meant) in written.fields.iter().zip(&mut meant.fields) {
+                meant.ty = meant.ty.take().filter(|_| written.ty.is_some());
+            }
+        }
+        (Signature::Newtype { base: None }, Signature::Newtype { base }) => *base = None,
+        _ => {}
+    }
+}
+
+#[test]
+fn a_type_with_a_slip_holds_what_it_holds_without_it() {
+    assert_same_trees(SLIPS, false);
+}
+
+#[test]
+fn a_slip_that_loses_a_type_loses_nothing_else() {
+    assert_same_trees(SLIPS_THAT_MAY_LOSE_A_TYPE, true);
+}
