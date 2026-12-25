@@ -53,6 +53,9 @@ type Check = dyn Fn(&Input) -> Result<Exercised, Failure> + Send + Sync;
 /// `LAROS_TEST_PROCESSORS=3` changes nothing of that: the same cases run, on at most 3 threads
 /// instead of up to 8, so other programs wait less. It holds for each test that shares its work out
 /// among threads, which `--test-threads` doesn't limit (see [`threads_to_start`]).
+///
+/// `LAROS_TEST_PROCESSORS=1` runs one case at a time. That helps when a stack overflow names no case:
+/// then two overflowed at once, and the runtime mixed the lines that name them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Fuzz {
     name: &'static str,

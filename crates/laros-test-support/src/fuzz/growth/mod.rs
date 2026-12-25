@@ -68,9 +68,19 @@ const SURE_AFTER: Duration = Duration::from_secs(1);
 /// The same for a text that's timed [again](Timing::again).
 const SURE_AGAIN_AFTER: Duration = Duration::from_secs(5);
 
+/// How many times longer the texts are that a shape in a row is timed [again](Timing::again) on.
+///
+/// A look ahead with a bound, like "a `{` is followed for 1,000 bytes", costs more for each byte
+/// while less text than that is left, so work with one looks a little slow on short texts. It looks
+/// less so on longer ones, and slow work looks slower still.
+const LONGER_AGAIN: usize = 4;
+
 /// Where the smaller text alone takes this long, slow work would take minutes on the larger one. So
-/// it's looked for between the smaller one and an eighth of that first.
+/// it's looked for on twice the smaller one first, where it takes four times as long.
 const LONG: Duration = Duration::from_millis(100);
+
+/// Past so many times the smaller text's time, the work on twice that text is slow.
+const MOST_FOR_TWICE: u32 = 3;
 
 /// The stack the work runs on: enough for the deepest nesting. On less, code that adds to its
 /// stack as it goes deeper would take time on the larger text alone.
@@ -182,7 +192,7 @@ pub(super) fn assert_linear_within(
     shapes: &[Text],
     work: fn(&str),
 ) {
-    let texts: Vec<(&Text, usize)> = shapes
+    let mut texts: Vec<(&Text, usize)> = shapes
         .iter()
         .flat_map(|shape| shape.counts().into_iter().map(move |count| (shape, count)))
         .collect();
@@ -191,7 +201,7 @@ pub(super) fn assert_linear_within(
     let mut broken = Vec::new();
     let mut most = 0.0_f64;
     let mut timings = time_all(limit, name, &texts, work);
-    time_again(limit, name, &texts, &mut timings, work);
+    time_again(limit, name, &mut texts, &mut timings, work);
     for (&(shape, count), timed) in texts.iter().zip(timings) {
         match timed {
             Ok(timing) => {
@@ -258,7 +268,8 @@ fn time_all(
     timings.into_iter().map(|(_, timing)| timing).collect()
 }
 
-/// Times once more, one after the other, the texts that other programs may have made look slow.
+/// Times once more, one after the other, the texts that other programs may have made look slow, or a
+/// look ahead with a bound: on texts [longer](LONGER_AGAIN) than before, unless they'd nest deeper.
 ///
 /// It ends at the first one that's slow again, and doesn't start when another text has failed
 /// already: the test fails then, whatever the rest take. So work that got slow on hundreds of texts
@@ -267,7 +278,7 @@ fn time_all(
 fn time_again(
     limit: Duration,
     name: &'static str,
-    texts: &[(&Text, usize)],
+    texts: &mut [(&Text, usize)],
     timings: &mut [Result<Timing, Failure>],
     work: fn(&str),
 ) {
@@ -280,9 +291,12 @@ fn time_again(
     }
     // The work has finished on each text before, so it does again, but its turns take longer.
     let limit = limit * 5;
-    for (&text, timed) in texts.iter().zip(timings) {
+    for (text, timed) in texts.iter_mut().zip(timings) {
         if timed.as_ref().is_ok_and(Timing::may_be_disturbed) {
-            *timed = time(limit, name, text, work, Timing::again);
+            if text.0.levels == 0 {
+                text.1 *= LONGER_AGAIN;
+            }
+            *timed = time(limit, name, *text, work, Timing::again);
             if !timed.as_ref().is_ok_and(Timing::is_linear) {
                 return;
             }
@@ -305,7 +319,8 @@ fn time(
     let ran = on_case_thread(&label, STACK, limit, move || {
         // The first run reads code and tables in too.
         let once = mean(work, &timed.text(count), 1);
-        let shorter = (once > LONG).then(|| timing_of(&timed, count / GROWTH, work));
+        let is_slow = once > LONG && mean(work, &timed.text(count * 2), 1) > once * MOST_FOR_TWICE;
+        let shorter = is_slow.then(|| timing_of(&timed, count / GROWTH, work));
         match shorter {
             Some(timing) if !timing.is_linear() => timing,
             _ => timing_of(&timed, count, work),

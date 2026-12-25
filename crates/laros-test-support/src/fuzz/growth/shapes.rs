@@ -318,7 +318,9 @@ const OPEN_IN_A_HOLE: &[Shape] = &[
     row("comments that open in an attribute", [BODY, "<p a={{<!-- }\n", "}\n"]),
     row("block comments that open in an attribute", [BODY, "<p a={{/* }\n", "}\n"]),
     row("attributes that open in a pattern's default", [BODY, "const { k = \"${<p a=\" }\"\n", "}\n"]),
+    row("attributes that open in a lambda's pattern", [BODY, "g(({ a: \"${<p a=\" }\"\n", "}\n"]),
     row("tags that open in an unclosed pattern", [BODY, "const { k = \"${<p \n", "}\n"]),
+    row("tags that open in an unclosed map", [BODY, "a({ \"k\": \"${<p \n", "}\n"]),
 ];
 
 /// The same name again and again in one declaration. Each but the first has an error, whose place was

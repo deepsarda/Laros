@@ -1,5 +1,6 @@
 //! The second timing. A text that looks slow, but by no more than twice the limit, is timed once more
-//! after all the others, since other programs may be why. Only what's slow again fails the test.
+//! after all the others, at four times its length, since other programs may be why. Only what's slow
+//! again fails the test.
 //!
 //! How long the work here takes is a rule: so many times as long as linear work, for each row of
 //! names in each of its timings. It's processor time that's used up, so a busy machine changes none
@@ -14,13 +15,19 @@ use super::*;
 const SMALL: Duration = Duration::from_micros(100);
 
 /// A row of names for each of `letters`, which is what it starts with.
-fn rows(letters: &'static str) -> Vec<Text> {
+pub(super) fn rows(letters: &'static str) -> Vec<Text> {
     let row = |(at, letter): (usize, char)| {
         let start = Part::Once(&letters[at..=at]);
         let name = Part::Repeated(String::from(" x"));
         Text::new(format!("row {letter}"), &[0], [start, name])
     };
     letters.char_indices().map(row).collect()
+}
+
+/// Whether this is the smaller text of a row in either timing. It's a little longer than 2,000 bytes
+/// in the first, and four times that in the second. The larger ones have over 16,000 and 64,000.
+fn is_smaller(text: &str) -> bool {
+    matches!(text.len() / 2_000, 1 | LONGER_AGAIN)
 }
 
 /// The timings that the work of one test has run in. Each has a thread of its own.
@@ -44,9 +51,8 @@ impl Timings {
             let mut of_row = begun.iter().filter(|(other, _)| *other == row);
             of_row.next() != Some(&this)
         };
-        // The smaller text is a little longer than 2,000 bytes, and the larger one than 16,000.
         let eighths = u32::try_from(text.len() / 2_000).expect("a short text");
-        let ratio = if eighths == 1 {
+        let ratio = if is_smaller(text) {
             1.0
         } else {
             ratio(row, is_second)
@@ -65,7 +71,7 @@ impl Timings {
 }
 
 /// What the growth test of `rows` fails with, if it does.
-fn ending(name: &'static str, rows: &[Text], work: fn(&str)) -> Result<(), String> {
+pub(super) fn ending(name: &'static str, rows: &[Text], work: fn(&str)) -> Result<(), String> {
     panic::catch_unwind(|| assert_linear(name, rows, work)).map_err(|payload| {
         let report = payload.downcast_ref::<String>().expect("a message");
         report.clone()
@@ -107,7 +113,7 @@ fn weren_t_timed_again(count: usize) -> String {
 /// Work that takes a tenth of `tenths` times as long on the larger text of a row as linear work does.
 fn count_up(text: &str, tenths: usize) {
     let eighths = text.len() / 2_000;
-    let tenths = if eighths == 1 { 10 } else { tenths };
+    let tenths = if is_smaller(text) { 10 } else { tenths };
     black_box((0..eighths * tenths * 10_000).fold(0, |sum: usize, n| sum ^ (n * n)));
 }
 
@@ -129,7 +135,11 @@ fn work_under_the_limit_passes_and_work_over_it_is_reported_beside_busy_threads(
         "\n    _ times as long (_, and _ for the eighth)",
     ];
     // Beside so many threads the first timing may be past twice the limit.
-    assert_eq!(report.replace(" when timed again", ""), expected.concat());
+    let report = report.replace(" when timed again", "");
+    assert_eq!(
+        report.replace("32000 times", "8000 times"),
+        expected.concat()
+    );
 }
 
 #[test]
@@ -163,7 +173,7 @@ fn the_first_text_that_is_slow_when_timed_again_ends_the_test() {
     assert_eq!(TIMED.of_rows(6), "abcdefa");
     let expected = [
         &slow_on("twice as long", "1 text"),
-        "\n- row a, 8000 times\n    \"a\" + \" x\" * n",
+        "\n- row a, 32000 times\n    \"a\" + \" x\" * n",
         "\n    _ times as long when timed again (_, and _ for the eighth)",
         &weren_t_timed_again(5),
         "\n- row e, 8000 times: _ times as long",
@@ -222,7 +232,7 @@ fn a_panic_when_timed_again_is_reported_as_a_panic() {
     let after = after.trim_start_matches(|c: char| c == ':' || c.is_ascii_digit());
     let expected = [
         "panics later broke on 1 texts, or on an eighth of each:",
-        "\n- row a, 8000 times\n    \"a\" + \" x\" * n",
+        "\n- row a, 32000 times\n    \"a\" + \" x\" * n",
         "\n    property `no panic` broken: panicked at ",
         &file,
         " boom",

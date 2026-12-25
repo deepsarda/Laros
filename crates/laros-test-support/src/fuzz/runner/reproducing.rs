@@ -136,9 +136,14 @@ fn a_slow_case_is_reproduced_from_the_seed_and_the_case_its_report_prints() {
 }
 
 /// The thread's name, which the runtime prints when it stops the process, is all that's left.
+///
+/// The runtime writes that line in pieces, so those of two cases that overflow at once would mix, and
+/// name neither. The runner can't put them in order, since the process ends there. So one case runs at a
+/// time here, as [`Fuzz`] tells a person to run it who meets such a line.
 #[test]
 fn a_stack_overflow_names_the_seed_and_the_case_that_caused_it() {
     let test = "a_property_that_overflows_a_stack_of_one_megabyte_on_some_texts";
+    let one_at_a_time = ("LAROS_TEST_PROCESSORS", "1");
     let named = |printed: &str| {
         let line = printed.lines().find(|line| line.contains("overflowed"));
         let line = line.unwrap_or_else(|| panic!("no overflow in {printed}"));
@@ -148,24 +153,28 @@ fn a_stack_overflow_names_the_seed_and_the_case_that_caused_it() {
         let digits = after.find(|c: char| !c.is_ascii_digit());
         after[..digits.unwrap_or(after.len())].to_owned()
     };
-    let (passed, whole) = run(test, &[("LAROS_FUZZ_SEED", "0x2a")]);
+    let (passed, whole) = run(test, &[("LAROS_FUZZ_SEED", "0x2a"), one_at_a_time]);
     assert!(!passed, "{whole}");
-    let case = named(&whole);
+    let case = first_case(true);
+    assert_eq!(named(&whole), case);
     let vars = [("LAROS_FUZZ_SEED", "0x2a"), ("LAROS_FUZZ_CASE", &*case)];
     let (passed, alone) = run(test, &vars);
     assert!(!passed, "{alone}");
     assert_eq!(named(&alone), case);
 }
 
+/// The first case of seed 0x2a whose text has a needle, or has none.
+fn first_case(has_needle: bool) -> String {
+    let is_wanted = |case: &usize| {
+        let mut rng = crate::fuzz::Rng::for_case(0x2a, *case);
+        texts_with_a_needle(&mut rng).files[0].1.contains("é3") == has_needle
+    };
+    (0..).find(is_wanted).expect("such a case").to_string()
+}
+
 #[test]
 fn a_case_with_nothing_wrong_passes_alone() {
-    let clean = (0..)
-        .find(|case| {
-            let mut rng = crate::fuzz::Rng::for_case(0x2a, *case);
-            !texts_with_a_needle(&mut rng).files[0].1.contains("é3")
-        })
-        .expect("a case with no needle")
-        .to_string();
+    let clean = first_case(false);
     let vars = [("LAROS_FUZZ_SEED", "0x2a"), ("LAROS_FUZZ_CASE", &*clean)];
     let (passed, printed) = run("a_property_that_panics_on_some_texts", &vars);
     assert!(passed, "{printed}");
