@@ -40,8 +40,9 @@ fn reported(path: &str, src: &str) -> Vec<Reported> {
         .collect();
     let kind = classify_file_kind(&path).kind;
     let (tree, map) = lower_item_tree(&path, &parsed.syntax());
-    let scope = resolve_file_scope(&path, kind, &tree, std::slice::from_ref(&path), |_| None);
-    assert_eq!(scope.diagnostics, [], "{src}");
+    let (scope, scope_errors) =
+        resolve_file_scope(&path, kind, &tree, std::slice::from_ref(&path), |_| None);
+    assert_eq!(scope_errors, [], "{src}");
     for item in tree.all_items() {
         let decl = map.item_ptr(&item.key).unwrap().to_node(&parsed.syntax());
         let owner = BodyOwner::cast(decl).expect("a declaration");

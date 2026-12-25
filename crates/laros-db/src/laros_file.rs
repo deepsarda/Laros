@@ -104,6 +104,13 @@ pub fn file_scope(db: &dyn Db, file: LarosFile) -> Arc<FileScope> {
     queries::file_scope(db, file.source())
 }
 
+/// The errors of `file`'s imports and of its names declared twice
+/// ([`queries::file_scope_errors`]).
+#[must_use]
+pub fn file_scope_errors(db: &dyn Db, file: LarosFile) -> Arc<[Diagnostic]> {
+    queries::file_scope_errors(db, file.source())
+}
+
 /// Every front-end diagnostic of `file`, unplaced ([`queries::front_end_diagnostics`]).
 #[must_use]
 pub fn front_end_diagnostics(db: &dyn Db, file: LarosFile) -> Arc<[Diagnostic]> {

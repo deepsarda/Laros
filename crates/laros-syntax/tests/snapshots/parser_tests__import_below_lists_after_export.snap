@@ -94,6 +94,6 @@ SOURCE_FILE@0..110
   NEWLINE@109..110 "\n"
 === DIAGNOSTICS ===
 S156@24..32 "export *": Laros has no `export *`
-    fix: Write `export` where each name is declared, like export string title = "Home".
+    fix: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.
 S156@44..52 "export {": Laros has no `export { … }`
-    fix: Write `export` where each name is declared, like export string title = "Home".
+    fix: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.

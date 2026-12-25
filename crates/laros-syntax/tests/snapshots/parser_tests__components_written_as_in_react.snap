@@ -227,8 +227,8 @@ SOURCE_FILE@0..278
   NEWLINE@277..278 "\n"
 === DIAGNOSTICS ===
 S179@0..39 "export default function Card({ title })": `Card` is a component, written as in React
-    fix: Write `export component Card(string title) { … }`, with its markup in the body and no `return`.
+    fix: Write `component Card(string title) { … }`, with its markup in the body and no `return`.
 S179@80..106 "const Row = ({ label }) =>": `Row` is a component, written as in React
     fix: Write `component Row(string label) { … }`, with its markup in the body and no `return`.
 S179@125..189 "export const List2: React.FC<{ title: string }> = ({ title }) =>": `List2` is a component, written as in React
-    fix: Write `export component List2(string title) { … }`, with its markup in the body and no `return`.
+    fix: Write `component List2(string title) { … }`, with its markup in the body and no `return`.

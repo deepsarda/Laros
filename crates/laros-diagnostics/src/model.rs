@@ -31,6 +31,8 @@ pub enum Arg {
     /// Another place, by its anchor: printed `path:line` when the message is printed, the path
     /// from the project root, as at the end of a message's first line.
     At(Anchor),
+    /// The line of another place in the same file, by its anchor: printed as its number.
+    Line(Anchor),
     /// A fixed note from the catalogue, with holes of its own.
     Note(NoteId, Box<[Arg]>),
     /// A word with a row in the [table of words](crate::words), as it's written. It fills both lines of
@@ -115,8 +117,8 @@ pub struct Diagnostic {
     pub allow_on: Option<Anchor>,
     /// Other copies of the same mistake, set when the list is collected; 0 for most.
     pub more: u32,
-    /// It only says again what another error does, on its line or another, as far as the stage that found
-    /// it can tell. [One per line](crate::one_per_line()) leaves it out.
+    /// It only says again what another error does, on its line or another, or may only follow from one, as
+    /// far as the stage that found it can tell. [One per line](crate::one_per_line()) leaves it out.
     pub repeats: bool,
 }
 
@@ -206,7 +208,9 @@ impl Arg {
     /// The anchors this argument quotes or names the place of, a note's arguments' included.
     fn anchors_mut(&mut self) -> Box<dyn Iterator<Item = &mut Anchor> + '_> {
         match self {
-            Self::Quote(anchor) | Self::At(anchor) => Box::new(std::iter::once(anchor)),
+            Self::Quote(anchor) | Self::At(anchor) | Self::Line(anchor) => {
+                Box::new(std::iter::once(anchor))
+            }
             Self::Note(_, args) => Box::new(args.iter_mut().flat_map(Self::anchors_mut)),
             Self::Name(_)
             | Self::Ty(_)

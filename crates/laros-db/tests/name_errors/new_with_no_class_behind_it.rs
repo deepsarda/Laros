@@ -5,6 +5,7 @@
 use crate::{Expected, assert_errors, assert_no_errors, not_laros, unknown};
 
 const LR: &str = "lib/a.lr";
+const SERVER: &str = "lib/a.server.lr";
 const COMPONENT: &str = "components/a.component.lr";
 const STORE: &str = "lib/a.store.lr";
 
@@ -60,7 +61,7 @@ const TYPED: [(&str, &str); 14] = [
         "function void go() {\n  function void inner(TYPE it = §) { log.info(it) }\n  inner()\n}\n",
     ),
     (LR, "TYPE it = §\n"),
-    (LR, "export TYPE it = §\n"),
+    (SERVER, "export TYPE it = §\n"),
     (LR, "record Holder { number a; TYPE it = § }\n"),
     (STORE, "store Theme { mut TYPE it = § }\n"),
     (COMPONENT, "component C(TYPE it = §) {\n  <p>@{it}</p>\n}\n"),
@@ -210,7 +211,7 @@ fn a_function_of_the_programs_own_called_new_has_no_error() {
                 format!("{file}{own}")
             }
         };
-        let other = "export function string new(string id = \"a\") { return id }\n";
+        let other = "function string new(string id = \"a\") { return id }\n";
         for (path, place) in TYPED {
             for value in ["new()", "new(\"a\")"] {
                 let place = place.replace("TYPE", "User");

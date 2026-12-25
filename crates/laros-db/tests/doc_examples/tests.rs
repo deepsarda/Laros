@@ -131,13 +131,18 @@ fn a_file_is_looked_up_among_the_files_printed_nearest_to_it() {
 fn an_error_the_list_leaves_out_and_a_name_with_no_error_are_both_reported() {
     let markdown = concat!(
         "# A\n",
-        "```\n<!-- a.lr -->\nfunction void f(Cart c) { g(c) }\n```\n",
-        "```\n<!-- a.lr -->\nfunction void f(Cart c) { g(c) }\ncomponent C() { <Card /> }\n```\n",
+        "```\n<!-- a.component.lr -->\nfunction void f(Cart c) { g(c) }\n```\n",
+        "```\n<!-- a.component.lr -->\nfunction void f(Cart c) { g(c) }\ncomponent C() { <Card /> }\n```\n",
     );
     let list = [
-        LeftOut::of("a.lr", "A", &[(Code::F034, "Cart Order")], "the app's"),
+        LeftOut::of(
+            "a.component.lr",
+            "A",
+            &[(Code::F034, "Cart Order")],
+            "the app's",
+        ),
         LeftOut::second(
-            "a.lr",
+            "a.component.lr",
             "A",
             &[(Code::F034, "Cart"), (Code::F007, "g <Card")],
             "why",
@@ -148,9 +153,47 @@ fn an_error_the_list_leaves_out_and_a_name_with_no_error_are_both_reported() {
         Err(format!(
             "the errors that name lookup gives the whole files of {DOC} differ in 2 \
              places from the ones they're meant to have:\n\n\
-             {DOC}:4: a.lr (under \"A\")\n  F007 at `g`: `g` isn't declared\n\n\
-             a.lr (under \"A\")\n  no F034 at `Order`, which the list says it leaves out: the \
+             {DOC}:4: a.component.lr (under \"A\")\n  F007 at `g`: `g` isn't declared\n\n\
+             a.component.lr (under \"A\")\n  no F034 at `Order`, which the list says it leaves out: the \
              app's"
+        ))
+    );
+}
+
+/// It stands at no text of the file, so the list names its path, and a report the line of it.
+#[test]
+fn an_error_at_a_file_as_a_whole_is_listed_by_its_path() {
+    let markdown = concat!(
+        "# A\n",
+        "```\n<!-- routes/page.lr -->\ncomponent C() { <Card /> }\n```\n",
+    );
+    let both = [LeftOut::of(
+        "routes/page.lr",
+        "A",
+        &[(Code::F059, "routes/page.lr"), (Code::F007, "<Card")],
+        "why",
+    )];
+    let one = [LeftOut::of(
+        "routes/page.lr",
+        "A",
+        &[(Code::F007, "<Card")],
+        "why",
+    )];
+    assert_eq!(
+        checked(markdown, &both),
+        Ok(format!(
+            "names looked up in 1 whole files of {DOC}: 0 with no error; 2 errors at names the \
+             examples leave out, 0 on lines marked as mistakes\n  NOT looked up: 0 fragments and \
+             files with no path, 0 excerpts, 0 examples of later features"
+        ))
+    );
+    assert_eq!(
+        checked(markdown, &one),
+        Err(format!(
+            "the errors that name lookup gives the whole files of {DOC} differ in 1 \
+             places from the ones they're meant to have:\n\n\
+             {DOC}:3: routes/page.lr (under \"A\")\n  F059 at `routes/page.lr`: There's no page in this \
+             file, and that's what it's for"
         ))
     );
 }

@@ -57,7 +57,7 @@ fn resolve_in_project(path: &str, kind: FileKind, src: &str) -> (Body, BodyResol
     let parsed = parse_file(&path, src);
     assert_eq!(parsed.errors(), &[]);
     let (tree, smap) = lower_item_tree(&path, &parsed.syntax());
-    let scope = resolve_file_scope(&path, kind, &tree, &list, |_| None);
+    let (scope, _) = resolve_file_scope(&path, kind, &tree, &list, |_| None);
     let item = &tree.items[0];
     let decl = smap.item_ptr(&item.key).unwrap().to_node(&parsed.syntax());
     let (body, _) = lower_body(&BodyOwner::cast(decl.clone()).expect("a declaration"));

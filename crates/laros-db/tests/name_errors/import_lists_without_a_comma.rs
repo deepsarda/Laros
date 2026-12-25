@@ -9,7 +9,7 @@ use crate::{Expected, assert_errors, error, expected_found, no_type};
 
 const TYPES: (&str, &str) = (
     "lib/b.lr",
-    "export record A { string id }\nexport record B { string id }\n",
+    "record A { string id }\nrecord B { string id }\n",
 );
 
 fn no_comma(found: &str) -> Expected {

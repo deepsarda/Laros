@@ -325,11 +325,11 @@ fn a_dotted_types_unknown_first_part_is_placed_at_its_name_alone_past_trivia() {
 fn errors_of_inputs_that_once_panicked_are_placed_and_printed() {
     let place_one = |src: &str| {
         let mut db = LarosDb::new();
-        db.set_file(fp("lib/broken.lr"), src);
+        db.set_file(fp("lib/broken.component.lr"), src);
         let placed = placed_diagnostics(&db, CommandKind::Check);
         (printed(&placed), render_terminal(&placed))
     };
-    let file = Some(String::from("lib/broken.lr"));
+    let file = Some(String::from("lib/broken.component.lr"));
 
     let (placed, rendered) = place_one("function void f() {\n  @deprecated(\"x\"\n");
     assert_eq!(
@@ -356,11 +356,11 @@ fn errors_of_inputs_that_once_panicked_are_placed_and_printed() {
     assert_eq!(
         rendered,
         concat!(
-            "error[S021]: this `{` is never closed (lib/broken.lr:1).\n",
+            "error[S021]: this `{` is never closed (lib/broken.component.lr:1).\n",
             "           1 | function void f() {\n",
             "             |                   ^\n",
             "             Close it with `}` where its block ends.\n",
-            "error[S021]: this `(` is never closed (lib/broken.lr:2).\n",
+            "error[S021]: this `(` is never closed (lib/broken.component.lr:2).\n",
             "           2 |   @deprecated(\"x\"\n",
             "             |              ^\n",
             "             Close it with `)`.\n",

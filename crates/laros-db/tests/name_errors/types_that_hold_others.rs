@@ -115,7 +115,7 @@ fn a_type_of_yours_that_holds_others_is_found_before_another_languages() {
         );
         assert_no_errors(&[("lib/a.lr", &format!("{declared}{used}"))]);
         assert_no_errors(&[
-            ("lib/b.lr", &format!("export {declared}")),
+            ("lib/b.lr", declared.as_str()),
             (
                 "lib/a.lr",
                 &format!("import {{ {name} }} from \"./b\"\n{used}"),

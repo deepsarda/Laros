@@ -118,7 +118,7 @@ fn a_setting_added_resolves_no_type_again() {
                 &[
                     "validate",
                     "file_item_source_map",
-                    "file_scope",
+                    "file_scope_with_errors",
                     "front_end_diagnostics",
                 ],
             ),
@@ -145,7 +145,7 @@ fn an_edit_of_an_env_entrys_type_resolves_no_value_again() {
                 &[
                     "validate",
                     "file_item_source_map",
-                    "file_scope",
+                    "file_scope_with_errors",
                     "front_end_diagnostics",
                 ],
             ),

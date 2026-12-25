@@ -34,7 +34,10 @@ fn no_part_of_an_address_without_its_quotes_is_a_name() {
     ] {
         let source = source.replace('§', "«https://example.com/a»");
         println!("{source}");
-        assert_errors(&[("ui/a.lr", &source)], &[error(Code::S183, message, fix)]);
+        assert_errors(
+            &[("ui/a.component.lr", &source)],
+            &[error(Code::S183, message, fix)],
+        );
     }
 }
 
@@ -56,6 +59,6 @@ fn a_name_in_an_address_without_its_quotes_isnt_looked_up() {
             &format!("Write \"{address}\"."),
         );
         let source = source.replace('§', &format!("«{address}»"));
-        assert_errors(&[("ui/a.lr", &source)], &[expected]);
+        assert_errors(&[("ui/a.component.lr", &source)], &[expected]);
     }
 }

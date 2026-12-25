@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use laros_base::Name;
-use laros_diagnostics::{Code, ImportPart};
+use laros_diagnostics::{Code, Diagnostic, ImportPart};
 use laros_hir::{
     AssetKind, FileBinding, FileKind, FileScope, ItemTree, lower_item_tree, resolve_file_scope,
 };
@@ -15,17 +15,18 @@ use crate::{fp, import_at, render_diag_fix, render_diag_message};
 
 const IMPORTER: &str = "ui/card.component.lr";
 
-/// The scope of a component's file that holds `imports`, beside the files `others`.
+/// The scope of a component's file that holds `imports`, beside the files `others`, and its errors.
 #[track_caller]
-fn scope_of(imports: &str, others: &[&str]) -> (ItemTree, FileScope) {
+fn scope_of(imports: &str, others: &[&str]) -> (ItemTree, FileScope, Vec<Diagnostic>) {
     let importer = fp(IMPORTER);
     let parsed = parse_file(&importer, imports);
     assert_eq!(parsed.errors(), &[], "{imports}");
     let (tree, _) = lower_item_tree(&importer, &parsed.syntax());
     let mut files: Vec<_> = others.iter().copied().map(fp).collect();
     files.push(importer.clone());
-    let scope = resolve_file_scope(&importer, FileKind::Component, &tree, &files, |_| None);
-    (tree, scope)
+    let (scope, errors) =
+        resolve_file_scope(&importer, FileKind::Component, &tree, &files, |_| None);
+    (tree, scope, errors)
 }
 
 /// The spec's three rows that give something, each ending with the kind of its row.
@@ -46,8 +47,8 @@ fn an_asset_of_every_ending_is_imported_as_its_kind() {
                 (format!("~/art/hero.{ending}"), format!("art/hero.{ending}")),
             ] {
                 let import = format!("import hero from \"{written}\"\n");
-                let (_, scope) = scope_of(&import, &[&path]);
-                assert_eq!(scope.diagnostics, [], "{written}");
+                let (_, scope, errors) = scope_of(&import, &[&path]);
+                assert_eq!(errors, [], "{written}");
                 let file = fp(&path);
                 let hero = FileBinding::Asset { file, kind };
                 let bindings = BTreeMap::from([(Name::new("hero"), hero)]);
@@ -69,9 +70,8 @@ fn an_import_with_no_names_is_an_error_unless_it_is_of_a_packages_stylesheet() {
         "./other",
     ] {
         let import = format!("import \"{path}\"\n");
-        let (tree, scope) = scope_of(&import, &["ui/hero.png", "ui/other.lr"]);
-        let errors: Vec<_> = scope
-            .diagnostics
+        let (tree, scope, errors) = scope_of(&import, &["ui/hero.png", "ui/other.lr"]);
+        let errors: Vec<_> = errors
             .iter()
             .map(|d| {
                 let message = render_diag_message(d.code, &d.args);
@@ -92,8 +92,8 @@ fn an_import_with_no_names_is_an_error_unless_it_is_of_a_packages_stylesheet() {
         assert_eq!(scope.stylesheets, Vec::<String>::new(), "{path}");
     }
 
-    let (_, scope) = scope_of("import \"leaflet/dist/leaflet.css\"\n", &[]);
-    assert_eq!(scope.diagnostics, []);
+    let (_, scope, errors) = scope_of("import \"leaflet/dist/leaflet.css\"\n", &[]);
+    assert_eq!(errors, []);
     assert_eq!(scope.bindings, BTreeMap::new());
     assert_eq!(scope.stylesheets, ["leaflet/dist/leaflet.css"]);
 }

@@ -5,12 +5,13 @@
 //! `file_scope`, while a comment, a body edit, or a move that keeps the shared names' order
 //! still backdates at `file_items` or `file_exports`.
 
-use laros_db::{LarosDb, file_exports, file_scope};
+use laros_db::{LarosDb, file_exports};
 use laros_diagnostics::Code;
 use laros_hir::ExportEntry;
 
 use crate::{
-    Keys, REPARSE, Shown, executed_queries, forget_executed_queries, fp, nth_range, queries, shown,
+    Keys, REPARSE, SCOPE, Shown, executed_queries, forget_executed_queries, fp, nth_range, queries,
+    scope_errors, shown,
 };
 
 const DB: &str = "db/todos.lr";
@@ -63,7 +64,7 @@ fn reordering_shared_declarations_reruns_importers_while_comments_and_bodies_bac
     assert_eq!(
         shown(
             &db,
-            &file_scope(&db, page_sf.laros(&db).expect("a Laros file")).diagnostics
+            &scope_errors(&db, page_sf.laros(&db).expect("a Laros file"))
         ),
         declares_no_tod("Todo and NewTodo")
     );
@@ -75,14 +76,14 @@ fn reordering_shared_declarations_reruns_importers_while_comments_and_bodies_bac
     let with_comment = DB_SRC.replace("  return []", "  <!-- none yet -->\n\n  return []");
     db.set_file(db_path.clone(), with_comment);
     let _ = file_exports(&db, db_sf.laros(&db).expect("a Laros file"));
-    let _ = file_scope(&db, page_sf.laros(&db).expect("a Laros file"));
+    let _ = scope_errors(&db, page_sf.laros(&db).expect("a Laros file"));
     assert_eq!(executed_queries(&db, &keys), queries(&[(DB, REPARSE)]));
 
     // A body edit: the same.
     let body_edit = DB_SRC.replace("return []", "return [Todo { id: \"1\", title: \"Milk\" }]");
     db.set_file(db_path.clone(), body_edit);
     let _ = file_exports(&db, db_sf.laros(&db).expect("a Laros file"));
-    let _ = file_scope(&db, page_sf.laros(&db).expect("a Laros file"));
+    let _ = scope_errors(&db, page_sf.laros(&db).expect("a Laros file"));
     assert_eq!(executed_queries(&db, &keys), queries(&[(DB, REPARSE)]));
 
     // Moving the private function above the records changes the item tree's order, so
@@ -101,7 +102,7 @@ fn reordering_shared_declarations_reruns_importers_while_comments_and_bodies_bac
         entry_names(&file_exports(&db, db_sf.laros(&db).expect("a Laros file")).entries),
         ["Todo", "NewTodo"]
     );
-    let _ = file_scope(&db, page_sf.laros(&db).expect("a Laros file"));
+    let _ = scope_errors(&db, page_sf.laros(&db).expect("a Laros file"));
     assert_eq!(
         executed_queries(&db, &keys),
         queries(&[(DB, REPARSE), (DB, &["file_exports"])])
@@ -122,17 +123,10 @@ fn reordering_shared_declarations_reruns_importers_while_comments_and_bodies_bac
         entry_names(&file_exports(&db, db_sf.laros(&db).expect("a Laros file")).entries),
         ["NewTodo", "Todo"]
     );
-    let after = file_scope(&db, page_sf.laros(&db).expect("a Laros file"));
+    let after = scope_errors(&db, page_sf.laros(&db).expect("a Laros file"));
     assert_eq!(
         executed_queries(&db, &keys),
-        queries(&[
-            (DB, REPARSE),
-            (DB, &["file_exports"]),
-            (PAGE, &["file_scope"]),
-        ])
+        queries(&[(DB, REPARSE), (DB, &["file_exports"]), (PAGE, SCOPE),])
     );
-    assert_eq!(
-        shown(&db, &after.diagnostics),
-        declares_no_tod("NewTodo and Todo")
-    );
+    assert_eq!(shown(&db, &after), declares_no_tod("NewTodo and Todo"));
 }

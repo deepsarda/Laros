@@ -178,7 +178,13 @@ pub(crate) fn is_declaration_at(p: &mut Parser<'_>, n: usize) -> bool {
 /// cursor: `cookie` above `record R { … }` or `number n = 1`. Its own word is no type, since no
 /// type Laros can name starts with a lowercase letter, and a type that's meant has no value.
 pub(super) fn at_declaration_for_type(p: &mut Parser<'_>) -> bool {
-    p.current_break_before() && (at_declaration(p) || at_constant(p))
+    p.current_break_before() && (at_declaration(p) || is_constant_at(p, 0))
+}
+
+/// Whether a declaration of any kind stands at lookahead token `n`, up to where its value or its body
+/// starts: `function`, `record Item {`, `string title =`.
+pub(super) fn is_any_declaration_at(p: &mut Parser<'_>, n: usize) -> bool {
+    p.nth(n) == SyntaxKind::KW_FUNCTION || is_declaration_at(p, n) || is_constant_at(p, n)
 }
 
 /// [`at_declaration_for_type`] for a declaration's name, which can be any word: `store` above
@@ -192,9 +198,9 @@ pub(super) fn at_declaration_for_name(p: &mut Parser<'_>) -> bool {
         && !(p.nth_is_contextual_kw(1, "from") && at_string(p, 2))
 }
 
-/// Whether a type, a name and an `=` stand at the cursor on one line.
-fn at_constant(p: &mut Parser<'_>) -> bool {
-    let Some(name) = p.scan_type_lookahead(0) else {
+/// Whether a type, a name and an `=` stand at lookahead token `n` on one line.
+fn is_constant_at(p: &mut Parser<'_>, n: usize) -> bool {
+    let Some(name) = p.scan_type_lookahead(n) else {
         return false;
     };
     p.nth(name) == SyntaxKind::NAME

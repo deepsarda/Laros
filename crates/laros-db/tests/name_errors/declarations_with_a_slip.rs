@@ -85,19 +85,18 @@ fn the_uses_of_a_name_declared_with_a_slip_have_no_error() {
     }
 }
 
-/// The error is in the file that declares the name, beside its `export`.
+/// The error is in the file that declares the name.
 #[test]
 fn an_import_of_a_name_declared_with_a_slip_has_no_error() {
     for slip in slips() {
         println!("{}", slip.file);
-        let exported = format!("export {}", slip.file);
         let using = format!(
             "import {{ {0} }} from \"./b\"\n{1}",
             slip.name,
             uses(slip.name)
         );
         assert_errors(
-            &[("lib/b.lr", &exported), ("lib/a.lr", &using)],
+            &[("lib/b.lr", slip.file), ("lib/a.lr", &using)],
             &[slip.expected],
         );
     }

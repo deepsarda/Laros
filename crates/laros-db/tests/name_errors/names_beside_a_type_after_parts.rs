@@ -83,15 +83,11 @@ const WITH_PROPS: [(&str, &str, &str); 3] = [
         "{ <p>@{[¤]}</p> }\n",
     ),
     (
-        "pages/index.page.lr",
+        "routes/page.lr",
         "page Home",
         "{\n  <p>a</p>\n  <p>@{[¤]}</p>\n}\n",
     ),
-    (
-        "pages/index.layout.lr",
-        "layout Frame",
-        "{ <p>@{[¤]}</p> }\n",
-    ),
+    ("routes/layout.lr", "layout Frame", "{ <p>@{[¤]}</p> }\n"),
 ];
 
 #[test]

@@ -241,7 +241,8 @@ pub(crate) fn assert_has_a_row(code: Code, args: &[Arg], parse: &Parse) {
             | Arg::Duration(_)
             | Arg::Text(_)
             | Arg::At(_)
-            | Arg::Word(..) => {}
+            | Arg::Word(..)
+            | Arg::Line(_) => {}
         }
     }
 }

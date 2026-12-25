@@ -32,8 +32,9 @@ pub(super) fn errors(path: &str, src: &str) -> Vec<Shown> {
 
     let (tree, map) = lower_item_tree(&file, &root);
     let kind = classify_file_kind(&file).kind;
-    let scope = resolve_file_scope(&file, kind, &tree, std::slice::from_ref(&file), |_| None);
-    assert_eq!(scope.diagnostics, [], "{src}");
+    let (scope, scope_errors) =
+        resolve_file_scope(&file, kind, &tree, std::slice::from_ref(&file), |_| None);
+    assert_eq!(scope_errors, [], "{src}");
     let item = tree.items.last().expect("a declaration");
     let decl = map.item_ptr(&item.key).expect("a declaration");
     let owner = BodyOwner::cast(decl.to_node(&root)).expect("a declaration");

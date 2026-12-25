@@ -74,7 +74,7 @@ fn an_edit_of_a_clause_resolves_only_the_block_that_uses_its_value_again() {
                 &[
                     "validate",
                     "file_item_source_map",
-                    "file_scope",
+                    "file_scope_with_errors",
                     "front_end_diagnostics",
                 ],
             ),
@@ -139,7 +139,7 @@ fn an_edit_of_a_parameters_type_resolves_no_block_again_that_uses_a_clauses_valu
                 &[
                     "validate",
                     "file_item_source_map",
-                    "file_scope",
+                    "file_scope_with_errors",
                     "front_end_diagnostics",
                 ],
             ),

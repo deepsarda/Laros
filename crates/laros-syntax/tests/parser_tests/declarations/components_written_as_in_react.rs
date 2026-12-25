@@ -7,6 +7,7 @@
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
+use super::lists_after_export::{EXPORT_WHERE_DECLARED, REMOVE_IT};
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
@@ -29,10 +30,10 @@ fn as_in_react(start: usize, header: &str, right: &str) -> Diag {
 #[rustfmt::skip]
 const FUNCTIONS: [(&str, &str); 16] = [
     ("function Card({ title })", "component Card(string title)"),
-    ("export function Card({ title })", "export component Card(string title)"),
-    ("export default function Card({ title })", "export component Card(string title)"),
+    ("export function Card({ title })", "component Card(string title)"),
+    ("export default function Card({ title })", "component Card(string title)"),
     ("async function Card({ title })", "component Card(string title)"),
-    ("export default async function Card({ title })", "export component Card(string title)"),
+    ("export default async function Card({ title })", "component Card(string title)"),
     ("function Card()", "component Card()"),
     ("function Card({ title = \"x\", count = 1, open = false })", "component Card(string title = \"x\", number count = 1, boolean open = false)"),
     ("function Card({ title, children })", "component Card(string title, Markup children)"),
@@ -62,7 +63,7 @@ const CONSTANTS: [(&str, &str); 9] = [
     ("const Card = ({ title }) =>", "component Card(string title)"),
     ("let Card = ({ title }) =>", "component Card(string title)"),
     ("var Card = ({ title }) =>", "component Card(string title)"),
-    ("export const Card = ({ title }) =>", "export component Card(string title)"),
+    ("export const Card = ({ title }) =>", "component Card(string title)"),
     ("const Card = () =>", "component Card()"),
     ("const Card = ({ title = \"x\", count = 1 }) =>", "component Card(string title = \"x\", number count = 1)"),
     ("const Card = ({ title, count }: { title: string; count: number }) =>", "component Card(string title, number count)"),
@@ -89,23 +90,26 @@ const FILES: [&str; 4] = [
 ];
 
 /// Asserts that each of `headers` with each of `bodies` is one error over the header, and that the
-/// declarations around it stay.
+/// declarations around it stay. The advice has "never an `export`, since no file of components, pages or
+/// layouts takes one", so it has none in a server file either.
 #[track_caller]
 fn assert_one_error_over_the_header(headers: &[(&str, &str)], bodies: &[&str]) {
     let mut wrong = Vec::new();
     for file in FILES {
         for (header, right) in headers {
             for body in bodies {
-                wrong.extend(differs(
-                    (Entry::File, file),
-                    &format!("{header}{body}"),
-                    &format!("{right} {{ <p>a</p> }}"),
-                    |start| as_in_react(start, header, right),
-                ));
+                for entry in [Entry::File, Entry::ServerFile] {
+                    wrong.extend(differs(
+                        (entry, file),
+                        &format!("{header}{body}"),
+                        &format!("{right} {{ <p>a</p> }}"),
+                        |start| as_in_react(start, header, right),
+                    ));
+                }
             }
         }
     }
-    assert_none(&wrong, FILES.len() * headers.len() * bodies.len());
+    assert_none(&wrong, FILES.len() * headers.len() * bodies.len() * 2);
 }
 
 #[test]
@@ -118,10 +122,10 @@ fn a_constant_whose_lambda_gives_markup_is_one_error_over_its_header() {
     assert_one_error_over_the_header(&CONSTANTS, &LAMBDA_BODIES);
 }
 
-/// `export default Card` below its declaration exports what's declared there, so `export` goes there,
-/// and the line itself holds nothing more to say.
+/// `export default Card` below its declaration shares what's declared there. "An import names the file that
+/// declares what it takes", so the line says nothing, and in a server file `export` goes where it's declared.
 #[test]
-fn an_export_default_of_a_name_alone_is_one_error_that_writes_export_at_the_declaration() {
+fn an_export_default_of_a_name_alone_is_one_error_that_says_to_remove_it() {
     let mut wrong = Vec::new();
     let files = [
         "component Card(string title) { <p>@{title}</p> }\n§\n",
@@ -131,23 +135,23 @@ fn an_export_default_of_a_name_alone_is_one_error_that_writes_export_at_the_decl
     let lines = ["export default Card", "export default Card;"];
     for file in files {
         for line in lines {
-            wrong.extend(differs(
-                (Entry::File, file),
-                line,
-                "number a = 1",
-                |start| {
+            for (entry, fix) in [
+                (Entry::File, REMOVE_IT),
+                (Entry::ServerFile, EXPORT_WHERE_DECLARED),
+            ] {
+                wrong.extend(differs((entry, file), line, "number a = 1", |start| {
                     diag(
                         Code::S156,
                         start..start + "export default".len(),
                         "export default",
                         "Laros has no `export default`",
-                        "Write `export` where each name is declared, like export component Card().",
+                        fix,
                     )
-                },
-            ));
+                }));
+            }
         }
     }
-    assert_none(&wrong, files.len() * lines.len());
+    assert_none(&wrong, files.len() * lines.len() * 2);
 }
 
 /// Each is a component of the file, with its name and its markup, so what's below reads as usual.
@@ -173,12 +177,12 @@ fn the_trees_of_components_written_as_in_react() {
         &[
             error(
                 "export default function Card({ title })",
-                "export component Card(string title)",
+                "component Card(string title)",
             ),
             error("const Row = ({ label }) =>", "component Row(string label)"),
             error(
                 "export const List2: React.FC<{ title: string }> = ({ title }) =>",
-                "export component List2(string title)",
+                "component List2(string title)",
             ),
         ],
     );
@@ -250,15 +254,19 @@ fn a_lowercase_function_with_no_type_that_returns_markup_is_told_markup() {
             let expected = [no_markup_type(&input)];
             assert_eq!(check(Entry::File, &input).diags, expected, "{input}");
             let input = format!("export default {input}");
-            let default = diag(
-                Code::S156,
-                0.."export default".len(),
-                "export default",
-                "Laros has no `export default`",
-                &format!("Write `export` alone, like export function Markup card{parameters}."),
-            );
-            let expected = [default];
-            assert_eq!(check(Entry::File, &input).diags, expected, "{input}");
+            for (entry, instead) in [
+                (Entry::File, "the declaration without it, like function"),
+                (Entry::ServerFile, "`export` alone, like export function"),
+            ] {
+                let default = diag(
+                    Code::S156,
+                    0.."export default".len(),
+                    "export default",
+                    "Laros has no `export default`",
+                    &format!("Write {instead} Markup card{parameters}."),
+                );
+                assert_eq!(check(entry, &input).diags, [default], "{entry:?}: {input}");
+            }
         }
     }
 }

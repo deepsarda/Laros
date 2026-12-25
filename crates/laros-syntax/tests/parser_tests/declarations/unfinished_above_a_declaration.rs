@@ -7,6 +7,7 @@
 
 use laros_diagnostics::Code;
 
+use super::lists_after_export::{EXPORT_WHERE_DECLARED, REMOVE_IT};
 use super::missing_behind;
 use crate::reads_as::{assert_goes_on, outline};
 use crate::{Diag, Entry, at, check, diag};
@@ -229,22 +230,21 @@ fn an_export_star_is_one_error_and_the_declaration_below_is_whole() {
         "export record R { string s }\n",
         "@title(\"a\")\npage P() { <p>a</p> }\n",
     ] {
-        assert_above(
-            Entry::File,
-            ("export *", below),
-            |_| {
-                vec![diag(
-                    Code::S156,
-                    0..8,
-                    "export *",
-                    "Laros has no `export *`",
-                    "Write `export` where each name is declared, like export string title = \
-                     \"Home\".",
-                )]
-            },
-            &[],
-            &["export *"],
-        );
+        for (entry, fix) in [
+            (Entry::File, REMOVE_IT),
+            (Entry::ServerFile, EXPORT_WHERE_DECLARED),
+        ] {
+            assert_above(
+                entry,
+                ("export *", below),
+                |_| {
+                    let message = "Laros has no `export *`";
+                    vec![diag(Code::S156, 0..8, "export *", message, fix)]
+                },
+                &[],
+                &["export *"],
+            );
+        }
     }
 }
 

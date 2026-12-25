@@ -88,7 +88,7 @@ fn a_function_of_the_files_own_may_have_the_word_as_its_name() {
             "function void go(() => void §) { log.info(§(), §) }\n",
             "function void go() {\n  function number §() { return 1 }\n  log.info(§(), §)\n}\n",
         ] {
-            let [file, other] = [file, "export function number §(number a) { return a }\n"]
+            let [file, other] = [file, "function number §(number a) { return a }\n"]
                 .map(|text| text.replace('§', word));
             println!("{file}");
             assert_no_errors(&[(LR, &file), ("lib/b.lr", &other)]);

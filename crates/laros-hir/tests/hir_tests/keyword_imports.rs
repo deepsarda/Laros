@@ -50,14 +50,14 @@ fn import_and_scope(import_line: &str) -> Imported {
         .collect();
     let (tree, _) = lower_item_tree(&path, &parsed.syntax());
     let files = [helpers_path.clone(), path.clone()];
-    let scope = resolve_file_scope(&path, FileKind::Page, &tree, &files, |p| {
+    let (scope, scope_errors) = resolve_file_scope(&path, FileKind::Page, &tree, &files, |p| {
         (p == &helpers_path).then_some(&helpers_exports)
     });
     Imported {
         errors,
         import: tree.imports.into_iter().next().expect("the import"),
         bindings: scope.bindings,
-        diagnostics: scope.diagnostics,
+        diagnostics: scope_errors,
     }
 }
 

@@ -90,7 +90,8 @@ impl ItemSourceMap {
     }
 
     /// The range of `part` of the declaration `key` names. A declaration whose name recovery lost
-    /// places its name at the whole declaration; a part it doesn't have places nowhere.
+    /// places its name at the whole declaration, and one with no word of its kind that word at its
+    /// name; any other part it doesn't have places nowhere.
     #[must_use]
     pub fn item_range(&self, key: &ItemKey, part: ItemPart) -> Option<TextRange> {
         let whole = self.item_ptr(key)?.text_range();
@@ -98,7 +99,10 @@ impl ItemSourceMap {
         match part {
             ItemPart::Whole => Some(whole),
             ItemPart::Name => Some(found.unwrap_or(whole)),
-            ItemPart::Param(_)
+            ItemPart::Word => found.or_else(|| self.item_range(key, ItemPart::Name)),
+            ItemPart::Sharing
+            | ItemPart::SharingAndSpace
+            | ItemPart::Param(_)
             | ItemPart::Field(_)
             | ItemPart::Attr(_)
             | ItemPart::TypeParam(_)

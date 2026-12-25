@@ -1,6 +1,6 @@
 //! React's class components: `class App extends React.Component<Props> { render() { … } }`. "A
 //! component written as in React is one error over its header, whose advice is the component's header
-//! in Laros, with a parameter for each prop", and "with `export` where it's written" (Language
+//! in Laros, with a parameter for each prop …, and never an `export`" (Language
 //! specification → Declarations → The order of parts). What a class extends tells that it's one, and
 //! the first of its type arguments is what its props are. Any other class is a record and an `impl`.
 
@@ -25,12 +25,10 @@ fn class_component(start: usize, header: &str, right: &str, from: &str) -> Diag 
     )
 }
 
-/// What stands before the class, and before the component in Laros.
-const EXPORTS: [(&str, &str); 3] = [
-    ("", ""),
-    ("export ", "export "),
-    ("export default ", "export "),
-];
+/// What stands before the class. "No file of components, pages or layouts takes" an `export`, so the
+/// advice has none, in a server file either.
+const BEFORE: [&str; 3] = ["", "export ", "export default "];
+const ENTRIES: [Entry; 2] = [Entry::File, Entry::ServerFile];
 
 /// What a class component extends, the component's parameters, and what's said of their types.
 #[rustfmt::skip]
@@ -74,22 +72,24 @@ const FILES: [&str; 4] = [
 fn assert_one_error(break_: &str) {
     let mut wrong = Vec::new();
     for file in FILES {
-        for (before, export) in EXPORTS {
+        for before in BEFORE {
             for (base, params, from) in BASES {
                 for body in BODIES {
                     let header = format!("{before}class App{break_}extends {base}");
-                    let right = format!("{export}component App({params})");
-                    wrong.extend(differs(
-                        (Entry::File, file),
-                        &format!("{header} {body}"),
-                        &format!("{export}component App() {{ <p>a</p> }}"),
-                        |start| class_component(start, &header, &right, from),
-                    ));
+                    let right = format!("component App({params})");
+                    for entry in ENTRIES {
+                        wrong.extend(differs(
+                            (entry, file),
+                            &format!("{header} {body}"),
+                            "component App() { <p>a</p> }",
+                            |start| class_component(start, &header, &right, from),
+                        ));
+                    }
                 }
             }
         }
     }
-    let all = FILES.len() * EXPORTS.len() * BASES.len() * BODIES.len();
+    let all = FILES.len() * BEFORE.len() * BASES.len() * BODIES.len() * ENTRIES.len();
     assert_none(&wrong, all);
 }
 

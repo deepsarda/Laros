@@ -29,6 +29,14 @@ pub trait Source {
         let _ = anchor;
         None
     }
+
+    /// The line `anchor` starts on, counted from 1, or `None` when it names no place in the current
+    /// text, or this source knows no line maps, as for [`Self::place`]. A [`crate::Locate`] finds it
+    /// with [`crate::line_number`].
+    fn line(&self, anchor: &Anchor) -> Option<u32> {
+        let _ = anchor;
+        None
+    }
 }
 
 /// A [`Source`] with no text: every quote and every place prints as `…`.
@@ -48,7 +56,7 @@ impl Arg {
     /// Prints this argument into a hole of `line`: a name as written (a missing one as
     /// `<missing>`), a type and other text as they are, and quoted code from `source`, each as far
     /// as the line shows code; a count as a number, a duration in seconds or milliseconds, a place
-    /// from `source`, a note from the catalogue with its own holes filled, or its items joined
+    /// or its line from `source`, a note from the catalogue with its own holes filled, or its items joined
     /// as its list says, and a word's row as the whole message or fix.
     #[must_use]
     pub fn print(&self, source: &dyn Source, line: MessageLine) -> String {
@@ -70,6 +78,9 @@ impl Arg {
             Self::At(anchor) => source
                 .place(anchor)
                 .map_or_else(|| UNPRINTED.to_owned(), |place| visible(&place)),
+            Self::Line(anchor) => source
+                .line(anchor)
+                .map_or_else(|| UNPRINTED.to_owned(), |line| line.to_string()),
             Self::Note(note, args) => match note.list() {
                 Some(list) => print_list(list, args, source, line),
                 None => fill(note.text(), args, source, line),

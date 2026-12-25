@@ -52,9 +52,18 @@ pub fn place_text(locate: &dyn Locate, anchor: &Anchor) -> Option<String> {
     if let Anchor::File(_) = anchor {
         return Some(file.as_str().to_owned());
     }
-    let range = locate.range(anchor)?;
-    let (line, _) = locate.line_map(file)?.to_code_point_1based(range.start());
+    let line = line_number(locate, anchor)?;
     Some(format!("{}:{line}", file.as_str()))
+}
+
+/// The line `anchor` starts on, counted from 1; `None` for a whole file, the project, or a node
+/// that's gone. A [`Locate`] implements [`Source::line`] with it, for an [`crate::Arg::Line`].
+#[must_use]
+pub fn line_number(locate: &dyn Locate, anchor: &Anchor) -> Option<u32> {
+    let range = locate.range(anchor)?;
+    let lines = locate.line_map(anchor.file()?)?;
+    let (line, _) = lines.to_code_point_1based(range.start());
+    Some(line)
 }
 
 /// Places a collected list for `command`: merges equal diagnostics ([`merge`]), then settles

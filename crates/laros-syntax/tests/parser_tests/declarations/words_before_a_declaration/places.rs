@@ -2,8 +2,8 @@
 //! `expose`, a body, a store, an `impl` and an `interface`.
 
 use super::{WORDS, no_words};
-use crate::Entry;
 use crate::around::{assert_none, differs};
+use crate::{EXPORTS, Entry};
 
 /// Texts with `§` for the words before the function `g`.
 const FUNCTIONS: [(Entry, &str); 19] = [
@@ -134,9 +134,9 @@ fn words_after_an_attribute_or_an_export_are_one_error_and_both_stay_the_declara
     assert_none(&wrong, OTHERS.len() * WORDS.len());
 }
 
-/// The words stand before the `export` too, which the advice keeps.
+/// The words stand before the `export` too, which the advice keeps where the file takes one.
 #[test]
-fn words_before_an_export_are_one_error_whose_advice_has_the_export() {
+fn words_before_an_export_are_one_error_whose_advice_has_the_export_that_the_file_takes() {
     let mut wrong = Vec::new();
     let exported = [
         (
@@ -158,10 +158,13 @@ fn words_before_an_export_are_one_error_whose_advice_has_the_export() {
     ];
     for (text, like) in exported {
         for words in WORDS {
-            wrong.extend(differs((Entry::File, text), words, "", |start| {
-                no_words(start, words, like)
-            }));
+            for (entry, export) in EXPORTS {
+                let like = like.replace("export ", export);
+                wrong.extend(differs((entry, text), words, "", |start| {
+                    no_words(start, words, &like)
+                }));
+            }
         }
     }
-    assert_none(&wrong, exported.len() * WORDS.len());
+    assert_none(&wrong, exported.len() * WORDS.len() * EXPORTS.len());
 }

@@ -7,6 +7,7 @@ use crate::SyntaxKind;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::parse_name_ref;
 use crate::parser::decls::strings::skip_string_left_open;
+use crate::parser::stmt::close_of_parens;
 use crate::parser::{Parser, expr, note};
 
 /// Parses the attributes at the cursor, and returns the text they span; `None` when there are
@@ -75,6 +76,18 @@ pub(super) fn token_after_attributes(p: &mut Parser<'_>) -> Option<Ahead> {
         token = code_at(p, token.end);
     }
     Some(token)
+}
+
+/// The lookahead token behind the attributes at lookahead token `n`, or `n` itself where none stands.
+/// `None` when the arguments of one break off.
+pub(super) fn after_attributes(p: &mut Parser<'_>, mut n: usize) -> Option<usize> {
+    while p.nth(n) == SyntaxKind::AT && p.nth(n + 1) == SyntaxKind::NAME {
+        n += 2;
+        if p.nth(n) == SyntaxKind::L_PAREN && !p.nth_break_before(n) {
+            n = close_of_parens(p, n)? + 1;
+        }
+    }
+    Some(n)
 }
 
 /// Whether the `@` at the cursor starts one of the keywords that switch markup to code.

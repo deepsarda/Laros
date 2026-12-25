@@ -45,7 +45,9 @@ const FIRST_OF_FILE: &[&str] = &[
     "file_items",
     "file_item_source_map",
     "file_kind",
+    "file_scope_with_errors",
     "file_scope",
+    "file_scope_errors",
     "front_end_diagnostics",
 ];
 const FIRST_OF_ITEM: &[&str] = &[
@@ -183,7 +185,16 @@ fn what_a_file_offers_is_made_again_once_when_one_of_its_names_changes() {
 /// the file's scope.
 const RENAMED: Ran<'_> = &[
     (PATH, READ_AGAIN),
-    (PATH, &["file_items", "file_item_source_map", "file_scope"]),
+    (
+        PATH,
+        &[
+            "file_items",
+            "file_item_source_map",
+            "file_scope_with_errors",
+            "file_scope",
+            "file_scope_errors",
+        ],
+    ),
     (PATH, COLLECTED_AGAIN),
     ("tonal", FIRST_OF_ITEM),
     ("f", LOWERED_AGAIN),

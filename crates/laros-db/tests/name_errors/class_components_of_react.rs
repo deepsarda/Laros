@@ -30,11 +30,11 @@ fn a_component_with_no_class_or_other_declaration_is_unknown() {
 fn a_class_component_is_declared_and_its_body_adds_no_error() {
     let body = "{\n  state = { n: 0 };\n  render() {\n    const { n } = this.state;\n    return <p onClick={() => this.setState({ n: 1 })}>{n}</p>;\n  }\n}";
     let from = "each prop's type from `Props`, ";
-    for (path, before, export) in [
-        ("components/a.component.lr", "", ""),
-        ("components/a.component.lr", "export ", "export "),
-        ("components/a.component.lr", "export default ", "export "),
-        ("lib/a.lr", "", ""),
+    for (path, before) in [
+        ("components/a.component.lr", ""),
+        ("components/a.component.lr", "export "),
+        ("components/a.component.lr", "export default "),
+        ("lib/a.test.lr", ""),
     ] {
         for (base, params, from) in [
             ("React.Component", "", ""),
@@ -45,7 +45,7 @@ fn a_class_component_is_declared_and_its_body_adds_no_error() {
             let file = format!(
                 "«{before}class Card extends {base}» {body}\n\ncomponent B() {{ <div><Card /></div> }}\n"
             );
-            let right = format!("{export}component Card({params})");
+            let right = format!("component Card({params})");
             assert_errors(
                 &[(path, &file)],
                 &[class_component("Card", "a component", &right, from)],
@@ -64,7 +64,7 @@ fn a_class_component_that_a_pages_file_exports_by_default_is_a_page() {
         for path in ["routes/page.lr", "routes/not-found.lr"] {
             assert_errors(
                 &[(path, &page)],
-                &[class_component("Home", "a page", "export page Home()", "")],
+                &[class_component("Home", "a page", "page Home()", "")],
             );
         }
         let row = format!(
@@ -89,14 +89,14 @@ fn a_class_component_that_a_layouts_file_exports_by_default_is_a_layout() {
         let layout = format!(
             "«export default class Frame extends {base}» {{ render() {{ return <main>a</main>; }} }}\n"
         );
-        let right = "export layout Frame(Markup children)";
+        let right = "layout Frame(Markup children)";
         assert_errors(
             &[("routes/layout.lr", &layout)],
             &[class_component("Frame", "a layout", right, "")],
         );
     }
     let function = "«export default function Frame()» { return <main>a</main> }\n";
-    let right = "export layout Frame(Markup children)";
+    let right = "layout Frame(Markup children)";
     assert_errors(
         &[("routes/layout.lr", function)],
         &[class_component("Frame", "a layout", right, "")],

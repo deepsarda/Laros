@@ -418,7 +418,7 @@ fn the_value_of_a_declaration_whose_name_is_no_name_is_looked_up() {
     };
     assert_errors(
         &[
-            ("lib/b.lr", "export number total = 1\n"),
+            ("lib/b.lr", "number total = 1\n"),
             (
                 "lib/a.lr",
                 concat!(

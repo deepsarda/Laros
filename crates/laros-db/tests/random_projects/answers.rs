@@ -1,5 +1,5 @@
 //! Everything the front end works out about a project, besides its diagnostics: each file's
-//! kind, item tree, exports and scope, each declaration's bodies, resolutions, kinds,
+//! kind, item tree, exports, scope and its errors, each declaration's bodies, resolutions, kinds,
 //! documentation and CSS, and the project's own lists. Two databases that hold the same project
 //! must give all of it alike, and an edit that only moves code must leave alone what holds no
 //! position.
@@ -11,8 +11,10 @@ use laros_base::{FilePath, ItemKey};
 use laros_db::{
     ItemId, LarosDb, LarosFile, body, body_kinds, body_resolution, body_source_map, content_files,
     docs, env_names, file_exports, file_item_source_map, file_items, file_kind, file_scope,
-    project_modules, signature_body, signature_body_source_map, signature_resolution, style_css,
+    file_scope_errors, project_modules, signature_body, signature_body_source_map,
+    signature_resolution, style_css,
 };
+use laros_diagnostics::Diagnostic;
 use laros_hir::{
     Body, BodyKinds, BodyResolution, BodySourceMap, EnvVarInfo, FileExports, FileKindResult,
     FileScope, ItemSourceMap, ItemTree, ProjectModules, StyleCss,
@@ -33,6 +35,7 @@ struct FileAnswers {
     item_places: Arc<ItemSourceMap>,
     exports: Arc<FileExports>,
     scope: Arc<FileScope>,
+    scope_errors: Arc<[Diagnostic]>,
     /// Each declaration's, in the item tree's order.
     declarations: Vec<DeclarationAnswers>,
 }
@@ -153,6 +156,7 @@ fn file_answers(db: &LarosDb, path: &FilePath, file: LarosFile) -> FileAnswers {
         item_places: file_item_source_map(db, file),
         exports: file_exports(db, file),
         scope: file_scope(db, file),
+        scope_errors: file_scope_errors(db, file),
         items,
         declarations,
     }
@@ -186,6 +190,12 @@ impl Finder {
         self.compare("the item tree", file, &a.items, &b.items);
         self.compare("the exports", file, &a.exports, &b.exports);
         self.compare("the file's scope", file, &a.scope, &b.scope);
+        self.compare(
+            "the errors of the file's scope",
+            file,
+            &a.scope_errors,
+            &b.scope_errors,
+        );
         if self.comparing == Comparing::Everything {
             self.compare("the item source map", file, &a.item_places, &b.item_places);
         }

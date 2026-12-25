@@ -144,14 +144,14 @@ fn a_tags_signature_body_lowers_and_resolves_its_parameters_attribute_arguments(
     let parsed = parse_file(&path, src);
     assert_eq!(parsed.errors(), &[]);
     let (tree, smap) = lower_item_tree(&path, &parsed.syntax());
-    let scope = resolve_file_scope(
+    let (scope, scope_errors) = resolve_file_scope(
         &path,
         FileKind::Database,
         &tree,
         std::slice::from_ref(&path),
         |_| None,
     );
-    assert_eq!(scope.diagnostics, vec![]);
+    assert_eq!(scope_errors, vec![]);
 
     let greet_item = &tree.items[1];
     let greet_decl = smap

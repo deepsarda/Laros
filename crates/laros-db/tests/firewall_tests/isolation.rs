@@ -11,8 +11,8 @@ use laros_db::{
 use laros_hir::{DbLookup, DbModuleInfo, EnvVarInfo, ItemKey, ItemKind, ItemName, ProjectModules};
 
 use crate::{
-    DB_TODOS_SRC, Keys, PAGE_SRC, REPARSE, TODO_ITEM_SRC, executed_queries,
-    forget_executed_queries, fp, queries,
+    DB_TODOS_SRC, Keys, PAGE_SRC, REPARSE, SCOPE, TODO_ITEM_SRC, executed_queries,
+    forget_executed_queries, fp, queries, scope_errors,
 };
 
 const DB: &str = "db/todos.lr";
@@ -323,8 +323,8 @@ fn asset_import_does_not_query_bogus_lr_path_in_file_at() {
         ),
     );
 
-    let scope = file_scope(&db, page_sf.laros(&db).expect("a Laros file"));
-    assert_eq!(scope.diagnostics, vec![]);
+    let errors = scope_errors(&db, page_sf.laros(&db).expect("a Laros file"));
+    assert_eq!(errors.as_ref(), &[]);
 
     // `file_at` must be called ONLY ONCE (for `routes/shop/hero.png`), NOT a second time
     // for a bogus `routes/shop/hero.png.lr` path! The image itself is never parsed.
@@ -334,7 +334,8 @@ fn asset_import_does_not_query_bogus_lr_path_in_file_at() {
         queries(&[
             (image, &["file_at"]),
             (page, REPARSE),
-            (page, &["file_kind", "file_scope"]),
+            (page, &["file_kind"]),
+            (page, SCOPE),
         ])
     );
 }
@@ -361,7 +362,7 @@ fn firewall_clean_front_end_diagnostics_backdates_without_re_executing_on_commen
 
     // Edit ONLY a comment inside the function body and re-query `front_end_diagnostics`.
     // Because `front_end_diagnostics` avoids reading `parse` / `file_item_source_map` when
-    // `scope.diagnostics` is empty, all direct dependencies backdate and `front_end_diagnostics`
+    // `file_scope_errors` is empty, all direct dependencies backdate and `front_end_diagnostics`
     // itself MUST NOT re-execute!
     let src_v2 = concat!(
         "function number add(number a, number b) {\n",

@@ -27,6 +27,7 @@ mod nesting;
 mod parts;
 mod read_back;
 mod recovery;
+mod sharing;
 mod skip;
 mod stmt;
 mod tag_starts;
@@ -56,6 +57,7 @@ pub use foreign::{TypeInLaros, TypeTokens, WrittenOut, foreign_type, type_in_lar
 pub(crate) use markup::{CATCH_NAMES, is_boundary};
 pub(crate) use nesting::{HeaderEnd, Nest, WithoutParens};
 pub(crate) use recovery::ListItemEnd;
+pub use sharing::file_takes_export;
 
 /// Maximum nesting depth of brackets, blocks, type arguments, elements, and holes
 /// (Language specification → Lexical structure → Source text; Compiler → 10. The front end → The

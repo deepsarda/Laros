@@ -14,6 +14,7 @@ mod diagnostics;
 mod dirty_paths;
 mod edits;
 mod edits_of_a_written_type;
+mod errors_of_imports;
 mod export_order;
 mod first_letter_of_a_declaration;
 mod impl_methods;
@@ -28,14 +29,19 @@ mod programs_that_differ;
 mod project_names;
 mod provided_names;
 mod signature_types;
+mod what_a_file_holds;
 mod words_of_other_languages;
 
 use std::collections::BTreeMap;
 use std::fmt::Debug;
 use std::ops::Range;
+use std::sync::Arc;
 
 use laros_base::FilePath;
-use laros_db::{DbLocate, FilePathId, FolderPathId, ItemId, LarosDb, file_items};
+use laros_db::{
+    DbLocate, FilePathId, FolderPathId, ItemId, LarosDb, LarosFile, file_items, file_scope,
+    file_scope_errors,
+};
 use laros_diagnostics::{Anchor, Arg, Change, Code, Diagnostic, Edit, Locate, Place, words};
 
 /// The message and the fix for `word`, as the row for it at `place` in the table of words has them. The
@@ -138,6 +144,17 @@ fn salsa_id(handle: &impl Debug) -> String {
         .unwrap_or_else(|| panic!("no Salsa id in {debug}"));
     let end = start + debug[start..].find(')').expect("an id ends with `)`") + 1;
     String::from(&debug[start..end])
+}
+
+/// The queries that give a file's scope: its names with their errors, and then each apart. The last two
+/// run only for who asks for them, and only when the first came out different.
+pub const SCOPE: &[&str] = &["file_scope_with_errors", "file_scope", "file_scope_errors"];
+
+/// The errors of `file`'s scope, with its names asked for beside them, so a list of the queries that ran
+/// tells of both.
+pub fn scope_errors(db: &LarosDb, file: LarosFile) -> Arc<[Diagnostic]> {
+    let _ = file_scope(db, file);
+    file_scope_errors(db, file)
 }
 
 /// The queries that take the database alone, so have no key of their own to name.

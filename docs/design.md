@@ -12521,7 +12521,7 @@ error: clean is private to todos.server.lr, so other files can't import it.
 ```
 
 1. **Names are imported.** A tag, a provided type, a record and a function each reach another file by an import, like any name. Only the standard library is in scope with none.
-2. **`expose` appears only in server files. `export` appears in server files, client files and worker files**, with one meaning: callable from the files allowed to call that kind. See API reference → **5.1 Declaring an endpoint**. **Anywhere else, either word is a compile error**: such a file shares every declaration, with no word for it. So `laros fix` takes the `export` away there, which changes nothing about what the code does. It leaves an `expose` alone, since that asks for a function the browser can call, and such a function belongs in a server file.
+2. **`expose` appears only in server files. `export` appears in server files, client files and worker files**, with one meaning: callable from the files allowed to call that kind. See API reference → **5.1 Declaring an endpoint**. **Anywhere else, either word is a compile error**: the table above says what such a file shares, with no word for it. `laros fix` takes an `export` away where the declaration has what the word asks for: other files can import it, server code calls it as `db.<file>.<function>`, or the router finds it. Where no other file can import it, taking the word away is offered in the editor alone, since its author may want to move the declaration to a file that shares it. An `expose` on a function gets no edit, since it asks for a function the browser can call, and such a function belongs in a server file. **Before anything but a function `expose` is an error in every file, and so is an `export` before a block that no other file can import**: `session`, `config`, `tokens`, a `theme` or a `test`. `laros fix` takes either word away.
 3. Everything else in a server file is private to that file.
 4. **A page imports a server file's exposed functions, with one exception.** The function a page names in `@shared(paths: ...)` runs at build and never in the browser, so it needn't be exposed: the page imports it as an `export`ed function.
 5. **Only database files may call the database packages** the config file lists in `db { packages }`. A database file is a plain `.lr` file directly inside `db/`. It holds database calls only: besides those packages it may use the binding files that call them (**Binding files**, below), other `db/` functions, Node modules, `log` and `env`. A call to `http`, or into a package a destination names, is written where it's used, outside `db/`. A package's types import anywhere.
@@ -12529,11 +12529,18 @@ error: clean is private to todos.server.lr, so other files can't import it.
 7. **A method isn't a `db/` function**, even when its type is declared in `db/`, like `isOverdue` on `Todo`. A method never carries `@reads` or `@writes`. So it can't call a database package, a service package, or `http.get` and the rest, itself: each of those calls needs the attribute on the function that makes it. To get data, a method calls a `db/` function, as `db.<file>.<function>(...)?`, and has that function's reads, writes and tags.
 8. **A file's top-level constant may be made by a package call that doesn't wait**, like the client a package makes: `Stripe stripe = Stripe(env.stripeKey)`, and a browser or worker file may hold setup statements. See **Declarations**, under **Constants** and **The order of parts**.
 
-Rule 2's error, in an ordinary file:
+Rule 2's errors, for an `export` in an ordinary file, before a function of `db/todos.lr`, and before a function in a `page.lr`:
 
 ```
-error: an ordinary file takes no `export`.
-       Remove it: other files can import `greet` without it.
+error: You don't need `export` here, because other files can import everything in this one.
+       Take it out.
+
+error: You don't need `export` here, because server code can call this as `db.todos.all()?`.
+       Take it out.
+
+error: `export` doesn't work here, because other files can't import anything from this one.
+       If only this file uses it, take the `export` out.
+       If other files need it, move it to a file of its own, for example `lib/words.lr`, and import it from there.
 ```
 
 Rule 7 has two errors:
@@ -12600,17 +12607,22 @@ A file's name, and for database code its folder, decides what it may contain. Ev
 | `app.config.lr` | One `config` block | |
 
 ```
-error: `Home` is a page, and an ordinary file takes none.
-       Move it to a page.lr under routes/.
+error: A page needs a file called `page.lr`, in the folder `routes/`.
+       To make it a page of your site, move it to one. The folder it's in becomes its address: `routes/cart/page.lr` is `/cart`.
+       If it's only a part of a page, make it a component, in a file that ends in `.component.lr`, for example: `component Home() { … }`.
 
-error: `About` is a page, and the file has one already, at routes/page.lr:3.
-       Move it to the page.lr of another folder, or make it a component.
+error: This file already has a page, on line 3.
+       To make another page, put it in a `page.lr` in a folder of its own: `routes/cart/page.lr` is `/cart`.
+       If it's only a part of a page, make it a component: write `component` in place of `page`.
 
-error: routes/page.lr is the file of a page, and declares none.
-       Write `page Home() { … }` in it, or give the file another name.
+error: There's no page in this file, and that's what it's for.
+       To write it, for example: `page Home() { <h1>Hello</h1> }`.
+       If the file is for something else, give it another name.
 ```
 
-The last one waits until the file has no syntax error and no declaration of the wrong kind, since either may be the page that's missing. **In `app.config.lr` everything but imports and tests stands in its one `config` block.** Anything else at the top gets one error, once for the file, whatever it is: what other tools write in their config files, like `export default { … }`, `defineConfig({ … })`, `module.exports = { … }` or a JSON object, settings with no block around them, like `port: 3000`, a helper like `const host = "a.dev"`, or a second block. A name that such a line declares is no second error where the block uses it. In `tokens.lr` it's the `tokens` block, in the same way. Which files may hold setup statements is in **Declarations**, under **The order of parts**.
+The last one waits until nothing else is found in the file, since any other mistake may be the page that's missing. A file in the wrong folder gets none of the three, and none for an `export` or an `expose` in it either: it has to move or to change its name, and either may change what it's to hold and what it shares. A declaration that its file doesn't take gets no second error for an `export` or an `expose` before it, since that's a question for the file it goes to.
+
+**In `app.config.lr` everything but imports and tests stands in its one `config` block.** Anything else at the top gets one error, once for the file, whatever it is: what other tools write in their config files, like `export default { … }`, `defineConfig({ … })`, `module.exports = { … }` or a JSON object, settings with no block around them, like `port: 3000`, a helper like `const host = "a.dev"`, or a second block. A name that such a line declares is no second error where the block uses it. In `tokens.lr` it's the `tokens` block and the themes, in the same way, with one difference: a whole declaration of Laros, like a function or a constant, is read as one, and its error says which file it belongs in, since it works there as it is. Which files may hold setup statements is in **Declarations**, under **The order of parts**.
 
 A `test` block may stand in any file. `messages.lr`, the file of an app's messages, comes with translations, which are *later*: its name is reserved, and its design is in API reference → **20.4 Translations *(later)***.
 
@@ -14733,8 +14745,9 @@ Then the lease is taken (a store that can't be reached, or refuses it: `GaveUp(U
 
 ```
 error: listPosts is exposed, and nothing says who may call it. Add @public, or requires with a provider that can turn callers away.
-error: an ordinary file takes no `expose`.
-       Move the function to a .server.lr file.
+error: `expose` only works in a file that ends in `.server.lr`.
+       If everything in this file is for the server, call it `posts.server.lr`.
+       If not, move the function to a file like that, and import it here.
 ```
 
 #### `export`
@@ -27876,7 +27889,7 @@ LOWERING     core_item* ─▶ part_units · sequenced ─▶ server_tree · bro
 | 6 | `file_exports` | file | `file_items`, `file_kind` | No shared name or kind changed. A retyped parameter keeps it equal | **The front end** |
 | 7 | `binding_exports` | binding file | The file's text, read with Oxc | No export and no written type changed | **The front end** |
 | 8 | `package_exports` | package | `PackageFile` | No export changed | **The front end** |
-| 9 | `file_scope` | file | `file_items`; `file_at` of each import; the imported files' `file_exports`; `package_exports` and `locked_version` of each imported package | Every import resolves as before, with the same errors | **The front end** |
+| 9 | `file_scope`, `file_scope_errors` | file | `file_items`; `file_at` of each import; the imported files' `file_exports`; `package_exports` and `locked_version` of each imported package | Every import resolves as before. The errors are a query of their own, so a new text of one, like another near name, resolves no body again | **The front end** |
 | 10 | `project_modules` | none | `files_in(db/)`; `content_files`, the `.content.lr` files of `FileList`; `file_items` of each of those files; `env_names`, the `env` entries as the config file writes them | No `db/` function, collection or `env` entry came or went | **The front end** |
 | 11 | `docs` | item | `parse` | Its documentation comment's text is the same | **The front end** |
 | 12 | `body`, `signature_body` | item | `parse` | The code changed, not only its place: a comment or a blank line leaves both equal | **The front end** |
@@ -29162,7 +29175,7 @@ Each declaration has an **item id**: its file, kind, name, and order among decla
 
 #### Imports
 
-`file_scope(file)` resolves the imports, adds the top-level names, and reports a name declared twice. An import resolves by the form of its path (Language specification → **Modules**, under **Imports**):
+`file_scope(file)` resolves the imports and adds the top-level names. `file_scope_errors(file)` holds what that finds wrong, a name declared twice included. An import resolves by the form of its path (Language specification → **Modules**, under **Imports**):
 
 | The path | Resolves to | Reads |
 | --- | --- | --- |
@@ -29477,6 +29490,7 @@ fn file_exports(file: SourceFile) -> Arc<FileExports>;      // and the names it 
 fn binding_exports(file: SourceFile) -> Arc<BindingExports>; // a binding file's exports, read with Oxc
 fn package_exports(pkg: PackageFile) -> Arc<PackageExports>; // a package's export table
 fn file_scope(file: SourceFile) -> Arc<FileScope>;
+fn file_scope_errors(file: SourceFile) -> Arc<[Diagnostic]>; // of the imports, and of a name declared twice
 fn project_modules() -> Arc<ProjectModules>;
 fn docs(item: ItemId) -> Option<Arc<str>>;
 fn body(item: ItemId) -> Arc<Body>;
@@ -30417,7 +30431,8 @@ Every check below returns diagnostics. **`file_diagnostics` gathers them per fil
 | --- | --- | --- |
 | `parse`, `validate` (**The front end**) | Syntax errors, the lexer's errors, and what the productions can't say | `Syntax` |
 | `file_kind` | A file of a kind in the wrong folder | `File` |
-| `file_scope` | Import errors, a name declared twice, a package whose locked version isn't its saved file's | `Import`, `Item` |
+| `file_scope_errors` | Import errors, a name declared twice, a package whose locked version isn't its saved file's | `Import`, `Item` |
+| `front_end_diagnostics` itself | A declaration that a file of its kind doesn't take, a second page or layout, a page, a layout or a `config` that's missing, and an `export` or an `expose` where none stands (Language specification → Modules → **File kinds**) | `Item`, `File` |
 | `body`, `signature_body`, and their resolutions | A literal's errors; an unknown name or type, a name not declared yet, a redeclaration | `Expr`, `Pat`, a written type |
 | `signature`, `type_decl`, `decl_checks` (**Type checking**) | A declaration's errors on its own | `Item` |
 | `infer` | Type errors, the checks of markup and the accessibility rules, and the lints the walk sees | `Expr`, `Pat`, `Element` |
@@ -30573,10 +30588,10 @@ An **anchor** names the spot by id; it becomes a file, line and column only when
 | Anchor | Points at | Made by |
 | --- | --- | --- |
 | `Syntax { file, range }` | Text the lexer or the parser couldn't place | Parsing, which runs again on every change to the file anyway |
-| `Item { item, part }` | A declaration, or a part of its signature: its name, a parameter, a type parameter, a field, a case or a case's field, a setting, an `env` entry, a token or its group, an attribute | Name resolution, signatures, the declaration checks |
+| `Item { item, part }` | A declaration, or a part of its signature: the word that says what it is, its name, the `export` or `expose` before it, a parameter, a type parameter, a field, a case or a case's field, a setting, an `env` entry, a token or its group, an attribute | Name resolution, signatures, the declaration checks |
 | `Import { import, part }` | An import, its path, one of the names it brings in, or the part of that name before its `as`. An import isn't an item: the item tree keeps imports apart (**The front end**, under **Name resolution**), so it's named by its file, its path and its order among the file's imports of that path | `file_scope`, `import_cycles`, `binding_types` |
 | `Body { body, node }` | A node of one of a declaration's two bodies. `body` is the item and which body: its block's (`body`) or its signature's (`signature_body`), whose arenas are apart, so an id alone would be ambiguous. `node` is an expression, a pattern, an element, a local's declaration, a written type or a statement, by its id in that body's arena, a type parameter of a function inside it, a name an expression writes that is no expression of its own (the `todos` of `db.todos`, a field a record literal sets), one part of a case pattern's path or the path up to one of its parts, or the same of a dotted written type, by the type's id and the part's index from 0, for an error about that part alone (the unknown `Strpe` of `Strpe.Checkout.Session`) | Name resolution in bodies, type checking, the match check, the graph |
-| `File(file)` | A whole file, like a file of a kind in the wrong folder | `file_kind`, the manifest's check |
+| `File(file)` | A whole file, like a file of a kind in the wrong folder, or a `page.lr` with no page | `file_kind`, `front_end_diagnostics`, the manifest's check |
 | `Text { file, range }` | Text outside a `.lr` tree: a binding file, Markdown and its frontmatter, a style block's CSS. A style block's offsets are in its text with comments taken out, and `style_css`'s map turns them back into the file's | TypeScript's checker, the content checks, Lightning CSS |
 | `Project` | Nothing in a file: a missing `public` variable, the package manager | `laros build`, `laros check` |
 

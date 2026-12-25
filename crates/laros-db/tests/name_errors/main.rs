@@ -98,6 +98,7 @@ mod value_signs;
 mod values_taken_apart;
 mod values_through_star;
 mod variables_declared_in_a_condition;
+mod what_a_file_holds;
 mod what_a_refused_dotted_name_resolves_to;
 mod words_of_laros_called_as_functions;
 
@@ -336,8 +337,8 @@ fn project<'p>(files: &[(&'p str, &str)]) -> (LarosDb, Vec<Mark<'p>>) {
     (db, marks)
 }
 
-/// The errors of the project `files`, which `db` holds: each one about a name, and the syntax errors that
-/// people see. They see [one for a line](shown_diagnostics), but what's tested here is which names are
+/// The errors of the project `files`, which `db` holds: each one about a name, and the others that people
+/// see. They see [one for a line](shown_diagnostics), but what's tested here is which names are
 /// found, and a line may look up several, or have another mistake beside them.
 fn errors_of(db: &LarosDb, files: &[(&str, &str)]) -> Vec<Line> {
     let mut found: Vec<Line> = Vec::new();
@@ -347,7 +348,11 @@ fn errors_of(db: &LarosDb, files: &[(&str, &str)]) -> Vec<Line> {
             continue;
         };
         let (all, shown) = (front_end_diagnostics(db, file), shown_diagnostics(db, file));
-        let is_name_error = |d: &Diagnostic| !d.repeats && !d.code.as_str().starts_with('S');
+        let is_name_error = |d: &Diagnostic| {
+            let is_of_the_file =
+                matches!(d.code, Code::F057 | Code::F058 | Code::F059 | Code::F060);
+            !d.repeats && !is_of_the_file && !d.code.as_str().starts_with('S')
+        };
         let mut of_file: Vec<Line> = all
             .iter()
             .filter(|&d| is_name_error(d) || shown.contains(d))

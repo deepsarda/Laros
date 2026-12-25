@@ -79,6 +79,70 @@ pub(crate) const fn is_visible_to(visibility: ExportVisibility, importer_kind: F
     }
 }
 
+/// Which files may import a declaration of the kind `item`, `shared` so, from a file of the kind
+/// `file_kind`, or `None` when no other file may (Language specification → Modules → What a module
+/// shares).
+pub(crate) fn visibility(
+    file_kind: FileKind,
+    item: ItemKind,
+    shared: Shared,
+) -> Option<ExportVisibility> {
+    match file_kind {
+        // Ordinary `.lr`, component, or store: shares every top-level declaration.
+        FileKind::Ordinary | FileKind::Component | FileKind::Store => {
+            Some(ExportVisibility::AnyFile)
+        }
+        // `.server.lr` and `route.server.lr`: its types and tags, and its `expose`d and
+        // `export`ed functions; everything else is private. An `export`ed function is
+        // callable only from other server files, which is checked at each call.
+        FileKind::Server | FileKind::RouteServer => {
+            if item.is_type()
+                || item == ItemKind::Tag
+                || matches!(shared, Shared::Expose | Shared::Export)
+            {
+                Some(ExportVisibility::AnyFile)
+            } else {
+                None
+            }
+        }
+        // `db/*.lr`: shares its types and tags with any file; its functions are reached
+        // through `db.<file>.<function>`, NOT direct import.
+        FileKind::Database => {
+            if item.is_type() || item == ItemKind::Tag {
+                Some(ExportVisibility::AnyFile)
+            } else {
+                None
+            }
+        }
+        // `.client.lr` and `.worker.lr`: shares its types and `export`ed functions.
+        FileKind::Client | FileKind::Worker => {
+            if item.is_type() || shared == Shared::Export {
+                Some(ExportVisibility::AnyFile)
+            } else {
+                None
+            }
+        }
+        // Route pages/layouts: nothing to app code; `.test.lr` may import them to render.
+        FileKind::Page | FileKind::Layout | FileKind::NotFound | FileKind::Forbidden => {
+            if matches!(item, ItemKind::Page | ItemKind::Layout) {
+                Some(ExportVisibility::TestFilesOnly)
+            } else {
+                None
+            }
+        }
+        // `.content.lr`: shares its collection's type.
+        FileKind::Content => {
+            if item == ItemKind::Collection {
+                Some(ExportVisibility::AnyFile)
+            } else {
+                None
+            }
+        }
+        // `.test.lr`, `tokens.lr`, `app.config.lr`, `Ignored`: share nothing by import.
+        FileKind::Test | FileKind::Tokens | FileKind::Config | FileKind::Ignored => None,
+    }
+}
+
 /// Computes the exact [`FileExports`] for a file from its [`FileKind`] and [`ItemTree`]
 /// (Language specification → Modules → What a module shares).
 ///
@@ -101,62 +165,7 @@ pub fn compute_file_exports(file_kind: FileKind, tree: &ItemTree) -> FileExports
             continue;
         }
 
-        let vis = match file_kind {
-            // Ordinary `.lr`, component, or store: shares every top-level declaration.
-            FileKind::Ordinary | FileKind::Component | FileKind::Store => {
-                Some(ExportVisibility::AnyFile)
-            }
-            // `.server.lr` and `route.server.lr`: its types and tags, and its `expose`d and
-            // `export`ed functions; everything else is private. An `export`ed function is
-            // callable only from other server files, which is checked at each call.
-            FileKind::Server | FileKind::RouteServer => {
-                if item.key.kind.is_type()
-                    || item.key.kind == ItemKind::Tag
-                    || matches!(item.shared, Shared::Expose | Shared::Export)
-                {
-                    Some(ExportVisibility::AnyFile)
-                } else {
-                    None
-                }
-            }
-            // `db/*.lr`: shares its types and tags with any file; its functions are reached
-            // through `db.<file>.<function>`, NOT direct import.
-            FileKind::Database => {
-                if item.key.kind.is_type() || item.key.kind == ItemKind::Tag {
-                    Some(ExportVisibility::AnyFile)
-                } else {
-                    None
-                }
-            }
-            // `.client.lr` and `.worker.lr`: shares its types and `export`ed functions.
-            FileKind::Client | FileKind::Worker => {
-                if item.key.kind.is_type() || item.shared == Shared::Export {
-                    Some(ExportVisibility::AnyFile)
-                } else {
-                    None
-                }
-            }
-            // Route pages/layouts: nothing to app code; `.test.lr` may import them to render.
-            FileKind::Page | FileKind::Layout | FileKind::NotFound | FileKind::Forbidden => {
-                if matches!(item.key.kind, ItemKind::Page | ItemKind::Layout) {
-                    Some(ExportVisibility::TestFilesOnly)
-                } else {
-                    None
-                }
-            }
-            // `.content.lr`: shares its collection's type.
-            FileKind::Content => {
-                if item.key.kind == ItemKind::Collection {
-                    Some(ExportVisibility::AnyFile)
-                } else {
-                    None
-                }
-            }
-            // `.test.lr`, `tokens.lr`, `app.config.lr`, `Ignored`: share nothing by import.
-            FileKind::Test | FileKind::Tokens | FileKind::Config | FileKind::Ignored => None,
-        };
-
-        if let Some(visibility) = vis {
+        if let Some(visibility) = visibility(file_kind, item.key.kind, item.shared) {
             shared.insert(&item.name);
             entries.push(ExportEntry {
                 name: item.name.clone(),

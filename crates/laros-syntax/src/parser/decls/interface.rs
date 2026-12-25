@@ -6,6 +6,7 @@ use laros_base::TextRange;
 use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
+use crate::parser::decls::attributes::after_attributes;
 use crate::parser::decls::body::Body;
 use crate::parser::decls::dispatch;
 use crate::parser::decls::end_of_type_params;
@@ -17,7 +18,8 @@ use crate::parser::decls::typed_name::parse_typed_name;
 use crate::parser::foreign::{
     Place, fills_a_message, pair_at, record_example, tokens_range, written_in,
 };
-use crate::parser::stmt::{close_of_parens, ends_line};
+use crate::parser::sharing::export_before;
+use crate::parser::stmt::ends_line;
 use crate::parser::{Checkpoint, Parser, note};
 
 pub(super) fn parse_interface_decl(p: &mut Parser<'_>) -> SyntaxKind {
@@ -107,11 +109,6 @@ impl InterfaceAhead {
     }
 }
 
-/// What the advice for an interface writes before it, whose `export default` stands at `default`.
-const fn export_before(default: Option<TextRange>) -> &'static str {
-    if default.is_some() { "export " } else { "" }
-}
-
 /// Reads the interface at the cursor, which holds functions. Where it `has_fields` too, what it
 /// `extended` may have some.
 fn parse_with_functions(
@@ -123,7 +120,7 @@ fn parse_with_functions(
     let header = Header::start(p);
     let name = parse_name_alone(p, NoteId::AnInterface);
     if let (Some(extended), Some(name)) = (extended, name) {
-        let (export, name) = (export_before(default), &p.text()[name]);
+        let (export, name) = (export_before(p, default.is_some()), &p.text()[name]);
         let fix = if has_fields {
             let record = record_beside(name);
             extended.bases.record_or_interface(p, export, &record, name)
@@ -192,13 +189,7 @@ pub(super) struct Field {
 /// The field at lookahead token `n`, in Laros's order or in TypeScript's, with its attributes, when
 /// its item ends after it.
 fn field_at(p: &mut Parser<'_>, n: usize) -> Option<Field> {
-    let mut start = n;
-    while p.nth(start) == SyntaxKind::AT && p.nth(start + 1) == SyntaxKind::NAME {
-        start += 2;
-        if p.nth(start) == SyntaxKind::L_PAREN && !p.nth_break_before(start) {
-            start = close_of_parens(p, start)? + 1;
-        }
-    }
+    let start = after_attributes(p, n)?;
     let pair = pair_at(p, start, Place::Alone)?;
     let ty = pair.type_leaving_any_out(p)?;
     let end = pair.end()?;
@@ -264,7 +255,7 @@ fn parse_without_items(
     let name = p.current_range();
     let head = parse_name_to_write(p);
     if let (Some(extended), Some(head)) = (extended, head) {
-        let (export, name) = (export_before(default), &p.text()[name]);
+        let (export, name) = (export_before(p, default.is_some()), &p.text()[name]);
         let fix = extended.bases.record_or_interface(p, export, &head, name);
         refuse_extended(p, extended, default, fix);
     }

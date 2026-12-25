@@ -43,7 +43,7 @@ const FORMS: [(&str, &str); 8] = [
     ),
     (
         "«export default function Card({ title, size = 2 })» {\n  return (\n    §\n  );\n}",
-        "export component Card(string title, number size = 2)",
+        "component Card(string title, number size = 2)",
     ),
     (
         "«function Card({ title, size }: { title: string; size: number })» {\n  if (title == \"\") { return null }\n  return §;\n}",
@@ -63,11 +63,11 @@ const FORMS: [(&str, &str); 8] = [
     ),
     (
         "«export const Card: React.FC<{ title: string; size?: number }> = ({ title, size = 2 }) =>» §",
-        "export component Card(string title, number size = 2)",
+        "component Card(string title, number size = 2)",
     ),
     (
         "«export const Card: React.FC<{ title: string; size: number }> = ({ title, size }) =>» { return § }",
-        "export component Card(string title, number size)",
+        "component Card(string title, number size)",
     ),
 ];
 
@@ -106,10 +106,10 @@ fn a_name_that_is_no_prop_of_a_component_as_in_react_is_unknown() {
     }
 }
 
-/// Another file finds it by its name where it's exported.
+/// Another file finds it by its name, whether or not it's written with an `export`.
 #[test]
 fn an_import_of_a_component_as_in_react_has_no_error() {
-    for (form, right) in FORMS.iter().filter(|(form, _)| form.contains("export")) {
+    for (form, right) in FORMS {
         println!("{form}");
         let card = form.replace('§', "<p>@{title}</p>");
         let using = concat!(
@@ -172,28 +172,28 @@ fn the_page_and_the_layout_of_a_route_as_in_react_are_written_as_what_they_are()
             "«export default function Home()» { return <h1>a</h1> }\n",
             "Home",
             "a page",
-            "export page Home()",
+            "page Home()",
         ),
         (
             "routes/layout.lr",
             "«export default function Frame({ children })» { return <main>@{children}</main> }\n",
             "Frame",
             "a layout",
-            "export layout Frame(Markup children)",
+            "layout Frame(Markup children)",
         ),
         (
             "routes/not-found.lr",
             "«export default function Missing()» { return <h1>a</h1> }\n",
             "Missing",
             "a page",
-            "export page Missing()",
+            "page Missing()",
         ),
         (
             "routes/forbidden.lr",
             "«export default function Refused()» {\n  return (\n    <h1>a</h1>\n  );\n}\n",
             "Refused",
             "a page",
-            "export page Refused()",
+            "page Refused()",
         ),
         (
             "routes/layout.lr",
@@ -218,8 +218,18 @@ fn the_page_and_the_layout_of_a_route_as_in_react_are_written_as_what_they_are()
     }
 }
 
+/// The error at an `export default` with a name declared elsewhere, in a file that takes no `export`.
+fn needless_export_default() -> Expected {
+    error(
+        Code::S156,
+        "Laros has no `export default`",
+        "Remove it: only server, client and worker files write `export`, and an import names the file \
+         that declares what it takes.",
+    )
+}
+
 /// `export default Home` below its declaration exports it as `export default function Home()` does.
-/// That line is a mistake of its own, since `export` stands where a name is declared.
+/// That line is a mistake of its own, with nothing to write in its place.
 #[test]
 fn a_page_or_a_layout_as_in_react_that_is_exported_below_is_what_it_is() {
     for (path, file, name, what, header) in [
@@ -253,15 +263,12 @@ fn a_page_or_a_layout_as_in_react_that_is_exported_below_is_what_it_is() {
         ),
     ] {
         println!("{file}");
-        let word = header.split(' ').next().expect("a declaration's word");
-        let default = error(
-            Code::S156,
-            "Laros has no `export default`",
-            &format!("Write `export` where each name is declared, like export {word} {name}()."),
-        );
         assert_errors(
             &[(path, file)],
-            &[written_as_in_react(name, what, header, ""), default],
+            &[
+                written_as_in_react(name, what, header, ""),
+                needless_export_default(),
+            ],
         );
     }
 }
@@ -280,11 +287,7 @@ fn an_export_default_below_with_more_than_one_space_in_it_tells_the_page() {
             &[
                 as_in_react("Header", "component Header()"),
                 written_as_in_react("Shop", "a page", "page Shop()", ""),
-                error(
-                    Code::S156,
-                    "Laros has no `export default`",
-                    "Write `export` where each name is declared, like export page Shop().",
-                ),
+                needless_export_default(),
             ],
         );
     }

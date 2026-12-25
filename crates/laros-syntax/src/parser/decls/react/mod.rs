@@ -136,7 +136,7 @@ fn end_of_brackets_at(p: &mut Parser<'_>, token: Ahead) -> Option<usize> {
 }
 
 /// What a file whose name says so declares: a page, a layout or components.
-pub(super) fn site_of_file(p: &Parser<'_>) -> Option<ParamSite> {
+fn site_of_file(p: &Parser<'_>) -> Option<ParamSite> {
     let name = p.file().file_name().to_ascii_lowercase();
     match name.as_str() {
         "page.lr" | "not-found.lr" | "forbidden.lr" => Some(ParamSite::Page),
@@ -288,18 +288,17 @@ fn message(p: &mut Parser<'_>, component: ReactComponent) -> [Arg; 5] {
     let types = type_params_of(p, &component.function).names();
     let header = Header {
         site: component.site,
-        is_exported: p.at(SyntaxKind::KW_EXPORT),
         name: &p.text()[name],
         types: &types,
     };
     header.message(p.quote(name), props)
 }
 
-/// The header of a component, to be written in Laros.
+/// The header of a component, to be written in Laros. It has no `export`: no file that holds
+/// components, a page or a layout takes one.
 #[derive(Debug)]
 struct Header<'a> {
     site: ParamSite,
-    is_exported: bool,
     name: &'a str,
     /// Its type parameters, `<T>`, or nothing.
     types: &'a str,
@@ -308,7 +307,6 @@ struct Header<'a> {
 impl Header<'_> {
     /// What the error says for a component with it and these `props`, which is `called` so.
     fn message(&self, called: Arg, props: Props) -> [Arg; 5] {
-        let export = if self.is_exported { "export " } else { "" };
         let of_markup = self.site.of_markup();
         let (word, what) = of_markup.unwrap_or(("component", NoteId::AComponent));
         let params = props.params;
@@ -319,7 +317,7 @@ impl Header<'_> {
         } else {
             &params.text
         };
-        let header = format!("{export}{word} {name}{types}({list})");
+        let header = format!("{word} {name}{types}({list})");
         let types_in = match params.types_in {
             Some(ty) => Arg::Note(NoteId::EachTypeFrom, [Arg::Text(ty.into())].into()),
             None => Arg::Text("".into()),

@@ -5,8 +5,9 @@
 
 use laros_diagnostics::Code;
 
+use super::lists_after_export::{EXPORT_WHERE_DECLARED, REMOVE_IT};
 use crate::reads_as::assert_reads_as;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, EXPORTS, Entry, assert_parse, at, diag};
 
 /// The error at the `nth` `async` of the input, before the function written `like`.
 fn no_async(input: &str, nth: usize, like: &str) -> Diag {
@@ -21,14 +22,25 @@ fn no_async(input: &str, nth: usize, like: &str) -> Diag {
     )
 }
 
-/// The error at the `nth` `export default` of the input, with what to write there.
+/// The error at the `nth` `export default` of the input, with what to write there. Only an advice for a
+/// server, client or worker file has an `export` (Modules → What a module shares, rule 2).
 fn no_default(input: &str, nth: usize, like: &str) -> Diag {
+    let instead = if like.starts_with("export ") {
+        "`export` alone"
+    } else {
+        "the declaration without it"
+    };
+    no_default_but(input, nth, &format!("Write {instead}, like {like}."))
+}
+
+/// The same error, with `fix` as its whole advice.
+fn no_default_but(input: &str, nth: usize, fix: &str) -> Diag {
     diag(
         Code::S156,
         at(input, "export default", nth),
         "export default",
         "Laros has no `export default`",
-        &format!("Write `export` alone, like {like}."),
+        fix,
     )
 }
 
@@ -135,7 +147,9 @@ fn async_is_a_name_anywhere_else() {
     );
 }
 
-/// The return type that `b` lacks is in the advice already.
+/// The return type that `b` lacks is in the advice already. For the `d` that's declared elsewhere the
+/// advice is nothing in a file that takes no `export`, "`export` where each name is declared" in one that
+/// does, as for `export { d }` (Declarations → The order of parts).
 #[test]
 fn export_default_is_one_error_and_what_it_exports_stays() {
     let input = concat!(
@@ -146,19 +160,76 @@ fn export_default_is_one_error_and_what_it_exports_stays() {
         "export default d\n",
         "export function void e() { }\n",
     );
-    let value = "export string title = \"Home\"";
-    assert_parse(
-        "export_default",
-        Entry::File,
-        input,
-        &[
-            no_default(input, 0, "export function void a()"),
-            no_default(input, 1, "export function void b()"),
-            no_default(input, 2, value),
-            no_default(input, 3, value),
-            no_default(input, 4, value),
-        ],
-    );
+    let value = "string title = \"Home\"";
+    let declarations = ["function void a()", "function void b()", value, value];
+    for (name, (entry, export), of_a_name) in [
+        ("export_default", EXPORTS[0], REMOVE_IT),
+        (
+            "export_default_in_a_server_file",
+            EXPORTS[1],
+            EXPORT_WHERE_DECLARED,
+        ),
+    ] {
+        let mut expected: Vec<Diag> = declarations
+            .iter()
+            .enumerate()
+            .map(|(nth, declaration)| no_default(input, nth, &format!("{export}{declaration}")))
+            .collect();
+        expected.push(no_default_but(input, declarations.len(), of_a_name));
+        assert_parse(name, entry, input, &expected);
+    }
+}
+
+/// The words that start a declaration are names everywhere else (Lexical structure → Contextual
+/// keywords), so one by itself is what's exported, and the start of nothing: `const config = …` above
+/// `export default config`.
+#[test]
+fn export_default_of_a_name_like_a_declaration_word_is_one_error_and_what_stands_below_stays() {
+    let words = [
+        "component",
+        "page",
+        "layout",
+        "store",
+        "record",
+        "union",
+        "newtype",
+        "interface",
+        "impl",
+        "collection",
+        "tag",
+        "session",
+        "cookie",
+        "metric",
+        "config",
+        "tokens",
+        "theme",
+        "test",
+        "messages",
+    ];
+    // The last stands above a declaration, and each other one above the next `export default`.
+    let mut input = String::new();
+    for (nth, word) in words.iter().enumerate() {
+        let end = if nth % 2 == 0 { "" } else { ";" };
+        input.push_str(&format!("export default {word}{end}\n"));
+    }
+    input.push_str("record R { string s }\n");
+    for (name, entry, fix) in [
+        (
+            "export_default_of_declaration_words",
+            Entry::File,
+            REMOVE_IT,
+        ),
+        (
+            "export_default_of_declaration_words_in_a_server_file",
+            Entry::ServerFile,
+            EXPORT_WHERE_DECLARED,
+        ),
+    ] {
+        let expected: Vec<Diag> = (0..words.len())
+            .map(|nth| no_default_but(&input, nth, fix))
+            .collect();
+        assert_parse(name, entry, &input, &expected);
+    }
 }
 
 /// `export default async function` holds two mistakes, and a line shows one: "the earliest on the line"
@@ -166,17 +237,20 @@ fn export_default_is_one_error_and_what_it_exports_stays() {
 #[test]
 fn export_default_before_an_async_function_is_the_error_of_export_default() {
     let input = "export default async function void a() { }\nrecord R { string s }\n";
-    let default = no_default(input, 0, "export function void a()");
-    let checked = assert_parse(
-        "export_default_before_an_async_function",
-        Entry::File,
-        input,
-        std::slice::from_ref(&default),
-    );
-    assert_eq!(
-        checked.found,
-        [default, no_async(input, 0, "function void a()")]
-    );
+    for (name, (entry, export)) in [
+        ("export_default_before_an_async_function", EXPORTS[0]),
+        (
+            "export_default_before_an_async_function_in_a_server_file",
+            EXPORTS[1],
+        ),
+    ] {
+        let default = no_default(input, 0, &format!("{export}function void a()"));
+        let checked = assert_parse(name, entry, input, std::slice::from_ref(&default));
+        assert_eq!(
+            checked.found,
+            [default, no_async(input, 0, "function void a()")]
+        );
+    }
 }
 
 #[test]

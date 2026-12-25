@@ -147,14 +147,15 @@ impl<'a> ScopeResolver<'a> {
         self.report(Diagnostic::new(code, at, args));
     }
 
-    pub(super) fn finish(self) -> FileScope {
-        FileScope {
+    /// The scope, and the errors reported while it was built.
+    pub(super) fn finish(self) -> (FileScope, Vec<Diagnostic>) {
+        let scope = FileScope {
             bindings: self.bindings,
             declared_as: self.declared_as,
             lost: self.lost,
             stylesheets: self.stylesheets,
-            diagnostics: self.diagnostics,
-        }
+        };
+        (scope, self.diagnostics)
     }
 
     /// Resolves a local import candidate (`./...`, `../...`, `~/...`), emitting `F003` (wrong

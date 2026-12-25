@@ -385,10 +385,6 @@ space { small: 4px }
 «{»
   "color": { "brand": { "$value": "#0a7", "$type": "color" } }
 }
-
-== a constant of Laros beside the block
-«string» brand = "#0a7"
-tokens { color { brand: "#0a7" } }
 "##;
     let with_the_error = files
         .trim_start()
@@ -404,6 +400,12 @@ tokens { color { brand: "#0a7" } }
 «tokens» { space { small: 4px } }
 ! S190 design tokens in `tokens.lr` stand in one `tokens { … }` block
 ! Put its tokens in the first one.
+
+== a constant of Laros beside the block
+string «brand» = "#0a7"
+tokens { color { brand: "#0a7" } }
+! F057 `tokens.lr` only holds your tokens and themes
+! Move `brand` to another file, for example `lib/words.lr`, and import it where you need it.
 
 == what may stand beside it
 <!-- Asha's shop -->

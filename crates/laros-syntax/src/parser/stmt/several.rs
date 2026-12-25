@@ -23,6 +23,7 @@ use crate::parser::foreign::{
 use crate::parser::parts::{
     after_type, end_of_value, is_type_of_file, skip_type, type_of_field, type_with_any_left_out,
 };
+use crate::parser::sharing::export_before;
 use crate::parser::stmt::foreign_call::{
     StartingValue, foreign_value_of, form_of, parse_value_of, value_in_laros_at,
 };
@@ -228,10 +229,11 @@ fn is_arrow(p: &Parser<'_>, before: Option<TextRange>) -> bool {
     before.is_some_and(|before| &p.text()[before] == "=>")
 }
 
-/// The word at `before`, the last token read, that shares the declaration after it.
+/// The word at `before`, the last token read, that shares the declaration after it, where the file
+/// takes an `export`.
 fn prefix_of(p: &Parser<'_>, before: Option<TextRange>) -> &'static str {
     match before.map(|before| &p.text()[before]) {
-        Some("export") => "export ",
+        Some("export") => export_before(p, true),
         Some("expose") => "expose ",
         _ => "",
     }

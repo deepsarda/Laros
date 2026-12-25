@@ -1,0 +1,42 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (42 bytes, trailing-lf) ===
+export * from "./b"
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..42
+  ERROR@0..19
+    KW_EXPORT@0..6 "export"
+    WHITESPACE@6..7 " "
+    IMPORT_SPEC@7..8
+      STAR@7..8 "*"
+    WHITESPACE@8..9 " "
+    NAME@9..13 "from"
+    WHITESPACE@13..14 " "
+    STRING_EXPR@14..19
+      STRING_OPEN@14..15 "\""
+      STRING_TEXT@15..18 "./b"
+      STRING_CLOSE@18..19 "\""
+  NEWLINE@19..20 "\n"
+  RECORD_DECL@20..41
+    NAME@20..26 "record"
+    WHITESPACE@26..27 " "
+    NAME_DEF@27..28
+      NAME@27..28 "R"
+    WHITESPACE@28..29 " "
+    L_BRACE@29..30 "{"
+    WHITESPACE@30..31 " "
+    FIELD_DECL@31..39
+      NAME_TYPE@31..37
+        KW_STRING@31..37 "string"
+      WHITESPACE@37..38 " "
+      NAME_DEF@38..39
+        NAME@38..39 "s"
+    WHITESPACE@39..40 " "
+    R_BRACE@40..41 "}"
+  NEWLINE@41..42 "\n"
+=== DIAGNOSTICS ===
+S156@0..8 "export *": Laros has no `export *`
+    fix: Write `export` where each name is declared, like export function void load().

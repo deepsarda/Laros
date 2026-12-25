@@ -1,7 +1,8 @@
 //! A list of names after `export`, as TypeScript shares names it declares elsewhere: `export { a }`,
-//! `export { a } from "./b"` and `export * from "./b"`. `export` stands before the declaration it
-//! shares (Language specification → Declarations → The order of parts), and "there are no
-//! re-exports" (Compiler → 10. The front end → Name resolution → Imports). The whole of it, with its braces
+//! `export { a } from "./b"` and `export * from "./b"`. "Nothing: an import names the file that declares
+//! what it takes. In a server, client or worker file, `export` where each name is declared" (Language
+//! specification → Declarations → The order of parts), and "there are no re-exports" (Compiler → 10. The
+//! front end → Name resolution → Imports). The whole of it, with its braces
 //! and its path, is one mistake, so it's one error, and the declaration below it stays.
 
 use laros_diagnostics::Code;
@@ -10,25 +11,42 @@ use laros_syntax::SyntaxKind;
 use crate::reads_as::assert_reads_as;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
+/// What the error says in a file that takes no `export`.
+pub(super) const REMOVE_IT: &str = "Remove it: only server, client and worker files write `export`, and an \
+     import names the file that declares what it takes.";
+/// What it says in a server file.
+pub(super) const EXPORT_WHERE_DECLARED: &str =
+    "Write `export` where each name is declared, like export function void load().";
+
+/// The advice in each kind of file, and what the names of its snapshots end in.
+const FILES: [(Entry, &str, &str); 2] = [
+    (Entry::File, REMOVE_IT, ""),
+    (
+        Entry::ServerFile,
+        EXPORT_WHERE_DECLARED,
+        "_in_a_server_file",
+    ),
+];
+
 /// The error over `start`, the first time it's written: `export` and the bracket or the star
 /// after it.
-fn no_list(input: &str, start: &str) -> Diag {
+fn no_list(input: &str, start: &str, fix: &str) -> Diag {
     let written = if start == "export *" {
         "export *"
     } else {
         "export { … }"
     };
-    no_export(input, start, written)
+    no_export(input, start, written, fix)
 }
 
 /// The error over `start`, the first time it's written, whose message shows it as `written`.
-fn no_export(input: &str, start: &str, written: &str) -> Diag {
+fn no_export(input: &str, start: &str, written: &str, fix: &str) -> Diag {
     diag(
         Code::S156,
         at(input, start, 0),
         start,
         &format!("Laros has no `{written}`"),
-        "Write `export` where each name is declared, like export string title = \"Home\".",
+        fix,
     )
 }
 
@@ -62,9 +80,12 @@ fn a_list_of_names_or_a_star_after_export_is_one_error_and_what_stands_below_sta
         ),
     ] {
         let input = format!("{export}\nrecord R {{ string s }}\n");
-        let checked = assert_parse(name, Entry::File, &input, &[no_list(&input, start)]);
-        assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1, "{input}");
-        assert_eq!(checked.count(SyntaxKind::IMPORT_DECL), 0, "{input}");
+        for (entry, fix, in_a) in FILES {
+            let expected = [no_list(&input, start, fix)];
+            let checked = assert_parse(&format!("{name}{in_a}"), entry, &input, &expected);
+            assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1, "{input}");
+            assert_eq!(checked.count(SyntaxKind::IMPORT_DECL), 0, "{input}");
+        }
     }
 }
 
@@ -83,9 +104,12 @@ fn a_list_left_open_after_export_is_the_same_one_error() {
         ("export_of_names_left_open_at_a_comma", "export {\n  a,"),
     ] {
         let input = format!("{export}\nrecord R {{ string s }}\nnumber n = 1\n");
-        let checked = assert_parse(name, Entry::File, &input, &[no_list(&input, "export {")]);
-        assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1, "{input}");
-        assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 1, "{input}");
+        for (entry, fix, in_a) in FILES {
+            let expected = [no_list(&input, "export {", fix)];
+            let checked = assert_parse(&format!("{name}{in_a}"), entry, &input, &expected);
+            assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1, "{input}");
+            assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 1, "{input}");
+        }
     }
 }
 
@@ -99,13 +123,15 @@ fn an_import_below_a_list_after_export_has_no_error() {
         "import { d } from \"./d\"\n",
         "export record R { string s }\n",
     );
-    let checked = assert_parse(
-        "import_below_lists_after_export",
-        Entry::File,
-        input,
-        &[no_list(input, "export *"), no_list(input, "export {")],
-    );
-    assert_eq!(checked.count(SyntaxKind::IMPORT_DECL), 2);
+    for (entry, fix, in_a) in FILES {
+        let expected = [
+            no_list(input, "export *", fix),
+            no_list(input, "export {", fix),
+        ];
+        let name = format!("import_below_lists_after_export{in_a}");
+        let checked = assert_parse(&name, entry, input, &expected);
+        assert_eq!(checked.count(SyntaxKind::IMPORT_DECL), 2);
+    }
 }
 
 /// TypeScript's `export type { A }` shares types alone, and `export a from "./b"` is the form with
@@ -119,12 +145,14 @@ fn a_list_of_types_or_one_name_from_a_file_after_export_is_the_same_one_error() 
         ("export a from \"./b\"", "export a from"),
     ] {
         let input = format!("{export}\nrecord R {{ string s }}\n");
-        assert_reads_as(
-            Entry::File,
-            &input,
-            "record R { string s }\n",
-            &[export],
-            &[no_export(&input, start, start)],
-        );
+        for (entry, fix, _) in FILES {
+            assert_reads_as(
+                entry,
+                &input,
+                "record R { string s }\n",
+                &[export],
+                &[no_export(&input, start, start, fix)],
+            );
+        }
     }
 }

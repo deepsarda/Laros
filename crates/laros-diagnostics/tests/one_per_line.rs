@@ -292,6 +292,36 @@ fn every_error_about_no_text_is_shown_before_the_others() {
     );
 }
 
+/// That a `page.lr` has no page may only follow from another mistake, wherever that is. The error has no line
+/// that the other could share, and waits all the same: "Repeats are shown only in a file where nothing else
+/// was found".
+#[test]
+fn an_error_about_the_whole_file_that_may_follow_from_another_waits_for_all_others() {
+    let text = "f(a b)\n";
+    let waiting = repeating(error(Code::F059, Anchor::File(file())));
+    for other in [
+        error_at(Code::S020, 2, 3),
+        error_at(Code::F007, 4, 5),
+        error(Code::F020, Anchor::File(file())),
+        error(Code::S020, Anchor::Project),
+    ] {
+        let both = vec![waiting.clone(), other.clone()];
+        assert_eq!(choose(both, text), std::slice::from_ref(&other));
+        let both = vec![other.clone(), waiting.clone()];
+        assert_eq!(choose(both, text), [other]);
+    }
+    assert_eq!(
+        choose(vec![waiting.clone()], text),
+        std::slice::from_ref(&waiting)
+    );
+    // Neither of two that wait stands for the other.
+    let on_a_line = repeating(error_at(Code::S020, 2, 3));
+    assert_eq!(
+        choose(vec![on_a_line.clone(), waiting.clone()], text),
+        [waiting, on_a_line]
+    );
+}
+
 /// A line ends at `\n` alone, whatever stands before it, and the last one needs no end.
 #[test]
 fn lines_are_told_apart_by_their_line_feeds() {
@@ -306,7 +336,7 @@ fn lines_are_told_apart_by_their_line_feeds() {
     }
 }
 
-/// The rule said in the plainest way, for errors that have a text: which of `found` are shown.
+/// The rule said in the plainest way: which of `found` are shown.
 fn by_the_rule(found: &[Diagnostic], text: &str) -> Vec<Diagnostic> {
     let place = |error: &Diagnostic| {
         let range = error.anchor.direct_range().expect("a text");
@@ -319,6 +349,9 @@ fn by_the_rule(found: &[Diagnostic], text: &str) -> Vec<Diagnostic> {
     } else {
         found.iter().filter(|error| !error.repeats).collect()
     };
+    let (of_no_text, counts): (Vec<&Diagnostic>, Vec<&Diagnostic>) = counts
+        .into_iter()
+        .partition(|error| error.anchor.direct_range().is_none());
     let stands_for = |(n, outer): (usize, &Diagnostic), (m, inner): (usize, &Diagnostic)| {
         let ((from, to), (start, end)) = (place(outer), place(inner));
         let is_missing_before = start == end && start == from && of_writing(inner);
@@ -337,21 +370,24 @@ fn by_the_rule(found: &[Diagnostic], text: &str) -> Vec<Diagnostic> {
         })
         .map(|(_, error)| *error)
         .collect();
-    (0..=text.matches('\n').count())
-        .filter_map(|of| {
-            let on_it = alone.iter().filter(|error| line(error) == of);
-            // The first of those that are equal, as `min_by_key` gives it.
-            on_it.min_by_key(|error| {
-                let (start, end) = place(error);
-                (!of_writing(error), start, start != end, Reverse(end))
-            })
+    let of_lines = (0..=text.matches('\n').count()).filter_map(|of| {
+        let on_it = alone.iter().filter(|error| line(error) == of);
+        // The first of those that are equal, as `min_by_key` gives it.
+        on_it.min_by_key(|error| {
+            let (start, end) = place(error);
+            (!of_writing(error), start, start != end, Reverse(end))
         })
-        .map(|&error| error.clone())
+    });
+    of_no_text
+        .into_iter()
+        .chain(of_lines.copied())
+        .cloned()
         .collect()
 }
 
 /// Up to three errors, each with every text there is in two short lines and an empty one: within one
-/// another, side by side, overlapping, over the line's end and empty, in every order.
+/// another, side by side, overlapping, over the line's end and empty, in every order, and beside one about
+/// the whole file.
 #[test]
 fn every_choice_among_three_errors_follows_the_rule() {
     let text = "ab\nc\n";
@@ -364,7 +400,10 @@ fn every_choice_among_three_errors_follows_the_rule() {
             errors.push(error_at(Code::F007, start, end));
         }
     }
-    assert_eq!(errors.len(), 63);
+    let of_the_file = error(Code::F059, Anchor::File(file()));
+    errors.push(repeating(of_the_file.clone()));
+    errors.push(of_the_file);
+    assert_eq!(errors.len(), 65);
     let mut hidden = 0_u32;
     let mut assert_chosen = |found: Vec<Diagnostic>| {
         let expected = by_the_rule(&found, text);

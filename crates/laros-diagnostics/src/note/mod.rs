@@ -41,9 +41,11 @@ mod files_and_names;
 mod syntax;
 #[macro_use]
 mod declarations;
+#[macro_use]
+mod file_contents;
 
 file_and_name_notes! {
-    syntax_notes, declaration_notes, define_notes ;
+    syntax_notes, declaration_notes, file_content_notes, define_notes ;
     // Lists: their arguments are their items, and an empty one prints "nothing".
 
     /// Names, each in backquotes: "`a`", "`a` and `b`", "`a`, `b` and `c`".

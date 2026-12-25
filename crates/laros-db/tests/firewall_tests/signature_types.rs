@@ -225,7 +225,7 @@ fn an_edit_of_a_parameters_type_resolves_the_signature_and_not_the_block() {
                 &[
                     "validate",
                     "file_item_source_map",
-                    "file_scope",
+                    "file_scope_with_errors",
                     "front_end_diagnostics",
                 ],
             ),

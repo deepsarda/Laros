@@ -114,7 +114,7 @@ fn self_is_a_type_in_an_interfaces_function_and_an_error_in_an_impls() {
     let parsed = parse_file(&path, src);
     assert_eq!(parsed.errors(), &[]);
     let (tree, smap) = lower_item_tree(&path, &parsed.syntax());
-    let scope = resolve_file_scope(
+    let (scope, _) = resolve_file_scope(
         &path,
         FileKind::Ordinary,
         &tree,
@@ -234,7 +234,7 @@ fn component_element_resolution_covers_imported_std_and_unknown_components() {
     let page_parse = parse_file(&page_path, page_src);
     assert_eq!(page_parse.errors(), &[]);
     let (page_tree, smap) = lower_item_tree(&page_path, &page_parse.syntax());
-    let scope = resolve_file_scope(
+    let (scope, scope_errors) = resolve_file_scope(
         &page_path,
         FileKind::Page,
         &page_tree,
@@ -247,7 +247,7 @@ fn component_element_resolution_covers_imported_std_and_unknown_components() {
             }
         },
     );
-    assert_eq!(scope.diagnostics, vec![]);
+    assert_eq!(scope_errors, vec![]);
 
     let item = &page_tree.items[0];
     let decl = smap

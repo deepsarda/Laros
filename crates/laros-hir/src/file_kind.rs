@@ -81,6 +81,28 @@ impl FileKind {
         }
     }
 
+    /// The one name that a file of this kind has, like `page.lr`, where it goes by its whole name.
+    pub(crate) fn whole_name(self) -> Option<&'static str> {
+        let mut names = WHOLE_NAMES.iter();
+        names
+            .find(|whole| whole.kind == self)
+            .map(|whole| whole.name)
+    }
+
+    /// The ending that gives a file this kind, like `.server.lr`, where one does.
+    pub(crate) fn ending(self) -> Option<&'static str> {
+        let mut endings = ENDINGS.iter();
+        endings
+            .find(|&&(_, kind, _)| kind == self)
+            .map(|&(ending, ..)| ending)
+    }
+
+    /// Whether a file of this kind can be given any other name where it is. One that goes by its whole
+    /// name can't, and neither can one in `db/`, which holds no other kind but tests.
+    pub(crate) fn takes_any_name(self) -> bool {
+        self != Self::Database && self.whole_name().is_none()
+    }
+
     /// Returns `true` if this file is a route entry file (`page.lr`, `layout.lr`, `not-found.lr`, `forbidden.lr`, `route.server.lr`).
     #[must_use]
     pub const fn is_route_file(self) -> bool {
@@ -113,6 +135,17 @@ pub struct FileKindResult {
 }
 
 impl FileKindResult {
+    /// Whether a file of this kind can't be where it is (`F014` to `F019`). Its error says to move
+    /// it or to rename it, and a new name may give it another kind.
+    pub(crate) fn is_in_a_wrong_folder(&self) -> bool {
+        self.diagnostics.iter().any(|diagnostic| {
+            matches!(
+                diagnostic.code,
+                Code::F014 | Code::F015 | Code::F016 | Code::F017 | Code::F018 | Code::F019
+            )
+        })
+    }
+
     /// The path the file is to have, when its name is right but for its letter case (`F020`).
     pub(crate) fn renamed_to(&self) -> Option<&FilePath> {
         let edits = self.diagnostics.iter().filter_map(|d| d.edit.as_ref());

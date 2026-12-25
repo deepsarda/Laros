@@ -41,7 +41,7 @@ impl Rank {
 ///   One about what the code means, like an unknown name, stands for nothing: not for how that text is
 ///   written, and not for another name in it.
 /// - **One that [repeats](Diagnostic::repeats) another** is shown only where nothing else was found.
-/// - **One about no text**, like a file's name, is always shown, before the others.
+/// - **Any other one about no text**, like a file's name, is always shown, before the others.
 #[must_use]
 pub fn one_per_line(
     found: Vec<Diagnostic>,
@@ -52,9 +52,11 @@ pub fn one_per_line(
     let mut shown = Vec::new();
     let mut placed = Vec::new();
     for error in found {
+        if error.repeats && !all_repeat {
+            continue;
+        }
         match range(&error) {
             None => shown.push(error),
-            Some(_) if error.repeats && !all_repeat => {}
             Some(range) => placed.push((Rank::of(&error), range, error)),
         }
     }

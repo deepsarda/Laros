@@ -90,7 +90,7 @@ fn a_type_that_the_file_imports_may_be_called_like_another_languages() {
             ("components/a.component.lr", &file.replace('§', name)),
             (
                 "lib/b.lr",
-                &format!("export record {name} {{ string title, boolean done }}\n"),
+                &format!("record {name} {{ string title, boolean done }}\n"),
             ),
         ]);
     }
@@ -169,7 +169,7 @@ fn a_value_called_async_above_a_function_has_no_error() {
         "number async = 1\n",
         "number z = async\n",
         "function number f() { return z }\n",
-        "export number y = async\n",
+        "number y = async\n",
         "export function number g() { return f() + y }\n",
     );
     let parameters = concat!(
@@ -185,7 +185,7 @@ fn a_value_called_async_above_a_function_has_no_error() {
         "}\n",
     );
     assert_no_errors(&[
-        ("lib/a.lr", constants),
+        ("lib/a.server.lr", constants),
         ("components/a.component.lr", parameters),
     ]);
 }

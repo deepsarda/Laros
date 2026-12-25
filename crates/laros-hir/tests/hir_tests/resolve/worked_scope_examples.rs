@@ -251,7 +251,7 @@ fn signature_full(src: &str, nth: usize) -> (laros_hir::Body, Vec<Full>) {
     let parsed = parse_file(&path, src);
     assert_eq!(parsed.errors(), &[]);
     let (tree, smap) = lower_item_tree(&path, &parsed.syntax());
-    let scope = resolve_file_scope(
+    let (scope, _) = resolve_file_scope(
         &path,
         FileKind::Ordinary,
         &tree,

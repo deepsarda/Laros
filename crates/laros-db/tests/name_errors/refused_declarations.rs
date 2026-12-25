@@ -178,7 +178,7 @@ fn a_misspelled_import_or_member_beside_a_refused_declaration_is_reported() {
         concat!(
             "export «enum» Color { Red }\n",
             "export «fn» make() { }\n",
-            "export function number size() { return 1 }\n",
+            "function number size() { return 1 }\n",
         ),
     );
     let refused = [
@@ -235,7 +235,7 @@ fn a_function_refused_in_a_database_file_is_still_one_of_its_functions() {
         &[
             (
                 "db/todos.lr",
-                "export «fn» list() { }\nexport function number all() { return 1 }\n",
+                "export «fn» list() { }\nfunction number all() { return 1 }\n",
             ),
             (
                 "lib/a.server.lr",
@@ -337,7 +337,7 @@ fn a_type_declared_in_a_store_is_declared_in_that_store_alone() {
     };
     assert_errors(
         &[(
-            "lib/a.lr",
+            "lib/a.store.lr",
             concat!(
                 "store Saved {\n",
                 "  «record Row { string a }»\n",
@@ -375,7 +375,7 @@ fn a_function_without_its_word_still_declares_its_name() {
     };
     assert_errors(
         &[(
-            "components/c.component.lr",
+            "components/c.test.lr",
             concat!(
                 "«number size»(string s) { return 1 }\n",
                 "«funtion» string title() { return \"a\" }\n",
@@ -479,7 +479,7 @@ fn a_cookie_declared_in_an_impl_or_a_store_is_declared_there_alone() {
     );
     assert_errors(
         &[(
-            "lib/b.lr",
+            "lib/b.store.lr",
             concat!(
                 "store S {\n",
                 "  «cookie List<string> seen»\n",

@@ -3,7 +3,7 @@
 use std::fmt;
 
 use laros_db::{DbLocate, front_end_diagnostics, parse};
-use laros_diagnostics::{Code, Locate};
+use laros_diagnostics::{Anchor, Code, Locate};
 use laros_docs::ExtractionResult;
 use laros_syntax::{SyntaxElement, SyntaxKind, SyntaxNode};
 
@@ -197,14 +197,20 @@ fn look_up(file: &WholeFile<'_>, files: &[WholeFile<'_>]) -> (Vec<NameError>, Ve
         // `laros-syntax` checks the syntax errors, a real file's `...` among them.
         .filter(|d| !d.code.as_str().starts_with('S'))
         .map(|d| {
-            let range = locate.range(&d.anchor).expect("an error of a printed file");
-            let start = usize::from(range.start());
-            let error = NameError {
+            let error = |written, line| NameError {
                 code: d.code,
-                written: as_written(&code[range]),
-                line: line_of(code, start),
+                written,
+                line,
                 message: d.code.message_in(&d.args, &locate),
             };
+            // An error at the file as a whole stands at no text of it: the list names its path, which
+            // is the example's first line.
+            if let Anchor::File(at) = &d.anchor {
+                return (0, error(at.to_string(), 1));
+            }
+            let range = locate.range(&d.anchor).expect("an error of a printed file");
+            let start = usize::from(range.start());
+            let error = error(as_written(&code[range]), line_of(code, start));
             (u32::from(range.start()), error)
         })
         .collect();

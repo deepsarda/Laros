@@ -31,14 +31,14 @@ fn session_and_record_with_same_name_do_not_emit_duplicate_f005() {
     assert_eq!(tree.items[0].kind(), ItemKind::Record);
     assert_eq!(tree.items[1].kind(), ItemKind::Session);
 
-    let scope = resolve_file_scope(
+    let (scope, scope_errors) = resolve_file_scope(
         &path,
         FileKind::Server,
         &tree,
         std::slice::from_ref(&path),
         |_| None,
     );
-    assert_eq!(scope.diagnostics, vec![]);
+    assert_eq!(scope_errors, vec![]);
     assert_eq!(
         scope.bindings,
         BTreeMap::from([(
@@ -153,15 +153,16 @@ fn namespace_imports_bind_laros_package_and_ts_binding_targets_without_diagnosti
     );
 
     let file_list = vec![srv_path.clone(), binding_path.clone(), page_path.clone()];
-    let scope = resolve_file_scope(&page_path, FileKind::Page, &page_tree, &file_list, |p| {
-        if p == &srv_path {
-            Some(&srv_exports)
-        } else {
-            None
-        }
-    });
+    let (scope, scope_errors) =
+        resolve_file_scope(&page_path, FileKind::Page, &page_tree, &file_list, |p| {
+            if p == &srv_path {
+                Some(&srv_exports)
+            } else {
+                None
+            }
+        });
 
-    assert_eq!(scope.diagnostics, vec![]);
+    assert_eq!(scope_errors, vec![]);
     assert_eq!(scope.stylesheets, Vec::<String>::new());
     assert_eq!(
         scope.bindings,
@@ -260,7 +261,7 @@ fn file_scope_enforces_visibility_rejects_local_extensions_and_disallows_default
     let comp_parse = parse_file(&comp_path, comp_src);
     assert_eq!(comp_parse.errors(), &[]);
     let (comp_tree, _) = lower_item_tree(&comp_path, &comp_parse.syntax());
-    let comp_scope = resolve_file_scope(
+    let (comp_scope, comp_errors) = resolve_file_scope(
         &comp_path,
         FileKind::Component,
         &comp_tree,
@@ -287,8 +288,7 @@ fn file_scope_enforces_visibility_rejects_local_extensions_and_disallows_default
         ])
     );
 
-    let comp_diags: Vec<(Code, Anchor, Option<&str>, String, String)> = comp_scope
-        .diagnostics
+    let comp_diags: Vec<(Code, Anchor, Option<&str>, String, String)> = comp_errors
         .iter()
         .map(|d| {
             (
@@ -368,9 +368,10 @@ fn file_scope_enforces_visibility_rejects_local_extensions_and_disallows_default
     let ord_parse = parse_file(&ord_path, ord_src);
     assert_eq!(ord_parse.errors(), &[]);
     let (ord_tree, _) = lower_item_tree(&ord_path, &ord_parse.syntax());
-    let ord_scope = resolve_file_scope(&ord_path, FileKind::Ordinary, &ord_tree, &file_list, |p| {
-        exports.get(p)
-    });
+    let (ord_scope, ord_errors) =
+        resolve_file_scope(&ord_path, FileKind::Ordinary, &ord_tree, &file_list, |p| {
+            exports.get(p)
+        });
     assert_eq!(
         ord_scope.bindings,
         BTreeMap::from([
@@ -381,8 +382,7 @@ fn file_scope_enforces_visibility_rejects_local_extensions_and_disallows_default
             ),
         ])
     );
-    let ord_diags: Vec<(Code, Anchor, String, String)> = ord_scope
-        .diagnostics
+    let ord_diags: Vec<(Code, Anchor, String, String)> = ord_errors
         .iter()
         .map(|d| {
             (

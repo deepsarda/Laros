@@ -12,12 +12,12 @@ use std::sync::Arc;
 
 use laros_db::{
     ItemId, LarosDb, body, body_kinds, body_resolution, body_source_map, docs, file_exports,
-    file_item_source_map, file_items, file_kind, file_scope, front_end_diagnostics, signature_body,
+    file_item_source_map, file_items, file_kind, front_end_diagnostics, signature_body,
     signature_body_source_map, signature_resolution, style_css, validate,
 };
 use laros_hir::{Body, BodyKinds, BodyResolution};
 
-use crate::{Keys, REPARSE, executed_queries, forget_executed_queries, fp, queries};
+use crate::{Keys, REPARSE, executed_queries, forget_executed_queries, fp, queries, scope_errors};
 
 const PATH: &str = "components/t.component.lr";
 
@@ -65,7 +65,7 @@ fn ask_every_query(db: &LarosDb) -> Vec<Answers> {
         let file = db.laros_file(&fp(path)).expect("a Laros file");
         assert_eq!(file_kind(db, file.source()).diagnostics, vec![]);
         assert_eq!(validate(db, file).as_ref(), &[]);
-        assert_eq!(file_scope(db, file).diagnostics, vec![]);
+        assert_eq!(scope_errors(db, file).as_ref(), &[]);
         assert_eq!(front_end_diagnostics(db, file).as_ref(), &[]);
         let _ = file_exports(db, file);
         let _ = file_item_source_map(db, file);
@@ -177,7 +177,11 @@ fn a_file_saved_with_the_other_line_endings_runs_nothing_past_the_item_tree_and_
 /// declaration's bodies are resolved or classified again.
 #[test]
 fn another_parameter_type_resolves_that_signature_and_classifies_no_body_again() {
-    let of_the_file: &[&str] = &["file_exports", "file_scope", "front_end_diagnostics"];
+    let of_the_file: &[&str] = &[
+        "file_exports",
+        "file_scope_with_errors",
+        "front_end_diagnostics",
+    ];
     for (written, moved) in [
         // As long as the one before, so nothing moves.
         ("Map<number,string> cells, (", DECLARATIONS.len()),

@@ -289,7 +289,7 @@ fn a_javascript_name_the_file_declares_is_an_ordinary_name() {
     let parsed = laros_syntax::parse_file(&path, src);
     assert_eq!(parsed.errors(), &[]);
     let (tree, smap) = laros_hir::lower_item_tree(&path, &parsed.syntax());
-    let scope = laros_hir::resolve_file_scope(
+    let (scope, _) = laros_hir::resolve_file_scope(
         &path,
         FileKind::Ordinary,
         &tree,

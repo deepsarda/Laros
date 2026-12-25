@@ -8,7 +8,7 @@
 use laros_base::{FilePath, ImportKey, ItemKey, TextRange};
 use laros_diagnostics::{
     Anchor, BodyNode, BodyPart, BodyRef, ImportPart, ItemPart, LineMap, Locate, MessageLine,
-    ShownCode, Source, place_text,
+    ShownCode, Source, line_number, place_text,
 };
 use laros_syntax::{SyntaxNode, TextSource};
 
@@ -72,6 +72,10 @@ impl Source for DbLocate<'_> {
 
     fn place(&self, anchor: &Anchor) -> Option<String> {
         place_text(self, anchor)
+    }
+
+    fn line(&self, anchor: &Anchor) -> Option<u32> {
+        line_number(self, anchor)
     }
 }
 

@@ -11,13 +11,12 @@ use crate::lexer::range_usize;
 use crate::parser::Parser;
 use crate::parser::decls::dispatch;
 use crate::parser::decls::imports::parse_refused_exports;
-use crate::parser::decls::params::ParamSite;
-use crate::parser::decls::react;
 use crate::parser::decls::script_function::header_after_name;
 use crate::parser::decls::strings::at_string;
 use crate::parser::decls::two_imports::two_imports_at;
 use crate::parser::decls::words_before::words_before_any;
 use crate::parser::foreign::{Form, report_word, report_word_as, type_at};
+use crate::parser::sharing::{report_needless_export, takes_export};
 use crate::parser::stmt::ends_line;
 use crate::parser::type_scan::TypeNames;
 
@@ -28,21 +27,43 @@ pub(super) fn refuse_default(p: &mut Parser<'_>, export: TextRange) -> bool {
         return false;
     }
     let written = export.cover(p.current_range());
-    // `export default Card`, below its declaration.
-    let named = p.nth(1) == SyntaxKind::NAME
-        && p.nth_text(1).starts_with(|c: char| c.is_ascii_uppercase())
-        && ends_line(p, 2);
-    let of_markup = react::site_of_file(p).and_then(ParamSite::of_markup);
-    if named {
-        let word = of_markup.map_or("component", |(word, _)| word);
-        let example = format!("export {word} {}()", p.nth_text(1));
-        refuse_word(p, written, NoteId::ExportWhereDeclared, example);
+    let named = is_name_alone(p, 1);
+    if named && !takes_export(p) {
+        let quoted = p.quote(written);
+        report_needless_export(p, written, quoted);
+        bump_as_error(p);
+    } else if named {
+        refuse_word(p, written, NoteId::ExportWhereDeclared, exported_example());
     } else {
-        let example = format!("export {}", declaration_at(p, 1));
-        refuse_word(p, written, NoteId::ExportAlone, example);
+        let example = declaration_at(p, 1);
+        // What a file of markup holds is never exported.
+        if takes_export(p) && !declares_markup_at(p, 1) {
+            let example = format!("export {example}");
+            refuse_word(p, written, NoteId::ExportAlone, example);
+        } else {
+            refuse_word(p, written, NoteId::TheDeclarationWithoutIt, example);
+        }
     }
     p.note_refused_words();
     true
+}
+
+/// Skips the name of what's declared elsewhere, at the cursor after an `export default`, and returns
+/// whether one stood there alone, as in `export default Card`.
+pub(super) fn skip_name_alone(p: &mut Parser<'_>) -> bool {
+    let is_alone = is_name_alone(p, 0);
+    if is_alone {
+        bump_as_error(p);
+    }
+    is_alone
+}
+
+/// Whether lookahead token `n` is such a name. It may be a word of Laros's too: `export default
+/// config` starts a block only where its `{` follows.
+fn is_name_alone(p: &mut Parser<'_>, n: usize) -> bool {
+    p.nth(n) == SyntaxKind::NAME
+        && ends_line(p, n + 1)
+        && !(p.nth(n + 1) == SyntaxKind::L_BRACE && dispatch::is_declaration_word(p.nth_text(n)))
 }
 
 /// Takes the names JavaScript lists after the `export` at `export`, `{ a, b }`, `type { A }`, `*` or
@@ -68,8 +89,17 @@ pub(super) fn refuse_export_list(p: &mut Parser<'_>, export: TextRange) -> bool 
         SyntaxKind::STAR => Arg::Text("export *".into()),
         _ => p.quote(range),
     };
-    let example = "export string title = \"Home\"".to_owned();
-    report_word_as(p, range, written, NoteId::ExportWhereDeclared, example);
+    if takes_export(p) {
+        report_word_as(
+            p,
+            range,
+            written,
+            NoteId::ExportWhereDeclared,
+            exported_example(),
+        );
+    } else {
+        report_needless_export(p, range, written);
+    }
     if is_type_list {
         p.bump(); // `type`
     }
@@ -176,19 +206,38 @@ pub(super) fn type_and_name_at(p: &mut Parser<'_>, n: usize) -> Option<String> {
 /// `instead`, and an `example` of it.
 fn refuse_word(p: &mut Parser<'_>, written: TextRange, instead: NoteId, example: String) {
     report_word(p, written, instead, example);
+    bump_as_error(p);
+}
+
+fn bump_as_error(p: &mut Parser<'_>) {
     let err = p.start();
     p.bump();
     err.complete(p, SyntaxKind::ERROR);
 }
 
-/// The declaration at lookahead token `n`, with its `export` and up to its name, or an example where
-/// none stands there.
+/// A declaration with an `export`, in a file that takes one.
+fn exported_example() -> String {
+    "export function void load()".to_owned()
+}
+
+/// Whether the declaration at lookahead token `n` is one that a file of markup holds.
+fn declares_markup_at(p: &mut Parser<'_>, n: usize) -> bool {
+    let n = n + words_before_any(p, n);
+    dispatch::decl_word_at(p, n).is_some()
+        && matches!(p.nth_text(n), "component" | "page" | "layout" | "store")
+}
+
+/// The declaration at lookahead token `n`, up to its name and with its `export` where the file takes
+/// one, or an example where none stands there.
 pub(super) fn declaration_at(p: &mut Parser<'_>, n: usize) -> String {
     if !matches!(p.nth(n), SyntaxKind::KW_EXPORT | SyntaxKind::KW_EXPOSE) {
         return declaration_after_export(p, n);
     }
     let default = p.nth_is_contextual_kw(n + 1, "default");
     let declaration = declaration_after_export(p, n + 1 + usize::from(default));
+    if p.nth(n) == SyntaxKind::KW_EXPORT && !takes_export(p) {
+        return declaration;
+    }
     format!("{} {declaration}", p.nth_text(n))
 }
 

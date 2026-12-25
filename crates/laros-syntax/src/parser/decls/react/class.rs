@@ -98,7 +98,6 @@ pub(crate) fn parse_class(p: &mut Parser<'_>, component: &ReactClass) {
     let props = props_of_class(p, component.props, component.body);
     let header = Header {
         site: component.site,
-        is_exported: component.word > 0,
         name: component.name.map_or(UNTOLD, |name| &p.text()[name]),
         types: &component.types,
     };

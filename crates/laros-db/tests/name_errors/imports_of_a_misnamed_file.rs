@@ -84,7 +84,7 @@ fn an_import_by_the_name_a_misnamed_file_is_to_have_has_no_error() {
                 path: "lib/todo.LR",
                 right: "todo.lr",
                 not_yet: "a Laros file",
-                text: "export number n = 1\nrecord Todo { string id }\n",
+                text: "number n = 1\nrecord Todo { string id }\n",
             },
             (
                 "lib/a.lr",
@@ -188,7 +188,7 @@ fn an_import_of_a_script_is_told_the_name_a_misnamed_file_is_to_have() {
         path: "todo.LR",
         right: "todo.lr",
         not_yet: "a Laros file",
-        text: "export number n = 1\n",
+        text: "number n = 1\n",
     };
     for written in ["./todo.js", "./Todo.js"] {
         let script = error(

@@ -28,8 +28,9 @@ fn reported(path: &str, src: &str) -> (Vec<Reported>, Vec<Reported>) {
     assert_eq!(parsed.errors(), &[], "{src}");
     let kind = classify_file_kind(&path).kind;
     let (tree, smap) = lower_item_tree(&path, &parsed.syntax());
-    let scope = resolve_file_scope(&path, kind, &tree, std::slice::from_ref(&path), |_| None);
-    assert_eq!(scope.diagnostics, vec![], "{src}");
+    let (scope, scope_errors) =
+        resolve_file_scope(&path, kind, &tree, std::slice::from_ref(&path), |_| None);
+    assert_eq!(scope_errors, vec![], "{src}");
     let item = &tree.items[0];
     let decl = smap.item_ptr(&item.key).unwrap().to_node(&parsed.syntax());
     let owner = BodyOwner::cast(decl).expect("a declaration");

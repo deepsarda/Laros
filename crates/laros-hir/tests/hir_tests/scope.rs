@@ -237,9 +237,10 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
     assert_eq!(page_tree.imports.len(), 9);
     assert_eq!(page_tree.imports[8].kind, ImportKind::SideEffect);
 
-    let scope = resolve_file_scope(&page_path, FileKind::Page, &page_tree, &file_list, |p| {
-        exports.get(p)
-    });
+    let (scope, scope_errors) =
+        resolve_file_scope(&page_path, FileKind::Page, &page_tree, &file_list, |p| {
+            exports.get(p)
+        });
 
     // Assert COMPLETE `FileScope.bindings` map.
     let expected_bindings = BTreeMap::from([
@@ -281,8 +282,7 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
     );
 
     // Assert EXACT diagnostics: code, anchor, safe_replacement, rendered message, and rendered fix.
-    let rendered: Vec<(Code, Anchor, Option<&str>, String, String)> = scope
-        .diagnostics
+    let rendered: Vec<(Code, Anchor, Option<&str>, String, String)> = scope_errors
         .iter()
         .map(|d| {
             (

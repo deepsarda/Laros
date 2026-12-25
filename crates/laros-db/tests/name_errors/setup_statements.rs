@@ -226,9 +226,8 @@ fn a_chain_of_calls_that_starts_with_no_packages_name_is_refused_at_that_name() 
             "import * as lib from \"./lib\"\n",
             "import { fmt } from \"~/bindings/fmt.ts\"\n",
             "«refresh»().then(1).run()\n",
-            "«total».add(1)[0].save()\n",
-            "«Cart»\n",
-            "  .add(1)\n",
+            "«total»\n",
+            "  .add(1)[0]\n",
             "  .save()\n",
             "«Card»()()\n",
             "«lib».parse().run()\n",
@@ -236,18 +235,23 @@ fn a_chain_of_calls_that_starts_with_no_packages_name_is_refused_at_that_name() 
             "«log».info(\"x\").flush()\n",
             "function void refresh() { }\n",
             "number total = 1\n",
-            "store Cart { mut number n = 0 }\n",
             "component Card() { <p>a</p> }\n",
         ),
         &[
             not_a_packages("refresh", "your own function", CALL_IT),
             not_a_packages("total", "your own constant", CALL_IT),
-            not_a_packages("Cart", "your own store", CALL_IT),
             not_a_packages("Card", "your own declaration", CALL_IT),
             not_a_packages("lib", "your own file", CALL_IT),
             not_a_packages("fmt", "a binding file's", CALL_IT),
             not_a_packages("log", "the standard library's", CALL_IT),
         ],
+    );
+    assert_errors(
+        &[(
+            "lib/cart.store.lr",
+            "«Cart»\n  .add(1)\n  .save()\nstore Cart { mut number n = 0 }\n",
+        )],
+        &[not_a_packages("Cart", "your own store", CALL_IT)],
     );
 }
 

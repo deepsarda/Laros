@@ -10,7 +10,7 @@ use laros_db::{LarosDb, front_end_diagnostics};
 use laros_diagnostics::Code;
 
 use crate::{
-    CONFIG, Keys, REPARSE, Shown, executed_queries, forget_executed_queries, fp, nth_range,
+    CONFIG, Keys, REPARSE, SCOPE, Shown, executed_queries, forget_executed_queries, fp, nth_range,
     queries, shown,
 };
 
@@ -123,17 +123,19 @@ fn a_changed_first_letter_resolves_only_what_uses_that_name_of_the_file_again() 
     let ran: Ran<'_> = &[
         (DECLARING, REPARSE),
         (DECLARING, &["file_exports"]),
-        ("lib/by_name.lr", &["file_scope", "front_end_diagnostics"]),
+        ("lib/by_name.lr", SCOPE),
+        ("lib/by_name.lr", &["front_end_diagnostics"]),
         ("f", &["body_resolution", "signature_resolution"]),
         // The import is of the whole file, whatever it shares.
         (
             "lib/through_star.lr",
-            &["file_scope", "front_end_diagnostics"],
+            &["file_scope_with_errors", "front_end_diagnostics"],
         ),
         ("g", &["body_resolution"]),
         // `count` is there as before.
-        ("lib/another_name.lr", &["file_scope"]),
-        ("lib/old_name.lr", &["file_scope", "front_end_diagnostics"]),
+        ("lib/another_name.lr", &["file_scope_with_errors"]),
+        ("lib/old_name.lr", SCOPE),
+        ("lib/old_name.lr", &["front_end_diagnostics"]),
         ("p", &["body_resolution", "signature_resolution"]),
     ];
     project.assert_edits(&[], &[renamed], [ran, ran]);

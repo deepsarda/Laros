@@ -11,7 +11,7 @@ use laros_diagnostics::Code;
 
 use crate::{Expected, assert_errors, assert_no_errors, error};
 
-const SHARED: &str = "export function void f() { }\n";
+const SHARED: &str = "function void f() { }\n";
 const USE: &str = "function void g() { f() }\n";
 
 #[test]
@@ -62,10 +62,10 @@ fn a_path_in_another_letter_case_is_rewritten_from_the_importing_files_folder() 
 /// one of the same name that has no `f`, so reading a path another way is an error.
 const FILES: [(&str, &str); 7] = [
     ("lib/b.lr", SHARED),
-    ("b.lr", "export function void root() { }\n"),
-    ("lib/x/b.lr", "export function void inX() { }\n"),
-    ("lib/x/y/b.lr", "export function void inY() { }\n"),
-    ("x/b.lr", "export function void inOtherX() { }\n"),
+    ("b.lr", "function void root() { }\n"),
+    ("lib/x/b.lr", "function void inX() { }\n"),
+    ("lib/x/y/b.lr", "function void inY() { }\n"),
+    ("x/b.lr", "function void inOtherX() { }\n"),
     ("bindings/x.ts", "export function f(): void {}\n"),
     ("hero.png", ""),
 ];

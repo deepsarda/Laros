@@ -1,0 +1,53 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (49 bytes, trailing-lf) ===
+export { a, b } from "./b"
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..49
+  ERROR@0..26
+    KW_EXPORT@0..6 "export"
+    WHITESPACE@6..7 " "
+    IMPORT_LIST@7..15
+      L_BRACE@7..8 "{"
+      WHITESPACE@8..9 " "
+      IMPORT_SPEC@9..10
+        NAME_DEF@9..10
+          NAME@9..10 "a"
+      COMMA@10..11 ","
+      WHITESPACE@11..12 " "
+      IMPORT_SPEC@12..13
+        NAME_DEF@12..13
+          NAME@12..13 "b"
+      WHITESPACE@13..14 " "
+      R_BRACE@14..15 "}"
+    WHITESPACE@15..16 " "
+    NAME@16..20 "from"
+    WHITESPACE@20..21 " "
+    STRING_EXPR@21..26
+      STRING_OPEN@21..22 "\""
+      STRING_TEXT@22..25 "./b"
+      STRING_CLOSE@25..26 "\""
+  NEWLINE@26..27 "\n"
+  RECORD_DECL@27..48
+    NAME@27..33 "record"
+    WHITESPACE@33..34 " "
+    NAME_DEF@34..35
+      NAME@34..35 "R"
+    WHITESPACE@35..36 " "
+    L_BRACE@36..37 "{"
+    WHITESPACE@37..38 " "
+    FIELD_DECL@38..46
+      NAME_TYPE@38..44
+        KW_STRING@38..44 "string"
+      WHITESPACE@44..45 " "
+      NAME_DEF@45..46
+        NAME@45..46 "s"
+    WHITESPACE@46..47 " "
+    R_BRACE@47..48 "}"
+  NEWLINE@48..49 "\n"
+=== DIAGNOSTICS ===
+S156@0..8 "export {": Laros has no `export { … }`
+    fix: Write `export` where each name is declared, like export function void load().

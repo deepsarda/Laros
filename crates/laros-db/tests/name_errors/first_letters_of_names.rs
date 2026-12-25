@@ -212,10 +212,10 @@ fn a_misnamed_declaration_of_another_file_is_reported_there_alone() {
             (
                 "lib/b.lr",
                 concat!(
-                    "export record «todo» { string id }\n",
-                    "export union Shape = «circle» | Square\n",
-                    "export function number «Total»() { return 1 }\n",
-                    "export number «MAX_SIZE» = 3\n",
+                    "record «todo» { string id }\n",
+                    "union Shape = «circle» | Square\n",
+                    "function number «Total»() { return 1 }\n",
+                    "number «MAX_SIZE» = 3\n",
                 ),
             ),
             (

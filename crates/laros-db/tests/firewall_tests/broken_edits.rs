@@ -5,7 +5,7 @@
 
 use laros_db::{
     ItemId, LarosDb, body, body_resolution, file_exports, file_items, file_scope,
-    front_end_diagnostics,
+    file_scope_errors, front_end_diagnostics,
 };
 use laros_diagnostics::Code;
 
@@ -90,7 +90,8 @@ fn deleting_the_components_closing_brace_reruns_only_the_parse_and_the_items() {
     let items = file_items(&db, laros(&db, component));
     let exports = file_exports(&db, laros(&db, component));
     let scope = file_scope(&db, laros(&db, page));
-    assert_eq!(scope.diagnostics, vec![]);
+    let scope_errors = file_scope_errors(&db, laros(&db, page));
+    assert_eq!(scope_errors.as_ref(), &[]);
     let keys = Keys::files(&db, &[COMPONENT, PAGE, "db/todos.lr"]);
     let _ = executed_queries(&db, &keys);
 
@@ -101,6 +102,7 @@ fn deleting_the_components_closing_brace_reruns_only_the_parse_and_the_items() {
     assert_eq!(file_items(&db, laros(&db, component)), items);
     assert_eq!(file_exports(&db, laros(&db, component)), exports);
     assert_eq!(file_scope(&db, laros(&db, page)), scope);
+    assert_eq!(file_scope_errors(&db, laros(&db, page)), scope_errors);
     assert_eq!(
         executed_queries(&db, &keys),
         queries(&[(COMPONENT, REPARSE)])

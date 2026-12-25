@@ -10,7 +10,7 @@ use crate::{Expected, assert_errors, error};
 
 const LIB: (&str, &str) = (
     "lib/b.lr",
-    "export function void make() { }\nexport newtype UserId(string)\n",
+    "function void make() { }\nnewtype UserId(string)\n",
 );
 
 fn declared(name: &str, first: &str) -> Expected {
@@ -125,13 +125,16 @@ fn a_name_in_each_pattern_of_an_arm_is_one_error() {
 
 #[test]
 fn a_file_level_name_like_an_import_is_the_one_error_all_through_the_file() {
-    for declaration in [
-        "function void «lib»() { }\n",
-        "number «lib» = 1\n",
-        "metric number «lib»\n",
+    for (path, declaration) in [
+        ("lib/a.lr", "function void «lib»() { }\n"),
+        ("lib/a.lr", "number «lib» = 1\n"),
+        ("lib/a.server.lr", "metric number «lib»\n"),
     ] {
-        let src = format!("{declaration}function void f() {{ lib.nope(); lib.make() }}\n");
-        assert_errors_beside_lib(&src, &[lib_again()]);
+        let src = format!(
+            "import * as lib from \"./b\"\n{declaration}function void f() {{ lib.nope(); lib.make() }}\n"
+        );
+        let again = declared("lib", &format!("imported from \"./b\" at {path}:1"));
+        assert_errors(&[LIB, (path, &src)], &[again]);
     }
 }
 

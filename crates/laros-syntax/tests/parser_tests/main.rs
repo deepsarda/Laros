@@ -51,6 +51,8 @@ use crate::edits::assert_edits_mend;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Entry {
     File,
+    /// A whole file whose name ends in `.server.lr`, so its declarations may have an `export`.
+    ServerFile,
     /// A whole file of the design document, where `...` and `…` stand for code left out.
     Example,
     Body,
@@ -62,7 +64,7 @@ pub(crate) enum Entry {
 impl Entry {
     fn parse(self, file: &FilePath, input: &str) -> Parse {
         match self {
-            Self::File => parse_file(file, input),
+            Self::File | Self::ServerFile => parse_file(file, input),
             Self::Example => parse_example_file(file, input),
             Self::Body => parse_body_snippet(file, input),
             Self::Content => parse_content_snippet(file, input),
@@ -70,9 +72,23 @@ impl Entry {
             Self::MatchArms => parse_match_arms_snippet(file, input),
         }
     }
+
+    /// The file that a text of this kind is, where its errors are anchored.
+    fn path(self) -> FilePath {
+        if self == Self::ServerFile {
+            FilePath::new("test.server.lr").expect("a valid path")
+        } else {
+            test_file()
+        }
+    }
 }
 
-/// The file every parser test's text is, where its errors are anchored.
+/// An ordinary file and a server file, with what the advice of each writes before a declaration that
+/// TypeScript exports: "only server, client and worker files take `export`" (Language specification →
+/// Modules → What a module shares, rule 2).
+pub(crate) const EXPORTS: [(Entry, &str); 2] = [(Entry::File, ""), (Entry::ServerFile, "export ")];
+
+/// The file a parser test's text is where its [`Entry`] asks for no other.
 pub(crate) fn test_file() -> FilePath {
     FilePath::new("test.lr").expect("a valid path")
 }
@@ -190,7 +206,7 @@ pub(crate) fn check(entry: Entry, input: &str) -> Checked {
 
 /// [`check`], but for its edits.
 fn check_as_written(entry: Entry, input: &str) -> Checked {
-    let file = test_file();
+    let file = entry.path();
     let parse = entry.parse(&file, input);
     assert_eq!(parse.file(), &file);
     let root = parse.syntax();

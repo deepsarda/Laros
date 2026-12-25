@@ -196,7 +196,7 @@ fn a_name_a_file_brought_in_whole_lacks_is_no_error_once_it_declares_it() {
         &[
             (OTHER, &["file_exports"]),
             (OTHER, REPARSE),
-            (READER, &["file_scope", "front_end_diagnostics"]),
+            (READER, &["file_scope_with_errors", "front_end_diagnostics"]),
             ("f", &["body_resolution"]),
         ],
     );
@@ -305,7 +305,7 @@ fn an_error_of_a_signature_follows_what_a_file_brought_in_whole_declares() {
         &[
             (OTHER, &["file_exports"]),
             (OTHER, REPARSE),
-            (READER, &["file_scope", "front_end_diagnostics"]),
+            (READER, &["file_scope_with_errors", "front_end_diagnostics"]),
             ("f", &["signature_resolution"]),
         ],
     );
@@ -379,7 +379,14 @@ fn a_held_error_of_a_bare_key_that_changed_runs_what_reads_the_resolution() {
         executed_queries(&db, &Keys::files(&db, &[READER]).items(&db, READER)),
         queries(&[
             (READER, REPARSE),
-            (READER, &["file_item_source_map", "file_scope"]),
+            (
+                READER,
+                &[
+                    "file_item_source_map",
+                    "file_scope_with_errors",
+                    "file_scope"
+                ]
+            ),
             (READER, &["names_to_offer"]),
             ("f", &["lowered_body_pair", "body_resolution", "body_kinds"]),
             // `colr` may be a name that a clause of `f` gives it. Its signature is lowered again to

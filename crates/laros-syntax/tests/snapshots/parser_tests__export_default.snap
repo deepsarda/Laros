@@ -107,12 +107,12 @@ SOURCE_FILE@0..156
   NEWLINE@155..156 "\n"
 === DIAGNOSTICS ===
 S156@0..14 "export default": Laros has no `export default`
-    fix: Write `export` alone, like export function void a().
+    fix: Write the declaration without it, like function void a().
 S156@37..51 "export default": Laros has no `export default`
-    fix: Write `export` alone, like export function void b().
+    fix: Write the declaration without it, like function void b().
 S156@69..83 "export default": Laros has no `export default`
-    fix: Write `export` alone, like export string title = "Home".
+    fix: Write the declaration without it, like string title = "Home".
 S156@86..100 "export default": Laros has no `export default`
-    fix: Write `export` alone, like export string title = "Home".
+    fix: Write the declaration without it, like string title = "Home".
 S156@110..124 "export default": Laros has no `export default`
-    fix: Write `export` alone, like export string title = "Home".
+    fix: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.

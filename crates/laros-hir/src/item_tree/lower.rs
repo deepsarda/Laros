@@ -333,7 +333,8 @@ impl<'a> DeclLowering<'a> {
             container,
         };
         self.item_ptrs.insert(key.clone(), SyntaxNodePtr::new(node));
-        self.item_parts.insert(key.clone(), PartRanges::of(node));
+        self.item_parts
+            .insert(key.clone(), PartRanges::of(kind, node));
 
         let signature = lower_signature(item);
         debug_assert_eq!(signature.kind(), kind, "a signature is of its item's kind");

@@ -36,7 +36,7 @@ impl Part {
     /// The query that reads this part to find what its names mean.
     const fn reader(self) -> &'static str {
         match self {
-            Items => "file_scope",
+            Items => "file_scope_with_errors",
             Signature => "signature_resolution",
             Block => "body_resolution",
         }

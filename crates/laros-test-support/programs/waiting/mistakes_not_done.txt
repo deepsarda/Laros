@@ -13,6 +13,7 @@ A choice with `? :`
 A comma after an arm of a `match`
 A comma forgotten in a list over lines
 A component as a function
+A component in an ordinary file
 A condition partly in parentheses
 A dash in a database file's name
 A declaration in a condition
@@ -35,6 +36,8 @@ A misspelled setting
 A name spelled wrong
 A page as a function
 A page file in the wrong folder
+A page file with a component in place of the page
+A page in a file with a name of its own
 A page or a component without its `()`
 A page that uses a function its server file keeps
 A parameter with a type and no name
@@ -80,6 +83,7 @@ The `?` behind the name
 The name before its type
 The same name twice
 The wrong kind of value
+Two pages in one file
 `"a" | "b"` as a type
 `"use client"`
 `"use server"`
@@ -100,6 +104,10 @@ The wrong kind of value
 `elif`
 `export default { … }`
 `export default` before a component
+`export` before a page
+`export` in a database file
+`export` in an ordinary file
+`expose` in an ordinary file
 `fetch` in a component
 `fn add(a: i32) -> i32`
 `for (const x of xs)`

@@ -66,7 +66,9 @@ fn ran(db: &LarosDb) -> Vec<(String, String)> {
 const ITEMS_CHANGED: &[&str] = &[
     "validate",
     "file_item_source_map",
+    "file_scope_with_errors",
     "file_scope",
+    "file_scope_errors",
     "front_end_diagnostics",
 ];
 

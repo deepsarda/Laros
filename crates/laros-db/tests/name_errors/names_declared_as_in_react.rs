@@ -352,30 +352,28 @@ fn each_name_behind_one_type_is_declared() {
     }
     assert_errors(
         &[
-            ("lib/a.lr", "export «int a = 1, b = 2»\n"),
+            ("lib/a.lr", "«int a = 1, b = 2»\n"),
             (
                 "lib/b.lr",
                 "import { a, b } from \"./a\"\nfunction void f() { log.info(a, b, «wrong1») }\n",
             ),
         ],
         &[
-            one_for_each(
-                "Write a declaration for each: `export number a = 1` and `export number b = 2`.",
-            ),
+            one_for_each("Write a declaration for each: `number a = 1` and `number b = 2`."),
             unknown("wrong1", None),
         ],
     );
 }
 
-/// JavaScript exports every name behind the word.
+/// JavaScript exports every name behind the word, and so does a server file.
 #[test]
 fn each_name_of_several_exported_in_one_can_be_imported() {
     assert_errors(
         &[
-            ("lib/a.lr", "export «const a = 1, b = 2»\n"),
+            ("lib/a.server.lr", "export «const a = 1, b = 2»\n"),
             (
-                "lib/b.lr",
-                "import { a, b } from \"./a\"\nfunction void f() { log.info(a, b, «wrong1») }\n",
+                "lib/b.server.lr",
+                "import { a, b } from \"./a.server\"\nfunction void f() { log.info(a, b, «wrong1») }\n",
             ),
         ],
         &[

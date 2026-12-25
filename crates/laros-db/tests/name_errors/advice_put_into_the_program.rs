@@ -222,7 +222,6 @@ fn a_colon_equals_that_gives_a_value() {
 fn a_component_as_in_react_or_with_its_props_taken_apart() {
     let place = (COMPONENT, "§\ncomponent B() { <Card title=\"b\" /> }\n");
     let card = "component Card(string title) { <p>@{title}</p> }";
-    let exported = "export component Card(string title) { <p>@{title}</p> }";
     assert_advice_works(&rows(
         place,
         &[
@@ -233,8 +232,8 @@ fn a_component_as_in_react_or_with_its_props_taken_apart() {
             ],
             [
                 "export default function Card({ title }) {\n  return (\n    <p>@{title}</p>\n  );\n}",
-                "export component Card(string title)",
-                exported,
+                "component Card(string title)",
+                card,
             ],
             [
                 "const Card = ({ title }) => <p>@{title}</p>",
@@ -243,8 +242,8 @@ fn a_component_as_in_react_or_with_its_props_taken_apart() {
             ],
             [
                 "export const Card: React.FC<{ title: string }> = ({ title }) => {\n  return <p>@{title}</p>;\n};",
-                "export component Card(string title)",
-                exported,
+                "component Card(string title)",
+                card,
             ],
             [
                 "function Card({ title, size = 2, onSave }) { return <p>@{title} @{size}</p> }",

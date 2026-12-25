@@ -7,7 +7,7 @@ use laros_syntax::SyntaxKind;
 
 use super::several_names_after_one_type::{WITH_A_TYPE, one_name_only};
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, EXPORTS, Entry, assert_parse, at, check, diag};
 
 /// What's written after the word, and the declaration of each name in Laros. `…` stands where the
 /// code doesn't tell a type, and for a value that isn't written or that stays as it was.
@@ -297,37 +297,45 @@ fn several_names_after_a_word_and_a_type_are_the_words_one_error() {
     assert_none(&wrong, PLACES.len() * WORDS.len() * WITH_A_TYPE.len());
 }
 
-/// JavaScript's `export` is for every name behind it: "the same, with `export` on each line".
+/// JavaScript's `export` is for every name behind it: "the same, with `export` on each line where the file
+/// takes one".
 #[test]
-fn an_export_in_front_is_on_each_line_of_the_advice() {
+fn an_export_in_front_is_on_each_line_of_the_advice_where_the_file_takes_one() {
     let mut wrong = Vec::new();
     let mut all = 0;
     let places = [
-        (Entry::File, "number n = 1\n§\nrecord R { string s }\n"),
-        (Entry::File, "§;\nrecord R { string s }\n"),
+        "number n = 1\n§\nrecord R { string s }\n",
+        "§;\nrecord R { string s }\n",
     ];
-    for place in places {
-        for (names, declarations) in SEVERAL {
-            let exported: Vec<String> =
-                declarations.iter().map(|d| format!("export {d}")).collect();
-            for word in WORDS {
+    for (entry, export) in EXPORTS {
+        let on_each = |declarations: &[&str]| -> Vec<String> {
+            declarations
+                .iter()
+                .map(|d| format!("{export}{d}"))
+                .collect()
+        };
+        let right = format!("{export}number a = 1");
+        for text in places {
+            for (names, declarations) in SEVERAL {
+                for word in WORDS {
+                    all += 1;
+                    let behind = format!("{word} {names}");
+                    let written = format!("export {behind}");
+                    wrong.extend(differs((entry, text), &written, &right, |start| {
+                        let start = start + "export ".len();
+                        one_for_each(start, &behind, word, &on_each(declarations))
+                    }));
+                }
+            }
+            for (ty, names, declarations) in WITH_A_TYPE {
                 all += 1;
-                let behind = format!("{word} {names}");
+                let behind = format!("{ty} {names}");
                 let written = format!("export {behind}");
-                wrong.extend(differs(place, &written, "export number a = 1", |start| {
-                    one_for_each(start + "export ".len(), &behind, word, &exported)
+                wrong.extend(differs((entry, text), &written, &right, |start| {
+                    let start = start + "export ".len();
+                    one_name_only(start, &behind, &on_each(declarations))
                 }));
             }
-        }
-        for (ty, names, declarations) in WITH_A_TYPE {
-            all += 1;
-            let exported: Vec<String> =
-                declarations.iter().map(|d| format!("export {d}")).collect();
-            let behind = format!("{ty} {names}");
-            let written = format!("export {behind}");
-            wrong.extend(differs(place, &written, "export number a = 1", |start| {
-                one_name_only(start + "export ".len(), &behind, &exported)
-            }));
         }
     }
     assert_none(&wrong, all);

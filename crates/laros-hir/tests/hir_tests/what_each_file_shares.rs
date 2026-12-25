@@ -50,7 +50,7 @@ fn imported(path: &str, more: &str, importer: &str) -> Vec<(String, Outcome)> {
     let from = path.strip_suffix(".lr").expect("a Laros file");
     let import = format!("import {{ {} }} from \"~/{from}\"\n", names.join(", "));
     let importing = tree(importer, &import);
-    let scope = resolve_file_scope(
+    let (scope, scope_errors) = resolve_file_scope(
         &fp(importer),
         classify_file_kind(&fp(importer)).kind,
         &importing,
@@ -58,8 +58,7 @@ fn imported(path: &str, more: &str, importer: &str) -> Vec<(String, Outcome)> {
         |file| (*file == fp(path)).then_some(&exports),
     );
 
-    let mut errors: Vec<_> = scope
-        .diagnostics
+    let mut errors: Vec<_> = scope_errors
         .iter()
         .map(|d| {
             let message = render_diag_message(d.code, &d.args);

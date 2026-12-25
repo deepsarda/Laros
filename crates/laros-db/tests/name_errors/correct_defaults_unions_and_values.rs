@@ -77,7 +77,7 @@ fn none_is_a_case_where_a_union_of_the_program_has_it() {
                 COMPONENT,
                 &format!("import {{ Choice }} from \"../lib/b\"\n{uses}"),
             ),
-            ("lib/b.lr", &format!("export {union}\n")),
+            ("lib/b.lr", &format!("{union}\n")),
         ]);
     }
 }

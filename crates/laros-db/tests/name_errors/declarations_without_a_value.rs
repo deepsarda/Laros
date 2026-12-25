@@ -37,7 +37,7 @@ fn has_no(word: &str, like: &str) -> Expected {
 fn a_declaration_without_its_value_has_no_error_for_its_unknown_type() {
     assert_errors(
         &[(
-            "lib/a.lr",
+            "lib/a.store.lr",
             concat!(
                 "Hello «there»\n",
                 "List<Hello> «all»\n",

@@ -111,7 +111,7 @@ fn an_attribute_beside_the_clause_uses_the_value_with_no_error() {
     let file = format!(
         "{head}expose function string a() requires «ApiClient» {{ return ApiClient.id }}\n"
     );
-    assert_errors(&[("db/todos.lr", &file)], &[no_type("ApiClient")]);
+    assert_errors(&[(SERVER, &file)], &[no_type("ApiClient")]);
     // With no clause, the attribute's name is its own mistake.
     let file = "tag Todos(string owner)\n@reads(Todos(owner: «ApiClient».id))\n\
                 function string a() { return \"a\" }\n";

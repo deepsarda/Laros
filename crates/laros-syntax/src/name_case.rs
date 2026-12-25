@@ -57,6 +57,18 @@ pub(crate) fn fix_in_env(written: &str, declaration: String) -> Option<Arg> {
 /// The environment variable that the variable `name` of `env` reads: `DATABASE_URL` for `databaseUrl`,
 /// and `MY_HTTP_SERVER` for `myHTTPServer` (API reference → 17.2 Environment variables).
 fn variable_read_by(name: &str) -> String {
+    in_words(name, '_').to_ascii_uppercase()
+}
+
+/// What the file of a declaration called `name` is called, without its ending: `todo-item` for
+/// `TodoItem`.
+#[must_use]
+pub fn file_name_for(name: &str) -> String {
+    in_words(name, '-').to_ascii_lowercase()
+}
+
+/// `name` with a `between` in front of each of its words after the first.
+fn in_words(name: &str, between: char) -> String {
     let mut out = String::new();
     let mut letters = name.chars().peekable();
     let mut before: Option<char> = None;
@@ -68,9 +80,9 @@ fn variable_read_by(name: &str) -> String {
                 || before.is_ascii_uppercase() && is_before_lowercase
         });
         if letter.is_ascii_uppercase() && starts_a_word {
-            out.push('_');
+            out.push(between);
         }
-        out.push(letter.to_ascii_uppercase());
+        out.push(letter);
         before = Some(letter);
     }
     out

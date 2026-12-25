@@ -23,6 +23,15 @@ const BODIES: [&str; 4] = [
     "component A(string s) {\n  match (s) {\n    \"x\" => {\n      §\n      <p>@{¤}</p>\n    }\n    _ => <p>y</p>\n  }\n}\n",
 ];
 
+/// The path of a file that takes the declaration of `body`.
+fn file_of(body: &str) -> &'static str {
+    if body.starts_with("page") {
+        "routes/page.lr"
+    } else {
+        "ui/a.component.lr"
+    }
+}
+
 #[test]
 fn a_name_after_a_type_alone_is_declared_for_what_reads_it() {
     for body in BODIES {
@@ -33,7 +42,7 @@ fn a_name_after_a_type_alone_is_declared_for_what_reads_it() {
             ("number? «a»", "number? a = null"),
         ] {
             let expected = [no_value_like(like)];
-            assert_declares(("ui/a.lr", body), (written, ""), "«a»", &expected);
+            assert_declares((file_of(body), body), (written, ""), "«a»", &expected);
         }
     }
 }
@@ -51,14 +60,15 @@ fn a_name_after_a_type_of_yours_alone_is_declared_too() {
         let source = body.replace('§', "Todo «a»").replace('¤', "a");
         println!("{source}");
         let todo = "record Todo { string s }\n";
-        assert_errors(&[("ui/a.lr", &format!("{source}{todo}"))], &[no_value()]);
+        let path = file_of(body);
+        assert_errors(&[(path, &format!("{source}{todo}"))], &[no_value()]);
         assert_errors(
             &[
                 (
-                    "ui/a.lr",
-                    &format!("import {{ Todo }} from \"./b\"\n{source}"),
+                    path,
+                    &format!("import {{ Todo }} from \"~/ui/b\"\n{source}"),
                 ),
-                ("ui/b.lr", &format!("export {todo}")),
+                ("ui/b.lr", todo),
             ],
             &[no_value()],
         );

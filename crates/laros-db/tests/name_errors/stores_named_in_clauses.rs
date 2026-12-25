@@ -90,7 +90,8 @@ fn a_uses_clause_is_offered_a_store_or_a_type_of_the_file_and_no_function_or_com
         println!("{declared}");
         let file = format!("{declared}\ncomponent A() uses «Crat» {{ <p>a</p> }}\n");
         let expected = near.map_or_else(|| no_type("Crat"), |near| did_you_mean("Crat", near));
-        assert_errors(&[("lib/a.lr", &file)], &[expected]);
+        // The one kind of file that takes all four.
+        assert_errors(&[("lib/a.test.lr", &file)], &[expected]);
     }
 }
 

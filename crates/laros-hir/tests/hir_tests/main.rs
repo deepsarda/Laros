@@ -375,14 +375,14 @@ fn todo_item_body_resolution_body_kinds_and_comment_backdating() {
     assert!(matches!(label_el.children[2], MarkupChild::Insertion(_)));
 
     // Resolve names in `TodoItem`: ZERO diagnostics; Pending/Done/Failed/GaveUp are CaseWaiting!
-    let scope = resolve_file_scope(
+    let (scope, scope_errors) = resolve_file_scope(
         &path,
         FileKind::Component,
         &tree_b,
         &[db_path.clone(), path.clone()],
         |p| if p == &db_path { Some(&db_exp) } else { None },
     );
-    assert_eq!(scope.diagnostics, vec![]);
+    assert_eq!(scope_errors, vec![]);
 
     let res = resolve_body(&item.key, FileKind::Component, &body_b, &scope);
     assert_eq!(

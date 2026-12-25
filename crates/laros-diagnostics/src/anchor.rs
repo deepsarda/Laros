@@ -18,6 +18,14 @@ pub enum ItemPart {
     Whole,
     /// The name it declares.
     Name,
+    /// The word that says what it is, like `component`, or its name where no such word stands.
+    Word,
+    /// The `export` or the `expose` before it.
+    Sharing,
+    /// The same word with the spaces and line breaks after it, up to the next word or comment. An
+    /// edit takes them away with it: a blank line left in its place would part the declaration from
+    /// the comment above, which is its documentation.
+    SharingAndSpace,
     /// Its `n`th parameter, from `0`.
     Param(u32),
     /// Its `n`th field (a record's or a collection's), from `0`.

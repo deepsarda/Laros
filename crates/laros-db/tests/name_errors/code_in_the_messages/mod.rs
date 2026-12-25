@@ -117,7 +117,8 @@ fn errors_of((path, text): Place, code: &str) -> Vec<Told> {
             notes,
         }
     };
-    front_end_diagnostics(&db, file).iter().map(told).collect()
+    let found = front_end_diagnostics(&db, file);
+    found.iter().filter(|d| !d.repeats).map(told).collect()
 }
 
 /// Every piece of code in `advice`: what stands in backquotes, and what stands without them after a

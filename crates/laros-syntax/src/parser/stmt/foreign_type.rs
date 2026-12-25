@@ -15,6 +15,7 @@ use crate::parser::foreign::{
     fills_a_message, in_upper_camel_case, is_foreign_word, is_word_before_a_types, record_example,
     report_word, tokens_range, union_example,
 };
+use crate::parser::sharing::export_before;
 use crate::parser::stmt::junk::ends_line;
 use crate::parser::stmt::misplaced;
 use crate::parser::stmt::type_instead::{WrittenType, type_instead};
@@ -215,7 +216,7 @@ pub(super) fn parse_foreign_type(p: &mut Parser<'_>, ty: ForeignType) {
 fn report_foreign_type(p: &mut Parser<'_>, ty: ForeignType) {
     let name = p.nth_range(ty.word + 1);
     let words = tokens_range(p, 0, ty.refused);
-    let export = if ty.first > 0 { "export " } else { "" };
+    let export = export_before(p, ty.first > 0);
     let (instead, example) = match ty.declares {
         Declares::Type => {
             let written = WrittenType::at(p, ty.word + 1);

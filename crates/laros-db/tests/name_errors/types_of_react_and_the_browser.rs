@@ -194,7 +194,7 @@ fn the_browsers_types_through_dom_and_own_types_with_their_names_have_no_error()
                 COMPONENT,
                 &format!("import {{ {name} }} from \"../lib/b\"\n{file}"),
             ),
-            ("lib/b.lr", &format!("export {declared}")),
+            ("lib/b.lr", &declared),
         ]);
     }
 }

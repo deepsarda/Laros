@@ -7,8 +7,8 @@ use laros_db::{
 use laros_diagnostics::Code;
 
 use crate::{
-    CONFIG, DB_TODOS_SRC, Keys, PAGE_SRC, REPARSE, Shown, TODO_ITEM_SRC, executed_queries,
-    forget_executed_queries, fp, nth_range, queries, shown,
+    CONFIG, DB_TODOS_SRC, Keys, PAGE_SRC, REPARSE, SCOPE, Shown, TODO_ITEM_SRC, executed_queries,
+    forget_executed_queries, fp, nth_range, queries, scope_errors, shown,
 };
 
 const DB: &str = "db/todos.lr";
@@ -33,8 +33,8 @@ fn firewall_comment_body_signature_export_and_file_list_edits() {
     let todo_id = ItemId::new(&db, todo_key.clone());
 
     assert_eq!(
-        file_scope(&db, page_sf.laros(&db).expect("a Laros file")).diagnostics,
-        vec![]
+        scope_errors(&db, page_sf.laros(&db).expect("a Laros file")).as_ref(),
+        &[]
     );
     assert_eq!(body_resolution(&db, todo_id).diagnostics, vec![]);
     let kinds_initial = body_kinds(&db, todo_id);
@@ -66,12 +66,14 @@ fn firewall_comment_body_signature_export_and_file_list_edits() {
                     "file_kind",
                     "file_at",
                     "file_exports",
+                    "file_scope_with_errors",
                     "file_scope",
                     "file_item_source_map",
                 ],
             ),
             (PAGE, REPARSE),
-            (PAGE, &["file_kind", "file_scope"]),
+            (PAGE, &["file_kind"]),
+            (PAGE, SCOPE),
             (CONFIG, &["file_at"]),
             ("db/", &["files_in"]),
             ("", &["project_modules", "content_files", "env_names"]),
@@ -105,7 +107,7 @@ fn firewall_comment_body_signature_export_and_file_list_edits() {
     let todo_id_1 = ItemId::new(&db, todo_key.clone());
     let _ = file_exports(&db, comp_sf.laros(&db).expect("a Laros file"));
     let _ = file_scope(&db, comp_sf.laros(&db).expect("a Laros file"));
-    let _ = file_scope(&db, page_sf.laros(&db).expect("a Laros file"));
+    let _ = scope_errors(&db, page_sf.laros(&db).expect("a Laros file"));
     let _ = body_resolution(&db, todo_id_1);
     let kinds_after_comment = body_kinds(&db, todo_id_1);
     let bmap_after_comment = body_source_map(&db, todo_id_1);
@@ -137,7 +139,7 @@ fn firewall_comment_body_signature_export_and_file_list_edits() {
 
     let todo_id_2 = ItemId::new(&db, todo_key.clone());
     let _ = file_exports(&db, comp_sf.laros(&db).expect("a Laros file"));
-    let _ = file_scope(&db, page_sf.laros(&db).expect("a Laros file"));
+    let _ = scope_errors(&db, page_sf.laros(&db).expect("a Laros file"));
     let res_after_reword = body_resolution(&db, todo_id_2);
     let kinds_after_reword = body_kinds(&db, todo_id_2);
 
@@ -163,7 +165,7 @@ fn firewall_comment_body_signature_export_and_file_list_edits() {
     let renamed_param = TODO_ITEM_SRC.replace("retry", "again");
     db.set_file(comp_path.clone(), renamed_param);
 
-    let _ = file_scope(&db, page_sf.laros(&db).expect("a Laros file"));
+    let _ = scope_errors(&db, page_sf.laros(&db).expect("a Laros file"));
     assert_eq!(
         executed_queries(&db, &keys),
         queries(&[(COMPONENT, REPARSE), (COMPONENT, &["file_exports"])])
@@ -178,7 +180,7 @@ fn firewall_comment_body_signature_export_and_file_list_edits() {
         fp("lib/unrelated.lr"),
         "function number one() { return 1 }\n",
     );
-    let _ = file_scope(&db, page_sf.laros(&db).expect("a Laros file"));
+    let _ = scope_errors(&db, page_sf.laros(&db).expect("a Laros file"));
     assert_eq!(
         executed_queries(&db, &keys),
         queries(&[(COMPONENT, &["file_at"])])
@@ -192,20 +194,20 @@ fn firewall_comment_body_signature_export_and_file_list_edits() {
     let renamed_export = TODO_ITEM_SRC.replace("component TodoItem", "component TodoRow");
     db.set_file(comp_path, renamed_export);
 
-    let page_scope_after = file_scope(&db, page_sf.laros(&db).expect("a Laros file"));
+    let page_errors_after = scope_errors(&db, page_sf.laros(&db).expect("a Laros file"));
     assert_eq!(
         executed_queries(&db, &keys),
         queries(&[
             (COMPONENT, REPARSE),
             (COMPONENT, &["file_exports"]),
-            (PAGE, &["file_scope"]),
+            (PAGE, SCOPE),
         ])
     );
     // What a module shares: the page's import names what the file no longer declares, at the
     // name, and what it shares instead. `TodoRow` is too far from `TodoItem` for a "Did you
     // mean" line.
     assert_eq!(
-        shown(&db, &page_scope_after.diagnostics),
+        shown(&db, &page_errors_after),
         [Shown {
             code: Code::F028,
             at: (
@@ -237,23 +239,23 @@ fn firewall_remove_file_backdates_unrelated_and_reports_missing_import_on_import
 
     // Prime `page.lr`'s `file_scope`.
     assert_eq!(
-        file_scope(&db, page_sf.laros(&db).expect("a Laros file")).diagnostics,
-        vec![]
+        scope_errors(&db, page_sf.laros(&db).expect("a Laros file")).as_ref(),
+        &[]
     );
     let keys = Keys::files(&db, &[COMPONENT, PAGE, "lib/unrelated.lr"]);
     forget_executed_queries(&db);
 
     // Removing a non-existent file returns `false` and does not disturb `FileList`.
     assert!(!db.remove_file(&fp("lib/never-existed.lr")));
-    let _ = file_scope(&db, page_sf.laros(&db).expect("a Laros file"));
+    let _ = scope_errors(&db, page_sf.laros(&db).expect("a Laros file"));
     assert_eq!(executed_queries(&db, &keys), queries(&[]));
 
     // Removing an unrelated file updates `FileList`, so `file_at` re-checks and backdates;
     // `page.lr`'s `file_scope` MUST NOT re-execute!
     assert!(db.remove_file(&unrelated_path));
     assert_eq!(
-        file_scope(&db, page_sf.laros(&db).expect("a Laros file")).diagnostics,
-        vec![]
+        scope_errors(&db, page_sf.laros(&db).expect("a Laros file")).as_ref(),
+        &[]
     );
     assert_eq!(
         executed_queries(&db, &keys),
@@ -263,16 +265,16 @@ fn firewall_remove_file_backdates_unrelated_and_reports_missing_import_on_import
     // Removing the imported component file invalidates `file_at` -> `page.lr`'s `file_scope`
     // MUST re-run and emit exact `F002`!
     assert!(db.remove_file(&comp_path));
-    let scope_after = file_scope(&db, page_sf.laros(&db).expect("a Laros file"));
+    let errors_after = scope_errors(&db, page_sf.laros(&db).expect("a Laros file"));
     assert_eq!(
         executed_queries(&db, &keys),
-        queries(&[(COMPONENT, &["file_at"]), (PAGE, &["file_scope"])])
+        queries(&[(COMPONENT, &["file_at"]), (PAGE, SCOPE)])
     );
     // Imports: "./todo-itme.component names no file: there's no
     // routes/(app)/todos/todo-itme.component.lr." The folder holds only `page.lr`, nothing
     // close, so the fix is the check alone.
     assert_eq!(
-        shown(&db, &scope_after.diagnostics),
+        shown(&db, &errors_after),
         [Shown {
             code: Code::F002,
             at: (

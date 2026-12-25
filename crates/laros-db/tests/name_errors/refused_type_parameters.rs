@@ -36,20 +36,25 @@ fn a_refused_type_parameter_is_silent_all_through_its_declaration() {
                 "layout Frame«<T>»(Markup children, T a) { <p>@{a}@{children}</p> }\n",
             ),
             (
-                "lib/a.lr",
+                "lib/a.store.lr",
                 concat!(
                     "store Saved«<T>» {\n",
                     "  mut T n = null\n",
                     "  function T get(T x) { T y = x; return y }\n",
                     "}\n",
                     "newtype Id«<T>»(T)\n",
+                ),
+            ),
+            (
+                "lib/a.server.lr",
+                concat!(
                     "tag Row«<T, U>»(T a, List<U> b)\n",
                     "interface Box«<T>» { function T get(T x) }\n",
                     "record Page { string id }\n",
                     "impl Page«<T, List<U>>» { function T f(T x, U y) { T z = x; return z } }\n",
                 ),
             ),
-            ("db/posts.lr", "collection Posts«<T>» { T a }\n"),
+            ("lib/posts.content.lr", "collection Posts«<T>» { T a }\n"),
         ],
         &[
             takes_none("a page", "<T>"),
@@ -73,7 +78,7 @@ fn an_unknown_name_beside_a_refused_type_parameter_is_reported() {
                 "page Home«<T>»(T a, «Nope» b) { <p>@{«nope»}</p> }\n",
             ),
             (
-                "lib/a.lr",
+                "lib/a.store.lr",
                 concat!(
                     "store Saved«<T>» { mut T n = null; mut «U» m = null }\n",
                     "interface Box«<T>» { function T get(«U» x) }\n",

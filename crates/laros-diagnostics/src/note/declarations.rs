@@ -217,6 +217,12 @@ macro_rules! declaration_notes {
             StartWithUppercase => "Start it with an uppercase letter.",
             /// A name that a lowercase first letter makes the keyword `{0}`.
             LowercaseIsAKeyword => "Choose a name that starts with a lowercase letter and isn't a keyword, as `{0}` is.",
+
+            // An `export` of what's declared elsewhere.
+
+            /// The fix for `export default Card`, `export { a }` and `export *`, in a file that takes no
+            /// `export`.
+            RemoveNeedlessExport => "Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.",
         }
     };
 }

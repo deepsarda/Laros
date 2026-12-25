@@ -117,7 +117,7 @@ fn the_name_offered_for_it_is_one_that_can_stand_before_a_dot() {
     }
     assert_errors(
         &[
-            ("lib/b.lr", "export function void shared() { }\n"),
+            ("lib/b.lr", "function void shared() { }\n"),
             (
                 PATH,
                 "import * as s from \"./b\"\nfunction void f() { «S».shared() }\n",
@@ -274,10 +274,7 @@ fn a_case_of_a_union_in_reach_waits_for_its_type_where_none_can_stand() {
     assert_errors(&[(PATH, &in_a_function(uses))], &[]);
     assert_errors(
         &[
-            (
-                "lib/b.lr",
-                "export union Shape = Circle(number r) | Square\n",
-            ),
+            ("lib/b.lr", "union Shape = Circle(number r) | Square\n"),
             (
                 PATH,
                 &format!("import {{ Shape }} from \"./b\"\nfunction void f() {{ {uses} }}\n"),

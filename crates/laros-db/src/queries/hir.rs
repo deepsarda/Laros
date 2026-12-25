@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use laros_base::{FilePath, Name};
+use laros_diagnostics::Diagnostic;
 use laros_hir::{
     Body, BodyKinds, BodyOwner, BodyResolution, BodySourceMap, FileExports, FileScope, ItemKey,
     ItemSourceMap, ItemTree, NamesToOffer, ProjectModules, ProjectNames, ProjectView, Signature,
@@ -70,23 +71,35 @@ pub(crate) fn file_exports(db: &dyn Db, file: SourceFile) -> Arc<FileExports> {
     Arc::new(compute_file_exports(fk.kind, &items))
 }
 
-/// Resolved top-level scope of `file` (Compiler → 10. The front end → Name resolution →
-/// Imports).
+/// The top-level scope of `file` and its errors, for [`file_scope`] and [`file_scope_errors`].
 ///
 /// Looks files up by exact path through [`file_at`], so adding or removing an unrelated file
-/// backdates without re-running `file_scope`. The whole file list is read only when an import
-/// names no file, to find the path in another letter case and a near name.
+/// doesn't run it again. The whole file list is read only when an import names no file, to find
+/// the path in another letter case and a near name.
 #[salsa::tracked(returns(clone))]
-pub(crate) fn file_scope(db: &dyn Db, file: SourceFile) -> Arc<FileScope> {
+fn file_scope_with_errors(db: &dyn Db, file: SourceFile) -> (Arc<FileScope>, Arc<[Diagnostic]>) {
     let path = file.path(db);
     let fk = file_kind(db, file);
     let tree = file_items(db, file);
-    Arc::new(resolve_file_scope_in(
-        path,
-        fk.kind,
-        &tree,
-        &DbProject { db },
-    ))
+    let (scope, errors) = resolve_file_scope_in(path, fk.kind, &tree, &DbProject { db });
+    (Arc::new(scope), errors.into())
+}
+
+/// Resolved top-level scope of `file` (Compiler → 10. The front end → Name resolution →
+/// Imports).
+///
+/// Backdates when only an error's text changes: an import that names no file still declares its
+/// names, so the bodies that use them resolve as before.
+#[salsa::tracked(returns(clone))]
+pub(crate) fn file_scope(db: &dyn Db, file: SourceFile) -> Arc<FileScope> {
+    file_scope_with_errors(db, file).0
+}
+
+/// The errors of [`file_scope`], kept apart from its names: those of the imports and of names
+/// declared twice.
+#[salsa::tracked(returns(clone))]
+pub(crate) fn file_scope_errors(db: &dyn Db, file: SourceFile) -> Arc<[Diagnostic]> {
+    file_scope_with_errors(db, file).1
 }
 
 /// The names a use of a case of the union `union` may have

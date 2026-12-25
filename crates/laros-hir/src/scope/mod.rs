@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use laros_base::{FilePath, Name};
-use laros_diagnostics::{Arg, Diagnostic, NoteId};
+use laros_diagnostics::{Arg, NoteId};
 
 use crate::body::Body;
 use crate::declared::{as_renamed, is_named_capitalized};
@@ -110,7 +110,9 @@ pub enum AssetKind {
     MediaOrBinary,
 }
 
-/// Resolved top-level scope of a single `.lr` file (completely position-free).
+/// Resolved top-level scope of a single `.lr` file (completely position-free): what its names
+/// mean. The errors of its imports and of names declared twice aren't in it, so one whose text
+/// changes, like the names near a misspelled one, resolves no body again.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub struct FileScope {
     pub bindings: BTreeMap<Name, FileBinding>,
@@ -120,8 +122,6 @@ pub struct FileScope {
     /// What stands at the file's top level without its name.
     pub lost: LostNames,
     pub stylesheets: Vec<String>,
-    /// Import errors and names declared twice, at their imports and declarations.
-    pub diagnostics: Vec<Diagnostic>,
 }
 
 impl FileScope {

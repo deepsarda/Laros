@@ -236,7 +236,7 @@ fn a_this_or_a_props_that_is_declared_or_imported_is_the_files_own() {
             ),
             (LR, "number § = 1\nfunction number f() { return § + 1 }\n"),
         ] {
-            let [file, other] = [file, "export number § = 1\n"].map(|text| text.replace('§', name));
+            let [file, other] = [file, "number § = 1\n"].map(|text| text.replace('§', name));
             println!("{file}");
             assert_no_errors(&[(path, &file), ("components/b.lr", &other)]);
         }

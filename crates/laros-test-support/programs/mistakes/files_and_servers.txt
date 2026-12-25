@@ -66,3 +66,112 @@ function number countAll() {
 function number countAll() {
   return 1
 }
+
+=== A component in an ordinary file
+From: React.
+--- wrong, ui/card.lr
+component Card() {
+!! F057.ending  kind: component, ending: .component.lr, name: Card, file: card.component.lr
+  <p>Hi</p>
+}
+--- corrected, ui/card.component.lr
+component Card() {
+  <p>Hi</p>
+}
+
+=== A page in a file with a name of its own
+From: Nuxt, Astro.
+--- wrong, routes/cart.lr
+page Cart() {
+!! F057.page  name: Cart
+  <h1>Cart</h1>
+}
+--- corrected, routes/cart/page.lr
+page Cart() {
+  <h1>Cart</h1>
+}
+
+=== Two pages in one file
+From: all.
+--- wrong, routes/page.lr
+page Home() {
+  <h1>Home</h1>
+  <Welcome />
+}
+
+page Welcome() {
+!! F058.page  line: 1
+  <p>Hello, and come in.</p>
+}
+--- after the quick fix
+page Home() {
+  <h1>Home</h1>
+  <Welcome />
+}
+
+component Welcome() {
+  <p>Hello, and come in.</p>
+}
+
+=== A page file with a component in place of the page
+From: React.
+--- wrong, routes/page.lr
+!! F059  what: page
+!!   example: page Home() { <h1>Hello</h1> }
+component Home() {
+  <h1>Hello</h1>
+}
+--- corrected
+page Home() {
+  <h1>Hello</h1>
+}
+
+=== `export` in an ordinary file
+From: JS.
+--- wrong, lib/numbers.lr
+export function number double(number n) {
+!! F060.shared
+  return n * 2
+}
+--- after the quick fix
+function number double(number n) {
+  return n * 2
+}
+
+=== `export` in a database file
+From: JS.
+--- wrong, db/todos.lr
+export function List<string> titles() {
+!! F060.database  call: db.todos.titles()?
+  return []
+}
+--- after the quick fix
+function List<string> titles() {
+  return []
+}
+
+=== `export` before a page
+From: Next.js.
+--- wrong, routes/page.lr
+export page Home() {
+!! F060.page  kind: page
+  <h1>Hello</h1>
+}
+--- after the quick fix
+page Home() {
+  <h1>Hello</h1>
+}
+
+=== `expose` in an ordinary file
+From: all.
+--- wrong, lib/save.lr
+@public
+expose function void save(string title) {
+!! F060.expose  file: save.server.lr
+  log.info(title)
+}
+--- corrected, lib/save.server.lr
+@public
+expose function void save(string title) {
+  log.info(title)
+}

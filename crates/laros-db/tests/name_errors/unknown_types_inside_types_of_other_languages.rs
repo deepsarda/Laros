@@ -154,7 +154,7 @@ fn a_type_of_yours_with_the_name_of_one_of_reacts_stays_in_the_advice_for_its_li
         );
         assert_errors(
             &[
-                ("lib/b.lr", &format!("export {declared}")),
+                ("lib/b.lr", &declared),
                 (
                     PATH,
                     &format!(

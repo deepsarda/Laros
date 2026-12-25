@@ -9,7 +9,7 @@
 use std::collections::BTreeMap;
 
 use laros_base::{ItemKey, ItemKind, ItemName, Name, TextRange};
-use laros_diagnostics::{Anchor, Code, ImportPart, ItemPart};
+use laros_diagnostics::{Anchor, Code, Diagnostic, ImportPart, ItemPart};
 use laros_hir::{
     FileBinding, FileKind, FileScope, ItemTree, compute_file_exports, lower_item_tree,
     resolve_file_scope,
@@ -21,10 +21,10 @@ use crate::{fp, import_at, render_diag_fix, render_diag_message, shown_errors, s
 const PATH: &str = "lib/a.lr";
 const OTHER: &str = "lib/other.lr";
 
-/// The item tree and scope of `lib/a.lr`, written as `src`, beside a `lib/other.lr` that shares
+/// The item tree, and the scope and its errors, of `lib/a.lr`, written as `src`, beside a `lib/other.lr` that shares
 /// the functions `one` and `two`. `late` is each import of `src` that stands below a
 /// declaration, as the range of its `import`: the file's whole syntax errors.
-fn scope_of(src: &str, late: &[TextRange]) -> (ItemTree, FileScope) {
+fn scope_of(src: &str, late: &[TextRange]) -> (ItemTree, (FileScope, Vec<Diagnostic>)) {
     let other = fp(OTHER);
     let parsed = parse_file(
         &other,
@@ -101,10 +101,9 @@ type Holds = (
     Vec<(Code, Anchor, String, String)>,
 );
 
-fn holds(scope: &FileScope) -> Holds {
+fn holds((scope, errors): &(FileScope, Vec<Diagnostic>)) -> Holds {
     assert_eq!(scope.stylesheets, Vec::<String>::new());
-    let errors = scope
-        .diagnostics
+    let errors = errors
         .iter()
         .map(|d| {
             (

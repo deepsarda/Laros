@@ -9,9 +9,9 @@ use crate::{Expected, assert_errors, assert_no_errors, error, no_type, unknown};
 const TYPES: (&str, &str) = (
     "lib/b.lr",
     concat!(
-        "export record A { string id }\n",
-        "export record B { string id }\n",
-        "export record C { string id }\n",
+        "record A { string id }\n",
+        "record B { string id }\n",
+        "record C { string id }\n",
     ),
 );
 
@@ -156,7 +156,7 @@ fn a_misspelled_name_after_type_is_still_no_export() {
 #[test]
 fn an_import_named_type_is_imported_by_its_name() {
     assert_no_errors(&[
-        ("lib/b.lr", "export function void type() { }\n"),
+        ("lib/b.lr", "function void type() { }\n"),
         (
             "lib/a.lr",
             concat!(

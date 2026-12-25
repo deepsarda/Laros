@@ -290,7 +290,9 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
         "file_kind",
         "validate",
         "file_item_source_map",
+        "file_scope_with_errors",
         "file_scope",
+        "file_scope_errors",
         "front_end_diagnostics",
     ];
     let item: &[&str] = &[

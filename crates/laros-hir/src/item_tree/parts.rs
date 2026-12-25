@@ -1,13 +1,14 @@
 //! Where each part of a declaration is, found in one walk over it.
 
 use std::collections::BTreeMap;
+use std::iter;
 
-use laros_base::TextRange;
+use laros_base::{ItemKind, TextRange};
 use laros_diagnostics::ItemPart;
 use laros_syntax::ast::{self, AstNode};
-use laros_syntax::{SyntaxKind, SyntaxNode};
+use laros_syntax::{SyntaxKind, SyntaxNode, SyntaxToken};
 
-use super::{ConfigPart, config_parts, param_places};
+use super::{ConfigPart, config_parts, param_places, sharing_word};
 
 /// The range of each part of a declaration that is there: a type parameter with no name, say, or a
 /// parameter lost to an error, has none. [`ItemPart::Whole`] isn't here either, since the
@@ -19,10 +20,25 @@ use super::{ConfigPart, config_parts, param_places};
 pub struct PartRanges(BTreeMap<ItemPart, TextRange>);
 
 impl PartRanges {
-    /// Where the parts of `decl` are, counted as [`ItemPart`] says.
-    pub(super) fn of(decl: &SyntaxNode) -> Self {
+    /// Where the parts of `decl`, a declaration of the kind `kind`, are, counted as [`ItemPart`] says.
+    pub(super) fn of(kind: ItemKind, decl: &SyntaxNode) -> Self {
         let mut parts = Self::default();
         parts.add([child::<ast::NameDef>(decl)], |_| ItemPart::Name);
+        if let Some(word) = kind.word() {
+            let mut tokens = decl.children_with_tokens();
+            if let Some(token) = tokens.find(|it| it.as_token().is_some_and(|it| it.text() == word))
+            {
+                parts.0.insert(ItemPart::Word, token.text_range());
+            }
+        }
+        if let Some(word) = sharing_word(decl) {
+            let range = word.text_range();
+            let with_space = iter::successors(word.next_token(), SyntaxToken::next_token)
+                .take_while(|it| matches!(it.kind(), SyntaxKind::WHITESPACE | SyntaxKind::NEWLINE))
+                .fold(range, |before, space| before.cover(space.text_range()));
+            parts.0.insert(ItemPart::Sharing, range);
+            parts.0.insert(ItemPart::SharingAndSpace, with_space);
+        }
         parts.add(children::<ast::Attribute>(decl).map(Some), ItemPart::Attr);
         parts.add(children::<ast::FieldDecl>(decl).map(Some), ItemPart::Field);
         if let Some(list) = child::<ast::ParamList>(decl) {

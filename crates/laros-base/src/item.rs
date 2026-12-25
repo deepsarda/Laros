@@ -36,6 +36,34 @@ pub enum ItemKind {
 }
 
 impl ItemKind {
+    /// The word that starts a declaration of this kind, like `component`; `None` for a constant and a
+    /// setup statement, which start with what they hold.
+    #[must_use]
+    pub const fn word(self) -> Option<&'static str> {
+        Some(match self {
+            Self::Function => "function",
+            Self::Component => "component",
+            Self::Page => "page",
+            Self::Layout => "layout",
+            Self::Store => "store",
+            Self::Record => "record",
+            Self::Union => "union",
+            Self::Newtype => "newtype",
+            Self::Interface => "interface",
+            Self::Impl => "impl",
+            Self::Collection => "collection",
+            Self::Tag => "tag",
+            Self::Session => "session",
+            Self::Cookie => "cookie",
+            Self::Metric => "metric",
+            Self::Config => "config",
+            Self::Tokens => "tokens",
+            Self::Theme => "theme",
+            Self::Test => "test",
+            Self::Constant | Self::Setup => return None,
+        })
+    }
+
     /// Returns `true` if this declaration introduces a type name (`record`, `union`, `newtype`,
     /// `interface`, `collection`).
     #[must_use]

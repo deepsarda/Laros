@@ -20,7 +20,7 @@ fn a_value_with_the_wrong_sign_is_the_one_error_of_its_file() {
     let link = |text: &str| {
         format!("page Home(string slug) {{\n  <a href={text} class=\"b\">Read it</a>\n}}\n")
     };
-    let path = "routes/home.page.lr";
+    let path = "routes/blog/[slug]/page.lr";
     for (wrong, expected, right) in [
         (
             link("\"/blog/«${»slug}\""),

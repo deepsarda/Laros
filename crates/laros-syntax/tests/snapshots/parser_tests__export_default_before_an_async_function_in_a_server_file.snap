@@ -1,0 +1,54 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (65 bytes, trailing-lf) ===
+export default async function void a() { }
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..65
+  FUNCTION_DECL@0..42
+    KW_EXPORT@0..6 "export"
+    WHITESPACE@6..7 " "
+    ERROR@7..14
+      NAME@7..14 "default"
+    WHITESPACE@14..15 " "
+    ERROR@15..20
+      NAME@15..20 "async"
+    WHITESPACE@20..21 " "
+    KW_FUNCTION@21..29 "function"
+    WHITESPACE@29..30 " "
+    NAME_TYPE@30..34
+      KW_VOID@30..34 "void"
+    WHITESPACE@34..35 " "
+    NAME_DEF@35..36
+      NAME@35..36 "a"
+    PARAM_LIST@36..38
+      L_PAREN@36..37 "("
+      R_PAREN@37..38 ")"
+    WHITESPACE@38..39 " "
+    BLOCK@39..42
+      L_BRACE@39..40 "{"
+      WHITESPACE@40..41 " "
+      R_BRACE@41..42 "}"
+  NEWLINE@42..43 "\n"
+  RECORD_DECL@43..64
+    NAME@43..49 "record"
+    WHITESPACE@49..50 " "
+    NAME_DEF@50..51
+      NAME@50..51 "R"
+    WHITESPACE@51..52 " "
+    L_BRACE@52..53 "{"
+    WHITESPACE@53..54 " "
+    FIELD_DECL@54..62
+      NAME_TYPE@54..60
+        KW_STRING@54..60 "string"
+      WHITESPACE@60..61 " "
+      NAME_DEF@61..62
+        NAME@61..62 "s"
+    WHITESPACE@62..63 " "
+    R_BRACE@63..64 "}"
+  NEWLINE@64..65 "\n"
+=== DIAGNOSTICS ===
+S156@0..14 "export default": Laros has no `export default`
+    fix: Write `export` alone, like export function void a().

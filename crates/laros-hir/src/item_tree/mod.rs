@@ -17,6 +17,7 @@ use laros_syntax::{SyntaxElement, SyntaxKind, SyntaxNode, ast::AstNode};
 use crate::literal::with_line_feeds;
 
 pub(crate) use config::{ConfigPart, config_parts, env_decls};
+use decl::sharing_word;
 pub use docs::docs_for_item;
 pub use lower::lower_item_tree;
 pub use model::{

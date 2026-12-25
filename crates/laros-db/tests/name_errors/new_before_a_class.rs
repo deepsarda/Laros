@@ -129,7 +129,7 @@ fn a_name_in_the_parentheses_of_a_new_is_looked_up_as_ever() {
 /// stage.
 #[test]
 fn a_new_before_a_class_of_the_projects_own_says_to_call_it() {
-    let days = "export newtype Date(number)\nexport newtype Day(number)\n";
+    let days = "newtype Date(number)\nnewtype Day(number)\n";
     let file = concat!(
         "import { Date, Day as Proxy } from \"./days\"\n",
         "union Outcome = Done | Error(string text)\n",

@@ -86,8 +86,9 @@ pub(crate) fn resolve_whole_file(path: &str, src: &str) -> WholeFile {
     let parsed = parse_file(&path, src);
     let kind = classify_file_kind(&path).kind;
     let (tree, map) = lower_item_tree(&path, &parsed.syntax());
-    let scope = resolve_file_scope(&path, kind, &tree, std::slice::from_ref(&path), |_| None);
-    assert_eq!(scope.diagnostics, [], "{src}");
+    let (scope, scope_errors) =
+        resolve_file_scope(&path, kind, &tree, std::slice::from_ref(&path), |_| None);
+    assert_eq!(scope_errors, [], "{src}");
 
     let mut maps = Maps {
         src: src.to_owned(),

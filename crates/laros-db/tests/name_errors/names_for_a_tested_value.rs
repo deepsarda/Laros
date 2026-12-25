@@ -99,13 +99,15 @@ fn a_name_after_an_instanceof_or_an_is_not_is_known_too() {
 
 #[test]
 fn a_name_after_a_tested_type_is_known_in_a_components_markup() {
-    assert_beside_the_shapes(
-        concat!(
-            "component Area(Shape s) {\n",
-            "  if (s is Circle «found») { <p>@{found.r}</p> }\n",
-            "  <p class:big=@{s is Circle «round» && round.r > 9}>a</p>\n",
-            "}",
-        ),
+    let area = concat!(
+        "import { Circle, Shape } from \"../lib/a\"\n",
+        "component Area(Shape s) {\n",
+        "  if (s is Circle «found») { <p>@{found.r}</p> }\n",
+        "  <p class:big=@{s is Circle «round» && round.r > 9}>a</p>\n",
+        "}\n",
+    );
+    assert_errors(
+        &[("lib/a.lr", SHAPES), ("components/area.component.lr", area)],
         &[no_pattern(), no_pattern()],
     );
 }

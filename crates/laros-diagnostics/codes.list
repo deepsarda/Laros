@@ -236,6 +236,10 @@ F053  an import path with a script's extension, where only a Laros file or a bin
 F054  an import of a JavaScript file, or of a TypeScript one that isn't a .ts file
 F055  a variable's first value that reads the variable itself
 F056  a word of Laros's own, called as a function, like `effect(() => { … })`
+F057  a declaration of a kind that its file doesn't take
+F058  a second page or layout in the file of one
+F059  a file without the page, the layout or the config it's there for
+F060  `export` or `expose` where it isn't needed or doesn't work
 
 # G — Configuration
 G001  a name in the config that's no setting of its block

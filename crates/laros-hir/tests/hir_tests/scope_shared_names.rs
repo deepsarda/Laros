@@ -35,11 +35,10 @@ fn import_errors(
     assert_eq!(parsed.errors(), &[]);
     let (tree, _) = lower_item_tree(&path, &parsed.syntax());
     let all: Vec<_> = trees.keys().cloned().chain([path.clone()]).collect();
-    let scope =
+    let (_, errors) =
         laros_hir::resolve_file_scope(&path, FileKind::Page, &tree, &all, |p| exports.get(p));
     let at = import_at(&tree, &path, 0, ImportPart::Specifier(0));
-    scope
-        .diagnostics
+    errors
         .iter()
         .map(|d| {
             assert_eq!(d.anchor, at, "the error is at the import's name");

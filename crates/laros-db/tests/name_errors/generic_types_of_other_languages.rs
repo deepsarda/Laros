@@ -359,7 +359,7 @@ fn a_generic_type_of_yours_with_such_a_name_is_found_first() {
             );
             assert_no_errors(&[(PATH, &format!("{declared}{used}"))]);
             assert_no_errors(&[
-                ("lib/b.lr", &format!("export {declared}")),
+                ("lib/b.lr", declared.as_str()),
                 (PATH, &format!("import {{ {name} }} from \"./b\"\n{used}")),
             ]);
         }

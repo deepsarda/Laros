@@ -140,7 +140,7 @@ fn react_is_the_files_own_where_the_file_declares_or_imports_it() {
         let file = format!("{declaration}\nfunction void go() {{ {uses} }}\n");
         assert_no_errors(&[
             (LR, &file),
-            ("lib/b.lr", "export record React { string version }\n"),
+            ("lib/b.lr", "record React { string version }\n"),
         ]);
     }
     // Another name for the module is no `React`.
@@ -169,7 +169,7 @@ fn a_member_of_another_value_may_have_the_name_of_one_of_reacts() {
         let file = format!(
             "import * as own from \"./own\"\nfunction void go(Own a) {{ log.info(own.{name}(1), a.{name}, a.React.{name}) }}\nrecord Own {{ number n }}\n"
         );
-        let other = format!("export function number {name}(number a) {{ return a }}\n");
+        let other = format!("function number {name}(number a) {{ return a }}\n");
         // A capitalized name is no function's.
         if name != "Fragment" {
             assert_no_errors(&[(LR, &file), ("lib/own.lr", &other)]);

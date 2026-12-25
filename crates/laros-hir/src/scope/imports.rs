@@ -19,15 +19,15 @@ use super::resolver::ScopeResolver;
 use super::shared_name::{FoundName, SharedName};
 use super::{FileBinding, FileScope, ImportTarget, ProjectView};
 
-/// Resolves a file's imports and top-level declarations into a position-free [`FileScope`],
-/// against a project of the files in `file_list` whose exports `exports_of` gives.
+/// Resolves a file's imports and top-level declarations into a position-free [`FileScope`] and
+/// its errors, against a project of the files in `file_list` whose exports `exports_of` gives.
 pub fn resolve_file_scope<'a>(
     file: &FilePath,
     file_kind: FileKind,
     tree: &ItemTree,
     file_list: &[FilePath],
     exports_of: impl Fn(&FilePath) -> Option<&'a FileExports>,
-) -> FileScope {
+) -> (FileScope, Vec<Diagnostic>) {
     let project = ListedProject {
         files: file_list,
         exports_of,
@@ -61,14 +61,15 @@ where
 }
 
 /// Resolves a file's imports and top-level declarations into a position-free [`FileScope`],
-/// reading the rest of the project through `project`. Its errors are also those of a name
-/// written twice in a list of one of its declarations, or taken by a type parameter of one.
+/// reading the rest of the project through `project`. Beside it are the errors, at their imports
+/// and declarations: those of the imports, of a name declared twice, and of one written twice in
+/// a list of a declaration or taken by a type parameter of one.
 pub fn resolve_file_scope_in(
     file: &FilePath,
     file_kind: FileKind,
     tree: &ItemTree,
     project: &dyn ProjectView,
-) -> FileScope {
+) -> (FileScope, Vec<Diagnostic>) {
     let mut resolver = ScopeResolver::new(file, tree, project);
 
     // Declarations and imports bind in written order, so of two of one name the later is the
@@ -89,10 +90,9 @@ pub fn resolve_file_scope_in(
         resolve_import(&mut resolver, project, file_kind, index, import);
     }
 
-    let mut scope = resolver.finish();
-    let repeated = repeated_names(tree, &scope);
-    scope.diagnostics.extend(repeated);
-    scope
+    let (scope, mut diagnostics) = resolver.finish();
+    diagnostics.extend(repeated_names(tree, &scope));
+    (scope, diagnostics)
 }
 
 /// Resolves `import`, the file's `index`th.

@@ -66,9 +66,10 @@ pub(crate) fn resolve_first_item(
         assert_eq!(parsed.errors(), &[], "syntax errors in `{path_str}`");
     }
     let (tree, smap) = lower_item_tree(&path, &parsed.syntax());
-    let scope = resolve_file_scope(&path, file_kind, &tree, std::slice::from_ref(&path), |_| {
-        None
-    });
+    let (scope, _) =
+        resolve_file_scope(&path, file_kind, &tree, std::slice::from_ref(&path), |_| {
+            None
+        });
     let item = &tree.items[0];
     let decl = smap.item_ptr(&item.key).unwrap().to_node(&parsed.syntax());
     let (body, _) = lower_body(&BodyOwner::cast(decl.clone()).expect("a declaration"));
@@ -88,10 +89,11 @@ pub(crate) fn resolve_first_signature(
     let parsed = parse_file(&path, src);
     assert_eq!(parsed.errors(), &[], "syntax errors in `{path_str}`");
     let (tree, smap) = lower_item_tree(&path, &parsed.syntax());
-    let scope = resolve_file_scope(&path, file_kind, &tree, std::slice::from_ref(&path), |_| {
-        None
-    });
-    assert_eq!(scope.diagnostics, vec![], "scope errors in `{path_str}`");
+    let (scope, scope_errors) =
+        resolve_file_scope(&path, file_kind, &tree, std::slice::from_ref(&path), |_| {
+            None
+        });
+    assert_eq!(scope_errors, vec![], "scope errors in `{path_str}`");
     let item = &tree.items[0];
     let decl = smap.item_ptr(&item.key).unwrap().to_node(&parsed.syntax());
     let (body, _) = lower_signature_body(&BodyOwner::cast(decl).expect("a declaration"));
@@ -282,14 +284,14 @@ fn signature_body_resolves_record_fields_and_decl_vs_field_attribute_scopes() {
     let parsed = parse_file(&path, src);
     assert_eq!(parsed.errors(), &[]);
     let (tree, smap) = lower_item_tree(&path, &parsed.syntax());
-    let scope = resolve_file_scope(
+    let (scope, scope_errors) = resolve_file_scope(
         &path,
         FileKind::Database,
         &tree,
         std::slice::from_ref(&path),
         |_| None,
     );
-    assert_eq!(scope.diagnostics, vec![]);
+    assert_eq!(scope_errors, vec![]);
 
     // 1. Declaration attribute `@reads(Todos)` sees `file_scope` (+ params) -> 0 diagnostics.
     let fn_item = &tree.items[1];

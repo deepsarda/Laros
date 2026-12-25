@@ -17,7 +17,9 @@ pub use hir::{
     body, body_kinds, body_resolution, body_source_map, docs, signature_body,
     signature_body_source_map, signature_resolution, style_css,
 };
-pub(crate) use hir::{file_exports, file_item_source_map, file_items, file_scope};
+pub(crate) use hir::{
+    file_exports, file_item_source_map, file_items, file_scope, file_scope_errors,
+};
 pub use project::{env_names, project_modules};
 pub use syntax::file_kind;
 pub(crate) use syntax::{parse, token_list, validate};

@@ -77,7 +77,7 @@ fn another_languages_type_gets_laross_own_name_wherever_a_type_is_written() {
                 "component C(«T» a) { <p>a</p> }\n",
             ),
             (
-                "laros.config.lr",
+                "app.config.lr",
                 "config { env { «T» a = 1; public «T» b } }\n",
             ),
         ] {
@@ -283,10 +283,7 @@ fn a_type_of_yours_with_such_a_name_is_found_first() {
         );
         assert_errors(
             &[
-                (
-                    "lib/b.lr",
-                    &format!("export record {name} {{ string s }}\n"),
-                ),
+                ("lib/b.lr", &format!("record {name} {{ string s }}\n")),
                 (
                     "lib/a.lr",
                     &format!(

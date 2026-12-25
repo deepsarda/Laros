@@ -29,8 +29,8 @@ pub trait Db: SalsaDatabase {
     fn file_list(&self) -> FileList;
 }
 pub use laros_file::{
-    LarosFile, file_exports, file_item_source_map, file_items, file_scope, front_end_diagnostics,
-    parse, validate,
+    LarosFile, file_exports, file_item_source_map, file_items, file_scope, file_scope_errors,
+    front_end_diagnostics, parse, validate,
 };
 pub use locate::DbLocate;
 pub use queries::{

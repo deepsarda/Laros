@@ -10,7 +10,7 @@ use laros_diagnostics::{
 };
 use laros_hir::{
     Body, BodyResolution, BodySourceMap, ItemKind, ProjectModules, calls_of_statements,
-    check_config, collections_named_elsewhere,
+    check_config, collections_named_elsewhere, misplaced_items,
 };
 
 use crate::Db;
@@ -20,15 +20,16 @@ use crate::locate::DbLocate;
 
 use super::files::line_map;
 use super::hir::{
-    body, body_resolution, body_source_map, file_items, file_scope, signature_body,
+    body, body_resolution, body_source_map, file_items, file_scope_errors, signature_body,
     signature_body_source_map, signature_resolution,
 };
 use super::project::project_modules;
 use super::syntax::{file_kind, parse, validate};
 
 /// Collects every front-end diagnostic of `file`, unplaced, in stage order: how its bytes read
-/// (`S001`), `file_kind`, `validate` (lexer, parser and structural checks), `file_scope`, then
-/// each declaration's `body` (`S030`), `body_resolution` and `signature_resolution`.
+/// (`S001`), `file_kind`, `validate` (lexer, parser and structural checks),
+/// `file_scope_errors`, `misplaced_items`, then each declaration's `body` (`S030`),
+/// `body_resolution` and `signature_resolution`.
 ///
 /// One in [the head of a lambda](heads_of_replaced_lambdas) that goes with its call
 /// [repeats](Diagnostic::repeats) the call's.
@@ -53,12 +54,15 @@ pub(crate) fn front_end_diagnostics(db: &dyn Db, file: SourceFile) -> Arc<[Diagn
     // 3. File-scope import & duplicate-declaration diagnostics. A collection's name is one of
     // the project's too, so only a content file reads the others' collections.
     let tree = file_items(db, file);
-    out.extend(file_scope(db, file).diagnostics.iter().cloned());
+    out.extend(file_scope_errors(db, file).iter().cloned());
     if ProjectModules::is_content_file(file.path(db)) {
         out.extend(collections_named_elsewhere(&tree, &project_modules(db)));
     }
 
-    // 4. Per-item body & signature-body diagnostics.
+    // 4. What the file holds and what it lacks, by its kind (`F057` to `F060`).
+    out.extend(misplaced_items(file.path(db), &file_kind(db, file), &tree));
+
+    // 5. Per-item body & signature-body diagnostics.
     for item in tree.all_items() {
         let item_id = ItemId::new(db, item.key.clone());
         let block = BodyRef {
@@ -82,7 +86,7 @@ pub(crate) fn front_end_diagnostics(db: &dyn Db, file: SourceFile) -> Arc<[Diagn
         );
     }
 
-    // 5. The config's settings. What the check settles, name lookup has no error about.
+    // 6. The config's settings. What the check settles, name lookup has no error about.
     for item in tree
         .items
         .iter()

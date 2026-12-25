@@ -6,7 +6,7 @@ use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::SyntaxKind;
 use crate::parser::decls::constants::parse_misnamed;
-use crate::parser::decls::foreign_words::{refuse_default, refuse_export_list};
+use crate::parser::decls::foreign_words::{refuse_default, refuse_export_list, skip_name_alone};
 use crate::parser::decls::imports::parse_import_decl;
 use crate::parser::decls::lists::Lines;
 use crate::parser::decls::one_block::OneBlock;
@@ -144,6 +144,10 @@ fn parse_file_item<'a>(p: &mut Parser<'a>, exported: &DefaultExport<'a>) -> Synt
             return SyntaxKind::ERROR;
         }
         default = exports && refuse_default(p, word);
+        if default && skip_name_alone(p) {
+            m.complete(p, SyntaxKind::ERROR);
+            return SyntaxKind::ERROR;
+        }
         refuse_more_of_prefix(p, word);
         read_misspelled_keyword(p, KeywordPlace::Declaration);
     }
@@ -187,7 +191,7 @@ fn parse_file_item<'a>(p: &mut Parser<'a>, exported: &DefaultExport<'a>) -> Synt
     }
 
     if default {
-        // `export default config`, a value alone: its `default` has the one error.
+        // `export default makeConfig()`, a value alone: its `default` has the one error.
         skip_rest_of_item(p);
         m.complete(p, SyntaxKind::ERROR);
         return SyntaxKind::ERROR;

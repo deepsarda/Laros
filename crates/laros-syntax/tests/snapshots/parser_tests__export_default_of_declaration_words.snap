@@ -1,0 +1,263 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (451 bytes, trailing-lf) ===
+export default component
+export default page;
+export default layout
+export default store;
+export default record
+export default union;
+export default newtype
+export default interface;
+export default impl
+export default collection;
+export default tag
+export default session;
+export default cookie
+export default metric;
+export default config
+export default tokens;
+export default theme
+export default test;
+export default messages
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..451
+  ERROR@0..24
+    KW_EXPORT@0..6 "export"
+    WHITESPACE@6..7 " "
+    ERROR@7..14
+      NAME@7..14 "default"
+    WHITESPACE@14..15 " "
+    ERROR@15..24
+      NAME@15..24 "component"
+  NEWLINE@24..25 "\n"
+  ERROR@25..44
+    KW_EXPORT@25..31 "export"
+    WHITESPACE@31..32 " "
+    ERROR@32..39
+      NAME@32..39 "default"
+    WHITESPACE@39..40 " "
+    ERROR@40..44
+      NAME@40..44 "page"
+  SEMI@44..45 ";"
+  NEWLINE@45..46 "\n"
+  ERROR@46..67
+    KW_EXPORT@46..52 "export"
+    WHITESPACE@52..53 " "
+    ERROR@53..60
+      NAME@53..60 "default"
+    WHITESPACE@60..61 " "
+    ERROR@61..67
+      NAME@61..67 "layout"
+  NEWLINE@67..68 "\n"
+  ERROR@68..88
+    KW_EXPORT@68..74 "export"
+    WHITESPACE@74..75 " "
+    ERROR@75..82
+      NAME@75..82 "default"
+    WHITESPACE@82..83 " "
+    ERROR@83..88
+      NAME@83..88 "store"
+  SEMI@88..89 ";"
+  NEWLINE@89..90 "\n"
+  ERROR@90..111
+    KW_EXPORT@90..96 "export"
+    WHITESPACE@96..97 " "
+    ERROR@97..104
+      NAME@97..104 "default"
+    WHITESPACE@104..105 " "
+    ERROR@105..111
+      NAME@105..111 "record"
+  NEWLINE@111..112 "\n"
+  ERROR@112..132
+    KW_EXPORT@112..118 "export"
+    WHITESPACE@118..119 " "
+    ERROR@119..126
+      NAME@119..126 "default"
+    WHITESPACE@126..127 " "
+    ERROR@127..132
+      NAME@127..132 "union"
+  SEMI@132..133 ";"
+  NEWLINE@133..134 "\n"
+  ERROR@134..156
+    KW_EXPORT@134..140 "export"
+    WHITESPACE@140..141 " "
+    ERROR@141..148
+      NAME@141..148 "default"
+    WHITESPACE@148..149 " "
+    ERROR@149..156
+      NAME@149..156 "newtype"
+  NEWLINE@156..157 "\n"
+  ERROR@157..181
+    KW_EXPORT@157..163 "export"
+    WHITESPACE@163..164 " "
+    ERROR@164..171
+      NAME@164..171 "default"
+    WHITESPACE@171..172 " "
+    ERROR@172..181
+      NAME@172..181 "interface"
+  SEMI@181..182 ";"
+  NEWLINE@182..183 "\n"
+  ERROR@183..202
+    KW_EXPORT@183..189 "export"
+    WHITESPACE@189..190 " "
+    ERROR@190..197
+      NAME@190..197 "default"
+    WHITESPACE@197..198 " "
+    ERROR@198..202
+      NAME@198..202 "impl"
+  NEWLINE@202..203 "\n"
+  ERROR@203..228
+    KW_EXPORT@203..209 "export"
+    WHITESPACE@209..210 " "
+    ERROR@210..217
+      NAME@210..217 "default"
+    WHITESPACE@217..218 " "
+    ERROR@218..228
+      NAME@218..228 "collection"
+  SEMI@228..229 ";"
+  NEWLINE@229..230 "\n"
+  ERROR@230..248
+    KW_EXPORT@230..236 "export"
+    WHITESPACE@236..237 " "
+    ERROR@237..244
+      NAME@237..244 "default"
+    WHITESPACE@244..245 " "
+    ERROR@245..248
+      NAME@245..248 "tag"
+  NEWLINE@248..249 "\n"
+  ERROR@249..271
+    KW_EXPORT@249..255 "export"
+    WHITESPACE@255..256 " "
+    ERROR@256..263
+      NAME@256..263 "default"
+    WHITESPACE@263..264 " "
+    ERROR@264..271
+      NAME@264..271 "session"
+  SEMI@271..272 ";"
+  NEWLINE@272..273 "\n"
+  ERROR@273..294
+    KW_EXPORT@273..279 "export"
+    WHITESPACE@279..280 " "
+    ERROR@280..287
+      NAME@280..287 "default"
+    WHITESPACE@287..288 " "
+    ERROR@288..294
+      NAME@288..294 "cookie"
+  NEWLINE@294..295 "\n"
+  ERROR@295..316
+    KW_EXPORT@295..301 "export"
+    WHITESPACE@301..302 " "
+    ERROR@302..309
+      NAME@302..309 "default"
+    WHITESPACE@309..310 " "
+    ERROR@310..316
+      NAME@310..316 "metric"
+  SEMI@316..317 ";"
+  NEWLINE@317..318 "\n"
+  ERROR@318..339
+    KW_EXPORT@318..324 "export"
+    WHITESPACE@324..325 " "
+    ERROR@325..332
+      NAME@325..332 "default"
+    WHITESPACE@332..333 " "
+    ERROR@333..339
+      NAME@333..339 "config"
+  NEWLINE@339..340 "\n"
+  ERROR@340..361
+    KW_EXPORT@340..346 "export"
+    WHITESPACE@346..347 " "
+    ERROR@347..354
+      NAME@347..354 "default"
+    WHITESPACE@354..355 " "
+    ERROR@355..361
+      NAME@355..361 "tokens"
+  SEMI@361..362 ";"
+  NEWLINE@362..363 "\n"
+  ERROR@363..383
+    KW_EXPORT@363..369 "export"
+    WHITESPACE@369..370 " "
+    ERROR@370..377
+      NAME@370..377 "default"
+    WHITESPACE@377..378 " "
+    ERROR@378..383
+      NAME@378..383 "theme"
+  NEWLINE@383..384 "\n"
+  ERROR@384..403
+    KW_EXPORT@384..390 "export"
+    WHITESPACE@390..391 " "
+    ERROR@391..398
+      NAME@391..398 "default"
+    WHITESPACE@398..399 " "
+    ERROR@399..403
+      NAME@399..403 "test"
+  SEMI@403..404 ";"
+  NEWLINE@404..405 "\n"
+  ERROR@405..428
+    KW_EXPORT@405..411 "export"
+    WHITESPACE@411..412 " "
+    ERROR@412..419
+      NAME@412..419 "default"
+    WHITESPACE@419..420 " "
+    ERROR@420..428
+      NAME@420..428 "messages"
+  NEWLINE@428..429 "\n"
+  RECORD_DECL@429..450
+    NAME@429..435 "record"
+    WHITESPACE@435..436 " "
+    NAME_DEF@436..437
+      NAME@436..437 "R"
+    WHITESPACE@437..438 " "
+    L_BRACE@438..439 "{"
+    WHITESPACE@439..440 " "
+    FIELD_DECL@440..448
+      NAME_TYPE@440..446
+        KW_STRING@440..446 "string"
+      WHITESPACE@446..447 " "
+      NAME_DEF@447..448
+        NAME@447..448 "s"
+    WHITESPACE@448..449 " "
+    R_BRACE@449..450 "}"
+  NEWLINE@450..451 "\n"
+=== DIAGNOSTICS ===
+S156@0..14 "export default": Laros has no `export default`
+    fix: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.
+S156@25..39 "export default": Laros has no `export default`
+    fix: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.
+S156@46..60 "export default": Laros has no `export default`
+    fix: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.
+S156@68..82 "export default": Laros has no `export default`
+    fix: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.
+S156@90..104 "export default": Laros has no `export default`
+    fix: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.
+S156@112..126 "export default": Laros has no `export default`
+    fix: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.
+S156@134..148 "export default": Laros has no `export default`
+    fix: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.
+S156@157..171 "export default": Laros has no `export default`
+    fix: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.
+S156@183..197 "export default": Laros has no `export default`
+    fix: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.
+S156@203..217 "export default": Laros has no `export default`
+    fix: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.
+S156@230..244 "export default": Laros has no `export default`
+    fix: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.
+S156@249..263 "export default": Laros has no `export default`
+    fix: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.
+S156@273..287 "export default": Laros has no `export default`
+    fix: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.
+S156@295..309 "export default": Laros has no `export default`
+    fix: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.
+S156@318..332 "export default": Laros has no `export default`
+    fix: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.
+S156@340..354 "export default": Laros has no `export default`
+    fix: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.
+S156@363..377 "export default": Laros has no `export default`
+    fix: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.
+S156@384..398 "export default": Laros has no `export default`
+    fix: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.
+S156@405..419 "export default": Laros has no `export default`
+    fix: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.

@@ -295,7 +295,7 @@ fn front_end_diagnostics_anchors_missing_export_on_import_spec_and_duplicate_ite
 #[test]
 fn front_end_diagnostics_does_not_duplicate_unknown_parameter_type_errors() {
     let mut db = LarosDb::new();
-    let path = "lib/param-types.lr";
+    let path = "lib/param-types.component.lr";
     let src = concat!(
         "function void greet(Bogus x) {}\n",
         "component Card(Date d) { <p>hi</p> }\n",
