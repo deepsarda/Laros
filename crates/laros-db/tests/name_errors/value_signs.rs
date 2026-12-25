@@ -6,14 +6,13 @@ use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::{Expected, assert_errors, assert_no_errors, error};
 
-fn wrong_sign(note: NoteId, right: &str) -> Expected {
-    let args = [Arg::Note(note, [].into())];
+fn wrong_sign(help: [NoteId; 2]) -> Expected {
+    let args = help.map(|line| Arg::Note(line, [].into()));
     error(
         Code::S193,
         &Code::S193.message(&args),
         &Code::S193.fix(&args),
     )
-    .rewritten_to_do(right)
 }
 
 #[test]
@@ -25,13 +24,14 @@ fn a_value_with_the_wrong_sign_is_the_one_error_of_its_file() {
     for (wrong, expected, right) in [
         (
             link("\"/blog/«${»slug}\""),
-            wrong_sign(NoteId::InsertInAnAttribute, "@{"),
-            [link("\"/blog/@{slug}\""), link("@{\"/blog/\\${slug}\"}")],
+            wrong_sign([NoteId::InsertInAnAttribute, NoteId::DollarAndBraceAsText])
+                .rewritten_to_do("@{"),
+            [link("\"/blog/@{slug}\""), link("\"/blog/$\\{slug\\}\"")],
         ),
         (
-            link("\"/@«${»slug}\""),
-            wrong_sign(NoteId::InsertAfterAnAtSign, "@@{"),
-            [link("\"/@@@{slug}\""), link("@{\"/@\\${slug}\"}")],
+            link("\"/\\«${»slug}\""),
+            wrong_sign([NoteId::DollarAndBraceAsText, NoteId::InsertBehindABackslash]),
+            [link("\"/$\\{slug\\}\""), link("\"/\\\\@{slug}\"")],
         ),
     ] {
         println!("{wrong}");

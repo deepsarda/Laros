@@ -40,7 +40,7 @@ impl AtKeyword {
             Arg::Note(self.needs, [].into()),
             advice,
             written,
-            Arg::Text(format!("@@{}", self.word).into()),
+            Arg::Text(format!(r"\@{}", self.word).into()),
         ]
     }
 }

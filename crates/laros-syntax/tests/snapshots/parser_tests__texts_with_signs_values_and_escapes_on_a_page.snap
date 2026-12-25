@@ -1,0 +1,458 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (471 bytes, trailing-lf) ===
+<p>@{name}</p>
+<p>Hello @{name}!</p>
+<p>@{ user.name }</p>
+<p>@{a}@{b}</p>
+<p>\@{name}</p>
+<p>@\{name\}</p>
+<p>\@\{name\}</p>
+<p>\@{a} and @{b}</p>
+<p>\@{a @{b} c}</p>
+<p>\@{a</p>
+<p>@@{name}</p>
+<p>\@@{name}</p>
+<p>$@{price}</p>
+<p>$\{name\}</p>
+<p>$5 and 5$</p>
+<p>deep@example.com</p>
+<p>@deep and @ deep</p>
+<p>a@@b</p>
+<p>\@if (x) \{ y \}</p>
+<p>[0-9]\{4\}</p>
+<p>a@\{2\}</p>
+<p>\\@{dir}</p>
+<p>C:\\@{dir}</p>
+<p>C:\@{dir}</p>
+<p>C:\\\@{dir}</p>
+<p>C:\\\\@{dir}</p>
+=== OUTPUT ===
+SOURCE_FILE@0..471
+  ELEMENT@0..14
+    START_TAG@0..3
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      GT@2..3 ">"
+    CONTENT@3..10
+      INSERTION_EXPR@3..10
+        AT_BRACE@3..5 "@{"
+        EXPR_STMT@5..9
+          PATH_EXPR@5..9
+            NAME@5..9 "name"
+        R_BRACE@9..10 "}"
+    END_TAG@10..14
+      LT_SLASH@10..12 "</"
+      TAG_NAME@12..13 "p"
+      GT@13..14 ">"
+  MARKUP_TEXT@14..15 "\n"
+  ELEMENT@15..36
+    START_TAG@15..18
+      LT@15..16 "<"
+      TAG_NAME@16..17 "p"
+      GT@17..18 ">"
+    CONTENT@18..32
+      MARKUP_TEXT@18..24 "Hello "
+      INSERTION_EXPR@24..31
+        AT_BRACE@24..26 "@{"
+        EXPR_STMT@26..30
+          PATH_EXPR@26..30
+            NAME@26..30 "name"
+        R_BRACE@30..31 "}"
+      MARKUP_TEXT@31..32 "!"
+    END_TAG@32..36
+      LT_SLASH@32..34 "</"
+      TAG_NAME@34..35 "p"
+      GT@35..36 ">"
+  MARKUP_TEXT@36..37 "\n"
+  ELEMENT@37..58
+    START_TAG@37..40
+      LT@37..38 "<"
+      TAG_NAME@38..39 "p"
+      GT@39..40 ">"
+    CONTENT@40..54
+      INSERTION_EXPR@40..54
+        AT_BRACE@40..42 "@{"
+        WHITESPACE@42..43 " "
+        EXPR_STMT@43..52
+          FIELD_EXPR@43..52
+            PATH_EXPR@43..47
+              NAME@43..47 "user"
+            DOT@47..48 "."
+            NAME@48..52 "name"
+        WHITESPACE@52..53 " "
+        R_BRACE@53..54 "}"
+    END_TAG@54..58
+      LT_SLASH@54..56 "</"
+      TAG_NAME@56..57 "p"
+      GT@57..58 ">"
+  MARKUP_TEXT@58..59 "\n"
+  ELEMENT@59..74
+    START_TAG@59..62
+      LT@59..60 "<"
+      TAG_NAME@60..61 "p"
+      GT@61..62 ">"
+    CONTENT@62..70
+      INSERTION_EXPR@62..66
+        AT_BRACE@62..64 "@{"
+        EXPR_STMT@64..65
+          PATH_EXPR@64..65
+            NAME@64..65 "a"
+        R_BRACE@65..66 "}"
+      INSERTION_EXPR@66..70
+        AT_BRACE@66..68 "@{"
+        EXPR_STMT@68..69
+          PATH_EXPR@68..69
+            NAME@68..69 "b"
+        R_BRACE@69..70 "}"
+    END_TAG@70..74
+      LT_SLASH@70..72 "</"
+      TAG_NAME@72..73 "p"
+      GT@73..74 ">"
+  MARKUP_TEXT@74..75 "\n"
+  ELEMENT@75..90
+    START_TAG@75..78
+      LT@75..76 "<"
+      TAG_NAME@76..77 "p"
+      GT@77..78 ">"
+    CONTENT@78..86
+      MARKUP_TEXT@78..80 "\\@"
+      MARKUP_TEXT@80..86 "{name}"
+    END_TAG@86..90
+      LT_SLASH@86..88 "</"
+      TAG_NAME@88..89 "p"
+      GT@89..90 ">"
+  MARKUP_TEXT@90..91 "\n"
+  ELEMENT@91..107
+    START_TAG@91..94
+      LT@91..92 "<"
+      TAG_NAME@92..93 "p"
+      GT@93..94 ">"
+    CONTENT@94..103
+      MARKUP_TEXT@94..95 "@"
+      MARKUP_TEXT@95..97 "\\{"
+      MARKUP_TEXT@97..101 "name"
+      MARKUP_TEXT@101..103 "\\}"
+    END_TAG@103..107
+      LT_SLASH@103..105 "</"
+      TAG_NAME@105..106 "p"
+      GT@106..107 ">"
+  MARKUP_TEXT@107..108 "\n"
+  ELEMENT@108..125
+    START_TAG@108..111
+      LT@108..109 "<"
+      TAG_NAME@109..110 "p"
+      GT@110..111 ">"
+    CONTENT@111..121
+      MARKUP_TEXT@111..113 "\\@"
+      MARKUP_TEXT@113..115 "\\{"
+      MARKUP_TEXT@115..119 "name"
+      MARKUP_TEXT@119..121 "\\}"
+    END_TAG@121..125
+      LT_SLASH@121..123 "</"
+      TAG_NAME@123..124 "p"
+      GT@124..125 ">"
+  MARKUP_TEXT@125..126 "\n"
+  ELEMENT@126..147
+    START_TAG@126..129
+      LT@126..127 "<"
+      TAG_NAME@127..128 "p"
+      GT@128..129 ">"
+    CONTENT@129..143
+      MARKUP_TEXT@129..131 "\\@"
+      MARKUP_TEXT@131..139 "{a} and "
+      INSERTION_EXPR@139..143
+        AT_BRACE@139..141 "@{"
+        EXPR_STMT@141..142
+          PATH_EXPR@141..142
+            NAME@141..142 "b"
+        R_BRACE@142..143 "}"
+    END_TAG@143..147
+      LT_SLASH@143..145 "</"
+      TAG_NAME@145..146 "p"
+      GT@146..147 ">"
+  MARKUP_TEXT@147..148 "\n"
+  ELEMENT@148..167
+    START_TAG@148..151
+      LT@148..149 "<"
+      TAG_NAME@149..150 "p"
+      GT@150..151 ">"
+    CONTENT@151..163
+      MARKUP_TEXT@151..153 "\\@"
+      MARKUP_TEXT@153..156 "{a "
+      INSERTION_EXPR@156..160
+        AT_BRACE@156..158 "@{"
+        EXPR_STMT@158..159
+          PATH_EXPR@158..159
+            NAME@158..159 "b"
+        R_BRACE@159..160 "}"
+      MARKUP_TEXT@160..163 " c}"
+    END_TAG@163..167
+      LT_SLASH@163..165 "</"
+      TAG_NAME@165..166 "p"
+      GT@166..167 ">"
+  MARKUP_TEXT@167..168 "\n"
+  ELEMENT@168..179
+    START_TAG@168..171
+      LT@168..169 "<"
+      TAG_NAME@169..170 "p"
+      GT@170..171 ">"
+    CONTENT@171..175
+      MARKUP_TEXT@171..173 "\\@"
+      MARKUP_TEXT@173..175 "{a"
+    END_TAG@175..179
+      LT_SLASH@175..177 "</"
+      TAG_NAME@177..178 "p"
+      GT@178..179 ">"
+  MARKUP_TEXT@179..180 "\n"
+  ELEMENT@180..195
+    START_TAG@180..183
+      LT@180..181 "<"
+      TAG_NAME@181..182 "p"
+      GT@182..183 ">"
+    CONTENT@183..191
+      MARKUP_TEXT@183..184 "@"
+      INSERTION_EXPR@184..191
+        AT_BRACE@184..186 "@{"
+        EXPR_STMT@186..190
+          PATH_EXPR@186..190
+            NAME@186..190 "name"
+        R_BRACE@190..191 "}"
+    END_TAG@191..195
+      LT_SLASH@191..193 "</"
+      TAG_NAME@193..194 "p"
+      GT@194..195 ">"
+  MARKUP_TEXT@195..196 "\n"
+  ELEMENT@196..212
+    START_TAG@196..199
+      LT@196..197 "<"
+      TAG_NAME@197..198 "p"
+      GT@198..199 ">"
+    CONTENT@199..208
+      MARKUP_TEXT@199..201 "\\@"
+      INSERTION_EXPR@201..208
+        AT_BRACE@201..203 "@{"
+        EXPR_STMT@203..207
+          PATH_EXPR@203..207
+            NAME@203..207 "name"
+        R_BRACE@207..208 "}"
+    END_TAG@208..212
+      LT_SLASH@208..210 "</"
+      TAG_NAME@210..211 "p"
+      GT@211..212 ">"
+  MARKUP_TEXT@212..213 "\n"
+  ELEMENT@213..229
+    START_TAG@213..216
+      LT@213..214 "<"
+      TAG_NAME@214..215 "p"
+      GT@215..216 ">"
+    CONTENT@216..225
+      MARKUP_TEXT@216..217 "$"
+      INSERTION_EXPR@217..225
+        AT_BRACE@217..219 "@{"
+        EXPR_STMT@219..224
+          PATH_EXPR@219..224
+            NAME@219..224 "price"
+        R_BRACE@224..225 "}"
+    END_TAG@225..229
+      LT_SLASH@225..227 "</"
+      TAG_NAME@227..228 "p"
+      GT@228..229 ">"
+  MARKUP_TEXT@229..230 "\n"
+  ELEMENT@230..246
+    START_TAG@230..233
+      LT@230..231 "<"
+      TAG_NAME@231..232 "p"
+      GT@232..233 ">"
+    CONTENT@233..242
+      MARKUP_TEXT@233..234 "$"
+      MARKUP_TEXT@234..236 "\\{"
+      MARKUP_TEXT@236..240 "name"
+      MARKUP_TEXT@240..242 "\\}"
+    END_TAG@242..246
+      LT_SLASH@242..244 "</"
+      TAG_NAME@244..245 "p"
+      GT@245..246 ">"
+  MARKUP_TEXT@246..247 "\n"
+  ELEMENT@247..263
+    START_TAG@247..250
+      LT@247..248 "<"
+      TAG_NAME@248..249 "p"
+      GT@249..250 ">"
+    CONTENT@250..259
+      MARKUP_TEXT@250..259 "$5 and 5$"
+    END_TAG@259..263
+      LT_SLASH@259..261 "</"
+      TAG_NAME@261..262 "p"
+      GT@262..263 ">"
+  MARKUP_TEXT@263..264 "\n"
+  ELEMENT@264..287
+    START_TAG@264..267
+      LT@264..265 "<"
+      TAG_NAME@265..266 "p"
+      GT@266..267 ">"
+    CONTENT@267..283
+      MARKUP_TEXT@267..283 "deep@example.com"
+    END_TAG@283..287
+      LT_SLASH@283..285 "</"
+      TAG_NAME@285..286 "p"
+      GT@286..287 ">"
+  MARKUP_TEXT@287..288 "\n"
+  ELEMENT@288..311
+    START_TAG@288..291
+      LT@288..289 "<"
+      TAG_NAME@289..290 "p"
+      GT@290..291 ">"
+    CONTENT@291..307
+      MARKUP_TEXT@291..307 "@deep and @ deep"
+    END_TAG@307..311
+      LT_SLASH@307..309 "</"
+      TAG_NAME@309..310 "p"
+      GT@310..311 ">"
+  MARKUP_TEXT@311..312 "\n"
+  ELEMENT@312..323
+    START_TAG@312..315
+      LT@312..313 "<"
+      TAG_NAME@313..314 "p"
+      GT@314..315 ">"
+    CONTENT@315..319
+      MARKUP_TEXT@315..319 "a@@b"
+    END_TAG@319..323
+      LT_SLASH@319..321 "</"
+      TAG_NAME@321..322 "p"
+      GT@322..323 ">"
+  MARKUP_TEXT@323..324 "\n"
+  ELEMENT@324..347
+    START_TAG@324..327
+      LT@324..325 "<"
+      TAG_NAME@325..326 "p"
+      GT@326..327 ">"
+    CONTENT@327..343
+      MARKUP_TEXT@327..329 "\\@"
+      MARKUP_TEXT@329..336 "if (x) "
+      MARKUP_TEXT@336..338 "\\{"
+      MARKUP_TEXT@338..341 " y "
+      MARKUP_TEXT@341..343 "\\}"
+    END_TAG@343..347
+      LT_SLASH@343..345 "</"
+      TAG_NAME@345..346 "p"
+      GT@346..347 ">"
+  MARKUP_TEXT@347..348 "\n"
+  ELEMENT@348..365
+    START_TAG@348..351
+      LT@348..349 "<"
+      TAG_NAME@349..350 "p"
+      GT@350..351 ">"
+    CONTENT@351..361
+      MARKUP_TEXT@351..356 "[0-9]"
+      MARKUP_TEXT@356..358 "\\{"
+      MARKUP_TEXT@358..359 "4"
+      MARKUP_TEXT@359..361 "\\}"
+    END_TAG@361..365
+      LT_SLASH@361..363 "</"
+      TAG_NAME@363..364 "p"
+      GT@364..365 ">"
+  MARKUP_TEXT@365..366 "\n"
+  ELEMENT@366..380
+    START_TAG@366..369
+      LT@366..367 "<"
+      TAG_NAME@367..368 "p"
+      GT@368..369 ">"
+    CONTENT@369..376
+      MARKUP_TEXT@369..371 "a@"
+      MARKUP_TEXT@371..373 "\\{"
+      MARKUP_TEXT@373..374 "2"
+      MARKUP_TEXT@374..376 "\\}"
+    END_TAG@376..380
+      LT_SLASH@376..378 "</"
+      TAG_NAME@378..379 "p"
+      GT@379..380 ">"
+  MARKUP_TEXT@380..381 "\n"
+  ELEMENT@381..396
+    START_TAG@381..384
+      LT@381..382 "<"
+      TAG_NAME@382..383 "p"
+      GT@383..384 ">"
+    CONTENT@384..392
+      MARKUP_TEXT@384..386 "\\\\"
+      INSERTION_EXPR@386..392
+        AT_BRACE@386..388 "@{"
+        EXPR_STMT@388..391
+          PATH_EXPR@388..391
+            NAME@388..391 "dir"
+        R_BRACE@391..392 "}"
+    END_TAG@392..396
+      LT_SLASH@392..394 "</"
+      TAG_NAME@394..395 "p"
+      GT@395..396 ">"
+  MARKUP_TEXT@396..397 "\n"
+  ELEMENT@397..414
+    START_TAG@397..400
+      LT@397..398 "<"
+      TAG_NAME@398..399 "p"
+      GT@399..400 ">"
+    CONTENT@400..410
+      MARKUP_TEXT@400..402 "C:"
+      MARKUP_TEXT@402..404 "\\\\"
+      INSERTION_EXPR@404..410
+        AT_BRACE@404..406 "@{"
+        EXPR_STMT@406..409
+          PATH_EXPR@406..409
+            NAME@406..409 "dir"
+        R_BRACE@409..410 "}"
+    END_TAG@410..414
+      LT_SLASH@410..412 "</"
+      TAG_NAME@412..413 "p"
+      GT@413..414 ">"
+  MARKUP_TEXT@414..415 "\n"
+  ELEMENT@415..431
+    START_TAG@415..418
+      LT@415..416 "<"
+      TAG_NAME@416..417 "p"
+      GT@417..418 ">"
+    CONTENT@418..427
+      MARKUP_TEXT@418..420 "C:"
+      MARKUP_TEXT@420..422 "\\@"
+      MARKUP_TEXT@422..427 "{dir}"
+    END_TAG@427..431
+      LT_SLASH@427..429 "</"
+      TAG_NAME@429..430 "p"
+      GT@430..431 ">"
+  MARKUP_TEXT@431..432 "\n"
+  ELEMENT@432..450
+    START_TAG@432..435
+      LT@432..433 "<"
+      TAG_NAME@433..434 "p"
+      GT@434..435 ">"
+    CONTENT@435..446
+      MARKUP_TEXT@435..437 "C:"
+      MARKUP_TEXT@437..441 "\\\\\\@"
+      MARKUP_TEXT@441..446 "{dir}"
+    END_TAG@446..450
+      LT_SLASH@446..448 "</"
+      TAG_NAME@448..449 "p"
+      GT@449..450 ">"
+  MARKUP_TEXT@450..451 "\n"
+  ELEMENT@451..470
+    START_TAG@451..454
+      LT@451..452 "<"
+      TAG_NAME@452..453 "p"
+      GT@453..454 ">"
+    CONTENT@454..466
+      MARKUP_TEXT@454..456 "C:"
+      MARKUP_TEXT@456..460 "\\\\\\\\"
+      INSERTION_EXPR@460..466
+        AT_BRACE@460..462 "@{"
+        EXPR_STMT@462..465
+          PATH_EXPR@462..465
+            NAME@462..465 "dir"
+        R_BRACE@465..466 "}"
+    END_TAG@466..470
+      LT_SLASH@466..468 "</"
+      TAG_NAME@468..469 "p"
+      GT@469..470 ">"
+  MARKUP_TEXT@470..471 "\n"
+=== DIAGNOSTICS ===
+(none)

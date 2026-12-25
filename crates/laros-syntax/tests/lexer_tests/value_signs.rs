@@ -7,20 +7,22 @@ use laros_syntax::SyntaxKind::{self, AT_BRACE, ATTR_TEXT, STRING_CLOSE};
 
 use crate::{LexDiag, StreamItem, ldiag, lex_all_in_mode, lex_diags, tok};
 
-/// `S193` at byte `start`, by the name of its first line. The texts are in the parser's tests.
-fn wrong_sign(start: usize, note: NoteId, right: &str) -> LexDiag {
-    let args = [Arg::Note(note, [].into())];
+/// `S193` at byte `start`, by the names of its two lines of help. The texts are in the parser's tests.
+fn wrong_sign(start: usize, help: [NoteId; 2]) -> LexDiag {
+    let args = help.map(|line| Arg::Note(line, [].into()));
     let (message, fix) = (Code::S193.message(&args), Code::S193.fix(&args));
-    ldiag(Code::S193, start..start + 2, "${", &message, &fix).not_safe(right)
+    ldiag(Code::S193, start..start + 2, "${", &message, &fix)
 }
 
 fn in_an_attribute(start: usize) -> LexDiag {
-    wrong_sign(start, NoteId::InsertInAnAttribute, "@{")
+    let help = [NoteId::InsertInAnAttribute, NoteId::DollarAndBraceAsText];
+    wrong_sign(start, help).not_safe("@{")
 }
 
-/// The same behind an `@` that isn't written twice yet.
-fn after_an_at_sign(start: usize) -> LexDiag {
-    wrong_sign(start, NoteId::InsertAfterAnAtSign, "@@{")
+/// The same behind a `\`, where nothing is written for it.
+fn behind_a_backslash(start: usize) -> LexDiag {
+    let help = [NoteId::DollarAndBraceAsText, NoteId::InsertBehindABackslash];
+    wrong_sign(start, help)
 }
 
 /// Asserts the whole stream of `input`, an attribute's text and what follows it, and its errors. The code of
@@ -47,8 +49,7 @@ fn both_signs_open_a_hole_of_an_attributes_text_and_a_strings_has_the_error() {
             (AT_BRACE, "@{"),
             (ATTR_TEXT, "c} $"),
             (AT_BRACE, "${"),
-            (ATTR_TEXT, "d}"),
-            (ATTR_TEXT, "@@"),
+            (ATTR_TEXT, "d}@@"),
             (AT_BRACE, "${"),
             (ATTR_TEXT, "e}"),
             (STRING_CLOSE, "\""),
@@ -57,28 +58,23 @@ fn both_signs_open_a_hole_of_an_attributes_text_and_a_strings_has_the_error() {
     );
 }
 
-/// "`@@` writes one `@`", so whether the last `@` in front of a `${` is still a lone one depends on how
-/// many there are.
+/// A `$` is no sign that a `\` writes, so a row of them stays in the text, however many there are. The quick
+/// fix's `@` would be one.
 #[test]
-fn a_strings_sign_behind_an_odd_number_of_at_signs_is_written_with_one_more() {
-    for (count, is_lone) in [
-        (0, false),
-        (1, true),
-        (2, false),
-        (3, true),
-        (4, false),
-        (5, true),
-    ] {
-        for before in ["", "a", "a "] {
-            let input = format!("{before}{}${{b}}\"", "@".repeat(count));
-            let (_, found) = lex_all_in_mode(Mode::AttrText, &input);
-            let start = before.len() + count;
-            let error = if is_lone {
-                after_an_at_sign(start)
-            } else {
-                in_an_attribute(start)
-            };
-            assert_eq!(lex_diags(&input, &found), [error], "{input:?}");
+fn a_strings_sign_behind_a_backslash_opens_a_hole_and_has_no_quick_fix() {
+    for count in 1..=4 {
+        for before in ["", "a", "@"] {
+            let text = format!("{before}{}", "\\".repeat(count));
+            assert_lexes(
+                &format!("{text}${{b}}\""),
+                &[
+                    (ATTR_TEXT, &text),
+                    (AT_BRACE, "${"),
+                    (ATTR_TEXT, "b}"),
+                    (STRING_CLOSE, "\""),
+                ],
+                &[behind_a_backslash(text.len())],
+            );
         }
     }
 }

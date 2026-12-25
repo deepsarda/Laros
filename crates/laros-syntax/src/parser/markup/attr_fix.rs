@@ -6,11 +6,11 @@
 //! stands for it, and the line shows the form alone: `items=@{…}`.
 
 use crate::SyntaxKind;
-use crate::lexer::{ends_with_lone_at, holds_hole, quoted_word_end};
+use crate::lexer::{holds_hole, quoted_word_end};
 use crate::parser::Parser;
 
 use super::attr_list::list_or_map;
-use super::braces::name_as_value;
+use super::braces::{as_text, name_as_value, names_in};
 use super::quoted_value::follows_a_value;
 
 /// A refused value as the parser read it.
@@ -147,9 +147,13 @@ pub(super) fn written_right(p: &Parser<'_>, tag: &str, name: &str, value: &Value
         Meant::Text(text) => {
             let is_whole = value.whole && !value.goes_on;
             let shown = shown(&text).filter(|_| is_whole).unwrap_or(LEFT_OUT);
-            edit = certain.map(|text| Edit {
-                value: format!("\"{text}\""),
-                is_safe: true,
+            edit = certain.map(|text| {
+                let right = with_values(text);
+                Edit {
+                    value: format!("\"{right}\""),
+                    // A name in braces may be text as well.
+                    is_safe: right == text,
+                }
             });
             format!("\"{shown}\"")
         }
@@ -324,12 +328,11 @@ fn meant_by(p: &Parser<'_>, value: &Value<'_>, name: &str, on_component: bool) -
 /// What the value `quoted`, in quotes of whatever kind, was meant to be: its text, or the value of the name
 /// that's all there is in it, in braces.
 fn meant_in_quotes(p: &Parser<'_>, quoted: &str) -> Meant {
-    let text = text_in_quotes(p, quoted);
     // JavaScript's backticks make a text of a `${name}` too.
-    let is_template = quoted.starts_with('`');
-    match name_as_value(if is_template { &text } else { unquoted(quoted) }) {
+    let is_text = quoted.starts_with("`$");
+    match name_as_value(unquoted(quoted)).filter(|_| !is_text) {
         Some(name) => Meant::Code(name.to_owned()),
-        None => Meant::Text(text),
+        None => Meant::Text(text_in_quotes(p, quoted)),
     }
 }
 
@@ -372,10 +375,7 @@ fn unquoted(quoted: &str) -> &str {
 pub(super) fn text_in_quotes(p: &Parser<'_>, quoted: &str) -> String {
     let inner = unquoted(quoted);
     if !inner.contains("@{") {
-        // In JavaScript's backticks an `@@` is two of them.
-        let is_template = quoted.starts_with('`');
-        let ats = if is_template { "@@@@" } else { "@@" };
-        return of_template(p, &inner.replace("@@", ats));
+        return of_template(p, inner);
     }
     let text = escaped(inner);
     let is_right =
@@ -388,12 +388,34 @@ fn escaped(text: &str) -> String {
     text.replace('"', "&quot;")
 }
 
-/// Text with code in it, `/blog/${slug}`, with each hole written `@{…}`.
+/// `text`, between other quotes, with each name in braces in it as it goes between double ones: as a value,
+/// `@{name}`. Behind a `\` and letters, as in a pattern's `\p{L}`, the braces are most likely text.
+fn with_values(text: &str) -> String {
+    let mut out = String::new();
+    let mut at = 0;
+    for name in names_in(text, 0, text.len()) {
+        out += &text[at..name.start];
+        if name.is_likely_text {
+            out += &as_text(&text[name.start..name.end]);
+        } else {
+            out += &format!("@{{{}}}", name.name);
+        }
+        at = name.end;
+    }
+    out + &text[at..]
+}
+
+/// Text with code in it, `/blog/${slug}`, with each hole written `@{…}`. Left out when a `\` stands before
+/// one: it may write the braces as text.
 fn with_holes(p: &Parser<'_>, value: &Value<'_>) -> String {
     let mut out = String::new();
     let mut at = value.start;
     for &(open, close) in &value.braces {
-        out += &escaped(value.text[at..open].trim_end_matches(['$', '#']));
+        let before = value.text[at..open].trim_end_matches(['$', '#']);
+        if before.ends_with('\\') {
+            return LEFT_OUT.to_owned();
+        }
+        out += &escaped(before);
         push_hole(p, &mut out, held(value.text, (open, close)));
         at = close;
     }
@@ -401,11 +423,14 @@ fn with_holes(p: &Parser<'_>, value: &Value<'_>) -> String {
 }
 
 /// The text of a JavaScript template or a string, `a ${x} b`, with each `${…}` written `@{…}`. Left out
-/// when one is never closed: what it was meant to hold is a guess.
+/// when one is never closed, or has a `\` in front: what was meant is a guess.
 fn of_template(p: &Parser<'_>, inner: &str) -> String {
     let mut out = String::new();
     let mut rest = inner;
     while let Some((before, code)) = rest.split_once("${") {
+        if before.ends_with('\\') {
+            return LEFT_OUT.to_owned();
+        }
         let mut depth = 1usize;
         let close = code.char_indices().find(|&(_, c)| {
             match c {
@@ -418,19 +443,16 @@ fn of_template(p: &Parser<'_>, inner: &str) -> String {
         let Some((close, _)) = close else {
             return LEFT_OUT.to_owned();
         };
-        out += &escaped(before);
+        out += &escaped(&with_values(before));
         push_hole(p, &mut out, code[..close].trim());
         rest = &code[close + 1..];
     }
-    out + &escaped(rest)
+    out + &escaped(&with_values(rest))
 }
 
 /// Adds the insertion of `code` to `out`, with a `…` for code that can't be shown.
 fn push_hole(p: &Parser<'_>, out: &mut String, code: &str) {
     let right = shown(code).filter(|code| p.kind_of_inserted(code).is_some());
-    if ends_with_lone_at(out) {
-        out.push('@');
-    }
     out.push_str("@{");
     out.push_str(right.unwrap_or(LEFT_OUT));
     out.push('}');

@@ -2,13 +2,13 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (105 bytes, trailing-lf) ===
-<p title="\{a\} {b">\{@{a}\} \n \\{
+=== SOURCE (106 bytes, trailing-lf) ===
+<p title="\{a\} {b">\{@{a}\} \n \\\{
   C:\dir\ @@\{</p>
 <ul>@if (b) { <li>\}</li> }\} if (c) \{ d \}</ul>
 === OUTPUT ===
-SOURCE_FILE@0..105
-  ELEMENT@0..54
+SOURCE_FILE@0..106
+  ELEMENT@0..55
     START_TAG@0..20
       LT@0..1 "<"
       TAG_NAME@1..2 "p"
@@ -18,10 +18,13 @@ SOURCE_FILE@0..105
         EQ@8..9 "="
         ATTR_VALUE_STR@9..19
           STRING_OPEN@9..10 "\""
-          ATTR_TEXT@10..18 "\\{a\\} {b"
+          ATTR_TEXT@10..12 "\\{"
+          ATTR_TEXT@12..13 "a"
+          ATTR_TEXT@13..15 "\\}"
+          ATTR_TEXT@15..18 " {b"
           STRING_CLOSE@18..19 "\""
       GT@19..20 ">"
-    CONTENT@20..50
+    CONTENT@20..51
       MARKUP_TEXT@20..22 "\\{"
       INSERTION_EXPR@22..26
         AT_BRACE@22..24 "@{"
@@ -30,57 +33,56 @@ SOURCE_FILE@0..105
             NAME@24..25 "a"
         R_BRACE@25..26 "}"
       MARKUP_TEXT@26..28 "\\}"
-      MARKUP_TEXT@28..33 " \\n \\"
-      MARKUP_TEXT@33..35 "\\{"
-      MARKUP_TEXT@35..46 "\n  C:\\dir\\ "
-      MARKUP_TEXT@46..48 "@@"
-      MARKUP_TEXT@48..50 "\\{"
-    END_TAG@50..54
-      LT_SLASH@50..52 "</"
-      TAG_NAME@52..53 "p"
-      GT@53..54 ">"
-  MARKUP_TEXT@54..55 "\n"
-  ELEMENT@55..104
-    START_TAG@55..59
-      LT@55..56 "<"
-      TAG_NAME@56..58 "ul"
-      GT@58..59 ">"
-    CONTENT@59..99
-      MARKUP_IF@59..82
-        AT_IF@59..62 "@if"
-        WHITESPACE@62..63 " "
-        CONDITION@63..66
-          L_PAREN@63..64 "("
-          PATH_EXPR@64..65
-            NAME@64..65 "b"
-          R_PAREN@65..66 ")"
-        WHITESPACE@66..67 " "
-        BLOCK@67..82
-          L_BRACE@67..68 "{"
-          WHITESPACE@68..69 " "
-          EXPR_STMT@69..80
-            ELEMENT@69..80
-              START_TAG@69..73
-                LT@69..70 "<"
-                TAG_NAME@70..72 "li"
-                GT@72..73 ">"
-              CONTENT@73..75
-                MARKUP_TEXT@73..75 "\\}"
-              END_TAG@75..80
-                LT_SLASH@75..77 "</"
-                TAG_NAME@77..79 "li"
-                GT@79..80 ">"
-          WHITESPACE@80..81 " "
-          R_BRACE@81..82 "}"
-      MARKUP_TEXT@82..84 "\\}"
-      MARKUP_TEXT@84..92 " if (c) "
-      MARKUP_TEXT@92..94 "\\{"
-      MARKUP_TEXT@94..97 " d "
-      MARKUP_TEXT@97..99 "\\}"
-    END_TAG@99..104
-      LT_SLASH@99..101 "</"
-      TAG_NAME@101..103 "ul"
-      GT@103..104 ">"
-  MARKUP_TEXT@104..105 "\n"
+      MARKUP_TEXT@28..32 " \\n "
+      MARKUP_TEXT@32..36 "\\\\\\{"
+      MARKUP_TEXT@36..49 "\n  C:\\dir\\ @@"
+      MARKUP_TEXT@49..51 "\\{"
+    END_TAG@51..55
+      LT_SLASH@51..53 "</"
+      TAG_NAME@53..54 "p"
+      GT@54..55 ">"
+  MARKUP_TEXT@55..56 "\n"
+  ELEMENT@56..105
+    START_TAG@56..60
+      LT@56..57 "<"
+      TAG_NAME@57..59 "ul"
+      GT@59..60 ">"
+    CONTENT@60..100
+      MARKUP_IF@60..83
+        AT_IF@60..63 "@if"
+        WHITESPACE@63..64 " "
+        CONDITION@64..67
+          L_PAREN@64..65 "("
+          PATH_EXPR@65..66
+            NAME@65..66 "b"
+          R_PAREN@66..67 ")"
+        WHITESPACE@67..68 " "
+        BLOCK@68..83
+          L_BRACE@68..69 "{"
+          WHITESPACE@69..70 " "
+          EXPR_STMT@70..81
+            ELEMENT@70..81
+              START_TAG@70..74
+                LT@70..71 "<"
+                TAG_NAME@71..73 "li"
+                GT@73..74 ">"
+              CONTENT@74..76
+                MARKUP_TEXT@74..76 "\\}"
+              END_TAG@76..81
+                LT_SLASH@76..78 "</"
+                TAG_NAME@78..80 "li"
+                GT@80..81 ">"
+          WHITESPACE@81..82 " "
+          R_BRACE@82..83 "}"
+      MARKUP_TEXT@83..85 "\\}"
+      MARKUP_TEXT@85..93 " if (c) "
+      MARKUP_TEXT@93..95 "\\{"
+      MARKUP_TEXT@95..98 " d "
+      MARKUP_TEXT@98..100 "\\}"
+    END_TAG@100..105
+      LT_SLASH@100..102 "</"
+      TAG_NAME@102..104 "ul"
+      GT@104..105 ">"
+  MARKUP_TEXT@105..106 "\n"
 === DIAGNOSTICS ===
 (none)

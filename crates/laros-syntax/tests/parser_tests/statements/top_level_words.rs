@@ -81,7 +81,7 @@ fn words_at_a_pages_top_level_and_a_stray_else_and_a_second_head() {
                 at(input, "@else", 0),
                 "@else",
                 "this @else doesn't follow an @if block, so there's nothing for it to continue",
-                "Write `else` after the closing } of an @if, with no text between them. To show the text \"@else\", write `@@else`.",
+                "Write `else` after the closing } of an @if, with no text between them. To show the text \"@else\", write `\\@else`.",
             ),
             diag(
                 Code::S029,

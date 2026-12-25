@@ -13,7 +13,7 @@ expression: snap
 <Boundary>@if (a) { x }<Boundary>@catch (e, c) { y }</Boundary>@catch
 (e, c)
 { z }</Boundary>
-<p>me@catch.com @@catch (x) @catch</p>
+<p>me@catch.com \@catch (x) @catch</p>
 === OUTPUT ===
 SOURCE_FILE@0..234
   ELEMENT@0..100
@@ -162,7 +162,7 @@ SOURCE_FILE@0..234
       GT@197..198 ">"
     CONTENT@198..229
       MARKUP_TEXT@198..211 "me@catch.com "
-      MARKUP_TEXT@211..213 "@@"
+      MARKUP_TEXT@211..213 "\\@"
       MARKUP_TEXT@213..229 "catch (x) @catch"
     END_TAG@229..233
       LT_SLASH@229..231 "</"

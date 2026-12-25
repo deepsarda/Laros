@@ -151,7 +151,7 @@ fn the_blocks_of_an_at_else_with_no_if_have_no_error_of_their_own() {
             at(input, "@else", 0),
             "@else",
             "this @else doesn't follow an @if block, so there's nothing for it to continue",
-            "Write `else` after the closing } of an @if, with no text between them. To show the text \"@else\", write `@@else`.",
+            "Write `else` after the closing } of an @if, with no text between them. To show the text \"@else\", write `\\@else`.",
         );
         assert_errors(Entry::Content, input, &[expected]);
     }

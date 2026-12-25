@@ -120,6 +120,6 @@ SOURCE_FILE@0..123
 S024@77..88 "Hello there": `Hello there` is text in the wrong place: a body's top level is code
     fix: Put it inside a tag, like <p>Hello there</p>, or write it as a string: "Hello there".
 S026@96..101 "@else": this @else doesn't follow an @if block, so there's nothing for it to continue
-    fix: Write `else` after the closing } of an @if, with no text between them. To show the text "@else", write `@@else`.
+    fix: Write `else` after the closing } of an @if, with no text between them. To show the text "@else", write `\@else`.
 S029@35..39 "head": a page or layout can have only one `head` block
     fix: Merge the entries into a single `head { ... }` block at the top of the body.

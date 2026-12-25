@@ -6,7 +6,7 @@ use crate::around::assert_none;
 use crate::{Entry, assert_parse, at, check};
 
 /// Quoted values with `§{` for the wrong sign.
-const CLOSED: [&str; 26] = [
+const CLOSED: [&str; 30] = [
     "\"/blog/§{x}\"",
     "\"§{x}\"",
     "\"§{x}§{y}\"",
@@ -30,8 +30,13 @@ const CLOSED: [&str; 26] = [
     "\"$§{x}\"",
     "\"&amp;§{x}\"",
     "\"{§{x}}\"",
+    // An `@` in front is text, one or more of them, and so is what an escape writes.
+    "\"@§{x}\"",
+    "\"/@§{x}\"",
     "\"a@@§{x}\"",
-    "\"a@@@@§{x}\"",
+    "\"\\@§{x}\"",
+    "\"\\{§{x}\\}\"",
+    "\"\\@{y}§{x}\"",
     // A value may go on below its line.
     "\"a\n  §{x}\n  b\"",
     "\"a\n  §{f(\"x\")} b\"",

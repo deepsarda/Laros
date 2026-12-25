@@ -645,8 +645,31 @@ macro_rules! syntax_notes {
 
             /// How to insert a value between the quotes of an attribute, where a `${` stands (`S193`).
             InsertInAnAttribute => "To insert a value, write an `@` in place of the `$`, for example: `class=\"card @{{color}}\"`.",
-            /// The same after an `@`, which would make the hole's own `@` text.
-            InsertAfterAnAtSign => "To insert a value behind the `@`, write that `@` twice and then `@{{ }}`, for example: `href=\"/@@@{{user}}\"`. The first two show up as one `@`.",
+            /// The same behind a `\`, which would make the `@` of an `@{` text.
+            InsertBehindABackslash => "To insert a value, write `@{{ }}` instead, for example: `@{{name}}`.\nTo write a `\\` and then a value, double the `\\`, for example: `\\\\@{{name}}`.",
+            /// How to write the sign itself there, or in page text.
+            DollarAndBraceAsText => "To write the text `${{` itself, put a `\\` in front of each brace: `$\\{{` and `\\}}`.",
+
+            // Bare braces in markup's text (`S191`): what they do there, and what to write instead.
+
+            BracesShowUpOnThePage => "braces in page text show up on the page as written",
+            /// `{0}` is the brace with its `\`.
+            WriteAValueOrABrace => "Write @{{name}} for a value, or {0} for a real brace.",
+            /// Behind a keyword of markup that's written to be seen: `{0}` is its word.
+            BracesBehindAnEscape => "Behind `\\@{0}`, the braces need a `\\` too",
+            PutABackslashInFrontOfEach => "Put one in front of each: `\\{{` and `\\}}`.",
+            /// Of a name in braces that has other text beside it, between the quotes of an attribute.
+            BracesAreJustText => "Without an `@` in front, these braces would just be text",
+            /// `{0}` is that name.
+            InsertAValue => "To insert a value, write `@{{{0}}}` instead.",
+            /// Of one that's all there is between the quotes.
+            AValueNeedsAnAtSign => "Between the quotes of an attribute, a value needs an `@` in front of its braces",
+            /// `{0}` is that name.
+            UseWithoutQuotes => "To use a value, write it without the quotes, and with an `@`: `@{{{0}}}`.",
+            /// `{0}` is the whole attribute with a `\` in front of each brace.
+            KeepBracesAsText => "To keep the braces as text, put a `\\` in front of each: `{0}`.",
+            /// Two lines of help.
+            TwoLines => "{0}\n{1}",
         }
     };
 }

@@ -427,8 +427,8 @@ fn at_end_of_entity(p: &mut Parser<'_>) -> bool {
 /// would show what its writer didn't mean.
 fn show_text(p: &Parser<'_>, text: &str) -> Arg {
     /// What a tag's content reads as something else than its characters, and a string doesn't, or the
-    /// other way around: a tag, an entity, `@@`, a quote, an escape and a hole.
-    const DIFFERS: [&str; 6] = ["<", "&", "@@", "\"", "\\", "${"];
+    /// other way around: a tag, an entity, a quote, an escape and a hole.
+    const DIFFERS: [&str; 5] = ["<", "&", "\"", "\\", "${"];
     let string = text.replace("@{", "${");
     let is_same = !DIFFERS.iter().any(|sign| text.contains(sign));
     let forms = [format!("<p>{text}</p>"), format!("\"{string}\"")];

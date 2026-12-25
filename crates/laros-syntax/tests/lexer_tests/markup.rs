@@ -6,7 +6,7 @@ use laros_test_support::{assert_contiguous_coverage, assert_lossless_round_trip}
 use crate::{at, ldiag, lex_all_in_mode, lex_diags, test_file, tok, triv};
 
 mod at_keywords;
-mod escaped_braces;
+mod escapes;
 mod stray_less_than;
 mod tag_words;
 
@@ -248,21 +248,23 @@ fn content_mode_ends_the_text_at_an_at_else_with_its_construct_and_reports_nothi
 #[test]
 fn content_mode_at_keywords_emails_escapes_comments_and_stray_lt() {
     let input =
-        "bob@match.com me@@example.com <!-- c -->@if (x) @if y { else { @@else if (z) a < b";
+        "bob@match.com me@@example.com <!-- c -->@if (x) @if y { else { \\@else if (z) a < b";
     let (items, errors) = lex_all_in_mode(Mode::Content, input);
 
     assert_eq!(
         items,
         vec![
-            tok(SyntaxKind::MARKUP_TEXT, "bob@match.com me", false),
-            tok(SyntaxKind::MARKUP_TEXT, "@@", false),
-            tok(SyntaxKind::MARKUP_TEXT, "example.com ", false),
+            tok(
+                SyntaxKind::MARKUP_TEXT,
+                "bob@match.com me@@example.com ",
+                false
+            ),
             triv(SyntaxKind::COMMENT, "<!-- c -->"),
             tok(SyntaxKind::AT_IF, "@if", false),
             tok(SyntaxKind::MARKUP_TEXT, " (x) ", false),
             tok(SyntaxKind::AT_IF, "@if", false),
             tok(SyntaxKind::MARKUP_TEXT, " y { else { ", false),
-            tok(SyntaxKind::MARKUP_TEXT, "@@", false),
+            tok(SyntaxKind::MARKUP_TEXT, "\\@", false),
             tok(SyntaxKind::MARKUP_TEXT, "else if (z) a ", false),
             tok(SyntaxKind::MARKUP_TEXT, "<", false),
             tok(SyntaxKind::MARKUP_TEXT, " b", false),
@@ -305,8 +307,8 @@ fn markup_utf8_char_boundary_and_attr_text_at_escapes() {
     );
     assert_eq!(lex_diags(utf8_content, &errors), []);
 
-    // Regression: `@@` inside `Mode::AttrText` escapes literal `@` before `{` so `@@{x}` stays ATTR_TEXT!
-    let attr = "a@@{x}@{y}\"";
+    // `\@` in `Mode::AttrText` is an escape, so `\@{x}` stays `ATTR_TEXT`.
+    let attr = "a\\@{x}@{y}\"";
     let mut off = 0usize;
     let mut parts = Vec::new();
     let mut errs = Vec::new();
@@ -358,7 +360,7 @@ fn markup_utf8_char_boundary_and_attr_text_at_escapes() {
         parts,
         vec![
             (SyntaxKind::ATTR_TEXT, "a"),
-            (SyntaxKind::ATTR_TEXT, "@@"),
+            (SyntaxKind::ATTR_TEXT, "\\@"),
             (SyntaxKind::ATTR_TEXT, "{x}"),
             (SyntaxKind::AT_BRACE, "@{"),
             (SyntaxKind::NAME, "y"),

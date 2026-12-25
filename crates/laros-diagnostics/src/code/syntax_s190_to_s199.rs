@@ -18,13 +18,13 @@ macro_rules! syntax_codes_s190_to_s199 {
                 explain: "`app.config.lr` holds one `config { … }` block, with all the settings in it, and only imports and tests stand beside it. So `export default { target: … }` and `target: Node()` alone are wrong, and `config { target: Node() }` is right. A helper, like a function, goes in a file of its own. In the same way, `tokens.lr` holds one `tokens { … }` block, with its themes beside it.",
             }
             S191 {
-                meaning: "bare `{` or `}` in page text, like `<h1>Hello {name}</h1>`",
+                meaning: "bare `{` or `}` in page text, like `<h1>Hello {name}</h1>`, or a name in braces between the quotes of an attribute, like `title=\"Hello {name}\"`",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                text: "braces in page text show up on the page as written",
-                fix: "Write @{{name}} for a value, or {0} for a real brace.",
-                explain: "Text in a tag is shown as it's written, so `<h1>Hello {name}</h1>` would show the braces to your visitors. A value goes in `@{ }`: `<h1>Hello @{name}</h1>`. For a brace that's meant to be seen, write `\\{` or `\\}`, and for a piece of code with many of them a string: `@{\"\"\"…\"\"\"}`. In a quoted attribute value braces are text, since it may hold JSON, but a value that's only a name in braces, like `value=\"{count}\"`, was meant for the value: `value=@{count}`.",
+                text: "{0}",
+                fix: "{1}",
+                explain: "Text in a tag is shown as it's written, so `<h1>Hello {name}</h1>` would show the braces to your visitors. A value goes in `@{ }`: `<h1>Hello @{name}</h1>`. For a brace that's meant to be seen, write `\\{` or `\\}`, and for a piece of code with many of them a string: `@{\"\"\"…\"\"\"}`. Between the quotes of an attribute, only a name in braces is a mistake: `title=\"Hello {name}\"` was most likely meant for the value, `title=\"Hello @{name}\"`. Any other brace is text there, as in JSON or in the pattern `[0-9]{4}`. A pattern that needs a name in braces writes `\\p\\{L\\}`.",
             }
             S192 {
                 meaning: "`if`, `for` or `match` in page text without its `@`, like `<p>if (late) { … }</p>`",
@@ -41,8 +41,8 @@ macro_rules! syntax_codes_s190_to_s199 {
                 lint: None,
                 count_in_text: false,
                 text: "Between the quotes of an attribute, a value goes in `@{{ }}`, not in `${{ }}`",
-                fix: "{0}\nTo write the text `${{` itself, put the whole text in a string: `title=@{{\"\\${{name}}\"}}`.",
-                explain: "There are two signs for a value in a text. A string takes `${…}`, as in `\"Hello ${name}\"`. Markup takes `@{…}`, in page text and between the quotes of an attribute, as in `<p>Hello @{name}</p>` and `href=\"/blog/@{slug}\"`. With a string's sign there, your visitors would read the sign and the code, and a link would lead nowhere. So it's an error.",
+                fix: "{0}\n{1}",
+                explain: "There are two signs for a value in a text. A string takes `${…}`, as in `\"Hello ${name}\"`. Markup takes `@{…}`, in page text and between the quotes of an attribute, as in `<p>Hello @{name}</p>` and `href=\"/blog/@{slug}\"`. With a string's sign there, your visitors would read the sign and the code, and a link would lead nowhere. So it's an error. The text `${name}` itself is written `$\\{name\\}` there.",
             }
         }
     };

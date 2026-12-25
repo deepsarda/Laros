@@ -65,4 +65,4 @@ SOURCE_FILE@0..53
   MARKUP_TEXT@52..53 "\n"
 === DIAGNOSTICS ===
 S025@4..8 "@for": `@for Row r of rows) {` looks like a @for without the parentheses around its header
-    fix: Write `@for (Row r of rows; key r.id) {`. To show the text "@for", write `@@for`.
+    fix: Write `@for (Row r of rows; key r.id) {`. To show the text "@for", write `\@for`.

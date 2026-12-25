@@ -1,0 +1,31 @@
+---
+source: crates/laros-syntax/tests/parser_tests/markup/braces_in_text/attribute_values/messages.rs
+expression: printed
+---
+<input value="{count}" />
+S191@14..21 "{count}": Between the quotes of an attribute, a value needs an `@` in front of its braces
+    fix: To use a value, write it without the quotes, and with an `@`: `@{count}`.
+To keep the braces as text, put a `\` in front of each: `value="\{count\}"`.
+    not safe: "@{count}" over 13..22
+
+<p title="Hello {name}">a</p>
+S191@16..22 "{name}": Without an `@` in front, these braces would just be text
+    fix: To insert a value, write `@{name}` instead.
+To keep the braces as text, put a `\` in front of each: `title="Hello \{name\}"`.
+    not safe: "@{name}"
+
+<input pattern="\p{L}+" />
+S191@18..21 "{L}": Without an `@` in front, these braces would just be text
+    fix: To keep the braces as text, put a `\` in front of each: `pattern="\p\{L\}+"`.
+To insert a value, write `@{L}` instead.
+    not safe: "@{L}"
+
+<b on:click="{save}">a</b>
+S191@13..19 "{save}": Between the quotes of an attribute, a value needs an `@` in front of its braces
+    fix: To use a value, write it without the quotes, and with an `@`: `@{save}`.
+    not safe: "@{save}" over 12..20
+
+<b on:click="{save};">a</b>
+S191@13..19 "{save}": Without an `@` in front, these braces would just be text
+    fix: To insert a value, write `@{save}` instead.
+    not safe: "@{save}"

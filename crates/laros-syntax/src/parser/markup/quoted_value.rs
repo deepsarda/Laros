@@ -5,7 +5,7 @@
 //! (`class="a id="b"`), and on a later line it does when what follows it may follow a value. One
 //! left open ends at its line, so the lines below read as if it weren't there.
 
-use crate::lexer::{Mode, starts_hole};
+use crate::lexer::{Mode, escape_len, starts_hole};
 use crate::parser::Parser;
 use crate::parser::markup::insertion_end::insertion_end;
 use crate::parser::markup::next_attribute::starts_attribute;
@@ -85,13 +85,15 @@ impl QuotedValue {
 }
 
 /// Where the text from byte `at` to byte `end` has something that isn't plain: a `"`, a
-/// [hole](starts_hole), or an `@@`, the `@` of a text.
+/// [hole](starts_hole), or an [escape](escape_len).
 fn next_stop(text: &str, at: usize, end: usize) -> Option<usize> {
     let line = &text[at..end];
-    let is_stop = |&(i, c): &(usize, &str)| {
-        c == "\"" || line[i..].starts_with("@@") || starts_hole(&line.as_bytes()[i..])
+    let is_stop = |&(i, c): &(usize, &str)| match c {
+        "\"" => true,
+        "\\" => escape_len(text, at + i).is_some(),
+        _ => starts_hole(&line.as_bytes()[i..]),
     };
-    let (stop, _) = line.match_indices(['"', '@', '$']).find(is_stop)?;
+    let (stop, _) = line.match_indices(['"', '\\', '@', '$']).find(is_stop)?;
     Some(at + stop)
 }
 
@@ -100,8 +102,8 @@ fn part_up_to(text: &str, at: usize, stop: usize) -> ValuePart {
     let rest = &text[at..];
     if at < stop {
         ValuePart::Text(stop)
-    } else if rest.starts_with("@@") {
-        ValuePart::Text(at + "@@".len())
+    } else if let Some(len) = escape_len(text, at) {
+        ValuePart::Text(at + len)
     } else if starts_hole(rest.as_bytes()) {
         ValuePart::Insertion
     } else {
@@ -181,8 +183,8 @@ impl Parser<'_> {
                     closes: rest.is_empty() || follows_a_value(rest),
                 };
             }
-            at = stop + "@{".len();
-            if rest.starts_with('{') && at > left_open_to {
+            at = stop + escape_len(text, stop).unwrap_or("@{".len());
+            if starts_hole(&text.as_bytes()[stop..]) && at > left_open_to {
                 // The code of one sits on its line. When it isn't closed there, a `"` on the line
                 // may be the value's.
                 let line_end = self.end_of_line_at(at);

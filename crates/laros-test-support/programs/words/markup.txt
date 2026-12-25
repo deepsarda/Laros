@@ -270,7 +270,7 @@ component Card() {
 --- corrected
 <div>@{html.sanitize(title)}</div>
 --- lookalike
-<p>\{@@html\}</p>
+<p>\{\@html\}</p>
 
 === page text: {/* … */}
 --- wrong, in a component

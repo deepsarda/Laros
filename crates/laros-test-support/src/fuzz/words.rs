@@ -105,6 +105,9 @@ pub(super) const ATTRS: &[&str] = &[
     "type=\"text\"",
     "start=@{1}",
     "title=\"a ${x} b\"",
+    "title=\"Hello {name}\"",
+    "value=\"{count}\"",
+    "alt=\"\\{a} \\@{b} \\\\@{c}\"",
     "name=\"\"",
 ];
 
@@ -122,6 +125,9 @@ pub(super) const TEXT_WORDS: &[&str] = &[
     "x --> y",
     "@@",
     "@@{",
+    "\\@{",
+    "\\\\@{",
+    "\\@if (a) {",
     "{name}",
     "\\{x\\}",
     "a@b.c",

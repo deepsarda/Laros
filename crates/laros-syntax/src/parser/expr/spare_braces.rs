@@ -15,7 +15,7 @@
 use std::collections::BTreeMap;
 
 use crate::SyntaxKind;
-use crate::lexer::{Mode, is_escaped_brace};
+use crate::lexer::{Mode, escape_len};
 use crate::parser::ahead::{Ahead, code_at, token_at};
 use crate::parser::tag_starts::TagStarts;
 use crate::parser::{Nest, Parser};
@@ -110,7 +110,8 @@ fn left_after(p: &mut Parser<'_>, code: CodeInMarkup) -> usize {
             | SyntaxKind::ATTR_TEXT
             | SyntaxKind::L_BRACE => {
                 let text = &p.text()[token.start..token.end];
-                for byte in text.bytes().filter(|_| !is_escaped_brace(text)) {
+                let is_escape = escape_len(p.text(), token.start).is_some();
+                for byte in text.bytes().filter(|_| !is_escape) {
                     match byte {
                         b'{' => open += 1,
                         b'}' if open == 0 => spare += 1,

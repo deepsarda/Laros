@@ -60,4 +60,4 @@ SOURCE_FILE@0..47
       GT@46..47 ">"
 === DIAGNOSTICS ===
 S025@26..31 "@else": `@else <p>` looks like an @else without its braces
-    fix: Write `else { … }`. To show the text "@else", write `@@else`.
+    fix: Write `else { … }`. To show the text "@else", write `\@else`.

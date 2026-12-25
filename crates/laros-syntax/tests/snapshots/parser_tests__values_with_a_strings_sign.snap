@@ -85,9 +85,9 @@ SOURCE_FILE@0..76
 === DIAGNOSTICS ===
 S193@15..17 "${": Between the quotes of an attribute, a value goes in `@{ }`, not in `${ }`
     fix: To insert a value, write an `@` in place of the `$`, for example: `class="card @{color}"`.
-To write the text `${` itself, put the whole text in a string: `title=@{"\${name}"}`.
+To write the text `${` itself, put a `\` in front of each brace: `$\{` and `\}`.
     not safe: "@{"
 S193@31..33 "${": Between the quotes of an attribute, a value goes in `@{ }`, not in `${ }`
     fix: To insert a value, write an `@` in place of the `$`, for example: `class="card @{color}"`.
-To write the text `${` itself, put the whole text in a string: `title=@{"\${name}"}`.
+To write the text `${` itself, put a `\` in front of each brace: `$\{` and `\}`.
     not safe: "@{"

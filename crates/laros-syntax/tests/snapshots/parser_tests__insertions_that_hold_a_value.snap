@@ -2,11 +2,11 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (69 bytes, trailing-lf) ===
-<p class="a {} @{b}" id=@{c}>@{""} @@\{\} \{\} @{ <!-- d --> e }</p>
+=== SOURCE (67 bytes, trailing-lf) ===
+<p class="a {} @{b}" id=@{c}>@{""} \@{} \{\} @{ <!-- d --> e }</p>
 === OUTPUT ===
-SOURCE_FILE@0..69
-  ELEMENT@0..68
+SOURCE_FILE@0..67
+  ELEMENT@0..66
     START_TAG@0..29
       LT@0..1 "<"
       TAG_NAME@1..2 "p"
@@ -36,7 +36,7 @@ SOURCE_FILE@0..69
                 NAME@26..27 "c"
             R_BRACE@27..28 "}"
       GT@28..29 ">"
-    CONTENT@29..64
+    CONTENT@29..62
       INSERTION_EXPR@29..34
         AT_BRACE@29..31 "@{"
         EXPR_STMT@31..33
@@ -45,27 +45,25 @@ SOURCE_FILE@0..69
             STRING_CLOSE@32..33 "\""
         R_BRACE@33..34 "}"
       MARKUP_TEXT@34..35 " "
-      MARKUP_TEXT@35..37 "@@"
-      MARKUP_TEXT@37..39 "\\{"
-      MARKUP_TEXT@39..41 "\\}"
-      MARKUP_TEXT@41..42 " "
-      MARKUP_TEXT@42..44 "\\{"
-      MARKUP_TEXT@44..46 "\\}"
-      MARKUP_TEXT@46..47 " "
-      INSERTION_EXPR@47..64
-        AT_BRACE@47..49 "@{"
-        WHITESPACE@49..50 " "
-        COMMENT@50..60 "<!-- d -->"
+      MARKUP_TEXT@35..37 "\\@"
+      MARKUP_TEXT@37..40 "{} "
+      MARKUP_TEXT@40..42 "\\{"
+      MARKUP_TEXT@42..44 "\\}"
+      MARKUP_TEXT@44..45 " "
+      INSERTION_EXPR@45..62
+        AT_BRACE@45..47 "@{"
+        WHITESPACE@47..48 " "
+        COMMENT@48..58 "<!-- d -->"
+        WHITESPACE@58..59 " "
+        EXPR_STMT@59..60
+          PATH_EXPR@59..60
+            NAME@59..60 "e"
         WHITESPACE@60..61 " "
-        EXPR_STMT@61..62
-          PATH_EXPR@61..62
-            NAME@61..62 "e"
-        WHITESPACE@62..63 " "
-        R_BRACE@63..64 "}"
-    END_TAG@64..68
-      LT_SLASH@64..66 "</"
-      TAG_NAME@66..67 "p"
-      GT@67..68 ">"
-  MARKUP_TEXT@68..69 "\n"
+        R_BRACE@61..62 "}"
+    END_TAG@62..66
+      LT_SLASH@62..64 "</"
+      TAG_NAME@64..65 "p"
+      GT@65..66 ">"
+  MARKUP_TEXT@66..67 "\n"
 === DIAGNOSTICS ===
 (none)

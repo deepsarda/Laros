@@ -1,7 +1,7 @@
 //! What markup's and a timer's contextual words say: which timer (`TimerExpr`, Language
 //! specification → Statements → Grammar, and `everyFrame`, API reference → Timers), an
 //! attribute's name, its prefix and its `=` (`TagAttribute`, Markup → Attributes; the bindings,
-//! API reference → 14.4), and the text a piece of content stands for (`@@`, Markup → Back to
+//! API reference → 14.4), and the text a piece of content stands for (`\@`, Markup → Back to
 //! code with @; `\{`, Markup → Text).
 
 use std::ops::Range;
@@ -148,33 +148,35 @@ fn pieces(parse: &Parse) -> Vec<(SyntaxKind, String, String)> {
         .collect()
 }
 
-/// `@@` is one `@`, wherever it stands; an `@` that starts no construct is itself. In page text `\{` and
-/// `\}` are braces, and any other `\` is itself; in a quoted value each `\` is (Text, rule 1). A string
+/// `\@`, `\{` and `\}` are the sign alone, in page text and in a quoted value, and a row of `\` in front of one
+/// is half as long. Any other `\` is itself, and so are an `@` that starts no construct and `@@`. A string
 /// inside a hole is no piece of the element's text.
 #[test]
-fn a_double_at_and_an_escaped_brace_stand_for_one_character_and_any_other_text_for_itself() {
+fn an_escape_stands_for_its_second_half_and_any_other_text_for_itself() {
     let parse = clean_body(concat!(
-        "<p title=\"@@if (a) @{\"@@\"} b@c.com \\{\">",
-        "me@d.io @@@@ @@\\{x\\}@{y} \\ &amp; @@",
+        "<p title=\"\\@if (a) @{\"@@\"} b@c.com \\\\\\{\\\\@{z}\\\\\">",
+        "me@d.io @@ \\@\\{x\\}@{y} \\ &amp; \\\\\\\\@{z}\\@{w}\\\\",
         "</p>\n",
     ));
     let piece = |kind, source: &str, value: &str| (kind, source.to_owned(), value.to_owned());
     assert_eq!(
         pieces(&parse),
         [
-            piece(SyntaxKind::ATTR_TEXT, "@@", "@"),
+            piece(SyntaxKind::ATTR_TEXT, "\\@", "@"),
             piece(SyntaxKind::ATTR_TEXT, "if (a) ", "if (a) "),
-            piece(SyntaxKind::ATTR_TEXT, " b@c.com \\{", " b@c.com \\{"),
-            piece(SyntaxKind::MARKUP_TEXT, "me@d.io ", "me@d.io "),
-            piece(SyntaxKind::MARKUP_TEXT, "@@", "@"),
-            piece(SyntaxKind::MARKUP_TEXT, "@@", "@"),
-            piece(SyntaxKind::MARKUP_TEXT, " ", " "),
-            piece(SyntaxKind::MARKUP_TEXT, "@@", "@"),
+            piece(SyntaxKind::ATTR_TEXT, " b@c.com ", " b@c.com "),
+            piece(SyntaxKind::ATTR_TEXT, "\\\\\\{", "\\{"),
+            piece(SyntaxKind::ATTR_TEXT, "\\\\", "\\"),
+            piece(SyntaxKind::ATTR_TEXT, "\\\\", "\\\\"),
+            piece(SyntaxKind::MARKUP_TEXT, "me@d.io @@ ", "me@d.io @@ "),
+            piece(SyntaxKind::MARKUP_TEXT, "\\@", "@"),
             piece(SyntaxKind::MARKUP_TEXT, "\\{", "{"),
             piece(SyntaxKind::MARKUP_TEXT, "x", "x"),
             piece(SyntaxKind::MARKUP_TEXT, "\\}", "}"),
             piece(SyntaxKind::MARKUP_TEXT, " \\ &amp; ", " \\ &amp; "),
-            piece(SyntaxKind::MARKUP_TEXT, "@@", "@"),
+            piece(SyntaxKind::MARKUP_TEXT, "\\\\\\\\", "\\\\"),
+            piece(SyntaxKind::MARKUP_TEXT, "\\@", "@"),
+            piece(SyntaxKind::MARKUP_TEXT, "{w}\\\\", "{w}\\\\"),
         ]
     );
 }

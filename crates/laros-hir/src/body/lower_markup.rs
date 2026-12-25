@@ -97,8 +97,8 @@ impl LowerCtx {
         let value = if !attr.has_eq() {
             AttrValue::Bare
         } else if let Some(val_str) = attr.attr_value_str() {
-            // Lower the string value, which may contain holes (insertion expressions) and escaped
-            // `@@` sequences.
+            // Lower the string value, which may contain holes (insertion expressions) and escapes, like
+            // `\@`.
             let mut parts: Vec<AttrPart> = Vec::new();
             let mut has_holes = false;
 
@@ -158,7 +158,7 @@ impl LowerCtx {
         content_node: &SyntaxNode,
         drops_first_break: bool,
     ) -> Vec<MarkupChild> {
-        // First strip `COMMENT` tokens, unescape `@@` tokens, and merge adjacent `MARKUP_TEXT`
+        // First strip `COMMENT` tokens, decode the escapes, like `\@`, and merge adjacent `MARKUP_TEXT`
         // tokens so whitespace normalization runs on the comment-free stream (Language
         // specification → Markup → Text → Whitespace in text).
         enum RawContentItem {

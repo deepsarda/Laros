@@ -342,9 +342,9 @@ fn report_no_construct(
     advice: Arg,
 ) {
     let word = &p.text()[written];
-    // What shows the word as text: `@@` writes an `@`, and an insertion shows a string.
+    // What shows the word as text: `\@` writes an `@`, and an insertion shows a string.
     let escape = if word.starts_with('@') {
-        "@@else"
+        r"\@else"
     } else {
         "@{\"else\"}"
     };

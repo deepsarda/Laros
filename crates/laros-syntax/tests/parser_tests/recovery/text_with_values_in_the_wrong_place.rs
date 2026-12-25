@@ -67,6 +67,8 @@ fn text_with_a_value_is_told_the_tag_and_the_string_that_show_it() {
         ("It costs $5 now", "It costs $5 now"),
         // "Any other `@` … is text" (Modes → Back to code with @, rule 3).
         ("Write to bob@match.com now", "Write to bob@match.com now"),
+        ("Write to us @@home", "Write to us @@home"),
+        ("Hello there, @@{name}", "Hello there, @${name}"),
     ];
     let mut wrong = Vec::new();
     for place in PLACES {
@@ -84,8 +86,8 @@ fn text_with_a_value_is_told_the_tag_and_the_string_that_show_it() {
     assert_none(&wrong, 2 * PLACES.len() * texts.len());
 }
 
-/// A tag, a `"`, a `\` and a `${` are something else in a string, and `&amp;` and `@@`, which show `&`
-/// and `@` in a tag, show as they're written.
+/// A tag, a `"`, a `\` and a `${` are something else in a string, and `&amp;`, which shows `&` in a tag, shows
+/// as it's written.
 #[test]
 fn text_that_no_string_holds_as_it_is_is_told_the_tag_alone() {
     let texts = [
@@ -100,8 +102,9 @@ fn text_that_no_string_holds_as_it_is_is_told_the_tag_alone() {
         "Fish &amp; chips",
         "Less than 5&nbsp;kg, @{name}",
         "It&#39;s @{name} again",
-        "Write to us @@home",
-        "Hello there, @@\\{name\\}",
+        "Hello there, \\@\\{name\\}",
+        "Hello there, \\@{name}",
+        "The files are in C:\\\\@{dir}",
     ];
     let mut wrong = Vec::new();
     for place in PLACES {
@@ -127,7 +130,6 @@ fn text_with_bare_braces_is_told_a_tag_without_its_words() {
             "Hello there, ${name} and @{other}",
             "Hello there, @{name} and @{other}",
         ),
-        ("Hello there, @@{name}", "Hello there, @{name}"),
         ("You have {count + 1} items", "You have @{count + 1} items"),
     ];
     let mut wrong = Vec::new();

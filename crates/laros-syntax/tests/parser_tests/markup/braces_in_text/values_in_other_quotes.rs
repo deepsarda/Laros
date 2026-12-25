@@ -1,13 +1,13 @@
 //! A value in single quotes or backticks that's nothing but a name in braces, like `class='{name}'`. The
 //! error is the quotes', since a value "in single quotes or backticks" is "one error, over the whole value"
-//! (Language specification → Markup → Attributes). Its advice can't be `class="{name}"`: "a value that's
-//! nothing except a name in braces" is an error in double quotes too (Language specification → Markup →
-//! Text, rule 1). So it's `class=@{name}`. The braces may have been meant as text, so no edit that writes
-//! it is safe.
+//! (Language specification → Markup → Attributes). Its advice can't be `class="{name}"`, since a name in
+//! braces is an error in double quotes too (Language specification → Markup → Text, rule 1). So it's
+//! `class=@{name}`, and `"Hello @{name}"` with other text beside it. The braces may have been meant as text,
+//! so no edit that writes a value is safe.
 
 use laros_diagnostics::Code;
 
-use super::attribute_values::{TAGS, VALUES};
+use super::attribute_values::{TAGS, VALUES, name_in};
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, diag};
 
@@ -25,12 +25,6 @@ fn refused(start: usize, value: &str, attribute: &str) -> Diag {
         "an attribute's value goes in double quotes, or in @{ } when it's code",
         &format!("Write `{attribute}`."),
     )
-}
-
-/// The name of the attribute that has the `§` of `tag` for its value.
-fn name_in(tag: &str) -> &str {
-    let (before, _) = tag.split_once("=§").expect("an attribute with a value");
-    before.rsplit(' ').next().unwrap_or(before)
 }
 
 #[test]
@@ -130,8 +124,43 @@ fn an_event_a_binding_and_a_name_from_elsewhere_get_the_name_as_code() {
     assert_none(&wrong, 8);
 }
 
-/// Braces with anything else in them or beside them are text in double quotes, so these are as certain as
-/// any other text in single ones.
+/// Each name goes between the double quotes as its value. A pattern's `\p{L}` was most likely meant as text,
+/// so there it's the braces that go in, each with its `\`.
+#[test]
+fn a_name_beside_other_text_in_other_quotes_is_written_as_it_goes_in_double_ones() {
+    let texts = [
+        ("Use {name} here", "Use @{name} here"),
+        ("{first} {last}", "@{first} @{last}"),
+        ("{first}{last}", "@{first}@{last}"),
+        ("/users/{id}", "/users/@{id}"),
+        ("{ user.id }/edit", "@{user.id}/edit"),
+        ("{0} {{a}}", "{0} @{a}"),
+        ("\\\\{a}", "\\\\@{a}"),
+        ("\\p{L}+", "\\p\\{L\\}+"),
+        ("[\\p{L} ]{a}", "[\\p\\{L\\} ]@{a}"),
+    ];
+    let mut wrong = Vec::new();
+    for tag in TAGS {
+        for ([open, close], has_edit) in QUOTES {
+            for (text, meant) in texts {
+                let (value, right) = (format!("{open}{text}{close}"), format!("\"{meant}\""));
+                let attribute = format!("{}={right}", name_in(tag.1));
+                wrong.extend(differs(tag, &value, &right, |start| {
+                    let error = refused(start, &value, &attribute);
+                    if has_edit {
+                        error.not_safe(&right)
+                    } else {
+                        error
+                    }
+                }));
+            }
+        }
+    }
+    assert_none(&wrong, TAGS.len() * QUOTES.len() * texts.len());
+}
+
+/// Braces with anything but one name in them are text in double quotes, and so are those behind a `\`. So
+/// these are as certain as any other text in single ones.
 #[test]
 fn any_other_braces_in_single_quotes_stay_text_with_a_safe_edit() {
     let mut wrong = Vec::new();
@@ -143,14 +172,12 @@ fn any_other_braces_in_single_quotes_stay_text_with_a_safe_edit() {
         "{a, b}",
         "{0}",
         "{a b}",
-        "Use {name} here",
-        "{first} {last}",
-        "{first}{last}",
-        "/users/{id}",
-        "{id}/edit",
+        "{ a: 1 }",
         "[0-9]{4}",
         "\\{count\\}",
         "\\{count}",
+        "Hello \\{name\\}",
+        "\\p\\{L\\}",
     ];
     for tag in TAGS {
         for text in texts {

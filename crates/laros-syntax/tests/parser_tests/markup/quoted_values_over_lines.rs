@@ -59,7 +59,7 @@ const VALUES: [&str; 42] = [
     "a¶@{f((b) <c, \"d\")} e",
     // What would end a tag or open a comment in code is text here.
     "a > b¶ </p> <i> /> c // d",
-    "a@@{b¶} c¶{ d }",
+    "a\\@{b¶} c¶{ d, e }\\\\¶\\",
     "/search?q=¶",
     "a¶b=",
 ];

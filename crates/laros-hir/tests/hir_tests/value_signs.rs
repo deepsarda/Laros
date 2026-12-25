@@ -51,13 +51,14 @@ fn a_value_with_a_strings_sign_has_the_value_and_the_names_of_the_right_one() {
         "\"a §{\"b ${name}\"} c\"",
         "\"a\n    §{name}\n    b\"",
         "\"§{nme}\"",
+        "\"/@§{name}\"",
     ] {
         let marked = with_value(value);
         assert_reads_as(&marked, &marked.replace('§', "@"));
     }
-    // Behind an `@`, that one is text in both, and written twice in the right one.
-    let marked = with_value("\"/@§{name}\"");
-    assert_reads_as(&marked, &marked.replace("@§{", "@@@{"));
+    // Behind a `\`, that one is text: "two `\` in front of a sign write one".
+    let marked = with_value("\"a\\§{name}\"");
+    assert_reads_as(&marked, &marked.replace("\\§{", "\\\\@{"));
 }
 
 /// The closed hole's body, and the left open one's: what it holds is read up to the quote.

@@ -140,7 +140,7 @@ fn an_else_after_a_header_with_no_parentheses_continues_the_if() {
             at(input, "@if", 0),
             "@if",
             "`@if x {` looks like an @if without the parentheses around its condition",
-            "Write `@if (x) {`. To show the text \"@if\", write `@@if`.",
+            "Write `@if (x) {`. To show the text \"@if\", write `\\@if`.",
         )],
     );
 }

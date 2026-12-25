@@ -1,7 +1,7 @@
 //! What React and Svelte write in braces beside a value: a tag, a list, a choice, a comment and a
 //! space. Each is an error where its braces open, and Laros has a form of its own for it.
 
-use super::{Row, assert_in_every_place, told};
+use super::{assert_in_every_place, fixed, told};
 
 #[test]
 fn a_tag_behind_a_condition_in_braces_is_one_error() {
@@ -36,16 +36,16 @@ fn a_list_in_braces_is_one_error_beside_those_in_its_items() {
             "«{»xs.map((x) => <li>one</li>)}",
             "@for (string x of xs; key x) { <li>one</li> }",
         ),
-        Row {
-            marked: "«{»xs.map((x) => <li>«{x}»</li>)}",
-            writes: &[None, Some("@{x}")],
-            right: "@for (string x of xs; key x) { <li>@{x}</li> }",
-        },
-        Row {
-            marked: "«{»xs.map((x) => (\n  <li>«{x.name}»: «{x.price}»</li>\n))}",
-            writes: &[None, Some("@{x.name}"), Some("@{x.price}")],
-            right: "@for (Item x of xs; key x.id) {\n  <li>@{x.name}: @{x.price}</li>\n}",
-        },
+        fixed(
+            "«{»xs.map((x) => <li>«{x}»</li>)}",
+            &[None, Some("@{x}")],
+            "@for (string x of xs; key x) { <li>@{x}</li> }",
+        ),
+        fixed(
+            "«{»xs.map((x) => (\n  <li>«{x.name}»: «{x.price}»</li>\n))}",
+            &[None, Some("@{x.name}"), Some("@{x.price}")],
+            "@for (Item x of xs; key x.id) {\n  <li>@{x.name}: @{x.price}</li>\n}",
+        ),
         told(
             "«{»xs.map((x) => { return <li>one</li> })}",
             "@for (string x of xs; key x) { <li>one</li> }",
@@ -66,21 +66,21 @@ fn a_comment_in_braces_is_one_error() {
 #[test]
 fn sveltes_blocks_are_an_error_at_each_of_their_tags() {
     assert_in_every_place(&[
-        Row {
-            marked: "«{»#if open}<p>a</p>«{»/if}",
-            writes: &[None, None],
-            right: "@if (open) { <p>a</p> }",
-        },
-        Row {
-            marked: "«{»#if open}<p>a</p>«{»:else}<p>b</p>«{»/if}",
-            writes: &[None, None, None],
-            right: "@if (open) { <p>a</p> } else { <p>b</p> }",
-        },
-        Row {
-            marked: "«{»#each xs as x}<li>«{x}»</li>«{»/each}",
-            writes: &[None, Some("@{x}"), None],
-            right: "@for (string x of xs; key x) { <li>@{x}</li> }",
-        },
+        fixed(
+            "«{»#if open}<p>a</p>«{»/if}",
+            &[None, None],
+            "@if (open) { <p>a</p> }",
+        ),
+        fixed(
+            "«{»#if open}<p>a</p>«{»:else}<p>b</p>«{»/if}",
+            &[None, None, None],
+            "@if (open) { <p>a</p> } else { <p>b</p> }",
+        ),
+        fixed(
+            "«{»#each xs as x}<li>«{x}»</li>«{»/each}",
+            &[None, Some("@{x}"), None],
+            "@for (string x of xs; key x) { <li>@{x}</li> }",
+        ),
         told("«{»@html text}", "@{text}"),
     ]);
 }

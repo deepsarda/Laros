@@ -209,7 +209,7 @@ fn a_condition_with_in_and_no_parentheses_in_markup_is_one_error_that_writes_the
     let mut wrong = Vec::new();
     for (word, text) in IN_MARKUP {
         let (anchor, called, shown) = match word {
-            "@if" => ("@if", "an @if", "@@if"),
+            "@if" => ("@if", "an @if", "\\@if"),
             _ => ("else", "an else if", "@{\"else\"}"),
         };
         for (written, laros, _, in_a_text) in CONDITIONS {

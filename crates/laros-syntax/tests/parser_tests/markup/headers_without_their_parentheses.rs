@@ -19,7 +19,7 @@ fn no_parentheses(input: &str, keyword: &str, header: &str, needs: &str, written
             "`{keyword} {header}{{` looks like {article} {keyword} without the parentheses around {needs}"
         ),
         &format!(
-            "Write `{keyword} ({written}) {{`. To show the text \"{keyword}\", write `@{keyword}`."
+            "Write `{keyword} ({written}) {{`. To show the text \"{keyword}\", write `\\{keyword}`."
         ),
     )
 }

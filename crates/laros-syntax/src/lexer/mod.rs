@@ -28,9 +28,8 @@ pub(crate) use code::{
 pub(crate) use comment_ends::CommentEnds;
 pub(crate) use markup::{
     AtKeyword, BareHeader, CommentEnd, ELSE_IFS, bare_header, else_if_word, ends_at_keyword,
-    ends_with_lone_at, holds_hole, is_escaped_brace, one_word_else_if, quoted_word_end,
-    refused_comment_end, starts_at_keyword, starts_hole, starts_tag, starts_tag_in_code,
-    tag_name_len,
+    escape_len, holds_hole, one_word_else_if, quoted_word_end, refused_comment_end,
+    starts_at_keyword, starts_hole, starts_tag, starts_tag_in_code, tag_name_len,
 };
 pub(crate) use units::SaidUnit;
 pub use units::{DurationUnit, SizeUnit, Unit};
@@ -47,7 +46,7 @@ pub enum Mode {
     /// Inside a quoted attribute value `"..."`: plain text and `@{`.
     AttrText,
     /// Inside element content `>...</`: markup text (preserving spaces/newlines), `@{`, `@`
-    /// keywords, `@@`, comments.
+    /// keywords, escapes, comments.
     Content,
     /// Inside a single-line `"..."` string: text, escapes, `${`, closing `"`, EOL error.
     StringSingle,

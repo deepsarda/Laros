@@ -232,7 +232,7 @@ macro_rules! syntax_codes_s001_to_s046 {
                 count_in_text: false,
                 text: "`{0}` looks like {1} without {2}",
                 fix: "{3} To show the text \"{4}\", write `{5}`.",
-                explain: "In a tag's content, `@if`, `@for`, `@match` and `@catch` are followed by their parentheses and block, and the `else` after an `@if`'s block by its own block, or by an `if` with its condition in parentheses. To show the word as text, write `@@if`, or `@{\"else\"}` right after an `@if`'s block.",
+                explain: "In a tag's content, `@if`, `@for`, `@match` and `@catch` are followed by their parentheses and block, and the `else` after an `@if`'s block by its own block, or by an `if` with its condition in parentheses. To show the word as text, write `\\@if`, or `@{\"else\"}` right after an `@if`'s block.",
             }
             S026 {
                 meaning: "`@else` does not follow an `@if` block",
@@ -240,7 +240,7 @@ macro_rules! syntax_codes_s001_to_s046 {
                 lint: None,
                 count_in_text: false,
                 text: "this @else doesn't follow an @if block, so there's nothing for it to continue",
-                fix: "Write `else` after the closing }} of an @if, with no text between them. To show the text \"@else\", write `@@else`.",
+                fix: "Write `else` after the closing }} of an @if, with no text between them. To show the text \"@else\", write `\\@else`.",
                 explain: "An `else` continues the `@if` whose block it follows, with only spaces, line breaks and comments between them, and takes no `@`.",
             }
             S027 {

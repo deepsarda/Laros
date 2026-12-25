@@ -140,7 +140,7 @@ fn a_comment_behind_an_at_else_with_no_if_before_it_reads_as_a_space() {
             at(input, "@else", 0),
             "@else",
             "this @else doesn't follow an @if block, so there's nothing for it to continue",
-            "Write `else` after the closing } of an @if, with no text between them. To show the text \"@else\", write `@@else`.",
+            "Write `else` after the closing } of an @if, with no text between them. To show the text \"@else\", write `\\@else`.",
         )]
     });
 }
@@ -209,8 +209,9 @@ fn a_keyword_before_a_comment_and_words_is_the_one_error_of_a_sentence() {
         for comment in comments {
             let input = format!("<p>use {keyword}{comment}when needed</p>\n<i>z</i>\n");
             let checked = check(Entry::Content, &input);
-            let fix =
-                format!("Write `{construct}`. To show the text \"{keyword}\", write `@{keyword}`.");
+            let fix = format!(
+                "Write `{construct}`. To show the text \"{keyword}\", write `\\{keyword}`."
+            );
             // Whether the message quotes the comment too is its wording's to say.
             let told = matches!(&checked.diags[..], [error]
                 if error.code == Code::S025
@@ -290,8 +291,9 @@ fn a_comment_before_a_header_with_no_parentheses_changes_neither_the_error_nor_t
         for comment in comments {
             let input = format!("<p>use {keyword}{comment}{header} {block}</p>\n<i>z</i>\n");
             let checked = check(Entry::Content, &input);
-            let fix =
-                format!("Write `{construct}`. To show the text \"{keyword}\", write `@{keyword}`.");
+            let fix = format!(
+                "Write `{construct}`. To show the text \"{keyword}\", write `\\{keyword}`."
+            );
             let told = matches!(&checked.diags[..], [error]
                 if error.code == Code::S025
                     && error.at == at(&input, keyword, 0)

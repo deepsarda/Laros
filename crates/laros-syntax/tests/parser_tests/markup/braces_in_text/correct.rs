@@ -83,10 +83,10 @@ fn any_other_backslash_shows_as_itself() {
         ("\\", "\\"),
         ("\\\\", "\\\\"),
         ("\\\"a\\\"", "\\\"a\\\""),
-        // The last `\` before a brace is that brace's.
-        ("\\\\{", "\\{"),
-        ("\\\\\\}", "\\\\}"),
-        ("C:\\dir\\\\{user\\}", "C:\\dir\\{user}"),
+        // Before a brace, the last `\` is that brace's, and the two in front of it write one.
+        ("\\\\\\{", "\\{"),
+        ("\\\\\\}", "\\}"),
+        ("C:\\dir\\\\\\{user\\}", "C:\\dir\\{user}"),
     ]);
 }
 
@@ -98,11 +98,13 @@ fn insertions_beside_text_and_real_braces_are_no_bare_braces() {
         ("@{first}@{last}", "••"),
         ("\\{@{name}\\}", "{•}"),
         ("$@{price}", "$•"),
-        ("\\@{name}", "\\•"),
-        ("@@\\{name\\}", "@{name}"),
+        ("\\@{name}", "@{name}"),
+        ("\\\\@{name}", "\\•"),
+        ("@@{name}", "@•"),
+        ("@@\\{name\\}", "@@{name}"),
         ("@\\{name\\}", "@{name}"),
         ("@\\{", "@{"),
-        ("@@\\{", "@{"),
+        ("@@\\{", "@@{"),
         ("deep@d.io \\{a\\}", "deep@d.io {a}"),
     ]);
 }
@@ -236,7 +238,7 @@ fn the_tree_of_escaped_braces_and_other_backslashes() {
         "escaped_braces_in_text",
         Entry::Content,
         concat!(
-            "<p title=\"\\{a\\} {b\">\\{@{a}\\} \\n \\\\{\n  C:\\dir\\ @@\\{</p>\n",
+            "<p title=\"\\{a\\} {b\">\\{@{a}\\} \\n \\\\\\{\n  C:\\dir\\ @@\\{</p>\n",
             "<ul>@if (b) { <li>\\}</li> }\\} if (c) \\{ d \\}</ul>\n",
         ),
         &[],

@@ -73,4 +73,4 @@ SOURCE_FILE@0..55
       GT@54..55 ">"
 === DIAGNOSTICS ===
 S025@26..31 "@else": `@else if b {` looks like an @else if without the parentheses around its condition
-    fix: Write `else if (b) {`. To show the text "@else", write `@@else`.
+    fix: Write `else if (b) {`. To show the text "@else", write `\@else`.

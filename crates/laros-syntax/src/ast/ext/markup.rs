@@ -2,7 +2,7 @@
 //! tokens once here: they are contextual words and escapes, not token kinds of their own.
 
 use crate::ast::{AstNode, TagAttribute, TimerExpr};
-use crate::lexer::is_escaped_brace;
+use crate::lexer::escape_len;
 use crate::{SyntaxElement, SyntaxKind, SyntaxToken};
 
 /// Which timer a `TIMER_EXPR` is, by the word it starts with.
@@ -84,9 +84,8 @@ impl TagAttribute {
     }
 }
 
-/// A piece of an element's text or of a quoted attribute value. The lexer gives the escape
-/// `@@` a token of its own, and page text's `\{` and `\}` too, so a piece is either an escape or text with
-/// none in it.
+/// A piece of an element's text or of a quoted attribute value. The lexer gives an [escape](escape_len),
+/// like `\@` or `\{`, a token of its own, so a piece is either one or text with none in it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct TextPiece(SyntaxToken);
 
@@ -106,16 +105,22 @@ impl TextPiece {
         &self.0
     }
 
-    /// The text the piece stands for: an escape's second character, and the piece's own text
-    /// otherwise. In an attribute's value a `\` is text.
+    /// The text the piece stands for: an escape's second half, and the piece's own text otherwise.
     #[must_use]
     pub fn value(&self) -> &str {
-        match self.0.text() {
-            "@@" => "@",
-            text if self.0.kind() == SyntaxKind::MARKUP_TEXT && is_escaped_brace(text) => {
-                &text[1..]
-            }
-            text => text,
+        let text = self.0.text();
+        let is_row = text.bytes().all(|byte| byte == b'\\');
+        let is_escape = if is_row {
+            // The sign that makes a row of `\` an escape stands in the next piece, or starts a hole.
+            let next = self.0.next_token();
+            next.is_some_and(|next| next.text().starts_with(['@', '{', '}']))
+        } else {
+            escape_len(text, 0) == Some(text.len())
+        };
+        if is_escape {
+            &text[text.len() / 2..]
+        } else {
+            text
         }
     }
 }

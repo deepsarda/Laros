@@ -25,7 +25,7 @@ mod tag_in_code;
 use laros_diagnostics::Code;
 
 use crate::SyntaxKind;
-use crate::lexer::{Mode, ends_at_keyword, is_escaped_brace, one_word_else_if, tag_name_len};
+use crate::lexer::{Mode, ends_at_keyword, escape_len, one_word_else_if, tag_name_len};
 use crate::parser::{CompletedMarker, Nest, Parser};
 
 pub(crate) use self::bare_value::ClosedBrackets;
@@ -237,7 +237,7 @@ fn parse_nameless_tag(p: &mut Parser<'_>) {
 fn split_text_before_block_close(p: &mut Parser<'_>, open_offset: usize) -> bool {
     let range = p.current_range();
     let text = &p.text()[range];
-    if !text.contains('}') || is_escaped_brace(text) {
+    if !text.contains('}') || escape_len(p.text(), range.start().into()).is_some() {
         return false;
     }
     let end = usize::from(range.end());

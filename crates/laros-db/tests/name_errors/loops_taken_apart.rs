@@ -140,7 +140,7 @@ fn no_parentheses(header: &str, meant: &str) -> Expected {
     error(
         Code::S025,
         &format!("`@for {header} {{` looks like a @for without the parentheses around its header"),
-        &format!("Write `@for ({meant}) {{`. To show the text \"@for\", write `@@for`."),
+        &format!("Write `@for ({meant}) {{`. To show the text \"@for\", write `\\@for`."),
     )
 }
 
@@ -195,7 +195,7 @@ fn a_loop_without_its_parentheses_over_two_names_declares_both_and_has_the_loop_
     let header = "a, b of names";
     let message =
         format!("`@for {header} {{` looks like a @for without the parentheses around its header");
-    let fix = "For a list, write `@for (number i of List.range(0, names.length); key i) {`, and read each item in the block, like `names[i]`. For a map, write `@for (MapEntry<string, number> e of names.entries; key e.key) {`, and read `e.key` and `e.value` in the block. To show the text \"@for\", write `@@for`.";
+    let fix = "For a list, write `@for (number i of List.range(0, names.length); key i) {`, and read each item in the block, like `names[i]`. For a map, write `@for (MapEntry<string, number> e of names.entries; key e.key) {`, and read `e.key` and `e.value` in the block. To show the text \"@for\", write `\\@for`.";
     assert_loop_declares(header, "@{«a»} @{«b»}", &[error(Code::S025, &message, fix)]);
 }
 

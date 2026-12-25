@@ -3,7 +3,7 @@ source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (147 bytes, trailing-lf) ===
-<a class = "a" title= "it's `b` {c} $d #{e} 'f'"
+<a class = "a" title= "it's `b` {3} $d #{5} 'f'"
   href="/a/@{b}/c?d=1&e=2" id=@{f} data-g="" hidden
   class:done=@{h} on:click=@{() => i()}>x</a>
 === OUTPUT ===
@@ -29,7 +29,7 @@ SOURCE_FILE@0..147
         WHITESPACE@21..22 " "
         ATTR_VALUE_STR@22..48
           STRING_OPEN@22..23 "\""
-          ATTR_TEXT@23..47 "it's `b` {c} $d #{e} 'f'"
+          ATTR_TEXT@23..47 "it's `b` {3} $d #{5} 'f'"
           STRING_CLOSE@47..48 "\""
       NEWLINE@48..49 "\n"
       WHITESPACE@49..51 "  "

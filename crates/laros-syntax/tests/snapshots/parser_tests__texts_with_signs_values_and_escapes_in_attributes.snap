@@ -1,0 +1,536 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (653 bytes, trailing-lf) ===
+<img alt="@{name}" />
+<img alt="Hello @{name}!" />
+<img alt="@{ user.name }" />
+<img alt="@{a}@{b}" />
+<img alt="\@{name}" />
+<img alt="@\{name\}" />
+<img alt="\@\{name\}" />
+<img alt="\@{a} and @{b}" />
+<img alt="\@{a @{b} c}" />
+<img alt="\@{a" />
+<img alt="@@{name}" />
+<img alt="\@@{name}" />
+<img alt="$@{price}" />
+<img alt="$\{name\}" />
+<img alt="$5 and 5$" />
+<img alt="deep@example.com" />
+<img alt="@deep and @ deep" />
+<img alt="a@@b" />
+<img alt="\@if (x) \{ y \}" />
+<img alt="[0-9]\{4\}" />
+<img alt="a@\{2\}" />
+<img alt="\\@{dir}" />
+<img alt="C:\\@{dir}" />
+<img alt="C:\@{dir}" />
+<img alt="C:\\\@{dir}" />
+<img alt="C:\\\\@{dir}" />
+=== OUTPUT ===
+SOURCE_FILE@0..653
+  ELEMENT@0..21
+    START_TAG@0..21
+      LT@0..1 "<"
+      TAG_NAME@1..4 "img"
+      WHITESPACE@4..5 " "
+      TAG_ATTRIBUTE@5..18
+        ATTR_NAME@5..8 "alt"
+        EQ@8..9 "="
+        ATTR_VALUE_STR@9..18
+          STRING_OPEN@9..10 "\""
+          INSERTION_EXPR@10..17
+            AT_BRACE@10..12 "@{"
+            EXPR_STMT@12..16
+              PATH_EXPR@12..16
+                NAME@12..16 "name"
+            R_BRACE@16..17 "}"
+          STRING_CLOSE@17..18 "\""
+      WHITESPACE@18..19 " "
+      SLASH_GT@19..21 "/>"
+  MARKUP_TEXT@21..22 "\n"
+  ELEMENT@22..50
+    START_TAG@22..50
+      LT@22..23 "<"
+      TAG_NAME@23..26 "img"
+      WHITESPACE@26..27 " "
+      TAG_ATTRIBUTE@27..47
+        ATTR_NAME@27..30 "alt"
+        EQ@30..31 "="
+        ATTR_VALUE_STR@31..47
+          STRING_OPEN@31..32 "\""
+          ATTR_TEXT@32..38 "Hello "
+          INSERTION_EXPR@38..45
+            AT_BRACE@38..40 "@{"
+            EXPR_STMT@40..44
+              PATH_EXPR@40..44
+                NAME@40..44 "name"
+            R_BRACE@44..45 "}"
+          ATTR_TEXT@45..46 "!"
+          STRING_CLOSE@46..47 "\""
+      WHITESPACE@47..48 " "
+      SLASH_GT@48..50 "/>"
+  MARKUP_TEXT@50..51 "\n"
+  ELEMENT@51..79
+    START_TAG@51..79
+      LT@51..52 "<"
+      TAG_NAME@52..55 "img"
+      WHITESPACE@55..56 " "
+      TAG_ATTRIBUTE@56..76
+        ATTR_NAME@56..59 "alt"
+        EQ@59..60 "="
+        ATTR_VALUE_STR@60..76
+          STRING_OPEN@60..61 "\""
+          INSERTION_EXPR@61..75
+            AT_BRACE@61..63 "@{"
+            WHITESPACE@63..64 " "
+            EXPR_STMT@64..73
+              FIELD_EXPR@64..73
+                PATH_EXPR@64..68
+                  NAME@64..68 "user"
+                DOT@68..69 "."
+                NAME@69..73 "name"
+            WHITESPACE@73..74 " "
+            R_BRACE@74..75 "}"
+          STRING_CLOSE@75..76 "\""
+      WHITESPACE@76..77 " "
+      SLASH_GT@77..79 "/>"
+  MARKUP_TEXT@79..80 "\n"
+  ELEMENT@80..102
+    START_TAG@80..102
+      LT@80..81 "<"
+      TAG_NAME@81..84 "img"
+      WHITESPACE@84..85 " "
+      TAG_ATTRIBUTE@85..99
+        ATTR_NAME@85..88 "alt"
+        EQ@88..89 "="
+        ATTR_VALUE_STR@89..99
+          STRING_OPEN@89..90 "\""
+          INSERTION_EXPR@90..94
+            AT_BRACE@90..92 "@{"
+            EXPR_STMT@92..93
+              PATH_EXPR@92..93
+                NAME@92..93 "a"
+            R_BRACE@93..94 "}"
+          INSERTION_EXPR@94..98
+            AT_BRACE@94..96 "@{"
+            EXPR_STMT@96..97
+              PATH_EXPR@96..97
+                NAME@96..97 "b"
+            R_BRACE@97..98 "}"
+          STRING_CLOSE@98..99 "\""
+      WHITESPACE@99..100 " "
+      SLASH_GT@100..102 "/>"
+  MARKUP_TEXT@102..103 "\n"
+  ELEMENT@103..125
+    START_TAG@103..125
+      LT@103..104 "<"
+      TAG_NAME@104..107 "img"
+      WHITESPACE@107..108 " "
+      TAG_ATTRIBUTE@108..122
+        ATTR_NAME@108..111 "alt"
+        EQ@111..112 "="
+        ATTR_VALUE_STR@112..122
+          STRING_OPEN@112..113 "\""
+          ATTR_TEXT@113..115 "\\@"
+          ATTR_TEXT@115..121 "{name}"
+          STRING_CLOSE@121..122 "\""
+      WHITESPACE@122..123 " "
+      SLASH_GT@123..125 "/>"
+  MARKUP_TEXT@125..126 "\n"
+  ELEMENT@126..149
+    START_TAG@126..149
+      LT@126..127 "<"
+      TAG_NAME@127..130 "img"
+      WHITESPACE@130..131 " "
+      TAG_ATTRIBUTE@131..146
+        ATTR_NAME@131..134 "alt"
+        EQ@134..135 "="
+        ATTR_VALUE_STR@135..146
+          STRING_OPEN@135..136 "\""
+          ATTR_TEXT@136..137 "@"
+          ATTR_TEXT@137..139 "\\{"
+          ATTR_TEXT@139..143 "name"
+          ATTR_TEXT@143..145 "\\}"
+          STRING_CLOSE@145..146 "\""
+      WHITESPACE@146..147 " "
+      SLASH_GT@147..149 "/>"
+  MARKUP_TEXT@149..150 "\n"
+  ELEMENT@150..174
+    START_TAG@150..174
+      LT@150..151 "<"
+      TAG_NAME@151..154 "img"
+      WHITESPACE@154..155 " "
+      TAG_ATTRIBUTE@155..171
+        ATTR_NAME@155..158 "alt"
+        EQ@158..159 "="
+        ATTR_VALUE_STR@159..171
+          STRING_OPEN@159..160 "\""
+          ATTR_TEXT@160..162 "\\@"
+          ATTR_TEXT@162..164 "\\{"
+          ATTR_TEXT@164..168 "name"
+          ATTR_TEXT@168..170 "\\}"
+          STRING_CLOSE@170..171 "\""
+      WHITESPACE@171..172 " "
+      SLASH_GT@172..174 "/>"
+  MARKUP_TEXT@174..175 "\n"
+  ELEMENT@175..203
+    START_TAG@175..203
+      LT@175..176 "<"
+      TAG_NAME@176..179 "img"
+      WHITESPACE@179..180 " "
+      TAG_ATTRIBUTE@180..200
+        ATTR_NAME@180..183 "alt"
+        EQ@183..184 "="
+        ATTR_VALUE_STR@184..200
+          STRING_OPEN@184..185 "\""
+          ATTR_TEXT@185..187 "\\@"
+          ATTR_TEXT@187..195 "{a} and "
+          INSERTION_EXPR@195..199
+            AT_BRACE@195..197 "@{"
+            EXPR_STMT@197..198
+              PATH_EXPR@197..198
+                NAME@197..198 "b"
+            R_BRACE@198..199 "}"
+          STRING_CLOSE@199..200 "\""
+      WHITESPACE@200..201 " "
+      SLASH_GT@201..203 "/>"
+  MARKUP_TEXT@203..204 "\n"
+  ELEMENT@204..230
+    START_TAG@204..230
+      LT@204..205 "<"
+      TAG_NAME@205..208 "img"
+      WHITESPACE@208..209 " "
+      TAG_ATTRIBUTE@209..227
+        ATTR_NAME@209..212 "alt"
+        EQ@212..213 "="
+        ATTR_VALUE_STR@213..227
+          STRING_OPEN@213..214 "\""
+          ATTR_TEXT@214..216 "\\@"
+          ATTR_TEXT@216..219 "{a "
+          INSERTION_EXPR@219..223
+            AT_BRACE@219..221 "@{"
+            EXPR_STMT@221..222
+              PATH_EXPR@221..222
+                NAME@221..222 "b"
+            R_BRACE@222..223 "}"
+          ATTR_TEXT@223..226 " c}"
+          STRING_CLOSE@226..227 "\""
+      WHITESPACE@227..228 " "
+      SLASH_GT@228..230 "/>"
+  MARKUP_TEXT@230..231 "\n"
+  ELEMENT@231..249
+    START_TAG@231..249
+      LT@231..232 "<"
+      TAG_NAME@232..235 "img"
+      WHITESPACE@235..236 " "
+      TAG_ATTRIBUTE@236..246
+        ATTR_NAME@236..239 "alt"
+        EQ@239..240 "="
+        ATTR_VALUE_STR@240..246
+          STRING_OPEN@240..241 "\""
+          ATTR_TEXT@241..243 "\\@"
+          ATTR_TEXT@243..245 "{a"
+          STRING_CLOSE@245..246 "\""
+      WHITESPACE@246..247 " "
+      SLASH_GT@247..249 "/>"
+  MARKUP_TEXT@249..250 "\n"
+  ELEMENT@250..272
+    START_TAG@250..272
+      LT@250..251 "<"
+      TAG_NAME@251..254 "img"
+      WHITESPACE@254..255 " "
+      TAG_ATTRIBUTE@255..269
+        ATTR_NAME@255..258 "alt"
+        EQ@258..259 "="
+        ATTR_VALUE_STR@259..269
+          STRING_OPEN@259..260 "\""
+          ATTR_TEXT@260..261 "@"
+          INSERTION_EXPR@261..268
+            AT_BRACE@261..263 "@{"
+            EXPR_STMT@263..267
+              PATH_EXPR@263..267
+                NAME@263..267 "name"
+            R_BRACE@267..268 "}"
+          STRING_CLOSE@268..269 "\""
+      WHITESPACE@269..270 " "
+      SLASH_GT@270..272 "/>"
+  MARKUP_TEXT@272..273 "\n"
+  ELEMENT@273..296
+    START_TAG@273..296
+      LT@273..274 "<"
+      TAG_NAME@274..277 "img"
+      WHITESPACE@277..278 " "
+      TAG_ATTRIBUTE@278..293
+        ATTR_NAME@278..281 "alt"
+        EQ@281..282 "="
+        ATTR_VALUE_STR@282..293
+          STRING_OPEN@282..283 "\""
+          ATTR_TEXT@283..285 "\\@"
+          INSERTION_EXPR@285..292
+            AT_BRACE@285..287 "@{"
+            EXPR_STMT@287..291
+              PATH_EXPR@287..291
+                NAME@287..291 "name"
+            R_BRACE@291..292 "}"
+          STRING_CLOSE@292..293 "\""
+      WHITESPACE@293..294 " "
+      SLASH_GT@294..296 "/>"
+  MARKUP_TEXT@296..297 "\n"
+  ELEMENT@297..320
+    START_TAG@297..320
+      LT@297..298 "<"
+      TAG_NAME@298..301 "img"
+      WHITESPACE@301..302 " "
+      TAG_ATTRIBUTE@302..317
+        ATTR_NAME@302..305 "alt"
+        EQ@305..306 "="
+        ATTR_VALUE_STR@306..317
+          STRING_OPEN@306..307 "\""
+          ATTR_TEXT@307..308 "$"
+          INSERTION_EXPR@308..316
+            AT_BRACE@308..310 "@{"
+            EXPR_STMT@310..315
+              PATH_EXPR@310..315
+                NAME@310..315 "price"
+            R_BRACE@315..316 "}"
+          STRING_CLOSE@316..317 "\""
+      WHITESPACE@317..318 " "
+      SLASH_GT@318..320 "/>"
+  MARKUP_TEXT@320..321 "\n"
+  ELEMENT@321..344
+    START_TAG@321..344
+      LT@321..322 "<"
+      TAG_NAME@322..325 "img"
+      WHITESPACE@325..326 " "
+      TAG_ATTRIBUTE@326..341
+        ATTR_NAME@326..329 "alt"
+        EQ@329..330 "="
+        ATTR_VALUE_STR@330..341
+          STRING_OPEN@330..331 "\""
+          ATTR_TEXT@331..332 "$"
+          ATTR_TEXT@332..334 "\\{"
+          ATTR_TEXT@334..338 "name"
+          ATTR_TEXT@338..340 "\\}"
+          STRING_CLOSE@340..341 "\""
+      WHITESPACE@341..342 " "
+      SLASH_GT@342..344 "/>"
+  MARKUP_TEXT@344..345 "\n"
+  ELEMENT@345..368
+    START_TAG@345..368
+      LT@345..346 "<"
+      TAG_NAME@346..349 "img"
+      WHITESPACE@349..350 " "
+      TAG_ATTRIBUTE@350..365
+        ATTR_NAME@350..353 "alt"
+        EQ@353..354 "="
+        ATTR_VALUE_STR@354..365
+          STRING_OPEN@354..355 "\""
+          ATTR_TEXT@355..364 "$5 and 5$"
+          STRING_CLOSE@364..365 "\""
+      WHITESPACE@365..366 " "
+      SLASH_GT@366..368 "/>"
+  MARKUP_TEXT@368..369 "\n"
+  ELEMENT@369..399
+    START_TAG@369..399
+      LT@369..370 "<"
+      TAG_NAME@370..373 "img"
+      WHITESPACE@373..374 " "
+      TAG_ATTRIBUTE@374..396
+        ATTR_NAME@374..377 "alt"
+        EQ@377..378 "="
+        ATTR_VALUE_STR@378..396
+          STRING_OPEN@378..379 "\""
+          ATTR_TEXT@379..395 "deep@example.com"
+          STRING_CLOSE@395..396 "\""
+      WHITESPACE@396..397 " "
+      SLASH_GT@397..399 "/>"
+  MARKUP_TEXT@399..400 "\n"
+  ELEMENT@400..430
+    START_TAG@400..430
+      LT@400..401 "<"
+      TAG_NAME@401..404 "img"
+      WHITESPACE@404..405 " "
+      TAG_ATTRIBUTE@405..427
+        ATTR_NAME@405..408 "alt"
+        EQ@408..409 "="
+        ATTR_VALUE_STR@409..427
+          STRING_OPEN@409..410 "\""
+          ATTR_TEXT@410..426 "@deep and @ deep"
+          STRING_CLOSE@426..427 "\""
+      WHITESPACE@427..428 " "
+      SLASH_GT@428..430 "/>"
+  MARKUP_TEXT@430..431 "\n"
+  ELEMENT@431..449
+    START_TAG@431..449
+      LT@431..432 "<"
+      TAG_NAME@432..435 "img"
+      WHITESPACE@435..436 " "
+      TAG_ATTRIBUTE@436..446
+        ATTR_NAME@436..439 "alt"
+        EQ@439..440 "="
+        ATTR_VALUE_STR@440..446
+          STRING_OPEN@440..441 "\""
+          ATTR_TEXT@441..445 "a@@b"
+          STRING_CLOSE@445..446 "\""
+      WHITESPACE@446..447 " "
+      SLASH_GT@447..449 "/>"
+  MARKUP_TEXT@449..450 "\n"
+  ELEMENT@450..480
+    START_TAG@450..480
+      LT@450..451 "<"
+      TAG_NAME@451..454 "img"
+      WHITESPACE@454..455 " "
+      TAG_ATTRIBUTE@455..477
+        ATTR_NAME@455..458 "alt"
+        EQ@458..459 "="
+        ATTR_VALUE_STR@459..477
+          STRING_OPEN@459..460 "\""
+          ATTR_TEXT@460..462 "\\@"
+          ATTR_TEXT@462..469 "if (x) "
+          ATTR_TEXT@469..471 "\\{"
+          ATTR_TEXT@471..474 " y "
+          ATTR_TEXT@474..476 "\\}"
+          STRING_CLOSE@476..477 "\""
+      WHITESPACE@477..478 " "
+      SLASH_GT@478..480 "/>"
+  MARKUP_TEXT@480..481 "\n"
+  ELEMENT@481..505
+    START_TAG@481..505
+      LT@481..482 "<"
+      TAG_NAME@482..485 "img"
+      WHITESPACE@485..486 " "
+      TAG_ATTRIBUTE@486..502
+        ATTR_NAME@486..489 "alt"
+        EQ@489..490 "="
+        ATTR_VALUE_STR@490..502
+          STRING_OPEN@490..491 "\""
+          ATTR_TEXT@491..496 "[0-9]"
+          ATTR_TEXT@496..498 "\\{"
+          ATTR_TEXT@498..499 "4"
+          ATTR_TEXT@499..501 "\\}"
+          STRING_CLOSE@501..502 "\""
+      WHITESPACE@502..503 " "
+      SLASH_GT@503..505 "/>"
+  MARKUP_TEXT@505..506 "\n"
+  ELEMENT@506..527
+    START_TAG@506..527
+      LT@506..507 "<"
+      TAG_NAME@507..510 "img"
+      WHITESPACE@510..511 " "
+      TAG_ATTRIBUTE@511..524
+        ATTR_NAME@511..514 "alt"
+        EQ@514..515 "="
+        ATTR_VALUE_STR@515..524
+          STRING_OPEN@515..516 "\""
+          ATTR_TEXT@516..518 "a@"
+          ATTR_TEXT@518..520 "\\{"
+          ATTR_TEXT@520..521 "2"
+          ATTR_TEXT@521..523 "\\}"
+          STRING_CLOSE@523..524 "\""
+      WHITESPACE@524..525 " "
+      SLASH_GT@525..527 "/>"
+  MARKUP_TEXT@527..528 "\n"
+  ELEMENT@528..550
+    START_TAG@528..550
+      LT@528..529 "<"
+      TAG_NAME@529..532 "img"
+      WHITESPACE@532..533 " "
+      TAG_ATTRIBUTE@533..547
+        ATTR_NAME@533..536 "alt"
+        EQ@536..537 "="
+        ATTR_VALUE_STR@537..547
+          STRING_OPEN@537..538 "\""
+          ATTR_TEXT@538..540 "\\\\"
+          INSERTION_EXPR@540..546
+            AT_BRACE@540..542 "@{"
+            EXPR_STMT@542..545
+              PATH_EXPR@542..545
+                NAME@542..545 "dir"
+            R_BRACE@545..546 "}"
+          STRING_CLOSE@546..547 "\""
+      WHITESPACE@547..548 " "
+      SLASH_GT@548..550 "/>"
+  MARKUP_TEXT@550..551 "\n"
+  ELEMENT@551..575
+    START_TAG@551..575
+      LT@551..552 "<"
+      TAG_NAME@552..555 "img"
+      WHITESPACE@555..556 " "
+      TAG_ATTRIBUTE@556..572
+        ATTR_NAME@556..559 "alt"
+        EQ@559..560 "="
+        ATTR_VALUE_STR@560..572
+          STRING_OPEN@560..561 "\""
+          ATTR_TEXT@561..563 "C:"
+          ATTR_TEXT@563..565 "\\\\"
+          INSERTION_EXPR@565..571
+            AT_BRACE@565..567 "@{"
+            EXPR_STMT@567..570
+              PATH_EXPR@567..570
+                NAME@567..570 "dir"
+            R_BRACE@570..571 "}"
+          STRING_CLOSE@571..572 "\""
+      WHITESPACE@572..573 " "
+      SLASH_GT@573..575 "/>"
+  MARKUP_TEXT@575..576 "\n"
+  ELEMENT@576..599
+    START_TAG@576..599
+      LT@576..577 "<"
+      TAG_NAME@577..580 "img"
+      WHITESPACE@580..581 " "
+      TAG_ATTRIBUTE@581..596
+        ATTR_NAME@581..584 "alt"
+        EQ@584..585 "="
+        ATTR_VALUE_STR@585..596
+          STRING_OPEN@585..586 "\""
+          ATTR_TEXT@586..588 "C:"
+          ATTR_TEXT@588..590 "\\@"
+          ATTR_TEXT@590..595 "{dir}"
+          STRING_CLOSE@595..596 "\""
+      WHITESPACE@596..597 " "
+      SLASH_GT@597..599 "/>"
+  MARKUP_TEXT@599..600 "\n"
+  ELEMENT@600..625
+    START_TAG@600..625
+      LT@600..601 "<"
+      TAG_NAME@601..604 "img"
+      WHITESPACE@604..605 " "
+      TAG_ATTRIBUTE@605..622
+        ATTR_NAME@605..608 "alt"
+        EQ@608..609 "="
+        ATTR_VALUE_STR@609..622
+          STRING_OPEN@609..610 "\""
+          ATTR_TEXT@610..612 "C:"
+          ATTR_TEXT@612..616 "\\\\\\@"
+          ATTR_TEXT@616..621 "{dir}"
+          STRING_CLOSE@621..622 "\""
+      WHITESPACE@622..623 " "
+      SLASH_GT@623..625 "/>"
+  MARKUP_TEXT@625..626 "\n"
+  ELEMENT@626..652
+    START_TAG@626..652
+      LT@626..627 "<"
+      TAG_NAME@627..630 "img"
+      WHITESPACE@630..631 " "
+      TAG_ATTRIBUTE@631..649
+        ATTR_NAME@631..634 "alt"
+        EQ@634..635 "="
+        ATTR_VALUE_STR@635..649
+          STRING_OPEN@635..636 "\""
+          ATTR_TEXT@636..638 "C:"
+          ATTR_TEXT@638..642 "\\\\\\\\"
+          INSERTION_EXPR@642..648
+            AT_BRACE@642..644 "@{"
+            EXPR_STMT@644..647
+              PATH_EXPR@644..647
+                NAME@644..647 "dir"
+            R_BRACE@647..648 "}"
+          STRING_CLOSE@648..649 "\""
+      WHITESPACE@649..650 " "
+      SLASH_GT@650..652 "/>"
+  MARKUP_TEXT@652..653 "\n"
+=== DIAGNOSTICS ===
+(none)

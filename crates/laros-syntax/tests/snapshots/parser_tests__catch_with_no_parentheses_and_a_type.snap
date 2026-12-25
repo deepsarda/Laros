@@ -37,4 +37,4 @@ SOURCE_FILE@0..45
   MARKUP_TEXT@44..45 "\n"
 === DIAGNOSTICS ===
 S025@10..16 "@catch": `@catch AppError e {` looks like a @catch without the parentheses around its parameters
-    fix: Write `@catch (err, ctx) {`. To show the text "@catch", write `@@catch`.
+    fix: Write `@catch (err, ctx) {`. To show the text "@catch", write `\@catch`.

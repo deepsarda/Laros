@@ -19,7 +19,7 @@ fn no_if_to_continue(at: &str) -> Found {
             "this @else doesn't follow an @if block, so there's nothing for it to continue",
         ),
         fix: String::from(
-            "Write `else` after the closing } of an @if, with no text between them. To show the text \"@else\", write `@@else`.",
+            "Write `else` after the closing } of an @if, with no text between them. To show the text \"@else\", write `\\@else`.",
         ),
     }
 }

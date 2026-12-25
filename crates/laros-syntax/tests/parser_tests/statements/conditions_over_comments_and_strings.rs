@@ -154,7 +154,7 @@ fn an_if_of_markup_without_parentheses_is_one_error_that_quotes_the_whole_condit
                         ),
                         &format!(
                             "Write `@if ({condition}) {{`. To show the text \"@if\", write \
-                             `@@if`."
+                             `\\@if`."
                         ),
                     )
                 }));

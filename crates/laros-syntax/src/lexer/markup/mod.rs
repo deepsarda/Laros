@@ -21,10 +21,10 @@ pub(crate) use self::tag::{
 
 /// Lexes one token in `Mode::AttrText` (inside `"..."` of a tag attribute).
 ///
-/// Only `"` (closing quote) and a hole's sign switch out; everything else up to EOL is `ATTR_TEXT`. The
-/// sign is `@{`, or a string's `${` with `S193`. A value may go on below its line, but no single token
-/// can tell whether this one does, so the parser reads the text of a value itself (`QuotedValue` in
-/// `parser/markup/quoted_value.rs`).
+/// Only `"` (closing quote) and a hole's sign switch out; everything else up to EOL is `ATTR_TEXT`, with
+/// each [escape](escape_len) a token of its own. The sign is `@{`, or a string's `${` with `S193`. A value
+/// may go on below its line, but no single token can tell whether this one does, so the parser reads the
+/// text of a value itself (`QuotedValue` in `parser/markup/quoted_value.rs`).
 pub(crate) fn lex_attr_text(src: Src<'_>, offset: usize) -> Lexed {
     let text = src.text;
     let trivia: SmallVec<[Piece; 2]> = SmallVec::new();
@@ -54,12 +54,12 @@ pub(crate) fn lex_attr_text(src: Src<'_>, offset: usize) -> Lexed {
             errors,
         };
     }
-    if bytes[offset..].starts_with(b"@@") {
+    if let Some(len) = escape_len(text, offset) {
         return Lexed {
             trivia,
             token: Token {
                 kind: SyntaxKind::ATTR_TEXT,
-                len: ts(2),
+                len: ts(len),
                 break_before: false,
             },
             errors,
@@ -93,7 +93,7 @@ pub(crate) fn lex_attr_text(src: Src<'_>, offset: usize) -> Lexed {
     while i < bytes.len() {
         if bytes[i] == b'"'
             || line_break_at(bytes, i)
-            || bytes[i..].starts_with(b"@@")
+            || escape_len(text, i).is_some()
             || starts_hole(&bytes[i..])
         {
             break;
@@ -114,19 +114,29 @@ pub(crate) fn lex_attr_text(src: Src<'_>, offset: usize) -> Lexed {
 
 /// The error of the hole of an attribute's value that starts at byte `at`, if it has a string's sign.
 fn string_sign(src: Src<'_>, at: usize) -> Option<Diagnostic> {
-    if src.text[at..].starts_with('@') {
+    let (before, sign) = src.text.split_at(at);
+    if sign.starts_with('@') {
         return None;
     }
-    let (sign, insert) = if ends_with_lone_at(&src.text[..at]) {
-        ("@@{", NoteId::InsertAfterAnAtSign)
-    } else {
-        ("@{", NoteId::InsertInAnAttribute)
-    };
     let end = at + "${".len();
-    // It's a guess: the two may be meant as text.
-    let edit = Edit::unsafe_replace(src.at(at, end), sign);
-    let args = [Arg::Note(insert, [].into())];
-    Some(src.error(Code::S193, at, end, args).with_edit(edit))
+    // JavaScript's `\${` is text, and `\@{` would be text here too. So nothing is written there.
+    let is_behind_backslash = before.ends_with('\\');
+    let help = if is_behind_backslash {
+        [NoteId::DollarAndBraceAsText, NoteId::InsertBehindABackslash]
+    } else {
+        [NoteId::InsertInAnAttribute, NoteId::DollarAndBraceAsText]
+    };
+    let error = src.error(
+        Code::S193,
+        at,
+        end,
+        help.map(|line| Arg::Note(line, [].into())),
+    );
+    if is_behind_backslash {
+        return Some(error);
+    }
+    // It's a guess even so: the two may be meant as text.
+    Some(error.with_edit(Edit::unsafe_replace(src.at(at, end), "@{")))
 }
 
 /// Whether a hole starts where `rest` does, in an attribute's quoted value. Markup writes a value as
@@ -141,10 +151,20 @@ pub(crate) fn holds_hole(text: &str) -> bool {
     text.as_bytes().windows("@{".len()).any(starts_hole)
 }
 
-/// Whether `text`, of markup, ends with an `@` that's no part of an `@@`. An `@{` right behind it would be
-/// text, `@@` and a `{`, so such an `@` is written twice there.
-pub(crate) fn ends_with_lone_at(text: &str) -> bool {
-    text.bytes().rev().take_while(|&byte| byte == b'@').count() % 2 == 1
+/// How long the escape at byte `at` of markup's `text` is, if one starts there: a `\` in front of an `@`, a
+/// `{` or a `}`, which writes the sign itself (Language specification → Markup → Modes → Back to code with
+/// @, rule 8). In a row of `\` in front of a sign, each two write one, and one that's left over belongs to
+/// the sign. So **an escape stands for its second half**: `\{` for `{`, `\\` for `\`, `\\\{` for `\{`.
+///
+/// With no sign behind them, they're text. A place inside such a row starts nothing, so each row is read once.
+pub(crate) fn escape_len(text: &str, at: usize) -> Option<usize> {
+    let rest = text.as_bytes().get(at..)?;
+    if rest.first() != Some(&b'\\') || (at > 0 && text.as_bytes()[at - 1] == b'\\') {
+        return None;
+    }
+    let slashes = rest.iter().take_while(|&&byte| byte == b'\\').count();
+    let before_sign = matches!(rest.get(slashes), Some(b'@' | b'{' | b'}'));
+    before_sign.then_some(slashes + slashes % 2)
 }
 
 /// Lexes one token in `Mode::Content` (element children).
@@ -156,9 +176,9 @@ pub(crate) fn ends_with_lone_at(text: &str) -> bool {
 ///   parser switches to `Mode::Tag`.
 /// - At a stray `<` (neither tag nor comment, e.g. `a < b`), emits `MARKUP_TEXT` with `S015`.
 /// - At `@{`, emits `AT_BRACE`.
-/// - At `@@`, `\{` and `\}`, which each stand for their second character, emits `MARKUP_TEXT`
-///   (2 bytes). Bare braces stay in the text around them: whether they're a mistake depends on the element
-///   they're in, so the parser tells (`parser/markup/braces.rs`).
+/// - At an [escape](escape_len), like `\@`, `\{` or `\}`, emits it alone as `MARKUP_TEXT`. Bare braces stay
+///   in the text around them: whether they're a mistake depends on the element they're in, so the parser
+///   tells (`parser/markup/braces.rs`).
 /// - At `@if`, `@for`, `@match`, `@catch`, emits the control-flow token when
 ///   followed by its construct, or, with `S025`, by white space and a `{` further on its line
 ///   (`@if x {`). With `S025` and no `{`, it's a word of a sentence, and stays `MARKUP_TEXT`.
@@ -231,12 +251,12 @@ pub(crate) fn lex_content(src: Src<'_>, mut offset: usize) -> Lexed {
         };
     }
 
-    if at_escaped_brace(text, offset) {
+    if let Some(len) = escape_len(text, offset) {
         return Lexed {
             trivia,
             token: Token {
                 kind: SyntaxKind::MARKUP_TEXT,
-                len: ts(2),
+                len: ts(len),
                 break_before,
             },
             errors,
@@ -249,17 +269,6 @@ pub(crate) fn lex_content(src: Src<'_>, mut offset: usize) -> Lexed {
                 trivia,
                 token: Token {
                     kind: SyntaxKind::AT_BRACE,
-                    len: ts(2),
-                    break_before,
-                },
-                errors,
-            };
-        }
-        if bytes[offset..].starts_with(b"@@") {
-            return Lexed {
-                trivia,
-                token: Token {
-                    kind: SyntaxKind::MARKUP_TEXT,
                     len: ts(2),
                     break_before,
                 },
@@ -291,12 +300,9 @@ pub(crate) fn lex_content(src: Src<'_>, mut offset: usize) -> Lexed {
     while offset < bytes.len() {
         match bytes[offset] {
             b'<' => break,
-            b'\\' if at_escaped_brace(text, offset) => break,
+            b'\\' if escape_len(text, offset).is_some() => break,
             b'@' => {
-                if bytes[offset..].starts_with(b"@{")
-                    || bytes[offset..].starts_with(b"@@")
-                    || check_at_keyword(src, offset).is_some()
-                {
+                if bytes[offset..].starts_with(b"@{") || check_at_keyword(src, offset).is_some() {
                     break;
                 }
                 offset += 1;
@@ -314,17 +320,6 @@ pub(crate) fn lex_content(src: Src<'_>, mut offset: usize) -> Lexed {
         },
         errors,
     }
-}
-
-fn at_escaped_brace(text: &str, offset: usize) -> bool {
-    text.as_bytes()
-        .get(offset..offset + 2)
-        .is_some_and(|two| matches!(two, br"\{" | br"\}"))
-}
-
-/// Whether `token`, a piece of page text, is a brace that's meant to be seen: `\{` or `\}`.
-pub(crate) fn is_escaped_brace(token: &str) -> bool {
-    token.len() == 2 && at_escaped_brace(token, 0)
 }
 
 /// Whether the `<` at `offset` of markup starts a tag: a `/` or a name follows it directly. A

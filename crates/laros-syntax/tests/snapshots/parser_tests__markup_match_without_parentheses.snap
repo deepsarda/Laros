@@ -45,4 +45,4 @@ SOURCE_FILE@0..37
       GT@36..37 ">"
 === DIAGNOSTICS ===
 S025@5..11 "@match": `@match x {` looks like a @match without the parentheses around its value
-    fix: Write `@match (x) {`. To show the text "@match", write `@@match`.
+    fix: Write `@match (x) {`. To show the text "@match", write `\@match`.

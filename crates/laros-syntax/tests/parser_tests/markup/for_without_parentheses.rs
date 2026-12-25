@@ -17,7 +17,7 @@ fn no_parentheses(input: &str, quoted: &str, meant: &str) -> Diag {
         at(input, "@for", 0),
         "@for",
         &format!("`{quoted}` looks like a @for without the parentheses around its header"),
-        &format!("Write `{meant}`. To show the text \"@for\", write `@@for`."),
+        &format!("Write `{meant}`. To show the text \"@for\", write `\\@for`."),
     )
 }
 
@@ -95,7 +95,7 @@ fn a_for_without_parentheses_and_with_track_for_its_key_is_one_error_that_writes
 fn a_for_without_parentheses_over_two_names_has_the_loop_of_a_list_and_of_a_map() {
     let input = "<ul>@for a, b of names { <li>a</li> }</ul>";
     let error = Diag {
-        fix: "For a list, write `@for (number i of List.range(0, names.length); key i) {`, and read each item in the block, like `names[i]`. For a map, write `@for (MapEntry<string, number> e of names.entries; key e.key) {`, and read `e.key` and `e.value` in the block. To show the text \"@for\", write `@@for`.".to_owned(),
+        fix: "For a list, write `@for (number i of List.range(0, names.length); key i) {`, and read each item in the block, like `names[i]`. For a map, write `@for (MapEntry<string, number> e of names.entries; key e.key) {`, and read `e.key` and `e.value` in the block. To show the text \"@for\", write `\\@for`.".to_owned(),
         ..no_parentheses(input, "@for a, b of names {", "")
     };
     assert_parse(

@@ -37,6 +37,7 @@
 //! `laros_test_support::fuzz::Fuzz`, which also says how to run for longer).
 
 mod attribute_advice;
+mod bare_braces;
 mod broken_lines;
 mod clause_on_the_next_line;
 mod generated;

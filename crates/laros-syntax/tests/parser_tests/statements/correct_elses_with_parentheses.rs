@@ -66,7 +66,7 @@ fn a_value_whose_else_is_in_parentheses_has_no_error() {
         ),
         (
             Content,
-            "<p title=\"@{if (a) \"x\" else (b)} (c) { d }\">c</p>\n",
+            "<p title=\"@{if (a) \"x\" else (b)} (c) { d; }\">c</p>\n",
             1,
         ),
     ]);

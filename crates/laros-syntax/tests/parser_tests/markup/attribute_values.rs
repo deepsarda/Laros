@@ -272,7 +272,7 @@ fn a_value_left_out_at_a_lines_end_is_missing_there() {
 #[test]
 fn every_well_written_value_is_clean() {
     let input = concat!(
-        "<a class = \"a\" title= \"it's `b` {c} $d #{e} 'f'\"\n",
+        "<a class = \"a\" title= \"it's `b` {3} $d #{5} 'f'\"\n",
         "  href=\"/a/@{b}/c?d=1&e=2\" id=@{f} data-g=\"\" hidden\n",
         "  class:done=@{h} on:click=@{() => i()}>x</a>\n",
     );

@@ -346,7 +346,7 @@ fn an_if_in_markup_with_operators_of_other_languages_is_one_error_that_writes_la
                     &format!(
                         "`{slip} {{` looks like an @if without the parentheses around its condition"
                     ),
-                    &format!("Write `{right} {{`. To show the text \"@if\", write `@@if`."),
+                    &format!("Write `{right} {{`. To show the text \"@if\", write `\\@if`."),
                 )
             }));
         }

@@ -72,9 +72,11 @@ struct Row {
     writes: &'static [Option<&'static str>],
     /// The text that's right instead. Where every mistake has a quick fix, it's what they give.
     right: &'static str,
+    /// The keyword with a `\@` that the braces stand behind, if there's one.
+    behind: Option<&'static str>,
 }
 
-/// A text whose mistakes each have a quick fix, which together give `right`.
+/// A text, what the quick fix of each of its mistakes writes, and what's right instead.
 const fn fixed(
     marked: &'static str,
     writes: &'static [Option<&'static str>],
@@ -84,6 +86,7 @@ const fn fixed(
         marked,
         writes,
         right,
+        behind: None,
     }
 }
 
@@ -93,6 +96,17 @@ const fn told(marked: &'static str, right: &'static str) -> Row {
         marked,
         writes: &[None],
         right,
+        behind: None,
+    }
+}
+
+/// A text where a keyword is written to be seen, as in `\@if`, and the braces behind it aren't.
+const fn behind(keyword: &'static str, marked: &'static str, right: &'static str) -> Row {
+    Row {
+        marked,
+        writes: &[None],
+        right,
+        behind: Some(keyword),
     }
 }
 
@@ -119,7 +133,11 @@ impl Row {
             .iter()
             .zip(self.writes)
             .map(|(mark, writes)| {
-                let error = bare(&input, start + mark.start..start + mark.end);
+                let mark = start + mark.start..start + mark.end;
+                let error = match self.behind {
+                    Some(keyword) => bare_behind(keyword, mark),
+                    None => bare(&input, mark),
+                };
                 match writes {
                     Some(writes) => error.not_safe(writes),
                     None => error,
@@ -177,6 +195,17 @@ pub(crate) fn bare(input: &str, at: Range<usize>) -> Diag {
         text,
         "braces in page text show up on the page as written",
         &format!("Write @{{name}} for a value, or {brace} for a real brace."),
+    )
+}
+
+/// The error of the `{` at `at`, which stands behind a `\@` and the word `keyword`.
+fn bare_behind(keyword: &str, at: Range<usize>) -> Diag {
+    diag(
+        Code::S191,
+        at,
+        "{",
+        &format!("Behind `\\@{keyword}`, the braces need a `\\` too"),
+        "Put one in front of each: `\\{` and `\\}`.",
     )
 }
 

@@ -3,7 +3,7 @@ source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (39 bytes, no-trailing-lf) ===
-<p>@if (a) {} @@else \{ x \} @@else</p>
+<p>@if (a) {} \@else \{ x \} \@else</p>
 === OUTPUT ===
 SOURCE_FILE@0..39
   ELEMENT@0..39
@@ -25,13 +25,13 @@ SOURCE_FILE@0..39
           L_BRACE@11..12 "{"
           R_BRACE@12..13 "}"
       MARKUP_TEXT@13..14 " "
-      MARKUP_TEXT@14..16 "@@"
+      MARKUP_TEXT@14..16 "\\@"
       MARKUP_TEXT@16..21 "else "
       MARKUP_TEXT@21..23 "\\{"
       MARKUP_TEXT@23..26 " x "
       MARKUP_TEXT@26..28 "\\}"
       MARKUP_TEXT@28..29 " "
-      MARKUP_TEXT@29..31 "@@"
+      MARKUP_TEXT@29..31 "\\@"
       MARKUP_TEXT@31..35 "else"
     END_TAG@35..39
       LT_SLASH@35..37 "</"

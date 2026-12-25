@@ -2,19 +2,19 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (375 bytes, trailing-lf) ===
+=== SOURCE (376 bytes, trailing-lf) ===
 <p>@watch (new) and @maria (she's new) \{ a \}</p>
 <p>@foreach (a), @while (b), @switch (c), @unless (d), @elseif (e) and @elif (f)</p>
 <p>@foreach a \{ b \} @while \{ c \}</p>
 <p>@foreach (a)
 \{ b \}</p>
 <p>@unless (a) b \{ c \} @foreaches (a) \{ b \}</p>
-<p>@@foreach (a) \{ b \} @@switch (a) \{ b \}</p>
-<p title="@unless (a) { b }">c</p>
+<p>\@foreach (a) \{ b \} \@switch (a) \{ b \}</p>
+<p title="@unless (a) { b; }">c</p>
 @if (a) { b }
 <p>@elseif (b)</p>
 === OUTPUT ===
-SOURCE_FILE@0..375
+SOURCE_FILE@0..376
   ELEMENT@0..50
     START_TAG@0..3
       LT@0..1 "<"
@@ -101,13 +101,13 @@ SOURCE_FILE@0..375
       TAG_NAME@258..259 "p"
       GT@259..260 ">"
     CONTENT@260..302
-      MARKUP_TEXT@260..262 "@@"
+      MARKUP_TEXT@260..262 "\\@"
       MARKUP_TEXT@262..274 "foreach (a) "
       MARKUP_TEXT@274..276 "\\{"
       MARKUP_TEXT@276..279 " b "
       MARKUP_TEXT@279..281 "\\}"
       MARKUP_TEXT@281..282 " "
-      MARKUP_TEXT@282..284 "@@"
+      MARKUP_TEXT@282..284 "\\@"
       MARKUP_TEXT@284..295 "switch (a) "
       MARKUP_TEXT@295..297 "\\{"
       MARKUP_TEXT@297..300 " b "
@@ -117,55 +117,55 @@ SOURCE_FILE@0..375
       TAG_NAME@304..305 "p"
       GT@305..306 ">"
   MARKUP_TEXT@306..307 "\n"
-  ELEMENT@307..341
-    START_TAG@307..336
+  ELEMENT@307..342
+    START_TAG@307..337
       LT@307..308 "<"
       TAG_NAME@308..309 "p"
       WHITESPACE@309..310 " "
-      TAG_ATTRIBUTE@310..335
+      TAG_ATTRIBUTE@310..336
         ATTR_NAME@310..315 "title"
         EQ@315..316 "="
-        ATTR_VALUE_STR@316..335
+        ATTR_VALUE_STR@316..336
           STRING_OPEN@316..317 "\""
-          ATTR_TEXT@317..334 "@unless (a) { b }"
-          STRING_CLOSE@334..335 "\""
-      GT@335..336 ">"
-    CONTENT@336..337
-      MARKUP_TEXT@336..337 "c"
-    END_TAG@337..341
-      LT_SLASH@337..339 "</"
-      TAG_NAME@339..340 "p"
-      GT@340..341 ">"
-  MARKUP_TEXT@341..342 "\n"
-  MARKUP_IF@342..355
-    AT_IF@342..345 "@if"
-    WHITESPACE@345..346 " "
-    CONDITION@346..349
-      L_PAREN@346..347 "("
-      PATH_EXPR@347..348
-        NAME@347..348 "a"
-      R_PAREN@348..349 ")"
-    WHITESPACE@349..350 " "
-    BLOCK@350..355
-      L_BRACE@350..351 "{"
-      WHITESPACE@351..352 " "
-      EXPR_STMT@352..353
-        PATH_EXPR@352..353
-          NAME@352..353 "b"
-      WHITESPACE@353..354 " "
-      R_BRACE@354..355 "}"
-  MARKUP_TEXT@355..356 "\n"
-  ELEMENT@356..374
-    START_TAG@356..359
-      LT@356..357 "<"
-      TAG_NAME@357..358 "p"
-      GT@358..359 ">"
-    CONTENT@359..370
-      MARKUP_TEXT@359..370 "@elseif (b)"
-    END_TAG@370..374
-      LT_SLASH@370..372 "</"
-      TAG_NAME@372..373 "p"
-      GT@373..374 ">"
-  MARKUP_TEXT@374..375 "\n"
+          ATTR_TEXT@317..335 "@unless (a) { b; }"
+          STRING_CLOSE@335..336 "\""
+      GT@336..337 ">"
+    CONTENT@337..338
+      MARKUP_TEXT@337..338 "c"
+    END_TAG@338..342
+      LT_SLASH@338..340 "</"
+      TAG_NAME@340..341 "p"
+      GT@341..342 ">"
+  MARKUP_TEXT@342..343 "\n"
+  MARKUP_IF@343..356
+    AT_IF@343..346 "@if"
+    WHITESPACE@346..347 " "
+    CONDITION@347..350
+      L_PAREN@347..348 "("
+      PATH_EXPR@348..349
+        NAME@348..349 "a"
+      R_PAREN@349..350 ")"
+    WHITESPACE@350..351 " "
+    BLOCK@351..356
+      L_BRACE@351..352 "{"
+      WHITESPACE@352..353 " "
+      EXPR_STMT@353..354
+        PATH_EXPR@353..354
+          NAME@353..354 "b"
+      WHITESPACE@354..355 " "
+      R_BRACE@355..356 "}"
+  MARKUP_TEXT@356..357 "\n"
+  ELEMENT@357..375
+    START_TAG@357..360
+      LT@357..358 "<"
+      TAG_NAME@358..359 "p"
+      GT@359..360 ">"
+    CONTENT@360..371
+      MARKUP_TEXT@360..371 "@elseif (b)"
+    END_TAG@371..375
+      LT_SLASH@371..373 "</"
+      TAG_NAME@373..374 "p"
+      GT@374..375 ">"
+  MARKUP_TEXT@375..376 "\n"
 === DIAGNOSTICS ===
 (none)

@@ -2,7 +2,7 @@
 //! specification → Markup → Attributes). It's one error, at the sign, "and the rest is read as if an `@{`
 //! stood there".
 
-mod after_an_at_sign;
+mod behind_a_backslash;
 mod in_attributes;
 mod messages;
 
@@ -15,20 +15,29 @@ use crate::{Diag, Entry, check, diag};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Sentence {
     DollarSignInAnAttribute,
-    DollarSignAfterAnAtSign,
+    /// JavaScript's `\${`, which writes the text `${` there.
+    DollarSignBehindABackslash,
 }
 
 impl Sentence {
     /// The error of the sign at byte `start`, and what `laros fix` writes for it. That isn't safe, since
-    /// the sign may be meant as text too.
+    /// the sign may be meant as text too. Behind a `\` it writes nothing: "`\@{name}` is a text here too".
     pub(crate) fn at(self, start: usize) -> Diag {
-        let (note, right) = match self {
-            Self::DollarSignInAnAttribute => (NoteId::InsertInAnAttribute, "@{"),
-            Self::DollarSignAfterAnAtSign => (NoteId::InsertAfterAnAtSign, "@@{"),
+        let help = match self {
+            Self::DollarSignInAnAttribute => {
+                [NoteId::InsertInAnAttribute, NoteId::DollarAndBraceAsText]
+            }
+            Self::DollarSignBehindABackslash => {
+                [NoteId::DollarAndBraceAsText, NoteId::InsertBehindABackslash]
+            }
         };
-        let args = [Arg::Note(note, [].into())];
+        let args = help.map(|line| Arg::Note(line, [].into()));
         let (message, fix) = (Code::S193.message(&args), Code::S193.fix(&args));
-        diag(Code::S193, start..start + "${".len(), "${", &message, &fix).not_safe(right)
+        let error = diag(Code::S193, start..start + "${".len(), "${", &message, &fix);
+        match self {
+            Self::DollarSignInAnAttribute => error.not_safe("@{"),
+            Self::DollarSignBehindABackslash => error,
+        }
     }
 }
 

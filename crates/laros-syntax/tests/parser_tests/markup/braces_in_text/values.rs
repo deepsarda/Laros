@@ -14,6 +14,8 @@ fn a_name_in_braces_is_one_error_whose_quick_fix_writes_its_at() {
         fixed("«{ name }»", &[Some("@{name}")], "@{name}"),
         fixed("(«{name}»)", &[Some("@{name}")], "(@{name})"),
         fixed("a«{name}»b", &[Some("@{name}")], "a@{name}b"),
+        // Two `\` write one, so none is left for the `@`.
+        fixed("\\\\«{name}»", &[Some("@{name}")], "\\\\@{name}"),
     ]);
 }
 
@@ -132,9 +134,9 @@ fn a_brace_alone_is_an_error_that_shows_how_that_brace_is_written() {
         told("a «{» b", "a \\{ b"),
         told("a «}» b", "a \\} b"),
         told(":-«}»", ":-\\}"),
-        told("@@«{»", "@@\\{"),
-        // With an `@@`, the braces were written to be seen.
-        told("@@«{»name}", "@@\\{name\\}"),
+        // Two `\` before a brace write one, and leave it bare.
+        told("\\\\«{»", "\\\\\\{"),
+        told("\\\\«}»", "\\\\\\}"),
         // The `{` is a real one, so this `}` closes none.
         told("\\{name«}»", "\\{name\\}"),
         told("@\\{name«}»", "@\\{name\\}"),

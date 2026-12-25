@@ -41,4 +41,4 @@ SOURCE_FILE@0..42
       GT@41..42 ">"
 === DIAGNOSTICS ===
 S025@10..16 "@catch": `@catch x {` looks like a @catch without the parentheses around its parameters
-    fix: Write `@catch (x, ctx) {`. To show the text "@catch", write `@@catch`.
+    fix: Write `@catch (x, ctx) {`. To show the text "@catch", write `\@catch`.

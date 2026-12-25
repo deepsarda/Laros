@@ -15,7 +15,7 @@ fn no_parentheses(input: &str, keyword: &str, line: &str) -> Diag {
     let shown = if keyword == "else" {
         "@{\"else\"}"
     } else {
-        "@@else"
+        "\\@else"
     };
     diag(
         Code::S025,

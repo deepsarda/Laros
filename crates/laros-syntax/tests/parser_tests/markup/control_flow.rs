@@ -68,7 +68,7 @@ fn an_at_else_after_text_has_no_if_to_continue() {
             at(input, "@else", 0),
             "@else",
             "this @else doesn't follow an @if block, so there's nothing for it to continue",
-            "Write `else` after the closing } of an @if, with no text between them. To show the text \"@else\", write `@@else`.",
+            "Write `else` after the closing } of an @if, with no text between them. To show the text \"@else\", write `\\@else`.",
         )],
     );
 }
@@ -123,14 +123,14 @@ fn an_if_without_parentheses_is_one_error_quoting_up_to_its_brace() {
             at(input, "@if", 0),
             "@if",
             "`@if x {` looks like an @if without the parentheses around its condition",
-            "Write `@if (x) {`. To show the text \"@if\", write `@@if`.",
+            "Write `@if (x) {`. To show the text \"@if\", write `\\@if`.",
         )],
     );
 }
 
 #[test]
 fn at_signs_that_start_no_construct_are_text() {
-    let input = "<p>deep@example.com bob@match.com @@if (x) @@\\{ me@@example.com</p>";
+    let input = "<p>deep@example.com bob@match.com \\@if (x) \\@\\{ me\\@example.com a@@b</p>";
     assert_parse("markup_at_signs_as_text", Entry::Content, input, &[]);
 }
 
@@ -143,7 +143,7 @@ fn keyword_typo(input: &str, keyword: &str, quoted: &str, missing: &str, meant: 
         at(input, keyword, 0),
         keyword,
         &format!("`{quoted}` looks like a {keyword} {missing}"),
-        &format!("Write `{meant}`. To show the text \"{keyword}\", write `@{keyword}`."),
+        &format!("Write `{meant}`. To show the text \"{keyword}\", write `\\{keyword}`."),
     )
 }
 

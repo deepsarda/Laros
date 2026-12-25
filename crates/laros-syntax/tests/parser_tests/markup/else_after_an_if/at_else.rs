@@ -1,6 +1,6 @@
 //! `@else` in markup: "after an `@if`'s `}` it has a safe fix that drops the `@` (`laros fix`), and
 //! is read as `else`, so nothing after it breaks. Anywhere else there's nothing for it to
-//! continue." `@@else` writes the text, and in a quoted attribute value `@else` is text already.
+//! continue." `\@else` writes the text, and in a quoted attribute value `@else` is text already.
 
 use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
@@ -81,7 +81,7 @@ fn an_at_else_without_its_braces_is_one_error_and_the_element_after_it_stands() 
             at(input, "@else", 0),
             "@else",
             "`@else <p>` looks like an @else without its braces",
-            "Write `else { … }`. To show the text \"@else\", write `@@else`.",
+            "Write `else { … }`. To show the text \"@else\", write `\\@else`.",
         )],
     );
 }
@@ -98,7 +98,7 @@ fn an_at_else_if_without_parentheses_is_one_error_and_its_block_still_parses() {
             at(input, "@else", 0),
             "@else",
             "`@else if b {` looks like an @else if without the parentheses around its condition",
-            "Write `else if (b) {`. To show the text \"@else\", write `@@else`.",
+            "Write `else if (b) {`. To show the text \"@else\", write `\\@else`.",
         )],
     );
 }
@@ -161,7 +161,7 @@ fn stray_at_else(input: &str, nth: usize) -> Diag {
         at(input, "@else", nth),
         "@else",
         "this @else doesn't follow an @if block, so there's nothing for it to continue",
-        "Write `else` after the closing } of an @if, with no text between them. To show the text \"@else\", write `@@else`.",
+        "Write `else` after the closing } of an @if, with no text between them. To show the text \"@else\", write `\\@else`.",
     )
 }
 
@@ -210,11 +210,11 @@ fn a_stray_at_else_keeps_its_block_between_text_and_inside_another() {
 }
 
 #[test]
-fn two_ats_before_else_are_text_right_after_the_block_too() {
+fn an_else_behind_an_escaped_at_sign_is_text_right_after_the_block_too() {
     let checked = assert_parse(
         "markup_escaped_at_else",
         Entry::Content,
-        "<p>@if (a) {} @@else \\{ x \\} @@else</p>",
+        "<p>@if (a) {} \\@else \\{ x \\} \\@else</p>",
         &[],
     );
     assert_eq!(checked.count(SyntaxKind::ELSE_BRANCH), 0);

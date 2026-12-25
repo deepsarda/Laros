@@ -1,6 +1,6 @@
 //! Exhaustive tests for string & markup lowering in `Body`: multi-line `"""` dedent (`S030`),
 //! escapes, blank lines, trailing spaces, CRLF, interpolation, `BAD_STRING` text preservation
-//! (`S006`), markup `@@` escaping, and `<pre>` whitespace preservation.
+//! (`S006`), markup `\@` escaping, and `<pre>` whitespace preservation.
 
 use laros_base::Name;
 use laros_diagnostics::{Anchor, Arg, Code, NoteId};
@@ -185,11 +185,11 @@ fn multiline_strings_escapes_blank_lines_trailing_spaces_crlf_interp_and_errors(
 }
 
 #[test]
-fn markup_double_at_unescaping_and_nested_pre_code_whitespace() {
+fn an_escaped_at_sign_in_markup_and_the_whitespace_of_code_in_a_nested_pre() {
     let src = concat!(
         "component Snippet() {\n",
         "  <div>\n",
-        "    <p title=\"@@{x}\">@@if</p>\n",
+        "    <p title=\"\\@{x}\">\\@if</p>\n",
         "    <pre><code>\n",
         "  indented\n",
         "</code></pre>\n",

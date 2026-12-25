@@ -9,7 +9,7 @@ use crate::parser::{HoleEnd, Parser};
 
 use super::attr_fix::{Value, written_right};
 use super::bare_value::{BareValue, at_root_path, comment_end, rest_in_brackets};
-use super::braces::report_value_in_braces;
+use super::braces::{names_in, report_names_in_value};
 use super::insertion::{InsertionIn, parse_insertion};
 use super::quoted_value::{QuotedValue, ValuePart};
 
@@ -56,7 +56,7 @@ fn parse_attr_value(p: &mut Parser<'_>, tag: &str, name: &str) -> AttrEnd {
         return parse_refused_value(p, tag, name);
     }
     let missing_at = match p.current() {
-        SyntaxKind::STRING_OPEN => return parse_quoted_value(p),
+        SyntaxKind::STRING_OPEN => return parse_quoted_value(p, name),
         SyntaxKind::AT_BRACE => {
             let val = p.start();
             let hole = parse_insertion(p, InsertionIn::Tag);
@@ -107,17 +107,24 @@ fn is_comment_before_value(p: &Parser<'_>, mut at: usize) -> bool {
 /// broke off at its line's end, a hole that broke off with it has had the error, and the value gets
 /// none of its own (Compiler → 10. The front end → The lexers → How one mode is built; Compiler →
 /// 10. The front end → The parser → Recovery). A hole that closed says nothing of the value's end,
-/// whatever is wrong in it.
-fn parse_quoted_value(p: &mut Parser<'_>) -> AttrEnd {
+/// whatever is wrong in it. The value is `attribute`'s.
+fn parse_quoted_value(p: &mut Parser<'_>, attribute: &str) -> AttrEnd {
     let val = p.start();
     let open_range = p.current_range();
     let mut value = QuotedValue::opened_at(p, open_range.start().into());
     let mut hole_broke_off = false;
+    let mut names = Vec::new();
     p.bump(); // `"`
     p.switch_mode(Mode::AttrText);
     let end = loop {
         match value.part(p) {
-            ValuePart::Text(end) => p.bump_text_to(SyntaxKind::ATTR_TEXT, end),
+            ValuePart::Text(end) => {
+                // Behind a hole that broke off, the text may be the rest of its code.
+                if !hole_broke_off {
+                    names.extend(names_in(p.text(), p.offset(), end));
+                }
+                p.bump_text_to(SyntaxKind::ATTR_TEXT, end);
+            }
             ValuePart::Insertion => {
                 let hole = parse_insertion(p, InsertionIn::QuotedValue);
                 p.switch_mode(Mode::AttrText);
@@ -128,8 +135,8 @@ fn parse_quoted_value(p: &mut Parser<'_>) -> AttrEnd {
             }
             ValuePart::Close => {
                 p.bump();
-                let start = open_range.start().into();
-                report_value_in_braces(p, range_usize(start, p.offset()));
+                let value = range_usize(open_range.start().into(), p.offset());
+                report_names_in_value(p, attribute, value, &names);
                 break AttrEnd::Read;
             }
             ValuePart::CutAtLine => {

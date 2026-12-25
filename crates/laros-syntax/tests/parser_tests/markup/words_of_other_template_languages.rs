@@ -214,8 +214,8 @@ fn such_a_word_without_a_brace_after_its_parentheses_is_text() {
         "<p>@foreach a \\{ b \\} @while \\{ c \\}</p>\n",
         "<p>@foreach (a)\n\\{ b \\}</p>\n",
         "<p>@unless (a) b \\{ c \\} @foreaches (a) \\{ b \\}</p>\n",
-        "<p>@@foreach (a) \\{ b \\} @@switch (a) \\{ b \\}</p>\n",
-        "<p title=\"@unless (a) { b }\">c</p>\n",
+        "<p>\\@foreach (a) \\{ b \\} \\@switch (a) \\{ b \\}</p>\n",
+        "<p title=\"@unless (a) { b; }\">c</p>\n",
         "@if (a) { b }\n<p>@elseif (b)</p>\n",
     );
     assert_parse(
@@ -236,7 +236,7 @@ fn bare_braces_behind_such_a_word_that_is_text_are_their_own_mistake() {
         ("<p>@foreach (a)\n«{ b }»</p>\n", "@{b}"),
         ("<p>@unless (a) b «{ c }»</p>\n", "@{c}"),
         ("<p>@foreaches (a) «{ b }»</p>\n", "@{b}"),
-        ("<p>@@foreach (a) «{ b }»</p>\n", "@{b}"),
+        ("<p>\\@foreach (a) «{ b }»</p>\n", "@{b}"),
     ] {
         let (input, marks) = unmark(marked);
         let expected = bare(&input, marks[0].clone()).not_safe(writes);

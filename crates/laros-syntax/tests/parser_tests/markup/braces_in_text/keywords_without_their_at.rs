@@ -3,7 +3,7 @@
 //! parentheses and its braces is the one mistake, so nothing more is said of the braces. The `{` stands
 //! "on its line or below it" (Back to code with @, rule 5), wherever it may with the `@`.
 
-use super::{assert_in_every_place, told};
+use super::{assert_in_every_place, behind, told};
 
 #[test]
 fn an_if_without_its_at_is_one_error_at_the_word() {
@@ -137,5 +137,37 @@ fn braces_behind_anything_else_than_such_a_word_and_its_parentheses_are_bare_bra
         told("(a,\n b) «{» b, c }", "(a,\n b) \\{ b, c \\}"),
         told("while (a) «{» b, c }", "while (a) \\{ b, c \\}"),
         told("then else «{» b, c }", "then else \\{ b, c \\}"),
+    ]);
+}
+
+/// "Everything else goes sign by sign, so `\@if (x)` needs a `\{` and a `\}` for its block" (Markup → Back to
+/// code with @, rule 8). The word has its `@`, so nobody is told to write one.
+#[test]
+fn the_braces_behind_a_keyword_that_is_written_to_be_seen_are_one_error_that_names_it() {
+    assert_in_every_place(&[
+        behind("if", "\\@if (a) «{» b c }", "\\@if (a) \\{ b c \\}"),
+        behind("if", "\\@if (a) «{»name}", "\\@if (a) \\{name\\}"),
+        behind("if", "\\@if (a) «{»}", "\\@if (a) \\{\\}"),
+        behind(
+            "for",
+            "\\@for (a of b) «{» c d }",
+            "\\@for (a of b) \\{ c d \\}",
+        ),
+        behind(
+            "match",
+            "\\@match (a) «{» B => c }",
+            "\\@match (a) \\{ B => c \\}",
+        ),
+        behind(
+            "catch",
+            "\\@catch (err, ctx) «{» a b }",
+            "\\@catch (err, ctx) \\{ a b \\}",
+        ),
+        behind("else", "\\@else «{» a b }", "\\@else \\{ a b \\}"),
+        behind(
+            "if",
+            "\\@if (a) «{» <b>c</b> }",
+            "\\@if (a) \\{ <b>c</b> \\}",
+        ),
     ]);
 }

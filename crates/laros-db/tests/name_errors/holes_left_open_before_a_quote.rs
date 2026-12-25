@@ -83,7 +83,7 @@ fn correct_values_and_strings_with_holes_have_no_error() {
         "/@{b.length}",
         "@{b}@{b}",
         "a@words.com",
-        "$5 {words}",
+        "$5 {0} \\{words\\}",
     ] {
         for after in [
             ">Hi there</p>",

@@ -24,7 +24,7 @@ fn no_construct(input: &str, keyword: &str, quoted: &str, needs: &str, written: 
         &format!(
             "`{quoted}` looks like {article} {keyword} without the parentheses around {needs}"
         ),
-        &format!("Write `{written}`. To show the text \"{keyword}\", write `@{keyword}`."),
+        &format!("Write `{written}`. To show the text \"{keyword}\", write `\\{keyword}`."),
     )
 }
 
@@ -121,20 +121,42 @@ fn an_at_keyword_that_is_part_of_a_word_or_ends_a_sentence_is_text() {
 }
 
 #[test]
-fn two_at_signs_before_a_keyword_or_a_brace_write_one() {
-    let input = "@@if (a) { @@{b} @@else { @@catch x {";
+fn a_backslash_before_an_at_sign_makes_a_keyword_or_an_insertion_text() {
+    let input = "\\@if (a) { \\@{b} \\@else { \\@catch x {";
     let (items, errors) = lex_all_in_mode(Mode::Content, input);
     assert_eq!(
         items,
         [
-            text("@@"),
+            text("\\@"),
             text("if (a) { "),
-            text("@@"),
+            text("\\@"),
             text("{b} "),
-            text("@@"),
+            text("\\@"),
             text("else { "),
-            text("@@"),
+            text("\\@"),
             text("catch x {"),
+        ]
+    );
+    assert_eq!(lex_diags(input, &errors), []);
+}
+
+/// "`@@` is two signs", and "two `\` in front of a sign write one, and the sign then does what it always
+/// does" (Language specification → Markup → Modes → Back to code with @, rule 8).
+#[test]
+fn a_keyword_behind_another_at_sign_or_an_even_row_of_backslashes_is_one() {
+    let input = "@@if (a) { \\\\@for (b) { \\\\\\@match (c) {";
+    let (items, errors) = lex_all_in_mode(Mode::Content, input);
+    assert_eq!(
+        items,
+        [
+            text("@"),
+            tok(SyntaxKind::AT_IF, "@if", false),
+            text(" (a) { "),
+            text("\\\\"),
+            tok(SyntaxKind::AT_FOR, "@for", false),
+            text(" (b) { "),
+            text("\\\\\\@"),
+            text("match (c) {"),
         ]
     );
     assert_eq!(lex_diags(input, &errors), []);

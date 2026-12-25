@@ -1,0 +1,58 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (74 bytes, trailing-lf) ===
+<a href="/users/{id}?a=\{b\}" title="C:\\@{c} \@{d} {{ e.f }}\d{2}">g</a>
+=== OUTPUT ===
+SOURCE_FILE@0..74
+  ELEMENT@0..73
+    START_TAG@0..68
+      LT@0..1 "<"
+      TAG_NAME@1..2 "a"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..29
+        ATTR_NAME@3..7 "href"
+        EQ@7..8 "="
+        ATTR_VALUE_STR@8..29
+          STRING_OPEN@8..9 "\""
+          ATTR_TEXT@9..23 "/users/{id}?a="
+          ATTR_TEXT@23..25 "\\{"
+          ATTR_TEXT@25..26 "b"
+          ATTR_TEXT@26..28 "\\}"
+          STRING_CLOSE@28..29 "\""
+      WHITESPACE@29..30 " "
+      TAG_ATTRIBUTE@30..67
+        ATTR_NAME@30..35 "title"
+        EQ@35..36 "="
+        ATTR_VALUE_STR@36..67
+          STRING_OPEN@36..37 "\""
+          ATTR_TEXT@37..39 "C:"
+          ATTR_TEXT@39..41 "\\\\"
+          INSERTION_EXPR@41..45
+            AT_BRACE@41..43 "@{"
+            EXPR_STMT@43..44
+              PATH_EXPR@43..44
+                NAME@43..44 "c"
+            R_BRACE@44..45 "}"
+          ATTR_TEXT@45..46 " "
+          ATTR_TEXT@46..48 "\\@"
+          ATTR_TEXT@48..66 "{d} {{ e.f }}\\d{2}"
+          STRING_CLOSE@66..67 "\""
+      GT@67..68 ">"
+    CONTENT@68..69
+      MARKUP_TEXT@68..69 "g"
+    END_TAG@69..73
+      LT_SLASH@69..71 "</"
+      TAG_NAME@71..72 "a"
+      GT@72..73 ">"
+  MARKUP_TEXT@73..74 "\n"
+=== DIAGNOSTICS ===
+S191@16..20 "{id}": Without an `@` in front, these braces would just be text
+    fix: To insert a value, write `@{id}` instead.
+To keep the braces as text, put a `\` in front of each: `href="/users/\{id\}?a=\{b\}"`.
+    not safe: "@{id}"
+S191@52..61 "{{ e.f }}": Without an `@` in front, these braces would just be text
+    fix: To insert a value, write `@{e.f}` instead.
+To keep the braces as text, put a `\` in front of each: `title="C:\\@{c} \@{d} \{\{ e.f \}\}\d{2}"`.
+    not safe: "@{e.f}"

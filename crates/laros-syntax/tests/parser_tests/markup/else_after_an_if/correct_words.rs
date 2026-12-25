@@ -87,7 +87,7 @@ fn an_else_with_a_condition_is_text_anywhere_but_straight_after_an_ifs_block() {
             "<p>@if (a) { b }</p> § (c) «{ d }»\n",
             "@for (Row r of rows; key r.id) { b } § (c) «{ d }»\n",
             "@match (a) { One => { b } } § (c) «{ d }»\n",
-            "<p title=\"@if (a) { b } § (c) { d }\">e</p>\n",
+            "<p title=\"@if (a) { b; } § (c) { d; }\">e</p>\n",
         ],
         &["else"],
     );

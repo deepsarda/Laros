@@ -104,7 +104,7 @@ fn no_parentheses(input: &str, quoted: &str, names: &str) -> Diag {
         at(input, "@catch", 0),
         "@catch",
         &format!("`{quoted}` looks like a @catch without the parentheses around its parameters"),
-        &format!("Write `@catch ({names}) {{`. To show the text \"@catch\", write `@@catch`."),
+        &format!("Write `@catch ({names}) {{`. To show the text \"@catch\", write `\\@catch`."),
     )
 }
 
@@ -193,7 +193,7 @@ fn a_catch_last_in_its_boundary_is_clean() {
             "<Boundary>@if (a) { x }<Boundary>@catch (e, c) { y }</Boundary>@catch\n",
             "(e, c)\n",
             "{ z }</Boundary>\n",
-            "<p>me@catch.com @@catch (x) @catch</p>\n",
+            "<p>me@catch.com \\@catch (x) @catch</p>\n",
         ),
         &[],
     );

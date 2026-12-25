@@ -284,12 +284,12 @@ fn a_loop_in_markup_without_its_opening_one_is_one_error_and_keeps_its_block() {
         (
             "markup_loop_without_its_opening_one",
             "Row r of rows",
-            "Write `@for (Row r of rows; key r.id) {`. To show the text \"@for\", write `@@for`.",
+            "Write `@for (Row r of rows; key r.id) {`. To show the text \"@for\", write `\\@for`.",
         ),
         (
             "markup_loop_taken_apart_without_its_opening_one",
             "const [name, age] of ages; key name",
-            "Write `@for (MapEntry<string, number> e of ages.entries; key e.key) {`, and read `e.key` and `e.value` in the block. To show the text \"@for\", write `@@for`.",
+            "Write `@for (MapEntry<string, number> e of ages.entries; key e.key) {`, and read `e.key` and `e.value` in the block. To show the text \"@for\", write `\\@for`.",
         ),
     ] {
         let input = format!("<ul>@for {header}) {{ <li>a</li> }}</ul>\n<p>b</p>\n");

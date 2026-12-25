@@ -77,7 +77,7 @@ fn an_insertion_with_a_value_and_real_braces_beside_it_are_clean() {
     assert_parse(
         "insertions_that_hold_a_value",
         Entry::Content,
-        "<p class=\"a {} @{b}\" id=@{c}>@{\"\"} @@\\{\\} \\{\\} @{ <!-- d --> e }</p>\n",
+        "<p class=\"a {} @{b}\" id=@{c}>@{\"\"} \\@{} \\{\\} @{ <!-- d --> e }</p>\n",
         &[],
     );
 }

@@ -1,11 +1,11 @@
 //! Correct quoted values that look most like one whose `@{` hole is left open: they have no error. "`@{}`
-//! inside the quotes inserts values", "any other `$` is text", and an `@@` is the text `@` (Language
-//! specification → Markup → Attributes).
+//! inside the quotes inserts values", "any other `$` is text" (Language specification → Markup →
+//! Attributes), and "`@@` is two signs" (Modes → Back to code with @, rule 8).
 
 use crate::around::assert_none;
 use crate::{Entry, assert_parse, check};
 
-const CORRECT: [&str; 44] = [
+const CORRECT: [&str; 50] = [
     "\"@{b}\"",
     "\"a @{b}\"",
     "\"@{b}@{c}\"",
@@ -30,7 +30,10 @@ const CORRECT: [&str; 44] = [
     "\"\"",
     "\"a@b.com\"",
     "\"@ b\"",
-    "\"a {b}\"",
+    "\"a {0}\"",
+    "\"a \\{b\\}\"",
+    "\"a \\@{b}\"",
+    "\"a \\@{b\"",
     "\"$5\"",
     "\"it's > 1\"",
     "\"$\"",
@@ -40,17 +43,20 @@ const CORRECT: [&str; 44] = [
     "\"@$\"",
     "\"$@\"",
     "\"@@\"",
-    "\"$ {b}\"",
+    "\"$ {0}\"",
+    "\"$\\{b\\}\"",
     "\"$b\"",
     // Text right in front of a hole.
     "\"$@{b}\"",
     "\"mailto:@{b}\"",
-    "\"/@@@{b}\"",
+    "\"/@@{b}\"",
     "\"a@@@{b}\"",
+    "\"\\@@{b}\"",
+    "\"C:\\\\@{b}\"",
     // Values that hold JSON: braces are text here.
     "\"{'a': 1, 'b': {'c': 2}}\"",
     "\"{&quot;a&quot;:{&quot;b&quot;:1}}\"",
-    // For the text `${` the value is a string.
+    // A string writes the text `${` too.
     "@{\"\\${b}\"}",
     "@{\"a \\${b} ${c}\"}",
     "\"@{\"\\${b}\"}\"",

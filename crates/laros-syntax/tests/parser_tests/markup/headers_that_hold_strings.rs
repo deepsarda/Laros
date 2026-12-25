@@ -210,7 +210,7 @@ fn an_if_in_markup_with_a_string_and_no_parentheses_keeps_the_string() {
     let mut wrong = Vec::new();
     for (word, text) in CONDITIONALS {
         let (anchor, called, shown) = match word {
-            "@if" => ("@if", "an @if", "@@if"),
+            "@if" => ("@if", "an @if", "\\@if"),
             _ => ("else", "an else if", "@{\"else\"}"),
         };
         for (written, condition, _) in CONDITIONS {

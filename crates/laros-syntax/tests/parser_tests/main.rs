@@ -29,6 +29,7 @@ mod source_files;
 mod statements;
 mod table_rows;
 mod value_signs;
+mod values_in_text;
 
 use std::collections::BTreeMap;
 use std::ops::Range;

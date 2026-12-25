@@ -15,7 +15,7 @@ fn no_if(start: usize, word: &str, written: &str, condition: &str, more: &str) -
     let shown = if word == "else" {
         "@{\"else\"}"
     } else {
-        "@@else"
+        "\\@else"
     };
     diag(
         Code::S025,
