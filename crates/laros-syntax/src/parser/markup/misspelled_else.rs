@@ -17,24 +17,21 @@ use super::if_chain::ElseWord;
 ///
 /// Only its text is looked at until it is one: the code lexer would read far into text like a `/*`.
 pub(super) fn misspelled_else_at(p: &mut Parser<'_>, start: usize) -> Option<ElseWord> {
-    let text = p.text_in_reach();
-    let has_at = text[start..].starts_with('@');
+    let has_at = p.rest_in_reach(start).starts_with('@');
     let word_at = start + usize::from(has_at);
-    let letters = text[word_at..].bytes().take_while(u8::is_ascii_alphabetic);
-    let after = word_at + letters.count();
-    let is_whole =
-        ends_at_keyword(&text[after..]) && !text[after..].starts_with(char::is_alphanumeric);
-    if !is_whole {
+    let text = p.rest_in_reach(word_at);
+    let letters = text.bytes().take_while(u8::is_ascii_alphabetic);
+    let (word, after) = text.split_at(letters.count());
+    if !ends_at_keyword(after) || after.starts_with(char::is_alphanumeric) {
         return None;
     }
-    let word = &text[word_at..after];
     let is_else = misspells_else(word);
     let is_else_if = ELSE_IFS.contains(&word);
     if !is_else && !is_else_if && !misspells_else_if(word) {
         return None;
     }
-    let next = p.blanks_end(after);
-    let rest = &text[next..];
+    let next = p.blanks_end(word_at + word.len());
+    let rest = p.rest_in_reach(next);
     let found = if rest.starts_with('(') {
         // Whatever it's a misspelling of, its condition says that an `else if` is meant.
         let header = Some(parens_before_block(p, next)?);
@@ -53,7 +50,7 @@ pub(super) fn misspelled_else_at(p: &mut Parser<'_>, start: usize) -> Option<Els
 /// own, an `@if` does too, and its `@` has its own error. After any other word it starts the next
 /// `@if` of the markup, and the word is text: `ease @if (b) { … }`.
 fn has_if_with_block(p: &Parser<'_>, at: usize, after_at: bool) -> bool {
-    let rest = &p.text_in_reach()[at..];
+    let rest = p.rest_in_reach(at);
     let keyword = rest.strip_prefix('@').filter(|_| after_at).unwrap_or(rest);
     let after = keyword
         .strip_prefix("if")

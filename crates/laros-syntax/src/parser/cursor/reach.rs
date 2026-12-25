@@ -6,9 +6,10 @@
 //! asked for by name, with [`Parser::with_whole_text`].
 //!
 //! Markup is told by its characters in places, and what tells it may be a line below. Those places
-//! read [`Parser::text_in_reach`], for the same reason.
+//! read [`Parser::rest_in_reach`] and [`Parser::tag_name_at`], for the same reason. What's taken by its
+//! characters ends there too, so the cursor never stands behind the text it reads.
 
-use crate::lexer::{Lexed, Mode, Src, blanks_end, lex_src};
+use crate::lexer::{Lexed, Mode, Src, blanks_end, lex_src, tag_name_len};
 use crate::parser::Parser;
 
 /// The code from a byte on, as far as it was read. What a look ahead finds is kept by this, so that
@@ -41,9 +42,39 @@ impl<'a> Parser<'a> {
         &self.text[..self.text_end()]
     }
 
+    /// The text from byte `at` up to [there](Self::text_end), and none from there on.
+    pub(in crate::parser) fn rest_in_reach(&self, at: usize) -> &'a str {
+        let text = self.text_in_reach();
+        &text[at.min(text.len())..]
+    }
+
+    /// The name of a tag that starts at byte `at`, as it's written, with a `:` or a `.` in it that no name
+    /// has. Empty when none starts there.
+    pub(in crate::parser) fn tag_name_at(&self, at: usize) -> &'a str {
+        let rest = self.rest_in_reach(at);
+        &rest[..tag_name_len(rest, 0)]
+    }
+
+    /// The name in the closing tag whose `</` is at byte `at`, as [`Self::tag_name_at`] gives it. `None`
+    /// when no `</` stands there.
+    pub(in crate::parser) fn closing_tag_at(&self, at: usize) -> Option<&'a str> {
+        let is_close = self.rest_in_reach(at).starts_with("</");
+        is_close.then(|| self.tag_name_at(at + "</".len()))
+    }
+
     /// Where the spaces, line breaks and comments that start at byte `at` end.
     pub(in crate::parser) fn blanks_end(&self, at: usize) -> usize {
         blanks_end(self.src_to(self.text_end()), at)
+    }
+
+    /// Checks that the cursor isn't behind the text it reads.
+    pub(super) fn assert_in_reach(&self) {
+        debug_assert!(
+            self.offset <= self.text_end(),
+            "the cursor is at byte {}, behind the text it reads, which ends at {}",
+            self.offset,
+            self.text_end()
+        );
     }
 
     /// The text to byte `end`, for the lexer.

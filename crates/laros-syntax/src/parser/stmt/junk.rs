@@ -323,8 +323,8 @@ fn tag_after_word<'a>(p: &mut Parser<'a>, n: usize) -> Option<(&'a str, SyntaxKi
         return None;
     }
     let start = usize::from(p.nth_range(n).end());
-    let end = start + tag_name_len(p.text(), start);
-    Some((&p.text()[start..end], token_at(p, Mode::Tag, end).kind))
+    let name = p.tag_name_at(start);
+    Some((name, token_at(p, Mode::Tag, start + name.len()).kind))
 }
 
 /// Whether a string stands at lookahead `n`, and a block's `{` after it on its line.

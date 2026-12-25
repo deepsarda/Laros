@@ -161,7 +161,7 @@ fn code_end(p: &Parser<'_>, place: InsertionIn) -> CodeEnd {
     let start = p.offset();
     let (line, end) = scan_line(p, start, place);
     let at = start + line.len();
-    let rest = &p.text_in_reach()[at..];
+    let rest = p.rest_in_reach(at);
     if end == LineEnd::Closed && rest.starts_with('}') {
         CodeEnd::Closed(at)
     } else if end == LineEnd::TagGoesOn {
@@ -351,7 +351,7 @@ enum LineEnd {
 /// Reads the line of a hole's code from byte `start`, where the code starts, for its brackets and
 /// strings: the line up to what decided, and what that was. The hole stands at `place`.
 fn scan_line<'a>(p: &Parser<'a>, start: usize, place: InsertionIn) -> (&'a str, LineEnd) {
-    let text = &p.text_in_reach()[start..];
+    let text = p.rest_in_reach(start);
     let bytes = text.as_bytes();
     // Where the first closing tag stands that closes no element open around the hole.
     let mut stray_tag = None;

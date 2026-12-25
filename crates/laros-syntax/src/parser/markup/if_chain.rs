@@ -196,7 +196,7 @@ fn parse_extra_else(p: &mut Parser<'_>, word: ElseWord) -> bool {
 /// `esle {` ([`misspelled_else_at`]). Without its block each is text, as any other word is.
 pub(in crate::parser) fn else_after_block(p: &mut Parser<'_>) -> Option<ElseWord> {
     let start = p.blanks_end(p.offset());
-    let after = &p.text_in_reach()[start..];
+    let after = p.rest_in_reach(start);
     let word = after.strip_prefix('@').unwrap_or(after);
     let has_at = word.len() < after.len();
     let on_line = one_word_else_if(word);
@@ -301,7 +301,7 @@ fn refuse_else_if_word(p: &mut Parser<'_>, header: Option<TextRange>) {
 /// Whether a `<!--` never closed takes all that follows byte `end`. What was written there may be in
 /// it, so its error is the one.
 fn is_hidden_after(p: &Parser<'_>, end: TextSize) -> bool {
-    let after = &p.text_in_reach()[end.into()..];
+    let after = p.rest_in_reach(end.into());
     after.trim_start().starts_with("<!--") && {
         let next = p.lex_text(Mode::Code, end.into(), None);
         next.errors.iter().any(|error| error.code() == Code::S004)

@@ -49,12 +49,10 @@ pub(super) fn parse_tag_attribute(p: &mut Parser<'_>, tag: &str) -> AttrEnd {
 fn parse_attr_value(p: &mut Parser<'_>, tag: &str, name: &str) -> AttrEnd {
     // `src=//cdn.example.com/a.png` holds no comment. A `/* … */` is one, before the value it
     // comes with, and with none it's what stands in the value's place.
-    let text = p.text_in_reach();
-    let rest = text[p.offset()..].trim_start_matches([' ', '\t']);
-    let start = text.len() - rest.len();
-    if text[p.offset()..].starts_with("//")
-        || (rest.starts_with("/*") && !is_comment_before_value(p, start))
-    {
+    let written = p.rest_in_reach(p.offset());
+    let rest = written.trim_start_matches([' ', '\t']);
+    let start = p.offset() + written.len() - rest.len();
+    if written.starts_with("//") || (rest.starts_with("/*") && !is_comment_before_value(p, start)) {
         p.bump_blanks_to(start);
         return parse_refused_value(p, tag, name);
     }
@@ -93,16 +91,18 @@ fn parse_attr_value(p: &mut Parser<'_>, tag: &str, name: &str) -> AttrEnd {
 /// It's told from the text, as far as the comments there go. A token would come with every `/*` on
 /// the rest of the line, all of it read again for the next value: `a=/* a=/* a=/*`.
 fn is_comment_before_value(p: &Parser<'_>, mut at: usize) -> bool {
-    let text = p.text_in_reach();
-    while text[at..].starts_with("/*") || text[at..].starts_with("//") {
-        let (end, how) = refused_comment_end(text, at);
+    loop {
+        let rest = p.rest_in_reach(at);
+        if !rest.starts_with("/*") && !rest.starts_with("//") {
+            return rest.starts_with('"') || rest.starts_with("@{");
+        }
+        let (end, how) = refused_comment_end(p.text_in_reach(), at);
         match how {
             CommentEnd::AtAnother => return false,
             CommentEnd::AtLineEnd if p.in_one_line_hole() => return true,
             _ => at = p.blanks_end(end),
         }
     }
-    text[at..].starts_with('"') || text[at..].starts_with("@{")
 }
 
 /// `"…"`, read in `Mode::AttrText`, with its one-line `@{ }` holes. When it was left open, and so
@@ -166,7 +166,7 @@ fn parse_quoted_value(p: &mut Parser<'_>, attribute: &str) -> AttrEnd {
 /// name in braces. What the rest was meant to be, text or code, is a guess the fix line shows.
 fn parse_refused_value(p: &mut Parser<'_>, tag: &str, name: &str) -> AttrEnd {
     let err = p.start();
-    let rest = &p.text()[p.offset()..];
+    let rest = p.rest_in_reach(p.offset());
     if !(rest.starts_with("//") || rest.starts_with("/*")) {
         p.bump_trivia();
     }

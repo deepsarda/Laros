@@ -195,6 +195,7 @@ impl Parser<'_> {
         if self.hole_end != end {
             self.hole_end = end;
             self.drop_lookahead();
+            self.assert_in_reach();
         }
     }
 
@@ -262,7 +263,7 @@ impl Parser<'_> {
     /// the comment: in `"@{a // b}"` it closes the string, which is what its writer meant. In a
     /// string, one after a `\` is text, as everywhere else in it.
     pub(crate) fn bump_text_after_cut_hole(&mut self, kind: SyntaxKind, quote: &str) -> bool {
-        let (start, line_end) = (self.offset, self.end_of_line());
+        let (start, line_end) = (self.offset, self.end_of_line().min(self.text_end()));
         let rest = &self.text()[start..line_end];
         let quote_at = if kind == SyntaxKind::STRING_TEXT {
             find_unescaped(rest, quote)

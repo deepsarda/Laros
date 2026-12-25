@@ -8,7 +8,7 @@ use laros_diagnostics::{
 };
 
 use crate::SyntaxKind;
-use crate::lexer::{holds_hole, range_usize, starts_at_keyword, starts_tag, tag_name_len};
+use crate::lexer::{holds_hole, range_usize, starts_at_keyword, starts_tag};
 use crate::parser::lines::first_line_of;
 use crate::parser::{Parser, note};
 
@@ -147,7 +147,7 @@ pub(in crate::parser) fn unfinished_at(p: &mut Parser<'_>, in_braces: bool) -> O
 /// Takes a refused `//` or `/*` at the cursor, where a tag ends without its `>`. Read as the tag's
 /// comment, with its error, it's no text of what follows, and is read once.
 pub(super) fn take_tag_comment(p: &mut Parser<'_>) {
-    let rest = p.text_in_reach()[p.offset()..].trim_start();
+    let rest = p.rest_in_reach(p.offset()).trim_start();
     if rest.starts_with("//") || rest.starts_with("/*") {
         p.bump_trivia();
     }
@@ -251,13 +251,12 @@ fn parse_start_tag_name(p: &mut Parser<'_>, open: TextRange) -> String {
 /// so nothing looks for it.
 pub(super) fn bump_tag_name<'a>(p: &mut Parser<'a>) -> &'a str {
     let start = p.current_token_start();
-    let len = tag_name_len(p.text(), start);
-    let name = &p.text()[start..start + len];
+    let name = p.tag_name_at(start);
     if is_one_name(name) {
         p.bump_remap(Some(SyntaxKind::TAG_NAME));
     } else {
         let err = p.start();
-        p.bump_prefix(SyntaxKind::TAG_NAME, len);
+        p.bump_prefix(SyntaxKind::TAG_NAME, name.len());
         err.complete(p, SyntaxKind::ERROR);
     }
     name

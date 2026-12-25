@@ -11,7 +11,7 @@
 use std::collections::BTreeMap;
 
 use crate::SyntaxKind;
-use crate::lexer::{Mode, tag_name_len};
+use crate::lexer::Mode;
 use crate::parser::ahead::{Ahead, CodeTokens, code_at, token_at};
 use crate::parser::markup::is_void_element;
 use crate::parser::parts::end_of_unit;
@@ -202,15 +202,13 @@ impl ElementEnds {
         element: (usize, &str),
         at: usize,
     ) -> Option<usize> {
-        let rest = &p.text_in_reach()[at..];
-        let Some(close) = rest.strip_prefix("</") else {
-            if !rest.starts_with('<') {
+        let Some(written) = p.closing_tag_at(at) else {
+            if !p.rest_in_reach(at).starts_with('<') {
                 return None;
             }
             return self.read_inner(p, open, at);
         };
         let (start, name) = element;
-        let written = &close[..tag_name_len(close, 0)];
         let gt = token_at(p, Mode::Tag, at + "</".len() + written.len());
         if gt.kind != SyntaxKind::GT {
             return None;
@@ -267,8 +265,7 @@ impl ElementEnds {
 /// has none.
 fn open_tag<'a>(p: &Parser<'a>, open: &mut Vec<Part<'a>>, start: usize) -> usize {
     let from = start + "<".len();
-    let end = from + tag_name_len(p.text_in_reach(), from);
-    let name = &p.text_in_reach()[from..end];
+    let name = p.tag_name_at(from);
     open.push(Part::StartTag { start, name });
-    end
+    from + name.len()
 }

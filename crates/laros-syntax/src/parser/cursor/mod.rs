@@ -292,6 +292,7 @@ impl<'a> Parser<'a> {
     pub(super) fn set_offset(&mut self, offset: usize) {
         self.drop_lookahead();
         self.offset = offset;
+        self.assert_in_reach();
     }
 
     pub(crate) fn mode(&self) -> Mode {

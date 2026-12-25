@@ -25,7 +25,7 @@ mod tag_in_code;
 use laros_diagnostics::messages::{S079, S124};
 
 use crate::SyntaxKind;
-use crate::lexer::{Mode, ends_at_keyword, escape_len, one_word_else_if, tag_name_len};
+use crate::lexer::{Mode, ends_at_keyword, escape_len, one_word_else_if};
 use crate::parser::{CompletedMarker, Nest, Parser};
 
 pub(crate) use self::bare_value::ClosedBrackets;
@@ -209,7 +209,7 @@ pub(crate) fn parse_content_until(
 /// After a `<` in content that starts no tag, which has its error: a closing tag for the word it
 /// stands before, as in `<1a>x</1a>`, is part of the same mistake.
 fn expect_close_of_no_tag(p: &mut Parser<'_>) {
-    let rest = &p.text()[p.offset()..];
+    let rest = p.rest_in_reach(p.offset());
     let end = rest.find(|c: char| c.is_whitespace() || matches!(c, '<' | '>' | '/'));
     let word = &rest[..end.unwrap_or(rest.len())];
     if !word.is_empty() {
@@ -323,18 +323,17 @@ fn lost_its_closing_tag_in_a_block(p: &Parser<'_>, at: usize) -> bool {
     let element = p.open_elements.last();
     let element = element.filter(|element| element.wrongly_closed && around == Some(Nest::Block));
     element.is_some_and(|element| {
-        let close = p.text()[at..].strip_prefix("</");
-        !close.is_some_and(|rest| element.is_closed_by(&rest[..tag_name_len(rest, 0)]))
+        let close = p.closing_tag_at(at);
+        !close.is_some_and(|name| element.is_closed_by(name))
     })
 }
 
 /// How many code blocks stand between the element being read and the one that the closing tag at
 /// byte `at` closes, when it's one further out with nothing else between them.
 fn blocks_a_closing_tag_ends(p: &Parser<'_>, at: usize) -> usize {
-    let Some(rest) = p.text()[at..].strip_prefix("</") else {
+    let Some(close) = p.closing_tag_at(at) else {
         return 0;
     };
-    let close = &rest[..tag_name_len(rest, 0)];
     if close.is_empty() {
         return 0;
     }

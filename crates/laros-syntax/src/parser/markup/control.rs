@@ -221,7 +221,7 @@ struct CommentForBlock<'a> {
 
 impl<'a> CommentForBlock<'a> {
     fn at_cursor(p: &Parser<'a>) -> Option<Self> {
-        let blanks = &p.text_in_reach()[p.offset()..];
+        let blanks = p.rest_in_reach(p.offset());
         let rest = blanks.trim_start();
         let start = p.text_end() - rest.len();
         let end = if rest.starts_with("/*") {

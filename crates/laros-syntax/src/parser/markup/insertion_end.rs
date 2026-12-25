@@ -9,7 +9,7 @@
 //! `@{<b>5}`, so the line is read once more, with its tags as code.
 
 use crate::SyntaxKind;
-use crate::lexer::{Mode, tag_name_len};
+use crate::lexer::Mode;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, is_left_open, is_tag_after_lt, token_before};
 use crate::parser::markup::{is_void_element, starts_else_branch};
@@ -197,12 +197,11 @@ impl Reading {
 
     /// Goes on past the `<` and the name of a start tag.
     fn open_tag(&mut self, p: &Parser<'_>) {
-        let name_len = tag_name_len(p.text(), self.at);
-        let name = &p.text()[self.at..self.at + name_len];
+        let name = p.tag_name_at(self.at);
         self.parts.push(Part::Tag {
             is_void: is_void_element(name),
         });
-        self.at += name_len;
+        self.at += name.len();
     }
 
     /// Goes on past the `<` or the `</` at byte `at` of content.

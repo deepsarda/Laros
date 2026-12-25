@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use crate::SyntaxKind;
-use crate::lexer::{Mode, tag_name_len};
+use crate::lexer::Mode;
 use crate::parser::{Checkpoint, Parser};
 
 use super::closing::misspells;
@@ -175,10 +175,7 @@ impl Parser<'_> {
         }
         while !late.0.is_empty() && self.at(SyntaxKind::LT) {
             let at = self.current_token_start();
-            let Some(rest) = self.text()[at..].strip_prefix("</") else {
-                return;
-            };
-            if !late.take(&rest[..tag_name_len(rest, 0)]) {
+            if !self.closing_tag_at(at).is_some_and(|name| late.take(name)) {
                 return;
             }
             parse_late_close(self);

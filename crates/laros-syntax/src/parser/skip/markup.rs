@@ -2,7 +2,7 @@
 //! text is the same as the read text would be.
 
 use crate::SyntaxKind;
-use crate::lexer::{Mode, quoted_word_end, starts_at_keyword, tag_name_len};
+use crate::lexer::{Mode, quoted_word_end, starts_at_keyword};
 use crate::parser::Parser;
 use crate::parser::markup::{
     BareValue, QuotedValue, TagEnd, at_root_path, closing_name, is_void_element, misspells,
@@ -98,8 +98,7 @@ impl Parser<'_> {
         match kind {
             SyntaxKind::ATTR_NAME if name.is_none() => {
                 let start = self.current_token_start();
-                let len = tag_name_len(self.text(), start);
-                let read = self.text()[start..start + len].to_owned();
+                let read = self.tag_name_at(start).to_owned();
                 if let Some(Frame::Tag { name }) = open.frames.last_mut() {
                     *name = Some(read);
                 }
@@ -127,7 +126,7 @@ impl Parser<'_> {
         let start = self.current_token_start();
         if self.text()[..self.offset()].ends_with('=')
             && !self.current_break_before()
-            && quoted_word_end(self.text(), start).is_none()
+            && quoted_word_end(self.text_in_reach(), start).is_none()
         {
             self.bump_trivia();
             let end = BareValue::new(tag, start).part_end(self, start);

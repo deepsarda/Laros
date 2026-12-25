@@ -203,3 +203,13 @@ fn an_else_if_of_an_arm_with_something_behind_it_is_a_value() {
         assert_passes(&Input::one("body", text), check_well_formed);
     }
 }
+
+/// A closing tag cut off behind its `:` in a hole that nothing closes. The tag ends with the hole, before the
+/// quote, and nothing of it stands behind that.
+#[test]
+fn a_closing_tag_cut_off_in_an_open_hole_parses_without_panicking() {
+    for text in ["f(\"@{</g:\"", "f(\"${</g:\""] {
+        assert_passes(&Input::one("body", text), check_input);
+        assert_passes(&Input::one("file", text), check_input);
+    }
+}

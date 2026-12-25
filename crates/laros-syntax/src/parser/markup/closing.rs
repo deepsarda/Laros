@@ -47,7 +47,7 @@ pub(in crate::parser) fn closing_name<'a>(p: &mut Parser<'a>) -> &'a str {
     match p.nth(1) {
         SyntaxKind::ATTR_NAME => {
             let start = usize::from(p.nth_range(1).start());
-            let name = &p.text()[start..start + tag_name_len(p.text(), start)];
+            let name = p.tag_name_at(start);
             let is_the_tags = !p.nth_break_before(1)
                 || p.has_open_element(name)
                 || p.misspells_innermost_element(name);
@@ -93,7 +93,7 @@ fn bump_closing_name(p: &mut Parser<'_>, name: &str) {
 pub(super) fn what_closes(p: &mut Parser<'_>) -> Closes {
     let name = closing_name(p);
     let after = usize::from(p.current_range().end());
-    let rest = &p.text_in_reach()[after..];
+    let rest = p.rest_in_reach(after);
     let next_tag = rest.find('<').and_then(|at| rest[at..].strip_prefix("</"));
     let Some((inner, around)) = p.open_elements.split_last() else {
         return Closes::Nothing;
@@ -265,7 +265,7 @@ pub(super) fn parse_end_tag(p: &mut Parser<'_>, name: &str, written: ClosingName
 /// Returns whether that's what stood there.
 fn eat_text_before_gt(p: &mut Parser<'_>, report: bool) -> bool {
     let start = p.offset();
-    let rest = &p.text()[start..];
+    let rest = p.rest_in_reach(start);
     let len = rest
         .find(|c: char| c.is_whitespace() || matches!(c, '<' | '>'))
         .unwrap_or(rest.len());

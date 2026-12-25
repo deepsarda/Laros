@@ -5,7 +5,7 @@ use laros_diagnostics::NoteId;
 
 use crate::SyntaxKind;
 use crate::lexer::refused::StepLine;
-use crate::lexer::{Mode, starts_tag_in_code, tag_name_len};
+use crate::lexer::{Mode, starts_tag_in_code};
 use crate::parser::Parser;
 
 /// Which of the closing tags met in code end it, as the markup's around it. Any other closes
@@ -369,10 +369,9 @@ impl Parser<'_> {
             return false;
         }
         let (_, start, _) = self.raw_token(0);
-        let Some(name) = self.text()[start..].strip_prefix("</") else {
+        let Some(name) = self.closing_tag_at(start) else {
             return false;
         };
-        let name = &name[..tag_name_len(name, 0)];
         match ends {
             ClosingTags::Every => true,
             ClosingTags::NoneBefore(end) if start < end => false,
