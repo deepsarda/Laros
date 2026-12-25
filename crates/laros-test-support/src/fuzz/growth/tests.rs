@@ -206,11 +206,33 @@ fn work_that_reads_the_text_before_each_word_again_is_reported_with_its_shape() 
     }
 }
 
+/// A text that stops the parser hides nothing about the others.
 #[test]
-fn a_panic_of_the_work_is_reported_with_its_place() {
-    let report = report_of("panics", |_| panic!("boom"));
+fn a_panic_of_the_work_is_reported_with_its_text_and_the_other_texts_are_timed() {
+    /// Panics on parentheses, and is quadratic on names.
+    fn stops_at_parentheses(text: &str) {
+        assert!(!text.contains("(("), "stuck");
+        read_again(text);
+    }
+    let texts = [Text::from(&NEST), names_in_a_row()];
+    let payload = panic::catch_unwind(|| assert_linear("stops", &texts, stops_at_parentheses))
+        .expect_err("it passed");
+    let report = payload.downcast_ref::<String>().expect("a message");
+    let (broken, slow) = report.split_once("\n\n").expect("two parts");
+    // Parentheses are written twice: up to the nesting limit, and past it.
+    let written = "\"a\" + \"(\" * n + \"1\" + \")\" * n + \"\\n\"\n    property `no panic` broken: panicked at ";
     assert!(
-        report.contains("boom") && report.contains("growth/tests.rs"),
+        broken.starts_with(
+            "stops broke on 2 texts, or on an eighth of each:\n- parentheses, 960 times\n"
+        ),
         "{report}"
     );
+    for part in [written, "growth/tests.rs", "stuck"] {
+        assert_eq!(broken.matches(part).count(), 2, "{part:?} in {report}");
+    }
+    assert!(
+        slow.starts_with("stops doesn't take time linear in its input on 1 texts"),
+        "{report}"
+    );
+    assert!(slow.contains("\n- names in a row, "), "{report}");
 }

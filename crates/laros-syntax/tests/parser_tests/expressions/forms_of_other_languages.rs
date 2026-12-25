@@ -7,7 +7,7 @@ use laros_diagnostics::Code;
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Checked, Diag, Entry, assert_parse, at, check, diag};
 
 /// What the assignment operator `op` in `input` is reported as, where `whole` is the assignment in full.
 fn no_such_assignment(input: &str, op: &str, whole: &str) -> Diag {
@@ -248,6 +248,15 @@ fn the_fields_of_a_case_after_is_are_an_error_node_of_their_own() {
     );
 }
 
+/// Every string of `checked`, as it's written.
+fn strings(checked: &Checked) -> Vec<String> {
+    let nodes = checked.root().descendants();
+    nodes
+        .filter(|node| node.kind() == SyntaxKind::STRING_EXPR)
+        .map(|node| node.text().to_string())
+        .collect()
+}
+
 /// What a string `pair` in typographic quotes in `input`, which holds `text`, is reported as.
 fn typographic_pair(input: &str, pair: &str, text: &str) -> Diag {
     let opening = pair.chars().next().expect("a quote");
@@ -282,13 +291,7 @@ fn typographic_quotes_are_one_error_for_the_pair_and_the_text_between_is_a_strin
             [typographic_pair(&input, pair, text)],
             "{input:?}"
         );
-        let strings: Vec<String> = checked
-            .root()
-            .descendants()
-            .filter(|node| node.kind() == SyntaxKind::STRING_EXPR)
-            .map(|node| node.text().to_string())
-            .collect();
-        assert_eq!(strings, [pair], "{input:?}");
+        assert_eq!(strings(&checked), [pair], "{input:?}");
     }
 }
 
@@ -350,4 +353,74 @@ fn typographic_quotes_around_an_interpolation_and_in_an_import_are_one_error() {
         input,
         &[typographic_pair(input, "“./a”", "./a")],
     );
+}
+
+/// The quotes become `"` only "where the text between them fits". It doesn't where a `"` in it or a `\` at
+/// its end would close the string elsewhere, or where the code in a `${…}` has a mistake of its own or
+/// may end at another `}`. The error is the same one.
+#[test]
+fn typographic_quotes_get_no_edit_where_the_text_between_wouldnt_fit_between_straight_ones() {
+    let mut pairs: Vec<String> = [
+        "‘a \"b\" c’",
+        "“a ${f(\"b\")} c”",
+        "“C:\\a\\”",
+        "“a ${b}\\”",
+        // Typographic quotes in the code of a `${…}`, of the second one too.
+        "“it'${” sn} == “",
+        "“a ${f(‘b’)} c”",
+        "“a ${b} ${‘c’}”",
+        // A comment there, which may hold a `}`, or its first characters in a string.
+        "“a ${b <!-- } --> ’ }”",
+        "“a ${b <!-- c --> } d”",
+        "“a ${b /* c */ } d”",
+        "“a ${b // c } d”",
+        "“a ${f('//c')} d”",
+        // A `${` that nothing closes.
+        "“a ${b c”",
+    ]
+    .map(str::to_owned)
+    .into();
+    pairs.extend(['“', '”', '‘', '’'].map(|quote| format!("“a ${{b{quote}}} c”")));
+    for pair in pairs {
+        let input = format!("a()\nx = {pair}\nb()\n");
+        let mut expected = typographic_pair(&input, &pair, "");
+        expected.safe = None;
+        let checked = check(Entry::Body, &input);
+        assert_eq!(checked.diags, [expected], "{input:?}");
+        assert_eq!(strings(&checked), [pair], "{input:?}");
+    }
+}
+
+/// In the text around a `${…}`, typographic quotes and the marks of a comment are text, and keep no edit
+/// away.
+#[test]
+fn the_edit_of_typographic_quotes_gives_one_string_with_the_same_text() {
+    for (open, text, close) in [
+        ('“', "a b c", '”'),
+        ('“', "it’s ${name}", '”'),
+        ('“', "${name} isn’t here", '”'),
+        ('“', "a ${b} ’ ${c}", '”'),
+        ('“', "a ${b} <!-- ’ -->", '”'),
+        ('“', "a // b /* c */ d", '”'),
+        ('“', "C:\\\\a\\\\", '”'),
+        ('“', "a ${b}\\\\", '”'),
+        // With the `\` before it, a `"` ends no string, and a `${` opens no code.
+        ('‘', "a \\\" b", '’'),
+        ('“', "a \\${‘b’} c", '”'),
+        ('“', "a $‘ b", '”'),
+        ('“', "a ${ { b: 1 }.b } c", '”'),
+    ] {
+        let pair = format!("{open}{text}{close}");
+        let input = format!("a()\nx = {pair}\nb()\n");
+        let checked = check(Entry::Body, &input);
+        let expected = typographic_pair(&input, &pair, text);
+        assert_eq!(checked.diags, [expected], "{input:?}");
+        assert_eq!(strings(&checked), [pair.as_str()], "{input:?}");
+
+        let straight = format!("\"{text}\"");
+        let edited = input.replace(&pair, &straight);
+        let checked = check(Entry::Body, &edited);
+        assert_eq!(checked.diags, [], "{edited:?}");
+        assert_eq!(strings(&checked), [straight], "{edited:?}");
+    }
 }

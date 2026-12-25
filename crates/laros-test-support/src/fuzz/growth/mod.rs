@@ -166,8 +166,8 @@ impl Timing {
 /// Asserts that `work`, named `name`, takes time linear in the length of each text of `shapes`.
 ///
 /// # Panics
-/// Panics, naming each shape that grew too fast, how to write its text, and its times; or if
-/// `work` panics. If it never finishes on a text, the process ends.
+/// Panics, naming each shape that grew too fast, how to write its text, and its times; and each that
+/// `work` panicked on, with what it said. If it never finishes on a text, the process ends.
 pub fn assert_linear<'a, T>(name: &'static str, shapes: &'a [T], work: fn(&str))
 where
     Text: From<&'a T>,
@@ -192,7 +192,7 @@ pub(super) fn assert_linear_within(
     let mut most = 0.0_f64;
     let mut timings = time_all(limit, name, &texts, work);
     time_again(limit, name, &texts, &mut timings, work);
-    for timed in timings {
+    for (&(shape, count), timed) in texts.iter().zip(timings) {
         match timed {
             Ok(timing) => {
                 most = most.max(timing.ratio());
@@ -200,7 +200,7 @@ pub(super) fn assert_linear_within(
                     grew.push(timing);
                 }
             }
-            Err(failure) => broken.push(failure),
+            Err(failure) => broken.push((shape.how_to_write(count), failure)),
         }
     }
     println!(
@@ -209,13 +209,19 @@ pub(super) fn assert_linear_within(
         shapes.len(),
         start.elapsed()
     );
-    assert!(broken.is_empty(), "{name}: {broken:#?}");
     grew.sort_by(|a, b| b.ratio().total_cmp(&a.ratio()));
     let (in_doubt, slow): (Vec<_>, Vec<_>) = grew.into_iter().partition(Timing::may_be_disturbed);
+    let mut found = Vec::new();
+    if !broken.is_empty() {
+        found.push(report_of_broken(name, &broken));
+    }
+    if !slow.is_empty() {
+        found.push(report(name, &slow, &in_doubt));
+    }
     assert!(
-        slow.is_empty() && in_doubt.is_empty(),
+        broken.is_empty() && slow.is_empty() && in_doubt.is_empty(),
         "{}",
-        report(name, &slow, &in_doubt)
+        found.join("\n\n")
     );
 }
 
@@ -321,6 +327,26 @@ fn mean(work: fn(&str), text: &str, runs: u32) -> Duration {
         work(text);
     }
     (used_by_this_thread() - start) / runs
+}
+
+/// What the test says about the texts that the work panicked on, each given by how to write it. The rest
+/// are timed all the same.
+fn report_of_broken(name: &str, broken: &[(String, Failure)]) -> String {
+    let mut out = format!(
+        "{name} broke on {} texts, or on an eighth of each:",
+        broken.len()
+    );
+    for (text, failure) in broken.iter().take(REPORTED) {
+        let _ = write!(
+            out,
+            "{text}\n    property `{}` broken: {}: {}",
+            failure.property, failure.signature, failure.detail
+        );
+    }
+    if broken.len() > REPORTED {
+        let _ = write!(out, "\nand {} more", broken.len() - REPORTED);
+    }
+    out
 }
 
 /// What the test fails with: the texts whose work is `slow`, and those left `in_doubt`, which a

@@ -1,0 +1,161 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (231 bytes, trailing-lf) ===
+string a = "<!--"
+number b = 1 <!-- c -->
+string d = "--> ${b} <!-- /*"
+component E() {
+  <!-- f <!-- g --> h -->
+  <p title="<!--">i <!-- j --> k</p>
+  <p title="-->">l</p>
+}
+string m = """
+  <!-- */
+  """
+<!-- n -->
+number o = 2
+=== OUTPUT ===
+SOURCE_FILE@0..231
+  VALUE_DECL@0..17
+    NAME_TYPE@0..6
+      KW_STRING@0..6 "string"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "a"
+    WHITESPACE@8..9 " "
+    EQ@9..10 "="
+    WHITESPACE@10..11 " "
+    STRING_EXPR@11..17
+      STRING_OPEN@11..12 "\""
+      STRING_TEXT@12..16 "<!--"
+      STRING_CLOSE@16..17 "\""
+  NEWLINE@17..18 "\n"
+  VALUE_DECL@18..30
+    NAME_TYPE@18..24
+      KW_NUMBER@18..24 "number"
+    WHITESPACE@24..25 " "
+    NAME_DEF@25..26
+      NAME@25..26 "b"
+    WHITESPACE@26..27 " "
+    EQ@27..28 "="
+    WHITESPACE@28..29 " "
+    LITERAL_EXPR@29..30
+      NUMBER@29..30 "1"
+  WHITESPACE@30..31 " "
+  COMMENT@31..41 "<!-- c -->"
+  NEWLINE@41..42 "\n"
+  VALUE_DECL@42..71
+    NAME_TYPE@42..48
+      KW_STRING@42..48 "string"
+    WHITESPACE@48..49 " "
+    NAME_DEF@49..50
+      NAME@49..50 "d"
+    WHITESPACE@50..51 " "
+    EQ@51..52 "="
+    WHITESPACE@52..53 " "
+    STRING_EXPR@53..71
+      STRING_OPEN@53..54 "\""
+      STRING_TEXT@54..58 "--> "
+      STRING_INTERP@58..62
+        DOLLAR_L_BRACE@58..60 "${"
+        PATH_EXPR@60..61
+          NAME@60..61 "b"
+        R_BRACE@61..62 "}"
+      STRING_TEXT@62..70 " <!-- /*"
+      STRING_CLOSE@70..71 "\""
+  NEWLINE@71..72 "\n"
+  COMPONENT_DECL@72..175
+    NAME@72..81 "component"
+    WHITESPACE@81..82 " "
+    NAME_DEF@82..83
+      NAME@82..83 "E"
+    PARAM_LIST@83..85
+      L_PAREN@83..84 "("
+      R_PAREN@84..85 ")"
+    WHITESPACE@85..86 " "
+    BLOCK@86..175
+      L_BRACE@86..87 "{"
+      NEWLINE@87..88 "\n"
+      WHITESPACE@88..90 "  "
+      COMMENT@90..113 "<!-- f <!-- g --> h -->"
+      NEWLINE@113..114 "\n"
+      WHITESPACE@114..116 "  "
+      EXPR_STMT@116..150
+        ELEMENT@116..150
+          START_TAG@116..132
+            LT@116..117 "<"
+            TAG_NAME@117..118 "p"
+            WHITESPACE@118..119 " "
+            TAG_ATTRIBUTE@119..131
+              ATTR_NAME@119..124 "title"
+              EQ@124..125 "="
+              ATTR_VALUE_STR@125..131
+                STRING_OPEN@125..126 "\""
+                ATTR_TEXT@126..130 "<!--"
+                STRING_CLOSE@130..131 "\""
+            GT@131..132 ">"
+          CONTENT@132..146
+            MARKUP_TEXT@132..134 "i "
+            COMMENT@134..144 "<!-- j -->"
+            MARKUP_TEXT@144..146 " k"
+          END_TAG@146..150
+            LT_SLASH@146..148 "</"
+            TAG_NAME@148..149 "p"
+            GT@149..150 ">"
+      NEWLINE@150..151 "\n"
+      WHITESPACE@151..153 "  "
+      EXPR_STMT@153..173
+        ELEMENT@153..173
+          START_TAG@153..168
+            LT@153..154 "<"
+            TAG_NAME@154..155 "p"
+            WHITESPACE@155..156 " "
+            TAG_ATTRIBUTE@156..167
+              ATTR_NAME@156..161 "title"
+              EQ@161..162 "="
+              ATTR_VALUE_STR@162..167
+                STRING_OPEN@162..163 "\""
+                ATTR_TEXT@163..166 "-->"
+                STRING_CLOSE@166..167 "\""
+            GT@167..168 ">"
+          CONTENT@168..169
+            MARKUP_TEXT@168..169 "l"
+          END_TAG@169..173
+            LT_SLASH@169..171 "</"
+            TAG_NAME@171..172 "p"
+            GT@172..173 ">"
+      NEWLINE@173..174 "\n"
+      R_BRACE@174..175 "}"
+  NEWLINE@175..176 "\n"
+  VALUE_DECL@176..206
+    NAME_TYPE@176..182
+      KW_STRING@176..182 "string"
+    WHITESPACE@182..183 " "
+    NAME_DEF@183..184
+      NAME@183..184 "m"
+    WHITESPACE@184..185 " "
+    EQ@185..186 "="
+    WHITESPACE@186..187 " "
+    STRING_EXPR@187..206
+      MULTILINE_STRING_OPEN@187..190 "\"\"\""
+      STRING_TEXT@190..203 "\n  <!-- */\n  "
+      MULTILINE_STRING_CLOSE@203..206 "\"\"\""
+  NEWLINE@206..207 "\n"
+  COMMENT@207..217 "<!-- n -->"
+  NEWLINE@217..218 "\n"
+  VALUE_DECL@218..230
+    NAME_TYPE@218..224
+      KW_NUMBER@218..224 "number"
+    WHITESPACE@224..225 " "
+    NAME_DEF@225..226
+      NAME@225..226 "o"
+    WHITESPACE@226..227 " "
+    EQ@227..228 "="
+    WHITESPACE@228..229 " "
+    LITERAL_EXPR@229..230
+      NUMBER@229..230 "2"
+  NEWLINE@230..231 "\n"
+=== DIAGNOSTICS ===
+(none)

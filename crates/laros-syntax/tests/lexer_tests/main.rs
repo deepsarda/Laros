@@ -5,6 +5,7 @@
 mod code;
 mod css_escapes;
 mod css_tokens;
+mod ends_of_comments;
 mod ends_of_files;
 mod markup;
 mod strings;

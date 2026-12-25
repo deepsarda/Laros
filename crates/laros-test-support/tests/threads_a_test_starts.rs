@@ -386,18 +386,25 @@ fn report_of_growth(name: &'static str, rows: &[Shape], work: fn(&str)) -> Strin
     message_of(&*ended.expect_err("work that fails"))
 }
 
+/// Each text that the report of a growth test names, without its times and how it's written, and behind it
+/// what the panic on it said.
+fn told_by(report: &str) -> impl Iterator<Item = &str> {
+    report.lines().filter_map(|line| {
+        if let Some(text) = line.strip_prefix("- ") {
+            return text.split(':').next();
+        }
+        let panic = line.strip_prefix("    property `no panic` broken: panicked at ")?;
+        panic.rsplit(": ").next()
+    })
+}
+
 #[test]
 #[ignore = "says what depends on the setting: run by the test below"]
 fn says_which_texts_two_growth_tests_report() {
     let slow = report_of_growth("slow", &rows(["a", "b", "c", "d"]), slow_on_some);
     let rows = rows(["a", "b", "c", "d", "e", "f"]);
     let panics = report_of_growth("panics", &rows, panics_on_some);
-    // The lines that name a text, without its times, and the panics' messages.
-    let named = slow.lines().filter_map(|line| line.strip_prefix("- "));
-    let named = named.filter_map(|line| line.split(':').next());
-    let details = panics.lines().map(str::trim);
-    let details = details.filter(|line| line.starts_with("detail: "));
-    let said: Vec<&str> = named.chain(details).collect();
+    let said: Vec<&str> = told_by(&slow).chain(told_by(&panics)).collect();
     say(&said.join("\n"));
 }
 
@@ -409,10 +416,14 @@ fn a_growth_test_reports_the_same_texts_in_the_same_order_on_any_number_of_threa
         "c, 8000 times",
         "a, 8000 times",
         "b, 8000 times",
-        "detail: \"at a\",",
-        "detail: \"at b\",",
-        "detail: \"at d\",",
-        "detail: \"at f\",",
+        "a, 8000 times",
+        "at a",
+        "b, 8000 times",
+        "at b",
+        "d, 8000 times",
+        "at d",
+        "f, 8000 times",
+        "at f",
     ]
     .join("\n");
     for value in [None, Some("1")] {

@@ -87,18 +87,14 @@ pub(super) fn to_laros_string(inner: Src<'_>, prefix: Prefix) -> Result<String, 
 /// The Laros string with the value of Python's `f"hi {name}"`, whose text between its quotes is
 /// `inside`. `None` where it can't be carried over for certain.
 pub(crate) fn format_string_in_laros(file: &FilePath, inside: &str) -> Option<String> {
-    let inner = Src { file, text: inside };
+    let inner = Src::of(file, inside);
     to_laros_string(inner, Prefix::Format).ok()
 }
 
 /// The code in the `{…}` at byte `at` of `inner`, where Laros [reads it the same way](reads_alike).
 fn code_at(inner: Src<'_>, at: usize) -> Option<&str> {
     let (code, _) = inner.text[at..].strip_prefix('{')?.split_once('}')?;
-    let src = Src {
-        file: inner.file,
-        text: code,
-    };
-    reads_alike(src).then_some(code)
+    reads_alike(Src::of(inner.file, code)).then_some(code)
 }
 
 /// The part an escape stands for, read after its `\`. One that Python doesn't know keeps its `\`

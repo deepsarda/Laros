@@ -119,6 +119,37 @@ pub(super) fn scan_typographic_string(text: &str, start: usize) -> Option<(usize
     (!may_close && holds_text).then_some((at, false))
 }
 
+/// Whether `inner`, the text between two typographic quotes, may stand between straight ones as it is:
+/// no `"` ends the string early, no `\` takes the quote that ends it, and no typographic quote is left in
+/// the code of a `${…}`, where it's a mistake of its own. With a comment in that code, nothing tells for
+/// certain where the code ends: a comment may hold a `}`.
+pub(super) fn fits_in_straight_quotes(inner: &str) -> bool {
+    let mut rest = inner;
+    while let Some(at) = rest.find(['"', '\\', '$']) {
+        let after = &rest[at + 1..];
+        rest = if rest[at..].starts_with('"') {
+            return false;
+        } else if rest[at..].starts_with('\\') {
+            let mut after = after.chars();
+            if after.next().is_none() {
+                return false;
+            }
+            after.as_str()
+        } else if let Some(code) = after.strip_prefix('{') {
+            let (end, closed) = skip_code(code.as_bytes(), 0);
+            let (code, after) = code.split_at(end);
+            let has_comment = ["<!--", "/*", "//"].iter().any(|open| code.contains(open));
+            if !closed || has_comment || code.contains(['"', '“', '”', '‘', '’']) {
+                return false;
+            }
+            after
+        } else {
+            after
+        };
+    }
+    true
+}
+
 /// `string`, a whole refused string, from its opening quote on: without the letter that Python has
 /// before one, as in `f'hi {name}'`.
 pub(crate) fn from_its_quote(string: &str) -> &str {

@@ -4,7 +4,7 @@
 //! patterns and what stands between its arms, what stands after an `is`, a lambda's parameters and its
 //! arrow, type arguments at a statement's start or after a value, a `!`, a `?.[` and a `?.(` after a
 //! value, statements, names and conditions where a value goes, advice that repeats a value, and arms,
-//! lambdas and values in brackets that aren't whole yet.
+//! lambdas and values in brackets that aren't whole yet, and the marks of a comment in a string.
 
 mod addresses_without_their_quotes;
 mod advice_that_keeps_the_meaning;
@@ -20,6 +20,7 @@ mod async_before_a_lambda;
 mod bitwise_operators_in_chains_and_comparisons;
 mod case_patterns;
 mod colon_equals_in_a_values_place;
+mod comment_marks_in_strings;
 mod computed_keys_with_a_comma;
 mod computed_map_keys;
 mod conditions_between_their_values;

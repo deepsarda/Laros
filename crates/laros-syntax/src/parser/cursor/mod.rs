@@ -35,7 +35,7 @@ use laros_base::FilePath;
 use laros_diagnostics::Diagnostic;
 
 use crate::SyntaxKind;
-use crate::lexer::Mode;
+use crate::lexer::{CommentEnds, Mode};
 use crate::parser::ahead::NestedStrings;
 use crate::parser::closes::OddCloses;
 use crate::parser::event::Event;
@@ -78,6 +78,7 @@ pub(crate) struct Parser<'a> {
     /// The file being parsed: where its errors, and the code they quote, are anchored.
     file: &'a FilePath,
     text: &'a str,
+    comment_ends: CommentEnds<'a>,
     offset: usize,
     /// In a one-line hole, where the line ends that it's closed on, or cut at: nothing is
     /// [read](Self::lex_text) further.
@@ -190,6 +191,7 @@ impl<'a> Parser<'a> {
         Self {
             file,
             text,
+            comment_ends: CommentEnds::of(text),
             offset: 0,
             hole_end: None,
             holes: Vec::new(),

@@ -8,7 +8,7 @@
 //! Markup is told by its characters in places, and what tells it may be a line below. Those places
 //! read [`Parser::text_in_reach`], for the same reason.
 
-use crate::lexer::{Lexed, Mode, Src, blanks_end, lex, ts};
+use crate::lexer::{Lexed, Mode, Src, blanks_end, lex_src};
 use crate::parser::Parser;
 
 /// The code from a byte on, as far as it was read. What a look ahead finds is kept by this, so that
@@ -43,11 +43,16 @@ impl<'a> Parser<'a> {
 
     /// Where the spaces, line breaks and comments that start at byte `at` end.
     pub(in crate::parser) fn blanks_end(&self, at: usize) -> usize {
-        let src = Src {
+        blanks_end(self.src_to(self.text_end()), at)
+    }
+
+    /// The text to byte `end`, for the lexer.
+    fn src_to(&self, end: usize) -> Src<'_> {
+        Src {
             file: self.file,
-            text: self.text_in_reach(),
-        };
-        blanks_end(src, at)
+            text: &self.text[..end],
+            comments: Some(&self.comment_ends),
+        }
     }
 
     /// The next token at or after byte `at`, read in `mode`. The text ends at byte `end` where one is
@@ -55,7 +60,7 @@ impl<'a> Parser<'a> {
     pub(in crate::parser) fn lex_text(&self, mode: Mode, at: usize, end: Option<usize>) -> Lexed {
         let text_end = self.text_end();
         let end = end.map_or(text_end, |end| end.min(text_end));
-        lex(self.file, mode, &self.text[..end], ts(at.min(end)))
+        lex_src(self.src_to(end), mode, at.min(end))
     }
 
     /// Asks `ask` with all of the text to read, from inside a one-line hole too: for what isn't the

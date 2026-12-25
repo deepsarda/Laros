@@ -434,10 +434,7 @@ fn scan_prefixed_string(src: Src<'_>, start: usize, prefix: Prefix) -> (usize, D
     let quote = start + 1;
     let (end, closed) = python_string::scan_python_string(src.text.as_bytes(), quote, prefix);
     let fixed = closed.then(|| {
-        let inner = Src {
-            file: src.file,
-            text: &src.text[quote + 1..end - 1],
-        };
+        let inner = Src::of(src.file, &src.text[quote + 1..end - 1]);
         python_string::to_laros_string(inner, prefix)
     });
     let error = refused_string(src, (start, end), NoteId::SingleQuotes, fixed);
@@ -480,8 +477,9 @@ fn refused_string(
 }
 
 /// A string in typographic quotes, like `“c d”`: its length, and its one error. The text between
-/// them was pasted with them, so `laros fix` writes both as `"` and keeps it, unless it holds a `"`
-/// of its own. `None` where the quote at `start` opens no string.
+/// them was pasted with them, so `laros fix` writes both as `"` and keeps it, where it
+/// [fits between those](js_string::fits_in_straight_quotes). `None` where the quote at `start` opens no
+/// string.
 fn scan_typographic_string(src: Src<'_>, start: usize) -> Option<(usize, Diagnostic)> {
     let (end, closed) = js_string::scan_typographic_string(src.text, start)?;
     let written = &src.text[start..end];
@@ -490,7 +488,7 @@ fn scan_typographic_string(src: Src<'_>, start: usize) -> Option<(usize, Diagnos
     inner.next_back();
     let inner = inner.as_str();
     let args = [src.quote(start, start + open.len_utf8())];
-    let err = if closed && !inner.contains('"') {
+    let err = if closed && js_string::fits_in_straight_quotes(inner) {
         src.fixable_error(Code::S037, (start, end), args, format!("\"{inner}\""))
     } else {
         src.error(Code::S037, start, end, args)

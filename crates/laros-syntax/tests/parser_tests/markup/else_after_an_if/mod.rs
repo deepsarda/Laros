@@ -9,6 +9,7 @@ mod at_else;
 mod broken;
 mod continues;
 mod correct_words;
+mod if_before_a_comment_of_another_language;
 mod misspelled;
 mod stays_text;
 mod without_its_if;

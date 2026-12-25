@@ -7,6 +7,7 @@
 
 mod address;
 mod code;
+mod comment_ends;
 mod css;
 mod markup;
 mod name;
@@ -24,6 +25,7 @@ pub(crate) use address::is_address;
 pub(crate) use code::{
     closes_refused_string, format_string_in_laros, from_its_quote, refused, type_args_start,
 };
+pub(crate) use comment_ends::CommentEnds;
 pub(crate) use markup::{
     AtKeyword, BareHeader, CommentEnd, ELSE_IFS, bare_header, else_if_word, ends_at_keyword,
     one_word_else_if, quoted_word_end, refused_comment_end, starts_at_keyword, starts_tag,
@@ -87,9 +89,21 @@ pub struct Lexed {
 pub(crate) struct Src<'a> {
     pub(crate) file: &'a FilePath,
     pub(crate) text: &'a str,
+    /// Where the comments end of the text that `text` is the start of, when a parser reads it. Otherwise
+    /// the end of each is searched for.
+    pub(crate) comments: Option<&'a CommentEnds<'a>>,
 }
 
-impl Src<'_> {
+impl<'a> Src<'a> {
+    /// `text`, which is no parser's.
+    pub(crate) const fn of(file: &'a FilePath, text: &'a str) -> Self {
+        Self {
+            file,
+            text,
+            comments: None,
+        }
+    }
+
     /// The text from byte `start` to byte `end`, as an anchor.
     pub(crate) fn at(self, start: usize, end: usize) -> Anchor {
         syntax_anchor(self.file, range_usize(start, end))
@@ -161,14 +175,18 @@ impl Lexed {
 /// Panics if `offset` exceeds `text.len()` or does not lie on a UTF-8 char boundary.
 #[must_use]
 pub fn lex(file: &FilePath, mode: Mode, text: &str, offset: TextSize) -> Lexed {
-    let start = usize::from(offset);
+    lex_src(Src::of(file, text), mode, usize::from(offset))
+}
+
+/// [`lex`], from byte `start` of `src`.
+pub(crate) fn lex_src(src: Src<'_>, mode: Mode, start: usize) -> Lexed {
+    let text = src.text;
     assert!(
         start <= text.len() && text.is_char_boundary(start),
         "lex offset {start} is out of bounds or not a UTF-8 char boundary (len={})",
         text.len()
     );
 
-    let src = Src { file, text };
     match mode {
         Mode::Code => code::lex_code(src, start),
         Mode::Tag => markup::lex_tag(src, start),
@@ -201,30 +219,14 @@ pub(crate) fn blanks_end(src: Src<'_>, start: usize) -> usize {
 ///
 /// Returns `(byte_len, contains_newline, unclosed_error)`.
 pub(crate) fn scan_nested_comment(src: Src<'_>, start: usize) -> (usize, bool, Option<Diagnostic>) {
-    let bytes = src.text.as_bytes();
-    debug_assert!(bytes[start..].starts_with(b"<!--"));
-
-    let mut i = start + 4;
-    let mut depth = 1usize;
-    let mut has_newline = false;
-
-    while i < bytes.len() && depth > 0 {
-        if bytes[i] == b'\n' {
-            has_newline = true;
-            i += 1;
-        } else if bytes[i..].starts_with(b"<!--") {
-            depth += 1;
-            i += 4;
-        } else if bytes[i..].starts_with(b"-->") {
-            depth -= 1;
-            i += 3;
-        } else {
-            i += 1;
-        }
-    }
-
-    let err = (depth > 0).then(|| src.error(Code::S004, start, start + 4, []));
-    (i - start, has_newline, err)
+    debug_assert!(src.text[start..].starts_with("<!--"));
+    let close = src.end_of_nested_comment(start);
+    let end = close.unwrap_or(src.text.len());
+    let has_newline = src.text[start..end].contains('\n');
+    let error = close
+        .is_none()
+        .then(|| src.error(Code::S004, start, start + 4, []));
+    (end - start, has_newline, error)
 }
 
 /// Scans a refused `// ...` single-line comment starting at `start` up to (not including) EOL.
@@ -241,15 +243,14 @@ pub(crate) fn scan_refused_line_comment(src: Src<'_>, start: usize) -> (usize, D
 
 /// Scans a refused `/* ... */` block comment starting at `start`.
 pub(crate) fn scan_refused_block_comment(src: Src<'_>, start: usize) -> (usize, bool, Diagnostic) {
-    let rest = &src.text[start..];
-    debug_assert!(rest.starts_with("/*"));
-    let close = rest[2..].find("*/").map(|at| 2 + at);
-    let body_end = close.unwrap_or(rest.len());
-    let len = close.map_or(rest.len(), |at| at + 2);
-    let has_newline = rest[..len].contains('\n');
-    let body = &rest[2..body_end];
-    let err = refused_comment_error(src, (start, start + len), body, close.is_some());
-    (len, has_newline, err)
+    debug_assert!(src.text[start..].starts_with("/*"));
+    let close = src.end_of_block_comment(start);
+    let end = close.unwrap_or(src.text.len());
+    let has_newline = src.text[start..end].contains('\n');
+    let body_end = close.map_or(end, |close| close - "*/".len());
+    let body = &src.text[start + "/*".len()..body_end];
+    let error = refused_comment_error(src, (start, end), body, close.is_some());
+    (end - start, has_newline, error)
 }
 
 /// The error for a `//` or `/* */` comment spanning `start..end`, whose text is `body`. `laros

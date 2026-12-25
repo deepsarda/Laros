@@ -220,11 +220,14 @@ fn a_panic_when_timed_again_is_reported_as_a_panic() {
     let file = file!().replace('\\', "/");
     let (before, after) = report.split_once(&file).expect("the panic's place");
     let after = after.trim_start_matches(|c: char| c == ':' || c.is_ascii_digit());
-    let failure = Failure::new("no panic", format!("panicked at {file}"), "boom");
-    assert_eq!(
-        [before, &file, after].concat(),
-        format!("panics later: {:#?}", [failure])
-    );
+    let expected = [
+        "panics later broke on 1 texts, or on an eighth of each:",
+        "\n- row a, 8000 times\n    \"a\" + \" x\" * n",
+        "\n    property `no panic` broken: panicked at ",
+        &file,
+        " boom",
+    ];
+    assert_eq!([before, &file, after].concat(), expected.concat());
 }
 
 #[test]

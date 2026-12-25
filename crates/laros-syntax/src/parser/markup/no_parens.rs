@@ -55,16 +55,18 @@ pub(super) fn header_in_parens(
     example: &str,
 ) -> InLaros {
     let bare = header_after(p, after);
-    let start = code_at(p, after).start;
-    if bare.quoted_len == 0 || code_at(p, start).kind == SyntaxKind::L_BRACE {
+    let text_end = after + bare.quoted_len;
+    let first = code_at(p, after);
+    // The text quoted may hold no code, as with a comment alone. What's read first is behind it then.
+    if first.start >= text_end || first.kind == SyntaxKind::L_BRACE {
         return example.to_owned().into();
     }
+    let start = first.start;
     let mut end = end_on_line(p, start);
     // Without its block, what goes on after it on its line may be a tag, or more text.
     let is_whole = if bare.has_block {
         ends_at_block(p, end)
     } else {
-        let text_end = after + bare.quoted_len;
         end = end.min(text_end);
         p.text()[end..text_end].trim().is_empty()
     };
