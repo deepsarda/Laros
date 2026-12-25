@@ -1,0 +1,70 @@
+---
+source: crates/laros-syntax/tests/parser_tests/correct_code_over_lines.rs
+expression: trees
+---
+"save(a, b)"
+  SOURCE_FILE[EXPR_STMT[CALL_EXPR[PATH_EXPR[save] ARG_LIST[( ARG[PATH_EXPR[a]] , ARG[PATH_EXPR[b]] )]]]]
+"save(a, b,)"
+  SOURCE_FILE[EXPR_STMT[CALL_EXPR[PATH_EXPR[save] ARG_LIST[( ARG[PATH_EXPR[a]] , ARG[PATH_EXPR[b]] , )]]]]
+"save(name: a, other: f(b))"
+  SOURCE_FILE[EXPR_STMT[CALL_EXPR[PATH_EXPR[save] ARG_LIST[( ARG[NAME_REF[name] : PATH_EXPR[a]] , ARG[NAME_REF[other] : CALL_EXPR[PATH_EXPR[f] ARG_LIST[( ARG[PATH_EXPR[b]] )]]] )]]]]
+"x = save(a).first()?.name"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = FIELD_EXPR[CALL_EXPR[FIELD_EXPR[CALL_EXPR[PATH_EXPR[save] ARG_LIST[( ARG[PATH_EXPR[a]] )]] . first] ARG_LIST[( )]] ?. name]]]
+"x = users.filter((User u) => u.active).map((User u) => u.name)"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = CALL_EXPR[FIELD_EXPR[CALL_EXPR[FIELD_EXPR[PATH_EXPR[users] . filter] ARG_LIST[( ARG[LAMBDA_EXPR[PARAM_LIST[( PARAM[NAME_TYPE[User] NAME_DEF[u]] )] => FIELD_EXPR[PATH_EXPR[u] . active]]] )]] . map] ARG_LIST[( ARG[LAMBDA_EXPR[PARAM_LIST[( PARAM[NAME_TYPE[User] NAME_DEF[u]] )] => FIELD_EXPR[PATH_EXPR[u] . name]]] )]]]]
+"x.y.z()"
+  SOURCE_FILE[EXPR_STMT[CALL_EXPR[FIELD_EXPR[FIELD_EXPR[PATH_EXPR[x] . y] . z] ARG_LIST[( )]]]]
+"return a.b + c"
+  SOURCE_FILE[RETURN_STMT[return BIN_EXPR[FIELD_EXPR[PATH_EXPR[a] . b] + PATH_EXPR[c]]]]
+"x = [1, 2, 3]"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = LIST_EXPR[[ LITERAL_EXPR[1] , LITERAL_EXPR[2] , LITERAL_EXPR[3] ]]]]
+"x = [\"tea\", \"milk\",]"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = LIST_EXPR[[ STRING_EXPR[" tea "] , STRING_EXPR[" milk "] , ]]]]
+"x = { \"a\": 1, \"b\": 2 }"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = MAP_EXPR[{ MAP_ENTRY[STRING_EXPR[" a "] : LITERAL_EXPR[1]] , MAP_ENTRY[STRING_EXPR[" b "] : LITERAL_EXPR[2]] }]]]
+"x = Todo { a: 1, b: 2 }"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = RECORD_EXPR[NAME_TYPE[Todo] { RECORD_FIELD[NAME_REF[a] : LITERAL_EXPR[1]] , RECORD_FIELD[NAME_REF[b] : LITERAL_EXPR[2]] }]]]
+"number total = price + shipping * 2"
+  SOURCE_FILE[VALUE_DECL[NAME_TYPE[number] NAME_DEF[total] = BIN_EXPR[PATH_EXPR[price] + BIN_EXPR[PATH_EXPR[shipping] * LITERAL_EXPR[2]]]]]
+"x = a ?? b ?? c"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = BIN_EXPR[BIN_EXPR[PATH_EXPR[a] ?? PATH_EXPR[b]] ?? PATH_EXPR[c]]]]
+"x = (a - b)"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = PAREN_EXPR[( BIN_EXPR[PATH_EXPR[a] - PATH_EXPR[b]] )]]]
+"x = [a - b, -c]"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = LIST_EXPR[[ BIN_EXPR[PATH_EXPR[a] - PATH_EXPR[b]] , PREFIX_EXPR[- PATH_EXPR[c]] ]]]]
+"x = { \"a\": a - b }"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = MAP_EXPR[{ MAP_ENTRY[STRING_EXPR[" a "] : BIN_EXPR[PATH_EXPR[a] - PATH_EXPR[b]]] }]]]
+"save(a < b, total: a - b)"
+  SOURCE_FILE[EXPR_STMT[CALL_EXPR[PATH_EXPR[save] ARG_LIST[( ARG[BIN_EXPR[PATH_EXPR[a] < PATH_EXPR[b]]] , ARG[NAME_REF[total] : BIN_EXPR[PATH_EXPR[a] - PATH_EXPR[b]]] )]]]]
+"x = (save(a))"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = PAREN_EXPR[( CALL_EXPR[PATH_EXPR[save] ARG_LIST[( ARG[PATH_EXPR[a]] )]] )]]]
+"x = (l[0])"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = PAREN_EXPR[( INDEX_EXPR[PATH_EXPR[l] [ LITERAL_EXPR[0] ]] )]]]
+"if (a - b > l[0]) { save() }"
+  SOURCE_FILE[IF_STMT[if CONDITION[( BIN_EXPR[BIN_EXPR[PATH_EXPR[a] - PATH_EXPR[b]] > INDEX_EXPR[PATH_EXPR[l] [ LITERAL_EXPR[0] ]]] )] BLOCK[{ EXPR_STMT[CALL_EXPR[PATH_EXPR[save] ARG_LIST[( )]]] }]]]
+"x = !a && (b || c)"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = BIN_EXPR[PREFIX_EXPR[! PATH_EXPR[a]] && PAREN_EXPR[( BIN_EXPR[PATH_EXPR[b] || PATH_EXPR[c]] )]]]]
+"x = a is List<string>"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = IS_EXPR[PATH_EXPR[a] is NAME_TYPE[List TYPE_ARG_LIST[< NAME_TYPE[string] >]]]]]
+"x = (number a, number b) => a + b"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = LAMBDA_EXPR[PARAM_LIST[( PARAM[NAME_TYPE[number] NAME_DEF[a]] , PARAM[NAME_TYPE[number] NAME_DEF[b]] )] => BIN_EXPR[PATH_EXPR[a] + PATH_EXPR[b]]]]]
+"x = if (a) b else c"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = IF_EXPR[if CONDITION[( PATH_EXPR[a] )] PATH_EXPR[b] ELSE_BRANCH[else PATH_EXPR[c]]]]]
+"if (a && b) { save() } else { stop() }"
+  SOURCE_FILE[IF_STMT[if CONDITION[( BIN_EXPR[PATH_EXPR[a] && PATH_EXPR[b]] )] BLOCK[{ EXPR_STMT[CALL_EXPR[PATH_EXPR[save] ARG_LIST[( )]]] }] ELSE_BRANCH[else BLOCK[{ EXPR_STMT[CALL_EXPR[PATH_EXPR[stop] ARG_LIST[( )]]] }]]]]
+"while (a < b) { save() }"
+  SOURCE_FILE[WHILE_STMT[while CONDITION[( BIN_EXPR[PATH_EXPR[a] < PATH_EXPR[b]] )] BLOCK[{ EXPR_STMT[CALL_EXPR[PATH_EXPR[save] ARG_LIST[( )]]] }]]]
+"for (Todo t of todos) { save(t) }"
+  SOURCE_FILE[FOR_STMT[for ( NAME_TYPE[Todo] NAME_DEF[t] of PATH_EXPR[todos] ) BLOCK[{ EXPR_STMT[CALL_EXPR[PATH_EXPR[save] ARG_LIST[( ARG[PATH_EXPR[t]] )]]] }]]]
+"x = match (a) { 1 => b; _ => c }"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = MATCH_EXPR[match ( PATH_EXPR[a] ) { MATCH_ARM[LITERAL_PAT[1] => PATH_EXPR[b]] ; MATCH_ARM[WILDCARD_PAT[_] => PATH_EXPR[c]] }]]]
+"after(5s) { save() }"
+  SOURCE_FILE[EXPR_STMT[TIMER_EXPR[after ( LITERAL_EXPR[5s] ) BLOCK[{ EXPR_STMT[CALL_EXPR[PATH_EXPR[save] ARG_LIST[( )]]] }]]]]
+"Map<string, List<number>> x = a"
+  SOURCE_FILE[VALUE_DECL[NAME_TYPE[Map TYPE_ARG_LIST[< NAME_TYPE[string] , NAME_TYPE[List TYPE_ARG_LIST[< NAME_TYPE[number] >]] >]] NAME_DEF[x] = PATH_EXPR[a]]]
+"mut number x = 1"
+  SOURCE_FILE[VALUE_DECL[mut NAME_TYPE[number] NAME_DEF[x] = LITERAL_EXPR[1]]]
+"x = 1"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = LITERAL_EXPR[1]]]
+"function void f(number a, number b = 1) { save() }"
+  SOURCE_FILE[FUNCTION_DECL[function NAME_TYPE[void] NAME_DEF[f] PARAM_LIST[( PARAM[NAME_TYPE[number] NAME_DEF[a]] , PARAM[NAME_TYPE[number] NAME_DEF[b] = LITERAL_EXPR[1]] )] BLOCK[{ EXPR_STMT[CALL_EXPR[PATH_EXPR[save] ARG_LIST[( )]]] }]]]

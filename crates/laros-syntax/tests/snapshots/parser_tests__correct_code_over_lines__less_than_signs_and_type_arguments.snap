@@ -1,0 +1,40 @@
+---
+source: crates/laros-syntax/tests/parser_tests/correct_code_over_lines.rs
+expression: trees
+---
+"x = count < number"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = BIN_EXPR[PATH_EXPR[count] < PATH_EXPR[number]]]]
+"x = a < b && c > d"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = BIN_EXPR[BIN_EXPR[PATH_EXPR[a] < PATH_EXPR[b]] && BIN_EXPR[PATH_EXPR[c] > PATH_EXPR[d]]]]]
+"if (count < 1) { g() }"
+  SOURCE_FILE[IF_STMT[if CONDITION[( BIN_EXPR[PATH_EXPR[count] < LITERAL_EXPR[1]] )] BLOCK[{ EXPR_STMT[CALL_EXPR[PATH_EXPR[g] ARG_LIST[( )]]] }]]]
+"if (a <b) { g() }"
+  SOURCE_FILE[IF_STMT[if CONDITION[( BIN_EXPR[PATH_EXPR[a] < PATH_EXPR[b]] )] BLOCK[{ EXPR_STMT[CALL_EXPR[PATH_EXPR[g] ARG_LIST[( )]]] }]]]
+"while (list.length < max) { g() }"
+  SOURCE_FILE[WHILE_STMT[while CONDITION[( BIN_EXPR[FIELD_EXPR[PATH_EXPR[list] . length] < PATH_EXPR[max]] )] BLOCK[{ EXPR_STMT[CALL_EXPR[PATH_EXPR[g] ARG_LIST[( )]]] }]]]
+"f(a < b, c)"
+  SOURCE_FILE[EXPR_STMT[CALL_EXPR[PATH_EXPR[f] ARG_LIST[( ARG[BIN_EXPR[PATH_EXPR[a] < PATH_EXPR[b]]] , ARG[PATH_EXPR[c]] )]]]]
+"f(a < b, c > d)"
+  SOURCE_FILE[EXPR_STMT[CALL_EXPR[PATH_EXPR[f] ARG_LIST[( ARG[BIN_EXPR[PATH_EXPR[a] < PATH_EXPR[b]]] , ARG[BIN_EXPR[PATH_EXPR[c] > PATH_EXPR[d]]] )]]]]
+"x = [a < b, c]"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = LIST_EXPR[[ BIN_EXPR[PATH_EXPR[a] < PATH_EXPR[b]] , PATH_EXPR[c] ]]]]
+"x = (a < b)"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = PAREN_EXPR[( BIN_EXPR[PATH_EXPR[a] < PATH_EXPR[b]] )]]]
+"x = f(a) < g(b)"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = BIN_EXPR[CALL_EXPR[PATH_EXPR[f] ARG_LIST[( ARG[PATH_EXPR[a]] )]] < CALL_EXPR[PATH_EXPR[g] ARG_LIST[( ARG[PATH_EXPR[b]] )]]]]]
+"x = a is List<number>"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = IS_EXPR[PATH_EXPR[a] is NAME_TYPE[List TYPE_ARG_LIST[< NAME_TYPE[number] >]]]]]
+"x = f<number>(a)"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = CALL_EXPR[PATH_EXPR[f] TYPE_ARG_LIST[< NAME_TYPE[number] >] ARG_LIST[( ARG[PATH_EXPR[a]] )]]]]
+"x = f<number, string>(a)"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = CALL_EXPR[PATH_EXPR[f] TYPE_ARG_LIST[< NAME_TYPE[number] , NAME_TYPE[string] >] ARG_LIST[( ARG[PATH_EXPR[a]] )]]]]
+"List<List<number>> x = a"
+  SOURCE_FILE[VALUE_DECL[NAME_TYPE[List TYPE_ARG_LIST[< NAME_TYPE[List TYPE_ARG_LIST[< NAME_TYPE[number] >]] >]] NAME_DEF[x] = PATH_EXPR[a]]]
+"Map<string, List<List<number>>> x = a"
+  SOURCE_FILE[VALUE_DECL[NAME_TYPE[Map TYPE_ARG_LIST[< NAME_TYPE[string] , NAME_TYPE[List TYPE_ARG_LIST[< NAME_TYPE[List TYPE_ARG_LIST[< NAME_TYPE[number] >]] >]] >]] NAME_DEF[x] = PATH_EXPR[a]]]
+"Map<\n  string,\n  number\n> x = a"
+  SOURCE_FILE[VALUE_DECL[NAME_TYPE[Map TYPE_ARG_LIST[< NAME_TYPE[string] , NAME_TYPE[number] >]] NAME_DEF[x] = PATH_EXPR[a]]]
+"for (List<number> xs of l) { g(xs) }"
+  SOURCE_FILE[FOR_STMT[for ( NAME_TYPE[List TYPE_ARG_LIST[< NAME_TYPE[number] >]] NAME_DEF[xs] of PATH_EXPR[l] ) BLOCK[{ EXPR_STMT[CALL_EXPR[PATH_EXPR[g] ARG_LIST[( ARG[PATH_EXPR[xs]] )]]] }]]]
+"x = (List<number> xs) => xs"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = LAMBDA_EXPR[PARAM_LIST[( PARAM[NAME_TYPE[List TYPE_ARG_LIST[< NAME_TYPE[number] >]] NAME_DEF[xs]] )] => PATH_EXPR[xs]]]]

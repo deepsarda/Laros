@@ -1,0 +1,22 @@
+---
+source: crates/laros-syntax/tests/parser_tests/correct_code_over_lines.rs
+expression: trees
+---
+"<p title=@{save(a, b)}>a</p>"
+  SOURCE_FILE[ELEMENT[START_TAG[< p TAG_ATTRIBUTE[title = ATTR_VALUE_HOLE[INSERTION_EXPR[@{ EXPR_STMT[CALL_EXPR[PATH_EXPR[save] ARG_LIST[( ARG[PATH_EXPR[a]] , ARG[PATH_EXPR[b]] )]]] }]]] >] CONTENT[a] END_TAG[</ p >]]]
+"<p title=@{a.b.c}>a</p>"
+  SOURCE_FILE[ELEMENT[START_TAG[< p TAG_ATTRIBUTE[title = ATTR_VALUE_HOLE[INSERTION_EXPR[@{ EXPR_STMT[FIELD_EXPR[FIELD_EXPR[PATH_EXPR[a] . b] . c]] }]]] >] CONTENT[a] END_TAG[</ p >]]]
+"<p title=@{a + b}>a</p>"
+  SOURCE_FILE[ELEMENT[START_TAG[< p TAG_ATTRIBUTE[title = ATTR_VALUE_HOLE[INSERTION_EXPR[@{ EXPR_STMT[BIN_EXPR[PATH_EXPR[a] + PATH_EXPR[b]]] }]]] >] CONTENT[a] END_TAG[</ p >]]]
+"<p on:click=@{() => save(a)}>a</p>"
+  SOURCE_FILE[ELEMENT[START_TAG[< p TAG_ATTRIBUTE[on:click = ATTR_VALUE_HOLE[INSERTION_EXPR[@{ EXPR_STMT[LAMBDA_EXPR[PARAM_LIST[( )] => CALL_EXPR[PATH_EXPR[save] ARG_LIST[( ARG[PATH_EXPR[a]] )]]]] }]]] >] CONTENT[a] END_TAG[</ p >]]]
+"<p>@{a.b ?? c}</p>"
+  SOURCE_FILE[ELEMENT[START_TAG[< p >] CONTENT[INSERTION_EXPR[@{ EXPR_STMT[BIN_EXPR[FIELD_EXPR[PATH_EXPR[a] . b] ?? PATH_EXPR[c]]] }]] END_TAG[</ p >]]]
+"<p>@{save(a, b)}</p>"
+  SOURCE_FILE[ELEMENT[START_TAG[< p >] CONTENT[INSERTION_EXPR[@{ EXPR_STMT[CALL_EXPR[PATH_EXPR[save] ARG_LIST[( ARG[PATH_EXPR[a]] , ARG[PATH_EXPR[b]] )]]] }]] END_TAG[</ p >]]]
+"@if (a && b) {<p>a</p>}"
+  SOURCE_FILE[MARKUP_IF[@if CONDITION[( BIN_EXPR[PATH_EXPR[a] && PATH_EXPR[b]] )] BLOCK[{ EXPR_STMT[ELEMENT[START_TAG[< p >] CONTENT[a] END_TAG[</ p >]]] }]]]
+"@for (Todo t of todos; key t.id) {<p>a</p>}"
+  SOURCE_FILE[MARKUP_FOR[@for ( NAME_TYPE[Todo] NAME_DEF[t] of PATH_EXPR[todos] FOR_KEY[; key FIELD_EXPR[PATH_EXPR[t] . id]] ) BLOCK[{ EXPR_STMT[ELEMENT[START_TAG[< p >] CONTENT[a] END_TAG[</ p >]]] }]]]
+"@match (a) { 1 => <p>a</p>; _ => <p>b</p> }"
+  SOURCE_FILE[MARKUP_MATCH[@match ( PATH_EXPR[a] ) { MATCH_ARM[LITERAL_PAT[1] => ELEMENT[START_TAG[< p >] CONTENT[a] END_TAG[</ p >]]] ; MATCH_ARM[WILDCARD_PAT[_] => ELEMENT[START_TAG[< p >] CONTENT[b] END_TAG[</ p >]]] }]]

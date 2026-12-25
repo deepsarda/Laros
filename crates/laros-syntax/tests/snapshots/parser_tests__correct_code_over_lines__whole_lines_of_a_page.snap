@@ -1,0 +1,17 @@
+---
+source: crates/laros-syntax/tests/parser_tests/correct_code_over_lines.rs
+expression: trees
+---
+"<p>a.\nb</p>"
+  SOURCE_FILE[ELEMENT[START_TAG[< p >] CONTENT[a.
+b] END_TAG[</ p >]]]
+"<p>a +\n(b</p>"
+  SOURCE_FILE[ELEMENT[START_TAG[< p >] CONTENT[a +
+(b] END_TAG[</ p >]]]
+"<p>a,</p>\n<p>f(a,</p>"
+  SOURCE_FILE[ELEMENT[START_TAG[< p >] CONTENT[a,] END_TAG[</ p >]] 
+ ELEMENT[START_TAG[< p >] CONTENT[f(a,] END_TAG[</ p >]]]
+"<input disabled />"
+  SOURCE_FILE[ELEMENT[START_TAG[< input TAG_ATTRIBUTE[disabled] />]]]
+"<p title>a</p>"
+  SOURCE_FILE[ELEMENT[START_TAG[< p TAG_ATTRIBUTE[title] >] CONTENT[a] END_TAG[</ p >]]]

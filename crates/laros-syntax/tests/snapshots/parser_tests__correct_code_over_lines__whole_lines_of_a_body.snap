@@ -1,0 +1,26 @@
+---
+source: crates/laros-syntax/tests/parser_tests/correct_code_over_lines.rs
+expression: trees
+---
+"return\nnumber y = 2\n"
+  SOURCE_FILE[RETURN_STMT[return] VALUE_DECL[NAME_TYPE[number] NAME_DEF[y] = LITERAL_EXPR[2]]]
+"f()\n\n\n(a)\n"
+  SOURCE_FILE[EXPR_STMT[CALL_EXPR[PATH_EXPR[f] ARG_LIST[( )]]] EXPR_STMT[PAREN_EXPR[( PATH_EXPR[a] )]]]
+"a\nb\n"
+  SOURCE_FILE[EXPR_STMT[PATH_EXPR[a]] EXPR_STMT[PATH_EXPR[b]]]
+"x = a?\nnumber y = 2\n"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = TRY_EXPR[PATH_EXPR[a] ?]] VALUE_DECL[NAME_TYPE[number] NAME_DEF[y] = LITERAL_EXPR[2]]]
+"x = 5 % 2\nnumber y = 2\n"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = BIN_EXPR[LITERAL_EXPR[5] % LITERAL_EXPR[2]]] VALUE_DECL[NAME_TYPE[number] NAME_DEF[y] = LITERAL_EXPR[2]]]
+"x = 5pct\nnumber y = 2\n"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = LITERAL_EXPR[5pct]] VALUE_DECL[NAME_TYPE[number] NAME_DEF[y] = LITERAL_EXPR[2]]]
+"x = [\n]\nnumber y = 2\n"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = LIST_EXPR[[ ]]] VALUE_DECL[NAME_TYPE[number] NAME_DEF[y] = LITERAL_EXPR[2]]]
+"x = \"a. \"\nnumber y = 2\n"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = STRING_EXPR[" a.  "]] VALUE_DECL[NAME_TYPE[number] NAME_DEF[y] = LITERAL_EXPR[2]]]
+"x = \"a +\"\nnumber y = 2\n"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = STRING_EXPR[" a + "]] VALUE_DECL[NAME_TYPE[number] NAME_DEF[y] = LITERAL_EXPR[2]]]
+"x = a <!-- + -->\nnumber y = 2\n"
+  SOURCE_FILE[ASSIGN_STMT[PATH_EXPR[x] = PATH_EXPR[a]] VALUE_DECL[NAME_TYPE[number] NAME_DEF[y] = LITERAL_EXPR[2]]]
+"string x = \"f(a,\"\nnumber y = 2\n"
+  SOURCE_FILE[VALUE_DECL[NAME_TYPE[string] NAME_DEF[x] = STRING_EXPR[" f(a, "]] VALUE_DECL[NAME_TYPE[number] NAME_DEF[y] = LITERAL_EXPR[2]]]

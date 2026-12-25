@@ -1,0 +1,28 @@
+---
+source: crates/laros-syntax/tests/parser_tests/correct_code_over_lines.rs
+expression: trees
+---
+"import { a, b } from \"~/a\""
+  SOURCE_FILE[IMPORT_DECL[import IMPORT_LIST[{ IMPORT_SPEC[NAME_DEF[a]] , IMPORT_SPEC[NAME_DEF[b]] }] from STRING_EXPR[" ~/a "]]]
+"import { a, b, } from \"~/a\""
+  SOURCE_FILE[IMPORT_DECL[import IMPORT_LIST[{ IMPORT_SPEC[NAME_DEF[a]] , IMPORT_SPEC[NAME_DEF[b]] , }] from STRING_EXPR[" ~/a "]]]
+"import a from \"~/a\""
+  SOURCE_FILE[IMPORT_DECL[import IMPORT_SPEC[NAME_DEF[a]] from STRING_EXPR[" ~/a "]]]
+"export number x = 1 + 2"
+  SOURCE_FILE[VALUE_DECL[export NAME_TYPE[number] NAME_DEF[x] = BIN_EXPR[LITERAL_EXPR[1] + LITERAL_EXPR[2]]]]
+"function List<number> f(number a, number b,) { return a }"
+  SOURCE_FILE[FUNCTION_DECL[function NAME_TYPE[List TYPE_ARG_LIST[< NAME_TYPE[number] >]] NAME_DEF[f] PARAM_LIST[( PARAM[NAME_TYPE[number] NAME_DEF[a]] , PARAM[NAME_TYPE[number] NAME_DEF[b]] , )] BLOCK[{ RETURN_STMT[return PATH_EXPR[a]] }]]]
+"component C(string a) { <p>a</p> }"
+  SOURCE_FILE[COMPONENT_DECL[component NAME_DEF[C] PARAM_LIST[( PARAM[NAME_TYPE[string] NAME_DEF[a]] )] BLOCK[{ EXPR_STMT[ELEMENT[START_TAG[< p >] CONTENT[a] END_TAG[</ p >]]] }]]]
+"record R { string a, number b = 1 }"
+  SOURCE_FILE[RECORD_DECL[record NAME_DEF[R] { FIELD_DECL[NAME_TYPE[string] NAME_DEF[a]] , FIELD_DECL[NAME_TYPE[number] NAME_DEF[b] = LITERAL_EXPR[1]] }]]
+"record R { string a }"
+  SOURCE_FILE[RECORD_DECL[record NAME_DEF[R] { FIELD_DECL[NAME_TYPE[string] NAME_DEF[a]] }]]
+"union U = A | B(number a)"
+  SOURCE_FILE[UNION_DECL[union NAME_DEF[U] = UNION_MEMBER[NAME_DEF[A]] | UNION_MEMBER[NAME_DEF[B] PARAM_LIST[( PARAM[NAME_TYPE[number] NAME_DEF[a]] )]]]]
+"union U = | A | B"
+  SOURCE_FILE[UNION_DECL[union NAME_DEF[U] = | UNION_MEMBER[NAME_DEF[A]] | UNION_MEMBER[NAME_DEF[B]]]]
+"newtype Id(string)"
+  SOURCE_FILE[NEWTYPE_DECL[newtype NAME_DEF[Id] ( NAME_TYPE[string] )]]
+"collection Posts from \"a/*.md\" { string title }"
+  SOURCE_FILE[COLLECTION_DECL[collection NAME_DEF[Posts] from STRING_EXPR[" a/*.md "] { FIELD_DECL[NAME_TYPE[string] NAME_DEF[title]] }]]
