@@ -54,10 +54,15 @@ struct Place {
 
 /// `S104` over `written`, a name with its type after it.
 fn type_after(start: usize, written: &str, ty: &str) -> Diag {
+    declared(start, written, format!("{ty} a"))
+}
+
+/// The same, where `laros` is the type with its name.
+fn declared(start: usize, written: &str, laros: String) -> Diag {
     diag(
         S104 {
             found: written,
-            fix: NoteId::WriteType.with([format!("{ty} a")]),
+            fix: NoteId::WriteType.with([laros]),
         },
         start..start + written.len(),
         written,
@@ -314,10 +319,11 @@ fn the_trees_of_types_with_a_browsers_type_in_brackets() {
         input,
         &[
             after("a: ChangeEvent<HTMLInputElement>", "dom.Event"),
-            Diag {
-                fix: "Write `Map<string, dom.HTMLElement> b`.".to_owned(),
-                ..after(map, "Map<string, dom.HTMLElement>")
-            },
+            declared(
+                at(input, map, 0).start,
+                map,
+                "Map<string, dom.HTMLElement> b".to_owned(),
+            ),
             no_word(
                 at(input, "const h", 0).start,
                 "const",

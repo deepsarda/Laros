@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S059, S065, S103, S149},
+    messages::{S059, S065, S103, S149, S173},
 };
 
 use super::equals_signs_after_a_value::Meant::{
@@ -39,31 +39,26 @@ const VALUES: [(&str, Option<&str>); 12] = [
 /// language). So the advice for one is that line, whole where the value is a literal, and otherwise with
 /// `…` for the value, and for a type that would be a guess.
 fn no_colon_equals(meant: Meant, start: usize, left: &str, right: &str) -> Diag {
-    let equals = no_assignment(meant, start, left, "=", right);
-    let fix = if meant != Value || left.contains(['.', '[']) {
-        equals.fix
-    } else {
-        let value = VALUES.iter().find(|(value, _)| *value == right);
-        match value.expect("a value of the table").1 {
-            Some(ty) if !right.contains("==") => {
-                format!(
-                    "Write `{ty} {left} = {right}` on a line of its own, and use `{left}` here."
-                )
-            }
-            ty => {
-                let ty = ty.unwrap_or("…");
-                format!(
-                    "Write it on a line of its own with its type, like `{ty} {left} = …`, and use `{left}` here."
-                )
-            }
-        }
-    };
-    Diag {
-        at: equals.at.start..equals.at.end + 1,
-        text: ":=".to_owned(),
-        fix,
-        ..equals
+    if meant != Value || left.contains(['.', '[']) {
+        let equals = no_assignment(meant, start, left, "=", right);
+        return Diag {
+            at: equals.at.start..equals.at.end + 1,
+            text: ":=".to_owned(),
+            ..equals
+        };
     }
+    let value = VALUES.iter().find(|(value, _)| *value == right);
+    let fix = match value.expect("a value of the table").1 {
+        Some(ty) if !right.contains("==") => NoteId::DeclareAbove.with([ty, left, right]),
+        ty => NoteId::DeclareAboveWithType.with([ty.unwrap_or("…"), left]),
+    };
+    no_value(start, left, fix)
+}
+
+/// The error at the `:=` behind `left`, which starts at `start`, in the place of a value.
+fn no_value(start: usize, left: &str, fix: Arg) -> Diag {
+    let at = start + left.len() + 1;
+    diag(S173::InsideAValue { fix }, at..at + ":=".len(), ":=")
 }
 
 #[test]
@@ -346,10 +341,11 @@ fn a_colon_equals_beside_another_mistake_is_still_an_error() {
             ),
             no_colon_equals(MapEntry, start("c && y"), "c && y", "2"),
             // A line break in the code quoted is one space.
-            Diag {
-                fix: "Write a.b .c = 2 on a line of its own, and use `a.b .c` here.".to_owned(),
-                ..no_colon_equals(Value, start(".c :="), ".c", "2")
-            },
+            no_value(
+                start(".c :="),
+                ".c",
+                NoteId::AssignAbove.with(["a.b .c", "=", "2"]),
+            ),
         ],
     );
 }

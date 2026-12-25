@@ -3,7 +3,7 @@
 //! another language, whose error "covers all of what's written"). It's a declaration all the same,
 //! and what's before and below it reads as it does around the right one.
 
-use laros_diagnostics::{NoteId, messages::S178};
+use laros_diagnostics::{Arg, NoteId, messages::S178};
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
@@ -11,14 +11,13 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The error over `written`, which starts at `start`.
 fn in_parentheses(start: usize, written: &str, right: &str) -> Diag {
-    diag(
-        S178 {
-            what: NoteId::ABaseGoesInParentheses,
-            fix: NoteId::WriteType.with([right]),
-        },
-        start..start + written.len(),
-        written,
-    )
+    let fix = NoteId::WriteType.with([right]);
+    told(start, written, NoteId::ABaseGoesInParentheses, fix)
+}
+
+/// The same for `what` is wrong, with the advice `fix`.
+fn told(start: usize, written: &str, what: NoteId, fix: Arg) -> Diag {
+    diag(S178 { what, fix }, start..start + written.len(), written)
 }
 
 /// Where a newtype is declared. A comment on its line belongs to no one.
@@ -62,35 +61,30 @@ fn a_base_type_with_no_parentheses_is_one_error_over_the_newtype() {
 /// is in Laros, which `laros fix` leaves to its writer.
 #[test]
 fn a_newtype_of_what_is_no_one_type_shows_the_declaration_it_is() {
-    let one_type = "a newtype holds one type";
     let written = [
         (
             "newtype Id = string | number",
-            one_type,
-            "Write `union Id = string | number`.",
+            NoteId::ANewtypeHoldsOneType,
+            NoteId::WriteType.with(["union Id = string | number"]),
         ),
         (
             "newtype Id = { name: string }",
-            one_type,
-            "Write `record Id { string name }`.",
+            NoteId::ANewtypeHoldsOneType,
+            NoteId::WriteType.with(["record Id { string name }"]),
         ),
         (
             "newtype Id = any",
-            "a newtype's base type goes in parentheses",
-            "Write the type it holds, as in `newtype Id(string)`.",
+            NoteId::ABaseGoesInParentheses,
+            NoteId::WriteTypeAsIn.with(["newtype Id(string)"]),
         ),
     ];
     let mut wrong = Vec::new();
     for place in PLACES {
-        for (newtype, message, fix) in written {
+        for (newtype, what, fix) in &written {
             // It stays the newtype it's written as, around which nothing changes.
             let right = "newtype Id(string)";
             wrong.extend(differs((Entry::File, place), newtype, right, |start| {
-                Diag {
-                    message: message.to_owned(),
-                    fix: fix.to_owned(),
-                    ..in_parentheses(start, newtype, right)
-                }
+                told(start, newtype, *what, fix.clone())
             }));
         }
     }

@@ -6,7 +6,7 @@
 //! [`super::components_with_an_arrow_body`].
 
 use laros_diagnostics::{
-    NoteId,
+    Arg, NoteId,
     messages::{S020, S056, S101, S103},
 };
 use laros_syntax::SyntaxKind;
@@ -57,11 +57,21 @@ const SIGNS: [&str; 2] = ["=>", "="];
 /// The error over `written`, which starts at `start`: a sign and the value after it, or the sign
 /// alone. The specification has the code to write, and no other words for it.
 pub(super) fn no_block(start: usize, written: &str, right: &str) -> Diag {
+    told(start, written, NoteId::WriteType.with([right]))
+}
+
+/// The error at the `sign` that starts at `start`, before braces that are there.
+pub(super) fn no_sign(start: usize, sign: &str) -> Diag {
+    told(start, sign, NoteId::RemoveIt.with([sign]))
+}
+
+/// The error of what's `written` where a `{` goes, with the advice `fix`.
+fn told(start: usize, written: &str, fix: Arg) -> Diag {
     diag(
         S020 {
             expected: NoteId::Quoted.with(["{"]),
             found: NoteId::Quoted.with([written]),
-            fix: NoteId::WriteType.with([right]),
+            fix,
         },
         start..start + written.len(),
         written,
@@ -137,10 +147,7 @@ fn an_arrow_before_a_functions_braces_is_one_error_that_removes_it() {
                     let right = text.replace('§', &format!("function {header} {block}"));
                     assert_eq!(check(Entry::File, &right).diags, [], "{right:?}");
                     let start = text.find('§').expect("a place");
-                    let expected = Diag {
-                        fix: format!("Remove `{sign}`."),
-                        ..no_block(start + "function ".len() + header.len() + 1, sign, "")
-                    };
+                    let expected = no_sign(start + "function ".len() + header.len() + 1, sign);
                     let found = check(Entry::File, &input).diags;
                     if found != [expected] {
                         wrong.push(format!("{input:?}\n  {found:?}"));

@@ -29,22 +29,17 @@ impl<'a> Slip<'a> {
     }
 }
 
-/// The code that a fix line tells to write, if it has any: `a: 1` of "Write a: 1.", `if (a) b else
-/// c` of "Write `if (a) b else c` instead.", and `union A = B` of "Write a union, like union A =
-/// B."
-pub(crate) fn code_in(fix: &str) -> Option<&str> {
-    let fix = fix.strip_suffix(" laros fix writes it.").unwrap_or(fix);
-    let bare = fix
-        .strip_prefix("Write ")
-        .filter(|rest| !rest.starts_with('`'));
-    let Some(rest) = bare else {
-        return fix.split('`').nth(1);
+/// Whether the fix line `fix` shows `code`: between backquotes, or bare with nothing but a `.` or a `,`
+/// of the sentence at its end.
+pub(crate) fn shows(fix: &str, code: &str) -> bool {
+    let stands_alone = |(start, _): (usize, &str)| {
+        let (before, after) = (&fix[..start], &fix[start + code.len()..]);
+        let after = after.strip_prefix(['.', ',']).unwrap_or(after);
+        before.matches('`').count() % 2 == 0
+            && (before.is_empty() || before.ends_with(char::is_whitespace))
+            && (after.is_empty() || after.starts_with(char::is_whitespace))
     };
-    let code = rest.split_once(", like ").map_or(rest, |(_, code)| code);
-    let code = code
-        .split_once(" on a line of its own")
-        .map_or(code, |(code, _)| code);
-    Some(code.strip_suffix('.').unwrap_or(code).trim_matches('`'))
+    fix.contains(&format!("`{code}`")) || fix.match_indices(code).any(stands_alone)
 }
 
 /// Whether `followed` has the code `shown`, with some code in place of each `…`: "a whole part that
@@ -82,10 +77,10 @@ pub(crate) fn misleads(
     );
     let input = place.1.replace('§', written);
     if let [error] = &check(place.0, &input).diags[..]
-        && code_in(&error.fix) != Some(shown)
+        && !shows(&error.fix, shown)
     {
         return Some(format!(
-            "{input:?}\n  shows {:?}\n  meant {shown:?}",
+            "{input:?}\n  says {:?}\n  and not {shown:?}",
             error.fix
         ));
     }
@@ -112,23 +107,32 @@ fn advice_is_followed_by_its_code_with_something_for_each_part_left_out() {
 }
 
 #[test]
-fn the_code_of_a_fix_line_is_what_it_tells_to_write() {
+fn a_fix_line_shows_the_whole_code_between_backquotes_or_bare() {
     for (fix, code) in [
         ("Write a: 1.", "a: 1"),
         ("Write \"a. b\". laros fix writes it.", "\"a. b\""),
         ("Write `if (a) b else c` instead.", "if (a) b else c"),
-        ("Write a union, like union A = B | C.", "union A = B | C"),
-        (
-            "Write it before the name, like `function void g()`.",
-            "function void g()",
-        ),
         (
             "Write a = 1 on a line of its own, and use `a` here.",
             "a = 1",
         ),
-        ("Add `{` here.", "{"),
+        ("Write a = 1 on a line of its own, and use `a` here.", "a"),
+        ("a: 1", "a: 1"),
+        (
+            "Write it on a line of its own:\n  a = 1\nand use it here.",
+            "a = 1",
+        ),
     ] {
-        assert_eq!(code_in(fix), Some(code), "{fix:?}");
+        assert!(shows(fix, code), "{fix:?} {code:?}");
     }
-    assert_eq!(code_in("Remove it."), None);
+    for (fix, code) in [
+        ("Write a: 1.", "a"),
+        ("Write a: 1.5.", "a: 1"),
+        ("Write b.a: 1.", "a: 1"),
+        ("Write `{ return a }`.", "return a"),
+        ("Write `{ return a }`.", "{"),
+        ("Remove it.", "a"),
+    ] {
+        assert!(!shows(fix, code), "{fix:?} {code:?}");
+    }
 }

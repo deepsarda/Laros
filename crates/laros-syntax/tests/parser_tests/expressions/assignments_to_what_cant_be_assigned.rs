@@ -4,10 +4,12 @@
 //! a line of its own is an error too. So in a value's place "what's written there in Laros"
 //! (Expressions, rule 2) is the other thing that a `=` is written for: a comparison.
 
+use laros_diagnostics::{NoteId, messages::S173};
+
 use super::equals_signs_after_a_value::Meant::{Argument, Comparison, Value};
 use super::equals_signs_after_a_value::{PLACES, no_assignment};
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at};
+use crate::{Entry, assert_parse, at, diag};
 
 /// Values that no assignment changes.
 const NO_TARGETS: [&str; 18] = [
@@ -91,9 +93,10 @@ fn a_value_that_cant_be_assigned_with_an_operator_is_told_the_value_to_write() {
                     (entry, text),
                     &format!("{left} {op} {right}"),
                     &value,
-                    |start| Diag {
-                        fix: format!("Write {value}."),
-                        ..no_assignment(Value, start, left, op, right)
+                    |start| {
+                        let at = start + left.len() + 1;
+                        let fix = NoteId::WriteTheCode.with([&value]);
+                        diag(S173::InsideAValue { fix }, at..at + op.len(), op)
                     },
                 ));
             }

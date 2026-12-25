@@ -197,13 +197,14 @@ fn the_trees_of_components_written_as_in_react() {
     assert_eq!(checked.count(SyntaxKind::COMPONENT_DECL), 4);
 }
 
-/// `S103` at the name of a function that has no type before it and returns a number.
-fn returns_a_number(input: &str, name: &str) -> Diag {
+/// `S103` at the name of a function that has no type before it and returns a number. The advice has the
+/// name as it must be, `right`.
+fn returns_a_number(input: &str, name: &str, right: &str) -> Diag {
     diag(
         S103 {
             name,
             what: NoteId::ReturnType,
-            fix: NoteId::WriteItBeforeTheName.with([format!("function number {name}()")]),
+            fix: NoteId::WriteItBeforeTheName.with([format!("function number {right}()")]),
         },
         at(input, name, 0),
         name,
@@ -240,10 +241,7 @@ fn an_uppercase_function_that_gives_no_markup_is_no_component() {
         input,
         &[
             uppercase(input, "Total", "total"),
-            Diag {
-                fix: "Write it before the name, like `function number sum()`.".to_owned(),
-                ..returns_a_number(input, "Sum")
-            },
+            returns_a_number(input, "Sum", "sum"),
             uppercase(input, "Below", "below"),
             uppercase(input, "Show", "show"),
         ],

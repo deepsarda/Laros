@@ -112,8 +112,8 @@ pub(crate) struct Diag {
     pub(crate) over: Option<Range<usize>>,
 }
 
-/// An expected diagnostic with no safe replacement, which says `message`. It has the message's own words, and what the words stand
-/// in is written out once, in `all_messages` of `laros-diagnostics`.
+/// An expected diagnostic with no safe replacement, which says `message`. It has the message's own
+/// words, and what the words stand in is written out once, in `all_messages` of `laros-diagnostics`.
 pub(crate) fn diag(message: impl Into<Message>, at: Range<usize>, text: &str) -> Diag {
     let message = message.into();
     let (code, says, help) = (

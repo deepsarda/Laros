@@ -17,11 +17,17 @@ const BELOW: &str = "record R { string s }\n";
 
 /// The error over `words`, which stand where `item` goes.
 fn in_place_of(input: &str, item: Arg, words: &str) -> Diag {
+    let fix = NoteId::RemoveOrWriteInItsPlace.with([NoteId::Quoted.with([words]), item.clone()]);
+    told_in_place_of(input, item, words, fix)
+}
+
+/// The same with the advice `fix`.
+fn told_in_place_of(input: &str, item: Arg, words: &str, fix: Arg) -> Diag {
     diag(
         S020 {
-            expected: item.clone(),
+            expected: item,
             found: NoteId::Quoted.with([words]),
-            fix: NoteId::RemoveOrWriteInItsPlace.with([NoteId::Quoted.with([words]), item]),
+            fix,
         },
         at(input, words, 0),
         words,
@@ -168,10 +174,9 @@ fn words_where_the_brace_goes_are_one_error_over_them_and_the_body_stays() {
 #[test]
 fn a_record_that_extends_another_is_one_error_that_names_it() {
     let input = format!("record Q extends P {{ string a }}\n{BELOW}");
-    let error = Diag {
-        fix: "Write `record Q { … }`, with the fields of `P` in it.".to_owned(),
-        ..in_place_of(&input, NoteId::Quoted.with(["{"]), "extends P")
-    };
+    let parent = NoteId::Quoted.with(["P"]);
+    let fix = NoteId::WithTheFieldsOf.with([Arg::from("record Q { … }"), parent]);
+    let error = told_in_place_of(&input, NoteId::Quoted.with(["{"]), "extends P", fix);
     let meant = format!("record Q {{ string a }}\n{BELOW}");
     assert_reads_as(Entry::File, &input, &meant, &["extends P"], &[error]);
 }

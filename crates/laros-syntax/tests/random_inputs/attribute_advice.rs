@@ -34,14 +34,13 @@ const NAMES: &[&str] = &[
 ];
 
 /// The attribute that `error` says to write, when it's of a refused value: `alt="…"`.
-fn advised<'a>(error: &Diagnostic, fix: &'a str) -> Option<&'a str> {
+pub(crate) fn advised(error: &Diagnostic, printer: &Printer) -> Option<String> {
     if error.code() != Code::S120 {
         return None;
     }
-    let attribute = fix
-        .strip_prefix("Write `")
-        .and_then(|f| f.strip_suffix("`."));
-    Some(attribute.unwrap_or_else(|| panic!("the fix of S120 isn't one attribute: {fix}")))
+    let mut words = error.message.words(printer);
+    let right = words.find(|(hole, _)| hole == "right");
+    Some(right.expect("S120 has the right attribute").1)
 }
 
 /// `attribute`, which an error says to write, with a value in the place of each `…` that stands for
@@ -65,12 +64,12 @@ fn has_foreign_letter(attribute: &str) -> bool {
     !name.is_ascii()
 }
 
-/// The attribute that `error`, whose fix line is `fix`, says to write parses with no error.
-pub(crate) fn check_attribute_advice(error: &Diagnostic, fix: &str) -> Result<(), Failure> {
-    let attribute = advised(error, fix).map(filled);
-    let Some(attribute) = attribute.filter(|a| !has_foreign_letter(a)) else {
+/// The attribute `advised`, which an error says to write, parses with no error.
+pub(crate) fn check_attribute_advice(advised: &str) -> Result<(), Failure> {
+    let attribute = filled(advised);
+    if has_foreign_letter(&attribute) {
         return Ok(());
-    };
+    }
     let written = format!("<x {attribute}/>");
     let errors = errors_in_place("content", &written);
     let Some((code, message, _)) = errors.first() else {
@@ -79,7 +78,7 @@ pub(crate) fn check_attribute_advice(error: &Diagnostic, fix: &str) -> Result<()
     Err(Failure::new(
         "an attribute that an error says to write has no error",
         format!("{code:?} in it"),
-        format!("{fix}\n{written}\n{message}"),
+        format!("{advised}\n{written}\n{message}"),
     ))
 }
 
@@ -122,9 +121,8 @@ fn check(input: &Input) -> Result<Exercised, Failure> {
         let (parsed, errors) = errors_of(entry, text);
         let printer = Printer::new(&parsed, text);
         for error in &errors {
-            let fix = printer.fix(error);
-            check_attribute_advice(error, &fix)?;
-            if let Some(attribute) = advised(error, &fix) {
+            if let Some(attribute) = advised(error, &printer) {
+                check_attribute_advice(&attribute)?;
                 exercised.push("a refused value");
                 if attribute.contains("@{") && !attribute.contains('…') {
                     exercised.push("code written out");
@@ -143,20 +141,18 @@ fn the_attribute_that_a_refused_values_error_says_to_write_parses_with_no_error(
     summary.assert_share("code written out", 2);
 }
 
-/// The errors of a tag that holds `attribute`, and what's wrong with the advice of the first one.
-fn advice_of(attribute: &str) -> (String, Result<(), Failure>) {
+/// The attribute that the error of a tag with `attribute` says to write.
+fn advice_of(attribute: &str) -> String {
     let text = format!("<x {attribute}/>");
     let (parsed, errors) = errors_of("content", &text);
     let refused = errors.iter().find(|error| error.code() == Code::S120);
     let refused = refused.unwrap_or_else(|| panic!("no S120 in {text:?}: {errors:?}"));
-    let fix = Printer::new(&parsed, &text).fix(refused);
-    let checked = check_attribute_advice(refused, &fix);
-    (fix, checked)
+    advised(refused, &Printer::new(&parsed, &text)).expect("an attribute to write")
 }
 
 #[test]
 fn a_placeholder_of_the_advice_gets_a_value_and_the_readers_own_stays() {
-    for (written, advised, filled_in) in [
+    for (written, right, filled_in) in [
         ("a=`{…}`", "a=\"{…}\"", "a=\"{…}\""),
         ("a='b … c'", "a=\"b … c\"", "a=\"b … c\""),
         ("a={f(\"…\")}", "a=@{f(\"…\")}", "a=@{f(\"…\")}"),
@@ -170,9 +166,9 @@ fn a_placeholder_of_the_advice_gets_a_value_and_the_readers_own_stays() {
         ("class={{ a b }}", "class:…=@{…}", "class:x=@{x}"),
         ("a=`${b`", "a=\"…\"", "a=\"x\""),
     ] {
-        let (fix, checked) = advice_of(written);
-        assert_eq!(fix, format!("Write `{advised}`."), "{written}");
-        assert_eq!(filled(advised), filled_in, "{written}");
+        assert_eq!(advice_of(written), right, "{written}");
+        assert_eq!(filled(right), filled_in, "{written}");
+        let checked = check_attribute_advice(right);
         assert!(checked.is_ok(), "{written}: {checked:?}");
     }
 }
@@ -182,11 +178,7 @@ fn a_placeholder_of_the_advice_gets_a_value_and_the_readers_own_stays() {
 /// may leave code out that way.
 #[test]
 fn an_advice_that_has_an_error_is_found() {
-    let (parsed, errors) = errors_of("content", "<x a='b'/>");
-    assert_eq!(
-        Printer::new(&parsed, "<x a='b'/>").fix(&errors[0]),
-        "Write `a=\"b\"`."
-    );
+    assert_eq!(advice_of("a='b'"), "a=\"b\"");
     for advice in [
         "a='…'",
         "a={…}",
@@ -195,7 +187,7 @@ fn an_advice_that_has_an_error_is_found() {
         "a=@{… b}",
         "a=\"b @{c …}\"",
     ] {
-        let checked = check_attribute_advice(&errors[0], &format!("Write `{advice}`."));
+        let checked = check_attribute_advice(advice);
         assert!(checked.is_err(), "{advice}");
     }
 }

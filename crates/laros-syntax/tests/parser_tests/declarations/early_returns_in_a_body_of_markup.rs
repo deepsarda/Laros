@@ -4,9 +4,9 @@
 //! the rule's, and each body here is run twice too, with its `return`s as in React and without them
 //! as in Laros: a fix is offered only where both show the same.
 
-use laros_diagnostics::Code;
+use laros_diagnostics::{Arg, NoteId, messages::S180};
 
-use crate::{Entry, check};
+use crate::{Entry, check, diag};
 
 /// A statement of a component's body.
 #[derive(Debug, Clone)]
@@ -65,20 +65,13 @@ enum Fix {
 }
 
 impl Fix {
-    fn text(self) -> &'static str {
+    fn note(self) -> Arg {
         match self {
-            Fix::Remove => "Remove `return`.",
-            Fix::PutTheRestInAnElse => "Remove `return`, and put the markup below in an else.",
-            Fix::PutTheRestInItsBranch => {
-                "Remove `return`, and put the markup below into the branch it belongs to."
-            }
-            Fix::PutTheMarkupInAnIf => {
-                "To show nothing in some case, put the markup in an if: if (…) { <p>…</p> }."
-            }
-            Fix::RemoveOrFindOne => {
-                "Remove `return`: without it, every item shows. To show only one, find it first, \
-                 like l.find(…)."
-            }
+            Fix::Remove => NoteId::RemoveIt.with(["return"]),
+            Fix::PutTheRestInAnElse => NoteId::PutWhatsBelowInAnElse.into(),
+            Fix::PutTheRestInItsBranch => NoteId::PutWhatsBelowInItsBranch.into(),
+            Fix::PutTheMarkupInAnIf => NoteId::PutTheMarkupInAnIf.into(),
+            Fix::RemoveOrFindOne => NoteId::RemoveReturnOrFindTheItem.with(["l"]),
         }
     }
 }
@@ -309,13 +302,17 @@ fn assert_every_return_has_its_advice(bodies: &[Vec<Line>]) {
         let found: Vec<_> = check(Entry::File, &input)
             .diags
             .into_iter()
-            .map(|diag| (diag.code, diag.text, diag.fix, diag.safe))
+            .map(|found| (found.message, found.text, found.fix, found.safe))
             .collect();
         let expected: Vec<_> = advice(body, None, false)
             .into_iter()
             .map(|Advice { fix, offered }| {
-                let safe = offered.then(String::new);
-                (Code::S180, "return".to_owned(), fix.text().to_owned(), safe)
+                let says = S180 {
+                    whose: "a component",
+                    fix: fix.note(),
+                };
+                let told = diag(says, 0.."return".len(), "return");
+                (told.message, told.text, told.fix, offered.then(String::new))
             })
             .collect();
         if found != expected {

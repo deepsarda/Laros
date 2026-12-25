@@ -222,8 +222,9 @@ fn a_return_whose_parenthesis_is_never_closed_isnt_told_of_a_test_in_the_next_de
                 check(Entry::File, &input).diags
             };
             let diags = above(with_a_test);
-            assert_eq!(diags[0].fix, ONLY_THE_WORD, "{value:?}, {with_a_test:?}");
-            assert_eq!(diags[0].at, start..start + "return".len());
+            let told = no_return(start, "a component", ONLY_THE_WORD);
+            assert_eq!(diags[0].at, told.at, "{value:?}, {with_a_test:?}");
+            assert_eq!(diags[0].fix, told.fix, "{value:?}, {with_a_test:?}");
             assert_eq!(diags, above(without), "{value:?}, {with_a_test:?}");
         }
     }

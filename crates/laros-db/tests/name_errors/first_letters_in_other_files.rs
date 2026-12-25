@@ -5,13 +5,11 @@
 //! renamed, that use is right.
 
 use laros_diagnostics::{
-    Code, NoteId,
-    messages::{F028, F049},
+    NoteId,
+    messages::{F028, F049, S106, S177},
 };
 
-use crate::{
-    Expected, assert_errors, assert_reported, compare, error, error_in_full, uppercase_in_env,
-};
+use crate::{Expected, assert_errors, assert_reported, compare, error, uppercase_in_env};
 
 /// A file that declares a name and another that uses it, with `§` for the name and marks around
 /// the one that declares it.
@@ -70,16 +68,15 @@ const SHARED: &[Shared] = &[
 ];
 
 fn wrong_letter(kind: &str, wrong: &str, right: &str) -> Expected {
-    let (code, letter) = if right.starts_with(|c: char| c.is_ascii_uppercase()) {
-        (Code::S177, "an uppercase")
+    let (kind, fix) = (
+        format!("{kind} names"),
+        NoteId::RenameTo.with([wrong, right]),
+    );
+    if right.starts_with(|c: char| c.is_ascii_uppercase()) {
+        error(S177 { kind, fix })
     } else {
-        (Code::S106, "a lowercase")
-    };
-    error_in_full(
-        code,
-        &format!("{kind} names start with {letter} letter"),
-        &format!("Rename `{wrong}` to `{right}`."),
-    )
+        error(S106 { kind, fix })
+    }
 }
 
 /// Asserts that each line of [`SHARED`] has the errors `errors` gives it, with the name `declared`

@@ -147,10 +147,9 @@ fn the_trees_of_members_behind_arrows() {
         let whole = "a->b(\n  c->d, e)->f";
         let start = at(input, whole, 0).start;
         Diag {
-            fix: "Write `a.b( … )` instead.".to_owned(),
             safe: Some(".b(\n  c->d, e).".to_owned()),
             over: Some(start + 1..start + whole.len() - 1),
-            ..no_arrow(start, "a->b", "a.b")
+            ..no_arrow(start, "a->b", "a.b( … )")
         }
     };
     let inner = {
@@ -195,9 +194,8 @@ fn an_arrow_behind_this_is_told_by_itself() {
             "this->save(this)",
         ] {
             let laros = written.replace("->", ".");
-            wrong.extend(differs(place, written, &laros, |start| Diag {
-                fix: "Write `.` instead.".to_owned(),
-                ..no_arrow(start, written, &laros)
+            wrong.extend(differs(place, written, &laros, |start| {
+                no_arrow(start, written, ".")
             }));
         }
     }
@@ -222,10 +220,7 @@ fn an_arrow_before_a_call_that_uses_another_value_reads_a_member() {
         for (written, member) in calls {
             let laros = written.replace("->", ".");
             wrong.extend(differs((Entry::Body, place), written, &laros, |start| {
-                Diag {
-                    fix: format!("Write `{member}` instead."),
-                    ..no_arrow(start, written, &laros)
-                }
+                no_arrow(start, written, member)
             }));
         }
     }

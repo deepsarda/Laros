@@ -11,11 +11,16 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The one error of `member`, which starts at `start`, in the union `Lazy`.
 fn may_be_null(start: usize, member: &str) -> Diag {
+    may_be_null_in("Lazy", start, member)
+}
+
+/// The same in the union that's the type `own_type`.
+fn may_be_null_in(own_type: &str, start: usize, member: &str) -> Diag {
     diag(
         S020 {
             expected: NoteId::AUnionMember,
             found: NoteId::Quoted.with([member]),
-            fix: NoteId::WriteUnionNullableInstead.with(["Lazy?"]),
+            fix: NoteId::WriteUnionNullableInstead.with([format!("{own_type}?")]),
         },
         start..start + member.len(),
         member,
@@ -129,12 +134,7 @@ fn the_advice_for_a_union_with_type_parameters_writes_its_whole_type() {
         for member in ["type User", "string", "Gone"] {
             let written = format!("{member}?");
             wrong.extend(differs((Entry::File, union), &written, member, |start| {
-                Diag {
-                    fix: format!(
-                        "Leave out the `?`, and write `{own_type}?` where a value may be `null`."
-                    ),
-                    ..may_be_null(start, &written)
-                }
+                may_be_null_in(own_type, start, &written)
             }));
         }
     }

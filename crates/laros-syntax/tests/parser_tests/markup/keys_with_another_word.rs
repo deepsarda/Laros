@@ -11,15 +11,21 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The error at `word`, which stands where a `key` goes.
 fn no_key(input: &str, word: &str, nth: usize) -> Diag {
-    diag(
-        S020 {
-            expected: NoteId::Quoted.with(["key"]),
-            found: NoteId::Quoted.with([word]),
-            fix: NoteId::WriteInstead.with(["key"]),
-        },
-        at(input, word, nth),
-        word,
-    )
+    diag(wrong_word(word, "key"), at(input, word, nth), word)
+}
+
+/// The error over `whole`, a `track` with its `key` in parentheses.
+fn no_key_in_parentheses(input: &str, whole: &str, key: &str) -> Diag {
+    let says = wrong_word("track", &format!("key {key}"));
+    diag(says, at(input, whole, 0), whole)
+}
+
+fn wrong_word(word: &str, laros: &str) -> S020<Arg, Arg, Arg> {
+    S020 {
+        expected: NoteId::Quoted.with(["key"]),
+        found: NoteId::Quoted.with([word]),
+        fix: NoteId::WriteInstead.with([laros]),
+    }
 }
 
 /// A loop in markup, with `header` for its key.
@@ -110,12 +116,7 @@ fn a_track_with_its_key_in_parentheses_is_one_error_that_writes_the_key_without_
                 &input,
                 &meant,
                 &["track"],
-                &[Diag {
-                    at: at(&input, written, 0),
-                    text: written.to_owned(),
-                    fix: format!("Write `key {key}` instead."),
-                    ..no_key(&input, "track", 0)
-                }],
+                &[no_key_in_parentheses(&input, written, key)],
             );
         }
     }
@@ -136,12 +137,7 @@ fn a_track_with_its_key_in_parentheses_in_a_header_left_open_is_one_error() {
             &input,
             &rows(&written.replace("track", "key")),
             &["track"],
-            &[Diag {
-                at: at(&input, written, 0),
-                text: written.to_owned(),
-                fix: format!("Write `key {key}` instead."),
-                ..no_key(&input, "track", 0)
-            }],
+            &[no_key_in_parentheses(&input, written, key)],
         );
     }
 }
@@ -250,18 +246,12 @@ fn the_trees_of_loops_with_their_key_in_parentheses() {
         "<ul>@for (Row r of rows; key(r.id)) { <li>c</li> }</ul>\n",
         "<ul>@for (Row r of rows; key track(r.id)) { <li>d</li> }</ul>\n",
     );
-    let whole = at(input, "track(r.id)", 0);
     assert_parse(
         "loops_with_their_key_in_parentheses",
         Entry::Content,
         input,
         &[
-            Diag {
-                at: whole,
-                text: "track(r.id)".to_owned(),
-                fix: "Write `key r.id` instead.".to_owned(),
-                ..no_key(input, "track", 0)
-            },
+            no_key_in_parentheses(input, "track(r.id)", "r.id"),
             no_key(input, "track", 1),
         ],
     );

@@ -257,6 +257,16 @@ const BOUND_ALIKE: [(&str, &str); 9] = [
     ("a !== b", "a != b"),
 ];
 
+/// The operators of other languages in [`BOUND_ALIKE`] that one word of Laros's stands for.
+const OPERATORS: [(&str, &str); 6] = [
+    ("and", "&&"),
+    ("or", "||"),
+    ("not", "!"),
+    ("instanceof", "is"),
+    ("<>", "!="),
+    ("?:", "??"),
+];
+
 /// `not` takes a whole comparison, and what stands after it here is one more part of that.
 const NO_NOT: &[&str] = &["not a"];
 
@@ -312,10 +322,16 @@ fn advice_around_an_operator_of_another_language_is_the_advice_around_the_one_of
             let is_its_own = |error: &Diag| {
                 error.code == Code::S014
                     || error.code == Code::S156
-                    || error.code == Code::S149
-                        && ["and", "or", "not", "instanceof", "<>", "?:"]
-                            .contains(&error.text.as_str())
-                        && error.fix.starts_with("Write `")
+                    || OPERATORS.iter().any(|&(theirs, laros)| {
+                        let says = S149 {
+                            word: theirs,
+                            fix: NoteId::WriteInstead.with([laros]),
+                        };
+                        let own = diag(says, error.at.clone(), theirs);
+                        error.text == own.text
+                            && error.message == own.message
+                            && error.fix == own.fix
+                    })
             };
             let said = |errors: Vec<Diag>| -> Vec<(Code, String, String)> {
                 let others = errors.into_iter().filter(|error| !is_its_own(error));

@@ -6,7 +6,7 @@
 use laros_syntax::SyntaxKind;
 
 use super::missing;
-use crate::advice::code_in;
+use crate::advice::shows;
 use crate::reads_as::assert_reads_as;
 use crate::{Entry, assert_parse, at, check};
 
@@ -74,7 +74,7 @@ fn assert_only_the_brace_is_missing(entry: Entry, text: &str, arms: &[(&str, &st
         "a line break"
     };
     let expected = missing(end, "`{`", found);
-    assert_eq!(code_in(&expected.fix), Some("{"));
+    assert!(shows(&expected.fix, "{"), "{:?}", expected.fix);
     assert_reads_as(entry, &without, &with, &[], &[expected]);
     let checked = check(entry, &without);
     assert_eq!(

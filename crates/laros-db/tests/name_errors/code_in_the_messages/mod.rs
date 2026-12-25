@@ -16,7 +16,7 @@ mod values;
 use std::collections::BTreeSet;
 
 use laros_db::{LarosDb, front_end_diagnostics};
-use laros_diagnostics::{Arg, Code, NoteId};
+use laros_diagnostics::{Arg, Code, Message, NoSource, NoteId, messages::S020};
 
 use crate::fp;
 
@@ -290,13 +290,17 @@ fn code_that_is_wrong_is_told() {
         assert!(!found.is_empty(), "{place:?}");
     }
     let effect = "effect { everyFrame { log.info(a) } }";
-    let told = wrong_with("everyFrame { … }", IN_A_COMPONENT, effect);
+    let says = Message::from(S020 {
+        expected: NoteId::Quoted.with(["("]),
+        found: NoteId::Quoted.with(["{"]),
+        fix: "",
+    });
+    let left = [format!("S020: {}", says.text(&NoSource))];
     assert_eq!(
-        told.as_deref(),
-        Some(
-            "`everyFrame { … }`, written as `effect { everyFrame { log.info(a) } }`, has [\"S020: \
-             expected `(`, found `{`\"]"
-        )
+        wrong_with("everyFrame { … }", IN_A_COMPONENT, effect),
+        Some(format!(
+            "`everyFrame {{ … }}`, written as `{effect}`, has {left:?}"
+        ))
     );
     // The right form doesn't stand for the wrong one.
     let right = "effect { everyFrame (Duration step) { log.info(step) } }";

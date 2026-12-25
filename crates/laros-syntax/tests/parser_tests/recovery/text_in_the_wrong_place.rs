@@ -19,14 +19,12 @@ fn text_in_the_wrong_place(input: &str, phrase: &str) -> Diag {
     } else {
         NoteId::PutInATagOrAString.with([phrase, phrase])
     };
-    diag(
-        S024 {
-            text: phrase,
-            fix: advice,
-        },
-        at(input, phrase, 0),
-        phrase,
-    )
+    text_told(input, phrase, advice)
+}
+
+/// The same with the advice `fix`.
+fn text_told(input: &str, phrase: &str, fix: Arg) -> Diag {
+    diag(S024 { text: phrase, fix }, at(input, phrase, 0), phrase)
 }
 
 /// The text of every element, outermost first.
@@ -171,10 +169,11 @@ fn text_after_an_element_on_its_line_is_one_error_over_the_text() {
         ),
     ] {
         let input = in_a_component(line);
-        let expected = [Diag {
-            fix: format!("Put it inside a tag, like <p>{line}</p>."),
-            ..text_in_the_wrong_place(&input, phrase)
-        }];
+        let expected = [text_told(
+            &input,
+            phrase,
+            NoteId::PutInATag.with([line, "p"]),
+        )];
         let checked = assert_parse(name, Entry::File, &input, &expected);
         assert_eq!(element_texts(&checked), ["<b>x</b>", "<p>hi</p>"], "{line}");
     }

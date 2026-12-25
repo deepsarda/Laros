@@ -169,14 +169,16 @@ fn an_assignment_operator_laros_has_none_of_with_no_value_is_still_its_one_error
         ] {
             all += 1;
             wrong.extend(differs((entry, text), &format!("z {op}"), right, |start| {
-                let mut error = no_such_assignment(op, op, value);
-                error.at = start + 2..start + 2 + op.len();
                 // Used as a value: the assignment of numbers alone.
-                if right == "z" {
+                let fix = if right == "z" {
                     let (assigned, _) = value.split_once(" for ").unwrap_or((value, ""));
-                    error.fix = format!("Write {assigned} on a line of its own, and use `z` here.");
-                }
-                error
+                    let (_, assigned) = assigned.split_once(" = ").expect("an assignment");
+                    NoteId::AssignAbove.with(["z", "=", assigned])
+                } else {
+                    NoteId::WriteTheCode.with([value])
+                };
+                let at = start + 2..start + 2 + op.len();
+                diag(S149 { word: op, fix }, at, op)
             }));
         }
     }

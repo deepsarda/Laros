@@ -8,7 +8,7 @@
 use std::ops::Range;
 
 use laros_base::FilePath;
-use laros_diagnostics::Code;
+use laros_diagnostics::{Code, Message, NoSource, NoteId, Source, messages::S159};
 
 use super::{Follow, KEYWORDS};
 use crate::{Parse, SyntaxElement, parse_file, validate};
@@ -87,19 +87,21 @@ fn swapped(word: &str) -> Vec<String> {
         .collect()
 }
 
-/// Every error of `parse`: its code, its place, its message, its fix and whether it has an edit.
-fn errors(parse: &Parse) -> Vec<(Code, Range<usize>, String, String, bool)> {
+/// An error: its place, its code, its first line and its help, and whether it has an edit.
+type Told = (Range<usize>, Code, String, String, bool);
+
+fn told(at: Range<usize>, message: &Message, source: &dyn Source, has_edit: bool) -> Told {
+    let (text, help) = (message.text(source), message.help(source));
+    (at, message.code(), text, help, has_edit)
+}
+
+/// Every error of `parse`.
+fn errors(parse: &Parse) -> Vec<Told> {
     let of_the_tree = validate(parse.file(), &parse.syntax());
     let all = parse.errors().iter().chain(&of_the_tree);
     all.map(|error| {
         let range = error.anchor.direct_range().expect("a place in the file");
-        (
-            error.code(),
-            range.into(),
-            error.message.text(parse),
-            error.message.help(parse),
-            error.edit.is_some(),
-        )
+        told(range.into(), &error.message, parse, error.edit.is_some())
     })
     .collect()
 }
@@ -128,20 +130,18 @@ fn every_keyword_misspelled_before_what_follows_it_is_one_error_that_names_it() 
         let right = parse_file(&file, &program(keyword));
         // `messages` ships later, which is told once it's spelled right.
         let mut others = errors(&right);
-        others.retain(|(_, range, ..)| *range != (start..start + keyword.len()));
+        others.retain(|(range, ..)| *range != (start..start + keyword.len()));
         assert_eq!(others, [], "the example of `{keyword}` holds a mistake");
 
         for word in swapped(keyword) {
             let input = program(&word);
             let read = parse_file(&file, &input);
             assert_eq!(read.syntax().text().to_string(), input);
-            let expected = (
-                Code::S159,
-                start..start + word.len(),
-                format!("Laros has no `{word}`"),
-                format!("Did you mean `{keyword}`?"),
-                false,
-            );
+            let says = Message::from(S159 {
+                word: &word,
+                fix: NoteId::DidYouMeanTheKeyword.with([keyword]),
+            });
+            let expected = told(start..start + word.len(), &says, &NoSource, false);
             let found = errors(&read);
             if found != [expected] || shape(&read, start) != shape(&right, start) {
                 wrong.push(format!("{input:?}\n  {found:?}"));

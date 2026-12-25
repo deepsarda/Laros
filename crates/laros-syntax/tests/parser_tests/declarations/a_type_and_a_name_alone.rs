@@ -6,7 +6,7 @@
 //! the wrong place" (Language specification → Markup → Text, rule 2).
 
 use laros_diagnostics::{
-    Message, NoteId,
+    Arg, Message, NoteId,
     messages::{S024, S032, S085},
 };
 
@@ -53,14 +53,12 @@ fn no_value(at: usize) -> Diag {
 
 /// The error over the whole of `line`.
 fn text(input: &str, line: &str) -> Diag {
-    diag(
-        S024 {
-            text: line,
-            fix: NoteId::PutInATagOrAString.with([line, line]),
-        },
-        at(input, line, 0),
-        line,
-    )
+    text_told(input, line, NoteId::PutInATagOrAString.with([line, line]))
+}
+
+/// The same with the advice `fix`.
+fn text_told(input: &str, line: &str, fix: Arg) -> Diag {
+    diag(S024 { text: line, fix }, at(input, line, 0), line)
 }
 
 #[test]
@@ -170,10 +168,7 @@ fn a_line_that_is_more_or_less_than_a_type_and_a_name_is_text_in_the_wrong_place
         }
         let line = "int c <p>x</p>";
         let input = body.replace('§', line);
-        let in_a_tag = Diag {
-            fix: format!("Put it inside a tag, like <div>{line}</div>."),
-            ..text(&input, line)
-        };
+        let in_a_tag = text_told(&input, line, NoteId::PutInATag.with([line, "div"]));
         assert_eq!(check(Entry::File, &input).diags, [in_a_tag], "{input:?}");
     }
 }

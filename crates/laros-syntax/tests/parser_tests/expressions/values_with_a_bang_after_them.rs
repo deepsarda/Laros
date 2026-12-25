@@ -194,10 +194,7 @@ fn a_bang_in_what_is_assigned_to_is_one_error_that_tells_to_test_the_value() {
     ];
     for place in places {
         for (written, tested) in targets {
-            let expected = |start| Diag {
-                fix: "Test it first, like `if (u != null)`.".to_owned(),
-                ..no_bang(start, "u", "!")
-            };
+            let expected = |start| told(start, "u", "!", NoteId::TestForNull.with(["u"]));
             wrong.extend(differs((Entry::Body, place), written, tested, expected));
         }
     }
@@ -214,10 +211,7 @@ fn a_bang_at_the_end_of_what_is_assigned_to_is_told_to_leave_it_out() {
         for target in targets {
             let written = format!("{target}!");
             wrong.extend(differs((Entry::Body, place), &written, target, |start| {
-                Diag {
-                    fix: format!("Write `{target}` instead."),
-                    ..no_bang(start, target, "!")
-                }
+                told(start, target, "!", NoteId::WriteInstead.with([target]))
             }));
         }
     }

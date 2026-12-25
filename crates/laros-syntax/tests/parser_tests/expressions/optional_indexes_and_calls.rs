@@ -2,7 +2,7 @@
 //! when `a` isn't `null`" (Language specification → Expressions → Member access and indexing). So before
 //! a `[` or a `(` it's one error, which says to test the value, and to index or call it as it is.
 
-use laros_diagnostics::{NoteId, messages::S149};
+use laros_diagnostics::{Arg, NoteId, messages::S149};
 
 use super::operators_of_other_languages_in_every_place::PLACES;
 use crate::around::{assert_none, differs};
@@ -11,12 +11,15 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 /// The error at the `?.` between `value`, which starts at `start`, and the index or the arguments
 /// `behind` it, with their brackets.
 fn no_optional(start: usize, value: &str, behind: &str) -> Diag {
+    let fix = NoteId::TestForNullAndWrite.with([value, &format!("{value}{behind}")]);
+    told(start, value, behind, fix)
+}
+
+/// The same with the advice `fix`.
+fn told(start: usize, value: &str, behind: &str, fix: Arg) -> Diag {
     let at = start + value.len();
-    let message = S149 {
-        word: format!("?.{}", &behind[..1]),
-        fix: NoteId::TestForNullAndWrite.with([value, &format!("{value}{behind}")]),
-    };
-    diag(message, at..at + "?.".len(), "?.")
+    let word = format!("?.{}", &behind[..1]);
+    diag(S149 { word, fix }, at..at + "?.".len(), "?.")
 }
 
 /// What's indexed, the index, and what's written after it.
@@ -156,11 +159,9 @@ fn an_optional_index_or_call_of_what_no_test_narrows_is_told_to_name_it_first() 
             for behind in ["[0]", "(a)"] {
                 let written = format!("{value}?.{behind}");
                 let right = format!("value{behind}");
-                wrong.extend(differs(place, &written, &right, |start| Diag {
-                    fix: format!(
-                        "Give it a name first, like `value`, test that, and write `{right}`."
-                    ),
-                    ..no_optional(start, value, behind)
+                wrong.extend(differs(place, &written, &right, |start| {
+                    let fix = NoteId::NameAndTestAndWrite.with([behind]);
+                    told(start, value, behind, fix)
                 }));
             }
         }

@@ -3,7 +3,7 @@
 //! Markup → Text, rule 2). "A string uses `@{ }` like markup", so the same text shows the same in both. One
 //! that would show something else in a string has the tag alone.
 
-use laros_diagnostics::{Code, messages::S024};
+use laros_diagnostics::{Arg, NoteId, messages::S024};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, check, diag};
@@ -29,9 +29,9 @@ const PLACES: [(Entry, &str); 5] = [
     ),
 ];
 
-/// The error over `text`, with `advice` for its fix.
-fn in_the_wrong_place(start: usize, text: &str, advice: &str) -> Diag {
-    diag(S024 { text, fix: advice }, start..start + text.len(), text)
+/// The error over `text`, with the advice `fix`.
+fn in_the_wrong_place(start: usize, text: &str, fix: Arg) -> Diag {
+    diag(S024 { text, fix }, start..start + text.len(), text)
 }
 
 #[test]
@@ -59,11 +59,10 @@ fn text_with_a_value_is_told_the_tag_and_the_string_that_show_it() {
     for place in PLACES {
         for text in texts {
             let (tag, string) = (format!("<p>{text}</p>"), format!("\"{text}\""));
-            let advice =
-                format!("Put it inside a tag, like {tag}, or write it as a string: {string}.");
             for right in [tag, string] {
                 wrong.extend(differs(place, text, &right, |start| {
-                    in_the_wrong_place(start, text, &advice)
+                    let fix = NoteId::PutInATagOrAString.with([text, text]);
+                    in_the_wrong_place(start, text, fix)
                 }));
             }
         }
@@ -97,7 +96,7 @@ fn text_with_signs_that_a_string_reads_in_its_own_way_is_told_the_tag_alone() {
         for text in texts {
             let tag = format!("<p>{text}</p>");
             wrong.extend(differs(place, text, &tag, |start| {
-                in_the_wrong_place(start, text, &format!("Put it inside a tag, like {tag}."))
+                in_the_wrong_place(start, text, NoteId::PutInATag.with([text, "p"]))
             }));
         }
     }
@@ -122,20 +121,11 @@ fn text_with_bare_braces_is_told_a_tag_without_its_words() {
     for place in PLACES {
         for (text, right) in texts {
             wrong.extend(differs(place, text, &format!("<p>{right}</p>"), |start| {
-                in_the_wrong_place(start, text, "Put it inside a tag, like <p>…</p>.")
+                in_the_wrong_place(start, text, NoteId::PutInATag.with(["…", "p"]))
             }));
         }
     }
     assert_none(&wrong, PLACES.len() * texts.len());
-}
-
-/// Each code that the advice of an S024 shows: a tag, and a string where it has one.
-fn shown_in(fix: &str) -> Vec<&str> {
-    let codes = fix
-        .strip_prefix("Put it inside a tag, like ")
-        .and_then(|codes| codes.strip_suffix('.'))
-        .expect("the advice for text in the wrong place");
-    codes.split(", or write it as a string: ").collect()
 }
 
 /// What `code`, tags and strings with no holes, shows.
@@ -148,8 +138,8 @@ fn text_of(code: &str) -> String {
 }
 
 /// An element ends no statement on its own line, so what stands behind it there is a second one
-/// (`markup/tags_in_a_row.rs`). An advice may write the text, or the whole line with the element in
-/// it. Whichever it is, put in place it has no error and shows the same.
+/// (`markup/tags_in_a_row.rs`). The advice writes the whole line in a tag, with the element in it: put in
+/// place it has no error and shows the same.
 #[test]
 fn text_after_an_element_on_its_line_is_told_what_can_stand_there() {
     let element = "<b>x</b>";
@@ -157,18 +147,11 @@ fn text_after_an_element_on_its_line_is_told_what_can_stand_there() {
         let line = format!("{element} {text}");
         let input = |line: &str| format!("component C() {{\n  {line}\n  <p>hi</p>\n}}\n");
         let found = check(Entry::File, &input(&line)).diags;
-        let [error] = &found[..] else {
-            panic!("{line:?}: {found:?}");
-        };
-        assert_eq!((error.code, &*error.text), (Code::S024, text), "{line:?}");
-        for code in shown_in(&error.fix) {
-            let put = if code.contains(element) {
-                code.to_owned()
-            } else {
-                format!("{element} {code}")
-            };
-            assert_eq!(check(Entry::File, &input(&put)).diags, [], "{put:?}");
-            assert_eq!(text_of(&put), text_of(&line), "{put:?}");
-        }
+        let start = "component C() {\n  <b>x</b> ".len();
+        let fix = NoteId::PutInATag.with([&*line, "p"]);
+        assert_eq!(found, [in_the_wrong_place(start, text, fix)], "{line:?}");
+        let put = format!("<p>{line}</p>");
+        assert_eq!(check(Entry::File, &input(&put)).diags, [], "{put:?}");
+        assert_eq!(text_of(&put), text_of(&line), "{put:?}");
     }
 }

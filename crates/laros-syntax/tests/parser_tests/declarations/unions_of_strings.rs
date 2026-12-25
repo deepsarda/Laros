@@ -7,7 +7,7 @@
 use laros_diagnostics::{Arg, NoteId, messages::S020};
 use laros_syntax::SyntaxKind;
 
-use crate::advice::{Slip, misleads};
+use crate::advice::{Slip, misleads, shows};
 use crate::around::assert_none;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
@@ -82,23 +82,20 @@ fn a_union_of_strings_is_one_error_that_writes_a_case_for_each() {
     assert_none(&wrong, all);
 }
 
-/// "`type Shape = A | B`" gets "`union Shape = A | B`" (Declarations → The order of parts), and the
-/// two mistakes are told the same.
+/// "`type Shape = A | B`" gets "`union Shape = A | B`" (Declarations → The order of parts), so each of the
+/// two mistakes is told to write the same union.
 #[test]
 fn a_union_of_strings_has_the_advice_of_the_same_type_in_typescript() {
     for (members, _, right) in UNIONS {
-        let [union, foreign, exported] = ["union", "type", "export type"].map(|word| {
+        for word in ["union", "type", "export type"] {
             let input = format!("{word} Status ={members}\nnumber n = 1\n");
             let found = check(Entry::File, &input).diags;
-            found.into_iter().map(|error| error.fix).collect::<Vec<_>>()
-        });
-        assert_eq!(
-            union,
-            [format!("Write a union, like union Status = {right}.")],
-            "{members:?}"
-        );
-        assert_eq!(union, foreign, "{members:?}");
-        assert_eq!(union, exported, "{members:?}");
+            let [error] = &found[..] else {
+                panic!("{input:?}: {found:?}");
+            };
+            let union = format!("union Status = {right}");
+            assert!(shows(&error.fix, &union), "{input:?}: {:?}", error.fix);
+        }
     }
 }
 

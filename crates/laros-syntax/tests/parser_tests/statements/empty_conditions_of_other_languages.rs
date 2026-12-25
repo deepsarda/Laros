@@ -2,26 +2,23 @@
 //! advice … shows `…` for one that has another mistake, which keeps its own error" (Language specification
 //! → Statements → Statements of other languages). So the advice names nothing that the file doesn't have.
 
-use laros_diagnostics::{Code, NoteId, messages::S020};
+use laros_diagnostics::{
+    Message, NoteId,
+    messages::{S020, S066, S087},
+};
 
 use super::conditions_in_the_advice::{IFS_AND_LOOPS, OTHERS};
 use super::first_of_each_line;
 use crate::around::assert_none;
-use crate::{Diag, Entry, check, diag, diag_in_full};
+use crate::{Diag, Entry, check, diag};
 
 /// The error right behind the `(` of a header with nothing in it, where Laros has `word`.
 fn nothing_between(behind: usize, word: &str) -> Diag {
-    let (code, tested, like) = match word {
-        "match" | "@match" => (Code::S087, "value", "status"),
-        _ => (Code::S066, "condition", "done"),
+    let says = match word {
+        "match" | "@match" => Message::from(S087 { word }),
+        _ => Message::from(S066 { word }),
     };
-    diag_in_full(
-        code,
-        behind..behind,
-        "",
-        &format!("a value is missing: `{word}` tests a {tested}, and there's none here"),
-        &format!("Write the {tested} between the parentheses, like `{word} ({like})`."),
-    )
+    diag(says, behind..behind, "")
 }
 
 /// Its own error is shown where the parentheses stand on another line than the word, as a `do`'s do.

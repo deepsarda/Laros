@@ -5,10 +5,10 @@
 
 use laros_syntax::SyntaxKind;
 
-use super::functions_with_an_arrow_body::no_block;
+use super::functions_with_an_arrow_body::{no_block, no_sign};
 use crate::advice::{Slip, misleads};
 use crate::around::assert_none;
-use crate::{Diag, Entry, assert_parse, at, check};
+use crate::{Entry, assert_parse, at, check};
 
 /// Texts with `§` for the declaration.
 const PLACES: [&str; 4] = [
@@ -67,10 +67,7 @@ fn an_arrow_before_a_components_braces_is_one_error_that_removes_it() {
     for header in HEADERS {
         for block in ["{ <p>a</p> }", "{\n  number m = 1\n  <p>@{m}</p>\n}"] {
             let input = format!("{header} => {block}\nnumber n = 1\n");
-            let expected = Diag {
-                fix: "Remove `=>`.".to_owned(),
-                ..no_block(header.len() + 1, "=>", "")
-            };
+            let expected = no_sign(header.len() + 1, "=>");
             assert_eq!(check(Entry::File, &input).diags, [expected], "{input:?}");
         }
     }
@@ -95,10 +92,7 @@ fn the_tree_of_components_with_an_arrow_keeps_their_markup() {
         &[
             error("=> <p>@{title}</p>", "{ <p>@{title}</p> }"),
             error("=> <Card title=\"a\" />", "{ <Card title=\"a\" /> }"),
-            Diag {
-                fix: "Remove `=>`.".to_owned(),
-                ..no_block(arrow, "=>", "")
-            },
+            no_sign(arrow, "=>"),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::ELEMENT), 3);

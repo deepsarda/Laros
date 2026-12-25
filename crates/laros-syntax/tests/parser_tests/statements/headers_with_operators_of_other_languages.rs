@@ -6,13 +6,13 @@
 //! error, which shows once the parentheses are there.
 
 use laros_diagnostics::{
-    Code, NoteId,
-    messages::{S020, S025, S065, S149},
+    Message, NoteId,
+    messages::{S020, S025, S056, S057, S058, S065, S149},
 };
 
 use crate::around::{around, assert_none, differs};
 use crate::table_rows::strings_in;
-use crate::{Diag, Entry, assert_parse, at, check, diag, diag_in_full};
+use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The word whose header lacks its parentheses, and texts with `§` for that header.
 const HEADERS: [(&str, Entry, &str); 6] = [
@@ -266,15 +266,18 @@ fn a_header_with_is_not_is_one_error_that_writes_the_test_of_laros() {
 /// parentheses are there.
 #[test]
 fn a_header_with_an_operator_that_laros_has_none_for_is_shown_the_form_alone() {
-    let math = |code: Code, op: &str, message: &str, function: &str| {
-        let message = format!("`{op}` is JavaScript's{message}");
-        diag_in_full(
-            code,
-            2..2 + op.len(),
-            op,
-            &message,
-            &format!("Write {function}."),
-        )
+    let math = |sign: &str, says: Message| vec![diag(says, 2..2 + sign.len(), sign)];
+    let bits = |sign: &str, what: NoteId, call: &str| {
+        let fix = NoteId::WriteTheCode.with([call]);
+        math(sign, S058 { sign, what, fix }.into())
+    };
+    let instead_of = |sign: &str, what: NoteId, instead: &str| {
+        let says = S057 {
+            sign,
+            what,
+            instead,
+        };
+        math(sign, says.into())
     };
     let cast = || {
         diag(
@@ -313,50 +316,25 @@ fn a_header_with_an_operator_that_laros_has_none_for_is_shown_the_form_alone() {
     };
     // Each condition with what's found in it, counted from where it starts.
     let rows = [
-        (
-            "a & 4",
-            vec![math(
-                Code::S058,
-                "&",
-                " bitwise AND operator, which Laros doesn't have",
-                "math.bitAnd(a, 4)",
-            )],
-        ),
-        (
-            "a | 4",
-            vec![math(
-                Code::S058,
-                "|",
-                " bitwise OR operator, which Laros doesn't have",
-                "math.bitOr(a, 4)",
-            )],
-        ),
+        ("a & 4", bits("&", NoteId::And, "math.bitAnd(a, 4)")),
+        ("a | 4", bits("|", NoteId::Or, "math.bitOr(a, 4)")),
         (
             "a ^ 4",
-            vec![math(
-                Code::S057,
-                "^",
-                " bitwise XOR operator, which Laros doesn't have",
-                "math.bitXor(a, 4)",
-            )],
+            instead_of("^", NoteId::BitwiseXor, "math.bitXor(a, 4)"),
         ),
         (
             "a << 2",
-            vec![math(
-                Code::S057,
-                "<<",
-                " shift operator, which Laros doesn't have",
-                "math.shiftLeft(a, 2)",
-            )],
+            instead_of("<<", NoteId::Shift, "math.shiftLeft(a, 2)"),
         ),
         (
             "a ** 2",
-            vec![math(
-                Code::S056,
+            math(
                 "**",
-                ", and Laros has no exponent operator",
-                "math.pow(a, 2)",
-            )],
+                S056 {
+                    instead: "math.pow(a, 2)",
+                }
+                .into(),
+            ),
         ),
         ("a as Todo", vec![cast()]),
         ("a as Todo == b", vec![cast()]),

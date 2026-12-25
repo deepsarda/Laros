@@ -6,23 +6,18 @@
 //! HTML never closes, like `</br>`, closes nothing either, and its fix is only to remove it." So
 //! does an empty one where no element is open.
 
-use laros_diagnostics::{
-    Code,
-    messages::{S082, S083, S122, S123, S131},
-};
+use laros_diagnostics::messages::{S082, S083, S122, S123, S131};
 
 use super::closes_nothing;
-use crate::{Diag, Entry, assert_parse, at, diag, diag_in_full};
+use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at `written`, which closes the innermost element, `<name>`.
 fn misspelled(input: &str, written: &str, name: &str) -> Diag {
-    diag_in_full(
-        Code::S122,
-        at(input, written, 0),
-        written,
-        &format!("{written} doesn't match the <{name}> it closes"),
-        &format!("Write </{name}>."),
-    )
+    let closing = S122 {
+        name: written.trim_matches(['<', '/', '>']),
+        open: name,
+    };
+    diag(closing, at(input, written, 0), written)
 }
 
 macro_rules! closes_the_innermost {

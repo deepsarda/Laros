@@ -5,7 +5,7 @@
 //! continues it.
 
 use laros_diagnostics::{
-    NoteId,
+    Arg, NoteId,
     messages::{S021, S024, S124, S149},
 };
 
@@ -13,22 +13,15 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The one error over `text`, written between the statements of a body.
 fn text_in_a_body(input: &str, text: &str) -> Diag {
-    diag(
-        S024 {
-            text,
-            fix: NoteId::PutInATagOrAString.with([text, text]),
-        },
-        at(input, text, 0),
-        text,
-    )
+    let fix = NoteId::PutInATagOrAString.with([text, text]);
+    diag(S024 { text, fix }, at(input, text, 0), text)
 }
 
 /// The error of a `text` behind an `element` on its line: both belong in the `tag`.
 fn text_after(input: &str, tag: &str, element: &str, text: &str) -> Diag {
-    Diag {
-        fix: format!("Put it inside a tag, like <{tag}>{element} {text}</{tag}>."),
-        ..text_in_a_body(input, text)
-    }
+    let both = Arg::from(format!("{element} {text}"));
+    let fix = NoteId::PutInATag.with([both, Arg::from(tag)]);
+    diag(S024 { text, fix }, at(input, text, 0), text)
 }
 
 const TEXTS: [&str; 7] = [

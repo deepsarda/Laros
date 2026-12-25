@@ -10,11 +10,13 @@
 //! declaration. A capitalized value may be a case, which waits for its type, so in the lines it's
 //! read before a `.`, or is a name of JavaScript's, like `Date`.
 
-use laros_diagnostics::{Code, messages::S013};
+use laros_diagnostics::{
+    Arg, NoteId,
+    messages::{S013, S106, S177},
+};
 
 use crate::{
-    Expected, assert_errors, assert_no_errors, assert_reported, compare, error, error_in_full,
-    uppercase_in_env,
+    Expected, assert_errors, assert_no_errors, assert_reported, compare, error, uppercase_in_env,
 };
 
 /// A project that declares a name and uses it.
@@ -105,15 +107,23 @@ const LOWERCASE: &[Declared] = &[
     declared("metric", SERVER, "metric Counter «§»\nfunction void f() { §.add(1) }\n", ["Signups", "signups"]),
 ];
 
-fn wrong_letter(code: Code, letter: &str, line: &Declared) -> Expected {
+/// What the names of a line's kind are called, and the advice for its name.
+fn told(line: &Declared) -> (String, Arg) {
+    let fix = NoteId::RenameTo.with([line.wrong, line.right]);
+    (format!("{} names", line.kind), fix)
+}
+
+fn needs_uppercase(line: &Declared) -> Expected {
+    let (kind, fix) = told(line);
+    error(S177 { kind, fix })
+}
+
+fn needs_lowercase(line: &Declared) -> Expected {
     if line.path == "app.config.lr" {
         return uppercase_in_env(line.right, "CACHE_URL");
     }
-    error_in_full(
-        code,
-        &format!("{} names start with {letter} letter", line.kind),
-        &format!("Rename `{}` to `{}`.", line.wrong, line.right),
-    )
+    let (kind, fix) = told(line);
+    error(S106 { kind, fix })
 }
 
 /// Asserts that each line of `table`, in the form `of` gives it, has the errors beside it.
@@ -145,7 +155,7 @@ fn assert_lines<'a>(
 fn a_lowercase_name_that_must_be_uppercase_is_one_error_where_its_declared() {
     assert_lines(UPPERCASE.iter(), |line| {
         let file = line.file.replace('§', line.wrong);
-        (file, vec![wrong_letter(Code::S177, "an uppercase", line)])
+        (file, vec![needs_uppercase(line)])
     });
 }
 
@@ -153,7 +163,7 @@ fn a_lowercase_name_that_must_be_uppercase_is_one_error_where_its_declared() {
 fn an_uppercase_name_that_must_be_lowercase_is_one_error_where_its_declared() {
     assert_lines(LOWERCASE.iter(), |line| {
         let file = line.file.replace('§', line.wrong);
-        (file, vec![wrong_letter(Code::S106, "a lowercase", line)])
+        (file, vec![needs_lowercase(line)])
     });
 }
 
@@ -230,22 +240,10 @@ fn a_misnamed_declaration_of_another_file_is_reported_there_alone() {
             ),
         ],
         &[
-            wrong_letter(Code::S177, "an uppercase", &line("record", "todo", "Todo")),
-            wrong_letter(
-                Code::S177,
-                "an uppercase",
-                &line("case", "circle", "Circle"),
-            ),
-            wrong_letter(
-                Code::S106,
-                "a lowercase",
-                &line("function", "Total", "total"),
-            ),
-            wrong_letter(
-                Code::S106,
-                "a lowercase",
-                &line("constant", "MAX_SIZE", "maxSize"),
-            ),
+            needs_uppercase(&line("record", "todo", "Todo")),
+            needs_uppercase(&line("case", "circle", "Circle")),
+            needs_lowercase(&line("function", "Total", "total")),
+            needs_lowercase(&line("constant", "MAX_SIZE", "maxSize")),
         ],
     );
 }
@@ -321,9 +319,9 @@ fn its_error(line: &Declared) -> Expected {
         .trim_start_matches('_')
         .starts_with(|c: char| c.is_ascii_uppercase())
     {
-        wrong_letter(Code::S106, "a lowercase", line)
+        needs_lowercase(line)
     } else {
-        wrong_letter(Code::S177, "an uppercase", line)
+        needs_uppercase(line)
     }
 }
 

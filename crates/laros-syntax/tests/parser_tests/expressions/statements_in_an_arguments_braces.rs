@@ -6,14 +6,16 @@
 //! assignment can: with a `:` it would be gone without a word. So there's no automatic fix.
 
 use laros_diagnostics::{
-    Code, NoteId,
+    NoteId,
     messages::{S020, S173},
 };
 use laros_syntax::SyntaxKind;
 
+use super::equals_signs_after_a_value::Meant::{Field, MapEntry};
+use super::equals_signs_after_a_value::no_assignment;
 use crate::advice::{Slip, misleads};
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag, diag_in_full};
+use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// Texts with `§` for a value that's a function's to run.
 pub(super) const PLACES: [(Entry, &str); 12] = [
@@ -299,19 +301,6 @@ fn an_assignment_in_braces_as_a_statement_is_one_error_that_keeps_the_assignment
     assert_none(&wrong, places.len() * ASSIGNMENTS.len());
 }
 
-/// The error at the `=` of `left = right`, which `laros fix` turns into the `:` of what `what` is.
-fn no_colon(start: usize, what: &str, left: &str, right: &str) -> Diag {
-    let at = start + left.len() + 1;
-    diag_in_full(
-        Code::S173,
-        at..at + 1,
-        "=",
-        &format!("{what} takes `:`, not `=`"),
-        &format!("Write {left}: {right}."),
-    )
-    .safe(":")
-}
-
 /// After a type's name the braces hold fields, and a string can't be assigned, so "nothing else can
 /// be meant" there, wherever the value stands.
 #[test]
@@ -319,18 +308,18 @@ fn a_records_field_and_a_quoted_key_with_an_equals_sign_keep_their_automatic_fix
     let mut wrong = Vec::new();
     let statement = (Entry::Body, "§\ny = 2\n");
     let rows = [
-        ("Point { ", "a field", "x", "1", " }"),
-        ("Point { y: 2, ", "a field", "x", "a.b", " }"),
-        ("Point { inner: Point { ", "a field", "x", "1", " } }"),
-        ("{ ", "a map's entry", "\"a\"", "1", " }"),
-        ("{ \"b\": 2, ", "a map's entry", "\"a\"", "b.c", " }"),
+        ("Point { ", Field, "x", "1", " }"),
+        ("Point { y: 2, ", Field, "x", "a.b", " }"),
+        ("Point { inner: Point { ", Field, "x", "1", " } }"),
+        ("{ ", MapEntry, "\"a\"", "1", " }"),
+        ("{ \"b\": 2, ", MapEntry, "\"a\"", "b.c", " }"),
     ];
     for place in PLACES.into_iter().chain([statement]) {
-        for (open, what, left, right, close) in rows {
+        for (open, meant, left, right, close) in rows {
             let written = format!("{open}{left} = {right}{close}");
-            let meant = format!("{open}{left}: {right}{close}");
-            wrong.extend(differs(place, &written, &meant, |start| {
-                no_colon(start + open.len(), what, left, right)
+            let laros = format!("{open}{left}: {right}{close}");
+            wrong.extend(differs(place, &written, &laros, |start| {
+                no_assignment(meant, start + open.len(), left, "=", right)
             }));
         }
     }
@@ -375,7 +364,7 @@ fn the_tree_of_statements_in_braces_in_a_components_handlers() {
             no_value(start("= true })"), "=", "() => { done = true }"),
             no_value(start("= true }}"), "=", "() => { open = true }"),
             no_entry(at(input, "save()", 0).end, "}", "() => { save() }"),
-            no_colon(start("x = 1"), "a field", "x", "1"),
+            no_assignment(Field, start("x = 1"), "x", "=", "1"),
         ],
     );
 }
