@@ -1,0 +1,187 @@
+Records and lists taken apart into several names, which Laros has no form for. It's one error over the
+braces or the brackets, a `const` in front included, and each name in them is declared.
+
+=== Values taken apart into variables
+From: JS.
+--- wrong, in a function
+const «{ id, title }» = todo
+!! S108.braces
+let «{ id: key, done = false, ...rest }» = todo
+!! S108.braces
+const «[first, second]» = names
+!! S108.square-brackets
+var «{ data, error }» = load()
+!! S108.braces
+log.info(title, id: id, key: key, done: done, rest: rest)
+log.info(first ?? "", second: second, data: data, error: error)
+--- corrected
+string id = todo.id
+string title = todo.title
+string? first = names[0]
+string? second = names[1]
+log.info(title, id: id, first: first, second: second)
+--- lookalike
+List<number> pair = [1, 2]
+Todo copy = Todo { id: todo.id, title: todo.title, done: false }
+log.info(copy.title, pair: pair)
+
+=== Parameters of a lambda taken apart
+From: JS, React.
+The advice of a variable, `user.name`, isn't enough here: the parameter needs a type and a name too.
+--- wrong
+record Task { string id; string title }
+function void show(List<Task> tasks, List<List<string>> rows) {
+  List<string> titles = tasks.map((«{ id, title }») => id + title)
+!! S108.parameter-with-braces
+  List<string> heads = rows.map((«[first, second]») => first + second)
+!! S108.parameter-with-square-brackets
+  log.info(titles.length, heads: heads.length)
+}
+--- corrected
+record Task { string id; string title }
+function void show(List<Task> tasks, List<List<string>> rows) {
+  List<string> titles = tasks.map((Task task) => task.id + task.title)
+  List<string> heads = rows.map((List<string> row) => (row[0] ?? "") + (row[1] ?? ""))
+  log.info(titles.length, heads: heads.length)
+}
+--- lookalike
+record Task { string id; string title }
+function void show(List<string> titles) {
+  List<Task> tasks = titles.map((string title) => Task { id: "1", title: title })
+  List<List<string>> rows = titles.map((string title) => [title, title])
+  log.info(tasks.length, rows: rows.length)
+}
+
+=== Parameters of a function taken apart
+From: TS, React.
+--- wrong
+record Task { string id; string title }
+function string label({ id, title }: Task) {
+!! S108.parameter-with-braces
+  return id + title
+}
+function number sum([a, b]: List<number>) {
+!! S108.parameter-with-square-brackets
+  return a + b
+}
+--- corrected
+record Task { string id; string title }
+function string label(Task task) {
+  return task.id + task.title
+}
+function number sum(List<number> pair) {
+  return (pair[0] ?? 0) + (pair[1] ?? 0)
+}
+
+=== Pairs in a loop
+From: JS, Python.
+--- wrong, in a function
+for (const «[key, price]» of prices) {
+!! S108.loop-with-square-brackets
+  log.info(key, price: price)
+}
+for (const «[key, price]» of Object.entries(prices)) {
+!! S108.loop-with-square-brackets
+  log.info(key, price: price)
+}
+for (const «[i, item]» of names.entries()) {
+!! S108.loop-with-square-brackets
+  log.info(item, i: i)
+}
+for («(item, i)» of names) {
+!! S108.loop-with-square-brackets
+  log.info(item, i: i)
+}
+--- corrected
+for (MapEntry<string, number> entry of prices.entries) {
+  log.info(entry.key, price: entry.value)
+}
+for (number i of List.range(0, names.length)) {
+  log.info(names[i] ?? "", i: i)
+}
+
+=== Records taken apart in a loop
+From: JS.
+--- wrong
+record Task { string id; string title }
+function void show(List<Task> tasks) {
+  for (const «{ id, title }» of tasks) {
+!! S108.loop-with-braces
+    log.info(title, id: id)
+  }
+}
+--- corrected
+record Task { string id; string title }
+function void show(List<Task> tasks) {
+  for (Task task of tasks) {
+    log.info(task.title, id: task.id)
+  }
+}
+
+=== Values taken apart in a loop that shows tags
+From: JS, React.
+The example has a `key`, and the `@` where the loop stands between tags.
+--- wrong, in a component
+for (const «{ id, title }» of tasks) {
+!! S108.loop-with-braces-in-page-text  word: for
+  <p id=@{id}>@{title}</p>
+}
+<ul>
+  @for (const «[i, task]» of tasks.entries()) {
+!! S108.loop-with-square-brackets-in-page-text  word: @for
+    <li>@{i} @{task.title}</li>
+  }
+  @for (const «{ id, title }» of tasks; key id) {
+!! S108.loop-with-braces-in-page-text  word: @for
+    <li>@{title}</li>
+  }
+</ul>
+--- corrected
+for (Task task of tasks; key task.id) {
+  <p id=@{task.id}>@{task.title}</p>
+}
+<ul>
+  @for (number i of List.range(0, tasks.length); key i) {
+    <li>@{i} @{tasks[i].title}</li>
+  }
+  @for (Task task of tasks; key task.id) {
+    <li>@{task.title}</li>
+  }
+</ul>
+
+=== Props with a type, taken apart in the header
+From: React with TypeScript.
+--- wrong, ui/card.component.lr
+component Card({ title, price = 5, ...rest }: Props) {
+!! S108.component
+!!   example: component Card(string title, number price)
+  <p title=@{rest.title}>@{title} @{price}</p>
+}
+--- corrected
+component Card(string title, number price = 5) {
+  <p title=@{title}>@{title} @{price}</p>
+}
+
+=== `children` taken apart in a layout
+From: Next.js.
+--- wrong, routes/layout.lr
+layout Main(«{ children }») {
+!! S108.component  example: layout Main(Markup children)
+  <main>@{children}</main>
+}
+--- corrected
+layout Main(Markup children) {
+  <main>@{children}</main>
+}
+
+=== `params` taken apart in a page
+From: Next.js.
+--- wrong, routes/blog/[slug]/page.lr
+page Post(«{ params }») {
+!! S108.component  example: page Post(string slug)
+  <h1>@{params.slug}</h1>
+}
+--- corrected
+page Post(string slug) {
+  <h1>@{slug}</h1>
+}

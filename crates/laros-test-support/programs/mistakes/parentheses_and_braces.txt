@@ -152,9 +152,9 @@ log.info("closed")
 From: Rust.
 --- wrong, in a function
 string label = match «plan» { Free => "free"; Pro => "pro" }
-!! S194.parentheses-around-a-value
+!! S194.parentheses-around-a-value  word: match
 match «todo.title» {
-!! S194.parentheses-around-a-value
+!! S194.parentheses-around-a-value  word: match
   "Milk" => log.info("milk")
   _ => log.info(label)
 }
@@ -336,3 +336,89 @@ if (open) {
   )
 }
 log.info("done")
+
+=== Timers without braces
+From: JS.
+--- wrong, in a component
+mut number seconds = 0
+mut boolean shown = true
+after(4s)«» shown = false
+!! S194.braces-around-a-block  word: after
+!!   example: after(3s) { count = 0 }
+function void start() {
+  every(5s)«» seconds += 5
+!! S194.braces-around-a-block  word: every
+!!   example: every(5s) { count += 1 }
+  everyFrame (Duration step)«» log.info(step)
+!! S194.braces-around-a-block  word: everyFrame
+!!   example: everyFrame (Duration step) { time += step }
+}
+<button on:click=@{start}>@{seconds} @{shown}</button>
+--- after the quick fix
+mut number seconds = 0
+mut boolean shown = true
+after(4s) { shown = false }
+function void start() {
+  every(5s) { seconds += 5 }
+  everyFrame (Duration step) { log.info(step) }
+}
+<button on:click=@{start}>@{seconds} @{shown}</button>
+--- lookalike
+mut Timer clock = every(5s) { log.info("again") }
+<button on:click=@{() => clock.cancel()}>every(5s) again</button>
+
+=== Tests between tags that are only partly in parentheses
+From: Rust, Go, Python.
+The word and the example have the `@`, since a line without it is text there.
+--- wrong, in a component
+<div>
+  @if «(open) && ready» {
+!! S194.partly-in-parentheses  word: @if
+    <p>Both</p>
+  } else if «(open) || ready» {
+!! S194.partly-in-parentheses  word: if
+    <p>One</p>
+  }
+</div>
+--- after the quick fix
+<div>
+  @if ((open) && ready) {
+    <p>Both</p>
+  } else if ((open) || ready) {
+    <p>One</p>
+  }
+</div>
+--- lookalike
+<div>
+  @if ((open) && (ready)) { <p>Both</p> } && more
+</div>
+
+=== Blocks without braces between tags
+From: JS.
+--- wrong, in a component
+<ul>
+  @if (open)«» <li>Open</li>
+!! S194.braces-around-a-block  word: @if
+!!   example: @if (count > 1) { <p>many</p> }
+  @for (Task task of tasks; key task.id)«» <li>@{task.title}</li>
+!! S194.braces-around-a-block  word: @for
+!!   example: @for (Todo todo of todos; key todo.id) { <li>@{todo.title}</li> }
+  @if (ready) {
+    <li>Ready</li>
+  } else«» <li>Not yet</li>
+!! S194.braces-around-a-block  word: else
+!!   example: else { <p>one</p> }
+</ul>
+--- after the quick fix
+<ul>
+  @if (open) { <li>Open</li> }
+  @for (Task task of tasks; key task.id) { <li>@{task.title}</li> }
+  @if (ready) {
+    <li>Ready</li>
+  } else { <li>Not yet</li> }
+</ul>
+--- lookalike
+<ul>
+  @if (open) { <li>Open</li> } <li>Always</li>
+  <li title=@{if (ready) "yes" else "no"}>For everyone, or else</li>
+</ul>

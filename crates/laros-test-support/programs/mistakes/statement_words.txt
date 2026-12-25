@@ -243,9 +243,9 @@ function number load() { return 1 }
 
 function void show() {
   «mock» load => 2
-!! S158  word: mock
+!! statement: mock
   «provide» Person { name: "Asha" }
-!! S158  word: provide
+!! statement: provide
   log.info(load())
 }
 --- corrected, lib/a.test.lr

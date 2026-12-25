@@ -1,0 +1,244 @@
+`return` in the body of a component, a page or a layout, which has none, and in an `after response`.
+
+=== `return` in a page
+From: React, Next.js.
+--- wrong, routes/page.lr
+page Home() {
+  «return» (
+!! S180.last  kind: page
+    <h1>Hello</h1>
+  );
+}
+--- after the quick fix
+page Home() {
+  <h1>Hello</h1>
+}
+
+=== `return` in a layout
+From: React, Next.js.
+A text or markup on a line of its own shows, so taking out the word is enough.
+--- wrong, routes/layout.lr
+layout Main(Markup children) {
+  «return» children
+!! S180.last  kind: layout
+}
+--- after the quick fix
+layout Main(Markup children) {
+  children
+}
+
+=== `return` in each branch, with nothing below
+From: React.
+--- wrong, in a component
+if (open) {
+  «return» <p>Open</p>
+!! S180.last  kind: component
+} else {
+  «return» "Closed"
+!! S180.last  kind: component
+}
+--- after the quick fix
+if (open) {
+  <p>Open</p>
+} else {
+  "Closed"
+}
+--- lookalike
+function string label() { return title }
+function Markup row(string text) {
+  if (text == "") { return <p>None</p> }
+  return <p>@{text}</p>
+}
+effect {
+  if (open) { return }
+  log.info(title)
+}
+<div>@{row(label())}</div>
+<ul>@{tasks.map((Task task) => { return <li>@{task.title}</li> })}</ul>
+
+=== `return` in the arms of a `match`
+From: Rust, React.
+--- wrong, in a component
+match (plan) {
+  Free => { «return» <p>Free</p> }
+!! S180.last  kind: component
+  Pro => { «return» <p>Pro</p> }
+!! S180.last  kind: component
+}
+--- after the quick fix
+match (plan) {
+  Free => { <p>Free</p> }
+  Pro => { <p>Pro</p> }
+}
+
+=== `return` behind an `if` without braces, with nothing below
+From: React.
+Without the word the `if` would need its braces, so the quick fix writes them.
+--- wrong, in a component
+if (open) «return» <p>Open</p>
+!! S180.last  kind: component
+--- after the quick fix
+if (open) { <p>Open</p> }
+
+=== `return` around a fragment
+From: React.
+--- wrong, in a component
+«return» (
+!! S180.last  kind: component
+  «<>»
+!! markup word: <>
+    <p>One</p>
+    <p>Two</p>
+  </>
+)
+--- after the quick fix
+<p>One</p>
+<p>Two</p>
+
+=== `return` in a loop
+From: React.
+The word left the loop at its first item, and without it every item shows. So there's no quick fix.
+--- wrong, in a component
+for (Task task of tasks; key task.id) {
+  «return» <p>@{task.title}</p>
+!! S180.last  kind: component
+}
+--- corrected
+for (Task task of tasks; key task.id) {
+  <p>@{task.title}</p>
+}
+
+=== Several early `return`s
+From: React.
+Only the last one has a quick fix. Without the others, what's below them would show up too.
+--- wrong, in a component
+if (tasks.length == 0) «return» <p>None</p>
+!! S180.early  kind: component
+if (open) {
+  «return» (
+!! S180.early  kind: component
+    <p>Open</p>
+  )
+}
+«return» <p>Closed</p>
+!! S180.last  kind: component
+--- left by the quick fix
+if (tasks.length == 0) return <p>None</p>
+if (open) {
+  return (
+    <p>Open</p>
+  )
+}
+<p>Closed</p>
+--- corrected
+if (tasks.length == 0) {
+  <p>None</p>
+} else if (open) {
+  <p>Open</p>
+} else {
+  <p>Closed</p>
+}
+
+=== `return` to show nothing
+From: React.
+--- wrong, ui/hints.component.lr
+component First(boolean open) {
+  if (!open) { «return» null }
+!! S180.nothing  kind: component
+  <p>Hint</p>
+}
+component Second(boolean open) {
+  if (!open) { «return» }
+!! S180.nothing  kind: component
+  <p>Hint</p>
+}
+component Third(boolean open) {
+  «return» open && <p>Hint</p>
+!! S180.nothing  kind: component
+}
+--- corrected
+component First(boolean open) {
+  if (open) { <p>Hint</p> }
+}
+component Second(boolean open) {
+  if (open) { <p>Hint</p> }
+}
+component Third(boolean open) {
+  if (open) { <p>Hint</p> }
+}
+
+=== `return` of one of two
+From: React.
+--- wrong, ui/doors.component.lr
+component First(boolean open) {
+  «return» open ? <p>Open</p> : <p>Closed</p>
+!! S180.choice  kind: component
+}
+component Second(boolean open) {
+  «return» (
+!! S180.choice  kind: component
+    open ? (
+      <p>Open</p>
+    ) : (
+      <p>Closed</p>
+    )
+  )
+}
+--- corrected
+component First(boolean open) {
+  if (open) { <p>Open</p> } else { <p>Closed</p> }
+}
+component Second(boolean open) {
+  if (open) { <p>Open</p> } else { <p>Closed</p> }
+}
+
+=== `return` with a value in an `after response`
+From: JS.
+--- wrong, lib/mail.server.lr
+function void send() { log.info("sent") }
+
+@public
+expose function void save() {
+  after response {
+    «return» send()
+!! S180.after-response
+  }
+}
+--- after the quick fix
+function void send() { log.info("sent") }
+
+@public
+expose function void save() {
+  after response {
+    send()
+  }
+}
+--- lookalike
+@public
+expose function number save(number count) {
+  after response {
+    List<number> twice = [count].map((number n) => { return n * 2 })
+    log.info(twice.length)
+  }
+  return count
+}
+
+=== `return` that leaves an `after response` early
+From: JS.
+It gives nothing back, and taking it out would run the rest as well.
+--- wrong, lib/mail.server.lr
+@public
+expose function void save(number count) {
+  after response {
+    if (count == 0) { «return» }
+!! S180.after-response-early
+    log.info("sent")
+  }
+}
+--- corrected
+@public
+expose function void save(number count) {
+  after response {
+    if (count > 0) { log.info("sent") }
+  }
+}

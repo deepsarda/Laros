@@ -6,9 +6,9 @@ Both still declare their names.
 --- wrong
 function void show() {
   «record» Item { string title }
-!! S157  word: record
+!! S157.declaration  word: record
   «union» Size = Small | Large
-!! S157  word: union
+!! S157.declaration  word: union
   Item milk = Item { title: "Milk" }
   Size size = Small
   log.info(milk.title, small: size == Small)
@@ -35,7 +35,7 @@ From: React.
 --- wrong, ui/a.component.lr
 component Cards() {
   «component» Card(string title) {
-!! S157  word: component
+!! S157.declaration  word: component
     <h2>@{title}</h2>
   }
 
@@ -109,7 +109,7 @@ Without the `export`, the `record` would be the next mistake. So the error is ab
 --- wrong
 function void show() {
   export «record» Item { string title }
-!! S157  word: record
+!! S157.declaration  word: record
   log.info(Item { title: "Milk" }.title)
 }
 --- corrected

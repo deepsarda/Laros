@@ -258,7 +258,7 @@ From: JS.
 --- wrong
 function void show(List<string> tags) {
   for (const tag of tags) {
-!! S195.item-without-a-type
+!! S195.item-with-const  word: const
     log.info(tag)
   }
 }

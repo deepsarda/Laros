@@ -13,13 +13,16 @@ A `\u` with no number behind it
 A `_` at the end of a number
 A `_` behind the start of a hex number
 A `break` and a `continue` without braces
+A `component` inside a component
 A `delete` of a map's entry, a list's item and a field
 A `derived` at the top of a component's file
 A `do` with its `while` behind it
 A `loop` that ends with a `break`
 A `match` without its parentheses
+A `mock` and a `provide` outside a `test`
 A `mut` at the top of a file
 A `mut` at the top of a server file
+A `record` and a `union` inside a function
 A `ref` at the top of a component's file
 A `return` around the markup
 A `return` in front of one tag
@@ -91,7 +94,9 @@ A function that starts with a capital letter
 A function with a `-` in its name
 A function with a bare `return` that doesn't say what it gives back
 A function with no types
+A function with types behind its parameters, and none for what it gives back
 A half-typed member
+A handler kept in a variable
 A hex number that starts with a capital letter
 A hex number with a letter behind `F`
 A key that isn't in the config file
@@ -105,6 +110,8 @@ A letter that names can't have
 A line that ends in a carriage return alone
 A list as a pattern
 A loop at the top of a file
+A loop that counts inside another one
+A loop with a `:` and no braces
 A lowercase component, or an uppercase function
 A misspelled closing tag
 A misspelled name that a new value is written to
@@ -208,6 +215,7 @@ A variable whose first value needs itself through a function
 A variable whose first value uses the variable itself
 A variable with a `-` in its name
 A variable with two `-` in its name
+A variable without a value, whose type has no empty one
 A whole file whose lines end in a carriage return alone
 An `@for` without a key
 An `assert` outside a `test`
@@ -236,6 +244,7 @@ An environment variable that a component reads, and that isn't in the config fil
 An environment variable that isn't in the config file
 An environment variable that's spelled wrong
 An environment variable written the way servers write it
+An exported function in a variable
 An import from `bindings/` that ends in `.js`
 An import from `bindings/` without its ending
 An import from a file that has nothing yet
@@ -259,31 +268,54 @@ Backticks around code that isn't Laros
 Backticks behind a call
 Backticks behind a member
 Backticks behind a member, with a value in them
+Blocks without braces between tags
 Blocks without braces, on one line
 Blocks without braces, on the line below
 Closing tags the wrong way round
 Code at the top of a file
 Colors with no `tokens` around them
 Destructuring a record
+Every type of a function behind its name
 Four of them in front of a line, from a website
+Functions kept in a variable
+Functions without the word `function`
 Half an emoji
+Items without a type
 JSON
 Letters behind a number that make no unit
+Loops between tags
+Loops in the body of a component
+Loops of JavaScript without braces
+Loops that count
+Loops with `in` and no type
+Loops without parentheses
 Names in a function's type
+One type behind its name
 Only zeros
 Optional value with `user!`
+Pairs in a loop
+Parameters of a function taken apart
+Parameters of a lambda taken apart
 Parameters with no types, in a function that has its own
 Props taken apart in the header
+Props with a type, taken apart in the header
 Python's `if` with a `:`
 React and its hooks in one import
+Records taken apart in a loop
 Settings with no block around them
+Several early `return`s
 Several names of a page's file, each on a line of its own
+Several parameters or fields without a type
 Several things around the settings
+Several variables in a component
+Several variables on one line
+Several variables over two lines
 Single quotes
 Single quotes around a text with double ones in it
 Single quotes that are never closed
 Single quotes with an escape that no string in Laros has
 Single quotes with an escape that only JavaScript has
+Tests between tags that are only partly in parentheses
 Tests that are only partly in parentheses
 Tests without their parentheses
 Text beside the tags of a body
@@ -314,11 +346,16 @@ The word `config` with a `=` behind it
 The word `config` with a `=`, and a call behind it
 The word `config`, called
 The wrong kind of value
+Timers without braces
 Two `_` side by side in a number
 Two new variables with no type, one made from the other
 Two patterns of one case that make different names
 Two points between two numbers
+Types and functions of other languages, used below
 Units of size and time that Laros doesn't have
+Values taken apart in a loop that shows tags
+Values taken apart into variables
+Variables without a value
 Words that start a declaration, spelled wrong
 Words that start a statement of a component, spelled wrong
 Words that start a statement, spelled wrong
@@ -341,9 +378,11 @@ Words that start a statement, spelled wrong
 `async` behind an `export` or an `expose`
 `async` in front of a component and a page
 `break` and `continue`, spelled wrong
+`children` taken apart in a layout
 `class`
 `component`, spelled wrong
 `const`
+`const`, `let` and `var` with the type behind the name
 `count += 1` in a component's function, with no `count`
 `count += 1` with no `count`
 `count++`
@@ -364,6 +403,7 @@ Words that start a statement, spelled wrong
 `if (…) { … }` in a tag, with no `@`
 `if let`
 `import Link from "next/link"`
+`in` or `:` where only the `of` is wrong
 `interface User { id: string }`
 `let mut x = 0;`
 `let` for a value that changes
@@ -371,12 +411,24 @@ Words that start a statement, spelled wrong
 `new Set()`
 `new` with a class of one's own
 `onClick={…}`
+`params` taken apart in a page
 `private async` in front of a function
 `private` and `public` in a store
 `private` and `static` in an `impl`
 `private` in front of every kind of declaration
 `public static` in front of a function
+`return` around a fragment
+`return` behind an `if` without braces, with nothing below
+`return` in a layout
+`return` in a loop
+`return` in a page
+`return` in each branch, with nothing below
 `return` in front of parentheses, spelled wrong
+`return` in the arms of a `match`
+`return` of one of two
+`return` that leaves an `after response` early
+`return` to show nothing
+`return` with a value in an `after response`
 `self` in a store
 `self` outside an `impl`
 `string | null`

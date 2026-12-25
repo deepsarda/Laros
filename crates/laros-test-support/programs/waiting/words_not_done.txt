@@ -99,6 +99,7 @@ between: |
 between: |=
 between: ||=
 call: ...
+called word: cleanup
 comment: #
 comment: /*
 comment: //
@@ -206,6 +207,8 @@ statement: goto
 statement: let
 statement: let … else
 statement: loop
+statement: mock
+statement: provide
 statement: switch
 statement: then
 statement: throw

@@ -86,7 +86,7 @@ Once for the `match`.
 union Size = Small | Large
 function string label(Size s) {
   return match s {
-!! S194.parentheses-around-a-value
+!! S194.parentheses-around-a-value  word: match
     Small => "S",
 !! S071
     Large => "L",

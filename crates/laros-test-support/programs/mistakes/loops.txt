@@ -1,0 +1,297 @@
+Loops as other languages write them. Each header is one error, its block is read as the loop's, and
+the name of its item is declared, so what the block does with it adds none.
+
+=== Loops that count
+From: JS, Java, C#.
+--- wrong, in a function
+«for (let i = 0; i < names.length; i++)» {
+!! S195.counter
+  if (i == 3) { continue }
+  log.info(names[i] ?? "")
+}
+«for (int i = 10; i > 0; i--)» {
+!! S195.counter
+  log.info(i)
+  break
+}
+«for (number i = 0, n = names.length; i < n; i += 2)» {
+!! S195.counter
+  log.info(names[i] ?? "", n: n)
+}
+mut number at = 0
+«for (; at < 3; at++)» {
+!! S195.counter
+  log.info(at)
+}
+«for (;;)» {
+!! S195.counter
+  break
+}
+--- corrected
+for (number i of List.range(0, names.length)) {
+  if (i == 3) { continue }
+  log.info(names[i] ?? "")
+}
+for (number i of List.range(1, 11).reversed()) {
+  log.info(i)
+  break
+}
+mut number i = 0
+while (i < names.length) {
+  log.info(names[i] ?? "", n: names.length)
+  i += 2
+}
+mut number at = 0
+while (at < 3) {
+  log.info(at)
+  at += 1
+}
+while (true) {
+  break
+}
+--- lookalike
+for (number i of List.range(0, 3)) { log.info(i); log.info(i + 1) }
+
+=== A loop that counts inside another one
+From: JS.
+--- wrong, in a function
+«for (let i = 0; i < 3; i++)» {
+!! S195.counter
+  «for (let j = 0; j < i; j++)» {
+!! S195.counter
+    log.info(i, j: j)
+  }
+}
+--- corrected
+for (number i of List.range(0, 3)) {
+  for (number j of List.range(0, i)) {
+    log.info(i, j: j)
+  }
+}
+
+=== Loops without parentheses
+From: Python, Swift, Rust, Go.
+--- wrong, in a function
+«for item in names» {
+!! S195.in
+  if (item == "") { continue }
+  log.info(item)
+}
+«for item of names» {
+!! S195.in
+  log.info(item)
+}
+«for i in 0..3» {
+!! S195.in
+  log.info(i)
+}
+«for i in range(3)» {
+!! S195.in
+  log.info(i)
+}
+«for _, item := range names» {
+!! S195.in
+  log.info(item)
+}
+«for i := 0; i < 3; i++» {
+!! S195.counter
+  log.info(i)
+}
+--- corrected
+for (string item of names) {
+  if (item == "") { continue }
+  log.info(item)
+}
+for (string item of names) {
+  log.info(item)
+}
+for (number i of List.range(0, 3)) {
+  log.info(i)
+}
+for (number i of List.range(0, 3)) {
+  log.info(i)
+}
+for (string item of names) {
+  log.info(item)
+}
+for (number i of List.range(0, 3)) {
+  log.info(i)
+}
+
+=== A loop with a `:` and no braces
+From: Python.
+Its block isn't in braces, but the item is declared for it all the same.
+--- wrong, in a function
+«for item in names»:
+!! S195.in
+  log.info(item)
+log.info("done")
+--- corrected
+for (string item of names) {
+  log.info(item)
+}
+log.info("done")
+
+=== Loops with `in` and no type
+From: JS, C#.
+--- wrong, in a function
+«for (item in names)» {
+!! S195.in
+  log.info(item)
+}
+«for (const key in prices)» {
+!! S195.in
+  log.info(key, price: prices[key])
+}
+--- corrected
+for (string item of names) {
+  log.info(item)
+}
+for (string key of prices.keys) {
+  log.info(key, price: prices[key])
+}
+
+=== `in` or `:` where only the `of` is wrong
+From: C#, Java.
+--- wrong, in a function
+«for (string item in names)» {
+!! S195.in
+  log.info(item)
+}
+«for (string item : names)» {
+!! S195.in
+  log.info(item)
+}
+--- after the quick fix
+for (string item of names) {
+  log.info(item)
+}
+for (string item of names) {
+  log.info(item)
+}
+--- lookalike
+number of = 1
+number in = 2
+for (string item of names) {
+  log.info(item, of: of, in: in)
+}
+
+=== Items without a type
+From: JS.
+--- wrong, in a function
+for («item» of names) {
+!! S195.item-without-a-type
+  log.info(item)
+}
+for («let» item of names) {
+!! S195.item-with-const  word: let
+  log.info(item)
+}
+for («var» item of names) {
+!! S195.item-with-const  word: var
+  log.info(item)
+}
+--- corrected
+for (string item of names) {
+  log.info(item)
+}
+for (string item of names) {
+  log.info(item)
+}
+for (string item of names) {
+  log.info(item)
+}
+
+=== Loops of JavaScript without braces
+From: JS.
+The header is the error, not the braces, which start further right.
+--- wrong, in a function
+«for (let i = 0; i < 3; i++)» log.info(i)
+!! S195.counter
+«for (const key in prices)» log.info(key)
+!! S195.in
+for («const» item of names) log.info(item)
+!! S195.item-with-const  word: const
+--- corrected
+for (number i of List.range(0, 3)) { log.info(i) }
+for (string key of prices.keys) { log.info(key) }
+for (string item of names) { log.info(item) }
+
+=== Loops between tags
+From: JS, Angular.
+A loop that shows tags needs a `key` too, so the example has one.
+--- wrong, in a component
+<ul>
+  «@for (let i = 0; i < 3; i++)» {
+!! S195.counter-in-page-text  word: @for
+    <li>@{i}</li>
+  }
+  «@for (task in tasks)» {
+!! S195.in-page-text  word: @for
+    <li>@{task.title}</li>
+  }
+  «@for (task of tasks)» {
+!! S195.in-page-text  word: @for
+    <li>@{task.title}</li>
+  }
+  «@for (const task of tasks; key task.id)» {
+!! S195.in-page-text  word: @for
+    <li>@{task.title}</li>
+  }
+  «@for (task of tasks; track task.id)» {
+!! S195.in-page-text  word: @for
+    <li>@{task.title}</li>
+  }
+</ul>
+--- corrected
+<ul>
+  @for (number i of List.range(0, 3); key i) {
+    <li>@{i}</li>
+  }
+  @for (Task task of tasks; key task.id) {
+    <li>@{task.title}</li>
+  }
+</ul>
+--- lookalike
+<ul>
+  @for (Task task of tasks; key task.id) {
+    <li>for (task in tasks) @{task.title}</li>
+  }
+</ul>
+
+=== Loops in the body of a component
+From: JS.
+They show tags without an `@`, so the word is `for`. One in a function shows none and needs no `key`.
+--- wrong, in a component
+function void save() {
+  «for (let i = 0; i < 3; i++)» {
+!! S195.counter
+    log.info(i)
+  }
+}
+<button on:click=@{save}>Save</button>
+«for (let i = 0; i < 3; i++)» {
+!! S195.counter-in-page-text  word: for
+  <p>@{i}</p>
+}
+«for (task in tasks)» {
+!! S195.in-page-text  word: for
+  <p>@{task.title}</p>
+}
+«for (const task of tasks)» {
+!! S195.in-page-text  word: for
+  <p>@{task.title}</p>
+}
+--- corrected
+function void save() {
+  for (number i of List.range(0, 3)) {
+    log.info(i)
+  }
+}
+<button on:click=@{save}>Save</button>
+for (number i of List.range(0, 3); key i) {
+  <p>@{i}</p>
+}
+for (Task task of tasks; key task.id) {
+  <p>@{task.title}</p>
+}

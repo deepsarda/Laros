@@ -177,6 +177,7 @@ From: React.
 --- wrong, ui/panel.component.lr
 component Panel({ heading }) {
 !! S108.component
+!!   example: component Card(string title, number price)
   <h2>@{heading}</h2>
 }
 --- corrected

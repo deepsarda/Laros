@@ -287,6 +287,24 @@ effect {
 }
 <p>a</p>
 
+=== called word: cleanup
+--- wrong, in a component
+effect {
+  log.info("a")
+  «cleanup»(() => { log.info("b") })
+}
+<p>a</p>
+--- corrected
+effect { log.info("a") } cleanup { log.info("b") }
+<p>a</p>
+--- lookalike
+effect {
+  log.info("a")
+} cleanup {
+  log.info("b")
+}
+<p>a</p>
+
 === called word: mount
 --- wrong, in a component
 «mount»(() => { log.info("a") })

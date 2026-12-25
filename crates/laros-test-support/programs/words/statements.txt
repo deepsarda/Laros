@@ -176,6 +176,32 @@ test "adds" {
   assert(1 + 1 == 2)
 }
 
+=== statement: mock
+--- wrong, in a function
+«mock» load => 2
+--- corrected, lib/a.test.lr
+function number load() { return 1 }
+test "loads" {
+  mock load => 2
+  assert load() == 2
+}
+--- lookalike, lib/a.lr
+function number f(number mock) { return mock + 1 }
+
+=== statement: provide
+--- wrong, in a function
+«provide» Todo { id: "1", title: "Milk", done: false }
+--- wrong, in a function
+«provide» todo
+--- corrected, lib/a.test.lr
+record Person { string name }
+test "shows the name" {
+  provide Person { name: "Asha" }
+  assert 1 + 1 == 2
+}
+--- lookalike, lib/a.lr
+function number f(number provide) { return provide + 1 }
+
 === statement: let, var
 --- wrong, in a function
 «§» total = 0

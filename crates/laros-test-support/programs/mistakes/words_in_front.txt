@@ -314,7 +314,7 @@ import «nano, { nanoid }» from "nanoid"
 
 string first = nanoid()
 string second = nano()
---- corrected
+--- after the quick fix
 import nano from "nanoid"
 import { nanoid } from "nanoid"
 
@@ -334,7 +334,7 @@ import «nano, * as all» from "nanoid"
 
 string first = all.nanoid()
 string second = nano()
---- corrected
+--- after the quick fix
 import nano from "nanoid"
 import * as all from "nanoid"
 

@@ -1,0 +1,333 @@
+Variables and functions as JavaScript, TypeScript, Java and C write them. Each still declares its
+names, so what's below adds no error.
+
+=== `const`, `let` and `var` with the type behind the name
+From: TS.
+The word in front comes first on the line, so the error is about that one.
+--- wrong, in a function
+«const» label: string = "Tea"
+!! statement: const
+«let» total: number = 0
+!! statement: let
+«var» shown = true
+!! statement: var
+total += 1
+if (shown) { log.info(label, total: total) }
+--- corrected
+string label = "Tea"
+mut number total = 0
+boolean shown = true
+total += 1
+if (shown) { log.info(label, total: total) }
+
+=== Several variables on one line
+From: JS, Java, C.
+--- wrong, in a function
+«let x = 1, y = 2»
+!! S182
+«const one = 1, two = 2»
+!! S182
+«number width = 5, height = 3»
+!! S182
+«int left = 1, right = 2»
+!! S182
+«number c, d»
+!! S182
+log.info(x + y + one + two + width + height + left + right + c + d)
+--- corrected
+mut number x = 1
+mut number y = 2
+number one = 1
+number two = 2
+x += y
+log.info(x + one + two)
+--- lookalike
+number x = 1; number y = 2
+List<number> xs = [x, y]
+log.info(xs.length, x: x, y: y)
+
+=== Several variables over two lines
+From: JS.
+--- wrong, in a function
+const x = 1,
+!! S182
+  y = 2
+log.info(x + y)
+--- corrected
+number x = 1
+number y = 2
+log.info(x + y)
+
+=== Several variables in a component
+From: JS, Java.
+--- wrong, in a component
+«mut number x = 1, y = 2»
+!! S182
+<p>@{x + y}</p>
+--- corrected
+mut number x = 1
+mut number y = 2
+<p>@{x + y}</p>
+
+=== Variables without a value
+From: TS, Java, C.
+--- wrong, in a function
+number «x»
+!! S085  name: x, example: number x = 0
+string «label»
+!! S085  name: label, example: string label = ""
+boolean «shown»
+!! S085  name: shown, example: boolean shown = false
+List<string> «tags»
+!! S085  name: tags, example: List<string> tags = []
+string? «note»
+!! S085  name: note, example: string? note = null
+mut number «total»
+!! S085  name: total, example: mut number total = 0
+total += x
+log.info(label, shown: shown, tags: tags, note: note)
+--- after the quick fix
+number x = 0
+string label = ""
+boolean shown = false
+List<string> tags = []
+string? note = null
+mut number total = 0
+total += x
+log.info(label, shown: shown, tags: tags, note: note)
+--- lookalike
+number x = 1
+log.info(
+  x,
+)
+
+=== A variable without a value, whose type has no empty one
+From: TS, Java.
+--- wrong, in a function
+Todo «first»
+!! S085  name: first, example: Todo first = …
+Duration «wait»
+!! S085  name: wait, example: Duration wait = …
+log.info(first.title, wait: wait)
+--- corrected
+Todo first = Todo { id: "1", title: "Milk", done: false }
+Duration wait = 5s
+log.info(first.title, wait: wait)
+
+=== `useState` with a type, and one behind a `let`
+From: React.
+Both names are declared, so `setLabel` has no error below.
+--- wrong, in a component
+const [label, setLabel] = «useState»<string | null>(null)
+!! name: useState
+let [likes, setLikes] = «useState»(0)
+!! name: useState
+function void save() {
+  setLabel("saved")
+  setLikes(likes + 1)
+}
+<button on:click=@{save}>@{label ?? ""} @{likes}</button>
+--- corrected
+mut string? label = null
+mut number likes = 0
+function void save() {
+  label = "saved"
+  likes += 1
+}
+<button on:click=@{save}>@{label ?? ""} @{likes}</button>
+
+=== Functions kept in a variable
+From: JS.
+The parameters and the function's name are declared, and its body is read.
+--- wrong, in a function
+«const» add = (x: number, y: number): number => {
+!! S196.function-in-a-variable
+  return x + y
+}
+«const» twice = x => x * 2
+!! S196.function-in-a-variable
+«let» save = async () => {
+!! S196.function-in-a-variable
+  log.info("saved")
+}
+save()
+log.info(add(1, 2), twice: twice(2))
+--- corrected
+function number add(number x, number y) {
+  return x + y
+}
+function number twice(number x) { return x * 2 }
+function void save() {
+  log.info("saved")
+}
+save()
+log.info(add(1, 2), twice: twice(2))
+--- lookalike
+(number) => number twice = (number x) => x * 2
+log.info(twice(2))
+
+=== A handler kept in a variable
+From: React.
+--- wrong, in a component
+«const» onSave = () => {
+!! S196.function-in-a-variable
+  log.info("saved")
+}
+<button on:click=@{onSave}>Save</button>
+--- corrected
+function void onSave() {
+  log.info("saved")
+}
+<button on:click=@{onSave}>Save</button>
+
+=== An exported function in a variable
+From: JS, Next.js.
+--- wrong, lib/prices.server.lr
+export «const» double = async (price: number) => price * 2
+!! S196.function-in-a-variable
+export function number four() { return double(2) }
+--- corrected
+export function number double(number price) { return price * 2 }
+export function number four() { return double(2) }
+
+=== Functions without the word `function`
+From: Java, C#, C, Dart.
+--- wrong
+«number total»(number price) {
+!! S196.function-without-its-word
+  return price * 2
+}
+«void show»() { log.info(total(2)) }
+!! S196.function-without-its-word
+--- after the quick fix
+function number total(number price) {
+  return price * 2
+}
+function void show() { log.info(total(2)) }
+--- lookalike
+number total = (2 + 3) * 2
+() => void show = () => { log.info(total) }
+
+=== Every type of a function behind its name
+From: TS.
+What the function gives back is swapped as well.
+--- wrong
+function save(«title: string»): void {
+!! S104.function
+  log.info(title)
+}
+function number add(«a: number», b: number) {
+!! S104.function
+  return a + b
+}
+--- after the quick fix
+function void save(string title) {
+  log.info(title)
+}
+function number add(number a, number b) {
+  return a + b
+}
+
+=== A function with types behind its parameters, and none for what it gives back
+From: TS.
+TypeScript finds that type by itself, so this is how most functions there look. The message says where
+it goes, so it's one error and not two, one after the other.
+--- wrong
+function double(«price: number») {
+!! S104.function
+  return price * 2
+}
+--- left by the quick fix
+function double(number price) {
+  return price * 2
+}
+--- corrected
+function number double(number price) {
+  return price * 2
+}
+
+=== One type behind its name
+From: TS.
+--- wrong
+function void save(«title: string») {
+!! S104.variable  right: string title
+  «label: string» = "Tea"
+!! S104.variable  right: string label
+  log.info(title, label: label)
+}
+function number size(«names: List<string>») { return names.length }
+!! S104.variable-with-a-longer-type
+--- after the quick fix
+function void save(string title) {
+  string label = "Tea"
+  log.info(title, label: label)
+}
+function number size(List<string> names) { return names.length }
+--- lookalike
+record Point { number x; number y }
+function Point at(number x) {
+  boolean open = x > 1
+  log.info("at", title: "Tea")
+  return if (open) Point { x: x, y: 2 } else Point { x: 0, y: 0 }
+}
+
+=== Several parameters or fields without a type
+From: JS, Python.
+One error for all of them on a line.
+--- wrong
+record Size { «width, height» }
+!! S103.several
+!!   names: `width` and `height`
+!!   first: width
+record Task {
+  «title»
+!! S103.variable-or-parameter  name: title
+  «done»
+!! S103.variable-or-parameter  name: done
+}
+function number area(«width, height») {
+!! S103.several
+!!   names: `width` and `height`
+!!   first: width
+  return width * height
+}
+--- corrected
+record Size { number width; number height }
+record Task {
+  string title
+  boolean done
+}
+function number area(number width, number height) {
+  return width * height
+}
+
+=== Types and functions of other languages, used below
+From: TS, Rust, JS.
+Each declares its name all the same, a type or a function, so using it adds no error.
+--- wrong
+«type» User = {
+!! declaration: type
+  name: string
+}
+«struct» Point { number x; number y }
+!! declaration: struct
+«class» Car { string name }
+!! declaration: class
+«enum» Color { Red, Green }
+!! declaration: enum
+«fn» half(price: i32) -> i32 { return price / 2 }
+!! declaration: fn
+function void show(User user, List<Point> points, Car? car) {
+  Color color = Red
+  log.info(user.name, points: points, car: car, color: color, half: half(4))
+}
+--- corrected
+record User { string name }
+record Point { number x; number y }
+record Car { string name }
+union Color = Red | Green
+function number half(number price) { return price / 2 }
+function void show(User user, List<Point> points, Car? car) {
+  Color color = Red
+  log.info(user.name, points: points, car: car, color: color, half: half(4))
+}
