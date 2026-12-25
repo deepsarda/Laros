@@ -115,6 +115,7 @@ Names and written values are checked without type checking. A value that comes f
 ## How a message is tested
 
 - **The exact errors:** their number, codes, places and text. One test for a message, and one for its correct lookalike, which has no error.
+- **Each sentence is written out once,** in a snapshot of all sentences. A test names the sentence it expects, and the words filled in. So a better sentence changes one line, and the check is as exact as with the text in each test.
 - **The syntax tree** is compared whole for correct code, and once for each way the parser recovers. A test of a message doesn't need it.
 - **What a message tells the reader to write** is tried by a test: the wrong program, changed as the message says, has no error, and still does what the reader meant. For the rows of the table, see below.
 - **A row is tested in every place, not only with its examples.** The test puts each word and sign wherever code can stand: at the start of a statement, inside an expression, in a condition, in a lambda, in an `@{ }`, at the top of a file. Each gives exactly one error, and none after the quick fix. It also puts each word wherever a name can stand: a variable, a parameter, a field, a member, a map's key, an import, and text in a page or a string. Those give no error.

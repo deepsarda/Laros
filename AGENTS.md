@@ -35,6 +35,7 @@ Tests are a primary deliverable, not an afterthought. Shallow tests create false
 2. **Enforce Structural Invariants on Every Input**:
    - Every parser test (valid AND broken/malformed) MUST assert `root.text() == input` (lossless round-trip) and verify all spans lie within bounds.
    - Every error-recovery test MUST assert the **exact** diagnostic list (exact count, code, anchor/span, message, and fix) — zero unexpected cascading errors, and zero loose `contains("error")` checks.
+   - **A test may name a sentence instead of repeating its text**: the code and the sentence's name, or the word whose row it is, plus every word that's filled in. Each sentence itself is written out in full once, in a snapshot of all sentences, and a sentence that's missing there fails the tests. Snapshots of whole programs print the full text.
 3. **Test Realistic Edge Cases & Failure Modes**:
    - Mode-switch boundaries (`Code` ↔ `Tag` ↔ `AttrText` ↔ `Content` ↔ `String` ↔ `Css` ↔ `DesignToken`), unclosed delimiters/tags/strings, BOM, CRLF vs LF, invalid UTF-8 handling, refused JS operators, line-break statement termination, and deep recursion (`stacker`).
    - Negative cases: verify invalid programs fail with the exact intended error and do not silently compile.
