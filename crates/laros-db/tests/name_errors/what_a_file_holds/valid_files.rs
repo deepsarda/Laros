@@ -7,7 +7,8 @@ use laros_diagnostics::{NoteId, messages::F014};
 use super::{DECLARATIONS, Declaration, FILES, File, TYPES_FILE};
 use crate::{assert_errors_and_misnamed, assert_no_errors, error};
 
-/// Its imports, then one of each declaration it takes, in the table's order or the other way round.
+/// Its imports, then one of each declaration it takes, in the table's order or the other way round. An
+/// `impl` has its type behind the imports.
 #[test]
 fn every_kind_of_file_takes_one_of_each_declaration_of_its_row_together() {
     for file in FILES.map(File::of) {
@@ -17,12 +18,16 @@ fn every_kind_of_file_takes_one_of_each_declaration_of_its_row_together() {
             .map(Declaration::of)
             .collect();
         for _ in 0..2 {
-            let imports: String = taken.iter().map(|declaration| declaration.import).collect();
+            let (imports, types): (Vec<&str>, Vec<&str>) = taken
+                .iter()
+                .map(|declaration| declaration.above)
+                .partition(|above| above.starts_with("import "));
+            let above = [imports, types].concat().concat();
             let rest: String = taken
                 .iter()
                 .map(|declaration| declaration.written)
                 .collect();
-            let text = format!("{imports}{rest}");
+            let text = format!("{above}{rest}");
             println!("{}:\n{text}", file.path);
             assert_no_errors(&[TYPES_FILE, (file.path, &text)]);
             taken.reverse();

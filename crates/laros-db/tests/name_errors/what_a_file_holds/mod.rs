@@ -15,6 +15,7 @@ mod exported_and_exposed;
 mod exports_that_laros_fix_takes_away;
 mod one_mistake_is_one_error;
 mod second_and_missing;
+mod sessions;
 mod sharing_by_name_and_by_kind;
 mod valid_files;
 mod wrong_folders;
@@ -210,12 +211,14 @@ impl File {
 
 /// A declaration, as a file writes it.
 struct Declaration {
-    /// The import it needs. The names are of [`TYPES_FILE`] and of a package.
-    import: &'static str,
+    /// What it needs above it: an import, of a name in [`TYPES_FILE`] or in a package, or the type of an
+    /// `impl`, which "**must** be in the file that declares its type" (Types → Interfaces → Where an impl
+    /// block goes).
+    above: &'static str,
     written: &'static str,
     /// The word that says what it is. An error is there. A constant and a setup statement have none.
     word: &'static str,
-    /// What an error calls it: its name, or the word where it has none.
+    /// Its name, or its word where it has none. The type that a `session` holds isn't its name.
     name: &'static str,
     /// What a file of its own is called, for one that needs its own ending.
     own_file: &'static str,
@@ -236,7 +239,7 @@ impl Declaration {
     /// The table's row of `kind`.
     fn of(kind: ItemKind) -> Self {
         let plain = |word, name, written| Self {
-            import: "",
+            above: "",
             written,
             word,
             name,
@@ -263,7 +266,7 @@ impl Declaration {
                 "interface Named { function string label() }\n",
             ),
             ItemKind::Impl => Self {
-                import: "import { Shelf } from \"~/lib/types\"\n",
+                above: "record Shelf { string title }\n",
                 ..plain(
                     "impl",
                     "impl Shelf",
@@ -296,11 +299,11 @@ impl Declaration {
             ),
             ItemKind::Tag => plain("tag", "Todos", "tag Todos\n"),
             ItemKind::Session => Self {
-                import: "import { Visit } from \"~/lib/types\"\n",
+                above: "import { Visit } from \"~/lib/types\"\n",
                 ..apart(
-                    "visit.server.lr",
+                    "session.server.lr",
                     "session",
-                    "Visit",
+                    "session",
                     "@maxAge(30d, renew: 1d)\nsession Visit\n",
                 )
             },
@@ -311,7 +314,7 @@ impl Declaration {
                 "@maxAge(365d)\ncookie string currency\n",
             ),
             ItemKind::Metric => Self {
-                import: "import { Labels } from \"~/lib/types\"\n",
+                above: "import { Labels } from \"~/lib/types\"\n",
                 ..apart(
                     "sales-in-all.server.lr",
                     "metric",
@@ -326,9 +329,19 @@ impl Declaration {
             ItemKind::Test => plain("test", "test", "test \"adds\" { assert 1 + 1 == 2 }\n"),
             // Its error isn't of this table.
             ItemKind::Setup => Self {
-                import: "import { Chart } from \"chart.js\"\n",
+                above: "import { Chart } from \"chart.js\"\n",
                 ..plain("", "", "Chart.register(1)\n")
             },
+        }
+    }
+
+    /// What's above it in `file`, which may not take it. One that takes no `impl` takes no record either,
+    /// so the type is imported there.
+    fn above_in(&self, file: &File) -> &'static str {
+        if self.word == "impl" && !file.takes(ItemKind::Impl) {
+            "import { Shelf } from \"~/lib/types\"\n"
+        } else {
+            self.above
         }
     }
 

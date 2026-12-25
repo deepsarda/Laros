@@ -71,9 +71,10 @@ fn a_declaration_is_an_error_in_every_kind_of_file_that_does_not_take_it_and_in_
             } else {
                 file.whole()
             };
+            let above = declaration.above_in(&file);
             for text in [
-                format!("{}{written}{whole}", declaration.import),
-                format!("{}{whole}{written}", declaration.import),
+                format!("{above}{written}{whole}"),
+                format!("{above}{whole}{written}"),
             ] {
                 let files = [TYPES_FILE, (file.path, text.as_str())];
                 let (found, expected) = compare(&files, expected.as_slice());

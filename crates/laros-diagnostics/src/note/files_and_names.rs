@@ -75,6 +75,9 @@ macro_rules! file_and_name_notes {
             /// A declaration of a kind that names nothing in the file's scope.
             ADeclaration => "a declaration",
 
+            /// A declaration whose name is missing, by the word that starts it.
+            TheKind => "the «0»",
+
             // Where a default's later name was written, and where its value can be worked out instead
             // (Language specification → Declarations → Scope, rules 6 and 7).
 

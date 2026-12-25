@@ -140,7 +140,7 @@ fn the_word_goes_before_every_declaration_whatever_stands_behind_it() {
                 file.whole()
             };
             let (attributes, rest) = declaration.written.split_at(declaration.start());
-            let above = format!("{}{whole}{attributes}", declaration.import);
+            let above = format!("{}{whole}{attributes}", declaration.above);
             for gap in GAPS {
                 *(if is_safe {
                     &mut safe

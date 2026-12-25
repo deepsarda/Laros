@@ -5,24 +5,39 @@
 messages! {
     F057 {
         Ending {
-            holes: [kind, ending, name, file],
+            holes: [kind, ending, what, file],
             text: "A «kind» needs a file that ends in `«ending»`",
             help: [
-                "If this file is only for `«name»`, call it `«file»`.",
-                "If there's more in it, move `«name»` to a file of its own.",
+                "If this file is only for «what», call it `«file»`.",
+                "If there's more in it, move «what» to a file of its own.",
             ],
         }
         // In a file that has to keep its name.
         EndingInAFileWithAFixedName {
-            holes: [kind, ending, name, file],
+            holes: [kind, ending, what, file],
             text: "A «kind» needs a file that ends in `«ending»`",
-            help: ["Move `«name»` to a file of its own, for example `«file»`."],
+            help: ["Move «what» to a file of its own, for example `«file»`."],
+        }
+        // The type behind the word is no name of the session's: it's what the session holds, and often a
+        // record of the same file.
+        Session {
+            holes: [],
+            text: "A session needs a file that ends in `.server.lr`",
+            help: [
+                "If this file is only for the session, call it `session.server.lr`.",
+                "If there's more in it, move the session to a file of its own.",
+            ],
+        }
+        SessionInAFileWithAFixedName {
+            holes: [],
+            text: "A session needs a file that ends in `.server.lr`",
+            help: ["Move the session to a file of its own, for example `session.server.lr`."],
         }
         // Two kinds of file take one.
         Tag {
-            holes: [name],
+            holes: [what],
             text: "A `tag` only works in a server file or a file of the database",
-            help: ["Move `«name»` to a file that ends in `.server.lr`, or to one in `db/`."],
+            help: ["Move «what» to a file that ends in `.server.lr`, or to one in `db/`."],
         }
         Page {
             holes: [name],
@@ -44,9 +59,15 @@ messages! {
             help: ["Move it there. If you don't have that file yet, make it."],
         }
         InTheTokensFile {
+            holes: [what],
+            text: "`tokens.lr` only holds your tokens and themes",
+            help: ["Move «what» to another file, for example `lib/words.lr`, and import it where you need it."],
+        }
+        // For the type `name`. Nothing imports an `impl`.
+        Impl {
             holes: [name],
             text: "`tokens.lr` only holds your tokens and themes",
-            help: ["Move `«name»` to another file, for example `lib/words.lr`, and import it where you need it."],
+            help: ["Move the `impl` of `«name»` to the file that has `«name»` in it. An `impl` only works there."],
         }
     }
     F058 {
@@ -90,8 +111,8 @@ messages! {
         }
         // Before what its file shares as it is, though not everything else.
         SharedAnyway {
-            holes: [name],
-            text: "You don't need `export` here, because other files can import `«name»` without it",
+            holes: [what],
+            text: "You don't need `export` here, because other files can import «what» without it",
             help: ["Take it out."],
         }
         Database {
@@ -122,8 +143,8 @@ messages! {
         }
         // In a file that shares only other kinds of declaration.
         NotShared {
-            holes: [name, file],
-            text: "`export` doesn't work here, because other files can't import `«name»` from this one",
+            holes: [what, file],
+            text: "`export` doesn't work here, because other files can't import «what» from this one",
             help: [
                 "If only this file uses it, take the `export` out.",
                 "If other files need it, move it to a file of its own, for example `«file»`, and import it from there.",

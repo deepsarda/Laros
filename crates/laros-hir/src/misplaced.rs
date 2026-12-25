@@ -5,14 +5,14 @@
 //!
 //! The names of such declarations still resolve, so nothing else follows from these errors.
 
-use laros_base::{FilePath, ItemKind, ItemName};
+use laros_base::{FilePath, ItemKind, ItemName, Name};
 use laros_diagnostics::{
-    Anchor, Arg, Diagnostic, Edit, ItemPart, Message,
+    Anchor, Arg, Diagnostic, Edit, ItemPart, Message, NoteId,
     messages::{F057, F058, F059, F060},
 };
 use laros_syntax::{file_name_for, file_takes_export};
 
-use crate::database_name::{is_plain_name, reached_as};
+use crate::database_name::reached_as;
 use crate::exports::{ExportVisibility, visibility};
 use crate::file_kind::{FileKind, FileKindResult};
 use crate::item_tree::{Item, ItemTree, Shared};
@@ -116,11 +116,18 @@ const fn home_of(item: ItemKind) -> FileKind {
 /// `F057` for `item`, in a file of the kind `file`.
 fn not_taken(item: &Item, file: FileKind) -> Diagnostic {
     let home = home_of(item.kind());
-    let name = name_of(item);
+    let what = called(item);
     let message: Message = if item.kind() == ItemKind::Tag {
-        F057::Tag { name }.into()
+        F057::Tag { what }.into()
     } else if item.kind() == ItemKind::Page {
+        let name = text(name_or_example(item));
         F057::Page { name }.into()
+    } else if item.kind() == ItemKind::Session {
+        if file.takes_any_name() {
+            F057::Session {}.into()
+        } else {
+            F057::SessionInAFileWithAFixedName {}.into()
+        }
     } else if item.kind() == ItemKind::Layout {
         F057::Layout {}.into()
     } else if let Some(file) = home.whole_name() {
@@ -133,7 +140,7 @@ fn not_taken(item: &Item, file: FileKind) -> Diagnostic {
             F057::Ending {
                 kind,
                 ending,
-                name,
+                what,
                 file: own_file,
             }
             .into()
@@ -141,13 +148,19 @@ fn not_taken(item: &Item, file: FileKind) -> Diagnostic {
             F057::EndingInAFileWithAFixedName {
                 kind,
                 ending,
-                name,
+                what,
                 file: own_file,
             }
             .into()
         }
     } else {
-        return Diagnostic::new(F057::InTheTokensFile { name }, at(item, ItemPart::Name));
+        let message: Message = if let ItemName::Impl(key) = &item.key.name {
+            let name = key.target_type.clone();
+            F057::Impl { name }.into()
+        } else {
+            F057::InTheTokensFile { what }.into()
+        };
+        return Diagnostic::new(message, at(item, ItemPart::Name));
     };
     Diagnostic::new(message, at(item, ItemPart::Word))
 }
@@ -273,10 +286,10 @@ fn shared_wrongly(file: &FilePath, item: &Item, kind: FileKind) -> Option<Diagno
 /// the edit (What a module shares, the table of what other files can import).
 fn needless_export(file: &FilePath, item: &Item, kind: FileKind) -> (Message, Edit) {
     // An `impl` goes wherever its type does.
-    let (imported, name) = if let ItemName::Impl(key) = &item.key.name {
-        (ItemKind::Record, text(key.target_type.as_str()))
+    let (imported, what) = if let ItemName::Impl(key) = &item.key.name {
+        (ItemKind::Record, quoted(&key.target_type))
     } else {
-        (item.kind(), name_of(item))
+        (item.kind(), called(item))
     };
     let is_shared_by =
         |file, shared| visibility(file, imported, shared) == Some(ExportVisibility::AnyFile);
@@ -289,8 +302,8 @@ fn needless_export(file: &FilePath, item: &Item, kind: FileKind) -> (Message, Ed
     ) {
         Some(F060::Shared {}.into())
     } else if is_shared_by(kind, Shared::None) {
-        let name = name.clone();
-        Some(F060::SharedAnyway { name }.into())
+        let what = what.clone();
+        Some(F060::SharedAnyway { what }.into())
     } else if kind == FileKind::Database
         && item.kind() == ItemKind::Function
         && let (Some(file), ItemName::Ident(name)) = (reached_as(file), &item.key.name)
@@ -306,7 +319,7 @@ fn needless_export(file: &FilePath, item: &Item, kind: FileKind) -> (Message, Ed
     }
     let file = file_for(item);
     let message = if matches!(kind, FileKind::Database | FileKind::Content) {
-        F060::NotShared { name, file }.into()
+        F060::NotShared { what, file }.into()
     } else {
         F060::NotImportable { file }.into()
     };
@@ -335,17 +348,7 @@ fn file_for(item: &Item) -> String {
 
 /// The file of `item` alone that ends in `ending`: `todo-item.component.lr` for `TodoItem`.
 fn own_file(item: &Item, ending: &str) -> String {
-    let name = match &item.key.name {
-        ItemName::Ident(name) => name.as_str(),
-        ItemName::Session(ty) if is_plain_name(ty) => ty,
-        ItemName::Sole
-        | ItemName::Session(_)
-        | ItemName::Impl(_)
-        | ItemName::Test(_)
-        | ItemName::Setup(_)
-        | ItemName::Missing => item.kind().word().unwrap_or_default(),
-    };
-    format!("{}{ending}", file_name_for(name))
+    format!("{}{ending}", file_name_for(name_or_example(item)))
 }
 
 /// What `file`, an ordinary one, is called as a server file: `save.server.lr` for `lib/save.lr`.
@@ -355,16 +358,22 @@ fn as_a_server_file(file: &FilePath) -> String {
     format!("{}{SERVER}", without_lr.unwrap_or(name))
 }
 
-/// What a message calls `item`: its name, or the word for its kind where it has none.
-fn name_of(item: &Item) -> Arg {
-    match &item.key.name {
-        ItemName::Ident(name) => Arg::Name(name.clone()),
-        ItemName::Session(ty) => Arg::Ty(ty.clone()),
-        ItemName::Impl(key) => text(&format!("impl {}", key.target_type.as_str())),
-        ItemName::Sole | ItemName::Test(_) | ItemName::Setup(_) | ItemName::Missing => {
-            word_of(item)
-        }
+/// What a sentence calls `item`: its name, as code, or "the record" where the name is missing.
+fn called(item: &Item) -> Arg {
+    match item.key.name.ident() {
+        Some(name) => quoted(name),
+        None => NoteId::TheKind.with([item.kind().word().unwrap_or("constant")]),
     }
+}
+
+/// `name` as code.
+fn quoted(name: &Name) -> Arg {
+    NoteId::Quoted.with([name.clone()])
+}
+
+/// The name of `item`, or one for an example where it's missing.
+fn name_or_example(item: &Item) -> &str {
+    item.key.name.ident().map_or("Cart", Name::as_str)
 }
 
 /// The word that starts `item`, like `component`.

@@ -37,6 +37,7 @@ ATypeParameter: a type parameter
 ACase: a case
 AnEnvEntry: an env entry
 ADeclaration: a declaration
+TheKind: the «0»
 AParameter: a parameter
 TheBody: the body
 PageFile: a page

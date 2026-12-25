@@ -2,12 +2,14 @@
 //! of file with all it may hold at once is in `valid_files.rs`.
 
 use laros_base::ItemKind;
+use laros_hir::FileKind;
 
+use super::errors::not_taken;
 use super::{DECLARATIONS, Declaration, FILES, File, TYPES_FILE};
-use crate::assert_no_errors;
+use crate::{assert_errors, assert_no_errors};
 
 /// The files that take a declaration of `kind` where most files don't, by the advice of the error: "Move
-/// `Todos` to a file that ends in `.server.lr`, or to one in `db/`."
+/// `Todos` to a file that ends in `.server.lr`, or to one in `db/`." An `impl` has its type there.
 fn where_it_goes(kind: ItemKind) -> &'static [&'static str] {
     match kind {
         ItemKind::Page => &["routes/page.lr", "routes/[id]/page.lr"],
@@ -40,7 +42,7 @@ fn a_declaration_in_the_file_that_its_advice_names_has_no_error() {
     for file in FILES.map(File::of) {
         for kind in DECLARATIONS.into_iter().filter(|&kind| !file.takes(kind)) {
             let declaration = Declaration::of(kind);
-            let text = format!("{}{}", declaration.import, declaration.written);
+            let text = format!("{}{}", declaration.above, declaration.written);
             for path in where_it_goes(kind) {
                 println!("from {} to {path}:\n{text}", file.path);
                 assert_no_errors(&[TYPES_FILE, (file.path, file.whole()), (path, &text)]);
@@ -49,6 +51,38 @@ fn a_declaration_in_the_file_that_its_advice_names_has_no_error() {
         }
     }
     assert!(moved > 200, "{moved} declarations moved");
+}
+
+/// Like `F057`: "Move the `impl` of `Shelf` to the file that has `Shelf` in it." That's the file it was
+/// imported from, or the one that `Shelf` goes to by the advice of its own error.
+#[test]
+fn an_impl_moved_from_the_tokens_to_the_file_of_its_type_has_no_error() {
+    let tokens = "tokens { color { ink: \"black\" } }\n";
+    let shelf = "record Shelf { string title }\n";
+    let impl_of_shelf = "impl Shelf { function string label() { return self.title } }\n";
+    let marked = format!("«{}»\n", impl_of_shelf.trim_end());
+    let misplaced = |kind, name| not_taken(&File::of(FileKind::Tokens), kind, name, "");
+    let words = [shelf, impl_of_shelf].concat();
+
+    let import = "import { Shelf } from \"~/lib/words\"\n";
+    assert_errors(
+        &[
+            ("lib/words.lr", shelf),
+            ("tokens.lr", &[import, tokens, &marked].concat()),
+        ],
+        &[misplaced(ItemKind::Impl, "impl Shelf")],
+    );
+    assert_errors(
+        &[(
+            "tokens.lr",
+            &[tokens, "record «Shelf» { string title }\n", &marked].concat(),
+        )],
+        &[
+            misplaced(ItemKind::Record, "Shelf"),
+            misplaced(ItemKind::Impl, "impl Shelf"),
+        ],
+    );
+    assert_no_errors(&[("lib/words.lr", &words), ("tokens.lr", tokens)]);
 }
 
 /// Like `F057` at each: what a page shows, keeps and saves is in a file of its kind, and the page's file

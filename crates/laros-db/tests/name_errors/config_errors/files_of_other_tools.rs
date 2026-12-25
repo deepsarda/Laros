@@ -379,7 +379,7 @@ tokens { color { brand: "#0a7" } }
 == a constant of Laros beside the block
 string «brand» = "#0a7"
 tokens { color { brand: "#0a7" } }
-! F057.in-the-tokens-file  name: brand
+! F057.in-the-tokens-file  what: `brand`
 
 == what may stand beside it
 <!-- Asha's shop -->

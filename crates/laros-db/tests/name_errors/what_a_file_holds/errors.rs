@@ -13,20 +13,21 @@ use crate::{Expected, error};
 /// `F057`, at the word of the declaration `name` of `kind`, which `file` doesn't take, or at its name in
 /// `tokens.lr`. A file for it alone could be called `own_file`.
 pub(super) fn not_taken(file: &File, kind: ItemKind, name: &str, own_file: &str) -> Expected {
+    let what = || NoteId::Quoted.with([name]);
     let ending = |kind: &str, ending: &str| {
-        let file_for_it = own_file;
+        let (what, file_for_it) = (what(), own_file);
         if file.keeps_its_name {
             error(F057::EndingInAFileWithAFixedName {
                 kind,
                 ending,
-                name,
+                what,
                 file: file_for_it,
             })
         } else {
             error(F057::Ending {
                 kind,
                 ending,
-                name,
+                what,
                 file: file_for_it,
             })
         }
@@ -36,10 +37,12 @@ pub(super) fn not_taken(file: &File, kind: ItemKind, name: &str, own_file: &str)
         ItemKind::Component => ending("component", ".component.lr"),
         ItemKind::Store => ending("store", ".store.lr"),
         ItemKind::Collection => ending("collection", ".content.lr"),
-        ItemKind::Session => ending("session", ".server.lr"),
+        // The project's one session, whatever type it holds.
+        ItemKind::Session if file.keeps_its_name => error(F057::SessionInAFileWithAFixedName {}),
+        ItemKind::Session => error(F057::Session {}),
         ItemKind::Cookie => ending("cookie", ".server.lr"),
         ItemKind::Metric => ending("metric", ".server.lr"),
-        ItemKind::Tag => error(F057::Tag { name }),
+        ItemKind::Tag => error(F057::Tag { what: what() }),
         ItemKind::Page => error(F057::Page { name }),
         ItemKind::Layout => error(F057::Layout {}),
         ItemKind::Tokens => whole_app("tokens", "tokens.lr"),
@@ -50,8 +53,11 @@ pub(super) fn not_taken(file: &File, kind: ItemKind, name: &str, own_file: &str)
         | ItemKind::Record
         | ItemKind::Union
         | ItemKind::Newtype
-        | ItemKind::Interface
-        | ItemKind::Impl => error(F057::InTheTokensFile { name }),
+        | ItemKind::Interface => error(F057::InTheTokensFile { what: what() }),
+        ItemKind::Impl => {
+            let name = name.strip_prefix("impl ").expect("the name of an `impl`");
+            error(F057::Impl { name })
+        }
         ItemKind::Test | ItemKind::Setup => unreachable!("{kind:?} has no F057"),
     }
 }

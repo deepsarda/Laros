@@ -181,7 +181,7 @@ fn a_file_without_the_declaration_it_must_have_is_an_error_at_the_file() {
             String::from("import { Visit } from \"~/lib/types\"\n"),
         ]
         .into_iter()
-        .chain(others.map(|other| format!("{}{}", other.import, other.written)));
+        .chain(others.map(|other| format!("{}{}", other.above, other.written)));
         for text in texts {
             println!("{}:\n{text}", file.path);
             assert_errors_and_misnamed(

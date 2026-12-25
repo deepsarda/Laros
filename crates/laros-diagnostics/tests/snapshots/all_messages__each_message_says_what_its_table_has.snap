@@ -502,12 +502,17 @@ F054: «path» ends with «ending», and TypeScript or JavaScript of your own is
 F055: the value of `«name»` reads `«name»` itself, which has no value yet
     - Give `«name»` a first value that doesn't need it.
 F057.ending: A «kind» needs a file that ends in `«ending»`
-    - If this file is only for `«name»`, call it `«file»`.
-    - If there's more in it, move `«name»` to a file of its own.
+    - If this file is only for «what», call it `«file»`.
+    - If there's more in it, move «what» to a file of its own.
 F057.ending-in-a-file-with-a-fixed-name: A «kind» needs a file that ends in `«ending»`
-    - Move `«name»` to a file of its own, for example `«file»`.
+    - Move «what» to a file of its own, for example `«file»`.
+F057.session: A session needs a file that ends in `.server.lr`
+    - If this file is only for the session, call it `session.server.lr`.
+    - If there's more in it, move the session to a file of its own.
+F057.session-in-a-file-with-a-fixed-name: A session needs a file that ends in `.server.lr`
+    - Move the session to a file of its own, for example `session.server.lr`.
 F057.tag: A `tag` only works in a server file or a file of the database
-    - Move `«name»` to a file that ends in `.server.lr`, or to one in `db/`.
+    - Move «what» to a file that ends in `.server.lr`, or to one in `db/`.
 F057.page: A page needs a file called `page.lr`, in the folder `routes/`
     - To make it a page of your site, move it to one. The folder it's in becomes its address: `routes/cart/page.lr` is `/cart`.
     - If it's only a part of a page, make it a component, in a file that ends in `.component.lr`, for example: `component «name»() { … }`.
@@ -516,7 +521,9 @@ F057.layout: A layout needs a file called `layout.lr`, in the folder `routes/`
 F057.whole-app: `«word»` goes in the file `«file»`, in the top folder of your project
     - Move it there. If you don't have that file yet, make it.
 F057.in-the-tokens-file: `tokens.lr` only holds your tokens and themes
-    - Move `«name»` to another file, for example `lib/words.lr`, and import it where you need it.
+    - Move «what» to another file, for example `lib/words.lr`, and import it where you need it.
+F057.impl: `tokens.lr` only holds your tokens and themes
+    - Move the `impl` of `«name»` to the file that has `«name»` in it. An `impl` only works there.
 F058.page: This file already has a page, on line «line»
     - To make another page, put it in a `page.lr` in a folder of its own: `routes/cart/page.lr` is `/cart`.
     - If it's only a part of a page, make it a component: write `component` in place of `page`.
@@ -530,7 +537,7 @@ F059: There's no «what» in this file, and that's what it's for
     - If the file is for something else, give it another name.
 F060.shared: You don't need `export` here, because other files can import everything in this one
     - Take it out.
-F060.shared-anyway: You don't need `export` here, because other files can import `«name»` without it
+F060.shared-anyway: You don't need `export` here, because other files can import «what» without it
     - Take it out.
 F060.database: You don't need `export` here, because server code can call this as `«right»()?`
     - Take it out.
@@ -541,7 +548,7 @@ F060.not-importable: `export` doesn't work here, because other files can't impor
     - If other files need it, move it to a file of its own, for example `«file»`, and import it from there.
 F060.not-importable-block: `export` doesn't work in front of `«word»`, because other files can't import it
     - Take it out.
-F060.not-shared: `export` doesn't work here, because other files can't import `«name»` from this one
+F060.not-shared: `export` doesn't work here, because other files can't import «what» from this one
     - If only this file uses it, take the `export` out.
     - If other files need it, move it to a file of its own, for example `«file»`, and import it from there.
 F060.expose: `expose` only works in a file that ends in `.server.lr`

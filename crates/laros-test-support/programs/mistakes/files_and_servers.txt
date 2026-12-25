@@ -71,7 +71,7 @@ function number countAll() {
 From: React.
 --- wrong, ui/card.lr
 component Card() {
-!! F057.ending  kind: component, ending: .component.lr, name: Card, file: card.component.lr
+!! F057.ending  kind: component, ending: .component.lr, what: `Card`, file: card.component.lr
   <p>Hi</p>
 }
 --- corrected, ui/card.component.lr

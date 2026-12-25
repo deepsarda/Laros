@@ -22,7 +22,7 @@ use super::errors::{
 };
 use super::every_declaration_in_every_file::{error_in, with_the_first_word_marked};
 use super::{DECLARATIONS, Declaration, FILES, File, TYPES, TYPES_FILE};
-use crate::{Expected, assert_errors, assert_no_errors, compare, error};
+use crate::{Expected, assert_errors, assert_no_errors, compare, error, expected_found};
 
 /// What no other file can import, so an `export` before one is an error in every file.
 const BLOCKS: [ItemKind; 5] = [
@@ -50,7 +50,8 @@ fn error_of_an_export_not_taken(kind: FileKind, item: ItemKind) -> Expected {
         .name
         .strip_prefix("impl ")
         .unwrap_or(declaration.name);
-    let shared_as_it_is = || needless_export(F060::SharedAnyway { name: imported });
+    let what = || NoteId::Quoted.with([imported]);
+    let shared_as_it_is = || needless_export(F060::SharedAnyway { what: what() });
     let its_file = match declaration.own_file {
         "" => "lib/words.lr",
         own_file => own_file,
@@ -71,7 +72,7 @@ fn error_of_an_export_not_taken(kind: FileKind, item: ItemKind) -> Expected {
         }),
         (FileKind::Database | FileKind::Content, _) => {
             export_that_shares_nothing(F060::NotShared {
-                name: imported,
+                what: what(),
                 file: its_file,
             })
         }
@@ -146,7 +147,7 @@ fn export_and_expose_are_errors_at_the_word_in_every_kind_of_file_that_does_not_
                 } else {
                     file.whole()
                 };
-                let text = format!("{}{whole}{marked}", declaration.import);
+                let text = format!("{}{whole}{marked}", declaration.above_in(&file));
                 let (found, expected) =
                     compare(&[TYPES_FILE, (file.path, &text)], expected.as_slice());
                 all += 1;
@@ -301,6 +302,25 @@ fn a_word_beside_a_syntax_error_that_leaves_it_is_an_error_too() {
                 found: "title: string",
                 fix: NoteId::WriteType.with(["string title"]),
             }),
+        ],
+    );
+}
+
+/// A declaration whose name is still missing is called by its word. An error on the word's line is about
+/// the name, so an `export` on the line above is where one of these can be seen.
+#[test]
+fn a_declaration_with_no_name_yet_is_called_by_its_word() {
+    assert_errors(
+        &[(
+            "db/todos.lr",
+            "«export»\nrecord«» { string id }\nfunction void add(string id) { }\n",
+        )],
+        &[
+            needless_export(F060::SharedAnyway {
+                what: NoteId::TheKind.with(["record"]),
+            })
+            .rewritten_with("\n", ""),
+            expected_found(NoteId::AName.into(), "{"),
         ],
     );
 }
