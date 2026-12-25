@@ -11,6 +11,7 @@ use crate::parser::Parser;
 use crate::parser::ahead::CodeTokens;
 use crate::parser::expr::write_instead;
 use crate::parser::loop_text::{InLaros, LoopStart, Tokens, advice_for, opposite_in_laros};
+use crate::parser::tag_starts::TagStarts;
 
 /// Reports the word at the cursor, in content, if it's another language's. Returns whether it is one.
 pub(super) fn report_borrowed_word(p: &mut Parser<'_>) -> bool {
@@ -99,15 +100,15 @@ pub(in crate::parser) fn opposite(p: &mut Parser<'_>, header: Option<TextRange>)
 
 /// What the parentheses after byte `at` hold, when a `{` follows them, which may stand on the lines
 /// below.
-pub(in crate::parser) fn parens_before_block(p: &Parser<'_>, at: usize) -> Option<TextRange> {
+pub(in crate::parser) fn parens_before_block(p: &mut Parser<'_>, at: usize) -> Option<TextRange> {
     let (inside, next) = parens_after(p, at)?;
     (next == SyntaxKind::L_BRACE).then_some(inside)
 }
 
 /// What the parentheses after byte `at` hold, and the kind of the token after them. They're read as
-/// code: the condition may hold a `)` in a string, and stand on the lines below.
+/// code: the condition may hold a `)` in a string or in an element, and stand on the lines below.
 pub(in crate::parser) fn parens_after(
-    p: &Parser<'_>,
+    p: &mut Parser<'_>,
     at: usize,
 ) -> Option<(TextRange, SyntaxKind)> {
     /// How far the `)` is looked for, in bytes. What stands here may be text, where a `(` or a `/*`
@@ -116,13 +117,14 @@ pub(in crate::parser) fn parens_after(
     let text = p.text();
     let end = text.floor_char_boundary(at + LONGEST_HEADER);
     let mut code = CodeTokens::within(at, end);
-    let open = code.next(p);
+    let mut tags = TagStarts::default();
+    let open = code.next_or_element(p, &mut tags);
     if open.kind != SyntaxKind::L_PAREN {
         return None;
     }
     let mut depth = 1_usize;
     let close = loop {
-        let token = code.next(p);
+        let token = code.next_or_element(p, &mut tags);
         match token.kind {
             SyntaxKind::L_PAREN
             | SyntaxKind::L_BRACKET

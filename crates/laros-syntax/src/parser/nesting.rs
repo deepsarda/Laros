@@ -12,7 +12,7 @@ use laros_diagnostics::{
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
-use crate::parser::ahead::{code_at, end_on_line};
+use crate::parser::ahead::{code_at, end_on_line, ends_with_value};
 use crate::parser::closes::{is_close, opener_text};
 use crate::parser::indent::OpenEnd;
 use crate::parser::stmt::past_parens::read_past_parens;
@@ -431,9 +431,7 @@ impl Parser<'_> {
         let next = code_at(self, end);
         let has_block = next.kind == SyntaxKind::L_BRACE
             || (next.kind == SyntaxKind::COLON && !next.break_before);
-        // After an operator, the `{` is a value's.
-        let ends_value = |c: char| c.is_ascii_alphanumeric() || "_)]\"?".contains(c);
-        let is_whole = has_block && end > start && self.text()[start..end].ends_with(ends_value);
+        let is_whole = has_block && ends_with_value(&self.text()[start..end]);
         is_whole.then_some(start..end)
     }
 

@@ -51,7 +51,7 @@ impl TokensAhead {
     /// stands behind its `<` can't be told from its text.
     pub(super) fn next(&mut self, p: &mut Parser<'_>) -> Ahead {
         let token = self.read(p);
-        self.tags.pass(token.kind);
+        self.tags.pass_token(p, token);
         token
     }
 

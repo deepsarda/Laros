@@ -1,9 +1,9 @@
-//! The header of a loop or a condition as another language writes it, over a value with a string in
-//! it: `for todo in text.split(";") { … }`. The advice is the header in Laros, and "what's looped
+//! The header of a loop or a condition as another language writes it, over a value with a string or an
+//! element in it: `for todo in text.split(";") { … }`. The advice is the header in Laros, and "what's looped
 //! over stays as it's written" (Language specification → Statements → Statements of other
-//! languages). So a `;`, a `)`, a `{` or an ` in ` that's text in a string is no part of the header:
-//! each is one error, and its advice, put in place of what was written, has no error and holds the
-//! string byte for byte. The same headers in markup are in `markup/headers_that_hold_strings.rs`.
+//! languages). So a `;`, a `)`, a `{` or an ` in ` that's text there is no part of the header: each is
+//! one error, and its advice, put in place of what was written, has no error and holds the string or
+//! the element byte for byte. The same headers in markup are in `markup/headers_that_hold_strings.rs`.
 
 use laros_diagnostics::{
     NoteId,
@@ -20,6 +20,17 @@ pub(crate) const STRINGS: [&str; 17] = [
     "\";\"", "\")\"", "\"(\"", "\"{\"", "\"}\"", "\"$\"", "\"->\"", "\" of \"", "\" in \"", "\"@\"",
     "\"a @{b} c\"", "\"@{f(\")\")}\"", "\":\"", "\" as \"", "\" and \"", "\"..\"", "\") {\"",
 ];
+
+/// Elements that hold it in their text, their attributes or their holes.
+#[rustfmt::skip]
+pub(crate) const ELEMENTS: [&str; 7] = [
+    "<p>;</p>", "<p>it isn't ) \\{</p>", "<p>a of b in c as d</p>", "<p>'x' or 'y' === 0..3</p>",
+    "<p title=\"; ) {\">$a -> b: c</p>", "<A b=@{f(\") {;\")}/>", "<p>@{\" of ) {\"}</p>",
+];
+
+pub(crate) fn strings_and_elements() -> impl Iterator<Item = &'static str> {
+    STRINGS.into_iter().chain(ELEMENTS)
+}
 
 /// The code that the advice `fix` writes, up to its block: `for (T x of l)` of "Write `for (T x of
 /// l) { … }` instead."
@@ -108,9 +119,9 @@ fn a_loop_over_a_value_with_a_string_is_one_error_that_keeps_the_string() {
     let mut wrong = Vec::new();
     for place in LOOPS {
         for (header, right) in OVER_A_LIST {
-            for string in STRINGS {
-                let header = header.replace('X', string);
-                let right = format!("({})", right.replace('X', string));
+            for held in strings_and_elements() {
+                let header = header.replace('X', held);
+                let right = format!("({})", right.replace('X', held));
                 let line = format!("for {right}");
                 wrong.extend(differs(place, &header, &right, |start| {
                     no_loop_at_word(start, "for", &format!("for {header}"), &line)
@@ -122,7 +133,10 @@ fn a_loop_over_a_value_with_a_string_is_one_error_that_keeps_the_string() {
             }
         }
     }
-    assert_none(&wrong, 2 * LOOPS.len() * OVER_A_LIST.len() * STRINGS.len());
+    assert_none(
+        &wrong,
+        2 * LOOPS.len() * OVER_A_LIST.len() * strings_and_elements().count(),
+    );
 }
 
 /// The forms that have one of the two: an item alone in parentheses has none around the header, and
@@ -141,9 +155,9 @@ fn a_loop_with_its_item_in_parentheses_or_a_colon_keeps_the_string() {
     ];
     for place in LOOPS {
         for (open, header, close) in rows {
-            for string in STRINGS {
-                let header = header.replace('X', string);
-                let right = format!("(string todo of text.split({string}))");
+            for held in strings_and_elements() {
+                let header = header.replace('X', held);
+                let right = format!("(string todo of text.split({held}))");
                 let written = format!("{open}{header}{close}");
                 wrong.extend(differs(place, &written, &right, |start| {
                     let written = format!("for {written}");
@@ -152,7 +166,10 @@ fn a_loop_with_its_item_in_parentheses_or_a_colon_keeps_the_string() {
             }
         }
     }
-    assert_none(&wrong, LOOPS.len() * rows.len() * STRINGS.len());
+    assert_none(
+        &wrong,
+        LOOPS.len() * rows.len() * strings_and_elements().count(),
+    );
 }
 
 /// Its parts end at a `;`, and the one in a string ends none.
@@ -161,9 +178,9 @@ fn a_loop_that_counts_up_to_a_value_with_a_string_keeps_the_string() {
     let mut wrong = Vec::new();
     let header = "let i = 0; i < text.split(X).length; i++";
     for (entry, text) in LOOPS {
-        for string in STRINGS {
-            let header = header.replace('X', string);
-            let right = format!("(number i of List.range(0, text.split({string}).length))");
+        for held in strings_and_elements() {
+            let header = header.replace('X', held);
+            let right = format!("(number i of List.range(0, text.split({held}).length))");
             let line = format!("for {right}");
             wrong.extend(differs(
                 (entry, text),
@@ -179,7 +196,7 @@ fn a_loop_that_counts_up_to_a_value_with_a_string_keeps_the_string() {
             wrong.extend(advises_another_header(entry, &input, &line, &put));
         }
     }
-    assert_none(&wrong, 2 * LOOPS.len() * STRINGS.len());
+    assert_none(&wrong, 2 * LOOPS.len() * strings_and_elements().count());
 }
 
 /// "`foreach (…)`" gets the loop of Laros too, at its word.
@@ -196,9 +213,9 @@ fn a_foreach_over_a_value_with_a_string_is_one_error_that_keeps_the_string() {
     for (entry, text) in LOOPS {
         let text = text.replace("for §", "§");
         for header in headers {
-            for string in STRINGS {
-                let written = format!("foreach {}", header.replace('X', string));
-                let right = format!("for (string todo of text.split({string}))");
+            for held in strings_and_elements() {
+                let written = format!("foreach {}", header.replace('X', held));
+                let right = format!("for (string todo of text.split({held}))");
                 wrong.extend(differs((entry, &text), &written, &right, |start| {
                     diag(
                         S159 {
@@ -212,7 +229,10 @@ fn a_foreach_over_a_value_with_a_string_is_one_error_that_keeps_the_string() {
             }
         }
     }
-    assert_none(&wrong, LOOPS.len() * headers.len() * STRINGS.len());
+    assert_none(
+        &wrong,
+        LOOPS.len() * headers.len() * strings_and_elements().count(),
+    );
 }
 
 /// A condition with `X` for a string, what it is in Laros, and its first word.
@@ -297,9 +317,9 @@ fn a_condition_with_a_string_and_no_parentheses_is_one_error_that_keeps_the_stri
     let mut wrong = Vec::new();
     for (word, entry, text) in HEADERS {
         for (written, condition, first) in CONDITIONS {
-            for string in STRINGS {
-                let condition = condition.replace('X', string);
-                let written = written.replace('X', string);
+            for held in strings_and_elements() {
+                let condition = condition.replace('X', held);
+                let written = written.replace('X', held);
                 let right = format!("({condition})");
                 wrong.extend(differs((entry, text), &written, &right, |start| {
                     diag(
@@ -315,7 +335,10 @@ fn a_condition_with_a_string_and_no_parentheses_is_one_error_that_keeps_the_stri
             }
         }
     }
-    assert_none(&wrong, HEADERS.len() * CONDITIONS.len() * STRINGS.len());
+    assert_none(
+        &wrong,
+        HEADERS.len() * CONDITIONS.len() * strings_and_elements().count(),
+    );
 }
 
 #[test]
@@ -323,9 +346,9 @@ fn a_condition_with_a_string_and_only_a_part_in_parentheses_keeps_the_string() {
     let mut wrong = Vec::new();
     for (word, entry, text) in HEADERS {
         for (part, next, rest, condition) in PARTS {
-            for string in STRINGS {
+            for held in strings_and_elements() {
                 let [part, rest, condition] =
-                    [part, rest, condition].map(|text| text.replace('X', string));
+                    [part, rest, condition].map(|text| text.replace('X', held));
                 let (written, at) = put_together(&part, next, &rest);
                 let right = format!("({condition})");
                 wrong.extend(differs((entry, text), &written, &right, |start| {
@@ -334,7 +357,10 @@ fn a_condition_with_a_string_and_only_a_part_in_parentheses_keeps_the_string() {
             }
         }
     }
-    assert_none(&wrong, HEADERS.len() * PARTS.len() * STRINGS.len());
+    assert_none(
+        &wrong,
+        HEADERS.len() * PARTS.len() * strings_and_elements().count(),
+    );
 }
 
 /// "`elif (a)`" gets "`else if (a)`", with the whole condition where a part or none of it has
@@ -354,9 +380,9 @@ fn an_elif_with_a_string_is_one_error_that_keeps_the_string() {
     let mut wrong = Vec::new();
     for text in chains {
         for (written, condition) in &rows {
-            for string in STRINGS {
-                let written = format!("elif {}", written.replace('X', string));
-                let right = format!("else if ({})", condition.replace('X', string));
+            for held in strings_and_elements() {
+                let written = format!("elif {}", written.replace('X', held));
+                let right = format!("else if ({})", condition.replace('X', held));
                 wrong.extend(differs((Entry::Body, text), &written, &right, |start| {
                     diag(
                         S159 {
@@ -370,7 +396,10 @@ fn an_elif_with_a_string_is_one_error_that_keeps_the_string() {
             }
         }
     }
-    assert_none(&wrong, chains.len() * rows.len() * STRINGS.len());
+    assert_none(
+        &wrong,
+        chains.len() * rows.len() * strings_and_elements().count(),
+    );
 }
 
 /// Python's `in` is the test of a list or a text, and the advice has the list's first.
@@ -393,16 +422,19 @@ fn a_test_with_in_and_a_string_is_one_error_that_keeps_the_string() {
     ];
     for (word, before, instead) in words {
         for (written, condition) in rows {
-            for string in STRINGS {
-                let written = written.replace('X', string);
-                let right = format!("{instead} ({})", condition.replace('X', string));
+            for held in strings_and_elements() {
+                let written = written.replace('X', held);
+                let right = format!("{instead} ({})", condition.replace('X', held));
                 let put = format!("{before}{right} {{ h() }}\ny = 2\n");
                 let input = format!("{before}{word} {written} {{ h() }}\ny = 2\n");
                 wrong.extend(advises_another_header(Entry::Body, &input, &right, &put));
             }
         }
     }
-    assert_none(&wrong, words.len() * rows.len() * STRINGS.len());
+    assert_none(
+        &wrong,
+        words.len() * rows.len() * strings_and_elements().count(),
+    );
 }
 
 /// Python's block is indented below a `:`, and the one in a string starts none.
@@ -422,12 +454,12 @@ fn a_header_with_a_string_above_an_indented_block_is_one_error_that_keeps_the_st
         ("while not text.includes(X)", "while (!text.includes(X))"),
     ];
     for (header, right) in rows {
-        for string in STRINGS {
-            let (header, right) = (header.replace('X', string), right.replace('X', string));
+        for held in strings_and_elements() {
+            let (header, right) = (header.replace('X', held), right.replace('X', held));
             let input = format!("{header}:\n  g(1)\n  h()\ny = 2\n");
             let put = format!("{right} {{\n  g(1)\n  h()\n}}\ny = 2\n");
             wrong.extend(advises_another_header(Entry::Body, &input, &right, &put));
         }
     }
-    assert_none(&wrong, rows.len() * STRINGS.len());
+    assert_none(&wrong, rows.len() * strings_and_elements().count());
 }

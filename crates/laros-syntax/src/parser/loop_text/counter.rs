@@ -15,7 +15,7 @@ use super::header::{Joined, split_header, without_key};
 use super::item::{type_and_name, without_words};
 use super::names::{several, type_with_fields};
 use super::numbers::{Ends, UNKNOWN, bound, is_right, shifted};
-use super::pieces::{Kind, Tokens};
+use super::pieces::{Piece, Tokens};
 
 /// A loop that counts, as Laros writes it.
 #[derive(Debug)]
@@ -60,7 +60,7 @@ fn with_code<const N: usize>(advice: NoteId, code: [String; N]) -> Arg {
 
 /// What to write instead of the loop that `start` starts and whose header, at `header`, counts as C's
 /// does. Each part of it that Laros may write some other way is `…`.
-pub(crate) fn count_instead(p: &Parser<'_>, start: LoopStart, header: Range<usize>) -> Arg {
+pub(crate) fn count_instead(p: &mut Parser<'_>, start: LoopStart, header: Range<usize>) -> Arg {
     let pieces = p.pieces_of_loop(header);
     let parts = Tokens::of(&pieces).split(";");
     let part = |nth: usize| parts.get(nth).copied().unwrap_or(Tokens::NONE);
@@ -242,10 +242,10 @@ impl<'p, 'a> Counter<'p, 'a> {
         let ty = match ty {
             Some(ty) => ty.clone(),
             None if goes_along => type_with_fields(name),
-            None if from.0.first().is_some_and(|first| first.kind == Kind::Text) => {
-                "string".to_owned()
+            None => {
+                let shown = from.0.first().and_then(Piece::type_shown);
+                shown.unwrap_or("number").to_owned()
             }
-            None => "number".to_owned(),
         };
         // The last one has none after it.
         let ty = if goes_along { format!("{ty}?") } else { ty };

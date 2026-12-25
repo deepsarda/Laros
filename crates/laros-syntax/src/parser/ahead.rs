@@ -185,6 +185,23 @@ impl CodeTokens {
         }
     }
 
+    /// [`Self::next`], with an element as one token, since what stands in it is no code: a `SLASH_GT`
+    /// that ends where the element does. `tags` has read the code up to here, and goes on past the
+    /// token. An element with no end in this code is read token by token.
+    pub(super) fn next_or_element(&mut self, p: &mut Parser<'_>, tags: &mut TagStarts) -> Ahead {
+        let token = self.next(p);
+        let Some(end) = self.pass_element(p, token, tags) else {
+            tags.pass_token(p, token);
+            return token;
+        };
+        tags.pass(SyntaxKind::SLASH_GT);
+        Ahead {
+            kind: SyntaxKind::SLASH_GT,
+            end,
+            ..token
+        }
+    }
+
     /// Goes on past the element that `token`, the one read last, starts after what `tags` has read, and
     /// returns where it ends. `None` when it starts none, or one that has no end.
     ///
@@ -280,7 +297,7 @@ pub(super) fn end_on_line(p: &mut Parser<'_>, at: usize) -> usize {
             tags.pass(SyntaxKind::SLASH_GT);
             continue;
         }
-        tags.pass(CodeTokens::last_kind(token.kind));
+        tags.pass_token(p, token);
         match token.kind {
             _ if token.break_before => break,
             SyntaxKind::AT_BRACE => {
@@ -317,6 +334,19 @@ pub(super) fn end_on_line(p: &mut Parser<'_>, at: usize) -> usize {
     } else {
         at
     }
+}
+
+/// Whether `header`, the code before a `{` or a `:`, ends with a value, so that a block starts there.
+/// After an operator, as in `loop x = {`, the `{` is a value's.
+pub(super) fn ends_with_value(header: &str) -> bool {
+    let is_in_name = |c: char| c.is_alphanumeric() || matches!(c, '_' | '-' | '.' | ':');
+    let ends_with_tag = || {
+        let tag = header.strip_suffix('>');
+        tag.is_some_and(|tag| {
+            tag.trim_end_matches(is_in_name).ends_with("</") || tag.ends_with('/')
+        })
+    };
+    header.ends_with(|c: char| c.is_ascii_alphanumeric() || "_)]\"?".contains(c)) || ends_with_tag()
 }
 
 /// Where the characters end that follow byte `at` on its line and that no code has, like the `$` of

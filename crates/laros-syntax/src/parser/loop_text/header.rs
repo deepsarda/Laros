@@ -15,7 +15,7 @@ use super::pieces::{Piece, Tokens};
 
 /// The type to write for the item of the loop with the header at `header`: `Todo` for `const todo of
 /// todos`. `None` when the header doesn't tell one item and its list.
-pub(crate) fn type_of_item(p: &Parser<'_>, header: Range<usize>) -> Option<String> {
+pub(crate) fn type_of_item(p: &mut Parser<'_>, header: Range<usize>) -> Option<String> {
     let pieces = p.pieces_of_loop(header);
     Header::of(p, Tokens::of(&pieces)).map(|header| header.ty)
 }

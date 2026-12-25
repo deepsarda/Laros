@@ -13,6 +13,7 @@ use crate::parser::expr;
 use crate::parser::loop_text::{InLaros, holds_condition};
 use crate::parser::stmt::for_loop::skip_rest_of_header;
 use crate::parser::stmt::parens;
+use crate::parser::tag_starts::TagStarts;
 use crate::parser::{Checkpoint, HeaderEnd, Parser, decls, quoted, token};
 
 /// Whether `next`, the token after the `)` of `keyword`'s header, is an operator with which the header
@@ -106,11 +107,12 @@ fn has_value_and_body(p: &mut Parser<'_>, at: usize, keyword: &str) -> bool {
 
 /// Whether a token of one of `kinds` stands in the code from byte `at` to byte `end`, between no
 /// brackets there.
-fn holds(p: &Parser<'_>, at: usize, end: usize, kinds: &[SyntaxKind]) -> bool {
+fn holds(p: &mut Parser<'_>, at: usize, end: usize, kinds: &[SyntaxKind]) -> bool {
     let mut code = CodeTokens::within(at, end);
+    let mut tags = TagStarts::default();
     let mut open = 0usize;
     loop {
-        match code.next(p).kind {
+        match code.next_or_element(p, &mut tags).kind {
             SyntaxKind::EOF => return false,
             SyntaxKind::L_PAREN
             | SyntaxKind::L_BRACKET

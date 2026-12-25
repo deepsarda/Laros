@@ -11,7 +11,7 @@ use laros_diagnostics::{Arg, Code, NoteId, messages::S159};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
-use crate::parser::ahead::{code_at, end_on_line};
+use crate::parser::ahead::{code_at, end_on_line, ends_with_value};
 use crate::parser::expr::{is_name_of_file, read_matched_value, write_instead};
 use crate::parser::loop_text::{LoopStart, advice_for};
 use crate::parser::markup::{else_if_instead, match_instead, opposite, parens_after, shown};
@@ -170,9 +170,7 @@ fn at_bare_header(p: &mut Parser<'_>) -> Option<SyntaxKind> {
     let end = end_on_line(p, start);
     let next = code_at(p, end);
     let ends = matches!(next.kind, SyntaxKind::L_BRACE | SyntaxKind::COLON) && !next.break_before;
-    // `loop x = {`: after an operator, the `{` is a value's.
-    let ends_value = |c: char| c.is_ascii_alphanumeric() || "_)]\"?".contains(c);
-    (ends && p.text()[start..end].ends_with(ends_value)).then_some(next.kind)
+    (ends && ends_with_value(&p.text()[start..end])).then_some(next.kind)
 }
 
 /// Whether the parentheses after the word at the cursor stand around a part of its header alone: of a

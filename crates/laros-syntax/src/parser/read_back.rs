@@ -29,7 +29,7 @@ impl Parser<'_> {
     /// What stands at `header`, after `keyword`, for a fix line, with Laros's operators and quotes. `…`
     /// for one with any other mistake: `is_right` says that none was found in it.
     pub(in crate::parser) fn header_to_show(
-        &self,
+        &mut self,
         keyword: &str,
         header: Range<usize>,
         is_right: bool,
@@ -55,7 +55,7 @@ impl Parser<'_> {
 
     /// [`Self::header_to_show`] of a `header` that may hold any mistake, or nothing at all.
     pub(in crate::parser) fn unread_header_to_show(
-        &self,
+        &mut self,
         keyword: &str,
         header: TextRange,
     ) -> InLaros {

@@ -15,7 +15,11 @@ use super::pieces::Tokens;
 
 /// The advice for a loop with the header at `header`, as far as that tells its item and its list. `None`
 /// where it doesn't.
-pub(crate) fn advice_for(p: &Parser<'_>, start: LoopStart, header: Range<usize>) -> Option<Arg> {
+pub(crate) fn advice_for(
+    p: &mut Parser<'_>,
+    start: LoopStart,
+    header: Range<usize>,
+) -> Option<Arg> {
     if let Some(advice) = loop_over_positions(p, start, header.clone()) {
         return Some(advice);
     }

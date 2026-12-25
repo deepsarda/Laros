@@ -1,5 +1,7 @@
 //! The code of a header, token by token, for an error that writes the header anew. **A string is one
-//! token**, with the holes in it, so nothing takes a `;` or an ` of ` in its text for the header's.
+//! token**, with the holes in it, **and so is an element**, with its tags and all that's between them.
+//! So nothing takes a `;` or an ` of ` in their text for the header's, and an error that quotes an
+//! element has it as the person wrote it.
 
 use std::borrow::Cow;
 use std::ops::Range;
@@ -9,8 +11,9 @@ use laros_diagnostics::Change;
 use crate::SyntaxKind;
 use crate::lexer::{Lexed, Mode};
 use crate::parser::Parser;
-use crate::parser::ahead::{is_left_open, rest_of_string};
+use crate::parser::ahead::{Ahead, is_left_open, rest_of_string};
 use crate::parser::cursor::Step;
+use crate::parser::tag_starts::TagStarts;
 
 use super::names::is_value_name;
 
@@ -26,6 +29,8 @@ pub(super) enum Kind {
     Word,
     /// A string, with its quotes.
     Text,
+    /// An element, with its tags.
+    Element,
     /// A string that nothing closes, with all that's after it.
     OpenText,
     /// A comment of another language.
@@ -68,10 +73,23 @@ impl Piece<'_> {
         self.before.contains('\n')
     }
 
+    pub(super) fn is_number(&self) -> bool {
+        self.text.starts_with(|c: char| c.is_ascii_digit())
+    }
+
+    /// The type of the value that it starts, where it shows that.
+    pub(super) fn type_shown(&self) -> Option<&'static str> {
+        match self.kind {
+            Kind::Text => Some("string"),
+            Kind::Element => Some("Markup"),
+            _ => self.is_number().then_some("number"),
+        }
+    }
+
     pub(super) fn starts_value(&self) -> bool {
         match self.kind {
             Kind::Word => self.text() != "is",
-            Kind::Text | Kind::OpenText => true,
+            Kind::Text | Kind::Element | Kind::OpenText => true,
             Kind::Sign => matches!(self.text(), "(" | "[" | "!" | "-" | "$"),
             Kind::Comment => false,
         }
@@ -80,7 +98,7 @@ impl Piece<'_> {
     pub(super) fn ends_value(&self) -> bool {
         match self.kind {
             Kind::Word => self.text() != "is",
-            Kind::Text | Kind::OpenText => true,
+            Kind::Text | Kind::Element | Kind::OpenText => true,
             Kind::Sign => matches!(self.text(), ")" | "]" | "}" | "?"),
             Kind::Comment => false,
         }
@@ -89,10 +107,11 @@ impl Piece<'_> {
 
 impl<'a> Parser<'a> {
     /// The tokens of the code in `range`.
-    pub(in crate::parser) fn pieces_in(&self, range: Range<usize>) -> Vec<Piece<'a>> {
+    pub(in crate::parser) fn pieces_in(&mut self, range: Range<usize>) -> Vec<Piece<'a>> {
         let mut pieces = Vec::new();
+        let mut tags = TagStarts::default();
         let mut at = range.start;
-        while let Some(piece) = piece_at(self, at, range.end) {
+        while let Some(piece) = piece_at(self, at, range.end, &mut tags) {
             at = piece.end;
             pieces.push(piece);
         }
@@ -103,7 +122,7 @@ impl<'a> Parser<'a> {
     /// PHP's names without their `$`, and a `.` for the `->` before its fields and C++'s. Java's
     /// lambda has a space before its own. The comments of other languages are left out, and so are a
     /// `)` whose `(` is missing and the `do` or `then` that ends a header.
-    pub(in crate::parser) fn pieces_of_loop(&self, range: Range<usize>) -> Vec<Piece<'a>> {
+    pub(in crate::parser) fn pieces_of_loop(&mut self, range: Range<usize>) -> Vec<Piece<'a>> {
         let mut pieces: Vec<Piece<'a>> = Vec::new();
         let mut blanks = None;
         for mut piece in self.pieces_in(range) {
@@ -131,8 +150,14 @@ impl<'a> Parser<'a> {
     }
 }
 
-/// The first token at or after byte `at`, when the code ends at byte `end`.
-fn piece_at<'a>(p: &Parser<'a>, at: usize, end: usize) -> Option<Piece<'a>> {
+/// The first token at or after byte `at`, when the code ends at byte `end`. `tags` has read the code
+/// before it, and goes on past it.
+fn piece_at<'a>(
+    p: &mut Parser<'a>,
+    at: usize,
+    end: usize,
+    tags: &mut TagStarts,
+) -> Option<Piece<'a>> {
     p.count_step(Step::Look);
     let text = &p.text()[..end];
     let start = blanks_end(text, at);
@@ -144,7 +169,21 @@ fn piece_at<'a>(p: &Parser<'a>, at: usize, end: usize) -> Option<Piece<'a>> {
         start,
         end: start + len,
     };
+    let token = |kind: SyntaxKind, len: usize| Ahead {
+        kind,
+        start,
+        end: start + len,
+        break_before: text[at..start].contains('\n'),
+    };
+    if rest.starts_with('<') {
+        let sign = token(SyntaxKind::LT, 1);
+        if let Some(element_end) = p.end_of_element_within(end, sign, tags) {
+            tags.pass(SyntaxKind::SLASH_GT);
+            return Some(piece(Kind::Element, element_end - start));
+        }
+    }
     if let Some(sign) = SIGNS.iter().find(|sign| rest.starts_with(**sign)) {
+        tags.pass(SyntaxKind::COMMA); // a value may follow each of them
         return Some(piece(Kind::Sign, sign.len()));
     }
     let lexed = p.lex_text(Mode::Code, start, Some(end));
@@ -157,6 +196,7 @@ fn piece_at<'a>(p: &Parser<'a>, at: usize, end: usize) -> Option<Piece<'a>> {
         return Some(piece(kind, trivia.len.into()));
     }
     let len = usize::from(lexed.token.len);
+    tags.pass_token(p, token(lexed.token.kind, len));
     let mode = match lexed.token.kind {
         SyntaxKind::EOF => return None,
         SyntaxKind::STRING_OPEN => Mode::StringSingle,
@@ -388,7 +428,7 @@ impl<'p, 'a> Tokens<'p, 'a> {
         for piece in path.0 {
             let text = piece.text();
             let in_brackets = !closers.is_empty();
-            let is_literal = piece.kind == Kind::Text
+            let is_literal = matches!(piece.kind, Kind::Text | Kind::Element)
                 || (piece.kind == Kind::Word && text.bytes().all(|byte| byte.is_ascii_digit()));
             after = match after {
                 After::OpenParen if text == ")" => {

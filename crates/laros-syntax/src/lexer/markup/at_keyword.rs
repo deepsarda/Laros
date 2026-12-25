@@ -9,12 +9,12 @@ use laros_diagnostics::{
     messages::{S025, S159},
     nearest_name,
 };
-use smallvec::{SmallVec, smallvec};
 
 use crate::SyntaxKind;
 use crate::lexer::{Src, blanks_end, line_break_at};
 
 use super::borrowed::borrowed_word;
+use super::end_of_piece::end_of_piece;
 use super::starts_tag;
 
 /// One `@` keyword: its word, what a message calls one, its token kind, what its construct needs,
@@ -178,9 +178,9 @@ fn check_misspelled(
     Some((kw.kind, 1 + len, Some(error)))
 }
 
-/// How far into the text after a keyword a string is one, in bytes. Each keyword on a line reads the
-/// line for its `{`, so what each looks at is bounded.
-const LONGEST_HEADER: usize = 256;
+/// How far into the text after a keyword a string or an element is one, in bytes. Each keyword on a line
+/// reads the line for its `{`, so what each looks at is bounded.
+pub(super) const LONGEST_HEADER: usize = 256;
 
 /// Whether `after`, the text after a word, starts with parentheses, with a `{` after them on its line.
 pub(super) fn has_header_and_block(after: &str) -> bool {
@@ -199,7 +199,7 @@ pub(super) fn has_header_and_block(after: &str) -> bool {
             }
             b')' => open -= 1,
             _ => {
-                if let Some(end) = string_end(bytes, at) {
+                if let Some(end) = end_of_piece(header, at) {
                     at = end;
                     continue;
                 }
@@ -208,43 +208,6 @@ pub(super) fn has_header_and_block(after: &str) -> bool {
         at += 1;
     }
     false
-}
-
-/// Where the string that starts at byte `start` ends, when one does there and closes on its line:
-/// `"…"`, with whatever its holes hold, or `'…'` as other languages write it. A `'` after a letter is
-/// the one in `don't`.
-fn string_end(line: &[u8], start: usize) -> Option<usize> {
-    let quote = line[start];
-    let after_letter = start > 0 && line[start - 1].is_ascii_alphanumeric();
-    if quote != b'"' && (quote != b'\'' || after_letter) {
-        return None;
-    }
-    // What closes each string, and each brace in a hole, that's open.
-    let mut closes: SmallVec<[u8; 8]> = smallvec![quote];
-    let mut at = start + 1;
-    while let Some(&byte) = line[..line.len().min(start + LONGEST_HEADER)].get(at) {
-        let close = *closes.last()?;
-        let in_text = close != b'}';
-        at += 1;
-        match byte {
-            b'\n' => return None,
-            _ if byte == close => {
-                closes.pop();
-                if closes.is_empty() {
-                    return Some(at);
-                }
-            }
-            b'\\' if in_text => at += 1,
-            b'$' | b'@' if close == b'"' && line.get(at) == Some(&b'{') => {
-                closes.push(b'}');
-                at += 1;
-            }
-            b'"' if !in_text => closes.push(b'"'),
-            b'{' if !in_text => closes.push(b'}'),
-            _ => {}
-        }
-    }
-    None
 }
 
 /// Whether the `@` at `offset`, at the start of a line in a tag, starts an `@` keyword of the
@@ -317,7 +280,7 @@ pub(crate) fn bare_header(text: &str, blanks: Range<usize>) -> BareHeader {
                 tag_at = tag_at.or_else(|| starts_tag(header, end).then_some(end));
             }
             _ if end < LONGEST_HEADER => {
-                if let Some(past) = string_end(bytes, end) {
+                if let Some(past) = end_of_piece(header, end) {
                     end = past;
                     continue;
                 }

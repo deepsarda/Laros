@@ -75,6 +75,19 @@ impl Parser<'_> {
             .flatten()
     }
 
+    /// [`Self::end_of_element_in_code`], for an element that ends at byte `limit` at the latest.
+    pub(in crate::parser) fn end_of_element_within(
+        &mut self,
+        limit: usize,
+        token: Ahead,
+        tags: &TagStarts,
+    ) -> Option<usize> {
+        if !tags.starts_with(self, token) {
+            return None;
+        }
+        self.with_text_to(limit, |p| p.end_of_element(token.start))
+    }
+
     /// Where the code ends that `token` starts, the next token of what `tags` has read: the token, or all
     /// of the element, the string or the brackets that it opens. `tags` goes on past it.
     pub(super) fn pass_unit(&mut self, token: Ahead, tags: &mut TagStarts) -> usize {

@@ -49,7 +49,7 @@ pub(super) fn misspelled_else_at(p: &mut Parser<'_>, start: usize) -> Option<Els
 /// Whether an `if` with parentheses and a block stands at byte `at`. After a word with an `@` of its
 /// own, an `@if` does too, and its `@` has its own error. After any other word it starts the next
 /// `@if` of the markup, and the word is text: `ease @if (b) { … }`.
-fn has_if_with_block(p: &Parser<'_>, at: usize, after_at: bool) -> bool {
+fn has_if_with_block(p: &mut Parser<'_>, at: usize, after_at: bool) -> bool {
     let rest = p.rest_in_reach(at);
     let keyword = rest.strip_prefix('@').filter(|_| after_at).unwrap_or(rest);
     let after = keyword

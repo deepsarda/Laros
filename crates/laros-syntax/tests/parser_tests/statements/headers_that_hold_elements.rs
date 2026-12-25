@@ -9,39 +9,33 @@
 use std::ops::Range;
 
 use laros_diagnostics::{
-    NoteId,
-    messages::{S020, S159},
+    Arg, NoteId,
+    messages::{S020, S156, S159},
 };
 
 use super::calls_that_hold_text::{TEXTS, places, tree_of, wrong_in};
+use super::loops_of_other_languages::no_loop_at_word;
 use crate::around::{assert_none, differs};
 use crate::reads_as::shape;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
-/// Values that the advice repeats as they're written.
-const REPEATED: [&str; 3] = [
+/// What the header holds. Where the text of an element looks like code of another language, it's still what the
+/// page says, so the advice repeats it as it's written.
+const VALUES: [&str; 13] = [
     r#""a) { \"b\" {""#,
     r#"<p title="a) {">b</p>"#,
     r#"<p>") \{ "</p>"#,
-];
-
-/// Values that the advice doesn't repeat yet: it shows `…` for them, so only the rest of the error counts.
-const LEFT_OUT: [&str; 5] = [
-    r#"<p title="a @{if ("x) {") { 1 } else { 2 }}">b</p>"#,
+    r#"<p title="@{if ("x) {") 1 else 2}">b</p>"#,
     r#"<p>@{"a) {"} b) \{</p>"#,
     r#"[<p>it's) \{</p>]"#,
     r#"{ "a) {": <p>") \{</p> }"#,
     r#"a, "b) {", <i>") \{</i>"#,
+    "<p>say 'x' or 'y'</p>",
+    "<p>it isn't 'x', and a === b</p>",
+    "<p>a and b, not $c; d->e // f</p>",
+    r#"<p title="a and 'b' === c">d</p>"#,
+    r#"<p title="@{g("a or 'b'")}">@{"c === d"}</p>"#,
 ];
-
-/// Both, each with whether its advice repeats it.
-fn values() -> impl Iterator<Item = (&'static str, bool)> {
-    let left_out = LEFT_OUT.map(|value| (value, false));
-    REPEATED
-        .map(|value| (value, true))
-        .into_iter()
-        .chain(left_out)
-}
 
 /// What Laros has in place of a `catch`.
 const RESULT: &str = "match (…) { Ok(value) => …; Err(error) => … }";
@@ -88,27 +82,6 @@ fn has_no(start: usize, word: &str, fix: &str) -> Diag {
     diag(S159 { word, fix }, start..start + word.len(), word)
 }
 
-/// What's wrong with `written` in the `§` of `place`, if anything, as [`differs`] says it. The advice counts
-/// only where it `is_repeated`.
-fn wrong_at(
-    place: (Entry, &str),
-    [written, right]: [&str; 2],
-    is_repeated: bool,
-    expected: impl Fn(usize) -> Diag,
-) -> Option<String> {
-    let found = check(place.0, &place.1.replace('§', written)).found;
-    differs(place, written, right, |start| {
-        let expected = expected(start);
-        match &found[..] {
-            [found] if !is_repeated => Diag {
-                fix: found.fix.clone(),
-                ..expected
-            },
-            _ => expected,
-        }
-    })
-}
-
 /// Texts with `§` for a statement. In the last one, it doesn't start its line, so only a `{` that's on the
 /// line of its `)` opens a block.
 const STATEMENTS: [(Entry, &str); 4] = [
@@ -126,14 +99,14 @@ fn a_statement_of_another_language_is_one_error_whatever_text_its_header_holds()
     let mut wrong = Vec::new();
     let mut all = 0;
     for header in &HEADERS {
-        for (value, is_repeated) in values() {
+        for value in VALUES {
             let of = |text: &str| text.replace('§', value);
             for (line, places) in [(" ", &STATEMENTS[..]), ("\n", &STATEMENTS[..3])] {
                 let written = format!("{} {}{line}{}", header.word, of(header.rest), header.block);
                 let right = format!("{}{line}{}", of(header.right), header.block);
                 all += places.len();
                 for &place in places {
-                    wrong.extend(wrong_at(place, [&written, &right], is_repeated, |start| {
+                    wrong.extend(differs(place, &written, &right, |start| {
                         has_no(start, header.word, &of(header.fix))
                     }));
                 }
@@ -160,16 +133,12 @@ fn an_else_if_of_another_language_is_one_error_whatever_text_its_header_holds() 
     ];
     let (mut wrong, mut all) = (Vec::new(), 0);
     for word in ["elif", "elsif", "elseif"] {
-        for (value, is_repeated) in values() {
+        for value in VALUES {
             let written = format!("{word} (f({value}))");
             let right = format!("else if (f({value}))");
             for place in chains {
-                // In markup, the end of a header isn't found yet behind an element in other brackets.
-                if place.0 == Entry::Content && !is_repeated {
-                    continue;
-                }
                 all += 1;
-                wrong.extend(wrong_at(place, [&written, &right], is_repeated, |start| {
+                wrong.extend(differs(place, &written, &right, |start| {
                     has_no(start, word, &format!("Write `{right} {{ … }}` instead."))
                 }));
             }
@@ -200,14 +169,14 @@ fn a_call_with_a_block_behind_it_is_one_error_that_passes_the_block_along() {
     let words = ["retry", "batch", "zz", "try", "loop", "do", "throw"];
     let mut wrong = Vec::new();
     for word in words {
-        for (value, is_repeated) in values() {
+        for value in VALUES {
             let header = format!("{word}({value}) {{");
             let written = format!("{header} g() }}");
             let right = format!("{word}({value}, () => {{ g() }})");
             for (entry, text) in STATEMENTS {
                 let start = text.find('§').expect("a place for the statement");
                 let found = check(entry, &text.replace('§', &written)).found;
-                let mut expected = diag(
+                let expected = diag(
                     S159 {
                         word: format!("{word}(…) {{ … }}"),
                         fix: NoteId::PassTheBlockAsALambda.with([&right]),
@@ -215,9 +184,6 @@ fn a_call_with_a_block_behind_it_is_one_error_that_passes_the_block_along() {
                     start..start + header.len(),
                     &header,
                 );
-                if let ([found], false) = (&found[..], is_repeated) {
-                    expected.fix.clone_from(&found.fix);
-                }
                 if found != [expected] {
                     wrong.push(format!("{written:?} in {text:?}\n  {found:?}"));
                 }
@@ -225,7 +191,7 @@ fn a_call_with_a_block_behind_it_is_one_error_that_passes_the_block_along() {
             }
         }
     }
-    assert_none(&wrong, words.len() * values().count() * STATEMENTS.len());
+    assert_none(&wrong, words.len() * VALUES.len() * STATEMENTS.len());
 }
 
 /// "The parentheses go around the whole condition", and its text holds no block.
@@ -245,24 +211,24 @@ fn a_header_without_its_parentheses_is_one_error_whatever_text_it_holds() {
     };
     let mut wrong = Vec::new();
     for word in ["if", "while"] {
-        for (value, is_repeated) in values() {
+        for value in VALUES {
             let condition = format!("f({value})");
             let written = format!("{word} {condition}");
             let right = format!("{word} ({condition})");
-            wrong.extend(wrong_at(place, [&written, &right], is_repeated, |start| {
+            wrong.extend(differs(place, &written, &right, |start| {
                 let start = start + word.len() + 1;
                 let marked = start..start + condition.len();
                 expected(marked, &condition, "(", "f", &right)
             }));
             let written = format!("{word} (a) && {condition}");
             let right = format!("{word} ((a) && {condition})");
-            wrong.extend(wrong_at(place, [&written, &right], is_repeated, |start| {
+            wrong.extend(differs(place, &written, &right, |start| {
                 let start = start + word.len() + " (a) ".len();
                 expected(start..start + "&&".len(), "&&", "{", "&&", &right)
             }));
         }
     }
-    assert_none(&wrong, 2 * values().count() * 2);
+    assert_none(&wrong, 2 * VALUES.len() * 2);
 }
 
 /// The headers of Laros's own statements, and what's written for a call with a block.
@@ -301,6 +267,60 @@ fn a_header_of_laros_has_no_error_whatever_text_it_holds() {
         wrong.extend(wrong_in(&headers, &value, &tree_of(&value)));
     }
     assert_none(&wrong, TEXTS.len() * headers.len());
+}
+
+/// Beside it, the code of the header is written as Laros has it.
+#[test]
+fn the_advice_writes_the_code_beside_an_element_in_laros_and_the_element_as_it_is() {
+    let element = "<p title=\"a and 'b'\">it isn't 'x' or a === b</p>";
+    for (written, right) in [
+        ("a and §", "a && §"),
+        ("§ or b", "§ || b"),
+        ("f('x', §)", "f(\"x\", §)"),
+        ("a === § && f(§, 'x')", "a == § && f(§, \"x\")"),
+    ] {
+        let [written, right] = [written, right].map(|text| text.replace('§', element));
+        let input = format!("switch ({written}) {{ 1 => g() }}\ny = 2\n");
+        let fix = format!("Write `match ({right}) {{ … }}` instead.");
+        let checked = check(Entry::Body, &input);
+        assert_eq!(checked.diags, [has_no(0, "switch", &fix)], "{input:?}");
+        let input = format!("match ({right}) {{ 1 => g() }}\ny = 2\n");
+        assert_eq!(check(Entry::Body, &input).found, [], "{input:?}");
+    }
+}
+
+/// "What's looped over stays as it's written", and a list of elements tells what its items are. In a header that
+/// lacks nothing but the type, the error is at the word in the type's place.
+#[test]
+fn a_loop_over_a_list_of_elements_has_items_of_markup() {
+    let place = (Entry::Body, "for § { g(x) }\ny = 2\n");
+    let mut wrong = Vec::new();
+    let mut all = 0;
+    for value in VALUES.into_iter().filter(|value| value.starts_with("<p")) {
+        for list in [format!("[{value}]"), format!("[{value}, <b>c</b>]")] {
+            all += 2;
+            let right = format!("(Markup x of {list})");
+            let header = format!("x in {list}");
+            wrong.extend(differs(place, &header, &right, |start| {
+                let written = format!("for {header}");
+                no_loop_at_word(start, "for", &written, &format!("for {right}"))
+            }));
+            let header = format!("(const x of {list})");
+            wrong.extend(differs(place, &header, &right, |start| {
+                let word = start + "(".len();
+                diag(
+                    S156 {
+                        word: "const",
+                        fix: NoteId::WriteOneLike
+                            .with([Arg::from(NoteId::AType), Arg::from("Markup x")]),
+                    },
+                    word..word + "const".len(),
+                    "const",
+                )
+            }));
+        }
+    }
+    assert_none(&wrong, all);
 }
 
 /// One tree for each way that such a statement is read.

@@ -337,7 +337,7 @@ fn method_of_literal(list: Tokens<'_, '_>) -> Option<&'static str> {
 /// Whether `tokens` are one side of an `in`: a value, or a sum of values.
 fn is_operand(tokens: Tokens<'_, '_>) -> bool {
     let is_part = |piece: &Piece<'_>| match piece.kind {
-        Kind::Text => true,
+        Kind::Text | Kind::Element => true,
         Kind::OpenText | Kind::Comment => false,
         Kind::Word => !matches!(
             piece.text(),

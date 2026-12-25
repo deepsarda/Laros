@@ -2,6 +2,7 @@
 
 mod at_keyword;
 mod borrowed;
+mod end_of_piece;
 mod tag;
 
 use laros_diagnostics::{Arg, Diagnostic, messages::S015};
@@ -273,6 +274,10 @@ pub(crate) fn starts_tag(text: &str, offset: usize) -> bool {
         .next()
         .is_some_and(|c| matches!(c, '/' | '>' | '_') || c.is_alphabetic())
 }
+
+/// Names to the lexer that have a value after them: the words before a loop's list, and those that join or
+/// turn tests in other languages. So the `<` of `x of <ul>` starts a tag.
+pub(crate) const WORDS_BEFORE_VALUES: [&str; 6] = ["of", "in", "as", "and", "or", "not"];
 
 /// Whether the `<` at `offset` of code starts a tag, where a value can start: a name follows it
 /// directly, or a `>` ([`starts_tag`]). The name is read whole, so `<is-land>` is a tag, though

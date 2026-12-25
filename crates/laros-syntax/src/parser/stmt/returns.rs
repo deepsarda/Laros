@@ -344,7 +344,7 @@ pub(super) fn remove_return() -> Arg {
 
 /// The advice for a `return` in the loop whose `header` that is: React shows the first item that gets
 /// there, and without the word every item shows.
-fn find_the_item(p: &Parser<'_>, header: TextRange) -> Arg {
+fn find_the_item(p: &mut Parser<'_>, header: TextRange) -> Arg {
     let list = list_to_search(p, header.into());
     let list = list.unwrap_or_else(|| "items".to_owned());
     Arg::Note(

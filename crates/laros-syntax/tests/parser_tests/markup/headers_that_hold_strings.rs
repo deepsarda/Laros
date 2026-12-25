@@ -1,18 +1,19 @@
 //! `@for`, `@foreach` and `@if` with a header as another language writes it, over a value with a
-//! string in it. As in code (`statements/headers_that_hold_strings.rs`), a `;`, a `)`, a `{` or an
-//! `@` that's text in a string is no part of the header: each is one error, and its advice, put in
-//! place of what was written, has no error and holds the string byte for byte (Language
+//! string or an element in it. As in code (`statements/headers_that_hold_strings.rs`), a `;`, a `)`, a
+//! `{` or an `@` that's text there is no part of the header: each is one error, and its advice, put in
+//! place of what was written, has no error and holds the string or the element byte for byte (Language
 //! specification → Statements → Statements of other languages, and Markup → Modes → Back to code with
 //! @, rule 3).
 
 use laros_diagnostics::{
-    NoteId,
+    Code, NoteId,
     messages::{S025, S159},
 };
 
 use crate::around::{assert_none, differs};
 use crate::statements::headers_that_hold_strings::{
-    CONDITIONS, PARTS, STRINGS, advises_another_header, header_in, only_a_part, put_together,
+    CONDITIONS, ELEMENTS, PARTS, STRINGS, advises_another_header, header_in, only_a_part,
+    put_together, strings_and_elements,
 };
 use crate::statements::loops_of_other_languages::no_loop;
 use crate::{Entry, check, diag};
@@ -69,9 +70,9 @@ fn a_loop_in_markup_over_a_value_with_a_string_is_one_error_that_keeps_the_strin
     let mut wrong = Vec::new();
     for place in LOOPS {
         for (header, right) in OVER_A_LIST {
-            for string in STRINGS {
-                let header = header.replace('X', string);
-                let right = format!("@for ({})", right.replace('X', string));
+            for held in strings_and_elements() {
+                let header = header.replace('X', held);
+                let right = format!("@for ({})", right.replace('X', held));
                 let written = format!("@for ({header})");
                 wrong.extend(differs(place, &written, &right, |start| {
                     no_loop(start, &written, &written, &right)
@@ -79,7 +80,10 @@ fn a_loop_in_markup_over_a_value_with_a_string_is_one_error_that_keeps_the_strin
             }
         }
     }
-    assert_none(&wrong, LOOPS.len() * OVER_A_LIST.len() * STRINGS.len());
+    assert_none(
+        &wrong,
+        LOOPS.len() * OVER_A_LIST.len() * strings_and_elements().count(),
+    );
 }
 
 /// With no parentheses it's the same loop, and the same advice.
@@ -100,9 +104,9 @@ fn a_loop_in_markup_with_no_parentheses_keeps_the_string() {
         .collect();
     for (entry, text) in LOOPS {
         for (header, right) in &rows {
-            for string in STRINGS {
-                let right = format!("@for ({})", right.replace('X', string));
-                let written = format!("@for {}", header.replace('X', string));
+            for held in STRINGS {
+                let right = format!("@for ({})", right.replace('X', held));
+                let written = format!("@for {}", header.replace('X', held));
                 let [input, put] = [&written, &right].map(|header| text.replace('§', header));
                 wrong.extend(advises_another_header(entry, &input, &right, &put));
             }
@@ -176,9 +180,9 @@ fn a_foreach_in_markup_over_a_value_with_a_string_is_one_error_that_keeps_the_st
     ];
     for place in LOOPS {
         for (header, right) in rows {
-            for string in STRINGS {
-                let written = format!("@foreach {}", header.replace('X', string));
-                let right = format!("@for ({})", right.replace('X', string));
+            for held in strings_and_elements() {
+                let written = format!("@foreach {}", header.replace('X', held));
+                let right = format!("@for ({})", right.replace('X', held));
                 wrong.extend(differs(place, &written, &right, |start| {
                     diag(
                         S159 {
@@ -192,7 +196,10 @@ fn a_foreach_in_markup_over_a_value_with_a_string_is_one_error_that_keeps_the_st
             }
         }
     }
-    assert_none(&wrong, LOOPS.len() * rows.len() * STRINGS.len());
+    assert_none(
+        &wrong,
+        LOOPS.len() * rows.len() * strings_and_elements().count(),
+    );
 }
 
 /// Texts with `§` for an `@if` or an `else if` up to its block.
@@ -218,9 +225,9 @@ fn an_if_in_markup_with_a_string_and_no_parentheses_keeps_the_string() {
             _ => ("else", "an else if", "@{\"else\"}"),
         };
         for (written, condition, _) in CONDITIONS {
-            for string in STRINGS {
-                let written = format!("{word} {}", written.replace('X', string));
-                let right = format!("{word} ({})", condition.replace('X', string));
+            for held in STRINGS {
+                let written = format!("{word} {}", written.replace('X', held));
+                let right = format!("{word} ({})", condition.replace('X', held));
                 wrong.extend(differs((Entry::Content, text), &written, &right, |start| {
                     diag(
                         S025 {
@@ -251,9 +258,9 @@ fn an_if_in_markup_with_a_string_and_only_a_part_in_parentheses_keeps_the_string
         // The advice for the `if` of an `else` starts at that `if`.
         let named = word.strip_prefix("else ").unwrap_or(word);
         for (part, next, rest, condition) in PARTS {
-            for string in STRINGS {
+            for held in strings_and_elements() {
                 let [part, rest, condition] =
-                    [part, rest, condition].map(|text| text.replace('X', string));
+                    [part, rest, condition].map(|text| text.replace('X', held));
                 let (written, at) = put_together(&part, next, &rest);
                 let written = format!("{word} {written}");
                 let right = format!("{word} ({condition})");
@@ -263,7 +270,10 @@ fn an_if_in_markup_with_a_string_and_only_a_part_in_parentheses_keeps_the_string
             }
         }
     }
-    assert_none(&wrong, CONDITIONALS.len() * PARTS.len() * STRINGS.len());
+    assert_none(
+        &wrong,
+        CONDITIONALS.len() * PARTS.len() * strings_and_elements().count(),
+    );
 }
 
 /// "`@elseif (…) {` and `@elif (…) {` get what Laros has instead."
@@ -275,8 +285,8 @@ fn an_elif_in_markup_with_a_string_keeps_the_string() {
     let conditions = ["text.includes(X)", "!text.includes(X)", "a && text == X"];
     for word in words {
         for condition in conditions {
-            for string in STRINGS {
-                let condition = condition.replace('X', string);
+            for held in strings_and_elements() {
+                let condition = condition.replace('X', held);
                 let written = format!("{word} ({condition})");
                 let right = format!("else if ({condition})");
                 wrong.extend(differs((Entry::Content, text), &written, &right, |start| {
@@ -292,5 +302,38 @@ fn an_elif_in_markup_with_a_string_keeps_the_string() {
             }
         }
     }
-    assert_none(&wrong, words.len() * conditions.len() * STRINGS.len());
+    assert_none(
+        &wrong,
+        words.len() * conditions.len() * strings_and_elements().count(),
+    );
+}
+
+/// With no parentheses, the text up to an element's tag tells that it's no text: "that's a typo, not text, and
+/// the error says what was meant". So the error is at the word, whatever the element holds.
+#[test]
+fn a_header_in_markup_with_an_element_and_no_parentheses_is_one_error_at_its_word() {
+    let headers = [
+        ("@for", "@for todo in text.split(X)"),
+        ("@for", "@for let i = 0; i < text.split(X).length; i++"),
+        ("@if", "@if text.includes(X)"),
+        ("@if", "@if not text.includes(X)"),
+    ];
+    let mut wrong = Vec::new();
+    for (entry, text) in LOOPS {
+        for (word, header) in headers {
+            for element in ELEMENTS {
+                let input = text.replace('§', &header.replace('X', element));
+                let start = text.find('§').expect("a place for the header");
+                let found = check(entry, &input).diags;
+                let is_right = matches!(
+                    &found[..],
+                    [error] if error.code == Code::S025 && error.at == (start..start + word.len())
+                );
+                if !is_right {
+                    wrong.push(format!("{input:?}\n  {found:?}"));
+                }
+            }
+        }
+    }
+    assert_none(&wrong, LOOPS.len() * headers.len() * ELEMENTS.len());
 }

@@ -126,7 +126,7 @@ fn write_not(operand: Tokens<'_, '_>, written: &mut String) -> Option<()> {
                     "." | "?." | "?" | "(" | ")" | "[" | "]" | "{" | "}"
                 )
         }
-        Kind::Text | Kind::OpenText | Kind::Comment => false,
+        Kind::Text | Kind::Element | Kind::OpenText | Kind::Comment => false,
     };
     let is_joined = operand.outside_brackets().any(joins);
     written.push_str(if is_joined { "!(" } else { "!" });

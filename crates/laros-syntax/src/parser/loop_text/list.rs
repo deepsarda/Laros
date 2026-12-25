@@ -40,7 +40,7 @@ pub(super) fn list_in_laros(p: &Parser<'_>, list: Tokens<'_, '_>) -> Option<Stri
 
 /// The list that the loop with the header at `header` goes over, where a call can stand right after
 /// it: `todos`, or `todos.filter((todo) => todo.done)`. `None` when the header tells none.
-pub(crate) fn list_to_search(p: &Parser<'_>, header: Range<usize>) -> Option<String> {
+pub(crate) fn list_to_search(p: &mut Parser<'_>, header: Range<usize>) -> Option<String> {
     /// A longer header, or one over several lines, isn't worth the reading.
     const LONGEST: usize = 256;
     if header.len() > LONGEST {
@@ -124,13 +124,7 @@ pub(super) fn type_shown_by(list: Tokens<'_, '_>) -> Option<&'static str> {
 fn type_of_literal<'p, 'a>(list: Tokens<'p, 'a>) -> Option<(&'static str, Tokens<'p, 'a>)> {
     list.after(&["["])?;
     let (items, after) = list.split_brackets()?;
-    let first = items.0.first()?;
-    let ty = match first.kind {
-        Kind::Text => "string",
-        _ if starts_with_digit(first) => "number",
-        _ => return None,
-    };
-    Some((ty, after))
+    Some((items.0.first()?.type_shown()?, after))
 }
 
 /// The type of what `text.split(",")` gives, where `list` starts with that, and what follows it. Money
@@ -138,11 +132,7 @@ fn type_of_literal<'p, 'a>(list: Tokens<'p, 'a>) -> Option<(&'static str, Tokens
 fn type_of_split<'p, 'a>(list: Tokens<'p, 'a>) -> Option<(&'static str, Tokens<'p, 'a>)> {
     let (args, after) = args_and_after(list, "split")?;
     let first = args.0.first()?;
-    (!starts_with_digit(first)).then_some(("string", after))
-}
-
-fn starts_with_digit(piece: &Piece<'_>) -> bool {
-    piece.text().starts_with(|c: char| c.is_ascii_digit())
+    (!first.is_number()).then_some(("string", after))
 }
 
 /// What the first `.call(…)` in `list` is called with, and what follows it.

@@ -6,8 +6,9 @@
 //! after the one of `if (a)` it's a branch's tag. So a scan tells each token it passes.
 
 use crate::SyntaxKind;
+use crate::lexer::WORDS_BEFORE_VALUES;
 use crate::parser::Parser;
-use crate::parser::ahead::{Ahead, is_tag_after_lt};
+use crate::parser::ahead::{Ahead, CodeTokens, is_tag_after_lt};
 
 /// What a scan has read, as far as that tells whether a tag can start next.
 #[derive(Debug)]
@@ -59,6 +60,23 @@ impl TagStarts {
             kind => !kind.can_end_statement(),
         };
         self.before = kind;
+    }
+
+    /// [`Self::pass`] for `token`, which may be a word that has a value after it, like the `of` before a
+    /// loop's list or another language's `and`. To the lexer each is a name, but no name stands straight
+    /// behind a value on its line. A `not` stands where a value may.
+    pub(super) fn pass_token(&mut self, p: &Parser<'_>, token: Ahead) {
+        let written = &p.text()[token.start..token.end];
+        let is_in_place = if written == "not" {
+            !matches!(self.before, SyntaxKind::DOT | SyntaxKind::QUESTION_DOT)
+        } else {
+            !self.at_value && !token.break_before
+        };
+        self.pass(if is_in_place && WORDS_BEFORE_VALUES.contains(&written) {
+            SyntaxKind::COMMA
+        } else {
+            CodeTokens::last_kind(token.kind)
+        });
     }
 
     /// The kind of the token passed last. A keyword that names a member, as in `todo.is`, is a name,

@@ -17,6 +17,7 @@ use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::expr::code_to_write::quote_code;
 use crate::parser::expr::foreign_infix::starts_right_side;
 use crate::parser::expr::postfix::parse_member_name;
+use crate::parser::tag_starts::TagStarts;
 use crate::parser::{CompletedMarker, Parser};
 
 /// Whether an arrow at the cursor reads a member of `value`, with nothing beside it: `user->name`. So does
@@ -174,8 +175,14 @@ fn passes_on(p: &mut Parser<'_>, n: usize, param: &str) -> bool {
     let mut depth = 0_usize;
     let mut is_used = false;
     let mut before = SyntaxKind::EOF;
+    let mut tags = TagStarts::after(SyntaxKind::NAME);
     let mut token = code_at(p, start);
     while token.start < shown && token.kind != SyntaxKind::EOF {
+        // What stands in an element is no code.
+        if let Some(end) = p.end_of_element_within(shown, token, &tags) {
+            token.kind = SyntaxKind::SLASH_GT;
+            token.end = end;
+        }
         match token.kind {
             SyntaxKind::L_PAREN => depth += 1,
             SyntaxKind::R_PAREN if depth == 1 => break,
@@ -192,6 +199,7 @@ fn passes_on(p: &mut Parser<'_>, n: usize, param: &str) -> bool {
             _ => {}
         }
         before = token.kind;
+        tags.pass(token.kind);
         token = code_at(p, token.end);
     }
     is_used

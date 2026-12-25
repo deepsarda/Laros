@@ -46,11 +46,11 @@ pub(super) fn if_instead(
     let chosen = stmt.first_child()?;
     Choice::of(&without_brackets(chosen.clone())?)?;
     let (marks, shows_markup) = parts_of(chosen.clone());
-    let reader: &Parser<'_> = p;
+    let text = &p.text()[usize::from(start)..];
     let mut writer = Writer {
-        p: reader,
+        p,
         start,
-        text: &reader.text()[usize::from(start)..],
+        text,
         ifs_left: MAX_IFS,
         tests: Vec::new(),
         for_texts: Vec::new(),
@@ -280,10 +280,10 @@ impl Shown {
 }
 
 struct Writer<'p, 'a> {
-    p: &'p Parser<'a>,
+    p: &'p mut Parser<'a>,
     /// Where the text starts that the ranges of the nodes count from.
     start: TextSize,
-    text: &'p str,
+    text: &'a str,
     ifs_left: usize,
     /// The tests written out so far.
     tests: Vec<TextRange>,
@@ -352,7 +352,7 @@ struct Test {
 
 impl Test {
     /// The test at `written`, which is left out when Laros may write it some other way.
-    fn of(p: &Parser<'_>, written: TextRange) -> Self {
+    fn of(p: &mut Parser<'_>, written: TextRange) -> Self {
         let both = test_both_ways_at(p, written.into()).and_then(|[mut is, mut is_not]| {
             for test in [&mut is, &mut is_not] {
                 test.code = without_parens(p, &test.code)?.0.to_owned();

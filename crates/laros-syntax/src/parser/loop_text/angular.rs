@@ -21,14 +21,14 @@ use super::pieces::{Kind, Piece, Tokens};
 const VARIABLES: [&str; 6] = ["index", "first", "last", "count", "even", "odd"];
 
 /// Whether the header at `header` is one with such a variable after its list.
-pub(crate) fn tells_positions(p: &Parser<'_>, header: Range<usize>) -> bool {
+pub(crate) fn tells_positions(p: &mut Parser<'_>, header: Range<usize>) -> bool {
     // No header of Laros's own has a `$` but in a string.
     p.text()[header.clone()].contains('$')
         && WithPositions::of(Tokens::of(&p.pieces_in(header))).is_some()
 }
 
 /// Whether the header at `header` has a `track` in the place of `key`.
-pub(crate) fn has_track(p: &Parser<'_>, header: Range<usize>) -> bool {
+pub(crate) fn has_track(p: &mut Parser<'_>, header: Range<usize>) -> bool {
     is_tracked(Tokens::of(&p.pieces_in(header)))
 }
 
@@ -52,7 +52,7 @@ pub(super) fn tracked<'p, 'a>(written: Tokens<'p, 'a>) -> Option<Tokens<'p, 'a>>
 /// The loop over the positions to write for the header at `header`, if that [tells
 /// them](tells_positions).
 pub(super) fn loop_over_positions(
-    p: &Parser<'_>,
+    p: &mut Parser<'_>,
     start: LoopStart,
     header: Range<usize>,
 ) -> Option<Arg> {
@@ -162,8 +162,11 @@ fn key_by_position(
         }
         before = text;
     }
-    // The item may stand in the hole of a string too.
-    let has_hole = |piece: &Piece<'_>| piece.kind == Kind::Text && holds_hole(piece.text());
+    // The item may stand in the hole of a string or of an element too.
+    let has_hole = |piece: &Piece<'_>| match piece.kind {
+        Kind::Text => holds_hole(piece.text()),
+        kind => kind == Kind::Element,
+    };
     let is_told = Tokens::of(&code).is_path_with_calls() && !code.iter().any(has_hole);
     if is_told && p.kind_of_inserted(&written).is_some() {
         written

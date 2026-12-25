@@ -30,12 +30,13 @@ pub(super) fn while_line(test: &str) -> String {
 }
 
 /// [`test_in_laros`] of the code at `written`.
-pub(crate) fn test_at(p: &Parser<'_>, written: Range<usize>) -> Option<String> {
-    test_in_laros(p, Tokens::of(&p.pieces_in(written)))
+pub(crate) fn test_at(p: &mut Parser<'_>, written: Range<usize>) -> Option<String> {
+    let pieces = p.pieces_in(written);
+    test_in_laros(p, Tokens::of(&pieces))
 }
 
 /// [`both_ways_in_laros`] of the code at `written`.
-pub(crate) fn test_both_ways_at(p: &Parser<'_>, written: Range<usize>) -> Option<[InLaros; 2]> {
+pub(crate) fn test_both_ways_at(p: &mut Parser<'_>, written: Range<usize>) -> Option<[InLaros; 2]> {
     let both = both_ways_in_laros(Tokens::of(&p.pieces_in(written)))?;
     both.iter()
         .all(|test| is_shown(p, &test.code))

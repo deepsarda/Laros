@@ -195,12 +195,15 @@ pub(super) const OTHERS: [Statement; 8] = [
 /// A condition as it's written, the one that Laros has, and its opposite. A `!` is of the one value behind
 /// it, so only an operator between two values needs parentheses for it, and a `not` is of all that's
 /// compared behind it: Python and Ruby read `not a == b` as `not (a == b)`.
-const CONDITIONS: [(&str, &str, &str); 37] = [
+const CONDITIONS: [(&str, &str, &str); 39] = [
     ("a", "a", "!a"),
     ("a.b", "a.b", "!a.b"),
     ("!a", "!a", "a"),
     ("a == 1", "a == 1", "!(a == 1)"),
     ("a < b", "a < b", "!(a < b)"),
+    // No tag, though a letter follows the `<`.
+    ("a <b", "a <b", "!(a <b)"),
+    ("a<b && c>d", "a<b && c>d", "!(a<b && c>d)"),
     ("a && b", "a && b", "!(a && b)"),
     ("a and b", "a && b", "!(a && b)"),
     ("a or b", "a || b", "!(a || b)"),
