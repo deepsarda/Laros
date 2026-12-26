@@ -1,0 +1,243 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (260 bytes, trailing-lf) ===
+function void f() {
+  count * gql"$"
+  mach / b
+  retrun % 1
+  pages + "b"
+  foreach - f(b)
+  <!-- d -->
+  count < b
+  mach <= 1
+  retrun > f(b)
+  pages >= url"/a"
+  foreach == "b"
+  count != gql"$"
+  <!-- d --> mach && f(b)
+  retrun || b
+  pages ?? url"/a"
+}
+=== OUTPUT ===
+SOURCE_FILE@0..260
+  FUNCTION_DECL@0..259
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..259
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      EXPR_STMT@22..36
+        BIN_EXPR@22..36
+          PATH_EXPR@22..27
+            NAME@22..27 "count"
+          WHITESPACE@27..28 " "
+          STAR@28..29 "*"
+          WHITESPACE@29..30 " "
+          TAGGED_STRING_EXPR@30..36
+            TAGGED_STRING_NAME@30..33 "gql"
+            STRING_EXPR@33..36
+              STRING_OPEN@33..34 "\""
+              STRING_TEXT@34..35 "$"
+              STRING_CLOSE@35..36 "\""
+      NEWLINE@36..37 "\n"
+      WHITESPACE@37..39 "  "
+      EXPR_STMT@39..47
+        BIN_EXPR@39..47
+          PATH_EXPR@39..43
+            NAME@39..43 "mach"
+          WHITESPACE@43..44 " "
+          SLASH@44..45 "/"
+          WHITESPACE@45..46 " "
+          PATH_EXPR@46..47
+            NAME@46..47 "b"
+      NEWLINE@47..48 "\n"
+      WHITESPACE@48..50 "  "
+      EXPR_STMT@50..60
+        BIN_EXPR@50..60
+          PATH_EXPR@50..56
+            NAME@50..56 "retrun"
+          WHITESPACE@56..57 " "
+          PERCENT@57..58 "%"
+          WHITESPACE@58..59 " "
+          LITERAL_EXPR@59..60
+            NUMBER@59..60 "1"
+      NEWLINE@60..61 "\n"
+      WHITESPACE@61..63 "  "
+      EXPR_STMT@63..74
+        BIN_EXPR@63..74
+          PATH_EXPR@63..68
+            NAME@63..68 "pages"
+          WHITESPACE@68..69 " "
+          PLUS@69..70 "+"
+          WHITESPACE@70..71 " "
+          STRING_EXPR@71..74
+            STRING_OPEN@71..72 "\""
+            STRING_TEXT@72..73 "b"
+            STRING_CLOSE@73..74 "\""
+      NEWLINE@74..75 "\n"
+      WHITESPACE@75..77 "  "
+      EXPR_STMT@77..91
+        BIN_EXPR@77..91
+          PATH_EXPR@77..84
+            NAME@77..84 "foreach"
+          WHITESPACE@84..85 " "
+          MINUS@85..86 "-"
+          WHITESPACE@86..87 " "
+          CALL_EXPR@87..91
+            PATH_EXPR@87..88
+              NAME@87..88 "f"
+            ARG_LIST@88..91
+              L_PAREN@88..89 "("
+              ARG@89..90
+                PATH_EXPR@89..90
+                  NAME@89..90 "b"
+              R_PAREN@90..91 ")"
+      NEWLINE@91..92 "\n"
+      WHITESPACE@92..94 "  "
+      COMMENT@94..104 "<!-- d -->"
+      NEWLINE@104..105 "\n"
+      WHITESPACE@105..107 "  "
+      EXPR_STMT@107..116
+        BIN_EXPR@107..116
+          PATH_EXPR@107..112
+            NAME@107..112 "count"
+          WHITESPACE@112..113 " "
+          LT@113..114 "<"
+          WHITESPACE@114..115 " "
+          PATH_EXPR@115..116
+            NAME@115..116 "b"
+      NEWLINE@116..117 "\n"
+      WHITESPACE@117..119 "  "
+      EXPR_STMT@119..128
+        BIN_EXPR@119..128
+          PATH_EXPR@119..123
+            NAME@119..123 "mach"
+          WHITESPACE@123..124 " "
+          LT_EQ@124..126 "<="
+          WHITESPACE@126..127 " "
+          LITERAL_EXPR@127..128
+            NUMBER@127..128 "1"
+      NEWLINE@128..129 "\n"
+      WHITESPACE@129..131 "  "
+      EXPR_STMT@131..144
+        BIN_EXPR@131..144
+          PATH_EXPR@131..137
+            NAME@131..137 "retrun"
+          WHITESPACE@137..138 " "
+          GT@138..139 ">"
+          WHITESPACE@139..140 " "
+          CALL_EXPR@140..144
+            PATH_EXPR@140..141
+              NAME@140..141 "f"
+            ARG_LIST@141..144
+              L_PAREN@141..142 "("
+              ARG@142..143
+                PATH_EXPR@142..143
+                  NAME@142..143 "b"
+              R_PAREN@143..144 ")"
+      NEWLINE@144..145 "\n"
+      WHITESPACE@145..147 "  "
+      EXPR_STMT@147..163
+        BIN_EXPR@147..163
+          PATH_EXPR@147..152
+            NAME@147..152 "pages"
+          WHITESPACE@152..153 " "
+          GT_EQ@153..155 ">="
+          WHITESPACE@155..156 " "
+          TAGGED_STRING_EXPR@156..163
+            TAGGED_STRING_NAME@156..159 "url"
+            STRING_EXPR@159..163
+              STRING_OPEN@159..160 "\""
+              STRING_TEXT@160..162 "/a"
+              STRING_CLOSE@162..163 "\""
+      NEWLINE@163..164 "\n"
+      WHITESPACE@164..166 "  "
+      EXPR_STMT@166..180
+        BIN_EXPR@166..180
+          PATH_EXPR@166..173
+            NAME@166..173 "foreach"
+          WHITESPACE@173..174 " "
+          EQ_EQ@174..176 "=="
+          WHITESPACE@176..177 " "
+          STRING_EXPR@177..180
+            STRING_OPEN@177..178 "\""
+            STRING_TEXT@178..179 "b"
+            STRING_CLOSE@179..180 "\""
+      NEWLINE@180..181 "\n"
+      WHITESPACE@181..183 "  "
+      EXPR_STMT@183..198
+        BIN_EXPR@183..198
+          PATH_EXPR@183..188
+            NAME@183..188 "count"
+          WHITESPACE@188..189 " "
+          BANG_EQ@189..191 "!="
+          WHITESPACE@191..192 " "
+          TAGGED_STRING_EXPR@192..198
+            TAGGED_STRING_NAME@192..195 "gql"
+            STRING_EXPR@195..198
+              STRING_OPEN@195..196 "\""
+              STRING_TEXT@196..197 "$"
+              STRING_CLOSE@197..198 "\""
+      NEWLINE@198..199 "\n"
+      WHITESPACE@199..201 "  "
+      COMMENT@201..211 "<!-- d -->"
+      WHITESPACE@211..212 " "
+      EXPR_STMT@212..224
+        BIN_EXPR@212..224
+          PATH_EXPR@212..216
+            NAME@212..216 "mach"
+          WHITESPACE@216..217 " "
+          AMP_AMP@217..219 "&&"
+          WHITESPACE@219..220 " "
+          CALL_EXPR@220..224
+            PATH_EXPR@220..221
+              NAME@220..221 "f"
+            ARG_LIST@221..224
+              L_PAREN@221..222 "("
+              ARG@222..223
+                PATH_EXPR@222..223
+                  NAME@222..223 "b"
+              R_PAREN@223..224 ")"
+      NEWLINE@224..225 "\n"
+      WHITESPACE@225..227 "  "
+      EXPR_STMT@227..238
+        BIN_EXPR@227..238
+          PATH_EXPR@227..233
+            NAME@227..233 "retrun"
+          WHITESPACE@233..234 " "
+          PIPE_PIPE@234..236 "||"
+          WHITESPACE@236..237 " "
+          PATH_EXPR@237..238
+            NAME@237..238 "b"
+      NEWLINE@238..239 "\n"
+      WHITESPACE@239..241 "  "
+      EXPR_STMT@241..257
+        BIN_EXPR@241..257
+          PATH_EXPR@241..246
+            NAME@241..246 "pages"
+          WHITESPACE@246..247 " "
+          QUESTION_QUESTION@247..249 "??"
+          WHITESPACE@249..250 " "
+          TAGGED_STRING_EXPR@250..257
+            TAGGED_STRING_NAME@250..253 "url"
+            STRING_EXPR@253..257
+              STRING_OPEN@253..254 "\""
+              STRING_TEXT@254..256 "/a"
+              STRING_CLOSE@256..257 "\""
+      NEWLINE@257..258 "\n"
+      R_BRACE@258..259 "}"
+  NEWLINE@259..260 "\n"
+=== DIAGNOSTICS ===
+(none)

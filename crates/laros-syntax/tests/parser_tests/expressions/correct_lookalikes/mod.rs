@@ -9,6 +9,7 @@ mod comparisons;
 mod lambdas;
 mod question_marks_and_colons;
 mod records;
+mod signs_behind_a_name;
 mod type_tests;
 mod words_and_paths;
 

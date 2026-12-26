@@ -223,6 +223,7 @@ fn a_call_of_a_name_like_a_keyword_with_no_block_after_it_has_no_error() {
         "return §(a)\n",
         "f(() => { §(a) })\ny = 2\n",
         "§(a, () => { g() })\ny = 2\n",
+        "mount Post b = §(a) cleanup { g() }\ny = 2\n",
     ];
     for text in texts {
         let plain = check(Entry::Body, &text.replace('§', "name"));
