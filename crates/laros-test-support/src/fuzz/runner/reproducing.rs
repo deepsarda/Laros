@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use super::tests::{texts_with_a_needle, use_stack};
 use super::{CASE_STACK, Fuzz};
-use crate::fuzz::processor_time::use_up;
+use crate::fuzz::processor_time::pretend_to_use;
 
 /// [`run_test`] of an ignored test of this module.
 fn run(test: &str, vars: &[(&str, &str)]) -> (bool, String) {
@@ -97,10 +97,10 @@ fn a_property_that_panics_on_some_texts() {
 #[ignore = "fails on purpose: run by the tests below"]
 fn a_property_that_is_slow_on_some_texts() {
     Fuzz::new("slow needle", 240)
-        .with_limits(Duration::from_secs(30), Duration::from_millis(20))
+        .with_limits(Duration::from_secs(30), Duration::from_millis(500))
         .run(texts_with_a_needle, |input| {
             if input.files[0].1.contains("é3") {
-                use_up(Duration::from_millis(40));
+                pretend_to_use(Duration::from_secs(1));
             }
             Ok(vec![])
         });

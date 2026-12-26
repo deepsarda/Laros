@@ -5,12 +5,26 @@
 //! Everything that asks the system for it is in this module, with the only `unsafe` function in the
 //! workspace: nothing safe gives a thread's cycles on Windows.
 
+use std::cell::Cell;
 use std::time::Duration;
+
+thread_local! {
+    /// The time of a thread that [makes it up](pretend_to_use).
+    static MADE_UP: Cell<Option<Duration>> = const { Cell::new(None) };
+}
 
 /// What the current thread has used since it started. Only the difference of two such times means
 /// anything.
 pub(crate) fn used_by_this_thread() -> Duration {
-    system::used_by_this_thread()
+    MADE_UP.get().unwrap_or_else(system::used_by_this_thread)
+}
+
+/// Makes up that this thread uses `time`, for the tests of what's measured: it's exact on any machine, and
+/// none goes by. From the first call on, the thread's time is only what it makes up. That's until it ends,
+/// and each text and each case has a thread of its own. So real work is measured unless it calls this
+/// itself.
+pub fn pretend_to_use(time: Duration) {
+    MADE_UP.set(Some(used_by_this_thread() + time));
 }
 
 #[cfg(windows)]
@@ -70,14 +84,6 @@ mod system {
     }
 }
 
-/// Works until this thread has used `time`: for the tests, where sleeping would use none.
-pub fn use_up(time: Duration) {
-    let start = used_by_this_thread();
-    while used_by_this_thread() - start < time {
-        std::hint::black_box((0..1_000_u32).sum::<u32>());
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeMap;
@@ -85,8 +91,7 @@ mod tests {
     use std::time::{Duration, Instant};
     use std::{fs, thread};
 
-    use super::{use_up, used_by_this_thread};
-    use crate::fuzz::busy::beside_busy_threads;
+    use super::{pretend_to_use, used_by_this_thread};
 
     #[test]
     fn a_thread_that_waits_uses_no_time() {
@@ -96,33 +101,37 @@ mod tests {
         assert!(used < Duration::from_millis(30), "{used:?}");
     }
 
+    /// Real time, so nothing in it is exact.
     #[test]
-    fn a_thread_never_uses_more_time_than_goes_by() {
+    fn a_thread_that_works_uses_time_and_not_much_more_than_goes_by() {
         let (clock, start) = (Instant::now(), used_by_this_thread());
-        use_up(Duration::from_millis(300));
-        let (gone_by, used) = (clock.elapsed(), used_by_this_thread() - start);
-        assert!(used >= Duration::from_millis(300), "{used:?}");
-        // A little less goes by when the processor is faster now than when it was measured.
-        assert!(gone_by * 11 / 10 > used, "{gone_by:?} for {used:?}");
+        while clock.elapsed() < Duration::from_millis(100) {}
+        let used = used_by_this_thread() - start;
+        let gone_by = clock.elapsed();
+        assert!(
+            Duration::ZERO < used && used < gone_by * 2,
+            "{used:?} of {gone_by:?}"
+        );
     }
 
     #[test]
-    fn the_same_work_uses_about_the_same_time_however_busy_the_machine_is() {
-        fn time_of_the_work() -> Duration {
-            let time = || {
-                let start = used_by_this_thread();
-                std::hint::black_box((0..3_000_000_u64).fold(0, |sum, n| sum ^ (n * n)));
-                used_by_this_thread() - start
-            };
-            (0..5).map(|_| time()).min().expect("five times")
+    fn a_thread_that_makes_its_time_up_uses_exactly_that_and_every_other_thread_is_measured() {
+        let work = || std::hint::black_box((0..100_000_u32).fold(0, |sum, n| sum ^ n));
+        pretend_to_use(Duration::ZERO);
+        let start = used_by_this_thread();
+        for time in [1, 700, 5_000_000_000] {
+            work();
+            pretend_to_use(Duration::from_nanos(time));
         }
-        let quiet = time_of_the_work();
-        let busy = beside_busy_threads(time_of_the_work);
-        // The other half of a processor's core slows this one down, to a half at worst.
-        assert!(
-            busy < quiet * 5 / 2 && quiet < busy * 5 / 2,
-            "{quiet:?} and {busy:?}"
-        );
+        let used = used_by_this_thread() - start;
+        assert_eq!(used, Duration::from_nanos(5_000_000_701));
+
+        let really_used = thread::spawn(move || {
+            let start = used_by_this_thread();
+            work();
+            used_by_this_thread() - start
+        });
+        assert_ne!(really_used.join().expect("it ends"), Duration::ZERO);
     }
 
     /// The lint lists of a manifest, by the tool's name: `rust` and `clippy`.

@@ -6,15 +6,16 @@ use std::fmt::Write as _;
 use std::path::Path;
 use std::sync::Arc;
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use super::ending::end_the_process;
 use super::thread_of_case::{GivenUp, run_alone};
 use super::{Check, Fuzz, Generate};
-use crate::fuzz::minimize::{Budget, minimize};
+use crate::fuzz::minimize::minimize;
 use crate::fuzz::{Failure, Input};
 
-/// How many distinct failures are minimized, and what each minimization may spend.
+/// How many distinct failures are minimized, and what each minimization may spend: checks, and the
+/// processor time that they use. So a busy machine changes nothing about what it finds.
 const MINIMIZED_FAILURES: usize = 6;
 const MINIMIZE_CHECKS: usize = 4_000;
 const MINIMIZE_TIME: Duration = Duration::from_secs(10);
@@ -107,25 +108,24 @@ impl Fuzz {
         failure: &Failure,
         check: &Arc<Check>,
     ) -> (Input, usize, Option<(Input, GivenUp)>) {
-        let mut budget = Budget {
-            checks_left: MINIMIZE_CHECKS,
-            deadline: Instant::now() + MINIMIZE_TIME,
-            checks_run: 0,
-        };
-        let mut hung = None;
-        let small = minimize(input, &mut budget, &mut |candidate: &Input| {
-            if hung.is_some() {
+        let (mut checks, mut used, mut hung) = (0, Duration::ZERO, None);
+        let small = minimize(input, &mut |candidate: &Input| {
+            if hung.is_some() || checks == MINIMIZE_CHECKS || used >= MINIMIZE_TIME {
                 return false;
             }
+            checks += 1;
             match run_alone(candidate, check, self.hang_limit) {
-                Ok(result) => result.is_err_and(|f| f.same_as(failure)),
+                Ok((time, result)) => {
+                    used += time;
+                    result.is_err_and(|f| f.same_as(failure))
+                }
                 Err(reason) => {
                     hung = Some((candidate.clone(), reason));
                     false
                 }
             }
         });
-        (small, budget.checks_run, hung)
+        (small, checks, hung)
     }
 }
 

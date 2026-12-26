@@ -2,9 +2,8 @@
 //! after all the others, at four times its length, since other programs may be why. Only what's slow
 //! again fails the test.
 //!
-//! How long the work here takes is a rule: so many times as long as linear work, for each row of
-//! names in each of its timings. It's processor time that's used up, so a busy machine changes none
-//! of it. One test alone does real work, which other programs slow down.
+//! How long the work here takes is made up: so many times as long as linear work, for each row of names in
+//! each of its timings.
 
 use std::thread::ThreadId;
 
@@ -57,7 +56,7 @@ impl Timings {
         } else {
             ratio(row, is_second)
         };
-        use_up((SMALL * eighths).mul_f64(ratio));
+        pretend_to_use((SMALL * eighths).mul_f64(ratio));
     }
 
     /// The letters of the rows in the order they were timed. The first `sorted` are put in order,
@@ -78,27 +77,11 @@ pub(super) fn ending(name: &'static str, rows: &[Text], work: fn(&str)) -> Resul
     })
 }
 
-/// `report` with a `_` for each number that was measured, which are those with a point.
-fn without_measures(report: &str) -> String {
-    let word = |word: &str| {
-        let number = word.trim_start_matches('(').trim_end_matches(',');
-        let is_measured = number.starts_with(|c: char| c.is_ascii_digit()) && number.contains('.');
-        if is_measured {
-            word.replace(number, "_")
-        } else {
-            word.to_owned()
-        }
-    };
-    let words: Vec<String> = report.split(' ').map(word).collect();
-    // Either is read: which of them a report of one text says isn't what these tests are about.
-    words.join(" ").replace("on 1 texts.", "on 1 text.")
-}
-
-/// The first lines of the report of the work `name` that's slow on `slow`.
-fn slow_on(name: &str, slow: &str) -> String {
+/// The first lines of the report of the work `name` that's slow on `count` texts.
+fn slow_on(name: &str, count: usize) -> String {
     format!(
-        "{name} doesn't take time linear in its input on {slow}. The whole text took, beside 8 times \
-         what an eighth of it does:"
+        "{name} doesn't take time linear in its input on {count} texts. The whole text took, beside 8 \
+         times what an eighth of it does:"
     )
 }
 
@@ -110,36 +93,24 @@ fn weren_t_timed_again(count: usize) -> String {
     )
 }
 
-/// Work that takes a tenth of `tenths` times as long on the larger text of a row as linear work does.
-fn count_up(text: &str, tenths: usize) {
-    let eighths = text.len() / 2_000;
-    let tenths = if is_smaller(text) { 10 } else { tenths };
-    black_box((0..eighths * tenths * 10_000).fold(0, |sum: usize, n| sum ^ (n * n)));
-}
-
 /// The limit is 1.5 times as long.
 #[test]
-fn work_under_the_limit_passes_and_work_over_it_is_reported_beside_busy_threads() {
-    let (under, over) = beside_busy_threads(|| {
-        let row = rows("a");
-        (
-            ending("under the limit", &row, |text| count_up(text, 14)),
-            ending("over the limit", &row, |text| count_up(text, 20)),
-        )
+fn work_just_under_the_limit_passes_and_work_just_over_it_is_reported() {
+    static UNDER: Timings = Timings::new();
+    static OVER: Timings = Timings::new();
+    let under = ending("under the limit", &rows("a"), |text| {
+        UNDER.work(text, |_, _| 1.49);
     });
-    assert_eq!(under, Ok(()));
-    let report = without_measures(&over.expect_err("it's slow"));
+    assert_eq!((under, UNDER.of_rows(1)), (Ok(()), String::from("a")));
+    let over = ending("over the limit", &rows("a"), |text| {
+        OVER.work(text, |_, _| 1.51);
+    });
     let expected = [
-        &slow_on("over the limit", "1 text"),
-        "\n- row a, 8000 times\n    \"a\" + \" x\" * n",
-        "\n    _ times as long (_, and _ for the eighth)",
+        &slow_on("over the limit", 1),
+        "\n- row a, 32000 times\n    \"a\" + \" x\" * n",
+        "\n    1.5 times as long when timed again (4.83ms, and 400.00µs for the eighth)",
     ];
-    // Beside so many threads the first timing may be past twice the limit.
-    let report = report.replace(" when timed again", "");
-    assert_eq!(
-        report.replace("32000 times", "8000 times"),
-        expected.concat()
-    );
+    assert_eq!(over.expect_err("it's slow"), expected.concat());
 }
 
 #[test]
@@ -161,8 +132,8 @@ fn the_first_text_that_is_slow_when_timed_again_ends_the_test() {
     static TIMED: Timings = Timings::new();
     fn twice_as_long(text: &str) {
         TIMED.work(text, |row, _| match row {
-            'b' => 1.95,
-            'c' => 2.45,
+            'b' => 1.9,
+            'c' => 2.4,
             'd' => 1.7,
             'e' => 2.7,
             'f' => 2.2,
@@ -172,17 +143,17 @@ fn the_first_text_that_is_slow_when_timed_again_ends_the_test() {
     let report = ending("twice as long", &rows("abcdef"), twice_as_long).expect_err("it's slow");
     assert_eq!(TIMED.of_rows(6), "abcdefa");
     let expected = [
-        &slow_on("twice as long", "1 text"),
+        &slow_on("twice as long", 1),
         "\n- row a, 32000 times\n    \"a\" + \" x\" * n",
-        "\n    _ times as long when timed again (_, and _ for the eighth)",
+        "\n    2.0 times as long when timed again (6.40ms, and 400.00µs for the eighth)",
         &weren_t_timed_again(5),
-        "\n- row e, 8000 times: _ times as long",
-        "\n- row c, 8000 times: _ times as long",
-        "\n- row f, 8000 times: _ times as long",
-        "\n- row b, 8000 times: _ times as long",
-        "\n- row d, 8000 times: _ times as long",
+        "\n- row e, 8000 times: 2.7 times as long",
+        "\n- row c, 8000 times: 2.4 times as long",
+        "\n- row f, 8000 times: 2.2 times as long",
+        "\n- row b, 8000 times: 1.9 times as long",
+        "\n- row d, 8000 times: 1.7 times as long",
     ];
-    assert_eq!(without_measures(&report), expected.concat());
+    assert_eq!(report, expected.concat());
 }
 
 /// Other programs can't make linear work take four times as long, and one slow text is enough for the
@@ -192,28 +163,28 @@ fn past_twice_the_limit_nothing_is_timed_again() {
     static TIMED: Timings = Timings::new();
     fn one_far_slower(text: &str) {
         TIMED.work(text, |row, _| match row {
-            'a' => 2.45,
+            'a' => 2.4,
             'b' => 1.7,
             'c' => 4.0,
             'd' => 2.7,
-            'e' => 1.95,
+            'e' => 1.9,
             _ => 2.2,
         });
     }
     let report = ending("one far slower", &rows("abcdef"), one_far_slower).expect_err("it's slow");
     assert_eq!(TIMED.of_rows(6), "abcdef");
     let expected = [
-        &slow_on("one far slower", "1 text"),
+        &slow_on("one far slower", 1),
         "\n- row c, 8000 times\n    \"c\" + \" x\" * n",
-        "\n    _ times as long (_, and _ for the eighth)",
+        "\n    4.0 times as long (3.20ms, and 100.00µs for the eighth)",
         &weren_t_timed_again(5),
-        "\n- row d, 8000 times: _ times as long",
-        "\n- row a, 8000 times: _ times as long",
-        "\n- row f, 8000 times: _ times as long",
-        "\n- row e, 8000 times: _ times as long",
-        "\n- row b, 8000 times: _ times as long",
+        "\n- row d, 8000 times: 2.7 times as long",
+        "\n- row a, 8000 times: 2.4 times as long",
+        "\n- row f, 8000 times: 2.2 times as long",
+        "\n- row e, 8000 times: 1.9 times as long",
+        "\n- row b, 8000 times: 1.7 times as long",
     ];
-    assert_eq!(without_measures(&report), expected.concat());
+    assert_eq!(report, expected.concat());
 }
 
 #[test]
@@ -252,18 +223,16 @@ fn the_texts_that_took_longest_are_reported_first() {
     }
     let report = ending("far slower", &rows("abc"), far_slower).expect_err("it's slow");
     assert_eq!(TIMED.of_rows(3), "abc");
-    let of_row = |row: char| {
-        format!(
-            "\n- row {row}, 8000 times\n    \"{row}\" + \" x\" * n\n    _ times as long (_, and _ for the eighth)"
-        )
+    let of_row = |row: char, took: &str| {
+        format!("\n- row {row}, 8000 times\n    \"{row}\" + \" x\" * n\n    {took} for the eighth)")
     };
     let expected = [
-        slow_on("far slower", "3 texts"),
-        of_row('c'),
-        of_row('a'),
-        of_row('b'),
+        slow_on("far slower", 3),
+        of_row('c', "6.0 times as long (4.80ms, and 100.00µs"),
+        of_row('a', "5.0 times as long (4.00ms, and 100.00µs"),
+        of_row('b', "4.0 times as long (3.20ms, and 100.00µs"),
     ];
-    assert_eq!(without_measures(&report), expected.concat());
+    assert_eq!(report, expected.concat());
 }
 
 /// The timings of `rows`, whose larger text took this many tenths of the time of linear work.
@@ -299,7 +268,7 @@ fn each_list_of_a_report_shows_eight_texts_and_says_how_many_more_there_are() {
         let slow_lines: String = slow.chars().take(8).map(of_slow).collect();
         let doubted_lines: String = doubted.chars().take(8).map(of_doubted).collect();
         let expected = [
-            &slow_on("slow", &format!("{} texts", slow.len())),
+            &slow_on("slow", slow.len()),
             &*slow_lines,
             more_slow,
             &weren_t_timed_again(doubted.len()),

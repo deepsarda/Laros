@@ -1,4 +1,6 @@
-//! The tests of the measuring itself: slow work is reported, linear work never is.
+//! The tests of the measuring itself: slow work is reported, linear work never is. The work makes up how
+//! long it takes ([`pretend_to_use`]), so each ratio is the same on any machine. One test alone measures
+//! real work: [`real_quadratic_work_is_told_from_real_linear_work`].
 
 use std::collections::HashSet;
 use std::hint::black_box;
@@ -9,8 +11,7 @@ use super::shapes::{constructs, nest};
 use super::text::Part;
 use super::*;
 use crate::fuzz::Rng;
-use crate::fuzz::busy::beside_busy_threads;
-use crate::fuzz::processor_time::use_up;
+use crate::fuzz::processor_time::pretend_to_use;
 
 mod look_ahead;
 mod timed_again;
@@ -47,7 +48,7 @@ fn work_that_costs_more_past_the_nesting_limit_is_linear() {
     fn dearer_past_the_limit(text: &str) {
         let of_each = u64::try_from(text.matches('(').count() / 2).expect("a short text");
         let cost = if of_each > 1_000 { 2 } else { 1 };
-        use_up(Duration::from_micros(of_each * cost));
+        pretend_to_use(Duration::from_micros(of_each * cost));
     }
     let twice = parentheses_twice();
     // Sixty of each, eight times over, stay under the limit together.
@@ -137,19 +138,24 @@ fn every_shape_has_a_name_of_its_own() {
     }
 }
 
-/// Linear work.
-fn read_once(text: &str) {
-    for ch in text.chars() {
-        black_box(ch);
-    }
+fn length(text: &str) -> u32 {
+    u32::try_from(text.len()).expect("a short text")
 }
 
-/// Quadratic work.
-fn read_again(text: &str) {
-    for (at, _) in text.char_indices().step_by(16) {
-        black_box(text[..at].chars().filter(|c| *c == '(').count());
-    }
+fn linear(text: &str) {
+    pretend_to_use(Duration::from_nanos(100) * length(text));
 }
+
+fn quadratic(text: &str) {
+    pretend_to_use(Duration::from_nanos(1) * length(text).pow(2));
+}
+
+/// What a report says about [`quadratic`] work on [`names_in_a_row`]. The larger text has 18,093 bytes
+/// beside 1,893, more than eight times as many, since longer numbers stand in it.
+const QUADRATIC_ON_NAMES: &str = " doesn't take time linear in its input on 1 texts. The whole text took, \
+     beside 8 times what an eighth of it does:\n- names in a row, 3200 times\n    \
+     \"<\" + \"x# \" * n + \"|\" + \">\"\n    \
+     11.4 times as long (327.36ms, and 3.58ms for the eighth)";
 
 /// What [`assert_linear`] says about `work`, which it finds slow.
 fn report_of(name: &'static str, work: fn(&str)) -> String {
@@ -160,51 +166,45 @@ fn report_of(name: &'static str, work: fn(&str)) -> String {
 }
 
 #[test]
-fn work_that_reads_its_text_once_is_linear() {
-    assert_linear(
-        "read once",
-        &[names_in_a_row(), Text::from(&NEST)],
-        read_once,
-    );
+fn linear_work_passes_and_quadratic_work_is_reported_with_its_shape() {
+    assert_linear("linear", &[names_in_a_row(), Text::from(&NEST)], linear);
+    let report = report_of("quadratic", quadratic);
+    assert_eq!(report, format!("quadratic{QUADRATIC_ON_NAMES}"));
 }
 
+/// The least of a text's times counts. So when other programs slow the smaller one down once, the larger
+/// one doesn't look linear beside it.
 #[test]
-fn a_pause_while_the_small_text_is_timed_hides_no_slow_work() {
-    /// Quadratic work, whose second run, the first one timed, is interrupted for a second.
-    fn paused_once(text: &str) {
+fn a_smaller_text_that_takes_far_longer_at_first_hides_no_slow_work() {
+    fn slower_at_first(text: &str) {
         static RUNS: AtomicUsize = AtomicUsize::new(0);
-        if RUNS.fetch_add(1, Ordering::Relaxed) == 1 {
-            thread::sleep(Duration::from_secs(1));
+        // The first run isn't timed. The two after it are on the smaller text.
+        if (1..=2).contains(&RUNS.fetch_add(1, Ordering::Relaxed)) {
+            pretend_to_use(Duration::from_secs(1));
         }
-        let thousands = u32::try_from(text.len() / 1_000).expect("a short text");
-        use_up(Duration::from_micros(250) * thousands * thousands);
+        quadratic(text);
     }
-    let report = report_of("paused once", paused_once);
-    assert!(report.contains("- names in a row, "), "{report}");
+    let report = report_of("slower at first", slower_at_first);
+    assert_eq!(report, format!("slower at first{QUADRATIC_ON_NAMES}"));
 }
 
-/// Programs that need the same processors take them for most of the time, a while at a time, so a
-/// short run often has one alone and a long one never does.
+/// Real time, so nothing in it is exact. Quadratic work takes over eight times as long as linear work
+/// would, and only a factor of two is asked for.
 #[test]
-fn linear_work_is_linear_and_slow_work_is_reported_on_a_busy_machine() {
-    let report = beside_busy_threads(|| {
-        assert_linear("read once", &[(); 6].map(|()| names_in_a_row()), read_once);
-        report_of("read again", read_again)
-    });
-    assert!(report.contains("- names in a row, "), "{report}");
-}
-
-#[test]
-fn work_that_reads_the_text_before_each_word_again_is_reported_with_its_shape() {
-    let report = report_of("read again", read_again);
-    for part in [
-        "read again doesn't take time linear in its input on 1 texts",
-        "- names in a row, ",
-        " times as long (",
-        "\"<\" + \"x# \" * n + \"|\" + \">\"",
-    ] {
-        assert!(report.contains(part), "{part:?} isn't in {report}");
+fn real_quadratic_work_is_told_from_real_linear_work() {
+    fn read_once(text: &str) {
+        for ch in text.chars() {
+            black_box(ch);
+        }
     }
+    fn read_again(text: &str) {
+        for (at, _) in text.char_indices().step_by(64) {
+            read_once(&text[..at]);
+        }
+    }
+    let ratio = |work: fn(&str)| Timing::of(&names_in_a_row(), 1_000, work).ratio();
+    let (linear, quadratic) = (ratio(read_once), ratio(read_again));
+    assert!(linear * 2.0 < quadratic, "{linear} and {quadratic}");
 }
 
 /// A text that stops the parser hides nothing about the others.
@@ -213,7 +213,7 @@ fn a_panic_of_the_work_is_reported_with_its_text_and_the_other_texts_are_timed()
     /// Panics on parentheses, and is quadratic on names.
     fn stops_at_parentheses(text: &str) {
         assert!(!text.contains("(("), "stuck");
-        read_again(text);
+        quadratic(text);
     }
     let texts = [Text::from(&NEST), names_in_a_row()];
     let payload = panic::catch_unwind(|| assert_linear("stops", &texts, stops_at_parentheses))
@@ -231,9 +231,5 @@ fn a_panic_of_the_work_is_reported_with_its_text_and_the_other_texts_are_timed()
     for part in [written, "growth/tests.rs", "stuck"] {
         assert_eq!(broken.matches(part).count(), 2, "{part:?} in {report}");
     }
-    assert!(
-        slow.starts_with("stops doesn't take time linear in its input on 1 texts"),
-        "{report}"
-    );
-    assert!(slow.contains("\n- names in a row, "), "{report}");
+    assert_eq!(slow, format!("stops{QUADRATIC_ON_NAMES}"));
 }

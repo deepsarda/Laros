@@ -15,7 +15,7 @@ use std::thread::{self, ThreadId};
 use std::time::Duration;
 
 use laros_test_support::fuzz::growth::{Shape, assert_linear};
-use laros_test_support::fuzz::{Exercised, Failure, Fuzz, Input, Rng, use_up};
+use laros_test_support::fuzz::{Exercised, Failure, Fuzz, Input, Rng, pretend_to_use};
 use laros_test_support::threads_to_start;
 
 const SETTING: &str = "LAROS_TEST_PROCESSORS";
@@ -352,12 +352,12 @@ fn a_growth_test_shares_its_texts_out_among_no_more_threads_than_the_setting() {
     }
 }
 
-/// Takes a tenth of `tenths` times as long on the longer text as linear work does. That much processor
-/// time is used up, whatever else the machine is doing.
+/// Takes a tenth of `tenths` times as long on the longer text as linear work does. That time is made up, so
+/// it's the same on any machine.
 fn take(text: &str, tenths: u32) {
     let eighths = u32::try_from(text.len() / 2_000).expect("a short text");
     let tenths = if eighths == 1 { 10 } else { tenths };
-    use_up(Duration::from_micros(50) * eighths * tenths);
+    pretend_to_use(Duration::from_micros(10) * eighths * tenths);
 }
 
 /// Linear work on `d`, and slow work on the others, but so little slower on `b` that it's in doubt.

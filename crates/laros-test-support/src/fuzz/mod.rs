@@ -20,8 +20,6 @@
 //! A normal run is short, for every change. `LAROS_FUZZ_CASES=20x` runs twenty times as many
 //! cases of each test, and `LAROS_FUZZ_SEED=1` other cases than the usual ones (see [`Fuzz`]).
 
-#[cfg(test)]
-mod busy;
 mod corpus;
 pub mod generate;
 pub mod growth;
@@ -38,7 +36,7 @@ mod words;
 
 pub use corpus::{Example, Origin, corpus, snapshot_sources, spec_examples};
 pub use mutate::{mutate, mutation_count, tokens};
-pub use processor_time::use_up;
+pub use processor_time::pretend_to_use;
 pub use rng::{Rng, seed_of};
 pub use runner::{CASE_STACK, Fuzz, Summary, assert_passes, in_time, is_long_run};
 pub use test_texts::{PLACE, TestTexts, test_texts};

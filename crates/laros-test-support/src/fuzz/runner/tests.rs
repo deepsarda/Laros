@@ -7,7 +7,7 @@ use std::panic;
 use std::time::Duration;
 
 use super::CASE_STACK;
-use crate::fuzz::processor_time::use_up;
+use crate::fuzz::processor_time::pretend_to_use;
 use crate::fuzz::{Failure, Fuzz, Input, Rng, Summary, assert_passes};
 
 /// The message of the panic `f` raises.
@@ -184,10 +184,10 @@ fn assert_passes_reports_a_panic_as_a_broken_property() {
 fn a_case_much_slower_per_byte_than_the_rest_is_reported_as_slow() {
     let report = panic_message(|| {
         Fuzz::fixed("needle slow", 7, 40)
-            .with_limits(Duration::from_secs(30), Duration::from_millis(20))
+            .with_limits(Duration::from_secs(30), Duration::from_millis(500))
             .run(texts_with_a_needle, |input| {
                 if input.files[0].1.contains("é3") {
-                    use_up(Duration::from_millis(40));
+                    pretend_to_use(Duration::from_secs(1));
                 }
                 Ok(vec![])
             });

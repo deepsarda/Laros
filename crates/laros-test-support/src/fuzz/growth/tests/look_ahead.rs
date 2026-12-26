@@ -1,7 +1,7 @@
 //! Work that looks ahead from many places of a text. With a bound, it costs more for each byte while the text left
 //! is shorter than that, and then the same: it's linear. With none, it's quadratic.
 //!
-//! How long it takes is a rule here too, as in [`timed_again`](super::timed_again).
+//! How long it takes is made up here too.
 
 use super::timed_again::{ending, rows};
 use super::*;
@@ -26,7 +26,7 @@ fn report_of_row(name: &'static str, work: fn(&str)) -> String {
 #[test]
 fn with_a_bound_it_is_linear_where_the_smaller_text_takes_long() {
     fn thousand_bytes_slowly(text: &str) {
-        use_up(SLOW * looked_at(text, 1_000));
+        pretend_to_use(SLOW * looked_at(text, 1_000));
     }
     assert_linear("looks 1,000 bytes ahead", &rows("a"), thousand_bytes_slowly);
 }
@@ -37,7 +37,7 @@ fn with_no_bound_it_is_reported_where_the_smaller_text_takes_long_without_the_la
     static LONGEST: AtomicUsize = AtomicUsize::new(0);
     fn to_the_end_slowly(text: &str) {
         LONGEST.fetch_max(text.len(), Ordering::Relaxed);
-        use_up(SLOW * looked_at(text, usize::MAX));
+        pretend_to_use(SLOW * looked_at(text, usize::MAX));
     }
     let report = report_of_row("looks to the end", to_the_end_slowly);
     // The smaller text, beside an eighth of it.
@@ -52,7 +52,7 @@ fn with_a_bound_as_long_as_the_smaller_text_it_is_linear_on_longer_ones() {
     static LONGEST: AtomicUsize = AtomicUsize::new(0);
     fn two_thousand_bytes(text: &str) {
         LONGEST.fetch_max(text.len(), Ordering::Relaxed);
-        use_up(FAST * looked_at(text, 2_000));
+        pretend_to_use(FAST * looked_at(text, 2_000));
     }
     assert_linear("looks 2,000 bytes ahead", &rows("a"), two_thousand_bytes);
     let longest = rows("a")[0].text(32_000);
@@ -66,7 +66,7 @@ fn with_no_bound_it_is_reported_where_other_work_hides_most_of_it() {
     fn beside_other_work(text: &str) {
         let of_a_byte = Duration::from_nanos(500);
         let length = u32::try_from(text.len()).expect("a short text");
-        use_up(FAST * looked_at(text, usize::MAX) + of_a_byte * length);
+        pretend_to_use(FAST * looked_at(text, usize::MAX) + of_a_byte * length);
     }
     let report = report_of_row("looks to the end", beside_other_work);
     assert!(report.contains("\n- row a, 32000 times\n"), "{report}");

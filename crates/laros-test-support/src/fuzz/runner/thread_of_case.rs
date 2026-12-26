@@ -58,15 +58,16 @@ pub(super) fn is_on_a_case_thread() -> bool {
     name.is_some_and(|name| name.starts_with(THREAD_PREFIX))
 }
 
-/// Runs `check` on `input` on a case thread, for `limit` at the most.
+/// Runs `check` on `input` on a case thread, for `limit` at the most: the processor time it used, and
+/// its result.
 pub(super) fn run_alone(
     input: &Input,
     check: &Arc<Check>,
     limit: Duration,
-) -> Result<Result<Exercised, Failure>, GivenUp> {
+) -> Result<(Duration, Result<Exercised, Failure>), GivenUp> {
     let (input, check) = (input.clone(), check.clone());
-    let (_, result) = on_case_thread("one input", CASE_STACK, limit, move || check(&input))?;
-    Ok(result.and_then(|checked| checked))
+    let (used, result) = on_case_thread("one input", CASE_STACK, limit, move || check(&input))?;
+    Ok((used, result.and_then(|checked| checked)))
 }
 
 /// Runs `check` on one fixed input, on a 1 MiB thread as the random cases run, and panics with
@@ -85,8 +86,8 @@ pub(super) fn assert_passes_within(
 ) -> Exercised {
     let check: Arc<Check> = Arc::new(check);
     match run_alone(input, &check, limit) {
-        Ok(Ok(exercised)) => exercised,
-        Ok(Err(failure)) => panic!(
+        Ok((_, Ok(exercised))) => exercised,
+        Ok((_, Err(failure))) => panic!(
             "property `{}` broken: {}\n   detail: {}\n   input: {}",
             failure.property,
             failure.signature,

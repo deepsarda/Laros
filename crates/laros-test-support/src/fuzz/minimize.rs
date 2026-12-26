@@ -1,45 +1,17 @@
 //! Delta debugging: shrinking a failing input to a small one that fails the same way.
 
-use std::time::Instant;
-
 use super::Input;
 
-/// How much a minimization may spend.
-#[derive(Debug)]
-pub(super) struct Budget {
-    pub(super) checks_left: usize,
-    pub(super) deadline: Instant,
-    pub(super) checks_run: usize,
-}
-
-impl Budget {
-    fn spent(&self) -> bool {
-        self.checks_left == 0 || Instant::now() >= self.deadline
-    }
-}
-
-/// The smallest input found, within `budget`, that `fails` still accepts: whole files left out
-/// first, then lines of each file, then characters.
-pub(super) fn minimize(
-    input: &Input,
-    budget: &mut Budget,
-    fails: &mut dyn FnMut(&Input) -> bool,
-) -> Input {
+/// The smallest input found that `fails` still accepts: whole files left out first, then lines of each
+/// file, then characters.
+pub(super) fn minimize(input: &Input, fails: &mut dyn FnMut(&Input) -> bool) -> Input {
     let mut best = input.clone();
-    let mut test = |candidate: &Input, budget: &mut Budget| {
-        if budget.spent() {
-            return false;
-        }
-        budget.checks_left -= 1;
-        budget.checks_run += 1;
-        fails(candidate)
-    };
 
     let mut file = 0;
     while best.files.len() > 1 && file < best.files.len() {
         let mut candidate = best.clone();
         candidate.files.remove(file);
-        if test(&candidate, budget) {
+        if fails(&candidate) {
             best = candidate;
         } else {
             file += 1;
@@ -57,7 +29,7 @@ pub(super) fn minimize(
             let kept = ddmin(units, &mut |units: &[&str]| {
                 let mut candidate = best.clone();
                 candidate.files[file].1 = units.concat();
-                test(&candidate, budget)
+                fails(&candidate)
             });
             best.files[file].1 = kept.concat();
         }
@@ -97,8 +69,6 @@ fn ddmin<T: Clone>(mut units: Vec<T>, fails: &mut dyn FnMut(&[T]) -> bool) -> Ve
 
 #[cfg(test)]
 mod tests {
-    use std::time::Duration;
-
     use super::*;
 
     #[test]
@@ -116,12 +86,7 @@ mod tests {
                 (String::from("b.lr"), String::from("x\nab<é3x>cd\ny\n")),
             ],
         };
-        let mut budget = Budget {
-            checks_left: 10_000,
-            deadline: Instant::now() + Duration::from_secs(60),
-            checks_run: 0,
-        };
-        let shrunk = minimize(&input, &mut budget, &mut |i: &Input| {
+        let shrunk = minimize(&input, &mut |i: &Input| {
             i.files.iter().any(|(_, text)| text.contains("é3"))
         });
         assert_eq!(shrunk.files, [(String::from("b.lr"), String::from("é3"))]);
