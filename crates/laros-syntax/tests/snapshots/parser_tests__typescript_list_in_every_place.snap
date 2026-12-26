@@ -799,8 +799,8 @@ behind type: []@677..679 "[]"
     safe: "List<string>?" over 671..680
 behind type: []@697..699 "[]"
     safe: "List<string>?" over 691..700
-behind type: []@725..727 "[]"
-    safe: "List<string>?" over 719..728
+G008.other@719..728 "string[]?"
+    type: string[]?
 behind type: []@751..753 "[]"
     safe: "List<string>?" over 745..754
 behind type: []@789..791 "[]"

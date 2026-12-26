@@ -1,12 +1,17 @@
 //! Codes that quote a type, or a declaration for its type.
 
-use laros_diagnostics::messages::{S085, S104, S113, S198};
+use laros_diagnostics::messages::{G008, S085, S104, S113, S198};
 
 use super::super::Entry::{Body, File};
 use super::{Row, assert_rows, row};
 
 pub(super) fn rows() -> Vec<Row> {
     vec![
+        row(
+            G008::Other { r#type: "QUOTE" },
+            File,
+            "config { env { «TYPE[]?» a } }\n",
+        ),
         row(
             S085::Plain {
                 name: "a",

@@ -205,6 +205,32 @@ config {
     string dbHost
   }
 }
+--- lookalike, app.config.lr
+import { Port } from "~/lib/port"
+config {
+  env {
+    string hosts = "a.example,b.example"
+    string? dbHost
+    number? retries = null
+    public boolean beta = false
+    LogLevel level = Info
+    Currency currency = Inr
+    PlainDate opening = "2026-10-03"
+    PlainTime? noon
+    PlainDateTime start
+    Instant since
+    ZonedDateTime launch
+    TimeZone zone
+    Duration wait = 5s
+    Size limit = 5MB
+    Percent share = 10pct
+    Url api
+    Link home = "/"
+    Port? port
+  }
+}
+--- with lib/port.lr
+newtype Port(number)
 
 === Names in the type of a function, in every place
 From: TS, and people who know Laros.

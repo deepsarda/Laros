@@ -5,8 +5,10 @@
 
 use std::ops::Range;
 
+use laros_diagnostics::messages::G008;
+
 use crate::type_errors::sign_behind;
-use crate::{Diag, Entry, assert_parse};
+use crate::{Diag, Entry, assert_parse, diag};
 
 /// A file with each place where a type and a name can stand, whatever their order: `§` is one,
 /// and the word after it is its name.
@@ -45,6 +47,9 @@ const EVERY_PLACE: &str = concat!(
     "config { env { §dd } }\n",
 );
 
+/// The name in [`EVERY_PLACE`] of the variable of `env`, which can't have a list for its type.
+const OF_ENV: &str = "dd";
+
 /// The two places that take only a type first: what a function returns, and a pattern.
 const TYPE_FIRST: &str = "function §ee() {\n  return match (v) { §ff => ff }\n}\n";
 
@@ -70,10 +75,18 @@ fn in_each_place(file: &str, form: fn(&str) -> String) -> (String, Vec<(Range<us
 fn a_nullable_list_of_typescript_in_every_place_leaves_its_name_and_what_is_around_it() {
     let file = format!("{EVERY_PLACE}{TYPE_FIRST}number below = 1\n");
     let (input, places) = in_each_place(&file, |name| format!("string[]? {name}"));
-    let expected: Vec<Diag> = places
-        .iter()
-        .map(|(at, _)| sign_behind(at.start, "string«[]»?", "List<string>?"))
-        .collect();
+    let error = |(at, name): &(Range<usize>, String)| {
+        if name == OF_ENV {
+            let ty = "string[]?";
+            return diag(
+                G008::Other { r#type: ty },
+                at.start..at.start + ty.len(),
+                ty,
+            );
+        }
+        sign_behind(at.start, "string«[]»?", "List<string>?")
+    };
+    let expected: Vec<Diag> = places.iter().map(error).collect();
     assert_eq!(expected.len(), 28);
     assert_parse(
         "typescript_list_in_every_place",

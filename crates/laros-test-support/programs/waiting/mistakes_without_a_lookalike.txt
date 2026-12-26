@@ -172,7 +172,6 @@ The type on both sides of the name
 The wrong kind of value
 Two pages in one file
 Types and functions of other languages, used below
-Types of TypeScript for an environment variable
 Values taken apart in a loop that shows tags
 What `T` can be, behind the name of a component
 What `T` can be, behind the name of a type

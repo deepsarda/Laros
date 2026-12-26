@@ -5,6 +5,9 @@
 //!
 //! The table is every form times every place, so a cell is only ever left out by name: one that
 //! differs from the rest of its row is in [`RIGHT`] or [`LEFT_OUT`], with the spec's reason.
+//!
+//! One place has an error of its own for a type that isn't Laros's: a variable of `env`, which has to have a
+//! text form ([`no_text_form`]).
 
 mod forms;
 mod places;
@@ -13,7 +16,7 @@ use std::collections::BTreeSet;
 
 use laros_diagnostics::{
     Message,
-    messages::{S102, S104},
+    messages::{G008, S102, S104},
     words,
 };
 use laros_syntax::{SyntaxKind, parse_file};
@@ -138,6 +141,20 @@ fn compared(files: &[(&'static str, String)], errors: &[Expected]) -> (Vec<Line>
     compare(&files, errors)
 }
 
+/// The types with a sign of another language that keep its error in `env` too: written as that says, each is a
+/// `string?`, which a variable can have.
+const MAY_BE_MISSING: [&str; 2] = ["string «| null»", "string «| undefined»"];
+
+/// The error over all of `ty`, the type of a variable of `env` that isn't one of Laros's. What its sign's own
+/// error says to write, a list or a union that has to be declared, wouldn't do there.
+fn no_text_form(ty: &str) -> Expected {
+    if ty.ends_with("[]") {
+        error(G008::List { r#type: "List" })
+    } else {
+        error(G008::Other { r#type: ty })
+    }
+}
+
 /// The form in its place with its errors' text marked, and those errors: one, but where another language's
 /// type holds another.
 fn expected(place: &Place, form: &Form) -> (String, Vec<Expected>) {
@@ -160,6 +177,12 @@ fn expected(place: &Place, form: &Form) -> (String, Vec<Expected>) {
         None
     };
     if let Some((ty, error)) = signs {
+        if place.path == CONFIG && !MAY_BE_MISSING.contains(&ty) {
+            let ty = ty.replace(['«', '»'], "");
+            let error = no_text_form(&ty);
+            let marked = form.written.replacen(&ty, &format!("«{ty}»"), 1);
+            return (format!("{}{marked}", place.words), vec![error]);
+        }
         let marked = form.written.replacen(&ty.replace(['«', '»'], ""), ty, 1);
         return (format!("{}{marked}", place.words), vec![error]);
     }

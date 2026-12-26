@@ -22,8 +22,8 @@ use crate::parser::decls::{
     nameless, parse_name_ref, parse_return_type, parse_type_node, value_as_body,
 };
 use crate::parser::foreign::{
-    ReturnType, join_type_errors_of_function, parse_type_in_a_mistake, report_no_return_type,
-    report_return_type_behind, tokens_range, whole_type_at,
+    ReturnType, Takes, join_type_errors_of_function, parse_type_in_a_mistake,
+    report_no_return_type, report_return_type_behind, tokens_range, whole_type_at,
 };
 use crate::parser::type_scan::{LtBelow, TypeNames};
 use crate::parser::{Missing, Parser, stmt};
@@ -76,7 +76,7 @@ fn parse_head(p: &mut Parser<'_>, header: &mut Header, site: Site) -> Head {
     } else if has_no_type_in_front || no_name_either {
         parse_new_name(p)
     } else {
-        parse_type_and_name(p, "function")
+        parse_type_and_name(p, "function", Takes::AnyType)
     };
     let before_types = p.checkpoint();
     let limited = if at_type_params(p) {

@@ -3,7 +3,10 @@
 //! and its name is known all the same.
 
 use laros_base::TextRange;
-use laros_diagnostics::{NoteId, messages::S199};
+use laros_diagnostics::{
+    Change, Diagnostic, Message, NoteId,
+    messages::{G008, S199},
+};
 
 use crate::SyntaxKind;
 use crate::parser::decls::dispatch;
@@ -13,9 +16,9 @@ use crate::parser::decls::{
     at_type_start, parse_name_def, parse_name_of, parse_return_type, parse_type_node,
 };
 use crate::parser::foreign::{
-    Place, pair_at, parse_pair, refuse_declaring_word, report_no_type, void_before_name_at,
+    Place, Takes, pair_at, parse_pair, refuse_declaring_word, report_no_type, void_before_name_at,
 };
-use crate::parser::{Missing, Parser};
+use crate::parser::{Checkpoint, CompletedMarker, Missing, Parser};
 
 /// Parses the type and the name that stand in `place`. `then_params` where the pair may go on as a
 /// function's signature, `void changed(number v)`, whose return type may be `void`. They declare what's
@@ -45,18 +48,28 @@ pub(super) fn parse_typed_name(p: &mut Parser<'_>, place: Place, then_params: bo
         parse_new_name(p);
         return;
     }
-    parse_type_and_name(p, what);
+    parse_type_and_name(p, what, place.takes());
 }
 
-/// The return type or type at the cursor, and the name after it. Returns where that is, if there's one.
-/// They declare what's called `what`.
-pub(super) fn parse_type_and_name(p: &mut Parser<'_>, what: &str) -> Option<TextRange> {
+/// The return type or type at the cursor, one that `takes` allows, and the name after it. Returns where that
+/// is, if there's one. They declare what's called `what`.
+pub(super) fn parse_type_and_name(
+    p: &mut Parser<'_>,
+    what: &str,
+    takes: Takes,
+) -> Option<TextRange> {
     let from = p.checkpoint();
     let kind = if p.at(SyntaxKind::KW_VOID) {
         parse_return_type(p);
         None
     } else {
-        parse_type_node(p).map(|ty| ty.kind(p))
+        let ty = parse_type_node(p);
+        if let Some(ty) = ty
+            && takes == Takes::TextForm
+        {
+            refuse_type_of_env(p, ty, from);
+        }
+        ty.map(|ty| ty.kind(p))
     };
     if p.consumed_since(from) && p.at_broken_string_end() {
         return None; // the name is in the string left open, never on the line below it
@@ -72,6 +85,29 @@ pub(super) fn parse_type_and_name(p: &mut Parser<'_>, what: &str) -> Option<Text
     let name = name?;
     refuse_question_behind_name(p, kind.zip(ty).filter(|_| is_right));
     Some(name)
+}
+
+/// Has one error over the type `ty` of a variable of `env`, read since `from`, if it's none of Laros's: that
+/// it has no text form. What its own errors say to write, a `List` or a record, has none either. Only
+/// `string | null` keeps its own, whose quick fix writes the `string?` that a variable can have.
+fn refuse_type_of_env(p: &mut Parser<'_>, ty: CompletedMarker, from: Checkpoint) {
+    let is_about_more_than_null = |error: &Diagnostic| {
+        let changes = error.edit.as_ref().map(|edit| &*edit.changes);
+        !matches!(changes, Some([Change::Text { text, .. }]) if text == "?")
+    };
+    let errors = p.errors_since(from, is_about_more_than_null);
+    if ty.kind(p) == SyntaxKind::ERROR
+        && let (Some(&first), Some(written)) = (errors.first(), p.span_since(from))
+    {
+        let message: Message = if p.text()[written].ends_with("[]") {
+            G008::List { r#type: "List" }.into()
+        } else {
+            let r#type = p.quote(written);
+            G008::Other { r#type }.into()
+        };
+        p.repeat_errors_since(from);
+        p.replace_error(first, message, written);
+    }
 }
 
 /// Takes the `?` that stands straight behind a name that was read, if there is one, and reports it:
