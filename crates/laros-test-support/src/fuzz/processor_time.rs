@@ -71,8 +71,7 @@ mod system {
 }
 
 /// Works until this thread has used `time`: for the tests, where sleeping would use none.
-#[cfg(test)]
-pub(super) fn use_up(time: Duration) {
+pub fn use_up(time: Duration) {
     let start = used_by_this_thread();
     while used_by_this_thread() - start < time {
         std::hint::black_box((0..1_000_u32).sum::<u32>());

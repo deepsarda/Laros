@@ -38,6 +38,7 @@ mod words;
 
 pub use corpus::{Example, Origin, corpus, snapshot_sources, spec_examples};
 pub use mutate::{mutate, mutation_count, tokens};
+pub use processor_time::use_up;
 pub use rng::{Rng, seed_of};
 pub use runner::{CASE_STACK, Fuzz, Summary, assert_passes, in_time, is_long_run};
 pub use test_texts::{PLACE, TestTexts, test_texts};

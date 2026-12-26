@@ -8,7 +8,6 @@ use std::any::Any;
 use std::collections::HashSet;
 use std::env;
 use std::ffi::{OsStr, OsString};
-use std::hint::black_box;
 use std::panic::{self, AssertUnwindSafe};
 use std::process::Command;
 use std::sync::{Arc, Condvar, Mutex};
@@ -16,7 +15,7 @@ use std::thread::{self, ThreadId};
 use std::time::Duration;
 
 use laros_test_support::fuzz::growth::{Shape, assert_linear};
-use laros_test_support::fuzz::{Exercised, Failure, Fuzz, Input, Rng};
+use laros_test_support::fuzz::{Exercised, Failure, Fuzz, Input, Rng, use_up};
 use laros_test_support::threads_to_start;
 
 const SETTING: &str = "LAROS_TEST_PROCESSORS";
@@ -353,11 +352,12 @@ fn a_growth_test_shares_its_texts_out_among_no_more_threads_than_the_setting() {
     }
 }
 
-/// Work that takes a tenth of `tenths` times as long on the longer text as linear work does.
-fn count_up(text: &str, tenths: usize) {
-    let eighths = text.len() / 2_000;
+/// Takes a tenth of `tenths` times as long on the longer text as linear work does. That much processor
+/// time is used up, whatever else the machine is doing.
+fn take(text: &str, tenths: u32) {
+    let eighths = u32::try_from(text.len() / 2_000).expect("a short text");
     let tenths = if eighths == 1 { 10 } else { tenths };
-    black_box((0..eighths * tenths * 2_000).fold(0, |sum: usize, n| sum ^ (n * n)));
+    use_up(Duration::from_micros(50) * eighths * tenths);
 }
 
 /// Linear work on `d`, and slow work on the others, but so little slower on `b` that it's in doubt.
@@ -368,7 +368,7 @@ fn slow_on_some(text: &str) {
         Some('c') => 65,
         _ => 10,
     };
-    count_up(text, tenths);
+    take(text, tenths);
 }
 
 /// Work that panics on some texts, and on the first of them last when they're read at once.
@@ -377,7 +377,7 @@ fn panics_on_some(text: &str) {
         thread::sleep(Duration::from_millis(200));
     }
     assert!(!text.starts_with(['a', 'b', 'd', 'f']), "at {}", &text[..1]);
-    count_up(text, 10);
+    take(text, 10);
 }
 
 /// What a growth test of `rows` fails with.
