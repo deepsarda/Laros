@@ -35,6 +35,7 @@ Tests are a primary deliverable, not an afterthought. Shallow tests create false
 2. **Enforce Structural Invariants on Every Input**:
    - Every parser test (valid AND broken/malformed) MUST assert `root.text() == input` (lossless round-trip) and verify all spans lie within bounds.
    - Every error-recovery test MUST assert the **exact** diagnostic list (exact count, code, anchor/span, message, and fix) — zero unexpected cascading errors, and zero loose `contains("error")` checks.
+   - **Both count for the agreed examples and for ordinary code, not for every wrong text.** On code that nobody would write, a second error or a wrong quick fix is fine, and no code or test gets written for it. For any text at all, only this has to hold: nothing crashes, hangs or gets lost, wrong code has at least one error, and correct Laros has none.
    - **A test may name a sentence instead of repeating its text**: the code and the sentence's name, or the word whose row it is, plus every word that's filled in. Each sentence itself is written out in full once, in a snapshot of all sentences, and a sentence that's missing there fails the tests. Snapshots of whole programs print the full text.
 3. **Test Realistic Edge Cases & Failure Modes**:
    - Mode-switch boundaries (`Code` ↔ `Tag` ↔ `AttrText` ↔ `Content` ↔ `String` ↔ `Css` ↔ `DesignToken`), unclosed delimiters/tags/strings, BOM, CRLF vs LF, invalid UTF-8 handling, refused JS operators, line-break statement termination, and deep recursion (`stacker`).
@@ -66,6 +67,7 @@ Before marking any non-trivial implementation task complete, run independent rev
 - **Reason From Logic, Not Blind Spec Checklists**: Verify whether the algorithm, data flow, and invariants actually make sense mathematically and operationally. If the implementation obeys a sentence in `docs/design.md` in a way that violates soundness, determinism, or maintainability, flag both the code and the spec gap.
 - **Open-Ended Review Prompts**: Always keep review prompts open-ended rather than narrow checklists. Reviewers should evaluate the codebase with full senior-engineer ownership and flag *anything* that feels wrong (oversized files, awkward boundaries, subtle invariants, poor ergonomics, missing tests, etc.), even if no explicit rule names it.
 - **Address All Material Findings & Repeat Until Clean**: Resolve all blocking and material findings through separate implementation and test-writer agents—never sweep structural issues under the rug with TODOs. After fixes land, run a fresh independent review round across the logic, quality and test reviewers, and **keep repeating review rounds until a full round returns zero remaining Blocking or Important issues**.
+- **What can be Blocking or Important**: something about correct Laros, an agreed example, ordinary code or the codebase itself, or any text that crashes, hangs or gets lost. A wrong message or quick fix on code that nobody would write isn't a finding: close it with "that's fine", and don't pass it on as a task.
 
 ---
 
