@@ -67,8 +67,6 @@ impl Parser<'_> {
                 ends: &mut ends,
                 open: Vec::new(),
                 end: self.text_end(),
-                is_insertion: false,
-                with_elements: true,
             };
             let name_end = reading.open_tag(start);
             reading.read(name_end);
@@ -81,25 +79,19 @@ impl Parser<'_> {
     /// Where the `@{ }` ends whose code starts at byte `code`, after its `}`, when that stands before byte
     /// `line_end`, where its line ends or the text does that it's in. This is the one search for it.
     ///
-    /// The parser ends an element left open at the insertion's `}`, as in `@{<b>5}`. So where the elements
-    /// don't end, the line is read once more, with its tags as code.
+    /// It reads no further than the line: each of many lines like `x = "@{a` would read all those below it.
     pub(in crate::parser) fn end_of_insertion(
         &self,
         code: usize,
         line_end: usize,
     ) -> Option<usize> {
-        let read = |with_elements| {
-            let mut reading = Reading {
-                p: self,
-                ends: &mut ElementEnds::default(),
-                open: vec![Part::IN_BRACES],
-                end: line_end.min(self.text_end()),
-                is_insertion: true,
-                with_elements,
-            };
-            reading.read(code)
+        let mut reading = Reading {
+            p: self,
+            ends: &mut ElementEnds::default(),
+            open: vec![Part::IN_BRACES],
+            end: line_end.min(self.text_end()),
         };
-        read(true).or_else(|| read(false))
+        reading.read(code)
     }
 
     /// [`Self::end_of_element`] of the one that starts with `token`, the next token of the code that
@@ -140,11 +132,6 @@ struct Reading<'r, 'a> {
     open: Vec<Part<'a>>,
     /// The byte where the text ends that's read.
     end: usize,
-    /// Whether it's of an `@{ }`. Each one in its strings is read as it's written, to its own `}`: whether one
-    /// is left open is [asked with this answer](Parser::end_of_hole_left_open).
-    is_insertion: bool,
-    /// Whether a tag in code opens an element.
-    with_elements: bool,
 }
 
 impl<'a> Reading<'_, 'a> {
@@ -192,14 +179,7 @@ impl<'a> Reading<'_, 'a> {
                     SyntaxKind::STRING_CLOSE | SyntaxKind::MULTILINE_STRING_CLOSE => {
                         self.open.pop();
                     }
-                    SyntaxKind::AT_BRACE => {
-                        if !self.is_insertion
-                            && let Some(end) = p.end_of_hole_left_open(token.end)
-                        {
-                            return Some(end);
-                        }
-                        self.open.push(Part::IN_BRACES);
-                    }
+                    SyntaxKind::AT_BRACE => self.open.push(Part::IN_BRACES),
                     _ => {}
                 }
                 Some(token.end)
@@ -220,7 +200,7 @@ impl<'a> Reading<'_, 'a> {
             }
             Part::Code { parens, tags } => {
                 let token = token_in(Mode::Code);
-                if self.with_elements && tags.starts_with(p, token) {
+                if tags.starts_with(p, token) {
                     // Another element may stand straight after this one, as after a `;`.
                     tags.pass(SyntaxKind::SEMI);
                     return self.read_inner(token.start);

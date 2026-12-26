@@ -197,3 +197,23 @@ fn markup_is_a_maps_key_in_braces_on_a_line_of_their_own() {
     let checked = assert_parse(name, Entry::Body, "{ <p></p>: 1 }\n", &[]);
     assert_eq!(maps_entries_blocks(&checked), (1, 1, 0));
 }
+
+/// A look ahead to the `:` alone tells that such a map isn't statements in braces, so it reads the elements in
+/// the key as they are: a `</p>` in a string of an `@if`'s test closes nothing, also behind braces in that
+/// test, and neither does one in a `"""` string behind a `}`. A quoted value may go on over a line.
+#[test]
+fn an_if_with_an_element_in_it_is_a_maps_key_whatever_the_element_holds() {
+    let checked = assert_parse(
+        "maps_with_an_if_and_an_element_in_their_key",
+        Entry::Body,
+        concat!(
+            "x = { if (a) f(<p>@if (b == \"</p>\") { <i>x</i> }</p>) else \"b\": 1 }\n",
+            "x = { if (a) f(<p>@if (g({ \"a\": 1 }) == \"</p>\") { <i>x</i> }</p>) else \"b\": 1 }\n",
+            "x = { if (a) f(<p title=\"a\n  b\">x</p>) else \"b\": 1 }\n",
+            "x = { if (a) f(<p>@{\"\"\"\n  } </p>\n  \"\"\"}</p>) else \"b\": 1 }\n",
+        ),
+        &[],
+    );
+    // Those of the four lines, and the one in the second line's test.
+    assert_eq!(maps_entries_blocks(&checked), (5, 5, 2));
+}
