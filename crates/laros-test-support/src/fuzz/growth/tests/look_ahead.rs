@@ -46,29 +46,44 @@ fn with_no_bound_it_is_reported_where_the_smaller_text_takes_long_without_the_la
     assert_eq!(LONGEST.load(Ordering::Relaxed), twice.len());
 }
 
-/// It takes 1.9 times as long as linear work on 16 KB beside 2 KB, and 1.1 times on 64 KB beside 8 KB.
+/// It takes 1.9 times as long as linear work on 16 KB beside 2 KB, and at most 1.1 times on longer ones. That's
+/// 128 KB, or 64 KB where the 16 KB took long.
 #[test]
 fn with_a_bound_as_long_as_the_smaller_text_it_is_linear_on_longer_ones() {
     static LONGEST: AtomicUsize = AtomicUsize::new(0);
-    fn two_thousand_bytes(text: &str) {
+    fn two_thousand_bytes(text: &str, of_a_byte: Duration) {
         LONGEST.fetch_max(text.len(), Ordering::Relaxed);
-        pretend_to_use(FAST * looked_at(text, 2_000));
+        pretend_to_use(of_a_byte * looked_at(text, 2_000));
     }
-    assert_linear("looks 2,000 bytes ahead", &rows("a"), two_thousand_bytes);
-    let longest = rows("a")[0].text(32_000);
-    assert_eq!(LONGEST.load(Ordering::Relaxed), longest.len());
+    let fast: fn(&str) = |text| two_thousand_bytes(text, FAST);
+    let slowly: fn(&str) = |text| two_thousand_bytes(text, FAST * 100);
+    for (work, longest) in [(fast, 64_000), (slowly, 32_000)] {
+        assert_linear("looks 2,000 bytes ahead", &rows("a"), work);
+        let longest = rows("a")[0].text(longest).len();
+        assert_eq!(LONGEST.swap(0, Ordering::Relaxed), longest);
+    }
 }
 
-/// On the first texts it takes 1.6 times as long as linear work, which other programs might make of
-/// linear work too.
+/// On the first texts it takes 1.5 times as long as linear work, which other programs and the caches might make
+/// of linear work too. On texts eight times as long, it's far more, in a row and past the nesting limit.
 #[test]
 fn with_no_bound_it_is_reported_where_other_work_hides_most_of_it() {
     fn beside_other_work(text: &str) {
-        let of_a_byte = Duration::from_nanos(500);
-        let length = u32::try_from(text.len()).expect("a short text");
-        pretend_to_use(FAST * looked_at(text, usize::MAX) + of_a_byte * length);
+        let of_a_byte = Duration::from_nanos(640);
+        pretend_to_use(FAST * looked_at(text, usize::MAX) + of_a_byte * length(text));
     }
-    let report = report_of_row("looks to the end", beside_other_work);
-    assert!(report.contains("\n- row a, 32000 times\n"), "{report}");
-    assert!(report.contains(" when timed again ("), "{report}");
+    let row = rows("a").remove(0);
+    for (text, longer, ratio) in [
+        (row, "row a, 64000", 3.7),
+        (Text::from(&NEST), "parentheses, 66560", 3.8),
+    ] {
+        let report =
+            ending("looks to the end", &[text], beside_other_work).expect_err("slow work passed");
+        for part in [
+            &*format!("\n- {longer} times\n"),
+            &format!("\n    {ratio} times as long when timed again ("),
+        ] {
+            assert!(report.contains(part), "{part:?} isn't in {report}");
+        }
+    }
 }

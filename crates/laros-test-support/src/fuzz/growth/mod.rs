@@ -35,11 +35,21 @@ pub use text::{Shape, Text};
 const GROWTH: usize = 8;
 const GROWTH_U32: u32 = 8;
 
-/// The most a text's [`Timing::ratio`] may be. It's 1 for linear work, and [`GROWTH`] for quadratic
-/// work.
-const MOST: f64 = 1.5;
+/// Past this [`Timing::ratio`], a text looks slow, and is timed [again](Timing::again). The ratio is 1 for
+/// linear work, and [`GROWTH`] for quadratic work.
+const LOOKS_SLOW: f64 = 1.5;
 
-/// The most it may be where the larger text nests deeper than the smaller one. A level costs up to
+/// The most it may be when the text is timed again. Linear work doesn't reach this. The larger text and its
+/// tree may not fit in the processor's caches where the smaller one's do, and code that calls itself for each
+/// word of a row, like `raise raise …`, fills over 100 MB of stack. On one of GitHub's machines, that alone
+/// brought the ratio to 1.8.
+///
+/// Slow work doesn't get past it either, since the text is [longer](LONGER_AGAIN) by then. Say that a small
+/// part of the work is quadratic, and brings the ratio to 1.5 at first. On a text eight times as long, that
+/// part is eight times as large beside the rest, and brings it to 3.7. On one four times as long, it's 2.6.
+const MOST: f64 = 2.5;
+
+/// The most it may be, both times, where the larger text nests deeper than the smaller one. A level costs up to
 /// twice as much near the limit as near the top, where what's kept for the levels around it is
 /// small, and the limit is what bounds that.
 const MOST_WHILE_DEEPER: f64 = 3.0;
@@ -68,12 +78,15 @@ const SURE_AFTER: Duration = Duration::from_secs(1);
 /// The same for a text that's timed [again](Timing::again).
 const SURE_AGAIN_AFTER: Duration = Duration::from_secs(5);
 
-/// How many times longer the texts are that a shape in a row is timed [again](Timing::again) on.
+/// How many times longer the texts are that a shape is timed [again](Timing::again) on, unless it would nest
+/// deeper on them. They're only four times as long where the larger one took over [`LONG`] at first, since that
+/// text alone would add minutes to the test.
 ///
 /// A look ahead with a bound, like "a `{` is followed for 1,000 bytes", costs more for each byte
 /// while less text than that is left, so work with one looks a little slow on short texts. It looks
 /// less so on longer ones, and slow work looks slower still.
-const LONGER_AGAIN: usize = 4;
+const LONGER_AGAIN: usize = 8;
+const LONGER_AGAIN_IF_LONG: usize = 4;
 
 /// Where the smaller text alone takes this long, slow work would take minutes on the larger one. So
 /// it's looked for on twice the smaller one first, where it takes four times as long.
@@ -157,9 +170,13 @@ impl Timing {
 
     /// The most [`ratio`](Self::ratio) may be.
     fn most(&self) -> f64 {
-        let levels = self.shape.levels * self.count;
-        let gets_deeper = 0 < levels && levels < LEVELS;
-        if gets_deeper { MOST_WHILE_DEEPER } else { MOST }
+        if self.shape.gets_deeper(self.count) {
+            MOST_WHILE_DEEPER
+        } else if self.is_second {
+            MOST
+        } else {
+            LOOKS_SLOW
+        }
     }
 
     fn is_linear(&self) -> bool {
@@ -292,9 +309,16 @@ fn time_again(
     // The work has finished on each text before, so it does again, but its turns take longer.
     let limit = limit * 5;
     for (text, timed) in texts.iter_mut().zip(timings) {
-        if timed.as_ref().is_ok_and(Timing::may_be_disturbed) {
-            if text.0.levels == 0 {
-                text.1 *= LONGER_AGAIN;
+        if let Ok(timing) = timed
+            && timing.may_be_disturbed()
+        {
+            if !text.0.gets_deeper(text.1) {
+                let is_long = timing.large > LONG;
+                text.1 *= if is_long {
+                    LONGER_AGAIN_IF_LONG
+                } else {
+                    LONGER_AGAIN
+                };
             }
             *timed = time(limit, name, *text, work, Timing::again);
             if !timed.as_ref().is_ok_and(Timing::is_linear) {

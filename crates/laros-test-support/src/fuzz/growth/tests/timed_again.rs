@@ -1,6 +1,6 @@
-//! The second timing. A text that looks slow, but by no more than twice the limit, is timed once more
-//! after all the others, at four times its length, since other programs may be why. Only what's slow
-//! again fails the test.
+//! The second timing. A text that looks slow, but by no more than twice what makes it look so, is timed once
+//! more after all the others, at eight times its length, since other programs or the processor's caches may be
+//! why. Only what's slow then too, by a higher limit, fails the test.
 //!
 //! How long the work here takes is made up: so many times as long as linear work, for each row of names in
 //! each of its timings.
@@ -23,10 +23,11 @@ pub(super) fn rows(letters: &'static str) -> Vec<Text> {
     letters.char_indices().map(row).collect()
 }
 
-/// Whether this is the smaller text of a row in either timing. It's a little longer than 2,000 bytes
-/// in the first, and four times that in the second. The larger ones have over 16,000 and 64,000.
-fn is_smaller(text: &str) -> bool {
-    matches!(text.len() / 2_000, 1 | LONGER_AGAIN)
+/// Whether this is the smaller text of a row in its first or its second timing. It's a little longer than 2,000
+/// bytes in the first, and eight times that in the second. The larger ones have over 16,000 and 128,000.
+fn is_smaller(text: &str, is_second: bool) -> bool {
+    let of_smaller = if is_second { LONGER_AGAIN } else { 1 };
+    text.len() / 2_000 == of_smaller
 }
 
 /// The timings that the work of one test has run in. Each has a thread of its own.
@@ -51,7 +52,7 @@ impl Timings {
             of_row.next() != Some(&this)
         };
         let eighths = u32::try_from(text.len() / 2_000).expect("a short text");
-        let ratio = if is_smaller(text) {
+        let ratio = if is_smaller(text, is_second) {
             1.0
         } else {
             ratio(row, is_second)
@@ -93,22 +94,27 @@ fn weren_t_timed_again(count: usize) -> String {
     )
 }
 
-/// The limit is 1.5 times as long.
+/// Work looks slow past 1.5 times as long, and is slow past 2.5 times when it's timed again.
 #[test]
-fn work_just_under_the_limit_passes_and_work_just_over_it_is_reported() {
-    static UNDER: Timings = Timings::new();
-    static OVER: Timings = Timings::new();
-    let under = ending("under the limit", &rows("a"), |text| {
-        UNDER.work(text, |_, _| 1.49);
+fn work_just_under_each_limit_passes_and_work_just_over_both_is_reported() {
+    static UNDER_THE_FIRST: Timings = Timings::new();
+    static UNDER_THE_SECOND: Timings = Timings::new();
+    static OVER_BOTH: Timings = Timings::new();
+    let under = ending("under the first", &rows("a"), |text| {
+        UNDER_THE_FIRST.work(text, |_, is_second| if is_second { 9.0 } else { 1.49 });
     });
-    assert_eq!((under, UNDER.of_rows(1)), (Ok(()), String::from("a")));
-    let over = ending("over the limit", &rows("a"), |text| {
-        OVER.work(text, |_, _| 1.51);
+    assert_eq!((under, &*UNDER_THE_FIRST.of_rows(1)), (Ok(()), "a"));
+    let under = ending("under the second", &rows("a"), |text| {
+        UNDER_THE_SECOND.work(text, |_, is_second| if is_second { 2.49 } else { 1.51 });
+    });
+    assert_eq!((under, &*UNDER_THE_SECOND.of_rows(1)), (Ok(()), "aa"));
+    let over = ending("over both", &rows("a"), |text| {
+        OVER_BOTH.work(text, |_, is_second| if is_second { 2.51 } else { 1.51 });
     });
     let expected = [
-        &slow_on("over the limit", 1),
-        "\n- row a, 32000 times\n    \"a\" + \" x\" * n",
-        "\n    1.5 times as long when timed again (4.83ms, and 400.00µs for the eighth)",
+        &slow_on("over both", 1),
+        "\n- row a, 64000 times\n    \"a\" + \" x\" * n",
+        "\n    2.5 times as long when timed again (16.06ms, and 800.00µs for the eighth)",
     ];
     assert_eq!(over.expect_err("it's slow"), expected.concat());
 }
@@ -130,8 +136,9 @@ fn work_that_looks_slow_at_first_and_is_linear_when_timed_again_passes() {
 #[test]
 fn the_first_text_that_is_slow_when_timed_again_ends_the_test() {
     static TIMED: Timings = Timings::new();
-    fn twice_as_long(text: &str) {
-        TIMED.work(text, |row, _| match row {
+    fn slower_again(text: &str) {
+        TIMED.work(text, |row, is_second| match row {
+            _ if is_second => 2.6,
             'b' => 1.9,
             'c' => 2.4,
             'd' => 1.7,
@@ -140,12 +147,12 @@ fn the_first_text_that_is_slow_when_timed_again_ends_the_test() {
             _ => 2.0,
         });
     }
-    let report = ending("twice as long", &rows("abcdef"), twice_as_long).expect_err("it's slow");
+    let report = ending("slower again", &rows("abcdef"), slower_again).expect_err("it's slow");
     assert_eq!(TIMED.of_rows(6), "abcdefa");
     let expected = [
-        &slow_on("twice as long", 1),
-        "\n- row a, 32000 times\n    \"a\" + \" x\" * n",
-        "\n    2.0 times as long when timed again (6.40ms, and 400.00µs for the eighth)",
+        &slow_on("slower again", 1),
+        "\n- row a, 64000 times\n    \"a\" + \" x\" * n",
+        "\n    2.6 times as long when timed again (16.64ms, and 800.00µs for the eighth)",
         &weren_t_timed_again(5),
         "\n- row e, 8000 times: 2.7 times as long",
         "\n- row c, 8000 times: 2.4 times as long",
@@ -159,7 +166,7 @@ fn the_first_text_that_is_slow_when_timed_again_ends_the_test() {
 /// Other programs can't make linear work take four times as long, and one slow text is enough for the
 /// test to fail.
 #[test]
-fn past_twice_the_limit_nothing_is_timed_again() {
+fn past_twice_what_looks_slow_nothing_is_timed_again() {
     static TIMED: Timings = Timings::new();
     fn one_far_slower(text: &str) {
         TIMED.work(text, |row, _| match row {
@@ -203,7 +210,7 @@ fn a_panic_when_timed_again_is_reported_as_a_panic() {
     let after = after.trim_start_matches(|c: char| c == ':' || c.is_ascii_digit());
     let expected = [
         "panics later broke on 1 texts, or on an eighth of each:",
-        "\n- row a, 32000 times\n    \"a\" + \" x\" * n",
+        "\n- row a, 64000 times\n    \"a\" + \" x\" * n",
         "\n    property `no panic` broken: panicked at ",
         &file,
         " boom",

@@ -93,6 +93,11 @@ impl Text {
         }
     }
 
+    /// Whether it nests deeper the longer it is, from `count` times on: it does until it's past the limit.
+    pub(super) fn gets_deeper(&self, count: usize) -> bool {
+        (1..LEVELS).contains(&(self.levels * count))
+    }
+
     /// Its name, how often its repeated parts stand in the larger text, and all its parts.
     pub(super) fn how_to_write(&self, count: usize) -> String {
         let parts = self.parts.iter().map(|part| match part {
