@@ -230,6 +230,11 @@ component Counter() {
   mut number likes = 0
   <button on:click=@{() => likes += 1}>@{likes}</button>
 }
+--- lookalike, ui/counter.component.lr
+component Counter() {
+  mut string mode = "use client"
+  <button on:click=@{() => mode = "use server"}>"use client" @{mode}</button>
+}
 
 === `$state`
 From: Svelte.
@@ -262,6 +267,10 @@ It stands for the `{likes}` in it.
 component Counter() {
   mut number likes = 0
   <button>@{likes}</button>
+}
+--- lookalike, ui/counter.component.lr
+component Counter() {
+  <p title="<script>">@{"<script>"} let likes = 0 @{"</script>"}</p>
 }
 
 === `style={{ … }}`
@@ -340,4 +349,12 @@ function void save(string title) {
 --- corrected, lib/todos.server.lr
 expose function void save(string title) {
   log.info(title)
+}
+--- lookalike, lib/actions.lr
+function number order(string mode) {
+  return match (mode) {
+    "use server" => 1
+    "use client" => 2
+    _ => 3
+  }
 }

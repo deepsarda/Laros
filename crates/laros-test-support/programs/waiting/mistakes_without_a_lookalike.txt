@@ -64,8 +64,6 @@ A loop with a `:` and no braces
 A lowercase component, or an uppercase function
 A misspelled closing tag
 A misspelled setting
-A name and a `* as` in one import
-A name and a list in one import, from a file of one's own
 A name spelled wrong
 A newtype of several types
 A newtype with a colon, or with nothing in front of its type
@@ -185,21 +183,15 @@ What `T` can be, behind the name of a component
 What `T` can be, behind the name of a type
 What `T` can be, inside the `< >` of a function
 `"a" | "b"` as a type
-`"use client"`
-`"use client"` above an `export default`
-`"use client"` right in front of a component
-`"use server"`
 `$state`
 `${name}`
 `${…}` in an attribute's quotes
-`'use client'` in single quotes
 `...` in front of a parameter whose type stands behind it
 `:` in `env`
 `< >` behind the interface after `where`
 `< >` behind the name after `requires`
 `<T>` behind the name of a page
 `<T>` behind the name of a store
-`<script>` in a component
 `===`
 `=` where `==` is meant
 `@if` in code
@@ -207,8 +199,6 @@ What `T` can be, inside the `< >` of a function
 `and`, `or`, `not`
 `any`
 `async function`
-`async` behind an `export` or an `expose`
-`async` in front of a component and a page
 `break` and `continue`, spelled wrong
 `children` taken apart in a layout
 `class … extends`
@@ -219,10 +209,8 @@ What `T` can be, inside the `< >` of a function
 `const`, `let` and `var` with the type behind the name
 `count++`
 `elif`
-`export default async` in a server file
 `export default { … }`
 `export default` before a component
-`export default` with only a name behind it
 `export` before a page
 `export` in a database file
 `export` in an ordinary file
@@ -252,12 +240,7 @@ What `T` can be, inside the `< >` of a function
 `new` with a class of one's own
 `onClick={…}`
 `params` taken apart in a page
-`private async` in front of a function
-`private` and `public` in a store
-`private` and `static` in an `impl`
-`private` in front of every kind of declaration
 `process.env.X`
-`public static` in front of a function
 `return` around a fragment
 `return` behind an `if` without braces, with nothing below
 `return` in a layout

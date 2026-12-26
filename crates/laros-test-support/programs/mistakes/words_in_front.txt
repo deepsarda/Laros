@@ -44,6 +44,11 @@ export function number load() {
 }
 
 function number twice() { return load() * 2 }
+--- lookalike, lib/a.server.lr
+export function number default(number async) { return async + 1 }
+
+@public
+expose function number public() { return default(1) }
 
 === `async` behind an `export` or an `expose`
 From: JS.
@@ -71,6 +76,16 @@ expose function number total() {
 }
 
 function number twice() { return load() * 2 }
+--- lookalike, lib/a.server.lr
+export function number async() {
+  return 1
+}
+
+number load = async()
+@public
+expose function number total() {
+  return load + async()
+}
 
 === `async` in front of a component and a page
 From: Next.js.
@@ -92,6 +107,15 @@ component Greeting(string name) {
 page Home() {
   <Greeting name="Asha" />
 }
+--- lookalike, routes/page.lr
+component Greeting(string async) {
+  <p>async component Greeting: @{async}</p>
+}
+
+string default = "async page Home()"
+page Home() {
+  <Greeting async=@{default} />
+}
 
 === `private async` in front of a function
 From: TypeScript, C#.
@@ -109,6 +133,13 @@ function number load() {
 }
 
 number total = load() + 1
+--- lookalike
+number async = 1
+number private = async
+function number load() {
+  return private
+    + async
+}
 
 === `public static` in front of a function
 From: Java, C#.
@@ -125,6 +156,12 @@ function number load() {
 }
 
 number total = load() + 1
+--- lookalike, lib/a.client.lr
+import { env as static } from "@huggingface/transformers"
+
+static.allowRemoteModels = false
+number public = 2
+function number load(number data) { return data * public }
 
 === `private` in front of every kind of declaration
 From: TypeScript, Java, C#.
@@ -150,6 +187,17 @@ function number twice(number a) { return a * 2 }
 Item milk = Item { title: "Milk" }
 Size size = Small
 number total = twice(price)
+--- lookalike
+record Item {
+  string private
+  number readonly
+}
+
+Item milk = Item { private: "Milk", readonly: 1 }
+number data = milk.readonly
+number private = data
+record Below { number value }
+function number twice(number value) { return value * private }
 
 === `private` and `public` in a store
 From: TypeScript, Java, C#.
@@ -177,6 +225,16 @@ store Cart {
 
   function void add() {
     count += 1
+  }
+}
+--- lookalike, lib/cart.store.lr
+store Cart {
+  mut number private = 0
+  mut boolean public = false
+
+  function void add() {
+    private += 1
+    public = true
   }
 }
 
@@ -208,6 +266,14 @@ impl User {
 }
 
 function string bye() { return "Bye" }
+--- lookalike
+record User { string static }
+
+impl User {
+  function string private() { return self.static }
+
+  function string hello(string public) { return "@{public}, @{self.static}" }
+}
 
 === `export default` with only a name behind it
 From: React.
@@ -221,6 +287,11 @@ component Card(string title) {
 --- corrected
 component Card(string title) {
   <h2>@{title}</h2>
+}
+--- lookalike, ui/a.component.lr
+component Card(string default) {
+  <p>export default Card;</p>
+  <h2>@{default}</h2>
 }
 
 === `"use client"` with a `;`, above an import
@@ -265,6 +336,11 @@ component Counter() {
 component Counter() {
   <p>0</p>
 }
+--- lookalike, ui/a.component.lr
+component Counter(string text = "'use client'") {
+  <p title="'use client'">'use client'</p>
+  <p>@{text}</p>
+}
 
 === `"use client"` right in front of a component
 From: Next.js.
@@ -285,6 +361,12 @@ component Counter() {
 component Counters() {
   <Counter />
 }
+--- lookalike, ui/a.component.lr
+string mode =
+  "use client"
+component Counter() {
+  <p>"use client" component Counter() @{mode}</p>
+}
 
 === `"use client"` above an `export default`
 From: Next.js.
@@ -303,6 +385,15 @@ export default component Counter() {
 --- corrected
 component Counter() {
   <p>0</p>
+}
+--- lookalike, ui/a.component.lr
+List<string> lines = [
+  "use client",
+  "export default",
+]
+
+component Counter() {
+  <p>@{lines.length}</p>
 }
 
 === A name and a list in one import
@@ -340,6 +431,12 @@ import * as all from "nanoid"
 
 string first = all.nanoid()
 string second = nano()
+--- lookalike
+import type from "nanoid"
+import * as from from "nanoid"
+
+string first = from.nanoid()
+string second = type()
 
 === A name and a list in one import, from a file of one's own
 From: JS.
@@ -357,6 +454,13 @@ number tax = 2
 import { price, tax } from "~/lib/b"
 
 number total = price + tax
+--- lookalike
+import { type, from as tax } from "~/lib/b"
+
+number total = type + tax
+--- with lib/b.lr
+number type = 1
+number from = 2
 
 === React and its hooks in one import
 From: React.
