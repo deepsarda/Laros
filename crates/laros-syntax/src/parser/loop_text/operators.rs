@@ -8,7 +8,7 @@ use super::tested_types::{Several, len_of_type};
 pub(super) const LONGEST: usize = 256;
 
 /// `test` with Laros's operators: `a && !b` for `a and not b`. One that has only those stays as it is.
-/// `None` where Laros writes one some other way, as it writes [a call](super::header_in_laros) for
+/// `None` where Laros writes one some other way, as it writes a call for
 /// Python's `in`, and for a test that's too long or lacks its end, like `a and` or `"a`.
 pub(super) fn operators_in_laros(test: Tokens<'_, '_>) -> Option<String> {
     if test.len() > LONGEST {

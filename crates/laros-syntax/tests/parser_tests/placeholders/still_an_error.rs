@@ -4,7 +4,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S067, S073},
+    messages::{S020, S067},
 };
 
 use super::InAFile::Value;
@@ -86,9 +86,8 @@ fn a_type_argument() {
                 "...",
             ),
             diag(
-                S073 {
-                    found: "...",
-                    name: "Map",
+                S020::Leftover {
+                    found: NoteId::Quoted.with(["..."]),
                 },
                 at(input, "...", 1),
                 "...",

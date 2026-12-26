@@ -2,14 +2,14 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (142 bytes, trailing-lf) ===
+=== SOURCE (141 bytes, trailing-lf) ===
 if (a or b) and c:
     g()
     while (d) and e:
         h()
 
     k()
-elif (a) in xs:
+elif (a) == b:
     m()
 elif (a or b) and c:
     n()
@@ -17,8 +17,8 @@ else:
     o()
 y = 2
 === OUTPUT ===
-SOURCE_FILE@0..142
-  IF_STMT@0..135
+SOURCE_FILE@0..141
+  IF_STMT@0..134
     KW_IF@0..2 "if"
     WHITESPACE@2..3 " "
     CONDITION@3..17
@@ -89,94 +89,94 @@ SOURCE_FILE@0..142
             L_PAREN@66..67 "("
             R_PAREN@67..68 ")"
     NEWLINE@68..69 "\n"
-    ELSE_BRANCH@69..135
-      IF_STMT@69..135
+    ELSE_BRANCH@69..134
+      IF_STMT@69..134
         ERROR@69..73
           NAME@69..73 "elif"
         WHITESPACE@73..74 " "
-        CONDITION@74..83
+        CONDITION@74..82
           L_PAREN@74..75 "("
           PATH_EXPR@75..76
             NAME@75..76 "a"
           R_PAREN@76..77 ")"
           WHITESPACE@77..78 " "
-          ERROR@78..83
-            NAME@78..80 "in"
+          ERROR@78..82
+            EQ_EQ@78..80 "=="
             WHITESPACE@80..81 " "
-            PATH_EXPR@81..83
-              NAME@81..83 "xs"
-        ERROR@83..84
-          COLON@83..84 ":"
-        NEWLINE@84..85 "\n"
-        WHITESPACE@85..89 "    "
-        BLOCK@89..92
-          EXPR_STMT@89..92
-            CALL_EXPR@89..92
-              PATH_EXPR@89..90
-                NAME@89..90 "m"
-              ARG_LIST@90..92
-                L_PAREN@90..91 "("
-                R_PAREN@91..92 ")"
-        NEWLINE@92..93 "\n"
-        ELSE_BRANCH@93..135
-          IF_STMT@93..135
-            ERROR@93..97
-              NAME@93..97 "elif"
-            WHITESPACE@97..98 " "
-            CONDITION@98..112
-              L_PAREN@98..99 "("
-              BIN_EXPR@99..105
-                PATH_EXPR@99..100
-                  NAME@99..100 "a"
-                WHITESPACE@100..101 " "
-                PIPE_PIPE@101..103 "or"
-                WHITESPACE@103..104 " "
-                PATH_EXPR@104..105
-                  NAME@104..105 "b"
-              R_PAREN@105..106 ")"
-              WHITESPACE@106..107 " "
-              ERROR@107..112
-                NAME@107..110 "and"
-                WHITESPACE@110..111 " "
-                PATH_EXPR@111..112
-                  NAME@111..112 "c"
-            ERROR@112..113
-              COLON@112..113 ":"
-            NEWLINE@113..114 "\n"
-            WHITESPACE@114..118 "    "
-            BLOCK@118..121
-              EXPR_STMT@118..121
-                CALL_EXPR@118..121
-                  PATH_EXPR@118..119
-                    NAME@118..119 "n"
-                  ARG_LIST@119..121
-                    L_PAREN@119..120 "("
-                    R_PAREN@120..121 ")"
-            NEWLINE@121..122 "\n"
-            ELSE_BRANCH@122..135
-              KW_ELSE@122..126 "else"
-              ERROR@126..127
-                COLON@126..127 ":"
-              NEWLINE@127..128 "\n"
-              WHITESPACE@128..132 "    "
-              BLOCK@132..135
-                EXPR_STMT@132..135
-                  CALL_EXPR@132..135
-                    PATH_EXPR@132..133
-                      NAME@132..133 "o"
-                    ARG_LIST@133..135
-                      L_PAREN@133..134 "("
-                      R_PAREN@134..135 ")"
-  NEWLINE@135..136 "\n"
-  ASSIGN_STMT@136..141
-    PATH_EXPR@136..137
-      NAME@136..137 "y"
-    WHITESPACE@137..138 " "
-    EQ@138..139 "="
-    WHITESPACE@139..140 " "
-    LITERAL_EXPR@140..141
-      NUMBER@140..141 "2"
-  NEWLINE@141..142 "\n"
+            PATH_EXPR@81..82
+              NAME@81..82 "b"
+        ERROR@82..83
+          COLON@82..83 ":"
+        NEWLINE@83..84 "\n"
+        WHITESPACE@84..88 "    "
+        BLOCK@88..91
+          EXPR_STMT@88..91
+            CALL_EXPR@88..91
+              PATH_EXPR@88..89
+                NAME@88..89 "m"
+              ARG_LIST@89..91
+                L_PAREN@89..90 "("
+                R_PAREN@90..91 ")"
+        NEWLINE@91..92 "\n"
+        ELSE_BRANCH@92..134
+          IF_STMT@92..134
+            ERROR@92..96
+              NAME@92..96 "elif"
+            WHITESPACE@96..97 " "
+            CONDITION@97..111
+              L_PAREN@97..98 "("
+              BIN_EXPR@98..104
+                PATH_EXPR@98..99
+                  NAME@98..99 "a"
+                WHITESPACE@99..100 " "
+                PIPE_PIPE@100..102 "or"
+                WHITESPACE@102..103 " "
+                PATH_EXPR@103..104
+                  NAME@103..104 "b"
+              R_PAREN@104..105 ")"
+              WHITESPACE@105..106 " "
+              ERROR@106..111
+                NAME@106..109 "and"
+                WHITESPACE@109..110 " "
+                PATH_EXPR@110..111
+                  NAME@110..111 "c"
+            ERROR@111..112
+              COLON@111..112 ":"
+            NEWLINE@112..113 "\n"
+            WHITESPACE@113..117 "    "
+            BLOCK@117..120
+              EXPR_STMT@117..120
+                CALL_EXPR@117..120
+                  PATH_EXPR@117..118
+                    NAME@117..118 "n"
+                  ARG_LIST@118..120
+                    L_PAREN@118..119 "("
+                    R_PAREN@119..120 ")"
+            NEWLINE@120..121 "\n"
+            ELSE_BRANCH@121..134
+              KW_ELSE@121..125 "else"
+              ERROR@125..126
+                COLON@125..126 ":"
+              NEWLINE@126..127 "\n"
+              WHITESPACE@127..131 "    "
+              BLOCK@131..134
+                EXPR_STMT@131..134
+                  CALL_EXPR@131..134
+                    PATH_EXPR@131..132
+                      NAME@131..132 "o"
+                    ARG_LIST@132..134
+                      L_PAREN@132..133 "("
+                      R_PAREN@133..134 ")"
+  NEWLINE@134..135 "\n"
+  ASSIGN_STMT@135..140
+    PATH_EXPR@135..136
+      NAME@135..136 "y"
+    WHITESPACE@136..137 " "
+    EQ@137..138 "="
+    WHITESPACE@138..139 " "
+    LITERAL_EXPR@139..140
+      NUMBER@139..140 "2"
+  NEWLINE@140..141 "\n"
 === DIAGNOSTICS ===
 S194.partly-in-parentheses@3..17 "(a or b) and c"
     word: if
@@ -184,5 +184,5 @@ S194.partly-in-parentheses@37..46 "(d) and e"
     word: while
 statement: elif@69..73 "elif"
     safe: "else if"
-statement: elif@93..97 "elif"
+statement: elif@92..96 "elif"
     safe: "else if"

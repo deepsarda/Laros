@@ -141,7 +141,7 @@ fn a_default_with_no_value_before_its_lists_paren_is_a_missing_value() {
     );
 }
 
-fn brace_closes_nothing(entry: Entry, input: &str, nth: usize) -> Diag {
+pub(super) fn brace_closes_nothing(entry: Entry, input: &str, nth: usize) -> Diag {
     diag(
         S022 {
             close: "}",

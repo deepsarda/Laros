@@ -115,7 +115,7 @@ pub(super) fn report_foreign_name(
         _ => String::new(),
     };
     let has_fix = row.row().quick_fix == QuickFix::Own;
-    let value = value.as_insertion(p).filter(|_| has_fix);
+    let value = value.as_insertion().filter(|_| has_fix);
     let change = value.map(|value| (whole, format!("{right}={value}")));
     match change {
         Some(change) => p.error_of_word_with_changes(written, Place::Attribute, name, [change]),

@@ -228,18 +228,6 @@ impl<'p, 'a> Tokens<'p, 'a> {
         Some(first.start..last.end)
     }
 
-    /// It without a `)` at its end whose `(` is missing.
-    pub(crate) fn without_extra_close(self) -> Self {
-        let count = |bracket| {
-            self.0
-                .iter()
-                .filter(|piece| piece.text() == bracket)
-                .count()
-        };
-        let before = self.before(&[")"]).filter(|_| count(")") > count("("));
-        before.unwrap_or(self)
-    }
-
     /// What it is, on one line.
     pub(crate) fn written(self) -> String {
         let mut written = String::with_capacity(self.len());

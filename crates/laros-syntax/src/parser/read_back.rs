@@ -1,88 +1,18 @@
-//! Code that a fix line shows, read before it's shown. It's written out from the person's own,
-//! which may hold a mistake of another kind, like the `===` in `{a === b}`: advice to write that
-//! would be answered with the next error. An error that shows such code asks here first, and shows
-//! only the form, with a `…` for the code, when that isn't right.
+//! Code that a quick fix writes, read before it's offered. It's put together from the reader's own, which
+//! may hold a mistake of another kind, like the `===` in `{a === b}`: a fix that wrote that would be
+//! answered with the next error.
 
-use std::ops::Range;
 use std::sync::Arc;
 
-use laros_base::TextRange;
-use laros_diagnostics::{MessageLine, NoteId, enough_to_show};
+use laros_diagnostics::NoteId;
 
 use crate::lexer::Mode;
 use crate::parser::event::replay;
-use crate::parser::loop_text::{InLaros, Tokens, header_in_laros};
 use crate::parser::{Parser, markup, stmt};
 use crate::tree::GreenRoot;
 use crate::{SyntaxKind, SyntaxNode, validate};
 
-/// What the person has in a header, as a fix line writes it.
-pub(in crate::parser) struct ShownHeader {
-    pub(in crate::parser) laros: InLaros,
-    /// Whether it has Laros's operators in place of another language's. What was wrong with those is
-    /// part of the error that shows it.
-    pub(in crate::parser) is_rewritten: bool,
-}
-
 impl Parser<'_> {
-    /// What stands at `header`, after `keyword`, for a fix line, with Laros's operators and quotes. `…`
-    /// for one with any other mistake: `is_right` says that none was found in it.
-    pub(in crate::parser) fn header_to_show(
-        &mut self,
-        keyword: &str,
-        header: Range<usize>,
-        is_right: bool,
-    ) -> ShownHeader {
-        let pieces = self.pieces_in(header.clone());
-        let tokens = Tokens::of(&pieces).without_extra_close();
-        let written = tokens.written();
-        let shown = header_in_laros(keyword, tokens).filter(|laros| {
-            if laros.code == self.text()[header] {
-                is_right
-            } else {
-                self.kind_of_inserted(&laros.code).is_some()
-            }
-        });
-        let is_rewritten = shown.as_ref().is_some_and(|laros| laros.code != written);
-        let mut laros = shown.unwrap_or_else(InLaros::unknown);
-        laros.code = enough_to_show(&laros.code).to_owned();
-        ShownHeader {
-            laros,
-            is_rewritten,
-        }
-    }
-
-    /// [`Self::header_to_show`] of a `header` that may hold any mistake, or nothing at all.
-    pub(in crate::parser) fn unread_header_to_show(
-        &mut self,
-        keyword: &str,
-        header: TextRange,
-    ) -> InLaros {
-        if header.is_empty() {
-            return InLaros::unknown();
-        }
-        let is_right = self.kind_of_inserted(&self.text()[header]).is_some();
-        self.header_to_show(keyword, header.into(), is_right).laros
-    }
-
-    /// Settles whose the mistakes in a `header` are, for the error of another language's word before it,
-    /// whose advice has `laros` for what stands there. **The advice of each such word comes through
-    /// here, so one rule holds for all of them**:
-    ///
-    /// - it writes the whole header as Laros does, and is the one error: what's wrong there is part of it;
-    /// - or it shows a `…`, which tells nobody what's wrong, so that has errors of its own.
-    ///
-    /// The header may still be ahead, and is what the parentheses hold: an error at the `(` would go with
-    /// it otherwise.
-    pub(in crate::parser) fn leave_header_to_word(&mut self, header: TextRange, laros: &InLaros) {
-        let is_shown =
-            !laros.is_unknown() && laros.code.chars().count() <= MessageLine::Fix.most_chars();
-        // What's copied as it stands has no mistake that the advice mends.
-        if is_shown && laros.code != self.text()[header] {
-            self.make_part_of_error([header]);
-        }
-    }
-
     /// The kind of the value `code` holds, when it can stand in an attribute's `@{ }` without any
     /// error.
     pub(in crate::parser) fn kind_of_inserted(&self, code: &str) -> Option<SyntaxKind> {
@@ -95,7 +25,7 @@ impl Parser<'_> {
     }
 
     /// The node of `written` as an attribute's value, when it's one without any error.
-    pub(in crate::parser) fn attribute_value(&self, written: &str) -> Option<SyntaxNode> {
+    fn attribute_value(&self, written: &str) -> Option<SyntaxNode> {
         let root = self.read_without_errors(&format!("<x a={written}/>"), |p| {
             p.switch_mode(Mode::Content);
             markup::parse_content_until(p, None);

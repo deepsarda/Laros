@@ -1,9 +1,6 @@
 //! What the error of an attribute's refused value says (`S120`; Language specification → Markup →
 //! Attributes), by how the value is written: in braces with no `@`, in other quotes than Laros's, or in
 //! none.
-//!
-//! **What a quick fix writes has been read back** (`parser/read_back.rs`), so there's none where the
-//! value's code has a mistake of its own.
 
 use laros_base::TextRange;
 use laros_diagnostics::{Message, messages::S120};
@@ -63,15 +60,11 @@ impl<'a> RefusedValue<'a> {
         (is_all && braces.starts_with('{')).then(|| format!("@{braces}"))
     }
 
-    /// [`Self::with_at_sign`] where that has no error.
-    pub(super) fn as_insertion(&self, p: &Parser<'_>) -> Option<String> {
-        self.with_at_sign()
-            .filter(|right| self.may_become(p, right))
-    }
-
-    /// Whether `right`, written in its place, is a whole value with no error.
-    fn may_become(&self, p: &Parser<'_>, right: &str) -> bool {
-        !self.is_broken && p.attribute_value(right).is_some()
+    /// [`Self::with_at_sign`] where all of the value is there. What it holds may have a mistake of its own,
+    /// which comes next.
+    pub(super) fn as_insertion(&self) -> Option<String> {
+        let is_whole = |right: &String| !self.is_broken && right != "@{}";
+        self.with_at_sign().filter(is_whole)
     }
 
     /// Whether it was most likely meant as a text on the tag named `tag`, as `/blog/@{name}` is: code has
@@ -97,14 +90,13 @@ pub(super) fn report_refused_value(
     let written = value.written();
     let (message, fix) = if let Some(words) = words_for_quotes(written) {
         in_other_quotes(name, words, written)
-    } else if let Some(right) = value.with_at_sign() {
+    } else if value.with_at_sign().is_some() {
         // No attribute of HTML takes a list or a map, so an `@` in front wouldn't mend it.
-        let is_in_vain =
-            !is_component(tag) && (right.starts_with("@{[") || right.starts_with("@{{"));
-        (
-            S120::Braces {}.into(),
-            (!is_in_vain).then_some(Fix::Safe(right)),
-        )
+        let is_in_vain = |right: &String| {
+            !is_component(tag) && (right.starts_with("@{[") || right.starts_with("@{{"))
+        };
+        let right = value.as_insertion().filter(|right| !is_in_vain(right));
+        (S120::Braces {}.into(), right.map(Fix::Safe))
     } else if !value.braces.is_empty() && names_in(written, 0, written.len()).next().is_some() {
         (S120::ValueInAText {}.into(), text_with_values(written))
     } else {
@@ -113,14 +105,10 @@ pub(super) fn report_refused_value(
         (S120::NoQuotes {}.into(), fix)
     };
     let range = value.range();
-    match fix {
-        Some(Fix::Safe(right)) if value.may_become(p, &right) => {
-            p.error_with_fix(message, range, right);
-        }
-        Some(Fix::NotSafe(right)) if value.may_become(p, &right) => {
-            p.error_with_unsafe_fix(message, range, range, right);
-        }
-        _ => p.error_at(message, range),
+    match fix.filter(|_| !value.is_broken) {
+        Some(Fix::Safe(right)) => p.error_with_fix(message, range, right),
+        Some(Fix::NotSafe(right)) => p.error_with_unsafe_fix(message, range, range, right),
+        None => p.error_at(message, range),
     }
 }
 
@@ -149,8 +137,8 @@ fn in_other_quotes(name: &str, words: &'static str, written: &str) -> (Message, 
     } else if inside.contains("${") || names_in(inside, 0, inside.len()).next().is_some() {
         (S120::ValueInAText {}.into(), text_with_values(inside))
     } else {
-        let right = Fix::Safe(format!("\"{inside}\""));
-        (S120::SingleQuotes { words }.into(), Some(right))
+        let right = in_double_quotes(inside).map(Fix::Safe);
+        (S120::SingleQuotes { words }.into(), right)
     }
 }
 
@@ -167,14 +155,19 @@ fn words_for_quotes(written: &str) -> Option<&'static str> {
 /// `text` in double quotes, with each name in braces in it as the name's value, `@{name}`. JavaScript's
 /// template string may hold any code, so there's none for that.
 fn text_with_values(text: &str) -> Option<Fix> {
-    let mut out = String::from("\"");
+    let mut out = String::new();
     let mut at = 0;
     for name in names_in(text, 0, text.len()) {
         out += &format!("{}@{{{}}}", &text[at..name.start], name.name);
         at = name.end;
     }
-    let right = out + &text[at..] + "\"";
-    (!text.contains("${")).then_some(Fix::NotSafe(right))
+    let right = in_double_quotes(&(out + &text[at..]));
+    right.filter(|_| !text.contains("${")).map(Fix::NotSafe)
+}
+
+/// `text` in double quotes. None for one that has a `"` itself, which would end it there.
+fn in_double_quotes(text: &str) -> Option<String> {
+    (!text.contains('"')).then(|| format!("\"{text}\""))
 }
 
 /// Whether the attribute `name` takes a value of the code, never a text: an event, or a binding (Language

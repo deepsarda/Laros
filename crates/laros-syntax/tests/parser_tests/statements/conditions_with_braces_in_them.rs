@@ -1,14 +1,14 @@
 //! A condition with a map or a function's body in it, `unless (f({ a: 1 })) { … }`, has braces of its own,
 //! and the block starts only behind its `)` (Language specification → Statements → Statements of other
-//! languages), so such a statement is the same one error as with any other condition. So is
-//! `else (…) { … }`, "which lacks its `if`", and a parameter's value in a function without its `function`.
+//! languages), so such a statement is the same one error as with any other condition. So is a parameter's value
+//! in a function without its `function`.
 //!
 //! The last tests are the other way round: "A function of yours may have one as its name", so a call with
 //! such arguments is one, also above a map or a block, and Laros's own statements have no error.
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S020, S156, S189},
+    messages::{S156, S189},
 };
 
 use super::conditions_in_the_advice::{BODY, IFS_AND_LOOPS, OTHERS};
@@ -80,35 +80,6 @@ fn a_condition_with_braces_above_the_statements_block_is_the_same_one_error() {
     }
     assert_eq!(all, 7 * WITH_BRACES.len());
     assert_none(&wrong, all);
-}
-
-#[test]
-fn an_else_with_such_a_condition_and_a_block_is_one_error_that_writes_its_if() {
-    let mut wrong = Vec::new();
-    for (condition, right, _) in WITH_BRACES {
-        for text in [
-            "if (a) { g() } else § { h() }\nz = 1\n",
-            "if (a) { g() } else §\n{ h() } else { i() }\nz = 1\n",
-        ] {
-            wrong.extend(differs(
-                (Entry::Body, text),
-                &format!("({condition})"),
-                &format!("if ({right})"),
-                |start| {
-                    diag(
-                        S020::WithAdvice {
-                            expected: NoteId::Quoted.with(["if"]),
-                            found: NoteId::Quoted.with(["("]),
-                            fix: NoteId::WriteIt.with([format!("else if ({right}) {{ … }}")]),
-                        },
-                        start..start + 1,
-                        "(",
-                    )
-                },
-            ));
-        }
-    }
-    assert_none(&wrong, WITH_BRACES.len() * 2);
 }
 
 /// A misspelled word of Laros's is told by its form, `word (…) { … }`, too.

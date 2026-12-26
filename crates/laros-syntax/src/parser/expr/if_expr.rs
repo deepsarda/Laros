@@ -9,14 +9,13 @@ use laros_base::TextRange;
 use laros_diagnostics::messages::{S020, S065, S094};
 
 use crate::SyntaxKind;
-use crate::parser::cursor::SwallowedElse;
 use crate::parser::expr::record_map::parse_value_or_block;
 use crate::parser::expr::{
     ReadValue, expect_after, expect_in, parse_expr, parse_value_or_target, pratt,
 };
 use crate::parser::stmt::{
-    Bodies, Branch, StmtList, Then, WithoutIf, at_else_if_of_value, eat_stray_at, eat_then,
-    parse_if_header, read_misspelled_else, stray_at_keyword,
+    Bodies, Branch, StmtList, Then, at_else_if_of_value, eat_stray_at, eat_then, parse_if_header,
+    read_misspelled_else, stray_at_keyword,
 };
 use crate::parser::{CompletedMarker, HeaderEnd, Marker, Parser, stmt};
 
@@ -185,35 +184,25 @@ impl Chain {
             empty_braces: Vec::new(),
             value: None,
         };
-        let mut last_if = p.current_range();
+        let mut last_if;
         let mut has_else = false;
         let mut thens = Vec::new();
         // Each `if` that an `else if` continues, with the `ELSE_BRANCH` that holds the next.
         let mut open: Vec<(Marker, Marker)> = Vec::new();
-        // The word and the header of an `else if` are in the text of the string left open before
-        // it.
-        let mut header_swallowed = false;
         let last = loop {
             let if_m = p.start();
-            let mut is_said = false;
-            let header = if std::mem::take(&mut header_swallowed) {
-                HeaderEnd::Closed
-            } else {
-                eat_stray_at(p);
-                last_if = p.current_range();
-                let is_own = p.at(SyntaxKind::KW_IF);
-                // `f(if: 1)` has no header: the word is an argument's name.
-                let has_header = p.nth(1) != SyntaxKind::COLON;
-                let header = parse_if_header(p);
-                is_said = has_header && (!is_own || header == HeaderEnd::Broken);
-                if let Some(then) = eat_then(p, Branch::Value) {
-                    thens.push(then);
-                    // Even a header with no `)` ends there.
-                    HeaderEnd::Closed
-                } else {
-                    header
-                }
-            };
+            eat_stray_at(p);
+            last_if = p.current_range();
+            let is_own = p.at(SyntaxKind::KW_IF);
+            // `f(if: 1)` has no header: the word is an argument's name.
+            let has_header = p.nth(1) != SyntaxKind::COLON;
+            let mut header = parse_if_header(p);
+            let is_said = has_header && (!is_own || header == HeaderEnd::Broken);
+            if let Some(then) = eat_then(p, Branch::Value) {
+                thens.push(then);
+                // Even a header with no `)` ends there.
+                header = HeaderEnd::Closed;
+            }
             let is_pythons = bodies.parse_after_colon(p, is_said);
             if !is_pythons && header == HeaderEnd::Closed {
                 let ctx = p.ctx().before_else(p.nest.len());
@@ -225,18 +214,6 @@ impl Chain {
                 });
             } else if !is_pythons {
                 branches.read(p, |_| {});
-            }
-            if let Some(next) = p.at_swallowed_else() {
-                let else_m = p.start();
-                if next == SwallowedElse::If {
-                    open.push((if_m, else_m));
-                    header_swallowed = true;
-                    continue;
-                }
-                has_else = true;
-                branches.read(p, |_| {});
-                else_m.complete(p, SyntaxKind::ELSE_BRANCH);
-                break if_m;
             }
             if at_else_if_of_value(p) {
                 open.push((if_m, p.start()));
@@ -254,9 +231,9 @@ impl Chain {
                 open.push((if_m, else_m));
                 continue;
             }
-            if let Some(without_if) = WithoutIf::in_value_at(p) {
+            if stmt::at_else_without_if_in_value(p) {
                 if !is_else_said {
-                    without_if.report(p);
+                    stmt::report_missing_if(p);
                 }
                 open.push((if_m, else_m));
                 continue;

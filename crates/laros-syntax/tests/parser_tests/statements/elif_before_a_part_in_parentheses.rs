@@ -1,5 +1,5 @@
 //! `elif (a)` is `else if (a)`, and in Python only a part of its condition may have parentheses, as
-//! in `elif (a) in xs`. It's "one compile error, and what the statement holds adds none" (Language
+//! in `elif (a) == b`. It's "one compile error, and what the statement holds adds none" (Language
 //! specification → Statements → Statements of other languages), so the parentheses have no error beside
 //! the word's. With no block behind it the same text is a call: "these words aren't keywords, so a
 //! function of yours may have one as its name".
@@ -60,7 +60,7 @@ const WORDS: [&str; 9] = [
 ];
 
 /// Calls of the function `¤`, alone and in a value. The `{` of a record's literal opens no block.
-const CALLS: [&str; 13] = [
+const CALLS: [&str; 15] = [
     "¤(a)",
     "¤ (a)",
     "¤(a) + b",
@@ -69,9 +69,11 @@ const CALLS: [&str; 13] = [
     "¤(a).b(1)",
     "¤(a)\n  .b(1)",
     "¤(a) == Todo { a: 1 }",
+    "¤(a) == Todo {}",
     "¤(a) != Todo { a: 1 } && b",
     "¤(a) == [1]",
     "x = ¤(a) == Todo { a: 1 }",
+    "x = ¤(a) == Todo {}",
     "g(¤(a) == Todo { a: 1 }, 1)",
     "return ¤(a) == Todo { a: 1 }",
 ];

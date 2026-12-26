@@ -40,8 +40,8 @@
 //!   own, and in the first one's place, has the first one's.
 //! - **`--- after the quick fix`** is the wrong program above it once the reader has taken the quick
 //!   fix of its error, or of each error of a mistake. If it isn't there, no quick fix is wanted. It
-//!   stands in for the corrected program, so it has no error left. A mistake with an error that has no
-//!   quick fix has a `--- left by the quick fix` in its place.
+//!   stands in for the corrected program, so it has no error left. Where one is left, there's a
+//!   `--- left by the quick fix` in its place.
 //! - **`§`** is each of the block's words in turn.
 //! - **`«…»`** is the part that the word's error marks. A mistake may have them too: none, or one for
 //!   each error, on its line. A `«»` with nothing in it is where something is missing.

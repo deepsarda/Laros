@@ -11,7 +11,6 @@ mod continues;
 mod correct_words;
 mod if_before_a_comment_of_another_language;
 mod stays_text;
-mod without_its_if;
 
 use super::braces_in_text::{bare, unmark};
 use crate::reads_as::without_trivia;

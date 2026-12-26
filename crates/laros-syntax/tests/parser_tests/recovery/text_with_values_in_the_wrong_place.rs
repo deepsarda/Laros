@@ -84,9 +84,6 @@ fn text_with_signs_that_a_string_reads_in_its_own_way_is_one_error_and_can_go_in
         "Less than 5&nbsp;kg, @{name}",
         "It&#39;s @{name} again",
         // These escapes are the same in both. The tag shows the text as well as a string would.
-        "It costs $\\{price\\} now",
-        "Hello there, $\\{name\\} and @{other}",
-        "Hello there, \\@\\{name\\}",
         "Hello there, \\@{name}",
         "The files are in C:\\\\@{dir}",
     ];

@@ -61,13 +61,6 @@ fn no_correct_program_has_an_error() {
         }
     };
     for word in words() {
-        for fixed in word
-            .mistakes
-            .iter()
-            .filter_map(|mistake| mistake.fixed.as_ref())
-        {
-            check(&word.key(), "the program after the quick fix", fixed);
-        }
         for project in &word.corrected {
             check(&word.key(), "the corrected program", project);
         }

@@ -18,7 +18,6 @@ use crate::parser::parts::ahead::{end_of_brackets, end_of_field, end_of_unit};
 use crate::parser::parts::props::DefaultValue;
 use crate::parser::parts::type_end::end_of_type;
 use crate::parser::type_scan::TypeNames;
-use laros_base::TextRange;
 
 /// How many fields of a type are read for the props'.
 const MOST_FIELDS: usize = 64;
@@ -203,12 +202,6 @@ fn declared_without_fields(line: &str) -> Option<&str> {
     let words = ["union ", "newtype ", "enum ", "class "];
     let named = words.iter().find_map(|word| rest.strip_prefix(word))?;
     named.split(|c| !is_in_name(c)).next()
-}
-
-/// Whether the name in `range` is a type's that the file declares or imports.
-pub(in crate::parser) fn is_type_of_file(p: &mut Parser<'_>, range: TextRange) -> bool {
-    let text = p.text();
-    p.bracket_scans.types.get(text, &text[range]).is_some()
 }
 
 /// The name of the type that `line` starts to declare, and where the name ends.

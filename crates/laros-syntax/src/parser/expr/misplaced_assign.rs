@@ -50,7 +50,7 @@ pub(super) fn refuse_assignments(p: &mut Parser<'_>, value: ReadExpr) -> Complet
     let mut misplaced = None;
     while at_misplaced(p) {
         // In `if = a` nothing tells what was meant.
-        let has_left = left.is_some_and(|left| can_be_assigned(p, left) || !left.has_mistake(p));
+        let has_left = left.is_some_and(|left| !left.has_mistake(p));
         let assignment = whole.precede(p);
         let op = if at_colon_eq(p, 0) {
             take_colon_eq(p)
@@ -125,17 +125,6 @@ fn bump_declared_name(p: &mut Parser<'_>) {
 /// Whether a `=`, a `+=` or a `:=` goes on with the value above the cursor.
 fn at_misplaced(p: &mut Parser<'_>) -> bool {
     (at_assign_op(p, 0) || at_colon_eq(p, 0)) && !p.statement_ends_at_line_break(false)
-}
-
-/// Whether an assignment may give `target` a value: a variable, or a member or an item of one, as
-/// `a.b[0]` is. None can step through a value that may be missing, as `a?.b` does (Language
-/// specification → Statements → Assignment, rule 6).
-pub(super) fn can_be_assigned(p: &Parser<'_>, target: CompletedMarker) -> bool {
-    target.is_chain_of(p, |kind, own_token| match kind {
-        SyntaxKind::PATH_EXPR | SyntaxKind::INDEX_EXPR => true,
-        SyntaxKind::FIELD_EXPR => own_token == SyntaxKind::DOT,
-        _ => false,
-    })
 }
 
 /// Whether a `=!` stands at the cursor in a condition: a `!=` with its signs the wrong way round. Anywhere

@@ -2,7 +2,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S032, S073, S104, S113, S114, S150, S151, S152, S153, S172, S174, S198},
+    messages::{S032, S104, S113, S114, S150, S151, S152, S153, S172, S174, S198},
 };
 
 use super::super::Entry::{Body, File};
@@ -18,14 +18,6 @@ pub(super) fn rows() -> Vec<Row> {
             },
             Body,
             "«TYPE» ⟦a⟧\n",
-        ),
-        row(
-            S073 {
-                found: "QUOTE",
-                name: "List",
-            },
-            File,
-            "List<«NAME»\n",
         ),
         row(
             S104 {

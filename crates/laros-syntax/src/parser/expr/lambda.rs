@@ -23,7 +23,7 @@ use crate::parser::expr::{
     parse_expr_or_target, record_map,
 };
 use crate::parser::foreign::{
-    After, Form, Pair, Place, pair_at, parse_type_in_a_mistake, refuse_colon_of_assignment,
+    Form, Pair, Place, pair_at, parse_type_in_a_mistake, refuse_colon_of_assignment,
     report_no_type, type_at,
 };
 use crate::parser::stmt::{StmtList, at_assignment, in_function};
@@ -199,11 +199,7 @@ fn at_other_params(p: &mut Parser<'_>, first: usize) -> bool {
         if parts::opens_at(p, n) || p.nth(n) == SyntaxKind::PLACEHOLDER {
             return parts::arrow_follows(p, first - 1) || parts::type_follows(p, n);
         }
-        let pair = pair_at(p, n, Place::Alone);
-        if pair.is_some_and(|pair| pair.after == After::BrokenType) {
-            return parts::arrow_follows(p, first - 1); // the type's own reading says what's wrong
-        }
-        if let Some(end) = pair.and_then(Pair::end) {
+        if let Some(end) = pair_at(p, n, Place::Alone).and_then(Pair::end) {
             n = end;
         } else {
             // One of the two alone, or a type by a name that nothing has.

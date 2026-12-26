@@ -11,7 +11,7 @@ use laros_diagnostics::words::{self, Place, ReadAs};
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::ahead::{code_at, end_on_line, ends_with_value};
-use crate::parser::expr::{self, is_name_of_file, read_matched_value};
+use crate::parser::expr::{self, read_matched_value, start_with_statement};
 use crate::parser::parts::{self, Names};
 use crate::parser::stmt::block_below::has_block;
 use crate::parser::stmt::loops::parse_for_stmt_in;
@@ -91,17 +91,21 @@ fn at_header_and_body(p: &mut Parser<'_>) -> bool {
 /// What ends a header without parentheses after the word at the cursor, on its line: the `{` of its
 /// block, or the `:` that Python writes for one. It may start with [those of a
 /// part](has_parens_around_a_part). `None` for what's no header, like the name and the `=` of a
-/// declaration.
+/// declaration, or `switch(a) == Todo { done: true }`, which compares what a call gives.
 pub(super) fn at_bare_header(p: &mut Parser<'_>) -> Option<SyntaxKind> {
     if p.nth_break_before(1) {
         return None;
     }
-    if !misspelled::starts_value_after_word(p, 1) && !has_parens_around_a_part(p) {
+    let may_be_call = !misspelled::starts_value_after_word(p, 1);
+    if may_be_call && !has_parens_around_a_part(p) {
         return None;
     }
     let start = usize::from(p.nth_range(1).start());
     let end = end_on_line(p, start);
     let next = code_at(p, end);
+    if may_be_call && next.kind == SyntaxKind::L_BRACE && !start_with_statement(p, next.start) {
+        return None;
+    }
     let ends = matches!(next.kind, SyntaxKind::L_BRACE | SyntaxKind::COLON) && !next.break_before;
     (ends && ends_with_value(&p.text()[start..end])).then_some(next.kind)
 }
@@ -181,11 +185,9 @@ fn at_last_test(p: &mut Parser<'_>) -> bool {
         true
     } else if !p.at_contextual_kw("until") {
         false
-    } else if p.current_break_before() {
-        // On a line of its own, it may be a call.
-        p.nth(1) == SyntaxKind::L_PAREN && !is_name_of_file(p, "until")
     } else {
-        p.nth(1) == SyntaxKind::L_PAREN || misspelled::starts_value_after_word(p, 1)
+        p.nth(1) == SyntaxKind::L_PAREN
+            || (!p.current_break_before() && misspelled::starts_value_after_word(p, 1))
     };
     is_test && !has_block(p, 0)
 }

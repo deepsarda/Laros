@@ -8,14 +8,12 @@
 //!   [`type_end`] where the type after them ends.
 //! - [`parse_parts`] reads them. Each name in them counts as declared, so its uses are no second
 //!   error.
-//! - [`advice`] says what to write instead, with the names that the code has, and
-//!   [`props`] writes a component's as the parameters they are, with what [`prop_types`] finds of
+//! - [`props`] writes a component's as the parameters they are, with what [`prop_types`] finds of
 //!   their types.
 //!
 //! [`value_type`] reads what a value shows of its type, for each message that writes one: a prop's
 //! default has it, and so does any other value whose declaration says none.
 
-mod advice;
 mod ahead;
 mod call_type_args;
 mod declaring_lines;
@@ -30,15 +28,12 @@ use crate::SyntaxKind;
 use crate::parser::parts::type_end::end_of_type_without_value;
 use crate::parser::{Marker, Nest, Parser, decls, note};
 
-pub(super) use self::advice::on_one_line;
 pub(super) use self::ahead::{
     BracketScans, PartEnd, arrow_follows, at_param, awaits_value, end_of_brackets, end_of_part,
     end_of_short_braces, end_of_short_element, end_of_unit, end_of_value, opens_at, type_follows,
     value_after,
 };
-pub(super) use self::prop_types::{
-    PropTypes, is_type_of_file, type_of_field, type_with_any_left_out,
-};
+pub(super) use self::prop_types::{PropTypes, type_of_field, type_with_any_left_out};
 pub(super) use self::props::{
     DefaultValue, Params, Prop, default_in, params_for_props, props_at, types_after,
 };
@@ -191,9 +186,8 @@ pub(super) fn parse_param(p: &mut Parser<'_>, instead: Option<Arg>) {
         read_unsaid(p, skip_default);
     }
     if let Some(param) = p.span_since(from) {
-        let written = on_one_line(&p.text()[param]);
         let message = S108::Parameter {
-            found: written,
+            found: p.quote(param),
             fix: advice,
         };
         p.error_at(message, param);

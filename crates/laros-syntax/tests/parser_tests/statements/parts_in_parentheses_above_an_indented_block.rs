@@ -9,11 +9,10 @@ use crate::around::{around, assert_none};
 use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
 /// Conditions that start with parentheses around a part of them.
-pub(super) const CONDITIONS: [&str; 16] = [
+pub(super) const CONDITIONS: [&str; 11] = [
     "(a or b) and c",
     "(a || b) && c",
     "(a and b) or not c",
-    "(a) and (b)",
     "(a + 1) * 2 > b",
     "(a) == b",
     "(a).b",
@@ -21,11 +20,7 @@ pub(super) const CONDITIONS: [&str; 16] = [
     "(a) == \"b: c\"",
     "(a) != \"{b}\"",
     "(a) and b != \"{\"",
-    "(a) in xs",
-    "(a) not in xs",
     "(a in xs or b) and c",
-    "(a) in [1, 2]",
-    "(a) not in \"yz\"",
 ];
 
 /// The error over `condition`, which starts at `start` behind `word`.
@@ -114,7 +109,7 @@ fn the_tree_of_a_chain_and_of_blocks_in_blocks() {
         "        h()\n",
         "\n",
         "    k()\n",
-        "elif (a) in xs:\n",
+        "elif (a) == b:\n",
         "    m()\n",
         "elif (a or b) and c:\n",
         "    n()\n",

@@ -86,13 +86,6 @@ macro_rules! syntax_codes_s047_to_s092 {
                 count_in_text: false,
                 explain: "The top of a file is where things are made: functions, components, types and variables that never change. Nothing runs there but a setup statement, a line that sets up a package for the browser, like `Chart.register(BarController)`. It starts with a name that an import from the package brings in, and stands in the file of a component, a page, a layout or a store, or in one that ends in `.client.lr` or `.worker.lr`.",
             }
-            S073 {
-                meaning: "comparison at the start of a statement read as type arguments",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A statement that starts with a name and a `<` declares a value of a generic type, so a comparison can't start one.",
-            }
             S075 {
                 meaning: "`else` that follows no `if` block, or a second one behind the last",
                 severity: Error,

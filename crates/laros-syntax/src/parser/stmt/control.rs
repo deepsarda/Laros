@@ -7,9 +7,8 @@ use laros_diagnostics::messages::{S034, S065, S075};
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
-use crate::parser::cursor::SwallowedElse;
 use crate::parser::stmt::bodies::{Bodies, BodyOf};
-use crate::parser::stmt::missing_if::WithoutIf;
+use crate::parser::stmt::missing_if::{at_else_without_if, report_missing_if};
 use crate::parser::stmt::{
     StmtList, arent_last, borrowed, in_while, misspelled, parens, parse_block_inner,
 };
@@ -61,33 +60,18 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
     let mut bodies = Bodies::of_statement_here(p, list);
     let last_outside = p.last_returns.len();
     let mut open_markers = Vec::new();
-    // The word and the header of an `else if` are in the text of the string left open before it.
-    let mut header_swallowed = false;
     loop {
         let if_m = p.start();
-        if std::mem::take(&mut header_swallowed) {
-            bodies.parse(p, BodyOf::If);
-        } else {
-            let is_said = eat_stray_at_before_header(p);
-            let from = p.checkpoint();
-            let header = parse_if_header(p);
-            if is_said {
-                p.repeat_errors_since(from);
-            }
-            let header = bodies.eat_then(p, header);
-            bodies.parse_after(p, header, BodyOf::If);
+        let is_said = eat_stray_at_before_header(p);
+        let from = p.checkpoint();
+        let header = parse_if_header(p);
+        if is_said {
+            p.repeat_errors_since(from);
         }
+        let header = bodies.eat_then(p, header);
+        bodies.parse_after(p, header, BodyOf::If);
         open_markers.push((if_m, SyntaxKind::IF_STMT));
 
-        if let Some(next) = p.at_swallowed_else() {
-            open_markers.push((p.start(), SyntaxKind::ELSE_BRANCH));
-            if next == SwallowedElse::Block {
-                bodies.parse(p, BodyOf::Else);
-                break;
-            }
-            header_swallowed = true;
-            continue;
-        }
         if borrowed::at_else_if(p) {
             open_markers.push((p.start(), SyntaxKind::ELSE_BRANCH));
             continue;
@@ -104,9 +88,9 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
             misspelled::read_misspelled_word(p, "if");
         }
         open_markers.push((else_m, SyntaxKind::ELSE_BRANCH));
-        if let Some(without_if) = WithoutIf::at(p) {
+        if at_else_without_if(p) {
             if !is_said {
-                without_if.report(p);
+                report_missing_if(p);
             }
             continue;
         }
@@ -123,7 +107,7 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
 }
 
 /// The `if` at the cursor, or another language's word for it, which is one error, and its condition. An
-/// `if` that's [missing](WithoutIf) after an `else` has its error already.
+/// `if` that's [missing](at_else_without_if) after an `else` has its error already.
 pub(crate) fn parse_if_header(p: &mut Parser<'_>) -> HeaderEnd {
     if !p.eat(SyntaxKind::KW_IF) {
         borrowed::refuse_word(p);
@@ -183,7 +167,7 @@ pub(super) fn parse_orphan_else(p: &mut Parser<'_>, list: StmtList) {
     p.bump(); // `else`
     if p.at(SyntaxKind::KW_IF) || stray_at_keyword(p) == Some(SyntaxKind::KW_IF) {
         parse_if_stmt(p, list);
-    } else if WithoutIf::at(p).is_some() {
+    } else if at_else_without_if(p) {
         parse_if_stmt(p, list); // the `if` is missing too, and that `else` is the one error
     } else if p.at(SyntaxKind::L_BRACE) {
         parse_block_inner(p, list);

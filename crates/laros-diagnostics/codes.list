@@ -75,7 +75,7 @@ S069  JSX `{…}` attribute value  retired
 S070  JSX `{…}` attribute value never closed on its line  retired
 S071  comma in a `match`: between its arms, or between the patterns of one
 S072  code at the top of a file that isn't a declaration or a setup statement
-S073  comparison at the start of a statement read as type arguments
+S073  comparison at the start of a statement read as type arguments  retired
 S074  type at the start of a statement with no name after it on its line  retired
 S075  `else` that follows no `if` block, or a second one behind the last
 S076  `mock` with no function after it  retired

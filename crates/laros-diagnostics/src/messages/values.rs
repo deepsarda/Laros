@@ -77,11 +77,6 @@ messages! {
             help: ["To handle several cases at once, write for example: `Pro | Team => \"paid\"`."],
         }
     }
-    S073 {
-        holes: [found, name],
-        text: "`«found»` isn't a type: at the start of a statement, `«name» <` opens type arguments, never a comparison",
-        help: ["Write the comparison where its value is used: after `=`, in a condition, or as an argument."],
-    }
     S094 {
         If {
             holes: [],

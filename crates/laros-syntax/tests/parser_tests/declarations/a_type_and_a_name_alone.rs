@@ -114,7 +114,9 @@ fn a_type_of_yours_and_a_name_alone_is_the_error_it_is_in_a_function() {
         ("", "record Todo { string s }\n"),
         ("record Todo { string s }\n", ""),
         ("", "union Todo = Open | Done\n"),
+        ("", "export record Todo { string s }\n"),
         ("import { Todo } from \"./todos\"\n", ""),
+        ("import {\n  Other,\n  Todo,\n} from \"~/lib/todos\"\n", ""),
     ];
     let mut wrong = Vec::new();
     for body in BODIES {
@@ -134,7 +136,8 @@ fn a_type_of_yours_and_a_name_alone_is_the_error_it_is_in_a_function() {
 }
 
 /// "Words typed there … are reported as text in the wrong place, once for the whole line." A word
-/// that is no type of the file starts a sentence, and so does a type with more than a name after it.
+/// that is no type of the file starts a sentence, though a file has its name, and so does a type with more
+/// than a name after it.
 /// A `<p>` can't stand in another, so a line that has one gets no quick fix.
 #[test]
 fn a_line_that_is_more_or_less_than_a_type_and_a_name_is_text_in_the_wrong_place() {
@@ -143,6 +146,8 @@ fn a_line_that_is_more_or_less_than_a_type_and_a_name_is_text_in_the_wrong_place
         "page Home() {\n  <p>x</p>\n  §\n}\nrecord Todo { string s }\n",
         "component A(boolean z) {\n  if (z) {\n    §\n    <p>x</p>\n  }\n}\nrecord Todo { string s }\n",
         "component A(Status s) {\n  match (s) {\n    Open => {\n      §\n      <p>x</p>\n    }\n    _ => <p>y</p>\n  }\n}\nrecord Todo { string s }\n",
+        "import { Todo } from \"~/lib/Hello\"\ncomponent A() {\n  §\n  <p>x</p>\n}\n",
+        "import {\n  Todo,\n} from \"~/lib/Hello\"\ncomponent A() {\n  §\n  <p>x</p>\n}\n",
     ];
     for body in bodies {
         for line in [

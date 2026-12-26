@@ -27,6 +27,8 @@ A note.
 number a = 1
 --- wrong, lib/b.lr
 f(«List<§>»)
+--- left by the quick fix
+f(§)
 --- corrected
 number b = 1
 
@@ -45,10 +47,12 @@ number § = 1
             Wrong {
                 project: project(&[("lib/b.lr", &format!("f(List<{word}>)\n"))]),
                 mark: 2..8 + word.len(),
-                fixed: None,
+                fixed: Some(project(&[("lib/a.lr", &format!("f({word})\n"))])),
             },
         ],
-        corrected: vec![project(&[("lib/a.lr", "number b = 1\n")])],
+        corrected: ["number a = 1\n", "number b = 1\n"]
+            .map(|text| project(&[("lib/a.lr", text)]))
+            .into(),
         lookalikes: vec![project(&[("lib/a.lr", &format!("number {word} = 1\n"))])],
     };
     let words = words_of(&blocks(text));
@@ -81,11 +85,11 @@ e
         panic!("one word: {words:?}");
     };
     let own = ("ui/a.component.lr", "y\n");
-    let fixed = word.mistakes[0].fixed.clone();
-    assert_eq!(fixed, Some(project(&[own, ("lib/b.lr", "b\n")])));
+    let fixed = project(&[own, ("lib/b.lr", "b\n")]);
+    assert_eq!(word.mistakes[0].fixed.as_ref(), Some(&fixed));
     let own = ("ui/a.component.lr", "z\n");
     let corrected = project(&[own, ("lib/c.lr", "c\n"), ("lib/d.lr", "d\n")]);
-    assert_eq!(word.corrected, [corrected]);
+    assert_eq!(word.corrected, [fixed, corrected]);
     assert_eq!(word.lookalikes, [project(&[("lib/e.lr", "e\n")])]);
 }
 

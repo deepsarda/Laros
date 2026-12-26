@@ -11,10 +11,9 @@
 //! - **what's missing there isn't reported**: a `,`, a `:`, a `=>`, a body;
 //! - **a `{` that ended the line is still a block's**: `if (a == "abc) {` has its body on the lines
 //!   below, and without it the body's `}` would close what's around the `if`. Only the production
-//!   whose block it is meets it, by asking for it: the header that the text's `)` closed, the `if`
-//!   whose block the `}` of a `} else {` closed, or the list or the arm that the lambda or the
-//!   pattern before a `=>` is in. The tree has the `{` in
-//!   the string's text only, so to anyone else it would be a token of no width;
+//!   whose block it is meets it, by asking for it: the header that the text's `)` closed, or the list or the
+//!   arm that the lambda or the pattern before a `=>` is in. The tree has the `{` in the string's text only,
+//!   so to anyone else it would be a token of no width;
 //! - **an element opened on its line isn't reported as unclosed**, as its closing tag is in that
 //!   text. One on a later line still closes it.
 
@@ -63,32 +62,6 @@ enum Before {
     Header,
     /// The `=>` of a lambda, or of an arm.
     Arrow,
-    /// The `}` of an `if`'s block and what goes on with the `if`.
-    Else(SwallowedElse),
-}
-
-/// How the `else` goes on that a string left open swallowed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum SwallowedElse {
-    /// With its block: `} else {`.
-    Block,
-    /// With another `if`, whose header was swallowed too: `} else if (b) {`.
-    If,
-}
-
-impl SwallowedElse {
-    /// The one that `text`, which stands between the `}` of an `if`'s block and a `{`, writes.
-    fn written_in(text: &str) -> Option<Self> {
-        let after = text.strip_prefix("else")?;
-        if after.is_empty() {
-            return Some(Self::Block);
-        }
-        let header = after.trim_start().strip_prefix("if")?.trim_start();
-        let is_if = after.starts_with(char::is_whitespace)
-            && header.starts_with('(')
-            && header.ends_with(')');
-        is_if.then_some(Self::If)
-    }
 }
 
 impl Parser<'_> {
@@ -198,7 +171,6 @@ impl Parser<'_> {
         let follows_its_own = match before {
             Before::Header => matches!(closed, Some(Nest::Header | Nest::Paren)),
             Before::Arrow => true,
-            Before::Else(_) => closed == Some(Nest::Block),
         };
         if !follows_its_own {
             return None;
@@ -306,15 +278,6 @@ impl Parser<'_> {
         found
     }
 
-    /// How the `if` whose block ended before the cursor goes on, when a string left open in that
-    /// block swallowed its `}` and the `else` after it: `if (a) { g("x) } else {`. From then on the
-    /// `{` of the next block is the token at the cursor.
-    pub(crate) fn at_swallowed_else(&mut self) -> Option<SwallowedElse> {
-        [SwallowedElse::Block, SwallowedElse::If]
-            .into_iter()
-            .find(|&next| self.offer_brace(Before::Else(next)))
-    }
-
     fn offer_brace(&mut self, before: Before) -> bool {
         let depth = self.nest.len();
         let at_end = self.at_broken_string_end() && self.mode == Mode::Code;
@@ -364,8 +327,6 @@ pub(super) struct SwallowedBrackets {
     opened: usize,
     /// The closes in it that close none it opens, the last one first.
     closes: Vec<SwallowedClose>,
-    /// Where the last of `closes` ends.
-    last_close_end: usize,
     /// How many openings are around the string, once `closes` closed theirs.
     depth: usize,
 }
@@ -373,7 +334,6 @@ pub(super) struct SwallowedBrackets {
 /// A close in the text of a string left open.
 #[derive(Debug, Clone, Copy)]
 struct SwallowedClose {
-    kind: SyntaxKind,
     /// For each kind of close, at its [`place`]: how many closes there are from the end of the text
     /// up to the first one of that kind that stands here or after it, or 0 for none. So a bracket
     /// finds its close in one step, however many of other kinds stand before that.
@@ -407,7 +367,7 @@ impl SwallowedBrackets {
         self.start = start;
         // The closes after `before` that none of its brackets takes: they closed theirs already.
         let mut counted = self.closes.len();
-        for (at, c) in before.char_indices().rev() {
+        for c in before.chars().rev() {
             let close = match c {
                 // The first of the closes after it closes it.
                 '(' | '[' | '{' => {
@@ -422,15 +382,9 @@ impl SwallowedBrackets {
                 '}' => SyntaxKind::R_BRACE,
                 _ => continue,
             };
-            if self.closes.is_empty() {
-                self.last_close_end = start + at + 1;
-            }
             let mut nearest = self.closes.last().map_or([0; _], |after| after.nearest);
             nearest[place(close)] = self.closes.len() + 1;
-            self.closes.push(SwallowedClose {
-                kind: close,
-                nearest,
-            });
+            self.closes.push(SwallowedClose { nearest });
         }
         self.depth = self.depth.min(nest.len());
         for _ in counted..self.closes.len() {
@@ -456,12 +410,6 @@ impl SwallowedBrackets {
         let at = self.start + before.len();
         if before.trim_end().ends_with("=>") {
             return Some((at, Before::Arrow));
-        }
-        let last_close = self.closes.first()?.kind;
-        if last_close == SyntaxKind::R_BRACE
-            && let Some(next) = SwallowedElse::written_in(text[self.last_close_end..at].trim())
-        {
-            return Some((at, Before::Else(next)));
         }
         let (_, after_header) = before.rsplit_once(')')?;
         let ends_header = after_header

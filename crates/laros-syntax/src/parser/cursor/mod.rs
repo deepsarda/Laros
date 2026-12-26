@@ -28,7 +28,7 @@ mod steps;
 mod string_below;
 mod tokens;
 
-use std::collections::VecDeque;
+use std::collections::{BTreeSet, VecDeque};
 
 use laros_base::{FilePath, TextRange};
 use laros_diagnostics::Diagnostic;
@@ -48,7 +48,6 @@ use crate::parser::stmt::{ConstantScans, EarlyReturn, LastReturn};
 use crate::parser::type_scan::TypeScans;
 
 pub(in crate::parser) use amend::ErrorId;
-pub(crate) use broken_string::SwallowedElse;
 use broken_string::{BrokenString, SwallowedBrackets};
 pub(crate) use context::{ClosingTags, CodeOf, Ctx, MarkupBlock, MarkupBody};
 pub(crate) use error_args::{note, quoted, token};
@@ -131,6 +130,8 @@ pub(crate) struct Parser<'a> {
     pub(super) bracket_scans: BracketScans,
     /// The names that the file declares or imports.
     pub(super) own_names: OwnNames<'a>,
+    /// The names of the types that it declares or imports, once one was asked for.
+    pub(super) types_of_file: Option<BTreeSet<&'a str>>,
     /// How many constructs were open at each list of a `match`'s arms around the cursor.
     pub(super) arm_lists: Vec<usize>,
     /// Where the elements read ahead so far end.
@@ -212,6 +213,7 @@ impl<'a> Parser<'a> {
             refused_types: RefusedTypes::default(),
             bracket_scans: BracketScans::default(),
             own_names: OwnNames::default(),
+            types_of_file: None,
             arm_lists: Vec::new(),
             element_ends: ElementEnds::default(),
             nested_strings: NestedStrings::default(),

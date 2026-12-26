@@ -4,13 +4,13 @@
 //!
 //! C# and PHP write the block's `{` on the line below. **There the two lines may be correct code**: a
 //! call of the program's own `switch`, and a map. So the `{` counts only where nothing else reads right:
-//! the word starts its line, the file has nothing by its name, and what the braces hold is no map's and
-//! no record's. Empty ones may be a map, so `switch(a)` above `{}` stays a call.
+//! the word starts its line, and what the braces hold is no map's and no record's. Empty ones may be a
+//! map, so `switch(a)` above `{}` stays a call.
 
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::ahead::code_at;
-use crate::parser::expr::{is_name_of_file, start_with_statement};
+use crate::parser::expr::start_with_statement;
 use crate::parser::parts::end_of_unit;
 use crate::parser::stmt::misplaced::starts_value;
 use crate::parser::stmt::parens::{TokensAhead, close_of, next_after};
@@ -24,7 +24,7 @@ pub(super) fn has_block(p: &mut Parser<'_>, word: usize) -> bool {
     after.kind == SyntaxKind::L_BRACE
         && (!after.break_before
             || (!p.nth_break_before(word + 1)
-                && is_no_name_on_its_line(p, word)
+                && starts_its_line(p, word)
                 && (holds_no_argument(p, word + 1) || is_block(p, after.start))))
 }
 
@@ -35,17 +35,15 @@ pub(super) fn is_alone_above_block(p: &mut Parser<'_>, word: usize) -> bool {
         return false;
     }
     let open = usize::from(p.nth_range(next).start());
-    is_no_name_on_its_line(p, word) && is_block(p, open)
+    starts_its_line(p, word) && is_block(p, open)
 }
 
-/// Whether the word at lookahead token `word` starts its line, or stands behind the `@` that does, and
-/// is no name that the file declares or imports.
-fn is_no_name_on_its_line(p: &mut Parser<'_>, word: usize) -> bool {
+/// Whether the word at lookahead token `word` starts its line, or stands behind the `@` that does.
+fn starts_its_line(p: &mut Parser<'_>, word: usize) -> bool {
     let at = usize::from(p.nth_range(word).start());
     let line = p.line_starts[p.next_line(at).saturating_sub(1)];
     let before = p.text()[line..at].trim_start();
-    let name = p.nth_text(word);
-    matches!(before, "" | "@") && !is_name_of_file(p, name)
+    matches!(before, "" | "@")
 }
 
 /// Whether what the parentheses at lookahead token `open` hold is no call's: two names stand side by

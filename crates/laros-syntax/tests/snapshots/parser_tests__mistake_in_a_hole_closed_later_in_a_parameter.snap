@@ -48,5 +48,5 @@ S103@9..10 "f"
     what: ReturnType
     fix: WriteItBeforeTheName(function void f())
 S108.parameter@12..30 "{ a = \"@{\n\"\\q\"}\" }"
-    found: { … }
+    found: { a = "@{ "\q"}" }
     fix: ReadFieldsInTheBody

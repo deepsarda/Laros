@@ -11,7 +11,6 @@ use laros_diagnostics::{
 };
 
 use crate::SyntaxKind;
-use crate::lexer::range_usize;
 use crate::parser::ahead::{code_at, end_on_line, ends_with_value};
 use crate::parser::closes::{is_close, opener_text};
 use crate::parser::indent::OpenEnd;
@@ -238,7 +237,7 @@ impl Parser<'_> {
     /// `inner` still reads what stands there on the same line.
     pub(crate) fn paren_header(&mut self, inner: impl FnOnce(&mut Self)) -> HeaderEnd {
         if !self.at(SyntaxKind::L_PAREN) {
-            return self.header_without_parens(None, inner);
+            return self.header_without_parens(false, inner);
         }
         let closed = self.nested(Nest::Header, |p| {
             p.bump(); // `(`
@@ -294,41 +293,22 @@ impl Parser<'_> {
             };
         }
         if keyword.starts_with('@') {
-            self.header_without_parens(Some(keyword), inner)
+            self.header_without_parens(true, inner)
         } else {
             read_without_parens(self, keyword, inner)
         }
     }
 
-    /// The header at the cursor, whose `(` is missing: one error, unless the own error of the keyword `said`
-    /// has said it. `inner` still reads what stands there on the same line. Where its parentheses would end
-    /// is a guess, so what the header lacks is the same slip as they are: their one error stands for it.
-    fn header_without_parens(
-        &mut self,
-        said: Option<&str>,
-        inner: impl FnOnce(&mut Self),
-    ) -> HeaderEnd {
-        let (header, at) = (self.checkpoint(), self.current_range());
-        let before = self.recorded_errors();
-        let own = self.header_on_line();
-        if said.is_none() {
+    /// The header at the cursor, whose `(` is missing: one error, unless that `is_said`. `inner` still reads
+    /// what stands there on the same line.
+    fn header_without_parens(&mut self, is_said: bool, inner: impl FnOnce(&mut Self)) -> HeaderEnd {
+        if !is_said {
             self.error_expected(Missing::Sign("("));
         }
-        let at_close = is_close(self.current());
-        let is_recorded = self.error_since(header, Code::S020, at).is_some() && !at_close;
-        if self.at(SyntaxKind::L_BRACE) || self.at(SyntaxKind::EOF) || self.current_break_before() {
-            return HeaderEnd::Broken;
-        }
-        self.bare_header(inner);
-        let is_right = self.recorded_errors() == before + 1;
-        let own = self.header_before_word(at).or(own);
-        if let Some(own) = own.filter(|_| is_recorded || said.is_some())
-            && self
-                .header_to_show(said.unwrap_or_default(), own.clone(), is_right)
-                .is_rewritten
-        {
-            let from = usize::from(at.end()).min(own.end);
-            self.make_part_of_error([range_usize(from, own.end)]);
+        let is_empty = matches!(self.current(), SyntaxKind::L_BRACE | SyntaxKind::EOF)
+            || self.current_break_before();
+        if !is_empty {
+            self.bare_header(inner);
         }
         HeaderEnd::Broken
     }

@@ -6,6 +6,7 @@
 
 use laros_diagnostics::{NoteId, messages::S108};
 
+use super::types_after_parts::quote_of;
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_errors, at, diag};
 
@@ -51,16 +52,11 @@ const PROPS: [(&str, &str); 23] = [
 ];
 
 /// The one error over `written`, which starts at `start`, in a component whose header is `header` up
-/// to its `(`. Its message is one line, so of several lines it shows the brackets alone.
+/// to its `(`.
 fn apart(start: usize, header: &str, written: &str, params: &str) -> Diag {
-    let quoted = if written.contains('\n') {
-        "{ … }"
-    } else {
-        written
-    };
     diag(
         S108::Parameter {
-            found: quoted,
+            found: quote_of(written),
             fix: NoteId::WriteAParameterForEach.with([format!("{header}({params})")]),
         },
         start..start + written.len(),

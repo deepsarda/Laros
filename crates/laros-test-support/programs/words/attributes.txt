@@ -20,6 +20,9 @@ function void save() { log.info("a") }
 --- wrong
 function void save() { log.info("a") }
 <button «onClick»={e => save()}>a</button>
+--- left by the quick fix
+function void save() { log.info("a") }
+<button on:click=@{e => save()}>a</button>
 --- corrected
 function void save() { log.info("a") }
 <button on:click=@{() => save()}>a</button>
@@ -117,6 +120,8 @@ function void save() { log.info("a") }
 <p class=@{name}>a</p>
 --- wrong
 <p «className»={open ? "a" : "b"}>a</p>
+--- left by the quick fix
+<p class=@{open ? "a" : "b"}>a</p>
 --- corrected
 <p class=@{if (open) "a" else "b"}>a</p>
 --- lookalike

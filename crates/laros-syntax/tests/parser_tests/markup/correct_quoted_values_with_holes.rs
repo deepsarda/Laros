@@ -5,9 +5,10 @@
 use crate::around::assert_none;
 use crate::{Entry, assert_parse, check};
 
-const CORRECT: [&str; 50] = [
+const CORRECT: [&str; 51] = [
     "\"@{b}\"",
     "\"a @{b}\"",
+    "\"it's @{b}\"",
     "\"@{b}@{c}\"",
     "\"@{b} @{c} d\"",
     "\"/blog/@{b.c}\"",

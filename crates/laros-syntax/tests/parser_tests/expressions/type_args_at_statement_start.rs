@@ -2,8 +2,7 @@
 //! (Language specification → Markup → Modes → Where a tag can start, rule 3; Compiler → 10. The
 //! front end → The parser → Where the grammar alone can't choose).
 
-use laros_diagnostics::messages::{S073, S113};
-use laros_syntax::SyntaxKind;
+use laros_diagnostics::messages::{S021, S113};
 
 use crate::{Entry, assert_errors, assert_parse, at, diag};
 
@@ -43,19 +42,12 @@ fn type_arguments_at_a_statement_start_are_a_calls_and_an_error_in_a_record_lite
 }
 
 #[test]
-fn a_comparison_at_a_statement_start_is_one_error_at_what_isnt_a_type() {
+fn a_comparison_at_a_statement_start_is_one_error_at_its_sign() {
     let input = "function void f() {\n  High < task.priority\n}\n";
     assert_errors(
         Entry::File,
         input,
-        &[diag(
-            S073 {
-                found: "task.priority",
-                name: "High",
-            },
-            at(input, "task.priority", 0),
-            "task.priority",
-        )],
+        &[diag(S021::Types {}, at(input, "<", 0), "<")],
     );
 }
 
@@ -75,23 +67,4 @@ fn a_type_argument_in_lowercase_is_a_type_in_a_declaration_with_a_value() {
         "List<order> all = load()\nb()\n",
         &[],
     );
-}
-
-/// A line of text that a name and a tag start is the same, whatever stands after the tag's name.
-#[test]
-fn a_tag_right_after_a_word_with_a_capital_is_one_error_at_its_name() {
-    let input = "component C() {\n  Hello<b>x</b>\n  <p>y</p>\n}\n";
-    let checked = assert_errors(
-        Entry::File,
-        input,
-        &[diag(
-            S073 {
-                found: "b",
-                name: "Hello",
-            },
-            at(input, "b>", 0).start..at(input, "b>", 0).end - 1,
-            "b",
-        )],
-    );
-    assert_eq!(checked.count(SyntaxKind::ELEMENT), 1);
 }

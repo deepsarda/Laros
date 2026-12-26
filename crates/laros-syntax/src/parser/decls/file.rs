@@ -180,7 +180,7 @@ fn parse_file_item<'a>(p: &mut Parser<'a>, exported: &DefaultExport<'a>) -> Synt
         Err(m) => m,
     };
     if stmt::is_upper_type_args_stmt_start(p) {
-        let kind = stmt::parse_upper_type_args_decl_inner(p, ValueSite::File);
+        let kind = stmt::parse_value_decl_inner(p, ValueSite::File);
         m.complete(p, kind);
         return kind;
     }

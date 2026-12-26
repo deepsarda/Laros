@@ -8,6 +8,7 @@
 use laros_diagnostics::{Arg, Message, NoteId, messages::S108};
 use laros_syntax::SyntaxKind;
 
+use super::types_after_parts::quote_of;
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
@@ -107,17 +108,11 @@ const ITEMS: [&str; 9] = [
     "[\n  a,\n  b,\n] = []",
 ];
 
-/// The one error over `written`, which stands for a parameter and starts at `start`. Its message is
-/// one line, so of several lines it shows the brackets alone.
+/// The one error over `written`, which stands for a parameter and starts at `start`.
 fn apart(start: usize, written: &str) -> Diag {
-    let quoted = match written.as_bytes()[0] {
-        _ if !written.contains('\n') => written,
-        b'{' => "{ … }",
-        _ => "[ … ]",
-    };
     diag(
         S108::Parameter {
-            found: quoted,
+            found: quote_of(written),
             fix: if written.starts_with('{') {
                 Arg::from(NoteId::ReadFieldsInTheBody)
             } else {

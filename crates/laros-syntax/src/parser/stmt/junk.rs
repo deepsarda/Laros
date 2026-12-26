@@ -427,8 +427,8 @@ fn parse_text(p: &mut Parser<'_>, element: Option<TextRange>) {
         }
         let range = range_usize(start, start + line.len());
         let shown = element.map_or(range, |element| element.cover(range));
-        let right = format!("<p>{}</p>", &p.text()[shown]);
-        if is_line_of_text(&p.text()[shown]) && p.reads_in_body(&right) {
+        if is_line_of_text(&p.text()[shown]) {
+            let right = format!("<p>{}</p>", &p.text()[shown]);
             p.error_with_unsafe_fix(S024 {}, range, shown, right);
         } else {
             p.error_at(S024 {}, range);
@@ -445,7 +445,8 @@ fn at_end_of_entity(p: &mut Parser<'_>) -> bool {
     entity.len() < before.len() && entity.ends_with('&')
 }
 
-/// Whether a `<p>` may hold `text`: every tag in it is one that stands in a line of text.
+/// Whether a `<p>` may hold `text`: its only code stands in `@{ }`, and every tag in it is one that stands in
+/// a line of text.
 fn is_line_of_text(text: &str) -> bool {
     /// Those that do most.
     const IN_A_LINE: [&str; 21] = [
@@ -453,10 +454,13 @@ fn is_line_of_text(text: &str) -> bool {
         "mark", "s", "small", "span", "strong", "sub", "sup", "time", "u",
     ];
     let mut tags = text.split('<').skip(1);
-    tags.all(|tag| {
-        let name = &tag[..tag_name_len(tag, 0)];
-        name.is_empty() || IN_A_LINE.contains(&name)
-    })
+    let holes = text.matches("@{").count();
+    let has_other_code = ['{', '}'].map(|brace| text.matches(brace).count()) != [holes; 2];
+    !has_other_code
+        && tags.all(|tag| {
+            let name = &tag[..tag_name_len(tag, 0)];
+            name.is_empty() || IN_A_LINE.contains(&name)
+        })
 }
 
 /// The cursor's line from the cursor on.

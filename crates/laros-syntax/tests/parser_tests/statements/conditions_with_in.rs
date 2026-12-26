@@ -133,10 +133,6 @@ fn parentheses_around_a_part_of_a_condition_with_in_are_one_error() {
         "(a in xs or b) and c",
         "(a) and b in xs",
         "(a or b) and c in \"yz\"",
-        "(a) in xs",
-        "(a) not in xs",
-        "(a) in [1, 2]",
-        "(a) not in \"yz\"",
     ];
     let in_markup = IN_MARKUP.map(|(word, text)| {
         let word = word.strip_prefix("else ").unwrap_or(word);

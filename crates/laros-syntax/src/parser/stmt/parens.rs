@@ -1,9 +1,11 @@
 //! What stands in and after parentheses, read ahead: it tells a header with its block from a call.
 
+use laros_base::TextRange;
+
 use crate::SyntaxKind;
-use crate::lexer::Mode;
+use crate::lexer::{Mode, range_usize};
 use crate::parser::Parser;
-use crate::parser::ahead::{Ahead, code_at, is_left_open, token_at};
+use crate::parser::ahead::{Ahead, CodeTokens, code_at, is_left_open, token_at};
 use crate::parser::parts::{end_of_short_braces, end_of_short_element};
 use crate::parser::tag_starts::TagStarts;
 
@@ -186,4 +188,42 @@ pub(super) fn hold_open_string(p: &mut Parser<'_>, open: usize) -> bool {
 /// Whether `( … ) {` stands at lookahead token `open`, with the `{` on the `)`'s line.
 pub(super) fn parens_then_brace(p: &mut Parser<'_>, open: usize) -> bool {
     after_parens(p, open).is_some_and(|after| after.kind == SyntaxKind::L_BRACE)
+}
+
+/// What the parentheses after byte `at` hold, when a `{` follows them, which may stand on the lines
+/// below. They're read as code: the condition may hold a `)` in a string or in an element.
+pub(crate) fn parens_before_block(p: &mut Parser<'_>, at: usize) -> Option<TextRange> {
+    /// How far the `)` is looked for, in bytes. What stands here may be text, where a `(` or a `/*`
+    /// is never closed, so without an end each such word would read the rest of the file again.
+    const LONGEST_HEADER: usize = 1_000;
+    let text = p.text();
+    let end = text.floor_char_boundary(at + LONGEST_HEADER);
+    let mut code = CodeTokens::within(at, end);
+    let mut tags = TagStarts::default();
+    let open = code.next_or_element(p, &mut tags);
+    if open.kind != SyntaxKind::L_PAREN {
+        return None;
+    }
+    let mut depth = 1_usize;
+    let close = loop {
+        let token = code.next_or_element(p, &mut tags);
+        match token.kind {
+            SyntaxKind::L_PAREN
+            | SyntaxKind::L_BRACKET
+            | SyntaxKind::L_BRACE
+            | SyntaxKind::AT_BRACE => depth += 1,
+            SyntaxKind::R_PAREN if depth == 1 => break token,
+            SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE if depth > 1 => {
+                depth -= 1;
+            }
+            SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE | SyntaxKind::EOF => return None,
+            _ => {}
+        }
+    };
+    if code.next(p).kind != SyntaxKind::L_BRACE {
+        return None;
+    }
+    let inside = &text[open.end..close.start];
+    let start = open.end + (inside.len() - inside.trim_start().len());
+    Some(range_usize(start, start + inside.trim().len()))
 }

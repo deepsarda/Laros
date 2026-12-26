@@ -5,6 +5,7 @@
 
 use laros_diagnostics::messages::{S021, S108};
 
+use crate::values_taken_apart::on_one_line;
 use crate::{Expected, assert_declares, assert_errors, assert_undeclared, error, unknown_or_text};
 
 const LR: &str = "lib/a.lr";
@@ -27,12 +28,10 @@ const TYPES: [&str; 11] = [
 
 /// The one error over `written`, which stands for a parameter, with the advice `fix`.
 fn apart(written: &str, fix: &str) -> Expected {
-    let quoted = if written.contains('\n') {
-        "{ … }"
-    } else {
-        written
-    };
-    error(S108::Parameter { found: quoted, fix })
+    error(S108::Parameter {
+        found: on_one_line(written),
+        fix,
+    })
 }
 
 const READ_FIELDS: &str =

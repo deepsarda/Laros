@@ -49,7 +49,6 @@ function void save() { log.info("a") }
 
 === Values in braces with code of another language in them
 From: React.
-With an `@` in front, the code's own mistake would come next.
 --- wrong, in a component
 function void save() { log.info("a") }
 <div>
@@ -69,6 +68,18 @@ function void save() { log.info("a") }
 !! S120.braces
   <button on:click=«{e => save()}»>a</button>
 !! S120.braces
+</div>
+--- left by the quick fix
+function void save() { log.info("a") }
+<div>
+  <p title={}>a</p>
+  <p title=@{open ? "a" : "b"}>a</p>
+  <p title=@{'a'}>a</p>
+  <p title=@{`a ${name}`}>a</p>
+  <a href=@{'/blog/' + name}>a</a>
+  <p class:done=@{name === "a"}>a</p>
+  <button on:click=@{async () => save()}>a</button>
+  <button on:click=@{e => save()}>a</button>
 </div>
 --- corrected
 function void save() { log.info("a") }

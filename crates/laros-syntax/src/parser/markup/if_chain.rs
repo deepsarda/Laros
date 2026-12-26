@@ -7,7 +7,7 @@ use laros_diagnostics::{messages::S075, words::Place};
 
 use crate::SyntaxKind;
 use crate::lexer::{Mode, else_if_word, ends_at_keyword, one_word_else_if};
-use crate::parser::cursor::{MarkupBlock, SwallowedElse};
+use crate::parser::cursor::MarkupBlock;
 use crate::parser::stmt::{self, Branch, eat_then, parens_before_block, parse_condition};
 use crate::parser::{HeaderEnd, Parser};
 
@@ -25,8 +25,6 @@ enum IfHead {
     /// The `elseif` or `@elseif` of another language, or an `else` that lacks its `if`, which
     /// [`eat_else`] has taken whole and reported: the header is next.
     OneWord,
-    /// In the text of a string left open in the block before it, with its header.
-    Swallowed,
 }
 
 /// The word that goes on with an `@if` after its block, with a refused `@` before it or without.
@@ -68,27 +66,13 @@ fn parse_if_chain(p: &mut Parser<'_>, mut head: IfHead) -> bool {
     let mut open_markers = Vec::new();
     let ended_in_else = loop {
         let if_m = p.start();
-        match head {
-            IfHead::Swallowed => parse_block(p),
-            IfHead::Markup | IfHead::Code | IfHead::OneWord => {
-                let (keyword, header) = parse_if_header(p, head);
-                if let Some(then) = eat_then(p, Branch::Markup) {
-                    then.report(p, Branch::Markup);
-                }
-                parse_markup_body(p, keyword, header, parse_block);
-            }
+        let (keyword, header) = parse_if_header(p, head);
+        if let Some(then) = eat_then(p, Branch::Markup) {
+            then.report(p, Branch::Markup);
         }
+        parse_markup_body(p, keyword, header, parse_block);
         open_markers.push((if_m, SyntaxKind::MARKUP_IF));
 
-        if let Some(next) = p.at_swallowed_else() {
-            open_markers.push((p.start(), SyntaxKind::ELSE_BRANCH));
-            if next == SwallowedElse::Block {
-                parse_block(p);
-                break true;
-            }
-            head = IfHead::Swallowed;
-            continue;
-        }
         let Some(word) = else_after_block(p) else {
             break false;
         };
@@ -252,9 +236,9 @@ fn eat_else(p: &mut Parser<'_>, word: ElseWord, is_said: bool) -> AfterElse {
     if has_if || stmt::stray_at_keyword(p) == Some(SyntaxKind::KW_IF) {
         return AfterElse::If(IfHead::Code);
     }
-    if let Some(without_if) = stmt::WithoutIf::at(p) {
+    if stmt::at_else_without_if(p) {
         if !is_said {
-            without_if.report(p);
+            stmt::report_missing_if(p);
         }
         return AfterElse::If(IfHead::OneWord);
     }

@@ -5,50 +5,22 @@
 //! what's missing, and the block is that one's. As a value, `else (b)` is right: there the parentheses
 //! hold the branch, and a block on a line below starts another statement.
 
-use laros_base::TextRange;
-use laros_diagnostics::messages::S020;
-
 use crate::SyntaxKind;
-use crate::parser::stmt::parens::parens_then_brace;
-use crate::parser::stmt::word_advice::{else_with_if, parens_before_block};
-use crate::parser::{Parser, quoted, token};
+use crate::parser::stmt::parens::{parens_before_block, parens_then_brace};
+use crate::parser::{Missing, Parser};
 
-/// An `else if` that lacks its `if`: its header is next, from the `(`.
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct WithoutIf {
-    open: TextRange,
-    /// What the parentheses hold.
-    pub(crate) condition: TextRange,
+/// Whether the `(` at the cursor, which is after an `else`, starts the header of an `else if` that lacks its
+/// `if`: a block follows the parentheses.
+pub(crate) fn at_else_without_if(p: &mut Parser<'_>) -> bool {
+    p.at(SyntaxKind::L_PAREN) && parens_before_block(p, p.offset()).is_some()
 }
 
-impl WithoutIf {
-    /// The one at the cursor, which is after an `else`, when a block follows the parentheses there.
-    pub(crate) fn at(p: &mut Parser<'_>) -> Option<Self> {
-        if !p.at(SyntaxKind::L_PAREN) {
-            return None;
-        }
-        Some(Self {
-            condition: parens_before_block(p, p.offset())?,
-            open: p.current_range(),
-        })
-    }
+/// [`at_else_without_if`] after the `else` of an `if` that's a value: its block stands on the `)`'s line.
+pub(crate) fn at_else_without_if_in_value(p: &mut Parser<'_>) -> bool {
+    at_else_without_if(p) && parens_then_brace(p, 0)
+}
 
-    /// [`Self::at`] after the `else` of an `if` that's a value: its block stands on the `)`'s line.
-    pub(crate) fn in_value_at(p: &mut Parser<'_>) -> Option<Self> {
-        Self::at(p).filter(|_| parens_then_brace(p, 0))
-    }
-
-    /// Reports the missing `if`, with an error that writes the header after it.
-    pub(crate) fn report(self, p: &mut Parser<'_>) {
-        let open = quoted(p.quote(self.open));
-        let fix = else_with_if(p, self.condition);
-        p.error_at(
-            S020::WithAdvice {
-                expected: token("if"),
-                found: open,
-                fix,
-            },
-            self.open,
-        );
-    }
+/// Reports the missing `if` in front of the header at the cursor.
+pub(crate) fn report_missing_if(p: &mut Parser<'_>) {
+    p.error_missing_expected(Missing::Word("if"));
 }

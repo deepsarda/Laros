@@ -357,7 +357,7 @@ impl Parser<'_> {
                     Step::Push(CODE_IN_BRACES)
                 }
                 SyntaxKind::KW_IF => Step::Replace(Frame::If { after_block: false }),
-                SyntaxKind::L_PAREN if !*stray && stmt::WithoutIf::at(self).is_some() => {
+                SyntaxKind::L_PAREN if !*stray && stmt::at_else_without_if(self) => {
                     Step::Replace(Frame::If { after_block: false })
                 }
                 // The word of an `@else`, and the refused `@` of an `else @if`.

@@ -29,9 +29,7 @@ mod returns;
 mod several;
 mod then;
 mod trailing_block;
-mod type_args_decl;
 mod type_args_start;
-mod word_advice;
 
 use laros_base::TextRange;
 use laros_diagnostics::{NoteId, messages::S021};
@@ -67,18 +65,16 @@ pub(crate) use loops::{LoopWord, in_loop_from, parse_for_header, parse_for_stmt}
 pub(crate) use misplaced::{
     at_top_level_item, bump_through_name, parse_top_level_item, skip_brackets, skip_declaration,
 };
-pub(crate) use missing_if::WithoutIf;
+pub(crate) use missing_if::{at_else_without_if, at_else_without_if_in_value, report_missing_if};
 pub(crate) use misspelled::{
     KeywordPlace, read_misspelled_else, read_misspelled_keyword, read_misspelled_word,
 };
-pub(crate) use parens::close_of_parens;
+pub(crate) use parens::{close_of_parens, parens_before_block};
 pub(super) use return_in_code::{LastReturn, arent_last, in_value, skip_return_before_value};
 pub(super) use returns::{EarlyReturn, ReturnsAbove};
 pub(crate) use then::{Branch, Then, eat_then};
-pub(crate) use type_args_decl::parse_upper_type_args_decl_inner;
 pub(super) use type_args_start::ConstantScans;
 pub(crate) use type_args_start::is_upper_type_args_stmt_start;
-pub(crate) use word_advice::parens_before_block;
 
 /// What a list of statements belongs to: it decides what a few statement starts are.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -391,12 +387,10 @@ pub(crate) fn parse_stmt(p: &mut Parser<'_>, list: StmtList) {
     if p.is_type_then_value_ident()
         || decl::at_type_with_no_name(p)
         || decl::at_misnamed_constant(p)
+        || (is_upper_type_args_stmt_start(p)
+            && (list != StmtList::Insertion || declares_with_type_args(p)))
     {
         decl::parse_value_decl(p);
-    } else if is_upper_type_args_stmt_start(p)
-        && (list != StmtList::Insertion || declares_with_type_args(p))
-    {
-        type_args_decl::parse_upper_type_args_stmt(p);
     } else if junk::at_apostrophe(p) {
         junk::skip_words_with_apostrophe(p);
     } else if junk::at_word_before_value(p, list) {

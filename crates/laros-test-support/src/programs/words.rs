@@ -16,7 +16,8 @@ pub struct WordPrograms {
     pub word: String,
     /// Programs with the word, each with this one error.
     pub mistakes: Vec<Wrong>,
-    /// Programs written as the error says.
+    /// Programs written as the error says. What the quick fix leaves is among them, unless that has another
+    /// error.
     pub corrected: Vec<Project>,
     /// Correct programs that look like the wrong ones.
     pub lookalikes: Vec<Project>,
@@ -85,12 +86,15 @@ fn read_block(block: &Block) -> Vec<WordPrograms> {
         let project = placed.project;
         match what {
             "wrong" => mistakes.push(marked(section, &project)),
-            "after the quick fix" => {
+            "after the quick fix" | "left by the quick fix" => {
                 let Some(mistake) = mistakes.last_mut().filter(|wrong| wrong.fixed.is_none())
                 else {
                     section.at.fail("this stands below no wrong program");
                 };
-                mistake.fixed = Some(project);
+                mistake.fixed = Some(project.clone());
+                if what == "after the quick fix" {
+                    corrected.push(project);
+                }
             }
             "corrected" => corrected.push(project),
             "lookalike" => lookalikes.push(project),

@@ -1,8 +1,8 @@
 //! `IfExpr = "if" "(" Expression ")" Branch "else" Branch`, and a `Branch` is any `Expression` (Language
 //! specification → Expressions → Grammar). So what follows the `)` may be a `-`, a `(`, a `[`, a `!` or a
-//! `<`, each of which could go on with the condition in another language: `if (a) - 1 > b {`. Only what
-//! stands behind the value tells the two apart, and a brace in the value's own strings, comments, maps
-//! and lambdas is no block.
+//! `<`, each of which could go on with the condition in another language: `if (a) - 1 > b {`. So could the
+//! name of a function, as in `if (a) and (b) {`. Only what stands behind the value tells the two apart, and
+//! a brace in the value's own strings, comments, maps and lambdas is no block.
 //!
 //! With a block behind it, the same text is one error: `statements/conditions_over_comments_and_strings`.
 
@@ -12,7 +12,7 @@ use crate::reads_as::without_trivia;
 use crate::{Entry, check};
 
 /// Values that start with what could go on after a `)`, or with a brace.
-const ALONE: [&str; 40] = [
+const ALONE: [&str; 43] = [
     "-a",
     "- a",
     "-1",
@@ -41,6 +41,9 @@ const ALONE: [&str; 40] = [
     "<b>it's</b>",
     "<b>@if (a) { <i>x</i> }</b>",
     "<br />",
+    "and",
+    "and(b)",
+    "or(a, b) + 1",
     "<A b=@{c} />",
     "<A b=@{{ \"a\": 1 }}>c</A>",
     "{ \"a\": 1 }",

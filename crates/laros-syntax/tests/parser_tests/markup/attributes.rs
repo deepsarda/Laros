@@ -28,7 +28,7 @@ macro_rules! jsx_value {
 
 jsx_value! {
     // `)` alone is no code, so an `@` in front would be the next mistake.
-    a_jsx_value_holding_a_stray_paren: "<a href={)}>hi</a>\n", "{)}";
+    a_jsx_value_holding_a_stray_paren: "<a href={)}>hi</a>\n", "{)}", safe "@{)}";
     a_jsx_value_holding_a_name: "<a href={x}>hi</a>\n", "{x}", safe "@{x}";
     a_jsx_handler_holding_a_brace_in_a_string:
         "<button on:click={() => save(\"}\")}>Go</button>\n", "{() => save(\"}\")}",

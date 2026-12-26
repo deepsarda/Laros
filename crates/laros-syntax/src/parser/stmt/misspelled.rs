@@ -17,8 +17,7 @@ use crate::parser::foreign::{laros_name_of, type_in_code_at};
 use crate::parser::stmt::block_below::{
     has_block, holds_no_argument, is_alone_above_block, is_before_arms,
 };
-use crate::parser::stmt::parens;
-use crate::parser::stmt::word_advice::parens_before_block;
+use crate::parser::stmt::parens::{self, parens_before_block};
 use crate::parser::stmt::{StmtList, borrowed, ends_line, junk, return_in_code};
 use crate::parser::{Parser, expr};
 

@@ -6,7 +6,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S013, S020, S067, S073, S095, S171, S181},
+    messages::{S013, S020, S021, S067, S095, S171, S181},
 };
 
 use crate::{
@@ -344,17 +344,14 @@ fn a_word_left_over_on_a_line_isnt_looked_up() {
 }
 
 /// `High <` at a statement's start opens type arguments, so a comparison there is one error, at
-/// what can't be a type. "One mistake gives one message": `High` was never meant as a type, so it
+/// the `<` that nothing closes. "One mistake gives one message": `High` was never meant as a type, so it
 /// isn't told there's none of that name.
 #[test]
 fn a_comparison_at_a_statement_start_is_its_one_error() {
     assert_errors_in(
         "lib/a.lr",
-        "function void f() {\n  High < «task.priority»\n}\n",
-        &[error(S073 {
-            found: "task.priority",
-            name: "High",
-        })],
+        "function void f() {\n  High «<» task.priority\n}\n",
+        &[error(S021::Types {})],
     );
 }
 

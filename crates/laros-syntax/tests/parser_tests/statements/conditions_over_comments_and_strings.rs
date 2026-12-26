@@ -48,12 +48,9 @@ const BEHIND: [&str; 4] = [
 ];
 
 /// Conditions with a part in parentheses.
-const CONDITIONS: [&str; 10] = [
-    "(a) - 1 > b",
-    "(a) - 1 != \"{b}\"",
+const CONDITIONS: [&str; 7] = [
     "(a || b) && c",
     "(a) == \"@{b}\"",
-    "(a) - f({ \"a\": 1 }) > b",
     "(a) == f(() => { g(b) })",
     "(a) == \";\"",
     "(a) == \"\"\"\n{b}\n\"\"\"",

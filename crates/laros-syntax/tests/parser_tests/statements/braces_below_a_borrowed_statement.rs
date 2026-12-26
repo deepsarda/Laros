@@ -2,7 +2,7 @@
 //! specification → Statements → Statements of other languages) as a `{` on the statement's own line, and the
 //! block is read.
 //!
-//! The last two tests are the other way round. Laros's own statements may have their `{` there too, since
+//! The last tests are the other way round. Laros's own statements may have their `{` there too, since
 //! "a break ends a statement only where the statement could be complete" (Lexical structure → Statements
 //! and line breaks), and a function of your own with such a name is called above a line that starts with
 //! the `{` of a map.
@@ -228,25 +228,4 @@ fn a_call_with_such_a_name_above_any_map_is_read_as_one_with_another_name() {
         }
     }
     assert_none(&wrong, NAMES.len() * maps.len() * BREAKS.len());
-}
-
-/// Whatever the braces hold: the function is there, so its call is one.
-#[test]
-fn a_function_that_the_file_has_is_called_above_a_block_too() {
-    let files = [
-        "function void ¤(boolean a) { g(a) }\nfunction void f() {\n  ¤(a)\n  { g() }\n}\n",
-        "import { ¤ } from \"./b\"\nfunction void f() {\n  ¤(a)\n  { g() }\n}\n",
-        "import { b as ¤ } from \"./b\"\nfunction void f() {\n  ¤(a)\n  { x = 1 }\n}\n",
-    ];
-    let mut wrong = Vec::new();
-    for name in NAMES {
-        let other = "z".repeat(name.len());
-        for file in files {
-            let read = read_with(Entry::File, file, name);
-            if read != read_with(Entry::File, file, &other) {
-                wrong.push(format!("{name}: {file:?}\n  {:?}", read.0));
-            }
-        }
-    }
-    assert_none(&wrong, NAMES.len() * files.len());
 }

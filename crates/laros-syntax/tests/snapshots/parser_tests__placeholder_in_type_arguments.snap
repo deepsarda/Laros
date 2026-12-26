@@ -36,18 +36,17 @@ SOURCE_FILE@0..60
       NEWLINE@31..32 "\n"
       WHITESPACE@32..34 "  "
       VALUE_DECL@34..57
-        ERROR@34..50
-          NAME_TYPE@34..50
-            NAME@34..37 "Map"
-            TYPE_ARG_LIST@37..50
-              LT@37..38 "<"
-              NAME_TYPE@38..44
-                KW_STRING@38..44 "string"
-              COMMA@44..45 ","
-              WHITESPACE@45..46 " "
-              ERROR@46..49
-                PLACEHOLDER@46..49 "..."
-              GT@49..50 ">"
+        NAME_TYPE@34..50
+          NAME@34..37 "Map"
+          TYPE_ARG_LIST@37..50
+            LT@37..38 "<"
+            NAME_TYPE@38..44
+              KW_STRING@38..44 "string"
+            COMMA@44..45 ","
+            WHITESPACE@45..46 " "
+            ERROR@46..49
+              PLACEHOLDER@46..49 "..."
+            GT@49..50 ">"
         WHITESPACE@50..51 " "
         NAME_DEF@51..52
           NAME@51..52 "m"
@@ -63,6 +62,5 @@ SOURCE_FILE@0..60
 === DIAGNOSTICS ===
 S020.leftover@21..24 "..."
     found: Quoted(...)
-S073@46..49 "..."
-    found: ...
-    name: Map
+S020.leftover@46..49 "..."
+    found: Quoted(...)

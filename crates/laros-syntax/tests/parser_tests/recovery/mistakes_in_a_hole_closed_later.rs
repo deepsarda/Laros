@@ -161,7 +161,7 @@ fn a_mistake_below_an_open_hole_in_a_parameter_taken_apart_is_part_of_the_parame
             ),
             diag(
                 S108::Parameter {
-                    found: "{ … }",
+                    found: "{ a = \"@{ \"\\q\"}\" }",
                     fix: NoteId::ReadFieldsInTheBody,
                 },
                 at(input, parameter, 0),

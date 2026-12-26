@@ -12,16 +12,15 @@ use crate::{
 
 const LR: &str = "lib/a.lr";
 
-/// The one error over `written`, which stands for a parameter. Its message is one line, so of several
-/// lines it shows the brackets alone.
+/// `code` on one line, as a message shows it.
+pub(crate) fn on_one_line(code: &str) -> String {
+    code.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// The one error over `written`, which stands for a parameter.
 fn apart(written: &str) -> Expected {
-    let quoted = if written.contains('\n') {
-        "{ … }"
-    } else {
-        written
-    };
     error(S108::Parameter {
-        found: quoted,
+        found: on_one_line(written),
         fix: if written.starts_with('{') {
             Arg::from(NoteId::ReadFieldsInTheBody)
         } else {

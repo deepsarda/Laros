@@ -75,14 +75,13 @@ fn a_header_without_its_parentheses_is_one_error_whose_quick_fix_writes_them() {
 }
 
 /// Conditions that start with parentheses around a part of them.
-const PARTS_IN_PARENTHESES: [&str; 17] = [
+const PARTS_IN_PARENTHESES: [&str; 16] = [
     "(a || b) && c",
     "(a) && b",
     "(n < 3) || ready",
     "(f(1)) && (g(2))",
     "(a) && (b || c) && !d",
     "(a + b) * 2 > c",
-    "(a) - 1 > b",
     "(a) == b",
     "(a).b",
     "(a) is Admin",

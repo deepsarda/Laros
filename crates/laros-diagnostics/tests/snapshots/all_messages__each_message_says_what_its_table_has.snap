@@ -320,8 +320,6 @@ S072.variable: There's no variable called `«name»` yet
 S072.unfinished: Laros can't tell what this line is
     - To make something at the top of a file, start with its word or its type, for example: `function void load() { … }`.
     - If the line is left over from something else, take it out.
-S073: `«found»` isn't a type: at the start of a statement, `«name» <` opens type arguments, never a comparison
-    - Write the comparison where its value is used: after `=`, in a condition, or as an argument.
 S075.alone: This `else` doesn't belong to an `if`
     - Write it right after the `}` of its `if`, with nothing in between.
 S075.second: There's an `else` in front of this one already, and an `if` can only have one

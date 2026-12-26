@@ -35,7 +35,8 @@ SOURCE_FILE@0..41
           NUMBER@28..29 "2"
       ERROR@29..30
         COMMA@29..30 ","
-      SEMI@30..31 ";"
+      ERROR@30..31
+        SEMI@30..31 ";"
       WHITESPACE@31..32 " "
       MATCH_ARM@32..38
         LITERAL_PAT@32..33

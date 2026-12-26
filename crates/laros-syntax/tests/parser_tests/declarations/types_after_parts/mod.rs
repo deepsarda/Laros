@@ -146,23 +146,20 @@ fn types() -> impl Iterator<Item = &'static str> {
 /// Fields and items taken apart, and the names they declare.
 const PARTS: [(&str, [&str; 2]); 2] = [("{ x, y: z }", ["x", "z"]), ("[x, z]", ["x", "z"])];
 
-/// "Any other quote stops after 100 characters and ends with `…`" (Compiler → 12. Diagnostics →
-/// How a message's text is put together, rule 1).
-fn first_100_characters(code: &str) -> String {
+/// How a message shows `code`, on one line. "Any other quote stops after 100 characters and ends with `…`"
+/// (Compiler → 12. Diagnostics → How a message's text is put together, rule 1).
+pub(crate) fn quote_of(code: &str) -> String {
+    let code = code.split_whitespace().collect::<Vec<_>>().join(" ");
     match code.char_indices().nth(100) {
         Some((end, _)) => format!("{}…", &code[..end]),
-        None => code.to_owned(),
+        None => code,
     }
 }
 
 /// The one error over `written`, which stands for a parameter and starts at `start`, with the advice
-/// `fix`. Its message is one line, so of several lines it shows the brackets alone.
+/// `fix`.
 fn stands_for_a_parameter(start: usize, written: &str, fix: impl Into<Arg>) -> Diag {
-    let found = match written.as_bytes()[0] {
-        _ if !written.contains('\n') => first_100_characters(written),
-        b'{' => String::from("{ … }"),
-        _ => String::from("[ … ]"),
-    };
+    let found = quote_of(written);
     let fix = fix.into();
     diag(
         S108::Parameter { found, fix },

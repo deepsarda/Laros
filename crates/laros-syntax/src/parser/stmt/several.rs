@@ -4,10 +4,12 @@
 //!
 //! The first one is read as if it stood alone. [A `,` and another name](at_another) behind it tell.
 
+use std::collections::BTreeSet;
+
 use laros_diagnostics::messages::S182;
 
 use crate::SyntaxKind;
-use crate::parser::parts::{is_type_of_file, skip_type};
+use crate::parser::parts::skip_type;
 use crate::parser::stmt::decl::parse_stmt_value;
 use crate::parser::stmt::ends_line;
 use crate::parser::{Parser, decls};
@@ -73,8 +75,32 @@ pub(super) fn has_names_alone(p: &mut Parser<'_>, mut name: usize) -> bool {
 /// Whether `Todo a` or `Todo a, b` stands at the cursor, with a type that the file declares or
 /// imports. With any other name it's a line of text, as `Hello there` is.
 pub(super) fn at_type_of_file(p: &mut Parser<'_>) -> bool {
-    let name = p.current_range();
-    p.at(SyntaxKind::NAME) && has_names_alone(p, 1) && is_type_of_file(p, name)
+    let (text, name) = (p.text(), p.nth_text(0));
+    name.starts_with(|c: char| c.is_ascii_uppercase())
+        && has_names_alone(p, 1)
+        && p.types_of_file
+            .get_or_insert_with(|| types_in(text))
+            .contains(name)
+}
+
+/// The names of the types that the lines of `text` declare, and all that they import.
+fn types_in(text: &str) -> BTreeSet<&str> {
+    let mut types = BTreeSet::new();
+    let mut in_import = false;
+    for line in text.lines() {
+        let names = line.split(" from ").next().unwrap_or_default();
+        let mut names = names
+            .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+            .skip_while(|word| *word == "export");
+        if in_import || line.starts_with("import ") {
+            types.extend(names);
+            // They may go on below, up to the `}`.
+            in_import = (in_import || line.contains('{')) && !line.contains('}');
+        } else if matches!(names.next(), Some("record" | "union" | "newtype")) {
+            types.extend(names.next());
+        }
+    }
+    types
 }
 
 /// Reads the name at the cursor, and the type that TypeScript writes after it, as an error node.

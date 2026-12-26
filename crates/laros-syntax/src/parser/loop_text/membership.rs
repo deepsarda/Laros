@@ -1,13 +1,13 @@
 //! Python's `in`, `not in` and `is not` in a condition, as Laros writes them: a call for an `in`, and a
 //! `!` before what an `is` tests (Language specification → Statements → Statements of other languages).
 //! An `is` with [more than one type](Several) behind it is as many tests.
-//! In a loop's header an `in` parts the item from the list, so [`operators_in_laros`] has no operator
+//! In a loop's header an `in` parts the item from the list, so [`super::operators`] has no operator
 //! for one.
 
 use laros_diagnostics::{Arg, NoteId};
 
 use super::numbers::UNKNOWN;
-use super::operators::{LONGEST, operators_in_laros, write_tokens};
+use super::operators::{LONGEST, write_tokens};
 use super::pieces::{Kind, Piece, Tokens};
 use super::tested_types::{Several, len_of_type, literal_in_laros};
 
@@ -33,11 +33,6 @@ impl InLaros {
     /// What stands for a part that Laros may write some other way.
     pub(crate) fn unknown() -> Self {
         Self::from(UNKNOWN.to_owned())
-    }
-
-    /// Whether it's what [stands for a part](Self::unknown), and shows nothing.
-    pub(crate) fn is_unknown(&self) -> bool {
-        self.code == UNKNOWN
     }
 
     /// `line`, which holds this, in the note `alone`, or in `or_in_a_text` with the calls for a text.
@@ -71,23 +66,6 @@ impl Place {
             ..self
         }
     }
-}
-
-/// Whether the header of `keyword`, with its `@` or without, holds a condition.
-pub(crate) fn holds_condition(keyword: &str) -> bool {
-    matches!(keyword.trim_start_matches('@'), "if" | "while")
-}
-
-/// What's `written` in the header of `keyword`, as Laros writes it: with
-/// [its operators](operators_in_laros), and in a condition with what it has for an `in` and an `is
-/// not`. `None` where Laros may write it some other way.
-pub(crate) fn header_in_laros(keyword: &str, written: Tokens<'_, '_>) -> Option<InLaros> {
-    let searches = if holds_condition(keyword) {
-        with_tests(written, |laros| write_condition(written, laros))
-    } else {
-        None
-    };
-    searches.or_else(|| Some(operators_in_laros(written)?.into()))
 }
 
 /// The condition `written` and the one that's true where it isn't, as Laros writes them. `None` for one

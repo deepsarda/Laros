@@ -147,7 +147,6 @@ fn parse_arms(p: &mut Parser<'_>, end: SyntaxKind, list: StmtList) {
         }
         if p.at(SyntaxKind::COMMA) {
             commas.take(p);
-            p.eat(SyntaxKind::SEMI);
             lines.separated();
             continue;
         }

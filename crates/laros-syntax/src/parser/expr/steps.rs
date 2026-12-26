@@ -6,7 +6,7 @@
 use laros_base::TextRange;
 use laros_diagnostics::Code;
 
-use crate::parser::expr::misplaced_assign::can_be_assigned;
+use crate::SyntaxKind;
 use crate::parser::{Checkpoint, CompletedMarker, Parser};
 
 /// A `++` or a `--` with what it changes.
@@ -23,7 +23,11 @@ pub(super) fn note_step(p: &mut Parser<'_>, sign: TextRange, target: CompletedMa
     let Some(target_at) = target.span(p) else {
         return;
     };
-    if can_be_assigned(p, target) {
+    let can_be_assigned = matches!(
+        target.kind(p),
+        SyntaxKind::PATH_EXPR | SyntaxKind::FIELD_EXPR | SyntaxKind::INDEX_EXPR
+    );
+    if can_be_assigned {
         p.last_step = Some(ReadStep {
             sign,
             target: target_at,

@@ -15,8 +15,6 @@ use crate::{SyntaxKind, SyntaxNode};
 #[derive(Debug)]
 pub(crate) struct Marker {
     pos: u32,
-    /// Where the innermost node [starts](Event::Start) that starts with the same token.
-    innermost: u32,
     opened: Checkpoint,
     completed: bool,
 }
@@ -25,8 +23,6 @@ pub(crate) struct Marker {
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct CompletedMarker {
     pos: u32,
-    /// Where the innermost node [starts](Event::Start) that starts with the same token.
-    innermost: u32,
     /// Where its [`Event::Finish`] is.
     end: u32,
     opened: Checkpoint,
@@ -41,7 +37,6 @@ impl Parser<'_> {
         let end = self.event_pos();
         (end > pos).then(|| CompletedMarker {
             pos,
-            innermost: pos,
             end: end - 1,
             opened,
         })
@@ -50,14 +45,8 @@ impl Parser<'_> {
 
 impl Marker {
     pub(super) const fn new(pos: u32, opened: Checkpoint) -> Self {
-        Self::around(pos, pos, opened)
-    }
-
-    /// A node opened at `pos` around the one that starts at `innermost`.
-    const fn around(pos: u32, innermost: u32, opened: Checkpoint) -> Self {
         Self {
             pos,
-            innermost,
             opened,
             completed: false,
         }
@@ -82,7 +71,6 @@ impl Marker {
         p.note_element(kind);
         CompletedMarker {
             pos: self.pos,
-            innermost: self.innermost,
             end,
             opened: self.opened,
         }
@@ -129,35 +117,6 @@ impl CompletedMarker {
         match p.events[self.pos as usize] {
             Event::Start { kind, .. } => kind,
             _ => SyntaxKind::ERROR,
-        }
-    }
-
-    /// Whether each node that starts with this one's first token, from the innermost to this one,
-    /// is `allowed`, by its kind and [its own token](own_token_at).
-    pub(crate) fn is_chain_of(
-        self,
-        p: &Parser<'_>,
-        allowed: fn(SyntaxKind, SyntaxKind) -> bool,
-    ) -> bool {
-        let mut at = self.innermost as usize;
-        loop {
-            let Some(Event::Start {
-                kind,
-                forward_parent,
-            }) = p.events.get(at)
-            else {
-                return false;
-            };
-            if !own_token_at(p, at).is_some_and(|token| allowed(*kind, token)) {
-                return false;
-            }
-            if at == self.pos as usize {
-                return true;
-            }
-            let Some(delta) = forward_parent else {
-                return false;
-            };
-            at += *delta as usize;
         }
     }
 
@@ -235,7 +194,7 @@ impl CompletedMarker {
     pub(crate) fn reopen(self, p: &mut Parser<'_>) -> Marker {
         debug_assert_eq!(self.end + 1, p.event_pos(), "written after the node");
         p.events.truncate(self.end as usize);
-        Marker::around(self.pos, self.innermost, self.opened)
+        Marker::new(self.pos, self.opened)
     }
 
     pub(crate) fn precede(self, p: &mut Parser<'_>) -> Marker {
@@ -247,15 +206,6 @@ impl CompletedMarker {
         if let Event::Start { forward_parent, .. } = &mut p.events[self.pos as usize] {
             *forward_parent = Some(new_pos - self.pos);
         }
-        Marker::around(new_pos, self.innermost, self.opened)
+        Marker::new(new_pos, self.opened)
     }
-}
-
-/// The first token after the start of the node at `pos`, among the parser's events. One that wraps
-/// another starts after it.
-fn own_token_at(p: &Parser<'_>, pos: usize) -> Option<SyntaxKind> {
-    p.events[pos + 1..].iter().find_map(|event| match event {
-        Event::Token { kind, .. } => Some(*kind),
-        _ => None,
-    })
 }

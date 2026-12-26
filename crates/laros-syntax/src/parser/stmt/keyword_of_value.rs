@@ -4,13 +4,10 @@
 //!
 //! As [where a statement starts](super::misspelled), it's a misspelling only when what follows it is
 //! the keyword's: parentheses and a block, or the branches of an `if` without braces. It's one error
-//! at the word, which is then read as the keyword. **A name that the file declares or imports is the
-//! person's own**: a block after a call of it has the error of any such call.
+//! at the word, which is then read as the keyword. No call has either behind it, whatever its name.
 
 use crate::SyntaxKind;
-use crate::parser::expr::{
-    at_cleanup, is_name_of_file, parse_match_expr, parse_match_with_foreign_arms,
-};
+use crate::parser::expr::{at_cleanup, parse_match_expr, parse_match_with_foreign_arms};
 use crate::parser::stmt::block_below::start_with_pattern;
 use crate::parser::stmt::misspelled::{
     Shape, has_behind, is_apart_from_next, may_misspell, nearest, read_as, starts_value_after_word,
@@ -40,9 +37,7 @@ pub(crate) fn read_misspelled_keyword_of_value(p: &mut Parser<'_>) {
             possible.push(keyword);
         }
     }
-    if let Some(keyword) = nearest(written, possible)
-        && !is_name_of_file(p, written)
-    {
+    if let Some(keyword) = nearest(written, possible) {
         read_as(p, keyword);
     }
 }
@@ -53,11 +48,7 @@ pub(crate) fn read_misspelled_keyword_of_value(p: &mut Parser<'_>) {
 pub(crate) fn parse_switch_of_value(p: &mut Parser<'_>) -> Option<CompletedMarker> {
     let written = word_before_parens(p)?;
     let is_switch = written == "switch" || nearest(written, ["switch"]).is_some();
-    if !is_switch
-        || is_header_before_body(p)
-        || !parens::parens_then_brace(p, 1)
-        || is_name_of_file(p, written)
-    {
+    if !is_switch || is_header_before_body(p) || !parens::parens_then_brace(p, 1) {
         return None;
     }
     borrowed::report_switch(p)?;
