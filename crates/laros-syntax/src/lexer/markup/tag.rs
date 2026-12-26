@@ -7,8 +7,8 @@ use smallvec::SmallVec;
 use crate::SyntaxKind;
 use crate::lexer::name::{NameChars, scan_name};
 use crate::lexer::{
-    Lexed, Piece, Src, Token, leave_comments_end_open, line_break_at, refused_comment_error,
-    scan_nested_comment, ts, unexpected_char_error,
+    Lexed, Piece, Src, Token, refused_comment_error, run_of, scan_nested_comment, ts,
+    unexpected_char_error,
 };
 
 #[derive(Logos, Debug, Clone, Copy, PartialEq, Eq)]
@@ -134,11 +134,6 @@ pub(crate) fn lex_tag(src: Src<'_>, mut offset: usize) -> Lexed {
     }
 }
 
-/// How many bytes the run of `ch` that `text` starts with takes.
-fn run_of(text: &str, ch: char) -> usize {
-    text.len() - text.trim_start_matches(ch).len()
-}
-
 /// Where the word ends that starts at byte `start` of a tag with a character none of its tokens
 /// takes: at white space, or at a character a tag reads on its own (`<`, `>`, a `/>`, `=`, `"`,
 /// `{` or `@{`). A word in quotes a tag doesn't take (`'a b'`) runs to its closing quote.
@@ -176,94 +171,36 @@ pub(crate) fn quoted_word_end(text: &str, start: usize) -> Option<usize> {
         .map(|(at, c)| start + at + c.len_utf8())
 }
 
-/// How a `//` or a `/*` ends in a tag.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum CommentEnd {
-    /// At its own `*/`.
-    Closed,
-    /// Before the `>` or the `/>` that ends the tag, on its line, so the element stays whole.
-    AtTagEnd,
-    /// With its line, or with the text.
-    AtLineEnd,
-    /// Before another comment: a `/*` or a `<!--`.
-    AtAnother,
-}
-
-/// Where the `//` or the `/*` at byte `start` of a tag ends, and how. A `/*` closes at its `*/`,
-/// on whichever line, unless the tag's `>` stands on a line before that. One never closed ends before
-/// the first of [the tag's end](tag_end_at), another comment, and its line's end; a `//` before the
-/// tag's end or its line's. The `>` of a `=>` is a handler's, and ends no tag.
-///
-/// The search for the `*/` stops at another `/*`, so however many are left open, each byte is
-/// looked at once. A `<!--` ends an open one in the same place, so it ends where it did once `laros
-/// fix` has made a `<!-- -->` of the `/* */` after it.
-pub(crate) fn refused_comment_end(text: &str, start: usize) -> (usize, CommentEnd) {
-    let bytes = text.as_bytes();
-    let is_block = bytes[start..].starts_with(b"/*");
-    let body = start + 2;
-    // The first place where it ends unless it's closed.
-    let mut open_end = None;
-    let (mut past_tag, mut past_line, mut past_laros_comment) = (false, false, false);
-    for at in body..bytes.len() {
-        let rest = &bytes[at..];
-        let mut at_block = false;
-        let place = if is_block && rest.starts_with(b"*/") {
-            return (at + 2, CommentEnd::Closed);
-        } else if is_block && rest.starts_with(b"/*") {
-            at_block = true;
-            (at, CommentEnd::AtAnother)
-        } else if is_block && rest.starts_with(b"<!--") {
-            past_laros_comment = true;
-            (at, CommentEnd::AtAnother)
-        } else if line_break_at(bytes, at) {
-            past_line = true;
-            (at, CommentEnd::AtLineEnd)
-        } else if rest[0] == b'>' && !past_tag {
-            // The `>` of a `-->` is that of the comment in this one.
-            let ends_a_comment = past_laros_comment && bytes[body..at].ends_with(b"--");
-            if bytes[at - 1] == b'=' || ends_a_comment {
-                continue;
-            }
-            past_tag = true;
-            (tag_end_at(&text[body..at], at), CommentEnd::AtTagEnd)
-        } else {
-            continue;
-        };
-        let end = *open_end.get_or_insert(place);
-        if !is_block || at_block || (past_tag && past_line) {
-            return end;
-        }
+/// Where the `//` or the `/*` at byte `start` of a tag ends, and whether it was meant to for certain: a `/*`
+/// at its `*/`, and a `//` at its line's end. Any other ends before the `>` or the `/>` of its tag, so the
+/// element stays whole, and a `/*` before the next one at the latest, so each byte is looked at once. The `>`
+/// of a `=>` is a handler's, and ends no tag.
+pub(crate) fn refused_comment_end(text: &str, start: usize) -> (usize, bool) {
+    let (sign, rest) = text[start..].split_at("//".len());
+    let body = start + sign.len();
+    let next = if sign == "/*" { rest.find("/*") } else { None };
+    let rest = &rest[..next.unwrap_or(rest.len())];
+    if sign == "/*"
+        && let Some(close) = rest.find("*/")
+    {
+        return (body + close + "*/".len(), true);
     }
-    open_end.unwrap_or((bytes.len(), CommentEnd::AtLineEnd))
+    let line = rest.lines().next().unwrap_or_default();
+    let mut ends = line.match_indices('>');
+    let end = ends.find(|&(at, _)| !line[..at].ends_with('='));
+    match end {
+        Some((end, _)) => (body + end - usize::from(line[..end].ends_with('/')), false),
+        None => (body + line.len(), sign == "//"),
+    }
 }
 
-/// Where the tag ends whose `>` stands at byte `gt`, after the text `comment`: at the `/` of a `/>`.
-/// The `/` that ends an address or a path is the comment's, as in `// see https://example.com/>`: its
-/// word holds another one.
-fn tag_end_at(comment: &str, gt: usize) -> usize {
-    let Some(before) = comment.strip_suffix('/') else {
-        return gt;
-    };
-    let word = before.rsplit(char::is_whitespace).next();
-    let is_path = word.is_some_and(|word| word.contains('/'));
-    if is_path { gt } else { gt - 1 }
-}
-
-/// The length of the `//` or the `/*` at byte `start` of a tag, and its error. A `/*` with no `*/`
-/// was left open (`S041`), wherever the tag ends it: that keeps the tag whole, and doesn't tell where
-/// the comment was meant to end. The end of a `//` is a guess where a [path](tag_end_at) stands before
-/// the tag's `>`, since its last `/` may be the tag's.
+/// The length of the `//` or the `/*` at byte `start` of a tag, and its error.
 fn scan_refused_comment_in_tag(src: Src<'_>, start: usize) -> (usize, Diagnostic) {
-    let (end, how) = refused_comment_end(src.text, start);
-    let is_closed = how == CommentEnd::Closed;
-    let is_line_comment = src.text[start..].starts_with("//");
-    let body = &src.text[start + 2..if is_closed { end - 2 } else { end }];
-    let ends_there = is_closed || is_line_comment;
-    let mut error = refused_comment_error(src, (start, end), body, ends_there);
-    if how == CommentEnd::AtTagEnd && body.ends_with('/') {
-        leave_comments_end_open(&mut error);
-    }
-    (end - start, error)
+    let (end, is_certain) = refused_comment_end(src.text, start);
+    (
+        end - start,
+        refused_comment_error(src, start, end, is_certain),
+    )
 }
 
 /// How long the tag's name at byte `start` is, with what stands in a name that isn't one: the

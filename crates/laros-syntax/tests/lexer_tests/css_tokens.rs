@@ -1,11 +1,11 @@
 use laros_base::TextSize;
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S003, S016, S060},
+    messages::{S016, S060},
 };
 use laros_syntax::{Mode, SyntaxKind, lex};
 
-use crate::{LexDiag, at, ldiag, lex_all_in_mode, lex_diags, test_file, tok, triv};
+use crate::{LexDiag, at, ldiag, lex_all_in_mode, lex_diags, mended_comment, test_file, tok, triv};
 
 #[test]
 fn urls_strings_and_comments_with_an_unclosed_url_ending_at_its_line() {
@@ -127,15 +127,7 @@ fn urls_strings_and_comments_with_an_unclosed_url_ending_at_its_line() {
                 NoteId::AnOpenParen,
                 "url(\"a(b)\")"
             ),
-            ldiag(
-                S003 {
-                    sign: "//",
-                    fix: NoteId::PutInCommentMarks
-                },
-                at(css, "// bad", 0),
-                "// bad"
-            )
-            .safe("<!-- bad -->"),
+            mended_comment(at(css, "// bad", 0).start, "// bad", "<!-- bad -->"),
         ]
     );
 }

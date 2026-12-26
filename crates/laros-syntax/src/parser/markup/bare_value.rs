@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 
 use crate::SyntaxKind;
-use crate::lexer::{CommentEnd, refused_comment_end};
+use crate::lexer::refused_comment_end;
 use crate::parser::Parser;
 
 use super::next_attribute::attributes_at;
@@ -168,8 +168,8 @@ impl Parser<'_> {
 /// attributes follow its first word, a `/*` may as well be a path: `path=/* id="c"`.
 pub(super) fn comment_end(text: &str, start: usize) -> Option<usize> {
     let body = text[start..].strip_prefix("/*")?;
-    let (end, how) = refused_comment_end(text, start);
-    let closed = (how == CommentEnd::Closed).then_some(end);
+    let (end, is_closed) = refused_comment_end(text, start);
+    let closed = is_closed.then_some(end);
     if closed.is_some_and(|end| !text[start..end].contains('\n')) {
         return closed;
     }

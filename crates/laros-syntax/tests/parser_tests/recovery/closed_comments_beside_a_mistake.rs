@@ -6,7 +6,7 @@
 
 use laros_diagnostics::{
     Code, NoteId,
-    messages::{S003, S021, S046},
+    messages::{S021, S046},
 };
 use laros_syntax::{SyntaxElement, SyntaxKind, SyntaxNode, SyntaxToken};
 
@@ -17,7 +17,7 @@ use super::open_strings_in_brackets::left_open;
 use super::{mistakes, one_for_each_line};
 use crate::around::assert_none;
 use crate::reads_as::without_trivia;
-use crate::{Diag, Entry, assert_errors, at, check, check_as_written, diag};
+use crate::{Diag, Entry, assert_errors, at, check, check_as_written, diag, mended_comment};
 
 const RIGHT: &str = "<!-- c -->";
 
@@ -94,15 +94,7 @@ fn token_at(root: &SyntaxNode, at: usize) -> SyntaxToken {
 
 /// The error over `comment` at byte `start`, whose edit writes `right`.
 fn refused(start: usize, comment: &str, right: &str) -> Diag {
-    diag(
-        S003 {
-            sign: &comment[..2],
-            fix: NoteId::PutInCommentMarks,
-        },
-        start..start + comment.len(),
-        comment,
-    )
-    .safe(right)
+    mended_comment(start, comment, right)
 }
 
 /// Before the code of a hole and after it, whatever that code lacks. Where the hole's own mistake is

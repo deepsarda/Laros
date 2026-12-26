@@ -5,16 +5,13 @@
 //! structure → Comments, rules 1 and 4). Braces are no attribute, so what's in them is part of their
 //! one error (Markup → Attributes), whatever it swallows of its line.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S003, S046},
-};
+use laros_diagnostics::messages::S046;
 
 use super::start_tags_with_a_slip::no_attribute;
 use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
 use crate::recovery::{mistakes, one_for_each_line};
-use crate::{Diag, Entry, check, diag};
+use crate::{Diag, Entry, check, diag, mended_comment};
 
 /// Tags with `¶` for what stands between a `=` and its value.
 const VALUES: [(Entry, &str); 6] = [
@@ -57,15 +54,7 @@ fn refused(input: &str) -> Vec<Diag> {
         .map(|(start, _)| {
             let len = input[start..].find("*/").expect("a closed comment") + "*/".len();
             let written = &input[start..start + len];
-            diag(
-                S003 {
-                    sign: "/*",
-                    fix: NoteId::PutInCommentMarks,
-                },
-                start..start + len,
-                written,
-            )
-            .safe(&as_laros(written))
+            mended_comment(start, written, &as_laros(written))
         })
         .collect()
 }

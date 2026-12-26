@@ -6,13 +6,10 @@
 //! error, and the last one is right" (Language specification → Declarations → The body, rule 2's
 //! errors).
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S028, S041},
-};
+use laros_diagnostics::{NoteId, messages::S028};
 
 use super::super::left_open;
-use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag, refused_comment};
 
 #[test]
 fn a_style_block_with_no_closing_brace_is_one_error_at_its_brace() {
@@ -82,7 +79,7 @@ fn a_rule_left_open_in_a_media_query_is_one_error_and_the_rules_below_stay() {
 
 fn comment_left_open(input: &str) -> Diag {
     let start = at(input, "/*", 0).start;
-    diag(S041 { sign: "/*" }, start..input.len(), &input[start..])
+    refused_comment(start, &input[start..])
 }
 
 #[test]

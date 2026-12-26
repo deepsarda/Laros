@@ -25,12 +25,6 @@ macro_rules! syntax_notes {
             /// `«0»` is the token, `«1»` what was expected.
             RemoveOrWriteInItsPlace => "Remove «0», or write «1» in its place.",
 
-            // The fix for a comment written as JavaScript's.
-
-            /// One whose end is known.
-            PutInCommentMarks => "Put the text between <!-- and -->. `laros fix` does this.",
-            /// One whose end is a guess.
-            PutInCommentMarksWhereItEnds => "Put the text between <!-- and -->, and close it with --> where the comment ends.",
 
             // What the parser expected, after "expected".
 
@@ -123,22 +117,6 @@ macro_rules! syntax_notes {
             CloseStartTag => "`>` or `/>`",
             /// A `"""` string's `"""`.
             CloseMultilineString => "`\"\"\"` on its own line",
-
-            // Characters no token takes, after "U+…," (Language specification → Lexical structure →
-            // Source text).
-
-            /// One that prints as nothing.
-            InvisibleCharacter => "an invisible character",
-            /// U+0000.
-            NulCharacter => "a NUL character",
-            /// A control character.
-            ControlCharacter => "a control character",
-            /// U+FEFF anywhere but a file's start.
-            MisplacedByteOrderMark => "a byte-order mark that isn't the file's first character",
-            /// U+00A0.
-            NonBreakingSpace => "a non-breaking space",
-            /// A space character other than a space or a tab.
-            SpaceCharacter => "a space that isn't an ordinary one",
 
             // A string's quotes, after "uses" or "not in".
 

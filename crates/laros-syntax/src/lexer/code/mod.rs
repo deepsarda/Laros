@@ -30,10 +30,6 @@ pub(super) enum CodeToken {
     CommentStart,
     #[token("-->")]
     StrayCommentEnd,
-    #[token("//")]
-    RefusedLineComment,
-    #[token("/*")]
-    RefusedBlockComment,
 
     // --- Strings & placeholders ---
     #[token("\"\"\"")]
@@ -228,8 +224,6 @@ pub(super) fn map_simple_code_token(
         | CodeToken::Newline
         | CodeToken::CommentStart
         | CodeToken::StrayCommentEnd
-        | CodeToken::RefusedLineComment
-        | CodeToken::RefusedBlockComment
         | CodeToken::SingleQuote
         | CodeToken::Backtick
         | CodeToken::NumberLike

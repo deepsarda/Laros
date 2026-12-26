@@ -233,16 +233,17 @@ fn a_file_saved_by_a_windows_editor_shows_its_lines_without_what_it_adds() {
     assert_eq!(
         check(&[("lib/names.lr", text)]),
         concat!(
-            "error[S039]: U+00A0, a non-breaking space, can't stand in code (lib/names.lr:1).\n",
+            "error[S038]: This looks like a normal space, but it's a different character, `U+00A0` (lib/names.lr:1).\n",
             "           1 | string name =�\"Asha\"\n",
             "             |              ^\n",
-            "             Replace it with an ordinary space.\n",
+            "             Write a normal space instead. The other one often comes along when you paste code from\n",
+            "             a website or a document.\n",
             "error[S037]: This is a curly quote `“`, and Laros only knows the straight one, `\"` (lib/names.lr:2).\n",
             "           2 | string greeting = “Hi”\n",
             "             |                   ^^^^\n",
             "             Write `\"` instead. Documents and chats turn quotes into curly ones by themselves.\n",
             "2 errors\n",
-            "Read more: laros explain S039\n",
+            "Read more: laros explain S038\n",
         )
     );
 }
@@ -312,12 +313,13 @@ fn a_carriage_return_that_ends_no_line_is_marked_in_its_line() {
     assert_eq!(
         check(&[("lib/a.lr", "number a = 1\rnumber b = 2\n")]),
         concat!(
-            "error[S040]: U+000D, a lone carriage return, can't stand in code (lib/a.lr:1).\n",
+            "error[S038]: This line ends with a character that Laros doesn't take for a line break, `U+000D` (lib/a.lr:1).\n",
             "           1 | number a = 1�number b = 2\n",
             "             |             ^\n",
-            "             Use LF (`\\n`) or CRLF (`\\r\\n`) line endings.\n",
+            "             Write an ordinary line break instead. In most editors you can change all line endings\n",
+            "             of the file at once, to LF.\n",
             "1 error\n",
-            "Read more: laros explain S040\n",
+            "Read more: laros explain S038\n",
         )
     );
 }

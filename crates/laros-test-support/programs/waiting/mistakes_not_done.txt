@@ -1,14 +1,9 @@
 The mistakes whose block in `mistakes/` doesn't hold yet. This list only gets shorter: a mistake that's
 done must leave it, which `LAROS_UPDATE_RECORDS=1` does.
 
-A `$` behind a name, as for a stream
-A `/* */` comment
-A `//` comment
 A `\` at a line's end in a text of several lines
 A `\` at a line's end in a text, to go on below
-A `\` at a line's end, to go on below
 A `\` in front of a letter where it means nothing
-A `\` in the middle of a line
 A `\u` with no number behind it
 A `_` at the end of a number
 A `_` behind the start of a hex number
@@ -20,18 +15,15 @@ A backtick with a `\` in front
 A binary number that starts with a capital letter
 A binary number with a 2 in it
 A block and a map of the config behind a `=`
-A byte-order mark in the middle of a file
 A case with a name for its value behind `is`
 A case with its fields in braces
 A case with its fields in braces and their types behind them
 A case with its value behind `is`
 A cast with `as`
-A character that nobody can see behind a name
 A colon behind `where T`
 A colon in front of a group of tokens
 A comma behind a value of a store
 A comma forgotten in a list over lines
-A comment with `/*` that's never closed
 A component as a class
 A component as a function
 A component as a function that takes all its props as one
@@ -81,17 +73,12 @@ A layout as a function
 A length of time with a capital letter
 A length of time with a word for its unit
 A letter that names can't have
-A line that ends in a carriage return alone
 A longer type behind the name that isn't one in Laros
 A longer type behind the name that's one in Laros too
 A lowercase component, or an uppercase function
 A name and a `* as` in one import
 A name and a list in one import
 A name and a list in one import, from a file of one's own
-A name that only starts like `$state`
-A name with a `$` in front
-A name with a `$` in front where it's made and where it's used
-A name with a `$` in front, in markup
 A newtype of several types
 A newtype of several types in its parentheses
 A newtype with a colon, or with nothing in front of its type
@@ -131,14 +118,10 @@ A record with its fields in parentheses
 A setting of another tool
 A setting outside its block
 A shorthand field
-A sign left over at a line's end
-A sign that means nothing between two values
 A single quote with a `\` in front
 A size in small letters
 A size with a capital letter in the wrong place
 A space in front of a token's unit
-A space that isn't an ordinary one between two attributes
-A space that keeps two words together
 A spread in a list
 A spread in a record
 A store beside a page
@@ -169,7 +152,6 @@ A variable that's only a `_`
 A variable with a `-` in its name
 A variable with two `-` in its name
 A variable without a value, whose type has no empty one
-A whole file whose lines end in a carriage return alone
 An `if` and its `else` on two lines, without braces
 An `if` in a `for`, both without braces
 An `if` with neither parentheses nor braces
@@ -205,7 +187,6 @@ Every type of a function behind its name
 Fields in braces in place of a type
 Fields that `T` has to have, inside the `< >` of a function
 Fields that only have their name, on lines of their own
-Four of them in front of a line, from a website
 Functions of a component whose types stand behind their names
 Functions of a type whose types stand behind their names
 Functions without the word `function`
@@ -235,17 +216,13 @@ Text in front of the last `"""`
 Text in single quotes
 Text that touches a tag in a body
 The hexadecimal escape of JavaScript and Python
-The line breaks of Unicode
-The mark between two paragraphs in Unicode
 The name before its type
 The number of a character without its braces
 The number of a character without its braces, and a letter behind it
 The path of a file beside this one without its quotes
-The sign of an amount in front of a number
 The start of a hex number with nothing behind it
 The type behind the name with nothing in between
 The type on both sides of the name
-The wide space of a Chinese or Japanese keyboard
 The wrong kind of value
 Two `_` side by side in a number
 Two cases behind one `is`

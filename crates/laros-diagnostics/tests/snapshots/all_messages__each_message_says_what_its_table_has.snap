@@ -4,10 +4,15 @@ expression: messages()
 ---
 S001: Laros can't read a character on line «line», because the file isn't saved as UTF-8
     - Save it again as UTF-8. Most editors ask for the encoding when you save, or show it at the bottom of the window.
-S002: `«found»` can't stand in code
-    - Remove this character.
-S003: `«sign»` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike
-    - «fix»
+S002.other-character: `«found»` doesn't mean anything here
+    - If it's left over, take it out.
+    - To use it as text, put it in quotes: `"«found»"`.
+S002.backslash: A `\` doesn't mean anything here
+    - If it's left over, take it out.
+    - To go on with a line below, end this one with a sign like `+`. Laros reads on by itself then.
+    - To use it as text, put two of them in quotes: `"\\"`.
+S002.name-with-a-dollar: A name in Laros doesn't start with a `$`
+    - Take it out and write just `«name»`.
 S004: This comment never ends, so the rest of the file is part of it
     - Add `-->` where the comment ends. If there's another comment inside it, each of the two needs its own `-->`.
 S005: --> ends a comment, and no comment is open here
@@ -96,16 +101,12 @@ S035: `«word»` isn't in this version of Laros yet
     - It's planned for a later one. For now, an app has one language, so write its text right into your tags.
 S037: This is a curly quote `«found»`, and Laros only knows the straight one, `"`
     - Write `"` instead. Documents and chats turn quotes into curly ones by themselves.
-S038: There's a character here that you can't see, `U+«code»`
+S038.invisible: There's a character here that you can't see, `«code»`
     - Take it out. It often comes along when you paste code from a website or a chat.
-S039: U+«code», «what», can't stand in code
-    - Replace it with an ordinary space.
-S040: U+000D, a lone carriage return, can't stand in code
-    - Use LF (`\n`) or CRLF (`\r\n`) line endings.
-S041: `«sign»` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike
-    - Put the text between <!-- and -->, and close it with --> where the comment ends.
-S042: `«sign»` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike
-    - Put the text between <!-- and -->, without the <!-- or --> it holds: inside a comment, those open or end one.
+S038.space: This looks like a normal space, but it's a different character, `«code»`
+    - Write a normal space instead. The other one often comes along when you paste code from a website or a document.
+S038.line-break: This line ends with a character that Laros doesn't take for a line break, `«code»`
+    - Write an ordinary line break instead. In most editors you can change all line endings of the file at once, to LF.
 S043: strings use double quotes, and «found» uses «words»
     - Write it between double quotes, closed where the string ends«or».
 S044: strings use double quotes, and «found» uses «words»

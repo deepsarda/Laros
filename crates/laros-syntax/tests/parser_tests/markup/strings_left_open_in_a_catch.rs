@@ -163,8 +163,10 @@ fn a_backtick_or_a_single_quote_in_a_catch_is_one_error() {
 /// A character that can't stand after a name is its own one error, and the fallback stays.
 #[test]
 fn a_stray_character_after_a_catchs_names_is_one_error_and_its_block_stays() {
-    let cannot_stand =
-        |input: &str, written: &str| diag(S002 { found: written }, at(input, written, 0), written);
+    let cannot_stand = |input: &str, written: &str| {
+        let message = S002::OtherCharacter { found: written };
+        diag(message, at(input, written, 0), written).not_safe("")
+    };
     let ends_a_comment = |input: &str, written: &str| diag(S005 {}, at(input, written, 0), written);
     for (name, names, written) in [
         ("a_dollar_sign_after_a_catchs_names", "(err, ctx$)", "$"),

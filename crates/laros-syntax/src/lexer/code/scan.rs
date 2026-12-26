@@ -20,8 +20,8 @@ use crate::lexer::code::{CodeToken, map_simple_code_token};
 use crate::lexer::hole::{Around, wrong_sign};
 use crate::lexer::name::{NameChars, scan_name};
 use crate::lexer::{
-    Lexed, Piece, Src, Token, number, scan_nested_comment, scan_refused_block_comment,
-    scan_refused_line_comment, ts, unexpected_char_error,
+    Lexed, Piece, Src, Token, number, run_of, scan_nested_comment, scan_refused_comment, ts,
+    unexpected_char_error,
 };
 
 pub(crate) fn lex_code(src: Src<'_>, mut offset: usize) -> Lexed {
@@ -107,17 +107,8 @@ pub(crate) fn lex_code(src: Src<'_>, mut offset: usize) -> Lexed {
                 errors.push(src.error(S005 {}, offset, offset + raw_len));
                 offset += raw_len;
             }
-            Ok(CodeToken::RefusedLineComment) => {
-                let (len, err) = scan_refused_line_comment(src, offset);
-                trivia.push(Piece {
-                    kind: SyntaxKind::COMMENT,
-                    len: ts(len),
-                });
-                errors.push(err);
-                offset += len;
-            }
-            Ok(CodeToken::RefusedBlockComment) => {
-                let (len, has_nl, err) = scan_refused_block_comment(src, offset);
+            _ if starts_refused_comment(text, offset) => {
+                let (len, has_nl, err) = scan_refused_comment(src, offset);
                 trivia.push(Piece {
                     kind: SyntaxKind::COMMENT,
                     len: ts(len),
@@ -130,15 +121,6 @@ pub(crate) fn lex_code(src: Src<'_>, mut offset: usize) -> Lexed {
             }
 
             // --- Non-trivia tokens ---
-            Ok(CodeToken::Name) if joined_names::is_namespace_of_type(text, offset + raw_len) => {
-                let end = offset + raw_len + JOINT.len();
-                trivia.push(Piece {
-                    kind: SyntaxKind::ERROR_CHAR,
-                    len: ts(end - offset),
-                });
-                errors.push(joined_names::error_of_namespace(src, offset, end));
-                offset = end;
-            }
             Ok(CodeToken::Name) => {
                 // Non-ASCII letters right after an ASCII start (`gr` + `öße`) are the name's.
                 if let Some((full_len, Some(error))) =
@@ -254,7 +236,7 @@ pub(crate) fn lex_code(src: Src<'_>, mut offset: usize) -> Lexed {
                 };
             }
             Ok(CodeToken::Colon) if joins_names(text, offset) => {
-                errors.extend(joined_names::error_of(src, offset));
+                errors.push(joined_names::error_of(src, offset));
                 return Lexed {
                     trivia,
                     token: Token {
@@ -352,22 +334,31 @@ pub(crate) fn lex_code(src: Src<'_>, mut offset: usize) -> Lexed {
                     };
                 }
 
-                // Unexpected character skipped as `ERROR_CHAR` trivia.
-                let ch_len = first_ch.len_utf8();
+                // Unexpected characters skipped as `ERROR_CHAR` trivia.
+                let len = run_of(slice, first_ch);
                 trivia.push(Piece {
                     kind: SyntaxKind::ERROR_CHAR,
-                    len: ts(ch_len),
+                    len: ts(len),
                 });
-                errors.push(unexpected_char_error(
-                    src,
-                    first_ch,
-                    offset,
-                    offset + ch_len,
-                ));
-                offset += ch_len;
+                errors.push(unexpected_char_error(src, first_ch, offset, offset + len));
+                offset += len;
             }
         }
     }
+}
+
+/// Whether a comment as another language writes one starts at byte `at`: a `//`, a `/*`, or Python's `#`, which
+/// has a space and a text behind it, or is the first sign on its line and starts no color.
+fn starts_refused_comment(text: &str, at: usize) -> bool {
+    let Some(behind) = text[at..].strip_prefix('#') else {
+        return text[at..].starts_with("//") || text[at..].starts_with("/*");
+    };
+    let before = text[..at].trim_end_matches([' ', '\t']);
+    let note = behind.lines().next().unwrap_or_default();
+    let has_note = note.starts_with([' ', '\t']) && !note.trim().is_empty();
+    let after_color = behind.trim_start_matches(|c: char| c.is_ascii_hexdigit());
+    let is_color = matches!(behind.len() - after_color.len(), 3 | 4 | 6 | 8);
+    has_note || (!is_color && (before.is_empty() || before.ends_with('\n')))
 }
 
 /// Whether the string that a name tags starts at byte `at`, right behind it. A backtick that nothing

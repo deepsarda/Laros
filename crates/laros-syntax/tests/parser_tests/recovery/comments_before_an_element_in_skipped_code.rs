@@ -3,12 +3,10 @@
 //! Comments, rule 4), there too. A `>` in the comment ends no tag, since none is open before the
 //! element's `<`, so the error is over the whole comment and its fix writes the `-->` behind it.
 
-use laros_diagnostics::{NoteId, messages::S003};
-
 use super::{mistakes, one_for_each_line};
 use crate::around::assert_none;
 use crate::reads_as::without_trivia;
-use crate::{Diag, Entry, check, diag};
+use crate::{Diag, Entry, check, mended_comment};
 
 /// Code with one mistake before the `§`, where a comment and an element stand.
 const SKIPPED: [&str; 5] = [
@@ -75,17 +73,7 @@ fn a_javascript_comment_before_an_element_in_skipped_code_is_an_error_over_all_o
                 let (input, meant) = (with(&written), check(Entry::Body, &with(&right)));
                 assert_eq!(mistakes(&meant).len(), 1, "{right:?} in {code:?}");
                 let mut expected = moved(mistakes(&meant), start, (&right, &written), &input);
-                expected.push(
-                    diag(
-                        S003 {
-                            sign,
-                            fix: NoteId::PutInCommentMarks,
-                        },
-                        start..start + written.len(),
-                        &written,
-                    )
-                    .safe(&right),
-                );
+                expected.push(mended_comment(start, &written, &right));
                 expected.sort_by_key(|error| error.at.start);
                 let checked = check(Entry::Body, &input);
                 let same = without_trivia(&checked.root()) == without_trivia(&meant.root());

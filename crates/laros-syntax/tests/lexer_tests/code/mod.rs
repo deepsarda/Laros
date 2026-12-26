@@ -1,19 +1,17 @@
 //! Code mode: the token stream, comments, numbers, what code refuses, and
 //! two colons between names.
 
+mod characters_nobody_can_see;
 mod escapes_of_javascript_strings;
 mod numbers;
 mod python_strings;
 mod refused;
 mod two_colons;
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S003, S004, S005, S042},
-};
+use laros_diagnostics::messages::{S004, S005};
 use laros_syntax::{Mode, SyntaxKind};
 
-use crate::{at, ldiag, lex_all_in_mode, lex_diags, tok, triv};
+use crate::{at, ldiag, lex_all_in_mode, lex_diags, mended_comment, refused_comment, tok, triv};
 
 #[test]
 fn generics_comments_and_a_break_before_after_a_multiline_comment() {
@@ -80,24 +78,8 @@ fn javascript_comments_and_a_stray_comment_close_are_errors_with_safe_rewrites()
     assert_eq!(
         lex_diags(input, &errors),
         [
-            ldiag(
-                S003 {
-                    sign: "//",
-                    fix: NoteId::PutInCommentMarks
-                },
-                at(input, "// line", 0),
-                "// line"
-            )
-            .safe("<!-- line -->"),
-            ldiag(
-                S003 {
-                    sign: "/*",
-                    fix: NoteId::PutInCommentMarks
-                },
-                at(input, "/* block */", 0),
-                "/* block */"
-            )
-            .safe("<!-- block -->"),
+            mended_comment(at(input, "//", 0).start, "// line", "<!-- line -->"),
+            mended_comment(at(input, "/*", 0).start, "/* block */", "<!-- block -->"),
             ldiag(S005 {}, 66..69, "-->"),
         ]
     );
@@ -119,7 +101,7 @@ fn an_unclosed_nested_comment_runs_to_the_end_of_the_file() {
 }
 
 /// A comment holding `-->` or `<!--` can't be rewritten as one: those would end it early or
-/// open another. The fix line says so, and no safe replacement is offered.
+/// open another. So there's no replacement.
 #[test]
 fn a_javascript_comment_holding_comment_delimiters_gets_no_safe_rewrite() {
     let input = "// a --> b\n/* <!-- */";
@@ -135,8 +117,8 @@ fn a_javascript_comment_holding_comment_delimiters_gets_no_safe_rewrite() {
     assert_eq!(
         lex_diags(input, &errors),
         [
-            ldiag(S042 { sign: "//" }, 0..10, "// a --> b"),
-            ldiag(S042 { sign: "/*" }, 11..21, "/* <!-- */"),
+            refused_comment(0, "// a --> b"),
+            refused_comment(11, "/* <!-- */"),
         ]
     );
 }

@@ -302,9 +302,6 @@ impl<'a> Parser<'a> {
     /// so nothing would be an error.
     pub(crate) fn switch_mode(&mut self, mode: Mode) {
         if self.mode != mode {
-            if self.left_to_waiting_comment() {
-                self.bump_trivia();
-            }
             self.drop_lookahead();
             self.mode = mode;
         }

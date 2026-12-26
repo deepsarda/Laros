@@ -1,21 +1,6 @@
 //! Words and signs of other languages. What Laros writes instead.
 
 messages! {
-    S003 {
-        holes: [sign, fix],
-        text: "`«sign»` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
-        help: ["«fix»"],
-    }
-    S041 {
-        holes: [sign],
-        text: "`«sign»` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
-        help: ["Put the text between <!-- and -->, and close it with --> where the comment ends."],
-    }
-    S042 {
-        holes: [sign],
-        text: "`«sign»` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
-        help: ["Put the text between <!-- and -->, without the <!-- or --> it holds: inside a comment, those open or end one."],
-    }
     S068 {
         holes: [fix],
         text: "`...` isn't valid Laros code",

@@ -6,11 +6,11 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S003, S021, S078},
+    messages::{S021, S078},
 };
 
 use super::quoted_value_left_open;
-use crate::{Diag, Entry, assert_errors, at, diag};
+use crate::{Diag, Entry, assert_errors, at, diag, mended_comment};
 
 /// The error at the first `tag` of `input`, a start tag with no `>`.
 fn tag_left_open(input: &str, tag: &str) -> Diag {
@@ -83,15 +83,8 @@ fn a_javascript_comment_below_a_tag_being_typed_is_an_error_beside_the_tags() {
         "}\n",
         "record R { string s }\n",
     );
-    let comment = diag(
-        S003 {
-            sign: "/*",
-            fix: NoteId::PutInCommentMarks,
-        },
-        at(input, "/* note */", 0),
-        "/* note */",
-    )
-    .safe("<!-- note -->");
+    let start = at(input, "/* note */", 0).start;
+    let comment = mended_comment(start, "/* note */", "<!-- note -->");
     assert_errors(Entry::File, input, &[tag_left_open(input, "<p"), comment]);
 }
 

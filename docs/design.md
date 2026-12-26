@@ -7283,7 +7283,7 @@ error: this code nests more than 1,000 levels deep, counting brackets, blocks an
 ```
 
 - **A file that isn't valid UTF-8** is one compile error, for the whole file: each broken sequence of bytes is read as one U+FFFD, the replacement character, as browsers and editors read it (the WHATWG decoder's rule: the longest start of a character that can't be finished is one U+FFFD), and the rest of the file is read as usual.
-- **A character that no token takes**, outside a string, a comment and markup text, is a compile error: `#`, a `$`, a `\`, a typographic quote like `“` pasted from a document, an invisible character like a non-breaking space, a carriage return not followed by a line feed, or a NUL. An invisible one is named by its code point.
+- **A character that no token takes**, outside a string, a comment and markup text, is a compile error: a `$`, a `\`, a typographic quote like `“` pasted from a document, or one that nobody can see, like a zero-width space or a NUL. A space of another kind, like a non-breaking one, and a line break of another kind, like a carriage return not followed by a line feed, look like ordinary ones and are errors too. Those three kinds are named by their code point, and `laros fix` takes the first out and writes an ordinary space or line break for the others. A file whose lines end that way has one error, whose fix mends all of them.
 
 ```
 error: this file isn't valid UTF-8: byte 0xE9 at line 4 isn't part of any character.
@@ -7292,8 +7292,8 @@ error: this file isn't valid UTF-8: byte 0xE9 at line 4 isn't part of any charac
 error: `“` can't stand in code: it's a typographic quote, and strings use `"`.
        Write "…", with straight quotes.
 
-error: U+00A0, a non-breaking space, can't stand in code.
-       Replace it with an ordinary space.
+error: This looks like a normal space, but it's a different character, `U+00A0`.
+       Write a normal space instead. The other one often comes along when you paste code from a website or a document.
 ```
 
 ### Statements and line breaks
@@ -7405,8 +7405,8 @@ comment_char = /* any character, where neither "<!--" nor "-->" starts */ .
 1. A comment starts with `<!--` and ends with `-->`. It may **span lines**. A comment counts as a space, or as a line break when it spans lines, so it can stand anywhere a space can: between two tokens, at the end of a line, and between a tag's attributes. In markup text, though, it leaves nothing, as in HTML: `a<!-- note -->b` shows `ab`.
 2. Comments **nest**. A `<!--` inside a comment opens a second one, and each needs its own `-->`. So code that already holds comments can be commented out as a whole.
 3. Inside a comment, quotes mean nothing, so a `-->` ends the comment wherever it stands. Inside a string or a quoted attribute value, `<!--` and `-->` are text.
-4. `//` and `/* */` are comments **nowhere**:
-   - in code and in a `style` block, each is a compile error, and `laros fix` turns it into `<!-- -->`. **It leaves four of them alone**, because only you know where they end: a `/*` that's never closed; a comment that holds a `<!--` or a `-->`; inside a hole, a `//` that takes the quote which closes the text around the hole, as in `title="@{<b // note">`; and, in a tag, a `//` that ends in a path or an address right before the tag's `>`, as in `<a // see https://example.com/>`, whose last `/` could belong to either. For all but the second, the advice is "Put the text between <!-- and -->, and close it with --> where the comment ends"; for the second, "Put the text between <!-- and -->, without the <!-- or --> it holds: inside a comment, those open or end one." In CSS, a stray `//` would silently drop the rule after it. A `//` inside a string, or inside a CSS `url(...)`, is part of it, not an error;
+4. `//` and `/* */` are comments **nowhere**, and neither is `#`:
+   - in code and in a `style` block, `//` and `/* */` are compile errors, and `laros fix` turns each into `<!-- -->`. In code, so is a `#` that starts a line or has a space and a text behind it, like Python's, unless it starts a color. The error marks the sign. **`laros fix` leaves four of them alone**, because only you know where they end: a `/*` that's never closed; a comment that holds a `<!--` or a `-->`; inside a hole, a `//` that takes the quote which closes the text around the hole, as in `title="@{<b // note">`; and, in a tag, one with the tag's `>` or `/>` behind it on its line, as in `<a // note>`, which ends in front of that. In CSS, a stray `//` would silently drop the rule after it. A `//` inside a string, or inside a CSS `url(...)`, is part of it, not an error;
    - **in code, an address without its quotes** isn't a comment either: a name with `://` right after it, and neither a space nor the line's end behind that, like `https://example.com/a`. The whole address is one error, and its value is the text as it's written. In the string that the advice writes, a `${id}` in it is a hole, `@{id}`. It ends before a space, a line's end, a quote, a `<`, a `,`, a `;`, or a closing bracket that it didn't open; a `.` or a `:` at its end isn't part of it. `laros fix` leaves it alone. Where no text can stand, like alone on a line of a component's body, the error is that place's own, and the only one. In a `style` block only `http` and `https` start an address, since `color://red` is a comment there, and the advice is `url("…")`;
    - in markup text, both are plain text, as in HTML.
 5. A `-->` outside a comment is text in markup, and a compile error in code and in a `style` block.
@@ -7420,8 +7420,8 @@ comment_char = /* any character, where neither "<!--" nor "-->" starts */ .
 8. A comment never changes what code does. To silence a lint, use the `@allow` attribute. See **Attributes**.
 
 ```
-error: `//` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike.
-       Put the text between <!-- and -->. `laros fix` does this.
+error: A comment doesn't start with `//` in Laros.
+       Write it between `<!--` and `-->`, for example: `<!-- a comment -->`.
 
 error: `https://example.com` is a text, and its quotes are missing.
        Write "https://example.com".
@@ -7433,7 +7433,7 @@ error: --> ends a comment, and no comment is open here.
        Remove it, or add the <!-- it was meant to close.
 ```
 
-The first applies to `/* */` too, naming it. The second is rule 4's for an address. The third is rule 1's, at the `<!--` that's never closed; the last is rule 5's, in code and in a `style` block.
+The first applies to `/*` and `#` too, naming it. The second is rule 4's for an address. The third is rule 1's, at the `<!--` that's never closed; the last is rule 5's, in code and in a `style` block.
 
 ### Names
 
@@ -7868,7 +7868,7 @@ error: Laros doesn't have a single `&`.
 | `async (number a) => …` | The lambda without the word: one that waits needs none |
 | `(number a) -> a * 2`, `number a => a * 2` | `(number a) => a * 2` |
 | `(number) -> string`, a function's type | `(number) => string` |
-| `Plan::Free`, `std::string` | `Plan.Free`, `string`. After a lowercase name in an index, as in `xs[a::b]`, `laros fix` leaves it, since a slice in Python looks the same |
+| `Plan::Free`, `std::string` | `Plan.Free`, `string`. `laros fix` writes the `.` behind the name of a type |
 
 ```
 error: Laros has no `and`.
@@ -28888,7 +28888,7 @@ Each gives the token the person most likely meant, so the parse goes on as if it
 
 | Text | Breaks | Token given |
 | --- | --- | --- |
-| `//` and `/* */` in code or CSS, outside a string or a CSS `url(…)` | **Comments**, rule 4 | A comment, which `laros fix` rewrites, with that rule's exceptions |
+| `//` and `/* */` in code or CSS, outside a string or a CSS `url(…)`, and `#` in code where it starts a comment | **Comments**, rule 4 | A comment, which `laros fix` rewrites, with that rule's exceptions |
 | A comment never closed | **Comments**, rule 1 | A comment to the end of the file, with one error at its `<!--` |
 | `-->` outside a comment, in code or CSS | **Comments**, rule 5 | Trivia, so the code around it reads on. In markup text, it's text |
 | `'text'` and `` `text` `` | **Strings**, rule 1 | A string |
@@ -28902,7 +28902,7 @@ Each gives the token the person most likely meant, so the parse goes on as if it
 | A letter outside `a` to `z` and `A` to `Z` in a name, like `größe` | **Names**, rule 1 | One name, with the error, so it still resolves |
 | `===` and `!==` | **Operators and punctuation**, its table | `==` and `!=` |
 | `**`, `++`, `--`, and `&`, `^` and `~` alone | **Operators and punctuation**, its table | The operator Laros has where there is one (`*` for `**`; for `++` and `--`, a `+` or a `-` whose right side is `Missing`); otherwise an error token |
-| A character no token of the mode takes: `#`, `$` outside a string, `\` in code, a typographic quote like `“` pasted from a document, a non-breaking space, a lone carriage return, a NUL | **Source text** and **Names** | An error token, `ERROR_CHAR`, that the parser skips as trivia. A run of the same character is one token. **A typographic quote where a string can start opens one**, which ends at the next quote on its line, typographic or `"`: one error for the pair, whose fix writes both as `"` where the text between them fits |
+| A character no token of the mode takes: `$` outside a string, `\` in code, a typographic quote like `“` pasted from a document, a non-breaking space, a lone carriage return, a NUL | **Source text** | An error token, `ERROR_CHAR`, that the parser skips as trivia. A run of the same character is one token. **A typographic quote where a string can start opens one**, which ends at the next quote on its line, typographic or `"`: one error for the pair, whose fix writes both as `"` where the text between them fits |
 | A `<` in markup text that isn't followed by a name, `/` or `!--`, like `a < b` | Language specification → **Markup**, under **Text**, rule 1 | Text, with the `<` in it |
 
 - **`5.` followed by a name is a number and a member**, as `5.max(x)` reads, so only `5.` followed by a space, a bracket or the line's end breaks rule 2.

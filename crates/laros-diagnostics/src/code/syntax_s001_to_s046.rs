@@ -17,14 +17,14 @@ macro_rules! syntax_codes_s001_to_s046 {
                 explain: "A source file is read as UTF-8. Each broken byte sequence reads as one U+FFFD, the replacement character, as browsers and editors read it, and the rest of the file is read as usual, so one bad byte costs this one error.",
             }
             S002 {
-                meaning: "character in code that starts no token and no other code names",
+                meaning: "character in code that means nothing there, like `$`, `#` or a `\\`",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "Only characters belonging to valid Laros tokens may appear outside strings, comments, and markup text.",
+                explain: "Outside strings, comments and the text of a page, only the characters that Laros uses may appear. A `$` has no meaning in code: a name is written without one, and in a text `@{name}` inserts a value. A `\\` has one only in a string. A line goes on below by itself where a sign like `+` ends it.",
             }
             S003 {
-                meaning: "JavaScript `//` comment, or closed `/* */` one, whose text carries over to `<!-- -->`",
+                meaning: "comment as another language writes one: `//`, `/* */` or `#`",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
@@ -234,39 +234,11 @@ macro_rules! syntax_codes_s001_to_s046 {
                 explain: "A quote pasted from a document, like `“`, starts no string: Laros strings use the straight `\"`.",
             }
             S038 {
-                meaning: "invisible or control character in code, named by its code point",
+                meaning: "character in code that nobody can see, or that looks like a space or a line break",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "A character that prints as nothing, a control character, or a byte-order mark past a file's start belongs to no token of code.",
-            }
-            S039 {
-                meaning: "space character other than a space or a tab in code",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "Code is separated by spaces and tabs only: a non-breaking space or another Unicode space belongs to no token.",
-            }
-            S040 {
-                meaning: "carriage return not followed by a line feed in code",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A line ends with `\\n` or `\\r\\n`: a lone carriage return ends no line and belongs to no token.",
-            }
-            S041 {
-                meaning: "JavaScript `/*` comment never closed",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "Laros comments are written `<!-- -->`. Nothing tells where a `/*` that's never closed was meant to end, so that's for you to say.",
-            }
-            S042 {
-                meaning: "JavaScript comment whose text holds `<!--` or `-->`",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "Laros comments are written `<!-- -->`, and inside one a `<!--` opens another and a `-->` ends it, so this comment's text can't be carried over as it is.",
+                explain: "Code is separated by ordinary spaces, tabs and line breaks: a line ends with `\\n` or `\\r\\n`. A character that shows nothing, a space of another kind, like one that keeps two words together, a carriage return alone, and a byte-order mark past a file's start belong to no word of code. They often come along with code from a website or a document. In a string, a comment or the text of a page, each of them is text.",
             }
             S043 {
                 meaning: "string in single quotes or backticks never closed",

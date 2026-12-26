@@ -84,23 +84,6 @@ impl Parser<'_> {
         self.errors.list[error.0].error.edit = Some(edit);
     }
 
-    /// Takes the edit off each error of a `::` recorded since `cp`, where the name before it is no type's.
-    /// In an index that's most likely a slice with a step, `xs[a::b]`, and `xs[a.b]` means something else.
-    pub(in crate::parser) fn drop_edits_of_joints(&mut self, cp: Checkpoint) {
-        let of_type = |joint: usize| {
-            let mut names = self.text[..joint].rsplit(|c: char| !c.is_alphanumeric() && c != '_');
-            names
-                .next()
-                .is_some_and(|name| name.starts_with(char::is_uppercase))
-        };
-        for rec in self.errors.list.iter_mut().skip(cp.errors()) {
-            let is_joint = rec.error.code() == Code::S149 && &self.text[rec.range] == "::";
-            if is_joint && !of_type(rec.range.start().into()) {
-                rec.error.edit = None;
-            }
-        }
-    }
-
     /// Has the first error of `code` recorded since `cp` about text that starts at `start` only
     /// [repeat](Diagnostic::repeats) the mistake just found, when there's one. What else is wrong in that
     /// text is still a mistake, unlike with [`Self::make_part_of_error`].

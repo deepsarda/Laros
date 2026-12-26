@@ -5,11 +5,11 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S003, S046, S065},
+    messages::{S046, S065},
 };
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_errors, assert_tree, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_tree, at, diag, mended_comment};
 
 /// The error at the `@{` of `input`, whose `}` the comment holds.
 fn hole_left_open(input: &str) -> Diag {
@@ -57,15 +57,7 @@ fn a_comments_end_many_lines_below_a_strings_hole_does_not_hide_the_lines_betwee
         &[
             hole_left_open(input),
             no_value(input),
-            diag(
-                S003 {
-                    sign: "/*",
-                    fix: NoteId::PutInCommentMarks,
-                },
-                at(input, "/* i */", 0),
-                "/* i */",
-            )
-            .safe("<!-- i -->"),
+            mended_comment(at(input, "/* i */", 0).start, "/* i */", "<!-- i -->"),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::EXPR_STMT), 9);

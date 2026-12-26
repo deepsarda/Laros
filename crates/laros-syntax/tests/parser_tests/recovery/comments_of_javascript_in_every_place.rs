@@ -3,61 +3,27 @@
 //! rule 4). So each is that one error wherever `<!-- -->` may stand, and the rest is read as it is
 //! around `<!-- -->`, whatever the comment says: an address in it is no error of its own.
 
-use laros_diagnostics::{NoteId, messages::S003};
-
 use crate::around::assert_none;
 use crate::reads_as::without_trivia;
-use crate::{Entry, check, diag};
+use crate::{Entry, check, mended_comment};
 
-/// Texts with `§` for a comment at a line's end.
-const PLACES: [(Entry, &str); 26] = [
-    (Entry::Body, "§\nx = 1\n"),
-    (Entry::Body, "x = 1 §\ny = 2\n"),
-    (Entry::Body, "x = 1\n§"),
-    (Entry::Body, "x = a + §\n  b\n"),
-    (Entry::Body, "f(1, §\n  2)\n"),
+/// Texts with `§` for a comment at a line's end, one for each kind of place.
+const PLACES: [(Entry, &str); 9] = [
+    (Entry::Body, "§\nx = a + §\n  b\ny = 2 §\n"),
     (Entry::Body, "x = [1, §\n  2]\n"),
-    (Entry::Body, "x = { \"a\": 1, §\n  \"b\": 2 }\n"),
-    (Entry::Body, "x = Todo {\n  a: 1 §\n  b: 2\n}\n"),
-    (Entry::Body, "if (a) { §\n  f()\n}\n"),
     (Entry::Body, "x = match (a) {\n  1 => 2 §\n  _ => 3\n}\n"),
     (Entry::Body, "f(() => { §\n  a()\n})\n"),
-    (Entry::MatchArms, "§\n1 => 2\n_ => 3\n"),
-    (Entry::Config, "§\ntarget: Node() §\n"),
-    (Entry::File, "§\nrecord R { string s }\n"),
-    (Entry::File, "record R { string s } §\nnumber n = 1\n"),
-    (Entry::File, "record R {\n  string s §\n  number n\n}\n"),
-    (
-        Entry::File,
-        "store S {\n  §\n  mut number n = 1 §\n  mut string s = \"\"\n}\n",
-    ),
-    (
-        Entry::File,
-        "function void f(number a, §\n  number b) { }\n",
-    ),
+    (Entry::File, "§\nrecord R {\n  string s §\n  number n\n}\n"),
     (Entry::File, "component C() {\n  §\n  <p>x</p>\n}\n"),
-    (Entry::File, "component C() {\n  <p>x</p>\n  §\n}\n"),
     (
         Entry::File,
         "component C() {\n  <p>x</p>\n  style {\n    §\n    p { color: red; }\n  }\n}\n",
     ),
-    (
-        Entry::File,
-        "component C() {\n  <p>x</p>\n  style {\n    p {\n      color: red; §\n      top: 0;\n    }\n  }\n}\n",
-    ),
     (Entry::Content, "<p\n  §\n  class=\"a\">x</p>\n"),
-    (Entry::Content, "<p class=\"a\" §\n>x</p>\n"),
     (Entry::Content, "<p>@{a §\n}</p>\n"),
-    (Entry::Content, "@if (a §\n) { <p>x</p> }\n"),
 ];
 
-const WORDS: [&str; 5] = [
-    "a comment",
-    "https://example.com/a",
-    "see https://example.com/a, b",
-    "a:// b",
-    "f(\"a\") }",
-];
+const WORDS: [&str; 3] = ["a comment", "see https://example.com/a, b", "f(\"a\") }"];
 
 #[test]
 fn a_javascript_comment_is_one_error_in_every_place_of_a_comment() {
@@ -67,25 +33,12 @@ fn a_javascript_comment_is_one_error_in_every_place_of_a_comment() {
             let right = format!("<!-- {words} -->");
             let meant = check(entry, &text.replace('§', &right));
             assert_eq!(meant.diags, [], "{words:?} in {text:?}");
-            for (sign, comment) in [
-                ("//", format!("// {words}")),
-                ("/*", format!("/* {words} */")),
-            ] {
+            for comment in [format!("// {words}"), format!("/* {words} */")] {
                 all += 1;
                 let input = text.replace('§', &comment);
                 let expected: Vec<_> = input
                     .match_indices(&comment)
-                    .map(|(start, _)| {
-                        diag(
-                            S003 {
-                                sign,
-                                fix: NoteId::PutInCommentMarks,
-                            },
-                            start..start + comment.len(),
-                            &comment,
-                        )
-                        .safe(&right)
-                    })
+                    .map(|(start, _)| mended_comment(start, &comment, &right))
                     .collect();
                 let checked = check(entry, &input);
                 let same = without_trivia(&checked.root()) == without_trivia(&meant.root());

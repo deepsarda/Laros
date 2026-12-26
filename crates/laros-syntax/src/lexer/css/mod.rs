@@ -9,10 +9,7 @@ use smallvec::SmallVec;
 
 use crate::SyntaxKind;
 use crate::lexer::address::{address_around, address_in_css};
-use crate::lexer::{
-    Lexed, Piece, Src, Token, scan_nested_comment, scan_refused_block_comment,
-    scan_refused_line_comment, ts,
-};
+use crate::lexer::{Lexed, Piece, Src, Token, scan_nested_comment, scan_refused_comment, ts};
 
 use self::url::{is_unquoted_url_start, scan_unquoted_css_url};
 
@@ -75,17 +72,8 @@ pub(crate) fn lex_css(src: Src<'_>, mut offset: usize) -> Lexed {
                 errors.push(src.error(S005 {}, offset, offset + 3));
                 offset += 3;
             }
-            b'/' if bytes[offset..].starts_with(b"//") => {
-                let (len, err) = scan_refused_line_comment(src, offset);
-                trivia.push(Piece {
-                    kind: SyntaxKind::COMMENT,
-                    len: ts(len),
-                });
-                errors.push(err);
-                offset += len;
-            }
-            b'/' if bytes[offset..].starts_with(b"/*") => {
-                let (len, has_nl, err) = scan_refused_block_comment(src, offset);
+            b'/' if matches!(bytes.get(offset + 1), Some(b'/' | b'*')) => {
+                let (len, has_nl, err) = scan_refused_comment(src, offset);
                 trivia.push(Piece {
                     kind: SyntaxKind::COMMENT,
                     len: ts(len),

@@ -58,22 +58,17 @@ pub(super) struct Errors {
     /// The text ended inside an opening, reported at it: an error at the end of the file
     /// after that says the same again.
     ended_inside_opening: bool,
-    /// A comment left open (`S004`) runs to the end of the file, so whatever is open when
+    /// A comment [left open](is_open_comment) runs to the end of the file, so whatever is open when
     /// the file ends was closed, if anywhere, inside it: that one mistake, already reported.
     comment_runs_to_end: bool,
-    /// Where the last `/*` left open (`S041`) ends: the end of the file, when that comment runs
-    /// to it as a `<!--` does, or its line's end in a mode that reads it no further.
-    open_js_comment_end: Option<TextSize>,
-    /// Where the cursor stood when a mistake was left to the `/*` waiting there: it has the one
-    /// error, so it's read as a comment even where the mode that comes next has it as text.
-    left_to_js_comment_at: Option<usize>,
 }
 
 #[derive(Debug)]
 pub(super) struct Recorded {
     pub(super) error: Diagnostic,
     /// The text where the mistake was found, which the parser asks for: what the error is about, but for
-    /// something [missing](Parser::error_missing_here), which was found at the token there.
+    /// something [missing](Parser::error_missing_here), which was found at the token there, and for a
+    /// [comment](text_of_comment), whose error marks its sign alone.
     pub(super) range: TextRange,
     /// Found by a token on its own (the lexer's errors, and a placeholder in a file), not
     /// by a production of the grammar.
@@ -101,17 +96,29 @@ pub(super) fn text_of(error: &Diagnostic) -> TextRange {
     range.expect("a syntax error is anchored at its text")
 }
 
+/// All of the comment as another language writes one that `error` is about, which its quick fix writes in
+/// Laros. `None` for any other error, and where the comment's end is a guess.
+pub(super) fn text_of_comment(error: &Diagnostic) -> Option<TextRange> {
+    let edit = error.edit.as_ref().filter(|_| error.code() == Code::S003)?;
+    match &*edit.changes {
+        [Change::Text { at, .. }] => at.direct_range(),
+        _ => None,
+    }
+}
+
+/// Whether `error`, found in `text`, is about a comment that nothing closes.
+pub(super) fn is_open_comment(error: &Diagnostic, text: &str) -> bool {
+    let is_block = || error.edit.is_none() && &text[text_of(error)] == "/*";
+    error.code() == Code::S004 || (error.code() == Code::S003 && is_block())
+}
+
 impl Errors {
-    /// Records an `error` that a token has on its own, or the blanks before it.
-    pub(super) fn push_from_token(&mut self, error: Diagnostic) {
-        let range = text_of(&error);
+    /// Records an `error` that a token of `text` has on its own, or the blanks before it.
+    pub(super) fn push_from_token(&mut self, error: Diagnostic, text: &str) {
+        let range = text_of_comment(&error).unwrap_or_else(|| text_of(&error));
         let recorded = Recorded::new(error, range, true);
         self.found += usize::from(recorded.counted);
-        match recorded.error.code() {
-            Code::S004 => self.comment_runs_to_end = true,
-            Code::S041 => self.open_js_comment_end = Some(recorded.range.end()),
-            _ => {}
-        }
+        self.comment_runs_to_end |= is_open_comment(&recorded.error, text);
         self.list.push(recorded);
     }
 }
@@ -154,15 +161,10 @@ pub(super) const fn said_at_a_token(code: Code) -> bool {
     )
 }
 
-/// Whether `error` is about a comment as JavaScript writes one, and where that comment ends is known.
-/// It reads as the `<!-- -->` it should be, so the code around it has no mistake for it. An `S003` with
-/// no edit is a `//` whose end is a guess.
+/// Whether `error` is about a comment as another language writes one, and where that comment ends is known.
+/// It reads as the `<!-- -->` it should be, so the code around it has no mistake for it.
 const fn is_whole_comment(error: &Diagnostic) -> bool {
-    match error.code() {
-        Code::S003 => error.edit.is_some(),
-        Code::S042 => true,
-        _ => false,
-    }
+    matches!(error.code(), Code::S003) && error.edit.is_some()
 }
 
 impl Parser<'_> {
@@ -499,33 +501,18 @@ impl Parser<'_> {
         }
     }
 
-    /// Whether the parser is at the end of the file and a comment left open runs to it, its
-    /// `S004` or `S041` recorded or still waiting on the end-of-file token's trivia. The caller
-    /// leaves its own mistake to that error.
+    /// Whether the parser is at the end of the file and a comment [left open](is_open_comment) runs to it,
+    /// its error recorded or still waiting on the end-of-file token's trivia. The caller leaves its own
+    /// mistake to that error.
     fn ends_inside_comment(&mut self) -> bool {
         if !self.at_text_end() {
             return false;
         }
-        let text_end = TextSize::of(self.text());
-        if self.errors.comment_runs_to_end || self.errors.open_js_comment_end == Some(text_end) {
-            return true;
-        }
-        let waiting = self.lookahead.front().and_then(|eof| {
-            let mut errors = eof.lexed.errors.iter();
-            errors.find(|error| match error.code() {
-                Code::S004 => true,
-                Code::S041 => error.anchor.direct_range().map(TextRange::end) == Some(text_end),
-                _ => false,
-            })
-        });
-        if waiting.is_some_and(|error| error.code() == Code::S041) {
-            self.errors.left_to_js_comment_at = Some(self.offset);
-        }
-        waiting.is_some()
-    }
-
-    /// Whether a mistake was left to the `/*` that waits at the cursor.
-    pub(crate) fn left_to_waiting_comment(&self) -> bool {
-        self.errors.left_to_js_comment_at == Some(self.offset)
+        let mut waiting = self
+            .lookahead
+            .front()
+            .into_iter()
+            .flat_map(|eof| &eof.lexed.errors);
+        self.errors.comment_runs_to_end || waiting.any(|error| is_open_comment(error, self.text))
     }
 }

@@ -5,11 +5,10 @@
 
 use std::ops::Range;
 
-use laros_diagnostics::messages::S041;
 use laros_syntax::SyntaxKind;
 use laros_test_support::fuzz::growth::{Shape, assert_linear};
 
-use crate::{Checked, Diag, Entry, at, check, diag, test_file};
+use crate::{Checked, Diag, Entry, at, check, refused_comment, test_file};
 
 /// How often a piece stands in the text whose errors and tree are asserted.
 const REPEATS: usize = 1_000;
@@ -63,7 +62,7 @@ fn parsed(piece: &str) -> (String, Checked) {
 
 /// The error of the `/*` at the start of `range`, which nothing closes before the file's end.
 fn comment_left_open(input: &str, range: Range<usize>) -> Diag {
-    diag(S041 { sign: "/*" }, range.clone(), &input[range])
+    refused_comment(range.start, &input[range])
 }
 
 /// Asserts the tree's top level: one `construct`, white space, and one comment with the rest of

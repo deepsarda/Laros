@@ -86,8 +86,8 @@ import { defineConfig } from "astro/config"
 }
 
 == a .env file
-# «The» database, and the address
-DATABASE_URL=file:local.db
+# The database, and the address
+«DATABASE_URL»=file:local.db
 PUBLIC_URL=http://localhost:3000
 STRIPE_KEY="sk_test_1"
 
@@ -125,14 +125,14 @@ fn a_comment_of_another_language_is_an_error_of_its_own_only_beside_a_right_bloc
 ! S190.config
 
 == above a block that is right
-«// The shop's settings»
+«//» The shop's settings
 config { publicUrl: "https://todos.example" }
-! S003  fix: Put the text between <!-- and -->. `laros fix` does this., sign: // [writes <!-- The shop's settings -->]
+! comment: // [writes <!-- The shop's settings --> over 0..22]
 
 == a `#` below a block that is right
 config { publicUrl: "https://todos.example" }
-# «more» settings to come
-! S190.config-and-something-else
+«#» more settings to come
+! comment: # [writes <!-- more settings to come --> over 46..69]
 "##,
     );
 }

@@ -58,7 +58,7 @@ impl Parser<'_> {
     /// Records `error`, which the lexer found in what's consumed now.
     pub(super) fn record_token_error(&mut self, error: Diagnostic) {
         self.consumed.not_copied.extend(NotCopied::token(&error));
-        self.errors.push_from_token(error);
+        self.errors.push_from_token(error, self.text);
     }
 
     /// Leaves out of all advice what was consumed since `cp`: code that a mistake has too much, and

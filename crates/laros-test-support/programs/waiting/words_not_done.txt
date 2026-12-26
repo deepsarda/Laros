@@ -6,7 +6,6 @@ attribute: v-if
 attribute: v-model
 attribute: v-show
 before: $derived
-before: $effect
 before: $props
 before: $state
 before: async
@@ -28,7 +27,6 @@ behind type: | null
 behind type: | undefined
 between: ..
 between: ..=
-between: ::
 between: <>
 between: ? :
 between: ?:
@@ -42,9 +40,6 @@ between: not in
 between: or
 between: satisfies
 call: ...
-comment: #
-comment: /*
-comment: //
 declaration: #[derive(…)]
 declaration: #[test]
 declaration: abstract

@@ -5,7 +5,7 @@ use laros_base::TextRange;
 use laros_diagnostics::{NoteId, messages::S047};
 
 use crate::SyntaxKind;
-use crate::lexer::{CommentEnd, Mode, quoted_word_end, range_usize, refused_comment_end};
+use crate::lexer::{Mode, quoted_word_end, range_usize, refused_comment_end};
 use crate::parser::{HoleEnd, Parser};
 
 use super::bare_value::{BareValue, at_root_path, comment_end, rest_in_brackets};
@@ -100,12 +100,11 @@ fn is_comment_before_value(p: &Parser<'_>, mut at: usize) -> bool {
         if !rest.starts_with("/*") && !rest.starts_with("//") {
             return rest.starts_with('"') || rest.starts_with("@{");
         }
-        let (end, how) = refused_comment_end(p.text_in_reach(), at);
-        match how {
-            CommentEnd::AtAnother => return false,
-            CommentEnd::AtLineEnd if p.in_one_line_hole() => return true,
-            _ => at = p.blanks_end(end),
+        let (end, is_certain) = refused_comment_end(p.text_in_reach(), at);
+        if !is_certain {
+            return p.in_one_line_hole();
         }
+        at = p.blanks_end(end);
     }
 }
 

@@ -4,8 +4,8 @@
 
 # S — Syntax (lexical, parser, structural validation)
 S001  invalid UTF-8 byte sequence in source file
-S002  character in code that starts no token and no other code names
-S003  JavaScript `//` comment, or closed `/* */` one, whose text carries over to `<!-- -->`
+S002  character in code that means nothing there, like `$`, `#` or a `\`
+S003  comment as another language writes one: `//`, `/* */` or `#`
 S004  unclosed `<!--` comment running to end of file
 S005  stray `-->` comment terminator outside a comment
 S006  closed string in single quotes or backticks whose text carries over to double quotes
@@ -40,11 +40,11 @@ S034  `@if`, `@else`, `@for` or `@match` written with `@` in code
 S035  a feature that ships later, written in v1
 S036  `style` block anywhere but directly in a component, page or layout body  retired
 S037  typographic quote in code, where strings use `"`
-S038  invisible or control character in code, named by its code point
-S039  space character other than a space or a tab in code
-S040  carriage return not followed by a line feed in code
-S041  JavaScript `/*` comment never closed
-S042  JavaScript comment whose text holds `<!--` or `-->`
+S038  character in code that nobody can see, or that looks like a space or a line break
+S039  space character other than a space or a tab in code  retired
+S040  carriage return not followed by a line feed in code  retired
+S041  JavaScript `/*` comment never closed  retired
+S042  JavaScript comment whose text holds `<!--` or `-->`  retired
 S043  string in single quotes or backticks never closed
 S044  string in single quotes or backticks whose escapes mean something else in Laros
 S045  string in backticks holding `${…}` code, or Python's `f'{…}'`

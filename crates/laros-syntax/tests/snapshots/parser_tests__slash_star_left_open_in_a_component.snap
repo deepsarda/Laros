@@ -39,5 +39,4 @@ SOURCE_FILE@0..64
   WHITESPACE@27..29 "  "
   COMMENT@29..64 "/* hi\n}\ncomponent D() { <p>1</p> }\n"
 === DIAGNOSTICS ===
-S041@29..64 "/* hi\n}\ncomponent D() { <p>1</p> }\n"
-    sign: /*
+comment: /*@29..31 "/*"

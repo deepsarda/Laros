@@ -17,9 +17,10 @@ mod string;
 mod units;
 
 use laros_base::{FilePath, TextRange, TextSize, is_invisible_char};
+use laros_diagnostics::words::{self, Place};
 use laros_diagnostics::{
-    Anchor, Arg, Code, Diagnostic, Edit, Message, NoteId,
-    messages::{S002, S003, S004, S037, S038, S039, S040, S041, S042},
+    Anchor, Arg, Diagnostic, Edit, Message,
+    messages::{S002, S004, S037, S038},
 };
 use smallvec::SmallVec;
 
@@ -30,9 +31,9 @@ pub(crate) use code::{closes_refused_string, from_its_quote, string_of, type_arg
 pub(crate) use comment_ends::CommentEnds;
 pub(crate) use hole::{escape_len, holds_hole, starts_hole};
 pub(crate) use markup::{
-    AtKeyword, CommentEnd, ELSE_IFS, WORDS_BEFORE_VALUES, else_if_word, ends_at_keyword,
-    one_word_else_if, quoted_word_end, refused_comment_end, starts_at_keyword, starts_tag,
-    starts_tag_in_code, tag_name_len,
+    AtKeyword, ELSE_IFS, WORDS_BEFORE_VALUES, else_if_word, ends_at_keyword, one_word_else_if,
+    quoted_word_end, refused_comment_end, starts_at_keyword, starts_tag, starts_tag_in_code,
+    tag_name_len,
 };
 pub(crate) use units::SaidUnit;
 pub use units::{DurationUnit, SizeUnit, Unit};
@@ -225,111 +226,111 @@ pub(crate) fn scan_nested_comment(src: Src<'_>, start: usize) -> (usize, bool, O
     (end - start, has_newline, error)
 }
 
-/// Scans a refused `// ...` single-line comment starting at `start` up to (not including) EOL.
-pub(crate) fn scan_refused_line_comment(src: Src<'_>, start: usize) -> (usize, Diagnostic) {
+/// Scans the comment as another language writes one, `// …`, `# …` or `/* … */`, that starts at byte `start`:
+/// its length, whether it has a line break in it, and its error.
+pub(crate) fn scan_refused_comment(src: Src<'_>, start: usize) -> (usize, bool, Diagnostic) {
     let bytes = src.text.as_bytes();
-    debug_assert!(bytes[start..].starts_with(b"//"));
-    let mut i = start + 2;
-    while i < bytes.len() && !line_break_at(bytes, i) {
-        i += 1;
-    }
-    let err = refused_comment_error(src, (start, i), &src.text[start + 2..i], true);
-    (i - start, err)
+    let close = if bytes[start..].starts_with(b"/*") {
+        src.end_of_block_comment(start)
+    } else {
+        (start..=bytes.len()).find(|&at| at == bytes.len() || line_break_at(bytes, at))
+    };
+    let end = close.unwrap_or(bytes.len());
+    let error = refused_comment_error(src, start, end, close.is_some());
+    (end - start, src.text[start..end].contains('\n'), error)
 }
 
-/// Scans a refused `/* ... */` block comment starting at `start`.
-pub(crate) fn scan_refused_block_comment(src: Src<'_>, start: usize) -> (usize, bool, Diagnostic) {
-    debug_assert!(src.text[start..].starts_with("/*"));
-    let close = src.end_of_block_comment(start);
-    let end = close.unwrap_or(src.text.len());
-    let has_newline = src.text[start..end].contains('\n');
-    let body_end = close.map_or(end, |close| close - "*/".len());
-    let body = &src.text[start + "/*".len()..body_end];
-    let error = refused_comment_error(src, (start, end), body, close.is_some());
-    (end - start, has_newline, error)
-}
-
-/// The error for a `//` or `/* */` comment spanning `start..end`, whose text is `body`. `laros
-/// fix` rewrites it as a `<!-- -->` comment only when that's safe: `S003`. Otherwise the
-/// fix line says what to write by hand: where a `/*` never closed was meant to end is a guess
-/// (`S041`), and inside a comment a `<!--` opens another one and a `-->` ends it early (`S042`).
+/// The error of the comment as another language writes one from byte `start` to byte `end`, marked at its sign.
+/// `laros fix` writes it as a `<!-- -->` comment, except where it holds a part of one, or where its end isn't
+/// certain, as of a `/*` that nothing closes. The text of such a one, up to the file's end, isn't looked at.
 fn refused_comment_error(
     src: Src<'_>,
-    (start, end): (usize, usize),
-    body: &str,
-    closed: bool,
+    start: usize,
+    end: usize,
+    is_end_certain: bool,
 ) -> Diagnostic {
-    let body = body.trim();
-    let opener = src.quote(start, start + 2);
-    if !closed {
-        return src.error(S041 { sign: opener }, start, end);
+    let written = &src.text[start..end];
+    let (sign, body) = written.split_at(if written.starts_with('#') { 1 } else { 2 });
+    let error = Diagnostic::of_known_word(sign, Place::Comment, src.at(start, start + sign.len()));
+    if !is_end_certain || body.contains("<!--") || body.contains("-->") {
+        return error;
     }
-    if body.contains("<!--") || body.contains("-->") {
-        return src.error(S042 { sign: opener }, start, end);
-    }
-    let written = if body.is_empty() {
-        String::from("<!---->")
-    } else {
-        format!("<!-- {body} -->")
+    let body = body
+        .strip_suffix("*/")
+        .filter(|_| sign == "/*")
+        .unwrap_or(body);
+    let right = match body.trim() {
+        "" => String::from("<!---->"),
+        body => format!("<!-- {body} -->"),
     };
-    let message = S003 {
-        sign: opener,
-        fix: NoteId::PutInCommentMarks,
-    };
-    src.fixable_error(message, (start, end), written)
+    error.with_edit(Edit::safe_replace(src.at(start, end), right))
 }
 
-/// Makes `error`, if it's a comment's `S003`, that of one whose end is a guess: a `<!-- -->` around all of
-/// it might hold code. So `laros fix` leaves it alone, and the advice says to close it where it ends.
-pub(crate) fn leave_comments_end_open(error: &mut Diagnostic) {
-    if error.code() == Code::S003
-        && let Some(sign) = error.message.word("sign").cloned()
-    {
-        let fix = NoteId::PutInCommentMarksWhereItEnds;
-        error.message = S003 { sign, fix }.into();
-        error.edit = None;
-    }
-}
-
-/// The error for a character no token of the mode takes, skipped as `ERROR_CHAR` trivia
-/// (Language specification → Lexical structure → Source text). A visible one is quoted; an
-/// invisible one ([`is_invisible_char`], which diagnostics print the same way) is named by its
-/// code point, with what kind of character it is.
+/// The error for a run of `ch`, a character that no token of the mode takes, from byte `start` to byte `end`,
+/// which is skipped as `ERROR_CHAR` trivia (Language specification → Lexical structure → Source text). One that
+/// nobody can see ([`is_invisible_char`]) is named by its code point, and `laros fix` writes what it looks like.
 pub(crate) fn unexpected_char_error(
     src: Src<'_>,
     ch: char,
     start: usize,
     end: usize,
 ) -> Diagnostic {
-    let code = format!("{:04X}", ch as u32);
-    let of_control = |code, what| src.error(S038 { code, what }, start, end);
-    let of_space = |code, what| src.error(S039 { code, what }, start, end);
-    match ch {
-        '“' | '”' | '‘' | '’' => src.error(
-            S037 {
-                found: src.quote(start, end),
-            },
-            start,
-            end,
-        ),
-        '\r' => src.error(S040 {}, start, end),
-        c if !is_invisible_char(c) => src.error(
-            S002 {
-                found: src.quote(start, end),
-            },
-            start,
-            end,
-        ),
-        '\u{00A0}' => of_space(code, NoteId::NonBreakingSpace),
-        '\0' => of_control(code, NoteId::NulCharacter),
-        // Only a file's first character is a byte-order mark (Compiler → 10. The front end → The
-        // lexers → Errors the lexer finds).
-        '\u{FEFF}' => of_control(code, NoteId::MisplacedByteOrderMark),
-        c if c.is_control() => of_control(code, NoteId::ControlCharacter),
-        c if c.is_whitespace() => of_space(code, NoteId::SpaceCharacter),
-        // The rest print as nothing: quoting one would show an empty pair of quotes.
-        _ => of_control(code, NoteId::InvisibleCharacter),
+    if !is_invisible_char(ch) {
+        return visible_char_error(src, ch, start, end);
     }
+    let code = format!("U+{:04X}", u32::from(ch));
+    let (message, instead) = match ch {
+        '\r' | '\u{2028}' | '\u{2029}' => (Message::from(S038::LineBreak { code }), "\n"),
+        ch if ch.is_whitespace() && !ch.is_control() => (S038::Space { code }.into(), " "),
+        _ => (S038::Invisible { code }.into(), ""),
+    };
+    let count = src.text[start..end].chars().count();
+    src.fixable_error(message, (start, end), instead.repeat(count))
+}
+
+/// [`unexpected_char_error`] for one that everybody can see.
+fn visible_char_error(src: Src<'_>, ch: char, start: usize, end: usize) -> Diagnostic {
+    let found = src.quote(start, end);
+    let left_over = Edit::unsafe_replace(src.at(start, end), "");
+    match ch {
+        '“' | '”' | '‘' | '’' => src.error(S037 { found }, start, end),
+        '\\' => src
+            .error(S002::Backslash {}, start, end)
+            .with_edit(left_over),
+        '$' if end - start == 1
+            && let Some(name) = name_at(&src.text[end..]) =>
+        {
+            dollar_before_name(src, start, name)
+        }
+        _ => src
+            .error(S002::OtherCharacter { found }, start, end)
+            .with_edit(left_over),
+    }
+}
+
+/// The error of the `$` at byte `start` in front of `name`: a word of Svelte's, like `$state`, or a name as PHP
+/// writes one.
+fn dollar_before_name(src: Src<'_>, start: usize, name: &str) -> Diagnostic {
+    let end = start + "$".len() + name.len();
+    if let Some(row) = words::row(&src.text[start..end], Place::Before) {
+        return Diagnostic::of_word(row, &src.text[start..end], src.at(start, end));
+    }
+    let sign = (start, start + "$".len());
+    src.fixable_error(S002::NameWithADollar { name }, sign, "")
+}
+
+/// The name that `text` starts with, if it does with one.
+fn name_at(text: &str) -> Option<&str> {
+    let is_in_name = |c: char| c.is_alphanumeric() || c == '_';
+    let end = text.find(|c| !is_in_name(c)).unwrap_or(text.len());
+    let name = &text[..end];
+    let is_name = !name.is_empty() && !name.starts_with(|c: char| c.is_numeric());
+    is_name.then_some(name)
+}
+
+/// How many bytes the run of `ch` is long that `text` starts with.
+pub(crate) fn run_of(text: &str, ch: char) -> usize {
+    text.len() - text.trim_start_matches(ch).len()
 }
 
 #[inline]

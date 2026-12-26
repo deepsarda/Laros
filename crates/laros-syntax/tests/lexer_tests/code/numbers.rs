@@ -3,7 +3,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S010, S011, S012, S040, S048, S049, S050, S051, S052, S053, S054},
+    messages::{S010, S011, S012, S038, S048, S049, S050, S051, S052, S053, S054},
 };
 use laros_syntax::{Mode, SyntaxKind};
 
@@ -133,7 +133,7 @@ malformed_number! {
 fn a_hex_e_is_a_digit_and_a_lone_carriage_return_is_an_error() {
     // Regression: `0xfe-1` and `0x1e+2` must NOT swallow `-1` / `+2` as a scientific exponent!
     // Per Lexical structure → Source text, and Compiler → 10. The front end → The lexers → Errors
-    // the lexer finds, lone `\r` is `ERROR_CHAR` trivia with `S040`
+    // the lexer finds, a lone `\r` is `ERROR_CHAR` trivia with an error
     // (not `NEWLINE`), so `a` after `\r` has `break_before: false`.
     let input = "0xfe-1 0x1e+2 1e-3 1e+3 1e-\ra";
     let (items, errors) = lex_all_in_mode(Mode::Code, input);
@@ -170,7 +170,7 @@ fn a_hex_e_is_a_digit_and_a_lone_carriage_return_is_an_error() {
                 24..26,
                 "1e"
             ),
-            ldiag(S040 {}, 27..28, "\r"),
+            ldiag(S038::LineBreak { code: "U+000D" }, 27..28, "\r").safe("\n"),
         ]
     );
 }

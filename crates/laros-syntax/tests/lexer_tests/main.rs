@@ -152,12 +152,23 @@ pub(crate) struct LexDiag {
     pub(crate) safe: Option<String>,
     /// The replacement, where it isn't safe.
     pub(crate) not_safe: Option<String>,
+    /// The bytes that the replacement takes the place of, where they aren't the anchor's.
+    pub(crate) over: Option<Range<usize>>,
 }
 
 impl LexDiag {
     pub(crate) fn safe(mut self, replacement: &str) -> Self {
         self.safe = Some(replacement.to_owned());
         self
+    }
+
+    /// [`Self::safe`], with the replacement over `range`, which isn't the anchor.
+    pub(crate) fn safe_over(self, range: Range<usize>, replacement: &str) -> Self {
+        assert_ne!(range, self.at, "`safe` is for the anchor");
+        Self {
+            over: Some(range),
+            ..self.safe(replacement)
+        }
     }
 
     pub(crate) fn not_safe(mut self, replacement: &str) -> Self {
@@ -171,6 +182,27 @@ impl LexDiag {
 pub(crate) fn of_word(word: &str, place: Place, at: Range<usize>) -> LexDiag {
     let error = Diagnostic::of_known_word(word, place, Anchor::File(test_file()));
     ldiag(error.message, at, word)
+}
+
+/// The error of `comment`, written at byte `start` as another language writes one. Its sign is marked.
+pub(crate) fn refused_comment(start: usize, comment: &str) -> LexDiag {
+    let sign = if comment.starts_with('#') {
+        "#"
+    } else {
+        &comment[.."//".len()]
+    };
+    of_word(sign, Place::Comment, start..start + sign.len())
+}
+
+/// [`refused_comment`], for one that `laros fix` writes as `right`.
+pub(crate) fn mended_comment(start: usize, comment: &str, right: &str) -> LexDiag {
+    let error = refused_comment(start, comment);
+    let whole = start..start + comment.len();
+    if whole == error.at {
+        error.safe(right)
+    } else {
+        error.safe_over(whole, right)
+    }
 }
 
 /// An expected lexer error with no edit, which says `message`. It has the message's own words, and what the words stand
@@ -201,6 +233,7 @@ pub(crate) fn ldiag_in_full(
         fix: fix.to_owned(),
         safe: None,
         not_safe: None,
+        over: None,
     }
 }
 
@@ -224,7 +257,7 @@ pub(crate) fn lex_diags(input: &str, errors: &[Diagnostic]) -> Vec<LexDiag> {
             let range = error_range(e);
             let (start, end) = (usize::from(range.start()), usize::from(range.end()));
             assert_span_in_bounds(input, start, end);
-            let written = replacement(e);
+            let (written, over) = replacement(e).unzip();
             let is_safe = e.edit.as_ref().is_some_and(|edit| edit.safe);
             let (safe, not_safe) = if is_safe {
                 (written, None)
@@ -239,20 +272,28 @@ pub(crate) fn lex_diags(input: &str, errors: &[Diagnostic]) -> Vec<LexDiag> {
                 fix: e.message.help(&source),
                 safe,
                 not_safe,
+                over: over.flatten(),
             }
         })
         .collect()
 }
 
-/// The text `laros fix` writes in place of an error's own text, when it has an edit: one
-/// replacement there. A test has no way to expect another one, so none goes unseen.
-fn replacement(error: &Diagnostic) -> Option<String> {
+/// The text that `laros fix` writes for an error that has an edit, and the bytes it takes the place of where
+/// they aren't the error's own. An edit is one replacement: a test has no way to expect another one, so none
+/// goes unseen.
+fn replacement(error: &Diagnostic) -> Option<(String, Option<Range<usize>>)> {
     let edit = error.edit.as_ref()?;
-    match &edit.changes[..] {
-        [Change::Text { at, text, .. }] if *at == error.anchor => Some(text.clone()),
-        _ => panic!(
-            "{:?}'s edit is not one replacement of its text",
-            error.code()
-        ),
-    }
+    let [
+        Change::Text {
+            at,
+            place: laros_diagnostics::Place::Replace,
+            text,
+        },
+    ] = &edit.changes[..]
+    else {
+        panic!("{:?}'s edit is not one replacement", error.code())
+    };
+    let range = at.direct_range().expect("an edit of the text itself");
+    let range = usize::from(range.start())..usize::from(range.end());
+    Some((text.clone(), (*at != error.anchor).then_some(range)))
 }

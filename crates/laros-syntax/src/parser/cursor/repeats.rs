@@ -5,7 +5,7 @@ use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::{TextRange, TextSize};
-use laros_diagnostics::{Code, Diagnostic};
+use laros_diagnostics::{Change, Code, Diagnostic, Edit};
 
 use crate::lexer::ts;
 use crate::parser::cursor::errors::{Errors, Recorded, said_at_a_token, says_left_open, text_of};
@@ -33,6 +33,7 @@ impl Errors {
         self.repeat_what_a_token_says(text);
         let mut errors: Vec<Diagnostic> = self.list.into_iter().map(|rec| rec.error).collect();
         errors.sort_by_key(|error| (text_of(error).start(), text_of(error).end()));
+        mend_line_breaks_at_once(&mut errors);
         errors
     }
 
@@ -126,6 +127,28 @@ impl Errors {
     }
 }
 
+/// Has the first of the `errors` about a character that looks like a line break mend every one in the file, and
+/// the others only repeat it. Where one line ends in it, most often each of them does.
+fn mend_line_breaks_at_once(errors: &mut [Diagnostic]) {
+    let mut changes = Vec::new();
+    let mut first = None;
+    for error in errors.iter_mut().filter(|error| error.code() == Code::S038) {
+        let own = error.edit.as_ref().map(|edit| &*edit.changes);
+        if !matches!(own, Some([Change::Text { text, .. }]) if text.starts_with('\n')) {
+            continue;
+        }
+        changes.extend(error.edit.take().into_iter().flat_map(|edit| edit.changes));
+        error.repeats |= first.is_some();
+        first = first.or(Some(error));
+    }
+    if let Some(first) = first {
+        first.edit = Some(Edit {
+            changes: changes.into(),
+            safe: true,
+        });
+    }
+}
+
 /// What closes the bracket or the hole that `rec` says is left open: nothing when `rec` says something
 /// else. A hole that's cut ends with its line, so the quote of the text around it would end it too.
 fn closes_of(rec: &Recorded, text: &str) -> &'static [char] {
@@ -156,10 +179,10 @@ fn taken_by(rec: &Recorded, text: &str, line_end: usize) -> Option<Taken> {
     let after = TextRange::new(own.end(), line.end());
     let (range, has_quote) = match rec.error.code() {
         Code::S007 => (line, false),
-        Code::S004 => (line, text[line].contains('"')),
+        Code::S003 | Code::S004 if rec.error.edit.is_none() => (line, text[line].contains('"')),
         Code::S043 => (own, true),
         Code::S037 if text[after].trim_start().is_empty() => (own, true),
-        Code::S003 | Code::S041 | Code::S042 => (own, text[own].contains('"')),
+        Code::S003 => (own, text[own].contains('"')),
         _ => return None,
     };
     Some(Taken { range, has_quote })

@@ -8,9 +8,28 @@ messages! {
         help: ["Save it again as UTF-8. Most editors ask for the encoding when you save, or show it at the bottom of the window."],
     }
     S002 {
-        holes: [found],
-        text: "`«found»` can't stand in code",
-        help: ["Remove this character."],
+        OtherCharacter {
+            holes: [found],
+            text: "`«found»` doesn't mean anything here",
+            help: [
+                "If it's left over, take it out.",
+                "To use it as text, put it in quotes: `\"«found»\"`.",
+            ],
+        }
+        Backslash {
+            holes: [],
+            text: "A `\\` doesn't mean anything here",
+            help: [
+                "If it's left over, take it out.",
+                "To go on with a line below, end this one with a sign like `+`. Laros reads on by itself then.",
+                "To use it as text, put two of them in quotes: `\"\\\\\"`.",
+            ],
+        }
+        NameWithADollar {
+            holes: [name],
+            text: "A name in Laros doesn't start with a `$`",
+            help: ["Take it out and write just `«name»`."],
+        }
     }
     S006 {
         holes: [found, words, right],
@@ -84,20 +103,21 @@ messages! {
         help: ["Write `\"` instead. Documents and chats turn quotes into curly ones by themselves."],
     }
     S038 {
-        holes: [code, what],
-        unsaid: "«what»",
-        text: "There's a character here that you can't see, `U+«code»`",
-        help: ["Take it out. It often comes along when you paste code from a website or a chat."],
-    }
-    S039 {
-        holes: [code, what],
-        text: "U+«code», «what», can't stand in code",
-        help: ["Replace it with an ordinary space."],
-    }
-    S040 {
-        holes: [],
-        text: "U+000D, a lone carriage return, can't stand in code",
-        help: ["Use LF (`\\n`) or CRLF (`\\r\\n`) line endings."],
+        Invisible {
+            holes: [code],
+            text: "There's a character here that you can't see, `«code»`",
+            help: ["Take it out. It often comes along when you paste code from a website or a chat."],
+        }
+        Space {
+            holes: [code],
+            text: "This looks like a normal space, but it's a different character, `«code»`",
+            help: ["Write a normal space instead. The other one often comes along when you paste code from a website or a document."],
+        }
+        LineBreak {
+            holes: [code],
+            text: "This line ends with a character that Laros doesn't take for a line break, `«code»`",
+            help: ["Write an ordinary line break instead. In most editors you can change all line endings of the file at once, to LF."],
+        }
     }
     S043 {
         holes: [found, words, or],

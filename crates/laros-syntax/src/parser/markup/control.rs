@@ -266,11 +266,8 @@ impl<'a> CommentForBlock<'a> {
     /// Takes one that holds another construct as a comment: were it content, that construct would
     /// read the rest of it again, and so on, for each in it. Any other is left to be text, as
     /// whatever else follows a header with no block is.
-    ///
-    /// With a `/*` below that's never closed, and has the header's mistake, everything up to the
-    /// file's end is comments, each with its error ([`Parser::switch_mode`]).
     fn skip(&self, p: &mut Parser<'_>) {
-        if !self.holds_construct() || p.left_to_waiting_comment() {
+        if !self.holds_construct() {
             return;
         }
         let end = self.start + self.text.len();

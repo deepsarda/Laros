@@ -123,9 +123,12 @@ fn is_string_left_open(p: &mut Parser<'_>, i: usize) -> bool {
     }
 }
 
-/// Whether the lookahead at `i` starts with a type's name: a keyword type, or a name
-/// (dotted or not) whose last part is uppercase.
+/// Whether the lookahead at `i` starts with a type's name: a keyword type, or a name whose last part is
+/// uppercase. Either may have others in front of it, as in C++'s `std::string`, whose `::` is the mistake.
 fn names_a_type(p: &mut Parser<'_>, mut i: usize) -> bool {
+    while p.nth(i) == SyntaxKind::NAME && p.nth(i + 1) == SyntaxKind::DOT {
+        i += 2;
+    }
     if matches!(
         p.nth(i),
         SyntaxKind::KW_STRING
@@ -136,12 +139,6 @@ fn names_a_type(p: &mut Parser<'_>, mut i: usize) -> bool {
             | SyntaxKind::KW_VOID
     ) {
         return true;
-    }
-    while p.nth(i) == SyntaxKind::NAME
-        && p.nth(i + 1) == SyntaxKind::DOT
-        && p.nth(i + 2) == SyntaxKind::NAME
-    {
-        i += 2;
     }
     p.nth(i) == SyntaxKind::NAME
         && p.nth_text(i)

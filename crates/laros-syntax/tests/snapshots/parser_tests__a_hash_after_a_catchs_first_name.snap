@@ -84,5 +84,6 @@ SOURCE_FILE@0..95
     R_BRACE@93..94 "}"
   NEWLINE@94..95 "\n"
 === DIAGNOSTICS ===
-S002@39..40 "#"
+S002.other-character@39..40 "#"
     found: #
+    not safe: ""

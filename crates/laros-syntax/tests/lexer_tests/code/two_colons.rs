@@ -1,15 +1,14 @@
-//! `::` between two names, as Rust and C++ write it: "`Plan.Free`", and `std::string` is "`string`"
-//! (Language specification → Lexical structure → Operators and punctuation). It's the token of a `.`,
-//! and two colons anywhere else are two.
+//! `::` between two names, as Rust and C++ write it: `Plan::Free` (Language specification → Lexical
+//! structure → Operators and punctuation). It's the token of a `.`, and two colons anywhere else are two.
 
-use laros_diagnostics::{NoteId, messages::S149};
+use laros_diagnostics::words::Place::Between;
 use laros_syntax::{Mode, SyntaxKind};
 
-use crate::{at, ldiag, lex_all_in_mode, lex_diags, tok, triv};
+use crate::{at, lex_all_in_mode, lex_diags, of_word, tok, triv};
 
 #[test]
 fn two_colons_between_names_are_one_dot() {
-    let input = "Plan::Free(ui::Todo)\na::_b";
+    let input = "Plan::Free(ui::Todo)\na::_b std::string";
     let (items, errors) = lex_all_in_mode(Mode::Code, input);
     assert_eq!(
         items,
@@ -26,65 +25,17 @@ fn two_colons_between_names_are_one_dot() {
             tok(SyntaxKind::NAME, "a", true),
             tok(SyntaxKind::DOT, "::", false),
             tok(SyntaxKind::NAME, "_b", false),
-        ]
-    );
-    let error = |nth: usize, laros: &str| {
-        ldiag(
-            S149 {
-                word: "::",
-                fix: NoteId::WriteInstead.with([laros]),
-            },
-            at(input, "::", nth),
-            "::",
-        )
-        .safe(".")
-    };
-    assert_eq!(
-        lex_diags(input, &errors),
-        vec![error(0, "Plan.Free"), error(1, "ui.Todo"), error(2, "a._b")]
-    );
-}
-
-/// The namespace is no part of the type, and `std::vector` is no type of Laros's.
-#[test]
-fn a_namespace_before_a_built_in_type_is_no_token() {
-    let input = "std::string a std::strings";
-    let (items, errors) = lex_all_in_mode(Mode::Code, input);
-    assert_eq!(
-        items,
-        vec![
-            triv(SyntaxKind::ERROR_CHAR, "std::"),
-            tok(SyntaxKind::KW_STRING, "string", false),
-            triv(SyntaxKind::WHITESPACE, " "),
-            tok(SyntaxKind::NAME, "a", false),
             triv(SyntaxKind::WHITESPACE, " "),
             tok(SyntaxKind::NAME, "std", false),
             tok(SyntaxKind::DOT, "::", false),
-            tok(SyntaxKind::NAME, "strings", false),
+            tok(SyntaxKind::KW_STRING, "string", false),
         ]
     );
+    // Behind the name of a type, a `.` is what's meant.
+    let error = |nth: usize| of_word("::", Between, at(input, "::", nth));
     assert_eq!(
         lex_diags(input, &errors),
-        vec![
-            ldiag(
-                S149 {
-                    word: "std::",
-                    fix: NoteId::WriteInstead.with(["string"])
-                },
-                at(input, "std::", 0),
-                "std::"
-            )
-            .safe(""),
-            ldiag(
-                S149 {
-                    word: "::",
-                    fix: NoteId::WriteInstead.with(["std.strings"])
-                },
-                at(input, "::", 1),
-                "::"
-            )
-            .safe("."),
-        ]
+        [error(0).not_safe("."), error(1), error(2), error(3)]
     );
 }
 

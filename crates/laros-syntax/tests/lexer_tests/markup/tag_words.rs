@@ -2,13 +2,13 @@
 //! quotes a tag doesn't take, and a comment written as JavaScript writes one. The lexer gives each
 //! as one piece, whole, so the parser can give one mistake one error over all of it.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S003, S038, S041},
-};
+use laros_diagnostics::messages::S038;
 use laros_syntax::{Mode, SyntaxKind};
 
-use crate::{LexDiag, StreamItem, at, ldiag, lex_all_in_mode, lex_diags, tok, triv};
+use crate::{
+    LexDiag, StreamItem, at, ldiag, lex_all_in_mode, lex_diags, mended_comment, refused_comment,
+    tok, triv,
+};
 
 /// Lexes each input in Tag mode and checks its whole stream, and that nothing in it is an error of
 /// the lexer's: what a word means in a tag is the parser's to say.
@@ -35,16 +35,8 @@ fn space() -> StreamItem<'static> {
 }
 
 /// The `//` or `/*` at `range` of `input`, with the comment its safe fix writes.
-fn refused_comment(input: &str, text: &str, rewritten: &str) -> LexDiag {
-    ldiag(
-        S003 {
-            sign: &text[..2],
-            fix: NoteId::PutInCommentMarks,
-        },
-        at(input, text, 0),
-        text,
-    )
-    .safe(rewritten)
+fn comment_in_tag(input: &str, text: &str, rewritten: &str) -> LexDiag {
+    mended_comment(at(input, text, 0).start, text, rewritten)
 }
 
 /// An invisible character pasted into a tag is an error of its own, and no part of a word: the
@@ -57,14 +49,8 @@ fn an_invisible_character_is_one_error_and_the_name_behind_it_is_read() {
         let expected = [triv(SyntaxKind::ERROR_CHAR, &ch), name("class")];
         assert_eq!(items, expected, "of {input:?}");
         let code_point = u32::from(ch.chars().next().unwrap());
-        let error = ldiag(
-            S038 {
-                code: format!("{:04X}", code_point),
-                what: NoteId::InvisibleCharacter,
-            },
-            0..ch.len(),
-            &ch,
-        );
+        let code = format!("U+{code_point:04X}");
+        let error = ldiag(S038::Invisible { code }, 0..ch.len(), &ch).safe("");
         assert_eq!(lex_diags(&input, &errors), [error], "of {input:?}");
     }
 }
@@ -210,7 +196,7 @@ fn a_double_slash_in_a_tag_is_one_error_and_ends_at_its_line() {
     );
     assert_eq!(
         lex_diags(input, &errors),
-        [refused_comment(input, "// b c", "<!-- b c -->")]
+        [comment_in_tag(input, "// b c", "<!-- b c -->")]
     );
 }
 
@@ -227,10 +213,9 @@ fn a_double_slash_in_a_tag_leaves_the_tags_end_on_its_line() {
             tok(SyntaxKind::GT, ">", false),
         ]
     );
-    assert_eq!(
-        lex_diags(input, &errors),
-        [refused_comment(input, "// b", "<!-- b -->")]
-    );
+    // The `>` could be the comment's, so nothing is rewritten.
+    let comment = refused_comment(at(input, "// b", 0).start, "// b");
+    assert_eq!(lex_diags(input, &errors), [comment]);
 }
 
 #[test]
@@ -250,7 +235,7 @@ fn a_closed_slash_star_in_a_tag_is_one_error_over_all_of_it() {
     );
     assert_eq!(
         lex_diags(input, &errors),
-        [refused_comment(input, "/* b\nc */", "<!-- b\nc -->")]
+        [comment_in_tag(input, "/* b\nc */", "<!-- b\nc -->")]
     );
 }
 
@@ -271,7 +256,7 @@ fn a_slash_star_left_open_in_a_tag_ends_at_its_line() {
     // Where it was meant to end is a guess, so nothing is rewritten.
     assert_eq!(
         lex_diags(input, &errors),
-        [ldiag(S041 { sign: "/*" }, at(input, "/* b", 0), "/* b")]
+        [refused_comment(at(input, "/* b", 0).start, "/* b")]
     );
 }
 

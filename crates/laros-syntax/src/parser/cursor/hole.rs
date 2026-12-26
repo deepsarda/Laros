@@ -22,13 +22,14 @@
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    Code, Diagnostic, Message, NoteId,
+    Diagnostic, Message, NoteId,
     messages::{S021, S046},
 };
 
 use crate::SyntaxKind;
-use crate::lexer::{Lexed, Mode, leave_comments_end_open, range_usize, ts};
+use crate::lexer::{Lexed, Mode, range_usize, ts};
 use crate::parser::Parser;
+use crate::parser::cursor::errors::{is_open_comment, text_of_comment};
 use crate::parser::event::Event;
 
 /// How a hole ended.
@@ -68,10 +69,10 @@ pub(super) struct OpenHole {
 /// Makes the comments before a token what they are in a hole, whose code ends with its line. `lexed` is
 /// that token, and `text` ends where the hole's line does.
 pub(super) fn end_comments_with_line(lexed: &mut Lexed, text: &str) {
-    leave_out_open_comment(lexed);
+    leave_out_open_comment(lexed, text);
     for error in &mut lexed.errors {
-        if error.code() == Code::S003 && takes_closing_quote(error, text) {
-            leave_comments_end_open(error);
+        if takes_closing_quote(error, text) {
+            error.edit = None;
         }
     }
 }
@@ -82,21 +83,22 @@ pub(super) fn end_comments_with_line(lexed: &mut Lexed, text: &str) {
 /// it, and it's no unclosed comment of the file.
 ///
 /// A `/*` left open further up, which its tag or another `/*` ended, stays, with its error.
-fn leave_out_open_comment(lexed: &mut Lexed) {
-    let left_open = |error: &Diagnostic| matches!(error.code(), Code::S004 | Code::S041);
-    if lexed.token.kind == SyntaxKind::EOF && lexed.errors.last().is_some_and(left_open) {
+fn leave_out_open_comment(lexed: &mut Lexed, text: &str) {
+    let last = lexed.errors.last();
+    let is_open = last.is_some_and(|error| is_open_comment(error, text));
+    if lexed.token.kind == SyntaxKind::EOF && is_open {
         lexed.trivia.pop();
         lexed.errors.pop();
     }
 }
 
-/// Whether `comment`, the error of a comment as JavaScript writes one in a hole, is a `//` that most
+/// Whether `error` is about a comment as another language writes one, up to its line's end, that most
 /// likely took the quote that closes the text around the hole, as in `title="@{<b // c">`: a `"` is in
 /// it, and none follows the hole's `}` after it. Where it was meant to end is a guess then, and a
 /// `<!-- -->` around all of it would leave the text without its quote. `text` ends where the hole's
 /// line does.
-fn takes_closing_quote(comment: &Diagnostic, text: &str) -> bool {
-    let Some(range) = comment.anchor.direct_range() else {
+fn takes_closing_quote(error: &Diagnostic, text: &str) -> bool {
+    let Some(range) = text_of_comment(error) else {
         return false;
     };
     let (written, after) = (&text[range], &text[usize::from(range.end())..]);
@@ -104,7 +106,7 @@ fn takes_closing_quote(comment: &Diagnostic, text: &str) -> bool {
         let next = after.split_once('"');
         next.is_some_and(|(code, _)| code.contains('}'))
     };
-    written.starts_with("//") && written.contains('"') && !quote_follows()
+    !written.starts_with("/*") && written.contains('"') && !quote_follows()
 }
 
 /// Where `quote` first stands in `text` with no `\` before it.

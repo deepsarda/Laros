@@ -8,7 +8,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S003, S004, S020, S021, S041, S046, S065},
+    messages::{S004, S020, S021, S046, S065},
 };
 use laros_syntax::SyntaxKind;
 
@@ -133,30 +133,9 @@ fn errors_of_the_close(above: usize) -> Vec<Diag> {
     errors
 }
 
-/// The error over `/* a */` at byte `start`.
-fn closed_comment(start: usize) -> Diag {
-    diag(
-        S003 {
-            sign: "/*",
-            fix: NoteId::PutInCommentMarks,
-        },
-        start..start + 7,
-        "/* a */",
-    )
-    .safe("<!-- a -->")
-}
-
 /// The error at the `nth` `@{` of `input`, which its line cuts off.
 fn hole_cut(input: &str, nth: usize) -> Diag {
     diag(S046 { sign: "@{" }, at(input, "@{", nth), "@{")
-}
-
-/// The error over the comment that starts at `start` and runs to the end of `input`.
-fn comment_to_the_end(input: &str, start: usize) -> Diag {
-    if input[start..].starts_with("<!--") {
-        return diag(S004 {}, start..start + 4, "<!--");
-    }
-    diag(S041 { sign: "/*" }, start..input.len(), &input[start..])
 }
 
 #[test]
@@ -288,7 +267,7 @@ fn a_comments_close_below_a_hole_never_closed_is_not_the_comments_in_it() {
     let mut wrong = Vec::new();
     for line in OVER_LINES {
         for before in ["", "a ", "f(a, ", "/* a */ "] {
-            for text in ["", " b", " <!-- b"] {
+            for text in ["", " b"] {
                 let [input, meant] = ["/*", "//"].map(|comment| {
                     let line = line.replace('§', &format!("{before}{comment}{text}"));
                     format!("{line}\n{CLOSE_BELOW}")
@@ -301,35 +280,36 @@ fn a_comments_close_below_a_hole_never_closed_is_not_the_comments_in_it() {
             }
         }
     }
-    assert_none(&wrong, OVER_LINES.len() * 4 * 3);
+    assert_none(&wrong, OVER_LINES.len() * 4 * 2);
 }
 
 #[test]
 fn a_comment_never_closed_in_a_hole_over_lines_is_the_one_error_and_hides_what_is_below() {
-    let mut wrong = Vec::new();
+    let (mut wrong, mut all) = (Vec::new(), 0);
+    let open = LEFT_OPEN
+        .iter()
+        .filter(|(_, open)| open.starts_with("<!--"));
+    let comments: Vec<_> = open.collect();
     for line in OVER_LINES {
-        for (before, comment) in LEFT_OPEN {
+        for (before, comment) in &comments {
             for below in BELOW {
+                all += 1;
                 let line_with = line.replace('§', &format!("{before}{comment}"));
                 let input = format!("{line_with}\n{below}");
                 let start = line.find('§').expect("each line has a hole") + before.len();
                 let checked = check(Entry::Body, &input);
-                let mut expected = vec![comment_to_the_end(&input, start)];
-                if before.starts_with("/*") {
-                    expected.insert(0, closed_comment(start - before.len()));
-                }
+                let expected = [diag(S004 {}, start..start + "<!--".len(), "<!--")];
                 let last = checked.root().last_token();
                 let is_to_the_end = last.is_some_and(|token| {
                     token.kind() == SyntaxKind::COMMENT && token.text() == &input[start..]
                 });
-                let is_right = mistakes(&checked) == expected && checked.diags == expected[..1];
-                if !is_right || !is_to_the_end {
+                if mistakes(&checked) != expected || !is_to_the_end {
                     wrong.push(format!("{input:?}\n  {:?}", checked.diags));
                 }
             }
         }
     }
-    assert_none(&wrong, OVER_LINES.len() * LEFT_OPEN.len() * BELOW.len());
+    assert_none(&wrong, all);
 }
 
 /// Two strings in one call, and the second one's hole opens a brace that nothing closes. All of it

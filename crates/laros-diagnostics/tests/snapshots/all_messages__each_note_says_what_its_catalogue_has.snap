@@ -148,8 +148,6 @@ EitherQuoted: `«0»` or `«1»`
 EndOfFile: end of file
 AddHere: Add «0» here.
 RemoveOrWriteInItsPlace: Remove «0», or write «1» in its place.
-PutInCommentMarks: Put the text between <!-- and -->. `laros fix` does this.
-PutInCommentMarksWhereItEnds: Put the text between <!-- and -->, and close it with --> where the comment ends.
 AnAttributeName: an attribute name
 AField: a field
 AUnionMember: a union member
@@ -191,12 +189,6 @@ CloseCss: `}` where its CSS ends
 CloseHole: `}` where its code ends
 CloseStartTag: `>` or `/>`
 CloseMultilineString: `"""` on its own line
-InvisibleCharacter: an invisible character
-NulCharacter: a NUL character
-ControlCharacter: a control character
-MisplacedByteOrderMark: a byte-order mark that isn't the file's first character
-NonBreakingSpace: a non-breaking space
-SpaceCharacter: a space that isn't an ordinary one
 SingleQuotes: single quotes
 Backticks: backticks
 OrBetweenTripleQuotes: , or between `"""` if its text has several lines

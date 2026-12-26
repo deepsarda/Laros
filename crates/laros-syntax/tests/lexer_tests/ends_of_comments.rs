@@ -6,13 +6,13 @@
 //! `parser_tests/recovery/comments_open_in_a_hole.rs`.
 
 use laros_base::TextSize;
-use laros_diagnostics::{
-    NoteId,
-    messages::{S003, S004, S005, S041, S042},
-};
+use laros_diagnostics::messages::{S004, S005};
 use laros_syntax::{Mode, SyntaxKind, lex};
 
-use crate::{LexDiag, StreamItem, at, ldiag, lex_all_in_mode, lex_diags, test_file, tok, triv};
+use crate::{
+    LexDiag, StreamItem, at, ldiag, lex_all_in_mode, lex_diags, mended_comment, refused_comment,
+    test_file, tok, triv,
+};
 
 fn comment(text: &str) -> StreamItem<'_> {
     triv(SyntaxKind::COMMENT, text)
@@ -48,31 +48,12 @@ fn closes_nothing(input: &str, nth: usize) -> LexDiag {
 
 /// The error over the comment `written` of `input`, with the comment that its safe fix writes.
 fn block(input: &str, written: &str, in_laros: &str) -> LexDiag {
-    ldiag(
-        S003 {
-            sign: "/*",
-            fix: NoteId::PutInCommentMarks,
-        },
-        at(input, written, 0),
-        written,
-    )
-    .safe(in_laros)
+    mended_comment(at(input, written, 0).start, written, in_laros)
 }
 
-/// The error over the comment `written` of `input`, which nothing closes.
-fn open_block(input: &str, written: &str) -> LexDiag {
-    ldiag(S041 { sign: "/*" }, at(input, written, 0), written)
-}
-
-/// The error over the comment `written` of `input`, which holds a `<!--` or a `-->`.
-fn holds_a_mark(input: &str, written: &str) -> LexDiag {
-    ldiag(
-        S042 {
-            sign: &written[..2],
-        },
-        at(input, written, 0),
-        written,
-    )
+/// The error of the comment `written` of `input`, which nothing closes, or which holds a `<!--` or a `-->`.
+fn with_no_edit(input: &str, written: &str) -> LexDiag {
+    refused_comment(at(input, written, 0).start, written)
 }
 
 #[test]
@@ -150,7 +131,7 @@ fn a_comment_mark_inside_a_javascript_comment_opens_and_closes_nothing_behind_it
     for written in ["/* <!-- */", "/* --> */"] {
         assert_code(
             &[comment(written), space(), comment("<!-- a -->"), name("b")],
-            |input| vec![holds_a_mark(input, written)],
+            |input| vec![with_no_edit(input, written)],
         );
     }
     let line = "// <!--";
@@ -161,7 +142,7 @@ fn a_comment_mark_inside_a_javascript_comment_opens_and_closes_nothing_behind_it
             comment("<!-- a -->"),
             tok(SyntaxKind::NAME, "b", true),
         ],
-        |input| vec![holds_a_mark(input, line)],
+        |input| vec![with_no_edit(input, line)],
     );
 }
 
@@ -179,7 +160,7 @@ fn a_block_comment_ends_with_the_next_close_that_has_a_star_of_its_own() {
     }
     for written in ["/*/", "/*/ a", "/* a * /"] {
         assert_code(&[comment(written)], |input| {
-            vec![open_block(input, written)]
+            vec![with_no_edit(input, written)]
         });
     }
 }
@@ -245,7 +226,7 @@ fn a_comment_read_from_the_middle_of_another_one_ends_with_its_own_close() {
     assert_read_from(5, blocks, &inner, "c", &[error]);
     let block_in_nested = "<!-- /* a --> b */ c";
     let inner = "/* a --> b */";
-    let error = holds_a_mark(block_in_nested, inner);
+    let error = with_no_edit(block_in_nested, inner);
     assert_read_from(
         5,
         block_in_nested,

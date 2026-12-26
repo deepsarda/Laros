@@ -199,6 +199,27 @@ pub(crate) fn minus_below(input: &str, nth: usize, message: impl Into<Message>) 
     diag(message, minus, "-").not_safe_over(above..value, &moved)
 }
 
+/// The error of `comment`, written at byte `start` as another language writes one. Its sign is marked.
+pub(crate) fn refused_comment(start: usize, comment: &str) -> Diag {
+    let sign = if comment.starts_with('#') {
+        "#"
+    } else {
+        &comment[.."//".len()]
+    };
+    of_word(sign, words::Place::Comment, start..start + sign.len())
+}
+
+/// [`refused_comment`], for one that `laros fix` writes as `right`.
+pub(crate) fn mended_comment(start: usize, comment: &str, right: &str) -> Diag {
+    let error = refused_comment(start, comment);
+    let whole = start..start + comment.len();
+    if whole == error.at {
+        error.safe(right)
+    } else {
+        error.safe_over(whole, right)
+    }
+}
+
 impl Diag {
     /// The same diagnostic, with the safe replacement `laros fix` writes over its anchor.
     pub(crate) fn safe(mut self, replacement: &str) -> Self {
