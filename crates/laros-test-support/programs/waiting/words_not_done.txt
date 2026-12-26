@@ -42,46 +42,13 @@ between: satisfies
 call: ...
 declaration: #[derive(…)]
 declaration: #[test]
-declaration: abstract
-declaration: async
-declaration: case
-declaration: data
-declaration: declare
 declaration: def
-declaration: default
-declaration: export * from
-declaration: export default
-declaration: export { … }
-declaration: extern
 declaration: fn
 declaration: fun
 declaration: func
-declaration: inline
-declaration: inner
-declaration: internal
 declaration: mod
-declaration: open
-declaration: override
-declaration: partial
-declaration: private
-declaration: protected
-declaration: pub
-declaration: public
-declaration: readonly
-declaration: sealed
-declaration: static
-declaration: suspend
-declaration: unsafe
-declaration: value
-declaration: virtual
 element: Fragment
 import: #include
-import: from
-import: import type
-import: package
-import: type
-import: use
-import: using
 list: ...
 name: None
 page text: {/* … */}
@@ -96,10 +63,6 @@ statement: final
 statement: let … else
 statement: provide
 statement: val
-top: "use client"
-top: "use server"
-top: "use strict"
-top: <script>
 type: Omit
 type: Pick
 unit: %

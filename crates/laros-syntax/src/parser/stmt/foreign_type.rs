@@ -26,20 +26,12 @@ pub(super) struct ForeignType {
 /// After its name comes what the other language writes next. A name alone, a `(` and a `:` may follow
 /// two words of a text too, so there the name starts as a type's does.
 pub(super) fn foreign_type_at(p: &mut Parser<'_>) -> Option<ForeignType> {
-    foreign_type_from(p, 0)
-}
-
-/// [`foreign_type_at`] lookahead token `first`.
-fn foreign_type_from(p: &mut Parser<'_>, first: usize) -> Option<ForeignType> {
-    let mut word = first;
-    while word < first + decls::MOST_WORDS
-        && is_word(p, word)
-        && is_word_before_a_types(p.nth_text(word))
-    {
+    let mut word = 0;
+    while word < decls::MOST_WORDS && is_word(p, word) && is_word_before_a_types(p.nth_text(word)) {
         word += 1;
     }
     let mut declares = declared_by(p, word)?;
-    if word > first {
+    if word > 0 {
         let with_word_before = format!("{} {declares}", p.nth_text(word - 1));
         declares = declaring_words(&with_word_before).unwrap_or(declares);
     }
@@ -109,20 +101,6 @@ fn goes_on(p: &mut Parser<'_>, after: usize) -> bool {
         || p.nth_is_contextual_kw(after, "extends")
         || p.nth_is_contextual_kw(after, "implements")
         || ((may_be || ends_line(p, after)) && is_upper(p, after - 1))
-}
-
-/// Reads the type's declaration written as in another language after an `export default` at the
-/// cursor, `export default class User { … }`, if one stands there. All its words have the one
-/// error.
-pub(crate) fn parse_type_exported_by_default(p: &mut Parser<'_>) -> bool {
-    if !p.at(SyntaxKind::KW_EXPORT) || !p.nth_is_contextual_kw(1, "default") {
-        return false;
-    }
-    let ty = foreign_type_from(p, 2);
-    if let Some(ty) = ty {
-        parse_foreign_type(p, ty);
-    }
-    ty.is_some()
 }
 
 /// Reads the declaration `ty` at the cursor into the node open around it: one error at its words,

@@ -50,7 +50,4 @@ SOURCE_FILE@0..49
     R_BRACE@47..48 "}"
   NEWLINE@48..49 "\n"
 === DIAGNOSTICS ===
-S181@7..15 "a, { b }"
-    first: import a from "./a"
-    second: import { b } from "./a"
-    safe: "a from \"./a\"\nimport { b } from \"./a\"" over 7..26
+import: import X from@7..8 "a"

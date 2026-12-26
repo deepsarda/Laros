@@ -32,12 +32,11 @@ SOURCE_FILE@0..110
   ERROR@24..43
     KW_EXPORT@24..30 "export"
     WHITESPACE@30..31 " "
-    IMPORT_SPEC@31..32
-      STAR@31..32 "*"
+    STAR@31..32 "*"
     WHITESPACE@32..33 " "
     NAME@33..37 "from"
     WHITESPACE@37..38 " "
-    STRING_EXPR@38..43
+    ERROR@38..43
       STRING_OPEN@38..39 "\""
       STRING_TEXT@39..42 "./b"
       STRING_CLOSE@42..43 "\""
@@ -45,14 +44,11 @@ SOURCE_FILE@0..110
   ERROR@44..56
     KW_EXPORT@44..50 "export"
     WHITESPACE@50..51 " "
-    IMPORT_LIST@51..56
-      L_BRACE@51..52 "{"
-      WHITESPACE@52..53 " "
-      IMPORT_SPEC@53..54
-        NAME_DEF@53..54
-          NAME@53..54 "a"
-      WHITESPACE@54..55 " "
-      R_BRACE@55..56 "}"
+    L_BRACE@51..52 "{"
+    WHITESPACE@52..53 " "
+    NAME@53..54 "a"
+    WHITESPACE@54..55 " "
+    R_BRACE@55..56 "}"
   NEWLINE@56..57 "\n"
   IMPORT_DECL@57..80
     KW_IMPORT@57..63 "import"
@@ -93,9 +89,5 @@ SOURCE_FILE@0..110
     R_BRACE@108..109 "}"
   NEWLINE@109..110 "\n"
 === DIAGNOSTICS ===
-S156@24..32 "export *"
-    word: export *
-    fix: RemoveNeedlessExport
-S156@44..52 "export {"
-    word: export { … }
-    fix: RemoveNeedlessExport
+declaration: export * from@24..37 "export * from"
+declaration: export { … }@44..56 "export { a }"

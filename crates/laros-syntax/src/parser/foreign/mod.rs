@@ -37,8 +37,8 @@ pub(crate) use self::examples::{fills_a_message, list_to_write, record_example};
 pub(crate) use self::laros_type::{LarosType, RefusedTypes, in_laros, refused_in_laros};
 pub use self::names::{TypeInLaros, foreign_type, type_in_laros};
 pub(crate) use self::names::{
-    is_foreign_function_word, is_foreign_null, is_word_before_a_declaration,
-    is_word_before_a_types, laros_name_in_type, laros_name_of,
+    is_foreign_function_word, is_foreign_null, is_word_before_a_types, laros_name_in_type,
+    laros_name_of,
 };
 pub(crate) use self::none::{is_foreign_none, is_none_of};
 pub(crate) use self::pair::{

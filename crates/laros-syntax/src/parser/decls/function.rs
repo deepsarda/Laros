@@ -14,9 +14,6 @@ use crate::parser::ahead::code_at;
 use crate::parser::decls::body::Body;
 use crate::parser::decls::bounds::{parse_bounds_of_others, refuse_bounds_of_function};
 use crate::parser::decls::dispatch;
-use crate::parser::decls::foreign_words::{
-    is_start_written, refuse_async_after_function, type_and_name_at,
-};
 use crate::parser::decls::header::{Header, Lacks, skip_extra_closes};
 use crate::parser::decls::lists::skip_extra_commas;
 use crate::parser::decls::names::parse_new_name;
@@ -42,9 +39,8 @@ use crate::parser::{Parser, note, stmt};
 
 /// A function from its `function`, read into the node open around it.
 pub(crate) fn parse_function_decl_body(p: &mut Parser<'_>) {
-    let is_written = is_start_written(p);
     let mut header = Header::start(p);
-    let head = parse_head(p, &mut header, is_written, Site::Function);
+    let head = parse_head(p, &mut header, Site::Function);
     parse_clauses(p, head.name);
     let lacks = head.name.map_or(Lacks::Brace, Lacks::FunctionBody);
     header.body(p, Body::Code, lacks);
@@ -64,63 +60,8 @@ struct Head {
     type_params: Option<TextRange>,
 }
 
-/// What the error for a word before a function's return type and name, `async`, writes out of its
-/// header: whatever that is, it has no error of its own.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Written {
-    Nothing,
-    /// The return type and the name.
-    Start,
-    /// All of it, which is written as in TypeScript.
-    Header,
-}
-
-impl Written {
-    /// What such an error writes of the header at the cursor. It writes nothing of the lines below
-    /// the `function`.
-    fn at_cursor(p: &mut Parser<'_>) -> Self {
-        if p.current_break_before() {
-            Self::Nothing
-        } else if at_name_with_no_return_type(p) {
-            let name = p.current_range();
-            match declared_at(p, name) {
-                Some(_) => Self::Header,
-                None => Self::Start,
-            }
-        } else if type_and_name_at(p, 0).is_some() {
-            Self::Start
-        } else {
-            Self::Nothing
-        }
-    }
-}
-
-/// The return type, the name, the type parameters and the parameters. `is_written` when the error
-/// for a word before the `function` writes how it starts.
-fn parse_head(p: &mut Parser<'_>, header: &mut Header, is_written: bool, site: Site) -> Head {
-    let is_written = refuse_async_after_function(p) || is_written;
-    let written = if is_written {
-        Written::at_cursor(p)
-    } else {
-        Written::Nothing
-    };
-    let from = p.checkpoint();
-    let head = parse_parts_of_head(p, header, written, site);
-    if written == Written::Header
-        && let Some(range) = p.span_since(from)
-    {
-        p.repeat_errors_since(from);
-        p.cover(range);
-    }
-    head
-}
-
-fn parse_parts_of_head(
-    p: &mut Parser<'_>,
-    header: &mut Header,
-    written: Written,
-    site: Site,
-) -> Head {
+/// The return type, the name, the type parameters and the parameters.
+fn parse_head(p: &mut Parser<'_>, header: &mut Header, site: Site) -> Head {
     let from = p.checkpoint();
     let start = p.nth_offset(0);
     let returns_nothing_yet = at_name_with_no_return_type(p);
@@ -149,7 +90,7 @@ fn parse_parts_of_head(
         && name.is_some()
         && open.kind == SyntaxKind::L_PAREN
         && end_of_brackets(p, open.start).is_some();
-    let params = if writes_all || written == Written::Header {
+    let params = if writes_all {
         ParamSite::FunctionWrittenOut
     } else {
         ParamSite::Function
@@ -157,11 +98,7 @@ fn parse_parts_of_head(
     header.part(parse_param_list(p, params, name));
     skip_extra_closes(p);
     if returns_nothing_yet && let Some(name) = name {
-        let from = p.checkpoint();
         parse_type_after_params(p, name);
-        if written != Written::Nothing {
-            p.repeat_errors_since(from);
-        }
         // `-> string`, a return type as other languages write it, is the same mistake.
         header.part(!p.at(SyntaxKind::MINUS));
     }
@@ -283,9 +220,8 @@ fn parse_promise_after_params(p: &mut Parser<'_>, name: TextRange) -> bool {
 /// the ones before it stand. The first part a signature can't have is the one error: they're all
 /// the same mistake.
 pub(super) fn parse_signature(p: &mut Parser<'_>, attributes: Option<TextRange>) {
-    let is_written = is_start_written(p);
     let mut header = Header::start(p);
-    let head = parse_head(p, &mut header, is_written, Site::Signature);
+    let head = parse_head(p, &mut header, Site::Signature);
     let mut refused = attributes.map(|range| (range, NoteId::AnAttribute));
     refused = refused.or(head
         .type_params

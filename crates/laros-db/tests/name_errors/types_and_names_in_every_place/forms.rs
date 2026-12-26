@@ -213,9 +213,6 @@ pub(super) const OTHERS: &[Form] = &[
     form("var a", Word("var"), "string a"),
     form("var string a", Word("var"), "string a"),
     form("var a: string", Word("var"), "string a"),
-    form("readonly string a", NoType("readonly"), "string a"),
-    form("readonly string[] a", NoType("readonly"), "List<string> a"),
-    form("readonly a: string", NoType("readonly"), "string a"),
     form("final string a", NoType("final"), "string a"),
     form("final a: string", NoType("final"), "string a"),
 ];

@@ -12,7 +12,10 @@ use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
 /// `S115` over `written`, a prefix with nothing to stand before.
 fn nothing_after(input: &str, written: &str, nth: usize) -> Diag {
-    diag(S115 { found: written }, at(input, written, nth), written)
+    Diag {
+        not_safe: Some(String::new()),
+        ..diag(S115 { found: written }, at(input, written, nth), written)
+    }
 }
 
 /// `S117` at the `nth` `import` of the input.

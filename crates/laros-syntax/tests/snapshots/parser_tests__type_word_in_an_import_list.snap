@@ -102,12 +102,9 @@ SOURCE_FILE@0..108
     R_BRACE@106..107 "}"
   NEWLINE@107..108 "\n"
 === DIAGNOSTICS ===
-S156@9..13 "type"
-    word: type
-    fix: WriteOneLike(TheNameAlone, { A })
-S156@22..26 "type"
-    word: type
-    fix: WriteOneLike(TheNameAlone, { C })
-S156@65..69 "type"
-    word: type
-    fix: WriteOneLike(TheNameAlone, { E })
+import: type@9..13 "type"
+    safe: "" over 9..14
+import: type@22..26 "type"
+    safe: "" over 22..27
+import: type@65..69 "type"
+    safe: "" over 65..70

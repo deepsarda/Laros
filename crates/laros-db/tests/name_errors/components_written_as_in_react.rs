@@ -3,13 +3,15 @@
 //! `return` is part of the same mistake, and the component is declared, so `<Card />` finds it
 //! (Language specification → Declarations → The order of parts).
 
+use laros_diagnostics::words::Place;
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S106, S108, S156, S179},
+    messages::{S106, S108, S179},
 };
 
 use crate::{
-    Expected, assert_declares, assert_errors, assert_undeclared, error, unknown, unknown_or_text,
+    Expected, assert_declares, assert_errors, assert_undeclared, error, of_word, unknown,
+    unknown_or_text,
 };
 
 const COMPONENT: &str = "components/a.component.lr";
@@ -224,12 +226,27 @@ fn the_page_and_the_layout_of_a_route_as_in_react_are_written_as_what_they_are()
     }
 }
 
-/// The error at an `export default` with a name declared elsewhere, in a file that takes no `export`.
+/// The error at an `export default` with a name declared elsewhere.
 fn needless_export_default() -> Expected {
-    error(S156 {
-        word: "export default",
-        fix: NoteId::RemoveNeedlessExport,
-    })
+    of_word("export default", Place::Declaration)
+}
+
+/// The words that start a declaration are names too, so a file's last line is no declaration in the wrong file.
+#[test]
+fn an_export_default_of_a_name_like_a_declaring_word_is_the_one_error_of_its_file() {
+    for name in [
+        "config",
+        "tokens",
+        "session",
+        "test",
+        "page",
+        "component",
+        "store",
+    ] {
+        println!("{name}");
+        let file = format!("number {name} = 1\n«export default» {name}\n");
+        assert_errors(&[("lib/a.lr", &file)], &[needless_export_default()]);
+    }
 }
 
 /// `export default Home` below its declaration exports it as `export default function Home()` does.

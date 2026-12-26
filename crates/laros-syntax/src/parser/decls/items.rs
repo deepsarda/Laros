@@ -23,6 +23,7 @@ use crate::parser::decls::script_function::after_type_params;
 use crate::parser::decls::strings::{at_string, skip_string_left_open};
 use crate::parser::decls::typed_name::{at_typed_name_start, parse_typed_name};
 use crate::parser::decls::types::{NameAlone, parse_type_name, refuse_declaration_as_type};
+use crate::parser::decls::words_before::refuse_words_before_field;
 use crate::parser::decls::{parse_attributes, take_word_touching_string};
 use crate::parser::foreign::{Place, Takes};
 use crate::parser::{Parser, expr, note, stmt, token};
@@ -131,6 +132,7 @@ fn refuse_extended(p: &mut Parser<'_>, name: &str) {
 /// One field of a record or a collection: its attributes, type and name, and its value if it
 /// has one.
 pub(super) fn parse_field(p: &mut Parser<'_>) {
+    refuse_words_before_field(p);
     if !(p.at(SyntaxKind::AT) || at_typed_name_start(p)) {
         if !skip_string_left_open(p) {
             p.error_in_place_of(note(NoteId::AField));

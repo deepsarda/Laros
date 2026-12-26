@@ -206,19 +206,6 @@ fn an_export_before_another_languages_declaration_is_that_words_one_error() {
         let expected = [of_word(word, place, at(input, word, 0))];
         assert_errors(Entry::Body, input, &expected);
     }
-    let input = "expose async function void f() { a() }\ny = 2\n";
-    let expected = [diag(
-        S156 {
-            word: "async",
-            fix: NoteId::WriteOneLike.with([
-                Arg::from(NoteId::TheFunctionWithoutIt),
-                Arg::from("function void f()"),
-            ]),
-        },
-        at(input, "async", 0),
-        "async",
-    )];
-    assert_errors(Entry::Body, input, &expected);
     let input = "expose number f() { a() }\ny = 2\n";
     let expected = [diag(
         S156 {

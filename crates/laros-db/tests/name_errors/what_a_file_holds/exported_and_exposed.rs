@@ -274,14 +274,14 @@ fn a_word_that_another_errors_advice_leaves_out_is_no_error_beside_it() {
         (
             "routes/page.lr",
             "export default page Home() { <h1>Home</h1> }\n",
-            "S156",
+            "S159",
         ),
         ("lib/a.lr", "export const limit = 3\n", "S159"),
         ("lib/a.lr", "export enum Color { Red, Blue }\n", "S159"),
         (
             "lib/a.lr",
             "export private function void save() { }\n",
-            "S156",
+            "S159",
         ),
     ] {
         let (found, _) = compare(&[(path, text)], &[]);

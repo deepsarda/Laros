@@ -113,32 +113,11 @@ macro_rules! declaration_notes {
             /// `newtype Id = string | number` and `newtype Point = { x: number }`.
             ANewtypeHoldsOneType => "a newtype holds one type",
 
-            // What stands for a word of TypeScript's, after "Write".
-
-            /// For `export default`.
-            ExportAlone => "`export` alone",
-            /// For `export { a }` and `export *`.
-            ExportWhereDeclared => "`export` where each name is declared",
-            /// For `import type`.
-            ImportAlone => "`import` alone",
-            /// For the `type` before one name in an import's braces.
-            TheNameAlone => "the name alone",
-            /// For `async`.
-            TheFunctionWithoutIt => "the function without it: one that waits needs no word for it",
-            /// For any other word that says how a declaration is kept, like `private static`.
-            TheDeclarationWithoutIt => "the declaration without it",
-
             // A variable of `env` with the name that the server has for it.
 
             /// For a variable of `env` with the server's name for it: how it's written in `env`, and the
             /// environment variable `«1»` that this one reads.
             WriteForVariable => "Write `«0»`: it reads the variable `«1»`.",
-
-            // An `export` of what's declared elsewhere.
-
-            /// The fix for `export default Card`, `export { a }` and `export *`, in a file that takes no
-            /// `export`.
-            RemoveNeedlessExport => "Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.",
         }
     };
 }

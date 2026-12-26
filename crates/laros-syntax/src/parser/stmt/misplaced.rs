@@ -36,11 +36,8 @@ pub(super) fn at_top_level_item(p: &mut Parser<'_>, list: StmtList) -> bool {
     if (p.at_contextual_kw("cookie") || p.at_contextual_kw("metric")) && !p.nth_break_before(1) {
         return name_of_cookie(p).is_some();
     }
-    let word = decls::words_before_declaration(p);
-    decls::is_declaration_at(p, word)
-        && !(list == StmtList::UiBody
-            && p.nth(word + 1) == SyntaxKind::NAME
-            && ends_words(p, word + 2))
+    decls::at_declaration(p)
+        && !(list == StmtList::UiBody && p.nth(1) == SyntaxKind::NAME && ends_words(p, 2))
 }
 
 /// Where the name stands that the `cookie` or the `metric` at the cursor declares, with its type on
@@ -68,14 +65,10 @@ fn ends_words(p: &mut Parser<'_>, n: usize) -> bool {
 /// body's own, and is read as one, so the error is at that word, whose quick fix takes it out.
 pub(super) fn parse_top_level_item(p: &mut Parser<'_>) {
     let err = p.start();
-    // Its place is the mistake, so nothing is said of the words before it.
-    for _ in 0..decls::words_before_declaration(p) {
-        p.bump();
-    }
     let word = p.current_range();
     if matches!(p.current(), SyntaxKind::KW_EXPORT | SyntaxKind::KW_EXPOSE) {
         p.bump();
-        if foreign_decl::at_foreign_word(p) || decls::words_before_function(p) > 0 {
+        if foreign_decl::at_foreign_word(p) || decls::words_in_front(p, 0) > 0 {
             // That word has the one error, on the line below too, so the list always reads it.
             p.last_token_can_end_stmt = false;
         } else {

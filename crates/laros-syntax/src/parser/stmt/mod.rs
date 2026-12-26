@@ -59,9 +59,8 @@ pub(crate) use decl::{
     ValueSite, at_assignment, at_value_modifier, parse_value_decl_inner, starts_statement_only,
 };
 
-pub(crate) use foreign_decl::{is_constant_of_javascript_at, parse_foreign_declaration};
+pub(crate) use foreign_decl::parse_foreign_declaration;
 pub(crate) use foreign_function::{foreign_function_at, parse_foreign_function, parse_method};
-pub(crate) use foreign_type::parse_type_exported_by_default;
 pub(crate) use junk::{at_text_line, ends_line, parse_text_line};
 pub(crate) use keyword_of_value::{parse_switch_of_value, read_misspelled_keyword_of_value};
 pub(crate) use leading_minus::refuse_minus_below;
@@ -466,7 +465,10 @@ fn parse_keyword_stmt(p: &mut Parser<'_>, list: StmtList) -> bool {
             m.complete(p, kind);
         }
         SyntaxKind::KW_FUNCTION => parse_function(p),
-        SyntaxKind::NAME if decls::words_before_function(p) > 0 => parse_function(p),
+        SyntaxKind::NAME if at_words_in_front(p, list) => {
+            decls::refuse_words_in_front(p);
+            parse_stmt(p, list);
+        }
         SyntaxKind::KW_MUT => {
             if !parse_foreign_stmt(p, list) {
                 decl::parse_value_decl(p);
@@ -480,7 +482,7 @@ fn parse_keyword_stmt(p: &mut Parser<'_>, list: StmtList) -> bool {
             while p.at(SyntaxKind::AT) {
                 decls::parse_attribute(p);
             }
-            decls::refuse_words_before_function(p);
+            decls::refuse_words_in_front(p);
             if p.at(SyntaxKind::KW_FUNCTION) {
                 decls::parse_function_decl_body(p);
                 m.complete(p, SyntaxKind::FUNCTION_DECL);
@@ -499,10 +501,17 @@ fn parse_keyword_stmt(p: &mut Parser<'_>, list: StmtList) -> bool {
     true
 }
 
-/// A function in a body, with the words that another language writes before it, like `async`.
+/// Whether words of other languages stand at the cursor in front of a declaration. Where a line of words is
+/// text, a name behind them may be one more of its words: `private store hours`.
+fn at_words_in_front(p: &mut Parser<'_>, list: StmtList) -> bool {
+    let count = decls::words_in_front(p, 0);
+    let may_be_text = list == StmtList::UiBody && p.nth(count) == SyntaxKind::NAME;
+    count > 0 && !(may_be_text && junk::at_text_line(p))
+}
+
+/// A function in a body.
 fn parse_function(p: &mut Parser<'_>) {
     let m = p.start();
-    decls::refuse_words_before_function(p);
     decls::parse_function_decl_body(p);
     m.complete(p, SyntaxKind::FUNCTION_DECL);
 }

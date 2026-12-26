@@ -32,7 +32,7 @@ use crate::parser::decls::script_function::{
     ScriptFunction, constant_function_at, declared_at, end_of_function, kept_function_at,
     parse_names_alone, skip_to, type_params_of,
 };
-use crate::parser::decls::words_before::words_before_kept_function;
+use crate::parser::decls::words_before::words_in_front;
 use crate::parser::parts::end_of_brackets;
 use crate::parser::stmt::{self, StmtList};
 use crate::parser::tag_starts::TagStarts;
@@ -56,7 +56,7 @@ pub(super) fn component_at<'a>(
     let export = usize::from(p.at(SyntaxKind::KW_EXPORT));
     let default = export == 1 && p.nth_is_contextual_kw(1, "default");
     let word = export + usize::from(default);
-    let word = word + words_before_kept_function(p, word);
+    let word = word + words_in_front(p, word);
     if !is_component_name(p, word + 1) {
         return None;
     }

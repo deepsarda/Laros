@@ -110,6 +110,7 @@ messages! {
             "If you're not done, write the function that it belongs to below it.",
             "If it's left over, take it out.",
         ],
+        quick_fix: 1 => "takes it out",
     }
     S118 {
         holes: [found, fix],

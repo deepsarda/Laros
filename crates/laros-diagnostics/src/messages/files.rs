@@ -361,8 +361,9 @@ messages! {
         help: ["Move this one up, above everything else."],
     }
     S181 {
-        holes: [first, second],
-        text: "an import has one form, and this has two at once",
-        help: ["Write two imports: `«first»` and `«second»`."],
+        holes: [],
+        text: "An import can only have one of these: a name, a list in braces, or a `* as`",
+        help: ["Write two imports, one for each."],
+        quick_fix: 0 => "writes both imports",
     }
 }

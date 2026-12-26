@@ -9,7 +9,6 @@ mod css_number;
 mod dispatch;
 mod fields_in_parens;
 mod file;
-mod foreign_words;
 mod function;
 mod header;
 mod heritage;
@@ -46,8 +45,8 @@ use self::imports::take_word_touching_string;
 
 pub(crate) use self::attributes::parse_attribute;
 pub(crate) use self::config::parse_config_entries;
+pub(crate) use self::dispatch::at_declaration;
 pub(in crate::parser) use self::dispatch::is_declaration_word;
-pub(crate) use self::dispatch::{at_declaration, is_declaration_at};
 pub(crate) use self::file::parse_source_file;
 pub(crate) use self::function::parse_function_decl_body;
 pub(crate) use self::heritage::bump_types_after_name;
@@ -70,6 +69,5 @@ pub(crate) use self::types::{
     parse_type_node, parse_type_of_value,
 };
 pub(crate) use self::words_before::{
-    MOST_WORDS, refuse_words_before_function, skip_words_before_function, words_before_constant,
-    words_before_declaration, words_before_function,
+    MOST_WORDS, refuse_words_in_front, take_words, words_in_front,
 };

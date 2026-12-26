@@ -5,15 +5,15 @@
 //! like). Every header may break between any two of its words, so a word that a declaration starts with
 //! is never the name or the type the line above still lacks.
 
+use laros_diagnostics::words::Place;
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S072, S103, S156, S178},
+    NoteId,
+    messages::{S072, S103, S178},
 };
 
-use super::lists_after_export::{EXPORT_WHERE_DECLARED, REMOVE_IT};
 use super::missing_behind;
 use crate::reads_as::{assert_goes_on, outline};
-use crate::{Diag, Entry, at, check, diag};
+use crate::{Diag, Entry, at, check, diag, of_word};
 
 const RECORD: &str = "record R { string s }\n";
 
@@ -211,17 +211,8 @@ fn an_async_function_with_no_type_yet_is_the_error_of_async_and_the_record_below
         Entry::File,
         ("async function", RECORD),
         |_| {
-            vec![diag(
-                S156 {
-                    word: "async",
-                    fix: NoteId::WriteOneLike.with([
-                        Arg::from(NoteId::TheFunctionWithoutIt),
-                        Arg::from("function void load()"),
-                    ]),
-                },
-                0..5,
-                "async",
-            )]
+            let error = of_word("async", Place::Declaration, 0..5);
+            vec![error.safe_over(0..6, "")] // the blank behind it goes too
         },
         &["FUNCTION_DECL function"],
         &["async"],
@@ -236,27 +227,18 @@ fn an_export_star_is_one_error_and_the_declaration_below_is_whole() {
         "export record R { string s }\n",
         "@title(\"a\")\npage P() { <p>a</p> }\n",
     ] {
-        for (entry, fix) in [
-            (Entry::File, REMOVE_IT),
-            (Entry::ServerFile, EXPORT_WHERE_DECLARED),
-        ] {
-            assert_above(
-                entry,
-                ("export *", below),
-                |_| {
-                    vec![diag(
-                        S156 {
-                            word: "export *",
-                            fix,
-                        },
-                        0..8,
-                        "export *",
-                    )]
-                },
-                &[],
-                &["export *"],
-            );
-        }
+        assert_above(
+            Entry::File,
+            ("export *", below),
+            |_| {
+                vec![Diag {
+                    text: "export *".to_owned(),
+                    ..of_word("export * from", Place::Declaration, 0..8)
+                }]
+            },
+            &[],
+            &["export *"],
+        );
     }
 }
 

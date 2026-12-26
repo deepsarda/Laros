@@ -23,11 +23,6 @@ fn not_in_a_body(input: &str, word: &str) -> Diag {
     diag(message, at(input, word, 0), word)
 }
 
-/// The error at `word`, another language's.
-fn has_no(input: &str, word: &str, fix: impl Into<Arg>) -> Diag {
-    diag(S156 { word, fix }, at(input, word, 0), word)
-}
-
 /// The error at `head`, the type and the name of a function written without its `function`.
 fn has_no_function(input: &str, head: &str) -> Diag {
     diag(
@@ -71,28 +66,11 @@ fn an_export_above_a_function_without_its_word_is_the_functions_one_error() {
 
 #[test]
 fn an_export_above_another_languages_word_is_that_words_one_error() {
-    for (input, word, fix) in [
-        (
-            "function void f() {\n  expose\n  async function void g() {}\n}\n",
-            "async",
-            Some(NoteId::WriteOneLike.with([
-                Arg::from(NoteId::TheFunctionWithoutIt),
-                Arg::from("function void g()"),
-            ])),
-        ),
-        (
-            "component C() {\n  export\n  class K { }\n  <p>a</p>\n}\n",
-            "class",
-            None,
-        ),
-    ] {
-        let expected = [match fix {
-            Some(fix) => has_no(input, word, fix),
-            None => of_word(word, Place::Declaration, at(input, word, 0)),
-        }];
-        let checked = assert_errors(Entry::File, input, &expected);
-        assert_eq!(checked.count(SyntaxKind::NAME_DEF), 2, "{input}");
-    }
+    let input = "component C() {\n  export\n  class K { }\n  <p>a</p>\n}\n";
+    let expected = [of_word("class", Place::Declaration, at(input, "class", 0))];
+    let checked = assert_errors(Entry::File, input, &expected);
+    assert_eq!(checked.count(SyntaxKind::NAME_DEF), 2);
+
     let input = "function void f() {\n  expose\n  let x = 1\n}\n";
     let expected = [of_word("let", Place::Statement, at(input, "let", 0))];
     let checked = assert_errors(Entry::File, input, &expected);

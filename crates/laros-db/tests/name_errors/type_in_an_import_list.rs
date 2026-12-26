@@ -2,11 +2,11 @@
 //! `import type A`. Laros imports a type by its name alone, so the word is one error, and each
 //! name after it counts as imported. Every other name of the file is looked up as ever.
 
-use laros_diagnostics::{Arg, NoteId, messages::S156};
+use laros_diagnostics::words::Place;
 
 use crate::names_in_other_files::Missing;
 use crate::{
-    Expected, assert_errors, assert_no_errors, error, no_type, not_in_file, unknown_component,
+    Expected, assert_errors, assert_no_errors, no_type, not_in_file, of_word, unknown_component,
     unknown_function,
 };
 
@@ -24,26 +24,13 @@ fn left_out(name: &str) -> Expected {
     Missing::Type.told_of(name, &[TYPES.0])
 }
 
-/// The word `type` before `name` in the braces.
-fn type_before(name: &str) -> Expected {
-    error(S156 {
-        word: "type",
-        fix: NoteId::WriteOneLike.with([
-            Arg::from(NoteId::TheNameAlone),
-            Arg::from(format!("{{ {name} }}")),
-        ]),
-    })
+/// The word `type` before a name in the braces.
+fn type_before_a_name() -> Expected {
+    of_word("type", Place::Import).rewritten_with(" ", "")
 }
 
-/// The words `import type`, where `import {names}` is meant.
-fn import_type(names: &str) -> Expected {
-    error(S156 {
-        word: "import type",
-        fix: NoteId::WriteOneLike.with([
-            Arg::from(NoteId::ImportAlone),
-            Arg::from(format!("import {names} from \"…\"")),
-        ]),
-    })
+fn import_type() -> Expected {
+    of_word("import type", Place::Import).rewritten_as("import")
 }
 
 #[test]
@@ -59,7 +46,11 @@ fn a_name_after_type_counts_as_imported_and_no_other_does() {
                 ),
             ),
         ],
-        &[type_before("A"), no_type("Nope"), left_out("B")],
+        &[
+            type_before_a_name(),
+            no_type("Nope"),
+            left_out("B").inserting("B, ", "type A"),
+        ],
     );
 }
 
@@ -76,7 +67,7 @@ fn the_names_beside_it_are_imported_as_ever() {
                 ),
             ),
         ],
-        &[type_before("A"), no_type("Nope")],
+        &[type_before_a_name(), no_type("Nope")],
     );
     assert_errors(
         &[
@@ -90,8 +81,8 @@ fn the_names_beside_it_are_imported_as_ever() {
             ),
         ],
         &[
-            type_before("A"),
-            type_before("C"),
+            type_before_a_name(),
+            type_before_a_name(),
             Missing::Type.called("C", "See", TYPES.0),
         ],
     );
@@ -112,9 +103,9 @@ fn every_name_after_import_type_counts_as_imported_and_no_other_does() {
             ),
         ],
         &[
-            import_type("{ A, B as Bee }"),
+            import_type(),
             no_type("Nope"),
-            left_out("C"),
+            left_out("C").inserting("C, ", "A, B as Bee"),
             unknown_function("foo"),
             unknown_component("Card"),
         ],
@@ -131,11 +122,7 @@ fn every_name_after_import_type_counts_as_imported_and_no_other_does() {
                 ),
             ),
         ],
-        &[
-            import_type("Chart"),
-            import_type("* as d3"),
-            no_type("Nope"),
-        ],
+        &[import_type(), import_type(), no_type("Nope")],
     );
 }
 
@@ -155,10 +142,10 @@ fn a_misspelled_name_after_type_is_still_no_export() {
             ),
         ],
         &[
-            import_type("{ Zed }"),
+            import_type(),
             not_in_file("lib/b.lr", "Zed", &["A", "B", "C"]),
             not_in_file("lib/b.lr", "Zoo", &["A", "B", "C"]),
-            type_before("Zoo"),
+            type_before_a_name(),
         ],
     );
 }

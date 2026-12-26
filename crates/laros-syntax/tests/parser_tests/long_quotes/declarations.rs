@@ -95,7 +95,7 @@ pub(super) fn rows() -> Vec<Row> {
             "xs.map((«@check(CALLS)» number x) => x)\n",
         ),
         row(S111 { name: "QUOTE" }, File, "tag «TYPENAME»⟦()⟧\n").safe(""),
-        row(S115 { found: "QUOTE" }, File, "«@check(CALLS)»\n"),
+        row(S115 { found: "QUOTE" }, File, "«@check(CALLS)»\n").not_safe(""),
         row(
             S118 {
                 found: "QUOTE",

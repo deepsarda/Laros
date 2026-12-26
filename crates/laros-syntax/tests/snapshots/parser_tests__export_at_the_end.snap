@@ -30,3 +30,4 @@ SOURCE_FILE@0..29
 === DIAGNOSTICS ===
 S115@22..28 "export"
     found: export
+    not safe: ""

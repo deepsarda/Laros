@@ -212,7 +212,9 @@ fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
         SyntaxKind::AT_BRACE => Some(p.nested_node(Nest::Block, parse_insertion_in_code)),
         SyntaxKind::NAME => {
             let words = p.current_range();
-            if decls::skip_words_before_function(p) {
+            let count = decls::words_in_front(p, 0);
+            if count > 0 && p.nth(count) == SyntaxKind::KW_FUNCTION {
+                decls::take_words(p, count); // they're part of the function's own error
                 return Some(parse_js_function_expr(p, words));
             }
 

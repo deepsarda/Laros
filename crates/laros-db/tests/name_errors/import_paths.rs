@@ -3,8 +3,8 @@
 //! file: a folder is none.
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{F002, F003, F029, F050, S156},
+    NoteId,
+    messages::{F002, F003, F029, F050},
     words::Place,
 };
 
@@ -244,11 +244,7 @@ fn a_private_name_after_the_word_type_is_still_private() {
         ],
         &[
             error(F029::ValueOfTheDatabase { name: "conn" }),
-            error(S156 {
-                word: "type",
-                fix: NoteId::WriteOneLike
-                    .with([Arg::from(NoteId::TheNameAlone), Arg::from("{ conn }")]),
-            }),
+            of_word("type", Place::Import).rewritten_with(" ", ""),
         ],
     );
 }

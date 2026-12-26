@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     Message, NoSource, NoteId,
-    messages::{S068, S104, S108, S175, S178, S179, S181},
+    messages::{S068, S104, S108, S175, S178, S179},
 };
 
 use crate::around::assert_none;
@@ -39,35 +39,8 @@ fn plain(message: impl Into<Message>) -> Long {
     }
 }
 
-fn rows() -> [Long; 8] {
+fn rows() -> [Long; 6] {
     [
-        Long {
-            text: "import §, { b } from \"./a\"\n",
-            at: "§, { b }",
-            advised: ["import § from \"./a\"", "import { b } from \"./a\""],
-            rewrite: Some([
-                "§, { b } from \"./a\"",
-                "§ from \"./a\"\nimport { b } from \"./a\"",
-            ]),
-            ..plain(S181 {
-                first: "¤",
-                second: "¢",
-            })
-        },
-        // Each of the two is cut by itself.
-        Long {
-            text: "import a, { b } from \"./§\"\n",
-            at: "a, { b }",
-            advised: ["import a from \"./§\"", "import { b } from \"./§\""],
-            rewrite: Some([
-                "a, { b } from \"./§\"",
-                "a from \"./§\"\nimport { b } from \"./§\"",
-            ]),
-            ..plain(S181 {
-                first: "¤",
-                second: "¢",
-            })
-        },
         Long {
             entry: Entry::Body,
             text: "§: string = \"\"\n",
@@ -207,15 +180,13 @@ fn advised_code_is_whole_up_to_300_characters_and_quoted_code_up_to_100() {
 /// The limits count characters, and a cut never falls inside one.
 #[test]
 fn a_character_of_many_bytes_counts_as_one() {
-    let row = &rows()[1];
+    let row = &rows()[0];
     let mut wrong = Vec::new();
     let mut all = 0;
-    for letter in ["é", "名", "😀"] {
-        for code in row.advised {
-            for length in lengths_around_the_limits(code) {
-                all += 1;
-                wrong.extend(wrong_with(row, &letter.repeat(length)));
-            }
+    for letter in ["é", "名", "𠮷"] {
+        for length in lengths_around_the_limits(row.advised[0]) {
+            all += 1;
+            wrong.extend(wrong_with(row, &letter.repeat(length)));
         }
     }
     assert_none(&wrong, all);

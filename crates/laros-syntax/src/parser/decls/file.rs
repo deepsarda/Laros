@@ -9,15 +9,18 @@ use laros_diagnostics::{
 
 use crate::SyntaxKind;
 use crate::parser::decls::constants::parse_misnamed;
-use crate::parser::decls::foreign_words::{refuse_default, refuse_export_list, skip_name_alone};
 use crate::parser::decls::imports::parse_import_decl;
 use crate::parser::decls::lists::Lines;
-use crate::parser::decls::no_item::{refuse_part_of_a_body, skip_statement, what_stands_here};
+use crate::parser::decls::no_item::{
+    refuse_line_of_another_language, refuse_part_of_a_body, skip_statement, what_stands_here,
+};
 use crate::parser::decls::one_block::OneBlock;
 use crate::parser::decls::react::{self, DefaultExport};
 use crate::parser::decls::strings::skip_string_left_open;
-use crate::parser::decls::words_before::refuse_words_before_item;
-use crate::parser::decls::{dispatch, interface, parse_attribute, parse_attributes, setup};
+use crate::parser::decls::words_before::{
+    refuse_default, refuse_export_list, refuse_words_in_front,
+};
+use crate::parser::decls::{dispatch, parse_attribute, parse_attributes, setup};
 use crate::parser::lines::first_line_of;
 use crate::parser::stmt::{KeywordPlace, ValueSite, read_misspelled_keyword};
 use crate::parser::{Checkpoint, Marker, Parser, expected_found, note, quoted, stmt};
@@ -127,18 +130,11 @@ fn parse_file_item<'a>(p: &mut Parser<'a>, exported: &DefaultExport<'a>) -> Synt
         m.complete(p, kind);
         return kind;
     }
-    refuse_words_before_item(p);
+    refuse_words_in_front(p);
     if let Some(class) = react::class_at(p, Some(exported)) {
         react::parse_class(p, &class);
         m.complete(p, SyntaxKind::ERROR);
         return SyntaxKind::ERROR;
-    }
-    if stmt::parse_type_exported_by_default(p) {
-        m.complete(p, SyntaxKind::ERROR);
-        return SyntaxKind::ERROR;
-    }
-    if let Some(kind) = interface::parse_exported_by_default(p) {
-        return complete_declaration(p, m, kind, from);
     }
     let mut default = false;
     if matches!(p.current(), SyntaxKind::KW_EXPORT | SyntaxKind::KW_EXPOSE) {
@@ -151,14 +147,10 @@ fn parse_file_item<'a>(p: &mut Parser<'a>, exported: &DefaultExport<'a>) -> Synt
             return SyntaxKind::ERROR;
         }
         default = exports && refuse_default(p, word);
-        if default && skip_name_alone(p) {
-            m.complete(p, SyntaxKind::ERROR);
-            return SyntaxKind::ERROR;
-        }
         refuse_more_of_prefix(p, word);
         read_misspelled_keyword(p, KeywordPlace::Declaration);
     }
-    refuse_words_before_item(p);
+    refuse_words_in_front(p);
     let prefix = p.span_since(from);
 
     if let Some(kind) = dispatch::parse_declaration_after_prefix(p) {
@@ -169,6 +161,10 @@ fn parse_file_item<'a>(p: &mut Parser<'a>, exported: &DefaultExport<'a>) -> Synt
     if let Some(kind) = stmt::parse_foreign_declaration(p, ValueSite::File) {
         m.complete(p, kind);
         return kind;
+    }
+    if refuse_line_of_another_language(p) {
+        m.complete(p, SyntaxKind::ERROR);
+        return SyntaxKind::ERROR;
     }
 
     // What only a body holds, like `mut number count = 0`.
@@ -196,7 +192,7 @@ fn parse_file_item<'a>(p: &mut Parser<'a>, exported: &DefaultExport<'a>) -> Synt
     }
 
     if default {
-        // `export default makeConfig()`, a value alone: its `default` has the one error.
+        // `export default Card`, a name or a value alone: its `default` has the one error.
         skip_rest_of_item(p);
         m.complete(p, SyntaxKind::ERROR);
         return SyntaxKind::ERROR;
@@ -288,12 +284,8 @@ fn at_end_of_prefix(p: &mut Parser<'_>) -> bool {
 fn report_prefix_alone(p: &mut Parser<'_>, prefix: TextRange, said: bool) {
     if !said {
         let first_line = first_line_of(p.text(), prefix);
-        p.error_at(
-            S115 {
-                found: p.quote(first_line),
-            },
-            first_line,
-        );
+        let found = p.quote(first_line);
+        p.error_with_unsafe_fix(S115 { found }, first_line, prefix, "");
     }
 }
 

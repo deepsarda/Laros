@@ -52,9 +52,6 @@ pub(super) struct Errors {
     pub(super) took_a_close: BTreeSet<TextSize>,
     /// `(range, tokens consumed)` of the most recent error [said at a token](said_at_a_token).
     last_token_error: Option<(TextRange, usize)>,
-    /// How many tokens were consumed when the last one ended the words before a declaration that Laros has
-    /// none of.
-    refused_words: Option<usize>,
     /// The text ended inside an opening, reported at it: an error at the end of the file
     /// after that says the same again.
     ended_inside_opening: bool,
@@ -239,18 +236,6 @@ impl Parser<'_> {
         for rec in &mut self.errors.list[cp.errors()..] {
             rec.error.repeats |= !says_left_open(rec.error.code());
         }
-    }
-
-    /// Records that the token consumed last ends the words before a declaration that Laros has none
-    /// of, like `private static`, which have their own error.
-    pub(crate) fn note_refused_words(&mut self) {
-        self.errors.refused_words = Some(self.consumed.count());
-    }
-
-    /// Whether the token consumed last ends [such words](Self::note_refused_words). A value may have the
-    /// same name, `a + async`, and no error: only what was reported tells.
-    pub(crate) fn after_refused_words(&self) -> bool {
-        self.errors.refused_words == Some(self.consumed.count())
     }
 
     pub(crate) fn error_here(&mut self, message: impl Into<Message>) {

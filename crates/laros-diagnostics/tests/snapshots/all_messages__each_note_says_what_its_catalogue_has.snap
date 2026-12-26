@@ -326,11 +326,4 @@ WriteItBefore: Write `«0»` before `«1»`.
 SpaceBeforeString: Put a space after `«0»`: a name that touches a string tags it.
 ABaseGoesInParentheses: a newtype's base type goes in parentheses
 ANewtypeHoldsOneType: a newtype holds one type
-ExportAlone: `export` alone
-ExportWhereDeclared: `export` where each name is declared
-ImportAlone: `import` alone
-TheNameAlone: the name alone
-TheFunctionWithoutIt: the function without it: one that waits needs no word for it
-TheDeclarationWithoutIt: the declaration without it
 WriteForVariable: Write `«0»`: it reads the variable `«1»`.
-RemoveNeedlessExport: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.

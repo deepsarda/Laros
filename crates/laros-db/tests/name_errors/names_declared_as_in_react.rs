@@ -194,30 +194,23 @@ fn a_required_module_and_the_names_out_of_it_are_declared() {
 /// Modules → Imports, rule 2): the first name, `* as All`, and each in the braces under its own name.
 #[test]
 fn the_names_of_two_imports_in_one_are_declared() {
-    let two_imports = |names: &str, second: &str| {
-        error(S181 {
-            first: format!("import {names} from \"preact/compat\""),
-            second,
-        })
-        .rewritten_with(
-            " from \"preact/compat\"",
-            &format!("{names} from \"preact/compat\"\n{second}"),
-        )
+    let two_imports = |second: &str| {
+        error(S181 {}).rewritten_as(&format!("React from \"preact/compat\"\nimport {second}"))
     };
     for (written, second, used) in [
         (
             "import «React, { cloneElement }» from \"preact/compat\"",
-            "import { cloneElement } from \"preact/compat\"",
+            "{ cloneElement }",
             "«React».version, «cloneElement»(1)",
         ),
         (
             "import «React, { cloneElement, createRef as makeBox }» from \"preact/compat\"",
-            "import { cloneElement, createRef as makeBox } from \"preact/compat\"",
+            "{ cloneElement, createRef as makeBox }",
             "«React».version, «cloneElement»(1), «makeBox»(1)",
         ),
         (
             "import «React, * as All» from \"preact/compat\"",
-            "import * as All from \"preact/compat\"",
+            "* as All",
             "«React».version, «All».version",
         ),
     ] {
@@ -228,7 +221,7 @@ fn the_names_of_two_imports_in_one_are_declared() {
             ),
             (written, ""),
             used,
-            &[two_imports("React", second), unknown_or_text("wrong1")],
+            &[two_imports(second), unknown_or_text("wrong1")],
         );
     }
     // The name that `as` replaces isn't one of them.
@@ -239,10 +232,7 @@ fn the_names_of_two_imports_in_one_are_declared() {
     assert_errors(
         &[("lib/a.lr", renamed)],
         &[
-            two_imports(
-                "React",
-                "import { createRef as makeBox } from \"preact/compat\"",
-            ),
+            two_imports("{ createRef as makeBox }"),
             unknown_function("createRef"),
         ],
     );

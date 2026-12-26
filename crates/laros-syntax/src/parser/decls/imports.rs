@@ -7,6 +7,7 @@
 //! ```
 
 use laros_base::{TextRange, TextSize};
+use laros_diagnostics::words::Place;
 use laros_diagnostics::{
     Arg, NoteId,
     messages::{S020, S021, S160},
@@ -15,12 +16,12 @@ use laros_diagnostics::{
 use crate::SyntaxKind;
 use crate::parser::decls::dispatch;
 use crate::parser::decls::file::skip_rest_of_item;
-use crate::parser::decls::foreign_words::{refuse_type_after_import, refuse_type_before_name};
 use crate::parser::decls::lists::skip_extra_commas;
 use crate::parser::decls::names::bump_keyword_as_name;
 use crate::parser::decls::parse_name_def;
 use crate::parser::decls::strings::{at_string, skip_string_left_open};
 use crate::parser::decls::two_imports::{at_two_imports, parse_two_imports};
+use crate::parser::decls::words_before::take_words;
 use crate::parser::stmt::read_misspelled_word;
 use crate::parser::{Nest, Parser, either, expected_found, expr, note, quoted, token};
 
@@ -42,6 +43,32 @@ pub(super) fn parse_import_decl(p: &mut Parser<'_>) {
         skip_rest_of_item(p);
     }
     m.complete(p, SyntaxKind::IMPORT_DECL);
+}
+
+/// Takes the `type` at the cursor, after the `import` at `import` on its line: an import of a type is any
+/// other. One that's the imported name itself has its `from` or a `,` behind it.
+fn refuse_type_after_import(p: &mut Parser<'_>, import: TextRange) {
+    let names = match p.nth(1) {
+        SyntaxKind::L_BRACE | SyntaxKind::STAR => true,
+        SyntaxKind::NAME => !p.nth_is_contextual_kw(1, "from") || p.nth_is_contextual_kw(2, "from"),
+        _ => false,
+    };
+    if names && p.at_contextual_kw("type") && !p.current_break_before() && !p.nth_break_before(1) {
+        let words = import.cover(p.current_range());
+        p.error_of_word("import type", Place::Import, words);
+        take_words(p, 1);
+    }
+}
+
+/// Takes the `type` at the cursor before a name in an import's braces. One that's an imported name itself
+/// has an `as`, a `,` or the `}` behind it.
+fn refuse_type_before_name(p: &mut Parser<'_>) {
+    let named = p.nth(1) == SyntaxKind::NAME && !p.nth_is_contextual_kw(1, "as");
+    if named && p.at_contextual_kw("type") && !p.nth_break_before(1) {
+        let word = p.current_range();
+        p.error_of_word("type", Place::Import, word);
+        take_words(p, 1);
+    }
 }
 
 /// The names an import lists, its `from` and its path: the first one missing is the one error.
@@ -117,12 +144,6 @@ fn refuse_word_for_from(p: &mut Parser<'_>) {
             fix: expr::write_instead("from"),
         });
     }
-}
-
-/// Reads what JavaScript lists after an `export`, at its `{` or `*`: names, and the file they come
-/// from, as an import has them. It has its one error, so nothing in it is another.
-pub(super) fn parse_refused_exports(p: &mut Parser<'_>) {
-    parse_names_and_path(p);
 }
 
 fn parse_path(p: &mut Parser<'_>) {

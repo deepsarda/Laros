@@ -60,23 +60,6 @@ pub(crate) fn is_word_before_a_types(word: &str) -> bool {
     )
 }
 
-/// Whether `word` is one that other languages write before a declaration, a function's or any other:
-/// `private static`, `async`, `override`.
-pub(crate) fn is_word_before_a_declaration(word: &str) -> bool {
-    is_word_before_a_types(word)
-        || matches!(
-            word,
-            "async"
-                | "default"
-                | "extern"
-                | "override"
-                | "readonly"
-                | "suspend"
-                | "unsafe"
-                | "virtual"
-        )
-}
-
 /// Whether `word` is what JavaScript, or Go, Swift, Ruby and Lua, have for no value: `null`.
 pub(crate) fn is_foreign_null(word: &str) -> bool {
     matches!(word, "undefined" | "nil")

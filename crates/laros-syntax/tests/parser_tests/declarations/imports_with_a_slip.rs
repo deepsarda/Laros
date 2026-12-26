@@ -3,14 +3,15 @@
 //! | "*" "as" identifier | "{" List1(ImportName) "}"`). It's one error, and the names and the path
 //! that can be read stay, as does the declaration below.
 
+use laros_diagnostics::words::Place;
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S020, S021, S156, S181},
+    messages::{S020, S021},
 };
 
 use super::{missing, missing_at_the_end, missing_before};
 use crate::reads_as::{assert_goes_on, assert_reads_as};
-use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag, of_word};
 
 const BELOW: &str = "record R { string s }\n";
 
@@ -68,40 +69,26 @@ fn an_import_of_types_with_no_brace_is_the_error_of_its_type_and_the_names_stay(
         &input,
         &format!("import {{ A, B }} from \"./a\"\n{BELOW}"),
         &["type"],
-        &[diag(
-            S156 {
-                word: "import type",
-                fix: NoteId::WriteOneLike.with([
-                    Arg::from(NoteId::ImportAlone),
-                    Arg::from("import A from \"…\""),
-                ]),
-            },
-            at(&input, "import type", 0),
+        &[of_word(
             "import type",
+            Place::Import,
+            at(&input, "import type", 0),
         )],
     );
 }
 
-/// JavaScript lets one import name the default export and others in braces. In Laros each is an
-/// import of its own (`imports_with_two_forms_at_once.rs`).
+/// A file of one's own has no default export, so the name beside the braces only lacks its own.
 #[test]
-fn a_name_beside_the_braces_is_one_error_over_the_names() {
+fn a_name_beside_the_braces_is_one_error_at_the_name() {
     let input = format!("import a, {{ b }} from \"./a\"\n{BELOW}");
-    let names = at(&input, "a, { b }", 0);
-    let to_the_path = names.start..names.end + " from \"./a\"".len();
     assert_parse(
         "import_of_a_name_and_braces",
         Entry::File,
         &input,
-        &[diag(
-            S181 {
-                first: "import a from \"./a\"",
-                second: "import { b } from \"./a\"",
-            },
-            names,
-            "a, { b }",
-        )
-        .safe_over(to_the_path, "a from \"./a\"\nimport { b } from \"./a\"")],
+        &[Diag {
+            text: "a".to_owned(),
+            ..of_word("import X from", Place::Import, at(&input, "a", 0))
+        }],
     );
 }
 

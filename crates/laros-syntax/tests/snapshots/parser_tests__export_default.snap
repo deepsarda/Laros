@@ -2,15 +2,16 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (156 bytes, trailing-lf) ===
+=== SOURCE (192 bytes, trailing-lf) ===
 export default function void a() { }
-export default function b() { }
+export default async function void b() { }
 export default 3
 export default { c: 1 }
 export default d
+export default component
 export function void e() { }
 === OUTPUT ===
-SOURCE_FILE@0..156
+SOURCE_FILE@0..192
   FUNCTION_DECL@0..36
     KW_EXPORT@0..6 "export"
     WHITESPACE@6..7 " "
@@ -33,91 +34,95 @@ SOURCE_FILE@0..156
       WHITESPACE@34..35 " "
       R_BRACE@35..36 "}"
   NEWLINE@36..37 "\n"
-  FUNCTION_DECL@37..68
+  FUNCTION_DECL@37..79
     KW_EXPORT@37..43 "export"
     WHITESPACE@43..44 " "
-    ERROR@44..51
+    ERROR@44..57
       NAME@44..51 "default"
-    WHITESPACE@51..52 " "
-    KW_FUNCTION@52..60 "function"
-    WHITESPACE@60..61 " "
-    NAME_DEF@61..62
-      NAME@61..62 "b"
-    PARAM_LIST@62..64
-      L_PAREN@62..63 "("
-      R_PAREN@63..64 ")"
-    WHITESPACE@64..65 " "
-    BLOCK@65..68
-      L_BRACE@65..66 "{"
-      WHITESPACE@66..67 " "
-      R_BRACE@67..68 "}"
-  NEWLINE@68..69 "\n"
-  ERROR@69..85
-    KW_EXPORT@69..75 "export"
+      WHITESPACE@51..52 " "
+      NAME@52..57 "async"
+    WHITESPACE@57..58 " "
+    KW_FUNCTION@58..66 "function"
+    WHITESPACE@66..67 " "
+    NAME_TYPE@67..71
+      KW_VOID@67..71 "void"
+    WHITESPACE@71..72 " "
+    NAME_DEF@72..73
+      NAME@72..73 "b"
+    PARAM_LIST@73..75
+      L_PAREN@73..74 "("
+      R_PAREN@74..75 ")"
     WHITESPACE@75..76 " "
-    ERROR@76..83
-      NAME@76..83 "default"
-    WHITESPACE@83..84 " "
-    ERROR@84..85
-      NUMBER@84..85 "3"
-  NEWLINE@85..86 "\n"
-  ERROR@86..109
-    KW_EXPORT@86..92 "export"
-    WHITESPACE@92..93 " "
-    ERROR@93..100
-      NAME@93..100 "default"
-    WHITESPACE@100..101 " "
-    ERROR@101..109
-      L_BRACE@101..102 "{"
-      WHITESPACE@102..103 " "
-      NAME@103..104 "c"
-      COLON@104..105 ":"
-      WHITESPACE@105..106 " "
-      NUMBER@106..107 "1"
-      WHITESPACE@107..108 " "
-      R_BRACE@108..109 "}"
-  NEWLINE@109..110 "\n"
-  ERROR@110..126
-    KW_EXPORT@110..116 "export"
-    WHITESPACE@116..117 " "
-    ERROR@117..124
-      NAME@117..124 "default"
-    WHITESPACE@124..125 " "
-    ERROR@125..126
-      NAME@125..126 "d"
-  NEWLINE@126..127 "\n"
-  FUNCTION_DECL@127..155
-    KW_EXPORT@127..133 "export"
-    WHITESPACE@133..134 " "
-    KW_FUNCTION@134..142 "function"
-    WHITESPACE@142..143 " "
-    NAME_TYPE@143..147
-      KW_VOID@143..147 "void"
-    WHITESPACE@147..148 " "
-    NAME_DEF@148..149
-      NAME@148..149 "e"
-    PARAM_LIST@149..151
-      L_PAREN@149..150 "("
-      R_PAREN@150..151 ")"
-    WHITESPACE@151..152 " "
-    BLOCK@152..155
-      L_BRACE@152..153 "{"
-      WHITESPACE@153..154 " "
-      R_BRACE@154..155 "}"
-  NEWLINE@155..156 "\n"
+    BLOCK@76..79
+      L_BRACE@76..77 "{"
+      WHITESPACE@77..78 " "
+      R_BRACE@78..79 "}"
+  NEWLINE@79..80 "\n"
+  ERROR@80..96
+    KW_EXPORT@80..86 "export"
+    WHITESPACE@86..87 " "
+    ERROR@87..94
+      NAME@87..94 "default"
+    WHITESPACE@94..95 " "
+    ERROR@95..96
+      NUMBER@95..96 "3"
+  NEWLINE@96..97 "\n"
+  ERROR@97..120
+    KW_EXPORT@97..103 "export"
+    WHITESPACE@103..104 " "
+    ERROR@104..111
+      NAME@104..111 "default"
+    WHITESPACE@111..112 " "
+    ERROR@112..120
+      L_BRACE@112..113 "{"
+      WHITESPACE@113..114 " "
+      NAME@114..115 "c"
+      COLON@115..116 ":"
+      WHITESPACE@116..117 " "
+      NUMBER@117..118 "1"
+      WHITESPACE@118..119 " "
+      R_BRACE@119..120 "}"
+  NEWLINE@120..121 "\n"
+  ERROR@121..137
+    KW_EXPORT@121..127 "export"
+    WHITESPACE@127..128 " "
+    ERROR@128..135
+      NAME@128..135 "default"
+    WHITESPACE@135..136 " "
+    ERROR@136..137
+      NAME@136..137 "d"
+  NEWLINE@137..138 "\n"
+  COMPONENT_DECL@138..162
+    KW_EXPORT@138..144 "export"
+    WHITESPACE@144..145 " "
+    ERROR@145..152
+      NAME@145..152 "default"
+    WHITESPACE@152..153 " "
+    NAME@153..162 "component"
+  NEWLINE@162..163 "\n"
+  FUNCTION_DECL@163..191
+    KW_EXPORT@163..169 "export"
+    WHITESPACE@169..170 " "
+    KW_FUNCTION@170..178 "function"
+    WHITESPACE@178..179 " "
+    NAME_TYPE@179..183
+      KW_VOID@179..183 "void"
+    WHITESPACE@183..184 " "
+    NAME_DEF@184..185
+      NAME@184..185 "e"
+    PARAM_LIST@185..187
+      L_PAREN@185..186 "("
+      R_PAREN@186..187 ")"
+    WHITESPACE@187..188 " "
+    BLOCK@188..191
+      L_BRACE@188..189 "{"
+      WHITESPACE@189..190 " "
+      R_BRACE@190..191 "}"
+  NEWLINE@191..192 "\n"
 === DIAGNOSTICS ===
-S156@0..14 "export default"
-    word: export default
-    fix: WriteOneLike(TheDeclarationWithoutIt, function void a())
-S156@37..51 "export default"
-    word: export default
-    fix: WriteOneLike(TheDeclarationWithoutIt, function void b())
-S156@69..83 "export default"
-    word: export default
-    fix: WriteOneLike(TheDeclarationWithoutIt, string title = "Home")
-S156@86..100 "export default"
-    word: export default
-    fix: WriteOneLike(TheDeclarationWithoutIt, string title = "Home")
-S156@110..124 "export default"
-    word: export default
-    fix: RemoveNeedlessExport
+declaration: export default@0..14 "export default"
+declaration: export default@37..57 "export default async"
+declaration: export default@80..94 "export default"
+declaration: export default@97..111 "export default"
+declaration: export default@121..135 "export default"
+declaration: export default@138..152 "export default"

@@ -262,14 +262,7 @@ fn an_import_that_keeps_its_names_silences_nothing() {
             "function void f() { React.x; useState(); «other»() }\n",
         ),
         &[
-            error(S181 {
-                first: "import React from \"preact/compat\"",
-                second: "import { useState } from \"preact/compat\"",
-            })
-            .rewritten_with(
-                " from \"preact/compat\"",
-                "React from \"preact/compat\"\nimport { useState } from \"preact/compat\"",
-            ),
+            error(S181 {}).rewritten_as("React from \"preact/compat\"\nimport { useState }"),
             unknown_function("other"),
         ],
     );

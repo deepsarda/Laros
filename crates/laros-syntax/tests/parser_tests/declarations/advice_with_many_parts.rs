@@ -6,7 +6,7 @@
 
 use laros_diagnostics::{
     Message, NoSource, NoteId,
-    messages::{S020, S108, S109, S153, S172, S175, S179, S181},
+    messages::{S020, S108, S109, S153, S172, S175, S179},
 };
 
 use crate::around::assert_none;
@@ -28,8 +28,6 @@ struct Form {
     advised: [&'static str; 2],
     /// The code to write, with `§` for all the parts.
     shown: &'static str,
-    /// What `laros fix` writes, in place of the text from the error's place to the line's end.
-    edit: Option<&'static str>,
 }
 
 const TYPE_PARTS: [&str; 2] = ["n№: string", "; "];
@@ -39,7 +37,7 @@ const CASES: [&str; 2] = ["N№", " | "];
 const NAMES: [&str; 2] = ["n№", ", "];
 const PARAMS: [&str; 2] = ["string n№", ", "];
 
-fn forms() -> [Form; 9] {
+fn forms() -> [Form; 8] {
     [
         Form {
             text: "record R(§)",
@@ -54,7 +52,6 @@ fn forms() -> [Form; 9] {
             written: ["number n№", ", "],
             advised: ["number n№", "; "],
             shown: "record R { § }",
-            edit: None,
         },
         Form {
             text: "interface User { §; function void f() }",
@@ -67,7 +64,6 @@ fn forms() -> [Form; 9] {
             written: TYPE_PARTS,
             advised: FIELDS,
             shown: "record UserData { § }",
-            edit: None,
         },
         Form {
             text: "function void f(x: { § }) { }",
@@ -81,7 +77,6 @@ fn forms() -> [Form; 9] {
             written: TYPE_PARTS,
             advised: FIELDS,
             shown: "record Value { § }",
-            edit: None,
         },
         Form {
             text: "function void f(x: §) { }",
@@ -96,21 +91,6 @@ fn forms() -> [Form; 9] {
             written: STRINGS,
             advised: CASES,
             shown: "union Value = §",
-            edit: None,
-        },
-        Form {
-            text: "import x, { § } from \"y\"",
-            message: S181 {
-                first: "import x from \"y\"",
-                second: "¶",
-            }
-            .into(),
-            place: "x, { § }",
-            quoted: "",
-            written: NAMES,
-            advised: NAMES,
-            shown: "import { § } from \"y\"",
-            edit: Some("x from \"y\"\nimport { § } from \"y\""),
         },
         // `void changed(number n1)` is a parameter's signature, and a field has a function's type.
         Form {
@@ -126,7 +106,6 @@ fn forms() -> [Form; 9] {
             written: ["number n№", ", "],
             advised: ["number", ", "],
             shown: "(§) => void changed",
-            edit: None,
         },
         Form {
             text: "component Card({ § }) { <p>a</p> }",
@@ -140,7 +119,6 @@ fn forms() -> [Form; 9] {
             written: NAMES,
             advised: PARAMS,
             shown: "component Card(§)",
-            edit: None,
         },
         Form {
             text: "const Card = ({ § }) => <p>a</p>",
@@ -157,7 +135,6 @@ fn forms() -> [Form; 9] {
             written: NAMES,
             advised: PARAMS,
             shown: "component Card(§) { … }",
-            edit: None,
         },
         // The body reads its props' fields, and each is a parameter.
         Form {
@@ -175,7 +152,6 @@ fn forms() -> [Form; 9] {
             written: ["@{props.n№}", " "],
             advised: PARAMS,
             shown: "component Card(§) { … }",
-            edit: None,
         },
     ]
 }
@@ -220,15 +196,8 @@ fn wrong_with(form: &Form, count: usize) -> Option<String> {
             .replace('¶', &up_to(100, &quoted)),
         &help.replace('¶', &up_to(300, &shown)),
     );
-    let expected = match form.edit {
-        Some(edit) => {
-            let range = error.at.start..line.len();
-            error.safe_over(range, &edit.replace('§', &advised))
-        }
-        None => error,
-    };
     let found = check(Entry::File, &input).diags;
-    (found != [expected]).then(|| format!("{line:?}\n  {found:?}"))
+    (found != [error]).then(|| format!("{line:?}\n  {found:?}"))
 }
 
 /// How many parts the advice has room for: a few, and as many as a type or a list of props really
@@ -251,9 +220,9 @@ fn advice_with_a_part_for_each_part_that_was_written_leaves_none_out() {
     assert_none(&wrong, forms.len() * (SHORT.len() + LONG.len()));
 }
 
-/// Only the 300 characters end it, and what `laros fix` writes has every part.
+/// Only the 300 characters end it.
 #[test]
-fn advice_with_too_many_parts_is_cut_after_300_characters_and_an_edit_is_not() {
+fn advice_with_too_many_parts_is_cut_after_300_characters() {
     let forms = forms();
     let mut wrong = Vec::new();
     for form in &forms {

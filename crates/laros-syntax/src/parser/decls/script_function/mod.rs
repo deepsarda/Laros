@@ -123,11 +123,9 @@ fn function_type_at(p: &mut Parser<'_>, at: usize) -> Option<(Params, Option<Tex
 }
 
 /// Reads the constant at the cursor, whose value is `function`, as the function it's meant to be,
-/// into the node open around it, with one error at its `const`. That stands after `words` words, like
-/// `private`.
-pub(crate) fn parse_constant_function(p: &mut Parser<'_>, words: usize, function: ScriptFunction) {
-    let word = p.current_range().cover(p.nth_range(words));
-    p.error_at(S196::FunctionInAVariable {}, word);
+/// into the node open around it, with one error at its `const`.
+pub(crate) fn parse_constant_function(p: &mut Parser<'_>, function: ScriptFunction) {
+    p.error_here(S196::FunctionInAVariable {});
     parse_kept_function(p, function);
 }
 

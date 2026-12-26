@@ -3,13 +3,16 @@
 //! `mut` or `derived`, in the one that uses it.
 
 use laros_base::{FilePath, TextRange};
+use laros_diagnostics::words::{self, Place};
 use laros_diagnostics::{Message, messages::S072};
 
 use crate::SyntaxKind;
+use crate::lexer::range_usize;
+use crate::parser::ahead::code_at;
 use crate::parser::decls::dispatch::at_top_level_recovery;
 use crate::parser::decls::names::parse_name_def;
 use crate::parser::decls::setup::skip_with_lines_that_go_on;
-use crate::parser::decls::words_before::words_before_value_of_a_body;
+use crate::parser::decls::strings::at_string;
 use crate::parser::parts::end_of_brackets;
 use crate::parser::stmt::{self, ContextualStmt, ends_line};
 use crate::parser::{Marker, Parser, expr};
@@ -35,10 +38,36 @@ pub(super) fn what_stands_here(p: &mut Parser<'_>) -> Message {
     }
 }
 
-/// Whether what stands at the cursor reads as a statement, like `derived number total = a + b`, with
-/// the words of other languages before it or not. A name alone on its line, or with a word that's no
-/// operator or a `:` after it, is no value: most likely a declaration starts there, whose word isn't
-/// Laros's or isn't all typed yet.
+/// Skips what other languages have at the top of a file, with the error of its row, and returns whether it stood
+/// at the cursor: `"use client"`, a `<script>` with all it holds, or a line like `package todos`.
+pub(super) fn refuse_line_of_another_language(p: &mut Parser<'_>) -> bool {
+    let at = p.current_range();
+    let start = usize::from(at.start());
+    let (word, place, end) = if at_string(p, 0) {
+        let end = code_at(p, start).end;
+        (p.text()[start..end].replace('\'', "\""), Place::Top, end)
+    } else if p.at_tag_start() && p.tag_name_at(start + 1) == "script" {
+        let tag = p.text()[start..].find('>').map_or(1, |close| close + 1);
+        ("<script>".to_owned(), Place::Top, start + tag)
+    } else if p.at(SyntaxKind::NAME) && p.nth(1) == SyntaxKind::NAME && !p.nth_break_before(1) {
+        (p.text()[at].to_owned(), Place::Import, at.end().into())
+    } else {
+        return false;
+    };
+    if words::row(&word, place).is_none() {
+        return false;
+    }
+    p.skip_construct();
+    if place == Place::Import {
+        p.skip_rest_of_line();
+    }
+    p.error_of_word(&word, place, range_usize(start, end));
+    true
+}
+
+/// Whether what stands at the cursor reads as a statement, like `derived number total = a + b`. A name
+/// alone on its line, or with a word that's no operator or a `:` after it, is no value: most likely a
+/// declaration starts there, whose word isn't Laros's or isn't all typed yet.
 fn at_statement(p: &mut Parser<'_>) -> bool {
     if !p.at(SyntaxKind::NAME) {
         let starts_constant = matches!(
@@ -47,7 +76,7 @@ fn at_statement(p: &mut Parser<'_>) -> bool {
         );
         return !starts_constant && stmt::at_stmt_start(p);
     }
-    let declares = stmt::contextual_stmt_at(p).is_some() || words_before_value_of_a_body(p) > 0;
+    let declares = stmt::contextual_stmt_at(p).is_some();
     let next = p.nth(1);
     if declares || next == SyntaxKind::KW_IS || expr::is_infix_word(p, 1) {
         return true;

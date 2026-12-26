@@ -4,15 +4,15 @@
 //! specification → Declarations → The order of parts). That's a function, or a `const`, `let` or
 //! `var` with a lambda, whose name starts with an uppercase letter and whose body gives markup.
 
+use laros_diagnostics::words::Place;
 use laros_diagnostics::{
     NoteId,
-    messages::{S103, S104, S106, S156, S179},
+    messages::{S103, S104, S106, S179},
 };
 use laros_syntax::SyntaxKind;
 
-use super::lists_after_export::{EXPORT_WHERE_DECLARED, REMOVE_IT};
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag, of_word};
 
 /// The one error over `header`, which starts at `start`. `right` is the header in Laros.
 fn as_in_react(start: usize, header: &str, right: &str) -> Diag {
@@ -129,10 +129,9 @@ fn a_constant_whose_lambda_gives_markup_is_one_error_over_its_header() {
     assert_one_error_over_the_header(&CONSTANTS, &LAMBDA_BODIES);
 }
 
-/// `export default Card` below its declaration shares what's declared there. "An import names the file that
-/// declares what it takes", so the line says nothing, and in a server file `export` goes where it's declared.
+/// `export default Card` below its declaration shares what's declared there, so the line declares nothing.
 #[test]
-fn an_export_default_of_a_name_alone_is_one_error_that_says_to_remove_it() {
+fn an_export_default_of_a_name_alone_is_one_error() {
     let mut wrong = Vec::new();
     let files = [
         "component Card(string title) { <p>@{title}</p> }\n§\n",
@@ -142,24 +141,18 @@ fn an_export_default_of_a_name_alone_is_one_error_that_says_to_remove_it() {
     let lines = ["export default Card", "export default Card;"];
     for file in files {
         for line in lines {
-            for (entry, fix) in [
-                (Entry::File, REMOVE_IT),
-                (Entry::ServerFile, EXPORT_WHERE_DECLARED),
-            ] {
-                wrong.extend(differs((entry, file), line, "number a = 1", |start| {
-                    diag(
-                        S156 {
-                            word: "export default",
-                            fix,
-                        },
-                        start..start + "export default".len(),
-                        "export default",
-                    )
-                }));
-            }
+            wrong.extend(differs(
+                (Entry::File, file),
+                line,
+                "number a = 1",
+                |start| {
+                    let words = start..start + "export default".len();
+                    of_word("export default", Place::Declaration, words)
+                },
+            ));
         }
     }
-    assert_none(&wrong, files.len() * lines.len() * 2);
+    assert_none(&wrong, files.len() * lines.len());
 }
 
 /// Each is a component of the file, with its name and its markup, so what's below reads as usual.
@@ -246,8 +239,7 @@ fn an_uppercase_function_that_gives_no_markup_is_no_component() {
     );
 }
 
-/// What it returns tells its type, so nobody is sent to `void`. The advice for `export default` has
-/// that type too, and "what the advice already writes is no error of its own".
+/// What it returns tells its type, so nobody is sent to `void`.
 #[test]
 fn a_lowercase_function_with_no_type_that_returns_markup_is_told_markup() {
     let bodies = [
@@ -260,21 +252,6 @@ fn a_lowercase_function_with_no_type_that_returns_markup_is_told_markup() {
             let input = format!("function card{parameters}{body}\nnumber n = 1\n");
             let expected = [no_markup_type(&input)];
             assert_eq!(check(Entry::File, &input).diags, expected, "{input}");
-            let input = format!("export default {input}");
-            for (entry, instead) in [
-                (Entry::File, "the declaration without it, like function"),
-                (Entry::ServerFile, "`export` alone, like export function"),
-            ] {
-                let default = diag(
-                    S156 {
-                        word: "export default",
-                        fix: format!("Write {instead} Markup card{parameters}."),
-                    },
-                    0.."export default".len(),
-                    "export default",
-                );
-                assert_eq!(check(entry, &input).diags, [default], "{entry:?}: {input}");
-            }
         }
     }
 }

@@ -100,12 +100,11 @@ fn a_function_with_words_before_it_is_one_error_behind_any_operator() {
 }
 
 /// The words that other languages write before a declaration, and Laros has none of.
-const WORDS: [&str; 20] = [
+const WORDS: [&str; 19] = [
     "abstract",
     "async",
     "default",
     "extern",
-    "final",
     "inline",
     "internal",
     "open",

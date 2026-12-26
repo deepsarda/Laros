@@ -15,7 +15,7 @@ use crate::parser::decls::dispatch;
 use crate::parser::decls::lists::Lines;
 use crate::parser::decls::refused::bump_through_names;
 use crate::parser::decls::strings::skip_string_left_open;
-use crate::parser::decls::words_before::{refuse_words_before_function, words_before_declaration};
+use crate::parser::decls::words_before::refuse_words_in_front;
 use crate::parser::lines::first_line_of;
 use crate::parser::stmt::{self, StmtList, ValueSite};
 
@@ -41,9 +41,7 @@ pub(super) fn parse_members(p: &mut Parser<'_>) {
         // the mistake, not its place, and so is one whose name can't be a value's.
         let item = lines.start(p);
         stmt::read_misspelled_keyword(p, stmt::KeywordPlace::Declaration);
-        // Before a value is looked for, whose type `protected` could be: `protected static final
-        // function void g() { … }`.
-        refuse_words_before_function(p);
+        refuse_words_in_front(p);
         let member = p.start();
         let unread = if let Some(kind) = stmt::parse_foreign_declaration(p, ValueSite::Body) {
             member.complete(p, kind);
@@ -136,8 +134,7 @@ fn report(p: &mut Parser<'_>, range: TextRange, fix: NoteId) {
 
 /// Where the line at the cursor belongs instead.
 fn fix_for(p: &mut Parser<'_>) -> NoteId {
-    let word = words_before_declaration(p);
-    if dispatch::is_declaration_at(p, word) {
+    if dispatch::at_declaration(p) {
         return NoteId::MoveOutOfTheStore;
     }
     match p.current() {

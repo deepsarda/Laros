@@ -2,14 +2,13 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (156 bytes, trailing-lf) ===
+=== SOURCE (125 bytes, trailing-lf) ===
 import type { A, B as Bee } from "./b"
 import type Chart from "chart.js"
 import type * as d3 from "d3"
-import typeof Maps from "maps"
 record R { string a }
 === OUTPUT ===
-SOURCE_FILE@0..156
+SOURCE_FILE@0..125
   IMPORT_DECL@0..38
     KW_IMPORT@0..6 "import"
     WHITESPACE@6..7 " "
@@ -82,50 +81,27 @@ SOURCE_FILE@0..156
       STRING_TEXT@99..101 "d3"
       STRING_CLOSE@101..102 "\""
   NEWLINE@102..103 "\n"
-  IMPORT_DECL@103..133
-    KW_IMPORT@103..109 "import"
+  RECORD_DECL@103..124
+    NAME@103..109 "record"
     WHITESPACE@109..110 " "
-    ERROR@110..116
-      NAME@110..116 "typeof"
-    WHITESPACE@116..117 " "
-    IMPORT_SPEC@117..121
-      NAME_DEF@117..121
-        NAME@117..121 "Maps"
-    WHITESPACE@121..122 " "
-    NAME@122..126 "from"
-    WHITESPACE@126..127 " "
-    STRING_EXPR@127..133
-      STRING_OPEN@127..128 "\""
-      STRING_TEXT@128..132 "maps"
-      STRING_CLOSE@132..133 "\""
-  NEWLINE@133..134 "\n"
-  RECORD_DECL@134..155
-    NAME@134..140 "record"
-    WHITESPACE@140..141 " "
-    NAME_DEF@141..142
-      NAME@141..142 "R"
-    WHITESPACE@142..143 " "
-    L_BRACE@143..144 "{"
-    WHITESPACE@144..145 " "
-    FIELD_DECL@145..153
-      NAME_TYPE@145..151
-        KW_STRING@145..151 "string"
-      WHITESPACE@151..152 " "
-      NAME_DEF@152..153
-        NAME@152..153 "a"
-    WHITESPACE@153..154 " "
-    R_BRACE@154..155 "}"
-  NEWLINE@155..156 "\n"
+    NAME_DEF@110..111
+      NAME@110..111 "R"
+    WHITESPACE@111..112 " "
+    L_BRACE@112..113 "{"
+    WHITESPACE@113..114 " "
+    FIELD_DECL@114..122
+      NAME_TYPE@114..120
+        KW_STRING@114..120 "string"
+      WHITESPACE@120..121 " "
+      NAME_DEF@121..122
+        NAME@121..122 "a"
+    WHITESPACE@122..123 " "
+    R_BRACE@123..124 "}"
+  NEWLINE@124..125 "\n"
 === DIAGNOSTICS ===
-S156@0..11 "import type"
-    word: import type
-    fix: WriteOneLike(ImportAlone, import { A, B as Bee } from "…")
-S156@39..50 "import type"
-    word: import type
-    fix: WriteOneLike(ImportAlone, import Chart from "…")
-S156@73..84 "import type"
-    word: import type
-    fix: WriteOneLike(ImportAlone, import * as d3 from "…")
-S156@103..116 "import typeof"
-    word: import typeof
-    fix: WriteOneLike(ImportAlone, import Maps from "…")
+import: import type@0..11 "import type"
+    safe: "import"
+import: import type@39..50 "import type"
+    safe: "import"
+import: import type@73..84 "import type"
+    safe: "import"

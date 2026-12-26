@@ -42,15 +42,14 @@ pub(super) fn parse_in_list(
         parse_foreign_type(p, ty);
         return Some(SyntaxKind::ERROR);
     }
-    let words = decls::words_before_constant(p);
-    if let Some(function) = decls::constant_function_at(p, words) {
+    if let Some(function) = decls::constant_function_at(p, 0) {
         return Some(several::parse_with_others(p, |p| {
-            decls::parse_constant_function(p, words, function);
+            decls::parse_constant_function(p, function);
             SyntaxKind::FUNCTION_DECL
         }));
     }
-    if let Some(value) = parts_value_at(p, words) {
-        parse_value_in_parts(p, words, value);
+    if let Some(value) = parts_value_at(p) {
+        parse_value_in_parts(p, value);
         return Some(SyntaxKind::ERROR);
     }
     if misread::is_another_statement(p, site) {
@@ -71,8 +70,8 @@ pub(super) fn parse_in_list(
 /// statements.
 pub(super) fn at_foreign_declaration(p: &mut Parser<'_>) -> bool {
     foreign_type_at(p).is_some()
-        || is_constant_of_javascript_at(p, 0)
-        || decls::words_before_constant(p) > 0
+        || decls::constant_function_at(p, 0).is_some()
+        || parts_value_at(p).is_some()
         || (!misread::is_another_statement(p, ValueSite::Body)
             && (foreign_function::at_statement(p).is_some()
                 || misread::misread_at(p, ValueSite::Body, StmtList::Code).is_some()))
@@ -84,7 +83,6 @@ pub(super) fn at_foreign_word(p: &mut Parser<'_>) -> bool {
     at_foreign_declaration(p)
         && (foreign_type_at(p).is_some()
             || is_declaring_word(p, 0)
-            || decls::words_before_constant(p) > 0
             || foreign_function::at_statement(p).is_some())
 }
 
@@ -95,30 +93,19 @@ struct ValueInParts {
     value: Option<usize>,
 }
 
-/// The value taken apart at lookahead token `n`, if one is: `const { a, b } = c` or
-/// `let [a, b]: string[] = c`.
-fn parts_value_at(p: &mut Parser<'_>, n: usize) -> Option<ValueInParts> {
-    let open = n + 1;
-    if !is_declaring_word(p, n) || p.nth_is_contiguous_with_prev(open) || !parts::opens_at(p, open)
-    {
+/// The value taken apart at the cursor, if one is: `const { a, b } = c` or `let [a, b]: string[] = c`.
+fn parts_value_at(p: &mut Parser<'_>) -> Option<ValueInParts> {
+    if !is_declaring_word(p, 0) || p.nth_is_contiguous_with_prev(1) || !parts::opens_at(p, 1) {
         return None;
     }
-    let value = parts::value_after(p, open);
-    (value.is_some() || parts::awaits_value(p, open)).then_some(ValueInParts { value })
+    let value = parts::value_after(p, 1);
+    (value.is_some() || parts::awaits_value(p, 1)).then_some(ValueInParts { value })
 }
 
-/// Whether a constant that JavaScript alone has a form for stands at lookahead token `n`: one that
-/// keeps a function, or that takes a value apart.
-pub(crate) fn is_constant_of_javascript_at(p: &mut Parser<'_>, n: usize) -> bool {
-    decls::constant_function_at(p, n).is_some() || parts_value_at(p, n).is_some()
-}
-
-/// The declaration of a value taken apart, with its one error at the parts, whose `const` stands after
-/// `words` words. Each name is one to declare.
-fn parse_value_in_parts(p: &mut Parser<'_>, words: usize, ValueInParts { value }: ValueInParts) {
-    for _ in 0..=words {
-        p.bump();
-    }
+/// The declaration of a value taken apart, with its one error at the parts. Each name is one to
+/// declare.
+fn parse_value_in_parts(p: &mut Parser<'_>, ValueInParts { value }: ValueInParts) {
+    p.bump(); // `const`
     let in_braces = p.at(SyntaxKind::L_BRACE);
     let from = p.checkpoint();
     parts::parse_parts(p, Names::Values);

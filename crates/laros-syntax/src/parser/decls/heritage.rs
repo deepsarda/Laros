@@ -115,7 +115,7 @@ fn end_of_heritage_after(p: &mut Parser<'_>, at: usize, signs: &[&str]) -> Optio
 /// Takes what [`end_of_heritage`] reads from the cursor on into the node open around it, an error
 /// node, and returns whether it took any. What's read ahead goes on past the end of a hole that a
 /// line break cuts off, and nothing there is the hole's to take.
-pub(crate) fn bump_heritage(p: &mut Parser<'_>) -> bool {
+fn bump_heritage(p: &mut Parser<'_>) -> bool {
     // A `:` on the name's line may have a block below it, as in Python.
     let signs = if p.current_break_before() {
         OF_INTERFACE

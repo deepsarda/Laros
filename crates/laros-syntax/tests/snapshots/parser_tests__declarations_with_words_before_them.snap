@@ -2,16 +2,22 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (243 bytes, trailing-lf) ===
+=== SOURCE (331 bytes, trailing-lf) ===
 private function string label() { return "a" }
 public static newtype Id(string)
 internal component Card() { <p>a</p> }
 export private function void save() { }
 @owner
-private static final async store Saved { mut number a = 1 }
+private static async store Saved { mut number a = 1 }
+function void f() {
+  async function void g() { }
+}
+impl R {
+  public function void h() { }
+}
 number below = 1
 === OUTPUT ===
-SOURCE_FILE@0..243
+SOURCE_FILE@0..331
   FUNCTION_DECL@0..46
     ERROR@0..7
       NAME@0..7 "private"
@@ -107,70 +113,134 @@ SOURCE_FILE@0..243
       WHITESPACE@156..157 " "
       R_BRACE@157..158 "}"
   NEWLINE@158..159 "\n"
-  STORE_DECL@159..225
+  STORE_DECL@159..219
     ATTRIBUTE@159..165
       AT@159..160 "@"
       NAME_REF@160..165
         NAME@160..165 "owner"
     NEWLINE@165..166 "\n"
-    ERROR@166..192
+    ERROR@166..186
       NAME@166..173 "private"
       WHITESPACE@173..174 " "
       NAME@174..180 "static"
       WHITESPACE@180..181 " "
-      NAME@181..186 "final"
-      WHITESPACE@186..187 " "
-      NAME@187..192 "async"
+      NAME@181..186 "async"
+    WHITESPACE@186..187 " "
+    NAME@187..192 "store"
     WHITESPACE@192..193 " "
-    NAME@193..198 "store"
+    NAME_DEF@193..198
+      NAME@193..198 "Saved"
     WHITESPACE@198..199 " "
-    NAME_DEF@199..204
-      NAME@199..204 "Saved"
-    WHITESPACE@204..205 " "
-    BLOCK@205..225
-      L_BRACE@205..206 "{"
-      WHITESPACE@206..207 " "
-      VALUE_DECL@207..223
-        KW_MUT@207..210 "mut"
-        WHITESPACE@210..211 " "
-        NAME_TYPE@211..217
-          KW_NUMBER@211..217 "number"
-        WHITESPACE@217..218 " "
-        NAME_DEF@218..219
-          NAME@218..219 "a"
-        WHITESPACE@219..220 " "
-        EQ@220..221 "="
-        WHITESPACE@221..222 " "
-        LITERAL_EXPR@222..223
-          NUMBER@222..223 "1"
-      WHITESPACE@223..224 " "
-      R_BRACE@224..225 "}"
-  NEWLINE@225..226 "\n"
-  VALUE_DECL@226..242
-    NAME_TYPE@226..232
-      KW_NUMBER@226..232 "number"
-    WHITESPACE@232..233 " "
-    NAME_DEF@233..238
-      NAME@233..238 "below"
-    WHITESPACE@238..239 " "
-    EQ@239..240 "="
-    WHITESPACE@240..241 " "
-    LITERAL_EXPR@241..242
-      NUMBER@241..242 "1"
-  NEWLINE@242..243 "\n"
+    BLOCK@199..219
+      L_BRACE@199..200 "{"
+      WHITESPACE@200..201 " "
+      VALUE_DECL@201..217
+        KW_MUT@201..204 "mut"
+        WHITESPACE@204..205 " "
+        NAME_TYPE@205..211
+          KW_NUMBER@205..211 "number"
+        WHITESPACE@211..212 " "
+        NAME_DEF@212..213
+          NAME@212..213 "a"
+        WHITESPACE@213..214 " "
+        EQ@214..215 "="
+        WHITESPACE@215..216 " "
+        LITERAL_EXPR@216..217
+          NUMBER@216..217 "1"
+      WHITESPACE@217..218 " "
+      R_BRACE@218..219 "}"
+  NEWLINE@219..220 "\n"
+  FUNCTION_DECL@220..271
+    KW_FUNCTION@220..228 "function"
+    WHITESPACE@228..229 " "
+    NAME_TYPE@229..233
+      KW_VOID@229..233 "void"
+    WHITESPACE@233..234 " "
+    NAME_DEF@234..235
+      NAME@234..235 "f"
+    PARAM_LIST@235..237
+      L_PAREN@235..236 "("
+      R_PAREN@236..237 ")"
+    WHITESPACE@237..238 " "
+    BLOCK@238..271
+      L_BRACE@238..239 "{"
+      NEWLINE@239..240 "\n"
+      WHITESPACE@240..242 "  "
+      ERROR@242..247
+        NAME@242..247 "async"
+      WHITESPACE@247..248 " "
+      FUNCTION_DECL@248..269
+        KW_FUNCTION@248..256 "function"
+        WHITESPACE@256..257 " "
+        NAME_TYPE@257..261
+          KW_VOID@257..261 "void"
+        WHITESPACE@261..262 " "
+        NAME_DEF@262..263
+          NAME@262..263 "g"
+        PARAM_LIST@263..265
+          L_PAREN@263..264 "("
+          R_PAREN@264..265 ")"
+        WHITESPACE@265..266 " "
+        BLOCK@266..269
+          L_BRACE@266..267 "{"
+          WHITESPACE@267..268 " "
+          R_BRACE@268..269 "}"
+      NEWLINE@269..270 "\n"
+      R_BRACE@270..271 "}"
+  NEWLINE@271..272 "\n"
+  IMPL_DECL@272..313
+    NAME@272..276 "impl"
+    WHITESPACE@276..277 " "
+    NAME_TYPE@277..278
+      NAME@277..278 "R"
+    WHITESPACE@278..279 " "
+    L_BRACE@279..280 "{"
+    NEWLINE@280..281 "\n"
+    WHITESPACE@281..283 "  "
+    FUNCTION_DECL@283..311
+      ERROR@283..289
+        NAME@283..289 "public"
+      WHITESPACE@289..290 " "
+      KW_FUNCTION@290..298 "function"
+      WHITESPACE@298..299 " "
+      NAME_TYPE@299..303
+        KW_VOID@299..303 "void"
+      WHITESPACE@303..304 " "
+      NAME_DEF@304..305
+        NAME@304..305 "h"
+      PARAM_LIST@305..307
+        L_PAREN@305..306 "("
+        R_PAREN@306..307 ")"
+      WHITESPACE@307..308 " "
+      BLOCK@308..311
+        L_BRACE@308..309 "{"
+        WHITESPACE@309..310 " "
+        R_BRACE@310..311 "}"
+    NEWLINE@311..312 "\n"
+    R_BRACE@312..313 "}"
+  NEWLINE@313..314 "\n"
+  VALUE_DECL@314..330
+    NAME_TYPE@314..320
+      KW_NUMBER@314..320 "number"
+    WHITESPACE@320..321 " "
+    NAME_DEF@321..326
+      NAME@321..326 "below"
+    WHITESPACE@326..327 " "
+    EQ@327..328 "="
+    WHITESPACE@328..329 " "
+    LITERAL_EXPR@329..330
+      NUMBER@329..330 "1"
+  NEWLINE@330..331 "\n"
 === DIAGNOSTICS ===
-S156@0..7 "private"
-    word: private
-    fix: WriteOneLike(TheDeclarationWithoutIt, function string label())
-S156@47..60 "public static"
-    word: public static
-    fix: WriteOneLike(TheDeclarationWithoutIt, newtype Id)
-S156@80..88 "internal"
-    word: internal
-    fix: WriteOneLike(TheDeclarationWithoutIt, component Card)
-S156@126..133 "private"
-    word: private
-    fix: WriteOneLike(TheDeclarationWithoutIt, function void save())
-S156@166..192 "private static final async"
-    word: private static final async
-    fix: WriteOneLike(TheDeclarationWithoutIt, store Saved)
+declaration: private@0..7 "private"
+    safe: "" over 0..8
+declaration: public@47..60 "public static"
+declaration: internal@80..88 "internal"
+    safe: "" over 80..89
+declaration: private@126..133 "private"
+    safe: "" over 126..134
+declaration: private@166..186 "private static async"
+    safe: "" over 166..187
+declaration: async@242..247 "async"
+    safe: "" over 242..248
+declaration: public@283..289 "public"

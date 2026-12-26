@@ -326,6 +326,7 @@ S114: «kind» takes no type parameters
 S115: `«found»` has to stand in front of something, and there's nothing after it
     - If you're not done, write the function that it belongs to below it.
     - If it's left over, take it out.
+      laros fix takes it out
 S117: Every `import` goes at the top of the file
     - Move this one up, above everything else.
 S118: a store holds values and functions, so `«found»` can't stand in it
@@ -471,8 +472,9 @@ S179: `«name»` is «kind», written as in React
     - Write `«right» { … }`, with «moved»its markup in the body and no `return`«rest».
 S180: «whose»'s body has no `return`: its markup stands in it
     - «fix»
-S181: an import has one form, and this has two at once
-    - Write two imports: `«first»` and `«second»`.
+S181: An import can only have one of these: a name, a list in braces, or a `* as`
+    - Write two imports, one for each.
+      laros fix writes both imports
 S182: You can only make one variable at a time
     - Write a line for each, with its own type, for example: `number width = 5` and below it `number height = 3`.
 S183: This address is a text, and its quotes are missing

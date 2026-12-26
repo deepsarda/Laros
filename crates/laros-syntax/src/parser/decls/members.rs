@@ -8,7 +8,7 @@ use crate::parser::decls::function::parse_signature;
 use crate::parser::decls::lists::Lines;
 use crate::parser::decls::refused::bump_through_names;
 use crate::parser::decls::strings::skip_string_left_open;
-use crate::parser::decls::words_before::refuse_words_before_function;
+use crate::parser::decls::words_before::refuse_words_in_front;
 use crate::parser::decls::{interface, parse_attributes, parse_function_decl_body};
 use crate::parser::{Parser, note, stmt};
 
@@ -36,7 +36,7 @@ pub(super) fn parse_functions(p: &mut Parser<'_>, list: Body) {
         let member = p.start();
         let attributes = parse_attributes(p);
         stmt::read_misspelled_keyword(p, stmt::KeywordPlace::Function);
-        refuse_words_before_function(p);
+        refuse_words_in_front(p);
         if p.at(SyntaxKind::KW_FUNCTION) {
             if signatures {
                 parse_signature(p, attributes);

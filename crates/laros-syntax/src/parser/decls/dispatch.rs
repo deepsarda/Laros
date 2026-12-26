@@ -155,7 +155,7 @@ pub(crate) fn at_declaration(p: &mut Parser<'_>) -> bool {
 }
 
 /// [`at_declaration`] for lookahead token `n`.
-pub(crate) fn is_declaration_at(p: &mut Parser<'_>, n: usize) -> bool {
+fn is_declaration_at(p: &mut Parser<'_>, n: usize) -> bool {
     let Some(word) = decl_word_at(p, n) else {
         return false;
     };

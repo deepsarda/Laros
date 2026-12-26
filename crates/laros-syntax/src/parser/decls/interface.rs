@@ -3,10 +3,7 @@
 //! One that extends another has what's in that one written in it too, since nothing inherits.
 
 use laros_base::TextRange;
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S156, S175},
-};
+use laros_diagnostics::{NoteId, messages::S175};
 
 use crate::SyntaxKind;
 use crate::parser::decls::attributes::after_attributes;
@@ -21,38 +18,13 @@ use crate::parser::decls::typed_name::parse_typed_name;
 use crate::parser::foreign::{
     Place, fills_a_message, pair_at, record_example, tokens_range, written_in,
 };
-use crate::parser::sharing::export_before;
 use crate::parser::stmt::ends_line;
 use crate::parser::{Checkpoint, Parser};
 
 pub(super) fn parse_interface_decl(p: &mut Parser<'_>) -> SyntaxKind {
     let interface = InterfaceAhead::at(p, 0);
     let from = p.checkpoint();
-    interface.parse(p, from, None)
-}
-
-/// Reads the interface after an `export default` at the cursor, if one stands there whose own error
-/// tells how it's exported: one that extends another, or that's a record. After an `export` alone,
-/// any other one is right.
-pub(super) fn parse_exported_by_default(p: &mut Parser<'_>) -> Option<SyntaxKind> {
-    let is_one = p.at(SyntaxKind::KW_EXPORT)
-        && p.nth_is_contextual_kw(1, "default")
-        && p.nth_is_contextual_kw(2, "interface")
-        && p.nth(3) == SyntaxKind::NAME;
-    if !is_one {
-        return None;
-    }
-    let interface = InterfaceAhead::at(p, 2);
-    if interface.extended.is_none() && matches!(interface.holds, Holds::Functions { .. }) {
-        return None;
-    }
-    let from = p.checkpoint();
-    let words = tokens_range(p, 0, 2);
-    p.bump();
-    let err = p.start();
-    p.bump();
-    err.complete(p, SyntaxKind::ERROR);
-    Some(interface.parse(p, from, Some(words)))
+    interface.parse(p, from)
 }
 
 /// An interface, read ahead of the cursor.
@@ -91,9 +63,8 @@ impl InterfaceAhead {
         Self { extended, holds }
     }
 
-    /// Reads it at the cursor into the node open around it, which started at `from`. An `export
-    /// default` before it, at `default`, is a part of its error.
-    fn parse(self, p: &mut Parser<'_>, from: Checkpoint, default: Option<TextRange>) -> SyntaxKind {
+    /// Reads it at the cursor into the node open around it, which started at `from`.
+    fn parse(self, p: &mut Parser<'_>, from: Checkpoint) -> SyntaxKind {
         let extended = self.extended.as_ref();
         match self.holds {
             Holds::Fields => {
@@ -101,11 +72,11 @@ impl InterfaceAhead {
                 SyntaxKind::RECORD_DECL
             }
             Holds::Nothing => {
-                parse_without_items(p, extended, default);
+                parse_without_items(p, extended);
                 SyntaxKind::RECORD_DECL
             }
             Holds::Functions { has_fields } => {
-                parse_with_functions(p, extended, has_fields, default);
+                parse_with_functions(p, extended, has_fields);
                 SyntaxKind::INTERFACE_DECL
             }
         }
@@ -114,42 +85,20 @@ impl InterfaceAhead {
 
 /// Reads the interface at the cursor, which holds functions. Where it `has_fields` too, what it
 /// `extended` may have some.
-fn parse_with_functions(
-    p: &mut Parser<'_>,
-    extended: Option<&Heritage>,
-    has_fields: bool,
-    default: Option<TextRange>,
-) {
+fn parse_with_functions(p: &mut Parser<'_>, extended: Option<&Heritage>, has_fields: bool) {
     let header = Header::start(p);
     let name = parse_name_alone(p, NoteId::AnInterface);
     if let (Some(extended), Some(name)) = (extended, name) {
-        let (export, name) = (export_before(p, default.is_some()), &p.text()[name]);
+        let name = &p.text()[name];
         let fix = if has_fields {
             let record = record_beside(name);
-            extended.bases.record_or_interface(p, export, &record, name)
+            extended.bases.record_or_interface(p, "", &record, name)
         } else {
-            extended.bases.interface(p, export, name)
+            extended.bases.interface(p, "", name)
         };
-        refuse_extended(p, extended, default, fix);
-    }
-    header.body(p, Body::Signatures(name), Lacks::Brace);
-}
-
-/// Takes what an interface `extended` at the cursor, with one error whose advice is `fix`: at the
-/// `export default` before the interface, whose advice it is too, or else there.
-fn refuse_extended(p: &mut Parser<'_>, extended: &Heritage, default: Option<TextRange>, fix: Arg) {
-    if let Some(default) = default {
-        p.error_at(
-            S156 {
-                word: p.quote(default),
-                fix,
-            },
-            default,
-        );
-        extended.skip(p);
-    } else {
         extended.refuse(p, fix);
     }
+    header.body(p, Body::Signatures(name), Lacks::Brace);
 }
 
 /// What the interface extends whose name is lookahead token `name`.
@@ -257,18 +206,15 @@ fn parse_as_record(p: &mut Parser<'_>, extended: Option<&Heritage>, from: Checkp
 
 /// Reads the interface at the cursor, which holds only what the types it `extended` have. In
 /// TypeScript that's most often fields, so it's read as a record, but only those types tell.
-fn parse_without_items(
-    p: &mut Parser<'_>,
-    extended: Option<&Heritage>,
-    default: Option<TextRange>,
-) {
+fn parse_without_items(p: &mut Parser<'_>, extended: Option<&Heritage>) {
     let header = Header::start(p);
     let name = p.current_range();
     let head = parse_name_to_write(p);
     if let (Some(extended), Some(head)) = (extended, head) {
-        let (export, name) = (export_before(p, default.is_some()), &p.text()[name]);
-        let fix = extended.bases.record_or_interface(p, export, &head, name);
-        refuse_extended(p, extended, default, fix);
+        let fix = extended
+            .bases
+            .record_or_interface(p, "", &head, &p.text()[name]);
+        extended.refuse(p, fix);
     }
     header.body(p, Body::Fields, Lacks::Brace);
 }
