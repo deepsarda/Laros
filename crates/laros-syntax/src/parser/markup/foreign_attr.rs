@@ -10,6 +10,7 @@ use laros_diagnostics::words::{self, Place, QuickFix};
 
 use crate::SyntaxKind;
 use crate::lexer::starts_at_keyword;
+use crate::name_case::starts_uppercase;
 use crate::parser::Parser;
 
 use super::attr::{AttrEnd, read_refused_value};
@@ -127,7 +128,5 @@ pub(super) fn report_foreign_name(
 /// The event that `name` handles, as React writes it: the `Click` of `onClick`.
 fn event_of_react(name: &str) -> Option<&str> {
     let event = name.strip_prefix("on")?;
-    event
-        .starts_with(|c: char| c.is_ascii_uppercase())
-        .then_some(event)
+    starts_uppercase(event).then_some(event)
 }

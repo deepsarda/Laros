@@ -8,7 +8,7 @@
 use laros_diagnostics::NoteId;
 
 use super::Errors;
-use crate::name_case::{needs_lowercase, needs_uppercase};
+use crate::name_case::{needs_lowercase, needs_uppercase, starts_uppercase};
 use crate::{SyntaxElement, SyntaxKind, SyntaxNode};
 
 /// The letter that a name starts with, and what it's the name of.
@@ -30,7 +30,7 @@ pub(super) fn validate_first_letter(name_def: &SyntaxNode, errors: &mut Errors<'
     if !text.is_ascii() {
         return; // the lexer reports a letter that no name has
     }
-    let is_uppercase = text.starts_with(|c: char| c.is_ascii_uppercase());
+    let is_uppercase = starts_uppercase(text);
     let Some(expected) = first_letter(name_def) else {
         return;
     };

@@ -190,10 +190,7 @@ pub(crate) fn parens_before_block(p: &mut Parser<'_>, at: usize) -> Option<TextR
     let close = loop {
         let token = code.next_or_element(p, &mut tags);
         match token.kind {
-            SyntaxKind::L_PAREN
-            | SyntaxKind::L_BRACKET
-            | SyntaxKind::L_BRACE
-            | SyntaxKind::AT_BRACE => depth += 1,
+            kind if kind.closing_bracket().is_some() => depth += 1,
             SyntaxKind::R_PAREN if depth == 1 => break token,
             SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE if depth > 1 => {
                 depth -= 1;

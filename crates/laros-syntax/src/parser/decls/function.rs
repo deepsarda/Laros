@@ -6,6 +6,7 @@ use laros_diagnostics::messages::S101;
 
 use crate::SyntaxKind;
 use crate::ast::ClauseKeyword;
+use crate::name_case::starts_uppercase;
 use crate::parser::decls::body::Body;
 use crate::parser::decls::bounds::{Limits, refuse_limits_of_function};
 use crate::parser::decls::dispatch;
@@ -118,10 +119,7 @@ pub(super) fn at_type_params(p: &mut Parser<'_>) -> bool {
 fn at_name_with_no_return_type(p: &mut Parser<'_>) -> bool {
     p.at(SyntaxKind::NAME)
         && (p.nth(1) == SyntaxKind::L_PAREN
-            || (p.nth(1) == SyntaxKind::LT
-                && !p
-                    .current_text()
-                    .starts_with(|c: char| c.is_ascii_uppercase())))
+            || (p.nth(1) == SyntaxKind::LT && !starts_uppercase(p.current_text())))
 }
 
 /// Reads the type that the function called `name` gives back, where it stands after the parameters: behind a

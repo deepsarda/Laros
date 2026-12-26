@@ -15,6 +15,7 @@ use laros_diagnostics::{
 };
 
 use crate::SyntaxKind;
+use crate::name_case::starts_uppercase;
 use crate::parser::expr::arms::directly_in_arms;
 use crate::parser::expr::arrow_member::touches_member_name;
 use crate::parser::expr::atoms::is_primary_start;
@@ -126,10 +127,6 @@ fn arrow_kind_at(p: &mut Parser<'_>, n: usize) -> Option<Arrow> {
 /// [`arrow_kind_at`] on the line of the token before it.
 fn arrow_on_line(p: &mut Parser<'_>, n: usize) -> Option<Arrow> {
     arrow_kind_at(p, n).filter(|_| !p.nth_break_before(n))
-}
-
-fn starts_uppercase(name: &str) -> bool {
-    name.starts_with(|c: char| c.is_ascii_uppercase())
 }
 
 /// Whether the `(` at lookahead token `open` starts a lambda: `()` with an arrow or, where that's missing, a

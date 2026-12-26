@@ -9,6 +9,7 @@ use std::collections::BTreeSet;
 use laros_diagnostics::messages::S182;
 
 use crate::SyntaxKind;
+use crate::name_case::starts_uppercase;
 use crate::parser::parts::skip_type;
 use crate::parser::stmt::decl::parse_stmt_value;
 use crate::parser::stmt::ends_line;
@@ -76,9 +77,7 @@ pub(super) fn has_names_alone(p: &mut Parser<'_>, mut name: usize) -> bool {
 /// imports. With any other name it's a line of text, as `Hello there` is.
 pub(super) fn at_type_of_file(p: &mut Parser<'_>) -> bool {
     let name = p.nth_text(0);
-    name.starts_with(|c: char| c.is_ascii_uppercase())
-        && has_names_alone(p, 1)
-        && is_type_of_file(p, name)
+    starts_uppercase(name) && has_names_alone(p, 1) && is_type_of_file(p, name)
 }
 
 /// Whether the file declares or imports a type called `name`.

@@ -25,6 +25,7 @@ mod tag_in_code;
 
 use crate::SyntaxKind;
 use crate::lexer::{Mode, escape_len};
+use crate::name_case::starts_uppercase;
 use crate::parser::{CompletedMarker, Nest, Parser};
 
 pub(super) use self::bare_value::BareValue;
@@ -57,7 +58,7 @@ pub(crate) fn is_void_element(name: &str) -> bool {
 
 /// Whether the tag named `tag` shows a component, whose attributes are its parameters.
 pub(super) fn is_component(tag: &str) -> bool {
-    tag.starts_with(|c: char| c.is_ascii_uppercase())
+    starts_uppercase(tag)
 }
 
 /// Parses an HTML/component element `<tag ...>...</tag>` or `<tag ... />`, one level of

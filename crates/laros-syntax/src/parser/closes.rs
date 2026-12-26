@@ -314,13 +314,6 @@ pub(super) const fn continues_value(kind: SyntaxKind, starts_line: bool) -> bool
         | SyntaxKind::QUESTION_QUESTION
         | SyntaxKind::PIPE
         | SyntaxKind::KW_IS
-        | SyntaxKind::EQ
-        | SyntaxKind::PLUS_EQ
-        | SyntaxKind::MINUS_EQ
-        | SyntaxKind::STAR_EQ
-        | SyntaxKind::SLASH_EQ
-        | SyntaxKind::PERCENT_EQ
-        | SyntaxKind::REFUSED_ASSIGN
         | SyntaxKind::REFUSED_EQ_EQ_EQ
         | SyntaxKind::REFUSED_BANG_EQ_EQ
         | SyntaxKind::REFUSED_STAR_STAR
@@ -331,7 +324,7 @@ pub(super) const fn continues_value(kind: SyntaxKind, starts_line: bool) -> bool
         | SyntaxKind::L_PAREN
         | SyntaxKind::L_BRACKET
         | SyntaxKind::QUESTION => !starts_line,
-        _ => false,
+        _ => kind.is_assign_op(),
     }
 }
 

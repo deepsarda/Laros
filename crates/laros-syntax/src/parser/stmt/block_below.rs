@@ -87,16 +87,7 @@ pub(super) fn start_with_pattern(p: &mut Parser<'_>, open: usize) -> bool {
     const LONGEST_PATTERN: usize = 32;
     let mut token = code_at(p, open + 1);
     for read in 0..LONGEST_PATTERN {
-        let ends = matches!(
-            token.kind,
-            SyntaxKind::COLON
-                | SyntaxKind::COMMA
-                | SyntaxKind::SEMI
-                | SyntaxKind::R_PAREN
-                | SyntaxKind::R_BRACKET
-                | SyntaxKind::R_BRACE
-                | SyntaxKind::EOF
-        );
+        let ends = token.kind == SyntaxKind::COLON || token.kind.ends_value();
         if ends || (read > 0 && token.break_before) {
             return false;
         }

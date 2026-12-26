@@ -240,18 +240,12 @@ pub(super) fn parse_stmt_value(p: &mut Parser<'_>, after: &str) -> Option<Comple
 /// Whether a declaration or a statement starts at the cursor that no value starts like.
 pub(crate) fn starts_statement_only(p: &mut Parser<'_>) -> bool {
     let kind = p.current();
-    matches!(
-        kind,
-        SyntaxKind::KW_FOR
-            | SyntaxKind::KW_WHILE
-            | SyntaxKind::KW_RETURN
-            | SyntaxKind::KW_BREAK
-            | SyntaxKind::KW_CONTINUE
-            | SyntaxKind::KW_MUT
-            | SyntaxKind::KW_IMPORT
-            | SyntaxKind::KW_EXPORT
-            | SyntaxKind::KW_EXPOSE
-    ) || (kind == SyntaxKind::KW_FUNCTION && p.nth(1) != SyntaxKind::L_PAREN)
+    kind.is_statement_word()
+        || matches!(
+            kind,
+            SyntaxKind::KW_IMPORT | SyntaxKind::KW_EXPORT | SyntaxKind::KW_EXPOSE
+        )
+        || (kind == SyntaxKind::KW_FUNCTION && p.nth(1) != SyntaxKind::L_PAREN)
         || (kind == SyntaxKind::AT && p.nth(1) == SyntaxKind::NAME)
         || p.is_type_then_value_ident()
         || contextual_stmt_at(p).is_some()
@@ -292,13 +286,7 @@ fn is_item_assigned(p: &mut Parser<'_>, open: usize) -> bool {
                 let field = code_at(p, part.end);
                 (field.kind == SyntaxKind::NAME).then_some(field.end)
             }
-            SyntaxKind::EQ
-            | SyntaxKind::PLUS_EQ
-            | SyntaxKind::MINUS_EQ
-            | SyntaxKind::STAR_EQ
-            | SyntaxKind::SLASH_EQ
-            | SyntaxKind::PERCENT_EQ
-            | SyntaxKind::REFUSED_ASSIGN => return true,
+            kind if kind.is_assign_op() => return true,
             // The lexer gives these in parts.
             _ => {
                 let after = &p.text()[part.start..];

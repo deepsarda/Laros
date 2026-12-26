@@ -110,16 +110,9 @@ pub(super) fn decl_word_at(p: &mut Parser<'_>, n: usize) -> Option<DeclWord> {
     let word = DeclWord::of(p.nth_text(n))?;
     let (next, _, next_on_new_line) = p.raw_token(n + 1);
     let continues_setup = match next {
-        SyntaxKind::DOT
-        | SyntaxKind::QUESTION_DOT
-        | SyntaxKind::EQ
-        | SyntaxKind::PLUS_EQ
-        | SyntaxKind::MINUS_EQ
-        | SyntaxKind::STAR_EQ
-        | SyntaxKind::SLASH_EQ
-        | SyntaxKind::PERCENT_EQ => true,
+        SyntaxKind::DOT | SyntaxKind::QUESTION_DOT => true,
         SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET => !next_on_new_line,
-        _ => false,
+        _ => next.is_assign_op(),
     };
     if !continues_setup {
         return Some(word);

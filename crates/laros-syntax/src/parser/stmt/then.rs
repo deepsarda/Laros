@@ -70,24 +70,11 @@ fn is_before_branch(p: &mut Parser<'_>, branch: Branch) -> bool {
     if !p.nth_break_before(1) {
         return starts_value_after_word(p, 1)
             || (is_statement
-                && (starts_statement(next)
+                && (next.is_statement_word()
                     || (next == SyntaxKind::NAME && !expr::is_infix_word(p, 1))));
     }
     let then = p.current_token_start();
     let below = p.nth_range(1).start().into();
     p.line_indent_width(below) > p.line_indent_width(then)
-        && (expr::is_primary_start(next) || (is_statement && starts_statement(next)))
-}
-
-/// Whether a token of `kind` starts a statement that's no value.
-const fn starts_statement(kind: SyntaxKind) -> bool {
-    matches!(
-        kind,
-        SyntaxKind::KW_RETURN
-            | SyntaxKind::KW_BREAK
-            | SyntaxKind::KW_CONTINUE
-            | SyntaxKind::KW_FOR
-            | SyntaxKind::KW_WHILE
-            | SyntaxKind::KW_MUT
-    )
+        && (expr::is_primary_start(next) || (is_statement && next.is_statement_word()))
 }

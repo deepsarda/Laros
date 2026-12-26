@@ -9,6 +9,7 @@ use laros_diagnostics::{
 };
 
 use crate::SyntaxKind;
+use crate::name_case::starts_uppercase;
 use crate::parser::decls::dispatch;
 use crate::parser::decls::names::parse_new_name;
 use crate::parser::decls::types::parse_type_of_value;
@@ -167,9 +168,7 @@ const AFTER_A_NAME: [SyntaxKind; 8] = [
 /// is, with what follows a name after it. A `.` goes on as a package's type, on the next line too.
 fn at_name_with_no_type(p: &mut Parser<'_>) -> bool {
     p.at(SyntaxKind::NAME)
-        && !p
-            .current_text()
-            .starts_with(|c: char| c.is_ascii_uppercase())
+        && !starts_uppercase(p.current_text())
         && ((p.nth_break_before(1) && p.nth(1) != SyntaxKind::DOT)
             || p.nth(1) == SyntaxKind::EOF
             || (p.nth(1) != SyntaxKind::LT && AFTER_A_NAME.contains(&p.nth(1))))

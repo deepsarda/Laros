@@ -10,19 +10,11 @@ use crate::parser::tag_starts::TagStarts;
 /// `,` behind it, the word was meant as a name.
 pub(super) fn start_with_word(p: &mut Parser<'_>, open: usize) -> bool {
     let first = code_at(p, open + 1);
-    matches!(
-        first.kind,
-        SyntaxKind::KW_IF
-            | SyntaxKind::KW_RETURN
-            | SyntaxKind::KW_FOR
-            | SyntaxKind::KW_WHILE
-            | SyntaxKind::KW_BREAK
-            | SyntaxKind::KW_CONTINUE
-            | SyntaxKind::KW_MUT
-    ) && !matches!(
-        code_at(p, first.end).kind,
-        SyntaxKind::COLON | SyntaxKind::COMMA
-    )
+    (first.kind == SyntaxKind::KW_IF || first.kind.is_statement_word())
+        && !matches!(
+            code_at(p, first.end).kind,
+            SyntaxKind::COLON | SyntaxKind::COMMA
+        )
 }
 
 /// Whether the braces at byte `open` hold something that starts with no map's key.

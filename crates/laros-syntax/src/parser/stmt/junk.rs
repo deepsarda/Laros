@@ -9,6 +9,7 @@ use laros_diagnostics::messages::{S024, S067};
 
 use crate::SyntaxKind;
 use crate::lexer::{Mode, is_address, range_usize, tag_name_len};
+use crate::name_case::starts_uppercase;
 use crate::parser::Parser;
 use crate::parser::ahead::{code_at, is_left_open, token_at};
 use crate::parser::stmt::misplaced::starts_value;
@@ -86,7 +87,9 @@ struct OwnBrackets {
 impl OwnBrackets {
     /// Takes a token of the run: a close ends the innermost bracket it closes, and all inside that.
     fn read(&mut self, kind: SyntaxKind) {
-        if let Some(close) = close_of(kind) {
+        // A `@{` is read with all that it holds, its close too.
+        let opens = kind != SyntaxKind::AT_BRACE;
+        if let Some(close) = kind.closing_bracket().filter(|_| opens) {
             self.closes.push(close);
             *self.counts.entry(close).or_default() += 1;
         } else if self.wait_for(kind) {
@@ -104,16 +107,6 @@ impl OwnBrackets {
     /// Whether a token of `kind` closes one of them.
     fn wait_for(&self, kind: SyntaxKind) -> bool {
         self.counts.get(&kind).is_some_and(|&count| count > 0)
-    }
-}
-
-/// The close of the bracket `kind` opens, if it opens one.
-const fn close_of(kind: SyntaxKind) -> Option<SyntaxKind> {
-    match kind {
-        SyntaxKind::L_PAREN => Some(SyntaxKind::R_PAREN),
-        SyntaxKind::L_BRACKET => Some(SyntaxKind::R_BRACKET),
-        SyntaxKind::L_BRACE => Some(SyntaxKind::R_BRACE),
-        _ => None,
     }
 }
 
@@ -139,22 +132,18 @@ fn at_run_end(p: &mut Parser<'_>, end_tok: SyntaxKind, own: &OwnBrackets) -> boo
 /// recovery set, besides `}` (Recovery, rule 1). A name or a value starts a statement too, but
 /// only a line's first token is read as one: in the middle of a run, `foo` is part of it.
 fn at_stmt_word(p: &mut Parser<'_>) -> bool {
-    matches!(
-        p.current(),
-        SyntaxKind::KW_IF
-            | SyntaxKind::KW_FOR
-            | SyntaxKind::KW_WHILE
-            | SyntaxKind::KW_MATCH
-            | SyntaxKind::KW_RETURN
-            | SyntaxKind::KW_BREAK
-            | SyntaxKind::KW_CONTINUE
-            | SyntaxKind::KW_FUNCTION
-            | SyntaxKind::KW_MUT
-            | SyntaxKind::KW_NUMBER
-            | SyntaxKind::KW_STRING
-            | SyntaxKind::KW_BOOLEAN
-            | SyntaxKind::AT
-    ) || contextual_stmt_at(p).is_some()
+    p.current().is_statement_word()
+        || matches!(
+            p.current(),
+            SyntaxKind::KW_IF
+                | SyntaxKind::KW_MATCH
+                | SyntaxKind::KW_FUNCTION
+                | SyntaxKind::KW_NUMBER
+                | SyntaxKind::KW_STRING
+                | SyntaxKind::KW_BOOLEAN
+                | SyntaxKind::AT
+        )
+        || contextual_stmt_at(p).is_some()
 }
 
 /// Whether what's left at the cursor of a line whose statement has ended is only words, like the
@@ -306,7 +295,7 @@ pub(super) fn at_component_after_word(p: &mut Parser<'_>, n: usize) -> bool {
     let Some((name, next)) = tag_after_word(p, n) else {
         return false;
     };
-    name.starts_with(|c: char| c.is_ascii_uppercase())
+    starts_uppercase(name)
         && (matches!(next, SyntaxKind::SLASH_GT | SyntaxKind::ATTR_NAME)
             || (next == SyntaxKind::GT && is_closed_on_line(p, n, name)))
 }

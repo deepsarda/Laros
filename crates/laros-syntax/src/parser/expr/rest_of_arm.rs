@@ -16,6 +16,7 @@ use laros_base::TextRange;
 use laros_diagnostics::messages::S147;
 
 use crate::SyntaxKind;
+use crate::name_case::starts_uppercase;
 use crate::parser::expr::arms::{arm_starts_at, directly_in_arms};
 use crate::parser::expr::assign_ops::at_assign_op;
 use crate::parser::expr::foreign_arms::word_at;
@@ -92,18 +93,13 @@ fn at_statement_behind(p: &mut Parser<'_>, list: StmtList) -> bool {
 
 /// Whether a statement stands at lookahead token `n` that starts like no pattern.
 fn starts_statement(p: &mut Parser<'_>, n: usize) -> bool {
-    if matches!(
-        p.nth(n),
-        SyntaxKind::KW_IF
-            | SyntaxKind::KW_FOR
-            | SyntaxKind::KW_WHILE
-            | SyntaxKind::KW_MATCH
-            | SyntaxKind::KW_RETURN
-            | SyntaxKind::KW_BREAK
-            | SyntaxKind::KW_CONTINUE
-            | SyntaxKind::KW_MUT
-            | SyntaxKind::KW_AWAIT
-    ) {
+    let first = p.nth(n);
+    if first.is_statement_word()
+        || matches!(
+            first,
+            SyntaxKind::KW_IF | SyntaxKind::KW_MATCH | SyntaxKind::KW_AWAIT
+        )
+    {
         return true;
     }
     if let Some(name) = p.scan_type_lookahead(n)
@@ -121,7 +117,7 @@ fn starts_statement(p: &mut Parser<'_>, n: usize) -> bool {
 fn starts_call_or_assignment(p: &mut Parser<'_>, n: usize) -> bool {
     let mut at = n;
     while p.nth(at) == SyntaxKind::NAME {
-        let is_case = p.nth_text(at).starts_with(|c: char| c.is_ascii_uppercase());
+        let is_case = starts_uppercase(p.nth_text(at));
         at += 1;
         if p.nth_break_before(at) {
             return false;

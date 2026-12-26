@@ -12,6 +12,7 @@
 use laros_diagnostics::{Message, messages::S179};
 
 use crate::SyntaxKind;
+use crate::name_case::starts_uppercase;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, CodeTokens};
 use crate::parser::decls::script_function::{
@@ -39,9 +40,7 @@ pub(super) fn component_at(p: &mut Parser<'_>, exported: Option<&str>) -> Option
     let default = export == 1 && p.nth_is_contextual_kw(1, "default");
     let word = export + usize::from(default);
     let word = word + words_in_front(p, word);
-    let is_named = p.nth(word + 1) == SyntaxKind::NAME
-        && p.nth_text(word + 1)
-            .starts_with(|c: char| c.is_ascii_uppercase());
+    let is_named = p.nth(word + 1) == SyntaxKind::NAME && starts_uppercase(p.nth_text(word + 1));
     if !is_named {
         return None;
     }
@@ -75,7 +74,7 @@ pub(super) fn exported_by_default(text: &str) -> Option<&str> {
     let name = after
         .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
         .next()?;
-    Some(name).filter(|name| name.starts_with(|c: char| c.is_ascii_uppercase()))
+    Some(name).filter(|name| starts_uppercase(name))
 }
 
 /// Whether a tag stands in the body that starts with `first`.

@@ -6,6 +6,7 @@ use laros_base::TextRange;
 use laros_diagnostics::messages::S198;
 
 use crate::SyntaxKind;
+use crate::name_case::starts_uppercase;
 use crate::parser::Parser;
 use crate::parser::decls::script_function::skip_to;
 use crate::parser::parts::end_of_type;
@@ -91,7 +92,7 @@ fn interface_in(bound: &str) -> Option<&str> {
     let words = [":", "extends ", "implements ", "is "];
     let named = words.iter().find_map(|word| bound.strip_prefix(word))?;
     let named = named.trim();
-    let is_name = named.starts_with(|c: char| c.is_ascii_uppercase())
+    let is_name = starts_uppercase(named)
         && named
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.'));

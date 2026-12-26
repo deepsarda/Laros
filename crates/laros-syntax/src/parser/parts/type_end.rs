@@ -4,6 +4,7 @@
 //! mistake already.
 
 use crate::SyntaxKind;
+use crate::name_case::starts_uppercase;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::foreign::{MOST_TYPE_TOKENS, close_of_type_args, is_foreign_type_name};
@@ -108,7 +109,7 @@ pub(in crate::parser) fn arrow_after_type(p: &mut Parser<'_>, at: usize) -> Opti
 /// Whether the name `word`, where a value's could stand too, is a type's: it starts uppercase, or a
 /// language has it for one of its own.
 fn is_types_name(word: &str) -> bool {
-    word.starts_with(|c: char| c.is_ascii_uppercase())
+    starts_uppercase(word)
         || is_foreign_type_name(word)
         || matches!(word, "bigint" | "symbol" | "this" | "undefined")
 }

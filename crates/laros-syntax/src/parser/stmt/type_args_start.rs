@@ -2,6 +2,7 @@
 //! specification → Markup → Modes → Where a tag can start, rule 2).
 
 use crate::SyntaxKind;
+use crate::name_case::starts_uppercase;
 use crate::parser::Parser;
 
 /// `Upper<` at a statement's start opens type arguments (Compiler → 10. The front end → The
@@ -11,12 +12,7 @@ pub(crate) fn is_upper_type_args_stmt_start(p: &mut Parser<'_>) -> bool {
     if !p.at(SyntaxKind::NAME) {
         return false;
     }
-    let is_upper = p
-        .current_text()
-        .as_bytes()
-        .first()
-        .is_some_and(u8::is_ascii_uppercase);
-    if !is_upper || p.nth(1) != SyntaxKind::LT || p.nth_break_before(1) {
+    if !starts_uppercase(p.current_text()) || p.nth(1) != SyntaxKind::LT || p.nth_break_before(1) {
         return false;
     }
     // A closing tag, which no type starts with.

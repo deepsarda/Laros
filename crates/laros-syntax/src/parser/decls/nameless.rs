@@ -12,6 +12,7 @@
 //! - **Its `( )` holds nothing, and a `{` follows it**: a setup statement ends at its call's `)`.
 
 use crate::SyntaxKind;
+use crate::name_case::starts_uppercase;
 use crate::parser::Parser;
 use crate::parser::foreign::type_in_code_at;
 
@@ -38,10 +39,7 @@ fn name_after_type(p: &mut Parser<'_>, n: usize) -> Option<usize> {
     let ty = in_text_itself(p, |p| {
         type_in_code_at(p, n).filter(|ty| !ty.may_start_a_value(p))
     })?;
-    let starts_uppercase = p
-        .nth_text(ty.end)
-        .starts_with(|c: char| c.is_ascii_uppercase());
-    (kind(p, ty.end) == SyntaxKind::NAME && !starts_uppercase).then_some(ty.end)
+    (kind(p, ty.end) == SyntaxKind::NAME && !starts_uppercase(p.nth_text(ty.end))).then_some(ty.end)
 }
 
 /// Whether a type in parentheses stands at lookahead token `n`, with a name after it on its line:

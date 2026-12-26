@@ -11,16 +11,7 @@ use crate::parser::Parser;
 /// Whether an assignment's operator starts at lookahead token `n`: `=`, `+=` and the like, or one
 /// that Laros has none of, as `^=`.
 pub(crate) fn at_assign_op(p: &mut Parser<'_>, n: usize) -> bool {
-    match p.nth(n) {
-        SyntaxKind::EQ
-        | SyntaxKind::PLUS_EQ
-        | SyntaxKind::MINUS_EQ
-        | SyntaxKind::STAR_EQ
-        | SyntaxKind::SLASH_EQ
-        | SyntaxKind::PERCENT_EQ
-        | SyntaxKind::REFUSED_ASSIGN => true,
-        _ => shift_assign_len(p, n).is_some(),
-    }
+    p.nth(n).is_assign_op() || shift_assign_len(p, n).is_some()
 }
 
 /// How many tokens the `<<=`, `>>=` or `>>>=` at lookahead token `n` is. The lexer can't join them,

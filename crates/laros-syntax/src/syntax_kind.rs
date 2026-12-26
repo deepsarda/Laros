@@ -408,6 +408,57 @@ impl SyntaxKind {
         )
     }
 
+    /// Whether a token of this kind assigns: `=`, `+=` and the like, or one that Laros has none of, as
+    /// `??=`.
+    pub(crate) const fn is_assign_op(self) -> bool {
+        matches!(
+            self,
+            Self::EQ
+                | Self::PLUS_EQ
+                | Self::MINUS_EQ
+                | Self::STAR_EQ
+                | Self::SLASH_EQ
+                | Self::PERCENT_EQ
+                | Self::REFUSED_ASSIGN
+        )
+    }
+
+    /// Whether a token of this kind ends what holds a value, or parts the value from the next.
+    pub(crate) const fn ends_value(self) -> bool {
+        matches!(
+            self,
+            Self::COMMA | Self::SEMI | Self::R_PAREN | Self::R_BRACKET | Self::R_BRACE | Self::EOF
+        )
+    }
+
+    /// Whether this is a keyword that starts a statement and nothing else. An `if` and a `match` give
+    /// a value too.
+    pub(crate) const fn is_statement_word(self) -> bool {
+        matches!(
+            self,
+            Self::KW_FOR
+                | Self::KW_WHILE
+                | Self::KW_RETURN
+                | Self::KW_BREAK
+                | Self::KW_CONTINUE
+                | Self::KW_MUT
+        )
+    }
+
+    /// The close of the bracket that a token of this kind opens, if it opens one.
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "four kinds open a bracket; no other does"
+    )]
+    pub(crate) const fn closing_bracket(self) -> Option<Self> {
+        match self {
+            Self::L_PAREN => Some(Self::R_PAREN),
+            Self::L_BRACKET => Some(Self::R_BRACKET),
+            Self::L_BRACE | Self::AT_BRACE => Some(Self::R_BRACE),
+            _ => None,
+        }
+    }
+
     /// Maps an identifier slice to its reserved keyword [`SyntaxKind`], or [`SyntaxKind::NAME`].
     #[must_use]
     pub fn from_keyword(text: &str) -> Self {

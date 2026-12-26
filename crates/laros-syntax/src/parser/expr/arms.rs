@@ -333,16 +333,7 @@ fn ends_after_comma(p: &mut Parser<'_>, n: usize) -> bool {
 /// else. It's the arm's, since a `match` holds nothing but arms: a `for` is all right there, and the
 /// others need braces.
 fn at_statement_word_below(p: &mut Parser<'_>) -> bool {
-    p.current_break_before()
-        && matches!(
-            p.current(),
-            SyntaxKind::KW_FOR
-                | SyntaxKind::KW_WHILE
-                | SyntaxKind::KW_RETURN
-                | SyntaxKind::KW_BREAK
-                | SyntaxKind::KW_CONTINUE
-                | SyntaxKind::KW_MUT
-        )
+    p.current_break_before() && p.current().is_statement_word()
 }
 
 /// Whether a statement that no arm holds without braces starts at the cursor, on the line of the
@@ -447,10 +438,7 @@ fn arrow_ahead(p: &Parser<'_>, start: usize, allowed: fn(SyntaxKind) -> bool) ->
             SyntaxKind::FAT_ARROW if depth == 0 => return true,
             SyntaxKind::SEMI if depth == 0 => return false,
             kind if depth == 0 && !allowed(kind) => return false,
-            SyntaxKind::L_PAREN
-            | SyntaxKind::L_BRACKET
-            | SyntaxKind::L_BRACE
-            | SyntaxKind::AT_BRACE => depth += 1,
+            kind if kind.closing_bracket().is_some() => depth += 1,
             _ => {}
         }
         at = token.end;

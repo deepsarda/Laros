@@ -187,15 +187,12 @@ fn is_cut_hole(node: &SyntaxNode) -> bool {
 /// The token that closes the opening `open`, if it's a bracket or a quote.
 #[expect(
     clippy::wildcard_enum_match_arm,
-    reason = "six kinds open a bracket or a quote; no other does"
+    reason = "two kinds open a quote; no other does"
 )]
 const fn close_of(open: SyntaxKind) -> Option<SyntaxKind> {
     match open {
-        SyntaxKind::L_PAREN => Some(SyntaxKind::R_PAREN),
-        SyntaxKind::L_BRACKET => Some(SyntaxKind::R_BRACKET),
-        SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE => Some(SyntaxKind::R_BRACE),
         SyntaxKind::STRING_OPEN => Some(SyntaxKind::STRING_CLOSE),
         SyntaxKind::MULTILINE_STRING_OPEN => Some(SyntaxKind::MULTILINE_STRING_CLOSE),
-        _ => None,
+        _ => open.closing_bracket(),
     }
 }

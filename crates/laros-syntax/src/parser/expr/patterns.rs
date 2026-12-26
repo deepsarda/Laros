@@ -7,7 +7,7 @@ use laros_diagnostics::{
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
-use crate::name_case::needs_uppercase;
+use crate::name_case::{needs_uppercase, starts_uppercase};
 use crate::parser::expr::strings::parse_string_of_pattern;
 use crate::parser::foreign::type_in_code_at;
 use crate::parser::parts::end_of_brackets;
@@ -75,12 +75,7 @@ fn parse_single_pattern(p: &mut Parser<'_>, read_to: &mut usize) -> Option<Compl
         }
         SyntaxKind::NAME => {
             // Case (`Circle(r)`, `Pending`) vs Bind (`x`).
-            let starts_upper = p
-                .current_text()
-                .as_bytes()
-                .first()
-                .is_some_and(u8::is_ascii_uppercase);
-            if starts_upper || p.nth(1) == SyntaxKind::DOT {
+            if starts_uppercase(p.current_text()) || p.nth(1) == SyntaxKind::DOT {
                 let m = p.start();
                 p.bump();
                 while p.eat(SyntaxKind::DOT) {
@@ -165,7 +160,7 @@ fn parse_string_pattern(p: &mut Parser<'_>) -> CompletedMarker {
 /// uppercase, as a type's does (Language specification → Patterns → Grammar).
 fn report_lowercase_case(p: &mut Parser<'_>) {
     let text = p.current_text();
-    if !p.at(SyntaxKind::NAME) || text.starts_with(|c: char| c.is_ascii_uppercase()) {
+    if !p.at(SyntaxKind::NAME) || starts_uppercase(text) {
         return;
     }
     let range = p.current_range();

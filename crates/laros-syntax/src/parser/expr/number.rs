@@ -49,12 +49,7 @@ fn rate_at(p: &mut Parser<'_>) -> Option<usize> {
         return Some(2);
     }
     match p.nth(2) {
-        SyntaxKind::COMMA
-        | SyntaxKind::SEMI
-        | SyntaxKind::R_PAREN
-        | SyntaxKind::R_BRACKET
-        | SyntaxKind::R_BRACE
-        | SyntaxKind::EOF => Some(2),
+        kind if kind.ends_value() => Some(2),
         SyntaxKind::NAME if is_infix_word(p, 2) => None,
         SyntaxKind::NUMBER => {
             let has_word =

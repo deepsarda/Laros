@@ -111,7 +111,7 @@ pub(in crate::parser) fn at_value(p: &mut Parser<'_>, open: usize) -> bool {
 
 /// Where `token` ends, or the brackets that it opens.
 pub(in crate::parser) fn end_of_unit(p: &mut Parser<'_>, token: Ahead) -> usize {
-    if close_of(token.kind).is_some() {
+    if token.kind.closing_bracket().is_some() {
         end_of_brackets(p, token.start).unwrap_or(p.text_end())
     } else {
         token.end
@@ -167,7 +167,7 @@ pub(in crate::parser) fn end_of_short_braces(p: &mut Parser<'_>, open: usize) ->
         tags.pass(CodeTokens::last_kind(token.kind));
         match token.kind {
             SyntaxKind::EOF => break None,
-            kind if close_of(kind).is_some() => depth += 1,
+            kind if kind.closing_bracket().is_some() => depth += 1,
             SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE => {
                 depth = depth.saturating_sub(1);
                 if depth == 0 {
@@ -200,7 +200,7 @@ fn end_or_stop(p: &mut Parser<'_>, open: usize) -> Result<usize, usize> {
             continue;
         }
         tags.pass(CodeTokens::last_kind(token.kind));
-        if let Some(close) = close_of(token.kind) {
+        if let Some(close) = token.kind.closing_bracket() {
             around.push((token.start, close));
         } else if let Some((opened, _)) = around.pop_if(|(_, close)| *close == token.kind) {
             let opened = p.code_from(opened);
@@ -219,15 +219,5 @@ fn end_or_stop(p: &mut Parser<'_>, open: usize) -> Result<usize, usize> {
             }
             return Err(token.start);
         }
-    }
-}
-
-/// The close of the bracket that a token of `kind` opens, if it opens one.
-const fn close_of(kind: SyntaxKind) -> Option<SyntaxKind> {
-    match kind {
-        SyntaxKind::L_PAREN => Some(SyntaxKind::R_PAREN),
-        SyntaxKind::L_BRACKET => Some(SyntaxKind::R_BRACKET),
-        SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE => Some(SyntaxKind::R_BRACE),
-        _ => None,
     }
 }

@@ -26,17 +26,10 @@ pub(super) fn at_if_after_value(p: &mut Parser<'_>) -> bool {
     loop {
         let token = code_at(p, at);
         if token.break_before
+            || token.kind.ends_value()
             || matches!(
                 token.kind,
-                SyntaxKind::KW_IF
-                    | SyntaxKind::L_BRACE
-                    | SyntaxKind::R_BRACE
-                    | SyntaxKind::R_PAREN
-                    | SyntaxKind::R_BRACKET
-                    | SyntaxKind::COMMA
-                    | SyntaxKind::SEMI
-                    | SyntaxKind::STRING_OPEN
-                    | SyntaxKind::EOF
+                SyntaxKind::KW_IF | SyntaxKind::L_BRACE | SyntaxKind::STRING_OPEN
             )
         {
             return false;

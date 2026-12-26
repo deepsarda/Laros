@@ -8,6 +8,7 @@ use laros_diagnostics::messages::{S065, S126, S127, S128, S129};
 
 use super::Errors;
 use crate::ast::{self, AstNode};
+use crate::name_case::starts_uppercase;
 use crate::parser::{CATCH_NAMES, is_boundary};
 use crate::{SyntaxElement, SyntaxKind, SyntaxNode, SyntaxToken};
 
@@ -34,7 +35,7 @@ fn validate_attributes(tag: &ast::StartTag, errors: &mut Errors<'_>) {
     }
     let on_component = tag
         .name_token()
-        .is_some_and(|name| name.text().starts_with(|c: char| c.is_ascii_uppercase()));
+        .is_some_and(|name| starts_uppercase(name.text()));
     let mut seen = BTreeSet::new();
     for attribute in tag.tag_attributes() {
         let Some(name) = attribute.name_token() else {

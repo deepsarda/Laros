@@ -4,6 +4,7 @@
 
 use crate::SyntaxKind;
 use crate::parser::ahead::{code_at, is_tag_after_lt};
+use crate::parser::closes::continues_value;
 use crate::parser::foreign::type_in_code_at;
 use crate::parser::{Nest, Parser, decls, expr, stmt};
 
@@ -68,38 +69,9 @@ impl Parser<'_> {
         }
         // Condition 2: next token isn't one that only continues a statement.
         let k = self.current();
-        if matches!(
-            k,
-            SyntaxKind::DOT
-                | SyntaxKind::QUESTION_DOT
-                | SyntaxKind::PLUS
-                | SyntaxKind::STAR
-                | SyntaxKind::SLASH
-                | SyntaxKind::PERCENT
-                | SyntaxKind::EQ_EQ
-                | SyntaxKind::BANG_EQ
-                | SyntaxKind::LT_EQ
-                | SyntaxKind::GT
-                | SyntaxKind::AMP_AMP
-                | SyntaxKind::PIPE_PIPE
-                | SyntaxKind::QUESTION_QUESTION
-                | SyntaxKind::EQ
-                | SyntaxKind::PLUS_EQ
-                | SyntaxKind::MINUS_EQ
-                | SyntaxKind::STAR_EQ
-                | SyntaxKind::SLASH_EQ
-                | SyntaxKind::PERCENT_EQ
-                | SyntaxKind::REFUSED_ASSIGN
-                | SyntaxKind::FAT_ARROW
-                | SyntaxKind::PIPE
-                | SyntaxKind::KW_IS
-                | SyntaxKind::KW_ELSE
-                | SyntaxKind::REFUSED_EQ_EQ_EQ
-                | SyntaxKind::REFUSED_BANG_EQ_EQ
-                | SyntaxKind::REFUSED_STAR_STAR
-                | SyntaxKind::REFUSED_BIT_AND
-                | SyntaxKind::REFUSED_BIT_XOR
-        ) || expr::at_foreign_infix(self)
+        if matches!(k, SyntaxKind::FAT_ARROW | SyntaxKind::KW_ELSE)
+            || continues_value(k, true)
+            || expr::at_foreign_infix(self)
         {
             return false;
         }

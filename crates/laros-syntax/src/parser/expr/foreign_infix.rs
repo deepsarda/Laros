@@ -138,18 +138,9 @@ fn word_at(p: &mut Parser<'_>, n: usize, may_be_last: bool) -> Option<ForeignInf
     told.then_some(word)
 }
 
-/// Whether a token of `kind` ends what holds a value, or parts the value from the next.
+/// Whether a token of `kind` ends a value, or the branch of an `if` that is one.
 pub(super) const fn ends_value(kind: SyntaxKind) -> bool {
-    matches!(
-        kind,
-        SyntaxKind::R_PAREN
-            | SyntaxKind::R_BRACKET
-            | SyntaxKind::R_BRACE
-            | SyntaxKind::COMMA
-            | SyntaxKind::SEMI
-            | SyntaxKind::KW_ELSE
-            | SyntaxKind::EOF
-    )
+    kind.ends_value() || matches!(kind, SyntaxKind::KW_ELSE)
 }
 
 /// Whether a `<>` stands at the cursor that compares. `f<>(1)` lacks its type arguments, and at a

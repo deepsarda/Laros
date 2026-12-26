@@ -67,17 +67,10 @@ pub(super) fn parse_value_as_body(p: &mut Parser<'_>, kind: TextRange, body: Bod
 /// Whether no value follows the `=>` before the cursor: its item ends, or another starts on the
 /// line below.
 pub(super) fn at_no_value(p: &mut Parser<'_>) -> bool {
-    matches!(
-        p.current(),
-        SyntaxKind::EOF
-            | SyntaxKind::SEMI
-            | SyntaxKind::COMMA
-            | SyntaxKind::R_BRACE
-            | SyntaxKind::R_PAREN
-            | SyntaxKind::R_BRACKET
-    ) || (p.current_break_before()
-        && !stmt::at_assignment(p)
-        && (at_declaration(p) || stmt::starts_statement_only(p)))
+    p.current().ends_value()
+        || (p.current_break_before()
+            && !stmt::at_assignment(p)
+            && (at_declaration(p) || stmt::starts_statement_only(p)))
 }
 
 fn parse_value(p: &mut Parser<'_>, body: Body, returns: bool) {

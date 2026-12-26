@@ -5,6 +5,11 @@ use laros_diagnostics::{Message, NoteId, messages::S106};
 
 use crate::SyntaxKind;
 
+/// Whether `name` starts with a capital, as a type's, a case's and a component's do.
+pub(crate) fn starts_uppercase(name: &str) -> bool {
+    name.starts_with(|c: char| c.is_ascii_uppercase())
+}
+
 /// The name that a declaration called `name` is to have when it starts with the wrong letter: the
 /// one its error writes. Its kind's names start with an uppercase letter, or, when they don't
 /// (`uppercase`), with a lowercase one or a `_`.
@@ -13,8 +18,7 @@ use crate::SyntaxKind;
 /// letter to change, `Match` would be a keyword, and `Größe` isn't a name in either case.
 #[must_use]
 pub fn right_name(name: &str, uppercase: bool) -> Option<String> {
-    let starts_uppercase = name.starts_with(|c: char| c.is_ascii_uppercase());
-    if starts_uppercase == uppercase || !name.is_ascii() {
+    if starts_uppercase(name) == uppercase || !name.is_ascii() {
         None
     } else if uppercase {
         starting_uppercase(name)
@@ -115,6 +119,5 @@ pub(crate) fn in_upper_camel_case(text: &str) -> Option<String> {
             Some(first.to_ascii_uppercase().to_string() + &word[first.len_utf8()..])
         })
         .collect();
-    name.starts_with(|c: char| c.is_ascii_uppercase())
-        .then_some(name)
+    starts_uppercase(&name).then_some(name)
 }

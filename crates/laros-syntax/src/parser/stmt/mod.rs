@@ -311,15 +311,10 @@ pub(crate) fn at_stmt_start(p: &mut Parser<'_>) -> bool {
     expr::at_expr_start(p)
         || decls::at_type_start(p)
         || (p.at(SyntaxKind::KW_VOID) && foreign_decl::at_foreign_declaration(p))
+        || p.current().is_statement_word()
         || matches!(
             p.current(),
-            SyntaxKind::KW_FOR
-                | SyntaxKind::KW_WHILE
-                | SyntaxKind::KW_RETURN
-                | SyntaxKind::KW_BREAK
-                | SyntaxKind::KW_CONTINUE
-                | SyntaxKind::KW_FUNCTION
-                | SyntaxKind::KW_MUT
+            SyntaxKind::KW_FUNCTION
                 | SyntaxKind::KW_ELSE
                 | SyntaxKind::KW_IMPORT
                 | SyntaxKind::KW_EXPORT

@@ -5,6 +5,7 @@ use laros_base::TextRange;
 use laros_diagnostics::{NoteId, messages::S173};
 
 use crate::SyntaxKind;
+use crate::name_case::starts_uppercase;
 use crate::parser::decls::body::Body;
 use crate::parser::decls::header::{Header, Lacks};
 use crate::parser::decls::lists::{Lines, parse_fields};
@@ -150,10 +151,7 @@ fn at_stray_variable(p: &mut Parser<'_>) -> bool {
     if p.at_contextual_kw("public") {
         return is_word_on_the_line(p, 1);
     }
-    let is_setting = p.at(SyntaxKind::NAME)
-        && !p
-            .current_text()
-            .starts_with(|c: char| c.is_ascii_uppercase());
+    let is_setting = p.at(SyntaxKind::NAME) && !starts_uppercase(p.current_text());
     !is_setting
         && p.scan_type_lookahead(0)
             .is_some_and(|name| is_word_on_the_line(p, name))

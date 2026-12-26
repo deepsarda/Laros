@@ -5,6 +5,7 @@ use laros_base::TextRange;
 use laros_diagnostics::{NoteId, messages::S204};
 
 use crate::SyntaxKind;
+use crate::name_case::starts_uppercase;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::attributes::token_after_attributes;
 use crate::parser::decls::names::{cant_be_a_name, parse_new_name};
@@ -51,8 +52,7 @@ fn at_type_word(p: &mut Parser<'_>) -> bool {
 
 /// Whether lookahead token `n` is a case's name with nothing after it that no case has.
 pub(super) fn at_case(p: &mut Parser<'_>, n: usize) -> bool {
-    let is_name =
-        p.nth(n) == SyntaxKind::NAME && p.nth_text(n).starts_with(|c: char| c.is_ascii_uppercase());
+    let is_name = p.nth(n) == SyntaxKind::NAME && starts_uppercase(p.nth_text(n));
     let goes_on = matches!(
         p.nth(n + 1),
         SyntaxKind::PIPE

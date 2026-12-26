@@ -11,6 +11,7 @@ use laros_diagnostics::words;
 use laros_diagnostics::{messages::S189, nearest_name};
 
 use crate::SyntaxKind;
+use crate::name_case::starts_uppercase;
 use crate::parser::closes::continues_value;
 use crate::parser::foreign::laros_name_of;
 use crate::parser::stmt::block_below::has_block;
@@ -218,10 +219,6 @@ pub(super) fn nearest(
             .find(|keyword| keyword.eq_ignore_ascii_case(written));
     }
     nearest_name(written, keywords)
-}
-
-fn starts_uppercase(word: &str) -> bool {
-    word.starts_with(|c: char| c.is_ascii_uppercase())
 }
 
 /// Whether only blanks and comments stand between the word at lookahead token `n` and the next token. A

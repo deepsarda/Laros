@@ -21,12 +21,6 @@ pub(crate) const fn is_junk(kind: SyntaxKind) -> bool {
             | SyntaxKind::AMP_AMP
             | SyntaxKind::PIPE_PIPE
             | SyntaxKind::QUESTION_QUESTION
-            | SyntaxKind::PLUS_EQ
-            | SyntaxKind::MINUS_EQ
-            | SyntaxKind::STAR_EQ
-            | SyntaxKind::SLASH_EQ
-            | SyntaxKind::PERCENT_EQ
-            | SyntaxKind::REFUSED_ASSIGN
             | SyntaxKind::REFUSED_EQ_EQ_EQ
             | SyntaxKind::REFUSED_BANG_EQ_EQ
             | SyntaxKind::REFUSED_STAR_STAR
@@ -35,7 +29,7 @@ pub(crate) const fn is_junk(kind: SyntaxKind) -> bool {
             | SyntaxKind::REFUSED_SHL
             | SyntaxKind::REFUSED_SHR
             | SyntaxKind::REFUSED_USHR
-    )
+    ) || (kind.is_assign_op() && !matches!(kind, SyntaxKind::EQ))
 }
 
 /// Whether a token of `kind` is a word, a number or a string: where another word or a value is expected,
