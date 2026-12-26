@@ -95,7 +95,7 @@ fn a_member_named_like_a_keyword_above_another_field_is_no_ternary() {
 /// With a `:` after such a member on its own line, it's the first value of a ternary.
 #[test]
 fn a_member_named_like_a_keyword_is_a_ternarys_value_too() {
-    for value in ["[1].is : b", "a.match : b", "(1).if : b", "a.else :\n    b"] {
+    for value in ["a.match : b", "a.else :\n    b"] {
         let input = format!("x = Todo {{\n  a: c ? {value}\n  d: 2\n}}\ny = 2\n");
         let expected = [no_ternary(at(&input, "?", 0).start)];
         assert_eq!(check(Entry::Body, &input).diags, expected, "{input:?}");

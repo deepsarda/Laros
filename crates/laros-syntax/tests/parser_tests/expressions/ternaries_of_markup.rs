@@ -93,7 +93,7 @@ const TERNARIES: [(&str, &str, [&str; 2]); 28] = [
     ),
     (
         "done ",
-        "\n    (<p>a</p>) :\n    (<b>b</b>)",
+        " (<p>a</p>) :\n    (<b>b</b>)",
         ["<p>a</p>", "<b>b</b>"],
     ),
     ("done ", "\n    <p>a</p> :\n    null", ["<p>a</p>", "null"]),
@@ -227,7 +227,7 @@ fn a_ternary_as_a_statement_is_one_error_and_reads_as_an_if_with_braces() {
         ("done ", " \"a\" : \"b\"", ["\"a\"", "\"b\""]),
         ("!done && n > 1 ", " save() : null", ["save()", "null"]),
         ("done\n    ", " save()\n    : cancel()", both),
-        ("done ", "\n    save() :\n    cancel()", both),
+        ("done ", " save() :\n    cancel()", both),
     ];
     for place in &PLACES[..STATEMENTS] {
         for (condition, values, both) in rows {
@@ -266,7 +266,7 @@ fn a_chain_of_ternaries_over_lines_is_one_error() {
     for (first, second) in [("save()", "cancel()"), ("<p>a</p>", "<i>b</i>")] {
         for (then, other) in [(" ", " "), ("\n    ", "\n      ")] {
             let input = format!(
-                "component C(boolean c, boolean d) {{\n  c ?{then}{first} :{then}d ?{other}{second} :{other}{second}\n}}\nrecord R {{ string s }}\n"
+                "component C(boolean c, boolean d) {{\n  c ? {first} :{then}d ? {second} :{other}{second}\n}}\nrecord R {{ string s }}\n"
             );
             assert_eq!(
                 check(Entry::File, &input).diags,

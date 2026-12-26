@@ -112,7 +112,7 @@ impl TagStarts {
 /// Whether the `<` that ends at byte `at`, after a value, opens an element all the same: a name is
 /// straight after it, then attributes or the end of a tag, on one line. No value goes on like that,
 /// since a value can't be compared twice in a row. But `load()?<Todo>(id)` is a call.
-pub(super) fn opens_element(p: &Parser<'_>, at: usize) -> bool {
+fn opens_element(p: &Parser<'_>, at: usize) -> bool {
     if !is_tag_after_lt(p, at) {
         return false;
     }

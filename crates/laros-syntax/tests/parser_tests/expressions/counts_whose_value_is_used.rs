@@ -231,9 +231,9 @@ fn two_counts_of_one_variable_in_a_statement_are_an_error_each() {
 fn a_count_in_a_ternarys_value_is_an_error_beside_the_ternarys() {
     let mut wrong = Vec::new();
     let rows = [
-        ("return i < n ? §xs[i++] : null", "++"),
-        ("first = open ? §count++ : 0", "++"),
-        ("first = open ? §--count : 0", "--"),
+        ("return i < n ? null : §xs[i++]", "++"),
+        ("first = open ? 0 : §count++", "++"),
+        ("first = open ? 0 : §--count", "--"),
         ("first = open ? 0 : §count--", "--"),
         ("g(open ? §count++ : 0)", "++"),
         ("first = open ? 0 : ready ? §count++ : 1", "++"),

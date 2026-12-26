@@ -2,16 +2,16 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (160 bytes, trailing-lf) ===
+=== SOURCE (168 bytes, trailing-lf) ===
 a = c ? new Map() : new Set(xs)
-a = c ?
-  new Map() :
-  new Set(xs)
+a = c ? b
+  : d ? new Map()
+  : new Set(xs)
 if (typeof new Date() == "object") { b() }
 if (typeof f(
   new Date()) == "object") { b() }
 === OUTPUT ===
-SOURCE_FILE@0..160
+SOURCE_FILE@0..168
   ASSIGN_STMT@0..31
     PATH_EXPR@0..1
       NAME@0..1 "a"
@@ -47,147 +47,158 @@ SOURCE_FILE@0..160
               NAME@28..30 "xs"
           R_PAREN@30..31 ")"
   NEWLINE@31..32 "\n"
-  ASSIGN_STMT@32..67
+  ASSIGN_STMT@32..75
     PATH_EXPR@32..33
       NAME@32..33 "a"
     WHITESPACE@33..34 " "
     EQ@34..35 "="
     WHITESPACE@35..36 " "
-    ERROR@36..67
+    ERROR@36..75
       PATH_EXPR@36..37
         NAME@36..37 "c"
       WHITESPACE@37..38 " "
       QUESTION@38..39 "?"
-      NEWLINE@39..40 "\n"
-      WHITESPACE@40..42 "  "
-      CALL_EXPR@42..51
-        ERROR@42..49
-          NAME@42..45 "new"
-          WHITESPACE@45..46 " "
-          NAME@46..49 "Map"
-        ARG_LIST@49..51
-          L_PAREN@49..50 "("
-          R_PAREN@50..51 ")"
-      WHITESPACE@51..52 " "
-      COLON@52..53 ":"
-      NEWLINE@53..54 "\n"
-      WHITESPACE@54..56 "  "
-      CALL_EXPR@56..67
-        ERROR@56..63
-          NAME@56..59 "new"
-          WHITESPACE@59..60 " "
-          NAME@60..63 "Set"
-        ARG_LIST@63..67
-          L_PAREN@63..64 "("
-          ARG@64..66
-            PATH_EXPR@64..66
-              NAME@64..66 "xs"
-          R_PAREN@66..67 ")"
-  NEWLINE@67..68 "\n"
-  IF_STMT@68..110
-    KW_IF@68..70 "if"
-    WHITESPACE@70..71 " "
-    CONDITION@71..102
-      L_PAREN@71..72 "("
-      BIN_EXPR@72..101
-        ERROR@72..89
-          NAME@72..78 "typeof"
-          WHITESPACE@78..79 " "
-          ERROR@79..82
-            NAME@79..82 "new"
-          WHITESPACE@82..83 " "
-          CALL_EXPR@83..89
-            PATH_EXPR@83..87
-              NAME@83..87 "Date"
-            ARG_LIST@87..89
-              L_PAREN@87..88 "("
-              R_PAREN@88..89 ")"
-        WHITESPACE@89..90 " "
-        EQ_EQ@90..92 "=="
-        WHITESPACE@92..93 " "
-        STRING_EXPR@93..101
-          STRING_OPEN@93..94 "\""
-          STRING_TEXT@94..100 "object"
-          STRING_CLOSE@100..101 "\""
-      R_PAREN@101..102 ")"
-    WHITESPACE@102..103 " "
-    BLOCK@103..110
-      L_BRACE@103..104 "{"
-      WHITESPACE@104..105 " "
-      EXPR_STMT@105..108
-        CALL_EXPR@105..108
-          PATH_EXPR@105..106
-            NAME@105..106 "b"
-          ARG_LIST@106..108
-            L_PAREN@106..107 "("
-            R_PAREN@107..108 ")"
-      WHITESPACE@108..109 " "
-      R_BRACE@109..110 "}"
-  NEWLINE@110..111 "\n"
-  IF_STMT@111..159
-    KW_IF@111..113 "if"
-    WHITESPACE@113..114 " "
-    CONDITION@114..151
-      L_PAREN@114..115 "("
-      BIN_EXPR@115..150
-        ERROR@115..138
-          NAME@115..121 "typeof"
-          WHITESPACE@121..122 " "
-          CALL_EXPR@122..138
-            PATH_EXPR@122..123
-              NAME@122..123 "f"
-            ARG_LIST@123..138
-              L_PAREN@123..124 "("
-              NEWLINE@124..125 "\n"
-              WHITESPACE@125..127 "  "
-              ARG@127..137
-                ERROR@127..130
-                  NAME@127..130 "new"
-                WHITESPACE@130..131 " "
-                CALL_EXPR@131..137
-                  PATH_EXPR@131..135
-                    NAME@131..135 "Date"
-                  ARG_LIST@135..137
-                    L_PAREN@135..136 "("
-                    R_PAREN@136..137 ")"
-              R_PAREN@137..138 ")"
-        WHITESPACE@138..139 " "
-        EQ_EQ@139..141 "=="
-        WHITESPACE@141..142 " "
-        STRING_EXPR@142..150
-          STRING_OPEN@142..143 "\""
-          STRING_TEXT@143..149 "object"
-          STRING_CLOSE@149..150 "\""
-      R_PAREN@150..151 ")"
-    WHITESPACE@151..152 " "
-    BLOCK@152..159
-      L_BRACE@152..153 "{"
-      WHITESPACE@153..154 " "
-      EXPR_STMT@154..157
-        CALL_EXPR@154..157
-          PATH_EXPR@154..155
-            NAME@154..155 "b"
-          ARG_LIST@155..157
-            L_PAREN@155..156 "("
-            R_PAREN@156..157 ")"
-      WHITESPACE@157..158 " "
-      R_BRACE@158..159 "}"
-  NEWLINE@159..160 "\n"
+      WHITESPACE@39..40 " "
+      PATH_EXPR@40..41
+        NAME@40..41 "b"
+      NEWLINE@41..42 "\n"
+      WHITESPACE@42..44 "  "
+      COLON@44..45 ":"
+      WHITESPACE@45..46 " "
+      ERROR@46..75
+        PATH_EXPR@46..47
+          NAME@46..47 "d"
+        WHITESPACE@47..48 " "
+        QUESTION@48..49 "?"
+        WHITESPACE@49..50 " "
+        CALL_EXPR@50..59
+          ERROR@50..57
+            NAME@50..53 "new"
+            WHITESPACE@53..54 " "
+            NAME@54..57 "Map"
+          ARG_LIST@57..59
+            L_PAREN@57..58 "("
+            R_PAREN@58..59 ")"
+        NEWLINE@59..60 "\n"
+        WHITESPACE@60..62 "  "
+        COLON@62..63 ":"
+        WHITESPACE@63..64 " "
+        CALL_EXPR@64..75
+          ERROR@64..71
+            NAME@64..67 "new"
+            WHITESPACE@67..68 " "
+            NAME@68..71 "Set"
+          ARG_LIST@71..75
+            L_PAREN@71..72 "("
+            ARG@72..74
+              PATH_EXPR@72..74
+                NAME@72..74 "xs"
+            R_PAREN@74..75 ")"
+  NEWLINE@75..76 "\n"
+  IF_STMT@76..118
+    KW_IF@76..78 "if"
+    WHITESPACE@78..79 " "
+    CONDITION@79..110
+      L_PAREN@79..80 "("
+      BIN_EXPR@80..109
+        ERROR@80..97
+          NAME@80..86 "typeof"
+          WHITESPACE@86..87 " "
+          ERROR@87..90
+            NAME@87..90 "new"
+          WHITESPACE@90..91 " "
+          CALL_EXPR@91..97
+            PATH_EXPR@91..95
+              NAME@91..95 "Date"
+            ARG_LIST@95..97
+              L_PAREN@95..96 "("
+              R_PAREN@96..97 ")"
+        WHITESPACE@97..98 " "
+        EQ_EQ@98..100 "=="
+        WHITESPACE@100..101 " "
+        STRING_EXPR@101..109
+          STRING_OPEN@101..102 "\""
+          STRING_TEXT@102..108 "object"
+          STRING_CLOSE@108..109 "\""
+      R_PAREN@109..110 ")"
+    WHITESPACE@110..111 " "
+    BLOCK@111..118
+      L_BRACE@111..112 "{"
+      WHITESPACE@112..113 " "
+      EXPR_STMT@113..116
+        CALL_EXPR@113..116
+          PATH_EXPR@113..114
+            NAME@113..114 "b"
+          ARG_LIST@114..116
+            L_PAREN@114..115 "("
+            R_PAREN@115..116 ")"
+      WHITESPACE@116..117 " "
+      R_BRACE@117..118 "}"
+  NEWLINE@118..119 "\n"
+  IF_STMT@119..167
+    KW_IF@119..121 "if"
+    WHITESPACE@121..122 " "
+    CONDITION@122..159
+      L_PAREN@122..123 "("
+      BIN_EXPR@123..158
+        ERROR@123..146
+          NAME@123..129 "typeof"
+          WHITESPACE@129..130 " "
+          CALL_EXPR@130..146
+            PATH_EXPR@130..131
+              NAME@130..131 "f"
+            ARG_LIST@131..146
+              L_PAREN@131..132 "("
+              NEWLINE@132..133 "\n"
+              WHITESPACE@133..135 "  "
+              ARG@135..145
+                ERROR@135..138
+                  NAME@135..138 "new"
+                WHITESPACE@138..139 " "
+                CALL_EXPR@139..145
+                  PATH_EXPR@139..143
+                    NAME@139..143 "Date"
+                  ARG_LIST@143..145
+                    L_PAREN@143..144 "("
+                    R_PAREN@144..145 ")"
+              R_PAREN@145..146 ")"
+        WHITESPACE@146..147 " "
+        EQ_EQ@147..149 "=="
+        WHITESPACE@149..150 " "
+        STRING_EXPR@150..158
+          STRING_OPEN@150..151 "\""
+          STRING_TEXT@151..157 "object"
+          STRING_CLOSE@157..158 "\""
+      R_PAREN@158..159 ")"
+    WHITESPACE@159..160 " "
+    BLOCK@160..167
+      L_BRACE@160..161 "{"
+      WHITESPACE@161..162 " "
+      EXPR_STMT@162..165
+        CALL_EXPR@162..165
+          PATH_EXPR@162..163
+            NAME@162..163 "b"
+          ARG_LIST@163..165
+            L_PAREN@163..164 "("
+            R_PAREN@164..165 ")"
+      WHITESPACE@165..166 " "
+      R_BRACE@166..167 "}"
+  NEWLINE@167..168 "\n"
 === DIAGNOSTICS ===
 between: ? :@6..7 "?"
 between: ? :@38..39 "?"
-S149@42..45 "new"
+S149@50..53 "new"
     word: new
     fix: WriteInstead({})
-S149@56..59 "new"
+S149@64..67 "new"
     word: new
     fix: WriteInstead(Set.from(xs))
-S149@72..78 "typeof"
+S149@80..86 "typeof"
     word: typeof
     fix: TestTheTypeWithIs(…)
-S149@115..121 "typeof"
+S149@123..129 "typeof"
     word: typeof
     fix: TestTheTypeWithIs(f( … ))
-S149@127..130 "new"
+S149@135..138 "new"
     word: new
     fix: UseInstead(UseTime)

@@ -6,8 +6,8 @@ expression: snap
 x = (y :=
   (a := 1))
 if (y := b = 1) { g() }
-x = c ?
-  y := 1 : 2
+x = c ? a
+  : y := 1
 x = y :=
   (d) => b
 x = { e: 1, c && y := 2 }
@@ -93,22 +93,22 @@ SOURCE_FILE@0..139
         NAME@50..51 "c"
       WHITESPACE@51..52 " "
       QUESTION@52..53 "?"
-      NEWLINE@53..54 "\n"
-      WHITESPACE@54..56 "  "
-      BIN_EXPR@56..62
-        ERROR@56..57
-          NAME_DEF@56..57
-            NAME@56..57 "y"
-        WHITESPACE@57..58 " "
-        REFUSED_ASSIGN@58..60 ":="
-        WHITESPACE@60..61 " "
-        LITERAL_EXPR@61..62
-          NUMBER@61..62 "1"
-      WHITESPACE@62..63 " "
-      COLON@63..64 ":"
-      WHITESPACE@64..65 " "
-      LITERAL_EXPR@65..66
-        NUMBER@65..66 "2"
+      WHITESPACE@53..54 " "
+      PATH_EXPR@54..55
+        NAME@54..55 "a"
+      NEWLINE@55..56 "\n"
+      WHITESPACE@56..58 "  "
+      COLON@58..59 ":"
+      WHITESPACE@59..60 " "
+      BIN_EXPR@60..66
+        ERROR@60..61
+          NAME_DEF@60..61
+            NAME@60..61 "y"
+        WHITESPACE@61..62 " "
+        REFUSED_ASSIGN@62..64 ":="
+        WHITESPACE@64..65 " "
+        LITERAL_EXPR@65..66
+          NUMBER@65..66 "1"
   NEWLINE@66..67 "\n"
   ASSIGN_STMT@67..86
     PATH_EXPR@67..68
@@ -217,7 +217,7 @@ S173.inside-a-value@15..17 ":="
 S176@26..36 "y := b = 1"
     name: y
 between: ? :@52..53 "?"
-S173.inside-a-value@58..60 ":="
+S173.inside-a-value@62..64 ":="
     fix: DeclareAbove(number, y, 1)
 S173.inside-a-value@73..75 ":="
     fix: DeclareAboveWithType(…, y)

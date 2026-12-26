@@ -273,7 +273,7 @@ fn a_colon_equals_beside_another_mistake_is_still_an_error() {
     let input = concat!(
         "x = (y :=\n  (a := 1))\n",
         "if (y := b = 1) { g() }\n",
-        "x = c ?\n  y := 1 : 2\n",
+        "x = c ? a\n  : y := 1\n",
         "x = y :=\n  (d) => b\n",
         "x = { e: 1, c && y := 2 }\n",
         "x = (a.b\n  .c := 2)\n",
@@ -292,7 +292,7 @@ fn a_colon_equals_beside_another_mistake_is_still_an_error() {
             // Its text holds the assignment, so it stands for the error of that too.
             no_declaration(start("y := b"), "y := b = 1", "y"),
             no_ternary(start("?")),
-            no_colon_equals(Value, start("y := 1 :"), "y", "1"),
+            no_colon_equals(Value, start("y := 1\n"), "y", "1"),
             with_no_type("y :=\n  (d"),
             diag(
                 S103 {

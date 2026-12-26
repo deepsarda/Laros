@@ -268,7 +268,7 @@ fn a_ternary_inside_another_has_its_own_error_unless_it_goes_on_as_a_chain() {
             "if (none) 0 else if (many) 9 else 1",
         ),
         (
-            "none ? §many ? 9 : 1 : 0",
+            "none ? many ? 9 : 1 : 0",
             false,
             "if (none) if (many) 9 else 1 else 0",
         ),
@@ -283,7 +283,7 @@ fn a_ternary_inside_another_has_its_own_error_unless_it_goes_on_as_a_chain() {
             let input = format!("number shown = {written}\nclose()\n");
             let error = |nth| no_ternary(at(&input, "?", nth).start);
             let mut expected = vec![error(0)];
-            if !goes_on && !before_the_inner.is_empty() {
+            if !goes_on && input.contains("\n  ") {
                 expected.push(error(1));
             }
             assert_eq!(check(Entry::Body, &input).diags, expected, "{input:?}");

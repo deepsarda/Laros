@@ -68,7 +68,7 @@ pub(super) fn parse_args(
             let name = p.node_of(decls::parse_name_ref);
             colon = Some(p.current_range());
             parse_named_value(p, name, Named::Argument);
-        } else if parse_expr(p).is_none() {
+        } else if parse_expr(p).is_none() && !p.consumed_since(item) {
             arg.abandon(p);
             if p.at_enclosing_close_bracket() || at_header_body(p) {
                 break;

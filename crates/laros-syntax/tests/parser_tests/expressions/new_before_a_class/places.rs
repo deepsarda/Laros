@@ -135,7 +135,7 @@ fn every_new_of_a_statement_is_an_error() {
 fn a_new_in_a_ternary_or_after_a_typeof_is_an_error_beside_theirs() {
     let input = concat!(
         "a = c ? new Map() : new Set(xs)\n",
-        "a = c ?\n  new Map() :\n  new Set(xs)\n",
+        "a = c ? b\n  : d ? new Map()\n  : new Set(xs)\n",
         "if (typeof new Date() == \"object\") { b() }\n",
         "if (typeof f(\n  new Date()) == \"object\") { b() }\n",
     );

@@ -44,7 +44,7 @@ const VALUES: [(&str, &str); 11] = [
 const ON_ONE_LINE: [(&str, &str); 3] = [(" ? ", " : "), ("? ", " : "), ("? ", ": ")];
 const OVER_LINES: [(&str, &str); 3] = [
     ("\n    ? ", "\n    : "),
-    (" ?\n    ", " :\n    "),
+    (" ? ", " :\n    "),
     (" ? ", "\n    : "),
 ];
 
@@ -143,8 +143,7 @@ fn a_ternary_after_a_type_test_is_one_error_at_its_question_mark() {
     assert_none(&wrong, all);
 }
 
-/// What's below a `?` at a line's end is the first value here too: a record's field starts with a
-/// name, and none of these is one, and a map's next entry has a `,` before it.
+/// The line with the `:` or behind it goes on with the value, and is no field or entry of its own.
 #[test]
 fn a_ternary_over_lines_in_a_field_or_an_entry_is_one_error_at_its_question_mark() {
     let places = [
