@@ -11,20 +11,18 @@
 
 mod ahead;
 mod call_type_args;
-mod declaring_lines;
 mod type_end;
 
 use laros_diagnostics::{Message, messages::S108};
 
 use crate::SyntaxKind;
-use crate::parser::parts::type_end::end_of_type_without_value;
 use crate::parser::{Marker, Nest, Parser, decls};
 
 pub(super) use self::ahead::{
-    BracketScans, arrow_follows, at_param, awaits_value, end_of_brackets, end_of_part,
-    end_of_short_braces, end_of_short_element, end_of_unit, opens_at, type_follows, value_after,
+    BracketScans, arrow_follows, at_param, at_value, end_of_brackets, end_of_part,
+    end_of_short_braces, end_of_short_element, end_of_unit, opens_at, type_follows,
 };
-pub(super) use self::type_end::{after_type, arrow_after_type, end_of_type};
+pub(super) use self::type_end::{arrow_after_type, end_of_type};
 
 /// What each name in the parts is in the tree.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -176,22 +174,11 @@ pub(super) fn parse_param(p: &mut Parser<'_>, header: Option<&'static str>) {
 /// The type that TypeScript writes after the parts, `: Props`, if one stands at the cursor. A `>`
 /// too many after it is part of it.
 pub(super) fn skip_type(p: &mut Parser<'_>) {
-    skip_type_through(p, |p, at| end_of_type(p, at).last);
-}
-
-/// [`skip_type`] in a declaration that has no value yet.
-pub(super) fn skip_type_without_value(p: &mut Parser<'_>) {
-    skip_type_through(p, end_of_type_without_value);
-}
-
-/// Skips the `:` at the cursor, if one is there, and the type after it, which starts at a byte and
-/// ends where `end_of` says.
-fn skip_type_through(p: &mut Parser<'_>, end_of: impl FnOnce(&mut Parser<'_>, usize) -> usize) {
     if !p.at(SyntaxKind::COLON) {
         return;
     }
     let at = p.current_range().end().into();
-    let end = end_of(p, at);
+    let end = end_of_type(p, at).last;
     read_unsaid(p, |p| {
         p.bump(); // `:`
         skip_type_up_to(p, end);

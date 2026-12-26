@@ -42,8 +42,8 @@ pub(super) fn parse_in_list(
             SyntaxKind::FUNCTION_DECL
         }));
     }
-    if let Some(value) = parts_value_at(p) {
-        parse_value_in_parts(p, value, site);
+    if at_value_in_parts(p) {
+        parse_value_in_parts(p, site);
         return Some(SyntaxKind::ERROR);
     }
     if misread::is_another_statement(p, site) {
@@ -64,7 +64,7 @@ pub(super) fn parse_in_list(
 pub(super) fn at_foreign_declaration(p: &mut Parser<'_>) -> bool {
     foreign_type_at(p, ValueSite::Body).is_some()
         || decls::constant_function_at(p, 0).is_some()
-        || parts_value_at(p).is_some()
+        || at_value_in_parts(p)
         || (!misread::is_another_statement(p, ValueSite::Body)
             && (foreign_function::at_statement(p).is_some()
                 || misread::misread_at(p, ValueSite::Body, StmtList::Code).is_some()))
@@ -79,25 +79,15 @@ pub(super) fn at_foreign_word(p: &mut Parser<'_>) -> bool {
             || foreign_function::at_statement(p).is_some())
 }
 
-/// The declaration of a value taken apart.
-#[derive(Debug, Clone, Copy)]
-struct ValueInParts {
-    /// Where the value starts. There's none yet in `const { a }: Props`, as while it's being typed.
-    value: Option<usize>,
-}
-
-/// The value taken apart at the cursor, if one is: `const { a, b } = c` or `let [a, b]: string[] = c`.
-fn parts_value_at(p: &mut Parser<'_>) -> Option<ValueInParts> {
-    if !is_declaring_word(p, 0) || p.nth_is_contiguous_with_prev(1) || !parts::opens_at(p, 1) {
-        return None;
-    }
-    let value = parts::value_after(p, 1);
-    (value.is_some() || parts::awaits_value(p, 1)).then_some(ValueInParts { value })
+/// Whether the declaration of a value taken apart stands at the cursor: `const { a, b } = c` or
+/// `let [a, b]: string[] = c`.
+fn at_value_in_parts(p: &mut Parser<'_>) -> bool {
+    is_declaring_word(p, 0) && !p.nth_is_contiguous_with_prev(1) && parts::at_value(p, 1)
 }
 
 /// The declaration of a value taken apart, with its one error at the parts. Each name is one to
 /// declare.
-fn parse_value_in_parts(p: &mut Parser<'_>, ValueInParts { value }: ValueInParts, site: ValueSite) {
+fn parse_value_in_parts(p: &mut Parser<'_>, site: ValueSite) {
     p.bump(); // `const`
     let in_braces = p.at(SyntaxKind::L_BRACE);
     let from = p.checkpoint();
@@ -108,10 +98,6 @@ fn parse_value_in_parts(p: &mut Parser<'_>, ValueInParts { value }: ValueInParts
         } else {
             p.error_that_yields(S108::SquareBrackets {}, parts);
         }
-    }
-    if value.is_none() {
-        parts::skip_type_without_value(p);
-        return;
     }
     parts::skip_type(p);
     // A string left open in the parts holds the `=` too.

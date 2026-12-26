@@ -13,8 +13,7 @@ use std::collections::BTreeMap;
 use crate::SyntaxKind;
 use crate::parser::ahead::{Ahead, CodeTokens, code_at};
 use crate::parser::parts::call_type_args::Callee;
-use crate::parser::parts::declaring_lines::DeclaringLines;
-use crate::parser::parts::type_end::{arrow_after_type, end_of_type};
+use crate::parser::parts::type_end::arrow_after_type;
 use crate::parser::tag_starts::TagStarts;
 use crate::parser::{CodeFrom, Parser};
 
@@ -26,9 +25,6 @@ pub(in crate::parser) struct BracketScans {
     ends: BTreeMap<CodeFrom, Result<usize, usize>>,
     /// Where the [short](end_of_short_braces) braces read so far end, by where each opens.
     short_ends: BTreeMap<CodeFrom, Option<usize>>,
-    /// Where the types read so far end, by where each starts.
-    pub(super) type_ends: BTreeMap<CodeFrom, PartEnd>,
-    pub(super) declaring_lines: DeclaringLines,
 }
 
 /// Whether a `{` or a `[` stands at lookahead token `n`.
@@ -45,38 +41,18 @@ pub(in crate::parser) fn at_param(p: &mut Parser<'_>) -> bool {
         SyntaxKind::L_BRACE => starts_with_field(p, 0),
         _ => false,
     };
-    starts_as_one
-        && match after_brackets(p, 0) {
-            Some(after) => matches!(
-                after.kind,
-                SyntaxKind::R_PAREN
-                    | SyntaxKind::COMMA
-                    | SyntaxKind::COLON
-                    | SyntaxKind::EQ
-                    | SyntaxKind::L_BRACE // the body, after `{ id }` and a `)` left out
-            ),
-            None => list_closes_instead(p),
-        }
-}
-
-/// Whether the brackets at the cursor, which nothing closes, end with the list around them on their
-/// line, as in `({ title ) {`.
-fn list_closes_instead(p: &mut Parser<'_>) -> bool {
-    let mut at = p.nth_offset(1);
-    loop {
-        let token = code_at(p, at);
-        if token.break_before {
-            return false;
-        }
-        at = match token.kind {
-            SyntaxKind::R_PAREN => return true,
-            SyntaxKind::R_BRACE | SyntaxKind::R_BRACKET | SyntaxKind::EOF => return false,
-            kind if close_of(kind).is_some() => match end_of_brackets(p, token.start) {
-                Some(end) => end,
-                None => return false,
-            },
-            _ => token.end,
-        };
+    starts_as_one && {
+        let open = p.nth_offset(0);
+        // Brackets left open end with the list around them, as in `({ title ) {`.
+        let (Ok(end) | Err(end)) = end_or_stop(p, open);
+        matches!(
+            code_at(p, end).kind,
+            SyntaxKind::R_PAREN
+                | SyntaxKind::COMMA
+                | SyntaxKind::COLON
+                | SyntaxKind::EQ
+                | SyntaxKind::L_BRACE // the body, after `{ id }` and a `)` left out
+        )
     }
 }
 
@@ -123,42 +99,21 @@ pub(in crate::parser) fn type_follows(p: &mut Parser<'_>, open: usize) -> bool {
         && after_brackets(p, open).is_some_and(|after| after.kind == SyntaxKind::COLON)
 }
 
-/// Where the value starts that the brackets at lookahead token `open` take apart, after the `=` of
-/// `{ id } = t` or `{ id }: Todo = t`.
-pub(in crate::parser) fn value_after(p: &mut Parser<'_>, open: usize) -> Option<usize> {
-    let mut after = after_brackets(p, open)?;
-    if after.kind == SyntaxKind::COLON {
-        after = end_of_type(p, after.end).next;
-    }
-    (after.kind == SyntaxKind::EQ).then_some(after.end)
-}
-
-/// Whether the brackets at lookahead token `open`, after a `const`, take a value apart that isn't
-/// written yet: `{ id }: Todo`, or `{ id }` alone on its line. `[a]` alone is an index, since a value
-/// may have the word for its name.
-pub(in crate::parser) fn awaits_value(p: &mut Parser<'_>, open: usize) -> bool {
-    let Some(after) = after_brackets(p, open) else {
-        return false;
-    };
-    let ends = after.break_before
-        || matches!(
-            after.kind,
-            SyntaxKind::SEMI | SyntaxKind::R_BRACE | SyntaxKind::EOF
-        );
-    after.kind == SyntaxKind::COLON
-        || (ends
-            && if p.nth(open) == SyntaxKind::L_BRACE {
-                starts_with_field(p, open)
-            } else {
-                let first = p.nth_offset(open + 1);
-                end_of_part(p, first).next.kind == SyntaxKind::COMMA
-            })
+/// Whether the brackets at lookahead token `open`, after a `const`, take a value apart: `{ id } = t`,
+/// `{ id }: Todo = t`, or `{ id }` with no value yet. `[a]` alone is an index, since a value may have
+/// the word for its name.
+pub(in crate::parser) fn at_value(p: &mut Parser<'_>, open: usize) -> bool {
+    let in_braces = p.nth(open) == SyntaxKind::L_BRACE;
+    opens_at(p, open)
+        && after_brackets(p, open).is_some_and(|after| {
+            in_braces || matches!(after.kind, SyntaxKind::COLON | SyntaxKind::EQ)
+        })
 }
 
 /// Where a part of what some brackets hold ends.
 #[derive(Debug, Clone, Copy)]
 pub(in crate::parser) struct PartEnd {
-    /// The end of its last token, or where it's cut off.
+    /// The end of its last token.
     pub(in crate::parser) last: usize,
     /// What follows it: a `,`, a `;`, the close of the brackets around it, or what a type can't
     /// have.
@@ -261,7 +216,7 @@ pub(in crate::parser) fn end_of_short_braces(p: &mut Parser<'_>, open: usize) ->
 
 /// [`end_of_brackets`], or, for those that never close, where the close of another bracket or the end
 /// of the code stops them.
-pub(super) fn end_or_stop(p: &mut Parser<'_>, open: usize) -> Result<usize, usize> {
+fn end_or_stop(p: &mut Parser<'_>, open: usize) -> Result<usize, usize> {
     if let Some(&end) = p.bracket_scans.ends.get(&p.code_from(open)) {
         return end;
     }

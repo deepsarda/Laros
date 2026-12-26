@@ -82,7 +82,7 @@ impl DeclWord {
 }
 
 /// Whether `word` starts a declaration at a file's top level, for text read without the cursor.
-pub(in crate::parser) fn is_declaration_word(word: &str) -> bool {
+pub(super) fn is_declaration_word(word: &str) -> bool {
     DeclWord::of(word).is_some()
 }
 

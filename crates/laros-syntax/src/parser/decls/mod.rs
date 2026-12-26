@@ -42,7 +42,6 @@ use self::attributes::parse_attributes;
 pub(crate) use self::attributes::parse_attribute;
 pub(crate) use self::config::parse_config_entries;
 pub(crate) use self::dispatch::at_declaration;
-pub(in crate::parser) use self::dispatch::is_declaration_word;
 pub(crate) use self::file::parse_source_file;
 pub(crate) use self::function::{parse_function_after, parse_function_decl_body};
 pub(crate) use self::header::Header;

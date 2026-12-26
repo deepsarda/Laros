@@ -23,7 +23,7 @@ mod report;
 mod type_at;
 mod types_behind;
 
-pub(crate) use self::call::close_of_type_args;
+pub(crate) use self::call::{MOST_TYPE_TOKENS, close_of_type_args};
 pub(crate) use self::colon_eq::{at_colon_eq, refuse_colon_of_assignment};
 pub(crate) use self::names::{
     is_foreign_function_word, is_foreign_type_name, is_word_before_a_types, laros_name_of,

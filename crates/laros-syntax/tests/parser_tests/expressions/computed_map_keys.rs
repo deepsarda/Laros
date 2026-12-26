@@ -46,6 +46,25 @@ fn a_lambdas_braces_hold_a_map_whatever_its_first_key_is() {
     assert_eq!(maps_entries_blocks(&checked), (15, 17, 0));
 }
 
+/// A lambda's list of parameters stands in parentheses too, and a `=>` follows further right here. But that
+/// belongs to the entry's value: the `:` straight behind the first parentheses is the entry's.
+#[test]
+fn a_key_in_parentheses_is_no_lambdas_list_though_its_value_is_a_lambda() {
+    let checked = assert_parse(
+        "maps_with_a_key_in_parentheses",
+        Entry::Body,
+        concat!(
+            "m = { (a): (number b) => b }\n",
+            "m = { (a): () => f(), (b.c): (number d, Todo e) => { g(d) } }\n",
+            "m = { (a): 1 }\n",
+            "f(() => { (a): (number b) => b })\n",
+        ),
+        &[],
+    );
+    assert_eq!(maps_entries_blocks(&checked), (4, 5, 1));
+    assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 5);
+}
+
 /// The key holds braces, a `:` or a line break of its own, and the entry's `:` comes after it.
 #[test]
 fn a_lambdas_braces_hold_a_map_whose_first_key_holds_braces_or_lines() {

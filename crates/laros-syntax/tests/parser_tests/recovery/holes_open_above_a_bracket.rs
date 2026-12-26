@@ -40,7 +40,6 @@ pub(super) const CODE: &[&str] = &[
     "let a: (b: T) => ",
     "let { a } = ",
     "const a = ",
-    "const { a",
     "const a = 1, b = 2",
     "var a = 1, b = ",
     "() => ",

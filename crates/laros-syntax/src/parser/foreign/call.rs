@@ -6,8 +6,8 @@ use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::parts::end_of_brackets;
 
-/// The most tokens of a call's type arguments that are read, a pair of brackets as one.
-const MOST_TYPE_TOKENS: usize = 64;
+/// The most tokens of a type, or of a call's type arguments, that are read, a pair of brackets as one.
+pub(crate) const MOST_TYPE_TOKENS: usize = 64;
 
 /// The `>` that closes the type arguments which start with `open`. They may be of any type that
 /// TypeScript has, `ReturnType<typeof setTimeout>` too. An operator between values stands in none:

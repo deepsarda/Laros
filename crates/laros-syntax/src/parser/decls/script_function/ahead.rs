@@ -8,7 +8,7 @@ use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::script_function::type_params::type_params_at;
 use crate::parser::foreign::is_declaring_word;
-use crate::parser::parts::{after_type, end_of_brackets, end_of_type};
+use crate::parser::parts::{end_of_brackets, end_of_type};
 
 /// A function as JavaScript or TypeScript writes one, by where its parts stand.
 #[derive(Debug, Clone, Copy)]
@@ -147,7 +147,7 @@ fn after_params(p: &mut Parser<'_>, params: Ahead) -> Option<Ahead> {
     };
     let after = code_at(p, end);
     Some(if in_parens && after.kind == SyntaxKind::COLON {
-        after_type(p, after.end)
+        end_of_type(p, after.end).next
     } else {
         after
     })
