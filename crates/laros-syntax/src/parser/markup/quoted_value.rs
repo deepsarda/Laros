@@ -7,7 +7,6 @@
 
 use crate::lexer::{escape_len, starts_hole};
 use crate::parser::Parser;
-use crate::parser::markup::insertion_end;
 
 /// A quoted value whose `"` was read. The grammar and the skipper ask it for each
 /// [part](Self::part), so both end it at the same place.
@@ -169,9 +168,8 @@ impl Parser<'_> {
                 // The code of one sits on its line. When it isn't closed there, a `"` on the line
                 // may be the value's.
                 let line_end = self.end_of_line_at(at);
-                let end =
-                    insertion_end(self, at, line_end).or_else(|| self.end_of_hole_left_open(at));
-                match end {
+                let closed = self.end_of_insertion(at, line_end);
+                match closed.or_else(|| self.end_of_hole_left_open(at)) {
                     Some(end) => at = end,
                     None => left_open_to = line_end,
                 }

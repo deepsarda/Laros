@@ -10,7 +10,6 @@ use crate::lexer::Mode;
 use crate::parser::Parser;
 use crate::parser::ahead::{is_left_open, token_before};
 use crate::parser::cursor::hole::find_unescaped;
-use crate::parser::markup::insertion_end;
 use crate::parser::tag_starts::TagStarts;
 
 /// How many bytes before its line's end a hole may start whose quote is looked for, so a line of many
@@ -23,7 +22,7 @@ impl Parser<'_> {
     /// its line. An element's text may hold any quote, so past one nothing is guessed.
     pub(in crate::parser) fn end_of_hole_left_open(&self, code: usize) -> Option<usize> {
         let line_end = self.end_of_line_at(code).min(self.text_end());
-        if line_end > code + FARTHEST || insertion_end(self, code, line_end).is_some() {
+        if line_end > code + FARTHEST || self.end_of_insertion(code, line_end).is_some() {
             return None;
         }
         let mut tags = TagStarts::after(SyntaxKind::AT_BRACE);
