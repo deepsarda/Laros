@@ -4,6 +4,7 @@ use laros_diagnostics::{
     NoteId,
     messages::{
         S020, S032, S085, S100, S102, S103, S106, S108, S109, S110, S111, S115, S179, S188, S198,
+        S202,
     },
 };
 
@@ -79,6 +80,15 @@ pub(super) fn rows() -> Vec<Row> {
         ),
         row(S111 { name: "QUOTE" }, File, "tag «TYPENAME»⟦()⟧\n").safe(""),
         row(S115 { found: "QUOTE" }, File, "«@check(CALLS)»\n").not_safe(""),
+        row(
+            S202::ParenthesesAfterAName {
+                kind: "component",
+                name: "QUOTE",
+            },
+            File,
+            "component «TYPENAME»⟦⟧ { <p>a</p> }\n",
+        )
+        .safe("()"),
         row(
             S106::Uppercase {
                 kind: NoteId::ARecord,

@@ -22,6 +22,13 @@ macro_rules! syntax_codes_s200_to_s209 {
                 count_in_text: false,
                 explain: "JavaScript fills a field from the variable of the same name. In Laros each field has its name, a `:` and its value, so you see where a value comes from. Braces with no type in front of them make a map, whose key is a value too: `{ x: 1 }` has the key that's in the variable `x`.",
             }
+            S202 {
+                meaning: "page, component or function without the `()` after its name, like `page Home { … }`",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                explain: "What a page, a component or a function takes stands in parentheses behind its name. They're there when it takes nothing, too, so everybody sees that `save()` can be called and `Cart` can't.",
+            }
             S203 {
                 meaning: "`if` between a `match` arm's pattern and its `=>`",
                 severity: Error,

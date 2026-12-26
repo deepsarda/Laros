@@ -282,6 +282,14 @@ messages! {
             help: ["Move it there, for example: `string? name`."],
         }
     }
+    S202 {
+        ParenthesesAfterAName {
+            holes: [kind, name],
+            text: "There should be parentheses after `«name»`",
+            help: ["Add them, even when there's nothing to put inside: `«kind» «name»()`."],
+            quick_fix: 0 => "writes `()`",
+        }
+    }
     S204 {
         EqualsSign {
             holes: [],

@@ -187,6 +187,7 @@ S198  type that builds on another one, or says what its `T` can be, like `record
 S199  `?` behind a name and not behind its type, like `string name?`
 S200  list as a pattern of a `match`, like `[]` or `[first, second]`
 S201  field or key without its value, like `Point { x, y }`
+S202  page, component or function without the `()` after its name, like `page Home { … }`
 S203  `if` between a `match` arm's pattern and its `=>`
 S204  union written as in another language, like `union Shape { Circle, Square }`
 

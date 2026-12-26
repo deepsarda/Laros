@@ -4,11 +4,12 @@
 use laros_base::TextRange;
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S020, S109, S110, S111},
+    messages::{S020, S109, S110, S111, S202},
     words,
 };
 
 use crate::SyntaxKind;
+use crate::ast::ClauseKeyword;
 use crate::parser::ahead::code_at;
 use crate::parser::decls::lists::parse_fields;
 use crate::parser::decls::script_function::{TypeParams, skip_to, type_params_at};
@@ -165,7 +166,7 @@ pub(super) fn parse_param_list(
     owner: Option<TextRange>,
 ) -> bool {
     if !p.at(SyntaxKind::L_PAREN) {
-        if !skip_string_left_open(p) {
+        if !lacks_its_parens(p, site, owner) && !skip_string_left_open(p) {
             p.error_expected(Missing::Sign("("));
         }
         return false;
@@ -187,6 +188,36 @@ pub(super) fn parse_param_list(
         p.error_with_fix(message, parens, "");
     }
     closed
+}
+
+/// Reports the page, the component or the function `owner` whose body or clauses come right behind its
+/// name, with no `( )`. Returns whether it's one.
+fn lacks_its_parens(p: &mut Parser<'_>, site: ParamSite, owner: Option<TextRange>) -> bool {
+    let is_header_right = p.at(SyntaxKind::L_BRACE)
+        || (p.at(SyntaxKind::NAME) && ClauseKeyword::from_text(p.current_text()).is_some());
+    let Some(name) = owner.filter(|_| is_header_right) else {
+        return false;
+    };
+    let kind = match site {
+        ParamSite::Component => "component",
+        ParamSite::Page => "page",
+        ParamSite::Function => {
+            // With its return type.
+            let before = p.text()[..usize::from(name.start())].trim_end();
+            before
+                .rfind("function")
+                .map_or("function", |at| &before[at..])
+        }
+        _ => return false,
+    };
+    let place = p.place_of_missing();
+    let message = S202::ParenthesesAfterAName {
+        kind,
+        name: p.quote(name.cover(place)),
+    };
+    p.error_missing_here(message);
+    p.fix_last_error_by_adding("()");
+    true
 }
 
 /// The fields of the union's case `owner` in the braces at the cursor, which other languages have there

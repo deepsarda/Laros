@@ -220,7 +220,8 @@ impl Parser<'_> {
         let is_blank = |c: Option<char>| c.is_none_or(char::is_whitespace);
         let before = self.text()[..place.start().into()].chars().next_back();
         let next = self.text()[place.end().into()..].chars().next();
-        let touches_before = matches!(text, "," | ":" | ";" | ">" | "(" | ")") || is_blank(before);
+        let touches_before =
+            matches!(text, "," | ":" | ";" | ">" | "(" | "()" | ")") || is_blank(before);
         let touches_next = matches!(text, ">" | "(") || is_blank(next);
         let blank = |touches| if touches { "" } else { " " };
         format!("{}{text}{}", blank(touches_before), blank(touches_next))

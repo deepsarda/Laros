@@ -765,6 +765,9 @@ S201.name-alone-in-a-map: Braces without a type in front make a map, and each en
     - To make a record, write its type in front, and a value for each field, for example: `Todo { title: title }`.
     - To make a map, write the key in quotes, for example: `{ "«name»": «name» }`.
     - To give a function values with names, leave the braces out, for example: `log.info("saved", «name»: «name»)`.
+S202.parentheses-after-a-name: There should be parentheses after `«name»`
+    - Add them, even when there's nothing to put inside: `«kind» «name»()`.
+      laros fix writes `()`
 S203: A case can't have an `if` in front of its arrow
     - Put the `if` behind the arrow, for example: `number n => if (n > 1) "many" else "one"`. The `else` covers everything else for this case, since no other case gets a turn after it.
 S204.equals-sign: A `union` has a `=` after its name, and a `|` between its cases

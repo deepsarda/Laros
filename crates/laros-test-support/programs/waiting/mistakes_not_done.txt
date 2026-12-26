@@ -13,7 +13,6 @@ A component as a function, whose header goes over several lines
 A component as a function, whose props have a type
 A component whose tags stand behind an arrow
 A component with nothing after its first line
-A component without its `()`
 A default for a parameter of a lambda or a field of a case
 A field written like the first line of a function
 A forgotten `}` of an insertion
@@ -21,7 +20,6 @@ A function that starts with a capital letter
 A function whose code stands behind an arrow or an equals sign
 A function with a capital letter and types behind its names, that shows nothing
 A function with nothing after its first line
-A function without its `()`
 A lambda with a type behind its parentheses
 A lambda without its arrow
 A layout as a function
@@ -29,7 +27,6 @@ A lowercase component, or an uppercase function
 A page and a component as functions in one file
 A page as a function
 A page as a function that waits for its data
-A page or a component without its `()`
 A page with nothing after its first line
 A record in lowercase
 A setting of another tool
