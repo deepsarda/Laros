@@ -1,0 +1,168 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (267 bytes, trailing-lf) ===
+component C(string name, boolean late) {
+  <p>Ask @while (or later) for @{name}</p>
+  <p>@unless (a) it stops, @{name}</p>
+  <p>@march (2026) for @{name}</p>
+  <p>See @foreach (in the notes) \{ @{name} \}</p>
+  <p>Use @switch (or not) @if (late) { <b>now</b> }</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..267
+  COMPONENT_DECL@0..266
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..38
+      L_PAREN@11..12 "("
+      PARAM@12..23
+        NAME_TYPE@12..18
+          KW_STRING@12..18 "string"
+        WHITESPACE@18..19 " "
+        NAME_DEF@19..23
+          NAME@19..23 "name"
+      COMMA@23..24 ","
+      WHITESPACE@24..25 " "
+      PARAM@25..37
+        NAME_TYPE@25..32
+          KW_BOOLEAN@25..32 "boolean"
+        WHITESPACE@32..33 " "
+        NAME_DEF@33..37
+          NAME@33..37 "late"
+      R_PAREN@37..38 ")"
+    WHITESPACE@38..39 " "
+    BLOCK@39..266
+      L_BRACE@39..40 "{"
+      NEWLINE@40..41 "\n"
+      WHITESPACE@41..43 "  "
+      EXPR_STMT@43..83
+        ELEMENT@43..83
+          START_TAG@43..46
+            LT@43..44 "<"
+            TAG_NAME@44..45 "p"
+            GT@45..46 ">"
+          CONTENT@46..79
+            MARKUP_TEXT@46..72 "Ask @while (or later) for "
+            INSERTION_EXPR@72..79
+              AT_BRACE@72..74 "@{"
+              EXPR_STMT@74..78
+                PATH_EXPR@74..78
+                  NAME@74..78 "name"
+              R_BRACE@78..79 "}"
+          END_TAG@79..83
+            LT_SLASH@79..81 "</"
+            TAG_NAME@81..82 "p"
+            GT@82..83 ">"
+      NEWLINE@83..84 "\n"
+      WHITESPACE@84..86 "  "
+      EXPR_STMT@86..122
+        ELEMENT@86..122
+          START_TAG@86..89
+            LT@86..87 "<"
+            TAG_NAME@87..88 "p"
+            GT@88..89 ">"
+          CONTENT@89..118
+            MARKUP_TEXT@89..111 "@unless (a) it stops, "
+            INSERTION_EXPR@111..118
+              AT_BRACE@111..113 "@{"
+              EXPR_STMT@113..117
+                PATH_EXPR@113..117
+                  NAME@113..117 "name"
+              R_BRACE@117..118 "}"
+          END_TAG@118..122
+            LT_SLASH@118..120 "</"
+            TAG_NAME@120..121 "p"
+            GT@121..122 ">"
+      NEWLINE@122..123 "\n"
+      WHITESPACE@123..125 "  "
+      EXPR_STMT@125..157
+        ELEMENT@125..157
+          START_TAG@125..128
+            LT@125..126 "<"
+            TAG_NAME@126..127 "p"
+            GT@127..128 ">"
+          CONTENT@128..153
+            MARKUP_TEXT@128..146 "@march (2026) for "
+            INSERTION_EXPR@146..153
+              AT_BRACE@146..148 "@{"
+              EXPR_STMT@148..152
+                PATH_EXPR@148..152
+                  NAME@148..152 "name"
+              R_BRACE@152..153 "}"
+          END_TAG@153..157
+            LT_SLASH@153..155 "</"
+            TAG_NAME@155..156 "p"
+            GT@156..157 ">"
+      NEWLINE@157..158 "\n"
+      WHITESPACE@158..160 "  "
+      EXPR_STMT@160..208
+        ELEMENT@160..208
+          START_TAG@160..163
+            LT@160..161 "<"
+            TAG_NAME@161..162 "p"
+            GT@162..163 ">"
+          CONTENT@163..204
+            MARKUP_TEXT@163..191 "See @foreach (in the notes) "
+            MARKUP_TEXT@191..193 "\\{"
+            MARKUP_TEXT@193..194 " "
+            INSERTION_EXPR@194..201
+              AT_BRACE@194..196 "@{"
+              EXPR_STMT@196..200
+                PATH_EXPR@196..200
+                  NAME@196..200 "name"
+              R_BRACE@200..201 "}"
+            MARKUP_TEXT@201..202 " "
+            MARKUP_TEXT@202..204 "\\}"
+          END_TAG@204..208
+            LT_SLASH@204..206 "</"
+            TAG_NAME@206..207 "p"
+            GT@207..208 ">"
+      NEWLINE@208..209 "\n"
+      WHITESPACE@209..211 "  "
+      EXPR_STMT@211..264
+        ELEMENT@211..264
+          START_TAG@211..214
+            LT@211..212 "<"
+            TAG_NAME@212..213 "p"
+            GT@213..214 ">"
+          CONTENT@214..260
+            MARKUP_TEXT@214..235 "Use @switch (or not) "
+            MARKUP_IF@235..260
+              AT_IF@235..238 "@if"
+              WHITESPACE@238..239 " "
+              CONDITION@239..245
+                L_PAREN@239..240 "("
+                PATH_EXPR@240..244
+                  NAME@240..244 "late"
+                R_PAREN@244..245 ")"
+              WHITESPACE@245..246 " "
+              BLOCK@246..260
+                L_BRACE@246..247 "{"
+                WHITESPACE@247..248 " "
+                EXPR_STMT@248..258
+                  ELEMENT@248..258
+                    START_TAG@248..251
+                      LT@248..249 "<"
+                      TAG_NAME@249..250 "b"
+                      GT@250..251 ">"
+                    CONTENT@251..254
+                      MARKUP_TEXT@251..254 "now"
+                    END_TAG@254..258
+                      LT_SLASH@254..256 "</"
+                      TAG_NAME@256..257 "b"
+                      GT@257..258 ">"
+                WHITESPACE@258..259 " "
+                R_BRACE@259..260 "}"
+          END_TAG@260..264
+            LT_SLASH@260..262 "</"
+            TAG_NAME@262..263 "p"
+            GT@263..264 ">"
+      NEWLINE@264..265 "\n"
+      R_BRACE@265..266 "}"
+  NEWLINE@266..267 "\n"
+=== DIAGNOSTICS ===
+(none)

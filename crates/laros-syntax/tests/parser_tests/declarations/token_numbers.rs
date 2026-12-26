@@ -3,9 +3,11 @@
 //! rules of any number (Lexical structure → Literals → Numbers): a `_` only between two of them, one
 //! on both sides of the point, no zero before the first, and no unit after a hex or a binary one.
 
+use laros_diagnostics::messages::S119;
+
 use crate::around::assert_none;
 use crate::reads_as::without_trivia;
-use crate::{Entry, check};
+use crate::{Entry, assert_errors, assert_parse, at, check, diag};
 
 /// Files with `§` for a token's value.
 const PLACES: [&str; 6] = [
@@ -68,4 +70,48 @@ fn a_tab_beside_a_tokens_value_is_no_part_of_it() {
         }
     }
     assert_none(&wrong, 5 * 4 * 5);
+}
+
+/// Every form a value has, a text beside the numbers, with one entry on a line and two. The `e` of
+/// `1em` is the unit's, since no digit follows it.
+#[test]
+fn the_tree_of_the_correct_values_of_tokens() {
+    let input = concat!(
+        "tokens {\n",
+        "  size {\n",
+        "    none: 0\n",
+        "    whole: 700\n",
+        "    decimal: 1.5\n",
+        "    small: 0.25rem; half: 50%\n",
+        "    split: 1_000px, both: 1_0.2_5vw\n",
+        "    letter: 1em\n",
+        "    power: 1.5e3ms\n",
+        "    less: 2E-1s\n",
+        "    more: 1e+2\n",
+        "    shadow: \"0 1px 2px black\"\n",
+        "  }\n",
+        "}\n",
+    );
+    assert_parse("correct_values_of_tokens", Entry::File, input, &[]);
+}
+
+/// A digit stands on both sides of the point, no zero before the first, and no space before the unit.
+/// Quotes make a value of the first three, and no size of `4 px`.
+#[test]
+fn what_only_looks_like_a_tokens_number_is_one_error_over_the_value() {
+    for (value, can_be_text) in [
+        (".5rem", true),
+        ("5.", true),
+        ("007px", true),
+        ("4 px", false),
+    ] {
+        let input = format!("tokens {{\n  size {{\n    gap: {value}\n    next: 8px\n  }}\n}}\n");
+        let error = diag(S119 {}, at(&input, value, 0), value);
+        let expected = if can_be_text {
+            error.not_safe(&format!("\"{value}\""))
+        } else {
+            error
+        };
+        assert_errors(Entry::File, &input, &[expected]);
+    }
 }
