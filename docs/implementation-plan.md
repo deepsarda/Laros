@@ -216,13 +216,17 @@ flowchart LR
 *Checks of whole declarations and files:*
 - What a setup call at the top of a file may return.
 - A function used as a type, like `lib.twice`.
+- A constant at the top of a file whose value needs itself, directly or through the functions it calls: `number rate = base() * 2`, where `base` reads `rate` (Constants, rule 6).
 - A case without fields that's called, like `Static()` in `app.config.lr`.
 - A task function called or named where it may not be (Calls, rule 7).
 - In `app.config.lr`: whether an imported icon is an image, what the plugins of `vite { }` are, settings that depend on each other, such as `offline { enabled: true }` without `fallback`, and a variable that's both `public` and `@masked`.
 - The example type in a loop's message, `for (string x of xs)`, becomes the list's own type.
 
 **To settle before type checking starts:**
-- A markup attribute and a named argument have no anchor.
+- **The standard library's functions have no types yet**: the compiler knows their names and nothing more. Write them down as small Laros files inside the compiler, one for each type or module, where a member is an ordinary function whose first parameter is the value before the dot: `function void append<T>(List<T> list, T item)`. An attribute beside it holds its names in other languages, so the table of those above needs no place of its own. A test compares the files with the names table. Begin with `List`, `Map`, `string`, `number` and `Result`. The few that fit no signature, like `sum()` and `.with(field: …)`, get a rule in Rust.
+- **Every signature is stored twice**: as text in the list of a file's declarations (`item_tree/signature/`), and as types (`body/lower_signature.rs`). Keep the types, and only names in the list.
+- **A file's errors come from two places then**, the front end and type checking. Both go through the same choice of one error for a line.
+- An error can't point at the name of a markup attribute yet. At a named argument's name it can.
 - The spec names no kind for constants, config, setup and `impl` methods in the table of Calls, rule 6, and no stage for rule 7.
 
 ### Phase 3 — The Graph, Fact Engine & Page Plan (`laros-graph`)
