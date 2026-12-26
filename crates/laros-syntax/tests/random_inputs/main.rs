@@ -24,8 +24,8 @@
 //!
 //! What the compiler's own tests are about, too: each of their texts inside something that nothing
 //! closes (`inside_something_unfinished`), and mixed at random, in each other's places
-//! (`mixed_texts`). On the same mixes, each edit that an error suggests mends that error, and leaves
-//! the code beside it as it was (`suggested_edits`).
+//! (`mixed_texts`). On the same mixes, each edit that an error suggests can be made, and what it gives
+//! parses losslessly too (`suggested_edits`).
 //!
 //! A word that's a keyword in some places is a name everywhere else. The same text keeps its tree
 //! when its names become such words (`renamed`), and it often holds one directly after a value, a
