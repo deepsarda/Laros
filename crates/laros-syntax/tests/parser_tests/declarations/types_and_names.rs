@@ -9,7 +9,7 @@ use laros_diagnostics::{
 };
 
 use crate::reads_as::without_trivia;
-use crate::type_errors::{no_type, no_void, type_behind};
+use crate::type_errors::{no_type, no_types, no_void, type_behind};
 use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, check, diag};
 
 /// `S102`: the `void` that ends `before` is the type of `name`.
@@ -193,6 +193,37 @@ fn a_type_after_its_name_is_one_error_over_both() {
             type_after(input, "id: string", "string id"),
             type_after(input, "count: number", "number count"),
             type_after(input, "total: number", "number total"),
+        ],
+    );
+}
+
+/// A line shows one error, so that one has to speak for all the fields on it.
+#[test]
+fn fields_on_one_line_share_the_error_of_their_types_and_fields_below_each_other_do_not() {
+    let input = concat!(
+        "record Size { width, height }\n",
+        "record Task {\n  title\n  from, to\n  done\n}\n",
+        "record Point { x: number, y: number }\n",
+        "record User {\n  name: string\n  age: number\n}\n",
+    );
+    let several = |names, first, written| no_types(names, first, at(input, written, 0), written);
+    let point = "x: number, y: number";
+    assert_errors(
+        Entry::File,
+        input,
+        &[
+            several("`width` and `height`", "width", "width, height"),
+            no_type(input, "title", 0),
+            several("`from` and `to`", "from", "from, to"),
+            no_type(input, "done", 0),
+            diag(
+                S104::Variable { right: "number x" },
+                at(input, "x: number", 0),
+                "x: number",
+            )
+            .safe_over(at(input, point, 0), "number x, number y"),
+            type_after(input, "name: string", "string name"),
+            type_after(input, "age: number", "number age"),
         ],
     );
 }

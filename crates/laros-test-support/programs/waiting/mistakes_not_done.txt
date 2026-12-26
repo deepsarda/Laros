@@ -2,4 +2,3 @@ The mistakes whose block in `mistakes/` doesn't hold yet. This list only gets sh
 done must leave it, which `LAROS_UPDATE_RECORDS=1` does.
 
 An event as a text, with a name of React's
-Several parameters or fields without a type

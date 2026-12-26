@@ -3,7 +3,7 @@
 use laros_diagnostics::{NoteId, messages::S021};
 
 use crate::SyntaxKind;
-use crate::parser::decls::{config, items, lists, members, store, tokens};
+use crate::parser::decls::{config, items, members, store, tokens};
 use crate::parser::stmt::StmtList;
 use crate::parser::{Nest, Parser, stmt};
 
@@ -111,9 +111,7 @@ impl Body {
                 });
             }
             Self::Store => store::parse_members(p),
-            Self::Fields => {
-                lists::parse_fields(p, SyntaxKind::R_BRACE, items::parse_field);
-            }
+            Self::Fields => items::parse_field_list(p),
             Self::Signatures | Self::Functions => members::parse_functions(p, self),
             Self::Config => config::parse_config_entries(p, SyntaxKind::R_BRACE),
             Self::Env => config::parse_env_vars(p),

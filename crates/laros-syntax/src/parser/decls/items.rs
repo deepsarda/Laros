@@ -15,6 +15,7 @@ use crate::parser::decls::fields_in_parens::parse_fields_in_parens;
 use crate::parser::decls::function::{at_type_params, parse_clauses};
 use crate::parser::decls::header::{Header, Lacks, skip_extra_closes};
 use crate::parser::decls::heritage::refuse_heritage;
+use crate::parser::decls::lists::parse_fields;
 use crate::parser::decls::names::parse_new_name;
 use crate::parser::decls::params::{
     ParamSite, parse_param_list, parse_type_param_list, refuse_more_than_a_pair,
@@ -24,7 +25,7 @@ use crate::parser::decls::strings::{at_path_on_line, at_string, skip_string_left
 use crate::parser::decls::typed_name::{at_typed_name_start, parse_typed_name};
 use crate::parser::decls::types::{NameAlone, parse_type_name, refuse_declaration_as_type};
 use crate::parser::decls::words_before::refuse_words_before_field;
-use crate::parser::foreign::{Place, Takes};
+use crate::parser::foreign::{Place, Takes, join_type_errors};
 use crate::parser::{Missing, Parser, expr, stmt};
 
 /// `component`, `page` or `layout`.
@@ -112,6 +113,19 @@ pub(super) fn parse_record_decl(p: &mut Parser<'_>) -> SyntaxKind {
         header.body(p, Body::Fields, Lacks::Brace);
     }
     SyntaxKind::RECORD_DECL
+}
+
+/// The fields of a record or a collection. Types missing or behind their names are one error for each line.
+pub(super) fn parse_field_list(p: &mut Parser<'_>) {
+    let mut line = p.checkpoint();
+    parse_fields(p, SyntaxKind::R_BRACE, |p| {
+        if p.current_break_before() {
+            join_type_errors(p, line);
+            line = p.checkpoint();
+        }
+        parse_field(p);
+    });
+    join_type_errors(p, line);
 }
 
 /// One field of a record or a collection: its attributes, type and name, and its value if it
