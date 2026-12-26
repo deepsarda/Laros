@@ -9,7 +9,7 @@ use laros_base::{FilePath, ItemKey, ItemKind, ItemName, Name, TextRange};
 use laros_diagnostics::{
     Anchor, Arg, BodyNode, BodyPart, BodyRef, CommandKind, Diagnostic, ImportPart, ItemPart,
     LineMap, Link, Locate, MessageLine, ShownCode, Source, merge,
-    messages::{F007, F010, F012},
+    messages::{F007, F010, F034},
     place_all, render_terminal,
 };
 
@@ -41,7 +41,7 @@ fn expr(part: BodyPart, n: u32) -> Anchor {
     }
 }
 
-/// "`name` isn't declared", `F007`, at `anchor`.
+/// "There's nothing called `name` here", `F007`, at `anchor`.
 fn undeclared(anchor: Anchor, name: &str) -> Diagnostic {
     Diagnostic::new(
         F007::Unknown {
@@ -121,7 +121,7 @@ fn a_different_code_anchor_or_argument_stays_a_diagnostic_of_its_own() {
         (
             "the code",
             Diagnostic::new(
-                F012 {
+                F034::Unknown {
                     name: Name::new("x"),
                 },
                 at(3, 4),
@@ -244,15 +244,23 @@ fn placing_a_list_merges_by_anchor_and_not_by_where_an_anchor_prints() {
     assert_eq!(
         render_terminal(&placed),
         concat!(
-            "error[F007]: `x` isn't declared (lib/a.lr:1).\n",
+            "error[F007]: There's nothing called `x` here (lib/a.lr:1).\n",
             "           1 | number a = 1 + x\n",
             "             |                 ^\n",
             "               and 2 more\n",
-            "             Check the spelling, or declare or import it.\n",
-            "error[F007]: `x` isn't declared (lib/a.lr:1).\n",
+            "             - To use a variable, make it on a line above, for example: `number x = 0`.\n",
+            "             - To get it from outside, write it in the parentheses of the function or the component,\n",
+            "               for example: `(number x)`.\n",
+            "             - To use something from another file or a package, import it at the top, for example:\n",
+            "               `import { x } from \"~/lib/words\"`.\n",
+            "error[F007]: There's nothing called `x` here (lib/a.lr:1).\n",
             "           1 | number a = 1 + x\n",
             "             |                 ^\n",
-            "             Check the spelling, or declare or import it.\n",
+            "             - To use a variable, make it on a line above, for example: `number x = 0`.\n",
+            "             - To get it from outside, write it in the parentheses of the function or the component,\n",
+            "               for example: `(number x)`.\n",
+            "             - To use something from another file or a package, import it at the top, for example:\n",
+            "               `import { x } from \"~/lib/words\"`.\n",
             "2 errors\n",
             "Read more: laros explain F007\n",
         )

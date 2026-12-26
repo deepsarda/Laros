@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use laros_base::{Idx, TextRange};
 use laros_diagnostics::BodyNode;
 use laros_syntax::ast::{self, AstNode};
-use laros_syntax::{SyntaxNode, SyntaxNodePtr};
+use laros_syntax::{SyntaxKind, SyntaxNode, SyntaxNodePtr};
 
 use crate::body::lower_expr::field_name_token;
 use crate::body::lower_pat::case_segments;
@@ -166,10 +166,24 @@ impl BodySourceMap {
             BodyNode::ElementName(raw) => {
                 return self.element_names.get(&Idx::from_raw(raw)).copied();
             }
+            BodyNode::ElementEndName(raw) => {
+                let element = self.element_map.get(&Idx::from_raw(raw))?;
+                let element = ast::Element::cast(element.try_to_node(root)?)?;
+                return Some(element.end_tag()?.name_token()?.text_range());
+            }
             BodyNode::Stmt(raw) => self.stmt_map.get(&Idx::from_raw(raw)),
             BodyNode::StmtWord(raw) => {
                 let stmt = self.stmt_map.get(&Idx::from_raw(raw))?.try_to_node(root)?;
                 return Some(stmt.first_token()?.text_range());
+            }
+            BodyNode::StmtHead(raw) => {
+                let stmt = self.stmt_map.get(&Idx::from_raw(raw))?.try_to_node(root)?;
+                let mut parts = stmt.children_with_tokens();
+                let start = parts.find(|part| {
+                    !part.kind().is_trivia() && part.kind() != SyntaxKind::ATTRIBUTE
+                })?;
+                let name = parts.find(|part| part.kind() == SyntaxKind::NAME_DEF)?;
+                return Some(start.text_range().cover(name.text_range()));
             }
         };
         ptr.map(|p| p.text_range())

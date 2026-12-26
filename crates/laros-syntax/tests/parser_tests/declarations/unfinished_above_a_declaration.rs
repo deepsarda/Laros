@@ -373,16 +373,7 @@ fn markup_below_a_type_is_an_error_of_its_own_line() {
     assert_above(
         Entry::File,
         ("session User\n<p>a</p>", RECORD),
-        |input| {
-            vec![diag(
-                S072 {
-                    found: "<",
-                    fix: NoteId::MoveIntoWhatUsesIt,
-                },
-                at(input, "<", 0),
-                "<",
-            )]
-        },
+        |input| vec![diag(S072::Tag {}, at(input, "<p>a</p>", 0), "<p>a</p>")],
         &["SESSION_DECL session", "  NAME_TYPE User"],
         &["<p>a</p>"],
     );

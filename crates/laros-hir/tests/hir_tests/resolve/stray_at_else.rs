@@ -105,8 +105,8 @@ fn the_block_after_a_stray_at_else_is_a_child_of_the_element_around_it() {
             "  e0: Path(Path { segments: [Name(\"nope\")] })\n",
             "  e1: Block(Idx(0))\n",
             "elements:\n",
-            "  el0: Element { tag: Name(\"p\"), is_component: false, self_closing: false, attrs: [], children: [Insertion(Idx(0))] }\n",
-            "  el1: Element { tag: Name(\"div\"), is_component: false, self_closing: false, attrs: [], children: [Stmt(Idx(1))] }\n",
+            "  el0: Element { tag: Name(\"p\"), is_component: false, has_closing_tag: true, attrs: [], children: [Insertion(Idx(0))] }\n",
+            "  el1: Element { tag: Name(\"div\"), is_component: false, has_closing_tag: true, attrs: [], children: [Stmt(Idx(1))] }\n",
         )
     );
 }

@@ -7,7 +7,7 @@
 //! and one of the right kind only within `max(1, length / 3)` edits (rule 2).
 
 use laros_base::{Idx, Name};
-use laros_diagnostics::messages::{F007, F034, F036};
+use laros_diagnostics::messages::{F007, F034};
 use laros_hir::{
     Body, BodyOwner, BodyResolution, FileKind, ResolveAnchor, TypeRef, lower_body, lower_item_tree,
     resolve_body, resolve_file_scope,
@@ -76,8 +76,8 @@ fn no_module(body: &Body, ty: u32, written: &str, near: Option<&str>) -> Full {
     let at = ResolveAnchor::TypeSegment { ty, segment: 0 };
     let name = written;
     match near {
-        Some(near) => full_at(at, F036::Near { name, near }, None),
-        None => full_at(at, F036::Unknown { name }, None),
+        Some(near) => full_at(at, F007::Near { name, near }, None),
+        None => full_at(at, F034::NothingImported { name }, None),
     }
 }
 
@@ -86,6 +86,14 @@ fn not_declared(at: ResolveAnchor, name: &str, near: Option<&str>) -> Full {
         Some(near) => full_at(at, F007::Near { name, near }, None),
         None => full_at(at, F007::Unknown { name }, None),
     }
+}
+
+fn maybe_a_text(at: ResolveAnchor, name: &str) -> Full {
+    full_at(at, F007::UnknownOrAText { name }, None)
+}
+
+fn no_component(at: ResolveAnchor, name: &str) -> Full {
+    full_at(at, F007::Component { name }, None)
 }
 
 fn use_of(body: &Body, name: &str) -> ResolveAnchor {
@@ -185,7 +193,7 @@ fn a_name_in_code_is_offered_values_and_modules() {
         [
             not_declared(use_of(&body, "coutn"), "coutn", Some("count")),
             not_declared(use_of(&body, "mth"), "mth", Some("math")),
-            not_declared(use_of(&body, "strng"), "strng", None),
+            maybe_a_text(use_of(&body, "strng"), "strng"),
         ]
     );
 }
@@ -205,7 +213,7 @@ fn a_name_before_a_member_is_offered_types_too() {
         full(&res),
         [
             not_declared(ResolveAnchor::Expr(numbr[0]), "numbr", Some("number")),
-            not_declared(ResolveAnchor::Expr(numbr[1]), "numbr", None),
+            maybe_a_text(ResolveAnchor::Expr(numbr[1]), "numbr"),
         ]
     );
 }
@@ -273,8 +281,8 @@ fn a_tag_is_offered_components_and_not_values_or_types() {
                 Some("SearchIcon")
             ),
             not_declared(name_of_element(&body, "Hom"), "Hom", Some("Home")),
-            not_declared(name_of_element(&body, "Totl"), "Totl", None),
-            not_declared(name_of_element(&body, "Ordr"), "Ordr", None),
+            no_component(name_of_element(&body, "Totl"), "Totl"),
+            no_component(name_of_element(&body, "Ordr"), "Ordr"),
         ]
     );
 }

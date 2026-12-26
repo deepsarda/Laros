@@ -1,7 +1,7 @@
 //! What a timer's word, an attribute's name and a piece of markup text say, read from their
 //! tokens once here: they are contextual words and escapes, not token kinds of their own.
 
-use crate::ast::{AstNode, StartTag, TagAttribute, TimerExpr};
+use crate::ast::{AstNode, EndTag, StartTag, TagAttribute, TimerExpr};
 use crate::lexer::escape_len;
 use crate::{SyntaxElement, SyntaxKind, SyntaxNode, SyntaxToken};
 
@@ -67,6 +67,14 @@ impl AttrPrefix {
 
 impl StartTag {
     /// The element's name, as written: `Card` in `<Card title="a">`.
+    #[must_use]
+    pub fn name_token(&self) -> Option<SyntaxToken> {
+        name_of_kind(self.syntax(), SyntaxKind::TAG_NAME)
+    }
+}
+
+impl EndTag {
+    /// The name it closes, as written: `Card` in `</Card>`.
     #[must_use]
     pub fn name_token(&self) -> Option<SyntaxToken> {
         name_of_kind(self.syntax(), SyntaxKind::TAG_NAME)

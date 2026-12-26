@@ -3,10 +3,7 @@
 //! (Declarations → Components, pages and layouts → The body, rule 4; Compiler → 10. The front
 //! end → Name resolution → Scopes inside a body, rule 5). Code that runs later never starts or extends a chain.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{F006, F010, F013},
-};
+use laros_diagnostics::messages::{F006, F010, F055};
 use laros_hir::{Body, BodyResolution, ExprId, FileKind, ResolveAnchor};
 
 use crate::resolve::{Full, full, full_at, local, resolve_first_item, uses};
@@ -20,19 +17,15 @@ fn component(src: &str) -> (Body, BodyResolution) {
     resolve("components/c.component.lr", FileKind::Component, src)
 }
 
-/// The error for `value`'s initializer reaching `later` through `chain`, at the initializer's
-/// use of the chain's first function.
-///
-/// Its words are Components, pages and layouts → The body, rule 4's: "`total` is set by
-/// calling sum, which calls rate, which reads `taxRate`, declared below (cart.component.lr:9).
-/// Move `taxRate` above `total`." The place at its end is the message's own; it prints no
-/// other.
-pub(super) fn reads_below(at: ExprId, value: &str, chain: &str, later: &str) -> Full {
+/// The error for `value`'s initializer reaching `later` through `called`, at the initializer's use of
+/// that: "`total` calls `sum`, and that uses `taxRate`, which only gets its value further below."
+/// (Components, pages and layouts → The body, rule 4).
+pub(super) fn reads_below(at: ExprId, value: &str, called: &str, later: &str) -> Full {
     full_at(
         ResolveAnchor::Expr(at),
         F010 {
             name: value,
-            function: chain,
+            function: called,
             later,
         },
         None,
@@ -55,8 +48,8 @@ fn each_initializer_calling_through_to_a_later_value_is_one_error_at_its_call() 
     assert_eq!(
         full(&res),
         [
-            reads_below(f[0], "a", "f, which calls g", "later"),
-            reads_below(f[1], "b", "f, which calls g", "later"),
+            reads_below(f[0], "a", "f", "later"),
+            reads_below(f[1], "b", "f", "later"),
         ]
     );
 }
@@ -115,9 +108,9 @@ fn an_initializer_reaching_its_own_value_reads_it_before_it_has_one() {
         full(&res),
         [full_at(
             ResolveAnchor::Expr(uses(&body, "getX")[0]),
-            F013 {
+            F055::ThroughAFunction {
                 name: "x",
-                function: NoteId::CallPath.with(["getX", "readX"])
+                function: "getX"
             },
             None
         )]
@@ -137,12 +130,7 @@ fn mutually_recursive_functions_are_walked_once_and_the_later_read_is_reported()
     ));
     assert_eq!(
         full(&res),
-        [reads_below(
-            uses(&body, "f")[0],
-            "x",
-            "f, which calls g",
-            "later"
-        )]
+        [reads_below(uses(&body, "f")[0], "x", "f", "later")]
     );
 }
 
@@ -163,7 +151,7 @@ fn the_shortest_call_chain_is_named() {
         [reads_below(
             uses(&body, "viaOne")[0],
             "a",
-            "viaOne, which calls readLater",
+            "viaOne",
             "later"
         )]
     );
@@ -185,7 +173,7 @@ fn of_two_equally_short_chains_the_one_the_initializer_calls_first_is_named() {
         [reads_below(
             uses(&body, "second")[0],
             "a",
-            "second, which calls readLater",
+            "second",
             "later"
         )]
     );
@@ -206,8 +194,8 @@ fn each_later_value_reached_is_its_own_error() {
     assert_eq!(
         full(&res),
         [
-            reads_below(f, "a", "f, which calls g", "one"),
-            reads_below(f, "a", "f, which calls g", "two"),
+            reads_below(f, "a", "f", "one"),
+            reads_below(f, "a", "f", "two"),
         ]
     );
 }
@@ -226,12 +214,7 @@ fn a_later_value_read_twice_on_the_way_is_one_error() {
     ));
     assert_eq!(
         full(&res),
-        [reads_below(
-            uses(&body, "f")[0],
-            "a",
-            "f, which calls g",
-            "later"
-        )]
+        [reads_below(uses(&body, "f")[0], "a", "f", "later")]
     );
 }
 
@@ -250,12 +233,7 @@ fn a_nested_function_called_where_it_stands_is_a_step_of_the_chain() {
     ));
     assert_eq!(
         full(&res),
-        [reads_below(
-            uses(&body, "outer")[0],
-            "a",
-            "outer, which calls inner, which calls readLater",
-            "later"
-        )]
+        [reads_below(uses(&body, "outer")[0], "a", "outer", "later")]
     );
 }
 
@@ -293,12 +271,12 @@ fn calls_in_branches_loops_and_markup_of_an_initializer_are_one_error_per_initia
     ));
     let calls = uses(&body, "getLater");
     assert_eq!(calls.len(), 4);
-    let chain = "getLater, which calls readLater";
+    let called = "getLater";
     assert_eq!(
         full(&res),
         [
-            reads_below(calls[0], "a", chain, "later"),
-            reads_below(calls[3], "m", chain, "later"),
+            reads_below(calls[0], "a", called, "later"),
+            reads_below(calls[3], "m", called, "later"),
         ]
     );
 }
@@ -315,12 +293,7 @@ fn a_lambda_handed_straight_to_a_call_runs_then() {
     ));
     assert_eq!(
         full(&res),
-        [reads_below(
-            uses(&body, "f")[0],
-            "doubled",
-            "f, which calls g",
-            "later"
-        )]
+        [reads_below(uses(&body, "f")[0], "doubled", "f", "later")]
     );
 }
 
@@ -339,7 +312,7 @@ fn a_called_function_handing_a_lambda_straight_to_a_call_runs_it_then() {
         [reads_below(
             uses(&body, "mapAll")[0],
             "doubled",
-            "mapAll, which calls readLater",
+            "mapAll",
             "later"
         )]
     );

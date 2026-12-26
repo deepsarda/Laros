@@ -3,7 +3,7 @@
 //! tested value's type, so a capitalized name that's no type in scope is no error here, whatever
 //! its spelling. Anything that can only be a type and names none is the error of an unknown type.
 
-use laros_diagnostics::messages::F036;
+use laros_diagnostics::messages::F034;
 
 use crate::resolve::whole_file::{Found, no_type_named, resolve_whole_file};
 
@@ -97,7 +97,7 @@ fn an_unknown_first_part_of_a_dotted_name_is_the_error_at_that_part() {
         &[Found {
             at: String::from("4:18"),
             text: String::from("Plna"),
-            ..Found::saying(F036::Unknown { name: "Plna" })
+            ..Found::saying(F034::NothingImported { name: "Plna" })
         }],
         &["4:18 Plna.Free = unknown"],
     );

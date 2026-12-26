@@ -6,7 +6,10 @@
 //! A line below an arm may be the next arm's pattern. It isn't one when it can't start a pattern, or
 //! when it's a whole statement with no `=>` after it on its line.
 
-use laros_diagnostics::messages::{S142, S147};
+use laros_diagnostics::{
+    NoteId,
+    messages::{S106, S147},
+};
 use laros_syntax::SyntaxKind;
 
 use super::missing;
@@ -197,8 +200,8 @@ fn a_pattern_over_lines_and_its_arrow_below_it_have_no_error() {
 fn a_lowercase_case_below_an_arm_is_no_call() {
     let input = "x = match (s) {\n  A => a()\n  paid(by) => by\n}\ny = 2\n";
     let expected = diag(
-        S142 {
-            name: "paid",
+        S106::Uppercase {
+            kind: NoteId::ACase,
             right: "Paid",
         },
         at(input, "paid", 0),

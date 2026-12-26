@@ -411,7 +411,7 @@ fn is_late_word(p: &mut Parser<'_>, n: usize, place: Place) -> bool {
     }
 }
 
-pub(super) fn is_uppercase(p: &mut Parser<'_>, n: usize) -> bool {
+fn is_uppercase(p: &mut Parser<'_>, n: usize) -> bool {
     p.nth_text(n).starts_with(|c: char| c.is_ascii_uppercase())
 }
 

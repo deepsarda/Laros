@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 
 use laros_base::{ItemKey, ItemKind, ItemName, Name, TextRange};
 use laros_diagnostics::{
-    Anchor, Code, Diagnostic, ImportPart, ItemPart,
+    Anchor, Arg, Code, Diagnostic, ImportPart, ItemPart, NoteId,
     messages::{F005, S117},
 };
 use laros_hir::{
@@ -112,8 +112,10 @@ fn holds((scope, errors): &(FileScope, Vec<Diagnostic>)) -> Holds {
     (scope.bindings.clone(), errors)
 }
 
-fn again(at: Anchor, name: &str, first: &str) -> (Code, Anchor, String, String) {
-    said_at(at, F005 { name, first })
+/// `F005` at `at`, where `what`, printed at `place`, has the name already. One of the two is an import.
+fn again(at: Anchor, name: &str, what: NoteId, place: &str) -> (Code, Anchor, String, String) {
+    let first = NoteId::OnLine.with([Arg::from(what), Arg::from(place)]);
+    said_at(at, F005::Import { name, first })
 }
 
 /// The range of the `nth` `import` of `src`.
@@ -148,7 +150,8 @@ fn a_function_below_an_import_of_its_name_is_the_one_declared_again() {
             vec![again(
                 at_function("one"),
                 "one",
-                "imported from \"./other\" at [import ./other Specifier(0)]"
+                NoteId::TheImport,
+                "[import ./other Specifier(0)]"
             )],
         )
     );
@@ -169,7 +172,8 @@ fn an_import_below_a_function_of_its_name_is_the_one_declared_again() {
             vec![again(
                 import_at(&tree, &fp(PATH), 0, ImportPart::Specifier(0)),
                 "one",
-                "a function declared at [one Name]"
+                NoteId::TheNamedFunction,
+                "[one Name]"
             )],
         )
     );
@@ -197,12 +201,14 @@ fn an_import_between_two_declarations_is_after_one_and_before_the_other() {
                 again(
                     import_at(&tree, &fp(PATH), 0, ImportPart::Specifier(1)),
                     "one",
-                    "a function declared at [one Name]"
+                    NoteId::TheNamedFunction,
+                    "[one Name]"
                 ),
                 again(
                     at_function("two"),
                     "two",
-                    "imported from \"./other\" at [import ./other Specifier(0)]"
+                    NoteId::TheImport,
+                    "[import ./other Specifier(0)]"
                 ),
             ],
         )
@@ -230,7 +236,8 @@ fn two_imports_of_one_local_name_clash_at_the_second() {
             vec![again(
                 import_at(&tree, &fp(PATH), 1, ImportPart::Specifier(0)),
                 "one",
-                "imported from \"./other\" at [import ./other Specifier(0)]"
+                NoteId::TheImport,
+                "[import ./other Specifier(0)]"
             )],
         )
     );

@@ -29,6 +29,4 @@ SOURCE_FILE@0..32
     R_BRACE@30..31 "}"
   NEWLINE@31..32 "\n"
 === DIAGNOSTICS ===
-S072@0..7 "private"
-    found: private
-    fix: RemoveItOrDeclare
+S072.unfinished@0..7 "private"

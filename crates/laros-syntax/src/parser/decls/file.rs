@@ -4,7 +4,7 @@
 use laros_base::TextRange;
 use laros_diagnostics::{
     NoteId,
-    messages::{S072, S115, S117},
+    messages::{S115, S117},
 };
 
 use crate::SyntaxKind;
@@ -12,6 +12,7 @@ use crate::parser::decls::constants::parse_misnamed;
 use crate::parser::decls::foreign_words::{refuse_default, refuse_export_list, skip_name_alone};
 use crate::parser::decls::imports::parse_import_decl;
 use crate::parser::decls::lists::Lines;
+use crate::parser::decls::no_item::{refuse_part_of_a_body, skip_statement, what_stands_here};
 use crate::parser::decls::one_block::OneBlock;
 use crate::parser::decls::react::{self, DefaultExport};
 use crate::parser::decls::strings::skip_string_left_open;
@@ -77,6 +78,9 @@ pub(crate) fn parse_source_file(p: &mut Parser<'_>) {
         lines.finish(p, item, another);
     }
 
+    if let Some(block) = one_block {
+        block.finish(p);
+    }
     p.consume_eof_trivia();
     m.complete(p, SyntaxKind::SOURCE_FILE);
 }
@@ -167,27 +171,25 @@ fn parse_file_item<'a>(p: &mut Parser<'a>, exported: &DefaultExport<'a>) -> Synt
         return kind;
     }
 
+    // What only a body holds, like `mut number count = 0`.
+    let m = match refuse_part_of_a_body(p, m, p.found_mistake_since(from)) {
+        Ok(kind) => return kind,
+        Err(m) => m,
+    };
     // A top-level constant: `Type name = value`, a `VALUE_DECL` as in a body. A type's name
     // followed by `<` opens type arguments here, as at a statement's start: a setup
     // statement's target has none (Language specification → Markup → Modes → Where a tag can
-    // start; Language specification → Modules → Imports). A modifier (`mut`, `derived`, …)
-    // declares what only a body holds, so its line is the error below, or a setup
-    // statement's.
-    let modifier = stmt::at_value_modifier(p);
-    if !modifier && p.is_type_then_value_ident() {
+    // start; Language specification → Modules → Imports).
+    if p.is_type_then_value_ident() {
         let kind = stmt::parse_value_decl_inner(p, ValueSite::File);
         m.complete(p, kind);
         return kind;
     }
-    let m = if modifier {
-        m
-    } else {
-        match parse_misnamed(p, m, ValueSite::File) {
-            Ok(kind) => return kind,
-            Err(m) => m,
-        }
+    let m = match parse_misnamed(p, m, ValueSite::File) {
+        Ok(kind) => return kind,
+        Err(m) => m,
     };
-    if !modifier && stmt::is_upper_type_args_stmt_start(p) {
+    if stmt::is_upper_type_args_stmt_start(p) {
         let kind = stmt::parse_upper_type_args_decl_inner(p, ValueSite::File);
         m.complete(p, kind);
         return kind;
@@ -297,23 +299,18 @@ fn report_prefix_alone(p: &mut Parser<'_>, prefix: TextRange, said: bool) {
 
 /// What no item of a file starts with, as one error node up to a word that starts a declaration,
 /// or the next line that can start an item (Recovery, rules 1 and 3). A line indented further is
-/// still the item's own, like the body of an `if` whose `{` is missing. A string left open, as
-/// after a declaration that ended, has its own error.
+/// still the item's own, like the body of an `if` whose `{` is missing. The error is about the
+/// statement that stands first. A string left open, as after a declaration that ended, has its own
+/// error.
 fn skip_unknown_item(p: &mut Parser<'_>, m: Marker, said: bool) {
     if !p.at(SyntaxKind::EOF) && !skip_string_left_open(p) {
-        let range = p.current_range();
-        let indent = p.line_indent_width(range.start().into());
-        if !said {
-            let fix = setup::what_to_do_instead(p);
-            p.error_at(
-                S072 {
-                    found: p.quote(range),
-                    fix,
-                },
-                range,
-            );
+        let message = what_stands_here(p);
+        let start = p.checkpoint();
+        let indent = line_indent(p);
+        skip_statement(p);
+        if !said && let Some(range) = p.span_since(start) {
+            p.error_at(message, range);
         }
-        p.bump_unit();
         while !p.at(SyntaxKind::EOF)
             && !dispatch::at_top_level_recovery(p)
             && !(at_line_of_another_item(p) && line_indent(p) <= indent)

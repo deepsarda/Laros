@@ -6,11 +6,12 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S020, S067, S073, S095, S107, S171, S181},
+    messages::{S067, S073, S095, S107, S171, S181},
 };
 
 use crate::{
     Expected, assert_errors, error, expected_found, no_type, not_in_file, not_laros, unknown,
+    unknown_component, unknown_function, unknown_or_text,
 };
 
 /// The error at a token where a declaration's name goes.
@@ -56,7 +57,7 @@ fn a_local_without_its_name_silences_unknown_values_to_the_end_of_its_block() {
             "}\n",
             "function number g() { return «n» }\n",
         ),
-        &[no_name("="), unknown("n", None)],
+        &[no_name("="), unknown_or_text("n")],
     );
     assert_errors_in(
         "lib/a.lr",
@@ -93,7 +94,7 @@ fn a_local_without_its_name_silences_nothing_above_it_or_outside_its_block() {
             "  return «n»\n",
             "}\n",
         ),
-        &[no_name("="), unknown("n", None)],
+        &[no_name("="), unknown_or_text("n")],
     );
 }
 
@@ -118,10 +119,10 @@ fn a_parameter_without_its_name_silences_unknown_values_in_its_function() {
     assert_errors_in(
         "lib/a.lr",
         concat!(
-            "function number f(number«», number b) { return a + b }\n",
-            "function number g() { return «a» }\n",
+            "function number f(number«», number b) { return total + b }\n",
+            "function number g() { return «total» }\n",
         ),
-        &[no_name(","), unknown("a", None)],
+        &[no_name(","), unknown_or_text("total")],
     );
     assert_errors_in(
         "lib/a.component.lr",
@@ -148,34 +149,23 @@ fn a_parameter_or_a_constant_without_its_name_silences_what_reads_it_from_the_si
             "  <p>x</p>\n",
             "}\n",
         ),
-        &[no_name("="), unknown("other", None), unknown("other", None)],
+        &[
+            no_name("="),
+            unknown_or_text("other"),
+            unknown_or_text("other"),
+        ],
     );
 }
 
 #[test]
 fn a_type_parameter_without_its_name_silences_unknown_types_in_its_declaration() {
-    for (list, expected) in [
-        ("<«if»>", keyword("if")),
-        ("<«5»>", digit("5")),
-        (
-            "<A, «,»>",
-            error(S020 {
-                expected: NoteId::ATypeParameter,
-                found: NoteId::Quoted.with([","]),
-                fix: NoteId::RemoveOrWriteInItsPlace.with([
-                    NoteId::Quoted.with([","]),
-                    Arg::from(NoteId::ATypeParameter),
-                ]),
-            }),
-        ),
-        ("<«»>", no_name(">")),
-    ] {
+    for (list, expected) in [("<«if»>", keyword("if")), ("<«5»>", digit("5"))] {
         let src =
             format!("function T a{list}(T x) {{ T y = x; return «nope» }}\nrecord R {{ «T» x }}\n");
         assert_errors_in(
             "lib/a.lr",
             &src,
-            &[expected, unknown("nope", None), no_type("T")],
+            &[expected, unknown_or_text("nope"), no_type("T")],
         );
     }
 }
@@ -192,7 +182,11 @@ fn a_record_without_its_name_silences_unknown_types_in_its_file() {
             "function void g() { «nope» }\n",
             "component C() { <«Card» /> }\n",
         ),
-        &[no_name("{"), unknown("nope", None), unknown("Card", None)],
+        &[
+            no_name("{"),
+            unknown("nope", None),
+            unknown_component("Card"),
+        ],
     );
 }
 
@@ -222,7 +216,7 @@ fn a_function_without_its_name_silences_unknown_values_in_its_scope() {
             "}\n",
             "function number h() { return «f»(3) }\n",
         ),
-        &[no_name("("), unknown("f", None)],
+        &[no_name("("), unknown_function("f")],
     );
 }
 
@@ -276,7 +270,7 @@ fn an_import_that_keeps_its_names_silences_nothing() {
                 " from \"preact/compat\"",
                 "React from \"preact/compat\"\nimport { useState } from \"preact/compat\"",
             ),
-            unknown("other", None),
+            unknown_function("other"),
         ],
     );
 }

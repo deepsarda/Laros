@@ -4,24 +4,18 @@
 //! use in its scope may mean either, so `lib.nope()` there says nothing about what `lib` imports.
 //! Outside that scope it's looked up as ever.
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{F005, F049},
-};
+use laros_diagnostics::NoteId;
 
-use crate::{Expected, assert_errors, error, not_in_file};
+use crate::types_through_star::dotted;
+use crate::{Expected, assert_errors, declared, imported, not_in_file, on_line};
 
 const LIB: (&str, &str) = (
     "lib/b.lr",
     "function void make() { }\nnewtype UserId(string)\n",
 );
 
-fn declared(name: &str, first: impl Into<Arg>) -> Expected {
-    error(F005 { name, first })
-}
-
 fn lib_again() -> Expected {
-    declared("lib", NoteId::ImportedFrom.with(["./b", "lib/a.lr:1"]))
+    imported("lib", "1")
 }
 
 fn no_nope() -> Expected {
@@ -128,11 +122,7 @@ fn a_file_level_name_like_an_import_is_the_one_error_all_through_the_file() {
         let src = format!(
             "import * as lib from \"./b\"\n{declaration}function void f() {{ lib.nope(); lib.make() }}\n"
         );
-        let again = declared(
-            "lib",
-            NoteId::ImportedFrom.with([Arg::from("./b"), Arg::from(format!("{path}:1"))]),
-        );
-        assert_errors(&[LIB, (path, &src)], &[again]);
+        assert_errors(&[LIB, (path, &src)], &[lib_again()]);
     }
 }
 
@@ -146,13 +136,7 @@ fn a_type_reached_through_the_import_is_an_error_of_its_own() {
             "  «lib.UserId» x = 1\n",
             "}\n",
         ),
-        &[
-            lib_again(),
-            error(F049 {
-                name: "lib.UserId",
-                fix: NoteId::ImportItFrom.with(["UserId", "./b"]),
-            }),
-        ],
+        &[lib_again(), dotted("UserId", "./b")],
     );
 }
 
@@ -169,12 +153,9 @@ fn a_name_declared_twice_with_no_import_is_the_one_error_too() {
             ),
         )],
         &[
-            declared("a", NoteId::ParameterOf.with(["f"])),
-            declared("a", NoteId::ParameterOf.with(["g"])),
-            declared(
-                "tax",
-                NoteId::DeclaredAt.with([Arg::from(NoteId::AConstant), Arg::from("lib/a.lr:1")]),
-            ),
+            declared("a", NoteId::TheParameterOf.with(["f"])),
+            declared("a", NoteId::TheParameterOf.with(["g"])),
+            declared("tax", on_line(NoteId::TheVariable, "1")),
         ],
     );
 }

@@ -383,9 +383,9 @@ fn a_constant_with_an_uppercase_name_is_one_error_that_writes_it_in_lowercase() 
     );
     let uppercase = |name: &str, right: &str| {
         diag(
-            S106 {
-                kind: NoteId::ConstantNames,
-                fix: NoteId::RenameTo.with([Arg::from(name), Arg::from(right)]),
+            S106::Lowercase {
+                kind: NoteId::AVariable,
+                right,
             },
             at(input, name, 0),
             name,

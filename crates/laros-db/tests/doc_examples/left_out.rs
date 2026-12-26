@@ -85,7 +85,7 @@ pub(crate) const LEFT_OUT: &[LeftOut] = &[
         "A service's own package",
         &[
             (F034, "Cart CartId ProductId Product CartLine"),
-            (F007, "cartId"),
+            (F007, "cartId Cart"),
         ],
         IN_FIRST_LINE,
     ),

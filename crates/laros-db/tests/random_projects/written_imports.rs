@@ -53,10 +53,13 @@ fn of_imports(errors: &[Diagnostic]) -> Vec<Code> {
     codes.filter(is_one).collect()
 }
 
-/// How many errors say that `name` is nowhere in its file.
+/// How many errors say that `name` is nowhere in its file. One about `lib.Name`, a type behind the name of
+/// its file, isn't: an import brings in `Name` alone.
 fn missing(errors: &[Diagnostic], name: &Arg) -> usize {
     let is_missing = |error: &&Diagnostic| {
-        matches!(error.code(), Code::F007 | Code::F034) && error.message.word("name") == Some(name)
+        matches!(error.code(), Code::F007 | Code::F034)
+            && error.message.name() != "F034.behind-an-import"
+            && error.message.word("name") == Some(name)
     };
     errors.iter().filter(is_missing).count()
 }

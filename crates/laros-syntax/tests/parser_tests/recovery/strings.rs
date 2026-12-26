@@ -15,14 +15,7 @@ fn a_url_in_a_string_in_a_stray_top_level_block_is_not_a_comment() {
         "stray_block_with_url_string",
         Entry::File,
         input,
-        &[diag(
-            S072 {
-                found: "{",
-                fix: NoteId::MoveIntoWhatUsesIt,
-            },
-            0..1,
-            "{",
-        )],
+        &[diag(S072::ToDo {}, 0..input.len() - 1, input.trim_end())],
     );
 }
 
@@ -33,14 +26,7 @@ fn an_apostrophe_in_a_string_in_a_stray_top_level_block_is_not_a_quote() {
         "stray_block_with_apostrophe_string",
         Entry::File,
         input,
-        &[diag(
-            S072 {
-                found: "{",
-                fix: NoteId::MoveIntoWhatUsesIt,
-            },
-            0..1,
-            "{",
-        )],
+        &[diag(S072::ToDo {}, 0..input.len() - 1, input.trim_end())],
     );
 }
 

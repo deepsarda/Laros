@@ -38,6 +38,4 @@ SOURCE_FILE@0..43
     R_BRACE@41..42 "}"
   NEWLINE@42..43 "\n"
 === DIAGNOSTICS ===
-S072@0..20 "Shape for Circle { }"
-    found: Shape for Circle { }
-    fix: RemoveItOrDeclare
+S072.unfinished@0..20 "Shape for Circle { }"

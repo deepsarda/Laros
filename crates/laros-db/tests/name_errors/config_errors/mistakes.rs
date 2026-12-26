@@ -259,7 +259,7 @@ config {
 ! G002  example: target: Node(port: 3000), home: `Node`, name: port
 ! G004.setting  name: versioning
 ! G003  example: publicUrl: "https://todos.example", name: publicUrl, takes: an `https://` address with no path
-! F007.near  name: tailwindcs, near: tailwindcss
+! F007.near  name: tailwindcs, near: tailwindcss [writes tailwindcss] [changes what the code does]
 "##,
     );
 }

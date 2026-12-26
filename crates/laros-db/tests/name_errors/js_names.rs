@@ -3,10 +3,11 @@
 //! Interfaces, rule 2), and which names are close enough to a short one to be offered (Compiler →
 //! Diagnostics → A nearest name).
 
-use laros_diagnostics::messages::{F034, F039};
+use laros_diagnostics::messages::F039;
 
 use crate::{
-    Expected, assert_errors, assert_no_errors, error, no_foreign_type, no_type, not_laros, unknown,
+    Expected, assert_errors, assert_no_errors, error, no_foreign_type, no_type_near,
+    no_type_parameter, not_laros, unknown, unknown_or_text,
 };
 
 fn date() -> Expected {
@@ -129,7 +130,7 @@ fn what_dom_has_and_what_the_file_declares_are_no_error() {
 /// compile error".
 #[test]
 fn self_is_an_error_outside_an_impl_wherever_it_is_written() {
-    let outside = error(F039 {});
+    let outside = error(F039::Outside {});
     for (path, marked) in [
         ("lib/a.lr", "function string f() { return «self».id }\n"),
         ("lib/a.lr", "function void f(string x = «self».id) { }\n"),
@@ -162,19 +163,13 @@ fn an_unknown_one_letter_name_is_offered_no_other_letter() {
             "lib/a.lr",
             "function void f(number y) { log.info(«x», y) }\nfunction T g<T>(«U» a) { return a }\n",
         )],
-        &[unknown("x", None), no_type("U")],
+        &[unknown_or_text("x"), no_type_parameter("U")],
     );
     assert_errors(
         &[(
             "lib/a.lr",
             "function void f(number y, number x1) { log.info(«x», y, x1) }\nfunction Q g<Q>(«q» a) { return a }\n",
         )],
-        &[
-            unknown("x", Some("x1")),
-            error(F034::Near {
-                name: "q",
-                near: "Q",
-            }),
-        ],
+        &[unknown("x", Some("x1")), no_type_near("q", "Q")],
     );
 }

@@ -52,7 +52,9 @@ pub enum MarkupChild {
 pub struct Element {
     pub tag: Name,
     pub is_component: bool,
-    pub self_closing: bool,
+    /// Whether a closing tag has its name, `</p>`. An element without one closes itself, or the tag is
+    /// missing.
+    pub has_closing_tag: bool,
     pub attrs: Vec<Attr>,
     pub children: Vec<MarkupChild>,
 }

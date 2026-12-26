@@ -34,65 +34,76 @@ fn calls_and_field_settings_are_setup_statements() {
     assert_eq!(checked.count(SyntaxKind::SETUP_STMT), 5);
 }
 
-/// For a statement, or a value, that a file's top level can't hold.
-const MOVE_IT: &str = "Move it into the component or function that uses it.";
+/// The error over `line`, which is no item of a file: a statement or a value.
+fn to_do(input: &str, line: &str) -> Diag {
+    diag(S072::ToDo {}, at(input, line, 0), line)
+}
 
-/// For what no component or function can hold either.
-const DECLARE_IT: &str = "Remove it, or make it a declaration, like `function void load() { … }`.";
-
-/// The error over `line`, which is no item of a file.
-fn no_item(input: &str, line: &str, fix: &str) -> Diag {
-    diag(S072 { found: line, fix }, at(input, line, 0), line)
+/// The error over `line`, which no component or function can hold either.
+fn unfinished(input: &str, line: &str) -> Diag {
+    diag(S072::Unfinished {}, at(input, line, 0), line)
 }
 
 macro_rules! not_a_setup_statement {
-    ($($name:ident: $text:literal, $fix:ident;)*) => {$(
+    ($($name:ident: $text:literal, $error:ident;)*) => {$(
         #[test]
         fn $name() {
             let input = concat!($text, "\n");
-            assert_parse(stringify!($name), Entry::File, input, &[no_item(input, $text, $fix)]);
+            assert_parse(stringify!($name), Entry::File, input, &[$error(input, $text)]);
         }
     )*};
 }
 
 not_a_setup_statement! {
-    a_bare_name_at_the_top_level: "foo", DECLARE_IT;
-    a_compound_assignment_at_the_top_level: "count += 1", MOVE_IT;
-    a_sum_at_the_top_level: "a + b", MOVE_IT;
-    a_call_with_a_question_mark_at_the_top_level: "foo()?", MOVE_IT;
-    a_generic_call_at_the_top_level: "Foo<Bar>(x)", MOVE_IT;
-    a_record_literal_at_the_top_level: "User { name: \"x\" }", MOVE_IT;
+    a_bare_name_at_the_top_level: "foo", unfinished;
+    a_compound_assignment_at_the_top_level: "count += 1", to_do;
+    a_sum_at_the_top_level: "a + b", to_do;
+    a_call_with_a_question_mark_at_the_top_level: "foo()?", to_do;
+    a_generic_call_at_the_top_level: "Foo<Bar>(x)", to_do;
+    a_record_literal_at_the_top_level: "User { name: \"x\" }", to_do;
 }
 
 /// Only a statement or a value can move into a component or a function. Words alone, a type or a sign
 /// that joins two values are none there either: most likely a declaration starts with them.
 #[test]
 fn what_no_component_could_hold_either_is_to_be_removed_or_declared() {
-    for (line, written) in [
-        ("foo bar baz", "foo bar baz"),
-        ("foo: bar", "foo: bar"),
-        ("number", "number"),
-        (", foo", ","),
-        ("|| foo", "||"),
-    ] {
-        assert_one_error_above_a_record(line, |input| no_item(input, written, DECLARE_IT));
+    for line in ["foo bar baz", "foo: bar", "number", ", foo", "|| foo"] {
+        assert_one_error_above_a_record(line, |input| unfinished(input, line));
     }
 }
 
 #[test]
 fn a_statement_or_a_value_is_to_be_moved_to_where_one_can_stand() {
-    for (line, written) in [
-        ("if (a) { b() }", "if"),
-        ("return 1", "return"),
-        ("mut number n = 1", "mut"),
-        ("<p>a</p>", "<"),
-        ("[1, 2]", "["),
-        ("1", "1"),
-        ("foo.bar", "foo.bar"),
-        ("effect { a() }", "effect { a() }"),
-    ] {
-        assert_one_error_above_a_record(line, |input| no_item(input, written, MOVE_IT));
+    for line in ["if (a) { b() }", "return 1", "[1, 2]", "1", "foo.bar"] {
+        assert_one_error_above_a_record(line, |input| to_do(input, line));
     }
+    let tag = "<p>a</p>";
+    assert_one_error_above_a_record(tag, |input| diag(S072::Tag {}, at(input, tag, 0), tag));
+}
+
+/// What only a body holds has its error at the word that says so.
+#[test]
+fn a_part_of_a_body_is_one_error_at_its_first_word() {
+    for (line, word) in [
+        ("effect { a() }", "effect"),
+        ("derived number n = 1", "derived"),
+        ("ref dom.HTMLCanvasElement canvas", "ref"),
+    ] {
+        assert_one_error_above_a_record(line, |input| {
+            diag(S072::Derived { word }, at(input, word, 0), word)
+        });
+    }
+}
+
+/// A variable at the top of a file never changes. The quick fix takes the `mut` out where a type and a
+/// name follow it.
+#[test]
+fn a_mut_at_the_top_level_is_one_error_that_takes_it_out() {
+    let line = "mut number n = 1";
+    assert_one_error_above_a_record(line, |input| {
+        diag(S072::VariableThatChanges {}, at(input, "mut", 0), "mut")
+            .not_safe_over(at(input, "mut ", 0), "")
+    });
 }
 
 /// It's near a word that starts a declaration, which the one error names (Statements → Statements
@@ -252,7 +263,7 @@ fn a_chain_that_ends_in_no_call_or_holds_anything_else_is_one_error_over_its_lin
         "library.use(plugin).start(options) == other",
         "library.use(plugin).start(options) is Started",
     ] {
-        let kind = assert_one_error_above_a_record(line, |input| no_item(input, line, MOVE_IT));
+        let kind = assert_one_error_above_a_record(line, |input| to_do(input, line));
         assert_eq!(kind, SyntaxKind::ERROR, "{line:?}");
     }
 }

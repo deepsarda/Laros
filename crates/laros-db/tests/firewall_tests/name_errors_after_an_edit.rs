@@ -9,7 +9,7 @@
 use laros_db::{ItemId, LarosDb, body_kinds, body_resolution, file_items, front_end_diagnostics};
 use laros_diagnostics::{
     Message, NoteId,
-    messages::{F007, F028, F043, F046, F049},
+    messages::{F007, F028, F034, F043, F046},
     words::Place,
 };
 
@@ -306,13 +306,22 @@ fn an_error_of_a_signature_follows_what_a_file_brought_in_whole_declares() {
                 "least",
             ),
         ],
-        &[edited.error(
-            F049 {
-                name: "b.Todo",
-                fix: NoteId::ImportItFrom.with(["Todo", "./b"]),
-            },
-            "b.Todo",
-        )],
+        &[Shown {
+            edit: Some((
+                vec![
+                    String::from("before 0..24 with import { Todo } from \"./b\"\n"),
+                    String::from("replace 41..47 with Todo"),
+                ],
+                true,
+            )),
+            ..edited.error(
+                F034::BehindAnImport {
+                    name: "Todo",
+                    path: "./b",
+                },
+                "b.Todo",
+            )
+        }],
         &[
             (OTHER, &["file_exports"]),
             (OTHER, REPARSE),
@@ -377,7 +386,13 @@ fn a_held_error_of_a_bare_key_that_changed_runs_what_reads_the_resolution() {
     let held = |src: &str, near: &str| Shown {
         at: (String::from(READER), Some(nth_range(src, "colr", 0))),
         text: Some(String::from("colr")),
-        edit: None,
+        edit: Some((
+            vec![format!(
+                "replace {:?} with {near}",
+                nth_range(src, "colr", 0)
+            )],
+            false,
+        )),
         ..Shown::saying(F007::Near { name: "colr", near })
     };
     assert_eq!(shown(&db, &read(&db)), [held(before, "color")]);
@@ -399,9 +414,6 @@ fn a_held_error_of_a_bare_key_that_changed_runs_what_reads_the_resolution() {
             ),
             (READER, &["names_to_offer"]),
             ("f", &["lowered_body_pair", "body_resolution", "body_kinds"]),
-            // `colr` may be a name that a clause of `f` gives it. Its signature is lowered again to
-            // tell, and comes out equal.
-            ("f", &["lowered_signature_body_pair"]),
         ])
     );
     assert_eq!(shown(&db, &found), [held(&after, "colrs")]);

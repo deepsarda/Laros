@@ -2,8 +2,7 @@
 //! scope of the same kind (Compiler → 12. Diagnostics → A nearest name: every "Did you mean"
 //! line, "each caller hands the rule the name written and the names it could have meant, of
 //! the same kind"). A type is offered types, a tag in markup components and stores, and a name
-//! in code values, stores and modules. A declaration whose name starts with the wrong letter is
-//! offered by the name it's to have (Lexical structure → Names, rule 7).
+//! in code values, stores and modules.
 //!
 //! A file with a thousand unknown names among a thousand declared ones shouldn't compare each with
 //! each. So the file's own names are sorted once, for all its bodies ([`NamesToOffer`]). A body's
@@ -16,8 +15,7 @@ use std::sync::Arc;
 use laros_base::Name;
 use laros_diagnostics::{NearestName, SortedNames};
 
-use crate::body::TypeRef;
-use crate::declared::as_renamed;
+use crate::body::{LocalOrigin, TypeRef};
 use crate::item_tree::ItemKind;
 use crate::scope::{AssetKind, FileBinding, FileScope};
 use crate::std_lib::{StdKind, std_names};
@@ -35,6 +33,9 @@ pub(super) enum Wanted {
     /// The head of a member in code (`numbr.parse(t)`): offered those, and types too, since a
     /// type's own members are reached through its name (`number.parse`, `Shape.Circle`).
     ValueHead,
+    /// What a line gives a value to, `widht = 5`: offered what the body itself holds. No function and
+    /// nothing of the file's can get one, and a new variable is meant as often as a misspelled one.
+    Changed,
     /// The tag of a `@reads` or a `@writes`: offered tags.
     Tag,
     /// A type: offered types.
@@ -79,6 +80,9 @@ impl Wanted {
             Namespace::Value {
                 place: Place::Tag, ..
             } => Self::Tag,
+            Namespace::Value { next, .. } if ctx.assigned_at(anchor, next).is_some() => {
+                Self::Changed
+            }
             Namespace::Value { .. } | Namespace::CasePattern { qualified: false } => Self::Value,
             // `Shape.Circle`: the head must be a type.
             Namespace::CasePattern { qualified: true } => Self::Type,
@@ -99,6 +103,7 @@ impl Wanted {
                 sort,
                 Sort::Value | Sort::Tag | Sort::Store | Sort::Type | Sort::Module | Sort::Foreign
             ),
+            Self::Changed => matches!(sort, Sort::Value),
             Self::Tag => matches!(sort, Sort::Tag),
             Self::Type => matches!(sort, Sort::Type | Sort::Foreign),
             Self::Used => matches!(sort, Sort::Type | Sort::Store | Sort::Foreign),
@@ -119,8 +124,7 @@ fn is_dotted(ctx: &ResolveCtx<'_>, anchor: ResolveAnchor) -> bool {
 /// the same, so it's made once for all of them, and only when one has such a name.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct NamesToOffer {
-    /// The names, by what they are. One that starts with the wrong letter is here by the name
-    /// it's to have.
+    /// The names, by what they are.
     by_sort: BTreeMap<Sort, SortedNames>,
     /// Whether one of them is a union, whose cases such a name may be.
     has_union: bool,
@@ -133,8 +137,7 @@ impl NamesToOffer {
         let mut names: BTreeMap<Sort, Vec<Name>> = BTreeMap::new();
         for (name, binding) in &scope.bindings {
             if let Some(sort) = binding_sort(binding) {
-                let offered = binding.as_renamed(name);
-                names.entry(sort).or_default().push(offered);
+                names.entry(sort).or_default().push(name.clone());
             }
         }
         for name in scope.lost.refused.iter().filter(|name| !name.is_missing()) {
@@ -181,13 +184,16 @@ impl ResolveCtx<'_> {
         let of_body = self.names_of_body(wanted);
         let found = {
             let mut search = NearestName::to(name.as_str());
-            let of_file = self.names_of_file().by_sort.iter();
-            for (_, names) in of_file.filter(|&(&sort, _)| wanted.takes(sort)) {
-                search.look_through(names);
-            }
             search.look_at(of_body.iter().map(Name::as_str));
-            let std = std_names(self.std_scope).filter(|&(_, kind)| wanted.takes(std_sort(kind)));
-            search.look_at(std.map(|(name, _)| name));
+            if wanted != Wanted::Changed {
+                let of_file = self.names_of_file().by_sort.iter();
+                for (_, names) in of_file.filter(|&(&sort, _)| wanted.takes(sort)) {
+                    search.look_through(names);
+                }
+                let std =
+                    std_names(self.std_scope).filter(|&(_, kind)| wanted.takes(std_sort(kind)));
+                search.look_at(std.map(|(name, _)| name));
+            }
             search.found().map(Name::new)
         };
         self.names_compared += of_body.len();
@@ -197,14 +203,19 @@ impl ResolveCtx<'_> {
     /// The names of the kind `wanted` takes that are the body's own.
     fn names_of_body(&self, wanted: Wanted) -> Vec<Name> {
         let mut candidates: Vec<Name> = Vec::new();
-        if wanted.takes(Sort::Value) {
-            candidates.extend(self.values_in_body().map(|name| as_renamed(name, false)));
+        if wanted == Wanted::Changed {
+            let held = self.scopes.visible().filter(|&(_, local)| {
+                !matches!(self.body.locals[local].origin, LocalOrigin::Function)
+            });
+            candidates.extend(held.map(|(name, _)| name.clone()));
+        } else if wanted.takes(Sort::Value) {
+            candidates.extend(self.values_in_body().cloned());
         }
         if wanted.takes(Sort::Type) {
             let named = self
                 .type_params_in_scope()
                 .filter(|name| !name.is_missing());
-            candidates.extend(named.map(|name| as_renamed(name, true)));
+            candidates.extend(named.cloned());
         }
         let refused = self
             .scopes

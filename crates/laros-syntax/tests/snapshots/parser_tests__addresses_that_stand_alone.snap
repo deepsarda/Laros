@@ -46,8 +46,6 @@ SOURCE_FILE@0..79
       R_BRACE@77..78 "}"
   NEWLINE@78..79 "\n"
 === DIAGNOSTICS ===
-S072@0..21 "http://localhost:3000"
-    found: http://localhost:3000
-    fix: MoveIntoWhatUsesIt
+S072.to-do@0..21 "http://localhost:3000"
 S024@40..65 "https://example.com/a_(b)"
     not safe: "<p>https://example.com/a_(b)</p>"

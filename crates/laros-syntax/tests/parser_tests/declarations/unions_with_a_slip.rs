@@ -68,22 +68,15 @@ fn members_in_braces_or_after_a_colon_are_one_error_that_shows_the_union() {
 /// A comma or a `||` ends the union, and "one word left over on a line is part of that line's one
 /// error".
 #[test]
-fn members_joined_with_a_comma_or_two_bars_are_one_error_at_it() {
+fn members_joined_with_a_comma_or_two_bars_are_one_error_from_there_on() {
     for (name, joiner) in [("a_comma", ","), ("two_bars", " ||")] {
         let input = format!("union Shape = Circle{joiner} Square\nrecord R {{ string s }}\n");
-        let joiner = joiner.trim();
+        let rest = format!("{} Square", joiner.trim());
         assert_parse(
             &format!("union_members_joined_with_{name}"),
             Entry::File,
             &input,
-            &[diag(
-                S072 {
-                    found: joiner,
-                    fix: NoteId::RemoveItOrDeclare,
-                },
-                at(&input, joiner, 0),
-                joiner,
-            )],
+            &[diag(S072::Unfinished {}, at(&input, &rest, 0), &rest)],
         );
     }
 }

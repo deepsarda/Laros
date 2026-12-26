@@ -2,10 +2,7 @@
 //! in its usual order, and then says how many more there are: 'and 14 more'. The nearest name is
 //! looked for among all of them" (Compiler → 12. Diagnostics → A nearest name, rule 5).
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{F011, F028},
-};
+use laros_diagnostics::messages::F028;
 
 use crate::{Expected, assert_errors, error, near_in_file};
 
@@ -143,38 +140,6 @@ fn a_wrong_function_of_a_database_file_lists_ten_functions_at_most() {
             ],
             &[nothing_near("db/b.lr", list)],
         );
-    }
-}
-
-/// The names that the alternatives of a pattern bind, on either side of the message.
-#[test]
-fn alternatives_that_bind_different_names_list_ten_of_each_at_most() {
-    for (count, list) in SORTED {
-        println!("{count}");
-        // Its names, and how many more there are, each an item of the list.
-        let list = list.replace(" and ", ", ");
-        let items = list.split(", ").map(|item| match item.split_once(' ') {
-            Some((more, _)) => NoteId::More.with([more]),
-            None => Arg::from(item),
-        });
-        let list = NoteId::Names.with(items);
-        let other = NoteId::Names.with(["other"]);
-        let all = NAMES[..count].join(", ");
-        for (pattern, second, first) in [
-            (format!("Many({all}) | «One(other)»"), &other, &list),
-            (format!("One(other) | «Many({all})»"), &list, &other),
-        ] {
-            let file = format!(
-                "function number go(number x) {{\n  return match (x) {{\n    {pattern} => 1\n    _ => 2\n  }}\n}}\n"
-            );
-            assert_errors(
-                &[("lib/a.lr", &file)],
-                &[error(F011 {
-                    these: second.clone(),
-                    those: first.clone(),
-                })],
-            );
-        }
     }
 }
 

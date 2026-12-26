@@ -6,7 +6,7 @@
 //! function value is kept whenever it isn't handed straight to a call").
 
 use laros_diagnostics::{
-    Arg, NoteId,
+    Arg,
     messages::{F006, F010},
 };
 use laros_hir::{Body, BodyResolution, ExprId, FileKind, ResolveAnchor};
@@ -18,15 +18,14 @@ fn resolve(file: &str, kind: FileKind, src: &str) -> (Body, BodyResolution) {
     resolve_first_item(file, kind, src, false)
 }
 
-/// Rule 4's error: "`total` is set by calling sum, which calls rate, which reads `taxRate`,
-/// declared below" / "Move `taxRate` above `total`.", at the initializer's use of `chain`'s
-/// first function.
-fn reads_below(at: ExprId, value: &str, chain: impl Into<Arg>, later: &str) -> Full {
+/// Rule 4's error: "`total` calls `sum`, and that uses `taxRate`, which only gets its value further
+/// below.", at the initializer's use of `called`.
+fn reads_below(at: ExprId, value: &str, called: impl Into<Arg>, later: &str) -> Full {
     full_at(
         ResolveAnchor::Expr(at),
         F010 {
             name: value,
-            function: chain,
+            function: called,
             later,
         },
         None,
@@ -56,8 +55,8 @@ fn a_function_handed_by_name_and_its_lambda_wrapper_give_the_same_error() {
     assert_eq!(
         full(&res),
         [
-            reads_below(f[0], "wrapped", NoteId::CallPath.with(["f", "g"]), "later"),
-            reads_below(f[1], "named", NoteId::CallPath.with(["f", "g"]), "later"),
+            reads_below(f[0], "wrapped", "f", "later"),
+            reads_below(f[1], "named", "f", "later"),
         ]
     );
 }
@@ -127,18 +126,8 @@ fn a_store_value_set_through_a_function_reading_a_later_value_is_the_error() {
     assert_eq!(
         full(&res),
         [
-            reads_below(
-                uses(&body, "start")[1],
-                "count",
-                NoteId::CallPath.with(["start", "read"]),
-                "base"
-            ),
-            reads_below(
-                uses(&body, "twice")[0],
-                "doubled",
-                NoteId::CallPath.with(["twice", "start", "read"]),
-                "base"
-            ),
+            reads_below(uses(&body, "start")[1], "count", "start", "base"),
+            reads_below(uses(&body, "twice")[0], "doubled", "twice", "base"),
         ]
     );
 }
@@ -162,12 +151,7 @@ fn a_layout_value_set_through_a_function_reading_a_later_value_is_the_error() {
     );
     assert_eq!(
         full(&res),
-        [reads_below(
-            uses(&body, "name")[0],
-            "title",
-            NoteId::CallPath.with(["name", "site"]),
-            "shop"
-        )]
+        [reads_below(uses(&body, "name")[0], "title", "name", "shop")]
     );
 }
 

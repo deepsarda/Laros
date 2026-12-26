@@ -1,17 +1,10 @@
 //! "A name with the wrong first letter is one error, where it's declared, and it's still declared"
 //! (Language specification → Lexical structure → Names, rule 7), also for another file, however it
 //! reaches the name: by an import, through `import * as`, or as a member of `db`, `content` or
-//! `env`. It may use the name as it's written there, or as the error says to write it: once it's
-//! renamed, that use is right.
+//! `env`. A component may also be used by the name that the error says to write: once it's renamed, that
+//! use is right.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{F049, S106, S177},
-};
-
-use crate::{
-    Expected, assert_errors, assert_reported, compare, error, near_in_file, uppercase_in_env,
-};
+use crate::{Expected, assert_errors, assert_reported, compare, near_in_file, wrong_letter};
 
 /// A file that declares a name and another that uses it, with `§` for the name and marks around
 /// the one that declares it.
@@ -46,51 +39,40 @@ const COMPONENT: &str = "components/a.component.lr";
 #[rustfmt::skip]
 const SHARED: &[Shared] = &[
     // By name.
-    shared("record", (B, "record «§» { string id }\n"), (A, "import { § } from \"./b\"\nfunction List<§> all(§ one) { return [one] }\n"), ["todo", "Todo"]),
-    shared("union", (B, "union «§» = Open | Shut\n"), (A, "import { § } from \"./b\"\nfunction § f() { return §.Open }\n"), ["state", "State"]),
-    shared("case", (B, "union Shape = «§» | Square\n"), (A, "import { Shape } from \"./b\"\nfunction List<Shape> f() { return [§, Shape.§] }\n"), ["date", "Date"]),
-    shared("newtype", (B, "newtype «§»(string)\n"), (A, "import { § } from \"./b\"\nfunction § f() { return §(\"a\") }\n"), ["email", "Email"]),
-    shared("interface", (B, "interface «§» { function string label() }\n"), (A, "import { § } from \"./b\"\nrecord R { string s }\nimpl § for R { function string label() { return self.s } }\n"), ["labeled", "Labeled"]),
-    shared("component", ("components/b.component.lr", "component «§»() { <p>a</p> }\n"), (COMPONENT, "import { § } from \"./b.component\"\ncomponent A() { <div><§ /></div> }\n"), ["card", "Card"]),
-    shared("store", ("components/b.store.lr", "store «§» { mut number count = 0 }\n"), (COMPONENT, "import { § } from \"./b.store\"\ncomponent A() uses § { <p>@{§.count}</p> }\n"), ["cart", "Cart"]),
-    shared("tag", ("db/b.lr", "tag «§»\n"), ("db/a.lr", "import { § } from \"./b\"\n@reads(§)\nfunction number all() { return 1 }\n"), ["todos", "Todos"]),
-    shared("collection", ("recipes.content.lr", "collection «§» from \"recipes/*.md\" { string title }\n"), (A, "import { § } from \"~/recipes.content\"\nfunction string f(§ r) { return r.title }\n"), ["recipe", "Recipe"]),
-    shared("function", (B, "function number «§»() { return 1 }\n"), (A, "import { § } from \"./b\"\nfunction number f() { return §() + 1 }\n"), ["Total", "total"]),
-    shared("function", (B, "function number «§»() { return 1 }\n"), (A, "import { § as other } from \"./b\"\nfunction number f() { return other() }\n"), ["Total", "total"]),
-    shared("function", ("lib/b.server.lr", "export function number «§»() { return 1 }\n"), (SERVER, "import { § } from \"./b.server\"\nfunction number f() { return §() }\n"), ["Total", "total"]),
-    shared("constant", (B, "number «§» = 3\n"), (A, "import { § } from \"./b\"\nfunction number f() { return § }\n"), ["MAX_SIZE", "maxSize"]),
+    shared("a record", (B, "record «§» { string id }\n"), (A, "import { § } from \"./b\"\nfunction List<§> all(§ one) { return [one] }\n"), ["todo", "Todo"]),
+    shared("a union", (B, "union «§» = Open | Shut\n"), (A, "import { § } from \"./b\"\nfunction § f() { return §.Open }\n"), ["state", "State"]),
+    shared("a case", (B, "union Shape = «§» | Square\n"), (A, "import { Shape } from \"./b\"\nfunction List<Shape> f() { return [§, Shape.§] }\n"), ["date", "Date"]),
+    shared("a newtype", (B, "newtype «§»(string)\n"), (A, "import { § } from \"./b\"\nfunction § f() { return §(\"a\") }\n"), ["email", "Email"]),
+    shared("an interface", (B, "interface «§» { function string label() }\n"), (A, "import { § } from \"./b\"\nrecord R { string s }\nimpl § for R { function string label() { return self.s } }\n"), ["labeled", "Labeled"]),
+    shared("a component", ("components/b.component.lr", "component «§»() { <p>a</p> }\n"), (COMPONENT, "import { § } from \"./b.component\"\ncomponent A() { <div><§ /></div> }\n"), ["card", "Card"]),
+    shared("a store", ("components/b.store.lr", "store «§» { mut number count = 0 }\n"), (COMPONENT, "import { § } from \"./b.store\"\ncomponent A() uses § { <p>@{§.count}</p> }\n"), ["cart", "Cart"]),
+    shared("a tag", ("db/b.lr", "tag «§»\n"), ("db/a.lr", "import { § } from \"./b\"\n@reads(§)\nfunction number all() { return 1 }\n"), ["todos", "Todos"]),
+    shared("a collection", ("recipes.content.lr", "collection «§» from \"recipes/*.md\" { string title }\n"), (A, "import { § } from \"~/recipes.content\"\nfunction string f(§ r) { return r.title }\n"), ["recipe", "Recipe"]),
+    shared("a function", (B, "function number «§»() { return 1 }\n"), (A, "import { § } from \"./b\"\nfunction number f() { return §() + 1 }\n"), ["Total", "total"]),
+    shared("a function", (B, "function number «§»() { return 1 }\n"), (A, "import { § as other } from \"./b\"\nfunction number f() { return other() }\n"), ["Total", "total"]),
+    shared("a function", ("lib/b.server.lr", "export function number «§»() { return 1 }\n"), (SERVER, "import { § } from \"./b.server\"\nfunction number f() { return §() }\n"), ["Total", "total"]),
+    shared("a variable", (B, "number «§» = 3\n"), (A, "import { § } from \"./b\"\nfunction number f() { return § }\n"), ["MAX_SIZE", "maxSize"]),
     // Through `import * as`.
-    shared("function", (B, "function number «§»() { return 1 }\n"), (A, "import * as lib from \"./b\"\nfunction number f() { return lib.§() }\n"), ["Total", "total"]),
-    shared("constant", (B, "number «§» = 3\n"), (A, "import * as lib from \"./b\"\nfunction number f() { return lib.§ }\n"), ["MAX_SIZE", "maxSize"]),
+    shared("a function", (B, "function number «§»() { return 1 }\n"), (A, "import * as lib from \"./b\"\nfunction number f() { return lib.§() }\n"), ["Total", "total"]),
+    shared("a variable", (B, "number «§» = 3\n"), (A, "import * as lib from \"./b\"\nfunction number f() { return lib.§ }\n"), ["MAX_SIZE", "maxSize"]),
     // As a member of one of the project's own modules.
-    shared("function", ("db/b.lr", "@reads\nfunction number «§»() { return 1 }\n"), (SERVER, "function number f() { return db.b.§() }\n"), ["Total", "total"]),
-    shared("function", ("db/b.lr", "@reads\nfunction number «§»() { return 1 }\n"), ("lib/a.test.lr", "test \"t\" {\n  mock db.b.§ => 1\n}\n"), ["Total", "total"]),
-    shared("collection", ("recipes.content.lr", "collection «§» from \"recipes/*.md\" { string title }\n"), (A, "function List<content.§> f() { return content.§.all() }\n"), ["recipe", "Recipe"]),
-    shared("variable", ("app.config.lr", "config { env { string «§» } }\n"), (SERVER, "function string f() { return env.§ }\n"), ["RatesUrl", "ratesUrl"]),
+    shared("a function", ("db/b.lr", "@reads\nfunction number «§»() { return 1 }\n"), (SERVER, "function number f() { return db.b.§() }\n"), ["Total", "total"]),
+    shared("a function", ("db/b.lr", "@reads\nfunction number «§»() { return 1 }\n"), ("lib/a.test.lr", "test \"t\" {\n  mock db.b.§ => 1\n}\n"), ["Total", "total"]),
+    shared("a collection", ("recipes.content.lr", "collection «§» from \"recipes/*.md\" { string title }\n"), (A, "function List<content.§> f() { return content.§.all() }\n"), ["recipe", "Recipe"]),
+    shared("a variable", ("app.config.lr", "config { env { string «§» } }\n"), (SERVER, "function string f() { return env.§ }\n"), ["RatesUrl", "ratesUrl"]),
 ];
 
-fn wrong_letter(kind: &str, wrong: &str, right: &str) -> Expected {
-    let (kind, fix) = (
-        format!("{kind} names"),
-        NoteId::RenameTo.with([wrong, right]),
-    );
-    if right.starts_with(|c: char| c.is_ascii_uppercase()) {
-        error(S177 { kind, fix })
-    } else {
-        error(S106 { kind, fix })
-    }
-}
-
-/// Asserts that each line of [`SHARED`] has the errors `errors` gives it, with the name `declared`
+/// Asserts that each of `lines` has the errors `errors` gives it, with the name `declared`
 /// gives it in the one file and the name `used` gives it in the other.
 #[track_caller]
-fn assert_lines(
+fn assert_lines<'a>(
+    lines: impl Iterator<Item = &'a Shared>,
     declared: impl Fn(&Shared) -> String,
     used: impl Fn(&Shared) -> &'static str,
     errors: impl Fn(&Shared) -> Vec<Expected>,
 ) {
     let mut wrong = Vec::new();
-    for line in SHARED {
+    for line in lines {
         let declaring = line.declaring.1.replace("«§»", &declared(line));
         let using = line.using.1.replace('§', used(line));
         let files = [(line.declaring.0, &*declaring), (line.using.0, &*using)];
@@ -105,11 +87,7 @@ fn assert_lines(
 }
 
 fn its_error(line: &Shared) -> Vec<Expected> {
-    vec![if line.declaring.0 == "app.config.lr" {
-        uppercase_in_env(line.right, "RATES_URL")
-    } else {
-        wrong_letter(line.kind, line.wrong, line.right)
-    }]
+    vec![wrong_letter(line.kind, line.right)]
 }
 
 fn marked(line: &Shared) -> String {
@@ -118,18 +96,19 @@ fn marked(line: &Shared) -> String {
 
 #[test]
 fn another_files_use_of_a_misnamed_declaration_as_its_written_has_no_error() {
-    assert_lines(marked, |line| line.wrong, its_error);
+    assert_lines(SHARED.iter(), marked, |line| line.wrong, its_error);
 }
 
 #[test]
-fn another_files_use_of_a_misnamed_declaration_as_its_to_be_called_has_no_error() {
-    assert_lines(marked, |line| line.right, its_error);
+fn another_files_use_of_a_misnamed_component_as_its_to_be_called_has_no_error() {
+    let components = SHARED.iter().filter(|line| line.kind == "a component");
+    assert_lines(components, marked, |line| line.right, its_error);
 }
 
 #[test]
 fn another_files_use_of_a_well_named_declaration_has_no_error() {
     let declared = |line: &Shared| String::from(line.right);
-    assert_lines(declared, |line| line.right, |_| Vec::new());
+    assert_lines(SHARED.iter(), declared, |line| line.right, |_| Vec::new());
 }
 
 /// So the lines above say that the declaration counts. An import that finds nothing is the one error,
@@ -176,91 +155,16 @@ fn an_import_with_the_wrong_first_letter_of_a_well_named_declaration_is_the_erro
     );
 }
 
-/// "A type of a Laros file is the exception, and is imported by its own name" (Modules → Imports,
-/// rule 7), so the dot is a mistake of its own where the type is there by the name written. By the
-/// name it's to have, there's nothing yet to say that about.
-#[test]
-fn a_misnamed_type_read_through_star_is_told_the_name_to_import() {
-    let row = || wrong_letter("record", "row", "Row");
-    let b = (B, "record «row» { string id }\n");
-    assert_errors(
-        &[
-            b,
-            (
-                A,
-                "import * as lib from \"./b\"\nfunction void f(lib.Row r) { }\n",
-            ),
-        ],
-        &[row()],
-    );
-    let dotted = error(F049 {
-        name: "lib.row",
-        fix: NoteId::ImportItFrom.with(["Row", "./b"]),
-    });
-    assert_errors(
-        &[
-            b,
-            (
-                A,
-                "import * as lib from \"./b\"\nfunction void f(«lib.row» r) { }\n",
-            ),
-        ],
-        &[row(), dotted],
-    );
-}
-
-/// The file imports the type by its own name already, so that's the name to write.
-#[test]
-fn a_misnamed_type_read_through_star_and_imported_too_is_told_its_name_to_be() {
-    let dotted = error(F049 {
-        name: "lib.row",
-        fix: NoteId::WriteOwnName.with(["Row"]),
-    });
-    assert_errors(
-        &[
-            (B, "record «row» { string id }\n"),
-            (
-                A,
-                concat!(
-                    "import * as lib from \"./b\"\n",
-                    "import { row } from \"./b\"\n",
-                    "function void f(«lib.row» r, row other) { }\n",
-                ),
-            ),
-        ],
-        &[wrong_letter("record", "row", "Row"), dotted],
-    );
-}
-
 /// "The cases of a union your file declares or imports are yours too" (Modules → Replaced
 /// JavaScript built-ins, rule 2), so `Date` is the case that `date` is to be.
 #[test]
 fn a_misnamed_case_to_be_called_like_a_javascript_name_is_yours_by_both_names() {
     for name in ["date", "Date"] {
-        let case = || vec![wrong_letter("case", "date", "Date")];
+        let case = || vec![wrong_letter("a case", "Date")];
         let union = "union Kind = «date» | Other\n";
         let uses = format!("function Kind f() {{ return {name} }}\n");
         assert_errors(&[(A, &format!("{union}{uses}"))], &case());
         let importing = format!("import {{ Kind }} from \"./b\"\n{uses}");
         assert_errors(&[(B, union), (A, &importing)], &case());
-    }
-}
-
-/// The name before `is` is one of the function's own type parameters (Types → Generics, rule 2),
-/// by the name it has or by the one it's to have.
-#[test]
-fn a_where_clause_names_a_misnamed_type_parameter_either_way() {
-    for name in ["t", "T"] {
-        let src = [
-            "function List<§> sorted<«t»>(List<§> items) where § is Comparable { return items }\n",
-            "function void f() {\n",
-            "  function § larger<«t»>(§ a, § b) where § is Comparable { return a }\n",
-            "  log.info(larger(1, 2))\n",
-            "}\n",
-        ]
-        .concat()
-        .replace('§', name);
-        let t = || wrong_letter("type parameter", "t", "T");
-        assert_errors(&[(A, &src)], &[t(), t()]);
     }
 }

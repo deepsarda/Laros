@@ -54,14 +54,7 @@ impl InAFile {
                 at,
                 found,
             ),
-            Self::TopLevel => diag(
-                S072 {
-                    found,
-                    fix: NoteId::MoveIntoWhatUsesIt,
-                },
-                at,
-                found,
-            ),
+            Self::TopLevel => diag(S072::ToDo {}, at, found),
         }
     }
 }

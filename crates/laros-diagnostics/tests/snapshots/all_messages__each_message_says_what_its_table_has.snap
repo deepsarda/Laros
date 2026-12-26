@@ -158,8 +158,40 @@ S071.between-cases: The cases of a `match` don't have commas between them
     - Take the commas out, and put each case on a line of its own. On one line, write a `;` between them.
 S071.several-cases: Laros puts a `|` between cases, not a comma
     - To handle several cases at once, write for example: `Pro | Team => "paid"`.
-S072: a file's top level holds declarations and setup statements, so `«found»` can't stand here
-    - «fix»
+S072.to-do: This stands outside of any function, so Laros wouldn't know when to run it
+    - To run it when something happens, put it in a function, for example: `function void start() { … }`, and call that one.
+    - To run it when a component shows up on the page, put it in an `effect` there, for example: `effect { … }`. It runs again whenever something it uses changes.
+S072.to-do-on-the-server: This stands outside of any function, so Laros wouldn't know when to run it
+    - To run it when something happens, put it in a function, for example: `function void start() { … }`, and call that one.
+    - To run it at certain times, put it in a function with `@schedule` in a server file, for example: `@schedule("0 2 * * *") function void cleanUp() { … }`. That one runs every night at 2.
+S072.package: You can't set up a package at the top of this kind of file
+    - To set it up for the browser, move the line to the top of the file of a component, a page, a layout or a store, or of a file that ends in `.client.lr`.
+    - To use the package here, put the line in the function that needs it.
+S072.tag: Tags can't stand on their own in a file. They go inside a component or a page
+    - To make a part that you can use on several pages, write a component, in a file that ends in `.component.lr`, for example: `component Card() { <p>Hello</p> }`.
+    - To make a page of your site, write it in a file called `page.lr`, for example: `page Home() { <h1>Hello</h1> }`.
+S072.variable-that-changes: A variable at the top of a file can't change, so it can't have a `mut`
+    - If it always stays the same, take the `mut` out.
+      laros fix takes it out
+    - If one component or one function uses it, move it in there.
+    - If several components share it, put it in a store, in a file that ends in `.store.lr`, for example: `store Cart { mut number count = 0 }`. Then put `<Cart>` around these components, and write `uses Cart` behind the parentheses of each, for example: `component Total() uses Cart { … }`.
+S072.variable-that-changes-on-the-server: A variable at the top of a file can't change, so it can't have a `mut`
+    - If it always stays the same, take the `mut` out.
+      laros fix takes it out
+    - If one function uses it, move it in there.
+    - To remember it from one call to the next, save it in your database. A server can start again at any time, and there may be several.
+S072.derived: `«word»` doesn't work at the top of a file
+    - Move this into the component that uses it.
+S072.changed-variable: `«name»` can't change at the top of a file
+    - To give it another value, change the line that makes it.
+    - If it changes while your app runs, move it into the component or the function that uses it, with `mut` in front, for example: `mut number «name» = 0`.
+    - If several components share it, put it in a store, in a file that ends in `.store.lr`, for example: `store Cart { mut number count = 0 }`. Then put `<Cart>` around these components, and write `uses Cart` behind the parentheses of each, for example: `component Total() uses Cart { … }`.
+S072.variable: There's no variable called `«name»` yet
+    - To make one, put its type in front, for example: `«type» «name» = «value»`. At the top of a file it can't change later.
+      laros fix writes the type in front, where the value shows it
+S072.unfinished: Laros can't tell what this line is
+    - To make something at the top of a file, start with its word or its type, for example: `function void load() { … }`.
+    - If the line is left over from something else, take it out.
 S073: `«found»` isn't a type: at the start of a statement, `«name» <` opens type arguments, never a comparison
     - Write the comparison where its value is used: after `=`, in a condition, or as an argument.
 S074: `«word»` declares nothing: its line ends before the name
@@ -248,8 +280,15 @@ S104: `«found»` is in TypeScript's order: in Laros the type comes first
     - «fix»
 S105: `«found»` has a `?` too many: a type takes one
     - Write `«right»?`.
-S106: «kind» start with a lowercase letter
-    - «fix»
+S106.lowercase: The name of «kind» starts with a lowercase letter
+    - Write `«right»` instead. Laros tells by the first letter whether something is a type.
+      laros fix writes `«right»` here and wherever the name is used
+S106.uppercase: The name of «kind» starts with a capital letter
+    - Write `«right»` instead. Laros tells by the first letter whether something is a type.
+      laros fix writes `«right»` here and wherever the name is used
+S106.uppercase-component: The name of a component starts with a capital letter
+    - Write `«right»` instead. Laros tells by the first letter whether a tag is one of yours or one of HTML.
+      laros fix writes `«right»` here and wherever the name is used
 S107: `«found»` isn't a name: «why»
     - Write a name that starts with a letter.
 S108.loop-with-braces: Laros doesn't take a value apart into several names
@@ -333,8 +372,6 @@ S140: Types in `< >` can only follow the name of a function or of a type
     - Take them out, or put them right behind the name, for example: `json.parse<Todo>(text)`.
 S141: Laros can't read this rate
     - Write a number, the word `per` and a length of time, for example: `10 per 1m`. For a single minute it's still `1m`, not `m`.
-S142: `«name»` isn't a case: a case's name starts with an uppercase letter
-    - Write it as its union declares it, like `«right»`.
 S143: A case of a `match` has to be a fixed text, so you can't insert a value into it
     - To compare with a text that has a value in it, use an `if`, for example: `if (name == fullName) { … }`.
     - To write the braces as text, put a `\` in front of each: `\{` and `\}`.
@@ -408,8 +445,6 @@ S175: An `interface` only holds functions in Laros, and this one has fields
     - «fix»
 S176: You can't make a variable inside a test
     - Make it on the line above, and test it here, for example: `if (name != null) { … }`.
-S177: «kind» start with an uppercase letter
-    - «fix»
 S178: «what»
     - «fix»
 S179: `«name»` is «kind», written as in React
@@ -435,8 +470,23 @@ S188: `«found»` isn't written as a parameter
 S189: Laros doesn't know the word `«found»`
     - Did you mean `«near»`?
       laros fix writes `«near»`
-S190: «what» stand in one `«word» { … }` block
-    - «fix»
+S190.config: Your settings go inside a `config { … }` block
+    - Write the word `config`, and put them between its braces, for example: `config { target: Node(port: 3000) }`.
+S190.config-with-a-sign: `config` has its `{` right after it
+    - Take out the `«sign»`, for example: `config { target: Node(port: 3000) }`.
+      laros fix takes it out, a `(` together with its `)`
+S190.config-and-something-else: This file only holds your settings, so apart from imports and tests, nothing goes beside `config { … }`
+    - To use a value in your settings, write it right where it's needed, for example: `publicUrl: "https://todos.example"`.
+    - To read a value from the environment, list it in the `env` block, for example: `env { string databaseUrl }`.
+    - To use a plugin, put it in `vite`, for example: `vite { plugins: [tailwindcss()] }`.
+    - To use this somewhere else in your app, move it to a file of its own.
+S190.second-config: There's already a `config` block above, and the file can only have one
+    - Move these settings into the first one.
+S190.tokens: Your colors, sizes and other tokens go inside a `tokens { … }` block
+    - Write the word `tokens`, and put them between its braces, for example: `tokens { color { brand: "#0a7" } }`.
+S190.second-tokens: There's already a `tokens` block above, and the file can only have one
+    - If they belong together, move these into the first one.
+    - For other colors in the dark, write a theme, for example: `theme Dark { color { brand: "#0fa" } }`.
 S191.name: Without an `@` in front, these braces would just be text
     - To insert a value, write `@{«name»}` instead.
     - To keep the braces as text, put a `\` in front of each: `\{` and `\}`.
@@ -522,28 +572,61 @@ F003.path: The capital letters in this path don't match the name of the file
 F003.database: The capital letters don't match the name of the file
     - Write `«right»` instead.
       laros fix writes `«right»`
-F005: `«name»` is already declared: it's «first»
+F005.variable: There's already something called `«name»`: «first»
+    - To change that one, take out the type in front, for example: `«name» = 5`. It also needs `mut` where you make it, for example: `mut number «name» = 0`.
+      laros fix takes the type out, and writes `mut` above
+    - To have two of them, give this one another name.
+F005.anything-else: There's already something called `«name»`: «first»
     - Give this one another name.
-F006: `«name»` isn't declared yet: it's declared below, at «line»
-    - Move its declaration above this line.
+F005.import: There's already something called `«name»`: «first»
+    - To keep the name of the import, give the other one another name.
+    - To keep the name of the other one, give the import another name, for example: `import { greet as hello } from "~/lib/greetings"`.
+F006: `«name»` doesn't exist yet on this line, because you only make it on line «line»
+    - Move line «line» up, so that it comes before this one.
 F007.near: There's nothing called `«name»` here
     - Did you mean `«near»`?
-F007.unknown: `«name»` isn't declared
-    - Check the spelling, or declare or import it.
+      laros fix writes `«near»`
+F007.new-variable: There's no variable called `«name»` yet
+    - To make one, put its type in front, for example: `«type» «name» = «value»`.
+      laros fix writes the type in front, where the value shows it: a number, a text, `true` or `false`. It writes `mut` too, where the variable gets a value again further down in the same function
+    - To make one that you can change later, write `mut` as well, for example: `mut «type» «name» = «value»`.
+F007.new-variable-in-a-component: There's no variable called `«name»` yet
+    - To keep a value that changes, make it at the top of the «kind», for example: `mut «type» «name» = «value»`.
+    - To use it only here, put its type in front, for example: `«type» «name» = «value»`.
+      laros fix writes the type in front, where the value shows it
+F007.variable-to-change: There's no variable called `«name»` yet
+    - Make it «where», with `mut` in front, so that it can change, for example: `mut «type» «name» = «value»`.
+F007.unknown: There's nothing called `«name»` here
+    - To use a variable, make it on a line above, for example: `number «name» = 0`.
+    - To get it from outside, write it in the parentheses of the function or the component, for example: `(number «name»)`.
+    - To use something from another file or a package, import it at the top, for example: `import { «name» } from "~/lib/words"`.
+F007.unknown-or-a-text: There's nothing called `«name»` here
+    - To use the text itself, put it in quotes: `"«name»"`.
+      laros fix writes the quotes
+    - To use a variable, make it on a line above, for example: `string «name» = "tea"`.
+    - To get it from outside, write it in the parentheses of the function or the component, for example: `(string «name»)`.
+    - To use something from another file or a package, import it at the top, for example: `import { «name» } from "~/lib/words"`.
+F007.tag: There's no tag called `«name»` here
+    - To make it, write it in this file, for example: `tag Todos`.
+    - To use one from another file, import it at the top, for example: `import { Todos } from "~/lib/tags"`.
+F007.function: There's no function called `«name»` here
+    - To make it, write it in this file, for example: `function void «name»() { … }`.
+    - To use one from another file or a package, import it at the top, for example: `import { «name» } from "~/lib/words"`.
+F007.component: There's no component called `«name»` here
+    - To use one from another file or a package, import it at the top, for example: `import { «name» } from "~/ui/parts.component"`.
+    - To make it, write it in this file, for example: `component «name»() { … }`.
+    - To use a tag of HTML, write it in lowercase, for example: `<button>`.
+      laros fix writes it in lowercase, where HTML has that tag
 F007.in-other-files: There's nothing called `«name»` here
     - «ways»
 F009: The default of `«name»` uses `«later»`, which comes after it
     - Move `«later»` in front of `«name»`.
-F010: `«name»` is set by calling «function», which reads `«later»`, declared below
-    - Move `«later»` above `«name»`.
+F010: `«name»` calls `«function»`, and that uses `«later»`, which only gets its value further below
+    - Move the line with `«later»` above this one.
 F011: Both sides of the `|` have to make the same names, because the code after the arrow uses them
     - If both sides hold the same kind of value, give it the same name, for example: `Circle(size) | Square(size) => size`.
     - If they don't, give each side a case of its own.
     - If you don't need them, write `_` in their place, for example: `Circle(_) | Square(_) => "shape"`.
-F012: the default of `«name»` reads `«name»` itself, which has no value until its default is worked out
-    - Give `«name»` a default that doesn't read it, like a constant or a parameter or field written before it.
-F013: `«name»` is set by calling «function», which reads `«name»` itself, before it has a value
-    - Set `«name»` without calling a function that reads `«name»`.
 F014.page: A file called `«file»` only works inside the folder `routes/`
     - To make it a page of your site, move it there. The folder it's in becomes its address: `routes/cart/page.lr` is `/cart`.
     - If it's something else, give the file another name.
@@ -637,25 +720,34 @@ F033.drawing: An SVG is imported with a single name, without braces
       laros fix takes the braces out, where there's one name in them that starts with a capital letter
 F034.near: There's no type called `«name»` here
     - Did you mean `«near»`?
-F034.unknown: no type named «name» is declared or imported
-    - Check the spelling, or import it: import { «name» } from "…".
+      laros fix writes `«near»`
+F034.unknown: There's no type called `«name»` here
+    - To make it yourself, write down what it holds, for example: `record «name» { string title }`.
+    - To use one from another file, import it at the top, for example: `import { «name» } from "~/lib/types"`.
+F034.unknown-in-lowercase: There's no type called `«name»` here
+    - To make it yourself, start its name with a capital letter and write down what it holds, for example: `record «right» { string title }`.
+    - To use one from another file, import it at the top, for example: `import { «right» } from "~/lib/types"`. The names of types start with a capital letter there, too.
+F034.single-letter: There's no type called `«name»` here
+    - To write a function for every type, put `<«name»>` behind its name, for example: `function «name»? first<«name»>(List<«name»> items)`.
+    - To make a type of your own, write down what it holds, for example: `record «name» { string title }`.
+F034.behind-where: There's no `«name»` in the `< >` of this function
+    - If you mean one that's there, write that instead, for example: `where T is Comparable`.
+    - If it's missing there, add it behind the function's name, for example: `<T, «name»>`.
+F034.behind-an-import: A type is always written without the name of its file
+    - Import it by its own name: `import { «name» } from "«path»"`. Then write just `«name»`.
+      laros fix writes both
+F034.nothing-imported: Nothing called `«name»` is imported here
+    - To use a type from a package, import the package under that name, for example: `import * as «name» from "chart.js"`.
+    - To use a type of your own, write only its name, without the dot.
+      laros fix takes out what's in front of the name, where this file has a type with that name
 F034.in-other-files: There's no type called `«name»` here
     - «ways»
-F036.near: no module named «name» is imported
-    - Check the spelling, or import it: import * as «name» from "…". Did you mean «near»?
-F036.unknown: no module named «name» is imported
-    - Check the spelling, or import it: import * as «name» from "…".
-F038.near: `«name»` isn't a type parameter of this function
-    - Write one of the function's own type parameters before `is`. Did you mean «near»?
-F038.unknown: `«name»` isn't a type parameter of this function
-    - Write one of the function's own type parameters before `is`.
-F039: `self` only works inside an `impl`, where it's the value that the function was called on
+F039.outside: `self` only works inside an `impl`, where it's the value that the function was called on
     - To use a value in a normal function, take it in the parentheses, for example: `function string label(Todo todo)`.
     - To make a function that you can call with a dot, put it in an `impl`, for example: `impl Todo { function string label() { return self.title } }`.
-F040: a file's top level runs only setup statements, and «call» is «whose», not a package's
-    - «fix».
-F041: «file» takes no setup statements
-    - Write it in the function that needs it.
+F039.in-a-component: You don't need `self` here
+    - Use the name alone: `«name»`.
+      laros fix takes the `self.` out
 F043.near: There's no file called `«name».lr` in `db/`
     - Did you mean `«near»`?
       laros fix writes `«near»`
@@ -680,8 +772,6 @@ F047.unknown: There's no collection called `«name»`
     - Make one in a file that ends in `.content.lr`, for example `recipes.content.lr`.
 F048: `«name»` is set twice
     - Keep one of them. The first one is on line «line».
-F049: «name» is a type of your own, which is written without a dot
-    - «fix».
 F050: this import's path is empty
     - «fix».
 F051: this imported name is empty
@@ -698,7 +788,9 @@ F052.ending: A file in `db/` can't be called `«file»`, because that's the name
 F052.whole-name: A file in `db/` can't be called `«file»`, because that's the name of another kind of file
     - If it's for the database, give it another name, for example the name of the table it reads.
     - If it isn't, move it out of `db/`.
-F055: `«name»` can't use itself in its first value, because it doesn't have one yet
+F055.directly: `«name»` can't use itself in its first value, because it doesn't have one yet
+    - Give it something else to start with, for example: `number «name» = 0`.
+F055.through-a-function: `«name»` calls `«function»`, and that uses `«name»`, which doesn't have a value yet
     - Give it something else to start with, for example: `number «name» = 0`.
 F057.ending: A «kind» needs a file that ends in `«ending»`
     - If this file is only for «what», call it `«file»`.

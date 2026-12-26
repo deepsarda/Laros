@@ -88,21 +88,6 @@ fn name_after_type(p: &mut Parser<'_>) -> Option<usize> {
         .map(|ty| ty.end)
 }
 
-/// [`at_misnamed_constant`]'s declaration, with one error at its name. The name is declared as it's
-/// written, so what uses it still finds it.
-pub(super) fn parse_misnamed_constant(p: &mut Parser<'_>) {
-    if let Some(name) = name_after_type(p)
-        && p.nth(name) == SyntaxKind::NAME
-    {
-        let name = p.nth_range(name);
-        // The lexer reports a letter no name has.
-        if p.text()[name].starts_with(|c: char| c.is_ascii_uppercase()) {
-            decls::report_uppercase_constant(p, name);
-        }
-    }
-    parse_value_decl(p);
-}
-
 /// Takes a body's value modifier, when one stands here, and returns its words, with a space after
 /// them.
 fn parse_value_modifier(p: &mut Parser<'_>) -> &'static str {

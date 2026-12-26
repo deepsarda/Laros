@@ -6,7 +6,7 @@
 use laros_diagnostics::{Arg, NoteId, messages::S173};
 
 use crate::advice_put_into_the_program::{Advised, assert_advice_works};
-use crate::{assert_errors, error, unknown};
+use crate::{assert_errors, error, unknown_or_text};
 
 const PATH: &str = "lib/a.lr";
 
@@ -123,6 +123,6 @@ fn a_name_declared_nowhere_is_still_an_error_beside_a_colon_equals() {
     assert_one_error(
         "if ((line «:=» next()) != null) { log.info(«nope») }",
         "line",
-        &[unknown("nope", None)],
+        &[unknown_or_text("nope")],
     );
 }

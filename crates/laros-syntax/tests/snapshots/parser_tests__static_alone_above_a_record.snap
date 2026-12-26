@@ -29,6 +29,4 @@ SOURCE_FILE@0..31
     R_BRACE@29..30 "}"
   NEWLINE@30..31 "\n"
 === DIAGNOSTICS ===
-S072@0..6 "static"
-    found: static
-    fix: RemoveItOrDeclare
+S072.unfinished@0..6 "static"

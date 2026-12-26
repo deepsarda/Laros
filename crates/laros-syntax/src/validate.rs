@@ -13,7 +13,7 @@
 //! - An `if` used as a value has an `else` (`S094`): the grammar's `IfExpr` takes one. An `if`
 //!   arm of a `match` with no `else` is a statement, never an `IF_EXPR`: body lowering checks it
 //!   too, which knows whether that `match` is a value.
-//! - The first letter of a declared name is its kind's (`S106`, `S177`).
+//! - The first letter of a declared name is its kind's (`S106`).
 
 #![expect(
     clippy::wildcard_enum_match_arm,
@@ -26,7 +26,7 @@ mod markup;
 mod names;
 mod stmts;
 
-use laros_base::{FilePath, TextRange};
+use laros_base::{FilePath, TextRange, TextSize};
 use laros_diagnostics::{
     Change, Diagnostic, Edit, Message, Place,
     messages::{S027, S028, S029, S031},
@@ -45,6 +45,8 @@ pub fn validate(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
     };
     let mut missing_elses = MissingElses::default();
     let mut targets = stmts::Targets::default();
+    // Where the last `impl` ends. None stands in another.
+    let mut impl_end = TextSize::default();
     for node in root.descendants() {
         markup::validate_markup(&node, &mut errors);
         match node.kind() {
@@ -67,8 +69,10 @@ pub fn validate(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
             SyntaxKind::INSERTION_EXPR => validate_insertion_block(&node, &mut errors),
             SyntaxKind::NAME_DEF => names::validate_first_letter(&node, &mut errors),
             SyntaxKind::RECORD_EXPR => decls::validate_record_literal(&node, &mut errors),
+            SyntaxKind::IMPL_DECL => impl_end = node.text_range().end(),
             SyntaxKind::ASSIGN_STMT => {
-                stmts::validate_assignment(&node, &mut targets, &mut errors);
+                let is_in_an_impl = node.text_range().start() < impl_end;
+                stmts::validate_assignment(&node, is_in_an_impl, &mut targets, &mut errors);
             }
             SyntaxKind::IF_EXPR => {
                 if_values::validate_if_value(&node, &mut missing_elses, &mut errors);

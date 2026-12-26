@@ -21,6 +21,7 @@ mod members;
 mod nameless;
 mod names;
 mod newtype;
+mod no_item;
 mod one_block;
 mod params;
 mod react;
@@ -54,7 +55,8 @@ pub(crate) use self::heritage::{
     JoinedTypes, bump_heritage, bump_types_after_name, end_of_heritage,
 };
 pub(crate) use self::lists::parse_fields;
-pub(crate) use self::names::{parse_name_def, parse_name_ref, report_uppercase_constant};
+pub(crate) use self::names::{parse_name_def, parse_name_ref};
+pub use self::no_item::runs_on_a_server;
 pub(crate) use self::params::parse_lambda_param_list;
 pub(crate) use self::react::{class_at, parse_class};
 pub(crate) use self::refused::bump_through_names;

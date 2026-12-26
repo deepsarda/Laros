@@ -8,10 +8,8 @@
 //! returning nothing, and what the arguments do (rules 3 to 5).
 
 use laros_base::Name;
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{F040, F041},
-};
+use laros_diagnostics::messages::S072;
+use laros_syntax::runs_on_a_server;
 
 use crate::body::{Body, Expr, ExprId, Stmt};
 use crate::file_kind::FileKind;
@@ -23,11 +21,14 @@ use super::lookup::Place;
 use super::{Resolution, ResolveAnchor};
 
 /// Whose the name a setup statement starts with is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Owner {
     /// A package's: the statement's target.
     Package,
-    /// Not a package's, as the note says, with what to do with an assignment to it.
-    Other { whose: NoteId, assigned: NoteId },
+    /// A variable at the top of this file or another one.
+    Variable,
+    /// Anything else's.
+    Other,
     /// Nothing says, or the name's own error is the one.
     Unknown,
 }
@@ -54,24 +55,20 @@ impl ResolveCtx<'_> {
             let Some((head, name)) = start else {
                 continue;
             };
+            let at = ResolveAnchor::Stmt(stmt);
             match self.owner_of(head) {
-                Owner::Package => {
-                    if let Some(file) = takes_no_setup(self.file_kind) {
-                        self.report(F041 { file }, ResolveAnchor::Stmt(stmt));
-                    }
+                Owner::Package if takes_setup(self.file_kind) => {}
+                Owner::Package => self.report(S072::Package {}, at),
+                Owner::Variable if head == target && !is_call => {
+                    let name = name.clone();
+                    self.report(S072::ChangedVariable { name }, ResolveAnchor::Expr(head));
                 }
-                Owner::Other { whose, assigned } => {
-                    let fix = if is_call {
-                        NoteId::CallItInside
+                Owner::Variable | Owner::Other => {
+                    if runs_on_a_server(&self.at.item.file) {
+                        self.report(S072::ToDoOnTheServer {}, at);
                     } else {
-                        assigned
-                    };
-                    let message = F040 {
-                        call: name.clone(),
-                        whose,
-                        fix,
-                    };
-                    self.report(message, ResolveAnchor::Expr(head));
+                        self.report(S072::ToDo {}, at);
+                    }
                 }
                 Owner::Unknown => {}
             }
@@ -80,61 +77,29 @@ impl ResolveCtx<'_> {
 
     /// Whose the name at `head` is, which is resolved.
     fn owner_of(&self, head: ExprId) -> Owner {
-        let own = |whose| Owner::Other {
-            whose,
-            assigned: NoteId::RemoveLine,
-        };
-        let settable = |whose| Owner::Other {
-            whose,
-            assigned: NoteId::SetItInside,
-        };
         match self.out.expr_resolutions.get(head) {
-            Some(Resolution::Item(item)) => match item.kind {
-                ItemKind::Function => own(NoteId::YourOwnFunction),
-                ItemKind::Constant => settable(NoteId::YourOwnConstant),
-                ItemKind::Store => settable(NoteId::YourOwnStore),
-                ItemKind::Record
-                | ItemKind::Union
-                | ItemKind::Newtype
-                | ItemKind::Interface
-                | ItemKind::Collection => own(NoteId::YourOwnType),
-                ItemKind::Component
-                | ItemKind::Page
-                | ItemKind::Layout
-                | ItemKind::Tag
-                | ItemKind::Cookie
-                | ItemKind::Metric
-                | ItemKind::Impl
-                | ItemKind::Session
-                | ItemKind::Config
-                | ItemKind::Tokens
-                | ItemKind::Theme
-                | ItemKind::Test
-                | ItemKind::Setup => own(NoteId::YourOwnDeclaration),
-            },
+            Some(Resolution::Item(item)) if item.kind == ItemKind::Constant => Owner::Variable,
             Some(Resolution::External(binding)) => match binding {
                 FileBinding::PackageImport { .. }
                 | FileBinding::ImportedNamespace {
                     target: ImportTarget::Package(_) | ImportTarget::PackageStylesheet(_),
                 } => Owner::Package,
-                FileBinding::BindingFileExport { .. }
-                | FileBinding::ImportedNamespace {
-                    target: ImportTarget::BindingFile(_),
-                } => settable(NoteId::BindingFiles),
+                FileBinding::BindingFileExport { .. } => Owner::Variable,
                 FileBinding::ImportedNamespace {
-                    target: ImportTarget::LarosFile { .. },
-                } => own(NoteId::YourOwnModule),
-                FileBinding::Asset { .. }
-                | FileBinding::ImportedNamespace {
-                    target: ImportTarget::Asset(..),
-                } => own(NoteId::YourOwnAsset),
+                    target:
+                        ImportTarget::BindingFile(_)
+                        | ImportTarget::LarosFile { .. }
+                        | ImportTarget::Asset(..),
+                }
+                | FileBinding::Asset { .. } => Owner::Other,
                 FileBinding::LocalItem(_)
                 | FileBinding::ImportedItem(_)
                 | FileBinding::ImportError => Owner::Unknown,
             },
-            Some(Resolution::Std(_)) => own(NoteId::StandardLibrarys),
             // A case of a union this file doesn't know is an unknown name in this place.
-            Some(Resolution::CaseWaiting) => own(NoteId::YourOwnCase),
+            Some(Resolution::Item(_) | Resolution::Std(_) | Resolution::CaseWaiting) => {
+                Owner::Other
+            }
             Some(
                 Resolution::Local(_)
                 | Resolution::TypeParam(_)
@@ -167,9 +132,9 @@ pub(super) fn head_of(body: &Body, target: ExprId) -> Option<(ExprId, &Name)> {
     }
 }
 
-/// What a file of `kind` is, when its top level runs nothing, so it takes no setup statement.
-fn takes_no_setup(kind: FileKind) -> Option<Arg> {
-    let note = |id| Arg::Note(id, Box::new([]));
+/// Whether a file of `kind` runs in the browser, so that a package can be set up at its top. In
+/// `tokens.lr` and `app.config.lr` the parser refuses whatever stands beside their one block.
+const fn takes_setup(kind: FileKind) -> bool {
     match kind {
         FileKind::Page
         | FileKind::Layout
@@ -178,15 +143,15 @@ fn takes_no_setup(kind: FileKind) -> Option<Arg> {
         | FileKind::Component
         | FileKind::Store
         | FileKind::Client
-        | FileKind::Worker => None,
-        FileKind::Server | FileKind::RouteServer => Some(note(NoteId::ServerFile)),
-        FileKind::Database => Some(note(NoteId::DatabaseFile)),
-        FileKind::Ordinary => Some(note(NoteId::OrdinaryFile)),
-        FileKind::Content => Some(note(NoteId::ContentFile)),
-        FileKind::Test => Some(note(NoteId::TestFile)),
-        // The parser refuses whatever stands beside their one block.
-        FileKind::Tokens | FileKind::Config => None,
-        // Never read as Laros.
-        FileKind::Ignored => None,
+        | FileKind::Worker
+        | FileKind::Tokens
+        | FileKind::Config
+        | FileKind::Ignored => true,
+        FileKind::Server
+        | FileKind::RouteServer
+        | FileKind::Database
+        | FileKind::Ordinary
+        | FileKind::Content
+        | FileKind::Test => false,
     }
 }

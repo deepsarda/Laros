@@ -7,7 +7,7 @@ use std::fmt::Write as _;
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    Anchor, BodyNode, BodyPart, BodyRef, Code, Message, MessageLine, ShownCode, Source,
+    Anchor, BodyNode, BodyPart, BodyRef, Code, Message,
     messages::{F007, F034},
 };
 use laros_hir::{
@@ -17,7 +17,7 @@ use laros_hir::{
 };
 use laros_syntax::{SyntaxNode, parse_file};
 
-use crate::{fp, said, shown_errors, syntax_range};
+use crate::{NamedPlaces, fp, said, shown_errors, syntax_range};
 
 /// One error: its code, its place as `line:column`, the text it's at, its message and its fix.
 /// A place the message names is printed as `line:column` too.
@@ -72,25 +72,20 @@ impl Maps {
             .unwrap_or_else(|| panic!("{node:?} places nowhere in {}", self.src))
     }
 
+    /// Where `anchor` starts, as [`Self::line_col`] writes it.
+    fn start_of(&self, anchor: &Anchor) -> String {
+        let Anchor::Body { body, node } = anchor else {
+            panic!("a place outside every body: {anchor:?}");
+        };
+        self.line_col(self.range(body, *node).start().into())
+    }
+
     /// `line:column` of the byte `offset`, both counted from 1.
     fn line_col(&self, offset: usize) -> String {
         let before = &self.src[..offset];
         let line = before.matches('\n').count() + 1;
         let start = before.rfind('\n').map_or(0, |at| at + 1);
         format!("{line}:{}", before[start..].chars().count() + 1)
-    }
-}
-
-impl Source for Maps {
-    fn quote(&self, _anchor: &Anchor, _line: MessageLine) -> Option<ShownCode> {
-        None
-    }
-
-    fn place(&self, anchor: &Anchor) -> Option<String> {
-        let Anchor::Body { body, node } = anchor else {
-            panic!("a place outside every body: {anchor:?}");
-        };
-        Some(self.line_col(self.range(body, *node).start().into()))
     }
 }
 
@@ -156,12 +151,13 @@ pub(crate) fn resolve_whole_file(path: &str, src: &str) -> WholeFile {
             };
             assert_eq!(body, at, "{src}");
             let range = maps.range(body, *node);
+            let (message, fix) = NamedPlaces::print(&d.message, &|at| maps.start_of(at));
             let found = Found {
                 code: d.code(),
                 at: maps.line_col(range.start().into()),
                 text: src[range].to_owned(),
-                message: d.message.text(&maps),
-                fix: d.message.help(&maps),
+                message,
+                fix,
             };
             errors.push((range, found));
         }
@@ -247,6 +243,15 @@ pub(crate) fn not_declared(at: &str, name: &str) -> Found {
     }
 }
 
+/// `F007` at `at`: nothing declares `name`, and it may be a text without its quotes.
+pub(crate) fn maybe_a_text(at: &str, name: &str) -> Found {
+    Found {
+        at: String::from(at),
+        text: String::from(name),
+        ..Found::saying(F007::UnknownOrAText { name })
+    }
+}
+
 /// `F034` at `at`, the type written `text`: no type is named `name`, and `near` is the nearest
 /// one.
 pub(crate) fn no_type_named(at: &str, text: &str, name: &str, near: Option<&str>) -> Found {
@@ -255,6 +260,10 @@ pub(crate) fn no_type_named(at: &str, text: &str, name: &str, near: Option<&str>
         text: String::from(text),
         ..Found::saying(match near {
             Some(near) => Message::from(F034::Near { name, near }),
+            None if name.starts_with(|c: char| c.is_ascii_lowercase()) => {
+                let right = name[..1].to_uppercase() + &name[1..];
+                Message::from(F034::UnknownInLowercase { name, right })
+            }
             None => Message::from(F034::Unknown { name }),
         })
     }

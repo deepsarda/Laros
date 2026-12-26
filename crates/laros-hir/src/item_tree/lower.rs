@@ -25,6 +25,7 @@ pub fn lower_item_tree(file: &FilePath, root: &SyntaxNode) -> (ItemTree, ItemSou
     let mut imports = Vec::new();
     let mut items = Vec::new();
     let mut refused = BTreeSet::new();
+    let mut assigned = BTreeMap::new();
     let mut setup_count = 0u32;
 
     let mut import_sources: Vec<ImportSource> = Vec::new();
@@ -52,7 +53,10 @@ pub fn lower_item_tree(file: &FilePath, root: &SyntaxNode) -> (ItemTree, ItemSou
         let Some(ast_item) = ast::Item::cast(node.clone()) else {
             continue;
         };
-        if matches!(ast_item, ast::Item::SetupStmt(_)) {
+        if let ast::Item::SetupStmt(setup) = &ast_item {
+            if let Some(name) = assigned_name(setup) {
+                assigned.entry(name).or_insert(setup_count);
+            }
             let key = ItemKey {
                 file: file.clone(),
                 kind: ItemKind::Setup,
@@ -81,6 +85,7 @@ pub fn lower_item_tree(file: &FilePath, root: &SyntaxNode) -> (ItemTree, ItemSou
         imports,
         items,
         refused_names: refused,
+        assigned_names: assigned,
         setup_count,
     };
     let map = ItemSourceMap {
@@ -90,6 +95,19 @@ pub fn lower_item_tree(file: &FilePath, root: &SyntaxNode) -> (ItemTree, ItemSou
         import_sources: tree.import_keys(file).zip(import_sources).collect(),
     };
     (tree, map)
+}
+
+/// The name that `setup` gives a value to, when that's all there is before its `=`.
+fn assigned_name(setup: &ast::SetupStmt) -> Option<Name> {
+    setup.assign_op()?;
+    let target = setup.exprs().next()?;
+    let mut tokens = target
+        .syntax()
+        .descendants_with_tokens()
+        .filter_map(SyntaxElement::into_token)
+        .filter(|token| !token.kind().is_trivia());
+    let name = tokens.next().filter(|_| tokens.next().is_none())?;
+    (name.kind() == SyntaxKind::NAME).then(|| Name::new(name.text()))
 }
 
 fn ast_item_to_kind(item: &ast::Item) -> ItemKind {

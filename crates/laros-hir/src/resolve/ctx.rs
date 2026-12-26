@@ -12,8 +12,8 @@ use std::sync::Arc;
 use laros_base::{Container, ItemName, Name};
 use laros_diagnostics::{Anchor, Arg, BodyRef, Diagnostic, Edit, Message, messages::F005};
 
-use crate::body::{Body, ClauseTypes, ExprId, LocalId, LocalOrigin, TypeRefId};
-use crate::declared::{local_declared, right_name};
+use crate::body::{Body, ExprId, LocalId, LocalOrigin, TypeRefId};
+use crate::declared::{local_declared, taken_in_file};
 use crate::file_kind::FileKind;
 use crate::scope::{FileScope, ProjectNames};
 use crate::std_lib::{StdScope, is_std_module_name};
@@ -21,8 +21,8 @@ use crate::std_lib::{StdScope, is_std_module_name};
 use super::init_order::{InitUses, RootDecls, UseSite};
 use super::lookup::Place;
 use super::misnamed_db_file::WrittenSoFar;
-use super::misspelled_keyword::{Alone, Leaves};
 use super::nearest::NamesToOffer;
+use super::new_variable::{Assigned, Written};
 use super::type_params::TypeParams;
 use super::{BodyContext, BodyResolution, ResolveAnchor};
 
@@ -38,7 +38,7 @@ pub(super) struct Scopes {
     /// Every name declared and visible, with the scopes that declare it.
     declared: BTreeMap<Name, Vec<Binding>>,
     /// Every name declared *later* in a scope around: in a block, for `F006` ("isn't declared
-    /// yet"), or among the parameters or fields a default stands in, for `F009` and `F012`.
+    /// yet"), or among the parameters or fields a default stands in, for `F009` and `F055`.
     upcoming: BTreeMap<Name, Vec<Binding>>,
     /// Every name an error refuses to declare in a scope around, with how many times: a
     /// [`Stmt::Refused`]'s, one that was already declared (`F005`), and the one a declaration
@@ -211,7 +211,6 @@ impl Scopes {
     }
 
     fn declare(&mut self, name: Name, local: LocalId) {
-        self.refuse_right_name(&name);
         let depth = self.depth();
         let frame = self.frames.last_mut().expect("a scope is open");
         frame.declared.push(name.clone());
@@ -229,17 +228,8 @@ impl Scopes {
             return;
         }
         stack.push(Binding { depth, local });
-        self.refuse_right_name(&name);
         let frame = self.frames.last_mut().expect("a scope is open");
         frame.upcoming.push(name);
-    }
-
-    /// Refuses the name that `name`, declared in the innermost scope, is to have when it starts
-    /// with an uppercase letter: no local's does (Lexical structure → Names, rules 5 and 7).
-    fn refuse_right_name(&mut self, name: &Name) {
-        if let Some(right) = right_name(name, false) {
-            self.refuse(&[right]);
-        }
     }
 
     /// `name` is declared now, so it's no longer below the code in the innermost scope.
@@ -257,6 +247,13 @@ impl Scopes {
     /// Every name a scope around the code declares, for a nearest-name suggestion.
     pub(super) fn visible_names(&self) -> impl Iterator<Item = &Name> {
         self.declared.keys()
+    }
+
+    /// The same, each with its innermost declaration.
+    pub(super) fn visible(&self) -> impl Iterator<Item = (&Name, LocalId)> {
+        self.declared
+            .iter()
+            .filter_map(|(name, stack)| Some((name, stack.last()?.local)))
     }
 }
 
@@ -293,20 +290,30 @@ pub(super) struct Enclosing {
     /// are recorded there for the initializer-order check. `None` for code that runs later
     /// (handlers, timers, effects, ...) or that no initializer can run.
     pub(super) record: Option<UseSite>,
-    /// What a keyword standing alone could leave from here, for one misspelled.
-    pub(super) leaves: Leaves,
+    /// Inside a function, a handler, a timer or an `effect`: a variable made there is gone once that's
+    /// done.
+    pub(super) is_done_soon: bool,
 }
 
 impl Enclosing {
     /// The same lookups, for code that runs later than the code around it: nothing it reads is
-    /// read by the initializer that is running now, and it can't leave the code around it.
+    /// read by the initializer that is running now.
     pub(super) const fn runs_later(self) -> Self {
         Self {
             record: None,
-            leaves: Leaves::nothing(),
+            is_done_soon: true,
             ..self
         }
     }
+}
+
+/// What has the name of a declaration already.
+#[derive(Debug, Clone)]
+pub(super) enum First {
+    /// A declaration of the body.
+    Local(LocalId),
+    /// One of the file or an import, which stands there.
+    InFile(Anchor),
 }
 
 pub(super) struct ResolveCtx<'a> {
@@ -325,8 +332,6 @@ pub(super) struct ResolveCtx<'a> {
     /// The function each parameter of a named one around the code belongs to: the body lists a
     /// function's parameters, and nothing in it leads from a parameter back.
     pub(super) function_of_param: BTreeMap<LocalId, &'a Name>,
-    /// The clauses in this body that the code is under ([`Self::under_clauses`]).
-    pub(super) clauses_around: Vec<&'a [ClauseTypes]>,
     /// The type parameters in scope, one non-empty list per generic declaration around.
     pub(super) type_params: Vec<TypeParams<'a>>,
     /// The root declarations of a component-like body (empty for any other body).
@@ -351,13 +356,23 @@ pub(super) struct ResolveCtx<'a> {
     pub(super) caseless: Option<(ExprId, Place)>,
     /// The variables whose first value is being resolved: a use of one there is `F055`.
     pub(super) in_first_value_of: BTreeSet<LocalId>,
+    /// The variables of the body with a type and a first value that are declared so far.
+    pub(super) variables: BTreeMap<LocalId, Written>,
+    /// The assignment being resolved, as far as its target goes.
+    pub(super) assigned: Option<Assigned>,
+    /// The error at each name that a line gives a value to and nothing declares, as its place among the
+    /// errors: the last one of that name.
+    pub(super) new_variables: BTreeMap<Name, usize>,
+    /// The value resolved last that a text could stand for: all that's returned, handed to a call or
+    /// kept somewhere.
+    pub(super) whole_value: Option<ExprId>,
     /// The first value resolved last that a type is declared for, and that type.
     pub(super) first_value: Option<(ExprId, TypeRefId)>,
     /// The function that the call resolved last calls, and its value, when that's the only one and has no
     /// name.
     pub(super) called_with_one: Option<(ExprId, ExprId)>,
-    /// The value resolved last that stands on its own, and how it does.
-    pub(super) standing_alone: Option<(ExprId, Alone)>,
+    /// The value resolved last that stands on its own.
+    pub(super) standing_alone: Option<ExprId>,
     /// What the file's names offer one found nowhere, once there's such a name.
     pub(super) names_of_file: OnceCell<Arc<NamesToOffer>>,
     /// How many of the body's own names were compared with such names so far.
@@ -387,7 +402,6 @@ impl<'a> ResolveCtx<'a> {
             enclosing: Enclosing::default(),
             scopes: Scopes::default(),
             function_of_param: BTreeMap::new(),
-            clauses_around: Vec::new(),
             type_params: Vec::new(),
             root: RootDecls::default(),
             uses: InitUses::default(),
@@ -397,6 +411,10 @@ impl<'a> ResolveCtx<'a> {
             db_file_name_part: None,
             caseless: None,
             in_first_value_of: BTreeSet::new(),
+            variables: BTreeMap::new(),
+            assigned: None,
+            new_variables: BTreeMap::new(),
+            whole_value: None,
             first_value: None,
             called_with_one: None,
             standing_alone: None,
@@ -504,15 +522,6 @@ impl<'a> ResolveCtx<'a> {
         result
     }
 
-    /// Runs `f` for code that can leave what `leaves` says.
-    pub(super) fn leaving<R>(&mut self, leaves: Leaves, f: impl FnOnce(&mut Self) -> R) -> R {
-        let enclosing = Enclosing {
-            leaves,
-            ..self.enclosing
-        };
-        self.with_enclosing(enclosing, f)
-    }
-
     /// Makes `local` visible in the current scope without the redeclaration check, for names
     /// already checked where they were declared (a signature's parameters seen by its attribute
     /// arguments and defaults; an or-pattern's bindings seen by its arm). When the scope already
@@ -542,7 +551,7 @@ impl<'a> ResolveCtx<'a> {
     }
 
     /// Marks `local` as declared later in the current scope: a use before it is `F006` in a
-    /// block, and `F009` or `F012` in a default.
+    /// block, and `F009` or `F055` in a default.
     pub(super) fn declare_upcoming(&mut self, local: LocalId) {
         let body = self.body;
         let name = &body.locals[local].name;
@@ -553,53 +562,67 @@ impl<'a> ResolveCtx<'a> {
 
     /// Declares `local` in the current scope, reporting `F005` when its name is already
     /// declared in this scope, any scope around it, or the file's scope (Scope, rule 3).
-    pub(super) fn declare_local(&mut self, local_id: LocalId) {
+    pub(super) fn declare_local(&mut self, local: LocalId) {
+        if let Some(first) = self.take_name(local) {
+            let message = self.already_declared(local, &first);
+            self.report(message, ResolveAnchor::Local(local));
+        }
+    }
+
+    /// What `F005` says at `local`, whose name `first` has.
+    pub(super) fn already_declared(&self, local: LocalId, first: &First) -> Message {
+        let name = &self.body.locals[local].name;
+        match first {
+            First::Local(first) => F005::AnythingElse {
+                name: name.clone(),
+                first: self.local_declared(*first),
+            }
+            .into(),
+            First::InFile(at) => taken_in_file(name, at, false),
+        }
+    }
+
+    /// Declares `local` in the current scope, or gives back what has its name already.
+    pub(super) fn take_name(&mut self, local: LocalId) -> Option<First> {
         let body = self.body;
-        let name = &body.locals[local_id].name;
+        let name = &body.locals[local].name;
         if name.is_missing() {
-            self.lose_name_of(local_id);
-            return;
+            self.lose_name_of(local);
+            return None;
         }
         if name.as_str() == "_" {
-            return;
+            return None;
         }
         self.scopes.reached(name);
 
-        let previous = match self.scopes.in_current(name) {
-            Some(prev) => Some(self.local_declared(prev)),
+        let first = match self.scopes.in_current(name) {
+            Some(first) => Some(First::Local(first)),
             // An earlier alternative of the same or-pattern bound it: one variable, and any
             // shadowing of an outer name was reported there.
             None if self.scopes.is_or_sibling(name) => None,
-            None => self.declared_around(name, local_id),
+            None => self.declared_around(name, local),
         };
-
-        match previous {
-            Some(first) => {
-                let message = F005 {
-                    name: name.clone(),
-                    first,
-                };
-                self.report(message, ResolveAnchor::Local(local_id));
-                self.scopes.refuse(std::slice::from_ref(name));
+        if first.is_some() {
+            self.scopes.refuse(std::slice::from_ref(name));
+        } else {
+            // Standard library module names CAN be shadowed; record it for type checking.
+            if is_std_module_name(name.as_str()) {
+                self.out.shadowed_std_modules.insert(local, name.clone());
             }
-            None => {
-                // Standard library module names CAN be shadowed; record it for type checking.
-                if is_std_module_name(name.as_str()) {
-                    self.out.shadowed_std_modules.insert(local_id, name.clone());
-                }
-                self.scopes.declare(name.clone(), local_id);
-            }
+            self.scopes.declare(name.clone(), local);
         }
+        first
     }
 
     /// What `name`, which `declaring` takes, is already declared as around the current scope: in
     /// a scope around it, among the body's own declarations below it, or in the file's scope.
-    fn declared_around(&self, name: &Name, declaring: LocalId) -> Option<Arg> {
+    fn declared_around(&self, name: &Name, declaring: LocalId) -> Option<First> {
         let local = self.scopes.around(name);
         if let Some(local) = local.or_else(|| self.declared_below(name, declaring)) {
-            return Some(self.local_declared(local));
+            return Some(First::Local(local));
         }
-        self.file_scope.declared(name, false)
+        let at = self.file_scope.declared(name)?;
+        Some(First::InFile(at.clone()))
     }
 
     /// The declaration of `name` at the root of the body that counts for a scope inside it

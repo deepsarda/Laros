@@ -5,7 +5,10 @@
 
 use laros_diagnostics::{Arg, NoteId, messages::S095};
 
-use crate::{Expected, assert_errors, error, expected_found, no_type, not_laros, unknown};
+use crate::{
+    Expected, assert_errors, error, expected_found, no_type, no_type_parameter, not_laros, unknown,
+    unknown_component, unknown_function, unknown_or_text,
+};
 
 fn keyword(word: &str) -> Expected {
     error(S095 { name: word })
@@ -54,7 +57,7 @@ fn a_component_is_none_of_the_type_parameters_that_lost_their_names() {
             "components/a.component.lr",
             "component C<«if»>(Item i) { <p><«Card» /></p> }\n",
         )],
-        &[keyword("if"), unknown("Card", None)],
+        &[keyword("if"), unknown_component("Card")],
     );
 }
 
@@ -87,7 +90,7 @@ fn a_function_or_a_value_that_lost_its_name_silences_no_value_above_it() {
             ),
         )],
         &[
-            unknown("foo", None),
+            unknown_function("foo"),
             expected_found(Arg::from(NoteId::AName), "("),
         ],
     );
@@ -107,7 +110,7 @@ fn a_function_or_a_value_that_lost_its_name_silences_no_value_above_it() {
         )],
         &[
             unknown("foo", None),
-            unknown("foo", None),
+            unknown_or_text("foo"),
             expected_found(Arg::from(NoteId::AName), "="),
         ],
     );
@@ -132,7 +135,8 @@ fn a_head_over_a_body_that_lost_no_name_silences_none() {
     );
 }
 
-/// A type parameter ends with its function, whether the function stands in an `impl` or in a body.
+/// A type parameter ends with its function, whether the function stands in an `impl` or in a body. A single
+/// letter that's none is told once in a head, and once in a body.
 #[test]
 fn a_type_parameter_is_no_type_of_the_function_below() {
     assert_errors(
@@ -146,10 +150,14 @@ fn a_type_parameter_is_no_type_of_the_function_below() {
                 "}\n",
                 "function void f() {\n",
                 "  function void c<T>(T x) { T y = x }\n",
-                "  function void d(«T» x) { «T» y = x }\n",
+                "  function void d(«T» x) { T y = x }\n",
                 "}\n",
             ),
         )],
-        &[no_type("T"), no_type("T"), no_type("T"), no_type("T")],
+        &[
+            no_type_parameter("T"),
+            no_type_parameter("T"),
+            no_type_parameter("T"),
+        ],
     );
 }

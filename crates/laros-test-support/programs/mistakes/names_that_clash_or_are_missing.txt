@@ -323,8 +323,9 @@ function void f(«lib.Todo» todo) { }
 !! F034.behind-an-import  name: Todo, path: ./b
 --- with lib/b.lr
 record Todo { string title }
---- corrected
+--- after the quick fix
 import { Todo } from "./b"
+import * as lib from "./b"
 function void f(Todo todo) { }
 --- lookalike
 import * as lib from "./b"

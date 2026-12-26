@@ -449,7 +449,7 @@ fn a_line_break_in_the_first_line_of_a_message_is_named() {
     }]);
     assert_eq!(
         shown.lines().next(),
-        Some("error[S159]: `aU+000AbU+000A- c` isn't declared (lib/a.lr).")
+        Some("error[S159]: There's nothing called `aU+000AbU+000A- c` here (lib/a.lr).")
     );
 }
 

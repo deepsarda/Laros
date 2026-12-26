@@ -23,6 +23,7 @@ use crate::{SyntaxElement, SyntaxKind, SyntaxNode, SyntaxToken};
 /// is the tree's, which is walked in preorder.
 pub(super) fn validate_assignment(
     assign: &SyntaxNode,
+    is_in_an_impl: bool,
     targets: &mut Targets,
     errors: &mut Errors<'_>,
 ) {
@@ -78,6 +79,8 @@ pub(super) fn validate_assignment(
             {
                 return;
             }
+            // Name lookup says that there's no `self` here (`F039`).
+            SyntaxKind::SELF_EXPR if !is_in_an_impl => return,
             _ => {
                 let message = S154 {
                     found: quote(errors, whole),

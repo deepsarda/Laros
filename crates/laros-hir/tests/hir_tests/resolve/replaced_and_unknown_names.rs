@@ -7,7 +7,7 @@
 
 use laros_base::{ArenaMap, Name};
 use laros_diagnostics::{
-    Arg, Code, NoteId,
+    Code,
     messages::{F007, F011},
 };
 use laros_hir::{
@@ -124,7 +124,7 @@ fn a_component_element_named_like_a_javascript_name_is_a_component_that_nobody_d
         element(&body, "Nope"),
     ];
     let undeclared = |at, name: &str| -> Full {
-        said_at(ResolveAnchor::ElementName(at), F007::Unknown { name })
+        said_at(ResolveAnchor::ElementName(at), F007::Component { name })
     };
     assert_eq!(
         full(&res),
@@ -174,35 +174,11 @@ fn or_pattern_alternatives_binding_other_names_are_each_one_error() {
         ),
         false,
     );
-    let binds = |at: PatId, this: Arg, first: Arg| -> Full {
-        said_at(
-            ResolveAnchor::Pat(at),
-            F011 {
-                these: this,
-                those: first,
-            },
-        )
-    };
     // The same names in another order are the same names: `Two(q, p)` is fine.
     assert_eq!(
         full(&res),
-        [
-            binds(
-                case_pat(&body, "Square", 0),
-                NoteId::Names.with(["s"]),
-                NoteId::Names.with(["r"])
-            ),
-            binds(
-                case_pat(&body, "Single", 0),
-                NoteId::Names.with(["a"]),
-                NoteId::Names.with(["a", "b"])
-            ),
-            binds(
-                case_pat(&body, "None", 0),
-                Arg::from(NoteId::Names),
-                NoteId::Names.with(["m"])
-            ),
-        ]
+        ["Square", "Single", "None"]
+            .map(|case| said_at(ResolveAnchor::Pat(case_pat(&body, case, 0)), F011 {}))
     );
 }
 

@@ -16,6 +16,4 @@ SOURCE_FILE@0..11
     R_BRACE@9..10 "}"
   NEWLINE@10..11 "\n"
 === DIAGNOSTICS ===
-S072@0..1 "{"
-    found: {
-    fix: MoveIntoWhatUsesIt
+S072.to-do@0..10 "{ \"it's\" }"

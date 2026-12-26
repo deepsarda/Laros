@@ -50,6 +50,7 @@ mod visit_every_kind_of_node;
 mod what_each_file_shares;
 mod white_space_in_page_text;
 
+use std::cell::RefCell;
 use std::ops::Range;
 
 use laros_base::{FilePath, Name, TextRange};
@@ -124,21 +125,53 @@ pub fn shown_codes(parsed: &Parse) -> Vec<Code> {
 /// A [`Source`] that prints each place a message names as the anchor it names, like
 /// `[Basket block local 5]`, and each quote as `…`: a test reads the whole message with the
 /// anchors it holds, and a wrong anchor reads as a wrong message. A real project prints a place
-/// as `path:line`; laros-db's firewall tests print them through `DbLocate`.
-#[derive(Debug, Clone, Copy)]
-pub struct NamedPlaces;
+/// as `path:line`; laros-db's firewall tests print them through `DbLocate`. The line of a place, which
+/// is a number, prints as the anchor too.
+struct NamedPlaces<'a> {
+    /// How it prints an anchor.
+    name: &'a dyn Fn(&Anchor) -> String,
+    /// The places whose lines are asked for: each gets a number that nothing else in a message is.
+    lines: RefCell<Vec<Anchor>>,
+}
 
-impl Source for NamedPlaces {
+impl<'a> NamedPlaces<'a> {
+    /// The first number that stands for a line.
+    const FIRST: u32 = 4_000_000_000;
+
+    /// What `message` says, and its help, with `name` for its places.
+    fn print(message: &Message, name: &'a dyn Fn(&Anchor) -> String) -> (String, String) {
+        let places = Self {
+            name,
+            lines: RefCell::default(),
+        };
+        let (text, help) = (message.text(&places), message.help(&places));
+        let named = |text: String| {
+            let lines = places.lines.borrow();
+            (Self::FIRST..).zip(&*lines).fold(text, |text, (n, at)| {
+                text.replace(&n.to_string(), &name(at))
+            })
+        };
+        (named(text), named(help))
+    }
+}
+
+impl Source for NamedPlaces<'_> {
     fn quote(&self, _anchor: &Anchor, _line: MessageLine) -> Option<ShownCode> {
         None
     }
 
     fn place(&self, anchor: &Anchor) -> Option<String> {
-        Some(place_name(anchor))
+        Some((self.name)(anchor))
+    }
+
+    fn line(&self, anchor: &Anchor) -> Option<u32> {
+        let mut lines = self.lines.borrow_mut();
+        lines.push(anchor.clone());
+        Some(Self::FIRST - 1 + u32::try_from(lines.len()).expect("a few lines"))
     }
 }
 
-/// How [`NamedPlaces`] prints `anchor`.
+/// The name of `anchor` as these tests print it.
 pub fn place_name(anchor: &Anchor) -> String {
     fn item_name(name: &ItemName) -> String {
         if let ItemName::Ident(name) = name {
@@ -158,6 +191,7 @@ pub fn place_name(anchor: &Anchor) -> String {
                 BodyNode::Pat(raw) => format!("pat {raw}"),
                 BodyNode::Element(raw) => format!("element {raw}"),
                 BodyNode::ElementName(raw) => format!("element {raw} name"),
+                BodyNode::ElementEndName(raw) => format!("element {raw} end name"),
                 BodyNode::Local(raw) => format!("local {raw}"),
                 BodyNode::Type(raw) => format!("type {raw}"),
                 BodyNode::TypeSegment { ty, segment } => format!("type {ty} part {segment}"),
@@ -170,6 +204,7 @@ pub fn place_name(anchor: &Anchor) -> String {
                 }
                 BodyNode::Stmt(raw) => format!("stmt {raw}"),
                 BodyNode::StmtWord(raw) => format!("stmt {raw} word"),
+                BodyNode::StmtHead(raw) => format!("stmt {raw} head"),
             };
             format!("[{} {part} {node}]", item_name(&body.item.name))
         }
@@ -185,12 +220,12 @@ pub fn place_name(anchor: &Anchor) -> String {
 
 /// A diagnostic's message, its places printed by [`NamedPlaces`].
 pub fn render_diag_message(message: &Message) -> String {
-    message.text(&NamedPlaces)
+    NamedPlaces::print(message, &place_name).0
 }
 
 /// A diagnostic's fix, its places printed by [`NamedPlaces`].
 pub fn render_diag_fix(message: &Message) -> String {
-    message.help(&NamedPlaces)
+    NamedPlaces::print(message, &place_name).1
 }
 
 /// The code, the message and the fix for the JavaScript name `js` where a value goes, as the row for it in
@@ -233,7 +268,8 @@ pub fn said_at<At>(at: At, message: impl Into<Message>) -> (Code, At, String, St
 }
 
 /// A resolution diagnostic's link to a local of its body, read back from the place its message
-/// prints (an `Arg::At`, at the top or inside a note): the local, and which relation it is.
+/// prints, or whose line it does (an `Arg::At` or an `Arg::Line`, at the top or inside a note): the
+/// local, and which relation it is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RelatedLocal {
     pub local: LocalId,
@@ -241,8 +277,8 @@ pub struct RelatedLocal {
 }
 
 /// The relation of a diagnostic to a local, by its code. Only these two codes print a local's
-/// place; `F009` names the later parameter or field by name, and `F010` and `F013` name their
-/// calls (Declarations → Scope; Components, pages and layouts → The body, rule 4).
+/// place; `F009` names the later parameter or field by name, and `F010` and `F055` name a call
+/// (Declarations → Scope; Components, pages and layouts → The body, rule 4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RelatedLocalKind {
     /// `F005`: where the name was first declared.
@@ -267,7 +303,7 @@ impl RelatedLocalKind {
 pub fn related_local(diagnostic: &Diagnostic) -> Option<RelatedLocal> {
     fn local_at(args: &[Arg]) -> Option<LocalId> {
         args.iter().find_map(|arg| {
-            if let Arg::At(at) = arg
+            if let Arg::At(at) | Arg::Line(at) = arg
                 && let Some(ResolveAnchor::Local(local)) = ResolveAnchor::of(at)
             {
                 return Some(local);

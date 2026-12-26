@@ -525,6 +525,9 @@ pub struct Body {
     /// is a type parameter lost to an error in the list itself.
     pub refused_names: Vec<Name>,
     pub root: BlockId,
+    /// The assignments that are each all that a lambda without braces does, `() => open = true`: no
+    /// variable can be made there.
+    pub all_that_a_lambda_does: Vec<StmtId>,
     /// The code a signature body holds; empty in a block body.
     pub signature_entries: SignatureEntries,
     /// The types a signature body holds; empty in a block body.
@@ -574,6 +577,7 @@ impl Body {
             type_params: Vec::new(),
             refused_names: Vec::new(),
             root: BlockId::from_raw(u32::MAX),
+            all_that_a_lambda_does: Vec::new(),
             signature_entries: SignatureEntries::default(),
             signature_types: SignatureTypes::default(),
             diagnostics: Vec::new(),

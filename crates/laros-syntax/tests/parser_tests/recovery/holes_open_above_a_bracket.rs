@@ -252,14 +252,7 @@ fn a_brace_far_into_the_line_below_an_open_hole_is_that_lines_own() {
         input,
         &[
             never_closed(input, 0),
-            diag(
-                S072 {
-                    found: "{",
-                    fix: NoteId::MoveIntoWhatUsesIt,
-                },
-                at(input, "{", 1),
-                "{",
-            ),
+            diag(S072::ToDo {}, at(input, "{", 1), "{"),
         ],
     );
 }

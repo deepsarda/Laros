@@ -150,21 +150,21 @@ SOURCE_FILE@0..173
 S104@0..13 "First: number"
     found: First: number
     fix: WriteType(number first)
-S106@22..28 "Second"
-    kind: ConstantNames
-    fix: RenameTo(Second, second)
+S106.lowercase@22..28 "Second"
+    kind: AVariable
+    right: second
 S152@33..41 "string[]"
     found: string[]
     fix: WriteType(List<string>)
-S106@64..70 "Fourth"
-    kind: ConstantNames
-    fix: RenameTo(Fourth, fourth)
+S106.lowercase@64..70 "Fourth"
+    kind: AVariable
+    right: fourth
 S104@97..110 "Fifth: number"
     found: Fifth: number
     fix: WriteType(number fifth)
-S106@121..126 "Sixth"
-    kind: ConstantNames
-    fix: RenameTo(Sixth, sixth)
+S106.lowercase@121..126 "Sixth"
+    kind: AVariable
+    right: sixth
 S152@133..141 "string[]"
     found: string[]
     fix: WriteType(List<string>)

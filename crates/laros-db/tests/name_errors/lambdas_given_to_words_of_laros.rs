@@ -9,7 +9,10 @@ use laros_diagnostics::{
     messages::{S021, S103},
 };
 
-use crate::{Expected, assert_errors, assert_no_errors, error, no_function, not_laros, unknown};
+use crate::{
+    Expected, assert_errors, assert_no_errors, error, no_function, not_laros, unknown,
+    unknown_or_text,
+};
 
 const COMPONENT: &str = "components/a.component.lr";
 const LR: &str = "lib/a.lr";
@@ -130,7 +133,7 @@ fn another_mistake_in_such_a_lambda_is_an_error_of_its_own() {
             format!("function void go() {{\n  «{word}»((x) => {{ log.info(x, «wrong1») }})\n}}\n");
         assert_errors(
             &[(LR, &file)],
-            &[no_function(word), unknown("wrong1", None)],
+            &[no_function(word), unknown_or_text("wrong1")],
         );
         let file = format!(
             "function void go(List<string> xs) {{\n  «{word}»((x) => {{\n    xs.forEach((«y») => log.info(x, y))\n  }})\n}}\n"

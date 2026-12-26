@@ -4,7 +4,7 @@
 use super::Missing::{Name, Type};
 use super::{
     PAGE, PART, Row, SERVER, SHOP, after_an_edit, assert_compiles_as, assert_compiles_with,
-    assert_shown, assert_told, import_of, project, shown_in,
+    assert_shown, assert_told, import_of,
 };
 
 #[test]
@@ -219,23 +219,16 @@ fn a_name_that_a_server_or_a_database_file_shares_is_told_where_it_can_be_used()
     }
 }
 
-/// "A `.test.lr` file can import a page or a layout, to render it", and nobody else can. What a `mock`
-/// replaces is a name like any other.
+/// "A `.test.lr` file can import a page or a layout, to render it", and nobody else can.
 #[test]
-fn a_test_is_told_the_page_that_it_renders_and_the_function_that_it_replaces() {
+fn a_test_is_told_the_page_that_it_renders_and_the_function_that_it_calls() {
     let test = "lib/a.test.lr";
-    let rows: [Row<'_>; 3] = [
+    let rows: [Row<'_>; 2] = [
         (
             Name,
             "Home",
             (PAGE, "page Home() { <p>a</p> }\n"),
             (test, "test \"a\" { Screen s = render(<«Home» />) }\n"),
-        ),
-        (
-            Name,
-            "total",
-            (SERVER, "expose function number total() { return 1 }\n"),
-            (test, "test \"a\" { «mock total => 2» }\n"),
         ),
         (
             Name,
@@ -295,19 +288,6 @@ fn a_function_of_a_client_or_a_worker_file_is_told_where_the_page_runs() {
     }
 }
 
-/// "The function a page names in `@shared(paths: ...)` runs at build and never in the browser, so it needn't
-/// be exposed: the page imports it as an `export`ed function."
-#[test]
-fn a_page_is_told_the_exported_function_that_lists_its_paths() {
-    let server = (
-        SERVER,
-        "export function List<string> articlePaths() { return [] }\n",
-    );
-    let page = "@shared(paths: «articlePaths»())\npage Article(string slug) { <p>@{slug}</p> }\n";
-    let page = ("routes/blog/[slug]/page.lr", page);
-    assert_told(&[server, page], Name, "articlePaths", &[SERVER]);
-}
-
 /// A field, an argument and a member with the name are no names in scope, so an import takes nothing away.
 #[test]
 fn a_file_with_a_field_of_the_name_is_told_too() {
@@ -318,24 +298,6 @@ fn a_file_with_a_field_of_the_name_is_told_too() {
     );
     let shop = (SHOP, "function number cart() { return 1 }\n");
     assert_told(&[shop, ("lib/a.lr", used)], Name, "cart", &[SHOP]);
-}
-
-/// "A name with the wrong first letter is one error, where it's declared". Other files are told the name that
-/// it will have, and a use of that name compiles once both are mended.
-#[test]
-fn a_name_with_the_wrong_first_letter_in_its_file_is_told_as_it_will_be() {
-    let user = ("lib/a.lr", "function number f() { return «cart»() }\n");
-    let right = (SHOP, "function number cart() { return 1 }\n");
-    assert_told(&[right, user], Name, "cart", &[SHOP]);
-    let expected = shown_in(&project(&[right, user]).0, &[right, user]);
-    for wrong in ["Cart", "CART"] {
-        let wrong = right.1.replace("cart", wrong);
-        let files = [(SHOP, &*wrong), user];
-        let shown = shown_in(&project(&files).0, &files);
-        let of_user: Vec<_> = shown.iter().filter(|(path, ..)| path == user.0).collect();
-        assert_eq!(of_user, expected.iter().collect::<Vec<_>>(), "{wrong}");
-        assert_eq!(shown.len(), 2, "{shown:?}");
-    }
 }
 
 /// Only the type of an `impl` has to be declared in its file. Its interface may be another file's, and so may

@@ -3,7 +3,9 @@
 
 use laros_diagnostics::words::Place;
 
-use crate::{Expected, assert_errors, assert_no_errors, of_word, unknown};
+use crate::{
+    Expected, assert_errors, assert_no_errors, of_word, unknown, unknown_function, unknown_or_text,
+};
 
 const PATH: &str = "lib/a.lr";
 
@@ -105,13 +107,13 @@ fn only_a_hole_of_laross_own_is_looked_up_in_a_string_with_an_f() {
 
 #[test]
 fn an_f_before_anything_but_a_string_is_an_unknown_name() {
-    for code in [
-        "log.info(«f»)",
-        "«f»(\"hi\")",
-        "log.info(«f».size)",
-        "«f»()",
+    for (code, expected) in [
+        ("log.info(«f»)", unknown_or_text("f")),
+        ("«f»(\"hi\")", unknown_function("f")),
+        ("log.info(«f».size)", unknown("f", None)),
+        ("«f»()", unknown_function("f")),
     ] {
-        assert_in_a_function(code, &[unknown("f", None)]);
+        assert_in_a_function(code, &[expected]);
     }
 }
 

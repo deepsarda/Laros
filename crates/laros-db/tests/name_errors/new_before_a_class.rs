@@ -13,7 +13,9 @@ use laros_diagnostics::{
 };
 
 use crate::advice_put_into_the_program::{Advised, assert_advice_works};
-use crate::{Expected, assert_errors, error, no_foreign_type, not_laros, unknown};
+use crate::{
+    Expected, assert_errors, error, no_foreign_type, not_laros, unknown_function, unknown_or_text,
+};
 
 const LR: &str = "lib/a.lr";
 
@@ -91,7 +93,7 @@ fn the_classs_name_is_the_one_error_where_what_to_write_goes_by_what_the_object_
 /// Only the class's name is part of the error of a `new`.
 #[test]
 fn a_name_in_the_parentheses_of_a_new_is_looked_up_as_ever() {
-    let nope = unknown("nope", None);
+    let nope = unknown_or_text("nope");
     for (object, of_the_new, other) in [
         (
             "«new» Set(«nope»)",
@@ -113,12 +115,12 @@ fn a_name_in_the_parentheses_of_a_new_is_looked_up_as_ever() {
         (
             "«new» Stripe(«nope»).b",
             no_new("Call the class's name: Stripe(nope).b."),
-            nope.clone(),
+            nope,
         ),
         (
             "new «Promise»((resolve) => «nope»(resolve))",
             not_laros("Promise"),
-            nope,
+            unknown_function("nope"),
         ),
         (
             "new «Promise»((resolve) => «setTimeout»(resolve, 5))",
@@ -349,7 +351,7 @@ fn a_list_made_of_a_new_set_is_one_error_and_distinct_has_none() {
                 word: "Array.from(new Set(nope))",
                 fix: NoteId::WriteInstead.with(["nope.distinct()"]),
             }),
-            unknown("nope", None),
+            unknown_or_text("nope"),
         ],
     );
 }

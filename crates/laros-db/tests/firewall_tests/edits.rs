@@ -403,8 +403,6 @@ fn firewall_signature_body_and_resolution_backdate_on_comment_and_body_edits() {
             ..Shown::saying(F009 {
                 name: "from",
                 later: "to",
-                what: NoteId::AParameter,
-                r#where: NoteId::TheBody
             })
         }]
     );

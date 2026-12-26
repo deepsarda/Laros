@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::Name;
-use laros_diagnostics::{Arg, NoteId, messages::F011};
+use laros_diagnostics::messages::F011;
 
 use crate::body::{Body, LocalId, Pat, PatId};
 
@@ -93,11 +93,7 @@ impl ResolveCtx<'_> {
             match &first {
                 None => first = Some((binds.clone(), lost)),
                 Some((first, first_lost)) if *first != binds && !first_lost && !lost => {
-                    let message = F011 {
-                        these: names_list(&binds),
-                        those: names_list(first),
-                    };
-                    self.report(message, ResolveAnchor::Pat(alternative));
+                    self.report(F011 {}, ResolveAnchor::Pat(alternative));
                 }
                 Some(_) => {}
             }
@@ -145,9 +141,4 @@ fn collect_bound_names(body: &Body, pat_id: PatId, names: &mut BTreeSet<Name>) {
         }
         Pat::Missing | Pat::Wildcard | Pat::Lit(_) | Pat::Null => {}
     });
-}
-
-/// `names` as the catalogue's list of names.
-fn names_list(names: &BTreeSet<Name>) -> Arg {
-    Arg::names(NoteId::Names, names.iter().cloned())
 }

@@ -47,6 +47,10 @@ fn not_declared(at: ExprId, name: &str, near: Option<&str>) -> Full {
     }
 }
 
+fn no_function(at: ExprId, name: &str) -> Full {
+    full_at(ResolveAnchor::Expr(at), F007::Function { name }, None)
+}
+
 #[test]
 fn a_tests_provide_mock_and_assert_lower_in_order_and_their_values_resolve() {
     let src = concat!(
@@ -161,7 +165,7 @@ fn a_mock_of_a_name_that_names_nothing_is_one_error_at_the_mock() {
             full(&res),
             [full_at(
                 ResolveAnchor::Stmt(mock),
-                F007::Unknown { name: "nope" },
+                F007::Function { name: "nope" },
                 None
             )],
             "{src}"
@@ -303,7 +307,7 @@ fn outside_a_test_the_test_helpers_are_unknown_names() {
                 F034::Unknown { name: "Screen" },
                 None
             ),
-            not_declared(render, "render", None),
+            no_function(render, "render"),
             not_declared(network, "network", None),
             not_declared(clock, "clock", None),
         ]
@@ -329,7 +333,7 @@ fn a_locators_members_written_bare_in_a_test_are_unknown_names() {
                 "click",
                 Some("clock"),
             ),
-            not_declared(crate::resolve::uses(&body, "fill")[0], "fill", None),
+            no_function(crate::resolve::uses(&body, "fill")[0], "fill"),
         ]
     );
 }

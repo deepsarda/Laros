@@ -3,7 +3,7 @@
 //! values, rule 1). So an initializer that calls one runs the function then, and every value it
 //! reads must be declared above (Declarations → Components, pages and layouts → The body, rule 4).
 
-use laros_diagnostics::{NoteId, messages::F013};
+use laros_diagnostics::messages::F055;
 use laros_hir::{Body, BodyResolution, FileKind, ResolveAnchor};
 
 use crate::resolve::initializer_call_order::reads_below;
@@ -29,34 +29,24 @@ fn component(above: &str) -> (Body, BodyResolution) {
     resolve(COMPONENT, &src)
 }
 
-/// The error of `shown`, whose initializer uses `called` first there, by the chain `chain`.
-fn reads_the_rate(body: &Body, called: &str, value: &str, chain: &str) -> Full {
+/// The error of `value`, whose initializer uses `called` first there, and that leads to `taxRate`.
+fn reads_the_rate(body: &Body, called: &str, value: &str) -> Full {
     let at = *uses(body, called).last().expect("a use");
-    reads_below(at, value, chain, "taxRate")
+    reads_below(at, value, called, "taxRate")
 }
 
-/// "`total` is set by calling sum, which calls rate, which reads `taxRate`, declared below": every
-/// step is named, the constant too.
+/// "`total` calls `sum`, and that uses `taxRate`, which only gets its value further below": the name is
+/// what the initializer calls, the constant.
 #[test]
 fn a_called_constant_is_a_step_of_the_chain_before_the_function_it_holds() {
-    let through_total = "compute, which calls total, which calls withTax";
-    for (constant, chain) in [
-        ("() => number compute = total", through_total),
-        ("() => number compute = () => total()", through_total),
-        (
-            "() => number compute = () => { return total() }",
-            through_total,
-        ),
-        (
-            "() => number first = total\n  () => number compute = first",
-            "compute, which calls first, which calls total, which calls withTax",
-        ),
+    for constant in [
+        "() => number compute = total",
+        "() => number compute = () => total()",
+        "() => number compute = () => { return total() }",
+        "() => number first = total\n  () => number compute = first",
     ] {
         let (body, res) = component(&format!("  {constant}\n  number shown = compute()\n"));
-        assert_eq!(
-            full(&res),
-            [reads_the_rate(&body, "compute", "shown", chain)]
-        );
+        assert_eq!(full(&res), [reads_the_rate(&body, "compute", "shown")]);
     }
 }
 
@@ -80,13 +70,8 @@ fn a_constant_declared_below_the_initializer_is_an_error_beside_the_value_it_rea
         full(&res),
         [
             // The constant is a value too, so it must be set before it's called.
-            reads_below(at, "shown", "early, which calls late", "compute"),
-            reads_below(
-                at,
-                "shown",
-                "early, which calls late, which calls compute",
-                "base"
-            ),
+            reads_below(at, "shown", "early", "compute"),
+            reads_below(at, "shown", "early", "base"),
         ]
     );
 }
@@ -94,24 +79,17 @@ fn a_constant_declared_below_the_initializer_is_an_error_beside_the_value_it_rea
 /// "A function handed straight to the code that calls it is checked there."
 #[test]
 fn a_constant_handed_straight_to_a_call_runs_there() {
-    let chain = "compute, which calls total, which calls withTax";
     let (body, res) = component(concat!(
         "  function number run(() => number f) { return f() }\n",
         "  () => number compute = total\n",
         "  number shown = run(compute)\n",
     ));
-    assert_eq!(
-        full(&res),
-        [reads_the_rate(&body, "compute", "shown", chain)]
-    );
+    assert_eq!(full(&res), [reads_the_rate(&body, "compute", "shown")]);
     let (body, res) = component(concat!(
         "  (number) => number compute = (number x) => total()\n",
         "  List<number> shown = xs.map(compute)\n",
     ));
-    assert_eq!(
-        full(&res),
-        [reads_the_rate(&body, "compute", "shown", chain)]
-    );
+    assert_eq!(full(&res), [reads_the_rate(&body, "compute", "shown")]);
 }
 
 #[test]
@@ -124,16 +102,14 @@ fn a_constant_that_a_called_function_or_an_initializers_block_calls_is_a_step_to
         "  }\n",
         "  number shown = whole()\n",
     ));
-    let chain = "whole, which calls again, which calls compute, which calls withTax";
-    assert_eq!(full(&res), [reads_the_rate(&body, "whole", "shown", chain)]);
+    assert_eq!(full(&res), [reads_the_rate(&body, "whole", "shown")]);
 
     let (body, res) = component(concat!(
         "  () => number compute = total\n",
         "  function number whole() { return compute() }\n",
         "  number shown = whole()\n",
     ));
-    let chain = "whole, which calls compute, which calls total, which calls withTax";
-    assert_eq!(full(&res), [reads_the_rate(&body, "whole", "shown", chain)]);
+    assert_eq!(full(&res), [reads_the_rate(&body, "whole", "shown")]);
 
     let (body, res) = component(concat!(
         "  number shown = if (xs.length == 0) {\n",
@@ -141,11 +117,7 @@ fn a_constant_that_a_called_function_or_an_initializers_block_calls_is_a_step_to
         "    compute()\n",
         "  } else { 1 }\n",
     ));
-    let chain = "compute, which calls total, which calls withTax";
-    assert_eq!(
-        full(&res),
-        [reads_the_rate(&body, "compute", "shown", chain)]
-    );
+    assert_eq!(full(&res), [reads_the_rate(&body, "compute", "shown")]);
 }
 
 #[test]
@@ -165,9 +137,9 @@ fn an_initializer_that_calls_a_constant_which_reads_it_reads_itself() {
         full(&res),
         [full_at(
             ResolveAnchor::Expr(uses(&body, "compute")[0]),
-            F013 {
+            F055::ThroughAFunction {
                 name: "shown",
-                function: NoteId::CallPath.with(["compute", "total", "withTax"])
+                function: "compute"
             },
             None
         )]
@@ -176,7 +148,6 @@ fn an_initializer_that_calls_a_constant_which_reads_it_reads_itself() {
 
 #[test]
 fn a_page_a_layout_and_a_store_are_checked_the_same_way() {
-    let chain = "compute, which calls total, which calls rate";
     for (file, head) in [
         (("routes/page.lr", FileKind::Page), "page P()"),
         (
@@ -194,10 +165,7 @@ fn a_page_a_layout_and_a_store_are_checked_the_same_way() {
                  mut number taxRate = 2\n  function number rate() {{ return taxRate }}\n}}\n"
             ),
         );
-        assert_eq!(
-            full(&res),
-            [reads_the_rate(&body, "compute", "shown", chain)]
-        );
+        assert_eq!(full(&res), [reads_the_rate(&body, "compute", "shown")]);
     }
 }
 

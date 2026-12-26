@@ -4,7 +4,9 @@
 
 use laros_diagnostics::{Arg, NoteId, messages::S156};
 
-use crate::{Expected, assert_errors, assert_no_errors, error, not_laros, unknown};
+use crate::{
+    Expected, assert_errors, assert_no_errors, error, not_laros, unknown, unknown_or_text,
+};
 
 const PATH: &str = "lib/a.lr";
 
@@ -47,6 +49,15 @@ const NAMES: [(&str, Meant); 26] = [
     ("onDestroy", Called),
     ("lambda", Anywhere),
     ("super", Anywhere),
+];
+
+/// What stands around a name that's a value of its own, where it may also be a text without its quotes.
+const WHOLE_VALUES: [&str; 5] = [
+    "log.info(§)",
+    "[1, §]",
+    "string a = §",
+    "title=@{§}",
+    "go(string a = §)",
 ];
 
 /// Each place where code stands, with `§` for the code.
@@ -103,15 +114,17 @@ fn a_name_from_react_or_another_language_is_one_error_with_its_laros_form_wherev
 #[test]
 fn a_name_by_itself_is_one_from_elsewhere_unless_it_could_be_a_missing_variable() {
     for (name, meant) in NAMES {
-        let expected = match (name, meant) {
-            ("undefined" | "nil", _) => not_laros(name).rewritten_as("null"),
-            (_, Anywhere) => not_laros(name),
-            (_, Called) => unknown(name, None),
-        };
         for (path, place) in PLACES {
             println!("{name} in {place}");
+            let whole = WHOLE_VALUES.iter().any(|around| place.contains(around));
+            let expected = match (name, meant) {
+                ("undefined" | "nil", _) => not_laros(name).rewritten_as("null"),
+                (_, Anywhere) => not_laros(name),
+                (_, Called) if whole => unknown_or_text(name),
+                (_, Called) => unknown(name, None),
+            };
             let file = place.replace('§', &format!("«{name}»"));
-            assert_errors(&[(path, &file)], std::slice::from_ref(&expected));
+            assert_errors(&[(path, &file)], &[expected]);
         }
     }
 }
@@ -243,7 +256,7 @@ fn a_name_given_to_a_function_from_elsewhere_is_looked_up_as_ever() {
     ] {
         println!("const {names} = {function}(wrong1)");
         let value = format!("«{function}»(«wrong1»)");
-        let expected = [not_laros(function), unknown("wrong1", None)];
+        let expected = [not_laros(function), unknown_or_text("wrong1")];
         let file = in_go(&format!("const {names} = {value}"));
         assert_errors(&[(PATH, &file)], &expected);
         let Some(advice) = advice else { continue };

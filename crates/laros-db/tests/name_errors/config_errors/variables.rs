@@ -228,7 +228,7 @@ config {
 
 /// "`databaseUrl` reads `DATABASE_URL`: an underscore before each capital that follows a lowercase letter
 /// or digit, and before a capital that starts a word inside a run" (API reference → 17.2 Environment
-/// variables). A name that's told to be another reads what the message says it does.
+/// variables).
 #[test]
 fn a_variable_under_the_name_it_has_outside_is_told_its_name_in_laros() {
     assert_files(
@@ -243,11 +243,11 @@ config {
     string «SMTP_2_HOST»
   }
 }
-! S106  fix: Write `databaseUrl`: it reads the variable `DATABASE_URL`., kind: names in `env`
-! S106  fix: Write `stripeKey`: it reads the variable `STRIPE_KEY`., kind: names in `env`
-! S106  fix: Write `ratesUrl`: it reads the variable `RATES_URL`., kind: names in `env`
-! S106  fix: Write `myHttpServer`: it reads the variable `MY_HTTP_SERVER`., kind: names in `env`
-! S106  fix: Write `smtp2Host`: it reads the variable `SMTP2_HOST`., kind: names in `env`
+! S106.lowercase  kind: a variable, right: databaseUrl
+! S106.lowercase  kind: a variable, right: stripeKey
+! S106.lowercase  kind: a variable, right: ratesUrl
+! S106.lowercase  kind: a variable, right: myHttpServer
+! S106.lowercase  kind: a variable, right: smtp2Host
 
 == before its type
 config {
@@ -262,12 +262,6 @@ config {
 ! S104  fix: Write `number port`: it reads the variable `PORT`., found: PORT: number
 ! S104  fix: Write `string siteUrl`., found: siteUrl: string
 ! S156  fix: Write `string apiKey`: it reads the variable `API_KEY`., word: const
-
-== a word of Laros, which it can't be renamed to
-config {
-  env { string «NUMBER» }
-}
-! S106  fix: Choose a name that starts with a lowercase letter and isn't a keyword, as `number` is., kind: names in `env`
 
 == names that are right
 config {
@@ -303,11 +297,12 @@ config {
 }
 ! G002  example: env { string databaseUrl }, home: `env`, name: databaseUrl
 
-== under the name it has outside, which is told once it stands in `env`
+== under the name it has outside, which is wrong wherever it stands
 config {
-  string «DATABASE_URL»
+  string ««DATABASE_URL»»
 }
 ! G002  example: env { string databaseUrl }, home: `env`, name: DATABASE_URL
+! S106.lowercase  kind: a variable, right: databaseUrl
 "##,
     );
 }

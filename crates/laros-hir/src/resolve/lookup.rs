@@ -4,8 +4,8 @@
 
 use laros_base::Name;
 use laros_diagnostics::{
-    Arg, Message,
-    messages::{F006, F007, F034, F036, F055},
+    Arg,
+    messages::{F006, F055},
 };
 
 use crate::body::{ExprId, StrPart};
@@ -62,15 +62,12 @@ pub(super) enum Place {
     Any,
     /// The tag of a `@reads` or a `@writes`: only a `tag` can.
     Tag,
-    /// The function in `@shared(paths: articlePaths())`, which gives a list.
-    Paths,
-    /// Before a `[`: a case holds no items.
-    Indexed,
-    /// What an assignment sets, or what a setup statement starts with. A case of the file's own there
-    /// is a mistake with a message of its own, whatever its name.
+    /// Before a `[`, since a case holds no items, or the function in `@shared(paths: articlePaths())`,
+    /// which gives a list.
+    List,
+    /// What an assignment sets, what a setup statement starts with, or the function that a `mock`
+    /// replaces. A case of the file's own there is a mistake with a message of its own, whatever its name.
     Target,
-    /// The function that a `mock` replaces, which is like a [`Self::Target`].
-    Mocked,
 }
 
 impl<'n> Next<'n> {
@@ -147,7 +144,7 @@ impl ResolveCtx<'_> {
         let upcoming = self
             .scopes
             .upcoming(name)
-            .filter(|_| self.file_scope.declared(name, false).is_none());
+            .filter(|_| self.file_scope.declared(name).is_none());
         match upcoming {
             Some(Upcoming {
                 local,
@@ -165,16 +162,10 @@ impl ResolveCtx<'_> {
                 if !self.scopes.refuses(name) {
                     let used = Arg::Name(name.clone());
                     if self.in_first_value_of.contains(&local) {
-                        self.report(F055 { name: used }, anchor);
+                        self.report(F055::Directly { name: used }, anchor);
                     } else {
-                        let place = Arg::At(self.anchor(ResolveAnchor::Local(local)));
-                        self.report(
-                            F006 {
-                                name: used,
-                                line: place,
-                            },
-                            anchor,
-                        );
+                        let line = Arg::Line(self.anchor(ResolveAnchor::Local(local)));
+                        self.report(F006 { name: used, line }, anchor);
                     }
                 }
                 return ValueLookup {
@@ -261,12 +252,10 @@ impl ResolveCtx<'_> {
     /// ([`may_be_a_case`]). So does a case of a union the file declares or imports, wherever it
     /// stands: it's declared, so where no case can stand, as before the `.` of `Circle.area()`,
     /// that's for type checking to say. A lowercase one is an error where it's declared (Lexical
-    /// structure → Names, rule 7). An unknown type is `F034`, and an
-    /// unknown first part of a dotted type, which names a module, `F036`; anything else is the
-    /// one "isn't declared" error (`F007`). Each names the nearest name of the same kind, when
-    /// one is close enough. But a name a declaration in scope may have lost to an error
-    /// ([`Self::may_be_lost`]) gets no error of its own, and neither does one that a clause
-    /// names, whatever it's used as: its error is there ([`Self::is_missing_in_a_clause`]).
+    /// structure → Names, rule 7). An unknown type is `F034`, and anything else `F007`; what they say
+    /// goes by what stands there ([`missing_name`](super::missing_name)). Each names the nearest name of
+    /// the same kind, when one is close enough. But a name a declaration in scope may have lost to an error
+    /// ([`Self::may_be_lost`]) gets no error of its own.
     fn report_unresolved(
         &mut self,
         name: &Name,
@@ -287,7 +276,6 @@ impl ResolveCtx<'_> {
         if self.is_known_case(name, namespace) {
             return Resolution::CaseWaiting;
         }
-        // One that waits as a case does has no error to leave to a clause.
         let may_be_a_case = match namespace {
             Namespace::Value { next, place } => may_be_a_case(name, next, place),
             Namespace::CasePattern { .. }
@@ -295,9 +283,6 @@ impl ResolveCtx<'_> {
             | Namespace::Type
             | Namespace::IsTarget => false,
         };
-        if !may_be_a_case && self.is_missing_in_a_clause(name) {
-            return Resolution::Unknown;
-        }
         let errors_before = self.out.diagnostics.len();
         if self.report_word(name, namespace, anchor) {
             self.note_missing(name, (namespace, wanted), anchor, errors_before);
@@ -308,34 +293,7 @@ impl ResolveCtx<'_> {
         {
             return Resolution::CaseWaiting;
         }
-        // The first part of a dotted type is a module, never a type (Types → Writing types, rule 6:
-        // `Stripe.Checkout.Session`, `dom.HTMLCanvasElement`), and the error points at that part alone.
-        let is_module = wanted == Wanted::TypeHead;
-        let at = if is_module {
-            first_segment(anchor)
-        } else {
-            anchor
-        };
-        // The nearest name that may stand here, or with none near, the keyword that this one misspells.
-        let near = self
-            .nearest_name_of_kind(name, wanted)
-            .or_else(|| self.nearest_keyword(name, at));
-        let message: Message = {
-            let name = name.clone();
-            match (namespace, near) {
-                (Namespace::Type, Some(near)) if is_module => F036::Near { name, near }.into(),
-                (Namespace::Type, None) if is_module => F036::Unknown { name }.into(),
-                (Namespace::Type | Namespace::IsTarget { .. }, Some(near)) => {
-                    F034::Near { name, near }.into()
-                }
-                (Namespace::Type | Namespace::IsTarget { .. }, None) => {
-                    F034::Unknown { name }.into()
-                }
-                (_, Some(near)) => F007::Near { name, near }.into(),
-                (_, None) => F007::Unknown { name }.into(),
-            }
-        };
-        self.report(message, at);
+        self.report_missing(name, (namespace, wanted), anchor);
         self.note_missing(name, (namespace, wanted), anchor, errors_before);
         Resolution::Unknown
     }
@@ -352,8 +310,8 @@ impl ResolveCtx<'_> {
                         && ((next == Next::Other && is_laros_case(name.as_str()))
                             || self.names_own_case(name))
                 }
-                Place::Target | Place::Mocked => self.names_own_case(name),
-                Place::Any | Place::Tag | Place::Paths | Place::Indexed => false,
+                Place::Target => self.names_own_case(name),
+                Place::Any | Place::Tag | Place::List => false,
             },
             Namespace::CasePattern { qualified: false } | Namespace::IsTarget => {
                 !is_decided && self.names_own_case(name)
@@ -396,7 +354,9 @@ pub(super) const fn first_segment(anchor: ResolveAnchor) -> ResolveAnchor {
         | ResolveAnchor::TypeParam { .. }
         | ResolveAnchor::Element(_)
         | ResolveAnchor::ElementName(_)
+        | ResolveAnchor::ElementEndName(_)
         | ResolveAnchor::Stmt(_)
+        | ResolveAnchor::StmtHead(_)
         | ResolveAnchor::StmtWord(_) => anchor,
     }
 }

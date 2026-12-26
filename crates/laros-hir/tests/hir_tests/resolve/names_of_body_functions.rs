@@ -5,18 +5,18 @@
 //! declared around it." Every place here is read twice, with the function above it and below
 //! it, and both times gives the one error, at the second name and naming the function's place.
 
-use laros_diagnostics::messages::F005;
+use laros_diagnostics::{Arg, NoteId, messages::F005};
 
 use crate::resolve::whole_file::{Found, resolve_whole_file};
 
 /// `F005` at `at`: `name` is declared at `place` as `what` already.
-fn already(at: &str, name: &str, what: &str, place: &str) -> Found {
+fn already(at: &str, name: &str, what: NoteId, place: &str) -> Found {
     Found {
         at: String::from(at),
         text: String::from(name),
-        ..Found::saying(F005 {
+        ..Found::saying(F005::AnythingElse {
             name,
-            first: format!("{what} declared at {place}"),
+            first: NoteId::OnLine.with([Arg::from(what), Arg::from(place)]),
         })
     }
 }
@@ -78,7 +78,7 @@ fn a_name_of_a_function_declared_above_or_below_in_the_body_is_taken() {
             let file = resolve_whole_file("components/c.component.lr", &src);
             assert_eq!(
                 file.errors,
-                [already(&at, "helper", "a function", function)]
+                [already(&at, "helper", NoteId::TheNamedFunction, function)]
             );
         };
         check(&format!("{COMPONENT}{FUNCTION}{place}{end}"), "2:17");
@@ -115,7 +115,7 @@ fn the_uses_of_a_taken_name_are_no_error() {
             let file = resolve_whole_file("components/c.component.lr", &src);
             assert_eq!(
                 file.errors,
-                [already(&at, "helper", "a function", function)]
+                [already(&at, "helper", NoteId::TheNamedFunction, function)]
             );
         }
     }
@@ -140,7 +140,10 @@ fn a_store_a_page_and_a_layout_hold_their_functions_names_as_a_component_does() 
         println!("{path}");
         let (at, src) = unmark(&format!("{open}{body}{close}"));
         let file = resolve_whole_file(path, &src);
-        assert_eq!(file.errors, [already(&at, "helper", "a function", "3:17")]);
+        assert_eq!(
+            file.errors,
+            [already(&at, "helper", NoteId::TheNamedFunction, "3:17")]
+        );
     }
 }
 
@@ -151,15 +154,15 @@ fn two_names_of_the_body_itself_are_one_error_at_the_second() {
     for (lines, first) in [
         (
             "  function void helper() { }\n  mut number «helper = 1\n",
-            ("a function", "2:17"),
+            (NoteId::TheNamedFunction, "2:17"),
         ),
         (
             "  mut number helper = 1\n  function void «helper() { }\n",
-            ("a value", "2:14"),
+            (NoteId::TheVariable, "2:14"),
         ),
         (
             "  function void helper() { }\n  function void «helper() { }\n",
-            ("a function", "2:17"),
+            (NoteId::TheNamedFunction, "2:17"),
         ),
     ] {
         let (at, src) = unmark(&format!("component C() {{\n{lines}  <p>a</p>\n}}\n"));
@@ -182,7 +185,10 @@ fn a_name_in_a_head_cant_take_one_the_body_declares_below_it() {
         "}\n",
     ));
     let file = resolve_whole_file("routes/page.lr", &src);
-    assert_eq!(file.errors, [already(&at, "title", "a value", "3:10")]);
+    assert_eq!(
+        file.errors,
+        [already(&at, "title", NoteId::TheVariable, "3:10")]
+    );
 }
 
 /// Rule 2 names the four bodies, and no other: in a function's own body "a name declared in a

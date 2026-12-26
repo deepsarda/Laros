@@ -16,6 +16,4 @@ SOURCE_FILE@0..11
       NUMBER@9..10 "1"
   NEWLINE@10..11 "\n"
 === DIAGNOSTICS ===
-S072@0..10 "count += 1"
-    found: count += 1
-    fix: MoveIntoWhatUsesIt
+S072.to-do@0..10 "count += 1"

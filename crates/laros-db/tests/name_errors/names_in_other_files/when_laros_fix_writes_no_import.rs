@@ -4,12 +4,12 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S013, S085, S106, S117},
+    messages::{S013, S085, S117},
 };
 
 use super::Missing::Name;
 use super::{SHOP, after_an_edit, assert_shown, with_last};
-use crate::{Expected, error, expected_found, not_laros, unknown, unmark};
+use crate::{Expected, error, expected_found, not_laros, unknown_or_text, unmark, wrong_letter};
 
 const CART: (&str, &str) = (
     SHOP,
@@ -22,11 +22,7 @@ const IMPORT: &str = "import { cart } from \"~/lib/shop\"\n\n";
 
 /// Syntax errors, each as what's written above [`USE`], its error, and the same without the mistake.
 fn syntax_errors() -> Vec<(&'static str, Expected, &'static str)> {
-    let rename = NoteId::RenameTo.with(["Total", "total"]);
-    let constants = error(S106 {
-        kind: "constant names",
-        fix: rename,
-    });
+    let constants = wrong_letter("a variable", "total");
     let no_comma = expected_found(NoteId::EitherQuoted.with([",", "}"]), "limit");
     vec![
         ("number «Total» = 5\n", constants, "number total = 5\n"),
@@ -105,7 +101,7 @@ fn a_file_with_a_mistake_of_another_kind_gets_the_import() {
         ("function void g() { «print»(\"a\") }\n", not_laros("print")),
         (
             "function void g() { log.info(«nobodys») }\n",
-            unknown("nobodys", None),
+            unknown_or_text("nobodys"),
         ),
     ] {
         let file = format!("{USE}{other}");

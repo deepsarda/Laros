@@ -29,6 +29,4 @@ SOURCE_FILE@0..30
       NUMBER@28..29 "2"
   NEWLINE@29..30 "\n"
 === DIAGNOSTICS ===
-S072@0..1 "<"
-    found: <
-    fix: MoveIntoWhatUsesIt
+S072.tag@0..16 "<p>It's here</p>"

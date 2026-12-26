@@ -23,11 +23,11 @@ macro_rules! file_and_name_codes {
                 explain: "A file's name is compared in exact letter case on every OS: an import's path, and the name after `db.`, which is the name of a file in db/.",
             }
             F005 {
-                meaning: "name declared more than once in the same or enclosing scope",
+                meaning: "name that something in the same or an enclosing scope has already",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "Laros forbids shadowing or redeclaring an existing name in the same or enclosing scope.",
+                explain: "A name means one thing wherever it can be seen, so nothing in the same or an enclosing scope can have it too: not a variable in a block, and not an import.",
             }
             F006 {
                 meaning: "name used before its declaration",
@@ -70,20 +70,6 @@ macro_rules! file_and_name_codes {
                 lint: None,
                 count_in_text: false,
                 explain: "Every alternative of an or-pattern must bind the same names, with the same types.",
-            }
-            F012 {
-                meaning: "parameter or record field default reads the parameter or field it is the default of",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A parameter's or record field's default sees only the parameters or fields written before it, and the file's names; it can't read the parameter or field it's the default of.",
-            }
-            F013 {
-                meaning: "initializer calls a body function that, directly or through other calls, reads the value being initialized",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "An initializer that calls a function of its body runs it then, before the value it sets exists: the function can't read that value, itself or through the functions it calls.",
             }
             F014 {
                 meaning: "a file named like a route's file (page.lr, layout.lr, not-found.lr, forbidden.lr, route.server.lr) outside routes/",
@@ -177,25 +163,11 @@ macro_rules! file_and_name_codes {
                 explain: "An image, an SVG, a video, an audio file, a PDF or a WebAssembly file is imported with one name.",
             }
             F034 {
-                meaning: "unknown type name not declared or imported",
+                meaning: "name of a type that nothing in its place declares or imports",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "Every type a declaration names must be declared in its file, imported, a type parameter in scope, or one of the standard library's. A name another language has for a type isn't one of those: int is number, and Array<T> is List<T>.",
-            }
-            F036 {
-                meaning: "a dotted type whose first part no import brings in",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A dotted type is a type of a package or of dom, read through the name its import brought in, like Stripe.Checkout.Session or dom.HTMLCanvasElement. Its first part names that module; a type of your own never has a dot.",
-            }
-            F038 {
-                meaning: "a `where` name that is no type parameter of its function",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A `where` clause says what a call may put in place of one of the function's own type parameters, as in function T largest<T>(List<T> items) where T is Comparable. A type, or a type parameter of a function around this one, isn't this function's to constrain.",
+                explain: "Every type a declaration names must be declared in its file, imported, a type parameter in scope, or one of the standard library's. A name behind `where` is one of the function's own type parameters. A type with a dot is a package's or dom's, read through the name its import brought in, like Stripe.Checkout.Session, and a type of your own never has a dot.",
             }
             F039 {
                 meaning: "`self` written outside an `impl`",
@@ -203,20 +175,6 @@ macro_rules! file_and_name_codes {
                 lint: None,
                 count_in_text: false,
                 explain: "An impl's functions are methods, and `self` is the value one was called on. A function anywhere else is called on no value, so what it works on is a parameter.",
-            }
-            F040 {
-                meaning: "a statement at a file's top level that calls or sets a name no package's import brings in",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A setup statement sets up a library, once wherever its file's code loads: a call into a package, or the setting of a field of a package's object, like Chart.register(BarController). Your own functions and values are called and set inside the code that needs them.",
-            }
-            F041 {
-                meaning: "a setup statement in a file of a kind that takes none",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A setup statement stands in a component's, a page's, a layout's or a store's file, a client file or a worker file: code that loads once and stays. In any other file it's written in the function that needs it.",
             }
             F043 {
                 meaning: "a name after `db.` that names no database file",
@@ -253,13 +211,6 @@ macro_rules! file_and_name_codes {
                 count_in_text: false,
                 explain: "A record literal sets each field once, and a config block each setting once, so there's never a question which value counts.",
             }
-            F049 {
-                meaning: "a type of a Laros file written through the name of an `import * as`",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A dotted type is a type of a package or of dom. A type one of your own files declares is imported by its name, also where the rest of the file is reached through import * as.",
-            }
             F050 {
                 meaning: "an import with an empty path",
                 severity: Error,
@@ -282,11 +233,11 @@ macro_rules! file_and_name_codes {
                 explain: "db/ holds only database files and their tests. Server code names a database function as db.<file>.<function>, so a database file's name, without .lr, is one plain name: letters a to z and A to Z, digits and _, with no digit first. A name like page.lr, or an ending like .server.lr, belongs to another kind of file.",
             }
             F055 {
-                meaning: "a variable's first value that reads the variable itself",
+                meaning: "first value or default that needs the variable, the parameter or the field that it's for",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "A variable is declared once its first value is worked out, so that value can't read it.",
+                explain: "A variable is declared once its first value is worked out, so that value can't read it, itself or through a function it calls. The same goes for the default of a parameter or a field.",
             }
             F056 {
                 meaning: "a word of Laros's own, called as a function, like `effect(() => { … })`",

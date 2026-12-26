@@ -17,11 +17,12 @@ mod lookup;
 mod lost;
 mod member;
 mod misnamed_db_file;
+mod missing_name;
 mod misspelled_keyword;
 mod model;
 mod nearest;
+mod new_variable;
 mod pat;
-mod provided;
 mod setup;
 mod signature;
 mod stmt;
@@ -37,13 +38,11 @@ use crate::scope::{FileScope, ProjectNames};
 use crate::std_lib::StdScope;
 
 use ctx::ResolveCtx;
-use misspelled_keyword::Leaves;
 
 pub use elsewhere::{FileOfUse, MissingName, UsedAs, told_of_other_files};
 pub(crate) use kept::kept_bodies;
 pub use model::{BodyResolution, ProjectMember, Resolution, ResolveAnchor};
 pub use nearest::NamesToOffer;
-pub use provided::provided_names;
 pub use signature::{resolve_signature_body, resolve_signature_body_in_project};
 
 /// What a declaration's body is, as far as resolving and classifying it goes: decided once,
@@ -125,10 +124,6 @@ fn resolve(
             }
             if context.component_body {
                 ctx.resolve_component_root(body.root);
-            } else if item.kind == ItemKind::Function {
-                ctx.leaving(Leaves::function(), |ctx| {
-                    ctx.resolve_nested_block(body.root)
-                });
             } else if item.kind == ItemKind::Constant {
                 ctx.resolve_value_body(body.root);
             } else if item.kind == ItemKind::Setup {

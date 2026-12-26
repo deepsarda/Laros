@@ -21,7 +21,6 @@ impl LowerCtx {
 
             let mut tag = Name::missing();
             let mut name_at = None;
-            let mut self_closing = false;
             let mut attrs = Vec::new();
 
             if let Some(st) = &start_tag {
@@ -29,8 +28,6 @@ impl LowerCtx {
                     tag = Name::new(name.text());
                     name_at = Some(name.text_range());
                 }
-                let mut parts = st.syntax().children_with_tokens();
-                self_closing = parts.any(|part| part.kind() == SyntaxKind::SLASH_GT);
                 // An attribute's value is no content, so an element in it stands in no `<pre>`.
                 self.with_space_kept(false, |ctx| {
                     for attr in st.tag_attributes() {
@@ -50,10 +47,11 @@ impl LowerCtx {
                 });
             }
 
+            let end_tag = elem.as_ref().and_then(ast::Element::end_tag);
             let id = self.body.elements.alloc(Element {
                 tag,
                 is_component,
-                self_closing,
+                has_closing_tag: end_tag.is_some_and(|end| end.name_token().is_some()),
                 attrs,
                 children,
             });

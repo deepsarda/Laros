@@ -2,11 +2,12 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S021, S081, S142, S200},
+    messages::{S021, S081, S200},
 };
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
+use crate::name_case::needs_uppercase;
 use crate::parser::expr::strings::parse_string_of_pattern;
 use crate::parser::foreign::type_in_code_at;
 use crate::parser::parts::end_of_brackets;
@@ -167,23 +168,8 @@ fn report_lowercase_case(p: &mut Parser<'_>) {
     if !p.at(SyntaxKind::NAME) || text.starts_with(|c: char| c.is_ascii_uppercase()) {
         return;
     }
-    let name = p.current_range();
-    let word = text.trim_start_matches('_');
-    let example = match word.chars().next() {
-        Some(first) => format!(
-            "{}{}",
-            first.to_ascii_uppercase(),
-            &word[first.len_utf8()..]
-        ),
-        None => "Circle".to_owned(),
-    };
-    p.error_at(
-        S142 {
-            name: p.quote(name),
-            right: example,
-        },
-        name,
-    );
+    let range = p.current_range();
+    p.error_at(needs_uppercase(NoteId::ACase, text), range);
 }
 
 /// The fields after a case's name, if its `(` stands there.

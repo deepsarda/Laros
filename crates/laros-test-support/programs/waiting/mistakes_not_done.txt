@@ -12,10 +12,6 @@ A `\` in the middle of a line
 A `\u` with no number behind it
 A `_` at the end of a number
 A `_` behind the start of a hex number
-A `derived` at the top of a component's file
-A `mut` at the top of a file
-A `mut` at the top of a server file
-A `ref` at the top of a component's file
 A `return` around the markup
 A `return` in front of one tag
 A `throw` behind an `if`, without braces
@@ -25,9 +21,6 @@ A binary number that starts with a capital letter
 A binary number with a 2 in it
 A block and a map of the config behind a `=`
 A byte-order mark in the middle of a file
-A call at the top of a file
-A call at the top of a server file
-A call of a function that's nowhere
 A case with a name for its value behind `is`
 A case with its fields in braces
 A case with its fields in braces and their types behind them
@@ -44,17 +37,12 @@ A component as a function
 A component as a function that takes all its props as one
 A component as a function, whose header goes over several lines
 A component as a function, whose props have a type
-A component that's nowhere
-A component that's nowhere, with the name of a tag of HTML
 A component whose tags stand behind an arrow
 A component whose types stand behind the names of its parameters
 A component with nothing after its first line
 A component without its `()`
-A constant beside the settings
-A constant of JavaScript beside the settings
 A declaration in a condition
 A default for a parameter of a lambda or a field of a case
-A default that uses a parameter behind it
 A field with `=` and not `:`
 A field with a `-` in its name
 A field with no type
@@ -63,10 +51,7 @@ A forgotten `)` of a call
 A forgotten `)` of a header
 A forgotten `}` of an inner block
 A forgotten `}` of an insertion
-A function below the settings
-A function called like an import
 A function for every type, whose types stand behind their names
-A function for every type, without its `<T>`
 A function inside a component that gives back tags
 A function of an interface that doesn't say what it gives back
 A function over several lines with no types
@@ -104,32 +89,14 @@ A letter that names can't have
 A line that ends in a carriage return alone
 A longer type behind the name that isn't one in Laros
 A longer type behind the name that's one in Laros too
-A loop at the top of a file
 A lowercase component, or an uppercase function
-A misspelled name that a new value is written to
 A name and a `* as` in one import
 A name and a list in one import
 A name and a list in one import, from a file of one's own
-A name behind `where` that the function doesn't have
-A name spelled wrong
 A name that only starts like `$state`
-A name used above the line that makes it with no type
 A name with a `$` in front
 A name with a `$` in front where it's made and where it's used
 A name with a `$` in front, in markup
-A new variable with no type
-A new variable with no type as all that a handler does
-A new variable with no type at the top of a file
-A new variable with no type in a block, used below the block too
-A new variable with no type in a block, used in that block
-A new variable with no type in a component's body
-A new variable with no type in a component's function
-A new variable with no type that gets another value below
-A new variable with no type that holds `true`
-A new variable with no type that holds a text
-A new variable with no type, and its name misspelled below
-A new variable with no type, and one of the same name in another function
-A new variable with no type, whose value doesn't show it
 A newtype of several types
 A newtype of several types in its parentheses
 A newtype with a colon, or with nothing in front of its type
@@ -145,7 +112,6 @@ A number with a point and a unit of CSS
 A number with a unit of CSS
 A number with a unit of CSS that starts like an exponent
 A number with a unit that starts with a `0`
-A package that's set up at the top of an ordinary file
 A page and a component as functions in one file
 A page as a function
 A page as a function that waits for its data
@@ -167,11 +133,6 @@ A record in lowercase
 A record that extends another
 A record that implements an interface
 A record with its fields in parentheses
-A second block of settings
-A second block of tokens
-A second variable with the same name
-A second variable with the same name and another type
-A second variable with the same name, where the first one can change already
 A setting of another tool
 A setting outside its block
 A setting with `=`
@@ -192,19 +153,13 @@ A tag in a store
 A template string
 A text that ends in a quoted word, without its own `"`
 A text with a quoted word in it, without its own `"`
-A text without its quotes
 A token in no group
 A token of several words without its quotes
 A token with a dash in its name
 A token without its quotes
-A type behind a name that nothing imports
-A type behind the name of its file
-A type of this file behind a name that nothing imports
-A type spelled wrong
 A type that builds on another behind a colon
 A type that builds on several, over lines
 A type that starts with a digit
-A type that's nowhere, in lowercase
 A type with a `-` in its name
 A typed function
 A union of strings or numbers
@@ -213,14 +168,10 @@ A union with its cases in braces
 A union with its cases in braces over lines
 A union with no sign at all
 A union without its equals sign
-A value that calls a function which needs something from below
-A value used above its declaration
 A variable of `env` with no type
 A variable that starts with a capital letter
 A variable that starts with a digit
 A variable that's only a `_`
-A variable whose first value needs itself through a function
-A variable whose first value uses the variable itself
 A variable with a `-` in its name
 A variable with two `-` in its name
 A variable without a value, whose type has no empty one
@@ -255,8 +206,6 @@ Backticks around code that isn't Laros
 Backticks behind a call
 Backticks behind a member
 Backticks behind a member, with a value in them
-Code at the top of a file
-Colors with no `tokens` around them
 Components kept in a constant
 Destructuring a record
 Empty parentheses behind a case
@@ -271,7 +220,6 @@ Functions of a component whose types stand behind their names
 Functions of a type whose types stand behind their names
 Functions without the word `function`
 Half an emoji
-JSON
 Letters behind a number that make no unit
 Names alone in braces
 Names in a function's type
@@ -285,10 +233,8 @@ Parameters of a lambda taken apart
 Parameters with no types, in a function that has its own
 Props taken apart in the header
 Props with a type, taken apart in the header
-Settings with no block around them
 Several early `return`s
 Several parameters or fields without a type
-Several things around the settings
 Several types with a `|` between them, in every place
 Several variables in a component
 Several variables on one line
@@ -309,22 +255,14 @@ The name before its type
 The number of a character without its braces
 The number of a character without its braces, and a letter behind it
 The path of a file beside this one without its quotes
-The same name twice
-The settings of Vite, in the file of Laros
 The sign of an amount in front of a number
 The start of a hex number with nothing behind it
 The type behind the name with nothing in between
 The type on both sides of the name
 The wide space of a Chinese or Japanese keyboard
-The word `config` with a `:` behind it
-The word `config` with a `=` behind it
-The word `config` with a `=`, and a call behind it
-The word `config`, called
 The wrong kind of value
 Two `_` side by side in a number
 Two cases behind one `is`
-Two new variables with no type, one made from the other
-Two patterns of one case that make different names
 Two points between two numbers
 Two variables changed at once
 Types and functions of other languages, used below
@@ -371,17 +309,13 @@ What a function gives back stands behind its parentheses
 `async function`
 `async` behind an `export` or an `expose`
 `async` in front of a component and a page
-`break` and `continue`, spelled wrong
 `children` taken apart in a layout
 `class … extends`
 `class`
 `const`
 `const`, `let` and `var` with the type behind the name
-`count += 1` in a component's function, with no `count`
-`count += 1` with no `count`
 `export default async` in a server file
 `export default async` in front of a function
-`export default { … }`
 `export default` before a component
 `export default` with only a name behind it
 `fn add(a: i32) -> i32`
@@ -411,15 +345,12 @@ What a function gives back stands behind its parentheses
 `return` in a loop
 `return` in a page
 `return` in each branch, with nothing below
-`return` in front of parentheses, spelled wrong
 `return` in the arms of a `match`
 `return` of one of two
 `return` that leaves an `after response` early
 `return` to show nothing
 `return` with a value in an `after response`
-`self` in a store
 `self` in front of another parameter
-`self` outside an `impl`
 `string | null`
 `string[]`
 `switch`, spelled wrong

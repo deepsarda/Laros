@@ -122,7 +122,7 @@ fn said(error: Shown) -> String {
 }
 
 fn plain(name: &str) -> String {
-    said(Shown::saying(F007::Unknown { name }))
+    said(Shown::saying(F007::Function { name }))
 }
 
 fn shared_by(name: &str, path: &str) -> String {

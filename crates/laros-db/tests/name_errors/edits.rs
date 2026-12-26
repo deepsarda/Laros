@@ -45,17 +45,19 @@ pub(crate) fn bytes_of(locate: &DbLocate<'_>, anchor: &Anchor) -> Range<u32> {
     u32::from(range.start())..u32::from(range.end())
 }
 
-/// What `changes` of `source` write, and over what: from the first to the last, with what stands between them,
+/// Text that `laros fix` writes, and what it writes it over.
+pub(crate) type Replacement = (String, Range<u32>);
+
+/// What `changes` of `source` write, and over what. Those on one line are one, with what stands between them,
 /// like the `ready` that a `(` and a `)` go around. One that inserts replaces nothing, so its place has no
 /// length.
 #[track_caller]
-pub(crate) fn as_one_replacement(
+pub(crate) fn as_replacements(
     source: &str,
     changes: &[Change],
     bytes: impl Fn(&Anchor) -> Range<u32>,
-) -> (String, Range<u32>) {
-    let mut written = String::new();
-    let mut over: Option<Range<u32>> = None;
+) -> Vec<Replacement> {
+    let mut found: Vec<Replacement> = Vec::new();
     for change in changes {
         let Change::Text { at, place, text } = change else {
             panic!("the edit doesn't write text: {changes:?}");
@@ -66,25 +68,36 @@ pub(crate) fn as_one_replacement(
             Place::After => at.end..at.end,
             Place::Replace => at,
         };
-        let start = over.map_or(at.start, |before| {
-            written += &source[before.end as usize..at.start as usize];
-            before.start
-        });
-        over = Some(start..at.end);
-        written += text;
+        let between = found
+            .last()
+            .map(|(_, over)| &source[over.end as usize..at.start as usize]);
+        match (found.last_mut(), between) {
+            (Some((written, over)), Some(between)) if !between.contains('\n') => {
+                *written += between;
+                *written += text;
+                over.end = at.end;
+            }
+            _ => found.push((text.clone(), at)),
+        }
     }
-    (written, over.expect("a change"))
+    found
 }
 
-/// `words`, and what `laros fix` writes: its text, and where, when that isn't the error's own place.
-pub(crate) fn with_rewrite(words: String, rewrite: Option<(&str, Option<Range<u32>>)>) -> String {
-    let rewrite = rewrite.map_or_else(String::new, |(text, over)| {
-        let over = over.map_or_else(String::new, |over| {
+/// `words`, and what `laros fix` writes for an error at `error`: each text, and where, when that isn't the
+/// error's own place.
+pub(crate) fn with_rewrites(
+    words: String,
+    rewrites: &[Replacement],
+    error: Option<&Range<u32>>,
+) -> String {
+    rewrites.iter().fold(words, |words, (text, over)| {
+        let place = if Some(over) == error {
+            String::new()
+        } else {
             format!(" over {}..{}", over.start, over.end)
-        });
-        format!(" [writes {text}{over}]")
-    });
-    words + &rewrite
+        };
+        format!("{words} [writes {text}{place}]")
+    })
 }
 
 /// `words`, and whether what `laros fix` writes changes what the program does.

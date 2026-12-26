@@ -7,7 +7,7 @@
 
 use laros_diagnostics::{
     Code, Message, NoteId,
-    messages::{F034, F036, S020},
+    messages::{F034, S020},
 };
 use laros_hir::{
     BodyOwner, BodySourceMap, FileKind, classify_file_kind, lower_body, lower_item_tree,
@@ -171,7 +171,7 @@ fn an_impls_dotted_type_is_reported_at_the_module_no_import_brings_in() {
         reported("lib/a.lr", &src),
         [Reported {
             at: at(&src, "Strip", 0),
-            ..Reported::saying(F036::Unknown { name: "Strip" })
+            ..Reported::saying(F034::NothingImported { name: "Strip" })
         }]
     );
 }
@@ -181,7 +181,11 @@ fn an_impls_dotted_type_is_reported_at_the_module_no_import_brings_in() {
 #[test]
 fn a_records_type_parameter_is_unknown_in_an_impls_head() {
     let src = "record Page<T> { T first }\nimpl Comparable for T { }\n";
-    assert_eq!(reported("lib/a.lr", src), [no_type(src, "T", 2, None)]);
+    let expected = Reported {
+        at: at(src, "T", 2),
+        ..Reported::saying(F034::SingleLetter { name: "T" })
+    };
+    assert_eq!(reported("lib/a.lr", src), [expected]);
 }
 
 /// The missing type is the syntax's one error: name resolution adds none.

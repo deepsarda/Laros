@@ -452,17 +452,6 @@ macro_rules! syntax_notes {
             /// `async`, before a lambda.
             LambdaWithoutAsync => "Write the lambda without it: one that waits needs no word for it.",
 
-            // What stands in the one block of its file, and what to write instead of what stands outside
-            // it (`S190`).
-
-            SettingsInConfig => "settings in `app.config.lr`",
-            TokensInTokens => "design tokens in `tokens.lr`",
-            WriteSettingsLike => "Write them like `config { target: Node() }`.",
-            WriteTokensLike => "Write them like `tokens { color { brand: \"#0a7\" } }`.",
-            /// Of a second block.
-            PutSettingsInTheFirst => "Put its settings in the first one.",
-            PutTokensInTheFirst => "Put its tokens in the first one.",
-
             // What a `=` can't do where it stands, and what's written there (`S173`). `«0»` is the
             // left side.
 

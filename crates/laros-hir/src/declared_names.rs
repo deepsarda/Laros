@@ -6,7 +6,6 @@ use std::sync::Arc;
 
 use laros_base::{FilePath, Name};
 
-use crate::declared::{as_renamed, is_named_capitalized};
 use crate::exports::{ExportVisibility, FileExports};
 use crate::item_tree::{ItemKind, Shared};
 
@@ -77,8 +76,7 @@ impl DeclaredNames {
     }
 }
 
-/// What a file with these `exports` declares: each name [as it's to be called](as_renamed), its kind, and
-/// how it's shared.
+/// What a file with these `exports` declares: each name, its kind, and how it's shared.
 fn declarations(exports: &FileExports) -> impl Iterator<Item = (Name, ItemKind, Option<Sharing>)> {
     let shared = exports.entries.iter().map(|entry| {
         let sharing = Sharing {
@@ -90,10 +88,7 @@ fn declarations(exports: &FileExports) -> impl Iterator<Item = (Name, ItemKind, 
     let private = exports.private_names.iter();
     shared
         .chain(private.map(|(name, &kind)| (name, kind, None)))
-        .map(|(name, kind, sharing)| {
-            let name = as_renamed(name, is_named_capitalized(kind));
-            (name, kind, sharing)
-        })
+        .map(|(name, kind, sharing)| (name.clone(), kind, sharing))
 }
 
 /// A number that's the same for each spelling of `name` in other letter cases. A name has only the letters

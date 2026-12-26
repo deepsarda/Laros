@@ -28,7 +28,6 @@ mod names_to_offer;
 mod placement;
 mod programs_that_differ;
 mod project_names;
-mod provided_names;
 mod signature_types;
 mod what_a_file_holds;
 mod words_of_other_languages;

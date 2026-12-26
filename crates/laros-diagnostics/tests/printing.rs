@@ -31,7 +31,7 @@ fn anchor() -> Anchor {
     }
 }
 
-/// `F006` about `toggle`, which is declared at the [anchor].
+/// `F006` about `toggle`, which is declared at the [anchor], with the whole place where it says a line.
 fn not_yet() -> Message {
     F006 {
         name: "toggle",
@@ -49,12 +49,11 @@ fn with_no_source_a_quote_and_a_place_print_an_ellipsis() {
     assert_eq!(Arg::At(anchor()).print(&NoSource, MessageLine::First), "…");
     assert_eq!(
         not_yet().text(&NoSource),
-        "`toggle` isn't declared yet: it's declared below, at …"
+        "`toggle` doesn't exist yet on this line, because you only make it on line …"
     );
 }
 
-/// Scope's error example, printed through a source that places the declaration: "`toggle`
-/// isn't declared yet: it's declared below, at basket.component.lr:5."
+/// The place is printed as the source gives it, in the first line and in the help.
 #[test]
 fn through_a_source_a_place_prints_as_the_source_places_it() {
     let source = Fixed {
@@ -63,11 +62,11 @@ fn through_a_source_a_place_prints_as_the_source_places_it() {
     };
     assert_eq!(
         not_yet().text(&source),
-        "`toggle` isn't declared yet: it's declared below, at basket.component.lr:5"
+        "`toggle` doesn't exist yet on this line, because you only make it on line basket.component.lr:5"
     );
     assert_eq!(
         not_yet().help(&source),
-        "Move its declaration above this line."
+        "Move line basket.component.lr:5 up, so that it comes before this one."
     );
     // A source with no place for the anchor (a node that's gone) prints the ellipsis too.
     let gone = Fixed {

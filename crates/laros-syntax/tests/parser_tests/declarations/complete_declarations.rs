@@ -4,10 +4,7 @@
 //! (Language specification → Lexical structure → Statements and line breaks). A `(`, a `[`, a `{`
 //! and a tag aren't such tokens, though on one line they could go on.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S017, S072},
-};
+use laros_diagnostics::messages::{S017, S072};
 
 use crate::reads_as::{assert_reads_as, without_trivia};
 use crate::{Diag, Entry, assert_parse, at, check, diag, minus_below};
@@ -126,29 +123,26 @@ fn assert_two_items(firsts: &[&str]) {
     }
 }
 
-/// The one error of a line that no item of a file starts with, at its first token.
-fn no_item(input: &str, line: &str, token: &str) -> Diag {
-    let start = at(input, line, 0).start;
-    diag(
-        S072 {
-            found: token,
-            fix: NoteId::MoveIntoWhatUsesIt,
-        },
-        start..start + token.len(),
-        token,
-    )
+/// The one error of `line`, which no item of a file starts with.
+fn no_item(input: &str, line: &str) -> Diag {
+    let at = at(input, line, 0);
+    if line.starts_with('<') {
+        diag(S072::Tag {}, at, line)
+    } else {
+        diag(S072::ToDo {}, at, line)
+    }
 }
 
-/// Asserts that `line`, below each of `firsts`, is one error at `token`, its first, and that what's
-/// above is what it is alone.
+/// Asserts that `line`, below each of `firsts`, is one error, and that what's above is what it is
+/// alone.
 #[track_caller]
-fn assert_not_joined(firsts: &[&str], line: &str, token: &str) {
+fn assert_not_joined(firsts: &[&str], line: &str) {
     for first in firsts {
         let alone = check(Entry::File, first);
         let first_tree = without_trivia(&alone.root());
         let input = format!("{first}\n{line}\nend()\n");
         let checked = check(Entry::File, &input);
-        assert_eq!(checked.diags, [no_item(&input, line, token)], "{input:?}");
+        assert_eq!(checked.diags, [no_item(&input, line)], "{input:?}");
         let tree = without_trivia(&checked.root());
         assert_eq!(tree[..first_tree.len()], first_tree, "{input:?}");
         // The error node of the line, and the statement below it.
@@ -162,22 +156,22 @@ fn assert_not_joined(firsts: &[&str], line: &str, token: &str) {
 
 #[test]
 fn a_line_that_starts_with_a_bracket_isnt_joined_to_the_declaration_above() {
-    assert_not_joined(&COMPLETE, "(below)", "(");
-    assert_not_joined(&COMPLETE, "[below]", "[");
-    assert_not_joined(&COMPLETE, "{ \"below\": 1 }", "{");
+    assert_not_joined(&COMPLETE, "(below)");
+    assert_not_joined(&COMPLETE, "[below]");
+    assert_not_joined(&COMPLETE, "{ \"below\": 1 }");
 }
 
 #[test]
 fn a_line_that_starts_with_a_bracket_isnt_a_call_or_an_index_of_the_chain_above() {
-    assert_not_joined(&COMPLETE_CHAINS, "(below)", "(");
-    assert_not_joined(&COMPLETE_CHAINS, "[below]", "[");
+    assert_not_joined(&COMPLETE_CHAINS, "(below)");
+    assert_not_joined(&COMPLETE_CHAINS, "[below]");
 }
 
 /// "A `<` directly followed by a name starts a tag", so it's no type argument of a name above.
 #[test]
 fn a_line_that_starts_with_a_tag_isnt_joined_to_the_declaration_above() {
-    assert_not_joined(&COMPLETE, "<below>x</below>", "<");
-    assert_not_joined(&COMPLETE, "<Below/>", "<");
+    assert_not_joined(&COMPLETE, "<below>x</below>");
+    assert_not_joined(&COMPLETE, "<Below/>");
 }
 
 /// Asserts that `line`, which starts with a `-`, is the one error of a line that could subtract, and
@@ -264,9 +258,9 @@ fn an_exported_constant_above_lines_that_could_go_on_with_it() {
         Entry::File,
         input,
         &[
-            no_item(input, "(e)", "("),
-            no_item(input, "[h]", "["),
-            no_item(input, "(string id)", "("),
+            no_item(input, "(e)"),
+            no_item(input, "[h]"),
+            no_item(input, "(string id)"),
         ],
     );
 }

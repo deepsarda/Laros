@@ -71,7 +71,7 @@ fn read_to_print(db: &LarosDb, keys: &Keys) -> Vec<(String, String)> {
 fn errors_that_quote_nothing(above: u32) -> Vec<Printed> {
     vec![
         error(S007 {}, (above + 2, 12)),
-        error(F007::Unknown { name: "nope" }, (above + 3, 12)),
+        error(F007::UnknownOrAText { name: "nope" }, (above + 3, 12)),
     ]
 }
 

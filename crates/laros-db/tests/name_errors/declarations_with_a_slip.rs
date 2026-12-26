@@ -9,7 +9,7 @@ use laros_diagnostics::{
     messages::{S020, S174, S175, S178},
 };
 
-use crate::{Expected, assert_errors, assert_undeclared, error, of_word, unknown};
+use crate::{Expected, assert_errors, assert_undeclared, error, of_word, unknown_or_text};
 
 /// The name a mistake's declaration has, the declaration with its marks, and its one error.
 struct Slip {
@@ -120,7 +120,7 @@ fn an_interface_of_fields_is_declared_for_the_types_that_name_it() {
             error(S175 {
                 fix: NoteId::MakeItARecord,
             }),
-            unknown("wrong1", None),
+            unknown_or_text("wrong1"),
         ],
     );
 }

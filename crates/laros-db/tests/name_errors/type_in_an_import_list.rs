@@ -5,7 +5,10 @@
 use laros_diagnostics::{Arg, NoteId, messages::S156};
 
 use crate::names_in_other_files::Missing;
-use crate::{Expected, assert_errors, assert_no_errors, error, no_type, not_in_file, unknown};
+use crate::{
+    Expected, assert_errors, assert_no_errors, error, no_type, not_in_file, unknown_component,
+    unknown_function,
+};
 
 const TYPES: (&str, &str) = (
     "lib/b.lr",
@@ -112,8 +115,8 @@ fn every_name_after_import_type_counts_as_imported_and_no_other_does() {
             import_type("{ A, B as Bee }"),
             no_type("Nope"),
             left_out("C"),
-            unknown("foo", None),
-            unknown("Card", None),
+            unknown_function("foo"),
+            unknown_component("Card"),
         ],
     );
     assert_errors(

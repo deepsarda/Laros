@@ -12,7 +12,7 @@ use laros_hir::{BodyOwner, lower_body, lower_item_tree};
 use laros_syntax::parse_file;
 
 use super::marked::{Shown, errors, unmarked};
-use super::whole_file::{Found, not_declared, resolve_whole_file};
+use super::whole_file::{Found, maybe_a_text, not_declared, resolve_whole_file};
 use crate::{fp, said_at, shown_codes};
 
 /// The errors of `src` are those of `marked`: at each place that opens with a `{` or a `[`, the one
@@ -34,7 +34,12 @@ fn assert_apart_and_unknown(path: &str, marked: &str) {
     });
     let unknown = names.into_iter().map(|at| {
         let name = &src[at.clone()];
-        said_at(at, F007::Unknown { name })
+        // One that's handed over whole may be a text.
+        if src[..at.start].ends_with("=> ") {
+            said_at(at, F007::Unknown { name })
+        } else {
+            said_at(at, F007::UnknownOrAText { name })
+        }
     });
     let expected: Vec<Shown> = apart.chain(unknown).collect();
     assert_eq!(errors(path, &src), expected, "{src}");
@@ -197,7 +202,7 @@ fn a_misspelled_use_of_a_name_taken_apart_offers_the_name() {
                 near: "title",
             },
         ),
-        said_at(after.clone(), F007::Unknown { name }),
+        said_at(after.clone(), F007::UnknownOrAText { name }),
     ];
     assert_eq!(errors("lib/a.lr", &src), expected);
 }
@@ -230,7 +235,7 @@ fn the_names_a_declarations_own_parameter_takes_apart_are_declared_in_its_signat
         file.errors,
         [
             taken_apart("3:17", "{ id }: Props"),
-            not_declared("4:19", "wrong"),
+            maybe_a_text("4:19", "wrong"),
         ]
     );
     assert_eq!(
@@ -254,10 +259,10 @@ fn the_names_a_declarations_own_parameter_takes_apart_are_declared_in_its_signat
     assert_eq!(
         file.errors,
         [
-            not_declared("2:17", "id"),
+            maybe_a_text("2:17", "id"),
             not_declared("3:28", "id"),
-            not_declared("4:12", "id"),
-            not_declared("4:19", "wrong"),
+            maybe_a_text("4:12", "id"),
+            maybe_a_text("4:19", "wrong"),
         ]
     );
 }
@@ -301,7 +306,10 @@ fn a_name_that_no_lost_parameter_takes_apart_is_still_an_error() {
         };
         assert_eq!((lost.0, lost.1.start), (code, 16), "{src}");
         let at = head.len() + "log.info(".len();
-        let expected: Shown = said_at(at..at + "wrong".len(), F007::Unknown { name: "wrong" });
+        let expected: Shown = said_at(
+            at..at + "wrong".len(),
+            F007::UnknownOrAText { name: "wrong" },
+        );
         assert_eq!(*unknown, expected, "{src}");
     }
 }

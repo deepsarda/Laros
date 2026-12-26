@@ -7,7 +7,7 @@ use laros_diagnostics::{
     messages::{F002, F050, F051, S006},
 };
 
-use crate::{Expected, assert_errors, error, unknown};
+use crate::{Expected, assert_errors, error, unknown_function};
 
 fn empty() -> Expected {
     error(F051 {})
@@ -46,7 +46,7 @@ fn each_empty_name_of_an_import_is_an_error_and_the_names_beside_them_none() {
                 "}\n",
             ),
         )],
-        &[empty(), empty(), unknown("z", None)],
+        &[empty(), empty(), unknown_function("z")],
     );
 }
 

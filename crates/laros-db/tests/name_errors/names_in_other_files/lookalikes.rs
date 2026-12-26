@@ -3,8 +3,8 @@
 //! and a correct program has none.
 
 use super::Missing::{Name, Type};
-use super::{PAGE, PART, Row, SERVER, SHOP, assert_shown};
-use crate::assert_no_errors;
+use super::{PAGE, PART, Row, SERVER, SHOP, shown_in};
+use crate::{assert_no_errors, project};
 
 const CART: (&str, &str) = (SHOP, "function number cart() { return 1 }\n");
 
@@ -59,13 +59,20 @@ fn a_capitalized_value_waits_for_its_type_beside_another_files_of_the_same_name(
     }
 }
 
-/// Asserts for each row that the use has the error that it has without the other file.
+/// Asserts for each row that the use has one error at its mark, the same one with the other file as without.
 #[track_caller]
 fn assert_says_nothing_of_the_file(rows: &[Row<'_>]) {
-    for &(missing, name, other, used) in rows {
-        let plain = [missing.plain(name)];
-        assert_shown(&[used], &plain);
-        assert_shown(&[other, used], &plain);
+    for &(_, name, other, used) in rows {
+        let (db, marks) = project(&[used]);
+        let (_, _, mark) = &marks[0];
+        let alone = shown_in(&db, &[used]);
+        let [(_, at, said)] = &alone[..] else {
+            panic!("{used:?} has {alone:?}");
+        };
+        assert_eq!(at.as_ref(), Some(mark), "{used:?}");
+        assert!(said.contains(&format!("`{name}`")), "{said}");
+        let both = [other, used];
+        assert_eq!(shown_in(&project(&both).0, &both), alone, "{both:?}");
     }
 }
 
@@ -156,7 +163,7 @@ fn a_page_or_a_layout_is_told_to_tests_alone() {
     ]);
 }
 
-/// One that can't stand there, or whose right spelling a body of this file has: the import of that would lead to
+/// A function is no type. And where a body of this file has the right spelling, the import of that would lead to
 /// the next error.
 #[test]
 fn a_name_in_another_letter_case_that_cannot_stand_there_is_not_told() {
@@ -164,12 +171,6 @@ fn a_name_in_another_letter_case_that_cannot_stand_there_is_not_told() {
     let taken = format!("function number g(number carT) {{ return carT }}\n{user}");
     let of_type = "function void f(«Cart» c) { log.info(c) }\n";
     assert_says_nothing_of_the_file(&[
-        (
-            Name,
-            "cart",
-            (SHOP, "record Cart { string id }\n"),
-            ("lib/a.lr", user),
-        ),
         (
             Name,
             "cart",
@@ -191,30 +192,6 @@ fn a_declaration_that_cannot_stand_there_is_not_told() {
     assert_says_nothing_of_the_file(&[
         (Type, "Cart", component, of_type),
         (Name, "Cart", (SHOP, "record Cart { string id }\n"), of_tag),
-        // A type parameter's bound or a field is a type; so is what a clause requires, and a store isn't.
-        (
-            Type,
-            "Cart",
-            ("lib/cart.store.lr", "store Cart { mut number n = 0 }\n"),
-            of_type,
-        ),
-        // A function has no members.
-        (
-            Name,
-            "cart",
-            CART,
-            ("lib/a.lr", "function number f() { return «cart».total }\n"),
-        ),
-        // Only a tag stands in a `@reads`.
-        (
-            Name,
-            "Cart",
-            (SHOP, "record Cart { string id }\n"),
-            (
-                "db/a.lr",
-                "@reads(«Cart»)\nfunction number f() { return 1 }\n",
-            ),
-        ),
     ]);
 }
 
@@ -280,9 +257,9 @@ fn a_name_that_a_broken_import_brings_in_has_that_error_alone() {
 }
 
 /// "Nothing else can be mocked" than an `expose`d function (Language specification → Statements → Statements
-/// in a test, rule 5).
+/// in a test, rule 5), and which one is meant isn't looked for in other files.
 #[test]
-fn a_mock_is_told_no_function_that_cannot_be_mocked() {
+fn a_mock_is_told_no_function_of_another_file() {
     let test = ("lib/a.test.lr", "test \"a\" { «mock total => 2» }\n");
     assert_says_nothing_of_the_file(&[
         (
@@ -295,6 +272,12 @@ fn a_mock_is_told_no_function_that_cannot_be_mocked() {
             Name,
             "total",
             (SERVER, "export function number total() { return 1 }\n"),
+            test,
+        ),
+        (
+            Name,
+            "total",
+            (SERVER, "expose function number total() { return 1 }\n"),
             test,
         ),
     ]);

@@ -42,6 +42,4 @@ SOURCE_FILE@0..53
     R_BRACE@51..52 "}"
   NEWLINE@52..53 "\n"
 === DIAGNOSTICS ===
-S072@21..23 "||"
-    found: ||
-    fix: RemoveItOrDeclare
+S072.unfinished@21..30 "|| Square"

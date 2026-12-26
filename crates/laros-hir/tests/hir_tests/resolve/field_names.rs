@@ -7,7 +7,7 @@
 use laros_hir::{Expr, Stmt};
 
 use crate::resolve::resolve_first_item;
-use crate::resolve::whole_file::{Found, not_declared, resolve_whole_file};
+use crate::resolve::whole_file::{maybe_a_text, not_declared, resolve_whole_file};
 
 /// A record with a list of records, each with a field that nothing else is named like, and a
 /// `@validate` method that builds its errors.
@@ -142,7 +142,6 @@ function FieldError f() {
 /// nothing else in the file.
 #[test]
 fn a_bare_name_beside_the_three_places_is_looked_up_like_any_other() {
-    let unknown = |at: &str| -> Found { not_declared(at, "nope") };
     for (src, at) in [
         // The other fields of a `FieldError`, and the message of `@field`.
         (
@@ -180,6 +179,12 @@ fn a_bare_name_beside_the_three_places_is_looked_up_like_any_other() {
         ("record R { @check(nope) string a }\n", "1:19"),
     ] {
         let file = resolve_whole_file("lib/a.lr", src);
-        assert_eq!(file.errors, [unknown(at)], "{src}");
+        // An attribute's name isn't told as a text.
+        let unknown = if src.contains('@') {
+            not_declared
+        } else {
+            maybe_a_text
+        };
+        assert_eq!(file.errors, [unknown(at, "nope")], "{src}");
     }
 }

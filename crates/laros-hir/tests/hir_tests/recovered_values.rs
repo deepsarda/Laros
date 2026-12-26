@@ -216,7 +216,7 @@ fn a_tagged_string_broken_off_at_its_line_is_the_name_alone() {
         Element {
             tag: Name::new("p"),
             is_component: false,
-            self_closing: false,
+            has_closing_tag: false,
             attrs: vec![],
             children: vec![MarkupChild::Insertion(e(0))],
         }
@@ -238,7 +238,7 @@ fn a_hole_left_open_in_a_quoted_value_holds_its_code_and_the_text_goes_on() {
         Element {
             tag: Name::new("p"),
             is_component: false,
-            self_closing: false,
+            has_closing_tag: true,
             attrs: vec![Attr {
                 prefix: AttrPrefix::Plain,
                 name: Name::new("class"),

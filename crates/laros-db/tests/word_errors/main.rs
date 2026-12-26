@@ -106,6 +106,9 @@ fn errors_by(
     errors
 }
 
+/// The errors for a name that's declared nowhere and that no row is about.
+const NOWHERE: [&str; 3] = ["F007.unknown", "F007.unknown-or-a-text", "F007.function"];
+
 fn found_in(text: &str, error: &Diagnostic, locate: &DbLocate<'_>) -> Found {
     let bytes = |at: &Anchor| -> Option<Range<usize>> {
         let range = locate.range(at)?;
@@ -142,9 +145,17 @@ fn found_in(text: &str, error: &Diagnostic, locate: &DbLocate<'_>) -> Found {
             safe: edit.safe,
         }
     });
+    let range = bytes(&error.anchor);
+    // How such a name is used tells what to do about it, and `name_errors` tests that. Here it only matters
+    // that it has no row.
+    if NOWHERE.contains(&&*error.message.name())
+        && let Some(range) = range
+    {
+        return undeclared(&text[range.clone()], range);
+    }
     Found {
         code: error.code(),
-        range: bytes(&error.anchor),
+        range,
         said: [error.message.text(locate), error.message.help(locate)],
         fixed,
     }

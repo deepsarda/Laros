@@ -11,7 +11,6 @@ use laros_diagnostics::{
 };
 
 use crate::database_name::reached_as;
-use crate::declared::{as_renamed, is_named_capitalized};
 use crate::exports::{ExportEntry, FileExports, is_visible_to};
 use crate::file_kind::{FileKind, classify_file_kind};
 use crate::item_tree::ItemKind;
@@ -84,8 +83,7 @@ impl<'a> SharedName<'a> {
             FileKind::Client | FileKind::Worker if is_function => F029::Export { name }.into(),
             FileKind::Database if is_function => {
                 let file = reached_as(self.file).unwrap_or_else(Name::missing);
-                let function = as_renamed(self.name, is_named_capitalized(kind));
-                let right = format!("db.{file}.{function}");
+                let right = format!("db.{file}.{name}");
                 F029::Database { name, right }.into()
             }
             FileKind::Server | FileKind::RouteServer | FileKind::Client | FileKind::Worker => {

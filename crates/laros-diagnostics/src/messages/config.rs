@@ -74,8 +74,44 @@ messages! {
         ],
     }
     S190 {
-        holes: [what, word, fix],
-        text: "«what» stand in one `«word» { … }` block",
-        help: ["«fix»"],
+        Config {
+            holes: [],
+            text: "Your settings go inside a `config { … }` block",
+            help: ["Write the word `config`, and put them between its braces, for example: `config { target: Node(port: 3000) }`."],
+        }
+        ConfigWithASign {
+            holes: [sign],
+            text: "`config` has its `{` right after it",
+            help: ["Take out the `«sign»`, for example: `config { target: Node(port: 3000) }`."],
+            quick_fix: 0 => "takes it out, a `(` together with its `)`",
+        }
+        ConfigAndSomethingElse {
+            holes: [],
+            text: "This file only holds your settings, so apart from imports and tests, nothing goes beside `config { … }`",
+            help: [
+                "To use a value in your settings, write it right where it's needed, for example: `publicUrl: \"https://todos.example\"`.",
+                "To read a value from the environment, list it in the `env` block, for example: `env { string databaseUrl }`.",
+                "To use a plugin, put it in `vite`, for example: `vite { plugins: [tailwindcss()] }`.",
+                "To use this somewhere else in your app, move it to a file of its own.",
+            ],
+        }
+        SecondConfig {
+            holes: [],
+            text: "There's already a `config` block above, and the file can only have one",
+            help: ["Move these settings into the first one."],
+        }
+        Tokens {
+            holes: [],
+            text: "Your colors, sizes and other tokens go inside a `tokens { … }` block",
+            help: ["Write the word `tokens`, and put them between its braces, for example: `tokens { color { brand: \"#0a7\" } }`."],
+        }
+        SecondTokens {
+            holes: [],
+            text: "There's already a `tokens` block above, and the file can only have one",
+            help: [
+                "If they belong together, move these into the first one.",
+                "For other colors in the dark, write a theme, for example: `theme Dark { color { brand: \"#0fa\" } }`.",
+            ],
+        }
     }
 }

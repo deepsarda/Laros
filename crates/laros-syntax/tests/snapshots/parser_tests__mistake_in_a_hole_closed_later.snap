@@ -23,6 +23,4 @@ SOURCE_FILE@0..13
       STRING_CLOSE@11..12 "\""
   NEWLINE@12..13 "\n"
 === DIAGNOSTICS ===
-S072@0..12 "x \"@{\n\"\\q\"}\""
-    found: x "@{ "\q"}"
-    fix: MoveIntoWhatUsesIt
+S072.to-do@0..12 "x \"@{\n\"\\q\"}\""

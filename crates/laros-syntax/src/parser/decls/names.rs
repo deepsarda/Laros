@@ -3,11 +3,10 @@
 use laros_base::TextRange;
 use laros_diagnostics::{
     NoteId,
-    messages::{S095, S106, S107},
+    messages::{S095, S107},
 };
 
 use crate::SyntaxKind;
-use crate::name_case::{in_lower_camel_case, lowercase_fix};
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::{Parser, note};
 
@@ -78,22 +77,4 @@ pub(crate) fn bump_keyword_as_name(p: &mut Parser<'_>) {
     let range = p.current_range();
     let keyword = p.quote(range);
     p.error_bump(S095 { name: keyword });
-}
-
-/// Reports a constant declared with the name in `range`, which starts with an uppercase letter, and
-/// returns the name to give it, for a message beside this one to write the same. One with a letter
-/// that no name has is the lexer's to report.
-pub(crate) fn report_uppercase_constant(p: &mut Parser<'_>, range: TextRange) -> String {
-    let name = &p.text()[range];
-    if name.is_ascii() {
-        let fix = lowercase_fix(p.quote(range), name);
-        p.error_at(
-            S106 {
-                kind: NoteId::ConstantNames,
-                fix,
-            },
-            range,
-        );
-    }
-    in_lower_camel_case(name)
 }

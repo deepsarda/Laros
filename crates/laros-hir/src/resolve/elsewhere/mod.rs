@@ -61,7 +61,7 @@ impl ResolveCtx<'_> {
             return;
         };
         let reported = (error.code(), error.anchor.clone());
-        let code = if matches!(namespace, Namespace::Type | Namespace::IsTarget) {
+        let code = if matches!(wanted, Wanted::Type | Wanted::Used) {
             Code::F034
         } else {
             Code::F007

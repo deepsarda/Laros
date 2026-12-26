@@ -280,7 +280,7 @@ fn a_tag_before_a_string_has_the_error_of_its_row() {
 /// `pass`, which Python writes alone in a block.
 #[test]
 fn a_word_alone_on_its_line_has_the_error_of_its_row_only_there() {
-    let alone: [File<'_>; 9] = [
+    let mut alone: Vec<File<'_>> = vec![
         (LR, "function void go() { § }\n"),
         (LR, "function void go() {\n  §\n}\n"),
         (
@@ -297,26 +297,25 @@ fn a_word_alone_on_its_line_has_the_error_of_its_row_only_there() {
             LR,
             "function void go(List<number> l) { l.forEach((number n) => { log.info(n); § }) }\n",
         ),
+        (
+            LR,
+            "function void go(List<number> l) { l.forEach((number n) => { § }) }\n",
+        ),
         ("lib/a.test.lr", "test \"a\" { § }\n"),
         (
             COMPONENT,
             "component C() {\n  effect { § }\n  <p>a</p>\n}\n",
         ),
     ];
+    // The first two are statements by themselves. All that an arm or a lambda does stands alone too.
+    let (does_nothing_else, values): (Vec<File<'_>>, Vec<File<'_>>) = VALUES[2..]
+        .iter()
+        .partition(|(_, place)| place.contains("=> §"));
+    alone.extend(does_nothing_else);
     assert_all(|wrong| {
         for (id, _, word) in words_at(Place::Line) {
             check_in(wrong, &alone, "«§»", (id, word), |_, _| None);
-            // The first two are statements by themselves. The one name of a lambda is its value, with
-            // braces or without.
-            let in_braces = "function void go(List<number> l) { l.forEach((number n) => { § }) }\n";
-            check_in(
-                wrong,
-                &[(LR, in_braces)],
-                "«§»",
-                (id, word),
-                |_, mark| Some(vec![undeclared(word, mark)]),
-            );
-            check_in(wrong, &VALUES[2..], "«§»", (id, word), |_, mark| {
+            check_in(wrong, &values, "«§»", (id, word), |_, mark| {
                 Some(vec![undeclared(word, mark)])
             });
             for (_, code) in &USES[1..] {

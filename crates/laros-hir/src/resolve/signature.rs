@@ -7,10 +7,10 @@ use std::collections::BTreeMap;
 use laros_base::Name;
 use laros_diagnostics::{
     Anchor, Arg, BodyPart, BodyRef, Message, NoteId,
-    messages::{F005, F009, F012, F061, G008},
+    messages::{F005, F009, F055, F061, G008},
 };
 
-use crate::body::{Body, ClauseTypes, ExprId, LocalId, LocalOrigin, TypeRef, TypeRefId};
+use crate::body::{Body, ClauseTypes, ExprId, LocalId, TypeRef, TypeRefId};
 use crate::file_kind::FileKind;
 use crate::item_tree::{ItemKey, ItemKind};
 use crate::misplaced::takes;
@@ -34,7 +34,7 @@ pub fn resolve_signature_body(
 }
 
 /// Resolves a signature [`Body`]: every type the signature writes, once (Compiler → 10. The
-/// front end → Bodies), with `F005` for a field declared twice and `F038` for a `where` name
+/// front end → Bodies), with `F005` for a field declared twice and `F034` for a `where` name
 /// that is no type parameter; then the arguments of every attribute in it, and its parameters'
 /// and fields' defaults, with the order rules for defaults (Scope, rules 6 and 7).
 #[must_use]
@@ -64,15 +64,13 @@ fn resolve(
     ctx.with_own_type_params(|ctx| {
         ctx.in_scope(|ctx| {
             ctx.resolve_signature_types(item.kind);
-            ctx.under_clauses(&types.clauses, |ctx| {
-                ctx.seeing_parameters(&body.params, |ctx| {
-                    ctx.resolve_attributes(&entries.attr_args);
-                    for entry in &entries.param_attr_args {
-                        ctx.resolve_attribute(&entry.attr, &entry.args);
-                    }
-                });
-                ctx.resolve_defaults((&body.params, &types.params), &entries.param_defaults);
+            ctx.seeing_parameters(&body.params, |ctx| {
+                ctx.resolve_attributes(&entries.attr_args);
+                for entry in &entries.param_attr_args {
+                    ctx.resolve_attribute(&entry.attr, &entry.args);
+                }
             });
+            ctx.resolve_defaults((&body.params, &types.params), &entries.param_defaults);
             // Fields, a union's members and `env` entries aren't names in scope, so the arguments
             // of their attributes see the file's scope only.
             for entry in &entries.field_attr_args {
@@ -110,10 +108,8 @@ impl ResolveCtx<'_> {
                 continue;
             }
             if let Some(&first) = seen.get(&name) {
-                let message = F005 {
-                    name,
-                    first: self.local_declared(first),
-                };
+                let first = self.local_declared(first);
+                let message = F005::AnythingElse { name, first };
                 self.report(message, ResolveAnchor::Local(local));
             } else {
                 seen.insert(name, local);
@@ -249,6 +245,7 @@ impl ResolveCtx<'_> {
                 if let Some(&(_, default)) = defaults.next_if(|&&(owner, _)| owner == member) {
                     ctx.scopes.enter_default_of(member);
                     ctx.first_value = types.get(nth).map(|&ty| (default, ty));
+                    ctx.whole_value = Some(default);
                     ctx.resolve_expr(default);
                 }
                 ctx.bring_into_scope(member);
@@ -256,7 +253,7 @@ impl ResolveCtx<'_> {
         });
     }
 
-    /// Reports the default of `owner` naming `read`: `owner` itself (`F012`), or a parameter or
+    /// Reports the default of `owner` naming `read`: `owner` itself (`F055`), or a parameter or
     /// field written after it (`F009`). Either way the use resolves to `read`, so its type is
     /// known and nothing else is reported.
     pub(super) fn report_default_reading_later(
@@ -266,31 +263,11 @@ impl ResolveCtx<'_> {
         anchor: ResolveAnchor,
     ) {
         let name_of = |local: LocalId| Arg::Name(self.body.locals[local].name.clone());
+        let (name, later) = (name_of(owner), name_of(read));
         if read == owner {
-            let message = F012 {
-                name: name_of(owner),
-            };
-            self.report(message, anchor);
-            return;
-        }
-        // Language specification → Declarations → Scope, rules 6 and 7: a parameter's value can
-        // be worked out in the body instead; a field's, in a function.
-        let (written, instead) = if let (LocalOrigin::Field, Some(record)) =
-            (&self.body.locals[read].origin, self.item_name())
-        {
-            (
-                Arg::Note(NoteId::FieldOf, Box::new([Arg::Name(record.clone())])),
-                NoteId::AFunction,
-            )
+            self.report(F055::Directly { name }, anchor);
         } else {
-            (Arg::Note(NoteId::AParameter, Box::new([])), NoteId::TheBody)
-        };
-        let message = F009 {
-            name: name_of(owner),
-            later: name_of(read),
-            what: written,
-            r#where: instead,
-        };
-        self.report(message, anchor);
+            self.report(F009 { name, later }, anchor);
+        }
     }
 }

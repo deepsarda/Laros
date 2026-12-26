@@ -130,14 +130,7 @@ fn a_mistake_below_an_open_hole_adds_nothing_to_the_errors_of_broken_code() {
 /// The code before a string that has no place there, with the string. Its message has no line breaks.
 fn stands_at_the_top_level(input: &str) -> Diag {
     let code = input.trim_end();
-    diag(
-        S072 {
-            found: code.replace('\n', " "),
-            fix: NoteId::MoveIntoWhatUsesIt,
-        },
-        0..code.len(),
-        code,
-    )
+    diag(S072::ToDo {}, 0..code.len(), code)
 }
 
 #[test]

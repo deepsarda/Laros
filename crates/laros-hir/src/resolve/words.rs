@@ -18,7 +18,6 @@ use crate::literal::Literal;
 use super::ResolveAnchor;
 use super::ctx::ResolveCtx;
 use super::lookup::{Namespace, Next};
-use super::misspelled_keyword::Alone;
 
 /// The name that React's own names are written after: `React.useState`.
 const REACT: &str = "React";
@@ -213,20 +212,13 @@ impl ResolveCtx<'_> {
             Next::Arguments if name.as_str() == "assert" => &[Place::Statement],
             Next::Arguments => &[Place::CalledName, Place::Name, Place::CalledWord],
             Next::Text { .. } => &[Place::Tag, Place::Name],
-            Next::Other if self.is_all_of_its_line(at) => &[Place::Line, Place::Name],
+            Next::Other if self.stands_alone(at) => &[Place::Line, Place::Name],
             Next::Member { .. } | Next::Other => &[Place::Name],
         };
         let error = self.word_at(name.as_str(), places, at)?;
         Some(match self.rewritten(name, next, at) {
             Some(edit) => error.with_edit(edit),
             None => error,
-        })
-    }
-
-    /// Whether the name at `at` is a statement by itself.
-    fn is_all_of_its_line(&self, at: ResolveAnchor) -> bool {
-        self.standing_alone.is_some_and(|(name, alone)| {
-            at == ResolveAnchor::Expr(name) && alone == Alone::Statement
         })
     }
 

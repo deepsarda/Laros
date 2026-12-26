@@ -4,16 +4,10 @@
 //! (Compiler → 12. Diagnostics → A nearest name: "the names it could have meant, of the same
 //! kind").
 
-use laros_diagnostics::messages::F034;
-
-use crate::{Expected, assert_errors, error, no_type, unknown};
+use crate::{Expected, assert_errors, no_type, no_type_near, unknown};
 
 const STORE: (&str, &str) = ("lib/cart.store.lr", "store Cart { mut number n = 0 }\n");
 const IMPORT: &str = "import { Cart } from \"../lib/cart.store\"\n";
-
-fn did_you_mean(name: &str, near: &str) -> Expected {
-    error(F034::Near { name, near })
-}
 
 /// `header`, before a component's body, in a file that imports the store `Cart`.
 #[track_caller]
@@ -25,7 +19,7 @@ fn assert_in_a_component(header: &str, expected: &[Expected]) {
 
 #[test]
 fn a_store_is_offered_in_a_uses_clause_and_in_no_requires_clause() {
-    let (offered, none) = (did_you_mean("Crat", "Cart"), no_type("Crat"));
+    let (offered, none) = (no_type_near("Crat", "Cart"), no_type("Crat"));
     assert_in_a_component("() uses «Crat»", std::slice::from_ref(&offered));
     assert_in_a_component("() uses «Crat»?", std::slice::from_ref(&offered));
     assert_in_a_component("() uses Cart, «Crat»", std::slice::from_ref(&offered));
@@ -42,11 +36,12 @@ fn a_store_is_offered_in_a_uses_clause_and_in_no_requires_clause() {
     );
 }
 
-/// "A name with the wrong first letter is one error, where it's declared", and a use of a name that has
-/// its error in the clause adds none.
+/// Every use has to change, so each is told.
 #[test]
-fn a_store_in_lowercase_is_one_error_in_its_clause_and_none_in_the_body() {
-    let (offered, none) = (did_you_mean("cart", "Cart"), no_type("cart"));
+fn a_store_in_lowercase_is_an_error_in_its_clause_and_at_each_use_in_the_body() {
+    let used = || unknown("cart", Some("Cart"));
+    let offered = [no_type_near("cart", "Cart"), used(), used()];
+    let none = [no_type("cart"), used(), used()];
     for (clause, expected) in [
         ("uses «cart»", &offered),
         ("uses «cart»?", &offered),
@@ -54,10 +49,10 @@ fn a_store_in_lowercase_is_one_error_in_its_clause_and_none_in_the_body() {
     ] {
         println!("{clause}");
         let file = format!(
-            "{IMPORT}component A() {clause} {{\n  number n = cart.n\n  <p>@{{cart.n}}</p>\n}}\n"
+            "{IMPORT}component A() {clause} {{\n  number n = «cart».n\n  <p>@{{«cart».n}}</p>\n}}\n"
         );
         let files = [("components/a.component.lr", &*file), STORE];
-        assert_errors(&files, std::slice::from_ref(expected));
+        assert_errors(&files, expected);
     }
 }
 
@@ -83,7 +78,7 @@ fn a_uses_clause_is_offered_a_store_or_a_type_of_the_file_and_no_function_or_com
     ] {
         println!("{declared}");
         let file = format!("{declared}\ncomponent A() uses «Crat» {{ <p>a</p> }}\n");
-        let expected = near.map_or_else(|| no_type("Crat"), |near| did_you_mean("Crat", near));
+        let expected = near.map_or_else(|| no_type("Crat"), |near| no_type_near("Crat", near));
         // The one kind of file that takes all four.
         assert_errors(&[("lib/a.test.lr", &file)], &[expected]);
     }
@@ -99,7 +94,7 @@ fn a_function_in_a_body_is_offered_a_store_in_its_uses_clause_alone() {
     assert_errors(
         &[("components/a.component.lr", &file), STORE],
         &[
-            did_you_mean("Crat", "Cart"),
+            no_type_near("Crat", "Cart"),
             no_type("Crat"),
             no_type("Crat"),
         ],

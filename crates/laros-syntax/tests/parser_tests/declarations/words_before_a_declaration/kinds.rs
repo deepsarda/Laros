@@ -1,6 +1,6 @@
 //! Every kind of declaration that a word starts, and every word of other languages before one.
 
-use laros_diagnostics::{NoteId, messages::S072};
+use laros_diagnostics::messages::S072;
 use laros_syntax::SyntaxKind;
 
 use super::{WORDS, no_words};
@@ -222,14 +222,7 @@ fn a_word_alone_on_the_line_above_a_declaration_is_no_word_before_it() {
             &format!("{word}_alone_above_a_record"),
             Entry::File,
             &input,
-            &[diag(
-                S072 {
-                    found: word,
-                    fix: NoteId::RemoveItOrDeclare,
-                },
-                0..word.len(),
-                word,
-            )],
+            &[diag(S072::Unfinished {}, 0..word.len(), word)],
         );
     }
 }

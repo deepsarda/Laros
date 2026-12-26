@@ -45,7 +45,7 @@ use std::collections::BTreeMap;
 
 use laros_base::{ArenaMap, Idx, Name};
 use laros_diagnostics::{
-    Code, Message, NoteId,
+    Arg, Code, Message, NoteId,
     messages::{F005, F007, F034},
 };
 use laros_hir::{
@@ -56,7 +56,8 @@ use laros_hir::{
 use laros_syntax::parse_file;
 
 use crate::{
-    RelatedLocal, body_anchor, fp, related_local, render_diag_fix, render_diag_message, said,
+    RelatedLocal, RelatedLocalKind, body_anchor, fp, related_local, render_diag_fix,
+    render_diag_message, said,
 };
 
 pub(crate) fn resolve_first_item(
@@ -328,9 +329,7 @@ fn signature_body_resolves_record_fields_and_decl_vs_field_attribute_scopes() {
 
     // 2. `record Bad { Bogus a; number dup; number dup }` -> `F034` on the type `Bogus`
     //    (Declarations → Scope, "no type named Ordr is declared or imported") and `F005` on the
-    //    second `dup`, whose message says what the first one is, not where: the spec's own is
-    //    "`title` is already declared: it's a parameter of `add`" (Declarations → Scope). So
-    //    it names no place, and relates to no local.
+    //    second `dup`, whose message says what the first one is, and its line.
     let bad_item = &tree.items[2];
     let bad_decl = smap
         .item_ptr(&bad_item.key)
@@ -349,11 +348,17 @@ fn signature_body_resolves_record_fields_and_decl_vs_field_attribute_scopes() {
             ),
             full_at(
                 ResolveAnchor::Local(Idx::from_raw(2)),
-                F005 {
+                F005::AnythingElse {
                     name: "dup",
-                    first: NoteId::FieldOf.with(["Bad"])
+                    first: NoteId::OnLine.with([
+                        Arg::from(NoteId::TheField),
+                        Arg::from("[Bad signature local 1]")
+                    ])
                 },
-                None
+                Some(RelatedLocal {
+                    local: Idx::from_raw(1),
+                    kind: RelatedLocalKind::FirstDeclared,
+                })
             ),
         ],
         "got: {}",

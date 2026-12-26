@@ -120,7 +120,6 @@ fn a_type_a_block_writes_is_resolved_with_the_block_alone() {
                     "lowered_body_pair",
                     "body",
                     "body_resolution",
-                    "provided_names",
                     "lowered_signature_body_pair",
                 ],
             ),

@@ -136,14 +136,6 @@ fn names_to_offer(db: &dyn Db, file: SourceFile) -> Arc<NamesToOffer> {
     Arc::new(NamesToOffer::of(&file_scope(db, file)))
 }
 
-/// The names that the clauses of `item` give its body as values ([`laros_hir::provided_names`]).
-/// A query of its own, so an edit of a parameter's type doesn't resolve a block again that asked
-/// for them.
-#[salsa::tracked(returns(clone))]
-fn provided_names<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<BTreeSet<Name>> {
-    Arc::new(laros_hir::provided_names(&signature_body(db, item)))
-}
-
 /// The project as [`file_scope`] reads it, through queries.
 struct DbProject<'db> {
     db: &'db dyn Db,
@@ -186,10 +178,6 @@ impl ProjectNames for ProjectOf<'_> {
 
     fn own_cases(&self) -> Arc<BTreeSet<Name>> {
         own_cases(self.db, self.file.source())
-    }
-
-    fn provided_names(&self) -> Arc<BTreeSet<Name>> {
-        provided_names(self.db, self.item)
     }
 
     fn signature(&self) -> Option<Arc<Body>> {

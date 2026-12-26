@@ -23,13 +23,18 @@ fn file(total: &str, [f, g, h]: [&str; 3]) -> String {
 /// The errors at each `totl` of `src`, which are offered `near`, in order.
 fn unknown(src: &str, near: &[Option<&str>]) -> Vec<Shown> {
     let name = "totl";
-    let error = |(nth, near): (usize, &Option<&str>)| Shown {
-        at: (String::from(PATH), Some(nth_range(src, name, nth))),
-        text: Some(String::from(name)),
-        ..Shown::saying(match near {
-            Some(near) => Message::from(F007::Near { name, near: *near }),
-            None => Message::from(F007::Unknown { name }),
-        })
+    let error = |(nth, near): (usize, &Option<&str>)| {
+        let at = nth_range(src, name, nth);
+        let written = near.map_or_else(|| format!("\"{name}\""), String::from);
+        Shown {
+            edit: Some((vec![format!("replace {at:?} with {written}")], false)),
+            at: (String::from(PATH), Some(at)),
+            text: Some(String::from(name)),
+            ..Shown::saying(match near {
+                Some(near) => Message::from(F007::Near { name, near: *near }),
+                None => Message::from(F007::UnknownOrAText { name }),
+            })
+        }
     };
     near.iter().enumerate().map(error).collect()
 }
@@ -66,8 +71,6 @@ const RESOLVED_AGAIN: &[&str] = &["body", "body_resolution"];
 
 const COLLECTED_AGAIN: &[&str] = &["front_end_diagnostics"];
 const OFFERED: &[&str] = &["names_to_offer"];
-/// A name that's found nowhere may be one that its own declaration's clauses give the body.
-const ASKED: &[&str] = &["provided_names"];
 
 type Ran<'a> = &'a [(&'a str, &'a [&'a str])];
 
@@ -119,7 +122,7 @@ fn bodies_with_an_unknown_name_share_what_the_file_offers_and_no_body_edit_makes
     edited.assert_ran(
         &src,
         &unknown(&src, &[TOTAL, TOTAL]),
-        &[ALL_NEW, &[(PATH, OFFERED), ("f", ASKED), ("h", ASKED)]],
+        &[ALL_NEW, &[(PATH, OFFERED)]],
     );
 
     // A body with no unknown name.
@@ -169,7 +172,7 @@ fn what_a_file_offers_is_made_again_once_when_one_of_its_names_changes() {
     edited.assert_ran(
         &src,
         &unknown(&src, &[TOTAL, TOTAL]),
-        &[ALL_NEW, &[(PATH, OFFERED), ("f", ASKED), ("h", ASKED)]],
+        &[ALL_NEW, &[(PATH, OFFERED)]],
     );
     let src = file("tonal", bodies);
     edited.assert_ran(
@@ -225,7 +228,7 @@ fn a_file_whose_unknown_names_are_corrected_makes_what_it_offers_no_more() {
     edited.assert_ran(
         &unknown_name,
         &unknown(&unknown_name, &[TOTAL]),
-        &[ALL_NEW, &[(PATH, OFFERED), ("f", ASKED)]],
+        &[ALL_NEW, &[(PATH, OFFERED)]],
     );
     let bodies = ["log.info(1234)", "log.info(1)", "log.info(1)"];
     edited.assert_ran(

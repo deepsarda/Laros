@@ -8,7 +8,7 @@ use laros_db::{DbLocate, LarosDb, front_end_diagnostics, placed_diagnostics};
 use laros_diagnostics::{
     Anchor, CommandKind, JsonRange, Message, MessageLine, NoSource, NoteId, PlacedDiagnostic,
     ShownCode, Source,
-    messages::{F007, F009, F020, F036, S001, S004, S021},
+    messages::{F007, F009, F020, F034, S001, S004, S021},
     render_terminal,
 };
 
@@ -114,7 +114,7 @@ fn placed_diagnostics_are_printed_by_file_then_whole_file_then_line_and_column()
     );
     let (lib, routes) = ("lib/a.lr", "routes/b/Page.lr");
     let unknown =
-        |name: &str, file, src| error(F007::Unknown { name }, file, place(src, name, name));
+        |name: &str, file, src| error(F007::UnknownOrAText { name }, file, place(src, name, name));
     assert_eq!(
         printed(&placed_diagnostics(&db, CommandKind::Check)),
         vec![
@@ -122,8 +122,6 @@ fn placed_diagnostics_are_printed_by_file_then_whole_file_then_line_and_column()
                 F009 {
                     name: "a",
                     later: "b",
-                    what: NoteId::AParameter,
-                    r#where: NoteId::TheBody
                 },
                 lib,
                 place(A_SRC, "a = b", "b")
@@ -139,7 +137,12 @@ fn placed_diagnostics_are_printed_by_file_then_whole_file_then_line_and_column()
                 routes,
                 None
             ),
-            unknown("xyzzy", routes, PAGE_SRC),
+            // One in page text is no text.
+            error(
+                F007::Unknown { name: "xyzzy" },
+                routes,
+                place(PAGE_SRC, "xyzzy", "xyzzy")
+            ),
         ]
     );
 }
@@ -235,7 +238,7 @@ fn a_dotted_types_unknown_first_part_is_printed_as_no_module_with_the_nearest_im
     assert_eq!(
         printed(&placed),
         vec![error(
-            F036::Near {
+            F007::Near {
                 name: "Strpe",
                 near: "Stripe"
             },
@@ -246,12 +249,12 @@ fn a_dotted_types_unknown_first_part_is_printed_as_no_module_with_the_nearest_im
     assert_eq!(
         render_terminal(&placed),
         concat!(
-            "error[F036]: no module named Strpe is imported (lib/pay.lr:2).\n",
+            "error[F007]: There's nothing called `Strpe` here (lib/pay.lr:2).\n",
             "           2 | function void pay(Strpe.Checkout.Session s) {}\n",
             "             |                   ^^^^^\n",
-            "             Check the spelling, or import it: import * as Strpe from \"…\". Did you mean Stripe?\n",
+            "             Did you mean `Stripe`?\n",
             "1 error\n",
-            "Read more: laros explain F036\n",
+            "Read more: laros explain F007\n",
         )
     );
 }
@@ -276,7 +279,7 @@ fn a_dotted_types_unknown_first_part_is_placed_at_its_name_alone_past_trivia() {
     db.set_file(fp("lib/pay.lr"), src);
     let strpe = |line, column| {
         error(
-            F036::Near {
+            F007::Near {
                 name: "Strpe",
                 near: "Stripe",
             },
@@ -291,7 +294,7 @@ fn a_dotted_types_unknown_first_part_is_placed_at_its_name_alone_past_trivia() {
             strpe(3, 17),
             strpe(5, 3),
             error(
-                F036::Unknown { name: "gx" },
+                F034::NothingImported { name: "gx" },
                 "lib/pay.lr",
                 Some((8, 17, 8, 19))
             ),

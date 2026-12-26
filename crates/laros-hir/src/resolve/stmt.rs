@@ -1,8 +1,7 @@
 //! Block, statement and inner-body name resolution.
 
 use crate::body::{
-    BlockId, BlockRole, ElseBranch, Expr, ExprId, InnerBodyId, LocalId, Stmt, StmtId, TypeRefId,
-    ValueKind,
+    BlockId, ElseBranch, Expr, ExprId, InnerBodyId, LocalId, Stmt, StmtId, TypeRefId, ValueKind,
 };
 
 use super::ResolveAnchor;
@@ -10,8 +9,6 @@ use super::ctx::{Declared, Enclosing, ResolveCtx};
 use super::init_order::{RootDecls, UseSite, declared_local};
 use super::lookup::{Next, Place};
 use super::member::Holder;
-use super::misspelled_keyword::Alone;
-use super::setup::head_of;
 
 impl<'a> ResolveCtx<'a> {
     /// Resolves the root block of a component, page, layout or store body: its value
@@ -40,7 +37,7 @@ impl<'a> ResolveCtx<'a> {
                 ctx.with_enclosing(enclosing, |ctx| {
                     ctx.resolve_value(*kind, *ty, *local, *init);
                 });
-                ctx.declare_local(*local);
+                ctx.declare_variable(stmt_id, *local, (*kind, *ty), true);
             } else if let Stmt::Function(ib_id) = stmt {
                 let function = body.inner[*ib_id].local;
                 if let Some(local) = function {
@@ -141,7 +138,7 @@ impl<'a> ResolveCtx<'a> {
                 if let Some(init_expr) = init {
                     self.resolve_value(*kind, *ty, *local, *init_expr);
                 }
-                self.declare_local(*local);
+                self.declare_variable(stmt_id, *local, (*kind, *ty), init.is_some());
             }
             Stmt::Ref { ty, local } => {
                 self.resolve_type_ref(*ty);
@@ -196,12 +193,10 @@ impl<'a> ResolveCtx<'a> {
                     },
                 );
             }
-            Stmt::Assign { target, value, .. } => {
-                self.caseless = head_of(self.body, *target).map(|(head, _)| (head, Place::Target));
-                self.resolve_expr(*target);
-                self.resolve_expr(*value);
+            Stmt::Assign { target, op, value } => {
+                self.resolve_assignment(stmt_id, (*target, *op, *value));
             }
-            Stmt::Expr(expr_id) => self.resolve_alone(*expr_id, Alone::Statement),
+            Stmt::Expr(expr_id) => self.resolve_alone(*expr_id),
             Stmt::If {
                 cond,
                 then_block,
@@ -231,19 +226,16 @@ impl<'a> ResolveCtx<'a> {
                     if let Some(k) = key {
                         ctx.resolve_expr(*k);
                     }
-                    let markup = ctx.body.blocks[*body].role == BlockRole::Markup;
-                    let leaves = ctx.enclosing.leaves.in_loop(markup);
-                    ctx.leaving(leaves, |ctx| ctx.resolve_nested_block(*body));
+                    ctx.resolve_nested_block(*body);
                 });
             }
             Stmt::While { cond, body } => {
                 self.resolve_expr(*cond);
-                let leaves = self.enclosing.leaves.in_loop(false);
-                self.leaving(leaves, |ctx| ctx.resolve_nested_block(*body));
+                self.resolve_nested_block(*body);
             }
             Stmt::Return(val) => {
                 if let Some(e) = val {
-                    self.resolve_expr(*e);
+                    self.resolve_whole(*e);
                 }
             }
             Stmt::AfterResponse(blk) => {
@@ -303,6 +295,7 @@ impl<'a> ResolveCtx<'a> {
     /// Resolves `init`, the first value of `local`, a value of `kind` and of the type `ty`.
     fn resolve_value(&mut self, kind: ValueKind, ty: TypeRefId, local: LocalId, init: ExprId) {
         self.first_value = Some((init, ty));
+        self.whole_value = Some(init);
         self.resolve_first_value(local, |ctx| {
             if kind == ValueKind::Const {
                 ctx.resolve_first_value_of_constant(local, init);
@@ -338,12 +331,7 @@ impl<'a> ResolveCtx<'a> {
             // The target is a function, never a type's member, so what follows the head says
             // nothing about what it could have meant.
             let mock = ResolveAnchor::Stmt(stmt_id);
-            let place = if fields.is_empty() {
-                Place::Mocked
-            } else {
-                Place::Target
-            };
-            let found = self.lookup_value(head, Next::Arguments, place, mock);
+            let found = self.lookup_value(head, Next::Arguments, Place::Target, mock);
             let mut holder = Holder::of(head, &found.resolution);
             self.out.expr_resolutions.insert(at, found.resolution);
             let mut fields = fields.into_iter().rev();
@@ -359,6 +347,14 @@ impl<'a> ResolveCtx<'a> {
     /// function's (Compiler → 10. The front end → Bodies). A name in a parameter taken apart is
     /// refused in all of it.
     pub(super) fn resolve_inner_body(&mut self, ib_id: InnerBodyId) {
+        let enclosing = Enclosing {
+            is_done_soon: true,
+            ..self.enclosing
+        };
+        self.with_enclosing(enclosing, |ctx| ctx.resolve_inner_scope(ib_id));
+    }
+
+    fn resolve_inner_scope(&mut self, ib_id: InnerBodyId) {
         self.in_scope(|ctx| {
             let body = ctx.body;
             for &(param, _) in &body.inner[ib_id].params {
@@ -383,15 +379,13 @@ impl<'a> ResolveCtx<'a> {
                 let named = params.iter().map(|&param| (param, name));
                 ctx.function_of_param.extend(named);
             }
-            ctx.under_clauses(&ib.clauses, |ctx| {
-                ctx.seeing_parameters(&params, |ctx| ctx.resolve_attributes(&ib.attr_args));
-                ctx.resolve_defaults((&params, &types), &ib.param_defaults);
-                ctx.in_scope(|ctx| {
-                    for &param in &params {
-                        ctx.declare_local(param);
-                    }
-                    ctx.resolve_function_block(ib_id);
-                });
+            ctx.seeing_parameters(&params, |ctx| ctx.resolve_attributes(&ib.attr_args));
+            ctx.resolve_defaults((&params, &types), &ib.param_defaults);
+            ctx.in_scope(|ctx| {
+                for &param in &params {
+                    ctx.declare_local(param);
+                }
+                ctx.resolve_nested_block(ib.block);
             });
         });
     }

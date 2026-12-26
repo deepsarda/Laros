@@ -12,14 +12,13 @@
 
 use laros_base::{FilePath, Name};
 use laros_diagnostics::{
-    Anchor, Arg, Diagnostic, Edit, Message, NoteId,
-    messages::{F003, F043, F045, F046, F047, F049},
+    Anchor, Arg, Change, Diagnostic, Edit, ImportPart, Message, NoteId, Place,
+    messages::{F003, F034, F039, F043, F045, F046, F047},
     nearest_name,
 };
 
 use crate::body::{Expr, ExprId};
 use crate::database_name::database_name;
-use crate::declared::{as_renamed, is_named_capitalized, is_to_be_called};
 use crate::exports::FileExports;
 use crate::file_kind::FileKind;
 use crate::item_tree::{ItemKey, ItemKind};
@@ -137,6 +136,18 @@ impl ResolveCtx<'_> {
             let Expr::Field { base, name, .. } = &self.body.exprs[field] else {
                 return None;
             };
+            if let Expr::SelfValue = self.body.exprs[*base]
+                && self.is_kept_in_a_component()
+            {
+                let field = ResolveAnchor::Expr(field);
+                let edit = Edit::safe_replace(self.anchor(field), name.as_str());
+                let message = F039::InAComponent { name: name.clone() };
+                let at = self.anchor(ResolveAnchor::Expr(*base));
+                self.out
+                    .diagnostics
+                    .push(Diagnostic::new(message, at).with_edit(edit));
+                return None;
+            }
             let holder = if let Expr::Path(path) = &self.body.exprs[*base] {
                 let next = Next::Member {
                     name,
@@ -161,6 +172,14 @@ impl ResolveCtx<'_> {
             };
             self.resolve_field_member(field, &holder?, name)
         })
+    }
+
+    /// Whether the code is in a component, a page, a layout or a store, whose own variables need no `self`.
+    fn is_kept_in_a_component(&self) -> bool {
+        matches!(
+            self.at.item.kind,
+            ItemKind::Component | ItemKind::Page | ItemKind::Layout | ItemKind::Store
+        )
     }
 
     /// The field expression that `base` is, in parentheses or not.
@@ -250,15 +269,7 @@ impl ResolveCtx<'_> {
                 if let Member::Project(ProjectMember::Shared(item)) = &member
                     && is_a_type(item.kind)
                 {
-                    let written = Arg::Text(format!("{module}.{name}").into());
-                    let by_name = self.import_by_name(item, name, path);
-                    self.report(
-                        F049 {
-                            name: written,
-                            fix: by_name,
-                        },
-                        at.dotted,
-                    );
+                    self.report_type_behind_an_import(item, name, (module, path), at.dotted);
                     return Member::UNKNOWN;
                 }
                 member
@@ -296,14 +307,14 @@ impl ResolveCtx<'_> {
                 return Member::UNKNOWN;
             }
             DbLookup::Missing => {
-                let names = modules.db_files.values().map(|info| info.stem.clone());
+                let names = modules.db_files.values().map(|info| &info.stem);
                 let near = nearest(name, names.clone());
                 let name = name.clone();
                 let message = match near.clone() {
                     Some(near) => Message::from(F043::Near { name, near }),
                     None if modules.db_files.is_empty() => F043::NoFiles { name }.into(),
                     None => {
-                        let names = Arg::names(NoteId::Names, names);
+                        let names = Arg::names(NoteId::Names, names.cloned());
                         F043::OtherNames { name, names }.into()
                     }
                 };
@@ -342,8 +353,8 @@ impl ResolveCtx<'_> {
             self.report(message, at);
             return Member::UNKNOWN;
         }
-        let functions = info.functions.keys().map(|other| as_renamed(other, false));
-        let (message, near) = nothing_called(name, &info.file, functions.collect());
+        let functions = info.functions.keys().cloned().collect();
+        let (message, near) = nothing_called(name, &info.file, functions);
         self.report_name(message, at, near.as_ref());
         Member::UNKNOWN
     }
@@ -358,12 +369,7 @@ impl ResolveCtx<'_> {
         if let Some(collection) = modules.collections.get(name) {
             return Member::Project(ProjectMember::Collection(collection.clone()));
         }
-        let declared = modules.collections.keys();
-        if is_to_be_called(name, declared.clone(), true) {
-            return Member::UNKNOWN;
-        }
-        let names = declared.map(|other| as_renamed(other, true));
-        let (near, name) = (nearest(name, names), name.clone());
+        let (near, name) = (nearest(name, modules.collections.keys()), name.clone());
         let message = match near.clone() {
             Some(near) => Message::from(F047::Near { name, near }),
             None => F047::Unknown { name }.into(),
@@ -382,12 +388,7 @@ impl ResolveCtx<'_> {
         if modules.env_vars.contains_key(name) {
             return Member::Project(ProjectMember::EnvVar(name.clone()));
         }
-        let declared = modules.env_vars.keys();
-        if is_to_be_called(name, declared.clone(), false) {
-            return Member::UNKNOWN;
-        }
-        let names = declared.map(|other| as_renamed(other, false));
-        let (near, name) = (nearest(name, names), name.clone());
+        let (near, name) = (nearest(name, modules.env_vars.keys()), name.clone());
         let message = match near.clone() {
             Some(near) => Message::from(F046::Near { name, near }),
             None => {
@@ -431,24 +432,50 @@ impl ResolveCtx<'_> {
         Member::UNKNOWN
     }
 
-    /// How the file comes to write the type `item`, `name` in the file at the import path
-    /// `path`, by a name of its own: by the one an import gives it already, or with the import
-    /// that brings it in, under another name when the file has a `name`.
-    fn import_by_name(&self, item: &ItemKey, name: &Name, path: &str) -> Arg {
-        let bindings = &self.file_scope.bindings;
-        let imported_as = bindings.iter().find(
-            |(_, binding)| matches!(binding, FileBinding::ImportedItem(bound) if bound == item),
-        );
-        if let Some((own, binding)) = imported_as {
-            return NoteId::WriteOwnName.with([binding.as_renamed(own)]);
-        }
-        let name = as_renamed(name, is_named_capitalized(item.kind));
-        let import = if bindings.contains_key(&name) {
-            NoteId::ImportItAs
-        } else {
-            NoteId::ImportItFrom
+    /// Reports the type `item` at `at`, written as `name` behind `module`, which imports its whole file from
+    /// `path` (`F034`). The quick fix writes the name alone, and an import of it where the file has none.
+    fn report_type_behind_an_import(
+        &mut self,
+        item: &ItemKey,
+        name: &Name,
+        (module, path): (&Name, &str),
+        at: ResolveAnchor,
+    ) {
+        let file = self.file_scope;
+        let import = match file.bindings.get(name) {
+            Some(FileBinding::ImportedItem(bound)) if bound == item => Some(None),
+            Some(_) => None,
+            None => {
+                if let Some(Anchor::Import { import, .. }) = file.declared_at.get(module) {
+                    Some(Some(import.clone()))
+                } else {
+                    None
+                }
+            }
         };
-        import.with([name.as_str(), path])
+        let at = self.anchor(at);
+        let name = name.clone();
+        let alone = Change::Text {
+            at: at.clone(),
+            place: Place::Replace,
+            text: name.as_str().to_owned(),
+        };
+        let import = import.map(|import| {
+            import.map(|import| Change::Text {
+                at: Anchor::Import {
+                    import,
+                    part: ImportPart::Whole,
+                },
+                place: Place::Before,
+                text: format!("import {{ {name} }} from \"{path}\"\n"),
+            })
+        });
+        let mut error = Diagnostic::new(F034::BehindAnImport { name, path }, at);
+        error.edit = import.map(|import| Edit {
+            changes: import.into_iter().chain([alone]).collect(),
+            safe: true,
+        });
+        self.out.diagnostics.push(error);
     }
 }
 
@@ -509,7 +536,6 @@ fn env_line(name: &str, file: FileKind) -> String {
 }
 
 /// The nearest of `names` to `written`, if one is near.
-fn nearest(written: &Name, names: impl Iterator<Item = Name>) -> Option<Name> {
-    let names: Vec<Name> = names.collect();
-    nearest_name(written.as_str(), names.iter().map(Name::as_str)).map(Name::new)
+fn nearest<'n>(written: &Name, names: impl Iterator<Item = &'n Name>) -> Option<Name> {
+    nearest_name(written.as_str(), names.map(Name::as_str)).map(Name::new)
 }

@@ -2,7 +2,7 @@
 //! body": there "the error is that place's own, and the only one" (Language specification → Lexical
 //! structure → Comments, rule 4).
 
-use laros_diagnostics::{NoteId, messages::S072};
+use laros_diagnostics::messages::S072;
 
 use crate::around::{around, assert_none};
 use crate::recovery::text_in_code;
@@ -11,14 +11,7 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 /// "Nothing else stands at a file's top level: no markup, and no other expression" (Modules →
 /// Imports, rule 1).
 fn no_item(input: &str, line: &str) -> Diag {
-    diag(
-        S072 {
-            found: line,
-            fix: NoteId::MoveIntoWhatUsesIt,
-        },
-        at(input, line, 0),
-        line,
-    )
+    diag(S072::ToDo {}, at(input, line, 0), line)
 }
 
 /// Bodies, and blocks in them that produce markup, with `§` for a line of code.

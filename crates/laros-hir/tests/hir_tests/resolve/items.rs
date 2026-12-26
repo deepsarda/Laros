@@ -294,7 +294,7 @@ fn component_element_resolution_covers_imported_std_and_unknown_components() {
         full(&res),
         [full_at(
             ResolveAnchor::ElementName(unk_el),
-            F007::Unknown {
+            F007::Component {
                 name: "UnknownComp"
             },
             None
@@ -379,7 +379,7 @@ fn built_in_components_resolve_in_markup_and_other_frameworks_names_do_not() {
     let not_declared = |name: &str| {
         said_at(
             ResolveAnchor::ElementName(el_id(name)),
-            F007::Unknown { name },
+            F007::Component { name },
         )
     };
     assert_eq!(
@@ -488,10 +488,12 @@ fn or_pattern_bindings_allow_shared_names_and_diagnose_intra_arm_or_outer_duplic
         crate::resolve::full(&dup_res),
         vec![full_at(
             ResolveAnchor::Local(x_locals[1]),
-            F005 {
+            F005::AnythingElse {
                 name: "x",
-                first: NoteId::BoundByPatternAt
-                    .with([format!("[dupAlt block local {}]", x_locals[0].into_raw())])
+                first: NoteId::OnLine.with([
+                    Arg::from(NoteId::ThePatternsName),
+                    Arg::from(format!("[dupAlt block local {}]", x_locals[0].into_raw()))
+                ])
             },
             Some(RelatedLocal {
                 local: x_locals[0],
@@ -539,10 +541,10 @@ fn or_pattern_bindings_allow_shared_names_and_diagnose_intra_arm_or_outer_duplic
             .collect::<Vec<_>>(),
         vec![full_at(
             ResolveAnchor::Local(r1),
-            F005 {
+            F005::AnythingElse {
                 name: "r",
-                first: NoteId::DeclaredAt.with([
-                    Arg::from(NoteId::AValue),
+                first: NoteId::OnLine.with([
+                    Arg::from(NoteId::TheVariable),
                     Arg::from(format!("[shadowOr block local {}]", outer_r.into_raw()))
                 ])
             },

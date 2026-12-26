@@ -7,18 +7,39 @@ BareNames:
 CallPath: 
 Lines: 
 More: «0» more
-ParameterOf: a parameter of `«0»`
-ParameterAt: a parameter declared at «0»
-FieldOf: a field of «0»
-TypeParameterOf: a type parameter of `«0»`
-CaseOf: a case of «0»
-DeclaredAt: «0» declared at «1»
-BoundByPatternAt: bound by a pattern at «0»
-BoundByCatchAt: bound by a @catch at «0»
-ImportedFrom: imported from "«0»" at «1»
+AtTheTopOfThe: at the top of the «0»
+OnALineAbove: on a line above
+OnLine: «0» on line «1»
+InTheFile: «0» in `«1»`
+TheParameterOf: the parameter of `«0»`
+TheTypeParameterOf: the type parameter of `«0»`
+TheVariable: the variable
+TheRef: the `ref`
+TheLoopVariable: the variable of the loop
+ThePatternsName: the name in the pattern
+TheCaughtName: the name behind `@catch`
+TheParameter: the parameter
+TheField: the field
+TheCase: the case
+TheTypeParameter: the type parameter
+TheTokenGroup: the group
+TheToken: the token
+TheImport: the import
+TheNamedFunction: the function
+TheComponent: the component
+ThePage: the page
+TheLayout: the layout
+TheStore: the store
+TheRecord: the record
+TheUnion: the union
+TheNewtype: the newtype
+TheInterface: the interface
+TheCollection: the collection
+TheTag: the tag
+TheCookie: the cookie
+TheMetric: the metric
+TheDeclaration: the declaration
 AValue: a value
-ARef: a ref
-ALoopVariable: a loop variable
 AFunction: a function
 AComponent: a component
 APage: a page
@@ -32,14 +53,12 @@ ACollection: a collection
 ATag: a tag
 ACookie: a cookie
 AMetric: a metric
-AConstant: a constant
 ATypeParameter: a type parameter
 ACase: a case
-AnEnvEntry: an env entry
 ADeclaration: a declaration
+AVariable: a variable
 TheKind: the «0»
 AParameter: a parameter
-TheBody: the body
 PageFile: a page
 LayoutFile: a layout
 NotFoundFile: a not-found page
@@ -54,25 +73,7 @@ ComponentFile: a component file
 StoreFile: a store file
 ContentFile: a content file
 TestFile: a test file
-DatabaseFile: a database file
-OrdinaryFile: an ordinary file
 LarosFile: a Laros file
-YourOwnFunction: your own function
-YourOwnConstant: your own constant
-YourOwnStore: your own store
-YourOwnType: your own type
-YourOwnCase: a case of your own union
-YourOwnDeclaration: your own declaration
-YourOwnModule: your own file
-YourOwnAsset: your own asset
-BindingFiles: a binding file's
-StandardLibrarys: the standard library's
-CallItInside: Call it inside the function or the component that needs it
-SetItInside: Set it inside the function or the component that needs it
-RemoveLine: Remove this line
-ImportItFrom: Import it: import { «0» } from "«1»"
-ImportItAs: Import it under another name: import { «0» as … } from "«1»"
-WriteOwnName: Write «0»: the file imports it by that name
 CalledHere: This file imports the one in `«0»` as `«1»`, so write `«1»` here.
 ImportFromFile: To use the one in `«0»`, import it at the top: `import { «1» } from "«2»"`.
 ImportUnderAnotherName: To use the one in `«0»`, import it under another name, since this file has a `«1»` of its own: `import { «1» as «3» } from "«2»"`. Then write `«3»` here.
@@ -322,12 +323,6 @@ TestWhatHasIt: Write «0».has(«1»). In a text, write «0».includes(«1»).
 TestThatNoneHas: Write !«0».has(«1»). In a text, write !«0».includes(«1»).
 InParentheses: («0»)
 LambdaWithoutAsync: Write the lambda without it: one that waits needs no word for it.
-SettingsInConfig: settings in `app.config.lr`
-TokensInTokens: design tokens in `tokens.lr`
-WriteSettingsLike: Write them like `config { target: Node() }`.
-WriteTokensLike: Write them like `tokens { color { brand: "#0a7" } }`.
-PutSettingsInTheFirst: Put its settings in the first one.
-PutTokensInTheFirst: Put its tokens in the first one.
 WriteTheColon: Write `:`.
 WriteBraceOrColon: Write a block's `{` right after its name, and `:` before any other value.
 WriteAComparison: Write «0» == «1».
@@ -371,8 +366,6 @@ MoveToAComponent: Move it into a component, whose body holds markup.
 MoveToAStoreFunction: Move it into a function of the store.
 MoveOutOfTheStore: Move it out of the store, to the top level of the file.
 MoveToTheTopOfTheFile: Move it to the top of the file, above every declaration.
-MoveIntoWhatUsesIt: Move it into the component or function that uses it.
-RemoveItOrDeclare: Remove it, or make it a declaration, like `function void load() { … }`.
 WriteUnionsNullable: Leave it out, and write `«0»` where a value may be `null`.
 NullOfAFunctionOrUnion: If the function returns it, write `«0»`. Otherwise leave it out, and write `«1»` where a value may be `null`.
 WriteUnionAndItsNullable: Write a union, like «0», and `«1»` where a value may be `null`.
@@ -387,29 +380,5 @@ ImportAlone: `import` alone
 TheNameAlone: the name alone
 TheFunctionWithoutIt: the function without it: one that waits needs no word for it
 TheDeclarationWithoutIt: the declaration without it
-RecordNames: record names
-UnionNames: union names
-NewtypeNames: newtype names
-InterfaceNames: interface names
-CollectionNames: collection names
-TypeParameterNames: type parameter names
-CaseNames: case names
-ComponentNames: component names
-PageNames: page names
-LayoutNames: layout names
-StoreNames: store names
-TagNames: tag names
-ThemeNames: theme names
-FunctionNames: function names
-ConstantNames: constant names
-VariableNames: variable names
-NamesInEnv: names in `env`
-ParameterNames: parameter names
-FieldNames: field names
-CookieNames: cookie names
-MetricNames: metric names
-RenameTo: Rename `«0»` to `«1»`.
 WriteForVariable: Write `«0»`: it reads the variable `«1»`.
-StartWithUppercase: Start it with an uppercase letter.
-LowercaseIsAKeyword: Choose a name that starts with a lowercase letter and isn't a keyword, as `«0»` is.
 RemoveNeedlessExport: Remove it: only server, client and worker files write `export`, and an import names the file that declares what it takes.

@@ -4,7 +4,7 @@
 
 use laros_diagnostics::messages::S156;
 
-use crate::{Expected, assert_declares, assert_errors, error, unknown};
+use crate::{Expected, assert_declares, assert_errors, error, unknown, unknown_or_text};
 
 const PATH: &str = "lib/a.lr";
 
@@ -66,7 +66,7 @@ fn assert_declared(text: &str, changes: bool) {
         for (rest, written, uses) in SEVERAL {
             let expected = [
                 for_each(word, &written.replace('¤', mutable)),
-                unknown("wrong1", None),
+                unknown_or_text("wrong1"),
             ];
             let declaration = format!("«{word} {rest}»");
             assert_declares((PATH, text), (&declaration, ""), uses, &expected);

@@ -88,12 +88,11 @@ fn a_forgotten_import_of_the_projects_own_is_told_in_place_of_the_other_language
 }
 
 /// Where no file has one to use, the word's own message stays as it is: with none at all, and with one that
-/// its file keeps, that only another place takes (nothing calls a record), or that's in another letter case.
+/// its file keeps, that only another place takes, or that's in another letter case.
 #[test]
 fn a_word_that_no_file_shares_keeps_its_message() {
     let of_print = ("lib/a.lr", "function void f() { print(\"a\") }\n");
     let of_error = ("lib/a.lr", "function void f(Error e) { log.info(e) }\n");
-    let of_a_call = ("lib/a.lr", "function void f() { log.info(Date(\"a\")) }\n");
     let kept = "function void print(string s) { log.info(s) }\n";
     for (other, used) in [
         ((SERVER, kept), of_print),
@@ -110,7 +109,6 @@ fn a_word_that_no_file_shares_keeps_its_message() {
             of_error,
         ),
         ((SHOP, "function void error() { log.info(1) }\n"), of_error),
-        ((SHOP, "record Date { number day }\n"), of_a_call),
     ] {
         let of_the_word = |files: &[(&str, &str)]| {
             let shown = shown_in(&project(files).0, files);

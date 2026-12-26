@@ -23,6 +23,4 @@ SOURCE_FILE@0..19
       R_BRACE@17..18 "}"
   NEWLINE@18..19 "\n"
 === DIAGNOSTICS ===
-S072@0..18 "User { name: \"x\" }"
-    found: User { name: "x" }
-    fix: MoveIntoWhatUsesIt
+S072.to-do@0..18 "User { name: \"x\" }"

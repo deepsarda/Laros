@@ -4,7 +4,7 @@
 //! specification → Expressions → Literals), so none is among the body's own errors.
 
 use laros_diagnostics::{
-    NoteId,
+    Message,
     messages::{F006, F007, F009, F010},
 };
 use laros_hir::{Body, BodyResolution, ExprId, FileKind, ResolveAnchor};
@@ -104,8 +104,6 @@ fn a_key_that_reads_a_later_parameter_in_a_default_keeps_its_error() {
             F009 {
                 name: "a",
                 later: "b",
-                what: NoteId::AParameter,
-                r#where: NoteId::TheBody
             },
             None
         )]
@@ -128,13 +126,16 @@ fn where_no_key_is_a_string_no_error_is_held() {
         let src = format!("function void f(string k) {{\n  log.info({braces})\n}}\n");
         let (body, res) = resolve_first_item("lib/a.lr", FileKind::Ordinary, &src, false);
         assert_eq!(held(&res), [], "{braces}");
+        // Beside a string, a value may be one too.
+        let message = if braces.contains("\"a\": mode") || braces.starts_with('[') {
+            Message::from(F007::UnknownOrAText { name: "mode" })
+        } else {
+            Message::from(F007::Unknown { name: "mode" })
+        };
         let expected: Vec<Full> = (0..own)
             .map(|nth| {
-                full_at(
-                    ResolveAnchor::Expr(uses(&body, "mode")[nth]),
-                    F007::Unknown { name: "mode" },
-                    None,
-                )
+                let at = ResolveAnchor::Expr(uses(&body, "mode")[nth]);
+                full_at(at, message.clone(), None)
             })
             .collect();
         assert_eq!(full(&res), expected, "{braces}");
@@ -171,7 +172,7 @@ fn an_initializer_that_reaches_a_key_keeps_its_error_with_that_key() {
             ResolveAnchor::Expr(uses(body, "first")[0]),
             F010 {
                 name: "t",
-                function: NoteId::CallPath.with(["first", "second"]),
+                function: "first",
                 later: "mode",
             },
             None,

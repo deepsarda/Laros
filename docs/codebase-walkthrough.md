@@ -250,8 +250,8 @@ error[S021]: this `(` is never closed (components/todos.lr:7).
 **A mistake from another stage.** With `@{lefts}` in the `<p>`, the syntax is right, so the parser has nothing to say. Name resolution finds nothing, and reports `F007`:
 
 ```text
-error[F007]: `lefts` isn't declared (components/todos.lr:8).
-             Check the spelling, or declare or import it. Did you mean `left`?
+error[F007]: There's nothing called `lefts` here (components/todos.lr:8).
+             Did you mean `left`?
 ```
 
 Its place isn't a byte range but "expression 8 in the block of `TodoList`". So the error, too, survives a comment added above it: only its line number is worked out again.
@@ -386,8 +386,8 @@ Tree in, meaning out. HIR stands for "high-level intermediate representation": t
 **Order matters in a component**, because its values are set from top to bottom. A value may call a function that calls another, which reads something that has no value yet. [resolve/init_order.rs](../crates/laros-hir/src/resolve/init_order.rs) follows such chains:
 
 ```text
-error[F010]: `sum` is set by calling total, which calls rate, which reads `shipping`, declared below (components/order.lr:5).
-             Move `shipping` above `sum`.
+error[F010]: `sum` calls `total`, and that uses `shipping`, which only gets its value further below (components/order.lr:5).
+             Move the line with `shipping` above this one.
 ```
 
 **How broken code passes through.** Lowering never fails. Where the tree has an error, the body gets `Expr::Refused`, `Stmt::Refused` or a missing name, and later stages skip it silently. If a declaration lost its name, an unknown name nearby may be that one, so it gets no error ([resolve/lost.rs](../crates/laros-hir/src/resolve/lost.rs)). A name that can't be judged before types exist is marked as waiting, like `Sent`, which may be a case of some union.

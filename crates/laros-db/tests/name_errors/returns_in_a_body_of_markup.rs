@@ -9,7 +9,7 @@ use laros_diagnostics::{
 };
 
 use crate::advice_put_into_the_program::{Advised, assert_advice_works};
-use crate::{Expected, assert_errors, error, unknown};
+use crate::{Expected, assert_errors, error, unknown, unknown_or_text};
 
 const COMPONENT: &str = "components/a.component.lr";
 const SERVER: &str = "lib/a.server.lr";
@@ -113,7 +113,14 @@ fn the_names_after_a_return_in_a_block_of_code_are_looked_up() {
         ),
     ] {
         println!("{file}");
-        assert_errors(&[(path, file)], &[expected, unknown("wrong1", None)]);
+        // What's given to a function, or stands in an `if` without braces, may be a text without its quotes.
+        let may_be_a_text = ["log.info(", "if (b) «return»"];
+        let of_the_name = if may_be_a_text.iter().any(|it| file.contains(it)) {
+            unknown_or_text("wrong1")
+        } else {
+            unknown("wrong1", None)
+        };
+        assert_errors(&[(path, file)], &[expected, of_the_name]);
     }
 }
 

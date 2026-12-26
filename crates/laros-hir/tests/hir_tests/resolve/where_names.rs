@@ -1,20 +1,20 @@
 //! "The name before `is` is one of the function's own type parameters" (Language specification →
-//! Types → Generics, rule 2). Any other name is one error there, `F038`, with the message the
+//! Types → Generics, rule 2). Any other name is one error there, `F034`, with the message the
 //! spec prints under Generics, and it resolves to nothing: a type in scope isn't one, nor is a
 //! type parameter of a function around this one.
 
-use laros_diagnostics::{Message, messages::F038};
+use laros_diagnostics::{Message, messages::F034};
 
 use crate::resolve::whole_file::{Found, no_type_named, resolve_whole_file};
 
-/// `F038` at `at`: `name` is no type parameter of the function, and `near` is the nearest one.
+/// `F034` at `at`: `name` is no type parameter of the function, and `near` is the nearest one.
 pub(crate) fn not_its_type_parameter(at: &str, name: &str, near: Option<&str>) -> Found {
     Found {
         at: String::from(at),
         text: String::from(name),
         ..Found::saying(match near {
-            Some(near) => Message::from(F038::Near { name, near }),
-            None => Message::from(F038::Unknown { name }),
+            Some(near) => Message::from(F034::Near { name, near }),
+            None => Message::from(F034::BehindWhere { name }),
         })
     }
 }

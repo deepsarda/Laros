@@ -105,9 +105,11 @@ pub enum ResolveAnchor {
     Element(ElementId),
     /// An element's name in its opening tag: `Card` in `<Card title="a">…</Card>`.
     ElementName(ElementId),
+    ElementEndName(ElementId),
     Stmt(StmtId),
     /// The word that starts a statement, like the `if` of `if (ok) { … }`.
     StmtWord(StmtId),
+    StmtHead(StmtId),
 }
 
 /// Complete, position-free name resolution results for one [`crate::Body`].

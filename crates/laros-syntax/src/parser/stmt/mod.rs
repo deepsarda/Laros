@@ -395,10 +395,11 @@ pub(crate) fn parse_stmt(p: &mut Parser<'_>, list: StmtList) {
     // followed by `<` opens type arguments here (Language specification → Markup → Modes →
     // Where a tag can start; Compiler → 10. The front end → The parser → Where the grammar alone
     // can't choose), except in an insertion's value.
-    if p.is_type_then_value_ident() || decl::at_type_with_no_name(p) {
+    if p.is_type_then_value_ident()
+        || decl::at_type_with_no_name(p)
+        || decl::at_misnamed_constant(p)
+    {
         decl::parse_value_decl(p);
-    } else if decl::at_misnamed_constant(p) {
-        decl::parse_misnamed_constant(p);
     } else if is_upper_type_args_stmt_start(p)
         && (list != StmtList::Insertion || declares_with_type_args(p))
     {

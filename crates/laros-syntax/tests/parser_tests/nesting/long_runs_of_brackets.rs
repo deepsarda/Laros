@@ -65,17 +65,7 @@ fn parsed(input: String, assert: impl FnOnce(&Checked) + Send + 'static) {
 
 /// The one error node, and the whole input in it, under the one error at its first bracket.
 fn assert_one_run(checked: &Checked, input: &str) {
-    assert_eq!(
-        checked.diags,
-        [diag(
-            S072 {
-                found: "(",
-                fix: NoteId::MoveIntoWhatUsesIt
-            },
-            0..1,
-            "("
-        )]
-    );
+    assert_eq!(checked.diags, [diag(S072::ToDo {}, 0..1, "(")]);
     let nodes: Vec<(SyntaxKind, String)> = checked
         .root()
         .children()

@@ -17,6 +17,4 @@ SOURCE_FILE@0..7
       QUESTION@5..6 "?"
   NEWLINE@6..7 "\n"
 === DIAGNOSTICS ===
-S072@0..6 "foo()?"
-    found: foo()?
-    fix: MoveIntoWhatUsesIt
+S072.to-do@0..6 "foo()?"

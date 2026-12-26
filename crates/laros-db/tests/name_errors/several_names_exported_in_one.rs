@@ -9,7 +9,7 @@ use laros_diagnostics::{
     messages::{F029, S156, S182},
 };
 
-use crate::{Expected, assert_errors, assert_no_errors, error, unknown};
+use crate::{Expected, assert_errors, assert_no_errors, error, unknown_or_text};
 
 fn several(fix: impl Into<Arg>) -> Expected {
     error(S182 { fix })
@@ -80,7 +80,7 @@ fn each_name_of_several_exported_in_one_can_be_imported() {
                     (&format!("lib/a.{kind}.lr"), written),
                     (&format!("lib/b.{kind}.lr"), &reader),
                 ],
-                &[expected.clone(), unknown("wrong1", None)],
+                &[expected.clone(), unknown_or_text("wrong1")],
             );
         }
     }

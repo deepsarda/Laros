@@ -183,27 +183,18 @@ fn a_database_function_is_told_as_it_is_written_behind_db_at_each_use() {
     }
 }
 
-/// The word of another language gives way, as it does to an import. A `mock` names the function alone.
+/// The word of another language gives way, as it does to an import.
 #[test]
-fn a_database_function_is_told_to_a_mock_and_in_place_of_another_languages_word() {
+fn a_database_function_is_told_in_place_of_another_languages_word() {
     let shop = "function number len(string s) { return s.length }\n";
-    for (path, used, code, mended) in [
-        (
-            "lib/a.test.lr",
-            "test \"a\" { «mock len => 2» }\n",
-            "db.shop.len",
-            "test \"a\" { mock db.shop.len => 2 }\n",
-        ),
-        (
-            "lib/a.server.lr",
-            "function number f() { return «len»(\"a\") }\n",
-            "db.shop.len()?",
-            "function number f() { return db.shop.len(\"a\")? }\n",
-        ),
-    ] {
-        let told = Name.saying("len", vec![NoteId::WriteThroughDb.with([DB, code])]);
-        assert_mended_by(&[(DB, shop), (path, used)], &[told], &[&[(path, mended)]]);
-    }
+    let path = "lib/a.server.lr";
+    let used = "function number f() { return «len»(\"a\") }\n";
+    let mended = "function number f() { return db.shop.len(\"a\")? }\n";
+    let told = Name.saying(
+        "len",
+        vec![NoteId::WriteThroughDb.with([DB, "db.shop.len()?"])],
+    );
+    assert_mended_by(&[(DB, shop), (path, used)], &[told], &[&[(path, mended)]]);
 }
 
 /// "One whose letters differ only in their case: write it the same way, and import it." Every use has to

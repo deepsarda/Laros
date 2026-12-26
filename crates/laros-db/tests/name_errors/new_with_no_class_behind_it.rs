@@ -2,7 +2,7 @@
 //! reference → 3.10 JavaScript globals and what replaces them). A `new` before a class's name is in
 //! `new_before_a_class.rs`.
 
-use crate::{Expected, assert_errors, assert_no_errors, not_laros, unknown};
+use crate::{Expected, assert_errors, assert_no_errors, not_laros, unknown, unknown_or_text};
 
 const LR: &str = "lib/a.lr";
 const SERVER: &str = "lib/a.server.lr";
@@ -175,11 +175,11 @@ fn another_mistake_beside_such_a_new_is_an_error_of_its_own() {
     for (declaration, errors) in [
         (
             "User it = «new»(«wrong1»)",
-            [no_new(), unknown("wrong1", None)],
+            [no_new(), unknown_or_text("wrong1")],
         ),
         (
             "List<User> it = «new»(«wrong1», 5)",
-            [no_new(), unknown("wrong1", None)],
+            [no_new(), unknown_or_text("wrong1")],
         ),
         ("User it = [«new»(), «new»()]", [no_new(), no_new()]),
     ] {
@@ -268,14 +268,14 @@ fn a_field_or_a_value_called_new_has_no_error() {
 /// By itself it may as well be a variable that nobody declared.
 #[test]
 fn a_new_that_is_not_called_is_a_name_like_any_other() {
-    for uses in [
-        "log.info(«new»)",
-        "User it = «new»",
-        "log.info(«new».size)",
-        "log.info([«new», 1])",
+    for (uses, expected) in [
+        ("log.info(«new»)", unknown_or_text("new")),
+        ("User it = «new»", unknown("new", None)),
+        ("log.info(«new».size)", unknown("new", None)),
+        ("log.info([«new», 1])", unknown_or_text("new")),
     ] {
         println!("{uses}");
         let file = with("function void go() { § }\n", uses);
-        assert_errors(&[(LR, &file)], &[unknown("new", None)]);
+        assert_errors(&[(LR, &file)], &[expected]);
     }
 }

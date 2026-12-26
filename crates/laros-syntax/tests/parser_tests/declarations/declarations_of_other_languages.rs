@@ -32,9 +32,9 @@ fn record_and_impl(name: &str) -> Arg {
 /// `S106` at `name`, the constant named by the `nth` one in the input.
 fn uppercase(input: &str, name: &str, nth: usize, right: &str) -> Diag {
     diag(
-        S106 {
-            kind: NoteId::ConstantNames,
-            fix: NoteId::RenameTo.with([Arg::from(name), Arg::from(right)]),
+        S106::Lowercase {
+            kind: NoteId::AVariable,
+            right,
         },
         at(input, name, nth),
         name,
@@ -353,7 +353,11 @@ fn a_foreign_constant_with_an_uppercase_name_is_one_error_that_writes_it_lowerca
         input,
         &both.clone().map(|[foreign, _]| foreign),
     );
-    assert_eq!(checked.found, both.concat());
+    // The names are looked at once the whole tree is there.
+    let foreign = both.iter().map(|[foreign, _]| foreign);
+    let names = both.iter().map(|[_, name]| name);
+    let found: Vec<Diag> = foreign.chain(names).cloned().collect();
+    assert_eq!(checked.found, found);
 }
 
 /// The same two mistakes, where the first is in the type. For `X: number` both start at the name, and the
@@ -398,16 +402,17 @@ fn a_foreign_type_before_an_uppercase_name_is_the_error_that_stands_first() {
     assert_eq!(
         checked.found,
         [
-            uppercase(input, "First", 0, "first"),
             first,
-            second,
             third,
+            fifth,
+            seventh,
+            // The names are looked at once the whole tree is there.
+            uppercase(input, "First", 0, "first"),
+            second,
             uppercase(input, "Third", 0, "third"),
             fourth,
             uppercase(input, "Fifth", 0, "fifth"),
-            fifth,
             sixth,
-            seventh,
             uppercase(input, "Seventh", 0, "seventh"),
         ]
     );
@@ -546,16 +551,7 @@ fn the_words_of_other_languages_are_names_anywhere_else() {
 #[test]
 fn one_of_the_words_alone_on_its_line_is_no_declaration() {
     let input = "type\nlet\nenum\nnumber ok = 1\n";
-    let alone = |word: &str| {
-        diag(
-            S072 {
-                found: word,
-                fix: NoteId::RemoveItOrDeclare,
-            },
-            at(input, word, 0),
-            word,
-        )
-    };
+    let alone = |word: &str| diag(S072::Unfinished {}, at(input, word, 0), word);
     assert_parse(
         "declaration_words_alone",
         Entry::File,

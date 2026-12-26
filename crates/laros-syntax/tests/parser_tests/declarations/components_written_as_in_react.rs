@@ -5,7 +5,7 @@
 //! `var` with a lambda, whose name starts with an uppercase letter and whose body gives markup.
 
 use laros_diagnostics::{
-    Arg, NoteId,
+    NoteId,
     messages::{S103, S104, S106, S156, S179},
 };
 use laros_syntax::SyntaxKind;
@@ -214,9 +214,9 @@ fn returns_a_number(input: &str, name: &str, right: &str) -> Diag {
 /// `S106` at a function's name.
 fn uppercase(input: &str, name: &str, right: &str) -> Diag {
     diag(
-        S106 {
-            kind: NoteId::FunctionNames,
-            fix: NoteId::RenameTo.with([Arg::from(name), Arg::from(right)]),
+        S106::Lowercase {
+            kind: NoteId::AFunction,
+            right,
         },
         at(input, name, 0),
         name,

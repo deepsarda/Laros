@@ -2,12 +2,20 @@
 
 messages! {
     F039 {
-        holes: [],
-        text: "`self` only works inside an `impl`, where it's the value that the function was called on",
-        help: [
-            "To use a value in a normal function, take it in the parentheses, for example: `function string label(Todo todo)`.",
-            "To make a function that you can call with a dot, put it in an `impl`, for example: `impl Todo { function string label() { return self.title } }`.",
-        ],
+        Outside {
+            holes: [],
+            text: "`self` only works inside an `impl`, where it's the value that the function was called on",
+            help: [
+                "To use a value in a normal function, take it in the parentheses, for example: `function string label(Todo todo)`.",
+                "To make a function that you can call with a dot, put it in an `impl`, for example: `impl Todo { function string label() { return self.title } }`.",
+            ],
+        }
+        InAComponent {
+            holes: [name],
+            text: "You don't need `self` here",
+            help: ["Use the name alone: `«name»`."],
+            quick_fix: 0 => "takes the `self.` out",
+        }
     }
     F045 {
         Type {
@@ -48,9 +56,24 @@ messages! {
         ],
     }
     S106 {
-        holes: [kind, fix],
-        text: "«kind» start with a lowercase letter",
-        help: ["«fix»"],
+        Lowercase {
+            holes: [kind, right],
+            text: "The name of «kind» starts with a lowercase letter",
+            help: ["Write `«right»` instead. Laros tells by the first letter whether something is a type."],
+            quick_fix: 0 => "writes `«right»` here and wherever the name is used",
+        }
+        Uppercase {
+            holes: [kind, right],
+            text: "The name of «kind» starts with a capital letter",
+            help: ["Write `«right»` instead. Laros tells by the first letter whether something is a type."],
+            quick_fix: 0 => "writes `«right»` here and wherever the name is used",
+        }
+        UppercaseComponent {
+            holes: [right],
+            text: "The name of a component starts with a capital letter",
+            help: ["Write `«right»` instead. Laros tells by the first letter whether a tag is one of yours or one of HTML."],
+            quick_fix: 0 => "writes `«right»` here and wherever the name is used",
+        }
     }
     S109 {
         holes: [kind, what, fix],
@@ -102,11 +125,6 @@ messages! {
             "To use another token, for example: `\"var(--color-brand)\"`.",
         ],
     }
-    S142 {
-        holes: [name, right],
-        text: "`«name»` isn't a case: a case's name starts with an uppercase letter",
-        help: ["Write it as its union declares it, like `«right»`."],
-    }
     S151 {
         holes: [word, right],
         text: "a value can't be declared with `«word»`",
@@ -125,11 +143,6 @@ messages! {
     S175 {
         holes: [fix],
         text: "An `interface` only holds functions in Laros, and this one has fields",
-        help: ["«fix»"],
-    }
-    S177 {
-        holes: [kind, fix],
-        text: "«kind» start with an uppercase letter",
         help: ["«fix»"],
     }
     S178 {

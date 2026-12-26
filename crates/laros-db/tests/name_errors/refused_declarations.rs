@@ -5,22 +5,17 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{F034, S118, S156, S157},
+    messages::{S118, S156, S157},
 };
 
 use crate::{
-    Expected, assert_errors, assert_undeclared, error, misspelled, near_in_file, not_in_file,
-    unknown,
+    Expected, assert_errors, assert_undeclared, error, misspelled, near_in_file, no_type_near,
+    not_in_file, unknown, unknown_function, unknown_or_text,
 };
 
 /// The one error of a declaration that starts with `word`, with what to write for it.
 fn has_no(word: &str, write: impl Into<Arg>) -> Expected {
     error(S156 { word, fix: write })
-}
-
-/// `F034`, for a type declared nowhere, with the nearest name offered for it.
-fn no_type_near(name: &str, near: &str) -> Expected {
-    error(F034::Near { name, near })
 }
 
 /// So each name that the tests here use is known by its refused declaration alone.
@@ -220,7 +215,7 @@ fn a_refused_declaration_in_a_body_is_declared_in_that_body_alone() {
                 NoteId::WriteOneLike
                     .with([Arg::from(NoteId::AType), Arg::from("number limit = 3")]),
             ),
-            unknown("loadRows", None),
+            unknown_function("loadRows"),
         ],
     );
 }
@@ -365,8 +360,8 @@ fn a_destructuring_declares_each_of_its_parts_and_not_what_they_are_read_from() 
                 word: "const",
                 fix: NoteId::NameTheListFirst,
             }),
-            unknown("n", None),
-            unknown("m", None),
+            unknown_or_text("n"),
+            unknown_or_text("m"),
         ],
     );
 }
@@ -463,7 +458,7 @@ fn a_function_without_its_word_still_declares_its_name() {
             no_function("boolean isOpen(…)", "boolean isOpen()"),
             misspelled("fucntion", "function"),
             no_function("number inner(…)", "number inner(number a)"),
-            unknown("totl", None),
+            unknown_function("totl"),
         ],
     );
 }

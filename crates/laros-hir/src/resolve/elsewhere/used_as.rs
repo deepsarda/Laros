@@ -8,22 +8,12 @@ use crate::resolve::nearest::Wanted;
 /// What a name found nowhere is used as, as far as that says which declaration it can mean.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum UsedAs {
-    /// A value by itself, like the `cart` of `show(cart)`.
+    /// A value: the `cart` of `show(cart)` and of `cart.total`, or the tag of a `@reads`.
     Value,
     /// What's called: `cart()`, or `UserId("u_1")`.
     Called,
-    /// What has a member or an item: `cart.total`, `carts[0]`.
-    Holder,
-    /// The function that gives the paths of a page when the app is built: `@shared(paths: articlePaths())`.
-    PathsOfAPage,
-    /// The function that a `mock` replaces.
-    Mocked,
-    /// The tag of a `@reads` or a `@writes`.
-    Tag,
-    /// A type.
+    /// A type, or what a `uses` clause names, which may be a store.
     Type,
-    /// What a `uses` clause names: a type or a store.
-    Used,
     /// A tag in markup: `<Card />`.
     Element,
     /// The type of an `impl`, in its head or in its functions.
@@ -36,19 +26,17 @@ impl UsedAs {
     pub(super) fn of(namespace: Namespace<'_>, wanted: Wanted) -> Option<Self> {
         Some(match namespace {
             Namespace::Value { next, place } => match (place, next) {
-                // What's imported can't be set, and no function of the project is the tag of a string.
-                (Place::Target, _) | (_, Next::Text { .. }) => return None,
-                (Place::Tag, _) => Self::Tag,
-                (Place::Paths, _) => Self::PathsOfAPage,
-                (Place::Mocked, _) => Self::Mocked,
-                (Place::Indexed, _) | (Place::Any, Next::Member { .. }) => Self::Holder,
+                // What's imported can't be set, and no function of the project is the tag of a string. The
+                // paths of a page are made when the app is built, where other functions can run.
+                (Place::Target, _) | (_, Next::Text { .. }) | (Place::List, Next::Arguments) => {
+                    return None;
+                }
                 (Place::Any, Next::Arguments) => Self::Called,
-                (Place::Any, Next::Other) => Self::Value,
+                (Place::Any | Place::Tag | Place::List, _) => Self::Value,
             },
             // A case, or a name that the pattern itself declares.
             Namespace::CasePattern { qualified: false } => return None,
             Namespace::Type if wanted == Wanted::TypeHead => return None,
-            Namespace::Type if wanted == Wanted::Used => Self::Used,
             Namespace::Type | Namespace::IsTarget | Namespace::CasePattern { qualified: true } => {
                 Self::Type
             }
@@ -60,23 +48,15 @@ impl UsedAs {
     /// server file, which shares neither.
     pub(super) fn takes(self, kind: ItemKind) -> bool {
         match self {
-            Self::Value => matches!(
-                kind,
-                ItemKind::Function | ItemKind::Constant | ItemKind::Tag
-            ),
-            // `UserId("u_1")` builds a newtype, and `Account(asha)` a union's value.
-            Self::Called => matches!(
-                kind,
-                ItemKind::Function | ItemKind::Tag | ItemKind::Newtype | ItemKind::Union
-            ),
-            Self::Holder => {
+            // `UserId("u_1")` builds a newtype, and `Shape.Circle` is a case.
+            Self::Value | Self::Called => {
                 kind.is_type()
-                    || matches!(kind, ItemKind::Constant | ItemKind::Tag | ItemKind::Store)
+                    || matches!(
+                        kind,
+                        ItemKind::Function | ItemKind::Constant | ItemKind::Tag | ItemKind::Store
+                    )
             }
-            Self::PathsOfAPage | Self::Mocked => kind == ItemKind::Function,
-            Self::Tag => kind == ItemKind::Tag,
-            Self::Type => kind.is_type(),
-            Self::Used => kind.is_type() || kind == ItemKind::Store,
+            Self::Type => kind.is_type() || kind == ItemKind::Store,
             Self::Element => matches!(
                 kind,
                 ItemKind::Component | ItemKind::Store | ItemKind::Page | ItemKind::Layout
@@ -84,39 +64,34 @@ impl UsedAs {
             Self::Implemented => takes_an_impl(kind),
         }
     }
+}
 
-    /// Whether the function that a file of the kind `declared_in` shares with `word` can be used so in a
-    /// file of the kind `used_in` (Language specification → Modules → What a module shares).
-    pub(super) fn may_run(self, word: Shared, declared_in: FileKind, used_in: FileKind) -> bool {
-        if self == Self::Mocked {
-            return word == Shared::Expose;
+/// Whether the function that a file of the kind `declared_in` shares with `word` can be used in a file of the
+/// kind `used_in` (Language specification → Modules → What a module shares).
+pub(super) fn may_run(word: Shared, declared_in: FileKind, used_in: FileKind) -> bool {
+    let is_server = matches!(used_in, FileKind::Server | FileKind::RouteServer);
+    match declared_in {
+        // "It holds database calls only" (rule 5).
+        FileKind::Server | FileKind::RouteServer | FileKind::Client | FileKind::Worker
+            if used_in == FileKind::Database =>
+        {
+            false
         }
-        let is_server = matches!(used_in, FileKind::Server | FileKind::RouteServer);
-        match declared_in {
-            // "It holds database calls only" (rule 5).
-            FileKind::Server | FileKind::RouteServer | FileKind::Client | FileKind::Worker
-                if used_in == FileKind::Database =>
-            {
-                false
-            }
-            FileKind::Server | FileKind::RouteServer => {
-                word == Shared::Expose || is_server || self == Self::PathsOfAPage
-            }
-            FileKind::Client | FileKind::Worker => !is_server,
-            FileKind::Page
-            | FileKind::Layout
-            | FileKind::NotFound
-            | FileKind::Forbidden
-            | FileKind::Database
-            | FileKind::Component
-            | FileKind::Store
-            | FileKind::Content
-            | FileKind::Test
-            | FileKind::Tokens
-            | FileKind::Config
-            | FileKind::Ordinary
-            | FileKind::Ignored => true,
-        }
+        FileKind::Server | FileKind::RouteServer => word == Shared::Expose || is_server,
+        FileKind::Client | FileKind::Worker => !is_server,
+        FileKind::Page
+        | FileKind::Layout
+        | FileKind::NotFound
+        | FileKind::Forbidden
+        | FileKind::Database
+        | FileKind::Component
+        | FileKind::Store
+        | FileKind::Content
+        | FileKind::Test
+        | FileKind::Tokens
+        | FileKind::Config
+        | FileKind::Ordinary
+        | FileKind::Ignored => true,
     }
 }
 

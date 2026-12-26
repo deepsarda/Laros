@@ -8,7 +8,9 @@ use laros_diagnostics::{
     messages::{S106, S108, S156, S179},
 };
 
-use crate::{Expected, assert_declares, assert_errors, assert_undeclared, error, unknown};
+use crate::{
+    Expected, assert_declares, assert_errors, assert_undeclared, error, unknown, unknown_or_text,
+};
 
 const COMPONENT: &str = "components/a.component.lr";
 const LR: &str = "lib/a.lr";
@@ -324,9 +326,9 @@ fn an_uppercase_function_that_returns_a_number_is_to_be_renamed() {
                 path,
                 "function number «Total»(number n) { return n }\nfunction number twice() { return Total(1) * 2 }\n",
             )],
-            &[error(S106 {
-                kind: NoteId::FunctionNames,
-                fix: NoteId::RenameTo.with(["Total", "total"]),
+            &[error(S106::Lowercase {
+                kind: NoteId::AFunction,
+                right: "total",
             })],
         );
     }
@@ -361,7 +363,7 @@ fn the_names_of_props_taken_apart_are_declared_and_no_others() {
                 &[apart()],
             );
             let file = place.replace('§', &marked).replace('¤', "«wrong1»");
-            assert_errors(&[(COMPONENT, &file)], &[apart(), unknown("wrong1", None)]);
+            assert_errors(&[(COMPONENT, &file)], &[apart(), unknown_or_text("wrong1")]);
         }
     }
 }

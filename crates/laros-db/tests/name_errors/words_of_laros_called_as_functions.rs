@@ -3,7 +3,7 @@
 //! the word, which shows how it's written" (API reference → 3.10 JavaScript globals and what
 //! replaces them).
 
-use crate::{assert_errors, assert_no_errors, no_function, unknown};
+use crate::{assert_errors, assert_no_errors, no_function, unknown, unknown_or_text};
 
 const COMPONENT: &str = "components/a.component.lr";
 const LR: &str = "lib/a.lr";
@@ -64,16 +64,16 @@ fn a_word_of_laros_that_is_called_is_one_error_at_the_word() {
 #[test]
 fn a_word_of_laros_that_is_not_called_is_a_name_like_any_other() {
     for word in WORDS {
-        for uses in [
-            "log.info(«§»)",
-            "number a = «§»",
-            "log.info(«§».size)",
-            "log.info(«§».go())",
+        for (uses, expected) in [
+            ("log.info(«§»)", unknown_or_text(word)),
+            ("number a = «§»", unknown(word, None)),
+            ("log.info(«§».size)", unknown(word, None)),
+            ("log.info(«§».go())", unknown(word, None)),
         ] {
             println!("{word} in {uses}");
             let uses = uses.replace('§', word);
             let file = format!("function void go() {{ {uses} }}\n");
-            assert_errors(&[(LR, &file)], &[unknown(word, None)]);
+            assert_errors(&[(LR, &file)], &[expected]);
         }
     }
 }
@@ -124,7 +124,7 @@ fn a_name_given_to_a_word_that_is_called_is_looked_up() {
         let file = format!("function void go() {{ log.info(«{word}»(1, «wrong1»)) }}\n");
         assert_errors(
             &[(LR, &file)],
-            &[no_function(word), unknown("wrong1", None)],
+            &[no_function(word), unknown_or_text("wrong1")],
         );
     }
 }

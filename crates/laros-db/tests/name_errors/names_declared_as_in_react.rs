@@ -14,7 +14,7 @@ use laros_diagnostics::{
 
 use crate::{
     Expected, assert_declares, assert_errors, assert_undeclared, error, no_foreign_type, not_laros,
-    unknown,
+    unknown, unknown_function, unknown_or_text,
 };
 
 const COMPONENT: &str = "components/a.component.lr";
@@ -37,7 +37,7 @@ fn assert_adds_no_second_error(path: &str, text: &str, table: &[Row]) {
             (path, text),
             (written, ""),
             used,
-            &[no_word(word, fix), unknown("wrong1", None)],
+            &[no_word(word, fix), unknown_or_text("wrong1")],
         );
     }
 }
@@ -63,7 +63,7 @@ fn assert_the_functions_name_is_the_error(path: &str, text: &str, table: &[FromE
         });
         let mut expected = vec![not_laros(marked.next().expect("the function's name"))];
         expected.extend(marked.map(no_foreign_type));
-        expected.push(unknown("wrong1", None));
+        expected.push(unknown_or_text("wrong1"));
         let one_line = format!("{declared} = {value}");
         assert_declares((path, text), (&one_line, ""), used, &expected);
         let (word, names) = declared.split_once(' ').expect("a word and its names");
@@ -187,7 +187,7 @@ fn state_and_the_other_calls_of_react_are_declared_with_their_setters() {
     ];
     assert_the_functions_name_is_the_error(
         COMPONENT,
-        "component A(number n) {\n  §\n  <button on:click=@{() => { ¤ }}>@{n} @{«wrong1»}</button>\n}\n",
+        "component A(number n) {\n  §\n  <button on:click=@{() => { ¤ }} title=@{«wrong1»}>@{n}</button>\n}\n",
         &table,
     );
 }
@@ -312,7 +312,7 @@ fn the_names_of_two_imports_in_one_are_declared() {
             ),
             (written, ""),
             used,
-            &[two_imports("React", second), unknown("wrong1", None)],
+            &[two_imports("React", second), unknown_or_text("wrong1")],
         );
     }
     // The name that `as` replaces isn't one of them.
@@ -327,7 +327,7 @@ fn the_names_of_two_imports_in_one_are_declared() {
                 "React",
                 "import { createRef as makeBox } from \"preact/compat\"",
             ),
-            unknown("createRef", None),
+            unknown_function("createRef"),
         ],
     );
 }
@@ -400,7 +400,7 @@ fn each_name_behind_one_type_is_declared() {
             ),
             (written, ""),
             "«a», «b»",
-            &[one_for_each(fix), unknown("wrong1", None)],
+            &[one_for_each(fix), unknown_or_text("wrong1")],
         );
     }
     assert_errors(
@@ -413,7 +413,7 @@ fn each_name_behind_one_type_is_declared() {
         ],
         &[
             one_for_each(NoteId::WriteEachDeclaration.with(["number a = 1", "number b = 2"])),
-            unknown("wrong1", None),
+            unknown_or_text("wrong1"),
         ],
     );
 }
@@ -434,7 +434,7 @@ fn each_name_of_several_exported_in_one_can_be_imported() {
                 "const",
                 "Write a declaration for each: `export number a = 1` and `export number b = 2`.",
             ),
-            unknown("wrong1", None),
+            unknown_or_text("wrong1"),
         ],
     );
 }

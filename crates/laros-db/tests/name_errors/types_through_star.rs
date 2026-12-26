@@ -2,10 +2,7 @@
 //! used as a value" (Language specification → Modules → Imports, rule 7), so `lib.Todo` is an
 //! error at the dotted name, however it's used, that says what to import.
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{F029, F049},
-};
+use laros_diagnostics::messages::{F029, F034};
 
 use crate::{Expected, assert_errors, assert_no_errors, error, near_in_file, not_in_file};
 
@@ -21,16 +18,34 @@ pub(crate) const LIB: (&str, &str) = (
     ),
 );
 
-fn dotted(name: &str, fix: impl Into<Arg>) -> Expected {
-    error(F049 { name, fix })
+/// The error at `lib.<name>`, where `lib` is imported whole from `path`: the quick fix imports the type
+/// and writes its name alone.
+pub(crate) fn dotted(name: &str, path: &str) -> Expected {
+    error(F034::BehindAnImport { name, path })
+        .rewritten_as(name)
+        .importing(&format!("import {{ {name} }} from \"{path}\""))
+}
+
+/// The error at `lib.<name>`, where the file imports the type already: the quick fix writes its name alone.
+fn imported(name: &str) -> Expected {
+    error(F034::BehindAnImport {
+        name,
+        path: "./lib",
+    })
+    .rewritten_as(name)
+}
+
+/// The error at `lib.<name>`, where the file has something else called that, so there's no quick fix.
+fn taken(name: &str) -> Expected {
+    error(F034::BehindAnImport {
+        name,
+        path: "./lib",
+    })
 }
 
 /// The error at `lib.<name>`, a type of [`LIB`] imported from beside it.
 pub(crate) fn lib(name: &str) -> Expected {
-    dotted(
-        &format!("lib.{name}"),
-        NoteId::ImportItFrom.with([Arg::from(name), Arg::from("./lib")]),
-    )
+    dotted(name, "./lib")
 }
 
 /// Asserts that `marked`, below an import of [`LIB`] as `lib`, has the errors `expected`.
@@ -149,10 +164,7 @@ fn a_type_used_as_a_value_or_in_a_patterns_path_is_an_error_at_the_dotted_name()
             "}\n",
         ),
         // The file imports it by its own name, so that's the one to write.
-        &[
-            dotted("lib.Shape", NoteId::WriteOwnName.with(["Shape"])),
-            dotted("lib.Shape", NoteId::WriteOwnName.with(["Shape"])),
-        ],
+        &[imported("Shape"), imported("Shape")],
     );
 }
 
@@ -160,7 +172,6 @@ fn a_type_used_as_a_value_or_in_a_patterns_path_is_an_error_at_the_dotted_name()
 /// builds it, and an arm may try two cases.
 #[test]
 fn a_type_named_alone_or_in_either_pattern_of_an_arm_is_an_error_at_the_dotted_name() {
-    let own = dotted("lib.Shape", NoteId::WriteOwnName.with(["S"]));
     assert_errors(
         &[
             LIB,
@@ -170,11 +181,11 @@ fn a_type_named_alone_or_in_either_pattern_of_an_arm_is_an_error_at_the_dotted_n
                 concat!(
                     "import * as lib from \"./lib\"\n",
                     "import * as none from \"./none\"\n",
-                    "import { Shape as S } from \"./lib\"\n",
+                    "import { Shape } from \"./lib\"\n",
                     "function void f(List<string> ids) {\n",
                     "  log.info(«none.Guest», ids.map(«lib.UserId»))\n",
                     "}\n",
-                    "function number g(S s) {\n",
+                    "function number g(Shape s) {\n",
                     "  match (s) {\n",
                     "    «lib.Shape».Circle(r) | «lib.Shape».Square(r) => { return r }\n",
                     "    lib.«Shap».Dot => { return 1 }\n",
@@ -185,10 +196,12 @@ fn a_type_named_alone_or_in_either_pattern_of_an_arm_is_an_error_at_the_dotted_n
             ),
         ],
         &[
-            dotted("none.Guest", NoteId::ImportItFrom.with(["Guest", "./none"])),
+            // The import goes above the one that the name is read through.
+            dotted("Guest", "./none")
+                .inserting("import { Guest } from \"./none\"\n", "import * as none"),
             lib("UserId"),
-            own.clone(),
-            own,
+            imported("Shape"),
+            imported("Shape"),
             near_in_file("lib/lib.lr", "Shap", "Shape"),
         ],
     );
@@ -197,12 +210,7 @@ fn a_type_named_alone_or_in_either_pattern_of_an_arm_is_an_error_at_the_dotted_n
 /// A component refers to a store "by its type name", and a type of your own has no dot.
 #[test]
 fn a_store_read_through_its_files_name_is_an_error_at_the_dotted_name() {
-    let cart = || {
-        dotted(
-            "cart.Cart",
-            NoteId::ImportItFrom.with(["Cart", "./cart.store"]),
-        )
-    };
+    let cart = || dotted("Cart", "./cart.store");
     assert_errors(
         &[
             (
@@ -230,12 +238,6 @@ fn a_store_read_through_its_files_name_is_an_error_at_the_dotted_name() {
 
 #[test]
 fn a_component_a_page_and_a_store_write_no_dotted_type_either() {
-    let viewer = |name: &str, path: &str| {
-        dotted(
-            &format!("lib.{name}"),
-            NoteId::ImportItFrom.with([Arg::from(name), Arg::from(path)]),
-        )
-    };
     assert_errors(
         &[
             LIB,
@@ -258,34 +260,16 @@ fn a_component_a_page_and_a_store_write_no_dotted_type_either() {
                 ),
             ),
         ],
-        &[
-            viewer("Todo", "./lib"),
-            viewer("Todo", "./lib"),
-            viewer("Todo", "~/lib/lib"),
-        ],
+        &[lib("Todo"), lib("Todo"), dotted("Todo", "~/lib/lib")],
     );
 }
 
-/// The import to write brings the name into the file, so it can't be one the file has.
+/// The import that the quick fix writes brings the name into the file, so it can't be one the file has.
 #[test]
-fn the_fix_is_a_name_the_file_can_use() {
+fn a_dotted_type_whose_name_the_file_has_already_has_no_quick_fix() {
     assert_errors_in(
         "record Todo { string id }\nfunction void f(«lib.Todo» t) { }\n",
-        &[dotted(
-            "lib.Todo",
-            NoteId::ImportItAs.with(["Todo", "./lib"]),
-        )],
-    );
-    assert_errors_in(
-        "import { Todo as Mine } from \"~/lib/lib\"\nfunction void f(«lib.Todo» t) { }\n",
-        &[dotted("lib.Todo", NoteId::WriteOwnName.with(["Mine"]))],
-    );
-    assert_errors_in(
-        "newtype UserId(string)\nfunction void f() { log.info(«lib.UserId»(\"1\")) }\n",
-        &[dotted(
-            "lib.UserId",
-            NoteId::ImportItAs.with(["UserId", "./lib"]),
-        )],
+        &[taken("Todo")],
     );
 }
 
@@ -310,10 +294,7 @@ fn a_dotted_type_the_file_doesnt_share_is_the_names_error() {
         &[
             not_in_file("lib/data.server.lr", "Nope", &["Shown"]),
             near_in_file("lib/data.server.lr", "Show", "Shown"),
-            dotted(
-                "data.Shown",
-                NoteId::ImportItFrom.with(["Shown", "./data.server"]),
-            ),
+            dotted("Shown", "./data.server"),
             error(F029::Export { name: "secret" }),
         ],
     );

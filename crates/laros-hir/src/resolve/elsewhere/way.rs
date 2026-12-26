@@ -13,7 +13,7 @@ use crate::item_tree::ItemKind;
 use crate::misplaced::{file_to_move_to, takes};
 use crate::scope::path_from_root;
 
-use super::used_as::UsedAs;
+use super::used_as::{UsedAs, may_run};
 use super::{FileOfUse, MissingName};
 
 /// How one is reached. An error tells of the files where that takes the least, which is the order here.
@@ -162,28 +162,23 @@ impl UsedAs {
         }
         if let Some(Sharing { visibility, word }) = declared.sharing
             && is_visible_to(visibility, used_in)
-            && (!is_function || self.may_run(word, declared_in, used_in))
+            && (!is_function || may_run(word, declared_in, used_in))
         {
             return Some(Way::Import);
         }
-        let is_on_the_server =
-            matches!(used_in, F::Server | F::RouteServer) || self == Self::PathsOfAPage;
+        let is_on_the_server = matches!(used_in, F::Server | F::RouteServer);
         match (declared_in, used_in) {
             // Its settings and tokens are no code.
             (_, F::Config | F::Tokens) => None,
-            (F::Database, _) if !is_function || self == Self::PathsOfAPage => None,
+            (F::Database, _) if !is_function => None,
             (F::Database, F::Server | F::RouteServer | F::Database | F::Ordinary | F::Test) => {
                 Some(Way::ThroughDb)
             }
             (F::Database, _) => Some(Way::CallOnTheServer),
             // "It holds database calls only", and what a test's file has is for its tests.
             (_, F::Database) | (F::Test, _) => None,
-            // A `mock` takes only what the browser calls, and nothing but its folder's router a page.
-            _ if self == Self::Mocked
-                || matches!(declared.kind, ItemKind::Page | ItemKind::Layout) =>
-            {
-                None
-            }
+            // Nothing but its folder's router takes a page.
+            _ if matches!(declared.kind, ItemKind::Page | ItemKind::Layout) => None,
             (_, F::Test) => Some(Way::TestItThere),
             (F::Server | F::RouteServer, _) if is_function => Some(if is_on_the_server {
                 Way::Export

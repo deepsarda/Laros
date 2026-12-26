@@ -54,10 +54,10 @@ pats:
   p6: Case { path: Path { segments: [Name("Failed")] }, args: [Idx(5)] }
   p7: Case { path: Path { segments: [Name("Failed")] }, args: [] }
 elements:
-  el0: Element { tag: Name("input"), is_component: false, self_closing: true, attrs: [Attr { prefix: Plain, name: Name("type"), value: Text("checkbox") }, Attr { prefix: Plain, name: Name("checked"), value: Value(Idx(3)) }, Attr { prefix: On, name: Name("change"), value: Value(Idx(9)) }], children: [] }
-  el1: Element { tag: Name("label"), is_component: false, self_closing: false, attrs: [], children: [Element(Idx(0)), Text(" "), Insertion(Idx(11))] }
-  el2: Element { tag: Name("button"), is_component: false, self_closing: false, attrs: [Attr { prefix: Plain, name: Name("class"), value: Text("note") }, Attr { prefix: On, name: Name("click"), value: Value(Idx(16)) }], children: [Text("Not saved. Try again")] }
-  el3: Element { tag: Name("li"), is_component: false, self_closing: false, attrs: [Attr { prefix: Class, name: Name("done"), value: Value(Idx(1)) }], children: [Element(Idx(1)), Text(" "), Stmt(Idx(2))] }
+  el0: Element { tag: Name("input"), is_component: false, has_closing_tag: false, attrs: [Attr { prefix: Plain, name: Name("type"), value: Text("checkbox") }, Attr { prefix: Plain, name: Name("checked"), value: Value(Idx(3)) }, Attr { prefix: On, name: Name("change"), value: Value(Idx(9)) }], children: [] }
+  el1: Element { tag: Name("label"), is_component: false, has_closing_tag: true, attrs: [], children: [Element(Idx(0)), Text(" "), Insertion(Idx(11))] }
+  el2: Element { tag: Name("button"), is_component: false, has_closing_tag: true, attrs: [Attr { prefix: Plain, name: Name("class"), value: Text("note") }, Attr { prefix: On, name: Name("click"), value: Value(Idx(16)) }], children: [Text("Not saved. Try again")] }
+  el3: Element { tag: Name("li"), is_component: false, has_closing_tag: true, attrs: [Attr { prefix: Class, name: Name("done"), value: Value(Idx(1)) }], children: [Element(Idx(1)), Text(" "), Stmt(Idx(2))] }
 inner:
   in0: InnerBody { name: None, local: None, origin: EventHandlerLambda, type_params: [], params: [], return_type: None, clauses: [], attr_args: [], param_defaults: [], block: Idx(0) }
   in1: InnerBody { name: None, local: None, origin: EventHandlerLambda, type_params: [], params: [], return_type: None, clauses: [], attr_args: [], param_defaults: [], block: Idx(1) }

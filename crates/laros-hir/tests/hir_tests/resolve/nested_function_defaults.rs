@@ -6,7 +6,7 @@
 
 use laros_diagnostics::{
     Message, NoteId,
-    messages::{F005, F006, F009, F010, F012},
+    messages::{F005, F006, F009, F010, F055},
 };
 
 use crate::resolve::whole_file::{Found, not_declared, resolve_whole_file};
@@ -49,13 +49,11 @@ fn a_default_reading_its_own_or_a_later_parameter_is_the_error_there() {
     assert_eq!(
         file.errors,
         [
-            found(F012 { name: "a" }, "2:30", "a"),
+            found(F055::Directly { name: "a" }, "2:30", "a"),
             found(
                 F009 {
                     name: "b",
                     later: "c",
-                    what: NoteId::AParameter,
-                    r#where: NoteId::TheBody
                 },
                 "2:44",
                 "c"
@@ -137,9 +135,9 @@ fn a_parameter_declared_twice_is_the_one_error_and_its_default_reads_the_first()
     assert_eq!(
         file.errors,
         [found(
-            F005 {
+            F005::AnythingElse {
                 name: "x",
-                first: NoteId::ParameterOf.with(["g"])
+                first: NoteId::TheParameterOf.with(["g"])
             },
             "2:50",
             "x"
@@ -180,7 +178,7 @@ fn an_initializer_whose_call_runs_a_default_that_reads_a_later_value_is_an_error
         [found(
             F010 {
                 name: "total",
-                function: NoteId::CallPath.with(["sum", "low"]),
+                function: "sum",
                 later: "rate"
             },
             "3:18",

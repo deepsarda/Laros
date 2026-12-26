@@ -101,7 +101,7 @@ fn what_an_action_runs_later_may_reach_the_action_itself() {
 fn assert_reads_below(row: &str, value: &str, nth: usize) {
     let (body, res) = reaching(row);
     let at = uses(&body, "f")[nth];
-    let error = reads_below(at, value, "f, which calls g", "below");
+    let error = reads_below(at, value, "f", "below");
     assert_eq!(full(&res), [error], "{row}");
 }
 
@@ -185,10 +185,6 @@ fn a_prop_named_as_a_built_in_keeps_nothing_for_later() {
             prop, made
         ));
         let at = uses(&body, "f")[0];
-        assert_eq!(
-            full(&res),
-            [reads_below(at, "a", "f, which calls g", "below")],
-            "{made}"
-        );
+        assert_eq!(full(&res), [reads_below(at, "a", "f", "below")], "{made}");
     }
 }

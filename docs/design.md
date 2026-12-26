@@ -7462,11 +7462,11 @@ letter           = "a" … "z" | "A" … "Z" .
 > **Why:** the first letter tells the compiler what a name is without looking it up. `<Card>` is a component and `<div>` is an element, and a bare `Pro` is a union case.
 
 ```
-error: record names start with an uppercase letter.
-       Rename `todo` to `Todo`.
+error: The name of a record starts with a capital letter.
+       Write `Todo` instead. Laros tells by the first letter whether something is a type.
 
-error: function names start with a lowercase letter.
-       Rename `Total` to `total`.
+error: The name of a function starts with a lowercase letter.
+       Write `total` instead. Laros tells by the first letter whether something is a type.
 
 error: `größe` isn't a name: a name's letters are a to z and A to Z.
        Rename it with the letters a to z and A to Z.
@@ -8384,8 +8384,9 @@ function T largest<T>(List<T> items) where T is Comparable { ... }
 error: a component can't have a where clause in this version.
        Take a function prop instead, like number compare(T a, T b).
 
-error: `Q` isn't a type parameter of this function.
-       Write one of the function's own type parameters before `is`.
+error: There's no `Q` in the `< >` of this function.
+       - If you mean one that's there, write that instead, for example: `where T is Comparable`.
+       - If it's missing there, add it behind the function's name, for example: `<T, Q>`.
 ```
 
 #### Where a type parameter can't go
@@ -9091,12 +9092,16 @@ TextClassificationPipeline model = pipeline(SentimentAnalysis)?  <!-- runs after
 5. **Calls may be chained**, on one line or with each `.` starting a line of its own: `library.use(plugin).start(options)`. The package is the one whose import the chain starts with (rule 4), and only the chain's last call has to return nothing: every other one returns what the next is called on. **A chain ends in a call**: `library.use(plugin).name` and `library.use(plugin).name = "a"` are compile errors.
 
 ```
-error: a file's top level runs only setup statements, and refresh is your own function, not a package's.
-       Call it inside the function or the component that needs it.
+error: This stands outside of any function, so Laros wouldn't know when to run it.
+       - To run it when something happens, put it in a function, for example: `function void start() { … }`, and call that one.
+       - To run it when a component shows up on the page, put it in an `effect` there, for example: `effect { … }`. It runs again whenever something it uses changes.
 
-error: a server file takes no setup statements.
-       Write it in the function that needs it.
+error: You can't set up a package at the top of this kind of file.
+       - To set it up for the browser, move the line to the top of the file of a component, a page, a layout or a store, or of a file that ends in `.client.lr`.
+       - To use the package here, put the line in the function that needs it.
 ```
+
+The first one is for anything to do that stands at the top: a call of your own function, a loop, an `if`. **The rest of what stands there by mistake has an error that says where it goes:** a tag goes in a component or a page. What only a body holds, like `derived` or `ref`, goes in the component that uses it. And a variable at the top never changes, so it takes no `mut`, and `retries = 4` below `number retries = 3` is an error. **With no `retries` in the file, that line makes a variable whose type is missing**: the error says to write it, `number retries = 4`, and what uses the name has no error of its own (**Scope**, below).
 
 Its entry is API reference → **7.3 npm packages and JavaScript**, under **A setup statement**. The whole worker file above is in API reference → **15.3 Web Workers: `*.worker.lr`**.
 
@@ -9413,12 +9418,12 @@ page ProductPage(ProductId id) {
 
 1. A body **runs once** per instance. Functions inside it always read the current values.
 2. **`head` first, `style` last, and anything between, in any order.** `head` is for pages and layouts, and `style` is optional. Declarations and markup may alternate, and **markup shows in the order it's written**. Any declaration of **Values** may stand there, where its table allows it.
-3. **Every declaration of a body is set, in written order, before any of its markup is evaluated.** A name is still visible only from its declaration on: `<p>@{count}</p>` above `mut number count = 0` is the error "`count` isn't declared yet".
+3. **Every declaration of a body is set, in written order, before any of its markup is evaluated.** A name is still visible only from its declaration on: `<p>@{count}</p>` above `mut number count = 0` is the error "`count` doesn't exist yet on this line".
 4. **The functions of a body see each other, in any order** (**Scope**, rule 2). An initializer that calls a function runs it then, so every value the function reads, itself or through the functions it calls, must be declared above that initializer:
 
    ```
-   error: `total` is set by calling sum, which calls rate, which reads `taxRate`, declared below (cart.component.lr:9).
-          Move `taxRate` above `total`.
+   error: `total` calls `sum`, and that uses `taxRate`, which only gets its value further below.
+          Move the line with `taxRate` above this one.
    ```
 5. `head` sets the page's metadata. An entry is a field, like `title: post.title`, or a `meta(...)` or `link(...)` line, and a page's `head` overrides its layouts'. Every field and line is in API reference → **13.2 The head and the document**. **A `head` may use any value declared in the body below it**, a `derived` value from a read included: the compiler computes it after the declarations, and still sends it first, because everything `head` depends on is settled before the first byte. See The graph → **Pages: copies and the two answers**.
 6. A `page.lr` file declares exactly one page, and a `layout.lr` file exactly one layout. What else may stand beside it is in **Modules**, under **File kinds**.
@@ -9616,24 +9621,33 @@ record Slot { Instant start = end - 1h; Instant end }                           
 A name used before its declaration in the same block, a value that reads its own variable, like `number total = total + 1`, and a name declared nowhere each give an error at the use:
 
 ```
-error: `toggle` isn't declared yet: it's declared below, at basket.component.lr:5.
-       Move its declaration above this line.
+error: `toggle` doesn't exist yet on this line, because you only make it on line 5.
+       Move line 5 up, so that it comes before this one.
 
-error: the value of `total` reads `total` itself, which has no value yet.
-       Give `total` a first value that doesn't need it.
+error: `total` can't use itself in its first value, because it doesn't have one yet.
+       Give it something else to start with, for example: `number total = 0`.
 
-error: no type named Ordr is declared or imported.
-       Check the spelling, or import it: import { Ordr } from "…".
+error: There's no type called `Ordr` here.
+       Did you mean `Order`?
 
 error: There's nothing called `cart` here.
        To use the one in `lib/shop.lr`, import it at the top: `import { cart } from "~/lib/shop"`.
 
-error: the default of `first` reads `last`, a parameter written after it.
-       Move `last` before `first`, or work the value out in the body.
-
-error: the default of `start` reads `end`, a field of Slot written after it.
-       Move `end` before `start`, or work the value out in a function.
+error: The default of `first` uses `last`, which comes after it.
+       Move `last` in front of `first`.
 ```
+
+**A line that gives a value to a name that's nowhere, like `width = 5`, may be meant to make a variable**, as in Python. The error says how to write one, and from that line to the end of its block the name counts as there, so the lines below have no error about it:
+
+```
+error: There's no variable called `width` yet.
+       - To make one, put its type in front, for example: `number width = 0`.
+       - To make one that you can change later, write `mut` as well, for example: `mut number width = 0`.
+```
+
+- The type in the examples is the value's where that shows it: a number, a text, `true` or `false`. There the quick fix writes the type in front, and `mut` too when the name gets another value further down.
+- In a function or a handler of a component, a page, a layout or a store, a new variable would be gone right after. So the first line there says to make it at the top of the component.
+- `count += 1` and `() => open = true` make no variable, so their error only says where to make it.
 
 **Where other files of the project have the name, the error says how to use it**, for most ways with one line for each file. The ones in the nearest folders come first, then the order of the paths. After three it only says how many more there are, and a near name stands below them.
 
@@ -9691,8 +9705,16 @@ error: `Self` only works inside an `interface`.
 Declaring a name again gives this error:
 
 ```
-error: `title` is already declared: it's a parameter of `add`.
+error: There's already something called `title`: the parameter of `add`.
        Give this one another name.
+```
+
+A variable that's made a second time with the same type may be meant to get a new value, and the error says how to write that too:
+
+```
+error: There's already something called `total`: the variable on line 2.
+       - To change that one, take out the type in front, for example: `total = 5`. It also needs `mut` where you make it, for example: `mut number total = 0`.
+       - To have two of them, give this one another name.
 ```
 
 A line that needs a module whose name a variable has taken, like `format.date(d)` where `format` is a string, gives this one:
@@ -12479,8 +12501,8 @@ error: There's no file at `./todo-itme.component`.
 7. **`import * as name`** brings in the whole module, and its exports are reached as `name.member`. A type of a Laros file is the exception, and is imported by its own name (**Types**, under **Writing types**, rule 6), whether it's written as a type or used as a value, as in `lib.UserId("u_1")` or `lib.Shape.Circle(2)`:
 
 ```
-error: lib.Todo is a type of your own, which is written without a dot.
-       Import it: import { Todo } from "./lib".
+error: A type is always written without the name of its file.
+       Import it by its own name: `import { Todo } from "./lib"`. Then write just `Todo`.
 ```
 
 8. **A type inside a package's namespace is written with its dots**: `Stripe.Checkout.Session`.
@@ -12689,7 +12711,7 @@ error: There's no page in this file, and that's what it's for.
 
 The last one waits until nothing else is found in the file, since any other mistake may be the page that's missing. A file in the wrong folder gets none of the three, and none for an `export` or an `expose` in it either: it has to move or to change its name, and either may change what it's to hold and what it shares. A declaration that its file doesn't take gets no second error for an `export` or an `expose` before it, since that's a question for the file it goes to.
 
-**In `app.config.lr` everything but imports and tests stands in its one `config` block.** Anything else at the top gets one error, once for the file, whatever it is: what other tools write in their config files, like `export default { … }`, `defineConfig({ … })`, `module.exports = { … }` or a JSON object, settings with no block around them, like `port: 3000`, a helper like `const host = "a.dev"`, or a second block. A name that such a line declares is no second error where the block uses it. In `tokens.lr` it's the `tokens` block and the themes, in the same way, with one difference: a whole declaration of Laros, like a function or a constant, is read as one, and its error says which file it belongs in, since it works there as it is. Which files may hold setup statements is in **Declarations**, under **The order of parts**.
+**In `app.config.lr` everything but imports and tests stands in its one `config` block.** Anything else at the top gets one error, once for the file. With no `config { … }` in the file, it says to write one: that's for what other tools write in their config files, like `export default { … }`, `defineConfig({ … })`, `module.exports = { … }` or a JSON object, and for settings with no block around them, like `port: 3000`. With one in the file, it says that nothing goes beside it, like a helper, `const host = "a.dev"`. `config = { … }`, `config: { … }` and `config({ … })` have an error at the sign, which `laros fix` takes out, and a second block has one that says to move its settings into the first. A name that such a line declares is no second error where the block uses it. In `tokens.lr` it's the `tokens` block and the themes, in the same way, with one difference: a whole declaration of Laros, like a function or a constant, is read as one, and its error says which file it belongs in, since it works there as it is. Which files may hold setup statements is in **Declarations**, under **The order of parts**.
 
 A `test` block may stand in any file. `messages.lr`, the file of an app's messages, comes with translations, which are *later*: its name is reserved, and its design is in API reference → **20.4 Translations *(later)***.
 
@@ -29228,6 +29250,7 @@ The productions accept both blocks anywhere in the body, so the tree holds them 
 pub struct ItemTree {
     imports: Vec<Import>,       // each as written: the names, the `as` names, the path, and how many items stand above it
     items: Vec<Item>,           // in written order
+    assigned_names: BTreeMap<Name, u32>, // what a line at the top gives a value to, like `retries = 4`: with no declaration, a variable whose type is missing
     setup_count: u32,           // how many setup statements it has: each is an item id of kind Setup, and its code a body
 }
 pub struct Item {
@@ -29284,9 +29307,9 @@ A rename is an `Edit` whose change is `Rename { to }` (**Diagnostics**, under **
 The rules are Language specification → **Declarations**, under **Scope**. They're carried out on a **scope tree**: one scope for each block, lambda, `match` arm and loop body, holding its names in written order.
 
 1. **A lookup walks out**: the names above it in each scope around it, then the file's scope, then the standard library. **Two lookups also see names declared below them**, as Scope, rule 2, allows: one that starts inside a function of a body sees all of that body's functions, and one inside `head` sees every declaration of its body.
-2. **A name declared below its use** gives "isn't declared yet", pointing at the declaration (the message is Language specification → **Declarations**, under **Scope**). That includes a body's function used above it from markup or an initializer (**Components, pages and layouts**, under **The body**, rule 3).
+2. **A name declared below its use** gives "doesn't exist yet on this line", with the line of the declaration (the message is Language specification → **Declarations**, under **Scope**). That includes a body's function used above it from markup or an initializer (**Components, pages and layouts**, under **The body**, rule 3).
 3. **A declaration walks out the same way**, to the file's scope and imports, and a name it meets there is the redeclaration error, with that rule's exceptions (**Scope**, rule 3). A local that takes a module's name is recorded, for type checking's message about it.
-4. **An unknown name** is one error, of type `Unknown`, with the message of Language specification → **Declarations**, under **Scope**. Before reporting it, the resolver tries the table of JavaScript names Laros replaces (Language specification → **Modules**, under **Replaced JavaScript built-ins**), and gives that message when it's there. **While a declaration the name could mean has lost its own name to an error**, like `mut number = 0`, an unknown name in its scope gets no error of its own: the lost name's error is the one. **A provided value is the same**: where the type in a `requires` or a `uses` clause is found nowhere, the clause has the error, and each use of that name in the code the clause is for, like `Viewer.userId`, is `Unknown` with none of its own.
+4. **An unknown name** is one error, of type `Unknown`, with the message of Language specification → **Declarations**, under **Scope**. Before reporting it, the resolver tries the table of JavaScript names Laros replaces (Language specification → **Modules**, under **Replaced JavaScript built-ins**), and gives that message when it's there. **While a declaration the name could mean has lost its own name to an error**, like `mut number = 0`, an unknown name in its scope gets no error of its own: the lost name's error is the one.
 5. **An initializer that calls a body's function** is checked here, since it needs only names: what the function reads must be declared above it (**Components, pages and layouts**, under **The body**, rule 4).
 
 *A worked scope tree*, for this component:
@@ -29295,7 +29318,7 @@ The rules are Language specification → **Declarations**, under **Scope**. They
 component Basket(List<Line> lines) {
   mut boolean open = false
   number count = lines.length
-  <button on:click=@{() => toggle()}>Basket (@{count})</button>   <!-- error: toggle isn't declared yet -->
+  <button on:click=@{() => toggle()}>Basket (@{count})</button>   <!-- error: toggle doesn't exist yet on this line -->
   function void toggle() { open = !open }
   if (open) {
     for (Line l of lines; key l.id) {
@@ -29309,7 +29332,7 @@ component Basket(List<Line> lines) {
 file          Basket, Line (imported), the standard library behind it
  Basket       lines                                (parameters)
   body        open, count, toggle                  (in written order; toggle seen from below by functions only)
-   lambda 0   (none)          toggle()  → error: "toggle isn't declared yet", pointing at its declaration
+   lambda 0   (none)          toggle()  → error: "toggle doesn't exist yet on this line", with the line of its declaration
    toggle     (none)          open      → body's open (rule 1: declared above)
    if block   (none)
     for body  l               l.name    → for's l; lines → parameter

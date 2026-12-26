@@ -45,7 +45,7 @@ pub(crate) use self::pair::{
     After, Pair, Place, Word, at_foreign_null, is_declaring_word, pair_at,
 };
 pub(crate) use self::read::{
-    name_to_write, parse_covered_value, parse_pair, parse_pair_of_statement, parse_refused_type,
+    parse_covered_value, parse_pair, parse_pair_of_statement, parse_refused_type,
     parse_type_as_error, parse_type_in_a_mistake, parse_void_before_name, refuse_declaring_word,
     void_before_name_at,
 };

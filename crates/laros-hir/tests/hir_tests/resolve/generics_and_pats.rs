@@ -103,10 +103,10 @@ fn a_case_pattern_behind_a_name_that_is_no_union_is_an_unknown_name() {
             .map(|d| (d.code(), body_anchor(d), related_local(d)))
             .collect::<Vec<_>>(),
         vec![
-            (Code::F007, ResolveAnchor::Pat(p_typo), None),
-            (Code::F007, ResolveAnchor::Pat(p_unknown_union), None),
+            (Code::F034, ResolveAnchor::Pat(p_typo), None),
+            (Code::F034, ResolveAnchor::Pat(p_unknown_union), None),
             // A union's name goes here, so `math` for `Math` would be wrong.
-            (Code::F007, ResolveAnchor::Pat(p_math), None),
+            (Code::F034, ResolveAnchor::Pat(p_math), None),
         ]
     );
 

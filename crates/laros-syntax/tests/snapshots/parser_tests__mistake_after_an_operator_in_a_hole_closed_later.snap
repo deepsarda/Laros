@@ -27,6 +27,4 @@ SOURCE_FILE@0..26
       STRING_CLOSE@24..25 "\""
   NEWLINE@25..26 "\n"
 === DIAGNOSTICS ===
-S072@0..25 "x \"total @{price +\n\"\\d\"}\""
-    found: x "total @{price + "\d"}"
-    fix: MoveIntoWhatUsesIt
+S072.to-do@0..25 "x \"total @{price +\n\"\\d\"}\""

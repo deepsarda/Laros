@@ -5,8 +5,7 @@
 use super::{assert_files, assert_files_at};
 
 /// The error at the first word of a file that isn't a `config` block.
-const NO_BLOCK: &str = "\n! S190  fix: Write them like `config { target: Node() }`., \
-                        what: settings in `app.config.lr`, word: config\n";
+const NO_BLOCK: &str = "\n! S190.config\n";
 
 /// Asserts that each of `files` has that one error.
 #[track_caller]
@@ -123,7 +122,7 @@ fn a_comment_of_another_language_is_an_error_of_its_own_only_beside_a_right_bloc
 == Next.js
 /** @type {import('next').NextConfig} */
 «const» nextConfig = { reactStrictMode: true }
-! S190  fix: Write them like `config { target: Node() }`., what: settings in `app.config.lr`, word: config
+! S190.config
 
 == above a block that is right
 «// The shop's settings»
@@ -133,7 +132,7 @@ config { publicUrl: "https://todos.example" }
 == a `#` below a block that is right
 config { publicUrl: "https://todos.example" }
 # «more» settings to come
-! S190  fix: Write them like `config { target: Node() }`., what: settings in `app.config.lr`, word: config
+! S190.config-and-something-else
 "##,
     );
 }
@@ -158,12 +157,6 @@ serverFiles: ["drizzle"],
 
 db { packages: ["postgres"] }
 
-== beside a block that is right
-config { publicUrl: "https://todos.example" }
-
-«navigation» { keptPages: 5 }
-offline { enabled: true, fallback: "/offline" }
-
 == in an object that is exported
 «export» default {
   target: Static,
@@ -181,24 +174,28 @@ export default config
 }
 
 #[test]
-fn a_block_whose_first_line_has_another_shape_is_one_error() {
+fn a_sign_between_config_and_its_brace_is_one_error_there() {
+    assert_files(
+        r##"
+== an equals sign
+config «=» {
+  publicUrl: "https://todos.example"
+}
+! S190.config-with-a-sign  sign: = [writes ]
+
+== a colon
+config«:» {
+  publicUrl: "https://todos.example"
+}
+! S190.config-with-a-sign  sign: : [writes ]
+"##,
+    );
+}
+
+#[test]
+fn a_block_with_another_name_is_one_error() {
     assert_no_block(
         r##"
-== with an equals sign
-«config» = {
-  publicUrl: "https://todos.example"
-}
-
-== with a colon
-«config»: {
-  publicUrl: "https://todos.example"
-}
-
-== as a call
-«config»({
-  publicUrl: "https://todos.example",
-})
-
 == with an uppercase letter
 «Config» {
   publicUrl: "https://todos.example"
@@ -217,25 +214,32 @@ fn a_block_whose_first_line_has_another_shape_is_one_error() {
 fn a_declaration_beside_the_block_is_one_error_and_its_use_is_none() {
     assert_files(
         r##"
+== settings beside the block
+config { publicUrl: "https://todos.example" }
+
+«navigation» { keptPages: 5 }
+offline { enabled: true, fallback: "/offline" }
+! S190.config-and-something-else
+
 == a constant in TypeScript's words
 «const» host = "https://todos.example"
 config {
   publicUrl: host
   navigation { «keptPage»: 5 }
 }
-! S190  fix: Write them like `config { target: Node() }`., what: settings in `app.config.lr`, word: config
+! S190.config-and-something-else
 ! G001.near  block: navigation, name: keptPage, near: keptPages [writes keptPages]
 
 == Laros's own declarations, of which the first is told
 «string» host = "https://todos.example"
 function string address() { return host }
 config { publicUrl: "https://todos.example" }
-! S190  fix: Write them like `config { target: Node() }`., what: settings in `app.config.lr`, word: config
+! S190.config-and-something-else
 
 == a second block
 config { publicUrl: "https://todos.example" }
 «config» { navigation { keptPages: 5 } }
-! S190  fix: Put its settings in the first one., what: settings in `app.config.lr`, word: config
+! S190.second-config
 "##,
     );
 }
@@ -336,8 +340,7 @@ config «{»
 /// The one other file that holds one block, its design tokens. Themes may stand beside it.
 #[test]
 fn the_tokens_file_of_another_tool_is_one_error_too() {
-    let not_tokens = "! S190  fix: Write them like `tokens { color { brand: \"#0a7\" } }`., \
-                      what: design tokens in `tokens.lr`, word: tokens\n";
+    let not_tokens = "! S190.tokens\n";
     let files = r##"
 == the groups with no block
 «color» { brand: "#0a7" }
@@ -374,7 +377,7 @@ space { small: 4px }
 == a second block
 tokens { color { brand: "#0a7" } }
 «tokens» { space { small: 4px } }
-! S190  fix: Put its tokens in the first one., what: design tokens in `tokens.lr`, word: tokens
+! S190.second-tokens
 
 == a constant of Laros beside the block
 string «brand» = "#0a7"

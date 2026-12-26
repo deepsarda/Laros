@@ -90,13 +90,7 @@ fn an_or_pattern_nested_in_an_alternative_binds_its_names_for_that_one() {
         assert_eq!(errors("lib/a.lr", &f(pattern)), [], "{pattern}");
     }
     let (src, places) = unmarked(&f("C(A(x, y) | B(x, y), _) | «A(x, _)»"));
-    let differs = said_at(
-        places[0].clone(),
-        F011 {
-            these: NoteId::Names.with(["x"]),
-            those: NoteId::Names.with(["x", "y"]),
-        },
-    );
+    let differs = said_at(places[0].clone(), F011 {});
     assert_eq!(errors("lib/a.lr", &src), [differs]);
 }
 
@@ -126,7 +120,7 @@ fn a_block_whose_declarations_lost_their_names_silences_nothing_after_it() {
             )
         };
         let mut expected: Vec<Shown> = places.into_iter().map(no_name).collect();
-        expected.push(unknown(after, "zzz"));
+        expected.push(said_at(after, F007::Function { name: "zzz" }));
         assert_eq!(errors("lib/a.lr", &src), expected, "{src}");
     }
 }

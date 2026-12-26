@@ -50,13 +50,10 @@ mod misnamed_and_used_above;
 mod misnamed_database_files;
 mod misspelled_keywords_alone;
 mod names_a_lost_one_cannot_be;
-mod names_as_they_will_be;
-mod names_behind_a_tested_type;
 mod names_behind_an_else_without_its_if;
 mod names_beside_a_type_after_parts;
 mod names_declared_as_in_react;
 mod names_declared_twice;
-mod names_for_a_tested_value;
 mod names_from_elsewhere;
 mod names_in_blocks_without_braces_between_tags;
 mod names_in_other_files;
@@ -67,7 +64,6 @@ mod new_before_a_class;
 mod new_with_no_class_behind_it;
 mod objects_and_maps_of_csharp;
 mod project_members;
-mod provided_values_of_a_missing_type;
 mod refused_declarations;
 mod refused_type_parameters;
 mod repeated_names;
@@ -107,11 +103,13 @@ use laros_base::FilePath;
 use laros_db::{DbLocate, LarosDb, diagnostics_in_project, shown_diagnostics};
 use laros_diagnostics::{
     Anchor, Arg, Change, Code, Diagnostic, Message, NoSource, NoteId,
-    messages::{F007, F028, F034, F036, S020, S106, S189},
+    messages::{F005, F007, F028, F034, S020, S106, S189},
     words,
 };
 
-use edits::{Insertion, as_one_replacement, bytes_of, with_rename, with_rewrite, with_safety};
+use edits::{
+    Insertion, Replacement, as_replacements, bytes_of, with_rename, with_rewrites, with_safety,
+};
 
 /// An error a marked project expects at one of its marks.
 #[derive(Debug, Clone)]
@@ -126,7 +124,7 @@ pub struct Expected {
     changes_the_program: bool,
     /// The text behind the mark that `rewrite` replaces too.
     and_after: String,
-    /// What `laros fix` writes somewhere else in the file, for an error whose edit is that.
+    /// What `laros fix` writes somewhere else in the file, above what it writes in place of the marked text.
     insertion: Option<Insertion>,
     /// The path `laros fix` gives the file, for an error at a file whose name is the mistake.
     rename: Option<String>,
@@ -155,15 +153,6 @@ pub fn error_in_full(code: Code, message: &str, fix: &str) -> Expected {
         insertion: None,
         rename: None,
     }
-}
-
-/// The error at an uppercase name in `env`: `right` is the one to write, which reads the variable
-/// `outside` (API reference → 17.2 Environment variables).
-fn uppercase_in_env(right: &str, outside: &str) -> Expected {
-    error(S106 {
-        kind: NoteId::NamesInEnv,
-        fix: NoteId::WriteForVariable.with([Arg::from(right), Arg::from(outside)]),
-    })
 }
 
 impl Expected {
@@ -240,17 +229,11 @@ impl Expected {
             self.and_after
         );
         let end = at.end + u32::try_from(self.and_after.len()).expect("a short text");
-        let over = (end != at.end).then_some(at.start..end);
         assert_eq!(self.rename, None);
         let inserted = self.insertion.clone().map(|it| it.into_file(text));
-        let rewrite = match &inserted {
-            Some((written, at)) => {
-                assert_eq!(self.rewrite, None);
-                Some((written.as_str(), Some(at.clone())))
-            }
-            None => self.rewrite.as_deref().map(|text| (text, over)),
-        };
-        let words = with_rewrite(self.words(), rewrite);
+        let rewritten = self.rewrite.clone().map(|text| (text, at.start..end));
+        let rewrites: Vec<Replacement> = inserted.into_iter().chain(rewritten).collect();
+        let words = with_rewrites(self.words(), &rewrites, Some(at));
         with_safety(words, self.changes_the_program)
     }
 
@@ -265,8 +248,55 @@ impl Expected {
 /// `F007`, for a name declared nowhere, with the nearest name offered for it.
 pub fn unknown(name: &str, near: Option<&str>) -> Expected {
     match near {
-        Some(near) => error(F007::Near { name, near }),
+        Some(near) => error(F007::Near { name, near }).rewritten_to_do(near),
         None => error(F007::Unknown { name }),
+    }
+}
+
+/// `F007`, for a name declared nowhere that may be a text without its quotes.
+pub fn unknown_or_text(name: &str) -> Expected {
+    error(F007::UnknownOrAText { name }).rewritten_to_do(&format!("\"{name}\""))
+}
+
+/// `F007`, for a function that's called and declared nowhere.
+pub fn unknown_function(name: &str) -> Expected {
+    error(F007::Function { name })
+}
+
+/// `F007`, for a tag's name in a `@reads` or a `@writes`, declared nowhere.
+pub fn unknown_tag(name: &str) -> Expected {
+    error(F007::Tag { name })
+}
+
+/// `F007`, for a component declared nowhere, whose name is no tag of HTML either.
+pub fn unknown_component(name: &str) -> Expected {
+    error(F007::Component { name })
+}
+
+/// `F005`, for a second `name` in one scope, where `first` is what has it already.
+pub fn declared(name: &str, first: Arg) -> Expected {
+    error(F005::AnythingElse { name, first })
+}
+
+/// `F005`, for a second `name` where an import on the line `line` is the first.
+pub fn imported(name: &str, line: &str) -> Expected {
+    let first = on_line(NoteId::TheImport, line);
+    error(F005::Import { name, first })
+}
+
+/// "the record on line 3".
+pub fn on_line(what: NoteId, line: &str) -> Arg {
+    NoteId::OnLine.with([Arg::from(what), Arg::from(line)])
+}
+
+/// `S106`, for the name of `kind`, like "a record", that has to be called `right`.
+pub fn wrong_letter(kind: &str, right: &str) -> Expected {
+    if kind == "a component" {
+        error(S106::UppercaseComponent { right })
+    } else if right.starts_with(|c: char| c.is_ascii_uppercase()) {
+        error(S106::Uppercase { kind, right })
+    } else {
+        error(S106::Lowercase { kind, right })
     }
 }
 
@@ -337,7 +367,23 @@ pub fn no_foreign_type(name: &str) -> Expected {
 
 /// `F034`, for a type declared nowhere, with no name near it.
 pub fn no_type(name: &str) -> Expected {
-    error(F034::Unknown { name })
+    let (first, rest) = name.split_at(1);
+    let right = first.to_ascii_uppercase() + rest;
+    if right == name {
+        error(F034::Unknown { name })
+    } else {
+        error(F034::UnknownInLowercase { name, right })
+    }
+}
+
+/// `F034`, for a type declared nowhere, with the nearest name offered for it.
+pub fn no_type_near(name: &str, near: &str) -> Expected {
+    error(F034::Near { name, near }).rewritten_to_do(near)
+}
+
+/// `F034`, for one capital letter that stands for a type in a function, which has no `<T>` for it.
+pub fn no_type_parameter(name: &str) -> Expected {
+    error(F034::SingleLetter { name })
 }
 
 /// `S020`, where the parser expected `what`, like "a name" or "`from`", and found `found`.
@@ -485,14 +531,15 @@ pub fn assert_undeclared(files: &[(&str, &str)]) {
             let name = &marked[..end.unwrap_or(marked.len())];
             // A value's or a tag's, a type's, a dotted type's, and the same for a name or a type that
             // React or another language has, and for a word of Laros's own that's called.
-            let near = "";
             let mut as_each_kind = vec![
                 says(F007::Unknown { name }.into()),
-                says(F007::Near { name, near }.into()),
+                says(F007::Function { name }.into()),
+                says(F007::Component { name }.into()),
+                says(F007::Tag { name }.into()),
+                says(variable_to_make(name)),
                 says(F034::Unknown { name }.into()),
-                says(F034::Near { name, near }.into()),
-                says(F036::Unknown { name }.into()),
-                says(F036::Near { name, near }.into()),
+                says(F034::NothingImported { name }.into()),
+                says(F034::BehindWhere { name }.into()),
             ];
             let of_a_word = [
                 words::Place::Element,
@@ -513,6 +560,17 @@ pub fn assert_undeclared(files: &[(&str, &str)]) {
         })
         .collect();
     assert_eq!(found, expected);
+}
+
+/// `F007`, for a `name` that a line gives a value to and nothing makes.
+fn variable_to_make(name: &str) -> Message {
+    let (r#type, value) = ("number", "0");
+    F007::NewVariable {
+        name,
+        r#type,
+        value,
+    }
+    .into()
 }
 
 /// Asserts that `written` has the errors `expected` in the `§` of the file `text`, and that the names
@@ -574,19 +632,16 @@ fn line_of(db: &LarosDb, d: &Diagnostic, says: fn(&Message, &DbLocate<'_>) -> St
         _ => None,
     });
     let text_edit = d.edit.as_ref().filter(|_| rename.is_none());
-    let rewrite = text_edit.map(|edit| {
+    let rewrites = text_edit.map_or_else(Vec::new, |edit| {
         let file = d.anchor.file().expect("an error in a file");
         let source = db.source_file(file).expect("its file").text(db);
-        let (text, over) = as_one_replacement(&source, &edit.changes, |changed| {
+        as_replacements(&source, &edit.changes, |changed| {
             assert_eq!(changed.file(), Some(file));
             bytes(changed)
-        });
-        (text, (Some(&over) != at.as_ref()).then_some(over))
+        })
     });
     let file = d.anchor.file().expect("an error in a file");
-    let rewrite = rewrite.as_ref();
-    let rewrite = rewrite.map(|(text, over)| (text.as_str(), over.clone()));
-    let words = with_rewrite(says(&d.message, &locate), rewrite);
+    let words = with_rewrites(says(&d.message, &locate), &rewrites, at.as_ref());
     let words = with_rename(words, rename);
     let words = with_safety(words, d.edit.as_ref().is_some_and(|edit| !edit.safe));
     (file.to_string(), at, words)

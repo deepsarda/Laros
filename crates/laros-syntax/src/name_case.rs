@@ -1,7 +1,7 @@
 //! A declared name with the first letter of its kind, for the error at one with the other, and for
 //! whoever looks such a name up (Language specification → Lexical structure → Names, rule 7).
 
-use laros_diagnostics::{Arg, NoteId};
+use laros_diagnostics::{Arg, Message, NoteId, messages::S106};
 
 use crate::SyntaxKind;
 
@@ -33,16 +33,21 @@ fn is_keyword(name: &str) -> bool {
     SyntaxKind::from_keyword(name).is_reserved_keyword()
 }
 
-/// The fix at `name`, which has to start with a lowercase letter and starts with an uppercase one.
-/// `written` quotes it.
-pub(crate) fn lowercase_fix(written: Arg, name: &str) -> Arg {
+/// The error at `name`, that of `kind`, which has to start with a lowercase letter and starts with an
+/// uppercase one.
+pub(crate) fn needs_lowercase(kind: NoteId, name: &str) -> Message {
     let right = in_lower_camel_case(name);
-    let (note, args) = if is_keyword(&right) {
-        (NoteId::LowercaseIsAKeyword, vec![Arg::Text(right.into())])
+    S106::Lowercase { kind, right }.into()
+}
+
+/// The error at `name`, that of `kind`, which has to start with an uppercase letter and doesn't.
+pub(crate) fn needs_uppercase(kind: NoteId, name: &str) -> Message {
+    let right = starting_uppercase(name).unwrap_or_else(|| name.to_owned());
+    if kind == NoteId::AComponent {
+        S106::UppercaseComponent { right }.into()
     } else {
-        (NoteId::RenameTo, vec![written, Arg::Text(right.into())])
-    };
-    Arg::Note(note, args.into())
+        S106::Uppercase { kind, right }.into()
+    }
 }
 
 /// The fix at `written`, a variable of `env` with the name that the server has for it, like
@@ -86,14 +91,6 @@ fn in_words(name: &str, between: char) -> String {
         before = Some(letter);
     }
     out
-}
-
-/// The fix at `name`, which has to start with an uppercase letter and doesn't. `written` quotes it.
-pub(crate) fn uppercase_fix(written: Arg, name: &str) -> Arg {
-    match starting_uppercase(name) {
-        Some(right) => Arg::Note(NoteId::RenameTo, [written, Arg::Text(right.into())].into()),
-        None => Arg::Note(NoteId::StartWithUppercase, [].into()),
-    }
 }
 
 /// `name` with an uppercase first letter, and no `_` before it: `Todo_item` for `todo_item`, and

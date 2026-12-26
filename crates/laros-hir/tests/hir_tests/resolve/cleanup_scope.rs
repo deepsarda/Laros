@@ -121,9 +121,9 @@ fn a_cleanups_local_named_like_its_effects_constant_is_declared_twice() {
         &[Found {
             at: String::from("5:12"),
             text: String::from("joined"),
-            ..Found::saying(F005 {
+            ..Found::saying(F005::Variable {
                 name: "joined",
-                first: NoteId::DeclaredAt.with([Arg::from(NoteId::AValue), Arg::from("3:12")]),
+                first: NoteId::OnLine.with([Arg::from(NoteId::TheVariable), Arg::from("3:12")]),
             })
         }],
         &[

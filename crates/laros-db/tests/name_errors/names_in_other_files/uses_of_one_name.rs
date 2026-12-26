@@ -3,7 +3,7 @@
 
 use super::Missing::{Name, Type};
 use super::{PART, SHOP, assert_compiles_with, assert_shown, import_of};
-use crate::{assert_errors, unknown};
+use crate::{assert_errors, unknown_function, unknown_or_text};
 
 const CART: &str = "function number cart() { return 1 }\n";
 
@@ -45,7 +45,7 @@ fn ten_uses_of_a_name_that_no_file_has_to_use_are_told_each() {
         ("lib/shop.test.lr", CART),
     ] {
         let files = [other, ("lib/a.lr", &everywhere)];
-        assert_shown(&files, &vec![unknown("cart", None); 10]);
+        assert_shown(&files, &vec![unknown_function("cart"); 10]);
     }
 }
 
@@ -66,7 +66,7 @@ fn each_name_and_each_file_has_its_first_use_told() {
         Name.shared_by("cart", &[SHOP]),
         Type.shared_by("Cart", &[SHOP]),
     );
-    let nobodys = unknown("nobodys", None);
+    let nobodys = unknown_or_text("nobodys");
     assert_shown(
         &[(SHOP, shop), ("lib/a.lr", &user), (PART, part)],
         &[

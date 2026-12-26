@@ -2,12 +2,19 @@
 //! at a file's top level" (Language specification → Declarations → The order of parts). "The
 //! grammar takes both: the names decide" what a statement there is.
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{F002, F040, F041},
-};
+use laros_diagnostics::messages::{F002, S072};
 
-use crate::{Expected, assert_errors, assert_no_errors, error, unknown};
+use crate::{Expected, assert_errors, assert_no_errors, error, unknown, unknown_or_text};
+
+/// The error over a call, or an assignment, that starts with no package's name.
+fn to_do() -> Expected {
+    error(S072::ToDo {})
+}
+
+/// The error over one that starts with a package's name, in a file whose top level sets none up.
+fn package() -> Expected {
+    error(S072::Package {})
+}
 
 #[track_caller]
 fn assert_errors_in_a_component_file(marked: &str, expected: &[Expected]) {
@@ -52,20 +59,19 @@ fn a_component_page_layout_store_client_and_worker_file_take_setup_statements() 
     }
 }
 
-/// "error: a server file takes no setup statements. … Write it in the function that needs it.",
-/// at the whole statement. `tokens.lr` and `app.config.lr` hold one block, and what else stands there
+/// "error: You can't set up a package at the top of this kind of file.", at the whole statement.
+/// `tokens.lr` and `app.config.lr` hold one block, and what else stands there
 /// has another error (`config_errors`).
 #[test]
 fn every_other_kind_of_file_takes_none() {
-    for (path, kind) in [
-        ("lib/a.server.lr", Arg::from(NoteId::ServerFile)),
-        ("routes/api/route.server.lr", Arg::from(NoteId::ServerFile)),
-        ("db/todos.lr", Arg::from(NoteId::DatabaseFile)),
-        ("lib/a.lr", Arg::from(NoteId::OrdinaryFile)),
-        ("lib/a.content.lr", Arg::from(NoteId::ContentFile)),
-        ("lib/a.test.lr", Arg::from(NoteId::TestFile)),
+    for path in [
+        "lib/a.server.lr",
+        "routes/api/route.server.lr",
+        "db/todos.lr",
+        "lib/a.lr",
+        "lib/a.content.lr",
+        "lib/a.test.lr",
     ] {
-        let refused = error(F041 { file: kind });
         assert_errors(
             &[(
                 path,
@@ -75,122 +81,62 @@ fn every_other_kind_of_file_takes_none() {
                     "«Chart.defaults.font.size = 12»\n",
                 ),
             )],
-            &[refused.clone(), refused],
+            &[package(), package()],
         );
     }
 }
 
-/// "error: a file's top level runs only setup statements, and refresh is your own function, not
-/// a package's. … Call it inside the function or the component that needs it."
+/// "error: This stands outside of any function, so Laros wouldn't know when to run it."
 #[test]
-fn a_statement_that_starts_with_a_name_of_the_file_is_refused_at_the_name() {
+fn a_statement_that_starts_with_a_name_of_the_file_is_refused() {
     assert_errors_in_a_component_file(
         concat!(
-            "«refresh»()\n",
-            "«total».x = 1\n",
-            "«Card»()\n",
-            "«Circle»(1)\n",
-            "«Shape».x = 1\n",
+            "«refresh()»\n",
+            "«total.x = 1»\n",
+            "«Card()»\n",
+            "«Circle(1)»\n",
+            "«Shape.x = 1»\n",
             "function void refresh() { }\n",
             "number total = 1\n",
             "union Shape = Circle(number r) | Dot\n",
             "component Card() { <p>a</p> }\n",
         ),
-        &[
-            error(F040 {
-                call: "refresh",
-                whose: NoteId::YourOwnFunction,
-                fix: Arg::from(NoteId::CallItInside),
-            }),
-            error(F040 {
-                call: "total",
-                whose: NoteId::YourOwnConstant,
-                fix: Arg::from(NoteId::SetItInside),
-            }),
-            error(F040 {
-                call: "Card",
-                whose: NoteId::YourOwnDeclaration,
-                fix: Arg::from(NoteId::CallItInside),
-            }),
-            error(F040 {
-                call: "Circle",
-                whose: NoteId::YourOwnCase,
-                fix: Arg::from(NoteId::CallItInside),
-            }),
-            error(F040 {
-                call: "Shape",
-                whose: NoteId::YourOwnType,
-                fix: NoteId::RemoveLine,
-            }),
-        ],
+        &[to_do(), to_do(), to_do(), to_do(), to_do()],
     );
 }
 
 #[test]
-fn a_statement_that_starts_with_another_name_that_is_no_packages_is_refused_at_the_name() {
+fn a_statement_that_starts_with_another_name_that_is_no_packages_is_refused() {
     assert_errors_in_a_component_file(
         concat!(
             "import * as lib from \"./lib\"\n",
             "import { fmt } from \"~/bindings/fmt.ts\"\n",
             "import { parse } from \"./lib\"\n",
-            "«lib».parse()\n",
-            "«parse»()\n",
-            "«fmt»(\"x\")\n",
-            "«log».info(\"x\")\n",
-            "«math».pi = 1\n",
+            "«lib.parse()»\n",
+            "«parse()»\n",
+            "«fmt(\"x\")»\n",
+            "«log.info(\"x\")»\n",
+            "«math.pi = 1»\n",
         ),
-        &[
-            error(F040 {
-                call: "lib",
-                whose: NoteId::YourOwnModule,
-                fix: Arg::from(NoteId::CallItInside),
-            }),
-            error(F040 {
-                call: "parse",
-                whose: NoteId::YourOwnFunction,
-                fix: Arg::from(NoteId::CallItInside),
-            }),
-            error(F040 {
-                call: "fmt",
-                whose: NoteId::BindingFiles,
-                fix: Arg::from(NoteId::CallItInside),
-            }),
-            error(F040 {
-                call: "log",
-                whose: NoteId::StandardLibrarys,
-                fix: Arg::from(NoteId::CallItInside),
-            }),
-            error(F040 {
-                call: "math",
-                whose: NoteId::StandardLibrarys,
-                fix: NoteId::RemoveLine,
-            }),
-        ],
+        &[to_do(), to_do(), to_do(), to_do(), to_do()],
     );
 }
 
-/// In a file that takes none, the name is what's wrong first: a statement has one error, whether
-/// its name is the file's or nobody's.
+/// In a file that takes none, the name still decides: a statement has one error, whether its name is the
+/// file's or nobody's.
 #[test]
-fn a_statement_whose_name_is_wrong_has_that_error_alone_in_any_file() {
+fn a_statement_that_starts_with_no_packages_name_has_the_same_error_in_any_file() {
     assert_errors(
         &[(
             "lib/a.lr",
             concat!(
                 "import { Chart } from \"chart.js\"\n",
                 "function void refresh() { }\n",
-                "«refresh»()\n",
+                "«refresh()»\n",
                 "«Chrat».register(1)\n",
             ),
         )],
-        &[
-            error(F040 {
-                call: "refresh",
-                whose: NoteId::YourOwnFunction,
-                fix: Arg::from(NoteId::CallItInside),
-            }),
-            unknown("Chrat", Some("Chart")),
-        ],
+        &[to_do(), unknown("Chrat", Some("Chart"))],
     );
 }
 
@@ -245,77 +191,38 @@ fn a_chain_of_calls_that_starts_with_a_packages_import_is_a_setup_statement() {
     )]);
 }
 
-/// "Its target must name an import from a package", so the name the chain starts with is the one
-/// error, and the calls after it have none.
+/// "Its target must name an import from a package", so the whole chain is the one error.
 #[test]
-fn a_chain_of_calls_that_starts_with_no_packages_name_is_refused_at_that_name() {
+fn a_chain_of_calls_that_starts_with_no_packages_name_is_one_error_over_all_of_it() {
     assert_errors_in_a_component_file(
         concat!(
             "import * as lib from \"./lib\"\n",
             "import { fmt } from \"~/bindings/fmt.ts\"\n",
-            "«refresh»().then(1).run()\n",
-            "«total»\n",
+            "«refresh().then(1).run()»\n",
+            "«total\n",
             "  .add(1)[0]\n",
-            "  .save()\n",
-            "«Card»()()\n",
-            "«lib».parse().run()\n",
-            "«fmt»(\"x\").trim()\n",
-            "«log».info(\"x\").flush()\n",
+            "  .save()»\n",
+            "«Card()()»\n",
+            "«lib.parse().run()»\n",
+            "«fmt(\"x\").trim()»\n",
+            "«log.info(\"x\").flush()»\n",
             "function void refresh() { }\n",
             "number total = 1\n",
             "component Card() { <p>a</p> }\n",
         ),
-        &[
-            error(F040 {
-                call: "refresh",
-                whose: NoteId::YourOwnFunction,
-                fix: Arg::from(NoteId::CallItInside),
-            }),
-            error(F040 {
-                call: "total",
-                whose: NoteId::YourOwnConstant,
-                fix: Arg::from(NoteId::CallItInside),
-            }),
-            error(F040 {
-                call: "Card",
-                whose: NoteId::YourOwnDeclaration,
-                fix: Arg::from(NoteId::CallItInside),
-            }),
-            error(F040 {
-                call: "lib",
-                whose: NoteId::YourOwnModule,
-                fix: Arg::from(NoteId::CallItInside),
-            }),
-            error(F040 {
-                call: "fmt",
-                whose: NoteId::BindingFiles,
-                fix: Arg::from(NoteId::CallItInside),
-            }),
-            error(F040 {
-                call: "log",
-                whose: NoteId::StandardLibrarys,
-                fix: Arg::from(NoteId::CallItInside),
-            }),
-        ],
+        &[to_do(), to_do(), to_do(), to_do(), to_do(), to_do()],
     );
     assert_errors(
         &[(
             "lib/cart.store.lr",
-            "«Cart»\n  .add(1)\n  .save()\nstore Cart { mut number n = 0 }\n",
+            "«Cart\n  .add(1)\n  .save()»\nstore Cart { mut number n = 0 }\n",
         )],
-        &[error(F040 {
-            call: "Cart",
-            whose: NoteId::YourOwnStore,
-            fix: Arg::from(NoteId::CallItInside),
-        })],
+        &[to_do()],
     );
 }
 
 #[test]
 fn a_chain_of_calls_in_a_file_that_takes_none_is_one_error_over_all_of_it() {
-    let refused = error(F041 {
-        file: NoteId::ServerFile,
-    });
     assert_errors(
         &[(
             "lib/a.server.lr",
@@ -326,18 +233,10 @@ fn a_chain_of_calls_in_a_file_that_takes_none_is_one_error_over_all_of_it() {
                 "«library\n",
                 "  .use(plugin)\n",
                 "  .start(options)»\n",
-                "«refresh»().run()\n",
+                "«refresh().run()»\n",
             ),
         )],
-        &[
-            refused.clone(),
-            refused,
-            error(F040 {
-                call: "refresh",
-                whose: NoteId::YourOwnFunction,
-                fix: Arg::from(NoteId::CallItInside),
-            }),
-        ],
+        &[package(), package(), error(S072::ToDoOnTheServer {})],
     );
 }
 
@@ -355,7 +254,7 @@ fn an_unknown_name_anywhere_in_a_chain_of_calls_is_its_own_error() {
             unknown("librray", Some("library")),
             unknown("plugn", Some("plugin")),
             unknown("nowhere", None),
-            unknown("absent", None),
+            unknown_or_text("absent"),
         ],
     );
 }

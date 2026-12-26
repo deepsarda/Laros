@@ -172,16 +172,16 @@ SOURCE_FILE@0..211
       R_BRACE@209..210 "}"
   NEWLINE@210..211 "\n"
 === DIAGNOSTICS ===
-S106@16..21 "Total"
-    kind: FunctionNames
-    fix: RenameTo(Total, total)
+S106.lowercase@16..21 "Total"
+    kind: AFunction
+    right: total
 S103@46..49 "Sum"
     name: Sum
     what: ReturnType
     fix: WriteItBeforeTheName(function number sum())
-S106@81..86 "Below"
-    kind: FunctionNames
-    fix: RenameTo(Below, below)
-S106@152..156 "Show"
-    kind: FunctionNames
-    fix: RenameTo(Show, show)
+S106.lowercase@81..86 "Below"
+    kind: AFunction
+    right: below
+S106.lowercase@152..156 "Show"
+    kind: AFunction
+    right: show

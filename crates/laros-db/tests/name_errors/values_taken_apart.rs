@@ -9,7 +9,9 @@ use laros_diagnostics::{
     messages::{S108, S156},
 };
 
-use crate::{Expected, assert_declares, assert_errors, assert_undeclared, error, unknown};
+use crate::{
+    Expected, assert_declares, assert_errors, assert_undeclared, error, unknown, unknown_or_text,
+};
 
 const LR: &str = "lib/a.lr";
 
@@ -103,7 +105,7 @@ fn a_name_that_a_parameters_parts_dont_declare_is_unknown() {
             let file = place
                 .replace('§', &format!("«{written}»"))
                 .replace('¤', &format!("«{name}»"));
-            assert_errors(&[(path, &file)], &[apart(written), unknown(name, None)]);
+            assert_errors(&[(path, &file)], &[apart(written), unknown_or_text(name)]);
         }
     }
 }
@@ -124,8 +126,8 @@ fn the_names_of_a_parameters_parts_end_with_its_function() {
         &[
             apart("{ id }"),
             apart("[one, two]"),
-            unknown("two", None),
-            unknown("id", None),
+            unknown_or_text("two"),
+            unknown_or_text("id"),
         ],
     );
 }
@@ -166,7 +168,7 @@ fn a_name_in_a_parameters_parts_with_an_uppercase_letter_is_part_of_the_one_erro
             unknown("user", None),
             apart("{ id, Kind }"),
             apart("{ part: C }"),
-            unknown("part", None),
+            unknown_or_text("part"),
         ],
     );
     assert_undeclared(&[(
@@ -200,10 +202,10 @@ fn the_names_of_a_constants_parts_are_declared_and_no_others() {
                     word,
                     NoteId::ReadEachItemOnItsOwn.with(["string? one = t[0]"]),
                 ),
-                unknown("title", None),
-                unknown("wrong1", None),
-                unknown("one", None),
-                unknown("two", None),
+                unknown_or_text("title"),
+                unknown_or_text("wrong1"),
+                unknown_or_text("one"),
+                unknown_or_text("two"),
             ],
         );
     }

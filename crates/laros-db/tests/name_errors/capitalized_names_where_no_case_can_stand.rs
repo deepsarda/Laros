@@ -8,7 +8,7 @@ use laros_diagnostics::{
     messages::{F002, S020},
 };
 
-use crate::{assert_errors, error, not_laros, unknown};
+use crate::{assert_errors, error, no_type, not_laros, unknown, unknown_function, unknown_tag};
 
 const PATH: &str = "lib/a.lr";
 
@@ -45,7 +45,7 @@ fn an_unknown_capitalized_name_before_a_dot_is_an_error_at_once() {
             vec![shpe(), viewr()],
         ),
         // Nothing the program declares is one mistake away.
-        ("log.info(«Anything».x)", vec![unknown("Anything", None)]),
+        ("log.info(«Anything».x)", vec![no_type("Anything")]),
     ] {
         println!("{statement}");
         assert_errors(&[(PATH, &in_a_function(statement))], &expected);
@@ -66,7 +66,11 @@ fn an_unknown_capitalized_name_before_an_index_is_an_error_at_once() {
         println!("{used}");
         let name = used.split(['«', '»']).nth(1).expect("the name");
         let file = in_a_function(&format!("List<Viewer> viewers = []\n  log.info({used})"));
-        assert_errors(&[(PATH, &file)], &[unknown(name, near)]);
+        let expected = match near {
+            Some(_) => unknown(name, near),
+            None => no_type(name),
+        };
+        assert_errors(&[(PATH, &file)], &[expected]);
     }
     let right = "List<Viewer> viewers = []\n  log.info(viewers[0].userId, Circle[0])";
     assert_errors(&[(PATH, &in_a_function(right))], &[]);
@@ -148,7 +152,7 @@ fn an_unknown_tag_of_reads_or_writes_is_an_error_at_once() {
             vec![todoss(), unknown("Catalogs", Some("Catalog"))],
         ),
         ("@writes(«Todoss»(owner: owner))", vec![todoss()]),
-        ("@writes(«Nothing»)", vec![unknown("Nothing", None)]),
+        ("@writes(«Nothing»)", vec![unknown_tag("Nothing")]),
         ("@reads(Todos(owner: owner), Catalog)", vec![]),
         ("@reads(Shared(scope: Mine))", vec![]),
         ("@reads(Shared(scope: Team(\"a\")))", vec![]),
@@ -171,7 +175,7 @@ fn an_unknown_capitalized_name_that_an_assignment_changes_is_an_error_at_once() 
         ("«Total» += 1", total()),
         ("«Total».x = 1", total()),
         ("«Total»[0] = 1", total()),
-        ("«Lines»[0] = 1", unknown("Lines", None)),
+        ("«Lines»[0] = 1", no_type("Lines")),
     ] {
         println!("{statement}");
         let file = format!(
@@ -191,7 +195,7 @@ fn an_unknown_capitalized_name_that_a_mock_replaces_is_an_error_at_once() {
             unknown("ListTodos", Some("listTodos")),
         ),
         ("«mock Db.todos.all => 1»", unknown("Db", Some("db"))),
-        ("«mock Missing => 1»", unknown("Missing", None)),
+        ("«mock Missing => 1»", unknown_function("Missing")),
     ] {
         println!("{statement}");
         assert_errors(
@@ -226,10 +230,7 @@ fn an_unknown_capitalized_name_that_tags_a_string_is_an_error_at_once() {
         "log.info(«Sql»\"\"\"\n    a\n    \"\"\")",
     ] {
         println!("{statement}");
-        assert_errors(
-            &[(PATH, &in_a_function(statement))],
-            &[unknown("Sql", None)],
-        );
+        assert_errors(&[(PATH, &in_a_function(statement))], &[no_type("Sql")]);
     }
 }
 
@@ -299,7 +300,7 @@ fn a_case_of_a_union_in_reach_waits_for_its_type_where_none_can_stand() {
             PATH,
             "function void f() { log.info(«Circle».r, «Square».r, Circle(1).r) }\n",
         )],
-        &[unknown("Circle", None), unknown("Square", None)],
+        &[no_type("Circle"), no_type("Square")],
     );
 }
 
@@ -318,7 +319,7 @@ fn an_unknown_capitalized_name_where_a_case_can_stand_waits_for_its_type() {
     ] {
         println!("{statement}");
         let expected = if statement.contains('«') {
-            vec![unknown("Pendng", None)]
+            vec![no_type("Pendng")]
         } else {
             vec![]
         };

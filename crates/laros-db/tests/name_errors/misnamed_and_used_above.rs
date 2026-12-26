@@ -1,12 +1,10 @@
 //! "Two lookups also see names declared below them": one inside a function of a body sees all of
 //! that body's functions, and one inside `head` all its declarations (Compiler → 10. The front end
 //! → Name resolution → Scopes inside a body). A declaration there with the wrong first letter is
-//! still declared, by the name written and by the one it's to have (Language specification →
-//! Lexical structure → Names, rule 7), so a use above it has no error of its own.
+//! still declared (Language specification → Lexical structure → Names, rule 7), so a use above it has
+//! no error of its own.
 
-use laros_diagnostics::{Arg, NoteId, messages::S106};
-
-use crate::{assert_errors, assert_no_errors, assert_reported, error};
+use crate::{assert_errors, assert_no_errors, assert_reported, wrong_letter};
 
 /// A file, with `§` where a name declared below is used, and marks around the declaration's own.
 struct Used {
@@ -26,7 +24,7 @@ const USED_ABOVE: [Used; 4] = [
             "  function number «name»() { return 1 }\n",
             "}\n",
         ),
-        kind: "function",
+        kind: "a function",
         wrong: "Date",
         right: "date",
     },
@@ -39,7 +37,7 @@ const USED_ABOVE: [Used; 4] = [
             "  <p>@{twice()}</p>\n",
             "}\n",
         ),
-        kind: "function",
+        kind: "a function",
         wrong: "Date",
         right: "date",
     },
@@ -52,7 +50,7 @@ const USED_ABOVE: [Used; 4] = [
             "  <p>a</p>\n",
             "}\n",
         ),
-        kind: "constant",
+        kind: "a variable",
         wrong: "Label",
         right: "label",
     },
@@ -65,24 +63,21 @@ const USED_ABOVE: [Used; 4] = [
             "  <p>a</p>\n",
             "}\n",
         ),
-        kind: "function",
+        kind: "a function",
         wrong: "Date",
         right: "date",
     },
 ];
 
 #[test]
-fn a_use_above_a_misnamed_declaration_has_no_error_by_either_name() {
+fn a_use_above_a_misnamed_declaration_has_no_error() {
     for used in USED_ABOVE {
-        let the_one = error(S106 {
-            kind: format!("{} names", used.kind),
-            fix: NoteId::RenameTo.with([Arg::from(used.wrong), Arg::from(used.right)]),
-        });
-        for name in [used.wrong, used.right] {
-            let file = used.file.replace('§', name);
-            let file = file.replace("«name»", &format!("«{}»", used.wrong));
-            assert_errors(&[(used.path, &file)], std::slice::from_ref(&the_one));
-        }
+        let file = used.file.replace('§', used.wrong);
+        let file = file.replace("«name»", &format!("«{}»", used.wrong));
+        assert_errors(
+            &[(used.path, &file)],
+            &[wrong_letter(used.kind, used.right)],
+        );
         let file = used.file.replace('§', used.right);
         assert_no_errors(&[(used.path, &file.replace("«name»", used.right))]);
     }

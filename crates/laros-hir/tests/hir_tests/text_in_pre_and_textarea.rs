@@ -113,10 +113,10 @@ stmts:
 exprs:
   e0: Path(Path { segments: [Name("x")] })
 elements:
-  el0: Element { tag: Name("b"), is_component: false, self_closing: false, attrs: [], children: [Text("  b\n")] }
-  el1: Element { tag: Name("i"), is_component: false, self_closing: false, attrs: [], children: [Text(" ")] }
-  el2: Element { tag: Name("pre"), is_component: false, self_closing: false, attrs: [], children: [Text(" a"), Stmt(Idx(2)), Text("  c")] }
-  el3: Element { tag: Name("p"), is_component: false, self_closing: false, attrs: [], children: [Text(" d ")] }
+  el0: Element { tag: Name("b"), is_component: false, has_closing_tag: true, attrs: [], children: [Text("  b\n")] }
+  el1: Element { tag: Name("i"), is_component: false, has_closing_tag: true, attrs: [], children: [Text(" ")] }
+  el2: Element { tag: Name("pre"), is_component: false, has_closing_tag: true, attrs: [], children: [Text(" a"), Stmt(Idx(2)), Text("  c")] }
+  el3: Element { tag: Name("p"), is_component: false, has_closing_tag: true, attrs: [], children: [Text(" d ")] }
 "#;
     assert_eq!(dump(src), body);
 }

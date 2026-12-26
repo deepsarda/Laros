@@ -3,11 +3,15 @@
 
 use laros_diagnostics::Code;
 
-use super::Piece::Write;
+use super::Piece::{Theirs, Write};
 use super::{FILE, Place, Row, row};
 
 const CONFIG: Place = ("app.config.lr", "§\n");
 const IN_CONFIG: Place = ("app.config.lr", "config {\n  §\n}\n");
+const IN_PLUGINS: Place = (
+    "app.config.lr",
+    "import tailwindcss from \"@tailwindcss/vite\"\nconfig {\n  §\n}\n",
+);
 const TOKENS: Place = ("tokens.lr", "§\n");
 
 /// A host of your own, whole.
@@ -19,24 +23,76 @@ pub(super) const ROWS: &[Row] = &[
         Code::S190,
         CONFIG,
         "target = \"node\"",
-        &[Write(
-            "config { target: Node() }",
-            CONFIG,
-            "config { target: Node() }",
-        )],
+        &[
+            Theirs("config"),
+            Write(
+                "config { target: Node(port: 3000) }",
+                CONFIG,
+                "config { target: Node(port: 3000) }",
+            ),
+        ],
     ),
     row(Code::S190, CONFIG, "config { }\nconfig { }", &[]),
     row(
         Code::S190,
         TOKENS,
         "color { brand: \"#0a7\" }",
+        &[
+            Theirs("tokens"),
+            Write(
+                "tokens { color { brand: \"#0a7\" } }",
+                TOKENS,
+                "tokens { color { brand: \"#0a7\" } }",
+            ),
+        ],
+    ),
+    row(
+        Code::S190,
+        TOKENS,
+        "tokens { }\ntokens { }",
         &[Write(
-            "tokens { color { brand: \"#0a7\" } }",
+            "theme Dark { color { brand: \"#0fa\" } }",
             TOKENS,
-            "tokens { color { brand: \"#0a7\" } }",
+            "tokens { color { brand: \"#0a7\" } }\ntheme Dark { color { brand: \"#0fa\" } }",
         )],
     ),
-    row(Code::S190, TOKENS, "tokens { }\ntokens { }", &[]),
+    row(
+        Code::S190,
+        CONFIG,
+        "config = { }",
+        &[
+            Theirs("="),
+            Write(
+                "config { target: Node(port: 3000) }",
+                CONFIG,
+                "config { target: Node(port: 3000) }",
+            ),
+        ],
+    ),
+    row(
+        Code::S190,
+        CONFIG,
+        "config { }\nport: 3000",
+        &[
+            Write(
+                "publicUrl: \"https://todos.example\"",
+                IN_CONFIG,
+                "publicUrl: \"https://todos.example\"",
+            ),
+            Write("env", IN_CONFIG, "env { string databaseUrl }"),
+            Write(
+                "env { string databaseUrl }",
+                IN_CONFIG,
+                "env { string databaseUrl }",
+            ),
+            Write("vite", IN_PLUGINS, "vite { plugins: [tailwindcss()] }"),
+            Write(
+                "vite { plugins: [tailwindcss()] }",
+                IN_PLUGINS,
+                "vite { plugins: [tailwindcss()] }",
+            ),
+        ],
+    ),
     row(
         Code::G001,
         IN_CONFIG,

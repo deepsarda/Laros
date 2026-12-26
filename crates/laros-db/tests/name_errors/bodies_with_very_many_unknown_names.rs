@@ -2,7 +2,7 @@
 //! body's own names, the errors after that, in written order, name nothing. Each is still
 //! reported" (Compiler → 12. Diagnostics → A nearest name, rule 4).
 
-use crate::{Expected, assert_errors, unknown};
+use crate::{Expected, assert_errors, unknown, unknown_or_text};
 
 /// How many names the body `f` declares, and after how many unknown ones it has compared them
 /// 1,000,000 times.
@@ -45,8 +45,8 @@ fn the_errors_after_a_million_comparisons_in_a_body_are_reported_with_no_suggest
         &suggesting[..],
         &wanted(COMPARED - 2),
         &[
-            unknown("wantd", None),
-            unknown("totl", None),
+            unknown_or_text("wantd"),
+            unknown_or_text("totl"),
             unknown("mth", None),
         ],
         &wanted(1),

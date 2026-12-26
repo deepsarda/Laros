@@ -1,7 +1,7 @@
 //! Exhaustive tests for `ItemTree`, `ItemSourceMap`, `Signature`, `ItemKey`,
 //! `docs_for_item`, and BOM/CRLF position-independence.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::Name;
 use laros_hir::{
@@ -149,6 +149,7 @@ fn item_tree_is_position_free_and_docs_attach_only_without_blank_line() {
                 inner: vec![],
             },
         ],
+        assigned_names: BTreeMap::new(),
         refused_names: BTreeSet::new(),
         setup_count: 0,
     };

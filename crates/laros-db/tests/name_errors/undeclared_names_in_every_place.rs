@@ -2,20 +2,43 @@
 //! (Language specification → Declarations → Scope). Each place is checked alone, in a line of
 //! its own, so a place whose code isn't looked at fails here.
 
-use crate::{assert_errors, no_type, unknown};
+use laros_diagnostics::{NoteId, messages::F007};
+
+use crate::{
+    Expected, assert_errors, error, no_type, unknown, unknown_function, unknown_or_text,
+    variable_to_make,
+};
 
 /// Asserts that `file`, with each of `lines` in place of its `LINE`, has an `F007` at each marked
-/// name, which is always `zzz`, and no other error.
+/// name and no other error. The names say what the advice is about: `zzz` is a value, `word` may be a text
+/// without its quotes, `call` is called, `made` gets its first value, and `more` is counted up.
 #[track_caller]
 fn assert_undeclared(path: &str, file: &str, lines: &[&str]) {
     for line in lines {
-        let marks = line.matches('«').count();
-        assert!(marks > 0, "{line}");
+        let names = line
+            .split('«')
+            .skip(1)
+            .filter_map(|rest| rest.split_once('»'));
+        let expected: Vec<Expected> = names
+            .map(|(name, _)| match name {
+                "zzz" => unknown(name, None),
+                "word" => unknown_or_text(name),
+                "call" => unknown_function(name),
+                "made" => error(variable_to_make(name))
+                    .inserting("number ", name)
+                    .that_some_mean(),
+                "more" => error(F007::VariableToChange {
+                    name,
+                    r#where: NoteId::OnALineAbove,
+                    r#type: "number",
+                    value: "0",
+                }),
+                _ => panic!("{name}"),
+            })
+            .collect();
+        assert!(!expected.is_empty(), "{line}");
         println!("{line}");
-        assert_errors(
-            &[(path, &file.replacen("LINE", line, 1))],
-            &vec![unknown("zzz", None); marks],
-        );
+        assert_errors(&[(path, &file.replacen("LINE", line, 1))], &expected);
     }
 }
 
@@ -47,26 +70,26 @@ fn an_undeclared_name_in_a_value_is_one_error_whatever_the_value() {
             "number x = «zzz» ?? «zzz»",
             "boolean x = «zzz» is R",
             "number x = if («zzz») 1 else 2",
-            "number x = if (c) «zzz» else 2",
-            "number x = if (c) 1 else «zzz»",
-            "number x = if (c) { g(«zzz») } else { g(1); «zzz» }",
+            "number x = if (c) «word» else 2",
+            "number x = if (c) 1 else «word»",
+            "number x = if (c) { g(«word») } else { g(1); «zzz» }",
             "number x = match («zzz») { _ => 1 }",
             "number x = match (n) { 1 => «zzz»; _ => «zzz» }",
-            "number x = match (n) { 1 => { g(«zzz») }; _ => 2 }",
-            "number x = g(«zzz»)",
-            "number x = g(b: «zzz»)",
-            "number x = «zzz»(1)",
+            "number x = match (n) { 1 => { g(«word») }; _ => 2 }",
+            "number x = g(«word»)",
+            "number x = g(b: «word»)",
+            "number x = «call»(1)",
             "number x = «zzz».a",
             "number x = «zzz».b(1)",
-            "number x = l.map(«zzz»)",
-            "List<number> x = [1, «zzz»]",
-            "Map<string, number> x = { \"k\": «zzz» }",
+            "number x = l.map(«word»)",
+            "List<number> x = [1, «word»]",
+            "Map<string, number> x = { \"k\": «word» }",
             "Map<number, number> x = { («zzz»): 1 }",
-            "R x = R { a: «zzz» }",
-            "R x = { a: «zzz» }",
+            "R x = R { a: «word» }",
+            "R x = { a: «word» }",
             "string x = \"a @{«zzz»} b @{«zzz»}\"",
             "List<number> x = l.map((number b) => «zzz»)",
-            "l.map((number b) => { g(«zzz») })",
+            "l.map((number b) => { g(«word») })",
         ],
     );
 }
@@ -78,35 +101,35 @@ fn an_undeclared_name_in_a_statement_is_one_error_whatever_the_statement() {
         FUNCTION,
         &[
             "«zzz»",
-            "«zzz» = 1",
-            "«zzz» += 1",
+            "«made» = 1",
+            "«more» += 1",
             "«zzz».a = 1",
             "mut number x = «zzz»",
             "if («zzz») { g(1) }",
-            "if (c) { g(«zzz») }",
-            "if (c) { g(1) } else { g(«zzz») }",
-            "if (c) { g(1) } else if («zzz») { g(«zzz») }",
-            "while («zzz») { g(«zzz») }",
-            "for (number b of «zzz») { g(«zzz») }",
-            "return «zzz»",
+            "if (c) { g(«word») }",
+            "if (c) { g(1) } else { g(«word») }",
+            "if (c) { g(1) } else if («zzz») { g(«word») }",
+            "while («zzz») { g(«word») }",
+            "for (number b of «zzz») { g(«word») }",
+            "return «word»",
             "raise «zzz»",
             "g(l[0] ?? raise «zzz»)",
-            "match («zzz») { 1 => g(«zzz»); _ => g(2) }",
-            "function void h(number b = «zzz») { g(«zzz») }",
-            "after(«zzz») { g(«zzz») }",
-            "every(«zzz») { g(«zzz») }",
+            "match («zzz») { 1 => g(«word»); _ => g(2) }",
+            "function void h(number b = «zzz») { g(«word») }",
+            "after(«zzz») { g(«word») }",
+            "every(«zzz») { g(«word») }",
         ],
     );
     assert_undeclared(
         "lib/a.test.lr",
         "function number g(number b) { return b }\ntest \"a\" {\n  LINE\n}\n",
-        &["mock g => «zzz»", "assert(«zzz»)", "g(«zzz»)"],
+        &["mock g => «zzz»", "assert(«zzz»)", "g(«word»)"],
     );
     assert_undeclared(
         "lib/a.server.lr",
         FUNCTION,
         &[
-            "after response { g(«zzz») }",
+            "after response { g(«word») }",
             "after response { mut number x = «zzz» }",
         ],
     );
@@ -131,15 +154,15 @@ fn an_undeclared_name_in_a_component_is_one_error_wherever_it_stands() {
             "source number x = «zzz»",
             "url mut number x = «zzz»",
             "local mut number x = «zzz»",
-            "mount number x = «zzz» cleanup { g(«zzz») }",
-            "effect { g(«zzz») } cleanup { g(«zzz») }",
-            "function void h() { g(«zzz») }",
+            "mount number x = «zzz» cleanup { g(«word») }",
+            "effect { g(«word») } cleanup { g(«word») }",
+            "function void h() { g(«word») }",
             "<p>@{«zzz»}</p>",
-            "<p title=@{«zzz»}>a</p>",
+            "<p title=@{«word»}>a</p>",
             "<p title=\"a @{«zzz»}\">a</p>",
             "<p class:on=@{«zzz»}>a</p>",
-            "<p on:click=@{() => g(«zzz»)}>a</p>",
-            "<D d=@{«zzz»} />",
+            "<p on:click=@{() => g(«word»)}>a</p>",
+            "<D d=@{«word»} />",
             "<p>@if («zzz») { <b>a</b> }</p>",
             "<p>@if (c) { <b>@{«zzz»}</b> } else { <b>@{«zzz»}</b> }</p>",
             "<p>@if (c) { <b>a</b> } else if («zzz») { <b>b</b> }</p>",

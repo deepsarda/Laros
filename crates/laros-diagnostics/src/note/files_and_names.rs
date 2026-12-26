@@ -8,36 +8,80 @@ macro_rules! file_and_name_notes {
         $next! {
             $($rest),* ;
             $($notes)*
-            // What a name already declared is, after "it's" (Language specification → Declarations →
-            // Scope, "`title` is already declared: it's a parameter of `add`.").
+            // What has a name already, and where (Language specification → Declarations → Scope,
+            // "There's already something called `total`: the variable on line 2.").
 
+            /// Where a variable that can change is made: in a component, a store and the like, `«0»`.
+            AtTheTopOfThe => "at the top of the «0»",
+            /// The same in a function.
+            OnALineAbove => "on a line above",
+
+            /// What `«0»` names (a note below), on line `«1»` of the file.
+            OnLine => "«0» on line «1»",
+            /// The same in another file, `«1»`.
+            InTheFile => "«0» in `«1»`",
             /// A parameter of the declaration or the named function `«0»`.
-            ParameterOf => "a parameter of `«0»`",
-            /// A parameter of a lambda, a timer or another function with no name.
-            ParameterAt => "a parameter declared at «0»",
-            /// A field of the record, the collection or the case `«0»`.
-            FieldOf => "a field of «0»",
+            TheParameterOf => "the parameter of `«0»`",
             /// A type parameter of the declaration or the nested function `«0»`.
-            TypeParameterOf => "a type parameter of `«0»`",
-            /// A case of the union `«0»`.
-            CaseOf => "a case of «0»",
-            /// What `«0»` names (a note below), declared at the place `«1»`.
-            DeclaredAt => "«0» declared at «1»",
-            /// A name a pattern binds.
-            BoundByPatternAt => "bound by a pattern at «0»",
-            /// The name a `@catch` binds.
-            BoundByCatchAt => "bound by a @catch at «0»",
-            /// A name an import of the path `«0»` brings in, at the place `«1»` of its name.
-            ImportedFrom => "imported from \"«0»\" at «1»",
+            TheTypeParameterOf => "the type parameter of `«0»`",
 
-            // What a declaration is, for DeclaredAt.
+            /// A variable of a body, a block, a file or `env`.
+            TheVariable => "the variable",
+            /// A `ref`.
+            TheRef => "the `ref`",
+            /// The item of a `for`.
+            TheLoopVariable => "the variable of the loop",
+            /// A name a pattern binds.
+            ThePatternsName => "the name in the pattern",
+            /// The name a `@catch` binds.
+            TheCaughtName => "the name behind `@catch`",
+            /// A parameter of a lambda, a timer or another function with no name.
+            TheParameter => "the parameter",
+            /// A field of a record, a collection or a case.
+            TheField => "the field",
+            /// A case of a union.
+            TheCase => "the case",
+            /// A type parameter of a declaration with no name.
+            TheTypeParameter => "the type parameter",
+            /// A group of a `tokens` or a `theme` block.
+            TheTokenGroup => "the group",
+            /// A token of such a group.
+            TheToken => "the token",
+            /// What an import brings in.
+            TheImport => "the import",
+            /// A function.
+            TheNamedFunction => "the function",
+            /// A component.
+            TheComponent => "the component",
+            /// A page.
+            ThePage => "the page",
+            /// A layout.
+            TheLayout => "the layout",
+            /// A store.
+            TheStore => "the store",
+            /// A record.
+            TheRecord => "the record",
+            /// A union.
+            TheUnion => "the union",
+            /// A newtype.
+            TheNewtype => "the newtype",
+            /// An interface.
+            TheInterface => "the interface",
+            /// A content collection.
+            TheCollection => "the collection",
+            /// A tag.
+            TheTag => "the tag",
+            /// A cookie.
+            TheCookie => "the cookie",
+            /// A metric.
+            TheMetric => "the metric",
+            /// A declaration of a kind that names nothing in the file's scope.
+            TheDeclaration => "the declaration",
+
+            // What a declaration is.
 
             /// A value of a body or a block.
             AValue => "a value",
-            /// A `ref`.
-            ARef => "a ref",
-            /// The item of a `for`.
-            ALoopVariable => "a loop variable",
             /// A function.
             AFunction => "a function",
             /// A component.
@@ -64,16 +108,15 @@ macro_rules! file_and_name_notes {
             ACookie => "a cookie",
             /// A metric.
             AMetric => "a metric",
-            /// A constant.
-            AConstant => "a constant",
             /// A type parameter of a declaration with no name.
             ATypeParameter => "a type parameter",
             /// A case of a union with no name.
             ACase => "a case",
-            /// An entry of the config's `env` block.
-            AnEnvEntry => "an env entry",
             /// A declaration of a kind that names nothing in the file's scope.
             ADeclaration => "a declaration",
+
+            /// A value that has a name, whether it can change or not, for the name's first letter.
+            AVariable => "a variable",
 
             /// A declaration whose name is missing, by the word that starts it.
             TheKind => "the «0»",
@@ -83,8 +126,6 @@ macro_rules! file_and_name_notes {
 
             /// A default reads a parameter.
             AParameter => "a parameter",
-            /// A parameter's value can be worked out in the function's body.
-            TheBody => "the body",
 
             // The file a route's or the project's file is (Language specification → Modules → File
             // kinds, "page.lr is the file of a page, and pages live under routes/.").
@@ -121,58 +162,8 @@ macro_rules! file_and_name_notes {
             ContentFile => "a content file",
             /// `.test.lr`.
             TestFile => "a test file",
-            /// A file directly in `db/`.
-            DatabaseFile => "a database file",
-            /// A file of no other kind.
-            OrdinaryFile => "an ordinary file",
             /// `.lr`.
             LarosFile => "a Laros file",
-
-            // Whose name a statement at a file's top level starts with, when it's no package's
-            // (Language specification → Declarations → The order of parts, "refresh is your own
-            // function, not a package's.").
-
-            /// A function of the file, or an imported one.
-            YourOwnFunction => "your own function",
-            /// A constant.
-            YourOwnConstant => "your own constant",
-            /// A store.
-            YourOwnStore => "your own store",
-            /// A record, a union, a newtype, an interface or a collection.
-            YourOwnType => "your own type",
-            /// A case of a union the file declares or imports.
-            YourOwnCase => "a case of your own union",
-            /// A declaration of any other kind.
-            YourOwnDeclaration => "your own declaration",
-            /// A Laros file imported whole.
-            YourOwnModule => "your own file",
-            /// An image or another asset.
-            YourOwnAsset => "your own asset",
-            /// A name from a TypeScript binding file.
-            BindingFiles => "a binding file's",
-            /// A name in scope with no import.
-            StandardLibrarys => "the standard library's",
-
-            // What to do with such a statement.
-
-            /// A call.
-            CallItInside => "Call it inside the function or the component that needs it",
-            /// An assignment.
-            SetItInside => "Set it inside the function or the component that needs it",
-            /// An assignment to a name nothing sets.
-            RemoveLine => "Remove this line",
-
-            // How a name that a module made from the project doesn't have is mended (Language
-            // specification → Modules → Imports, under Where a file is found): the nearest name
-            // when one is close enough, "Did you mean all?", and otherwise what else to try.
-
-            /// A type or a tag `«0»` that the file at the import path `«1»` shares.
-            ImportItFrom => "Import it: import { «0» } from \"«1»\"",
-            /// A type `«0»` that the file at the import path `«1»` shares, where the importing
-            /// file has the name already.
-            ImportItAs => "Import it under another name: import { «0» as … } from \"«1»\"",
-            /// A type the file already imports by name, as `«0»`.
-            WriteOwnName => "Write «0»: the file imports it by that name",
 
             // How a name that's found nowhere is reached in another file of the project, the file `«0»`, which has
             // one. Most have a line of help for each file (Language specification → Declarations → Scope).

@@ -8,7 +8,7 @@ use laros_diagnostics::{
     messages::{S149, S173},
 };
 
-use crate::{Expected, assert_errors, assert_no_errors, error, unknown};
+use crate::{Expected, assert_errors, assert_no_errors, error, unknown, unknown_or_text};
 
 const LR: &str = "lib/a.lr";
 
@@ -108,11 +108,12 @@ fn the_types_of_another_language_behind_a_new_are_no_error_of_their_own() {
 
 #[test]
 fn the_keys_and_the_values_behind_a_new_are_looked_up() {
-    let nope = || unknown("wrong1", None);
+    let key = || unknown("wrong1", None);
+    let value = || unknown_or_text("wrong1");
     assert_in_every_place(&[
         (
             "«new» Page<int> { value: «wrong1» }",
-            vec![no_new("Page { value: wrong1 }"), nope()],
+            vec![no_new("Page { value: wrong1 }"), value()],
         ),
         (
             "«new» Dictionary<string, int> { [b] = a, [user.name] = 2 }",
@@ -120,19 +121,19 @@ fn the_keys_and_the_values_behind_a_new_are_looked_up() {
         ),
         (
             "«new» Dictionary<string, int> { [«wrong1»] = a }",
-            vec![no_new("{ wrong1: a }"), nope()],
+            vec![no_new("{ wrong1: a }"), key()],
         ),
         (
             "«new» Dictionary<string, int> { [\"a\"] = «wrong1» }",
-            vec![no_new("{ \"a\": wrong1 }"), nope()],
+            vec![no_new("{ \"a\": wrong1 }"), value()],
         ),
         (
             "«new» Dictionary<string, int> { { «wrong1», a } }",
-            vec![no_new("{ wrong1: a }"), nope()],
+            vec![no_new("{ wrong1: a }"), key()],
         ),
         (
             "«new»() { { b, «wrong1» } }",
-            vec![no_new("{ b: wrong1 }"), nope()],
+            vec![no_new("{ b: wrong1 }"), value()],
         ),
     ]);
 }

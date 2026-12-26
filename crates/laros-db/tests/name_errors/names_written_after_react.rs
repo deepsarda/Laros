@@ -107,7 +107,7 @@ fn what_is_given_to_a_name_after_react_is_looked_up_as_ever() {
         "  «React».render(«wrong3»)\n",
         "}\n",
     );
-    let unknown = |name| crate::unknown(name, None);
+    let unknown = crate::unknown_or_text;
     assert_errors(
         &[(LR, file)],
         &[

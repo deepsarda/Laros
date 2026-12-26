@@ -71,8 +71,6 @@ const DECLARATIONS: [ItemKind; 21] = [
 /// What a kind of file holds.
 struct File {
     path: &'static str,
-    /// What the error of a setup statement calls it: "an ordinary file takes no setup statements".
-    called: &'static str,
     /// Whether it has to keep its name, by which Laros finds it, or by which code in `db/` is called.
     keeps_its_name: bool,
     /// The one declaration it must have.
@@ -103,9 +101,8 @@ impl File {
     /// The table's row of `kind`.
     fn of(kind: FileKind) -> Self {
         // An ordinary file's: "types, plain functions and constants".
-        let plain = |path, called| Self {
+        let plain = |path| Self {
             path,
-            called,
             keeps_its_name: false,
             must: None,
             once: None,
@@ -118,7 +115,7 @@ impl File {
             must: Some(must),
             may: &[&[ItemKind::Component], CODE, TYPES],
             setup: true,
-            ..plain(path, "")
+            ..plain(path)
         };
         match kind {
             FileKind::Page => route("routes/a/page.lr", ItemKind::Page),
@@ -129,59 +126,59 @@ impl File {
                 keeps_its_name: true,
                 may: &[&[ItemKind::Tag], OF_A_SERVER, CODE, TYPES],
                 words: &["export", "expose"],
-                ..plain("routes/a/route.server.lr", "a server file")
+                ..plain("routes/a/route.server.lr")
             },
             FileKind::Server => Self {
                 may: &[&[ItemKind::Tag], OF_A_SERVER, CODE, TYPES],
                 words: &["export", "expose"],
-                ..plain("lib/a.server.lr", "a server file")
+                ..plain("lib/a.server.lr")
             },
             FileKind::Database => Self {
                 keeps_its_name: true,
                 may: &[&[ItemKind::Tag], CODE, TYPES],
-                ..plain("db/a.lr", "a database file")
+                ..plain("db/a.lr")
             },
             FileKind::Client => Self {
                 setup: true,
                 words: &["export"],
-                ..plain("lib/a.client.lr", "")
+                ..plain("lib/a.client.lr")
             },
             FileKind::Worker => Self {
                 setup: true,
                 words: &["export"],
-                ..plain("lib/a.worker.lr", "")
+                ..plain("lib/a.worker.lr")
             },
             FileKind::Component => Self {
                 may: &[&[ItemKind::Component], CODE, TYPES],
                 setup: true,
-                ..plain("lib/a.component.lr", "")
+                ..plain("lib/a.component.lr")
             },
             FileKind::Store => Self {
                 may: &[&[ItemKind::Store], CODE, TYPES],
                 setup: true,
-                ..plain("lib/a.store.lr", "")
+                ..plain("lib/a.store.lr")
             },
             FileKind::Content => Self {
                 may: &[&[ItemKind::Collection], CODE, TYPES],
-                ..plain("lib/a.content.lr", "a content file")
+                ..plain("lib/a.content.lr")
             },
             FileKind::Test => Self {
                 may: &[&[ItemKind::Component, ItemKind::Store], CODE, TYPES],
-                ..plain("lib/a.test.lr", "a test file")
+                ..plain("lib/a.test.lr")
             },
             FileKind::Tokens => Self {
                 keeps_its_name: true,
                 once: Some(ItemKind::Tokens),
                 may: &[&[ItemKind::Theme]],
-                ..plain("tokens.lr", "")
+                ..plain("tokens.lr")
             },
             FileKind::Config => Self {
                 keeps_its_name: true,
                 must: Some(ItemKind::Config),
                 may: &[],
-                ..plain("app.config.lr", "")
+                ..plain("app.config.lr")
             },
-            FileKind::Ordinary => plain("lib/a.lr", "an ordinary file"),
+            FileKind::Ordinary => plain("lib/a.lr"),
             FileKind::Ignored => unreachable!("not a Laros file"),
         }
     }

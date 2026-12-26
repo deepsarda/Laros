@@ -11,6 +11,4 @@ SOURCE_FILE@0..4
       NAME@0..3 "foo"
   NEWLINE@3..4 "\n"
 === DIAGNOSTICS ===
-S072@0..3 "foo"
-    found: foo
-    fix: RemoveItOrDeclare
+S072.unfinished@0..3 "foo"

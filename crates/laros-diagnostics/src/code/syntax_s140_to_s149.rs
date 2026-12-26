@@ -22,13 +22,6 @@ macro_rules! syntax_codes_s140_to_s149 {
                 count_in_text: false,
                 explain: "A rate is a decimal number, the word `per` and a duration: `10 per 1m`. A duration has a number and a unit, so ten in a minute are `10 per 1m`, and ten in a week are `10 per 7d`. Hex, binary and octal numbers stand anywhere else a `number` does.",
             }
-            S142 {
-                meaning: "case in a pattern whose name starts lowercase",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A pattern's first letter says what it is: `Circle(r)` and `Shape.Circle(r)` name a case, and a lowercase name on its own, `x`, matches anything and names it.",
-            }
             S143 {
                 meaning: "`@{ }` in a pattern's string",
                 severity: Error,

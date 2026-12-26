@@ -5,7 +5,7 @@
 //! breaks, rule 2). Its target may be a word that starts a declaration elsewhere, since these are
 //! "keywords only in the position shown" (Lexical structure → Keywords → Contextual keywords).
 
-use laros_diagnostics::{NoteId, messages::S072};
+use laros_diagnostics::messages::S072;
 
 use crate::reads_as::{assert_goes_on, without_trivia};
 use crate::{Entry, assert_parse, check, diag};
@@ -206,33 +206,17 @@ fn a_chain_with_each_dot_on_a_line_of_its_own_reads_as_on_one_line() {
 /// "A chain ends in a call", over lines too: every line of it is the one mistake.
 #[test]
 fn a_chain_over_lines_that_ends_in_no_call_is_one_error_over_all_its_lines() {
-    for (chain, quoted) in [
-        ("library.use(plugin)\n  .name", "library.use(plugin) .name"),
-        (
-            "library\n  .use(plugin)\n  .name = \"a\"",
-            "library .use(plugin) .name = \"a\"",
-        ),
-        (
-            "library\n  .use(plugin)\n  ?.start(options)",
-            "library .use(plugin) ?.start(options)",
-        ),
-        (
-            "library\n  .use(plugin)\n  .start(options)\n  ?? other",
-            "library .use(plugin) .start(options) ?? other",
-        ),
+    for chain in [
+        "library.use(plugin)\n  .name",
+        "library\n  .use(plugin)\n  .name = \"a\"",
+        "library\n  .use(plugin)\n  ?.start(options)",
+        "library\n  .use(plugin)\n  .start(options)\n  ?? other",
     ] {
         let input = format!("{chain}\nrecord Below {{ string s }}\n");
         let checked = check(Entry::File, &input);
         assert_eq!(
             checked.diags,
-            [diag(
-                S072 {
-                    found: quoted,
-                    fix: NoteId::MoveIntoWhatUsesIt
-                },
-                0..chain.len(),
-                chain
-            )],
+            [diag(S072::ToDo {}, 0..chain.len(), chain)],
             "{input:?}"
         );
         let items: Vec<String> = checked

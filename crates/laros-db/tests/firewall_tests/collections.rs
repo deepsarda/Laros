@@ -130,15 +130,15 @@ fn a_collection_given_a_name_another_has_is_that_files_error_until_its_renamed_b
     let renamed = "collection Note from \"posts/*.md\" { string title }\n";
     let declared = |name| {
         let first = [
-            Arg::from(NoteId::ACollection),
-            Arg::from("lib/blog.content.lr:1"),
+            Arg::from(NoteId::TheCollection),
+            Arg::from("lib/blog.content.lr"),
         ];
         vec![Shown {
             at: (NOTES.to_owned(), Some(nth_range(NOTES_SRC, name, 0))),
             text: Some(String::from(name)),
-            ..Shown::saying(F005 {
+            ..Shown::saying(F005::AnythingElse {
                 name,
-                first: NoteId::DeclaredAt.with(first),
+                first: NoteId::InTheFile.with(first),
             })
         }]
     };

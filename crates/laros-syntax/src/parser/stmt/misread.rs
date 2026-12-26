@@ -9,7 +9,7 @@ use laros_diagnostics::{Arg, messages::S085};
 
 use crate::SyntaxKind;
 use crate::parser::foreign::{
-    After, Form, Pair, Place, Stands, Word, at_foreign_null, laros_name_of, name_to_write, pair_at,
+    After, Form, Pair, Place, Stands, Word, at_foreign_null, laros_name_of, pair_at,
     parse_covered_value, parse_pair_of_statement,
 };
 use crate::parser::stmt::junk::ends_line;
@@ -120,7 +120,6 @@ pub(super) fn parse_misread(
     }
     if pair.is_in_order(p) {
         // Only its type is written another way.
-        name_to_write(p, pair.name);
         return decl::parse_value_decl_inner(p, site);
     }
     let covers_value = parse_pair_of_statement(p, pair, stands).covers_value;

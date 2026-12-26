@@ -5,11 +5,11 @@ use std::collections::BTreeMap;
 
 use laros_base::{FilePath, ImportKey, Name};
 use laros_diagnostics::{
-    Anchor, Arg, Diagnostic, Edit, ImportPart, ItemPart, Message,
-    messages::{F002, F003, F005, F021, F022, F024, F027, F033, F051},
+    Anchor, Diagnostic, Edit, ImportPart, ItemPart, Message,
+    messages::{F002, F003, F021, F022, F024, F027, F033, F051},
 };
 
-use crate::declared::{imported_from, item_declared, right_name};
+use crate::declared::{right_name, taken_in_file};
 use crate::item_tree::{ImportKind, ImportSpec, Item, ItemTree};
 
 use super::path::{
@@ -28,10 +28,8 @@ pub(super) struct ScopeResolver<'a> {
     project: &'a dyn ProjectView,
     /// The key of each import of the file, in the tree's order.
     import_keys: Vec<ImportKey>,
-    /// The path of each import of the file, as written, in the tree's order.
-    import_paths: Vec<String>,
     bindings: BTreeMap<Name, FileBinding>,
-    declared_as: BTreeMap<Name, Arg>,
+    declared_at: BTreeMap<Name, Anchor>,
     lost: LostNames,
     stylesheets: Vec<String>,
     diagnostics: Vec<Diagnostic>,
@@ -43,15 +41,11 @@ impl<'a> ScopeResolver<'a> {
             file,
             project,
             import_keys: tree.import_keys(file).collect(),
-            import_paths: tree
-                .imports
-                .iter()
-                .map(|import| import.path.clone().unwrap_or_default())
-                .collect(),
             bindings: BTreeMap::new(),
-            declared_as: BTreeMap::new(),
+            declared_at: BTreeMap::new(),
             lost: LostNames {
                 refused: tree.refused_names.clone(),
+                without_a_type: tree.assigned_names.clone(),
                 ..LostNames::default()
             },
             stylesheets: Vec::new(),
@@ -86,42 +80,24 @@ impl<'a> ScopeResolver<'a> {
             item: item.key.clone(),
             part: ItemPart::Name,
         };
-        let what = item_declared(&item.key);
-        self.bind(
-            &item.name,
-            FileBinding::LocalItem(item.key.clone()),
-            at,
-            what,
-        );
+        self.bind(&item.name, FileBinding::LocalItem(item.key.clone()), at);
     }
 
-    /// Binds `name`, declared at `at` as `what`, or reports `F005` there, naming what the file
-    /// first declared it as, unless [one of the two starts with the wrong
-    /// letter](FileBinding::is_misnamed_beside), which has its error. The name that one is to
-    /// have is noted, for the uses that have it already.
-    fn bind(&mut self, name: &Name, binding: FileBinding, at: Anchor, what: Arg) {
+    /// Binds `name`, declared at `at`, or reports `F005` there, naming what the file
+    /// first declared it as. The name that one with the wrong first letter is to have is noted, for the
+    /// uses that have it already.
+    fn bind(&mut self, name: &Name, binding: FileBinding, at: Anchor) {
         if let Some(capitalized) = binding.is_named_capitalized(name) {
             self.lost.to_be.extend(right_name(name, capitalized));
         }
-        if let Some(first) = self.declared_as.get(name) {
-            let one_is_misnamed = binding.is_named_capitalized(name).is_some_and(|this| {
-                self.bindings
-                    .get(name)
-                    .is_some_and(|first| first.is_misnamed_beside(name, this))
-            });
-            if !one_is_misnamed {
-                self.diagnostics.push(Diagnostic::new(
-                    F005 {
-                        name: name.clone(),
-                        first: first.clone(),
-                    },
-                    at,
-                ));
-            }
+        if let Some(first) = self.declared_at.get(name) {
+            let by_import = matches!(at, Anchor::Import { .. });
+            let message = taken_in_file(name, first, by_import);
+            self.diagnostics.push(Diagnostic::new(message, at));
             self.lost.refused.insert(name.clone());
         } else {
             self.bindings.insert(name.clone(), binding);
-            self.declared_as.insert(name.clone(), what);
+            self.declared_at.insert(name.clone(), at);
         }
     }
 
@@ -181,7 +157,7 @@ impl<'a> ScopeResolver<'a> {
     pub(super) fn finish(self) -> (FileScope, Vec<Diagnostic>) {
         let scope = FileScope {
             bindings: self.bindings,
-            declared_as: self.declared_as,
+            declared_at: self.declared_at,
             lost: self.lost,
             stylesheets: self.stylesheets,
         };
@@ -435,9 +411,7 @@ impl<'a> ScopeResolver<'a> {
             return;
         }
         let at = self.specifier_anchor(index, spec);
-        let path = self.import_paths.get(index).map_or("", String::as_str);
-        let what = imported_from(path, at.clone());
-        self.bind(local, binding, at, what);
+        self.bind(local, binding, at);
     }
 
     /// Reports `F051` at each empty name `"" as x` of the file's `index`th import, whatever its

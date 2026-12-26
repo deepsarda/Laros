@@ -58,7 +58,7 @@ pub use misplaced::misplaced_items;
 pub use new_import::ImportingFile;
 pub use resolve::{
     BodyResolution, FileOfUse, MissingName, NamesToOffer, ProjectMember, Resolution, ResolveAnchor,
-    UsedAs, provided_names, resolve_body, resolve_body_in_project, resolve_signature_body,
+    UsedAs, resolve_body, resolve_body_in_project, resolve_signature_body,
     resolve_signature_body_in_project, told_of_other_files,
 };
 pub use scope::{

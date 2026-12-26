@@ -59,7 +59,7 @@ pub fn misplaced_items(
 }
 
 /// Whether a file of the kind `file` takes a declaration of the kind `item`: the table of File
-/// kinds. Two have a rule and an error of their own: a setup statement (`F041`), and what stands
+/// kinds. Two have a rule and an error of their own: a setup statement (`S072`), and what stands
 /// beside the block of `app.config.lr` (`S190`), which no tree of such a file holds.
 pub(crate) const fn takes(file: FileKind, item: ItemKind) -> bool {
     use FileKind as F;

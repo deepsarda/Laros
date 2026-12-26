@@ -352,7 +352,11 @@ const BROKEN: &[Broken] = &[
         Code::S065,
         "stmt Assign, a, Is, b, type Missing",
     ),
-    ("a = (b := c)", Code::S173, "stmt Assign, a, Refused, c"),
+    (
+        "a = (b := c)",
+        Code::S173,
+        "stmt Assign, a, Binary, c, Refused, Missing",
+    ),
     (
         "a = match (b) { + => c }",
         Code::S020,
@@ -364,16 +368,11 @@ const BROKEN: &[Broken] = &[
         Code::S149,
         "stmt Assign, a, Unary, Is, b, type C",
     ),
-    // The names that the fields of the case would have given are refused.
-    (
-        "a = b is C(d)",
-        Code::S170,
-        "stmt Assign, a, Refused, Is, b, type C",
-    ),
+    ("a = b is C(d)", Code::S170, "stmt Assign, a, Is, b, type C"),
     (
         "a = b is not C(d)",
         Code::S149,
-        "stmt Assign, a, Refused, Unary, Is, b, type C",
+        "stmt Assign, a, Unary, Is, b, type C",
     ),
     ("a = \"b @{}\"", Code::S065, "stmt Assign, a, Str, Missing"),
     (

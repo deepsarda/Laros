@@ -7,12 +7,12 @@ use std::collections::BTreeMap;
 use laros_base::Name;
 use laros_diagnostics::{
     Anchor, Arg, ItemPart, Message, NoteId,
-    messages::{F005, F038},
+    messages::{F005, F034},
     nearest_name,
 };
 
 use crate::body::{InnerBodyId, TypeRef, TypeRefId};
-use crate::declared::{as_renamed, declared_in, is_to_be_called};
+use crate::declared::{declared_in, taken_in_file};
 
 use super::ctx::ResolveCtx;
 use super::{Resolution, ResolveAnchor};
@@ -82,37 +82,37 @@ impl<'a> ResolveCtx<'a> {
                 continue;
             }
             let earlier = first.get(name).copied();
-            let declared = self
-                .type_name_around(name)
-                .or_else(|| Some(self.type_param_declared(Some(function), earlier?)));
-            if let Some(declared) = declared {
-                let at = ResolveAnchor::TypeParam { function, param: n };
-                self.report(
-                    F005 {
-                        name: name.clone(),
-                        first: declared,
-                    },
-                    at,
-                );
+            let error = self.type_name_taken(name).or_else(|| {
+                let first = self.type_param_declared(Some(function), earlier?);
+                let name = name.clone();
+                Some(F005::AnythingElse { name, first }.into())
+            });
+            if let Some(error) = error {
+                self.report(error, ResolveAnchor::TypeParam { function, param: n });
             } else {
                 first.insert(name, n);
             }
         }
     }
 
-    /// What `name` is already declared as around a type parameter list: a type parameter in
-    /// scope, or a name of the file's scope. No local has a type's name: theirs start with a
+    /// The error where `name` is already declared around a type parameter list: by a type parameter in
+    /// scope, or in the file's scope. No local has a type's name: theirs start with a
     /// lowercase letter (Lexical structure → Names, rules 4 and 5).
-    fn type_name_around(&self, name: &Name) -> Option<Arg> {
+    fn type_name_taken(&self, name: &Name) -> Option<Message> {
         let outer = self.type_params.iter().rev().find_map(|params| {
             let (n, _) = (0..).zip(params.names).find(|(_, param)| *param == name)?;
-            Some(self.type_param_declared(params.function, n))
+            let first = self.type_param_declared(params.function, n);
+            let name = name.clone();
+            Some(F005::AnythingElse { name, first }.into())
         });
-        outer.or_else(|| self.file_scope.declared(name, true))
+        outer.or_else(|| {
+            let first = self.file_scope.declared(name)?;
+            Some(taken_in_file(name, first, false))
+        })
     }
 
     /// What the `n`th type parameter of `function` is, or of the declaration the body belongs to
-    /// when it's `None`: "a type parameter of `first`".
+    /// when it's `None`: "the type parameter of `first`".
     fn type_param_declared(&self, function: Option<InnerBodyId>, n: u32) -> Arg {
         let (owner, place) = match function {
             Some(function) => (
@@ -128,18 +128,17 @@ impl<'a> ResolveCtx<'a> {
             ),
         };
         declared_in(
-            NoteId::TypeParameterOf,
+            NoteId::TheTypeParameterOf,
             owner,
-            NoteId::ATypeParameter,
+            NoteId::TheTypeParameter,
             place,
         )
     }
 
     /// The name before `is` in a `where` clause is one of the function's `own` type parameters
     /// (Types → Generics, rule 2): not a type in scope, nor a type parameter of a function
-    /// around it. While one of its own lost its name to an error, or is to have this one once its
-    /// first letter is right, or the name is one refused around it ([`Self::refused_in_head`]),
-    /// that error is the one.
+    /// around it. While one of its own lost its name to an error, or the name is one refused around it
+    /// ([`Self::refused_in_head`]), that error is the one.
     pub(super) fn resolve_constrained(&mut self, constrained: TypeRefId, own: &[Name]) {
         let TypeRef::Named { path, .. } = &self.body.types[constrained] else {
             return;
@@ -151,17 +150,16 @@ impl<'a> ResolveCtx<'a> {
             Resolution::TypeParam(name.clone())
         } else {
             let mut others = own.iter().chain(self.refused_in_head.iter().copied());
-            let has_its_error = others.any(|other| other.is_missing() || other == name)
-                || is_to_be_called(name, own, true);
+            let has_its_error = others.any(|other| other.is_missing() || other == name);
             if !name.is_missing() && !has_its_error {
-                let own: Vec<Name> = own.iter().map(|param| as_renamed(param, true)).collect();
                 let near = nearest_name(name.as_str(), own.iter().map(Name::as_str));
+                let near = near.map(Name::new);
                 let name = name.clone();
-                let message: Message = match near {
-                    Some(near) => F038::Near { name, near }.into(),
-                    None => F038::Unknown { name }.into(),
+                let message: Message = match near.clone() {
+                    Some(near) => F034::Near { name, near }.into(),
+                    None => F034::BehindWhere { name }.into(),
                 };
-                self.report(message, ResolveAnchor::TypeRef(constrained));
+                self.report_name(message, ResolveAnchor::TypeRef(constrained), near.as_ref());
             }
             Resolution::Unknown
         };

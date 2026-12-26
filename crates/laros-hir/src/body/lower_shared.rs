@@ -95,32 +95,23 @@ pub(super) fn lacks_its_value(decl: &ast::ValueDecl) -> bool {
 }
 
 /// The names of the type parameters of `decl` (`component Picker<T>`, `function T first<T>`), in
-/// written order. One that error recovery lost is missing here, so nothing else is reported for
-/// its uses: one with no name, like `if` in `<if>`; and, last, one for a place in the list where
-/// no parameter was read at all, as in `<>`, `<, T>` or, where the list broke off, `<T U>`.
+/// written order. One that error recovery lost, like the `if` in `<if>`, is missing here, so nothing
+/// else is reported for its uses.
 pub(super) fn type_param_names(decl: &SyntaxNode) -> Vec<Name> {
     let Some(list) = decl.children().find_map(ast::TypeParamList::cast) else {
         return Vec::new();
     };
-    let mut names: Vec<Name> = list
-        .type_params()
+    list.type_params()
         .map(|param| name_of(param.name_def().as_ref().map(AstNode::syntax)))
-        .collect();
-    if lost_an_entry(list.syntax()) {
-        names.push(Name::missing());
-    }
-    names
+        .collect()
 }
 
 /// The names a syntax error refuses to declare for the code in `decl`: those its own error nodes
 /// hold.
 ///
-/// Most are type parameters written where none can stand, like the `T` of `page P<T>`,
-/// `interface Box<T>` or `impl Page<T>`. One that error recovery lost is missing, as in
-/// [`type_param_names`]. After an `impl`'s type they're read as type arguments, so each type
-/// named in them counts. One that exists, like the `Todo` of `impl Page<Todo>`, resolves as it
-/// does anywhere: these names only say which unknown ones are no second error. The names that a
-/// parameter takes apart are that parameter's own ([`LocalOrigin::LostParam`]).
+/// Most are type parameters written where none can stand, like the `T` of `page P<T>` or
+/// `interface Box<T>`. The names that a parameter takes apart are that parameter's own
+/// ([`LocalOrigin::LostParam`]).
 ///
 /// [`LocalOrigin::LostParam`]: super::model::LocalOrigin::LostParam
 pub(crate) fn names_refused_in(decl: &SyntaxNode) -> Vec<Name> {
@@ -131,24 +122,8 @@ pub(crate) fn names_refused_in(decl: &SyntaxNode) -> Vec<Name> {
     {
         names.extend(refused_names(&error));
         names.extend(type_param_names(&error));
-        if let Some(args) = error.children().find_map(ast::TypeArgList::cast) {
-            names.extend(plain_type_names(args.syntax()));
-            if lost_an_entry(args.syntax()) {
-                names.push(Name::missing());
-            }
-        }
     }
     names
-}
-
-/// The name of each type written in `node` with no dot, the only ones a type parameter can be.
-fn plain_type_names(node: &SyntaxNode) -> impl Iterator<Item = Name> {
-    let types = node.descendants().filter_map(ast::NameType::cast);
-    types.filter_map(|ty| {
-        let mut segments = ty.segments();
-        let only = segments.next().filter(|_| segments.next().is_none())?;
-        (only.kind() == SyntaxKind::NAME).then(|| Name::new(only.text()))
-    })
 }
 
 /// The type at each place of `list`, which holds type arguments or is a function type, whose
@@ -177,31 +152,6 @@ pub(super) fn types_by_place(list: &SyntaxNode) -> Vec<SyntaxNode> {
     }
     types.extend(refused.filter(|_| types.len() == before));
     types
-}
-
-/// Whether `list`, of type parameters or type arguments, is empty or broke off before its `>`,
-/// or has a `,` with nothing before it.
-fn lost_an_entry(list: &SyntaxNode) -> bool {
-    let mut is_empty = true;
-    // Whether an entry stands since the last `,`.
-    let mut has_one = false;
-    for element in list.children_with_tokens() {
-        let kind = element.kind();
-        if kind == SyntaxKind::GT {
-            return is_empty;
-        } else if kind == SyntaxKind::ERROR {
-            return true;
-        } else if kind == SyntaxKind::COMMA {
-            if !has_one {
-                return true;
-            }
-            has_one = false;
-        } else if element.as_node().is_some() {
-            is_empty = false;
-            has_one = true;
-        }
-    }
-    true
 }
 
 /// The name a `NAME_DEF` or `NAME_REF` holds, or the missing name.

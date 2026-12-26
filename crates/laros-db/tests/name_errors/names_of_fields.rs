@@ -3,7 +3,7 @@
 //! specification → Expressions → Type names as values). Its record is found by type checking, so
 //! name lookup has nothing to say about it, and everything to say about the names beside it.
 
-use crate::{assert_errors, assert_no_errors, unknown};
+use crate::{assert_errors, assert_no_errors, unknown, unknown_function, unknown_or_text};
 
 /// The names are fields alone in the first file. In the second they're a function's and a
 /// record's that an import brings in, a constant's and a parameter's too.
@@ -56,7 +56,7 @@ fn a_fields_bare_name_is_no_error_whatever_else_has_its_name() {
 
 #[test]
 fn an_unknown_name_beside_a_fields_is_still_an_error() {
-    let nope = || unknown("nope", None);
+    let nope = || unknown_or_text("nope");
     assert_errors(
         &[(
             "lib/a.lr",
@@ -82,7 +82,7 @@ fn an_unknown_name_beside_a_fields_is_still_an_error() {
             nope(),
             nope(),
             nope(),
-            nope(),
+            unknown("nope", None),
         ],
     );
 }
@@ -106,7 +106,7 @@ fn a_longer_expression_in_a_fields_place_is_looked_up() {
         )],
         &[
             unknown("nope", None),
-            unknown("nope", None),
+            unknown_function("nope"),
             unknown("nope", None),
             unknown("nope", None),
             unknown("nope", None),

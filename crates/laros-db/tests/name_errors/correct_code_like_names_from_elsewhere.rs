@@ -252,7 +252,7 @@ fn the_real_forms_of_the_words_are_right() {
 /// `self` is right all over an `impl`, in functions and lambdas too, and an error anywhere else.
 #[test]
 fn self_in_an_impl_is_right_wherever_it_stands() {
-    let outside = || error(F039 {});
+    let outside = || error(F039::Outside {});
     for uses in [
         "log.info(«self».title)",
         "log.info(«self»)",

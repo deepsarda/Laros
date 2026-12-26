@@ -96,6 +96,8 @@ pub enum BodyNode {
     /// An element's name in its opening tag, like the `Card` of `<Card title="a">…</Card>`. It's placed
     /// from the element's node.
     ElementName(u32),
+    /// An element's name in its closing tag, placed as the one before it is.
+    ElementEndName(u32),
     /// A local's declaration: a parameter's, a value's or a binding's name.
     Local(u32),
     /// A type written in the body.
@@ -143,6 +145,9 @@ pub enum BodyNode {
     Stmt(u32),
     /// The word that starts a statement, like the `if` of `if (ok) { … }`.
     StmtWord(u32),
+    /// What stands before the `=` of a variable's declaration, without its attributes: `mut number total`.
+    /// It's placed from the statement's node.
+    StmtHead(u32),
 }
 
 /// Where a diagnostic points.

@@ -2,19 +2,17 @@
 
 messages! {
     F009 {
-        holes: [name, later, what, r#where],
-        unsaid: "«what» «where»",
+        holes: [name, later],
         text: "The default of `«name»` uses `«later»`, which comes after it",
         help: ["Move `«later»` in front of `«name»`."],
     }
     F010 {
         holes: [name, function, later],
-        text: "`«name»` is set by calling «function», which reads `«later»`, declared below",
-        help: ["Move `«later»` above `«name»`."],
+        text: "`«name»` calls `«function»`, and that uses `«later»`, which only gets its value further below",
+        help: ["Move the line with `«later»` above this one."],
     }
     F011 {
-        holes: [these, those],
-        unsaid: "«these» «those»",
+        holes: [],
         text: "Both sides of the `|` have to make the same names, because the code after the arrow uses them",
         help: [
             "If both sides hold the same kind of value, give it the same name, for example: `Circle(size) | Square(size) => size`.",
@@ -22,20 +20,17 @@ messages! {
             "If you don't need them, write `_` in their place, for example: `Circle(_) | Square(_) => \"shape\"`.",
         ],
     }
-    F012 {
-        holes: [name],
-        text: "the default of `«name»` reads `«name»` itself, which has no value until its default is worked out",
-        help: ["Give `«name»` a default that doesn't read it, like a constant or a parameter or field written before it."],
-    }
-    F013 {
-        holes: [name, function],
-        text: "`«name»` is set by calling «function», which reads `«name»` itself, before it has a value",
-        help: ["Set `«name»` without calling a function that reads `«name»`."],
-    }
     F055 {
-        holes: [name],
-        text: "`«name»` can't use itself in its first value, because it doesn't have one yet",
-        help: ["Give it something else to start with, for example: `number «name» = 0`."],
+        Directly {
+            holes: [name],
+            text: "`«name»` can't use itself in its first value, because it doesn't have one yet",
+            help: ["Give it something else to start with, for example: `number «name» = 0`."],
+        }
+        ThroughAFunction {
+            holes: [name, function],
+            text: "`«name»` calls `«function»`, and that uses `«name»`, which doesn't have a value yet",
+            help: ["Give it something else to start with, for example: `number «name» = 0`."],
+        }
     }
     S017 {
         BelowAStatement {

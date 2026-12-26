@@ -7,8 +7,8 @@
 
 use laros_base::Name;
 use laros_diagnostics::{
-    Code, NoteId,
-    messages::{F007, F009, F012},
+    Code,
+    messages::{F007, F009, F055},
 };
 use laros_hir::{
     Body, BodyOwner, BodyResolution, Expr, ExprId, FileKind, ItemTree, LocalId, Path, Resolution,
@@ -84,7 +84,7 @@ fn unknown(at: ExprId, name: &str) -> Full {
 }
 
 fn reads_itself(at: ExprId, name: &str) -> Full {
-    full_at(ResolveAnchor::Expr(at), F012 { name }, None)
+    full_at(ResolveAnchor::Expr(at), F055::Directly { name }, None)
 }
 
 fn resolutions(res: &BodyResolution) -> Vec<(ExprId, Resolution)> {
@@ -187,8 +187,6 @@ fn defaults_keep_their_order_rules_beside_attributes_that_see_every_parameter() 
                 F009 {
                     name: "a",
                     later: "b",
-                    what: NoteId::AParameter,
-                    r#where: NoteId::TheBody
                 },
                 None
             ),

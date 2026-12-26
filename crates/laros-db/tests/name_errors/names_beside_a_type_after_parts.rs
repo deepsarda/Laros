@@ -8,7 +8,7 @@ use laros_diagnostics::{
     messages::{S020, S108, S156},
 };
 
-use crate::{Expected, assert_declares, assert_errors, assert_undeclared, error, unknown};
+use crate::{Expected, assert_declares, assert_errors, assert_undeclared, error, unknown_or_text};
 
 const LR: &str = "lib/a.lr";
 
@@ -66,7 +66,7 @@ fn only_the_names_before_the_type_are_declared_by_a_parameter() {
                 let wrong = place.replace('§', &marked).replace('¤', "id, «wrong1»");
                 assert_errors(
                     &[(LR, &wrong)],
-                    &[apart(&written, READ_FIELDS), unknown("wrong1", None)],
+                    &[apart(&written, READ_FIELDS), unknown_or_text("wrong1")],
                 );
             }
         }
@@ -119,7 +119,7 @@ fn only_the_names_before_the_type_are_declared_by_props() {
             let wrong = text.replace('§', &marked).replace('¤', "id, «wrong1»");
             assert_errors(
                 &[(path, &wrong)],
-                &[apart(written, &fix), unknown("wrong1", None)],
+                &[apart(written, &fix), unknown_or_text("wrong1")],
             );
         }
     }
@@ -144,7 +144,7 @@ fn only_the_names_before_the_type_are_declared_by_a_constant() {
                 (LR, text),
                 (&declaration, ""),
                 "«id», «heading»",
-                &[has_no_const(), unknown("wrong1", None)],
+                &[has_no_const(), unknown_or_text("wrong1")],
             );
         }
     }
@@ -167,7 +167,7 @@ fn the_names_before_a_type_are_declared_where_the_list_is_not_closed() {
         &[
             apart(written, READ_FIELDS),
             missing,
-            unknown("wrong1", None),
+            unknown_or_text("wrong1"),
         ],
     );
     assert_undeclared(&[(LR, "function void f() { log.info(«id») }\n")]);

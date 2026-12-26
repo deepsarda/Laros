@@ -5,7 +5,7 @@ use std::ops::Range;
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S006, S095, S142, S143},
+    messages::{S006, S095, S106, S143},
 };
 
 use super::missing;
@@ -13,7 +13,14 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at `name`, written `like` this where the union declares it.
 fn not_a_case(input: &str, name: &str, nth: usize, like: &str) -> Diag {
-    diag(S142 { name, right: like }, at(input, name, nth), name)
+    diag(
+        S106::Uppercase {
+            kind: NoteId::ACase,
+            right: like,
+        },
+        at(input, name, nth),
+        name,
+    )
 }
 
 /// A bare lowercase name binds the value, so only one with a union before it, or with fields

@@ -1,8 +1,8 @@
 //! What an edit inside an `impl` reruns for its other methods. Each method is an item of its own,
 //! lowered from its own node, so an edit in one leaves the others' names resolved (Compiler → 10.
-//! The front end → Queries, and what an edit rebuilds). The names a syntax error refuses in the
-//! `impl`'s head, like the `T` of `impl Paged<T>`, reach every method's bodies, so there they're
-//! tested too: only an edit of the head itself resolves the methods again.
+//! The front end → Queries, and what an edit rebuilds). The names a syntax error refuses in an
+//! `interface`'s head, like the `T` of `interface Paged<T>`, reach every function's bodies, so there only
+//! an edit of the head itself resolves them again.
 
 use laros_db::{ItemId, LarosDb, SourceFile, file_items, front_end_diagnostics};
 use laros_diagnostics::{
@@ -16,50 +16,37 @@ use crate::{
 
 const PATH: &str = "lib/paged.lr";
 
-/// An `impl` whose head refuses the `T` that its two methods use.
-const REFUSED: &str = concat!(
+const TWO_METHODS: &str = concat!(
     "record Paged { number total }\n",
-    "impl Paged<T> {\n",
-    "  function T first(T x) {\n",
-    "    T y = x\n",
+    "impl Paged {\n",
+    "  function string first(string x) {\n",
+    "    string y = x\n",
     "    return y\n",
     "  }\n",
-    "  function T last(T x) {\n",
-    "    T z = x\n",
+    "  function string last(string x) {\n",
+    "    string z = x\n",
     "    return z\n",
     "  }\n",
     "}\n",
 );
 
-/// [`REFUSED`] with nothing refused: its methods use `string`.
-fn plain() -> String {
-    REFUSED.replace("<T>", "").replace("T ", "string ")
-}
-
-/// Asserts that `edit`, made to [`REFUSED`] and to [`plain`], reruns exactly `expected` beside
-/// the queries of the file, and that the errors stay as they were.
+/// Asserts that `edit`, made to [`TWO_METHODS`], reruns exactly `expected` beside the queries of the
+/// file, which has no error before it and none after it.
 #[track_caller]
 fn assert_reruns(edit: impl Fn(&str) -> String, reparse: &[&str], expected: &[(&str, &[&str])]) {
-    let plain = plain();
-    for before in [REFUSED, &plain] {
-        let after = edit(before);
-        assert_ne!(after, before, "the edit changes nothing");
-        let refused = |src: &str| {
-            let list = src.contains("<T>").then(|| takes_none(src, "<T>"));
-            Vec::from_iter(list)
-        };
-        let mut db = LarosDb::with_event_logging();
-        let file = db.set_file(fp(PATH), before);
-        assert_eq!(errors(&db, file), refused(before));
-        let keys = keys(&db, file);
-        forget_executed_queries(&db);
+    let after = edit(TWO_METHODS);
+    assert_ne!(after, TWO_METHODS, "the edit changes nothing");
+    let mut db = LarosDb::with_event_logging();
+    let file = db.set_file(fp(PATH), TWO_METHODS);
+    assert_eq!(errors(&db, file), []);
+    let keys = keys(&db, file);
+    forget_executed_queries(&db);
 
-        db.set_file(fp(PATH), after.as_str());
-        assert_eq!(errors(&db, file), refused(&after));
-        let mut by_key = vec![(PATH, reparse)];
-        by_key.extend_from_slice(expected);
-        assert_eq!(executed_queries(&db, &keys), queries(&by_key), "{after}");
-    }
+    db.set_file(fp(PATH), after.as_str());
+    assert_eq!(errors(&db, file), []);
+    let mut by_key = vec![(PATH, reparse)];
+    by_key.extend_from_slice(expected);
+    assert_eq!(executed_queries(&db, &keys), queries(&by_key), "{after}");
 }
 
 fn errors(db: &LarosDb, file: SourceFile) -> Vec<Shown> {
@@ -96,8 +83,8 @@ fn takes_none(src: &str, list: &str) -> Shown {
         text: Some(String::from(list)),
         edit: None,
         ..Shown::saying(S114 {
-            kind: NoteId::TheTypeInAnImpl,
-            fix: NoteId::WriteAGenericFunction,
+            kind: NoteId::AnInterface,
+            fix: NoteId::RemoveIt.with([list]),
         })
     }
 }
@@ -187,66 +174,78 @@ fn an_edit_in_a_methods_body_resolves_that_body_alone() {
     );
 }
 
-/// The head refuses `U` now, so `T` is a type declared nowhere in every body of both methods.
+/// An `interface` whose head refuses the `T` that its two functions use.
+const REFUSED: &str = concat!(
+    "interface Paged<T> {\n",
+    "  function T first(T x)\n",
+    "  function T last(T x)\n",
+    "}\n",
+);
+
+/// The head refuses `U` now, so `T` is a type declared nowhere in the head of both functions.
 #[test]
-fn an_edit_of_the_names_the_head_refuses_resolves_every_method_again() {
+fn an_edit_of_the_names_the_head_refuses_resolves_every_function_again() {
     let mut db = LarosDb::with_event_logging();
     let file = db.set_file(fp(PATH), REFUSED);
     assert_eq!(errors(&db, file), [takes_none(REFUSED, "<T>")]);
-    let keys = keys(&db, file);
+    let items = file_items(&db, file.laros(&db).expect("a Laros file"));
+    let [head] = &items.items[..] else {
+        panic!("an interface: {:?}", items.items);
+    };
+    let [first, last] = &head.inner[..] else {
+        panic!("two functions: {:?}", head.inner);
+    };
+    let keys = [(head, "the head"), (first, "first"), (last, "last")]
+        .into_iter()
+        .fold(Keys::files(&db, &[PATH]), |keys, (item, label)| {
+            keys.item(ItemId::new(&db, item.key.clone()), label)
+        });
     forget_executed_queries(&db);
 
     let after = REFUSED.replace("<T>", "<U>");
     db.set_file(fp(PATH), after.as_str());
-    let no_type_t = |text: &str, nth: usize| {
-        let start = nth_range(&after, text, nth).start;
+    let no_type_t = |text: &str| {
+        let start = nth_range(&after, text, 0).start;
         Shown {
             at: (String::from(PATH), Some(start..start + 1)),
             text: Some(String::from("T")),
             edit: None,
-            ..Shown::saying(F034::Unknown { name: "T" })
+            ..Shown::saying(F034::SingleLetter { name: "T" })
         }
     };
-    // A declaration's block is reported before its signature.
+    // It's told once for a function.
     assert_eq!(
         errors(&db, file),
         [
             takes_none(&after, "<U>"),
-            no_type_t("T y", 0),
-            no_type_t("T first", 0),
-            no_type_t("T x", 0),
-            no_type_t("T z", 0),
-            no_type_t("T last", 0),
-            no_type_t("T x", 1),
+            no_type_t("T first"),
+            no_type_t("T last"),
         ]
     );
-    // The `impl` holds the head, so its own two bodies are resolved again too. Each method's
-    // errors are placed through its maps. `T` is the file's first unknown name, so what the file
-    // offers for one is made now, once, and each block that writes it asks for its clauses' names.
+    // The head's own two bodies are resolved again too. Each function's error is placed through its
+    // map. `T` is the file's first unknown name, so what the file offers for one is made now, once. The
+    // head's own error quotes the list, whose tokens come from the new text.
     let resolved: &[&str] = &[
         "body",
         "body_resolution",
         "signature_body",
         "signature_resolution",
     ];
-    let mapped: &[&str] = &["body_source_map", "signature_body_source_map"];
+    let mapped: &[&str] = &["signature_body_source_map"];
     assert_eq!(
         executed_queries(&db, &keys),
         queries(&[
             (PATH, MOVED),
-            (PATH, &["names_to_offer"]),
+            (PATH, &["names_to_offer", "token_list"]),
             LISTED,
-            ("Paged", LOWERED),
-            ("the impl", LOWERED),
-            ("the impl", resolved),
+            ("the head", LOWERED),
+            ("the head", resolved),
             ("first", LOWERED),
             ("first", resolved),
             ("first", mapped),
-            ("first", &["provided_names"]),
             ("last", LOWERED),
             ("last", resolved),
             ("last", mapped),
-            ("last", &["provided_names"]),
         ])
     );
 }

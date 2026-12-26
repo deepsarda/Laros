@@ -5,7 +5,7 @@ use std::slice::from_ref;
 
 use laros_diagnostics::{NoteId, messages::S020};
 
-use crate::{assert_errors, error, unknown};
+use crate::{assert_errors, error, unknown, unknown_function};
 
 #[test]
 fn the_names_of_a_condition_whose_if_is_forgotten_are_looked_up() {
@@ -24,6 +24,6 @@ fn the_names_of_a_condition_whose_if_is_forgotten_are_looked_up() {
     let declared_nowhere = file("boolean a", "«(»«waiting»)", "«refresh»()");
     assert_errors(
         &[("lib/a.lr", &declared_nowhere)],
-        &[no_if, unknown("waiting", None), unknown("refresh", None)],
+        &[no_if, unknown("waiting", None), unknown_function("refresh")],
     );
 }

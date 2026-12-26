@@ -98,10 +98,6 @@ macro_rules! declaration_notes {
             MoveOutOfTheStore => "Move it out of the store, to the top level of the file.",
             /// An `import`.
             MoveToTheTopOfTheFile => "Move it to the top of the file, above every declaration.",
-            /// For a statement at a file's top level (`S072`).
-            MoveIntoWhatUsesIt => "Move it into the component or function that uses it.",
-            /// For what is no statement there either, like `enum` alone or `Shape for Circle` (`S072`).
-            RemoveItOrDeclare => "Remove it, or make it a declaration, like `function void load() { … }`.",
 
             // What to write where a union has `null` for a member (`S020`), which its own type
             // allows, where it's used, with a `?`.
@@ -146,64 +142,11 @@ macro_rules! declaration_notes {
             /// For any other word that says how a declaration is kept, like `private static`.
             TheDeclarationWithoutIt => "the declaration without it",
 
-            // Whose names start with an uppercase letter, or with a lowercase one (Language
-            // specification → Lexical structure → Names, "record names start with an uppercase
-            // letter.").
+            // A variable of `env` with the name that the server has for it.
 
-            /// `record todo`.
-            RecordNames => "record names",
-            /// `union shape`.
-            UnionNames => "union names",
-            /// `newtype userId`.
-            NewtypeNames => "newtype names",
-            /// `interface readable`.
-            InterfaceNames => "interface names",
-            /// `collection post`.
-            CollectionNames => "collection names",
-            /// The `t` of `f<t>`.
-            TypeParameterNames => "type parameter names",
-            /// The `circle` of `union Shape = circle | Square`.
-            CaseNames => "case names",
-            /// `component card`.
-            ComponentNames => "component names",
-            /// `page home`.
-            PageNames => "page names",
-            /// `layout shell`.
-            LayoutNames => "layout names",
-            /// `store cart`.
-            StoreNames => "store names",
-            /// `tag todos`.
-            TagNames => "tag names",
-            /// `theme dark`.
-            ThemeNames => "theme names",
-            /// `function void Router()`.
-            FunctionNames => "function names",
-            /// A constant, or a name in a body that keeps its value.
-            ConstantNames => "constant names",
-            /// A name whose value changes, a `ref`, a `mount` or a loop's item.
-            VariableNames => "variable names",
-            /// `env { string STRIPE_KEY }`.
-            NamesInEnv => "names in `env`",
-            /// A parameter, a component's prop included.
-            ParameterNames => "parameter names",
-            /// A field of a record, a collection or a case.
-            FieldNames => "field names",
-            /// `cookie string Theme`.
-            CookieNames => "cookie names",
-            /// `metric number Signups`.
-            MetricNames => "metric names",
-
-            // What to do with a name that starts with the other letter.
-
-            /// `«0»` is the name, and `«1»` the same with the right first letter.
-            RenameTo => "Rename `«0»` to `«1»`.",
             /// For a variable of `env` with the server's name for it: how it's written in `env`, and the
             /// environment variable `«1»` that this one reads.
             WriteForVariable => "Write `«0»`: it reads the variable `«1»`.",
-            /// A name with no letter to change, like `_1`.
-            StartWithUppercase => "Start it with an uppercase letter.",
-            /// A name that a lowercase first letter makes the keyword `«0»`.
-            LowercaseIsAKeyword => "Choose a name that starts with a lowercase letter and isn't a keyword, as `«0»` is.",
 
             // An `export` of what's declared elsewhere.
 

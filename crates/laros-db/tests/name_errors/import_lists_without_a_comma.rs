@@ -3,12 +3,9 @@
 //! error, there or where it's used ("One mistake gives one message", Compiler → 12. Diagnostics →
 //! What stops a flood of follow-on errors).
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{F005, F051},
-};
+use laros_diagnostics::{NoteId, messages::F051};
 
-use crate::{Expected, assert_errors, error, expected_found, no_type};
+use crate::{Expected, assert_errors, error, expected_found, imported, no_type_parameter};
 
 const TYPES: (&str, &str) = (
     "lib/b.lr",
@@ -33,14 +30,7 @@ fn a_shared_name_beside_a_missing_comma_is_imported() {
                 ),
             ),
         ],
-        &[
-            no_comma("B"),
-            no_type("C"),
-            error(F005 {
-                name: "B",
-                first: NoteId::ImportedFrom.with(["./b", "lib/a.lr:1"]),
-            }),
-        ],
+        &[no_comma("B"), no_type_parameter("C"), imported("B", "1")],
     );
 }
 
@@ -57,7 +47,7 @@ fn a_name_the_file_doesnt_share_beside_a_missing_comma_is_no_second_error() {
                 ),
             ),
         ],
-        &[no_comma("Row"), no_type("C")],
+        &[no_comma("Row"), no_type_parameter("C")],
     );
 }
 

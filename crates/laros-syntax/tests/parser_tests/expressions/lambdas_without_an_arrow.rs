@@ -5,7 +5,7 @@
 //! choose), which says how to write the whole.
 
 use laros_diagnostics::{
-    Arg, NoteId,
+    NoteId,
     messages::{S020, S022, S065, S103, S104, S106, S145},
 };
 use laros_syntax::SyntaxKind;
@@ -217,9 +217,9 @@ fn a_parameter_named_with_a_capital_letter_after_its_type_is_one_error_and_still
     let lowercase = |name: &str, right: &str| {
         let start = at(input, &format!(" {name}"), 0).start + 1;
         diag(
-            S106 {
-                kind: NoteId::ParameterNames,
-                fix: NoteId::RenameTo.with([Arg::from(name), Arg::from(right)]),
+            S106::Lowercase {
+                kind: NoteId::AParameter,
+                right,
             },
             start..start + 1,
             name,

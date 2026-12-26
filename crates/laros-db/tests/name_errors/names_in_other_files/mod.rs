@@ -19,7 +19,7 @@ use laros_diagnostics::{
     messages::{F007, F034},
 };
 
-use crate::edits::{as_one_replacement, bytes_of};
+use crate::edits::{as_replacements, bytes_of};
 use crate::{
     Expected, Line, assert_no_errors, error, fp, line_of, no_type, project, sentences, unknown,
     unmark,
@@ -175,11 +175,13 @@ fn after_an_edit(files: &[(&str, &str)]) -> Option<String> {
         .find_map(|error| error.edit.filter(|edit| edit.safe))?;
     let locate = DbLocate::new(&db);
     let mut text = unmark(marked).0;
-    let (written, over) = as_one_replacement(&text, &edit.changes, |at| {
+    let written = as_replacements(&text, &edit.changes, |at| {
         assert_eq!(at.file(), Some(&fp(path)));
         bytes_of(&locate, at)
     });
-    text.replace_range(over.start as usize..over.end as usize, &written);
+    for (written, over) in written.iter().rev() {
+        text.replace_range(over.start as usize..over.end as usize, written);
+    }
     Some(text)
 }
 

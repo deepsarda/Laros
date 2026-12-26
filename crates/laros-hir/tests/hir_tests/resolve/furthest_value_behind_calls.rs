@@ -52,12 +52,7 @@ fn a_value_below_is_found_in_either_order_with_one_above() {
         ));
         assert_eq!(
             full(&res),
-            [reads_below(
-                uses(&body, "g")[0],
-                "x",
-                "g, which calls h",
-                "below"
-            )]
+            [reads_below(uses(&body, "g")[0], "x", "g", "below")]
         );
 
         let (body, res) = component(&format!(
@@ -76,12 +71,7 @@ fn a_value_below_is_found_in_either_order_with_one_above() {
         ));
         assert_eq!(
             full(&res),
-            [reads_below(
-                uses(&body, "g")[0],
-                "x",
-                "g, which calls belowOf",
-                "below"
-            )]
+            [reads_below(uses(&body, "g")[0], "x", "g", "below")]
         );
     }
 }
@@ -102,13 +92,13 @@ fn each_initializer_has_an_error_for_each_value_below_itself() {
         "}\n",
     ));
     let f = uses(&body, "f");
-    let chain = "f, which calls g";
+    let called = "f";
     assert_eq!(
         full(&res),
         [
-            reads_below(f[0], "one", chain, "a"),
-            reads_below(f[0], "one", chain, "b"),
-            reads_below(f[1], "two", chain, "b"),
+            reads_below(f[0], "one", called, "a"),
+            reads_below(f[0], "one", called, "b"),
+            reads_below(f[1], "two", called, "b"),
         ]
     );
 }
@@ -152,10 +142,7 @@ fn a_function_in_a_circle_of_two_leads_to_what_the_other_one_calls() {
             "  function number g() { return if (flag) { f() } else { 1 } }\n",
         ],
         "  function number h() { return late }\n",
-        &[
-            ("f", Some("f, which calls h")),
-            ("g", Some("g, which calls f, which calls h")),
-        ],
+        &[("f", Some("f")), ("g", Some("g"))],
     );
 }
 
@@ -169,11 +156,7 @@ fn every_function_in_a_circle_of_three_leads_to_what_one_of_them_calls() {
             "  function number c() { return a() }\n",
         ],
         "  function number d() { return late }\n",
-        &[
-            ("a", Some("a, which calls d")),
-            ("b", Some("b, which calls c, which calls a, which calls d")),
-            ("c", Some("c, which calls a, which calls d")),
-        ],
+        &[("a", Some("a")), ("b", Some("b")), ("c", Some("c"))],
     );
 }
 
@@ -189,12 +172,7 @@ fn a_circle_leads_to_nothing_that_only_the_circle_calling_it_reads() {
             "  function number d() { return c() }\n",
         ],
         "  function number e() { return late }\n",
-        &[
-            ("a", Some("a, which calls e")),
-            ("b", Some("b, which calls a, which calls e")),
-            ("c", None),
-            ("d", None),
-        ],
+        &[("a", Some("a")), ("b", Some("b")), ("c", None), ("d", None)],
     );
 }
 
@@ -210,13 +188,10 @@ fn a_circle_leads_to_what_the_circle_it_calls_reads() {
         ],
         "  function number e() { return late }\n",
         &[
-            (
-                "a",
-                Some("a, which calls b, which calls c, which calls d, which calls e"),
-            ),
-            ("b", Some("b, which calls c, which calls d, which calls e")),
-            ("c", Some("c, which calls d, which calls e")),
-            ("d", Some("d, which calls e")),
+            ("a", Some("a")),
+            ("b", Some("b")),
+            ("c", Some("c")),
+            ("d", Some("d")),
         ],
     );
 }

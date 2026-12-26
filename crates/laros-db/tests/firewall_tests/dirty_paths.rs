@@ -43,6 +43,15 @@ fn errors_with(prefix: &str) -> Vec<Shown> {
             ..Shown::saying(message)
         }
     };
+    // The edit puts the name in quotes.
+    let a_text = |error: Shown| {
+        let (_, at) = &error.at;
+        let change = format!("replace {:?} with \"nope\"", at.clone().expect("a place"));
+        Shown {
+            edit: Some((vec![change], false)),
+            ..error
+        }
+    };
     vec![
         at(
             F028::OtherNames {
@@ -55,24 +64,26 @@ fn errors_with(prefix: &str) -> Vec<Shown> {
             "Missing",
         ),
         at(
-            F005 {
+            F005::AnythingElse {
                 name: "helper",
-                first: NoteId::DeclaredAt.with([
-                    Arg::from(NoteId::AFunction),
-                    Arg::from(format!("lib/errors.lr:{}", line(2))),
+                first: NoteId::OnLine.with([
+                    Arg::from(NoteId::TheNamedFunction),
+                    Arg::from(line(2).to_string()),
                 ]),
             }
             .into(),
             "helper() { return 2 }",
             "helper",
         ),
-        at(F007::Unknown { name: "nope" }.into(), "return nope", "nope"),
+        a_text(at(
+            F007::UnknownOrAText { name: "nope" }.into(),
+            "return nope",
+            "nope",
+        )),
         at(
             F009 {
                 name: "a",
                 later: "b",
-                what: NoteId::AParameter,
-                r#where: NoteId::TheBody,
             }
             .into(),
             "a = b",

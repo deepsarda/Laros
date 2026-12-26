@@ -63,7 +63,7 @@ fn names_a_field(attr: &Name, position: usize, arg: &CallArg) -> bool {
 fn caseless_name(body: &Body, attr: &Name, arg: &CallArg) -> Option<(ExprId, Place)> {
     let place = match (attr.as_str(), arg.name.as_ref().map(Name::as_str)) {
         ("reads" | "writes", None) => Place::Tag,
-        ("shared", Some("paths")) => Place::Paths,
+        ("shared", Some("paths")) => Place::List,
         _ => return None,
     };
     let name = if let Expr::Call { callee, .. } = &body.exprs[arg.value] {

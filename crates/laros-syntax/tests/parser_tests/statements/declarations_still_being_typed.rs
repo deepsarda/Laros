@@ -160,9 +160,9 @@ fn a_const_or_a_let_is_one_error_for_the_word_whatever_else_its_line_lacks() {
             NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("string total = \"\"")]),
         ),
         diag(
-            S106 {
-                kind: NoteId::ConstantNames,
-                fix: NoteId::RenameTo.with(["Total", "total"]),
+            S106::Lowercase {
+                kind: NoteId::AVariable,
+                right: "total",
             },
             at(input, "Total", 0),
             "Total",
@@ -353,14 +353,7 @@ fn an_impl_that_lost_its_word_is_one_error_over_all_of_it() {
         "impl_without_its_word",
         Entry::File,
         input,
-        &[diag(
-            S072 {
-                found: line,
-                fix: NoteId::RemoveItOrDeclare,
-            },
-            at(input, line, 0),
-            line,
-        )],
+        &[diag(S072::Unfinished {}, at(input, line, 0), line)],
     );
 }
 

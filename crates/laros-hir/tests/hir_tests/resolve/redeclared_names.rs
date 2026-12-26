@@ -2,8 +2,8 @@
 //! Declarations → Scope, rule 3: "A parameter, a local, a loop variable or a name bound by a
 //! pattern can't take a name that's declared around it, all the way out to the file's
 //! top-level names and imports"). The one error is at the second declaration, and says what
-//! the first is, and where, in the style of "`title` is already declared: it's a parameter of
-//! `add`." A local is printed by its place, `[f block local N]`; a file's item by its name.
+//! the first is, and where, in the style of "There's already something called `title`: the parameter
+//! of `add`." A local is printed by its place, `[f block local N]`; a file's item by its name.
 //!
 //! A parameter of a named function, a value, a function of the file, a pattern's binding and
 //! a field are in `worked_scope_examples`, `items` and the firewall tests. A local can't take a
@@ -27,15 +27,15 @@ fn locals_named(body: &laros_hir::Body, name: &str) -> Vec<LocalId> {
 
 /// `F005` at the second local named `name`, whose first declaration is `what`, a local of
 /// `item`'s block.
-fn again_as_local(body: &laros_hir::Body, item: &str, name: &str, what: &str) -> Full {
+fn again_as_local(body: &laros_hir::Body, item: &str, name: &str, what: NoteId) -> Full {
     let [first, second] = locals_named(body, name)[..] else {
         panic!("expected two locals named `{name}`");
     };
     full_at(
         ResolveAnchor::Local(second),
-        F005 {
+        F005::AnythingElse {
             name,
-            first: format!("{what} at [{item} block local {}]", first.into_raw()),
+            first: on_line(what, &format!("[{item} block local {}]", first.into_raw())),
         },
         Some(RelatedLocal {
             local: first,
@@ -45,12 +45,17 @@ fn again_as_local(body: &laros_hir::Body, item: &str, name: &str, what: &str) ->
 }
 
 /// `F005` at the local `name`, whose first declaration is the file's `what`.
-fn again_as_file_name(body: &laros_hir::Body, name: &str, what: impl Into<Arg>) -> Full {
+fn again_as_file_name(body: &laros_hir::Body, name: &str, what: Arg) -> Full {
     full_at(
         ResolveAnchor::Local(local(body, name)),
-        F005 { name, first: what },
+        F005::AnythingElse { name, first: what },
         None,
     )
+}
+
+/// "the variable on line {line}".
+fn on_line(what: NoteId, line: &str) -> Arg {
+    NoteId::OnLine.with([Arg::from(what), Arg::from(line)])
 }
 
 #[test]
@@ -66,7 +71,7 @@ fn a_local_named_like_a_lambdas_parameter_names_the_parameter_by_its_place() {
     let (body, res) = resolve_first_item("lib/a.lr", FileKind::Ordinary, src, false);
     assert_eq!(
         full(&res),
-        [again_as_local(&body, "f", "n", "a parameter declared")]
+        [again_as_local(&body, "f", "n", NoteId::TheParameter)]
     );
 }
 
@@ -91,9 +96,9 @@ fn a_local_named_like_a_nested_functions_parameter_names_the_function() {
         full(&res),
         [full_at(
             ResolveAnchor::Local(second),
-            F005 {
+            F005::AnythingElse {
                 name: "a",
-                first: NoteId::ParameterOf.with(["g"])
+                first: NoteId::TheParameterOf.with(["g"])
             },
             None
         )]
@@ -112,7 +117,7 @@ fn a_local_in_a_loop_named_like_its_loop_variable_names_the_loop_variable() {
     let (body, res) = resolve_first_item("lib/a.lr", FileKind::Ordinary, src, false);
     assert_eq!(
         full(&res),
-        [again_as_local(&body, "f", "x", "a loop variable declared")]
+        [again_as_local(&body, "f", "x", NoteId::TheLoopVariable)]
     );
 }
 
@@ -131,7 +136,7 @@ fn a_local_named_like_a_components_ref_names_the_ref() {
         resolve_first_item("components/c.component.lr", FileKind::Component, src, false);
     assert_eq!(
         full(&res),
-        [again_as_local(&body, "C", "canvas", "a ref declared")]
+        [again_as_local(&body, "C", "canvas", NoteId::TheRef)]
     );
 }
 
@@ -150,7 +155,12 @@ fn a_local_named_like_a_body_function_names_the_function_by_its_place() {
         resolve_first_item("components/c.component.lr", FileKind::Component, src, false);
     assert_eq!(
         full(&res),
-        [again_as_local(&body, "C", "helper", "a function declared")]
+        [again_as_local(
+            &body,
+            "C",
+            "helper",
+            NoteId::TheNamedFunction
+        )]
     );
 }
 
@@ -171,7 +181,7 @@ fn a_local_in_a_catch_named_like_its_error_names_the_catch() {
         resolve_first_item("components/c.component.lr", FileKind::Component, src, false);
     assert_eq!(
         full(&res),
-        [again_as_local(&body, "C", "err", "bound by a @catch")]
+        [again_as_local(&body, "C", "err", NoteId::TheCaughtName)]
     );
 }
 
@@ -193,20 +203,12 @@ fn a_local_named_like_a_files_constant_metric_or_cookie_names_its_kind() {
     assert_eq!(
         full(&res),
         [
-            again_as_file_name(
-                &body,
-                "limit",
-                NoteId::DeclaredAt.with([Arg::from(NoteId::AConstant), Arg::from("[limit Name]")])
-            ),
-            again_as_file_name(
-                &body,
-                "visits",
-                NoteId::DeclaredAt.with([Arg::from(NoteId::AMetric), Arg::from("[visits Name]")])
-            ),
+            again_as_file_name(&body, "limit", on_line(NoteId::TheVariable, "[limit Name]")),
+            again_as_file_name(&body, "visits", on_line(NoteId::TheMetric, "[visits Name]")),
             again_as_file_name(
                 &body,
                 "currency",
-                NoteId::DeclaredAt.with([Arg::from(NoteId::ACookie), Arg::from("[currency Name]")])
+                on_line(NoteId::TheCookie, "[currency Name]")
             ),
         ]
     );
@@ -225,10 +227,13 @@ fn a_local_named_like_an_import_names_where_it_was_imported_from() {
     let (body, res) = resolve_first_item("lib/a.lr", FileKind::Ordinary, src, false);
     assert_eq!(
         full(&res),
-        [again_as_file_name(
-            &body,
-            "listTodos",
-            NoteId::ImportedFrom.with(["./todos.server", "[import ./todos.server Specifier(0)]"])
+        [full_at(
+            ResolveAnchor::Local(local(&body, "listTodos")),
+            F005::Import {
+                name: "listTodos",
+                first: on_line(NoteId::TheImport, "[import ./todos.server Specifier(0)]")
+            },
+            None
         )]
     );
 }

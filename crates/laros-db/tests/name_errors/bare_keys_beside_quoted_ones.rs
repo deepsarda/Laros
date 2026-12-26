@@ -4,12 +4,12 @@
 //! a bare key that names nothing in scope is an error only once the expected type is known to be
 //! a map" (Language specification → Expressions → Literals), and name resolution knows no types.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{F006, F009, F010},
-};
+use laros_diagnostics::messages::{F006, F009, F010};
 
-use crate::{Expected, assert_errors, assert_no_errors, error, not_laros, unknown};
+use crate::{
+    Expected, assert_errors, assert_no_errors, error, not_laros, unknown, unknown_function,
+    unknown_or_text,
+};
 
 /// The file `lib/a.lr`: the imports of a package's types, and a function whose block is `body`.
 fn file(body: &str) -> String {
@@ -47,10 +47,10 @@ fn a_value_beside_a_quoted_key_is_still_looked_up() {
     assert_errors(
         &[("lib/a.lr", &file(body))],
         &[
-            unknown("nope", None),
-            unknown("other", None),
+            unknown_or_text("nope"),
+            unknown_or_text("other"),
             unknown("prior", None),
-            unknown("work", None),
+            unknown_function("work"),
         ],
     );
 }
@@ -128,13 +128,11 @@ fn a_key_that_could_be_a_field_has_no_error_for_a_name_out_of_reach_either() {
         &[
             error(F006 {
                 name: "mode",
-                line: "lib/a.lr:4",
+                line: "4",
             }),
             error(F009 {
                 name: "a",
                 later: "mode",
-                what: NoteId::AParameter,
-                r#where: NoteId::TheBody,
             }),
             not_laros("document").rewritten_to_do("dom.document"),
             not_laros("Date"),
@@ -163,7 +161,7 @@ fn component_that_builds(result: &str) -> String {
 fn reads_mode_below() -> Expected {
     error(F010 {
         name: "t",
-        function: NoteId::CallPath.with(["first", "second"]),
+        function: "first",
         later: "mode",
     })
 }

@@ -58,13 +58,6 @@ macro_rules! syntax_codes_s170_to_s179 {
                 count_in_text: false,
                 explain: "A condition is a value that's true or false, and a declaration is a statement. With the variable on a line of its own above, the condition says what it tests about it: `User? user = find()`, then `if (user != null)`.",
             }
-            S177 {
-                meaning: "name of a type, a case, a component, a page, a store, a tag or a theme that starts with a lowercase letter",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "The first letter of a name says what it is wherever it's used: `<Card>` is a component and `<div>` an element, and a bare `Pro` is a case of a union. So the names of types, cases, components, pages, layouts, stores, tags and themes start with an uppercase letter, and all others with a lowercase one.",
-            }
             S178 {
                 meaning: "newtype with its base type after an `=`, like `newtype Email = string`",
                 severity: Error,

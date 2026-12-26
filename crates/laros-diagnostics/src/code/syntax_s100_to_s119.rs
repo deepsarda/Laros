@@ -52,11 +52,11 @@ macro_rules! syntax_codes_s100_to_s119 {
                 explain: "`?` after a type says its value may be `null`. A type either allows `null` or doesn't, so a second `?` would add nothing.",
             }
             S106 {
-                meaning: "name of a function, a value, a field or a parameter that starts with an uppercase letter",
+                meaning: "name that starts with the wrong letter for what it names",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "The name of a function, a constant or a field you declare starts with a lowercase letter, and the name of a type starts with an uppercase one, so a name says which it is wherever it's used.",
+                explain: "The first letter of a name says what it is wherever it's used: `<Card>` is a component and `<div>` an element, and a bare `Pro` is a case of a union. So the names of types, cases, components, pages, layouts, stores, tags and themes start with a capital letter, and all others with a lowercase one.",
             }
             S107 {
                 meaning: "`_` or a number written where a name goes",

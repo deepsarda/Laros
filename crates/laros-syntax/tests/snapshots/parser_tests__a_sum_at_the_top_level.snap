@@ -16,6 +16,4 @@ SOURCE_FILE@0..6
       NAME@4..5 "b"
   NEWLINE@5..6 "\n"
 === DIAGNOSTICS ===
-S072@0..5 "a + b"
-    found: a + b
-    fix: MoveIntoWhatUsesIt
+S072.to-do@0..5 "a + b"

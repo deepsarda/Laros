@@ -1,5 +1,5 @@
 //! The root declarations of a component, page, layout or store body, and the initializer-order
-//! check over them (`F010`, `F013`; Components, pages and layouts → The body, rule 4).
+//! check over them (`F010`, `F055`; Components, pages and layouts → The body, rule 4).
 //!
 //! Every declaration of such a body is set in written order before any of its markup is
 //! evaluated (rule 3), and its functions see each other in any order (rule 4). So an
@@ -16,18 +16,18 @@
 //! A constant set directly to a lambda or to a function's name is treated like that function
 //! (Effects and contexts → Functions as values, rule 1): a call of `compute`, after
 //! `() => number compute = total`, runs `total`. So it's a use site of its own, and a step of the
-//! chain an error names. At the body's root it's a value too, which must be set before it's called.
+//! chain to a value. At the body's root it's a value too, which must be set before it's called.
 //!
 //! The check is linear in the body for code that breaks no rule: each function's furthest read
 //! is worked out once over the call graph ([`CallGraph`]), and only an initializer that can
-//! reach a value declared below it walks the calls, to name the chain.
+//! reach a value declared below it walks the calls, to find the first one of the chain.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::Name;
 use laros_diagnostics::{
-    Arg, Diagnostic, NoteId,
-    messages::{F010, F013},
+    Arg, Diagnostic,
+    messages::{F010, F055},
 };
 
 use crate::body::{Body, Expr, ExprId, LocalId, Stmt};
@@ -277,8 +277,8 @@ impl ResolveCtx<'_> {
     }
 
     /// Reports `F010` once for each value an initializer reaches through function calls while
-    /// it's declared below that initializer, and `F013` when it reaches the value the
-    /// initializer sets, naming the shortest call chain.
+    /// it's declared below that initializer, and `F055` when it reaches the value the
+    /// initializer sets, at the first call of the shortest chain.
     pub(super) fn check_initializer_order(&mut self) {
         let body = self.body;
         let initializers: Vec<(LocalId, usize)> = body.blocks[body.root]
@@ -361,9 +361,9 @@ impl ResolveCtx<'_> {
     }
 
     /// The error for the initializer of `declared` reaching `read` through the calls that lead
-    /// to `steps[last]`: at its first call, naming every function on the way, in the order the
-    /// initializer calls them ("`total` is set by calling sum, which calls rate, which reads
-    /// `taxRate`, declared below": Components and bodies → The body, rule 4).
+    /// to `steps[last]`: at its first call, naming the function that it calls there. That one may only
+    /// call another that reads it ("`total` calls `sum`, and that uses `rate`, which only gets its value
+    /// further below": Components and bodies → The body, rule 4).
     fn initializer_read(
         &self,
         declared: LocalId,
@@ -372,34 +372,22 @@ impl ResolveCtx<'_> {
         read: Use,
     ) -> Diagnostic {
         let name_of = |local: LocalId| Arg::Name(self.body.locals[local].name.clone());
-        let mut path = vec![last];
-        while let Some(parent) = steps[*path.last().expect("not empty")].parent {
-            path.push(parent);
+        let mut first = &steps[last];
+        while let Some(parent) = first.parent {
+            first = &steps[parent];
         }
-        path.reverse();
-
-        let calls = Arg::Note(
-            NoteId::CallPath,
-            path.iter()
-                .map(|&step| name_of(steps[step].function))
-                .collect(),
-        );
-        let at = self.anchor(ResolveAnchor::Expr(steps[path[0]].via.at));
+        let (name, function) = (name_of(declared), name_of(first.function));
+        let at = self.anchor(ResolveAnchor::Expr(first.via.at));
         if read.local == declared {
             // The value the initializer sets, read before it exists.
-            Diagnostic::new(
-                F013 {
-                    name: name_of(declared),
-                    function: calls,
-                },
-                at,
-            )
+            Diagnostic::new(F055::ThroughAFunction { name, function }, at)
         } else {
+            let later = name_of(read.local);
             Diagnostic::new(
                 F010 {
-                    name: name_of(declared),
-                    function: calls,
-                    later: name_of(read.local),
+                    name,
+                    function,
+                    later,
                 },
                 at,
             )

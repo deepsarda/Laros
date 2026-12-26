@@ -8,7 +8,9 @@ use laros_diagnostics::{
     messages::{S150, S156},
 };
 
-use crate::{Expected, assert_declares, assert_errors, error, no_foreign_type, no_type, unknown};
+use crate::{
+    Expected, assert_declares, assert_errors, error, no_foreign_type, no_type, unknown_function,
+};
 
 /// The error for the words `written`, which says to write `instead`.
 fn has_no(written: &str, instead: impl Into<Arg>) -> Expected {
@@ -134,7 +136,7 @@ fn a_mistake_inside_a_declaration_behind_such_a_word_has_its_own_error() {
         (
             "function void save() { «nope»() }",
             "function void save()",
-            vec![unknown("nope", None)],
+            vec![unknown_function("nope")],
         ),
         (
             "newtype Email(«Ordr»)",

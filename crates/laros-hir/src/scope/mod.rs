@@ -14,10 +14,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use laros_base::{FilePath, Name};
-use laros_diagnostics::{Arg, NoteId};
+use laros_diagnostics::Anchor;
 
 use crate::body::Body;
-use crate::declared::{as_renamed, is_named_capitalized};
+use crate::declared::is_named_capitalized;
 use crate::exports::FileExports;
 use crate::item_tree::{ItemKey, ItemKind};
 use crate::resolve::NamesToOffer;
@@ -52,27 +52,6 @@ pub enum FileBinding {
 }
 
 impl FileBinding {
-    /// Whether this declaration of `name` and another of it, whose names start with a capital
-    /// letter or don't (`capitalized`), are of kinds that start with different ones, like
-    /// `record todo` and a parameter `todo`. One of the two has the wrong first letter then, and
-    /// that's the one error: with it mended, they're two names (Lexical structure → Names,
-    /// rule 7).
-    ///
-    /// A name of a package's or an import's own is never wrong, so it's a second declaration.
-    fn is_misnamed_beside(&self, name: &Name, capitalized: bool) -> bool {
-        self.is_named_capitalized(name)
-            .is_some_and(|this| this != capitalized)
-    }
-
-    /// What this declaration of `name` is called once its first letter is right: `name` itself,
-    /// unless it's a declaration's of a Laros file and starts with the wrong one.
-    pub(crate) fn as_renamed(&self, name: &Name) -> Name {
-        match self.is_named_capitalized(name) {
-            Some(capitalized) => as_renamed(name, capitalized),
-            None => name.clone(),
-        }
-    }
-
     /// Whether the kind of declaration that gave `name` has names that start with a capital
     /// letter, or `None` when the name is no declaration's of a Laros file.
     fn is_named_capitalized(&self, name: &Name) -> Option<bool> {
@@ -118,27 +97,20 @@ pub enum AssetKind {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub struct FileScope {
     pub bindings: BTreeMap<Name, FileBinding>,
-    /// What each name of [`FileScope::bindings`] is, as the redeclaration error names it: a
-    /// declaration of the file, with its place, or an import, with its path.
-    pub declared_as: BTreeMap<Name, Arg>,
+    /// Where each name of [`FileScope::bindings`] comes from, for the redeclaration error: the
+    /// name of a declaration of the file, or one in an import.
+    pub declared_at: BTreeMap<Name, Anchor>,
     /// What stands at the file's top level without its name.
     pub lost: LostNames,
     pub stylesheets: Vec<String>,
 }
 
 impl FileScope {
-    /// What the file declares or imports as `name`, for the redeclaration error at another
-    /// declaration of it, whose names start with a capital letter or don't (`capitalized`).
-    /// `None` when it's neither, as for a name of the standard library, which can be reused
-    /// (Declarations → Scope, rule 3), and when [the first letter of one is
-    /// wrong](FileBinding::is_misnamed_beside).
-    pub(crate) fn declared(&self, name: &Name, capitalized: bool) -> Option<Arg> {
-        let binding = self.bindings.get(name)?;
-        if binding.is_misnamed_beside(name, capitalized) {
-            return None;
-        }
-        let what = self.declared_as.get(name).cloned();
-        Some(what.unwrap_or_else(|| Arg::Note(NoteId::ADeclaration, Box::new([]))))
+    /// Where the file declares or imports `name`, for the redeclaration error at another
+    /// declaration of it. `None` when it's neither, as for a name of the standard library, which can be
+    /// reused (Declarations → Scope, rule 3).
+    pub(crate) fn declared(&self, name: &Name) -> Option<&Anchor> {
+        self.declared_at.get(name)
     }
 
     /// The unions the file declares or imports by name, in the order of the names it gives them.
@@ -178,6 +150,11 @@ pub struct LostNames {
     /// use of the right one finds nothing, and the wrong letter's error is the one (Lexical
     /// structure → Names, rule 7).
     pub to_be: BTreeSet<Name>,
+    /// The variables that a line at the top gives a value to and that no line makes, with the number of
+    /// the first such line, which has the error ([`ItemTree::assigned_names`]).
+    ///
+    /// [`ItemTree::assigned_names`]: crate::item_tree::ItemTree::assigned_names
+    pub without_a_type: BTreeMap<Name, u32>,
 }
 
 /// What resolving a file's imports reads of the rest of the project: implemented once over the
@@ -213,11 +190,6 @@ pub trait ProjectNames {
     /// [`UnionSig::names_of_cases`]: crate::item_tree::UnionSig::names_of_cases
     fn own_cases(&self) -> Arc<BTreeSet<Name>>;
 
-    /// The names that the clauses of the declaration whose body this is give it as values
-    /// ([`provided_names`](crate::provided_names)): asked for only at a name that would otherwise
-    /// be an error.
-    fn provided_names(&self) -> Arc<BTreeSet<Name>>;
-
     /// The signature body of the declaration whose body this is, where the type of a constant stands:
     /// asked for only at C#'s `new()`, which takes the place of a value of that type. `None` when it
     /// isn't known.
@@ -233,7 +205,7 @@ pub trait ProjectNames {
 }
 
 /// A project known by its modules alone: no file's own names, so a member read through
-/// `import * as` is left unchecked, and no declaration's clauses.
+/// `import * as` is left unchecked.
 impl ProjectNames for ProjectModules {
     fn modules(&self) -> Arc<ProjectModules> {
         Arc::new(self.clone())
@@ -244,10 +216,6 @@ impl ProjectNames for ProjectModules {
     }
 
     fn own_cases(&self) -> Arc<BTreeSet<Name>> {
-        Arc::default()
-    }
-
-    fn provided_names(&self) -> Arc<BTreeSet<Name>> {
         Arc::default()
     }
 }

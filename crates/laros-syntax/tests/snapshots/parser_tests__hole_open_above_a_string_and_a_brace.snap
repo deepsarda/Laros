@@ -63,6 +63,4 @@ SOURCE_FILE@0..48
 S021@19..21 "@{"
     open: @{
     close: CloseHole
-S072@47..48 "{"
-    found: {
-    fix: MoveIntoWhatUsesIt
+S072.to-do@47..48 "{"

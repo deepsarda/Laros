@@ -134,6 +134,7 @@ fn node_label(node: BodyNode) -> String {
         BodyNode::Pat(raw) => format!("p{raw}"),
         BodyNode::Element(raw) => format!("el{raw}"),
         BodyNode::ElementName(raw) => format!("el{raw}.name"),
+        BodyNode::ElementEndName(raw) => format!("el{raw}.end_name"),
         BodyNode::Local(raw) => format!("l{raw}"),
         BodyNode::Type(raw) => format!("t{raw}"),
         // A part of a dotted type, after its type's label: `t3.0` is the first part of `t3`.
@@ -149,6 +150,7 @@ fn node_label(node: BodyNode) -> String {
         BodyNode::TypeParam { function, param } => format!("ib{function}.{param}"),
         BodyNode::Stmt(raw) => format!("s{raw}"),
         BodyNode::StmtWord(raw) => format!("s{raw}.word"),
+        BodyNode::StmtHead(raw) => format!("s{raw}.head"),
     }
 }
 

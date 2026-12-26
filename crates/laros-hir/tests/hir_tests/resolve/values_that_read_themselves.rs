@@ -21,7 +21,7 @@ fn assert_read_themselves(path: &str, marked: &str) {
         .into_iter()
         .map(|at| {
             let name = &src[at.clone()];
-            said_at(at, F055 { name })
+            said_at(at, F055::Directly { name })
         })
         .collect();
     assert_eq!(errors(path, &src), expected, "{src}");

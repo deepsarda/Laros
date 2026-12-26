@@ -1,7 +1,7 @@
 //! What the item tree, a file's exports and a body hold of the declarations a syntax error
 //! refuses, so that name resolution adds no second error for them ("One mistake gives one
 //! message": Compiler → 12. Diagnostics → What stops a flood of follow-on errors): the names of
-//! `enum Color { … }` and the type parameters of `impl Page<T>`, which stand on no node of a body,
+//! `enum Color { … }` and the type parameters of `interface Box<T>`, which stand on no node of a body,
 //! and the type of `Hello there`, which has no value and "says so itself" (Compiler → 10. The front
 //! end → Bodies).
 
@@ -101,9 +101,9 @@ fn impl_of(target: &str, interface: Option<&str>) -> Container {
     })
 }
 
-/// `Todo` is written where a type parameter would stand, so it counts too, though it exists.
+/// An `impl` writes a type there, which declares nothing.
 #[test]
-fn the_names_refused_around_a_function_are_those_of_the_head_it_stands_in() {
+fn the_names_refused_around_a_function_are_the_type_parameters_of_its_interface() {
     let (_, _, map) = lowered(
         concat!(
             "interface Box<T, U> { function T get(T x); function U other(U x) }\n",
@@ -120,12 +120,6 @@ fn the_names_refused_around_a_function_are_those_of_the_head_it_stands_in() {
     let expected: BTreeMap<ItemKey, Vec<Name>> = [
         (function("get", in_box.clone()), names(&["T", "U"])),
         (function("other", in_box), names(&["T", "U"])),
-        (function("first", impl_of("Page", None)), names(&["T"])),
-        (function("last", impl_of("Page", None)), names(&["T"])),
-        (
-            function("get", impl_of("Rows", Some("Box"))),
-            names(&["Todo", "List", "K"]),
-        ),
     ]
     .into_iter()
     .collect();
@@ -138,9 +132,14 @@ fn the_names_refused_around_a_function_are_those_of_the_head_it_stands_in() {
     for (key, names) in &expected {
         assert_eq!(map.refused_around(key), names.as_slice());
     }
-    let whole = function("whole", impl_of("Page", None));
-    assert!(map.item_ptrs.contains_key(&whole));
-    assert_eq!(map.refused_around(&whole), []);
+    for of_an_impl in [
+        function("first", impl_of("Page", None)),
+        function("get", impl_of("Rows", Some("Box"))),
+        function("whole", impl_of("Page", None)),
+    ] {
+        assert!(map.item_ptrs.contains_key(&of_an_impl));
+        assert_eq!(map.refused_around(&of_an_impl), []);
+    }
 }
 
 /// The declaration `key` names, lowered as a build lowers it: with the names refused around it.
@@ -163,7 +162,7 @@ fn bodies(parsed: &Parse, map: &ItemSourceMap, key: &ItemKey) -> (Body, Body) {
 fn both_bodies_hold_the_refused_names_of_the_head_and_of_what_is_around_it() {
     let (parsed, tree, map) = lowered(
         concat!(
-            "impl Page<T, U> { function T first<V>(T x) { return x } }\n",
+            "interface Box<T, U> { function T first<V>(T x) }\n",
             "page Home<A>(A a) { <p>a</p> }\n",
             "function void plain<T>(T x) { }\n",
         ),
@@ -355,10 +354,10 @@ fn the_type_of_a_constant_that_stops_before_its_value_says_so_in_its_signature()
 #[test]
 fn a_bodys_dump_shows_its_refused_names_and_each_type_without_a_value() {
     let (parsed, tree, map) = lowered(
-        "impl Page<T> {\n  function void f() { List<Hello> a }\n}\n",
+        "page Home<T>() {\n  List<Hello> a\n}\n",
         &[Code::S114, Code::S032],
     );
-    let (body, _) = bodies(&parsed, &map, &tree.items[0].inner[0].key);
+    let (body, _) = bodies(&parsed, &map, &tree.items[0].key);
     assert_eq!(
         body.dump(),
         concat!(
@@ -367,7 +366,7 @@ fn a_bodys_dump_shows_its_refused_names_and_each_type_without_a_value() {
             "locals:\n",
             "  l0: Local { name: Name(\"a\"), origin: Value(Const) }\n",
             "blocks:\n",
-            "  b0: Block { stmts: [Idx(0)], role: Unused }\n",
+            "  b0: Block { stmts: [Idx(0)], role: Markup }\n",
             "stmts:\n",
             "  s0: Value { attr_args: [], kind: Const, ty: Idx(2), local: Idx(0), init: None }\n",
             "types:\n",

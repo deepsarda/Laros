@@ -88,6 +88,7 @@ impl LowerCtx {
         } else if let Some(assign) = lambda.assign_stmt() {
             let mut stmts = Vec::new();
             self.lower_stmt_into(assign.syntax(), BlockRole::Lambda, &mut stmts);
+            self.body.all_that_a_lambda_does.extend(&stmts);
             self.alloc_block_for(stmts, BlockRole::Lambda, assign.syntax())
         } else if let Some(body_expr) = lambda.expr() {
             let e = self.lower_expr(body_expr.syntax(), BlockRole::Lambda);

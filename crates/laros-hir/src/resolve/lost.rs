@@ -13,13 +13,16 @@
 //! silent. So does an import beside a missing `,`, and a declaration whose name is already
 //! another's. A use of the last finds that other, and may mean either.
 //!
-//! A declaration whose name starts with the wrong letter is found by that name, and refuses the one
-//! it's to have: a use that has the right one already, like `<Card />` beside `component card`,
+//! Nor has a variable an error of its own that a line at the top of the file gives a value to and no
+//! line makes, like `retries = 4`: that line has it.
+//!
+//! A declaration of the file whose name starts with the wrong letter is found by that name, and refuses
+//! the one it's to have: a use that has the right one already, like `<Card />` beside `component card`,
 //! names it too, once it's renamed as its error says (Lexical structure → Names, rule 7).
 
-use laros_base::Name;
+use laros_base::{ItemName, Name};
 
-use crate::declared::{is_named_capitalized, is_to_be_called};
+use crate::declared::is_named_capitalized;
 
 use super::ctx::ResolveCtx;
 use super::nearest::{Sort, Wanted, item_sort};
@@ -42,7 +45,7 @@ impl ResolveCtx<'_> {
             && self
                 .type_params_in_scope()
                 .chain(self.refused_in_head.iter().copied())
-                .any(|param| param.is_missing() || is_to_be_called(name, [param], true));
+                .any(Name::is_missing);
         is_local
             || is_type_param
             || lost.declarations.iter().any(|&kind| {
@@ -52,7 +55,7 @@ impl ResolveCtx<'_> {
     }
 
     /// Whether an error refused a declaration of `name` that would be in scope here, or gives
-    /// that name to one in scope, as `S106` and `S177` do. It's asked at every name before a
+    /// that name to one in scope, as `S106` does. It's asked at every name before a
     /// `.`, found or not, so it looks at no more than a few tables.
     pub(super) fn is_refused(&self, name: &Name) -> bool {
         let of_file = &self.file_scope.lost;
@@ -60,6 +63,10 @@ impl ResolveCtx<'_> {
             || self.refused_in_head.contains(&name)
             || of_file.refused.contains(name)
             || of_file.to_be.contains(name)
+            || of_file
+                .without_a_type
+                .get(name)
+                .is_some_and(|&first| self.at.item.name != ItemName::Setup(first))
     }
 
     /// Whether a value or a function declared in the body, in scope here, has lost its name.

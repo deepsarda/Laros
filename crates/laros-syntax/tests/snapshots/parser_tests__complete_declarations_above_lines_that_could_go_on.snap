@@ -137,12 +137,6 @@ SOURCE_FILE@0..161
     R_BRACE@159..160 "}"
   NEWLINE@160..161 "\n"
 === DIAGNOSTICS ===
-S072@50..51 "("
-    found: (
-    fix: MoveIntoWhatUsesIt
-S072@74..75 "["
-    found: [
-    fix: MoveIntoWhatUsesIt
-S072@123..124 "("
-    found: (
-    fix: MoveIntoWhatUsesIt
+S072.to-do@50..53 "(e)"
+S072.to-do@74..77 "[h]"
+S072.to-do@123..134 "(string id)"

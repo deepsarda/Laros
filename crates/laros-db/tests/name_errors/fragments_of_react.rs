@@ -1,7 +1,7 @@
 //! "`Fragment` | nothing: write its children by themselves" (API reference → 3.10 JavaScript globals
 //! and what replaces them).
 
-use crate::{Expected, assert_errors, assert_no_errors, not_laros, unknown};
+use crate::{Expected, assert_errors, assert_no_errors, not_laros, unknown, unknown_component};
 
 const COMPONENT: &str = "components/a.component.lr";
 
@@ -56,5 +56,5 @@ fn a_fragment_that_the_file_declares_or_imports_is_its_own() {
 #[test]
 fn a_component_with_a_name_near_it_is_unknown_with_no_other_offered() {
     let file = "component C() { <«Fragmnt»><p>a</p></Fragmnt> }\n";
-    assert_errors(&[(COMPONENT, file)], &[unknown("Fragmnt", None)]);
+    assert_errors(&[(COMPONENT, file)], &[unknown_component("Fragmnt")]);
 }

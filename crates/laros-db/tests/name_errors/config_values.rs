@@ -3,9 +3,12 @@
 //! larger value is looked up like any other. The records only a setting takes, `Destination`, `Allow`
 //! and `Breaker`, are known in the config alone.
 
-use laros_diagnostics::messages::{F034, F046};
+use laros_diagnostics::messages::F046;
 
-use crate::{assert_errors, assert_no_errors, error, no_type, unknown};
+use crate::{
+    assert_errors, assert_no_errors, error, no_type, no_type_near, unknown, unknown_function,
+    unknown_or_text,
+};
 
 /// "A `config`'s values are code too" (Compiler → 10. The front end → Bodies), at every depth: in a
 /// text's `@{}`, a plugin and what it's given, a variable of `env`, and the default of an entry of
@@ -33,10 +36,10 @@ fn a_wrong_name_inside_a_settings_value_and_in_a_default_is_an_error() {
         )],
         &[
             unknown("wrong1", None),
-            unknown("wrong2", None),
-            unknown("wrong3", None),
+            unknown_function("wrong2"),
+            unknown_or_text("wrong3"),
             unknown("wrong4", None),
-            unknown("wrong5", None),
+            unknown_or_text("wrong5"),
             error(F046::Near {
                 name: "stripeKye",
                 near: "stripeKey",
@@ -49,7 +52,6 @@ fn a_wrong_name_inside_a_settings_value_and_in_a_default_is_an_error() {
 /// A misspelled record is an unknown type, and the config's records are offered for it.
 #[test]
 fn a_misspelled_settings_record_is_offered_the_right_one() {
-    let no_type = |name: &str, near: &str| error(F034::Near { name, near });
     assert_errors(
         &[(
             "app.config.lr",
@@ -61,8 +63,8 @@ fn a_misspelled_settings_record_is_offered_the_right_one() {
             ),
         )],
         &[
-            no_type("Destinaton", "Destination"),
-            no_type("Alow", "Allow"),
+            no_type_near("Destinaton", "Destination"),
+            no_type_near("Alow", "Allow"),
         ],
     );
 }

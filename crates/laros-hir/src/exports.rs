@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::Name;
 
-use crate::declared::{as_renamed, is_named_capitalized, right_name};
+use crate::declared::{is_named_capitalized, right_name};
 use crate::file_kind::FileKind;
 use crate::item_tree::{ItemKey, ItemKind, ItemTree, Shared};
 
@@ -63,13 +63,12 @@ impl FileExports {
         self.entries.iter().find(|entry| entry.name == *name)
     }
 
-    /// The names a message offers a file of kind `importer_kind` to import, in written order:
-    /// each [as it's to be called](as_renamed).
+    /// The names a message offers a file of kind `importer_kind` to import, in written order.
     pub(crate) fn names_to_offer(&self, importer_kind: FileKind) -> impl Iterator<Item = Name> {
         self.entries
             .iter()
             .filter(move |entry| is_visible_to(entry.visibility, importer_kind))
-            .map(|entry| as_renamed(&entry.name, is_named_capitalized(entry.kind)))
+            .map(|entry| entry.name.clone())
     }
 }
 
@@ -218,7 +217,12 @@ pub fn compute_file_exports(file_kind: FileKind, tree: &ItemTree) -> FileExports
         .iter()
         .filter(|item| item.key.kind.has_file_scope_name())
         .filter_map(|item| right_name(&item.name, is_named_capitalized(item.key.kind)));
-    let refused_names = tree.refused_names.iter().cloned().chain(right_names);
+    let refused_names = tree
+        .refused_names
+        .iter()
+        .chain(tree.assigned_names.keys())
+        .cloned()
+        .chain(right_names);
     FileExports {
         entries,
         private_names,

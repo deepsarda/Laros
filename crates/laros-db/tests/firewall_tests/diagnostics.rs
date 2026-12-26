@@ -137,11 +137,11 @@ fn end_to_end_front_end_diagnostics_style_css_and_docs_queries() {
                 0,
                 None,
             ),
-            // Scope: "`title` is already declared: it's a parameter of `add`."
+            // Scope: "There's already something called `title`: the parameter of `add`."
             at(
-                F005 {
+                F005::AnythingElse {
                     name: "a",
-                    first: NoteId::ParameterOf.with(["Todos"])
+                    first: NoteId::TheParameterOf.with(["Todos"])
                 },
                 page,
                 page_src,
@@ -150,11 +150,11 @@ fn end_to_end_front_end_diagnostics_style_css_and_docs_queries() {
                 2,
                 None,
             ),
-            // Scope: "`toggle` isn't declared yet: it's declared below, at basket.component.lr:5."
+            // Scope: "`toggle` doesn't exist yet on this line, because you only make it on line 5."
             at(
                 F006 {
                     name: "later",
-                    line: "routes/todos/Page.lr:5"
+                    line: "5"
                 },
                 page,
                 page_src,
@@ -177,13 +177,11 @@ fn end_to_end_front_end_diagnostics_style_css_and_docs_queries() {
                     true,
                 )),
             ),
-            // Scope: "the default of `first` reads `last`, a parameter written after it."
+            // Scope: "The default of `first` uses `last`, which comes after it."
             at(
                 F009 {
                     name: "a",
                     later: "b",
-                    what: NoteId::AParameter,
-                    r#where: NoteId::TheBody
                 },
                 page,
                 page_src,
@@ -261,12 +259,10 @@ fn front_end_diagnostics_anchors_missing_export_on_import_spec_and_duplicate_ite
                 None,
             ),
             at(
-                F005 {
+                F005::AnythingElse {
                     name: "helper",
-                    first: NoteId::DeclaredAt.with([
-                        Arg::from(NoteId::AFunction),
-                        Arg::from("routes/shop/page.lr:2")
-                    ])
+                    first: NoteId::OnLine
+                        .with([Arg::from(NoteId::TheNamedFunction), Arg::from("2")])
                 },
                 page,
                 page_src,
@@ -295,7 +291,7 @@ fn front_end_diagnostics_does_not_duplicate_unknown_parameter_type_errors() {
             &front_end_diagnostics(&db, sf.laros(&db).expect("a Laros file"))
         ),
         vec![
-            // Scope: "no type named Ordr is declared or imported."
+            // Scope: "There's no type called `Ordr` here."
             at(F034::Unknown { name: "Bogus" }, path, src, "Bogus", 0, None,),
             // API reference → 3.10: "`Date`, `Date.now()` | `time.now()` and the date types".
             at(row_says("Date", Place::Type), path, src, "Date", 0, None,),
@@ -325,9 +321,9 @@ fn front_end_diagnostics_reports_record_unknown_field_type_and_duplicate_field()
         vec![
             at(F034::Unknown { name: "Bogus" }, path, src, "Bogus", 0, None,),
             at(
-                F005 {
+                F005::AnythingElse {
                     name: "dup",
-                    first: NoteId::FieldOf.with(["Bad"])
+                    first: NoteId::OnLine.with([Arg::from(NoteId::TheField), Arg::from("3")])
                 },
                 path,
                 src,

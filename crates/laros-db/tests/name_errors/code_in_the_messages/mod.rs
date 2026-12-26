@@ -58,7 +58,7 @@ enum Piece {
     /// What to write: the piece as the advice has it, and a program that has it.
     Write(&'static str, Place, &'static str),
     /// The other language's own code, which the piece before it stands for: the `count.current` of
-    /// "`count` for `count.current`".
+    /// "`count` for `count.current`". Or a word that the piece behind it has in it.
     Theirs(&'static str),
 }
 
@@ -189,9 +189,10 @@ fn wrong_with(piece: &str, place: Place, code: &str) -> Option<String> {
 /// What's wrong with `row`, and the sentences its error is put together from.
 fn try_out(row: &Row) -> (Vec<String>, Vec<String>) {
     let mut found = errors_of(row.place, row.mistake);
-    // A name in it may have an error of its own, whose code `word_errors` tries out. The one of the row is
-    // what people read of a declaration whose value starts on the next line.
-    found.retain(|e| e.code == row.code || !e.is_of_a_word);
+    // A name in it may have an error of its own, whose code `word_errors` tries out, and so may the capital
+    // letter of the name that it declares. The one of the row is what people read of a declaration whose value
+    // starts on the next line.
+    found.retain(|e| e.code == row.code || !(e.is_of_a_word || e.code == Code::S106));
     let [told] = &found[..] else {
         let codes: Vec<Code> = found.iter().map(|e| e.code).collect();
         return (vec![format!("isn't one error: {codes:?}")], Vec::new());
@@ -253,11 +254,13 @@ fn every_note_for_a_name_of_another_language_writes_code_that_is_right() {
 }
 
 /// The sentences of the errors about the files with one block, `app.config.lr` and `tokens.lr`.
-const OF_THE_SETTINGS: [&str; 10] = [
-    "WriteSettingsLike",
-    "PutSettingsInTheFirst",
-    "WriteTokensLike",
-    "PutTokensInTheFirst",
+const OF_THE_SETTINGS: [&str; 12] = [
+    "S190.config",
+    "S190.config-with-a-sign",
+    "S190.config-and-something-else",
+    "S190.second-config",
+    "S190.tokens",
+    "S190.second-tokens",
     "G001.other-tools-name",
     "G001.none-like-it",
     "G001.only-one",

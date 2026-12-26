@@ -153,7 +153,7 @@ fn an_error_the_list_leaves_out_and_a_name_with_no_error_are_both_reported() {
         Err(format!(
             "the errors that name lookup gives the whole files of {DOC} differ in 2 \
              places from the ones they're meant to have:\n\n\
-             {DOC}:4: a.component.lr (under \"A\")\n  F007 at `g`: `g` isn't declared\n\n\
+             {DOC}:4: a.component.lr (under \"A\")\n  F007 at `g`: There's no function called `g` here\n\n\
              a.component.lr (under \"A\")\n  no F034 at `Order`, which the list says it leaves out: the \
              app's"
         ))

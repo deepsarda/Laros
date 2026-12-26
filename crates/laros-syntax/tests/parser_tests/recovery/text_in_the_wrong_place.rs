@@ -4,7 +4,7 @@
 //! end → The parser → Where the grammar alone can't choose, words at the top level of a body).
 //! The next line parses as if the text weren't there.
 
-use laros_diagnostics::{NoteId, messages::S072};
+use laros_diagnostics::messages::S072;
 use laros_syntax::SyntaxKind;
 
 use super::{text_behind_an_element, text_in_code};
@@ -123,12 +123,9 @@ fn markup_at_a_files_top_level_is_one_error_and_the_next_line_parses() {
         Entry::File,
         input,
         &[diag(
-            S072 {
-                found: "<",
-                fix: NoteId::MoveIntoWhatUsesIt,
-            },
-            at(input, "<", 0),
-            "<",
+            S072::Tag {},
+            at(input, "<p>It's here</p>", 0),
+            "<p>It's here</p>",
         )],
     );
 }

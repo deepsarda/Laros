@@ -2,7 +2,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S067, S068, S072, S077, S142, S145, S149, S154, S155, S173, S176},
+    messages::{S020, S067, S068, S072, S077, S106, S145, S149, S154, S155, S173, S176},
 };
 
 use super::super::Entry::{Body, File, MatchArms};
@@ -41,18 +41,11 @@ pub(super) fn rows() -> Vec<Row> {
             File,
             "x = g(1, ⟦...«CALLS»⟧)\n",
         ),
-        row(
-            S072 {
-                found: "QUOTE",
-                fix: NoteId::MoveIntoWhatUsesIt,
-            },
-            File,
-            "«a + CALLS»\n",
-        ),
+        row(S072::ToDo {}, File, "«a + CALLS»\n"),
         row(S077 { found: "QUOTE" }, Body, "«* CALLS»\ng()\n"),
         row(
-            S142 {
-                name: "QUOTE",
+            S106::Uppercase {
+                kind: NoteId::ACase,
                 right: "VeryLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongName",
             },
             MatchArms,

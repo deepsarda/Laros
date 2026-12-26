@@ -137,21 +137,21 @@ SOURCE_FILE@0..158
       R_BRACE@156..157 "}"
   NEWLINE@157..158 "\n"
 === DIAGNOSTICS ===
-S142@31..37 "circle"
-    name: circle
+S106.uppercase@31..37 "circle"
+    kind: ACase
     right: Circle
-S142@54..57 "dot"
-    name: dot
+S106.uppercase@54..57 "dot"
+    kind: ACase
     right: Dot
-S142@65..71 "square"
-    name: square
+S106.uppercase@65..71 "square"
+    kind: ACase
     right: Square
-S142@90..94 "rect"
-    name: rect
+S106.uppercase@90..94 "rect"
+    kind: ACase
     right: Rect
-S142@108..113 "_line"
-    name: _line
+S106.uppercase@108..113 "_line"
+    kind: ACase
     right: Line
-S142@128..133 "inner"
-    name: inner
+S106.uppercase@128..133 "inner"
+    kind: ACase
     right: Inner

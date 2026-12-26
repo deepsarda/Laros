@@ -4,16 +4,9 @@
 //! specification → Declarations → Scope, rule 3). Each later one is an error at its name that
 //! says where the first is.
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{F005, F048},
-};
+use laros_diagnostics::{Arg, NoteId, messages::F048};
 
-use crate::{Expected, assert_errors, assert_no_errors, error};
-
-fn declared(name: &str, first: impl Into<Arg>) -> Expected {
-    error(F005 { name, first })
-}
+use crate::{Expected, assert_errors, assert_no_errors, declared, error, on_line};
 
 /// `F048`, where the first `name` is on the line `line`.
 fn set(name: &str, line: &str) -> Expected {
@@ -38,13 +31,13 @@ fn a_type_parameter_stands_once_in_its_declarations_list() {
             ),
         )],
         &[
-            declared("T", NoteId::TypeParameterOf.with(["first"])),
-            declared("T", NoteId::TypeParameterOf.with(["Row"])),
-            declared("U", NoteId::TypeParameterOf.with(["Row"])),
-            declared("T", NoteId::TypeParameterOf.with(["Pair"])),
-            declared("T", NoteId::TypeParameterOf.with(["Either"])),
-            declared("T", NoteId::TypeParameterOf.with(["each"])),
-            declared("T", NoteId::TypeParameterOf.with(["inner"])),
+            declared("T", NoteId::TheTypeParameterOf.with(["first"])),
+            declared("T", NoteId::TheTypeParameterOf.with(["Row"])),
+            declared("U", NoteId::TheTypeParameterOf.with(["Row"])),
+            declared("T", NoteId::TheTypeParameterOf.with(["Pair"])),
+            declared("T", NoteId::TheTypeParameterOf.with(["Either"])),
+            declared("T", NoteId::TheTypeParameterOf.with(["each"])),
+            declared("T", NoteId::TheTypeParameterOf.with(["inner"])),
         ],
     );
 }
@@ -60,10 +53,10 @@ fn a_case_stands_once_in_its_union_and_a_field_once_in_its_case() {
             ),
         )],
         &[
-            declared("r", NoteId::FieldOf.with(["Circle"])),
-            declared("Circle", NoteId::CaseOf.with(["Shape"])),
-            declared("Square", NoteId::CaseOf.with(["Shape"])),
-            declared("a", NoteId::FieldOf.with(["Square"])),
+            declared("r", on_line(NoteId::TheField, "1")),
+            declared("Circle", on_line(NoteId::TheCase, "1")),
+            declared("Square", on_line(NoteId::TheCase, "1")),
+            declared("a", on_line(NoteId::TheField, "1")),
         ],
     );
     // "Two unions can each have a case `Missing`", and two cases a field of one name.
@@ -87,9 +80,9 @@ fn a_field_stands_once_in_its_record_and_in_its_collection() {
             ),
         ],
         &[
-            declared("id", NoteId::FieldOf.with(["Todo"])),
-            declared("id", NoteId::FieldOf.with(["Todo"])),
-            declared("title", NoteId::FieldOf.with(["Post"])),
+            declared("id", on_line(NoteId::TheField, "1")),
+            declared("id", on_line(NoteId::TheField, "1")),
+            declared("title", on_line(NoteId::TheField, "1")),
         ],
     );
 }
@@ -109,10 +102,7 @@ fn an_env_entry_stands_once_in_the_config() {
                 "}\n",
             ),
         )],
-        &[declared(
-            "key",
-            NoteId::DeclaredAt.with([Arg::from(NoteId::AnEnvEntry), Arg::from("app.config.lr:3")]),
-        )],
+        &[declared("key", on_line(NoteId::TheVariable, "3"))],
     );
 }
 
@@ -158,18 +148,9 @@ fn a_token_stands_once_in_its_group_and_a_group_once_in_its_block() {
             ),
         )],
         &[
-            declared(
-                "text",
-                NoteId::DeclaredAt.with([Arg::from(NoteId::ATokenEntry), Arg::from("tokens.lr:2")]),
-            ),
-            declared(
-                "color",
-                NoteId::DeclaredAt.with([Arg::from(NoteId::ATokenGroup), Arg::from("tokens.lr:2")]),
-            ),
-            declared(
-                "text",
-                NoteId::DeclaredAt.with([Arg::from(NoteId::ATokenEntry), Arg::from("tokens.lr:6")]),
-            ),
+            declared("text", on_line(NoteId::TheToken, "2")),
+            declared("color", on_line(NoteId::TheTokenGroup, "2")),
+            declared("text", on_line(NoteId::TheToken, "6")),
         ],
     );
 }
@@ -206,6 +187,8 @@ fn a_record_literal_sets_each_field_once() {
 /// other content files can't have: the first by path keeps it.
 #[test]
 fn a_collections_name_stands_once_in_the_project() {
+    let first =
+        || NoteId::InTheFile.with([Arg::from(NoteId::TheCollection), Arg::from("a.content.lr")]);
     assert_errors(
         &[
             (
@@ -235,23 +218,10 @@ fn a_collections_name_stands_once_in_the_project() {
             ),
         ],
         &[
-            declared(
-                "Recipe",
-                NoteId::DeclaredAt
-                    .with([Arg::from(NoteId::ACollection), Arg::from("a.content.lr:1")]),
-            ),
-            declared(
-                "Recipe",
-                NoteId::DeclaredAt.with([
-                    Arg::from(NoteId::ACollection),
-                    Arg::from("b/z.content.lr:1"),
-                ]),
-            ),
-            declared(
-                "Post",
-                NoteId::DeclaredAt
-                    .with([Arg::from(NoteId::ACollection), Arg::from("a.content.lr:2")]),
-            ),
+            declared("Recipe", first()),
+            // Its own file's stands first, and the reader has that one in front of them.
+            declared("Recipe", on_line(NoteId::TheCollection, "1")),
+            declared("Post", first()),
         ],
     );
 }

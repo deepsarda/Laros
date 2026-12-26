@@ -136,11 +136,11 @@ macro_rules! syntax_codes_s047_to_s092 {
                 explain: "Each case of a `match` stands on a line of its own, or has a `;` behind it on the same line, so there's no comma between two of them. Several cases that do the same have a `|` between them: `Pro | Team => \"paid\"`.",
             }
             S072 {
-                meaning: "code at a file's top level that isn't a declaration or a setup statement",
+                meaning: "code at the top of a file that isn't a declaration or a setup statement",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "A file's top level declares things, and runs only setup statements, which set up a package.",
+                explain: "The top of a file is where things are made: functions, components, types and variables that never change. Nothing runs there but a setup statement, a line that sets up a package for the browser, like `Chart.register(BarController)`. It starts with a name that an import from the package brings in, and stands in the file of a component, a page, a layout or a store, or in one that ends in `.client.lr` or `.worker.lr`.",
             }
             S073 {
                 meaning: "comparison at the start of a statement read as type arguments",

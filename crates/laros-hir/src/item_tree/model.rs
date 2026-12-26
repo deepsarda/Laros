@@ -123,6 +123,9 @@ pub struct ItemTree {
     /// the `Color` of `enum Color { … }`. Nothing declares them, and their syntax error is the
     /// one, so a use of one in this file, or an import of it, is no second error.
     pub refused_names: BTreeSet<Name>,
+    /// The names that a line at the top level gives a value to, like `retries = 4`, each with the number
+    /// of the first such setup statement. One that nothing declares is a variable whose type is missing.
+    pub assigned_names: BTreeMap<Name, u32>,
     pub setup_count: u32,
 }
 

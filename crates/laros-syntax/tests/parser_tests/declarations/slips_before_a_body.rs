@@ -330,13 +330,6 @@ fn tokens_with_parentheses_is_one_error_over_all_of_it() {
         "tokens_with_parentheses",
         Entry::File,
         &input,
-        &[diag(
-            S072 {
-                found: "tokens() { color { ink: \"#111\" } }",
-                fix: NoteId::MoveIntoWhatUsesIt,
-            },
-            0..block.len(),
-            block,
-        )],
+        &[diag(S072::ToDo {}, 0..block.len(), block)],
     );
 }

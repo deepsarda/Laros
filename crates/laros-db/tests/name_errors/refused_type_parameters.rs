@@ -4,20 +4,13 @@
 
 use laros_diagnostics::{Arg, NoteId, messages::S114};
 
-use crate::{Expected, assert_errors, error, no_type, unknown};
+use crate::{Expected, assert_errors, error, no_type, no_type_parameter, unknown};
 
 /// The one error of the list `list` on `owner`, like "a page".
 fn takes_none(owner: impl Into<Arg>, list: &str) -> Expected {
     error(S114 {
         kind: owner,
         fix: NoteId::RemoveIt.with([list]),
-    })
-}
-
-fn an_impl_takes_none() -> Expected {
-    error(S114 {
-        kind: NoteId::TheTypeInAnImpl,
-        fix: NoteId::WriteAGenericFunction,
     })
 }
 
@@ -48,8 +41,6 @@ fn a_refused_type_parameter_is_silent_all_through_its_declaration() {
                 concat!(
                     "tag Row«<T, U>»(T a, List<U> b)\n",
                     "interface Box«<T>» { function T get(T x) }\n",
-                    "record Page { string id }\n",
-                    "impl Page«<T, List<U>>» { function T f(T x, U y) { T z = x; return z } }\n",
                 ),
             ),
             ("lib/posts.content.lr", "collection Posts«<T>» { T a }\n"),
@@ -61,7 +52,6 @@ fn a_refused_type_parameter_is_silent_all_through_its_declaration() {
             takes_none(NoteId::ANewtype, "<T>"),
             takes_none(NoteId::ATag, "<T, U>"),
             takes_none(NoteId::AnInterface, "<T>"),
-            an_impl_takes_none(),
             takes_none(NoteId::ACollection, "<T>"),
         ],
     );
@@ -81,7 +71,7 @@ fn an_unknown_name_beside_a_refused_type_parameter_is_reported() {
                     "store Saved«<T>» { mut T n = null; mut «U» m = null }\n",
                     "interface Box«<T>» { function T get(«U» x) }\n",
                     "record Page { string id }\n",
-                    "impl Page«<T>» { function T f(T x) { «U» z = x; return z } }\n",
+                    "impl Page { function void f() { «U» z = null } }\n",
                 ),
             ),
         ],
@@ -92,9 +82,8 @@ fn an_unknown_name_beside_a_refused_type_parameter_is_reported() {
             takes_none(NoteId::AStore, "<T>"),
             no_type("U"),
             takes_none(NoteId::AnInterface, "<T>"),
-            no_type("U"),
-            an_impl_takes_none(),
-            no_type("U"),
+            no_type_parameter("U"),
+            no_type_parameter("U"),
         ],
     );
 }
@@ -106,17 +95,9 @@ fn a_refused_type_parameter_is_unknown_outside_its_declaration() {
             "lib/a.lr",
             concat!(
                 "interface Box«<Item>» { function Item get(Item x) }\n",
-                "record Page { string id }\n",
-                "impl Page«<Item>» { function Item f(Item x) { return x } }\n",
-                "impl Page { function «Item» g() { return self } }\n",
                 "function void f(«Item» x) { }\n",
             ),
         )],
-        &[
-            takes_none(NoteId::AnInterface, "<Item>"),
-            an_impl_takes_none(),
-            no_type("Item"),
-            no_type("Item"),
-        ],
+        &[takes_none(NoteId::AnInterface, "<Item>"), no_type("Item")],
     );
 }

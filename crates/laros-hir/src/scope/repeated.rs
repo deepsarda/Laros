@@ -19,7 +19,7 @@ use laros_diagnostics::{
     messages::{F005, F048},
 };
 
-use crate::declared::{declared_at, declared_in, item_declared};
+use crate::declared::{declared_elsewhere, declared_in, on_line, taken_in_file};
 use crate::item_tree::{
     ConfigItem, Item, ItemKey, ItemKind, ItemTree, Signature, TokenGroup, UnionSig,
 };
@@ -53,9 +53,9 @@ pub fn collections_named_elsewhere(tree: &ItemTree, project: &ProjectModules) ->
                 item: item.key.clone(),
                 part: ItemPart::Name,
             };
-            let message = F005 {
+            let message = F005::AnythingElse {
                 name: item.name.clone(),
-                first: item_declared(first),
+                first: declared_elsewhere(first),
             };
             Diagnostic::new(message, anchor)
         })
@@ -85,7 +85,7 @@ impl Lists<'_> {
             Signature::Record(sig) => self.type_params(&sig.type_params, owner),
             Signature::Union(sig) => {
                 self.type_params(&sig.type_params, owner);
-                self.cases(sig, owner);
+                self.cases(sig);
             }
             Signature::Config { items } => {
                 self.settings(items, &mut 0);
@@ -93,7 +93,7 @@ impl Lists<'_> {
                 self.names(
                     entries.iter().map(|entry| &entry.name),
                     ItemPart::Env,
-                    |place| declared_at(NoteId::AnEnvEntry, place),
+                    |place| on_line(NoteId::TheVariable, place),
                 );
             }
             Signature::Tokens { groups } | Signature::Theme { groups } => self.tokens(groups),
@@ -121,42 +121,39 @@ impl Lists<'_> {
         let missing = Name::missing();
         let mut own = Vec::new();
         for (n, name) in (0..).zip(names) {
-            let around = self.scope.declared(name, true);
+            let around = self.scope.declared(name);
             own.push(if around.is_some() { &missing } else { name });
             if let Some(declared) = around {
-                let message = F005 {
-                    name: name.clone(),
-                    first: declared,
-                };
+                let message = taken_in_file(name, declared, false);
                 self.report(message, ItemPart::TypeParam(n));
             }
         }
         self.names(own, ItemPart::TypeParam, |place| {
             declared_in(
-                NoteId::TypeParameterOf,
+                NoteId::TheTypeParameterOf,
                 owner,
-                NoteId::ATypeParameter,
+                NoteId::TheTypeParameter,
                 place,
             )
         });
     }
 
     /// A union's cases, each member that is no type of its own, and each case's fields.
-    fn cases(&mut self, sig: &UnionSig, owner: Option<&Name>) {
+    fn cases(&mut self, sig: &UnionSig) {
         let missing = Name::missing();
         let names = sig.members.iter().map(|member| match member.ty {
             None => &member.name,
             Some(_) => &missing,
         });
         self.names(names, ItemPart::Member, |place| {
-            declared_in(NoteId::CaseOf, owner, NoteId::ACase, place)
+            on_line(NoteId::TheCase, place)
         });
         for (member, case) in (0..).zip(&sig.members) {
             let fields = case.params.iter().flatten().map(|field| &field.name);
             self.names(
                 fields,
                 |field| ItemPart::MemberField { member, field },
-                |place| declared_in(NoteId::FieldOf, Some(&case.name), NoteId::AField, place),
+                |place| on_line(NoteId::TheField, place),
             );
         }
     }
@@ -165,13 +162,13 @@ impl Lists<'_> {
         self.names(
             groups.iter().map(|group| &group.name),
             ItemPart::TokenGroup,
-            |place| declared_at(NoteId::ATokenGroup, place),
+            |place| on_line(NoteId::TheTokenGroup, place),
         );
         for (group, tokens) in (0..).zip(groups) {
             self.names(
                 tokens.entries.iter().map(|entry| &entry.name),
                 |token| ItemPart::Token { group, token },
-                |place| declared_at(NoteId::ATokenEntry, place),
+                |place| on_line(NoteId::TheToken, place),
             );
         }
     }
@@ -216,7 +213,7 @@ impl Lists<'_> {
             if let Some(&first) = first.get(name) {
                 let what = declared(self.at(part(first)));
                 self.report(
-                    F005 {
+                    F005::AnythingElse {
                         name: name.clone(),
                         first: what,
                     },

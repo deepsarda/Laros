@@ -58,55 +58,47 @@ fn a_comment_open_after_an_annotation_in_a_component_is_the_only_error() {
     );
 }
 
-/// For a statement, or a value, that a file's top level can't hold.
-const MOVE_IT: NoteId = NoteId::MoveIntoWhatUsesIt;
+/// `S072` at `written`, a statement that a file's top level can't hold.
+fn to_do(input: &str, written: &str) -> Diag {
+    diag(S072::ToDo {}, at(input, written, 0), written)
+}
 
-/// For what no component or function can hold either.
-const DECLARE_IT: NoteId = NoteId::RemoveItOrDeclare;
-
-/// Text a file's top level can't hold: `written`, the first line of it or its first word.
-fn not_at_the_top(input: &str, (written, fix): (&str, NoteId)) -> Diag {
-    diag(
-        S072 {
-            found: written,
-            fix,
-        },
-        at(input, written, 0),
-        written,
-    )
+/// `S072` at `written`, which no component or function can hold either.
+fn unfinished(input: &str, written: &str) -> Diag {
+    diag(S072::Unfinished {}, at(input, written, 0), written)
 }
 
 /// A `{` at the very end of the file, after code or after text a string swallowed: once a string
 /// ended with its line, looking for the block it opened never got past the end.
 #[test]
 fn a_brace_that_ends_the_file_is_part_of_its_lines_one_error() {
+    type AtTheTop = fn(&str, &str) -> Diag;
+    const TO_DO: AtTheTop = to_do;
+    const UNFINISHED: AtTheTop = unfinished;
     for (input, broken) in [
-        ("after(500ms) {\n", vec![("after(500ms) {", MOVE_IT)]),
-        ("x `run(() => {\n", vec![("x `run(() => {", MOVE_IT)]),
-        ("x `if (a) {\n", vec![("x `if (a) {", MOVE_IT)]),
-        ("if (a == \"abc) {\n", vec![("if", MOVE_IT)]),
-        ("match (s) { 1 => {\n", vec![("match", MOVE_IT)]),
+        ("after(500ms) {\n", vec![(TO_DO, "after(500ms) {")]),
+        ("x `run(() => {\n", vec![(TO_DO, "x `run(() => {")]),
+        ("x `if (a) {\n", vec![(TO_DO, "x `if (a) {")]),
+        ("if (a == \"abc) {\n", vec![(TO_DO, "if (")]),
+        ("match (s) { 1 => {\n", vec![(TO_DO, "match (s) {")]),
         // A message of the compiler, pasted into a file.
         (
             "error: Laros has no `setTimeout`.\n       Use `after(500ms) {\n",
             vec![
-                ("error: Laros has no `setTimeout`.", DECLARE_IT),
-                ("Use `after(500ms) {", MOVE_IT),
+                (UNFINISHED, "error: Laros has no `setTimeout`."),
+                (TO_DO, "Use `after(500ms) {"),
             ],
         ),
     ] {
         let expected: Vec<Diag> = broken
             .iter()
-            .map(|&line| not_at_the_top(input, line))
+            .map(|&(error, written)| error(input, written))
             .collect();
         assert_eq!(check(Entry::File, input).diags, expected, "{input}");
     }
     // The string is a mistake on a line of its own.
     let input = "match (s) {\n \"abc => {\n";
-    let expected = [
-        not_at_the_top(input, ("match", MOVE_IT)),
-        left_open(input, 0),
-    ];
+    let expected = [to_do(input, "match (s) {"), left_open(input, 0)];
     assert_eq!(check(Entry::File, input).diags, expected);
 }
 
@@ -149,7 +141,7 @@ fn a_hole_left_open_above_a_brace_that_ends_the_file_is_one_error_and_the_brace_
         check(Entry::File, input).diags,
         [
             diag(S046 { sign: "@{" }, at(input, "@{", 0), "@{"),
-            not_at_the_top(input, ("c {", MOVE_IT)),
+            to_do(input, "c {"),
         ]
     );
 }

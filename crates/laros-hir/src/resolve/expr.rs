@@ -20,10 +20,16 @@ use super::init_order::PathUse;
 use super::kept::{kept_as, kept_params};
 use super::lookup::{Namespace, Next, Place};
 use super::member::MemberAt;
-use super::misspelled_keyword::{Alone, Leaves};
 use super::{Resolution, ResolveAnchor};
 
 impl ResolveCtx<'_> {
+    /// Resolves a value that stands where a text can, all by itself: `hello` in `return hello` may be one
+    /// without its quotes.
+    pub(super) fn resolve_whole(&mut self, expr: ExprId) {
+        self.whole_value = Some(expr);
+        self.resolve_expr(expr);
+    }
+
     pub(super) fn resolve_expr(&mut self, expr_id: ExprId) {
         laros_base::maybe_grow(|| self.resolve_expr_inner(expr_id));
     }
@@ -52,7 +58,7 @@ impl ResolveCtx<'_> {
             Expr::Index { base, index } => {
                 // What an assignment sets has a place of its own, `Viewer[0].name = "Ana"` too.
                 if self.caseless.is_none_or(|(at, _)| at != *base) {
-                    self.caseless = Some((*base, Place::Indexed));
+                    self.caseless = Some((*base, Place::List));
                 }
                 self.resolve_expr(*base);
                 self.resolve_expr(*index);
@@ -71,18 +77,18 @@ impl ResolveCtx<'_> {
                 else_expr,
             } => {
                 self.resolve_expr(*cond);
-                self.resolve_expr(*then_expr);
-                self.resolve_expr(*else_expr);
+                self.resolve_whole(*then_expr);
+                self.resolve_whole(*else_expr);
             }
             Expr::Match { value, arms, .. } => {
                 self.resolve_expr(*value);
                 for arm in arms {
                     self.in_scope(|ctx| {
                         ctx.resolve_pat(arm.pat);
-                        ctx.leaving(ctx.leaves_in_arm(arm.pat), |ctx| match arm.body {
-                            MatchArmBody::Expr(e) => ctx.resolve_alone(e, Alone::Arm),
+                        match arm.body {
+                            MatchArmBody::Expr(e) => ctx.resolve_alone(e),
                             MatchArmBody::Block(b) => ctx.resolve_nested_block(b),
-                        });
+                        }
                     });
                 }
             }
@@ -94,7 +100,7 @@ impl ResolveCtx<'_> {
             Expr::Block(blk) => self.resolve_nested_block(*blk),
             Expr::List(items) => {
                 for &e in items {
-                    self.resolve_expr(e);
+                    self.resolve_whole(e);
                 }
             }
             Expr::Map(entries) => self.resolve_map(entries),
@@ -136,7 +142,7 @@ impl ResolveCtx<'_> {
                             ctx.resolve_type_ref(*param_ty);
                             ctx.declare_local(*param_local);
                         }
-                        ctx.leaving(Leaves::function(), |ctx| ctx.resolve_nested_block(*block));
+                        ctx.resolve_nested_block(*block);
                     });
                 });
             }
@@ -152,7 +158,7 @@ impl ResolveCtx<'_> {
             }
             Expr::SelfValue => {
                 if !self.in_impl() {
-                    self.report(F039 {}, ResolveAnchor::Expr(expr_id));
+                    self.report(F039::Outside {}, ResolveAnchor::Expr(expr_id));
                 }
             }
             Expr::Missing
@@ -179,7 +185,7 @@ impl ResolveCtx<'_> {
             } else {
                 self.resolve_expr(key);
             }
-            self.resolve_expr(value);
+            self.resolve_whole(value);
         }
     }
 
@@ -219,7 +225,7 @@ impl ResolveCtx<'_> {
             if ty.is_some_and(|ty| self.takes_field_name(ty, name)) {
                 self.resolve_field_name(*value);
             } else {
-                self.resolve_expr(*value);
+                self.resolve_whole(*value);
             }
         }
     }
@@ -256,6 +262,7 @@ impl ResolveCtx<'_> {
     fn resolve_call_args(&mut self, callee: ExprId, args: &[CallArg]) {
         let kept = kept_params(self.body, &self.out, callee);
         for (place, arg) in args.iter().enumerate() {
+            self.whole_value = Some(arg.value);
             if kept_as(kept, place, arg).is_some() {
                 self.resolve_expr(arg.value);
             } else {
@@ -310,6 +317,9 @@ impl ResolveCtx<'_> {
                     AttrPrefix::Plain | AttrPrefix::Class | AttrPrefix::Style => self.enclosing,
                 };
                 self.with_enclosing(enclosing, |ctx| match &attr.value {
+                    AttrValue::Value(e) if attr.prefix == AttrPrefix::Plain => {
+                        ctx.resolve_whole(*e);
+                    }
                     AttrValue::Value(e) => ctx.resolve_expr(*e),
                     AttrValue::TextWithHoles(parts) => {
                         for p in parts {

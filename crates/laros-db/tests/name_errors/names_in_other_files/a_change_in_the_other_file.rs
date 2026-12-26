@@ -62,16 +62,6 @@ fn a_private_function_that_this_file_could_call_is_told_to_be_exported() {
         ),
         (CLIENT, TOTAL, "total", (PART, on_a_click)),
         ("lib/shop.worker.lr", TOTAL, "total", (PART, on_a_click)),
-        // It runs when the app is built.
-        (
-            SERVER,
-            "function List<string> articlePaths() { return [] }\n",
-            "articlePaths",
-            (
-                "routes/blog/[slug]/page.lr",
-                "@shared(paths: «articlePaths»())\npage Article(string slug) { <p>@{slug}</p> }\n",
-            ),
-        ),
     ] {
         assert_mended_by(
             &[(path, declared), (user, used)],

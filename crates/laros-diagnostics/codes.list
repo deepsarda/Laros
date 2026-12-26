@@ -74,7 +74,7 @@ S068  `...` placeholder in a file
 S069  JSX `{…}` attribute value  retired
 S070  JSX `{…}` attribute value never closed on its line  retired
 S071  comma in a `match`: between its arms, or between the patterns of one
-S072  code at a file's top level that isn't a declaration or a setup statement
+S072  code at the top of a file that isn't a declaration or a setup statement
 S073  comparison at the start of a statement read as type arguments
 S074  type at the start of a statement with no name after it on its line
 S075  `else` that follows no `if` block, or a second one behind the last
@@ -108,7 +108,7 @@ S102  `void` written as the type of a variable, a parameter or a field
 S103  declared name with no type before it
 S104  type written after the name it's for, as in TypeScript
 S105  more than one `?` after a type
-S106  name of a function, a value, a field or a parameter that starts with an uppercase letter
+S106  name that starts with the wrong letter for what it names
 S107  `_` or a number written where a name goes
 S108  parameter or loop's item taken apart in braces or brackets, as JavaScript does
 S109  field, parameter of a `tag` or a lambda, cookie or metric with a default value or parameters it can't have
@@ -136,7 +136,7 @@ S130  `else` straight after the block of an `@if`'s last `else`  retired
 S131  closing tag with no name, where there's nothing for it to close  retired
 S140  type arguments after a value that isn't a name
 S141  rate whose number isn't in decimal, or that has no duration after its `per`
-S142  case in a pattern whose name starts lowercase
+S142  case in a pattern whose name starts lowercase  retired
 S143  `@{ }` in a pattern's string
 S144  `)`, `]` or `}` where a bracket of another kind closes
 S145  lambda with no `=>` after its parameters
@@ -162,7 +162,7 @@ S173  `=` or `+=` after a value, where no assignment can stand, like `if (a = b)
 S174  type written before a name and again after it, like `number a: number`
 S175  field in an `interface`, like `name: string`
 S176  variable declared in a condition, like `if (let user = find())`
-S177  name of a type, a case, a component, a page, a store, a tag or a theme that starts with a lowercase letter
+S177  name of a type, a case, a component, a page, a store, a tag or a theme that starts with a lowercase letter  retired
 S178  newtype with its base type after an `=`, like `newtype Email = string`
 S179  component, page or layout written as in React, like `function Card({ title }) { return <p>…</p> }`
 S180  `return` in the body of a component, a page or a layout, like `component Card() { return <p>…</p> }`
@@ -190,15 +190,15 @@ F001  file kind placed in wrong folder or wrong filename casing  retired
 F002  imported file not found
 F003  a file's name in an import or after `db.` in another letter case
 F004  imported name not exported or not shared by target module  retired
-F005  name declared more than once in the same or enclosing scope
+F005  name that something in the same or an enclosing scope has already
 F006  name used before its declaration
 F007  unknown name not declared in scope
 F008  a name of JavaScript's, React's or another language's that Laros doesn't have
 F009  parameter or record field default references a later parameter or field
 F010  initializer calls a body function that, directly or through other calls, reads a value declared below it
 F011  or-pattern alternative binds different names than the first alternative
-F012  parameter or record field default reads the parameter or field it is the default of
-F013  initializer calls a body function that, directly or through other calls, reads the value being initialized
+F012  parameter or record field default reads the parameter or field it is the default of  retired
+F013  initializer calls a body function that, directly or through other calls, reads the value being initialized  retired
 F014  a file named like a route's file (page.lr, layout.lr, not-found.lr, forbidden.lr, route.server.lr) outside routes/
 F015  tokens.lr or app.config.lr anywhere but the project root
 F016  a file in a folder inside db/
@@ -219,14 +219,14 @@ F030  an imported name that its file shares only with server files  retired
 F031  an import from the file of a page, a layout or a test, or from another one that shares nothing
 F032  a default import of a Laros file  retired
 F033  an asset imported with names, or with no name
-F034  unknown type name not declared or imported
+F034  name of a type that nothing in its place declares or imports
 F035  a JavaScript built-in name that Laros has nothing in place of  retired
-F036  a dotted type whose first part no import brings in
+F036  a dotted type whose first part no import brings in  retired
 F037  `Self` written outside an interface  retired
-F038  a `where` name that is no type parameter of its function
+F038  a `where` name that is no type parameter of its function  retired
 F039  `self` written outside an `impl`
-F040  a statement at a file's top level that calls or sets a name no package's import brings in
-F041  a setup statement in a file of a kind that takes none
+F040  a statement at a file's top level that calls or sets a name no package's import brings in  retired
+F041  a setup statement in a file of a kind that takes none  retired
 F042  a name after `db.` that names a database file in another letter case  retired
 F043  a name after `db.` that names no database file
 F044  a name read through `db.<file>` or an `import * as` that the file doesn't declare  retired
@@ -234,13 +234,13 @@ F045  a name read through `db.<file>` that the file declares and that isn't a fu
 F046  a name after `env.` that the config declares no entry for
 F047  a name after `content.` that no collection has
 F048  a record literal's field or a config's setting set more than once
-F049  a type of a Laros file written through the name of an `import * as`
+F049  a type of a Laros file written through the name of an `import * as`  retired
 F050  an import with an empty path
 F051  an import of an empty name
 F052  a file in db/ that its name gives another kind, or that server code can't name
 F053  an import path with a script's extension, where only a Laros file or a binding file has the name  retired
 F054  an import of a JavaScript file, or of a TypeScript one that isn't a .ts file  retired
-F055  a variable's first value that reads the variable itself
+F055  first value or default that needs the variable, the parameter or the field that it's for
 F056  a word of Laros's own, called as a function, like `effect(() => { … })`
 F057  a declaration of a kind that its file doesn't take
 F058  a second page or layout in the file of one

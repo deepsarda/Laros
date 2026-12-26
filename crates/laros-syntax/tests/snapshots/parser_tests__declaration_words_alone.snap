@@ -34,12 +34,6 @@ SOURCE_FILE@0..28
       NUMBER@26..27 "1"
   NEWLINE@27..28 "\n"
 === DIAGNOSTICS ===
-S072@0..4 "type"
-    found: type
-    fix: RemoveItOrDeclare
-S072@5..8 "let"
-    found: let
-    fix: RemoveItOrDeclare
-S072@9..13 "enum"
-    found: enum
-    fix: RemoveItOrDeclare
+S072.unfinished@0..4 "type"
+S072.unfinished@5..8 "let"
+S072.unfinished@9..13 "enum"

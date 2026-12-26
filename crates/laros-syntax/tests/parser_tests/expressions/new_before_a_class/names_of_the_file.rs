@@ -5,7 +5,7 @@
 //! file only speaks of one. A case of a union from another file is no name of this one's text, so
 //! none is here.
 
-use laros_diagnostics::{Arg, NoteId, messages::S106};
+use laros_diagnostics::{NoteId, messages::S106};
 
 use super::{Advice, Call, DATE, ERROR, PATTERN, Without, Write, no_new, no_new_at};
 use crate::around::assert_none;
@@ -170,9 +170,9 @@ fn a_class_with_the_name_of_a_function_of_the_file_is_called() {
             name.start += 1;
             let expected = [
                 diag(
-                    S106 {
-                        kind: NoteId::FunctionNames,
-                        fix: NoteId::RenameTo.with([Arg::from(class), Arg::from(&renamed)]),
+                    S106::Lowercase {
+                        kind: NoteId::AFunction,
+                        right: &renamed,
                     },
                     name,
                     class,

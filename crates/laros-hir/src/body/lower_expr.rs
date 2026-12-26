@@ -9,16 +9,15 @@ use laros_syntax::{
     ast::{self, AstNode},
 };
 
-use crate::item_tree::refused_names;
 use crate::literal::{Literal, decode_number_token};
 
+use super::LowerCtx;
 use super::lower_shared::{name_of, types_by_place};
 use super::model::{
     Block, BlockRole, BodyDiagnostic, ElseBranch, Expr, ExprId, InnerBodyOrigin, LocalOrigin,
     MatchArm, MatchArmBody, Pat, Path, Stmt, StmtId, TimerKind, TypeRefId, UnaryOp,
 };
 use super::ops::{binary_op, lower_literal, unary_op};
-use super::{LowerCtx, is_expr_node};
 
 impl LowerCtx {
     pub(super) fn lower_expr(&mut self, node: &SyntaxNode, role: BlockRole) -> ExprId {
@@ -105,10 +104,6 @@ impl LowerCtx {
                 Expr::Unary { op, operand }
             }
             ast::Expr::BinExpr(bin) => {
-                if let Some(names) = declared_before_op(node) {
-                    let value = self.lower_child_expr(bin.lhs(), BlockRole::Value);
-                    return self.alloc_expr(Expr::Refused { names, value }, Some(node));
-                }
                 let lhs = self.lower_child_expr(bin.lhs(), BlockRole::Value);
                 let rhs = self.lower_tested(bin.rhs(), node);
                 let op = binary_op(bin.op());
@@ -117,19 +112,14 @@ impl LowerCtx {
             ast::Expr::IsExpr(is) => {
                 let value = self.lower_child_expr(is.value(), BlockRole::Value);
                 let target = self.lower_child_type(is.ty());
-                let mut test = Expr::Is { value, target };
+                let test = Expr::Is { value, target };
                 if is.is_negated() {
                     // `x is not Admin` is `!(x is Admin)`, whose two values both stand here.
                     let operand = self.alloc_expr(test, Some(node));
                     let op = UnaryOp::Not;
-                    test = Expr::Unary { op, operand };
-                }
-                let names = declared_by_test(node);
-                if names.is_empty() {
-                    test
+                    Expr::Unary { op, operand }
                 } else {
-                    let value = self.alloc_expr(test, Some(node));
-                    Expr::Refused { names, value }
+                    test
                 }
             }
             ast::Expr::TryExpr(try_expr) => Expr::Try(self.lower_chain_start(try_expr.operand())),
@@ -419,29 +409,6 @@ fn broke_off_at_line(string: &SyntaxNode) -> bool {
         .next()
         .is_some_and(|open| open.kind() == SyntaxKind::STRING_OPEN)
         && !tokens.any(|t| t.kind() == SyntaxKind::STRING_CLOSE)
-}
-
-/// The names that the left side of the binary node `bin` would have declared, when it's one:
-/// `x` of `x := 1` where a value stands. The error node before the operator holds nothing else.
-fn declared_before_op(bin: &SyntaxNode) -> Option<Vec<Name>> {
-    let first = bin.children().next()?;
-    if first.kind() != SyntaxKind::ERROR || first.children().any(|c| is_expr_node(c.kind())) {
-        return None;
-    }
-    let names: Vec<Name> = refused_names(&first).collect();
-    (!names.is_empty()).then_some(names)
-}
-
-/// The names that the `is` test `is` would have declared, were it a pattern: `c` of `is Circle c`, and
-/// `r` of `is Circle(r)`. The error node behind its type holds them.
-fn declared_by_test(is: &SyntaxNode) -> Vec<Name> {
-    let mut names = Vec::new();
-    for error in is.children().filter(|c| c.kind() == SyntaxKind::ERROR) {
-        names.extend(refused_names(&error));
-        let fields = error.descendants().filter_map(ast::PathExpr::cast);
-        names.extend(fields.map(|field| name_of(Some(field.syntax()))));
-    }
-    names
 }
 
 /// Whether the chain in the parentheses `parens` has a `?.` of its own. One in parentheses

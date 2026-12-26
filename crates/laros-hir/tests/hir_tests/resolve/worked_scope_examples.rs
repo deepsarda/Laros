@@ -139,9 +139,9 @@ fn a_local_named_like_a_parameter_is_a_redeclaration_naming_the_parameter() {
         full(&res),
         vec![full_at(
             ResolveAnchor::Local(titles[1]),
-            F005 {
+            F005::AnythingElse {
                 name: "title",
-                first: NoteId::ParameterOf.with(["add"])
+                first: NoteId::TheParameterOf.with(["add"])
             },
             None
         )]
@@ -190,8 +190,7 @@ fn an_unknown_type_is_offered_only_type_names() {
 }
 
 /// A type one edit from a type the file declares is offered it: `Ordr` against the record
-/// `Order`, Scope's error example ("no type named Ordr is declared or imported.") with the
-/// nearest-name line its row adds.
+/// `Order`, as in Scope's error example.
 #[test]
 fn an_unknown_type_one_edit_from_a_declared_type_is_offered_it() {
     let src = concat!(
@@ -264,8 +263,7 @@ fn signature_full(src: &str, nth: usize) -> (laros_hir::Body, Vec<Full>) {
     (body, full(&res))
 }
 
-/// Scope, rule 6's error, word for word: "the default of `first` reads `last`, a parameter
-/// written after it." / "Move `last` before `first`, or work the value out in the body."
+/// Scope, rule 6's error: "The default of `first` uses `last`, which comes after it."
 #[test]
 fn a_parameter_default_reading_a_later_parameter_names_it() {
     let (body, shown) = signature_full(
@@ -279,17 +277,13 @@ fn a_parameter_default_reading_a_later_parameter_names_it() {
             F009 {
                 name: "first",
                 later: "last",
-                what: NoteId::AParameter,
-                r#where: NoteId::TheBody
             },
             None
         )]
     );
 }
 
-/// Scope, rule 7's error, word for word: "the default of `start` reads `end`, a field of Slot
-/// written after it." / "Move `end` before `start`, or work the value out in a function."; a
-/// default reading an earlier field is fine.
+/// The same between the fields of a record; a default reading an earlier field is fine.
 #[test]
 fn a_field_default_reading_a_later_field_names_it_and_an_earlier_one_is_fine() {
     let src = concat!(
@@ -305,8 +299,6 @@ fn a_field_default_reading_a_later_field_names_it_and_an_earlier_one_is_fine() {
             F009 {
                 name: "start",
                 later: "end",
-                what: NoteId::FieldOf.with(["Slot"]),
-                r#where: NoteId::AFunction
             },
             None
         )]

@@ -2,7 +2,7 @@
 //! "`props`, in a component, a page or a layout | the parameter's own name: `title` for
 //! `props.title`" (API reference → 3.10 JavaScript globals and what replaces them).
 
-use crate::{Expected, assert_errors, assert_no_errors, not_laros, unknown};
+use crate::{Expected, assert_errors, assert_no_errors, not_laros, unknown, unknown_or_text};
 
 const COMPONENT: &str = "components/a.component.lr";
 const LR: &str = "lib/a.lr";
@@ -209,7 +209,12 @@ fn props_anywhere_else_is_a_name_like_any_other() {
         ("lib/a.test.lr", "test \"a\" { log.info(«props».a) }\n"),
     ] {
         println!("{file}");
-        assert_errors(&[(path, file)], &[unknown("props", None)]);
+        let expected = if file.contains("(«props»)") {
+            unknown_or_text("props")
+        } else {
+            unknown("props", None)
+        };
+        assert_errors(&[(path, file)], &[expected]);
     }
 }
 

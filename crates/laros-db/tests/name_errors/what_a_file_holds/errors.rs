@@ -65,22 +65,20 @@ pub(super) fn not_taken(file: &File, kind: ItemKind, name: &str, own_file: &str)
 /// `S190`, at the first of what stands beside the one block of `app.config.lr`, or of `tokens.lr` where
 /// `file` says so. It's once in a file, however much stands there.
 pub(super) fn outside_the_block(file: FileKind) -> Expected {
-    in_the_block(file, NoteId::WriteTokensLike, NoteId::WriteSettingsLike)
+    if file == FileKind::Tokens {
+        error(S190::Tokens {})
+    } else {
+        error(S190::ConfigAndSomethingElse {})
+    }
 }
 
 /// `S190`, at a second block of such a file.
 pub(super) fn a_second_block(file: FileKind) -> Expected {
-    let in_the_first = NoteId::PutTokensInTheFirst;
-    in_the_block(file, in_the_first, NoteId::PutSettingsInTheFirst)
-}
-
-fn in_the_block(file: FileKind, fix_tokens: NoteId, fix_settings: NoteId) -> Expected {
-    let (what, word, fix) = if file == FileKind::Tokens {
-        (NoteId::TokensInTokens, "tokens", fix_tokens)
+    if file == FileKind::Tokens {
+        error(S190::SecondTokens {})
     } else {
-        (NoteId::SettingsInConfig, "config", fix_settings)
-    };
-    error(S190 { what, word, fix })
+        error(S190::SecondConfig {})
+    }
 }
 
 /// `F059`, at the file as a whole, which lacks the declaration it must have.

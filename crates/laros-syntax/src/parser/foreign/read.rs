@@ -9,7 +9,7 @@ use crate::SyntaxKind;
 use crate::name_case::name_of_value;
 use crate::parser::foreign::laros_type::LarosType;
 use crate::parser::foreign::names::{is_foreign_null, laros_name_in_type};
-use crate::parser::foreign::pair::{After, Pair, Place, Word, is_declaring_word, is_uppercase};
+use crate::parser::foreign::pair::{After, Pair, Place, Word, is_declaring_word};
 use crate::parser::foreign::report::{
     report_pair, report_type, report_void, report_word, short_value,
 };
@@ -47,12 +47,7 @@ pub(crate) fn parse_pair_of_statement(p: &mut Parser<'_>, pair: Pair, stands: St
     let from = p.checkpoint();
     // A type with a mistake of its own has that one alone, unless a word before is wrong too.
     if pair.after != After::BrokenType || pair.words > 0 {
-        let to_write = match pair.place {
-            Place::WithDefault(_) | Place::Alone | Place::AfterWord => {
-                name_of_value(&p.text()[name])
-            }
-            Place::Value(_) => name_to_write(p, pair.name),
-        };
+        let to_write = name_of_value(&p.text()[name]);
         report_pair(p, pair, in_laros.as_ref(), &to_write, stands);
     }
     let writes_value = has_short_value
@@ -119,17 +114,6 @@ pub(crate) fn refuse_declaring_word(p: &mut Parser<'_>) -> bool {
     p.bump();
     err.complete(p, SyntaxKind::ERROR);
     true
-}
-
-/// The name at lookahead token `n` as the message about its declaration writes it. One with a
-/// capital is a mistake of its own, reported here, and is written as that error renames it.
-pub(crate) fn name_to_write(p: &mut Parser<'_>, n: usize) -> String {
-    if is_uppercase(p, n) {
-        let range = p.nth_range(n);
-        decls::report_uppercase_constant(p, range)
-    } else {
-        p.nth_text(n).to_owned()
-    }
 }
 
 /// Takes the words of a pair.

@@ -5,7 +5,7 @@
 
 use laros_diagnostics::messages::S176;
 
-use crate::{Expected, assert_declares, assert_errors, error, unknown};
+use crate::{Expected, assert_declares, assert_errors, error, unknown_or_text};
 
 const PATH: &str = "components/c.component.lr";
 
@@ -72,7 +72,7 @@ fn a_name_declared_nowhere_is_still_an_error_below_such_a_condition() {
     let code = "if («let task = find()») { show(task, «nope») }";
     assert_errors(
         &[(PATH, &file_with(code, ""))],
-        &[declared_in_a_condition("task"), unknown("nope", None)],
+        &[declared_in_a_condition("task"), unknown_or_text("nope")],
     );
 }
 

@@ -4,7 +4,9 @@
 
 use laros_diagnostics::{NoteId, messages::S068};
 
-use crate::{Expected, assert_declares, assert_errors, error, no_type, not_laros, unknown};
+use crate::{
+    Expected, assert_declares, assert_errors, error, no_type_parameter, not_laros, unknown_or_text,
+};
 
 const LR: &str = "lib/a.lr";
 const COMPONENT: &str = "components/a.component.lr";
@@ -63,7 +65,7 @@ fn the_names_of_a_rest_parameter_are_declared_and_no_others() {
                 (path, text),
                 (&marked, "number other"),
                 names,
-                &[no_rest(list), unknown("wrong1", None)],
+                &[no_rest(list), unknown_or_text("wrong1")],
             );
         }
     }
@@ -101,11 +103,11 @@ fn a_union_case_and_an_interfaces_function_with_a_rest_parameter_are_declared() 
     assert_errors(
         &[(LR, uses)],
         &[
-            no_type("U"),
+            no_type_parameter("U"),
             not_laros("Date"),
-            no_type("U"),
+            no_type_parameter("U"),
             not_laros("Proxy"),
-            no_type("I"),
+            no_type_parameter("I"),
         ],
     );
 }
