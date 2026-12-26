@@ -52,7 +52,7 @@ pub use self::no_item::runs_on_a_server;
 pub(crate) use self::params::parse_lambda_param_list;
 pub(crate) use self::refused::bump_through_names;
 pub(crate) use self::script_function::{
-    constant_function_at, params_after, parse_constant_function, skip_to,
+    constant_function_at, declared_at, params_after, parse_constant_function, skip_to,
 };
 pub(crate) use self::setup::skip_with_lines_that_go_on;
 pub(in crate::parser) use self::strings::string_left_open_at;

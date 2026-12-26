@@ -19,6 +19,7 @@ use crate::parser::foreign::{
     Form, TypeAt, is_foreign_function_word, tokens_range, type_in_code_at,
 };
 use crate::parser::parts::end_of_brackets;
+use crate::parser::stmt::{ValueSite, borrowed, misspelled, parse_foreign_declaration};
 
 /// A function told ahead, by lookahead tokens.
 #[derive(Debug, Clone, Copy)]
@@ -64,6 +65,21 @@ pub(crate) fn member_at(p: &mut Parser<'_>) -> Option<ForeignFunction> {
             word: None,
         })
     })
+}
+
+/// [`parse_foreign_declaration`] in a file or a store, where the method of a class is a function too: `reset() {
+/// … }`. A call can stand there as well, so the `{` has to follow on its line, and `after(3s) { … }` stays a
+/// statement.
+pub(crate) fn parse_foreign_item(p: &mut Parser<'_>, site: ValueSite) -> Option<SyntaxKind> {
+    let kind = parse_foreign_declaration(p, site);
+    if kind.is_some() || misspelled::is_keyword(p.current_text()) || borrowed::at_borrowed_stmt(p) {
+        return kind;
+    }
+    let method = member_at(p)?;
+    let name = p.nth_range(method.name);
+    decls::declared_at(p, name).filter(|function| !function.body.break_before)?;
+    parse_foreign_function(p, method);
+    Some(SyntaxKind::FUNCTION_DECL)
 }
 
 /// [`foreign_function_at`] where statements stand. Nothing in Laros has a type and a name before a

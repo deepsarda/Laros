@@ -115,6 +115,62 @@ fn a_method_with_words_of_typescript_in_front_is_one_error_from_them_to_its_name
     assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1);
 }
 
+/// The name of each header, and the words in front that `function` takes the place of.
+const NEITHER_WORD_NOR_TYPE: [(&str, &str, &str); 4] = [
+    ("load(string id)", "load", ""),
+    ("load(id: string): void", "load", ""),
+    ("reset()", "reset", ""),
+    ("async load()", "load", "async "),
+];
+
+/// Where a function can stand, with `§` for its header.
+const WHERE_FUNCTIONS_STAND: [&str; 3] = [
+    "store S {\n  mut number n = 0\n  § { n = 1 }\n  number m = 2\n}\nrecord R { string s }\n",
+    "number n = 1\n§ {\n  g()\n}\nrecord R { string s }\n",
+    "impl R {\n  § { g() }\n  function number m() { return 1 }\n}\nrecord R { string s }\n",
+];
+
+/// The block behind the parentheses tells it from a call.
+#[test]
+fn a_function_with_neither_its_word_nor_its_type_is_one_error_and_declares_its_name() {
+    for text in WHERE_FUNCTIONS_STAND {
+        for (header, name, words) in NEITHER_WORD_NOR_TYPE {
+            let input = text.replace('§', header);
+            let written = at(&input, &format!("{words}{name}("), 0);
+            let written = written.start..written.end - 1;
+            let words = written.start..written.start + words.len();
+            let error = diag(
+                S196::FunctionWithoutItsWord {},
+                written.clone(),
+                &input[written],
+            );
+            let checked =
+                assert_errors(Entry::File, &input, &[error.safe_over(words, "function ")]);
+            let root = checked.root();
+            let mut declared = root
+                .descendants()
+                .filter(|node| node.kind() == SyntaxKind::FUNCTION_DECL)
+                .flat_map(|function| function.children())
+                .filter(|node| node.kind() == SyntaxKind::NAME_DEF);
+            let first = declared.next().map(|name| name.text().to_string());
+            assert_eq!(first.as_deref(), Some(name), "{input}");
+            assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1, "{input}");
+        }
+    }
+}
+
+/// No block stands behind these on their line.
+#[test]
+fn a_setup_call_is_no_function() {
+    let input = concat!(
+        "load(a)\n",
+        "Map<string, number> ages = { \"a\": 1 }\n",
+        "reset()\n",
+        "record R { string s }\n",
+    );
+    assert_parse("setup_calls_like_functions", Entry::File, input, &[]);
+}
+
 #[test]
 fn a_function_without_its_word_in_an_interface_is_one_error_and_the_one_below_stays_whole() {
     let input = "interface Shape {\n  number area()\n  function number size()\n}\n";

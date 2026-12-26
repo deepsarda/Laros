@@ -1,0 +1,82 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (76 bytes, trailing-lf) ===
+load(a)
+Map<string, number> ages = { "a": 1 }
+reset()
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..76
+  SETUP_STMT@0..7
+    CALL_EXPR@0..7
+      PATH_EXPR@0..4
+        NAME@0..4 "load"
+      ARG_LIST@4..7
+        L_PAREN@4..5 "("
+        ARG@5..6
+          PATH_EXPR@5..6
+            NAME@5..6 "a"
+        R_PAREN@6..7 ")"
+  NEWLINE@7..8 "\n"
+  VALUE_DECL@8..45
+    NAME_TYPE@8..27
+      NAME@8..11 "Map"
+      TYPE_ARG_LIST@11..27
+        LT@11..12 "<"
+        NAME_TYPE@12..18
+          KW_STRING@12..18 "string"
+        COMMA@18..19 ","
+        WHITESPACE@19..20 " "
+        NAME_TYPE@20..26
+          KW_NUMBER@20..26 "number"
+        GT@26..27 ">"
+    WHITESPACE@27..28 " "
+    NAME_DEF@28..32
+      NAME@28..32 "ages"
+    WHITESPACE@32..33 " "
+    EQ@33..34 "="
+    WHITESPACE@34..35 " "
+    MAP_EXPR@35..45
+      L_BRACE@35..36 "{"
+      WHITESPACE@36..37 " "
+      MAP_ENTRY@37..43
+        STRING_EXPR@37..40
+          STRING_OPEN@37..38 "\""
+          STRING_TEXT@38..39 "a"
+          STRING_CLOSE@39..40 "\""
+        COLON@40..41 ":"
+        WHITESPACE@41..42 " "
+        LITERAL_EXPR@42..43
+          NUMBER@42..43 "1"
+      WHITESPACE@43..44 " "
+      R_BRACE@44..45 "}"
+  NEWLINE@45..46 "\n"
+  SETUP_STMT@46..53
+    CALL_EXPR@46..53
+      PATH_EXPR@46..51
+        NAME@46..51 "reset"
+      ARG_LIST@51..53
+        L_PAREN@51..52 "("
+        R_PAREN@52..53 ")"
+  NEWLINE@53..54 "\n"
+  RECORD_DECL@54..75
+    NAME@54..60 "record"
+    WHITESPACE@60..61 " "
+    NAME_DEF@61..62
+      NAME@61..62 "R"
+    WHITESPACE@62..63 " "
+    L_BRACE@63..64 "{"
+    WHITESPACE@64..65 " "
+    FIELD_DECL@65..73
+      NAME_TYPE@65..71
+        KW_STRING@65..71 "string"
+      WHITESPACE@71..72 " "
+      NAME_DEF@72..73
+        NAME@72..73 "s"
+    WHITESPACE@73..74 " "
+    R_BRACE@74..75 "}"
+  NEWLINE@75..76 "\n"
+=== DIAGNOSTICS ===
+(none)

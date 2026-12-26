@@ -16,14 +16,11 @@ pub(crate) struct ScriptFunction {
     /// Where its `<` or its `(` stands, or its one parameter in `n => …`.
     pub(super) params: usize,
     /// The first token after its header.
-    pub(in crate::parser::decls) body: Ahead,
+    pub(crate) body: Ahead,
 }
 
 /// The function called `name`, whose parameters and block stand after its name.
-pub(in crate::parser::decls) fn declared_at(
-    p: &mut Parser<'_>,
-    name: TextRange,
-) -> Option<ScriptFunction> {
+pub(crate) fn declared_at(p: &mut Parser<'_>, name: TextRange) -> Option<ScriptFunction> {
     let params = code_at(p, name.end().into());
     let body = after_params(p, params)?;
     (body.kind == SyntaxKind::L_BRACE).then_some(ScriptFunction {

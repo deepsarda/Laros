@@ -45,7 +45,7 @@ pub(super) fn parse_members(p: &mut Parser<'_>) {
         stmt::read_misspelled_keyword(p, stmt::KeywordPlace::Declaration);
         refuse_words_in_front(p);
         let member = p.start();
-        let unread = if let Some(kind) = stmt::parse_foreign_declaration(p, ValueSite::Body) {
+        let unread = if let Some(kind) = stmt::parse_foreign_item(p, ValueSite::Body) {
             member.complete(p, kind);
             None
         } else if at_member(p) {

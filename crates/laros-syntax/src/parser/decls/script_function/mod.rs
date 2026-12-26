@@ -18,8 +18,8 @@ use crate::parser::decls::parse_name_def;
 use crate::parser::decls::value_as_body::at_no_value;
 use crate::parser::stmt::{self, StmtList};
 
-pub(crate) use self::ahead::{ScriptFunction, constant_function_at, params_after};
-pub(super) use self::ahead::{after_type_params, declared_at};
+pub(super) use self::ahead::after_type_params;
+pub(crate) use self::ahead::{ScriptFunction, constant_function_at, declared_at, params_after};
 
 /// Reads the constant at the cursor, whose value is `function`, as the function it's meant to be,
 /// into the node open around it, with one error at its `const`.

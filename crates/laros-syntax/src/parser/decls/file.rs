@@ -144,7 +144,7 @@ fn parse_file_item(p: &mut Parser<'_>, exported: Option<&str>) -> SyntaxKind {
     }
 
     // One of another language, like `let x = 3`, `enum Color { … }` or `x: number = 3`.
-    if let Some(kind) = stmt::parse_foreign_declaration(p, ValueSite::File) {
+    if let Some(kind) = stmt::parse_foreign_item(p, ValueSite::File) {
         m.complete(p, kind);
         return kind;
     }
