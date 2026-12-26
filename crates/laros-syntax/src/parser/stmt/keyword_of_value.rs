@@ -46,9 +46,12 @@ pub(crate) fn read_misspelled_keyword_of_value(p: &mut Parser<'_>) {
 /// the `match` it's meant to be. The error at the word is the one: arms that aren't Laros's, like
 /// `case 1: b`, are part of it.
 pub(crate) fn parse_switch_of_value(p: &mut Parser<'_>) -> Option<CompletedMarker> {
-    let written = word_before_parens(p)?;
-    let is_switch = written == "switch" || nearest(written, ["switch"]).is_some();
-    if !is_switch || is_header_before_body(p) || !parens::parens_then_brace(p, 1) {
+    let misspells = |p: &mut Parser<'_>| {
+        word_before_parens(p).is_some_and(|written| nearest(written, ["switch"]).is_some())
+            && !is_header_before_body(p)
+            && parens::parens_then_brace(p, 1)
+    };
+    if !p.at(SyntaxKind::KW_SWITCH) && !misspells(p) {
         return None;
     }
     borrowed::report_switch(p)?;

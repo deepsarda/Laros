@@ -83,7 +83,7 @@ function number f(number loop) { return loop + 1 }
 --- corrected
 string s = match (plan) { Free => "free"; Pro => "pro" }
 --- lookalike, lib/a.lr
-function number f(number switch) { return switch + 1 }
+function number f(number switches) { return switches + 1 }
 
 === statement: try
 --- wrong, in a function

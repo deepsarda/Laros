@@ -341,6 +341,7 @@ pub(crate) fn at_stmt_start(p: &mut Parser<'_>) -> bool {
                 | SyntaxKind::KW_IMPORT
                 | SyntaxKind::KW_EXPORT
                 | SyntaxKind::KW_EXPOSE
+                | SyntaxKind::KW_ASYNC
                 | SyntaxKind::AT
         )
 }
@@ -464,7 +465,7 @@ fn parse_keyword_stmt(p: &mut Parser<'_>, list: StmtList) -> bool {
             m.complete(p, kind);
         }
         SyntaxKind::KW_FUNCTION => parse_function(p),
-        SyntaxKind::NAME if at_words_in_front(p, list) => {
+        SyntaxKind::NAME | SyntaxKind::KW_ASYNC if at_words_in_front(p, list) => {
             decls::refuse_words_in_front(p);
             parse_stmt(p, list);
         }

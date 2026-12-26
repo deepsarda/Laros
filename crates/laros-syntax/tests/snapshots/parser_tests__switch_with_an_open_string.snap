@@ -41,7 +41,7 @@ SOURCE_FILE@0..92
       WHITESPACE@26..28 "  "
       ERROR@28..61
         ERROR@28..34
-          NAME@28..34 "switch"
+          KW_SWITCH@28..34 "switch"
         WHITESPACE@34..35 " "
         L_PAREN@35..36 "("
         STRING_EXPR@36..41

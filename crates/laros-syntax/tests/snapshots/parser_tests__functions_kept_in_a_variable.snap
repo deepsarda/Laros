@@ -79,7 +79,7 @@ SOURCE_FILE@0..153
         ERROR@74..90
           EQ@74..75 "="
           WHITESPACE@75..76 " "
-          NAME@76..81 "async"
+          KW_ASYNC@76..81 "async"
           WHITESPACE@81..82 " "
           KW_FUNCTION@82..90 "function"
         WHITESPACE@90..91 " "

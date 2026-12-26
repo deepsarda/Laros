@@ -2,15 +2,15 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (200 bytes, trailing-lf) ===
+=== SOURCE (201 bytes, trailing-lf) ===
 record R { number new; string as; boolean not }
 function number or(number and, number typeof) {
   return and + typeof
 }
-function void async() { }
+function void typeof() { }
 function boolean instanceof(R new) { return new.not }
 === OUTPUT ===
-SOURCE_FILE@0..200
+SOURCE_FILE@0..201
   RECORD_DECL@0..47
     NAME@0..6 "record"
     WHITESPACE@6..7 " "
@@ -88,54 +88,54 @@ SOURCE_FILE@0..200
       NEWLINE@117..118 "\n"
       R_BRACE@118..119 "}"
   NEWLINE@119..120 "\n"
-  FUNCTION_DECL@120..145
+  FUNCTION_DECL@120..146
     KW_FUNCTION@120..128 "function"
     WHITESPACE@128..129 " "
     NAME_TYPE@129..133
       KW_VOID@129..133 "void"
     WHITESPACE@133..134 " "
-    NAME_DEF@134..139
-      NAME@134..139 "async"
-    PARAM_LIST@139..141
-      L_PAREN@139..140 "("
-      R_PAREN@140..141 ")"
-    WHITESPACE@141..142 " "
-    BLOCK@142..145
-      L_BRACE@142..143 "{"
-      WHITESPACE@143..144 " "
-      R_BRACE@144..145 "}"
-  NEWLINE@145..146 "\n"
-  FUNCTION_DECL@146..199
-    KW_FUNCTION@146..154 "function"
-    WHITESPACE@154..155 " "
-    NAME_TYPE@155..162
-      KW_BOOLEAN@155..162 "boolean"
-    WHITESPACE@162..163 " "
-    NAME_DEF@163..173
-      NAME@163..173 "instanceof"
-    PARAM_LIST@173..180
-      L_PAREN@173..174 "("
-      PARAM@174..179
-        NAME_TYPE@174..175
-          NAME@174..175 "R"
-        WHITESPACE@175..176 " "
-        NAME_DEF@176..179
-          NAME@176..179 "new"
-      R_PAREN@179..180 ")"
-    WHITESPACE@180..181 " "
-    BLOCK@181..199
-      L_BRACE@181..182 "{"
-      WHITESPACE@182..183 " "
-      RETURN_STMT@183..197
-        KW_RETURN@183..189 "return"
-        WHITESPACE@189..190 " "
-        FIELD_EXPR@190..197
-          PATH_EXPR@190..193
-            NAME@190..193 "new"
-          DOT@193..194 "."
-          NAME@194..197 "not"
-      WHITESPACE@197..198 " "
-      R_BRACE@198..199 "}"
-  NEWLINE@199..200 "\n"
+    NAME_DEF@134..140
+      NAME@134..140 "typeof"
+    PARAM_LIST@140..142
+      L_PAREN@140..141 "("
+      R_PAREN@141..142 ")"
+    WHITESPACE@142..143 " "
+    BLOCK@143..146
+      L_BRACE@143..144 "{"
+      WHITESPACE@144..145 " "
+      R_BRACE@145..146 "}"
+  NEWLINE@146..147 "\n"
+  FUNCTION_DECL@147..200
+    KW_FUNCTION@147..155 "function"
+    WHITESPACE@155..156 " "
+    NAME_TYPE@156..163
+      KW_BOOLEAN@156..163 "boolean"
+    WHITESPACE@163..164 " "
+    NAME_DEF@164..174
+      NAME@164..174 "instanceof"
+    PARAM_LIST@174..181
+      L_PAREN@174..175 "("
+      PARAM@175..180
+        NAME_TYPE@175..176
+          NAME@175..176 "R"
+        WHITESPACE@176..177 " "
+        NAME_DEF@177..180
+          NAME@177..180 "new"
+      R_PAREN@180..181 ")"
+    WHITESPACE@181..182 " "
+    BLOCK@182..200
+      L_BRACE@182..183 "{"
+      WHITESPACE@183..184 " "
+      RETURN_STMT@184..198
+        KW_RETURN@184..190 "return"
+        WHITESPACE@190..191 " "
+        FIELD_EXPR@191..198
+          PATH_EXPR@191..194
+            NAME@191..194 "new"
+          DOT@194..195 "."
+          NAME@195..198 "not"
+      WHITESPACE@198..199 " "
+      R_BRACE@199..200 "}"
+  NEWLINE@200..201 "\n"
 === DIAGNOSTICS ===
 (none)

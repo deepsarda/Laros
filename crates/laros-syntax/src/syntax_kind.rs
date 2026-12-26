@@ -71,8 +71,9 @@ define_syntax_kind! {
         BOM,
         ERROR_CHAR,
 
-        // --- Reserved keywords (exact 28 from Language specification → Lexical structure →
+        // --- Reserved keywords (exact 30 from Language specification → Lexical structure →
         // Keywords → Reserved keywords) ---
+        KW_ASYNC,
         KW_AWAIT,
         KW_BOOLEAN,
         KW_BREAK,
@@ -98,6 +99,7 @@ define_syntax_kind! {
         KW_SELF_TYPE,
         KW_SELF,
         KW_STRING,
+        KW_SWITCH,
         KW_TRUE,
         KW_VOID,
         KW_WHILE,
@@ -368,12 +370,13 @@ impl SyntaxKind {
         )
     }
 
-    /// Returns `true` if this token is one of Laros's 28 reserved keywords.
+    /// Returns `true` if this token is one of Laros's 30 reserved keywords.
     #[must_use]
     pub const fn is_reserved_keyword(self) -> bool {
         matches!(
             self,
-            Self::KW_AWAIT
+            Self::KW_ASYNC
+                | Self::KW_AWAIT
                 | Self::KW_BOOLEAN
                 | Self::KW_BREAK
                 | Self::KW_CONTINUE
@@ -398,6 +401,7 @@ impl SyntaxKind {
                 | Self::KW_SELF_TYPE
                 | Self::KW_SELF
                 | Self::KW_STRING
+                | Self::KW_SWITCH
                 | Self::KW_TRUE
                 | Self::KW_VOID
                 | Self::KW_WHILE
@@ -408,6 +412,7 @@ impl SyntaxKind {
     #[must_use]
     pub fn from_keyword(text: &str) -> Self {
         match text {
+            "async" => Self::KW_ASYNC,
             "await" => Self::KW_AWAIT,
             "boolean" => Self::KW_BOOLEAN,
             "break" => Self::KW_BREAK,
@@ -433,6 +438,7 @@ impl SyntaxKind {
             "Self" => Self::KW_SELF_TYPE,
             "self" => Self::KW_SELF,
             "string" => Self::KW_STRING,
+            "switch" => Self::KW_SWITCH,
             "true" => Self::KW_TRUE,
             "void" => Self::KW_VOID,
             "while" => Self::KW_WHILE,
@@ -519,13 +525,14 @@ mod tests {
     }
 
     #[test]
-    fn exact_28_reserved_keywords_recognized() {
+    fn exact_30_reserved_keywords_recognized() {
         let keywords = [
-            "await", "boolean", "break", "continue", "else", "export", "expose", "false", "for",
-            "function", "if", "import", "is", "match", "mut", "never", "notFound", "nothing",
-            "null", "number", "raise", "return", "Self", "self", "string", "true", "void", "while",
+            "async", "await", "boolean", "break", "continue", "else", "export", "expose", "false",
+            "for", "function", "if", "import", "is", "match", "mut", "never", "notFound",
+            "nothing", "null", "number", "raise", "return", "Self", "self", "string", "switch",
+            "true", "void", "while",
         ];
-        assert_eq!(keywords.len(), 28);
+        assert_eq!(keywords.len(), 30);
         for kw in keywords {
             let kind = SyntaxKind::from_keyword(kw);
             assert!(kind.is_reserved_keyword(), "`{kw}` must be reserved");

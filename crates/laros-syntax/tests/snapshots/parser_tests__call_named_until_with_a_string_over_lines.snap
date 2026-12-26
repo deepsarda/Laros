@@ -1,0 +1,35 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (33 bytes, trailing-lf) ===
+until("""
+  a "b) {
+  """)
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..33
+  EXPR_STMT@0..26
+    CALL_EXPR@0..26
+      PATH_EXPR@0..5
+        NAME@0..5 "until"
+      ARG_LIST@5..26
+        L_PAREN@5..6 "("
+        ARG@6..25
+          STRING_EXPR@6..25
+            MULTILINE_STRING_OPEN@6..9 "\"\"\""
+            STRING_TEXT@9..22 "\n  a \"b) {\n  "
+            MULTILINE_STRING_CLOSE@22..25 "\"\"\""
+        R_PAREN@25..26 ")"
+  NEWLINE@26..27 "\n"
+  ASSIGN_STMT@27..32
+    PATH_EXPR@27..28
+      NAME@27..28 "y"
+    WHITESPACE@28..29 " "
+    EQ@29..30 "="
+    WHITESPACE@30..31 " "
+    LITERAL_EXPR@31..32
+      NUMBER@31..32 "2"
+  NEWLINE@32..33 "\n"
+=== DIAGNOSTICS ===
+(none)

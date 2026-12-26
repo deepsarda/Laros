@@ -55,8 +55,8 @@ fn an_elif_whose_condition_has_a_part_in_parentheses_is_one_error_at_its_word() 
 }
 
 /// The words of other languages that parentheses follow.
-const WORDS: [&str; 9] = [
-    "elif", "elsif", "elseif", "switch", "unless", "until", "foreach", "loop", "do",
+const WORDS: [&str; 8] = [
+    "elif", "elsif", "elseif", "unless", "until", "foreach", "loop", "do",
 ];
 
 /// Calls of the function `¤`, alone and in a value. The `{` of a record's literal opens no block.

@@ -171,11 +171,10 @@ fn a_call_of_your_own_function_with_such_a_name_above_a_map_has_no_error() {
         concat!(
             "unless(a)\n{ \"a\": 1 }\n",
             "until(a)\n{ \"a\": 1, \"b\": 2 }\n",
-            "switch(a)\n{ \"a\": 1 }\n",
             "foreach(l)\n{ \"a\": 1 }\n",
             "loop()\n{ \"a\": 1 }\n",
             "if (a) { g() }\nelseif(b)\n{ \"a\": 1 }\n",
-            "x = switch(a)\n{ \"a\": 1 }\n",
+            "x = unless(a)\n{ \"a\": 1 }\n",
             "loop()\n",
         ),
         &[],
@@ -183,9 +182,8 @@ fn a_call_of_your_own_function_with_such_a_name_above_a_map_has_no_error() {
 }
 
 /// Another language's words, and misspelled ones of Laros's.
-const NAMES: [&str; 11] = [
-    "switch", "swich", "unless", "until", "foreach", "elif", "elseif", "elsif", "whlie", "iff",
-    "fro",
+const NAMES: [&str; 10] = [
+    "swich", "unless", "until", "foreach", "elif", "elseif", "elsif", "whlie", "iff", "fro",
 ];
 
 /// The errors and the tree of `text` with `name` for its `¤`. A name of the same length gives the same

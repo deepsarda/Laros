@@ -16,8 +16,8 @@ use crate::{Entry, assert_parse, check};
 /// Words that start a statement elsewhere, words a letter or two away from those and from Laros's own, and
 /// words that start one in Laros with a block straight behind them.
 #[rustfmt::skip]
-const WORDS: [&str; 36] = [
-    "catch", "switch", "try", "unless", "until", "foreach", "loop", "do", "throw", "elif", "elsif", "elseif",
+const WORDS: [&str; 35] = [
+    "catch", "try", "unless", "until", "foreach", "loop", "do", "throw", "elif", "elsif", "elseif",
     "swich", "catc", "unles", "untl", "forech", "elsef", "lop", "whlie", "mathc", "iff", "fro", "evry", "aftr",
     "esle", "retrun", "batch", "watch", "retry", "effect", "mount", "head", "style", "key", "test",
 ];
@@ -149,7 +149,7 @@ fn a_call_named_like_a_statement_has_no_error_whatever_text_it_holds() {
         let tree = tree_of(&format!("zz({text})"));
         for word in WORDS {
             // One for each way in which the parser tells a statement's word there.
-            let is_in_every_place = ["catch", "switch", "unless", "evry", "effect"].contains(&word);
+            let is_in_every_place = ["catch", "swich", "unless", "evry", "effect"].contains(&word);
             let places = if is_in_every_place {
                 &places[..]
             } else {
@@ -178,7 +178,7 @@ fn a_call_named_like_a_statement_has_no_error_however_much_text_it_holds() {
         format!("{}1", "\"@{g(\")\")} {\", <b>\") \\{</b>, ".repeat(100)),
     ];
     let places = places(&PLACES[..5]);
-    let words = ["catch", "switch", "unless", "evry", "effect", "retry"];
+    let words = ["catch", "swich", "unless", "evry", "effect", "retry"];
     let mut wrong = Vec::new();
     for text in &long {
         let tree = tree_of(&format!("zz({text})"));
@@ -204,8 +204,8 @@ fn the_trees_of_calls_that_hold_text() {
             "catch(\"a) { \\\"b\\\" @{g(\")\")} {\")\ny = 2\n",
         ),
         (
-            "call_named_switch_with_a_string_over_lines",
-            "switch(\"\"\"\n  a \"b) {\n  \"\"\")\ny = 2\n",
+            "call_named_until_with_a_string_over_lines",
+            "until(\"\"\"\n  a \"b) {\n  \"\"\")\ny = 2\n",
         ),
         (
             "call_named_try_with_a_tag",

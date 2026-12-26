@@ -134,8 +134,8 @@ Map<string, number> m = {}
 --- after the quick fix
 <button on:click=@{() => log.info("a")}>a</button>
 --- lookalike
-mut boolean async = false
-<button on:click=@{() => async = true}>a</button>
+mut boolean asyncDone = false
+<button on:click=@{() => asyncDone = true}>a</button>
 
 === before: |v|
 --- wrong, in a function

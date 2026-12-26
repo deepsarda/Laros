@@ -198,9 +198,7 @@ fn a_header_in_its_parentheses_has_no_error_whatever_it_holds() {
 /// languages). What follows the call on its line is no block, though it has a brace.
 #[test]
 fn a_call_of_your_own_function_with_a_brace_behind_it_has_no_error() {
-    let words = [
-        "elif", "elsif", "elseif", "switch", "unless", "until", "foreach",
-    ];
+    let words = ["elif", "elsif", "elseif", "unless", "until", "foreach"];
     let calls = [
         "¤(a) - f(§)",
         "¤(a) == §",

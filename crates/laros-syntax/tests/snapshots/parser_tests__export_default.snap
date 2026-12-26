@@ -40,7 +40,7 @@ SOURCE_FILE@0..192
     ERROR@44..57
       NAME@44..51 "default"
       WHITESPACE@51..52 " "
-      NAME@52..57 "async"
+      KW_ASYNC@52..57 "async"
     WHITESPACE@57..58 " "
     KW_FUNCTION@58..66 "function"
     WHITESPACE@66..67 " "

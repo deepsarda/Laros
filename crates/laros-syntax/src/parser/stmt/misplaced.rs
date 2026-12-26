@@ -328,7 +328,7 @@ fn at_parens_then_brace(p: &mut Parser<'_>, n: usize) -> bool {
 /// Whether the `() =>` of a callback stands at lookahead token `n`, on the line of the word before it, as
 /// another language's `effect () => { … }` has one. It may be `async`.
 fn at_callback(p: &mut Parser<'_>, n: usize) -> bool {
-    let open = n + usize::from(p.nth_is_contextual_kw(n, "async"));
+    let open = n + usize::from(p.nth(n) == SyntaxKind::KW_ASYNC);
     !p.nth_break_before(n)
         && !p.nth_break_before(open)
         && parens::after_parens(p, open).is_some_and(|after| after.kind == SyntaxKind::FAT_ARROW)
@@ -348,7 +348,7 @@ fn skip_foreign_head(p: &mut Parser<'_>) -> Option<TextRange> {
     }
     let from = p.checkpoint();
     let err = p.start();
-    p.eat(SyntaxKind::NAME); // `async`
+    p.eat(SyntaxKind::KW_ASYNC);
     skip_brackets(p);
     p.eat(SyntaxKind::FAT_ARROW);
     err.complete(p, SyntaxKind::ERROR);
@@ -357,7 +357,7 @@ fn skip_foreign_head(p: &mut Parser<'_>) -> Option<TextRange> {
 
 /// Whether a string is left open in the [head](at_foreign_head) at lookahead token `n`.
 fn holds_open_string(p: &mut Parser<'_>, n: usize) -> bool {
-    let open = n + usize::from(p.nth_is_contextual_kw(n, "async"));
+    let open = n + usize::from(p.nth(n) == SyntaxKind::KW_ASYNC);
     at_foreign_head(p, n) && parens::hold_open_string(p, open)
 }
 
@@ -366,7 +366,7 @@ fn holds_open_string(p: &mut Parser<'_>, n: usize) -> bool {
 /// The parser → Recovery, rule 3). The block it opened is the token at the cursor from then on.
 fn read_head_with_open_string(p: &mut Parser<'_>) {
     let err = p.start();
-    p.eat(SyntaxKind::NAME); // `async`
+    p.eat(SyntaxKind::KW_ASYNC);
     expr::parse_arg_list(p);
     err.complete(p, SyntaxKind::ERROR);
     let _ = p.at_swallowed_brace();

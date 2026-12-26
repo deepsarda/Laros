@@ -22,7 +22,7 @@ page Home() {
   <button on:click=@{load}>Load</button>
 }
 --- lookalike, lib/a.lr
-function void private(boolean async) { log.info(async) }
+function void private(boolean open) { log.info(open) }
 number static = 1
 number public = static + 1
 function void show(number default) {
@@ -45,7 +45,7 @@ export function number load() {
 
 function number twice() { return load() * 2 }
 --- lookalike, lib/a.server.lr
-export function number default(number async) { return async + 1 }
+export function number default(number static) { return static + 1 }
 
 @public
 expose function number public() { return default(1) }
@@ -77,14 +77,14 @@ expose function number total() {
 
 function number twice() { return load() * 2 }
 --- lookalike, lib/a.server.lr
-export function number async() {
+export function number asyncLoad() {
   return 1
 }
 
-number load = async()
+number load = asyncLoad()
 @public
 expose function number total() {
-  return load + async()
+  return load + asyncLoad()
 }
 
 === `async` in front of a component and a page
@@ -108,13 +108,13 @@ page Home() {
   <Greeting name="Asha" />
 }
 --- lookalike, routes/page.lr
-component Greeting(string async) {
-  <p>async component Greeting: @{async}</p>
+component Greeting(string asyncName) {
+  <p>async component Greeting: @{asyncName}</p>
 }
 
 string default = "async page Home()"
 page Home() {
-  <Greeting async=@{default} />
+  <Greeting asyncName=@{default} />
 }
 
 === `private async` in front of a function
@@ -134,11 +134,11 @@ function number load() {
 
 number total = load() + 1
 --- lookalike
-number async = 1
-number private = async
+number asyncLoads = 1
+number private = asyncLoads
 function number load() {
   return private
-    + async
+    + asyncLoads
 }
 
 === `public static` in front of a function

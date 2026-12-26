@@ -332,7 +332,7 @@ fn a_function_without_its_word_still_declares_its_name() {
 }
 
 /// The name of a function under an `import` or an `expose` that a body refuses counts as declared too.
-/// An `async` on a line of its own is a name like any other.
+/// A `static` on a line of its own is a name like any other.
 #[test]
 fn a_function_without_its_word_below_a_refused_word_declares_its_name() {
     assert_errors(
@@ -344,7 +344,7 @@ fn a_function_without_its_word_below_a_refused_word_declares_its_name() {
                 "  «void g»() {}\n",
                 "  expose\n",
                 "  «void h»() {}\n",
-                "  «async»\n",
+                "  «static»\n",
                 "  «void i»() {}\n",
                 "  g()\n",
                 "  h()\n",
@@ -358,7 +358,7 @@ fn a_function_without_its_word_below_a_refused_word_declares_its_name() {
             error(S157::Import {}),
             no_word_function("void g"),
             no_word_function("void h"),
-            unknown("async", None),
+            unknown("static", None),
             no_word_function("void i"),
             error(S157::Export { word: "expose" }),
         ],

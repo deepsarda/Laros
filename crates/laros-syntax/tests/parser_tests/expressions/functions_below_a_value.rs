@@ -5,9 +5,8 @@ use crate::around::assert_none;
 use crate::{Entry, assert_parse, check};
 
 /// The words that other languages write before a declaration, and Laros has none of.
-const WORDS: [&str; 20] = [
+const WORDS: [&str; 19] = [
     "abstract",
-    "async",
     "default",
     "extern",
     "final",

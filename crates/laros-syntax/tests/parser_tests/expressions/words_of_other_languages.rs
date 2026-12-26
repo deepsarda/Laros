@@ -22,8 +22,7 @@ fn the_same_words_are_names_of_your_own() {
             "x = c.as.new\n",
             "f(not: 1, as: c)\n",
             "if (or && and) { new() }\n",
-            "async(1)\n",
-            "x = (number async) => async\n",
+            "x = (number not) => not\n",
         ),
         &[],
     );
@@ -35,9 +34,20 @@ fn the_same_words_are_names_of_your_own() {
             "function number or(number and, number typeof) {\n",
             "  return and + typeof\n",
             "}\n",
-            "function void async() { }\n",
+            "function void typeof() { }\n",
             "function boolean instanceof(R new) { return new.not }\n",
         ),
+        &[],
+    );
+}
+
+/// `||` is an operator of Laros, and Rust's `move` and the bars of its functions are no words of it.
+#[test]
+fn a_value_before_two_bars_is_the_left_side_of_an_or() {
+    assert_parse(
+        "values_before_two_bars",
+        Entry::Body,
+        "x = move || ready\nx = a\n  || b\nmove = move + 1\nmove(a)\n",
         &[],
     );
 }

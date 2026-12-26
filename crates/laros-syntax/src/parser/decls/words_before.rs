@@ -2,7 +2,7 @@
 //! and `async`, as in `private static function void save() { … }`, and the ways JavaScript exports.
 //!
 //! All the words in front of one declaration are one error, with the row of the first, in an error node of
-//! their own, and what they stand in front of is read as ever. None of them is a keyword, so a name is such a
+//! their own, and what they stand in front of is read as ever. All but `async` may be names, so one is such a
 //! word only with a declaration behind it on its line: a value called `static` reads like any other.
 
 use laros_base::TextRange;
@@ -45,7 +45,7 @@ fn words_before(
 
 /// Whether lookahead token `n` is such a word, with something behind it on its line.
 fn is_word_in_front(p: &mut Parser<'_>, n: usize) -> bool {
-    p.nth(n) == SyntaxKind::NAME
+    matches!(p.nth(n), SyntaxKind::NAME | SyntaxKind::KW_ASYNC)
         && !p.nth_break_before(n + 1)
         && words::row(p.nth_text(n), Place::Declaration)
             .is_some_and(|row| row.row().read_as == ReadAs::Word)

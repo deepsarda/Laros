@@ -82,10 +82,8 @@ pub(crate) fn kept_function_at(p: &mut Parser<'_>, name: TextRange) -> Option<Sc
         return None;
     }
     let mut value = code_at(p, token.end);
-    let next = code_at(p, value.end);
-    let is_async = &p.text()[value.start..value.end] == "async";
-    if is_async && next.kind != SyntaxKind::FAT_ARROW && !next.break_before {
-        value = next;
+    if value.kind == SyntaxKind::KW_ASYNC {
+        value = code_at(p, value.end);
     }
     let is_function = value.kind == SyntaxKind::KW_FUNCTION;
     if is_function {
@@ -133,7 +131,7 @@ fn starts_no_body(p: &Parser<'_>, token: Ahead) -> bool {
         | SyntaxKind::R_BRACE
         | SyntaxKind::KW_IMPORT
         | SyntaxKind::KW_EXPORT => true,
-        SyntaxKind::KW_FUNCTION => token.break_before,
+        SyntaxKind::KW_FUNCTION | SyntaxKind::KW_ASYNC => token.break_before,
         SyntaxKind::NAME => {
             let next = code_at(p, token.end);
             match &p.text()[token.start..token.end] {
@@ -141,7 +139,6 @@ fn starts_no_body(p: &Parser<'_>, token: Ahead) -> bool {
                     next.kind,
                     SyntaxKind::NAME | SyntaxKind::L_BRACE | SyntaxKind::L_BRACKET
                 ),
-                "async" => token.break_before && next.kind == SyntaxKind::KW_FUNCTION,
                 _ => false,
             }
         }

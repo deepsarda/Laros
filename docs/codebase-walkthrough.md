@@ -70,7 +70,7 @@ MARKUP_TEXT " left"   LT_SLASH "</"   TAG_NAME "p"   GT ">"
 
 > **Idea: the lexer has modes, and the parser picks the mode.** A Laros file mixes code, tags, text, strings and CSS. In `a < 3` the `<` is less-than, and in `(string n) => <li>` it opens a tag. Only the parser knows which one can stand there. So the lexer keeps no state of its own. The parser asks for one token at a time, and says in which mode to read it.
 
-**Only 28 words are reserved**, like `if`, `for`, `number` and `return`. Every other word is a plain `NAME` to the lexer, also `record`, `component`, `derived` and `page`. Those are *contextual keywords*: the parser looks at what follows to decide whether the word is a keyword there. That's why `string page = "x"` is legal.
+**Only 30 words are reserved**, like `if`, `for`, `number` and `return`. Every other word is a plain `NAME` to the lexer, also `record`, `component`, `derived` and `page`. Those are *contextual keywords*: the parser looks at what follows to decide whether the word is a keyword there. That's why `string page = "x"` is legal.
 
 ### Stage 2: the syntax tree
 
@@ -528,7 +528,7 @@ First decide which kind. A **reserved** word can never be a name again. A **cont
 
 **Reserved:**
 1. The spec's Keywords section.
-2. [syntax_kind.rs](../crates/laros-syntax/src/syntax_kind.rs): the token, `from_keyword`, `is_reserved_keyword`, and `can_end_statement` if a statement can end with it. A test there says "exactly 28".
+2. [syntax_kind.rs](../crates/laros-syntax/src/syntax_kind.rs): the token, `from_keyword`, `is_reserved_keyword`, and `can_end_statement` if a statement can end with it. A test there says "exactly 30".
 3. `parse_keyword_stmt` and `at_stmt_start` in [stmt/mod.rs](../crates/laros-syntax/src/parser/stmt/mod.rs), or [decls/dispatch.rs](../crates/laros-syntax/src/parser/decls/dispatch.rs) for a declaration.
 4. Any place that uses the word as a name today: the spec's examples, the standard library's table, and the word lists of the random tests ([words.rs](../crates/laros-test-support/src/fuzz/words.rs), [smooth_words.rs](../crates/laros-test-support/src/fuzz/smooth_words.rs)).
 

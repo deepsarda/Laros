@@ -39,7 +39,7 @@ const fn takes_header_and_block(read_as: ReadAs) -> bool {
 /// The word of the table at the cursor, or the one that's misspelled there, and what its statement is
 /// read as.
 fn word_at<'a>(p: &mut Parser<'a>) -> Option<(&'a str, ReadAs)> {
-    if !p.at(SyntaxKind::NAME) {
+    if !matches!(p.current(), SyntaxKind::NAME | SyntaxKind::KW_SWITCH) {
         return None;
     }
     let written = p.current_text();
@@ -60,11 +60,12 @@ fn word_at<'a>(p: &mut Parser<'a>) -> Option<(&'a str, ReadAs)> {
 }
 
 /// What the word at the cursor is read as when it starts the statement it does elsewhere: with a
-/// block, a header and a block, or a value after it. Otherwise it's a name.
+/// block, a header and a block, or a value after it. Otherwise it's a name, which `switch` never is.
 fn borrowed_at(p: &mut Parser<'_>) -> Option<ReadAs> {
     let (_, read_as) = word_at(p)?;
     let is_before_block = p.nth(1) == SyntaxKind::L_BRACE;
     let starts = match read_as {
+        ReadAs::Match if p.at(SyntaxKind::KW_SWITCH) => true,
         ReadAs::If | ReadAs::ElseIf | ReadAs::While | ReadAs::For | ReadAs::Match => {
             has_block(p, 0) || at_bare_header(p) == Some(SyntaxKind::L_BRACE)
         }
@@ -91,7 +92,7 @@ fn at_header_and_body(p: &mut Parser<'_>) -> bool {
 /// What ends a header without parentheses after the word at the cursor, on its line: the `{` of its
 /// block, or the `:` that Python writes for one. It may start with [those of a
 /// part](has_parens_around_a_part). `None` for what's no header, like the name and the `=` of a
-/// declaration, or `switch(a) == Todo { done: true }`, which compares what a call gives.
+/// declaration, or `unless(a) == Todo { done: true }`, which compares what a call gives.
 pub(super) fn at_bare_header(p: &mut Parser<'_>) -> Option<SyntaxKind> {
     if p.nth_break_before(1) {
         return None;

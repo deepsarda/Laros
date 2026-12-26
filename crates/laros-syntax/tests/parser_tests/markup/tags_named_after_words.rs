@@ -12,14 +12,8 @@ use laros_syntax::SyntaxKind;
 use super::SKIPPED_TAGS;
 use crate::reads_as::without_trivia;
 use crate::recovery::behind_the_token_before;
+use crate::reserved_keywords::RESERVED;
 use crate::{Entry, assert_errors, assert_parse, at, check, diag};
-
-/// The reserved keywords (Language specification → Lexical structure → Keywords).
-const RESERVED: [&str; 28] = [
-    "await", "boolean", "break", "continue", "else", "export", "expose", "false", "for",
-    "function", "if", "import", "is", "match", "mut", "never", "notFound", "nothing", "null",
-    "number", "raise", "return", "Self", "self", "string", "true", "void", "while",
-];
 
 /// Words that are keywords only in some places, and those of a tag's own surroundings.
 const CONTEXTUAL: [&str; 24] = [
@@ -51,7 +45,7 @@ const CONTEXTUAL: [&str; 24] = [
 
 /// Each place where a tag can start, as the name of its tree, a word a tag there is named after,
 /// and a text with `§` for the tag.
-const PLACES: [(&str, &str, Entry, &str); 28] = [
+const PLACES: [(&str, &str, Entry, &str); 30] = [
     (
         "component",
         "is",
@@ -63,6 +57,12 @@ const PLACES: [(&str, &str, Entry, &str); 28] = [
         "function",
         Entry::File,
         "page P() {\n  §\n}\nrecord Below { string s }\n",
+    ),
+    (
+        "layout",
+        "switch",
+        Entry::File,
+        "layout L(Markup children) {\n  §\n}\nrecord Below { string s }\n",
     ),
     (
         "line_below_a_tag",
@@ -125,6 +125,12 @@ const PLACES: [(&str, &str, Entry, &str); 28] = [
     ("named_argument", "true", Entry::Body, "f(a: §)\ny = 1\n"),
     ("list", "nothing", Entry::Body, "x = [§, 1]\ny = 1\n"),
     ("map", "notFound", Entry::Body, "x = { \"a\": § }\ny = 1\n"),
+    (
+        "records_field",
+        "async",
+        Entry::Body,
+        "x = R { a: § }\ny = 1\n",
+    ),
     ("returned_value", "return", Entry::Body, "return §\n"),
     (
         "operators_right_side",

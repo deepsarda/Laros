@@ -1,0 +1,72 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (93 bytes, trailing-lf) ===
+layout L(Markup children) {
+  <switch-land a="b">x</switch-land>
+}
+record Below { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..93
+  LAYOUT_DECL@0..66
+    NAME@0..6 "layout"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "L"
+    PARAM_LIST@8..25
+      L_PAREN@8..9 "("
+      PARAM@9..24
+        NAME_TYPE@9..15
+          NAME@9..15 "Markup"
+        WHITESPACE@15..16 " "
+        NAME_DEF@16..24
+          NAME@16..24 "children"
+      R_PAREN@24..25 ")"
+    WHITESPACE@25..26 " "
+    BLOCK@26..66
+      L_BRACE@26..27 "{"
+      NEWLINE@27..28 "\n"
+      WHITESPACE@28..30 "  "
+      EXPR_STMT@30..64
+        ELEMENT@30..64
+          START_TAG@30..49
+            LT@30..31 "<"
+            TAG_NAME@31..42 "switch-land"
+            WHITESPACE@42..43 " "
+            TAG_ATTRIBUTE@43..48
+              ATTR_NAME@43..44 "a"
+              EQ@44..45 "="
+              ATTR_VALUE_STR@45..48
+                STRING_OPEN@45..46 "\""
+                ATTR_TEXT@46..47 "b"
+                STRING_CLOSE@47..48 "\""
+            GT@48..49 ">"
+          CONTENT@49..50
+            MARKUP_TEXT@49..50 "x"
+          END_TAG@50..64
+            LT_SLASH@50..52 "</"
+            TAG_NAME@52..63 "switch-land"
+            GT@63..64 ">"
+      NEWLINE@64..65 "\n"
+      R_BRACE@65..66 "}"
+  NEWLINE@66..67 "\n"
+  RECORD_DECL@67..92
+    NAME@67..73 "record"
+    WHITESPACE@73..74 " "
+    NAME_DEF@74..79
+      NAME@74..79 "Below"
+    WHITESPACE@79..80 " "
+    L_BRACE@80..81 "{"
+    WHITESPACE@81..82 " "
+    FIELD_DECL@82..90
+      NAME_TYPE@82..88
+        KW_STRING@82..88 "string"
+      WHITESPACE@88..89 " "
+      NAME_DEF@89..90
+        NAME@89..90 "s"
+    WHITESPACE@90..91 " "
+    R_BRACE@91..92 "}"
+  NEWLINE@92..93 "\n"
+=== DIAGNOSTICS ===
+(none)

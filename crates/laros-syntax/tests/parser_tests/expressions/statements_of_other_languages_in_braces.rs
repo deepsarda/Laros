@@ -1,4 +1,4 @@
-//! The words that start a statement in other languages, like `switch` and `loop`, as the names of fields.
+//! The words that start a statement in other languages, like `unless` and `loop`, as the names of fields.
 //! "These words aren't keywords" (Language specification → Statements → Statements of other languages), so
 //! each may name one.
 
@@ -11,7 +11,7 @@ use crate::{Entry, assert_errors, assert_parse};
 #[test]
 fn such_a_word_with_a_colon_after_it_is_a_name() {
     let input = concat!(
-        "g({ try: 1, loop: 2, do: 3, throw: 4, switch: 5, unless: 6, until: 7, foreach: 8 })\n",
+        "g({ try: 1, loop: 2, do: 3, throw: 4, unless: 5, until: 6, foreach: 7 })\n",
         "x = Todo { try: 1, loop: 2 }\n",
         "x = { throw: throw }\n",
     );

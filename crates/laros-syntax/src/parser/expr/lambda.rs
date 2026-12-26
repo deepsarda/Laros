@@ -57,19 +57,9 @@ pub(super) fn head_at(p: &mut Parser<'_>) -> Option<Head> {
     head_from(p, 0)
 }
 
-/// The lambda after the `async` at the cursor, on its line, if one stands there. No name goes on
-/// with a lambda, so `async(a)` stays a call, and `async || a` has an operator. **`async()` is a call
-/// too**, whatever goes on after it, like the `cleanup` of a `mount` or a `<b`: only an arrow or a `{`
-/// makes it a lambda.
-fn head_after_async(p: &mut Parser<'_>) -> Option<Head> {
-    if !p.at_contextual_kw("async") || p.nth_break_before(1) || p.nth(1) == SyntaxKind::PIPE_PIPE {
-        return None;
-    }
-    let has_no_params = p.nth(1) == SyntaxKind::L_PAREN && p.nth(2) == SyntaxKind::R_PAREN;
-    if has_no_params && p.nth(3) != SyntaxKind::L_BRACE && arrow_at(p, 3).is_none() {
-        return None;
-    }
-    head_from(p, 1)
+/// Whether the `async` at the cursor has a lambda after it on its line.
+pub(super) fn at_async_lambda(p: &mut Parser<'_>) -> bool {
+    p.at(SyntaxKind::KW_ASYNC) && !p.nth_break_before(1) && head_from(p, 1).is_some()
 }
 
 /// The lambda that starts at lookahead token `n`, if one does.
@@ -275,7 +265,7 @@ fn arrow_at(p: &mut Parser<'_>, n: usize) -> Option<usize> {
 /// Takes JavaScript's `async` at the cursor, if a lambda follows it on its line, as an error node with
 /// one error.
 pub(super) fn skip_async(p: &mut Parser<'_>) {
-    if head_after_async(p).is_none() {
+    if !at_async_lambda(p) {
         return;
     }
     let word = p.current_range();
@@ -284,11 +274,6 @@ pub(super) fn skip_async(p: &mut Parser<'_>) {
     let err = p.start();
     p.bump();
     err.complete(p, SyntaxKind::ERROR);
-}
-
-/// Whether `async` and a lambda stand at the cursor, where a statement or an arm's value starts.
-pub(super) fn at_async_lambda(p: &mut Parser<'_>) -> bool {
-    head_after_async(p).is_some()
 }
 
 /// The lambda at the cursor, whose parameters are written as `head` says.

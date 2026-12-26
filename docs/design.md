@@ -7478,14 +7478,14 @@ error: `größe` isn't a name: a name's letters are a to z and A to Z.
 
 #### Reserved keywords
 
-These 28 words **can't** be used as names. The parser needs each of them at the start of a statement or inside an expression:
+These 30 words **can't** be used as names. The parser needs nearly all of them at the start of a statement or inside an expression:
 
 ```ebnf
-reserved_keyword = "await" | "boolean" | "break" | "continue" | "else" | "export"
-                 | "expose" | "false" | "for" | "function" | "if" | "import"
-                 | "is" | "match" | "mut" | "never" | "notFound" | "nothing"
-                 | "null" | "number" | "raise" | "return" | "Self" | "self"
-                 | "string" | "true" | "void" | "while" .
+reserved_keyword = "async" | "await" | "boolean" | "break" | "continue" | "else"
+                 | "export" | "expose" | "false" | "for" | "function" | "if"
+                 | "import" | "is" | "match" | "mut" | "never" | "notFound"
+                 | "nothing" | "null" | "number" | "raise" | "return" | "Self"
+                 | "self" | "string" | "switch" | "true" | "void" | "while" .
 ```
 
 Each word is listed with the grammar rule that uses it, so the list can be checked against the grammar:
@@ -7507,6 +7507,7 @@ Each word is listed with the grammar rule that uses it, so the list can be check
 | `mut` | `ValueKind`, in **Declarations** |
 | `import` | `ImportDecl`, in **Modules** |
 | `export`, `expose` | `Declaration`, in **Declarations** |
+| `async`, `switch` | None. Laros has no use for them, and reads them as the words of other languages that they are |
 
 Two exceptions. **A setting's name in `app.config.lr`** may be a reserved word, as in `runtimeText { notFound: "No such page." }`: only a name can stand there. And a reserved word **may** be the member name directly after `.` or `?.`, as in `done.for(todo.id)`. Only a member name can follow a dot, so the word can't be read as a keyword there. You still can't **declare** a member with a reserved name. The members that have one are built in, like `for` on an action, or come from an npm package. **As a map's key, such a word stands in quotes**, like every key that's text: for `{ function: tool }` the error says "Write "function": tool.", not to choose another name. A word that's a value by itself is a key as it stands: `{ true: "yes", false: "no" }` is a `Map<boolean, string>`.
 
@@ -27387,7 +27388,7 @@ The last pass turns each tree into **modules**: it decides each module's id, gat
 
 **Names.** A temporary is named after what it holds (`p$` for the `Result` of a `Product p`, `s$` for a read started in the background), numbered only when two would clash, in written order (rule 6). An item keeps its name in code. A runtime function starts with `$`, so it can't clash with a name of yours, since a Laros name can't hold `$` (Language specification → **Lexical structure**, under **Names**). **Four other clashes are handled by one rule each**:
 - **A Laros name that is one of the compiler's own names is printed with a `$` after it.** The compiler's own parameters and locals have short plain names, which the worked examples below show: `ctx`, `caller`, `run`, `r`, `i`, `s`, `t` (a task's run), `place`, `env`, `props`, `data`, and the line guard's `e`. A Laros parameter or local can have any of them (`run` is an ordinary name, and the action method's), and it would shadow the compiler's own, so `$wait(run, s$)` would get your value. So a Laros `run` is printed `run$`. No Laros name holds a `$`, so `run$` is never yours; a temporary that would take the same text is numbered instead.
-- **A Laros name that is a reserved word in strict JavaScript** (`delete`, `new`, `class`, `default`, `let`, `static`, `yield`, `arguments`, `eval` and the rest of that list) is a legal Laros name, since Laros reserves only its own 28 words (Language specification → **Lexical structure**, under **Reserved keywords**), and a syntax error in an ES module. It's printed the same way: `delete$`.
+- **A Laros name that is a reserved word in strict JavaScript** (`delete`, `new`, `class`, `default`, `let`, `static`, `yield`, `arguments`, `eval` and the rest of that list) is a legal Laros name, since Laros reserves only its own 30 words (Language specification → **Lexical structure**, under **Reserved keywords**), and a syntax error in an ES module. It's printed the same way: `delete$`.
 - **A Laros name that is a global the emitted code itself names** is printed the same way. The emitted code names a few of JavaScript's and the browser's globals in place: `undefined`, `globalThis`, `Promise`, `JSON`, `Object`, `Array`, `Math`, `Symbol`, and in browser code `window` and `document`, which the `dom` row below writes in place (`window.devicePixelRatio`). A Laros local called `window` or `undefined` would shadow it, so it's printed `window$`. The list is one constant of the emitters, beside the compiler's own names, and a test checks that every global an emitter prints is on it.
 - **An imported API function whose name an item of the module also has** (a file's own `trim`, which the spec allows: **Declarations**, under **Scope**, rule 3, beside a call of `name.trim()`) is imported under an alias: `import { trim as trim$1 } from "std/string"`.
 
@@ -28843,7 +28844,7 @@ The Language specification reads a file in three modes, code, markup and CSS (**
 
 | Mode | Entered | Left | Gives |
 | --- | --- | --- | --- |
-| **Code** | At the file's start, a body or block, `@{`, `@if (` and the other switches | When the parser enters another mode | Names, the 28 reserved keywords, literals, operators, and `@` alone, which the parser joins to the name after it, so `@ public` is an attribute (Language specification → **Attributes**, under **Syntax**) |
+| **Code** | At the file's start, a body or block, `@{`, `@if (` and the other switches | When the parser enters another mode | Names, the 30 reserved keywords, literals, operators, and `@` alone, which the parser joins to the name after it, so `@ public` is an attribute (Language specification → **Attributes**, under **Syntax**) |
 | **Tag** | At a tag's `<`, and at a closing tag's `</`. It reads the tag's name, `-` included (`my-widget`) | At `>` or `/>` | `<` or `</`, the name, attribute names (`class:done` is one), `=`, `"`, `@{`, comments |
 | **Attribute text** | After a value's opening `"` | At its closing `"` | Text, escapes like `\@`, and `@{`, the one switch there |
 | **Content** | After a start tag's `>` | Where the element's closing tag starts | Text with its white space, `@{`, the `@` keywords, escapes like `\@`, comments. **At a `<` that doesn't start a comment it gives nothing**: it stops, and the parser asks Tag mode for the `<` or the `</` |

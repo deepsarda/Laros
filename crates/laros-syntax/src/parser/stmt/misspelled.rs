@@ -365,7 +365,10 @@ pub(super) fn has_behind(p: &mut Parser<'_>, keyword: &str, shape: Shape) -> boo
 /// Whether what the declaration of a `keyword` names stands behind the word at the cursor.
 fn starts_declaration(p: &mut Parser<'_>, keyword: &str) -> bool {
     match p.nth(1) {
-        SyntaxKind::KW_FUNCTION | SyntaxKind::KW_MUT | SyntaxKind::L_BRACE => return true,
+        SyntaxKind::KW_FUNCTION
+        | SyntaxKind::KW_ASYNC
+        | SyntaxKind::KW_MUT
+        | SyntaxKind::L_BRACE => return true,
         SyntaxKind::STRING_OPEN => return keyword == "import" || junk::string_before_block(p, 1),
         SyntaxKind::STAR => {
             return matches!(keyword, "import" | "export") && at_star_of_module(p, 1);

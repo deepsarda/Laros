@@ -1,0 +1,188 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (234 bytes, trailing-lf) ===
+record R { @named("async") boolean isAsync; @named("switch") string light }
+Map<string, number> m = { "async": 1, "switch": 2 }
+component C() {
+  <script async src="/a.js"></script>
+  <p>@{m.async} async, @{m?.switch(1)} switch</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..234
+  RECORD_DECL@0..75
+    NAME@0..6 "record"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "R"
+    WHITESPACE@8..9 " "
+    L_BRACE@9..10 "{"
+    WHITESPACE@10..11 " "
+    FIELD_DECL@11..42
+      ATTRIBUTE@11..26
+        AT@11..12 "@"
+        NAME_REF@12..17
+          NAME@12..17 "named"
+        ATTR_ARG_LIST@17..26
+          L_PAREN@17..18 "("
+          ARG@18..25
+            STRING_EXPR@18..25
+              STRING_OPEN@18..19 "\""
+              STRING_TEXT@19..24 "async"
+              STRING_CLOSE@24..25 "\""
+          R_PAREN@25..26 ")"
+      WHITESPACE@26..27 " "
+      NAME_TYPE@27..34
+        KW_BOOLEAN@27..34 "boolean"
+      WHITESPACE@34..35 " "
+      NAME_DEF@35..42
+        NAME@35..42 "isAsync"
+    SEMI@42..43 ";"
+    WHITESPACE@43..44 " "
+    FIELD_DECL@44..73
+      ATTRIBUTE@44..60
+        AT@44..45 "@"
+        NAME_REF@45..50
+          NAME@45..50 "named"
+        ATTR_ARG_LIST@50..60
+          L_PAREN@50..51 "("
+          ARG@51..59
+            STRING_EXPR@51..59
+              STRING_OPEN@51..52 "\""
+              STRING_TEXT@52..58 "switch"
+              STRING_CLOSE@58..59 "\""
+          R_PAREN@59..60 ")"
+      WHITESPACE@60..61 " "
+      NAME_TYPE@61..67
+        KW_STRING@61..67 "string"
+      WHITESPACE@67..68 " "
+      NAME_DEF@68..73
+        NAME@68..73 "light"
+    WHITESPACE@73..74 " "
+    R_BRACE@74..75 "}"
+  NEWLINE@75..76 "\n"
+  VALUE_DECL@76..127
+    NAME_TYPE@76..95
+      NAME@76..79 "Map"
+      TYPE_ARG_LIST@79..95
+        LT@79..80 "<"
+        NAME_TYPE@80..86
+          KW_STRING@80..86 "string"
+        COMMA@86..87 ","
+        WHITESPACE@87..88 " "
+        NAME_TYPE@88..94
+          KW_NUMBER@88..94 "number"
+        GT@94..95 ">"
+    WHITESPACE@95..96 " "
+    NAME_DEF@96..97
+      NAME@96..97 "m"
+    WHITESPACE@97..98 " "
+    EQ@98..99 "="
+    WHITESPACE@99..100 " "
+    MAP_EXPR@100..127
+      L_BRACE@100..101 "{"
+      WHITESPACE@101..102 " "
+      MAP_ENTRY@102..112
+        STRING_EXPR@102..109
+          STRING_OPEN@102..103 "\""
+          STRING_TEXT@103..108 "async"
+          STRING_CLOSE@108..109 "\""
+        COLON@109..110 ":"
+        WHITESPACE@110..111 " "
+        LITERAL_EXPR@111..112
+          NUMBER@111..112 "1"
+      COMMA@112..113 ","
+      WHITESPACE@113..114 " "
+      MAP_ENTRY@114..125
+        STRING_EXPR@114..122
+          STRING_OPEN@114..115 "\""
+          STRING_TEXT@115..121 "switch"
+          STRING_CLOSE@121..122 "\""
+        COLON@122..123 ":"
+        WHITESPACE@123..124 " "
+        LITERAL_EXPR@124..125
+          NUMBER@124..125 "2"
+      WHITESPACE@125..126 " "
+      R_BRACE@126..127 "}"
+  NEWLINE@127..128 "\n"
+  COMPONENT_DECL@128..233
+    NAME@128..137 "component"
+    WHITESPACE@137..138 " "
+    NAME_DEF@138..139
+      NAME@138..139 "C"
+    PARAM_LIST@139..141
+      L_PAREN@139..140 "("
+      R_PAREN@140..141 ")"
+    WHITESPACE@141..142 " "
+    BLOCK@142..233
+      L_BRACE@142..143 "{"
+      NEWLINE@143..144 "\n"
+      WHITESPACE@144..146 "  "
+      EXPR_STMT@146..181
+        ELEMENT@146..181
+          START_TAG@146..172
+            LT@146..147 "<"
+            TAG_NAME@147..153 "script"
+            WHITESPACE@153..154 " "
+            TAG_ATTRIBUTE@154..159
+              ATTR_NAME@154..159 "async"
+            WHITESPACE@159..160 " "
+            TAG_ATTRIBUTE@160..171
+              ATTR_NAME@160..163 "src"
+              EQ@163..164 "="
+              ATTR_VALUE_STR@164..171
+                STRING_OPEN@164..165 "\""
+                ATTR_TEXT@165..170 "/a.js"
+                STRING_CLOSE@170..171 "\""
+            GT@171..172 ">"
+          CONTENT@172..172
+          END_TAG@172..181
+            LT_SLASH@172..174 "</"
+            TAG_NAME@174..180 "script"
+            GT@180..181 ">"
+      NEWLINE@181..182 "\n"
+      WHITESPACE@182..184 "  "
+      EXPR_STMT@184..231
+        ELEMENT@184..231
+          START_TAG@184..187
+            LT@184..185 "<"
+            TAG_NAME@185..186 "p"
+            GT@186..187 ">"
+          CONTENT@187..227
+            INSERTION_EXPR@187..197
+              AT_BRACE@187..189 "@{"
+              EXPR_STMT@189..196
+                FIELD_EXPR@189..196
+                  PATH_EXPR@189..190
+                    NAME@189..190 "m"
+                  DOT@190..191 "."
+                  KW_ASYNC@191..196 "async"
+              R_BRACE@196..197 "}"
+            MARKUP_TEXT@197..205 " async, "
+            INSERTION_EXPR@205..220
+              AT_BRACE@205..207 "@{"
+              EXPR_STMT@207..219
+                CALL_EXPR@207..219
+                  FIELD_EXPR@207..216
+                    PATH_EXPR@207..208
+                      NAME@207..208 "m"
+                    QUESTION_DOT@208..210 "?."
+                    KW_SWITCH@210..216 "switch"
+                  ARG_LIST@216..219
+                    L_PAREN@216..217 "("
+                    ARG@217..218
+                      LITERAL_EXPR@217..218
+                        NUMBER@217..218 "1"
+                    R_PAREN@218..219 ")"
+              R_BRACE@219..220 "}"
+            MARKUP_TEXT@220..227 " switch"
+          END_TAG@227..231
+            LT_SLASH@227..229 "</"
+            TAG_NAME@229..230 "p"
+            GT@230..231 ">"
+      NEWLINE@231..232 "\n"
+      R_BRACE@232..233 "}"
+  NEWLINE@233..234 "\n"
+=== DIAGNOSTICS ===
+(none)

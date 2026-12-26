@@ -9,6 +9,7 @@ use laros_syntax::SyntaxKind;
 
 use crate::around::assert_none;
 use crate::reads_as::without_trivia;
+use crate::reserved_keywords::RESERVED;
 use crate::type_errors::no_type;
 use crate::{Entry, assert_errors, assert_parse, at, check, diag};
 
@@ -31,13 +32,6 @@ fn a_call_after_a_question_mark_is_a_call_whatever_colons_its_arguments_hold() {
     );
     assert_eq!(checked.count(SyntaxKind::TRY_EXPR), 7);
 }
-
-/// The 28 reserved words (Lexical structure → Keywords → Reserved keywords).
-const RESERVED: [&str; 28] = [
-    "await", "boolean", "break", "continue", "else", "export", "expose", "false", "for",
-    "function", "if", "import", "is", "match", "mut", "never", "notFound", "nothing", "null",
-    "number", "raise", "return", "Self", "self", "string", "true", "void", "while",
-];
 
 /// "A reserved word used as a member name, directly after `.` or `?.`, counts as an `identifier`"
 /// (Lexical structure → Statements and line breaks), so a statement or a field can end with one, and

@@ -46,13 +46,13 @@ function number unless(number a) { return a }
 function number until(number a) { return a }
 function void foreach(List<number> l, (number) => void go) {}
 function void loop(() => void go) {}
-function number switch(number a) { return a }
+function number do(number a) { return a }
 function number print(number a) { return a }
 function void f(Switch s, number elif, number func, number var, number const, number then, number end, number begin) {
-  number a = unless(1) + until(2) - switch(elif)
+  number a = unless(1) + until(2) - do(elif)
   loop(() => { log.info("a") })
   foreach([1, 2], (number x) => { log.info(x) })
-  switch(1)
+  do(1)
   print(func)
   number b = s.delete + s.default - var * const
   boolean c = s.throw && s.try == "catch"

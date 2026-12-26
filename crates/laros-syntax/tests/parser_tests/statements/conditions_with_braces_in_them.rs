@@ -63,10 +63,7 @@ fn a_condition_with_braces_above_the_statements_block_is_the_same_one_error() {
     let mut wrong = Vec::new();
     let mut all = 0;
     for statement in IFS_AND_LOOPS.iter().chain(&OTHERS) {
-        // As a value, a `switch (a)` above braces may be a call above a map: the rule is for "where one starts
-        // a statement".
-        let starts_one = !statement.place.1.starts_with("x = ");
-        if !starts_one || !statement.written.contains("(§) {") {
+        if !statement.written.contains("(§) {") {
             continue;
         }
         let written = statement.written.replace("(§) {", "(§)\n{");
@@ -77,7 +74,7 @@ fn a_condition_with_braces_above_the_statements_block_is_the_same_one_error() {
             all += 1;
         }
     }
-    assert_eq!(all, 7 * WITH_BRACES.len());
+    assert_eq!(all, 8 * WITH_BRACES.len());
     assert_none(&wrong, all);
 }
 
@@ -163,7 +160,7 @@ const ARGUMENTS: [&str; 12] = [
 
 /// Another language's words, Laros's own with a mistake, and a name like any other.
 const NAMES: [&str; 8] = [
-    "unless", "switch", "until", "foreach", "elif", "whlie", "iff", "run",
+    "unless", "swich", "until", "foreach", "elif", "whlie", "iff", "run",
 ];
 
 /// What such a call may stand above or in, with `¤` for it.

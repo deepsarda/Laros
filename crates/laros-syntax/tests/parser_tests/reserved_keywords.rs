@@ -10,6 +10,14 @@ use laros_diagnostics::{
 use crate::reads_as::without_trivia;
 use crate::{Entry, assert_errors, assert_parse, assert_tree, at, behind, check, diag};
 
+/// All 30 of them (Language specification → Lexical structure → Keywords → Reserved keywords).
+#[rustfmt::skip]
+pub(crate) const RESERVED: [&str; 30] = [
+    "async", "await", "boolean", "break", "continue", "else", "export", "expose", "false", "for",
+    "function", "if", "import", "is", "match", "mut", "never", "notFound", "nothing", "null",
+    "number", "raise", "return", "Self", "self", "string", "switch", "true", "void", "while",
+];
+
 /// A keyword as a declared name, at the `nth` time `keyword` is written.
 fn keyword_as_name(input: &str, keyword: &str, nth: usize) -> crate::Diag {
     diag(S095 { name: keyword }, at(input, keyword, nth), keyword)
@@ -17,14 +25,18 @@ fn keyword_as_name(input: &str, keyword: &str, nth: usize) -> crate::Diag {
 
 #[test]
 fn a_keyword_as_a_function_name_is_one_error() {
-    let input = "function number if(string s) { return 1 }\n";
-    assert_errors(Entry::File, input, &[keyword_as_name(input, "if", 0)]);
+    for keyword in ["if", "async", "switch"] {
+        let input = format!("function number {keyword}(string s) {{ return 1 }}\n");
+        assert_errors(Entry::File, &input, &[keyword_as_name(&input, keyword, 0)]);
+    }
 }
 
 #[test]
 fn a_keyword_as_a_parameter_name_is_one_error() {
-    let input = "function number f(string return) { return 1 }\n";
-    assert_errors(Entry::File, input, &[keyword_as_name(input, "return", 0)]);
+    for keyword in ["return", "async", "switch"] {
+        let input = format!("function number f(string {keyword}) {{ return 1 }}\n");
+        assert_errors(Entry::File, &input, &[keyword_as_name(&input, keyword, 0)]);
+    }
 }
 
 /// Three mistakes are three errors: the function's name, its parameter's, and a `return` whose
@@ -117,16 +129,29 @@ fn keywords_after_a_dot_are_member_names() {
     assert_parse("keywords_as_members", Entry::Body, "x.return\ny?.if\n", &[]);
 }
 
+/// A tag's attribute, a key in quotes and an outside name are no names of Laros's, so each may be such a word.
+#[test]
+fn keywords_as_attributes_quoted_keys_and_outside_names_have_no_error() {
+    assert_parse(
+        "keywords_that_name_nothing",
+        Entry::File,
+        concat!(
+            "record R { @named(\"async\") boolean isAsync; @named(\"switch\") string light }\n",
+            "Map<string, number> m = { \"async\": 1, \"switch\": 2 }\n",
+            "component C() {\n",
+            "  <script async src=\"/a.js\"></script>\n",
+            "  <p>@{m.async} async, @{m?.switch(1)} switch</p>\n",
+            "}\n",
+        ),
+        &[],
+    );
+}
+
 /// "**A setting's name in `app.config.lr`** may be a reserved word: only a name can stand there"
 /// (Language specification → Keywords), on a line of its own too, where a declaration could begin.
 #[test]
 fn every_keyword_before_a_colon_is_a_settings_name() {
     const BELOW_A_VALUE: &str = "config {\n  app {\n    port: 1\n    §: a\n    name: b\n  }\n}\n";
-    let keywords = [
-        "await", "boolean", "break", "continue", "else", "export", "expose", "false", "for",
-        "function", "if", "import", "is", "match", "mut", "never", "notFound", "nothing", "null",
-        "number", "raise", "return", "Self", "self", "string", "true", "void", "while",
-    ];
     for config in [
         "config { §: a }\n",
         "config { app { §: a }; port: 1 }\n",
@@ -137,7 +162,7 @@ fn every_keyword_before_a_colon_is_a_settings_name() {
         assert_eq!(named.diags, [], "{config:?}");
         let tree = without_trivia(&named.root()).join("\n");
         assert_eq!(tree.matches("\"theme\"").count(), 1, "{tree}");
-        for keyword in keywords {
+        for keyword in RESERVED {
             if keyword == "is" && config == BELOW_A_VALUE {
                 continue;
             }

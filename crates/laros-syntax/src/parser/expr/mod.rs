@@ -72,11 +72,12 @@ pub(crate) use self::strings::{parse_string_expr, parse_string_without_values};
 pub(crate) use self::ternary::at_ternary;
 
 /// Whether an expression starts at the cursor: a prefix operator, or a primary
-/// expression, a lambda's `(` included, and the bars of [Rust's](lambda::Head::Bars).
+/// expression, a lambda's `(` included, the bars of [Rust's](lambda::Head::Bars), and the `async` before one.
 pub(crate) fn at_expr_start(p: &mut Parser<'_>) -> bool {
     operators::is_prefix_op(p.current())
         || matches!(p.current(), SyntaxKind::PIPE | SyntaxKind::PIPE_PIPE)
         || atoms::at_primary_start(p)
+        || lambda::at_async_lambda(p)
 }
 
 /// Parses any expression. An assignment is none, so a `=` or a `+=` after the expression is one

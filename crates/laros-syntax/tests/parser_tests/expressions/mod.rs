@@ -12,7 +12,6 @@ mod arms_of_several_lines;
 mod assignments_and_declarations_as_an_arm;
 mod assignments_through_a_question_dot;
 mod assignments_where_one_can_stand;
-mod async_as_a_name;
 mod case_patterns;
 mod commas_between_cases;
 mod comment_marks_in_strings;

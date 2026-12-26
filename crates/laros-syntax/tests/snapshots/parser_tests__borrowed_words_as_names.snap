@@ -2,16 +2,16 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (92 bytes, trailing-lf) ===
+=== SOURCE (91 bytes, trailing-lf) ===
 number do = loop + until
 try()
 throw(do)
-switch(do)
+until(do)
 unless(do, foreach)
 loop = elif
 x.try()
 === OUTPUT ===
-SOURCE_FILE@0..92
+SOURCE_FILE@0..91
   VALUE_DECL@0..24
     NAME_TYPE@0..6
       KW_NUMBER@0..6 "number"
@@ -49,52 +49,52 @@ SOURCE_FILE@0..92
             NAME@37..39 "do"
         R_PAREN@39..40 ")"
   NEWLINE@40..41 "\n"
-  EXPR_STMT@41..51
-    CALL_EXPR@41..51
-      PATH_EXPR@41..47
-        NAME@41..47 "switch"
-      ARG_LIST@47..51
-        L_PAREN@47..48 "("
-        ARG@48..50
-          PATH_EXPR@48..50
-            NAME@48..50 "do"
-        R_PAREN@50..51 ")"
-  NEWLINE@51..52 "\n"
-  EXPR_STMT@52..71
-    CALL_EXPR@52..71
-      PATH_EXPR@52..58
-        NAME@52..58 "unless"
-      ARG_LIST@58..71
-        L_PAREN@58..59 "("
-        ARG@59..61
-          PATH_EXPR@59..61
-            NAME@59..61 "do"
-        COMMA@61..62 ","
-        WHITESPACE@62..63 " "
-        ARG@63..70
-          PATH_EXPR@63..70
-            NAME@63..70 "foreach"
-        R_PAREN@70..71 ")"
-  NEWLINE@71..72 "\n"
-  ASSIGN_STMT@72..83
-    PATH_EXPR@72..76
-      NAME@72..76 "loop"
-    WHITESPACE@76..77 " "
-    EQ@77..78 "="
-    WHITESPACE@78..79 " "
-    PATH_EXPR@79..83
-      NAME@79..83 "elif"
-  NEWLINE@83..84 "\n"
-  EXPR_STMT@84..91
-    CALL_EXPR@84..91
-      FIELD_EXPR@84..89
-        PATH_EXPR@84..85
-          NAME@84..85 "x"
-        DOT@85..86 "."
-        NAME@86..89 "try"
-      ARG_LIST@89..91
-        L_PAREN@89..90 "("
-        R_PAREN@90..91 ")"
-  NEWLINE@91..92 "\n"
+  EXPR_STMT@41..50
+    CALL_EXPR@41..50
+      PATH_EXPR@41..46
+        NAME@41..46 "until"
+      ARG_LIST@46..50
+        L_PAREN@46..47 "("
+        ARG@47..49
+          PATH_EXPR@47..49
+            NAME@47..49 "do"
+        R_PAREN@49..50 ")"
+  NEWLINE@50..51 "\n"
+  EXPR_STMT@51..70
+    CALL_EXPR@51..70
+      PATH_EXPR@51..57
+        NAME@51..57 "unless"
+      ARG_LIST@57..70
+        L_PAREN@57..58 "("
+        ARG@58..60
+          PATH_EXPR@58..60
+            NAME@58..60 "do"
+        COMMA@60..61 ","
+        WHITESPACE@61..62 " "
+        ARG@62..69
+          PATH_EXPR@62..69
+            NAME@62..69 "foreach"
+        R_PAREN@69..70 ")"
+  NEWLINE@70..71 "\n"
+  ASSIGN_STMT@71..82
+    PATH_EXPR@71..75
+      NAME@71..75 "loop"
+    WHITESPACE@75..76 " "
+    EQ@76..77 "="
+    WHITESPACE@77..78 " "
+    PATH_EXPR@78..82
+      NAME@78..82 "elif"
+  NEWLINE@82..83 "\n"
+  EXPR_STMT@83..90
+    CALL_EXPR@83..90
+      FIELD_EXPR@83..88
+        PATH_EXPR@83..84
+          NAME@83..84 "x"
+        DOT@84..85 "."
+        NAME@85..88 "try"
+      ARG_LIST@88..90
+        L_PAREN@88..89 "("
+        R_PAREN@89..90 ")"
+  NEWLINE@90..91 "\n"
 === DIAGNOSTICS ===
 (none)

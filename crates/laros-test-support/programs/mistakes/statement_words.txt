@@ -21,8 +21,8 @@ match (todo.title) {
 }
 log.info("done")
 --- lookalike, lib/a.lr
-function void light(boolean switch) {
-  if (switch) { log.info("on") }
+function void light(boolean switchedOn) {
+  if (switchedOn) { log.info("on") }
 }
 
 === A `try` with a `finally`

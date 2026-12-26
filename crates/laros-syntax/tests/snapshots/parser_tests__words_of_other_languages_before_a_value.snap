@@ -186,7 +186,7 @@ SOURCE_FILE@0..194
         L_PAREN@138..139 "("
         ARG@139..162
           ERROR@139..144
-            NAME@139..144 "async"
+            KW_ASYNC@139..144 "async"
           WHITESPACE@144..145 " "
           LAMBDA_EXPR@145..162
             PARAM_LIST@145..150

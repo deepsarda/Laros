@@ -1,6 +1,6 @@
 //! Words of other languages that stand before a value, which Laros has none of (`S159`): JavaScript's
-//! `new`, `typeof` and a lambda's `async`, and Python's `not` (Language specification → Lexical
-//! structure → Operators and punctuation).
+//! `new` and `typeof`, and Python's `not` (Language specification → Lexical structure → Operators and
+//! punctuation).
 //!
 //! Each word is an ordinary name in Laros, so it's read as an operator only where no valid code has
 //! a name: before a value on its line. There it's one error, and the value behind it is read as any
@@ -10,9 +10,9 @@ use laros_diagnostics::{Code, words::Place};
 
 use crate::SyntaxKind;
 use crate::parser::Parser;
+use crate::parser::expr::at_cleanup;
 use crate::parser::expr::foreign_infix::{follows_no_name, infix_word_at};
 use crate::parser::expr::pratt::Opened;
-use crate::parser::expr::{at_cleanup, lambda};
 
 /// A word that stands before a value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -89,9 +89,6 @@ pub(super) fn bump_borrow(p: &mut Parser<'_>) {
 /// Whether what stands at the cursor, where a statement or an arm's value starts, is one of these
 /// words or a name with one after it, and no declaration, as `not c = 1` is.
 pub(crate) fn at_foreign_word(p: &mut Parser<'_>) -> bool {
-    if lambda::at_async_lambda(p) {
-        return true;
-    }
     if prefix_word_at(p).is_some() {
         return p.nth(2) != SyntaxKind::EQ || p.nth_break_before(2);
     }

@@ -124,7 +124,7 @@ SOURCE_FILE@0..331
       WHITESPACE@173..174 " "
       NAME@174..180 "static"
       WHITESPACE@180..181 " "
-      NAME@181..186 "async"
+      KW_ASYNC@181..186 "async"
     WHITESPACE@186..187 " "
     NAME@187..192 "store"
     WHITESPACE@192..193 " "
@@ -167,7 +167,7 @@ SOURCE_FILE@0..331
       NEWLINE@239..240 "\n"
       WHITESPACE@240..242 "  "
       ERROR@242..247
-        NAME@242..247 "async"
+        KW_ASYNC@242..247 "async"
       WHITESPACE@247..248 " "
       FUNCTION_DECL@248..269
         KW_FUNCTION@248..256 "function"

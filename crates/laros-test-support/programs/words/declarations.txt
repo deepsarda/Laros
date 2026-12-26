@@ -16,7 +16,7 @@ function number f(number §) { return § + 1 }
 --- after the quick fix
 function number one() { return 1 }
 --- lookalike
-function number f(number async) { return async + 1 }
+function number f(number asyncLoads) { return asyncLoads + 1 }
 
 === declaration: private, protected
 --- wrong

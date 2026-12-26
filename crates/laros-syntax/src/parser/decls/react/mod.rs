@@ -212,12 +212,11 @@ fn gives_markup(p: &mut Parser<'_>, first: Ahead) -> bool {
 /// them, and no statement of one's body.
 fn starts_another_item(p: &Parser<'_>, token: Ahead) -> bool {
     match token.kind {
-        SyntaxKind::KW_IMPORT | SyntaxKind::KW_EXPORT | SyntaxKind::KW_FUNCTION => true,
-        SyntaxKind::NAME => {
-            declares_component(p, token)
-                || (&p.text()[token.start..token.end] == "async"
-                    && code_at(p, token.end).kind == SyntaxKind::KW_FUNCTION)
-        }
+        SyntaxKind::KW_IMPORT
+        | SyntaxKind::KW_EXPORT
+        | SyntaxKind::KW_FUNCTION
+        | SyntaxKind::KW_ASYNC => true,
+        SyntaxKind::NAME => declares_component(p, token),
         _ => false,
     }
 }

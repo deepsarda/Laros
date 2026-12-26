@@ -186,7 +186,7 @@ fn a_call_named_like_another_languages_statement_may_hold_an_element() {
         "@{list}\" href=\"/todos/@{list}\" type=\"text\">\n",
         "</p>",
     );
-    for word in ["catch", "switch", "unless", "evry", "effect"] {
+    for word in ["catch", "swich", "unless", "evry", "effect"] {
         let text = format!("function void f(number list) {{\n  {word}({given})\n}}\n");
         assert_passes(&Input::one("file", text), check_well_formed);
     }

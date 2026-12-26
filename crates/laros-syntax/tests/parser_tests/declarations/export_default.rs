@@ -1,32 +1,11 @@
-//! Two words TypeScript writes before a declaration. Laros has neither: a function that waits
-//! needs no `async`, and a file shares each name by its own, never one as its `default`. Neither word
-//! is a keyword, so anywhere else they're names (Language specification → Declarations → The order of
+//! JavaScript's `export default`. In Laros a file shares each name by its own, never one as its `default`.
+//! That's no keyword, so anywhere else it's a name (Language specification → Declarations → The order of
 //! parts).
 
 use laros_diagnostics::words::Place;
 use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_errors, assert_parse, at, of_word};
-
-#[test]
-fn async_is_a_name_anywhere_else() {
-    assert_parse(
-        "async_as_a_name",
-        Entry::File,
-        concat!(
-            "function void async() { }\n",
-            "record R { string async }\n",
-            "function number f(R r, void done(number async)) {\n",
-            "  number async = 1\n",
-            "  async = async + r.async\n",
-            "  async\n",
-            "  function void g() { }\n",
-            "  return async\n",
-            "}\n",
-        ),
-        &[],
-    );
-}
 
 /// A value alone declares nothing, whatever it's called.
 #[test]

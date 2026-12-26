@@ -184,7 +184,7 @@ fn the_words_are_names_of_your_own_anywhere_else() {
     let mut wrong = Vec::new();
     let words = EACH_WORD.into_iter().filter(|word| *word != "case");
     let mut all = 0;
-    for word in words.chain(["async"]) {
+    for word in words {
         all += 1;
         let input = format!(
             "number {word} = 1\n\

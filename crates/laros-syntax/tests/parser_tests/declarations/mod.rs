@@ -3,7 +3,6 @@
 
 mod a_type_and_a_name_alone;
 mod arrow_functions_with_a_name;
-mod async_and_export_default;
 mod bases_on_a_line_of_their_own;
 mod bounds_on_a_line_of_their_own;
 mod bounds_on_type_parameters;
@@ -23,6 +22,7 @@ mod default_values_where_none_goes;
 mod defaults_that_are_no_value;
 mod early_returns_in_a_body_of_markup;
 mod enums_of_other_languages;
+mod export_default;
 mod function_with_a_character_too_many;
 mod functions_with_an_arrow_body;
 mod functions_without_their_word;

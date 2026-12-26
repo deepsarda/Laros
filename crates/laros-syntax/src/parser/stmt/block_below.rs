@@ -1,11 +1,11 @@
-//! Whether a block follows a word and its parentheses, as in `switch (a) {` and `whlie (a) {`. That
+//! Whether a block follows a word and its parentheses, as in `unless (a) {` and `whlie (a) {`. That
 //! tells a statement's word from the name of a function that's called (Language specification →
 //! Statements → Statements of other languages).
 //!
 //! C# and PHP write the block's `{` on the line below. **There the two lines may be correct code**: a
-//! call of the program's own `switch`, and a map. So the `{` counts only where nothing else reads right:
+//! call of the program's own `unless`, and a map. So the `{` counts only where nothing else reads right:
 //! the word starts its line, and what the braces hold is no map's and no record's. Empty ones may be a
-//! map, so `switch(a)` above `{}` stays a call.
+//! map, so `unless(a)` above `{}` stays a call.
 
 use crate::SyntaxKind;
 use crate::parser::Parser;

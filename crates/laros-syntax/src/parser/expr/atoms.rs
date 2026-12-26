@@ -46,6 +46,7 @@ pub(super) fn at_primary_start(p: &mut Parser<'_>) -> bool {
     match p.current() {
         SyntaxKind::L_BRACE => !record_map::at_header_body(p),
         SyntaxKind::LT => p.at_tag_start(),
+        SyntaxKind::KW_ASYNC => words_before_function(p).is_some(),
         kind => is_primary_start(kind),
     }
 }
@@ -73,6 +74,7 @@ pub(in crate::parser) const fn is_primary_start(kind: SyntaxKind) -> bool {
             | SyntaxKind::KW_RAISE
             | SyntaxKind::KW_IF
             | SyntaxKind::KW_MATCH
+            | SyntaxKind::KW_SWITCH
             | SyntaxKind::L_PAREN
             | SyntaxKind::L_BRACKET
             | SyntaxKind::L_BRACE
@@ -83,6 +85,21 @@ pub(in crate::parser) const fn is_primary_start(kind: SyntaxKind) -> bool {
             | SyntaxKind::KW_BOOLEAN
             | SyntaxKind::KW_FUNCTION
     )
+}
+
+/// How many words of other languages, like `async`, stand at the cursor before a `function` that's a value.
+fn words_before_function(p: &mut Parser<'_>) -> Option<usize> {
+    let count = decls::words_in_front(p, 0);
+    (count > 0 && p.nth(count) == SyntaxKind::KW_FUNCTION).then_some(count)
+}
+
+/// The `function` that's a value, if [words of other languages](words_before_function) stand before it at
+/// the cursor. They're part of its one error.
+fn parse_function_after_words(p: &mut Parser<'_>) -> Option<CompletedMarker> {
+    let count = words_before_function(p)?;
+    let words = p.current_range();
+    decls::take_words(p, count);
+    Some(parse_js_function_expr(p, words))
 }
 
 pub(super) fn parse_primary(p: &mut Parser<'_>) -> Option<CompletedMarker> {
@@ -187,12 +204,11 @@ fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
         // → Where a tag can start).
         SyntaxKind::LT if p.at_tag_start() => Some(markup::parse_element(p)),
         SyntaxKind::AT_BRACE => Some(p.nested_node(Nest::Block, parse_insertion_in_code)),
+        SyntaxKind::KW_ASYNC => parse_function_after_words(p),
         SyntaxKind::NAME => {
-            let words = p.current_range();
-            let count = decls::words_in_front(p, 0);
-            if count > 0 && p.nth(count) == SyntaxKind::KW_FUNCTION {
-                decls::take_words(p, count); // they're part of the function's own error
-                return Some(parse_js_function_expr(p, words));
+            let function = parse_function_after_words(p);
+            if function.is_some() {
+                return function;
             }
 
             if timer::at_timer_word(p) {

@@ -96,7 +96,6 @@ pub const OF_OTHER_LANGUAGES: &[&str] = &[
     "abstract",
     "and",
     "any",
-    "async",
     "begin",
     "bool",
     "case",
@@ -155,7 +154,6 @@ pub const OF_OTHER_LANGUAGES: &[&str] = &[
     "str",
     "struct",
     "super",
-    "switch",
     "symbol",
     "then",
     "this",
@@ -321,9 +319,9 @@ pub(super) const SMOOTH_TEXT_WORDS: &[&str] = &[
 
 /// Every reserved word: each may name a member, after a `.`.
 pub(super) const RESERVED_WORDS: &[&str] = &[
-    "await", "boolean", "break", "continue", "else", "export", "expose", "false", "for",
+    "async", "await", "boolean", "break", "continue", "else", "export", "expose", "false", "for",
     "function", "if", "import", "is", "match", "mut", "never", "notFound", "nothing", "null",
-    "number", "raise", "return", "Self", "self", "string", "true", "void", "while",
+    "number", "raise", "return", "Self", "self", "string", "switch", "true", "void", "while",
 ];
 
 pub(super) const SMOOTH_CSS_VALUES: &[&str] = &[

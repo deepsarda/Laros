@@ -209,6 +209,7 @@ fn at_keyword_as_field(p: &mut Parser<'_>) -> bool {
             keyword,
             SyntaxKind::KW_IF
                 | SyntaxKind::KW_MATCH
+                | SyntaxKind::KW_SWITCH
                 | SyntaxKind::KW_STRING
                 | SyntaxKind::KW_NUMBER
                 | SyntaxKind::KW_BOOLEAN

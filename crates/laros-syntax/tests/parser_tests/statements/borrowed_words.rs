@@ -136,7 +136,7 @@ fn each_word_is_a_name_everywhere_else() {
             "number do = loop + until\n",
             "try()\n",
             "throw(do)\n",
-            "switch(do)\n",
+            "until(do)\n",
             "unless(do, foreach)\n",
             "loop = elif\n",
             "x.try()\n",
