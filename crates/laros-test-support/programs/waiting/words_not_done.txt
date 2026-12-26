@@ -58,6 +58,7 @@ between: ? :
 between: ?:
 between: and
 between: as
+between: if
 between: in
 between: instanceof
 between: is not

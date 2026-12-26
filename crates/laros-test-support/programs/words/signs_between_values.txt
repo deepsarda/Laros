@@ -335,3 +335,11 @@ if (name «is not» string) { log.info("a") }
 if (!(name is string)) { log.info("a") }
 --- lookalike
 if (name is string) { log.info(name) }
+
+=== between: if
+--- wrong, in a function
+string label = "a" «if» open else "b"
+--- corrected
+string label = if (open) "a" else "b"
+--- lookalike
+if (open) { log.info("a") } else { log.info("b") }

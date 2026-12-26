@@ -1,0 +1,145 @@
+Words that Python and JavaScript write between two values or in front of one, and what can't stand
+behind `is`. Each word has a row, and its own programs in `words/`. Here is what those don't
+show.
+
+=== `and`, `or` and `not` as names
+From: all.
+A field, a parameter, a named value and a key may have these names, so none of them is an operator here.
+--- wrong, in a function
+if (open «or» ready) { log.info("a") }
+!! between: or
+--- after the quick fix
+if (open || ready) { log.info("a") }
+--- lookalike, lib/a.lr
+record Test { boolean and; boolean or; boolean not; boolean in }
+function boolean both(boolean and, boolean not) { return and && !not }
+function boolean f(Test t, boolean not) {
+  Map<string, boolean> words = { "and": t.and, "or": t.or }
+  Test u = Test { and: true, or: t.or, not: not, in: t.in }
+  return both(and: u.and, not: t.not) || words.has("and") || t.in
+}
+
+=== `not` in front of a comparison
+From: Python.
+A `!` in place of the word would turn `a` alone around, so there's no quick fix.
+--- wrong, in a function
+if («not» a == b) { log.info("a") }
+!! before: not
+boolean same = «not» text == "a"
+!! before: not
+log.info("b", same: same)
+--- corrected
+if (!(a == b)) { log.info("a") }
+boolean same = text != "a"
+log.info("b", same: same)
+--- lookalike
+boolean same = !open == ready
+log.info("not a == b", same: same)
+
+=== `"radius" in shape`
+From: JS, TS.
+TypeScript finds out with it which case of a union a value is.
+--- wrong
+union Shape = Circle(number radius) | Square(number side)
+function number width(Shape shape) {
+  if ("radius" «in» shape) {
+!! between: in
+    return shape.radius * 2
+  }
+  return 0
+}
+--- corrected
+union Shape = Circle(number radius) | Square(number side)
+function number width(Shape shape) {
+  if (shape is Circle) {
+    return shape.radius * 2
+  }
+  return 0
+}
+--- lookalike, in a function
+if (prices.has("radius")) { log.info("in") }
+
+=== `typeof window` in a component
+From: JS, Next.js.
+--- wrong, ui/clock.component.lr
+component Clock() {
+  mut number width = 0
+  if («typeof» window !== "undefined") {
+!! before: typeof
+    width = 1
+  }
+  <p>@{width}</p>
+}
+--- corrected
+component Clock() {
+  mut number width = 0
+  effect { width = 1 }
+  <p>@{width}</p>
+}
+--- lookalike
+component Clock(string window) {
+  <p>@{if (window != "undefined") window else "none"}</p>
+}
+
+=== A case with its value behind `is`
+From: Rust, Swift, Kotlin, C#.
+--- wrong
+union Shape = Circle(number radius) | Square(number side)
+function boolean isRound(Shape shape) {
+  return shape is Circle«(5)»
+!! S170
+}
+--- after the quick fix
+union Shape = Circle(number radius) | Square(number side)
+function boolean isRound(Shape shape) {
+  return shape is Circle
+}
+--- lookalike
+union Shape = Circle(number radius) | Square(number side)
+function boolean isRound(Shape shape) {
+  return shape is Circle || shape == Square(5)
+}
+
+=== A case with a name for its value behind `is`
+From: Rust, C#.
+--- wrong
+union Shape = Circle(number radius) | Square(number side)
+function boolean isBig(Shape shape) {
+  return shape is Circle«(r)» && r > 10
+!! S170
+}
+--- left by the quick fix
+union Shape = Circle(number radius) | Square(number side)
+function boolean isBig(Shape shape) {
+  return shape is Circle && r > 10
+}
+--- corrected
+union Shape = Circle(number radius) | Square(number side)
+function boolean isBig(Shape shape) {
+  return shape is Circle && shape.radius > 10
+}
+--- lookalike
+union Shape = Circle(number radius) | Square(number side)
+function boolean isBig(Shape shape) {
+  return match (shape) { Circle(r) => r > 10; Square(side) => side > 10 }
+}
+
+=== Two cases behind one `is`
+From: TS, Python.
+A `||` in place of the `|` alone would leave the second case without its test.
+--- wrong
+union Plan = Free | Pro | Team
+function boolean isPaid(Plan plan) {
+  return plan is Pro «|» Team
+!! between: |
+}
+--- corrected
+union Plan = Free | Pro | Team
+function boolean isPaid(Plan plan) {
+  return plan is Pro || plan is Team
+}
+--- lookalike
+union Plan = Free | Pro | Team
+function boolean isPaid(Plan plan) {
+  return match (plan) { Pro | Team => true; Free => false }
+}

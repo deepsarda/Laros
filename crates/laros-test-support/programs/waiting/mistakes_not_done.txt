@@ -42,8 +42,10 @@ A calculation in braces
 A call at the top of a file
 A call at the top of a server file
 A call of a function that's nowhere
+A case with a name for its value behind `is`
 A case with its fields in braces
 A case with its fields in braces and their types behind them
+A case with its value behind `is`
 A cast with `as`
 A character that nobody can see behind a name
 A choice with `? :`
@@ -435,6 +437,7 @@ The word `config`, called
 The wrong kind of value
 Timers without braces
 Two `_` side by side in a number
+Two cases behind one `is`
 Two new variables with no type, one made from the other
 Two patterns of one case that make different names
 Two points between two numbers
@@ -453,6 +456,7 @@ Words that start a declaration, spelled wrong
 Words that start a statement of a component, spelled wrong
 Words that start a statement, spelled wrong
 `"a" | "b"` as a type
+`"radius" in shape`
 `"use client"`
 `"use client"` above an `export default`
 `"use client"` right in front of a component
@@ -473,6 +477,7 @@ Words that start a statement, spelled wrong
 `<script>` in a component
 `=` where `==` is meant
 `[]` behind a type, in every place
+`and`, `or` and `not` as names
 `and`, `or`, `not`
 `async function`
 `async` behind an `export` or an `expose`
@@ -513,6 +518,7 @@ Words that start a statement, spelled wrong
 `mut` together with `derived`, `ref` or `source`
 `new Set()`
 `new` with a class of one's own
+`not` in front of a comparison
 `null` in a union
 `onClick={…}`
 `params` taken apart in a page
@@ -544,6 +550,7 @@ Words that start a statement, spelled wrong
 `try` and `catch`
 `type User = { … }`
 `type X { … }`
+`typeof window` in a component
 `url` and `local` without `mut`
 `useState`
 `where` on a record or a component
