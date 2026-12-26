@@ -60,9 +60,15 @@ pub(super) fn head_at(p: &mut Parser<'_>) -> Option<Head> {
 }
 
 /// The lambda after the `async` at the cursor, on its line, if one stands there. No name goes on
-/// with a lambda, so `async(a)` stays a call, and `async || a` has an operator.
+/// with a lambda, so `async(a)` stays a call, and `async || a` has an operator. **`async()` is a call
+/// too**, whatever goes on after it, like the `cleanup` of a `mount` or a `<b`: only an arrow or a `{`
+/// makes it a lambda.
 fn head_after_async(p: &mut Parser<'_>) -> Option<Head> {
     if !p.at_contextual_kw("async") || p.nth_break_before(1) || p.nth(1) == SyntaxKind::PIPE_PIPE {
+        return None;
+    }
+    let has_no_params = p.nth(1) == SyntaxKind::L_PAREN && p.nth(2) == SyntaxKind::R_PAREN;
+    if has_no_params && p.nth(3) != SyntaxKind::L_BRACE && arrow_at(p, 3).is_none() {
         return None;
     }
     head_from(p, 1)
