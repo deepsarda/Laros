@@ -14,7 +14,9 @@ use laros_hir::{
 };
 use laros_syntax::parse_file;
 
-use crate::resolve::{Full, full, full_at, local, named_resolutions, resolve_first_item, uses};
+use crate::resolve::{
+    Full, fixed, full, full_at, local, named_resolutions, resolve_first_item, uses,
+};
 use crate::{RelatedLocal, RelatedLocalKind, fp};
 
 fn pairs(items: &[(&str, &str)]) -> Vec<(String, String)> {
@@ -114,7 +116,8 @@ fn a_replaced_javascript_member_call_names_the_laros_module() {
     let (body, res) = resolve_first_item("lib/max.lr", FileKind::Ordinary, src, false);
     let at = ResolveAnchor::Expr(uses(&body, "Math")[0]);
     let (code, message, fix) = crate::replaced("Math");
-    assert_eq!(full(&res), [(code, at, message, fix, None)]);
+    let error = (code, at, message, fix, None);
+    assert_eq!(full(&res), [fixed(error, "safe: `math`")]);
 }
 
 /// A name declared twice: the local's declaration walks out, meets the parameter, and gives
@@ -155,13 +158,16 @@ fn an_unknown_name_offers_the_nearest_name_in_scope() {
     let (body, res) = resolve_first_item("lib/near.lr", FileKind::Ordinary, src, false);
     assert_eq!(
         full(&res),
-        vec![full_at(
-            ResolveAnchor::Expr(uses(&body, "titl")[0]),
-            F007::Near {
-                name: "titl",
-                near: "title"
-            },
-            None
+        [fixed(
+            full_at(
+                ResolveAnchor::Expr(uses(&body, "titl")[0]),
+                F007::Near {
+                    name: "titl",
+                    near: "title"
+                },
+                None
+            ),
+            "not safe: `title`"
         )]
     );
 }
@@ -200,13 +206,16 @@ fn an_unknown_type_one_edit_from_a_declared_type_is_offered_it() {
     let (_, shown) = signature_full(src, 1);
     assert_eq!(
         shown,
-        vec![full_at(
-            ResolveAnchor::TypeRef(laros_base::Idx::from_raw(1)),
-            F034::Near {
-                name: "Ordr",
-                near: "Order"
-            },
-            None
+        [fixed(
+            full_at(
+                ResolveAnchor::TypeRef(laros_base::Idx::from_raw(1)),
+                F034::Near {
+                    name: "Ordr",
+                    near: "Order"
+                },
+                None
+            ),
+            "not safe: `Order`"
         )]
     );
 }

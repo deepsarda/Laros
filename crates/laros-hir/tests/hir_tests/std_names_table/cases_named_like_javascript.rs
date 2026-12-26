@@ -10,7 +10,7 @@ use laros_diagnostics::Code;
 use laros_hir::{FileKind, Resolution, ResolveAnchor};
 
 use super::{names_table, spec};
-use crate::resolve::{Full, full, resolve_first_item, uses};
+use crate::resolve::{Full, fixed, full, resolve_first_item, uses};
 
 /// Every case of a union and every value of a setting or an option in the names table, as code
 /// writes it bare, each with what it's a case of: `Error` of `LogLevel` for `LogLevel.Error`.
@@ -132,7 +132,11 @@ fn a_javascript_global_that_is_no_case_is_an_error_written_bare() {
         "WeakRef",
     ] {
         let (errors, resolution, at) = errors_of(name, name);
-        assert_eq!(errors, [replaced(at, name)]);
+        let expected = match name {
+            "Math" => fixed(replaced(at, name), "safe: `math`"),
+            _ => replaced(at, name),
+        };
+        assert_eq!(errors, [expected]);
         assert_eq!(resolution, Resolution::Unknown, "{name}");
     }
 }

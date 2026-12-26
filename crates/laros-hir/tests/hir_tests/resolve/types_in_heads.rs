@@ -28,6 +28,12 @@ struct Reported {
 }
 
 impl Reported {
+    /// This one with the quick fix `edit`, as [`crate::quick_fix`] writes it.
+    fn fixed(mut self, edit: &str) -> Self {
+        self.fix = format!("{}\n[quick fix, {edit}]", self.fix);
+        self
+    }
+
     /// One that says `message`, for a test that gives the rest.
     fn saying(message: impl Into<Message>) -> Self {
         let (code, message, fix) = said(message);
@@ -100,10 +106,12 @@ fn at(src: &str, name: &str, nth: usize) -> std::ops::Range<usize> {
 fn no_type(src: &str, name: &str, nth: usize, near: Option<&str>) -> Reported {
     Reported {
         at: at(src, name, nth),
-        ..Reported::saying(match near {
-            Some(near) => Message::from(F034::Near { name, near }),
-            None => Message::from(F034::Unknown { name }),
-        })
+        ..match near {
+            Some(near) => {
+                Reported::saying(F034::Near { name, near }).fixed(&format!("not safe: `{near}`"))
+            }
+            None => Reported::saying(F034::Unknown { name }),
+        }
     }
 }
 
@@ -167,11 +175,16 @@ fn two_impls_of_one_unknown_type_are_reported_at_each_head() {
 #[test]
 fn an_impls_dotted_type_is_reported_at_the_module_no_import_brings_in() {
     let src = beside_order("impl Strip.Order { }\n");
+    let whole = concat!(
+        "[Impl(ImplKey { target_type: Name(\"Strip . Order\"), interface_name: None })",
+        " signature type 0 to part 1]"
+    );
     assert_eq!(
         reported("lib/a.lr", &src),
         [Reported {
             at: at(&src, "Strip", 0),
             ..Reported::saying(F034::NothingImported { name: "Strip" })
+                .fixed(&format!("not safe: `Order` Replace {whole}"))
         }]
     );
 }

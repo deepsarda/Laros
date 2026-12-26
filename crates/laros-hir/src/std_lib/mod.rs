@@ -259,6 +259,8 @@ mod tests {
         assert_eq!(StdId::DB.name(), "db");
         assert_eq!(StdId::CONTENT.name(), "content");
         assert_eq!(StdId::ENV.name(), "env");
+        assert_eq!(StdId::DOM.name(), "dom");
         assert_eq!(StdId::MONEY.name(), "Money");
+        assert_eq!(StdId::FIELD_ERROR.name(), "FieldError");
     }
 }

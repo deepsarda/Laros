@@ -336,20 +336,24 @@ pub fn import_at(tree: &ItemTree, file: &FilePath, index: usize, part: ImportPar
     }
 }
 
-/// The text a diagnostic's safe edit writes in place of the node it points at, when its edit is
-/// one safe replacement.
-pub fn safe_replacement(diagnostic: &Diagnostic) -> Option<&str> {
-    let edit = diagnostic.edit.as_ref().filter(|edit| edit.safe)?;
-    match edit.changes.as_ref() {
-        [
-            Change::Text {
-                place: Place::Replace,
-                text,
-                ..
-            },
-        ] => Some(text),
-        _ => None,
-    }
+/// The quick fix of `diagnostic`, if it has one: "safe: " and the text it writes, or "not safe: " where the code
+/// does something else afterwards. A change that doesn't go in the place of the error's own node says where it goes.
+pub fn quick_fix(diagnostic: &Diagnostic) -> Option<String> {
+    let edit = diagnostic.edit.as_ref()?;
+    let written = edit.changes.iter().map(|change| match change {
+        Change::Text { at, place, text }
+            if (at, *place) == (&diagnostic.anchor, Place::Replace) =>
+        {
+            format!("`{text}`")
+        }
+        Change::Text { at, place, text } => format!("`{text}` {place:?} {}", place_name(at)),
+        Change::Rename { file, to } => format!("{file} to {to}"),
+    });
+    let safety = if edit.safe { "safe" } else { "not safe" };
+    Some(format!(
+        "{safety}: {}",
+        written.collect::<Vec<_>>().join(", ")
+    ))
 }
 
 /// The node of its body a resolution diagnostic points at.

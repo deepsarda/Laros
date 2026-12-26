@@ -3,34 +3,19 @@
 //! nothing in scope is an error only once the expected type is known to be a map" (Language
 //! specification → Expressions → Literals), so none is among the body's own errors.
 
-use laros_diagnostics::{
-    Message,
-    messages::{F006, F007, F009, F010},
-};
+use laros_diagnostics::messages::{F006, F007, F009, F010};
 use laros_hir::{Body, BodyResolution, ExprId, FileKind, ResolveAnchor};
 
 use crate::resolve::{
-    Full, full, full_at, local, resolve_first_item, resolve_first_signature, uses,
+    Full, fixed, full, full_at, full_of, local, resolve_first_item, resolve_first_signature, uses,
 };
-use crate::{
-    RelatedLocal, RelatedLocalKind, body_anchor, related_local, render_diag_fix,
-    render_diag_message,
-};
+use crate::{RelatedLocal, RelatedLocalKind};
 
 /// Every held error of `res`, in order, with its key, as [`full`] gives a body's own.
 fn held_with_keys(res: &BodyResolution) -> Vec<(ExprId, Full)> {
     res.key_errors
         .iter()
-        .map(|(key, d)| {
-            let error = (
-                d.code(),
-                body_anchor(d),
-                render_diag_message(&d.message),
-                render_diag_fix(&d.message),
-                related_local(d),
-            );
-            (*key, error)
-        })
+        .map(|(key, d)| (*key, full_of(d)))
         .collect()
 }
 
@@ -67,13 +52,16 @@ fn each_bare_key_beside_a_quoted_one_keeps_its_own_error_in_written_order() {
         held(&res),
         [
             full_at(key("zebra"), F007::Unknown { name: "zebra" }, None),
-            full_at(
-                key("colr"),
-                F007::Near {
-                    name: "colr",
-                    near: "color"
-                },
-                None
+            fixed(
+                full_at(
+                    key("colr"),
+                    F007::Near {
+                        name: "colr",
+                        near: "color"
+                    },
+                    None
+                ),
+                "not safe: `color`"
             ),
             full_at(
                 key("later"),
@@ -87,7 +75,10 @@ fn each_bare_key_beside_a_quoted_one_keeps_its_own_error_in_written_order() {
                 })
             ),
             full_at(key("inner"), F007::Unknown { name: "inner" }, None),
-            (code, key("document"), message, fix, None),
+            fixed(
+                (code, key("document"), message, fix, None),
+                "not safe: `dom.document`"
+            ),
         ]
     );
 }
@@ -127,16 +118,17 @@ fn where_no_key_is_a_string_no_error_is_held() {
         let (body, res) = resolve_first_item("lib/a.lr", FileKind::Ordinary, &src, false);
         assert_eq!(held(&res), [], "{braces}");
         // Beside a string, a value may be one too.
-        let message = if braces.contains("\"a\": mode") || braces.starts_with('[') {
-            Message::from(F007::UnknownOrAText { name: "mode" })
-        } else {
-            Message::from(F007::Unknown { name: "mode" })
+        let maybe_a_text = braces.contains("\"a\": mode") || braces.starts_with('[');
+        let error = |at| {
+            if maybe_a_text {
+                let error = full_at(at, F007::UnknownOrAText { name: "mode" }, None);
+                fixed(error, "not safe: `\"mode\"`")
+            } else {
+                full_at(at, F007::Unknown { name: "mode" }, None)
+            }
         };
         let expected: Vec<Full> = (0..own)
-            .map(|nth| {
-                let at = ResolveAnchor::Expr(uses(&body, "mode")[nth]);
-                full_at(at, message.clone(), None)
-            })
+            .map(|nth| error(ResolveAnchor::Expr(uses(&body, "mode")[nth])))
             .collect();
         assert_eq!(full(&res), expected, "{braces}");
     }

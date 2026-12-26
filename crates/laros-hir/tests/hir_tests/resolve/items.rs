@@ -14,11 +14,8 @@ use laros_hir::{
 };
 use laros_syntax::parse_file;
 
-use crate::resolve::{Full, full, full_at, resolve_first_item, resolve_first_signature};
-use crate::{
-    RelatedLocal, RelatedLocalKind, body_anchor, fp, of_word, related_local, render_diag_fix,
-    render_diag_message, said_at,
-};
+use crate::resolve::{Full, fixed, full, full_at, resolve_first_item, resolve_first_signature};
+use crate::{RelatedLocal, RelatedLocalKind, fp, of_word};
 
 #[test]
 fn every_frame_timer_binds_dt_parameter_cleanly() {
@@ -364,28 +361,21 @@ fn built_in_components_resolve_in_markup_and_other_frameworks_names_do_not() {
             Resolution::Std(StdId::of("Link", StdKind::Type).unwrap()),
         )])
     );
-    let shown: Vec<_> = res
-        .diagnostics
-        .iter()
-        .map(|d| {
-            (
-                d.code(),
-                body_anchor(d),
-                render_diag_message(&d.message),
-                render_diag_fix(&d.message),
-            )
-        })
-        .collect();
     let not_declared = |name: &str| {
-        said_at(
+        full_at(
             ResolveAnchor::ElementName(el_id(name)),
             F007::Component { name },
+            None,
         )
     };
     assert_eq!(
-        shown,
+        full(&res),
         vec![
-            not_declared("Form"),
+            // HTML has a `<form>`, which a component of that name is most likely meant to be.
+            fixed(
+                not_declared("Form"),
+                "not safe: `form`, `form` Replace [Nav block element 4 end name]"
+            ),
             not_declared("ErrorBoundary"),
             not_declared("Link"),
             not_declared("Head"),
@@ -528,17 +518,7 @@ fn or_pattern_bindings_allow_shared_names_and_diagnose_intra_arm_or_outer_duplic
     // The alternatives bind one `r` between them, so taking the outer name is one mistake
     // and one error, at the first alternative's binding.
     assert_eq!(
-        sh_res
-            .diagnostics
-            .iter()
-            .map(|d| (
-                d.code(),
-                body_anchor(d),
-                render_diag_message(&d.message),
-                render_diag_fix(&d.message),
-                related_local(d)
-            ))
-            .collect::<Vec<_>>(),
+        full(&sh_res),
         vec![full_at(
             ResolveAnchor::Local(r1),
             F005::AnythingElse {

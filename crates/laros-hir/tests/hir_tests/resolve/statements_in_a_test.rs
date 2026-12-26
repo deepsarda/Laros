@@ -13,7 +13,9 @@ use laros_hir::{
 };
 
 use crate::of_word;
-use crate::resolve::{Full, full, full_at, named_resolutions, resolution_text, resolve_first_item};
+use crate::resolve::{
+    Full, fixed, full, full_at, named_resolutions, resolution_text, resolve_first_item,
+};
 
 fn e(raw: u32) -> ExprId {
     Idx::from_raw(raw)
@@ -42,7 +44,10 @@ fn assert_outside_a_test(at: ExprId) -> Full {
 fn not_declared(at: ExprId, name: &str, near: Option<&str>) -> Full {
     let at = ResolveAnchor::Expr(at);
     match near {
-        Some(near) => full_at(at, F007::Near { name, near }, None),
+        Some(near) => fixed(
+            full_at(at, F007::Near { name, near }, None),
+            &format!("not safe: `{near}`"),
+        ),
         None => full_at(at, F007::Unknown { name }, None),
     }
 }

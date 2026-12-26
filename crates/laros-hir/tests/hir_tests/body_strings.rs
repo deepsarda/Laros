@@ -3,14 +3,17 @@
 //! (`S006`), markup `\@` escaping, and `<pre>` whitespace preservation.
 
 use laros_base::Name;
-use laros_diagnostics::{Code, Message, messages::S021};
+use laros_diagnostics::{
+    Message, NoteId,
+    messages::{S006, S021},
+};
 use laros_hir::{
     Attr, AttrPrefix, AttrValue, BodyOwner, Expr, Literal, MarkupChild, Stmt, StrPart, lower_body,
     lower_item_tree,
 };
 use laros_syntax::parse_file;
 
-use crate::{fp, shown_codes, shown_errors, syntax_range};
+use crate::{fp, shown_errors, syntax_range};
 
 #[test]
 fn multiline_strings_escapes_blank_lines_trailing_spaces_crlf_interp_and_left_open() {
@@ -170,7 +173,18 @@ fn an_escaped_at_sign_in_markup_and_the_whitespace_of_code_in_a_nested_pre() {
 fn bad_single_and_backtick_strings_preserve_decoded_text_with_s006() {
     let src = "function void badStrs() {\n  string a = 'hello'\n  string b = `world`\n}\n";
     let p = parse_file(&fp("lib/bad-str.lr"), src);
-    assert_eq!(shown_codes(&p), vec![Code::S006, Code::S006]);
+    let errors: Vec<_> = shown_errors(&p)
+        .iter()
+        .map(|e| (e.message.clone(), &src[syntax_range(e)]))
+        .collect();
+    let not_in = |words| Message::from(S006::Quotes { words });
+    assert_eq!(
+        errors,
+        [
+            (not_in(NoteId::SingleQuotes), "'hello'"),
+            (not_in(NoteId::Backticks), "`world`"),
+        ]
+    );
     let (tree, smap) = lower_item_tree(&fp("lib/bad-str.lr"), &p.syntax());
     let decl = smap
         .item_ptr(&tree.items[0].key)

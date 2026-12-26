@@ -19,7 +19,7 @@ use laros_hir::{
 use laros_syntax::parse_file;
 
 use crate::fp;
-use crate::resolve::{full, full_at, named_resolutions};
+use crate::resolve::{fixed, full, full_at, named_resolutions};
 
 const FILES: &[(&str, &str)] = &[
     (
@@ -203,13 +203,16 @@ fn a_database_file_in_another_letter_case_is_an_error_and_resolves_to_the_file()
     );
     assert_eq!(
         full(&res),
-        [full_at(
-            ResolveAnchor::ExprName {
-                expr: fields(&body, "Todos")[0],
-                name: 0,
-            },
-            F003::Database { right: "db.todos" },
-            None
+        [fixed(
+            full_at(
+                ResolveAnchor::ExprName {
+                    expr: fields(&body, "Todos")[0],
+                    name: 0,
+                },
+                F003::Database { right: "db.todos" },
+                None
+            ),
+            "safe: `todos`"
         )],
         "got: {}",
         res.dump()
@@ -304,13 +307,16 @@ fn a_mocks_unknown_head_is_one_error_and_its_members_resolve_to_nothing() {
     let (mock, _) = body.stmts.iter().next().expect("the mock");
     assert_eq!(
         full(&res),
-        [full_at(
-            ResolveAnchor::Stmt(mock),
-            F007::Near {
-                name: "dbx",
-                near: "db"
-            },
-            None,
+        [fixed(
+            full_at(
+                ResolveAnchor::Stmt(mock),
+                F007::Near {
+                    name: "dbx",
+                    near: "db"
+                },
+                None,
+            ),
+            "not safe: `db`"
         )]
     );
     assert_eq!(

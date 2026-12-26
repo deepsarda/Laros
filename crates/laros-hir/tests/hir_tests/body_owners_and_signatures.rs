@@ -3,8 +3,8 @@
 use laros_base::{Idx, Name};
 use laros_hir::{
     AttrArgs, Block, BlockRole, Body, BodyOwner, CallArg, Expr, Literal, Local, LocalOrigin,
-    MemberAttrArgs, NumberBits, Path, SignatureEntries, SignatureTypes, TypeRef, lower_item_tree,
-    lower_signature_body,
+    MemberAttrArgs, NumberBits, Path, SignatureEntries, SignatureTypes, TypeRef, lower_body,
+    lower_item_tree, lower_signature_body,
 };
 use laros_syntax::parse_file;
 
@@ -38,6 +38,41 @@ fn owner_kind(owner: &BodyOwner) -> &'static str {
         BodyOwner::Setup(_) => "Setup",
         BodyOwner::Declaration(_) => "Declaration",
     }
+}
+
+/// The whole body of a setup statement: a call, whose value nothing uses, and a value set.
+#[test]
+fn a_setup_statements_body_is_its_one_statement() {
+    let src = "Chart.register(Tooltip)\nChart.defaults.color = \"red\"\n";
+    let bodies: Vec<String> = owners("components/c.component.lr", src)
+        .iter()
+        .map(|owner| lower_body(owner).0.dump())
+        .collect();
+    let call = concat!(
+        "root: b0\n",
+        "blocks:\n",
+        "  b0: Block { stmts: [Idx(0)], role: Unused }\n",
+        "stmts:\n",
+        "  s0: Expr(Idx(3))\n",
+        "exprs:\n",
+        "  e0: Path(Path { segments: [Name(\"Chart\")] })\n",
+        "  e1: Field { base: Idx(0), name: Name(\"register\"), optional: false }\n",
+        "  e2: Path(Path { segments: [Name(\"Tooltip\")] })\n",
+        "  e3: Call { callee: Idx(1), type_args: [], args: [CallArg { name: None, value: Idx(2) }] }\n",
+    );
+    let value_set = concat!(
+        "root: b0\n",
+        "blocks:\n",
+        "  b0: Block { stmts: [Idx(0)], role: Unused }\n",
+        "stmts:\n",
+        "  s0: Assign { target: Idx(2), op: Assign, value: Idx(3) }\n",
+        "exprs:\n",
+        "  e0: Path(Path { segments: [Name(\"Chart\")] })\n",
+        "  e1: Field { base: Idx(0), name: Name(\"defaults\"), optional: false }\n",
+        "  e2: Field { base: Idx(1), name: Name(\"color\"), optional: false }\n",
+        "  e3: Lit(String(\"red\"))\n",
+    );
+    assert_eq!(bodies, [call, value_set]);
 }
 
 /// Each kind of top-level declaration owns a body of its own kind; a declaration with no code

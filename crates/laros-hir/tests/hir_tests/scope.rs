@@ -14,7 +14,7 @@ use laros_hir::{
 };
 use laros_syntax::parse_file;
 
-use crate::{fp, import_at, render_diag_fix, render_diag_message, safe_replacement, said_at};
+use crate::{fp, import_at, quick_fix, render_diag_fix, render_diag_message, said_at};
 
 #[test]
 fn exports_project_modules_and_file_scope_exact_case_and_errors() {
@@ -289,7 +289,7 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
         vec![String::from("leaflet/dist/leaflet.css")]
     );
 
-    // Assert EXACT diagnostics: code, anchor, safe_replacement, rendered message, and rendered fix.
+    // Assert EXACT diagnostics: code, anchor, rendered message, rendered fix, and quick fix.
     let rendered: Vec<_> = scope_errors
         .iter()
         .map(|d| {
@@ -299,7 +299,7 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
                 render_diag_message(&d.message),
                 render_diag_fix(&d.message),
             );
-            (says, safe_replacement(d))
+            (says, quick_fix(d))
         })
         .collect();
     assert_eq!(
@@ -312,7 +312,7 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
                         right: "./todo-item.component"
                     }
                 ),
-                Some("\"./todo-item.component\"")
+                Some(String::from("safe: `\"./todo-item.component\"`"))
             ),
             (
                 said_at(
@@ -323,7 +323,9 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
                         near: "Todo"
                     }
                 ),
-                None
+                Some(String::from(
+                    "not safe: `Todo` Replace [import ~/db/todos Imported(0)]"
+                ))
             ),
             (
                 said_at(
@@ -342,7 +344,7 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
                         near: "./todo-item.component"
                     }
                 ),
-                None
+                Some(String::from("not safe: `\"./todo-item.component\"`"))
             ),
             (
                 said_at(

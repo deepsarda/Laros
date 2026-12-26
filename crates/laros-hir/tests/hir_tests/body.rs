@@ -2,24 +2,35 @@
 //! invalid binary/unary operators, string-keyed config entries, and markup whitespace helpers.
 
 use laros_base::Name;
-use laros_diagnostics::Code;
+use laros_diagnostics::{Code, words::Place};
 use laros_hir::{
     BodyOwner, ElseBranch, Expr, Literal, MarkupChild, NumberBits, Pat, Path, Stmt,
     decode_percent_token, lower_body, lower_item_tree, normalize_markup_text,
 };
 use laros_syntax::parse_file;
 
-use crate::{fp, shown_errors, syntax_range};
+use crate::{fp, of_word, says, shown_errors, syntax_range};
 
-/// Every syntax error of `parsed`: its code and the bytes it points at.
-fn errors_at(parsed: &laros_syntax::Parse) -> Vec<(Code, std::ops::Range<usize>)> {
+/// A syntax error: its code, the bytes it points at, its message and its help.
+type Shown = (Code, std::ops::Range<usize>, String, String);
+
+/// Every syntax error of `parsed`.
+fn errors_at(parsed: &laros_syntax::Parse) -> Vec<Shown> {
     shown_errors(parsed)
         .iter()
         .map(|e| {
             let range = syntax_range(e);
-            (e.code(), range.start().into()..range.end().into())
+            let (code, message, help) = says(&e.message);
+            let range = range.start().into()..range.end().into();
+            (code, range, message, help)
         })
         .collect()
+}
+
+/// The error at the one `sign` of `src`, which Laros doesn't have at `place`.
+fn no_sign(src: &str, sign: &str, place: Place) -> Shown {
+    let (code, message, help) = of_word(sign, place);
+    (code, at(src, sign), message, help)
 }
 
 /// The bytes of the one `needle` in `src`.
@@ -174,7 +185,7 @@ fn negative_literal_pattern_invalid_binary_op_and_string_keyed_config() {
     );
     let p = parse_file(&fp("lib/ops.lr"), fn_src);
     // `<<` is JavaScript's shift operator, which Laros doesn't have.
-    assert_eq!(errors_at(&p), vec![(Code::S159, at(fn_src, "<<"))]);
+    assert_eq!(errors_at(&p), [no_sign(fn_src, "<<", Place::Between)]);
     let (tree, smap) = lower_item_tree(&fp("lib/ops.lr"), &p.syntax());
     let decl = smap
         .item_ptr(&tree.items[0].key)
@@ -253,7 +264,10 @@ fn refused_unary_operators_lower_to_unary_op_invalid() {
     // `~` is JavaScript's bitwise NOT, and a prefix `++` its increment.
     assert_eq!(
         errors_at(&p),
-        vec![(Code::S159, at(src, "~")), (Code::S159, at(src, "++"))]
+        [
+            no_sign(src, "~", Place::Before),
+            no_sign(src, "++", Place::Behind)
+        ]
     );
     let (tree, smap) = lower_item_tree(&fp("lib/bad-unary.lr"), &p.syntax());
     let decl = smap

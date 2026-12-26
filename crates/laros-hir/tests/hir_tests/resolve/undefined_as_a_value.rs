@@ -48,8 +48,14 @@ fn dump(ty: usize, value: usize, exprs: &str, types: &str) -> String {
 const NO_TYPE: &str = "  t0: Missing\n";
 const STRING: &str = "  t0: Named { path: Path { segments: [Name(\"string\")] }, args: [] }\n";
 
-fn no(name: &str) -> Vec<(Code, String, String)> {
-    vec![crate::replaced(name)]
+/// The error of `name` in `declaration`. Its quick fix writes `null`, but not before a member, which `null`
+/// has none of.
+fn no(name: &str, declaration: &str) -> Vec<(Code, String, String)> {
+    let (code, message, mut fix) = crate::replaced(name);
+    if !declaration.ends_with(".length") {
+        fix.push_str("\n[quick fix, safe: `null`]");
+    }
+    vec![(code, message, fix)]
 }
 
 /// No advice writes these, so each keeps its error: one behind a word or a sign whose row says how a
@@ -108,7 +114,7 @@ fn any_other_undefined_keeps_its_error() {
                 syntax: code.into_iter().collect(),
                 dump,
                 names: vec![(String::from(name), String::from("Unknown"))],
-                errors: no(name),
+                errors: no(name, &declaration),
             };
             assert_eq!(resolved(&src), expected, "{src}");
         }

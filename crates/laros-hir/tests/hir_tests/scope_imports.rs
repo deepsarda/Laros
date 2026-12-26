@@ -16,7 +16,7 @@ use laros_hir::{
 };
 use laros_syntax::parse_file;
 
-use crate::{fp, import_at, render_diag_fix, render_diag_message, safe_replacement, said_at};
+use crate::{fp, import_at, quick_fix, render_diag_fix, render_diag_message, said_at};
 
 #[test]
 fn session_and_record_with_same_name_do_not_emit_duplicate_f005() {
@@ -303,7 +303,7 @@ fn file_scope_enforces_visibility_rejects_local_extensions_and_disallows_default
                 render_diag_message(&d.message),
                 render_diag_fix(&d.message),
             );
-            (says, safe_replacement(d))
+            (says, quick_fix(d))
         })
         .collect();
     // Each import names what's wrong with it: the `.lr` extension (Imports, rule 3), a JSON
@@ -319,7 +319,7 @@ fn file_scope_enforces_visibility_rejects_local_extensions_and_disallows_default
                         right: "~/db/todos"
                     }
                 ),
-                Some("\"~/db/todos\"")
+                Some(String::from("safe: `\"~/db/todos\"`"))
             ),
             (
                 said_at(

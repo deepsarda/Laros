@@ -45,7 +45,7 @@ use std::collections::BTreeMap;
 
 use laros_base::{ArenaMap, Idx, Name};
 use laros_diagnostics::{
-    Arg, Code, Message, NoteId,
+    Arg, Code, Diagnostic, Message, NoteId,
     messages::{F005, F007, F034},
 };
 use laros_hir::{
@@ -56,7 +56,7 @@ use laros_hir::{
 use laros_syntax::parse_file;
 
 use crate::{
-    RelatedLocal, RelatedLocalKind, body_anchor, fp, related_local, render_diag_fix,
+    RelatedLocal, RelatedLocalKind, body_anchor, fp, quick_fix, related_local, render_diag_fix,
     render_diag_message, said,
 };
 
@@ -72,10 +72,11 @@ pub(crate) fn resolve_first_item(
         assert_eq!(parsed.errors(), &[], "syntax errors in `{path_str}`");
     }
     let (tree, smap) = lower_item_tree(&path, &parsed.syntax());
-    let (scope, _) =
+    let (scope, scope_errors) =
         resolve_file_scope(&path, file_kind, &tree, std::slice::from_ref(&path), |_| {
             None
         });
+    assert_eq!(scope_errors, vec![], "scope errors in `{path_str}`");
     let item = &tree.items[0];
     let decl = smap.item_ptr(&item.key).unwrap().to_node(&parsed.syntax());
     let (body, _) = lower_body(&BodyOwner::cast(decl.clone()).expect("a declaration"));
@@ -108,8 +109,8 @@ pub(crate) fn resolve_first_signature(
 }
 
 /// One resolution diagnostic as these tests read it: its code, the node it points at, its
-/// message and fix (places printed by [`crate::NamedPlaces`]), and the local whose place it
-/// prints.
+/// message and help (places printed by [`crate::NamedPlaces`]), and the local whose place it
+/// prints. Its quick fix stands behind the help, as [`fixed`] writes it.
 pub(crate) type Full = (Code, ResolveAnchor, String, String, Option<RelatedLocal>);
 
 /// An expected error that says `message`, as [`Full`].
@@ -122,20 +123,30 @@ pub(crate) fn full_at(
     (code, at, text, help, related)
 }
 
+/// `error` with the quick fix `edit`, written as [`quick_fix`] does.
+pub(crate) fn fixed(mut error: Full, edit: &str) -> Full {
+    error.3 = format!("{}\n[quick fix, {edit}]", error.3);
+    error
+}
+
+/// `d` as [`Full`].
+pub(crate) fn full_of(d: &Diagnostic) -> Full {
+    let error = (
+        d.code(),
+        body_anchor(d),
+        render_diag_message(&d.message),
+        render_diag_fix(&d.message),
+        related_local(d),
+    );
+    match quick_fix(d) {
+        Some(edit) => fixed(error, &edit),
+        None => error,
+    }
+}
+
 /// Every diagnostic of `res`, in order, as [`Full`].
 pub(crate) fn full(res: &BodyResolution) -> Vec<Full> {
-    res.diagnostics
-        .iter()
-        .map(|d| {
-            (
-                d.code(),
-                body_anchor(d),
-                render_diag_message(&d.message),
-                render_diag_fix(&d.message),
-                related_local(d),
-            )
-        })
-        .collect()
+    res.diagnostics.iter().map(full_of).collect()
 }
 
 /// The one local of `body` named `name`.

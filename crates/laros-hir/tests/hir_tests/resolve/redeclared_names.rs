@@ -219,7 +219,7 @@ fn a_local_named_like_a_files_constant_metric_or_cookie_names_its_kind() {
 #[test]
 fn a_local_named_like_an_import_names_where_it_was_imported_from() {
     let src = concat!(
-        "import { listTodos } from \"./todos.server\"\n",
+        "import { listTodos } from \"todo-kit\"\n",
         "function void f() {\n",
         "  number listTodos = 1\n",
         "}\n",
@@ -231,7 +231,7 @@ fn a_local_named_like_an_import_names_where_it_was_imported_from() {
             ResolveAnchor::Local(local(&body, "listTodos")),
             F005::Import {
                 name: "listTodos",
-                first: on_line(NoteId::TheImport, "[import ./todos.server Specifier(0)]")
+                first: on_line(NoteId::TheImport, "[import todo-kit Specifier(0)]")
             },
             None
         )]

@@ -2,7 +2,7 @@
 //! `Pat::Case` resolution (`F007`/`F008` on unresolved qualifiers vs `CaseWaiting` on unqualified).
 
 use laros_base::{ArenaMap, Idx, Name};
-use laros_diagnostics::{Code, messages::F007};
+use laros_diagnostics::messages::{F007, F034};
 use laros_hir::{
     Body, BodyOwner, CallArg, ExprId, FileKind, MemberAttrArgs, Pat, Path, Resolution,
     ResolveAnchor, lower_item_tree, lower_signature_body, resolve_file_scope,
@@ -10,8 +10,8 @@ use laros_hir::{
 };
 use laros_syntax::parse_file;
 
+use crate::fp;
 use crate::resolve::{full, full_at, resolve_first_item};
-use crate::{body_anchor, fp, related_local};
 
 #[test]
 fn generic_nested_function_binds_type_params_in_body_and_resolution() {
@@ -98,15 +98,29 @@ fn a_case_pattern_behind_a_name_that_is_no_union_is_an_unknown_name() {
     let p_unqualified = pat_id_for(&["Circle"]);
 
     assert_eq!(
-        res.diagnostics
-            .iter()
-            .map(|d| (d.code(), body_anchor(d), related_local(d)))
-            .collect::<Vec<_>>(),
-        vec![
-            (Code::F034, ResolveAnchor::Pat(p_typo), None),
-            (Code::F034, ResolveAnchor::Pat(p_unknown_union), None),
+        full(&res),
+        [
+            full_at(
+                ResolveAnchor::Pat(p_typo),
+                F034::UnknownInLowercase {
+                    name: "typo",
+                    right: "Typo"
+                },
+                None
+            ),
+            full_at(
+                ResolveAnchor::Pat(p_unknown_union),
+                F034::Unknown {
+                    name: "UnknownUnion"
+                },
+                None
+            ),
             // A union's name goes here, so `math` for `Math` would be wrong.
-            (Code::F034, ResolveAnchor::Pat(p_math), None),
+            full_at(
+                ResolveAnchor::Pat(p_math),
+                F034::Unknown { name: "Math" },
+                None
+            ),
         ]
     );
 

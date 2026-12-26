@@ -15,7 +15,7 @@ use laros_hir::{
 use laros_syntax::parse_file;
 
 use crate::fp;
-use crate::resolve::{Full, full, full_at, resolve_first_signature, uses};
+use crate::resolve::{Full, fixed, full, full_at, resolve_first_signature, uses};
 
 /// Resolves the first declaration of `src` at `path`, in a project that also holds `others`.
 fn resolve(path: &str, kind: FileKind, src: &str, others: &[&str]) -> (Body, BodyResolution) {
@@ -53,12 +53,17 @@ fn type_ref(body: &Body, written: &str) -> ResolveAnchor {
     ResolveAnchor::TypeRef(found)
 }
 
+/// `error` with the quick fix that writes `near`. It may be the wrong name, so it isn't safe.
+fn offered(error: Full, near: &str) -> Full {
+    fixed(error, &format!("not safe: `{near}`"))
+}
+
 /// The unknown type error at the type `written`.
 fn no_type(body: &Body, written: &str, near: Option<&str>) -> Full {
     let at = type_ref(body, written);
     let name = written;
     match near {
-        Some(near) => full_at(at, F034::Near { name, near }, None),
+        Some(near) => offered(full_at(at, F034::Near { name, near }, None), near),
         None => full_at(at, F034::Unknown { name }, None),
     }
 }
@@ -76,20 +81,21 @@ fn no_module(body: &Body, ty: u32, written: &str, near: Option<&str>) -> Full {
     let at = ResolveAnchor::TypeSegment { ty, segment: 0 };
     let name = written;
     match near {
-        Some(near) => full_at(at, F007::Near { name, near }, None),
+        Some(near) => offered(full_at(at, F007::Near { name, near }, None), near),
         None => full_at(at, F034::NothingImported { name }, None),
     }
 }
 
 fn not_declared(at: ResolveAnchor, name: &str, near: Option<&str>) -> Full {
     match near {
-        Some(near) => full_at(at, F007::Near { name, near }, None),
+        Some(near) => offered(full_at(at, F007::Near { name, near }, None), near),
         None => full_at(at, F007::Unknown { name }, None),
     }
 }
 
 fn maybe_a_text(at: ResolveAnchor, name: &str) -> Full {
-    full_at(at, F007::UnknownOrAText { name }, None)
+    let error = full_at(at, F007::UnknownOrAText { name }, None);
+    fixed(error, &format!("not safe: `\"{name}\"`"))
 }
 
 fn no_component(at: ResolveAnchor, name: &str) -> Full {
@@ -288,7 +294,7 @@ fn a_tag_is_offered_components_and_not_values_or_types() {
 }
 
 /// "A store is rendered like a component" (Declarations → Stores, rule 1: `<Theme
-/// mode="dark">`), so a tag one edit from a store is offered it.
+/// mode="dark">`), so a tag one edit from a store is offered it, in its closing tag too.
 #[test]
 fn a_tag_is_offered_a_store() {
     let (body, res) = lib(concat!(
@@ -301,10 +307,16 @@ fn a_tag_is_offered_a_store() {
     ));
     assert_eq!(
         full(&res),
-        [not_declared(
-            name_of_element(&body, "Them"),
-            "Them",
-            Some("Theme")
+        [fixed(
+            full_at(
+                name_of_element(&body, "Them"),
+                F007::Near {
+                    name: "Them",
+                    near: "Theme"
+                },
+                None
+            ),
+            "not safe: `Theme`, `Theme` Replace [App block element 1 end name]"
         )]
     );
 }

@@ -6,21 +6,16 @@
 //! default can't read itself.
 
 use laros_base::Name;
-use laros_diagnostics::{
-    Code,
-    messages::{F007, F009, F055},
-};
+use laros_diagnostics::messages::{F007, F009, F055};
 use laros_hir::{
-    Body, BodyOwner, BodyResolution, Expr, ExprId, FileKind, ItemTree, LocalId, Path, Resolution,
+    Body, BodyOwner, BodyResolution, ExprId, FileKind, ItemTree, LocalId, Resolution,
     ResolveAnchor, lower_item_tree, lower_signature_body, resolve_file_scope,
     resolve_signature_body,
 };
 use laros_syntax::parse_file;
 
-use crate::resolve::full_at;
-use crate::{RelatedLocal, body_anchor, fp, related_local, render_diag_fix, render_diag_message};
-
-type Full = (Code, ResolveAnchor, String, String, Option<RelatedLocal>);
+use crate::fp;
+use crate::resolve::{Full, full, full_at, uses};
 
 /// The signature body of the file's `nth` item, and its resolution.
 fn signature(src: &str, nth: usize) -> (ItemTree, Body, BodyResolution) {
@@ -48,35 +43,12 @@ fn signature_in(
     (tree, body, res)
 }
 
-fn full(res: &BodyResolution) -> Vec<Full> {
-    res.diagnostics
-        .iter()
-        .map(|d| {
-            (
-                d.code(),
-                body_anchor(d),
-                render_diag_message(&d.message),
-                render_diag_fix(&d.message),
-                related_local(d),
-            )
-        })
-        .collect()
-}
-
 fn local(body: &Body, name: &str) -> LocalId {
     body.locals
         .iter()
         .find(|(_, l)| l.name == Name::new(name))
         .map(|(id, _)| id)
         .unwrap_or_else(|| panic!("local `{name}` not found"))
-}
-
-fn uses(body: &Body, name: &str) -> Vec<ExprId> {
-    body.exprs
-        .iter()
-        .filter(|(_, e)| matches!(e, Expr::Path(p) if *p == Path::single(Name::new(name))))
-        .map(|(id, _)| id)
-        .collect()
 }
 
 fn unknown(at: ExprId, name: &str) -> Full {
