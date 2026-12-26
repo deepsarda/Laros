@@ -459,7 +459,7 @@ fn parse_statement_without_braces(p: &mut Parser<'_>, list: StmtList) {
     let from = p.checkpoint();
     let err = p.start();
     stmt::parse_stmt(p, list);
-    err.complete(p, SyntaxKind::ERROR);
+    err.complete_unless_empty(p, SyntaxKind::ERROR);
     if !p.found_mistake_since(from) {
         report_statement(p, from);
     }

@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S020, S021, S022, S061, S065, S071, S081, S088, S146, S147, S148, S180},
+    messages::{S020, S021, S022, S061, S065, S071, S081, S087, S088, S146, S147, S148, S180},
 };
 use laros_syntax::SyntaxKind;
 
@@ -235,6 +235,22 @@ fn a_string_pattern_that_lost_its_opening_quote_is_one_error_and_the_next_arm_st
     )];
     let name = "string_pattern_without_its_opening_quote";
     assert_arms(name, Entry::Body, input, 1, &expected);
+}
+
+/// The arm ends at its `=>`, and what's behind that is skipped in one piece. The statement read there takes
+/// nothing, so it leaves no node.
+#[test]
+fn an_arm_with_no_pattern_and_half_a_declaration_leaves_no_empty_node() {
+    let input = "@match(){=>void a:U";
+    let end = at(input, "(", 0).end;
+    let expected = [diag(S087 { word: "@match" }, end..end, "")];
+    let name = "arm_with_no_pattern_and_half_a_declaration";
+    assert_arms(name, Entry::Content, input, 1, &expected);
+
+    // With all that was missing there: a value, a pattern, and braces around a whole declaration.
+    let input = "@match(s){_=>{string a=\"b\";<p>@{a}</p>}}";
+    let name = "arm_with_a_declaration_in_braces";
+    assert_arms(name, Entry::Content, input, 1, &[]);
 }
 
 /// A word that starts a statement and nothing else is the arm's on the line below its `=>` too.

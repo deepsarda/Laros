@@ -1,0 +1,54 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (40 bytes, no-trailing-lf) ===
+@match(s){_=>{string a="b";<p>@{a}</p>}}
+=== OUTPUT ===
+SOURCE_FILE@0..40
+  MARKUP_MATCH@0..40
+    AT_MATCH@0..6 "@match"
+    L_PAREN@6..7 "("
+    PATH_EXPR@7..8
+      NAME@7..8 "s"
+    R_PAREN@8..9 ")"
+    L_BRACE@9..10 "{"
+    MATCH_ARM@10..39
+      WILDCARD_PAT@10..11
+        UNDERSCORE@10..11 "_"
+      FAT_ARROW@11..13 "=>"
+      BLOCK@13..39
+        L_BRACE@13..14 "{"
+        VALUE_DECL@14..26
+          NAME_TYPE@14..20
+            KW_STRING@14..20 "string"
+          WHITESPACE@20..21 " "
+          NAME_DEF@21..22
+            NAME@21..22 "a"
+          EQ@22..23 "="
+          STRING_EXPR@23..26
+            STRING_OPEN@23..24 "\""
+            STRING_TEXT@24..25 "b"
+            STRING_CLOSE@25..26 "\""
+        SEMI@26..27 ";"
+        EXPR_STMT@27..38
+          ELEMENT@27..38
+            START_TAG@27..30
+              LT@27..28 "<"
+              TAG_NAME@28..29 "p"
+              GT@29..30 ">"
+            CONTENT@30..34
+              INSERTION_EXPR@30..34
+                AT_BRACE@30..32 "@{"
+                EXPR_STMT@32..33
+                  PATH_EXPR@32..33
+                    NAME@32..33 "a"
+                R_BRACE@33..34 "}"
+            END_TAG@34..38
+              LT_SLASH@34..36 "</"
+              TAG_NAME@36..37 "p"
+              GT@37..38 ">"
+        R_BRACE@38..39 "}"
+    R_BRACE@39..40 "}"
+=== DIAGNOSTICS ===
+(none)

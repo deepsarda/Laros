@@ -1,0 +1,24 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (19 bytes, no-trailing-lf) ===
+@match(){=>void a:U
+=== OUTPUT ===
+SOURCE_FILE@0..19
+  MARKUP_MATCH@0..19
+    AT_MATCH@0..6 "@match"
+    L_PAREN@6..7 "("
+    R_PAREN@7..8 ")"
+    L_BRACE@8..9 "{"
+    MATCH_ARM@9..11
+      FAT_ARROW@9..11 "=>"
+    ERROR@11..19
+      KW_VOID@11..15 "void"
+      WHITESPACE@15..16 " "
+      NAME@16..17 "a"
+      COLON@17..18 ":"
+      NAME@18..19 "U"
+=== DIAGNOSTICS ===
+S087@7..7 ""
+    word: @match
