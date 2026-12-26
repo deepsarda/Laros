@@ -177,15 +177,15 @@ SOURCE_FILE@0..194
       R_BRACE@192..193 "}"
   NEWLINE@193..194 "\n"
 === DIAGNOSTICS ===
-S108@16..24 "{ a, b }"
+S108.parameter@16..24 "{ a, b }"
     found: { a, b }
     fix: ReadFieldsInTheBody
-S108@46..58 "{ c }: Props"
+S108.parameter@46..58 "{ c }: Props"
     found: { c }: Props
     fix: ReadFieldsInTheBody
-S108@91..100 "{ d = 1 }"
+S108.parameter@91..100 "{ d = 1 }"
     found: { d = 1 }
     fix: ReadFieldsInTheBody
-S108@118..127 "{ title }"
+S108.parameter@118..127 "{ title }"
     found: { title }
     fix: WriteAParameterForEach(component C(string title))

@@ -66,11 +66,11 @@ macro_rules! syntax_codes_s100_to_s119 {
                 explain: "A name starts with a letter or `_`, and holds letters, digits and `_`. A `_` on its own isn't one: it's the wildcard in patterns.",
             }
             S108 {
-                meaning: "parameter taken apart in braces or brackets, as JavaScript does",
+                meaning: "parameter or loop's item taken apart in braces or brackets, as JavaScript does",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "JavaScript takes an argument apart in the parameter list, `function f({ a }) { … }`. In Laros a parameter is a type and a name, and the body reads the fields it needs, `point.x`, or the items of a list, `items[0]`.",
+                explain: "JavaScript takes an argument apart in the parameter list, `function f({ a }) { … }`. In Laros a parameter is a type and a name, and the body reads the fields it needs, `point.x`, or the items of a list, `items[0]`. A loop's item is a type and a name too: `for (User user of users) { … }`.",
             }
             S109 {
                 meaning: "field, parameter of a `tag` or a lambda, cookie or metric with a default value or parameters it can't have",

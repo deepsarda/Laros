@@ -224,7 +224,19 @@ S106: «kind» start with a lowercase letter
     - «fix»
 S107: `«found»` isn't a name: «why»
     - Write a name that starts with a letter.
-S108: `«found»` can't stand in for a parameter, which is a type and a name
+S108.loop-with-braces: Laros doesn't take a value apart into several names
+    - Take one record at a time, for example: `for (User user of users) { … }`. You get its fields after a dot, for example: `user.name`.
+S108.loop-with-braces-in-page-text: Laros doesn't take a value apart into several names
+    - Take one record at a time, for example: `«word» (User user of users; key user.id) { … }`. You get its fields after a dot, for example: `user.name`.
+S108.loop-with-square-brackets: Laros doesn't take a value apart into several names
+    - For a map, go through its entries, for example: `for (MapEntry<string, number> entry of ages.entries) { … }`. You get `entry.key` and `entry.value`.
+    - For a list and its positions, go through the numbers, for example: `for (number i of List.range(0, names.length)) { … }`. You get each item with `names[i]`.
+    - For a list of records, take one record at a time, for example: `for (User user of users) { … }`. You get its fields after a dot.
+S108.loop-with-square-brackets-in-page-text: Laros doesn't take a value apart into several names
+    - For a map, go through its entries, for example: `«word» (MapEntry<string, number> entry of ages.entries; key entry.key) { … }`. You get `entry.key` and `entry.value`.
+    - For a list and its positions, go through the numbers, for example: `«word» (number i of List.range(0, names.length); key i) { … }`. You get each item with `names[i]`.
+    - For a list of records, take one record at a time, for example: `«word» (User user of users; key user.id) { … }`. You get its fields after a dot.
+S108.parameter: `«found»` can't stand in for a parameter, which is a type and a name
     - «fix»
 S109: «kind» is a type and a name, so it can't have «what»
     - «fix»
@@ -396,6 +408,25 @@ S193.behind-a-backslash: In Laros, a value goes in `@{ }`, not in `${ }`
     - To write the text `${` itself, put a `\` in front of each brace: `$\{` and `\}`.
     - To insert a value, write `@{ }` instead, for example: `@{name}`.
     - To write a `\` and then a value, double the `\`, for example: `\\@{name}`.
+S195.counter: Laros doesn't have this kind of loop
+    - To go through a list, take one item at a time, for example: `for (string name of names) { … }`.
+    - To count, go through the numbers, for example: `for (number i of List.range(0, 10)) { … }`. That gives you 0 to 9. For 9 to 0, write `List.range(0, 10).reversed()`.
+    - For anything else, use a `while` and change the number yourself, for example: `while (i < 10) { i += 2 }`. Above it, write `mut number i = 0`.
+S195.counter-in-page-text: Laros doesn't have this kind of loop
+    - To go through a list, take one item at a time, for example: `«word» (Todo todo of todos; key todo.id) { <li>@{todo.title}</li> }`.
+    - To count, go through the numbers, for example: `«word» (number i of List.range(0, 10); key i) { <li>@{i}</li> }`. That gives you 0 to 9.
+S195.in: A loop needs parentheses, a type for each item and the word `of`
+    - To go through a list, take one item at a time, for example: `for (string name of names) { … }`.
+      laros fix writes `of`, where only that is wrong
+    - To go through the keys of a map, for example: `for (string key of prices.keys) { … }`.
+    - To count, for example: `for (number i of List.range(0, 3)) { … }`. That gives you 0, 1 and 2.
+S195.in-page-text: A loop that shows tags needs parentheses, a type for each item, the word `of` and a `key`
+    - To go through a list, for example: `«word» (Todo todo of todos; key todo.id) { <li>@{todo.title}</li> }`.
+    - To count, for example: `«word» (number i of List.range(0, 3); key i) { <li>@{i}</li> }`. That gives you 0, 1 and 2.
+S195.item-with-const: Each item of a loop needs a type in front of its name
+    - Put it there in place of `«word»`, for example: `for (string name of names) { … }`.
+S195.item-without-a-type: Each item of a loop needs a type in front of its name
+    - Put it there, for example: `for (string name of names) { … }`.
 S199.question-mark: The `?` goes behind the type, not behind the name
     - Move it there, for example: `string? name`.
 S200.list-as-a-case: A `match` can't look inside a list

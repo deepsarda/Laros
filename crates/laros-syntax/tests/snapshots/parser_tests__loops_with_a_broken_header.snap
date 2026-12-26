@@ -1,0 +1,195 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (189 bytes, trailing-lf) ===
+for (todo of todos) { open(todo) }
+for (const { id } of rows) { open(id) }
+for (string name in names) { open(name) }
+for (let i = 0; i < 3; i++) { open(i) }
+for x in xs { open(x) }
+close()
+=== OUTPUT ===
+SOURCE_FILE@0..189
+  FOR_STMT@0..34
+    KW_FOR@0..3 "for"
+    WHITESPACE@3..4 " "
+    L_PAREN@4..5 "("
+    NAME_DEF@5..9
+      NAME@5..9 "todo"
+    WHITESPACE@9..10 " "
+    NAME@10..12 "of"
+    WHITESPACE@12..13 " "
+    PATH_EXPR@13..18
+      NAME@13..18 "todos"
+    R_PAREN@18..19 ")"
+    WHITESPACE@19..20 " "
+    BLOCK@20..34
+      L_BRACE@20..21 "{"
+      WHITESPACE@21..22 " "
+      EXPR_STMT@22..32
+        CALL_EXPR@22..32
+          PATH_EXPR@22..26
+            NAME@22..26 "open"
+          ARG_LIST@26..32
+            L_PAREN@26..27 "("
+            ARG@27..31
+              PATH_EXPR@27..31
+                NAME@27..31 "todo"
+            R_PAREN@31..32 ")"
+      WHITESPACE@32..33 " "
+      R_BRACE@33..34 "}"
+  NEWLINE@34..35 "\n"
+  FOR_STMT@35..74
+    KW_FOR@35..38 "for"
+    WHITESPACE@38..39 " "
+    L_PAREN@39..40 "("
+    ERROR@40..52
+      NAME@40..45 "const"
+      WHITESPACE@45..46 " "
+      L_BRACE@46..47 "{"
+      WHITESPACE@47..48 " "
+      NAME@48..50 "id"
+      WHITESPACE@50..51 " "
+      R_BRACE@51..52 "}"
+    WHITESPACE@52..53 " "
+    NAME@53..55 "of"
+    WHITESPACE@55..56 " "
+    PATH_EXPR@56..60
+      NAME@56..60 "rows"
+    R_PAREN@60..61 ")"
+    WHITESPACE@61..62 " "
+    BLOCK@62..74
+      L_BRACE@62..63 "{"
+      WHITESPACE@63..64 " "
+      EXPR_STMT@64..72
+        CALL_EXPR@64..72
+          PATH_EXPR@64..68
+            NAME@64..68 "open"
+          ARG_LIST@68..72
+            L_PAREN@68..69 "("
+            ARG@69..71
+              PATH_EXPR@69..71
+                NAME@69..71 "id"
+            R_PAREN@71..72 ")"
+      WHITESPACE@72..73 " "
+      R_BRACE@73..74 "}"
+  NEWLINE@74..75 "\n"
+  FOR_STMT@75..116
+    KW_FOR@75..78 "for"
+    WHITESPACE@78..79 " "
+    L_PAREN@79..80 "("
+    NAME_TYPE@80..86
+      KW_STRING@80..86 "string"
+    WHITESPACE@86..87 " "
+    NAME_DEF@87..91
+      NAME@87..91 "name"
+    WHITESPACE@91..92 " "
+    ERROR@92..94
+      NAME@92..94 "in"
+    WHITESPACE@94..95 " "
+    PATH_EXPR@95..100
+      NAME@95..100 "names"
+    R_PAREN@100..101 ")"
+    WHITESPACE@101..102 " "
+    BLOCK@102..116
+      L_BRACE@102..103 "{"
+      WHITESPACE@103..104 " "
+      EXPR_STMT@104..114
+        CALL_EXPR@104..114
+          PATH_EXPR@104..108
+            NAME@104..108 "open"
+          ARG_LIST@108..114
+            L_PAREN@108..109 "("
+            ARG@109..113
+              PATH_EXPR@109..113
+                NAME@109..113 "name"
+            R_PAREN@113..114 ")"
+      WHITESPACE@114..115 " "
+      R_BRACE@115..116 "}"
+  NEWLINE@116..117 "\n"
+  FOR_STMT@117..156
+    KW_FOR@117..120 "for"
+    WHITESPACE@120..121 " "
+    ERROR@121..125
+      L_PAREN@121..122 "("
+      NAME@122..125 "let"
+    WHITESPACE@125..126 " "
+    NAME_DEF@126..127
+      NAME@126..127 "i"
+    WHITESPACE@127..128 " "
+    ERROR@128..144
+      EQ@128..129 "="
+      WHITESPACE@129..130 " "
+      NUMBER@130..131 "0"
+      SEMI@131..132 ";"
+      WHITESPACE@132..133 " "
+      NAME@133..134 "i"
+      WHITESPACE@134..135 " "
+      LT@135..136 "<"
+      WHITESPACE@136..137 " "
+      NUMBER@137..138 "3"
+      SEMI@138..139 ";"
+      WHITESPACE@139..140 " "
+      NAME@140..141 "i"
+      REFUSED_PLUS_PLUS@141..143 "++"
+      R_PAREN@143..144 ")"
+    WHITESPACE@144..145 " "
+    BLOCK@145..156
+      L_BRACE@145..146 "{"
+      WHITESPACE@146..147 " "
+      EXPR_STMT@147..154
+        CALL_EXPR@147..154
+          PATH_EXPR@147..151
+            NAME@147..151 "open"
+          ARG_LIST@151..154
+            L_PAREN@151..152 "("
+            ARG@152..153
+              PATH_EXPR@152..153
+                NAME@152..153 "i"
+            R_PAREN@153..154 ")"
+      WHITESPACE@154..155 " "
+      R_BRACE@155..156 "}"
+  NEWLINE@156..157 "\n"
+  FOR_STMT@157..180
+    KW_FOR@157..160 "for"
+    WHITESPACE@160..161 " "
+    NAME_DEF@161..162
+      NAME@161..162 "x"
+    WHITESPACE@162..163 " "
+    ERROR@163..168
+      NAME@163..165 "in"
+      WHITESPACE@165..166 " "
+      NAME@166..168 "xs"
+    WHITESPACE@168..169 " "
+    BLOCK@169..180
+      L_BRACE@169..170 "{"
+      WHITESPACE@170..171 " "
+      EXPR_STMT@171..178
+        CALL_EXPR@171..178
+          PATH_EXPR@171..175
+            NAME@171..175 "open"
+          ARG_LIST@175..178
+            L_PAREN@175..176 "("
+            ARG@176..177
+              PATH_EXPR@176..177
+                NAME@176..177 "x"
+            R_PAREN@177..178 ")"
+      WHITESPACE@178..179 " "
+      R_BRACE@179..180 "}"
+  NEWLINE@180..181 "\n"
+  EXPR_STMT@181..188
+    CALL_EXPR@181..188
+      PATH_EXPR@181..186
+        NAME@181..186 "close"
+      ARG_LIST@186..188
+        L_PAREN@186..187 "("
+        R_PAREN@187..188 ")"
+  NEWLINE@188..189 "\n"
+=== DIAGNOSTICS ===
+S195.item-without-a-type@5..9 "todo"
+S108.loop-with-braces@46..52 "{ id }"
+S195.in@75..101 "for (string name in names)"
+    safe: "of" over 92..94
+S195.counter@117..144 "for (let i = 0; i < 3; i++)"
+S195.in@157..168 "for x in xs"

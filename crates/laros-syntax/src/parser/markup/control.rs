@@ -10,8 +10,7 @@ use super::no_parens::report_if_no_parens;
 use super::tag::one_name;
 use crate::SyntaxKind;
 use crate::lexer::{Mode, range_usize, starts_at_keyword};
-use crate::parser::loop_text::LoopStart;
-use crate::parser::stmt::parse_body_after;
+use crate::parser::stmt::{LoopWord, parse_body_after};
 use crate::parser::{HeaderEnd, Nest, Parser, decls, expected_found, expr, quoted, stmt, token};
 
 pub(super) fn parse_markup_for(p: &mut Parser<'_>) {
@@ -20,28 +19,21 @@ pub(super) fn parse_markup_for(p: &mut Parser<'_>) {
     let is_said = report_borrowed_word(p); // a `@foreach`
     p.bump(); // `@for`
     p.switch_mode(Mode::Code);
-    let start = LoopStart::markup(keyword);
-    let start = if is_said || p.at(SyntaxKind::L_PAREN) {
-        start.with_word_said(is_said)
-    } else {
-        start.without_parens()
+    if !is_said {
+        report_if_no_parens(p, keyword);
+    }
+    let word = LoopWord {
+        at: keyword,
+        shows_tags: true,
+        is_said: is_said || !p.at(SyntaxKind::L_PAREN),
     };
     let from = p.checkpoint();
-    let body = |p: &mut Parser<'_>, header| {
-        stmt::in_loop_from(p, from, |p| {
-            parse_markup_body(p, header, stmt::parse_ui_body);
-        });
-    };
-    let kind = if let Some(parts_in) = stmt::item_taken_apart(p) {
-        stmt::parse_for_with_parts(p, start, parts_in, body);
-        SyntaxKind::ERROR
-    } else {
-        let header = stmt::parse_for_header(p, start);
-        body(p, header);
-        SyntaxKind::MARKUP_FOR
-    };
+    let header = stmt::parse_for_header(p, word);
+    stmt::in_loop_from(p, from, |p| {
+        parse_markup_body(p, header, stmt::parse_ui_body);
+    });
     p.switch_mode(Mode::Content);
-    m.complete(p, kind);
+    m.complete(p, SyntaxKind::MARKUP_FOR);
 }
 
 pub(super) fn parse_markup_match(p: &mut Parser<'_>) {

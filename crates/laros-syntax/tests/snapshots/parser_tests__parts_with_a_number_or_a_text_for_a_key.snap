@@ -127,9 +127,9 @@ SOURCE_FILE@0..130
     R_BRACE@128..129 "}"
   NEWLINE@129..130 "\n"
 === DIAGNOSTICS ===
-S108@15..34 "{ 0: first }: Props"
+S108.parameter@15..34 "{ 0: first }: Props"
     found: { 0: first }: Props
     fix: WriteAParameterForEachWithTypesFrom(component Card(… first), Props)
-S108@72..94 "{ \"a-b\": c, 1: { d } }"
+S108.parameter@72..94 "{ \"a-b\": c, 1: { d } }"
     found: { "a-b": c, 1: { d } }
     fix: ReadFieldsInTheBody

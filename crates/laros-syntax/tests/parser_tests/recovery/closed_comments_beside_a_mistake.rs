@@ -58,16 +58,12 @@ fn differs_from_right(entry: Entry, text: &str, comment: &str, own: Own) -> Opti
         let mut nodes = token.parent_ancestors();
         nodes.any(|node| node.kind() == SyntaxKind::ERROR)
     };
-    // The error for a `for` header of another language with no parentheses, which starts at the `for`,
-    // drops the one of a comment right after that word.
-    let before_a_header = || {
-        let mut headers = others.iter().filter(|error| error.code == Code::S159);
-        headers.any(|header| {
-            let between = input.get(header.at.start..start);
-            between.is_some_and(|between| between.trim() == "for")
-        })
+    // The error over the header of a loop that isn't Laros's own says it all, also of a comment in it.
+    let in_a_header = || {
+        let mut headers = others.iter().filter(|error| error.code == Code::S195);
+        headers.any(|header| header.at.contains(&start))
     };
-    let may_be_part = own == Own::MaybePart && (is_text || in_error() || before_a_header());
+    let may_be_part = own == Own::MaybePart && (is_text || in_error() || in_a_header());
     let own_is_right = own_error.is_some() || may_be_part;
     let errors_are_right = others == expected && checked.diags == to_show;
     let is_right = errors_are_right && own_is_right && (same || is_text);
@@ -133,7 +129,7 @@ fn a_closed_comment_in_a_hole_hides_no_other_error_and_brings_none() {
 
 /// Texts with one mistake or more, none of them over the text that a space stands in: the comment would
 /// be part of that one.
-const BROKEN: [(Entry, &str); 49] = [
+const BROKEN: [(Entry, &str); 45] = [
     (Entry::Body, "x = f(1 2)\ny = 1\n"),
     (Entry::Body, "x = [1 2, 3]\ny = 1\n"),
     (Entry::Body, "x = a +\ny = 1\n"),
@@ -147,8 +143,6 @@ const BROKEN: [(Entry, &str); 49] = [
     (Entry::Body, "x = a === b\ny = 1\n"),
     (Entry::Body, "const x = 1\ny = 1\n"),
     (Entry::Body, "let x: number = 1\ny = 1\n"),
-    (Entry::Body, "for (x of xs) { f(x) }\ny = 1\n"),
-    (Entry::Body, "for (const x of xs) { f(x) }\ny = 1\n"),
     (Entry::Body, "x = match (a) { 1 => 2 3 => 4 }\ny = 1\n"),
     (Entry::Body, "f(() => { b( }\ny = 1\n"),
     (Entry::Body, "f(a, , b)\ny = 1\n"),
@@ -190,8 +184,6 @@ const BROKEN: [(Entry, &str); 49] = [
     (Entry::Content, "<p>@{a b}</p>\n<i>w</i>\n"),
     (Entry::Content, "<Card a=@{b c=\"d\" />\n<i>w</i>\n"),
     (Entry::Content, "@if (a b) { <p>x</p> }\n"),
-    (Entry::Content, "@for (T t of l; kye t.id) { <p>x</p> }\n"),
-    (Entry::Content, "@for (T t in l) { <p>x</p> }\n"),
 ];
 
 /// The bytes of `text` behind each of its spaces and line breaks that isn't text of the page, and before

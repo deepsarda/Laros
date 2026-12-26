@@ -8,9 +8,11 @@ use laros_diagnostics::{
     NoteId,
     messages::{S020, S065, S126},
 };
+use laros_syntax::SyntaxKind;
 
+use crate::reads_as::without_trivia;
 use crate::recovery::behind_the_token_before;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 fn no_key(input: &str, nth: usize, header: &str) -> Diag {
     diag(
@@ -129,26 +131,6 @@ fn two_fors_with_no_key_are_one_error_each() {
     );
 }
 
-/// The `;` promises a key, so what's missing is told at its place, and only there.
-#[test]
-fn a_semicolon_with_no_key_after_it_is_one_error_there() {
-    let input = "<ul>@for (Row r of rows;) { <li>a</li> }</ul>\n";
-    assert_parse(
-        "for_with_nothing_after_its_semicolon",
-        Entry::Content,
-        input,
-        &[diag(
-            S020 {
-                expected: NoteId::Quoted.with(["key"]),
-                found: NoteId::Quoted.with([")"]),
-                fix: NoteId::AddHere.with([NoteId::Quoted.with(["key"])]),
-            },
-            behind_the_token_before(input, ")", 0),
-            "",
-        )],
-    );
-}
-
 #[test]
 fn a_key_with_no_value_is_one_error_behind_the_word_key() {
     let input = "<ul>@for (Row r of rows; key) { <li>a</li> }</ul>\n";
@@ -196,6 +178,73 @@ fn fors_that_need_no_error_are_clean() {
             "<ul>@for (Row r of rows; key r.id) { <li>a</li> }</ul>\n",
             "<ul>@for (\n  string s of names;\n  key s\n) { <li>b</li> }</ul>\n",
             "<button on:click=@{() => { for (Row r of rows) { save(r) } }}>c</button>\n",
+        ),
+        &[],
+    );
+}
+
+/// Loops with `§` for the key.
+const LOOPS: [(Entry, &str); 3] = [
+    (
+        Entry::Content,
+        "<ul>@for (Row r of rows; §) { <li>a</li> }</ul>\n<p>b</p>\n",
+    ),
+    (
+        Entry::File,
+        "component A() {\n  <ul>\n    @for (\n      Row r of rows;\n      §\n    ) {\n      <li>a</li>\n    }\n  </ul>\n}\nnumber n = 1\n",
+    ),
+    (Entry::Body, "for (Row r of rows; §) { a() }\nb()\n"),
+];
+
+/// `key` takes any value, so one in parentheses, and a call of a function that's named `track`.
+#[test]
+fn a_key_in_parentheses_and_a_call_of_a_function_named_track_are_keys() {
+    for (key, meant) in [
+        ("key(r.id)", "key (r.id)"),
+        ("key(r).id", "key (r).id"),
+        ("key track(r.id)", "key\n    track(r.id)"),
+        ("key track", "key\n    track"),
+        ("key track.id", "key\n    track.id"),
+    ] {
+        for (entry, place) in LOOPS {
+            let input = place.replace('§', key);
+            let checked = check(entry, &input);
+            let spaced = check(entry, &place.replace('§', meant));
+            assert_eq!(checked.diags, [], "{input:?}");
+            assert_eq!(
+                without_trivia(&checked.root()),
+                without_trivia(&spaced.root()),
+                "{input:?}"
+            );
+            assert_eq!(checked.count(SyntaxKind::FOR_KEY), 1, "{input:?}");
+        }
+    }
+}
+
+#[test]
+fn loops_with_a_key_and_names_like_track_and_index_have_no_error() {
+    assert_parse(
+        "loops_with_a_key_and_names_like_track",
+        Entry::File,
+        concat!(
+            "component A(List<Track> tracks, Track track, number index) {\n",
+            "  mut number i = index\n",
+            "  Track first = track(track, index)\n",
+            "  track.play()\n",
+            "  <ul>@for (Track t of tracks; key t.id) { <li>@{t.name}</li> }</ul>\n",
+            "  <ul>@for (Track track of tracks; key track.id) { <li>@{track.name}</li> }</ul>\n",
+            "  <ul>@for (Track track of tracks; key track(track)) { <li>a</li> }</ul>\n",
+            "  <ul>\n",
+            "    @for (number i of List.range(0, tracks.length); key i) {\n",
+            "      <li>@{tracks[i].name}</li>\n",
+            "    }\n",
+            "  </ul>\n",
+            "  <ul>@for (number index of List.range(0, 3); key tracks[index].id) { <li>b</li> }</ul>\n",
+            "}\n",
+            "function void f(List<Track> tracks, Track track) {\n",
+            "  for (Track t of tracks) { t.play() }\n",
+            "  for (Track track of tracks; key track.id) { track.play() }\n",
+            "}\n",
         ),
         &[],
     );

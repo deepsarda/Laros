@@ -4,11 +4,7 @@
 //! lambda's body with no braces and in a setup statement, only a `=` can be meant, and in `config`
 //! only a `:`. So `laros fix` writes it.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S159, S173},
-    words::Place::Between,
-};
+use laros_diagnostics::{NoteId, messages::S173, words::Place::Between};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag, of_word};
@@ -188,65 +184,5 @@ fn the_trees_of_a_colon_equals_that_gives_a_value() {
             no_colon_equals(at(input, ":=", 0).start),
             setting_with_equals(at(input, ":=", 1).start),
         ],
-    );
-}
-
-/// The error over a loop of `keyword` up to the `)` of its `header`, which counts through `list`. An item
-/// in markup has a `key`.
-fn counts(input: &str, keyword: &str, header: &str, list: &str) -> Diag {
-    let key = if keyword == "@for" { "; key i" } else { "" };
-    let written = format!("{keyword} ({header})");
-    diag(
-        S159 {
-            word: format!("{keyword} (…; …; …)"),
-            fix: NoteId::WriteInstead
-                .with([format!("{keyword} (number i of {list}{key}) {{ … }}")]),
-        },
-        at(input, &written, 0),
-        &written,
-    )
-}
-
-/// Go's `for i := 0; …` is C's loop, and its `:=` is part of that one mistake.
-#[test]
-fn a_header_that_counts_from_a_colon_equals_is_the_error_of_one_that_counts() {
-    let input = concat!(
-        "for (i := 0; i < 3; i++) { g(i) }\n",
-        "for (number i := 1; i < l.length; i += 1) {\n  g(i)\n}\n",
-        "for (let i := 2; i > 0; i--) { g(i) }\n",
-        "h()\n",
-    );
-    assert_parse(
-        "for_headers_that_count_from_a_colon_equals",
-        Entry::Body,
-        input,
-        &[
-            counts(input, "for", "i := 0; i < 3; i++", "List.range(0, 3)"),
-            counts(
-                input,
-                "for",
-                "number i := 1; i < l.length; i += 1",
-                "List.range(1, l.length)",
-            ),
-            counts(
-                input,
-                "for",
-                "let i := 2; i > 0; i--",
-                "List.range(1, 3).reversed()",
-            ),
-        ],
-    );
-
-    let input = "<ul>@for (i := 0; i < 3; i++) { <li>@{i}</li> }</ul>\n<p>b</p>\n";
-    assert_parse(
-        "for_block_that_counts_from_a_colon_equals",
-        Entry::Content,
-        input,
-        &[counts(
-            input,
-            "@for",
-            "i := 0; i < 3; i++",
-            "List.range(0, 3)",
-        )],
     );
 }

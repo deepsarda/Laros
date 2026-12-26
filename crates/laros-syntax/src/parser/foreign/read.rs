@@ -51,7 +51,7 @@ pub(crate) fn parse_pair_of_statement(p: &mut Parser<'_>, pair: Pair, stands: St
             Place::WithDefault(_) | Place::Alone | Place::AfterWord => {
                 name_of_value(&p.text()[name])
             }
-            Place::Value(_) | Place::Item => name_to_write(p, pair.name),
+            Place::Value(_) => name_to_write(p, pair.name),
         };
         report_pair(p, pair, in_laros.as_ref(), &to_write, stands);
     }

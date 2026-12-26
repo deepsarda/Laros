@@ -4,17 +4,16 @@
 //! written, it has no error. A `)`, a `{` or a quote in the element's text is no part of the header.
 //!
 //! The same words in a call, with no block behind it, are in `calls_that_hold_text.rs`, and strings in the
-//! headers of loops in `headers_that_hold_strings.rs`.
+//! headers of conditions in `headers_that_hold_strings.rs`.
 
 use std::ops::Range;
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S020, S156, S159},
+    NoteId,
+    messages::{S020, S159},
 };
 
 use super::calls_that_hold_text::{TEXTS, places, tree_of, wrong_in};
-use super::loops_of_other_languages::no_loop_at_word;
 use crate::around::{assert_none, differs};
 use crate::reads_as::shape;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -64,13 +63,12 @@ const fn header(word: &'static str, [rest, block, right, fix]: [&'static str; 4]
 }
 
 #[rustfmt::skip]
-const HEADERS: [Header; 10] = [
+const HEADERS: [Header; 9] = [
     header("switch", ["(f(§))", "{ 1 => g() }", "match (f(§))", "Write `match (f(§)) { … }` instead."]),
     header("swich", ["(f(§))", "{ 1 => g() }", "match (f(§))", "Write `match (f(§)) { … }` instead."]),
     header("unless", ["(f(§))", "{ g() }", "if (!f(§))", "Write `if (!f(§)) { … }` instead."]),
     header("unles", ["(f(§))", "{ g() }", "if (!f(§))", "Write `if (!f(§)) { … }` instead."]),
     header("until", ["(f(§))", "{ g() }", "while (!f(§))", "Write `while (!f(§)) { … }` instead."]),
-    header("foreach", ["(T t of f(§))", "{ g() }", "for (T t of f(§))", "Write `for (T t of f(§)) { … }` instead."]),
     header("whlie", ["(f(§))", "{ g() }", "while (f(§))", "Did you mean `while`?"]),
     header("iff", ["(f(§))", "{ g() }", "if (f(§))", "Did you mean `if`?"]),
     header("evry", ["(f(§))", "{ g() }", "every (f(§))", "Did you mean `every`?"]),
@@ -287,40 +285,6 @@ fn the_advice_writes_the_code_beside_an_element_in_laros_and_the_element_as_it_i
         let input = format!("match ({right}) {{ 1 => g() }}\ny = 2\n");
         assert_eq!(check(Entry::Body, &input).found, [], "{input:?}");
     }
-}
-
-/// "What's looped over stays as it's written", and a list of elements tells what its items are. In a header that
-/// lacks nothing but the type, the error is at the word in the type's place.
-#[test]
-fn a_loop_over_a_list_of_elements_has_items_of_markup() {
-    let place = (Entry::Body, "for § { g(x) }\ny = 2\n");
-    let mut wrong = Vec::new();
-    let mut all = 0;
-    for value in VALUES.into_iter().filter(|value| value.starts_with("<p")) {
-        for list in [format!("[{value}]"), format!("[{value}, <b>c</b>]")] {
-            all += 2;
-            let right = format!("(Markup x of {list})");
-            let header = format!("x in {list}");
-            wrong.extend(differs(place, &header, &right, |start| {
-                let written = format!("for {header}");
-                no_loop_at_word(start, "for", &written, &format!("for {right}"))
-            }));
-            let header = format!("(const x of {list})");
-            wrong.extend(differs(place, &header, &right, |start| {
-                let word = start + "(".len();
-                diag(
-                    S156 {
-                        word: "const",
-                        fix: NoteId::WriteOneLike
-                            .with([Arg::from(NoteId::AType), Arg::from("Markup x")]),
-                    },
-                    word..word + "const".len(),
-                    "const",
-                )
-            }));
-        }
-    }
-    assert_none(&wrong, all);
 }
 
 /// One tree for each way that such a statement is read.

@@ -304,27 +304,3 @@ fn a_field_left_open_before_a_lambdas_body_is_one_error_and_the_next_field_stays
     assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 2);
     assert_eq!(checked.count(SyntaxKind::FIELD_DECL), 3);
 }
-
-/// The string swallowed the loop's name, its list and its `{`, so the lines below are its body, and
-/// the statement after them is the function's.
-#[test]
-fn a_loops_type_with_a_string_left_open_is_one_error_and_the_loop_keeps_its_body() {
-    let input = concat!(
-        "function void f() {\n",
-        "  for (List<\"x> a of xs) {\n",
-        "    b()\n",
-        "  }\n",
-        "  c()\n",
-        "}\n",
-        "record R { string s }\n",
-    );
-    let checked = assert_parse(
-        "string_left_open_in_a_loops_type",
-        Entry::File,
-        input,
-        &[left_open(input, 0)],
-    );
-    assert_eq!(checked.count(SyntaxKind::FOR_STMT), 1);
-    assert_eq!(checked.count(SyntaxKind::BLOCK), 2);
-    assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1);
-}

@@ -447,7 +447,7 @@ fn a_parameter_taken_apart_in_braces_is_one_error_over_what_stands_for_it() {
     );
     let apart = |written: &str, fix: Arg| {
         diag(
-            S108 {
+            S108::Parameter {
                 found: written,
                 fix,
             },

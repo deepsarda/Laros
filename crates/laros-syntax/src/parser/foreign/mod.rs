@@ -42,7 +42,7 @@ pub(crate) use self::names::{
 };
 pub(crate) use self::none::{is_foreign_none, is_none_of};
 pub(crate) use self::pair::{
-    After, Pair, Place, Word, at_foreign_null, has_value, is_declaring_word, pair_at,
+    After, Pair, Place, Word, at_foreign_null, is_declaring_word, pair_at,
 };
 pub(crate) use self::read::{
     name_to_write, parse_covered_value, parse_pair, parse_pair_of_statement, parse_refused_type,

@@ -3,14 +3,13 @@
 //! @, rule 3). The lexer tells them, and what each is read as.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, NoteId, messages::S159};
+use laros_diagnostics::{Arg, NoteId, messages::S159, words::Place};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::Parser;
 use crate::parser::ahead::CodeTokens;
-use crate::parser::expr::write_instead;
-use crate::parser::loop_text::{InLaros, LoopStart, Tokens, advice_for, opposite_in_laros};
+use crate::parser::loop_text::{InLaros, Tokens, opposite_in_laros};
 use crate::parser::tag_starts::TagStarts;
 
 /// Reports the word at the cursor, in content, if it's another language's. Returns whether it is one.
@@ -24,15 +23,12 @@ pub(super) fn report_borrowed_word(p: &mut Parser<'_>) -> bool {
     if !is_borrowed {
         return false;
     }
+    if matches!(written, "@foreach" | "@while") {
+        p.error_of_word(written, Place::MarkupWord, word);
+        return true;
+    }
     let header = parens_before_block(p, word.end().into());
-    let start = LoopStart::markup(word);
     let advice = match written {
-        "@foreach" => {
-            let own = header.and_then(|header| advice_for(p, start, header.into()));
-            own.unwrap_or_else(|| write_instead(&start.example()))
-        }
-        // Markup repeats what it shows for the items of a list alone.
-        "@while" => write_instead(&start.example()),
         "@switch" => match_instead(p, "@match", header),
         "@unless" => opposite(p, header).write_instead("@if"),
         _ => else_if_instead(p, header),

@@ -209,20 +209,20 @@ S020@9..9 ""
     expected: AName
     found: Quoted(()
     fix: AddHere(AName)
-S108@14..29 "{ title = \"x\" }"
+S108.parameter@14..29 "{ title = \"x\" }"
     found: { title = "x" }
     fix: WriteAParameterForEach(component Card(string title = "x"))
 S020@61..61 ""
     expected: AName
     found: Quoted(()
     fix: AddHere(AName)
-S108@66..72 "[a, b]"
+S108.parameter@66..72 "[a, b]"
     found: [a, b]
     fix: ReadItemsInTheBody
 S020@100..100 ""
     expected: AName
     found: Quoted(()
     fix: AddHere(AName)
-S108@105..123 "{ title, ...rest }"
+S108.parameter@105..123 "{ title, ...rest }"
     found: { title, ...rest }
     fix: WriteAParameterForEach(component Card(string title))

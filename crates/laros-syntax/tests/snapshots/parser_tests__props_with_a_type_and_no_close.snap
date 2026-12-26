@@ -138,10 +138,10 @@ SOURCE_FILE@0..167
     R_BRACE@165..166 "}"
   NEWLINE@166..167 "\n"
 === DIAGNOSTICS ===
-S108@15..46 "{ title }: Array<{ a: string }>"
+S108.parameter@15..46 "{ title }: Array<{ a: string }>"
     found: { title }: Array<{ a: string }>
     fix: WriteAParameterForEachWithTypesFrom(component Card(… title), Array)
-S108@81..112 "{ title }: Array<{ a: string }>"
+S108.parameter@81..112 "{ title }: Array<{ a: string }>"
     found: { title }: Array<{ a: string }>
     fix: WriteAParameterForEachWithTypesFrom(component Row(… title), Array)
 S020@124..124 ""

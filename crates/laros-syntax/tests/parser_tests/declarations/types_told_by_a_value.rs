@@ -251,7 +251,7 @@ const PLACES: [Place; 11] = [
         error: |start, value| {
             let written = format!("{{ v = {} }}", value.written);
             diag(
-                S108 {
+                S108::Parameter {
                     found: &written,
                     fix: NoteId::WriteAParameterForEach.with([format!(
                         "component Card({} v = {})",

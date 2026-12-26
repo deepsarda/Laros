@@ -14,7 +14,7 @@ type Choice<'a> = (&'a str, &'a str);
 
 /// The advice in the body of a `for`, where the word stopped the loop at its first item (rule 8).
 const IN_A_LOOP: &str = "Remove `return`: without it, every item shows. To show only one, find it \
-                         first, like l.find(…).";
+                         first, like items.find(…).";
 
 /// Asserts that a `return` of each of `choices` is one error that writes its `if`, in each of `files`,
 /// and in the first of them however the `return` is laid out. The `if` parses there with no error, and

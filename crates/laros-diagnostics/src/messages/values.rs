@@ -125,9 +125,39 @@ messages! {
         }
     }
     S108 {
-        holes: [found, fix],
-        text: "`«found»` can't stand in for a parameter, which is a type and a name",
-        help: ["«fix»"],
+        LoopWithBraces {
+            holes: [],
+            text: "Laros doesn't take a value apart into several names",
+            help: ["Take one record at a time, for example: `for (User user of users) { … }`. You get its fields after a dot, for example: `user.name`."],
+        }
+        LoopWithBracesInPageText {
+            holes: [word],
+            text: "Laros doesn't take a value apart into several names",
+            help: ["Take one record at a time, for example: `«word» (User user of users; key user.id) { … }`. You get its fields after a dot, for example: `user.name`."],
+        }
+        LoopWithSquareBrackets {
+            holes: [],
+            text: "Laros doesn't take a value apart into several names",
+            help: [
+                "For a map, go through its entries, for example: `for (MapEntry<string, number> entry of ages.entries) { … }`. You get `entry.key` and `entry.value`.",
+                "For a list and its positions, go through the numbers, for example: `for (number i of List.range(0, names.length)) { … }`. You get each item with `names[i]`.",
+                "For a list of records, take one record at a time, for example: `for (User user of users) { … }`. You get its fields after a dot.",
+            ],
+        }
+        LoopWithSquareBracketsInPageText {
+            holes: [word],
+            text: "Laros doesn't take a value apart into several names",
+            help: [
+                "For a map, go through its entries, for example: `«word» (MapEntry<string, number> entry of ages.entries; key entry.key) { … }`. You get `entry.key` and `entry.value`.",
+                "For a list and its positions, go through the numbers, for example: `«word» (number i of List.range(0, names.length); key i) { … }`. You get each item with `names[i]`.",
+                "For a list of records, take one record at a time, for example: `«word» (User user of users; key user.id) { … }`. You get its fields after a dot.",
+            ],
+        }
+        Parameter {
+            holes: [found, fix],
+            text: "`«found»` can't stand in for a parameter, which is a type and a name",
+            help: ["«fix»"],
+        }
     }
     S140 {
         holes: [types],

@@ -25,8 +25,6 @@ const MOST_WORDS: usize = 4;
 pub(crate) enum Place {
     /// A value's declaration, where a statement or a file's item starts.
     Value(ValueSite),
-    /// The item of a `for`, before its `of`.
-    Item,
     /// After `ref` or `mount`, which are names too.
     AfterWord,
     /// Where nothing else can stand, and a value may follow: a parameter, a field. The type is one
@@ -46,7 +44,7 @@ impl Place {
     pub(crate) const fn takes(self) -> Takes {
         match self {
             Self::WithDefault(takes) => takes,
-            Self::Value(_) | Self::Item | Self::AfterWord | Self::Alone => Takes::AnyType,
+            Self::Value(_) | Self::AfterWord | Self::Alone => Takes::AnyType,
         }
     }
 }
@@ -257,15 +255,12 @@ pub(crate) fn pair_at(p: &mut Parser<'_>, start: usize, place: Place) -> Option<
             }
             (words, None, start + words)
         }
-        Place::Item | Place::AfterWord | Place::WithDefault(_) | Place::Alone => {
+        Place::AfterWord | Place::WithDefault(_) | Place::Alone => {
             let declares = (0..words).find(|&n| is_declaring_word(p, start + n))?;
             let at = start + declares + 1;
-            // `const foo a`. With no `of` after them, the second is the list: `const item items`.
-            let ty = type_at(p, at, TypeNames::Any).filter(|ty| {
-                ty.end <= start + words
-                    && p.nth(ty.end) == SyntaxKind::NAME
-                    && (place != Place::Item || is_word_before_list(p, ty.end + 1))
-            });
+            // `const foo a`.
+            let ty = type_at(p, at, TypeNames::Any)
+                .filter(|ty| ty.end <= start + words && p.nth(ty.end) == SyntaxKind::NAME);
             (declares + 1, ty, ty.map_or(at, |ty| ty.end))
         }
     };
@@ -296,7 +291,7 @@ fn typed_at(p: &mut Parser<'_>, start: usize, words: usize, place: Place) -> Opt
         name: at,
         after: After::Other,
     };
-    if is_name(p, at, place) {
+    if p.nth(at) == SyntaxKind::NAME {
         pair.after = after_name(p, at + 1, place);
         if matches!(
             pair.after,
@@ -317,8 +312,8 @@ fn typed_at(p: &mut Parser<'_>, start: usize, words: usize, place: Place) -> Opt
     pair.ty = Some(ty);
     pair.name = ty.end + pair.late;
     pair.after = after_name(p, pair.name + 1, place);
-    let named =
-        is_name(p, pair.name, place) && (!p.nth_break_before(pair.name) || p.in_list_or_parens());
+    let named = p.nth(pair.name) == SyntaxKind::NAME
+        && (!p.nth_break_before(pair.name) || p.in_list_or_parens());
     // A capital is another mistake in a value's name, once the rest tells a declaration without it.
     let is_value = matches!(place, Place::Value(_))
         && is_uppercase(p, pair.name)
@@ -389,24 +384,14 @@ fn is_name_instead(
         return false;
     }
     if !matches!(place, Place::Value(_)) {
-        return (0..words).any(|n| is_declaring_word(p, start + n)) && !is_name(p, ty.end, place);
+        return (0..words).any(|n| is_declaring_word(p, start + n))
+            && p.nth(ty.end) != SyntaxKind::NAME;
     }
     match p.nth(ty.end) {
         SyntaxKind::COLON => true,
         SyntaxKind::EQ => words > 0,
         _ => word_at(p, start, place) == Some(Word::Declares) && ends_line(p, ty.end),
     }
-}
-
-/// Whether lookahead token `n` is a name, and none of the words of a `for`'s header.
-fn is_name(p: &mut Parser<'_>, n: usize, place: Place) -> bool {
-    p.nth(n) == SyntaxKind::NAME
-        && !(place == Place::Item && is_word_before_list(p, n) && !is_word_before_list(p, n + 1))
-}
-
-/// Whether lookahead token `n` is the header's `of`, or the `in` of other languages.
-fn is_word_before_list(p: &mut Parser<'_>, n: usize) -> bool {
-    p.nth_is_contextual_kw(n, "of") || p.nth_is_contextual_kw(n, "in")
 }
 
 /// Whether the word at lookahead token `n`, after a declaration's type, is a modifier out of its
@@ -450,7 +435,7 @@ fn after_name(p: &mut Parser<'_>, n: usize, place: Place) -> After {
     }
     // Any name is a type after a `:` where only a type can be.
     let names = match place {
-        Place::WithDefault(_) | Place::Alone | Place::Item => TypeNames::Any,
+        Place::WithDefault(_) | Place::Alone => TypeNames::Any,
         Place::Value(_) | Place::AfterWord => TypeNames::Foreign,
     };
     let lt_below = if is_value {
@@ -459,8 +444,6 @@ fn after_name(p: &mut Parser<'_>, n: usize, place: Place) -> After {
         LtBelow::TypeArgs
     };
     match whole_type_at(p, ty, names, lt_below) {
-        // With no `of` after it, what stands after the `:` is the list: `for (task : tasks)`.
-        Some(ty) if place == Place::Item && !is_word_before_list(p, ty.end) => After::Other,
         Some(ty) if is_value && ty.form != Form::Untold && !ty.is_in_one_statement(p) => {
             After::Other
         }
@@ -488,7 +471,7 @@ pub(super) fn word_at(p: &mut Parser<'_>, n: usize, place: Place) -> Option<Word
     if is_value && p.nth(n) == SyntaxKind::KW_MUT {
         return Some(Word::Mut);
     }
-    if !is_name(p, n, place) || is_uppercase(p, n) {
+    if p.nth(n) != SyntaxKind::NAME || is_uppercase(p, n) {
         return None;
     }
     Some(match p.nth_text(n) {
@@ -512,15 +495,4 @@ pub(crate) fn is_declaring_word(p: &mut Parser<'_>, n: usize) -> bool {
 /// Whether lookahead token `n` is [another language's `null`](is_foreign_null).
 pub(crate) fn at_foreign_null(p: &mut Parser<'_>, n: usize) -> bool {
     p.nth(n) == SyntaxKind::NAME && is_foreign_null(p.nth_text(n))
-}
-
-/// Whether the name at lookahead token `n` has a value, with a type after the name or without:
-/// `i = 0`, `i := 0` or `i: number = 0`.
-pub(crate) fn has_value(p: &mut Parser<'_>, n: usize) -> bool {
-    p.nth(n) == SyntaxKind::NAME
-        && match after_name(p, n + 1, Place::Value(ValueSite::Body)) {
-            After::Value | After::ColonValue => true,
-            After::Type(ty) => p.nth(ty.end) == SyntaxKind::EQ,
-            _ => false,
-        }
 }

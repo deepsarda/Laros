@@ -193,12 +193,12 @@ SOURCE_FILE@0..214
     R_BRACE@212..213 "}"
   NEWLINE@213..214 "\n"
 === DIAGNOSTICS ===
-S108@16..33 "{ a }: () => void"
+S108.parameter@16..33 "{ a }: () => void"
     found: { a }: () => void
     fix: ReadFieldsInTheBody
-S108@55..99 "[b]: ({ c }: { c: string }) => { d: string }"
+S108.parameter@55..99 "[b]: ({ c }: { c: string }) => { d: string }"
     found: [b]: ({ c }: { c: string }) => { d: string }
     fix: ReadItemsInTheBody
-S108@147..182 "{ e }: Map<string, { f: string }[]>"
+S108.parameter@147..182 "{ e }: Map<string, { f: string }[]>"
     found: { e }: Map<string, { f: string }[]>
     fix: ReadFieldsInTheBody

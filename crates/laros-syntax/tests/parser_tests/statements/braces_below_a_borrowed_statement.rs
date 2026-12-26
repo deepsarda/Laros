@@ -20,35 +20,7 @@ const BREAKS: [&str; 3] = ["\n", "\n  ", " <!-- why -->\n"];
 const TRY: &str = "match (…) { Ok(value) => …; Err(error) => … }";
 
 /// The statements that have no condition, or one of their own form.
-const WITH_A_HEAD_OF_THEIR_OWN: [Statement; 6] = [
-    same(
-        BODY,
-        "foreach",
-        "foreach (Task t of l) { g() }",
-        "for (Task t of l) { ¤ }",
-        "g()",
-    ),
-    same(
-        BODY,
-        "foreach",
-        "foreach (Task t in l) { g() }",
-        "for (Task t of l) { ¤ }",
-        "g()",
-    ),
-    same(
-        BODY,
-        "foreach",
-        "foreach (tasks as task) { g() }",
-        "for (Task task of tasks) { ¤ }",
-        "g()",
-    ),
-    same(
-        BODY,
-        "foreach",
-        "foreach ($tasks as $task) { g() }",
-        "for (Task task of tasks) { ¤ }",
-        "g()",
-    ),
+const WITH_A_HEAD_OF_THEIR_OWN: [Statement; 2] = [
     same(BODY, "loop", "loop { g() }", "while (true) { ¤ }", "g()"),
     same(
         (Entry::Body, "if (z) { §\n}\ny = 2\n"),
@@ -135,7 +107,6 @@ fn the_tree_of_borrowed_statements_with_each_brace_on_a_line_of_its_own() {
     let input = concat!(
         "if (a)\n{\n  f()\n}\nelseif (b)\n{\n  g()\n}\nelse\n{\n  h()\n}\n",
         "switch (n)\n{\n  case 1:\n    g()\n    break\n  default:\n    h()\n}\n",
-        "foreach (Task t in l)\n{\n  g(t)\n}\n",
         "unless (a)\n{\n  g()\n}\n",
         "do\n{\n  g()\n}\nwhile (a)\n",
         "try\n{\n  g()\n}\ncatch (e)\n{\n  h(e)\n}\nfinally\n{\n  i()\n}\n",
@@ -158,7 +129,6 @@ fn the_tree_of_borrowed_statements_with_each_brace_on_a_line_of_its_own() {
         &[
             error("elseif", "else if (b) { … }"),
             error("switch", "match (n) { … }"),
-            error("foreach", "for (Task t of l) { … }"),
             error("unless", "if (!a) { … }"),
             error("do", "while (true) { …; if (!a) { break } }"),
             error("try", TRY),

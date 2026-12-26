@@ -15,7 +15,7 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 /// The error over props taken apart. `from` is the type that its advice says theirs are in.
 fn apart(start: usize, written: &str, right: &str, from: Option<&str>) -> Diag {
     diag(
-        S108 {
+        S108::Parameter {
             found: written,
             fix: a_parameter_for_each(&format!("component Card({right})"), from),
         },
@@ -330,7 +330,7 @@ fn the_trees_of_props_typed_by_name() {
                 "",
             ),
             diag(
-                S108 {
+                S108::Parameter {
                     found: "{ label }: RowProps",
                     fix: NoteId::WriteAParameterForEachWithTypesFrom
                         .with(["component Row(… label)", "RowProps"]),

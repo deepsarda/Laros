@@ -1,7 +1,6 @@
 //! Statement and block parsers (Compiler → 10. The front end → The parser → Where the grammar alone
 //! can't choose).
 
-mod bare_for;
 mod block_below;
 mod bodies;
 mod body_blocks;
@@ -11,17 +10,14 @@ mod contextual;
 mod control;
 mod decl;
 mod delete;
-mod for_loop;
-mod for_parts;
 mod foreign_call;
 mod foreign_decl;
 mod foreign_function;
-mod foreign_loop;
 mod foreign_type;
 mod junk;
 mod keyword_of_value;
 mod leading_minus;
-mod loop_key;
+mod loops;
 mod misplaced;
 mod misread;
 mod missing_if;
@@ -67,14 +63,13 @@ pub(crate) use decl::{
     ValueSite, at_assignment, at_value_modifier, parse_value_decl_inner, starts_statement_only,
 };
 
-pub(crate) use for_loop::{in_loop_from, parse_for_header, parse_for_stmt, type_of_loop_item};
-pub(crate) use for_parts::{item_taken_apart, parse_for_with_parts};
 pub(crate) use foreign_decl::{is_constant_of_javascript_at, parse_foreign_declaration};
 pub(crate) use foreign_function::{foreign_function_at, parse_foreign_function, parse_method};
 pub(crate) use foreign_type::{at_foreign_type, enum_cases, parse_type_exported_by_default};
 pub(crate) use junk::{at_text_line, ends_line, parse_text_line};
 pub(crate) use keyword_of_value::{parse_switch_of_value, read_misspelled_keyword_of_value};
 pub(crate) use leading_minus::refuse_minus_below;
+pub(crate) use loops::{LoopWord, in_loop_from, parse_for_header, parse_for_stmt};
 pub(crate) use misplaced::{bump_through_name, skip_brackets, skip_declaration};
 pub(crate) use missing_if::WithoutIf;
 pub(crate) use misspelled::{
@@ -450,7 +445,7 @@ fn parse_keyword_stmt(p: &mut Parser<'_>, list: StmtList) -> bool {
     let keyword = stray_at_keyword(p).unwrap_or_else(|| p.current());
     match keyword {
         SyntaxKind::KW_IF => control::parse_if_stmt(p, list.of_branch()),
-        SyntaxKind::KW_FOR => for_loop::parse_for_stmt_in(p, list.of_branch()),
+        SyntaxKind::KW_FOR => loops::parse_for_stmt_in(p, list.of_branch()),
         SyntaxKind::KW_MATCH => {
             let m = p.start();
             eat_stray_at(p);

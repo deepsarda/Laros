@@ -58,13 +58,6 @@ fn a_header_without_its_parentheses_is_one_error_that_writes_it_with_them() {
             "{ <b>x</b> }",
         ),
         (
-            "@for",
-            "Todo t of todos; key t.id ",
-            Arg::from(NoteId::ParensAroundHeader),
-            "Todo t of todos; key t.id",
-            "{ <b>x</b> }",
-        ),
-        (
             "@match",
             "status ",
             Arg::from(NoteId::ParensAroundValue),

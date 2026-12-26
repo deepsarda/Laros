@@ -36,6 +36,13 @@ macro_rules! syntax_codes_s190_to_s199 {
                 count_in_text: false,
                 explain: "There's one sign for a value in a text: `@{…}`. It's the same in a string, `\"Hello @{name}\"`, in page text, `<p>Hello @{name}</p>`, and between the quotes of an attribute, `href=\"/blog/@{slug}\"`. JavaScript's `${…}` would be read as plain text there, and your visitors would see the code. So it's an error. A `$` in front of a value is no part of the sign, so a price is `$@{price}`. The text `${name}` itself is written `$\\{name\\}`.",
             }
+            S195 {
+                meaning: "loop written as in another language, like `for (let i = 0; i < 3; i++)` or `for x in xs`",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                explain: "A loop goes through a list, one item at a time: `for (string name of names) { … }`. Its parentheses hold the item's type and name, the word `of` and the list. To count, go through the numbers, `List.range(0, 3)`. For anything else there's `while`. A loop that shows tags also needs a `key`, which tells its items apart when the list changes: `for (Todo todo of todos; key todo.id) { … }`.",
+            }
             S199 {
                 meaning: "`?` behind a name and not behind its type, like `string name?`",
                 severity: Error,

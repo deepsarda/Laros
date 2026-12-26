@@ -336,7 +336,7 @@ fn a_return_of_a_choice_between_two_markups_is_one_error_that_writes_the_if() {
     for (whose, file) in BODIES {
         let fix = if file.contains("for (") {
             "Remove `return`: without it, every item shows. To show only one, find it first, like \
-             l.find(…)."
+             items.find(…)."
         } else {
             "Write if (done) { <p>a</p> } else { <b>b</b> }."
         };

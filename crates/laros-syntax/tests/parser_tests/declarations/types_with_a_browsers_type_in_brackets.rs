@@ -199,7 +199,7 @@ const PLACES: [Place; 13] = [
         right: "§ a",
         error: |start, written, ty| {
             diag(
-                S108 {
+                S108::Parameter {
                     found: written,
                     fix: NoteId::WriteAParameterForEach.with([format!("component Card({ty} a)")]),
                 },

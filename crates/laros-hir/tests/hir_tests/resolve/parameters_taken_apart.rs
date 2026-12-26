@@ -30,7 +30,7 @@ fn assert_apart_and_unknown(path: &str, marked: &str) {
         } else {
             NoteId::ReadItemsInTheBody
         };
-        said_at(at, S108 { found, fix })
+        said_at(at, S108::Parameter { found, fix })
     });
     let unknown = names.into_iter().map(|at| {
         let name = &src[at.clone()];
@@ -128,7 +128,7 @@ fn the_props_a_component_takes_apart_are_declared_in_its_markup() {
     };
     let expected = [said_at(
         at.clone(),
-        S108 {
+        S108::Parameter {
             found: "{ title }",
             fix: NoteId::WriteAParameterForEach.with(["component C(string title)"]),
         },
@@ -185,7 +185,7 @@ fn a_misspelled_use_of_a_name_taken_apart_offers_the_name() {
     let expected = [
         said_at(
             parts.clone(),
-            S108 {
+            S108::Parameter {
                 found: "{ title }",
                 fix: NoteId::ReadFieldsInTheBody,
             },
@@ -207,7 +207,7 @@ fn taken_apart(at: &str, text: &str) -> Found {
     Found {
         at: String::from(at),
         text: String::from(text),
-        ..Found::saying(S108 {
+        ..Found::saying(S108::Parameter {
             found: text,
             fix: Arg::from(NoteId::ReadFieldsInTheBody),
         })

@@ -50,7 +50,6 @@ fn another_languages_word_for_an_if_or_a_loop_reads_as_one() {
     let input = concat!(
         "unless (a) { g() } else { h() }\n",
         "until (a) { g() }\n",
-        "foreach (Task t of l) { g(t) }\n",
         "j()\n",
     );
     assert_parse(
@@ -60,7 +59,6 @@ fn another_languages_word_for_an_if_or_a_loop_reads_as_one() {
         &[
             has_no(input, "unless", 0, "if (!a) { … }"),
             has_no(input, "until", 0, "while (!a) { … }"),
-            has_no(input, "foreach", 0, "for (Task t of l) { … }"),
         ],
     );
 }

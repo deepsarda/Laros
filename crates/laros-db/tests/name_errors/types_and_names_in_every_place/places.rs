@@ -1,4 +1,5 @@
-//! Every place of the grammar where a type and then a name declare something, one line each.
+//! Every place of the grammar where a type and then a name declare something, one line each. Only a loop's
+//! item is missing: one that isn't written as in Laros is a mistake of the whole loop.
 
 /// A place, as a file that has one.
 #[derive(Debug, Clone, Copy)]
@@ -13,7 +14,7 @@ pub(super) struct Place {
     pub(super) words: &'static str,
     /// Whether what's declared here may change, so that `let` is a `mut`: "`number x = 3`, or `mut
     /// number x = 3` for one that changes" (Declarations → The order of parts). A file's
-    /// constants, a parameter, a field and a loop's variable never change.
+    /// constants, a parameter and a field never change.
     pub(super) may_change: bool,
     /// Whether only the forms that write the type before the name can stand here.
     pub(super) type_first: bool,
@@ -90,8 +91,6 @@ pub(super) const PLACES: &[Place] = &[
     place("a `mount`", COMPONENT, "component C() {\n  mount § = v()\n  string below = a\n  <p>@{below}</p>\n}\nfunction string v() { return \"\" }\n"),
     place("a cookie", SERVER, "cookie §\nrecord Below { string s }\n"),
     place("a metric", SERVER, "metric §\nrecord Below { string s }\n"),
-    place("a loop's variable", LR, "function void f(List<string> l) {\n  for (§ of l) { f(a) }\n  string below = f(l)\n  f(below)\n}\n"),
-    place("a markup loop's variable", COMPONENT, "component C(List<string> l) {\n  <ul>@for (§ of l; key a) { <li>@{a}</li> }</ul>\n}\nrecord Below { string s }\n"),
     place("a timer's variable", LR, "function void f() {\n  everyFrame(§) { g(a) }\n  string below = \"\"\n  g(below)\n}\nfunction void g(string s) { }\n"),
     place("a parameter", LR, "function string f(§, string below) { return f(a, below) }\n"),
     place("a prop", COMPONENT, "component C(§, string below) { <p>@{a}@{below}</p> }\n"),

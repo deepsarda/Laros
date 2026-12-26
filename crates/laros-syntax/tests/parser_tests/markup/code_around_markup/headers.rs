@@ -1,7 +1,6 @@
-//! The parentheses of an `@if`, an `if` or a `for` broken off right after they open, or before.
-//! "One that's never closed is reported at that bracket", and the condition that isn't there is
-//! that same one mistake, as is a loop where a value goes (Compiler → 10. The front end → The
-//! parser → Recovery).
+//! The parentheses of an `@if` or an `if` broken off right after they open, or before. "One that's never
+//! closed is reported at that bracket", and the condition that isn't there is that same one mistake
+//! (Compiler → 10. The front end → The parser → Recovery).
 
 use laros_diagnostics::{NoteId, messages::S020};
 
@@ -33,27 +32,22 @@ one_paren_left_open! {
         File, "component C(boolean x) {\n  if (\n}\n", 1;
 }
 
-/// A loop can't be the value an insertion holds, and this one isn't whole either: only where it
-/// breaks is reported.
+/// Its header is missing, and that's told where it breaks off.
 #[test]
-fn a_keyword_alone_in_an_insertion_is_one_error_after_it() {
-    for (name, input) in [
-        ("for_alone_in_an_insertion", "<p>@{for}</p>\n"),
-        ("if_alone_in_an_insertion", "<p>@{if}</p>\n"),
-    ] {
-        assert_parse(
-            name,
-            Entry::Content,
-            input,
-            &[diag(
-                S020 {
-                    expected: NoteId::Quoted.with(["("]),
-                    found: NoteId::Quoted.with(["}"]),
-                    fix: NoteId::AddHere.with([NoteId::Quoted.with(["("])]),
-                },
-                behind_the_token_before(input, "}", 0),
-                "",
-            )],
-        );
-    }
+fn an_if_alone_in_an_insertion_is_one_error_after_it() {
+    let input = "<p>@{if}</p>\n";
+    assert_parse(
+        "if_alone_in_an_insertion",
+        Entry::Content,
+        input,
+        &[diag(
+            S020 {
+                expected: NoteId::Quoted.with(["("]),
+                found: NoteId::Quoted.with(["}"]),
+                fix: NoteId::AddHere.with([NoteId::Quoted.with(["("])]),
+            },
+            behind_the_token_before(input, "}", 0),
+            "",
+        )],
+    );
 }

@@ -148,7 +148,6 @@ Fields in braces in place of a type
 Fields that `T` has to have, inside the `< >` of a function
 Functions of a component whose types stand behind their names
 Functions of a type whose types stand behind their names
-Items without a type
 JSON
 Loops in the body of a component
 Loops of JavaScript without braces

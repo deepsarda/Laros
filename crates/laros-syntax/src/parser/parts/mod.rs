@@ -2,13 +2,13 @@
 //! `(string a, number b)` in the place of one name (Language specification → Declarations).
 //!
 //! Laros declares each name on its own, so this is one mistake, which what it stands in reports: a
-//! parameter, a `const`, a loop's item, a `catch`. What they share is here:
+//! parameter, a `const`, a `catch`. What they share is here:
 //!
 //! - [`ahead`] tells the parts from a map, a list or a type, which start as they do, and
 //!   [`type_end`] where the type after them ends.
 //! - [`parse_parts`] reads them. Each name in them counts as declared, so its uses are no second
 //!   error.
-//! - [`advice`] and [`loop_advice`] say what to write instead, with the names that the code has, and
+//! - [`advice`] says what to write instead, with the names that the code has, and
 //!   [`props`] writes a component's as the parameters they are, with what [`prop_types`] finds of
 //!   their types.
 //!
@@ -19,7 +19,6 @@ mod advice;
 mod ahead;
 mod call_type_args;
 mod declaring_lines;
-mod loop_advice;
 mod prop_types;
 mod props;
 mod type_end;
@@ -28,18 +27,15 @@ mod value_type;
 use laros_diagnostics::{Arg, NoteId, messages::S108};
 
 use crate::SyntaxKind;
-use crate::parser::ahead::{Ahead, code_at};
-use crate::parser::foreign::at_colon_eq;
 use crate::parser::parts::type_end::end_of_type_without_value;
 use crate::parser::{Marker, Nest, Parser, decls, note};
 
 pub(super) use self::advice::{on_one_line, read_each_on_its_own};
 pub(super) use self::ahead::{
     BracketScans, PartEnd, arrow_follows, at_param, awaits_value, end_of_brackets, end_of_part,
-    end_of_short_braces, end_of_short_element, end_of_unit, end_of_value, list_follows, opens_at,
-    type_follows, value_after,
+    end_of_short_braces, end_of_short_element, end_of_unit, end_of_value, opens_at, type_follows,
+    value_after,
 };
-pub(super) use self::loop_advice::loop_instead;
 pub(super) use self::prop_types::{
     PropTypes, is_type_of_file, type_of_field, type_with_any_left_out,
 };
@@ -76,7 +72,7 @@ impl Names {
 /// The parts at the cursor's opening bracket, through its close.
 ///
 /// Nothing in them is reported, since each caller always reports what they're part of: the `const`
-/// before them, the parameter they stand for, the `try` whose `catch` has them, or a `for`'s item.
+/// before them, the parameter they stand for, or the `try` whose `catch` has them.
 pub(super) fn parse_parts(p: &mut Parser<'_>, names: Names) {
     read_unsaid(p, |p| parse_brackets(p, names));
 }
@@ -166,26 +162,16 @@ fn skip_key(p: &mut Parser<'_>) {
 /// What follows a part's name, like its default value.
 fn skip_rest_of_part(p: &mut Parser<'_>, names: Names) {
     let rest = p.start();
-    if !at_range(p, 0) {
-        skip_type(p);
-    }
+    skip_type(p);
     while !(matches!(
         p.current(),
         SyntaxKind::COMMA | SyntaxKind::SEMI | SyntaxKind::EOF
     ) || p.at_enclosing_close_bracket()
-        || p.at_contextual_kw("of")
-        || p.at_contextual_kw("in")
-        || at_range(p, 0)
         || (p.in_bare_header() && (p.at(SyntaxKind::L_BRACE) || p.current_break_before())))
     {
         p.skip_construct();
     }
     names.complete(p, rest, SyntaxKind::ERROR);
-}
-
-/// Whether Go's `:= range` stands at lookahead token `n`, after the names of a loop.
-pub(super) fn at_range(p: &mut Parser<'_>, n: usize) -> bool {
-    at_colon_eq(p, n) && p.nth_is_contextual_kw(n + 2, "range")
 }
 
 /// The parameter taken apart [at the cursor](at_param), into the error node open around it: one
@@ -207,38 +193,12 @@ pub(super) fn parse_param(p: &mut Parser<'_>, instead: Option<Arg>) {
     }
     if let Some(param) = p.span_since(from) {
         let written = on_one_line(&p.text()[param]);
-        let message = S108 {
+        let message = S108::Parameter {
             found: written,
             fix: advice,
         };
         p.error_at(message, param);
     }
-}
-
-/// Whether the `:` at the cursor stands before the type of a loop's item, and its list after that,
-/// as in `{ id }: Todo of todos`. Before the list alone, as Java has it, it's the word for `of`.
-pub(super) fn at_type_of_item(p: &mut Parser<'_>) -> bool {
-    p.at(SyntaxKind::COLON) && {
-        let at = p.nth_offset(0);
-        let colon = code_at(p, at);
-        word_before_list(p, colon).is_some()
-    }
-}
-
-/// The `of` or the `in` before the list of a loop, when `after`, what stands after the item, is that
-/// word or the `:` before the item's type and then the word.
-pub(super) fn word_before_list(p: &mut Parser<'_>, after: Ahead) -> Option<Ahead> {
-    let word = if after.kind == SyntaxKind::COLON {
-        end_of_type(p, after.end).next
-    } else {
-        after
-    };
-    is_word_before_list(p, word).then_some(word)
-}
-
-/// Whether `token` is the `of` or the `in` before the list of a loop.
-fn is_word_before_list(p: &Parser<'_>, token: Ahead) -> bool {
-    matches!(&p.text()[token.start..token.end], "of" | "in")
 }
 
 /// The type that TypeScript writes after the parts, `: Props`, if one stands at the cursor. A `>`

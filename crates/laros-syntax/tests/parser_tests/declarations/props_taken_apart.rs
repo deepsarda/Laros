@@ -60,7 +60,7 @@ fn apart(start: usize, header: &str, written: &str, params: &str) -> Diag {
         written
     };
     diag(
-        S108 {
+        S108::Parameter {
             found: quoted,
             fix: NoteId::WriteAParameterForEach.with([format!("{header}({params})")]),
         },
@@ -137,7 +137,7 @@ fn a_list_taken_apart_in_a_component_has_the_advice_of_a_functions() {
 
 fn list_apart(start: usize, written: &str) -> Diag {
     diag(
-        S108 {
+        S108::Parameter {
             found: written,
             fix: NoteId::ReadItemsInTheBody,
         },

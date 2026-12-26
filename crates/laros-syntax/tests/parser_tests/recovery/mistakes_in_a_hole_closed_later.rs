@@ -66,7 +66,6 @@ const BROKEN: &[(Entry, &str)] = &[
     (Entry::Body, "x = function(e) { g(§) }\n"),
     (Entry::Body, "l.map(({ a = § }) => a)\n"),
     (Entry::Body, "const { a = § } = b\n"),
-    (Entry::Body, "for ({ a = § } of l) { g() }\n"),
     (Entry::Body, "switch (§) { case 1: g() }\n"),
     (Entry::Body, "try { g(§) } catch (e) { h(e) }\n"),
     (Entry::Body, "if § { g() }\n"),
@@ -174,7 +173,7 @@ fn a_mistake_below_an_open_hole_in_a_parameter_taken_apart_is_part_of_the_parame
                 "f",
             ),
             diag(
-                S108 {
+                S108::Parameter {
                     found: "{ … }",
                     fix: NoteId::ReadFieldsInTheBody,
                 },

@@ -135,10 +135,8 @@ markup word: @else
 markup word: @else if
 markup word: @elseif
 markup word: @elsif
-markup word: @foreach
 markup word: @switch
 markup word: @unless
-markup word: @while
 name: None
 page text: {#each}
 page text: {#if}
@@ -166,7 +164,6 @@ statement: elseif
 statement: elsif
 statement: end
 statement: final
-statement: foreach
 statement: goto
 statement: let
 statement: let … else

@@ -118,7 +118,7 @@ fn apart(start: usize, written: &str) -> Diag {
         _ => "[ … ]",
     };
     diag(
-        S108 {
+        S108::Parameter {
             found: quoted,
             fix: if written.starts_with('{') {
                 Arg::from(NoteId::ReadFieldsInTheBody)

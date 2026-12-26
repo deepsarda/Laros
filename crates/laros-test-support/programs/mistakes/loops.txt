@@ -201,6 +201,10 @@ for (string item of names) {
 for (string item of names) {
   log.info(item)
 }
+--- lookalike
+for (string let of names) {
+  log.info(let)
+}
 
 === Loops of JavaScript without braces
 From: JS.

@@ -215,7 +215,7 @@ fn forms() -> [Form; 15] {
         },
         Form {
             text: "component Card({ § }) { <p>a</p> }",
-            message: S108 {
+            message: S108::Parameter {
                 found: "¶",
                 fix: NoteId::WriteAParameterForEach.with(["¶"]),
             }

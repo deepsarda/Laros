@@ -330,23 +330,6 @@ fn a_value_without_its_name_silences_unknown_values_in_the_head_above_it() {
     );
 }
 
-#[test]
-fn a_loop_without_its_variable_silences_unknown_values_in_its_body() {
-    assert_errors_in(
-        "lib/a.component.lr",
-        concat!(
-            "component C(List<string> words) {\n",
-            "  for («5» of words) { <p>@{q}</p> }\n",
-            "  <p>@{«q»}</p>\n",
-            "}\n",
-        ),
-        &[
-            expected_found(Arg::from(NoteId::AType), "5"),
-            unknown("q", None),
-        ],
-    );
-}
-
 /// "One word left over on a line is part of that line's one error, and isn't looked up as a name:
 /// in `number x = 30 items`, the error for a second statement on the line is the only one"
 /// (Compiler → 10. The front end → The parser → Recovery). Nor is a unit apart from its number,

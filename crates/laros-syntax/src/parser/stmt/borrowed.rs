@@ -7,17 +7,16 @@
 //! too, so it's a misspelling only with parentheses and a block after it, as no name has them.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, NoteId, messages::S159};
+use laros_diagnostics::{Arg, Code, NoteId, messages::S159, words::Place};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::ahead::{code_at, end_on_line, ends_with_value};
 use crate::parser::expr::{is_name_of_file, read_matched_value, write_instead};
-use crate::parser::loop_text::{LoopStart, advice_for};
 use crate::parser::markup::{else_if_instead, match_instead, opposite, parens_after, shown};
 use crate::parser::parts::{self, Names};
 use crate::parser::stmt::block_below::has_block;
-use crate::parser::stmt::for_loop::{end_after_key, parse_for_stmt_in};
+use crate::parser::stmt::loops::parse_for_stmt_in;
 use crate::parser::stmt::parens::{after_parens, is_word};
 use crate::parser::stmt::past_parens::are_around_a_part;
 use crate::parser::stmt::thrown::parse_throw;
@@ -66,6 +65,8 @@ enum Instead {
     Opposite(&'static str),
     /// A `match` of the word's value.
     Match,
+    /// What its row in the table of words says.
+    Row,
 }
 
 /// A word, what Laros writes instead, and what it's read as.
@@ -83,11 +84,7 @@ const WORDS: [Word; 12] = [
     ("elseif", Instead::ElseIf, ReadAs::If),
     ("unless", Instead::Opposite("if"), ReadAs::If),
     ("until", Instead::Opposite("while"), ReadAs::While),
-    (
-        "foreach",
-        Instead::Line("for (Task task of tasks) { … }"),
-        ReadAs::For,
-    ),
+    ("foreach", Instead::Row, ReadAs::For),
     ("do", ENDLESS_WHILE, ReadAs::Loop),
     ("loop", ENDLESS_WHILE, ReadAs::Loop),
     ("switch", Instead::Match, ReadAs::Switch),
@@ -229,20 +226,25 @@ pub(super) fn skip_at_before_word(p: &mut Parser<'_>) {
 
 /// The word at the cursor, in an error node with its one error.
 pub(super) fn refuse_word(p: &mut Parser<'_>) {
-    let Some((_, instead, _)) = word_at(p) else {
+    let Some((word, instead, _)) = word_at(p) else {
         return;
     };
     let err = p.start();
-    report_instead(p, instead);
+    report_instead(p, word, instead);
     p.bump();
     err.complete(p, SyntaxKind::ERROR);
 }
 
-/// Reports the word at the cursor, and writes what Laros has `instead` with what the word's header
-/// holds.
-fn report_instead(p: &mut Parser<'_>, instead: Instead) {
+/// Reports the `word` of the table at the cursor, which may be misspelled there, and says what Laros has
+/// `instead`.
+fn report_instead(p: &mut Parser<'_>, word: &str, instead: Instead) {
     let header = header_after_word(p);
     let advice = match instead {
+        Instead::Row => {
+            let at = p.current_range();
+            p.error_of_word(word, Place::Statement, at);
+            return;
+        }
         Instead::Line(line) => write_instead(line),
         Instead::ElseIf => else_if_instead(p, header),
         Instead::Opposite(keyword) => opposite(p, header).write_instead(keyword),
@@ -312,22 +314,6 @@ fn parse_last_test(p: &mut Parser<'_>, word: TextRange, from: Checkpoint) {
     let _ = control::parse_condition_of(p, false, "while");
 }
 
-/// [`refuse_word`] for one that starts a loop as `start` does: what to write has the names in the
-/// header after it, where they tell the loop.
-pub(super) fn refuse_loop_word(p: &mut Parser<'_>, start: LoopStart) {
-    let open = usize::from(p.nth(1) == SyntaxKind::L_PAREN && !has_item_in_parens(p));
-    let header = usize::from(p.nth_range(1).start()) + open;
-    let end = end_on_line(p, header);
-    let end = end_after_key(p, end);
-    let advice = advice_for(p, start, header..end);
-    let advice = advice.unwrap_or_else(|| write_instead(&start.line_over("tasks")));
-    let err = p.start();
-    let word = Arg::Text(p.current_text().into());
-    p.error_here(S159 { word, fix: advice });
-    p.bump();
-    err.complete(p, SyntaxKind::ERROR);
-}
-
 /// Reports at the cursor's word that Laros has nothing `written` so, and what it has `instead`.
 pub(super) fn report_word(p: &mut Parser<'_>, written: &str, instead: &str) {
     p.error_here(S159 {
@@ -338,10 +324,10 @@ pub(super) fn report_word(p: &mut Parser<'_>, written: &str, instead: &str) {
 
 /// Reports the `switch` at the cursor, or a misspelling of it. `None` when the word is none.
 pub(super) fn report_switch(p: &mut Parser<'_>) -> Option<()> {
-    let Some((_, instead, ReadAs::Switch)) = word_at(p) else {
+    let Some((word, instead, ReadAs::Switch)) = word_at(p) else {
         return None;
     };
-    report_instead(p, instead);
+    report_instead(p, word, instead);
     Some(())
 }
 

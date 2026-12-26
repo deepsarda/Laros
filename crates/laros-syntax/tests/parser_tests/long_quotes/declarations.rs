@@ -22,7 +22,7 @@ pub(super) fn rows() -> Vec<Row> {
     row(S103 { name: "QUOTE", what: NoteId::ReturnType, fix: NoteId::WriteItBeforeTheName.with(["function void NAME()"]) }, File, "function «NAME»() { }\n"),
     row(S103 { name: "QUOTE", what: NoteId::Type, fix: NoteId::WriteItBeforeTheName.with(["string NAME"]) }, Body, "xs.map((«NAME») => 1)\n"),
     row(S106 { kind: NoteId::ConstantNames, fix: NoteId::RenameTo.with(["QUOTE", "veryLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongLongType"]) }, File, "number «TYPENAME» = 1\n"),
-    row(S108 { found: "QUOTE", fix: NoteId::WriteAParameterForEach.with(["component Card(string title, string NAME)"]) }, File, "component Card(«{ title, NAME }») { <p>a</p> }\n"),
+    row(S108::Parameter { found: "QUOTE", fix: NoteId::WriteAParameterForEach.with(["component Card(string title, string NAME)"]) }, File, "component Card(«{ title, NAME }») { <p>a</p> }\n"),
     row(S109 { kind: NoteId::ACookie, what: NoteId::ADefaultValue, fix: NoteId::RemoveIt.with(["QUOTE"]) }, File, "cookie string a «= CALLS»\n"),
     row(S110 { of: NoteId::ALambda, attribute: "QUOTE" }, Body, "xs.map((«@check(CALLS)» number x) => x)\n"),
     row(S111 { name: "QUOTE" }, File, "tag «TYPENAME»⟦()⟧\n"),

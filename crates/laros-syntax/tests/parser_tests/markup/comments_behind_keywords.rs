@@ -275,12 +275,6 @@ fn a_comment_before_a_header_with_no_parentheses_changes_neither_the_error_nor_t
     let mut wrong = Vec::new();
     let headers = [
         (0, "x", "{ <b>y</b> }", "@if (x) {"),
-        (
-            1,
-            "Todo t of todos; key t.id",
-            "{ <b>y</b> }",
-            "@for (Todo t of todos; key t.id) {",
-        ),
         (2, "x", "{ _ => <b>y</b> }", "@match (x) {"),
     ];
     let comments = [" <!-- c --> ", " <!-- c -->", "<!-- c --> "];

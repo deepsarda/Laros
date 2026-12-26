@@ -17,7 +17,7 @@ use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// A statement of another language, and what Laros has for it.
-const STATEMENTS: [(&str, &str, &str); 6] = [
+const STATEMENTS: [(&str, &str, &str); 5] = [
     (
         "switch",
         "switch (a) { case 1: b(); break; default: c() }",
@@ -26,11 +26,6 @@ const STATEMENTS: [(&str, &str, &str); 6] = [
     ("unless", "unless (a) { b() }", "if (!a) { … }"),
     ("until", "until (a) { b() }", "while (!a) { … }"),
     ("loop", "loop { b(); break }", "while (true) { … }"),
-    (
-        "foreach",
-        "foreach (Todo t of ts) { b(t) }",
-        "for (Todo t of ts) { … }",
-    ),
     (
         "try",
         "try { a() } catch (e) { b(e) }",

@@ -2,7 +2,7 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (249 bytes, trailing-lf) ===
+=== SOURCE (216 bytes, trailing-lf) ===
 if (a)
 {
   f()
@@ -22,10 +22,6 @@ switch (n)
     break
   default:
     h()
-}
-foreach (Task t in l)
-{
-  g(t)
 }
 unless (a)
 {
@@ -50,7 +46,7 @@ finally
 }
 j()
 === OUTPUT ===
-SOURCE_FILE@0..249
+SOURCE_FILE@0..216
   IF_STMT@0..52
     KW_IF@0..2 "if"
     WHITESPACE@2..3 " "
@@ -152,160 +148,125 @@ SOURCE_FILE@0..249
     NEWLINE@112..113 "\n"
     R_BRACE@113..114 "}"
   NEWLINE@114..115 "\n"
-  FOR_STMT@115..147
-    ERROR@115..122
-      NAME@115..122 "foreach"
-    WHITESPACE@122..123 " "
-    L_PAREN@123..124 "("
-    NAME_TYPE@124..128
-      NAME@124..128 "Task"
-    WHITESPACE@128..129 " "
-    NAME_DEF@129..130
-      NAME@129..130 "t"
-    WHITESPACE@130..131 " "
-    ERROR@131..133
-      NAME@131..133 "in"
-    WHITESPACE@133..134 " "
-    PATH_EXPR@134..135
-      NAME@134..135 "l"
-    R_PAREN@135..136 ")"
-    NEWLINE@136..137 "\n"
-    BLOCK@137..147
-      L_BRACE@137..138 "{"
-      NEWLINE@138..139 "\n"
-      WHITESPACE@139..141 "  "
-      EXPR_STMT@141..145
-        CALL_EXPR@141..145
-          PATH_EXPR@141..142
-            NAME@141..142 "g"
-          ARG_LIST@142..145
-            L_PAREN@142..143 "("
-            ARG@143..144
-              PATH_EXPR@143..144
-                NAME@143..144 "t"
-            R_PAREN@144..145 ")"
-      NEWLINE@145..146 "\n"
-      R_BRACE@146..147 "}"
-  NEWLINE@147..148 "\n"
-  IF_STMT@148..168
-    ERROR@148..154
-      NAME@148..154 "unless"
+  IF_STMT@115..135
+    ERROR@115..121
+      NAME@115..121 "unless"
+    WHITESPACE@121..122 " "
+    CONDITION@122..125
+      L_PAREN@122..123 "("
+      PATH_EXPR@123..124
+        NAME@123..124 "a"
+      R_PAREN@124..125 ")"
+    NEWLINE@125..126 "\n"
+    BLOCK@126..135
+      L_BRACE@126..127 "{"
+      NEWLINE@127..128 "\n"
+      WHITESPACE@128..130 "  "
+      EXPR_STMT@130..133
+        CALL_EXPR@130..133
+          PATH_EXPR@130..131
+            NAME@130..131 "g"
+          ARG_LIST@131..133
+            L_PAREN@131..132 "("
+            R_PAREN@132..133 ")"
+      NEWLINE@133..134 "\n"
+      R_BRACE@134..135 "}"
+  NEWLINE@135..136 "\n"
+  ERROR@136..158
+    ERROR@136..138
+      NAME@136..138 "do"
+    NEWLINE@138..139 "\n"
+    BLOCK@139..148
+      L_BRACE@139..140 "{"
+      NEWLINE@140..141 "\n"
+      WHITESPACE@141..143 "  "
+      EXPR_STMT@143..146
+        CALL_EXPR@143..146
+          PATH_EXPR@143..144
+            NAME@143..144 "g"
+          ARG_LIST@144..146
+            L_PAREN@144..145 "("
+            R_PAREN@145..146 ")"
+      NEWLINE@146..147 "\n"
+      R_BRACE@147..148 "}"
+    NEWLINE@148..149 "\n"
+    KW_WHILE@149..154 "while"
     WHITESPACE@154..155 " "
     CONDITION@155..158
       L_PAREN@155..156 "("
       PATH_EXPR@156..157
         NAME@156..157 "a"
       R_PAREN@157..158 ")"
-    NEWLINE@158..159 "\n"
-    BLOCK@159..168
-      L_BRACE@159..160 "{"
-      NEWLINE@160..161 "\n"
-      WHITESPACE@161..163 "  "
-      EXPR_STMT@163..166
-        CALL_EXPR@163..166
-          PATH_EXPR@163..164
-            NAME@163..164 "g"
-          ARG_LIST@164..166
-            L_PAREN@164..165 "("
-            R_PAREN@165..166 ")"
-      NEWLINE@166..167 "\n"
-      R_BRACE@167..168 "}"
-  NEWLINE@168..169 "\n"
-  ERROR@169..191
-    ERROR@169..171
-      NAME@169..171 "do"
-    NEWLINE@171..172 "\n"
-    BLOCK@172..181
-      L_BRACE@172..173 "{"
-      NEWLINE@173..174 "\n"
-      WHITESPACE@174..176 "  "
-      EXPR_STMT@176..179
-        CALL_EXPR@176..179
-          PATH_EXPR@176..177
-            NAME@176..177 "g"
-          ARG_LIST@177..179
-            L_PAREN@177..178 "("
-            R_PAREN@178..179 ")"
-      NEWLINE@179..180 "\n"
-      R_BRACE@180..181 "}"
-    NEWLINE@181..182 "\n"
-    KW_WHILE@182..187 "while"
-    WHITESPACE@187..188 " "
-    CONDITION@188..191
-      L_PAREN@188..189 "("
-      PATH_EXPR@189..190
-        NAME@189..190 "a"
-      R_PAREN@190..191 ")"
-  NEWLINE@191..192 "\n"
-  ERROR@192..244
-    ERROR@192..195
-      NAME@192..195 "try"
-    NEWLINE@195..196 "\n"
-    BLOCK@196..205
-      L_BRACE@196..197 "{"
-      NEWLINE@197..198 "\n"
-      WHITESPACE@198..200 "  "
-      EXPR_STMT@200..203
-        CALL_EXPR@200..203
-          PATH_EXPR@200..201
-            NAME@200..201 "g"
-          ARG_LIST@201..203
-            L_PAREN@201..202 "("
-            R_PAREN@202..203 ")"
-      NEWLINE@203..204 "\n"
-      R_BRACE@204..205 "}"
-    NEWLINE@205..206 "\n"
-    NAME@206..211 "catch"
-    WHITESPACE@211..212 " "
-    BLOCK@212..226
-      L_PAREN@212..213 "("
-      VALUE_DECL@213..214
-        NAME_DEF@213..214
-          NAME@213..214 "e"
-      R_PAREN@214..215 ")"
-      NEWLINE@215..216 "\n"
-      BLOCK@216..226
-        L_BRACE@216..217 "{"
-        NEWLINE@217..218 "\n"
-        WHITESPACE@218..220 "  "
-        EXPR_STMT@220..224
-          CALL_EXPR@220..224
-            PATH_EXPR@220..221
-              NAME@220..221 "h"
-            ARG_LIST@221..224
-              L_PAREN@221..222 "("
-              ARG@222..223
-                PATH_EXPR@222..223
-                  NAME@222..223 "e"
-              R_PAREN@223..224 ")"
-        NEWLINE@224..225 "\n"
-        R_BRACE@225..226 "}"
-    NEWLINE@226..227 "\n"
-    NAME@227..234 "finally"
-    NEWLINE@234..235 "\n"
-    BLOCK@235..244
-      BLOCK@235..244
-        L_BRACE@235..236 "{"
-        NEWLINE@236..237 "\n"
-        WHITESPACE@237..239 "  "
-        EXPR_STMT@239..242
-          CALL_EXPR@239..242
-            PATH_EXPR@239..240
-              NAME@239..240 "i"
-            ARG_LIST@240..242
-              L_PAREN@240..241 "("
-              R_PAREN@241..242 ")"
-        NEWLINE@242..243 "\n"
-        R_BRACE@243..244 "}"
-  NEWLINE@244..245 "\n"
-  EXPR_STMT@245..248
-    CALL_EXPR@245..248
-      PATH_EXPR@245..246
-        NAME@245..246 "j"
-      ARG_LIST@246..248
-        L_PAREN@246..247 "("
-        R_PAREN@247..248 ")"
-  NEWLINE@248..249 "\n"
+  NEWLINE@158..159 "\n"
+  ERROR@159..211
+    ERROR@159..162
+      NAME@159..162 "try"
+    NEWLINE@162..163 "\n"
+    BLOCK@163..172
+      L_BRACE@163..164 "{"
+      NEWLINE@164..165 "\n"
+      WHITESPACE@165..167 "  "
+      EXPR_STMT@167..170
+        CALL_EXPR@167..170
+          PATH_EXPR@167..168
+            NAME@167..168 "g"
+          ARG_LIST@168..170
+            L_PAREN@168..169 "("
+            R_PAREN@169..170 ")"
+      NEWLINE@170..171 "\n"
+      R_BRACE@171..172 "}"
+    NEWLINE@172..173 "\n"
+    NAME@173..178 "catch"
+    WHITESPACE@178..179 " "
+    BLOCK@179..193
+      L_PAREN@179..180 "("
+      VALUE_DECL@180..181
+        NAME_DEF@180..181
+          NAME@180..181 "e"
+      R_PAREN@181..182 ")"
+      NEWLINE@182..183 "\n"
+      BLOCK@183..193
+        L_BRACE@183..184 "{"
+        NEWLINE@184..185 "\n"
+        WHITESPACE@185..187 "  "
+        EXPR_STMT@187..191
+          CALL_EXPR@187..191
+            PATH_EXPR@187..188
+              NAME@187..188 "h"
+            ARG_LIST@188..191
+              L_PAREN@188..189 "("
+              ARG@189..190
+                PATH_EXPR@189..190
+                  NAME@189..190 "e"
+              R_PAREN@190..191 ")"
+        NEWLINE@191..192 "\n"
+        R_BRACE@192..193 "}"
+    NEWLINE@193..194 "\n"
+    NAME@194..201 "finally"
+    NEWLINE@201..202 "\n"
+    BLOCK@202..211
+      BLOCK@202..211
+        L_BRACE@202..203 "{"
+        NEWLINE@203..204 "\n"
+        WHITESPACE@204..206 "  "
+        EXPR_STMT@206..209
+          CALL_EXPR@206..209
+            PATH_EXPR@206..207
+              NAME@206..207 "i"
+            ARG_LIST@207..209
+              L_PAREN@207..208 "("
+              R_PAREN@208..209 ")"
+        NEWLINE@209..210 "\n"
+        R_BRACE@210..211 "}"
+  NEWLINE@211..212 "\n"
+  EXPR_STMT@212..215
+    CALL_EXPR@212..215
+      PATH_EXPR@212..213
+        NAME@212..213 "j"
+      ARG_LIST@213..215
+        L_PAREN@213..214 "("
+        R_PAREN@214..215 ")"
+  NEWLINE@215..216 "\n"
 === DIAGNOSTICS ===
 S159@17..23 "elseif"
     word: elseif
@@ -313,15 +274,12 @@ S159@17..23 "elseif"
 S159@53..59 "switch"
     word: switch
     fix: WriteInstead(match (n) { … })
-S159@115..122 "foreach"
-    word: foreach
-    fix: WriteInstead(for (Task t of l) { … })
-S159@148..154 "unless"
+S159@115..121 "unless"
     word: unless
     fix: WriteInstead(if (!a) { … })
-S159@169..171 "do"
+S159@136..138 "do"
     word: do
     fix: WriteInstead(while (true) { …; if (!a) { break } })
-S159@192..195 "try"
+S159@159..162 "try"
     word: try
     fix: WriteInstead(match (…) { Ok(value) => …; Err(error) => … })

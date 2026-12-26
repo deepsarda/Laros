@@ -71,4 +71,51 @@ messages! {
         text: "an `after response` block has no `return`: it runs once the answer has gone",
         help: ["«fix»"],
     }
+    S195 {
+        Counter {
+            holes: [],
+            text: "Laros doesn't have this kind of loop",
+            help: [
+                "To go through a list, take one item at a time, for example: `for (string name of names) { … }`.",
+                "To count, go through the numbers, for example: `for (number i of List.range(0, 10)) { … }`. That gives you 0 to 9. For 9 to 0, write `List.range(0, 10).reversed()`.",
+                "For anything else, use a `while` and change the number yourself, for example: `while (i < 10) { i += 2 }`. Above it, write `mut number i = 0`.",
+            ],
+        }
+        CounterInPageText {
+            holes: [word],
+            text: "Laros doesn't have this kind of loop",
+            help: [
+                "To go through a list, take one item at a time, for example: `«word» (Todo todo of todos; key todo.id) { <li>@{todo.title}</li> }`.",
+                "To count, go through the numbers, for example: `«word» (number i of List.range(0, 10); key i) { <li>@{i}</li> }`. That gives you 0 to 9.",
+            ],
+        }
+        In {
+            holes: [],
+            text: "A loop needs parentheses, a type for each item and the word `of`",
+            help: [
+                "To go through a list, take one item at a time, for example: `for (string name of names) { … }`.",
+                "To go through the keys of a map, for example: `for (string key of prices.keys) { … }`.",
+                "To count, for example: `for (number i of List.range(0, 3)) { … }`. That gives you 0, 1 and 2.",
+            ],
+            quick_fix: 0 => "writes `of`, where only that is wrong",
+        }
+        InPageText {
+            holes: [word],
+            text: "A loop that shows tags needs parentheses, a type for each item, the word `of` and a `key`",
+            help: [
+                "To go through a list, for example: `«word» (Todo todo of todos; key todo.id) { <li>@{todo.title}</li> }`.",
+                "To count, for example: `«word» (number i of List.range(0, 3); key i) { <li>@{i}</li> }`. That gives you 0, 1 and 2.",
+            ],
+        }
+        ItemWithConst {
+            holes: [word],
+            text: "Each item of a loop needs a type in front of its name",
+            help: ["Put it there in place of `«word»`, for example: `for (string name of names) { … }`."],
+        }
+        ItemWithoutAType {
+            holes: [],
+            text: "Each item of a loop needs a type in front of its name",
+            help: ["Put it there, for example: `for (string name of names) { … }`."],
+        }
+    }
 }

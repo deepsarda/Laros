@@ -141,6 +141,6 @@ S179@31..62 "function Card({ title }: Props)"
     right: component Card(string title)
     moved:
     rest:
-S108@104..123 "{ label }: RowProps"
+S108.parameter@104..123 "{ label }: RowProps"
     found: { label }: RowProps
     fix: WriteAParameterForEachWithTypesFrom(component Row(… label), RowProps)

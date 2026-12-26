@@ -53,7 +53,6 @@ pub(crate) use cursor::{
     expected_found, is_junk, note, quoted, token,
 };
 pub(crate) use expr::{LEFT_OUT, value_in_laros};
-pub(crate) use foreign::laros_name_in_type;
 pub use foreign::{TypeInLaros, foreign_type, type_in_laros};
 pub(crate) use markup::{CATCH_NAMES, is_boundary};
 pub(crate) use nesting::{HeaderEnd, Nest, WithoutParens};

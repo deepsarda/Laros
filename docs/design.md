@@ -10345,18 +10345,11 @@ These words aren't keywords, so a function of yours may have one as its name. Wh
 | `switch (x) { … }` | `match (x) { … }` |
 | `throw e` | `return Err(e)` |
 | `try { … } catch (e) { … }` | `match (…) { Ok(value) => …; Err(error) => … }` |
-| `for (let i = 0; i < 3; i++)` | `for (number i of List.range(0, 3))` |
-| `for (const { id, title } of rows)` | `for (Row row of rows)`, and `row.id` in the block. A type that's written wins over the list's name: `for (const { id }: Task of rows)` is `for (Task task of rows)`, and `task.id` |
-| `for (const [name, age] of ages)` | `for (MapEntry<string, number> e of ages.entries)`, and `e.key` and `e.value` in the block |
-| `for ((todo, i) of todos)`, `for (Todo todo, number i of todos)` | `for (number i of List.range(0, todos.length))`, and `todos[i]` in the block |
-| `for (const [i, todo] of todos.entries())` | Both of the two above, since a list and a map may each have it: "For a list, …. For a map, …." |
-| `@for (todo of todos; track todo.id)`, `track(todo.id)`, as in Angular | `key todo.id`, with the loop as it is. A `track $index`, or a `let i = $index` after the key, makes it a loop over the numbers: `@for (number i of List.range(0, todos.length); key i) { … }`, and `todos[i]` in the block. A key that reads the item reads `todos[i]` there: `key todos[i].id`. Whatever the header holds, it's one error |
-| `for todo in todos { … }`, `for (todo in todos)`, `for (todo) in todos { … }`, `for (const todo of todos)`, `for _, todo := range todos`, `for (String todo : todos)` | `for (Todo todo of todos)` |
-| `for i in 0..3 { … }`, `for i in range(3)` | `for (number i of List.range(0, 3))` |
-| `for (let i = todos.length - 1; i >= 0; i--)`, `for (let i = 10; i > 0; i--)` | The same numbers, turned round: `for (number i of List.range(0, todos.length).reversed())`, `for (number i of List.range(1, 11).reversed())` |
-| `for (let i = 0; i < 10; i += 2)`, `for (;;)`: any other count | The counter above, and a `while` that changes it at the end of its block, and before each `continue`, which would skip that line: `mut number i = 0`, `while (i < 10) { … }` and `i += 2`. The advice always says both. With no condition it's `while (true) { … }`. **Where the loop shows markup**, which a `while` can't, make a list of the numbers first: `@for (number i of numbers; key i) { … }`. With no condition it gets the advice for `@while` there |
-| `for x in xs.filter(done)`, `for x in xs[0..3]` | What's looped over stays as it's written: `for (string x of xs.filter(done))`. A slice is `xs.take(3)`, or `xs.skip(1).take(2)` |
-| `foreach (…)`, `foreach (tasks as task)`, `foreach (tasks as i => task)` | `for (Task task of tasks)`; with an index or a key, as for `.entries()` |
+| `for (let i = 0; i < 3; i++)`, `for (;;)`, `for a < 3 { … }`: any loop that counts or tests | `for (number i of List.range(0, 10)) { … }` to count, `for (string name of names) { … }` for a list, and a `while` for anything else |
+| `for x in xs { … }`, `for (x in xs)`, `for (Todo todo in todos)`, `for (x : xs)`, `for _, x := range xs` | The same loop over a list, one over the keys of a map, and one that counts |
+| `for (todo of todos)`, `for (const todo of todos)` | The item's type in front of its name, in place of a `const` |
+| `for (const { id, title } of rows)`, `for (const [name, age] of ages)`, `for ((todo, i) of todos)` | One name for each item, and its fields after a dot. For brackets, also a map's `entries` and a list's positions |
+| `foreach (…)` | `for (Task task of tasks) { … }` |
 | `do { … } while (a)`, `do { … } until (a)`, `loop { … }` | `while (true) { …; if (!a) { break } }`, the same with `if (a)`, and `while (true) { … }`, left with `break` |
 | `until (a)`, `unless (a)` | `while (!a)`, `if (!a)` |
 | `if a { … }`, `while a { … }`, `if (a || b) && c { … }` | `if (a) { … }`, `while (a) { … }`, `if ((a || b) && c) { … }`: the parentheses go around the whole condition. Python's `if a:` and `if (a or b) and c:` above an indented block are the same one error, and the block is read |
@@ -10368,6 +10361,8 @@ These words aren't keywords, so a function of yours may have one as its name. Wh
 | `delete todos[0]` | `todos.removeAt(0)` |
 | `effect(() => { … })`, `effect(…) { … }`, and `mount`, `after`, `every` and `everyFrame` called like it | `effect { … }`: its code stands in a block, and `after` and `every` take their time in parentheses, `after(500ms) { … }`, and `everyFrame` a name for the time since the last frame, `everyFrame (Duration step) { … }` |
 | `retry(3) { save() }`, a call with a block after it | `retry(3, () => { save() })`: a function takes a block as a lambda, between its parentheses |
+
+**A `for` is read as Laros's own first.** Where its header isn't that, the header is one error, with examples of Laros's loops in place of the reader's own code. The name that it declares counts as declared, and its block is read. In a loop that shows markup, the examples have a `key`, and a header with something else in the place of the `key`, like Angular's `track todo.id`, is the same one error. Only an `in` or a `:` where the `of` goes has a quick fix, which writes `of`.
 
 **A misspelled keyword that starts a statement or a declaration**, like `retrun a` or `whlie (a)`, is one compile error too, which names the keyword: "Did you mean `return`?" It's a guess, so `laros fix` leaves it to you. **A name with parentheses and a block after it** is checked the same way, against the words that take both, in Laros and in this table: `evry(5s) { … }` gets "Did you mean `every`?", and `swich (a) { … }` gets the error of `switch`, with the word as it's written. A name that's near none of them is a call with a block, as in the table.
 

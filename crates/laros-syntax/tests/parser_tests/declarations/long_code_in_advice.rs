@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     Arg, Message, NoSource, NoteId,
-    messages::{S068, S104, S108, S126, S156, S159, S175, S178, S179, S181},
+    messages::{S068, S104, S108, S126, S156, S175, S178, S179, S181},
 };
 
 use crate::around::assert_none;
@@ -39,7 +39,7 @@ fn plain(message: impl Into<Message>) -> Long {
     }
 }
 
-fn rows() -> [Long; 13] {
+fn rows() -> [Long; 12] {
     [
         Long {
             text: "import §, { b } from \"./a\"\n",
@@ -113,7 +113,7 @@ fn rows() -> [Long; 13] {
             at: "{ § }",
             quoted: "{ § }",
             advised: ["component Card(string §)", ""],
-            ..plain(S108 {
+            ..plain(S108::Parameter {
                 found: "¤",
                 fix: NoteId::WriteAParameterForEach.with(["¤"]),
             })
@@ -155,16 +155,6 @@ fn rows() -> [Long; 13] {
             advised: ["record UserData { string § }", ""],
             ..plain(S175 {
                 fix: NoteId::MoveFieldsIntoARecord.with(["¤"]),
-            })
-        },
-        Long {
-            entry: Entry::Body,
-            text: "for (let i = 0; i < §; i++) { g(i) }\n",
-            at: "for (let i = 0; i < §; i++)",
-            advised: ["for (number i of List.range(0, §)) { … }", ""],
-            ..plain(S159 {
-                word: "for (…; …; …)",
-                fix: NoteId::WriteInstead.with(["¤"]),
             })
         },
         Long {

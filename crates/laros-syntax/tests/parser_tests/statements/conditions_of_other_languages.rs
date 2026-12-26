@@ -169,30 +169,6 @@ fn parentheses_around_a_part_of_a_condition_are_one_error_that_writes_them_aroun
     assert_none(&wrong, HEADERS.len() * PARTS_IN_PARENTHESES.len());
 }
 
-/// Go's `for` with a condition alone is a `while`.
-#[test]
-fn a_for_with_a_condition_partly_in_parentheses_is_told_the_while() {
-    let mut wrong = Vec::new();
-    let texts = [
-        "§\ny = 2\n",
-        "if (z) { § }\ny = 2\n",
-        "function void f() {\n  §\n  h()\n}\n",
-    ];
-    let conditions = ["(n < 3) || ready", "(a || b) && c"];
-    for text in texts {
-        for condition in conditions {
-            let next = &condition[condition.find(") ").expect("a `)`") + 2..][..2];
-            let written = format!("for {condition} {{ g() }}");
-            let right = format!("while ({condition}) {{ g() }}");
-            wrong.extend(differs((Entry::Body, text), &written, &right, |start| {
-                let start = start + "for ".len() + after_the_part(condition, next);
-                only_a_part(start, "while", condition, next)
-            }));
-        }
-    }
-    assert_none(&wrong, texts.len() * conditions.len());
-}
-
 /// In markup the word has its `@`, and the advice too.
 #[test]
 fn a_condition_in_markup_partly_in_parentheses_is_told_the_same_with_its_at() {

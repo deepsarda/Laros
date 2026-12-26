@@ -124,8 +124,6 @@ A line that ends in a carriage return alone
 A longer type behind the name that isn't one in Laros
 A longer type behind the name that's one in Laros too
 A loop at the top of a file
-A loop that counts inside another one
-A loop with a `:` and no braces
 A lowercase component, or an uppercase function
 A misspelled closing tag
 A misspelled name that a new value is written to
@@ -313,22 +311,14 @@ Functions of a component whose types stand behind their names
 Functions of a type whose types stand behind their names
 Functions without the word `function`
 Half an emoji
-Items without a type
 JSON
 Letters behind a number that make no unit
-Loops between tags
-Loops in the body of a component
-Loops of JavaScript without braces
-Loops that count
-Loops with `in` and no type
-Loops without parentheses
 Names alone in braces
 Names in a function's type
 Names in the type of a function, in every place
 Names of JavaScript behind `const`, `let`, `var` and `new`
 One type behind its name
 Only zeros
-Pairs in a loop
 Parameters of a component and a lambda without a type
 Parameters of a function taken apart
 Parameters of a lambda taken apart
@@ -337,7 +327,6 @@ Props taken apart in the header
 Props with a type, taken apart in the header
 Python's `if` with a `:`
 React and its hooks in one import
-Records taken apart in a loop
 Settings with no block around them
 Several early `return`s
 Several parameters or fields without a type
@@ -390,7 +379,6 @@ Types behind something that has no name
 Types in `< >` on a function of an interface
 Types of TypeScript for an environment variable
 Units of size and time that Laros doesn't have
-Values taken apart in a loop that shows tags
 Values taken apart into variables
 Variables without a value
 What `T` can be, behind the name of a component
@@ -454,17 +442,13 @@ Words that start a statement, spelled wrong
 `export` in front of a `record`, inside a function
 `export`, spelled wrong
 `fn add(a: i32) -> i32`
-`for (const x of xs)`
-`for (let i = 0; …)`
 `for (…) { … }` in a tag, with no `@`
-`for x in xs {`
 `if (let …)` and `if (const …)`
 `if (…) { … }` in a tag, with no `@`
 `if let`
 `if let` with a case, and its `else`
 `impl<T>`
 `import Link from "next/link"`
-`in` or `:` where only the `of` is wrong
 `interface User { id: string }`
 `let mut x = 0;`
 `let` for a value that changes

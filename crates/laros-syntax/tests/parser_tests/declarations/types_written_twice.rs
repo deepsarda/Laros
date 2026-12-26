@@ -51,7 +51,6 @@ fn a_type_before_the_name_and_after_it_is_one_error_wherever_a_value_is_declared
         (Entry::Body, "§ = 1\ny = 2\n"),
         (Entry::Body, "§ = v(1)\ny = 2\n"),
         (Entry::Body, "f((§, string s) => { g(s) })\ny = 2\n"),
-        (Entry::Body, "for (§ of l) { b(a) }\ny = 2\n"),
         (Entry::File, "§ = 1\nrecord R { string s }\n"),
         (
             Entry::File,
@@ -76,10 +75,6 @@ fn a_type_before_the_name_and_after_it_is_one_error_wherever_a_value_is_declared
         (
             Entry::File,
             "union U = One(§, string s) | Two\nrecord R { string s }\n",
-        ),
-        (
-            Entry::Content,
-            "<ul>@for (§ of l; key a) { <li>@{a}</li> }</ul>\n",
         ),
     ];
     for (entry, file) in places {

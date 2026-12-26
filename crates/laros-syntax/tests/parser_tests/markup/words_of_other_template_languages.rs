@@ -63,39 +63,6 @@ fn assert_one_error_at_the_word(right: &str, forms: &[(&str, &str, &str)]) {
 }
 
 #[test]
-fn a_foreach_is_one_error_that_writes_a_for_with_a_key() {
-    let todos = "@for (Todo todo of todos; key todo.id)";
-    assert_one_error_at_the_word(
-        todos,
-        &[
-            ("@foreach", "(Todo todo of todos)", todos),
-            ("@foreach", "(todo in todos)", todos),
-            ("@foreach", "($todos as $todo)", todos),
-            ("@foreach", "(Todo todo of todos; key todo.id)", todos),
-            // With Angular's word for the key.
-            ("@foreach", "(todo of todos; track todo.id)", todos),
-            ("@foreach", "(todo of todos; track(todo.id))", todos),
-            ("@foreach", "(Todo todo of todos; track (todo.id))", todos),
-            (
-                "@foreach",
-                "(name in names)",
-                "@for (string name of names; key name)",
-            ),
-        ],
-    );
-}
-
-/// Markup shows something for each item of a list, and has no loop that runs while a value is true.
-#[test]
-fn a_while_is_one_error_that_writes_a_for() {
-    let todos = "@for (Todo todo of todos; key todo.id)";
-    assert_one_error_at_the_word(
-        "@if (a)",
-        &[("@while", "(a)", todos), ("@while", "(a < 3)", todos)],
-    );
-}
-
-#[test]
 fn an_unless_is_one_error_that_writes_an_if_of_the_opposite() {
     assert_one_error_at_the_word(
         "@if (a)",
@@ -195,10 +162,7 @@ fn a_mistake_inside_the_block_of_such_a_word_is_reported_too() {
             "b",
         )
     };
-    let todos = "@for (Todo todo of todos; key todo.id)";
     for (before, word, parentheses, instead) in [
-        ("", "@foreach", "(Todo todo of todos)", todos),
-        ("", "@while", "(a)", todos),
         ("", "@unless", "(a)", "@if (!a)"),
         ("@if (a) { c } ", "@elseif", "(b)", "else if (b)"),
         ("@if (a) { c } ", "@elif", "(b)", "else if (b)"),
@@ -290,29 +254,4 @@ fn is_text(checked: &Checked, place: Range<usize>) -> bool {
             usize::from(range.start()) < place.end && place.start < usize::from(range.end())
         });
     there.all(|token| token.kind() == SyntaxKind::MARKUP_TEXT)
-}
-
-#[test]
-fn the_trees_of_words_of_other_template_languages() {
-    let input = concat!(
-        "<ul>@foreach (todo in todos) { <li>@{todo}</li> }</ul>\n",
-        "@unless (a) { <p>a</p> } else { <p>b</p> }\n",
-        "@if (a) { <p>a</p> } @elseif (b) { <p>b</p> }\n",
-        "@while (a) { b }\n",
-        "@switch (a) { case 1: <p>a</p> }\n",
-    );
-    let error = |word: &str, instead: &str| no_such(at(input, word, 0).start, word, instead);
-    let todos = "@for (Todo todo of todos; key todo.id)";
-    assert_parse(
-        "words_of_other_template_languages",
-        Entry::Content,
-        input,
-        &[
-            error("@foreach", todos),
-            error("@unless", "@if (!a)"),
-            error("@elseif", "else if (b)"),
-            error("@while", todos),
-            error("@switch", "@match (a)"),
-        ],
-    );
 }

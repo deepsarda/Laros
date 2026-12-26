@@ -71,7 +71,7 @@ impl Fix {
             Fix::PutTheRestInAnElse => NoteId::PutWhatsBelowInAnElse.into(),
             Fix::PutTheRestInItsBranch => NoteId::PutWhatsBelowInItsBranch.into(),
             Fix::PutTheMarkupInAnIf => NoteId::PutTheMarkupInAnIf.into(),
-            Fix::RemoveOrFindOne => NoteId::RemoveReturnOrFindTheItem.with(["l"]),
+            Fix::RemoveOrFindOne => NoteId::RemoveReturnOrFindTheItem.with(["items"]),
         }
     }
 }

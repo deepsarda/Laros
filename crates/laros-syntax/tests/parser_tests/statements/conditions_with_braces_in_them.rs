@@ -2,7 +2,7 @@
 //! and the block starts only behind its `)`. "The advice has the statement's own condition" (Language
 //! specification → Statements → Statements of other languages), so such a statement is the same one error
 //! as with any other condition, and the condition is there whole. So is `else (…) { … }`, "which lacks its
-//! `if`", what a `foreach` goes through, and a parameter's value in a function without its `function`.
+//! `if`", and a parameter's value in a function without its `function`.
 //!
 //! The last tests are the other way round: "A function of yours may have one as its name", so a call with
 //! such arguments is one, also above a map or a block, and Laros's own statements have no error.
@@ -119,41 +119,6 @@ fn an_else_with_such_a_condition_and_a_block_is_one_error_that_writes_its_if() {
         }
     }
     assert_none(&wrong, WITH_BRACES.len() * 2);
-}
-
-#[test]
-fn a_foreach_over_a_value_with_braces_is_one_error_that_keeps_the_value() {
-    let lists = [
-        "todos.filter((Todo t) => { return t.done })",
-        "f({ a: 1 })",
-        "todos.concat(f({ \"a\": { \"b\": 1 } }))",
-    ];
-    let mut wrong = Vec::new();
-    for list in lists {
-        for header in [
-            format!("Todo todo in {list}"),
-            format!("Todo todo of {list}"),
-            format!("{list} as todo"),
-        ] {
-            let right = format!("for (Todo todo of {list})");
-            wrong.extend(differs(
-                BODY,
-                &format!("foreach ({header}) {{ g(todo) }}"),
-                &format!("{right} {{ g(todo) }}"),
-                |start| {
-                    diag(
-                        S159 {
-                            word: "foreach",
-                            fix: NoteId::WriteInstead.with([format!("{right} {{ … }}")]),
-                        },
-                        start..start + "foreach".len(),
-                        "foreach",
-                    )
-                },
-            ));
-        }
-    }
-    assert_none(&wrong, lists.len() * 3);
 }
 
 /// A misspelled word of Laros's is told by its form, `word (…) { … }`, too.

@@ -1,11 +1,10 @@
-//! Statements written as in JavaScript or TypeScript: a loop over `const x`, a loop over `for
-//! await`, a `;` between a header and its block, and a value in single quotes. Each mistake is
-//! one error, and what's around it is read as if it weren't there (Compiler → 10. The front end →
-//! The parser → Recovery).
+//! Statements written as in JavaScript or TypeScript: a `;` between a header and its block, and a value in
+//! single quotes. Each mistake is one error, and what's around it is read as if it weren't there
+//! (Compiler → 10. The front end → The parser → Recovery).
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S006, S020, S043, S106, S156},
+    messages::{S006, S020, S043, S156},
 };
 
 use crate::reads_as::assert_reads_as;
@@ -33,64 +32,6 @@ fn remove(input: &str, text: &str, needs: Arg) -> Diag {
         at(input, text, 0),
         text,
     )
-}
-
-/// `for (const todo of todos)` is `for (Todo todo of todos)` (Statements → Statements of other
-/// languages). `of` is a name like any other, before the `of` of the loop too.
-#[test]
-fn const_in_a_loop_is_one_error_and_its_name_stays() {
-    let input = concat!(
-        "for (const row of rows) { save(row) }\n",
-        "for (let of of rows) { save(of) }\n",
-        "for (Item of of rows) { save(of) }\n",
-    );
-    assert_parse(
-        "const_in_a_loop",
-        Entry::Body,
-        input,
-        &[
-            has_no(input, 0, "const", "Row row"),
-            has_no(input, 0, "let", "Of of"),
-        ],
-    );
-}
-
-/// A value's name starts with a lowercase letter, so that's a mistake of its own (Lexical
-/// structure → Names, rule 5). The `const` comes first, and only on the line of the name is it one.
-#[test]
-fn const_in_a_loop_comes_before_the_mistake_in_its_uppercase_name() {
-    let input = "for (const Item of items) { save(Item) }\n";
-    let found = [
-        has_no(input, 0, "const", "Item item"),
-        diag(
-            S106 {
-                kind: NoteId::ConstantNames,
-                fix: NoteId::RenameTo.with(["Item", "item"]),
-            },
-            at(input, "Item", 0),
-            "Item",
-        ),
-    ];
-    let checked = assert_parse(
-        "const_in_a_loop_before_an_uppercase_name",
-        Entry::Body,
-        input,
-        &found[..1],
-    );
-    assert_eq!(checked.found, found);
-}
-
-/// The `(` is there, after the word, so nothing is to be added.
-#[test]
-fn await_after_for_is_one_error_and_the_loop_stays() {
-    let input = "for await (number n of numbers()) { save(n) }\nb()\n";
-    assert_reads_as(
-        Entry::Body,
-        input,
-        "for (number n of numbers()) { save(n) }\nb()\n",
-        &["await"],
-        &[remove(input, "await", NoteId::Quoted.with(["("]))],
-    );
 }
 
 #[test]

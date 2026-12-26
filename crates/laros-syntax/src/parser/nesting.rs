@@ -6,7 +6,7 @@ use std::ops::Range;
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    Arg, Code,
+    Code,
     messages::{S019, S020, S021, S022, S148},
 };
 
@@ -86,8 +86,6 @@ pub(crate) enum WithoutParens<'a> {
     Add,
     /// The whole line, which starts with this keyword and has the header's own text.
     Around(&'a str),
-    /// What this advice says.
-    Write(Arg),
 }
 
 impl<'a> WithoutParens<'a> {
@@ -95,7 +93,7 @@ impl<'a> WithoutParens<'a> {
     const fn keyword(&self) -> Option<&'a str> {
         match *self {
             Self::IsSaid(keyword) | Self::Around(keyword) => Some(keyword),
-            Self::Add | Self::Write(_) => None,
+            Self::Add => None,
         }
     }
 }
@@ -369,7 +367,6 @@ impl Parser<'_> {
         }
         let advice = match without {
             WithoutParens::Around(keyword) => shown.map(|shown| shown.laros.write_instead(keyword)),
-            WithoutParens::Write(advice) => Some(advice),
             WithoutParens::Add | WithoutParens::IsSaid(_) => None,
         };
         if let Some((advice, recorded)) = advice.zip(recorded) {

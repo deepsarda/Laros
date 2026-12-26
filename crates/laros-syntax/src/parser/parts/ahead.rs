@@ -16,7 +16,6 @@ use crate::parser::parts::call_type_args::Callee;
 use crate::parser::parts::declaring_lines::DeclaringLines;
 use crate::parser::parts::prop_types::DeclaredTypes;
 use crate::parser::parts::type_end::{arrow_after_type, end_of_type};
-use crate::parser::parts::word_before_list;
 use crate::parser::tag_starts::TagStarts;
 use crate::parser::{CodeFrom, Parser};
 
@@ -127,14 +126,6 @@ pub(in crate::parser) fn arrow_follows(p: &mut Parser<'_>, open: usize) -> bool 
 pub(in crate::parser) fn type_follows(p: &mut Parser<'_>, open: usize) -> bool {
     opens_at(p, open)
         && after_brackets(p, open).is_some_and(|after| after.kind == SyntaxKind::COLON)
-}
-
-/// Whether the list of a loop follows the brackets at lookahead token `open`, on their line, with the
-/// item's type before it or without: `{ id } of todos`, `[a, b]: Pair in pairs`.
-pub(in crate::parser) fn list_follows(p: &mut Parser<'_>, open: usize) -> bool {
-    after_brackets(p, open)
-        .and_then(|after| word_before_list(p, after))
-        .is_some_and(|word| !word.break_before)
 }
 
 /// Where the value starts that the brackets at lookahead token `open` take apart, after the `=` of

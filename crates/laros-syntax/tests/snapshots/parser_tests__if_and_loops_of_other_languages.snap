@@ -2,13 +2,12 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (85 bytes, trailing-lf) ===
+=== SOURCE (54 bytes, trailing-lf) ===
 unless (a) { g() } else { h() }
 until (a) { g() }
-foreach (Task t of l) { g(t) }
 j()
 === OUTPUT ===
-SOURCE_FILE@0..85
+SOURCE_FILE@0..54
   IF_STMT@0..31
     ERROR@0..6
       NAME@0..6 "unless"
@@ -71,47 +70,14 @@ SOURCE_FILE@0..85
       WHITESPACE@47..48 " "
       R_BRACE@48..49 "}"
   NEWLINE@49..50 "\n"
-  FOR_STMT@50..80
-    ERROR@50..57
-      NAME@50..57 "foreach"
-    WHITESPACE@57..58 " "
-    L_PAREN@58..59 "("
-    NAME_TYPE@59..63
-      NAME@59..63 "Task"
-    WHITESPACE@63..64 " "
-    NAME_DEF@64..65
-      NAME@64..65 "t"
-    WHITESPACE@65..66 " "
-    NAME@66..68 "of"
-    WHITESPACE@68..69 " "
-    PATH_EXPR@69..70
-      NAME@69..70 "l"
-    R_PAREN@70..71 ")"
-    WHITESPACE@71..72 " "
-    BLOCK@72..80
-      L_BRACE@72..73 "{"
-      WHITESPACE@73..74 " "
-      EXPR_STMT@74..78
-        CALL_EXPR@74..78
-          PATH_EXPR@74..75
-            NAME@74..75 "g"
-          ARG_LIST@75..78
-            L_PAREN@75..76 "("
-            ARG@76..77
-              PATH_EXPR@76..77
-                NAME@76..77 "t"
-            R_PAREN@77..78 ")"
-      WHITESPACE@78..79 " "
-      R_BRACE@79..80 "}"
-  NEWLINE@80..81 "\n"
-  EXPR_STMT@81..84
-    CALL_EXPR@81..84
-      PATH_EXPR@81..82
-        NAME@81..82 "j"
-      ARG_LIST@82..84
-        L_PAREN@82..83 "("
-        R_PAREN@83..84 ")"
-  NEWLINE@84..85 "\n"
+  EXPR_STMT@50..53
+    CALL_EXPR@50..53
+      PATH_EXPR@50..51
+        NAME@50..51 "j"
+      ARG_LIST@51..53
+        L_PAREN@51..52 "("
+        R_PAREN@52..53 ")"
+  NEWLINE@53..54 "\n"
 === DIAGNOSTICS ===
 S159@0..6 "unless"
     word: unless
@@ -119,6 +85,3 @@ S159@0..6 "unless"
 S159@32..37 "until"
     word: until
     fix: WriteInstead(while (!a) { … })
-S159@50..57 "foreach"
-    word: foreach
-    fix: WriteInstead(for (Task t of l) { … })

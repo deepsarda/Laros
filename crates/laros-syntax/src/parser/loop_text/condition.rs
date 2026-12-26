@@ -1,4 +1,4 @@
-//! A test, or a value, in the header of a loop of another language, as Laros writes it.
+//! A test of another language, as Laros writes it.
 
 use std::ops::Range;
 
@@ -12,22 +12,6 @@ use super::pieces::{Kind, Tokens};
 
 /// The operators that compare two values.
 const COMPARES: [&str; 9] = ["<=", ">=", "==", "!=", "===", "!==", "<>", "<", ">"];
-
-/// `while (n < 3) { … }` for Go's `for n < 3 { … }`, whose `header` tests a value. `None` for one that
-/// shows no test, or that Laros may write some other way, and for one that has a loop's words.
-pub(crate) fn while_instead(p: &Parser<'_>, header: Tokens<'_, '_>) -> Option<String> {
-    const JOINS: [&str; 6] = ["!", "&&", "||", "not", "and", "or"];
-    let is_test = header.holds(&COMPARES) || header.holds(&JOINS) || header.is(&["true"]);
-    if !is_test || header.find(&["of", "in", "as"]).is_some() {
-        return None;
-    }
-    test_in_laros(p, header).map(|test| while_line(&test))
-}
-
-/// The loop that goes on while `test` is true.
-pub(super) fn while_line(test: &str) -> String {
-    format!("while ({test}) {{ … }}")
-}
 
 /// [`test_in_laros`] of the code at `written`.
 pub(crate) fn test_at(p: &mut Parser<'_>, written: Range<usize>) -> Option<String> {
@@ -53,7 +37,7 @@ pub(super) fn test_in_laros(p: &Parser<'_>, written: Tokens<'_, '_>) -> Option<S
     is_shown(p, &test).then_some(test)
 }
 
-/// `written` when it compares two values that a loop [counts](bound) from or to.
+/// `written` when it compares two values that are numbers, lengths or [sums of these](bound).
 fn of_bounds(written: Tokens<'_, '_>) -> Option<String> {
     let at = written.find(&COMPARES)?;
     let (left, right) = written.around(at);
@@ -65,21 +49,6 @@ fn of_bounds(written: Tokens<'_, '_>) -> Option<String> {
     let right = if is_null { "null" } else { &right };
     let compare = operator_in_laros(&written.0[at]);
     Some(format!("{left} {compare} {right}"))
-}
-
-/// `written`, a value that a counter starts at or changes by, as Laros writes it. `…` when Laros may
-/// write it some other way.
-pub(super) fn value_in_laros(p: &Parser<'_>, written: Tokens<'_, '_>) -> String {
-    let number = bound(written);
-    if number != UNKNOWN && is_shown(p, &number) {
-        return number;
-    }
-    let value = written.written();
-    if is_shown(p, &value) {
-        value
-    } else {
-        UNKNOWN.to_owned()
-    }
 }
 
 /// Whether a message shows `code`: it's short, and right in Laros.

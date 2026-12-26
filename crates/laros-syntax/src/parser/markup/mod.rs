@@ -42,7 +42,6 @@ pub(super) use self::closing::{ClosingName, closing_name, misspells};
 pub(crate) use self::control::{CATCH_NAMES, at_catch_in_code, is_boundary, parse_catch_in_code};
 pub(super) use self::if_chain::{ElseWord, else_after_block};
 use self::insertion::{InsertionIn, parse_insertion};
-pub(super) use self::no_parens::report_no_parens;
 pub(crate) use self::open_element::{LateCloses, OpenElement};
 pub(super) use self::quoted_value::{QuoteBelow, QuotedValue, ValuePart, may_end_quoted_value};
 use self::tag::parse_start_tag;

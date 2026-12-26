@@ -163,7 +163,7 @@ fn a_new_with_type_arguments_is_no_comparison_as_a_default() {
         let written = format!("{{ v = {value} }}");
         wrong.extend(differs(place, &written, "Point p", |start| {
             diag(
-                S108 {
+                S108::Parameter {
                     found: &written,
                     fix: NoteId::WriteAParameterForEach
                         .with([format!("component Card({ty} v = …)")]),

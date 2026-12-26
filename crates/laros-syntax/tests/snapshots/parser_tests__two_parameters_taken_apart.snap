@@ -135,12 +135,12 @@ SOURCE_FILE@0..142
     R_BRACE@140..141 "}"
   NEWLINE@141..142 "\n"
 === DIAGNOSTICS ===
-S108@16..54 "{ title = \"x\", user: { name } }: Props"
+S108.parameter@16..54 "{ title = \"x\", user: { name } }: Props"
     found: { title = "x", user: { name } }: Props
     fix: ReadFieldsInTheBody
-S108@58..64 "[a, b]"
+S108.parameter@58..64 "[a, b]"
     found: [a, b]
     fix: ReadItemsInTheBody
-S108@91..97 "{ id }"
+S108.parameter@91..97 "{ id }"
     found: { id }
     fix: ReadFieldsInTheBody

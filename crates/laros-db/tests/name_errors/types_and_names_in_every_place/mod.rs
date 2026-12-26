@@ -409,7 +409,8 @@ fn each_cell_that_differs_from_its_row_is_a_form_in_a_place() {
 }
 
 /// The nodes of the grammar that hold a type and then a name. A union's member has only one of
-/// them: it's `type User`, or a case's name.
+/// them: it's `type User`, or a case's name. And a loop's item that isn't written as in Laros is a mistake
+/// of the whole header.
 #[test]
 fn every_node_of_the_grammar_with_a_type_and_a_name_is_a_place_of_the_table() {
     let grammar = include_str!("../../../../laros-syntax/laros.ungram");
@@ -418,7 +419,8 @@ fn every_node_of_the_grammar_with_a_type_and_a_name_is_a_place_of_the_table() {
         .filter_map(|rule| {
             let (name, parts) = rule.split_once(" =\n")?;
             let name = name.lines().last()?;
-            let holds = parts.contains("Type? NameDef?") && name != "UnionMember";
+            let is_left_out = ["UnionMember", "ForStmt", "MarkupFor"].contains(&name);
+            let holds = parts.contains("Type? NameDef?") && !is_left_out;
             holds.then(|| screaming(name))
         })
         .collect();

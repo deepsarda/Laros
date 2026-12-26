@@ -194,12 +194,12 @@ SOURCE_FILE@0..256
     R_BRACE@254..255 "}"
   NEWLINE@255..256 "\n"
 === DIAGNOSTICS ===
-S108@15..62 "{ title }: PropsWithChildren<{ title: string }>"
+S108.parameter@15..62 "{ title }: PropsWithChildren<{ title: string }>"
     found: { title }: PropsWithChildren<{ title: string }>
     fix: WriteAParameterForEach(component Card(string title))
-S108@94..124 "{ id }: Props & { id: string }"
+S108.parameter@94..124 "{ id }: Props & { id: string }"
     found: { id }: Props & { id: string }
     fix: WriteAParameterForEach(page Home(string id))
-S108@156..207 "{\n  children,\n}: PropsWithChildren<{\n  a: string\n}>"
+S108.parameter@156..207 "{\n  children,\n}: PropsWithChildren<{\n  a: string\n}>"
     found: { … }
     fix: WriteAParameterForEach(layout Frame(Markup children))

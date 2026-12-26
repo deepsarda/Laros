@@ -15,7 +15,7 @@ use laros_diagnostics::{
 use crate::SyntaxKind;
 use crate::parser::ahead::{code_at, end_on_line};
 use crate::parser::cursor::{CodeOf, ErrorId, MarkupBody};
-use crate::parser::loop_text::{InLaros, list_to_search};
+use crate::parser::loop_text::InLaros;
 use crate::parser::stmt::choice_in_words::{at_choice_to_return, shows_after};
 use crate::parser::stmt::return_in_code::arent_last;
 use crate::parser::stmt::returned_choice::if_instead;
@@ -290,8 +290,8 @@ pub(super) fn report_return(p: &mut Parser<'_>) {
         );
         return;
     }
-    let more = if let Some(header) = p.ctx().loop_header() {
-        Some(find_the_item(p, header))
+    let more = if p.ctx().loop_header().is_some() {
+        Some(find_the_item())
     } else if is_body_without_braces(p) {
         Some(note(NoteId::RemoveReturnAndAddBraces))
     } else {
@@ -342,14 +342,12 @@ pub(super) fn remove_return() -> Arg {
     Arg::Note(NoteId::RemoveIt, [Arg::Text("return".into())].into())
 }
 
-/// The advice for a `return` in the loop whose `header` that is: React shows the first item that gets
-/// there, and without the word every item shows.
-fn find_the_item(p: &mut Parser<'_>, header: TextRange) -> Arg {
-    let list = list_to_search(p, header.into());
-    let list = list.unwrap_or_else(|| "items".to_owned());
+/// The advice for a `return` in a loop: React shows the first item that gets there, and without the word
+/// every item shows.
+fn find_the_item() -> Arg {
     Arg::Note(
         NoteId::RemoveReturnOrFindTheItem,
-        [Arg::Text(list.into())].into(),
+        [Arg::Text("items".into())].into(),
     )
 }
 

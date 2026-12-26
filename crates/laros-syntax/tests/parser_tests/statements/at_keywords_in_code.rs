@@ -176,6 +176,7 @@ fn assert_the_at_is_one_more_mistake(statements: &[&str]) {
         let mut found = vec![at_in_code(&with, 0, keyword)];
         found.extend(own.found.into_iter().map(|error| Diag {
             at: error.at.start + 1..error.at.end + 1,
+            over: error.over.map(|over| over.start + 1..over.end + 1),
             ..error
         }));
         let checked = check(Entry::Body, &with);

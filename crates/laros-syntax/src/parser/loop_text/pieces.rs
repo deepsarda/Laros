@@ -15,8 +15,6 @@ use crate::parser::ahead::{Ahead, is_left_open, rest_of_string};
 use crate::parser::cursor::Step;
 use crate::parser::tag_starts::TagStarts;
 
-use super::names::is_value_name;
-
 /// Operators that the lexer of code has no one token for, or none that ends where it does in another
 /// language: the `0.` of `0..3` is a number there. The longer of two that start alike stands first.
 const SIGNS: [&str; 13] = [
@@ -56,10 +54,6 @@ impl Piece<'_> {
         &self.text
     }
 
-    pub(crate) const fn range(&self) -> Range<usize> {
-        self.start..self.end
-    }
-
     /// The blanks before it, on one line.
     pub(super) fn blanks(&self) -> &str {
         if self.is_on_new_line() {
@@ -71,19 +65,6 @@ impl Piece<'_> {
 
     pub(super) fn is_on_new_line(&self) -> bool {
         self.before.contains('\n')
-    }
-
-    pub(super) fn is_number(&self) -> bool {
-        self.text.starts_with(|c: char| c.is_ascii_digit())
-    }
-
-    /// The type of the value that it starts, where it shows that.
-    pub(super) fn type_shown(&self) -> Option<&'static str> {
-        match self.kind {
-            Kind::Text => Some("string"),
-            Kind::Element => Some("Markup"),
-            _ => self.is_number().then_some("number"),
-        }
     }
 
     pub(super) fn starts_value(&self) -> bool {
@@ -115,37 +96,6 @@ impl<'a> Parser<'a> {
             at = piece.end;
             pieces.push(piece);
         }
-        pieces
-    }
-
-    /// The tokens of a loop's header in `range`, as Laros has them where only their spelling differs:
-    /// PHP's names without their `$`, and a `.` for the `->` before its fields and C++'s. Java's
-    /// lambda has a space before its own. The comments of other languages are left out, and so are a
-    /// `)` whose `(` is missing and the `do` or `then` that ends a header.
-    pub(in crate::parser) fn pieces_of_loop(&mut self, range: Range<usize>) -> Vec<Piece<'a>> {
-        let mut pieces: Vec<Piece<'a>> = Vec::new();
-        let mut blanks = None;
-        for mut piece in self.pieces_in(range) {
-            if piece.kind == Kind::Comment || piece.text() == "$" {
-                blanks = blanks.or(Some(piece.before));
-                continue;
-            }
-            piece.before = blanks.take().unwrap_or(piece.before);
-            if piece.text() == "->" && piece.before.is_empty() {
-                piece.text = Cow::Borrowed(".");
-            }
-            pieces.push(piece);
-        }
-        let header = Tokens::of(&pieces).without_extra_close();
-        let mut before_word = ["do", "then"]
-            .iter()
-            .filter_map(|word| header.before(&[word]));
-        // `of do` goes over a list called `do`.
-        let kept = before_word
-            .find(|before| before.0.len() > 2)
-            .unwrap_or(header);
-        let kept = kept.0.len();
-        pieces.truncate(kept);
         pieces
     }
 }
@@ -319,11 +269,6 @@ impl<'p, 'a> Tokens<'p, 'a> {
         Self(end).is(tokens).then_some(Self(rest))
     }
 
-    /// Whether one of `tokens` is in it, in brackets or not.
-    pub(crate) fn holds(self, tokens: &[&str]) -> bool {
-        self.0.iter().any(|piece| tokens.contains(&piece.text()))
-    }
-
     /// Each token that stands in no brackets, with its place. The brackets themselves are among them.
     pub(super) fn outside_brackets(self) -> impl Iterator<Item = (usize, &'p Piece<'a>)> {
         let mut open = 0_usize;
@@ -351,23 +296,6 @@ impl<'p, 'a> Tokens<'p, 'a> {
     /// What stands before the token at `at`, and after it.
     pub(super) fn around(self, at: usize) -> (Self, Self) {
         (Self(&self.0[..at]), Self(&self.0[at + 1..]))
-    }
-
-    /// What stands before the first `token` outside brackets, and after it.
-    pub(super) fn split_once(self, token: &str) -> Option<(Self, Self)> {
-        self.find(&[token]).map(|at| self.around(at))
-    }
-
-    /// The parts between each `token` outside brackets.
-    pub(super) fn split(self, token: &str) -> Vec<Self> {
-        let mut parts = Vec::new();
-        let mut rest = self;
-        while let Some((part, after)) = rest.split_once(token) {
-            parts.push(part);
-            rest = after;
-        }
-        parts.push(rest);
-        parts
     }
 
     /// What stands between the brackets `open` and `close`, when that one pair is all of it.
@@ -463,4 +391,10 @@ impl<'p, 'a> Tokens<'p, 'a> {
         }
         after == After::Path && closers.is_empty()
     }
+}
+
+pub(super) fn is_value_name(text: &str) -> bool {
+    text.starts_with(|c: char| c.is_ascii_alphabetic())
+        && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+        && SyntaxKind::from_keyword(text) == SyntaxKind::NAME
 }

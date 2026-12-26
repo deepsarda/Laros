@@ -21,7 +21,7 @@ use crate::parser::foreign::type_at::{Form, tokens_range};
 use crate::parser::foreign::undeclared::{Takes, in_text_form, report_undeclared};
 use crate::parser::foreign::value_type::type_of_value_at;
 use crate::parser::lines::first_line_of;
-use crate::parser::stmt::{ValueSite, starting_value_example, type_of_loop_item};
+use crate::parser::stmt::{ValueSite, starting_value_example};
 use crate::parser::{Parser, note};
 use crate::replaced_globals::Replacement;
 
@@ -513,7 +513,7 @@ pub(crate) fn value_in_laros(written: &str) -> Option<String> {
 const LONGEST_VALUE: usize = 24;
 
 /// The type to write where `pair` has none: what a word before its name is called in Laros, or what
-/// its value shows, or for a loop's item, what its list tells. With no value it's an example.
+/// its value shows. With no value it's an example.
 fn meant_type(p: &mut Parser<'_>, pair: Pair) -> String {
     let named = (0..pair.words).find_map(|n| laros_name_of(p.nth_text(pair.start + n)));
     if let Some(ty) = named {
@@ -522,10 +522,6 @@ fn meant_type(p: &mut Parser<'_>, pair: Pair) -> String {
     let value = match pair.after {
         After::Value => pair.name + 2,
         After::ColonValue => pair.name + 3,
-        _ if pair.place == Place::Item => {
-            let item = p.nth_range(pair.start).start().into();
-            return type_of_loop_item(p, item);
-        }
         After::Other => match (p.nth(pair.name + 1), pair.place) {
             // What's no type stands there.
             (SyntaxKind::COLON, _) => return UNTOLD.to_owned(),

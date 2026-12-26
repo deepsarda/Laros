@@ -7,8 +7,6 @@
 mod constants;
 mod constants_with_no_value_yet;
 mod left_open;
-mod loops;
-mod loops_over_a_written_type;
 mod number_keys;
 mod parameters;
 mod props;
@@ -166,7 +164,11 @@ fn stands_for_a_parameter(start: usize, written: &str, fix: impl Into<Arg>) -> D
         _ => String::from("[ … ]"),
     };
     let fix = fix.into();
-    diag(S108 { found, fix }, start..start + written.len(), written)
+    diag(
+        S108::Parameter { found, fix },
+        start..start + written.len(),
+        written,
+    )
 }
 
 /// The error of [`stands_for_a_parameter`] in a function or a lambda.

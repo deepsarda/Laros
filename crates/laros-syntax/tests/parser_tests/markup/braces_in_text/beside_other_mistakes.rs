@@ -122,20 +122,7 @@ fn braces_behind_a_tag_that_isnt_whole_are_part_of_its_mistake() {
 
 /// The block of an `else` belongs to the block before it, and so does what's wrong there.
 #[test]
-fn the_else_behind_a_broken_for_or_match_has_no_error_of_its_own() {
-    let list = "<p>@for (string x in xs; key x) { <b>a</b> } else { c }</p>";
-    let expected = diag(
-        S020 {
-            expected: NoteId::Quoted.with(["of"]),
-            found: NoteId::Quoted.with(["in"]),
-            fix: NoteId::RemoveOrWriteInItsPlace
-                .with([NoteId::Quoted.with(["in"]), NoteId::Quoted.with(["of"])]),
-        },
-        at(list, "in", 1),
-        "in",
-    );
-    assert_errors(Entry::Content, list, &[expected]);
-
+fn the_else_behind_a_broken_match_has_no_error_of_its_own() {
     let arms = "<p>@match (a) { A = <b>a</b> } else { c }</p>";
     let expected = diag(
         S020 {

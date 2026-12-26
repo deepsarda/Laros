@@ -128,30 +128,6 @@ fn a_semicolon_where_the_block_goes_is_one_error_and_ends_the_statement() {
     }
 }
 
-#[test]
-fn a_for_without_its_of_is_one_error_before_its_list() {
-    let input = "for (string s l) { a(s) }\nfor (List<string> s f(l)) {\n  a(s)\n}\nb()\n";
-    let checked = assert_parse(
-        "for_without_its_of",
-        Entry::Body,
-        input,
-        &[
-            missing(input, "of", "l", 0),
-            diag(
-                S020 {
-                    expected: NoteId::Quoted.with(["of"]),
-                    found: NoteId::Quoted.with(["f"]),
-                    fix: NoteId::AddHere.with([NoteId::Quoted.with(["of"])]),
-                },
-                behind_the_token_before(input, "f(", 0),
-                "",
-            ),
-        ],
-    );
-    assert_eq!(checked.count(SyntaxKind::FOR_STMT), 2);
-    assert_eq!(checked.count(SyntaxKind::BLOCK), 2);
-}
-
 /// The string's text closes what was opened on the lines above, and no line below is lost.
 #[test]
 fn a_string_left_open_on_the_last_line_of_a_list_is_its_one_error() {

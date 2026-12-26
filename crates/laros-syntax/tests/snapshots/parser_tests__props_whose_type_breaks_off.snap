@@ -66,6 +66,6 @@ SOURCE_FILE@0..78
 S021@14..15 "("
     open: (
     close: Quoted())
-S108@18..50 "{ title }: Props<{ title: string"
+S108.parameter@18..50 "{ title }: Props<{ title: string"
     found: { title }: Props<{ title: string
     fix: WriteAParameterForEach(component Card(string title))

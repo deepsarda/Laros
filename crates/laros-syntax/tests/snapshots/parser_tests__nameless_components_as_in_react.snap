@@ -129,7 +129,7 @@ S020@9..9 ""
     expected: AName
     found: Quoted(()
     fix: AddHere(AName)
-S108@14..33 "{ title, size = 1 }"
+S108.parameter@14..33 "{ title, size = 1 }"
     found: { title, size = 1 }
     fix: WriteAParameterForEach(component Card(string title, number size = 1))
 S020@58..58 ""

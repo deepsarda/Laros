@@ -21,7 +21,7 @@ fn apart(written: &str) -> Expected {
     } else {
         written
     };
-    error(S108 {
+    error(S108::Parameter {
         found: quoted,
         fix: if written.starts_with('{') {
             Arg::from(NoteId::ReadFieldsInTheBody)

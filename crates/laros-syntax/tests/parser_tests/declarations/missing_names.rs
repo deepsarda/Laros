@@ -205,7 +205,7 @@ fn a_nameless_component_written_as_in_react_has_the_errors_of_its_parameters_too
         &[
             no_name_after(input, "component ", 0),
             diag(
-                S108 {
+                S108::Parameter {
                     found: "{ title, size = 1 }",
                     fix: NoteId::WriteAParameterForEach
                         .with(["component Card(string title, number size = 1)"]),

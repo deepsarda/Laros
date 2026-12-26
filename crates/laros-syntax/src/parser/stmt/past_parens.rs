@@ -11,8 +11,7 @@ use crate::lexer::range_usize;
 use crate::parser::ahead::{Ahead, CodeTokens, code_at, end_on_line};
 use crate::parser::expr;
 use crate::parser::loop_text::{InLaros, holds_condition};
-use crate::parser::stmt::for_loop::skip_rest_of_header;
-use crate::parser::stmt::parens;
+use crate::parser::stmt::{at_stmt_start, parens};
 use crate::parser::tag_starts::TagStarts;
 use crate::parser::{Checkpoint, HeaderEnd, Parser, decls, quoted, token};
 
@@ -243,6 +242,20 @@ fn read_operands(p: &mut Parser<'_>, keyword: &str) -> bool {
             return true;
         }
     }
+}
+
+/// What's left of a header with an error, up to its `)` or its block, as one error node.
+pub(super) fn skip_rest_of_header(p: &mut Parser<'_>) {
+    let err = p.start();
+    while !(matches!(
+        p.current(),
+        SyntaxKind::R_PAREN | SyntaxKind::L_BRACE | SyntaxKind::EOF
+    ) || p.at_enclosing_close_bracket()
+        || (p.current_break_before() && at_stmt_start(p)))
+    {
+        p.skip_construct();
+    }
+    err.complete_unless_empty(p, SyntaxKind::ERROR);
 }
 
 /// Skips the lines at the cursor that go on with the condition above them, as in `if (a || b)` with

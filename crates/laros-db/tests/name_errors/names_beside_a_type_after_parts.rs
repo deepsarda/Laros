@@ -35,7 +35,7 @@ fn apart(written: &str, fix: &str) -> Expected {
     } else {
         written
     };
-    error(S108 { found: quoted, fix })
+    error(S108::Parameter { found: quoted, fix })
 }
 
 const READ_FIELDS: &str =

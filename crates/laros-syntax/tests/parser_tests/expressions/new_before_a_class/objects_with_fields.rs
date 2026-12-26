@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S095, S149, S159, S173},
+    messages::{S095, S149, S173},
 };
 use laros_syntax::SyntaxKind;
 
@@ -291,25 +291,6 @@ fn braces_that_belong_to_something_else_are_no_fields() {
         }));
     }
     assert_none(&wrong, headers.len());
-}
-
-/// Python's loop lacks its parentheses, and its block stays a block.
-#[test]
-fn the_block_of_a_loop_without_parentheses_is_no_fields() {
-    let input = "for t in new Todos() { a = 1 }\nz = 1\n";
-    let header = "for t in new Todos()";
-    let expected = diag(
-        S159 {
-            word: header,
-            fix: NoteId::WriteInstead.with(["for (string t of …) { … }"]),
-        },
-        at(input, header, 0),
-        header,
-    );
-    let checked = check(Entry::Body, input);
-    assert_eq!(checked.diags, [expected]);
-    assert_eq!(checked.count(SyntaxKind::FOR_STMT), 1);
-    assert_eq!(checked.count(SyntaxKind::RECORD_EXPR), 0);
 }
 
 /// A field's name that's a keyword, and JavaScript's names that stand for their fields, are errors that

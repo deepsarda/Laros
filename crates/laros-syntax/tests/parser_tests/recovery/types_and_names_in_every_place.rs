@@ -49,6 +49,9 @@ const EVERY_PLACE: &str = concat!(
     "config { env { §dd } }\n",
 );
 
+/// The two places whose name is a loop's.
+const LOOPS: [&str; 2] = ["§k", "§w"];
+
 /// The place that takes no list, and no type of yours but a union of texts: "An `env` entry holds
 /// text" (Language specification → Declarations → Scope).
 const ENV_ENTRY: &str = "dd";
@@ -113,7 +116,12 @@ fn a_nullable_list_of_typescript_in_every_place_leaves_its_name_and_what_is_arou
 
 #[test]
 fn a_union_after_its_name_in_every_place_leaves_the_name_and_what_is_around_it() {
-    let file = format!("{EVERY_PLACE}number below = 1\n");
+    // A loop's item with its type behind its name is the loop's own mistake.
+    let mut file = format!("{EVERY_PLACE}number below = 1\n");
+    for item in LOOPS {
+        assert!(file.contains(item));
+        file = file.replace(item, "string s");
+    }
     let (input, places) = in_each_place(&file, |name| format!("{name}: string | number"));
     let expected: Vec<Diag> = places
         .iter()
@@ -139,7 +147,7 @@ fn a_union_after_its_name_in_every_place_leaves_the_name_and_what_is_around_it()
             )
         })
         .collect();
-    assert_eq!(expected.len(), 26);
+    assert_eq!(expected.len(), 24);
     assert_parse(
         "union_after_its_name_in_every_place",
         Entry::File,

@@ -11,23 +11,23 @@ use crate::parser::Parser;
 use crate::parser::ahead::{code_at, end_on_line};
 use crate::parser::loop_text::{InLaros, Tokens, names_of_catch};
 
-/// Reports the `@if`, `@match` or `@catch` at `keyword`, just consumed, if it has no parentheses.
+/// Reports the `@` keyword at `keyword`, just consumed, if it has no parentheses.
 pub(super) fn report_if_no_parens(p: &mut Parser<'_>, keyword: TextRange) {
     let word = &p.text()[keyword];
     let Some(kw) = AtKeyword::of(word).filter(|_| !p.at(SyntaxKind::L_PAREN)) else {
         return;
     };
-    let own = if word == "@catch" {
-        catch_in_laros(p, keyword).unwrap_or_else(|| kw.placeholder.to_owned().into())
-    } else {
-        header_in_parens(p, word, keyword.end().into(), kw.placeholder)
+    let own = match word {
+        "@catch" => catch_in_laros(p, keyword).unwrap_or_else(|| kw.placeholder.to_owned().into()),
+        "@for" => kw.placeholder.to_owned().into(),
+        _ => header_in_parens(p, word, keyword.end().into(), kw.placeholder),
     };
     report_no_parens(p, keyword, own.write_in_parens(word));
 }
 
 /// The one error of the `@` keyword at `keyword`, which has no parentheses, with the `advice` to write
 /// its header with them. It quotes the line up to the `{`: what of it was read ends at the cursor.
-pub(in crate::parser) fn report_no_parens(p: &mut Parser<'_>, keyword: TextRange, advice: Arg) {
+fn report_no_parens(p: &mut Parser<'_>, keyword: TextRange, advice: Arg) {
     let Some(kw) = AtKeyword::of(&p.text()[keyword]) else {
         return;
     };

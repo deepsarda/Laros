@@ -32,7 +32,7 @@ fn written_as_in_react(name: &str, what: impl Into<Arg>, right: &str, read: &str
 
 /// The error over the props that `written` takes apart in `header`, a component's in Laros.
 fn props_apart(written: &str, header: &str) -> Expected {
-    error(S108 {
+    error(S108::Parameter {
         found: written,
         fix: NoteId::WriteAParameterForEach.with([header]),
     })
@@ -395,7 +395,7 @@ fn the_names_of_props_whose_type_is_declared_nowhere_are_declared() {
     let file = format!(
         "component Card(«{{ title, size = 2 }}: Props») {{ {markup} }}\ncomponent B() {{ <Card title=\"b\" size=@{{2}} /> }}\n"
     );
-    let expected = error(S108 {
+    let expected = error(S108::Parameter {
         found: "{ title, size = 2 }: Props",
         fix: NoteId::WriteAParameterForEachWithTypesFrom
             .with([Arg::from(right), Arg::from("Props")]),

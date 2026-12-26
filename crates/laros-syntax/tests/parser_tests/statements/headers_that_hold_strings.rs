@@ -1,16 +1,15 @@
-//! The header of a loop or a condition as another language writes it, over a value with a string or an
-//! element in it: `for todo in text.split(";") { … }`. The advice is the header in Laros, and "what's looped
-//! over stays as it's written" (Language specification → Statements → Statements of other
-//! languages). So a `;`, a `)`, a `{` or an ` in ` that's text there is no part of the header: each is
-//! one error, and its advice, put in place of what was written, has no error and holds the string or
-//! the element byte for byte. The same headers in markup are in `markup/headers_that_hold_strings.rs`.
+//! The header of a condition as another language writes it, over a value with a string or an element in
+//! it: `if text.split(";").has(a) { … }`. The advice is the header in Laros (Language specification →
+//! Statements → Statements of other languages). So a `;`, a `)`, a `{` or an ` in ` that's text there is
+//! no part of the header: each is one error, and its advice, put in place of what was written, has no
+//! error and holds the string or the element byte for byte. The same headers in markup are in
+//! `markup/headers_that_hold_strings.rs`.
 
 use laros_diagnostics::{
     NoteId,
     messages::{S020, S159},
 };
 
-use super::loops_of_other_languages::{no_loop, no_loop_at_word};
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, check, diag};
 
@@ -34,7 +33,7 @@ pub(crate) fn strings_and_elements() -> impl Iterator<Item = &'static str> {
 
 /// The code that the advice `fix` writes, up to its block: `for (T x of l)` of "Write `for (T x of
 /// l) { … }` instead."
-pub(crate) fn header_in(fix: &str) -> Option<&str> {
+fn header_in(fix: &str) -> Option<&str> {
     let (_, code) = fix.split_once("rite `")?;
     let ends = [" { … }`", " {`"];
     let end = ends.iter().filter_map(|end| code.find(end)).min()?;
@@ -44,195 +43,13 @@ pub(crate) fn header_in(fix: &str) -> Option<&str> {
 /// What's wrong with the advice for `input`, if anything: it has another error than one whose advice
 /// writes the header `right`. `put` is the text with that in place, which is valid.
 #[track_caller]
-pub(crate) fn advises_another_header(
-    entry: Entry,
-    input: &str,
-    right: &str,
-    put: &str,
-) -> Option<String> {
+fn advises_another_header(entry: Entry, input: &str, right: &str, put: &str) -> Option<String> {
     assert_eq!(check(entry, put).diags, [], "{put:?}");
     let found = check(entry, input).diags;
     match &found[..] {
         [error] if header_in(&error.fix) == Some(right) => None,
         _ => Some(format!("{input:?}\n  meant {right}\n  {found:?}")),
     }
-}
-
-/// Texts with `§` for what stands between a loop's word and its block.
-const LOOPS: [(Entry, &str); 3] = [
-    (Entry::Body, "for § { g(1) }\ny = 2\n"),
-    (
-        Entry::Body,
-        "if (a) {\n  for § {\n    g(1)\n  }\n}\ny = 2\n",
-    ),
-    (
-        Entry::File,
-        "function void f() {\n  for § { g(1) }\n  g(2)\n}\nrecord R { string s }\n",
-    ),
-];
-
-/// Headers with `X` for a string, and what Laros has in its parentheses. The pieces that a text's
-/// `split` gives are strings, whatever the item's name is, and so are those left of them.
-const OVER_A_LIST: [(&str, &str); 11] = [
-    ("todo in text.split(X)", "string todo of text.split(X)"),
-    ("let todo in text.split(X)", "string todo of text.split(X)"),
-    (
-        "_, todo := range text.split(X)",
-        "string todo of text.split(X)",
-    ),
-    (
-        "todo in text.split(X)[1..3]",
-        "string todo of text.split(X).skip(1).take(2)",
-    ),
-    (
-        "todo in text.split(X).sorted()",
-        "string todo of text.split(X).sorted()",
-    ),
-    (
-        "todo in text.split(X).filter((string t) => f(t))",
-        "string todo of text.split(X).filter((string t) => f(t))",
-    ),
-    (
-        "todo in todos.filter((Todo t) => t.has(X))",
-        "Todo todo of todos.filter((Todo t) => t.has(X))",
-    ),
-    (
-        "todo in todos[X].split(X)",
-        "string todo of todos[X].split(X)",
-    ),
-    (
-        "i in range(len(text.split(X)))",
-        "number i of List.range(0, text.split(X).length)",
-    ),
-    (
-        "i in 0..text.split(X).length",
-        "number i of List.range(0, text.split(X).length)",
-    ),
-    (
-        "i := range text.split(X)",
-        "number i of List.range(0, text.split(X).length)",
-    ),
-];
-
-#[test]
-fn a_loop_over_a_value_with_a_string_is_one_error_that_keeps_the_string() {
-    let mut wrong = Vec::new();
-    for place in LOOPS {
-        for (header, right) in OVER_A_LIST {
-            for held in strings_and_elements() {
-                let header = header.replace('X', held);
-                let right = format!("({})", right.replace('X', held));
-                let line = format!("for {right}");
-                wrong.extend(differs(place, &header, &right, |start| {
-                    no_loop_at_word(start, "for", &format!("for {header}"), &line)
-                }));
-                let written = format!("for ({header})");
-                wrong.extend(differs(place, &format!("({header})"), &right, |start| {
-                    no_loop_at_word(start, "for", &written, &line)
-                }));
-            }
-        }
-    }
-    assert_none(
-        &wrong,
-        2 * LOOPS.len() * OVER_A_LIST.len() * strings_and_elements().count(),
-    );
-}
-
-/// The forms that have one of the two: an item alone in parentheses has none around the header, and
-/// Java's `:` always has them.
-#[test]
-fn a_loop_with_its_item_in_parentheses_or_a_colon_keeps_the_string() {
-    let mut wrong = Vec::new();
-    let rows = [
-        ("", "(todo) in text.split(X)", ""),
-        ("", "(todo) of text.split(X)", ""),
-        ("", "(const todo) of text.split(X)", ""),
-        ("", "todo of text.split(X)", ""),
-        ("", "const todo of text.split(X)", ""),
-        ("(", "String todo : text.split(X)", ")"),
-        ("(", "var todo : text.split(X)", ")"),
-    ];
-    for place in LOOPS {
-        for (open, header, close) in rows {
-            for held in strings_and_elements() {
-                let header = header.replace('X', held);
-                let right = format!("(string todo of text.split({held}))");
-                let written = format!("{open}{header}{close}");
-                wrong.extend(differs(place, &written, &right, |start| {
-                    let written = format!("for {written}");
-                    no_loop_at_word(start, "for", &written, &format!("for {right}"))
-                }));
-            }
-        }
-    }
-    assert_none(
-        &wrong,
-        LOOPS.len() * rows.len() * strings_and_elements().count(),
-    );
-}
-
-/// Its parts end at a `;`, and the one in a string ends none.
-#[test]
-fn a_loop_that_counts_up_to_a_value_with_a_string_keeps_the_string() {
-    let mut wrong = Vec::new();
-    let header = "let i = 0; i < text.split(X).length; i++";
-    for (entry, text) in LOOPS {
-        for held in strings_and_elements() {
-            let header = header.replace('X', held);
-            let right = format!("(number i of List.range(0, text.split({held}).length))");
-            let line = format!("for {right}");
-            wrong.extend(differs(
-                (entry, text),
-                &format!("({header})"),
-                &right,
-                |start| {
-                    let written = format!("for ({header})");
-                    no_loop(start - "for ".len(), &written, "for (…; …; …)", &line)
-                },
-            ));
-            let put = text.replace('§', &right);
-            let input = text.replace('§', &header);
-            wrong.extend(advises_another_header(entry, &input, &line, &put));
-        }
-    }
-    assert_none(&wrong, 2 * LOOPS.len() * strings_and_elements().count());
-}
-
-/// "`foreach (…)`" gets the loop of Laros too, at its word.
-#[test]
-fn a_foreach_over_a_value_with_a_string_is_one_error_that_keeps_the_string() {
-    let mut wrong = Vec::new();
-    let headers = [
-        "(todo in text.split(X))",
-        "(string todo in text.split(X))",
-        "(text.split(X) as todo)",
-        "(todo) in text.split(X)",
-        "todo in text.split(X)",
-    ];
-    for (entry, text) in LOOPS {
-        let text = text.replace("for §", "§");
-        for header in headers {
-            for held in strings_and_elements() {
-                let written = format!("foreach {}", header.replace('X', held));
-                let right = format!("for (string todo of text.split({held}))");
-                wrong.extend(differs((entry, &text), &written, &right, |start| {
-                    diag(
-                        S159 {
-                            word: "foreach",
-                            fix: NoteId::WriteInstead.with([format!("{right} {{ … }}")]),
-                        },
-                        start..start + "foreach".len(),
-                        "foreach",
-                    )
-                }));
-            }
-        }
-    }
-    assert_none(
-        &wrong,
-        LOOPS.len() * headers.len() * strings_and_elements().count(),
-    );
 }
 
 /// A condition with `X` for a string, what it is in Laros, and its first word.
@@ -442,10 +259,6 @@ fn a_test_with_in_and_a_string_is_one_error_that_keeps_the_string() {
 fn a_header_with_a_string_above_an_indented_block_is_one_error_that_keeps_the_string() {
     let mut wrong = Vec::new();
     let rows = [
-        (
-            "for todo in text.split(X)",
-            "for (string todo of text.split(X))",
-        ),
         ("if text.includes(X)", "if (text.includes(X))"),
         (
             "if (a or b) and text.includes(X)",
