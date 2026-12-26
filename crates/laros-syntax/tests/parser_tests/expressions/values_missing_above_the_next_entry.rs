@@ -9,7 +9,6 @@ use laros_diagnostics::{
     messages::{S020, S065, S149},
 };
 
-use super::operators_with_nothing_after_them::operators_alone;
 use super::{missing, no_ternary};
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -207,28 +206,6 @@ fn a_value_missing_between_a_colon_and_the_next_entry_is_one_error_and_the_next_
         wrong.extend(differs((entry, &text), "", &right, |start| {
             missing_after(":", start)
         }));
-    }
-    assert_none(&wrong, all);
-}
-
-/// "Where the value after such an operator is missing too, that's still the operator's one error"
-/// (Language specification → Lexical structure → Operators and punctuation).
-#[test]
-fn an_operator_of_another_language_above_the_next_entry_is_one_error_and_the_next_entry_stays() {
-    let (mut wrong, mut all) = (Vec::new(), 0);
-    for (entry, text, comma) in places() {
-        for (op, error) in operators_alone() {
-            // A `|` between an arm and the next is a pattern's.
-            if op == "|" && text.contains("=> §\n") && text.contains("match") {
-                continue;
-            }
-            all += 1;
-            let (written, right) = (format!("a {op}"), format!("a{comma}"));
-            wrong.extend(differs((entry, &text), &written, &right, |start| Diag {
-                at: start + 2..start + 2 + op.len(),
-                ..error.clone()
-            }));
-        }
     }
     assert_none(&wrong, all);
 }

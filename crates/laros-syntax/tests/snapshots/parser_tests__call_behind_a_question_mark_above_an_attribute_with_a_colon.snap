@@ -1,0 +1,64 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (51 bytes, trailing-lf) ===
+x = if (a) f()?(1) else <div style:--x="1">a</div>
+=== OUTPUT ===
+SOURCE_FILE@0..51
+  ASSIGN_STMT@0..50
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    IF_EXPR@4..50
+      KW_IF@4..6 "if"
+      WHITESPACE@6..7 " "
+      CONDITION@7..10
+        L_PAREN@7..8 "("
+        PATH_EXPR@8..9
+          NAME@8..9 "a"
+        R_PAREN@9..10 ")"
+      WHITESPACE@10..11 " "
+      CALL_EXPR@11..18
+        TRY_EXPR@11..15
+          CALL_EXPR@11..14
+            PATH_EXPR@11..12
+              NAME@11..12 "f"
+            ARG_LIST@12..14
+              L_PAREN@12..13 "("
+              R_PAREN@13..14 ")"
+          QUESTION@14..15 "?"
+        ARG_LIST@15..18
+          L_PAREN@15..16 "("
+          ARG@16..17
+            LITERAL_EXPR@16..17
+              NUMBER@16..17 "1"
+          R_PAREN@17..18 ")"
+      WHITESPACE@18..19 " "
+      ELSE_BRANCH@19..50
+        KW_ELSE@19..23 "else"
+        WHITESPACE@23..24 " "
+        ELEMENT@24..50
+          START_TAG@24..43
+            LT@24..25 "<"
+            TAG_NAME@25..28 "div"
+            WHITESPACE@28..29 " "
+            TAG_ATTRIBUTE@29..42
+              ATTR_NAME@29..38 "style:--x"
+              EQ@38..39 "="
+              ATTR_VALUE_STR@39..42
+                STRING_OPEN@39..40 "\""
+                ATTR_TEXT@40..41 "1"
+                STRING_CLOSE@41..42 "\""
+            GT@42..43 ">"
+          CONTENT@43..44
+            MARKUP_TEXT@43..44 "a"
+          END_TAG@44..50
+            LT_SLASH@44..46 "</"
+            TAG_NAME@46..49 "div"
+            GT@49..50 ">"
+  NEWLINE@50..51 "\n"
+=== DIAGNOSTICS ===
+(none)

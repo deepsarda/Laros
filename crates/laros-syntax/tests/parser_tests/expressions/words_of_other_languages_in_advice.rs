@@ -1,8 +1,8 @@
 //! No advice tells anyone to write an operator of another language: "None of the words is a keyword",
 //! so where one is an operator, what's advised has the operator of Laros (Language specification →
 //! Lexical structure → Operators and punctuation). Each line here has such a word in code that some
-//! error repeats, among them lines with a second mistake beside it. What each says in full is in
-//! [`laros_operators_in_advice`](super::laros_operators_in_advice) and the modules of those mistakes.
+//! error repeats, among them lines with a second mistake beside it. What each says in full is in the modules
+//! of those mistakes.
 
 use crate::around::assert_none;
 use crate::{Entry, check};

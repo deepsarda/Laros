@@ -3,8 +3,10 @@
 //! `? :` holds. So does each form that the advice for those writes (Language specification → Lexical
 //! structure → Operators and punctuation), and what looks like one in a text.
 
+use laros_syntax::SyntaxKind;
+
 use super::correct_values_in_every_place::assert_no_error_anywhere;
-use crate::{Entry, check};
+use crate::{Entry, assert_parse, check};
 
 /// Asserts that no line of `lines` has an error, alone or between others.
 #[track_caller]
@@ -136,4 +138,93 @@ fn a_text_with_operators_of_javascript_in_it_is_correct() {
     ];
     let around = ["§\n", "<b>above</b>\n§\n<i>below</i>\n", "<div>§</div>\n"];
     assert_no_error(Entry::Content, &around, &lines);
+}
+
+/// `?.` before a name, a `?` that passes an error up with an index behind it, and `??` before a list
+/// or a parenthesis.
+#[test]
+fn an_optional_member_and_an_index_after_a_question_mark_are_no_error() {
+    let input = concat!(
+        "x = u?.v\n",
+        "x = u?.v?.w\n",
+        "x = u?.v[0]\n",
+        "x = u?.f(1)\n",
+        "x = u[0]?.v\n",
+        "x = u ?? [0]\n",
+        "x = u ?? (a)\n",
+        "x = load()?\n",
+        "x = load()?.v\n",
+        "x = load()?[0]\n",
+        "if (u != null) { x = u[0] }\n",
+        "if (onDone != null) { onDone() }\n",
+        "x = \"u?.[0] onDone?.()\"\n",
+        "<p title=\"u?.[0]\">u?.[0] onDone?.()</p>\n",
+    );
+    let checked = assert_parse("optional_members_and_indexes", Entry::Body, input, &[]);
+    assert_eq!(checked.root().children().count(), 14);
+}
+
+/// `a - b > c` is a subtraction and a comparison, a `.` and a `?.` read members, and text is text.
+#[test]
+fn the_characters_of_an_arrow_where_they_belong_have_no_error() {
+    let input = concat!(
+        "x = a - b > c\n",
+        "x = a-b>c\n",
+        "x = a - 1 >b\n",
+        "x = a-(b)>c\n",
+        "x = a.b?.c\n",
+        "x = [a -1, b > c]\n",
+        "x = \"a->b\" <!-- a->b -->\n",
+        "x = (number n) => -n\n",
+        "x = l.map((number n) => n)\n",
+    );
+    let checked = check(Entry::Body, input);
+    assert_eq!(checked.diags, []);
+    assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 9);
+    let markup = "<p title=\"a->b\">a->b, -> and ?-> @{\"a->b\"}</p>\n";
+    let checked = check(Entry::Content, markup);
+    assert_eq!(checked.diags, []);
+    assert_eq!(checked.count(SyntaxKind::INSERTION_EXPR), 1);
+}
+
+/// A `!` before a value, the operator `!=`, the start of the next line's statement, and any `!` in a
+/// text.
+#[test]
+fn a_bang_before_a_value_and_one_in_a_text_are_no_error() {
+    let input = concat!(
+        "x = a != b\n",
+        "x = a!=b\n",
+        "x = a!=!b\n",
+        "x = !u\n",
+        "x = !!u\n",
+        "x = !u.v\n",
+        "x = a && !b\n",
+        "if (!u) { g(!u, a != b) }\n",
+        "x = u\n",
+        "!b\n",
+        "x = \"@{u}! u!.v\"\n",
+        "<p title=\"@{u}! u!\">Hi @{u}! u!.v u![0]</p>\n",
+    );
+    let checked = assert_parse("bangs_before_values_and_in_texts", Entry::Body, input, &[]);
+    assert_eq!(checked.root().children().count(), 12);
+}
+
+/// "`(` then `)`, or `( Type lowercase_name (, | ) | =)` … is a lambda" (Compiler → 10. The front end →
+/// The parser → Where the grammar alone can't choose), and these are none.
+#[test]
+fn a_minus_beside_a_comparison_stays_two_operators() {
+    let input = concat!(
+        "x = a - b > c\n",
+        "x = a -b > c\n",
+        "x = a-b>c\n",
+        "x = (a) - b > c\n",
+        "x = (a) -b > c\n",
+        "x = f(a) - b > c\n",
+        "x = f(a)-1 > -c\n",
+        "x = a > -b\n",
+        "x = \"a -> b\" <!-- a -> b -->\n",
+    );
+    assert_parse("minus_signs_beside_a_comparison", Entry::Body, input, &[]);
+    let checked = check(Entry::Content, "<p>a -> b, (number a) -> a</p>\n");
+    assert_eq!(checked.diags, []);
 }

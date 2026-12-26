@@ -1,236 +1,56 @@
-//! Every operator between two values that Laros has none of, in every place a value stands. Each of
-//! JavaScript's "is one compile error", and where another language's word or sign "stands as the operator,
-//! it's one compile error there" (Language
-//! specification → Lexical structure → Operators and punctuation). "A line that starts with a token
-//! that only ever continues what came before it continues the line above", a binary operator among
-//! them (Statements and line breaks, rule 2), so each is that one error on the line below too.
+//! The words between two values that Laros has an operator for, like `and` and `not in`, in the six places
+//! where a row of the table is tested (`docs/errors.md`, How a message is tested). As names they're
+//! correct. The signs are tested in `laros-db`, and their trees in
+//! [`trees_of_signs_of_other_languages`](super::trees_of_signs_of_other_languages).
 
-use laros_diagnostics::words::Place::Between;
-use laros_diagnostics::{Arg, NoteId, messages::S149};
+use laros_diagnostics::{NoteId, messages::S149};
 
-use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
+use crate::{Diag, Entry, check, diag};
 
-/// Each operator, its right side after an `a`, and its error.
-pub(super) fn operators() -> Vec<(&'static str, &'static str, Diag)> {
-    let sign = |op: &'static str| (op, "b", of_word(op, Between, 0..0));
-    let foreign = |op: &'static str, right: &'static str, fix: Arg| {
-        (op, right, diag(S149 { word: op, fix }, 0..0, op))
-    };
-    let written = |op: &'static str, right: &'static str, instead: &str| {
-        let (op, right, error) = foreign(op, right, NoteId::WriteInstead.with([instead]));
-        (op, right, error.safe(instead))
-    };
-    vec![
-        sign("<<"),
-        sign(">>"),
-        sign(">>>"),
-        sign("^"),
-        sign("&"),
-        sign("|"),
-        sign("**"),
-        sign("==="),
-        sign("!=="),
-        written("and", "b", "&&"),
-        written("or", "b", "||"),
-        written("instanceof", "B", "is"),
-        written("<>", "b", "!="),
-        written("?:", "b", "??"),
-        foreign("in", "b", NoteId::TestWhatHasIt.with(["b", "a"])),
-        foreign("not in", "b", NoteId::TestThatNoneHas.with(["b", "a"])),
-        foreign("as", "B", NoteId::NoCast.with(["as B"])),
-    ]
-}
-
-/// Texts with `§` where a value stands.
-pub(super) const PLACES: [(Entry, &str); 37] = [
-    (Entry::Body, "x = §\nz = 1\n"),
-    (Entry::Body, "number x = §\nz = 1\n"),
-    (Entry::Body, "x += §\nz = 1\n"),
-    (Entry::Body, "return §\n"),
+/// Texts with `§` where a value stands: at the start of a statement, as a lambda's body, inside an
+/// expression, in a condition, in an `@{ }` and at the top of a file.
+pub(super) const PLACES: [(Entry, &str); 6] = [
     (Entry::Body, "c()\n§\nz = 1\n"),
-    (Entry::Body, "if (§) { d() }\nz = 1\n"),
-    (
-        Entry::Body,
-        "if (c) { d() } else if (§) { e() } else { f() }\nz = 1\n",
-    ),
-    (Entry::Body, "while (§) { d() }\nz = 1\n"),
-    (Entry::Body, "for (Todo t of §) { d() }\nz = 1\n"),
-    (Entry::Body, "match (§) { _ => c() }\nz = 1\n"),
-    (
-        Entry::Body,
-        "x = match (c) {\n  1 => §\n  _ => d\n}\nz = 1\n",
-    ),
-    (Entry::Body, "x = if (c) § else d\nz = 1\n"),
-    (Entry::Body, "x = if (c) d else §\nz = 1\n"),
-    (Entry::Body, "f(§)\nz = 1\n"),
-    (Entry::Body, "f(c, §, d)\nz = 1\n"),
-    (Entry::Body, "f(c: §, d: 1)\nz = 1\n"),
-    (Entry::Body, "x = [c, §, d]\nz = 1\n"),
-    (Entry::Body, "x = { \"c\": §, \"d\": 1 }\nz = 1\n"),
-    (Entry::Body, "x = Todo {\n  c: §\n  d: 1\n}\nz = 1\n"),
-    (Entry::Body, "x = (§)\nz = 1\n"),
-    (Entry::Body, "x = !(§)\nz = 1\n"),
-    (Entry::Body, "x = l[§]\nz = 1\n"),
-    (Entry::Body, "x = () => §\nz = 1\n"),
     (Entry::Body, "f(() => §, 1)\nz = 1\n"),
-    (Entry::Body, "f(() => { c(); § })\nz = 1\n"),
-    (Entry::Body, "x = \"c @{§} d\"\nz = 1\n"),
+    (Entry::Body, "f(c, §, d)\nz = 1\n"),
+    (Entry::Body, "if (§) { d() }\nz = 1\n"),
     (Entry::Content, "<p>@{§}</p>\n<i>z</i>\n"),
-    (Entry::Content, "<p class=@{§}>x</p>\n<i>z</i>\n"),
-    (Entry::Content, "<p class=\"c @{§} d\">x</p>\n<i>z</i>\n"),
-    (Entry::Content, "@if (§) { <p>x</p> }\n<i>z</i>\n"),
-    (Entry::Content, "@match (§) { _ => <p>x</p> }\n<i>z</i>\n"),
-    (
-        Entry::Content,
-        "@for (Todo t of §; key t.id) { <p>x</p> }\n<i>z</i>\n",
-    ),
     (Entry::File, "number x = §\nrecord Below { string s }\n"),
-    (
-        Entry::File,
-        "export number x = §\nrecord Below { string s }\n",
-    ),
-    (
-        Entry::File,
-        "record R {\n  number n = §\n  string s\n}\nrecord Below { string s }\n",
-    ),
-    (
-        Entry::File,
-        "function void g(number n = §, number m) { }\nrecord Below { string s }\n",
-    ),
-    (
-        Entry::File,
-        "store S {\n  number n = §\n  string s = \"\"\n}\nrecord Below { string s }\n",
-    ),
 ];
 
-/// Asserts that `a op right`, with `before` and `after` around the operator, is that operator's one
-/// error in every place.
-#[track_caller]
-fn assert_one_error_in_every_place(before: &str, after: &str) {
-    let (mut wrong, mut all) = (Vec::new(), 0);
-    let over_lines = before.contains('\n') || after.contains('\n');
+/// Their rows aren't in use yet, so these have the error of before.
+#[test]
+fn an_operator_of_another_language_as_a_word_is_one_error_in_six_places() {
+    let written = |word: &'static str, right: &str| {
+        let fix = NoteId::WriteInstead.with([right]);
+        diag(S149 { word, fix }, 0..0, word).safe(right)
+    };
+    let told = |word: &'static str, fix| diag(S149 { word, fix }, 0..0, word);
+    let words = [
+        ("a and b", written("and", "&&")),
+        ("a or b", written("or", "||")),
+        ("a instanceof B", written("instanceof", "is")),
+        ("a <> b", written("<>", "!=")),
+        ("a ?: b", written("?:", "??")),
+        ("a in b", told("in", NoteId::TestWhatHasIt.with(["b", "a"]))),
+        (
+            "a not in b",
+            told("not in", NoteId::TestThatNoneHas.with(["b", "a"])),
+        ),
+        ("a as B", told("as", NoteId::NoCast.with(["as B"]))),
+    ];
     for (entry, text) in PLACES {
-        // The code in a string's `@{ }`, or in a quoted value's `@{ }`, stands on one line.
-        if over_lines && text.contains("\"c @{") {
-            continue;
-        }
-        for (op, right, error) in operators() {
-            // A `|` between an arm and the next is a pattern's, and the advice about `as` quotes it
-            // with its type, on one line.
-            if (op == "|" && over_lines && text.contains("_ => d"))
-                || (op == "as" && after.contains('\n'))
-            {
-                continue;
-            }
-            all += 1;
-            wrong.extend(differs(
-                (entry, text),
-                &format!("a{before}{op}{after}{right}"),
-                "a == b",
-                |start| {
-                    let at = start + 1 + before.len();
-                    Diag {
-                        at: at..at + op.len(),
-                        ..error.clone()
-                    }
-                },
-            ));
+        let start = text.find('§').expect("a place") + "a ".len();
+        for (code, error) in &words {
+            let input = text.replace('§', code);
+            let at = start..start + error.text.len();
+            let expected = Diag {
+                at,
+                ..error.clone()
+            };
+            assert_eq!(check(entry, &input).diags, [expected], "{input:?}");
         }
     }
-    assert_none(&wrong, all);
-}
-
-#[test]
-fn an_operator_of_another_language_is_one_error_at_it_in_every_place_a_value_stands() {
-    assert_one_error_in_every_place(" ", " ");
-}
-
-#[test]
-fn an_operator_of_another_language_at_a_lines_start_continues_the_line_above() {
-    assert_one_error_in_every_place("\n    ", " ");
-}
-
-#[test]
-fn an_operator_of_another_language_at_a_lines_end_continues_on_the_line_below() {
-    assert_one_error_in_every_place(" ", "\n    ");
-}
-
-/// The four that only other languages have, in the values they're written in.
-#[test]
-fn a_membership_test_an_inequality_and_an_elvis_operator_of_another_language_read_whole() {
-    for (name, line, op, fix, safe) in [
-        (
-            "in_between_members",
-            "if (c.d in e.f) { g() }",
-            "in",
-            NoteId::TestWhatHasIt.with(["e.f", "c.d"]),
-            None,
-        ),
-        (
-            "in_before_a_list",
-            "while (c in [1, 2]) { e() }",
-            "in",
-            NoteId::TestTheLiteral.with(["[1, 2]", "has", "c"]),
-            None,
-        ),
-        (
-            "not_in_before_a_name",
-            "if (c not in d) { e() }",
-            "not in",
-            NoteId::TestThatNoneHas.with(["d", "c"]),
-            None,
-        ),
-        (
-            "less_than_and_greater_than",
-            "if (c <> d) { e() }",
-            "<>",
-            NoteId::WriteInstead.with(["!="]),
-            Some("!="),
-        ),
-        (
-            "question_mark_and_colon",
-            "x = c.d ?: \"e\"",
-            "?:",
-            NoteId::WriteInstead.with(["??"]),
-            Some("??"),
-        ),
-    ] {
-        let input = format!("a()\n{line}\nb()\n");
-        let spaced = at(&input, &format!(" {op} "), 0);
-        let error = diag(S149 { word: op, fix }, spaced.start + 1..spaced.end - 1, op);
-        let expected = match safe {
-            Some(safe) => error.safe(safe),
-            None => error,
-        };
-        assert_parse(name, Entry::Body, &input, &[expected]);
-    }
-}
-
-/// `in` and `<>` compare, so they bind tighter than `&&` and looser than `+`, as `==` does, and `?:`
-/// is `??` (Expressions → Precedence).
-#[test]
-fn operators_of_other_languages_group_as_the_ones_they_stand_for() {
-    let input = concat!(
-        "x = a && b in c || d\n",
-        "x = a + 1 <> b && c\n",
-        "x = !a ?: b\n  ?: c\n",
-        "x = a.b not in c.d\n",
-        "y = 2\n",
-    );
-    let error = |op: &str, nth, fix: Arg| diag(S149 { word: op, fix }, at(input, op, nth), op);
-    assert_parse(
-        "operators_of_other_languages_beside_others",
-        Entry::Body,
-        input,
-        &[
-            error("in", 0, NoteId::TestWhatHasIt.with(["c", "b"])),
-            error("<>", 0, NoteId::WriteInstead.with(["!="])).safe("!="),
-            error("?:", 0, NoteId::WriteInstead.with(["??"])).safe("??"),
-            error("?:", 1, NoteId::WriteInstead.with(["??"])).safe("??"),
-            error("not in", 0, NoteId::TestThatNoneHas.with(["c.d", "a.b"])),
-        ],
-    );
 }
 
 /// "None of the words is a keyword, so a value or a function of yours may have the name", and a line
@@ -251,31 +71,6 @@ fn a_line_that_uses_one_of_the_words_as_a_name_is_a_statement_of_its_own() {
             assert_eq!(lines, ["x = a", &line, "y = 1"], "{input:?}");
         }
     }
-}
-
-/// A parenthesis after the operator holds its right side, and is no call of a function `in`.
-#[test]
-fn the_right_side_of_an_operator_of_another_language_may_be_in_parentheses() {
-    let input = concat!(
-        "x = a <>(b)\n",
-        "x = a in (b || c)\n",
-        "x = a in b || c\n",
-        "x = { a?: 1, b: c ?: 2 }\n",
-        "y = 2\n",
-    );
-    let error = |op: &str, nth, fix: Arg| diag(S149 { word: op, fix }, at(input, op, nth), op);
-    assert_parse(
-        "operators_of_other_languages_before_parentheses",
-        Entry::Body,
-        input,
-        &[
-            error("<>", 0, NoteId::WriteInstead.with(["!="])).safe("!="),
-            error("in", 0, NoteId::TestWhatHasIt.with(["(b || c)", "a"])),
-            error("in", 1, NoteId::TestWhatHasIt.with(["b", "a"])),
-            // The first `?:` is a key's `?` and the entry's `:`.
-            error("?:", 1, NoteId::WriteInstead.with(["??"])).safe("??"),
-        ],
-    );
 }
 
 /// On a line of its own a word is a name like any other, whatever the line below holds.

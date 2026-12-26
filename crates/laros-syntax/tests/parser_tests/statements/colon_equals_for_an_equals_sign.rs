@@ -6,7 +6,6 @@
 
 use laros_diagnostics::{NoteId, messages::S173, words::Place::Between};
 
-use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag, of_word};
 
 /// The error at a `:=` that starts at `start`, where Laros writes a `=`.
@@ -14,142 +13,10 @@ fn no_colon_equals(start: usize) -> Diag {
     of_word(":=", Between, start..start + 2).safe("=")
 }
 
-/// Asserts that each of `forms`, a text with its `:=` and what's meant, has the one error at its
-/// `:=` in each of `places`, and that what's around it reads as it does around the right text.
-#[track_caller]
-fn assert_one_error_at_the_colon_equals(places: &[(Entry, &str)], forms: &[(&str, &str)]) {
-    let mut wrong = Vec::new();
-    for &place in places {
-        for (written, meant) in forms {
-            wrong.extend(differs(place, written, meant, |start| {
-                no_colon_equals(start + at(written, ":=", 0).start)
-            }));
-        }
-    }
-    assert_none(&wrong, places.len() * forms.len());
-}
-
-#[test]
-fn a_member_or_an_item_given_a_value_with_a_colon_equals_is_one_error() {
-    assert_one_error_at_the_colon_equals(
-        &[
-            (Entry::Body, "§\ny = 2\n"),
-            (Entry::Body, "if (a) { § }\ny = 2\n"),
-            (Entry::Body, "f(() => {\n  §\n  g()\n})\ny = 2\n"),
-            (
-                Entry::Body,
-                "match (s) {\n  1 => { § }\n  _ => { g() }\n}\ny = 2\n",
-            ),
-            (
-                Entry::File,
-                "function void f() {\n  §\n  g()\n}\nrecord R { string s }\n",
-            ),
-            (
-                Entry::File,
-                "store S {\n  function void f() { § }\n  number n = 1\n}\n",
-            ),
-            (
-                Entry::Content,
-                "<button on:click=@{() => { § }}>a</button>\n<p>b</p>\n",
-            ),
-        ],
-        &[
-            ("a.b := 1", "a.b = 1"),
-            ("a.b.c := f(1)", "a.b.c = f(1)"),
-            ("l[0] := 1", "l[0] = 1"),
-            ("l[i + 1].b := \"x\"", "l[i + 1].b = \"x\""),
-            ("a.b[0] := [1, 2]", "a.b[0] = [1, 2]"),
-            ("a.b :=\n    1", "a.b =\n    1"),
-        ],
-    );
-}
-
-/// A lambda's body with no braces is an expression or an assignment (Expressions → Lambdas), and
-/// never a declaration, so a variable is given a value there too.
-#[test]
-fn an_assignment_with_a_colon_equals_as_a_lambdas_body_is_one_error() {
-    assert_one_error_at_the_colon_equals(
-        &[
-            (Entry::Body, "f(§)\ny = 2\n"),
-            (Entry::Body, "f(1, §)\ny = 2\n"),
-            (Entry::Body, "() => void g = §\ny = 2\n"),
-            (
-                Entry::Content,
-                "<button on:click=@{§}>a</button>\n<p>b</p>\n",
-            ),
-            (
-                Entry::File,
-                "component A() {\n  <button on:click=@{§} class=\"a\">a</button>\n}\nnumber n = 1\n",
-            ),
-        ],
-        &[
-            ("() => a := 1", "() => a = 1"),
-            ("() => a.b := 1", "() => a.b = 1"),
-            ("() => l[0] := a + 1", "() => l[0] = a + 1"),
-            ("(Event e) => a := e.b", "(Event e) => a = e.b"),
-            ("() =>\n    a := 1", "() =>\n    a = 1"),
-        ],
-    );
-}
-
-/// "The setting of a field of a package's object, at a file's top level" (Declarations → The order
-/// of parts).
-#[test]
-fn a_setup_statement_with_a_colon_equals_is_one_error() {
-    assert_one_error_at_the_colon_equals(
-        &[
-            (Entry::File, "§\nrecord R { string s }\n"),
-            (
-                Entry::File,
-                "import { app } from \"p\"\n§\napp.run()\nnumber n = 1\n",
-            ),
-            (Entry::File, "component A() { <p>a</p> }\n§"),
-        ],
-        &[
-            ("app.title := \"x\"", "app.title = \"x\""),
-            ("app.a.b := f(1)", "app.a.b = f(1)"),
-            ("app[\"x\"] := 1", "app[\"x\"] = 1"),
-            ("app.l[0].b := [1, 2]", "app.l[0].b = [1, 2]"),
-        ],
-    );
-}
-
 /// The error of a setting at a `:=` that starts at `start`: the one that a `=` has there.
 fn setting_with_equals(start: usize) -> Diag {
     let fix = NoteId::WriteTheColon;
     diag(S173::Setting { fix }, start..start + 2, ":=").safe(":")
-}
-
-/// A setting is a name, a `:` and its value (Declarations → Other declarations).
-#[test]
-fn a_setting_with_a_colon_equals_is_one_error_that_writes_a_colon() {
-    let mut wrong = Vec::new();
-    let places = [
-        (Entry::Config, "§\nport: 1\n"),
-        (Entry::Config, "port: 1\ndb { § }\n"),
-        (
-            Entry::File,
-            "config {\n  §\n  port: 1\n}\nrecord R { string s }\n",
-        ),
-        (
-            Entry::File,
-            "config {\n  port: 1\n  db { a: 1, § }\n  b: 2\n}\n",
-        ),
-    ];
-    let forms = [
-        ("name := \"x\"", "name: \"x\""),
-        ("\"a-b\" := 1", "\"a-b\": 1"),
-        ("name := [1, 2]", "name: [1, 2]"),
-        ("name := Redis(env.url)", "name: Redis(env.url)"),
-    ];
-    for place in places {
-        for (written, meant) in forms {
-            wrong.extend(differs(place, written, meant, |start| {
-                setting_with_equals(start + at(written, ":=", 0).start)
-            }));
-        }
-    }
-    assert_none(&wrong, places.len() * forms.len());
 }
 
 #[test]

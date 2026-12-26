@@ -4,6 +4,7 @@
 use laros_test_support::fuzz::{Input, assert_passes};
 
 use crate::check_input;
+use crate::invariants::{file, parse};
 use crate::well_formed::check_well_formed;
 
 /// An attribute call cut off at the end of a function body, before its `)`.
@@ -211,5 +212,16 @@ fn a_closing_tag_cut_off_in_an_open_hole_parses_without_panicking() {
     for text in ["f(\"@{</g:\"", "f(\"${</g:\""] {
         assert_passes(&Input::one("body", text), check_input);
         assert_passes(&Input::one("file", text), check_input);
+    }
+}
+
+/// Rust's `&mut` in a call, with the end of the file where its value goes: no empty node stands for the value,
+/// and there's an error.
+#[test]
+fn a_call_cut_off_behind_a_borrowed_word_writes_no_empty_node() {
+    for entry in ["body", "file"] {
+        let text = "f(&mut";
+        assert_passes(&Input::one(entry, text), check_input);
+        assert!(!parse(entry, &file(), text).errors().is_empty(), "{entry}");
     }
 }

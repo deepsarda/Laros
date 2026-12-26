@@ -1,12 +1,13 @@
 //! Correct code that looks most like a mistake of someone who knows another language: a record's value
 //! beside `new Todo { … }`, `s is Circle` beside `s is Circle c`, a lambda beside `(number a) -> a * 2`,
-//! and comparisons beside type arguments. The rule that finds the mistake must leave each of them alone:
-//! no error, and one node of the tree that holds all of it.
+//! comparisons beside type arguments, and `load()?` with a `:` further on beside `a ? b : c`. The rule that
+//! finds the mistake must leave each of them alone: no error, and one node of the tree that holds all of it.
 //!
 //! What has no error besides, like a name on the line below a tested type, is tested beside its mistake.
 
 mod comparisons;
 mod lambdas;
+mod question_marks_and_colons;
 mod records;
 mod type_tests;
 mod words_and_paths;
