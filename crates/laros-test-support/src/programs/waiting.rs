@@ -1,11 +1,11 @@
-//! The lists of what isn't done yet. Both only get shorter: a test fails when an entry isn't needed
-//! any more.
+//! The lists of what isn't done yet. They only get shorter: a test fails when an entry isn't needed any
+//! more.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::PathBuf;
 
-use super::{folder, updates_records};
+use super::{Mistake, folder, updates_records};
 
 /// What a program gives today, beside what it should give.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -95,6 +95,44 @@ impl Waiting {
         }
         wrong
     }
+}
+
+/// Asserts that each of `mistakes` has a lookalike, or stands on the list of those that have none yet, and
+/// that nothing else does. With [`updates_records`] it takes those with one off that list.
+#[track_caller]
+pub fn assert_lookalikes(mistakes: &[Mistake]) {
+    let path = folder().join("waiting/mistakes_without_a_lookalike.txt");
+    let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let without = mistakes
+        .iter()
+        .filter(|mistake| mistake.lookalikes.is_empty());
+    let without: BTreeSet<String> = without.map(|mistake| mistake.title.clone()).collect();
+    let mut listed = entries(&text);
+    if updates_records() && !listed.is_subset(&without) {
+        listed.retain(|title| without.contains(title));
+        fs::write(&path, with_entries(&text, &listed)).expect("the list is written");
+    }
+    let wrong = wrong_lookalikes(&listed, &without);
+    assert!(
+        wrong.is_empty(),
+        "{} of them:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
+
+/// What's wrong when `without` have no lookalike, and `listed` stand on the list of those.
+pub(super) fn wrong_lookalikes(
+    listed: &BTreeSet<String>,
+    without: &BTreeSet<String>,
+) -> Vec<String> {
+    let new = without.difference(listed);
+    let new = new.map(|title| {
+        format!("{title}: has no `--- lookalike`, a correct program that looks like the wrong one")
+    });
+    let done = listed.difference(without);
+    let done = done.map(|title| format!("{title}: has a lookalike, so it leaves the list"));
+    new.chain(done).collect()
 }
 
 fn paths(what: &str) -> [PathBuf; 2] {

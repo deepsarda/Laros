@@ -298,7 +298,7 @@ export function List<string> f(List<string> todos) { return todos }
 === A value behind `db.`
 --- wrong, lib/a.server.lr
 export function number most() { return db.todos.«limit» }
-!! F045  file: db/todos.lr
+!! F045.value-of-the-database  name: limit
 --- with db/todos.lr
 number limit = 5
 @reads()
@@ -315,6 +315,21 @@ export function number most() { return db.todos.limit()? }
 --- with db/todos.lr
 @reads()
 function number limit() { return 5 }
+
+=== A type behind `db.`
+--- wrong, lib/a.server.lr
+export function string f(db.todos.«Todo» todo) { return todo.title }
+!! F045.type  file: db/todos.lr
+--- with db/todos.lr
+record Todo { string title }
+--- corrected
+import { Todo } from "~/db/todos"
+export function string f(Todo todo) { return todo.title }
+--- lookalike
+export function string f() { return db.todos.title()? }
+--- with db/todos.lr
+@reads()
+function string title() { return "Tea" }
 
 === An environment variable that isn't in the config file
 --- wrong, lib/a.server.lr

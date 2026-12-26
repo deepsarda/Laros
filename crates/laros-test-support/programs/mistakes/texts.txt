@@ -293,3 +293,55 @@ component Card() {
   <p>Hi</p>
   style { p { background: url(/my-file.png); } }
 }
+
+=== A path that ends in a `\`
+--- wrong
+string folder = "C:\\temp«\"»
+!! S007.ends-in-a-backslash
+number b = 1
+--- after the quick fix
+string folder = "C:\\temp\\"
+number b = 1
+--- corrected
+string folder = "C:\\temp\""
+number b = 1
+--- lookalike
+string folder = "C:\\temp\\\""
+number b = 1
+
+=== A path that ends in a `\`, with code behind it
+--- wrong
+function void f() {
+  log.info("src«\"»)
+!! S007.ends-in-a-backslash
+}
+--- after the quick fix
+function void f() {
+  log.info("src\\")
+}
+--- lookalike
+function void f() {
+  log.info("src\")")
+}
+
+=== A text that ends in a quoted word, without its own `"`
+The two `\"` belong together, so doubling the last `\` would be wrong: there's no quick fix.
+--- wrong
+string said = "She said \"hi«\"»
+!! S007.ends-in-a-backslash
+--- corrected
+string said = "She said \"hi\""
+--- lookalike
+string said = "\"Hi\", she said"
+
+=== A text with a quoted word in it, without its own `"`
+--- wrong
+string said = «"»She said \"hi\" to me
+!! S007.missing-quote
+number b = 1
+--- after the quick fix
+string said = "She said \"hi\" to me"
+number b = 1
+--- lookalike
+string said = "She said \"hi\" to me" <!-- not "to you -->
+number b = 1

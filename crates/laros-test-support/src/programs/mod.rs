@@ -7,7 +7,8 @@
 //! - `mistakes/` has the common [`mistakes`], each with every error that's wanted, and the program put
 //!   right.
 //! - `recorded/` has [recorded texts](assert_as_recorded), each with the first line that has an error.
-//! - `waiting/` has the lists of the words and mistakes that aren't done yet ([`Waiting`]).
+//! - `waiting/` has the lists of the words and mistakes that aren't done yet ([`Waiting`]), and of the
+//!   mistakes that have no lookalike yet ([`assert_lookalikes`]).
 //! - `frames.txt` has the code that stands around many of the programs, so that each shows only the
 //!   lines that matter.
 //! - `strings.txt` has the strings of tests that are gone, for the random tests.
@@ -45,7 +46,8 @@
 //! - **`«…»`** is the part that the word's error marks. A mistake may have them too: none, or one for
 //!   each error, on its line. A `«»` with nothing in it is where something is missing.
 //! - **`‹U+00A0›`** is the character with that number, for one that nobody can see.
-//! - **`--- lookalike`** is a correct program that looks like the wrong one. A word has at least one.
+//! - **`--- lookalike`** is a correct program that looks like the wrong one. A word has at least one, and
+//!   so has a mistake, but for the old ones on the list `waiting/mistakes_without_a_lookalike.txt`.
 //! - **`!!`** is an error of the line above it, of a mistake. Above the first line it's an error of the
 //!   whole file. It names the error's [`Message`] and what's filled in, never the text: that stands
 //!   once, in the snapshot of all messages. For a word of another language it names the row, as its
@@ -78,7 +80,7 @@ pub use mistakes::{Mistake, Wanted, mistakes};
 pub use project::Project;
 pub use recorded::assert_as_recorded;
 pub(crate) use texts::{code_of_programs, kept_strings};
-pub use waiting::{Outcome, Waiting};
+pub use waiting::{Outcome, Waiting, assert_lookalikes};
 pub use words::{WordPrograms, Wrong, words};
 
 /// The folder of the programs.

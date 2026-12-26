@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 
-use super::super::waiting::{entries, with_entries};
+use super::super::waiting::{entries, with_entries, wrong_lookalikes};
 use super::super::{Outcome, Waiting, folder};
 
 fn set(entries: &[&str]) -> BTreeSet<String> {
@@ -64,6 +64,19 @@ fn a_program_that_stands_on_no_list_must_be_as_wanted() {
 fn a_program_that_waits_for_its_error_must_still_have_one() {
     let lists = waiting(&["mute", "unlike"], &[]);
     assert_eq!(lists.wrong(&outcomes()), ["mute: has lost an error: z"]);
+}
+
+#[test]
+fn a_mistake_without_a_lookalike_stands_on_its_list_and_one_that_has_it_does_not() {
+    let without = set(&["new", "old"]);
+    assert_eq!(wrong_lookalikes(&without, &without), Vec::<String>::new());
+    assert_eq!(
+        wrong_lookalikes(&set(&["done", "old"]), &without),
+        [
+            "new: has no `--- lookalike`, a correct program that looks like the wrong one",
+            "done: has a lookalike, so it leaves the list",
+        ]
+    );
 }
 
 #[test]

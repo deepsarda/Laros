@@ -12,7 +12,8 @@
 //! The words and mistakes that don't have their errors yet wait on a list, and what waits must have
 //! some error on each line that should have one. The few that have none stand on a second list. An entry
 //! that isn't needed any more makes the test fail, so both lists only get shorter. With
-//! `LAROS_UPDATE_RECORDS=1` the tests take such entries off themselves.
+//! `LAROS_UPDATE_RECORDS=1` the tests take such entries off themselves. A third list has the old mistakes
+//! that have no program that only looks like them.
 
 mod errors;
 
@@ -21,7 +22,8 @@ use std::ops::RangeInclusive;
 
 use errors::{Found, after_the_quick_fixes, errors_of, line_at, same_code};
 use laros_test_support::programs::{
-    Mistake, Outcome, Project, Waiting, Wanted, WordPrograms, Wrong, mistakes, words,
+    Mistake, Outcome, Project, Waiting, Wanted, WordPrograms, Wrong, assert_lookalikes, mistakes,
+    words,
 };
 
 #[test]
@@ -40,6 +42,12 @@ fn each_common_mistake_has_its_errors() {
         .map(|mistake| (mistake.title.clone(), outcome_of_mistake(mistake)))
         .collect();
     Waiting::read("mistakes").assert_settled("mistakes", &outcomes);
+}
+
+/// An error is only right if correct code that looks like the mistake has none.
+#[test]
+fn each_common_mistake_has_a_correct_program_that_looks_like_it() {
+    assert_lookalikes(&mistakes());
 }
 
 /// None may wait on a list for this: a change that makes one of them wrong is found at once.

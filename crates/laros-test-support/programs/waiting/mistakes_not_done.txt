@@ -206,6 +206,8 @@ A parameter with a type and no name
 A parameter with no type beside one that has its type
 A path of several folders without its quotes
 A path spelled wrong in an import
+A path that ends in a `\`
+A path that ends in a `\`, with code behind it
 A picture that's imported in braces
 A point with no digit behind it
 A point with no digit behind it, in front of a bracket
@@ -241,11 +243,14 @@ A template string
 A test that's only partly in parentheses, without braces
 A test without its parentheses that ends in a type's name
 A test without its parentheses, and the `{` below it
+A text that ends in a quoted word, without its own `"`
+A text with a quoted word in it, without its own `"`
 A text without its quotes
 A token in no group
 A token of several words without its quotes
 A token with a dash in its name
 A token without its quotes
+A type behind `db.`
 A type behind a name that nothing imports
 A type behind the name of its file
 A type of this file behind a name that nothing imports

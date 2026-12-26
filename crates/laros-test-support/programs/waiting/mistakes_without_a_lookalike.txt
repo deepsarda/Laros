@@ -1,0 +1,297 @@
+The old mistakes that have no `--- lookalike` yet. A new one must have it, so this list only gets
+shorter: a mistake that has one must leave it, which `LAROS_UPDATE_RECORDS=1` does.
+
+A `/* */` comment
+A `//` comment
+A `?` behind a parameter's name
+A `break` and a `continue` without braces
+A `do` with its `while` behind it
+A `match` without its parentheses
+A `return` around the markup
+A `return` in front of one tag
+A `throw` behind an `if`, without braces
+A `throw` of a text, and one in a lambda
+A `try` with a `finally`
+A `}` left over in page text
+A `}` too many
+A block without braces that goes on below
+A calculation in braces
+A case with its fields in braces and their types behind them
+A cast with `as`
+A choice with `? :`
+A colon behind `where T`
+A colon in front of a group of tokens
+A comma after an arm of a `match`
+A comma forgotten in a list over lines
+A component as a class
+A component as a function
+A component as a function, whose header goes over several lines
+A component as a function, whose props have a type
+A component in an ordinary file
+A component whose tags stand behind an arrow
+A component with nothing after its first line
+A condition partly in parentheses
+A dash in a database file's name
+A declaration in a condition
+A field with `=` and not `:`
+A forgotten `)` of a call
+A forgotten `)` of a header
+A forgotten `}` of an inner block
+A forgotten `}` of an insertion
+A forgotten closing tag
+A fragment
+A function for every type, whose types stand behind their names
+A function inside a component that gives back tags
+A function over several lines with no types
+A function whose types stand behind their names and aren't all types of Laros
+A function with a capital letter and types behind its names, that shows nothing
+A function with four parameters, whose types stand behind their names
+A function with no types
+A function with types behind its parameters, and none for what it gives back
+A function without its `()`
+A half-typed member
+A handler kept in a variable
+A keyword spelled wrong
+A lambda whose types stand behind its two names
+A lambda with no types
+A lambda with types behind the names
+A layout as a function
+A list as a pattern
+A longer type behind the name that isn't one in Laros
+A longer type behind the name that's one in Laros too
+A loop that counts inside another one
+A loop with a `:` and no braces
+A lowercase component, or an uppercase function
+A misspelled closing tag
+A misspelled setting
+A name and a `* as` in one import
+A name and a list in one import, from a file of one's own
+A name spelled wrong
+A newtype of several types
+A newtype with a colon, or with nothing in front of its type
+A newtype with an attribute and an equals sign
+A newtype with no type yet
+A newtype with nothing behind its name
+A newtype without its first parenthesis
+A page and a component as functions in one file
+A page as a function
+A page as a function that waits for its data
+A page file in the wrong folder
+A page file with a component in place of the page
+A page in a file with a name of its own
+A page or a component without its `()`
+A page that uses a function its server file keeps
+A page with nothing after its first line
+A parameter with a type and no name
+A path spelled wrong in an import
+A record in a store
+A record that implements an interface
+A setting of another tool
+A setting outside its block
+A setting with `=`
+A shorthand field
+A space in front of a token's unit
+A spread in a list
+A spread in a record
+A string left open
+A target that ships later
+A template string
+A test that's only partly in parentheses, without braces
+A test without its parentheses, and the `{` below it
+A token in no group
+A token of several words without its quotes
+A type spelled wrong
+A type that builds on another behind a colon
+A type that builds on several, over lines
+A typed function
+A union with another sign between its cases
+A union with its cases in braces
+A union with its cases in braces over lines
+A union with no sign at all
+A value in braces between an attribute's quotes
+A value in braces in an attribute's text
+A value used above its declaration
+A variable of `env` with no type
+A variable without a value, whose type has no empty one
+An `@for` without a key
+An `elif` below the `}`
+An `elif` without parentheses
+An `if` and its `else` on two lines, without braces
+An `if` in a `for`, both without braces
+An `if` value without `else`
+An `if` with neither parentheses nor braces
+An `if` without braces
+An `if` without parentheses
+An `import` inside a function
+An `unless` with an `else`
+An `until` with a `break` in it
+An arrow function in a constant
+An arrow in front of a function's braces
+An assignment as a handler
+An attribute or a clause on a function of an interface
+An attribute with `{…}`
+An early `return null`
+An early `return`
+An empty interface that extends another
+An equals sign behind a token's name
+An exported function in a variable
+An import below a declaration
+An import without braces
+An interface of fields on one line that extends another
+An interface of functions that extends another
+An operator with nothing after it
+Closing tags the wrong way round
+Code at the top of a file
+Destructuring a record
+Every type of a function behind its name
+Fields in braces in place of a type
+Fields that `T` has to have, inside the `< >` of a function
+Functions of a component whose types stand behind their names
+Functions of a type whose types stand behind their names
+Items without a type
+JSON
+Loops in the body of a component
+Loops of JavaScript without braces
+Loops with `in` and no type
+Loops without parentheses
+Names in a function's type
+Optional value with `user!`
+Pairs in a loop
+Parameters of a component and a lambda without a type
+Parameters of a function taken apart
+Props taken apart in the header
+Props with a type, taken apart in the header
+Python's `if` with a `:`
+Records taken apart in a loop
+Several early `return`s
+Several parameters or fields without a type
+Several types with a `|` between them, in every place
+Several variables in a component
+Several variables over two lines
+Single quotes
+Something to do in a store
+Text beside the tags of a body
+Text that touches a tag in a body
+The `?` behind the name
+The name before its type
+The same name twice
+The type behind the name with nothing in between
+The type on both sides of the name
+The wrong kind of value
+Two pages in one file
+Types and functions of other languages, used below
+Types of TypeScript for an environment variable
+Values taken apart in a loop that shows tags
+What `T` can be, behind the name of a component
+What `T` can be, behind the name of a type
+What `T` can be, inside the `< >` of a function
+`"a" | "b"` as a type
+`"use client"`
+`"use client"` above an `export default`
+`"use client"` right in front of a component
+`"use server"`
+`$state`
+`${name}`
+`${…}` in an attribute's quotes
+`'use client'` in single quotes
+`...` in front of a parameter whose type stands behind it
+`:` in `env`
+`< >` behind the interface after `where`
+`< >` behind the name after `requires`
+`<T>` behind the name of a page
+`<T>` behind the name of a store
+`<script>` in a component
+`===`
+`=` where `==` is meant
+`@if` in code
+`Math.max`
+`and`, `or`, `not`
+`any`
+`async function`
+`async` behind an `export` or an `expose`
+`async` in front of a component and a page
+`break` and `continue`, spelled wrong
+`children` taken apart in a layout
+`class … extends`
+`class`
+`component`, spelled wrong
+`console.log`
+`const`
+`const`, `let` and `var` with the type behind the name
+`count++`
+`elif`
+`export default async` in a server file
+`export default { … }`
+`export default` before a component
+`export default` with only a name behind it
+`export` before a page
+`export` in a database file
+`export` in an ordinary file
+`export` in front of a `record`, inside a function
+`export`, spelled wrong
+`expose` in an ordinary file
+`fetch` in a component
+`fn add(a: i32) -> i32`
+`for (const x of xs)`
+`for (let i = 0; …)`
+`for (…) { … }` in a tag, with no `@`
+`for x in xs {`
+`head` below the markup
+`if (…) { … }` in a tag, with no `@`
+`if let`
+`impl<T>`
+`import Link from "next/link"`
+`int`, `bool`
+`interface User { id: string }`
+`lambda`
+`let mut x = 0;`
+`let` for a value that changes
+`match p { … }`, with commas
+`mut` in front of `url` and `local`
+`mut` together with `derived`, `ref` or `source`
+`new Set()`
+`new` with a class of one's own
+`onClick={…}`
+`params` taken apart in a page
+`private async` in front of a function
+`private` and `public` in a store
+`private` and `static` in an `impl`
+`private` in front of every kind of declaration
+`process.env.X`
+`public static` in front of a function
+`return` around a fragment
+`return` behind an `if` without braces, with nothing below
+`return` in a layout
+`return` in a loop
+`return` in a page
+`return` in the arms of a `match`
+`return` of one of two
+`return` that leaves an `after response` early
+`return` to show nothing
+`self` outside an `impl`
+`setTimeout`
+`string | null`
+`string[]`
+`style={{ … }}`
+`style` above the markup
+`switch`
+`switch`, spelled wrong
+`try` and `catch`
+`type User = { … }`
+`type X { … }`
+`undefined`
+`url` and `local` without `mut`
+`useEffect`
+`useState`
+`useState` with a type, and one behind a `let`
+`x = 5` with no type
+`{#each names as name}`
+`{#if open}`
+`{...props}` on a tag
+`{/* note */}`
+`{names.map(…)}`
+`{name}`
+`{open && <p/>}`
+`{open ? <a/> : <b/>}`
+`{{ name }}`
+`|v| v + 1`
