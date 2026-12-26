@@ -75,9 +75,10 @@ while (true) {
 --- lookalike, lib/a.lr
 function number f(number loop) { return loop + 1 }
 
-=== statement: switch
+=== statement: switch, swich
+`swich` is as far from `match` as from any other word of Laros, so it has the row of `switch`.
 --- wrong, in a function
-«switch» (plan) {
+«§» (plan) {
   case Free: log.info("a")
 }
 --- corrected

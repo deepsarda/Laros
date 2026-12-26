@@ -69,7 +69,9 @@ fn parse_head(p: &mut Parser<'_>, header: &mut Header, site: Site) -> Head {
     let has_no_type_in_front = at_name_with_no_return_type(p);
     // `function (number a) { … }`, as JavaScript writes one with no name: that's the one error.
     let no_name_either = nameless::params_at(p, 0);
-    let name = if refuse_declaration_as_type(p) {
+    // With no `function` before it, what stands here is the function, and no declaration below one.
+    let is_below = header.word != p.current_range();
+    let name = if is_below && refuse_declaration_as_type(p) {
         None
     } else if has_no_type_in_front || no_name_either {
         parse_new_name(p)

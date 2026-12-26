@@ -91,6 +91,27 @@ fn a_function_without_its_word_in_an_interface_is_one_error_and_the_one_below_st
     assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 2);
 }
 
+/// `record(number b)` looks like a record without its name too, and once the parser got stuck there: each
+/// reading left the line to the other.
+#[test]
+fn a_function_called_record_without_its_word_is_read_as_a_function() {
+    for (input, declaration) in [
+        (
+            "impl A {\n  record(number b) { }\n}\n",
+            SyntaxKind::IMPL_DECL,
+        ),
+        (
+            "interface A {\n  record(number b)\n}\n",
+            SyntaxKind::INTERFACE_DECL,
+        ),
+    ] {
+        let checked = assert_errors(Entry::File, input, &[no_word_function(input, "record")]);
+        assert_eq!(checked.count(declaration), 1, "{input:?}");
+        assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 1, "{input:?}");
+        assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 0, "{input:?}");
+    }
+}
+
 #[test]
 fn a_misspelled_function_is_one_error_at_the_word() {
     let input = concat!(
