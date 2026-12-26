@@ -53,7 +53,15 @@ pub(crate) fn parse_type_node(p: &mut Parser<'_>) -> Option<CompletedMarker> {
     } else if at_joined_value(p) {
         let value = p.start();
         p.skip_construct();
-        value.complete(p, SyntaxKind::ERROR)
+        let value = value.complete(p, SyntaxKind::ERROR);
+        // The `|` before a union's next member is no sign of this type, so nothing else reports the value.
+        if sign_behind_type(p).is_none()
+            && let Some(written) = p.span_since(from)
+            && !p.found_mistake_since(from)
+        {
+            p.error_leftover(written);
+        }
+        value
     } else {
         laros_base::maybe_grow(|| parse_type_inner(p))?
     };

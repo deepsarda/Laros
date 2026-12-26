@@ -6,9 +6,10 @@
 use std::ops::Range;
 
 use laros_diagnostics::{
-    NoteId,
+    Arg, NoteId,
     messages::{S020, S204},
 };
+use laros_syntax::SyntaxKind;
 
 use crate::type_errors::type_behind;
 use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, diag};
@@ -161,4 +162,32 @@ fn numbers_as_a_unions_members_are_one_error_at_the_first_and_the_other_members_
         input,
         &[error("1"), error("1.5")],
     );
+}
+
+/// `UnionMember = { Attribute } ( "type" BaseType | … )`, and no value is a type. The `|` behind it is
+/// the union's, so the next member stays.
+#[test]
+fn a_value_where_a_members_type_goes_is_one_error_over_it() {
+    let text = || Arg::from(NoteId::ThisText);
+    for (union, value, found) in [
+        ("union L = type () => § | N", "\"a\"", text()),
+        (
+            "union L = type () => § | N",
+            "1",
+            NoteId::Quoted.with(["1"]),
+        ),
+        (
+            "union L = type () => § | N",
+            "null",
+            NoteId::Quoted.with(["null"]),
+        ),
+        ("union L = type § | N", "\"a\"", text()),
+        ("union L =\n  | type §\n  | N", "\"a\"", text()),
+    ] {
+        let input = format!("{}\nrecord R {{ string s }}\n", union.replace('§', value));
+        let error = diag(S020::Leftover { found }, at(&input, value, 0), value);
+        let checked = assert_errors(Entry::File, &input, &[error]);
+        assert_eq!(checked.count(SyntaxKind::UNION_MEMBER), 2, "{input:?}");
+        assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1, "{input:?}");
+    }
 }
