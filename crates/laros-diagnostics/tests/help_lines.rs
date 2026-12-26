@@ -6,7 +6,7 @@ use laros_base::{FilePath, Name};
 use laros_diagnostics::{
     Anchor, Arg, Code, LineMap, Message, MessageLine, NoSource, PlacedDiagnostic, PlacedLink,
     SettledSeverity, ShownCode, Source,
-    messages::{F007, S016, S017, S181},
+    messages::{F007, S016, S181},
     render_json, render_terminal,
 };
 
@@ -300,9 +300,8 @@ fn assert_shown_in_the_help(code: &str, shown: &str) {
         Arg::Text(code.into()),
         Arg::Quote(anchor()),
     ] {
-        // `S017`'s help is its one hole, and `S016`'s has one in a sentence.
-        let alone = Message::from(S017 { fix: arg.clone() }).help(&source);
-        assert_eq!(alone, shown, "{arg:?}");
+        assert_eq!(arg.print(&source, MessageLine::Fix), shown, "{arg:?}");
+        // The same in the sentence of a help.
         let help = Message::from(S016 {
             example: arg.clone(),
         })
@@ -416,7 +415,7 @@ fn each_piece_of_code_in_the_help_is_shortened_by_itself() {
     };
     assert_eq!(
         printed(&Message::from(near).help(&NoSource)),
-        ["Check the spelling, or declare or import it. Did you mean `a…- c`?"]
+        ["Did you mean `a…- c`?"]
     );
 }
 
@@ -489,7 +488,7 @@ fn every_mixture_of_code_and_line_breaks_is_one_line_of_the_help() {
                     code: text,
                     place: "",
                 };
-                let help = Message::from(S017 { fix: arg.clone() }).help(&source);
+                let help = arg.print(&source, MessageLine::Fix);
                 assert_eq!(help, shown, "{text:?} as {arg:?}");
             }
         }

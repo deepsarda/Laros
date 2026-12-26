@@ -272,8 +272,9 @@ mod tests {
         assert_eq!(
             terminal,
             concat!(
-                "error[H002]: this <img> has no alt (product/page.lr:12).\n",
-                "             Add alt=\"...\" that describes the image, or alt=\"\" if it's purely decorative.\n",
+                "error[H002]: This picture doesn't have an `alt`, the text for people who can't see it (product/page.lr:12).\n",
+                "             - If the picture shows something, say what, for example: `alt=\"A red bicycle\"`.\n",
+                "             - If it's only decoration, write `alt=\"\"`. Then screen readers skip it.\n",
                 "1 error\n",
                 "Read more: laros explain H002\n",
             )
@@ -289,8 +290,8 @@ mod tests {
                         "severity": "error",
                         "code": "H002",
                         "lint": "useAltText",
-                        "message": "this <img> has no alt",
-                        "fix": "Add alt=\"...\" that describes the image, or alt=\"\" if it's purely decorative.",
+                        "message": "This picture doesn't have an `alt`, the text for people who can't see it",
+                        "fix": "If the picture shows something, say what, for example: `alt=\"A red bicycle\"`.\nIf it's only decoration, write `alt=\"\"`. Then screen readers skip it.",
                         "file": "product/page.lr",
                         "line": 12,
                         "column": 5,
@@ -382,11 +383,12 @@ mod tests {
             concat!(
                 "error[F015]: tokens.lr is the file of the design tokens, and it lives at the project root.\n",
                 "             Move lib/tokens.lr to the project root, or rename it.\n",
-                "error[S004]: this <!-- is never closed, so the comment runs to the end of the file (b.lr:1).\n",
-                "             Close it with -->. A <!-- inside a comment opens another one, which needs its own -->.\n",
-                "error[F019]: static/ serves its files as they are, so static/a.lr would publish its code (static/a.lr).\n",
-                "             Move it out of static/, or give it an ending like .txt if it's meant to be served as\n",
-                "             text.\n",
+                "error[S004]: This comment never ends, so the rest of the file is part of it (b.lr:1).\n",
+                "             Add `-->` where the comment ends. If there's another comment inside it, each of the two\n",
+                "             needs its own `-->`.\n",
+                "error[F019]: Everyone could read the code in this file, because all of `static/` is public (static/a.lr).\n",
+                "             - If it's part of your app, move it to another folder, for example to `lib/`.\n",
+                "             - If visitors should be able to read it, give it another ending, for example `.txt`.\n",
                 "error[S005]: --> ends a comment, and no comment is open here (static/a.lr:2).\n",
                 "               and 1 more\n",
                 "             Remove it, or add the <!-- it was meant to close.\n",
@@ -404,9 +406,10 @@ mod tests {
         assert_eq!(
             render_terminal(std::slice::from_ref(&warning)),
             concat!(
-                "warning[H002]: this <img> has no alt.\n",
+                "warning[H002]: This picture doesn't have an `alt`, the text for people who can't see it.\n",
                 "                 and 6 more\n",
-                "               Add alt=\"...\" that describes the image, or alt=\"\" if it's purely decorative.\n",
+                "               - If the picture shows something, say what, for example: `alt=\"A red bicycle\"`.\n",
+                "               - If it's only decoration, write `alt=\"\"`. Then screen readers skip it.\n",
                 "1 warning\n",
                 "Read more: laros explain H002\n",
             )
@@ -431,8 +434,9 @@ mod tests {
             concat!(
                 "error[F015]: app.config.lr is the file of the project's config, and it lives at the project root.\n",
                 "             Move lib/app.config.lr to the project root, or rename it.\n",
-                "warning[H002]: this <img> has no alt.\n",
-                "               Add alt=\"...\" that describes the image, or alt=\"\" if it's purely decorative.\n",
+                "warning[H002]: This picture doesn't have an `alt`, the text for people who can't see it.\n",
+                "               - If the picture shows something, say what, for example: `alt=\"A red bicycle\"`.\n",
+                "               - If it's only decoration, write `alt=\"\"`. Then screen readers skip it.\n",
                 "1 error, 1 warning\n",
                 "Read more: laros explain F015\n",
             )

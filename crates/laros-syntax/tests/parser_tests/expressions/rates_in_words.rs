@@ -6,8 +6,7 @@
 use laros_diagnostics::{NoteId, messages::S141};
 
 use super::operators_of_other_languages_in_every_place::PLACES;
-use crate::advice::{Slip, misleads};
-use crate::around::assert_none;
+use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// Rates as people say them, and as Laros writes them.
@@ -30,7 +29,6 @@ const RATES: [(&str, &str); 16] = [
     ("5 per 2 weeks", "5 per 14d"),
 ];
 
-/// The error over `written`, which starts at `start`, and is `right` in Laros.
 /// The error at the rate `written`, whose safe edit is the rate `right`.
 pub(super) fn no_rate(start: usize, written: &str, right: &str) -> Diag {
     diag(
@@ -50,7 +48,7 @@ fn assert_one_error_each(places: &[(Entry, &str)]) {
     let mut wrong = Vec::new();
     for &place in places {
         for (written, right) in RATES {
-            wrong.extend(misleads(place, Slip::whole(written, right), |start| {
+            wrong.extend(differs(place, written, right, |start| {
                 no_rate(start, written, right)
             }));
         }

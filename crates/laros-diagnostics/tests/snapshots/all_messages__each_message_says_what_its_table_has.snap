@@ -2,22 +2,24 @@
 source: crates/laros-diagnostics/tests/all_messages.rs
 expression: messages()
 ---
-S001: this file isn't valid UTF-8: byte «byte» at line «line» isn't part of any character
-    - Save the file as UTF-8. Until then, each broken byte sequence reads as U+FFFD.
+S001: Laros can't read a character on line «line», because the file isn't saved as UTF-8
+    - Save it again as UTF-8. Most editors ask for the encoding when you save, or show it at the bottom of the window.
 S002: `«found»` can't stand in code
     - Remove this character.
 S003: `«sign»` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike
     - «fix»
-S004: this <!-- is never closed, so the comment runs to the end of the file
-    - Close it with -->. A <!-- inside a comment opens another one, which needs its own -->.
+S004: This comment never ends, so the rest of the file is part of it
+    - Add `-->` where the comment ends. If there's another comment inside it, each of the two needs its own `-->`.
 S005: --> ends a comment, and no comment is open here
     - Remove it, or add the <!-- it was meant to close.
-S006: strings use double quotes, and «found» uses «words»
-    - Write «right». laros fix writes it.
-S007: this string isn't closed before the end of its line
-    - Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
-S008: «found» is «why»
-    - Write a character's code point, from 1 to 6 hex digits, at most 10FFFF and outside D800 to DFFF.
+S006: Text goes in double quotes in Laros, not in «words»
+    - Write a `"` at both ends instead. You can use `@{ }` inside.
+S007: This string never ends, because its second `"` is missing
+    - If the text ends on this line, add a `"` after it.
+    - To write text over several lines, put `"""` on a line above it and on a line below it.
+    - To put a line break into a short text, write `\n`, for example: `"first\nsecond"`.
+S008: There's no character with the number in `«found»`
+    - Write 1 to 6 digits between the braces, from 0 to 9 and from a to f, for example: `\u{1F600}`. The highest one is `10FFFF`.
 S009.no-such-escape: «found» isn't an escape
     - Write \«found» for a backslash and «letter». The escapes are \\, \", \@, \{, \}, \n, \r, \t, \0 and \u{…}.
 S009.dollar: A `$` doesn't need a `\` in front
@@ -26,25 +28,29 @@ S009.dollar: A `$` doesn't need a `\` in front
 S009.dollar-and-brace: To write the text `${`, the `\` goes in front of the braces, not in front of the `$`
     - Write `$\{` and `\}`, for example: `"$\{name\}"`.
     - For a pattern that looks for the text `${`, write `\\$\\{` and `\\}`, for example: `regex("\\$\\{name\\}")`.
-S010: `«found»` isn't a number: a letter or `_` can't follow its last digit
-    - Put a space or an operator between them, like `«digits» * «rest»`.
+S010: `«found»` isn't a number, because letters follow the last digit
+    - To write a number, leave the letters out.
+    - To multiply two things, put a `*` between them: `«digits» * «rest»`.
+    - To write a text, or a unit that Laros doesn't have, put it in quotes: `"«found»"`.
+    - To use it as a name, start it with a letter, for example: `item2`.
 S011: `«found»` has a `_` that isn't between two digits
     - Write `«right»`.
-S012: `«found»` needs a digit before its decimal point
+S012: There should be a digit in front of the point
     - Write `«right»`.
-S013: `«found»` isn't a name: a name's letters are a to z and A to Z
-    - Rename it with the letters a to z and A to Z.
+S013: `«found»` can't be a name, because names only use the letters a to z, digits and `_`
+    - Write it another way, for example: `groesse` or `size`. In a text or on a page you can use every letter there is.
 S014: `«sign»` is JavaScript's. Laros's `«ours»` always compares values
     - Write «fix».
-S015: a < in text always starts a tag or a comment, and this one starts neither
-    - Write &lt; for the character«or».
+S015: A `<` starts a tag on a page, and this one doesn't
+    - To show the sign itself, write `&lt;` instead.
 S016: this url( is never closed, so it ends at the end of its line
     - Close it with ) on the same line: «example».
-S017: this line starts with `-`, which could subtract from the line above or start a new value
-    - «fix»
-S018: `??` and `«sign»` can't be mixed without parentheses: «code» could mean two things
-    - Write «left», or «right».
-S019: this code nests more than 1,000 levels deep, counting brackets, blocks and elements together
+S017: This line starts with a `-`, and Laros can't tell what that belongs to
+    - To subtract, put the `-` at the end of the line above.
+    - To start with a negative number, put it in parentheses, for example: `(-1)`.
+S018: `??` and `«sign»` can't stand next to each other without parentheses
+    - Put them around the part that comes first, for example: `(a ?? b) «sign» c` or `a ?? (b «sign» c)`.
+S019: This goes more than 1,000 levels deep, and that's as far as Laros can follow
     - Move part of it into a function or a component of its own.
 S020: expected «expected», found «found»
     - «fix»
@@ -54,36 +60,37 @@ S022: this `«close»` closes nothing: no `«open»` is open here
     - Remove it, or add the `«open»` it was meant to close.
 S023: an arm's value is code already, so @{ } isn't needed here
     - Write the value itself: «arrow» «value».
-S024: `«text»` is text in the wrong place: a body's top level is code
-    - «fix»
+S024: This looks like text for the page, but only code can stand here
+    - To show it on the page, put it in a tag, for example: `<p>Hello there</p>`.
+    - To show it without a tag, put it in quotes: `"Hello there"`.
 S025: `«found»` looks like «word» without «missing»
     - «fix» To show the text "«text»", write `«escaped»`.
 S026: this @else doesn't follow an @if block, so there's nothing for it to continue
     - Write `else` after the closing } of an @if, with no text between them. To show the text "@else", write `\@else`.
-S027: head must come first in a page's or a layout's body, and here something stands above it
-    - Move head { … } to the top of the body.
-S028: style must come last in a body, and here something stands below it
-    - Move style { … } to the end of the body, and keep one style block per body.
-S029: a page or layout can have only one `head` block
-    - Merge the entries into a single `head { ... }` block at the top of the body.
-S030: text follows the opening """ on its line, and a """ string starts on the next line
-    - Move the text to the line below the """.
+S027: The `head` goes at the very top of a page or a layout
+    - Move it there, above everything else between the braces.
+S028: The `style` goes at the very end, below everything else
+    - Move it there, just above the last `}`. If there's one already, put these rules into it.
+S029: There's already a `head` above, and a page can only have one
+    - Move these lines into the first one.
+S030: The two `"""` each need a line without any text
+    - Start the text on the line below the first `"""`, and put the last one on a line of its own.
 S031: a @{ } block holds constants and then its value, so `«found»` can't stand here. Code inside markup can't change variables
     - Compute what you need above the markup, or change it in a handler, like on:click=@{() => count += 1}.
 S032: `«declaration»` has no starting value
     - Give it one, like «start» = «value».
 S033: head can only stand at the top of a page's or a layout's body, and this one is inside «where»
     - Move head { … } to the top of a page's or a layout's body.
-S034: @ only switches to code inside markup, and here you're in code already
-    - Write `«word»` without the `@`.
-S035: `«word»` ships later, so it isn't available in this version
-    - In v1 an app has one language: write its text in markup.
+S034: You don't need the `@` here, because this is code already
+    - Write `«word»` instead. The `@` is only for page text, between the tags.
+S035: `«word»` isn't in this version of Laros yet
+    - It's planned for a later one. For now, an app has one language, so write its text right into your tags.
 S036: style can only stand at the end of a component's, a page's or a layout's body, and this one is inside «where»
     - Move style { … } to the end of a component's, a page's or a layout's body.
-S037: `«found»` can't stand in code: it's a typographic quote, and strings use `"`
-    - Write "…", with straight quotes.
-S038: U+«code», «what», can't stand in code
-    - Remove it.
+S037: This is a curly quote `«found»`, and Laros only knows the straight one, `"`
+    - Write `"` instead. Documents and chats turn quotes into curly ones by themselves.
+S038: There's a character here that you can't see, `U+«code»`
+    - Take it out. It often comes along when you paste code from a website or a chat.
 S039: U+«code», «what», can't stand in code
     - Replace it with an ordinary space.
 S040: U+000D, a lone carriage return, can't stand in code
@@ -98,12 +105,12 @@ S044: strings use double quotes, and «found» uses «words»
     - Write it between double quotes, and check its escapes: there, only \\, \", \@, \{, \}, \n, \r, \t, \0 and \u{…} are escapes.
 S045: strings use double quotes, and «found» uses «words»
     - Write it between double quotes, and the code in it as Laros code, in @{…}.
-S046: this `«sign»` isn't closed on its line
-    - Put the expression on one line, or compute it into a constant first.
+S046: The code after this `@{` has to end on the same line
+    - If it's too long for that, work it out in a variable first, and use only the name here, for example: `@{total}`.
 S047: this attribute value is never closed
     - Close it with `"`.
-S048: `«found»` isn't a number. `«unit»` isn't a unit
-    - A duration ends in `ms`, `s`, `m`, `h` or `d`. Write `«right»`.
+S048: Laros doesn't have a unit called `«unit»`
+    - For a length of time, use `ms`, `s`, `m`, `h` or `d`, for example: `5s`.
 S049: `«found»` isn't a number. Units are case-sensitive, and `«unit»` isn't one
     - Write `«right»`.
 S050: `«found»` isn't a number: the prefix is lowercase
@@ -126,16 +133,17 @@ S058: `«sign»` is JavaScript's bitwise «what» operator, which Laros doesn't 
     - «fix»
 S059: `? :` is JavaScript's, and Laros has no such operator
     - Write «instead».
-S060: «address» holds «what», which an address outside quotes can't
-    - Put the address in quotes: «right».
-S061: </«name»> closes nothing: no <«name»> is open here
-    - Remove it, or add the <«name»> it was meant to close.
-S062: this place is code already, so @{ } isn't needed here
-    - Write the expression directly without `@{ }`.
+S060: An address with a space, a quote or a `(` in it needs quotes
+    - Put them around it, for example: `url("/my file.png")`.
+S061: `</«name»>` doesn't close anything, because no `<«name»>` is open here
+    - If it's left over, take it out.
+    - If the start is missing, add `<«name»>` in front of what it should hold.
+S062: You don't need `@{ }` here, because this is code already
+    - Write only what's inside it.
 S063: text precedes the closing """ on its line, and a """ closing delimiter starts its line
     - Put the closing """ on its own line.
-S064: line «line» of this string is indented with «indent», and line «other_line» with «other_indent», so they share no indentation
-    - Indent every line of the string the same way: all tabs, or all spaces.
+S064: Some lines of this text start with tabs, and others with spaces
+    - Use the same for all of them. Laros takes away what they have in common, and it can't tell how many spaces a tab stands for.
 S065: a «what» is missing after `«sign»`
     - Write the «what», or remove the `«sign»`.
 S066: a value is missing: `«word»` tests a condition, and there's none here
@@ -144,28 +152,32 @@ S067: `«word»` starts «what» on this line, and nothing ends the one before i
     - Put `«word»` on a line of its own, or write `;` before it.
 S068: `...` isn't valid Laros code
     - «fix»
-S071: a comma can't stand between `match` arms: arms are items on lines
-    - «fix»
+S071: The cases of a `match` don't have commas between them
+    - Take the commas out, and put each case on a line of its own. On one line, write a `;` between them.
 S072: a file's top level holds declarations and setup statements, so `«found»` can't stand here
     - «fix»
 S073: `«found»` isn't a type: at the start of a statement, `«name» <` opens type arguments, never a comparison
     - Write the comparison where its value is used: after `=`, in a condition, or as an argument.
 S074: `«word»` declares nothing: its line ends before the name
     - Write the name on the same line, like `«word» total = 0`.
-S075: this `else` doesn't follow an `if` block, so there's nothing for it to continue
-    - Put it after the closing `}` of an `if`, or remove it.
+S075: This `else` doesn't belong to an `if`
+    - Write it right after the `}` of its `if`, with nothing in between.
 S076: `mock` names the function it replaces, and there's none here
     - Write the function after `mock`, like `mock api.fetch => value`.
 S077: `«found»` can't start a statement
     - Remove it, or complete the statement it belongs to.
-S078: `«found»` can't stand among a tag's attributes
-    - Remove it, or write an attribute: name="text" or name=@{value}.
+S078: This doesn't belong in a tag
+    - To add an attribute, write a name, a `=` and its value, for example: `class="note"` or `title=@{name}`.
+    - To add an attribute only sometimes, put the `if` in its value, for example: `class=@{if (open) "wide" else null}`.
+    - To show something between the tags, move it behind the `>`.
+    - If it's left over, take it out.
 S079: unexpected `«found»` in markup
     - Remove it.
 S081: this `(` is never closed, so the case's fields end at the `=>`
     - Close it with `)` after the case's fields.
-S082: <«name»> is never closed
-    - Close it with `</«name»>`.
+S082: `<«name»>` is never closed
+    - If there's something inside it, add `</«name»>` after that.
+    - If there's nothing inside it, end the tag itself with `/>`: `<«name» />`.
 S083: <«name»> is never closed: </«outer»> closes the <«outer»> around it first
     - Close it before the </«outer»>: «before»</«name»></«outer»>.
 S084: <«name»> is never closed: </«outer»> closes the <«outer»> around it first
@@ -188,8 +200,8 @@ S093: this match is a value, so each arm needs one, and this `if` has no `else`
     - Add the `else`, like: else "".
 S094: this `if` is a value, so it needs an `else`
     - Add the `else`, «fix».
-S095: `«name»` is a keyword of the language, so it can't be a name
-    - Choose another name.
+S095: `«name»` is a word that Laros uses itself, so nothing else can have that name
+    - Choose another one, for example: `«name»Result`.
 S096: a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda
     - Write a lambda, like () => { … }, with a type before each parameter.
 S097: `«found»` can't stand in head, which holds fields and meta(…) and link(…) lines
@@ -202,8 +214,9 @@ S100: `«name»` has no body
     - Write its body after its header, between `{` and `}`.
 S101: a function in an interface is a signature, so it can't have «what»
     - Write only `function`, its return type, its name and its parameters.
-S102: `«name»` can't have the type `void`: there would be nothing to put in it
-    - Write the type of the value it holds, or remove `«name»`.
+S102: `void` means that there's nothing, so `«name»` can't have it as its type
+    - If it holds something, write the type of that, for example: `string «name»`.
+    - If you don't need it, take it out.
 S103: `«name»` has no «what»
     - «fix»
 S104: `«found»` is in TypeScript's order: in Laros the type comes first
@@ -220,52 +233,56 @@ S109: «kind» is a type and a name, so it can't have «what»
     - «fix»
 S110: a parameter of «of» takes no attributes
     - Remove `«attribute»`. A record's fields take attributes, so a record can hold a value that needs one.
-S111: the parentheses of `«name»` have nothing in them
-    - Write `«name»` without them.
-S112: only a type's name goes here, so `«found»` can't follow it
-    - Write `«name»` alone.
-S113: a record is built by its name alone, so `«types»` can't stand between `«name»` and its fields
-    - Declare the value with its type instead, like `«name»«types» value = «name» { … }`.
+S111: `«name»` doesn't hold anything, so it doesn't need parentheses
+    - Take them out and write just `«name»`.
+S112: Only the name of a type goes here, without anything in `< >`
+    - Take the `< >` out.
+S113: You don't need `< >` when you make a `«name»`. Laros sees the types from its fields
+    - Take them out. If Laros can't tell, for example for an empty list, write the whole type in front of the variable: `Page<number> page = Page { items: [] }`.
 S114: «kind» takes no type parameters
     - «fix»
-S115: `«found»` has no declaration after it
-    - Remove it, or write the declaration it belongs to after it.
+S115: `«found»` has to stand in front of something, and there's nothing after it
+    - If you're not done, write the function that it belongs to below it.
+    - If it's left over, take it out.
 S116: `«attribute»` belongs to markup, so it can't stand before a declaration
     - Remove it, or move it into a component's markup.
-S117: an import can't stand below a declaration: imports come first
-    - Move it to the top of the file, above every declaration.
+S117: Every `import` goes at the top of the file
+    - Move this one up, above everything else.
 S118: a store holds values and functions, so `«found»` can't stand in it
     - «fix»
-S119: `«found»` isn't a token's value, which is a string, or a number with or without a CSS unit
-    - Write `«right»`.
+S119: Each of these values is a text in quotes, or a number with or without a CSS unit
+    - For a value of its own, write it this way, for example: `"#1a1a1a"`, `"red"`, `4px` or `700`.
+    - To use a number below zero, put it in quotes too, for example: `"-4px"`.
+    - To use another token, for example: `"var(--color-brand)"`.
 S120: an attribute's value goes in double quotes, or in @{ } when it's code
     - Write `«right»`.
 S121: `«name»` can't name a tag: a tag's name is made of letters, digits, `_` and `-`
     - «fix»
-S122: </«name»> doesn't match the <«open»> it closes
-    - Write </«open»>.
-S123: </«name»> closes nothing: no <«name»> is open here
-    - Remove it.
+S122: `</«name»>` doesn't match `<«open»>`, the tag it should close
+    - Write `</«open»>` instead.
+S123: `<«name»>` doesn't need a closing tag, because nothing can be inside it
+    - Take out the `</«name»>`.
 S124: a tag needs a name, and `<>` has none
     - Remove it and its `</>`: markup holds any number of children side by side.
 S125: this @{ } is empty, and it inserts the value written in it
     - Write a value between its braces, or remove it.
-S126: this @for shows a row per item, and it has no key
-    - Add one, like: «example».
-S127: a @catch takes two names, for the failure and its context, and no types
-    - Write `«right»`.
-S128: @catch stands only inside a <Boundary>, as its last child
-    - Move it to the end of a <Boundary>, or remove it.
-S129: `«name»` is on this tag already
+S126: This `@for` needs a `key`, so that Laros can tell its items apart when the list changes
+    - Write what's different for each of them after a `;`, for example: `@for (Todo todo of todos; key todo.id) { … }`.
+S127: A `@catch` always has two names in its parentheses, without types
+    - Write it this way, for example: `@catch (error, ctx) { … }`. The first is what went wrong. With the second, you can offer to try again: `ctx.retry()`.
+S128: A `@catch` only works as the last thing inside a `<Boundary>`
+    - To show something else when a part of the page fails, put that part and the `@catch` in one, for example: `<Boundary><Cart />@catch (error, ctx) { <p>Something broke.</p> }</Boundary>`.
+    - To handle an error in code, use a `match`, for example: `match (load()) { Ok(todo) => todo.title; Err(error) => "failed" }`.
+S129: This tag already has a `«name»`
     - Keep one of them.
 S130: this else follows the last else of its @if, so there's nothing for it to continue
     - Put its block before the last `else { … }`, or remove it. To show the text "else", write `@{"else"}`.
 S131: this closing tag has no name, and there's nothing here for it to close
     - Remove it.
-S140: `«types»` can't stand here: type arguments go right after a function's name
-    - Call the function by its name, like `name«types»(…)`, or remove `«types»`.
-S141: «what»
-    - «fix»
+S140: Types in `< >` can only follow the name of a function or of a type
+    - Take them out, or put them right behind the name, for example: `json.parse<Todo>(text)`.
+S141: Laros can't read this rate
+    - Write a number, the word `per` and a length of time, for example: `10 per 1m`. For a single minute it's still `1m`, not `m`.
 S142: `«name»` isn't a case: a case's name starts with an uppercase letter
     - Write it as its union declares it, like `«right»`.
 S143: A case of a `match` has to be a fixed text, so you can't insert a value into it
@@ -273,12 +290,12 @@ S143: A case of a `match` has to be a fixed text, so you can't insert a value in
     - To write the braces as text, put a `\` in front of each: `\{` and `\}`.
 S144: `«open»` closes with `«right»`, and this is `«wrong»`
     - Write `«right»` here, or the `«other»` that this `«wrong»` closes.
-S145: a lambda's parameters are followed by `=>`, and here `«found»` follows them
-    - Write «parameters» => «body».
+S145: There should be an arrow after the parentheses
+    - Write `=>` between them and what comes out, for example: `(number price) => price * 2`.
 S146: `«statement»` is a statement, which an arm holds only in braces
     - Put it in braces, like: => { «statement» }
-S147: an arm without braces holds one thing, and `«found»` is left over
-    - «fix»
+S147: A case without braces holds only one thing
+    - Put everything that belongs to it in braces, for example: `Free => { log.info("free"); 0 }`.
 S148: this `«close»` is one too many
     - Remove it.
 S149: Laros has no `«word»`
@@ -291,10 +308,12 @@ S152: `«found»` is how TypeScript writes this type
     - «fix»
 S153: `«found»` isn't a type: «why»
     - «fix»
-S154: `«found»` can't be assigned to
-    - Assign to a variable, or to a field or an item of one, like `todos[0].done = true`.
-S155: `«found»` can't be assigned to: where `«before»` is `null`, there's nothing to change
-    - Test the value first, like `if («tested» != null)`, and write `.` there.
+S154: This can't be changed, because it's only a value
+    - To change something, write a variable, a field or an item of a list in front of the `=`, for example: `todos[0].done = true`.
+    - To compare the two, write `==` inside a test, for example: `if (count == 5) { … }`.
+S155: You can't change something behind a `?.`, because there may be nothing there
+    - For a variable of this function, check for `null` first, and then write a `.`, for example: `if (user != null) { user.name = "Asha" }`.
+    - For one of a component or a store, copy it first, and then set a changed copy, for example: `User? current = user`, and then `if (current != null) { user = current.with(name: "Asha") }`.
 S156: Laros has no `«word»`
     - «fix»
 S157: `«word»` can't stand in a body: only a file's top level holds it
@@ -305,20 +324,22 @@ S159: Laros has no `«word»`
     - «fix»
 S160: You can't insert a value into «what», because Laros reads it before any of your code runs
     - Write it out in full, for example: `«in_full»`.
-S170: a pattern can't follow `is`
-    - To look inside a case, use `match`. To compare with a whole value, use `==`.
-S171: a unit touches its number, and `«found»` has a blank between them
+S170: `is` only checks the type or the case, so nothing can follow it in parentheses
+    - To check only which case it is, leave the parentheses out, for example: `shape is Circle`.
+    - To look inside, use a `match`, for example: `match (shape) { Circle(radius) => radius; Square(side) => side }`.
+    - To compare with a whole value, use `==`, for example: `shape == Circle(5)`.
+S171: A unit comes right after its number, without a space
     - Write `«right»`.
 S172: `«found»` isn't a type: a record is declared, and has a name
     - «fix»
-S173.test: `=` gives a variable a value. It doesn't compare
-    - «fix»
-S173.argument: a named argument takes `:`, not `=`
-    - «fix»
-S173.field: a field takes `:`, not `=`
-    - «fix»
-S173.key: a map's entry takes `:`, not `=`
-    - «fix»
+S173.test: `=` changes a variable. It doesn't compare
+    - Write `==` instead.
+S173.argument: A named value has a `:` after its name, not a `=`
+    - Write `:` instead.
+S173.field: A field has a `:` after its name, not a `=`
+    - Write `:` instead.
+S173.key: A key has a `:` after it, not a `=`
+    - Write `:` instead.
 S173.setting: a setting takes `:`, not `=`
     - «fix»
 S173.inside-a-value: an assignment has no value of its own, so nothing can use it here
@@ -327,8 +348,8 @@ S174: the type of `«name»` is written twice
     - «fix»
 S175: An `interface` only holds functions in Laros, and this one has fields
     - «fix»
-S176: a condition can't declare a variable
-    - Declare `«name»` on the line above, and test it here.
+S176: You can't make a variable inside a test
+    - Make it on the line above, and test it here, for example: `if (name != null) { … }`.
 S177: «kind» start with an uppercase letter
     - «fix»
 S178: «what»
@@ -339,16 +360,16 @@ S180: «whose»'s body has no `return`: its markup stands in it
     - «fix»
 S181: an import has one form, and this has two at once
     - Write two imports: `«first»` and `«second»`.
-S182: a declaration declares one name, and this one declares several
-    - «fix»
-S183: `«address»` is a text, and its quotes are missing
-    - Write «right».
+S182: You can only make one variable at a time
+    - Write a line for each, with its own type, for example: `number width = 5` and below it `number height = 3`.
+S183: This address is a text, and its quotes are missing
+    - Put it in quotes, for example: `"https://example.com"`.
 S184: an `after response` block has no `return`: it runs once the answer has gone
     - «fix»
-S185: «found» doesn't read `«property»`: a url(…) takes its address as it's written
-    - Put the whole `url("…")` in the property, `«property»: url("…")`, and write `var(«property»)` here.
-S186: a string over several lines stands between `"""`, and this one between backticks
-    - Write «words»: the first ends its line, and the last stands on a line of its own. The indentation that all the lines share isn't part of the text.«code»«escapes»«quotes»
+S185: CSS doesn't look up a `var(…)` inside `url(…)`, so the picture would never load
+    - Put the whole `url("…")` in the variable, for example: `--hero: url("/hero.png")`. Then write only `var(--hero)` here.
+S186: Text over several lines goes between two `"""` in Laros, not between backticks
+    - Put the first `"""` at the end of the line above the text, and the last one on a line of its own below it. Inside, a value goes in `@{ }`.
 S187: strings use double quotes, and «found» uses backticks
     - Write a call, «right»: only a single name tags a string.
 S188: `«found»` isn't written as a parameter
@@ -366,8 +387,9 @@ S191.whole-value: Between the quotes of an attribute, a value needs an `@` in fr
 S191.two-pairs: `«value»` only needs one pair of braces
     - To insert the value, write it without the inner braces: `@{«value»}`.
     - To show braces around the value, put a `\` in front of each: `\{@{«value»}\}`.
-S192: `«word»` in page text needs an @
-    - Write @«word» (…) { … }.
+S192: This `«word»` would show up on your page as text
+    - If it's code, put an `@` in front: `@«word»`.
+    - If it's part of your text, put a `\` in front of each brace: `\{` and `\}`.
 S193.dollar-sign: In Laros, a value goes in `@{ }`, not in `${ }`
     - To insert a value, write an `@` in place of the `$`, for example: `Hello @{name}`.
     - To write a `$` in front of the value, use both signs, for example: `$@{price}`.
@@ -378,26 +400,30 @@ S193.behind-a-backslash: In Laros, a value goes in `@{ }`, not in `${ }`
     - To write a `\` and then a value, double the `\`, for example: `\\@{name}`.
 F002.near: «found» names no file: there's no «file»
     - Check the path. The folder holds «near».
-F002.unknown: «found» names no file: there's no «file»
-    - Check the path.
-F003: «found» names the file «file» in another letter case
-    - Write "«right»". laros fix writes it.
+F002.unknown: There's no file at `«found»`
+    - If the file is somewhere else, change the path. A path that starts with `~/` begins at the top folder of your project, and one with `./` in the folder of this file.
+    - If you haven't made the file yet, make it: `«file»`.
+    - To import a package from npm, write only its name, for example: `"nanoid"`.
+F003: The capital letters in this path don't match the name of the file
+    - Write `«right»` instead. Some computers don't care about them, but most servers do, so Laros always goes by the exact name.
 F005: `«name»` is already declared: it's «first»
     - Give this one another name.
 F006: `«name»` isn't declared yet: it's declared below, at «line»
     - Move its declaration above this line.
-F007.near: `«name»` isn't declared
-    - Check the spelling, or declare or import it. Did you mean `«near»`?
+F007.near: There's nothing called `«name»` here
+    - Did you mean `«near»`?
 F007.unknown: `«name»` isn't declared
     - Check the spelling, or declare or import it.
-F007.in-other-files: `«name»` isn't declared
+F007.in-other-files: There's nothing called `«name»` here
     - «imports»
-F009: the default of `«name»` reads `«later»`, «what» written after it
-    - Move `«later»` before `«name»`, or work the value out in «where».
+F009: The default of `«name»` uses `«later»`, which comes after it
+    - Move `«later»` in front of `«name»`.
 F010: `«name»` is set by calling «function», which reads `«later»`, declared below
     - Move `«later»` above `«name»`.
-F011: this alternative binds «these», but the first one binds «those»: the alternatives of an or-pattern must bind the same names, so its arm can use them whichever one matched
-    - Bind the same names in every alternative, or give this alternative an arm of its own.
+F011: Both sides of the `|` have to make the same names, because the code after the arrow uses them
+    - If both sides hold the same kind of value, give it the same name, for example: `Circle(size) | Square(size) => size`.
+    - If they don't, give each side a case of its own.
+    - If you don't need them, write `_` in their place, for example: `Circle(_) | Square(_) => "shape"`.
 F012: the default of `«name»` reads `«name»` itself, which has no value until its default is worked out
     - Give `«name»` a default that doesn't read it, like a constant or a parameter or field written before it.
 F013: `«name»` is set by calling «function», which reads `«name»` itself, before it has a value
@@ -406,32 +432,38 @@ F014: «file» is the file of «kind», and «kinds» live under routes/
     - Move «name» under routes/, or rename it.
 F015: «file» is the file of «kind», and it lives at the project root
     - Move «name» to the project root, or rename it.
-F016: db/ holds only database files and their tests, and «file» is in a folder inside it
-    - Move it directly into db/, or out of db/.
+F016: The folder `db/` can't have folders inside it
+    - If it's a file for the database, move it directly into `db/`.
+    - If it isn't, move it to another place, for example to `lib/`.
 F017: db/ holds only database files and their tests, and «file» is the file of «kind»
     - Rename it, or move it out of db/.
 F018: db/ holds only database files and their tests, and «file» ends like «kind»
     - Rename it to «right», or move it out of db/.
-F019: static/ serves its files as they are, so «file» would publish its code
-    - Move it out of static/, or give it an ending like .txt if it's meant to be served as text.
+F019: Everyone could read the code in this file, because all of `static/` is public
+    - If it's part of your app, move it to another folder, for example to `lib/`.
+    - If visitors should be able to read it, give it another ending, for example `.txt`.
 F020: «found» is named like «right» in another letter case, so it isn't «kind»
     - Rename it to «right». laros fix renames it.
-F021: «file» is a binding file outside bindings/, where binding files live
-    - Move it into bindings/, and import it from there.
-F022: «path» leads out of the project
-    - Write a path that stays inside the project, starting with ./, ../ or ~/.
+F021: TypeScript files only work from the folder `bindings/`
+    - To keep it, move it there, and import it from its new place, for example: `import { slug } from "~/bindings/slug.ts"`. Each function that you import needs its types there.
+    - To have it all in Laros, write the code in a file that ends in `.lr`.
+F022: This path leads out of your project, and Laros only uses files inside it
+    - If the file is in your project, start the path at the top folder with `~/`, for example: `"~/lib/words"`.
+    - If it's somewhere else, copy it into your project, or make a package of it.
 F023: «path» is imported with no names, and only a package's stylesheet can be
     - Import names from it, or bring in local styles with a style block or app.css.
-F024: «path» is a JSON file, which can't be imported
-    - Read data through a content collection, or decode text with json.parse<T>.
+F024: You can't import a JSON file
+    - If the data never changes, write it in a Laros file, for example: `Map<string, number> prices = { "tea": 3 }`.
+    - For things like articles or recipes, make a collection, where each one is a Markdown file of its own, and read them with `content`.
+    - To read JSON that comes from somewhere else, use `json.parse`, for example: `json.parse<Todo>(text)`.
 F025: «path» is a font, and fonts aren't imported
     - Write @font-face in app.css, with the files in static/.
 F026: «path» is a CSS file of your own, which can't be imported
     - Use a style block or app.css.
-F027: «path» ends with .lr, which an import leaves off
-    - Write "«right»". laros fix writes it.
-F028.near: «file» declares no «name»
-    - It shares «names». Did you mean «near»?
+F027: You don't need the ending of a file when you import it
+    - Write `«right»` instead.
+F028.near: There's nothing called `«name»` in `«file»`
+    - Did you mean `«near»`?
 F028.other-names: «file» declares no «name»
     - It shares «names».
 F029: «name» is private to «file», so other files can't import it
@@ -440,11 +472,11 @@ F031: «name» is declared in «file», a route's file, which only test files ca
     - Move «name» to a file that shares it.
 F033: «path» is an asset, which is imported with one name
     - Import it with one name of your choosing, like import hero from "«path»".
-F034.near: no type named «name» is declared or imported
-    - Check the spelling, or import it: import { «name» } from "…". Did you mean «near»?
+F034.near: There's no type called `«name»` here
+    - Did you mean `«near»`?
 F034.unknown: no type named «name» is declared or imported
     - Check the spelling, or import it: import { «name» } from "…".
-F034.in-other-files: no type named «name» is declared or imported
+F034.in-other-files: There's no type called `«name»` here
     - «imports»
 F036.near: no module named «name» is imported
     - Check the spelling, or import it: import * as «name» from "…". Did you mean «near»?
@@ -454,16 +486,17 @@ F038.near: `«name»` isn't a type parameter of this function
     - Write one of the function's own type parameters before `is`. Did you mean «near»?
 F038.unknown: `«name»` isn't a type parameter of this function
     - Write one of the function's own type parameters before `is`.
-F039: `self` is written only inside an impl, where it's the value the method was called on
-    - Take the value as a parameter instead.
+F039: `self` only works inside an `impl`, where it's the value that the function was called on
+    - To use a value in a normal function, take it in the parentheses, for example: `function string label(Todo todo)`.
+    - To make a function that you can call with a dot, put it in an `impl`, for example: `impl Todo { function string label() { return self.title } }`.
 F040: a file's top level runs only setup statements, and «call» is «whose», not a package's
     - «fix».
 F041: «file» takes no setup statements
     - Write it in the function that needs it.
 F042: db.«found» names the database file «file» in another letter case
     - Write db.«right». laros fix writes it.
-F043.near: db/ has no file «name».lr, so there's no db.«name»
-    - Did you mean «near»?
+F043.near: There's no file called `«name».lr` in `db/`
+    - Did you mean `«near»`?
 F043.unknown: db/ has no file «name».lr, so there's no db.«name»
     - Check the spelling, or add db/«name».lr.
 F044.near: «file» declares no «name»
@@ -478,14 +511,14 @@ F044.no-functions: «file» declares no «name»
     - It has no functions.
 F045: db.«found» reaches only the functions of «file», and «name» is «kind»
     - «fix».
-F046.near: env has no «name»
-    - Did you mean «near»?
+F046.near: There's no environment variable called `«name»`
+    - Did you mean `«near»`?
 F046.unknown: env has no «name»
     - Check the spelling, or declare it in the env block of app.config.lr.
-F047.near: content has no «name»: no .content.lr file declares a collection of that name
-    - Did you mean «near»?
-F047.unknown: content has no «name»: no .content.lr file declares a collection of that name
-    - Check the spelling, or declare it in a .content.lr file.
+F047.near: There's no collection called `«name»`
+    - Did you mean `«near»`?
+F047.unknown: There's no collection called `«name»`
+    - Make one in a file that ends in `.content.lr`, for example `recipes.content.lr`.
 F048: `«name»` is already set, at «line»
     - Keep one of them.
 F049: «name» is a type of your own, which is written without a dot
@@ -500,8 +533,8 @@ F053: «path» ends with «ending», and the file of that name is «file»
     - Write "«right»". laros fix writes it.
 F054: «path» ends with «ending», and TypeScript or JavaScript of your own is imported only from a .ts file in bindings/
     - Put its code in a .ts file in bindings/, and import it from there.
-F055: the value of `«name»` reads `«name»` itself, which has no value yet
-    - Give `«name»` a first value that doesn't need it.
+F055: `«name»` can't use itself in its first value, because it doesn't have one yet
+    - Give it something else to start with, for example: `number «name» = 0`.
 F057.ending: A «kind» needs a file that ends in `«ending»`
     - If this file is only for «what», call it `«file»`.
     - If there's more in it, move «what» to a file of its own.
@@ -559,31 +592,33 @@ F060.expose-beside-other-code: `expose` only works in a file that ends in `.serv
     - Move the function to a file of its own, for example `«file»`, and import it here.
 F060.expose-something-else: `expose` only works in front of a function
     - Take it out.
-G001.near: `«block»` has no setting `«name»`
+G001.near: `«block»` doesn't have a setting called `«name»`
     - Did you mean `«near»`?
 G001.other-tools-name: `«block»` has no setting `«name»`
     - In Laros it's `«ours»`, like `«example»`.
-G001.none-like-it: `«block»` has no setting `«name»`
-    - Its settings are «names».
-G001.only-one: `«block»` has no setting `«name»`
-    - Its one setting is `«only»`.
-G002: `«name»` belongs in «home»
-    - Write it like `«example»`.
-G003: `«name»` takes «takes»
-    - Write it like `«example»`.
-G004.setting: `«name»` ships later
-    - Leave it out for now.
-G004.target-on-node: `«name»` ships later
-    - Use `Custom(…)` for now, on a host that runs Node 26 or later.
-G004.target-of-its-own: `«name»` ships later
-    - Choose another target for now. `Custom(…)` needs Node 26, and `«name»` has a runtime of its own.
-G005: `«name»` can't come from `env`
-    - Write the value here, like `«example»`.
-G006: `«name»` takes a `«type»` variable, and `«variable»` isn't one
-    - Declare it `«type» «variable»`.
-G007: `«name»` needs «missing»
-    - Write it like `«example»`.
-G008: an environment variable holds text, so it can't be a `«type»`
-    - Write a type like `string`, `number` or `boolean`.
-H002: this <img> has no alt
-    - Add alt="..." that describes the image, or alt="" if it's purely decorative.
+G001.none-like-it: `«block»` doesn't have a setting called `«name»`
+    - You can use these here: «names».
+G001.only-one: `«block»` doesn't have a setting called `«name»`
+    - The only one you can use here is `«only»`.
+G002: `«name»` goes inside «home»
+    - Move it there, for example: `«example»`.
+G003: `«name»` needs «takes»
+    - For example: `«example»`.
+G004.setting: `«name»` isn't in this version of Laros yet
+    - Take it out for now. It's planned for a later one.
+G004.target-on-node: Laros can't build for `«name»` yet
+    - It's planned for a later version. Until then, use `Custom(…)`. That works where your host runs Node 26 or newer.
+G004.target-of-its-own: Laros can't build for `«name»` yet
+    - It's planned for a later version. Until then, choose a host that runs Node 26, for example: `target: Node(port: 3000)` for your own server, or `target: Vercel(plan: Hobby)`.
+G005: `«name»` can't come from an environment variable
+    - Laros needs it when it builds your app, so write the value itself here, for example: `«example»`.
+G006: `«name»` needs a `«type»`, and `«variable»` isn't one
+    - In the `env` block, write `«type» «variable»`.
+G007: `«name»` doesn't work without «missing»
+    - Add what's missing, for example: `«example»`.
+G008: Laros can't read a `«type»` from an environment variable
+    - For a value of its own, use a type like `string`, `number` or `boolean`, for example: `string host`. You can turn it into something else where you need it.
+    - For one of a few fixed words, make a `union` in another file, and import it here, for example: `union Mode = Dev | Prod`.
+H002: This picture doesn't have an `alt`, the text for people who can't see it
+    - If the picture shows something, say what, for example: `alt="A red bicycle"`.
+    - If it's only decoration, write `alt=""`. Then screen readers skip it.

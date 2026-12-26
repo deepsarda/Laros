@@ -33,8 +33,9 @@ const MOST: usize = 100;
 /// The most characters a fix line has of one piece of code that it tells you to write.
 const MOST_WRITTEN: usize = 300;
 
-/// The most characters of a message or a fix line that are no part of the code: its own words.
-const LONGEST_SENTENCES: usize = 250;
+/// The most characters of a message or its help that are no part of the code: its own words, with a line
+/// of the help for each thing that the reader could have meant.
+const LONGEST_SENTENCES: usize = 600;
 
 /// The most characters that the quote of a code in [`QUOTES_A_WORD`] has.
 const LONGEST_WORD: usize = 40;

@@ -218,7 +218,7 @@ ControlCharacter: a control character
 MisplacedByteOrderMark: a byte-order mark that isn't the file's first character
 NonBreakingSpace: a non-breaking space
 SpaceCharacter: a space that isn't an ordinary one
-SingleQuotes: single ones
+SingleQuotes: single quotes
 Backticks: backticks
 OrBetweenTripleQuotes: , or between `"""` if its text has several lines
 TripleQuotesForBackticks: `"""` for each backtick

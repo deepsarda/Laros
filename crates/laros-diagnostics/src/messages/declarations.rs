@@ -3,8 +3,11 @@
 messages! {
     F039 {
         holes: [],
-        text: "`self` is written only inside an impl, where it's the value the method was called on",
-        help: ["Take the value as a parameter instead."],
+        text: "`self` only works inside an `impl`, where it's the value that the function was called on",
+        help: [
+            "To use a value in a normal function, take it in the parentheses, for example: `function string label(Todo todo)`.",
+            "To make a function that you can call with a dot, put it in an `impl`, for example: `impl Todo { function string label() { return self.title } }`.",
+        ],
     }
     F045 {
         holes: [found, file, name, kind, fix],
@@ -13,8 +16,8 @@ messages! {
     }
     S095 {
         holes: [name],
-        text: "`«name»` is a keyword of the language, so it can't be a name",
-        help: ["Choose another name."],
+        text: "`«name»` is a word that Laros uses itself, so nothing else can have that name",
+        help: ["Choose another one, for example: `«name»Result`."],
     }
     S100 {
         holes: [name],
@@ -28,8 +31,11 @@ messages! {
     }
     S102 {
         holes: [name],
-        text: "`«name»` can't have the type `void`: there would be nothing to put in it",
-        help: ["Write the type of the value it holds, or remove `«name»`."],
+        text: "`void` means that there's nothing, so `«name»` can't have it as its type",
+        help: [
+            "If it holds something, write the type of that, for example: `string «name»`.",
+            "If you don't need it, take it out.",
+        ],
     }
     S106 {
         holes: [kind, fix],
@@ -43,18 +49,20 @@ messages! {
     }
     S111 {
         holes: [name],
-        text: "the parentheses of `«name»` have nothing in them",
-        help: ["Write `«name»` without them."],
+        text: "`«name»` doesn't hold anything, so it doesn't need parentheses",
+        help: ["Take them out and write just `«name»`."],
     }
     S112 {
         holes: [found, name],
-        text: "only a type's name goes here, so `«found»` can't follow it",
-        help: ["Write `«name»` alone."],
+        unsaid: "«found» «name»",
+        text: "Only the name of a type goes here, without anything in `< >`",
+        help: ["Take the `< >` out."],
     }
     S113 {
         holes: [types, name],
-        text: "a record is built by its name alone, so `«types»` can't stand between `«name»` and its fields",
-        help: ["Declare the value with its type instead, like `«name»«types» value = «name» { … }`."],
+        unsaid: "«types»",
+        text: "You don't need `< >` when you make a `«name»`. Laros sees the types from its fields",
+        help: ["Take them out. If Laros can't tell, for example for an empty list, write the whole type in front of the variable: `Page<number> page = Page { items: [] }`."],
     }
     S114 {
         holes: [kind, fix],
@@ -63,8 +71,11 @@ messages! {
     }
     S115 {
         holes: [found],
-        text: "`«found»` has no declaration after it",
-        help: ["Remove it, or write the declaration it belongs to after it."],
+        text: "`«found»` has to stand in front of something, and there's nothing after it",
+        help: [
+            "If you're not done, write the function that it belongs to below it.",
+            "If it's left over, take it out.",
+        ],
     }
     S118 {
         holes: [found, fix],
@@ -73,8 +84,13 @@ messages! {
     }
     S119 {
         holes: [found, right],
-        text: "`«found»` isn't a token's value, which is a string, or a number with or without a CSS unit",
-        help: ["Write `«right»`."],
+        unsaid: "«found» «right»",
+        text: "Each of these values is a text in quotes, or a number with or without a CSS unit",
+        help: [
+            "For a value of its own, write it this way, for example: `\"#1a1a1a\"`, `\"red\"`, `4px` or `700`.",
+            "To use a number below zero, put it in quotes too, for example: `\"-4px\"`.",
+            "To use another token, for example: `\"var(--color-brand)\"`.",
+        ],
     }
     S142 {
         holes: [name, right],

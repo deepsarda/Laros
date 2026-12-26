@@ -48,17 +48,19 @@ impl Hash for MessageRow {
 }
 
 impl MessageRow {
-    /// This row. The build stops at one with a `«…»` that isn't in its list of holes, or with a hole that
-    /// no sentence has.
-    pub(crate) const fn checked(self) -> Self {
+    /// This row. The build stops at one with a `«…»` that isn't in its list of holes, and at one with a hole
+    /// that no sentence has, unless `unsaid` names it: `"«text» «fix»"`. That list has to be right as well.
+    pub(crate) const fn checked(self, unsaid: &str) -> Self {
         let mut used = holes_used(self.text, self.holes);
         let mut line = 0;
         while line < self.help.len() {
             used |= holes_used(self.help[line], self.holes);
             line += 1;
         }
+        let unsaid = holes_used(unsaid, self.holes);
+        assert!(used & unsaid == 0, "a sentence has a hole that's `unsaid`");
         assert!(
-            used.count_ones() as usize == self.holes.len(),
+            (used | unsaid).count_ones() as usize == self.holes.len(),
             "no sentence of this message has one of its holes"
         );
         if let Some(fix) = self.quick_fix {

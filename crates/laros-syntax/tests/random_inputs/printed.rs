@@ -56,7 +56,8 @@ fn errors_print_the_same_from_the_tokens_as_from_the_parse() {
         ("body", "a = ++\n".repeat(20), "++"),
         ("body", "a = --> ++\n".repeat(20), "++"),
         ("body", "if (a = b /* c */ + d) { e() }\n".to_owned(), "a"),
-        ("body", "x = 'it is'\ny = 'é😀'\n".to_owned(), "\"é😀\""),
+        // Characters of two and of four bytes.
+        ("body", "x = 'it is'\ny = é𝒂\n".to_owned(), "é𝒂"),
         ("body", "x = f(a,\r\n  b) === c\n".to_owned(), "=="),
         ("body", "((((((((((".repeat(4), "("),
         ("content", "<p class='a @{b}'>c</q>\n".to_owned(), "@{b}"),

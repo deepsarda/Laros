@@ -1,5 +1,6 @@
 //! Tests of reading an example's marks, and of comparing its syntax errors with them.
 
+use laros_diagnostics::messages::S035;
 use laros_docs::Entry;
 use laros_syntax::parse_body_snippet;
 
@@ -7,7 +8,7 @@ use crate::check::{
     ExampleCheck, SyntaxFinding, check_example, compare_with_marks, example_file, syntax_findings,
 };
 use crate::comment_marks::{Marks, read_marks};
-use crate::tests::{clean, example, example_under};
+use crate::tests::{clean, example, example_under, finding, starts_with_a_minus};
 
 fn on_line(code: &'static str, line: usize) -> SyntaxFinding {
     SyntaxFinding {
@@ -94,24 +95,10 @@ fn the_same_line_unmarked_is_an_unexpected_syntax_error_with_its_place_and_messa
     assert_eq!(
         check_example(&ex),
         ExampleCheck {
-            unexpected: vec![s017(23, 2)],
+            unexpected: vec![starts_with_a_minus(&ex.code)],
             ..clean(Entry::Body)
         }
     );
-}
-
-/// `S017`'s message, from the code table.
-const S017_MESSAGE: &str =
-    "this line starts with `-`, which could subtract from the line above or start a new value";
-
-/// The `S017` that a `-` at `start`, on example line `line`, gives.
-fn s017(start: usize, line: usize) -> SyntaxFinding {
-    SyntaxFinding {
-        code: "S017",
-        range: Some((start, start + 1)),
-        line: Some(line),
-        message: String::from(S017_MESSAGE),
-    }
 }
 
 #[test]
@@ -120,7 +107,7 @@ fn a_line_marked_error_is_valid_syntax_so_a_syntax_error_on_it_is_unexpected() {
     assert_eq!(
         check_example(&ex),
         ExampleCheck {
-            unexpected: vec![s017(23, 2)],
+            unexpected: vec![starts_with_a_minus(&ex.code)],
             unchecked_marks: 1,
             ..clean(Entry::Body)
         }
@@ -180,14 +167,7 @@ fn a_files_placeholders_are_code_left_out_and_its_other_errors_stay() {
     let broken = "function number f() { ... }\nnumber change = paid\n  - discount";
     assert_eq!(
         syntax_findings(Entry::File, broken),
-        vec![SyntaxFinding {
-            code: "S017",
-            range: Some((51, 52)),
-            line: Some(3),
-            message: String::from(
-                "this line starts with `-`, which could subtract from the line above or start a new value"
-            ),
-        }]
+        vec![starts_with_a_minus(broken)]
     );
 }
 
@@ -203,16 +183,6 @@ fn a_fragments_placeholders_are_read_as_placeholders_by_its_entry() {
 /// A file that writes a `messages` block, which ships later, with `rest` after it.
 fn messages_then(rest: &str) -> String {
     format!("messages {{\n  signOut() = \"Sign out\"\n}}\n{rest}")
-}
-
-/// The `S035` that `messages`, a file's first word, gives.
-fn s035() -> SyntaxFinding {
-    SyntaxFinding {
-        code: "S035",
-        range: Some((0, 8)),
-        line: Some(1),
-        message: String::from("`messages` ships later, so it isn't available in this version"),
-    }
 }
 
 #[test]
@@ -236,10 +206,12 @@ fn an_example_under_a_later_heading_or_in_a_subsection_of_one_may_say_it_ships_l
 #[test]
 fn an_example_under_no_later_heading_must_not_say_it_ships_later() {
     for headings in ["", "# Fonts *(later)*\n# What comes later"] {
+        let ex = example_under(headings, &messages_then(""));
+        let later = S035 { word: "messages" };
         assert_eq!(
-            check_example(&example_under(headings, &messages_then(""))),
+            check_example(&ex),
             ExampleCheck {
-                unexpected: vec![s035()],
+                unexpected: vec![finding(&ex.code, "messages", 0, later)],
                 ..clean(Entry::File)
             },
             "{headings}"
@@ -253,18 +225,10 @@ fn an_example_under_a_later_heading_may_give_no_other_syntax_error() {
         "# Translations *(later)*",
         &messages_then("number change = paid\n  - discount"),
     );
-    let at = ex.code.find("- discount").expect("the `-` line");
     assert_eq!(
         check_example(&ex),
         ExampleCheck {
-            unexpected: vec![SyntaxFinding {
-                code: "S017",
-                range: Some((at, at + 1)),
-                line: Some(5),
-                message: String::from(
-                    "this line starts with `-`, which could subtract from the line above or start a new value"
-                ),
-            }],
+            unexpected: vec![starts_with_a_minus(&ex.code)],
             later: 1,
             ..clean(Entry::File)
         }

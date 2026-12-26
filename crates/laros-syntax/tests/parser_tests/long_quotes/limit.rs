@@ -1,44 +1,66 @@
 //! Where a quote stops: after 100 characters of the code as it's printed, wherever that falls,
 //! with a `…` only when something is left out. The error's place and its edit hold all the code.
+//!
+//! The quote is printed by itself here, from the parse, so that no message has to have one.
 
-use laros_diagnostics::Code;
+use std::ops::Range;
 
-use super::super::{Diag, Entry, at, check};
+use laros_base::TextRange;
+use laros_diagnostics::{
+    Anchor, Arg, MessageLine, NoSource, NoteId,
+    messages::{S006, S154},
+};
 
-use crate::diag_in_full;
+use super::super::{Diag, Entry, at, check, diag};
 
 fn a(count: usize) -> String {
     "a".repeat(count)
 }
 
-/// Asserts the one error of `'{inner}'`, whose message quotes it as `quote`: its place is the
-/// whole string, and `laros fix` writes the whole text.
+/// Asserts that `input` has the one error `expected`, and that a message's first line quotes the code at
+/// its place as `quote`.
+#[track_caller]
+fn assert_quoted(entry: Entry, input: &str, expected: Diag, quote: &str) {
+    let Range { start, end } = expected.at;
+    let checked = check(entry, input);
+    assert_eq!(checked.diags, [expected]);
+    let place = |byte| u32::try_from(byte).expect("a short text").into();
+    let code = Arg::Quote(Anchor::Syntax {
+        file: checked.parse.file().clone(),
+        range: TextRange::new(place(start), place(end)),
+    });
+    assert_eq!(code.print(&checked.parse, MessageLine::First), quote);
+}
+
+/// The one error of `string` in `input`: its place is the whole string, and `laros fix` writes `right`.
+fn single_quotes(input: &str, string: &str, right: &str) -> Diag {
+    let message = S006 {
+        found: string,
+        words: NoteId::SingleQuotes,
+        right,
+    };
+    diag(message, at(input, string, 0), string).safe(right)
+}
+
+/// Asserts that `'{inner}'` is quoted as `quote`.
+#[track_caller]
 fn assert_string(inner: &str, quote: &str) {
     let string = format!("'{inner}'");
     let input = format!("x = {string}\n");
-    let message = format!("strings use double quotes, and {quote} uses single ones");
-    let fix = format!("Write \"{inner}\". laros fix writes it.");
-    let expected = diag_in_full(Code::S006, at(&input, &string, 0), &string, &message, &fix)
-        .safe(&format!("\"{inner}\""));
-    assert_eq!(check(Entry::File, &input).diags, [expected]);
+    let expected = single_quotes(&input, &string, &format!("\"{inner}\""));
+    assert_quoted(Entry::File, &input, expected, quote);
 }
 
-/// The one error of a statement that assigns to `target`, which can't be assigned to and which
-/// the message quotes as `quote`: its place is all of `target`.
-fn not_assignable(input: &str, target: &str, quote: &str) -> Diag {
-    diag_in_full(
-        Code::S154,
-        at(input, target, 0),
-        target,
-        &format!("`{quote}` can't be assigned to"),
-        "Assign to a variable, or to a field or an item of one, like `todos[0].done = true`.",
-    )
+/// The one error of a statement that assigns to `target`, which can't be assigned to: its place is all of
+/// `target`.
+fn not_assignable(input: &str, target: &str) -> Diag {
+    diag(S154 { found: target }, at(input, target, 0), target)
 }
 
+#[track_caller]
 fn assert_target(target: &str, quote: &str) {
     let input = format!("{target} = 1\n");
-    let expected = not_assignable(&input, target, quote);
-    assert_eq!(check(Entry::Body, &input).diags, [expected]);
+    assert_quoted(Entry::Body, &input, not_assignable(&input, target), quote);
 }
 
 #[test]
@@ -150,8 +172,7 @@ fn a_quote_cut_after_spaces_keeps_them() {
 fn spaces_and_comments_after_100_characters_of_code_are_not_cut_code() {
     let list = format!("[{}]", a(98));
     let input = format!("{list}   <!-- {} --> = 1\n", a(200));
-    let expected = not_assignable(&input, &list, &list);
-    assert_eq!(check(Entry::Body, &input).diags, [expected]);
+    assert_quoted(Entry::Body, &input, not_assignable(&input, &list), &list);
 }
 
 /// "Code it tells you to write stands there whole, up to 300 characters, since people copy it;
@@ -166,13 +187,10 @@ fn a_fix_line_writes_300_characters_of_code_and_the_edit_all_of_it() {
     ] {
         let string = format!("'{}'", a(count));
         let input = format!("x = {string}\n");
-        let message = format!(
-            "strings use double quotes, and '{}… uses single ones",
-            a(99)
-        );
-        let fix = format!("Write {written}. laros fix writes it.");
-        let expected = diag_in_full(Code::S006, at(&input, &string, 0), &string, &message, &fix)
-            .safe(&format!("\"{}\"", a(count)));
+        let right = format!("\"{}\"", a(count));
+        let expected = single_quotes(&input, &string, &right);
         assert_eq!(check(Entry::File, &input).diags, [expected], "{count}");
+        let in_the_fix = Arg::from(right.as_str()).print(&NoSource, MessageLine::Fix);
+        assert_eq!(in_the_fix, written, "{count}");
     }
 }

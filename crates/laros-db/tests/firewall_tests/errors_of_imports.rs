@@ -5,7 +5,10 @@
 //! import's error alone resolves no body again, and one that changes a name resolves those of the file.
 
 use laros_db::{ItemId, LarosDb, body_resolution, file_items, file_scope, front_end_diagnostics};
-use laros_diagnostics::Code;
+use laros_diagnostics::{
+    Message,
+    messages::{F002, F028},
+};
 
 use crate::{
     Keys, REPARSE, SCOPE, Shown, executed_queries, forget_executed_queries, fp, nth_range, queries,
@@ -22,43 +25,41 @@ const LIB_TEXT: &str = concat!(
     "function number one() { return 1 }\n",
     "function number two() { return 2 }\n",
 );
-/// `on` and `far` have an error at their import, and `f` uses them beside `two`.
+/// `rate` and `far` have an error at their import, and `f` uses them beside `two`.
 const READER_TEXT: &str = concat!(
-    "import { on, two } from \"./b\"\n",
+    "import { rate, two } from \"./b\"\n",
     "import { far } from \"./cat\"\n",
-    "function number f() { return two() + on() + far() }\n",
+    "function number f() { return two() + rate() + far() }\n",
     "function number g() { return 3 }\n",
 );
 
-/// The error at an import's name that `lib/b.lr` doesn't declare.
-fn declares_no(name: &str, fix: &str) -> Shown {
+/// The error `message` at `written`, the first time the reader has it.
+fn error(written: &str, message: impl Into<Message>) -> Shown {
     Shown {
-        code: Code::F028,
-        at: (String::from(READER), Some(nth_range(READER_TEXT, name, 0))),
-        text: Some(String::from(name)),
-        message: format!("lib/b.lr declares no {name}"),
-        fix: String::from(fix),
-        edit: None,
+        at: (
+            String::from(READER),
+            Some(nth_range(READER_TEXT, written, 0)),
+        ),
+        text: Some(String::from(written)),
+        ..Shown::saying(message)
     }
+}
+
+/// The error at an import's name that `lib/b.lr`, which shares `names`, doesn't declare.
+fn declares_no(name: &str, names: &str) -> Shown {
+    let file = "lib/b.lr";
+    error(name, F028::OtherNames { name, file, names })
 }
 
 /// The error at the path that names no file.
-fn no_file(fix: &str) -> Shown {
-    Shown {
-        code: Code::F002,
-        at: (
-            String::from(READER),
-            Some(nth_range(READER_TEXT, "\"./cat\"", 0)),
-        ),
-        text: Some(String::from("\"./cat\"")),
-        message: String::from("./cat names no file: there's no lib/cat.lr"),
-        fix: String::from(fix),
-        edit: None,
-    }
+fn no_file() -> Shown {
+    let (found, file) = ("./cat", NOWHERE);
+    error("\"./cat\"", F002::Unknown { found, file })
 }
 
-fn on_is_near_one() -> Shown {
-    declares_no("on", "It shares one and two. Did you mean one?")
+/// The errors of the two files as they are at first.
+fn at_first() -> [Shown; 2] {
+    [declares_no("rate", "one and two"), no_file()]
 }
 
 fn errors(db: &LarosDb) -> Vec<Shown> {
@@ -72,7 +73,7 @@ fn read_once() -> (LarosDb, Keys) {
     let mut db = LarosDb::with_event_logging();
     db.set_file(fp(LIB), LIB_TEXT);
     db.set_file(fp(READER), READER_TEXT);
-    assert_eq!(errors(&db), [on_is_near_one(), no_file("Check the path.")]);
+    assert_eq!(errors(&db), at_first());
     let keys = Keys::files(&db, &[LIB, READER])
         .path(&db, NOWHERE)
         .items(&db, READER);
@@ -90,8 +91,8 @@ fn an_edit_that_changes_an_import_errors_text_alone_resolves_no_body_again() {
         fp(LIB),
         format!("{LIB_TEXT}function number three() {{ return 3 }}\n"),
     );
-    let lists_three = declares_no("on", "It shares one, two and three. Did you mean one?");
-    assert_eq!(errors(&db), [lists_three, no_file("Check the path.")]);
+    let lists_three = declares_no("rate", "one, two and three");
+    assert_eq!(errors(&db), [lists_three, no_file()]);
     assert_eq!(
         executed_queries(&db, &keys),
         queries(&[
@@ -109,8 +110,14 @@ fn an_edit_that_changes_an_import_errors_text_alone_resolves_no_body_again() {
     let reader = db.laros_file(&fp(READER)).expect("a Laros file");
     let names = file_scope(&db, reader);
     db.set_file(fp(NEAR), "function number far() { return 1 }\n");
-    let holds_cats = no_file("Check the path. The folder holds cats.lr.");
-    assert_eq!(errors(&db), [on_is_near_one(), holds_cats]);
+    let holds_cats = F002::Near {
+        found: "./cat",
+        file: NOWHERE,
+        near: "cats.lr",
+    };
+    let holds_cats = error("\"./cat\"", holds_cats);
+    let [lists_two, _] = at_first();
+    assert_eq!(errors(&db), [lists_two, holds_cats]);
     assert_eq!(
         executed_queries(&db, &keys),
         queries(&[
@@ -148,9 +155,9 @@ fn an_edit_that_changes_a_name_a_body_uses_resolves_the_bodies_of_the_file_again
     assert_eq!(
         errors(&db),
         [
-            declares_no("on", "It shares one and owt. Did you mean one?"),
-            declares_no("two", "It shares one and owt."),
-            no_file("Check the path."),
+            declares_no("rate", "one and owt"),
+            declares_no("two", "one and owt"),
+            no_file(),
         ]
     );
     assert_eq!(executed_queries(&db, &keys), ran);
@@ -159,7 +166,7 @@ fn an_edit_that_changes_a_name_a_body_uses_resolves_the_bodies_of_the_file_again
 
     forget_executed_queries(&db);
     db.set_file(fp(LIB), LIB_TEXT);
-    assert_eq!(errors(&db), [on_is_near_one(), no_file("Check the path.")]);
+    assert_eq!(errors(&db), at_first());
     assert_eq!(executed_queries(&db, &keys), ran);
     assert_eq!(file_scope(&db, reader), names);
     assert_eq!(f(&db), resolved);

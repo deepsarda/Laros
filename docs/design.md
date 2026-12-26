@@ -325,13 +325,14 @@ Open the address it prints: `http://localhost:3000` unless you pass `--port`. Ev
 When your code has a mistake, the compiler shows **where** it is, explains **what's wrong**, shows the line with the wrong part marked, and names the fix:
 
 ```
-error[H002]: this <img> has no alt (product/page.lr:12).
+error[H002]: This picture doesn't have an `alt`, the text for people who can't see it (product/page.lr:12).
           12 |   <img src="/shoe.jpg">
              |   ^^^^^^^^^^^^^^^^^^^^^
-             Add alt="..." that describes the image, or alt="" if it's purely decorative.
+             - If the picture shows something, say what, for example: `alt="A red bicycle"`.
+             - If it's only decoration, write `alt=""`. Then screen readers skip it.
 ```
 
-**Every message has this shape**: `error` or `warning`, a code, what's wrong, the file and line, then the source line with the wrong part marked, then one line with the fix. The code is a letter for the area and three digits. To read more about one, pass it to `laros explain`, as in `npx laros explain H002`.
+**Every message has this shape**: `error` or `warning`, a code, what's wrong, the file and line, then the source line with the wrong part marked, then the fix: one line, or one for each thing you could have meant. The code is a letter for the area and three digits. To read more about one, pass it to `laros explain`, as in `npx laros explain H002`.
 
 > **Note:** most examples in this guide leave the code, the path and the source line out of a message, to keep them short.
 
@@ -7372,8 +7373,9 @@ number change = paid
 ```
 
 ```
-error: this line starts with `-`, which could subtract from the line above or start a new value.
-       Put the `-` at the end of the line above, or write `(-discount)`.
+error: This line starts with a `-`, and Laros can't tell what that belongs to.
+       - To subtract, put the `-` at the end of the line above.
+       - To start with a negative number, put it in parentheses, for example: `(-1)`.
 ```
 
 ### Comments
@@ -9612,7 +9614,7 @@ error: the value of `total` reads `total` itself, which has no value yet.
 error: no type named Ordr is declared or imported.
        Check the spelling, or import it: import { Ordr } from "…".
 
-error: `cart` isn't declared.
+error: There's nothing called `cart` here.
        To use the one in `lib/shop.lr`, import it at the top: `import { cart } from "~/lib/shop"`.
 
 error: the default of `first` reads `last`, a parameter written after it.
@@ -11752,8 +11754,8 @@ component Hero() {
 error: this url( is never closed, so it ends at the end of its line (hero.component.lr:5).
        Close it with ) on the same line: url(bg.png).
 
-error: url(a b.png) holds a space, which an address outside quotes can't (hero.component.lr:7).
-       Put the address in quotes: url("a b.png").
+error: An address with a space, a quote or a `(` in it needs quotes (hero.component.lr:7).
+       Put them around it, for example: `url("/my file.png")`.
 ```
 
 ### Scope
@@ -20791,10 +20793,11 @@ What hover and `laros inspect` say about placement, case by case, is in The grap
 | `@deprecated(reason, replacedBy:)` | Warns wherever it's used; with `replacedBy:`, `laros fix` swaps the name | later |
 
 ```
-error[H002]: this <img> has no alt (product/page.lr:12).
+error[H002]: This picture doesn't have an `alt`, the text for people who can't see it (product/page.lr:12).
           12 |   <img src="/shoe.jpg">
              |   ^^^^^^^^^^^^^^^^^^^^^
-             Add alt="..." that describes the image, or alt="" if it's purely decorative.
+             - If the picture shows something, say what, for example: `alt="A red bicycle"`.
+             - If it's only decoration, write `alt=""`. Then screen readers skip it.
 ```
 
 **An error whose fix `laros fix` can write says what it writes**, and when it can't, why:
@@ -30543,26 +30546,27 @@ CodeRow {
 **4. The terminal** prints the one message shape, with the path from the project root, as 20.3 prints it:
 
 ```text
-error[H002]: this <img> has no alt (product/page.lr:12).
-             Add alt="..." that describes the image, or alt="" if it's purely decorative.
+error[H002]: This picture doesn't have an `alt`, the text for people who can't see it (product/page.lr:12).
+             - If the picture shows something, say what, for example: `alt="A red bicycle"`.
+             - If it's only decoration, write `alt=""`. Then screen readers skip it.
 ```
 
 **5. `laros check --json`** writes the object of 20.3's shape:
 
 ```json
 { "severity": "error", "code": "H002", "lint": "useAltText",
-  "message": "this <img> has no alt", "fix": "Add alt=…",
+  "message": "This picture doesn't have an `alt`, …", "fix": "If the picture shows something, …",
   "file": "product/page.lr", "line": 12, "column": 5, "endLine": 12, "endColumn": 30, "chain": [], "more": 0 }
 ```
 
-`message` is the row's first line and `fix` its fix line, each filled from `args` (cut short here).
+`message` is the row's first line and `fix` its help, each filled from `args` (cut short here).
 
 **6. The editor** gets one entry of `textDocument/publishDiagnostics` for `product/page.lr`. The protocol counts lines and columns from 0, and columns in UTF-16 units:
 
 ```json
 { "range": { "start": { "line": 11, "character": 4 }, "end": { "line": 11, "character": 29 } },
   "severity": 1, "code": "H002", "source": "laros",
-  "message": "this <img> has no alt.\nAdd alt=…" }
+  "message": "This picture doesn't have an `alt`, ….\nIf the picture shows something, …" }
 ```
 
 `severity` is the protocol's number: 1 for an error, 2 for a warning. The `message` is the terminal's text without the code and the path, which the editor shows itself.

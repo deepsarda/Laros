@@ -7,6 +7,10 @@ mod placement;
 mod swallowed_marks;
 mod verdict;
 
+use laros_diagnostics::{
+    Message, NoSource, NoteId,
+    messages::{S006, S017},
+};
 use laros_docs::{DocExample, Entry, ExtractionResult, extract_from_markdown};
 
 use crate::check::{ExampleCheck, SyntaxFinding};
@@ -54,28 +58,39 @@ pub(crate) fn clean(entry: Entry) -> ExampleCheck {
     }
 }
 
-/// The error `code` that says `message`, at the `nth` `written` of `text`.
-fn finding(
+/// The error `message` at the `nth` `written` of `text`.
+pub(crate) fn finding(
     text: &str,
-    code: &'static str,
     written: &str,
     nth: usize,
-    message: &str,
+    message: impl Into<Message>,
 ) -> SyntaxFinding {
+    let message = message.into();
     let (start, _) = text
         .match_indices(written)
         .nth(nth)
         .unwrap_or_else(|| panic!("{written} in {text}"));
     SyntaxFinding {
-        code,
+        code: message.code().as_str(),
         range: Some((start, start + written.len())),
         line: Some(1 + text[..start].matches('\n').count()),
-        message: String::from(message),
+        message: message.text(&NoSource),
     }
 }
 
 /// `S006` at the single-quoted string `written`, the only one of `text`.
 fn single_quotes(text: &str, written: &str) -> SyntaxFinding {
-    let message = format!("strings use double quotes, and {written} uses single ones");
-    finding(text, "S006", written, 0, &message)
+    let message = S006 {
+        found: written,
+        words: NoteId::SingleQuotes,
+        right: written.replace('\'', "\""),
+    };
+    finding(text, written, 0, message)
+}
+
+/// `S017` at the `-` of `- discount`, which starts a line of `text`. The fix isn't part of what it says.
+pub(crate) fn starts_with_a_minus(text: &str) -> SyntaxFinding {
+    let mut finding = finding(text, "- discount", 0, S017 { fix: "" });
+    finding.range = finding.range.map(|(start, _)| (start, start + 1));
+    finding
 }

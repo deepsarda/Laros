@@ -1,6 +1,7 @@
 //! A mark is a comment of the example's tree, so a quote in a tag's text hides none, and a
 //! construct left open that takes in the comment after it still carries its mark.
 
+use laros_diagnostics::messages::S007;
 use laros_docs::Entry;
 
 use crate::check::{ExampleCheck, check_example};
@@ -76,13 +77,7 @@ fn an_error_mark_in_a_string_left_open_marks_nothing() {
     assert_eq!(
         check_example(&example(code)),
         ExampleCheck {
-            unexpected: vec![finding(
-                code,
-                "S007",
-                "\"",
-                0,
-                "this string isn't closed before the end of its line"
-            )],
+            unexpected: vec![finding(code, "\"", 0, S007 {})],
             ..clean(Entry::Body)
         }
     );
@@ -143,13 +138,7 @@ fn a_mark_that_spans_lines_marks_the_line_it_starts_on() {
     assert_eq!(
         check_example(&example(code)),
         ExampleCheck {
-            unexpected: vec![finding(
-                code,
-                "S006",
-                "'two'",
-                0,
-                "strings use double quotes, and 'two' uses single ones"
-            )],
+            unexpected: vec![single_quotes(code, "'two'")],
             expected: 1,
             ..clean(Entry::Body)
         }

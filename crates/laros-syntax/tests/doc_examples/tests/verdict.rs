@@ -23,7 +23,7 @@ fn each_way_to_fail() -> [Failing; 4] {
     let unmet = "number a = 1\nnumber b = 2 <!-- syntax error: but it parses -->";
     let loose = "@if (saved) {\n  <p>Hi</p>\n}\nnumber a = 1";
     let differs = "string s = 'one' <!-- syntax error: single quotes -->";
-    let messages = "error: strings use double quotes.";
+    let messages = "error: Text goes in double quotes.";
     [
         Failing {
             markdown: format!("```\n{unexpected}\n```\n"),
@@ -34,8 +34,8 @@ fn each_way_to_fail() -> [Failing; 4] {
             report: |line| {
                 format!(
                     "{} (body entry, section \"Guide\")\n  \
-                     unexpected S006 at {} (example line 2, bytes 24..29): strings use double \
-                     quotes, and 'one' uses single ones",
+                     unexpected S006 at {} (example line 2, bytes 24..29): Text goes in double \
+                     quotes in Laros, not in single quotes",
                     DocLine(line),
                     DocLine(line + 2)
                 )
@@ -80,8 +80,8 @@ fn each_way_to_fail() -> [Failing; 4] {
                 messages: MessageCheck::Differ {
                     document: vec![String::from(messages)],
                     compiler: vec![String::from(
-                        "error: strings use double quotes, and 'one' uses single ones. Write \
-                         \"one\". laros fix writes it.",
+                        "error: Text goes in double quotes in Laros, not in single quotes. Write a \
+                         `\"` at both ends instead. You can use `@{ }` inside.",
                     )],
                 },
                 expected: 1,
@@ -91,9 +91,9 @@ fn each_way_to_fail() -> [Failing; 4] {
                 format!(
                     "{} (body entry, section \"Guide\")\n  \
                      the messages after it aren't the compiler's:\n    \
-                     the document: error: strings use double quotes.\n    \
-                     the compiler: error: strings use double quotes, and 'one' uses single ones. \
-                     Write \"one\". laros fix writes it.",
+                     the document: error: Text goes in double quotes.\n    \
+                     the compiler: error: Text goes in double quotes in Laros, not in single quotes. \
+                     Write a `\"` at both ends instead. You can use `@{{ }}` inside.",
                     DocLine(line)
                 )
             },
@@ -181,7 +181,7 @@ string s = 'one' <b>Hi</b> and
 fn what_cant_be_checked_yet_fails_no_example() {
     let check = check_example(&example_with_messages(
         "number n = wrong <!-- error: no such name -->\nnumber m = 1 <!-- warning: never read -->",
-        "error: `wrong` isn't declared.",
+        "error: There's nothing called `wrong` here.",
     ));
     assert_eq!(
         check,
@@ -198,7 +198,7 @@ fn what_cant_be_checked_yet_fails_no_example() {
 #[test]
 fn a_passing_lists_summary_says_what_was_checked_and_what_wasnt() {
     let quotes = "string s = 'one' <!-- syntax error: single quotes -->";
-    let quotes_message = "error: strings use double quotes, and 'one' uses single ones.\n       Write \"one\". laros fix writes it.";
+    let quotes_message = "error: Text goes in double quotes in Laros, not in single quotes.\n       Write a `\"` at both ends instead. You can use `@{ }` inside.";
     let misplaced = "style { p { color: red } } <!-- error: not last -->\n<p>Hi</p>";
     let unknown = "number n = wrong <!-- error: no such name -->";
     let repeated = |count: usize, fence: String| fence.repeat(count);

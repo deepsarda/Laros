@@ -12,8 +12,7 @@ use laros_diagnostics::{
 use laros_syntax::SyntaxKind;
 
 use super::missing_before;
-use crate::advice::{Slip, misleads};
-use crate::around::assert_none;
+use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
@@ -75,10 +74,10 @@ fn a_tokens_value_below_its_colon_reads_as_the_one_beside_it() {
 }
 
 /// Any other CSS is no value, on the line below the `:` as beside it: "a string, whose text is the
-/// CSS value, or a number with or without a CSS unit" (Other declarations, rule 5). The advice has
-/// its quotes.
+/// CSS value, or a number with or without a CSS unit" (Other declarations, rule 5). It reads as the
+/// string with its quotes would.
 #[test]
-fn other_css_below_a_tokens_colon_is_one_error_that_writes_it_as_a_string() {
+fn other_css_below_a_tokens_colon_is_one_error_and_reads_as_a_string() {
     let mut wrong = Vec::new();
     let values = ["red", "#1a1a1a", "rgb(0, 0, 0)", "4px 8px", "-4px"];
     for text in PLACES
@@ -90,12 +89,7 @@ fn other_css_below_a_tokens_colon_is_one_error_that_writes_it_as_a_string() {
                 let written = format!(":{between}{value}");
                 let quoted = format!("\"{value}\"");
                 let followed = format!(":{between}{quoted}");
-                let slip = Slip {
-                    written: &written,
-                    shown: &quoted,
-                    followed: &followed,
-                };
-                wrong.extend(misleads((Entry::File, text), slip, |start| {
+                wrong.extend(differs((Entry::File, text), &written, &followed, |start| {
                     let at = start + ":".len() + between.len();
                     diag(
                         S119 {

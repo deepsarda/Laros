@@ -3,13 +3,17 @@
 messages! {
     H002 {
         holes: [],
-        text: "this <img> has no alt",
-        help: ["Add alt=\"...\" that describes the image, or alt=\"\" if it's purely decorative."],
+        text: "This picture doesn't have an `alt`, the text for people who can't see it",
+        help: [
+            "If the picture shows something, say what, for example: `alt=\"A red bicycle\"`.",
+            "If it's only decoration, write `alt=\"\"`. Then screen readers skip it.",
+        ],
     }
     S015 {
         holes: [or],
-        text: "a < in text always starts a tag or a comment, and this one starts neither",
-        help: ["Write &lt; for the character«or»."],
+        unsaid: "«or»",
+        text: "A `<` starts a tag on a page, and this one doesn't",
+        help: ["To show the sign itself, write `&lt;` instead."],
     }
     S025 {
         holes: [found, word, missing, fix, text, escaped],
@@ -18,18 +22,18 @@ messages! {
     }
     S027 {
         holes: [],
-        text: "head must come first in a page's or a layout's body, and here something stands above it",
-        help: ["Move head { … } to the top of the body."],
+        text: "The `head` goes at the very top of a page or a layout",
+        help: ["Move it there, above everything else between the braces."],
     }
     S028 {
         holes: [],
-        text: "style must come last in a body, and here something stands below it",
-        help: ["Move style { … } to the end of the body, and keep one style block per body."],
+        text: "The `style` goes at the very end, below everything else",
+        help: ["Move it there, just above the last `}`. If there's one already, put these rules into it."],
     }
     S029 {
         holes: [],
-        text: "a page or layout can have only one `head` block",
-        help: ["Merge the entries into a single `head { ... }` block at the top of the body."],
+        text: "There's already a `head` above, and a page can only have one",
+        help: ["Move these lines into the first one."],
     }
     S033 {
         holes: [r#where],
@@ -43,8 +47,14 @@ messages! {
     }
     S078 {
         holes: [found],
-        text: "`«found»` can't stand among a tag's attributes",
-        help: ["Remove it, or write an attribute: name=\"text\" or name=@{value}."],
+        unsaid: "«found»",
+        text: "This doesn't belong in a tag",
+        help: [
+            "To add an attribute, write a name, a `=` and its value, for example: `class=\"note\"` or `title=@{name}`.",
+            "To add an attribute only sometimes, put the `if` in its value, for example: `class=@{if (open) \"wide\" else null}`.",
+            "To show something between the tags, move it behind the `>`.",
+            "If it's left over, take it out.",
+        ],
     }
     S097 {
         holes: [found],
@@ -63,22 +73,27 @@ messages! {
     }
     S126 {
         holes: [example],
-        text: "this @for shows a row per item, and it has no key",
-        help: ["Add one, like: «example»."],
+        unsaid: "«example»",
+        text: "This `@for` needs a `key`, so that Laros can tell its items apart when the list changes",
+        help: ["Write what's different for each of them after a `;`, for example: `@for (Todo todo of todos; key todo.id) { … }`."],
     }
     S127 {
         holes: [right],
-        text: "a @catch takes two names, for the failure and its context, and no types",
-        help: ["Write `«right»`."],
+        unsaid: "«right»",
+        text: "A `@catch` always has two names in its parentheses, without types",
+        help: ["Write it this way, for example: `@catch (error, ctx) { … }`. The first is what went wrong. With the second, you can offer to try again: `ctx.retry()`."],
     }
     S128 {
         holes: [],
-        text: "@catch stands only inside a <Boundary>, as its last child",
-        help: ["Move it to the end of a <Boundary>, or remove it."],
+        text: "A `@catch` only works as the last thing inside a `<Boundary>`",
+        help: [
+            "To show something else when a part of the page fails, put that part and the `@catch` in one, for example: `<Boundary><Cart />@catch (error, ctx) { <p>Something broke.</p> }</Boundary>`.",
+            "To handle an error in code, use a `match`, for example: `match (load()) { Ok(todo) => todo.title; Err(error) => \"failed\" }`.",
+        ],
     }
     S129 {
         holes: [name],
-        text: "`«name»` is on this tag already",
+        text: "This tag already has a `«name»`",
         help: ["Keep one of them."],
     }
     S191 {
@@ -113,8 +128,11 @@ messages! {
     }
     S192 {
         holes: [word],
-        text: "`«word»` in page text needs an @",
-        help: ["Write @«word» (…) { … }."],
+        text: "This `«word»` would show up on your page as text",
+        help: [
+            "If it's code, put an `@` in front: `@«word»`.",
+            "If it's part of your text, put a `\\` in front of each brace: `\\{` and `\\}`.",
+        ],
     }
     S193 {
         DollarSign {

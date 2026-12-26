@@ -14,8 +14,8 @@ messages! {
     F007 {
         Near {
             holes: [name, near],
-            text: "`«name»` isn't declared",
-            help: ["Check the spelling, or declare or import it. Did you mean `«near»`?"],
+            text: "There's nothing called `«name»` here",
+            help: ["Did you mean `«near»`?"],
         }
         Unknown {
             holes: [name],
@@ -25,15 +25,15 @@ messages! {
         // Other files of the project share it: `NoteId::Lines`, with a line for each import.
         InOtherFiles {
             holes: [name, imports],
-            text: "`«name»` isn't declared",
+            text: "There's nothing called `«name»` here",
             help: ["«imports»"],
         }
     }
     F034 {
         Near {
             holes: [name, near],
-            text: "no type named «name» is declared or imported",
-            help: ["Check the spelling, or import it: import { «name» } from \"…\". Did you mean «near»?"],
+            text: "There's no type called `«name»` here",
+            help: ["Did you mean `«near»`?"],
         }
         Unknown {
             holes: [name],
@@ -42,7 +42,7 @@ messages! {
         }
         InOtherFiles {
             holes: [name, imports],
-            text: "no type named «name» is declared or imported",
+            text: "There's no type called `«name»` here",
             help: ["«imports»"],
         }
     }

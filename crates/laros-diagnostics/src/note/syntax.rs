@@ -163,10 +163,10 @@ macro_rules! syntax_notes {
             /// A space character other than a space or a tab.
             SpaceCharacter => "a space that isn't an ordinary one",
 
-            // A string's quotes, after "uses".
+            // A string's quotes, after "uses" or "not in".
 
             /// `'…'`.
-            SingleQuotes => "single ones",
+            SingleQuotes => "single quotes",
             /// `` `…` ``.
             Backticks => "backticks",
             /// For a string in backticks that nothing closes (`S043`), after "closed where the string

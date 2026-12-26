@@ -3,8 +3,9 @@
 messages! {
     S001 {
         holes: [byte, line],
-        text: "this file isn't valid UTF-8: byte «byte» at line «line» isn't part of any character",
-        help: ["Save the file as UTF-8. Until then, each broken byte sequence reads as U+FFFD."],
+        unsaid: "«byte»",
+        text: "Laros can't read a character on line «line», because the file isn't saved as UTF-8",
+        help: ["Save it again as UTF-8. Most editors ask for the encoding when you save, or show it at the bottom of the window."],
     }
     S002 {
         holes: [found],
@@ -13,13 +14,15 @@ messages! {
     }
     S006 {
         holes: [found, words, right],
-        text: "strings use double quotes, and «found» uses «words»",
-        help: ["Write «right». laros fix writes it."],
+        unsaid: "«found» «right»",
+        text: "Text goes in double quotes in Laros, not in «words»",
+        help: ["Write a `\"` at both ends instead. You can use `@{ }` inside."],
     }
     S008 {
         holes: [found, why],
-        text: "«found» is «why»",
-        help: ["Write a character's code point, from 1 to 6 hex digits, at most 10FFFF and outside D800 to DFFF."],
+        unsaid: "«why»",
+        text: "There's no character with the number in `«found»`",
+        help: ["Write 1 to 6 digits between the braces, from 0 to 9 and from a to f, for example: `\\u{1F600}`. The highest one is `10FFFF`."],
     }
     S009 {
         NoSuchEscape {
@@ -46,8 +49,13 @@ messages! {
     }
     S010 {
         holes: [found, digits, rest],
-        text: "`«found»` isn't a number: a letter or `_` can't follow its last digit",
-        help: ["Put a space or an operator between them, like `«digits» * «rest»`."],
+        text: "`«found»` isn't a number, because letters follow the last digit",
+        help: [
+            "To write a number, leave the letters out.",
+            "To multiply two things, put a `*` between them: `«digits» * «rest»`.",
+            "To write a text, or a unit that Laros doesn't have, put it in quotes: `\"«found»\"`.",
+            "To use it as a name, start it with a letter, for example: `item2`.",
+        ],
     }
     S011 {
         holes: [found, right],
@@ -56,28 +64,30 @@ messages! {
     }
     S012 {
         holes: [found, right],
-        text: "`«found»` needs a digit before its decimal point",
+        unsaid: "«found»",
+        text: "There should be a digit in front of the point",
         help: ["Write `«right»`."],
     }
     S013 {
         holes: [found],
-        text: "`«found»` isn't a name: a name's letters are a to z and A to Z",
-        help: ["Rename it with the letters a to z and A to Z."],
+        text: "`«found»` can't be a name, because names only use the letters a to z, digits and `_`",
+        help: ["Write it another way, for example: `groesse` or `size`. In a text or on a page you can use every letter there is."],
     }
     S019 {
         holes: [],
-        text: "this code nests more than 1,000 levels deep, counting brackets, blocks and elements together",
+        text: "This goes more than 1,000 levels deep, and that's as far as Laros can follow",
         help: ["Move part of it into a function or a component of its own."],
     }
     S037 {
         holes: [found],
-        text: "`«found»` can't stand in code: it's a typographic quote, and strings use `\"`",
-        help: ["Write \"…\", with straight quotes."],
+        text: "This is a curly quote `«found»`, and Laros only knows the straight one, `\"`",
+        help: ["Write `\"` instead. Documents and chats turn quotes into curly ones by themselves."],
     }
     S038 {
         holes: [code, what],
-        text: "U+«code», «what», can't stand in code",
-        help: ["Remove it."],
+        unsaid: "«what»",
+        text: "There's a character here that you can't see, `U+«code»`",
+        help: ["Take it out. It often comes along when you paste code from a website or a chat."],
     }
     S039 {
         holes: [code, what],
@@ -106,8 +116,9 @@ messages! {
     }
     S048 {
         holes: [found, unit, right],
-        text: "`«found»` isn't a number. `«unit»` isn't a unit",
-        help: ["A duration ends in `ms`, `s`, `m`, `h` or `d`. Write `«right»`."],
+        unsaid: "«found» «right»",
+        text: "Laros doesn't have a unit called `«unit»`",
+        help: ["For a length of time, use `ms`, `s`, `m`, `h` or `d`, for example: `5s`."],
     }
     S049 {
         holes: [found, unit, right],
@@ -141,8 +152,9 @@ messages! {
     }
     S060 {
         holes: [address, what, right],
-        text: "«address» holds «what», which an address outside quotes can't",
-        help: ["Put the address in quotes: «right»."],
+        unsaid: "«address» «what» «right»",
+        text: "An address with a space, a quote or a `(` in it needs quotes",
+        help: ["Put them around it, for example: `url(\"/my file.png\")`."],
     }
     S107 {
         holes: [found, why],
@@ -151,8 +163,9 @@ messages! {
     }
     S141 {
         holes: [what, fix],
-        text: "«what»",
-        help: ["«fix»"],
+        unsaid: "«what» «fix»",
+        text: "Laros can't read this rate",
+        help: ["Write a number, the word `per` and a length of time, for example: `10 per 1m`. For a single minute it's still `1m`, not `m`."],
     }
     S143 {
         holes: [],
@@ -169,23 +182,27 @@ messages! {
     }
     S171 {
         holes: [found, right],
-        text: "a unit touches its number, and `«found»` has a blank between them",
+        unsaid: "«found»",
+        text: "A unit comes right after its number, without a space",
         help: ["Write `«right»`."],
     }
     S183 {
         holes: [address, right],
-        text: "`«address»` is a text, and its quotes are missing",
-        help: ["Write «right»."],
+        unsaid: "«address» «right»",
+        text: "This address is a text, and its quotes are missing",
+        help: ["Put it in quotes, for example: `\"https://example.com\"`."],
     }
     S185 {
         holes: [found, property],
-        text: "«found» doesn't read `«property»`: a url(…) takes its address as it's written",
-        help: ["Put the whole `url(\"…\")` in the property, `«property»: url(\"…\")`, and write `var(«property»)` here."],
+        unsaid: "«found» «property»",
+        text: "CSS doesn't look up a `var(…)` inside `url(…)`, so the picture would never load",
+        help: ["Put the whole `url(\"…\")` in the variable, for example: `--hero: url(\"/hero.png\")`. Then write only `var(--hero)` here."],
     }
     S186 {
         holes: [words, code, escapes, quotes],
-        text: "a string over several lines stands between `\"\"\"`, and this one between backticks",
-        help: ["Write «words»: the first ends its line, and the last stands on a line of its own. The indentation that all the lines share isn't part of the text.«code»«escapes»«quotes»"],
+        unsaid: "«words» «code» «escapes» «quotes»",
+        text: "Text over several lines goes between two `\"\"\"` in Laros, not between backticks",
+        help: ["Put the first `\"\"\"` at the end of the line above the text, and the last one on a line of its own below it. Inside, a value goes in `@{ }`."],
     }
     S187 {
         holes: [found, right],

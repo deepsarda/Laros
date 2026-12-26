@@ -13,8 +13,12 @@ messages! {
     }
     S024 {
         holes: [text, fix],
-        text: "`«text»` is text in the wrong place: a body's top level is code",
-        help: ["«fix»"],
+        unsaid: "«text» «fix»",
+        text: "This looks like text for the page, but only code can stand here",
+        help: [
+            "To show it on the page, put it in a tag, for example: `<p>Hello there</p>`.",
+            "To show it without a tag, put it in quotes: `\"Hello there\"`.",
+        ],
     }
     S026 {
         holes: [],
@@ -33,8 +37,8 @@ messages! {
     }
     S075 {
         holes: [],
-        text: "this `else` doesn't follow an `if` block, so there's nothing for it to continue",
-        help: ["Put it after the closing `}` of an `if`, or remove it."],
+        text: "This `else` doesn't belong to an `if`",
+        help: ["Write it right after the `}` of its `if`, with nothing in between."],
     }
     S092 {
         holes: [found],
@@ -58,8 +62,9 @@ messages! {
     }
     S182 {
         holes: [fix],
-        text: "a declaration declares one name, and this one declares several",
-        help: ["«fix»"],
+        unsaid: "«fix»",
+        text: "You can only make one variable at a time",
+        help: ["Write a line for each, with its own type, for example: `number width = 5` and below it `number height = 3`."],
     }
     S184 {
         holes: [fix],

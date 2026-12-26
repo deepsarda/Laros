@@ -3,8 +3,8 @@
 messages! {
     S004 {
         holes: [],
-        text: "this <!-- is never closed, so the comment runs to the end of the file",
-        help: ["Close it with -->. A <!-- inside a comment opens another one, which needs its own -->."],
+        text: "This comment never ends, so the rest of the file is part of it",
+        help: ["Add `-->` where the comment ends. If there's another comment inside it, each of the two needs its own `-->`."],
     }
     S005 {
         holes: [],
@@ -13,8 +13,12 @@ messages! {
     }
     S007 {
         holes: [],
-        text: "this string isn't closed before the end of its line",
-        help: ["Close it with `\"`, or use `\\n` or a `\"\"\"` string for text that spans lines."],
+        text: "This string never ends, because its second `\"` is missing",
+        help: [
+            "If the text ends on this line, add a `\"` after it.",
+            "To write text over several lines, put `\"\"\"` on a line above it and on a line below it.",
+            "To put a line break into a short text, write `\\n`, for example: `\"first\\nsecond\"`.",
+        ],
     }
     S016 {
         holes: [example],
@@ -33,13 +37,14 @@ messages! {
     }
     S030 {
         holes: [],
-        text: "text follows the opening \"\"\" on its line, and a \"\"\" string starts on the next line",
-        help: ["Move the text to the line below the \"\"\"."],
+        text: "The two `\"\"\"` each need a line without any text",
+        help: ["Start the text on the line below the first `\"\"\"`, and put the last one on a line of its own."],
     }
     S046 {
         holes: [sign],
-        text: "this `«sign»` isn't closed on its line",
-        help: ["Put the expression on one line, or compute it into a constant first."],
+        unsaid: "«sign»",
+        text: "The code after this `@{` has to end on the same line",
+        help: ["If it's too long for that, work it out in a variable first, and use only the name here, for example: `@{total}`."],
     }
     S047 {
         holes: [],
@@ -48,8 +53,11 @@ messages! {
     }
     S061 {
         holes: [name],
-        text: "</«name»> closes nothing: no <«name»> is open here",
-        help: ["Remove it, or add the <«name»> it was meant to close."],
+        text: "`</«name»>` doesn't close anything, because no `<«name»>` is open here",
+        help: [
+            "If it's left over, take it out.",
+            "If the start is missing, add `<«name»>` in front of what it should hold.",
+        ],
     }
     S063 {
         holes: [],
@@ -58,8 +66,9 @@ messages! {
     }
     S064 {
         holes: [line, indent, other_line, other_indent],
-        text: "line «line» of this string is indented with «indent», and line «other_line» with «other_indent», so they share no indentation",
-        help: ["Indent every line of the string the same way: all tabs, or all spaces."],
+        unsaid: "«line» «indent» «other_line» «other_indent»",
+        text: "Some lines of this text start with tabs, and others with spaces",
+        help: ["Use the same for all of them. Laros takes away what they have in common, and it can't tell how many spaces a tab stands for."],
     }
     S081 {
         holes: [],
@@ -68,8 +77,11 @@ messages! {
     }
     S082 {
         holes: [name],
-        text: "<«name»> is never closed",
-        help: ["Close it with `</«name»>`."],
+        text: "`<«name»>` is never closed",
+        help: [
+            "If there's something inside it, add `</«name»>` after that.",
+            "If there's nothing inside it, end the tag itself with `/>`: `<«name» />`.",
+        ],
     }
     S083 {
         holes: [name, outer, before],
@@ -88,13 +100,13 @@ messages! {
     }
     S122 {
         holes: [name, open],
-        text: "</«name»> doesn't match the <«open»> it closes",
-        help: ["Write </«open»>."],
+        text: "`</«name»>` doesn't match `<«open»>`, the tag it should close",
+        help: ["Write `</«open»>` instead."],
     }
     S123 {
         holes: [name],
-        text: "</«name»> closes nothing: no <«name»> is open here",
-        help: ["Remove it."],
+        text: "`<«name»>` doesn't need a closing tag, because nothing can be inside it",
+        help: ["Take out the `</«name»>`."],
     }
     S131 {
         holes: [],

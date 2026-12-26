@@ -34,6 +34,18 @@ use crate::MessageRow;
 ///     Unknown { … }
 /// }
 /// ```
+///
+/// Words that no sentence says any more stand in `unsaid`, until the code that writes them is gone:
+///
+/// ```text
+/// S024 {
+///     holes: [text, fix],
+///     unsaid: "«text» «fix»",
+///     text: "This looks like text for the page, but only code can stand here",
+/// ```
+///
+/// `unsaid` isn't here to stay. Each step of the clean-up takes the words of its messages out, and its
+/// last one, Z1 (what's left of the code that writes advice), takes `unsaid` out as well.
 macro_rules! messages {
     ($($code:ident { $($body:tt)* })*) => {
         /// The messages of this file, in its order.
@@ -54,6 +66,7 @@ macro_rules! messages {
     (
         @message $code:ident, $name:ident, $variant:expr,
         holes: [$($hole:ident),* $(,)?],
+        $(unsaid: $unsaid:literal,)?
         text: $text:literal,
         help: [$($help:literal),+ $(,)?],
         $(quick_fix: $line:literal => $writes:literal,)?
@@ -70,7 +83,7 @@ macro_rules! messages {
             help: &[$($help),+],
             quick_fix: messages!(@quick_fix $($line => $writes)?),
         }
-        .checked();
+        .checked(concat!($($unsaid)?));
 
         impl<$($hole: Into<$crate::Arg>),*> From<$name<$($hole),*>> for $crate::Message {
             fn from(words: $name<$($hole),*>) -> Self {

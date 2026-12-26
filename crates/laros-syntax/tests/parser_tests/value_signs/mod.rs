@@ -70,9 +70,11 @@ fn differs(entry: Entry, marked: &str, sentence: Sentence, left_open: usize) -> 
     let mut others = mistakes(&meant);
     let mut open = 0;
     for error in others.iter_mut().filter(|error| is_at_a_sign(error)) {
-        // It names the sign that the code has.
+        // It names the sign that the code has, and `S046` the one that it should be.
         error.text = String::from("${");
-        error.message = error.message.replacen("`@{`", "`${`", 1);
+        if error.code != Code::S046 {
+            error.message = error.message.replacen("`@{`", "`${`", 1);
+        }
         open += 1;
     }
     let in_order = |mut diags: Vec<Diag>| {

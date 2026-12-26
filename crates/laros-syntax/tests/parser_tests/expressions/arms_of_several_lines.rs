@@ -1,7 +1,7 @@
 //! An arm with several statements on lines and no braces around them, as Python, Swift and a `switch`
 //! have it. "An arm without braces is an expression, or one statement", and "an arm with braces is a
-//! block" (Language specification → Patterns → Arms, rule 3). So it's one error, which writes the arm
-//! with them: `A => { a(); b() }`.
+//! block" (Language specification → Patterns → Arms, rule 3). So it's one error, and what stands around
+//! the arm reads as it does around `A => { a(); b() }`.
 //!
 //! A line below an arm may be the next arm's pattern. It isn't one when it can't start a pattern, or
 //! when it's a whole statement with no `=>` after it on its line.
@@ -13,8 +13,7 @@ use laros_diagnostics::{
 use laros_syntax::SyntaxKind;
 
 use super::missing;
-use crate::advice::{Slip, misleads};
-use crate::around::assert_none;
+use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// Texts with `§` for an arm in code: a value's and a statement's `match`, with the arm as the first
@@ -74,7 +73,7 @@ fn too_many(start: usize, second: &str, arm: &str) -> Diag {
 }
 
 #[test]
-fn an_arm_of_several_lines_without_braces_is_one_error_that_writes_them() {
+fn an_arm_of_several_lines_without_braces_is_one_error_and_reads_as_the_one_with_them() {
     let mut wrong = Vec::new();
     // The first statement stands on the line of the `=>`, or on one of its own as the others. These
     // may stand left of their arm, or of the whole `match`: "indentation has no meaning in Laros"
@@ -92,7 +91,7 @@ fn an_arm_of_several_lines_without_braces_is_one_error_that_writes_them() {
                     let head = format!("{pattern} =>{before}{}{between}", statements[0]);
                     let written = format!("{head}{}", statements[1..].join(between));
                     let arm = format!("{pattern} => {{ {} }}", statements.join("; "));
-                    wrong.extend(misleads(place, Slip::whole(&written, &arm), |start| {
+                    wrong.extend(differs(place, &written, &arm, |start| {
                         too_many(start + head.len(), statements[1], &arm)
                     }));
                 }

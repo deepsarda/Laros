@@ -159,8 +159,8 @@ number left = 1 <!-- syntax error: but it parses -->
                  `<!-- error` may have one of the validation pass, and no other line has either, \
                  but for S035 in a section marked *(later)*):\n\n\
                  {} (body entry, section \"Language → Lexical structure → Line breaks\")\n  \
-                 unexpected S017 at {} (example line 2, bytes 23..24): this line starts with `-`, \
-                 which could subtract from the line above or start a new value\n  \
+                 unexpected S017 at {} (example line 2, bytes 23..24): This line starts with a \
+                 `-`, and Laros can't tell what that belongs to\n  \
                  marked `<!-- syntax error` at {} (example line 3), but no syntax error starts on it",
                 DocLine(7),
                 DocLine(9),

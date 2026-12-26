@@ -9,14 +9,19 @@ messages! {
         }
         Unknown {
             holes: [found, file],
-            text: "«found» names no file: there's no «file»",
-            help: ["Check the path."],
+            text: "There's no file at `«found»`",
+            help: [
+                "If the file is somewhere else, change the path. A path that starts with `~/` begins at the top folder of your project, and one with `./` in the folder of this file.",
+                "If you haven't made the file yet, make it: `«file»`.",
+                "To import a package from npm, write only its name, for example: `\"nanoid\"`.",
+            ],
         }
     }
     F003 {
         holes: [found, file, right],
-        text: "«found» names the file «file» in another letter case",
-        help: ["Write \"«right»\". laros fix writes it."],
+        unsaid: "«found» «file»",
+        text: "The capital letters in this path don't match the name of the file",
+        help: ["Write `«right»` instead. Some computers don't care about them, but most servers do, so Laros always goes by the exact name."],
     }
     F014 {
         holes: [file, kind, kinds, name],
@@ -30,8 +35,12 @@ messages! {
     }
     F016 {
         holes: [file],
-        text: "db/ holds only database files and their tests, and «file» is in a folder inside it",
-        help: ["Move it directly into db/, or out of db/."],
+        unsaid: "«file»",
+        text: "The folder `db/` can't have folders inside it",
+        help: [
+            "If it's a file for the database, move it directly into `db/`.",
+            "If it isn't, move it to another place, for example to `lib/`.",
+        ],
     }
     F017 {
         holes: [file, kind],
@@ -45,8 +54,12 @@ messages! {
     }
     F019 {
         holes: [file],
-        text: "static/ serves its files as they are, so «file» would publish its code",
-        help: ["Move it out of static/, or give it an ending like .txt if it's meant to be served as text."],
+        unsaid: "«file»",
+        text: "Everyone could read the code in this file, because all of `static/` is public",
+        help: [
+            "If it's part of your app, move it to another folder, for example to `lib/`.",
+            "If visitors should be able to read it, give it another ending, for example `.txt`.",
+        ],
     }
     F020 {
         holes: [found, right, kind],
@@ -55,13 +68,21 @@ messages! {
     }
     F021 {
         holes: [file],
-        text: "«file» is a binding file outside bindings/, where binding files live",
-        help: ["Move it into bindings/, and import it from there."],
+        unsaid: "«file»",
+        text: "TypeScript files only work from the folder `bindings/`",
+        help: [
+            "To keep it, move it there, and import it from its new place, for example: `import { slug } from \"~/bindings/slug.ts\"`. Each function that you import needs its types there.",
+            "To have it all in Laros, write the code in a file that ends in `.lr`.",
+        ],
     }
     F022 {
         holes: [path],
-        text: "«path» leads out of the project",
-        help: ["Write a path that stays inside the project, starting with ./, ../ or ~/."],
+        unsaid: "«path»",
+        text: "This path leads out of your project, and Laros only uses files inside it",
+        help: [
+            "If the file is in your project, start the path at the top folder with `~/`, for example: `\"~/lib/words\"`.",
+            "If it's somewhere else, copy it into your project, or make a package of it.",
+        ],
     }
     F023 {
         holes: [path],
@@ -70,8 +91,13 @@ messages! {
     }
     F024 {
         holes: [path],
-        text: "«path» is a JSON file, which can't be imported",
-        help: ["Read data through a content collection, or decode text with json.parse<T>."],
+        unsaid: "«path»",
+        text: "You can't import a JSON file",
+        help: [
+            "If the data never changes, write it in a Laros file, for example: `Map<string, number> prices = { \"tea\": 3 }`.",
+            "For things like articles or recipes, make a collection, where each one is a Markdown file of its own, and read them with `content`.",
+            "To read JSON that comes from somewhere else, use `json.parse`, for example: `json.parse<Todo>(text)`.",
+        ],
     }
     F025 {
         holes: [path],
@@ -85,14 +111,16 @@ messages! {
     }
     F027 {
         holes: [path, right],
-        text: "«path» ends with .lr, which an import leaves off",
-        help: ["Write \"«right»\". laros fix writes it."],
+        unsaid: "«path»",
+        text: "You don't need the ending of a file when you import it",
+        help: ["Write `«right»` instead."],
     }
     F028 {
         Near {
             holes: [name, file, names, near],
-            text: "«file» declares no «name»",
-            help: ["It shares «names». Did you mean «near»?"],
+            unsaid: "«names»",
+            text: "There's nothing called `«name»` in `«file»`",
+            help: ["Did you mean `«near»`?"],
         }
         OtherNames {
             holes: [name, file, names],
@@ -123,8 +151,8 @@ messages! {
     F043 {
         Near {
             holes: [name, near],
-            text: "db/ has no file «name».lr, so there's no db.«name»",
-            help: ["Did you mean «near»?"],
+            text: "There's no file called `«name».lr` in `db/`",
+            help: ["Did you mean `«near»`?"],
         }
         Unknown {
             holes: [name],
@@ -162,8 +190,8 @@ messages! {
     F046 {
         Near {
             holes: [name, near],
-            text: "env has no «name»",
-            help: ["Did you mean «near»?"],
+            text: "There's no environment variable called `«name»`",
+            help: ["Did you mean `«near»`?"],
         }
         Unknown {
             holes: [name],
@@ -174,13 +202,13 @@ messages! {
     F047 {
         Near {
             holes: [name, near],
-            text: "content has no «name»: no .content.lr file declares a collection of that name",
-            help: ["Did you mean «near»?"],
+            text: "There's no collection called `«name»`",
+            help: ["Did you mean `«near»`?"],
         }
         Unknown {
             holes: [name],
-            text: "content has no «name»: no .content.lr file declares a collection of that name",
-            help: ["Check the spelling, or declare it in a .content.lr file."],
+            text: "There's no collection called `«name»`",
+            help: ["Make one in a file that ends in `.content.lr`, for example `recipes.content.lr`."],
         }
     }
     F048 {
@@ -205,13 +233,13 @@ messages! {
     }
     S035 {
         holes: [word],
-        text: "`«word»` ships later, so it isn't available in this version",
-        help: ["In v1 an app has one language: write its text in markup."],
+        text: "`«word»` isn't in this version of Laros yet",
+        help: ["It's planned for a later one. For now, an app has one language, so write its text right into your tags."],
     }
     S117 {
         holes: [],
-        text: "an import can't stand below a declaration: imports come first",
-        help: ["Move it to the top of the file, above every declaration."],
+        text: "Every `import` goes at the top of the file",
+        help: ["Move this one up, above everything else."],
     }
     S181 {
         holes: [first, second],

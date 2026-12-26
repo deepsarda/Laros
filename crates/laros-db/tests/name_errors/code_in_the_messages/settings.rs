@@ -3,8 +3,8 @@
 
 use laros_diagnostics::Code;
 
-use super::Piece::{Theirs, Write};
-use super::{Place, Row, row};
+use super::Piece::Write;
+use super::{FILE, Place, Row, row};
 
 const CONFIG: Place = ("app.config.lr", "§\n");
 const IN_CONFIG: Place = ("app.config.lr", "config {\n  §\n}\n");
@@ -100,7 +100,18 @@ pub(super) const ROWS: &[Row] = &[
         Code::G004,
         IN_CONFIG,
         "target: Bun",
-        &[Write("Custom(…)", IN_CONFIG, CUSTOM), Theirs("Bun")],
+        &[
+            Write(
+                "target: Node(port: 3000)",
+                IN_CONFIG,
+                "target: Node(port: 3000)",
+            ),
+            Write(
+                "target: Vercel(plan: Hobby)",
+                IN_CONFIG,
+                "target: Vercel(plan: Hobby)",
+            ),
+        ],
     ),
     row(
         Code::G005,
@@ -116,11 +127,14 @@ pub(super) const ROWS: &[Row] = &[
         Code::G006,
         IN_CONFIG,
         "target: Node(port: env.serverPort)\n  env { string serverPort }",
-        &[Write(
-            "number serverPort",
-            IN_CONFIG,
-            "target: Node(port: env.serverPort)\n  env { number serverPort }",
-        )],
+        &[
+            Write("env", IN_CONFIG, "env { number serverPort }"),
+            Write(
+                "number serverPort",
+                IN_CONFIG,
+                "target: Node(port: env.serverPort)\n  env { number serverPort }",
+            ),
+        ],
     ),
     row(
         Code::G007,
@@ -140,6 +154,9 @@ pub(super) const ROWS: &[Row] = &[
             Write("string", IN_CONFIG, "env { string hosts }"),
             Write("number", IN_CONFIG, "env { number hosts }"),
             Write("boolean", IN_CONFIG, "env { boolean hosts }"),
+            Write("string host", IN_CONFIG, "env { string host }"),
+            Write("union", FILE, "union Mode = Dev | Prod"),
+            Write("union Mode = Dev | Prod", FILE, "union Mode = Dev | Prod"),
         ],
     ),
 ];

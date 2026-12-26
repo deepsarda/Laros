@@ -227,7 +227,8 @@ fn a_dollar_and_a_brace_in_single_quotes_are_an_error_beside_the_one_of_the_quot
     let input = "'${x}'";
     let (items, errors) = lex_all_in_mode(Mode::Code, input);
     assert_eq!(items, vec![tok(SyntaxKind::BAD_STRING, input, false)]);
-    let expected = [converted(input, "single ones", "\"${x}\""), dollar_sign(1)];
+    let quotes = converted(input, NoteId::SingleQuotes, "\"${x}\"");
+    let expected = [quotes, dollar_sign(1)];
     assert_eq!(lex_diags(input, &errors), expected);
 }
 

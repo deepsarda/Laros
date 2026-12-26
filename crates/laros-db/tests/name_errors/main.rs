@@ -466,10 +466,14 @@ pub fn assert_undeclared(files: &[(&str, &str)]) {
             let name = &name[..end.unwrap_or(name.len())];
             // A value's or a tag's, a type's, a dotted type's, and the same for a name or a type that
             // React or another language has, and for a word of Laros's own that's called.
+            let near = "";
             let mut as_each_kind = vec![
                 says(F007::Unknown { name }.into()),
+                says(F007::Near { name, near }.into()),
                 says(F034::Unknown { name }.into()),
+                says(F034::Near { name, near }.into()),
                 says(F036::Unknown { name }.into()),
+                says(F036::Near { name, near }.into()),
             ];
             let of_a_word = [
                 words::Place::Element,

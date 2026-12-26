@@ -2,31 +2,25 @@
 //! (Language specification → Declarations → Components, pages and layouts → The body, rule 2). It's
 //! valid syntax, so it goes with the mark `<!-- error`, never with `<!-- syntax error`.
 
+use laros_diagnostics::messages::{S027, S028, S033, S036};
 use laros_docs::Entry;
 
 use crate::check::{ExampleCheck, SyntaxFinding, check_example};
-use crate::tests::{clean, example, finding};
+use crate::tests::{clean, example, finding, single_quotes};
 
-const STYLE_NOT_LAST: &str = "style must come last in a body, and here something stands below it";
-const HEAD_NOT_FIRST: &str =
-    "head must come first in a page's or a layout's body, and here something stands above it";
+/// `S028` at the first `style` of `code`.
+fn style_not_last(code: &str) -> SyntaxFinding {
+    finding(code, "style", 0, S028 {})
+}
 
 /// `S036` at the `nth` `style` of `code`, which `holder` holds.
 fn style_inside(code: &str, nth: usize, holder: &str) -> SyntaxFinding {
-    let message = format!(
-        "style can only stand at the end of a component's, a page's or a layout's body, and this \
-         one is inside {holder}"
-    );
-    finding(code, "S036", "style", nth, &message)
+    finding(code, "style", nth, S036 { r#where: holder })
 }
 
 /// `S033` at the first `head` of `code`, which `holder` holds.
 fn head_inside(code: &str, holder: &str) -> SyntaxFinding {
-    let message = format!(
-        "head can only stand at the top of a page's or a layout's body, and this one is inside \
-         {holder}"
-    );
-    finding(code, "S033", "head", 0, &message)
+    finding(code, "head", 0, S033 { r#where: holder })
 }
 
 fn assert_unexpected(entry: Entry, code: &str, unexpected: Vec<SyntaxFinding>) {
@@ -58,34 +52,18 @@ fn a_head_first_and_a_style_last_are_right_in_a_body_on_their_own_or_not() {
 #[test]
 fn a_style_with_code_below_it_is_an_error_at_its_word() {
     let body = "<b>Hi</b>\nstyle {\n  p { color: red }\n}\n<p>Hi</p>";
-    assert_unexpected(
-        Entry::Body,
-        body,
-        vec![finding(body, "S028", "style", 0, STYLE_NOT_LAST)],
-    );
+    assert_unexpected(Entry::Body, body, vec![style_not_last(body)]);
     // At the fragment's very start, right after the page's line above it.
     let first = "style { p { color: red } }\n<p>Hi</p>";
-    assert_unexpected(
-        Entry::Body,
-        first,
-        vec![finding(first, "S028", "style", 0, STYLE_NOT_LAST)],
-    );
+    assert_unexpected(Entry::Body, first, vec![style_not_last(first)]);
     let file = "component Card() {\n  style { p { color: red } }\n  <p>Hi</p>\n}";
-    assert_unexpected(
-        Entry::File,
-        file,
-        vec![finding(file, "S028", "style", 0, STYLE_NOT_LAST)],
-    );
+    assert_unexpected(Entry::File, file, vec![style_not_last(file)]);
 }
 
 #[test]
 fn a_head_with_code_above_it_is_an_error_at_its_word() {
     let body = "number n = 1\nhead { title: \"Todos\" }";
-    assert_unexpected(
-        Entry::Body,
-        body,
-        vec![finding(body, "S027", "head", 0, HEAD_NOT_FIRST)],
-    );
+    assert_unexpected(Entry::Body, body, vec![finding(body, "head", 0, S027 {})]);
 }
 
 #[test]
@@ -136,7 +114,7 @@ fn a_line_marked_syntax_error_isnt_met_by_an_error_of_the_validation_pass() {
     assert_eq!(
         check,
         ExampleCheck {
-            unexpected: vec![finding(code, "S028", "style", 0, STYLE_NOT_LAST)],
+            unexpected: vec![style_not_last(code)],
             unmet_marks: vec![1],
             ..clean(Entry::Body)
         }
@@ -153,7 +131,7 @@ style { p { color: red } } <!-- warning: not last -->
     assert_eq!(
         check_example(&example(code)),
         ExampleCheck {
-            unexpected: vec![finding(code, "S028", "style", 0, STYLE_NOT_LAST)],
+            unexpected: vec![style_not_last(code)],
             unchecked_marks: 2,
             ..clean(Entry::Body)
         }
@@ -168,21 +146,9 @@ fn syntax_errors_and_the_validation_passs_are_listed_in_text_order() {
         Entry::Body,
         code,
         vec![
-            finding(
-                code,
-                "S006",
-                "'one'",
-                0,
-                "strings use double quotes, and 'one' uses single ones",
-            ),
-            finding(code, "S028", "style", 0, STYLE_NOT_LAST),
-            finding(
-                code,
-                "S006",
-                "'two'",
-                0,
-                "strings use double quotes, and 'two' uses single ones",
-            ),
+            single_quotes(code, "'one'"),
+            style_not_last(code),
+            single_quotes(code, "'two'"),
         ],
     );
 }
