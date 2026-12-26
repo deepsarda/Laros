@@ -437,9 +437,16 @@ pub(crate) fn parse_type_arg_list(p: &mut Parser<'_>) {
                 continue;
             }
             parse_return_type(p);
-            if !p.eat(SyntaxKind::COMMA) {
+            if p.eat(SyntaxKind::COMMA) {
+                continue;
+            }
+            // `Map<string number>`: with another whole type there, only the `,` is missing.
+            let next = p.scan_type_lookahead(0).map(|after| p.nth(after));
+            let is_whole = matches!(next, Some(SyntaxKind::COMMA | SyntaxKind::GT));
+            if !is_whole || p.current_break_before() {
                 break;
             }
+            p.error_expected(Missing::Comma);
         }
         if p.eat(SyntaxKind::GT) {
             // `>` that closes type arguments can end a statement (Language specification → Lexical
