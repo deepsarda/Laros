@@ -148,33 +148,12 @@ macro_rules! file_and_name_codes {
                 count_in_text: false,
                 explain: "A local import names a file of the project, relative to the importing file or to the project root.",
             }
-            F023 {
-                meaning: "an import with no names of anything but a package's stylesheet",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "An import with no names brings in an npm package's stylesheet, and nothing else.",
-            }
             F024 {
-                meaning: "an imported JSON file",
+                meaning: "an import of what an import can't bring in",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "A JSON file isn't imported: data comes through a content collection, or is decoded with json.parse<T>.",
-            }
-            F025 {
-                meaning: "an imported font file",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "Fonts aren't imported: @font-face in app.css names them, with the files in static/.",
-            }
-            F026 {
-                meaning: "an imported CSS file of the project",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "Only a package's stylesheet is imported; the project's own styles go in style blocks and app.css.",
+                explain: "An import brings in names from a Laros file, a binding file or a package, an asset like a picture, or a package's stylesheet. Data, fonts, styles of your own and JavaScript of your own each have another place.",
             }
             F027 {
                 meaning: "an import path written with the .lr extension",
@@ -336,13 +315,6 @@ macro_rules! file_and_name_codes {
                 lint: None,
                 count_in_text: false,
                 explain: "An import names a Laros file without its .lr extension, and a binding file with its .ts.",
-            }
-            F054 {
-                meaning: "an import of a JavaScript file, or of a TypeScript one that isn't a .ts file",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "The code an app runs is Laros, an npm package's, or a binding file's: a TypeScript file in the project's bindings/ folder, imported by its .ts path.",
             }
             F055 {
                 meaning: "a variable's first value that reads the variable itself",

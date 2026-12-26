@@ -3,15 +3,15 @@
 //! specification → Modules → Binding files). So an import of a script of the project's own is
 //! one error, which says where such code goes, and the names it brings in aren't reported again.
 
-use laros_diagnostics::messages::{F053, F054};
+use laros_diagnostics::messages::{F024, F053};
 
 use crate::{Expected, assert_errors, assert_no_errors, error};
 
 const SCRIPTS: [&str; 4] = [".js", ".jsx", ".tsx", ".mjs"];
 
-/// The import of `path`, a script that no file an import can name shares its name with.
-fn script(path: &str, ending: &str) -> Expected {
-    error(F054 { path, ending })
+/// The import of a script that no file an import can name shares its name with.
+fn script() -> Expected {
+    error(F024::Script {})
 }
 
 /// The import of `path`, whose name `file` has: `import` is the path that names that file.
@@ -48,7 +48,7 @@ fn an_import_of_a_script_says_that_its_code_goes_in_bindings() {
             ),
             beside, up, root, bindings
         );
-        let errors: Vec<Expected> = paths.iter().map(|path| script(path, ending)).collect();
+        let errors: Vec<Expected> = paths.iter().map(|_| script()).collect();
         assert_errors(&[("ui/use.lr", &using)], &errors);
         assert_errors(
             &[
@@ -129,7 +129,7 @@ fn a_script_that_is_there_is_never_taken_for_the_file_beside_it() {
                     "export function label() {}\n",
                 ),
             ],
-            &[script(&format!("./todos{ending}"), ending)],
+            &[script()],
         );
     }
 }

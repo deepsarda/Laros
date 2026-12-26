@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use laros_base::{FilePath, Name};
 use laros_diagnostics::{
     Anchor, Code, ImportPart, Message,
-    messages::{F023, F024, F025, F026, F027, F031},
+    messages::{F024, F027, F031},
     words::{self, Place},
 };
 use laros_hir::{
@@ -325,36 +325,28 @@ fn file_scope_enforces_visibility_rejects_local_extensions_and_disallows_default
             (
                 said_at(
                     import_at(&comp_tree, &comp_path, 2, ImportPart::Path),
-                    F024 {
-                        path: "./data.json"
-                    }
+                    F024::Json {}
                 ),
                 None
             ),
             (
                 said_at(
                     import_at(&comp_tree, &comp_path, 3, ImportPart::Path),
-                    F026 {
-                        path: "./local.css"
-                    }
+                    F024::Css {}
                 ),
                 None
             ),
             (
                 said_at(
                     import_at(&comp_tree, &comp_path, 4, ImportPart::Path),
-                    F025 {
-                        path: "./font.woff2"
-                    }
+                    F024::Font {}
                 ),
                 None
             ),
             (
                 said_at(
                     import_at(&comp_tree, &comp_path, 5, ImportPart::Path),
-                    F023 {
-                        path: "./local.css"
-                    }
+                    F024::Css {}
                 ),
                 None
             ),

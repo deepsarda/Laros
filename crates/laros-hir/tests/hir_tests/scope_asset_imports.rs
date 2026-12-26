@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use laros_base::Name;
-use laros_diagnostics::{Diagnostic, ImportPart, messages::F023};
+use laros_diagnostics::{Diagnostic, ImportPart, messages::F024};
 use laros_hir::{
     AssetKind, FileBinding, FileKind, FileScope, ItemTree, lower_item_tree, resolve_file_scope,
 };
@@ -80,8 +80,8 @@ fn an_import_with_no_names_is_an_error_unless_it_is_of_a_packages_stylesheet() {
             })
             .collect();
         let expected = said_at(
-            import_at(&tree, &fp(IMPORTER), 0, ImportPart::Path),
-            F023 { path },
+            import_at(&tree, &fp(IMPORTER), 0, ImportPart::Whole),
+            F024::NoNames {},
         );
         assert_eq!(errors, [expected]);
         assert_eq!(scope.bindings, BTreeMap::new(), "{path}");

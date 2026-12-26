@@ -203,10 +203,10 @@ F019  a .lr file under static/
 F020  a file named like a kind's name, a kind's ending or the .lr extension in another letter case
 F021  a TypeScript binding file imported from outside bindings/
 F022  an import path that leads out of the project
-F023  an import with no names of anything but a package's stylesheet
-F024  an imported JSON file
-F025  an imported font file
-F026  an imported CSS file of the project
+F023  an import with no names of anything but a package's stylesheet  retired
+F024  an import of what an import can't bring in
+F025  an imported font file  retired
+F026  an imported CSS file of the project  retired
 F027  an import path written with the .lr extension
 F028  an imported name that its file doesn't declare
 F029  an imported name that its file declares and doesn't share
@@ -234,7 +234,7 @@ F050  an import with an empty path
 F051  an import of an empty name
 F052  a database file whose name isn't one plain name
 F053  an import path with a script's extension, where only a Laros file or a binding file has the name
-F054  an import of a JavaScript file, or of a TypeScript one that isn't a .ts file
+F054  an import of a JavaScript file, or of a TypeScript one that isn't a .ts file  retired
 F055  a variable's first value that reads the variable itself
 F056  a word of Laros's own, called as a function, like `effect(() => { … })`
 F057  a declaration of a kind that its file doesn't take

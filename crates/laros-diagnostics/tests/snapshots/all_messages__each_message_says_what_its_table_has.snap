@@ -442,16 +442,21 @@ F021: TypeScript files only work from the folder `bindings/`
 F022: This path leads out of your project, and Laros only uses files inside it
     - If the file is in your project, start the path at the top folder with `~/`, for example: `"~/lib/words"`.
     - If it's somewhere else, copy it into your project, or make a package of it.
-F023: «path» is imported with no names, and only a package's stylesheet can be
-    - Import names from it, or bring in local styles with a style block or app.css.
-F024: You can't import a JSON file
+F024.json: You can't import a JSON file
     - If the data never changes, write it in a Laros file, for example: `Map<string, number> prices = { "tea": 3 }`.
     - For things like articles or recipes, make a collection, where each one is a Markdown file of its own, and read them with `content`.
     - To read JSON that comes from somewhere else, use `json.parse`, for example: `json.parse<Todo>(text)`.
-F025: «path» is a font, and fonts aren't imported
-    - Write @font-face in app.css, with the files in static/.
-F026: «path» is a CSS file of your own, which can't be imported
-    - Use a style block or app.css.
+F024.css: You can't import a CSS file
+    - For the style of one component, write a `style` block at its end, for example: `style { p { color: red } }`.
+    - For the style of the whole app, write it in `app.css`. Laros uses that by itself.
+F024.no-names: This import doesn't take anything from the file
+    - To use something from it, write its name in braces, for example: `import { greet } from "~/lib/greetings"`.
+    - If you don't need it, take it out.
+F024.font: You can't import a font
+    - Put the file in `static/`, and write an `@font-face` for it in `app.css`.
+F024.script: You can't import JavaScript of your own from here
+    - To keep the code as it is, put it in a `.ts` file in the folder `bindings/`, and import it with its ending, for example: `import { slug } from "~/bindings/slug.ts"`. Each function that you import needs its types there.
+    - To have it all in Laros, write the code in a file that ends in `.lr`.
 F027: You don't need the ending of a file when you import it
     - Write `«right»` instead.
 F028.near: There's nothing called `«name»` in `«file»`
@@ -523,8 +528,6 @@ F052: server code reaches «file» as db.<name>, and `«name»` isn't a name
     - «fix».
 F053: «path» ends with «ending», and the file of that name is «file»
     - Write "«right»". laros fix writes it.
-F054: «path» ends with «ending», and TypeScript or JavaScript of your own is imported only from a .ts file in bindings/
-    - Put its code in a .ts file in bindings/, and import it from there.
 F055: `«name»` can't use itself in its first value, because it doesn't have one yet
     - Give it something else to start with, for example: `number «name» = 0`.
 F057.ending: A «kind» needs a file that ends in `«ending»`

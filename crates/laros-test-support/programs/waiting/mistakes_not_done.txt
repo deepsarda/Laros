@@ -322,14 +322,9 @@ An exported function in a variable
 An import from `bindings/` that ends in `.js`
 An import from `bindings/` without its ending
 An import from a file that has nothing yet
-An import of a CSS file
-An import of a JSON file
 An import of a file of Laros that ends in `.ts`
-An import of a font
-An import of your own JavaScript
 An import of your own TypeScript from outside of `bindings/`
 An import that ends in `.lr`
-An import that takes nothing from its file
 An import whose capital letters differ from the file's
 An import's path without its quotes
 An imported name that its file doesn't have

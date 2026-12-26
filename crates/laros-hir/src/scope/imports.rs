@@ -8,7 +8,7 @@ use laros_base::FilePath;
 use laros_diagnostics::words::{self, Place};
 use laros_diagnostics::{
     Anchor, Arg, Diagnostic, Edit, ImportPart, Message, NoteId,
-    messages::{F023, F024, F025, F026, F027, F028, F050},
+    messages::{F024, F027, F028, F050},
 };
 
 use crate::exports::FileExports;
@@ -131,12 +131,22 @@ fn resolve_import(
         return;
     }
 
+    let extension = extension_of(raw_path);
+    let refused = extension
+        .filter(|_| is_local_path(raw_path))
+        .and_then(Refused::of);
+
     // An import with no names brings in a package's stylesheet, and nothing else (rule 12).
     if matches!(kind, ImportKind::SideEffect) {
-        if raw_path.ends_with(".css") && !is_local_path(raw_path) {
+        if let Some(refused @ (Refused::Json | Refused::Font | Refused::LocalCss)) = refused {
+            let diagnostic = refused.diagnostic(resolver, index, raw_path);
+            resolver.report(diagnostic);
+        } else if raw_path.ends_with(".css") {
             resolver.add_stylesheet(raw_path);
         } else {
-            resolver.report_at_path(index, F023 { path: raw_path });
+            let whole = resolver.import_anchor(index, ImportPart::Whole);
+            let without = Edit::unsafe_replace(whole.clone(), "");
+            resolver.report(Diagnostic::new(F024::NoNames {}, whole).with_edit(without));
         }
         return;
     }
@@ -155,17 +165,15 @@ fn resolve_import(
         return;
     }
 
-    if let Some(ext) = extension_of(raw_path) {
-        if let Some(asset_kind) = classify_asset_extension(ext) {
-            resolver.resolve_asset_import(index, raw_path, asset_kind, kind);
-            return;
-        }
-        if let Some(refused) = Refused::of(ext) {
-            let diagnostic = refused.diagnostic(resolver, index, raw_path);
-            resolver.report(diagnostic);
-            resolver.bind_import_error(kind, index);
-            return;
-        }
+    if let Some(asset_kind) = extension.and_then(classify_asset_extension) {
+        resolver.resolve_asset_import(index, raw_path, asset_kind, kind);
+        return;
+    }
+    if let Some(refused) = refused {
+        let diagnostic = refused.diagnostic(resolver, index, raw_path);
+        resolver.report(diagnostic);
+        resolver.bind_import_error(kind, index);
+        return;
     }
 
     // A Laros file: its path with `.lr`, in exact letter case first.
@@ -251,13 +259,13 @@ impl Refused {
         }
     }
 
-    /// The error at the import's path: `F024` to `F027`.
+    /// The error at the import's path: `F024`, or `F027` for the `.lr`.
     fn diagnostic(self, resolver: &ScopeResolver<'_>, index: usize, raw_path: &str) -> Diagnostic {
         let at = resolver.import_anchor(index, ImportPart::Path);
         let message: Message = match self {
-            Self::Json => F024 { path: raw_path }.into(),
-            Self::Font => F025 { path: raw_path }.into(),
-            Self::LocalCss => F026 { path: raw_path }.into(),
+            Self::Json => F024::Json {}.into(),
+            Self::Font => F024::Font {}.into(),
+            Self::LocalCss => F024::Css {}.into(),
             Self::WithLrExtension => {
                 let without = &raw_path[..raw_path.len() - ".lr".len()];
                 return Diagnostic::new(

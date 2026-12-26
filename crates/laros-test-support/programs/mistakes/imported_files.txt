@@ -120,7 +120,7 @@ function string slug(string text) { return text }
 === An import of your own TypeScript from outside of `bindings/`
 --- wrong
 import { slug } from «"./slug.ts"»
-!! F024.script
+!! F021
 --- with lib/slug.ts
 export function slug(text: string): string { return text }
 --- corrected

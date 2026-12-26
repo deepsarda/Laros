@@ -84,30 +84,45 @@ messages! {
             "If it's somewhere else, copy it into your project, or make a package of it.",
         ],
     }
-    F023 {
-        holes: [path],
-        text: "«path» is imported with no names, and only a package's stylesheet can be",
-        help: ["Import names from it, or bring in local styles with a style block or app.css."],
-    }
     F024 {
-        holes: [path],
-        unsaid: "«path»",
-        text: "You can't import a JSON file",
-        help: [
-            "If the data never changes, write it in a Laros file, for example: `Map<string, number> prices = { \"tea\": 3 }`.",
-            "For things like articles or recipes, make a collection, where each one is a Markdown file of its own, and read them with `content`.",
-            "To read JSON that comes from somewhere else, use `json.parse`, for example: `json.parse<Todo>(text)`.",
-        ],
-    }
-    F025 {
-        holes: [path],
-        text: "«path» is a font, and fonts aren't imported",
-        help: ["Write @font-face in app.css, with the files in static/."],
-    }
-    F026 {
-        holes: [path],
-        text: "«path» is a CSS file of your own, which can't be imported",
-        help: ["Use a style block or app.css."],
+        Json {
+            holes: [],
+            text: "You can't import a JSON file",
+            help: [
+                "If the data never changes, write it in a Laros file, for example: `Map<string, number> prices = { \"tea\": 3 }`.",
+                "For things like articles or recipes, make a collection, where each one is a Markdown file of its own, and read them with `content`.",
+                "To read JSON that comes from somewhere else, use `json.parse`, for example: `json.parse<Todo>(text)`.",
+            ],
+        }
+        Css {
+            holes: [],
+            text: "You can't import a CSS file",
+            help: [
+                "For the style of one component, write a `style` block at its end, for example: `style { p { color: red } }`.",
+                "For the style of the whole app, write it in `app.css`. Laros uses that by itself.",
+            ],
+        }
+        NoNames {
+            holes: [],
+            text: "This import doesn't take anything from the file",
+            help: [
+                "To use something from it, write its name in braces, for example: `import { greet } from \"~/lib/greetings\"`.",
+                "If you don't need it, take it out.",
+            ],
+        }
+        Font {
+            holes: [],
+            text: "You can't import a font",
+            help: ["Put the file in `static/`, and write an `@font-face` for it in `app.css`."],
+        }
+        Script {
+            holes: [],
+            text: "You can't import JavaScript of your own from here",
+            help: [
+                "To keep the code as it is, put it in a `.ts` file in the folder `bindings/`, and import it with its ending, for example: `import { slug } from \"~/bindings/slug.ts\"`. Each function that you import needs its types there.",
+                "To have it all in Laros, write the code in a file that ends in `.lr`.",
+            ],
+        }
     }
     F027 {
         holes: [path, right],
@@ -225,11 +240,6 @@ messages! {
         holes: [path, ending, file, right],
         text: "«path» ends with «ending», and the file of that name is «file»",
         help: ["Write \"«right»\". laros fix writes it."],
-    }
-    F054 {
-        holes: [path, ending],
-        text: "«path» ends with «ending», and TypeScript or JavaScript of your own is imported only from a .ts file in bindings/",
-        help: ["Put its code in a .ts file in bindings/, and import it from there."],
     }
     S035 {
         holes: [word],

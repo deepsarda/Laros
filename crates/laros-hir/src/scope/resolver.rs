@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use laros_base::{FilePath, ImportKey, Name};
 use laros_diagnostics::{
     Anchor, Arg, Diagnostic, Edit, ImportPart, ItemPart, Message,
-    messages::{F002, F003, F005, F021, F022, F033, F051, F053, F054},
+    messages::{F002, F003, F005, F021, F022, F024, F033, F051, F053},
 };
 
 use crate::declared::{imported_from, item_declared, right_name};
@@ -163,7 +163,7 @@ impl<'a> ScopeResolver<'a> {
     }
 
     /// Resolves a local import candidate (`./...`, `../...`, `~/...`), emitting `F003` (wrong
-    /// case), `F002` (missing file), `F053` or `F054` (a missing one named like a script) or
+    /// case), `F002` (missing file), `F053` or `F024` (a missing one named like a script) or
     /// `F022` (a path out of the project), and binding all imported names as `ImportError` on
     /// failure so downstream uses do not cascade.
     pub(super) fn resolve_local_file(
@@ -217,21 +217,20 @@ impl<'a> ScopeResolver<'a> {
 
     /// Reports the import path `raw_path`, which names no file an import can, when it has a
     /// script's extension, and says whether it has: `F053` when there's no such script but a file
-    /// of that name an import can name, and otherwise `F054`.
+    /// of that name an import can name, and otherwise `F024`.
     fn report_script(&mut self, index: usize, raw_path: &str) -> bool {
         let Some(ext) = script_extension(raw_path) else {
             return false;
         };
         let at = self.import_anchor(index, ImportPart::Path);
-        let (path, ending) = (raw_path, format!(".{ext}"));
         let error = match file_named_like_script(self.file, raw_path, ext, self.project) {
             Some((file, right)) => {
                 let edit = Edit::safe_replace(at.clone(), format!("\"{right}\""));
                 let file = Arg::At(Anchor::File(file));
                 Diagnostic::new(
                     F053 {
-                        path,
-                        ending,
+                        path: raw_path,
+                        ending: format!(".{ext}"),
                         file,
                         right,
                     },
@@ -239,7 +238,7 @@ impl<'a> ScopeResolver<'a> {
                 )
                 .with_edit(edit)
             }
-            None => Diagnostic::new(F054 { path, ending }, at),
+            None => Diagnostic::new(F024::Script {}, at),
         };
         self.report(error);
         true
