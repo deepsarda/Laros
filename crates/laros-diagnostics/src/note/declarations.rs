@@ -48,19 +48,6 @@ macro_rules! declaration_notes {
             /// What does the work of a method on every `Paged<T>`.
             WriteAGenericFunction => "Write a generic function instead, like `function boolean isEmpty<T>(Paged<T> page)`.",
 
-            // The fix for a line that can't stand in a `store`.
-
-            /// A `ref`, a `mount` or an `effect`.
-            StoreHasNoMarkup => "Move it into a component: `ref`, `mount` and `effect` need markup of their own, and a store has none.",
-            /// Markup.
-            MoveToAComponent => "Move it into a component, whose body holds markup.",
-            /// Any other statement.
-            MoveToAStoreFunction => "Move it into a function of the store.",
-            /// A declaration, like a `record`.
-            MoveOutOfTheStore => "Move it out of the store, to the top level of the file.",
-            /// An `import`.
-            MoveToTheTopOfTheFile => "Move it to the top of the file, above every declaration.",
-
             /// The fix for an attribute after `export`: `«0»` is the attribute, and `«1»` the word
             /// it stands after.
             WriteItBefore => "Write `«0»` before `«1»`.",

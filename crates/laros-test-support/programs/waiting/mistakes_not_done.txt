@@ -6,7 +6,6 @@ A `return` in front of one tag
 A `throw` behind an `if`, without braces
 A block and a map of the config behind a `=`
 A colon behind `where T`
-A comma behind a value of a store
 A component as a class
 A component as a function
 A component as a function that takes all its props as one
@@ -53,16 +52,10 @@ A page as a function that waits for its data
 A page or a component without its `()`
 A page with nothing after its first line
 A parameter with no type beside one that has its type
-A record in a store
 A record in lowercase
 A setting of another tool
 A setting outside its block
-A space in front of a token's unit
 A store beside a page
-A tag in a store
-A token in no group
-A token of several words without its quotes
-A token without its quotes
 A typed function
 A variable of `env` with no type
 A variable that starts with a capital letter
@@ -72,7 +65,6 @@ An `if` in a `for`, both without braces
 An `if` with neither parentheses nor braces
 An early `return null`
 An early `return`
-An effect in a store
 An environment variable written the way servers write it
 An event as a text, with a name of React's
 Components kept in a constant
@@ -94,7 +86,6 @@ Props with a type, taken apart in the header
 Several early `return`s
 Several parameters or fields without a type
 Several types with a `|` between them, in every place
-Something to do in a store
 Text that touches a tag in a body
 The name before its type
 The type behind the name with nothing in between

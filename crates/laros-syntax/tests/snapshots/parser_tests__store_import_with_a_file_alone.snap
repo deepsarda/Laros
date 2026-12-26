@@ -56,6 +56,4 @@ SOURCE_FILE@0..61
       R_BRACE@59..60 "}"
   NEWLINE@60..61 "\n"
 === DIAGNOSTICS ===
-S118@27..43 "import \"./a.css\""
-    found: import "./a.css"
-    fix: MoveToTheTopOfTheFile
+S157.import@27..33 "import"

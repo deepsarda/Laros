@@ -61,6 +61,4 @@ SOURCE_FILE@0..62
       R_BRACE@60..61 "}"
   NEWLINE@61..62 "\n"
 === DIAGNOSTICS ===
-S118@27..44 "import y from \"y\""
-    found: import y from "y"
-    fix: MoveToTheTopOfTheFile
+S157.import@27..33 "import"

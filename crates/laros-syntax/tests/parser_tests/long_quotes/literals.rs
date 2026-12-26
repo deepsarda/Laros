@@ -2,7 +2,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S008, S010, S012, S013, S051, S119, S171, S183},
+    messages::{S008, S010, S012, S013, S051, S171, S183},
 };
 
 use super::super::Entry::File;
@@ -65,14 +65,6 @@ pub(super) fn rows() -> Vec<Row> {
             },
             File,
             "record «DIGITS» { string a }\n",
-        ),
-        row(
-            S119 {
-                found: "QUOTE",
-                right: "\"4 NAME\"",
-            },
-            File,
-            "tokens { space { gap: «4 NAME» } }\n",
         ),
         row(S171 { right: "DIGITSs" }, File, "x = f(«DIGITS s»)\n").safe("DIGITSs"),
         row(S183::Address {}, File, "x = «https://example.com/NAME»\n")

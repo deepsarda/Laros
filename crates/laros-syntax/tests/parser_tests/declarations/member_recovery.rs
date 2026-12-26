@@ -6,7 +6,7 @@ use std::ops::Range;
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S021, S022, S065, S118},
+    messages::{S020, S021, S022, S065, S118, S157},
 };
 
 use laros_syntax::SyntaxKind;
@@ -130,12 +130,9 @@ fn a_cookie_in_an_impl_or_a_store_is_one_error_and_the_function_below_parses() {
         (
             &in_store,
             diag(
-                S118 {
-                    found: "cookie List<string> seen",
-                    fix: NoteId::MoveOutOfTheStore,
-                },
-                at(&in_store, cookie, 0),
-                cookie,
+                S157::Declaration { word: "cookie" },
+                at(&in_store, "cookie", 0),
+                "cookie",
             ),
         ),
     ] {
@@ -167,16 +164,7 @@ fn a_value_with_no_name_in_a_record_literal_is_one_error_and_the_line_below_is_w
 /// A member still being typed, on the last line of a file: the brace it lacks is an error of its own.
 #[test]
 fn a_word_alone_in_a_store_is_one_error_with_the_stores_brace_or_without_it() {
-    let word = |input: &str| {
-        diag(
-            S118 {
-                found: "head",
-                fix: NoteId::MoveToAStoreFunction,
-            },
-            at(input, "head", 0),
-            "head",
-        )
-    };
+    let word = |input: &str| diag(S118::ToDo {}, at(input, "head", 0), "head");
     let closed = "store S {\n  mut number n = 0\n  head\n}\n";
     assert_errors(Entry::File, closed, &[word(closed)]);
     let open = "store S {\n  mut number n = 0\n  head";

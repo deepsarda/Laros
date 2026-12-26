@@ -1,22 +1,18 @@
 //! A `store`'s members: values and functions, one per line (Language specification →
 //! Declarations → Stores).
 //!
-//! Every other statement is one error over it. It's still read, so a name it declares is known
-//! where the store uses it.
+//! Every other statement is one error. It's still read, so a name it declares is known where the store
+//! uses it.
 
-use laros_base::TextRange;
-use laros_diagnostics::{NoteId, messages::S118};
+use laros_diagnostics::messages::S118;
 
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::decls::attributes::token_after_attributes;
 use crate::parser::decls::constants::parse_misnamed;
-use crate::parser::decls::dispatch;
 use crate::parser::decls::lists::Lines;
-use crate::parser::decls::refused::bump_through_names;
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::words_before::refuse_words_in_front;
-use crate::parser::lines::first_line_of;
 use crate::parser::stmt::{self, StmtList, ValueSite};
 
 pub(super) fn parse_members(p: &mut Parser<'_>) {
@@ -24,6 +20,12 @@ pub(super) fn parse_members(p: &mut Parser<'_>) {
     while !p.at(SyntaxKind::R_BRACE) && !p.at(SyntaxKind::EOF) {
         // A placeholder stands for a statement here, as in a block.
         if p.at(SyntaxKind::SEMI) && lines.between_items(p) {
+            continue;
+        }
+        // A `,` at a line's end, as between the fields of an object.
+        if p.at(SyntaxKind::COMMA) && p.nth_break_before(1) {
+            p.skip_extra_commas();
+            lines.skipped();
             continue;
         }
         if p.at_stray_close().is_some() {
@@ -94,56 +96,36 @@ fn parse_other_line(p: &mut Parser<'_>) {
     if skip_string_left_open(p) {
         return;
     }
+    if stmt::at_top_level_item(p, StmtList::Code) {
+        stmt::parse_top_level_item(p);
+        return;
+    }
     // One at a header with no `{` has the header's error.
     let said = p.said_at_cursor();
     let from = p.checkpoint();
+    let word = p.current_range();
+    let is_effect = matches!(p.current_text(), "ref" | "mount" | "effect");
+    let is_tag = p.at_tag_start() || p.at_any_closing_tag();
     let err = p.start();
-    let fix = fix_for(p);
-    if matches!(
-        fix,
-        NoteId::MoveOutOfTheStore | NoteId::MoveToTheTopOfTheFile
-    ) {
-        bump_through_names(p);
-    } else if stmt::at_stmt_start(p) {
+    if stmt::at_stmt_start(p) {
         stmt::parse_stmt(p, StmtList::Code);
     }
     if !p.consumed_since(from) {
         p.skip_construct(); // no statement takes it, like a closing tag
     }
     p.skip_rest_of_line();
-    if let Some(range) = p.span_since(from) {
+    if let Some(line) = p.span_since(from) {
         if said {
-            p.cover(range);
+            p.cover(line);
+        } else if is_effect {
+            p.repeat_errors_since(from);
+            let word_quoted = p.quote(word);
+            p.error_at(S118::Effect { word: word_quoted }, word);
+        } else if is_tag {
+            p.error_over(S118::Tag {}, line);
         } else {
-            report(p, range, fix);
+            p.error_over(S118::ToDo {}, line);
         }
     }
     err.complete(p, SyntaxKind::ERROR);
-}
-
-fn report(p: &mut Parser<'_>, range: TextRange, fix: NoteId) {
-    let first_line = first_line_of(p.text(), range);
-    p.error_over(
-        S118 {
-            found: p.quote(first_line),
-            fix,
-        },
-        range,
-    );
-}
-
-/// Where the line at the cursor belongs instead.
-fn fix_for(p: &mut Parser<'_>) -> NoteId {
-    if dispatch::at_declaration(p) {
-        return NoteId::MoveOutOfTheStore;
-    }
-    match p.current() {
-        SyntaxKind::KW_IMPORT => NoteId::MoveToTheTopOfTheFile,
-        SyntaxKind::KW_EXPORT | SyntaxKind::KW_EXPOSE => NoteId::MoveOutOfTheStore,
-        SyntaxKind::LT => NoteId::MoveToAComponent,
-        SyntaxKind::NAME if matches!(p.current_text(), "ref" | "mount" | "effect") => {
-            NoteId::StoreHasNoMarkup
-        }
-        _ => NoteId::MoveToAStoreFunction,
-    }
 }

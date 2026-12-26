@@ -4,8 +4,8 @@
 
 use laros_base::{TextRange, is_invisible_char};
 use laros_diagnostics::{
-    Message, NoteId,
-    messages::{S010, S012, S119},
+    NoteId,
+    messages::{S119, S190},
 };
 
 use crate::SyntaxKind;
@@ -15,8 +15,7 @@ use crate::parser::decls::config::skip_rest_of_broken_line;
 use crate::parser::decls::header::{Header, Lacks};
 use crate::parser::decls::items::parse_name_alone;
 use crate::parser::decls::lists::{Lines, parse_fields};
-use crate::parser::decls::{css_number, dispatch, parse_name_def};
-use crate::parser::lines::first_line_of;
+use crate::parser::decls::{dispatch, parse_name_def};
 use crate::parser::{Missing, Parser, expr};
 
 /// `tokens { … }`, or `theme name { … }`.
@@ -32,13 +31,23 @@ pub(super) fn parse_tokens_decl(p: &mut Parser<'_>, kind: SyntaxKind) -> SyntaxK
 /// The groups, one per line, up to the `}`, which it leaves.
 pub(super) fn parse_groups(p: &mut Parser<'_>) {
     let mut lines = Lines::default();
+    // Whether a token that's in no group has the error for them all.
+    let mut said_outside = false;
     while !p.at(SyntaxKind::R_BRACE) && !p.at(SyntaxKind::EOF) {
         if lines.between_items(p) {
             continue;
         }
         let from = p.checkpoint();
         let item = lines.start(p);
-        if p.at(SyntaxKind::NAME) {
+        if p.at(SyntaxKind::NAME)
+            && p.nth(1) == SyntaxKind::COLON
+            && p.nth(2) != SyntaxKind::L_BRACE
+        {
+            if !std::mem::replace(&mut said_outside, true) {
+                p.error_here(S190::Group {});
+            }
+            parse_entry(p);
+        } else if p.at(SyntaxKind::NAME) {
             let group = p.start();
             let name = p.start();
             let header = Header::start(p);
@@ -58,16 +67,19 @@ pub(super) fn parse_groups(p: &mut Parser<'_>) {
 
 /// One group's entries, up to the `}`, which it leaves.
 pub(super) fn parse_entries(p: &mut Parser<'_>) {
-    parse_fields(p, SyntaxKind::R_BRACE, |p| {
-        let entry = p.start();
-        parse_name_def(p);
-        if p.eat(SyntaxKind::COLON) {
-            parse_value(p);
-        } else {
-            p.error_expected(Missing::Colon);
-        }
-        entry.complete_unless_empty(p, SyntaxKind::TOKEN_ENTRY);
-    });
+    parse_fields(p, SyntaxKind::R_BRACE, parse_entry);
+}
+
+/// `brand: "#0a7"`.
+fn parse_entry(p: &mut Parser<'_>) {
+    let entry = p.start();
+    parse_name_def(p);
+    if p.eat(SyntaxKind::COLON) {
+        parse_value(p);
+    } else {
+        p.error_expected(Missing::Colon);
+    }
+    entry.complete_unless_empty(p, SyntaxKind::TOKEN_ENTRY);
 }
 
 /// A token's value, after its `:`.
@@ -104,7 +116,9 @@ fn parse_value(p: &mut Parser<'_>) {
         );
         p.bump_prefix(SyntaxKind::DESIGN_TOKEN_VALUE, value.len());
         p.switch_mode(Mode::Code);
-        report_value(p, range, value);
+        if !is_css_number(value) {
+            refuse_value(p, range, value);
+        }
         return;
     }
     p.switch_mode(Mode::Code);
@@ -143,26 +157,14 @@ fn refuse_multiline_string(p: &mut Parser<'_>) {
     p.skip_construct();
     err.complete(p, SyntaxKind::ERROR);
     if let Some(range) = p.span_since(from) {
-        let words: Vec<&str> = p.text()[range]
-            .trim_matches('"')
-            .split_whitespace()
-            .collect();
-        let on_one_line = css_number::as_string(&words.join(" "));
-        let opener = p.quote(first_line_of(p.text(), range));
-        p.error_at(
-            S119 {
-                found: opener,
-                right: on_one_line,
-            },
-            range,
-        );
+        p.error_at(S119 {}, range);
     }
 }
 
-/// The entry's value in `text`, which runs to the `;`, the `}` or the line's end after it: up to a
-/// `,` outside parentheses, which ends the entry too, or to where another entry starts with
-/// nothing between them, as in `4px b: 8px`. After a `(` that's never closed, the first `;` or
-/// `}` does.
+/// The entry's value in `text`, which runs to the `;`, the `}` or the line's end after it: up to a `,` with
+/// the next entry behind it, or nothing, or to where another entry starts with nothing between them, as
+/// in `4px b: 8px`. Any other `,` is the value's, as in `Inter, sans-serif`. After a `(` that's never
+/// closed, the first `;` or `}` ends it.
 fn entry_value(text: &str) -> &str {
     let mut depth = 0usize;
     let mut open = 0;
@@ -176,7 +178,7 @@ fn entry_value(text: &str) -> &str {
                 depth += 1;
             }
             b')' => depth = depth.saturating_sub(1),
-            b',' if depth == 0 => return text[..at].trim_end(),
+            b',' if depth == 0 && ends_entry(&text[at + 1..]) => return text[..at].trim_end(),
             b' ' | b'\t' => word = at + 1,
             b':' if depth == 0 && word > 0 && is_name(&text.as_bytes()[word..at]) => {
                 return text[..word].trim_end();
@@ -192,24 +194,55 @@ fn entry_value(text: &str) -> &str {
     end.map_or(text, |end| text[..open + end].trim_end())
 }
 
+/// Whether a `,` ends its entry, with `rest` behind it on the line.
+fn ends_entry(rest: &str) -> bool {
+    let rest = rest.trim_start();
+    let name = rest.split(':').next().unwrap_or_default().trim_end();
+    rest.is_empty() || (name.len() < rest.len() && is_name(name.as_bytes()))
+}
+
 /// Whether `word` is a name, as a token's is.
 fn is_name(word: &[u8]) -> bool {
     word.first().is_some_and(u8::is_ascii_alphabetic)
         && word.iter().all(|b| b.is_ascii_alphanumeric() || *b == b'_')
 }
 
-/// Reports the value at `range` when it's no number a token takes. A number written wrong in the
-/// way one can be in code too gets the same error there.
-fn report_value(p: &mut Parser<'_>, range: TextRange, value: &str) {
-    let Err(wrong) = css_number::check(value) else {
-        return;
+/// Refuses the `value` at `range`, which is no number. The quick fix writes quotes around it, unless it's a
+/// number with a space in front of its unit: `"4 px"` is no size.
+fn refuse_value(p: &mut Parser<'_>, range: TextRange, value: &str) {
+    if is_css_number(&value.replace([' ', '\t'], "")) {
+        p.error_at(S119 {}, range);
+    } else {
+        let text = value.replace('\\', "\\\\").replace('"', "\\\"");
+        p.error_with_unsafe_fix(S119 {}, range, range, format!("\"{text}\""));
+    }
+}
+
+/// Whether `value` is a decimal number, as code writes one, with or without the CSS unit that touches it:
+/// letters, or `%`.
+fn is_css_number(value: &str) -> bool {
+    let Some(after) = after_digits(value) else {
+        return false;
     };
-    let found = p.quote(range);
-    let message: Message = match wrong {
-        css_number::Wrong::Underscore => S010::Underscore {}.into(),
-        css_number::Wrong::NoDigitBeforePoint => S012::NoDigitInFront { found }.into(),
-        css_number::Wrong::NoDigitAfterPoint(digits) => S012::NoDigitAfter { digits }.into(),
-        css_number::Wrong::NoValue(right) => S119 { found, right }.into(),
+    let has_leading_zero = value.starts_with('0') && value.len() - after.len() > 1;
+    let after = match after.strip_prefix('.').map(after_digits) {
+        Some(None) => return false,
+        Some(Some(after)) => after,
+        None => after,
     };
-    p.error_at(message, range);
+    let exponent = after.strip_prefix(['e', 'E']);
+    let unit = exponent
+        .and_then(|digits| after_digits(digits.strip_prefix(['+', '-']).unwrap_or(digits)))
+        .unwrap_or(after);
+    !has_leading_zero && (unit == "%" || unit.bytes().all(|b| b.is_ascii_alphabetic()))
+}
+
+/// What follows the digits that `text` starts with, which may have a `_` between two of them.
+fn after_digits(text: &str) -> Option<&str> {
+    let is_digit = |b: &u8| b.is_ascii_digit() || *b == b'_';
+    let (digits, rest) = text.split_at(text.bytes().take_while(is_digit).count());
+    digits
+        .split('_')
+        .all(|part| !part.is_empty())
+        .then_some(rest)
 }

@@ -3,8 +3,7 @@
 use laros_diagnostics::{
     Arg, NoteId,
     messages::{
-        S020, S032, S085, S100, S102, S103, S106, S108, S109, S110, S111, S115, S118, S156, S179,
-        S188,
+        S020, S032, S085, S100, S102, S103, S106, S108, S109, S110, S111, S115, S156, S179, S188,
     },
 };
 
@@ -88,14 +87,6 @@ pub(super) fn rows() -> Vec<Row> {
         ),
         row(S111 { name: "QUOTE" }, File, "tag «TYPENAME»⟦()⟧\n").safe(""),
         row(S115 { found: "QUOTE" }, File, "«@check(CALLS)»\n").not_safe(""),
-        row(
-            S118 {
-                found: "QUOTE",
-                fix: NoteId::MoveToAStoreFunction,
-            },
-            File,
-            "store S {\n  mut number n = 0\n  «n = CALLS»\n}\n",
-        ),
         row(
             S156 {
                 word: "QUOTE",

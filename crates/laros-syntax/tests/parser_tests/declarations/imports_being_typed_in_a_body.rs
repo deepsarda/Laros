@@ -3,10 +3,7 @@
 //! where it stands is its one error, whatever is wrong with the import itself. It ends with its
 //! line, and the lines after it are read as if it weren't there.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S118, S157},
-};
+use laros_diagnostics::messages::S157;
 
 use crate::reads_as::assert_reads_as;
 use crate::{Entry, at, diag};
@@ -38,9 +35,8 @@ fn in_a_function_it_is_one_error_and_the_lines_after_it_stay() {
     }
 }
 
-/// A store's error is over the import, and quotes its first line.
 #[test]
-fn in_a_store_it_is_one_error_over_it_and_the_values_after_it_stay() {
+fn in_a_store_it_is_one_error_and_the_values_after_it_stay() {
     for import in [
         "import b",
         "import {",
@@ -56,20 +52,12 @@ fn in_a_store_it_is_one_error_over_it_and_the_values_after_it_stay() {
             )
         };
         let input = around(&format!("  {import}\n"));
-        let first_line = import.lines().next().unwrap_or(import);
         assert_reads_as(
             Entry::File,
             &input,
             &around(""),
             &[import],
-            &[diag(
-                S118 {
-                    found: first_line,
-                    fix: NoteId::MoveToTheTopOfTheFile,
-                },
-                at(&input, import, 0),
-                import,
-            )],
+            &[diag(S157::Import {}, at(&input, "import", 0), "import")],
         );
     }
 }

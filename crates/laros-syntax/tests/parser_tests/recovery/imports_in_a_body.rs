@@ -2,13 +2,10 @@
 //! rule 1). In a body the whole of it is the one mistake, whatever its names look like and however
 //! many lines it takes, and the lines after it are read on.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S118, S157},
-};
+use laros_diagnostics::messages::S157;
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Entry, assert_parse, at, diag};
 
 const IMPORTS: [(&str, &str); 9] = [
     ("names", "import { b, c as d } from \"y\""),
@@ -25,28 +22,15 @@ const IMPORTS: [(&str, &str); 9] = [
     ("no_closing_brace", "import { b from \"y\""),
 ];
 
-/// A store's error quotes the import's first line.
-fn not_in_a_store(input: &str, import: &str) -> Diag {
-    let quoted = import.lines().next().unwrap_or(import);
-    diag(
-        S118 {
-            found: quoted,
-            fix: NoteId::MoveToTheTopOfTheFile,
-        },
-        at(input, import, 0),
-        import,
-    )
-}
-
 #[test]
-fn an_import_in_a_store_is_one_error_over_all_of_it() {
+fn an_import_in_a_store_is_one_error_at_its_word() {
     for (name, import) in IMPORTS {
         let input = format!("store S {{\n  number a = 1\n  {import}\n  number z = 1\n}}\n");
         let checked = assert_parse(
             &format!("store_import_with_{name}"),
             Entry::File,
             &input,
-            &[not_in_a_store(&input, import)],
+            &[diag(S157::Import {}, at(&input, "import", 0), "import")],
         );
         assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 2, "{input}");
     }

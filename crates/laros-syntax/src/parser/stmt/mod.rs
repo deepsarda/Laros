@@ -64,7 +64,9 @@ pub(crate) use junk::{at_text_line, ends_line, parse_text_line};
 pub(crate) use keyword_of_value::{parse_switch_of_value, read_misspelled_keyword_of_value};
 pub(crate) use leading_minus::refuse_minus_below;
 pub(crate) use loops::{LoopWord, in_loop_from, parse_for_header, parse_for_stmt};
-pub(crate) use misplaced::{bump_through_name, skip_brackets, skip_declaration};
+pub(crate) use misplaced::{
+    at_top_level_item, bump_through_name, parse_top_level_item, skip_brackets, skip_declaration,
+};
 pub(crate) use missing_if::WithoutIf;
 pub(crate) use misspelled::{
     KeywordPlace, read_misspelled_else, read_misspelled_keyword, read_misspelled_word,

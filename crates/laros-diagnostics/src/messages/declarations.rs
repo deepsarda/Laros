@@ -122,19 +122,35 @@ messages! {
         quick_fix: 1 => "takes it out",
     }
     S118 {
-        holes: [found, fix],
-        text: "a store holds values and functions, so `«found»` can't stand in it",
-        help: ["«fix»"],
+        ToDo {
+            holes: [],
+            text: "A `store` only holds values and functions, so nothing would ever run this",
+            help: ["Put it in a function of the store, for example: `function void add() { count += 1 }`."],
+        }
+        Tag {
+            holes: [],
+            text: "A `store` can't show anything, so it can't have tags",
+            help: ["Move them into a component that uses the store."],
+        }
+        Effect {
+            holes: [word],
+            text: "A `store` isn't on the page itself, so it can't have `«word»`",
+            help: [
+                "To do something with the page, move it into a component that uses the store.",
+                "To work out a value from others, use `derived`, for example: `derived number total = count * 2`.",
+                "To do something later, use `after` in a function of the store, for example: `after(3s) { saved = false }`.",
+            ],
+        }
     }
     S119 {
-        holes: [found, right],
-        unsaid: "«found» «right»",
+        holes: [],
         text: "Each of these values is a text in quotes, or a number with or without a CSS unit",
         help: [
             "For a value of its own, write it this way, for example: `\"#1a1a1a\"`, `\"red\"`, `4px` or `700`.",
             "To use a number below zero, put it in quotes too, for example: `\"-4px\"`.",
             "To use another token, for example: `\"var(--color-brand)\"`.",
         ],
+        quick_fix: 0 => "writes the quotes, unless there's a space in front of a number's unit",
     }
     S151 {
         holes: [word, right],

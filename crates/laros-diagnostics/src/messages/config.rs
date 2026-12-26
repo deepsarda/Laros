@@ -113,5 +113,10 @@ messages! {
                 "For other colors in the dark, write a theme, for example: `theme Dark { color { brand: \"#0fa\" } }`.",
             ],
         }
+        Group {
+            holes: [],
+            text: "Each of your colors, sizes and other tokens goes into a group inside `tokens`",
+            help: ["Put it in one, for example: `tokens { color { brand: \"#0a7\" } }`."],
+        }
     }
 }

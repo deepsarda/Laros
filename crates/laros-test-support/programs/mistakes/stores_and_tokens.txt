@@ -94,7 +94,7 @@ It isn't something to do, and it can stand in the same file.
 --- wrong, ui/cart.store.lr
 store Cart {
   «record» Item { string name }
-!! S157  word: record
+!! S157.declaration  word: record
   mut List<Item> items = []
 }
 --- corrected

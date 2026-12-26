@@ -169,16 +169,7 @@ fn a_field_of_typescript_above_a_function_is_one_error_that_turns_it_round() {
 /// word that only starts one is refused there, and the value below it stays.
 #[test]
 fn a_word_alone_in_a_store_is_one_error_at_the_word() {
-    let refused = |input: &str| {
-        diag(
-            S118 {
-                found: "derived",
-                fix: NoteId::MoveToAStoreFunction,
-            },
-            at(input, "derived", 0),
-            "derived",
-        )
-    };
+    let refused = |input: &str| diag(S118::ToDo {}, at(input, "derived", 0), "derived");
     let input = "store S {\n  derived\n  number ok = 1\n}\n";
     assert_errors(Entry::File, input, &[refused(input)]);
     let input = "store S {\n  mut number n = 0\n  derived";

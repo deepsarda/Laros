@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S108, S118, S156, S157},
+    messages::{S108, S156, S157},
     words::Place,
 };
 
@@ -310,34 +310,24 @@ fn a_type_declared_in_a_body_is_declared_in_that_body_alone() {
     );
 }
 
-/// A store's body refuses the same declarations with an error of its own, and their names count
-/// as declared there too.
+/// A store's body refuses the same declarations, and their names count as declared there too.
 #[test]
 fn a_type_declared_in_a_store_is_declared_in_that_store_alone() {
-    let refused = |written: &str| {
-        error(S118 {
-            found: written,
-            fix: NoteId::MoveOutOfTheStore,
-        })
-    };
+    let refused = |word: &str| error(S157::Declaration { word });
     assert_errors(
         &[(
             "lib/a.store.lr",
             concat!(
                 "store Saved {\n",
-                "  «record Row { string a }»\n",
-                "  «union Shape = Circle | Square»\n",
+                "  «record» Row { string a }\n",
+                "  «union» Shape = Circle | Square\n",
                 "  mut List<Row> rows = []\n",
                 "  function Shape shape(Row r) { Shape s = Circle; return s }\n",
                 "}\n",
                 "function void g(«Row» r) { }\n",
             ),
         )],
-        &[
-            refused("record Row { string a }"),
-            refused("union Shape = Circle | Square"),
-            crate::no_type("Row"),
-        ],
+        &[refused("record"), refused("union"), crate::no_type("Row")],
     );
 }
 
@@ -454,17 +444,14 @@ fn a_cookie_declared_in_an_impl_or_a_store_is_declared_there_alone() {
             "lib/b.store.lr",
             concat!(
                 "store S {\n",
-                "  «cookie List<string> seen»\n",
+                "  «cookie» List<string> seen\n",
                 "  function void f() { log.info(\"@{seen.value}\") }\n",
                 "}\n",
                 "function void g() { log.info(\"@{«seen»}\") }\n",
             ),
         )],
         &[
-            error(S118 {
-                found: "cookie List<string> seen",
-                fix: NoteId::MoveOutOfTheStore,
-            }),
+            error(S157::Declaration { word: "cookie" }),
             unknown("seen", None),
         ],
     );

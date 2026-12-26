@@ -26,7 +26,7 @@ pub(super) fn parse_misplaced(p: &mut Parser<'_>, list: StmtList) -> bool {
 /// `expose`, or a declaration that a word like `record` starts. In a body that produces markup, a
 /// line of nothing but words is text, whatever its first word is. The words of other languages may
 /// stand before the declaration, like `private`.
-pub(super) fn at_top_level_item(p: &mut Parser<'_>, list: StmtList) -> bool {
+pub(crate) fn at_top_level_item(p: &mut Parser<'_>, list: StmtList) -> bool {
     if matches!(
         p.current(),
         SyntaxKind::KW_IMPORT | SyntaxKind::KW_EXPORT | SyntaxKind::KW_EXPOSE
@@ -63,7 +63,7 @@ fn ends_words(p: &mut Parser<'_>, n: usize) -> bool {
 /// A file's item in a body: one error at the word that declares it (Language specification → Statements),
 /// and one error node through its end. After an `export` or an `expose`, a value or a function is a
 /// body's own, and is read as one, so the error is at that word, whose quick fix takes it out.
-pub(super) fn parse_top_level_item(p: &mut Parser<'_>) {
+pub(crate) fn parse_top_level_item(p: &mut Parser<'_>) {
     let err = p.start();
     let word = p.current_range();
     if matches!(p.current(), SyntaxKind::KW_EXPORT | SyntaxKind::KW_EXPOSE) {

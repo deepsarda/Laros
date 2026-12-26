@@ -201,11 +201,6 @@ ATheme: a theme
 AnImpl: an `impl`
 TheTypeInAnImpl: the type in an `impl`
 WriteAGenericFunction: Write a generic function instead, like `function boolean isEmpty<T>(Paged<T> page)`.
-StoreHasNoMarkup: Move it into a component: `ref`, `mount` and `effect` need markup of their own, and a store has none.
-MoveToAComponent: Move it into a component, whose body holds markup.
-MoveToAStoreFunction: Move it into a function of the store.
-MoveOutOfTheStore: Move it out of the store, to the top level of the file.
-MoveToTheTopOfTheFile: Move it to the top of the file, above every declaration.
 WriteItBefore: Write `«0»` before `«1»`.
 SpaceBeforeString: Put a space after `«0»`: a name that touches a string tags it.
 WriteForVariable: Write `«0»`: it reads the variable `«1»`.

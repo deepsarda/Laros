@@ -3,8 +3,8 @@
 //! stands in a store. Each mistake is one error, and the members around it stay.
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S100, S101, S109, S110, S111, S112, S114, S118},
+    Arg, Message, NoteId,
+    messages::{S100, S101, S109, S110, S111, S112, S114, S118, S157},
 };
 use laros_syntax::SyntaxKind;
 
@@ -324,22 +324,15 @@ fn type_parameters_on_a_declaration_that_takes_none_are_one_error() {
     );
 }
 
-/// `S118` over `written`, with where to move it.
-fn not_in_a_store(input: &str, written: &str, fix: impl Into<Arg>) -> Diag {
-    diag(
-        S118 {
-            found: written,
-            fix,
-        },
-        at(input, written, 0),
-        written,
-    )
+/// The error at `written`, which no store holds.
+fn not_in_a_store(input: &str, written: &str, message: impl Into<Message>) -> Diag {
+    diag(message, at(input, written, 0), written)
 }
 
 /// `StoreDecl = "store" identifier "{" Lines( { Attribute } ( ValueDecl | FunctionDecl ) ) "}"`
 /// (Declarations → Stores).
 #[test]
-fn what_a_store_cant_hold_is_one_error_that_says_where_it_goes() {
+fn what_a_store_cant_hold_is_one_error_a_line() {
     let input = concat!(
         "store S {\n",
         "  record R { string a }\n",
@@ -367,17 +360,17 @@ fn what_a_store_cant_hold_is_one_error_that_says_where_it_goes() {
         Entry::File,
         input,
         &[
-            not_in_a_store(input, "record R { string a }", NoteId::MoveOutOfTheStore),
-            not_in_a_store(input, "union U = A | B", NoteId::MoveOutOfTheStore),
-            not_in_a_store(input, "if (n == 1) { n = 2 }", NoteId::MoveToAStoreFunction),
-            not_in_a_store(input, "</p>", NoteId::MoveToAComponent),
-            not_in_a_store(input, "ref dom.HTMLElement el", NoteId::StoreHasNoMarkup),
-            not_in_a_store(input, "mount Chart c = Chart()", NoteId::StoreHasNoMarkup),
-            not_in_a_store(input, "effect { n = 1 }", NoteId::StoreHasNoMarkup),
-            not_in_a_store(input, "n = 3", NoteId::MoveToAStoreFunction),
-            not_in_a_store(input, "log.info(\"a\")", NoteId::MoveToAStoreFunction),
-            not_in_a_store(input, "<p>a</p>", NoteId::MoveToAComponent),
-            not_in_a_store(input, "return 1", NoteId::MoveToAStoreFunction),
+            not_in_a_store(input, "record", S157::Declaration { word: "record" }),
+            not_in_a_store(input, "union", S157::Declaration { word: "union" }),
+            not_in_a_store(input, "if (n == 1) { n = 2 }", S118::ToDo {}),
+            not_in_a_store(input, "</p>", S118::Tag {}),
+            not_in_a_store(input, "ref", S118::Effect { word: "ref" }),
+            not_in_a_store(input, "mount", S118::Effect { word: "mount" }),
+            not_in_a_store(input, "effect", S118::Effect { word: "effect" }),
+            not_in_a_store(input, "n = 3", S118::ToDo {}),
+            not_in_a_store(input, "log.info(\"a\")", S118::ToDo {}),
+            not_in_a_store(input, "<p>a</p>", S118::Tag {}),
+            not_in_a_store(input, "return 1", S118::ToDo {}),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 2);
@@ -386,16 +379,12 @@ fn what_a_store_cant_hold_is_one_error_that_says_where_it_goes() {
 /// "A file is its imports, then its declarations and setup statements", so an import goes to the
 /// top of the file, and no function can hold one.
 #[test]
-fn an_import_in_a_store_is_sent_to_the_top_of_the_file() {
+fn an_import_in_a_store_is_one_error_at_its_word() {
     let input = "store S {\n  import { b } from \"y\"\n  number n = 1\n}\n";
     assert_errors(
         Entry::File,
         input,
-        &[not_in_a_store(
-            input,
-            "import { b } from \"y\"",
-            NoteId::MoveToTheTopOfTheFile,
-        )],
+        &[not_in_a_store(input, "import", S157::Import {})],
     );
 }
 
@@ -410,8 +399,8 @@ fn several_refused_members_of_a_store_are_one_error_each() {
         Entry::File,
         input,
         &[
-            not_in_a_store(input, "record A { string a }", NoteId::MoveOutOfTheStore),
-            not_in_a_store(input, "if (n == 1) { }", NoteId::MoveToAStoreFunction),
+            not_in_a_store(input, "record", S157::Declaration { word: "record" }),
+            not_in_a_store(input, "if (n == 1) { }", S118::ToDo {}),
         ],
     );
 }

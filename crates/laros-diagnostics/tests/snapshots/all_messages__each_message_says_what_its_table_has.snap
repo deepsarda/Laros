@@ -433,10 +433,17 @@ S115: `«found»` has to stand in front of something, and there's nothing after 
       laros fix takes it out
 S117: Every `import` goes at the top of the file
     - Move this one up, above everything else.
-S118: a store holds values and functions, so `«found»` can't stand in it
-    - «fix»
+S118.to-do: A `store` only holds values and functions, so nothing would ever run this
+    - Put it in a function of the store, for example: `function void add() { count += 1 }`.
+S118.tag: A `store` can't show anything, so it can't have tags
+    - Move them into a component that uses the store.
+S118.effect: A `store` isn't on the page itself, so it can't have `«word»`
+    - To do something with the page, move it into a component that uses the store.
+    - To work out a value from others, use `derived`, for example: `derived number total = count * 2`.
+    - To do something later, use `after` in a function of the store, for example: `after(3s) { saved = false }`.
 S119: Each of these values is a text in quotes, or a number with or without a CSS unit
     - For a value of its own, write it this way, for example: `"#1a1a1a"`, `"red"`, `4px` or `700`.
+      laros fix writes the quotes, unless there's a space in front of a number's unit
     - To use a number below zero, put it in quotes too, for example: `"-4px"`.
     - To use another token, for example: `"var(--color-brand)"`.
 S120.braces: The value of an attribute needs an `@` in front of its braces
@@ -627,6 +634,8 @@ S190.tokens: Your colors, sizes and other tokens go inside a `tokens { … }` bl
 S190.second-tokens: There's already a `tokens` block above, and the file can only have one
     - If they belong together, move these into the first one.
     - For other colors in the dark, write a theme, for example: `theme Dark { color { brand: "#0fa" } }`.
+S190.group: Each of your colors, sizes and other tokens goes into a group inside `tokens`
+    - Put it in one, for example: `tokens { color { brand: "#0a7" } }`.
 S191.name: Without an `@` in front, these braces would just be text
     - To insert a value, write `@{«name»}` instead.
     - To keep the braces as text, put a `\` in front of each: `\{` and `\}`.

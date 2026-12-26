@@ -2,18 +2,11 @@
 //! css_number )`" (Language specification → Declarations → Other declarations), and "a line break
 //! after any other token" than the ones a statement can end with "continues the statement" (Lexical
 //! structure → Statements and line breaks, rule 1). A `:` is none of those. So a value reads the
-//! same below it as beside it, a number with its unit too. With another entry there, the value is
-//! missing.
+//! same below it as beside it, a number with its unit too.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S021, S065, S119},
-};
-use laros_syntax::SyntaxKind;
-
-use crate::around::{assert_none, differs};
+use crate::around::assert_none;
 use crate::reads_as::without_trivia;
-use crate::{Entry, assert_errors, at, behind, check, diag};
+use crate::{Entry, check};
 
 /// Every form a token's value has.
 const VALUES: [&str; 10] = [
@@ -70,131 +63,4 @@ fn a_tokens_value_below_its_colon_reads_as_the_one_beside_it() {
         }
     }
     assert_none(&wrong, PLACES.len() * VALUES.len() * BREAKS.len());
-}
-
-/// Any other CSS is no value, on the line below the `:` as beside it: "a string, whose text is the
-/// CSS value, or a number with or without a CSS unit" (Other declarations, rule 5). It reads as the
-/// string with its quotes would.
-#[test]
-fn other_css_below_a_tokens_colon_is_one_error_and_reads_as_a_string() {
-    let mut wrong = Vec::new();
-    let values = ["red", "#1a1a1a", "rgb(0, 0, 0)", "4px 8px", "-4px"];
-    for text in PLACES
-        .into_iter()
-        .filter(|text| text.matches('§').count() == 1)
-    {
-        for value in values {
-            for between in BREAKS {
-                let written = format!(":{between}{value}");
-                let quoted = format!("\"{value}\"");
-                let followed = format!(":{between}{quoted}");
-                wrong.extend(differs((Entry::File, text), &written, &followed, |start| {
-                    let at = start + ":".len() + between.len();
-                    diag(
-                        S119 {
-                            found: value,
-                            right: &quoted,
-                        },
-                        at..at + value.len(),
-                        value,
-                    )
-                }));
-            }
-        }
-    }
-    let all = (PLACES.len() - 1) * values.len() * BREAKS.len();
-    assert_none(&wrong, all);
-}
-
-/// What ends the entry, or starts another item, is no value, so one is missing, and each of them
-/// stays what it is.
-#[test]
-fn what_starts_or_ends_another_item_below_a_tokens_colon_is_no_value() {
-    for (input, entries, groups) in [
-        (
-            "tokens {\n  space {\n    list:\n    next: 4px\n  }\n}\n",
-            2,
-            1,
-        ),
-        (
-            "tokens {\n  space {\n    list: <!-- a -->\n    next:\n      4px\n  }\n}\n",
-            2,
-            1,
-        ),
-        (
-            "tokens {\n  space {\n    list:\n  }\n  more { a: 4px }\n}\n",
-            2,
-            2,
-        ),
-    ] {
-        let checked = check(Entry::File, input);
-        assert_eq!(
-            checked.diags,
-            [diag(
-                S065::Value {
-                    sign: ":",
-                    what: NoteId::MissingValue
-                },
-                behind(input, ":", 0),
-                ""
-            )],
-            "{input:?}"
-        );
-        let counts = [SyntaxKind::TOKEN_ENTRY, SyntaxKind::TOKEN_GROUP].map(|k| checked.count(k));
-        assert_eq!(counts, [entries, groups], "{input:?}");
-    }
-}
-
-/// Both of the braces above it are still open, which is an error for each.
-#[test]
-fn a_declaration_below_a_tokens_colon_is_no_value_and_stays_a_declaration() {
-    let input = "tokens {\n  space {\n    list:\nrecord R { string s }\nnumber n = 1\n";
-    let never_closed = |nth| diag(S021::Brace {}, at(input, "{", nth), "{");
-    let checked = check(Entry::File, input);
-    assert_eq!(
-        checked.diags,
-        [
-            never_closed(0),
-            never_closed(1),
-            diag(
-                S065::Value {
-                    sign: ":",
-                    what: NoteId::MissingValue
-                },
-                behind(input, ":", 0),
-                ""
-            )
-        ]
-    );
-    assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1);
-    assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 1);
-}
-
-#[test]
-fn the_errors_of_tokens_with_their_values_below_them_and_of_one_with_none() {
-    let input = concat!(
-        "tokens {\n",
-        "  space {\n",
-        "    list:\n",
-        "      4px\n",
-        "    wide: <!-- a note -->\n",
-        "      \"2rem\"\n",
-        "    none:\n",
-        "    next: 8px\n",
-        "  }\n",
-        "}\n",
-    );
-    let checked = assert_errors(
-        Entry::File,
-        input,
-        &[diag(
-            S065::Value {
-                sign: ":",
-                what: NoteId::MissingValue,
-            },
-            behind(input, ":", 2),
-            "",
-        )],
-    );
-    assert_eq!(checked.count(SyntaxKind::TOKEN_ENTRY), 4);
 }
