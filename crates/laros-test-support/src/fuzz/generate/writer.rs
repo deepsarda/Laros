@@ -3,8 +3,8 @@
 
 use crate::fuzz::Rng;
 use crate::fuzz::smooth_words::{
-    SMOOTH_ATTRIBUTES, SMOOTH_CASES, SMOOTH_ESCAPES, SMOOTH_NUMBERS, SMOOTH_STRING_WORDS,
-    SMOOTH_TYPE_NAMES, SMOOTH_VALUE_NAMES,
+    OF_OTHER_LANGUAGES, SLIPS, SMOOTH_ATTRIBUTES, SMOOTH_CASES, SMOOTH_ESCAPES, SMOOTH_NUMBERS,
+    SMOOTH_STRING_WORDS, SMOOTH_TYPE_NAMES, SMOOTH_VALUE_NAMES,
 };
 use crate::fuzz::words::{
     ATTRIBUTES, CASES, NUMBERS, SPICE, STRING_ESCAPES, TEXT_WORDS, TYPE_NAMES, VALUE_NAMES,
@@ -250,7 +250,12 @@ impl<'r> Writer<'r> {
         }
     }
 
+    /// The name of a value. In a smooth text, one in three looks like a keyword and is none.
     pub(super) fn value_name(&mut self) -> &'static str {
+        if self.roughness.is_smooth() && self.rng.one_in(3) {
+            let words = *self.rng.pick(&[SLIPS, OF_OTHER_LANGUAGES]);
+            return self.pick(words);
+        }
         self.pick(self.vocabulary(VALUE_NAMES, SMOOTH_VALUE_NAMES))
     }
 

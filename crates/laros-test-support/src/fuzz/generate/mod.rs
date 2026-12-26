@@ -31,7 +31,7 @@ pub use self::few_tokens::few_tokens;
 use self::statements::{Arms, Ctx};
 use self::writer::Writer;
 use super::Rng;
-pub use super::smooth_words::{CONTEXTUAL_WORDS, TEST_WORDS};
+pub use super::smooth_words::{CONTEXTUAL_WORDS, OF_OTHER_LANGUAGES, TEST_WORDS};
 
 /// What a generated file holds, which follows the kind its path gives it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

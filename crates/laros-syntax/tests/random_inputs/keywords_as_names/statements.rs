@@ -1,7 +1,9 @@
 //! The word at the start of a statement, in every kind of body.
 
+use laros_test_support::fuzz::generate::OF_OTHER_LANGUAGES;
+
 use super::forms::{ALL_OF_CODE, ALL_OF_MARKUP, CONSTANTS, SETUP, USES, VALUES};
-use super::words::{OF_OTHER_LANGUAGES, contextual_keywords};
+use super::words::contextual_keywords;
 use super::{Form, WORD, assert_ordinary_names};
 
 /// The forms of `parts` in a body between `before` and `after`, each before a line break and
