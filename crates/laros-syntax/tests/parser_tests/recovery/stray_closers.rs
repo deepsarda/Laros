@@ -5,13 +5,13 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S021, S022, S065, S066, S144},
+    messages::{S021, S022, S065, S144},
 };
 
 use super::{assert_the_first_is_shown, behind_the_token_before};
-use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, behind, diag};
 
-fn closes_nothing(input: &str, nth: usize) -> Diag {
+fn closes_nothing(entry: Entry, input: &str, nth: usize) -> Diag {
     diag(
         S022 {
             close: ")",
@@ -20,6 +20,7 @@ fn closes_nothing(input: &str, nth: usize) -> Diag {
         at(input, ")", nth),
         ")",
     )
+    .with_its_edit(entry, input)
 }
 
 macro_rules! stray_paren {
@@ -27,7 +28,7 @@ macro_rules! stray_paren {
         #[test]
         fn $name() {
             let input = $input;
-            assert_errors(Entry::$entry, input, &[closes_nothing(input, $nth)]);
+            assert_errors(Entry::$entry, input, &[closes_nothing(Entry::$entry, input, $nth)]);
         }
     )*};
 }
@@ -51,6 +52,7 @@ fn wrong_kind(input: &str, open: &str, close: &str, found: &str, its_open: &str)
         at(input, found, 0),
         found,
     )
+    .not_safe(close)
 }
 
 /// "One of the wrong kind closes the bracket it was typed for, when no bracket of its own kind is
@@ -80,13 +82,14 @@ fn a_closer_of_a_bracket_further_out_closes_that_one() {
         Entry::Body,
         input,
         &[diag(
-            S021 {
+            S021::Bracket {
                 open: "[",
-                close: NoteId::Quoted.with(["]"]),
+                close: "]",
             },
             at(input, "[", 0),
             "[",
-        )],
+        )
+        .safe_over(behind(input, "2", 0), "]")],
     );
 }
 
@@ -101,11 +104,22 @@ fn an_empty_condition_is_shown_before_a_stray_paren_and_the_if_keeps_its_body() 
         input,
         &[
             diag(
-                S066 { word: "if" },
+                S065::Test {
+                    word: "if",
+                    example: "if (count > 1)",
+                },
                 behind_the_token_before(input, ")", 0),
                 "",
             ),
-            closes_nothing(input, 1),
+            diag(
+                S022 {
+                    close: ")",
+                    open: "(",
+                },
+                at(input, ")", 1),
+                ")",
+            )
+            .not_safe(""),
         ],
     );
 }
@@ -117,7 +131,7 @@ fn a_default_with_no_value_before_its_lists_paren_is_a_missing_value() {
         Entry::File,
         input,
         &[diag(
-            S065 {
+            S065::Value {
                 sign: "=",
                 what: NoteId::MissingValue,
             },
@@ -127,7 +141,7 @@ fn a_default_with_no_value_before_its_lists_paren_is_a_missing_value() {
     );
 }
 
-fn brace_closes_nothing(input: &str, nth: usize) -> Diag {
+fn brace_closes_nothing(entry: Entry, input: &str, nth: usize) -> Diag {
     diag(
         S022 {
             close: "}",
@@ -136,6 +150,7 @@ fn brace_closes_nothing(input: &str, nth: usize) -> Diag {
         at(input, "}", nth),
         "}",
     )
+    .with_its_edit(entry, input)
 }
 
 macro_rules! stray_brace {
@@ -146,7 +161,7 @@ macro_rules! stray_brace {
             assert_errors(
                 Entry::$entry,
                 input,
-                &[brace_closes_nothing(input, $nth)],
+                &[brace_closes_nothing(Entry::$entry, input, $nth)],
             );
         }
     )*};
@@ -169,14 +184,22 @@ fn a_brace_where_a_value_goes_closes_its_function_and_the_last_brace_is_stray() 
         input,
         &[
             diag(
-                S065 {
+                S065::Value {
                     sign: "=",
                     what: NoteId::MissingValue,
                 },
                 behind_the_token_before(input, "}", 0),
                 "",
             ),
-            brace_closes_nothing(input, 1),
+            diag(
+                S022 {
+                    close: "}",
+                    open: "{",
+                },
+                at(input, "}", 1),
+                "}",
+            )
+            .not_safe(""),
         ],
     );
 }
@@ -191,14 +214,23 @@ fn a_brace_in_a_call_closes_its_function_and_leaves_the_paren_open() {
         input,
         &[
             diag(
-                S021 {
+                S021::Bracket {
                     open: "(",
-                    close: NoteId::Quoted.with([")"]),
+                    close: ")",
                 },
                 at(input, "(", 1),
                 "(",
-            ),
-            brace_closes_nothing(input, 1),
+            )
+            .safe_over(behind(input, "1", 0), ")"),
+            diag(
+                S022 {
+                    close: "}",
+                    open: "{",
+                },
+                at(input, "}", 1),
+                "}",
+            )
+            .not_safe(""),
         ],
     );
 }

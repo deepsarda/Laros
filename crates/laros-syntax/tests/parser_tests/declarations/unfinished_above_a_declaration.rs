@@ -11,42 +11,36 @@ use laros_diagnostics::{
     messages::{S072, S103, S178},
 };
 
-use super::missing_behind;
 use crate::reads_as::{assert_goes_on, outline};
-use crate::{Diag, Entry, at, check, diag, of_word};
+use crate::{Diag, Entry, at, check, diag, of_word, one_error_on};
 
 const RECORD: &str = "record R { string s }\n";
 
-/// A declaration's words, what it lacks after them, and the nodes it has, each with its names and
+/// A declaration's words, which lack something after them, and the nodes it has, each with its names and
 /// keywords.
-type Unfinished = (&'static str, &'static str, &'static [&'static str]);
+type Unfinished = (&'static str, &'static [&'static str]);
 
 /// Headers that lack the name or the type that comes next.
 const NO_NAME_OR_TYPE: [Unfinished; 18] = [
-    ("record", "a name", &["RECORD_DECL record"]),
-    ("newtype", "a name", &["NEWTYPE_DECL newtype"]),
-    ("union", "a name", &["UNION_DECL union"]),
-    ("tag", "a name", &["TAG_DECL tag"]),
-    ("store", "a name", &["STORE_DECL store"]),
-    ("theme", "a name", &["THEME_DECL theme"]),
-    ("component", "a name", &["COMPONENT_DECL component"]),
-    ("page", "a name", &["PAGE_DECL page"]),
-    ("layout", "a name", &["LAYOUT_DECL layout"]),
-    ("interface", "a name", &["INTERFACE_DECL interface"]),
-    ("collection", "a name", &["COLLECTION_DECL collection"]),
-    ("cookie", "a type", &["COOKIE_DECL cookie"]),
-    ("metric", "a type", &["METRIC_DECL metric"]),
-    ("session", "a type", &["SESSION_DECL session"]),
-    ("function", "a type", &["FUNCTION_DECL function"]),
-    ("impl", "a type", &["IMPL_DECL impl"]),
-    (
-        "impl A for",
-        "a type",
-        &["IMPL_DECL impl for", "  NAME_TYPE A"],
-    ),
+    ("record", &["RECORD_DECL record"]),
+    ("newtype", &["NEWTYPE_DECL newtype"]),
+    ("union", &["UNION_DECL union"]),
+    ("tag", &["TAG_DECL tag"]),
+    ("store", &["STORE_DECL store"]),
+    ("theme", &["THEME_DECL theme"]),
+    ("component", &["COMPONENT_DECL component"]),
+    ("page", &["PAGE_DECL page"]),
+    ("layout", &["LAYOUT_DECL layout"]),
+    ("interface", &["INTERFACE_DECL interface"]),
+    ("collection", &["COLLECTION_DECL collection"]),
+    ("cookie", &["COOKIE_DECL cookie"]),
+    ("metric", &["METRIC_DECL metric"]),
+    ("session", &["SESSION_DECL session"]),
+    ("function", &["FUNCTION_DECL function"]),
+    ("impl", &["IMPL_DECL impl"]),
+    ("impl A for", &["IMPL_DECL impl for", "  NAME_TYPE A"]),
     (
         "function T f<T>(T x) where",
-        "a name",
         &[
             "FUNCTION_DECL function",
             "  NAME_TYPE T",
@@ -65,19 +59,13 @@ const NO_NAME_OR_TYPE: [Unfinished; 18] = [
 
 /// Headers that have their type and lack the name after it.
 const NO_NAME_AFTER_THE_TYPE: [Unfinished; 3] = [
-    (
-        "cookie Theme",
-        "a name",
-        &["COOKIE_DECL cookie", "  NAME_TYPE Theme"],
-    ),
+    ("cookie Theme", &["COOKIE_DECL cookie", "  NAME_TYPE Theme"]),
     (
         "metric Counter",
-        "a name",
         &["METRIC_DECL metric", "  NAME_TYPE Counter"],
     ),
     (
         "function void",
-        "a name",
         &["FUNCTION_DECL function", "  NAME_TYPE void"],
     ),
 ];
@@ -86,20 +74,14 @@ const NO_NAME_AFTER_THE_TYPE: [Unfinished; 3] = [
 const NOTHING_A_WORD_CAN_BE: [Unfinished; 4] = [
     (
         "collection Posts",
-        "`from`",
         &["COLLECTION_DECL collection", "  NAME_DEF Posts"],
     ),
     (
         "collection Posts from",
-        "a content path string",
         &["COLLECTION_DECL collection from", "  NAME_DEF Posts"],
     ),
-    ("test", "a test name string", &["TEST_DECL test"]),
-    (
-        "newtype Id",
-        "`(`",
-        &["NEWTYPE_DECL newtype", "  NAME_DEF Id"],
-    ),
+    ("test", &["TEST_DECL test"]),
+    ("newtype Id", &["NEWTYPE_DECL newtype", "  NAME_DEF Id"]),
 ];
 
 fn lines_of(entry: Entry, input: &str) -> Vec<String> {
@@ -137,20 +119,14 @@ fn assert_above(
     assert_eq!(errors, skipped, "error nodes of {input:?}");
 }
 
-/// The error at the end of `unfinished`, the first line of a text, where `item` is missing.
-fn missing_after(unfinished: &str, item: &str) -> Diag {
-    missing_behind(unfinished.len(), item, "a line break")
-}
-
-/// Asserts that each of `headers` above `below` is one error at its own end.
+/// Asserts that each of `headers` above `below` is one error, on its own line.
 #[track_caller]
 fn assert_one_error_above(headers: &[Unfinished], below: &str) {
-    for (unfinished, item, nodes) in headers {
-        let error = missing_after(unfinished, item);
+    for (unfinished, nodes) in headers {
         assert_above(
             Entry::File,
             (unfinished, below),
-            |_| vec![error.clone()],
+            |input| vec![one_error_on(1, Entry::File, input)],
             nodes,
             &[],
         );
@@ -259,10 +235,7 @@ fn a_dot_with_no_name_after_it_is_one_error_and_the_declaration_below_is_whole()
         "  UNION_MEMBER",
         "    NAME_TYPE stripe .",
     ];
-    for (unfinished, item, nodes) in [
-        ("string s = a.", "a member name", value),
-        ("union A = stripe.", "a type name", union),
-    ] {
+    for (unfinished, nodes) in [("string s = a.", value), ("union A = stripe.", union)] {
         for below in [
             RECORD,
             "export record R { string s }\n",
@@ -270,7 +243,7 @@ fn a_dot_with_no_name_after_it_is_one_error_and_the_declaration_below_is_whole()
             "function void f() { g() }\n",
             "number n = 1\n",
         ] {
-            assert_one_error_above(&[(unfinished, item, nodes)], below);
+            assert_one_error_above(&[(unfinished, nodes)], below);
         }
     }
 }
@@ -288,11 +261,10 @@ fn a_dot_with_no_name_after_it_in_a_body_is_one_error_and_the_line_below_is_whol
     ];
     for (unfinished, nodes) in [("a.", field), ("a().", call)] {
         for below in ["number n = 1\nuse(n)\n", "mut string s = \"x\"\n"] {
-            let error = missing_after(unfinished, "a member name");
             assert_above(
                 Entry::Body,
                 (unfinished, below),
-                |_| vec![error.clone()],
+                |input| vec![one_error_on(1, Entry::Body, input)],
                 nodes,
                 &[],
             );

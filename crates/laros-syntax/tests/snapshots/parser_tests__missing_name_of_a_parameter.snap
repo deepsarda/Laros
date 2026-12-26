@@ -1,0 +1,39 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (38 bytes, trailing-lf) ===
+function void f(string, number b) { }
+=== OUTPUT ===
+SOURCE_FILE@0..38
+  FUNCTION_DECL@0..37
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..33
+      L_PAREN@15..16 "("
+      PARAM@16..22
+        NAME_TYPE@16..22
+          KW_STRING@16..22 "string"
+      COMMA@22..23 ","
+      WHITESPACE@23..24 " "
+      PARAM@24..32
+        NAME_TYPE@24..30
+          KW_NUMBER@24..30 "number"
+        WHITESPACE@30..31 " "
+        NAME_DEF@31..32
+          NAME@31..32 "b"
+      R_PAREN@32..33 ")"
+    WHITESPACE@33..34 " "
+    BLOCK@34..37
+      L_BRACE@34..35 "{"
+      WHITESPACE@35..36 " "
+      R_BRACE@36..37 "}"
+  NEWLINE@37..38 "\n"
+=== DIAGNOSTICS ===
+S020.name-after-a-type@22..22 ""
+    kind: parameter

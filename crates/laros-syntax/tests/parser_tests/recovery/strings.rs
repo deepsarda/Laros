@@ -35,13 +35,11 @@ fn a_string_where_a_field_belongs_is_one_error_and_its_slashes_are_text() {
         Entry::File,
         input,
         &[diag(
-            S020 {
-                expected: NoteId::AField,
-                found: NoteId::Quoted.with(["\""]),
-                fix: NoteId::AddHere.with([NoteId::AField]),
+            S020::Leftover {
+                found: NoteId::ThisText,
             },
-            at(input, "\"", 0),
-            "\"",
+            at(input, "\"oops // here\"", 0),
+            "\"oops // here\"",
         )],
     );
 }

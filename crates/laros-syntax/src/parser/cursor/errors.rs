@@ -29,12 +29,11 @@ use std::collections::BTreeSet;
 
 use laros_base::{TextRange, TextSize};
 use laros_diagnostics::{
-    Anchor, Arg, Change, Code, Diagnostic, Edit, Message, NoteId, Place, messages::S007, words,
+    Anchor, Arg, Change, Code, Diagnostic, Edit, Message, Place, messages::S007, words,
 };
 
 use crate::lexer::{Mode, syntax_anchor};
 use crate::parser::cursor::Step;
-use crate::parser::cursor::error_args::{note, quoted};
 use crate::parser::{Checkpoint, Parser};
 
 /// Every error of one parse, in the order found.
@@ -135,21 +134,12 @@ pub(super) const fn said_at_a_token(code: Code) -> bool {
             | Code::S022
             | Code::S061
             | Code::S065
-            | Code::S066
             | Code::S067
             | Code::S071
             | Code::S072
             | Code::S073
-            | Code::S074
             | Code::S075
-            | Code::S076
-            | Code::S077
             | Code::S078
-            | Code::S079
-            | Code::S087
-            | Code::S088
-            | Code::S089
-            | Code::S090
             | Code::S094
             | Code::S095
             | Code::S144
@@ -160,7 +150,7 @@ pub(super) const fn said_at_a_token(code: Code) -> bool {
 
 /// Whether `error` is about a comment as another language writes one, and where that comment ends is known.
 /// It reads as the `<!-- -->` it should be, so the code around it has no mistake for it.
-const fn is_whole_comment(error: &Diagnostic) -> bool {
+pub(super) const fn is_whole_comment(error: &Diagnostic) -> bool {
     matches!(error.code(), Code::S003) && error.edit.is_some()
 }
 
@@ -173,17 +163,6 @@ impl Parser<'_> {
     /// The code in `range`, quoted.
     pub(crate) fn quote(&self, range: TextRange) -> Arg {
         Arg::Quote(self.anchor(range))
-    }
-
-    /// What stands at the cursor, as an error's "found …" names it: the current token,
-    /// quoted, or the end of the file.
-    pub(crate) fn found(&mut self) -> Arg {
-        if self.at_text_end() {
-            note(NoteId::EndOfFile)
-        } else {
-            let range = self.current_range();
-            quoted(self.quote(range))
-        }
     }
 
     /// Records one error.
@@ -238,6 +217,16 @@ impl Parser<'_> {
         }
     }
 
+    /// Marks each error found since `cp` about exactly the text of one of `ranges`, which are in text order, as
+    /// one that [repeats](Diagnostic::repeats) another, which is recorded: that one says what's wrong with it best.
+    pub(crate) fn repeat_errors_about(&mut self, ranges: &[TextRange], cp: Checkpoint) {
+        for rec in &mut self.errors.list[cp.errors()..] {
+            let at = text_of(&rec.error);
+            let found = ranges.binary_search_by_key(&at.start(), |range| range.start());
+            rec.error.repeats |= found.is_ok_and(|n| ranges[n] == at);
+        }
+    }
+
     pub(crate) fn error_here(&mut self, message: impl Into<Message>) {
         let range = self.current_range();
         self.error_at(message, range);
@@ -249,6 +238,14 @@ impl Parser<'_> {
     pub(crate) fn said_at_cursor(&mut self) -> bool {
         let at = Some((self.current_range(), self.consumed.count()));
         self.errors.last_token_error == at
+    }
+
+    /// Has the error recorded last, about an opening that's never closed, stand for what's wrong with the
+    /// token at the cursor too, which it ends at.
+    pub(crate) fn last_error_is_at_cursor(&mut self) {
+        let token = self.current_range();
+        self.errors.last_token_error = Some((token, self.consumed.count()));
+        self.make_part_of_error([token]);
     }
 
     /// Records an error that stands for all the text in `range`: whatever a token in it
@@ -343,6 +340,13 @@ impl Parser<'_> {
         Edit {
             changes: changes.collect(),
             safe: true,
+        }
+    }
+
+    /// Gives the error recorded last the quick fix `edit`.
+    pub(crate) fn fix_last_error(&mut self, edit: Edit) {
+        if let Some(last) = self.errors.list.last_mut() {
+            last.error.edit = Some(edit);
         }
     }
 
@@ -471,8 +475,7 @@ impl Parser<'_> {
     /// a hole in one. It took what follows it on the line. One in other quotes said so itself.
     pub(in crate::parser) fn note_skipped_opening(&mut self, open: TextRange, around: Mode) {
         if self.text()[open].starts_with(['$', '@']) {
-            let message = self.message_of_cut_hole(open, around);
-            self.error_at(message, open);
+            self.error_of_cut_hole(open, around);
         } else if !self.last_error_is_of_token(open) {
             self.error_at(S007 {}, open);
         }

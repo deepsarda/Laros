@@ -3,27 +3,10 @@
 //! every list the extra ones are one error, however many they are, and the items around them
 //! stay. One comma after the last item is allowed.
 
-use laros_diagnostics::{Arg, NoteId, messages::S020};
+use laros_diagnostics::{NoteId, messages::S020};
 
 use crate::reads_as::assert_reads_as;
-use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
-
-/// The error at the extra comma of the `nth` `,,` of the input, where an `item` was expected.
-fn extra(input: &str, nth: usize, item: Arg) -> Diag {
-    at_comma(at(input, ",,", nth).end - 1, item)
-}
-
-fn at_comma(at: usize, item: Arg) -> Diag {
-    diag(
-        S020 {
-            expected: item.clone(),
-            found: NoteId::Quoted.with([","]),
-            fix: NoteId::RemoveOrWriteInItsPlace.with([NoteId::Quoted.with([","]), item]),
-        },
-        at..at + 1,
-        ",",
-    )
-}
+use crate::{Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
 #[test]
 fn a_second_comma_in_a_declarations_list_is_one_error() {
@@ -42,16 +25,86 @@ fn a_second_comma_in_a_declarations_list_is_one_error() {
         Entry::File,
         input,
         &[
-            extra(input, 0, Arg::from(NoteId::AnImportedName)),
-            extra(input, 1, Arg::from(NoteId::AParameter)),
-            extra(input, 2, Arg::from(NoteId::ATypeParameter)),
-            extra(input, 3, Arg::from(NoteId::AParameter)),
-            extra(input, 4, Arg::from(NoteId::AParameter)),
-            extra(input, 5, Arg::from(NoteId::AType)),
-            extra(input, 6, Arg::from(NoteId::AField)),
-            extra(input, 7, Arg::from(NoteId::AField)),
-            extra(input, 8, Arg::from(NoteId::ATokenEntry)),
-            extra(input, 9, Arg::from(NoteId::AConfigEntry)),
+            diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with([","]),
+                },
+                at(input, ",", 1),
+                ",",
+            )
+            .not_safe(""),
+            diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with([","]),
+                },
+                at(input, ",", 3),
+                ",",
+            )
+            .not_safe(""),
+            diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with([","]),
+                },
+                at(input, ",", 5),
+                ",",
+            )
+            .not_safe(""),
+            diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with([","]),
+                },
+                at(input, ",", 8),
+                ",",
+            )
+            .not_safe(""),
+            diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with([","]),
+                },
+                at(input, ",", 10),
+                ",",
+            )
+            .not_safe(""),
+            diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with([","]),
+                },
+                at(input, ",", 12),
+                ",",
+            )
+            .not_safe(""),
+            diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with([","]),
+                },
+                at(input, ",", 14),
+                ",",
+            )
+            .not_safe(""),
+            diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with([","]),
+                },
+                at(input, ",", 16),
+                ",",
+            )
+            .not_safe(""),
+            diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with([","]),
+                },
+                at(input, ",", 18),
+                ",",
+            )
+            .not_safe(""),
+            diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with([","]),
+                },
+                at(input, ",", 20),
+                ",",
+            )
+            .not_safe(""),
         ],
     );
 }
@@ -65,18 +118,7 @@ fn a_comma_before_the_first_item_is_the_same_error() {
         "function void g<,>() { }\n",
         "record R { , string a }\n",
     );
-    let first = |nth, item: Arg| at_comma(at(input, ",", nth).start, item);
-    assert_parse(
-        "comma_before_the_first_item",
-        Entry::File,
-        input,
-        &[
-            first(0, Arg::from(NoteId::AnImportedName)),
-            first(1, Arg::from(NoteId::AParameter)),
-            first(2, Arg::from(NoteId::ATypeParameter)),
-            first(3, Arg::from(NoteId::AField)),
-        ],
-    );
+    assert_tree("comma_before_the_first_item", Entry::File, input);
 }
 
 #[test]
@@ -92,22 +134,11 @@ fn a_second_comma_among_values_is_one_error() {
         "f(,)\n",
         "x = [,]\n",
     );
-    let alone = |text: &str| at(input, text, 0).start + text.len() - 1;
-    assert_errors(
-        Entry::Body,
-        input,
-        &[
-            extra(input, 0, Arg::from(NoteId::AnArgument)),
-            extra(input, 1, Arg::from(NoteId::AnArgument)),
-            extra(input, 2, Arg::from(NoteId::AnArgument)),
-            extra(input, 3, Arg::from(NoteId::AListItem)),
-            extra(input, 4, Arg::from(NoteId::AListItem)),
-            extra(input, 5, Arg::from(NoteId::AParameter)),
-            at_comma(alone("a,\n  ,"), Arg::from(NoteId::AnArgument)),
-            at_comma(alone("f(,"), Arg::from(NoteId::AnArgument)),
-            at_comma(alone("x = [,"), Arg::from(NoteId::AListItem)),
-        ],
-    );
+    let commas = [1, 3, 5, 7, 9, 11, 13, 15, 16].map(|nth| {
+        let found = NoteId::Quoted.with([","]);
+        diag(S020::Leftover { found }, at(input, ",", nth), ",").with_its_edit(Entry::Body, input)
+    });
+    assert_errors(Entry::Body, input, &commas);
 }
 
 /// "A run of broken text is one error" (Compiler → 10. The front end → The parser → Recovery,
@@ -119,43 +150,24 @@ fn a_run_of_commas_is_one_error() {
         "f(,,)\n",
         "g((number a,,,, number b) => a)\n",
     );
-    let run = |start: usize, text: &str, item: Arg, fix: Arg| {
+    let run = |start: usize, text: &str| {
         diag(
-            S020 {
-                expected: item,
+            S020::Leftover {
                 found: NoteId::Quoted.with([text]),
-                fix,
             },
             start..start + text.len(),
             text,
         )
+        .with_its_edit(Entry::Body, input)
     };
     let start = |text: &str| at(input, text, 0).start;
     assert_errors(
         Entry::Body,
         input,
         &[
-            run(
-                start("a,,,") + 2,
-                ",,",
-                Arg::from(NoteId::AnArgument),
-                NoteId::RemoveOrWriteInItsPlace
-                    .with([NoteId::Quoted.with([",,"]), Arg::from(NoteId::AnArgument)]),
-            ),
-            run(
-                start("(,,)") + 1,
-                ",,",
-                Arg::from(NoteId::AnArgument),
-                NoteId::RemoveOrWriteInItsPlace
-                    .with([NoteId::Quoted.with([",,"]), Arg::from(NoteId::AnArgument)]),
-            ),
-            run(
-                start("a,,,,") + 2,
-                ",,,",
-                Arg::from(NoteId::AParameter),
-                NoteId::RemoveOrWriteInItsPlace
-                    .with([NoteId::Quoted.with([",,,"]), Arg::from(NoteId::AParameter)]),
-            ),
+            run(start("a,,,") + 2, ",,"),
+            run(start("(,,)") + 1, ",,"),
+            run(start("a,,,,") + 2, ",,,"),
         ],
     );
 }
@@ -169,15 +181,13 @@ fn a_run_of_commas_in_a_list_is_one_error() {
         "x = [1, 2]\n",
         &[",,"],
         &[diag(
-            S020 {
-                expected: NoteId::AListItem,
+            S020::Leftover {
                 found: NoteId::Quoted.with([",,"]),
-                fix: NoteId::RemoveOrWriteInItsPlace
-                    .with([NoteId::Quoted.with([",,"]), Arg::from(NoteId::AListItem)]),
             },
             7..9,
             ",,",
-        )],
+        )
+        .not_safe("")],
     );
 }
 
@@ -189,7 +199,14 @@ fn a_second_comma_between_patterns_is_one_error() {
         input,
         "match (s) { Circle(a, b) => f(a) }\n",
         &[","],
-        &[extra(input, 0, Arg::from(NoteId::APattern))],
+        &[diag(
+            S020::Leftover {
+                found: NoteId::Quoted.with([","]),
+            },
+            at(input, ",", 1),
+            ",",
+        )
+        .not_safe("")],
     );
 }
 
@@ -200,8 +217,22 @@ fn a_second_comma_between_the_entries_of_a_map_is_one_error() {
         Entry::Body,
         input,
         &[
-            extra(input, 0, Arg::from(NoteId::AMapEntry)),
-            extra(input, 1, Arg::from(NoteId::AMapEntry)),
+            diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with([","]),
+                },
+                at(input, ",", 1),
+                ",",
+            )
+            .not_safe(""),
+            diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with([","]),
+                },
+                at(input, ",", 3),
+                ",",
+            )
+            .not_safe(""),
         ],
     );
 }
@@ -213,8 +244,22 @@ fn a_second_comma_between_the_fields_of_a_record_literal_is_one_error() {
         Entry::Body,
         input,
         &[
-            extra(input, 0, Arg::from(NoteId::AField)),
-            extra(input, 1, Arg::from(NoteId::AField)),
+            diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with([","]),
+                },
+                at(input, ",", 1),
+                ",",
+            )
+            .not_safe(""),
+            diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with([","]),
+                },
+                at(input, ",", 3),
+                ",",
+            )
+            .not_safe(""),
         ],
     );
 }

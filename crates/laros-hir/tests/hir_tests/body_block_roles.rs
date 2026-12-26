@@ -541,7 +541,7 @@ fn a_block_that_isnt_written_is_empty_and_has_the_role_of_its_place() {
     let src = "function void f() { g(() => ) }\n";
     let missing = said_at(
         27..27,
-        S065 {
+        S065::Value {
             sign: "=>",
             what: NoteId::MissingValue,
         },

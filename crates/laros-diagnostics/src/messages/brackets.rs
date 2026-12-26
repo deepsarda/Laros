@@ -6,11 +6,6 @@ messages! {
         text: "This comment never ends, so the rest of the file is part of it",
         help: ["Add `-->` where the comment ends. If there's another comment inside it, each of the two needs its own `-->`."],
     }
-    S005 {
-        holes: [],
-        text: "--> ends a comment, and no comment is open here",
-        help: ["Remove it, or add the <!-- it was meant to close."],
-    }
     S007 {
         holes: [],
         text: "This string never ends, because its second `\"` is missing",
@@ -20,20 +15,70 @@ messages! {
             "To put a line break into a short text, write `\\n`, for example: `\"first\\nsecond\"`.",
         ],
     }
-    S016 {
-        holes: [example],
-        text: "this url( is never closed, so it ends at the end of its line",
-        help: ["Close it with ) on the same line: «example»."],
-    }
     S021 {
-        holes: [open, close],
-        text: "this `«open»` is never closed",
-        help: ["Close it with «close»."],
+        Brace {
+            holes: [],
+            text: "This `{` is never closed",
+            help: ["Add the missing `}` where the block ends. If this one looks fine, check the other blocks nearby: Laros goes by how the lines are indented."],
+        }
+        Bracket {
+            holes: [open, close],
+            text: "This `«open»` is never closed",
+            help: ["Add the missing `«close»`."],
+            quick_fix: 0 => "writes it",
+        }
+        BracketSomeLinesAbove {
+            holes: [open, close, line],
+            text: "This `«open»` is never closed",
+            help: ["Add the missing `«close»` somewhere before line «line»."],
+        }
+        Types {
+            holes: [],
+            text: "This `<` is never closed",
+            help: ["Add the missing `>` after the type inside, for example: `List<string>`."],
+        }
+        Value {
+            holes: [],
+            text: "This `@{` is never closed",
+            help: [
+                "To insert a value, add the missing `}` after the value, for example: `@{name}`.",
+                "To write the text `@{` itself, put a `\\` in front: `\\@{`.",
+            ],
+            quick_fix: 1 => "writes `\\` in front",
+        }
+        LongString {
+            holes: [],
+            text: "This `\"\"\"` is never closed",
+            help: ["Add another `\"\"\"` below the text, on a line of its own."],
+        }
+        Tag {
+            holes: [],
+            text: "This tag is never closed",
+            help: [
+                "If there's something inside it, add the missing `>`, for example: `<p class=\"note\">`.",
+                "If there's nothing inside it, write `/>`, for example: `<Card title=\"News\" />`.",
+            ],
+        }
+        Attribute {
+            holes: [],
+            text: "This `\"` is never closed",
+            help: ["Add the missing `\"` where the value ends, for example: `class=\"note\"`."],
+        }
+        AddressInAStyle {
+            holes: [],
+            text: "This `url(` is never closed",
+            help: ["Add the missing `)` after the address, on the same line."],
+            quick_fix: 0 => "writes `)` where the address ends",
+        }
     }
     S022 {
         holes: [close, open],
-        text: "this `«close»` closes nothing: no `«open»` is open here",
-        help: ["Remove it, or add the `«open»` it was meant to close."],
+        text: "This `«close»` doesn't close anything",
+        help: [
+            "If it's one too many, take it out.",
+            "If the start is missing, add the `«open»` that it should close.",
+        ],
+        quick_fix: 0 => "takes it out",
     }
     S030 {
         holes: [],
@@ -45,11 +90,6 @@ messages! {
         unsaid: "«sign»",
         text: "The code after this `@{` has to end on the same line",
         help: ["If it's too long for that, work it out in a variable first, and use only the name here, for example: `@{total}`."],
-    }
-    S047 {
-        holes: [],
-        text: "this attribute value is never closed",
-        help: ["Close it with `\"`."],
     }
     S061 {
         Named {
@@ -77,11 +117,6 @@ messages! {
         text: "Some lines of this text start with tabs, and others with spaces",
         help: ["Use the same for all of them. Laros takes away what they have in common, and it can't tell how many spaces a tab stands for."],
     }
-    S081 {
-        holes: [],
-        text: "this `(` is never closed, so the case's fields end at the `=>`",
-        help: ["Close it with `)` after the case's fields."],
-    }
     S082 {
         holes: [name],
         text: "`<«name»>` is never closed",
@@ -105,11 +140,6 @@ messages! {
             help: ["Swap `</«outer»>` and `</«name»>`. The tag that starts last ends first."],
         }
     }
-    S105 {
-        holes: [found, right],
-        text: "`«found»` has a `?` too many: a type takes one",
-        help: ["Write `«right»?`."],
-    }
     S122 {
         holes: [name, open],
         text: "`</«name»>` doesn't match `<«open»>`, the tag it should close",
@@ -129,12 +159,17 @@ messages! {
     }
     S144 {
         holes: [open, right, wrong, other],
-        text: "`«open»` closes with `«right»`, and this is `«wrong»`",
-        help: ["Write `«right»` here, or the `«other»` that this `«wrong»` closes."],
+        text: "This `«wrong»` can't close a `«open»`",
+        help: [
+            "To close the `«open»`, write `«right»` instead.",
+            "If the `«wrong»` is right, add the `«other»` that it should close.",
+        ],
+        quick_fix: 0 => "writes `«right»`",
     }
     S148 {
         holes: [close],
-        text: "this `«close»` is one too many",
-        help: ["Remove it."],
+        text: "There's one `«close»` too many here",
+        help: ["Take it out."],
+        quick_fix: 0 => "takes it out",
     }
 }

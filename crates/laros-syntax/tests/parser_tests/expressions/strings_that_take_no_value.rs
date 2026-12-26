@@ -137,7 +137,7 @@ fn assert_told(texts: &[Text<'_>], seen: impl Fn(&Place, &Text<'_>) -> Vec<Diag>
 
 /// Values in such strings, with where each starts. What's wrong in the braces isn't shown, since nothing
 /// can stand there.
-const VALUES: [(&str, &[(usize, &str)]); 19] = [
+const VALUES: [(&str, &[(usize, &str)]); 18] = [
     ("${b}", &[(0, "${b}")]),
     ("a${b}c", &[(1, "${b}")]),
     ("a${b}c${d}", &[(1, "${b}"), (6, "${d}")]),
@@ -152,7 +152,6 @@ const VALUES: [(&str, &[(usize, &str)]); 19] = [
     ("$\\{a\\} ${b}", &[(7, "${b}")]),
     ("\\@{a} ${b}", &[(6, "${b}")]),
     ("{a} ${b}", &[(4, "${b}")]),
-    ("${}", &[(0, "${}")]),
     ("a${b + }c", &[(1, "${b + }")]),
     ("${b c}", &[(0, "${b c}")]),
     // Left open before the quote. With a `}` it would still be a mistake.

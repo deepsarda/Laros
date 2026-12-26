@@ -99,21 +99,23 @@ impl Errors {
             }
             let token = rec.range.start();
             let place = text_of(&rec.error);
+            // The name that a type alone on its line lacks was found at that type, before the place.
             let is_missing_there = place.is_empty()
+                && place.end() <= token
                 && !text[TextRange::new(place.end(), token)].contains(['\n', '\r']);
             let is_first = said.insert(token);
             rec.error.repeats = !is_first || (is_missing_there && wrong.contains(&token));
         }
     }
 
-    /// Where the token starts that follows each `-->` outside a comment (`S005`) on its line, in
+    /// Where the token starts that follows each `-->` outside a comment (`S022`) on its line, in
     /// text order. The `-->` is trivia, so in `n --> 0` a second value follows the first with
     /// nothing between the two: whatever the grammar says of it is that one mistake again.
     fn tokens_after_stray_arrows(&self, text: &str) -> Vec<TextSize> {
         let arrows = self
             .list
             .iter()
-            .filter(|rec| rec.error.code() == Code::S005);
+            .filter(|rec| rec.error.code() == Code::S022 && &text[rec.range] == "-->");
         let mut after: Vec<TextSize> = arrows
             .filter_map(|rec| {
                 let rest = &text[usize::from(rec.range.end())..];
@@ -155,7 +157,7 @@ fn closes_of(rec: &Recorded, text: &str) -> &'static [char] {
     let opener = text[rec.range].chars().next_back();
     match (rec.error.code(), opener) {
         (Code::S046, _) => &['}', '"'],
-        (Code::S021 | Code::S081, Some('(')) => &[')'],
+        (Code::S021, Some('(')) => &[')'],
         (Code::S021, Some('[')) => &[']'],
         (Code::S021, Some('{')) => &['}'],
         (Code::S021, Some('<')) => &['>'],

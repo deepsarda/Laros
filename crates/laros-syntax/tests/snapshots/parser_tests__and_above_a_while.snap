@@ -42,6 +42,7 @@ SOURCE_FILE@0..27
       R_BRACE@25..26 "}"
   NEWLINE@26..27 "\n"
 === DIAGNOSTICS ===
-S065@8..8 ""
+S065.value@8..8 ""
     sign: &&
     what: MissingValue
+    not safe: "" over 5..8

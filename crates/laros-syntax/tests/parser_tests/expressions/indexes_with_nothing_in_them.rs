@@ -2,14 +2,13 @@
 //! Expressions → Grammar). With none, that's the one error, right behind the `[`, and what stands around
 //! it reads as it does with an index written.
 
-use laros_diagnostics::messages::S089;
-
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_tree, at, diag};
+use laros_diagnostics::messages::S065;
 
 /// The error right behind the `[` that ends at `end`.
-fn no_index(end: usize) -> Diag {
-    diag(S089 {}, end..end, "")
+fn no_index(start: usize, brackets: &str) -> Diag {
+    diag(S065::Index {}, start..start + brackets.len(), brackets)
 }
 
 /// Where a value may stand that has an index.
@@ -50,10 +49,10 @@ fn an_index_with_nothing_in_it_is_one_error_wherever_it_stands() {
             ("items[][0]", "items[0][0]"),
         ] {
             all += 1;
-            let empty = written.find("[]").or(written.find("[ ]"));
-            let end = empty.expect("an index with nothing in it") + 1;
+            let brackets = if written.contains("[ ]") { "[ ]" } else { "[]" };
+            let empty = at(written, brackets, 0).start;
             wrong.extend(differs((entry, text), written, right, |start| {
-                no_index(start + end)
+                no_index(start + empty, brackets)
             }));
         }
     }
@@ -69,10 +68,5 @@ fn the_trees_of_indexes_with_nothing_in_them() {
         "x = items[ <!-- which? --> ].name\n",
         "z()\n",
     );
-    assert_parse(
-        "indexes_with_nothing_in_them",
-        Entry::Body,
-        input,
-        &[0, 1, 2, 3].map(|nth| no_index(at(input, "[", nth).end)),
-    );
+    assert_tree("indexes_with_nothing_in_them", Entry::Body, input);
 }

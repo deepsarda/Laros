@@ -17,7 +17,7 @@ use crate::parser::expr::{
     at_line_of_its_own, expect_after, expect_expr_after, missing_value_after, read_expr, read_value,
 };
 use crate::parser::foreign::at_colon_eq;
-use crate::parser::{CompletedMarker, Parser};
+use crate::parser::{CompletedMarker, Missing, Parser};
 
 /// What takes a `:` and a value after its name or its key.
 #[derive(Debug, Clone, Copy)]
@@ -192,8 +192,10 @@ pub(super) fn parse_as_comparison(p: &mut Parser<'_>, left: ReadExpr, reported: 
 pub(super) fn parse_named_value(p: &mut Parser<'_>, named: Named) {
     let colon_and_eq = at_colon_eq(p, 0);
     if !colon_and_eq && !at_assign_op(p, 0) {
-        if p.expect(SyntaxKind::COLON, ":") {
+        if p.eat(SyntaxKind::COLON) {
             let _ = expect_expr_after(p, ":");
+        } else {
+            p.error_expected(Missing::Colon);
         }
         return;
     }

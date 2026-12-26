@@ -15,7 +15,6 @@ use crate::parser::decls::body::Body;
 use crate::parser::decls::bounds::{parse_bounds_of_others, refuse_bounds_of_function};
 use crate::parser::decls::dispatch;
 use crate::parser::decls::header::{Header, Lacks, skip_extra_closes};
-use crate::parser::decls::lists::skip_extra_commas;
 use crate::parser::decls::names::parse_new_name;
 use crate::parser::decls::params::{ParamSite, parse_param_list, parse_type_param_list};
 use crate::parser::decls::script_function::{
@@ -35,7 +34,7 @@ use crate::parser::foreign::{
 use crate::parser::parts::{end_of_brackets, end_of_type};
 use crate::parser::stmt::ends_line;
 use crate::parser::type_scan::{LtBelow, TypeNames};
-use crate::parser::{Parser, note, stmt};
+use crate::parser::{Missing, Parser, stmt};
 
 /// A function from its `function`, read into the node open around it.
 pub(crate) fn parse_function_decl_body(p: &mut Parser<'_>) {
@@ -72,7 +71,7 @@ fn parse_head(p: &mut Parser<'_>, header: &mut Header, site: Site) -> Head {
     } else if returns_nothing_yet || no_name_either {
         parse_new_name(p)
     } else {
-        parse_type_and_name(p, Takes::AnyType).map(|typed| typed.name)
+        parse_type_and_name(p, Takes::AnyType, "function").map(|typed| typed.name)
     };
     let is_start_right = !returns_nothing_yet && !p.found_mistake_since(from);
     let from = p.checkpoint();
@@ -279,10 +278,10 @@ pub(super) fn parse_clauses(p: &mut Parser<'_>, declared: Option<TextRange>) {
 fn parse_bounds(p: &mut Parser<'_>) {
     loop {
         if p.at(SyntaxKind::COMMA) {
-            skip_extra_commas(p, NoteId::ATypeParameter);
+            p.skip_extra_commas();
         }
         if dispatch::at_declaration_for_type(p) {
-            p.error_expected_here(note(NoteId::AName));
+            p.error_expected_here(Missing::Name);
             return;
         }
         parse_bounded_name(p);
@@ -307,7 +306,7 @@ fn parse_bounded_name(p: &mut Parser<'_>) {
     }
     let args = p.checkpoint();
     let err = p.start();
-    parse_type_arg_list(p, None);
+    parse_type_arg_list(p);
     err.complete(p, SyntaxKind::ERROR);
     if let Some(args) = p.span_since(args)
         && !p.found_mistake_since(from)
@@ -326,7 +325,7 @@ fn parse_bounded_name(p: &mut Parser<'_>) {
 fn parse_type_names(p: &mut Parser<'_>) {
     loop {
         if p.at(SyntaxKind::COMMA) {
-            skip_extra_commas(p, NoteId::AType);
+            p.skip_extra_commas();
         }
         let name = parse_type_name(p, NameAlone::TypeName);
         if let Some(name) = name

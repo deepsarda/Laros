@@ -62,7 +62,7 @@ fn wrong_node(node: &SyntaxNode, snippet: bool) -> Option<String> {
 
 /// Whether `node` is an `@{ }` with no value, straight under the root of a piece of markup
 /// content. That one place is left out: in a file, content is always an element's, where the
-/// empty `@{ }` is `S125`, and the parser's entry for a piece of content, which gives it none, is
+/// empty `@{ }` is `S065`, and the parser's entry for a piece of content, which gives it none, is
 /// only for tests. Anything else wrong with an insertion there still counts.
 fn is_empty_insertion_outside_an_element(node: &SyntaxNode) -> bool {
     node.kind() == K::INSERTION_EXPR

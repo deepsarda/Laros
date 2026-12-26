@@ -85,9 +85,9 @@ mod words_of_other_languages;
 
 use std::cmp::Reverse;
 
-use laros_diagnostics::{NoteId, messages::S020, words::Place};
+use laros_diagnostics::words::Place;
 
-use crate::{Diag, diag, of_word};
+use crate::{Diag, of_word};
 
 /// The error of a ternary, whose `?` starts at byte `question`.
 pub(crate) fn no_ternary(question: usize) -> Diag {
@@ -95,17 +95,6 @@ pub(crate) fn no_ternary(question: usize) -> Diag {
         text: "?".to_owned(),
         ..of_word("? :", Place::Between, question..question + 1)
     }
-}
-
-/// The error for `needed`, which is missing right behind the token that ends at byte `end`. What stands
-/// there is `found`, in its quotes, or a line break.
-fn missing(end: usize, needed: &str, found: &str) -> Diag {
-    let message = S020 {
-        expected: needed,
-        found,
-        fix: NoteId::AddHere.with([needed]),
-    };
-    diag(message, end..end, "")
 }
 
 /// Of the `errors` in `input`, the ones that people see: the first that starts on each line, and of two at

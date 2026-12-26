@@ -51,11 +51,11 @@ macro_rules! syntax_codes_s140_to_s149 {
                 explain: "Without braces, a case holds one value, or one `if` or `for` where nothing uses the value of the `match`, and it ends at its line's end. Anything else goes in braces, which hold any number of statements: `Free => { log.info(\"free\"); 0 }`.",
             }
             S148 {
-                meaning: "`)`, `]` or `}` too many, before the ones that close what's open",
+                meaning: "`)`, `]`, `}` or a type's `?` that's one too many",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "Each `)`, `]` and `}` closes one bracket. The brackets open here have their own closes after this one, so it closes nothing.",
+                explain: "Each `)`, `]` and `}` closes one bracket. The brackets open here have their own closes after this one, so it closes nothing. A type has one `?` at most: with it, the value may be `null`.",
             }
         }
     };

@@ -43,4 +43,7 @@ SOURCE_FILE@0..28
         R_PAREN@26..27 ")"
   NEWLINE@27..28 "\n"
 === DIAGNOSTICS ===
-S005@9..12 "-->"
+S022@9..12 "-->"
+    close: -->
+    open: <!--
+    not safe: ""

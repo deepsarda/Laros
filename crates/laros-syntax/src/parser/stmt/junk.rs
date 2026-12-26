@@ -5,14 +5,14 @@
 use std::collections::BTreeMap;
 
 use laros_base::TextRange;
-use laros_diagnostics::messages::{S024, S077, S098};
+use laros_diagnostics::messages::S024;
 
 use crate::SyntaxKind;
 use crate::lexer::{Mode, is_address, range_usize, tag_name_len};
 use crate::parser::Parser;
 use crate::parser::ahead::{code_at, is_left_open, token_at};
-use crate::parser::lines::first_line_of;
 use crate::parser::stmt::choice_in_words::at_choice;
+use crate::parser::stmt::comma::report_comma;
 use crate::parser::stmt::misplaced::starts_value;
 use crate::parser::stmt::{StmtList, at_stmt_start, contextual_stmt_at};
 
@@ -20,16 +20,26 @@ use crate::parser::stmt::{StmtList, at_stmt_start, contextual_stmt_at};
 /// set: its end, a `}`, a `;`, a word that starts a declaration or a statement, or a line
 /// that can start one (Recovery, rules 1 and 3). It's one error node with one error over
 /// the whole run, so `* * *` and `* foo bar` are one mistake each. A run that starts with
-/// `,` on the line of a statement that parsed cleanly (`after_statement`) joins it to more,
-/// as JavaScript's comma operator does: Laros has none, and its one error says so (`S098`).
+/// `,` on the line of a statement that parsed cleanly, the one that starts at byte
+/// `after_statement`, [joins it to more](report_comma).
 ///
 /// The run never takes a bracket closing around the list (rule 2); a bracket the run opened
 /// itself is the run's, and so is its close. What the run's tokens report on their own is
 /// part of its one error, and so is an error the statement before said at its first token, where
 /// it stopped: that one stands for the run.
-pub(super) fn skip_junk_run(p: &mut Parser<'_>, end_tok: SyntaxKind, after_statement: bool) {
+pub(super) fn skip_junk_run(
+    p: &mut Parser<'_>,
+    end_tok: SyntaxKind,
+    after_statement: Option<usize>,
+) {
     let said = p.said_at_cursor();
-    let joins = after_statement && p.at(SyntaxKind::COMMA) && !p.current_break_before();
+    let comma = p.current_range();
+    let joins = after_statement.filter(|_| {
+        p.at(SyntaxKind::COMMA)
+            && !p.current_break_before()
+            && !p.nth_break_before(1)
+            && p.nth(1) != SyntaxKind::COMMA
+    });
     let m = p.start();
     let mut own = OwnBrackets::default();
     loop {
@@ -42,11 +52,12 @@ pub(super) fn skip_junk_run(p: &mut Parser<'_>, end_tok: SyntaxKind, after_state
     if let Some(span) = m.span(p) {
         if said {
             p.cover(span);
-        } else if joins {
-            p.error_over(S098 {}, span);
+        } else if let Some(before) = joins.filter(|_| span != comma) {
+            p.cover(span);
+            report_comma(p, comma, before);
         } else {
-            let quoted = p.quote(first_line_of(p.text(), span));
-            p.error_over(S077 { found: quoted }, span);
+            p.cover(span);
+            p.error_leftover_to_remove(span);
         }
     }
     m.complete(p, SyntaxKind::ERROR);

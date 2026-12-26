@@ -69,14 +69,7 @@ impl Body {
                     if p.at(SyntaxKind::R_BRACE) {
                         p.expect_close();
                     } else {
-                        let opener = p.quote(open);
-                        p.report_unclosed(
-                            S021 {
-                                open: opener,
-                                close: NoteId::CloseBlock,
-                            },
-                            open,
-                        );
+                        p.report_unclosed(S021::Brace {}, open);
                     }
                     block.complete(p, SyntaxKind::BLOCK)
                 });
@@ -127,7 +120,7 @@ impl Body {
             }
             Self::Store => store::parse_members(p),
             Self::Fields => {
-                lists::parse_fields(p, SyntaxKind::R_BRACE, NoteId::AField, items::parse_field);
+                lists::parse_fields(p, SyntaxKind::R_BRACE, items::parse_field);
             }
             Self::Signatures(_) | Self::Functions => members::parse_functions(p, self),
             Self::Config => config::parse_config_entries(p, SyntaxKind::R_BRACE),

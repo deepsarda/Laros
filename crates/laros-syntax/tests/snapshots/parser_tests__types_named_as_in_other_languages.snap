@@ -268,9 +268,9 @@ S104@37..50 "c: Array<int>"
     found: c: Array<int>
     fix: WriteType(List<number> c)
 statement: const@54..59 "const"
-S105@72..74 "??"
-    found: int??
-    right: number
+S148@73..74 "?"
+    close: ?
+    safe: "?" over 72..74
 S152@98..110 "float | null"
     found: float | null
     fix: WriteType(number?)

@@ -47,3 +47,4 @@ SOURCE_FILE@0..20
 S022@13..14 "}"
     close: }
     open: {
+    not safe: "" over 12..14

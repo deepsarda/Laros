@@ -1,0 +1,45 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (46 bytes, trailing-lf) ===
+function void f(List<number xs, string b) { }
+=== OUTPUT ===
+SOURCE_FILE@0..46
+  FUNCTION_DECL@0..45
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..41
+      L_PAREN@15..16 "("
+      PARAM@16..30
+        NAME_TYPE@16..27
+          NAME@16..20 "List"
+          TYPE_ARG_LIST@20..27
+            LT@20..21 "<"
+            NAME_TYPE@21..27
+              KW_NUMBER@21..27 "number"
+        WHITESPACE@27..28 " "
+        NAME_DEF@28..30
+          NAME@28..30 "xs"
+      COMMA@30..31 ","
+      WHITESPACE@31..32 " "
+      PARAM@32..40
+        NAME_TYPE@32..38
+          KW_STRING@32..38 "string"
+        WHITESPACE@38..39 " "
+        NAME_DEF@39..40
+          NAME@39..40 "b"
+      R_PAREN@40..41 ")"
+    WHITESPACE@41..42 " "
+    BLOCK@42..45
+      L_BRACE@42..43 "{"
+      WHITESPACE@43..44 " "
+      R_BRACE@44..45 "}"
+  NEWLINE@45..46 "\n"
+=== DIAGNOSTICS ===
+S021.types@20..21 "<"

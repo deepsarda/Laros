@@ -12,7 +12,7 @@ use crate::parser::decls::params::{ParamSite, parse_fields_in_braces, parse_para
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::types::{at_question, parse_type_node};
 use crate::parser::decls::{dispatch, parse_attributes};
-use crate::parser::{Parser, note};
+use crate::parser::{Missing, Parser};
 
 /// Whether the item below the union stands at the cursor, where a member goes: `record R { … }`,
 /// `number n = 1`, `page.title = "x"`, or a function, whose attributes are its own.
@@ -74,7 +74,7 @@ pub(super) fn parse_union_member(p: &mut Parser<'_>) -> bool {
         return false;
     }
     if at_item_below_union(p) {
-        p.error_expected_here(note(NoteId::AUnionMember));
+        p.error_expected_here(Missing::After(NoteId::MissingCase));
         return false;
     }
     let m = p.start();
@@ -134,7 +134,7 @@ fn parse_case(p: &mut Parser<'_>) {
             refuse_fields_in_braces(p, case);
         }
     } else if !skip_string_left_open(p) {
-        p.error_expected_here(note(NoteId::AUnionMember));
+        p.error_expected_here(Missing::After(NoteId::MissingCase));
     }
 }
 

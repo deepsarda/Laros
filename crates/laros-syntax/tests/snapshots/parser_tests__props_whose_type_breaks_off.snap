@@ -63,9 +63,10 @@ SOURCE_FILE@0..78
       R_BRACE@76..77 "}"
   NEWLINE@77..78 "\n"
 === DIAGNOSTICS ===
-S021@14..15 "("
+S021.bracket-some-lines-above@14..15 "("
     open: (
-    close: Quoted())
+    close: )
+    line: 3
 S108.parameter@18..50 "{ title }: Props<{ title: string"
     found: { title }: Props<{ title: string
     fix: WriteAParameterForEach(component Card(string title))

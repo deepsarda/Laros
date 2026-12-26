@@ -1,0 +1,42 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (38 bytes, trailing-lf) ===
+x = a + <!-- a note -->
+
+number y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..38
+  ASSIGN_STMT@0..7
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    BIN_EXPR@4..7
+      PATH_EXPR@4..5
+        NAME@4..5 "a"
+      WHITESPACE@5..6 " "
+      PLUS@6..7 "+"
+  WHITESPACE@7..8 " "
+  COMMENT@8..23 "<!-- a note -->"
+  NEWLINE@23..24 "\n"
+  NEWLINE@24..25 "\n"
+  VALUE_DECL@25..37
+    NAME_TYPE@25..31
+      KW_NUMBER@25..31 "number"
+    WHITESPACE@31..32 " "
+    NAME_DEF@32..33
+      NAME@32..33 "y"
+    WHITESPACE@33..34 " "
+    EQ@34..35 "="
+    WHITESPACE@35..36 " "
+    LITERAL_EXPR@36..37
+      NUMBER@36..37 "2"
+  NEWLINE@37..38 "\n"
+=== DIAGNOSTICS ===
+S065.value@7..7 ""
+    sign: +
+    what: MissingValue
+    not safe: "" over 6..8

@@ -43,7 +43,7 @@ impl WithoutIf {
         let open = quoted(p.quote(self.open));
         let fix = else_with_if(p, self.condition);
         p.error_at(
-            S020 {
+            S020::WithAdvice {
                 expected: token("if"),
                 found: open,
                 fix,

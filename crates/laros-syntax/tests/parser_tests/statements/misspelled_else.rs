@@ -5,10 +5,7 @@
 //! a value, but one can start the next line, so there it's a misspelling only before a `{`, an `if` or
 //! a value.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S067, S094},
-};
+use laros_diagnostics::messages::{S067, S094};
 use laros_syntax::{SyntaxKind, SyntaxNode};
 
 use super::misspelled_keywords::misspelled;
@@ -174,16 +171,10 @@ fn names_like_a_misspelled_else_are_no_error_where_a_name_may_stand() {
 /// On the block's own line, a name that goes on as one is another statement, which lacks its line.
 #[test]
 fn a_name_like_else_that_goes_on_as_one_after_a_block_is_told_the_line_it_lacks() {
-    for (rest, shown) in [("els()", "els()"), ("els.push(1)", "els.push(1)")] {
+    for rest in ["els()", "els.push(1)"] {
         let input = format!("if (a) {{ b() }} {rest}\nz = 1\n");
-        let expected = [diag(
-            S067::AnotherItem {
-                word: shown,
-                what: NoteId::AnotherStatement,
-            },
-            at(&input, rest, 0),
-            rest,
-        )];
+        let expected = [diag(S067::TwoThings {}, at(&input, rest, 0), rest)
+            .not_safe_over(at(&input, " ", 4), "\n")];
         assert_eq!(check(Entry::Body, &input).diags, expected, "{input:?}");
     }
 }

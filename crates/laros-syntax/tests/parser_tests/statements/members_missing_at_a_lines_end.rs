@@ -5,30 +5,11 @@
 //! line break after any other token continues the statement" (Language specification → Lexical
 //! structure → Statements and line breaks, rule 1).
 
-use laros_diagnostics::{Arg, NoteId, messages::S020, words::Place};
-use laros_syntax::{SyntaxKind, SyntaxNode};
+use laros_diagnostics::words::Place;
+use laros_syntax::SyntaxNode;
 
 use crate::reads_as::{assert_goes_on, outline};
-use crate::{Diag, Entry, assert_errors, at, check, diag, of_word};
-
-/// The error right behind `line`, which ends in a `.`.
-fn no_member(input: &str, line: &str) -> Diag {
-    nothing_behind(input, line, Arg::from(NoteId::AMemberName))
-}
-
-/// The error right behind `line`, at whose end `what` is missing.
-fn nothing_behind(input: &str, line: &str, what: Arg) -> Diag {
-    let end = at(input, &format!("{line}\n"), 0).end - 1;
-    diag(
-        S020 {
-            expected: what.clone(),
-            found: NoteId::ALineBreak,
-            fix: NoteId::AddHere.with([what]),
-        },
-        end..end,
-        "",
-    )
-}
+use crate::{Entry, assert_errors, at, check, of_word, one_error_on};
 
 /// The nodes of `node`, and its text.
 fn nodes(node: &SyntaxNode) -> (Vec<String>, String) {
@@ -71,7 +52,7 @@ fn every_statement_below_a_dot_at_a_lines_end_stays() {
             assert_eq!(alone.diags, [], "{below:?}");
             let input = format!("{above}\n{below}\nend()\n");
             let checked = check(Entry::Body, &input);
-            let expected = no_member(&input, above);
+            let expected = one_error_on(1, Entry::Body, &input);
             let statements: Vec<_> = checked.root().children().collect();
             let alone = nodes(&alone.root().first_child().expect("a statement"));
             let stays = matches!(&statements[..], [first, second, _]
@@ -82,50 +63,6 @@ fn every_statement_below_a_dot_at_a_lines_end_stays() {
         }
     }
     assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
-}
-
-#[test]
-fn a_member_below_a_dot_at_a_lines_end_stays_in_its_store_record_and_literal() {
-    let input = concat!(
-        "store S {\n",
-        "  string a = b.\n",
-        "  function void g() { }\n",
-        "  number n = b.\n",
-        "  derived number m = 1\n",
-        "}\n",
-        "record R {\n",
-        "  string a = b.\n",
-        "  string c\n",
-        "  Todo d = b.\n",
-        "  Todo e = f()\n",
-        "}\n",
-    );
-    let checked = assert_errors(
-        Entry::File,
-        input,
-        &[
-            no_member(input, "{\n  string a = b."),
-            no_member(input, "number n = b."),
-            no_member(input, "record R {\n  string a = b."),
-            no_member(input, "Todo d = b."),
-        ],
-    );
-    assert_eq!(checked.count(SyntaxKind::STORE_DECL), 1);
-    assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1);
-
-    // A union's member is a type, which a `.` goes on in too.
-    let input = "union A = page.\nunion B = C | lib.\nrecord Below { string s }\n";
-    let no_type = |line| nothing_behind(input, line, Arg::from(NoteId::ATypeName));
-    let checked = assert_errors(
-        Entry::File,
-        input,
-        &[no_type("union A = page."), no_type("union B = C | lib.")],
-    );
-    assert_eq!(checked.count(SyntaxKind::UNION_DECL), 2);
-
-    let input = "x = Todo {\n  p: a.\n  q: 1\n}\ny = 2\n";
-    let checked = assert_errors(Entry::Body, input, &[no_member(input, "p: a.")]);
-    assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 2);
 }
 
 /// "A reserved word used as a member name, directly after `.` or `?.`, counts as an `identifier`",

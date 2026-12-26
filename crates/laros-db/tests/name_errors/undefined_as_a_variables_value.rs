@@ -74,7 +74,7 @@ fn a_default_of_undefined_that_the_advice_for_a_bound_writes_as_null_adds_no_err
             "record Foo {{ string id }}\n\
              function T g<T «extends Foo»>(T? a = {name}) {{ return a.orBug(\"\") }}\n"
         );
-        let bound = error(S020 {
+        let bound = error(S020::WithAdvice {
             expected: NoteId::Quoted.with([">"]),
             found: NoteId::Quoted.with(["extends Foo"]),
             fix: NoteId::WriteType.with(["function T g<T>(T? a = null) where T is Foo"]),

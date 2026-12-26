@@ -4,10 +4,12 @@
 //! after it, are one error each, right behind the token before the missing part, and the import
 //! reads on to its path.
 
-use laros_diagnostics::{Arg, NoteId, messages::S020};
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S065},
+};
 
-use crate::declarations::missing_before;
-use crate::{Entry, assert_errors, assert_parse, at, diag};
+use crate::{Entry, assert_errors, assert_parse, at, behind, diag};
 
 #[test]
 fn a_star_with_no_as_is_one_error_behind_the_star() {
@@ -15,7 +17,7 @@ fn a_star_with_no_as_is_one_error_behind_the_star() {
     assert_errors(
         Entry::File,
         input,
-        &[missing_before(input, "`as`", "from", 0)],
+        &[diag(S020::NameForEverything {}, behind(input, "*", 0), "")],
     );
 }
 
@@ -25,7 +27,14 @@ fn an_as_with_no_name_after_it_is_one_error_behind_it() {
     assert_errors(
         Entry::File,
         input,
-        &[missing_before(input, "a name", "}", 0)],
+        &[diag(
+            S065::Value {
+                sign: "as",
+                what: NoteId::MissingName,
+            },
+            behind(input, "as", 0),
+            "",
+        )],
     );
 }
 
@@ -33,21 +42,16 @@ fn an_as_with_no_name_after_it_is_one_error_behind_it() {
 /// with the text up to the next `,` or the `}` in one error node, and the names around it stay.
 #[test]
 fn what_cant_start_an_imported_name_is_one_error_and_the_names_around_it_stay() {
-    for (name, input, found, fix) in [
+    for (name, input, found) in [
         (
             "import_list_with_a_spread",
             "import { ...a, b } from \"x\"\n",
             "...",
-            NoteId::AddHere.with([NoteId::AnImportedName]),
         ),
         (
             "import_list_with_an_operator_before_a_name",
             "import { +a } from \"x\"\n",
             "+",
-            NoteId::RemoveOrWriteInItsPlace.with([
-                NoteId::Quoted.with(["+"]),
-                Arg::from(NoteId::AnImportedName),
-            ]),
         ),
     ] {
         assert_parse(
@@ -55,10 +59,8 @@ fn what_cant_start_an_imported_name_is_one_error_and_the_names_around_it_stay() 
             Entry::File,
             input,
             &[diag(
-                S020 {
-                    expected: NoteId::AnImportedName,
+                S020::Leftover {
                     found: NoteId::Quoted.with([found]),
-                    fix,
                 },
                 at(input, found, 0),
                 found,

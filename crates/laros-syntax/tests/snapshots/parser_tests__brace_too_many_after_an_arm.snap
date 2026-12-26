@@ -72,3 +72,4 @@ SOURCE_FILE@0..48
 === DIAGNOSTICS ===
 S148@23..24 "}"
     close: }
+    safe: "" over 22..24

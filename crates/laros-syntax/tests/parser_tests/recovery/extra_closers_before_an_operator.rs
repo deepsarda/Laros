@@ -27,6 +27,7 @@ fn closes_nothing(input: &str, closer: &str, opener: &str) -> crate::Diag {
         at(input, closer, 0),
         closer,
     )
+    .not_safe("")
 }
 
 /// Asserts that `value` goes on with `rest` after an extra closer of either kind, as without it.

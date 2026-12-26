@@ -32,16 +32,17 @@ fn bounds_below_the_header_of_a_type_of_laross_are_the_error() {
             for line_break in [" ", "\n", "\n    ", "\r\n  "] {
                 let file = file.replace(" §", &format!("{line_break}§"));
                 wrong.extend(differs((Entry::File, &file), bound, "", |start| {
-                    diag(
-                        S020 {
-                            expected: NoteId::Quoted.with(["{"]),
-                            found: NoteId::Quoted.with([bound]),
-                            fix: NoteId::RemoveOrWriteInItsPlace
-                                .with([NoteId::Quoted.with([bound]), NoteId::Quoted.with(["{"])]),
-                        },
-                        start..start + bound.len(),
-                        bound,
-                    )
+                    let end = start + bound.len();
+                    let found = NoteId::This;
+                    let leftover = diag(S020::Leftover { found }, start..end, bound);
+                    // A space behind it goes too.
+                    if file.contains("§ ") {
+                        leftover.not_safe_over(start..end + 1, "")
+                    } else if line_break == " " {
+                        leftover.not_safe_over(start - 1..end, "")
+                    } else {
+                        leftover.not_safe("")
+                    }
                 }));
             }
         }

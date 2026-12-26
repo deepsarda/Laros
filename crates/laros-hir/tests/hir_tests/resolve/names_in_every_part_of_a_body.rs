@@ -2,10 +2,7 @@
 //! Declarations → Scope): the places that are easily missed, since the code around them resolves
 //! without them. And the or-patterns and lost names that make no error, or one, by a hair.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{F007, F011, S020},
-};
+use laros_diagnostics::messages::{F007, F011, S020};
 
 use super::marked::{Shown, errors, unmarked};
 
@@ -109,16 +106,7 @@ fn a_block_whose_declarations_lost_their_names_silences_nothing_after_it() {
         let marked = format!("function void f(boolean ok) {{\n  {block}\n  «zzz»()\n}}\n");
         let (src, mut places) = unmarked(&marked);
         let after = places.pop().expect("the name after the block");
-        let no_name = |at| {
-            said_at(
-                at,
-                S020 {
-                    expected: NoteId::AName,
-                    found: NoteId::Quoted.with(["="]),
-                    fix: NoteId::AddHere.with([NoteId::AName]),
-                },
-            )
-        };
+        let no_name = |at| said_at(at, S020::NameAfterAType { kind: "variable" });
         let mut expected: Vec<Shown> = places.into_iter().map(no_name).collect();
         expected.push(said_at(after, F007::Function { name: "zzz" }));
         assert_eq!(errors("lib/a.lr", &src), expected, "{src}");

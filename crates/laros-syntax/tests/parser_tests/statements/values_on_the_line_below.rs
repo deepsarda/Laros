@@ -126,7 +126,7 @@ fn an_equals_sign_above_a_whole_declaration_is_one_error_and_both_stay() {
 
 fn missing_value(end: usize) -> Diag {
     diag(
-        S065 {
+        S065::Value {
             sign: "=",
             what: NoteId::MissingValue,
         },

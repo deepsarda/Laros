@@ -15,8 +15,6 @@ S002.name-with-a-dollar: A name in Laros doesn't start with a `$`
     - Take it out and write just `«name»`.
 S004: This comment never ends, so the rest of the file is part of it
     - Add `-->` where the comment ends. If there's another comment inside it, each of the two needs its own `-->`.
-S005: --> ends a comment, and no comment is open here
-    - Remove it, or add the <!-- it was meant to close.
 S006: Text goes in double quotes in Laros, not in «words»
     - Write a `"` at both ends instead. You can use `@{ }` inside.
 S007: This string never ends, because its second `"` is missing
@@ -49,8 +47,6 @@ S015.sign: A `<` starts a tag on a page, and this one doesn't
 S015.space: A `<` starts a tag on a page, and this one doesn't
     - To show the sign itself, write `&lt;` instead.
     - To start a tag, leave out the space after the `<`, for example: `<div>`.
-S016: this url( is never closed, so it ends at the end of its line
-    - Close it with ) on the same line: «example».
 S017.below-a-statement: This line starts with a `-`, and Laros can't tell what that belongs to
     - To subtract, put the `-` at the end of the line above.
       laros fix moves the `-` up
@@ -62,12 +58,82 @@ S018: `??` and `«sign»` can't stand next to each other without parentheses
     - Put them around the part that comes first, for example: `(a ?? b) «sign» c` or `a ?? (b «sign» c)`.
 S019: This goes more than 1,000 levels deep, and that's as far as Laros can follow
     - Move part of it into a function or a component of its own.
-S020: expected «expected», found «found»
+S020.bracket: There should be a `«missing»` «place»
+    - Add it there.
+      laros fix writes it
+S020.comma: There should be a comma «place»
+    - Add a `,` between the two.
+      laros fix writes `,`
+S020.comma-or-new-line: There should be a comma «place»
+    - Add a `,` between the two, or put the second one on a line of its own.
+      laros fix writes `,`
+S020.colon: There should be a `:` «place»
+    - Add it between the two.
+      laros fix writes `:`
+S020.arrow: There should be an arrow «place»
+    - Write `=>` between the case and what it gives back, for example: `1 => "one"`.
+      laros fix writes `=>`
+S020.word: The word `«word»` is missing «place»
+    - Add it there.
+      laros fix writes `«word»`
+S020.instead: This should be `«right»`, not `«wrong»`
+    - Write `«right»` instead.
+      laros fix writes `«right»`
+S020.name: This `«kind»` doesn't have a name
+    - Write one, for example: `«example»`.
+S020.name-for-everything: This `*` needs a name
+    - To import everything, give it a name, for example: `import * as api from "~/lib/api"`.
+S020.name-after-a-type: This «kind» only has a type, and no name
+    - Write a name after the type, for example: `string title`.
+S020.name-in-front-of-a-colon: There should be a name in front of this `:`
+    - If you haven't finished the line, write the name, for example: `count: 1`.
+    - If the `:` is left over, take it out.
+S020.after-a-dot: Something is missing after this `.`
+    - To use something that «before» has, write its name after the dot, for example: `user.name`.
+    - If you don't need the dot, take it out.
+      laros fix takes the `.` out
+S020.path: This `import` doesn't say where to get it from
+    - To import from a file of your own, write its path in quotes, for example: `import { greet } from "~/lib/greetings"`.
+    - To import from a package, write the package's name in quotes, for example: `import { nanoid } from "nanoid"`.
+S020.content-path: This `collection` doesn't say where its files are
+    - Write that in quotes after its name, for example: `collection Posts from "posts/*.md"`.
+S020.leftover: «found» doesn't fit here
+    - If it's left over, take it out.
+      laros fix takes it out
+    - If something is missing in front of it, write that first.
+S020.mut-in-front-of-a-parameter: You can't change a parameter, so it can't have a `mut`
+    - If it stays the same, take the `mut` out.
+      laros fix takes it out
+    - To change it in the function, copy it into a variable first, for example: `mut number total = price`.
+S020.with-advice: expected «expected», found «found»
     - «fix»
-S021: this `«open»` is never closed
-    - Close it with «close».
-S022: this `«close»` closes nothing: no `«open»` is open here
-    - Remove it, or add the `«open»` it was meant to close.
+S021.brace: This `{` is never closed
+    - Add the missing `}` where the block ends. If this one looks fine, check the other blocks nearby: Laros goes by how the lines are indented.
+S021.bracket: This `«open»` is never closed
+    - Add the missing `«close»`.
+      laros fix writes it
+S021.bracket-some-lines-above: This `«open»` is never closed
+    - Add the missing `«close»` somewhere before line «line».
+S021.types: This `<` is never closed
+    - Add the missing `>` after the type inside, for example: `List<string>`.
+S021.value: This `@{` is never closed
+    - To insert a value, add the missing `}` after the value, for example: `@{name}`.
+    - To write the text `@{` itself, put a `\` in front: `\@{`.
+      laros fix writes `\` in front
+S021.long-string: This `"""` is never closed
+    - Add another `"""` below the text, on a line of its own.
+S021.tag: This tag is never closed
+    - If there's something inside it, add the missing `>`, for example: `<p class="note">`.
+    - If there's nothing inside it, write `/>`, for example: `<Card title="News" />`.
+S021.attribute: This `"` is never closed
+    - Add the missing `"` where the value ends, for example: `class="note"`.
+S021.address-in-a-style: This `url(` is never closed
+    - Add the missing `)` after the address, on the same line.
+      laros fix writes `)` where the address ends
+S022: This `«close»` doesn't close anything
+    - If it's one too many, take it out.
+      laros fix takes it out
+    - If the start is missing, add the `«open»` that it should close.
 S024: This looks like text for the page, but only code can stand here
     - To show it on the page, put it in a tag, for example: `<p>Hello there</p>`.
     - To show it without a tag, put it in quotes: `"Hello there"`.
@@ -115,8 +181,6 @@ S045: strings use double quotes, and «found» uses «words»
     - Write it between double quotes, and the code in it as Laros code, in @{…}.
 S046: The code after this `@{` has to end on the same line
     - If it's too long for that, work it out in a variable first, and use only the name here, for example: `@{total}`.
-S047: this attribute value is never closed
-    - Close it with `"`.
 S048: Laros doesn't have a unit called `«unit»`
     - For a length of time, use `ms`, `s`, `m`, `h` or `d`, for example: `5s`.
 S049: `«found»` isn't a number. Units are case-sensitive, and `«unit»` isn't one
@@ -144,15 +208,49 @@ S063: text precedes the closing """ on its line, and a """ closing delimiter sta
     - Put the closing """ on its own line.
 S064: Some lines of this text start with tabs, and others with spaces
     - Use the same for all of them. Laros takes away what they have in common, and it can't tell how many spaces a tab stands for.
-S065: a «what» is missing after `«sign»`
-    - Write the «what», or remove the `«sign»`.
-S066: a value is missing: `«word»` tests a condition, and there's none here
-    - Write the condition between the parentheses, like `«word» (done)`.
-S067.another-item: `«word»` starts «what» on this line, and nothing ends the one before it: a line break or a `;` does
-    - Put `«word»` on a line of its own, or write `;` before it.
+S065.value: There should be a «what» after this `«sign»`
+    - If you haven't finished the line, write the «what».
+    - If the `«sign»` is left over, take it out.
+      laros fix takes it out
+S065.percentage: There should be a value after this `%`
+    - To write a percentage, use `pct`: `«digits»pct`.
+      laros fix writes `«digits»pct`
+    - To get the rest of a division, write the second number, for example: `count % 2`.
+S065.test: There's nothing in the parentheses of this `«word»`
+    - Write its test there, for example: `«example»`.
+S065.index: There's nothing in these square brackets
+    - Write the position of the item you want, for example: `items[0]`.
+S065.parentheses: There's nothing in these parentheses
+    - To group a value, write it between them, for example: `(price + tax) * count`.
+    - To write a function without parameters, put an arrow after them, for example: `() => save()`.
+    - If you don't need them, take them out.
+      laros fix takes them out
+S065.value-of-a-match: There's nothing in the parentheses of this `match`
+    - Write the value there that it should look at, for example: `match (count) { … }`.
+S065.value-of-an-if: This `if` gives you a value, but there's none after its test
+    - Write it there, for example: `if (done) "yes" else "no"`.
+S065.value-in-page: There's nothing in this `@{ }`
+    - To insert a value, write it between the braces, for example: `@{name}`.
+    - If you don't need it, take it out.
+      laros fix takes it out
+S065.name-in-quotes: There's nothing in these quotes
+    - Write the name of what you want to import, for example: `import { "$t" as translate } from "some-package"`.
+S065.mock: This `mock` doesn't say which function it stands in for
+    - Write its name, and what it gives back, for example: `mock api.fetch => "done"`.
 S067.block-behind-a-call: A function can't take a block like this
     - Give it the block as a lambda, as the last thing between its parentheses, for example: `retry(3, () => { save() })`.
     - If you meant a word of Laros that takes a block, like `if` or `every`, check its spelling.
+S067.comma-between-values: A comma can't join two values here
+    - To keep both, put them in a list, for example: `[width, height]`.
+    - To keep two different things, like a text and a number, put them in a record.
+    - If you only need one, take out the other one and the comma.
+S067.two-things: There are two things on this line, with nothing between them
+    - If they have nothing to do with each other, move this one to the next line, or write a `;` between the two.
+      laros fix starts a new line there
+    - If they belong together, something is missing between them, like a `+`, or the parentheses of a call, for example: `log.info("saved")`.
+S067.comma: A comma can't join two things to do
+    - Write each one on a line of its own, or put a `;` in place of the comma.
+      laros fix writes `;`
 S068: `...` isn't valid Laros code
     - Replace `...` with real code or `todo()`.
 S071.between-cases: The cases of a `match` don't have commas between them
@@ -195,8 +293,6 @@ S072.unfinished: Laros can't tell what this line is
     - If the line is left over from something else, take it out.
 S073: `«found»` isn't a type: at the start of a statement, `«name» <` opens type arguments, never a comparison
     - Write the comparison where its value is used: after `=`, in a condition, or as an argument.
-S074: `«word»` declares nothing: its line ends before the name
-    - Write the name on the same line, like `«word» total = 0`.
 S075.alone: This `else` doesn't belong to an `if`
     - Write it right after the `}` of its `if`, with nothing in between.
 S075.second: There's an `else` in front of this one already, and an `if` can only have one
@@ -208,19 +304,11 @@ S075.second-in-page-text: There's an `else` in front of this one already, and an
 S075.with-an-at-sign: This `@else` doesn't belong to an `@if`
     - If it goes with an `@if`, write `else` right after that one's `}`, with nothing in between and no `@`.
     - To show it on the page as it is, put a `\` in front of it, and of each brace behind it: `\@else`, `\{` and `\}`.
-S076: `mock` names the function it replaces, and there's none here
-    - Write the function after `mock`, like `mock api.fetch => value`.
-S077: `«found»` can't start a statement
-    - Remove it, or complete the statement it belongs to.
 S078: This doesn't belong in a tag
     - To add an attribute, write a name, a `=` and its value, for example: `class="note"` or `title=@{name}`.
     - To add an attribute only sometimes, put the `if` in its value, for example: `class=@{if (open) "wide" else null}`.
     - To show something between the tags, move it behind the `>`.
     - If it's left over, take it out.
-S079: unexpected `«found»` in markup
-    - Remove it.
-S081: this `(` is never closed, so the case's fields end at the `=>`
-    - Close it with `)` after the case's fields.
 S082: `<«name»>` is never closed
     - If there's something inside it, add `</«name»>` after that.
     - If there's nothing inside it, end the tag itself with `/>`: `<«name» />`.
@@ -231,14 +319,6 @@ S083.wrong-way-round: `</«outer»>` comes too early, because the `<«name»>` i
     - Swap `</«outer»>` and `</«name»>`. The tag that starts last ends first.
 S085: `«name»` has no starting value
     - Give it one: write `= value` after `«name»`.
-S087: a value is missing: `«word»` tests a value, and there's none here
-    - Write the value between the parentheses, like `«word» (status)`.
-S088: a value is missing: an `if` gives a value, and there's none after its condition
-    - Write the value, like `if (ok) 1 else 0`.
-S089: a value is missing: an index goes between `[` and `]`, and there's none here
-    - Write the index, like `items[0]`.
-S090: a value is missing: a map entry starts with its key, and there's none here
-    - Write the key before `:`, like `"name": value`.
 S094.if: This `if` gives you a value, so it also has to say what you get otherwise
     - To give a value in both cases, add an `else`, for example: `if (done) "yes" else "no"`.
     - To get nothing otherwise, write `else null`.
@@ -262,8 +342,6 @@ S097.anything-else: A `head` only holds fields, and lines with `meta(…)` or `l
     - For a stylesheet or a font, use `app.css`. Laros uses that file by itself.
     - For another `<meta>` or `<link>`, write it without the `<` and the `>`, for example: `meta(name: "author", content: "Asha")`.
     - To run some code on the page, put it in an `effect` of a component. To use a library, import its package there.
-S098: a `,` can't join two statements or two values: Laros has no comma operator
-    - Write each statement on a line of its own, without the `,`.
 S100: `«name»` has no body
     - Write its body after its header, between `{` and `}`.
 S101: a function in an interface is a signature, so it can't have «what»
@@ -275,8 +353,6 @@ S103: `«name»` has no «what»
     - «fix»
 S104: `«found»` is in TypeScript's order: in Laros the type comes first
     - «fix»
-S105: `«found»` has a `?` too many: a type takes one
-    - Write `«right»?`.
 S106.lowercase: The name of «kind» starts with a lowercase letter
     - Write `«right»` instead. Laros tells by the first letter whether something is a type.
       laros fix writes `«right»` here and wherever the name is used
@@ -357,8 +433,6 @@ S123.holds-nothing: `<«name»>` doesn't need a closing tag, because nothing can
     - Take out the `</«name»>`.
 S123.line-break: `<br>` doesn't have a closing tag
     - Write `<br>` instead.
-S125: this @{ } is empty, and it inserts the value written in it
-    - Write a value between its braces, or remove it.
 S126: This `@for` needs a `key`, so that Laros can tell its items apart when the list changes
     - Write what's different for each of them after a `;`, for example: `@for (Todo todo of todos; key todo.id) { … }`.
 S127: A `@catch` always has two names in its parentheses, without types
@@ -378,8 +452,10 @@ S141: Laros can't read this rate
 S143: A case of a `match` has to be a fixed text, so you can't insert a value into it
     - To compare with a text that has a value in it, use an `if`, for example: `if (name == fullName) { … }`.
     - To write the braces as text, put a `\` in front of each: `\{` and `\}`.
-S144: `«open»` closes with `«right»`, and this is `«wrong»`
-    - Write `«right»` here, or the `«other»` that this `«wrong»` closes.
+S144: This `«wrong»` can't close a `«open»`
+    - To close the `«open»`, write `«right»` instead.
+      laros fix writes `«right»`
+    - If the `«wrong»` is right, add the `«other»` that it should close.
 S145: There should be an arrow after the parentheses
     - Write `=>` between them and what comes out, for example: `(number price) => price * 2`.
 S147.several-things: A case without braces holds only one thing
@@ -387,8 +463,9 @@ S147.several-things: A case without braces holds only one thing
 S147.return: A `return` in a case needs braces
     - To leave the function here, put them around it, for example: `1 => { return "one" }`.
     - To give back what the whole `match` gives you, write the `return` in front of it, for example: `return match (count) { 1 => "one"; _ => "many" }`.
-S148: this `«close»` is one too many
-    - Remove it.
+S148: There's one `«close»` too many here
+    - Take it out.
+      laros fix takes it out
 S150: `«found»` isn't a type, and a declaration starts with its type
     - Write it like `«example»`.
 S151: a value can't be declared with `«word»`
@@ -812,10 +889,6 @@ F047.unknown: There's no collection called `«name»`
     - Make one in a file that ends in `.content.lr`, for example `recipes.content.lr`.
 F048: `«name»` is set twice
     - Keep one of them. The first one is on line «line».
-F050: this import's path is empty
-    - «fix».
-F051: this imported name is empty
-    - Write the export's name between the quotes.
 F052.name: Server code can't write this file's name after `db.`
     - Call the file `«right»`. A name in code only has letters, digits and `_`.
       laros fix renames the file

@@ -96,7 +96,7 @@ fn an_else_with_such_a_condition_and_a_block_is_one_error_that_writes_its_if() {
                 &format!("if ({right})"),
                 |start| {
                     diag(
-                        S020 {
+                        S020::WithAdvice {
                             expected: NoteId::Quoted.with(["if"]),
                             found: NoteId::Quoted.with(["("]),
                             fix: NoteId::WriteIt.with([format!("else if ({right}) {{ … }}")]),

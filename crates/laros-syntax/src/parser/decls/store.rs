@@ -20,10 +20,10 @@ use crate::parser::lines::first_line_of;
 use crate::parser::stmt::{self, StmtList, ValueSite};
 
 pub(super) fn parse_members(p: &mut Parser<'_>) {
-    let mut lines = Lines::of(NoteId::AValueOrFunction);
+    let mut lines = Lines::default();
     while !p.at(SyntaxKind::R_BRACE) && !p.at(SyntaxKind::EOF) {
         // A placeholder stands for a statement here, as in a block.
-        if p.at(SyntaxKind::SEMI) && lines.between_items(p, NoteId::AnotherDeclaration) {
+        if p.at(SyntaxKind::SEMI) && lines.between_items(p) {
             continue;
         }
         if p.at_stray_close().is_some() {
@@ -52,7 +52,7 @@ pub(super) fn parse_members(p: &mut Parser<'_>) {
             parse_misnamed(p, member, ValueSite::Body).err()
         };
         let Some(member) = unread else {
-            lines.finish(p, item, NoteId::AnotherDeclaration);
+            lines.finish(p, item);
             continue;
         };
         member.abandon(p);
@@ -62,7 +62,7 @@ pub(super) fn parse_members(p: &mut Parser<'_>) {
                 || token_after_attributes(p)
                     .is_some_and(|token| token.kind == SyntaxKind::KW_FUNCTION);
             stmt::parse_stmt(p, StmtList::Code);
-            lines.finish(p, item, NoteId::AnotherDeclaration);
+            lines.finish(p, item);
             if !is_function && stmt::refuse_minus_below(p, Parser::skip_rest_of_line) {
                 lines.skipped();
             }

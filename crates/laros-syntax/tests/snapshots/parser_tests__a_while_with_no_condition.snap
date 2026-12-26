@@ -38,5 +38,6 @@ SOURCE_FILE@0..36
       R_BRACE@34..35 "}"
   NEWLINE@35..36 "\n"
 === DIAGNOSTICS ===
-S066@29..29 ""
+S065.test@29..29 ""
     word: while
+    example: while (count > 1)

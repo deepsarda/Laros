@@ -9,7 +9,7 @@
 
 mod in_quoted_values;
 mod in_strings;
-mod left_open;
+pub(crate) mod left_open;
 mod over_several_lines;
 
 use std::ops::Range;

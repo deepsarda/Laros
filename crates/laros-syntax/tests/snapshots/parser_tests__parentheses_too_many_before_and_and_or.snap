@@ -54,6 +54,8 @@ SOURCE_FILE@0..28
 S022@5..6 ")"
     close: )
     open: (
+    not safe: ""
 S022@17..18 ")"
     close: )
     open: (
+    not safe: ""

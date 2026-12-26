@@ -50,7 +50,7 @@ pub(crate) use self::file::parse_source_file;
 pub(crate) use self::function::parse_function_decl_body;
 pub(crate) use self::heritage::bump_types_after_name;
 pub(crate) use self::lists::parse_fields;
-pub(crate) use self::names::{parse_name_def, parse_name_ref};
+pub(crate) use self::names::{parse_name_def, parse_name_of, parse_name_ref};
 pub use self::no_item::runs_on_a_server;
 pub(crate) use self::params::parse_lambda_param_list;
 pub(crate) use self::react::{class_at, parse_class};

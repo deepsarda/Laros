@@ -2,10 +2,7 @@
 //! rules give and no more (Compiler → 10. The front end → The parser → Recovery), and the parse
 //! looks ahead over each bracket once, however many there are.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S019, S021, S072},
-};
+use laros_diagnostics::messages::{S019, S021, S072};
 use laros_syntax::SyntaxKind;
 use laros_test_support::fuzz::growth::{Shape, assert_linear};
 
@@ -86,9 +83,9 @@ fn ten_thousand_open_parens_are_found_each_up_to_the_nesting_limit() {
             .map(|nth| before.len() + nth)
             .map(|at| {
                 diag(
-                    S021 {
+                    S021::Bracket {
                         open: "(",
-                        close: NoteId::Quoted.with([")"]),
+                        close: ")",
                     },
                     at..at + 1,
                     "(",

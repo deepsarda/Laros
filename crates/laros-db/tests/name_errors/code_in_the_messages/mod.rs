@@ -282,10 +282,9 @@ fn code_that_is_wrong_is_told() {
         assert!(!found.is_empty(), "{place:?}");
     }
     let effect = "effect { everyFrame { log.info(a) } }";
-    let says = Message::from(S020 {
-        expected: NoteId::Quoted.with(["("]),
-        found: NoteId::Quoted.with(["{"]),
-        fix: "",
+    let says = Message::from(S020::Bracket {
+        missing: "(",
+        place: NoteId::AfterWord.with(["everyFrame"]),
     });
     let left = [format!("S020: {}", says.text(&NoSource))];
     assert_eq!(

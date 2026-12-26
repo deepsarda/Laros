@@ -12,7 +12,7 @@
 use laros_base::ItemKind;
 use laros_diagnostics::{
     NoteId,
-    messages::{F060, S104},
+    messages::{F060, S020, S104},
 };
 use laros_hir::FileKind;
 
@@ -22,7 +22,7 @@ use super::errors::{
 };
 use super::every_declaration_in_every_file::{error_in, with_the_first_word_marked};
 use super::{DECLARATIONS, Declaration, FILES, File, TYPES, TYPES_FILE};
-use crate::{Expected, assert_errors, assert_no_errors, compare, error, expected_found};
+use crate::{Expected, assert_errors, assert_no_errors, compare, error};
 
 /// What no other file can import, so an `export` before one is an error in every file.
 const BLOCKS: [ItemKind; 5] = [
@@ -325,7 +325,10 @@ fn a_declaration_with_no_name_yet_is_called_by_its_word() {
                 what: NoteId::TheKind.with(["record"]),
             })
             .rewritten_with("\n", ""),
-            expected_found(NoteId::AName.into(), "{"),
+            error(S020::Name {
+                kind: "record",
+                example: "record Todo { string title }",
+            }),
         ],
     );
 }

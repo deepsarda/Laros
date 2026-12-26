@@ -5,30 +5,26 @@
 //! front end → The parser → Recovery, item 3). Its block is the statement's, and the lines below it
 //! stay.
 
-use laros_diagnostics::{
-    Message, NoteId,
-    messages::{S020, S194},
-};
+use laros_diagnostics::messages::{S020, S194};
 use laros_syntax::SyntaxKind;
 
 use super::without_parentheses;
-use crate::{Diag, Entry, assert_errors, assert_tree, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_tree, at, diag, place_behind};
 
-/// The error of the header in `line`, which lacks its `(` alone: right behind the statement's own word,
-/// where `found` comes next.
-fn no_opening_paren(input: &str, line: &str, found: &str) -> Diag {
+/// The error of the header in `line`, which lacks its `(` alone: right behind the statement's own word.
+fn no_opening_paren(input: &str, line: &str) -> Diag {
     let start = at(input, line, 0).start;
-    let behind = start + line.find(' ').expect("a space after the first word");
-    assert!(input[behind + 1..].starts_with(found));
+    let end = start + line.find(' ').expect("a space after the first word");
+    let place = place_behind(input, end);
     diag(
-        S020 {
-            expected: NoteId::Quoted.with(["("]),
-            found: NoteId::Quoted.with([found]),
-            fix: NoteId::AddHere.with([NoteId::Quoted.with(["("])]),
+        S020::Bracket {
+            missing: "(",
+            place,
         },
-        behind..behind,
+        end..end,
         "",
     )
+    .with_its_edit(Entry::Body, input)
 }
 
 /// The error of the test in `line`, which lacks its `(` or has nothing to put in parentheses: right behind
@@ -48,7 +44,7 @@ fn bare_test(input: &str, line: &str, word: &str, test: &str) -> Diag {
 fn a_timer_without_its_parentheses_is_one_error_and_keeps_its_block() {
     for line in ["after 5s { g() }", "every 5s {\n  g()\n  h()\n}"] {
         let input = format!("a()\n{line}\nb()\n");
-        let expected = [no_opening_paren(&input, line, "5s")];
+        let expected = [no_opening_paren(&input, line)];
         let checked = assert_errors(Entry::Body, &input, &expected);
         assert_eq!(checked.root().children().count(), 3, "{input}");
     }
@@ -124,23 +120,19 @@ fn an_else_below_a_condition_without_its_parentheses_is_still_its_own() {
 /// With nothing before its block, the header lacks its `(` behind its word.
 #[test]
 fn a_block_right_after_a_headers_word_is_one_error_behind_the_word() {
-    let needs = |word: &'static str| Message::from(S194::ParenthesesAroundATest { word });
-    let lacks = || {
-        Message::from(S020 {
-            expected: NoteId::Quoted.with(["("]),
-            found: NoteId::Quoted.with(["{"]),
-            fix: NoteId::AddHere.with([NoteId::Quoted.with(["("])]),
-        })
-    };
-    for (line, says, kind) in [
-        ("if { g() }", needs("if"), SyntaxKind::IF_STMT),
-        ("while {\n  g()\n}", needs("while"), SyntaxKind::WHILE_STMT),
-        ("after { g() }", lacks(), SyntaxKind::TIMER_EXPR),
-        ("every {\n  g()\n}", lacks(), SyntaxKind::TIMER_EXPR),
+    for (line, is_test, kind) in [
+        ("if { g() }", true, SyntaxKind::IF_STMT),
+        ("while {\n  g()\n}", true, SyntaxKind::WHILE_STMT),
+        ("after { g() }", false, SyntaxKind::TIMER_EXPR),
+        ("every {\n  g()\n}", false, SyntaxKind::TIMER_EXPR),
     ] {
         let input = format!("a()\n{line}\nb()\n");
-        let behind = at(&input, line, 0).start + line.find(' ').expect("a space after its word");
-        let expected = [diag(says, behind..behind, "")];
+        let word = line.split(' ').next().expect("a word");
+        let expected = [if is_test {
+            no_parens_behind(&input, line, word)
+        } else {
+            no_opening_paren(&input, line)
+        }];
         let checked = assert_errors(Entry::Body, &input, &expected);
         assert_eq!(checked.count(kind), 1, "{input}");
         assert_eq!(checked.root().children().count(), 3, "{input}");

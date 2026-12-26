@@ -3,7 +3,7 @@
 //! closed (Language specification → Lexical structure → Comments, the printed errors; Compiler
 //! → 10. The front end → The lexers → Errors the lexer finds). The same holds in every mode.
 
-use laros_diagnostics::messages::{S004, S005};
+use laros_diagnostics::messages::{S004, S022};
 use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
@@ -55,7 +55,15 @@ fn a_comments_end_between_two_values_is_one_error_and_its_header_closes() {
         ),
         ("comments_end_in_parentheses", "x = (n --> 0)\nb()\n"),
     ] {
-        let expected = [diag(S005 {}, at(input, "-->", 0), "-->")];
+        let expected = [diag(
+            S022 {
+                close: "-->",
+                open: "<!--",
+            },
+            at(input, "-->", 0),
+            "-->",
+        )
+        .with_its_edit(Entry::Body, input)];
         let checked = assert_parse(name, Entry::Body, input, &expected);
         assert_eq!(checked.root().children().count(), 2, "{input}");
     }

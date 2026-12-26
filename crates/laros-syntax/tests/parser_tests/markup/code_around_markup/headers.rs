@@ -2,11 +2,10 @@
 //! closed is reported at that bracket", and the condition that isn't there is that same one mistake
 //! (Compiler → 10. The front end → The parser → Recovery).
 
-use laros_diagnostics::{NoteId, messages::S194};
+use laros_diagnostics::messages::{S021, S194};
 
-use super::super::left_open;
 use crate::recovery::behind_the_token_before;
-use crate::{Entry, assert_errors, assert_parse, diag};
+use crate::{Entry, assert_errors, assert_parse, at, diag};
 
 macro_rules! one_paren_left_open {
     ($($name:ident: $entry:ident, $input:literal, $nth:literal;)*) => {$(
@@ -16,7 +15,7 @@ macro_rules! one_paren_left_open {
             assert_errors(
                 Entry::$entry,
                 input,
-                &[left_open(input, "(", $nth, NoteId::Quoted.with([")"]))],
+                &[diag(S021::Bracket { open: "(", close: ")" }, at(input, "(", $nth), "(")],
             );
         }
     )*};

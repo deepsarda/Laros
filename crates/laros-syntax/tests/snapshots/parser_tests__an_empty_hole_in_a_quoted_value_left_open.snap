@@ -36,4 +36,4 @@ SOURCE_FILE@0..35
       GT@33..34 ">"
   MARKUP_TEXT@34..35 "\n"
 === DIAGNOSTICS ===
-S047@9..10 "\""
+S021.attribute@9..10 "\""

@@ -44,13 +44,6 @@ macro_rules! syntax_codes_s100_to_s119 {
                 count_in_text: false,
                 explain: "Laros writes a type before the name it's for, with no `:` between them: `string title`, and `function void save()`. A value that may be missing has a `?` after its type: `string? note`.",
             }
-            S105 {
-                meaning: "more than one `?` after a type",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "`?` after a type says its value may be `null`. A type either allows `null` or doesn't, so a second `?` would add nothing.",
-            }
             S106 {
                 meaning: "name that starts with the wrong letter for what it names",
                 severity: Error,

@@ -54,7 +54,5 @@ SOURCE_FILE@0..43
       NUMBER@41..42 "2"
   NEWLINE@42..43 "\n"
 === DIAGNOSTICS ===
-S020@18..19 "a"
-    expected: APattern
+S020.leftover@18..19 "a"
     found: Quoted(a)
-    fix: AddHere(APattern)

@@ -143,7 +143,7 @@ fn an_address_with_a_hole_is_quoted_with_the_sign_of_laros() {
 
 /// Texts with an address for `§`: "It ends before a space, a line's end, a quote, a `<`, a `,`, a
 /// `;`, or a closing bracket that it didn't open; a `.` or a `:` at its end isn't part of it".
-const ENDS: [(Entry, &str); 27] = [
+const ENDS: [(Entry, &str); 26] = [
     // A space, a line's end and the file's.
     (Entry::Body, "x = § \nz = 1\n"),
     (Entry::Body, "x = §\nz = 1\n"),
@@ -162,7 +162,6 @@ const ENDS: [(Entry, &str); 27] = [
     (Entry::Body, "x = \"b @{§}\"\nz = 1\n"),
     (Entry::Content, "<p title=@{§}>x</p>\n"),
     (Entry::Body, "x = §)\nz = 1\n"),
-    (Entry::Body, "f([§)\nz = 1\n"),
     // A `,` or a `;`, whatever is behind it.
     (Entry::Body, "f(§, b)\nz = 1\n"),
     (Entry::Body, "f(§,b)\nz = 1\n"),

@@ -3,11 +3,11 @@
 //! constant, an entry or a parameter could stand.
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S067, S073},
+    NoteId,
+    messages::{S020, S067, S073},
 };
 
-use super::InAFile::{Expected, Value};
+use super::InAFile::Value;
 use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, check, diag};
 
 /// Asserts that `input`'s complete diagnostics are `expected` as an example and as a file.
@@ -31,7 +31,13 @@ fn a_value_inside_a_case_pattern() {
     );
     assert_an_error_everywhere(
         input,
-        &[Expected("a pattern").diag(at(input, "...", 0), "...")],
+        &[diag(
+            S020::Leftover {
+                found: NoteId::Quoted.with(["..."]),
+            },
+            at(input, "...", 0),
+            "...",
+        )],
     );
 }
 
@@ -44,8 +50,20 @@ fn an_imported_name() {
     assert_an_error_everywhere(
         input,
         &[
-            Expected("an imported name").diag(at(input, "...", 0), "..."),
-            Expected("an imported name").diag(at(input, "...", 1), "..."),
+            diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with(["..."]),
+                },
+                at(input, "...", 0),
+                "...",
+            ),
+            diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with(["..."]),
+                },
+                at(input, "...", 1),
+                "...",
+            ),
         ],
     );
 }
@@ -60,7 +78,13 @@ fn a_type_argument() {
     assert_an_error_everywhere(
         input,
         &[
-            Expected("a type").diag(at(input, "...", 0), "..."),
+            diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with(["..."]),
+                },
+                at(input, "...", 0),
+                "...",
+            ),
             diag(
                 S073 {
                     found: "...",
@@ -85,23 +109,18 @@ fn an_item_on_another_items_line() {
         "}\n",
         "record A { string id } ...\n",
     );
-    let not_ended = |nth: usize, item: Arg| {
-        diag(
-            S067::AnotherItem {
-                word: "...",
-                what: item,
-            },
-            at(input, "...", nth),
-            "...",
-        )
+    let not_ended = |nth: usize, line_break: &str| {
+        let place = at(input, "...", nth);
+        let start = place.start;
+        diag(S067::TwoThings {}, place, "...").not_safe_over(start - 1..start, line_break)
     };
     assert_errors(
         Entry::Example,
         input,
         &[
-            not_ended(0, Arg::from(NoteId::AnotherStatement)),
-            not_ended(1, Arg::from(NoteId::AnotherArm)),
-            not_ended(2, Arg::from(NoteId::AnotherDeclaration)),
+            not_ended(0, "\n  "),
+            not_ended(1, "\n    "),
+            not_ended(2, "\n"),
         ],
     );
 }

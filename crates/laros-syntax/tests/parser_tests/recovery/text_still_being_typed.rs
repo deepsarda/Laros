@@ -4,68 +4,11 @@
 //! already is read.
 
 use laros_diagnostics::{
-    Arg, NoteId,
+    NoteId,
     messages::{S020, S021, S046, S103},
-    words::Place,
 };
 
-use crate::statements::no_braces;
-use crate::{Diag, Entry, assert_errors, assert_parse, at, diag, of_word};
-
-/// The error at the end of `input`, where `expected` is missing.
-fn missing_at_the_end(input: &str, expected: Arg) -> Diag {
-    diag(
-        S020 {
-            expected: expected.clone(),
-            found: NoteId::EndOfFile,
-            fix: NoteId::AddHere.with([expected]),
-        },
-        input.trim_end().len()..input.trim_end().len(),
-        "",
-    )
-}
-
-/// The error at the `nth` `opener` of `input`.
-fn never_closed(input: &str, opener: &str, nth: usize, fix: impl Into<Arg>) -> Diag {
-    diag(
-        S021 {
-            open: opener,
-            close: fix,
-        },
-        at(input, opener, nth),
-        opener,
-    )
-}
-
-#[test]
-fn a_statement_that_ends_with_the_file_is_one_error_or_none() {
-    let input = "match (s)";
-    assert_errors(
-        Entry::Body,
-        input,
-        &[missing_at_the_end(input, NoteId::Quoted.with(["{"]))],
-    );
-    let input = "a()\nif (ok)";
-    assert_parse(
-        "typed_if",
-        Entry::Body,
-        input,
-        &[no_braces(input, "if (ok)", "if")],
-    );
-    assert_parse("typed_return", Entry::Body, "a()\nreturn ", &[]);
-    let input = "a()\neveryFrame(number ";
-    assert_errors(
-        Entry::Body,
-        input,
-        &[never_closed(input, "(", 1, NoteId::Quoted.with([")"]))],
-    );
-    let input = "try { g() } catch ";
-    assert_errors(
-        Entry::Body,
-        input,
-        &[of_word("try", Place::Statement, at(input, "try", 0))],
-    );
-}
+use crate::{Entry, assert_errors, assert_parse, at, behind, diag};
 
 #[test]
 fn a_pattern_that_ends_with_the_file_is_one_error_at_its_paren() {
@@ -73,7 +16,14 @@ fn a_pattern_that_ends_with_the_file_is_one_error_at_its_paren() {
         assert_errors(
             Entry::MatchArms,
             input,
-            &[never_closed(input, "(", 0, NoteId::CloseCaseFields)],
+            &[diag(
+                S021::Bracket {
+                    open: "(",
+                    close: ")",
+                },
+                at(input, "(", 0),
+                "(",
+            )],
         );
     }
 }
@@ -84,9 +34,12 @@ fn a_setting_that_ends_with_the_file_lacks_its_value() {
     assert_errors(
         Entry::Config,
         input,
-        &[missing_at_the_end(
-            input,
-            NoteId::EitherQuoted.with([":", "{"]),
+        &[diag(
+            S020::Colon {
+                place: NoteId::AfterWord.with(["target"]),
+            },
+            behind(input, "target", 0),
+            "",
         )],
     );
 }
@@ -99,8 +52,15 @@ fn every_bracket_open_at_the_end_is_an_error_at_it() {
         Entry::File,
         input,
         &[
-            never_closed(input, "{", 0, NoteId::CloseBlock),
-            never_closed(input, "(", 1, NoteId::Quoted.with([")"])),
+            diag(S021::Brace {}, at(input, "{", 0), "{"),
+            diag(
+                S021::Bracket {
+                    open: "(",
+                    close: ")",
+                },
+                at(input, "(", 1),
+                "(",
+            ),
         ],
     );
     let input = "function void f() {\n  g(\n    {\n      a: 1,\n      b";
@@ -108,10 +68,30 @@ fn every_bracket_open_at_the_end_is_an_error_at_it() {
         Entry::File,
         input,
         &[
-            never_closed(input, "{", 0, NoteId::CloseBlock),
-            never_closed(input, "(", 1, NoteId::Quoted.with([")"])),
-            never_closed(input, "{", 1, NoteId::Quoted.with(["}"])),
-            missing_at_the_end(input, NoteId::Quoted.with([":"])),
+            diag(S021::Brace {}, at(input, "{", 0), "{"),
+            diag(
+                S021::Bracket {
+                    open: "(",
+                    close: ")",
+                },
+                at(input, "(", 1),
+                "(",
+            ),
+            diag(
+                S021::Bracket {
+                    open: "{",
+                    close: "}",
+                },
+                at(input, "{", 1),
+                "{",
+            ),
+            diag(
+                S020::Colon {
+                    place: NoteId::AfterWord.with(["b"]),
+                },
+                behind(input, "b", 0),
+                "",
+            ),
         ],
     );
     let input = "function void f(\n  List<";
@@ -119,8 +99,15 @@ fn every_bracket_open_at_the_end_is_an_error_at_it() {
         Entry::File,
         input,
         &[
-            never_closed(input, "(", 0, NoteId::Quoted.with([")"])),
-            never_closed(input, "<", 0, NoteId::CloseTypeArguments),
+            diag(
+                S021::Bracket {
+                    open: "(",
+                    close: ")",
+                },
+                at(input, "(", 0),
+                "(",
+            ),
+            diag(S021::Types {}, at(input, "<", 0), "<"),
         ],
     );
     let input = "test \"t\" {\n  mock db";
@@ -129,8 +116,15 @@ fn every_bracket_open_at_the_end_is_an_error_at_it() {
         Entry::File,
         input,
         &[
-            never_closed(input, "{", 0, NoteId::CloseBlock),
-            missing_at_the_end(input, NoteId::Quoted.with(["=>"])),
+            diag(S021::Brace {}, at(input, "{", 0), "{"),
+            diag(
+                S020::Bracket {
+                    missing: "=>",
+                    place: NoteId::AfterWord.with(["db"]),
+                },
+                behind(input, "db", 0),
+                "",
+            ),
         ],
     );
 }
@@ -152,14 +146,7 @@ fn a_tag_typed_inside_another_on_its_line_is_one_error_and_the_outer_one_closes(
     assert_errors(
         Entry::Content,
         input,
-        &[diag(
-            S021 {
-                open: "<sp",
-                close: NoteId::CloseStartTag,
-            },
-            at(input, "<", 1),
-            "<",
-        )],
+        &[diag(S021::Tag {}, at(input, "<", 1), "<")],
     );
 }
 

@@ -3,11 +3,11 @@
 //! lowercase letter and a type's with a capital, and each kind of declaration is seen from its
 //! own part of the file (Language specification → Declarations → Scope).
 
-use laros_diagnostics::{Arg, NoteId, messages::S095};
+use laros_diagnostics::messages::{S020, S095};
 
 use crate::{
-    Expected, assert_errors, error, expected_found, no_type, no_type_parameter, not_laros, unknown,
-    unknown_component, unknown_function, unknown_or_text,
+    Expected, assert_errors, error, no_function_name, no_type, no_type_parameter, not_laros,
+    only_a_type, unknown, unknown_component, unknown_function, unknown_or_text,
 };
 
 fn keyword(word: &str) -> Expected {
@@ -26,10 +26,7 @@ fn a_type_spelled_in_lowercase_is_none_of_the_values_or_types_that_lost_their_na
                 "}\n",
             ),
         )],
-        &[
-            expected_found(Arg::from(NoteId::AName), "="),
-            no_type("order"),
-        ],
+        &[only_a_type("variable"), no_type("order")],
     );
     assert_errors(
         &[(
@@ -44,7 +41,10 @@ fn a_type_spelled_in_lowercase_is_none_of_the_values_or_types_that_lost_their_na
             "record«» { number n }\nfunction void f(«order» o, Order p) { }\n",
         )],
         &[
-            expected_found(Arg::from(NoteId::AName), "{"),
+            error(S020::Name {
+                kind: "record",
+                example: "record Todo { string title }",
+            }),
             no_type("order"),
         ],
     );
@@ -89,10 +89,7 @@ fn a_function_or_a_value_that_lost_its_name_silences_no_value_above_it() {
                 "}\n",
             ),
         )],
-        &[
-            unknown_function("foo"),
-            expected_found(Arg::from(NoteId::AName), "("),
-        ],
+        &[unknown_function("foo"), no_function_name()],
     );
     assert_errors(
         &[(
@@ -111,7 +108,7 @@ fn a_function_or_a_value_that_lost_its_name_silences_no_value_above_it() {
         &[
             unknown("foo", None),
             unknown_or_text("foo"),
-            expected_found(Arg::from(NoteId::AName), "="),
+            only_a_type("variable"),
         ],
     );
 }

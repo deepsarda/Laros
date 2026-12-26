@@ -225,6 +225,6 @@ fn an_impls_first_function_has_the_comment_on_the_line_above_it() {
 fn a_stray_comment_end_above_a_declaration_documents_nothing() {
     assert_eq!(
         documented("-->\nfunction void f() { }\n"),
-        (vec![Code::S005], vec![(String::from("f"), None)])
+        (vec![Code::S022], vec![(String::from("f"), None)])
     );
 }

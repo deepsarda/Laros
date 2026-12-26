@@ -3,14 +3,14 @@
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S109, S110, S111},
+    Arg, Edit, NoteId,
+    messages::{S020, S109, S110, S111},
     words,
 };
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
-use crate::parser::decls::lists::{parse_fields, skip_extra_commas};
+use crate::parser::decls::lists::parse_fields;
 use crate::parser::decls::script_function::{TypeParams, skip_to, type_params_at};
 use crate::parser::decls::self_param::eat_self_param;
 use crate::parser::decls::strings::skip_string_left_open;
@@ -22,7 +22,7 @@ use crate::parser::foreign::{
 };
 use crate::parser::parts::Params;
 use crate::parser::type_scan::TypeNames;
-use crate::parser::{ListItemEnd, Nest, Parser, expr, note, parts, token};
+use crate::parser::{ListItemEnd, Missing, Nest, Parser, expr, parts};
 
 /// Whose parameters a list holds: it decides what one is made of.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -67,10 +67,10 @@ impl ParamSite {
     }
 
     /// What its list holds, as the error for a `,` with none before it names it.
-    const fn item(self) -> NoteId {
+    const fn item(self) -> &'static str {
         match self {
-            Self::Case => NoteId::AField,
-            _ => NoteId::AParameter,
+            Self::Case => "field",
+            _ => "parameter",
         }
     }
 
@@ -104,7 +104,7 @@ pub(super) fn parse_type_param_list<'a>(p: &mut Parser<'a>) -> Option<TypeParams
         p.bump(); // `<`
         loop {
             if p.at(SyntaxKind::COMMA) {
-                skip_extra_commas(p, NoteId::ATypeParameter);
+                p.skip_extra_commas();
                 if p.at(SyntaxKind::GT) {
                     break;
                 }
@@ -127,7 +127,7 @@ pub(super) fn parse_type_param_list<'a>(p: &mut Parser<'a>) -> Option<TypeParams
         }
         if !p.at(SyntaxKind::GT) && !skip_string_left_open(p) {
             if written.is_none() && !p.found_mistake_since(from) {
-                p.error_expected(token(">"));
+                p.error_expected(Missing::Sign(">"));
             }
             skip_to_gt(p);
         }
@@ -159,15 +159,24 @@ pub(super) fn parse_param_list(
     site: ParamSite,
     owner: Option<TextRange>,
 ) -> bool {
+    if p.at(SyntaxKind::R_PAREN) && !p.current_break_before() && p.at_stray_close().is_some() {
+        // The one that it lacks is what's missing, and nothing is wrong with it.
+        p.error_missing_expected(Missing::Sign("("));
+        p.fix_last_error_by_adding("(");
+        return false;
+    }
     if !p.at(SyntaxKind::L_PAREN) {
         if !skip_string_left_open(p) {
-            p.error_expected(token("("));
+            p.error_expected(Missing::Sign("("));
         }
         return false;
     }
-    let from = p.checkpoint();
+    let (from, open) = (p.checkpoint(), p.current_range());
     let empty = p.nth(1) == SyntaxKind::R_PAREN;
-    let closed = parse_params(p, site.item(), |p| parse_param(p, site, owner));
+    let closed = parse_params(p, |p| parse_param(p, site, owner));
+    if !closed {
+        p.close_before_body(from, open);
+    }
     if empty
         && site.holds_one()
         && let (Some(name), Some(parens)) = (owner, p.span_since(from))
@@ -186,7 +195,7 @@ pub(super) fn parse_fields_in_braces(p: &mut Parser<'_>, owner: TextRange) {
     let _ = p.nested(Nest::Block, |p| {
         let m = p.start();
         p.bump(); // `{`
-        parse_fields(p, SyntaxKind::R_BRACE, NoteId::AField, |p| {
+        parse_fields(p, SyntaxKind::R_BRACE, |p| {
             parse_param(p, ParamSite::Case, Some(owner));
         });
         p.expect_close();
@@ -198,10 +207,10 @@ pub(super) fn parse_fields_in_braces(p: &mut Parser<'_>, owner: TextRange) {
 /// `...` alone in it, in a file, is reported as one where a value goes.
 pub(crate) fn parse_lambda_param_list(p: &mut Parser<'_>) {
     if !p.at(SyntaxKind::L_PAREN) {
-        p.error_expected(token("("));
+        p.error_expected(Missing::Sign("("));
         return;
     }
-    parse_params(p, ParamSite::Lambda.item(), |p| {
+    parse_params(p, |p| {
         if p.refused_placeholder_at(0) && !at_rest(p) {
             p.refuse_placeholder();
         } else {
@@ -210,9 +219,8 @@ pub(crate) fn parse_lambda_param_list(p: &mut Parser<'_>) {
     });
 }
 
-/// The list at the `(` of what `expected` names, each read with `param`. Returns whether it's
-/// closed.
-fn parse_params(p: &mut Parser<'_>, expected: NoteId, param: impl Fn(&mut Parser<'_>)) -> bool {
+/// The list at the `(`, each of its items read with `param`. Returns whether it's closed.
+fn parse_params(p: &mut Parser<'_>, param: impl Fn(&mut Parser<'_>)) -> bool {
     let closed = p.nested(Nest::Paren, |p| {
         let m = p.start();
         p.bump(); // `(`
@@ -223,7 +231,7 @@ fn parse_params(p: &mut Parser<'_>, expected: NoteId, param: impl Fn(&mut Parser
                 break;
             }
             if p.at(SyntaxKind::COMMA) {
-                skip_extra_commas(p, expected);
+                p.skip_extra_commas();
                 continue;
             }
             end = p.list_item(SyntaxKind::R_PAREN, &param);
@@ -289,14 +297,19 @@ fn parse_param(p: &mut Parser<'_>, site: ParamSite, owner: Option<TextRange>) {
         Some(_) => Place::Alone,
         None => Place::WithDefault(Takes::AnyType),
     };
-    let typed = parse_typed_name(p, place, true);
+    let typed = if site.plain_pair() != Some(NoteId::ACaseField) && p.at(SyntaxKind::KW_MUT) {
+        refuse_mut(p);
+        None
+    } else {
+        parse_typed_name(p, place, true, site.item())
+    };
     let at_more = matches!(p.current(), SyntaxKind::L_PAREN | SyntaxKind::EQ);
     match site.plain_pair() {
         Some(pair) if at_more => refuse_more_than_a_pair(p, pair, typed.as_ref()),
         _ if site == ParamSite::FunctionWrittenOut && at_null_default(p) => {
             p.bump(); // `=`
             // It's a mistake, so the error doesn't copy the parameters as they're written.
-            p.error_expected_here(note(NoteId::AValue));
+            p.error_expected_here(Missing::After(NoteId::MissingValue));
             parse_covered_value(p);
         }
         _ => parse_param_end(p),
@@ -329,6 +342,20 @@ fn eat_rest_of_java(p: &mut Parser<'_>) -> bool {
         param.complete(p, SyntaxKind::ERROR);
     }
     at_one
+}
+
+/// Reports the `mut` before a parameter, which a function can't change. The type and the name after it
+/// aren't read: the list skips them.
+fn refuse_mut(p: &mut Parser<'_>) {
+    let word = p.current_range();
+    p.error_at(S020::MutInFrontOfAParameter {}, word);
+    if type_at(p, 1, TypeNames::Foreign).is_some() {
+        let removed = p.anchor(p.with_blanks_beside(word));
+        p.fix_last_error(Edit::unsafe_replace(removed, ""));
+    }
+    let err = p.start();
+    p.bump();
+    err.complete(p, SyntaxKind::ERROR);
 }
 
 /// What to write for the props taken apart at the cursor, in a `word` called `owner`. `None` where

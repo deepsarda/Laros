@@ -6,9 +6,8 @@
 //! error, and the last one is right" (Language specification → Declarations → The body, rule 2's
 //! errors).
 
-use laros_diagnostics::{NoteId, messages::S028};
+use laros_diagnostics::messages::{S021, S028};
 
-use super::super::left_open;
 use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag, refused_comment};
 
 #[test]
@@ -17,7 +16,7 @@ fn a_style_block_with_no_closing_brace_is_one_error_at_its_brace() {
     assert_errors(
         Entry::File,
         input,
-        &[left_open(input, "{", 1, NoteId::CloseCss)],
+        &[diag(S021::Brace {}, at(input, "{", 1), "{")],
     );
 }
 
@@ -40,7 +39,7 @@ fn a_style_block_left_open_leaves_the_components_around_its_own_whole() {
         "style_block_left_open_between_components",
         Entry::File,
         input,
-        &[left_open(input, "{", 4, NoteId::CloseCss)],
+        &[diag(S021::Brace {}, at(input, "{", 4), "{")],
     );
 }
 
@@ -51,7 +50,7 @@ fn a_rule_with_no_closing_brace_is_one_error_at_its_brace() {
     assert_errors(
         Entry::File,
         input,
-        &[left_open(input, "{", 2, NoteId::CloseBlock)],
+        &[diag(S021::Brace {}, at(input, "{", 2), "{")],
     );
 }
 
@@ -73,7 +72,7 @@ fn a_rule_left_open_in_a_media_query_is_one_error_and_the_rules_below_stay() {
         "css_rule_left_open_in_a_media_query",
         Entry::File,
         input,
-        &[left_open(input, "{", 2, NoteId::CloseBlock)],
+        &[diag(S021::Brace {}, at(input, "{", 2), "{")],
     );
 }
 

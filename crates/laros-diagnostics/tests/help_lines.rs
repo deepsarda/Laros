@@ -6,7 +6,7 @@ use laros_base::{FilePath, Name};
 use laros_diagnostics::{
     Anchor, Arg, Code, LineMap, Message, MessageLine, NoSource, NoteId, PlacedDiagnostic,
     PlacedLink, SettledSeverity, ShownCode, Source,
-    messages::{F007, S016, S156},
+    messages::{F007, S020, S156},
     render_json, render_terminal,
 };
 
@@ -302,15 +302,12 @@ fn assert_shown_in_the_help(code: &str, shown: &str) {
     ] {
         assert_eq!(arg.print(&source, MessageLine::Fix), shown, "{arg:?}");
         // The same in the sentence of a help.
-        let help = Message::from(S016 {
-            example: arg.clone(),
+        let help = Message::from(S020::Instead {
+            right: arg.clone(),
+            wrong: "",
         })
         .help(&source);
-        assert_eq!(
-            help,
-            format!("Close it with ) on the same line: {shown}."),
-            "{arg:?}"
-        );
+        assert_eq!(help, format!("Write `{shown}` instead."), "{arg:?}");
         if help.len() < ROOM {
             assert_eq!(printed(&help), [help.as_str()], "{arg:?}");
         }
@@ -426,14 +423,12 @@ fn a_line_break_in_a_files_name_is_named_in_the_help_too() {
         code: "",
         place: "lib/a\n- b.lr:1",
     };
-    let help = Message::from(S016 {
-        example: Arg::At(anchor()),
+    let help = Message::from(S020::Instead {
+        right: Arg::At(anchor()),
+        wrong: "",
     })
     .help(&source);
-    assert_eq!(
-        printed(&help),
-        ["Close it with ) on the same line: lib/aU+000A- b.lr:1."]
-    );
+    assert_eq!(printed(&help), ["Write `lib/aU+000A- b.lr:1` instead."]);
 }
 
 /// It's about the code itself, so nothing of it is left out there.

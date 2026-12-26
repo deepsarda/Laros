@@ -5,20 +5,27 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S007, S010, S043, S046, S125},
+    messages::{S007, S010, S021, S043, S046, S065},
 };
 
-use super::{left_open, quoted_value_left_open};
+use super::quoted_value_left_open;
 use crate::around::{assert_none, differs};
+use crate::correct_holes::left_open::never_closed;
 use crate::reads_as::without_trivia;
 use crate::recovery::assert_the_first_is_shown;
-use crate::{Checked, Diag, Entry, assert_errors, assert_parse, assert_tree, at, check, diag};
+use crate::{
+    Checked, Diag, Entry, assert_errors, assert_parse, assert_tree, at, behind, check, diag,
+};
 
 const BELOW: &str = "<i>below</i>\n";
 
-/// The error at the first `@{` of `input`, which no `}` closes.
-fn hole_left_open(input: &str) -> Diag {
-    left_open(input, "@{", 0, NoteId::CloseHole)
+/// Asserts that `line` above an element is the one error of its hole.
+#[track_caller]
+fn assert_only_the_hole(line: &str) {
+    let input = format!("{line}\n{BELOW}");
+    let hole = never_closed(at(&input, "@{", 0).start, "@{");
+    let expected = [hole.with_its_edit(Entry::Content, &input)];
+    assert_errors(Entry::Content, &input, &expected);
 }
 
 /// The error at the first `@{` of `input`, in a quoted value that its line cuts off.
@@ -26,19 +33,17 @@ fn cut_off(input: &str) -> Diag {
     diag(S046 { sign: "@{" }, at(input, "@{", 0), "@{")
 }
 
-/// Asserts that `line` above an element is the one error of its hole.
-#[track_caller]
-fn assert_only_the_hole(line: &str) {
-    let input = format!("{line}\n{BELOW}");
-    assert_errors(Entry::Content, &input, &[hole_left_open(&input)]);
-}
-
 /// The brace was typed after the closing tag. In code it's skipped with no error of its own, since
 /// it's what the hole lacks, and the component's own brace still closes the component.
 #[test]
 fn a_brace_after_the_closing_tag_in_a_component_is_part_of_the_holes_error() {
     let input = "component C() { <p>@{a</p>} }\nrecord R { string s }\n";
-    assert_errors(Entry::File, input, &[hole_left_open(input)]);
+    assert_errors(
+        Entry::File,
+        input,
+        &[diag(S021::Value {}, at(input, "@{", 0), "@{")
+            .not_safe_over(behind(input, ">", 0), "\\")],
+    );
 }
 
 /// So it is when the closing tag stands on the line below the hole's, whatever the code lacks.
@@ -49,7 +54,8 @@ fn a_brace_after_the_closing_tag_on_the_line_below_is_part_of_the_holes_error() 
         "a_holes_brace_after_the_closing_tag_on_the_line_below",
         Entry::Body,
         input,
-        &[hole_left_open(input)],
+        &[diag(S021::Value {}, at(input, "@{", 0), "@{")
+            .not_safe_over(behind(input, ">", 0), "\\")],
     );
     let codes = [
         "",
@@ -83,7 +89,12 @@ fn a_brace_after_the_closing_tag_on_the_line_below_is_part_of_the_holes_error() 
             for blank in ["", "  ", "\n"] {
                 let input = format!("{before}<p>@{{{code}\n{blank}</p>}}\n{after}");
                 let checked = check(entry, &input);
-                assert_eq!(checked.diags, [hole_left_open(&input)], "{input:?}");
+                assert_eq!(
+                    checked.diags,
+                    [diag(S021::Value {}, at(&input, "@{", 0), "@{")
+                        .not_safe_over(behind(&input, ">", 0), "\\")],
+                    "{input:?}"
+                );
                 let whole = check(entry, &format!("{before}<p>a</p>\n{after}"));
                 assert_eq!(whole.diags, [], "{after:?}");
                 let below = |checked: &Checked| {
@@ -101,7 +112,12 @@ fn a_brace_after_the_closing_tag_on_the_line_below_is_part_of_the_holes_error() 
 fn a_hole_left_open_before_the_brace_of_its_component_is_one_error() {
     for code in ["x ", "save("] {
         let input = format!("component C() {{ <p>@{{{code}</p>}}\nrecord R {{ string s }}\n");
-        assert_errors(Entry::File, &input, &[hole_left_open(&input)]);
+        assert_errors(
+            Entry::File,
+            &input,
+            &[diag(S021::Value {}, at(&input, "@{", 0), "@{")
+                .not_safe_over(behind(&input, ">", 0), "\\")],
+        );
     }
 }
 
@@ -143,8 +159,9 @@ fn words_below_a_hole_left_open_are_text_whatever_strings_they_hold() {
         for words in words {
             let text = format!("<p>§\n  {words}</p>\n{BELOW}");
             let (open, closed) = (format!("@{{{code}"), format!("@{{{code}}}"));
-            let error = |_| hole_left_open(&text.replace('§', &open));
-            wrong.extend(differs((Entry::Content, &text), &open, &closed, error));
+            wrong.extend(differs((Entry::Content, &text), &open, &closed, |start| {
+                never_closed(start, "@{")
+            }));
         }
     }
     assert_none(&wrong, codes.len() * words.len());
@@ -186,7 +203,7 @@ fn a_quoted_value_left_open_is_shown_before_the_empty_hole_in_it() {
     let input = format!("<p class=\"a @{{}}>x</p>\n{BELOW}");
     let errors = [
         quoted_value_left_open(&input, 0),
-        diag(S125 {}, at(&input, "@{}", 0), "@{}"),
+        diag(S065::ValueInPage {}, at(&input, "@{}", 0), "@{}").not_safe(""),
     ];
     assert_the_first_is_shown(
         "an_empty_hole_in_a_quoted_value_left_open",

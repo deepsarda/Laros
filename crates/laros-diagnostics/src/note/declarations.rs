@@ -11,13 +11,6 @@ macro_rules! declaration_notes {
             $($notes)*
             // Declarations' phrases (S100 to S119).
 
-            /// What a line of a `store` declares, after "expected".
-            AValueOrFunction => "a value or a function",
-            /// Where a `collection`'s files are, after "expected".
-            AContentPath => "a content path string",
-            /// A setting of `config`, whole: its name and its value or its block.
-            AConfigEntry => "a config setting",
-
             // What a function in an `interface` can't have.
 
             /// Its body.

@@ -2,10 +2,7 @@
 //! open" (Compiler → 10. The front end → The parser → Recovery, rule 2). So the tree is the one
 //! of the text with the right closer there.
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S021, S022, S144},
-};
+use laros_diagnostics::messages::{S021, S022, S144};
 
 use crate::reads_as::assert_reads_as;
 use crate::{Diag, Entry, assert_errors, at, check, diag};
@@ -32,6 +29,7 @@ fn wrong_kind(input: &str, open: char, found: &str, nth: usize) -> Diag {
         at(input, found, nth),
         found,
     )
+    .not_safe(close)
 }
 
 /// Each `(broken, open, found, nth, meant)`: the `nth` `found` of `broken` closes an `open`, so
@@ -243,7 +241,7 @@ fn it_closes_a_block_all_on_one_line_that_ends_there() {
     );
 }
 
-fn extra(input: &str, closer: &str, nth: usize) -> Diag {
+fn extra(input: &str, closer: &'static str, nth: usize) -> Diag {
     let open = if closer == ")" { "(" } else { "[" };
     diag(
         S022 {
@@ -253,6 +251,7 @@ fn extra(input: &str, closer: &str, nth: usize) -> Diag {
         at(input, closer, nth),
         closer,
     )
+    .with_its_edit(Entry::Body, input)
 }
 
 /// A block with a `}` of its own, or with lines of its own below, is closed by neither: the
@@ -318,15 +317,16 @@ fn it_leaves_a_block_over_lines_with_no_closer_never_closed() {
         Entry::Body,
         input,
         &[
+            diag(S021::Brace {}, at(input, "{", 0), "{"),
             diag(
-                S021 {
-                    open: "{",
-                    close: NoteId::CloseBlock,
+                S022 {
+                    close: ")",
+                    open: "(",
                 },
-                at(input, "{", 0),
-                "{",
-            ),
-            extra(input, ")", 2),
+                at(input, ")", 2),
+                ")",
+            )
+            .not_safe(""),
         ],
     );
 }
@@ -336,38 +336,22 @@ fn it_leaves_a_block_over_lines_with_no_closer_never_closed() {
 /// at the `(`".
 #[test]
 fn it_closes_the_bracket_of_its_own_kind_when_one_is_open() {
-    let never_closed = |input: &str, open: &str, nth: usize, fix: Arg| {
-        diag(S021 { open, close: fix }, at(input, open, nth), open)
-    };
-    for (input, open, nth, fix, meant) in [
-        (
-            "x = f([1, 2)\ng()\n",
-            "[",
-            0,
-            NoteId::Quoted.with(["]"]),
-            "x = f([1, 2])\ng()\n",
-        ),
-        (
-            "x = [f(1, 2]\ng()\n",
-            "(",
-            0,
-            NoteId::Quoted.with([")"]),
-            "x = [f(1, 2)]\ng()\n",
-        ),
+    for (input, open, nth, close, meant) in [
+        ("x = f([1, 2)\ng()\n", "[", 0, "]", "x = f([1, 2])\ng()\n"),
+        ("x = [f(1, 2]\ng()\n", "(", 0, ")", "x = [f(1, 2)]\ng()\n"),
         (
             "f(() => { g(1 })\ng()\n",
             "(",
             2,
-            NoteId::Quoted.with([")"]),
+            ")",
             "f(() => { g(1) })\ng()\n",
         ),
     ] {
-        assert_reads_as(
-            Entry::Body,
-            input,
-            meant,
-            &[],
-            &[never_closed(input, open, nth, fix)],
-        );
+        // It's missing where the two texts part.
+        let both = input.bytes().zip(meant.bytes());
+        let end = both.take_while(|(written, meant)| written == meant).count();
+        let never_closed = diag(S021::Bracket { open, close }, at(input, open, nth), open)
+            .safe_over(end..end, close);
+        assert_reads_as(Entry::Body, input, meant, &[], &[never_closed]);
     }
 }

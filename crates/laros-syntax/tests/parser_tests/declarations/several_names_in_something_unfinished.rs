@@ -3,18 +3,13 @@
 //! Declarations → The order of parts). The lines below a declaration that isn't finished are statements of
 //! their own.
 
-use super::missing_before;
 use super::several_declarations_in_one::names_declared;
 use crate::statements::{no_braces, no_braces_around};
-use crate::{Diag, Entry, check};
+use crate::{Entry, behind, check, diag};
+use laros_diagnostics::{NoteId, messages::S020};
 
 /// A declaration that stands below, whole.
 const BELOW: &str = "record R { string s }\n";
-
-/// The error where the `{` is missing, before the `word` that stands there.
-fn no_brace(input: &str, word: &str) -> Diag {
-    missing_before(input, "`{`", word, 0)
-}
 
 /// The next line is a statement of its own when no comma stands above it, and another declaration
 /// when one does.
@@ -33,7 +28,18 @@ fn a_line_below_an_unfinished_declaration_is_its_own_unless_a_comma_joins_them()
     }
     let below = "function void f() number h,\nrecord R { string s }\n";
     let checked = check(Entry::File, below);
-    assert_eq!(checked.diags, [no_brace(below, "number")]);
+    assert_eq!(
+        checked.diags,
+        [diag(
+            S020::Bracket {
+                missing: "{",
+                place: NoteId::Here
+            },
+            behind(below, ")", 0),
+            ""
+        )
+        .safe(" {")]
+    );
     let last = checked
         .root()
         .last_child()
@@ -48,7 +54,19 @@ fn words_behind_a_header_with_no_brace_are_no_list_of_names() {
     for words in ["Hello there, friend", "Hello there"] {
         let input = format!("component C() {words}\n{BELOW}");
         let checked = check(Entry::File, &input);
-        assert_eq!(checked.diags, [no_brace(&input, "Hello")], "{input:?}");
+        assert_eq!(
+            checked.diags,
+            [diag(
+                S020::Bracket {
+                    missing: "{",
+                    place: NoteId::Here
+                },
+                behind(&input, ")", 0),
+                ""
+            )
+            .safe(" {")],
+            "{input:?}"
+        );
         let text = format!("component C() §\n{BELOW}");
         let declared = names_declared((Entry::File, &text), words);
         assert_eq!(declared, [""; 0], "{input:?}");

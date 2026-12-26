@@ -128,7 +128,9 @@ fn errors_of_the_close(above: usize) -> Vec<Diag> {
     let mut errors = check(Entry::Body, &format!("f()\n{CLOSE_BELOW}")).diags;
     for error in &mut errors {
         let from = "f()".len();
-        error.at = error.at.start - from + above..error.at.end - from + above;
+        for at in [&mut error.at].into_iter().chain(&mut error.over) {
+            *at = at.start - from + above..at.end - from + above;
+        }
     }
     errors
 }
@@ -326,7 +328,7 @@ fn a_comment_open_in_the_first_of_two_strings_in_an_insertion_leaves_the_second_
             // The one behind the insertion's own.
             hole_cut(&input, 1),
             diag(
-                S065 {
+                S065::Value {
                     sign: "@{",
                     what: NoteId::MissingValue,
                 },
@@ -335,18 +337,17 @@ fn a_comment_open_in_the_first_of_two_strings_in_an_insertion_leaves_the_second_
             ),
             hole_cut(&input, 2),
             diag(
-                S021 {
+                S021::Bracket {
                     open: "{",
-                    close: NoteId::Quoted.with(["}"]),
+                    close: "}",
                 },
                 at(&input, "{", 3),
                 "{",
-            ),
+            )
+            .with_its_edit(Entry::Content, &input),
             diag(
-                S020 {
-                    expected: NoteId::Quoted.with([":"]),
-                    found: NoteId::Quoted.with([")"]),
-                    fix: NoteId::AddHere.with([NoteId::Quoted.with([":"])]),
+                S020::Colon {
+                    place: NoteId::AfterThisText,
                 },
                 behind_the_token_before(&input, ")", 0),
                 "",

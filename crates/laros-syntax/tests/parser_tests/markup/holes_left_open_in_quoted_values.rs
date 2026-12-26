@@ -3,31 +3,33 @@
 //! hole swallows neither the start tag nor what follows it, and an element that's never closed is an
 //! error beside it.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S007, S082},
-};
+use laros_diagnostics::messages::{S007, S021, S082};
 
-use super::left_open;
 use crate::around::{assert_none, differs};
+use crate::correct_holes::left_open::never_closed;
 use crate::recovery::assert_the_first_is_shown;
-use crate::{Diag, Entry, assert_errors, at, check, diag};
-
-/// The error at the first `@{` of `input`, which no `}` closes.
-fn hole_left_open(input: &str) -> Diag {
-    left_open(input, "@{", 0, NoteId::CloseHole)
-}
+use crate::{Entry, assert_errors, at, behind, check, diag};
 
 #[test]
 fn the_closing_tag_on_its_line_closes_the_element() {
     let input = "<div>\n  <a href=\"/@{x\">y</a>\n  <b>z</b>\n</div>\n";
-    assert_errors(Entry::Content, input, &[hole_left_open(input)]);
+    assert_errors(
+        Entry::Content,
+        input,
+        &[diag(S021::Value {}, at(input, "@{", 0), "@{")
+            .not_safe_over(behind(input, "/", 0), "\\")],
+    );
 }
 
 #[test]
 fn the_closing_tag_on_a_later_line_closes_the_element() {
     let input = "<div>\n  <a href=\"/@{x\">y\n    <b>z</b>\n  </a>\n  <i>w</i>\n</div>\n";
-    assert_errors(Entry::Content, input, &[hole_left_open(input)]);
+    assert_errors(
+        Entry::Content,
+        input,
+        &[diag(S021::Value {}, at(input, "@{", 0), "@{")
+            .not_safe_over(behind(input, "/", 0), "\\")],
+    );
 }
 
 /// Two mistakes in one tag: with the hole closed, the `<a>` still has no `</a>`. Its line shows that
@@ -54,7 +56,11 @@ fn a_closing_tag_never_written_is_an_error_beside_the_holes() {
             check(Entry::Content, &closed).diags,
             [never_closed(&closed)]
         );
-        let errors = [never_closed(input), hole_left_open(input)];
+        let errors = [
+            never_closed(input),
+            diag(S021::Value {}, at(input, "@{", 0), "@{")
+                .not_safe_over(behind(input, "/", 0), "\\"),
+        ];
         assert_the_first_is_shown(name, Entry::Content, input, &errors);
     }
 }
@@ -114,27 +120,12 @@ fn what_follows_a_value_whose_hole_is_left_open_reads_as_with_the_hole_closed() 
                 let left = format!("\"{before}@{{{value}\"");
                 let closed = format!("\"{before}@{{{value}}}\"");
                 wrong.extend(differs(place, &left, &closed, |start| {
-                    let hole = start + "\"".len() + before.len();
-                    Diag {
-                        at: hole..hole + "@{".len(),
-                        ..hole_left_open("@{")
-                    }
+                    never_closed(start + "\"".len() + before.len(), "@{")
                 }));
             }
         }
     }
     assert_none(&wrong, PLACES.len() * VALUES.len() * 4);
-}
-
-#[test]
-fn of_holes_left_open_in_two_attributes_the_first_is_shown() {
-    let input = "<p class=\"a @{b\" id=\"@{c\" title=\"d\">x</p>\n<i>below</i>\n";
-    assert_the_first_is_shown(
-        "holes_left_open_in_two_values",
-        Entry::Content,
-        input,
-        &[0, 1].map(|nth| left_open(input, "@{", nth, NoteId::CloseHole)),
-    );
 }
 
 /// "In a page's text there's no quote around the hole" (Compiler → 10. The front end → The lexers → How

@@ -3,13 +3,12 @@
 //! `TimerExpr`; Lexical structure → Contextual keywords: "At the start of a timer").
 
 use laros_diagnostics::{
-    Arg, NoteId,
+    NoteId,
     messages::{S020, S021, S022, S065, S103},
 };
 use laros_syntax::SyntaxKind;
 
-use super::missing;
-use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, diag};
 
 /// A timer is an expression, whose value is a `Timer`, or a statement of its own. The block is
 /// the timer's on the next line too: a line that starts with `{` continues the line above.
@@ -73,12 +72,10 @@ fn with_no_block_after_them_the_words_are_names() {
     assert_eq!(checked.count(SyntaxKind::TIMER_EXPR), 0);
 }
 
-fn expected(found_at: usize, found: &str, needs: impl Into<Arg>, add: impl Into<Arg>) -> Diag {
+fn left_over(found_at: usize, found: &str) -> Diag {
     diag(
-        S020 {
-            expected: needs,
+        S020::Leftover {
             found: NoteId::Quoted.with([found]),
-            fix: NoteId::AddHere.with([add]),
         },
         found_at..found_at + found.len(),
         found,
@@ -100,20 +97,18 @@ fn anything_but_one_delay_is_one_error_and_the_block_stays() {
     let no_close = |delay: &str| {
         let end = at(input, delay, 0).end;
         diag(
-            S020 {
-                expected: NoteId::Quoted.with([")"]),
+            S020::Leftover {
                 found: NoteId::Quoted.with([","]),
-                fix: NoteId::AddHere.with([NoteId::Quoted.with([")"])]),
             },
-            end..end,
-            "",
+            end..end + 1,
+            ",",
         )
     };
     let no_value = |timer: &str| {
         let open = timer.find('(').expect("a parenthesis");
         let end = at(input, timer, 0).start + open + 1;
         diag(
-            S065 {
+            S065::Value {
                 sign: "(",
                 what: NoteId::MissingValue,
             },
@@ -128,7 +123,13 @@ fn anything_but_one_delay_is_one_error_and_the_block_stays() {
         &[
             no_close("after(1s"),
             no_close("after(5s"),
-            missing(at(input, "after(x", 0).end, "`)`", "`:`"),
+            diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with([":"]),
+                },
+                at(input, ":", 0),
+                ":",
+            ),
             no_value("after()"),
             no_value("every( )"),
         ],
@@ -151,7 +152,14 @@ fn anything_but_a_type_and_a_name_in_every_frame_is_one_error_and_the_block_stay
         Entry::Body,
         input,
         &[
-            missing(at(input, "(", 0).end, "a type", "`)`"),
+            diag(
+                S065::Value {
+                    sign: "(",
+                    what: NoteId::MissingType,
+                },
+                behind(input, "(", 0),
+                "",
+            ),
             diag(
                 S103 {
                     name: "step",
@@ -161,8 +169,14 @@ fn anything_but_a_type_and_a_name_in_every_frame_is_one_error_and_the_block_stay
                 at(input, "step", 0),
                 "step",
             ),
-            expected(at(input, "3", 0).start, "3", NoteId::AType, NoteId::AType),
-            missing(at(input, "Duration step", 0).end, "`)`", "`,`"),
+            left_over(at(input, "3", 0).start, "3"),
+            diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with([","]),
+                },
+                at(input, ",", 0),
+                ",",
+            ),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::TIMER_EXPR), 4);
@@ -183,8 +197,24 @@ fn a_timers_parentheses_that_end_wrong_are_one_error_and_the_block_stays() {
         Entry::Body,
         input,
         &[
-            missing(at(input, "5s", 0).end, "`)`", "`{`"),
-            missing(at(input, "step", 0).end, "`)`", "`{`"),
+            diag(
+                S021::Bracket {
+                    open: "(",
+                    close: ")",
+                },
+                at(input, "(", 0),
+                "(",
+            )
+            .safe_over(behind(input, "5s", 0), ")"),
+            diag(
+                S021::Bracket {
+                    open: "(",
+                    close: ")",
+                },
+                at(input, "(", 2),
+                "(",
+            )
+            .safe_over(behind(input, "step", 0), ")"),
             diag(
                 S022 {
                     close: ")",
@@ -192,7 +222,8 @@ fn a_timers_parentheses_that_end_wrong_are_one_error_and_the_block_stays() {
                 },
                 extra..extra + 1,
                 ")",
-            ),
+            )
+            .not_safe(""),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::TIMER_EXPR), 3);
@@ -206,9 +237,9 @@ fn a_timer_word_whose_parenthesis_its_line_ends_is_a_call_left_open() {
         Entry::Body,
         input,
         &[diag(
-            S021 {
+            S021::Bracket {
                 open: "(",
-                close: NoteId::Quoted.with([")"]),
+                close: ")",
             },
             at(input, "(", 0),
             "(",
@@ -222,7 +253,14 @@ fn every_frame_with_its_type_alone_lacks_the_name() {
     let checked = assert_errors(
         Entry::Body,
         input,
-        &[missing(at(input, "Duration", 0).end, "a name", "`)`")],
+        &[diag(
+            S065::Value {
+                sign: "Duration",
+                what: NoteId::MissingName,
+            },
+            behind(input, "Duration", 0),
+            "",
+        )],
     );
     assert_eq!(checked.count(SyntaxKind::TIMER_EXPR), 1);
 }

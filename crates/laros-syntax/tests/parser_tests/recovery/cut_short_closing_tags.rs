@@ -15,11 +15,8 @@ use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 /// The error at the first `found` of `input`, which stands where the closing tag's `>` goes.
 fn expected_close(input: &str, found: &str) -> Diag {
     diag(
-        S020 {
-            expected: NoteId::Quoted.with([">"]),
+        S020::Leftover {
             found: NoteId::Quoted.with([found]),
-            fix: NoteId::RemoveOrWriteInItsPlace
-                .with([NoteId::Quoted.with([found]), NoteId::Quoted.with([">"])]),
         },
         at(input, found, 0),
         found,
@@ -27,27 +24,17 @@ fn expected_close(input: &str, found: &str) -> Diag {
 }
 
 /// The error of a declaration with no name, before its `{`.
-fn no_name(input: &str) -> Diag {
+fn no_name(input: &str, example: &str) -> Diag {
+    let kind = input.split('{').next().expect("a declaration's word");
     diag(
-        S020 {
-            expected: NoteId::AName,
-            found: NoteId::Quoted.with(["{"]),
-            fix: NoteId::AddHere.with([NoteId::AName]),
-        },
+        S020::Name { kind, example },
         behind_the_token_before(input, "{", 0),
         "",
     )
 }
 
 fn block_never_closed(input: &str) -> Diag {
-    diag(
-        S021 {
-            open: "{",
-            close: NoteId::CloseBlock,
-        },
-        at(input, "{", 0),
-        "{",
-    )
+    diag(S021::Brace {}, at(input, "{", 0), "{")
 }
 
 macro_rules! in_a_value {
@@ -82,19 +69,24 @@ fn a_closing_tag_cut_short_at_the_end_of_a_file() {
         input,
         &[block_never_closed(input), expected_close(input, ".")],
     );
-    for (name, input) in [
+    for (name, input, example) in [
         (
             "a_closing_tag_cut_short_in_an_open_component",
             "component{<label></label.",
+            "component Card()",
         ),
-        ("a_closing_tag_cut_short_in_an_open_page", "page{<p></p."),
+        (
+            "a_closing_tag_cut_short_in_an_open_page",
+            "page{<p></p.",
+            "page Home()",
+        ),
     ] {
         assert_the_first_is_shown(
             name,
             Entry::File,
             input,
             &[
-                no_name(input),
+                no_name(input, example),
                 block_never_closed(input),
                 expected_close(input, "."),
             ],

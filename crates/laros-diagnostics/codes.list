@@ -7,7 +7,7 @@ S001  invalid UTF-8 byte sequence in source file
 S002  character in code that means nothing there, like `$`, `#` or a `\`
 S003  comment as another language writes one: `//`, `/* */` or `#`
 S004  unclosed `<!--` comment running to end of file
-S005  stray `-->` comment terminator outside a comment
+S005  stray `-->` comment terminator outside a comment  retired
 S006  closed string in single quotes or backticks whose text carries over to double quotes
 S007  unclosed single-line string literal or interpolation hole at line break
 S008  invalid Unicode escape sequence `\u{...}`
@@ -18,13 +18,13 @@ S012  decimal number with no digit before its decimal point (`.5`)
 S013  non-ASCII character in identifier
 S014  JavaScript `===` or `!==`  retired
 S015  unescaped `<` in markup text that starts neither a tag nor a comment
-S016  unquoted CSS `url(` not closed on its line
+S016  unquoted CSS `url(` not closed on its line  retired
 S017  leading `-` on a new line after a complete statement
 S018  `??` mixed with `&&` or `||` without parentheses
 S019  nesting exceeds 1,000 levels deep
-S020  expected syntax token or expression missing
-S021  unclosed delimiter, block, or element tag
-S022  stray closing delimiter or unmatched closing tag
+S020  something missing that has to come next, or something that can't stand at its place
+S021  bracket, quote, tag, `@{` or a style's `url(` that's never closed
+S022  `)`, `]`, `}` or `-->` that closes nothing
 S023  `@{ }` used in code mode instead of markup  retired
 S024  bare text at top level of a component, page, or layout body
 S025  `@if`, `@for`, `@match` or `@catch` in page text without its parentheses or its braces
@@ -49,7 +49,7 @@ S043  string in single quotes or backticks never closed
 S044  string in single quotes or backticks whose escapes mean something else in Laros
 S045  string in backticks holding `${…}` code, or Python's `f'{…}'`
 S046  `@{` hole not closed on its line
-S047  quoted attribute value never closed
+S047  quoted attribute value never closed  retired
 S048  duration written with a word for its unit (`5min`)
 S049  unit written in the wrong letter case (`10KB`)
 S050  number prefix `0X`, `0B` or `0O` in uppercase
@@ -67,32 +67,32 @@ S061  closing tag with no element of its name open, or with no name and nothing 
 S062  `@{ }` in code, outside markup
 S063  text before a `"""` string's closing delimiter on its line
 S064  lines of a `"""` string indented one with tabs, another with spaces
-S065  value missing after an operator, a `=`, a `:` or a keyword, or the type after `is`
-S066  condition missing in an `if` or a `while` header
-S067  statement or declaration starting on the line of the one before, with no `;` between
+S065  value, type or name missing after a sign or a word, or between parentheses, braces or quotes
+S066  condition missing in an `if` or a `while` header  retired
+S067  two statements, declarations or arms on one line with nothing between them, or with a `,`
 S068  `...` placeholder in a file
 S069  JSX `{…}` attribute value  retired
 S070  JSX `{…}` attribute value never closed on its line  retired
 S071  comma in a `match`: between its arms, or between the patterns of one
 S072  code at the top of a file that isn't a declaration or a setup statement
 S073  comparison at the start of a statement read as type arguments
-S074  type at the start of a statement with no name after it on its line
+S074  type at the start of a statement with no name after it on its line  retired
 S075  `else` that follows no `if` block, or a second one behind the last
-S076  `mock` with no function after it
-S077  token that can't start a statement
+S076  `mock` with no function after it  retired
+S077  token that can't start a statement  retired
 S078  token that can't stand among a tag's attributes
-S079  token that can't stand in an element's content
+S079  token that can't stand in an element's content  retired
 S080  type arguments' `<` not closed on its line  retired
-S081  case pattern's `(` not closed before its arm's `=>`
+S081  case pattern's `(` not closed before its arm's `=>`  retired
 S082  element never closed
 S083  element still open where the closing tag of one around it stands
 S084  element left open when an outer element's closing tag closes the outer one  retired
 S085  value declaration with no starting value, of a type with no example value
 S086  `&&` or `||` mixed with a `??` after it without parentheses  retired
-S087  value missing in a `match` header
-S088  value missing after an `if` value's condition
-S089  index missing between `[` and `]`
-S090  map entry with no key before its `:`
+S087  value missing in a `match` header  retired
+S088  value missing after an `if` value's condition  retired
+S089  index missing between `[` and `]`  retired
+S090  map entry with no key before its `:`  retired
 S091  JSX `{…}` attribute value with nothing in it, or too long to write out in a fix  retired
 S092  `@{ }` block holds a statement that is neither a constant before its value nor its value  retired
 S093  `if` arm with no `else` in a `match` used as a value  retired
@@ -100,14 +100,14 @@ S094  `if` with no `else`, or a `for`, where a value goes
 S095  keyword of the language written where a name goes
 S096  JavaScript `function` expression where a value goes  retired
 S097  line of a `head` block that's neither a field nor a `meta(…)` or `link(…)` line
-S098  `,` joining statements or values, as JavaScript's comma operator does
+S098  `,` joining statements or values, as JavaScript's comma operator does  retired
 S099  `for` arm in a `match` used as a value  retired
 S100  function with no body
 S101  function in an `interface` with more than its signature
 S102  `void` written as the type of a variable, a parameter or a field
 S103  declared name with no type before it
 S104  type written after the name it's for, as in TypeScript
-S105  more than one `?` after a type
+S105  more than one `?` after a type  retired
 S106  name that starts with the wrong letter for what it names
 S107  `_` or a number written where a name goes
 S108  parameter or loop's item taken apart in braces or brackets, as JavaScript does
@@ -127,7 +127,7 @@ S121  tag's name with a `:` or a `.` in it
 S122  closing tag that misspells or leaves out the name of the element it closes
 S123  closing tag of an element that never has one, like `br`
 S124  `<>`, a tag with no name, as JSX writes a fragment  retired
-S125  `@{ }` in markup with nothing in it
+S125  `@{ }` in markup with nothing in it  retired
 S126  `@for` with no `key`
 S127  `@catch` whose parentheses hold anything but two names
 S128  `@catch` anywhere but as a `<Boundary>`'s last child
@@ -142,7 +142,7 @@ S144  `)`, `]` or `}` where a bracket of another kind closes
 S145  lambda with no `=>` after its parameters
 S146  statement after a `match` arm's `=>`, with no braces  retired
 S147  more than one thing after a `match` arm's `=>`, or a statement that needs braces, with none around it
-S148  `)`, `]` or `}` too many, before the ones that close what's open
+S148  `)`, `]`, `}` or a type's `?` that's one too many
 S149  word or operator of another language inside an expression, like `new`, `typeof` or `??=`  retired
 S150  word that's no type where a value's declaration starts, like `int`
 S151  value's modifiers in the wrong order, or `url` or `local` with no `mut`
@@ -239,8 +239,8 @@ F046  a name after `env.` that the config declares no entry for
 F047  a name after `content.` that no collection has
 F048  a record literal's field or a config's setting set more than once
 F049  a type of a Laros file written through the name of an `import * as`  retired
-F050  an import with an empty path
-F051  an import of an empty name
+F050  an import with an empty path  retired
+F051  an import of an empty name  retired
 F052  a file in db/ that its name gives another kind, or that server code can't name
 F053  an import path with a script's extension, where only a Laros file or a binding file has the name  retired
 F054  an import of a JavaScript file, or of a TypeScript one that isn't a .ts file  retired

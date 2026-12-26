@@ -135,7 +135,7 @@ fn a_function_with_its_type_after_it_shows_the_function_to_write() {
             let input = format!("{start}{written}{body}{end}number a = 1\n");
             let checked = check(Entry::File, &input);
             let expected = [diag(
-                S020 {
+                S020::WithAdvice {
                     expected: what,
                     found: NoteId::Quoted.with(["greet"]),
                     fix: NoteId::WriteType.with([format!("{function}{shown}")]),

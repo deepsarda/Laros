@@ -39,7 +39,4 @@ SOURCE_FILE@0..40
     R_BRACE@38..39 "}"
   NEWLINE@39..40 "\n"
 === DIAGNOSTICS ===
-S020@17..17 ""
-    expected: AModulePath
-    found: ALineBreak
-    fix: AddHere(AModulePath)
+S020.path@17..17 ""

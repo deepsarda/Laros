@@ -39,23 +39,15 @@ fn a_block_never_closed_comes_before_the_errors_inside_it_and_after_those_above_
                 "'x'",
             )
             .safe("\"x\""),
+            diag(S021::Brace {}, at(input, "{", 1), "{"),
             diag(
-                S021 {
-                    open: "{",
-                    close: NoteId::CloseBlock,
-                },
-                at(input, "{", 1),
-                "{",
-            ),
-            diag(
-                S020 {
-                    expected: NoteId::EitherQuoted.with([",", ")"]),
-                    found: NoteId::Quoted.with(["b"]),
-                    fix: NoteId::AddHere.with([NoteId::EitherQuoted.with([",", ")"])]),
+                S020::Comma {
+                    place: NoteId::AfterWord.with(["a"]),
                 },
                 behind_the_token_before(input, "b", 0),
                 "",
-            ),
+            )
+            .safe(","),
             diag(
                 S006 {
                     found: "`y`",
@@ -67,14 +59,13 @@ fn a_block_never_closed_comes_before_the_errors_inside_it_and_after_those_above_
             )
             .safe("\"y\""),
             diag(
-                S020 {
-                    expected: NoteId::EitherQuoted.with([",", ")"]),
-                    found: NoteId::Quoted.with(["2"]),
-                    fix: NoteId::AddHere.with([NoteId::EitherQuoted.with([",", ")"])]),
+                S020::Comma {
+                    place: NoteId::AfterWord.with(["1"]),
                 },
                 behind_the_token_before(input, "2", 0),
                 "",
-            ),
+            )
+            .safe(","),
         ],
     );
 }
@@ -90,22 +81,14 @@ fn a_name_missing_before_a_brace_is_shown_before_that_the_brace_is_never_closed(
         input,
         &[
             diag(
-                S020 {
-                    expected: NoteId::AName,
-                    found: NoteId::Quoted.with(["{"]),
-                    fix: NoteId::AddHere.with([NoteId::AName]),
+                S020::Name {
+                    kind: "record",
+                    example: "record Todo { string title }",
                 },
                 behind_the_token_before(input, "{", 0),
                 "",
             ),
-            diag(
-                S021 {
-                    open: "{",
-                    close: NoteId::Quoted.with(["}"]),
-                },
-                at(input, "{", 0),
-                "{",
-            ),
+            diag(S021::Brace {}, at(input, "{", 0), "{"),
         ],
     );
 }

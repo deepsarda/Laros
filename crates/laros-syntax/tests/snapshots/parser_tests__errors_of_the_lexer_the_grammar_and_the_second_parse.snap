@@ -122,19 +122,15 @@ S006@42..45 "'x'"
     words: SingleQuotes
     right: "x"
     safe: "\"x\""
-S021@58..59 "{"
-    open: {
-    close: CloseBlock
-S020@67..67 ""
-    expected: EitherQuoted(,, ))
-    found: Quoted(b)
-    fix: AddHere(EitherQuoted(,, )))
+S021.brace@58..59 "{"
+S020.comma@67..67 ""
+    place: AfterWord(a)
+    safe: ","
 S006@86..89 "`y`"
     found: `y`
     words: Backticks
     right: "y"
     safe: "\"y\""
-S020@118..118 ""
-    expected: EitherQuoted(,, ))
-    found: Quoted(2)
-    fix: AddHere(EitherQuoted(,, )))
+S020.comma@118..118 ""
+    place: AfterWord(1)
+    safe: ","

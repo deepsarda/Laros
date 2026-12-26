@@ -13,7 +13,7 @@ use std::collections::BTreeSet;
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S102, S104, S105, S150, S152, S153, S172, S174},
+    messages::{S102, S104, S148, S150, S152, S153, S172, S174},
     words,
 };
 use laros_syntax::{SyntaxKind, parse_file};
@@ -278,13 +278,14 @@ fn expected(place: &Place, form: &Form) -> (String, Vec<Expected>) {
                 }),
             )
         }
-        Slip::Marks(ty, marks) => (
-            marks,
-            error(S105 {
-                found: format!("{ty}{marks}"),
-                right: ty,
-            }),
-        ),
+        // The first `?` is right.
+        Slip::Marks(marks) => {
+            let marked = whole.replacen(marks, "?«?»", 1);
+            return (
+                marked,
+                vec![error(S148 { close: "?" }).rewritten_from("?", "?")],
+            );
+        }
         Slip::Void => ("void", error(S102 { name: "a" })),
     };
     (whole.replacen(at, &format!("«{at}»"), 1), vec![error])

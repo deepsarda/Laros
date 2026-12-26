@@ -63,7 +63,7 @@ fn a_statement_in_a_timers_blocks_place_is_its_body() {
 }
 
 /// The error at the `nth` `}`, which is left over.
-fn closes_nothing(input: &str, nth: usize) -> Diag {
+fn closes_nothing(entry: Entry, input: &str, nth: usize) -> Diag {
     diag(
         S022 {
             close: "}",
@@ -72,6 +72,7 @@ fn closes_nothing(input: &str, nth: usize) -> Diag {
         at(input, "}", nth),
         "}",
     )
+    .with_its_edit(entry, input)
 }
 
 /// "A closing bracket that the text around it can't use is one error of its own" (Compiler → 10.
@@ -99,7 +100,10 @@ fn a_block_that_lost_its_opening_brace_leaves_its_closing_one_over() {
         assert_errors(
             entry,
             input,
-            &[no_braces(input, header, word), closes_nothing(input, nth)],
+            &[
+                no_braces(input, header, word),
+                closes_nothing(entry, input, nth),
+            ],
         );
     }
 }
@@ -111,7 +115,10 @@ fn a_block_that_lost_its_opening_brace_on_one_line_shows_the_brace_that_is_missi
         ("if (a) g(); h() }\nb()\n", "if (a)", "if", 0),
         ("if (a) { g() } else h() }\nb()\n", "else", "else", 1),
     ] {
-        let found = [no_braces(input, header, word), closes_nothing(input, nth)];
+        let found = [
+            no_braces(input, header, word),
+            closes_nothing(Entry::Body, input, nth),
+        ];
         let checked = assert_errors(Entry::Body, input, &found[..1]);
         assert_eq!(checked.found, found, "{input:?}");
     }

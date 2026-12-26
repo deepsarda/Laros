@@ -8,22 +8,12 @@
 //! call.
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S103, S104, S108},
+    NoteId,
+    messages::{S020, S103, S104, S108},
 };
 use laros_syntax::SyntaxKind;
 
-use super::{missing, missing_before};
-use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
-
-/// The one error of a missing name, whose message tells the bracket or the sign right after the `nth`
-/// `before`.
-fn no_name_after(input: &str, before: &str, nth: usize) -> Diag {
-    let start = at(input, before, nth).end;
-    let found = &input[start..=start];
-    let nth = input[..start].matches(found).count();
-    missing_before(input, "a name", found, nth)
-}
+use crate::{Entry, assert_errors, assert_parse, at, behind, diag};
 
 #[test]
 fn a_component_page_layout_or_function_with_no_name_keeps_its_parameters_and_its_body() {
@@ -39,11 +29,46 @@ fn a_component_page_layout_or_function_with_no_name_keeps_its_parameters_and_its
         Entry::File,
         input,
         &[
-            no_name_after(input, "component ", 0),
-            no_name_after(input, "page ", 0),
-            no_name_after(input, "layout ", 0),
-            no_name_after(input, "void ", 0),
-            no_name_after(input, "List<string> ", 0),
+            diag(
+                S020::Name {
+                    kind: "component",
+                    example: "component Card()",
+                },
+                behind(input, "component", 0),
+                "",
+            ),
+            diag(
+                S020::Name {
+                    kind: "page",
+                    example: "page Home()",
+                },
+                behind(input, "page", 0),
+                "",
+            ),
+            diag(
+                S020::Name {
+                    kind: "layout",
+                    example: "layout Main(Markup children)",
+                },
+                behind(input, "layout", 0),
+                "",
+            ),
+            diag(
+                S020::Name {
+                    kind: "function",
+                    example: "function void save()",
+                },
+                behind(input, "void", 0),
+                "",
+            ),
+            diag(
+                S020::Name {
+                    kind: "function",
+                    example: "function void save()",
+                },
+                behind(input, ">", 6),
+                "",
+            ),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::BLOCK), 6);
@@ -64,11 +89,46 @@ fn a_declaration_with_braces_and_no_name_keeps_its_members() {
         Entry::File,
         input,
         &[
-            no_name_after(input, "store ", 0),
-            no_name_after(input, "record ", 0),
-            no_name_after(input, "interface ", 0),
-            no_name_after(input, "theme ", 0),
-            no_name_after(input, "component ", 0),
+            diag(
+                S020::Name {
+                    kind: "store",
+                    example: "store Cart",
+                },
+                behind(input, "store", 0),
+                "",
+            ),
+            diag(
+                S020::Name {
+                    kind: "record",
+                    example: "record Todo { string title }",
+                },
+                behind(input, "record", 0),
+                "",
+            ),
+            diag(
+                S020::Name {
+                    kind: "interface",
+                    example: "interface Shape",
+                },
+                behind(input, "interface", 0),
+                "",
+            ),
+            diag(
+                S020::Name {
+                    kind: "theme",
+                    example: "theme Dark",
+                },
+                behind(input, "theme", 0),
+                "",
+            ),
+            diag(
+                S020::Name {
+                    kind: "component",
+                    example: "component Card()",
+                },
+                behind(input, "component", 0),
+                "",
+            ),
         ],
     );
 }
@@ -89,11 +149,46 @@ fn a_union_or_a_tag_with_no_name_keeps_its_cases_and_its_parameters() {
         Entry::File,
         input,
         &[
-            no_name_after(input, "union ", 0),
-            no_name_after(input, "union ", 1),
-            no_name_after(input, "union ", 2),
-            no_name_after(input, "tag ", 0),
-            no_name_after(input, "tag ", 1),
+            diag(
+                S020::Name {
+                    kind: "union",
+                    example: "union Size = Small | Large",
+                },
+                behind(input, "union", 0),
+                "",
+            ),
+            diag(
+                S020::Name {
+                    kind: "union",
+                    example: "union Size = Small | Large",
+                },
+                behind(input, "union", 1),
+                "",
+            ),
+            diag(
+                S020::Name {
+                    kind: "union",
+                    example: "union Size = Small | Large",
+                },
+                behind(input, "union", 2),
+                "",
+            ),
+            diag(
+                S020::Name {
+                    kind: "tag",
+                    example: "tag Posts",
+                },
+                behind(input, "tag", 0),
+                "",
+            ),
+            diag(
+                S020::Name {
+                    kind: "tag",
+                    example: "tag Posts",
+                },
+                behind(input, "tag", 1),
+                "",
+            ),
         ],
     );
 }
@@ -113,12 +208,54 @@ fn a_missing_name_is_one_error_after_export_or_an_attribute_and_before_a_clause(
         Entry::File,
         input,
         &[
-            no_name_after(input, "component ", 0),
-            no_name_after(input, "page ", 0),
-            no_name_after(input, "void ", 0),
-            no_name_after(input, "component ", 1),
-            no_name_after(input, "component ", 2),
-            no_name_after(input, "<!-- no name --> ", 0),
+            diag(
+                S020::Name {
+                    kind: "component",
+                    example: "component Card()",
+                },
+                behind(input, "component", 0),
+                "",
+            ),
+            diag(
+                S020::Name {
+                    kind: "page",
+                    example: "page Home()",
+                },
+                behind(input, "page", 0),
+                "",
+            ),
+            diag(
+                S020::Name {
+                    kind: "function",
+                    example: "function void save()",
+                },
+                behind(input, "void", 0),
+                "",
+            ),
+            diag(
+                S020::Name {
+                    kind: "component",
+                    example: "component Card()",
+                },
+                behind(input, "component", 1),
+                "",
+            ),
+            diag(
+                S020::Name {
+                    kind: "component",
+                    example: "component Card()",
+                },
+                behind(input, "component", 2),
+                "",
+            ),
+            diag(
+                S020::Name {
+                    kind: "component",
+                    example: "component Card()",
+                },
+                behind(input, "component", 3),
+                "",
+            ),
         ],
     );
 }
@@ -137,8 +274,22 @@ fn a_component_with_no_name_and_its_clause_over_lines_is_one_error() {
         Entry::File,
         input,
         &[
-            no_name_after(input, "component ", 0),
-            no_name_after(input, "component ", 1),
+            diag(
+                S020::Name {
+                    kind: "component",
+                    example: "component Card()",
+                },
+                behind(input, "component", 0),
+                "",
+            ),
+            diag(
+                S020::Name {
+                    kind: "component",
+                    example: "component Card()",
+                },
+                behind(input, "component", 1),
+                "",
+            ),
         ],
     );
 }
@@ -155,7 +306,14 @@ fn a_collection_with_no_name_is_one_error_at_its_from_and_keeps_its_path_and_its
         "a_collection_with_no_name",
         Entry::File,
         input,
-        &[missing(input, Arg::from(NoteId::AName), "from", 0)],
+        &[diag(
+            S020::Name {
+                kind: "collection",
+                example: "collection Posts from \"posts/*.md\"",
+            },
+            behind(input, "collection", 0),
+            "",
+        )],
     );
 }
 
@@ -179,9 +337,30 @@ fn a_function_with_no_name_in_a_body_an_interface_or_an_impl_is_one_error() {
         Entry::File,
         input,
         &[
-            no_name_after(input, "function void ", 1),
-            no_name_after(input, "function void ", 2),
-            no_name_after(input, "function void ", 4),
+            diag(
+                S020::Name {
+                    kind: "function",
+                    example: "function void save()",
+                },
+                behind(input, "void", 1),
+                "",
+            ),
+            diag(
+                S020::Name {
+                    kind: "function",
+                    example: "function void save()",
+                },
+                behind(input, "void", 2),
+                "",
+            ),
+            diag(
+                S020::Name {
+                    kind: "function",
+                    example: "function void save()",
+                },
+                behind(input, "void", 4),
+                "",
+            ),
         ],
     );
 }
@@ -199,7 +378,14 @@ fn a_nameless_component_written_as_in_react_has_the_errors_of_its_parameters_too
         Entry::File,
         input,
         &[
-            no_name_after(input, "component ", 0),
+            diag(
+                S020::Name {
+                    kind: "component",
+                    example: "component Card()",
+                },
+                behind(input, "component", 0),
+                "",
+            ),
             diag(
                 S108::Parameter {
                     found: "{ title, size = 1 }",
@@ -209,7 +395,14 @@ fn a_nameless_component_written_as_in_react_has_the_errors_of_its_parameters_too
                 at(input, "{ title, size = 1 }", 0),
                 "{ title, size = 1 }",
             ),
-            no_name_after(input, "component ", 1),
+            diag(
+                S020::Name {
+                    kind: "component",
+                    example: "component Card()",
+                },
+                behind(input, "component", 1),
+                "",
+            ),
             diag(
                 S104 {
                     found: "label: string",
@@ -218,7 +411,14 @@ fn a_nameless_component_written_as_in_react_has_the_errors_of_its_parameters_too
                 at(input, "label: string", 0),
                 "label: string",
             ),
-            no_name_after(input, "component ", 2),
+            diag(
+                S020::Name {
+                    kind: "component",
+                    example: "component Card()",
+                },
+                behind(input, "component", 2),
+                "",
+            ),
             diag(
                 S103 {
                     name: "name",

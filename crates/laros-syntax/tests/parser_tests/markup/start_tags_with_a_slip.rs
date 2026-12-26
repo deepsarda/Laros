@@ -4,10 +4,7 @@
 //! can take there", and "one that's never closed" at its opening (Language specification → Grammar
 //! notation; Markup → Attributes).
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S021, S078},
-};
+use laros_diagnostics::messages::{S021, S078};
 
 use super::quoted_value_left_open;
 use crate::{Diag, Entry, assert_errors, at, diag, mended_comment};
@@ -15,14 +12,7 @@ use crate::{Diag, Entry, assert_errors, at, diag, mended_comment};
 /// The error at the first `tag` of `input`, a start tag with no `>`.
 fn tag_left_open(input: &str, tag: &str) -> Diag {
     let lt = at(input, tag, 0).start;
-    diag(
-        S021 {
-            open: tag,
-            close: NoteId::CloseStartTag,
-        },
-        lt..lt + 1,
-        "<",
-    )
+    diag(S021::Tag {}, lt..lt + 1, "<")
 }
 
 /// The error over the first `written` of `input`, which is no attribute.

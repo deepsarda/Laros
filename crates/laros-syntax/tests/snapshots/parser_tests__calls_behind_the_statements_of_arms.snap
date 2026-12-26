@@ -113,7 +113,5 @@ SOURCE_FILE@0..88
   NEWLINE@87..88 "\n"
 === DIAGNOSTICS ===
 S147.several-things@42..46 ".c()"
-S020@66..67 "."
-    expected: APattern
+S020.leftover@66..67 "."
     found: Quoted(.)
-    fix: AddHere(APattern)

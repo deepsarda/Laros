@@ -22,7 +22,6 @@ SOURCE_FILE@0..11
         NAME@9..10 "z"
   NEWLINE@10..11 "\n"
 === DIAGNOSTICS ===
-S020@2..2 ""
-    expected: AMemberName
-    found: Quoted(.)
-    fix: AddHere(AMemberName)
+S020.after-a-dot@2..2 ""
+    before: Quoted(x)
+    not safe: "" over 1..2

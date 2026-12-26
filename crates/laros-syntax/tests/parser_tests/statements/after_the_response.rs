@@ -44,16 +44,16 @@ fn parentheses_before_its_block_are_one_error_and_the_block_stays() {
         ("after response() { a() }\ny = 2\n", "()"),
         ("after response (order) {\n  a()\n}\ny = 2\n", "(order)"),
     ] {
-        let expected = [diag(
-            S020 {
-                expected: NoteId::Quoted.with(["{"]),
-                found: NoteId::Quoted.with([parens]),
-                fix: NoteId::RemoveOrWriteInItsPlace
-                    .with([NoteId::Quoted.with([parens]), NoteId::Quoted.with(["{"])]),
-            },
-            at(input, parens, 0),
-            parens,
-        )];
+        let place = at(input, parens, 0);
+        let expected = [if parens == "()" {
+            let found = NoteId::Quoted.with([parens]);
+            diag(S020::Leftover { found }, place, parens).not_safe("")
+        } else {
+            // The space behind them goes too.
+            let with_the_space = place.start..place.end + 1;
+            let found = NoteId::This;
+            diag(S020::Leftover { found }, place, parens).not_safe_over(with_the_space, "")
+        }];
         let checked = assert_errors(Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::AFTER_RESPONSE_STMT), 1, "{input}");
     }

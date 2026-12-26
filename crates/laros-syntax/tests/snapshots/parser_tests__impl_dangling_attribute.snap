@@ -50,7 +50,6 @@ SOURCE_FILE@0..58
       R_BRACE@56..57 "}"
   NEWLINE@57..58 "\n"
 === DIAGNOSTICS ===
-S020@20..20 ""
-    expected: AFunction
-    found: ALineBreak
-    fix: AddHere(AFunction)
+S020.word@20..20 ""
+    word: function
+    place: AfterWord(public)

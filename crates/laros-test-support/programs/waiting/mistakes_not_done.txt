@@ -10,13 +10,11 @@ A `_` behind the start of a hex number
 A `return` around the markup
 A `return` in front of one tag
 A `throw` behind an `if`, without braces
-A `}` too many
 A backtick with a `\` in front
 A binary number that starts with a capital letter
 A binary number with a 2 in it
 A block and a map of the config behind a `=`
 A colon behind `where T`
-A colon in front of a group of tokens
 A comma behind a value of a store
 A comma forgotten in a list over lines
 A component as a class
@@ -34,7 +32,6 @@ A field with no type
 A field written like the first line of a function
 A forgotten `)` of a call
 A forgotten `)` of a header
-A forgotten `}` of an inner block
 A forgotten `}` of an insertion
 A function for every type, whose types stand behind their names
 A function inside a component that gives back tags
@@ -94,7 +91,6 @@ A page with nothing after its first line
 A parameter that starts with a digit
 A parameter that's only a `_`
 A parameter with a `-` in its name
-A parameter with a type and no name
 A parameter with no type beside one that has its type
 A path of several folders without its quotes
 A path that ends in a `\`
@@ -141,7 +137,6 @@ An `if` in a `for`, both without braces
 An `if` with neither parentheses nor braces
 An address with a space in it, in a style
 An address without its quotes
-An arrow in front of a function's braces
 An attribute or a clause on a function of an interface
 An early `return null`
 An early `return`
@@ -149,7 +144,6 @@ An effect in a store
 An emoji written as two numbers without their braces
 An empty interface that extends another
 An environment variable written the way servers write it
-An equals sign behind a token's name
 An event as a text, with a name of React's
 An import's path without its quotes
 An interface of fields on one line that extends another

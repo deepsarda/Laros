@@ -41,6 +41,6 @@ SOURCE_FILE@0..31
       NUMBER@29..30 "2"
   NEWLINE@30..31 "\n"
 === DIAGNOSTICS ===
-S065@17..17 ""
+S065.value@17..17 ""
     sign: else
     what: MissingValue

@@ -6,7 +6,6 @@ mod advice_with_many_parts;
 mod arrow_functions_with_a_name;
 mod async_and_export_default;
 mod bases_on_a_line_of_their_own;
-mod bodies_without_their_opening_brace;
 mod bounds_on_a_line_of_their_own;
 mod bounds_on_type_parameters;
 mod calls_of_ref_and_derived;
@@ -106,70 +105,9 @@ mod what_a_choice_shows;
 mod what_a_type_builds_on;
 mod words_before_a_declaration;
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S020, S175},
-};
+use laros_diagnostics::{Arg, NoteId, messages::S175};
 
 use crate::{Diag, at, diag};
-
-/// The error at `found`, the `nth` time it's written, which stands where `item` goes.
-fn missing(input: &str, item: impl Into<Arg>, found: &str, nth: usize) -> Diag {
-    let item = item.into();
-    diag(
-        S020 {
-            expected: item.clone(),
-            found: NoteId::Quoted.with([found]),
-            fix: NoteId::AddHere.with([item]),
-        },
-        at(input, found, nth),
-        found,
-    )
-}
-
-/// The error where `item` is missing before `next`, the `nth` time that's written. It stands "right behind
-/// the last token before it, on that token's line", and "never at the next token, which may stand on
-/// another line and be right" (docs/errors.md → What an error looks like). So where `next` is on another
-/// line, what's found is the line break.
-pub(crate) fn missing_before(input: &str, item: impl Into<Arg>, next: &str, nth: usize) -> Diag {
-    let start = at(input, next, nth).start;
-    let end = end_of_the_token_before(input, start);
-    if input[end..start].contains('\n') {
-        missing_behind(end, item, NoteId::ALineBreak)
-    } else {
-        missing_behind(end, item, NoteId::Quoted.with([next]))
-    }
-}
-
-/// The same behind the last token of `input`.
-fn missing_at_the_end(input: &str, item: impl Into<Arg>) -> Diag {
-    let end = end_of_the_token_before(input, input.len());
-    missing_behind(end, item, NoteId::EndOfFile)
-}
-
-/// The error at `end`, the end of the last token before the place of `item`.
-fn missing_behind(end: usize, item: impl Into<Arg>, found: impl Into<Arg>) -> Diag {
-    let item = item.into();
-    diag(
-        S020 {
-            expected: item.clone(),
-            found,
-            fix: NoteId::AddHere.with([item]),
-        },
-        end..end,
-        "",
-    )
-}
-
-/// The end of the last token of `input` that stands before `start`, above any space and comments.
-pub(crate) fn end_of_the_token_before(input: &str, start: usize) -> usize {
-    let mut before = input[..start].trim_end();
-    while before.ends_with("-->") {
-        let comment = before.rfind("<!--").expect("the comment's start");
-        before = before[..comment].trim_end();
-    }
-    before.len()
-}
 
 /// What a component's advice says of its props taken apart: `header` has a parameter for each, whose types
 /// are in `from` where the props have theirs by a name.

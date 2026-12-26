@@ -9,7 +9,7 @@ use laros_diagnostics::{
     messages::{S006, S012, S174},
 };
 
-use crate::{Expected, assert_errors, error, not_laros, of_word};
+use crate::{Expected, Over, assert_errors, error, not_laros, of_word};
 
 const PATH: &str = "lib/a.lr";
 
@@ -22,7 +22,12 @@ fn after_the_edits(marked: &str, errors: &[Expected]) -> String {
         match &e.rewrite {
             Some(new) => {
                 text.push_str(new);
-                text.push_str(rest.strip_prefix(&e.and_after).expect("what it replaces"));
+                let behind = match &e.over {
+                    Over::TheMark => Some(rest),
+                    Over::TheMarkAnd(beside) => rest.strip_prefix(beside),
+                    Over::InFront(_) | Over::TheMarkFrom(_) | Over::Behind => None,
+                };
+                text.push_str(behind.expect("what it replaces, from the mark on"));
             }
             None => {
                 text.push_str(at);

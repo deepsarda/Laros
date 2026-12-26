@@ -23,9 +23,7 @@ use std::sync::LazyLock;
 use laros_diagnostics::{Arg, Code, Message, MessageLine, NoSource};
 use laros_syntax::Parse;
 
-use super::{Diag, Entry, check};
-
-use crate::diag_in_full;
+use super::{Diag, Entry, check, diag_in_full};
 
 /// The most characters of the file's code a quote shows.
 const MOST: usize = 100;
@@ -48,12 +46,14 @@ const QUOTES_A_WORD: &[Code] = &[
     Code::S009,
     Code::S017,
     Code::S018,
+    Code::S021,
     Code::S022,
     Code::S034,
     Code::S035,
     Code::S037,
     Code::S046,
     Code::S052,
+    Code::S065,
     Code::S095,
     Code::S144,
     Code::S148,

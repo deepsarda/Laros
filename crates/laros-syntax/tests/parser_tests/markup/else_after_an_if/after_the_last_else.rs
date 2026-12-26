@@ -100,13 +100,14 @@ fn the_block_of_an_else_after_the_last_one_is_checked() {
         &[
             nothing_to_continue(input, "else", 1),
             diag(
-                S065 {
+                S065::Value {
                     sign: "+",
                     what: NoteId::MissingValue,
                 },
                 behind_the_token_before(input, ")", 1),
                 "",
-            ),
+            )
+            .not_safe_over(at(input, " +", 0), ""),
         ],
     );
 }

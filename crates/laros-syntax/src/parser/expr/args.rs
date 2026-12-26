@@ -1,22 +1,19 @@
 //! Argument lists.
 
 use laros_base::TextRange;
-use laros_diagnostics::NoteId;
 
 use crate::SyntaxKind;
 use crate::parser::expr::atoms::at_primary_start;
 use crate::parser::expr::misplaced_assign::{Named, is_swapped_unequal, parse_named_value};
 use crate::parser::expr::record_map::at_header_body;
 use crate::parser::expr::{operators, parse_expr};
-use crate::parser::{
-    CompletedMarker, ListItemEnd, Nest, Parser, decls, expected_found, is_junk, note, quoted, token,
-};
+use crate::parser::{CompletedMarker, ListItemEnd, Missing, Nest, Parser, decls};
 
 /// `( arg, name: arg, … )`, an `ARG_LIST` counted as one bracket: at an opening one level
 /// too deep, the error node takes the list's place.
 pub(crate) fn parse_arg_list(p: &mut Parser<'_>) {
     if !p.at(SyntaxKind::L_PAREN) {
-        p.error_expected(token("("));
+        p.error_expected(Missing::Sign("("));
         return;
     }
     let _ = p.nested_node(Nest::Paren, |p| {
@@ -30,7 +27,7 @@ pub(crate) fn parse_arg_list(p: &mut Parser<'_>) {
 /// one bracket.
 pub(crate) fn parse_arg_list_inner(p: &mut Parser<'_>) {
     if !p.at(SyntaxKind::L_PAREN) {
-        p.error_expected(token("("));
+        p.error_expected(Missing::Sign("("));
         return;
     }
     let _ = p.nested(Nest::Paren, |p| parse_args(p, |_, _| {}));
@@ -99,7 +96,6 @@ pub(super) fn parse_args(
 /// Recovery, rule 1), and the list reads on.
 fn skip_missing_args(p: &mut Parser<'_>) {
     let m = p.start();
-    let junk = p.at(SyntaxKind::COMMA) || is_junk(p.current());
     loop {
         p.bump_unit();
         if p.at(SyntaxKind::R_PAREN)
@@ -113,8 +109,8 @@ fn skip_missing_args(p: &mut Parser<'_>) {
         }
     }
     if let Some(range) = m.span(p) {
-        let found = quoted(p.quote(range));
-        p.error_over(expected_found(note(NoteId::AnArgument), found, junk), range);
+        p.cover(range);
+        p.error_leftover(range);
     }
     m.complete(p, SyntaxKind::ERROR);
 }

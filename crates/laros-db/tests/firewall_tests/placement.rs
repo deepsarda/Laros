@@ -325,18 +325,11 @@ fn errors_of_inputs_that_once_panicked_are_placed_and_printed() {
     assert_eq!(
         placed,
         vec![
+            error(S021::Brace {}, file, Some((1, 19, 1, 20))),
             error(
-                S021 {
-                    open: "{",
-                    close: NoteId::CloseBlock
-                },
-                file,
-                Some((1, 19, 1, 20))
-            ),
-            error(
-                S021 {
+                S021::Bracket {
                     open: "(",
-                    close: NoteId::Quoted.with([")"])
+                    close: ")"
                 },
                 file,
                 Some((2, 14, 2, 15))
@@ -346,14 +339,15 @@ fn errors_of_inputs_that_once_panicked_are_placed_and_printed() {
     assert_eq!(
         rendered,
         concat!(
-            "error[S021]: this `{` is never closed (lib/broken.component.lr:1).\n",
+            "error[S021]: This `{` is never closed (lib/broken.component.lr:1).\n",
             "           1 | function void f() {\n",
             "             |                   ^\n",
-            "             Close it with `}` where its block ends.\n",
-            "error[S021]: this `(` is never closed (lib/broken.component.lr:2).\n",
+            "             Add the missing `}` where the block ends. If this one looks fine, check the other\n",
+            "             blocks nearby: Laros goes by how the lines are indented.\n",
+            "error[S021]: This `(` is never closed (lib/broken.component.lr:2).\n",
             "           2 |   @deprecated(\"x\"\n",
             "             |              ^\n",
-            "             Close it with `)`.\n",
+            "             Add the missing `)`.\n",
             "2 errors\n",
             "Read more: laros explain S021\n",
         )

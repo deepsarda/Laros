@@ -3,10 +3,7 @@
 //! `mock` names what it changes: no case can stand there, so an unknown name is an error at once"
 //! (Compiler → 10. The front end → Name resolution, the row `CaseWaiting`).
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{F002, S020},
-};
+use laros_diagnostics::messages::{F002, S020};
 
 use crate::{assert_errors, error, no_type, not_laros, unknown, unknown_function, unknown_tag};
 
@@ -331,26 +328,20 @@ fn an_unknown_capitalized_name_where_a_case_can_stand_waits_for_its_type() {
 /// its scope gets no error of its own" (rule 4 of Scopes inside a body), before a `.` too.
 #[test]
 fn an_unknown_capitalized_name_beside_a_declaration_that_lost_its_name_adds_no_error() {
-    let no_name = |found: &str| {
-        error(S020 {
-            expected: NoteId::AName,
-            found: NoteId::Quoted.with([found]),
-            fix: NoteId::AddHere.with([NoteId::AName]),
-        })
-    };
+    let no_name = |kind: &str, example: &str| error(S020::Name { kind, example });
     assert_errors(
         &[(
             PATH,
             "record«» { string id }\nfunction void f() { log.info(Anything.x) }\n",
         )],
-        &[no_name("{")],
+        &[no_name("record", "record Todo { string title }")],
     );
     assert_errors(
         &[(
             "db/todos.lr",
             "tag«» (string owner)\n@reads(Todos(owner: \"a\"))\nfunction number all() { return 1 }\n",
         )],
-        &[no_name("(")],
+        &[no_name("tag", "tag Posts")],
     );
 }
 

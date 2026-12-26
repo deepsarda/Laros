@@ -4,7 +4,7 @@
 //! `match` included.
 
 use laros_diagnostics::{
-    Message, NoteId,
+    Message,
     messages::{S028, S031, S067},
 };
 
@@ -127,14 +127,7 @@ fn two_values_on_an_insertions_line_are_only_the_line_error() {
         "insertion_two_values_on_a_line",
         Entry::Content,
         input,
-        &[diag(
-            S067::AnotherItem {
-                word: "y",
-                what: NoteId::AnotherStatement,
-            },
-            at(input, "y", 0),
-            "y",
-        )],
+        &[diag(S067::TwoThings {}, at(input, "y", 0), "y").not_safe_over(at(input, " ", 1), "\n")],
     );
 }
 

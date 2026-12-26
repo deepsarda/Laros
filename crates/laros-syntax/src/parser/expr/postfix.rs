@@ -2,8 +2,8 @@
 //! specification → Expressions → Precedence).
 
 use laros_diagnostics::{
-    NoteId,
-    messages::{S089, S140},
+    Edit, NoteId,
+    messages::{S020, S065, S140},
 };
 
 use crate::SyntaxKind;
@@ -15,8 +15,7 @@ use crate::parser::expr::operators::laros_counterpart;
 use crate::parser::expr::steps::note_step;
 use crate::parser::expr::ternary::at_ternary;
 use crate::parser::expr::{atoms, expect_expr_in, parse_arg_list, parse_string_expr};
-use crate::parser::nesting::close_text;
-use crate::parser::{CompletedMarker, Nest, Parser, decls, either, expected_found, note, quoted};
+use crate::parser::{CompletedMarker, Nest, Parser, decls};
 
 /// Parses primary expression followed by an iterative chain of postfix operations.
 pub(super) fn parse_postfix(p: &mut Parser<'_>) -> Option<CompletedMarker> {
@@ -47,7 +46,7 @@ pub(super) fn parse_postfix_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker) 
                 ) && !p.current_break_before();
                 let wrap = lhs.precede(p);
                 let before = p.checkpoint();
-                decls::parse_type_arg_list(p, None);
+                decls::parse_type_arg_list(p);
                 // Only a name can be a generic function's, on its own line. After any other value,
                 // `<` is less-than (Language specification → Markup → Modes → Where a tag can start,
                 // rule 3), and a comparison with a type, compared again, is never right: what was
@@ -68,7 +67,7 @@ pub(super) fn parse_postfix_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker) 
             }
             SyntaxKind::LT if at_type_args_of_string(p) => {
                 let wrap = lhs.precede(p);
-                decls::parse_type_arg_list(p, None);
+                decls::parse_type_arg_list(p);
                 if p.at(SyntaxKind::BAD_STRING) {
                     take_refused_string(p);
                 }
@@ -182,7 +181,7 @@ pub(crate) fn parse_field_suffix(p: &mut Parser<'_>, lhs: CompletedMarker) -> Co
 /// The name of the member that the `.` or `?.` before the cursor reads.
 pub(super) fn parse_member_name(p: &mut Parser<'_>) {
     if p.at_item_below_dot() {
-        p.error_expected_here(note(NoteId::AMemberName));
+        p.error_nothing_after_dot();
     } else if p.at_member_name() {
         p.bump();
         // Member name after `.` can always end a statement (Language specification → Lexical
@@ -191,7 +190,7 @@ pub(super) fn parse_member_name(p: &mut Parser<'_>) {
     } else if p.at(SyntaxKind::TAGGED_STRING_NAME) {
         take_member_touching_string(p);
     } else {
-        p.error_expected_here(note(NoteId::AMemberName));
+        p.error_nothing_after_dot();
         wrap_stray_member_dots(p);
     }
 }
@@ -217,7 +216,7 @@ fn take_refused_string(p: &mut Parser<'_>) {
     string.complete(p, SyntaxKind::ERROR);
 }
 
-/// After "expected a member name" at a `.` or `?.`: the run of them standing there on the
+/// Where a member's name is missing at a `.` or `?.`: the run of them standing there on the
 /// same line, with the member name after the last, is one error node with no error of its
 /// own (Recovery, rule 1: a run of broken text is one error).
 fn wrap_stray_member_dots(p: &mut Parser<'_>) {
@@ -250,16 +249,28 @@ pub(crate) fn parse_index_suffix(p: &mut Parser<'_>, lhs: CompletedMarker) -> Co
 fn parse_index(p: &mut Parser<'_>, lhs: CompletedMarker) -> (CompletedMarker, bool) {
     let list = p.innermost_bracket().and_then(Nest::close);
     let open = p.current_range();
+    let gap = p.place_of_missing();
     let below = list.filter(|_| p.current_break_before());
     let wrap = lhs.precede(p);
     let is_whole = p.nested(Nest::Bracket, |p| {
         p.bump(); // `[`
-        expect_expr_in(p, S089 {});
-        let item_of = below.filter(|_| p.at(SyntaxKind::COMMA));
-        if let Some(close) = item_of {
-            let found = quoted(p.quote(open));
-            let expected = either(",", close_text(close));
-            p.error_at(expected_found(expected, found, false), open);
+        if p.at(SyntaxKind::R_BRACKET) {
+            let close = p.current_range();
+            p.error_said_at(S065::Index {}, close, open.cover(close));
+        } else {
+            let nothing = S065::Value {
+                sign: "[",
+                what: NoteId::MissingValue,
+            };
+            expect_expr_in(p, nothing);
+        }
+        let is_item = below.is_some() && p.at(SyntaxKind::COMMA);
+        if is_item {
+            let message = S020::Comma {
+                place: p.behind(gap),
+            };
+            p.error_said_at(message, open, gap);
+            p.fix_last_error(Edit::safe_replace(p.anchor(gap), ","));
             let rest = p.start();
             while !p.at(SyntaxKind::R_BRACKET)
                 && !p.at(SyntaxKind::EOF)
@@ -272,7 +283,7 @@ fn parse_index(p: &mut Parser<'_>, lhs: CompletedMarker) -> (CompletedMarker, bo
         } else {
             p.expect_close();
         }
-        item_of.is_none()
+        !is_item
     });
     let index = wrap.complete(p, SyntaxKind::INDEX_EXPR);
     (index, is_whole.unwrap_or(true))

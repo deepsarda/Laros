@@ -184,7 +184,8 @@ fn a_record_in_a_body_that_lost_its_opening_brace_leaves_its_closing_one_over() 
                 },
                 at(input, "}", 1),
                 "}",
-            ),
+            )
+            .not_safe(""),
         ],
     );
 }

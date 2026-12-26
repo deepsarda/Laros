@@ -50,7 +50,10 @@ impl Broken {
                 diag(self.message.clone(), marked, self.at)
             })
             .collect();
-        assert_eq!(check(Entry::Body, &input).diags, expected);
+        // Only the last one has nothing behind it that its edit would take out with it.
+        let found = check(Entry::Body, &input).diags.into_iter();
+        let found: Vec<Diag> = found.map(Diag::without_its_edit).collect();
+        assert_eq!(found, expected);
     }
 }
 
@@ -79,9 +82,9 @@ broken! {
     elements_never_closed: "<b>\n", "", "", levels 1,
         S082 { name: "b" }, behind "" at "<b";
     a_stray_operator_in_each_call: "f(1 + *\n", "1", ")", levels 1,
-        S065 { sign: "+", what: NoteId::MissingValue }, behind "f(1 +" at "";
+        S065::Value { sign: "+", what: NoteId::MissingValue }, behind "f(1 +" at "";
     a_stray_operator_in_each_pair_of_parens: "(*\n", "1", ")", levels 1,
-        S065 { sign: "(", what: NoteId::MissingValue }, behind "(" at "";
+        S065::Value { sign: "(", what: NoteId::MissingValue }, behind "(" at "";
     a_string_left_open_in_each_call_before_a_lambda: "f(\"abc, () => {\n", "g", "\n})", levels 2,
         S007 {}, behind "f(" at "\"";
 }

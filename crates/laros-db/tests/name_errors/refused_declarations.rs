@@ -447,10 +447,7 @@ fn a_cookie_declared_in_an_impl_or_a_store_is_declared_there_alone() {
                 "function void g() { log.info(\"@{«seen»}\") }\n",
             ),
         )],
-        &[
-            crate::expected_found(Arg::from(NoteId::AFunction), "cookie"),
-            unknown("seen", None),
-        ],
+        &[crate::leftover("cookie"), unknown("seen", None)],
     );
     assert_errors(
         &[(

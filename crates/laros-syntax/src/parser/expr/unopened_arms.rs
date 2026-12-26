@@ -2,8 +2,6 @@
 //! its error stands where the `{` goes, so the arms are still read as the `match`'s, up to the `}` they
 //! were written with. The bodies of an `if` and of a loop are [read so too](crate::parser::stmt).
 
-use laros_diagnostics::NoteId;
-
 use crate::SyntaxKind;
 use crate::parser::expr::arm_commas::ArmCommas;
 use crate::parser::expr::arms::{directly_in_arms, is_arm_and_no_statement, parse_match_arm};
@@ -11,7 +9,7 @@ use crate::parser::expr::foreign_arms::word_at;
 use crate::parser::expr::spare_braces::take_spare_braces;
 use crate::parser::lines::LineItems;
 use crate::parser::stmt::StmtList;
-use crate::parser::{Nest, Parser, expected_found, token};
+use crate::parser::{Nest, Parser};
 
 /// Whether a `:` stands at the cursor where the `{` of the arms goes, as in Python.
 pub(super) fn at_colon_for_brace(p: &mut Parser<'_>) -> bool {
@@ -22,8 +20,8 @@ pub(super) fn at_colon_for_brace(p: &mut Parser<'_>) -> bool {
 pub(super) fn skip_colon(p: &mut Parser<'_>, is_said: bool) {
     let err = p.start();
     if !is_said {
-        let found = p.found();
-        p.error_here(expected_found(token("{"), found, true));
+        let colon = p.current_range();
+        p.error_instead("{", colon);
     }
     p.bump();
     err.complete(p, SyntaxKind::ERROR);
@@ -58,7 +56,7 @@ pub(super) fn parse_unopened_arms(p: &mut Parser<'_>, list: StmtList) {
             let before = p.checkpoint();
             let item = lines.start(p);
             parse_match_arm(p, list);
-            lines.finish(p, item, NoteId::AnotherArm);
+            lines.finish(p, item);
             if p.at(SyntaxKind::COMMA) {
                 commas.take(p);
                 lines.separated();

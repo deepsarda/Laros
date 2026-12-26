@@ -1,0 +1,49 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (38 bytes, trailing-lf) ===
+x = "hi @{save(a} there"
+number y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..38
+  ASSIGN_STMT@0..24
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    STRING_EXPR@4..24
+      STRING_OPEN@4..5 "\""
+      STRING_TEXT@5..8 "hi "
+      STRING_INTERP@8..17
+        AT_BRACE@8..10 "@{"
+        CALL_EXPR@10..16
+          PATH_EXPR@10..14
+            NAME@10..14 "save"
+          ARG_LIST@14..16
+            L_PAREN@14..15 "("
+            ARG@15..16
+              PATH_EXPR@15..16
+                NAME@15..16 "a"
+        R_BRACE@16..17 "}"
+      STRING_TEXT@17..23 " there"
+      STRING_CLOSE@23..24 "\""
+  NEWLINE@24..25 "\n"
+  VALUE_DECL@25..37
+    NAME_TYPE@25..31
+      KW_NUMBER@25..31 "number"
+    WHITESPACE@31..32 " "
+    NAME_DEF@32..33
+      NAME@32..33 "y"
+    WHITESPACE@33..34 " "
+    EQ@34..35 "="
+    WHITESPACE@35..36 " "
+    LITERAL_EXPR@36..37
+      NUMBER@36..37 "2"
+  NEWLINE@37..38 "\n"
+=== DIAGNOSTICS ===
+S021.bracket@14..15 "("
+    open: (
+    close: )
+    safe: ")" over 16..16

@@ -3,7 +3,7 @@
 //! The parser → Where the grammar alone can't choose).
 
 use laros_base::TextRange;
-use laros_diagnostics::messages::{S034, S066, S075};
+use laros_diagnostics::messages::{S034, S065, S075};
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
@@ -217,7 +217,11 @@ fn read_condition(p: &mut Parser<'_>, keyword: &str) {
     }
     let condition = p.ctx().condition(p.nest.len());
     p.with_ctx(condition, |p| {
-        expr::expect_expr_in(p, S066 { word: keyword });
+        let nothing = S065::Test {
+            word: keyword,
+            example: format!("{keyword} (count > 1)"),
+        };
+        expr::expect_expr_in(p, nothing);
     });
 }
 

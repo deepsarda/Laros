@@ -82,7 +82,7 @@ impl Heritage {
     pub(super) fn refuse(&self, p: &mut Parser<'_>, fix: Arg) {
         let found = quoted(quote_line(p, self.written));
         p.error_at(
-            S020 {
+            S020::WithAdvice {
                 expected: token("{"),
                 found,
                 fix,

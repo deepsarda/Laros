@@ -20,7 +20,5 @@ SOURCE_FILE@0..17
     R_BRACE@15..16 "}"
   NEWLINE@16..17 "\n"
 === DIAGNOSTICS ===
-S020@13..14 "+"
-    expected: AField
+S020.leftover@13..14 "+"
     found: Quoted(+)
-    fix: RemoveOrWriteInItsPlace(Quoted(+), AField)

@@ -6,7 +6,7 @@
 //! reads the same in every place and its length never deepens the Rust stack.
 
 use laros_base::TextRange;
-use laros_diagnostics::messages::{S088, S094};
+use laros_diagnostics::messages::{S020, S065, S094};
 
 use crate::SyntaxKind;
 use crate::parser::cursor::SwallowedElse;
@@ -18,9 +18,7 @@ use crate::parser::stmt::{
     Bodies, Branch, StmtList, Then, WithoutIf, at_else_if_of_value, eat_stray_at, eat_then,
     parse_if_header, read_misspelled_else, stray_at_keyword,
 };
-use crate::parser::{
-    CompletedMarker, HeaderEnd, Marker, Parser, expected_found, quoted, stmt, token,
-};
+use crate::parser::{CompletedMarker, HeaderEnd, Marker, Parser, stmt};
 
 /// `if (cond) a else b`: an `IF_EXPR`. Its branches are values or blocks, and each `else` is an
 /// `ELSE_BRANCH`, so no branch can take another's place. One with no `else` is reported by
@@ -91,8 +89,12 @@ struct Chain {
 /// A branch that isn't a block.
 #[derive(Debug, Clone, Copy)]
 enum ValueBranch {
-    /// A value with no braces around it: its first token, and where its `{` is missing.
-    Bare(TextRange, TextRange),
+    /// A value with no braces around it.
+    Bare {
+        first_token: TextRange,
+        /// Where its `{` is missing.
+        gap: TextRange,
+    },
     /// Braces that hold a map's entries, or fields by name.
     Entries,
     /// One that's missing or holds a mistake, which is reported.
@@ -109,9 +111,12 @@ impl ValueBranch {
             return;
         }
         match self {
-            Self::Bare(first_token, place) => {
-                let found = quoted(p.quote(first_token));
-                p.error_at(expected_found(token("{"), found, false), place);
+            Self::Bare { first_token, gap } => {
+                let message = S020::Bracket {
+                    missing: "{",
+                    place: p.behind(gap),
+                };
+                p.error_said_at(message, first_token, gap);
                 p.recover_rest_of_statement();
             }
             Self::Entries => {
@@ -135,7 +140,7 @@ struct Branches {
 impl Branches {
     /// Reads the branch at the cursor: its braces, or, where none stand, what `read_value` reads.
     fn read(&mut self, p: &mut Parser<'_>, read_value: impl FnOnce(&mut Parser<'_>)) {
-        let (first_token, place) = (p.current_range(), p.place_of_missing());
+        let (first_token, gap) = (p.current_range(), p.place_of_missing());
         let before = p.checkpoint();
         let mut entries = false;
         if p.at(SyntaxKind::L_BRACE) {
@@ -153,7 +158,7 @@ impl Branches {
                 if entries {
                     ValueBranch::Entries
                 } else {
-                    ValueBranch::Bare(first_token, place)
+                    ValueBranch::Bare { first_token, gap }
                 }
             }
             _ => ValueBranch::Broken,
@@ -215,7 +220,7 @@ impl Chain {
                 p.with_ctx(ctx, |p| {
                     branches.read(p, |p| {
                         stmt::skip_return_before_value(p);
-                        expect_in(p, S088 {}, read);
+                        expect_in(p, S065::ValueOfAnIf {}, read);
                     });
                 });
             } else if !is_pythons {

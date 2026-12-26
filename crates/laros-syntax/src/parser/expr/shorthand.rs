@@ -160,7 +160,7 @@ impl Shorthand {
             };
         }
         let braces = format!("{{ {fields} }}");
-        let message = S020 {
+        let message = S020::WithAdvice {
             expected: token(":"),
             found: quoted(p.quote(found)),
             fix: write_instead(&braces),

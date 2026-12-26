@@ -91,15 +91,8 @@ fn a_misspelled_keyword_with_an_at_in_code_is_one_error_that_names_it_with_none(
 fn a_word_with_an_at_that_is_as_near_to_catch_is_told_no_match() {
     for word in ["@watch", "@patch", "@atch", "@catc", "@ctach"] {
         let input = format!("{word} (a) {{ b() }}\nz = 1\n");
-        let expected = [diag(
-            S020 {
-                expected: NoteId::AType,
-                found: NoteId::Quoted.with(["{"]),
-                fix: NoteId::AddHere.with([NoteId::AType]),
-            },
-            at(&input, " {", 0).start..at(&input, " {", 0).start,
-            "",
-        )];
+        let found = NoteId::Quoted.with([word]);
+        let expected = [diag(S020::Leftover { found }, 0..word.len(), word)];
         assert_eq!(check(Entry::Body, &input).diags, expected, "{input:?}");
     }
 }

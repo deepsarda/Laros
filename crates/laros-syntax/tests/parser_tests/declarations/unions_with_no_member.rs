@@ -7,10 +7,10 @@
 //! unfinished one is kept whole, with its attributes" (the same item), below a union as below a
 //! `newtype` or an `import`.
 
+use laros_diagnostics::{NoteId, messages::S065};
 use laros_syntax::{SyntaxKind, SyntaxNode};
 
-use super::{missing_before, missing_behind};
-use crate::{Diag, Entry, assert_errors, assert_parse, check};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, check, diag, one_error_on};
 
 /// Declarations with attributes, on their own line and on one above.
 const WITH_ATTRIBUTES: [&str; 5] = [
@@ -23,12 +23,6 @@ const WITH_ATTRIBUTES: [&str; 5] = [
 
 /// The two ways a union breaks off where a member goes, on the line above.
 const UNIONS: [&str; 2] = ["union Z =", "union Z = A |"];
-
-/// The error at the end of the line above `below`, where a member is missing: "never at the next token,
-/// which may stand on another line and be right" (docs/errors.md → What an error looks like).
-fn no_member(input: &str, below: &str) -> Diag {
-    missing_before(input, "a union member", below, 0)
-}
 
 /// Every node and every token under `node`, trivia too, with its text.
 fn whole(node: &SyntaxNode) -> Vec<(SyntaxKind, String)> {
@@ -46,7 +40,7 @@ fn whole(node: &SyntaxNode) -> Vec<(SyntaxKind, String)> {
 fn assert_kept_whole(below: &str) {
     for union in UNIONS {
         let input = format!("{union}\n{below}\n");
-        let expected = no_member(&input, below);
+        let expected = one_error_on(1, Entry::File, &input);
         assert_both_kept(union, SyntaxKind::UNION_DECL, below, expected);
     }
 }
@@ -139,13 +133,13 @@ fn a_union_with_no_member_leaves_the_declaration_below_its_attributes() {
 #[test]
 fn a_newtype_an_import_or_a_union_with_no_equals_sign_leaves_the_declaration_below_its_attributes()
 {
-    for (unfinished, kind, missing) in [
-        ("newtype Id", SyntaxKind::NEWTYPE_DECL, "`(`"),
-        ("import", SyntaxKind::IMPORT_DECL, "an imported name"),
-        ("union Z", SyntaxKind::UNION_DECL, "`=`"),
+    for (unfinished, kind) in [
+        ("newtype Id", SyntaxKind::NEWTYPE_DECL),
+        ("import", SyntaxKind::IMPORT_DECL),
+        ("union Z", SyntaxKind::UNION_DECL),
     ] {
         for below in WITH_ATTRIBUTES {
-            let expected = missing_behind(unfinished.len(), missing, "a line break");
+            let expected = one_error_on(1, Entry::File, &format!("{unfinished}\n{below}\n"));
             assert_both_kept(unfinished, kind, below, expected);
         }
     }
@@ -181,9 +175,31 @@ fn unions_with_no_member_keep_every_part_they_have() {
         Entry::File,
         input,
         &[
-            no_member(input, "record R"),
-            no_member(input, "impl number"),
-            no_member(input, "number n = 1"),
+            diag(
+                S065::Value {
+                    sign: "=",
+                    what: NoteId::MissingCase,
+                },
+                behind(input, "=", 0),
+                "",
+            ),
+            diag(
+                S065::Value {
+                    sign: "|",
+                    what: NoteId::MissingCase,
+                },
+                behind(input, "|", 0),
+                "",
+            )
+            .not_safe_over(at(input, " |", 0), ""),
+            diag(
+                S065::Value {
+                    sign: "|",
+                    what: NoteId::MissingCase,
+                },
+                behind(input, "|", 1),
+                "",
+            ),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::ERROR), 0);

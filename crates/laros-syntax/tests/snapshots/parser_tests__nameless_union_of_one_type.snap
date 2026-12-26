@@ -33,7 +33,6 @@ SOURCE_FILE@0..37
     R_BRACE@35..36 "}"
   NEWLINE@36..37 "\n"
 === DIAGNOSTICS ===
-S020@5..5 ""
-    expected: AName
-    found: ALineBreak
-    fix: AddHere(AName)
+S020.name@5..5 ""
+    kind: union
+    example: union Size = Small | Large

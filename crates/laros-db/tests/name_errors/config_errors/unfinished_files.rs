@@ -108,64 +108,64 @@ fn what_is_typed_so_far_is_told_what_it_lacks() {
         r##"
 == `config` alone
 config«»
-! S020  expected: `{`, fix: Add `{` here., found: end of file
+! S020.bracket  missing: {, place: after `config`
 
 == a block's name
 config «{»
   push«»
-! S021  close: `}`, open: {
-! S020  expected: `:` or `{`, fix: Add `:` or `{` here., found: end of file
+! S021.bracket  close: }, open: {
+! S020.colon  place: after `push`
 
 == a block's name, with no `{` before it
 config«»
   push«»
-! S020  expected: `{`, fix: Add `{` here., found: a line break
-! S020  expected: `:` or `{`, fix: Add `:` or `{` here., found: end of file
+! S020.bracket  missing: {, place: after `config`
+! S020.colon  place: after `push`
 
 == a block that is open
 config «{»
   «push» «{»
-! S021  close: `}`, open: {
+! S021.bracket  close: }, open: {
 ! G007  example: push { contact: "mailto:ops@shop.example", publicKey: env.pushPublicKey, privateKey: env.pushPrivateKey }, missing: `contact`, `publicKey` and `privateKey`, name: push
-! S021  close: `}`, open: {
+! S021.bracket  close: }, open: {
 
 == a setting with no value
 config «{»
   target:«»
-! S021  close: `}`, open: {
-! S065  sign: :, what: value
+! S021.bracket  close: }, open: {
+! S065.value  sign: :, what: value
 
 == a setting with no value, on the line of the open bracket
 config «{» target:
-! S021  close: `}`, open: {
+! S021.bracket  close: }, open: {
 
 == a call that is open
 config «{»
   target: Vercel«(»
     plan:«»
-! S021  close: `}`, open: {
-! S021  close: `)`, open: (
-! S065  sign: :, what: value
+! S021.bracket  close: }, open: {
+! S021.bracket  close: ), open: (
+! S065.value  sign: :, what: value
 
 == an attribute in `env`
 config «{»
   env «{»
     @masked«»
-! S021  close: `}`, open: {
-! S021  close: `}`, open: {
-! S020  expected: a type, fix: Add a type here., found: end of file
+! S021.bracket  close: }, open: {
+! S021.brace
+! S065.value  sign: masked, what: type
 
 == a type in `env`
 config «{»
   env «{»
     public string«»
-! S021  close: `}`, open: {
-! S021  close: `}`, open: {
-! S020  expected: a name, fix: Add a name here., found: end of file
+! S021.bracket  close: }, open: {
+! S021.brace
+! S020.name-after-a-type  kind: variable
 
 == an `@` alone, with every bracket closed
 config { env { @«»; } }
-! S020  expected: an attribute name, fix: Add an attribute name here., found: `;`
+! S065.value  sign: @, what: name
 "##,
     );
 }
@@ -182,12 +182,12 @@ config {
     string «url»
   }
 }
-! S020  expected: a name, fix: Add a name here., found: a line break
+! S020.name-after-a-type  kind: variable
 ! G002  example: env { string databaseUrl }, home: `env`, name: url
 
 == a field
 config { contentPolicy { clips: Allow { «:» 1 } } }
-! S020  expected: a name, fix: Add a name here., found: `:`
+! S020.name-in-front-of-a-colon
 "##,
     );
 }

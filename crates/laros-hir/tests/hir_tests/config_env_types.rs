@@ -124,7 +124,7 @@ fn an_env_entry_missing_its_type_keeps_the_types_after_it_at_their_entries() {
         "}\n",
     ));
     let (tree, signature, _, errors) = lower_config(&src);
-    assert_eq!(errors, [(Code::S020, places[0].clone())]);
+    assert_eq!(errors, [(Code::S065, places[0].clone())]);
     assert_eq!(
         signature.dump(),
         concat!(

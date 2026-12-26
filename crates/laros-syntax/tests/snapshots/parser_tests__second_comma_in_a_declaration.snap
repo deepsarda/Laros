@@ -309,43 +309,33 @@ SOURCE_FILE@0..314
     R_BRACE@312..313 "}"
   NEWLINE@313..314 "\n"
 === DIAGNOSTICS ===
-S020@11..12 ","
-    expected: AnImportedName
+S020.leftover@11..12 ","
     found: Quoted(,)
-    fix: RemoveOrWriteInItsPlace(Quoted(,), AnImportedName)
-S020@53..54 ","
-    expected: AParameter
+    not safe: ""
+S020.leftover@53..54 ","
     found: Quoted(,)
-    fix: RemoveOrWriteInItsPlace(Quoted(,), AParameter)
-S020@87..88 ","
-    expected: ATypeParameter
+    not safe: ""
+S020.leftover@87..88 ","
     found: Quoted(,)
-    fix: RemoveOrWriteInItsPlace(Quoted(,), ATypeParameter)
-S020@104..105 ","
-    expected: AParameter
+    not safe: ""
+S020.leftover@104..105 ","
     found: Quoted(,)
-    fix: RemoveOrWriteInItsPlace(Quoted(,), AParameter)
-S020@146..147 ","
-    expected: AParameter
+    not safe: ""
+S020.leftover@146..147 ","
     found: Quoted(,)
-    fix: RemoveOrWriteInItsPlace(Quoted(,), AParameter)
-S020@172..173 ","
-    expected: AType
+    not safe: ""
+S020.leftover@172..173 ","
     found: Quoted(,)
-    fix: RemoveOrWriteInItsPlace(Quoted(,), AType)
-S020@200..201 ","
-    expected: AField
+    not safe: ""
+S020.leftover@200..201 ","
     found: Quoted(,)
-    fix: RemoveOrWriteInItsPlace(Quoted(,), AField)
-S020@236..237 ","
-    expected: AField
+    not safe: ""
+S020.leftover@236..237 ","
     found: Quoted(,)
-    fix: RemoveOrWriteInItsPlace(Quoted(,), AField)
-S020@278..279 ","
-    expected: ATokenEntry
+    not safe: ""
+S020.leftover@278..279 ","
     found: Quoted(,)
-    fix: RemoveOrWriteInItsPlace(Quoted(,), ATokenEntry)
-S020@305..306 ","
-    expected: AConfigEntry
+    not safe: ""
+S020.leftover@305..306 ","
     found: Quoted(,)
-    fix: RemoveOrWriteInItsPlace(Quoted(,), AConfigEntry)
+    not safe: ""

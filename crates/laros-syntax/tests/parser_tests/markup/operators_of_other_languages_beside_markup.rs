@@ -4,7 +4,7 @@
 //! so the words are text a body's top level can't hold. A line that starts with one after a value
 //! continues it.
 
-use laros_diagnostics::{NoteId, messages::S021, words::Place};
+use laros_diagnostics::{messages::S021, words::Place};
 
 use super::tag_names::no_name_at_all;
 use crate::recovery::{text_behind_an_element, text_in_code, text_with_no_fix};
@@ -89,14 +89,9 @@ fn an_empty_tag_below_an_insertion_left_open_is_an_error_of_its_own() {
         "}\n",
     );
     let left_open = |nth| {
-        diag(
-            S021 {
-                open: "@{",
-                close: NoteId::CloseHole,
-            },
-            at(input, "@{", nth),
-            "@{",
-        )
+        let hole = at(input, "@{", nth);
+        let start = hole.start;
+        diag(S021::Value {}, hole, "@{").not_safe_over(start..start, "\\")
     };
     let never_closed = of_word("<>", Place::MarkupWord, at(input, "<>", 1)).safe("");
     assert_errors(

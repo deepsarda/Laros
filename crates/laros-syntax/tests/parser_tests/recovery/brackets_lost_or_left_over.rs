@@ -3,40 +3,29 @@
 //! closes its own, and the lines below stay.
 
 use laros_diagnostics::{
-    Arg, NoteId,
+    NoteId,
     messages::{S020, S021, S022, S028, S148},
 };
 
 use super::assert_the_first_is_shown;
-use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
-
-fn never_closed(input: &str, opener: &str, nth: usize, fix: impl Into<Arg>) -> Diag {
-    diag(
-        S021 {
-            open: opener,
-            close: fix,
-        },
-        at(input, opener, nth),
-        opener,
-    )
-}
-
-fn closes_nothing(input: &str, closer: &str, nth: usize) -> Diag {
-    let opener = if closer == ")" { "(" } else { "{" };
-    diag(
-        S022 {
-            close: closer,
-            open: opener,
-        },
-        at(input, closer, nth),
-        closer,
-    )
-}
+use crate::{Entry, assert_errors, assert_parse, at, behind, diag};
 
 #[test]
 fn a_paren_too_many_in_a_blocks_last_call_leaves_the_block_its_brace() {
     let input = "if (a) { f(b))\n}\nd()\n";
-    assert_errors(Entry::Body, input, &[closes_nothing(input, ")", 2)]);
+    assert_errors(
+        Entry::Body,
+        input,
+        &[diag(
+            S022 {
+                close: ")",
+                open: "(",
+            },
+            at(input, ")", 2),
+            ")",
+        )
+        .not_safe("")],
+    );
 }
 
 /// The hole's own `{ }` is between the extra `)` and the `(` that's open around the element, so
@@ -48,7 +37,7 @@ fn a_paren_too_many_in_a_hole_never_closes_one_open_around_the_element() {
         "paren_too_many_in_a_hole_in_parentheses",
         Entry::Body,
         input,
-        &[diag(S148 { close: ")" }, at(input, ")", 1), ")")],
+        &[diag(S148 { close: ")" }, at(input, ")", 1), ")").safe("")],
     );
 }
 
@@ -59,17 +48,23 @@ fn a_lambda_or_a_map_that_lost_its_opening_brace_is_one_error() {
         "lambda_without_its_opening_brace",
         Entry::Body,
         input,
-        &[closes_nothing(input, "}", 0)],
+        &[diag(
+            S022 {
+                close: "}",
+                open: "{",
+            },
+            at(input, "}", 0),
+            "}",
+        )
+        .not_safe_over(at(input, " }", 0), "")],
     );
     let input = "f(\"a\": \"abc\" })\nc()\n";
     assert_errors(
         Entry::Body,
         input,
         &[diag(
-            S020 {
-                expected: NoteId::EitherQuoted.with([",", ")"]),
+            S020::Leftover {
                 found: NoteId::Quoted.with([":"]),
-                fix: NoteId::AddHere.with([NoteId::EitherQuoted.with([",", ")"])]),
             },
             at(input, ":", 0),
             ":",
@@ -85,7 +80,15 @@ fn a_paren_too_many_in_a_strings_hole_leaves_the_list_and_the_text_after_it() {
         "paren_too_many_in_a_strings_hole",
         Entry::Body,
         input,
-        &[closes_nothing(input, ")", 0)],
+        &[diag(
+            S022 {
+                close: ")",
+                open: "(",
+            },
+            at(input, ")", 0),
+            ")",
+        )
+        .not_safe("")],
     );
 }
 
@@ -96,7 +99,15 @@ fn a_list_that_lost_its_bracket_in_a_call_over_lines_is_one_error_at_its_opening
     assert_errors(
         Entry::Body,
         input,
-        &[never_closed(input, "[", 0, NoteId::Quoted.with(["]"]))],
+        &[diag(
+            S021::Bracket {
+                open: "[",
+                close: "]",
+            },
+            at(input, "[", 0),
+            "[",
+        )
+        .safe_over(behind(input, "2", 0), "]")],
     );
 }
 
@@ -106,7 +117,15 @@ fn a_call_that_lost_its_paren_in_a_strings_hole_is_one_error_and_the_text_goes_o
     assert_errors(
         Entry::Body,
         input,
-        &[never_closed(input, "(", 0, NoteId::Quoted.with([")"]))],
+        &[diag(
+            S021::Bracket {
+                open: "(",
+                close: ")",
+            },
+            at(input, "(", 0),
+            "(",
+        )
+        .safe_over(behind(input, "b", 0), ")")],
     );
 }
 
@@ -118,7 +137,8 @@ fn a_hole_that_lost_its_brace_is_one_error_and_its_element_closes() {
         "hole_without_its_brace",
         Entry::Content,
         input,
-        &[never_closed(input, "@{", 0, NoteId::CloseHole)],
+        &[diag(S021::Value {}, at(input, "@{", 0), "@{")
+            .not_safe_over(behind(input, ">", 0), "\\")],
     );
 }
 
@@ -128,7 +148,14 @@ fn an_if_without_its_paren_in_a_hole_is_one_error_and_the_hole_closes() {
     assert_errors(
         Entry::Content,
         input,
-        &[never_closed(input, "(", 0, NoteId::Quoted.with([")"]))],
+        &[diag(
+            S021::Bracket {
+                open: "(",
+                close: ")",
+            },
+            at(input, "(", 0),
+            "(",
+        )],
     );
 }
 
@@ -140,7 +167,7 @@ fn a_block_that_lost_its_closing_brace_ends_where_the_indentation_says() {
     assert_errors(
         Entry::Body,
         input,
-        &[never_closed(input, "{", 1, NoteId::CloseBlock)],
+        &[diag(S021::Brace {}, at(input, "{", 1), "{")],
     );
 }
 
@@ -150,7 +177,7 @@ fn a_block_that_lost_its_closing_brace_ends_where_the_indentation_says() {
 fn a_style_block_that_lost_its_closing_brace_above_a_tag_ends_before_the_tag() {
     let input = "component C() {\n  style {\n  <p>x</p>\n}\nrecord R { string s }\n";
     let place = diag(S028 {}, at(input, "style", 0), "style");
-    let brace = never_closed(input, "{", 1, NoteId::CloseCss);
+    let brace = diag(S021::Brace {}, at(input, "{", 1), "{");
     assert_the_first_is_shown(
         "style_block_without_its_brace_above_a_tag",
         Entry::File,

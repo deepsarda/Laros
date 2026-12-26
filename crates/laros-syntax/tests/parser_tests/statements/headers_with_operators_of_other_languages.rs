@@ -3,11 +3,7 @@
 //! none, has its own error (Lexical structure → Operators and punctuation, both tables), which shows once the
 //! parentheses are there. Between tags the advice writes the condition with Laros's operators.
 
-use laros_diagnostics::words::Place::Between;
-use laros_diagnostics::{
-    NoteId,
-    messages::{S020, S065},
-};
+use laros_diagnostics::{NoteId, messages::S065, words::Place::Between};
 
 use super::{partly_in_parentheses, without_parentheses};
 use crate::around::{around, assert_none, differs};
@@ -173,7 +169,7 @@ fn a_header_with_an_operator_that_laros_has_none_for_has_its_error_beside_the_on
     let sign = |op: &str| vec![of_word(op, Between, 2..2 + op.len())];
     let missing = |behind: usize, op: &str| {
         diag(
-            S065 {
+            S065::Value {
                 sign: op,
                 what: NoteId::MissingValue,
             },
@@ -201,10 +197,9 @@ fn a_header_with_an_operator_that_laros_has_none_for_has_its_error_beside_the_on
         (
             "f<>(1)",
             vec![diag(
-                S020 {
-                    expected: NoteId::AType,
-                    found: NoteId::Quoted.with([">"]),
-                    fix: NoteId::AddHere.with([NoteId::AType]),
+                S065::Value {
+                    sign: "<",
+                    what: NoteId::MissingType,
                 },
                 2..2,
                 "",
@@ -219,14 +214,21 @@ fn a_header_with_an_operator_that_laros_has_none_for_has_its_error_beside_the_on
             let shown = without_parentheses(start, word, written);
             let inside = inside.iter().cloned().map(|error| Diag {
                 at: start + error.at.start..start + error.at.end,
-                ..error
+                ..error.without_its_edit()
             });
-            let found: Vec<Diag> = [shown.clone()].into_iter().chain(inside).collect();
+            let first = shown.clone().without_its_edit();
+            let found: Vec<Diag> = [first].into_iter().chain(inside).collect();
             let read = check(*entry, &input);
             let meant = check(*entry, &text.replace('§', "(c)"));
             let same = around(&read.root(), &(start..start + written.len()))
                 == around(&meant.root(), &(start..start + "(c)".len()));
-            if read.diags != [shown] || read.found != found || !same {
+            let found_there: Vec<Diag> = read
+                .found
+                .iter()
+                .cloned()
+                .map(Diag::without_its_edit)
+                .collect();
+            if read.diags != [shown] || found_there != found || !same {
                 wrong.push(format!("{input:?}, same: {same}\n  {:?}", read.found));
             }
         }

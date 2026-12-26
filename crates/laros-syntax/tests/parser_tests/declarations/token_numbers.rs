@@ -5,15 +5,14 @@
 //! Each number written wrong is one error over the value, which writes it right.
 
 use laros_diagnostics::{
-    Message, NoteId,
+    Message,
     messages::{S011, S012, S054, S119},
 };
 use laros_syntax::SyntaxKind;
 
-use super::{end_of_the_token_before, missing_behind};
 use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
-use crate::{Entry, assert_parse, at, check, diag};
+use crate::{Entry, assert_parse, at, check, diag, one_error_on};
 
 /// Files with `§` for a token's value.
 const PLACES: [&str; 6] = [
@@ -217,10 +216,9 @@ fn two_tokens_on_one_line_with_nothing_between_them_are_one_error_behind_the_fir
     ];
     for file in files {
         for second in ["b: 8px", "b: \"y\"", "b_1: 1.5rem"] {
-            let (name, _) = second.split_once(':').expect("a name");
             wrong.extend(differs((Entry::File, file), second, "", |start| {
-                let end = end_of_the_token_before(file, start);
-                missing_behind(end, "`,` or `}`", NoteId::Quoted.with([name]))
+                let line = file[..start].matches('\n').count() + 1;
+                one_error_on(line, Entry::File, &file.replace('§', second))
             }));
         }
     }

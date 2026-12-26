@@ -98,12 +98,15 @@ SOURCE_FILE@0..103
     R_BRACE@101..102 "}"
   NEWLINE@102..103 "\n"
 === DIAGNOSTICS ===
-S022@6..7 ")"
-    close: )
-    open: (
-S022@36..37 ")"
-    close: )
-    open: (
-S022@77..78 ")"
-    close: )
-    open: (
+S020.bracket@6..6 ""
+    missing: (
+    place: AfterWord(P)
+    safe: "("
+S020.bracket@36..36 ""
+    missing: (
+    place: AfterWord(f)
+    safe: "("
+S020.bracket@77..77 ""
+    missing: (
+    place: AfterWord(h)
+    safe: "("

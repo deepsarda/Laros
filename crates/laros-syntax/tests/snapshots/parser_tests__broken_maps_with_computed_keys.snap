@@ -122,14 +122,13 @@ SOURCE_FILE@0..77
         R_PAREN@75..76 ")"
   NEWLINE@76..77 "\n"
 === DIAGNOSTICS ===
-S020@16..16 ""
-    expected: EitherQuoted(,, })
-    found: Quoted(;)
-    fix: AddHere(EitherQuoted(,, }))
-S020@44..44 ""
-    expected: EitherQuoted(,, })
-    found: Quoted(c)
-    fix: AddHere(EitherQuoted(,, }))
-S065@69..69 ""
+S020.instead@16..17 ";"
+    right: ,
+    wrong: ;
+    safe: ","
+S020.comma@44..44 ""
+    place: AfterWord(1)
+    safe: ","
+S065.value@69..69 ""
     sign: :
     what: MissingValue

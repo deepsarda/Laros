@@ -18,7 +18,7 @@ fn no_bound(start: usize, written: &str, bound: &str, fix: &str) -> Diag {
     let before = written.find(bound).expect("the bound");
     let start = start + before;
     diag(
-        S020 {
+        S020::WithAdvice {
             expected: NoteId::Quoted.with([">"]),
             found: NoteId::Quoted.with([bound]),
             fix,

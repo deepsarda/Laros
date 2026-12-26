@@ -24,6 +24,6 @@ SOURCE_FILE@0..10
         R_PAREN@8..9 ")"
   NEWLINE@9..10 "\n"
 === DIAGNOSTICS ===
-S065@5..5 ""
+S065.value@5..5 ""
     sign: @{
     what: MissingValue

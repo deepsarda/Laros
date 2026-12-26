@@ -3,16 +3,13 @@
 //! known as with the hole closed, one that's declared nowhere is reported, and what follows the quote is
 //! no code whose words would be names declared nowhere.
 
-use laros_diagnostics::{NoteId, messages::S021};
+use laros_diagnostics::messages::S021;
 
 use crate::{Expected, assert_errors, assert_no_errors, error, unknown};
 
-/// The error of a hole's `opener`, which no `}` closes.
-fn left_open(opener: &str) -> Expected {
-    error(S021 {
-        open: opener,
-        close: NoteId::CloseHole,
-    })
+/// The error of a hole's `@{`, which no `}` closes. Its quick fix writes the `\` that makes it text.
+fn left_open() -> Expected {
+    error(S021::Value {}).rewritten_in_front("", "\\")
 }
 
 #[test]
@@ -27,7 +24,7 @@ fn the_text_after_a_quoted_value_with_a_hole_left_open_names_nothing() {
                 "function string f(string b) {{ return b }}\ncomponent C(string b) {{\n  <p class=\"{value}\"{after}\n  <b>more words</b>\n}}\n"
             );
             println!("{file}");
-            assert_errors(&[("components/c.component.lr", &file)], &[left_open("@{")]);
+            assert_errors(&[("components/c.component.lr", &file)], &[left_open()]);
         }
     }
 }
@@ -48,7 +45,7 @@ fn the_code_after_a_string_with_a_hole_left_open_names_nothing_new() {
             "function string f(string b) {{\n  {statement}\n  log.info(\"more words\")\n  return b\n}}\n"
         );
         println!("{file}");
-        assert_errors(&[("lib/a.lr", &file)], &[left_open("@{")]);
+        assert_errors(&[("lib/a.lr", &file)], &[left_open()]);
     }
 }
 
@@ -59,14 +56,14 @@ fn a_name_declared_nowhere_in_a_hole_left_open_is_reported() {
             "components/c.component.lr",
             "component C(string b) {\n  <p class=\"a «@{»«qqqq»\" id=\"@{b}\">Hi</p>\n}\n",
         )],
-        &[left_open("@{"), unknown("qqqq", None)],
+        &[left_open(), unknown("qqqq", None)],
     );
     assert_errors(
         &[(
             "lib/a.lr",
             "function string f(string b) {\n  return \"hi «@{»«qqqq»\" + b\n}\n",
         )],
-        &[left_open("@{"), unknown("qqqq", None)],
+        &[left_open(), unknown("qqqq", None)],
     );
 }
 

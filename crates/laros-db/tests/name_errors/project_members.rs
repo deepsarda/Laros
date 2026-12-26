@@ -3,13 +3,11 @@
 //! found), wherever it's written: in a body, a default, a type, or the target of a `mock`.
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{F003, F028, F043, F045, F046, F047},
+    NoteId,
+    messages::{F003, F028, F043, F045, F046, F047, S020},
 };
 
-use crate::{
-    Expected, assert_errors, assert_no_errors, error, expected_found, near_in_file, not_in_file,
-};
+use crate::{Expected, assert_errors, assert_no_errors, error, near_in_file, not_in_file};
 
 /// The project the names are looked up in: two database files, one with no function, a
 /// collection, and two `env` entries.
@@ -264,11 +262,17 @@ fn a_missing_member_is_an_error_wherever_it_is_written() {
 /// The syntax's error is the one: nothing is looked up for a name that isn't written.
 #[test]
 fn a_member_name_not_written_yet_is_one_syntax_error() {
-    for marked in ["db.", "db.todos.", "env.", "content."] {
+    for (marked, before) in [
+        ("db.", "db"),
+        ("db.todos.", "todos"),
+        ("env.", "env"),
+        ("content.", "content"),
+    ] {
+        let before = NoteId::Quoted.with([before]);
         assert_errors_in(
             "lib/use.server.lr",
             &format!("function void f() {{\n  log.info({marked}«»)\n}}\n"),
-            &[expected_found(Arg::from(NoteId::AMemberName), ")")],
+            &[error(S020::AfterADot { before }).rewritten_in_front(".", "")],
         );
     }
 }

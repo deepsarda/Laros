@@ -11,7 +11,7 @@
 
 use laros_diagnostics::{
     Code, NoteId,
-    messages::{S020, S077, S094, S147, S191},
+    messages::{S020, S094, S147, S191},
 };
 
 use crate::around::assert_none;
@@ -203,8 +203,8 @@ fn a_loop_or_a_block_that_is_no_value_is_one_error_with_something_behind_it_too(
         ),
         (Entry::Body, "x = () => §\nend()\n", FOR, Code::S094),
         (Entry::Body, "x = () => §\nend()\n", WHILE, Code::S065),
-        (Entry::Body, "g(§)\nend()\n", FOR, Code::S020),
-        (Entry::Body, "g(§)\nend()\n", WHILE, Code::S020),
+        (Entry::Body, "g(§)\nend()\n", FOR, Code::S021),
+        (Entry::Body, "g(§)\nend()\n", WHILE, Code::S021),
         (Entry::Body, "x = §\nend()\n", FOR, Code::S094),
         (Entry::Body, "x = §\nend()\n", WHILE, Code::S065),
         (Entry::Body, "x = §\nend()\n", BLOCK, Code::S020),
@@ -246,10 +246,8 @@ fn a_call_in_braces_in_a_text_is_read_as_a_map_only_with_something_behind_it() {
     assert_eq!(check(Entry::Content, &input).diags, [alone]);
     for (behind, _) in BEHIND {
         let as_a_map = diag(
-            S020 {
-                expected: NoteId::Quoted.with([":"]),
-                found: NoteId::Quoted.with(["}"]),
-                fix: NoteId::AddHere.with([NoteId::Quoted.with([":"])]),
+            S020::Colon {
+                place: NoteId::Here,
             },
             "<p>@{{ b()".len().."<p>@{{ b()".len(),
             "",
@@ -285,7 +283,14 @@ fn nothing_goes_on_from_the_block_of_a_lambda() {
         for behind in [".b()", "?.b"] {
             let input = format!("x = () => {{ b() }}{line}{behind}\nend()\n");
             let at = start + line.len();
-            let expected = diag(S077 { found: behind }, at..at + behind.len(), behind);
+            let expected = diag(
+                S020::Leftover {
+                    found: NoteId::This,
+                },
+                at..at + behind.len(),
+                behind,
+            )
+            .not_safe("");
             assert_eq!(check(Entry::Body, &input).diags, [expected], "{input:?}");
         }
     }
@@ -321,10 +326,8 @@ fn the_trees_of_what_stands_behind_a_brace() {
         &[
             diag(S147::SeveralThings {}, at(input, ".c()", 0), ".c()"),
             diag(
-                S020 {
-                    expected: NoteId::APattern,
+                S020::Leftover {
                     found: NoteId::Quoted.with(["."]),
-                    fix: NoteId::AddHere.with([NoteId::APattern]),
                 },
                 at(input, ".", 1),
                 ".",

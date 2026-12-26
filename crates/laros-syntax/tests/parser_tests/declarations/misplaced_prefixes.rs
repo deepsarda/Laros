@@ -73,7 +73,7 @@ fn an_attribute_after_export_or_expose_is_one_error_that_says_to_write_it_before
     let late = |written: &str, after: &str| {
         let start = at(input, &format!("{after} {written}"), 0).start + after.len() + 1;
         diag(
-            S020 {
+            S020::WithAdvice {
                 expected: NoteId::ADeclaration,
                 found: NoteId::Quoted.with([written]),
                 fix: NoteId::WriteItBefore.with([Arg::from(written), Arg::from(after)]),
@@ -108,10 +108,8 @@ fn a_keyword_of_markup_before_a_declaration_is_one_error() {
     );
     let of_markup = |written: &str| {
         diag(
-            S020 {
-                expected: NoteId::AnAttributeName,
+            S020::Leftover {
                 found: NoteId::Quoted.with([written]),
-                fix: NoteId::AddHere.with([NoteId::AnAttributeName]),
             },
             at(input, written, 0),
             written,

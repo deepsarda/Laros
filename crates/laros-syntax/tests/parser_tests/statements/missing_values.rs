@@ -3,10 +3,7 @@
 //! this specification → Grammar notation; Compiler → 10. The front end → The parser → Its
 //! method, its two failing cases), and nothing cascades from it.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S065, S066, S087},
-};
+use laros_diagnostics::{NoteId, messages::S065};
 
 use crate::{Entry, assert_errors, assert_tree, at, diag};
 
@@ -26,20 +23,34 @@ macro_rules! missing_value {
 }
 
 missing_value! {
-    an_if_with_no_condition: S066 { word: "if" },
+    an_if_with_no_condition: S065::Test { word: "if", example: "if (count > 1)" },
         "function void f() {\n  if () {}\n}\n", behind "if (";
-    a_while_with_no_condition: S066 { word: "while" },
+    a_while_with_no_condition: S065::Test { word: "while", example: "while (count > 1)" },
         "function void f() {\n  while () {}\n}\n", behind "while (";
-    a_for_with_nothing_after_of: S065 { sign: "of", what: NoteId::MissingValue },
+    a_for_with_nothing_after_of: S065::Value { sign: "of", what: NoteId::MissingValue },
         "function void f(List<number> xs) {\n  for (number x of ) {}\n}\n", behind "x of";
-    a_declaration_ending_at_its_equals_sign: S065 { sign: "=", what: NoteId::MissingValue },
+    a_declaration_ending_at_its_equals_sign: S065::Value { sign: "=", what: NoteId::MissingValue },
         "function void f() {\n  number x =\n}\n", behind "x =";
-    an_assignment_ending_at_its_equals_sign: S065 { sign: "=", what: NoteId::MissingValue },
+    an_assignment_ending_at_its_equals_sign: S065::Value { sign: "=", what: NoteId::MissingValue },
         "function void f() {\n  x = \n}\n", behind "x =";
-    a_match_with_no_value: S087 { word: "match" },
+    a_match_with_no_value: S065::ValueOfAMatch {},
         "function void f() {\n  y = match () {\n    _ => 1\n  }\n}\n", behind "match (";
-    a_plus_at_a_line_end_before_a_closing_brace: S065 { sign: "+", what: NoteId::MissingValue },
-        "function void f() {\n  number x = a +\n}\n", behind "a +";
+}
+
+/// The operator is all that's left over then, so `laros fix` can take it out.
+#[test]
+fn a_plus_at_a_line_end_before_a_closing_brace() {
+    let input = "function void f() {\n  number x = a +\n}\n";
+    let behind = at(input, "a +", 0).end;
+    let message = S065::Value {
+        sign: "+",
+        what: NoteId::MissingValue,
+    };
+    assert_errors(
+        Entry::File,
+        input,
+        &[diag(message, behind..behind, "").not_safe_over(behind - 2..behind, "")],
+    );
 }
 
 /// The errors above are the same with every form. A tree is kept once for each way the parser recovers.

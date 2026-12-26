@@ -1,0 +1,50 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (37 bytes, trailing-lf) ===
+x = [
+  "tea",
+  "milk"
+number y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..37
+  ASSIGN_STMT@0..23
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    LIST_EXPR@4..23
+      L_BRACKET@4..5 "["
+      NEWLINE@5..6 "\n"
+      WHITESPACE@6..8 "  "
+      STRING_EXPR@8..13
+        STRING_OPEN@8..9 "\""
+        STRING_TEXT@9..12 "tea"
+        STRING_CLOSE@12..13 "\""
+      COMMA@13..14 ","
+      NEWLINE@14..15 "\n"
+      WHITESPACE@15..17 "  "
+      STRING_EXPR@17..23
+        STRING_OPEN@17..18 "\""
+        STRING_TEXT@18..22 "milk"
+        STRING_CLOSE@22..23 "\""
+  NEWLINE@23..24 "\n"
+  VALUE_DECL@24..36
+    NAME_TYPE@24..30
+      KW_NUMBER@24..30 "number"
+    WHITESPACE@30..31 " "
+    NAME_DEF@31..32
+      NAME@31..32 "y"
+    WHITESPACE@32..33 " "
+    EQ@33..34 "="
+    WHITESPACE@34..35 " "
+    LITERAL_EXPR@35..36
+      NUMBER@35..36 "2"
+  NEWLINE@36..37 "\n"
+=== DIAGNOSTICS ===
+S021.bracket-some-lines-above@4..5 "["
+    open: [
+    close: ]
+    line: 4

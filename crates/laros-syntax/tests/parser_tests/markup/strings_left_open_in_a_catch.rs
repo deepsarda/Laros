@@ -6,10 +6,9 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S002, S005, S007, S043, S046, S082, S128},
+    messages::{S002, S007, S021, S022, S043, S046, S082, S128},
 };
 
-use super::left_open;
 use crate::recovery::assert_the_first_is_shown;
 use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
@@ -167,7 +166,13 @@ fn a_stray_character_after_a_catchs_names_is_one_error_and_its_block_stays() {
         let message = S002::OtherCharacter { found: written };
         diag(message, at(input, written, 0), written).not_safe("")
     };
-    let ends_a_comment = |input: &str, written: &str| diag(S005 {}, at(input, written, 0), written);
+    let ends_a_comment = |input: &str, written: &str| {
+        let message = S022 {
+            close: written,
+            open: "<!--",
+        };
+        diag(message, at(input, written, 0), written).not_safe("")
+    };
     for (name, names, written) in [
         ("a_dollar_sign_after_a_catchs_names", "(err, ctx$)", "$"),
         ("a_hash_after_a_catchs_first_name", "(err#, ctx)", "#"),
@@ -201,7 +206,14 @@ fn a_catch_cut_off_in_its_names_leaves_its_parenthesis_and_its_boundary_open() {
         let end = at(&input, "\n}", 0).start;
         let expected = [
             boundary_left_open(&input).not_safe_over(end..end, "</Boundary>"),
-            left_open(&input, "(", 1, NoteId::Quoted.with([")"])),
+            diag(
+                S021::Bracket {
+                    open: "(",
+                    close: ")",
+                },
+                at(&input, "(", 1),
+                "(",
+            ),
         ];
         assert_the_first_is_shown(name, Entry::File, &input, &expected);
     }

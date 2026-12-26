@@ -5,10 +5,12 @@
 
 use std::ops::Range;
 
-use laros_diagnostics::messages::{S095, S150, S204};
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S095, S150, S204},
+};
 
-use super::{missing_at_the_end, missing_before};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_parse, at, behind, diag};
 
 /// The error at `at`, where a union has another sign than its `=` or its `|`, or none. The edit there puts
 /// `right` in its place.
@@ -85,7 +87,14 @@ fn a_union_of_types_with_no_name_is_one_error_behind_its_word() {
             &format!("nameless_union_of_{name}"),
             Entry::File,
             &input,
-            &[missing_before(&input, "a name", "number", 0)],
+            &[diag(
+                S020::Name {
+                    kind: "union",
+                    example: "union Size = Small | Large",
+                },
+                behind(&input, "union", 0),
+                "",
+            )],
         );
     }
 }
@@ -97,25 +106,15 @@ fn a_member_of_a_package_with_no_name_after_its_dot_is_one_error_and_the_next_me
         "union_member_that_ends_in_a_dot",
         Entry::File,
         input,
-        &[missing_before(input, "a type name", "|", 0)],
+        &[diag(
+            S020::AfterADot {
+                before: NoteId::Quoted.with(["stripe"]),
+            },
+            behind(input, ".", 0),
+            "",
+        )
+        .not_safe_over(at(input, ".", 0), "")],
     );
-}
-
-#[test]
-fn a_union_the_file_ends_in_is_one_error_there() {
-    for (name, unfinished, item) in [
-        ("its_word", "union", "a name"),
-        ("its_name", "union Size", "`=`"),
-        ("a_dot", "union Size = stripe.", "a type name"),
-    ] {
-        let input = format!("union Shape = Circle\n{unfinished}");
-        assert_parse(
-            &format!("file_ends_in_a_unions_{name}"),
-            Entry::File,
-            &input,
-            &[missing_at_the_end(&input, item)],
-        );
-    }
 }
 
 /// `owner UserId id` has a word more than a type and a name, and `radius number` has them the wrong

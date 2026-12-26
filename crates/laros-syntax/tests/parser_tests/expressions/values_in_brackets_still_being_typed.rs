@@ -5,23 +5,23 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S007, S020, S021, S022, S090},
+    messages::{S007, S020, S021, S022},
 };
 use laros_syntax::SyntaxKind;
 
-use super::missing;
 use super::names_that_stand_for_their_fields::no_colon;
-use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, diag, place_behind};
 
-fn never_closed(input: &str, opener: &str, close: &str) -> Diag {
+fn never_closed(entry: Entry, input: &str, opener: &str, close: &str) -> Diag {
     diag(
-        S021 {
+        S021::Bracket {
             open: opener,
-            close: NoteId::Quoted.with([close]),
+            close,
         },
         at(input, opener, 0),
         opener,
     )
+    .with_its_edit(entry, input)
 }
 
 fn string_never_closed(input: &str) -> Diag {
@@ -29,16 +29,13 @@ fn string_never_closed(input: &str) -> Diag {
 }
 
 /// The error at the first `found` of `input`, which stands where `expected` goes.
-fn in_place_of(input: &str, expected: Arg, found: &str) -> Diag {
-    diag(
-        S020 {
-            expected: expected.clone(),
-            found: NoteId::Quoted.with([found]),
-            fix: NoteId::AddHere.with([expected]),
-        },
-        at(input, found, 0),
-        found,
-    )
+fn in_place_of(input: &str, found: &str) -> Diag {
+    let words = if found.starts_with('"') {
+        Arg::from(NoteId::ThisText)
+    } else {
+        NoteId::Quoted.with([found])
+    };
+    diag(S020::Leftover { found: words }, at(input, found, 0), found)
 }
 
 #[test]
@@ -49,7 +46,7 @@ fn a_record_literal_left_open_after_a_field_is_one_error_at_its_brace() {
         "x = Todo { a: 1;",
         "x = Todo { a: 1; b: 2\ny = 2\n",
     ] {
-        let expected = [never_closed(input, "{", "}")];
+        let expected = [never_closed(Entry::Body, input, "{", "}")];
         assert_errors(Entry::Body, input, &expected);
     }
 }
@@ -80,10 +77,10 @@ fn a_field_as_javascript_writes_it_is_one_error_and_the_fields_around_it_stay() 
     )];
     assert_errors(Entry::Body, input, &expected);
     for (input, found) in [
-        ("x = Todo { a: 1; \"b\": 2, c: 3 }\ny = 2\n", "\""),
+        ("x = Todo { a: 1; \"b\": 2, c: 3 }\ny = 2\n", "\"b\""),
         ("x = Todo { a: 1; [b]: 2, c: 3 }\ny = 2\n", "["),
     ] {
-        let expected = [in_place_of(input, Arg::from(NoteId::AName), found)];
+        let expected = [in_place_of(input, found)];
         let checked = assert_errors(Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 2, "{input:?}");
     }
@@ -93,7 +90,14 @@ fn a_field_as_javascript_writes_it_is_one_error_and_the_fields_around_it_stay() 
 #[test]
 fn fields_with_no_comma_between_them_are_one_error_behind_the_first() {
     let input = "x = Todo { a: 1 b: 2, c: 3 }\ny = 2\n";
-    let expected = [missing(at(input, "a: 1", 0).end, "`,` or `}`", "`b`")];
+    let expected = [diag(
+        S020::CommaOrNewLine {
+            place: NoteId::AfterWord.with(["1"]),
+        },
+        behind(input, "1", 0),
+        "",
+    )
+    .safe(",")];
     assert_errors(Entry::Body, input, &expected);
 }
 
@@ -102,7 +106,15 @@ fn fields_with_no_comma_between_them_are_one_error_behind_the_first() {
 #[test]
 fn a_semicolon_between_a_maps_entries_is_one_error_and_the_map_closes() {
     let input = "x = { \"a\": 1; \"b\": () => 1 }\ny = 2\n";
-    let expected = [missing(at(input, "1", 0).end, "`,` or `}`", "`;`")];
+    let expected = [diag(
+        S020::Instead {
+            right: ",",
+            wrong: ";",
+        },
+        at(input, ";", 0),
+        ";",
+    )
+    .safe(",")];
     assert_errors(Entry::Body, input, &expected);
 }
 
@@ -113,7 +125,10 @@ fn a_maps_entry_with_no_value_is_one_error_where_its_colon_goes() {
         ("x = { a: 1, b.c }\ny = 2\n", "b.c"),
         ("x = { a: 1, b + 1 }\ny = 2\n", "b + 1"),
     ] {
-        let expected = [missing(at(input, key, 0).end, "`:`", "`}`")];
+        let end = at(input, key, 0).end;
+        let place = place_behind(input, end);
+        let expected =
+            [diag(S020::Colon { place }, end..end, "").with_its_edit(Entry::Body, input)];
         let checked = assert_errors(Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::MAP_ENTRY), 2, "{input:?}");
     }
@@ -126,14 +141,14 @@ fn a_maps_entry_with_no_key_in_a_call_is_one_error_at_its_colon() {
         "entry_with_no_key_in_a_call",
         Entry::Body,
         input,
-        &[diag(S090 {}, at(input, ":", 0), ":")],
+        &[diag(S020::NameInFrontOfAColon {}, at(input, ":", 0), ":")],
     );
 }
 
 #[test]
 fn a_list_or_a_record_left_open_in_a_call_ends_at_the_calls_paren() {
     for input in ["x = f([1, )\ny = 2\n", "x = f([)\ny = 2\n"] {
-        let expected = [never_closed(input, "[", "]")];
+        let expected = [never_closed(Entry::Body, input, "[", "]")];
         assert_errors(Entry::Body, input, &expected);
     }
     for input in [
@@ -141,7 +156,7 @@ fn a_list_or_a_record_left_open_in_a_call_ends_at_the_calls_paren() {
         "f(Todo { a: 1, )\ny = 2\n",
         "f(Todo { )\ny = 2\n",
     ] {
-        let expected = [never_closed(input, "{", "}")];
+        let expected = [never_closed(Entry::Body, input, "{", "}")];
         assert_errors(Entry::Body, input, &expected);
     }
 }
@@ -156,7 +171,14 @@ fn a_paren_too_many_in_a_map_left_open_is_an_error_of_its_own() {
         Entry::Body,
         input,
         &[
-            never_closed(input, "{", "}"),
+            diag(
+                S021::Bracket {
+                    open: "{",
+                    close: "}",
+                },
+                at(input, "{", 0),
+                "{",
+            ),
             diag(
                 S022 {
                     close: ")",
@@ -164,7 +186,8 @@ fn a_paren_too_many_in_a_map_left_open_is_an_error_of_its_own() {
                 },
                 paren..paren + 1,
                 ")",
-            ),
+            )
+            .not_safe(""),
         ],
     );
 }
@@ -174,14 +197,14 @@ fn a_closing_tag_cut_short_in_a_list_ends_at_the_lists_bracket() {
     let input = "x = [<p>a</p]\ny = 2\n";
     let end = at(input, "</p", 0).end;
     let expected = [diag(
-        S020 {
-            expected: NoteId::Quoted.with([">"]),
-            found: NoteId::Quoted.with(["]"]),
-            fix: NoteId::AddHere.with([NoteId::Quoted.with([">"])]),
+        S020::Bracket {
+            missing: ">",
+            place: NoteId::AfterWord.with(["p"]),
         },
         end..end,
         "",
-    )];
+    )
+    .safe(">")];
     assert_errors(Entry::Body, input, &expected);
 }
 
@@ -191,13 +214,8 @@ fn an_operator_alone_where_an_argument_goes_is_one_error() {
     let input = "x = f(+)\nx = f(1, *)\ny = 2\n";
     let expected = ["+", "*"].map(|operator| {
         diag(
-            S020 {
-                expected: NoteId::AnArgument,
+            S020::Leftover {
                 found: NoteId::Quoted.with([operator]),
-                fix: NoteId::RemoveOrWriteInItsPlace.with([
-                    NoteId::Quoted.with([operator]),
-                    Arg::from(NoteId::AnArgument),
-                ]),
             },
             at(input, operator, 0),
             operator,
@@ -213,7 +231,7 @@ fn a_setup_call_left_open_above_a_declaration_is_one_error_at_its_paren() {
         "log.info(\nfunction void g() { }\n",
         "log.info(\"a\",\nfunction void g() { }\n",
     ] {
-        let expected = [never_closed(input, "(", ")")];
+        let expected = [never_closed(Entry::File, input, "(", ")")];
         let checked = assert_errors(Entry::File, input, &expected);
         assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 1, "{input:?}");
     }

@@ -6,8 +6,8 @@
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    Edit, NoteId,
-    messages::{S087, S147, S148, S203},
+    Edit,
+    messages::{S065, S147, S148, S203},
 };
 
 use crate::SyntaxKind;
@@ -28,7 +28,7 @@ use crate::parser::expr::{
 };
 use crate::parser::lines::{LineItems, first_line_of};
 use crate::parser::stmt::{StmtList, eat_stray_at, stray_at_keyword};
-use crate::parser::{Checkpoint, CompletedMarker, HeaderEnd, Nest, Parser, note, stmt, token};
+use crate::parser::{Checkpoint, CompletedMarker, HeaderEnd, Missing, Nest, Parser, stmt};
 
 /// `match (value) { arms }` as a value, its refused `@match` form in code included.
 pub(crate) fn parse_match_expr(p: &mut Parser<'_>) -> CompletedMarker {
@@ -89,13 +89,13 @@ fn parse_match_as(p: &mut Parser<'_>, list: StmtList, said: bool) -> CompletedMa
 
 /// `(value)` of a `match` or an `@match`; `keyword` is which.
 pub(crate) fn parse_match_header(p: &mut Parser<'_>, keyword: &str) -> HeaderEnd {
-    p.keyword_paren_header(keyword, |p| read_matched_value(p, keyword))
+    p.keyword_paren_header(keyword, read_matched_value)
 }
 
-/// The value in the header of a `match` or an `@match`; `keyword` is which.
-pub(crate) fn read_matched_value(p: &mut Parser<'_>, keyword: &str) {
+/// The value in the header of a `match` or an `@match`.
+pub(crate) fn read_matched_value(p: &mut Parser<'_>) {
     if !stmt::at_unclosed_header_end(p) {
-        expect_expr_in(p, S087 { word: keyword });
+        expect_expr_in(p, S065::ValueOfAMatch {});
     }
 }
 
@@ -121,7 +121,7 @@ fn parse_arm_block(p: &mut Parser<'_>, list: StmtList, in_code: bool) {
         if at_colon_for_brace(p) {
             skip_colon(p, false);
         } else {
-            p.error_expected(token("{"));
+            p.error_expected(Missing::Sign("{"));
         }
         parse_unopened_arms(p, list);
         return;
@@ -153,10 +153,10 @@ fn parse_arms(p: &mut Parser<'_>, end: SyntaxKind, list: StmtList, in_code: bool
         }
         // An arm takes the `;` after it, so one here follows another, or no arm.
         if p.at(SyntaxKind::SEMI) {
-            lines.skip_extra_semis(p, NoteId::AMatchArm);
+            lines.skip_extra_semis(p);
             continue;
         }
-        if lines.eat_end_or_placeholder(p, NoteId::AnotherArm) {
+        if lines.eat_end_or_placeholder(p) {
             continue;
         }
         if p.at(SyntaxKind::COMMA) {
@@ -177,8 +177,8 @@ fn parse_arms(p: &mut Parser<'_>, end: SyntaxKind, list: StmtList, in_code: bool
         let before = p.checkpoint();
         let item = lines.start(p);
         parse_match_arm(p, list);
-        lines.finish(p, item, NoteId::AnotherArm);
-        p.ensure_progress(before, note(NoteId::AMatchArm));
+        lines.finish(p, item);
+        p.ensure_progress(before);
     }
     p.arm_lists.pop();
     commas.report(p);
@@ -209,17 +209,18 @@ fn skip_extra_braces(p: &mut Parser<'_>) -> bool {
         return false;
     }
     let first = p.current_range();
+    let from = p.checkpoint();
     let err = p.start();
     for _ in 0..run {
         p.bump();
     }
     err.complete(p, SyntaxKind::ERROR);
-    p.error_at(
-        S148 {
-            close: p.quote(first),
-        },
-        first,
-    );
+    let close = p.quote(first);
+    p.error_at(S148 { close }, first);
+    if let Some(extra) = p.span_since(from) {
+        let removed = p.anchor(p.with_blanks_beside(extra));
+        p.fix_last_error(Edit::safe_replace(removed, ""));
+    }
     true
 }
 
@@ -258,7 +259,7 @@ pub(super) fn parse_rest_of_arm(
             if p.at(SyntaxKind::KW_IF) && !p.current_break_before() {
                 p.error_here(S203 {});
             } else {
-                p.error_expected(token("=>"));
+                p.error_expected(Missing::Arrow);
             }
         }
         if !skip_to_arrow(p, has_pattern) {

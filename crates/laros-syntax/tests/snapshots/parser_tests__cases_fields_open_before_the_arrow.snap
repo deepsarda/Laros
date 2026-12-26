@@ -61,4 +61,7 @@ SOURCE_FILE@0..49
       NUMBER@47..48 "2"
   NEWLINE@48..49 "\n"
 === DIAGNOSTICS ===
-S081@24..25 "("
+S021.bracket@24..25 "("
+    open: (
+    close: )
+    safe: ")" over 26..26

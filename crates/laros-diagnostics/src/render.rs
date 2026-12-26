@@ -250,7 +250,7 @@ pub fn render_json(diagnostics: &[PlacedDiagnostic]) -> String {
 mod tests {
     use super::*;
     use crate::CommandKind;
-    use crate::messages::{F015, F019, H002, S004, S005};
+    use crate::messages::{F015, F019, H002, S004, S022};
 
     #[test]
     fn renders_missing_alt_error_terminal_and_json_matching_design_doc_exactly() {
@@ -337,7 +337,10 @@ mod tests {
             0,
         );
         let static_line2 = PlacedDiagnostic::from_message(
-            S005 {},
+            S022 {
+                close: "-->",
+                open: "<!--",
+            },
             CommandKind::Check,
             Some(FilePath::new("static/a.lr").unwrap()),
             Some(JsonRange {
@@ -384,9 +387,10 @@ mod tests {
                 "error[F019]: Everyone could read the code in this file, because all of `static/` is public (static/a.lr).\n",
                 "             - If it's part of your app, move it to another folder, for example to `lib/`.\n",
                 "             - If visitors should be able to read it, give it another ending, for example `.txt`.\n",
-                "error[S005]: --> ends a comment, and no comment is open here (static/a.lr:2).\n",
+                "error[S022]: This `-->` doesn't close anything (static/a.lr:2).\n",
                 "               and 1 more\n",
-                "             Remove it, or add the <!-- it was meant to close.\n",
+                "             - If it's one too many, take it out.\n",
+                "             - If the start is missing, add the `<!--` that it should close.\n",
                 "4 errors\n",
                 "Read more: laros explain F015\n",
             )

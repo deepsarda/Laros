@@ -3,16 +3,11 @@
 //! file: a folder is none.
 
 use laros_diagnostics::{
-    NoteId,
-    messages::{F002, F003, F029, F050},
+    messages::{F002, F003, F029, S020},
     words::Place,
 };
 
 use crate::{Expected, assert_errors, assert_no_errors, error, of_word};
-
-fn empty(fix: NoteId) -> Expected {
-    error(F050 { fix })
-}
 
 fn no_file(path: &str, file: &str) -> Expected {
     error(F002::Unknown { found: path, file })
@@ -39,10 +34,10 @@ fn an_empty_path_is_the_imports_one_error() {
             ),
         )],
         &[
-            empty(NoteId::WriteImportPath),
-            empty(NoteId::WriteImportPath),
-            empty(NoteId::WriteImportPath),
-            empty(NoteId::WriteStylesheetPath),
+            error(S020::Path {}),
+            error(S020::Path {}),
+            error(S020::Path {}),
+            error(S020::Path {}),
         ],
     );
 }

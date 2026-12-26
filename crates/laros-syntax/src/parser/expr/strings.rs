@@ -3,7 +3,7 @@
 
 use laros_base::{TextRange, TextSize};
 use laros_diagnostics::{
-    Edit, Message, NoteId,
+    Edit, Message,
     messages::{S007, S021, S143},
 };
 
@@ -11,7 +11,7 @@ use crate::SyntaxKind;
 use crate::lexer::Mode;
 use crate::parser::ahead::is_left_open;
 use crate::parser::expr::{expect_expr_after, without_inner_braces};
-use crate::parser::{Checkpoint, CompletedMarker, HoleEnd, Nest, Parser, note, token};
+use crate::parser::{Checkpoint, CompletedMarker, HoleEnd, Nest, Parser};
 
 /// Parses a single-line `"..."`, multi-line `"""..."""`, or recovered `'...'`/`` `...` `` string.
 pub(crate) fn parse_string_expr(p: &mut Parser<'_>) -> CompletedMarker {
@@ -21,7 +21,11 @@ pub(crate) fn parse_string_expr(p: &mut Parser<'_>) -> CompletedMarker {
 /// Parses a string that can hold no value. `message` says so over each `@{ }` in it, whatever its sign is and
 /// whatever stands in it: to mend that would only lead here.
 pub(crate) fn parse_string_without_values(p: &mut Parser<'_>, message: &Message) {
-    for hole in parse_string(p).1 {
+    let before = p.checkpoint();
+    let holes = parse_string(p).1;
+    // With nothing in it either, a value would still be wrong there.
+    p.repeat_errors_about(&holes, before);
+    for hole in holes {
         p.error_over(message.clone(), hole);
     }
 }
@@ -85,15 +89,7 @@ fn parse_string(p: &mut Parser<'_>) -> (CompletedMarker, Vec<TextRange>) {
                     p.error_at(S007 {}, open_range);
                     p.note_broken_string(open_range);
                 } else {
-                    let opener = p.quote(open_range);
-                    let closer = note(NoteId::CloseMultilineString);
-                    p.error_at(
-                        S021 {
-                            open: opener,
-                            close: closer,
-                        },
-                        open_range,
-                    );
+                    p.error_at(S021::LongString {}, open_range);
                 }
                 break;
             }
@@ -181,11 +177,11 @@ fn parse_hole(p: &mut Parser<'_>, in_multi: bool) -> HoleEnd {
 
 /// The tokens between a hole's value and its `}` on the same line, as one error node with
 /// one error, so the hole still ends at its own `}` and the text after it is read as the
-/// string's (Compiler → 10. The front end → The parser → Recovery). A stray `)` or `]` is reported
-/// as that; anything else as the `}` the hole expected, unless its code, from `code` on, has had its error already.
+/// string's (Compiler → 10. The front end → The parser → Recovery). Its code, from `code` on, may have
+/// had that error already.
 fn skip_to_hole_close(p: &mut Parser<'_>, code: Checkpoint) {
     if !p.found_mistake_since(code) {
-        p.error_expected(token("}"));
+        p.error_leftover_here();
     }
     let junk = p.start();
     let mut depth = 0usize;

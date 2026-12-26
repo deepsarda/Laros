@@ -20,5 +20,4 @@ SOURCE_FILE@0..19
       COLON@17..18 ":"
       NAME@18..19 "U"
 === DIAGNOSTICS ===
-S087@7..7 ""
-    word: @match
+S065.value-of-a-match@7..7 ""

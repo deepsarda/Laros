@@ -15,7 +15,7 @@ use laros_diagnostics::{
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
 use crate::parser::expr::statement_signs::{Runs, hold_statements, runs_at};
-use crate::parser::{CompletedMarker, Parser, note, stmt};
+use crate::parser::{CompletedMarker, Parser, note, stmt, token};
 
 /// Reads the braces at the cursor, if they hold statements: as a block, with one error. In the tree
 /// it's a lambda's body where a value goes, so what it does is known, and else it stands in an error
@@ -32,14 +32,13 @@ pub(super) fn parse_statements_in_braces(p: &mut Parser<'_>) -> Option<Completed
     }
     let from = p.checkpoint();
     let whole = p.start();
-    let found = p.found();
     let ctx = p.ctx().outside_condition().outside_statement();
     p.with_ctx(ctx, stmt::parse_block);
     let braces = p.span_since(from).unwrap_or(open);
     let kind = if runs == Runs::InPlace {
-        let message = S020 {
+        let message = S020::WithAdvice {
             expected: NoteId::AStatement,
-            found,
+            found: token("{"),
             fix: note(NoteId::WriteWithoutTheBraces),
         };
         p.error_at(message, open);

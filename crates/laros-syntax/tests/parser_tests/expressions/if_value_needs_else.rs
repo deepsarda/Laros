@@ -108,7 +108,7 @@ fn an_else_with_nothing_after_it_is_only_a_missing_value() {
         Entry::Body,
         input,
         &[diag(
-            S065 {
+            S065::Value {
                 sign: "else",
                 what: NoteId::MissingValue,
             },

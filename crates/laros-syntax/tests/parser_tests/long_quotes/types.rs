@@ -3,8 +3,7 @@
 use laros_diagnostics::{
     NoteId,
     messages::{
-        S032, S073, S074, S104, S105, S112, S113, S114, S140, S150, S151, S152, S153, S172, S174,
-        S175,
+        S032, S073, S104, S112, S113, S114, S140, S150, S151, S152, S153, S172, S174, S175,
     },
 };
 
@@ -30,7 +29,6 @@ pub(super) fn rows() -> Vec<Row> {
             File,
             "List<«NAME»\n",
         ),
-        row(S074 { word: "QUOTE" }, Body, "«TYPE»\ncount = 0\n"),
         row(
             S104 {
                 found: "QUOTE",
@@ -46,14 +44,6 @@ pub(super) fn rows() -> Vec<Row> {
             },
             File,
             "x = («NAME: number»): number => a\n",
-        ),
-        row(
-            S105 {
-                found: "QUOTE",
-                right: "TYPE",
-            },
-            File,
-            "«TYPE⟦??⟧» a = null\n",
         ),
         row(
             S112 {

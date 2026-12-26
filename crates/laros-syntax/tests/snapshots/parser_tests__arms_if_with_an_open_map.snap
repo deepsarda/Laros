@@ -53,9 +53,7 @@ SOURCE_FILE@0..39
                 NUMBER@37..38 "1"
   NEWLINE@38..39 "\n"
 === DIAGNOSTICS ===
-S021@14..15 "{"
+S021.brace@14..15 "{"
+S021.bracket@30..31 "{"
     open: {
-    close: Quoted(})
-S021@30..31 "{"
-    open: {
-    close: Quoted(})
+    close: }

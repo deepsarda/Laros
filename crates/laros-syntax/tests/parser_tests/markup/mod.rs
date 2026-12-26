@@ -55,8 +55,8 @@ mod void_elements;
 pub(crate) use braces_in_text::{bare, borrowed};
 
 use laros_diagnostics::{
-    Arg, Message,
-    messages::{S021, S025, S047, S061, S083, S123, S194},
+    Message,
+    messages::{S021, S025, S061, S083, S123, S194},
 };
 
 use crate::{Diag, Entry, at, diag};
@@ -146,16 +146,17 @@ fn closed_line_break(input: &str) -> Diag {
     diag(S123::LineBreak {}, at(input, "</br>", 0), "</br>").safe("<br>")
 }
 
-/// The error at the `nth` `opener` of `input`, whose closer is never written.
-fn left_open(input: &str, opener: &str, nth: usize, closer: impl Into<Arg>) -> Diag {
-    diag(
-        S021 {
-            open: opener,
-            close: closer,
-        },
-        at(input, opener, nth),
-        opener,
-    )
+/// The error at the `nth` `@{` of `input`, whose `}` is never written. The quick fix writes a `\` in front, so that
+/// it's text. Where the whole value of an attribute goes, that would be no value.
+pub(crate) fn hole_left_open(input: &str, nth: usize) -> Diag {
+    let hole = at(input, "@{", nth);
+    let start = hole.start;
+    let error = diag(S021::Value {}, hole, "@{");
+    if input[..start].ends_with('=') {
+        error
+    } else {
+        error.not_safe_over(start..start, "\\")
+    }
 }
 
 /// Broken code with one error each, and `§` for a tag in what it skips, "to the next `,`" or to its
@@ -179,5 +180,5 @@ const SKIPPED_TAGS: [(Entry, &str); 7] = [
 
 /// The error at the quote of an attribute's value that nothing closes, `nth` of `input`.
 fn quoted_value_left_open(input: &str, nth: usize) -> Diag {
-    diag(S047 {}, at(input, "\"", nth), "\"")
+    diag(S021::Attribute {}, at(input, "\"", nth), "\"")
 }

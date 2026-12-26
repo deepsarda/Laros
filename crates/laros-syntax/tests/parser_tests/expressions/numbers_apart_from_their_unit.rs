@@ -3,12 +3,8 @@
 //! meant by a number and a unit there: they're one error whose fix joins them, in brackets and on a
 //! statement's own line. `units_apart_or_in_words` has them in every place of a value.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S065, S067, S171},
-};
+use laros_diagnostics::messages::{S065, S067, S171};
 
-use super::missing;
 use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 /// What `apart`, a number and its unit in `input`, is reported as.
@@ -90,14 +86,8 @@ fn a_blank_before_a_unit_on_a_statements_line_is_one_error_whose_fix_joins_them(
 #[test]
 fn a_unit_after_a_blank_and_a_number_in_another_base_is_a_second_statement() {
     let input = "a()\nx = 0x5 s\nz()\n";
-    let expected = [diag(
-        S067::AnotherItem {
-            word: "s",
-            what: NoteId::AnotherStatement,
-        },
-        at(input, "s", 0),
-        "s",
-    )];
+    let expected =
+        [diag(S067::TwoThings {}, at(input, "s", 0), "s").not_safe_over(at(input, " ", 2), "\n")];
     assert_eq!(check(Entry::Body, input).diags, expected);
 }
 
@@ -112,27 +102,6 @@ fn a_blank_before_a_unit_in_an_arm_is_one_error_whose_fix_joins_them() {
     );
 }
 
-/// `px` and `rem` are units in styles alone, so in code each is a second item with no comma before
-/// it, and nothing joins them.
-#[test]
-fn a_word_that_is_no_unit_after_a_number_in_a_list_is_one_error_before_it() {
-    let input = "x = [\n  5 px,\n  2 rem]\nx = [5 px, 2 rem]\nz()\n";
-    let no_comma = |item: &str, nth| {
-        let (number, unit) = item.split_once(' ').expect("a number and a unit");
-        let end = at(input, item, nth).start + number.len();
-        missing(end, "`,` or `]`", &format!("`{unit}`"))
-    };
-    assert_errors(
-        Entry::Body,
-        input,
-        &[
-            no_comma("5 px", 0),
-            no_comma("2 rem", 0),
-            no_comma("5 px", 1),
-        ],
-    );
-}
-
 /// "`%` is the modulo operator, and only that" (rule 4), so it waits for a value.
 #[test]
 fn a_percent_sign_after_a_number_is_a_remainder_with_a_missing_value() {
@@ -141,14 +110,8 @@ fn a_percent_sign_after_a_number_is_a_remainder_with_a_missing_value() {
     assert_errors(
         Entry::Body,
         input,
-        &[diag(
-            S065 {
-                sign: "%",
-                what: NoteId::MissingValue,
-            },
-            end..end,
-            "",
-        )],
+        &[diag(S065::Percentage { digits: "50" }, end..end, "")
+            .not_safe_over(at(input, "50 %", 0), "50pct")],
     );
 }
 

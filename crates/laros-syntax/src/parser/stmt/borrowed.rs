@@ -231,7 +231,7 @@ pub(super) fn parse_borrowed_stmt(p: &mut Parser<'_>, list: StmtList) -> bool {
         ReadAs::Match => {
             let m = p.start();
             refuse_word(p);
-            let _ = p.keyword_paren_header("match", |p| read_matched_value(p, "match"));
+            let _ = p.keyword_paren_header("match", read_matched_value);
             while !matches!(p.current(), SyntaxKind::L_BRACE | SyntaxKind::EOF)
                 && !p.current_break_before()
                 && !p.at_enclosing_close_bracket()

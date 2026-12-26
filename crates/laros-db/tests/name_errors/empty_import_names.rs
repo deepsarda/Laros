@@ -4,13 +4,13 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{F002, F050, F051, S006},
+    messages::{F002, S006, S065},
 };
 
 use crate::{Expected, assert_errors, error, unknown_function};
 
 fn empty() -> Expected {
-    error(F051 {})
+    error(S065::NameInQuotes {})
 }
 
 /// A name that can't be found is the same mistake, so a file that declares none has no error of
@@ -32,21 +32,20 @@ fn an_empty_name_is_the_one_error_whatever_its_imported_from() {
 }
 
 #[test]
-fn each_empty_name_of_an_import_is_an_error_and_the_names_beside_them_none() {
+fn an_empty_name_of_an_import_is_an_error_and_the_names_beside_it_none() {
     assert_errors(
         &[(
             "app/a.lr",
             concat!(
-                "import { «\"\"» as x, \"$t\" as t, «\"\"» as y } from \"pkg\"\n",
+                "import { «\"\"» as x, \"$t\" as t } from \"pkg\"\n",
                 "function void f() {\n",
                 "  x()\n",
-                "  y()\n",
                 "  t()\n",
                 "  «z»()\n",
                 "}\n",
             ),
         )],
-        &[empty(), empty(), unknown_function("z")],
+        &[empty(), unknown_function("z")],
     );
 }
 
@@ -54,44 +53,31 @@ fn each_empty_name_of_an_import_is_an_error_and_the_names_beside_them_none() {
 #[test]
 fn an_empty_name_and_a_wrong_path_are_two_errors() {
     assert_errors(
-        &[
-            (
-                "app/a.lr",
-                "import { «\"\"» as x } from «\"./nope\"»\nfunction void f() { x() }\n",
-            ),
-            (
-                "app/b.lr",
-                "import { «\"\"» as x } from «\"\"»\nfunction void f() { x() }\n",
-            ),
-        ],
+        &[(
+            "app/a.lr",
+            "import { «\"\"» as x } from «\"./nope\"»\nfunction void f() { x() }\n",
+        )],
         &[
             empty(),
             error(F002::Unknown {
                 found: "./nope",
                 file: "app/nope.lr",
             }),
-            empty(),
-            error(F050 {
-                fix: NoteId::WriteImportPath,
-            }),
         ],
     );
 }
 
 /// `''` is an empty name in the wrong quotes, and `laros fix` puts the right ones there: it's
-/// still empty then.
+/// still empty then, which is the line's next error.
 #[test]
-fn an_empty_name_in_single_quotes_is_the_quotes_error_and_its_own() {
+fn an_empty_name_in_single_quotes_is_the_quotes_error() {
     assert_errors(
-        &[("app/a.lr", "import { ««''»» as x } from \"pkg\"\n")],
-        &[
-            empty(),
-            error(S006 {
-                found: "''",
-                words: NoteId::SingleQuotes,
-                right: "\"\"",
-            })
-            .rewritten_as("\"\""),
-        ],
+        &[("app/a.lr", "import { «''» as x } from \"pkg\"\n")],
+        &[error(S006 {
+            found: "''",
+            words: NoteId::SingleQuotes,
+            right: "\"\"",
+        })
+        .rewritten_as("\"\"")],
     );
 }

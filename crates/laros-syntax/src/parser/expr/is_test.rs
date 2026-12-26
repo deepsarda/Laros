@@ -110,6 +110,7 @@ fn refuse_fields(p: &mut Parser<'_>) {
 fn refuse_missing_type(p: &mut Parser<'_>, after_foreign_word: bool) -> bool {
     if at_line_without_type(p) {
         p.error_missing_above("is", NoteId::MissingType);
+        p.fix_by_taking_out_joint();
         return true;
     }
     let next = p.current();

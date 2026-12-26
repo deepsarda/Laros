@@ -131,7 +131,5 @@ SOURCE_FILE@0..129
     R_BRACE@127..128 "}"
   NEWLINE@128..129 "\n"
 === DIAGNOSTICS ===
-S021@37..38 "{"
-    open: {
-    close: CloseBlock
+S021.brace@37..38 "{"
 S147.several-things@74..77 "b()"

@@ -10,7 +10,7 @@ use laros_diagnostics::{
 
 use crate::SyntaxKind;
 use crate::lexer::{holds_hole, range_usize, starts_at_keyword, starts_tag};
-use crate::parser::{Parser, note};
+use crate::parser::{Missing, Parser};
 
 use super::attr::{AttrEnd, parse_tag_attribute};
 use super::foreign_attr::{at_foreign_attribute, parse_foreign_attribute};
@@ -69,7 +69,7 @@ pub(super) fn parse_start_tag(p: &mut Parser<'_>) -> StartTag {
     let end = loop {
         if let Some(end) = unfinished_at(p, false) {
             if before != AttrEnd::Missing {
-                report_unfinished(p, open, head);
+                report_unfinished(p, open);
                 p.make_part_of_error(below);
             }
             take_tag_comment(p);
@@ -166,12 +166,9 @@ fn line_from(text: &str, at: usize) -> &str {
     &rest[..rest.find('\n').unwrap_or(rest.len())]
 }
 
-/// `S021` at the `<` of a start tag, written `head`, whose `>` is missing.
-fn report_unfinished(p: &mut Parser<'_>, open: TextRange, head: TextRange) {
-    let message = S021 {
-        open: p.quote(head),
-        close: NoteId::CloseStartTag,
-    };
+/// `S021` at the `<` of a start tag whose `>` is missing.
+fn report_unfinished(p: &mut Parser<'_>, open: TextRange) {
+    let message = S021::Tag {};
     if p.at(SyntaxKind::EOF) {
         p.report_unclosed(message, open);
     } else {
@@ -234,7 +231,7 @@ fn parse_start_tag_name(p: &mut Parser<'_>, open: TextRange) -> String {
         return String::new();
     }
     if !p.at(SyntaxKind::ATTR_NAME) {
-        p.error_expected_here(note(NoteId::ATagName));
+        p.error_expected_here(Missing::After(NoteId::MissingName));
         return String::new();
     }
     let start = p.current_token_start();

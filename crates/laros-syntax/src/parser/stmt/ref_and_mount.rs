@@ -2,13 +2,13 @@
 //! Each is a type and a name after its word, and a `mount` goes on with a `=`.
 
 use laros_base::TextRange;
-use laros_diagnostics::NoteId;
+use laros_diagnostics::messages::S020;
 
 use crate::SyntaxKind;
 use crate::parser::foreign::{Place, pair_at, parse_pair};
 use crate::parser::stmt::decl::{parse_cleanup_clause, parse_stmt_value, report_no_value};
 use crate::parser::stmt::junk::ends_line;
-use crate::parser::{Parser, decls, expected_found, note};
+use crate::parser::{Parser, decls};
 
 /// The type before a name, for whoever reports what's wrong after both.
 #[derive(Debug, Clone, Copy, Default)]
@@ -57,14 +57,14 @@ fn parse_type_and_name(p: &mut Parser<'_>) -> Option<TypeBefore> {
     let range = p.span_since(from);
     if !p.statement_ends_at_line_break(false) {
         let nullable = ty.is_some_and(|ty| ty.node.kind(p) == SyntaxKind::NULLABLE_TYPE);
-        decls::parse_name_def(p);
+        decls::parse_name_of(p, "variable");
         return Some(TypeBefore { range, nullable });
     }
     if !p.found_mistake_since(from)
         && let Some(ty) = range
     {
-        let missing = expected_found(note(NoteId::AName), note(NoteId::ALineBreak), false);
-        p.error_at(missing, TextRange::empty(ty.end()));
+        let gap = TextRange::empty(ty.end());
+        p.error_at(S020::NameAfterAType { kind: "variable" }, gap);
     }
     None
 }

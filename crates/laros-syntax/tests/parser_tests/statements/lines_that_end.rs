@@ -3,10 +3,7 @@
 //! place". So two complete lines are two statements, though the second starts with a token that
 //! could go on with the first on one line: a `(`, a `[`, a `{` or a tag.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S017, S067},
-};
+use laros_diagnostics::messages::{S017, S067};
 
 use crate::reads_as::without_trivia;
 use crate::{Entry, assert_errors, assert_parse, at, check, diag, minus_below};
@@ -236,13 +233,8 @@ fn a_line_that_starts_with_per_below_a_number_is_a_statement_of_its_own() {
     assert_eq!(checked.root().children().count(), 4);
 
     let input = "x = 10\nper 1m\ny = 2\n";
-    let expected = [diag(
-        S067::AnotherItem {
-            word: "1m",
-            what: NoteId::AnotherStatement,
-        },
-        at(input, "1m", 0),
-        "1m",
-    )];
+    let expected = [
+        diag(S067::TwoThings {}, at(input, "1m", 0), "1m").not_safe_over(at(input, " ", 2), "\n")
+    ];
     assert_errors(Entry::Body, input, &expected);
 }

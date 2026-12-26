@@ -255,27 +255,21 @@ SOURCE_FILE@0..305
       R_BRACE@303..304 "}"
   NEWLINE@304..305 "\n"
 === DIAGNOSTICS ===
-S020@20..21 ";"
-    expected: AField
+S020.leftover@20..21 ";"
     found: Quoted(;)
-    fix: RemoveOrWriteInItsPlace(Quoted(;), AField)
-S020@72..73 ";"
-    expected: AField
+    not safe: ""
+S020.leftover@72..73 ";"
     found: Quoted(;)
-    fix: RemoveOrWriteInItsPlace(Quoted(;), AField)
-S020@118..119 ";"
-    expected: AFunctionSignature
+    not safe: ""
+S020.leftover@118..119 ";"
     found: Quoted(;)
-    fix: RemoveOrWriteInItsPlace(Quoted(;), AFunctionSignature)
-S020@178..179 ";"
-    expected: AFunction
+    not safe: ""
+S020.leftover@178..179 ";"
     found: Quoted(;)
-    fix: RemoveOrWriteInItsPlace(Quoted(;), AFunction)
-S020@232..233 ";"
-    expected: AValueOrFunction
+    not safe: ""
+S020.leftover@232..233 ";"
     found: Quoted(;)
-    fix: RemoveOrWriteInItsPlace(Quoted(;), AValueOrFunction)
-S020@267..268 ";"
-    expected: ADeclaration
+    not safe: ""
+S020.leftover@267..268 ";"
     found: Quoted(;)
-    fix: RemoveOrWriteInItsPlace(Quoted(;), ADeclaration)
+    not safe: ""

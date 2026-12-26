@@ -23,6 +23,6 @@ SOURCE_FILE@0..10
       NUMBER@8..9 "2"
   NEWLINE@9..10 "\n"
 === DIAGNOSTICS ===
-S065@3..3 ""
+S065.value@3..3 ""
     sign: =
     what: MissingValue

@@ -376,7 +376,7 @@ const BROKEN: &[Broken] = &[
     ("a = \"b @{}\"", Code::S065, "stmt Assign, a, Str, Missing"),
     (
         "a = match (b) { C( => d }",
-        Code::S081,
+        Code::S021,
         "stmt Assign, a, Match, b, pat C, pat Missing, d",
     ),
 ];

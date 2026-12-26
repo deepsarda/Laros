@@ -153,21 +153,26 @@ SOURCE_FILE@0..111
       NAME@109..110 "x"
   NEWLINE@110..111 "\n"
 === DIAGNOSTICS ===
-S065@8..8 ""
+S065.value@8..8 ""
     sign: is
     what: MissingType
-S065@28..28 ""
+    not safe: "" over 5..8
+S065.value@28..28 ""
     sign: is
     what: MissingType
-S065@51..51 ""
+    not safe: "" over 25..28
+S065.value@51..51 ""
     sign: is
     what: MissingType
-S065@65..65 ""
+S065.value@65..65 ""
     sign: is
     what: MissingType
-S065@85..85 ""
+    not safe: "" over 62..65
+S065.value@85..85 ""
     sign: is
     what: MissingType
-S065@100..100 ""
+    not safe: "" over 83..85
+S065.value@100..100 ""
     sign: is
     what: MissingType
+    not safe: "" over 97..100

@@ -52,7 +52,7 @@ const BRACES: [(&str, &str); 10] = [
 /// to write, and leaves the rest of the error open.
 pub(super) fn no_colon(start: usize, name: &str, found: &str, right: &str) -> Diag {
     diag(
-        S020 {
+        S020::WithAdvice {
             expected: NoteId::Quoted.with([":"]),
             found: NoteId::Quoted.with([found]),
             fix: NoteId::WriteInstead.with([right]),

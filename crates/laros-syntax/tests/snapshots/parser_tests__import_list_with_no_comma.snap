@@ -53,7 +53,6 @@ SOURCE_FILE@0..51
     R_BRACE@49..50 "}"
   NEWLINE@50..51 "\n"
 === DIAGNOSTICS ===
-S020@10..10 ""
-    expected: EitherQuoted(,, })
-    found: Quoted(b)
-    fix: AddHere(EitherQuoted(,, }))
+S020.comma@10..10 ""
+    place: AfterWord(a)
+    safe: ","

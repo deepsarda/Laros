@@ -1,0 +1,39 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (26 bytes, trailing-lf) ===
+x = [
+  "tea"
+  "milk",
+]
+=== OUTPUT ===
+SOURCE_FILE@0..26
+  ASSIGN_STMT@0..25
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    LIST_EXPR@4..25
+      L_BRACKET@4..5 "["
+      NEWLINE@5..6 "\n"
+      WHITESPACE@6..8 "  "
+      STRING_EXPR@8..13
+        STRING_OPEN@8..9 "\""
+        STRING_TEXT@9..12 "tea"
+        STRING_CLOSE@12..13 "\""
+      NEWLINE@13..14 "\n"
+      WHITESPACE@14..16 "  "
+      ERROR@16..22
+        STRING_OPEN@16..17 "\""
+        STRING_TEXT@17..21 "milk"
+        STRING_CLOSE@21..22 "\""
+      COMMA@22..23 ","
+      NEWLINE@23..24 "\n"
+      R_BRACKET@24..25 "]"
+  NEWLINE@25..26 "\n"
+=== DIAGNOSTICS ===
+S020.comma@13..13 ""
+    place: AfterThisText
+    safe: ","

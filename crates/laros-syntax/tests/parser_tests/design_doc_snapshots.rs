@@ -1,10 +1,10 @@
 //! Whole-file snapshots of realistic inputs: the design document's own examples, and one
 //! file per area mixing every construct of it.
 
-use laros_diagnostics::words::Place::{Behind, Between};
 use laros_diagnostics::{
     NoteId,
     messages::{S017, S018, S021, S022, S027, S028, S031, S061, S065, S083},
+    words::Place::{Behind, Between},
 };
 use laros_syntax::ast::{self, AstNode};
 
@@ -167,17 +167,19 @@ fn stray_brackets_refused_operators_bad_tags_and_an_indentation_suspect() {
                 },
                 at(input, ")", 2),
                 ")",
-            ),
+            )
+            .not_safe(""),
             of_word("===", Between, at(input, "===", 0)),
             of_word("++", Behind, at(input, "++", 0)).safe(" += 1"),
             diag(
-                S065 {
+                S065::Value {
                     sign: "=",
                     what: NoteId::MissingValue,
                 },
                 at(input, "type=", 0).end..at(input, "type=", 0).end,
                 "",
-            ),
+            )
+            .not_safe_over(at(input, "=", 3), ""),
             // Language specification → Markup → Tags, rule 5: the message names the tag that closed the element's parent.
             diag(
                 S083::StillOpen {
@@ -192,14 +194,7 @@ fn stray_brackets_refused_operators_bad_tags_and_an_indentation_suspect() {
                 "</b>",
             ),
             diag(S061::Named { name: "ul" }, at(input, "</ul>", 0), "</ul>").not_safe(""),
-            diag(
-                S021 {
-                    open: "{",
-                    close: NoteId::CloseBlock,
-                },
-                at(input, "{", 4),
-                "{",
-            ),
+            diag(S021::Brace {}, at(input, "{", 4), "{"),
         ],
     );
 }

@@ -102,7 +102,7 @@ fn a_rate_that_ends_with_its_per_is_one_error_for_its_duration() {
     ] {
         let end = at(input, "per", 0).end;
         let no_duration = diag(
-            S065 {
+            S065::Value {
                 sign: "per",
                 what: NoteId::MissingDuration,
             },

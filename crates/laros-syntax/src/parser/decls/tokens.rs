@@ -17,7 +17,7 @@ use crate::parser::decls::items::parse_name_alone;
 use crate::parser::decls::lists::{Lines, parse_fields};
 use crate::parser::decls::{css_number, dispatch, parse_name_def};
 use crate::parser::lines::first_line_of;
-use crate::parser::{Parser, expr, note};
+use crate::parser::{Missing, Parser, expr};
 
 /// `tokens { … }`, or `theme name { … }`.
 pub(super) fn parse_tokens_decl(p: &mut Parser<'_>, kind: SyntaxKind) -> SyntaxKind {
@@ -31,9 +31,9 @@ pub(super) fn parse_tokens_decl(p: &mut Parser<'_>, kind: SyntaxKind) -> SyntaxK
 
 /// The groups, one per line, up to the `}`, which it leaves.
 pub(super) fn parse_groups(p: &mut Parser<'_>) {
-    let mut lines = Lines::of(NoteId::ATokenGroup);
+    let mut lines = Lines::default();
     while !p.at(SyntaxKind::R_BRACE) && !p.at(SyntaxKind::EOF) {
-        if lines.between_items(p, NoteId::AnotherGroup) {
+        if lines.between_items(p) {
             continue;
         }
         let from = p.checkpoint();
@@ -49,7 +49,7 @@ pub(super) fn parse_groups(p: &mut Parser<'_>) {
             parse_name_def(p); // no name: its error
             skip_rest_of_broken_line(p, from);
         }
-        lines.finish(p, item, NoteId::AnotherGroup);
+        lines.finish(p, item);
         if p.at_enclosing_close_bracket() {
             break;
         }
@@ -58,11 +58,13 @@ pub(super) fn parse_groups(p: &mut Parser<'_>) {
 
 /// One group's entries, up to the `}`, which it leaves.
 pub(super) fn parse_entries(p: &mut Parser<'_>) {
-    parse_fields(p, SyntaxKind::R_BRACE, NoteId::ATokenEntry, |p| {
+    parse_fields(p, SyntaxKind::R_BRACE, |p| {
         let entry = p.start();
         parse_name_def(p);
-        if p.expect(SyntaxKind::COLON, ":") {
+        if p.eat(SyntaxKind::COLON) {
             parse_value(p);
+        } else {
+            p.error_expected(Missing::Colon);
         }
         entry.complete_unless_empty(p, SyntaxKind::TOKEN_ENTRY);
     });
@@ -106,7 +108,7 @@ fn parse_value(p: &mut Parser<'_>) {
         return;
     }
     p.switch_mode(Mode::Code);
-    p.error_expected(note(NoteId::ADesignTokenValue));
+    p.error_expected(Missing::After(NoteId::MissingValue));
 }
 
 /// Where a token's value starts, if one stands on a line below its `:`, and not what follows an

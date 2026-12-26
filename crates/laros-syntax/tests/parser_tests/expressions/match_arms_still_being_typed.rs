@@ -4,35 +4,23 @@
 //! rule 1).
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S020, S021, S061, S065, S081, S087, S088, S147, S148, S180},
+    NoteId,
+    messages::{S020, S021, S061, S065, S147, S148, S180},
 };
 use laros_syntax::SyntaxKind;
 
-use super::missing;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_parse, assert_tree, at, behind, diag};
 
 /// The error right after the first `=>` of `input`, with no value on its line.
 fn no_value_after_the_arrow(input: &str) -> Diag {
     let end = at(input, "=>", 0).end;
     diag(
-        S065 {
+        S065::Value {
             sign: "=>",
             what: NoteId::MissingValue,
         },
         end..end,
         "",
-    )
-}
-
-fn never_closed(input: &str, opener: &str, nth: usize, fix: impl Into<Arg>) -> Diag {
-    diag(
-        S021 {
-            open: opener,
-            close: fix,
-        },
-        at(input, opener, nth),
-        opener,
     )
 }
 
@@ -59,7 +47,7 @@ fn an_arm_with_no_value_above_another_arm_is_one_error_at_its_arrow() {
 fn an_arms_if_with_no_value_above_another_arm_is_one_error_and_the_next_arm_stays() {
     let input = "x = match (s) {\n  1 => if (a)\n  _ => 2\n}\ny = 2\n";
     let condition = at(input, "(a)", 0).end;
-    let expected = [diag(S088 {}, condition..condition, "")];
+    let expected = [diag(S065::ValueOfAnIf {}, condition..condition, "")];
     assert_arms("arms_if_with_no_value", Entry::Body, input, 2, &expected);
 }
 
@@ -67,8 +55,15 @@ fn an_arms_if_with_no_value_above_another_arm_is_one_error_and_the_next_arm_stay
 fn a_map_still_open_in_an_arms_if_is_an_error_at_it_and_at_the_match() {
     let input = "x = match (s) {\n  1 => if (b) { \"a\": 1\n";
     let expected = [
-        never_closed(input, "{", 0, NoteId::Quoted.with(["}"])),
-        never_closed(input, "{", 1, NoteId::Quoted.with(["}"])),
+        diag(S021::Brace {}, at(input, "{", 0), "{"),
+        diag(
+            S021::Bracket {
+                open: "{",
+                close: "}",
+            },
+            at(input, "{", 1),
+            "{",
+        ),
     ];
     assert_arms("arms_if_with_an_open_map", Entry::Body, input, 1, &expected);
 }
@@ -91,7 +86,8 @@ fn a_comma_and_an_arm_with_no_arrow_are_one_error_over_what_is_left() {
 #[test]
 fn a_brace_too_many_after_an_arm_is_one_error_and_the_next_arm_stays() {
     let input = "match (s) {\n  A => a() }\n  _ => { b() }\n}\ny = 2\n";
-    let expected = [diag(S148 { close: "}" }, at(input, "}", 0), "}")];
+    let expected =
+        [diag(S148 { close: "}" }, at(input, "}", 0), "}").safe_over(at(input, " }", 0), "")];
     assert_arms(
         "brace_too_many_after_an_arm",
         Entry::Body,
@@ -102,7 +98,7 @@ fn a_brace_too_many_after_an_arm_is_one_error_and_the_next_arm_stays() {
 
     // The `{` it was meant to close is what's missing, after the `=>`.
     let input = "x = match (s) {\n  \"a\" =>\n    c()\n  }\n  \"d\" => 2\n}\ny = 2\n";
-    let expected = [diag(S148 { close: "}" }, at(input, "}", 0), "}")];
+    let expected = [diag(S148 { close: "}" }, at(input, "}", 0), "}").safe("")];
     assert_arms("arm_without_its_brace", Entry::Body, input, 2, &expected);
 }
 
@@ -152,7 +148,14 @@ fn a_tag_that_lost_its_opening_bracket_in_an_arm_is_one_error() {
 
     // An arm's `if` with no `else` is a statement, whose block is what's missing.
     let input = "x = match (s) {\n  1 => if (b) p>a</p>\n  _ => 1\n}\ny = 2\n";
-    let expected = [missing(at(input, "(b)", 0).end, "`{`", "`p`")];
+    let expected = [diag(
+        S020::Bracket {
+            missing: "{",
+            place: NoteId::Here,
+        },
+        behind(input, ")", 1),
+        "",
+    )];
     let name = "arms_ifs_tag_without_its_opening_bracket";
     assert_arms(name, Entry::Body, input, 2, &expected);
 }
@@ -170,7 +173,12 @@ fn a_cases_fields_left_open_end_with_their_pattern_and_the_next_arm_stays() {
             "x = match (s) {\n  Circle( => 1\n  _ => 2\n}\ny = 2\n",
         ),
     ] {
-        let expected = [diag(S081 {}, at(input, "(", 1), "(")];
+        let message = S021::Bracket {
+            open: "(",
+            close: ")",
+        };
+        let arrow = at(input, " =>", 0).start;
+        let expected = [diag(message, at(input, "(", 1), "(").safe_over(arrow..arrow, ")")];
         assert_arms(name, Entry::Body, input, 2, &expected);
     }
     for (name, input) in [
@@ -183,7 +191,14 @@ fn a_cases_fields_left_open_end_with_their_pattern_and_the_next_arm_stays() {
             "x = match (s) {\n  Circle(r\n  _ => 2\n}\ny = 2\n",
         ),
     ] {
-        let expected = [never_closed(input, "(", 1, NoteId::CloseCaseFields)];
+        let expected = [diag(
+            S021::Bracket {
+                open: "(",
+                close: ")",
+            },
+            at(input, "(", 1),
+            "(",
+        )];
         assert_arms(name, Entry::Body, input, 2, &expected);
     }
 }
@@ -193,10 +208,8 @@ fn a_cases_fields_left_open_end_with_their_pattern_and_the_next_arm_stays() {
 fn a_string_pattern_that_lost_its_opening_quote_is_one_error_and_the_next_arm_stays() {
     let input = "x = match (s) {\n  a\" => 1\n  _ => 2\n}\ny = 2\n";
     let expected = [diag(
-        S020 {
-            expected: NoteId::APattern,
+        S020::Leftover {
             found: NoteId::Quoted.with(["a"]),
-            fix: NoteId::AddHere.with([NoteId::APattern]),
         },
         at(input, "a\"", 0).start..at(input, "a\"", 0).start + 1,
         "a",
@@ -210,10 +223,12 @@ fn a_string_pattern_that_lost_its_opening_quote_is_one_error_and_the_next_arm_st
 #[test]
 fn an_arm_with_no_pattern_and_half_a_declaration_leaves_no_empty_node() {
     let input = "@match(){=>void a:U";
-    let end = at(input, "(", 0).end;
-    let expected = [diag(S087 { word: "@match" }, end..end, "")];
-    let name = "arm_with_no_pattern_and_half_a_declaration";
-    assert_arms(name, Entry::Content, input, 1, &expected);
+    let checked = assert_tree(
+        "arm_with_no_pattern_and_half_a_declaration",
+        Entry::Content,
+        input,
+    );
+    assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 1);
 
     // With all that was missing there: a value, a pattern, and braces around a whole declaration.
     let input = "@match(s){_=>{string a=\"b\";<p>@{a}</p>}}";

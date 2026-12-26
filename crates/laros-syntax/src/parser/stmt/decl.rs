@@ -2,8 +2,8 @@
 
 use laros_base::{Name, TextRange};
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S032, S074, S076, S085},
+    Arg,
+    messages::{S020, S032, S065, S085},
 };
 
 use crate::SyntaxKind;
@@ -12,13 +12,14 @@ use crate::parser::foreign::{at_colon_eq, in_laros, type_in_code_at};
 use crate::parser::parts::end_of_brackets;
 use crate::parser::stmt::contextual::at_declared_type;
 use crate::parser::stmt::contextual_stmt_at;
+use crate::parser::stmt::ends_line;
 use crate::parser::stmt::foreign_decl::at_foreign_declaration;
 use crate::parser::stmt::misplaced::{
     at_foreign_head, parse_body_of_callback, refuse_foreign_head, refuse_parens,
 };
 use crate::parser::stmt::several;
 use crate::parser::type_scan::TypeNames;
-use crate::parser::{Checkpoint, CompletedMarker, Parser, decls, expr, note};
+use crate::parser::{Checkpoint, CompletedMarker, Missing, Parser, decls, expr};
 
 /// Where a value declaration stands. In a body it may take a modifier; a file's top level
 /// holds only constants, so a modifier word there is no declaration's (Language
@@ -151,12 +152,8 @@ fn parse_value_of(p: &mut Parser<'_>, site: ValueSite) {
         if let Some(type_span) = type_span
             && !p.found_mistake_since(type_start)
         {
-            p.error_at(
-                S074 {
-                    word: p.quote(type_span),
-                },
-                type_span,
-            );
+            let gap = TextRange::empty(type_span.end());
+            p.error_said_at(S020::NameAfterAType { kind: "variable" }, type_span, gap);
         }
         return;
     }
@@ -165,7 +162,7 @@ fn parse_value_of(p: &mut Parser<'_>, site: ValueSite) {
     let keyword_name = p.at_keyword_as_name();
     let is_named = p.at(SyntaxKind::NAME);
     let before_name = p.checkpoint();
-    decls::parse_name_def(p);
+    decls::parse_name_of(p, "variable");
     // So does the value after what's no name, like `_`.
     let has_name = is_named || keyword_name || p.consumed_since(before_name);
     let kind = ty.as_ref().map(|ty| ty.node.kind(p));
@@ -189,7 +186,8 @@ fn parse_value_of(p: &mut Parser<'_>, site: ValueSite) {
     // Only a `url` field with a nullable type may stop after its name: it's `null`
     // when the URL doesn't hold it (Language specification → Declarations → Values).
     let nullable = has_question || kind == Some(SyntaxKind::NULLABLE_TYPE);
-    if !(is_wrong || has_question || (words == URL_MUT && nullable)) {
+    let says_all = is_wrong || has_question || (words == URL_MUT && nullable);
+    if !says_all && !report_colon_for_eq(p) {
         report_no_value(p, decl_start, words, type_span, nullable);
     }
     let more_is_part = match site {
@@ -201,6 +199,17 @@ fn parse_value_of(p: &mut Parser<'_>, site: ValueSite) {
         // The `= value` belongs right there, so what the line goes on with is part of it.
         p.recover_rest_of_statement();
     }
+}
+
+/// Reports the `:` at the cursor, behind the name of a declaration, where a value follows it: `number a : 1`.
+/// Returns whether one stood there.
+fn report_colon_for_eq(p: &mut Parser<'_>) -> bool {
+    if !p.at(SyntaxKind::COLON) || p.current_break_before() || ends_line(p, 1) {
+        return false;
+    }
+    let colon = p.current_range();
+    p.error_instead("=", colon);
+    true
 }
 
 /// Reports the declaration that starts at `decl` and stops after its name, the token before the
@@ -247,9 +256,9 @@ fn skip_type_args_below(p: &mut Parser<'_>) {
     if !p.current_break_before() || p.scan_type_args_lookahead(0, TypeNames::Laros).is_none() {
         return;
     }
-    p.error_expected(note(NoteId::AName));
+    p.error_expected(Missing::NameOf("variable"));
     let err = p.start();
-    decls::parse_type_arg_list(p, None);
+    decls::parse_type_arg_list(p);
     err.complete(p, SyntaxKind::ERROR);
 }
 
@@ -397,7 +406,7 @@ pub(super) fn parse_mock_stmt(p: &mut Parser<'_>) {
     if !p.at(SyntaxKind::NAME) || p.current_break_before() {
         // With no target, the rest of the line is one error node: `value` stays the
         // second expression only when a target stands first.
-        p.error_here(S076 {});
+        p.error_missing_here(S065::Mock {});
         p.recover_rest_of_statement();
         m.complete(p, SyntaxKind::MOCK_STMT);
         return;
@@ -410,7 +419,7 @@ pub(super) fn parse_mock_stmt(p: &mut Parser<'_>) {
     }
     // It replaces the function whatever its arguments, so it's named and never called.
     let called = p.at(SyntaxKind::L_PAREN) && !p.current_break_before();
-    refuse_parens(p, "=>");
+    refuse_parens(p);
     let arrow = if called {
         p.eat(SyntaxKind::FAT_ARROW)
     } else {

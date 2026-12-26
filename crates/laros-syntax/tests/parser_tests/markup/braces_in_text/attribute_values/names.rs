@@ -2,7 +2,7 @@
 //! the value, `title="Hello @{name}"`, and `value="{count}"` for `value=@{count}`" (Language specification →
 //! Markup → Text, rule 1).
 
-use laros_diagnostics::{NoteId, messages::S021};
+use laros_diagnostics::messages::S021;
 
 use super::{TAGS, VALUES, code_in_quotes, differs, errors, name_in};
 use crate::around::{self, assert_none};
@@ -164,16 +164,7 @@ fn a_dollar_sign_right_before_the_braces_of_such_a_value_is_the_one_error() {
 /// before its own.
 #[test]
 fn a_name_before_an_insertion_that_is_left_open_is_an_error_beside_its_own() {
-    let left_open = |input: &str, sign: &str| {
-        diag(
-            S021 {
-                open: sign,
-                close: NoteId::CloseHole,
-            },
-            at(input, sign, 0),
-            sign,
-        )
-    };
+    let left_open = |input: &str, sign: &str| diag(S021::Value {}, at(input, sign, 0), sign);
     for tag in ["<p title=§>a</p>\n", "<p title=§ class=\"b\">a</p>\n"] {
         let start = tag.find('§').expect("a place for the value");
         for (marked, has_strings_sign) in [
@@ -188,7 +179,8 @@ fn a_name_before_an_insertion_that_is_left_open_is_an_error_beside_its_own() {
                 expected.push(Sentence::DollarSign.at(at(&input, "${", 0).start));
                 expected.push(left_open(&input, "${"));
             } else {
-                expected.push(left_open(&input, "@{"));
+                let hole = at(&input, "@{", 0).start;
+                expected.push(left_open(&input, "@{").not_safe_over(hole..hole, "\\"));
             }
             let checked = check(Entry::Content, &input);
             assert_eq!(mistakes(&checked), expected, "{input:?}");
@@ -197,9 +189,10 @@ fn a_name_before_an_insertion_that_is_left_open_is_an_error_beside_its_own() {
         }
         for value in ["\"@{a {name}\"", "\"@{a b {name}\""] {
             let input = tag.replace('§', value);
+            let hole = at(&input, "@{", 0).start;
             assert_eq!(
                 check(Entry::Content, &input).diags,
-                [left_open(&input, "@{")],
+                [left_open(&input, "@{").not_safe_over(hole..hole, "\\")],
                 "{input:?}"
             );
         }

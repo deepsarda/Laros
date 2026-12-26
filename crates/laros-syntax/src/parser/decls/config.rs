@@ -14,7 +14,7 @@ use crate::parser::decls::{parse_attributes, parse_name_def, parse_name_ref};
 use crate::parser::foreign::{
     Place, Takes, at_colon_eq, report_no_type, report_no_type_with, tokens_range,
 };
-use crate::parser::{Checkpoint, Nest, Parser, either, expr, note, stmt};
+use crate::parser::{Checkpoint, Missing, Nest, Parser, expr, stmt};
 
 pub(super) fn parse_config_decl(p: &mut Parser<'_>) -> SyntaxKind {
     Header::start(p).body(p, Body::Config, Lacks::Brace);
@@ -23,7 +23,7 @@ pub(super) fn parse_config_decl(p: &mut Parser<'_>) -> SyntaxKind {
 
 /// Settings, up to `close`, which it leaves.
 pub(crate) fn parse_config_entries(p: &mut Parser<'_>, close: SyntaxKind) {
-    parse_fields(p, close, NoteId::AConfigEntry, parse_config_entry);
+    parse_fields(p, close, parse_config_entry);
 }
 
 /// One setting, `name: value` or `name { … }`, or the `env` block. A setting's name may be a keyword,
@@ -62,7 +62,7 @@ fn parse_config_entry(p: &mut Parser<'_>) {
         p.bump_remap(Some(SyntaxKind::NAME));
         name.complete(p, SyntaxKind::NAME_REF);
     } else {
-        p.error_in_place_of(note(NoteId::AConfigSetting));
+        p.error_leftover_here();
         key.abandon(p);
         entry.abandon(p);
         return;
@@ -118,7 +118,7 @@ fn parse_config_entry(p: &mut Parser<'_>) {
     if p.at(SyntaxKind::L_BRACE) {
         Body::Config.in_braces(p);
     } else if !skip_string_left_open(p) {
-        p.error_expected_here(either(":", "{"));
+        p.error_expected_here(Missing::Colon);
     }
     entry.complete(p, SyntaxKind::CONFIG_ENTRY);
 }
@@ -161,15 +161,15 @@ fn at_stray_variable(p: &mut Parser<'_>) -> bool {
 
 /// The variables of an `env` block, one per line, up to its `}`, which it leaves.
 pub(super) fn parse_env_vars(p: &mut Parser<'_>) {
-    let mut lines = Lines::of(NoteId::AnEnvDeclaration);
+    let mut lines = Lines::default();
     while !p.at(SyntaxKind::R_BRACE) && !p.at(SyntaxKind::EOF) {
-        if lines.between_items(p, NoteId::AnotherDeclaration) {
+        if lines.between_items(p) {
             continue;
         }
         let from = p.checkpoint();
         let item = lines.start(p);
         parse_env_var(p, from);
-        lines.finish(p, item, NoteId::AnotherDeclaration);
+        lines.finish(p, item);
         if p.at_enclosing_close_bracket() {
             break;
         }
@@ -188,7 +188,7 @@ fn parse_env_var(p: &mut Parser<'_>, from: Checkpoint) {
         report_variable_with_no_type(p);
         parse_name_def(p);
     } else {
-        parse_typed_name(p, Place::WithDefault(Takes::TextForm), false);
+        parse_typed_name(p, Place::WithDefault(Takes::TextForm), false, "variable");
     }
     // The `abc` of `API_KEY=abc` is a text with no quotes, so it's no name to look up.
     let has_value = !(is_untyped && p.nth(1) == SyntaxKind::NAME) && p.eat(SyntaxKind::EQ);

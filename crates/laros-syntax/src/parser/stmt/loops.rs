@@ -18,7 +18,7 @@ use crate::parser::stmt::parens::close_of;
 use crate::parser::stmt::past_parens::skip_rest_of_header;
 use crate::parser::stmt::{StmtList, arent_last, borrowed, control};
 use crate::parser::type_scan::TypeNames;
-use crate::parser::{Checkpoint, HeaderEnd, Parser, decls, expr, token};
+use crate::parser::{Checkpoint, HeaderEnd, Missing, Parser, decls, expr};
 
 /// The word that starts a loop.
 #[derive(Debug, Clone, Copy)]
@@ -199,7 +199,7 @@ fn parse_own_header(p: &mut Parser<'_>, word: LoopWord, item: Item) -> HeaderEnd
         item.parse(p, word);
         if !p.eat_contextual_kw("of") {
             if !p.at_contextual_kw("in") && !p.at(SyntaxKind::COLON) {
-                p.error_expected(token("of"));
+                p.error_expected(Missing::Word("of"));
                 return;
             }
             let gap = if p.blank_before_current() { "" } else { " " };

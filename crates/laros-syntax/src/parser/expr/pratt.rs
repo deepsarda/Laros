@@ -3,7 +3,7 @@
 //! Its method).
 
 use laros_base::TextRange;
-use laros_diagnostics::messages::S018;
+use laros_diagnostics::{Code, messages::S018};
 
 use crate::SyntaxKind;
 use crate::parser::expr::assign_ops::at_assign_op;
@@ -218,14 +218,21 @@ fn parse_infix_chain(p: &mut Parser<'_>, first: ReadExpr, min_bp: u8) -> ReadExp
 /// The right side of the operator `op`, which was just taken and binds as tight as `bp`. One that's
 /// missing is reported.
 pub(super) fn parse_right_side(p: &mut Parser<'_>, op: &str, bp: u8) -> Option<ReadExpr> {
-    if missing_value_at_line_end(p, op) {
-        return None;
-    }
-    let right = parse_expr_bp(p, bp);
-    if right.is_none() {
+    let before = p.recorded_errors();
+    let edit = p.edit_of_operator_alone(op);
+    let is_above = missing_value_at_line_end(p, op);
+    if !is_above {
+        let right = parse_expr_bp(p, bp);
+        if right.is_some() {
+            return right;
+        }
         missing_value_after(p, op);
     }
-    right
+    let is_said = p.codes_since(before).eq([Code::S065]);
+    if let Some(edit) = edit.filter(|_| is_said) {
+        p.fix_last_error(edit);
+    }
+    None
 }
 
 /// `whole`, a binary node, with its operator and its right side, if it has one.
@@ -252,7 +259,7 @@ impl TopOp {
     }
 }
 
-/// After "a value is missing after …": the run of binary operators standing there on the
+/// Where a value is missing after an operator: the run of binary operators standing there on the
 /// same line, up to the first value after one of them, is one error node with no error of
 /// its own (Compiler → 10. The front end → The parser → Recovery: `price +* 2`, and rule 1:
 /// a run of broken text is one error). The run is read in a loop, so a line of thousands

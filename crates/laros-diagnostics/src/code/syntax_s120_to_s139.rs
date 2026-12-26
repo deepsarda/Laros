@@ -36,13 +36,6 @@ macro_rules! syntax_codes_s120_to_s139 {
                 count_in_text: false,
                 explain: "HTML's void elements, like `<br>`, `<img>` and `<input>`, hold nothing and count as closed straight away, so they have no closing tag.",
             }
-            S125 {
-                meaning: "`@{ }` in markup with nothing in it",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "An insertion holds constants, if it needs any, and then the value it inserts: `@{product.name}`.",
-            }
             S126 {
                 meaning: "`@for` with no `key`",
                 severity: Error,

@@ -5,10 +5,9 @@
 //! word or sign that no arm of Laros has there, and the arms around it stay. Behind a `case` and a
 //! `default` with their `:`, the arm's value is read too.
 
-use laros_diagnostics::{NoteId, messages::S020, words::Place};
+use laros_diagnostics::{messages::S020, words::Place};
 use laros_syntax::SyntaxKind;
 
-use super::missing;
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag, of_word};
 
@@ -55,19 +54,19 @@ fn no_word(start: usize, head: &str) -> Diag {
     of_word(word, Place::Arm, start..start + word.len())
 }
 
-/// The error for the `=>` in whose place `sign` stands, a `:` or a `->`, behind the pattern that ends at
+/// The error for the `=>` in whose place `sign` stands, a `:` or, behind a blank, a `->`. The pattern ends at
 /// `end`.
 fn no_arrow(end: usize, sign: &str) -> Diag {
-    if sign == "->" {
-        return missing(end, "`=>`", "`-`");
-    }
-    let arrow = NoteId::Quoted.with(["=>"]);
-    let message = S020 {
-        expected: arrow.clone(),
-        found: NoteId::Quoted.with([sign]),
-        fix: NoteId::AddHere.with([arrow]),
+    let (start, written) = if sign == "->" {
+        (end + 1, "=>")
+    } else {
+        (end, " =>")
     };
-    diag(message, end..end + sign.len(), sign)
+    let message = S020::Instead {
+        right: "=>",
+        wrong: sign,
+    };
+    diag(message, start..start + sign.len(), sign).safe(written)
 }
 
 /// Texts with `§` for an arm: a value's, a statement's and markup's `match`, with the arm as the

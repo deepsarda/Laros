@@ -2,12 +2,11 @@
 //! Expressions → is, rule 1). It's one error over the fields, and the rest reads as it does without them.
 //! On the line below a type, a name or parentheses start a statement of their own.
 
-use laros_diagnostics::messages::S170;
+use laros_diagnostics::messages::{S021, S170};
 use laros_syntax::SyntaxKind;
 
-use super::missing;
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The error over `pattern`, which starts at byte `start`.
 fn no_pattern(start: usize, pattern: &str) -> Diag {
@@ -125,7 +124,17 @@ fn a_block_behind_a_type_in_a_header_left_open_is_no_pattern() {
     ] {
         let input = format!("{header} {block}\nh()\n");
         let checked = check(Entry::Body, &input);
-        let expected = missing(header.len(), "`)`", "`{`");
+        let end = header.len();
+        let open = at(&input, "(", 0);
+        let expected = diag(
+            S021::Bracket {
+                open: "(",
+                close: ")",
+            },
+            open,
+            "(",
+        )
+        .safe_over(end..end, ")");
         assert_eq!(checked.diags, [expected], "{input:?}");
         assert_eq!(checked.root().children().count(), 2, "{input:?}");
     }

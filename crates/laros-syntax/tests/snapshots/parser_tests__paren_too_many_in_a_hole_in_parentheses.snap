@@ -56,3 +56,4 @@ SOURCE_FILE@0..33
 === DIAGNOSTICS ===
 S148@21..22 ")"
     close: )
+    safe: ""

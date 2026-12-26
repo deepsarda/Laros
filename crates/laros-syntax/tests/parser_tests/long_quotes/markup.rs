@@ -2,7 +2,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S021, S060, S061, S082, S122, S183, S185, S191},
+    messages::{S060, S061, S082, S122, S183, S185, S191},
 };
 
 use super::super::Entry::{Body, File};
@@ -10,14 +10,6 @@ use super::{Row, assert_rows, row};
 
 pub(super) fn rows() -> Vec<Row> {
     vec![
-        row(
-            S021 {
-                open: "QUOTE",
-                close: NoteId::CloseStartTag,
-            },
-            Body,
-            "«⟦<⟧NAME»\n",
-        ),
         row(S061::Named { name: "QUOTE" }, Body, "<p>⟦</«NAME»>⟧</p>\n").not_safe(""),
         row(S082 { name: "QUOTE" }, Body, "⟦<«NAME»⟧>\n"),
         row(

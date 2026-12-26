@@ -39,12 +39,12 @@ fn a_mark_stands_for_one_finding_so_the_others_on_its_line_are_unexpected() {
     let findings = [
         on_line("S001", 1),
         on_line("S017", 2),
-        on_line("S077", 2),
+        on_line("S020", 2),
         on_line("S021", 4),
     ];
     assert_eq!(
         compare_with_marks(&[2, 4], &findings),
-        (vec![on_line("S001", 1), on_line("S077", 2)], vec![])
+        (vec![on_line("S001", 1), on_line("S020", 2)], vec![])
     );
 }
 

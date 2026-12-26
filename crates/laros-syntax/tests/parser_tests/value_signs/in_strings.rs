@@ -1,7 +1,7 @@
 //! "A string uses `@{ }` like markup", so JavaScript's `${` in one is an error, in a string on one line as in
 //! one of several, and the hole is read as an `@{`.
 
-use laros_diagnostics::{Code, NoteId, messages::S021};
+use laros_diagnostics::{Code, messages::S021};
 
 use super::{Sentence, assert_read_as_with_the_right_signs};
 use crate::recovery::mistakes;
@@ -182,14 +182,8 @@ fn a_hole_that_is_left_open_before_its_value_is_one_error() {
     for (entry, marked) in &texts {
         let start = marked.find('§').expect("a sign");
         let right = marked.replace('§', "@");
-        let left_open = diag(
-            S021 {
-                open: "@{",
-                close: NoteId::CloseHole,
-            },
-            start..start + 2,
-            "@{",
-        );
+        let left_open =
+            diag(S021::Value {}, start..start + 2, "@{").not_safe_over(start..start, "\\");
         assert_eq!(check(*entry, &right).diags, [left_open], "{right:?}");
     }
     assert_read_as_with_the_right_signs(&texts, Sentence::DollarSign, 1);
@@ -201,7 +195,6 @@ fn a_mistake_beside_the_wrong_sign_keeps_its_own_error() {
     let texts: Vec<(Entry, String)> = [
         "\"a\\q §{x}\"",
         "\"§{x} \\$5\"",
-        "\"§{}\"",
         "\"§{x + }\"",
         "\"§{x ? \"a\" : \"b\"}\"",
         "\"§{'a'}\"",

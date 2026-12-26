@@ -4,12 +4,12 @@
 //! out). White space and comments are no value. Where code stands already, the `@{` is the one
 //! mistake, empty or not (Markup → Modes → Back to code with @, rule 6).
 
-use laros_diagnostics::messages::{S062, S125};
+use laros_diagnostics::messages::{S062, S065};
 
 use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
 fn empty(input: &str, written: &str) -> Diag {
-    diag(S125 {}, at(input, written, 0), written)
+    diag(S065::ValueInPage {}, at(input, written, 0), written).with_its_edit(Entry::Content, input)
 }
 
 macro_rules! one_empty_insertion {

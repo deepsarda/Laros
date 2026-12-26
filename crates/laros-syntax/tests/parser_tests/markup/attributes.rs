@@ -5,13 +5,12 @@
 //! Recovery, rule 3); and `</` ends code inside an `@{` in markup (Recovery, rule 1's table).
 
 use laros_diagnostics::{
-    NoteId,
     messages::{S021, S046, S120},
     words::Place,
 };
 
-use super::{left_open, quoted_value_left_open, refused_value};
-use crate::{Diag, Entry, assert_errors, at, diag, of_word};
+use super::{quoted_value_left_open, refused_value};
+use crate::{Entry, assert_errors, at, behind, diag, of_word};
 
 macro_rules! jsx_value {
     ($($name:ident: $input:literal, $value:literal $(, safe $safe:literal)?;)*) => {$(
@@ -75,7 +74,7 @@ fn a_hole_left_open_in_a_quoted_value_is_one_error_and_ends_before_its_quote() {
     assert_errors(
         Entry::File,
         input,
-        &[left_open(input, "@{", 0, NoteId::CloseHole)],
+        &[diag(S021::Value {}, at(input, "@{", 0), "@{").not_safe_over(38..38, "\\")],
     );
 }
 
@@ -95,20 +94,25 @@ fn a_hole_in_a_quoted_value_ends_at_its_line() {
     );
 }
 
-fn insertion_never_closed(input: &str) -> Diag {
-    left_open(input, "@{", 0, NoteId::CloseHole)
-}
-
 #[test]
 fn a_closing_tag_ends_an_insertion_left_open() {
     let input = "<p>@{ x </p>\n";
-    assert_errors(Entry::Content, input, &[insertion_never_closed(input)]);
+    assert_errors(
+        Entry::Content,
+        input,
+        &[diag(S021::Value {}, at(input, "@{", 0), "@{")
+            .not_safe_over(behind(input, ">", 0), "\\")],
+    );
 }
 
 #[test]
 fn a_closing_tag_ends_an_attribute_insertion_left_open() {
     let input = "<a href=@{x>hi</a>\n";
-    assert_errors(Entry::Content, input, &[insertion_never_closed(input)]);
+    assert_errors(
+        Entry::Content,
+        input,
+        &[diag(S021::Value {}, at(input, "@{", 0), "@{")],
+    );
 }
 
 #[test]
@@ -118,12 +122,10 @@ fn a_closing_tag_ends_a_block_and_an_insertion_left_open_with_one_error_each() {
         Entry::Content,
         input,
         &[
-            insertion_never_closed(input),
+            diag(S021::Value {}, at(input, "@{", 0), "@{")
+                .not_safe_over(behind(input, ">", 0), "\\"),
             diag(
-                S021 {
-                    open: "{",
-                    close: NoteId::CloseBlock,
-                },
+                S021::Brace {},
                 at(input, "{ x", 0).start..at(input, "{ x", 0).start + 1,
                 "{",
             ),

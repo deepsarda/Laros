@@ -2,10 +2,9 @@
 //! (Language specification → Types → Writing types). Without it, the error is behind the first type,
 //! where the `,` or the closing `>` was meant.
 
-use super::missing_behind;
-use crate::Entry;
 use crate::around::{assert_none, differs};
-use laros_diagnostics::NoteId;
+use crate::{Entry, diag, place_behind};
+use laros_diagnostics::messages::S020;
 
 /// Where a type stands.
 const PLACES: [(Entry, &str); 10] = [
@@ -50,9 +49,11 @@ fn two_type_arguments_with_no_comma_between_them_are_one_error_behind_the_first(
     let mut wrong = Vec::new();
     for place in PLACES {
         for (written, right, second) in ARGUMENTS {
-            let first = written.rfind(&format!(" {second}")).expect("a second type");
+            let behind = written.rfind(&format!(" {second}")).expect("a second type");
             wrong.extend(differs(place, written, right, |start| {
-                missing_behind(start + first, "`,` or `>`", NoteId::Quoted.with([second]))
+                let place = place_behind(written, behind);
+                let at = start + behind;
+                diag(S020::Comma { place }, at..at, "").safe(",")
             }));
         }
     }

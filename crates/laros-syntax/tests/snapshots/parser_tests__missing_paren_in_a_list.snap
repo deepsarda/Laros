@@ -1,0 +1,44 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (26 bytes, trailing-lf) ===
+x = [save(a]
+number y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..26
+  ASSIGN_STMT@0..12
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    LIST_EXPR@4..12
+      L_BRACKET@4..5 "["
+      CALL_EXPR@5..11
+        PATH_EXPR@5..9
+          NAME@5..9 "save"
+        ARG_LIST@9..11
+          L_PAREN@9..10 "("
+          ARG@10..11
+            PATH_EXPR@10..11
+              NAME@10..11 "a"
+      R_BRACKET@11..12 "]"
+  NEWLINE@12..13 "\n"
+  VALUE_DECL@13..25
+    NAME_TYPE@13..19
+      KW_NUMBER@13..19 "number"
+    WHITESPACE@19..20 " "
+    NAME_DEF@20..21
+      NAME@20..21 "y"
+    WHITESPACE@21..22 " "
+    EQ@22..23 "="
+    WHITESPACE@23..24 " "
+    LITERAL_EXPR@24..25
+      NUMBER@24..25 "2"
+  NEWLINE@25..26 "\n"
+=== DIAGNOSTICS ===
+S021.bracket@9..10 "("
+    open: (
+    close: )
+    safe: ")" over 11..11

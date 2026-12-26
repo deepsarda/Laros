@@ -28,6 +28,10 @@ pub(crate) struct Checkpoint {
 }
 
 impl Checkpoint {
+    pub(in crate::parser) const fn tokens(self) -> usize {
+        self.tokens
+    }
+
     pub(in crate::parser) const fn errors(self) -> usize {
         self.errors
     }
@@ -111,6 +115,20 @@ impl Parser<'_> {
     pub(crate) fn last_token_range(&self) -> Option<TextRange> {
         let start = self.consumed.starts.last()?;
         Some(range_usize(usize::from(*start), self.consumed.last_end))
+    }
+
+    /// The token consumed last before `gap`, blanks between two tokens or an empty place behind one.
+    pub(super) fn token_before(&self, gap: TextRange) -> Option<TextRange> {
+        let starts = &self.consumed.starts;
+        let index = starts.partition_point(|&start| start < gap.start());
+        let start = *starts.get(index.checked_sub(1)?)?;
+        Some(TextRange::new(start, gap.start()))
+    }
+
+    /// Where the token starts that has `after` others consumed after it, if there's one.
+    pub(in crate::parser) fn consumed_start(&self, after: usize) -> Option<usize> {
+        let index = self.consumed.count().checked_sub(after + 1)?;
+        Some(self.consumed.starts[index].into())
     }
 
     /// Whether the `<` that comes after the token consumed last, and ends at byte `at`, starts a tag

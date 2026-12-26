@@ -117,19 +117,14 @@ SOURCE_FILE@0..124
         R_PAREN@122..123 ")"
   NEWLINE@123..124 "\n"
 === DIAGNOSTICS ===
-S020@11..11 ""
-    expected: AType
-    found: Quoted())
-    fix: AddHere(AType)
+S065.value@11..11 ""
+    sign: (
+    what: MissingType
 S103@32..36 "step"
     name: step
     what: Type
     fix: WriteItBeforeTheName(Duration step)
-S020@61..62 "3"
-    expected: AType
+S020.leftover@61..62 "3"
     found: Quoted(3)
-    fix: AddHere(AType)
-S020@96..96 ""
-    expected: Quoted())
+S020.leftover@96..97 ","
     found: Quoted(,)
-    fix: AddHere(Quoted()))

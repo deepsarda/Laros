@@ -4,10 +4,7 @@
 //! then it ends the text, as in `title="@{b ?? """>`". "A hole that holds an element isn't guessed at", so
 //! those aren't here.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S021, S046},
-};
+use laros_diagnostics::messages::{S021, S046};
 
 use super::in_quoted_values::CONSTANTS;
 use super::{VALUES, in_quoted_values, in_strings};
@@ -15,15 +12,8 @@ use crate::around::{around, assert_none};
 use crate::{Diag, Entry, at, check, diag};
 
 /// The error at the `opener` that starts at `start`.
-pub(super) fn never_closed(start: usize, opener: &str) -> Diag {
-    diag(
-        S021 {
-            open: opener,
-            close: NoteId::CloseHole,
-        },
-        start..start + opener.len(),
-        opener,
-    )
+pub(crate) fn never_closed(start: usize, opener: &str) -> Diag {
+    diag(S021::Value {}, start..start + opener.len(), opener).not_safe_over(start..start, "\\")
 }
 
 /// Where the quote around the hole stands in `behind`: the first one that no other hole holds.

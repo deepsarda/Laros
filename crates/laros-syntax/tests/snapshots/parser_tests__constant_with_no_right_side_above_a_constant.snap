@@ -35,6 +35,7 @@ SOURCE_FILE@0..28
       NUMBER@26..27 "2"
   NEWLINE@27..28 "\n"
 === DIAGNOSTICS ===
-S065@14..14 ""
+S065.value@14..14 ""
     sign: -
     what: MissingValue
+    not safe: "" over 12..14

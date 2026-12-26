@@ -15,7 +15,7 @@ use crate::parser::decls::script_function::{
 };
 use crate::parser::foreign::{quote_line, record_example, written_in};
 use crate::parser::parts::end_of_brackets;
-use crate::parser::{Parser, quoted, token};
+use crate::parser::{Missing, Parser, quoted, token};
 
 /// Reads the fields in the parentheses at the cursor, after the `name` of a record, and what
 /// follows them, and returns whether they stand there. Parentheses left open are another mistake.
@@ -44,7 +44,7 @@ pub(super) fn parse_fields_in_parens(p: &mut Parser<'_>, name: Option<&str>) -> 
     if let Some(end) = over_lines {
         skip_to(p, end);
     } else if at_other_types(p) {
-        let _ = skip_words_before(p, SyntaxKind::L_BRACE, "{", true);
+        let _ = skip_words_before(p, SyntaxKind::L_BRACE, Missing::Sign("{"), true);
     }
     // After the arguments of what it's made from, `: Base(x)`, or with nothing before them.
     let after = p.nth_offset(0);
@@ -65,7 +65,7 @@ pub(super) fn parse_fields_in_parens(p: &mut Parser<'_>, name: Option<&str>) -> 
         let found = quoted(quote_line(p, parens));
         let fix = written_in(NoteId::WriteType, record);
         p.error_over(
-            S020 {
+            S020::WithAdvice {
                 expected: token("{"),
                 found,
                 fix,

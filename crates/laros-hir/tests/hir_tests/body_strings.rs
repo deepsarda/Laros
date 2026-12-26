@@ -4,8 +4,8 @@
 
 use laros_base::Name;
 use laros_diagnostics::{
-    Anchor, Arg, Code, NoteId,
-    messages::{S030, S063},
+    Code, Message,
+    messages::{S021, S030, S063},
 };
 use laros_hir::{
     Attr, AttrPrefix, AttrValue, BodyOwner, Expr, Literal, MarkupChild, Stmt, StrPart, lower_body,
@@ -126,28 +126,16 @@ fn multiline_strings_escapes_blank_lines_trailing_spaces_crlf_interp_and_errors(
 
     let unclosed_eof = "string c = \"\"\"\n  unterminated";
     let p_eof = parse_file(&fp("lib/eof.lr"), unclosed_eof);
-    // The one error is the opening `"""`'s: it's never closed. The message quotes the
-    // delimiter itself, the same three bytes it points at, and the fix closes it on a line of
-    // its own.
+    // The one error is the opening `"""`'s: it's never closed.
     let opening = laros_base::TextRange::new(11.into(), 14.into());
     assert_eq!(&unclosed_eof[opening], "\"\"\"");
     let eof_errors: Vec<_> = shown_errors(&p_eof)
         .iter()
-        .map(|e| (e.code(), syntax_range(e), e.message.args().to_vec()))
+        .map(|e| (e.message.clone(), syntax_range(e)))
         .collect();
     assert_eq!(
         eof_errors,
-        vec![(
-            Code::S021,
-            opening,
-            vec![
-                Arg::Quote(Anchor::Syntax {
-                    file: fp("lib/eof.lr"),
-                    range: opening,
-                }),
-                Arg::Note(NoteId::CloseMultilineString, Box::new([])),
-            ],
-        )]
+        vec![(Message::from(S021::LongString {}), opening)]
     );
     let (t_eof, sm_eof) = lower_item_tree(&fp("lib/eof.lr"), &p_eof.syntax());
     let (b_eof, _) = lower_body(

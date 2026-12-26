@@ -123,7 +123,7 @@ pub(super) fn op_display(kind: SyntaxKind) -> &'static str {
 }
 
 /// Whether `kind` is an operator that stands before its value, one that only another language has included.
-pub(super) const fn is_prefix_op(kind: SyntaxKind) -> bool {
+pub(in crate::parser) const fn is_prefix_op(kind: SyntaxKind) -> bool {
     matches!(
         kind,
         SyntaxKind::BANG

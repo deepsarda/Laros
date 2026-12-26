@@ -7,7 +7,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S006, S021, S186, S187},
+    messages::{S006, S186, S187, S193},
 };
 
 use crate::around::{around, assert_none, differs};
@@ -144,14 +144,7 @@ fn a_hole_left_open_in_such_a_string_is_its_one_error() {
     let mut wrong = Vec::new();
     for (value, _) in VALUES.into_iter().chain(MEMBERS) {
         let input = format!("x = {value}`a ${{b`\nlog.info(\"x\")\n");
-        let left_open = diag(
-            S021 {
-                open: "${",
-                close: NoteId::CloseHole,
-            },
-            at(&input, "${", 0),
-            "${",
-        );
+        let left_open = diag(S193::DollarSign {}, at(&input, "${", 0), "${");
         let found = check(Entry::Body, &input).diags;
         if found != [left_open] {
             wrong.push(format!("{input:?}\n  {found:?}"));

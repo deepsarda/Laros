@@ -10,7 +10,6 @@ use laros_diagnostics::{
 };
 use laros_syntax::SyntaxKind;
 
-use super::missing;
 use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
 /// The error at `first`, the first token of the body of the lambda with `params`; `body` is how
@@ -96,23 +95,6 @@ fn a_body_right_after_empty_parentheses_is_the_same_error() {
     assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 4);
 }
 
-/// With no body on their line, or a `(` or `[` that could go on with a value, only the `=>` is
-/// missing.
-#[test]
-fn parameters_with_nothing_after_them_are_one_error_where_the_arrow_goes() {
-    for (input, end, found) in [
-        ("x = (number n)\ny = 2\n", 14, "a line break"),
-        ("x = (number n)", 14, "end of file"),
-        ("f((number n))\ny = 2\n", 12, "`)`"),
-        ("x = (number m) (m)\ny = 2\n", 14, "`(`"),
-        ("x = (number m) [m]\ny = 2\n", 14, "`[`"),
-    ] {
-        let expected = [missing(end, "`=>`", found)];
-        let checked = assert_errors(Entry::Body, input, &expected);
-        assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 1, "{input:?}");
-    }
-}
-
 /// "An extra one is skipped, and the text after it is read as if it weren't there" (Recovery, rule
 /// 2).
 #[test]
@@ -125,7 +107,8 @@ fn a_paren_too_many_before_the_arrow_is_one_error_and_the_lambda_stays() {
         },
         14..15,
         ")",
-    )];
+    )
+    .not_safe("")];
     assert_parse(
         "paren_too_many_before_an_arrow",
         Entry::Body,
@@ -138,14 +121,7 @@ fn a_paren_too_many_before_the_arrow_is_one_error_and_the_lambda_stays() {
 #[test]
 fn empty_parentheses_before_a_less_than_sign_are_a_missing_value() {
     let input = "x = () < b\ny = 2\n";
-    let expected = [diag(
-        S065 {
-            sign: "(",
-            what: NoteId::MissingValue,
-        },
-        5..5,
-        "",
-    )];
+    let expected = [diag(S065::Parentheses {}, at(input, "()", 0), "()")];
     assert_errors(Entry::Body, input, &expected);
 }
 
@@ -216,7 +192,7 @@ fn a_return_type_before_the_arrow_is_one_error_and_the_lambda_stays() {
     ] {
         let colon = at(input, ty, 0).start;
         let expected = [diag(
-            S020 {
+            S020::WithAdvice {
                 expected: NoteId::Quoted.with(["=>"]),
                 found: NoteId::Quoted.with([":"]),
                 fix: NoteId::RemoveIt.with([ty]),

@@ -46,3 +46,4 @@ S194.braces-around-a-block@6..6 ""
 S022@13..14 "}"
     close: }
     open: {
+    not safe: ""

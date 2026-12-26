@@ -12,7 +12,7 @@ use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 /// The error of the parameter `written`, which starts at byte `start`, whose fix writes `lambda`.
 fn no_parentheses(start: usize, written: &str, lambda: &str) -> Diag {
     diag(
-        S020 {
+        S020::WithAdvice {
             expected: NoteId::Quoted.with(["("]),
             found: NoteId::Quoted.with([written]),
             fix: NoteId::WriteInstead.with([lambda]),

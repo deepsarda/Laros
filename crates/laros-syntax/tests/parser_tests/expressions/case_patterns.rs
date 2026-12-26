@@ -5,11 +5,10 @@ use std::ops::Range;
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S006, S095, S106, S143},
+    messages::{S006, S065, S095, S106, S143},
 };
 
-use super::missing;
-use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, diag};
 
 /// The error at `name`, written `like` this where the union declares it.
 fn not_a_case(input: &str, name: &str, nth: usize, like: &str) -> Diag {
@@ -82,15 +81,28 @@ fn a_union_with_a_keyword_or_nothing_after_its_dot_is_one_error_and_the_arm_stay
         "  _ => 3\n",
         "}\n",
     );
-    let dot = |nth| at(input, "Shape.", nth).end;
     assert_parse(
         "cases_without_a_name",
         Entry::Body,
         input,
         &[
             diag(S095 { name: "if" }, at(input, "if", 0), "if"),
-            missing(dot(1), "a name", "`=>`"),
-            missing(dot(2), "a name", "`(`"),
+            diag(
+                S065::Value {
+                    sign: ".",
+                    what: NoteId::MissingName,
+                },
+                behind(input, ".", 1),
+                "",
+            ),
+            diag(
+                S065::Value {
+                    sign: ".",
+                    what: NoteId::MissingName,
+                },
+                behind(input, ".", 2),
+                "",
+            ),
         ],
     );
 }

@@ -152,23 +152,13 @@ SOURCE_FILE@0..179
       R_BRACE@177..178 "}"
   NEWLINE@178..179 "\n"
 === DIAGNOSTICS ===
-S020@0..3 "@if"
-    expected: AnAttributeName
+S020.leftover@0..3 "@if"
     found: Quoted(@if)
-    fix: AddHere(AnAttributeName)
-S020@34..38 "@for"
-    expected: AnAttributeName
+S020.leftover@34..38 "@for"
     found: Quoted(@for)
-    fix: AddHere(AnAttributeName)
-S020@61..67 "@match"
-    expected: AnAttributeName
+S020.leftover@61..67 "@match"
     found: Quoted(@match)
-    fix: AddHere(AnAttributeName)
-S020@93..98 "@else"
-    expected: AnAttributeName
+S020.leftover@93..98 "@else"
     found: Quoted(@else)
-    fix: AddHere(AnAttributeName)
-S020@121..127 "@catch"
-    expected: AnAttributeName
+S020.leftover@121..127 "@catch"
     found: Quoted(@catch)
-    fix: AddHere(AnAttributeName)

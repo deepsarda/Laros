@@ -8,13 +8,12 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S106, S147},
+    messages::{S020, S106, S147},
 };
 use laros_syntax::SyntaxKind;
 
-use super::missing;
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag, place_behind};
 
 /// Texts with `§` for an arm in code: a value's and a statement's `match`, with the arm as the first
 /// one, the last one, between two and alone.
@@ -214,7 +213,8 @@ fn a_pattern_still_being_typed_below_an_arm_lacks_its_arrow() {
     for pattern in ["B", "B(n)", "b", "\"b\"", "User u"] {
         let input = format!("x = match (s) {{\n  A => a()\n  {pattern}\n  C => c()\n}}\ny = 2\n");
         let end = at(&input, &format!("\n  {pattern}"), 0).end;
-        let expected = missing(end, "`=>`", "a line break");
+        let place = place_behind(&input, end);
+        let expected = diag(S020::Arrow { place }, end..end, "").with_its_edit(Entry::Body, &input);
         assert_eq!(check(Entry::Body, &input).diags, [expected], "{input:?}");
     }
 }
@@ -223,10 +223,12 @@ fn a_pattern_still_being_typed_below_an_arm_lacks_its_arrow() {
 #[test]
 fn a_pattern_still_being_typed_as_the_last_arm_lacks_its_arrow() {
     for pattern in ["B", "B(n)", "b", "\"b\"", "User u"] {
-        for (behind, found) in [("\n", "a line break"), (" ", "`}`")] {
+        for behind in ["\n", " "] {
             let input = format!("x = match (s) {{\n  A => a()\n  {pattern}{behind}}}\ny = 2\n");
             let end = at(&input, &format!("\n  {pattern}"), 0).end;
-            let expected = missing(end, "`=>`", found);
+            let place = place_behind(&input, end);
+            let expected =
+                diag(S020::Arrow { place }, end..end, "").with_its_edit(Entry::Body, &input);
             let checked = check(Entry::Body, &input);
             assert_eq!(checked.diags, [expected], "{input:?}");
             assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2, "{input:?}");

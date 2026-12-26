@@ -7,7 +7,7 @@
 
 use laros_diagnostics::{
     Code, Message, NoteId,
-    messages::{F034, S020},
+    messages::{F034, S065},
 };
 use laros_hir::{
     BodyOwner, BodySourceMap, FileKind, classify_file_kind, lower_body, lower_item_tree,
@@ -196,10 +196,9 @@ fn an_impl_with_no_type_is_one_syntax_error() {
         reported("lib/a.lr", src),
         [Reported {
             at: "impl".len().."impl".len(),
-            ..Reported::saying(S020 {
-                expected: NoteId::AType,
-                found: NoteId::Quoted.with(["{"]),
-                fix: NoteId::AddHere.with([NoteId::AType])
+            ..Reported::saying(S065::Value {
+                sign: "impl",
+                what: NoteId::MissingType
             })
         }]
     );
@@ -246,10 +245,9 @@ fn a_timers_unknown_type_and_its_missing_name_are_one_error_each() {
                     let ty = at(&src, "Ordr", 0);
                     ty.end..ty.end
                 },
-                ..Reported::saying(S020 {
-                    expected: NoteId::AName,
-                    found: NoteId::Quoted.with([")"]),
-                    fix: NoteId::AddHere.with([NoteId::AName])
+                ..Reported::saying(S065::Value {
+                    sign: "Ordr",
+                    what: NoteId::MissingName
                 })
             },
             no_type(&src, "Ordr", 0, Some("Order")),

@@ -12,3 +12,4 @@ SOURCE_FILE@0..1
 S022@0..1 "}"
     close: }
     open: {
+    not safe: ""

@@ -3,28 +3,23 @@
 //! as if the run weren't there.
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S020, S065, S077},
+    NoteId,
+    messages::{S020, S065},
     words::Place,
 };
 use laros_syntax::SyntaxKind;
 
-use super::behind_the_token_before;
-use crate::{Diag, Entry, assert_errors, assert_parse, at, diag, of_word};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, diag, of_word};
 
 fn cant_start_a_statement(input: &str, run: &str) -> Diag {
-    diag(S077 { found: run }, at(input, run, 0), run)
-}
-
-fn value_missing_after(input: &str, found: &str, nth: usize, operator: &str) -> Diag {
     diag(
-        S065 {
-            sign: operator,
-            what: NoteId::MissingValue,
+        S020::Leftover {
+            found: NoteId::This,
         },
-        behind_the_token_before(input, found, nth),
-        "",
+        at(input, run, 0),
+        run,
     )
+    .not_safe("")
 }
 
 #[test]
@@ -72,11 +67,8 @@ fn two_commas_with_no_argument_are_one_error() {
         Entry::Body,
         input,
         &[diag(
-            S020 {
-                expected: NoteId::AnArgument,
+            S020::Leftover {
                 found: NoteId::Quoted.with([",,"]),
-                fix: NoteId::RemoveOrWriteInItsPlace
-                    .with([NoteId::Quoted.with([",,"]), Arg::from(NoteId::AnArgument)]),
             },
             at(input, ",,", 0),
             ",,",
@@ -92,7 +84,15 @@ fn a_run_of_operators_after_an_operator_is_one_missing_value() {
     let checked = assert_errors(
         Entry::Body,
         input,
-        &[value_missing_after(input, "*", 1, "*")],
+        &[diag(
+            S065::Value {
+                sign: "*",
+                what: NoteId::MissingValue,
+            },
+            behind(input, "*", 0),
+            "",
+        )
+        .not_safe_over(at(input, "* ", 0), "")],
     );
     assert_eq!(checked.count(SyntaxKind::ERROR), 1);
     assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2);
@@ -108,7 +108,15 @@ fn the_specs_operator_run_case_is_one_error_and_the_next_line_parses() {
     let checked = assert_errors(
         Entry::File,
         input,
-        &[value_missing_after(input, "*", 0, "+")],
+        &[diag(
+            S065::Value {
+                sign: "+",
+                what: NoteId::MissingValue,
+            },
+            behind(input, "+", 0),
+            "",
+        )
+        .not_safe_over(at(input, "+", 0), "")],
     );
     assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 2);
     assert_eq!(checked.count(SyntaxKind::BIN_EXPR), 1);

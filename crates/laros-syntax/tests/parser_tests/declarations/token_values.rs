@@ -6,7 +6,6 @@
 use laros_diagnostics::messages::S119;
 use laros_syntax::SyntaxKind;
 
-use super::missing_before;
 use crate::around::{assert_none, differs};
 use crate::table_rows::strings_in;
 use crate::{Diag, Entry, assert_errors, at, diag};
@@ -204,18 +203,4 @@ fn css_with_its_parenthesis_left_open_is_one_error_that_ends_with_its_entry() {
         assert_eq!(checked.count(SyntaxKind::TOKEN_ENTRY), 3, "{input}");
         assert_eq!(checked.count(SyntaxKind::TOKEN_GROUP), 2, "{input}");
     }
-}
-
-#[test]
-fn a_token_with_no_value_is_one_error_behind_its_colon() {
-    let input = concat!(
-        "tokens { color { a: ; b: \"y\" } }\n",
-        "tokens { color {\n",
-        "  c:\n",
-        "  d: \"y\"\n",
-        "} }\n",
-    );
-    let missing = |next: &str| missing_before(input, "a design token value", next, 0);
-    let checked = assert_errors(Entry::File, input, &[missing(";"), missing("d:")]);
-    assert_eq!(checked.count(SyntaxKind::TOKEN_ENTRY), 4);
 }

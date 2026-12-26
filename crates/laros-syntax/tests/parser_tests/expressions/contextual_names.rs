@@ -1,7 +1,7 @@
 //! Contextual keywords are ordinary names outside their position (Language
 //! specification → Lexical structure → Keywords → Contextual keywords).
 
-use laros_diagnostics::{NoteId, messages::S020};
+use laros_diagnostics::messages::S020;
 use laros_syntax::{ast, ast::AstNode};
 
 use crate::{Entry, assert_parse, diag};
@@ -152,17 +152,7 @@ fn a_call_of_mount_above_an_assignment_is_a_call_and_an_assignment() {
 /// With a type after it the word starts a declaration, whose name is missing at the line's end.
 #[test]
 fn a_mount_without_its_name_is_one_error_and_the_line_below_is_a_statement() {
-    let no_name = |start: usize| {
-        diag(
-            S020 {
-                expected: NoteId::AName,
-                found: NoteId::ALineBreak,
-                fix: NoteId::AddHere.with([NoteId::AName]),
-            },
-            start..start,
-            "",
-        )
-    };
+    let no_name = |start: usize| diag(S020::NameAfterAType { kind: "variable" }, start..start, "");
     for word in ["mount", "ref"] {
         let input = format!("{word} Pro\nx = 1\n{word} Pro\n");
         let line = word.len() + " Pro".len();

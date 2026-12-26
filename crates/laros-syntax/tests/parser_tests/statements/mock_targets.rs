@@ -6,11 +6,11 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S076},
+    messages::{S020, S065},
 };
 use laros_syntax::SyntaxKind;
 
-use crate::{Entry, assert_errors, assert_parse, at, diag};
+use crate::{Entry, assert_errors, assert_parse, at, behind, diag};
 
 fn in_a_test(line: &str) -> String {
     format!("test \"t\" {{\n  {line}\n}}\n")
@@ -58,14 +58,13 @@ fn a_mock_target_ending_in_a_dot_is_one_error_behind_the_dot() {
         Entry::File,
         &input,
         &[diag(
-            S020 {
-                expected: NoteId::AMemberName,
-                found: NoteId::Quoted.with(["=>"]),
-                fix: NoteId::AddHere.with([NoteId::AMemberName]),
+            S020::AfterADot {
+                before: NoteId::Quoted.with(["db"]),
             },
             at(&input, " =>", 0).start..at(&input, " =>", 0).start,
             "",
-        )],
+        )
+        .not_safe_over(at(&input, ".", 0), "")],
     );
 }
 
@@ -77,6 +76,6 @@ fn a_mock_with_no_target_is_one_error() {
         "mock_with_no_target",
         Entry::File,
         &input,
-        &[diag(S076 {}, at(&input, "=>", 0), "=>")],
+        &[diag(S065::Mock {}, behind(&input, "mock", 0), "")],
     );
 }

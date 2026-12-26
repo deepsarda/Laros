@@ -12,111 +12,51 @@ macro_rules! syntax_notes {
 
             /// Code, in backquotes: a quoted token, or a token the parser expected.
             Quoted => "`«0»`",
-            /// Either of two tokens the parser expected, each in backquotes.
-            EitherQuoted => "`«0»` or `«1»`",
-            /// Where the text ends, as "found …" names it.
-            EndOfFile => "end of file",
-
-            // The fix for something expected and not found, after the message's "found".
-
-            /// What's missing, before the token found: `«0»` is what was expected.
-            AddHere => "Add «0» here.",
-            /// A token found that belongs to nothing there, like an operator where a member goes:
-            /// `«0»` is the token, `«1»` what was expected.
-            RemoveOrWriteInItsPlace => "Remove «0», or write «1» in its place.",
-
 
             // What the parser expected, after "expected".
 
-            /// An attribute's name, after `@`.
-            AnAttributeName => "an attribute name",
             /// A field of a record or a collection.
             AField => "a field",
-            /// A member of a union.
-            AUnionMember => "a union member",
             /// A function signature in an `interface`.
             AFunctionSignature => "a function signature",
-            /// A name an import brings in.
-            AnImportedName => "an imported name",
             /// The quoted path after `from`.
             AModulePath => "a module path string",
-            /// A test's name, after `test`.
-            ATestName => "a test name string",
-            /// A type's name, after a `.` in a qualified type.
-            ATypeName => "a type name",
-            /// A type.
-            AType => "a type",
-            /// What's missing after an operator, a `=`, a `:` or a keyword (`S065`).
+            // What's missing after a sign or a word (`S065`).
+
+            /// After an operator, a `=`, a `:` or a keyword.
             MissingValue => "value",
-            /// What's missing after `is` (`S065`).
+            /// After `is`, or a `<`.
             MissingType => "type",
-            /// What's missing after a rate's `per` (`S065`).
+            /// After an `@`, or the `<` of a tag.
+            MissingName => "name",
+            /// After the `=` or a `|` of a union.
+            MissingCase => "case",
+            /// After a rate's `per`.
             MissingDuration => "duration",
-            /// A name.
-            AName => "a name",
-            /// A call's argument.
-            AnArgument => "an argument",
-            /// A pattern.
-            APattern => "a pattern",
-            /// The name after `.` or `?.`: a field, a method, or a member of a module, like a
-            /// `db/` file or its function (Lexical structure → Keywords).
-            AMemberName => "a member name",
-            /// A tag's name, after `<`.
-            ATagName => "a tag name",
-            /// An entry of a `head` block.
-            AHeadEntry => "a head entry",
-            /// A setting's name in `config`.
-            AConfigSetting => "a config setting's name",
-            /// A design token's value, after `:`.
-            ADesignTokenValue => "a design token value",
-            /// A declaration in an `env` block.
-            AnEnvDeclaration => "an environment declaration",
-            /// A group in a `tokens` or a `theme` block.
-            ATokenGroup => "a token group",
-            /// An entry of a design token group.
-            ATokenEntry => "a token entry",
-            /// An arm of a `match`; also what holds a misplaced `head` or `style`.
-            AMatchArm => "a `match` arm",
+
+            // Where something is missing (`S020`): the text that its error is marked behind.
+
+            /// A name, a keyword or a number, `«0»`.
+            AfterWord => "after `«0»`",
+            /// A string.
+            AfterThisText => "after this text",
+            /// Anything else.
+            Here => "here",
+            /// What stands before a `.`, where that's no name (`S020`).
+            ThisValue => "this value",
+
+            // What doesn't fit (`S020`), where it's more than a word or a sign.
+
+            /// A string.
+            ThisText => "This text",
+            /// An element.
+            ThisTag => "This tag",
+            /// Anything else.
+            This => "This",
             /// A statement of a block.
             AStatement => "a statement",
-            /// An item of a list literal.
-            AListItem => "a list item",
-            /// A key and its value in a map literal, or a field in braces with no type before them.
-            AMapEntry => "a map entry",
-
-            // What starts on the line of the one before, after "starts".
-
-            /// A statement.
-            AnotherStatement => "another statement",
-            /// An import.
-            AnotherImport => "another import",
-            /// A declaration.
-            AnotherDeclaration => "another declaration",
-            /// A function in an `impl` or an `interface`.
-            AnotherFunction => "another function",
-            /// An arm of a `match`.
-            AnotherArm => "another arm",
-            /// A group of a `tokens` or a `theme` block.
-            AnotherGroup => "another group",
-
-            // What closes an opening never closed, after "Close it with".
-
-            /// A block's `}`.
-            CloseBlock => "`}` where its block ends",
-            /// Type arguments' `>`.
-            CloseTypeArguments => "`>` after its type arguments",
-            /// Type arguments' `>`, on the line they all stand on: what's written, closed.
-            CloseTypeArgumentsOnItsLine => "`>` on its line: «0»>",
-            /// A case pattern's `)`.
-            CloseCaseFields => "`)` after the case's fields",
-            /// A `style` block's `}`.
-            CloseCss => "`}` where its CSS ends",
-            /// An `@{` hole's `}` that spans lines.
-            CloseHole => "`}` where its code ends",
-            /// A start tag's end.
-            CloseStartTag => "`>` or `/>`",
-            /// A `"""` string's `"""`.
-            CloseMultilineString => "`\"\"\"` on its own line",
+            /// A pattern.
+            APattern => "a pattern",
 
             // A string's quotes, after "uses" or "not in".
 

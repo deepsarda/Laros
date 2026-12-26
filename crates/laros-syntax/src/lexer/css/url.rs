@@ -1,8 +1,8 @@
 //! Unquoted CSS `url(…)` tokens (Language specification → Styles → Syntax, rule 7).
 
 use laros_diagnostics::{
-    Arg, Diagnostic, NoteId, enough_to_show,
-    messages::{S016, S060, S185},
+    Arg, Diagnostic, Edit, NoteId, enough_to_show,
+    messages::{S021, S060, S185},
 };
 
 use crate::SyntaxKind;
@@ -154,8 +154,10 @@ pub(super) fn scan_unquoted_css_url(
     let (opening, rest) = text[start..i].split_at(OPENING_LEN);
     let address = unclosed_address(rest);
     let err = reads_property(src, (start, i), address).unwrap_or_else(|| {
-        let fixed = closed_url(opening, address);
-        src.error(S016 { example: fixed }, start, i)
+        let address_end = start + OPENING_LEN + address.len();
+        let closed = closed_url(opening, address);
+        src.error(S021::AddressInAStyle {}, start, start + OPENING_LEN)
+            .with_edit(Edit::safe_replace(src.at(start, address_end), closed))
     });
     (SyntaxKind::CSS_UNCLOSED_URL, i - start, Some(err))
 }

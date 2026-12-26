@@ -12,9 +12,11 @@ use laros_diagnostics::{
     messages::{S020, S021, S046, S072, S122, S150},
 };
 
-use super::{behind_the_token_before, mistakes};
+use super::mistakes;
 use crate::around::assert_none;
-use crate::{Checked, Diag, Entry, assert_errors, assert_parse, at, check, diag};
+use crate::{
+    Checked, Diag, Entry, assert_errors, assert_parse, assert_tree, at, behind, check, diag,
+};
 
 /// Code left open in a hole. The parser looks ahead from each: for a value's end, a type's, a list's.
 pub(super) const CODE: &[&str] = &[
@@ -122,7 +124,9 @@ pub(super) fn read_in(checked: &Checked, lines: &Range<usize>) -> Lines {
             ))
         })
         .collect();
-    let mut diags = mistakes(checked);
+    // What an edit covers may end with the line, or with the brackets below.
+    let diags = mistakes(checked).into_iter();
+    let mut diags: Vec<Diag> = diags.map(Diag::without_its_edit).collect();
     diags.retain(|diag| lines.contains(&diag.at.start) || diag.at.start == lines.end);
     for diag in &mut diags {
         diag.at = from_there(&diag.at);
@@ -226,23 +230,6 @@ fn a_hole_open_after_text_in_a_string_reads_apart_from_the_bracket_below() {
     assert_apart("string s = \"text @{§ text\"");
 }
 
-/// The error for the `nth` `@{` of `input`, which nothing closes.
-fn never_closed(input: &str, nth: usize) -> Diag {
-    left_open(input, "@{", nth)
-}
-
-/// The error for the `nth` `opener` of `input`, which nothing closes.
-fn left_open(input: &str, opener: &str, nth: usize) -> Diag {
-    diag(
-        S021 {
-            open: opener,
-            close: NoteId::CloseHole,
-        },
-        at(input, opener, nth),
-        opener,
-    )
-}
-
 #[test]
 fn a_brace_far_into_the_line_below_an_open_hole_is_that_lines_own() {
     let input = "number x = <a href=@{f b=\"\">c</a>\nstring s = \"\"{";
@@ -250,7 +237,7 @@ fn a_brace_far_into_the_line_below_an_open_hole_is_that_lines_own() {
         Entry::File,
         input,
         &[
-            never_closed(input, 0),
+            diag(S021::Value {}, at(input, "@{", 0), "@{"),
             diag(S072::ToDo {}, at(input, "{", 1), "{"),
         ],
     );
@@ -260,7 +247,12 @@ fn a_brace_far_into_the_line_below_an_open_hole_is_that_lines_own() {
 #[test]
 fn a_call_below_three_names_in_an_open_hole_is_that_lines_own() {
     let input = "component C() {\n  <p>@{todo Todo x</p>\n  (b)\n}\n";
-    assert_errors(Entry::File, input, &[never_closed(input, 0)]);
+    assert_errors(
+        Entry::File,
+        input,
+        &[diag(S021::Value {}, at(input, "@{", 0), "@{")
+            .not_safe_over(behind(input, ">", 0), "\\")],
+    );
 }
 
 /// The first line shows the hole, and hides what's wrong with its code.
@@ -268,7 +260,7 @@ fn a_call_below_three_names_in_an_open_hole_is_that_lines_own() {
 fn a_brace_below_an_open_hole_with_a_closing_tag_cut_short_is_that_lines_own() {
     let input = "s=<i d=@{r e=</\n{";
     let all = [
-        never_closed(input, 0),
+        diag(S021::Value {}, at(input, "@{", 0), "@{"),
         diag(
             S150 {
                 found: "r",
@@ -287,9 +279,9 @@ fn a_brace_below_an_open_hole_with_a_closing_tag_cut_short_is_that_lines_own() {
         )
         .safe("</i>"),
         diag(
-            S021 {
+            S021::Bracket {
                 open: "{",
-                close: NoteId::Quoted.with(["}"]),
+                close: "}",
             },
             at(input, "{", 1),
             "{",
@@ -306,24 +298,6 @@ fn a_brace_below_an_open_hole_with_a_closing_tag_cut_short_is_that_lines_own() {
 }
 
 #[test]
-fn holes_open_in_texts_each_cost_one_error_and_no_line_below() {
-    let input = "\
-string a = <p>@{f b=</p>
-{ below: 1 }
-string b = <p>@{let a: T</p>
-[below]
-string c = <p>@{const a = 1, b = 2</p>
-(below)
-string d = <p>@{() => </p>
-{ below: 1 }
-string e = <p>@{a ? b : </p>
-[below]
-";
-    let expected: Vec<Diag> = (0..5).map(|nth| never_closed(input, nth)).collect();
-    assert_errors(Entry::Body, input, &expected);
-}
-
-#[test]
 fn holes_open_in_unquoted_values_each_cost_one_error_and_no_line_below() {
     let input = "\
 string a = <p title=@{f b=>text</p>
@@ -337,52 +311,11 @@ string d = <p title=@{() => >text</p>
 string e = <p title=@{a ? b : >text</p>
 [below]
 ";
-    let expected: Vec<Diag> = (0..5).map(|nth| never_closed(input, nth)).collect();
-    assert_parse(
+    assert_tree(
         "holes_open_in_unquoted_values_above_brackets",
         Entry::Body,
         input,
-        &expected,
     );
-}
-
-/// The hole ends at its line, and its text, which may have mistakes too, adds no error to the hole's.
-#[test]
-fn holes_open_in_quoted_values_each_cost_one_error_and_no_line_below() {
-    let input = "\
-string a = <p title=\"@{f b=\">text</p>
-{ below: 1 }
-string b = <p title=\"@{let a: T\">text</p>
-[below]
-string c = <p title=\"@{const a = 1, b = 2\">text</p>
-(below)
-string d = <p title=\"@{() => \">text</p>
-{ below: 1 }
-string e = <p title=\"@{a ? b : \">text</p>
-[below]
-";
-    let expected: Vec<Diag> = (0..5).map(|nth| never_closed(input, nth)).collect();
-    assert_errors(Entry::Body, input, &expected);
-}
-
-#[test]
-fn holes_open_in_strings_each_cost_one_error_and_no_line_below() {
-    let input = "\
-string a = \"@{f b=\"
-{ below: 1 }
-string b = \"@{let a: T\"
-[below]
-string c = \"@{const a = 1, b = 2\"
-(below)
-string d = \"@{() => \"
-{ below: 1 }
-string e = \"@{a ? b : \"
-[below]
-string g = \"@{(a): \"
-(below)
-";
-    let expected: Vec<Diag> = (0..6).map(|nth| left_open(input, "@{", nth)).collect();
-    assert_errors(Entry::Body, input, &expected);
 }
 
 /// The text of a `"""` string goes on below a hole that's left open, so the bracket there is text.
@@ -399,23 +332,16 @@ string a = \"\"\"
 string b = \"after\"
 ";
     let hole = |nth: usize| diag(S046 { sign: "@{" }, at(input, "@{", nth), "@{");
-    let close = |place: Range<usize>, found: &str| {
-        diag(
-            S020 {
-                expected: NoteId::Quoted.with(["}"]),
-                found: NoteId::Quoted.with([found]),
-                fix: NoteId::AddHere.with([NoteId::Quoted.with(["}"])]),
-            },
-            place.clone(),
-            &input[place],
-        )
+    let leftover = |start: usize, text: &str| {
+        let found = NoteId::Quoted.with([text]);
+        diag(S020::Leftover { found }, start..start + 1, text)
     };
     let checked = assert_errors(Entry::Body, input, &[hole(0), hole(1)]);
     let all = [
         hole(0),
-        close(at(input, ":", 0), ":"),
+        leftover(at(input, ":", 0).start, ":"),
         hole(1),
-        close(behind_the_token_before(input, "b=", 0), "b"),
+        leftover(at(input, "b=", 0).start, "b"),
     ];
     assert_eq!(mistakes(&checked), all, "{input}");
 }

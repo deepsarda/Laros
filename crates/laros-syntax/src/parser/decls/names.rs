@@ -8,11 +8,16 @@ use laros_diagnostics::{
 
 use crate::SyntaxKind;
 use crate::parser::decls::strings::skip_string_left_open;
-use crate::parser::{Parser, note};
+use crate::parser::{Missing, Parser};
 
 /// A name being declared: `NAME_DEF`. Without one, one error at the token and no node.
 pub(crate) fn parse_name_def(p: &mut Parser<'_>) {
-    parse_name(p, SyntaxKind::NAME_DEF);
+    parse_name(p, SyntaxKind::NAME_DEF, Missing::Name);
+}
+
+/// [`parse_name_def`] for the name of what's called `what`, like a parameter, after its type.
+pub(crate) fn parse_name_of(p: &mut Parser<'_>, what: &str) {
+    parse_name(p, SyntaxKind::NAME_DEF, Missing::NameOf(what));
 }
 
 /// [`parse_name_def`], returning where the name is.
@@ -24,7 +29,7 @@ pub(super) fn parse_new_name(p: &mut Parser<'_>) -> Option<TextRange> {
 
 /// A name being used: `NAME_REF`. Without one, one error at the token and no node.
 pub(crate) fn parse_name_ref(p: &mut Parser<'_>) {
-    parse_name(p, SyntaxKind::NAME_REF);
+    parse_name(p, SyntaxKind::NAME_REF, Missing::Name);
 }
 
 /// A name as a `kind` node. A missing name is an error at the token where it should
@@ -32,8 +37,8 @@ pub(crate) fn parse_name_ref(p: &mut Parser<'_>) {
 /// around takes the token into an error node of its own. A keyword on the name's line is
 /// the name its writer meant: one error at it, in an error node, and what follows reads
 /// as it would after a name. So are a `_` and a number where a name is declared. A string left
-/// open is read there, with its own error.
-fn parse_name(p: &mut Parser<'_>, kind: SyntaxKind) {
+/// open is read there, with its own error. Without any of them, the name is `missing`.
+fn parse_name(p: &mut Parser<'_>, kind: SyntaxKind, missing: Missing<'_>) {
     if p.at(SyntaxKind::NAME) {
         let m = p.start();
         p.bump();
@@ -53,7 +58,7 @@ fn parse_name(p: &mut Parser<'_>, kind: SyntaxKind) {
             why,
         });
     } else if !skip_string_left_open(p) {
-        p.error_expected(note(NoteId::AName));
+        p.error_expected(missing);
     }
 }
 

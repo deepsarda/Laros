@@ -4,30 +4,27 @@
 //! closed is part of that mistake, with no error of its own, and "a broken statement resumes at the
 //! next line that can start one" (rule 3).
 
-use laros_diagnostics::{Arg, NoteId, messages::S020};
+use laros_diagnostics::messages::S021;
 
-use super::behind_the_token_before;
 use crate::reads_as::assert_reads_as;
-use crate::{Entry, assert_parse, diag};
+use crate::{Entry, assert_parse, at, behind, diag};
 
-/// The error at the first `;` of `input`, in a list of items that `close` ends.
-fn cut_off(input: &str, close: &str) -> crate::Diag {
-    diag(
-        S020 {
-            expected: NoteId::EitherQuoted.with([Arg::from(","), Arg::from(close)]),
-            found: NoteId::Quoted.with([";"]),
-            fix: NoteId::AddHere
-                .with([NoteId::EitherQuoted.with([Arg::from(","), Arg::from(close)])]),
-        },
-        behind_the_token_before(input, ";", 0),
-        "",
-    )
+/// The error at the bracket of `input` that `close` closes and nothing does.
+fn cut_off(entry: Entry, input: &str, close: &'static str) -> crate::Diag {
+    let open = match close {
+        ")" => "(",
+        "]" => "[",
+        _ => "{",
+    };
+    let cut = &input[..at(input, ";", 0).start];
+    let start = cut.rfind(open).expect("the open bracket");
+    diag(S021::Bracket { open, close }, start..start + 1, open).with_its_edit(entry, input)
 }
 
 /// Each `(broken, close, meant)` has a `;` where `close` goes, and `meant` has `close` there.
-fn assert_cut_off(entry: Entry, cases: &[(&str, &str, &str)]) {
+fn assert_cut_off(entry: Entry, cases: &[(&str, &'static str, &str)]) {
     for (broken, close, meant) in cases {
-        let expected = [cut_off(broken, close)];
+        let expected = [cut_off(entry, broken, close)];
         assert_reads_as(entry, broken, meant, &[";"], &expected);
     }
 }
@@ -87,9 +84,25 @@ fn a_declarations_parameters_are_one_error_and_the_declaration_below_stays() {
 #[test]
 fn the_tree_of_lists_cut_off_keeps_their_items_and_the_lines_around_them() {
     let input = "a()\nf(1;\nb()\n";
-    let expected = [cut_off(input, ")")];
+    let expected = [diag(
+        S021::Bracket {
+            open: "(",
+            close: ")",
+        },
+        at(input, "(", 1),
+        "(",
+    )
+    .safe_over(behind(input, "1", 0), ")")];
     assert_parse("call_cut_off_by_a_semicolon", Entry::Body, input, &expected);
     let input = "a()\nx = [1, 2;\nb()\n";
-    let expected = [cut_off(input, "]")];
+    let expected = [diag(
+        S021::Bracket {
+            open: "[",
+            close: "]",
+        },
+        at(input, "[", 0),
+        "[",
+    )
+    .safe_over(behind(input, "2", 0), "]")];
     assert_parse("list_cut_off_by_a_semicolon", Entry::Body, input, &expected);
 }

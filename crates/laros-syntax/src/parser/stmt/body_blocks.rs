@@ -3,20 +3,20 @@
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    Message, NoteId,
+    Message,
     messages::{S021, S097},
 };
 
 use crate::SyntaxKind;
 use crate::lexer::{Mode, tag_name_len};
-use crate::parser::{Nest, Parser, decls, expr, note};
+use crate::parser::{Nest, Parser, decls, expr};
 
 pub(super) fn parse_head_block(p: &mut Parser<'_>) {
     let m = p.start();
     p.bump(); // `head`
     let _ = p.nested(Nest::Block, |p| {
         p.bump(); // `{`
-        decls::parse_fields(p, SyntaxKind::R_BRACE, NoteId::AHeadEntry, |p| {
+        decls::parse_fields(p, SyntaxKind::R_BRACE, |p| {
             parse_head_entry(p);
             p.eat_swallowed_block();
         });
@@ -38,7 +38,7 @@ fn parse_head_entry(p: &mut Parser<'_>) {
     } else if expr::at_expr_start(p) {
         parse_value_that_is_no_head_entry(p);
     } else {
-        p.error_in_place_of(note(NoteId::AHeadEntry));
+        p.error_leftover_here();
     }
 }
 
@@ -67,7 +67,7 @@ fn parse_value_that_is_no_head_entry(p: &mut Parser<'_>) {
     let from = p.checkpoint();
     if expr::parse_expr_or_target(p).is_none() {
         m.abandon(p);
-        p.error_in_place_of(note(NoteId::AHeadEntry));
+        p.error_leftover_here();
         return;
     }
     // What's skipped after the value is part of the one error, whatever is wrong in it.
@@ -133,24 +133,9 @@ pub(super) fn parse_style_block(p: &mut Parser<'_>) {
             p.bump();
         }
         if closed && let Some(&rule) = rules.first() {
-            let opener = p.quote(rule);
-            p.error_at(
-                S021 {
-                    open: opener,
-                    close: NoteId::CloseBlock,
-                },
-                rule,
-            );
+            p.error_at(S021::Brace {}, rule);
         } else if !closed {
-            let opener = p.quote(open);
-            let closer = note(NoteId::CloseCss);
-            p.report_unclosed(
-                S021 {
-                    open: opener,
-                    close: closer,
-                },
-                open,
-            );
+            p.report_unclosed(S021::Brace {}, open);
         }
         p.switch_mode(Mode::Code);
     });

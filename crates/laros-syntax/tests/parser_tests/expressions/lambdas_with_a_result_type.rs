@@ -11,7 +11,7 @@ use crate::{Diag, Entry, at, diag};
 fn result_type(input: &str, ty: &str) -> Diag {
     let colon = at(input, ty, 0).start;
     diag(
-        S020 {
+        S020::WithAdvice {
             expected: NoteId::Quoted.with(["=>"]),
             found: NoteId::Quoted.with([":"]),
             fix: NoteId::RemoveIt.with([ty]),

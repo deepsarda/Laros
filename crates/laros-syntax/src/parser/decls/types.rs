@@ -1,22 +1,20 @@
 //! Type expressions and type argument lists.
 
-use laros_base::TextRange;
+use laros_base::{TextRange, TextSize};
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S021, S105, S112, S114},
+    Edit, NoteId,
+    messages::{S021, S112, S114, S148},
 };
 
 use crate::SyntaxKind;
-use crate::lexer::range_usize;
 use crate::parser::ahead::code_at;
 use crate::parser::decls::dispatch;
-use crate::parser::decls::lists::skip_extra_commas;
 use crate::parser::decls::script_function::skip_to;
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::expr::{at_ternary, eat_arrow};
 use crate::parser::foreign::{self, Form, Takes, parse_refused_type, refused_in_laros, type_at};
 use crate::parser::type_scan::TypeNames;
-use crate::parser::{Checkpoint, CompletedMarker, Nest, Parser, either, note, token};
+use crate::parser::{Checkpoint, CompletedMarker, Missing, Nest, Parser};
 
 /// A function's return type, or a type argument: `void`, or a type that's declared.
 pub(crate) fn parse_return_type(p: &mut Parser<'_>) {
@@ -113,8 +111,7 @@ pub(super) fn at_question(p: &mut Parser<'_>) -> bool {
 
 /// Takes each `?` at the cursor after the one a type may have, in an error node with one error.
 /// The type, which starts at `from`, is still one that allows `null`. With another language's name
-/// in it, like `int`, the error writes Laros's, so the name is part of the same mistake: then the
-/// whole type is an error node, where nothing is looked up.
+/// in it, like `int`, the whole type is an error node, where nothing is looked up.
 fn refuse_second_question(
     p: &mut Parser<'_>,
     ty: CompletedMarker,
@@ -132,21 +129,12 @@ fn refuse_second_question(
     let mut is_foreign = false;
     if let (Some(ty), Some(whole), Some(extra)) = (written, p.span_since(from), p.span_since(extra))
     {
-        let base = if let Some(base) = refused_in_laros(p, ty, whole) {
-            is_foreign = true;
-            Arg::Text(base.into())
-        } else {
-            let base = p.text()[ty].trim_end_matches(['?', ' ']);
-            let start = usize::from(ty.start());
-            p.quote(range_usize(start, start + base.len()))
-        };
-        p.error_at(
-            S105 {
-                found: p.quote(whole),
-                right: base,
-            },
-            extra,
-        );
+        is_foreign = refused_in_laros(p, ty, whole).is_some();
+        // In `string??`, the first one is right.
+        let (right, right_len) = if nullable { ("", 0) } else { ("?", 1) };
+        let too_many = TextRange::new(extra.start() + TextSize::new(right_len), extra.end());
+        p.error_at(S148 { close: "?" }, too_many);
+        p.fix_last_error(Edit::safe_replace(p.anchor(extra), right));
     }
     let mut node = match wrap {
         Some(wrap) => wrap.complete(p, SyntaxKind::NULLABLE_TYPE),
@@ -202,10 +190,9 @@ fn parse_type_without_null(p: &mut Parser<'_>) -> Option<CompletedMarker> {
         }
         SyntaxKind::NAME => {
             let m = p.start();
-            let start = p.checkpoint();
             bump_type_name(p);
             if p.at(SyntaxKind::LT) && !p.current_break_before() {
-                parse_type_arg_list(p, Some(start));
+                parse_type_arg_list(p);
             }
             m.complete(p, SyntaxKind::NAME_TYPE)
         }
@@ -214,7 +201,7 @@ fn parse_type_without_null(p: &mut Parser<'_>) -> Option<CompletedMarker> {
         // takes that token into its own error node.
         _ => {
             if !skip_string_left_open(p) {
-                p.error_expected_here(note(NoteId::AType));
+                p.error_expected_here(Missing::After(NoteId::MissingType));
             }
             return None;
         }
@@ -229,7 +216,7 @@ fn bump_type_name(p: &mut Parser<'_>) {
         if p.at(SyntaxKind::NAME) && !(p.current_break_before() && dispatch::at_declaration(p)) {
             p.bump();
         } else {
-            p.error_expected_here(note(NoteId::ATypeName));
+            p.error_nothing_after_dot();
             break;
         }
     }
@@ -248,7 +235,7 @@ pub(super) enum NameAlone {
 pub(super) fn refuse_declaration_as_type(p: &mut Parser<'_>) -> bool {
     let missing = dispatch::at_declaration_for_type(p);
     if missing {
-        p.error_expected_here(note(NoteId::AType));
+        p.error_expected_here(Missing::After(NoteId::MissingType));
     }
     missing
 }
@@ -273,7 +260,7 @@ pub(super) fn parse_type_name(p: &mut Parser<'_>, site: NameAlone) -> Option<Com
     let name = p.span_since(from);
     let args = p.checkpoint();
     let err = p.start();
-    parse_type_arg_list(p, Some(from));
+    parse_type_arg_list(p);
     err.complete(p, SyntaxKind::ERROR);
     if let (Some(name), Some(range)) = (name, p.span_since(args))
         && !p.found_mistake_since(from)
@@ -309,7 +296,7 @@ fn parse_paren_or_function_type(p: &mut Parser<'_>) -> CompletedMarker {
         let mut count = 0usize;
         while !p.at(SyntaxKind::R_PAREN) && !p.at(SyntaxKind::EOF) {
             if p.at(SyntaxKind::COMMA) {
-                skip_extra_commas(p, NoteId::AType);
+                p.skip_extra_commas();
                 continue;
             }
             let _ = parse_type_node(p);
@@ -328,7 +315,7 @@ fn parse_paren_or_function_type(p: &mut Parser<'_>) -> CompletedMarker {
     match count {
         Ok(1) => m.complete(p, SyntaxKind::PAREN_TYPE),
         Ok(_) => {
-            p.error_expected_here(token("=>"));
+            p.error_expected_here(Missing::ArrowOfType);
             m.complete(p, SyntaxKind::PAREN_TYPE)
         }
         Err(too_deep) => {
@@ -338,27 +325,26 @@ fn parse_paren_or_function_type(p: &mut Parser<'_>) -> CompletedMarker {
     }
 }
 
-/// `<T, U>` of a type or a call, counted as one level of nesting. `type_start` is where the
-/// type it belongs to starts, for the message about a `>` that's missing.
+/// `<T, U>` of a type or a call, counted as one level of nesting.
 ///
 /// A line break where the `>` is missing ends the statement when the line-break rule says
 /// so (Language specification → Lexical structure → Statements and line breaks): the `<` is
 /// reported on its own line, and the next line isn't taken into the type.
-pub(crate) fn parse_type_arg_list(p: &mut Parser<'_>, type_start: Option<Checkpoint>) {
+pub(crate) fn parse_type_arg_list(p: &mut Parser<'_>) {
     let _ = p.nested(Nest::TypeArgs, |p| {
         let m = p.start();
         let open = p.current_range();
         let before = p.checkpoint();
         p.bump(); // `<`
         if p.at(SyntaxKind::GT) {
-            p.error_expected_here(note(NoteId::AType));
+            p.error_expected_here(Missing::After(NoteId::MissingType));
         }
         while !p.at(SyntaxKind::GT) && !p.at(SyntaxKind::EOF) {
             if p.at_enclosing_close_bracket() {
                 break;
             }
             if p.at(SyntaxKind::COMMA) {
-                skip_extra_commas(p, NoteId::AType);
+                p.skip_extra_commas();
                 continue;
             }
             let arg = p.checkpoint();
@@ -371,7 +357,7 @@ pub(crate) fn parse_type_arg_list(p: &mut Parser<'_>, type_start: Option<Checkpo
                 break;
             };
             if !p.found_mistake_since(arg) {
-                p.error_expected(either(",", ">"));
+                p.error_expected(Missing::Comma);
             }
             if !(at_type_start(p) && p.consumed_since(arg)) {
                 skip_to(p, next);
@@ -388,23 +374,20 @@ pub(crate) fn parse_type_arg_list(p: &mut Parser<'_>, type_start: Option<Checkpo
             // An argument that reported its own error, like an inner `<` left open on
             // the same line, is the one error.
             if !p.found_mistake_since(before) {
-                report_open_type_args(p, open, type_start);
+                p.report_unclosed(S021::Types {}, open);
             }
         } else if p.at(SyntaxKind::EOF) || p.at_enclosing_close_bracket() {
             // The text, or a bracket around the type, ends before its `>`.
             if !p.found_mistake_since(before) {
-                let opener = p.quote(open);
-                let closer = note(NoteId::CloseTypeArguments);
-                p.report_unclosed(
-                    S021 {
-                        open: opener,
-                        close: closer,
-                    },
-                    open,
-                );
+                p.report_unclosed(S021::Types {}, open);
             }
-        } else if !skip_string_left_open(p) && !p.found_mistake_since(before) {
-            p.error_expected(either(",", ">"));
+        } else if !skip_string_left_open(p)
+            && !p.found_mistake_since(before)
+            && !p.report_stray_close()
+        {
+            // `List<number f()`: what follows is no type of the list's.
+            p.error_at(S021::Types {}, open);
+            p.last_error_is_at_cursor();
         }
         m.complete(p, SyntaxKind::TYPE_ARG_LIST);
     });
@@ -439,24 +422,4 @@ fn end_of_wrong_arg(p: &mut Parser<'_>) -> Option<usize> {
         at = token.end;
     }
     None
-}
-
-/// The `<` of type arguments whose line ended before their `>`: never closed, as at the end of
-/// the text, and the fix closes them on their line when they all stand on it.
-fn report_open_type_args(p: &mut Parser<'_>, open: TextRange, type_start: Option<Checkpoint>) {
-    let opener = p.quote(open);
-    let written = type_start.and_then(|start| p.span_since(start));
-    let closer = match written {
-        Some(range) if !p.text()[range].contains(['\n', '\r']) => {
-            Arg::Note(NoteId::CloseTypeArgumentsOnItsLine, [p.quote(range)].into())
-        }
-        _ => note(NoteId::CloseTypeArguments),
-    };
-    p.report_unclosed(
-        S021 {
-            open: opener,
-            close: closer,
-        },
-        open,
-    );
 }

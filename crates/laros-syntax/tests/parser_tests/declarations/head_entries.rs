@@ -7,11 +7,10 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S021, S065, S097},
+    messages::{S020, S021, S065, S097},
 };
 
-use super::missing_before;
-use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, behind, diag};
 
 fn in_a_page(head: &str) -> String {
     format!("page P() {{\n  {head}\n}}\n")
@@ -89,15 +88,19 @@ fn entries_separated_by_commas_are_each_checked() {
 /// is: right behind the call, where the `,` is missing. The call stays an entry.
 #[test]
 fn what_follows_a_lines_call_is_one_error_behind_the_call() {
-    for (head, found, nth) in [
-        ("head { meta(name: \"a\").x }", ".", 0),
-        ("head { meta(a) meta(b) }", "meta", 1),
-    ] {
+    for head in ["head { meta(name: \"a\").x }", "head { meta(a) meta(b) }"] {
         let input = in_a_page(head);
         let checked = assert_errors(
             Entry::File,
             &input,
-            &[missing_before(&input, "`,` or `}`", found, nth)],
+            &[diag(
+                S020::CommaOrNewLine {
+                    place: NoteId::Here,
+                },
+                behind(&input, ")", 1),
+                "",
+            )
+            .with_its_edit(Entry::File, &input)],
         );
         assert_eq!(
             checked.count(laros_syntax::SyntaxKind::HEAD_ENTRY),
@@ -115,13 +118,14 @@ fn a_broken_value_in_head_is_its_own_error_only() {
         Entry::File,
         &input,
         &[diag(
-            S021 {
+            S021::Bracket {
                 open: "(",
-                close: NoteId::Quoted.with([")"]),
+                close: ")",
             },
             at(&input, "(", 1),
             "(",
-        )],
+        )
+        .safe_over(behind(&input, "(", 1), ")")],
     );
 
     let input = in_a_page("head { 1 + }");
@@ -130,13 +134,14 @@ fn a_broken_value_in_head_is_its_own_error_only() {
         Entry::File,
         &input,
         &[diag(
-            S065 {
+            S065::Value {
                 sign: "+",
                 what: NoteId::MissingValue,
             },
             at(&input, "+", 0).end..at(&input, "+", 0).end,
             "",
-        )],
+        )
+        .not_safe_over(at(&input, "+ ", 0), "")],
     );
 }
 

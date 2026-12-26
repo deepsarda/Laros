@@ -5,13 +5,14 @@
 //! tag's own. Holes that are closed, with code that looks like an attribute, are in
 //! `closed_holes_with_attributes_in_their_code`.
 
-use laros_diagnostics::NoteId;
+use laros_diagnostics::messages::S021;
 use laros_syntax::SyntaxKind;
 
-use super::left_open;
+use super::hole_left_open;
 use crate::around::{around, assert_none, differs};
+use crate::correct_holes::left_open::never_closed;
 use crate::recovery::{mistakes, one_for_each_line};
-use crate::{Diag, Entry, check};
+use crate::{Diag, Entry, check, diag};
 
 /// Code of a hole.
 const CODES: [&str; 8] = [
@@ -89,12 +90,9 @@ fn hole_differs((entry, text): (Entry, &str), code: &str) -> Option<String> {
     })
 }
 
-/// The error at a hole's `@{`, which stands at `start`.
+/// The error at the `@{` of an attribute's value, which stands at `start`.
 fn hole_error(start: usize) -> Diag {
-    Diag {
-        at: start..start + "@{".len(),
-        ..left_open("@{", "@{", 0, NoteId::CloseHole)
-    }
+    diag(S021::Value {}, start..start + "@{".len(), "@{")
 }
 
 #[test]
@@ -228,7 +226,9 @@ fn a_hole_left_open_in_content_before_what_looks_like_an_attribute_is_one_error(
     for text in texts {
         for code in codes {
             let written = format!("@{{{code}");
-            wrong.extend(differs(text, &written, "@{t}", hole_error));
+            wrong.extend(differs(text, &written, "@{t}", |start| {
+                never_closed(start, "@{")
+            }));
         }
     }
     assert_none(&wrong, texts.len() * codes.len());
@@ -249,9 +249,7 @@ fn holes_left_open_one_after_another_are_a_mistake_each() {
         ("<Card\n  title=@{t\n  body=@{b\n/>\n<i>z</i>\n", 2),
         ("<Card title=@{ body=@{ />\n<i>z</i>\n", 2),
     ] {
-        let expected: Vec<Diag> = (0..holes)
-            .map(|nth| left_open(input, "@{", nth, NoteId::CloseHole))
-            .collect();
+        let expected: Vec<Diag> = (0..holes).map(|nth| hole_left_open(input, nth)).collect();
         let checked = check(Entry::Content, input);
         assert_eq!(mistakes(&checked), expected, "{input:?}");
         let shown = one_for_each_line(input, expected);

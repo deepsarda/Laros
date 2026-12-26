@@ -5,22 +5,10 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S022, S067, S077},
+    messages::{S020, S022, S067},
 };
 
-use crate::{Diag, Entry, assert_errors, at, diag};
-
-/// `cleanup` on the line of what it follows, with no `{` that would make it a part of it.
-fn another(input: &str) -> Diag {
-    diag(
-        S067::AnotherItem {
-            word: "cleanup",
-            what: NoteId::AnotherStatement,
-        },
-        at(input, "cleanup", 0),
-        "cleanup",
-    )
-}
+use crate::{Entry, assert_errors, at, diag};
 
 #[test]
 fn without_an_effect_or_a_mount_above_it_it_starts_nothing() {
@@ -29,7 +17,9 @@ fn without_an_effect_or_a_mount_above_it_it_starts_nothing() {
         Entry::Body,
         input,
         &[diag(
-            S077 { found: "cleanup" },
+            S020::Leftover {
+                found: NoteId::Quoted.with(["cleanup"]),
+            },
             at(input, "cleanup", 0),
             "cleanup",
         )],
@@ -39,7 +29,12 @@ fn without_an_effect_or_a_mount_above_it_it_starts_nothing() {
 #[test]
 fn after_an_effect_and_before_its_block_is_typed_it_is_a_name_of_its_own() {
     let input = "effect { a() } cleanup\nb()\n";
-    assert_errors(Entry::Body, input, &[another(input)]);
+    assert_errors(
+        Entry::Body,
+        input,
+        &[diag(S067::TwoThings {}, at(input, "cleanup", 0), "cleanup")
+            .not_safe_over(at(input, " ", 3), "\n")],
+    );
 }
 
 /// The `}` whose `{` is missing closes nothing: "one error of its own" (Compiler → 10. The front
@@ -51,7 +46,8 @@ fn without_its_opening_brace_it_is_an_error_and_so_is_its_closing_one() {
         Entry::Body,
         input,
         &[
-            another(input),
+            diag(S067::TwoThings {}, at(input, "cleanup", 0), "cleanup")
+                .not_safe_over(at(input, " ", 4), "\n"),
             diag(
                 S022 {
                     close: "}",
@@ -59,7 +55,8 @@ fn without_its_opening_brace_it_is_an_error_and_so_is_its_closing_one() {
                 },
                 at(input, "}", 0),
                 "}",
-            ),
+            )
+            .not_safe(""),
         ],
     );
 }

@@ -2,10 +2,7 @@
 //! doesn't parse always says so, since only a file with no error is compiled (Compiler → 10. The
 //! front end → The parser → Error nodes).
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S067, S097},
-};
+use laros_diagnostics::messages::{S067, S097};
 
 use crate::recovery::open_strings_in_brackets::left_open;
 use crate::{Entry, assert_errors, assert_parse, assert_tree, at, diag};
@@ -19,14 +16,8 @@ fn a_word_outside_ascii_after_a_value_starts_another_statement() {
         "word_outside_ascii_after_a_value",
         Entry::File,
         input,
-        &[diag(
-            S067::AnotherItem {
-                word: "名s",
-                what: NoteId::AnotherStatement,
-            },
-            at(input, "名s", 0),
-            "名s",
-        )],
+        &[diag(S067::TwoThings {}, at(input, "名s", 0), "名s")
+            .not_safe_over(at(input, " ", 8), "\n  ")],
     );
 }
 
@@ -44,18 +35,10 @@ fn words_left_over_with_a_mistake_of_their_own_are_the_lines_one_error() {
         ),
     ] {
         let input = format!("{line}\ng()\n");
-        assert_errors(
-            Entry::Body,
-            &input,
-            &[diag(
-                S067::AnotherItem {
-                    word: rest,
-                    what: NoteId::AnotherStatement,
-                },
-                at(&input, rest, 0),
-                rest,
-            )],
-        );
+        let place = at(&input, rest, 0);
+        let between = input[..place.start].trim_end().len()..place.start;
+        let error = diag(S067::TwoThings {}, place, rest).not_safe_over(between, "\n");
+        assert_errors(Entry::Body, &input, &[error]);
     }
 }
 

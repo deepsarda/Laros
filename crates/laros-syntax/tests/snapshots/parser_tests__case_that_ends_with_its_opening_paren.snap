@@ -54,6 +54,6 @@ SOURCE_FILE@0..43
       NUMBER@41..42 "2"
   NEWLINE@42..43 "\n"
 === DIAGNOSTICS ===
-S021@24..25 "("
+S021.bracket@24..25 "("
     open: (
-    close: CloseCaseFields
+    close: )

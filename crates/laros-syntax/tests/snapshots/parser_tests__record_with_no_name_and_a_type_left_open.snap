@@ -23,7 +23,6 @@ SOURCE_FILE@0..15
         PARAM_LIST@14..15
           L_PAREN@14..15 "("
 === DIAGNOSTICS ===
-S020@6..6 ""
-    expected: AName
-    found: Quoted({)
-    fix: AddHere(AName)
+S020.name@6..6 ""
+    kind: record
+    example: record Todo { string title }

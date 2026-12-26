@@ -265,7 +265,7 @@ fn a_miscased_file_with_a_syntax_error_reports_both() {
                 None
             ),
             error(
-                S065 {
+                S065::Value {
                     sign: "+",
                     what: NoteId::MissingValue
                 },

@@ -3,26 +3,12 @@
 //! or two `;` in a row are a syntax error"; "A comma between two match arms is a syntax error").
 
 use laros_diagnostics::{
-    Arg, Message, NoteId,
+    Message, NoteId,
     messages::{S020, S067, S071},
 };
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
-
-/// The error over `extra`, a run of `;` that starts at `start`.
-fn extra(start: usize, extra: &str) -> Diag {
-    diag(
-        S020 {
-            expected: NoteId::AMatchArm,
-            found: NoteId::Quoted.with([extra]),
-            fix: NoteId::RemoveOrWriteInItsPlace
-                .with([NoteId::Quoted.with([extra]), Arg::from(NoteId::AMatchArm)]),
-        },
-        start..start + extra.len(),
-        extra,
-    )
-}
+use crate::{Entry, assert_errors, assert_parse, at, diag};
 
 #[test]
 fn one_semicolon_between_two_arms_and_after_the_last_is_allowed() {
@@ -57,11 +43,46 @@ fn a_run_of_extra_semicolons_is_one_error_and_every_arm_stays() {
         Entry::Body,
         input,
         &[
-            extra(at(input, ";;", 0).start + 1, ";"),
-            extra(at(input, ";;;", 0).start + 1, ";;"),
-            extra(at(input, "\n  ; }", 0).start + 3, ";"),
-            extra(at(input, "{ ;", 0).start + 2, ";"),
-            extra(at(input, "\n  ; 2", 0).start + 3, ";"),
+            diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with([";"]),
+                },
+                at(input, ";", 1),
+                ";",
+            )
+            .not_safe(""),
+            diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with([";;"]),
+                },
+                71..73,
+                ";;",
+            )
+            .not_safe(""),
+            diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with([";"]),
+                },
+                at(input, ";", 6),
+                ";",
+            )
+            .not_safe_over(at(input, "; ", 2), ""),
+            diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with([";"]),
+                },
+                at(input, ";", 7),
+                ";",
+            )
+            .not_safe_over(at(input, "; ", 3), ""),
+            diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with([";"]),
+                },
+                at(input, ";", 9),
+                ";",
+            )
+            .not_safe_over(at(input, "; ", 4), ""),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 7);
@@ -76,16 +97,20 @@ fn an_extra_semicolon_after_a_broken_arm_is_still_an_error() {
         input,
         &[
             diag(
-                S020 {
-                    expected: NoteId::APattern,
+                S020::Leftover {
                     found: NoteId::Quoted.with(["+"]),
-                    fix: NoteId::RemoveOrWriteInItsPlace
-                        .with([NoteId::Quoted.with(["+"]), Arg::from(NoteId::APattern)]),
                 },
                 at(input, "+", 0),
                 "+",
             ),
-            extra(at(input, ";", 1).start, ";"),
+            diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with([";"]),
+                },
+                at(input, ";", 1),
+                ";",
+            )
+            .not_safe_over(at(input, "; ", 0), ""),
         ],
     );
 }
@@ -122,19 +147,17 @@ fn a_name_for_an_arms_value_in_a_component_is_no_text_before_the_next_arm() {
         ),
         (
             " A => loading B => <p>b</p> ",
-            Message::from(S067::AnotherItem {
-                word: "B => <p>b</p>",
-                what: NoteId::AnotherArm,
-            }),
+            Message::from(S067::TwoThings {}),
             "B => <p>b</p>",
             None,
         ),
     ] {
         let input = format!("component C(Status s) {{\n  match (s) {{{arms}}}\n}}\n");
-        let error = diag(message, at(&input, wrong, 0), wrong);
+        let place = at(&input, wrong, 0);
+        let error = diag(message, place.clone(), wrong);
         let expected = [match safe {
             Some(edit) => error.safe(edit),
-            None => error,
+            None => error.not_safe_over(place.start - 1..place.start, "\n  "),
         }];
         let checked = assert_errors(Entry::File, &input, &expected);
         assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 2, "{input}");

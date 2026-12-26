@@ -6,8 +6,8 @@ use std::ops::Range;
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    Code,
-    messages::{S019, S021, S022, S148},
+    Code, Edit,
+    messages::{S019, S022, S148},
 };
 
 use crate::SyntaxKind;
@@ -16,7 +16,7 @@ use crate::parser::ahead::{code_at, end_on_line, ends_with_value};
 use crate::parser::closes::{is_close, opener_text};
 use crate::parser::indent::OpenEnd;
 use crate::parser::stmt::past_parens::{read_past_parens, read_without_parens};
-use crate::parser::{CompletedMarker, MAX_NESTING_DEPTH, Parser, stmt, token};
+use crate::parser::{CompletedMarker, MAX_NESTING_DEPTH, Missing, Parser, stmt};
 
 /// One kind of counted opening.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -87,15 +87,6 @@ pub(crate) enum HeaderEnd {
     /// and a `{` missing after it is part of the same mistake: the statement broke at its
     /// header, and resumes at the next line that can start one (Recovery, rule 3).
     Broken,
-}
-
-/// How a `)`, `]` or `}` is written.
-pub(crate) const fn close_text(close: SyntaxKind) -> &'static str {
-    match close {
-        SyntaxKind::R_PAREN => ")",
-        SyntaxKind::R_BRACKET => "]",
-        _ => "}",
-    }
 }
 
 impl Parser<'_> {
@@ -173,11 +164,13 @@ impl Parser<'_> {
     ///
     /// Anything else standing there is reported where it stands, once, and it and what
     /// follows it are one error node up to the close (rule 1), which still closes the
-    /// bracket. The run never takes a close of a bracket open around it (rule 2), nor goes
-    /// past a line that can start a statement (rule 3), nor, inside `(` or `[`, past a `{`
-    /// or `=>` that follows the brackets, as an argument's run doesn't: there the bracket
-    /// is left unclosed. A closing tag that closes nothing is reported as itself, and what
-    /// follows it is part of that mistake.
+    /// bracket. Without a close after it, the bracket has the error. So it has when a line
+    /// starts there and only another bracket's close follows, as in `if (ready⏎ go()⏎}`:
+    /// that line isn't what's wrong. The run never takes a close of a bracket open around it
+    /// (rule 2), nor goes past a line that can start a statement (rule 3), nor, inside `(` or
+    /// `[`, past a `{` or `=>` that follows the brackets, as an argument's run doesn't: there
+    /// the bracket is left unclosed. A closing tag that closes nothing is reported as itself,
+    /// and what follows it is part of that mistake.
     pub(crate) fn expect_close(&mut self) -> bool {
         let Some(open) = self.nest.last().copied() else {
             debug_assert!(false, "expect_close outside any bracket");
@@ -191,20 +184,17 @@ impl Parser<'_> {
         if self.at(close) {
             return self.eat_close(open);
         }
-        let close_text = close_text(close);
         if self.at_bracket_run_end() {
-            let opener = self.quote(open.at);
-            self.report_unclosed(
-                S021 {
-                    open: opener,
-                    close: token(close_text),
-                },
-                open.at,
-            );
+            self.report_never_closed(open);
             return false;
         }
+        // What stands there is wrong when the close comes after it, and else the close is missing before it.
+        let unclosed = self.unclosed(open);
+        let found = self.current_range();
+        let starts_line = self.current_break_before();
+        let before = self.checkpoint();
         if !after_tag {
-            self.error_expected(token(close_text));
+            self.error_leftover_here();
         }
         let stops_at_body = close != SyntaxKind::R_BRACE;
         let run = self.start();
@@ -220,7 +210,13 @@ impl Parser<'_> {
             self.skip_construct();
         }
         run.complete_unless_empty(self, SyntaxKind::ERROR);
-        if self.at(close) {
+        let is_closed = self.at(close);
+        if (!is_closed || (starts_line && self.raw_token(0).0 != close))
+            && let Some(leftover) = self.error_since(before, Code::S020, found)
+        {
+            self.replace_by_unclosed(leftover, open, unclosed);
+        }
+        if is_closed {
             return self.eat_close(open);
         }
         self.note_unclosed(usize::from(open.at.start()));
@@ -320,7 +316,7 @@ impl Parser<'_> {
         let before = self.recorded_errors();
         let own = self.header_on_line();
         if said.is_none() {
-            self.error_expected(token("("));
+            self.error_expected(Missing::Sign("("));
         }
         let at_close = is_close(self.current());
         let is_recorded = self.error_since(header, Code::S020, at).is_some() && !at_close;
@@ -442,22 +438,27 @@ impl Parser<'_> {
 
     /// Reports the `)`, `]` or `}` at the cursor that closes nothing, as that bracket's one error
     /// (Language specification → How to read this specification → Grammar notation), if it
-    /// is one. Whatever production stopped at it, this is the error it gets: "expected …"
-    /// or "a value is missing" at the same token would be a second message for the same
-    /// mistake.
+    /// is one. Whatever production stopped at it, this is the error it gets: that something is missing
+    /// there would be a second message for the same mistake.
     pub(crate) fn report_stray_close(&mut self) -> bool {
         let Some(opener) = self.at_stray_close() else {
             return false;
         };
-        let range = self.current_range();
-        let found = self.quote(range);
+        let first = self.current_range();
+        let close = self.quote(first);
+        // A run of them is one mistake.
+        let run = self.odd_run_len();
+        let run = first.cover(self.nth_range(run - 1));
+        let taken_out = self.anchor(self.with_blanks_beside(run));
         if self.at_extra_close() {
-            self.error_here(S148 { close: found });
+            self.error_here(S148 { close });
+            self.fix_last_error(Edit::safe_replace(taken_out, ""));
         } else {
             self.error_here(S022 {
-                close: found,
+                close,
                 open: opener,
             });
+            self.fix_last_error(Edit::unsafe_replace(taken_out, ""));
         }
         true
     }

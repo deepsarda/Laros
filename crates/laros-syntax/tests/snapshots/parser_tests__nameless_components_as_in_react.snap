@@ -125,24 +125,21 @@ SOURCE_FILE@0..126
       R_BRACE@124..125 "}"
   NEWLINE@125..126 "\n"
 === DIAGNOSTICS ===
-S020@9..9 ""
-    expected: AName
-    found: Quoted(()
-    fix: AddHere(AName)
+S020.name@9..9 ""
+    kind: component
+    example: component Card()
 S108.parameter@14..33 "{ title, size = 1 }"
     found: { title, size = 1 }
     fix: WriteAParameterForEach(component Card(string title, number size = 1))
-S020@58..58 ""
-    expected: AName
-    found: Quoted(()
-    fix: AddHere(AName)
+S020.name@58..58 ""
+    kind: component
+    example: component Card()
 S104@63..76 "label: string"
     found: label: string
     fix: WriteType(string label)
-S020@101..101 ""
-    expected: AName
-    found: Quoted(()
-    fix: AddHere(AName)
+S020.name@101..101 ""
+    kind: component
+    example: component Card()
 S103@106..110 "name"
     name: name
     what: Type

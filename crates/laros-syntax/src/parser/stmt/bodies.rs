@@ -6,7 +6,7 @@
 //! names of a `for` are known in it.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, Message, NoteId, messages::S194};
+use laros_diagnostics::{Code, Message, messages::S194};
 
 use crate::SyntaxKind;
 use crate::parser::cursor::ErrorId;
@@ -16,7 +16,7 @@ use crate::parser::stmt::control::at_else;
 use crate::parser::stmt::return_in_code::at_refused_return;
 use crate::parser::stmt::returns::ReturnsAbove;
 use crate::parser::stmt::{Branch, StmtList, at_stmt_start, eat_then, parse_block_inner};
-use crate::parser::{Checkpoint, HeaderEnd, Nest, Parser, expected_found, quoted, token};
+use crate::parser::{Checkpoint, HeaderEnd, Nest, Parser};
 
 /// What a body belongs to, which the error about its missing braces names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -160,12 +160,7 @@ impl Bodies {
 
     /// Skips the `;` between the header and its `{`, with one error.
     fn skip_semi(p: &mut Parser<'_>) {
-        let err = p.start();
-        let semi = p.current_range();
-        let found = quoted(p.quote(semi));
-        p.error_at(expected_found(token("{"), found, true), semi);
-        p.bump();
-        err.complete(p, SyntaxKind::ERROR);
+        p.bump_leftover_to_remove();
     }
 
     /// Whether a body starts at the cursor with no `{`: on the header's line, or on a line below
@@ -217,7 +212,7 @@ impl Bodies {
             let before = p.checkpoint();
             let item = lines.start(p);
             returns.read_stmt(p);
-            lines.finish(p, item, NoteId::AnotherStatement);
+            lines.finish(p, item);
             // An `else` that no statement here took goes on with the one around them.
             let goes_on = p.consumed_since(before) && self.on_deeper_line(p) && at_stmt_start(p);
             if !goes_on || at_else(p) {

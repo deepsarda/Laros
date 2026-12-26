@@ -15,7 +15,7 @@ use crate::{Diag, Entry, assert_errors, at, check, diag};
 /// writes between the parentheses, and `more` what it says behind that.
 pub(crate) fn no_if(start: usize, condition: &str, more: &str) -> Diag {
     diag(
-        S020 {
+        S020::WithAdvice {
             expected: NoteId::Quoted.with(["if"]),
             found: NoteId::Quoted.with(["("]),
             fix: format!("Write `else if ({condition}) {{ … }}`.{more}"),

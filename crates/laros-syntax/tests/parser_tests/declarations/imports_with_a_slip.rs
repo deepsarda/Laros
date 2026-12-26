@@ -5,13 +5,12 @@
 
 use laros_diagnostics::words::Place;
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S020, S021},
+    NoteId,
+    messages::{S020, S021, S065},
 };
 
-use super::{missing, missing_at_the_end, missing_before};
 use crate::reads_as::{assert_goes_on, assert_reads_as};
-use crate::{Diag, Entry, assert_errors, assert_parse, at, diag, of_word};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, diag, of_word};
 
 const BELOW: &str = "record R { string s }\n";
 
@@ -20,16 +19,25 @@ const BELOW: &str = "record R { string s }\n";
 fn a_missing_brace_is_one_error_and_the_names_and_the_path_stay() {
     fn left_open(input: &str) -> Diag {
         diag(
-            S021 {
+            S021::Bracket {
                 open: "{",
-                close: NoteId::Quoted.with(["}"]),
+                close: "}",
             },
             at(input, "{", 0),
             "{",
         )
+        .safe_over(behind(input, ",", 0), " }")
     }
     fn never_opened(input: &str) -> Diag {
-        missing_before(input, "`{`", "a", 0)
+        diag(
+            S020::Bracket {
+                missing: "{",
+                place: NoteId::AfterWord.with(["import"]),
+            },
+            behind(input, "import", 0),
+            "",
+        )
+        .safe(" {")
     }
     for (broken, meant, error) in [
         (
@@ -108,8 +116,21 @@ fn a_name_in_quotes_or_parentheses_is_one_error_and_the_other_names_stay() {
         Entry::File,
         input,
         &[
-            missing_before(input, "`as`", ",", 0),
-            missing(input, Arg::from(NoteId::AnImportedName), "(", 0),
+            diag(
+                S020::Word {
+                    word: "as",
+                    place: NoteId::AfterThisText,
+                },
+                behind(input, "\"", 1),
+                "",
+            ),
+            diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with(["("]),
+                },
+                at(input, "(", 0),
+                "(",
+            ),
         ],
     );
 }
@@ -123,7 +144,7 @@ fn a_path_with_no_quotes_is_one_error_and_the_names_stay() {
     );
     let path = |written: &str| {
         diag(
-            S020 {
+            S020::WithAdvice {
                 expected: NoteId::AModulePath,
                 found: NoteId::Quoted.with([written]),
                 fix: NoteId::WriteInstead.with([format!("\"{written}\"")]),
@@ -153,8 +174,24 @@ fn a_whole_module_imported_with_no_as_is_one_error_and_the_line_ends_the_import(
         Entry::File,
         input,
         &[
-            missing_before(input, "`as`", "from", 0),
-            missing_before(input, "`as`", "form", 0),
+            diag(
+                S020::Word {
+                    word: "as",
+                    place: NoteId::Here,
+                },
+                behind(input, "*", 0),
+                "",
+            )
+            .safe(" as"),
+            diag(
+                S020::Word {
+                    word: "as",
+                    place: NoteId::Here,
+                },
+                behind(input, "*", 1),
+                "",
+            )
+            .safe(" as"),
         ],
     );
 }
@@ -168,8 +205,24 @@ fn two_imports_with_no_from_and_no_line_break_between_them_are_one_error_each() 
         Entry::File,
         input,
         &[
-            missing_before(input, "`from`", "\"", 0),
-            missing_before(input, "`from`", "\"", 2),
+            diag(
+                S020::Word {
+                    word: "from",
+                    place: NoteId::Here,
+                },
+                behind(input, "}", 0),
+                "",
+            )
+            .safe(" from"),
+            diag(
+                S020::Word {
+                    word: "from",
+                    place: NoteId::Here,
+                },
+                behind(input, "}", 1),
+                "",
+            )
+            .safe(" from"),
         ],
     );
 }
@@ -182,10 +235,21 @@ fn a_declarations_word_below_import_is_its_name_only_where_no_declaration_starts
     assert_errors(
         Entry::File,
         input,
-        &[missing_before(input, "an imported name", "test", 0)],
+        &[diag(
+            S065::Value {
+                sign: "import",
+                what: NoteId::MissingName,
+            },
+            behind(input, "import", 0),
+            "",
+        )],
     );
     assert_goes_on(Entry::File, "import", "page from \"./a\"");
 
     let input = "import\npage";
-    assert_errors(Entry::File, input, &[missing_at_the_end(input, "`from`")]);
+    assert_errors(
+        Entry::File,
+        input,
+        &[diag(S020::Path {}, behind(input, "page", 0), "")],
+    );
 }

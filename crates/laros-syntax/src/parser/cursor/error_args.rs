@@ -1,24 +1,8 @@
-//! The arguments that the parser's errors print: what was expected and what was found, and code and
-//! tokens in backquotes.
+//! The arguments that the parser's errors print, and which tokens stand where something else goes.
 
-use laros_diagnostics::{Arg, NoteId, messages::S020};
+use laros_diagnostics::{Arg, NoteId};
 
 use crate::SyntaxKind;
-
-/// What was `expected`, what was `found`, and the fix. A found token that belongs to nothing there
-/// (`junk`) is to be removed; anything else follows where the expected thing is missing.
-pub(crate) fn expected_found(expected: Arg, found: Arg, junk: bool) -> S020<Arg, Arg, Arg> {
-    let fix = if junk {
-        NoteId::RemoveOrWriteInItsPlace.with([found.clone(), expected.clone()])
-    } else {
-        NoteId::AddHere.with([expected.clone()])
-    };
-    S020 {
-        expected,
-        found,
-        fix,
-    }
-}
 
 /// Whether a token of `kind` is clearly extra wherever something is expected and missing:
 /// an operator that stands only between two values, so nothing the parser expects starts
@@ -78,7 +62,7 @@ pub(crate) fn note(id: NoteId) -> Arg {
     Arg::Note(id, [].into())
 }
 
-/// A token the parser expected, written out in backquotes: `` `{` ``.
+/// The sign or the word `text`, in backquotes: `` `{` ``.
 pub(crate) fn token(text: &str) -> Arg {
     quoted(Arg::Text(text.into()))
 }
@@ -86,12 +70,4 @@ pub(crate) fn token(text: &str) -> Arg {
 /// Code from the file, `quote`, in backquotes: `` `else` ``.
 pub(crate) fn quoted(quote: Arg) -> Arg {
     Arg::Note(NoteId::Quoted, [quote].into())
-}
-
-/// Either of two tokens the parser expected, each in backquotes: `` `,` or `)` ``.
-pub(crate) fn either(a: &str, b: &str) -> Arg {
-    Arg::Note(
-        NoteId::EitherQuoted,
-        [Arg::Text(a.into()), Arg::Text(b.into())].into(),
-    )
 }

@@ -8,15 +8,16 @@
 //! told sooner: its parentheses hold a type and a name, which no call does.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Message, NoteId, messages::S065};
+use laros_diagnostics::{
+    Message, NoteId,
+    messages::{S020, S065},
+};
 
 use crate::SyntaxKind;
 use crate::parser::expr::args::{ArgRead, parse_args};
 use crate::parser::expr::atoms::parse_path_expr;
 use crate::parser::foreign::{Pair, Place, pair_at, parse_pair, report_no_type};
-use crate::parser::{
-    CompletedMarker, HeaderEnd, Nest, Parser, decls, expected_found, note, quoted, stmt, token,
-};
+use crate::parser::{CompletedMarker, HeaderEnd, Nest, Parser, decls, stmt};
 
 /// Whether `after(`, `every(` or `everyFrame(` stands at the cursor.
 pub(super) fn at_timer_word(p: &mut Parser<'_>) -> bool {
@@ -36,14 +37,14 @@ pub(super) fn parse_timer_or_call(p: &mut Parser<'_>) -> CompletedMarker {
     let word = parse_path_expr(p);
     let (before, open) = (p.checkpoint(), p.current_range());
     let mut args = Vec::new();
-    let mut comma = None;
+    let mut comma: Option<TextRange> = None;
     let mut list = None;
     let closed = p.nested(Nest::Header, |p| {
         let m = p.start();
         let closed = parse_args(p, |p, arg| {
             args.push(arg);
-            if comma.is_none() && p.at(SyntaxKind::COMMA) {
-                comma = Some((p.current_range(), p.place_of_missing()));
+            if p.at(SyntaxKind::COMMA) {
+                comma.get_or_insert(p.current_range());
             }
         });
         list = Some(m.complete(p, SyntaxKind::ARG_LIST));
@@ -98,18 +99,31 @@ struct Stray {
     place: TextRange,
 }
 
+impl Stray {
+    /// The text at `found`, which doesn't belong there.
+    fn leftover(p: &Parser<'_>, found: TextRange) -> Self {
+        let message = S020::Leftover {
+            found: p.leftover_in_words(found),
+        };
+        Self {
+            message: message.into(),
+            found,
+            place: found,
+        }
+    }
+}
+
 /// Makes the one argument of an `after` or an `every` its value: there must be one, and neither a
-/// name before it nor another after it, or a `,`: the first is `comma`, with where the `)` is missing
-/// before it. The parentheses start at `open`.
+/// name before it nor another after it, or a `,`: the first is `comma`. The parentheses start at `open`.
 fn take_value(
     p: &mut Parser<'_>,
     args: &[ArgRead],
     open: TextRange,
-    comma: Option<(TextRange, TextRange)>,
+    comma: Option<TextRange>,
 ) -> Option<Stray> {
     let Some((value, more)) = args.split_first() else {
         return Some(Stray {
-            message: S065 {
+            message: S065::Value {
                 sign: "(",
                 what: NoteId::MissingValue,
             }
@@ -126,15 +140,7 @@ fn take_value(
     for arg in more {
         arg.node.restate(p, SyntaxKind::ERROR);
     }
-    let behind_name = TextRange::empty(value.first_token.end());
-    let colon = value.colon.map(|colon| (colon, behind_name));
-    let (found, place) = colon.or(comma)?;
-    let message = expected_found(token(")"), quoted(p.quote(found)), false).into();
-    Some(Stray {
-        message,
-        found,
-        place,
-    })
+    value.colon.or(comma).map(|sign| Stray::leftover(p, sign))
 }
 
 /// Refuses what stands in the parentheses of an `everyFrame`, which take a type and a name.
@@ -142,13 +148,7 @@ fn refuse_values(p: &mut Parser<'_>, args: &[ArgRead]) -> Option<Stray> {
     for arg in args {
         arg.node.restate(p, SyntaxKind::ERROR);
     }
-    let found = args.first()?.first_token;
-    let message = expected_found(note(NoteId::AType), quoted(p.quote(found)), false).into();
-    Some(Stray {
-        message,
-        found,
-        place: found,
-    })
+    args.first().map(|arg| Stray::leftover(p, arg.first_token))
 }
 
 /// Whether the parentheses after an `everyFrame` hold a type and a name. Written as in another

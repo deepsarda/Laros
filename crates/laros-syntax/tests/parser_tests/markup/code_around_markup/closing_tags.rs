@@ -4,9 +4,9 @@
 //! One that an element is open for ends the block it stands in, as "any `</`" is in the recovery
 //! set of an element's content: the block's `{` is the one never closed.
 
-use laros_diagnostics::{NoteId, messages::S061};
+use laros_diagnostics::messages::{S021, S061};
 
-use super::super::{closes_nothing, left_open, still_open};
+use super::super::{closes_nothing, still_open};
 use crate::recovery::assert_the_first_is_shown;
 use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
@@ -100,7 +100,7 @@ fn a_closing_tag_of_an_element_around_a_block_ends_the_block() {
         assert_errors(
             Entry::File,
             input,
-            &[left_open(input, "{", last_brace, NoteId::CloseBlock)],
+            &[diag(S021::Brace {}, at(input, "{", last_brace), "{")],
         );
     }
 }
@@ -114,7 +114,7 @@ fn a_closing_tag_that_ends_a_block_and_an_element_in_it_is_a_mistake_of_each() {
         Entry::Content,
         input,
         &[
-            left_open(input, "{", 0, NoteId::CloseBlock),
+            diag(S021::Brace {}, at(input, "{", 0), "{"),
             still_open(input, "b", "</div>"),
         ],
     );

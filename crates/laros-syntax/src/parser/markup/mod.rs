@@ -24,7 +24,6 @@ mod tag;
 mod tag_in_code;
 
 use laros_base::TextRange;
-use laros_diagnostics::messages::S079;
 
 use crate::SyntaxKind;
 use crate::lexer::{Mode, ends_at_keyword, escape_len, one_word_else_if};
@@ -164,9 +163,7 @@ pub(crate) fn parse_content_until(
                     let _ = parse_element(p);
                 } else {
                     // Defensive fallback: consume unexpected token so we never loop infinitely.
-                    let range = p.current_range();
-                    let found = p.quote(range);
-                    p.error_bump(S079 { found });
+                    p.bump_leftover();
                 }
             }
             SyntaxKind::MARKUP_TEXT => {

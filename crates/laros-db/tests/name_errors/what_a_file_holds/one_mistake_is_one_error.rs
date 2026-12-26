@@ -4,21 +4,25 @@
 
 use laros_base::ItemKind;
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{F002, F020, F060},
+    NoteId,
+    messages::{F002, F020, F060, S020, S021},
 };
 use laros_hir::FileKind;
 
 use super::errors::{export_that_shares_nothing, missing, not_taken};
 use super::{File, TYPES_FILE};
-use crate::{
-    Expected, assert_errors, assert_errors_and_misnamed, error, expected_found, misspelled, unknown,
-};
+use crate::{Expected, assert_errors, assert_errors_and_misnamed, error, misspelled, unknown};
 
 /// `F057`, at the word of `name`, a declaration of `kind`, in a file of the kind `file`. A file for it alone
 /// could be called `own_file`.
 fn misplaced(file: FileKind, kind: ItemKind, name: &str, own_file: &str) -> Expected {
     not_taken(&File::of(file), kind, name, own_file)
+}
+
+/// `S021`, at a `(` that nothing closes. `laros fix` writes the `)` right behind it.
+fn no_paren() -> Expected {
+    let (open, close) = ("(", ")");
+    error(S021::Bracket { open, close }).rewritten_behind(")")
 }
 
 /// "The last one waits until nothing else is found in the file, since any other mistake may be the page
@@ -31,8 +35,8 @@ fn a_file_with_any_other_mistake_does_not_lack_its_page_yet() {
         // In how it's written.
         (
             page,
-            "function void save(«» { }\n",
-            expected_found(NoteId::Quoted.with([")"]), "{"),
+            "function void save«(» { }\n",
+            no_paren(),
             "function void save() { }\n",
         ),
         // A name that nothing declares, in a function and in markup.
@@ -128,7 +132,6 @@ fn two_pages_in_a_layouts_file_are_each_in_the_wrong_file() {
 
 #[test]
 fn a_page_a_layout_or_a_config_lost_to_a_slip_has_the_error_of_the_slip_alone() {
-    let paren = || expected_found(NoteId::Quoted.with([")"]), "{");
     for (path, text, expected) in [
         (
             "routes/page.lr",
@@ -143,12 +146,15 @@ fn a_page_a_layout_or_a_config_lost_to_a_slip_has_the_error_of_the_slip_alone() 
         (
             "routes/page.lr",
             "page«» () { <h1>Home</h1> }\n",
-            expected_found(Arg::from(NoteId::AName), "("),
+            error(S020::Name {
+                kind: "page",
+                example: "page Home()",
+            }),
         ),
         (
             "routes/page.lr",
-            "page Home(«» { <h1>Home</h1> }\n",
-            paren(),
+            "page Home«(» { <h1>Home</h1> }\n",
+            no_paren(),
         ),
         (
             "routes/layout.lr",

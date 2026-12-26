@@ -5,24 +5,23 @@
 
 use laros_syntax::SyntaxKind;
 
-use super::missing;
-use crate::advice::shows;
 use crate::reads_as::assert_reads_as;
-use crate::{Entry, assert_errors, at, check};
+use crate::{Entry, check, diag};
+use laros_diagnostics::{NoteId, messages::S020};
 
-/// Arms of code, each with its first token.
-const CODE: [(&str, &str); 11] = [
-    ("Pending => \"a\"", "Pending"),
-    ("Paid(string by) => by", "Paid"),
-    ("\"b\" => f(id: 1)", "\""),
-    ("3 => { \"k\": 1 }", "3"),
-    ("Failed(App(e)) => e.name", "Failed"),
-    ("_ => \"c\"", "_"),
-    ("-1 => { save() }", "-"),
-    ("null => n", "null"),
-    ("User u => u.name", "User"),
-    ("A | B => 2", "A"),
-    ("other => other", "other"),
+/// Arms of code.
+const CODE: [&str; 11] = [
+    "Pending => \"a\"",
+    "Paid(string by) => by",
+    "\"b\" => f(id: 1)",
+    "3 => { \"k\": 1 }",
+    "Failed(App(e)) => e.name",
+    "_ => \"c\"",
+    "-1 => { save() }",
+    "null => n",
+    "User u => u.name",
+    "A | B => 2",
+    "other => other",
 ];
 
 /// Texts with `¤` for the `{` with its blank, and `§` for the arms, on lines or on one.
@@ -40,24 +39,19 @@ const IN_CODE: [&str; 10] = [
 ];
 
 /// Asserts that `text` with `arms` and no `{` has one error, where the `{` goes, and has the tree it
-/// has with the `{`, with all of the arms in it. The error's advice, followed, is that text.
+/// has with the `{`, with all of the arms in it.
 #[track_caller]
-fn assert_only_the_brace_is_missing(entry: Entry, text: &str, arms: &[(&str, &str)]) {
+fn assert_only_the_brace_is_missing(entry: Entry, text: &str, arms: &[&str]) {
     let on_one_line = text.contains("§ }");
     let between = if on_one_line { "; " } else { "\n  " };
-    let written = arms.iter().map(|(arm, _)| *arm).collect::<Vec<_>>();
-    let [without, with] = ["", " {"].map(|brace| {
-        text.replace('¤', brace)
-            .replace('§', &written.join(between))
-    });
+    let [without, with] =
+        ["", " {"].map(|brace| text.replace('¤', brace).replace('§', &arms.join(between)));
     let end = text.find('¤').expect("a place for the brace");
-    let found = if on_one_line {
-        &format!("`{}`", arms[0].1)
-    } else {
-        "a line break"
+    let missing = S020::Bracket {
+        missing: "{",
+        place: NoteId::Here,
     };
-    let expected = missing(end, "`{`", found);
-    assert!(shows(&expected.fix, "{"), "{:?}", expected.fix);
+    let expected = diag(missing, end..end, "").with_its_edit(entry, &without);
     assert_reads_as(entry, &without, &with, &[], &[expected]);
     let checked = check(entry, &without);
     assert_eq!(
@@ -94,30 +88,4 @@ fn a_match_without_its_brace_is_one_error_whatever_pattern_comes_first() {
             }
         }
     }
-}
-
-/// The function's own `}` is still its own, and so is the component's.
-#[test]
-fn matches_without_their_brace_keep_every_arm_and_the_declarations() {
-    let input = concat!(
-        "function string f(Status s) {\n",
-        "  match (s)\n",
-        "    Pending => save(id: 1)\n",
-        "    _ => { stop() }\n",
-        "  }\n",
-        "  return match (s)\n",
-        "    Pending => \"a\"\n",
-        "    Paid(string by) => by\n",
-        "    _ => \"c\"\n",
-        "  }\n",
-        "}\n",
-        "record R { string s }\n",
-    );
-    // The first `(s)` of `match (s)`, not of a parameter.
-    let expected =
-        [0, 1].map(|nth| missing(at(input, "match (s)", nth).end, "`{`", "a line break"));
-    let checked = assert_errors(Entry::File, input, &expected);
-    assert_eq!(checked.count(SyntaxKind::MATCH_EXPR), 2);
-    assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 5);
-    assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1);
 }

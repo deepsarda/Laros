@@ -2,7 +2,7 @@
 //! arm, a parameter, an entry) is a token of the list's own node, with no node of its own. A
 //! file's parse says once, at the placeholder, which item it expects.
 
-use super::InAFile::{Expected, TopLevel, Value};
+use super::InAFile::{Leftover, TopLevel, Value};
 use super::assert_left_out;
 
 #[test]
@@ -37,7 +37,7 @@ fn a_field_of_a_record_and_of_a_collection() {
             "  ...\n",
             "}\n",
         ),
-        &[Expected("a field"); 4],
+        &[Leftover; 4],
     );
 }
 
@@ -50,7 +50,7 @@ fn a_case_of_a_union() {
             "union Size = Small | ...\n",
             "union Color = ...\n",
         ),
-        &[Expected("a union member"); 3],
+        &[Leftover; 3],
     );
 }
 
@@ -69,12 +69,7 @@ fn a_function_of_an_interface_and_of_an_impl() {
             "}\n",
             "impl Named for Team { ... }\n",
         ),
-        &[
-            Expected("a function signature"),
-            Expected("a function"),
-            Value,
-            Expected("a function"),
-        ],
+        &[Leftover, Leftover, Value, Leftover],
     );
 }
 
@@ -92,7 +87,7 @@ fn an_arm_of_a_match_and_an_arms_value() {
             "  }\n",
             "}\n",
         ),
-        &[Expected("a pattern"), Value, Expected("a pattern")],
+        &[Leftover, Value, Leftover],
     );
 }
 
@@ -105,7 +100,7 @@ fn a_parameter_of_a_function_a_component_and_a_union_case() {
             "component C(...) { <p>a</p> }\n",
             "union Shape = Circle(...)\n",
         ),
-        &[Expected("a type"); 4],
+        &[Leftover; 4],
     );
 }
 
@@ -123,11 +118,7 @@ fn an_entry_of_config_at_every_level() {
             "  db { ... }\n",
             "}\n",
         ),
-        &[
-            Expected("a config setting's name"),
-            Expected("a type"),
-            Expected("a config setting's name"),
-        ],
+        &[Leftover, Leftover, Leftover],
     );
 }
 
@@ -144,7 +135,7 @@ fn an_entry_of_tokens_at_every_level() {
             "  }\n",
             "}\n",
         ),
-        &[Expected("a name"); 2],
+        &[Leftover; 2],
     );
 }
 
@@ -156,6 +147,6 @@ fn a_field_of_a_record_value() {
             "User u = User { name: \"Asha\", ... }\n",
             "User v = User { ... }\n",
         ),
-        &[Expected("a name"); 2],
+        &[Leftover; 2],
     );
 }

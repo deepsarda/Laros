@@ -20,7 +20,7 @@ use laros_base::{FilePath, TextRange, TextSize, is_invisible_char};
 use laros_diagnostics::words::{self, Place};
 use laros_diagnostics::{
     Anchor, Arg, Diagnostic, Edit, Message,
-    messages::{S002, S004, S037, S038},
+    messages::{S002, S004, S022, S037, S038},
 };
 use smallvec::SmallVec;
 
@@ -121,6 +121,18 @@ impl<'a> Src<'a> {
     /// An error at the text from byte `start` to byte `end`.
     pub(crate) fn error(self, message: impl Into<Message>, start: usize, end: usize) -> Diagnostic {
         Diagnostic::new(message, self.at(start, end))
+    }
+
+    /// The error of the `-->` at byte `start`, which no `<!--` stands before.
+    pub(crate) fn stray_comment_end(self, start: usize) -> Diagnostic {
+        const SIGN: &str = "-->";
+        let end = start + SIGN.len();
+        let message = S022 {
+            close: SIGN,
+            open: "<!--",
+        };
+        self.error(message, start, end)
+            .with_edit(Edit::unsafe_replace(self.at(start, end), ""))
     }
 
     /// An error at the text from byte `start` to byte `end`, which `laros fix` safely

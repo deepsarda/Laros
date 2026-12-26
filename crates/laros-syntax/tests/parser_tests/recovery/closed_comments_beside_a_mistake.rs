@@ -6,7 +6,7 @@
 
 use laros_diagnostics::{
     Code, NoteId,
-    messages::{S021, S046},
+    messages::{S020, S021, S046},
 };
 use laros_syntax::{SyntaxElement, SyntaxKind, SyntaxNode, SyntaxToken};
 
@@ -65,7 +65,13 @@ fn differs_from_right(entry: Entry, text: &str, comment: &str, own: Own) -> Opti
     };
     let may_be_part = own == Own::MaybePart && (is_text || in_error() || in_a_header());
     let own_is_right = own_error.is_some() || may_be_part;
-    let errors_are_right = others == expected && checked.diags == to_show;
+    // An edit may take out the code up to the comment, or up to the end of the line.
+    let bare = |errors: &[Diag]| -> Vec<Diag> {
+        let errors = errors.iter().cloned();
+        errors.map(Diag::without_its_edit).collect()
+    };
+    let errors_are_right =
+        bare(&others) == bare(&expected) && bare(&checked.diags) == bare(&to_show);
     let is_right = errors_are_right && own_is_right && (same || is_text);
     (!is_right).then(|| {
         format!(
@@ -235,15 +241,13 @@ fn the_errors_of_closed_comments_in_holes_left_open() {
     let comment = |written: &str, right: &str| refused(at(input, written, 0).start, written, right);
     let hole = |nth: usize| diag(S046 { sign: "@{" }, at(input, "@{", nth), "@{");
     let tag = diag(
-        S021 {
-            open: "<p",
-            close: NoteId::CloseStartTag,
-        },
+        S021::Tag {},
         at(input, "<p", 0).start..at(input, "<p", 0).start + 1,
         "<",
     );
     // The hole isn't closed before it, so it may start a string.
     let quote = left_open(input, 3);
+    let found = NoteId::ThisText;
     let checked = assert_errors(Entry::Body, input, &[hole(0), hole(1)]);
     let all = [
         hole(0),
@@ -251,6 +255,7 @@ fn the_errors_of_closed_comments_in_holes_left_open() {
         comment("/* c */", "<!-- c -->"),
         hole(1),
         comment("/* d */", "<!-- d -->"),
+        diag(S020::Leftover { found }, quote.at.clone(), "\""),
         quote,
     ];
     assert_eq!(mistakes(&checked), all, "{input}");

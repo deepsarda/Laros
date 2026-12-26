@@ -25,7 +25,5 @@ SOURCE_FILE@0..23
     R_BRACE@21..22 "}"
   NEWLINE@22..23 "\n"
 === DIAGNOSTICS ===
-S020@17..18 "+"
-    expected: AName
+S020.leftover@17..18 "+"
     found: Quoted(+)
-    fix: RemoveOrWriteInItsPlace(Quoted(+), AName)

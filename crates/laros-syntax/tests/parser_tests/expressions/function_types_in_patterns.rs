@@ -34,10 +34,8 @@ fn a_pattern_in_parentheses_is_one_error_and_every_arm_stays() {
     for pattern in ["(1)", "(c)", "(A | B)", "()", "(User u)"] {
         let input = format!("x = match (h) {{\n  0 => 1\n  {pattern} => 2\n  _ => 3\n}}\ny = 2\n");
         let expected = [diag(
-            S020 {
-                expected: NoteId::APattern,
+            S020::Leftover {
                 found: NoteId::Quoted.with(["("]),
-                fix: NoteId::AddHere.with([NoteId::APattern]),
             },
             at(&input, "(", 1),
             "(",

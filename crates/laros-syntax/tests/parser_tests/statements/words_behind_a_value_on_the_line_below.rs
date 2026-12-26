@@ -220,7 +220,7 @@ fn an_equals_sign_above_a_declaration_named_cleanup_is_one_error_and_both_stay()
             wrong.extend(differs((Entry::File, &text), first, &right, |start| {
                 let end = start + first.len();
                 diag(
-                    S065 {
+                    S065::Value {
                         sign: "=",
                         what: NoteId::MissingValue,
                     },

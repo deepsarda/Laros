@@ -4,7 +4,7 @@
 //! error at its word, which says what Laros has, and its blocks are read as statements, so nothing
 //! in them is a second error.
 
-use laros_diagnostics::{NoteId, messages::S021, words::Place::Statement};
+use laros_diagnostics::{messages::S021, words::Place::Statement};
 use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_errors, assert_parse, at, diag, of_word};
@@ -170,9 +170,9 @@ fn another_languages_else_if_still_being_typed_is_one_error_at_its_word() {
     let found = [
         has_no(input, "elif", 0),
         diag(
-            S021 {
+            S021::Bracket {
                 open: "(",
-                close: NoteId::Quoted.with([")"]),
+                close: ")",
             },
             at(input, "(", 2),
             "(",

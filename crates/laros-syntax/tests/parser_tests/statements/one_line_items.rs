@@ -5,32 +5,27 @@
 //! arms; and a line that ends inside a type's `<` or before a declaration's name is one error.
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S020, S021, S065, S067, S071, S074},
+    NoteId,
+    messages::{S020, S021, S065, S067, S071},
 };
 
-use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, behind, diag};
 
-fn another(input: &str, item: &str, what: &str) -> Diag {
-    diag(
-        S067::AnotherItem {
-            word: item,
-            what: format!("another {what}"),
-        },
-        at(input, item, 0),
-        item,
-    )
+/// The error over `item`, which a line of its own is for.
+fn another(input: &str, item: &str) -> Diag {
+    let place = at(input, item, 0);
+    diag(S067::TwoThings {}, place.clone(), item).not_safe_over(place.start - 1..place.start, "\n")
 }
 
 macro_rules! same_line {
-    ($($name:ident: $entry:ident, $input:expr, over $item:expr, $what:expr;)*) => {$(
+    ($($name:ident: $entry:ident, $input:expr, over $item:expr;)*) => {$(
         #[test]
         fn $name() {
             let input = $input;
             assert_errors(
                 Entry::$entry,
                 input,
-                &[another(input, $item, $what)],
+                &[another(input, $item)],
             );
         }
     )*};
@@ -38,30 +33,35 @@ macro_rules! same_line {
 
 same_line! {
     two_declarations_of_values_on_a_line: Body, "number a = 1 number b = 2\n",
-        over "number b = 2", "statement";
+        over "number b = 2";
     an_assignment_after_a_declaration_on_its_line: Body, "number a = 1 b = 2\n",
-        over "b = 2", "statement";
-    two_calls_on_a_line: Body, "f() g()\n", over "g()", "statement";
+        over "b = 2";
+    two_calls_on_a_line: Body, "f() g()\n", over "g()";
     a_tag_right_after_a_complete_tag_starts_another_statement: Body, "<h1>A</h1> <p>B</p>\n",
-        over "<p>B</p>", "statement";
+        over "<p>B</p>";
     a_mount_after_an_assignment_on_its_line: Body, "x = 1 mount Chart c = make()\nb()\n",
-        over "mount Chart c = make()", "statement";
+        over "mount Chart c = make()";
     a_ref_after_an_assignment_on_its_line: Body, "x = 1 ref Element e\nb()\n",
-        over "ref Element e", "statement";
+        over "ref Element e";
     words_after_a_call_at_the_end_of_the_file: Body, "b()\nsave() the row",
-        over "the row", "statement";
+        over "the row";
     a_word_after_a_tag_in_a_functions_body: Body, "<b>Total</b> price\nb()\n",
-        over "price", "statement";
+        over "price";
     two_functions_on_a_line: File, "function void a() {} function void b() {}\n",
-        over "function void b() {}", "declaration";
+        over "function void b() {}";
     two_imports_on_a_line: File, "import { A } from \"./a\" import { B } from \"./b\"\n",
-        over "import { B } from \"./b\"", "import";
+        over "import { B } from \"./b\"";
 }
 
 #[test]
 fn three_items_on_a_line_are_one_error_at_the_second() {
     let input = "f() g() h()\n";
-    assert_errors(Entry::Body, input, &[another(input, "g()", "statement")]);
+    assert_errors(
+        Entry::Body,
+        input,
+        &[diag(S067::TwoThings {}, at(input, "g()", 0), "g()")
+            .not_safe_over(at(input, " ", 0), "\n")],
+    );
 }
 
 #[test]
@@ -79,11 +79,8 @@ fn a_semicolon_between_two_items_on_a_line_ends_the_first() {
 fn an_item_beside_a_broken_one_on_its_line_adds_no_second_error() {
     let missing_arg = |input: &str| {
         diag(
-            S020 {
-                expected: NoteId::AnArgument,
+            S020::Leftover {
                 found: NoteId::Quoted.with([","]),
-                fix: NoteId::RemoveOrWriteInItsPlace
-                    .with([NoteId::Quoted.with([","]), Arg::from(NoteId::AnArgument)]),
             },
             at(input, ",", 0),
             ",",
@@ -95,13 +92,14 @@ fn an_item_beside_a_broken_one_on_its_line_adds_no_second_error() {
         (
             "f(1 +) g()\n",
             diag(
-                S065 {
+                S065::Value {
                     sign: "+",
                     what: NoteId::MissingValue,
                 },
                 5..5,
                 "",
-            ),
+            )
+            .not_safe_over(3..5, ""),
         ),
     ] {
         assert_errors(Entry::Body, input, &[expected]);
@@ -132,14 +130,7 @@ fn type_arguments_left_open_at_a_line_end_are_one_error_at_the_angle() {
     assert_errors(
         Entry::Body,
         input,
-        &[diag(
-            S021 {
-                open: "<",
-                close: NoteId::CloseTypeArgumentsOnItsLine.with(["List<Task"]),
-            },
-            at(input, "<", 0),
-            "<",
-        )],
+        &[diag(S021::Types {}, at(input, "<", 0), "<")],
     );
 }
 
@@ -150,14 +141,7 @@ fn type_arguments_left_open_at_a_files_top_level_are_the_same_one_error() {
     assert_errors(
         Entry::File,
         input,
-        &[diag(
-            S021 {
-                open: "<",
-                close: NoteId::CloseTypeArgumentsOnItsLine.with(["List<Task"]),
-            },
-            at(input, "<", 0),
-            "<",
-        )],
+        &[diag(S021::Types {}, at(input, "<", 0), "<")],
     );
 }
 
@@ -169,9 +153,9 @@ fn a_declaration_whose_line_ends_before_its_name_declares_nothing() {
         Entry::Body,
         input,
         &[diag(
-            S074 { word: "number" },
-            at(input, "number", 0),
-            "number",
+            S020::NameAfterAType { kind: "variable" },
+            behind(input, "number", 0),
+            "",
         )],
     );
 }

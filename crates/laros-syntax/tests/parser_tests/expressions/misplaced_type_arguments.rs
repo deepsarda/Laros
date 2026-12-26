@@ -2,11 +2,13 @@
 //! Expressions → Grammar: `Primary` and `Selector` take `[ TypeArgs Call ]`, and no other
 //! postfix does). After any other value they're one error, and the call goes on after them.
 
-use laros_diagnostics::messages::{S077, S140};
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S140},
+};
 use laros_syntax::SyntaxKind;
 
-use super::missing;
-use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, diag};
 
 /// The error at the `nth` `<number>` of `input`.
 fn misplaced(input: &str, nth: usize) -> Diag {
@@ -93,7 +95,11 @@ fn type_arguments_on_the_line_below_a_functions_name_are_one_error_inside_bracke
 #[test]
 fn a_declarations_type_arguments_on_the_line_below_its_type_are_one_error() {
     let input = "List\n<string> names = []\ny = 2\n";
-    let expected = [missing(at(input, "List", 0).end, "a name", "a line break")];
+    let expected = [diag(
+        S020::NameAfterAType { kind: "variable" },
+        behind(input, "List", 0),
+        "",
+    )];
     let name = "type_arguments_below_a_declarations_type";
     let checked = assert_parse(name, Entry::Body, input, &expected);
     assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 1);
@@ -125,7 +131,16 @@ fn a_calls_type_arguments_on_a_line_of_their_own_are_one_error_and_the_lines_aro
 #[test]
 fn a_types_word_alone_in_angle_brackets_is_one_error_and_the_line_below_stays() {
     let input = "x = a\n<string>\nb(c)\nx = d\n<number> e\ny = 2\n";
-    let cant_start = |nth| diag(S077 { found: "<" }, at(input, "<", nth), "<");
+    let cant_start = |nth| {
+        diag(
+            S020::Leftover {
+                found: NoteId::Quoted.with(["<"]),
+            },
+            at(input, "<", nth),
+            "<",
+        )
+        .not_safe("")
+    };
     let name = "a_types_word_in_angle_brackets_as_a_statement";
     let checked = assert_parse(name, Entry::Body, input, &[cant_start(0), cant_start(1)]);
     assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 3);

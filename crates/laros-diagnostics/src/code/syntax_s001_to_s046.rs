@@ -37,13 +37,6 @@ macro_rules! syntax_codes_s001_to_s046 {
                 count_in_text: false,
                 explain: "Comments nest in Laros and every `<!--` must be matched by a closing `-->`.",
             }
-            S005 {
-                meaning: "stray `-->` comment terminator outside a comment",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "Outside markup text, `-->` is only valid as the closing delimiter of an open `<!--` comment.",
-            }
             S006 {
                 meaning: "closed string in single quotes or backticks whose text carries over to double quotes",
                 severity: Error,
@@ -107,13 +100,6 @@ macro_rules! syntax_codes_s001_to_s046 {
                 count_in_text: false,
                 explain: "A literal `<` inside markup text must be written as `&lt;`.",
             }
-            S016 {
-                meaning: "unquoted CSS `url(` not closed on its line",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "An unquoted CSS `url(` ends at its line's end when no `)` closes it there.",
-            }
             S017 {
                 meaning: "leading `-` on a new line after a complete statement",
                 severity: Error,
@@ -136,25 +122,25 @@ macro_rules! syntax_codes_s001_to_s046 {
                 explain: "Nesting of brackets, blocks, type arguments, elements, and holes is bounded at 1,000 levels.",
             }
             S020 {
-                meaning: "expected syntax token or expression missing",
+                meaning: "something missing that has to come next, or something that can't stand at its place",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "An expected token, expression, pattern, type, or declaration part was missing or unexpected.",
+                explain: "Laros reads code from left to right. Where one thing alone can come next, like the name of a function or the `{` of a block, that's what the error asks for. Where many things could, it says what doesn't fit.",
             }
             S021 {
-                meaning: "unclosed delimiter, block, or element tag",
+                meaning: "bracket, quote, tag, `@{` or a style's `url(` that's never closed",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "Every opening bracket, block brace, or non-void element tag must be closed.",
+                explain: "Each `(`, `[`, `{`, `<` and `@{`, each quote and each tag has an end of its own. Without one, Laros can't tell where it stops.",
             }
             S022 {
-                meaning: "stray closing delimiter or unmatched closing tag",
+                meaning: "`)`, `]`, `}` or `-->` that closes nothing",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "A closing delimiter or closing tag appeared with no matching opening construct.",
+                explain: "Each `)`, `]` and `}` closes a bracket that was opened before it, and a `-->` closes a comment.",
             }
             S024 {
                 meaning: "bare text at top level of a component, page, or layout body",

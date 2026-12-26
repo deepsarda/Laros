@@ -40,6 +40,5 @@ SOURCE_FILE@0..30
       GT@28..29 ">"
   MARKUP_TEXT@29..30 "\n"
 === DIAGNOSTICS ===
-S021@3..5 "@{"
-    open: @{
-    close: CloseHole
+S021.value@3..5 "@{"
+    not safe: "\\" over 3..3

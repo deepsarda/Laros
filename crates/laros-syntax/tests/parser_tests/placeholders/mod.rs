@@ -13,7 +13,7 @@ mod still_an_error;
 use std::ops::Range;
 
 use laros_diagnostics::{
-    NoteId,
+    Arg, NoteId,
     messages::{S020, S068, S072},
 };
 use laros_syntax::{Parse, SyntaxKind};
@@ -28,8 +28,8 @@ const SPELLINGS: [&str; 2] = ["...", "…"];
 enum InAFile {
     /// Where a value goes: it's read as one, and it isn't Laros.
     Value,
-    /// Where another item goes: this item is expected, not a `...`.
-    Expected(&'static str),
+    /// Where another item goes, which a `...` is none of.
+    Leftover,
     /// At a file's top level.
     TopLevel,
 }
@@ -38,15 +38,14 @@ impl InAFile {
     fn diag(self, at: Range<usize>, found: &str) -> Diag {
         match self {
             Self::Value => diag(S068 {}, at, found),
-            Self::Expected(item) => diag(
-                S020 {
-                    expected: item,
-                    found: NoteId::Quoted.with([found]),
-                    fix: NoteId::AddHere.with([item]),
-                },
-                at,
-                found,
-            ),
+            Self::Leftover => {
+                let words = if found == "…" {
+                    Arg::from(NoteId::This)
+                } else {
+                    NoteId::Quoted.with([found])
+                };
+                diag(S020::Leftover { found: words }, at, found)
+            }
             Self::TopLevel => diag(S072::ToDo {}, at, found),
         }
     }

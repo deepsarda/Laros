@@ -1,14 +1,13 @@
 //! Attributes: `@name` or `@name(arguments)`, before a declaration or a member of one.
 
 use laros_base::TextRange;
-use laros_diagnostics::NoteId;
 
 use crate::SyntaxKind;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::parse_name_ref;
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::stmt::close_of_parens;
-use crate::parser::{Parser, expected_found, expr, note, quoted};
+use crate::parser::{Missing, Parser, expr};
 
 /// Parses the attributes at the cursor, and returns the text they span; `None` when there are
 /// none.
@@ -31,7 +30,7 @@ pub(crate) fn parse_attribute(p: &mut Parser<'_>) {
     if p.at(SyntaxKind::NAME) {
         parse_name_ref(p);
     } else if !skip_string_left_open(p) {
-        p.error_expected_here(note(NoteId::AnAttributeName));
+        p.error_expected_here(Missing::Name);
     }
     if p.at(SyntaxKind::L_PAREN) && !p.current_break_before() {
         let args = p.start();
@@ -103,11 +102,7 @@ fn refuse_markup_keyword(p: &mut Parser<'_>) {
     p.bump(); // `@`
     p.bump(); // the keyword
     if let Some(range) = p.span_since(from) {
-        let found = quoted(p.quote(range));
-        p.error_at(
-            expected_found(note(NoteId::AnAttributeName), found, false),
-            range,
-        );
+        p.error_leftover(range);
     }
     if p.at(SyntaxKind::L_PAREN) && !p.current_break_before() {
         p.skip_construct();

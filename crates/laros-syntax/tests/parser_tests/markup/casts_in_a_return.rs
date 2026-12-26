@@ -15,7 +15,7 @@ fn a_returned_cast_to_a_types_word_is_one_error_where_the_value_goes() {
         Entry::Body,
         input,
         &[diag(
-            S065 {
+            S065::Value {
                 sign: "return",
                 what: NoteId::MissingValue,
             },

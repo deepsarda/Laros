@@ -2,16 +2,13 @@
 //! an element behind it is its block. Any other text there is content again. An `else` after a block or a header that's broken itself
 //! still continues its `@if`, so the one error is the broken part's.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S020, S021, S066},
-};
+use laros_diagnostics::messages::{S021, S065};
 use laros_syntax::SyntaxKind;
 
 use super::if_without_parentheses;
 use crate::markup::{no_braces, no_braces_around, without_parentheses};
 use crate::recovery::behind_the_token_before;
-use crate::{Entry, assert_errors, at, diag};
+use crate::{Entry, assert_errors, at, behind, diag};
 
 /// The spec's own case: `@if (a) { … } else <p>No</p>`.
 #[test]
@@ -67,14 +64,7 @@ fn an_else_after_a_block_with_no_closing_brace_still_continues_the_if() {
     assert_errors(
         Entry::Content,
         input,
-        &[diag(
-            S021 {
-                open: "{",
-                close: NoteId::CloseBlock,
-            },
-            at(input, "{", 0),
-            "{",
-        )],
+        &[diag(S021::Brace {}, at(input, "{", 0), "{")],
     );
 }
 
@@ -85,14 +75,14 @@ fn an_else_after_a_header_with_no_closing_parenthesis_continues_the_if() {
         Entry::Content,
         input,
         &[diag(
-            S020 {
-                expected: NoteId::Quoted.with([")"]),
-                found: NoteId::Quoted.with(["{"]),
-                fix: NoteId::AddHere.with([NoteId::Quoted.with([")"])]),
+            S021::Bracket {
+                open: "(",
+                close: ")",
             },
-            behind_the_token_before(input, "{", 0),
-            "",
-        )],
+            at(input, "(", 0),
+            "(",
+        )
+        .safe_over(behind(input, "a", 0), ")")],
     );
 }
 
@@ -113,7 +103,10 @@ fn an_else_after_a_header_with_no_condition_continues_the_if() {
         Entry::Content,
         input,
         &[diag(
-            S066 { word: "@if" },
+            S065::Test {
+                word: "@if",
+                example: "@if (count > 1)",
+            },
             behind_the_token_before(input, ")", 0),
             "",
         )],

@@ -9,7 +9,7 @@
 
 use laros_diagnostics::{
     Code, Message, NoteId,
-    messages::{S020, S065, S088, S094},
+    messages::{S020, S065, S094},
 };
 use laros_hir::{BlockRole, Body, BodyOwner, lower_body, lower_item_tree};
 use laros_syntax::parse_file;
@@ -252,20 +252,19 @@ fn statement_and_markup_matches_take_a_for_as_an_arm() {
 #[test]
 fn an_arms_if_that_a_syntax_error_broke_off_isnt_told_it_has_no_else() {
     for (marked, message) in [
-        ("if (loud)«»", Message::from(S088 {})),
+        ("if (loud)«»", Message::from(S065::ValueOfAnIf {})),
         (
             "if (loud)«» \"x\"",
-            S020 {
-                expected: NoteId::Quoted.with(["{"]),
-                found: NoteId::Quoted.with(["\""]),
-                fix: NoteId::AddHere.with([NoteId::Quoted.with(["{"])]),
+            S020::Bracket {
+                missing: "{",
+                place: NoteId::Here,
             }
             .into(),
         ),
         (
             // The next line starts an arm, so the value is missing at the end of this one.
             "if (loud) { \"x\" } else«»",
-            S065 {
+            S065::Value {
                 sign: "else",
                 what: NoteId::MissingValue,
             }

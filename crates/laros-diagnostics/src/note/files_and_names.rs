@@ -80,8 +80,6 @@ macro_rules! file_and_name_notes {
 
             // What a declaration is.
 
-            /// A value of a body or a block.
-            AValue => "a value",
             /// A function.
             AFunction => "a function",
             /// A component.
@@ -228,13 +226,6 @@ macro_rules! file_and_name_notes {
             /// React's whose name doesn't tell which one of Laros's is meant, like
             /// `React.CSSProperties`.
             WriteWithNoneOfReact => "Write `«0»`, with the type it holds: Laros has none of React's types.",
-
-            // What to write as an import's path, when it's empty.
-
-            /// An import of names.
-            WriteImportPath => "Write the path of a file, as in \"./card\", or a package's name, as in \"chart.js\"",
-            /// An import with no names, `import ""`.
-            WriteStylesheetPath => "Write the path of a package's stylesheet, as in \"leaflet/dist/leaflet.css\"",
 
             // What replaces a JavaScript global (API reference → 3.10 JavaScript globals and what
             // replaces them). Each is code to write, printed in backquotes.

@@ -35,10 +35,6 @@ SOURCE_FILE@0..28
             ERROR@27..28
               DOT@27..28 "."
 === DIAGNOSTICS ===
-S021@17..18 "{"
-    open: {
-    close: CloseBlock
-S020@27..28 "."
-    expected: Quoted(>)
+S021.brace@17..18 "{"
+S020.leftover@27..28 "."
     found: Quoted(.)
-    fix: RemoveOrWriteInItsPlace(Quoted(.), Quoted(>))

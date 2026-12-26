@@ -55,7 +55,7 @@ const RECORDS: [(&str, &str, &str); 23] = [
 fn no_parameters(start: usize, fields: &str, right: &str) -> Diag {
     let line = fields.lines().next().unwrap_or(fields);
     diag(
-        S020 {
+        S020::WithAdvice {
             expected: NoteId::Quoted.with(["{"]),
             found: NoteId::Quoted.with([line]),
             fix: NoteId::WriteType.with([right]),

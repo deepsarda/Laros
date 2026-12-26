@@ -52,6 +52,5 @@ SOURCE_FILE@0..49
       R_BRACE@47..48 "}"
   NEWLINE@48..49 "\n"
 === DIAGNOSTICS ===
-S067.another-item@36..40 "名s"
-    word: 名s
-    what: AnotherStatement
+S067.two-things@36..40 "名s"
+    not safe: "\n  " over 35..36

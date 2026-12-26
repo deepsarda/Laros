@@ -121,7 +121,7 @@ fn a_const_or_a_let_is_one_error_for_the_word_whatever_else_its_line_lacks() {
     let found = [
         not_needed(input, "let"),
         diag(
-            S065 {
+            S065::Value {
                 sign: "=",
                 what: NoteId::MissingValue,
             },
@@ -185,17 +185,7 @@ fn a_word_alone_in_a_store_is_one_error_at_the_word() {
     assert_errors(
         Entry::File,
         input,
-        &[
-            diag(
-                S021 {
-                    open: "{",
-                    close: NoteId::CloseBlock,
-                },
-                at(input, "{", 0),
-                "{",
-            ),
-            refused(input),
-        ],
+        &[diag(S021::Brace {}, at(input, "{", 0), "{"), refused(input)],
     );
 }
 
@@ -207,14 +197,7 @@ fn a_word_that_ends_with_the_file_in_a_page_adds_no_error_of_its_own() {
         assert_errors(
             Entry::File,
             input,
-            &[diag(
-                S021 {
-                    open: "{",
-                    close: NoteId::CloseBlock,
-                },
-                at(input, "{", 0),
-                "{",
-            )],
+            &[diag(S021::Brace {}, at(input, "{", 0), "{")],
         );
     }
 }

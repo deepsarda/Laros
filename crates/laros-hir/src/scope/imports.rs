@@ -7,8 +7,8 @@ use std::sync::Arc;
 use laros_base::FilePath;
 use laros_diagnostics::words::{self, Place};
 use laros_diagnostics::{
-    Anchor, Arg, Diagnostic, Edit, ImportPart, Message, NoteId,
-    messages::{F024, F027, F031, F050},
+    Anchor, Arg, Diagnostic, Edit, ImportPart, Message,
+    messages::{F024, F027, F031, S020},
 };
 
 use crate::exports::{FileExports, shares_nothing_with};
@@ -120,13 +120,7 @@ fn resolve_import(
         return;
     };
     if raw_path.is_empty() {
-        let write = match kind {
-            ImportKind::SideEffect => NoteId::WriteStylesheetPath,
-            ImportKind::Named(_) | ImportKind::Default(_) | ImportKind::Namespace(_) => {
-                NoteId::WriteImportPath
-            }
-        };
-        resolver.report_at_path(index, F050 { fix: write });
+        resolver.report_at_path(index, S020::Path {});
         resolver.bind_import_error(kind, index);
         return;
     }

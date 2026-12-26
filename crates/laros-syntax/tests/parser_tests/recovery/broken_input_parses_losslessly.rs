@@ -4,24 +4,13 @@
 //! The parser → Recovery): one for each thing really broken, and none that follows from another.
 
 use laros_diagnostics::{
-    Arg, NoteId,
+    NoteId,
     messages::{S004, S021, S043, S046, S072, S117},
 };
 
 use super::open_strings_in_brackets::left_open;
 use super::{mistakes, one_for_each_line};
-use crate::{Diag, Entry, at, check, diag};
-
-fn never_closed(input: &str, opener: &str, nth: usize, fix: impl Into<Arg>) -> Diag {
-    diag(
-        S021 {
-            open: opener,
-            close: fix,
-        },
-        at(input, opener, nth),
-        opener,
-    )
-}
+use crate::{Diag, Entry, at, behind, check, diag};
 
 /// An annotation's `(` left open at the end of its line ends there, with one error at the
 /// `(` (rule 3: a broken statement ends at its line), and the function's `{`, open at the end of
@@ -37,8 +26,15 @@ fn an_annotations_call_open_at_the_end_of_the_file_is_its_error_and_the_function
         assert_eq!(
             check(Entry::File, input).diags,
             [
-                never_closed(input, "{", 0, NoteId::CloseBlock),
-                never_closed(input, "(", 1, NoteId::Quoted.with([")"])),
+                diag(S021::Brace {}, at(input, "{", 0), "{"),
+                diag(
+                    S021::Bracket {
+                        open: "(",
+                        close: ")"
+                    },
+                    at(input, "(", 1),
+                    "("
+                ),
             ],
             "{input:?}"
         );
@@ -154,8 +150,24 @@ fn a_call_left_open_above_a_string_left_open_is_an_error_at_each() {
     assert_eq!(
         check(Entry::File, input).diags,
         [
-            never_closed(input, "(", 1, NoteId::Quoted.with([")"])),
-            never_closed(input, "{", 1, NoteId::Quoted.with(["}"])),
+            diag(
+                S021::Bracket {
+                    open: "(",
+                    close: ")"
+                },
+                at(input, "(", 1),
+                "("
+            )
+            .safe_over(behind(input, "(", 1), ")"),
+            diag(
+                S021::BracketSomeLinesAbove {
+                    open: "{",
+                    close: "}",
+                    line: 6
+                },
+                at(input, "{", 1),
+                "{"
+            ),
             left_open(input, 0),
         ]
     );
@@ -167,8 +179,24 @@ fn a_call_left_open_above_a_string_left_open_is_an_error_at_each() {
 fn an_import_below_a_string_and_a_call_left_open_is_an_item_of_the_file() {
     let input = "d({\n\"\nimport \"./a.css\"\n";
     let errors = [
-        never_closed(input, "(", 0, NoteId::Quoted.with([")"])),
-        never_closed(input, "{", 0, NoteId::Quoted.with(["}"])),
+        diag(
+            S021::Bracket {
+                open: "(",
+                close: ")",
+            },
+            at(input, "(", 0),
+            "(",
+        )
+        .safe_over(behind(input, "{", 0), ")"),
+        diag(
+            S021::Bracket {
+                open: "{",
+                close: "}",
+            },
+            at(input, "{", 0),
+            "{",
+        )
+        .safe_over(behind(input, "{", 0), "}"),
         left_open(input, 0),
         diag(S117 {}, at(input, "import", 0), "import"),
     ];

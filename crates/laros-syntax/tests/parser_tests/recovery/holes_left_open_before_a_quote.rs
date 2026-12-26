@@ -4,22 +4,11 @@
 //! error is at the `@{`, and what follows the quote reads as usual" (Language specification → Lexical
 //! structure → Literals → Strings, rule 5).
 
-use laros_diagnostics::{NoteId, messages::S021};
+use laros_diagnostics::messages::S021;
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_errors, at, check, diag};
-
-/// The error at the `opener` at byte `start`, which no `}` closes.
-fn left_open(start: usize, opener: &str) -> Diag {
-    diag(
-        S021 {
-            open: opener,
-            close: NoteId::CloseHole,
-        },
-        start..start + opener.len(),
-        opener,
-    )
-}
+use crate::correct_holes::left_open::never_closed;
+use crate::{Entry, assert_errors, at, check, diag};
 
 /// Code that ends with a finished value, for a hole.
 const VALUES: [&str; 21] = [
@@ -111,7 +100,7 @@ fn the_text_around_a_string_whose_hole_is_left_open_reads_as_with_the_hole_close
                 let left = format!("\"{before}@{{{value}\"");
                 let closed = format!("\"{before}@{{{value}}}\"");
                 wrong.extend(differs(place, &left, &closed, |start| {
-                    left_open(start + "\"".len() + before.len(), "@{")
+                    never_closed(start + "\"".len() + before.len(), "@{")
                 }));
             }
         }
@@ -128,7 +117,7 @@ fn a_hole_left_open_in_a_string_within_another_ones_hole_ends_with_the_inner_str
         let left = "\"a @{f(\"b @{c\")} d\"";
         let closed = "\"a @{f(\"b @{c}\")} d\"";
         wrong.extend(differs(place, left, closed, |start| {
-            left_open(start + left.rfind("@{").expect("the inner hole"), "@{")
+            never_closed(start + left.rfind("@{").expect("the inner hole"), "@{")
         }));
     }
     assert_none(&wrong, PLACES.len() + BEFORE_A_BRACE.len());
@@ -141,8 +130,8 @@ fn the_errors_of_strings_with_a_hole_left_open_in_a_call_and_in_a_list() {
         Entry::Body,
         input,
         &[
-            left_open(at(input, "@{", 0).start, "@{"),
-            left_open(at(input, "@{", 2).start, "@{"),
+            diag(S021::Value {}, at(input, "@{", 0), "@{").not_safe_over(6..6, "\\"),
+            diag(S021::Value {}, at(input, "@{", 2), "@{").not_safe_over(30..30, "\\"),
         ],
     );
 }
@@ -196,7 +185,7 @@ fn a_hole_left_open_after_an_operator_or_an_opening_bracket_is_the_one_error() {
             ),
         ] {
             let input = format!("{before}{opener}{hole}{after}");
-            let error = left_open(before.len(), opener);
+            let error = never_closed(before.len(), opener);
             assert_eq!(check(entry, &input).diags, [error], "{input}");
             all += 1;
         }

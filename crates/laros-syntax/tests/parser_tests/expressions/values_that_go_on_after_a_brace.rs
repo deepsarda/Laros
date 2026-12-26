@@ -5,7 +5,7 @@
 //!
 //! Each tree is written out: a node is `KIND[…]`, a token its text.
 
-use laros_diagnostics::messages::S077;
+use laros_diagnostics::{NoteId, messages::S020};
 
 use crate::reads_as::shape;
 use crate::{Entry, at, check, diag};
@@ -118,7 +118,14 @@ fn nothing_goes_on_after_an_if_statement() {
     let checked = check(Entry::Body, input);
     assert_eq!(
         checked.diags,
-        [diag(S077 { found: ".d()" }, at(input, ".d()", 0), ".d()")]
+        [diag(
+            S020::Leftover {
+                found: NoteId::This
+            },
+            at(input, ".d()", 0),
+            ".d()"
+        )
+        .not_safe("")]
     );
     assert_eq!(
         shape(&checked.root()),
@@ -134,7 +141,14 @@ fn nothing_goes_on_after_a_match_that_a_component_shows() {
     let checked = check(Entry::File, input);
     assert_eq!(
         checked.diags,
-        [diag(S077 { found: ".d" }, at(input, ".d", 0), ".d")]
+        [diag(
+            S020::Leftover {
+                found: NoteId::This
+            },
+            at(input, ".d", 0),
+            ".d"
+        )
+        .not_safe("")]
     );
     let shown = |text: &str| format!("ELEMENT[START_TAG[< p >] CONTENT[{text}] END_TAG[</ p >]]");
     assert_eq!(

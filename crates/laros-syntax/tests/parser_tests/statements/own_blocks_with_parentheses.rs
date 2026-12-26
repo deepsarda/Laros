@@ -6,7 +6,7 @@
 //!
 //! The last test is the other way round: each of the three as Laros has it has no error.
 
-use laros_diagnostics::{messages::S077, words::Place::CalledWord};
+use laros_diagnostics::{NoteId, messages::S020, words::Place::CalledWord};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag, of_word};
@@ -115,7 +115,9 @@ fn a_cleanup_with_parentheses_and_nothing_above_it_is_one_error_that_never_write
             let written = format!("cleanup{parentheses} {{ g(1) }}");
             wrong.extend(differs(place, &written, "effect { g(1) }", |start| {
                 diag(
-                    S077 { found: "cleanup" },
+                    S020::Leftover {
+                        found: NoteId::Quoted.with(["cleanup"]),
+                    },
                     start..start + "cleanup".len(),
                     "cleanup",
                 )

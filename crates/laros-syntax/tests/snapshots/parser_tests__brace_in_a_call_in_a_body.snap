@@ -34,3 +34,4 @@ S144@4..5 "}"
     right: )
     wrong: }
     other: {
+    not safe: ")"

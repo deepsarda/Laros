@@ -18,7 +18,7 @@
 //! Otherwise the declaration has no body, and the next line starts another item.
 
 use laros_base::TextRange;
-use laros_diagnostics::messages::S100;
+use laros_diagnostics::{Code, messages::S100};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
@@ -29,7 +29,7 @@ use crate::parser::decls::heritage::end_of_heritage;
 use crate::parser::decls::script_function::{returned_type, skip_to};
 use crate::parser::decls::strings::{skip_string_left_open, string_left_open_at};
 use crate::parser::decls::value_as_body;
-use crate::parser::{MAX_NESTING_DEPTH, Nest, Parser, expected_found, quoted, token};
+use crate::parser::{MAX_NESTING_DEPTH, Missing, Nest, Parser};
 
 /// A declaration's header, from its first word to its body.
 #[derive(Debug)]
@@ -101,7 +101,7 @@ impl Header {
             }
         } else {
             // The `{` may stand below a string left open, too.
-            let found = skip_words_before(p, SyntaxKind::L_BRACE, "{", said);
+            let found = skip_words_before(p, SyntaxKind::L_BRACE, Missing::Sign("{"), said);
             pass_string_left_open(p);
             if found || p.at(SyntaxKind::L_BRACE) {
                 body.in_braces(p);
@@ -241,25 +241,30 @@ fn report_missing(p: &mut Parser<'_>, lacks: Lacks, inline: bool) {
                 name,
             );
         }
-        Lacks::Brace | Lacks::FunctionBody(_) => p.error_expected(token("{")),
+        Lacks::Brace | Lacks::FunctionBody(_) => p.error_expected(Missing::Sign("{")),
     }
 }
 
-/// Takes the words between a header and `next`, written `text`, that belong to neither, up to
+/// Takes the words between a header and `next`, the sign that's `missing`, which belong to neither, up to
 /// it, which may start the next line, or the line's end, as one error node. Returns whether `next`
 /// stands at the cursor then.
 ///
 /// `next` is missing where this is called, so there's one error whatever stands there: over the
-/// words, or at the cursor with none before it, as in `union A;`. The header's own error, if it's
+/// words, where it follows them, and else before them. The header's own error, if it's
 /// `said`, is that one. So is the one of a string left open, which ends the words with its line.
 #[must_use]
 pub(super) fn skip_words_before(
     p: &mut Parser<'_>,
     next: SyntaxKind,
-    text: &str,
+    missing: Missing<'_>,
     said: bool,
 ) -> bool {
     let from = p.checkpoint();
+    let found = p.current_range();
+    if !(said || p.at(next) || string_left_open_at(p, 0)) {
+        p.error_expected(missing);
+    }
+    let error = p.error_since(from, Code::S020, found);
     let err = p.start();
     while !(p.at(next)
         || at_junk_end(p)
@@ -270,12 +275,12 @@ pub(super) fn skip_words_before(
     }
     let words = p.span_since(from);
     err.complete_unless_empty(p, SyntaxKind::ERROR);
-    if !said {
-        if let Some(words) = words {
-            let found = quoted(p.quote(words));
-            p.error_at(expected_found(token(text), found, true), words);
-        } else if !p.at(next) && !string_left_open_at(p, 0) {
-            p.error_expected(token(text));
+    if let Some((words, error)) = words.zip(error) {
+        if p.at(next) {
+            p.replace_by_leftover(error, words);
+        } else {
+            let behind = found.end().min(words.end());
+            p.make_part_of_error([TextRange::new(behind, words.end())]);
         }
     }
     skip_string_left_open(p);
@@ -298,8 +303,7 @@ fn refuse_heritage(p: &mut Parser<'_>, end: usize, said: bool) {
     let words = range_usize(p.nth_offset(0), end);
     skip_to(p, end);
     if !said {
-        let found = quoted(p.quote(words));
-        p.error_at(expected_found(token("{"), found, true), words);
+        p.error_leftover_to_remove(words);
     }
 }
 

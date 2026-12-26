@@ -280,12 +280,8 @@ const IN_A_TEST: Mistake = ("a = b", "a ", |at| {
 const ANYWHERE: [Mistake; 2] = [
     ("a & 1", "a ", |at| of_word("&", Between, at..at + 1)),
     ("a, b", "a", |at| {
-        let no_comma = S020 {
-            expected: NoteId::Quoted.with([")"]),
-            found: NoteId::Quoted.with([","]),
-            fix: NoteId::AddHere.with([NoteId::Quoted.with([")"])]),
-        };
-        diag(no_comma, at..at, "")
+        let found = NoteId::Quoted.with([","]);
+        diag(S020::Leftover { found }, at..at + 1, ",")
     }),
 ];
 

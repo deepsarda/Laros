@@ -26,7 +26,7 @@ use crate::parser::decls::types::{NameAlone, parse_type_name, refuse_declaration
 use crate::parser::decls::words_before::refuse_words_before_field;
 use crate::parser::decls::{parse_attributes, take_word_touching_string};
 use crate::parser::foreign::{Place, Takes};
-use crate::parser::{Parser, expr, note, stmt, token};
+use crate::parser::{Missing, Parser, expr, note, stmt};
 
 /// `component`, `page` or `layout`.
 pub(super) fn parse_ui_decl(p: &mut Parser<'_>, site: ParamSite) -> SyntaxKind {
@@ -50,7 +50,7 @@ pub(super) fn parse_ui_decl(p: &mut Parser<'_>, site: ParamSite) -> SyntaxKind {
 /// The name after a declaration's word. The declaration on the line below isn't it.
 fn parse_declared_name(p: &mut Parser<'_>) -> Option<TextRange> {
     if dispatch::at_declaration_for_name(p) {
-        p.error_expected_here(note(NoteId::AName));
+        p.error_expected_here(Missing::Name);
         return None;
     }
     parse_new_name(p)
@@ -135,7 +135,7 @@ pub(super) fn parse_field(p: &mut Parser<'_>) {
     refuse_words_before_field(p);
     if !(p.at(SyntaxKind::AT) || at_typed_name_start(p)) {
         if !skip_string_left_open(p) {
-            p.error_in_place_of(note(NoteId::AField));
+            p.error_leftover_here();
         }
         return;
     }
@@ -143,7 +143,7 @@ pub(super) fn parse_field(p: &mut Parser<'_>) {
     parse_attributes(p);
     // `void changed(number v)`, on one line: the next one can start with a function type's `(`.
     let signature = p.nth(2) == SyntaxKind::L_PAREN && !p.nth_break_before(2);
-    let typed = parse_typed_name(p, Place::WithDefault(Takes::AnyType), signature);
+    let typed = parse_typed_name(p, Place::WithDefault(Takes::AnyType), signature, "field");
     if p.at(SyntaxKind::L_PAREN) && !p.current_break_before() {
         refuse_more_than_a_pair(p, NoteId::AField, typed.as_ref());
     } else if p.eat(SyntaxKind::EQ) {
@@ -176,7 +176,7 @@ pub(super) fn parse_collection_decl(p: &mut Parser<'_>) -> SyntaxKind {
     let header = Header::start(p);
     let from = p.checkpoint();
     if p.at_contextual_kw("from") && at_string(p, 1) {
-        p.error_expected_here(note(NoteId::AName));
+        p.error_expected_here(Missing::Name);
     } else {
         parse_name_alone(p, NoteId::ACollection);
     }
@@ -185,12 +185,17 @@ pub(super) fn parse_collection_decl(p: &mut Parser<'_>) -> SyntaxKind {
         || skip_string_left_open(p)
         || p.found_mistake_since(from))
     {
-        p.error_expected(token("from"));
+        let has_path = at_string(p, 0) && !p.current_break_before();
+        p.error_expected(if has_path {
+            Missing::Word("from")
+        } else {
+            Missing::ContentPath
+        });
     }
     if at_string(p, 0) {
         expr::parse_string_expr(p);
     } else if !p.found_mistake_since(from) {
-        p.error_expected(note(NoteId::AContentPath));
+        p.error_expected(Missing::ContentPath);
     }
     header.body(p, Body::Fields, Lacks::Brace);
     SyntaxKind::COLLECTION_DECL
@@ -214,11 +219,12 @@ pub(super) fn parse_session_decl(p: &mut Parser<'_>) -> SyntaxKind {
 
 /// `cookie` or `metric`: a type and a name.
 pub(super) fn parse_named_value_decl(p: &mut Parser<'_>, kind: SyntaxKind) -> SyntaxKind {
+    let word = p.current_text();
     p.bump(); // the word
     if refuse_declaration_as_type(p) {
         return kind;
     }
-    let typed = parse_typed_name(p, Place::Alone, false);
+    let typed = parse_typed_name(p, Place::Alone, false, word);
     if p.at(SyntaxKind::EQ) && !p.current_break_before() {
         let pair = if kind == SyntaxKind::COOKIE_DECL {
             NoteId::ACookie
@@ -235,7 +241,7 @@ pub(super) fn parse_test_decl(p: &mut Parser<'_>) -> SyntaxKind {
     if at_string(p, 0) {
         expr::parse_string_without_values(p, &S160::TestName {}.into());
     } else if !skip_string_left_open(p) {
-        p.error_expected_here(note(NoteId::ATestName));
+        p.error_expected_here(Missing::Name);
     }
     header.body(p, Body::Test, Lacks::Brace);
     SyntaxKind::TEST_DECL

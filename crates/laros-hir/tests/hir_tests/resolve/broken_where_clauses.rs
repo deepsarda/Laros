@@ -5,8 +5,8 @@
 
 use laros_base::Name;
 use laros_diagnostics::{
-    Arg, Message, NoteId,
-    messages::{S020, S095},
+    Message, NoteId,
+    messages::{S020, S065, S095},
 };
 use laros_hir::{
     Body, BodyOwner, Clause, ClauseTypes, Constraint, FunctionSig, Param, Signature, TypeRef,
@@ -93,27 +93,17 @@ fn marked_errors(marked: &str, told: &[Told]) -> (String, Vec<Found>) {
 /// What an error says.
 type Told = fn() -> Message;
 
-/// `item` is missing, before `next`.
-fn missing(item: impl Into<Arg>, next: &str) -> Message {
-    let item = item.into();
-    S020 {
-        expected: item.clone(),
-        found: NoteId::Quoted.with([next]),
-        fix: NoteId::AddHere.with([item]),
-    }
-    .into()
-}
-
-const NO_TYPE_AT_COMMA: Told = || missing(NoteId::AType, ",");
-const NO_TYPE_AT_BRACE: Told = || missing(NoteId::AType, "{");
+const NO_TYPE: Told = || {
+    let what = NoteId::MissingType;
+    S065::Value { sign: "is", what }.into()
+};
+const NO_NAME: Told = || {
+    let what = NoteId::MissingName;
+    S065::Value { sign: ",", what }.into()
+};
 const EXTRA_COMMA: Told = || {
-    let comma = NoteId::Quoted.with([","]);
-    S020 {
-        expected: NoteId::ATypeParameter,
-        found: comma.clone(),
-        fix: NoteId::RemoveOrWriteInItsPlace.with([comma, NoteId::ATypeParameter.into()]),
-    }
-    .into()
+    let found = NoteId::Quoted.with([","]);
+    S020::Leftover { found }.into()
 };
 
 /// A `where` that lacks a type, written out with all that's kept of it.
@@ -177,27 +167,27 @@ fn a_where_that_lacks_a_type_or_has_a_comma_too_many_keeps_each_constraint_as_wr
         (
             "A is«», B is Comparable, C is Shape { }",
             "A is Lost, B is Comparable, C is Shape { }",
-            &[NO_TYPE_AT_COMMA],
+            &[NO_TYPE],
         ),
         (
             "A is Comparable, B is«», C is Shape { }",
             "A is Comparable, B is Lost, C is Shape { }",
-            &[NO_TYPE_AT_COMMA],
+            &[NO_TYPE],
         ),
         (
             "A is Comparable, B is Shape, C is«» { }",
             "A is Comparable, B is Shape, C is Lost { }",
-            &[NO_TYPE_AT_BRACE],
+            &[NO_TYPE],
         ),
         (
             "A is«»,\n  B is Comparable, C is«» { }",
             "A is Lost,\n  B is Comparable, C is Lost { }",
-            &[NO_TYPE_AT_COMMA, NO_TYPE_AT_BRACE],
+            &[NO_TYPE, NO_TYPE],
         ),
         (
             "A is«», C is Shape uses Locale { }",
             "A is Lost, C is Shape uses Locale { }",
-            &[NO_TYPE_AT_COMMA],
+            &[NO_TYPE],
         ),
         (
             "«,» B is Comparable, C is Shape { }",
@@ -212,7 +202,7 @@ fn a_where_that_lacks_a_type_or_has_a_comma_too_many_keeps_each_constraint_as_wr
         (
             "A is Comparable, B is Shape,«» { }",
             "A is Comparable, B is Shape { }",
-            &[|| missing(NoteId::AName, "{")],
+            &[NO_NAME],
         ),
     ];
     for (path, before, after) in PLACES {
@@ -384,16 +374,18 @@ fn a_where_that_lacks_an_is_or_a_name_gives_no_interface_to_another_type_paramet
 
 #[test]
 fn a_where_that_lacks_an_is_has_one_error() {
-    let no_is: [(&str, Told); 3] = [
-        ("A«», B is Shape { }", || {
-            missing(NoteId::Quoted.with(["is"]), ",")
-        }),
-        ("A«» Comparable, B is Shape { }", || {
-            missing(NoteId::Quoted.with(["is"]), "Comparable")
-        }),
-        ("A is Comparable, B«» { }", || {
-            missing(NoteId::Quoted.with(["is"]), "{")
-        }),
+    const BEHIND_A: Told = || {
+        let place = NoteId::AfterWord.with(["A"]);
+        S020::Word { word: "is", place }.into()
+    };
+    const BEHIND_B: Told = || {
+        let place = NoteId::AfterWord.with(["B"]);
+        S020::Word { word: "is", place }.into()
+    };
+    let no_is = [
+        ("A«», B is Shape { }", BEHIND_A),
+        ("A«» Comparable, B is Shape { }", BEHIND_A),
+        ("A is Comparable, B«» { }", BEHIND_B),
     ];
     for (marked, told) in no_is {
         for (path, before, after) in PLACES {
@@ -409,11 +401,7 @@ fn every_name_beside_a_lost_type_is_resolved_as_it_would_be_alone() {
     let lost = |at: &str| Found {
         at: String::from(at),
         text: String::new(),
-        ..Found::saying(S020 {
-            expected: NoteId::AType,
-            found: NoteId::Quoted.with([","]),
-            fix: NoteId::AddHere.with([NoteId::AType]),
-        })
+        ..Found::saying(NO_TYPE())
     };
     let found = resolve_whole_file(
         "a.lr",

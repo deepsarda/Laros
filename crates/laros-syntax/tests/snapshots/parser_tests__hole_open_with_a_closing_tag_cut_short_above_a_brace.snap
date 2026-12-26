@@ -38,9 +38,7 @@ SOURCE_FILE@0..17
     BRACES_EXPR@16..17
       L_BRACE@16..17 "{"
 === DIAGNOSTICS ===
-S021@7..9 "@{"
-    open: @{
-    close: CloseHole
-S021@16..17 "{"
+S021.value@7..9 "@{"
+S021.bracket@16..17 "{"
     open: {
-    close: Quoted(})
+    close: }

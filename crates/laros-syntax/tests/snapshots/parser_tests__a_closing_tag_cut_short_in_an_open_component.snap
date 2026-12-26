@@ -23,7 +23,6 @@ SOURCE_FILE@0..25
             ERROR@24..25
               DOT@24..25 "."
 === DIAGNOSTICS ===
-S020@9..9 ""
-    expected: AName
-    found: Quoted({)
-    fix: AddHere(AName)
+S020.name@9..9 ""
+    kind: component
+    example: component Card()

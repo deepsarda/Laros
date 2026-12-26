@@ -143,7 +143,9 @@ Everything else belongs in the documentation, on a page like "Coming from Python
 
 **A quick fix never changes what a program means.** A variable called `json` hides the module, so `json.stringify` in place of `JSON.stringify` would call the variable. There the error stays, without a quick fix.
 
-**A quick fix is right for ordinary code, not for every text.** Nobody can list all the ways to get something wrong, so on code that hardly anyone would write, a quick fix may miss. That's fine, and there's no extra code in the compiler to prevent it. Where only the reader knows what's missing, like the name in `import * from "./a"`, there's no quick fix, only the message with an example.
+**A quick fix is right for ordinary code, not for every text.** Nobody can list all the ways to get something wrong, so on code that hardly anyone would write, a quick fix may miss. That's fine, and there's no extra code in the compiler to prevent it.
+
+**A quick fix writes what's missing only where the line goes on.** A missing word, sign, bracket or comma has one if a word or a value stands behind it on the line, and a comma also if it stands on the next one. In `import { a } "./a"` the word `from` is missing, so the quick fix writes it. A line that ends there, or goes on with another sign, lacks more than that, and nobody but you knows what.
 
 **`laros fix` checks its own work.** After each quick fix it reads the file again. If that line has an error now that wasn't there before, it takes the quick fix back and leaves the line to you. So it never turns one mistake into another.
 

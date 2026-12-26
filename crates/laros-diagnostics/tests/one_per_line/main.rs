@@ -50,13 +50,8 @@ impl Code {
                 example: "",
             }
             .into(),
-            Self::S020 => S020 {
-                expected: "",
-                found: "",
-                fix: "",
-            }
-            .into(),
-            Self::S021 => S021 {
+            Self::S020 => S020::Leftover { found: "" }.into(),
+            Self::S021 => S021::Bracket {
                 open: "",
                 close: "",
             }

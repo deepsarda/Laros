@@ -4,12 +4,11 @@
 //! with a value is a declaration, so its unknown type is reported.
 
 use laros_diagnostics::{
-    NoteId,
     messages::{S032, S085},
     words::Place,
 };
 
-use crate::{Expected, assert_errors, error, expected_found, no_type, of_word};
+use crate::{Expected, assert_errors, error, no_sign, no_type, of_word};
 
 /// The error at the name of a declaration whose type has no value to show, like `Hello`.
 fn no_value(name: &str) -> Expected {
@@ -116,13 +115,10 @@ fn a_declaration_with_its_value_reports_its_unknown_type() {
 fn a_mount_without_its_equals_sign_has_no_error_for_its_unknown_type_and_a_ref_has() {
     let body = |declaration: &str| format!("component C() {{\n  {declaration}\n  <p>a</p>\n}}\n");
     for (declaration, expected) in [
-        (
-            "mount Hello a«» 1",
-            expected_found(NoteId::Quoted.with(["="]), "1"),
-        ),
+        ("mount Hello a«» 1", no_sign("=", "a").rewritten_as(" =")),
         (
             "mount List<Hello> a«» 1",
-            expected_found(NoteId::Quoted.with(["="]), "1"),
+            no_sign("=", "a").rewritten_as(" ="),
         ),
         ("mount «Hello» a = 1", no_type("Hello")),
         ("ref «Hello» a", no_type("Hello")),

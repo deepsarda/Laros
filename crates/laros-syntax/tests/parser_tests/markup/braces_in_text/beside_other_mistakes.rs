@@ -75,13 +75,14 @@ fn the_block_behind_a_broken_header_has_no_error_of_its_own() {
         "<p>@match (a + ) { A => <b>b</b> }</p>",
     ] {
         let expected = diag(
-            S065 {
+            S065::Value {
                 sign: "+",
                 what: NoteId::MissingValue,
             },
             behind_the_token_before(input, ")", 0),
             "",
-        );
+        )
+        .not_safe_over(at(input, "+ ", 0), "");
         assert_errors(Entry::Content, input, &[expected]);
     }
 }
@@ -90,25 +91,19 @@ fn the_block_behind_a_broken_header_has_no_error_of_its_own() {
 #[test]
 fn braces_behind_a_tag_that_isnt_whole_are_part_of_its_mistake() {
     let never_closed = "<p title=@{a>{b}</p>";
-    let expected = diag(
-        S021 {
-            open: "@{",
-            close: NoteId::CloseHole,
-        },
-        at(never_closed, "@{", 0),
-        "@{",
-    );
+    let expected = diag(S021::Value {}, at(never_closed, "@{", 0), "@{");
     assert_errors(Entry::Content, never_closed, &[expected]);
 
     let no_value = "<p><b title=>{b}</b></p>";
     let expected = diag(
-        S065 {
+        S065::Value {
             sign: "=",
             what: NoteId::MissingValue,
         },
         behind_the_token_before(no_value, ">", 1),
         "",
-    );
+    )
+    .not_safe_over(at(no_value, "=", 0), "");
     assert_errors(Entry::Content, no_value, &[expected]);
 
     let handler = "<p on:click=() => { save() }>x</p>";
@@ -121,14 +116,14 @@ fn braces_behind_a_tag_that_isnt_whole_are_part_of_its_mistake() {
 fn the_else_behind_a_broken_match_has_no_error_of_its_own() {
     let arms = "<p>@match (a) { A = <b>a</b> } else { c }</p>";
     let expected = diag(
-        S020 {
-            expected: NoteId::Quoted.with(["=>"]),
-            found: NoteId::Quoted.with(["="]),
-            fix: NoteId::AddHere.with([NoteId::Quoted.with(["=>"])]),
+        S020::Instead {
+            right: "=>",
+            wrong: "=",
         },
         at(arms, "=", 0),
         "=",
-    );
+    )
+    .safe("=>");
     assert_errors(Entry::Content, arms, &[expected]);
 }
 
@@ -148,19 +143,13 @@ fn the_blocks_of_an_at_else_with_no_if_have_no_error_of_their_own() {
 #[test]
 fn braces_beside_a_mistake_in_code_have_their_own_error() {
     let input = "<p title=@{a b}>\n  {name} and\n  @{c d}</p>\n";
-    let two_values = |nth: usize, value: &str| {
+    let two_values = |nth: usize, value: &str, line_break: &str| {
         let start = at(input, "@{", nth).end + "a ".len();
-        diag(
-            S067::AnotherItem {
-                word: value,
-                what: NoteId::AnotherStatement,
-            },
-            start..start + 1,
-            value,
-        )
+        diag(S067::TwoThings {}, start..start + 1, value)
+            .not_safe_over(start - 1..start, line_break)
     };
     let braces = bare(input, at(input, "{name}", 0)).not_safe("@{name}");
-    let expected = [two_values(0, "b"), braces, two_values(1, "d")];
+    let expected = [two_values(0, "b", "\n"), braces, two_values(1, "d", "\n  ")];
     assert_errors(Entry::Content, input, &expected);
 }
 

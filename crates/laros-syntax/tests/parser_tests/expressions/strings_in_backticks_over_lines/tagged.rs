@@ -94,7 +94,7 @@ fn the_errors_of_an_import_whose_from_touches_a_string_in_backticks() {
     let input = "import b from`./b`\nimport c from `./c`\nstring a = \"x\"\n";
     let expected = [
         diag(
-            S020 {
+            S020::WithAdvice {
                 expected: NoteId::Quoted.with(["from"]),
                 found: NoteId::Quoted.with(["from`./b`"]),
                 fix: NoteId::SpaceBeforeString.with(["from"]),

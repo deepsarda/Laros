@@ -11,7 +11,7 @@ use crate::parser::decls::heritage::refuse_heritage;
 use crate::parser::decls::items::parse_name_and_type_params;
 use crate::parser::decls::strings::{at_string, string_left_open_at};
 use crate::parser::decls::union_member::{at_case, parse_union_member};
-use crate::parser::{Nest, Parser, token};
+use crate::parser::{Missing, Nest, Parser};
 
 pub(super) fn parse_union_decl(p: &mut Parser<'_>) -> SyntaxKind {
     p.bump(); // `union`
@@ -75,7 +75,7 @@ impl Signs {
         );
         let breaks_off = ends || p.current_break_before();
         if breaks_off && !p.at(SyntaxKind::PIPE) && !at_case(p, 0) {
-            p.error_expected(token("="));
+            p.error_expected(Missing::Sign("="));
             return false;
         }
         if !p.said_at_cursor()

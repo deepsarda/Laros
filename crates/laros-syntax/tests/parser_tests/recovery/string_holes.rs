@@ -8,31 +8,7 @@ use laros_diagnostics::{
 };
 
 use super::behind_the_token_before;
-use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
-
-/// The hole's one error, at the `end` of its value: `found` stands where its `}` should be.
-fn expected_close(end: usize, found: &str) -> Diag {
-    diag(
-        S020 {
-            expected: NoteId::Quoted.with(["}"]),
-            found: NoteId::Quoted.with([found]),
-            fix: NoteId::AddHere.with([NoteId::Quoted.with(["}"])]),
-        },
-        end..end,
-        "",
-    )
-}
-
-fn closes_nothing(input: &str) -> Diag {
-    diag(
-        S022 {
-            close: ")",
-            open: "(",
-        },
-        at(input, ")", 0),
-        ")",
-    )
-}
+use crate::{Entry, assert_errors, assert_parse, at, behind, diag};
 
 #[test]
 fn a_stray_paren_in_a_hole_closes_nothing() {
@@ -41,14 +17,34 @@ fn a_stray_paren_in_a_hole_closes_nothing() {
         "hole_with_stray_paren",
         Entry::Body,
         input,
-        &[closes_nothing(input)],
+        &[diag(
+            S022 {
+                close: ")",
+                open: "(",
+            },
+            at(input, ")", 0),
+            ")",
+        )
+        .not_safe("")],
     );
 }
 
 #[test]
 fn a_stray_paren_after_a_holes_value_closes_nothing() {
     let input = "x = \"@{a )}\"\n";
-    assert_errors(Entry::Body, input, &[closes_nothing(input)]);
+    assert_errors(
+        Entry::Body,
+        input,
+        &[diag(
+            S022 {
+                close: ")",
+                open: "(",
+            },
+            at(input, ")", 0),
+            ")",
+        )
+        .not_safe_over(at(input, " )", 0), "")],
+    );
 }
 
 #[test]
@@ -58,26 +54,62 @@ fn a_second_value_in_a_hole_is_one_error_before_it() {
         "hole_two_values",
         Entry::Body,
         input,
-        &[expected_close(8, "b")],
+        &[diag(
+            S020::Leftover {
+                found: NoteId::Quoted.with(["b"]),
+            },
+            at(input, "b", 0),
+            "b",
+        )],
     );
 }
 
 #[test]
 fn a_brace_after_a_holes_value_is_one_error_and_the_hole_ends_at_its_own_brace() {
     let input = "x = \"@{a {b} c}\"\n";
-    assert_errors(Entry::Body, input, &[expected_close(8, "{")]);
+    assert_errors(
+        Entry::Body,
+        input,
+        &[diag(
+            S020::Leftover {
+                found: NoteId::Quoted.with(["{"]),
+            },
+            at(input, "{", 1),
+            "{",
+        )],
+    );
 }
 
 #[test]
 fn a_string_after_a_holes_value_is_one_error() {
     let input = "x = \"@{a \"q\" }\"\n";
-    assert_errors(Entry::Body, input, &[expected_close(8, "\"")]);
+    assert_errors(
+        Entry::Body,
+        input,
+        &[diag(
+            S020::Leftover {
+                found: NoteId::ThisText,
+            },
+            at(input, "\"q\"", 0),
+            "\"q\"",
+        )],
+    );
 }
 
 #[test]
 fn a_second_value_in_a_multi_line_strings_hole_is_one_error() {
     let input = "x = \"\"\"\n  a @{b c}\n  \"\"\"\n";
-    assert_errors(Entry::Body, input, &[expected_close(15, "c")]);
+    assert_errors(
+        Entry::Body,
+        input,
+        &[diag(
+            S020::Leftover {
+                found: NoteId::Quoted.with(["c"]),
+            },
+            at(input, "c", 0),
+            "c",
+        )],
+    );
 }
 
 /// "A hole left open ends before the quote of the text around it" (Language specification → Lexical
@@ -88,14 +120,8 @@ fn a_hole_left_open_before_its_strings_quote_is_one_error() {
     assert_errors(
         Entry::Body,
         input,
-        &[diag(
-            S021 {
-                open: "@{",
-                close: NoteId::CloseHole,
-            },
-            at(input, "@{", 0),
-            "@{",
-        )],
+        &[diag(S021::Value {}, at(input, "@{", 0), "@{")
+            .not_safe_over(behind(input, "\"", 0), "\\")],
     );
 }
 
@@ -107,7 +133,7 @@ fn an_empty_hole_inside_a_call_is_a_missing_value() {
         Entry::Body,
         input,
         &[diag(
-            S065 {
+            S065::Value {
                 sign: "@{",
                 what: NoteId::MissingValue,
             },

@@ -7,7 +7,7 @@ use laros_db::{
     ItemId, LarosDb, body, body_resolution, file_exports, file_items, file_scope,
     file_scope_errors, front_end_diagnostics,
 };
-use laros_diagnostics::{NoteId, messages::S021};
+use laros_diagnostics::messages::S021;
 
 use crate::{
     DB_TODOS_SRC, Keys, PAGE_SRC, REPARSE, Shown, TODO_ITEM_SRC, executed_queries, fp, nth_range,
@@ -118,10 +118,7 @@ fn deleting_the_components_closing_brace_reruns_only_the_parse_and_the_items() {
             ),
             text: Some(String::from("{")),
             edit: None,
-            ..Shown::saying(S021 {
-                open: "{",
-                close: NoteId::CloseBlock
-            })
+            ..Shown::saying(S021::Brace {})
         }]
     );
 }

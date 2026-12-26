@@ -151,10 +151,11 @@ fn mistakes_in_the_config_and_in_the_design_tokens_show_their_lines() {
             "           3 |   publicUrl: \"https://shop.example\"\n",
             "             |   ^^^^^^^^^\n",
             "             Keep one of them. The first one is on line 2.\n",
-            "error[S020]: expected a token entry, found `,` (tokens.lr:3).\n",
+            "error[S020]: `,` doesn't fit here (tokens.lr:3).\n",
             "           3 |     ink: \"#111\",,\n",
             "             |                 ^\n",
-            "             Remove `,`, or write a token entry in its place.\n",
+            "             - If it's left over, take it out.\n",
+            "             - If something is missing in front of it, write that first.\n",
             "2 errors\n",
             "Read more: laros explain F048\n",
         )
@@ -273,10 +274,11 @@ fn a_value_missing_at_the_files_end_is_marked_behind_the_last_character() {
     assert_eq!(
         check(&[("lib/a.lr", "number a = 1 +")]),
         concat!(
-            "error[S065]: a value is missing after `+` (lib/a.lr:1).\n",
+            "error[S065]: There should be a value after this `+` (lib/a.lr:1).\n",
             "           1 | number a = 1 +\n",
             "             |               ^\n",
-            "             Write the value, or remove the `+`.\n",
+            "             - If you haven't finished the line, write the value.\n",
+            "             - If the `+` is left over, take it out.\n",
             "1 error\n",
             "Read more: laros explain S065\n",
         )

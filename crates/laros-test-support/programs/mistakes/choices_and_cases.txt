@@ -17,6 +17,31 @@ function List<number> below(number n) {
   return match (n) { 1 => [1, 0]; 2 => [2, 1, 0]; _ => [] }
 }
 
+=== A `:` behind a case of a `match`
+From: JavaScript's `switch`, Python.
+--- wrong
+function string label(number n) {
+  return match (n) {
+    1«:» "one"
+!! S020.instead  right: =>, wrong: :
+    _ => "many"
+  }
+}
+--- after the quick fix
+function string label(number n) {
+  return match (n) {
+    1 => "one"
+    _ => "many"
+  }
+}
+--- lookalike
+function Map<string, string> label(number n) {
+  return match (n) {
+    1 => { "one": "1" }
+    _ => {}
+  }
+}
+
 === Commas between several values of one case
 From: Kotlin, Go, Swift.
 --- wrong

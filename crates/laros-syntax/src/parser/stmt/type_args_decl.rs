@@ -9,7 +9,7 @@ use crate::parser::ahead::code_at;
 use crate::parser::foreign::type_at;
 use crate::parser::stmt::decl::{ValueSite, parse_stmt_value, parse_value_decl_inner};
 use crate::parser::type_scan::TypeNames;
-use crate::parser::{Nest, Parser, decls, token};
+use crate::parser::{Missing, Nest, Parser, decls};
 
 /// A statement that starts with an uppercase name and `<`, which always opens type
 /// arguments there (Language specification → Markup → Modes → Where a tag can start; Compiler → 10.
@@ -181,7 +181,7 @@ fn report_non_type_arg(p: &mut Parser<'_>, type_name: TextRange) {
             range,
         ),
         // Nothing stands where the lookahead saw the argument: the list's `>` is missing.
-        None => p.error_expected_here(token(">")),
+        None => p.error_expected_here(Missing::Sign(">")),
     }
     err.complete_unless_empty(p, SyntaxKind::ERROR);
     p.eat(SyntaxKind::GT);

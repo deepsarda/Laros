@@ -9,9 +9,8 @@ use laros_diagnostics::{
     messages::{S017, S020, S094, S140},
 };
 
-use super::missing;
 use crate::reads_as::{assert_goes_on, without_trivia};
-use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag, minus_below};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, check, diag, minus_below};
 
 /// What the line below a value may start with, and go on with it: each makes it a call, an index
 /// or a subtraction.
@@ -215,10 +214,8 @@ fn type_arguments_below_an_ifs_value_are_one_error() {
 fn a_minus_below_the_value_of_an_if_in_an_arm_starts_the_next_arm() {
     let input = "x = match (k) {\n  1 => if (a) b\n  - c else d\n  _ => e\n}\nend()\n";
     let no_pattern = diag(
-        S020 {
-            expected: NoteId::APattern,
+        S020::Leftover {
             found: NoteId::Quoted.with(["-"]),
-            fix: NoteId::AddHere.with([NoteId::APattern]),
         },
         at(input, "-", 0),
         "-",
@@ -226,7 +223,17 @@ fn a_minus_below_the_value_of_an_if_in_an_arm_starts_the_next_arm() {
     assert_errors(
         Entry::Body,
         input,
-        &[missing(at(input, "(a)", 0).end, "`{`", "`b`"), no_pattern],
+        &[
+            diag(
+                S020::Bracket {
+                    missing: "{",
+                    place: NoteId::Here,
+                },
+                behind(input, ")", 1),
+                "",
+            ),
+            no_pattern,
+        ],
     );
 }
 

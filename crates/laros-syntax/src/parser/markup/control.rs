@@ -3,7 +3,7 @@
 //! block in `Mode::Code`, and hands back `Mode::Content`. `@if` is in `if_chain`.
 
 use laros_base::TextRange;
-use laros_diagnostics::messages::S128;
+use laros_diagnostics::messages::{S020, S128};
 use laros_diagnostics::words::{self, Place};
 
 use super::incomplete::{needs_braces, read_header, report_no_braces, report_no_parens};
@@ -13,7 +13,7 @@ use crate::SyntaxKind;
 use crate::lexer::{Mode, range_usize, starts_at_keyword};
 use crate::parser::cursor::MarkupBlock;
 use crate::parser::stmt::{LoopWord, parse_body_after};
-use crate::parser::{HeaderEnd, Nest, Parser, decls, expected_found, expr, quoted, stmt, token};
+use crate::parser::{HeaderEnd, Nest, Parser, decls, expr, stmt};
 
 /// Reports the word at the cursor, in content, if it's another language's, like the `@foreach` of a
 /// `@foreach (…) {`: the lexer tells one, and what it's read as. Returns whether it is one.
@@ -215,8 +215,12 @@ pub(super) fn parse_markup_body(
     let hides_the_rest = comment.holds_construct() && !comment.ends;
     if header == HeaderEnd::Closed && !hides_the_rest {
         let opener = range_usize(comment.start, comment.start + "/*".len());
-        let found = quoted(p.quote(opener));
-        p.error_at(expected_found(token("{"), found, false), opener);
+        let gap = p.place_of_missing();
+        let message = S020::Bracket {
+            missing: "{",
+            place: p.behind(gap),
+        };
+        p.error_said_at(message, opener, gap);
     }
     comment.skip(p);
 }

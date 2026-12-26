@@ -277,18 +277,8 @@ SOURCE_FILE@0..254
       R_BRACKET@252..253 "]"
   NEWLINE@253..254 "\n"
 === DIAGNOSTICS ===
-S021@20..22 "@{"
-    open: @{
-    close: CloseHole
-S021@69..71 "@{"
-    open: @{
-    close: CloseHole
-S021@117..119 "@{"
-    open: @{
-    close: CloseHole
-S021@175..177 "@{"
-    open: @{
-    close: CloseHole
-S021@226..228 "@{"
-    open: @{
-    close: CloseHole
+S021.value@20..22 "@{"
+S021.value@69..71 "@{"
+S021.value@117..119 "@{"
+S021.value@175..177 "@{"
+S021.value@226..228 "@{"

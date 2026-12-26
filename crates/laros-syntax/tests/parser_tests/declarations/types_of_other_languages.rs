@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S104, S105, S152},
+    messages::{S104, S148, S152},
     words::Place,
 };
 use laros_syntax::{SyntaxKind, SyntaxNode};
@@ -203,14 +203,7 @@ fn the_fix_never_writes_another_languages_name_for_a_type() {
             type_after(input, "b: int", "number b"),
             type_after(input, "c: Array<int>", "List<number> c"),
             no_const(input, 0),
-            diag(
-                S105 {
-                    found: "int??",
-                    right: "number",
-                },
-                at(input, "??", 0),
-                "??",
-            ),
+            diag(S148 { close: "?" }, at(input, "?", 1), "?").safe_over(at(input, "??", 0), "?"),
             typescript(input, "float | null", 0, "number?"),
             type_after(input, "b?: bool", "boolean? b"),
             type_after(input, "c: Array<Array<Boolean>>", "List<List<boolean>> c"),
@@ -250,14 +243,7 @@ fn a_constants_type_has_the_error_of_its_form_though_its_name_is_another_languag
     for (written, expected, errors, name, value) in [
         (
             marks,
-            diag(
-                S105 {
-                    found: "int??",
-                    right: "number",
-                },
-                at(marks, "??", 0),
-                "??",
-            ),
+            diag(S148 { close: "?" }, at(marks, "?", 1), "?").safe_over(at(marks, "??", 0), "?"),
             &["int??"][..],
             "c",
             (SyntaxKind::NULL_EXPR, "null"),

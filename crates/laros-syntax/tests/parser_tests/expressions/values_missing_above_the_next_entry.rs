@@ -7,12 +7,11 @@
 use laros_diagnostics::{
     Arg, NoteId,
     messages::{S020, S065},
-    words::Place::Between,
 };
 
-use super::{missing, no_ternary};
+use super::no_ternary;
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag, of_word};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, check, diag};
 
 /// Texts with `§` for a value at the end of its line, and the next field, entry or argument below.
 const PLACES: [(Entry, &str); 24] = [
@@ -130,7 +129,7 @@ fn missing_after(written: &str, end: usize) -> Diag {
         Arg::from(NoteId::MissingValue)
     };
     diag(
-        S065 {
+        S065::Value {
             sign: written,
             what,
         },
@@ -171,6 +170,7 @@ fn assert_one_error_each(places: impl Iterator<Item = (Entry, String, &'static s
             let right = format!("a{comma}");
             wrong.extend(differs((entry, &text), written, &right, |start| {
                 missing_after(operator, start + written.len())
+                    .with_its_edit(entry, &text.replace('§', written))
             }));
         }
     }
@@ -205,7 +205,7 @@ fn a_value_missing_between_a_colon_and_the_next_entry_is_one_error_and_the_next_
         let text = text.replace(": §", ":§");
         let right = format!(" a{comma}");
         wrong.extend(differs((entry, &text), "", &right, |start| {
-            missing_after(":", start)
+            missing_after(":", start).with_its_edit(entry, &text.replace('§', ""))
         }));
     }
     assert_none(&wrong, all);
@@ -223,7 +223,10 @@ fn a_members_name_missing_above_the_next_entry_is_one_error_and_the_next_entry_s
     for text in places {
         for written in ["a.", "a?."] {
             wrong.extend(differs((Entry::Body, text), written, "a,", |start| {
-                missing(start + written.len(), "a member name", "a line break")
+                let end = start + written.len();
+                let before = NoteId::Quoted.with(["a"]);
+                diag(S020::AfterADot { before }, end..end, "")
+                    .with_its_edit(Entry::Body, &text.replace('§', written))
             }));
         }
     }
@@ -304,10 +307,8 @@ fn a_minus_or_a_not_at_a_lines_end_takes_the_value_below_that_starts_with_one() 
 fn a_variable_called_not_ends_its_arm() {
     let input = "x = match (c) {\n  1 => not\n  -1 => not\n  !a => d\n  _ => e\n}\nz = 1\n";
     let no_pattern = diag(
-        S020 {
-            expected: NoteId::APattern,
+        S020::Leftover {
             found: NoteId::Quoted.with(["!"]),
-            fix: NoteId::AddHere.with([NoteId::APattern]),
         },
         at(input, "!", 0),
         "!",
@@ -358,22 +359,5 @@ fn the_trees_of_values_missing_above_the_next_entry() {
         ")\n",
         "z = 1\n",
     );
-    let after = |line: &str, written: &str| missing_after(written, at(input, line, 0).end);
-    let no_such = |op: &str| of_word(op, Between, at(input, op, 0));
-    assert_parse(
-        "values_missing_above_the_next_entry",
-        Entry::Body,
-        input,
-        &[
-            after("c:", ":"),
-            after("d: a +", "+"),
-            after("e: b is", "is"),
-            no_such("and"),
-            after("\"h\":", ":"),
-            after("\"i\": a ??", "??"),
-            no_such("as"),
-            after("j:", ":"),
-            after("k: c -", "-"),
-        ],
-    );
+    assert_tree("values_missing_above_the_next_entry", Entry::Body, input);
 }

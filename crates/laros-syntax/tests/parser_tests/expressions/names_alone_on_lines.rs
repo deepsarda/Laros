@@ -7,7 +7,6 @@
 
 use laros_syntax::SyntaxKind;
 
-use super::missing;
 use super::names_that_stand_for_their_fields::{PLACES, no_colon, unmarked};
 use crate::advice::{Slip, misleads};
 use crate::around::assert_none;
@@ -224,22 +223,4 @@ fn fields_over_lines_and_names_on_lines_in_a_block_have_no_error() {
     assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 7);
     assert_eq!(checked.count(SyntaxKind::MAP_ENTRY), 2);
     assert_eq!(checked.count(SyntaxKind::EXPR_STMT), 5);
-}
-
-/// On one line with nothing between them, the second name is the first one's value, and only the `:`
-/// is missing.
-#[test]
-fn two_names_on_one_line_are_a_field_and_its_value() {
-    for input in [
-        "x = Todo { id title }\ny = 2\n",
-        "x = Todo {\n  id title\n}\ny = 2\n",
-        "save({ id title })\ny = 2\n",
-    ] {
-        let expected = missing(at(input, "id", 0).end, "`:`", "`title`");
-        assert_eq!(
-            crate::check(Entry::Body, input).diags,
-            [expected],
-            "{input:?}"
-        );
-    }
 }

@@ -8,7 +8,7 @@ use crate::reads_as::assert_reads_as;
 use crate::{Diag, Entry, assert_errors, at, diag};
 
 /// The error at a closer that no bracket is open for.
-fn closes_nothing(input: &str, closer: &str, nth: usize) -> Diag {
+fn closes_nothing(entry: Entry, input: &str, closer: &str, nth: usize) -> Diag {
     let opener = if closer == ")" { "(" } else { "[" };
     diag(
         S022 {
@@ -18,12 +18,13 @@ fn closes_nothing(input: &str, closer: &str, nth: usize) -> Diag {
         at(input, closer, nth),
         closer,
     )
+    .with_its_edit(entry, input)
 }
 
 /// Each `(broken, meant)` differs by one closer, the `nth` of its kind, which is the one error.
 fn assert_skipped(entry: Entry, closer: &str, cases: &[(&str, usize, &str)]) {
     for (broken, nth, meant) in cases {
-        let expected = closes_nothing(broken, closer, *nth);
+        let expected = closes_nothing(entry, broken, closer, *nth);
         assert_reads_as(entry, broken, meant, &[closer], &[expected]);
     }
 }
@@ -67,7 +68,15 @@ fn after_a_statements_header_it_leaves_the_header_its_body() {
 #[test]
 fn after_a_header_with_no_block_it_is_the_one_error() {
     for input in ["if (a))\ny = 2\n", "while (a))\ny = 2\n", "if (a))"] {
-        let expected = [closes_nothing(input, ")", 1)];
+        let expected = [diag(
+            S022 {
+                close: ")",
+                open: "(",
+            },
+            at(input, ")", 1),
+            ")",
+        )
+        .not_safe("")];
         assert_errors(Entry::Body, input, &expected);
     }
 }
@@ -81,7 +90,7 @@ fn in_a_record_a_map_or_a_list_in_a_call_it_leaves_the_call_its_own_paren() {
         ("f({ \"a\": g(1)) })\nc()\n", "f({ \"a\": g(1) })\nc()\n"),
         ("f([g(1))])\nc()\n", "f([g(1)])\nc()\n"),
     ] {
-        let expected = diag(S148 { close: ")" }, at(broken, ")", 1), ")");
+        let expected = diag(S148 { close: ")" }, at(broken, ")", 1), ")").safe("");
         assert_reads_as(Entry::Body, broken, meant, &[")"], &[expected]);
     }
 }
@@ -95,7 +104,15 @@ fn two_in_a_row_are_one_error() {
         input,
         "if ((a)) { b() }\nc()\n",
         &["))"],
-        &[closes_nothing(input, ")", 2)],
+        &[diag(
+            S022 {
+                close: ")",
+                open: "(",
+            },
+            at(input, ")", 2),
+            ")",
+        )
+        .not_safe_over(at(input, "))", 1), "")],
     );
 }
 
@@ -256,16 +273,7 @@ fn between_statements_it_is_the_one_error_of_its_line() {
         "a ) b\n",
         "c()\n"
     );
-    assert_errors(
-        Entry::Body,
-        input,
-        &[
-            closes_nothing(input, ")", 1),
-            closes_nothing(input, ")", 3),
-            closes_nothing(input, ")", 5),
-            closes_nothing(input, ")", 7),
-            closes_nothing(input, "]", 0),
-            closes_nothing(input, ")", 8),
-        ],
-    );
+    let closers = [(")", 1), (")", 3), (")", 5), (")", 7), ("]", 0), (")", 8)];
+    let errors = closers.map(|(closer, nth)| closes_nothing(Entry::Body, input, closer, nth));
+    assert_errors(Entry::Body, input, &errors);
 }

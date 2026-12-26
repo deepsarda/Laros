@@ -77,13 +77,8 @@ fn a_run_of_operators_in_an_interface_is_one_error() {
         Entry::File,
         input,
         &[diag(
-            S020 {
-                expected: NoteId::AFunctionSignature,
+            S020::Leftover {
                 found: NoteId::Quoted.with(["+"]),
-                fix: NoteId::RemoveOrWriteInItsPlace.with([
-                    NoteId::Quoted.with(["+"]),
-                    Arg::from(NoteId::AFunctionSignature),
-                ]),
             },
             at(input, "+", 0),
             "+",

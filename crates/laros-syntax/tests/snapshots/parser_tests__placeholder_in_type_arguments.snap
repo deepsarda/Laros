@@ -61,10 +61,8 @@ SOURCE_FILE@0..60
       R_BRACE@58..59 "}"
   NEWLINE@59..60 "\n"
 === DIAGNOSTICS ===
-S020@21..24 "..."
-    expected: AType
+S020.leftover@21..24 "..."
     found: Quoted(...)
-    fix: AddHere(AType)
 S073@46..49 "..."
     found: ...
     name: Map

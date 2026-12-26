@@ -1,7 +1,7 @@
 use laros_base::TextSize;
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S016, S060},
+    messages::{S021, S060},
 };
 use laros_syntax::{Mode, SyntaxKind, lex};
 
@@ -113,7 +113,7 @@ fn urls_strings_and_comments_with_an_unclosed_url_ending_at_its_line() {
     assert_eq!(
         lex_diags(css, &errors),
         [
-            unclosed_url(at(css, "url(bg.png;", 0), "url(bg.png;", "url(bg.png)"),
+            unclosed_url(css, "url(bg.png"),
             bad_url(
                 at(css, "url(a b.png)", 0),
                 "url(a b.png)",
@@ -132,10 +132,12 @@ fn urls_strings_and_comments_with_an_unclosed_url_ending_at_its_line() {
     );
 }
 
-/// The fix line closes the address the `url(` holds, on its own line
-/// (Language specification → Styles → Syntax, rule 7).
-fn unclosed_url(at: std::ops::Range<usize>, text: &str, closed: &str) -> LexDiag {
-    ldiag(S016 { example: closed }, at, text)
+/// The error at the first `url(` of `css`, whose `)` isn't on its line (Language specification → Styles →
+/// Syntax, rule 7). `laros fix` writes the `)` behind the address in `open`, the `url(` as far as that goes.
+fn unclosed_url(css: &str, open: &str) -> LexDiag {
+    let over = at(css, open, 0);
+    let url = over.start..over.start + "url(".len();
+    ldiag(S021::AddressInAStyle {}, url, "url(").safe_over(over, &format!("{open})"))
 }
 
 /// The fix line quotes the address the `url(` holds (Language specification → Styles → Syntax, rule 7).
@@ -169,10 +171,7 @@ fn an_escaped_paren_at_a_line_end_leaves_the_url_unclosed() {
             tok(SyntaxKind::CSS_R_BRACE, "}", true),
         ]
     );
-    assert_eq!(
-        lex_diags(css, &errors),
-        [unclosed_url(17..24, "url(a\\)", "url(a\\))")]
-    );
+    assert_eq!(lex_diags(css, &errors), [unclosed_url(css, "url(a\\)")]);
 }
 
 #[test]

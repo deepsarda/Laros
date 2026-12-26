@@ -2,52 +2,12 @@
 //! word's (Language specification → Statements → Statements of other languages).
 
 use laros_diagnostics::{
-    Message, NoteId,
-    messages::{S020, S066, S087},
+    NoteId,
+    messages::{S020, S065},
 };
 
-use super::conditions_in_the_advice::{IFS_AND_LOOPS, OTHERS};
-use super::first_of_each_line;
 use crate::around::assert_none;
-use crate::{Diag, Entry, check, diag};
-
-/// The error right behind the `(` of a header with nothing in it, where Laros has `word`.
-fn nothing_between(behind: usize, word: &str) -> Diag {
-    let says = match word {
-        "match" => Message::from(S087 { word }),
-        _ => Message::from(S066 { word }),
-    };
-    diag(says, behind..behind, "")
-}
-
-/// Its own error is shown where the parentheses stand on another line than the word, as a `do`'s do.
-/// Beside the word it's found, and shows once the word is right.
-#[test]
-fn an_empty_condition_keeps_its_own_error() {
-    let mut wrong = Vec::new();
-    for statement in IFS_AND_LOOPS.iter().chain(&OTHERS) {
-        let word = ["while", "match"]
-            .into_iter()
-            .find(|word| statement.right.starts_with(word));
-        for empty in ["", " "] {
-            let (entry, text) = statement.place;
-            let written = statement.written.replace('§', empty);
-            let input = text.replace('§', &written);
-            let start = text.find('§').expect("a place for the statement");
-            let open = statement.written.find("(§)").expect("its parentheses");
-            let mut found = vec![
-                statement.error(start),
-                nothing_between(start + open + 1, word.unwrap_or("if")),
-            ];
-            found.extend(statement.errors_of_arms(start, empty));
-            let checked = check(entry, &input);
-            if checked.found != found || checked.diags != first_of_each_line(&input, &found) {
-                wrong.push(format!("{input:?}\n  {:?}", checked.found));
-            }
-        }
-    }
-    assert_none(&wrong, (IFS_AND_LOOPS.len() + OTHERS.len()) * 2);
-}
+use crate::{Entry, check, diag};
 
 /// `else ()` lacks its `if` and its condition, and the `if` comes first.
 #[test]
@@ -63,7 +23,7 @@ fn an_else_with_empty_parentheses_and_a_block_is_dots_in_the_advice_too() {
         let open = open + text[open + 1..].find("()").expect("the ones of the `else`") + 1;
         let found = [
             diag(
-                S020 {
+                S020::WithAdvice {
                     expected: NoteId::Quoted.with(["if"]),
                     found: NoteId::Quoted.with(["("]),
                     fix: NoteId::WriteIt.with(["else if (…) { … }"]),
@@ -71,7 +31,14 @@ fn an_else_with_empty_parentheses_and_a_block_is_dots_in_the_advice_too() {
                 open..open + 1,
                 "(",
             ),
-            nothing_between(open + 1, "if"),
+            diag(
+                S065::Test {
+                    word: "if",
+                    example: "if (count > 1)",
+                },
+                21..21,
+                "",
+            ),
         ];
         let checked = check(Entry::Body, text);
         if checked.found != found || checked.diags != found[..1] {

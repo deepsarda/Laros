@@ -31,7 +31,7 @@ use crate::parser::foreign::{
 use crate::parser::lines::first_line_of;
 use crate::parser::stmt::{StmtList, at_assignment, in_function};
 use crate::parser::type_scan::TypeNames;
-use crate::parser::{Checkpoint, CompletedMarker, Parser, decls, parts, quoted, token};
+use crate::parser::{Checkpoint, CompletedMarker, Missing, Parser, decls, parts, quoted, token};
 
 /// How the parameters of a lambda are written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -341,7 +341,7 @@ pub(super) fn parse_lambda(p: &mut Parser<'_>, head: Head) -> CompletedMarker {
     if let (Some(params), Some(param)) = (params, typed) {
         let lambda = format!("({param}) => {}", show_body(p, body));
         let found = quoted(p.quote(params));
-        let message = S020 {
+        let message = S020::WithAdvice {
             expected: token("("),
             found,
             fix: write_instead(&lambda),
@@ -439,7 +439,7 @@ fn skip_return_type(p: &mut Parser<'_>, before: Checkpoint) {
     if !is_said && let Some(ty) = p.span_since(from) {
         let fix = Arg::Note(NoteId::RemoveIt, [p.quote(ty)].into());
         p.error_at(
-            S020 {
+            S020::WithAdvice {
                 expected: token("=>"),
                 found: quoted(p.quote(colon)),
                 fix,
@@ -483,7 +483,7 @@ fn parse_body_without_arrow(p: &mut Parser<'_>, params: Option<TextRange>) {
         && at_expr_start(p);
     if !at_body {
         if params.is_some() {
-            p.error_expected(token("=>"));
+            p.error_expected(Missing::Sign("=>"));
         }
         return;
     }

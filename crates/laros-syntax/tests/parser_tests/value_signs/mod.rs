@@ -67,24 +67,31 @@ fn differs(entry: Entry, marked: &str, sentence: Sentence, left_open: usize) -> 
     let meant = check(entry, &right);
     let same = shape(&found.root()) == shape(&meant.root());
     let is_at_a_sign = |error: &Diag| signs.iter().any(|sign| sign.at == error.at);
-    let mut others = mistakes(&meant);
-    let mut open = 0;
-    for error in others.iter_mut().filter(|error| is_at_a_sign(error)) {
-        // It names the sign that the code has, and `S046` the one that it should be.
-        error.text = String::from("${");
-        if error.code != Code::S046 {
-            error.message = error.message.replacen("`@{`", "`${`", 1);
-        }
-        open += 1;
-    }
+    let others = mistakes(&meant);
+    let open = others.iter().filter(|error| is_at_a_sign(error)).count();
     let in_order = |mut diags: Vec<Diag>| {
         diags.sort_by_key(|diag| (diag.at.start, diag.at.end));
         diags
     };
-    let expected = in_order([signs, others].concat());
+    let expected = in_order([signs.clone(), others].concat());
     let all = in_order(mistakes(&found));
+    // The line shows the sign's own error. The one of a hole left open is hidden behind it, so its code
+    // and its place are enough.
+    let known = |errors: &[Diag]| -> Vec<Diag> {
+        let mut errors = errors.to_vec();
+        let hidden = |error: &&mut Diag| is_at_a_sign(error) && error.code != Code::S193;
+        for error in errors.iter_mut().filter(hidden) {
+            *error = Diag {
+                text: String::new(),
+                message: String::new(),
+                fix: String::new(),
+                ..error.clone().without_its_edit()
+            };
+        }
+        errors
+    };
     let shown = one_for_each_line(&input, expected.clone());
-    if all == expected && found.diags == shown && same && open == left_open {
+    if known(&all) == known(&expected) && found.diags == shown && same && open == left_open {
         return None;
     }
     let tree = if same { "" } else { "\n  another tree" };

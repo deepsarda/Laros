@@ -20,7 +20,7 @@ pub(super) fn refuse_bounds_of_function(
         let found = quoted(quote_line(p, first));
         let fix = written_in(NoteId::WriteType, header);
         p.error_at(
-            S020 {
+            S020::WithAdvice {
                 expected: token(">"),
                 found,
                 fix,
@@ -47,7 +47,7 @@ pub(super) fn refuse_bounds(p: &mut Parser<'_>, params: &TypeParams<'_>, name: O
     };
     let found = quoted(quote_line(p, first));
     p.error_at(
-        S020 {
+        S020::WithAdvice {
             expected: token(">"),
             found,
             fix,
@@ -78,7 +78,7 @@ pub(super) fn parse_bounds_of_others(
     };
     let found = quoted(p.quote(clause.sign));
     p.error_at(
-        S020 {
+        S020::WithAdvice {
             expected: token(&clause.meant),
             found,
             fix,

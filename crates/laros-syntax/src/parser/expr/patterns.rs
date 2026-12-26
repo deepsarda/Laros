@@ -1,8 +1,8 @@
 //! The patterns of a `match`'s arms (Language specification → Patterns → Pattern forms).
 
 use laros_diagnostics::{
-    NoteId,
-    messages::{S021, S081, S200},
+    Edit, NoteId,
+    messages::{S021, S200},
 };
 
 use crate::SyntaxKind;
@@ -11,7 +11,7 @@ use crate::name_case::needs_uppercase;
 use crate::parser::expr::strings::parse_string_of_pattern;
 use crate::parser::foreign::type_in_code_at;
 use crate::parser::parts::end_of_brackets;
-use crate::parser::{CompletedMarker, ListItemEnd, Nest, Parser, decls, note};
+use crate::parser::{CompletedMarker, ListItemEnd, Missing, Nest, Parser, decls};
 
 /// A pattern, or `A | B`. Returns `false` when no pattern can start at the cursor: then
 /// its one error is reported there, with no node.
@@ -19,7 +19,7 @@ pub(super) fn parse_pattern(p: &mut Parser<'_>) -> bool {
     let mut read_to = p.offset();
     let Some(first) = parse_single_pattern(p, &mut read_to) else {
         if !report_list(p) {
-            p.error_in_place_of(note(NoteId::APattern));
+            p.error_leftover_here();
         }
         return false;
     };
@@ -27,7 +27,7 @@ pub(super) fn parse_pattern(p: &mut Parser<'_>) -> bool {
         let wrap = first.precede(p);
         while p.eat(SyntaxKind::PIPE) {
             if parse_single_pattern(p, &mut read_to).is_none() {
-                p.error_expected_here(note(NoteId::APattern));
+                p.error_expected_here(Missing::After(NoteId::MissingCase));
             }
         }
         wrap.complete(p, SyntaxKind::OR_PAT);
@@ -194,7 +194,7 @@ fn parse_case_field_list(p: &mut Parser<'_>) {
         && !p.at_enclosing_close_bracket()
     {
         if p.at(SyntaxKind::COMMA) {
-            p.skip_extra_commas(NoteId::APattern);
+            p.skip_extra_commas();
             continue;
         }
         let item = p.checkpoint();
@@ -212,18 +212,14 @@ fn parse_case_field_list(p: &mut Parser<'_>) {
         return;
     }
     if !p.found_mistake_since(before) {
+        let gap = p.anchor(p.place_of_missing());
+        let message = S021::Bracket {
+            open: p.quote(open),
+            close: ")",
+        };
+        p.report_unclosed(message, open);
         if p.at(SyntaxKind::FAT_ARROW) {
-            p.report_unclosed(S081 {}, open);
-        } else {
-            let opener = p.quote(open);
-            let closer = note(NoteId::CloseCaseFields);
-            p.report_unclosed(
-                S021 {
-                    open: opener,
-                    close: closer,
-                },
-                open,
-            );
+            p.fix_last_error(Edit::safe_replace(gap, ")"));
         }
     } else {
         p.note_unclosed(usize::from(open.start()));

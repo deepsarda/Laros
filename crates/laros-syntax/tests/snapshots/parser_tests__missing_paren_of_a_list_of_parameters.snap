@@ -1,0 +1,75 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (71 bytes, trailing-lf) ===
+function void f(number a, string b {
+  save(a)
+}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..71
+  FUNCTION_DECL@0..48
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..34
+      L_PAREN@15..16 "("
+      PARAM@16..24
+        NAME_TYPE@16..22
+          KW_NUMBER@16..22 "number"
+        WHITESPACE@22..23 " "
+        NAME_DEF@23..24
+          NAME@23..24 "a"
+      COMMA@24..25 ","
+      WHITESPACE@25..26 " "
+      PARAM@26..34
+        NAME_TYPE@26..32
+          KW_STRING@26..32 "string"
+        WHITESPACE@32..33 " "
+        NAME_DEF@33..34
+          NAME@33..34 "b"
+    WHITESPACE@34..35 " "
+    BLOCK@35..48
+      L_BRACE@35..36 "{"
+      NEWLINE@36..37 "\n"
+      WHITESPACE@37..39 "  "
+      EXPR_STMT@39..46
+        CALL_EXPR@39..46
+          PATH_EXPR@39..43
+            NAME@39..43 "save"
+          ARG_LIST@43..46
+            L_PAREN@43..44 "("
+            ARG@44..45
+              PATH_EXPR@44..45
+                NAME@44..45 "a"
+            R_PAREN@45..46 ")"
+      NEWLINE@46..47 "\n"
+      R_BRACE@47..48 "}"
+  NEWLINE@48..49 "\n"
+  RECORD_DECL@49..70
+    NAME@49..55 "record"
+    WHITESPACE@55..56 " "
+    NAME_DEF@56..57
+      NAME@56..57 "R"
+    WHITESPACE@57..58 " "
+    L_BRACE@58..59 "{"
+    WHITESPACE@59..60 " "
+    FIELD_DECL@60..68
+      NAME_TYPE@60..66
+        KW_STRING@60..66 "string"
+      WHITESPACE@66..67 " "
+      NAME_DEF@67..68
+        NAME@67..68 "s"
+    WHITESPACE@68..69 " "
+    R_BRACE@69..70 "}"
+  NEWLINE@70..71 "\n"
+=== DIAGNOSTICS ===
+S021.bracket@15..16 "("
+    open: (
+    close: )
+    safe: ")" over 34..34

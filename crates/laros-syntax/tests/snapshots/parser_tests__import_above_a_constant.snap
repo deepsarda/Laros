@@ -23,7 +23,6 @@ SOURCE_FILE@0..20
       NUMBER@18..19 "1"
   NEWLINE@19..20 "\n"
 === DIAGNOSTICS ===
-S020@6..6 ""
-    expected: AnImportedName
-    found: ALineBreak
-    fix: AddHere(AnImportedName)
+S065.value@6..6 ""
+    sign: import
+    what: MissingName

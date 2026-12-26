@@ -3,22 +3,21 @@
 //! or between commas, the extra ones are one error and one error node, and the items around them
 //! stay. One `;` between two items, and one after the last, are both allowed.
 
-use laros_diagnostics::{Arg, NoteId, messages::S020};
+use laros_diagnostics::{NoteId, messages::S020};
 
 use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
-/// The error at the extra `;` of the `nth` `;;` of the input, where `item` was expected.
-fn extra(input: &str, nth: usize, item: Arg) -> Diag {
+/// The error at the extra `;` of the `nth` `;;` of the input.
+fn extra(input: &str, nth: usize) -> Diag {
     let extra = at(input, ";;", nth).end - 1;
     diag(
-        S020 {
-            expected: item.clone(),
+        S020::Leftover {
             found: NoteId::Quoted.with([";"]),
-            fix: NoteId::RemoveOrWriteInItsPlace.with([NoteId::Quoted.with([";"]), item]),
         },
         extra..extra + 1,
         ";",
     )
+    .not_safe("")
 }
 
 #[test]
@@ -37,12 +36,12 @@ fn a_second_semicolon_between_two_members_is_one_error() {
         Entry::File,
         input,
         &[
-            extra(input, 0, Arg::from(NoteId::AField)),
-            extra(input, 1, Arg::from(NoteId::AField)),
-            extra(input, 2, Arg::from(NoteId::AFunctionSignature)),
-            extra(input, 3, Arg::from(NoteId::AFunction)),
-            extra(input, 4, Arg::from(NoteId::AValueOrFunction)),
-            extra(input, 5, Arg::from(NoteId::ADeclaration)),
+            extra(input, 0),
+            extra(input, 1),
+            extra(input, 2),
+            extra(input, 3),
+            extra(input, 4),
+            extra(input, 5),
         ],
     );
 }
@@ -59,12 +58,12 @@ fn a_second_semicolon_between_two_entries_is_one_error() {
         Entry::File,
         input,
         &[
-            extra(input, 0, Arg::from(NoteId::ATokenEntry)),
-            extra(input, 1, Arg::from(NoteId::ATokenGroup)),
-            extra(input, 2, Arg::from(NoteId::ATokenEntry)),
-            extra(input, 3, Arg::from(NoteId::AConfigEntry)),
-            extra(input, 4, Arg::from(NoteId::AConfigEntry)),
-            extra(input, 5, Arg::from(NoteId::AnEnvDeclaration)),
+            extra(input, 0),
+            extra(input, 1),
+            extra(input, 2),
+            extra(input, 3),
+            extra(input, 4),
+            extra(input, 5),
         ],
     );
 }
@@ -79,11 +78,7 @@ fn a_second_semicolon_between_two_statements_or_arms_is_one_error() {
     assert_errors(
         Entry::File,
         input,
-        &[
-            extra(input, 0, Arg::from(NoteId::AStatement)),
-            extra(input, 1, Arg::from(NoteId::AMatchArm)),
-            extra(input, 2, Arg::from(NoteId::AStatement)),
-        ],
+        &[extra(input, 0), extra(input, 1), extra(input, 2)],
     );
 }
 
@@ -92,11 +87,7 @@ fn a_second_semicolon_between_two_statements_or_arms_is_one_error() {
 #[test]
 fn a_second_semicolon_between_two_head_entries_is_one_error() {
     let input = "page P() { head { title: \"a\";; description: \"b\"; }\n  <p>a</p>\n}\n";
-    assert_errors(
-        Entry::File,
-        input,
-        &[extra(input, 0, Arg::from(NoteId::AHeadEntry))],
-    );
+    assert_errors(Entry::File, input, &[extra(input, 0)]);
 }
 
 #[test]
@@ -112,26 +103,24 @@ fn several_extra_semicolons_are_one_error_and_one_first_in_the_braces_is_too() {
     );
     let field = |range: std::ops::Range<usize>, text: &str| {
         diag(
-            S020 {
-                expected: NoteId::AField,
+            S020::Leftover {
                 found: NoteId::Quoted.with([text]),
-                fix: NoteId::RemoveOrWriteInItsPlace
-                    .with([NoteId::Quoted.with([text]), Arg::from(NoteId::AField)]),
             },
             range,
             text,
         )
     };
     let run = at(input, ";;;;", 0);
-    let first = at(input, "{ ;", 0);
+    let first = at(input, "{ ;", 0).end - 1;
     let last = at(input, ";;\n", 0);
     assert_errors(
         Entry::File,
         input,
         &[
-            field(run.start + 1..run.end, ";;;"),
-            field(first.end - 1..first.end, ";"),
-            field(last.start + 1..last.start + 2, ";"),
+            field(run.start + 1..run.end, ";;;").not_safe(""),
+            // The space behind it goes too.
+            field(first..first + 1, ";").not_safe_over(first..first + 2, ""),
+            field(last.start + 1..last.start + 2, ";").not_safe(""),
         ],
     );
 }

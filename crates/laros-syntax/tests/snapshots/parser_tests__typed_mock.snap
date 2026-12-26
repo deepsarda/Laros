@@ -25,10 +25,7 @@ SOURCE_FILE@0..20
         PATH_EXPR@18..20
           NAME@18..20 "db"
 === DIAGNOSTICS ===
-S021@9..10 "{"
-    open: {
-    close: CloseBlock
-S020@20..20 ""
-    expected: Quoted(=>)
-    found: EndOfFile
-    fix: AddHere(Quoted(=>))
+S021.brace@9..10 "{"
+S020.bracket@20..20 ""
+    missing: =>
+    place: AfterWord(db)

@@ -20,7 +20,7 @@ fn hole_left_open(input: &str) -> Diag {
 fn no_value(input: &str) -> Diag {
     let end = at(input, "number x =", 0).end;
     diag(
-        S065 {
+        S065::Value {
             sign: "=",
             what: NoteId::MissingValue,
         },

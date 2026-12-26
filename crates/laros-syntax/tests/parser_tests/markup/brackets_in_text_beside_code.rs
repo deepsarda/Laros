@@ -141,7 +141,7 @@ fn the_errors_of_braces_in_text_below_and_after_a_match() {
 /// The error at the `}` right after `arm`.
 fn one_too_many(input: &str, arm: &str, nth: usize) -> Diag {
     let end = at(input, &format!("{arm} }}"), nth).end;
-    diag(S148 { close: "}" }, end - 1..end, "}")
+    diag(S148 { close: "}" }, end - 1..end, "}").with_its_edit(Entry::File, input)
 }
 
 /// "An extra one is skipped, and the text after it is read as if it weren't there" (Compiler → 10.

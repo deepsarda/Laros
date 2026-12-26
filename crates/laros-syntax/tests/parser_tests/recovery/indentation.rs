@@ -2,10 +2,7 @@
 //! opener's column, is closed there, with one error (Compiler → 10. The front end → The
 //! parser → Recovery, rule 4: indentation, as a hint, on a second parse).
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S021, S082},
-};
+use laros_diagnostics::messages::{S021, S082};
 
 use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
@@ -68,15 +65,8 @@ fn an_element_left_open_after_a_comment_keeps_the_comment_inside() {
     );
 }
 
-fn brace_never_closed(input: &str, nth: usize, fix: impl Into<Arg>) -> Diag {
-    diag(
-        S021 {
-            open: "{",
-            close: fix,
-        },
-        at(input, "{", nth),
-        "{",
-    )
+fn brace_never_closed(input: &str, nth: usize) -> Diag {
+    diag(S021::Brace {}, at(input, "{", nth), "{")
 }
 
 /// The spec's own case, with its indentation written in tabs: a tab counts as one step, so the
@@ -85,11 +75,7 @@ fn brace_never_closed(input: &str, nth: usize, fix: impl Into<Arg>) -> Diag {
 fn an_if_left_open_closes_where_a_tab_indented_sibling_dedents() {
     let input =
         "component C(boolean open) {\n\tif (open) {\n\t\t<p>a</p>\n\t<button>Buy</button>\n}\n";
-    let checked = assert_errors(
-        Entry::File,
-        input,
-        &[brace_never_closed(input, 1, NoteId::CloseBlock)],
-    );
+    let checked = assert_errors(Entry::File, input, &[brace_never_closed(input, 1)]);
     assert_eq!(checked.count(laros_syntax::SyntaxKind::IF_STMT), 1);
 }
 
@@ -103,11 +89,7 @@ fn an_if_left_open_closes_where_a_four_space_indented_sibling_dedents() {
         "    <button>Buy</button>\n",
         "}\n",
     );
-    assert_errors(
-        Entry::File,
-        input,
-        &[brace_never_closed(input, 1, NoteId::CloseBlock)],
-    );
+    assert_errors(Entry::File, input, &[brace_never_closed(input, 1)]);
 }
 
 /// A `match`'s `{` is an opening like any other. Its arms' list closes at the function's `}`,
@@ -124,11 +106,7 @@ fn a_match_left_open_closes_where_the_next_statement_dedents() {
         "  return y\n",
         "}\n",
     );
-    assert_errors(
-        Entry::File,
-        input,
-        &[brace_never_closed(input, 1, NoteId::Quoted.with(["}"]))],
-    );
+    assert_errors(Entry::File, input, &[brace_never_closed(input, 1)]);
 }
 
 /// A record left open at the end of the file is a suspect; the second parse ends it before
@@ -136,11 +114,7 @@ fn a_match_left_open_closes_where_the_next_statement_dedents() {
 #[test]
 fn a_record_left_open_closes_before_the_next_declaration_at_its_column() {
     let input = "record User {\n  string name\nrecord Post {\n  string title\n}\n";
-    let checked = assert_errors(
-        Entry::File,
-        input,
-        &[brace_never_closed(input, 0, NoteId::Quoted.with(["}"]))],
-    );
+    let checked = assert_errors(Entry::File, input, &[brace_never_closed(input, 0)]);
     assert_eq!(checked.count(laros_syntax::SyntaxKind::RECORD_DECL), 2);
 }
 
@@ -157,11 +131,7 @@ fn a_markup_for_left_open_closes_before_the_closing_tag_of_its_element() {
         "  </ul>\n",
         "}\n",
     );
-    assert_errors(
-        Entry::File,
-        input,
-        &[brace_never_closed(input, 1, NoteId::CloseBlock)],
-    );
+    assert_errors(Entry::File, input, &[brace_never_closed(input, 1)]);
 }
 
 /// A `}` further left than a suspect is its parent's, as its indentation shows: the `if` ends
@@ -170,11 +140,7 @@ fn a_markup_for_left_open_closes_before_the_closing_tag_of_its_element() {
 #[test]
 fn a_brace_left_of_an_inner_block_closes_the_outer_one() {
     let input = "function void f() {\n  if (a) {\n    g()\n}\n";
-    let checked = assert_errors(
-        Entry::File,
-        input,
-        &[brace_never_closed(input, 1, NoteId::CloseBlock)],
-    );
+    let checked = assert_errors(Entry::File, input, &[brace_never_closed(input, 1)]);
     assert_eq!(checked.count(laros_syntax::SyntaxKind::IF_STMT), 1);
     assert_eq!(checked.count(laros_syntax::SyntaxKind::ERROR), 0);
 }
@@ -183,11 +149,7 @@ fn a_brace_left_of_an_inner_block_closes_the_outer_one() {
 #[test]
 fn a_brace_left_of_an_if_with_markup_closes_the_component() {
     let input = "component C(boolean open) {\n  if (open) {\n    <p>a</p>\n}\n";
-    assert_errors(
-        Entry::File,
-        input,
-        &[brace_never_closed(input, 1, NoteId::CloseBlock)],
-    );
+    assert_errors(Entry::File, input, &[brace_never_closed(input, 1)]);
 }
 
 /// Each element of `checked`, by its tag's name, and whether an `if` holds it.
@@ -230,11 +192,7 @@ fn the_price_case_after_an_import_indented_deeper_than_its_body() {
         "  <button>Buy</button>\n",
         "}\n",
     );
-    let checked = assert_errors(
-        Entry::File,
-        input,
-        &[brace_never_closed(input, 2, NoteId::CloseBlock)],
-    );
+    let checked = assert_errors(Entry::File, input, &[brace_never_closed(input, 2)]);
     assert_eq!(
         elements_in_an_if(&checked),
         [(String::from("p"), true), (String::from("button"), false)]
@@ -258,11 +216,7 @@ fn the_price_case_after_an_aligned_continuation_line() {
         "  <button>Buy</button>\n",
         "}\n",
     );
-    let checked = assert_errors(
-        Entry::File,
-        input,
-        &[brace_never_closed(input, 2, NoteId::CloseBlock)],
-    );
+    let checked = assert_errors(Entry::File, input, &[brace_never_closed(input, 2)]);
     assert_eq!(
         elements_in_an_if(&checked),
         [(String::from("p"), true), (String::from("button"), false)]

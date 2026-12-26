@@ -39,7 +39,7 @@ pub(super) enum Slip {
     /// Another language's names for types, in order, each with the error of its row in the table of words.
     Named(&'static [&'static str]),
     /// A type that already has a `?`, with the marks written after it.
-    Marks(&'static str, &'static str),
+    Marks(&'static str),
     /// `void`, which no variable has.
     Void,
 }
@@ -142,7 +142,7 @@ pub(super) const TYPE_FIRST: &[Form] = &[
     form("any a", Named(&["any"]), "string a"),
     form("unknown a", Named(&["unknown"]), "string a"),
     form("object a", Named(&["object"]), "string a"),
-    form("string?? a", Marks("string", "??"), "string? a"),
+    form("string?? a", Marks("??"), "string? a"),
     form("void a", Void, "string a"),
 ];
 

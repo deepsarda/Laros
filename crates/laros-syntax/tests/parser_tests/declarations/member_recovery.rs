@@ -5,24 +5,25 @@
 use std::ops::Range;
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S020, S021, S022, S118},
+    NoteId,
+    messages::{S020, S021, S022, S065, S118},
 };
 
 use laros_syntax::SyntaxKind;
 
-use super::{missing, missing_before};
-use crate::{Checked, Diag, Entry, assert_errors, assert_parse, assert_snapshot, at, check, diag};
+use crate::{
+    Checked, Diag, Entry, assert_errors, assert_parse, assert_snapshot, at, behind, check, diag,
+};
 
 macro_rules! bad_member {
-    ($($name:ident: $input:literal, at $needle:literal, no $item:ident;)*) => {$(
+    ($($name:ident: $input:literal, at $needle:literal;)*) => {$(
         #[test]
         fn $name() {
             let input: &str = $input;
             let checked = check(Entry::File, input);
             assert_eq!(
                 checked.diags,
-                [no_place_for($needle, NoteId::$item, at(input, $needle, 0))]
+                [no_place_for($needle, at(input, $needle, 0))]
             );
             // The one error node holds the bad token, and no zero-width member or error
             // node stands in front of it.
@@ -32,14 +33,11 @@ macro_rules! bad_member {
     )*};
 }
 
-/// The error of `found`, which can't stand where an `item` goes.
-fn no_place_for(found: &str, item: NoteId, at: Range<usize>) -> Diag {
-    let quoted = NoteId::Quoted.with([found]);
+/// The error of `found`, which can't stand there.
+fn no_place_for(found: &str, at: Range<usize>) -> Diag {
     diag(
-        S020 {
-            expected: item,
-            found: quoted.clone(),
-            fix: NoteId::RemoveOrWriteInItsPlace.with([quoted, item.into()]),
+        S020::Leftover {
+            found: NoteId::Quoted.with([found]),
         },
         at,
         found,
@@ -57,17 +55,17 @@ fn error_texts(checked: &Checked) -> Vec<String> {
 
 bad_member! {
     a_plus_in_a_record_is_not_a_field:
-        "record Foo { + }\n", at "+", no AField;
+        "record Foo { + }\n", at "+";
     a_plus_in_an_env_block_is_not_a_declaration:
-        "config { env { + } }\n", at "+", no AType;
+        "config { env { + } }\n", at "+";
     a_plus_in_tokens_is_not_a_group:
-        "tokens { + }\n", at "+", no AName;
+        "tokens { + }\n", at "+";
     a_plus_in_a_token_group_is_not_a_token:
-        "tokens { color { + } }\n", at "+", no AName;
+        "tokens { color { + } }\n", at "+";
     a_plus_in_a_head_is_not_an_entry:
-        "page P() { head { + } }\n", at "+", no AHeadEntry;
+        "page P() { head { + } }\n", at "+";
     a_plus_in_a_record_literal_is_not_a_field:
-        "function void f() { x = User { + } }\n", at "+", no AName;
+        "function void f() { x = User { + } }\n", at "+";
 }
 
 /// An attribute must be followed by the member it's on, which is missing right behind it (docs/errors.md →
@@ -80,7 +78,14 @@ fn a_dangling_attribute_in_an_interface_is_one_error_and_the_next_function_parse
         "interface_dangling_attribute",
         Entry::File,
         input,
-        &[missing_before(input, "a function signature", "}", 0)],
+        &[diag(
+            S020::Word {
+                word: "function",
+                place: NoteId::AfterWord.with(["public"]),
+            },
+            behind(input, "public", 0),
+            "",
+        )],
     );
 }
 
@@ -91,7 +96,14 @@ fn a_dangling_attribute_in_an_impl_is_one_error_and_the_next_function_parses() {
         "impl_dangling_attribute",
         Entry::File,
         input,
-        &[missing_before(input, "a function", "}", 0)],
+        &[diag(
+            S020::Word {
+                word: "function",
+                place: NoteId::AfterWord.with(["public"]),
+            },
+            behind(input, "public", 0),
+            "",
+        )],
     );
 }
 
@@ -108,10 +120,8 @@ fn a_cookie_in_an_impl_or_a_store_is_one_error_and_the_function_below_parses() {
         (
             &in_impl,
             diag(
-                S020 {
-                    expected: NoteId::AFunction,
+                S020::Leftover {
                     found: NoteId::Quoted.with(["cookie"]),
-                    fix: NoteId::AddHere.with([NoteId::AFunction]),
                 },
                 at(&in_impl, "cookie", 0),
                 "cookie",
@@ -142,7 +152,13 @@ fn a_value_with_no_name_in_a_record_literal_is_one_error_and_the_line_below_is_w
     let checked = assert_errors(
         Entry::Body,
         input,
-        &[missing(input, Arg::from(NoteId::AName), "2", 0)],
+        &[diag(
+            S020::Leftover {
+                found: NoteId::Quoted.with(["2"]),
+            },
+            at(input, "2", 0),
+            "2",
+        )],
     );
     assert_eq!(error_texts(&checked), ["2"]);
 }
@@ -166,17 +182,7 @@ fn a_word_alone_in_a_store_is_one_error_with_the_stores_brace_or_without_it() {
     assert_errors(
         Entry::File,
         open,
-        &[
-            diag(
-                S021 {
-                    open: "{",
-                    close: NoteId::CloseBlock,
-                },
-                at(open, "{", 0),
-                "{",
-            ),
-            word(open),
-        ],
+        &[diag(S021::Brace {}, at(open, "{", 0), "{"), word(open)],
     );
 }
 
@@ -192,7 +198,8 @@ fn a_stray_brace_in_match_arms_is_one_error_and_no_empty_arm() {
             },
             0..1,
             "}"
-        )]
+        )
+        .not_safe("")]
     );
     assert_eq!(error_texts(&checked), ["}"]);
     assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 0);
@@ -212,7 +219,14 @@ fn an_at_sign_alone_in_a_store_is_one_error_behind_it() {
     assert_errors(
         Entry::File,
         input,
-        &[missing_before(input, "an attribute name", "}", 0)],
+        &[diag(
+            S065::Value {
+                sign: "@",
+                what: NoteId::MissingName,
+            },
+            behind(input, "@", 0),
+            "",
+        )],
     );
 }
 
@@ -231,10 +245,8 @@ fn a_word_that_starts_with_function_in_an_interface_is_one_error_and_the_next_fu
         Entry::File,
         input,
         &[diag(
-            S020 {
-                expected: NoteId::AFunctionSignature,
+            S020::Leftover {
                 found: NoteId::Quoted.with(["functionstring"]),
-                fix: NoteId::AddHere.with([NoteId::AFunctionSignature]),
             },
             at(input, "functionstring", 0),
             "functionstring",

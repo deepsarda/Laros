@@ -38,4 +38,4 @@ SOURCE_FILE@0..19
       NUMBER@17..18 "2"
   NEWLINE@18..19 "\n"
 === DIAGNOSTICS ===
-S090@6..7 ":"
+S020.name-in-front-of-a-colon@6..7 ":"

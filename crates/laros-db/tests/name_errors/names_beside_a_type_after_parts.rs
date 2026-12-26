@@ -3,10 +3,7 @@
 //! Declarations → The order of parts). The names in its type are fields and parameters of the type,
 //! and declare nothing. The type is part of the one error, so nothing in it is looked up.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S020, S108},
-};
+use laros_diagnostics::messages::{S021, S108};
 
 use crate::{Expected, assert_declares, assert_errors, assert_undeclared, error, unknown_or_text};
 
@@ -150,17 +147,17 @@ fn only_the_names_before_the_type_are_declared_by_a_constant() {
 fn the_names_before_a_type_are_declared_where_the_list_is_not_closed() {
     let written = "{ id }: Missing<{ wrong1: string }>";
     let source =
-        format!("function void f(\n  «{written}»,\n  number n«» {{ log.info(id, n, «wrong1») }}\n");
-    let missing = error(S020 {
-        expected: NoteId::Quoted.with([")"]),
-        found: NoteId::Quoted.with(["{"]),
-        fix: NoteId::AddHere.with([NoteId::Quoted.with([")"])]),
-    });
+        format!("function void f«(»\n  «{written}»,\n  number n {{ log.info(id, n, «wrong1») }}\n");
+    let missing = error(S021::Bracket {
+        open: "(",
+        close: ")",
+    })
+    .inserting(")", " { log");
     assert_errors(
         &[(LR, &source)],
         &[
-            apart(written, READ_FIELDS),
             missing,
+            apart(written, READ_FIELDS),
             unknown_or_text("wrong1"),
         ],
     );

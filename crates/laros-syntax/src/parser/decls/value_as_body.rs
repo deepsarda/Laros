@@ -6,7 +6,6 @@ use laros_diagnostics::{NoteId, messages::S020};
 
 use crate::SyntaxKind;
 use crate::parser::decls::body::Body;
-use crate::parser::decls::params::remove_it;
 use crate::parser::decls::script_function::{UNTOLD, at_statement_below};
 use crate::parser::foreign::{quote_line, written_in};
 use crate::parser::stmt::StmtList;
@@ -28,16 +27,7 @@ pub(super) fn parse_value_as_body(p: &mut Parser<'_>, body: Body, returns: bool)
     p.bump();
     err.complete(p, SyntaxKind::ERROR);
     if p.at(SyntaxKind::L_BRACE) {
-        let found = quoted(p.quote(arrow));
-        let fix = remove_it(p, arrow);
-        p.error_at(
-            S020 {
-                expected: token("{"),
-                found,
-                fix,
-            },
-            arrow,
-        );
+        p.error_leftover_to_remove(arrow);
         body.in_braces(p);
         return;
     }
@@ -62,7 +52,7 @@ pub(super) fn parse_value_as_body(p: &mut Parser<'_>, body: Body, returns: bool)
     let found = quoted(quote_line(p, whole));
     let fix = written_in(NoteId::WriteType, braces);
     p.error_at(
-        S020 {
+        S020::WithAdvice {
             expected: token("{"),
             found,
             fix,

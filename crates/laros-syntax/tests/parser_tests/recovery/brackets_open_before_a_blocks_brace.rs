@@ -3,22 +3,16 @@
 //! parser → Recovery, rule 2). The `}` is the block's, whatever follows it on the line, so the block
 //! and the lines below stay.
 
-use laros_diagnostics::{NoteId, messages::S021};
+use laros_diagnostics::messages::S021;
 
 use crate::reads_as::assert_reads_as;
 use crate::{Entry, assert_errors, at, diag};
 
-/// The error at the last `open` of `block`, which starts the input and never has its `close`.
-fn never_closed(block: &str, open: &str, close: &str) -> crate::Diag {
+/// The error at the last `open` of `block`, which starts the `input` and never has its `close`.
+fn never_closed(input: &str, block: &str, open: &str, close: &str) -> crate::Diag {
     let nth = block.matches(open).count() - 1;
-    diag(
-        S021 {
-            open,
-            close: NoteId::Quoted.with([close]),
-        },
-        at(block, open, nth),
-        open,
-    )
+    diag(S021::Bracket { open, close }, at(block, open, nth), open)
+        .with_its_edit(Entry::Body, input)
 }
 
 /// What may follow the block, on its line and below it.
@@ -42,7 +36,7 @@ fn the_brace_closes_the_block_and_the_bracket_is_the_one_error() {
                 &input,
                 &format!("{meant}{after}"),
                 &[],
-                &[never_closed(broken, open, close)],
+                &[never_closed(&input, broken, open, close)],
             );
         }
     }
@@ -51,6 +45,6 @@ fn the_brace_closes_the_block_and_the_bracket_is_the_one_error() {
 #[test]
 fn the_errors_of_a_call_open_before_its_blocks_brace_and_a_semicolon() {
     let input = "if (a) { b( };\nc()\n";
-    let expected = [never_closed("if (a) { b( }", "(", ")")];
+    let expected = [never_closed(input, "if (a) { b( }", "(", ")")];
     assert_errors(Entry::Body, input, &expected);
 }

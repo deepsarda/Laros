@@ -39,7 +39,6 @@ TheTag: the tag
 TheCookie: the cookie
 TheMetric: the metric
 TheDeclaration: the declaration
-AValue: a value
 AFunction: a function
 AComponent: a component
 APage: a page
@@ -99,8 +98,6 @@ NoTypeForAnyValueBefore: Laros has no type for any value, so write the type it h
 WriteAndUse: Write `«0»`, and for `«1»` use «2».
 WriteWithNothingFor: Write `«0»`, without `«1»`: Laros has none, and needs nothing in its place.
 WriteWithNoneOfReact: Write `«0»`, with the type it holds: Laros has none of React's types.
-WriteImportPath: Write the path of a file, as in "./card", or a package's name, as in "chart.js"
-WriteStylesheetPath: Write the path of a package's stylesheet, as in "leaflet/dist/leaflet.css"
 UseListOrSet: `List.range` or `Set.from`, and `is` to test a type
 UseTime: `time.now()` and the date types
 UseResult: `Result`, `?` and `panic`
@@ -133,51 +130,23 @@ UseEveryFrame: `everyFrame (Duration step) { ... }` to run code on every frame
 UseEvery: `every(...) { ... }` to run code again and again
 UseAfter: `after(500ms) { ... }` to run code once, or `every(...)` to repeat
 Quoted: `«0»`
-EitherQuoted: `«0»` or `«1»`
-EndOfFile: end of file
-AddHere: Add «0» here.
-RemoveOrWriteInItsPlace: Remove «0», or write «1» in its place.
-AnAttributeName: an attribute name
 AField: a field
-AUnionMember: a union member
 AFunctionSignature: a function signature
-AnImportedName: an imported name
 AModulePath: a module path string
-ATestName: a test name string
-ATypeName: a type name
-AType: a type
 MissingValue: value
 MissingType: type
+MissingName: name
+MissingCase: case
 MissingDuration: duration
-AName: a name
-AnArgument: an argument
-APattern: a pattern
-AMemberName: a member name
-ATagName: a tag name
-AHeadEntry: a head entry
-AConfigSetting: a config setting's name
-ADesignTokenValue: a design token value
-AnEnvDeclaration: an environment declaration
-ATokenGroup: a token group
-ATokenEntry: a token entry
-AMatchArm: a `match` arm
+AfterWord: after `«0»`
+AfterThisText: after this text
+Here: here
+ThisValue: this value
+ThisText: This text
+ThisTag: This tag
+This: This
 AStatement: a statement
-AListItem: a list item
-AMapEntry: a map entry
-AnotherStatement: another statement
-AnotherImport: another import
-AnotherDeclaration: another declaration
-AnotherFunction: another function
-AnotherArm: another arm
-AnotherGroup: another group
-CloseBlock: `}` where its block ends
-CloseTypeArguments: `>` after its type arguments
-CloseTypeArgumentsOnItsLine: `>` on its line: «0»>
-CloseCaseFields: `)` after the case's fields
-CloseCss: `}` where its CSS ends
-CloseHole: `}` where its code ends
-CloseStartTag: `>` or `/>`
-CloseMultilineString: `"""` on its own line
+APattern: a pattern
 SingleQuotes: single quotes
 Backticks: backticks
 OrBetweenTripleQuotes: , or between `"""` if its text has several lines
@@ -255,9 +224,6 @@ DeclareItInAnotherFile: Declare it in another file, like `«0»`, import it, and
 WriteTypeWithTextForm: An environment variable holds text, so write one type that has a text form, like `«0»`.
 WriteItBeforeTheName: Write it before the name, like `«0»`.
 WriteWithoutTheBraces: Write what's in the braces without them.
-AValueOrFunction: a value or a function
-AContentPath: a content path string
-AConfigEntry: a config setting
 ABody: a body
 AnAttribute: an attribute
 TypeParameters: type parameters

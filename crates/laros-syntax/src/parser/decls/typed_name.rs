@@ -9,12 +9,12 @@ use crate::SyntaxKind;
 use crate::parser::decls::dispatch;
 use crate::parser::decls::names::parse_new_name;
 use crate::parser::decls::types::{DeclaredType, parse_type_before_name, parse_type_of_value};
-use crate::parser::decls::{at_type_start, parse_name_def, parse_return_type};
+use crate::parser::decls::{at_type_start, parse_name_def, parse_name_of, parse_return_type};
 use crate::parser::foreign::{
     Place, Takes, in_laros, pair_at, parse_pair, refuse_declaring_word, report_no_type,
     void_before_name_at,
 };
-use crate::parser::{Parser, note};
+use crate::parser::{Missing, Parser};
 
 /// A name that was read, and its type.
 pub(super) struct TypedName {
@@ -46,11 +46,13 @@ impl TypedName {
 
 /// Parses the type and the name that stand in `place`, and returns them if there's a name.
 /// `then_params` where the pair may
-/// go on as a function's signature, `void changed(number v)`, whose return type may be `void`.
+/// go on as a function's signature, `void changed(number v)`, whose return type may be `void`. They
+/// declare what's called `what`, like a parameter.
 pub(super) fn parse_typed_name(
     p: &mut Parser<'_>,
     place: Place,
     then_params: bool,
+    what: &str,
 ) -> Option<TypedName> {
     if let Some(pair) = pair_at(p, 0, place)
         && !pair.is_in_order(p)
@@ -74,18 +76,22 @@ pub(super) fn parse_typed_name(
     }
     if p.at(SyntaxKind::KW_VOID) && !(then_params && p.nth(2) == SyntaxKind::L_PAREN) {
         if void_before_name_at(p, 0).is_none() {
-            p.error_expected_here(note(NoteId::AType));
+            p.error_expected_here(Missing::After(NoteId::MissingType));
             return None;
         }
         let _ = parse_type_of_value(p, "");
         return parse_new_name(p).map(TypedName::with_no_type);
     }
-    parse_type_and_name(p, place.takes())
+    parse_type_and_name(p, place.takes(), what)
 }
 
 /// The return type or type at the cursor, one that the place `takes`, and the name after it, returned if
-/// there's a name.
-pub(super) fn parse_type_and_name(p: &mut Parser<'_>, takes: Takes) -> Option<TypedName> {
+/// there's a name. They declare what's called `what`.
+pub(super) fn parse_type_and_name(
+    p: &mut Parser<'_>,
+    takes: Takes,
+    what: &str,
+) -> Option<TypedName> {
     let from = p.checkpoint();
     let (kind, laros) = if p.at(SyntaxKind::KW_VOID) {
         parse_return_type(p);
@@ -101,11 +107,13 @@ pub(super) fn parse_type_and_name(p: &mut Parser<'_>, takes: Takes) -> Option<Ty
     }
     let ty = p.span_since(from);
     if at_item_for_name(p) {
-        p.error_expected_here(note(NoteId::AName));
+        p.error_expected_here(Missing::NameOf(what));
         return None;
     }
     let is_right = !p.found_mistake_since(from);
-    let name = parse_new_name(p)?;
+    let name = p.at(SyntaxKind::NAME).then(|| p.current_range());
+    parse_name_of(p, what);
+    let name = name?;
     refuse_question_behind_name(p, kind.zip(ty).filter(|_| is_right));
     Some(TypedName { name, ty, laros })
 }

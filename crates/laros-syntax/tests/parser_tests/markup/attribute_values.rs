@@ -235,10 +235,7 @@ fn a_bracket_left_open_in_a_tag_inside_a_quoted_value_is_one_error() {
     let input = "<u v=\"@{<p a=f(.\n)/>}\">t</u>\n<i>z</i>\n";
     let hole = diag(S046 { sign: "@{" }, at(input, "@{", 0), "@{");
     let tag = diag(
-        S021 {
-            open: "<p",
-            close: NoteId::CloseStartTag,
-        },
+        S021::Tag {},
         at(input, "<p", 0).start..at(input, "<p", 0).start + 1,
         "<",
     );
@@ -298,13 +295,14 @@ fn a_tag_over_lines_that_nothing_closes_keeps_the_errors_of_its_other_lines() {
 fn value_missing(input: &str) -> Diag {
     let end = at(input, "=", 0).end;
     diag(
-        S065 {
+        S065::Value {
             sign: "=",
             what: NoteId::MissingValue,
         },
         end..end,
         "",
     )
+    .not_safe_over(at(input, "=", 0), "")
 }
 
 #[test]

@@ -90,11 +90,8 @@ SOURCE_FILE@0..92
     R_BRACE@90..91 "}"
   NEWLINE@91..92 "\n"
 === DIAGNOSTICS ===
-S020@14..14 ""
-    expected: Quoted(as)
-    found: Quoted(,)
-    fix: AddHere(Quoted(as))
-S020@47..48 "("
-    expected: AnImportedName
+S020.word@14..14 ""
+    word: as
+    place: AfterThisText
+S020.leftover@47..48 "("
     found: Quoted(()
-    fix: AddHere(AnImportedName)

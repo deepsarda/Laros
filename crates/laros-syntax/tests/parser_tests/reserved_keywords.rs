@@ -4,12 +4,11 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S065, S095},
+    messages::{S020, S065, S095},
 };
 
-use crate::declarations::missing_before;
 use crate::reads_as::without_trivia;
-use crate::{Entry, assert_errors, assert_parse, assert_tree, at, check, diag};
+use crate::{Entry, assert_errors, assert_parse, assert_tree, at, behind, check, diag};
 
 /// A keyword as a declared name, at the `nth` time `keyword` is written.
 fn keyword_as_name(input: &str, keyword: &str, nth: usize) -> crate::Diag {
@@ -41,7 +40,7 @@ fn keywords_as_a_function_and_parameter_name_and_as_a_value_are_three_errors() {
             keyword_as_name(input, "if", 0),
             keyword_as_name(input, "return", 0),
             diag(
-                S065 {
+                S065::Value {
                     sign: "return",
                     what: NoteId::MissingValue,
                 },
@@ -102,7 +101,14 @@ fn a_keyword_on_the_line_after_a_return_type_is_one_error() {
         "keyword_after_return_type",
         Entry::File,
         input,
-        &[missing_before(input, "a name", "return", 0)],
+        &[diag(
+            S020::Name {
+                kind: "function",
+                example: "function void save()",
+            },
+            behind(input, "number", 0),
+            "",
+        )],
     );
 }
 
@@ -154,13 +160,14 @@ fn every_keyword_before_a_colon_is_a_settings_name() {
 fn is_below_a_settings_value_belongs_to_that_value() {
     let input = "config {\n  port: 1\n  is: a\n}\n";
     let missing = diag(
-        S065 {
+        S065::Value {
             sign: "is",
             what: NoteId::MissingType,
         },
         at(input, "is", 0).end..at(input, "is", 0).end,
         "",
-    );
+    )
+    .not_safe_over(at(input, "is", 0), "");
     assert_eq!(check(Entry::File, input).diags, [missing]);
 }
 

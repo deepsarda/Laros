@@ -4,7 +4,7 @@
 use laros_base::TextRange;
 use laros_diagnostics::{
     NoteId,
-    messages::{S115, S117},
+    messages::{S020, S115, S117},
 };
 
 use crate::SyntaxKind;
@@ -23,21 +23,21 @@ use crate::parser::decls::words_before::{
 use crate::parser::decls::{dispatch, parse_attribute, parse_attributes, setup};
 use crate::parser::lines::first_line_of;
 use crate::parser::stmt::{KeywordPlace, ValueSite, read_misspelled_keyword};
-use crate::parser::{Checkpoint, Marker, Parser, expected_found, note, quoted, stmt};
+use crate::parser::{Checkpoint, Marker, Parser, note, quoted, stmt};
 
 /// Parses a complete Laros file (`SOURCE_FILE`): imports, then declarations and setup
 /// statements, one per line or with a `;` between two on one line.
 pub(crate) fn parse_source_file(p: &mut Parser<'_>) {
     let m = p.start();
 
-    let mut lines = Lines::of(NoteId::ADeclaration);
+    let mut lines = Lines::default();
     let mut order = ImportOrder::Imports;
     let mut one_block = OneBlock::of_file(p);
     let exported = DefaultExport::default();
     // Whether the item before the cursor ends in a value, which a `-` below it may subtract from.
     let mut after_value = false;
     while !p.at(SyntaxKind::EOF) {
-        if lines.between_items(p, NoteId::AnotherDeclaration) {
+        if lines.between_items(p) {
             continue;
         }
         // A `)` or `]` here closes nothing, and that is its one error (Language specification → How
@@ -63,22 +63,16 @@ pub(crate) fn parse_source_file(p: &mut Parser<'_>) {
         }
         let item = lines.start(p);
         read_misspelled_keyword(p, KeywordPlace::Declaration);
-        let another = if p.at(SyntaxKind::KW_IMPORT) {
+        if p.at(SyntaxKind::KW_IMPORT) {
             order.import(p);
             parse_import_decl(p);
             after_value = false;
-            NoteId::AnotherImport
         } else {
             let kind = parse_file_item(p, &exported);
             order.item(kind);
             after_value = matches!(kind, SyntaxKind::VALUE_DECL | SyntaxKind::SETUP_STMT);
-            if kind == SyntaxKind::SETUP_STMT {
-                NoteId::AnotherStatement
-            } else {
-                NoteId::AnotherDeclaration
-            }
-        };
-        lines.finish(p, item, another);
+        }
+        lines.finish(p, item);
     }
 
     if let Some(block) = one_block {
@@ -256,12 +250,16 @@ fn refuse_more_of_prefix(p: &mut Parser<'_>, word: TextRange) {
     if p.found_mistake_since(from) {
         return;
     }
-    let more = p.quote(range);
-    let found = quoted(more.clone());
-    let mut message = expected_found(note(NoteId::ADeclaration), found, true);
-    if attributes {
-        message.fix = NoteId::WriteItBefore.with([more, p.quote(word)]);
+    if !attributes {
+        p.error_leftover_to_remove(range);
+        return;
     }
+    let more = p.quote(range);
+    let message = S020::WithAdvice {
+        expected: note(NoteId::ADeclaration),
+        found: quoted(more.clone()),
+        fix: NoteId::WriteItBefore.with([more, p.quote(word)]),
+    };
     p.error_at(message, range);
 }
 

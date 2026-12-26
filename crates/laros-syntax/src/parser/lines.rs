@@ -4,11 +4,11 @@
 //! → Imports).
 
 use laros_base::TextRange;
-use laros_diagnostics::{NoteId, messages::S067};
+use laros_diagnostics::{Edit, messages::S067};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
-use crate::parser::{Checkpoint, Parser, expected_found, note, quoted};
+use crate::parser::{Checkpoint, Parser};
 
 /// Checks the `end` between the items of one list whose items stand on lines: a block's
 /// statements, a `match`'s arms, the functions of an `interface` or an `impl`, an `env`
@@ -43,10 +43,9 @@ impl LineItems {
 
     /// Eats a `;`, which ends the item before it, or, in an example, the placeholder for an item
     /// left out, and returns whether there was either. The placeholder takes an item's place, so
-    /// one on the line of another item needs an end between them as two items do, and the
-    /// message calls it `another`. For a list whose items are no values: a list of statements
-    /// reads a placeholder as the value it stands for.
-    pub(crate) fn eat_end_or_placeholder(&mut self, p: &mut Parser<'_>, another: NoteId) -> bool {
+    /// one on the line of another item needs an end between them as two items do. For a list whose
+    /// items are no values: a list of statements reads a placeholder as the value it stands for.
+    pub(crate) fn eat_end_or_placeholder(&mut self, p: &mut Parser<'_>) -> bool {
         if p.eat(SyntaxKind::SEMI) {
             self.separated();
             return true;
@@ -56,14 +55,14 @@ impl LineItems {
         }
         let item = self.start(p);
         p.eat_placeholder_item();
-        self.finish(p, item, another);
+        self.finish(p, item);
         true
     }
 
-    /// Takes the `;`s at the cursor that stand where an item goes, `expected`, as in `a;; b`: one
+    /// Takes the `;`s at the cursor that stand where an item goes, as in `a;; b`: one
     /// error node with one error, since one `;` ends an item and two in a row are a syntax error
     /// (Language specification → How to read this specification → Grammar notation).
-    pub(crate) fn skip_extra_semis(&mut self, p: &mut Parser<'_>, expected: NoteId) {
+    pub(crate) fn skip_extra_semis(&mut self, p: &mut Parser<'_>) {
         let from = p.checkpoint();
         let err = p.start();
         p.bump();
@@ -71,8 +70,7 @@ impl LineItems {
             p.bump();
         }
         if let Some(semis) = p.span_since(from) {
-            let found = quoted(p.quote(semis));
-            p.error_at(expected_found(note(expected), found, true), semis);
+            p.error_leftover_to_remove(semis);
         }
         err.complete(p, SyntaxKind::ERROR);
         self.separated();
@@ -99,17 +97,16 @@ impl LineItems {
         }
     }
 
-    /// Ends an item, and eats one `;` after it. `another` is what the item is called in the
-    /// message: [`NoteId::AnotherStatement`], [`NoteId::AnotherArm`], …. An item that shares its line with the one
-    /// before it is reported only when it parsed cleanly: one with an error of its own
-    /// already says what's wrong on that line.
-    pub(crate) fn finish(&mut self, p: &mut Parser<'_>, item: LineItem, another: NoteId) {
+    /// Ends an item, and eats one `;` after it. An item that shares its line with the one before it is
+    /// reported only when it parsed cleanly: one with an error of its own already says what's wrong
+    /// on that line.
+    pub(crate) fn finish(&mut self, p: &mut Parser<'_>, item: LineItem) {
         let clean = p.clean_since(item.before);
         if item.shares_line
             && clean
             && let Some(span) = p.span_since(item.before)
         {
-            report_missing_end(p, item.first_token, span, another);
+            report_missing_end(p, item.first_token, span);
             self.line_reported = true;
         }
         let semi = p.eat(SyntaxKind::SEMI);
@@ -119,17 +116,17 @@ impl LineItems {
 
 /// Reports that the item with its text at `span`, which starts with the token at `first`, stands on the
 /// line of the one before it, with nothing between them.
-fn report_missing_end(p: &mut Parser<'_>, first: TextRange, span: TextRange, another: NoteId) {
+fn report_missing_end(p: &mut Parser<'_>, first: TextRange, span: TextRange) {
     let first_line = first_line_of(p.text(), span);
-    let quoted = p.quote(first_line);
-    p.error_said_at(
-        S067::AnotherItem {
-            word: quoted,
-            what: another,
-        },
-        first,
-        first_line,
-    );
+    p.error_said_at(S067::TwoThings {}, first, first_line);
+    let start = usize::from(first.start());
+    let before = p.text()[..start].trim_end_matches([' ', '\t']).len();
+    let line = p.line_starts.partition_point(|&line| line <= start);
+    let line = p.line_starts.get(line.saturating_sub(1)).copied();
+    let indent = p.text()[line.unwrap_or_default()..].chars();
+    let indent: String = indent.take_while(|c| matches!(c, ' ' | '\t')).collect();
+    let gap = p.anchor(range_usize(before, start));
+    p.fix_last_error(Edit::unsafe_replace(gap, format!("\n{indent}")));
 }
 
 /// The first line of the text in `span`, without the spaces at its end: an item as a

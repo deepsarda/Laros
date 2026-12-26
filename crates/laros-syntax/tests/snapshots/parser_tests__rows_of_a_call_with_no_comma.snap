@@ -57,7 +57,6 @@ SOURCE_FILE@0..33
       NUMBER@31..32 "1"
   NEWLINE@32..33 "\n"
 === DIAGNOSTICS ===
-S020@18..19 "["
-    expected: EitherQuoted(,, ))
-    found: Quoted([)
-    fix: AddHere(EitherQuoted(,, )))
+S020.comma@15..15 ""
+    place: Here
+    safe: ","

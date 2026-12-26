@@ -1,0 +1,48 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (45 bytes, trailing-lf) ===
+Map<string, List<number> xs = a
+number y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..45
+  VALUE_DECL@0..31
+    NAME_TYPE@0..24
+      NAME@0..3 "Map"
+      TYPE_ARG_LIST@3..24
+        LT@3..4 "<"
+        NAME_TYPE@4..10
+          KW_STRING@4..10 "string"
+        COMMA@10..11 ","
+        WHITESPACE@11..12 " "
+        NAME_TYPE@12..24
+          NAME@12..16 "List"
+          TYPE_ARG_LIST@16..24
+            LT@16..17 "<"
+            NAME_TYPE@17..23
+              KW_NUMBER@17..23 "number"
+            GT@23..24 ">"
+    WHITESPACE@24..25 " "
+    NAME_DEF@25..27
+      NAME@25..27 "xs"
+    WHITESPACE@27..28 " "
+    EQ@28..29 "="
+    WHITESPACE@29..30 " "
+    PATH_EXPR@30..31
+      NAME@30..31 "a"
+  NEWLINE@31..32 "\n"
+  VALUE_DECL@32..44
+    NAME_TYPE@32..38
+      KW_NUMBER@32..38 "number"
+    WHITESPACE@38..39 " "
+    NAME_DEF@39..40
+      NAME@39..40 "y"
+    WHITESPACE@40..41 " "
+    EQ@41..42 "="
+    WHITESPACE@42..43 " "
+    LITERAL_EXPR@43..44
+      NUMBER@43..44 "2"
+  NEWLINE@44..45 "\n"
+=== DIAGNOSTICS ===
+S021.types@3..4 "<"

@@ -138,13 +138,11 @@ SOURCE_FILE@0..167
     R_BRACE@165..166 "}"
   NEWLINE@166..167 "\n"
 === DIAGNOSTICS ===
-S108.parameter@15..46 "{ title }: Array<{ a: string }>"
-    found: { title }: Array<{ a: string }>
-    fix: WriteAParameterForEachWithTypesFrom(component Card(… title), Array)
-S108.parameter@81..112 "{ title }: Array<{ a: string }>"
-    found: { title }: Array<{ a: string }>
-    fix: WriteAParameterForEachWithTypesFrom(component Row(… title), Array)
-S020@124..124 ""
-    expected: Quoted())
-    found: Quoted({)
-    fix: AddHere(Quoted()))
+S021.bracket@14..15 "("
+    open: (
+    close: )
+    safe: ")" over 46..46
+S021.bracket@80..81 "("
+    open: (
+    close: )
+    safe: ")" over 124..124

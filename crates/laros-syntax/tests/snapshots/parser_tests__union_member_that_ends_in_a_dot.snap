@@ -44,7 +44,6 @@ SOURCE_FILE@0..44
     R_BRACE@42..43 "}"
   NEWLINE@43..44 "\n"
 === DIAGNOSTICS ===
-S020@17..17 ""
-    expected: ATypeName
-    found: Quoted(|)
-    fix: AddHere(ATypeName)
+S020.after-a-dot@17..17 ""
+    before: Quoted(stripe)
+    not safe: "" over 16..17

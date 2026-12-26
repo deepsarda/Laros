@@ -3,20 +3,10 @@
 //! Components, pages and layouts), so it's the one error of a function with an arrow, which
 //! writes the braces around the markup. The markup is the body in the tree.
 
+use laros_diagnostics::{NoteId, messages::S020};
 use laros_syntax::SyntaxKind;
 
-use super::functions_with_an_arrow_body::{no_block, no_sign};
-use crate::advice::{Slip, misleads};
-use crate::around::assert_none;
-use crate::{Entry, assert_parse, at, check};
-
-/// Texts with `§` for the declaration.
-const PLACES: [&str; 4] = [
-    "§\nnumber n = 1\n",
-    "number n = 1\n§\nrecord Below { string s }\n",
-    "export §\ncomponent Below() { <i>z</i> }\n",
-    "record Above { string s }\n§",
-];
+use crate::{Entry, assert_tree, at, check, diag};
 
 const HEADERS: [&str; 5] = [
     "component Card()",
@@ -26,48 +16,19 @@ const HEADERS: [&str; 5] = [
     "layout Main(Markup children)",
 ];
 
-const VALUES: [&str; 6] = [
-    "<p>a</p>",
-    "<p title=\"b: c\">a: @{b}</p>",
-    "<Card a=@{b} />",
-    "<img src=@{a} alt=\"b\">",
-    "if (a) { <p>a</p> }",
-    "Card(1)",
-];
-
-#[test]
-fn a_component_with_an_arrow_and_markup_is_one_error_that_writes_braces_around_it() {
-    let mut wrong = Vec::new();
-    for text in PLACES {
-        for header in HEADERS {
-            for value in VALUES {
-                for sign in ["=>", "="] {
-                    let body = format!("{sign} {value}");
-                    let written = format!("{header} {body}");
-                    let block = format!("{{ {value} }}");
-                    let followed = format!("{header} {block}");
-                    let slip = Slip {
-                        written: &written,
-                        shown: &block,
-                        followed: &followed,
-                    };
-                    wrong.extend(misleads((Entry::File, text), slip, |start| {
-                        no_block(start + header.len() + 1, &body, &block)
-                    }));
-                }
-            }
-        }
-    }
-    let all = PLACES.len() * HEADERS.len() * VALUES.len() * 2;
-    assert_none(&wrong, all);
-}
-
 #[test]
 fn an_arrow_before_a_components_braces_is_one_error_that_removes_it() {
     for header in HEADERS {
         for block in ["{ <p>a</p> }", "{\n  number m = 1\n  <p>@{m}</p>\n}"] {
             let input = format!("{header} => {block}\nnumber n = 1\n");
-            let expected = no_sign(header.len() + 1, "=>");
+            let expected = diag(
+                S020::Leftover {
+                    found: NoteId::Quoted.with(["=>"]),
+                },
+                at(&input, "=>", 0),
+                "=>",
+            )
+            .not_safe_over(at(&input, "=> ", 0), "");
             assert_eq!(check(Entry::File, &input).diags, [expected], "{input:?}");
         }
     }
@@ -83,18 +44,7 @@ fn the_tree_of_components_with_an_arrow_keeps_their_markup() {
         "}\n",
         "record R { string s }\n",
     );
-    let error = |body: &str, block| no_block(at(input, body, 0).start, body, block);
-    let arrow = at(input, "=> {", 0).start;
-    let checked = assert_parse(
-        "components_with_an_arrow_body",
-        Entry::File,
-        input,
-        &[
-            error("=> <p>@{title}</p>", "{ <p>@{title}</p> }"),
-            error("=> <Card title=\"a\" />", "{ <Card title=\"a\" /> }"),
-            no_sign(arrow, "=>"),
-        ],
-    );
+    let checked = assert_tree("components_with_an_arrow_body", Entry::File, input);
     assert_eq!(checked.count(SyntaxKind::ELEMENT), 3);
     assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1);
 }

@@ -2,28 +2,11 @@
 //! and the lines below it are read as if it stood there (Compiler → 10. The front end → The parser
 //! → Recovery, items 2 and 3).
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S020, S100},
-};
+use laros_diagnostics::messages::{S021, S100};
 use laros_syntax::SyntaxKind;
 
-use super::behind_the_token_before;
 use crate::statements::no_braces;
-use crate::{Diag, Entry, assert_errors, at, diag};
-
-/// `expected` is missing where the `nth` `found` of `input` stands.
-fn missing(input: &str, expected: &str, found: &str, nth: usize) -> Diag {
-    diag(
-        S020 {
-            expected: NoteId::Quoted.with([expected]),
-            found: NoteId::Quoted.with([found]),
-            fix: NoteId::AddHere.with([NoteId::Quoted.with([expected])]),
-        },
-        behind_the_token_before(input, found, nth),
-        "",
-    )
-}
+use crate::{Entry, assert_errors, at, behind, diag};
 
 #[test]
 fn a_paren_never_closed_before_a_block_is_the_one_error_and_the_block_stays() {
@@ -32,14 +15,35 @@ fn a_paren_never_closed_before_a_block_is_the_one_error_and_the_block_stays() {
         ("while (n < 3 {\n  a()\n}\nb()\n", 0),
         ("for (string s of l {\n  a()\n}\nb()\n", 0),
         ("match (s {\n  1 => a()\n}\nb()\n", 0),
-        ("if (ok) { a() } else if (no {\n  c()\n}\nb()\n", 1),
+        ("if (ok) { a() } else if (no {\n  c()\n}\nb()\n", 2),
         ("after(5s {\n  a()\n}\nb()\n", 0),
     ] {
-        let checked = assert_errors(Entry::Body, input, &[missing(input, ")", "{", nth)]);
+        let open = diag(
+            S021::Bracket {
+                open: "(",
+                close: ")",
+            },
+            at(input, "(", nth),
+            "(",
+        );
+        let expected = [open.with_its_edit(Entry::Body, input)];
+        let checked = assert_errors(Entry::Body, input, &expected);
         assert_eq!(checked.root().children().count(), 2, "{input}");
     }
     let input = "function void f( {\n  a()\n}\nrecord Below { string b }\n";
-    let checked = assert_errors(Entry::File, input, &[missing(input, ")", "{", 0)]);
+    let checked = assert_errors(
+        Entry::File,
+        input,
+        &[diag(
+            S021::Bracket {
+                open: "(",
+                close: ")",
+            },
+            at(input, "(", 0),
+            "(",
+        )
+        .safe_over(behind(input, "(", 0), ")")],
+    );
     assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 1);
     assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1);
 }

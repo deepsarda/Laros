@@ -1,0 +1,50 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (34 bytes, trailing-lf) ===
+if (a: b) { save() }
+number y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..34
+  IF_STMT@0..20
+    KW_IF@0..2 "if"
+    WHITESPACE@2..3 " "
+    CONDITION@3..9
+      L_PAREN@3..4 "("
+      PATH_EXPR@4..5
+        NAME@4..5 "a"
+      ERROR@5..8
+        COLON@5..6 ":"
+        WHITESPACE@6..7 " "
+        NAME@7..8 "b"
+      R_PAREN@8..9 ")"
+    WHITESPACE@9..10 " "
+    BLOCK@10..20
+      L_BRACE@10..11 "{"
+      WHITESPACE@11..12 " "
+      EXPR_STMT@12..18
+        CALL_EXPR@12..18
+          PATH_EXPR@12..16
+            NAME@12..16 "save"
+          ARG_LIST@16..18
+            L_PAREN@16..17 "("
+            R_PAREN@17..18 ")"
+      WHITESPACE@18..19 " "
+      R_BRACE@19..20 "}"
+  NEWLINE@20..21 "\n"
+  VALUE_DECL@21..33
+    NAME_TYPE@21..27
+      KW_NUMBER@21..27 "number"
+    WHITESPACE@27..28 " "
+    NAME_DEF@28..29
+      NAME@28..29 "y"
+    WHITESPACE@29..30 " "
+    EQ@30..31 "="
+    WHITESPACE@31..32 " "
+    LITERAL_EXPR@32..33
+      NUMBER@32..33 "2"
+  NEWLINE@33..34 "\n"
+=== DIAGNOSTICS ===
+S020.leftover@5..6 ":"
+    found: Quoted(:)

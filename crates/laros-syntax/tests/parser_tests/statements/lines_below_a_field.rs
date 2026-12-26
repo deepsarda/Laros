@@ -21,10 +21,8 @@ fn starts_with_minus(input: &str, nth: usize) -> Diag {
 /// The error at `found`, where a field's name goes.
 fn no_field(input: &str, found: &str, nth: usize) -> Diag {
     diag(
-        S020 {
-            expected: NoteId::AName,
+        S020::Leftover {
             found: NoteId::Quoted.with([found]),
-            fix: NoteId::AddHere.with([NoteId::AName]),
         },
         at(input, found, nth),
         found,

@@ -10,7 +10,7 @@ use crate::parser::decls::refused::bump_through_names;
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::words_before::refuse_words_in_front;
 use crate::parser::decls::{interface, parse_attributes, parse_function_decl_body};
-use crate::parser::{Parser, note, stmt};
+use crate::parser::{Missing, Parser, stmt};
 
 /// The functions between the braces of an `interface` (`list` is [`Body::Signatures`]) or an
 /// `impl`, each with its attributes. One written as in another language, `number g() { … }`, is an
@@ -22,14 +22,9 @@ use crate::parser::{Parser, note, stmt};
 pub(super) fn parse_functions(p: &mut Parser<'_>, list: Body) {
     let signatures = matches!(list, Body::Signatures(_));
     let mut said_fields = false;
-    let expected = if signatures {
-        NoteId::AFunctionSignature
-    } else {
-        NoteId::AFunction
-    };
-    let mut lines = Lines::of(expected);
+    let mut lines = Lines::default();
     while !p.at(SyntaxKind::R_BRACE) && !p.at(SyntaxKind::EOF) {
-        if lines.between_items(p, NoteId::AnotherFunction) {
+        if lines.between_items(p) {
             continue;
         }
         let item = lines.start(p);
@@ -44,7 +39,7 @@ pub(super) fn parse_functions(p: &mut Parser<'_>, list: Body) {
                 parse_function_decl_body(p);
             }
             member.complete(p, SyntaxKind::FUNCTION_DECL);
-            lines.finish(p, item, NoteId::AnotherFunction);
+            lines.finish(p, item);
             continue;
         }
         // A signature has no body to write.
@@ -53,11 +48,16 @@ pub(super) fn parse_functions(p: &mut Parser<'_>, list: Body) {
             stmt::parse_foreign_function(p, function, body);
             true
         } else {
+            let expected = if signatures {
+                NoteId::AFunctionSignature
+            } else {
+                NoteId::AFunction
+            };
             stmt::parse_method(p, expected, body)
         };
         if is_function {
             member.complete(p, SyntaxKind::ERROR);
-            lines.finish(p, item, NoteId::AnotherFunction);
+            lines.finish(p, item);
             continue;
         }
         lines.skipped();
@@ -69,12 +69,12 @@ pub(super) fn parse_functions(p: &mut Parser<'_>, list: Body) {
             continue;
         }
         if p.at(SyntaxKind::EOF) || p.at_enclosing_close_bracket() {
-            p.error_expected_here(note(expected));
+            p.error_missing_expected(Missing::Word("function"));
             member.complete_unless_empty(p, SyntaxKind::ERROR);
             break;
         }
         if !skip_string_left_open(p) {
-            p.error_in_place_of(note(expected));
+            p.error_leftover_here();
             let from = p.checkpoint();
             bump_through_names(p);
             if !p.consumed_since(from) {

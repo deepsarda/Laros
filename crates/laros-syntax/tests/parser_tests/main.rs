@@ -21,6 +21,7 @@ mod expressions;
 mod import_names;
 mod long_quotes;
 mod markup;
+mod missing_pieces;
 mod nesting;
 mod placeholders;
 mod reads_as;
@@ -38,7 +39,7 @@ use std::sync::{Mutex, PoisonError};
 
 use laros_base::FilePath;
 use laros_diagnostics::{
-    Anchor, Arg, Change, Code, Diagnostic, LineMap, Message, MessageLine, NoSource, Place,
+    Anchor, Arg, Change, Code, Diagnostic, LineMap, Message, MessageLine, NoSource, NoteId, Place,
     one_per_line, words,
 };
 use laros_syntax::{
@@ -252,6 +253,31 @@ impl Diag {
         }
     }
 
+    /// The same diagnostic, with the edit that its error has in `input`, whatever that writes: [`check`] asserts
+    /// that the edit mends the error, and what it writes is for the agreed examples of `programs/mistakes`.
+    pub(crate) fn with_its_edit(self, entry: Entry, input: &str) -> Self {
+        let is_it = |found: &Self| found.code == self.code && found.at == self.at;
+        match check(entry, input).found.into_iter().find(is_it) {
+            Some(found) => Self {
+                safe: found.safe,
+                not_safe: found.not_safe,
+                over: found.over,
+                ..self
+            },
+            None => self,
+        }
+    }
+
+    /// The same diagnostic with no edit, to compare the errors of two texts whose edits differ.
+    pub(crate) fn without_its_edit(self) -> Self {
+        Self {
+            safe: None,
+            not_safe: None,
+            over: None,
+            ..self
+        }
+    }
+
     /// Where it is, and the text there.
     fn place(&self) -> String {
         format!("{}..{} {:?}", self.at.start, self.at.end, self.text)
@@ -288,6 +314,35 @@ pub(crate) fn at(input: &str, needle: &str, nth: usize) -> Range<usize> {
     start..start + needle.len()
 }
 
+/// The empty place right behind the `nth` (from 0) occurrence of `needle` in `input`, where something is
+/// missing.
+pub(crate) fn behind(input: &str, needle: &str, nth: usize) -> Range<usize> {
+    let end = at(input, needle, nth).end;
+    end..end
+}
+
+/// The place at `end` of `input`, as an error says where something is missing: after the word or the number
+/// that stands before it, after a string, or just "here".
+pub(crate) fn place_behind(input: &str, end: usize) -> Arg {
+    let before = input[..end].trim_end();
+    if before.ends_with('"') {
+        return Arg::from(NoteId::AfterThisText);
+    }
+    let is_part = |c: char| c.is_alphanumeric() || matches!(c, '_' | '.');
+    let word = before.rsplit(|c| !is_part(c)).next().unwrap_or_default();
+    let is_number = word.starts_with(|c: char| c.is_ascii_digit());
+    let word = if is_number {
+        word
+    } else {
+        word.rsplit('.').next().unwrap_or_default()
+    };
+    if word.is_empty() {
+        Arg::from(NoteId::Here)
+    } else {
+        NoteId::AfterWord.with([word])
+    }
+}
+
 /// A parse with every invariant checked, and its complete diagnostic list: the parser's
 /// errors, then the structural validator's.
 pub(crate) struct Checked {
@@ -318,7 +373,7 @@ impl Checked {
 /// `laros fix` makes on its own mends its error, and returns the complete diagnostic list.
 pub(crate) fn check(entry: Entry, input: &str) -> Checked {
     let checked = check_as_written(entry, input);
-    assert_edits_mend(entry, input, &checked.diags, &checked.found);
+    assert_edits_mend(entry, input, &checked.found);
     checked
 }
 
@@ -548,7 +603,20 @@ pub(crate) fn assert_snapshot(name: &str, input: &str, checked: &Checked) {
     });
 }
 
-/// Checks `input`, and snapshots its tree with its diagnostics.
+/// The only error of `input`, which is on this `line` of it, counted from 1. It's for a test of what stands
+/// around a mistake: what the error says there is for the agreed examples of `programs/mistakes`.
+#[track_caller]
+pub(crate) fn one_error_on(line: usize, entry: Entry, input: &str) -> Diag {
+    let diags = check(entry, input).diags;
+    let [error] = &diags[..] else {
+        panic!("one error, on line {line} of {input:?}: {diags:?}")
+    };
+    let above = input[..error.at.start].matches('\n').count();
+    assert_eq!(above + 1, line, "the line of {error:?} in {input:?}");
+    error.clone()
+}
+
+/// Checks `input`, and snapshots its tree with its errors, which stand nowhere else.
 pub(crate) fn assert_tree(name: &str, entry: Entry, input: &str) -> Checked {
     let checked = check(entry, input);
     assert_snapshot(name, input, &checked);

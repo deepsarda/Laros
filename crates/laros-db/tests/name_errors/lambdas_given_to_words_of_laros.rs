@@ -108,10 +108,7 @@ fn a_lambda_with_no_types_given_to_a_function_of_react_or_javascript_is_the_one_
 fn a_parameter_below_the_call_lacks_its_type_where_the_lambda_is_cut_off() {
     let words = WORDS.map(|word| (word, no_function(word)));
     let functions = FUNCTIONS.map(|name| (name, not_laros(name)));
-    let never_closed = error(S021 {
-        open: "{",
-        close: NoteId::CloseBlock,
-    });
+    let never_closed = error(S021::Brace {});
     let y = no_type("y", "string y");
     for (name, of_the_call) in words.into_iter().chain(functions) {
         println!("{name}");

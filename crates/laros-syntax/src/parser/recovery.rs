@@ -2,11 +2,10 @@
 //! (Compiler → 10. The front end → The parser → Recovery, rules 1 to 3). Rule 4, the second
 //! parse, is in `indent.rs`.
 
-use laros_diagnostics::{Arg, Message, NoteId};
+use laros_diagnostics::Message;
 
 use crate::SyntaxKind;
-use crate::parser::nesting::close_text;
-use crate::parser::{Checkpoint, Parser, either, expected_found, is_junk, note, quoted, stmt};
+use crate::parser::{Checkpoint, Missing, Parser, stmt};
 
 /// Where [`Parser::finish_list_item`] left a list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,14 +47,28 @@ impl Parser<'_> {
         m.complete(self, SyntaxKind::ERROR);
     }
 
-    /// [`Self::error_bump`] with `S020`: "expected `expected`, found" the token.
-    pub(crate) fn error_bump_expected(&mut self, expected: Arg) {
+    /// Wraps what stands at the cursor, which doesn't belong there, into an `ERROR` node with its error. A
+    /// token that opens a string or a hole takes the whole string or hole with it.
+    pub(crate) fn bump_leftover(&mut self) {
         if self.at(SyntaxKind::EOF) {
             return;
         }
-        let found = self.found();
-        let junk = is_junk(self.current());
-        self.error_bump(expected_found(expected, found, junk));
+        let from = self.checkpoint();
+        let m = self.start();
+        self.bump_unit();
+        m.complete(self, SyntaxKind::ERROR);
+        if let Some(range) = self.span_since(from) {
+            self.error_leftover(range);
+        }
+    }
+
+    /// [`Self::bump_leftover`] for one token that the line is right without: the quick fix takes it out.
+    pub(crate) fn bump_leftover_to_remove(&mut self) {
+        let m = self.start();
+        let token = self.current_range();
+        self.error_leftover_to_remove(token);
+        self.bump();
+        m.complete(self, SyntaxKind::ERROR);
     }
 
     /// Reads one item of a list closed by `close` with `read`, or, in an example, the
@@ -114,13 +127,18 @@ impl Parser<'_> {
             return ListItemEnd::Next;
         }
         let mut close_unsaid = false;
+        let mut said = None;
         if !self.found_mistake_since(item) {
             close_unsaid = self.report_stray_close();
-            let expected = either(",", close_text(close));
-            if !close_unsaid && self.consumed_since(item) {
-                self.error_expected_here(expected);
-            } else if !close_unsaid {
-                self.error_in_place_of(expected); // no item starts with it
+            if !close_unsaid {
+                let open = self.nest.last().copied();
+                let unclosed = open.map(|open| (open, self.unclosed(open)));
+                if self.consumed_since(item) {
+                    self.error_expected_here(Missing::Comma);
+                } else {
+                    self.error_leftover_here(); // no item starts with it
+                }
+                said = self.last_error().zip(unclosed);
             }
         }
         let m = self.start();
@@ -128,6 +146,13 @@ impl Parser<'_> {
             self.skip_construct();
         }
         m.complete(self, SyntaxKind::ERROR);
+        if let Some((error, (open, unclosed))) = said
+            && !self.at(SyntaxKind::COMMA)
+            && !self.at(close)
+        {
+            // What the item lacks isn't a `,`, then, but the bracket its close.
+            self.replace_by_unclosed(error, open, unclosed);
+        }
         if self.eat(SyntaxKind::COMMA) {
             ListItemEnd::Next
         } else if self.at(close) || close_unsaid {
@@ -139,29 +164,22 @@ impl Parser<'_> {
 
     /// Takes the `,` at the cursor, which no item of its list stands before, and the ones after it
     /// on its line, as one error node with one error (Language specification → How to read this
-    /// specification → Grammar notation: two commas in a row are a syntax error). `expected` is what
-    /// the list holds.
-    pub(crate) fn skip_extra_commas(&mut self, expected: NoteId) {
+    /// specification → Grammar notation: two commas in a row are a syntax error).
+    pub(crate) fn skip_extra_commas(&mut self) {
         let m = self.start();
         self.bump();
         while self.at(SyntaxKind::COMMA) && !self.current_break_before() {
             self.bump();
         }
         if let Some(commas) = m.span(self) {
-            let found = quoted(self.quote(commas));
-            self.error_at(expected_found(note(expected), found, true), commas);
+            self.error_leftover_to_remove(commas);
         }
         m.complete(self, SyntaxKind::ERROR);
     }
 
     /// Reads a `Fields(X)` list, from after its `{` through its `}`: each item with `read`, which
     /// is given where the item began, or, in an example, the placeholder for one left out.
-    /// `expected` is what the list holds, as the error for a `,` with no item before it names it.
-    pub(crate) fn field_list(
-        &mut self,
-        expected: NoteId,
-        mut read: impl FnMut(&mut Self, Checkpoint),
-    ) {
+    pub(crate) fn field_list(&mut self, mut read: impl FnMut(&mut Self, Checkpoint)) {
         while !self.at(SyntaxKind::R_BRACE)
             && !self.at(SyntaxKind::EOF)
             && !self.at_enclosing_close_bracket()
@@ -170,7 +188,7 @@ impl Parser<'_> {
                 continue;
             }
             if self.at(SyntaxKind::COMMA) {
-                self.skip_extra_commas(expected);
+                self.skip_extra_commas();
                 continue;
             }
             let item = self.checkpoint();
@@ -208,7 +226,7 @@ impl Parser<'_> {
             return false;
         }
         if !self.found_mistake_since(item) {
-            self.error_expected(either(",", "}"));
+            self.error_expected(Missing::CommaOrNewLine);
         }
         let m = self.start();
         self.skip_construct();
@@ -267,10 +285,10 @@ impl Parser<'_> {
 
     /// Guarantees loop termination in delimited recovery loops: if an iteration begun at
     /// `before` consumed no token and is not at EOF, consumes one unexpected token inside an
-    /// `ERROR` node with `S020`, "expected `expected`, found" it.
-    pub(crate) fn ensure_progress(&mut self, before: Checkpoint, expected: Arg) {
+    /// `ERROR` node with [its error](Self::bump_leftover).
+    pub(crate) fn ensure_progress(&mut self, before: Checkpoint) {
         if !self.consumed_since(before) && !self.at(SyntaxKind::EOF) {
-            self.error_bump_expected(expected);
+            self.bump_leftover();
         }
     }
 }

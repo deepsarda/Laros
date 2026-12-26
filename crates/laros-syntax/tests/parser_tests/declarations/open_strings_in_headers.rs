@@ -4,11 +4,10 @@
 //! (Compiler → 10. The front end → The parser → Recovery, rule 3). So the body on the lines below is
 //! still the declaration's, and the declaration after it starts afresh.
 
-use laros_diagnostics::messages::S007;
+use laros_diagnostics::messages::{S007, S020};
 use laros_syntax::SyntaxKind;
 
-use super::missing_before;
-use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, check, diag};
 
 /// The string's own error, at the `nth` `"` of the input.
 fn left_open(input: &str, nth: usize) -> Diag {
@@ -92,7 +91,17 @@ fn a_missing_name_and_a_default_value_left_open_on_the_line_below_are_two_errors
     assert_errors(
         Entry::File,
         input,
-        &[missing_before(input, "a name", "(", 0), left_open(input, 0)],
+        &[
+            diag(
+                S020::Name {
+                    kind: "component",
+                    example: "component Card()",
+                },
+                behind(input, "component", 0),
+                "",
+            ),
+            left_open(input, 0),
+        ],
     );
 }
 

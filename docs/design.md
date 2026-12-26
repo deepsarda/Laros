@@ -7220,14 +7220,16 @@ end         = newline | ";" .
 - **The parser finds a syntax error at the first token no production can take there. Where it's reported depends on what's wrong.** Something missing is reported right behind the last token before it, on that token's line. A wrong word or sign where something else belongs is reported itself, and so is a bracket that closes nothing, or one that's never closed. A header without its parentheses is reported whole. `docs/errors.md` has the rules, under **What an error looks like**. Four errors:
 
 ```
-error: a value is missing after `+`.
-       Write the value, or remove the `+`.
+error: There should be a value after this `+`.
+       - If you haven't finished the line, write the value.
+       - If the `+` is left over, take it out.
 
-error: this `)` closes nothing: no `(` is open here.
-       Remove it, or add the `(` it was meant to close.
+error: This `)` doesn't close anything.
+       - If it's one too many, take it out.
+       - If the start is missing, add the `(` that it should close.
 
-error: this `{` is never closed.
-       Close it with `}` where its block ends.
+error: This `{` is never closed.
+       Add the missing `}` where the block ends. If this one looks fine, check the other blocks nearby: Laros goes by how the lines are indented.
 
 error: a lambda's parameters are followed by `=>`, and here `n` follows them.
        Write (number n) => n * 2.
@@ -7649,8 +7651,9 @@ error: this string isn't closed before the end of its line.
 error: this `@{` isn't closed on its line.
        Put the expression on one line, or compute it into a constant first.
 
-error: this `@{` is never closed.
-       Close it with `}` where its code ends.
+error: This `@{` is never closed.
+       - To insert a value, add the missing `}` after the value, for example: `@{name}`.
+       - To write the text `@{` itself, put a `\` in front: `\@{`.
 ```
 
 The second is for a hole whose code goes on below its line: it ends after an operator, a `,` or an open bracket, or its `}` stands further down. The third is for one whose code is complete on its line, with only the `}` missing, and for one that the string's own `"` cuts off, as in `"hi @{a + "`. Rule 1's error, rule 4's, and the error for an escape the table doesn't list:
@@ -11570,8 +11573,8 @@ error: In Laros, a value goes in `@{ }`, not in `${ }`.
 It has no quick fix, since `\@{name}` is a text here too.
 
 ```
-error: this attribute value is never closed.
-       Close it with `"`.
+error: This `"` is never closed.
+       Add the missing `"` where the value ends, for example: `class="note"`.
 ```
 
 **A value written any other way is one error, over the whole value**: with no quotes, in single quotes or backticks, or as `{…}`, `${…}` or `#{…}`. An unquoted value runs to the next white space, `>` or `/>`, and none of those ends it inside brackets that close on the same line, as in `class=[a, b]`. One exception keeps HTML's paths whole: on an element that isn't a void one, a value that is `/`, or that has another `/` in it, ends at the `>` alone, so in `<a href=/>Home</a>` the value is `/`, and in `<a href=/x/>` it's `/x/`:
@@ -11792,8 +11795,8 @@ component Hero() {
 ```
 
 ```
-error: this url( is never closed, so it ends at the end of its line (hero.component.lr:5).
-       Close it with ) on the same line: url(bg.png).
+error: This `url(` is never closed (hero.component.lr:5).
+       Add the missing `)` after the address, on the same line.
 
 error: An address with a space, a quote or a `(` in it needs quotes (hero.component.lr:7).
        Put them around it, for example: `url("/my file.png")`.
@@ -28854,7 +28857,7 @@ It makes a logos lexer over `&text[offset..]` for that mode's enum, and asks it 
 
 Attribute text gives `a ` and `@{`, and the parser asks Code mode for the hole. In code, a name directly before a quote is one token, a tagged string (Language specification → **Lexical structure**, under **Tagged strings**), so `b">Hi</p>` could be one. **But the hole isn't closed on its line, and no string starts right after a finished value there** (Strings rule 5), so the quote belongs to the text around the hole. What follows, step by step:
 
-1. **One error, at the `@{`**: "this `@{` is never closed", with "Close it with `}` where its code ends."
+1. **One error, at the `@{`**: "This `@{` is never closed", with what to do for a value, and for the text `@{`.
 2. **The hole ends before the quote** and holds `b`, which type checking reads as the `string` it is.
 3. **The quote closes the value, and the `>` the start tag**, as they would with the `}` in its place. So `Hi` is text, the `</p>` closes the element, and the `}` below closes the component.
 
@@ -29017,7 +29020,7 @@ result         ((a + (b * c)) == d) && e
 Two failing cases:
 
 - **`a ?? b || c`** breaks Precedence, rule 1: `??` mixed with `||` needs parentheses. The climb itself would give `a ?? (b || c)`. When the parser completes a `??` node, it checks both sides: a side that is a `&&` or `||` node not in parentheses is one error, at that side's operator, and the tree stays as parsed. The reverse, `a || b ?? c`, is caught the same way, from the `??` node.
-- **`a +` at a line's end, followed by `}`.** A `+` continues the statement onto the next line (**Statements and line breaks**, rule 1), where `}` can't start an operand. The parser writes one error, "a value is missing after `+`", writes no node for the right side, and completes the `BIN_EXPR`. The `}` is left for the block, which closes as usual. When the body is made, the missing side becomes `Expr::Missing`.
+- **`a +` at a line's end, followed by `}`.** A `+` continues the statement onto the next line (**Statements and line breaks**, rule 1), where `}` can't start an operand. The parser writes one error, "There should be a value after this `+`", writes no node for the right side, and completes the `BIN_EXPR`. The `}` is left for the block, which closes as usual. When the body is made, the missing side becomes `Expr::Missing`.
 
 **The parser has one entry, `File`** (Language specification → **Modules**, under **Imports**). The compiler's tests run every example of this doc (**The tools built on the compiler**, under **The compiler's own tests**), so four more entries serve them alone: a body's contents, a `match`'s arms, a tag's content and the config block's entries. **For an example, in these four entries and in a whole file alike, a test-only switch reads `...` and `…` as a placeholder**, wherever code can be left out: a value, a statement, a declaration, a field, a case, a function of an `impl` or an `interface`, an arm, a parameter, an argument or a config entry. In every command, `...` in code is a syntax error, as it isn't Laros.
 
@@ -33978,7 +33981,7 @@ Every fact this section states about an outside tool is about the version named 
 .title { color: ; }
 ```
 
-1. **The lexer** reads `url(bg.png;` as one url token up to the line's end, with its error: "this url( is never closed", by rule 7. The `}` on the next line closes `.hero` (**The front end**, under **Strings, and CSS**, its last row).
+1. **The lexer** reads `url(bg.png;` as one url token up to the line's end, with its error: "This `url(` is never closed", by rule 7. The `}` on the next line closes `.hero` (**The front end**, under **Strings, and CSS**, its last row).
 2. **Lightning CSS** reads the text with a `)` added after `bg.png;`, so `url(bg.png;)` is a whole url, the `}` closes `.hero`, and `.title` is read as its own rule. It reports `color: ;` as an invalid declaration, outside any lexer range, so that one is kept. Without the added `)`, it would read the url on through `.title`'s rule to the end of the block, and report nothing about `color: ;`.
 3. **Two errors, one per mistake**, each at its own place.
 

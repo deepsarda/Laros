@@ -4,14 +4,14 @@
 use std::collections::BTreeSet;
 
 use laros_base::TextRange;
-use laros_diagnostics::messages::{S125, S126, S127, S128, S129};
+use laros_diagnostics::messages::{S065, S126, S127, S128, S129};
 
 use super::Errors;
 use crate::ast::{self, AstNode};
 use crate::parser::{CATCH_NAMES, is_boundary};
 use crate::{SyntaxElement, SyntaxKind, SyntaxNode, SyntaxToken};
 
-/// Checks `node`, if it's one of markup's: a tag's attributes (`S129`), an insertion (`S125`), an
+/// Checks `node`, if it's one of markup's: a tag's attributes (`S129`), an insertion (`S065`), an
 /// `@for` (`S126`) and a `@catch` (`S127`, `S128`).
 pub(super) fn validate_markup(node: &SyntaxNode, errors: &mut Errors<'_>) {
     if let Some(tag) = ast::StartTag::cast(node.clone()) {
@@ -76,7 +76,17 @@ fn validate_insertion_value(insertion: &ast::InsertionExpr, errors: &mut Errors<
         && node.children().next().is_none()
         && token_of(node, SyntaxKind::R_BRACE).is_some()
     {
-        errors.push(S125 {}, node.text_range());
+        let range = node.text_range();
+        // An attribute without its value isn't right either.
+        let is_attribute = node
+            .parent()
+            .is_some_and(|parent| parent.kind() == SyntaxKind::ATTR_VALUE_HOLE);
+        let without = if is_attribute {
+            Vec::new()
+        } else {
+            vec![(range, "")]
+        };
+        errors.push_with_guess(S065::ValueInPage {}, range, without);
         if token_of(node, SyntaxKind::AT_BRACE).is_some_and(|sign| sign.text() == "${") {
             errors.repeat_last();
         }

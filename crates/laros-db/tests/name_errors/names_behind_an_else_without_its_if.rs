@@ -9,7 +9,7 @@ use crate::{assert_errors, error, unknown, unknown_function};
 
 #[test]
 fn the_names_of_a_condition_whose_if_is_forgotten_are_looked_up() {
-    let no_if = error(S020 {
+    let no_if = error(S020::WithAdvice {
         expected: NoteId::Quoted.with(["if"]),
         found: NoteId::Quoted.with(["("]),
         fix: NoteId::WriteIt.with(["else if (waiting) { … }"]),

@@ -4,25 +4,15 @@
 //! Recovery, rule 4). So it's one error, at the `match`'s `{`. The statements below it are no arms, though
 //! a call, a name or a value may start a pattern too, and all of them stay where they were meant.
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S021, S147},
-};
+use laros_diagnostics::messages::{S021, S147};
 use laros_syntax::SyntaxKind;
 
 use crate::reads_as::assert_reads_as;
 use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// The error at the `{` at `start`.
-fn never_closed(start: usize, fix: impl Into<Arg>) -> Diag {
-    diag(
-        S021 {
-            open: "{",
-            close: fix,
-        },
-        start..start + 1,
-        "{",
-    )
+fn never_closed(start: usize) -> Diag {
+    diag(S021::Brace {}, start..start + 1, "{")
 }
 
 /// Asserts that `text` without what stands between its `¦` has the one error at the `{` after `head`,
@@ -35,7 +25,7 @@ fn assert_only_the_end_is_missing(text: &str, head: &str) {
     };
     let broken = format!("{before}{after}");
     let start = at(&broken, head, 0).end - 1;
-    let expected = never_closed(start, NoteId::Quoted.with(["}"]));
+    let expected = never_closed(start);
     let meant = format!("{before}{end}{after}");
     assert_reads_as(Entry::File, &broken, &meant, &[], &[expected]);
 }
@@ -149,10 +139,7 @@ fn a_match_that_lacks_its_brace_keeps_the_statements_and_the_function_below() {
         "  a()\n",
         "}\n",
     );
-    let error = never_closed(
-        at(input, "match (s) {", 0).end - 1,
-        NoteId::Quoted.with(["}"]),
-    );
+    let error = never_closed(at(input, "match (s) {", 0).end - 1);
     let checked = assert_errors(Entry::File, input, &[error]);
     assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 2);
     assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 2);
@@ -179,10 +166,7 @@ fn a_block_left_open_around_an_arm_of_two_lines_is_an_error_beside_it() {
         "block_left_open_around_an_arm_of_two_lines",
         Entry::File,
         input,
-        &[
-            never_closed(at(input, "if (a) {", 0).end - 1, NoteId::CloseBlock),
-            left_over,
-        ],
+        &[never_closed(at(input, "if (a) {", 0).end - 1), left_over],
     );
     assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 2);
     assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1);

@@ -11,19 +11,6 @@ use laros_diagnostics::{
 use crate::reads_as::assert_reads_as;
 use crate::{Diag, Entry, assert_errors, assert_parse, at, diag, of_word};
 
-/// `text`, found where `needs` was expected.
-fn remove(input: &str, text: &str, needs: Arg) -> Diag {
-    diag(
-        S020 {
-            expected: needs.clone(),
-            found: NoteId::Quoted.with([text]),
-            fix: NoteId::RemoveOrWriteInItsPlace.with([NoteId::Quoted.with([text]), needs]),
-        },
-        at(input, text, 0),
-        text,
-    )
-}
-
 #[test]
 fn a_semicolon_between_a_header_and_its_block_is_one_error_and_the_block_stays() {
     for header in ["if (c)", "while (c)", "for (string a of b)"] {
@@ -34,7 +21,14 @@ fn a_semicolon_between_a_header_and_its_block_is_one_error_and_the_block_stays()
                 &input,
                 &format!("{header} {block}\nb()\n"),
                 &[";"],
-                &[remove(&input, ";", NoteId::Quoted.with(["{"]))],
+                &[diag(
+                    S020::Leftover {
+                        found: NoteId::Quoted.with([";"]),
+                    },
+                    at(&input, ";", 0),
+                    ";",
+                )
+                .not_safe("")],
             );
         }
     }
@@ -94,11 +88,7 @@ fn an_apostrophe_in_a_block_on_one_line_is_one_error() {
 fn no_name(input: &str, nth: usize) -> Diag {
     let behind = at(input, " =", nth).start;
     diag(
-        S020 {
-            expected: NoteId::AName,
-            found: NoteId::Quoted.with(["="]),
-            fix: NoteId::AddHere.with([NoteId::AName]),
-        },
+        S020::NameAfterAType { kind: "variable" },
         behind..behind,
         "",
     )

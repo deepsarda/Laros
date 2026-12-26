@@ -2,49 +2,10 @@
 //! specification → Modules → Imports: `import = "import" ImportNames "from" string_lit`). It's one
 //! error, which writes `from`, and the names and the path stay.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S020, S189},
-};
+use laros_diagnostics::messages::{S020, S189};
 
 use crate::around::{assert_none, differs};
-use crate::reads_as::{assert_reads_as_without, lose};
-use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
-
-const BELOW: &str = "record R { string s }\n";
-
-/// The error at `word`, which stands before the path.
-fn no_from(input: &str, word: &str) -> Diag {
-    let start = at(input, &format!(" {word} \""), 0).start + 1;
-    diag(
-        S020 {
-            expected: NoteId::Quoted.with(["from"]),
-            found: NoteId::Quoted.with([word]),
-            fix: NoteId::WriteInstead.with(["from"]),
-        },
-        start..start + word.len(),
-        word,
-    )
-}
-
-#[test]
-fn another_word_for_from_is_one_error_and_the_names_and_the_path_stay() {
-    for names in ["x", "{ x }", "{ x, y as z }", "* as x"] {
-        for word in ["of", "in", "by", "for", "=", ":"] {
-            let input = format!("import {names} {word} \"pkg\"\n{BELOW}");
-            assert_reads_as_without(
-                |lines| {
-                    lose(lines, 0, "IMPORT_DECL import from", "from");
-                },
-                Entry::File,
-                &input,
-                &format!("import {names} from \"pkg\"\n{BELOW}"),
-                &[word],
-                &[no_from(&input, word)],
-            );
-        }
-    }
-}
+use crate::{Entry, assert_errors, assert_parse, at, diag};
 
 /// "A misspelled keyword … names the keyword" (Statements → Statements of other languages), and the
 /// `from` of an import does too.
@@ -103,6 +64,25 @@ fn the_errors_of_imports_with_another_word_for_from() {
     assert_errors(
         Entry::File,
         input,
-        &[no_from(input, "of"), no_from(input, "in")],
+        &[
+            diag(
+                S020::Instead {
+                    right: "from",
+                    wrong: "of",
+                },
+                at(input, "of", 0),
+                "of",
+            )
+            .safe("from"),
+            diag(
+                S020::Instead {
+                    right: "from",
+                    wrong: "in",
+                },
+                at(input, "in", 0),
+                "in",
+            )
+            .safe("from"),
+        ],
     );
 }

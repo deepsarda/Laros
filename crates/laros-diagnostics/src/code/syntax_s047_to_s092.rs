@@ -9,13 +9,6 @@ macro_rules! syntax_codes_s047_to_s092 {
         $next! {
             $($rest),* ;
             $($rows)*
-            S047 {
-                meaning: "quoted attribute value never closed",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A quoted attribute value runs to its closing `\"`, on the same line or a later one. When the next `\"` can't be the one that closes it, the value was left open, and it ends at its line.",
-            }
             S048 {
                 meaning: "duration written with a word for its unit (`5min`)",
                 severity: Error,
@@ -101,25 +94,18 @@ macro_rules! syntax_codes_s047_to_s092 {
                 explain: "The indentation a multi-line `\"\"\"` string's lines share is removed, and a tab never matches spaces.",
             }
             S065 {
-                meaning: "value missing after an operator, a `=`, a `:` or a keyword, or the type after `is`",
+                meaning: "value, type or name missing after a sign or a word, or between parentheses, braces or quotes",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "An operator, a `=` or a keyword that takes a value is followed by one, and an `is` by a type.",
-            }
-            S066 {
-                meaning: "condition missing in an `if` or a `while` header",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "An `if` and a `while` test the condition between their parentheses.",
+                explain: "A sign like `+`, `=` or `:` has something after it, and so have words like `return` and `is`. The parentheses of an `if`, a `while` and a `match` hold something too, and so does an `@{ }`.",
             }
             S067 {
-                meaning: "statement or declaration starting on the line of the one before, with no `;` between",
+                meaning: "two statements, declarations or arms on one line with nothing between them, or with a `,`",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "A line break or a `;` ends a statement, so two on one line need a `;` between them.",
+                explain: "A line break or a `;` ends a statement, so two on one line need a `;` between them. A `,` stands between the items of a list or of a call.",
             }
             S068 {
                 meaning: "`...` placeholder in a file",
@@ -149,13 +135,6 @@ macro_rules! syntax_codes_s047_to_s092 {
                 count_in_text: false,
                 explain: "A statement that starts with a name and a `<` declares a value of a generic type, so a comparison can't start one.",
             }
-            S074 {
-                meaning: "type at the start of a statement with no name after it on its line",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A declaration's type and name stand on one line.",
-            }
             S075 {
                 meaning: "`else` that follows no `if` block, or a second one behind the last",
                 severity: Error,
@@ -163,40 +142,12 @@ macro_rules! syntax_codes_s047_to_s092 {
                 count_in_text: false,
                 explain: "An `else` continues the `if` or the `@if` whose block it directly follows, and has no `@`. The one with no test is the last.",
             }
-            S076 {
-                meaning: "`mock` with no function after it",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A `mock` in a test replaces the function it names with a value.",
-            }
-            S077 {
-                meaning: "token that can't start a statement",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A statement starts with a keyword, a name, a value or a tag.",
-            }
             S078 {
                 meaning: "token that can't stand among a tag's attributes",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
                 explain: "A start tag holds its name, then attributes, then `>` or `/>`.",
-            }
-            S079 {
-                meaning: "token that can't stand in an element's content",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "An element's content holds text, elements, comments, `@{ }` and the `@` keywords.",
-            }
-            S081 {
-                meaning: "case pattern's `(` not closed before its arm's `=>`",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A case pattern's fields stand between its parentheses, before the arm's `=>`.",
             }
             S082 {
                 meaning: "element never closed",
@@ -219,34 +170,6 @@ macro_rules! syntax_codes_s047_to_s092 {
                 count_in_text: false,
                 explain: "Every value declaration except a `url mut` field with a nullable type has an explicit starting value.",
             }
-            S087 {
-                meaning: "value missing in a `match` header",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A `match` tests the value between its parentheses.",
-            }
-            S088 {
-                meaning: "value missing after an `if` value's condition",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "An `if` used as a value gives the value after its condition, or the one after its `else`.",
-            }
-            S089 {
-                meaning: "index missing between `[` and `]`",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "Indexing a list or a map takes the index or the key between `[` and `]`.",
-            }
-            S090 {
-                meaning: "map entry with no key before its `:`",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "Each entry of a map literal is a key, a `:` and a value.",
-            }
             S094 {
                 meaning: "`if` with no `else`, or a `for`, where a value goes",
                 severity: Error,
@@ -267,13 +190,6 @@ macro_rules! syntax_codes_s047_to_s092 {
                 lint: None,
                 count_in_text: false,
                 explain: "A `head` block holds fields, like `title: post.title`, and lines that call `meta(…)` or `link(…)` by name. Every field and line is in API reference → 13.2 The head and the document.",
-            }
-            S098 {
-                meaning: "`,` joining statements or values, as JavaScript's comma operator does",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A `,` separates the items of a list, a map or a record, and a call's arguments or a function's parameters. It never joins statements: a line break or a `;` ends one, and a declaration declares one name.",
             }
         }
     };

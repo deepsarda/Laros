@@ -6,7 +6,7 @@
 //! `parser_tests/recovery/comments_open_in_a_hole.rs`.
 
 use laros_base::TextSize;
-use laros_diagnostics::messages::{S004, S005};
+use laros_diagnostics::messages::{S004, S022};
 use laros_syntax::{Mode, SyntaxKind, lex};
 
 use crate::{
@@ -43,7 +43,8 @@ fn never_closed(input: &str, nth: usize) -> LexDiag {
 
 /// The error at the `nth` `-->` of `input`, which closes nothing.
 fn closes_nothing(input: &str, nth: usize) -> LexDiag {
-    ldiag(S005 {}, at(input, "-->", nth), "-->")
+    let (close, open) = ("-->", "<!--");
+    ldiag(S022 { close, open }, at(input, "-->", nth), "-->").not_safe("")
 }
 
 /// The error over the comment `written` of `input`, with the comment that its safe fix writes.

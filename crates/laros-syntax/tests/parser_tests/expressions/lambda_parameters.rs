@@ -7,7 +7,6 @@ use laros_diagnostics::{
 };
 use laros_syntax::SyntaxKind;
 
-use super::missing;
 use crate::statements::at_keywords_in_code::no_switch;
 use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
@@ -87,12 +86,16 @@ fn parentheses_that_break_off_with_no_arrow_after_them_are_one_error() {
         Entry::Body,
         input,
         &[
-            missing(at(input, "number", 0).end, "`)`", "`x`"),
             diag(
-                S020 {
-                    expected: NoteId::AType,
+                S020::Leftover {
+                    found: NoteId::Quoted.with(["x"]),
+                },
+                at(input, "x", 0),
+                "x",
+            ),
+            diag(
+                S020::Leftover {
                     found: NoteId::Quoted.with(["3"]),
-                    fix: NoteId::AddHere.with([NoteId::AType]),
                 },
                 at(input, "3", 0),
                 "3",

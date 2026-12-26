@@ -120,13 +120,14 @@ fn a_hole_closed_on_a_later_line_is_shown_before_the_value_missing_in_it() {
         &[
             not_closed(input, 0),
             diag(
-                S065 {
+                S065::Value {
                     sign: "+",
                     what: NoteId::MissingValue,
                 },
                 behind_the_token_before(input, "*", 0),
                 "",
-            ),
+            )
+            .not_safe_over(at(input, "+ ", 0), ""),
         ],
     );
 }
@@ -171,21 +172,22 @@ fn junk_on_the_line_below_an_open_hole_is_that_lines_own_error() {
     let errors = [
         not_closed(input, 0),
         diag(
-            S021 {
+            S021::Bracket {
                 open: "(",
-                close: NoteId::Quoted.with([")"]),
+                close: ")",
             },
             at(input, "(", 0),
             "(",
         ),
         diag(
-            S065 {
+            S065::Value {
                 sign: "*",
                 what: NoteId::MissingValue,
             },
             behind_the_token_before(input, "/", 0),
             "",
-        ),
+        )
+        .with_its_edit(Entry::Body, input),
         diag(
             S022 {
                 close: ")",
@@ -193,7 +195,8 @@ fn junk_on_the_line_below_an_open_hole_is_that_lines_own_error() {
             },
             at(input, ")", 0),
             ")",
-        ),
+        )
+        .not_safe(""),
     ];
     let shown = [errors[0].clone(), errors[2].clone()];
     let checked = assert_parse("junk_below_an_open_hole", Entry::Body, input, &shown);

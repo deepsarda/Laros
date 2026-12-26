@@ -15,14 +15,7 @@ use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
 /// The error at the `<` of the `nth` `tag` of `input`, whose `>` isn't written yet.
 fn still_open(input: &str, tag: &str, nth: usize) -> Diag {
     let lt = at(input, tag, nth).start;
-    diag(
-        S021 {
-            open: tag,
-            close: NoteId::CloseStartTag,
-        },
-        lt..lt + 1,
-        "<",
-    )
+    diag(S021::Tag {}, lt..lt + 1, "<")
 }
 
 macro_rules! typed_above {
@@ -115,7 +108,7 @@ fn a_tag_typed_at_the_end_of_the_file_inside_an_element_leaves_both_open() {
         Entry::File,
         input,
         &[
-            super::left_open(input, "{", 0, NoteId::CloseBlock),
+            diag(S021::Brace {}, at(input, "{", 0), "{"),
             diag(S082 { name: "div" }, at(input, "<div", 0), "<div"),
             still_open(input, "<sp", 0),
         ],
@@ -147,13 +140,14 @@ fn a_tag_typed_up_to_an_equals_sign_is_only_the_missing_value() {
             Entry::Content,
             input,
             &[diag(
-                S065 {
+                S065::Value {
                     sign: "=",
                     what: NoteId::MissingValue,
                 },
                 end..end,
                 "",
-            )],
+            )
+            .not_safe_over(at(input, "=", 0), "")],
         );
     }
 }

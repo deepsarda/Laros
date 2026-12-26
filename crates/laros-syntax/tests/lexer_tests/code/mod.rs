@@ -8,7 +8,7 @@ mod python_strings;
 mod refused;
 mod two_colons;
 
-use laros_diagnostics::messages::{S004, S005};
+use laros_diagnostics::messages::{S004, S022};
 use laros_syntax::{Mode, SyntaxKind};
 
 use crate::{at, ldiag, lex_all_in_mode, lex_diags, mended_comment, refused_comment, tok, triv};
@@ -80,7 +80,15 @@ fn javascript_comments_and_a_stray_comment_close_are_errors_with_safe_rewrites()
         [
             mended_comment(at(input, "//", 0).start, "// line", "<!-- line -->"),
             mended_comment(at(input, "/*", 0).start, "/* block */", "<!-- block -->"),
-            ldiag(S005 {}, 66..69, "-->"),
+            ldiag(
+                S022 {
+                    close: "-->",
+                    open: "<!--"
+                },
+                66..69,
+                "-->"
+            )
+            .not_safe(""),
         ]
     );
 }

@@ -22,7 +22,7 @@
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    Diagnostic, Message, NoteId,
+    Diagnostic, Edit,
     messages::{S021, S046},
 };
 
@@ -218,8 +218,7 @@ impl Parser<'_> {
         if self.hole_end.is_none() && self.text()[self.end_of_line()..].trim_start().is_empty() {
             self.note_text_end_inside_opening();
         }
-        let message = self.message_of_cut_hole(open, around);
-        self.error_at(message, open);
+        self.error_of_cut_hole(open, around);
     }
 
     /// Reports the hole opened at `open`, in a text read in the mode `around`, whose `}` was read, when that
@@ -238,21 +237,31 @@ impl Parser<'_> {
         }
     }
 
-    /// What the error of the hole opened at `open` says, which ended before its `}`: that this `}` is
-    /// missing, or that it isn't on the hole's line.
-    pub(super) fn message_of_cut_hole(&self, open: TextRange, around: Mode) -> Message {
-        let code = open.end().into();
-        if self.end_of_hole_left_open(code, around).is_some() {
-            S021 {
-                open: self.quote(open),
-                close: NoteId::CloseHole,
-            }
-            .into()
+    /// Records the error of the hole opened at `open`, which ended before its `}`: that this `}` is missing,
+    /// or that it isn't on the hole's line.
+    pub(super) fn error_of_cut_hole(&mut self, open: TextRange, around: Mode) {
+        if self
+            .end_of_hole_left_open(open.end().into(), around)
+            .is_some()
+        {
+            self.error_at(S021::Value {}, open);
+            self.offer_hole_as_text(open, around);
         } else {
-            S046 {
-                sign: self.quote(open),
-            }
-            .into()
+            let sign = self.quote(open);
+            self.error_at(S046 { sign }, open);
+        }
+    }
+
+    /// Has the quick fix of the error recorded last, one of the `@{` at `open` in a text read in the mode
+    /// `around`, make it a part of that text.
+    pub(crate) fn offer_hole_as_text(&mut self, open: TextRange, around: Mode) {
+        let is_in_text = matches!(
+            around,
+            Mode::Content | Mode::AttrText | Mode::StringSingle | Mode::StringMulti
+        );
+        if is_in_text && &self.text()[open] == "@{" {
+            let before = self.anchor(TextRange::empty(open.start()));
+            self.fix_last_error(Edit::unsafe_replace(before, "\\"));
         }
     }
 

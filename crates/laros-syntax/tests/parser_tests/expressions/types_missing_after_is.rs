@@ -14,7 +14,7 @@ use crate::around::{assert_none, differs};
 use crate::statements::values_missing_at_a_lines_end::{
     DECLARATIONS_OF_A_FILE, STATEMENTS_OF_A_BODY,
 };
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_parse, at, behind, diag};
 
 /// Statements that start with no word of their own. A call, a member and an item of a list aren't
 /// types: a type's own name, after any file's name and a `.`, starts with an uppercase letter.
@@ -41,18 +41,13 @@ pub(super) const OTHER_STATEMENTS: [&str; 17] = [
 /// The error right behind the `is` that ends at `end`, whatever stands after it.
 fn no_type(end: usize) -> Diag {
     diag(
-        S065 {
+        S065::Value {
             sign: "is",
             what: NoteId::MissingType,
         },
         end..end,
         "",
     )
-}
-
-/// The same for the `is` of `a is …`, which starts at `start`.
-fn no_type_of(start: usize) -> Diag {
-    no_type(start + "a is".len())
 }
 
 /// Asserts that `a is` is one error in each of `places`, right behind the `is`, and that what's around it
@@ -62,7 +57,9 @@ fn assert_one_error_each<'a>(places: impl IntoIterator<Item = (Entry, &'a str)>)
     let (mut wrong, mut all) = (Vec::new(), 0);
     for (entry, text) in places {
         all += 1;
-        wrong.extend(differs((entry, text), "a is", "a", no_type_of));
+        wrong.extend(differs((entry, text), "a is", "a", |start| {
+            no_type(start + "a is".len()).with_its_edit(entry, &text.replace('§', "a is"))
+        }));
     }
     assert_none(&wrong, all);
 }
@@ -79,23 +76,6 @@ fn an_is_with_no_type_is_one_error_in_every_place() {
         (Entry::Body, "x = if (c) b else if (d) § else e\nz = 1\n"),
         (Entry::File, "boolean x = §"),
     ]);
-}
-
-/// What's around the value stays. What's left of it may be skipped with the error, as "one error
-/// node".
-#[test]
-fn an_is_with_no_type_before_an_operator_is_one_error_between_the_two() {
-    let (mut wrong, mut all) = (Vec::new(), 0);
-    for (entry, text) in PLACES {
-        for op in [
-            "*", "/", "%", "+", "-", "<", "<=", ">", "==", "!=", "&&", "||", "??",
-        ] {
-            all += 1;
-            let (written, right) = (format!("a is {op} b"), format!("a {op} b"));
-            wrong.extend(differs((entry, text), &written, &right, no_type_of));
-        }
-    }
-    assert_none(&wrong, all);
 }
 
 #[test]
@@ -118,7 +98,7 @@ fn an_is_above_any_statement_or_declaration_is_one_error_where_its_type_goes() {
     let mut wrong = Vec::new();
     for (entry, text) in &places {
         wrong.extend(differs((*entry, text), "a is", "a", |start| {
-            no_type(start + "a is".len())
+            no_type(start + "a is".len()).with_its_edit(*entry, &text.replace('§', "a is"))
         }));
     }
     assert_none(&wrong, places.len());
@@ -170,18 +150,64 @@ fn the_trees_of_an_is_with_no_type() {
         "x = [j is]\n",
         "return x\n",
     );
-    let end = |text: &str| at(input, text, 0).end;
     assert_parse(
         "is_with_no_type",
         Entry::Body,
         input,
         &[
-            no_type(end("a is")),
-            no_type(end("c is")),
-            no_type(end("d is")),
-            no_type(end("f is")),
-            no_type(end("i is")),
-            no_type(end("j is")),
+            diag(
+                S065::Value {
+                    sign: "is",
+                    what: NoteId::MissingType,
+                },
+                behind(input, "is", 0),
+                "",
+            )
+            .not_safe_over(at(input, " is", 0), ""),
+            diag(
+                S065::Value {
+                    sign: "is",
+                    what: NoteId::MissingType,
+                },
+                behind(input, "is", 1),
+                "",
+            )
+            .not_safe_over(at(input, " is", 1), ""),
+            diag(
+                S065::Value {
+                    sign: "is",
+                    what: NoteId::MissingType,
+                },
+                behind(input, "is", 2),
+                "",
+            ),
+            diag(
+                S065::Value {
+                    sign: "is",
+                    what: NoteId::MissingType,
+                },
+                behind(input, "is", 3),
+                "",
+            )
+            .not_safe_over(at(input, " is", 3), ""),
+            diag(
+                S065::Value {
+                    sign: "is",
+                    what: NoteId::MissingType,
+                },
+                behind(input, "is", 4),
+                "",
+            )
+            .not_safe_over(at(input, "is", 4), ""),
+            diag(
+                S065::Value {
+                    sign: "is",
+                    what: NoteId::MissingType,
+                },
+                behind(input, "is", 5),
+                "",
+            )
+            .not_safe_over(at(input, " is", 5), ""),
         ],
     );
 }

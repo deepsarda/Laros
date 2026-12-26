@@ -1,9 +1,6 @@
 //! List literals, brace/map literals, and record literals.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S090, S095},
-};
+use laros_diagnostics::messages::{S020, S095};
 
 use crate::SyntaxKind;
 use crate::parser::expr::brace_scan::start_with_key;
@@ -17,7 +14,7 @@ use crate::parser::foreign::at_colon_eq;
 use crate::parser::lines::LineItems;
 use crate::parser::stmt::StmtList;
 use crate::parser::{
-    Checkpoint, CompletedMarker, ListItemEnd, Marker, Nest, Parser, decls, note, stmt, token,
+    Checkpoint, CompletedMarker, ListItemEnd, Marker, Missing, Nest, Parser, decls, stmt,
 };
 
 pub(super) fn parse_list_expr(p: &mut Parser<'_>) -> CompletedMarker {
@@ -42,7 +39,7 @@ pub(super) fn parse_list_items(
             continue;
         }
         if p.at(SyntaxKind::COMMA) {
-            p.skip_extra_commas(NoteId::AListItem);
+            p.skip_extra_commas();
             continue;
         }
         let item = p.checkpoint();
@@ -50,7 +47,7 @@ pub(super) fn parse_list_items(
             if p.at_enclosing_close_bracket() || at_header_body(p) {
                 break;
             }
-            p.error_bump_expected(note(NoteId::AListItem));
+            p.bump_leftover();
             continue;
         }
         end = p.finish_list_item(item, close);
@@ -156,7 +153,7 @@ fn parse_entries(
     }
     while end == ListItemEnd::Next && !p.at(SyntaxKind::R_BRACE) && !p.at(SyntaxKind::EOF) {
         if p.at(SyntaxKind::COMMA) {
-            p.skip_extra_commas(NoteId::AMapEntry);
+            p.skip_extra_commas();
             continue;
         }
         let item = p.checkpoint();
@@ -280,9 +277,11 @@ pub(super) fn parse_map_entry(p: &mut Parser<'_>) {
         // No key: the entry is broken, and its rest is one error node, so `value` is never
         // read as the key.
         m.abandon(p);
-        if !p.report_stray_close() {
-            // The entry starts here, so nothing is missing behind what stands before it.
-            p.error_here(S090 {});
+        // The entry starts here, so nothing is missing behind what stands before it.
+        if p.at(SyntaxKind::COLON) {
+            p.error_here(S020::NameInFrontOfAColon {});
+        } else {
+            p.error_leftover_here();
         }
         return;
     }
@@ -354,7 +353,7 @@ fn parse_braces(p: &mut Parser<'_>, list: StmtList) -> CompletedMarker {
                 let entry = key.reopen(p);
                 return parse_entries(p, braces, Some((before, entry)));
             }
-            lines.finish(p, item, NoteId::AnotherStatement);
+            lines.finish(p, item);
         }
         stmt::parse_stmts_after(p, SyntaxKind::R_BRACE, StmtList::Code, lines, returns);
         stmt::close_block(p, open);
@@ -374,13 +373,13 @@ pub(super) fn parse_record_expr(p: &mut Parser<'_>) -> CompletedMarker {
 /// The braces of `record`, a record literal whose type was read, with its fields.
 pub(super) fn parse_record_fields(p: &mut Parser<'_>, record: Marker) -> CompletedMarker {
     if !p.at(SyntaxKind::L_BRACE) {
-        p.error_expected(token("{"));
+        p.error_expected(Missing::Sign("{"));
         return record.complete(p, SyntaxKind::RECORD_EXPR);
     }
     let mut names = Shorthand::new(true);
     let _ = p.nested(Nest::Fields, |p| {
         p.bump(); // `{`
-        p.field_list(NoteId::AField, |p, field| {
+        p.field_list(|p, field| {
             if at_name_alone(p) {
                 names.read_name(p);
                 return;

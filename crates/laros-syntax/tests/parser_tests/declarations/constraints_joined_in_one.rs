@@ -13,7 +13,7 @@ use crate::{Diag, Entry, diag};
 fn joined_in_one(start: usize, joined: &str, right: &str) -> Diag {
     let start = start + joined.find('&').expect("a sign");
     diag(
-        S020 {
+        S020::WithAdvice {
             expected: NoteId::Quoted.with([","]),
             found: NoteId::Quoted.with(["&"]),
             fix: NoteId::WriteType.with([format!("where {right}")]),
@@ -109,7 +109,7 @@ fn a_second_interface_after_a_comma_is_one_error_that_writes_a_constraint_for_ea
             wrong.extend(differs((Entry::File, file), written, right, |start| {
                 let start = start + written.find("Named").expect("the second interface");
                 diag(
-                    S020 {
+                    S020::WithAdvice {
                         expected: NoteId::Quoted.with(["T is"]),
                         found: NoteId::Quoted.with(["Named"]),
                         fix: NoteId::WriteType.with([format!("where {right}")]),

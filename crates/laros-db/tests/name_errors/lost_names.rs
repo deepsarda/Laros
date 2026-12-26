@@ -6,18 +6,14 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S067, S073, S095, S107, S171, S181},
+    messages::{S020, S067, S073, S095, S107, S171, S181},
 };
 
 use crate::{
-    Expected, assert_errors, error, expected_found, no_type, not_in_file, not_laros, unknown,
-    unknown_component, unknown_function, unknown_or_text,
+    Expected, assert_errors, error, leftover, no_function_name, no_name_after, no_type,
+    not_in_file, not_laros, only_a_type, unknown, unknown_component, unknown_function,
+    unknown_or_text,
 };
-
-/// The error at a token where a declaration's name goes.
-fn no_name(found: &str) -> Expected {
-    expected_found(Arg::from(NoteId::AName), found)
-}
 
 fn keyword(word: &str) -> Expected {
     error(S095 { name: word })
@@ -57,7 +53,7 @@ fn a_local_without_its_name_silences_unknown_values_to_the_end_of_its_block() {
             "}\n",
             "function number g() { return «n» }\n",
         ),
-        &[no_name("="), unknown_or_text("n")],
+        &[only_a_type("variable"), unknown_or_text("n")],
     );
     assert_errors_in(
         "lib/a.lr",
@@ -84,7 +80,7 @@ fn a_local_without_its_name_silences_nothing_above_it_or_outside_its_block() {
             "  return m\n",
             "}\n",
         ),
-        &[unknown("n", None), no_name("=")],
+        &[unknown("n", None), only_a_type("variable")],
     );
     assert_errors_in(
         "lib/a.lr",
@@ -94,7 +90,7 @@ fn a_local_without_its_name_silences_nothing_above_it_or_outside_its_block() {
             "  return «n»\n",
             "}\n",
         ),
-        &[no_name("="), unknown_or_text("n")],
+        &[only_a_type("variable"), unknown_or_text("n")],
     );
 }
 
@@ -110,7 +106,11 @@ fn a_local_without_its_name_silences_no_type_and_no_capitalized_name() {
             "  «Order» o = «Date.now»(n)\n",
             "}\n",
         ),
-        &[no_name("="), no_type("Order"), not_laros("Date.now")],
+        &[
+            only_a_type("variable"),
+            no_type("Order"),
+            not_laros("Date.now"),
+        ],
     );
 }
 
@@ -122,12 +122,12 @@ fn a_parameter_without_its_name_silences_unknown_values_in_its_function() {
             "function number f(number«», number b) { return total + b }\n",
             "function number g() { return «total» }\n",
         ),
-        &[no_name(","), unknown_or_text("total")],
+        &[only_a_type("parameter"), unknown_or_text("total")],
     );
     assert_errors_in(
         "lib/a.component.lr",
         "component Card(string«», number b) { <p>@{title} @{b}</p> }\n",
-        &[no_name(",")],
+        &[only_a_type("parameter")],
     );
 }
 
@@ -138,7 +138,7 @@ fn a_parameter_or_a_constant_without_its_name_silences_what_reads_it_from_the_si
     assert_errors_in(
         "lib/a.lr",
         "function void f(number«», number b = other) { }\nfunction void g(number c = «other») { }\n",
-        &[no_name(","), unknown("other", None)],
+        &[only_a_type("parameter"), unknown("other", None)],
     );
     assert_errors_in(
         "lib/a.component.lr",
@@ -150,7 +150,7 @@ fn a_parameter_or_a_constant_without_its_name_silences_what_reads_it_from_the_si
             "}\n",
         ),
         &[
-            no_name("="),
+            only_a_type("variable"),
             unknown_or_text("other"),
             unknown_or_text("other"),
         ],
@@ -183,7 +183,10 @@ fn a_record_without_its_name_silences_unknown_types_in_its_file() {
             "component C() { <«Card» /> }\n",
         ),
         &[
-            no_name("{"),
+            error(S020::Name {
+                kind: "record",
+                example: "record Todo { string title }",
+            }),
             unknown("nope", None),
             unknown_component("Card"),
         ],
@@ -198,7 +201,7 @@ fn a_function_without_its_name_silences_unknown_values_in_its_scope() {
             "function number«» (number a) { return a }\n",
             "function number g(«Todo» t) { return f(1) }\n",
         ),
-        &[no_name("("), no_type("Todo")],
+        &[no_function_name(), no_type("Todo")],
     );
     assert_errors_in(
         "lib/a.lr",
@@ -216,7 +219,7 @@ fn a_function_without_its_name_silences_unknown_values_in_its_scope() {
             "}\n",
             "function number h() { return «f»(3) }\n",
         ),
-        &[no_name("("), unknown_function("f")],
+        &[no_function_name(), unknown_function("f")],
     );
 }
 
@@ -225,15 +228,9 @@ fn a_function_without_its_name_silences_unknown_values_in_its_scope() {
 fn an_import_without_its_names_silences_every_unknown_name_of_the_file() {
     for (import, expected) in [
         ("import { «if» } from \"./b\"", keyword("if")),
-        (
-            "import { «5» } from \"./b\"",
-            expected_found(Arg::from(NoteId::AnImportedName), "5"),
-        ),
-        (
-            "import«» from \"./b\"",
-            expected_found(Arg::from(NoteId::AnImportedName), "from"),
-        ),
-        ("import { A as«» } from \"./b\"", no_name("}")),
+        ("import { «5» } from \"./b\"", leftover("5")),
+        ("import«» from \"./b\"", no_name_after("import")),
+        ("import { A as«» } from \"./b\"", no_name_after("as")),
         ("import * as «5» from \"./b\"", digit("5")),
     ] {
         let src = format!(
@@ -250,7 +247,11 @@ fn an_import_that_keeps_its_names_silences_nothing() {
         "lib/a.lr",
         "import { A }«» \"./b\"\nfunction void f(A a) { «nope» }\n",
         &[
-            expected_found(NoteId::Quoted.with(["from"]), "\""),
+            error(S020::Word {
+                word: "from",
+                place: NoteId::Here,
+            })
+            .rewritten_as(" from"),
             unknown("nope", None),
         ],
     );
@@ -278,7 +279,7 @@ fn a_setup_statement_on_a_name_an_import_lost_has_no_error() {
             "Chart.register(1)\n",
             "chart.register(1)\n",
         ),
-        &[expected_found(Arg::from(NoteId::AnImportedName), "5")],
+        &[leftover("5")],
     );
 }
 
@@ -297,7 +298,7 @@ fn a_pattern_without_its_name_silences_unknown_values_in_its_arm() {
             "  }\n",
             "}\n",
         ),
-        &[no_name(")"), unknown("q", None)],
+        &[no_name_after("number"), unknown("q", None)],
     );
 }
 
@@ -313,7 +314,7 @@ fn a_value_without_its_name_silences_unknown_values_in_the_head_above_it() {
             "  <p>x</p>\n",
             "}\n",
         ),
-        &[no_name("=")],
+        &[only_a_type("variable")],
     );
 }
 
@@ -323,12 +324,7 @@ fn a_value_without_its_name_silences_unknown_values_in_the_head_above_it() {
 /// which has an error of its own. The same word on a line of its own is a name like any other.
 #[test]
 fn a_word_left_over_on_a_line_isnt_looked_up() {
-    let second = |word: &str| {
-        error(S067::AnotherItem {
-            word,
-            what: NoteId::AnotherStatement,
-        })
-    };
+    let second = || error(S067::TwoThings {}).rewritten_in_front(" ", "\n  ");
     assert_errors_in(
         "lib/a.lr",
         concat!(
@@ -340,13 +336,13 @@ fn a_word_left_over_on_a_line_isnt_looked_up() {
             "}\n",
         ),
         &[
-            second("items"),
+            second(),
             error(S171 {
                 found: "30 s",
                 right: "30s",
             })
             .rewritten_as("30s"),
-            second("y"),
+            second(),
             unknown("s", None),
         ],
     );

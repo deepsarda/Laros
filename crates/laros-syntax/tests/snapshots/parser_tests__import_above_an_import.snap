@@ -30,7 +30,6 @@ SOURCE_FILE@0..31
       STRING_CLOSE@29..30 "\""
   NEWLINE@30..31 "\n"
 === DIAGNOSTICS ===
-S020@6..6 ""
-    expected: AnImportedName
-    found: ALineBreak
-    fix: AddHere(AnImportedName)
+S065.value@6..6 ""
+    sign: import
+    what: MissingName

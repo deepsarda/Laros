@@ -262,13 +262,11 @@ fn a_tag_named_after_a_word_right_after_another_tag_is_a_second_statement() {
         Entry::File,
         input,
         &[diag(
-            S067::AnotherItem {
-                word: "<is-land>B</is-land>",
-                what: NoteId::AnotherStatement,
-            },
+            S067::TwoThings {},
             at(input, "<is-land>B</is-land>", 0),
             "<is-land>B</is-land>",
-        )],
+        )
+        .not_safe_over(at(input, " ", 4), "\n  ")],
     );
     assert_eq!(checked.count(SyntaxKind::ELEMENT), 2);
 }
@@ -299,14 +297,7 @@ fn a_tag_named_after_a_word_and_still_being_typed_leaves_the_line_below_whole() 
     let checked = assert_errors(
         Entry::File,
         input,
-        &[diag(
-            S021 {
-                open: "<for-each",
-                close: NoteId::CloseStartTag,
-            },
-            at(input, "<", 0),
-            "<",
-        )],
+        &[diag(S021::Tag {}, at(input, "<", 0), "<")],
     );
     assert_eq!(checked.count(SyntaxKind::ELEMENT), 2);
 }
@@ -317,7 +308,7 @@ fn a_tag_named_after_a_word_and_still_being_typed_leaves_the_line_below_whole() 
 fn a_cast_to_a_types_word_is_no_tag_and_stays_one_error() {
     for input in ["x = <string>(b)\ny = 1\n", "x = <number>b\ny = 1\n"] {
         let expected = diag(
-            S065 {
+            S065::Value {
                 sign: "=",
                 what: NoteId::MissingValue,
             },
@@ -329,10 +320,8 @@ fn a_cast_to_a_types_word_is_no_tag_and_stays_one_error() {
     }
     let input = "f(<number>(b), 1)\ny = 1\n";
     let expected = diag(
-        S020 {
-            expected: NoteId::AnArgument,
+        S020::Leftover {
             found: NoteId::Quoted.with(["<"]),
-            fix: NoteId::AddHere.with([NoteId::AnArgument]),
         },
         at(input, "<", 0),
         "<",

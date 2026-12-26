@@ -3,14 +3,13 @@
 //! a `:` follows their first expression, however long it is, and a block when none does.
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S021, S065, S077, S197},
+    NoteId,
+    messages::{S020, S021, S065, S197},
 };
 use laros_syntax::SyntaxKind;
 
-use super::missing;
 use super::names_that_stand_for_their_fields::no_colon;
-use crate::{Checked, Diag, Entry, assert_errors, assert_parse, at, diag};
+use crate::{Checked, Diag, Entry, assert_errors, assert_parse, at, behind, diag};
 
 /// How many maps, map entries and blocks `checked` holds.
 fn maps_entries_blocks(checked: &Checked) -> (usize, usize, usize) {
@@ -116,7 +115,7 @@ fn braces_whose_first_statement_has_no_colon_after_it_are_a_block() {
 /// The error right behind the `:` that ends at byte `end`.
 fn no_value(end: usize) -> Diag {
     diag(
-        S065 {
+        S065::Value {
             sign: ":",
             what: NoteId::MissingValue,
         },
@@ -139,8 +138,23 @@ fn what_breaks_after_the_first_entry_is_an_error_of_the_map() {
         Entry::Body,
         input,
         &[
-            missing(at(input, "a.b: 1", 0).end, "`,` or `}`", "`;`"),
-            missing(at(input, "a.b: 1", 1).end, "`,` or `}`", "`c`"),
+            diag(
+                S020::Instead {
+                    right: ",",
+                    wrong: ";",
+                },
+                at(input, ";", 0),
+                ";",
+            )
+            .safe(","),
+            diag(
+                S020::Comma {
+                    place: NoteId::AfterWord.with(["1"]),
+                },
+                behind(input, "1", 1),
+                "",
+            )
+            .safe(","),
             no_value(at(input, "a.b:", 2).end),
         ],
     );
@@ -192,7 +206,14 @@ fn an_arguments_braces_without_a_colon_are_one_error_and_read_as_what_was_meant(
 }
 
 fn cant_start(input: &str, text: &str, nth: usize) -> Diag {
-    diag(S077 { found: text }, at(input, text, nth), text)
+    diag(
+        S020::Leftover {
+            found: NoteId::This,
+        },
+        at(input, text, nth),
+        text,
+    )
+    .not_safe("")
 }
 
 /// The braces of an `if` that is a statement, and those whose first item is a statement, are a
@@ -221,19 +242,30 @@ fn an_entry_in_a_block_is_one_error_at_its_colon() {
 #[test]
 fn a_map_and_a_call_that_the_lines_below_never_close_are_an_error_each() {
     let input = "function void f() {\n  f(\n    () => { a.b: 1\n}\n";
-    let never_closed = |start: usize, open: &str, fix: Arg| {
-        diag(S021 { open, close: fix }, start..start + 1, open)
-    };
+    let call = at(input, "f(\n", 0).end - 2;
+    let map = at(input, "{ a.b: 1", 0);
     assert_errors(
         Entry::File,
         input,
         &[
-            never_closed(
-                at(input, "f(\n", 0).start + 1,
+            diag(
+                S021::BracketSomeLinesAbove {
+                    open: "(",
+                    close: ")",
+                    line: "4",
+                },
+                call..call + 1,
                 "(",
-                NoteId::Quoted.with([")"]),
             ),
-            never_closed(at(input, "{ a.b", 0).start, "{", NoteId::Quoted.with(["}"])),
+            diag(
+                S021::Bracket {
+                    open: "{",
+                    close: "}",
+                },
+                map.start..map.start + 1,
+                "{",
+            )
+            .safe_over(map.end..map.end, "}"),
         ],
     );
 }

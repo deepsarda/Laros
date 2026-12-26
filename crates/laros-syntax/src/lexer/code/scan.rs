@@ -4,7 +4,7 @@ use std::ops::Range;
 
 use laros_diagnostics::{
     Arg, Diagnostic, Message, NoteId,
-    messages::{S005, S006, S021, S037, S043, S044, S045, S187},
+    messages::{S006, S037, S043, S044, S045, S187, S193},
 };
 use logos::Logos;
 use smallvec::SmallVec;
@@ -104,7 +104,7 @@ pub(crate) fn lex_code(src: Src<'_>, mut offset: usize) -> Lexed {
                     kind: SyntaxKind::COMMENT,
                     len: ts(raw_len),
                 });
-                errors.push(src.error(S005 {}, offset, offset + raw_len));
+                errors.push(src.stray_comment_end(offset));
                 offset += raw_len;
             }
             _ if starts_refused_comment(text, offset) => {
@@ -410,11 +410,7 @@ fn scan_backtick_string(src: Src<'_>, start: usize) -> (usize, Diagnostic) {
     let error = if let Some(hole) = backticks::hole_left_open(inner) {
         let open = start + 1 + hole;
         let open = (open, open + "${".len());
-        let message = S021 {
-            open: src.quote(open.0, open.1),
-            close: NoteId::CloseHole,
-        };
-        src.error(message, open.0, open.1)
+        src.error(S193::DollarSign {}, open.0, open.1)
     } else if inner.contains('\n') {
         backticks::error_over_lines(src, range, tagged_by.is_some())
     } else {

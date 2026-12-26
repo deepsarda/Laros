@@ -2,7 +2,7 @@
 //! any other way, which is refused as one (Language specification → Markup → Attributes).
 
 use laros_base::TextRange;
-use laros_diagnostics::{NoteId, messages::S047};
+use laros_diagnostics::{NoteId, messages::S021};
 
 use crate::SyntaxKind;
 use crate::lexer::{Mode, quoted_word_end, range_usize, refused_comment_end};
@@ -47,6 +47,7 @@ pub(super) fn parse_tag_attribute(p: &mut Parser<'_>, tag: &str) -> AttrEnd {
 
 /// The value after the `=` of the attribute at `name`, on the tag `tag`.
 fn parse_attr_value(p: &mut Parser<'_>, tag: &str, name: TextRange) -> AttrEnd {
+    let equals = p.last_token_range().unwrap_or_default();
     // `src=//cdn.example.com/a.png` holds no comment. A `/* … */` is one, before the value it
     // comes with, and with none it's what stands in the value's place.
     let written = p.rest_in_reach(p.offset());
@@ -73,14 +74,17 @@ fn parse_attr_value(p: &mut Parser<'_>, tag: &str, name: TextRange) -> AttrEnd {
         // Recovery, rule 3).
         _ if p.current_break_before() || p.at(SyntaxKind::EOF) => {
             p.error_missing_above("=", NoteId::MissingValue);
+            p.fix_by_taking_out(equals);
         }
         // In `title= class="a"`, the name behind the space is the next attribute's.
         SyntaxKind::ATTR_NAME if start > p.offset() && starts_with_name(rest) => {
             p.error_missing("=", NoteId::MissingValue);
+            p.fix_by_taking_out(equals);
         }
         SyntaxKind::SLASH_GT if at_root_path(p, tag) => return parse_refused_value(p, tag, name),
         SyntaxKind::GT | SyntaxKind::SLASH_GT | SyntaxKind::LT | SyntaxKind::LT_SLASH => {
             p.error_missing("=", NoteId::MissingValue);
+            p.fix_by_taking_out(equals);
         }
         _ => return parse_refused_value(p, tag, name),
     }
@@ -146,7 +150,7 @@ fn parse_quoted_value(p: &mut Parser<'_>, name: TextRange) -> AttrEnd {
             }
             ValuePart::CutAtLine => {
                 if !hole_broke_off {
-                    p.error_at(S047 {}, open_range);
+                    p.error_at(S021::Attribute {}, open_range);
                 }
                 p.note_broken_string(open_range);
                 break AttrEnd::CutAtLine;

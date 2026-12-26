@@ -99,7 +99,7 @@ fn a_constraint_with_another_sign_or_word_is_one_error_that_writes_the_whole_cla
             wrong.extend(differs((Entry::File, file), written, right, |start| {
                 let start = start + before.len();
                 diag(
-                    S020 {
+                    S020::WithAdvice {
                         expected: NoteId::Quoted.with(["is"]),
                         found: NoteId::Quoted.with([found]),
                         fix: NoteId::WriteType.with([format!("where {right}")]),
@@ -219,7 +219,7 @@ fn no_bound(start: usize, bound: &str, fix: impl Fn(&str) -> String) -> Diag {
     let found = bound.lines().next().expect("a bound");
     let quoted = bound.split_whitespace().collect::<Vec<_>>().join(" ");
     diag(
-        S020 {
+        S020::WithAdvice {
             expected: NoteId::Quoted.with([">"]),
             found: NoteId::Quoted.with([found]),
             fix: fix(&quoted),

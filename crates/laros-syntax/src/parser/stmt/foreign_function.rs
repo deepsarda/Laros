@@ -313,7 +313,7 @@ pub(crate) fn parse_method(p: &mut Parser<'_>, expected: NoteId, body: &str) -> 
         let found = quoted(p.quote(name));
         let fix = written_in(NoteId::WriteType, right);
         p.error_at(
-            S020 {
+            S020::WithAdvice {
                 expected,
                 found,
                 fix,

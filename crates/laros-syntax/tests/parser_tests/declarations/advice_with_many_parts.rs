@@ -41,7 +41,7 @@ fn forms() -> [Form; 8] {
     [
         Form {
             text: "record R(§)",
-            message: S020 {
+            message: S020::WithAdvice {
                 expected: NoteId::Quoted.with(["{"]),
                 found: NoteId::Quoted.with(["¶"]),
                 fix: NoteId::WriteIt.with(["¶"]),

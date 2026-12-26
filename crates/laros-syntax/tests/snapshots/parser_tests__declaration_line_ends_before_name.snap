@@ -23,5 +23,5 @@ SOURCE_FILE@0..21
       NUMBER@19..20 "0"
   NEWLINE@20..21 "\n"
 === DIAGNOSTICS ===
-S074@4..10 "number"
-    word: number
+S020.name-after-a-type@10..10 ""
+    kind: variable

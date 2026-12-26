@@ -49,6 +49,7 @@ SOURCE_FILE@0..26
 === DIAGNOSTICS ===
 S046@5..7 "@{"
     sign: @{
-S065@14..14 ""
+S065.value@14..14 ""
     sign: *
     what: MissingValue
+    not safe: "" over 13..15

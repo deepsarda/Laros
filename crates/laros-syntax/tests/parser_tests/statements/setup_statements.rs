@@ -272,21 +272,19 @@ fn a_chain_that_ends_in_no_call_or_holds_anything_else_is_one_error_over_its_lin
 /// end → The parser → Recovery, rule 3), and the error is right behind the `.`.
 #[test]
 fn a_chain_that_breaks_off_after_a_dot_is_one_error_behind_it() {
-    for chain in [
-        "init().",
-        "library.use(plugin).",
-        "library.use(plugin).plugins.",
-        "library.use(plugin).start(options).",
+    let value = || Arg::from(NoteId::ThisValue);
+    for (chain, before) in [
+        ("init().", value()),
+        ("library.use(plugin).", value()),
+        (
+            "library.use(plugin).plugins.",
+            NoteId::Quoted.with(["plugins"]),
+        ),
+        ("library.use(plugin).start(options).", value()),
     ] {
-        let no_member = diag(
-            S020 {
-                expected: NoteId::AMemberName,
-                found: NoteId::ALineBreak,
-                fix: NoteId::AddHere.with([NoteId::AMemberName]),
-            },
-            chain.len()..chain.len(),
-            "",
-        );
+        let end = chain.len();
+        let no_member =
+            diag(S020::AfterADot { before }, end..end, "").not_safe_over(end - 1..end, "");
         assert_one_error_above_a_record(chain, |_| no_member.clone());
 
         let page = "@title(\"a\") page P() { <p>a</p> }";
@@ -324,13 +322,14 @@ fn a_chain_whose_last_call_is_never_closed_is_one_error_and_the_record_below_is_
             &format!("{meant}\n{BELOW}\n"),
             &[],
             &[diag(
-                S021 {
+                S021::Bracket {
                     open: "(",
-                    close: NoteId::Quoted.with([")"]),
+                    close: ")",
                 },
                 open..open + 1,
                 "(",
-            )],
+            )
+            .safe_over(chain.len()..chain.len(), ")")],
         );
     }
 }
@@ -339,10 +338,7 @@ fn a_chain_whose_last_call_is_never_closed_is_one_error_and_the_record_below_is_
 /// one line, and both are whole.
 #[test]
 fn a_second_statement_on_a_chains_line_is_one_error_at_the_second() {
-    for (second, what) in [
-        ("other.run().stop()", Arg::from(NoteId::AnotherStatement)),
-        ("string s = \"x\"", Arg::from(NoteId::AnotherDeclaration)),
-    ] {
+    for second in ["other.run().stop()", "string s = \"x\""] {
         let first = "library.use(plugin).start(options)";
         let input = format!("{first} {second}\n{BELOW}\n");
         let start = first.len() + 1;
@@ -351,11 +347,10 @@ fn a_second_statement_on_a_chains_line_is_one_error_at_the_second() {
             &input,
             &format!("{first}\n{second}\n{BELOW}\n"),
             &[],
-            &[diag(
-                S067::AnotherItem { word: second, what },
-                start..start + second.len(),
-                second,
-            )],
+            &[
+                diag(S067::TwoThings {}, start..start + second.len(), second)
+                    .not_safe_over(at(&input, " ", 0), "\n"),
+            ],
         );
     }
 }

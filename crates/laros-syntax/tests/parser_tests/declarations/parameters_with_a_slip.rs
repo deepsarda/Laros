@@ -4,20 +4,19 @@
 //! Recovery, item 1): the list ends where it was meant to, and the body after it stays.
 
 use laros_diagnostics::{
-    Arg, NoteId,
+    NoteId,
     messages::{S020, S021, S095, S103},
 };
 
-use super::{missing, missing_before};
-use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, check, diag};
 
 /// The error at the opener that ends `before`, which nothing closes.
 fn left_open(input: &str, before: &str) -> Diag {
     let end = at(input, before, 0).end;
     diag(
-        S021 {
+        S021::Bracket {
             open: "(",
-            close: NoteId::Quoted.with([")"]),
+            close: ")",
         },
         end - 1..end,
         "(",
@@ -43,7 +42,7 @@ fn type_parameters_with_a_bound_a_type_or_no_end_are_one_error_and_the_body_stay
         input,
         &[
             diag(
-                S020 {
+                S020::WithAdvice {
                     expected: NoteId::Quoted.with([">"]),
                     found: NoteId::Quoted.with(["extends Named"]),
                     fix: NoteId::RemoveIt.with(["extends Named"]),
@@ -52,8 +51,22 @@ fn type_parameters_with_a_bound_a_type_or_no_end_are_one_error_and_the_body_stay
                 "extends Named",
             ),
             diag(S095 { name: "string" }, at(input, "string", 0), "string"),
-            missing_before(input, "`>`", "{", 2),
-            missing_before(input, "`>`", "(", 2),
+            diag(
+                S020::Bracket {
+                    missing: ">",
+                    place: NoteId::AfterWord.with(["U"]),
+                },
+                behind(input, "U", 0),
+                "",
+            ),
+            diag(
+                S020::Bracket {
+                    missing: ">",
+                    place: NoteId::AfterWord.with(["T"]),
+                },
+                behind(input, "T", 6),
+                "",
+            ),
         ],
     );
 }
@@ -77,7 +90,11 @@ fn a_parameter_that_isnt_a_type_and_a_name_is_one_error_and_the_body_stays() {
         Entry::File,
         input,
         &[
-            missing_before(input, "a name", ")", 0),
+            diag(
+                S020::NameAfterAType { kind: "parameter" },
+                behind(input, "Id", 0),
+                "",
+            ),
             diag(
                 S103 {
                     name: "a",
@@ -87,9 +104,31 @@ fn a_parameter_that_isnt_a_type_and_a_name_is_one_error_and_the_body_stays() {
                 at(input, "a:", 0).start..at(input, "a:", 0).start + 1,
                 "a",
             ),
-            missing_before(input, "`=>`", ")", 3),
-            missing_before(input, "`)`", "{", 3),
-            missing_before(input, "`,` or `)`", "docs", 0),
+            diag(
+                S020::Bracket {
+                    missing: "=>",
+                    place: NoteId::Here,
+                },
+                behind(input, ")", 2),
+                "",
+            ),
+            diag(
+                S021::Bracket {
+                    open: "(",
+                    close: ")",
+                },
+                at(input, "(", 4),
+                "(",
+            )
+            .safe_over(behind(input, "(", 4), ")"),
+            diag(
+                S020::Comma {
+                    place: NoteId::AfterWord.with(["the"]),
+                },
+                behind(input, "the", 0),
+                "",
+            )
+            .safe(","),
         ],
     );
 }
@@ -120,8 +159,8 @@ fn type_arguments_with_no_end_are_one_error_and_what_follows_them_stays() {
         "record R { string s }\n",
     );
     let expected = [
-        missing_before(input, "`,` or `>`", "b", 0),
-        missing_before(input, "`,` or `>`", "(", 0),
+        diag(S021::Types {}, at(input, "<", 0), "<"),
+        diag(S021::Types {}, at(input, "<", 1), "<"),
     ];
     assert_parse("type_arguments_with_no_end", Entry::File, input, &expected);
 }
@@ -134,6 +173,12 @@ fn void_as_a_lambdas_only_parameter_is_one_error_and_the_lambda_stays() {
         "lambda_of_void",
         Entry::Body,
         input,
-        &[missing(input, Arg::from(NoteId::AType), "void", 0)],
+        &[diag(
+            S020::Leftover {
+                found: NoteId::Quoted.with(["void"]),
+            },
+            at(input, "void", 0),
+            "void",
+        )],
     );
 }

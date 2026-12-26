@@ -4,7 +4,7 @@
 //! comments before a token are recorded with the token's own, and before them.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, Diagnostic, Message, words};
+use laros_diagnostics::{Code, Diagnostic, Edit, Message, messages::S020, words};
 
 use crate::parser::{Checkpoint, Parser};
 
@@ -59,6 +59,11 @@ impl Parser<'_> {
         recorded.error = Diagnostic::new(message, anchor);
     }
 
+    /// Gives `error` the quick fix `edit`.
+    pub(in crate::parser) fn fix_error(&mut self, error: ErrorId, edit: Edit) {
+        self.errors.list[error.0].error.edit = Some(edit);
+    }
+
     /// [`Self::replace_error`] by what the row of `word`, another language's, says for `place`.
     pub(in crate::parser) fn replace_with_word(
         &mut self,
@@ -82,5 +87,19 @@ impl Parser<'_> {
     ) {
         let edit = self.edit_of(changes);
         self.errors.list[error.0].error.edit = Some(edit);
+    }
+
+    /// Has `error`, about what's missing at a text's start, say that all of the text at `range` doesn't belong
+    /// there: what's missing follows it.
+    pub(in crate::parser) fn replace_by_leftover(&mut self, error: ErrorId, range: TextRange) {
+        let found = self.leftover_in_words(range);
+        self.replace_error(error, S020::Leftover { found }, range);
+        let removed = self.anchor(self.with_blanks_beside(range));
+        self.fix_error(error, Edit::unsafe_replace(removed, ""));
+    }
+
+    /// The error recorded last.
+    pub(in crate::parser) fn last_error(&self) -> Option<ErrorId> {
+        self.errors.list.len().checked_sub(1).map(ErrorId)
     }
 }

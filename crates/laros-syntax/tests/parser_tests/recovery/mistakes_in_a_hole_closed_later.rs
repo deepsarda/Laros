@@ -91,10 +91,11 @@ fn elements(root: &SyntaxNode) -> Vec<String> {
         .collect()
 }
 
-/// `diags` as if no mistake were in what they quote.
+/// `diags` as if no mistake were in what they quote, without their edits, which replace the mistake too.
 fn all_put_right(diags: &[Diag]) -> Vec<Diag> {
     let mut diags = diags.to_vec();
     for diag in &mut diags {
+        *diag = diag.clone().without_its_edit();
         diag.text = put_right(&diag.text);
         diag.message = put_right(&diag.message);
         diag.fix = put_right(&diag.fix);
@@ -114,7 +115,7 @@ fn a_mistake_below_an_open_hole_adds_nothing_to_the_errors_of_broken_code() {
                 wrong.push(format!("{input:?}\n  panics"));
                 continue;
             };
-            if all_put_right(&checked.diags) != meant.diags
+            if all_put_right(&checked.diags) != all_put_right(&meant.diags)
                 || elements(&checked.root()) != elements(&meant.root())
             {
                 wrong.push(format!(

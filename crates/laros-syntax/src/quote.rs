@@ -14,7 +14,7 @@ use std::ops::ControlFlow;
 use std::sync::Arc;
 
 use laros_base::{FilePath, TextRange, TextSize};
-use laros_diagnostics::{Anchor, MessageLine, ShownCode, Source};
+use laros_diagnostics::{Anchor, LineMap, MessageLine, ShownCode, Source};
 
 use crate::{Parse, SyntaxElement, SyntaxKind};
 
@@ -173,5 +173,18 @@ impl Source for Parse {
             next = token.next_token();
         }
         Some(quote.code)
+    }
+
+    /// Counted from the tree each time. A database keeps a map of the lines.
+    fn line(&self, anchor: &Anchor) -> Option<u32> {
+        let Anchor::Syntax { file, range } = anchor else {
+            return None;
+        };
+        let root = self.syntax();
+        if file != self.file() || !root.text_range().contains_range(*range) {
+            return None;
+        }
+        let lines = LineMap::new(root.text().to_string());
+        Some(lines.to_code_point_1based(range.start()).0)
     }
 }

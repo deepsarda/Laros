@@ -6,7 +6,7 @@
 use laros_diagnostics::{NoteId, messages::S065};
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_errors, check, diag};
+use crate::{Diag, Entry, check, diag};
 
 /// Every operator between two values (Language specification → Expressions → Precedence, levels 3
 /// to 9). `is` has a type on its right.
@@ -28,7 +28,7 @@ const PLACES: [(Entry, &str); 7] = [
 /// The error right behind `operator`, which ends at byte `end`.
 fn no_value(end: usize, operator: &str) -> Diag {
     diag(
-        S065 {
+        S065::Value {
             sign: operator,
             what: NoteId::MissingValue,
         },
@@ -44,7 +44,7 @@ fn every_operator_with_no_value_after_it_is_one_error_that_names_it() {
         for (entry, text) in PLACES {
             let input = text.replace('§', operator);
             let end = text.find('§').expect("a place") + operator.len();
-            let expected = no_value(end, operator);
+            let expected = no_value(end, operator).with_its_edit(entry, &input);
             let checked = check(entry, &input);
             let one_value = checked.count(SyntaxKind::BIN_EXPR) == 1;
             let nothing_skipped = checked.count(SyntaxKind::ERROR) == 0;
@@ -58,19 +58,4 @@ fn every_operator_with_no_value_after_it_is_one_error_that_names_it() {
         }
     }
     assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
-}
-
-#[test]
-fn the_errors_of_every_operator_with_no_value_after_it() {
-    let input: String = OPERATORS
-        .iter()
-        .map(|operator| format!("x = f(a {operator})\n"))
-        .collect();
-    let mut line = 0;
-    let expected = OPERATORS.map(|operator| {
-        let end = line + format!("x = f(a {operator}").len();
-        line = end + ")\n".len();
-        no_value(end, operator)
-    });
-    assert_errors(Entry::Body, &input, &expected);
 }

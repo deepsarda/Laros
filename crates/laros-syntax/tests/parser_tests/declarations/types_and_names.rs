@@ -4,13 +4,12 @@
 //! declaration keeps what's right in it.
 
 use laros_diagnostics::{
-    Arg, Message, NoteId,
-    messages::{S100, S102, S103, S104, S105, S106, S107, S108, S153},
+    Arg, NoteId,
+    messages::{S065, S100, S102, S103, S104, S106, S107, S108, S148, S153},
 };
 
-use super::missing_before;
 use crate::reads_as::without_trivia;
-use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, check, diag};
 
 /// `S102`: the `void` that ends `before` is the type of `name`.
 fn void_type(input: &str, before: &str, name: &str) -> Diag {
@@ -300,57 +299,25 @@ fn more_than_one_question_mark_after_a_type_is_one_error_at_the_marks() {
         "string? ok = null\n",
         "((number) => void)? fine = null\n",
     );
-    let marks = |message: Message, written: &str| {
+    // The first one is right.
+    let marks = |written: &str| {
         let range = at(input, written, 0);
         let marks = written.trim_start_matches(|c| c != '?');
-        diag(message, range.end - marks.len()..range.end, marks)
+        let start = range.end - marks.len();
+        diag(S148 { close: "?" }, start + 1..range.end, &marks[1..])
+            .safe_over(start..range.end, "?")
     };
     assert_errors(
         Entry::File,
         input,
         &[
-            marks(
-                S105 {
-                    found: "string??",
-                    right: "string",
-                }
-                .into(),
-                "string??",
-            ),
-            marks(
-                S105 {
-                    found: "number???",
-                    right: "number",
-                }
-                .into(),
-                "number???",
-            ),
-            marks(
-                S105 {
-                    found: "List<string>??",
-                    right: "List<string>",
-                }
-                .into(),
-                "List<string>??",
-            ),
-            marks(
-                S105 {
-                    found: "User??",
-                    right: "User",
-                }
-                .into(),
-                "User??",
-            ),
+            marks("string??"),
+            marks("number???"),
+            marks("List<string>??"),
+            marks("User??"),
             {
-                let inner = at(input, "<string??", 0);
-                diag(
-                    S105 {
-                        found: "string??",
-                        right: "string",
-                    },
-                    inner.end - 2..inner.end,
-                    "??",
-                )
+                diag(S148 { close: "?" }, at(input, "?", 10), "?")
+                    .safe_over(at(input, "??", 4), "?")
             },
         ],
     );
@@ -470,8 +437,22 @@ fn type_arguments_with_no_type_in_them_are_one_error_and_the_declaration_stays()
         Entry::File,
         input,
         &[
-            missing_before(input, "a type", ">", 0),
-            missing_before(input, "a type", ">", 1),
+            diag(
+                S065::Value {
+                    sign: "<",
+                    what: NoteId::MissingType,
+                },
+                behind(input, "<", 0),
+                "",
+            ),
+            diag(
+                S065::Value {
+                    sign: "<",
+                    what: NoteId::MissingType,
+                },
+                behind(input, "<", 1),
+                "",
+            ),
         ],
     );
 }

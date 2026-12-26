@@ -3,10 +3,7 @@
 //! and `30 seconds` are `30s`, `2 weeks` is `14d`, `2 kB` is `2kB`" (Language specification → Lexical
 //! structure → Unit literals, rule 1). A name may be spelled like any of the words.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S067, S171},
-};
+use laros_diagnostics::messages::{S067, S171};
 use laros_syntax::SyntaxKind;
 
 use super::operators_of_other_languages_in_every_place::PLACES;
@@ -225,13 +222,7 @@ fn a_name_spelled_like_a_unit_and_a_text_with_one_are_no_error() {
 #[test]
 fn a_word_that_names_no_unit_after_a_number_is_a_second_statement() {
     let input = "number x = 30 items\ny = 2\n";
-    let expected = [diag(
-        S067::AnotherItem {
-            word: "items",
-            what: NoteId::AnotherStatement,
-        },
-        at(input, "items", 0),
-        "items",
-    )];
+    let expected = [diag(S067::TwoThings {}, at(input, "items", 0), "items")
+        .not_safe_over(at(input, " ", 3), "\n")];
     assert_eq!(check(Entry::Body, input).diags, expected);
 }

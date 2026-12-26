@@ -67,7 +67,7 @@ impl RestOfArm {
     /// Reports the statements.
     pub(super) fn report(&self, p: &mut Parser<'_>) {
         if self.has_braces {
-            let message = S020 {
+            let message = S020::WithAdvice {
                 expected: NoteId::APattern,
                 found: quoted(p.quote(self.first)),
                 fix: note(NoteId::RemoveItOrPutAllInBraces),

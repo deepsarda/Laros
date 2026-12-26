@@ -3,41 +3,29 @@
 //! `Fields(X)`, whose items end at a `,` too. In both, a separator with no item before it, like
 //! the second `;` of `;;`, is one error. So is a `,` in a `List(X)`, whose items end at a `,` alone.
 
-use laros_diagnostics::NoteId;
-
 use crate::SyntaxKind;
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::lines::{LineItem, LineItems};
-use crate::parser::{Checkpoint, Parser, either};
+use crate::parser::{Checkpoint, Missing, Parser};
 
 /// The ends between the items of a `Lines(X)` list, or of a file.
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub(super) struct Lines {
     items: LineItems,
-    /// What the list holds, as the error for a `;` with no item before it names it.
-    expected: NoteId,
     /// The item before the cursor was reported and skipped, so a `;` still ends it. After any
     /// other item, its own `;` is read with it.
     semi_ends_item: bool,
 }
 
 impl Lines {
-    pub(super) fn of(expected: NoteId) -> Self {
-        Self {
-            items: LineItems::default(),
-            expected,
-            semi_ends_item: false,
-        }
-    }
-
-    /// Reads what stands between two items, or, in an example, the placeholder for one left out,
-    /// which a message calls `another`. Returns whether there was either.
-    pub(super) fn between_items(&mut self, p: &mut Parser<'_>, another: NoteId) -> bool {
+    /// Reads what stands between two items, or, in an example, the placeholder for one left out.
+    /// Returns whether there was either.
+    pub(super) fn between_items(&mut self, p: &mut Parser<'_>) -> bool {
         if p.at(SyntaxKind::SEMI) && !self.semi_ends_item {
-            self.items.skip_extra_semis(p, self.expected);
+            self.items.skip_extra_semis(p);
             return true;
         }
-        let read = self.items.eat_end_or_placeholder(p, another);
+        let read = self.items.eat_end_or_placeholder(p);
         if read {
             self.semi_ends_item = false;
         }
@@ -51,8 +39,8 @@ impl Lines {
     }
 
     /// Ends an item, and eats the `;` after it.
-    pub(super) fn finish(&mut self, p: &mut Parser<'_>, item: LineItem, another: NoteId) {
-        self.items.finish(p, item, another);
+    pub(super) fn finish(&mut self, p: &mut Parser<'_>, item: LineItem) {
+        self.items.finish(p, item);
     }
 
     /// Records that the text before the cursor was no item, and has its own error.
@@ -63,22 +51,20 @@ impl Lines {
 }
 
 /// Reads the items of a `Fields(X)` list up to `close`, which it leaves: each with `read`, or, in
-/// an example, the placeholder for one left out. `expected` is what the list holds, as the error
-/// for a `;` or a `,` with no item before it names it.
+/// an example, the placeholder for one left out.
 pub(crate) fn parse_fields(
     p: &mut Parser<'_>,
     close: SyntaxKind,
-    expected: NoteId,
     mut read: impl FnMut(&mut Parser<'_>),
 ) {
     while !p.at(close) && !p.at(SyntaxKind::EOF) && !p.at_enclosing_close_bracket() {
         // An item's own `;` or `,` was read with it.
         if p.at(SyntaxKind::SEMI) {
-            LineItems::default().skip_extra_semis(p, expected);
+            LineItems::default().skip_extra_semis(p);
             continue;
         }
         if p.at(SyntaxKind::COMMA) {
-            skip_extra_commas(p, expected);
+            p.skip_extra_commas();
             continue;
         }
         let item = p.checkpoint();
@@ -90,11 +76,6 @@ pub(crate) fn parse_fields(
             break;
         }
     }
-}
-
-/// [`Parser::skip_extra_commas`], for the lists of declarations and types.
-pub(super) fn skip_extra_commas(p: &mut Parser<'_>, expected: NoteId) {
-    p.skip_extra_commas(expected);
 }
 
 /// Ends the field begun at `item`: at a `,`, a `;` or a line break. Anything else up to the next
@@ -117,7 +98,7 @@ fn finish_field(p: &mut Parser<'_>, item: Checkpoint) -> bool {
         if skip_string_left_open(p) {
             return true;
         }
-        p.error_expected(either(",", "}"));
+        p.error_expected(Missing::CommaOrNewLine);
     }
     let err = p.start();
     p.skip_construct();

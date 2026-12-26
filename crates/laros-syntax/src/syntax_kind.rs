@@ -206,7 +206,7 @@ define_syntax_kind! {
         // A closed unquoted `url(…)` holding a space, a quote or a `(` (`S060`), or an address with
         // neither quotes nor a `url(…)` (`S183`).
         CSS_BAD_URL,
-        // An unquoted `url(` with no `)` before its line's end, where it ends (`S016`).
+        // An unquoted `url(` with no `)` before its line's end, where it ends (`S021`).
         CSS_UNCLOSED_URL,
         CSS_L_BRACE,
         CSS_R_BRACE,

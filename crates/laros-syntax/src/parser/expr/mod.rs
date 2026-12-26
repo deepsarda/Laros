@@ -44,7 +44,10 @@ mod timer;
 mod unopened_arms;
 mod unread_code;
 
-use laros_diagnostics::{Message, NoteId, messages::S094};
+use laros_diagnostics::{
+    Edit, Message, NoteId,
+    messages::{S065, S094},
+};
 
 use crate::SyntaxKind;
 use crate::lexer::starts_hole;
@@ -177,10 +180,9 @@ fn read_expr_with(p: &mut Parser<'_>, operators: ReadValue<ReadExpr>) -> Option<
 }
 
 /// Parses the value the grammar requires after `after` (an operator, `=`, `:`, `=>`, a
-/// keyword): when there's none, reports one error, "a value is missing after …", at the
-/// first token that can't start one, and writes no node for it
-/// (Language specification → How to read this specification → Grammar notation; Compiler → 10. The
-/// front end → The parser → Where a statement ends).
+/// keyword): when there's none, reports one error, that it's missing, right behind that,
+/// and writes no node for it (Language specification → How to read this specification → Grammar
+/// notation; Compiler → 10. The front end → The parser → Where a statement ends).
 pub(crate) fn expect_expr_after(p: &mut Parser<'_>, after: &str) -> Option<CompletedMarker> {
     expect_after(p, after, parse_expr)
 }
@@ -234,8 +236,7 @@ pub(crate) fn expect_stmt_value_after(p: &mut Parser<'_>, after: &str) -> Option
 }
 
 /// Parses a value the grammar requires where no single token comes before it (like an
-/// `if`'s condition): when there's none, reports one error, `message` ("a value is missing: …"), at
-/// the first token that can't start one.
+/// `if`'s condition): when there's none, reports one error, `message`, right behind the token before.
 pub(crate) fn expect_expr_in(
     p: &mut Parser<'_>,
     message: impl Into<Message>,
@@ -256,14 +257,14 @@ fn expect_in(
     parsed
 }
 
-/// Reports `message` ("a value is missing: …") where one is missing at the current token.
+/// Reports `message` where a value is missing at the current token.
 fn missing_value_in(p: &mut Parser<'_>, message: impl Into<Message>) {
     if !report_loop(p) && !p.report_stray_close() {
         p.error_missing_here(message);
     }
 }
 
-/// Reports "a value is missing after `after`" at the end of `after`'s line when the next line [isn't
+/// Reports that a value is missing after `after` at the end of that one's line when the next line [isn't
 /// the value](at_line_of_its_own), and returns whether it did.
 pub(crate) fn missing_value_at_line_end(p: &mut Parser<'_>, after: &str) -> bool {
     let is_missing = at_line_of_its_own(p);
@@ -402,17 +403,29 @@ fn is_test_word(p: &mut Parser<'_>, n: usize) -> bool {
             .any(|word| p.nth_is_contextual_kw(n, word))
 }
 
-/// Reports "a value is missing after `after`" at the current token. A binary operator
-/// standing there on the same line takes its right side with it into one error node, so
-/// `price +* 2` has one error and no second reading (Compiler → 10. The front end → The parser →
-/// Recovery).
+/// Reports that a value is missing after `after` at the current token. An empty hole in quotes is said
+/// to be one, as one in a page's text is, unless its sign, the `${` of other languages, is what's wrong
+/// first. A binary operator standing there on the same line takes its right side with it into one error
+/// node, so `price +* 2` has one error and no second reading (Compiler → 10. The front end → The
+/// parser → Recovery).
 pub(crate) fn missing_value_after(p: &mut Parser<'_>, after: &str) {
+    if after == "@{"
+        && p.at(SyntaxKind::R_BRACE)
+        && let Some(sign) = p.last_token_range()
+        && p.text()[sign].starts_with('@')
+    {
+        let hole = sign.cover(p.current_range());
+        p.error_at(S065::ValueInPage {}, hole);
+        p.fix_last_error(Edit::unsafe_replace(p.anchor(hole), ""));
+        return;
+    }
     missing_here(p, after, NoteId::MissingValue);
 }
 
 /// [`missing_value_after`] for a type.
 fn missing_type_after(p: &mut Parser<'_>, after: &str) {
     missing_here(p, after, NoteId::MissingType);
+    p.fix_by_taking_out_joint();
 }
 
 /// Reports the `for` at the cursor, where a value goes: that has none (Language specification → Patterns →

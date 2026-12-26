@@ -253,7 +253,7 @@ fn an_unclosed_case_pattern_is_one_error_at_its_paren_and_lowers_with_a_missing_
             },
         ]
     );
-    assert_eq!(errors, [(Code::S081, at(src, "(", 2))]);
+    assert_eq!(errors, [(Code::S021, at(src, "(", 2))]);
 }
 
 /// A value lost after its `=` is `Missing` at its place, and a declaration with no `=` has none, so

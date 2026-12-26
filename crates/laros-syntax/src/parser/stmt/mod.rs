@@ -6,6 +6,7 @@ mod bodies;
 mod body_blocks;
 mod borrowed;
 mod choice_in_words;
+mod comma;
 mod contextual;
 mod control;
 mod decl;
@@ -42,7 +43,7 @@ use crate::SyntaxKind;
 use crate::parser::cursor::MarkupBody;
 use crate::parser::foreign::{Stands, refuse_colon_of_statement};
 use crate::parser::lines::LineItems;
-use crate::parser::{Nest, Parser, decls, expr, markup, note, token};
+use crate::parser::{Missing, Nest, Parser, decls, expr, markup};
 
 pub(crate) use bodies::Bodies;
 pub(crate) use borrowed::at_else_if_of_value;
@@ -175,7 +176,7 @@ pub(crate) fn parse_react_body(p: &mut Parser<'_>) {
 
 fn parse_block_inner(p: &mut Parser<'_>, list: StmtList) {
     if !p.at(SyntaxKind::L_BRACE) {
-        p.error_expected(token("{"));
+        p.error_expected(Missing::Sign("{"));
         return;
     }
     p.nested_node(Nest::Block, |p| {
@@ -199,15 +200,7 @@ pub(crate) fn close_block(p: &mut Parser<'_>, open: TextRange) {
     } else if markup::eat_svelte_close(p) {
         p.note_close(usize::from(open.start()), close_offset);
     } else {
-        let opener = p.quote(open);
-        let closer = note(NoteId::CloseBlock);
-        p.report_unclosed(
-            S021 {
-                open: opener,
-                close: closer,
-            },
-            open,
-        );
+        p.report_unclosed(S021::Brace {}, open);
     }
 }
 
@@ -229,6 +222,7 @@ pub(super) fn parse_stmts_after(
 ) {
     // A statement takes the `;` after it. After anything else, a `;` here ends that.
     let mut semi_ends_item = false;
+    let mut last_start = p.current_token_start();
     while !p.at(end_tok) && !p.at(SyntaxKind::EOF) && !markup::at_svelte_close(p) {
         if markup::eat_svelte_else(p) {
             lines.separated();
@@ -249,7 +243,7 @@ pub(super) fn parse_stmts_after(
                 lines.separated();
                 semi_ends_item = false;
             } else {
-                lines.skip_extra_semis(p, NoteId::AStatement);
+                lines.skip_extra_semis(p);
             }
             continue;
         }
@@ -283,13 +277,15 @@ pub(super) fn parse_stmts_after(
         leading_minus::report_leading_minus(p);
 
         if !at_stmt_start(p) {
-            junk::skip_junk_run(p, end_tok, lines.after_clean_item());
+            let before = lines.after_clean_item().then_some(last_start);
+            junk::skip_junk_run(p, end_tok, before);
             lines.separated();
             semi_ends_item = true;
             continue;
         }
         let goes_on_line = !p.current_break_before() && p.last_token_can_end_stmt;
         let element = p.at(SyntaxKind::LT);
+        last_start = p.current_token_start();
         let before = p.checkpoint();
         let item = lines.start(p);
         if goes_on_line && junk::at_leftover_words(p) {
@@ -304,7 +300,7 @@ pub(super) fn parse_stmts_after(
             block.complete(p, SyntaxKind::ERROR);
         }
         let read = p.span_since(before);
-        lines.finish(p, item, NoteId::AnotherStatement);
+        lines.finish(p, item);
         semi_ends_item = false;
 
         if list == StmtList::UiBody
@@ -320,7 +316,7 @@ pub(super) fn parse_stmts_after(
 
         // Every iteration makes progress, even where a statement start took nothing.
         if !p.consumed_since(before) && !p.at(SyntaxKind::EOF) {
-            junk::skip_junk_run(p, end_tok, false);
+            junk::skip_junk_run(p, end_tok, None);
             lines.separated();
             semi_ends_item = true;
         }
@@ -479,7 +475,9 @@ fn parse_keyword_stmt(p: &mut Parser<'_>, list: StmtList) -> bool {
             // Attributed nested declaration (`@allow(...) function ...` or
             // `@allow(...) Type x = ...`).
             let m = p.start();
+            let mut attribute = p.current_range();
             while p.at(SyntaxKind::AT) {
+                attribute = p.current_range().cover(p.nth_range(1));
                 decls::parse_attribute(p);
             }
             decls::refuse_words_in_front(p);
@@ -492,6 +490,10 @@ fn parse_keyword_stmt(p: &mut Parser<'_>, list: StmtList) -> bool {
             } else if let Some(kind) = parse_foreign_declaration(p, ValueSite::Body) {
                 m.complete(p, kind);
             } else {
+                if p.at(SyntaxKind::L_BRACE) && !p.current_break_before() {
+                    // `@atch (e) { … }`: nothing with an attribute starts with a block.
+                    p.error_leftover_before_cursor(attribute);
+                }
                 let kind = decl::parse_value_decl_inner(p, decl::ValueSite::Body);
                 m.complete(p, kind);
             }

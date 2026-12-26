@@ -31,7 +31,5 @@ SOURCE_FILE@0..28
       STRING_CLOSE@26..27 "\""
   NEWLINE@27..28 "\n"
 === DIAGNOSTICS ===
-S020@9..12 "..."
-    expected: AnImportedName
+S020.leftover@9..12 "..."
     found: Quoted(...)
-    fix: AddHere(AnImportedName)

@@ -294,7 +294,7 @@ impl Parser<'_> {
     /// The last token alone doesn't tell where that is: `return <b>it's</b>` and `if (a) <b>:)</b>`
     /// hold one too. And it's one only with its end: TypeScript's `<any>a` starts like an element, and
     /// the lines below one that's left open are no text of it.
-    fn at_code_tag_start(&mut self) -> bool {
+    pub(super) fn at_code_tag_start(&mut self) -> bool {
         if !self.at_tag_start() {
             return false;
         }

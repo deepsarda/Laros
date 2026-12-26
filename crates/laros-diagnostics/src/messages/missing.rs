@@ -1,20 +1,118 @@
 //! Something that's missing. What Laros expects where something else stands, or nothing.
 
 messages! {
-    F050 {
-        holes: [fix],
-        text: "this import's path is empty",
-        help: ["«fix»."],
-    }
-    F051 {
-        holes: [],
-        text: "this imported name is empty",
-        help: ["Write the export's name between the quotes."],
-    }
     S020 {
-        holes: [expected, found, fix],
-        text: "expected «expected», found «found»",
-        help: ["«fix»"],
+        Bracket {
+            holes: [missing, place],
+            text: "There should be a `«missing»` «place»",
+            help: ["Add it there."],
+            quick_fix: 0 => "writes it",
+        }
+        Comma {
+            holes: [place],
+            text: "There should be a comma «place»",
+            help: ["Add a `,` between the two."],
+            quick_fix: 0 => "writes `,`",
+        }
+        CommaOrNewLine {
+            holes: [place],
+            text: "There should be a comma «place»",
+            help: ["Add a `,` between the two, or put the second one on a line of its own."],
+            quick_fix: 0 => "writes `,`",
+        }
+        Colon {
+            holes: [place],
+            text: "There should be a `:` «place»",
+            help: ["Add it between the two."],
+            quick_fix: 0 => "writes `:`",
+        }
+        Arrow {
+            holes: [place],
+            text: "There should be an arrow «place»",
+            help: ["Write `=>` between the case and what it gives back, for example: `1 => \"one\"`."],
+            quick_fix: 0 => "writes `=>`",
+        }
+        Word {
+            holes: [word, place],
+            text: "The word `«word»` is missing «place»",
+            help: ["Add it there."],
+            quick_fix: 0 => "writes `«word»`",
+        }
+        Instead {
+            holes: [right, wrong],
+            text: "This should be `«right»`, not `«wrong»`",
+            help: ["Write `«right»` instead."],
+            quick_fix: 0 => "writes `«right»`",
+        }
+        Name {
+            holes: [kind, example],
+            text: "This `«kind»` doesn't have a name",
+            help: ["Write one, for example: `«example»`."],
+        }
+        NameForEverything {
+            holes: [],
+            text: "This `*` needs a name",
+            help: ["To import everything, give it a name, for example: `import * as api from \"~/lib/api\"`."],
+        }
+        NameAfterAType {
+            holes: [kind],
+            text: "This «kind» only has a type, and no name",
+            help: ["Write a name after the type, for example: `string title`."],
+        }
+        NameInFrontOfAColon {
+            holes: [],
+            text: "There should be a name in front of this `:`",
+            help: [
+                "If you haven't finished the line, write the name, for example: `count: 1`.",
+                "If the `:` is left over, take it out.",
+            ],
+        }
+        AfterADot {
+            holes: [before],
+            text: "Something is missing after this `.`",
+            help: [
+                "To use something that «before» has, write its name after the dot, for example: `user.name`.",
+                "If you don't need the dot, take it out.",
+            ],
+            quick_fix: 1 => "takes the `.` out",
+        }
+        Path {
+            holes: [],
+            text: "This `import` doesn't say where to get it from",
+            help: [
+                "To import from a file of your own, write its path in quotes, for example: `import { greet } from \"~/lib/greetings\"`.",
+                "To import from a package, write the package's name in quotes, for example: `import { nanoid } from \"nanoid\"`.",
+            ],
+        }
+        ContentPath {
+            holes: [],
+            text: "This `collection` doesn't say where its files are",
+            help: ["Write that in quotes after its name, for example: `collection Posts from \"posts/*.md\"`."],
+        }
+        Leftover {
+            holes: [found],
+            text: "«found» doesn't fit here",
+            help: [
+                "If it's left over, take it out.",
+                "If something is missing in front of it, write that first.",
+            ],
+            quick_fix: 0 => "takes it out",
+        }
+        MutInFrontOfAParameter {
+            holes: [],
+            text: "You can't change a parameter, so it can't have a `mut`",
+            help: [
+                "If it stays the same, take the `mut` out.",
+                "To change it in the function, copy it into a variable first, for example: `mut number total = price`.",
+            ],
+            quick_fix: 0 => "takes it out",
+        }
+        // Where a step to come has a message of its own for what's written there.
+        WithAdvice {
+            holes: [expected, found, fix],
+            text: "expected «expected», found «found»",
+            help: ["«fix»"],
+        }
     }
     S032 {
         holes: [declaration, start, value],
@@ -22,21 +120,75 @@ messages! {
         help: ["Give it one, like «start» = «value»."],
     }
     S065 {
-        holes: [sign, what],
-        text: "a «what» is missing after `«sign»`",
-        help: ["Write the «what», or remove the `«sign»`."],
-    }
-    S066 {
-        holes: [word],
-        text: "a value is missing: `«word»` tests a condition, and there's none here",
-        help: ["Write the condition between the parentheses, like `«word» (done)`."],
+        Value {
+            holes: [sign, what],
+            text: "There should be a «what» after this `«sign»`",
+            help: [
+                "If you haven't finished the line, write the «what».",
+                "If the `«sign»` is left over, take it out.",
+            ],
+            quick_fix: 1 => "takes it out",
+        }
+        Percentage {
+            holes: [digits],
+            text: "There should be a value after this `%`",
+            help: [
+                "To write a percentage, use `pct`: `«digits»pct`.",
+                "To get the rest of a division, write the second number, for example: `count % 2`.",
+            ],
+            quick_fix: 0 => "writes `«digits»pct`",
+        }
+        Test {
+            holes: [word, example],
+            text: "There's nothing in the parentheses of this `«word»`",
+            help: ["Write its test there, for example: `«example»`."],
+        }
+        Index {
+            holes: [],
+            text: "There's nothing in these square brackets",
+            help: ["Write the position of the item you want, for example: `items[0]`."],
+        }
+        Parentheses {
+            holes: [],
+            text: "There's nothing in these parentheses",
+            help: [
+                "To group a value, write it between them, for example: `(price + tax) * count`.",
+                "To write a function without parameters, put an arrow after them, for example: `() => save()`.",
+                "If you don't need them, take them out.",
+            ],
+            quick_fix: 2 => "takes them out",
+        }
+        ValueOfAMatch {
+            holes: [],
+            text: "There's nothing in the parentheses of this `match`",
+            help: ["Write the value there that it should look at, for example: `match (count) { … }`."],
+        }
+        ValueOfAnIf {
+            holes: [],
+            text: "This `if` gives you a value, but there's none after its test",
+            help: ["Write it there, for example: `if (done) \"yes\" else \"no\"`."],
+        }
+        ValueInPage {
+            holes: [],
+            text: "There's nothing in this `@{ }`",
+            help: [
+                "To insert a value, write it between the braces, for example: `@{name}`.",
+                "If you don't need it, take it out.",
+            ],
+            quick_fix: 1 => "takes it out",
+        }
+        NameInQuotes {
+            holes: [],
+            text: "There's nothing in these quotes",
+            help: ["Write the name of what you want to import, for example: `import { \"$t\" as translate } from \"some-package\"`."],
+        }
+        Mock {
+            holes: [],
+            text: "This `mock` doesn't say which function it stands in for",
+            help: ["Write its name, and what it gives back, for example: `mock api.fetch => \"done\"`."],
+        }
     }
     S067 {
-        AnotherItem {
-            holes: [word, what],
-            text: "`«word»` starts «what» on this line, and nothing ends the one before it: a line break or a `;` does",
-            help: ["Put `«word»` on a line of its own, or write `;` before it."],
-        }
         BlockBehindACall {
             holes: [],
             text: "A function can't take a block like this",
@@ -45,66 +197,40 @@ messages! {
                 "If you meant a word of Laros that takes a block, like `if` or `every`, check its spelling.",
             ],
         }
-    }
-    S074 {
-        holes: [word],
-        text: "`«word»` declares nothing: its line ends before the name",
-        help: ["Write the name on the same line, like `«word» total = 0`."],
-    }
-    S076 {
-        holes: [],
-        text: "`mock` names the function it replaces, and there's none here",
-        help: ["Write the function after `mock`, like `mock api.fetch => value`."],
-    }
-    S077 {
-        holes: [found],
-        text: "`«found»` can't start a statement",
-        help: ["Remove it, or complete the statement it belongs to."],
-    }
-    S079 {
-        holes: [found],
-        text: "unexpected `«found»` in markup",
-        help: ["Remove it."],
+        CommaBetweenValues {
+            holes: [],
+            text: "A comma can't join two values here",
+            help: [
+                "To keep both, put them in a list, for example: `[width, height]`.",
+                "To keep two different things, like a text and a number, put them in a record.",
+                "If you only need one, take out the other one and the comma.",
+            ],
+        }
+        TwoThings {
+            holes: [],
+            text: "There are two things on this line, with nothing between them",
+            help: [
+                "If they have nothing to do with each other, move this one to the next line, or write a `;` between the two.",
+                "If they belong together, something is missing between them, like a `+`, or the parentheses of a call, for example: `log.info(\"saved\")`.",
+            ],
+            quick_fix: 0 => "starts a new line there",
+        }
+        Comma {
+            holes: [],
+            text: "A comma can't join two things to do",
+            help: ["Write each one on a line of its own, or put a `;` in place of the comma."],
+            quick_fix: 0 => "writes `;`",
+        }
     }
     S085 {
         holes: [name],
         text: "`«name»` has no starting value",
         help: ["Give it one: write `= value` after `«name»`."],
     }
-    S087 {
-        holes: [word],
-        text: "a value is missing: `«word»` tests a value, and there's none here",
-        help: ["Write the value between the parentheses, like `«word» (status)`."],
-    }
-    S088 {
-        holes: [],
-        text: "a value is missing: an `if` gives a value, and there's none after its condition",
-        help: ["Write the value, like `if (ok) 1 else 0`."],
-    }
-    S089 {
-        holes: [],
-        text: "a value is missing: an index goes between `[` and `]`, and there's none here",
-        help: ["Write the index, like `items[0]`."],
-    }
-    S090 {
-        holes: [],
-        text: "a value is missing: a map entry starts with its key, and there's none here",
-        help: ["Write the key before `:`, like `\"name\": value`."],
-    }
-    S098 {
-        holes: [],
-        text: "a `,` can't join two statements or two values: Laros has no comma operator",
-        help: ["Write each statement on a line of its own, without the `,`."],
-    }
     S110 {
         holes: [of, attribute],
         text: "a parameter of «of» takes no attributes",
         help: ["Remove `«attribute»`. A record's fields take attributes, so a record can hold a value that needs one."],
-    }
-    S125 {
-        holes: [],
-        text: "this @{ } is empty, and it inserts the value written in it",
-        help: ["Write a value between its braces, or remove it."],
     }
     S194 {
         BracesAroundABlock {

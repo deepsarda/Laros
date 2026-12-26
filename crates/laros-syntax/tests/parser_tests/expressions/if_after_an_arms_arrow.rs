@@ -4,11 +4,13 @@
 //! branch needs its braces. The choice never depends on how long the condition is" (Compiler →
 //! The front end → The parser → Where the grammar alone can't choose).
 
-use laros_diagnostics::messages::S094;
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S094},
+};
 use laros_syntax::SyntaxKind;
 
-use super::missing;
-use crate::{Checked, Entry, assert_errors, assert_parse, at, check, diag};
+use crate::{Checked, Diag, Entry, assert_errors, assert_parse, at, behind, check, diag};
 
 /// How many `if` statements, `if` values and blocks `checked` holds.
 fn statements_values_blocks(checked: &Checked) -> (usize, usize, usize) {
@@ -89,10 +91,30 @@ fn an_if_with_no_else_whose_branch_has_no_braces_is_one_error() {
     let checked = assert_errors(
         Entry::Body,
         input,
-        &[missing(at(input, "(a)", 0).end, "`{`", "`1`")],
+        &[diag(
+            S020::Bracket {
+                missing: "{",
+                place: NoteId::Here,
+            },
+            behind(input, ")", 1),
+            "",
+        )],
     );
     assert_eq!(statements_values_blocks(&checked), (1, 0, 0));
     assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 2);
+}
+
+/// The error at `end` of `input`, where a block's `{` is missing.
+fn no_brace(input: &str, end: usize) -> Diag {
+    diag(
+        S020::Bracket {
+            missing: "{",
+            place: NoteId::Here,
+        },
+        end..end,
+        "",
+    )
+    .with_its_edit(Entry::Body, input)
 }
 
 /// The same for a call, a tag and the last branch of an `else if`: each is the `{` its branch
@@ -101,16 +123,16 @@ fn an_if_with_no_else_whose_branch_has_no_braces_is_one_error() {
 #[test]
 fn an_if_with_a_branch_that_is_no_block_and_no_else_is_one_error() {
     let arms = |arm: &str| format!("x = match (k) {{\n  1 => {arm}\n  _ => 1\n}}\n");
-    for (arm, condition, found) in [
-        ("if (b) log.info(\"y\")", "(b)", "`log`"),
-        ("if (b) <p>a</p>", "(b)", "`<`"),
-        ("if (b) { g() } else if (c) h()", "(c)", "`h`"),
+    for (arm, condition) in [
+        ("if (b) log.info(\"y\")", "(b)"),
+        ("if (b) <p>a</p>", "(b)"),
+        ("if (b) { g() } else if (c) h()", "(c)"),
     ] {
         let input = arms(arm);
         let checked = assert_errors(
             Entry::Body,
             &input,
-            &[missing(at(&input, condition, 0).end, "`{`", found)],
+            &[no_brace(&input, at(&input, condition, 0).end)],
         );
         assert_eq!(checked.count(SyntaxKind::IF_EXPR), 0, "{arm}");
         assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 2, "{arm}");

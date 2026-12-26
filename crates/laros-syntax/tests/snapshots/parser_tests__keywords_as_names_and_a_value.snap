@@ -45,6 +45,6 @@ S095@16..18 "if"
     name: if
 S095@29..35 "return"
     name: return
-S065@47..47 ""
+S065.value@47..47 ""
     sign: return
     what: MissingValue

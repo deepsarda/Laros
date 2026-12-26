@@ -84,11 +84,9 @@ SOURCE_FILE@0..81
 === DIAGNOSTICS ===
 S095@31..33 "if"
     name: if
-S020@47..47 ""
-    expected: AName
-    found: Quoted(=>)
-    fix: AddHere(AName)
-S020@61..61 ""
-    expected: AName
-    found: Quoted(()
-    fix: AddHere(AName)
+S065.value@47..47 ""
+    sign: .
+    what: MissingName
+S065.value@61..61 ""
+    sign: .
+    what: MissingName

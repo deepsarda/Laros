@@ -4,14 +4,14 @@
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    Diagnostic, Edit, Message, NoteId,
-    messages::{S061, S082, S083, S122, S123},
+    Diagnostic, Edit, Message,
+    messages::{S020, S061, S082, S083, S122, S123},
     nearest_name,
 };
 
 use crate::SyntaxKind;
 use crate::lexer::{Mode, range_usize, tag_name_len};
-use crate::parser::{Parser, expected_found, note, quoted, token};
+use crate::parser::Parser;
 
 use super::is_void_element;
 use super::tag::{StartTag, TagEnd, bump_tag_name, one_name, take_tag_comment};
@@ -352,18 +352,20 @@ fn recover_end_tag(p: &mut Parser<'_>, around: Mode) {
     }
 }
 
-/// `S020`, "expected `>`", where `range` stands instead: at that, if it's `junk`, to be removed, and
-/// otherwise where the `>` [is missing](Parser::place_of_missing).
+/// Reports what stands at `range` where the `>` of a closing tag goes: that, if it's `junk`, and otherwise the
+/// `>`, which [is missing](Parser::place_of_missing).
 fn report_missing_gt(p: &mut Parser<'_>, range: TextRange, junk: bool) {
-    let found = if !junk && p.current_break_before() && !p.at_text_end() {
-        note(NoteId::ALineBreak)
-    } else if range.is_empty() {
-        p.found()
-    } else {
-        quoted(p.quote(range))
+    if junk {
+        p.error_leftover(range);
+        return;
+    }
+    let gap = p.place_of_missing();
+    let message = S020::Bracket {
+        missing: ">",
+        place: p.behind(gap),
     };
-    let place = if junk { range } else { p.place_of_missing() };
-    p.error_said_at(expected_found(token(">"), found, junk), range, place);
+    p.error_said_at(message, range, gap);
+    p.fix_last_error(Edit::safe_replace(p.anchor(gap), ">"));
 }
 
 /// Whether the cursor, in code, stands at what may follow an element there: the end of its line

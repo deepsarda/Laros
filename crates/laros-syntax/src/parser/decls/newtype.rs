@@ -15,7 +15,7 @@ use crate::parser::foreign::{
 };
 use crate::parser::stmt::ends_line;
 use crate::parser::type_scan::TypeNames;
-use crate::parser::{Checkpoint, Parser, note};
+use crate::parser::{Checkpoint, Missing, Parser, note};
 
 pub(super) fn parse_newtype_decl(p: &mut Parser<'_>) -> SyntaxKind {
     let from = p.checkpoint();
@@ -29,7 +29,7 @@ pub(super) fn parse_newtype_decl(p: &mut Parser<'_>) -> SyntaxKind {
     let at_words = p.at(SyntaxKind::NAME) && p.nth(1) == SyntaxKind::NAME;
     if at_words && !p.current_break_before() {
         let said = p.said_at_cursor();
-        if !skip_words_before(p, SyntaxKind::L_PAREN, "(", said) {
+        if !skip_words_before(p, SyntaxKind::L_PAREN, Missing::Sign("("), said) {
             return SyntaxKind::NEWTYPE_DECL;
         }
     }

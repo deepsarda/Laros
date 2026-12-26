@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use laros_base::{FilePath, ImportKey, Name};
 use laros_diagnostics::{
     Anchor, Diagnostic, Edit, ImportPart, ItemPart, Message,
-    messages::{F002, F003, F021, F022, F024, F027, F033, F051},
+    messages::{F002, F003, F021, F022, F024, F027, F033, S065},
 };
 
 use crate::declared::{right_name, taken_in_file};
@@ -414,7 +414,7 @@ impl<'a> ScopeResolver<'a> {
         self.bind(local, binding, at);
     }
 
-    /// Reports `F051` at each empty name `"" as x` of the file's `index`th import, whatever its
+    /// Reports each empty name `"" as x` of the file's `index`th import, whatever its
     /// path names: an empty name is no export of anything. One beside a missing `,` may be what
     /// is left of another name, so the syntax error there is the only one.
     pub(super) fn report_empty_names(&mut self, index: usize, kind: &ImportKind) {
@@ -425,7 +425,7 @@ impl<'a> ScopeResolver<'a> {
             if spec.renames_an_empty_name() && !spec.misses_comma {
                 let part = ImportPart::Imported(place_in_list(spec_idx));
                 let at = self.import_anchor(index, part);
-                self.report(Diagnostic::new(F051 {}, at));
+                self.report(Diagnostic::new(S065::NameInQuotes {}, at));
             }
         }
     }

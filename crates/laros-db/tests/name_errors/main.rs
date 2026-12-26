@@ -103,7 +103,7 @@ use laros_base::FilePath;
 use laros_db::{DbLocate, LarosDb, diagnostics_in_project, shown_diagnostics};
 use laros_diagnostics::{
     Anchor, Arg, Change, Code, Diagnostic, Message, NoSource, NoteId,
-    messages::{F005, F007, F028, F034, S020, S106, S189},
+    messages::{F005, F007, F028, F034, S020, S065, S106, S189},
     words,
 };
 
@@ -122,12 +122,26 @@ pub struct Expected {
     /// Whether that isn't a safe edit: "the program does something else after the edit" (Compiler →
     /// Diagnostics → What a diagnostic is, the table of `safe`).
     changes_the_program: bool,
-    /// The text behind the mark that `rewrite` replaces too.
-    and_after: String,
+    /// Where `rewrite` is written.
+    over: Over,
     /// What `laros fix` writes somewhere else in the file, above what it writes in place of the marked text.
     insertion: Option<Insertion>,
     /// The path `laros fix` gives the file, for an error at a file whose name is the mistake.
     rename: Option<String>,
+}
+
+/// What a quick fix replaces.
+#[derive(Debug, Clone)]
+enum Over {
+    TheMark,
+    /// The mark, and this text behind it.
+    TheMarkAnd(String),
+    /// This text in front of the mark, and not the mark.
+    InFront(String),
+    /// The mark, and this text in front of it.
+    TheMarkFrom(String),
+    /// Nothing: it's written right behind the mark.
+    Behind,
 }
 
 /// An error that says `message`. It has the message's own words, and what the words stand in is
@@ -149,7 +163,7 @@ pub fn error_in_full(code: Code, message: &str, fix: &str) -> Expected {
         fix: String::from(fix),
         rewrite: None,
         changes_the_program: false,
-        and_after: String::new(),
+        over: Over::TheMark,
         insertion: None,
         rename: None,
     }
@@ -176,7 +190,31 @@ impl Expected {
     /// the mark.
     pub fn rewritten_with(self, after: &str, text: &str) -> Self {
         Self {
-            and_after: String::from(after),
+            over: Over::TheMarkAnd(String::from(after)),
+            ..self.rewritten_as(text)
+        }
+    }
+
+    /// An edit that isn't safe, and writes `text` in place of `before`, which stands in front of the mark.
+    pub fn rewritten_in_front(self, before: &str, text: &str) -> Self {
+        Self {
+            over: Over::InFront(String::from(before)),
+            ..self.rewritten_to_do(text)
+        }
+    }
+
+    /// `laros fix` writes `text` in place of `before`, which stands in front of the mark, and of the mark.
+    pub fn rewritten_from(self, before: &str, text: &str) -> Self {
+        Self {
+            over: Over::TheMarkFrom(String::from(before)),
+            ..self.rewritten_as(text)
+        }
+    }
+
+    /// `laros fix` writes `text` right behind the mark.
+    pub fn rewritten_behind(self, text: &str) -> Self {
+        Self {
+            over: Over::Behind,
             ..self.rewritten_as(text)
         }
     }
@@ -222,16 +260,30 @@ impl Expected {
     /// What it says at `at`, a mark of the file `text`.
     #[track_caller]
     fn said_at(&self, text: &str, at: &Range<u32>) -> String {
-        let after = &text[at.end as usize..];
-        assert!(
-            after.starts_with(&self.and_after),
-            "{:?} doesn't stand behind the mark: {after:?}",
-            self.and_after
-        );
-        let end = at.end + u32::try_from(self.and_after.len()).expect("a short text");
+        let (before, after) = (&text[..at.start as usize], &text[at.end as usize..]);
+        let length = |beside: &str| u32::try_from(beside.len()).expect("a short text");
+        let over = match &self.over {
+            Over::TheMark => at.clone(),
+            Over::TheMarkAnd(beside) => {
+                assert!(
+                    after.starts_with(beside),
+                    "{beside:?} isn't behind the mark"
+                );
+                at.start..at.end + length(beside)
+            }
+            Over::InFront(beside) | Over::TheMarkFrom(beside) => {
+                assert!(
+                    before.ends_with(beside),
+                    "{beside:?} isn't in front of the mark"
+                );
+                let has_the_mark = matches!(self.over, Over::TheMarkFrom(_));
+                at.start - length(beside)..if has_the_mark { at.end } else { at.start }
+            }
+            Over::Behind => at.end..at.end,
+        };
         assert_eq!(self.rename, None);
         let inserted = self.insertion.clone().map(|it| it.into_file(text));
-        let rewritten = self.rewrite.clone().map(|text| (text, at.start..end));
+        let rewritten = self.rewrite.clone().map(|text| (text, over));
         let rewrites: Vec<Replacement> = inserted.into_iter().chain(rewritten).collect();
         let words = with_rewrites(self.words(), &rewrites, Some(at));
         with_safety(words, self.changes_the_program)
@@ -386,12 +438,39 @@ pub fn no_type_parameter(name: &str) -> Expected {
     error(F034::SingleLetter { name })
 }
 
-/// `S020`, where the parser expected `what`, like "a name" or "`from`", and found `found`.
-pub fn expected_found(what: Arg, found: &str) -> Expected {
-    error(S020 {
-        expected: what.clone(),
+/// `S020`, where a `kind`, a variable or a parameter, has a type and no name.
+pub fn only_a_type(kind: &str) -> Expected {
+    error(S020::NameAfterAType { kind })
+}
+
+/// `S020`, where a function has no name.
+pub fn no_function_name() -> Expected {
+    error(S020::Name {
+        kind: "function",
+        example: "function void save()",
+    })
+}
+
+/// `S020`, at `found`, a word or a sign that doesn't fit there.
+pub fn leftover(found: &str) -> Expected {
+    error(S020::Leftover {
         found: NoteId::Quoted.with([found]),
-        fix: NoteId::AddHere.with([what]),
+    })
+}
+
+/// `S020`, where `missing`, a sign, should be right behind `word`. `laros fix` writes it.
+pub fn no_sign(missing: &str, word: &str) -> Expected {
+    error(S020::Bracket {
+        missing,
+        place: NoteId::AfterWord.with([word]),
+    })
+}
+
+/// `S065`, where a name should be behind `sign`.
+pub fn no_name_after(sign: &str) -> Expected {
+    error(S065::Value {
+        sign,
+        what: NoteId::MissingName,
     })
 }
 

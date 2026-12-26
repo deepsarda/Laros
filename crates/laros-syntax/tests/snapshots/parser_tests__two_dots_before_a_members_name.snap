@@ -31,7 +31,6 @@ SOURCE_FILE@0..15
       NUMBER@13..14 "2"
   NEWLINE@14..15 "\n"
 === DIAGNOSTICS ===
-S020@6..6 ""
-    expected: AMemberName
-    found: Quoted(.)
-    fix: AddHere(AMemberName)
+S020.after-a-dot@6..6 ""
+    before: Quoted(a)
+    not safe: "" over 5..6

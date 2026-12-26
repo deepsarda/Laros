@@ -87,14 +87,15 @@ SOURCE_FILE@0..77
         R_PAREN@75..76 ")"
   NEWLINE@76..77 "\n"
 === DIAGNOSTICS ===
-S020@8..8 ""
-    expected: Quoted())
-    found: Quoted({)
-    fix: AddHere(Quoted()))
-S020@41..41 ""
-    expected: Quoted())
-    found: Quoted({)
-    fix: AddHere(Quoted()))
+S021.bracket@5..6 "("
+    open: (
+    close: )
+    safe: ")" over 8..8
+S021.bracket@27..28 "("
+    open: (
+    close: )
+    safe: ")" over 41..41
 S022@63..64 ")"
     close: )
     open: (
+    not safe: ""

@@ -236,7 +236,7 @@ pub(super) fn parse_field_among_functions(
         let fix = written_in(NoteId::MoveFieldsIntoARecord, example);
         p.error_at(S175 { fix }, field.range);
     }
-    let _ = parse_typed_name(p, Place::Alone, false);
+    let _ = parse_typed_name(p, Place::Alone, false, "field");
     p.eat(SyntaxKind::COMMA);
     true
 }

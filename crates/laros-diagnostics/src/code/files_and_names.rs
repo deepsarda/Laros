@@ -211,20 +211,6 @@ macro_rules! file_and_name_codes {
                 count_in_text: false,
                 explain: "A record literal sets each field once, and a config block each setting once, so there's never a question which value counts.",
             }
-            F050 {
-                meaning: "an import with an empty path",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "An import's path says what to import from: a file of the project, with a path that starts with ./, ../ or ~/, or a package, by its name.",
-            }
-            F051 {
-                meaning: "an import of an empty name",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A name written as a string in an import is the name of an export Laros can't spell, like $t, so it's never empty.",
-            }
             F052 {
                 meaning: "a file in db/ that its name gives another kind, or that server code can't name",
                 severity: Error,

@@ -9,12 +9,14 @@
 use std::collections::BTreeSet;
 use std::panic::catch_unwind;
 
-use laros_diagnostics::{Arg, NoteId, messages::S021};
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S021, S065},
+};
 use laros_syntax::foreign_type;
 
-use super::missing_before;
 use crate::around::assert_none;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Entry, assert_parse, at, behind, check, diag};
 
 /// The tables with the names, which a test can't go through but in their source.
 const TABLES: [&str; 2] = [
@@ -272,18 +274,6 @@ fn a_type_whose_arguments_are_closed_has_no_error_in_the_same_places() {
     }
 }
 
-/// The error over the `nth` `bracket` of the input, and what closes it.
-fn never_closed(input: &str, bracket: &str, nth: usize, close: impl Into<Arg>) -> Diag {
-    diag(
-        S021 {
-            open: bracket,
-            close,
-        },
-        at(input, bracket, nth),
-        bracket,
-    )
-}
-
 /// The text that crashed the parser, on one line, which shows its first error, and with each of its
 /// mistakes on a line of its own.
 #[test]
@@ -293,17 +283,38 @@ fn the_tree_of_a_record_with_no_name_whose_fields_type_is_left_open() {
         "record_with_no_name_and_a_type_left_open",
         Entry::File,
         input,
-        &[missing_before(input, "a name", "{", 0)],
+        &[diag(
+            S020::Name {
+                kind: "record",
+                example: "record Todo { string title }",
+            },
+            behind(input, "record", 0),
+            "",
+        )],
     );
     let input = "record\n{\n  str<p l\n  (";
     crate::assert_errors(
         Entry::File,
         input,
         &[
-            missing_before(input, "a name", "{", 0),
-            never_closed(input, "{", 0, NoteId::Quoted.with(["}"])),
-            missing_before(input, "`,` or `>`", "l", 0),
-            never_closed(input, "(", 0, NoteId::Quoted.with([")"])),
+            diag(
+                S020::Name {
+                    kind: "record",
+                    example: "record Todo { string title }",
+                },
+                behind(input, "record", 0),
+                "",
+            ),
+            diag(S021::Brace {}, at(input, "{", 0), "{"),
+            diag(S021::Types {}, at(input, "<", 0), "<"),
+            diag(
+                S021::Bracket {
+                    open: "(",
+                    close: ")",
+                },
+                at(input, "(", 0),
+                "(",
+            ),
         ],
     );
 }
@@ -311,11 +322,17 @@ fn the_tree_of_a_record_with_no_name_whose_fields_type_is_left_open() {
 #[test]
 fn type_arguments_left_open_or_empty_are_one_error_behind_what_they_have() {
     let open = "function void f(Array<str a) { g() }\n";
-    let before_a = open[..at(open, " a)", 0).start].matches('a').count();
-    let no_close = missing_before(open, "`,` or `>`", "a", before_a);
+    let no_close = diag(S021::Types {}, 21..22, "<");
     assert_eq!(check(Entry::File, open).diags, [no_close]);
 
     let empty = "record R { Array<> a }\n";
-    let no_type = missing_before(empty, "a type", ">", 0);
+    let no_type = diag(
+        S065::Value {
+            sign: "<",
+            what: NoteId::MissingType,
+        },
+        17..17,
+        "",
+    );
     assert_eq!(check(Entry::File, empty).diags, [no_type]);
 }

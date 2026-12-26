@@ -30,11 +30,7 @@ SOURCE_FILE@0..26
       NAME@22..25 "Pro"
   NEWLINE@25..26 "\n"
 === DIAGNOSTICS ===
-S020@9..9 ""
-    expected: AName
-    found: ALineBreak
-    fix: AddHere(AName)
-S020@25..25 ""
-    expected: AName
-    found: ALineBreak
-    fix: AddHere(AName)
+S020.name-after-a-type@9..9 ""
+    kind: variable
+S020.name-after-a-type@25..25 ""
+    kind: variable

@@ -1,10 +1,10 @@
 //! A string left open ends at its line, with what it swallowed there (Compiler → 10. The front
 //! end → The parser → Recovery, item 3), and the lines below are read as they'd be without it.
 
-use laros_diagnostics::{NoteId, messages::S021, words::Place};
+use laros_diagnostics::{messages::S021, words::Place};
 
 use crate::recovery::open_strings_in_brackets::left_open;
-use crate::{Entry, assert_errors, assert_parse, at, diag, of_word};
+use crate::{Entry, assert_errors, assert_parse, at, behind, diag, of_word};
 
 #[test]
 fn a_call_in_a_hole_swallows_the_closing_tag_of_its_line_and_the_component_stays_whole() {
@@ -33,13 +33,14 @@ fn a_call_left_open_on_the_line_below_is_a_mistake_of_its_own() {
         &[
             left_open(input, 0),
             diag(
-                S021 {
+                S021::Bracket {
                     open: "(",
-                    close: NoteId::Quoted.with([")"]),
+                    close: ")",
                 },
                 at(input, "(", 1),
                 "(",
-            ),
+            )
+            .safe_over(behind(input, "c", 1), ")"),
         ],
     );
 }

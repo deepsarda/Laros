@@ -182,27 +182,21 @@ SOURCE_FILE@0..179
     R_BRACE@177..178 "}"
   NEWLINE@178..179 "\n"
 === DIAGNOSTICS ===
-S020@24..25 ";"
-    expected: ATokenEntry
+S020.leftover@24..25 ";"
     found: Quoted(;)
-    fix: RemoveOrWriteInItsPlace(Quoted(;), ATokenEntry)
-S020@38..39 ";"
-    expected: ATokenGroup
+    not safe: ""
+S020.leftover@38..39 ";"
     found: Quoted(;)
-    fix: RemoveOrWriteInItsPlace(Quoted(;), ATokenGroup)
-S020@88..89 ";"
-    expected: ATokenEntry
+    not safe: ""
+S020.leftover@88..89 ";"
     found: Quoted(;)
-    fix: RemoveOrWriteInItsPlace(Quoted(;), ATokenEntry)
-S020@127..128 ";"
-    expected: AConfigEntry
+    not safe: ""
+S020.leftover@127..128 ";"
     found: Quoted(;)
-    fix: RemoveOrWriteInItsPlace(Quoted(;), AConfigEntry)
-S020@144..145 ";"
-    expected: AConfigEntry
+    not safe: ""
+S020.leftover@144..145 ";"
     found: Quoted(;)
-    fix: RemoveOrWriteInItsPlace(Quoted(;), AConfigEntry)
-S020@163..164 ";"
-    expected: AnEnvDeclaration
+    not safe: ""
+S020.leftover@163..164 ";"
     found: Quoted(;)
-    fix: RemoveOrWriteInItsPlace(Quoted(;), AnEnvDeclaration)
+    not safe: ""

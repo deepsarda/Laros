@@ -83,7 +83,7 @@ fn a_key_with_no_value_is_one_error_behind_the_word_key() {
         Entry::Content,
         input,
         &[diag(
-            S065 {
+            S065::Value {
                 sign: "key",
                 what: NoteId::MissingValue,
             },
@@ -101,7 +101,7 @@ fn a_for_whose_list_is_missing_is_only_that_error() {
         Entry::Content,
         input,
         &[diag(
-            S065 {
+            S065::Value {
                 sign: "of",
                 what: NoteId::MissingValue,
             },

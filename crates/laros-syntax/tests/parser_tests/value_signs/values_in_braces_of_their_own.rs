@@ -381,7 +381,7 @@ fn a_name_in_braces_that_can_be_a_record_is_told_how_to_write_one() {
     for (entry, text) in IN_NO_TEXT {
         let input = text.replace('¤', "{ id }");
         let expected = diag(
-            S020 {
+            S020::WithAdvice {
                 expected: NoteId::Quoted.with([":"]),
                 found: NoteId::Quoted.with(["}"]),
                 fix: NoteId::WriteInstead.with(["{ id: id }"]),
@@ -424,7 +424,7 @@ fn two_names_in_one_pair_of_braces_are_told_how_to_write_a_record() {
     ] {
         let input = text.replace('¤', "@{{ a, b }}");
         let expected = diag(
-            S020 {
+            S020::WithAdvice {
                 expected: NoteId::Quoted.with([":"]),
                 found: NoteId::Quoted.with([","]),
                 fix: NoteId::WriteInstead.with(["{ a: a, b: b }"]),

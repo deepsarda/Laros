@@ -2,7 +2,7 @@
 //! a test outside one, and a block with its header missing or wrong.
 
 use laros_base::TextRange;
-use laros_diagnostics::messages::{S077, S157};
+use laros_diagnostics::messages::S157;
 use laros_diagnostics::words;
 
 use crate::SyntaxKind;
@@ -14,7 +14,7 @@ use crate::parser::stmt::{
     StmtList, decl, foreign_decl, in_function, parens, parse_block, parse_block_after_response,
     parse_expr_or_assign_stmt, parse_keyword_value_stmt,
 };
-use crate::parser::{Nest, Parser, decls, expected_found, expr, quoted, token};
+use crate::parser::{Nest, Parser, decls, expr};
 
 /// Parses what a body can't hold at the cursor, in a list of kind `list`, if it starts there: a
 /// statement of a test, or a block with no header of its own.
@@ -238,7 +238,7 @@ fn parse_block_with_wrong_header(p: &mut Parser<'_>) -> bool {
             let m = p.start();
             p.bump(); // `after`
             p.bump(); // `response`
-            refuse_parens(p, "{");
+            refuse_parens(p);
             parse_block_after_response(p);
             m.complete(p, SyntaxKind::AFTER_RESPONSE_STMT);
         }
@@ -270,12 +270,7 @@ fn parse_block_with_wrong_header(p: &mut Parser<'_>) -> bool {
                 p.bump();
                 read_head_with_open_string(p);
             } else {
-                p.error_at(
-                    S077 {
-                        found: p.quote(word),
-                    },
-                    word,
-                );
+                p.error_leftover(word);
                 p.bump();
                 if let Some(head) = skip_foreign_head(p) {
                     p.cover(head);
@@ -403,9 +398,8 @@ pub(super) fn parse_body_of_callback(p: &mut Parser<'_>) -> bool {
     is_block
 }
 
-/// Takes the parentheses at the cursor, if any, as one error node with one error, where `expected`
-/// follows.
-pub(super) fn refuse_parens(p: &mut Parser<'_>, expected: &str) {
+/// Takes the parentheses at the cursor, if any, as one error node with one error.
+pub(super) fn refuse_parens(p: &mut Parser<'_>) {
     if !p.at(SyntaxKind::L_PAREN) || p.current_break_before() {
         return;
     }
@@ -417,8 +411,7 @@ pub(super) fn refuse_parens(p: &mut Parser<'_>, expected: &str) {
     let from = p.checkpoint();
     skip_brackets(p);
     if let Some(parens) = p.span_since(from) {
-        let found = quoted(p.quote(parens));
-        p.error_at(expected_found(token(expected), found, true), parens);
+        p.error_leftover_to_remove(parens);
     }
     err.complete(p, SyntaxKind::ERROR);
 }

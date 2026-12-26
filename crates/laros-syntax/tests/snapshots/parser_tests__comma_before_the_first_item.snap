@@ -96,19 +96,15 @@ SOURCE_FILE@0..105
     R_BRACE@103..104 "}"
   NEWLINE@104..105 "\n"
 === DIAGNOSTICS ===
-S020@9..10 ","
-    expected: AnImportedName
+S020.leftover@9..10 ","
     found: Quoted(,)
-    fix: RemoveOrWriteInItsPlace(Quoted(,), AnImportedName)
-S020@40..41 ","
-    expected: AParameter
+    not safe: "" over 9..11
+S020.leftover@40..41 ","
     found: Quoted(,)
-    fix: RemoveOrWriteInItsPlace(Quoted(,), AParameter)
-S020@72..73 ","
-    expected: ATypeParameter
+    not safe: "" over 40..42
+S020.leftover@72..73 ","
     found: Quoted(,)
-    fix: RemoveOrWriteInItsPlace(Quoted(,), ATypeParameter)
-S020@92..93 ","
-    expected: AField
+    not safe: ""
+S020.leftover@92..93 ","
     found: Quoted(,)
-    fix: RemoveOrWriteInItsPlace(Quoted(,), AField)
+    not safe: "" over 92..94

@@ -12,7 +12,7 @@ use laros_diagnostics::{
 
 use super::closed_line_break;
 use crate::reads_as::assert_reads_as;
-use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, diag};
 
 /// The error at `written`, which closes the innermost element, `<name>`.
 fn doesnt_match(closing: S122<&str, &str>, written: std::ops::Range<usize>, input: &str) -> Diag {
@@ -21,35 +21,16 @@ fn doesnt_match(closing: S122<&str, &str>, written: std::ops::Range<usize>, inpu
     diag(closing, written, text).safe(&format!("</{name}>"))
 }
 
-/// The `>` is missing behind `tag`, and `found` comes next.
-fn no_gt(input: &str, tag: &str, found: impl Into<Arg>) -> Diag {
-    let end = at(input, tag, 0).end;
-    diag(
-        S020 {
-            expected: NoteId::Quoted.with([">"]),
-            found,
-            fix: NoteId::AddHere.with([NoteId::Quoted.with([">"])]),
-        },
-        end..end,
-        "",
-    )
-}
-
 #[test]
 fn a_character_too_many_in_a_closing_tag_is_one_error_and_the_line_below_is_whole() {
     let meant = "<b>x</b>\ny = 2\n";
     for extra in ["\"", ")", "]"] {
         let input = format!("<b>x</b{extra}>\ny = 2\n");
-        let error = diag(
-            S020 {
-                expected: NoteId::Quoted.with([">"]),
-                found: NoteId::Quoted.with([extra]),
-                fix: NoteId::RemoveOrWriteInItsPlace
-                    .with([NoteId::Quoted.with([extra]), NoteId::Quoted.with([">"])]),
-            },
-            7..8,
-            extra,
-        );
+        let found = match extra {
+            "\"" => Arg::from(NoteId::ThisText),
+            _ => NoteId::Quoted.with([extra]),
+        };
+        let error = diag(S020::Leftover { found }, 7..8, extra);
         assert_reads_as(Entry::Body, &input, meant, &[extra], &[error]);
     }
 }
@@ -66,9 +47,33 @@ fn a_closing_tag_with_no_gt_is_one_error_behind_its_name() {
         Entry::Content,
         input,
         &[
-            no_gt(input, "</h1", NoteId::Quoted.with(["<"])),
-            no_gt(input, "</b", NoteId::Quoted.with(["</"])),
-            no_gt(input, "<p>e</p", NoteId::ALineBreak),
+            diag(
+                S020::Bracket {
+                    missing: ">",
+                    place: NoteId::AfterWord.with(["h1"]),
+                },
+                behind(input, "h1", 1),
+                "",
+            )
+            .safe(">"),
+            diag(
+                S020::Bracket {
+                    missing: ">",
+                    place: NoteId::AfterWord.with(["b"]),
+                },
+                behind(input, "b", 2),
+                "",
+            )
+            .safe(">"),
+            diag(
+                S020::Bracket {
+                    missing: ">",
+                    place: NoteId::AfterWord.with(["p"]),
+                },
+                behind(input, "p", 5),
+                "",
+            )
+            .safe(">"),
         ],
     );
 }
@@ -80,7 +85,15 @@ fn a_closing_tag_with_no_gt_in_a_component_is_one_error_and_the_line_below_is_wh
         "a_closing_tag_with_no_gt_in_a_component",
         Entry::File,
         input,
-        &[no_gt(input, "</h1", NoteId::ALineBreak)],
+        &[diag(
+            S020::Bracket {
+                missing: ">",
+                place: NoteId::AfterWord.with(["h1"]),
+            },
+            behind(input, "h1", 1),
+            "",
+        )
+        .safe(">")],
     );
 }
 
@@ -91,14 +104,14 @@ fn a_closing_tag_with_no_gt_at_the_files_end_is_one_error_there() {
         Entry::Content,
         input,
         &[diag(
-            S020 {
-                expected: NoteId::Quoted.with([">"]),
-                found: NoteId::EndOfFile,
-                fix: NoteId::AddHere.with([NoteId::Quoted.with([">"])]),
+            S020::Bracket {
+                missing: ">",
+                place: NoteId::AfterWord.with(["p"]),
             },
             input.len()..input.len(),
             "",
-        )],
+        )
+        .safe(">")],
     );
 }
 

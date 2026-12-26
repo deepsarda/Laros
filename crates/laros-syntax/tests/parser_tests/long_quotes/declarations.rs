@@ -3,8 +3,8 @@
 use laros_diagnostics::{
     Arg, NoteId,
     messages::{
-        S020, S032, S067, S085, S100, S102, S103, S106, S108, S109, S110, S111, S115, S118, S156,
-        S179, S188,
+        S020, S032, S085, S100, S102, S103, S106, S108, S109, S110, S111, S115, S118, S156, S179,
+        S188,
     },
 };
 
@@ -14,7 +14,7 @@ use super::{Row, assert_rows, row};
 pub(super) fn rows() -> Vec<Row> {
     vec![
         row(
-            S020 {
+            S020::WithAdvice {
                 expected: NoteId::ADeclaration,
                 found: NoteId::Quoted.with(["QUOTE"]),
                 fix: NoteId::WriteItBefore.with(["@NAME", "export"]),
@@ -30,14 +30,6 @@ pub(super) fn rows() -> Vec<Row> {
             },
             Body,
             "number «NAME»\n",
-        ),
-        row(
-            S067::AnotherItem {
-                word: "QUOTE",
-                what: NoteId::AnotherDeclaration,
-            },
-            File,
-            "number a = 1 «number NAME = 2»\n",
         ),
         row(S085 { name: "QUOTE" }, Body, "save «NAME»\n"),
         row(S100 { name: "QUOTE" }, File, "function void «NAME»()\n"),

@@ -76,7 +76,6 @@ SOURCE_FILE@0..55
       NUMBER@53..54 "2"
   NEWLINE@54..55 "\n"
 === DIAGNOSTICS ===
-S020@29..29 ""
-    expected: Quoted({)
-    found: Quoted(p)
-    fix: AddHere(Quoted({))
+S020.bracket@29..29 ""
+    missing: {
+    place: Here

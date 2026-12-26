@@ -99,7 +99,7 @@ fn a_base_on_the_line_below_an_interface_of_functions_is_the_error() {
             assert_eq!(
                 checked.diags,
                 [diag(
-                    S020 {
+                    S020::WithAdvice {
                         expected: NoteId::Quoted.with(["{"]),
                         found: NoteId::Quoted.with(["extends Base"]),
                         fix: NoteId::WithTheFunctionsOf.with([

@@ -3,9 +3,8 @@
 //! the value it stands in. So an escaped brace opens and closes nothing, and an escaped quote opens
 //! no string, which would take the rules after it with it.
 
-use super::left_open;
-use crate::{Entry, assert_errors, assert_parse};
-use laros_diagnostics::NoteId;
+use crate::{Entry, assert_errors, assert_parse, at, diag};
+use laros_diagnostics::messages::S021;
 
 #[test]
 fn an_escaped_quote_or_brace_in_a_selector_is_part_of_its_name() {
@@ -81,6 +80,6 @@ fn a_rule_whose_only_brace_is_escaped_is_never_closed() {
     assert_errors(
         Entry::File,
         input,
-        &[left_open(input, "{", 2, NoteId::CloseBlock)],
+        &[diag(S021::Brace {}, at(input, "{", 2), "{")],
     );
 }

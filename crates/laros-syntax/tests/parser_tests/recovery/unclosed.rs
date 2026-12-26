@@ -4,13 +4,10 @@
 //! Brackets left open inside a list close at the `}` of the block around them, with the error
 //! at the bracket (Compiler → 10. The front end → The parser → Recovery, rule 2).
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S007, S021, S082},
-};
+use laros_diagnostics::messages::{S007, S021, S082};
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
+use crate::{Entry, assert_errors, assert_parse, at, behind, diag};
 
 #[test]
 fn a_string_open_at_the_end_of_the_file_is_one_error_at_its_quote() {
@@ -41,26 +38,8 @@ fn a_block_open_at_the_end_of_the_file_is_one_error_at_its_brace() {
     assert_errors(
         Entry::File,
         input,
-        &[diag(
-            S021 {
-                open: "{",
-                close: NoteId::CloseBlock,
-            },
-            at(input, "{", 0),
-            "{",
-        )],
+        &[diag(S021::Brace {}, at(input, "{", 0), "{")],
     );
-}
-
-fn never_closed(input: &str, opener: &str, nth: usize, fix: impl Into<Arg>) -> Diag {
-    diag(
-        S021 {
-            open: opener,
-            close: fix,
-        },
-        at(input, opener, nth),
-        opener,
-    )
 }
 
 #[test]
@@ -71,8 +50,8 @@ fn a_match_open_at_the_end_of_the_file_is_one_error_and_its_function_another() {
         Entry::File,
         input,
         &[
-            never_closed(input, "{", 0, NoteId::CloseBlock),
-            never_closed(input, "{", 1, NoteId::Quoted.with(["}"])),
+            diag(S021::Brace {}, at(input, "{", 0), "{"),
+            diag(S021::Brace {}, at(input, "{", 1), "{"),
         ],
     );
 }
@@ -83,7 +62,7 @@ fn a_record_open_at_the_end_of_the_file_is_one_error_at_its_brace() {
     assert_errors(
         Entry::File,
         input,
-        &[never_closed(input, "{", 0, NoteId::Quoted.with(["}"]))],
+        &[diag(S021::Brace {}, at(input, "{", 0), "{")],
     );
 }
 
@@ -94,8 +73,8 @@ fn a_style_block_open_at_the_end_of_the_file_names_its_css_in_the_fix() {
         Entry::File,
         input,
         &[
-            never_closed(input, "{", 0, NoteId::CloseBlock),
-            never_closed(input, "{", 1, NoteId::CloseCss),
+            diag(S021::Brace {}, at(input, "{", 0), "{"),
+            diag(S021::Brace {}, at(input, "{", 1), "{"),
         ],
     );
 }
@@ -106,7 +85,15 @@ fn a_call_open_before_its_blocks_brace_closes_there() {
     assert_errors(
         Entry::File,
         input,
-        &[never_closed(input, "(", 1, NoteId::Quoted.with([")"]))],
+        &[diag(
+            S021::Bracket {
+                open: "(",
+                close: ")",
+            },
+            at(input, "(", 1),
+            "(",
+        )
+        .safe_over(behind(input, "2", 0), ")")],
     );
 }
 
@@ -116,7 +103,15 @@ fn a_paren_open_at_the_end_of_a_line_in_a_body() {
     assert_errors(
         Entry::Body,
         input,
-        &[never_closed(input, "(", 0, NoteId::Quoted.with([")"]))],
+        &[diag(
+            S021::Bracket {
+                open: "(",
+                close: ")",
+            },
+            at(input, "(", 0),
+            "(",
+        )
+        .safe_over(behind(input, "2", 0), ")")],
     );
 }
 
@@ -126,7 +121,15 @@ fn a_list_open_at_the_end_of_a_line_in_a_body() {
     assert_errors(
         Entry::Body,
         input,
-        &[never_closed(input, "[", 0, NoteId::Quoted.with(["]"]))],
+        &[diag(
+            S021::Bracket {
+                open: "[",
+                close: "]",
+            },
+            at(input, "[", 0),
+            "[",
+        )
+        .safe_over(behind(input, "2", 0), "]")],
     );
 }
 
@@ -136,7 +139,14 @@ fn a_call_open_at_the_end_of_the_file() {
     assert_errors(
         Entry::Body,
         input,
-        &[never_closed(input, "(", 0, NoteId::Quoted.with([")"]))],
+        &[diag(
+            S021::Bracket {
+                open: "(",
+                close: ")",
+            },
+            at(input, "(", 0),
+            "(",
+        )],
     );
 }
 
@@ -146,7 +156,14 @@ fn a_parameter_list_open_at_the_end_of_the_file() {
     assert_errors(
         Entry::File,
         input,
-        &[never_closed(input, "(", 0, NoteId::Quoted.with([")"]))],
+        &[diag(
+            S021::Bracket {
+                open: "(",
+                close: ")",
+            },
+            at(input, "(", 0),
+            "(",
+        )],
     );
 }
 
@@ -154,12 +171,7 @@ fn a_parameter_list_open_at_the_end_of_the_file() {
 #[test]
 fn a_multi_line_string_open_at_the_end_of_the_file_is_one_error_at_its_quotes() {
     for input in ["s = \"\"\"", "s = \"\"\"\n  abc\n  \"\nf(s)\n"] {
-        let expected = [never_closed(
-            input,
-            "\"\"\"",
-            0,
-            NoteId::CloseMultilineString,
-        )];
+        let expected = [diag(S021::LongString {}, at(input, "\"\"\"", 0), "\"\"\"")];
         assert_errors(Entry::Body, input, &expected);
     }
 }
@@ -170,7 +182,7 @@ fn type_arguments_open_at_the_end_of_the_file() {
     assert_errors(
         Entry::Body,
         input,
-        &[never_closed(input, "<", 0, NoteId::CloseTypeArguments)],
+        &[diag(S021::Types {}, at(input, "<", 0), "<")],
     );
 }
 
@@ -185,12 +197,15 @@ fn a_value_left_open_after_a_comma_above_an_element_is_one_error_and_the_element
     ] {
         let input = format!("component C() {{\n  Todo t = {value}\n  <p>x</p>\n}}\n");
         let nth = usize::from(opener != "[");
-        let expected = [never_closed(
-            &input,
+        let open = diag(
+            S021::Bracket {
+                open: opener,
+                close: closer,
+            },
+            at(&input, opener, nth),
             opener,
-            nth,
-            NoteId::Quoted.with([closer]),
-        )];
+        );
+        let expected = [open.with_its_edit(Entry::File, &input)];
         let checked = assert_errors(Entry::File, &input, &expected);
         assert_eq!(checked.count(SyntaxKind::ELEMENT), 1, "{input}");
         assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 1, "{input}");

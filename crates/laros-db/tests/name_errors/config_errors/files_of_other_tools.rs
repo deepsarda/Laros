@@ -331,8 +331,8 @@ config {
 config «{»
   navigation «{»
     keptPages: 5
-! S021  close: `}`, open: {
-! S021  close: `}`, open: {
+! S021.bracket  close: }, open: {
+! S021.bracket  close: }, open: {
 "##,
     );
 }

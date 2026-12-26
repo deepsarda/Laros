@@ -1,0 +1,55 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (42 bytes, trailing-lf) ===
+x = match (a) {
+  1 "one"
+  _ => "more"
+}
+=== OUTPUT ===
+SOURCE_FILE@0..42
+  ASSIGN_STMT@0..41
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    MATCH_EXPR@4..41
+      KW_MATCH@4..9 "match"
+      WHITESPACE@9..10 " "
+      L_PAREN@10..11 "("
+      PATH_EXPR@11..12
+        NAME@11..12 "a"
+      R_PAREN@12..13 ")"
+      WHITESPACE@13..14 " "
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      MATCH_ARM@18..25
+        LITERAL_PAT@18..19
+          NUMBER@18..19 "1"
+        WHITESPACE@19..20 " "
+        ERROR@20..25
+          STRING_OPEN@20..21 "\""
+          STRING_TEXT@21..24 "one"
+          STRING_CLOSE@24..25 "\""
+      NEWLINE@25..26 "\n"
+      WHITESPACE@26..28 "  "
+      MATCH_ARM@28..39
+        WILDCARD_PAT@28..29
+          UNDERSCORE@28..29 "_"
+        WHITESPACE@29..30 " "
+        FAT_ARROW@30..32 "=>"
+        WHITESPACE@32..33 " "
+        STRING_EXPR@33..39
+          STRING_OPEN@33..34 "\""
+          STRING_TEXT@34..38 "more"
+          STRING_CLOSE@38..39 "\""
+      NEWLINE@39..40 "\n"
+      R_BRACE@40..41 "}"
+  NEWLINE@41..42 "\n"
+=== DIAGNOSTICS ===
+S020.arrow@19..19 ""
+    place: AfterWord(1)
+    safe: " =>"

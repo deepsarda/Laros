@@ -4,12 +4,12 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S013, S085, S117},
+    messages::{S013, S020, S085, S117},
 };
 
 use super::Missing::Name;
 use super::{SHOP, after_an_edit, assert_shown, with_last};
-use crate::{Expected, error, expected_found, not_laros, unknown_or_text, unmark, wrong_letter};
+use crate::{Expected, error, not_laros, unknown_or_text, unmark, wrong_letter};
 
 const CART: (&str, &str) = (
     SHOP,
@@ -23,7 +23,8 @@ const IMPORT: &str = "import { cart } from \"~/lib/shop\"\n\n";
 /// Syntax errors, each as what's written above [`USE`], its error, and the same without the mistake.
 fn syntax_errors() -> Vec<(&'static str, Expected, &'static str)> {
     let constants = wrong_letter("a variable", "total");
-    let no_comma = expected_found(NoteId::EitherQuoted.with([",", "}"]), "limit");
+    let place = NoteId::AfterWord.with(["total"]);
+    let no_comma = error(S020::Comma { place }).rewritten_as(",");
     vec![
         ("number «Total» = 5\n", constants, "number total = 5\n"),
         (

@@ -68,7 +68,9 @@ SOURCE_FILE@0..43
       NUMBER@41..42 "2"
   NEWLINE@42..43 "\n"
 === DIAGNOSTICS ===
-S077@6..7 "<"
-    found: <
-S077@26..27 "<"
-    found: <
+S020.leftover@6..7 "<"
+    found: Quoted(<)
+    not safe: ""
+S020.leftover@26..27 "<"
+    found: Quoted(<)
+    not safe: ""

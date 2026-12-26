@@ -23,6 +23,7 @@ SOURCE_FILE@0..15
     KW_BREAK@9..14 "break"
   NEWLINE@14..15 "\n"
 === DIAGNOSTICS ===
-S065@8..8 ""
+S065.value@8..8 ""
     sign: ??
     what: MissingValue
+    not safe: "" over 5..8

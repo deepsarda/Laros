@@ -1,0 +1,49 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (34 bytes, no-trailing-lf) ===
+<p title=@{save(a} class="b">c</p>
+=== OUTPUT ===
+SOURCE_FILE@0..34
+  ELEMENT@0..34
+    START_TAG@0..29
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      WHITESPACE@2..3 " "
+      TAG_ATTRIBUTE@3..18
+        ATTR_NAME@3..8 "title"
+        EQ@8..9 "="
+        ATTR_VALUE_HOLE@9..18
+          INSERTION_EXPR@9..18
+            AT_BRACE@9..11 "@{"
+            EXPR_STMT@11..17
+              CALL_EXPR@11..17
+                PATH_EXPR@11..15
+                  NAME@11..15 "save"
+                ARG_LIST@15..17
+                  L_PAREN@15..16 "("
+                  ARG@16..17
+                    PATH_EXPR@16..17
+                      NAME@16..17 "a"
+            R_BRACE@17..18 "}"
+      WHITESPACE@18..19 " "
+      TAG_ATTRIBUTE@19..28
+        ATTR_NAME@19..24 "class"
+        EQ@24..25 "="
+        ATTR_VALUE_STR@25..28
+          STRING_OPEN@25..26 "\""
+          ATTR_TEXT@26..27 "b"
+          STRING_CLOSE@27..28 "\""
+      GT@28..29 ">"
+    CONTENT@29..30
+      MARKUP_TEXT@29..30 "c"
+    END_TAG@30..34
+      LT_SLASH@30..32 "</"
+      TAG_NAME@32..33 "p"
+      GT@33..34 ">"
+=== DIAGNOSTICS ===
+S021.bracket@15..16 "("
+    open: (
+    close: )
+    safe: ")" over 17..17
