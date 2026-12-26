@@ -1,8 +1,8 @@
 # A walk through the Laros codebase
 
-This is meant to be read once, from top to bottom, in about half an hour. It describes the code at commit `633e42c` (25 December 2026). All output shown is real, from that commit; `…` marks what was cut.
+This is meant to be read once, from top to bottom, in about half an hour. It describes the code at commit `633e42c` (25 December 2026). All output shown is real: the messages are from 27 December, the rest from that commit. `…` marks what was cut.
 
-**A large change is under way.** The parser contains a lot of code that recognizes other languages and rewrites the reader's line in Laros. That code is being removed, and errors become short, fixed messages, as described in [errors.md](./errors.md). This document goes into depth on what stays. Section 5 covers what goes.
+**Errors are short, fixed messages**, as described in [errors.md](./errors.md). The parser still contains a lot of code that recognizes other languages, and more of it may go. This document goes into depth on what stays. Section 5 is about code from other languages.
 
 Where the code and the spec ([design.md](./design.md)) differ, this describes the code and mentions the difference.
 
@@ -39,7 +39,7 @@ By size, `laros-syntax` is about two thirds of all source code, and `laros-hir` 
 
 ## 2. One program, through every stage
 
-This is `components/todos.lr`. It's correct:
+This is `components/todo-list.component.lr`. It's correct:
 
 ```text
 record Todo {
@@ -102,9 +102,9 @@ EXPR_STMT@145..164
 The next stage lists what the file declares. The result is the **item tree**, shown here in short form:
 
 ```text
-Item { key: { file: "components/todos.lr", kind: Record, name: "Todo", nth: 0 },
+Item { key: { file: "components/todo-list.component.lr", kind: Record, name: "Todo", nth: 0 },
        signature: fields [ string title, boolean done ] }
-Item { key: { file: "components/todos.lr", kind: Component, name: "TodoList", nth: 0 },
+Item { key: { file: "components/todo-list.component.lr", kind: Component, name: "TodoList", nth: 0 },
        signature: params [ List < Todo > todos ] }
 ```
 
@@ -206,51 +206,51 @@ In the second parse, a suspicious opening ends at the first line below it that i
 
 **Kept to one error.** `left` is still declared, although its value is broken, so `@{left}` is fine.
 
-> **Idea: one mistake, one error.** One slip can break many things, and only the first is worth reading. So a second error at the same token is dropped (`error_at` in [cursor/errors.rs](../crates/laros-syntax/src/parser/cursor/errors.rs)), and a declaration that couldn't be read still declares its name. [errors.md](./errors.md) goes further: after a mistake, nothing more is reported on that line.
+> **Idea: one mistake, one error.** One slip can break many things, and only the first is worth reading. So a second error at the same token is only marked as a repeat (`error_at` in [cursor/errors.rs](../crates/laros-syntax/src/parser/cursor/errors.rs)), and a declaration that couldn't be read still declares its name. [errors.md](./errors.md) goes further: after a mistake, nothing more is reported on that line.
 
 **Recorded.** The parser doesn't write a sentence. It records data:
 
 ```text
 Diagnostic {
-    code: S021,
-    anchor: Syntax { file: "components/todos.lr", range: 114..115 },
-    args: [ Quote(Syntax { …, range: 114..115 }), Note(Quoted, [Text(")")]) ],
+    message: S021.bracket, args: [ "(", ")" ],
+    anchor: Syntax { file: "components/todo-list.component.lr", range: 114..115 },
     edit: None,
     …
 }
 ```
 
-The words are in a table, in [code/syntax_s001_to_s046.rs](../crates/laros-diagnostics/src/code/syntax_s001_to_s046.rs):
+The words are in a table, in [messages/brackets.rs](../crates/laros-diagnostics/src/messages/brackets.rs):
 
 ```rust
-S021 {
-    meaning: "unclosed delimiter, block, or element tag",
-    severity: Error,
-    …
-    text: "this `{0}` is never closed",
-    fix: "Close it with {1}.",
-    …
+Bracket {
+    holes: [open, close],
+    text: "This `«open»` is never closed",
+    help: ["Add the missing `«close»`."],
+    quick_fix: 0 => "writes it",
 }
 ```
 
-> **Idea: an error is a code, a place and arguments.** Each argument fills one numbered hole. A `Quote` says "print the code that's here". A `Note` is a phrase from a second table, with holes of its own: `Quoted` puts its argument in backquotes. So all wording lives in tables, and errors can be compared, merged and cached without comparing sentences.
+> **Idea: an error is a message, a place and arguments.** Each argument fills one named hole, like `«open»`. So all wording lives in tables, and errors can be compared, merged and cached without comparing sentences.
 
-**Printed.** Line numbers are worked out only now, when the list is printed:
+**Printed.** Line numbers are worked out only now, when the list is printed, with the source line and marks under the `(`:
 
 ```text
-error[S021]: this `(` is never closed (components/todos.lr:7).
-             Close it with `)`.
+error[S021]: This `(` is never closed (components/todo-list.component.lr:7).
+           7 |   number left = todos.filter((Todo t) => !t.done.length
+             |                             ^
+             Add the missing `)`.
 1 error
+Read more: laros explain S021
 ```
-
-[errors.md](./errors.md) adds the source line between the two, with marks under the `(`. That's being built.
 
 `!t.done.length` is still wrong, since a boolean has no length. Nothing says so, because that needs types.
 
 **A mistake from another stage.** With `@{lefts}` in the `<p>`, the syntax is right, so the parser has nothing to say. Name resolution finds nothing, and reports `F007`:
 
 ```text
-error[F007]: There's nothing called `lefts` here (components/todos.lr:8).
+error[F007]: There's nothing called `lefts` here (components/todo-list.component.lr:8).
+           8 |   <p>@{lefts} left</p>
+             |        ^^^^^
              Did you mean `left`?
 ```
 
@@ -304,7 +304,9 @@ The functions for the first three are in [lookahead.rs](../crates/laros-syntax/s
 The second one has a trap that Laros warns about. A line that starts with `-` could go on with the value above, or start a new one:
 
 ```text
-error[S017]: This line starts with a `-`, and Laros can't tell what that belongs to (components/lines.lr:5).
+error[S017]: This line starts with a `-`, and Laros can't tell what that belongs to (components/lines.component.lr:5).
+           5 |   -1
+             |   ^
              - To subtract, put the `-` at the end of the line above.
              - To start with a negative number, put it in parentheses, for example: `(-1)`.
 ```
@@ -386,7 +388,9 @@ Tree in, meaning out. HIR stands for "high-level intermediate representation": t
 **Order matters in a component**, because its values are set from top to bottom. A value may call a function that calls another, which reads something that has no value yet. [resolve/init_order.rs](../crates/laros-hir/src/resolve/init_order.rs) follows such chains:
 
 ```text
-error[F010]: `sum` calls `total`, and that uses `shipping`, which only gets its value further below (components/order.lr:5).
+error[F010]: `sum` calls `total`, and that uses `shipping`, which only gets its value further below (components/order.component.lr:5).
+           5 |   number sum = total()
+             |                ^^^^^
              Move the line with `shipping` above this one.
 ```
 
@@ -411,33 +415,32 @@ pub fn body<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<Body> {
 
 After a comment is added, the pair is different, but `body` alone is equal. So whatever read only `body` stops there.
 
-**What an edit costs other files.** Take two files: `lib/todos.lr` exports a record `Todo` and a function `open`, and `components/todo-list.lr` imports both. Measured:
+**What an edit costs other files.** Take two files: `lib/todos.lr` exports a record `Todo` and a function `open`, and `components/todo-list.component.lr` imports both. Measured:
 
-| Edit in `lib/todos.lr` | What runs again for `components/todo-list.lr` |
+| Edit in `lib/todos.lr` | What runs again for `components/todo-list.component.lr` |
 |---|---|
 | A comment, or a change inside the function | nothing |
 | A field added to `Todo` | nothing (once there are types, this will matter) |
 | Another function exported | its imports, which come out equal, so nothing after them |
-| `open` renamed | its imports, its names and its errors. It now has one: "lib/todos.lr declares no open" |
+| `open` renamed | its imports, its names and its errors. It now has one: "There's nothing called `open` in `lib/todos.lr`" |
 
 **When you add a query, ask what it reads.** A query that reads a file's whole item tree runs again when any declaration in that file changes. That's why there are small ones like `union_cases`, which hands out only the names of one union's cases.
 
 `LarosFile` in [laros_file.rs](../crates/laros-db/src/laros_file.rs) is worth copying as a technique. Only a file whose path makes it Laros source can become one, and the database parses nothing else. So code that uses the database can't send a stylesheet to the parser by mistake: it wouldn't compile.
 
-## 5. What's being replaced
+## 5. Code from other languages
 
-About half of today's parser recognizes code from other languages: TypeScript, React, Python, C#, Go and more. It works in three steps. It **looks ahead** to see that this is, say, a React component or a TypeScript parameter list. It **reads it as the Laros it stands for**, so that its names are declared. Then it **writes the reader's own line in Laros** into the error:
+The compiler knows what people bring along from TypeScript, React, Python, C#, Go and more. Each word or sign has a row in a table, in [words/rows](../crates/laros-diagnostics/src/words/mod.rs), with a fixed message:
 
 ```text
-error[S059]: `? :` is JavaScript's, and Laros has no such operator (components/tern.lr:2).
-             Write if (left == 0) "All done" else "Some left".
+error[S159]: Laros doesn't have `? :` (components/tern.component.lr:2).
+           2 |   string s = left == 0 ? "All done" : "Some left"
+             |                        ^
+             Use `if` and `else`. They can give you a value, too, for example:
+             `if (open) "yes" else "no"`.
 ```
 
-To write that last line, the parser has to understand the other language well enough to translate it, and that takes far more code than recognizing it. Some of these checks also run before the normal rules, so they see correct code too, and have refused some of it.
-
-These folders of `crates/laros-syntax/src/parser` go, completely or mostly: `foreign`, `loop_text`, `parts`, `decls/script_function`, `decls/react` and `stmt/foreign_call`. More code of the same kind stands in single files between the normal ones, especially in `expr` and `stmt`. The comment at the top of a file says whether it's about another language.
-
-**What replaces it**, according to [errors.md](./errors.md): a table with one row for each foreign word or sign, with a fixed message. The few forms that need code to recognize are looked for only after Laros's own grammar has failed.
+The few forms that need code to recognize are read in `crates/laros-syntax/src/parser`, much of it in `foreign` and `parts`. More code of this kind stands in single files between the normal ones, especially in `expr` and `stmt`. The comment at the top of a file says whether it's about another language. See [errors.md](./errors.md) for which mistakes get a message of their own.
 
 ## 6. The tests and tools
 
@@ -506,7 +509,7 @@ fn main() {
 }
 ```
 
-Then run `cargo run -p laros-db --example show -- components/todos.lr`. The path matters: it decides what kind of file it is. For bodies and names, call `body(…).dump()` and `body_resolution(…).dump()` for each item of `file_items(…)`.
+Then run `cargo run -p laros-db --example show -- components/todo-list.component.lr`. The path matters: it decides what kind of file it is. For bodies and names, call `body(…).dump()` and `body_resolution(…).dump()` for each item of `file_items(…)`.
 
 ### Find out why a program gets an error
 
@@ -550,7 +553,7 @@ Say, a new statement:
 
 1. A row in the spec's names table (API reference → The names table).
 2. An `entry(…)` in [std_lib/table.rs](../crates/laros-hir/src/std_lib/table.rs), in alphabetical order with capitals first.
-3. If it replaces something people know from elsewhere, a row in [foreign_names.rs](../crates/laros-hir/src/std_lib/foreign_names.rs).
+3. If it replaces something people know from elsewhere, a row in [words/rows](../crates/laros-diagnostics/src/words/mod.rs).
 4. `cargo test -p laros-hir --test hir_tests std_names_table`. It compares the table with the spec, in both directions.
 
 This only makes the name *known*. Its members and types have nowhere to go until type checking exists.
@@ -571,7 +574,6 @@ This only makes the name *known*. Its members and types have nowhere to go until
 
 **Surprising:**
 
-- **At least one everyday mistake gets no error at all.** `<h1>Hello {name}</h1>` has none, though `@{name}` was meant. Braces in page text are just text. The spec makes them an error now, and the check is being built.
 - **A lot of care for messages, and no way to see them.** A small `laros check` would let you judge the errors yourself.
 - **The front end is far ahead of everything else.** Types, code generation and the runtimes are where the design is still untested.
 

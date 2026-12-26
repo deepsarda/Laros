@@ -7231,8 +7231,8 @@ error: This `)` doesn't close anything.
 error: This `{` is never closed.
        Add the missing `}` where the block ends. If this one looks fine, check the other blocks nearby: Laros goes by how the lines are indented.
 
-error: a lambda's parameters are followed by `=>`, and here `n` follows them.
-       Write (number n) => n * 2.
+error: There should be an arrow after the parentheses.
+       Write `=>` between them and what comes out, for example: `(number price) => price * 2`.
 ```
 
 > **Note:** **the productions are the whole syntax.** Every form the prose allows has a production. The rules numbered under a production restrict it only by what a grammar can't see: which names are in scope, types, and which line breaks end a statement. Each section gives the grammar of its own constructs, next to the rules that go with them.
@@ -7280,7 +7280,7 @@ This section defines the **tokens** of Laros code: how source text splits into n
 - **Brackets, blocks and elements nest at most 1,000 levels deep**, counted together: a `(`, a `[`, a `{`, the `<` of a list of type arguments, an element, and a hole's `@{` each open one level. No hand-written code comes near it. Past it is a compile error, at the opening that goes one level too deep, and the code inside that opening isn't read:
 
 ```
-error: this code nests more than 1,000 levels deep, counting brackets, blocks and elements together.
+error: This goes more than 1,000 levels deep, and that's as far as Laros can follow.
        Move part of it into a function or a component of its own.
 ```
 
@@ -7288,11 +7288,11 @@ error: this code nests more than 1,000 levels deep, counting brackets, blocks an
 - **A character that no token takes**, outside a string, a comment and markup text, is a compile error: a `$`, a `\`, a typographic quote like `“` pasted from a document, or one that nobody can see, like a zero-width space or a NUL. A space of another kind, like a non-breaking one, and a line break of another kind, like a carriage return not followed by a line feed, look like ordinary ones and are errors too. Those three kinds are named by their code point, and `laros fix` takes the first out and writes an ordinary space or line break for the others. A file whose lines end that way has one error, whose fix mends all of them.
 
 ```
-error: this file isn't valid UTF-8: byte 0xE9 at line 4 isn't part of any character.
-       Save the file as UTF-8. Until then, each broken byte sequence reads as U+FFFD.
+error: Laros can't read a character on line 4, because the file isn't saved as UTF-8.
+       Save it again as UTF-8. Most editors ask for the encoding when you save, or show it at the bottom of the window.
 
-error: `“` can't stand in code: it's a typographic quote, and strings use `"`.
-       Write "…", with straight quotes.
+error: This is a curly quote `“`, and Laros only knows the straight one, `"`.
+       Write `"` instead. Documents and chats turn quotes into curly ones by themselves.
 
 error: This looks like a normal space, but it's a different character, `U+00A0`.
        Write a normal space instead. The other one often comes along when you paste code from a website or a document.
@@ -7425,14 +7425,15 @@ comment_char = /* any character, where neither "<!--" nor "-->" starts */ .
 error: A comment doesn't start with `//` in Laros.
        Write it between `<!--` and `-->`, for example: `<!-- a comment -->`.
 
-error: `https://example.com` is a text, and its quotes are missing.
-       Write "https://example.com".
+error: This address is a text, and its quotes are missing.
+       Put it in quotes, for example: `"https://example.com"`.
 
-error: this <!-- is never closed, so the comment runs to the end of the file.
-       Close it with -->. A <!-- inside a comment opens another one, which needs its own -->.
+error: This comment never ends, so the rest of the file is part of it.
+       Add `-->` where the comment ends. If there's another comment inside it, each of the two needs its own `-->`.
 
-error: --> ends a comment, and no comment is open here.
-       Remove it, or add the <!-- it was meant to close.
+error: This `-->` doesn't close anything.
+       - If it's one too many, take it out.
+       - If the start is missing, add the `<!--` that it should close.
 ```
 
 The first applies to `/*` and `#` too, naming it. The second is rule 4's for an address. The third is rule 1's, at the `<!--` that's never closed; the last is rule 5's, in code and in a `style` block.
@@ -7470,8 +7471,8 @@ error: The name of a record starts with a capital letter.
 error: The name of a function starts with a lowercase letter.
        Write `total` instead. Laros tells by the first letter whether something is a type.
 
-error: `größe` isn't a name: a name's letters are a to z and A to Z.
-       Rename it with the letters a to z and A to Z.
+error: `größe` can't be a name, because names only use the letters a to z, digits and `_`.
+       Write it another way, for example: `groesse` or `size`. In a text or on a page you can use every letter there is.
 ```
 
 ### Keywords
@@ -7728,12 +7729,14 @@ error: In Laros, a value goes in `@{ }`, not in `${ }`.
 
 The quick fix writes `@{`. It changes what the code does, so `laros fix` says so before it writes it: only you know whether you meant a value or the text. The second line is for the `$` of a price: JSX and Svelte show the one in `${price}`, and so do the strings of Python and Rust.
 
-Rule 2's error for a value in braces of its own, as in `@{{ price * 2 }}`:
+A value in braces of its own, as in `@{{ price }}`, is read as a map, and the first line of the help says what was meant:
 
 ```
-error: `price * 2` only needs one pair of braces.
-       To insert the value, write it without the inner braces: `@{price * 2}`.
-       To show braces around the value, put a `\` in front of each: `\{@{price * 2}\}`.
+error: Braces without a type in front make a map, and each entry of a map needs a key, a `:` and a value.
+       - To insert the value, leave out the inner braces: `@{price}`.
+       - To make a record, write its type in front, and a value for each field, for example: `Todo { title: title }`.
+       - To make a map, write the key in quotes, for example: `{ "price": price }`.
+       - To give a function values with names, leave the braces out, for example: `log.info("saved", price: price)`.
 ```
 
 The last one stands at the end of a line in a `"""` string too, where it says to put both lines on one, or to double the `\`. Rule 1's names backticks too (`` `Saved` ``), and there a `${name}` can only be the value: the fix for `` `Hello ${name}` `` writes `"Hello @{name}"`. In single quotes it can be the value or text. So the fix for `'Hello ${name}'` changes only the quotes, to `"Hello ${name}"`, and the `${` has rule 2's error, as between double quotes. An `@{name}` is the value in whatever quotes: the fix for `'Hello @{name}'` writes `"Hello @{name}"`. The quick fix takes over the escapes that Laros has too, JavaScript's `\x41`, and the values whose code is only names, numbers, calls, `+`, `-` and `*`. A text with anything else has the error without a quick fix. A string in backticks over several lines has an error of its own:
@@ -8477,7 +8480,7 @@ Everything else that generic code does with a `T` is allowed. A `Card<T>` that h
 2. A nullable function type needs parentheses: `((number) => void)?`.
 3. Functions can't be compared with `==`.
 4. **A built-in's parameter may list alternatives with `or`**, like `string or Bytes data`: the built-in has one form per alternative. A function of yours can't.
-5. **A function type holds its parameters' types, and no names for them.** `(number b) => number g` is one compile error at the name, wherever a type can stand: "Write `(number) => number g`." It's one error for several names, at the first.
+5. **A function type holds its parameters' types, and no names for them.** `(number b) => number g` is one compile error at the name, wherever a type can stand: "The type of a function only lists types, without names." It's one error for several names, at the first.
 
 ### Interfaces
 
@@ -8505,7 +8508,7 @@ impl Comparable for Version {
 ```
 
 1. In an interface, `Self` means the type that implements it. **Anywhere else it's a compile error**, in an `impl` too, which writes the type's own name.
-2. Inside `impl`, `self` is the value the method was called on. Anywhere else, `self` is a compile error: "`self` is written only inside an impl, where it's the value the method was called on". **It isn't written as a parameter**, since a method has it without one: `self`, `&self` and `self: Version` among the parameters are one error each, which says to leave it out.
+2. Inside `impl`, `self` is the value the method was called on. Anywhere else, `self` is a compile error: "`self` only works inside an `impl`, where it's the value that the function was called on". **It isn't written as a parameter**, since a method has it without one: `self`, `&self` and `self: Version` among the parameters are one error each, which says to leave it out.
 3. `impl Type { ... }`, with no interface, adds methods to a type. In v1, the type in an `impl` has **no type parameters**: a generic record or union, like `Paged<T>`, can't have an `impl`. Write a generic function instead: `function boolean isEmpty<T>(Paged<T> page)`.
 4. A type implements an interface **only through `impl`**. There are no classes and no inheritance: see **No classes**, below.
 5. Interfaces are used as **constraints** on type parameters. Values whose type is an interface don't exist in v1. In v1, an interface you declare takes **no type parameters**, so a constraint always names a plain interface. `Live<T>` is built in: it describes the live types. It can't be written as a constraint, and no type of yours can implement it. What a call through a constraint may do is in **What a call through a constraint runs**, below.
@@ -9527,17 +9530,14 @@ error: this layout places children inside an if, so its page could disappear whi
 Rule 2's errors, for a `head` that isn't first, a `head` anywhere but directly in a page's or a layout's body, a `style` that isn't last (with two `style` blocks the first is the error, and the last one is right: a body has one, at its end, by **Styles**, under **Syntax**), and a `style` anywhere but directly in a component's, a page's or a layout's body. The second and the fourth name what holds the block: a component (for `head`), a store, a function, an `if`, a `for`, a `match` arm, a block or markup:
 
 ```
-error: head must come first in a page's or a layout's body, and here something stands above it.
-       Move head { … } to the top of the body.
+error: The `head` goes at the very top of a page or a layout.
+       Move it there, above everything else between the braces.
 
-error: head can only stand at the top of a page's or a layout's body, and this one is inside a component.
-       Move head { … } to the top of a page's or a layout's body.
+error: A component can't have a `head`.
+       Move it to the page or the layout that shows the component.
 
-error: style must come last in a body, and here something stands below it.
-       Move style { … } to the end of the body, and keep one style block per body.
-
-error: style can only stand at the end of a component's, a page's or a layout's body, and this one is inside a function.
-       Move style { … } to the end of a component's, a page's or a layout's body.
+error: The `style` goes at the very end, below everything else.
+       Move it there, just above the last `}`. If there's one already, put these rules into it.
 ```
 
 ### Stores
@@ -9742,7 +9742,7 @@ error: `Self` only works inside an `interface`.
        Write the name of the type itself.
 ```
 
-**A type and a name written as in another language are one error, the same one wherever a type and a name can stand**: a constant, a local, `mut` and its kin, a loop's item, a parameter, a prop, a field, a case's payload, a lambda's parameter. **Several in the same parentheses are one error too**, and so is a function's whole header, like `function add(a: number, b: number): number`. The sentence is always the same, and the quick fix only swaps each type with its name:
+**A type and a name written as in another language are one error, the same one wherever a type and a name can stand**: a constant, a local, `mut` and its kin, a loop's item, a parameter, a prop, a field, a case's payload, a lambda's parameter. A variable of `env` is the exception for a type that's more than a name, like `string[]`: its error says that an environment variable can't have it, since it's one piece of text. **Several in the same parentheses are one error too**, and so is a function's whole header, like `function add(a: number, b: number): number`. The sentence is always the same, and the quick fix only swaps each type with its name:
 
 | Written | The error says | The advice |
 | --- | --- | --- |
@@ -10604,8 +10604,8 @@ for (Task task of tasks; key task.id) {
 3. A `for` that produces markup **must** have a `key`. The key's type is any type with a text form. A type parameter can't be a key. See API reference → **5.2 The text-form rule**.
 
    ```
-   error: this @for shows a row per item, and it has no key.
-          Add one, like: @for (Todo t of todos; key t.id) { … }
+   error: This `@for` needs a `key`, so that Laros can tell its items apart when the list changes.
+          Write what's different for each of them after a `;`, for example: `@for (Todo todo of todos; key todo.id) { … }`.
    ```
 4. **Keys must be unique among the rows.** That depends on the data, so the compiler can't prove it. The runtime checks it every time the list is rendered or updated: on a server and in the browser, in development and in production. Two rows with the same key are a **panic** at the loop. The parts inside a row are identified by its key, so with a duplicate an update could land in the wrong row.
 5. A `for` that produces markup is code inside markup: see **Effects and contexts**, under **Contexts**.
@@ -11243,26 +11243,29 @@ Inside markup, `@` switches to code **before these constructs only**:
 A keyword followed by something that isn't its construct, an `else` after an `@if` with no block or condition, an `@else` that doesn't follow an `@if`, and a keyword written with `@` where you're in code already (rule 6, and the `@else` of rule 2) get these messages:
 
 ```
-error: `@if x {` looks like an @if without the parentheses around its condition.
-       Write `@if (x) {`. To show the text "@if", write `\@if`.
+error: This `@if` isn't complete.
+       - To use it, write its parentheses and its braces, for example: `@if (open) { <p>Open</p> }`.
+       - To show it on the page as it is, put a `\` in front of it, and of each brace behind it: `\@if`, `\{` and `\}`.
 
 error: `else` always needs braces, even around a single line.
        Put them around what it runs, for example: `else { <p>one</p> }`.
 
-error: `else if b {` looks like an else if without the parentheses around its condition.
-       Write `else if (b) {`. To show the text "else", write `@{"else"}`.
+error: `if` needs parentheses around its test.
+       Put them around the test, for example: `if (count > 1) { … }`.
 
-error: this else follows the last else of its @if, so there's nothing for it to continue.
-       Put its block before the last `else { … }`, or remove it. To show the text "else", write `@{"else"}`.
+error: There's an `else` in front of this one already, and an `@if` can only have one.
+       - To test something else, write `else if` with its test, and put it above the last `else`, for example: `else if (count > 1) { … }`.
+       - To show the word itself on the page, write `@{"else"}`.
 
-error: this @else doesn't follow an @if block, so there's nothing for it to continue.
-       Write `else` after the closing } of an @if, with no text between them. To show the text "@else", write `\@else`.
+error: This `@else` doesn't belong to an `@if`.
+       - If it goes with an `@if`, write `else` right after that one's `}`, with nothing in between and no `@`.
+       - To show it on the page as it is, put a `\` in front of it, and of each brace behind it: `\@else`, `\{` and `\}`.
 
-error: @ only switches to code inside markup, and here you're in code already.
-       Write `else` without the `@`.
+error: You don't need the `@` here, because this is code already.
+       Write `else` instead. The `@` is only for page text, between the tags.
 
-error: an arm's value is code already, so @{ } isn't needed here.
-       Write the value itself: Done(Cart c) => if (inCart(c)) "In your cart" else "".
+error: You don't need `@{ }` here, because this is code already.
+       Write only what's inside it.
 ```
 
 ### Tags
@@ -11290,18 +11293,20 @@ text        = /* any characters but "{" and "}" (written "\{" and "\}"), up to t
 5. A closing tag must match its opening tag. Where an element is still open inside the one that a closing tag ends, that's an error at this closing tag. An element that nothing ends is reported at its start, and a closing tag that matches no open element at itself:
 
    ```
-   error: <b> is never closed: </li> closes the <li> around it first.
-          Close it before the </li>: <li><b>x</b></li>.
+   error: `<b>` is still open here, where `</li>` ends the tag around it.
+          - If there's something inside it, add `</b>` after that.
+          - If there's nothing inside it, end the tag itself with `/>`: `<b />`.
 
-   error: </ul> closes nothing: no <ul> is open here.
-          Remove it, or add the <ul> it was meant to close.
+   error: `</ul>` doesn't close anything, because no `<ul>` is open here.
+          - If it's left over, take it out.
+          - If the start is missing, add `<ul>` in front of what it should hold.
    ```
 
    **A closing tag that is a misspelling of the innermost open element's name closes that element**, and so does an empty one, `</>`, with one error at the closing tag. A misspelling is a name as close as "Did you mean" allows, or one in another letter case:
 
    ```
-   error: </dvi> doesn't match the <div> it closes.
-          Write </div>.
+   error: `</dvi>` doesn't match `<div>`, the tag it should close.
+          Write `</div>` instead.
    ```
 
    **A closing tag in code that no element is open for** is the "closes nothing" error above, never a comparison with `<`. **One for an element HTML never closes**, like `</input>`, closes nothing either, and its fix is only to remove it. `</br>` is meant as a line break, so its fix writes `<br>`.
@@ -11383,28 +11388,36 @@ There's no automatic fix: only you know which element to change.
 Rule 1's errors, for a `<` in text that starts no tag, like `a < b`, for braces in page text, also behind a `\@if (…)`, and for a name in braces between quotes, and rule 2's:
 
 ```
-error: a < in text always starts a tag or a comment, and this one starts neither.
-       Write &lt; for the character: a &lt; b.
+error: A `<` starts a tag on a page, and this one doesn't.
+       - To show the sign itself, write `&lt;` instead.
+       - To start a tag, leave out the space after the `<`, for example: `<div>`.
 
-error: braces in page text show up on the page as written.
-       Write @{name} for a value, or \{ for a real brace.
+error: This brace would show up on your page.
+       - To show a value, put an `@` in front, for example: `@{price * 2}`.
+       - To show something only sometimes, use `@if`, for example: `@if (open) { <p>Open</p> }`. An `else` can go right behind it.
+       - To show a list, use `@for` and give each item a key, for example: `@for (Todo todo of todos; key todo.id) { <li>@{todo.title}</li> }`.
+       - To show the braces themselves, put a `\` in front of each: `\{` and `\}`.
+       - To show a longer piece of code, put it in a string, for example: `@{"p { color: red }"}`.
+       - If it's left over, take it out.
 
 error: Behind `\@if`, the braces need a `\` too.
        Put one in front of each: `\{` and `\}`.
 
 error: Without an `@` in front, these braces would just be text.
        - To insert a value, write `@{name}` instead.
-       - To keep the braces as text, put a `\` in front of each: `title="Hello \{name\}"`.
+       - To keep the braces as text, put a `\` in front of each: `\{` and `\}`.
 
 error: Between the quotes of an attribute, a value needs an `@` in front of its braces.
        - To use a value, write it without the quotes, and with an `@`: `@{count}`.
-       - To keep the braces as text, put a `\` in front of each: `value="\{count\}"`.
+       - To keep the braces as text, put a `\` in front of each: `\{` and `\}`.
 
-error: `if` in page text needs an @.
-       Write @if (…) { … }.
+error: This `if` would show up on your page as text.
+       - If it's code, put an `@` in front: `@if`.
+       - If it's part of your text, put a `\` in front of each brace: `\{` and `\}`.
 
-error: `Hello there` is text in the wrong place: a body's top level is code.
-       Put it inside a tag, like <p>Hello there</p>, or write it as a string: "Hello there".
+error: This looks like text for the page, but only code can stand here.
+       - To show it on the page, put it in a tag, for example: `<p>Hello there</p>`.
+       - To show it without a tag, put it in quotes: `"Hello there"`.
 ```
 
 #### Whitespace in text
@@ -11644,8 +11657,9 @@ error: This `"` is never closed.
 **A value written any other way is one error, over the whole value**: with no quotes, in single quotes or backticks, or as `{…}`, `${…}` or `#{…}`. An unquoted value runs to the next white space, `>` or `/>`, and none of those ends it inside brackets that close on the same line, as in `class=[a, b]`:
 
 ```
-error: an attribute's value goes in double quotes, or in @{ } when it's code.
-       Write `alt="Logo"`.
+error: The value of an attribute needs double quotes or `@{ }`.
+       - To write a text, put it in double quotes, for example: `title="News"`.
+       - To use a variable or a number, put it in `@{ }`, for example: `title=@{name}`.
 ```
 
 Its fix writes the value as Laros has it, where that's clear: `{name}` as `@{name}`, `'Logo'` as `"Logo"`. **No HTML attribute takes a list or a map**, so on an element, the forms other frameworks have for them are written another way:
@@ -12512,7 +12526,7 @@ import "leaflet/dist/leaflet.css"                            <!-- a package's st
 **Where a file is found**
 
 2. A path is **relative**, starting with `./` or `../`, or starts at the **project root** with `~/`. There are no other aliases. **A path is plain text**: it's read before any code runs, so it holds no `@{}`, and it's never empty. The same holds for a name written as a string, in rule 6.
-   **A `..` may stand anywhere in it, and goes up one folder from where the path is by then**: `~/lib/x/../b` is `~/lib/b`, whether or not there is a folder `x`. **A path never climbs above the project root**, not even to come back down: `~/x/../../b` is the error "~/x/../../b leads out of the project", with "Write a path that stays inside the project, starting with ./, ../ or ~/."
+   **A `..` may stand anywhere in it, and goes up one folder from where the path is by then**: `~/lib/x/../b` is `~/lib/b`, whether or not there is a folder `x`. **A path never climbs above the project root**, not even to come back down: `~/x/../../b` is the error "This path leads out of your project, and Laros only uses files inside it".
    **An import has one form, so two of JavaScript's at once are two imports**: `import dayjs, { isDayjs } from "dayjs"` is one error over the names, "Write two imports, one for each.", and `import dayjs, * as all from "dayjs"` is the same. Every name counts as declared, and `laros fix` writes the two. From a file of your own, the first name only lacks its braces, so that's the error there.
 3. Leave off the `.lr` extension. A binding file is the one file imported with its extension, `.ts`: see **Binding files**.
 4. A bare name, like `"stripe"`, imports an npm package. A package's subpath works too: `"openai/resources/chat/completions"`. A few packages that do what Laros does itself, like `react`, are an error there: see API reference → **3.10 JavaScript globals and what replaces them**.
@@ -12934,8 +12948,9 @@ setTimeout(() => save(), 500)
 
 ```
 error: Laros doesn't have `setTimeout`.
-       - To run code later, use `after`, for example: `after(3s) { … }`.
+       - To run code later in the browser, use `after`, for example: `after(3s) { … }`.
        - To wait a moment in the middle of server code, use `sleep`, for example: `sleep(3s)`.
+       - To do something on the server once the answer is out, use `after response`, for example: `after response { … }`.
 ```
 
 **Using a JavaScript built-in that Laros replaces is a compile error that names its replacement.** `laros fix` makes the swap where it's one for one. The table of every built-in and what replaces it is in API reference → **3.10 JavaScript globals and what replaces them**.
@@ -28927,7 +28942,7 @@ Attribute text gives `a ` and `@{`, and the parser asks Code mode for the hole. 
 
 **One error, at a real place**, and nothing else in the file is reported: add the `}` and it goes.
 
-**In a page's text there's no quote around the hole**, so that rule doesn't help. `<p>@{b">Hi</p>` gives the string's error, "this string isn't closed before the end of its line", at its `"`. The hole and the `<p>` end at that line too, with no error of their own, since the string swallowed their `}` and `</p>`: it's the same slip. **A tagged string whose text broke off at its line is made into the name alone** when the body is made: a name and a quote that never closes is almost always a hole missing its `}`, so the hole holds `b`, and gets no "not a package function" error. A `</p>` written on a later line still closes the element, since the string didn't swallow that one.
+**In a page's text there's no quote around the hole**, so that rule doesn't help. `<p>@{b">Hi</p>` gives the string's error, "This string never ends, because its second `"` is missing", at its `"`. The hole and the `<p>` end at that line too, with no error of their own, since the string swallowed their `}` and `</p>`: it's the same slip. **A tagged string whose text broke off at its line is made into the name alone** when the body is made: a name and a quote that never closes is almost always a hole missing its `}`, so the hole holds `b`, and gets no "not a package function" error. A `</p>` written on a later line still closes the element, since the string didn't swallow that one.
 
 *In the example*, the `<input …/>` line is read in four modes. Each row is one token, and what stands in brackets is the trivia before it:
 
@@ -29194,7 +29209,7 @@ component Price(Product p) {
 }
 ```
 
-The first parse closes the `if` with the component's `}`, puts the button inside the `if`, and leaves the component's `{` open at the end of the file. The `if` is a suspect: its block closed at column 0, not at column 2. The second parse ends the `if` before the `<button>` line, whose first token is at column 2, the `if`'s own indentation, with one error at the `if`'s `{`: "this `{` is never closed". The button goes back to the component's body, and the component closes at its own `}`. **One error, at the right place, and nothing left over.** Hover on the button shows it outside the `if`, as the person meant.
+The first parse closes the `if` with the component's `}`, puts the button inside the `if`, and leaves the component's `{` open at the end of the file. The `if` is a suspect: its block closed at column 0, not at column 2. The second parse ends the `if` before the `<button>` line, whose first token is at column 2, the `if`'s own indentation, with one error at the `if`'s `{`: "This `{` is never closed". The button goes back to the component's body, and the component closes at its own `}`. **One error, at the right place, and nothing left over.** Hover on the button shows it outside the `if`, as the person meant.
 
 *In the example*, deleting one `)` from `Failed(GaveUp(_))` leaves `Failed`'s `(` open. The `=>` after it can't continue a pattern, so the pattern closes there, with an error at the `(`, and the arm reads on. The last arm and the `</li>` are untouched, and hover works on every line.
 
@@ -29395,7 +29410,7 @@ component Basket(List<Line> lines) {
 file          Basket, Line (imported), the standard library behind it
  Basket       lines                                (parameters)
   body        open, count, toggle                  (in written order; toggle seen from below by functions only)
-   lambda 0   (none)          toggle()  → error: "toggle doesn't exist yet on this line", with the line of its declaration
+   lambda 0   (none)          toggle()  → error: "`toggle` doesn't exist yet on this line", with the line of its declaration
    toggle     (none)          open      → body's open (rule 1: declared above)
    if block   (none)
     for body  l               l.name    → for's l; lines → parameter
@@ -29439,7 +29454,7 @@ A dotted package type, like `Stripe.Checkout.Session`, doesn't wait: name resolu
 | `SelfType` | `Self`, in a function an interface lists | `Self` in `function boolean same(Self other)` |
 | `External(…)` | A name from a package, a binding file or an asset | `Stripe` in `Stripe.Checkout.Session` |
 | `Currency(…)` | A currency written bare where one is expected | `Inr` in `Money<Inr>` |
-| `CaseWaiting` | A capitalized name that is no type in scope, where a case can stand. Never before a `.`, nor as the tag of a `@reads` or a `@writes`, nor where an assignment or a `mock` names what it changes: no case can stand there, so an unknown name is an error at once. Only a case of a union the file declares or imports still waits there, like `Circle.r`: the name is declared, so type checking says that it needs its union's name. A case with a built-in type's name is found as that type, and type checking looks at the union's cases first | `Pending` in the example's `@match`; `Free` in `plan is Free` |
+| `CaseWaiting` | A capitalized name that is no type in scope, where a case can stand. Never before a `.` or a `[`, as the tag of a string or of a `@reads` or a `@writes`, at the start of a setup statement, nor where an assignment or a `mock` names what it changes: no case can stand there, so an unknown name is an error at once. Only a case of a union the file declares or imports still waits there, like `Circle.r`: the name is declared, so type checking says that it needs its union's name. A case with a built-in type's name is found as that type, and type checking looks at the union's cases first | `Pending` in the example's `@match`; `Free` in `plan is Free` |
 | `FieldWaiting` | A field's bare name, in one of its three places | `confirm` in `FieldError { field: confirm, … }` |
 | `Unknown` | A name that resolves to nothing, after its one error | `Tod` after the failed import above |
 
@@ -29459,7 +29474,9 @@ pub struct Body {
     inner: Arena<InnerBody>,   // nested functions and lambdas: parameters, clauses, defaults, attribute arguments, block, kind
     styles: Arena<StyleRef>,
     params: Vec<LocalId>, fields: Vec<LocalId>, type_params: Vec<Name>,   // the declaration's own, in written order
+    refused_names: Vec<Name>,   // written in the head where no name can be declared: a use of one has no second error
     root: BlockId,
+    all_that_a_lambda_does: Vec<StmtId>,   // the assignment in `() => open = true`: no variable can be made there
     signature_entries: SignatureEntries,   // a signature body's code: defaults and attribute arguments
     signature_types: SignatureTypes,       // and its written types
     diagnostics: Vec<BodyDiagnostic>,      // what making it found, each at a node of it
@@ -29536,7 +29553,7 @@ pub enum Pat {
 | **Applies the white-space rules to markup text**, once, for the emitters and the parse-back check | Language specification → **Markup**, under **Whitespace in text** |
 | **Reads `@if`, `@for`, `@match` as `if`, `for`, `match`** | Language specification → **Statements**, under **Grammar** |
 | **Sorts each attribute by form**: text, text with holes, a value, or bare, with its `on:`, `class:` or `style:` split off | Language specification → **Markup**, under **Attributes** and **Bindings** |
-| **Puts `Missing` where an error node stands**, and still makes body data of what it holds | **Error nodes**, rule 1 |
+| **Puts `Missing` where an error node stands** for a statement or a value, and still makes body data of what it holds. In an element's content it leaves no marker | **Error nodes**, rule 1 |
 
 **A block's role, by where it sits:**
 
@@ -29586,7 +29603,7 @@ The parser closes `Failed(` at the `=>`, with one error at the `(`. The walk mak
 
 **A parameter lost to an error keeps its place** in every list: a body's, an inner body's, a union case's and the item tree's. It has no name and its type is missing, so an argument is still compared with the parameter it's for, and one mistake gives one message. It holds the names it takes apart, like the `id` of `{ id }`, and a use of one is no second error.
 
-**What an error already said is on the node itself**, never in a list beside the body, so whoever reads the node sees it.
+**What an error already said is on the node itself**, so whoever reads the node sees it. The one list beside the body is `refused_names`: names written where the grammar has no node for them.
 
 **What becomes a body.** Code also stands outside a declaration's block: in attribute arguments, which name tags and parameters (`@reads(Todos(owner: owner))`), and in defaults. That code is the declaration's **signature body**, made the same way and kept apart, so an edit inside a block never changes it:
 
@@ -37835,7 +37852,7 @@ enum PlacedChange {
 
 **It stops when a round takes nothing.** Every edit the compiler still offers then is one you declined (below, under **Showing and asking**), or none is left. Each round is one revision of the store, so a round after the first costs what the changed files' queries cost, as any edit does.
 
-**Why an edit that overlaps waits, and isn't merged.** The second edit was worked out from text the first one changes: its anchor's node may be gone, or hold other text, and its new text may quote text the first one rewrote. **Worked out again in the next round, from the text as it now is, it's right by construction**, or it isn't offered at all because the first edit fixed its mistake too. The worked example at this section's end shows both.
+**Why an edit that overlaps waits, and isn't merged.** The second edit was worked out from text the first one changes: its anchor's node may be gone, or hold other text, and its new text may quote text the first one rewrote. **Worked out again in the next round, from the text as it now is, it's right by construction**, or it isn't offered at all because the first edit fixed its mistake too. The worked example at this section's end shows a second round.
 
 **A loop that doesn't end is a bug.** Two fixes that undo each other would loop for ever. A run stops after **100 rounds**, far past any chain of fixes the compiler makes, and reports an internal error naming the two edits of its last round, as the toolchain reports any fault of its own (**Five details**, under **5. Four checks read the bundler's output**). Nothing is written:
 
@@ -38282,7 +38299,7 @@ It has no settings, and nothing of it is in a build (API reference → **20.2 Wh
 
 Every tool above follows Technology we reuse → **Rules for reused tools**, its four rules and its table of versions, where each version this section names is listed.
 
-### Worked example: `laros fix` on a file with two overlapping fixes
+### Worked example: `laros fix` on a file with two mistakes in one string
 
 A page imports a banner, with two mistakes on one string, and a third on another line:
 
@@ -38296,29 +38313,26 @@ page Todos() {
 }
 ```
 
-`laros check` prints three errors, each one of the doc's own messages (Language specification → **Lexical structure**, under **Strings**, rule 1; Language specification → **Modules**, under **Imports**, "Letter case counts, on every machine"):
+`laros check` prints two errors, since a line shows one. Each is one of the doc's own messages (Language specification → **Lexical structure**, under **Strings**, rule 1; Language specification → **Modules**, under **Imports**, "Letter case counts, on every machine"):
 
 ```text
-error: strings use double quotes, and '~/ui/Banner.component' uses single ones (routes/todos/page.lr:1).
-       Write "~/ui/Banner.component". laros fix writes it.
-error: ~/ui/Banner.component names the file ui/banner.component.lr in another letter case (routes/todos/page.lr:1).
-       Write "~/ui/banner.component". laros fix writes it.
-error: strings use double quotes, and 'Todos' uses single ones (routes/todos/page.lr:4).
-       Write "Todos". laros fix writes it.
-3 errors
+error: Text goes in double quotes in Laros, not in single quotes (routes/todos/page.lr:1).
+       Write a `"` at both ends instead. You can use `@{ }` inside.
+error: Text goes in double quotes in Laros, not in single quotes (routes/todos/page.lr:4).
+       Write a `"` at both ends instead. You can use `@{ }` inside.
+2 errors
 ```
 
-**Each carries an edit, and all three are safe**: the quotes' fix and the letter case's change only the spelling (**Diagnostics**, under **What a diagnostic is**, its table of `safe`). Run `laros fix`.
+**Both carry an edit, and both are safe**: they change only the spelling (**Diagnostics**, under **What a diagnostic is**, its table of `safe`). Run `laros fix`.
 
-**Round 1.** The three edits, placed in the file's text (byte offsets from the file's start):
+**Round 1.** The two edits, placed in the file's text (byte offsets from the file's start):
 
 | Edit | Its change | Range | `safe` |
 | --- | --- | --- | --- |
 | **A**: the import's quotes (`S`) | Replace the string with `"~/ui/Banner.component"` | 23 to 46 | Yes |
-| **B**: the import's letter case (`F`) | Replace the string with `"~/ui/banner.component"` | 23 to 46 | Yes |
-| **C**: the title's quotes (`S`) | Replace the string with `"Todos"` | 79 to 86 | Yes |
+| **B**: the title's quotes (`S`) | Replace the string with `"Todos"` | 79 to 86 | Yes |
 
-Sorted: **A** and **B** start at 23 and are as long; `S` comes before `F` in the areas' order, so **A**, then **B**, then **C**. **A is taken. B shares every character of A's range, so it waits. C overlaps nothing, so it's taken.** Applied from the last to the first, C, then A:
+They don't overlap, so both are taken. Applied from the last to the first, B, then A:
 
 ```
 import { Banner } from "~/ui/Banner.component"
@@ -38329,9 +38343,9 @@ page Todos() {
 }
 ```
 
-The new text is set as the file's `SourceFile`, one revision. `parse` runs again, and both syntax errors are gone. `file_scope` runs again: the path still names `ui/banner.component.lr` in another letter case.
+The new text is set as the file's `SourceFile`, one revision. `parse` runs again, and both syntax errors are gone. `file_scope` runs again: the path names `ui/banner.component.lr` in another letter case. With the quotes right, the line has no earlier mistake, so this one shows.
 
-**Round 2.** One diagnostic carries an edit: the letter case, **worked out again from the new text**. Its range is the new string, 23 to 46, and its text is `"~/ui/banner.component"`. It's the only edit, so it's taken:
+**Round 2.** One diagnostic carries an edit, the letter case's, which is safe too. Its range is the new string, 23 to 46, and its text is `"~/ui/banner.component"`. It's the only edit, so it's taken:
 
 ```
 import { Banner } from "~/ui/banner.component"
@@ -38339,7 +38353,7 @@ import { Banner } from "~/ui/banner.component"
 
 **Round 3.** No diagnostic carries an edit. **The loop stops.**
 
-**Why waiting was right.** Had B been applied in round 1 beside A, from round 1's ranges, one of the two would have overwritten the other: the result would be A's text or B's, never both, and which one would depend on the order of two writes. Waiting, B came back worked out from A's result. **Had the order been B first**, B would have written `"~/ui/banner.component"`, double quotes included, which also ends A's error: round 2 would find nothing. Both orders end at the same text, and that's the loop's point: **no edit is ever applied to text it wasn't worked out from.**
+**Why the letter case came second.** Its error was on the same line as the quotes', and a line shows one (**Diagnostics**). The next round works it out from the text that round 1 wrote, so **no edit is ever applied to text it wasn't worked out from.**
 
 **Then it shows what changed**: lines 1 and 4 of `routes/todos/page.lr`, against the file as it was, with no `changes what the code does:` line, since every edit taken was safe. Asked, and answered yes, it reads the file again, finds it as the loop started from it, and writes it.
 

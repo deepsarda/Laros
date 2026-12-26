@@ -2,8 +2,6 @@
 
 What an error in Laros says, how it's printed, and which mistakes get a message of their own. How the compiler finds, stores and merges errors is in `docs/design.md`, under **Diagnostics**. Where the two differ on what a message says or how it looks, this document is right.
 
-*In progress:* the source line, the settings table and the fixed messages are decided, and being built. Until they are, the compiler prints what `design.md` describes.
-
 ## What an error looks like
 
 ```text
