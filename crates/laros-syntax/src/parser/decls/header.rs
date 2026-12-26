@@ -273,13 +273,10 @@ pub(super) fn skip_words_before(
     }
     let words = p.span_since(from);
     err.complete_unless_empty(p, SyntaxKind::ERROR);
-    if let Some((words, error)) = words.zip(error) {
-        if p.at(next) {
-            p.replace_by_leftover(error, words);
-        } else {
-            let behind = found.end().min(words.end());
-            p.make_part_of_error([TextRange::new(behind, words.end())]);
-        }
+    if p.at(next)
+        && let Some((words, error)) = words.zip(error)
+    {
+        p.replace_by_leftover(error, words);
     }
     skip_string_left_open(p);
     p.at(next)

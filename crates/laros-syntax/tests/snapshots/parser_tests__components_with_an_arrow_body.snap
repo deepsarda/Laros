@@ -147,4 +147,4 @@ S020.with-advice@60..81 "=> <Card title=\"a\" />"
     fix: WriteType({ <Card title="a" /> })
 S020.leftover@111..113 "=>"
     found: Quoted(=>)
-    not safe: "" over 111..114
+    not safe: "" over 110..113

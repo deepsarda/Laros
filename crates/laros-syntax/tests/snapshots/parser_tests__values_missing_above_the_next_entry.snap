@@ -207,11 +207,9 @@ S065.value@15..15 ""
 S065.value@24..24 ""
     sign: +
     what: MissingValue
-    not safe: "" over 22..24
 S065.value@34..34 ""
     sign: is
     what: MissingType
-    not safe: "" over 31..34
 between: and@42..45 "and"
     safe: "&&"
 S065.value@67..67 ""
@@ -220,7 +218,6 @@ S065.value@67..67 ""
 S065.value@79..79 ""
     sign: ??
     what: MissingValue
-    not safe: "" over 76..79
 between: as@95..97 "as"
 S065.value@126..126 ""
     sign: :
@@ -228,4 +225,3 @@ S065.value@126..126 ""
 S065.value@135..135 ""
     sign: -
     what: MissingValue
-    not safe: "" over 133..135

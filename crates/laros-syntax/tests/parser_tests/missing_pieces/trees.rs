@@ -114,21 +114,28 @@ fn trees_of_a_line_that_lacks_a_value_or_a_name() {
             Entry::Body,
             "x = a +«» <!-- a note -->\n\nnumber y = 2\n",
             said::value("+"),
-            Fix::To("x = a <!-- a note -->\n\nnumber y = 2\n"),
+            Fix::No,
         ),
         (
             "missing_name_behind_a_dot_in_page_text",
             Entry::Content,
             "<p>hi @{user.«»} there</p>",
             said::after_a_dot("`user`"),
-            Fix::To("<p>hi @{user} there</p>"),
+            Fix::No,
         ),
         (
             "missing_value_of_an_attribute",
             Entry::Content,
             "<p title=«»\n  class=\"b\">c</p>",
             said::value("="),
-            Fix::To("<p title\n  class=\"b\">c</p>"),
+            Fix::No,
+        ),
+        (
+            "attribute_in_front_of_a_block",
+            Entry::Body,
+            "@atch (e)«» { save() }\nnumber y = 2\n",
+            said::a_type(")"),
+            Fix::No,
         ),
         (
             "missing_value_of_an_arm",
@@ -222,13 +229,6 @@ fn trees_of_a_sign_that_does_not_fit() {
             Fix::No,
         ),
         (
-            "attribute_in_front_of_a_block",
-            Entry::Body,
-            "«@atch» (e) { save() }\nnumber y = 2\n",
-            said::does_not_fit("`@atch`"),
-            Fix::No,
-        ),
-        (
             "comma_between_two_values",
             Entry::Body,
             "x = a«,» b\nnumber y = 2\n",
@@ -252,8 +252,8 @@ fn trees_of_two_brackets_with_nothing_between_them() {
         (
             "parentheses_with_nothing_in_them",
             Entry::Body,
-            "x = «()»\nnumber y = 2\n",
-            S065::Parentheses {}.into(),
+            "x = («»)\nnumber y = 2\n",
+            said::value("("),
             Fix::No,
         ),
     ]);

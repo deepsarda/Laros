@@ -24,21 +24,21 @@ fn lines_that_lack_something() -> Vec<Piece> {
         ("number x =«»", said::value("="), Fix::No),
         ("mut List<number> x =«»", said::value("="), Fix::No),
         ("derived number x =«»", said::value("="), Fix::No),
-        ("x = a +«»", said::value("+"), Fix::To("x = a")),
-        ("x = a * b -«»", said::value("-"), Fix::To("x = a * b")),
-        ("x = f(a) &&«»", said::value("&&"), Fix::To("x = f(a)")),
-        ("x = a ||«»", said::value("||"), Fix::To("x = a")),
-        ("x = a ??«»", said::value("??"), Fix::To("x = a")),
-        ("x = a ==«»", said::value("=="), Fix::To("x = a")),
-        ("return a <=«»", said::value("<="), Fix::To("return a")),
-        ("x = \"a\" +«»", said::value("+"), Fix::To("x = \"a\"")),
+        ("x = a +«»", said::value("+"), Fix::No),
+        ("x = a * b -«»", said::value("-"), Fix::No),
+        ("x = f(a) &&«»", said::value("&&"), Fix::No),
+        ("x = a ||«»", said::value("||"), Fix::No),
+        ("x = a ??«»", said::value("??"), Fix::No),
+        ("x = a ==«»", said::value("=="), Fix::No),
+        ("return a <=«»", said::value("<="), Fix::No),
+        ("x = \"a\" +«»", said::value("+"), Fix::No),
         ("x = !«»", said::value("!"), Fix::No),
         ("x = a + -«»", said::value("-"), Fix::No),
         ("x = await«»", said::value("await"), Fix::No),
         ("x = () =>«»", said::value("=>"), Fix::No),
         ("x = (number n) =>«»", said::value("=>"), Fix::No),
         ("x = if (a) 1 else«»", said::value("else"), Fix::No),
-        ("x = a is«»", said::a_type("is"), Fix::To("x = a")),
+        ("x = a is«»", said::a_type("is"), Fix::No),
         ("mut number«»", said::only_a_type("variable"), Fix::No),
         ("List<string>«»", said::only_a_type("variable"), Fix::No),
     ]
@@ -48,18 +48,14 @@ fn lines_that_lack_something() -> Vec<Piece> {
 fn lines_that_end_in_a_dot() -> Vec<Piece> {
     let value = "this value";
     vec![
-        ("x = a.«»", said::after_a_dot("`a`"), Fix::To("x = a")),
-        ("x = a.b.«»", said::after_a_dot("`b`"), Fix::To("x = a.b")),
-        ("a.b.«»", said::after_a_dot("`b`"), Fix::To("a.b")),
-        ("return a.«»", said::after_a_dot("`a`"), Fix::To("return a")),
-        ("x = a?.«»", said::after_a_dot("`a`"), Fix::To("x = a")),
-        ("f(a).«»", said::after_a_dot(value), Fix::To("f(a)")),
-        ("x = l[0].«»", said::after_a_dot(value), Fix::To("x = l[0]")),
-        (
-            "x = \"a\".«»",
-            said::after_a_dot(value),
-            Fix::To("x = \"a\""),
-        ),
+        ("x = a.«»", said::after_a_dot("`a`"), Fix::No),
+        ("x = a.b.«»", said::after_a_dot("`b`"), Fix::No),
+        ("a.b.«»", said::after_a_dot("`b`"), Fix::No),
+        ("return a.«»", said::after_a_dot("`a`"), Fix::No),
+        ("x = a?.«»", said::after_a_dot("`a`"), Fix::No),
+        ("f(a).«»", said::after_a_dot(value), Fix::No),
+        ("x = l[0].«»", said::after_a_dot(value), Fix::No),
+        ("x = \"a\".«»", said::after_a_dot(value), Fix::No),
     ]
 }
 
@@ -105,23 +101,15 @@ fn lines_of_a_body() -> Vec<Piece> {
 fn lines_of_a_file() -> Vec<Piece> {
     vec![
         ("number x =«»", said::value("="), Fix::No),
-        (
-            "export number x = 1 +«»",
-            said::value("+"),
-            Fix::To("export number x = 1"),
-        ),
-        (
-            "number x = a.«»",
-            said::after_a_dot("`a`"),
-            Fix::To("number x = a"),
-        ),
+        ("export number x = 1 +«»", said::value("+"), Fix::No),
+        ("number x = a.«»", said::after_a_dot("`a`"), Fix::No),
         (
             "number x = f«(»a",
             said::never_closed("("),
             Fix::To("number x = f(a)"),
         ),
         ("union U =«»", said::a_case("="), Fix::No),
-        ("union U = A |«»", said::a_case("|"), Fix::To("union U = A")),
+        ("union U = A |«»", said::a_case("|"), Fix::No),
         (
             "record«»",
             said::no_name("record", "record Todo { string title }"),

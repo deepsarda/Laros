@@ -10,9 +10,8 @@ use laros_diagnostics::{
 };
 
 use crate::{
-    Expected, assert_errors, error, leftover, no_function_name, no_name_after, no_type,
-    not_in_file, not_laros, only_a_type, unknown, unknown_component, unknown_function,
-    unknown_or_text,
+    Expected, assert_errors, error, no_function_name, no_name_after, no_type, not_in_file,
+    not_laros, only_a_type, unknown, unknown_component, unknown_function, unknown_or_text,
 };
 
 fn keyword(word: &str) -> Expected {
@@ -228,7 +227,7 @@ fn a_function_without_its_name_silences_unknown_values_in_its_scope() {
 fn an_import_without_its_names_silences_every_unknown_name_of_the_file() {
     for (import, expected) in [
         ("import { «if» } from \"./b\"", keyword("if")),
-        ("import { «5» } from \"./b\"", leftover("5")),
+        ("import {«» 5 } from \"./b\"", no_name_after("{")),
         ("import«» from \"./b\"", no_name_after("import")),
         ("import { A as«» } from \"./b\"", no_name_after("as")),
         ("import * as «5» from \"./b\"", digit("5")),
@@ -275,11 +274,11 @@ fn a_setup_statement_on_a_name_an_import_lost_has_no_error() {
     assert_errors_in(
         "lib/a.component.lr",
         concat!(
-            "import { «5» } from \"chart.js\"\n",
+            "import {«» 5 } from \"chart.js\"\n",
             "Chart.register(1)\n",
             "chart.register(1)\n",
         ),
-        &[leftover("5")],
+        &[no_name_after("{")],
     );
 }
 

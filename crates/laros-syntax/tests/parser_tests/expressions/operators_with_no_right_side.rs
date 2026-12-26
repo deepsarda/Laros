@@ -48,7 +48,7 @@ fn every_operator_with_no_value_after_it_is_one_error_that_names_it() {
         for (entry, text) in PLACES {
             let input = text.replace('§', operator);
             let end = text.find('§').expect("a place") + operator.len();
-            let expected = no_value(end, operator).with_its_edit(entry, &input);
+            let expected = no_value(end, operator);
             let checked = check(entry, &input);
             let one_value = checked.count(SyntaxKind::BIN_EXPR) == 1;
             let nothing_skipped = checked.count(SyntaxKind::ERROR) == 0;
@@ -72,7 +72,7 @@ fn an_operator_of_another_language_with_no_value_after_it_has_the_error_of_its_r
         let start = "x = f(a ".len();
         let own = row(Between, operator, start, operator);
         let end = start + operator.len();
-        let missing = no_value(end, operator).not_safe_over(start - 1..end, "");
+        let missing = no_value(end, operator);
         let checked = check(Entry::Body, &input);
         assert_eq!(checked.diags, slice::from_ref(&own), "{input:?}");
         assert_eq!(mistakes(&checked), [own, missing], "{input:?}");

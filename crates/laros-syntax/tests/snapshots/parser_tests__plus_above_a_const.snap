@@ -44,5 +44,4 @@ SOURCE_FILE@0..24
 S065.value@7..7 ""
     sign: +
     what: MissingValue
-    not safe: "" over 5..7
 statement: const@8..13 "const"

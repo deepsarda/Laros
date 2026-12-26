@@ -156,8 +156,6 @@ fn a_value_or_a_tag_that_does_not_fit_is_marked_itself() {
         (Entry::File, "record R { «\"a\"» }\n", "This text"),
         (Entry::Body, "x = (a\n  «b»)\n", "`b`"),
         (Entry::Body, "x = (<b>a</b> «<i»>b</i>)\n", "This tag"),
-        (Entry::Body, "«@atch» (e) { g() }\ny = 2\n", "`@atch`"),
-        (Entry::Body, "«@note» { g() }\ny = 2\n", "`@note`"),
     ];
     assert_all_right(cases.map(|(entry, text, found)| {
         wrong_errors(entry, text, &said::does_not_fit(found), Fix::No)

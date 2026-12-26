@@ -4,8 +4,8 @@
 //! front end → The parser → Recovery, rules 2 and 3), and the rest of the line, and the next, stay.
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S020, S021, S022},
+    NoteId,
+    messages::{S020, S021, S022, S065},
 };
 use laros_syntax::SyntaxKind;
 
@@ -28,16 +28,6 @@ fn never_closed(entry: Entry, input: &str, opener: &str, close: &str) -> Diag {
 
 fn string_never_closed(input: &str) -> Diag {
     string_left_open(input, 0)
-}
-
-/// The error at the first `found` of `input`, which stands where `expected` goes.
-fn in_place_of(input: &str, found: &str) -> Diag {
-    let words = if found.starts_with('"') {
-        Arg::from(NoteId::ThisText)
-    } else {
-        NoteId::Quoted.with([found])
-    };
-    diag(S020::Leftover { found: words }, at(input, found, 0), found)
 }
 
 #[test]
@@ -73,11 +63,13 @@ fn a_field_as_javascript_writes_it_is_one_error_and_the_fields_around_it_stay() 
     let input = "x = Todo { a: 1; b }\ny = 2\n";
     let expected = [names_in_a_record(input, "b¦")];
     assert_errors(Entry::Body, input, &expected);
-    for (input, found) in [
-        ("x = Todo { a: 1; \"b\": 2, c: 3 }\ny = 2\n", "\"b\""),
-        ("x = Todo { a: 1; [b]: 2, c: 3 }\ny = 2\n", "["),
+    for input in [
+        "x = Todo { a: 1; \"b\": 2, c: 3 }\ny = 2\n",
+        "x = Todo { a: 1; [b]: 2, c: 3 }\ny = 2\n",
     ] {
-        let expected = [in_place_of(input, found)];
+        let sign = ";";
+        let what = NoteId::MissingName;
+        let expected = [diag(S065::Value { sign, what }, behind(input, ";", 0), "")];
         let checked = assert_errors(Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 2, "{input:?}");
     }

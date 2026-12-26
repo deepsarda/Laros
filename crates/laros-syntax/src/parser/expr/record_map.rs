@@ -157,7 +157,6 @@ fn parse_entries(
             continue;
         }
         let item = p.checkpoint();
-        p.note_item_start();
         if p.eat_placeholder_item() {
             // Stands for entries that are left out.
         } else if at_name_alone(p) {

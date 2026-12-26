@@ -51,4 +51,3 @@ S046@5..7 "@{"
 S065.value@14..14 ""
     sign: *
     what: MissingValue
-    not safe: "" over 13..15

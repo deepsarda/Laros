@@ -95,9 +95,9 @@ fn in_a_record_a_map_or_a_list_in_a_call_it_leaves_the_call_its_own_paren() {
     }
 }
 
-/// Two in a row are one run of broken text, so one error, at the first (rule 1).
+/// Each closes nothing, and the first is the one shown on their line.
 #[test]
-fn two_in_a_row_are_one_error() {
+fn two_in_a_row_show_one_error() {
     let input = "if ((a)))) { b() }\nc()\n";
     assert_reads_as(
         Entry::Body,
@@ -112,7 +112,7 @@ fn two_in_a_row_are_one_error() {
             at(input, ")", 2),
             ")",
         )
-        .not_safe_over(at(input, "))", 1), "")],
+        .not_safe("")],
     );
 }
 

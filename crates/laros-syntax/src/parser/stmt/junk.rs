@@ -5,14 +5,13 @@
 use std::collections::BTreeMap;
 
 use laros_base::TextRange;
-use laros_diagnostics::messages::S024;
+use laros_diagnostics::messages::{S024, S067};
 
 use crate::SyntaxKind;
 use crate::lexer::{Mode, is_address, range_usize, tag_name_len};
 use crate::parser::Parser;
 use crate::parser::ahead::{code_at, is_left_open, token_at};
 use crate::parser::stmt::choice_in_words::at_choice;
-use crate::parser::stmt::comma::report_comma;
 use crate::parser::stmt::misplaced::starts_value;
 use crate::parser::stmt::{StmtList, at_stmt_start, contextual_stmt_at};
 
@@ -34,12 +33,7 @@ pub(super) fn skip_junk_run(
 ) {
     let said = p.said_at_cursor();
     let comma = p.current_range();
-    let joins = after_statement.filter(|_| {
-        p.at(SyntaxKind::COMMA)
-            && !p.current_break_before()
-            && !p.nth_break_before(1)
-            && p.nth(1) != SyntaxKind::COMMA
-    });
+    let joins = after_statement.filter(|_| p.at(SyntaxKind::COMMA) && !p.current_break_before());
     let m = p.start();
     let mut own = OwnBrackets::default();
     loop {
@@ -50,17 +44,34 @@ pub(super) fn skip_junk_run(
         }
     }
     if let Some(span) = m.span(p) {
-        if said {
-            p.cover(span);
-        } else if let Some(before) = joins.filter(|_| span != comma) {
-            p.cover(span);
-            report_comma(p, comma, before);
-        } else {
-            p.cover(span);
-            p.error_leftover_to_remove(span);
+        p.cover(span);
+        match joins.filter(|_| span != comma) {
+            _ if said => {}
+            Some(before) => report_comma(p, comma, before),
+            None => p.error_leftover_to_remove(span),
         }
     }
     m.complete(p, SyntaxKind::ERROR);
+}
+
+/// Reports the `,` at `comma`, behind the statement that starts at byte `before`: JavaScript's comma
+/// operator between two things to do, like `a = 1, b()`, or several values, as in Python.
+fn report_comma(p: &mut Parser<'_>, comma: TextRange, before: usize) {
+    let gives_back = matches!(
+        code_at(p, before).kind,
+        SyntaxKind::KW_RETURN | SyntaxKind::KW_RAISE
+    );
+    let next = code_at(p, comma.end().into());
+    let is_to_do = next.kind == SyntaxKind::NAME
+        && matches!(
+            code_at(p, next.end).kind,
+            SyntaxKind::EQ | SyntaxKind::L_PAREN | SyntaxKind::DOT | SyntaxKind::L_BRACKET
+        );
+    if is_to_do && !gives_back {
+        p.error_at(S067::Comma {}, comma);
+    } else {
+        p.error_at(S067::CommaBetweenValues {}, comma);
+    }
 }
 
 /// The closes of the brackets a junk run opened and hasn't closed, innermost last, and how many

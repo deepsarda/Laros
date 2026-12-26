@@ -66,7 +66,7 @@ fn a_run_of_extra_semicolons_is_one_error_and_every_arm_stays() {
                 at(input, ";", 6),
                 ";",
             )
-            .not_safe_over(at(input, "; ", 2), ""),
+            .not_safe_over(at(input, "  ;", 0), ""),
             diag(
                 S020::Leftover {
                     found: NoteId::Quoted.with([";"]),
@@ -74,7 +74,7 @@ fn a_run_of_extra_semicolons_is_one_error_and_every_arm_stays() {
                 at(input, ";", 7),
                 ";",
             )
-            .not_safe_over(at(input, "; ", 3), ""),
+            .not_safe_over(at(input, " ;", 1), ""),
             diag(
                 S020::Leftover {
                     found: NoteId::Quoted.with([";"]),
@@ -82,7 +82,7 @@ fn a_run_of_extra_semicolons_is_one_error_and_every_arm_stays() {
                 at(input, ";", 9),
                 ";",
             )
-            .not_safe_over(at(input, "; ", 4), ""),
+            .not_safe_over(at(input, "  ;", 1), ""),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 7);
@@ -110,7 +110,7 @@ fn an_extra_semicolon_after_a_broken_arm_is_still_an_error() {
                 at(input, ";", 1),
                 ";",
             )
-            .not_safe_over(at(input, "; ", 0), ""),
+            .not_safe_over(at(input, "  ;", 0), ""),
         ],
     );
 }

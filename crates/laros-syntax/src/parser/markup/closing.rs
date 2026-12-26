@@ -5,13 +5,13 @@
 use laros_base::TextRange;
 use laros_diagnostics::{
     Diagnostic, Edit, Message,
-    messages::{S020, S061, S082, S083, S122, S123},
+    messages::{S061, S082, S083, S122, S123},
     nearest_name,
 };
 
 use crate::SyntaxKind;
 use crate::lexer::{Mode, range_usize, tag_name_len};
-use crate::parser::Parser;
+use crate::parser::{Missing, Parser};
 
 use super::is_void_element;
 use super::tag::{StartTag, TagEnd, bump_tag_name, one_name, take_tag_comment};
@@ -359,13 +359,8 @@ fn report_missing_gt(p: &mut Parser<'_>, range: TextRange, junk: bool) {
         p.error_leftover(range);
         return;
     }
-    let gap = p.place_of_missing();
-    let message = S020::Bracket {
-        missing: ">",
-        place: p.behind(gap),
-    };
-    p.error_said_at(message, range, gap);
-    p.fix_last_error(Edit::safe_replace(p.anchor(gap), ">"));
+    p.error_missing_expected(Missing::Sign(">"));
+    p.fix_last_error_by_adding(">");
 }
 
 /// Whether the cursor, in code, stands at what may follow an element there: the end of its line

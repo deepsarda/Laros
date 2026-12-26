@@ -1,9 +1,9 @@
-//! `xs[]` and `()`, where a value goes. The first line of the message is about the two brackets, so
-//! they're what's marked (docs/errors.md → What an error looks like).
+//! `xs[]` and `()`, where a value goes. The first line of the message for `[]` is about the two
+//! brackets, so they're what's marked (docs/errors.md → What an error looks like).
 
 use laros_diagnostics::messages::S065;
 
-use super::{Fix, assert_all_right, wrong_errors};
+use super::{Fix, assert_all_right, said, wrong_errors};
 use crate::{Entry, check};
 
 /// Only the reader knows which item it is.
@@ -25,23 +25,23 @@ fn square_brackets_with_nothing_in_them_are_marked_behind_a_value() {
     assert_all_right(cases.map(|(entry, text)| wrong_errors(entry, text, &says, Fix::No)));
 }
 
-/// What was meant may be a group, a lambda or nothing, so there's no fix.
+/// The `(` is a sign with no value after it, like any other.
 #[test]
-fn parentheses_with_nothing_in_them_are_marked_where_a_value_goes() {
+fn parentheses_with_nothing_in_them_lack_a_value_behind_the_first() {
     let cases = [
-        (Entry::Body, "x = «()»\ny = 2\n"),
-        (Entry::Body, "x = «( )»\ny = 2\n"),
-        (Entry::Body, "x = «()» + 1\ny = 2\n"),
-        (Entry::Body, "x = 1 + «()»\ny = 2\n"),
-        (Entry::Body, "return «()»\n"),
-        (Entry::Body, "x = [«()», 1]\ny = 2\n"),
-        (Entry::Body, "x = \"hi @{«()»} there\"\ny = 2\n"),
-        (Entry::Content, "<p>@{«()»}</p>\n<p>b</p>"),
-        (Entry::Body, "f(1, «()»)\ny = 2\n"),
-        (Entry::Body, "f(«()»)\ny = 2\n"),
-        (Entry::Body, "x = a.f(«()»)\ny = 2\n"),
+        (Entry::Body, "x = («»)\ny = 2\n"),
+        (Entry::Body, "x = («» )\ny = 2\n"),
+        (Entry::Body, "x = («») + 1\ny = 2\n"),
+        (Entry::Body, "x = 1 + («»)\ny = 2\n"),
+        (Entry::Body, "return («»)\n"),
+        (Entry::Body, "x = [(«»), 1]\ny = 2\n"),
+        (Entry::Body, "x = \"hi @{(«»)} there\"\ny = 2\n"),
+        (Entry::Content, "<p>@{(«»)}</p>\n<p>b</p>"),
+        (Entry::Body, "f(1, («»))\ny = 2\n"),
+        (Entry::Body, "f((«»))\ny = 2\n"),
+        (Entry::Body, "x = a.f((«»))\ny = 2\n"),
     ];
-    let says = S065::Parentheses {}.into();
+    let says = said::value("(");
     assert_all_right(cases.map(|(entry, text)| wrong_errors(entry, text, &says, Fix::No)));
 }
 

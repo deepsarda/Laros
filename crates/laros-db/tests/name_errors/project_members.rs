@@ -272,7 +272,7 @@ fn a_member_name_not_written_yet_is_one_syntax_error() {
         assert_errors_in(
             "lib/use.server.lr",
             &format!("function void f() {{\n  log.info({marked}«»)\n}}\n"),
-            &[error(S020::AfterADot { before }).rewritten_in_front(".", "")],
+            &[error(S020::AfterADot { before })],
         );
     }
 }

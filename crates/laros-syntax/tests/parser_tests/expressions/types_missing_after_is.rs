@@ -14,7 +14,7 @@ use crate::around::{assert_none, differs};
 use crate::statements::values_missing_at_a_lines_end::{
     DECLARATIONS_OF_A_FILE, STATEMENTS_OF_A_BODY,
 };
-use crate::{Diag, Entry, assert_parse, at, behind, diag};
+use crate::{Diag, Entry, assert_parse, behind, diag};
 
 /// Statements that start with no word of their own. A call, a member and an item of a list aren't
 /// types: a type's own name, after any file's name and a `.`, starts with an uppercase letter.
@@ -162,8 +162,7 @@ fn the_trees_of_an_is_with_no_type() {
                 },
                 behind(input, "is", 0),
                 "",
-            )
-            .not_safe_over(at(input, " is", 0), ""),
+            ),
             diag(
                 S065::Value {
                     sign: "is",
@@ -171,8 +170,7 @@ fn the_trees_of_an_is_with_no_type() {
                 },
                 behind(input, "is", 1),
                 "",
-            )
-            .not_safe_over(at(input, " is", 1), ""),
+            ),
             diag(
                 S065::Value {
                     sign: "is",
@@ -188,8 +186,7 @@ fn the_trees_of_an_is_with_no_type() {
                 },
                 behind(input, "is", 3),
                 "",
-            )
-            .not_safe_over(at(input, " is", 3), ""),
+            ),
             diag(
                 S065::Value {
                     sign: "is",
@@ -197,8 +194,7 @@ fn the_trees_of_an_is_with_no_type() {
                 },
                 behind(input, "is", 4),
                 "",
-            )
-            .not_safe_over(at(input, "is", 4), ""),
+            ),
             diag(
                 S065::Value {
                     sign: "is",
@@ -206,8 +202,7 @@ fn the_trees_of_an_is_with_no_type() {
                 },
                 behind(input, "is", 5),
                 "",
-            )
-            .not_safe_over(at(input, " is", 5), ""),
+            ),
         ],
     );
 }

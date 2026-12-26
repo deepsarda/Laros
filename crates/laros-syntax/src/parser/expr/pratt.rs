@@ -3,7 +3,7 @@
 //! Its method).
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, messages::S018};
+use laros_diagnostics::messages::S018;
 
 use crate::SyntaxKind;
 use crate::parser::expr::assign_ops::at_assign_op;
@@ -214,21 +214,14 @@ fn parse_infix_chain(p: &mut Parser<'_>, first: ReadExpr, min_bp: u8) -> ReadExp
 /// The right side of the operator `op`, which was just taken and binds as tight as `bp`. One that's
 /// missing is reported.
 pub(super) fn parse_right_side(p: &mut Parser<'_>, op: &str, bp: u8) -> Option<ReadExpr> {
-    let before = p.recorded_errors();
-    let edit = p.edit_of_operator_alone(op);
-    let is_above = missing_value_at_line_end(p, op);
-    if !is_above {
-        let right = parse_expr_bp(p, bp);
-        if right.is_some() {
-            return right;
-        }
+    if missing_value_at_line_end(p, op) {
+        return None;
+    }
+    let right = parse_expr_bp(p, bp);
+    if right.is_none() {
         missing_value_after(p, op);
     }
-    let is_said = p.codes_since(before).eq([Code::S065]);
-    if let Some(edit) = edit.filter(|_| is_said) {
-        p.fix_last_error(edit);
-    }
-    None
+    right
 }
 
 /// `whole`, a binary node, with its operator and its right side, if it has one.

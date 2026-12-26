@@ -3,15 +3,13 @@
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    Arg, Code, Edit, Message, NoteId,
+    Arg, Edit, Message, NoteId,
     messages::{S020, S065},
 };
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::Parser;
-use crate::parser::closes::is_close;
-use crate::parser::cursor::ErrorId;
 use crate::parser::cursor::error_args::{is_junk, is_word_or_value, note, quoted};
 
 /// What the grammar has next.
@@ -98,15 +96,13 @@ impl<'a> Missing<'a> {
     }
 
     /// Whether a token of `kind` that stands there on the line is what's wrong, since nothing can be
-    /// missing before it.
+    /// missing before it. A `...` is on any line: it stands for code that's left out.
     const fn is_wrong_at(self, kind: SyntaxKind) -> bool {
-        let is_placeholder = matches!(kind, SyntaxKind::PLACEHOLDER);
         is_junk(kind)
+            || matches!(kind, SyntaxKind::PLACEHOLDER)
             || match self {
-                Self::Name | Self::NameOf(_) => is_placeholder,
-                Self::After(_) | Self::Path | Self::ContentPath => {
-                    is_placeholder || is_word_or_value(kind)
-                }
+                Self::Name | Self::NameOf(_) => false,
+                Self::After(_) | Self::Path | Self::ContentPath => is_word_or_value(kind),
                 _ => matches!(
                     kind,
                     SyntaxKind::EQ | SyntaxKind::COLON | SyntaxKind::FAT_ARROW
@@ -140,27 +136,9 @@ impl Parser<'_> {
         }
     }
 
-    /// Records that an item of a list starts at the cursor, whatever ended the one before it.
-    pub(crate) fn note_item_start(&mut self) {
-        self.item_start = Some(self.offset);
-    }
-
-    /// Whether an item starts at the cursor, and what stands there is none, like the `...` on a line of
-    /// its own among a record's fields: nothing lacks anything before it. A word or an `@` on a new line may
-    /// be right, and start what comes after a list that isn't closed.
-    fn at_no_item(&mut self) -> bool {
-        let current = self.current();
-        let may_be_right = is_word_or_value(current) || current == SyntaxKind::AT;
-        self.item_start == Some(self.offset)
-            && !is_close(current)
-            && !self.at_text_end()
-            && !(self.current_break_before() && may_be_right)
-    }
-
     /// Reports what isn't there at the cursor. It's [missing](Self::error_missing_here), or what stands in
     /// its place is wrong, and marked itself: the sign or the word that [stands for](stands_for) it, an
-    /// operator between two values, a word or a value where another one goes, and what's no item where one
-    /// starts.
+    /// operator between two values, and a word or a value where another one goes.
     pub(crate) fn error_expected_here(&mut self, missing: Missing<'_>) {
         let on_line = !self.current_break_before();
         if on_line && self.report_other_for(missing) {
@@ -172,8 +150,7 @@ impl Parser<'_> {
             self.error_here(S020::NameInFrontOfAColon {});
             return;
         }
-        let is_first = self.last_token_range().is_none() && !self.at_text_end();
-        if (on_line && missing.is_wrong_at(current)) || is_first || self.at_no_item() {
+        if (on_line || current == SyntaxKind::PLACEHOLDER) && missing.is_wrong_at(current) {
             self.error_leftover_here();
         } else {
             self.error_missing_expected(missing);
@@ -221,12 +198,11 @@ impl Parser<'_> {
     pub(crate) fn error_missing_expected(&mut self, missing: Missing<'_>) {
         let message = self.message_of(missing);
         self.error_missing_here(message);
-        let Some(written) = missing.written() else {
-            self.fix_by_taking_out_joint();
-            return;
-        };
         let goes_on = !self.current_break_before() || missing == Missing::Comma;
-        if goes_on && is_word_or_value(self.current()) {
+        if let Some(written) = missing.written()
+            && goes_on
+            && is_word_or_value(self.current())
+        {
             self.fix_last_error_by_adding(written);
         }
     }
@@ -234,21 +210,9 @@ impl Parser<'_> {
     /// Has the quick fix of the error just reported write `text` where it's missing at the cursor.
     pub(crate) fn fix_last_error_by_adding(&mut self, text: &str) {
         let place = self.place_of_missing();
-        if let Some(error) = self.last_error() {
-            self.fix_error_by_adding(error, text, place);
-        }
-    }
-
-    /// Has the quick fix of `error` write `text` at `place`, with a blank on each side where one belongs.
-    pub(in crate::parser) fn fix_error_by_adding(
-        &mut self,
-        error: ErrorId,
-        text: &str,
-        place: TextRange,
-    ) {
         let written = self.between_blanks(text, place);
         let edit = Edit::safe_replace(self.anchor(place), written);
-        self.fix_error(error, edit);
+        self.fix_last_error(edit);
     }
 
     /// The sign or the word `text` as it's written in `place`, with a blank on each side that needs one.
@@ -263,7 +227,7 @@ impl Parser<'_> {
     }
 
     /// What's said where `missing` isn't there.
-    fn message_of(&self, missing: Missing<'_>) -> Message {
+    pub(crate) fn message_of(&self, missing: Missing<'_>) -> Message {
         let place = || self.behind(self.place_of_missing());
         match missing {
             Missing::Sign(missing) => S020::Bracket {
@@ -355,38 +319,17 @@ impl Parser<'_> {
         self.error_at(S020::Leftover { found }, range);
     }
 
-    /// [`Self::error_leftover`] for text before the cursor, where the token at the cursor shows that nothing
-    /// takes it.
-    pub(crate) fn error_leftover_before_cursor(&mut self, range: TextRange) {
-        let found = self.leftover_in_words(range);
-        let token = self.current_range();
-        self.error_said_at(S020::Leftover { found }, token, range);
-    }
-
     /// [`Self::error_leftover`] for text that the line is right without: the quick fix takes it out.
     pub(crate) fn error_leftover_to_remove(&mut self, range: TextRange) {
-        self.error_leftover(range);
-        let removed = self.with_blanks_beside(range);
-        self.fix_last_error(Edit::unsafe_replace(self.anchor(removed), ""));
+        let found = self.leftover_in_words(range);
+        let removed = self.with_blanks_before(range);
+        self.error_with_unsafe_fix(S020::Leftover { found }, range, removed, "");
     }
 
-    /// `range` with the blanks that nothing needs once it's taken out: those before it at a line's end or
-    /// where a sign touches it, and else those behind it, unless they keep apart what stands on both sides.
-    pub(crate) fn with_blanks_beside(&self, range: TextRange) -> TextRange {
-        let is_blank = |c: char| matches!(c, ' ' | '\t');
-        let (from, to) = (usize::from(range.start()), usize::from(range.end()));
-        let before = self.text()[..from].trim_end_matches(is_blank);
-        let behind = self.text()[to..].trim_start_matches(is_blank);
-        let starts_line = before.is_empty() || before.ends_with('\n');
-        let ends_line = behind.is_empty() || behind.starts_with(['\n', '\r']);
-        let is_touched = self.text()[to..].starts_with([';', ',', ')', ']', '}']);
-        if (ends_line || is_touched) && !starts_line {
-            range_usize(before.len(), to)
-        } else if before.len() < from || starts_line || before.ends_with(['(', '[', '{']) {
-            range_usize(from, self.text().len() - behind.len())
-        } else {
-            range
-        }
+    /// `range` with the blanks before it, which nothing needs once it's taken out.
+    pub(crate) fn with_blanks_before(&self, range: TextRange) -> TextRange {
+        let before = self.text()[..range.start().into()].trim_end_matches([' ', '\t']);
+        range_usize(before.len(), range.end().into())
     }
 
     /// How an error names the text at `range` that doesn't fit: a word, an attribute's name, a number or a sign quoted.
@@ -403,8 +346,7 @@ impl Parser<'_> {
         }
     }
 
-    /// Reports that nothing follows the `.` or the `?.` before the cursor that it could read. The quick fix takes
-    /// that out, unless a value is left behind it.
+    /// Reports that nothing follows the `.` or the `?.` before the cursor that it could read.
     pub(crate) fn error_nothing_after_dot(&mut self) {
         let dot = self.last_token_range().unwrap_or_default();
         let before = self.consumed_start(1).unwrap_or_default();
@@ -415,7 +357,6 @@ impl Parser<'_> {
             note(NoteId::ThisValue)
         };
         self.error_missing_here(S020::AfterADot { before });
-        self.fix_by_taking_out(dot);
     }
 
     /// Eats a token of `kind`, or reports it missing, as `text`.
@@ -441,27 +382,31 @@ impl Parser<'_> {
 
     /// Reports that `what` is missing at the cursor, after `after`.
     pub(crate) fn error_missing(&mut self, after: &str, what: NoteId) {
-        let message = self.message_after(after, what);
-        self.error_missing_here(message);
+        let token = self.current_range();
+        self.error_missing_behind(after, what, token);
     }
 
     /// Reports that `what` is missing after `after` at the end of the line above the cursor: what stands at
     /// the cursor is a line of its own, which may have mistakes of its own.
     pub(crate) fn error_missing_above(&mut self, after: &str, what: NoteId) {
         let place = self.place_of_missing();
-        let message = self.message_after(after, what);
-        self.error_at(message, place);
+        self.error_missing_behind(after, what, place);
     }
 
-    /// That `what` is missing after `after`, the text before the cursor.
-    fn message_after(&self, after: &str, what: NoteId) -> Message {
-        match self.digits_of_percentage() {
-            Some(digits) => S065::Percentage {
-                digits: self.quote(digits),
-            }
-            .into(),
-            None => S065::Value { sign: after, what }.into(),
-        }
+    /// Reports that `what` is missing after `after`, the text before the cursor, as the token at `token` shows.
+    fn error_missing_behind(&mut self, after: &str, what: NoteId, token: TextRange) {
+        let place = self.place_of_missing();
+        let Some(digits) = self.digits_of_percentage() else {
+            self.error_said_at(S065::Value { sign: after, what }, token, place);
+            return;
+        };
+        let message = S065::Percentage {
+            digits: self.quote(digits),
+        };
+        self.error_said_at(message, token, place);
+        let written = format!("{}pct", &self.text()[digits]);
+        let percentage = self.anchor(digits.cover(place));
+        self.fix_last_error(Edit::unsafe_replace(percentage, written));
     }
 
     /// The number before the `%` before the cursor: `5%`, as other languages write a percentage.
@@ -471,44 +416,6 @@ impl Parser<'_> {
         let digits = self.text()[start..sign.start().into()].trim_end();
         let is_percentage = &self.text()[sign] == "%" && digits.parse::<f64>().is_ok();
         is_percentage.then(|| range_usize(start, start + digits.len()))
-    }
-
-    /// The quick fix for the operator `op` before the cursor when no value follows it: it writes a percentage as
-    /// Laros does, or takes the operator out. `>=` is two tokens, so `op` says where the operator starts.
-    pub(crate) fn edit_of_operator_alone(&self, op: &str) -> Option<Edit> {
-        let last = self.last_token_range()?;
-        let before = self.text()[..last.end().into()].strip_suffix(op);
-        let sign = before.map_or(last, |before| range_usize(before.len(), last.end().into()));
-        Some(match self.digits_of_percentage() {
-            Some(digits) => {
-                let written = format!("{}pct", &self.text()[digits]);
-                Edit::unsafe_replace(self.anchor(digits.cover(sign)), written)
-            }
-            None => Edit::unsafe_replace(self.anchor(self.with_blanks_beside(sign)), ""),
-        })
-    }
-
-    /// [Gives](Self::fix_by_taking_out) the error just reported, that no type or no case follows the `is` or the
-    /// `|` before the cursor, the quick fix that takes it out, where something stands before it that's right
-    /// alone.
-    pub(crate) fn fix_by_taking_out_joint(&mut self) {
-        let (Some(sign), Some(before)) = (self.last_token_range(), self.consumed_start(1)) else {
-            return;
-        };
-        let is_said = self.errors.list.last().map(|last| last.error.code()) == Some(Code::S065);
-        let is_joint = is_said && matches!(&self.text()[sign], "|" | "is");
-        if is_joint && !self.text()[before..].starts_with(['=', '|']) {
-            self.fix_by_taking_out(sign);
-        }
-    }
-
-    /// Gives the error just reported, that nothing follows the `sign` before the cursor, the quick fix that takes
-    /// the sign out, unless a value is left behind it.
-    pub(crate) fn fix_by_taking_out(&mut self, sign: TextRange) {
-        if self.current_break_before() || !is_word_or_value(self.current()) {
-            let removed = self.anchor(self.with_blanks_beside(sign));
-            self.fix_last_error(Edit::unsafe_replace(removed, ""));
-        }
     }
 }
 

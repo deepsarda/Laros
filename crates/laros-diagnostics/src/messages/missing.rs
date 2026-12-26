@@ -74,7 +74,6 @@ messages! {
                 "To use something that «before» has, write its name after the dot, for example: `user.name`.",
                 "If you don't need the dot, take it out.",
             ],
-            quick_fix: 1 => "takes the `.` out",
         }
         Path {
             holes: [],
@@ -127,7 +126,6 @@ messages! {
                 "If you haven't finished the line, write the «what».",
                 "If the `«sign»` is left over, take it out.",
             ],
-            quick_fix: 1 => "takes it out",
         }
         Percentage {
             holes: [digits],
@@ -147,16 +145,6 @@ messages! {
             holes: [],
             text: "There's nothing in these square brackets",
             help: ["Write the position of the item you want, for example: `items[0]`."],
-        }
-        Parentheses {
-            holes: [],
-            text: "There's nothing in these parentheses",
-            help: [
-                "To group a value, write it between them, for example: `(price + tax) * count`.",
-                "To write a function without parameters, put an arrow after them, for example: `() => save()`.",
-                "If you don't need them, take them out.",
-            ],
-            quick_fix: 2 => "takes them out",
         }
         ValueOfAMatch {
             holes: [],
@@ -219,7 +207,6 @@ messages! {
             holes: [],
             text: "A comma can't join two things to do",
             help: ["Write each one on a line of its own, or put a `;` in place of the comma."],
-            quick_fix: 0 => "writes `;`",
         }
     }
     S085 {

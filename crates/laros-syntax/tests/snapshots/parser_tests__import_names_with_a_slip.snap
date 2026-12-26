@@ -93,5 +93,6 @@ SOURCE_FILE@0..92
 S020.word@14..14 ""
     word: as
     place: AfterThisText
-S020.leftover@47..48 "("
-    found: Quoted(()
+S065.value@44..44 ""
+    sign: ,
+    what: MissingName

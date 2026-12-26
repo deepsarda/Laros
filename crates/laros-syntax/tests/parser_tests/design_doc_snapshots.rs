@@ -178,8 +178,7 @@ fn stray_brackets_refused_operators_bad_tags_and_an_indentation_suspect() {
                 },
                 at(input, "type=", 0).end..at(input, "type=", 0).end,
                 "",
-            )
-            .not_safe_over(at(input, "=", 3), ""),
+            ),
             // Language specification → Markup → Tags, rule 5: the message names the tag that closed the element's parent.
             diag(
                 S083::StillOpen {

@@ -125,11 +125,12 @@ fn a_name_in_quotes_or_parentheses_is_one_error_and_the_other_names_stay() {
                 "",
             ),
             diag(
-                S020::Leftover {
-                    found: NoteId::Quoted.with(["("]),
+                S065::Value {
+                    sign: ",",
+                    what: NoteId::MissingName,
                 },
-                at(input, "(", 0),
-                "(",
+                behind(input, ",", 1),
+                "",
             ),
         ],
     );

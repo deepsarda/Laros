@@ -7,7 +7,6 @@ A `throw` behind an `if`, without braces
 A block and a map of the config behind a `=`
 A colon behind `where T`
 A comma behind a value of a store
-A comma forgotten in a list over lines
 A component as a class
 A component as a function
 A component as a function that takes all its props as one
@@ -20,8 +19,6 @@ A component without its `()`
 A default for a parameter of a lambda or a field of a case
 A field with no type
 A field written like the first line of a function
-A forgotten `)` of a call
-A forgotten `)` of a header
 A forgotten `}` of an insertion
 A function for every type, whose types stand behind their names
 A function inside a component that gives back tags
@@ -41,7 +38,6 @@ A function with no types
 A function with nothing after its first line
 A function with types behind its parameters, and none for what it gives back
 A function without its `()`
-A half-typed member
 A lambda whose types stand behind its two names
 A lambda with a type behind its parentheses
 A lambda with no types
@@ -79,7 +75,6 @@ An early `return`
 An effect in a store
 An environment variable written the way servers write it
 An event as a text, with a name of React's
-An operator with nothing after it
 Components kept in a constant
 Every type of a function behind its name
 Fields in braces in place of a type

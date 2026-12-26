@@ -5,12 +5,12 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S189},
+    messages::{S065, S189},
 };
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_errors, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, behind, check, diag};
 
 /// The error at `word`, with its `@`, which starts at `start`.
 fn misspelled(start: usize, word: &str, keyword: &str) -> Diag {
@@ -86,13 +86,15 @@ fn a_misspelled_keyword_with_an_at_in_code_is_one_error_that_names_it_with_none(
 }
 
 /// `@catch` belongs in a `<Boundary>`, and one that's misspelled is as near to it as to `match`. So is
-/// `@watch`, a word of its own. Each is read as an attribute, which stands before a declaration.
+/// `@watch`, a word of its own. Each is read as an attribute, which stands before a declaration, so that's
+/// what is missing behind it.
 #[test]
 fn a_word_with_an_at_that_is_as_near_to_catch_is_told_no_match() {
     for word in ["@watch", "@patch", "@atch", "@catc", "@ctach"] {
         let input = format!("{word} (a) {{ b() }}\nz = 1\n");
-        let found = NoteId::Quoted.with([word]);
-        let expected = [diag(S020::Leftover { found }, 0..word.len(), word)];
+        let what = NoteId::MissingType;
+        let place = behind(&input, "(a)", 0);
+        let expected = [diag(S065::Value { sign: ")", what }, place, "")];
         assert_eq!(check(Entry::Body, &input).diags, expected, "{input:?}");
     }
 }

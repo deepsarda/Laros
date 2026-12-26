@@ -6,7 +6,6 @@ mod bodies;
 mod body_blocks;
 mod borrowed;
 mod choice_in_words;
-mod comma;
 mod contextual;
 mod control;
 mod decl;
@@ -474,9 +473,7 @@ fn parse_keyword_stmt(p: &mut Parser<'_>, list: StmtList) -> bool {
             // Attributed nested declaration (`@allow(...) function ...` or
             // `@allow(...) Type x = ...`).
             let m = p.start();
-            let mut attribute = p.current_range();
             while p.at(SyntaxKind::AT) {
-                attribute = p.current_range().cover(p.nth_range(1));
                 decls::parse_attribute(p);
             }
             decls::refuse_words_in_front(p);
@@ -489,10 +486,6 @@ fn parse_keyword_stmt(p: &mut Parser<'_>, list: StmtList) -> bool {
             } else if let Some(kind) = parse_foreign_declaration(p, ValueSite::Body) {
                 m.complete(p, kind);
             } else {
-                if p.at(SyntaxKind::L_BRACE) && !p.current_break_before() {
-                    // `@atch (e) { … }`: nothing with an attribute starts with a block.
-                    p.error_leftover_before_cursor(attribute);
-                }
                 let kind = decl::parse_value_decl_inner(p, decl::ValueSite::Body);
                 m.complete(p, kind);
             }

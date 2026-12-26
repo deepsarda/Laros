@@ -21,11 +21,7 @@ pub(crate) fn parse_string_expr(p: &mut Parser<'_>) -> CompletedMarker {
 /// Parses a string that can hold no value. `message` says so over each `@{ }` in it, whatever its sign is and
 /// whatever stands in it: to mend that would only lead here.
 pub(crate) fn parse_string_without_values(p: &mut Parser<'_>, message: &Message) {
-    let before = p.checkpoint();
-    let holes = parse_string(p).1;
-    // With nothing in it either, a value would still be wrong there.
-    p.repeat_errors_about(&holes, before);
-    for hole in holes {
+    for hole in parse_string(p).1 {
         p.error_over(message.clone(), hole);
     }
 }

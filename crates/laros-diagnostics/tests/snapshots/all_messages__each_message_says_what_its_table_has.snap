@@ -133,7 +133,6 @@ S020.name-in-front-of-a-colon: There should be a name in front of this `:`
 S020.after-a-dot: Something is missing after this `.`
     - To use something that «before» has, write its name after the dot, for example: `user.name`.
     - If you don't need the dot, take it out.
-      laros fix takes the `.` out
 S020.path: This `import` doesn't say where to get it from
     - To import from a file of your own, write its path in quotes, for example: `import { greet } from "~/lib/greetings"`.
     - To import from a package, write the package's name in quotes, for example: `import { nanoid } from "nanoid"`.
@@ -248,7 +247,6 @@ S064: Some lines of this text start with tabs, and others with spaces
 S065.value: There should be a «what» after this `«sign»`
     - If you haven't finished the line, write the «what».
     - If the `«sign»` is left over, take it out.
-      laros fix takes it out
 S065.percentage: There should be a value after this `%`
     - To write a percentage, use `pct`: `«digits»pct`.
       laros fix writes `«digits»pct`
@@ -257,11 +255,6 @@ S065.test: There's nothing in the parentheses of this `«word»`
     - Write its test there, for example: `«example»`.
 S065.index: There's nothing in these square brackets
     - Write the position of the item you want, for example: `items[0]`.
-S065.parentheses: There's nothing in these parentheses
-    - To group a value, write it between them, for example: `(price + tax) * count`.
-    - To write a function without parameters, put an arrow after them, for example: `() => save()`.
-    - If you don't need them, take them out.
-      laros fix takes them out
 S065.value-of-a-match: There's nothing in the parentheses of this `match`
     - Write the value there that it should look at, for example: `match (count) { … }`.
 S065.value-of-an-if: This `if` gives you a value, but there's none after its test
@@ -287,7 +280,6 @@ S067.two-things: There are two things on this line, with nothing between them
     - If they belong together, something is missing between them, like a `+`, or the parentheses of a call, for example: `log.info("saved")`.
 S067.comma: A comma can't join two things to do
     - Write each one on a line of its own, or put a `;` in place of the comma.
-      laros fix writes `;`
 S068: `...` isn't valid Laros code
     - Replace `...` with real code or `todo()`.
 S071.between-cases: The cases of a `match` don't have commas between them

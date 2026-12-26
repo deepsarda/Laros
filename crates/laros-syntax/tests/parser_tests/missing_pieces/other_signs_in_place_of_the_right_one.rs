@@ -3,11 +3,13 @@
 //! itself" (docs/errors.md → What an error looks like), so nothing is missing there, and the quick fix
 //! swaps the two.
 
+use laros_diagnostics::{Message, messages::S032};
+
 use super::{Fix, assert_all_right, said, wrong_errors};
 use crate::Entry;
 
 /// Texts with one wrong sign, the right one, and the text with that.
-const WITH_A_FIX: [(Entry, &str, &str, &str); 13] = [
+const WITH_A_FIX: [(Entry, &str, &str, &str); 11] = [
     (
         Entry::File,
         "import { a } «of» \"~/a\"\n",
@@ -64,18 +66,6 @@ const WITH_A_FIX: [(Entry, &str, &str, &str); 13] = [
         ",",
         "function void f(number a, number b) { }\n",
     ),
-    (
-        Entry::File,
-        "number a «:» 1\nnumber b = 2\n",
-        "=",
-        "number a = 1\nnumber b = 2\n",
-    ),
-    (
-        Entry::Body,
-        "string a «:» \"b\"\ny = 2\n",
-        "=",
-        "string a = \"b\"\ny = 2\n",
-    ),
 ];
 
 /// The same for a `{`, whose `}` may be missing as well, as in Python, so there's no quick fix.
@@ -94,6 +84,31 @@ fn a_sign_that_stands_for_the_right_one_is_marked_itself_and_the_fix_swaps_the_t
         let says = said::this_instead(right, &wrong.0[wrong.1]);
         wrong_errors(entry, text, &says, Fix::To(fixed))
     }));
+}
+
+/// What a declaration lacks is said as it is without the colon.
+#[test]
+fn a_colon_in_place_of_an_equals_sign_leaves_the_declaration_without_a_value() {
+    let of = |start: &str, value: &str| {
+        Message::from(S032 {
+            declaration: "a",
+            start,
+            value,
+        })
+    };
+    let cases = [
+        (
+            Entry::File,
+            "number «a» : 1\nnumber b = 2\n",
+            of("number a", "0"),
+        ),
+        (
+            Entry::Body,
+            "string «a» : \"b\"\ny = 2\n",
+            of("string a", "\"\""),
+        ),
+    ];
+    assert_all_right(cases.map(|(entry, text, says)| wrong_errors(entry, text, &says, Fix::No)));
 }
 
 #[test]

@@ -6,7 +6,7 @@ use std::ops::Range;
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    Code, Edit,
+    Code,
     messages::{S019, S022, S148},
 };
 
@@ -164,13 +164,12 @@ impl Parser<'_> {
     ///
     /// Anything else standing there is reported where it stands, once, and it and what
     /// follows it are one error node up to the close (rule 1), which still closes the
-    /// bracket. Without a close after it, the bracket has the error. So it has when a line
-    /// starts there and only another bracket's close follows, as in `if (ready⏎ go()⏎}`:
-    /// that line isn't what's wrong. The run never takes a close of a bracket open around it
-    /// (rule 2), nor goes past a line that can start a statement (rule 3), nor, inside `(` or
-    /// `[`, past a `{` or `=>` that follows the brackets, as an argument's run doesn't: there
-    /// the bracket is left unclosed. A closing tag that closes nothing is reported as itself,
-    /// and what follows it is part of that mistake.
+    /// bracket. Without a close after it, the bracket has the error. The run never takes a
+    /// close of a bracket open around it (rule 2), nor goes past a line that can start a
+    /// statement (rule 3), nor, inside `(` or `[`, past a `{` or `=>` that follows the
+    /// brackets, as an argument's run doesn't: there the bracket is left unclosed. A closing
+    /// tag that closes nothing is reported as itself, and what follows it is part of that
+    /// mistake.
     pub(crate) fn expect_close(&mut self) -> bool {
         let Some(open) = self.nest.last().copied() else {
             debug_assert!(false, "expect_close outside any bracket");
@@ -191,7 +190,6 @@ impl Parser<'_> {
         // What stands there is wrong when the close comes after it, and else the close is missing before it.
         let unclosed = self.unclosed(open);
         let found = self.current_range();
-        let starts_line = self.current_break_before();
         let before = self.checkpoint();
         if !after_tag {
             self.error_leftover_here();
@@ -211,9 +209,7 @@ impl Parser<'_> {
         }
         run.complete_unless_empty(self, SyntaxKind::ERROR);
         let is_closed = self.at(close);
-        if (!is_closed || (starts_line && self.raw_token(0).0 != close))
-            && let Some(leftover) = self.error_since(before, Code::S020, found)
-        {
+        if !is_closed && let Some(leftover) = self.error_since(before, Code::S020, found) {
             self.replace_by_unclosed(leftover, open, unclosed);
         }
         if is_closed {
@@ -441,24 +437,15 @@ impl Parser<'_> {
     /// is one. Whatever production stopped at it, this is the error it gets: that something is missing
     /// there would be a second message for the same mistake.
     pub(crate) fn report_stray_close(&mut self) -> bool {
-        let Some(opener) = self.at_stray_close() else {
+        let Some(open) = self.at_stray_close() else {
             return false;
         };
-        let first = self.current_range();
-        let close = self.quote(first);
-        // A run of them is one mistake.
-        let run = self.odd_run_len();
-        let run = first.cover(self.nth_range(run - 1));
-        let taken_out = self.anchor(self.with_blanks_beside(run));
+        let at = self.current_range();
+        let (close, taken_out) = (self.quote(at), self.with_blanks_before(at));
         if self.at_extra_close() {
-            self.error_here(S148 { close });
-            self.fix_last_error(Edit::safe_replace(taken_out, ""));
+            self.error_with_wider_fix(S148 { close }, at, taken_out, "");
         } else {
-            self.error_here(S022 {
-                close,
-                open: opener,
-            });
-            self.fix_last_error(Edit::unsafe_replace(taken_out, ""));
+            self.error_with_unsafe_fix(S022 { close, open }, at, taken_out, "");
         }
         true
     }

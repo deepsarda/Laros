@@ -29,4 +29,3 @@ SOURCE_FILE@0..24
 === DIAGNOSTICS ===
 S020.after-a-dot@13..13 ""
     before: Quoted(user)
-    not safe: "" over 12..13

@@ -13,7 +13,7 @@ use crate::reads_as::outline;
 use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, check, diag, of_word};
 
 /// The error right after `written`, which ends the first line of `input`.
-fn missing_after(entry: Entry, input: &str, written: &str) -> Diag {
+fn missing_after(input: &str, written: &str) -> Diag {
     let end = input.find('\n').expect("two lines");
     assert!(input[..end].ends_with(written), "{input:?}");
     diag(
@@ -24,7 +24,6 @@ fn missing_after(entry: Entry, input: &str, written: &str) -> Diag {
         end..end,
         "",
     )
-    .with_its_edit(entry, input)
 }
 
 #[test]
@@ -63,12 +62,7 @@ fn a_value_missing_above_a_statement_is_one_error_and_the_statement_stays() {
         ),
         ("return_with_a_plus", "return a +\nnumber y = 2\n", "+"),
     ] {
-        assert_parse(
-            name,
-            Entry::Body,
-            input,
-            &[missing_after(Entry::Body, input, written)],
-        );
+        assert_parse(name, Entry::Body, input, &[missing_after(input, written)]);
     }
 }
 
@@ -113,12 +107,7 @@ fn a_value_missing_above_a_declaration_of_the_file_is_one_error_and_the_declarat
             "-",
         ),
     ] {
-        assert_parse(
-            name,
-            Entry::File,
-            input,
-            &[missing_after(Entry::File, input, written)],
-        );
+        assert_parse(name, Entry::File, input, &[missing_after(input, written)]);
     }
 }
 
@@ -137,7 +126,7 @@ fn assert_each_line_below_stays(entry: Entry, line: &str, below: &[&str]) {
         let own = nodes.first().map(|node| node.text().to_string());
         let rest: Vec<_> = nodes.iter().skip(1).map(outline).collect();
         let expected: Vec<_> = alone.root().children().map(|node| outline(&node)).collect();
-        if broken.diags != [missing_after(entry, &input, written)]
+        if broken.diags != [missing_after(&input, written)]
             || own.as_deref() != Some(line)
             || rest != expected
         {
@@ -289,8 +278,7 @@ fn a_value_missing_above_a_const_is_one_error_beside_the_consts() {
                 },
                 behind(input, "+", 0),
                 "",
-            )
-            .not_safe_over(at(input, " +", 0), ""),
+            ),
             of_word("const", Place::Statement, at(input, "const", 0)),
         ],
     );
@@ -300,16 +288,14 @@ fn a_value_missing_above_a_const_is_one_error_beside_the_consts() {
 /// isn't it.
 #[test]
 fn a_members_name_missing_above_a_statement_is_one_error_and_the_statement_stays() {
-    for (before, dot, input) in [
-        ("a", ".", "x = a.\nnumber y = 2\nz()\n"),
-        ("b", ".", "x = a.b.\nif (b) { c() }\nz()\n"),
-        ("a", "?.", "x = a?.\nreturn b\nz()\n"),
+    for (before, input) in [
+        ("a", "x = a.\nnumber y = 2\nz()\n"),
+        ("b", "x = a.b.\nif (b) { c() }\nz()\n"),
+        ("a", "x = a?.\nreturn b\nz()\n"),
     ] {
         let end = at(input, "\n", 0).start;
         let before = NoteId::Quoted.with([before]);
-        let expected =
-            [diag(S020::AfterADot { before }, end..end, "")
-                .not_safe_over(end - dot.len()..end, "")];
+        let expected = [diag(S020::AfterADot { before }, end..end, "")];
         let checked = assert_errors(Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::ERROR), 0, "{input:?}");
         assert_eq!(checked.root().children().count(), 3, "{input:?}");

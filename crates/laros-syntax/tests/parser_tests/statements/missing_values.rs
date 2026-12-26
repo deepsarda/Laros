@@ -37,7 +37,7 @@ missing_value! {
         "function void f() {\n  y = match () {\n    _ => 1\n  }\n}\n", behind "match (";
 }
 
-/// The operator is all that's left over then, so `laros fix` can take it out.
+/// Only whoever wrote it knows the value, so there's no quick fix.
 #[test]
 fn a_plus_at_a_line_end_before_a_closing_brace() {
     let input = "function void f() {\n  number x = a +\n}\n";
@@ -46,11 +46,7 @@ fn a_plus_at_a_line_end_before_a_closing_brace() {
         sign: "+",
         what: NoteId::MissingValue,
     };
-    assert_errors(
-        Entry::File,
-        input,
-        &[diag(message, behind..behind, "").not_safe_over(behind - 2..behind, "")],
-    );
+    assert_errors(Entry::File, input, &[diag(message, behind..behind, "")]);
 }
 
 /// The errors above are the same with every form. A tree is kept once for each way the parser recovers.

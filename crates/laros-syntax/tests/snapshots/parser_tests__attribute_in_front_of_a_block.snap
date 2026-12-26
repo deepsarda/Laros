@@ -42,5 +42,6 @@ SOURCE_FILE@0..34
       NUMBER@32..33 "2"
   NEWLINE@33..34 "\n"
 === DIAGNOSTICS ===
-S020.leftover@0..5 "@atch"
-    found: Quoted(@atch)
+S065.value@9..9 ""
+    sign: )
+    what: MissingType

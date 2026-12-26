@@ -2,7 +2,7 @@
 
 use laros_base::{TextRange, TextSize};
 use laros_diagnostics::{
-    Edit, NoteId,
+    NoteId,
     messages::{S021, S112, S114, S148},
 };
 
@@ -133,8 +133,7 @@ fn refuse_second_question(
         // In `string??`, the first one is right.
         let (right, right_len) = if nullable { ("", 0) } else { ("?", 1) };
         let too_many = TextRange::new(extra.start() + TextSize::new(right_len), extra.end());
-        p.error_at(S148 { close: "?" }, too_many);
-        p.fix_last_error(Edit::safe_replace(p.anchor(extra), right));
+        p.error_with_wider_fix(S148 { close: "?" }, too_many, extra, right);
     }
     let mut node = match wrap {
         Some(wrap) => wrap.complete(p, SyntaxKind::NULLABLE_TYPE),
@@ -361,14 +360,13 @@ pub(crate) fn parse_type_arg_list(p: &mut Parser<'_>) {
             // `>` that closes type arguments can end a statement (Language specification → Lexical
             // structure → Statements and line breaks).
             p.last_token_can_end_stmt = true;
-        } else if p.statement_ends_at_line_break(false) {
-            // An argument that reported its own error, like an inner `<` left open on
-            // the same line, is the one error.
-            if !p.found_mistake_since(before) {
-                p.report_unclosed(S021::Types {}, open);
-            }
-        } else if p.at(SyntaxKind::EOF) || p.at_enclosing_close_bracket() {
-            // The text, or a bracket around the type, ends before its `>`.
+        } else if p.statement_ends_at_line_break(false)
+            || p.at(SyntaxKind::EOF)
+            || p.at_enclosing_close_bracket()
+        {
+            // The line, the text or a bracket around the type ends before its `>`. An argument
+            // that reported its own error, like an inner `<` left open on the same line, is the
+            // one error.
             if !p.found_mistake_since(before) {
                 p.report_unclosed(S021::Types {}, open);
             }
@@ -378,7 +376,6 @@ pub(crate) fn parse_type_arg_list(p: &mut Parser<'_>) {
         {
             // `List<number f()`: what follows is no type of the list's.
             p.error_at(S021::Types {}, open);
-            p.last_error_is_at_cursor();
         }
         m.complete(p, SyntaxKind::TYPE_ARG_LIST);
     });

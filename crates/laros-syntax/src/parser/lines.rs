@@ -89,7 +89,6 @@ impl LineItems {
             p.leave_broken_string();
             self.line_reported = false;
         }
-        p.note_item_start();
         LineItem {
             shares_line: self.prev_needs_end && !self.line_reported && !break_before,
             first_token: p.current_range(),
@@ -121,10 +120,8 @@ fn report_missing_end(p: &mut Parser<'_>, first: TextRange, span: TextRange) {
     p.error_said_at(S067::TwoThings {}, first, first_line);
     let start = usize::from(first.start());
     let before = p.text()[..start].trim_end_matches([' ', '\t']).len();
-    let line = p.line_starts.partition_point(|&line| line <= start);
-    let line = p.line_starts.get(line.saturating_sub(1)).copied();
-    let indent = p.text()[line.unwrap_or_default()..].chars();
-    let indent: String = indent.take_while(|c| matches!(c, ' ' | '\t')).collect();
+    let line = &p.text()[p.line_starts[p.next_line(start).saturating_sub(1)]..];
+    let indent = &line[..line.len() - line.trim_start_matches([' ', '\t']).len()];
     let gap = p.anchor(range_usize(before, start));
     p.fix_last_error(Edit::unsafe_replace(gap, format!("\n{indent}")));
 }

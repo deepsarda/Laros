@@ -156,16 +156,13 @@ fn parse_import_names(p: &mut Parser<'_>) -> bool {
         SyntaxKind::L_BRACE => return parse_import_list(p),
         SyntaxKind::STAR => parse_whole_module(p),
         SyntaxKind::NAME => {
-            let gap = p.place_of_missing();
-            parse_default_import(p);
             // `import a, b from "./a"`: names with no braces around them.
-            if p.at(SyntaxKind::COMMA) {
-                let message = S020::Bracket {
-                    missing: "{",
-                    place: p.behind(gap),
-                };
-                let comma = p.current_range();
-                p.error_said_at(message, comma, gap);
+            let is_list = p.nth(1) == SyntaxKind::COMMA;
+            if is_list {
+                p.error_missing_here(p.message_of(Missing::Sign("{")));
+            }
+            parse_default_import(p);
+            if is_list {
                 let err = p.start();
                 p.bump();
                 err.complete(p, SyntaxKind::ERROR);
@@ -199,7 +196,7 @@ pub(super) fn parse_default_import(p: &mut Parser<'_>) {
 pub(super) fn parse_whole_module(p: &mut Parser<'_>) {
     let spec = p.start();
     p.bump(); // `*`
-    parse_import_alias(p, Imported::Everything);
+    parse_import_alias(p);
     spec.complete(p, SyntaxKind::IMPORT_SPEC);
 }
 
@@ -237,7 +234,6 @@ fn parse_import_specs(p: &mut Parser<'_>) {
             continue;
         }
         let from = p.checkpoint();
-        p.note_item_start();
         parse_import_spec(p);
         if p.eat(SyntaxKind::COMMA) {
             continue;
@@ -302,28 +298,23 @@ fn parse_import_spec(p: &mut Parser<'_>) {
 
     // A string names what Laros can't spell, so the import gives it a name.
     if is_string || p.at_contextual_kw("as") {
-        parse_import_alias(p, Imported::OneThing);
+        parse_import_alias(p);
     }
     m.complete(p, SyntaxKind::IMPORT_SPEC);
-}
-
-/// What an import gives a name to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Imported {
-    /// The `*`, all that a file exports.
-    Everything,
-    OneThing,
 }
 
 /// `as name`: the name an import binds, an `IMPORT_ALIAS` of its own so the imported name and the
 /// bound one never depend on their order among the specifier's names. A name with no `as` before
 /// it is still that name.
-fn parse_import_alias(p: &mut Parser<'_>, of: Imported) {
+fn parse_import_alias(p: &mut Parser<'_>) {
+    let of_everything = p
+        .last_token_range()
+        .is_some_and(|last| &p.text()[last] == "*");
     let alias = p.start();
     let has_as = p.eat_contextual_kw("as");
     let has_no_name = at_from_and_path(p) || dispatch::at_declaration_for_name(p);
     let ends_there = has_no_name || at_string(p, 0) || stmt::ends_line(p, 0);
-    if of == Imported::Everything && ends_there {
+    if of_everything && ends_there {
         p.error_missing_here(S020::NameForEverything {});
     } else if !has_as {
         p.error_expected_here(Missing::Word("as"));

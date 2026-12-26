@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S006, S010, S021, S046, S065},
+    messages::{S006, S010, S021, S022, S046, S065},
 };
 
 use super::quoted_value_left_open;
@@ -239,13 +239,18 @@ fn a_quoted_value_left_open_is_shown_before_the_mistake_in_its_hole() {
 }
 
 /// "What a broken string swallowed ends at that line too": the hole, the value, the tag and the
-/// brackets around the string. A `{` in the string's text would have opened a block, so the `}`
-/// below it is part of the one error. The first of these once kept the parser from finishing.
+/// brackets around the string. A `{` in the string's text would have opened a block, and the `}`
+/// below it closes nothing then. The first of these once kept the parser from finishing.
 #[test]
-fn a_string_left_open_in_a_quoted_values_hole_is_one_error_with_the_brace_below_it() {
+fn a_string_left_open_in_a_quoted_values_hole_ends_at_its_line() {
     let quote = "Todo a = <s l=\"@{if (a) { b(\") } else if (b) {\n}\n";
     let backtick = "Todo a = <s l=\"@{b(`){\n}\n";
     let open_string = string_left_open(quote, 1);
+    let brace_below = |input: &str| {
+        let brace = at(input, "\n}", 0);
+        let (close, open) = ("}", "{");
+        diag(S022 { close, open }, brace.start + 1..brace.end, "}").not_safe("")
+    };
     let in_backticks = diag(
         S006::Quotes {
             words: NoteId::Backticks,
@@ -253,19 +258,19 @@ fn a_string_left_open_in_a_quoted_values_hole_is_one_error_with_the_brace_below_
         at(backtick, "`){", 0),
         "`){",
     );
-    for (name, input, error) in [
+    for (name, input, errors) in [
         (
             "a_quote_that_swallows_a_brace_in_a_quoted_values_hole",
             quote,
-            open_string,
+            [open_string, brace_below(quote)],
         ),
         (
             "a_backtick_that_swallows_a_brace_in_a_quoted_values_hole",
             backtick,
-            in_backticks,
+            [in_backticks, brace_below(backtick)],
         ),
     ] {
-        assert_parse(name, Entry::File, input, &[error]);
+        assert_parse(name, Entry::File, input, &errors);
     }
 }
 

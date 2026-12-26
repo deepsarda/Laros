@@ -28,7 +28,7 @@ fn an_arrow_before_a_components_braces_is_one_error_that_removes_it() {
                 at(&input, "=>", 0),
                 "=>",
             )
-            .not_safe_over(at(&input, "=> ", 0), "");
+            .not_safe_over(at(&input, " =>", 0), "");
             assert_eq!(check(Entry::File, &input).diags, [expected], "{input:?}");
         }
     }

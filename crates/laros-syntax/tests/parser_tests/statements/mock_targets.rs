@@ -63,8 +63,7 @@ fn a_mock_target_ending_in_a_dot_is_one_error_behind_the_dot() {
             },
             at(&input, " =>", 0).start..at(&input, " =>", 0).start,
             "",
-        )
-        .not_safe_over(at(&input, ".", 0), "")],
+        )],
     );
 }
 

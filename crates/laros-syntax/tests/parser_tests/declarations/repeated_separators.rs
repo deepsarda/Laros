@@ -118,8 +118,8 @@ fn several_extra_semicolons_are_one_error_and_one_first_in_the_braces_is_too() {
         input,
         &[
             field(run.start + 1..run.end, ";;;").not_safe(""),
-            // The space behind it goes too.
-            field(first..first + 1, ";").not_safe_over(first..first + 2, ""),
+            // The space in front of it goes too.
+            field(first..first + 1, ";").not_safe_over(first - 1..first + 1, ""),
             field(last.start + 1..last.start + 2, ";").not_safe(""),
         ],
     );

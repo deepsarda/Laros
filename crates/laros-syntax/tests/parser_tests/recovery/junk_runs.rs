@@ -12,14 +12,8 @@ use laros_syntax::SyntaxKind;
 use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, diag, of_word};
 
 fn cant_start_a_statement(input: &str, run: &str) -> Diag {
-    diag(
-        S020::Leftover {
-            found: NoteId::This,
-        },
-        at(input, run, 0),
-        run,
-    )
-    .not_safe("")
+    let found = NoteId::This;
+    diag(S020::Leftover { found }, at(input, run, 0), run)
 }
 
 #[test]
@@ -28,7 +22,7 @@ fn a_run_of_stars_in_a_body_is_one_error_over_the_run() {
     let checked = assert_errors(
         Entry::Body,
         input,
-        &[cant_start_a_statement(input, "* * *")],
+        &[cant_start_a_statement(input, "* * *").not_safe("")],
     );
     assert_eq!(checked.count(SyntaxKind::ERROR), 1);
     assert_eq!(checked.count(SyntaxKind::CALL_EXPR), 1);
@@ -41,7 +35,7 @@ fn a_run_of_commas_in_a_body_is_one_error_over_the_run() {
         "junk_commas_in_a_body",
         Entry::Body,
         input,
-        &[cant_start_a_statement(input, ", , ,")],
+        &[cant_start_a_statement(input, ", , ,").not_safe("")],
     );
     assert_eq!(checked.count(SyntaxKind::ERROR), 1);
     assert_eq!(checked.count(SyntaxKind::CALL_EXPR), 1);
@@ -54,7 +48,7 @@ fn a_run_of_stars_in_a_function_stops_at_the_line_end() {
         "junk_stars_in_a_function",
         Entry::File,
         input,
-        &[cant_start_a_statement(input, "* * *")],
+        &[cant_start_a_statement(input, "* * *").not_safe_over(at(input, "  * * *", 0), "")],
     );
     assert_eq!(checked.count(SyntaxKind::ERROR), 1);
     assert_eq!(checked.count(SyntaxKind::CALL_EXPR), 1);
@@ -91,8 +85,7 @@ fn a_run_of_operators_after_an_operator_is_one_missing_value() {
             },
             behind(input, "*", 0),
             "",
-        )
-        .not_safe_over(at(input, "* ", 0), "")],
+        )],
     );
     assert_eq!(checked.count(SyntaxKind::ERROR), 1);
     assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2);
@@ -115,8 +108,7 @@ fn the_specs_operator_run_case_is_one_error_and_the_next_line_parses() {
             },
             behind(input, "+", 0),
             "",
-        )
-        .not_safe_over(at(input, "+", 0), "")],
+        )],
     );
     assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 2);
     assert_eq!(checked.count(SyntaxKind::BIN_EXPR), 1);

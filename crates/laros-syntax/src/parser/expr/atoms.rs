@@ -1,11 +1,7 @@
 //! Primary expressions.
 
 use laros_base::TextRange;
-use laros_diagnostics::{
-    Diagnostic,
-    messages::{S062, S065},
-    words::Place,
-};
+use laros_diagnostics::{Diagnostic, messages::S062, words::Place};
 
 use crate::SyntaxKind;
 use crate::parser::expr::if_expr::parse_if_expr;
@@ -176,13 +172,8 @@ fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
         SyntaxKind::KW_MATCH => Some(parse_match_expr(p)),
         SyntaxKind::L_PAREN => Some(p.nested_node(Nest::Paren, |p| {
             let m = p.start();
-            if p.nth(1) == SyntaxKind::R_PAREN {
-                report_empty_parens(p);
-                p.bump(); // `(`
-            } else {
-                p.bump(); // `(`
-                expect_expr_after(p, "(");
-            }
+            p.bump(); // `(`
+            expect_expr_after(p, "(");
             p.expect_close();
             m.complete(p, SyntaxKind::PAREN_EXPR)
         })),
@@ -269,11 +260,4 @@ fn at_type_before_block(p: &mut Parser<'_>) -> bool {
         let ty = p.current_range().end().into();
         parts::end_of_type(p, ty).next.kind == SyntaxKind::L_BRACE
     }
-}
-
-/// Reports the `()` at the cursor, where a value goes.
-fn report_empty_parens(p: &mut Parser<'_>) {
-    let (open, close) = (p.current_range(), p.nth_range(1));
-    let parens = open.cover(close);
-    p.error_said_at(S065::Parentheses {}, close, parens);
 }

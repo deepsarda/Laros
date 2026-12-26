@@ -39,10 +39,7 @@ mod ternary;
 mod timer;
 mod unopened_arms;
 
-use laros_diagnostics::{
-    Edit, Message, NoteId,
-    messages::{S065, S094},
-};
+use laros_diagnostics::{Message, NoteId, messages::S094};
 
 use crate::SyntaxKind;
 use crate::lexer::starts_hole;
@@ -374,29 +371,17 @@ fn is_test_word(p: &mut Parser<'_>, n: usize) -> bool {
             .any(|word| p.nth_is_contextual_kw(n, word))
 }
 
-/// Reports that a value is missing after `after` at the current token. An empty hole in quotes is said
-/// to be one, as one in a page's text is, unless its sign, the `${` of other languages, is what's wrong
-/// first. A binary operator standing there on the same line takes its right side with it into one error
-/// node, so `price +* 2` has one error and no second reading (Compiler → 10. The front end → The
-/// parser → Recovery).
+/// Reports that a value is missing after `after` at the current token. A binary operator
+/// standing there on the same line takes its right side with it into one error node, so
+/// `price +* 2` has one error and no second reading (Compiler → 10. The front end → The parser →
+/// Recovery).
 pub(crate) fn missing_value_after(p: &mut Parser<'_>, after: &str) {
-    if after == "@{"
-        && p.at(SyntaxKind::R_BRACE)
-        && let Some(sign) = p.last_token_range()
-        && p.text()[sign].starts_with('@')
-    {
-        let hole = sign.cover(p.current_range());
-        p.error_at(S065::ValueInPage {}, hole);
-        p.fix_last_error(Edit::unsafe_replace(p.anchor(hole), ""));
-        return;
-    }
     missing_here(p, after, NoteId::MissingValue);
 }
 
 /// [`missing_value_after`] for a type.
 fn missing_type_after(p: &mut Parser<'_>, after: &str) {
     missing_here(p, after, NoteId::MissingType);
-    p.fix_by_taking_out_joint();
 }
 
 /// Reports the `for` at the cursor, where a value goes: that has none (Language specification → Patterns →

@@ -78,15 +78,9 @@ fn validate_insertion_value(insertion: &ast::InsertionExpr, errors: &mut Errors<
     {
         let range = node.text_range();
         // An attribute without its value isn't right either.
-        let is_attribute = node
-            .parent()
-            .is_some_and(|parent| parent.kind() == SyntaxKind::ATTR_VALUE_HOLE);
-        let without = if is_attribute {
-            Vec::new()
-        } else {
-            vec![(range, "")]
-        };
-        errors.push_with_guess(S065::ValueInPage {}, range, without);
+        let is_text = node.parent().map(|it| it.kind()) != Some(SyntaxKind::ATTR_VALUE_HOLE);
+        let without = is_text.then_some((range, ""));
+        errors.push_with_guess(S065::ValueInPage {}, range, without.into_iter().collect());
         if token_of(node, SyntaxKind::AT_BRACE).is_some_and(|sign| sign.text() == "${") {
             errors.repeat_last();
         }

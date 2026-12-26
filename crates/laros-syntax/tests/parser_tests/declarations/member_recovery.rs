@@ -153,11 +153,12 @@ fn a_value_with_no_name_in_a_record_literal_is_one_error_and_the_line_below_is_w
         Entry::Body,
         input,
         &[diag(
-            S020::Leftover {
-                found: NoteId::Quoted.with(["2"]),
+            S065::Value {
+                sign: ";",
+                what: NoteId::MissingName,
             },
-            at(input, "2", 0),
-            "2",
+            behind(input, ";", 0),
+            "",
         )],
     );
     assert_eq!(error_texts(&checked), ["2"]);

@@ -81,8 +81,7 @@ fn the_block_behind_a_broken_header_has_no_error_of_its_own() {
             },
             behind_the_token_before(input, ")", 0),
             "",
-        )
-        .not_safe_over(at(input, "+ ", 0), "");
+        );
         assert_errors(Entry::Content, input, &[expected]);
     }
 }
@@ -102,8 +101,7 @@ fn braces_behind_a_tag_that_isnt_whole_are_part_of_its_mistake() {
         },
         behind_the_token_before(no_value, ">", 1),
         "",
-    )
-    .not_safe_over(at(no_value, "=", 0), "");
+    );
     assert_errors(Entry::Content, no_value, &[expected]);
 
     let handler = "<p on:click=() => { save() }>x</p>";

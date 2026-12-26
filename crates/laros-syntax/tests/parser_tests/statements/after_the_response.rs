@@ -49,8 +49,8 @@ fn parentheses_before_its_block_are_one_error_and_the_block_stays() {
             let found = NoteId::Quoted.with([parens]);
             diag(S020::Leftover { found }, place, parens).not_safe("")
         } else {
-            // The space behind them goes too.
-            let with_the_space = place.start..place.end + 1;
+            // The space in front of them goes too.
+            let with_the_space = place.start - 1..place.end;
             let found = NoteId::This;
             diag(S020::Leftover { found }, place, parens).not_safe_over(with_the_space, "")
         }];

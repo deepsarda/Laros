@@ -10,7 +10,7 @@
 use laros_diagnostics::{NoteId, messages::S065};
 use laros_syntax::{SyntaxKind, SyntaxNode};
 
-use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, check, diag, one_error_on};
+use crate::{Diag, Entry, assert_errors, assert_parse, behind, check, diag, one_error_on};
 
 /// Declarations with attributes, on their own line and on one above.
 const WITH_ATTRIBUTES: [&str; 5] = [
@@ -190,8 +190,7 @@ fn unions_with_no_member_keep_every_part_they_have() {
                 },
                 behind(input, "|", 0),
                 "",
-            )
-            .not_safe_over(at(input, " |", 0), ""),
+            ),
             diag(
                 S065::Value {
                     sign: "|",

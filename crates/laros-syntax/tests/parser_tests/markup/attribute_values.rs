@@ -302,7 +302,6 @@ fn value_missing(input: &str) -> Diag {
         end..end,
         "",
     )
-    .not_safe_over(at(input, "=", 0), "")
 }
 
 #[test]

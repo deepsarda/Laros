@@ -166,8 +166,7 @@ fn is_below_a_settings_value_belongs_to_that_value() {
         },
         at(input, "is", 0).end..at(input, "is", 0).end,
         "",
-    )
-    .not_safe_over(at(input, "is", 0), "");
+    );
     assert_eq!(check(Entry::File, input).diags, [missing]);
 }
 

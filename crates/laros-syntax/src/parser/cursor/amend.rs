@@ -94,7 +94,7 @@ impl Parser<'_> {
     pub(in crate::parser) fn replace_by_leftover(&mut self, error: ErrorId, range: TextRange) {
         let found = self.leftover_in_words(range);
         self.replace_error(error, S020::Leftover { found }, range);
-        let removed = self.anchor(self.with_blanks_beside(range));
+        let removed = self.anchor(self.with_blanks_before(range));
         self.fix_error(error, Edit::unsafe_replace(removed, ""));
     }
 

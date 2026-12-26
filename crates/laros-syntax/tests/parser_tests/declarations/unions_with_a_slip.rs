@@ -112,8 +112,7 @@ fn a_member_of_a_package_with_no_name_after_its_dot_is_one_error_and_the_next_me
             },
             behind(input, ".", 0),
             "",
-        )
-        .not_safe_over(at(input, ".", 0), "")],
+        )],
     );
 }
 

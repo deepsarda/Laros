@@ -2,7 +2,7 @@
 //! specification → Expressions → Precedence).
 
 use laros_diagnostics::{
-    Edit, NoteId,
+    Edit,
     messages::{S020, S065, S140},
 };
 
@@ -16,7 +16,7 @@ use crate::parser::expr::null_signs::{at_chained_bracket, at_claim, parse_chaine
 use crate::parser::expr::operators::laros_counterpart;
 use crate::parser::expr::steps::note_step;
 use crate::parser::expr::ternary::at_ternary;
-use crate::parser::expr::{atoms, expect_expr_in, parse_arg_list, parse_string_expr};
+use crate::parser::expr::{atoms, expect_expr_after, parse_arg_list, parse_string_expr};
 use crate::parser::{CompletedMarker, Nest, Parser, decls};
 
 /// Parses primary expression followed by an iterative chain of postfix operations.
@@ -256,11 +256,7 @@ fn parse_index(p: &mut Parser<'_>, lhs: CompletedMarker) -> (CompletedMarker, bo
             let close = p.current_range();
             p.error_said_at(S065::Index {}, close, open.cover(close));
         } else {
-            let nothing = S065::Value {
-                sign: "[",
-                what: NoteId::MissingValue,
-            };
-            expect_expr_in(p, nothing);
+            expect_expr_after(p, "[");
         }
         let is_item = below.is_some() && p.at(SyntaxKind::COMMA);
         if is_item {

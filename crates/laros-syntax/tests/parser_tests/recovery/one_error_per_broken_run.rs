@@ -107,8 +107,7 @@ fn a_run_of_operators_after_an_operator_is_one_error_behind_it() {
             },
             behind(input, "*", 0),
             ""
-        )
-        .not_safe_over(at(input, "* ", 0), "")]
+        )]
     );
     assert_eq!(checked.count(SyntaxKind::ERROR), 1);
 
@@ -124,8 +123,7 @@ fn a_run_of_operators_after_an_operator_is_one_error_behind_it() {
             },
             behind(input, "?", 1),
             ""
-        )
-        .not_safe_over(at(input, "??", 0), "")]
+        )]
     );
     assert_eq!(checked.count(SyntaxKind::ERROR), 1);
 }
@@ -152,8 +150,7 @@ fn a_dot_too_many_at_a_lines_end_is_one_error_and_the_lines_below_stay() {
             },
             end..end,
             "",
-        )
-        .not_safe_over(at(input, ".", 1), "")];
+        )];
         let checked = assert_errors(Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2, "{input:?}");
     }

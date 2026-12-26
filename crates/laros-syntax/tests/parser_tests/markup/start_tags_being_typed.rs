@@ -146,8 +146,7 @@ fn a_tag_typed_up_to_an_equals_sign_is_only_the_missing_value() {
                 },
                 end..end,
                 "",
-            )
-            .not_safe_over(at(input, "=", 0), "")],
+            )],
         );
     }
 }

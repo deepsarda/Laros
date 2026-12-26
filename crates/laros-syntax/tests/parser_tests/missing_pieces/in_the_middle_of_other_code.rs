@@ -17,36 +17,26 @@ type Cut = (&'static str, &'static str, Message, Fix<'static>);
 /// Values that lack something whatever closes behind them.
 fn values_that_break_off() -> Vec<Cut> {
     vec![
-        ("a.«»", "a.b", said::after_a_dot("`a`"), Fix::To("a")),
-        ("a.b.«»", "a.b.c", said::after_a_dot("`b`"), Fix::To("a.b")),
-        ("a?.«»", "a?.b", said::after_a_dot("`a`"), Fix::To("a")),
+        ("a.«»", "a.b", said::after_a_dot("`a`"), Fix::No),
+        ("a.b.«»", "a.b.c", said::after_a_dot("`b`"), Fix::No),
+        ("a?.«»", "a?.b", said::after_a_dot("`a`"), Fix::No),
         (
             "f(a).«»",
             "f(a).b",
             said::after_a_dot("this value"),
-            Fix::To("f(a)"),
+            Fix::No,
         ),
-        ("a +«»", "a + b", said::value("+"), Fix::To("a")),
-        ("a &&«»", "a && b", said::value("&&"), Fix::To("a")),
-        ("a ??«»", "a ?? b", said::value("??"), Fix::To("a")),
-        ("a ==«»", "a == b", said::value("=="), Fix::To("a")),
+        ("a +«»", "a + b", said::value("+"), Fix::No),
+        ("a &&«»", "a && b", said::value("&&"), Fix::No),
+        ("a ??«»", "a ?? b", said::value("??"), Fix::No),
+        ("a ==«»", "a == b", said::value("=="), Fix::No),
         ("!«»", "!a", said::value("!"), Fix::No),
         ("a - -«»", "a - -b", said::value("-"), Fix::No),
-        ("a is«»", "a is B", said::a_type("is"), Fix::To("a")),
+        ("a is«»", "a is B", said::a_type("is"), Fix::No),
         ("f(b, c:«»)", "f(b, c: d)", said::value(":"), Fix::No),
-        (
-            "f(b.«», c)",
-            "f(b.d, c)",
-            said::after_a_dot("`b`"),
-            Fix::To("f(b, c)"),
-        ),
-        ("l[b +«»]", "l[b + c]", said::value("+"), Fix::To("l[b]")),
-        (
-            "[a, b *«»]",
-            "[a, b * c]",
-            said::value("*"),
-            Fix::To("[a, b]"),
-        ),
+        ("f(b.«», c)", "f(b.d, c)", said::after_a_dot("`b`"), Fix::No),
+        ("l[b +«»]", "l[b + c]", said::value("+"), Fix::No),
+        ("[a, b *«»]", "[a, b * c]", said::value("*"), Fix::No),
     ]
 }
 
@@ -148,18 +138,8 @@ fn a_value_thats_missing_whole_is_one_error() {
     let page = Entry::Content;
     let nothing = said::nothing_to_insert;
     let cases: Vec<(Entry, &str, Message, Fix)> = vec![
-        (
-            body,
-            "x = \"hi «@{}» there\"\n",
-            nothing(),
-            Fix::To("x = \"hi there\"\n"),
-        ),
-        (
-            body,
-            "x = \"hi «@{ }» there\"\n",
-            nothing(),
-            Fix::To("x = \"hi there\"\n"),
-        ),
+        (body, "x = \"hi @{«»} there\"\n", value("@{"), no),
+        (body, "x = \"hi @{«» } there\"\n", value("@{"), no),
         (
             page,
             "<p>hi «@{}» there</p>",
@@ -172,19 +152,9 @@ fn a_value_thats_missing_whole_is_one_error() {
             nothing(),
             Fix::To("<p title=\"hi there\">a</p>"),
         ),
-        (
-            page,
-            "<p title=«»>a</p>",
-            value("="),
-            Fix::To("<p title>a</p>"),
-        ),
-        (page, "<img alt=«» />", value("="), Fix::To("<img alt />")),
-        (
-            page,
-            "<p title=«»\n  class=\"b\">a</p>",
-            value("="),
-            Fix::To("<p title\n  class=\"b\">a</p>"),
-        ),
+        (page, "<p title=«»>a</p>", value("="), no),
+        (page, "<img alt=«» />", value("="), no),
+        (page, "<p title=«»\n  class=\"b\">a</p>", value("="), no),
         (body, "f(a, b:«»)\n", value(":"), no),
         (body, "f(a, b:«», c: 1)\n", value(":"), no),
         (body, "x = { \"a\":«», \"b\": 1 }\n", value(":"), no),
@@ -248,12 +218,7 @@ fn a_percent_sign_behind_a_number_with_nothing_behind_it_may_be_a_percentage() {
         wrong_errors(Entry::Body, text, &said::percentage(digits), Fix::To(fixed))
     }));
     // Behind a name it's the rest of a division, whose second number is missing.
-    let of_a_name = wrong_errors(
-        Entry::Body,
-        "x = a %«»\n",
-        &said::value("%"),
-        Fix::To("x = a\n"),
-    );
+    let of_a_name = wrong_errors(Entry::Body, "x = a %«»\n", &said::value("%"), Fix::No);
     assert_all_right([of_a_name]);
 }
 

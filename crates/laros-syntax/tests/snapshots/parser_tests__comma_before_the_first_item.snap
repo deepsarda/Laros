@@ -98,13 +98,13 @@ SOURCE_FILE@0..105
 === DIAGNOSTICS ===
 S020.leftover@9..10 ","
     found: Quoted(,)
-    not safe: "" over 9..11
+    not safe: "" over 8..10
 S020.leftover@40..41 ","
     found: Quoted(,)
-    not safe: "" over 40..42
+    not safe: ""
 S020.leftover@72..73 ","
     found: Quoted(,)
     not safe: ""
 S020.leftover@92..93 ","
     found: Quoted(,)
-    not safe: "" over 92..94
+    not safe: "" over 91..93

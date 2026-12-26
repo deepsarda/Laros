@@ -126,8 +126,7 @@ fn a_hole_closed_on_a_later_line_is_shown_before_the_value_missing_in_it() {
                 },
                 behind_the_token_before(input, "*", 0),
                 "",
-            )
-            .not_safe_over(at(input, "+ ", 0), ""),
+            ),
         ],
     );
 }

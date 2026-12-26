@@ -11,7 +11,7 @@ use laros_diagnostics::{
 };
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag, of_word};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, behind, diag, of_word};
 
 /// The error at `first`, the first token of the body behind the `nth` `params`, where the quick fix writes the
 /// arrow.
@@ -105,7 +105,9 @@ fn a_paren_too_many_before_the_arrow_is_one_error_and_the_lambda_stays() {
 #[test]
 fn empty_parentheses_before_a_less_than_sign_are_a_missing_value() {
     let input = "x = () < b\ny = 2\n";
-    let expected = [diag(S065::Parentheses {}, at(input, "()", 0), "()")];
+    let sign = "(";
+    let what = NoteId::MissingValue;
+    let expected = [diag(S065::Value { sign, what }, behind(input, "(", 0), "")];
     assert_errors(Entry::Body, input, &expected);
 }
 

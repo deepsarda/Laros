@@ -174,6 +174,7 @@ fn a_parenthesis_too_many_in_a_header_is_one_error_and_the_rest_stays() {
 fn a_closing_parenthesis_alone_where_the_parameters_go_is_one_error_and_the_body_stays() {
     let input = concat!(
         "page P) { <p>a</p> }\n",
+        "component C) { <p>a</p> }\n",
         "function void f) { g() }\n",
         "interface I { function string h) }\n",
         "record R { string s }\n",

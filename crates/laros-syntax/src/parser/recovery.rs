@@ -80,7 +80,6 @@ impl Parser<'_> {
         read: impl FnOnce(&mut Self),
     ) -> ListItemEnd {
         let item = self.checkpoint();
-        self.note_item_start();
         if !self.eat_placeholder_item() {
             read(self);
         }
@@ -192,7 +191,6 @@ impl Parser<'_> {
                 continue;
             }
             let item = self.checkpoint();
-            self.note_item_start();
             // Below a complete field, a line that starts with `-` could subtract from its value.
             if !stmt::refuse_minus_below(self, Self::skip_rest_of_field_item)
                 && !self.eat_placeholder_item()

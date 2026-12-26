@@ -106,8 +106,6 @@ pub(crate) struct Parser<'a> {
     tag_end: Option<usize>,
     /// Where the cursor stood when its line was told to be [one of its own](Self::at_own_line).
     own_line: Option<usize>,
-    /// Where the cursor stood when the last item of a list [started](Self::note_item_start).
-    item_start: Option<usize>,
     /// The elements open around the cursor, innermost last.
     pub(crate) open_elements: Vec<OpenElement>,
     /// The late closes of content that no element is open around.
@@ -202,7 +200,6 @@ impl<'a> Parser<'a> {
             ctx: Ctx::default(),
             tag_end: None,
             own_line: None,
-            item_start: None,
             open_elements: Vec::new(),
             late_closes: LateCloses::default(),
             cut_brackets: CutBrackets::default(),

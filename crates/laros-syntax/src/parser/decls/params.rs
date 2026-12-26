@@ -3,7 +3,7 @@
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    Arg, Edit, NoteId,
+    Arg, NoteId,
     messages::{S020, S109, S110, S111},
     words,
 };
@@ -159,24 +159,15 @@ pub(super) fn parse_param_list(
     site: ParamSite,
     owner: Option<TextRange>,
 ) -> bool {
-    if p.at(SyntaxKind::R_PAREN) && !p.current_break_before() && p.at_stray_close().is_some() {
-        // The one that it lacks is what's missing, and nothing is wrong with it.
-        p.error_missing_expected(Missing::Sign("("));
-        p.fix_last_error_by_adding("(");
-        return false;
-    }
     if !p.at(SyntaxKind::L_PAREN) {
         if !skip_string_left_open(p) {
             p.error_expected(Missing::Sign("("));
         }
         return false;
     }
-    let (from, open) = (p.checkpoint(), p.current_range());
+    let from = p.checkpoint();
     let empty = p.nth(1) == SyntaxKind::R_PAREN;
     let closed = parse_params(p, |p| parse_param(p, site, owner));
-    if !closed {
-        p.close_before_body(from, open);
-    }
     if empty
         && site.holds_one()
         && let (Some(name), Some(parens)) = (owner, p.span_since(from))
@@ -348,11 +339,8 @@ fn eat_rest_of_java(p: &mut Parser<'_>) -> bool {
 /// aren't read: the list skips them.
 fn refuse_mut(p: &mut Parser<'_>) {
     let word = p.current_range();
-    p.error_at(S020::MutInFrontOfAParameter {}, word);
-    if type_at(p, 1, TypeNames::Foreign).is_some() {
-        let removed = p.anchor(p.with_blanks_beside(word));
-        p.fix_last_error(Edit::unsafe_replace(removed, ""));
-    }
+    let with_blanks = TextRange::new(word.start(), p.nth_range(1).start());
+    p.error_with_unsafe_fix(S020::MutInFrontOfAParameter {}, word, with_blanks, "");
     let err = p.start();
     p.bump();
     err.complete(p, SyntaxKind::ERROR);

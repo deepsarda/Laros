@@ -140,8 +140,7 @@ fn a_broken_value_in_head_is_its_own_error_only() {
             },
             at(&input, "+", 0).end..at(&input, "+", 0).end,
             "",
-        )
-        .not_safe_over(at(&input, "+ ", 0), "")],
+        )],
     );
 }
 

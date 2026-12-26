@@ -52,4 +52,3 @@ SOURCE_FILE@0..32
 S065.value@8..8 ""
     sign: ||
     what: MissingValue
-    not safe: "" over 5..8

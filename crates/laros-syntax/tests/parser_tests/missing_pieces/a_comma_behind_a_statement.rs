@@ -1,5 +1,5 @@
 //! A `,` behind a statement, on its line. JavaScript joins two things to do with it, and Python several
-//! values. Between two things to do, the fix puts a `;` in its place.
+//! values.
 
 use laros_diagnostics::Message;
 use laros_diagnostics::messages::S067;
@@ -7,31 +7,19 @@ use laros_diagnostics::messages::S067;
 use super::{Fix, assert_all_right, wrong_errors};
 use crate::{Entry, check};
 
-/// Each with what the fix makes of it.
 #[test]
-fn a_comma_between_two_things_to_do_is_marked_and_the_fix_writes_a_semicolon() {
+fn a_comma_between_two_things_to_do_is_marked_and_has_no_fix() {
     let cases = [
-        ("f()«,» g()\ny = 2\n", "f(); g()\ny = 2\n"),
-        ("f(a)«,» b.g(1)", "f(a); b.g(1)"),
-        ("a = 1«,» b = 2\ny = 2\n", "a = 1; b = 2\ny = 2\n"),
-        ("a += 1«,» f()\ny = 2\n", "a += 1; f()\ny = 2\n"),
-        ("f()«,» a[0] = 1\ny = 2\n", "f(); a[0] = 1\ny = 2\n"),
-        (
-            "f()«,» g() <!-- a note -->\ny = 2\n",
-            "f(); g() <!-- a note -->\ny = 2\n",
-        ),
+        "f()«,» g()\ny = 2\n",
+        "f(a)«,» b.g(1)",
+        "a = 1«,» b = 2\ny = 2\n",
+        "a += 1«,» f()\ny = 2\n",
+        "f()«,» a[0] = 1\ny = 2\n",
+        "f()«,» g() <!-- a note -->\ny = 2\n",
+        "x = () => { f()«,» g() }\ny = 2\n",
     ];
     let says = S067::Comma {}.into();
-    assert_all_right(
-        cases.map(|(text, fixed)| wrong_errors(Entry::Body, text, &says, Fix::To(fixed))),
-    );
-}
-
-#[test]
-fn a_comma_between_two_things_to_do_on_a_lambdas_line_is_marked() {
-    let text = "x = () => { f()«,» g() }\ny = 2\n";
-    let says = S067::Comma {}.into();
-    assert_all_right([wrong_errors(Entry::Body, text, &says, Fix::Any)]);
+    assert_all_right(cases.map(|text| wrong_errors(Entry::Body, text, &says, Fix::No)));
 }
 
 /// Only the reader knows whether it's a list, a record or one of the two.

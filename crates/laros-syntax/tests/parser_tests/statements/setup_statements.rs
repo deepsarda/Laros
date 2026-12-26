@@ -283,8 +283,7 @@ fn a_chain_that_breaks_off_after_a_dot_is_one_error_behind_it() {
         ("library.use(plugin).start(options).", value()),
     ] {
         let end = chain.len();
-        let no_member =
-            diag(S020::AfterADot { before }, end..end, "").not_safe_over(end - 1..end, "");
+        let no_member = diag(S020::AfterADot { before }, end..end, "");
         assert_one_error_above_a_record(chain, |_| no_member.clone());
 
         let page = "@title(\"a\") page P() { <p>a</p> }";

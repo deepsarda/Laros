@@ -33,7 +33,7 @@ From: all.
 function number total(List<number> xs) {
   mut number sum = 0
   for (number x of xs {
-!! S021.parenthesis
+!! S021.bracket  open: (, close: )
     sum += x
   }
   return sum
@@ -52,7 +52,7 @@ From: all.
 --- wrong
 function number area(number a, number b) {
   number c = math.max(a, b
-!! S021.parenthesis
+!! S021.bracket  open: (, close: )
   return c
 }
 --- after the quick fix
@@ -293,12 +293,7 @@ From: all.
 --- wrong
 function number sum(number a) {
   number b = a +
-!! S065.value  sign: +
-  return b
-}
---- after the quick fix
-function number sum(number a) {
-  number b = a
+!! S065.value  sign: +, what: value
   return b
 }
 --- corrected
@@ -312,12 +307,7 @@ From: all.
 --- wrong
 function string tidy(string name) {
   string short = name.
-!! S020.after-a-dot  before: name
-  return short
-}
---- after the quick fix
-function string tidy(string name) {
-  string short = name
+!! S020.after-a-dot  before: `name`
   return short
 }
 --- corrected
@@ -331,7 +321,7 @@ From: all.
 --- wrong
 List<string> names = [
   "Asha"
-!! S020.comma  where: after this text
+!! S020.comma  place: after this text
   "Ravi"
 ]
 --- after the quick fix

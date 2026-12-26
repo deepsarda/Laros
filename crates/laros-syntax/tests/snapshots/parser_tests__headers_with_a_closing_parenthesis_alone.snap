@@ -2,13 +2,14 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (103 bytes, trailing-lf) ===
+=== SOURCE (129 bytes, trailing-lf) ===
 page P) { <p>a</p> }
+component C) { <p>a</p> }
 function void f) { g() }
 interface I { function string h) }
 record R { string s }
 === OUTPUT ===
-SOURCE_FILE@0..103
+SOURCE_FILE@0..129
   PAGE_DECL@0..20
     NAME@0..4 "page"
     WHITESPACE@4..5 " "
@@ -35,78 +36,108 @@ SOURCE_FILE@0..103
       WHITESPACE@18..19 " "
       R_BRACE@19..20 "}"
   NEWLINE@20..21 "\n"
-  FUNCTION_DECL@21..45
-    KW_FUNCTION@21..29 "function"
-    WHITESPACE@29..30 " "
-    NAME_TYPE@30..34
-      KW_VOID@30..34 "void"
-    WHITESPACE@34..35 " "
-    NAME_DEF@35..36
-      NAME@35..36 "f"
-    ERROR@36..37
-      R_PAREN@36..37 ")"
-    WHITESPACE@37..38 " "
-    BLOCK@38..45
-      L_BRACE@38..39 "{"
-      WHITESPACE@39..40 " "
-      EXPR_STMT@40..43
-        CALL_EXPR@40..43
-          PATH_EXPR@40..41
-            NAME@40..41 "g"
-          ARG_LIST@41..43
-            L_PAREN@41..42 "("
-            R_PAREN@42..43 ")"
-      WHITESPACE@43..44 " "
-      R_BRACE@44..45 "}"
-  NEWLINE@45..46 "\n"
-  INTERFACE_DECL@46..80
-    NAME@46..55 "interface"
+  COMPONENT_DECL@21..46
+    NAME@21..30 "component"
+    WHITESPACE@30..31 " "
+    NAME_DEF@31..32
+      NAME@31..32 "C"
+    ERROR@32..33
+      R_PAREN@32..33 ")"
+    WHITESPACE@33..34 " "
+    BLOCK@34..46
+      L_BRACE@34..35 "{"
+      WHITESPACE@35..36 " "
+      EXPR_STMT@36..44
+        ELEMENT@36..44
+          START_TAG@36..39
+            LT@36..37 "<"
+            TAG_NAME@37..38 "p"
+            GT@38..39 ">"
+          CONTENT@39..40
+            MARKUP_TEXT@39..40 "a"
+          END_TAG@40..44
+            LT_SLASH@40..42 "</"
+            TAG_NAME@42..43 "p"
+            GT@43..44 ">"
+      WHITESPACE@44..45 " "
+      R_BRACE@45..46 "}"
+  NEWLINE@46..47 "\n"
+  FUNCTION_DECL@47..71
+    KW_FUNCTION@47..55 "function"
     WHITESPACE@55..56 " "
-    NAME_DEF@56..57
-      NAME@56..57 "I"
-    WHITESPACE@57..58 " "
-    L_BRACE@58..59 "{"
-    WHITESPACE@59..60 " "
-    FUNCTION_DECL@60..77
-      KW_FUNCTION@60..68 "function"
-      WHITESPACE@68..69 " "
-      NAME_TYPE@69..75
-        KW_STRING@69..75 "string"
-      WHITESPACE@75..76 " "
-      NAME_DEF@76..77
-        NAME@76..77 "h"
-    ERROR@77..78
-      R_PAREN@77..78 ")"
-    WHITESPACE@78..79 " "
-    R_BRACE@79..80 "}"
-  NEWLINE@80..81 "\n"
-  RECORD_DECL@81..102
-    NAME@81..87 "record"
-    WHITESPACE@87..88 " "
-    NAME_DEF@88..89
-      NAME@88..89 "R"
-    WHITESPACE@89..90 " "
-    L_BRACE@90..91 "{"
-    WHITESPACE@91..92 " "
-    FIELD_DECL@92..100
-      NAME_TYPE@92..98
-        KW_STRING@92..98 "string"
-      WHITESPACE@98..99 " "
-      NAME_DEF@99..100
-        NAME@99..100 "s"
-    WHITESPACE@100..101 " "
-    R_BRACE@101..102 "}"
-  NEWLINE@102..103 "\n"
+    NAME_TYPE@56..60
+      KW_VOID@56..60 "void"
+    WHITESPACE@60..61 " "
+    NAME_DEF@61..62
+      NAME@61..62 "f"
+    ERROR@62..63
+      R_PAREN@62..63 ")"
+    WHITESPACE@63..64 " "
+    BLOCK@64..71
+      L_BRACE@64..65 "{"
+      WHITESPACE@65..66 " "
+      EXPR_STMT@66..69
+        CALL_EXPR@66..69
+          PATH_EXPR@66..67
+            NAME@66..67 "g"
+          ARG_LIST@67..69
+            L_PAREN@67..68 "("
+            R_PAREN@68..69 ")"
+      WHITESPACE@69..70 " "
+      R_BRACE@70..71 "}"
+  NEWLINE@71..72 "\n"
+  INTERFACE_DECL@72..106
+    NAME@72..81 "interface"
+    WHITESPACE@81..82 " "
+    NAME_DEF@82..83
+      NAME@82..83 "I"
+    WHITESPACE@83..84 " "
+    L_BRACE@84..85 "{"
+    WHITESPACE@85..86 " "
+    FUNCTION_DECL@86..104
+      KW_FUNCTION@86..94 "function"
+      WHITESPACE@94..95 " "
+      NAME_TYPE@95..101
+        KW_STRING@95..101 "string"
+      WHITESPACE@101..102 " "
+      NAME_DEF@102..103
+        NAME@102..103 "h"
+      ERROR@103..104
+        R_PAREN@103..104 ")"
+    WHITESPACE@104..105 " "
+    R_BRACE@105..106 "}"
+  NEWLINE@106..107 "\n"
+  RECORD_DECL@107..128
+    NAME@107..113 "record"
+    WHITESPACE@113..114 " "
+    NAME_DEF@114..115
+      NAME@114..115 "R"
+    WHITESPACE@115..116 " "
+    L_BRACE@116..117 "{"
+    WHITESPACE@117..118 " "
+    FIELD_DECL@118..126
+      NAME_TYPE@118..124
+        KW_STRING@118..124 "string"
+      WHITESPACE@124..125 " "
+      NAME_DEF@125..126
+        NAME@125..126 "s"
+    WHITESPACE@126..127 " "
+    R_BRACE@127..128 "}"
+  NEWLINE@128..129 "\n"
 === DIAGNOSTICS ===
-S020.bracket@6..6 ""
-    missing: (
-    place: AfterWord(P)
-    safe: "("
-S020.bracket@36..36 ""
-    missing: (
-    place: AfterWord(f)
-    safe: "("
-S020.bracket@77..77 ""
-    missing: (
-    place: AfterWord(h)
-    safe: "("
+S022@6..7 ")"
+    close: )
+    open: (
+    not safe: ""
+S022@32..33 ")"
+    close: )
+    open: (
+    not safe: ""
+S022@62..63 ")"
+    close: )
+    open: (
+    not safe: ""
+S022@103..104 ")"
+    close: )
+    open: (
+    not safe: ""

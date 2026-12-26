@@ -217,16 +217,6 @@ impl Parser<'_> {
         }
     }
 
-    /// Marks each error found since `cp` about exactly the text of one of `ranges`, which are in text order, as
-    /// one that [repeats](Diagnostic::repeats) another, which is recorded: that one says what's wrong with it best.
-    pub(crate) fn repeat_errors_about(&mut self, ranges: &[TextRange], cp: Checkpoint) {
-        for rec in &mut self.errors.list[cp.errors()..] {
-            let at = text_of(&rec.error);
-            let found = ranges.binary_search_by_key(&at.start(), |range| range.start());
-            rec.error.repeats |= found.is_ok_and(|n| ranges[n] == at);
-        }
-    }
-
     pub(crate) fn error_here(&mut self, message: impl Into<Message>) {
         let range = self.current_range();
         self.error_at(message, range);
@@ -238,14 +228,6 @@ impl Parser<'_> {
     pub(crate) fn said_at_cursor(&mut self) -> bool {
         let at = Some((self.current_range(), self.consumed.count()));
         self.errors.last_token_error == at
-    }
-
-    /// Has the error recorded last, about an opening that's never closed, stand for what's wrong with the
-    /// token at the cursor too, which it ends at.
-    pub(crate) fn last_error_is_at_cursor(&mut self) {
-        let token = self.current_range();
-        self.errors.last_token_error = Some((token, self.consumed.count()));
-        self.make_part_of_error([token]);
     }
 
     /// Records an error that stands for all the text in `range`: whatever a token in it

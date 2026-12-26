@@ -16,7 +16,7 @@
 //! mistakes**: `f([1, 2))` has one for each bracket open, so the first `)` was typed for the `]`, and
 //! in `f([a)], b)`, one more than that, it's too many.
 
-use laros_diagnostics::{Edit, messages::S144};
+use laros_diagnostics::messages::S144;
 
 use crate::SyntaxKind;
 use crate::lexer::Mode;
@@ -52,18 +52,17 @@ struct Reading {
 }
 
 /// Closes in a row at the cursor that close nothing. Up to 1,000 constructs end at one, and each
-/// asks for the whole run. So does each close of the run, about those that are left of it.
+/// asks for the whole run.
 #[derive(Debug, Clone, Copy)]
 struct OddRun {
-    around: RunAround,
-    /// How many tokens had been read in front of it.
-    token: usize,
+    from: RunStart,
     len: usize,
 }
 
-/// All that the length of a run depends on, besides where it starts.
+/// All that the length of a run depends on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct RunAround {
+struct RunStart {
+    at: usize,
     /// Which of the [`CLOSES`] no bracket waits for.
     odd: [bool; CLOSES.len()],
     /// How the text is read there, and how far.
@@ -265,19 +264,17 @@ impl Parser<'_> {
     }
 
     /// How many closes stand in a row at the cursor that close nothing, the one there included.
-    pub(super) fn odd_run_len(&mut self) -> usize {
+    fn odd_run_len(&mut self) -> usize {
         let odd = CLOSES.map(|kind| !self.closes_enclosing_bracket(kind));
-        let token = self.checkpoint().tokens();
-        let around = RunAround {
+        let from = RunStart {
+            at: self.offset(),
             odd,
             mode: self.mode(),
             in_one_line_hole: self.in_one_line_hole(),
             open_suspects: self.open_suspects,
         };
-        if let Some(run) = self.odd_closes.run.filter(|run| run.around == around)
-            && (run.token..run.token + run.len).contains(&token)
-        {
-            return run.token + run.len - token;
+        if let Some(run) = self.odd_closes.run.filter(|run| run.from == from) {
+            return run.len;
         }
         let mut len = 1;
         loop {
@@ -287,7 +284,7 @@ impl Parser<'_> {
             }
             len += 1;
         }
-        self.odd_closes.run = Some(OddRun { around, token, len });
+        self.odd_closes.run = Some(OddRun { from, len });
         len
     }
 
@@ -499,8 +496,7 @@ impl Parser<'_> {
             wrong: self.quote(at),
             other: opener_text(written),
         };
-        self.error_at(message, at);
-        self.fix_last_error(Edit::unsafe_replace(self.anchor(at), own));
+        self.error_with_unsafe_fix(message, at, at, own);
     }
 
     /// Skips the closes at the cursor that are one too many, as one error node with one error,

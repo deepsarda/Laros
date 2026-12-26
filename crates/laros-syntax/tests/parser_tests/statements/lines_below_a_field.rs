@@ -6,27 +6,24 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S017, S020},
+    messages::{S017, S065},
 };
 use laros_syntax::SyntaxKind;
 
 use crate::reads_as::assert_goes_on;
-use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag, minus_below};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, behind, diag, minus_below};
 
 /// The error at the `-` at its `nth` place in `input`, where the line can't be a value of its own.
 fn starts_with_minus(input: &str, nth: usize) -> Diag {
     minus_below(input, nth, S017::BelowAField {})
 }
 
-/// The error at `found`, where a field's name goes.
-fn no_field(input: &str, found: &str, nth: usize) -> Diag {
-    diag(
-        S020::Leftover {
-            found: NoteId::Quoted.with([found]),
-        },
-        at(input, found, nth),
-        found,
-    )
+/// The error behind the first `sign` of `input`, at a line's end, where a field's name has to follow.
+fn no_field_below(input: &str, sign: &str) -> Diag {
+    let place = behind(input, &format!("{sign}\n"), 0);
+    let place = place.start - 1..place.end - 1;
+    let what = NoteId::MissingName;
+    diag(S065::Value { sign, what }, place, "")
 }
 
 #[test]
@@ -99,11 +96,11 @@ fn each_line_that_starts_with_a_minus_below_a_field_is_one_error_and_the_next_fi
 /// After a `,` or a `;` the field above has ended, so nothing could subtract from it.
 #[test]
 fn a_line_that_starts_with_a_minus_below_a_separator_is_no_field() {
-    for input in [
-        "x = Todo {\n  a: b,\n  - c\n}\ny = 1\n",
-        "x = Todo {\n  a: b;\n  - c\n}\ny = 1\n",
+    for (input, sign) in [
+        ("x = Todo {\n  a: b,\n  - c\n}\ny = 1\n", ","),
+        ("x = Todo {\n  a: b;\n  - c\n}\ny = 1\n", ";"),
     ] {
-        let checked = assert_errors(Entry::Body, input, &[no_field(input, "-", 0)]);
+        let checked = assert_errors(Entry::Body, input, &[no_field_below(input, sign)]);
         assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2, "{input}");
     }
 }
@@ -111,9 +108,9 @@ fn a_line_that_starts_with_a_minus_below_a_separator_is_no_field() {
 /// Neither a `(` nor a `[` goes on from a complete line.
 #[test]
 fn a_value_on_the_line_below_a_field_is_one_error_and_the_next_field_stays() {
-    for (line, found) in [("(c)", "("), ("[c]", "["), ("<string>", "<")] {
+    for line in ["(c)", "[c]", "<string>"] {
         let input = format!("x = Todo {{\n  a: b\n  {line}\n  d: 1\n}}\ny = 1\n");
-        let checked = assert_errors(Entry::Body, &input, &[no_field(&input, found, 0)]);
+        let checked = assert_errors(Entry::Body, &input, &[no_field_below(&input, "b")]);
         assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 2, "{input}");
         assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2, "{input}");
     }

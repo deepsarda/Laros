@@ -244,7 +244,6 @@ behind: ++@68..70 "++"
 S065.value@111..111 ""
     sign: =
     what: MissingValue
-    not safe: "" over 110..111
 S083.still-open@125..130 "</li>"
     name: b
     outer: li

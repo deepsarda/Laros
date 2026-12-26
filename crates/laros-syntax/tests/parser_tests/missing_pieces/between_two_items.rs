@@ -292,11 +292,6 @@ fn an_opening_bracket_missing_is_marked_behind_whats_in_front_of_it() {
             paren(After("f")),
         ),
         (
-            "component C«») { <p>a</p> }",
-            "component C() { <p>a</p> }",
-            paren(After("C")),
-        ),
-        (
             "component C«» number a) { <p>a</p> }",
             "component C( number a) { <p>a</p> }",
             paren(After("C")),

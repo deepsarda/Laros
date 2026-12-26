@@ -44,3 +44,7 @@ SOURCE_FILE@0..25
 === DIAGNOSTICS ===
 S006.quotes@19..22 "`){"
     words: Backticks
+S022@23..24 "}"
+    close: }
+    open: {
+    not safe: ""

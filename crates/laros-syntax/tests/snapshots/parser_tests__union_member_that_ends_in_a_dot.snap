@@ -46,4 +46,3 @@ SOURCE_FILE@0..44
 === DIAGNOSTICS ===
 S020.after-a-dot@17..17 ""
     before: Quoted(stripe)
-    not safe: "" over 16..17
