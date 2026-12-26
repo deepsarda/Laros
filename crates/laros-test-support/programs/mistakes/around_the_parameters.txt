@@ -1,0 +1,264 @@
+What stands in the first line of a function, or of a type, beside the parameters and their types: a body
+behind an arrow, `< >`, defaults, `self` and `...`.
+
+=== A function whose code stands behind an arrow or an equals sign
+From: C#, Dart, Kotlin.
+--- wrong
+function number add(number a, number b) «=> a + b»
+!! S196.body-behind-a-sign  kind: function, sign: =>
+!!   example: function number twice(number n) { return n * 2 }
+function void show() «=> log.info("b")»
+!! S196.body-behind-a-sign  kind: function, sign: =>
+!!   example: function number twice(number n) { return n * 2 }
+function number half(number a) «= a / 2»
+!! S196.body-behind-a-sign  kind: function, sign: =
+!!   example: function number twice(number n) { return n * 2 }
+number total = add(half(4), 1)
+--- after the quick fix
+function number add(number a, number b) { return a + b }
+function void show() { log.info("b") }
+function number half(number a) { return a / 2 }
+number total = add(half(4), 1)
+--- lookalike
+(number, number) => number add = (number a, number b) => a + b
+function (number) => number adder(number a) { return (number b) => a + b }
+function number half(number a, number part = 2) { return a / part }
+
+=== A component whose tags stand behind an arrow
+From: React.
+--- wrong, ui/panel.component.lr
+component Panel(string title) «=> <h2>@{title}</h2>»
+!! S196.body-behind-a-sign  kind: component, sign: =>, example: component Card() { <p>Hello</p> }
+--- after the quick fix
+component Panel(string title) { <h2>@{title}</h2> }
+
+=== An arrow in front of a function's braces
+From: JS.
+The arrow is all that's too much.
+--- wrong
+function void save(string title) «=>» {
+!! S020.leftover  found: `=>`
+  log.info(title)
+}
+--- after the quick fix
+function void save(string title) {
+  log.info(title)
+}
+
+=== What `T` can be, inside the `< >` of a function
+From: TS, Java, Rust, Swift.
+Two of them on a line are one error.
+--- wrong
+interface Named { function string name() }
+function string label<T «extends Named»>(T value) { return value.name() }
+!! S198.limit  name: T
+function T? first<T«: Named»>(List<T> items) { return items.first }
+!! S198.limit  name: T
+function T? both<T «extends Named», U extends Comparable>(List<T> items, U other) { return items.first }
+!! S198.limit  name: T
+--- after the quick fix
+interface Named { function string name() }
+function string label<T>(T value) where T is Named { return value.name() }
+function T? first<T>(List<T> items) where T is Named { return items.first }
+function T? both<T, U>(List<T> items, U other) where T is Named, U is Comparable { return items.first }
+--- corrected
+function string label<T>(T value) { return "@{value}" }
+function T? first<T>(List<T> items) { return items.first }
+
+=== Fields that `T` has to have, inside the `< >` of a function
+From: TS.
+There's no `interface` to write, so there's no quick fix.
+--- wrong
+function T? first<T «extends { id: string }»>(List<T> items) { return items.first }
+!! S198.limit  name: T
+--- corrected
+interface WithId { function string id() }
+function T? first<T>(List<T> items) where T is WithId { return items.first }
+
+=== What `T` can be, behind the name of a type
+From: TS, Java, Rust, Swift.
+--- wrong
+record Box<T «extends Comparable»> { T value }
+!! S198.limit-elsewhere  name: T
+union Tree<T«: Comparable»> = Leaf | Node(T value)
+!! S198.limit-elsewhere  name: T
+function T open<T>(Box<T> box, Tree<T> tree) { return box.value }
+--- after the quick fix
+record Box<T> { T value }
+union Tree<T> = Leaf | Node(T value)
+function T open<T>(Box<T> box, Tree<T> tree) { return box.value }
+
+=== What `T` can be, behind the name of a component
+From: TS, React.
+--- wrong, ui/table.component.lr
+component Table<T «extends Comparable»>(List<T> rows) { <p>@{rows.length}</p> }
+!! S198.limit-elsewhere  name: T
+--- after the quick fix
+component Table<T>(List<T> rows) { <p>@{rows.length}</p> }
+--- corrected
+component Table<T>(List<T> rows, number compare(T a, T b)) { <p>@{rows.length}</p> }
+
+=== A colon behind `where T`
+From: Rust, C#.
+--- wrong
+function T? largest<T>(List<T> items) where T«:» Comparable { return items.first }
+!! S020.instead  right: is, wrong: :
+--- after the quick fix
+function T? largest<T>(List<T> items) where T is Comparable { return items.first }
+
+=== `where` on a record or a component
+From: Rust, C#.
+--- wrong, ui/table.component.lr
+record Box<T> «where T is Comparable» { T value }
+!! S198.limit-elsewhere  name: T
+component Table<T>(List<T> rows) «where T is Comparable» { <p>@{rows.length}</p> }
+!! S198.limit-elsewhere  name: T
+--- after the quick fix
+record Box<T> { T value }
+component Table<T>(List<T> rows) { <p>@{rows.length}</p> }
+--- lookalike
+record Box { number value }
+impl Box {
+  function T? larger<T>(List<T> items) where T is Comparable { return items.first }
+}
+component Table<T>(List<T> rows, number compare(T a, T b)) { <p>@{rows.length}</p> }
+
+=== `< >` behind the interface after `where`
+From: Java, TS.
+--- wrong
+function T? largest<T>(List<T> items) where T is Comparable«<T>» { return items.first }
+!! S112
+--- after the quick fix
+function T? largest<T>(List<T> items) where T is Comparable { return items.first }
+
+=== `self` in front of another parameter
+From: Python, Rust.
+--- wrong
+record Point { number x }
+impl Point {
+  function number wide(«self», number scale) { return self.x * scale }
+!! parameter: self
+}
+--- corrected
+record Point { number x }
+impl Point {
+  function number wide(number scale) { return self.x * scale }
+}
+--- lookalike
+record Point { number x }
+interface Same { function boolean same(Self other) }
+impl Same for Point {
+  function boolean same(Point other) { return self.x == other.x }
+}
+
+=== `...` in front of a parameter whose type stands behind it
+From: TS.
+--- wrong
+function number count(«...»values: number[]) { return values.length }
+!! parameter: ...
+function string joined(string first, «...»rest: string[]) { return first + rest.join(", ") }
+!! parameter: ...
+--- corrected
+function number count(List<number> values) { return values.length }
+function string joined(string first, List<string> rest) { return first + rest.join(", ") }
+
+=== A `?` behind a parameter's name
+From: TS.
+--- wrong
+function void greet(string name«?») { log.info(name ?? "Guest") }
+!! S199.question-mark
+--- after the quick fix
+function void greet(string? name) { log.info(name ?? "Guest") }
+
+=== A default for a parameter of a lambda or a field of a case
+From: JS.
+--- wrong
+(number) => number next = (number n «= 1») => n + 1
+!! S109.default  kind: parameter of a lambda
+union Shape = Circle(number radius «= 5») | Dot
+!! S109.default  kind: field of a case
+--- after the quick fix
+(number) => number next = (number n) => n + 1
+union Shape = Circle(number radius) | Dot
+--- lookalike
+function number next(number n = 1) { return n + 1 }
+record Circle { number radius = 5 }
+
+=== A field written like the first line of a function
+From: people who know Laros.
+A parameter may be written that way, and a field may not.
+--- wrong
+record Button { string label; «void clicked(number x)» }
+!! S109.parameters
+union Shape = Circle(«void changed(number radius)») | Dot
+!! S109.parameters
+--- corrected
+record Button { string label; (number) => void clicked }
+union Shape = Circle((number) => void changed) | Dot
+--- lookalike
+function void press(string label, void clicked(number x)) { clicked(label.length) }
+
+=== `< >` behind the name after `requires`
+From: Java, TS.
+--- wrong, lib/a.server.lr
+record Viewer { string id }
+export function void clear() requires Viewer«<string>» { }
+!! S112
+--- after the quick fix
+record Viewer { string id }
+export function void clear() requires Viewer { }
+
+=== `< >` between the name of a record and its fields
+From: TS, Rust.
+--- wrong
+record Part<T> { List<T> items }
+Part<number> numbers = Part«<number>» { items: [] }
+!! S113  name: Part
+--- after the quick fix
+record Part<T> { List<T> items }
+Part<number> numbers = Part { items: [] }
+--- lookalike
+function List<T> part<T>(List<T> items) { return items }
+List<number> none = part<number>([])
+boolean few = none.length < 3 && none.length > 1
+
+=== `<T>` behind the name of an interface or a newtype
+From: TS, Rust.
+--- wrong
+interface Shelf«<T>» { function number count() }
+!! S114.kind  kind: An interface
+newtype Id«<T>»(string)
+!! S114.kind  kind: A newtype
+--- corrected
+interface Shelf { function number count() }
+newtype Id(string)
+--- lookalike
+record Box<T> { T value }
+union Found<T> = Nothing | One(T value)
+function T open<T>(Box<T> box) { return box.value }
+
+=== `<T>` behind the name of a page
+From: Next.js.
+--- wrong, routes/page.lr
+page Home«<T>»() { <h1>Hello</h1> }
+!! S114.kind  kind: A page
+--- corrected
+page Home() { <h1>Hello</h1> }
+
+=== `<T>` behind the name of a store
+From: TS.
+--- wrong, ui/cart.store.lr
+store Cart«<T>» { mut List<T> items = [] }
+!! S114.kind  kind: A store
+--- corrected
+store Cart { mut List<string> items = [] }
+
+=== `impl<T>`
+From: Rust.
+--- wrong
+record Part<T> { List<T> items }
+impl«<T>» Part<T> { function number count() { return self.items.length } }
+!! S114.impl
+--- corrected
+record Part<T> { List<T> items }
+function number count<T>(Part<T> part) { return part.items.length }

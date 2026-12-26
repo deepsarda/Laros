@@ -4,6 +4,8 @@ done must leave it, which `LAROS_UPDATE_RECORDS=1` does.
 A `$` behind a name, as for a stream
 A `/* */` comment
 A `//` comment
+A `?` behind a parameter's name
+A `?` behind the name of a variable
 A `\` at a line's end in a text of several lines
 A `\` at a line's end in a text, to go on below
 A `\` at a line's end, to go on below
@@ -42,28 +44,41 @@ A calculation in braces
 A call at the top of a file
 A call at the top of a server file
 A call of a function that's nowhere
+A case with its fields in braces
+A case with its fields in braces and their types behind them
 A cast with `as`
 A character that nobody can see behind a name
 A choice with `? :`
+A colon behind `where T`
 A colon in front of a group of tokens
 A comma after an arm of a `match`
 A comma behind a value of a store
 A comma forgotten in a list over lines
 A comment with `/*` that's never closed
+A component as a class
 A component as a function
+A component as a function that takes all its props as one
+A component as a function, whose header goes over several lines
+A component as a function, whose props have a type
 A component that's nowhere
 A component that's nowhere, with the name of a tag of HTML
+A component whose tags stand behind an arrow
+A component whose types stand behind the names of its parameters
+A component with nothing after its first line
+A component without its `()`
 A condition partly in parentheses
 A constant beside the settings
 A constant of JavaScript beside the settings
 A dash in a database file's name
 A declaration in a condition
+A default for a parameter of a lambda or a field of a case
 A default that uses a parameter behind it
 A drawing that's imported in braces
 A field that's set twice
 A field with `=` and not `:`
 A field with a `-` in its name
 A field with no type
+A field written like the first line of a function
 A file in `db/` that ends like a server file
 A file in `db/` that's called like a page
 A file of the database that isn't there, beside others
@@ -79,10 +94,14 @@ A forgotten closing tag
 A fragment
 A function below the settings
 A function called like an import
+A function for every type, whose types stand behind their names
 A function for every type, without its `<T>`
+A function inside a component that gives back tags
 A function of a database file, imported by a page
 A function of a database file, imported by a server file
 A function of an interface that doesn't say what it gives back
+A function over several lines with no types
+A function over several lines, whose types stand behind their names
 A function that a client file keeps
 A function that a server file keeps, imported by a component
 A function that a server file keeps, imported by an ordinary file
@@ -93,25 +112,37 @@ A function that gives nothing back and doesn't say so
 A function that gives something back and doesn't say what
 A function that stands beside a page
 A function that starts with a capital letter
+A function whose code stands behind an arrow or an equals sign
+A function whose types stand behind their names and aren't all types of Laros
 A function with a `-` in its name
 A function with a bare `return` that doesn't say what it gives back
 A function with a body in an interface
+A function with a capital letter and types behind its names, that shows nothing
+A function with a capital letter that shows nothing
+A function with four parameters, whose types stand behind their names
 A function with no types
+A function with nothing after its first line
 A function with types behind its parameters, and none for what it gives back
+A function without its `()`
 A half-typed member
 A handler kept in a variable
 A hex number that starts with a capital letter
 A hex number with a letter behind `F`
 A key that isn't in the config file
 A keyword spelled wrong
+A lambda whose types stand behind its two names
+A lambda with a type behind its parentheses
 A lambda with no types
 A lambda with types behind the names
+A layout as a function
 A layout outside of `routes/`
 A length of time with a capital letter
 A length of time with a word for its unit
 A letter that names can't have
 A line that ends in a carriage return alone
 A list as a pattern
+A longer type behind the name that isn't one in Laros
+A longer type behind the name that's one in Laros too
 A loop at the top of a file
 A loop that counts inside another one
 A loop with a `:` and no braces
@@ -143,10 +174,13 @@ A new variable with no type, and its name misspelled below
 A new variable with no type, and one of the same name in another function
 A new variable with no type, whose value doesn't show it
 A newtype of several types
+A newtype of several types in its parentheses
 A newtype with a colon, or with nothing in front of its type
+A newtype with a name behind its type
 A newtype with an attribute and an equals sign
 A newtype with an equals sign
 A newtype with no type yet
+A newtype with nothing behind its name
 A newtype without its first parenthesis
 A number of five digits that starts with a `0`
 A number that starts with a `0`
@@ -155,11 +189,14 @@ A number with a unit of CSS
 A number with a unit of CSS that starts like an exponent
 A number with a unit that starts with a `0`
 A package that's set up at the top of an ordinary file
+A page and a component as functions in one file
 A page as a function
+A page as a function that waits for its data
 A page file in the wrong folder
 A page or a component without its `()`
 A page that uses a function its server file keeps
 A page whose file starts with a capital letter
+A page with nothing after its first line
 A page, imported by a name without braces
 A page, imported by another file
 A parameter that starts with a digit
@@ -262,6 +299,7 @@ An address of its own outside of `routes/`
 An address with a space in it, in a style
 An address without its quotes
 An arrow function in a constant
+An arrow in front of a function's braces
 An assignment as a handler
 An attribute or a clause on a function of an interface
 An attribute with `{…}`
@@ -309,12 +347,17 @@ Blocks without braces, on the line below
 Closing tags the wrong way round
 Code at the top of a file
 Colors with no `tokens` around them
+Components kept in a constant
 Destructuring a record
 Empty parentheses behind a case
 Every kind of `type X = …`
 Every type of a function behind its name
+Fields in braces in place of a type
+Fields that `T` has to have, inside the `< >` of a function
 Four of them in front of a line, from a website
 Functions kept in a variable
+Functions of a component whose types stand behind their names
+Functions of a type whose types stand behind their names
 Functions without the word `function`
 Half an emoji
 Items without a type
@@ -327,10 +370,12 @@ Loops that count
 Loops with `in` and no type
 Loops without parentheses
 Names in a function's type
+Names in the type of a function, in every place
 One type behind its name
 Only zeros
 Optional value with `user!`
 Pairs in a loop
+Parameters of a component and a lambda without a type
 Parameters of a function taken apart
 Parameters of a lambda taken apart
 Parameters with no types, in a function that has its own
@@ -344,6 +389,7 @@ Several early `return`s
 Several names of a page's file, each on a line of its own
 Several parameters or fields without a type
 Several things around the settings
+Several types with a `|` between them, in every place
 Several variables in a component
 Several variables on one line
 Several variables over two lines
@@ -377,6 +423,8 @@ The settings of Vite, in the file of Laros
 The sign of an amount in front of a number
 The start of a hex number with nothing behind it
 The tokens in a folder
+The type behind the name with nothing in between
+The type on both sides of the name
 The whole file of a page
 The wide space of a Chinese or Japanese keyboard
 The word `config` with a `:` behind it
@@ -391,10 +439,15 @@ Two patterns of one case that make different names
 Two points between two numbers
 Types and functions of other languages, used below
 Types in `< >` on a function of an interface
+Types of TypeScript for an environment variable
 Units of size and time that Laros doesn't have
 Values taken apart in a loop that shows tags
 Values taken apart into variables
 Variables without a value
+What `T` can be, behind the name of a component
+What `T` can be, behind the name of a type
+What `T` can be, inside the `< >` of a function
+What a function gives back stands behind its parentheses
 Words that start a declaration, spelled wrong
 Words that start a statement of a component, spelled wrong
 Words that start a statement, spelled wrong
@@ -408,10 +461,18 @@ Words that start a statement, spelled wrong
 `${name}`
 `${…}` in an attribute's quotes
 `'use client'` in single quotes
+`...` in front of a parameter whose type stands behind it
 `:` in `env`
+`< >` behind the interface after `where`
+`< >` behind the name after `requires`
+`< >` between the name of a record and its fields
+`<T>` behind the name of a page
+`<T>` behind the name of a store
+`<T>` behind the name of an interface or a newtype
 `<script>` in a component
 `===`
 `=` where `==` is meant
+`[]` behind a type, in every place
 `and`, `or`, `not`
 `async function`
 `async` behind an `export` or an `expose`
@@ -442,12 +503,15 @@ Words that start a statement, spelled wrong
 `for x in xs {`
 `if (…) { … }` in a tag, with no `@`
 `if let`
+`impl<T>`
 `import Link from "next/link"`
 `in` or `:` where only the `of` is wrong
 `interface User { id: string }`
 `let mut x = 0;`
 `let` for a value that changes
 `match p { … }`, with commas
+`mut` in front of `url` and `local`
+`mut` together with `derived`, `ref` or `source`
 `new Set()`
 `new` with a class of one's own
 `null` in a union
@@ -471,6 +535,7 @@ Words that start a statement, spelled wrong
 `return` to show nothing
 `return` with a value in an `after response`
 `self` in a store
+`self` in front of another parameter
 `self` outside an `impl`
 `string | null`
 `string[]`
@@ -480,7 +545,9 @@ Words that start a statement, spelled wrong
 `try` and `catch`
 `type User = { … }`
 `type X { … }`
+`url` and `local` without `mut`
 `useState`
+`where` on a record or a component
 `x = 5` with no type
 `{#each names as name}`
 `{#if open}`
@@ -491,4 +558,5 @@ Words that start a statement, spelled wrong
 `{open && <p/>}`
 `{open ? <a/> : <b/>}`
 `{{ name }}`
+`| null` behind a type, in every place
 `|v| v + 1`

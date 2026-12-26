@@ -15,6 +15,7 @@ mod file_kind;
 mod item_tree;
 mod literal;
 mod misplaced;
+mod new_import;
 mod resolve;
 mod scope;
 mod settings;
@@ -54,6 +55,7 @@ pub use literal::{
     DurationUnit, Literal, NumberBits, SizeUnit, decode_percent_token, normalize_markup_text,
 };
 pub use misplaced::misplaced_items;
+pub use new_import::ImportingFile;
 pub use resolve::{
     BodyResolution, MissingName, NamesToOffer, ProjectMember, Resolution, ResolveAnchor, UsedAs,
     provided_names, resolve_body, resolve_body_in_project, resolve_signature_body,

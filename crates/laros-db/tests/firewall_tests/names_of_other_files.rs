@@ -4,8 +4,8 @@
 //! that misses no name, nobody asks (Compiler → 9. Incremental builds and the 50 ms target).
 
 use laros_base::Name;
-use laros_db::{LarosDb, NameId, front_end_diagnostics, shown_diagnostics};
-use laros_diagnostics::{NoteId, messages::F007};
+use laros_db::{DbLocate, LarosDb, NameId, front_end_diagnostics, shown_diagnostics};
+use laros_diagnostics::{Change, Locate, NoteId, Place, messages::F007};
 
 use crate::{
     Keys, REPARSE, SCOPE, Shown, executed_queries, forget_executed_queries, fp, queries, shown,
@@ -29,6 +29,17 @@ const OF_CART: (&str, &[&str]) = ("`cart`", &["files_with_name"]);
 const OF_TOTAL: (&str, &[&str]) = ("`total`", OF_CART.1);
 const EXPORTS: &[&str] = &["file_exports"];
 
+/// What a file with an error reads again when its lines move: its own rules and its places. Each
+/// declaration's body is lowered again, comes out equal, and is resolved no second time.
+const PLACES: &[&str] = &["validate", "file_item_source_map", "line_map"];
+const LOWERED: &[&str] = &[
+    "lowered_body_pair",
+    "body",
+    "body_source_map",
+    "lowered_signature_body_pair",
+    "signature_body",
+];
+
 /// A project whose shown errors are read after each edit.
 struct Project(LarosDb);
 
@@ -50,6 +61,31 @@ impl Project {
         let file = self.0.laros_file(&fp(path)).expect("a Laros file");
         let errors = shown(&self.0, &shown_diagnostics(&self.0, file));
         errors.into_iter().map(said).collect()
+    }
+
+    /// What the edits of the errors of `path` insert, each with its place in the file.
+    fn written(&self, path: &str) -> Vec<(u32, String)> {
+        let file = self.0.laros_file(&fp(path)).expect("a Laros file");
+        let locate = DbLocate::new(&self.0);
+        let mut written = Vec::new();
+        for edit in shown_diagnostics(&self.0, file)
+            .into_iter()
+            .filter_map(|error| error.edit)
+        {
+            for change in &edit.changes {
+                let Change::Text {
+                    at,
+                    place: Place::Before,
+                    text,
+                } = change
+                else {
+                    panic!("it doesn't insert: {change:?}");
+                };
+                let at = locate.range(at).expect("a place").start();
+                written.push((at.into(), text.clone()));
+            }
+        }
+        written
     }
 
     /// What has run since the last time, each query with the file, the name or the item it ran for.
@@ -157,6 +193,35 @@ fn an_edit_of_the_file_that_misses_the_name_looks_nothing_up_again() {
     project.set(USER, &USER_SRC.replace("cart()", "cart() + 1"));
     assert_eq!(project.told(USER), told);
     assert_eq!(project.lookups(), []);
+}
+
+/// Where the import goes is worked out where the errors are shown, from the text as it is then. So a line that
+/// moves the file's imports resolves no name again, and the import is written at the new place.
+#[test]
+fn a_comment_that_moves_the_imports_moves_the_one_that_is_written_and_resolves_nothing_again() {
+    let import = "import { cart } from \"~/lib/shop\"\n";
+    let comment = "<!-- What it's for. -->\n";
+    for (imports, at, written) in [
+        ("import { other } from \"./other\"\n", 0, import),
+        ("import { more } from \"./shop\"\n", 9, "cart, "),
+    ] {
+        let user = format!("{imports}{USER_SRC}");
+        let shop = format!("{CART_SRC}number more = 1\n");
+        let mut project = Project::new(&[(SHOP, &shop), (OTHER, OTHER_SRC), (USER, &user)]);
+        let told = [shared_by("cart", SHOP)];
+        assert_eq!(project.told(USER), told);
+        assert_eq!(project.written(USER), [(at, String::from(written))]);
+        forget_executed_queries(&project.0);
+
+        project.set(USER, &format!("{comment}{user}"));
+        assert_eq!(project.told(USER), told);
+        let keys = Keys::files(&project.0, &[SHOP, OTHER, USER]).items(&project.0, USER);
+        let read_again = queries(&[(USER, REPARSE), (USER, PLACES), ("f", LOWERED)]);
+        assert_eq!(executed_queries(&project.0, &keys), read_again, "{imports}");
+        let moved = u32::try_from(comment.len()).expect("a short line");
+        assert_eq!(project.written(USER), [(at + moved, String::from(written))]);
+        project.assert_ran("nothing more for the place", &[]);
+    }
 }
 
 /// Each query runs once, and nothing of the file that misses the name does.

@@ -24,7 +24,7 @@ enum Rank {
 impl Rank {
     fn of(error: &Diagnostic) -> Self {
         // `lambda v: v + 1` is another language's, though only the name lookup finds the word.
-        if has_a_row(error) || error.code().as_str().starts_with('S') {
+        if has_a_row(error) || error.code().is_syntax() {
             Self::Writing
         } else {
             Self::Meaning

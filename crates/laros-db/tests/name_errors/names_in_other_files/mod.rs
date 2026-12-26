@@ -1,18 +1,22 @@
 //! A name that this file doesn't declare or import, and another file of the project shares: the error names
-//! that file and writes the import. Whatever import it writes compiles, once it stands at the file's top.
+//! that file and shows the import. Whatever import it shows compiles, once it stands at the file's top. With
+//! one such file, `laros fix` writes it.
 
 mod different_kinds;
+mod imports_laros_fix_writes;
 mod lookalikes;
 mod several_files;
 mod uses_of_one_name;
+mod when_laros_fix_writes_no_import;
 mod words_of_other_languages;
 
-use laros_db::{LarosDb, shown_diagnostics};
+use laros_db::{DbLocate, LarosDb, shown_diagnostics};
 use laros_diagnostics::{
     Arg, NoteId,
     messages::{F007, F034},
 };
 
+use crate::edits::{as_one_replacement, bytes_of};
 use crate::{Expected, Line, error, fp, line_of, no_type, project, sentences, unknown, unmark};
 
 /// What the message says about a name of a value or a tag, and of a type.
@@ -40,8 +44,17 @@ impl Missing {
         }
     }
 
-    /// The error at `name`, which `files` share, in this order.
+    /// The error at `name`, which `files` share, in this order. With one file, its import is written.
     pub(crate) fn shared_by(self, name: &str, files: &[&str]) -> Expected {
+        let told = self.told_of(name, files);
+        match files {
+            [only] => told.importing(&import_of(name, only)),
+            _ => told,
+        }
+    }
+
+    /// The same where no import is written, however many `files` there are.
+    pub(crate) fn told_of(self, name: &str, files: &[&str]) -> Expected {
         let lines = files.iter().map(|file| import_line(name, file)).collect();
         self.saying(name, lines)
     }
@@ -89,24 +102,61 @@ fn assert_shown(files: &[(&str, &str)], expected: &[Expected]) {
 }
 
 /// Asserts that the last of `files`, whose uses of `name` have no error but that it's `missing`, is told of
-/// `sharing`, at its one mark, and that each import this writes makes the project one with no error.
+/// `sharing`, at its one mark. Each import that this shows makes the project one with no error, and so does
+/// what `laros fix` writes, which is something with one such file alone.
 #[track_caller]
 fn assert_told(files: &[(&str, &str)], missing: Missing, name: &str, sharing: &[&str]) {
     assert_shown(files, &[missing.shared_by(name, sharing)]);
     for path in sharing {
         assert_compiles_with(files, &import_of(name, path));
     }
+    let written = after_an_edit(files);
+    assert_eq!(written.is_some(), sharing.len() == 1, "{files:?}");
+    if let Some(text) = written {
+        assert_compiles_as(files, &text);
+    }
 }
 
 /// Asserts that the project `files` has no error once the last of them starts with `import`.
 #[track_caller]
 fn assert_compiles_with(files: &[(&str, &str)], import: &str) {
-    let ((path, marked), others) = files.split_last().expect("a file");
-    let text = format!("{import}\n{}", unmark(marked).0);
-    let mut files = others.to_vec();
-    files.push((*path, &text));
+    let (_, marked) = files.last().expect("a file");
+    assert_compiles_as(files, &format!("{import}\n{}", unmark(marked).0));
+}
+
+/// Asserts that the project `files` has no error once the last of them is `text`.
+#[track_caller]
+fn assert_compiles_as(files: &[(&str, &str)], text: &str) {
+    let files = with_last(files, text);
     let (db, _) = project(&files);
     assert_eq!(shown_in(&db, &files), Vec::<Line>::new(), "{files:?}");
+}
+
+/// `files` with `text` as the last of them.
+fn with_last<'a>(files: &[(&'a str, &'a str)], text: &'a str) -> Vec<(&'a str, &'a str)> {
+    let mut files = files.to_vec();
+    files.last_mut().expect("a file").1 = text;
+    files
+}
+
+/// The last of `files` once `laros fix` has written the first edit of the errors that people see there. `None`:
+/// it writes none.
+#[track_caller]
+fn after_an_edit(files: &[(&str, &str)]) -> Option<String> {
+    let (path, marked) = files.last().expect("a file");
+    let (db, _) = project(files);
+    let file = db.laros_file(&fp(path)).expect("a Laros file");
+    let edit = shown_diagnostics(&db, file)
+        .into_iter()
+        .find_map(|error| error.edit.filter(|edit| edit.safe))?;
+    let locate = DbLocate::new(&db);
+    let (written, over) = as_one_replacement(&edit.changes, |at| {
+        assert_eq!(at.file(), Some(&fp(path)));
+        bytes_of(&locate, at)
+    });
+    let mut text = unmark(marked).0;
+    text.replace_range(over.start as usize..over.end as usize, &written);
+    Some(text)
 }
 
 const SHOP: &str = "lib/shop.lr";

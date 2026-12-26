@@ -1,0 +1,204 @@
+Components, pages and layouts written as React and Next.js write them. Each is one error, which stands for
+the whole of it: what's wrong inside shows on the next run. The component is declared all the same.
+
+=== A layout as a function
+From: Next.js.
+--- wrong, routes/layout.lr
+«export default function RootLayout({ children }) {
+!! S179.layout
+  return <main>{children}</main>
+}»
+--- corrected
+layout RootLayout(Markup children) {
+  <main>@{children}</main>
+}
+
+=== A component as a function, whose props have a type
+From: React with TypeScript.
+--- wrong, ui/panel.component.lr
+«interface PanelProps {
+!! S175
+  title: string
+}»
+
+«export default function Panel({ title }: PanelProps) {
+!! S179.component
+  return <h2 className="big">{title}</h2>
+}»
+--- with ui/app.component.lr
+import { Panel } from "./panel.component"
+component App() { <Panel title="Tea" /> }
+--- corrected
+component Panel(string title) {
+  <h2 class="big">@{title}</h2>
+}
+
+=== A component as a function, whose header goes over several lines
+From: React.
+--- wrong, ui/panel.component.lr
+«export function Panel({
+!! S179.component
+  title,
+  price = 5,
+  onSave,
+}) {
+  const label = title + price
+  return <button onClick={onSave}>{label}</button>
+}»
+component App() { <Panel title="Tea" /> }
+--- corrected
+component Panel(string title, number price = 5, void onSave()) {
+  <button on:click=@{onSave}>@{title} @{price}</button>
+}
+component App() { <Panel title="Tea" /> }
+
+=== A component as a function that takes all its props as one
+From: React.
+--- wrong, ui/panel.component.lr
+«function Panel(props) {
+!! S179.component
+  return <h2>{props.title}</h2>
+}»
+--- corrected
+component Panel(string title) {
+  <h2>@{title}</h2>
+}
+--- lookalike
+record Item { string title }
+component Panel(Item props) {
+  <h2>@{props.title}</h2>
+}
+
+=== Components kept in a constant
+From: React.
+They aren't functions kept in a constant: what they give back are tags.
+--- wrong, ui/panel.component.lr
+«const Panel = ({ title }) => <h2>{title}</h2>»
+!! S179.component
+«export const Row = ({ title }: RowProps) => <li>{title}</li>»
+!! S179.component
+«const Note: React.FC<NoteProps> = ({ text }) => {
+!! S179.component
+  return (
+    <p>{text}</p>
+  )
+}»
+component App() {
+  <Panel title="Tea" />
+  <Row title="Milk" />
+  <Note text="Soon" />
+}
+--- corrected
+component Panel(string title) { <h2>@{title}</h2> }
+component Row(string title) { <li>@{title}</li> }
+component Note(string text) { <p>@{text}</p> }
+component App() {
+  <Panel title="Tea" />
+  <Row title="Milk" />
+  <Note text="Soon" />
+}
+--- lookalike
+component Panel(string title, List<string> names) {
+  (string) => Markup row = (string name) => <li>@{name}</li>
+  <h2>@{title}</h2>
+  <ul>@{names.map(row)}</ul>
+}
+
+=== A page as a function that waits for its data
+From: Next.js.
+The names inside it wait for the next run too.
+--- wrong, routes/blog/[slug]/page.lr
+«export default async function BlogPost({ params }) {
+!! S179.page
+  const post = await getPost(params.slug)
+  return <h1>{post.title}</h1>
+}»
+--- corrected
+import { getPost } from "~/lib/posts.server"
+import { Post } from "~/lib/post"
+page BlogPost(string slug) {
+  derived Post post = await getPost(slug)
+  <h1>@{post.title}</h1>
+}
+--- with lib/posts.server.lr
+import { Post } from "./post"
+@public
+expose function Post getPost(string slug) { return Post { title: slug } }
+--- with lib/post.lr
+record Post { string title }
+
+=== A page and a component as functions in one file
+From: Next.js.
+The one behind `export default` is the page.
+--- wrong, routes/page.lr
+«function Row({ title }) {
+!! S179.component
+  return <li>{title}</li>
+}»
+
+«export default function Home() {
+!! S179.page
+  return <ul><Row title="Tea" /></ul>
+}»
+--- corrected
+import { Row } from "~/ui/row.component"
+page Home() {
+  <ul><Row title="Tea" /></ul>
+}
+--- with ui/row.component.lr
+component Row(string title) { <li>@{title}</li> }
+
+=== A component as a class
+From: React.
+One error for the class, and none for the type behind `extends` or for what's inside.
+--- wrong, ui/panel.component.lr
+class Panel extends React.Component<PanelProps> {
+!! declaration: class
+  state = { open: false }
+  render() {
+    return <h2 onClick={() => this.setState({ open: true })}>{this.props.title}</h2>
+  }
+}
+component App() { <Panel title="Tea" /> }
+--- corrected
+component Panel(string title) {
+  mut boolean open = false
+  <h2 on:click=@{() => open = true}>@{title}</h2>
+}
+component App() { <Panel title="Tea" /> }
+
+=== A function with a capital letter that shows nothing
+From: C#, slips.
+It gives back no tags, so it isn't a component.
+--- wrong
+function «Total(a, b)» { return a + b }
+!! S103.function-and-parameters  name: Total
+--- corrected
+function number total(number a, number b) { return a + b }
+--- lookalike, ui/panel.component.lr
+component Total(number a, number b) { <b>@{a + b}</b> }
+
+=== A function with a capital letter and types behind its names, that shows nothing
+From: TS.
+--- wrong
+function Total(«price: number»): number { return price * 2 }
+!! S104.function
+--- left by the quick fix
+function number Total(number price) { return price * 2 }
+--- corrected
+function number total(number price) { return price * 2 }
+
+=== A function inside a component that gives back tags
+From: React, Svelte.
+With a lowercase letter it's a function in Laros as well, and only its type is missing.
+--- wrong, ui/panel.component.lr
+component Panel(string title) {
+  function «head»() { return <h2>@{title}</h2> }
+!! S103.function-with-a-value  name: head
+  <div>@{head()}</div>
+}
+--- corrected
+component Panel(string title) {
+  function Markup head() { return <h2>@{title}</h2> }
+  <div>@{head()}</div>
+}

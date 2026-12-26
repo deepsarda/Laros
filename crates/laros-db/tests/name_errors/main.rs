@@ -28,6 +28,7 @@ mod correct_defaults_unions_and_values;
 mod declarations_behind_words_of_other_languages;
 mod declarations_with_a_slip;
 mod declarations_without_a_value;
+mod edits;
 mod edits_that_write_the_declaration;
 mod empty_import_names;
 mod first_letters_in_other_files;
@@ -107,10 +108,12 @@ use std::ops::Range;
 use laros_base::FilePath;
 use laros_db::{DbLocate, LarosDb, diagnostics_in_project, shown_diagnostics};
 use laros_diagnostics::{
-    Anchor, Arg, Change, Code, Diagnostic, Locate, Message, NoSource, NoteId, Place,
+    Anchor, Arg, Change, Code, Diagnostic, Message, NoSource, NoteId,
     messages::{F007, F034, F036, S020, S106},
     words,
 };
+
+use edits::{Insertion, as_one_replacement, bytes_of, with_rename, with_rewrite, with_safety};
 
 /// An error a marked project expects at one of its marks.
 #[derive(Debug, Clone)]
@@ -125,6 +128,8 @@ pub struct Expected {
     changes_the_program: bool,
     /// The text behind the mark that `rewrite` replaces too.
     and_after: String,
+    /// What `laros fix` writes somewhere else in the file, for an error whose edit is that.
+    insertion: Option<Insertion>,
     /// The path `laros fix` gives the file, for an error at a file whose name is the mistake.
     rename: Option<String>,
 }
@@ -149,6 +154,7 @@ pub fn error_in_full(code: Code, message: &str, fix: &str) -> Expected {
         rewrite: None,
         changes_the_program: false,
         and_after: String::new(),
+        insertion: None,
         rename: None,
     }
 }
@@ -188,12 +194,42 @@ impl Expected {
         }
     }
 
+    /// `laros fix` writes `import` above the file's first import, or at the top of a file with none.
+    pub fn importing(self, import: &str) -> Self {
+        Self {
+            insertion: Some(Insertion::Import(String::from(import))),
+            ..self
+        }
+    }
+
+    /// `laros fix` writes `text` in front of the first `before` in the file.
+    pub fn inserting(self, text: &str, before: &str) -> Self {
+        let (before, text) = (String::from(before), String::from(text));
+        Self {
+            insertion: Some(Insertion::Before { before, text }),
+            ..self
+        }
+    }
+
+    /// The edit goes by one of several meanings, so it isn't a safe one.
+    pub fn that_some_mean(self) -> Self {
+        Self {
+            changes_the_program: true,
+            ..self
+        }
+    }
+
     /// `laros fix` renames the file it's at to `path`.
     pub fn renamed_to(self, path: &str) -> Self {
         Self {
             rename: Some(String::from(path)),
             ..self
         }
+    }
+
+    /// Its code and its sentences.
+    fn words(&self) -> String {
+        in_full(self.code, &self.message, &self.fix)
     }
 
     /// What it says at `at`, a mark of the file `text`.
@@ -208,17 +244,22 @@ impl Expected {
         let end = at.end + u32::try_from(self.and_after.len()).expect("a short text");
         let over = (end != at.end).then_some(at.start..end);
         assert_eq!(self.rename, None);
-        let rewrite = self.rewrite.as_deref().map(|text| (text, over));
-        let words = in_full(self.code, &self.message, &self.fix);
-        let words = with_rewrite(words, rewrite);
+        let inserted = self.insertion.clone().map(|it| it.into_file(text));
+        let rewrite = match &inserted {
+            Some((written, at)) => {
+                assert_eq!(self.rewrite, None);
+                Some((written.as_str(), Some(at.clone())))
+            }
+            None => self.rewrite.as_deref().map(|text| (text, over)),
+        };
+        let words = with_rewrite(self.words(), rewrite);
         with_safety(words, self.changes_the_program)
     }
 
     /// What it says at a file as a whole, where there's nothing to rewrite.
     fn said_of_a_file(&self) -> String {
         assert_eq!(self.rewrite, None);
-        let words = in_full(self.code, &self.message, &self.fix);
-        with_rename(words, self.rename.as_deref())
+        with_rename(self.words(), self.rename.as_deref())
     }
 }
 
@@ -499,12 +540,7 @@ pub fn assert_no_errors(files: &[(&str, &str)]) {
 
 fn line_of(db: &LarosDb, d: &Diagnostic, says: fn(&Message, &DbLocate<'_>) -> String) -> Line {
     let locate = DbLocate::new(db);
-    let bytes = |anchor: &Anchor| {
-        let range = locate
-            .range(anchor)
-            .unwrap_or_else(|| panic!("{:?} at {anchor:?} places nowhere", d.code()));
-        u32::from(range.start())..u32::from(range.end())
-    };
+    let bytes = |anchor: &Anchor| bytes_of(&locate, anchor);
     assert_eq!(d.chain.as_ref(), &[], "{:?} has a chain", d.code());
     let at = (!matches!(d.anchor, Anchor::File(_))).then(|| bytes(&d.anchor));
     let rename = d.edit.as_ref().and_then(|edit| match &edit.changes[..] {
@@ -531,35 +567,6 @@ fn line_of(db: &LarosDb, d: &Diagnostic, says: fn(&Message, &DbLocate<'_>) -> St
     (file.to_string(), at, with_rename(words, rename))
 }
 
-/// What `changes` write, and over what: each replaces what stands right behind the one before it, like the
-/// `f` and the string of `f"hi {name}"`.
-#[track_caller]
-fn as_one_replacement(
-    changes: &[Change],
-    bytes: impl Fn(&Anchor) -> Range<u32>,
-) -> (String, Range<u32>) {
-    let mut written = String::new();
-    let mut over: Option<Range<u32>> = None;
-    for change in changes {
-        let Change::Text {
-            at,
-            place: Place::Replace,
-            text,
-        } = change
-        else {
-            panic!("the edit isn't a replacement: {changes:?}");
-        };
-        let at = bytes(at);
-        let start = over.map_or(at.start, |before| {
-            assert_eq!(before.end, at.start, "{changes:?}");
-            before.start
-        });
-        over = Some(start..at.end);
-        written += text;
-    }
-    (written, over.expect("a change"))
-}
-
 /// What `message` says, with its code.
 fn sentences(message: &Message, locate: &DbLocate<'_>) -> String {
     in_full(message.code(), &message.text(locate), &message.help(locate))
@@ -568,34 +575,6 @@ fn sentences(message: &Message, locate: &DbLocate<'_>) -> String {
 /// An error's code and its sentences.
 fn in_full(code: Code, message: &str, fix: &str) -> String {
     format!("{code:?}: {message}\n{fix}")
-}
-
-/// `words`, and what `laros fix` writes: its text, and where, when that isn't the error's own place.
-fn with_rewrite(words: String, rewrite: Option<(&str, Option<Range<u32>>)>) -> String {
-    let rewrite = rewrite.map_or_else(String::new, |(text, over)| {
-        let over = over.map_or_else(String::new, |over| {
-            format!(" over {}..{}", over.start, over.end)
-        });
-        format!(" [writes {text}{over}]")
-    });
-    words + &rewrite
-}
-
-/// `words`, and whether what `laros fix` writes changes what the program does.
-fn with_safety(words: String, changes_the_program: bool) -> String {
-    if changes_the_program {
-        format!("{words} [changes what the code does]")
-    } else {
-        words
-    }
-}
-
-/// `words`, and the path that `laros fix` gives the file, if any.
-fn with_rename(words: String, rename: Option<&str>) -> String {
-    match rename {
-        Some(path) => format!("{words} [renames it to {path}]"),
-        None => words,
-    }
 }
 
 /// `marked` without its marks, and the range each of them marks, in the order they open.

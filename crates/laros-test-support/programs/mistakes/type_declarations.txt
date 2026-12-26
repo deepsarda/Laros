@@ -338,6 +338,49 @@ union Size = Small | Large
 record User { string name }
 record Row { Id id; Size size; User user }
 
+=== A newtype with a name behind its type
+From: Java, C#, Kotlin.
+--- wrong
+newtype Email(string «value»)
+!! S178.name
+newtype Tags(List<string> «all»)
+!! S178.name
+function string textOf(Email email, Tags tags) { return email.value }
+--- after the quick fix
+newtype Email(string)
+newtype Tags(List<string>)
+function string textOf(Email email, Tags tags) { return email.value }
+--- lookalike
+record Email { string value }
+function string textOf(Email email) { return email.value }
+
+=== A newtype of several types in its parentheses
+From: Java, C#, Kotlin, Rust.
+--- wrong
+«newtype User(string name, number age)»
+!! S178.several-types
+«newtype Size(number, number)»
+!! S178.several-types
+record Row { User user; Size size }
+--- corrected
+record User { string name; number age }
+record Size { number width; number height }
+record Row { User user; Size size }
+--- lookalike
+record User { string name }
+newtype Sizes(Map<string, number>)
+newtype Choice((string, number) => boolean)
+
+=== A newtype with nothing behind its name
+From: unfinished.
+--- wrong
+«newtype Email»
+!! S178
+record User { Email email }
+--- corrected
+newtype Email(string)
+record User { Email email }
+
 === A function with a body in an interface
 From: Java, Rust.
 --- wrong

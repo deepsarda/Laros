@@ -95,8 +95,8 @@ fn declared(piece: &str) -> Option<&str> {
     (!is_import(piece) && importable.contains(&name)).then_some(name)
 }
 
-/// A project of most of the paths, and up to three edits, one after the other.
-pub(crate) fn edited_linked_project(rng: &mut Rng) -> Input {
+/// A project of most of the paths.
+fn new_project(rng: &mut Rng) -> Project {
     let mut project = Project::new();
     for &(path, kind) in PATHS {
         if rng.below(3) > 0 {
@@ -104,15 +104,34 @@ pub(crate) fn edited_linked_project(rng: &mut Rng) -> Input {
             project.insert(path, file);
         }
     }
-    let texts = |project: &Project| -> BTreeMap<&str, String> {
-        let files = project.iter();
-        files.map(|(path, file)| (*path, file.text())).collect()
-    };
-    let mut before = texts(&project);
-    let base = before.iter();
-    let mut files: Vec<(String, String)> = base
+    project
+}
+
+/// The text of each file, by its path.
+fn texts(project: &Project) -> BTreeMap<&'static str, String> {
+    let files = project.iter();
+    files.map(|(path, file)| (*path, file.text())).collect()
+}
+
+/// Its files as an input has them.
+fn files_of(texts: &BTreeMap<&str, String>) -> Vec<(String, String)> {
+    let files = texts.iter();
+    files
         .map(|(path, text)| ((*path).to_owned(), text.clone()))
-        .collect();
+        .collect()
+}
+
+/// A project of most of the paths, as it is before any edit.
+pub(crate) fn linked_project(rng: &mut Rng) -> Input {
+    let files = files_of(&texts(&new_project(rng)));
+    Input { files }
+}
+
+/// A project of most of the paths, and up to three edits, one after the other.
+pub(crate) fn edited_linked_project(rng: &mut Rng) -> Input {
+    let mut project = new_project(rng);
+    let mut before = texts(&project);
+    let mut files = files_of(&before);
     for edit in 1..=rng.between(1, 3) {
         change(rng, &mut project);
         let after = texts(&project);

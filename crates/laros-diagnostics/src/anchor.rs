@@ -143,7 +143,8 @@ pub enum BodyNode {
 /// Where a diagnostic points.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Anchor {
-    /// Text the lexer or the parser couldn't place, or a structural error of the syntax tree.
+    /// Text the lexer or the parser couldn't place, or a structural error of the syntax tree. Also the top of
+    /// a file, where an edit writes its first import.
     Syntax { file: FilePath, range: TextRange },
     /// Text outside a `.lr` tree: a binding file, Markdown and its frontmatter, a style block's
     /// CSS mapped back into its file.

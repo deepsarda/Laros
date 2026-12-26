@@ -9,7 +9,7 @@ use std::cmp::Reverse;
 
 use laros_base::{FilePath, Name};
 use laros_diagnostics::{
-    Anchor, Arg, Code, Diagnostic, Message, NoteId,
+    Anchor, Arg, Code, Diagnostic, Edit, Message, NoteId,
     messages::{F007, F034},
 };
 
@@ -17,6 +17,7 @@ use crate::declared_names::{DeclaredName, Sharing};
 use crate::exports::is_visible_to;
 use crate::file_kind::{FileKind, classify_file_kind};
 use crate::item_tree::{ItemKind, Shared};
+use crate::new_import::ImportingFile;
 use crate::scope::path_from_root;
 
 use super::ResolveAnchor;
@@ -190,21 +191,25 @@ const MOST_FILES: usize = 3;
 /// imported from, of those that `declare` it: the ones in the nearest folders first. Below them stands the
 /// near name that `error`, the one it has, offers.
 ///
+/// With one such file, its edit writes the import, unless the user `is_broken`: where an import goes, and what
+/// the file already imports, is only sure in a file that's written as Laros is.
+///
 /// `None` with no such file, where `error` says what there is to say.
 #[must_use]
 pub fn with_imports(
     error: &Diagnostic,
     missing: &MissingName,
-    user: &FilePath,
+    user: ImportingFile<'_>,
+    is_broken: bool,
     declare: &[DeclaredName],
 ) -> Option<Diagnostic> {
     let mut files: Vec<&FilePath> = declare
         .iter()
-        .filter(|&declared| missing.can_mean(declared, user))
+        .filter(|&declared| missing.can_mean(declared, user.path))
         .map(|declared| &declared.file)
         .collect();
     files.dedup();
-    files.sort_by_key(|file| Reverse(folders_in_common(file, user)));
+    files.sort_by_key(|file| Reverse(folders_in_common(file, user.path)));
     if files.is_empty() {
         return None;
     }
@@ -227,7 +232,8 @@ pub fn with_imports(
             lines.push(NoteId::MoreFilesHaveOne.with([more]));
         }
     }
-    if let Some(near) = error.message.word("near") {
+    let near = error.message.word("near");
+    if let Some(near) = near {
         lines.push(NoteId::DidYouMeanTheKeyword.with([near.clone()]));
     }
 
@@ -239,8 +245,17 @@ pub fn with_imports(
     } else {
         F007::InOtherFiles { name, imports }.into()
     };
+    let edit = match files[..] {
+        [only] if !is_broken => Some(Edit {
+            changes: Box::new([user.import(&missing.name, only)]),
+            // With a near name, it goes by one of two meanings.
+            safe: near.is_none(),
+        }),
+        _ => None,
+    };
     Some(Diagnostic {
         repeats: error.repeats,
+        edit,
         ..Diagnostic::new(message, at)
     })
 }

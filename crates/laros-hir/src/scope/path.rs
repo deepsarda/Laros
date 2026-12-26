@@ -118,21 +118,34 @@ pub(super) enum LocalLookup {
     OutsideProject,
 }
 
+/// The path in the project that `raw`, a local import's in `importer`, leads to, or `None` when it climbs
+/// above the project's root.
+fn path_in_project(importer: &FilePath, raw: &str) -> Option<FilePath> {
+    // A path from the root is one from the importer's folder that first climbs to the root, so a
+    // `..` in the middle is read alike in both forms: it goes up one folder from where the path is
+    // by then, and never above the root (Language specification → Modules → Imports, rule 2).
+    let from_importer = raw.strip_prefix("~/").map(|rest| {
+        let folders = importer.segments().count() - 1;
+        format!("./{}{rest}", "../".repeat(folders))
+    });
+    let written = from_importer.as_deref().unwrap_or(raw);
+    importer.resolve_relative(written).ok()
+}
+
+/// Whether the import path `raw` in `importer` names the Laros file `file`.
+pub(crate) fn names_laros_file(importer: &FilePath, raw: &str, file: &FilePath) -> bool {
+    is_local_path(raw)
+        && path_in_project(importer, &with_laros_ending(raw))
+            .is_some_and(|path| path == LocalTarget::LarosFile.meant_path(file))
+}
+
 pub(super) fn resolve_local_candidate(
     importer: &FilePath,
     candidate_raw: &str,
     target_kind: LocalTarget,
     project: &dyn ProjectView,
 ) -> LocalLookup {
-    // A path from the root is one from the importer's folder that first climbs to the root, so a
-    // `..` in the middle is read alike in both forms: it goes up one folder from where the path is
-    // by then, and never above the root (Language specification → Modules → Imports, rule 2).
-    let from_importer = candidate_raw.strip_prefix("~/").map(|rest| {
-        let folders = importer.segments().count() - 1;
-        format!("./{}{rest}", "../".repeat(folders))
-    });
-    let written = from_importer.as_deref().unwrap_or(candidate_raw);
-    let Ok(expected) = importer.resolve_relative(written) else {
+    let Some(expected) = path_in_project(importer, candidate_raw) else {
         return LocalLookup::OutsideProject;
     };
 

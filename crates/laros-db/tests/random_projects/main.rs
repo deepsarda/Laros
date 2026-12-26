@@ -32,6 +32,7 @@
 //! 10. Each project's check terminates, and none takes many times what others of its length do
 //!     (the runner's check). Time is linear in the text over each construct nested and repeated
 //!     (`growth`).
+//! 11. An import that's written for a missing name brings it in, and makes no error (`written_imports`).
 //!
 //! Each case runs on a thread with a 1 MiB stack; a failure prints its seed, its case index
 //! and its files, minimized and whole, and the command that runs it alone (see
@@ -54,5 +55,6 @@ mod properties;
 mod raw_bytes;
 mod syntax_errors;
 mod unknown_names;
+mod written_imports;
 
 pub(crate) use properties::check_project;

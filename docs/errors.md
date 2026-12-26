@@ -143,6 +143,10 @@ Everything else belongs in the documentation, on a page like "Coming from Python
 
 **A quick fix never changes what a program means.** A variable called `json` hides the module, so `json.stringify` in place of `JSON.stringify` would call the variable. There the error stays, without a quick fix.
 
+**A quick fix doesn't lead to the next mistake.** A missing word, sign or comma has one only if what stands behind it can go on from there. In `import { a } "./a"` the word `from` is missing, and a path follows, so the quick fix writes it. In `import * from "./a"` a name is missing too, and nobody but you knows it, so there's only the message with an example.
+
+**`laros fix` checks its own work.** After each quick fix it reads the file again. If that line has an error now that wasn't there before, it takes the quick fix back and leaves the line to you. So it never turns one mistake into another.
+
 **A row is right in every place where it's shown**, or it isn't one row. "Write `!` instead" for `not` would turn `not a == b` into `!a == b`, so its row puts the whole test in parentheses. "Write `export` instead" for `pub` is wrong in a file that shares everything it has.
 
 `laros explain elif` prints the row, with its topic's explanation and link. The editor puts the link on the error's code.

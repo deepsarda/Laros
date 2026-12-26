@@ -117,7 +117,8 @@ fn only_the_files_whose_name_can_be_used_there_are_told() {
     assert_told(&files, Name, "Cart", &["app/shop/cart.component.lr"]);
 }
 
-/// The slip is still possible, so the near name is told too, behind what can be used as it's written.
+/// The slip is still possible, so the near name is told too, behind what can be used as it's written, and
+/// `laros fix` leaves the import to the editor.
 #[test]
 fn a_near_name_of_this_file_stands_below_the_import() {
     for (missing, name, near, shared, used) in [
@@ -139,7 +140,9 @@ fn a_near_name_of_this_file_stands_below_the_import() {
         let files = [("lib/shop.lr", shared), ("lib/a.lr", used)];
         let import = import_line(name, "lib/shop.lr");
         let near = NoteId::DidYouMeanTheKeyword.with([near]);
-        assert_shown(&files, &[missing.saying(name, vec![import, near])]);
-        assert_compiles_with(&files, &import_of(name, "lib/shop.lr"));
+        let written = import_of(name, "lib/shop.lr");
+        let told = missing.saying(name, vec![import, near]);
+        assert_shown(&files, &[told.importing(&written).that_some_mean()]);
+        assert_compiles_with(&files, &written);
     }
 }

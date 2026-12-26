@@ -2,7 +2,10 @@
 //! specification → Modules → What a module shares).
 
 use super::Missing::{Name, Type};
-use super::{PAGE, PART, Row, SERVER, SHOP, assert_told, project, shown_in};
+use super::{
+    PAGE, PART, Row, SERVER, SHOP, after_an_edit, assert_compiles_as, assert_compiles_with,
+    assert_shown, assert_told, import_of, project, shown_in,
+};
 use crate::assert_errors;
 
 #[test]
@@ -265,12 +268,17 @@ fn a_file_that_imports_something_else_from_there_is_told_too() {
         SHOP,
         "function number cart() { return 1 }\nnumber limit = 5\n",
     );
-    for imports in [
-        "import { limit } from \"./shop\"\n",
-        "import { cart as other } from \"~/lib/shop\"\n",
+    for (imports, first) in [
+        ("import { limit } from \"./shop\"\n", "limit }"),
+        ("import { cart as other } from \"~/lib/shop\"\n", "cart as"),
     ] {
         let file = format!("{imports}function number f() {{ return «cart»() }}\n");
-        assert_told(&[shop, ("lib/a.lr", &file)], Name, "cart", &[SHOP]);
+        let files = [shop, ("lib/a.lr", &*file)];
+        let told = Name.told_of("cart", &[SHOP]).inserting("cart, ", first);
+        assert_shown(&files, &[told]);
+        assert_compiles_with(&files, &import_of("cart", SHOP));
+        let written = after_an_edit(&files).expect("an edit");
+        assert_compiles_as(&files, &written);
     }
 }
 

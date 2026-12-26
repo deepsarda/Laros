@@ -21,7 +21,7 @@ const TYPES: (&str, &str) = (
 
 /// The type `name`, which the import leaves out, though the file it names declares it.
 fn left_out(name: &str) -> Expected {
-    Missing::Type.shared_by(name, &[TYPES.0])
+    Missing::Type.told_of(name, &[TYPES.0])
 }
 
 /// The word `type` before `name` in the braces.

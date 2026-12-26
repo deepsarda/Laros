@@ -1,0 +1,311 @@
+The first line of a function, a component or a page: its parameters, what's in its `< >`, and what comes
+between them and the braces. Whatever is wrong there, the function and its parameters are declared, so
+what uses them adds no error.
+
+=== A function with four parameters, whose types stand behind their names
+From: TS.
+One error for all of them and for what the function gives back.
+--- wrong
+function ticket(«name: string», seats: number, note?: string, price: number = 5): string {
+!! S104.function
+  log.info("ticket", note: note)
+  return "@{name}: @{seats * price}"
+}
+function string first() { return ticket("Asha", 2, null, price: 4) }
+--- with lib/b.lr
+import { ticket } from "./a"
+function string second() { return ticket("Ravi", 1, "late") }
+--- after the quick fix
+function string ticket(string name, number seats, string? note, number price = 5) {
+  log.info("ticket", note: note)
+  return "@{name}: @{seats * price}"
+}
+function string first() { return ticket("Asha", 2, null, price: 4) }
+
+=== A function over several lines, whose types stand behind their names
+From: TS.
+Each name has a line of its own, and it's still one error.
+--- wrong
+function save(
+  «title: string»,
+!! S104.function
+  done: boolean,
+): void {
+  log.info(title, done: done)
+}
+--- after the quick fix
+function void save(
+  string title,
+  boolean done,
+) {
+  log.info(title, done: done)
+}
+--- lookalike
+function void save(
+  string title,
+  boolean done,
+) {
+  Map<string, boolean> states = {
+    title: done,
+  }
+  log.info(title, states: states)
+}
+
+=== A function for every type, whose types stand behind their names
+From: TS.
+--- wrong
+function part<T>(«items: List<T>», count: number): List<T> {
+!! S104.function
+  return items.take(count)
+}
+--- after the quick fix
+function List<T> part<T>(List<T> items, number count) {
+  return items.take(count)
+}
+
+=== A function whose types stand behind their names and aren't all types of Laros
+From: TS.
+Swapping them alone would leave the next error, so there's no quick fix.
+--- wrong
+function total(«prices: number[]», start: number): number {
+!! S104.function
+  return prices.length + start
+}
+--- corrected
+function number total(List<number> prices, number start) {
+  return prices.length + start
+}
+
+=== What a function gives back stands behind its parentheses
+From: TS, Python.
+--- wrong
+function total(number price)«: number» {
+!! S104.function
+  return price * 2
+}
+--- after the quick fix
+function number total(number price) {
+  return price * 2
+}
+--- lookalike, in a function
+number total = if (open) a else b
+
+=== Functions of a component whose types stand behind their names
+From: React, Svelte.
+--- wrong, ui/panel.component.lr
+component Panel(string title) {
+  mut string last = ""
+  function pick(«id: string», quick: boolean): void {
+!! S104.function
+    last = if (quick) id else title
+  }
+  <button on:click=@{() => pick("a", true)}>@{last}</button>
+}
+--- after the quick fix
+component Panel(string title) {
+  mut string last = ""
+  function void pick(string id, boolean quick) {
+    last = if (quick) id else title
+  }
+  <button on:click=@{() => pick("a", true)}>@{last}</button>
+}
+
+=== Functions of a type whose types stand behind their names
+From: TS.
+--- wrong
+record Point { number x }
+interface Shelf { function save(«title: string», quick: boolean): void }
+!! S104.function
+impl Point {
+  function moved(«by: number», twice: boolean): Point {
+!! S104.function
+    return Point { x: self.x + (if (twice) by * 2 else by) }
+  }
+}
+--- after the quick fix
+record Point { number x }
+interface Shelf { function void save(string title, boolean quick) }
+impl Point {
+  function Point moved(number by, boolean twice) {
+    return Point { x: self.x + (if (twice) by * 2 else by) }
+  }
+}
+
+=== A component whose types stand behind the names of its parameters
+From: React.
+One error for its parentheses, and the quick fix swaps them all.
+--- wrong, ui/panel.component.lr
+component Panel(«title: string», price?: number, onSave: () => void) {
+!! S104.variable  right: string title
+  <h2>@{title} @{price}</h2>
+  <button on:click=@{onSave}>Save</button>
+}
+--- after the quick fix
+component Panel(string title, number? price, () => void onSave) {
+  <h2>@{title} @{price}</h2>
+  <button on:click=@{onSave}>Save</button>
+}
+--- lookalike
+component Panel(string title, number price = 5, void onSave(string name)) {
+  <h2 class:big=@{price > 5}>@{title}</h2>
+  <button on:click=@{() => onSave(title)}>Save</button>
+}
+
+=== A lambda whose types stand behind its two names
+From: TS.
+--- wrong
+function number all(List<number> xs) {
+  return xs.reduce(0, («sum: number», x: number) => sum + x)
+!! S104.variable  right: number sum
+}
+--- after the quick fix
+function number all(List<number> xs) {
+  return xs.reduce(0, (number sum, number x) => sum + x)
+}
+
+=== A lambda with a type behind its parentheses
+From: TS.
+A lambda never says what it gives back. While that's still there, the first one has no quick fix.
+--- wrong
+function void f(List<number> xs) {
+  List<number> twice = xs.map((«x: number»): number => x * 2)
+!! S104.variable  right: number x
+  List<number> half = xs.map((number x)«: number» => x / 2)
+!! S020.leftover  found: `: number`
+  log.info(twice.length, half: half.length)
+}
+--- corrected
+function void f(List<number> xs) {
+  List<number> twice = xs.map((number x) => x * 2)
+  List<number> half = xs.map((number x) => x / 2)
+  log.info(twice.length, half: half.length)
+}
+--- lookalike
+function void f(boolean open, Map<string, (number) => number> parts) {
+  (number) => number twice = if (open) (number x) => x * 2 else (number x) => x
+  Map<string, (number) => number> more = { "half": (number x) => x / 2 }
+  log.info("ready", parts: parts.length + more.length + twice(1))
+}
+
+=== A function over several lines with no types
+From: JS, Python.
+--- wrong
+function «area(
+!! S103.function-and-parameters  name: area
+  width,
+  height,
+)» {
+  return width * height
+}
+--- corrected
+function number area(
+  number width,
+  number height,
+) {
+  return width * height
+}
+
+=== Parameters of a component and a lambda without a type
+From: JS, React.
+--- wrong, ui/panel.component.lr
+component Panel(«title, price», List<number> xs) {
+!! S103.several
+!!   names: `title` and `price`
+!!   first: title
+  number total = xs.reduce(0, («sum, x») => sum + x)
+!! S103.several
+!!   names: `sum` and `x`
+!!   first: sum
+  <h2>@{title} @{price + total}</h2>
+}
+--- corrected
+component Panel(string title, number price, List<number> xs) {
+  number total = xs.reduce(0, (number sum, number x) => sum + x)
+  <h2>@{title} @{price + total}</h2>
+}
+
+=== A function with nothing after its first line
+From: unfinished.
+--- wrong
+record Point { number x }
+impl Point {
+  function void «show»()
+!! S100
+!!   name: show
+!!   example: function void show() { … }
+  function number twice() { return self.x * 2 }
+}
+function void «save»()
+!! S100
+!!   name: save
+!!   example: function void save() { … }
+
+number count = 1
+--- after the quick fix
+record Point { number x }
+impl Point {
+  function void show() { }
+  function number twice() { return self.x * 2 }
+}
+function void save() { }
+
+number count = 1
+--- lookalike
+interface Shelf {
+  function void save()
+  function number count()
+}
+
+=== A component with nothing after its first line
+From: unfinished.
+--- wrong, ui/panel.component.lr
+component «Panel»()
+!! S100
+!!   name: Panel
+!!   example: component Panel() { … }
+
+record Row { string id }
+--- after the quick fix
+component Panel() { }
+
+record Row { string id }
+
+=== A page with nothing after its first line
+From: unfinished.
+--- wrong, routes/page.lr
+page «Home»()
+!! S100
+!!   name: Home
+!!   example: page Home() { … }
+--- after the quick fix
+page Home() { }
+
+=== A function without its `()`
+From: all.
+--- wrong
+function void save«» {
+!! S202.parentheses-after-a-name  kind: function void, name: save
+  log.info("saved")
+}
+function void both() { save() }
+--- after the quick fix
+function void save() {
+  log.info("saved")
+}
+function void both() { save() }
+
+=== A component without its `()`
+From: all.
+--- wrong, ui/panel.component.lr
+component Panel«» {
+!! S202.parentheses-after-a-name  kind: component, name: Panel
+  <h2>Hello</h2>
+}
+--- after the quick fix
+component Panel() {
+  <h2>Hello</h2>
+}
+--- lookalike, ui/cart.store.lr
+store Cart {
+  mut number count = 0
+}

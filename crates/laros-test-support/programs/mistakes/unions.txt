@@ -33,6 +33,34 @@ union Plan =
   | Paid(number price)
 function boolean f(Plan plan) { return plan is Free }
 
+=== A case with its fields in braces
+From: Rust.
+--- wrong
+union Shape = Circle «{ number radius }» | Dot
+!! S204.fields-in-braces
+union Size = Free | Box «{ number width; number height }»
+!! S204.fields-in-braces
+function number f(Shape shape, Size size) { return match (shape) { Circle(radius) => radius; Dot => 0 } }
+--- after the quick fix
+union Shape = Circle(number radius) | Dot
+union Size = Free | Box(number width, number height)
+function number f(Shape shape, Size size) { return match (shape) { Circle(radius) => radius; Dot => 0 } }
+--- lookalike
+record Circle { number radius }
+union Shape = type Circle | Dot
+Shape first = Circle { radius: 1 }
+
+=== A case with its fields in braces and their types behind them
+From: Rust.
+Other brackets alone would leave the next error, so there's no quick fix.
+--- wrong
+union Shape = Circle «{ radius: number }» | Dot
+!! S204.fields-in-braces
+function boolean f(Shape shape) { return shape is Dot }
+--- corrected
+union Shape = Circle(number radius) | Dot
+function boolean f(Shape shape) { return shape is Dot }
+
 === A union without its equals sign
 From: slips.
 --- wrong

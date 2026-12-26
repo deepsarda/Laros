@@ -1,0 +1,293 @@
+Types where they stand: of a field, a variable, a parameter or what a function gives back. What's wrong
+with one is the same error in every place.
+
+=== `[]` behind a type, in every place
+From: TS, Java, C#.
+--- wrong
+record Shelf { Todo«[]» todos }
+!! behind type: []
+record Todo { string title }
+function string«[]» titles(Shelf shelf) {
+!! behind type: []
+  return shelf.todos.map((Todo todo) => todo.title)
+}
+function void show(
+  Map<string, number«[]»> sizes,
+!! behind type: []
+) {
+  mut Todo«[]» rows = []
+!! behind type: []
+  log.info("sizes", sizes: sizes.length + rows.length)
+}
+--- after the quick fix
+record Shelf { List<Todo> todos }
+record Todo { string title }
+function List<string> titles(Shelf shelf) {
+  return shelf.todos.map((Todo todo) => todo.title)
+}
+function void show(
+  Map<string, List<number>> sizes,
+) {
+  mut List<Todo> rows = []
+  log.info("sizes", sizes: sizes.length + rows.length)
+}
+--- lookalike
+function void show(List<string> names, Map<string, number> sizes) {
+  string? first = names[0]
+  List<List<number>> cells = [[1], []]
+  number? size = sizes[first ?? ""]
+  log.info(first ?? "", size: size, cells: cells.length)
+}
+
+=== `| null` behind a type, in every place
+From: TS.
+--- wrong
+record Todo { string title; string «| null» note }
+!! behind type: | null
+function number «| undefined» sizeOf(Todo todo) {
+!! behind type: | undefined
+  return if (todo.note == null) null else 1
+}
+function void show(List<string «| null»> names) {
+!! behind type: | null
+  mut Todo «| null» last = null
+!! behind type: | null
+  log.info("names", names: names.length, last: last)
+}
+--- after the quick fix
+record Todo { string title; string? note }
+function number? sizeOf(Todo todo) {
+  return if (todo.note == null) null else 1
+}
+function void show(List<string?> names) {
+  mut Todo? last = null
+  log.info("names", names: names.length, last: last)
+}
+--- lookalike
+union Answer = Yes | No
+function boolean known(Answer? answer, boolean open) { return answer != null || open }
+
+=== Several types with a `|` between them, in every place
+From: TS.
+--- wrong
+record Row { string «|» number id }
+!! behind type: |
+function string «|» number first(Row row) { return row.id }
+!! behind type: |
+function void show(string «|» number id) {
+!! behind type: |
+  mut number «|» boolean last = 1
+!! behind type: |
+  log.info("id", id: id, last: last)
+}
+--- corrected
+union Id = string | number
+record Row { Id id }
+function Id first(Row row) { return row.id }
+function void show(Id id) {
+  mut number last = 1
+  log.info("id", id: id, last: last)
+}
+
+=== `void` as the type of something that holds a value
+From: TS, C.
+--- wrong
+record Row { «void» note }
+!! S102  name: note
+function void save(«void» title) {
+!! S102  name: title
+  «void» answer = log.info("saved")
+!! S102  name: answer
+}
+--- corrected
+record Row { string note }
+function void save(string title) {
+  log.info("saved", title: title)
+}
+--- lookalike
+interface Shelf { function void save(string title) }
+record Button { () => void press }
+function void run(void press(), (string) => void show) { press(); show("done") }
+
+=== The type on both sides of the name
+From: TS.
+--- wrong
+record Row { «string title: string» }
+!! S104.twice  right: string title
+function number twice(«number a: number») {
+!! S104.twice  right: number a
+  «number result: number» = a * 2
+!! S104.twice  right: number result
+  return result
+}
+--- after the quick fix
+record Row { string title }
+function number twice(number a) {
+  number result = a * 2
+  return result
+}
+
+=== The type behind the name with nothing in between
+From: Go.
+--- wrong
+record Row { «title string» }
+!! S104.variable  right: string title
+function number half(«price number») { return price / 2 }
+!! S104.variable  right: number price
+function void show(«row Row») { log.info(row.title) }
+!! S104.variable  right: Row row
+--- after the quick fix
+record Row { string title }
+function number half(number price) { return price / 2 }
+function void show(Row row) { log.info(row.title) }
+
+=== A longer type behind the name that isn't one in Laros
+From: TS.
+Swapping the two would leave the next error, so there's no quick fix.
+--- wrong
+record Row { «names: string[]» }
+!! S104.variable-with-a-longer-type
+function void show(«note: string | null») { log.info(note ?? "") }
+!! S104.variable-with-a-longer-type
+--- corrected
+record Row { List<string> names }
+function void show(string? note) { log.info(note ?? "") }
+
+=== A longer type behind the name that's one in Laros too
+From: TS.
+--- wrong
+record Row { «prices: Map<string, number>» }
+!! S104.variable-with-a-longer-type
+function void run(«show: (string) => void») { show("done") }
+!! S104.variable-with-a-longer-type
+--- after the quick fix
+record Row { Map<string, number> prices }
+function void run((string) => void show) { show("done") }
+
+=== Fields in braces in place of a type
+From: TS.
+--- wrong
+function void show(«{ name: string }» user) {
+!! S172
+  mut «{ string id }» row = { id: "a" }
+!! S172
+  log.info("user", user: user, row: row)
+}
+--- corrected
+record User { string name }
+record Row { string id }
+function void show(User user) {
+  mut Row row = Row { id: "a" }
+  log.info("user", user: user, row: row)
+}
+--- corrected
+function void show(Map<string, string> user) {
+  mut Map<string, string> row = { "id": "a" }
+  log.info("user", user: user.length, row: row.length)
+}
+
+=== Types of TypeScript for an environment variable
+From: TS.
+It's always one piece of text, so neither a list nor a record would help.
+--- wrong, app.config.lr
+config {
+  env {
+    «string[]» hosts
+!! G008.list  type: List
+    «{ host: string }» db
+!! G008.other  type: { host: string }
+  }
+}
+--- corrected
+config {
+  env {
+    string hosts
+    string dbHost
+  }
+}
+
+=== Names in the type of a function, in every place
+From: TS, and people who know Laros.
+Several names are one error, at the first.
+--- wrong
+record Button { (string «text») => void press }
+!! S152.function-type
+function void run((number «a», string b) => void first, string text) {
+!! S152.function-type
+  List<(string «name») => boolean> tests = [(string name) => name.isEmpty]
+!! S152.function-type
+  first(tests.length, text)
+}
+--- after the quick fix
+record Button { (string) => void press }
+function void run((number, string) => void first, string text) {
+  List<(string) => boolean> tests = [(string name) => name.isEmpty]
+  first(tests.length, text)
+}
+--- lookalike
+function void run(void first(number a, string b), string text) {
+  (string) => boolean test = (string name) => name.isEmpty
+  if (test(text)) { first(1, text) }
+}
+
+=== A `?` behind the name of a variable
+From: slips.
+--- wrong, in a function
+string label«?» = null
+!! S199.question-mark
+log.info(label ?? "Guest")
+--- after the quick fix
+string? label = null
+log.info(label ?? "Guest")
+--- lookalike
+string label = name ?? text
+log.info(label, first: names[0])
+
+=== `url` and `local` without `mut`
+From: people who know Laros.
+--- wrong, in a component
+«url» string search = ""
+!! S151.url  word: url
+«local» boolean wide = false
+!! S151.url  word: local
+<p>@{search} @{wide}</p>
+--- after the quick fix
+url mut string search = ""
+local mut boolean wide = false
+<p>@{search} @{wide}</p>
+
+=== `mut` in front of `url` and `local`
+From: people who know Laros.
+--- wrong, in a component
+«mut url» string search = ""
+!! S151.order  word: url
+«mut local» boolean wide = false
+!! S151.order  word: local
+<p>@{search} @{wide}</p>
+--- after the quick fix
+url mut string search = ""
+local mut boolean wide = false
+<p>@{search} @{wide}</p>
+
+=== `mut` together with `derived`, `ref` or `source`
+From: people who know Laros.
+--- wrong, in a component
+mut number count = 1
+«mut derived» number twice = count * 2
+!! S151.derived  word: derived
+«derived mut» number half = count / 2
+!! S151.derived  word: derived
+«mut ref» dom.HTMLInputElement box
+!! S151.ref  word: ref
+«mut source» number width = sources.windowSize().width
+!! S151.source  word: source
+<input ref=@{box}>
+<p>@{twice} @{half} @{width}</p>
+--- after the quick fix
+mut number count = 1
+derived number twice = count * 2
+derived number half = count / 2
+ref dom.HTMLInputElement box
+source number width = sources.windowSize().width
+<input ref=@{box}>
+<p>@{twice} @{half} @{width}</p>
