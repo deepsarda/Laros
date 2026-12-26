@@ -7,9 +7,9 @@ use laros_syntax::{
     ast::{self, AstNode},
 };
 
-use crate::item_tree::{has_token, refused_names};
+use crate::item_tree::refused_names;
 
-use super::lower_shared::{lacks_its_value, name_of, names_refused_in};
+use super::lower_shared::{name_of, names_refused_in};
 use super::model::{
     AssignOp, Block, BlockId, BlockRole, Expr, HeadEntry, Local, LocalId, LocalOrigin, Stmt,
     StmtId, StyleRef, TypeRefId,
@@ -121,10 +121,7 @@ impl LowerCtx {
             ast::Stmt::ValueDecl(decl) => {
                 let attr_args = self.lower_attributes(decl.attributes());
                 let kind = value_kind(decl.modifier());
-                let ty = match decl.ty() {
-                    Some(ty) => self.lower_type_of_value(&ty, lacks_its_value(decl)),
-                    None => self.lower_child_type(None),
-                };
+                let ty = self.lower_child_type(decl.ty());
                 let local = self.lower_named_local(decl.name_def(), LocalOrigin::Value(kind));
                 let init = self.lower_value_after_eq(node, decl.expr());
                 Stmt::Value {
@@ -141,13 +138,7 @@ impl LowerCtx {
                 Stmt::Ref { ty, local }
             }
             ast::Stmt::MountDecl(decl) => {
-                let ty = match decl.ty() {
-                    Some(ty) => {
-                        let lacks_value = !has_token(decl.syntax(), SyntaxKind::EQ);
-                        self.lower_type_of_value(&ty, lacks_value)
-                    }
-                    None => self.lower_child_type(None),
-                };
+                let ty = self.lower_child_type(decl.ty());
                 let local = self.lower_named_local(decl.name_def(), LocalOrigin::Mount);
                 let init = self.lower_child_expr(decl.expr(), BlockRole::Value);
                 let cleanup = self.lower_cleanup(decl.cleanup_clause());

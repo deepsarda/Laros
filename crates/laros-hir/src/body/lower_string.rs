@@ -17,7 +17,6 @@ impl LowerCtx {
             return self.alloc_expr(Expr::Missing, Some(node));
         };
         let value = string.value();
-        let has_escapes = string.has_escapes();
         if tag.is_none() && !value.has_holes() {
             self.alloc_expr(Expr::Lit(Literal::String(value.plain_text())), Some(node))
         } else {
@@ -34,12 +33,7 @@ impl LowerCtx {
                     }
                 }
             }
-            let string = Expr::Str {
-                parts,
-                tag,
-                has_escapes,
-            };
-            self.alloc_expr(string, Some(node))
+            self.alloc_expr(Expr::Str { parts, tag }, Some(node))
         }
     }
 }

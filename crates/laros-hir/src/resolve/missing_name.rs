@@ -192,6 +192,6 @@ fn is_string(body: &Body, ty: TypeRefId) -> bool {
             matches!(&path.segments[..], [name] if name.as_str() == "string")
         }
         TypeRef::Nullable(inner) => is_string(body, *inner),
-        TypeRef::Function { .. } | TypeRef::Valueless(_) | TypeRef::Missing => false,
+        TypeRef::Function { .. } | TypeRef::Missing => false,
     }
 }

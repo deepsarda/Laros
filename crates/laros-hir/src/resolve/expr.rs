@@ -109,18 +109,9 @@ impl ResolveCtx<'_> {
                 self.resolve_record_fields(expr_id, Some(*ty), fields);
             }
             Expr::Braces(fields) => self.resolve_record_fields(expr_id, None, fields),
-            Expr::Str {
-                parts,
-                tag,
-                has_escapes,
-            } => {
+            Expr::Str { parts, tag } => {
                 if let Some(tag) = tag {
-                    let next = Next::Text {
-                        parts,
-                        has_escapes: *has_escapes,
-                        whole: expr_id,
-                    };
-                    self.resolve_path(*tag, next, PathUse::Refer);
+                    self.resolve_path(*tag, Next::Text, PathUse::Refer);
                 }
                 for p in parts {
                     if let StrPart::Interp(e) = p {
@@ -402,16 +393,8 @@ impl ResolveCtx<'_> {
                 }
                 self.resolve_type_ref(*ret);
             }
-            TypeRef::Valueless(inner) => self.resolve_type_quietly(*inner),
             TypeRef::Missing => {}
         });
-    }
-
-    /// Resolves the type `ty_id`, with no error for a name in it that's found nowhere.
-    fn resolve_type_quietly(&mut self, ty_id: TypeRefId) {
-        let around = std::mem::replace(&mut self.in_quiet_type, true);
-        self.resolve_type_ref(ty_id);
-        self.in_quiet_type = around;
     }
 }
 
@@ -422,9 +405,6 @@ fn bare_name(body: &Body, ty_id: TypeRefId) -> Option<&Name> {
             [name] if args.is_empty() => Some(name),
             _ => None,
         },
-        TypeRef::Nullable(_)
-        | TypeRef::Function { .. }
-        | TypeRef::Valueless(_)
-        | TypeRef::Missing => None,
+        TypeRef::Nullable(_) | TypeRef::Function { .. } | TypeRef::Missing => None,
     }
 }

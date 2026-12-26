@@ -22,16 +22,6 @@ pub struct ImportSpec {
     pub imported: Name,
     /// Local binding name in this file (defaults to `imported` when no `as` alias is written).
     pub local: Name,
-    /// `true` if `imported` is the text of a string (`"$t"`), which may be the empty one of
-    /// `{ "" as x }`. `false` for a string that has no text to import by, one with an `@{…}` in
-    /// it or broken off at its opening quote: its syntax error is the one, and the name is lost.
-    pub is_string_name: bool,
-    /// `true` if an explicit `as <local>` alias was written.
-    pub has_alias: bool,
-    /// `true` if the `,` between it and what stands beside it is missing. The two may be parts
-    /// of one name then, like the `type` of JavaScript's `{ type User }`, so what this one names
-    /// is sure only once it's found.
-    pub misses_comma: bool,
 }
 
 impl ImportSpec {
@@ -41,17 +31,7 @@ impl ImportSpec {
         Self {
             imported: Name::missing(),
             local: Name::missing(),
-            is_string_name: false,
-            has_alias: false,
-            misses_comma: false,
         }
-    }
-
-    /// Whether it's `"" as x`, which names no export. A `""` with no `as` isn't: the parser
-    /// reported it, since a name written as a string always takes one.
-    #[must_use]
-    pub(crate) fn renames_an_empty_name(&self) -> bool {
-        self.is_string_name && self.imported.is_missing() && self.has_alias
     }
 }
 

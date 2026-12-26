@@ -74,15 +74,9 @@ fn page_binding() -> (Name, FileBinding) {
     )
 }
 
-fn named(imported: Name, local: Name, has_alias: bool) -> Import {
+fn named(imported: Name, local: Name) -> Import {
     Import {
-        kind: ImportKind::Named(vec![ImportSpec {
-            imported,
-            local,
-            is_string_name: false,
-            has_alias,
-            misses_comma: false,
-        }]),
+        kind: ImportKind::Named(vec![ImportSpec { imported, local }]),
         path: Some(String::from("./helpers")),
         items_before: 0,
     }
@@ -100,7 +94,7 @@ fn a_keyword_renamed_on_import_declares_its_alias_as_a_failed_import() {
         diagnostics,
     } = import_and_scope(line);
     assert_eq!(errors, [(Code::S095, 9..11)]);
-    assert_eq!(import, named(Name::missing(), Name::new("x"), true));
+    assert_eq!(import, named(Name::missing(), Name::new("x")));
     assert_eq!(diagnostics, []);
     assert_eq!(
         bindings,
@@ -119,7 +113,7 @@ fn a_keyword_imported_by_itself_binds_nothing_and_reports_nothing_more() {
         diagnostics,
     } = import_and_scope(line);
     assert_eq!(errors, [(Code::S095, 9..11)]);
-    assert_eq!(import, named(Name::missing(), Name::missing(), false));
+    assert_eq!(import, named(Name::missing(), Name::missing()));
     assert_eq!(diagnostics, []);
     assert_eq!(bindings, BTreeMap::from([page_binding()]));
 }
@@ -136,7 +130,7 @@ fn a_keyword_as_the_alias_binds_no_name() {
         diagnostics,
     } = import_and_scope(line);
     assert_eq!(errors, [(Code::S095, 19..21)]);
-    assert_eq!(import, named(Name::new("helper"), Name::missing(), true));
+    assert_eq!(import, named(Name::new("helper"), Name::missing()));
     assert_eq!(diagnostics, []);
     assert_eq!(bindings, BTreeMap::from([page_binding()]));
 }

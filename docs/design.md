@@ -29501,7 +29501,7 @@ pub enum Expr {
     List(Vec<ExprId>), Map(Vec<(ExprId, ExprId)>), EmptyBraces,
     Record { ty: TypeRefId, fields: Vec<(Name, ExprId)> },
     Braces(Vec<(Name, ExprId)>),                 // braces with named fields: a package's object or a form's start
-    Str { parts: Vec<StrPart>, tag: Option<ExprId>, has_escapes: bool }, // text and @{ } holes; a tagged string's function
+    Str { parts: Vec<StrPart>, tag: Option<ExprId> },   // text and @{ } holes; a tagged string's function
     Element(ElementId),
     Timer { kind: TimerKind, arg: Option<ExprId>, param: Option<(LocalId, TypeRefId)>, block: BlockId },   // after, every; everyFrame has a parameter in place of the argument
     Raise(Option<ExprId>), NotFound, Nothing, Null, SelfValue,
@@ -29578,7 +29578,7 @@ The parser closes `Failed(` at the `=>`, with one error at the `(`. The walk mak
 
 **A parameter lost to an error keeps its place** in every list: a body's, an inner body's, a union case's and the item tree's. It has no name and its type is missing, so an argument is still compared with the parameter it's for, and one mistake gives one message. It holds the names it takes apart, like the `id` of `{ id }`, and a use of one is no second error.
 
-**What an error already said is on the node itself**, never in a list beside the body, so whoever reads the node sees it. The type of a declaration that stops before its `=`, like the `Hello` of `Hello there`, says so itself, and a name in it that's found nowhere has no error of its own.
+**What an error already said is on the node itself**, never in a list beside the body, so whoever reads the node sees it.
 
 **What becomes a body.** Code also stands outside a declaration's block: in attribute arguments, which name tags and parameters (`@reads(Todos(owner: owner))`), and in defaults. That code is the declaration's **signature body**, made the same way and kept apart, so an edit inside a block never changes it:
 

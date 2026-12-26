@@ -152,29 +152,22 @@ fn a_type_that_a_type_parameter_here_is_called_like_is_told_both_ways_to_import_
 const DB: &str = "db/shop.lr";
 
 /// "A `db/` function, for a server file, another `db/` file, an ordinary file or a test: write
-/// `db.todos.all()?`", and without the call where there's none. Every use has to change, so each is told.
+/// `db.todos.all()?`". Every use has to change, so each is told.
 #[test]
 fn a_database_function_is_told_as_it_is_written_behind_db_at_each_use() {
-    let (called, named) = ("db.shop.total()?", "db.shop.total");
+    let code = "db.shop.total()?";
     let functions =
         "function number f() { return «total»() }\nfunction number g() { return «total»() }\n";
     let in_a_test = "test \"a\" {\n  assert «total»() == 1\n  assert «total»() == 1\n}\n";
-    for (path, used, code) in [
-        ("lib/a.server.lr", functions, called),
-        ("routes/shop/route.server.lr", functions, called),
-        ("db/a.lr", functions, called),
-        (USER, functions, called),
-        ("lib/a.test.lr", in_a_test, called),
-        (
-            "lib/a.server.lr",
-            "function void f() {\n  log.info(«total»)\n  log.info(«total»)\n}\n",
-            named,
-        ),
+    for (path, used) in [
+        ("lib/a.server.lr", functions),
+        ("routes/shop/route.server.lr", functions),
+        ("db/a.lr", functions),
+        (USER, functions),
+        ("lib/a.test.lr", in_a_test),
     ] {
         let told = Name.saying("total", vec![NoteId::WriteThroughDb.with([DB, code])]);
-        let mended = used
-            .replace("«total»()", "«total»")
-            .replace("«total»", code);
+        let mended = used.replace("«total»()", code);
         assert_mended_by(
             &[(DB, "function number total() { return 1 }\n"), (path, used)],
             &[told.clone(), told],

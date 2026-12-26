@@ -10,7 +10,7 @@ use laros_base::{TextRange, TextSize};
 use laros_diagnostics::words::Place;
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S021, S160, S183},
+    messages::{S020, S021, S065, S160, S183},
 };
 
 use crate::SyntaxKind;
@@ -282,7 +282,11 @@ fn parse_import_spec(p: &mut Parser<'_>) {
     refuse_type_before_name(p);
     let is_string = at_string(p, 0);
     if is_string {
+        let from = p.checkpoint();
         expr::parse_string_without_values(p, &S160::ExportedName {}.into());
+        if let Some(empty) = p.span_since(from).filter(|&name| &p.text()[name] == "\"\"") {
+            p.error_at(S065::NameInQuotes {}, empty);
+        }
     } else if p.at(SyntaxKind::NAME) {
         parse_name_def(p);
     } else if p.current().is_reserved_keyword() {

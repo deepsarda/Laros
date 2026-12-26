@@ -387,8 +387,8 @@ pub fn walk_pat<V: BodyVisitor>(visitor: &mut V, body: &Body, pat_id: PatId) {
     });
 }
 
-/// Visits the type arguments, the inner type of a nullable or a valueless one, or the parameters'
-/// types and then the return type of `ty_id` (stack-guarded via `maybe_grow`).
+/// Visits the type arguments, the inner type of a nullable one, or the parameters' types and then the
+/// return type of `ty_id` (stack-guarded via `maybe_grow`).
 pub fn walk_type_ref<V: BodyVisitor>(visitor: &mut V, body: &Body, ty_id: TypeRefId) {
     laros_base::maybe_grow(|| match &body.types[ty_id] {
         TypeRef::Named { args, .. } => {
@@ -396,7 +396,7 @@ pub fn walk_type_ref<V: BodyVisitor>(visitor: &mut V, body: &Body, ty_id: TypeRe
                 visitor.visit_type_ref(body, a);
             }
         }
-        TypeRef::Nullable(inner) | TypeRef::Valueless(inner) => {
+        TypeRef::Nullable(inner) => {
             visitor.visit_type_ref(body, *inner);
         }
         TypeRef::Function { params, ret } => {

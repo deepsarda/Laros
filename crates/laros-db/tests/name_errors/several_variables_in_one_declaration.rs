@@ -25,8 +25,7 @@ const SEVERAL: [(&str, Option<&str>, &str); 9] = [
     ("«const a = (x: number) => x, b = a(1)»", None, "«a»(«b»)"),
     ("«number a = 1, b = 2»", None, "«a», «b»"),
     ("««int» a = 1, b = 2»", Some("int"), "«a», «b»"),
-    // With no value behind the first name, the type has no error of its own.
-    ("«String a, b = \"x\"»", None, "«a», «b»"),
+    ("««String» a, b = \"x\"»", Some("String"), "«a», «b»"),
 ];
 
 fn one_at_a_time() -> Expected {

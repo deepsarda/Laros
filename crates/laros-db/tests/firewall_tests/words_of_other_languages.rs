@@ -15,8 +15,8 @@ use crate::{
 
 const PATH: &str = "lib/words.lr";
 
-/// A word in a signature's type, two that are called, one behind `dom.` and one whose quick fix makes two
-/// changes, each in a function of its own.
+/// A word in a signature's type, two that are called, one behind `dom.` and one in front of a string, each in
+/// a function of its own.
 const SRC: &str = "\
 function void typed(RegExp r) { log.info(r) }
 function void called(string s) {
@@ -81,13 +81,7 @@ fn errors_in(text: &str) -> Vec<Shown> {
             "localStorage",
             &[],
         ),
-        at(
-            Code::F008,
-            "f\"hi {s}\"",
-            Place::Tag,
-            "f",
-            &[("f", ""), ("\"hi {s}\"", "\"hi @{s}\"")],
-        ),
+        at(Code::F008, "f\"hi {s}\"", Place::Tag, "f", &[]),
     ]
 }
 

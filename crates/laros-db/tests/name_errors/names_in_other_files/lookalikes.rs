@@ -141,6 +141,22 @@ fn a_function_of_the_server_or_the_browser_is_not_told_to_a_database_file() {
     }
 }
 
+/// The paths of a page are made at build, so the function may be one that a server file `export`s (Language
+/// specification → Modules → What a module shares, rule 4). It needs no function around it on the server, as
+/// another call from a page does.
+#[test]
+fn a_function_that_makes_the_paths_of_a_page_is_not_told_as_one_to_call_on_the_server() {
+    let articles = (
+        "lib/articles.server.lr",
+        "export function List<Link> articlePaths() { return [] }\n",
+    );
+    let page = (
+        "routes/articles/[slug]/page.lr",
+        "@shared(paths: «articlePaths»())\npage Article(string slug) { <p>@{slug}</p> }\n",
+    );
+    assert_says_nothing_of_the_file(&[(Name, "articlePaths", articles, page)]);
+}
+
 #[test]
 fn a_page_or_a_layout_is_told_to_tests_alone() {
     let layout = (

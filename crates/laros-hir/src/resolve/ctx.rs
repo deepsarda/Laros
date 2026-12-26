@@ -338,11 +338,6 @@ pub(super) struct ResolveCtx<'a> {
     pub(super) root: RootDecls,
     /// What each initializer and body function reads, for the initializer-order check.
     pub(super) uses: InitUses,
-    /// Whether a name found nowhere has no error in the type being resolved: it's in a
-    /// [`TypeRef::Valueless`].
-    ///
-    /// [`TypeRef::Valueless`]: crate::body::TypeRef::Valueless
-    pub(super) in_quiet_type: bool,
     /// Whether the type being resolved is one a `uses` clause names.
     pub(super) in_uses_clause: bool,
     /// The name of a misnamed database file, as far as the code resolved last writes it.
@@ -405,7 +400,6 @@ impl<'a> ResolveCtx<'a> {
             type_params: Vec::new(),
             root: RootDecls::default(),
             uses: InitUses::default(),
-            in_quiet_type: false,
             in_uses_clause: false,
             db_file_name: None,
             db_file_name_part: None,

@@ -9,9 +9,8 @@
 use laros_base::Name;
 use laros_diagnostics::words::{Place, RowId, Topic, row};
 use laros_diagnostics::{Diagnostic, Edit};
-use laros_syntax::SyntaxKind;
 
-use crate::body::{Expr, ExprId, StrPart, TypeRef};
+use crate::body::{Expr, ExprId, TypeRef};
 use crate::item_tree::ItemKind;
 use crate::literal::Literal;
 
@@ -211,7 +210,7 @@ impl ResolveCtx<'_> {
         let places: &[Place] = match next {
             Next::Arguments if name.as_str() == "assert" => &[Place::Statement],
             Next::Arguments => &[Place::CalledName, Place::Name, Place::CalledWord],
-            Next::Text { .. } => &[Place::Tag, Place::Name],
+            Next::Text => &[Place::Tag, Place::Name],
             Next::Other if self.stands_alone(at) => &[Place::Line, Place::Name],
             Next::Member { .. } | Next::Other => &[Place::Name],
         };
@@ -293,25 +292,6 @@ impl ResolveCtx<'_> {
                     self.scopes.declared(member).is_some() || self.root.all.contains_key(member);
                 is_declared.then(|| self.replace(ResolveAnchor::Expr(dotted), member.as_str()))
             }
-            // An escape would have to be written again.
-            (
-                "f",
-                Next::Text {
-                    parts,
-                    has_escapes: false,
-                    whole,
-                },
-            ) => {
-                let string = with_laros_holes(parts)?;
-                let (tag, text) = (
-                    self.replace(at, ""),
-                    self.replace(ResolveAnchor::Expr(whole), &string),
-                );
-                Some(Edit {
-                    changes: [tag.changes, text.changes].concat().into(),
-                    safe: true,
-                })
-            }
             _ => None,
         }
     }
@@ -319,58 +299,4 @@ impl ResolveCtx<'_> {
     fn replace(&self, at: ResolveAnchor, code: &str) -> Edit {
         Edit::safe_replace(self.anchor(at), code)
     }
-}
-
-/// The string of `f"hi {name}"`, read as Laros's `parts` with no escape in them, with its holes as Laros
-/// writes them: `"hi @{name}"`. `None` where that isn't plain: a hole with more in it than a variable and
-/// its members, which may be written otherwise in Laros, or a text that would need an escape.
-fn with_laros_holes(parts: &[StrPart]) -> Option<String> {
-    let text = match parts {
-        [] => "",
-        [StrPart::Text(text)] => text.as_str(),
-        _ => return None,
-    };
-    if text.contains(|c: char| c.is_control() || matches!(c, '"' | '`')) {
-        return None;
-    }
-    let mut out = String::from("\"");
-    let mut rest = text;
-    while let Some(at) = rest.find(['{', '}']) {
-        let (before, tail) = rest.split_at(at);
-        out.push_str(before);
-        // `{{` is a brace of the text.
-        if let Some(after) = tail.strip_prefix("{{") {
-            out.push('{');
-            rest = after;
-        } else if let Some(after) = tail.strip_prefix("}}") {
-            out.push('}');
-            rest = after;
-        } else {
-            let (value, after) = tail.strip_prefix('{')?.split_once('}')?;
-            let mut names = value.split('.');
-            if !names.next().is_some_and(is_variable) || !names.all(is_name) {
-                return None;
-            }
-            out.push_str("@{");
-            out.push_str(value);
-            out.push('}');
-            rest = after;
-        }
-    }
-    out.push_str(rest);
-    out.push('"');
-    Some(out)
-}
-
-/// Whether `text`, a name in Python, can name a value in Laros too: none of Laros's keywords but
-/// `self`, and none of the values that only Python has.
-fn is_variable(text: &str) -> bool {
-    let is_keyword = SyntaxKind::from_keyword(text).is_reserved_keyword();
-    is_name(text) && (text == "self" || !is_keyword) && !matches!(text, "None" | "True" | "False")
-}
-
-fn is_name(text: &str) -> bool {
-    text != "_"
-        && text.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
-        && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
 }

@@ -379,29 +379,3 @@ fn this_in_an_impl_is_swapped_for_self() {
         assert_fixed(LR, &method(before), &method(after));
     }
 }
-
-/// A hole with a name in it is written as Laros does. One with more may be another language's code.
-#[test]
-fn a_string_with_an_f_is_swapped_only_with_plain_names_in_its_holes() {
-    for (before, after) in [
-        ("f\"hi {name}\"", "\"hi @{name}\""),
-        ("f\"{user.name}, {n}\"", "\"@{user.name}, @{n}\""),
-        ("f\"hi\"", "\"hi\""),
-        ("f\"{{n}} is {n}\"", "\"{n} is @{n}\""),
-        ("f\"a $ {n}\"", "\"a $ @{n}\""),
-        ("f\"it costs $5, {name}\"", "\"it costs $5, @{name}\""),
-    ] {
-        let [before, after] =
-            [before, after].map(|code| in_a_function(&format!("log.info({code})")));
-        assert_fixed(LR, &before, &after);
-    }
-    for string in [
-        "\"{len(names)}\"",
-        "\"{n + 1}\"",
-        "\"{n:.2f}\"",
-        "\"{names[0]}\"",
-        "\"{None}\"",
-    ] {
-        assert_not_fixed(LR, &in_a_function(&format!("log.info(«f»{string})")));
-    }
-}

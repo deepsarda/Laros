@@ -1,9 +1,9 @@
 //! A line of a body that shows markup and is a type and a name is a declaration that "stops after its
 //! name" (Language specification → Declarations → Values), so the name counts as declared: what
-//! reads it below has no error, and the missing value is the one there is. A type that Laros doesn't have
-//! has no error of its own there, like `int`.
+//! reads it below has no error, and the missing value is the one there is. A type that Laros doesn't have,
+//! like `int`, comes first on its line.
 
-use crate::{assert_declares, assert_errors, no_value};
+use crate::{assert_declares, assert_errors, no_foreign_type, no_value};
 
 /// Bodies with `§` for the declaration of `a`, and `¤` where what's below reads it.
 const BODIES: [&str; 4] = [
@@ -25,14 +25,14 @@ fn file_of(body: &str) -> &'static str {
 #[test]
 fn a_name_after_a_type_alone_is_declared_for_what_reads_it() {
     for body in BODIES {
-        for (declared, value) in [
-            ("int a", None),
-            ("string a", Some("\"\"")),
-            ("number? a", Some("null")),
+        for (written, error) in [
+            ("«int» a", no_foreign_type("int")),
+            ("«bool» a", no_foreign_type("bool")),
+            ("string «a»", no_value("string a", Some("\"\""))),
+            ("number? «a»", no_value("number? a", Some("null"))),
         ] {
-            let written = declared.replace(" a", " «a»");
-            let expected = [no_value(declared, value)];
-            assert_declares((file_of(body), body), (&written, ""), "«a»", &expected);
+            let expected = [error];
+            assert_declares((file_of(body), body), (written, ""), "«a»", &expected);
         }
     }
 }

@@ -8,7 +8,7 @@ use laros_diagnostics::{
     messages::{F006, F055},
 };
 
-use crate::body::{ExprId, StrPart};
+use crate::body::ExprId;
 use crate::scope::FileBinding;
 use crate::std_lib::{lookup_std, lookup_std_component};
 
@@ -44,13 +44,8 @@ pub(super) enum Next<'n> {
     /// The arguments of a call, or the name stands where only a function can: it's the target
     /// of a `mock`.
     Arguments,
-    /// The string that the name is the tag of, `whole`, by its parts, and whether it has escapes:
-    /// `f"hi {name}"`.
-    Text {
-        parts: &'n [StrPart],
-        has_escapes: bool,
-        whole: ExprId,
-    },
+    /// The string that the name is the tag of: `f"hi {name}"`.
+    Text,
     /// Anything else: the name is a value on its own.
     Other,
 }
@@ -76,14 +71,14 @@ impl<'n> Next<'n> {
     pub(super) const fn may_follow_a_case(self) -> bool {
         match self {
             Self::Arguments | Self::Other => true,
-            Self::Member { .. } | Self::Text { .. } => false,
+            Self::Member { .. } | Self::Text => false,
         }
     }
 
     pub(super) const fn member(self) -> Option<&'n Name> {
         match self {
             Self::Member { name, .. } => Some(name),
-            Self::Arguments | Self::Text { .. } | Self::Other => None,
+            Self::Arguments | Self::Text | Self::Other => None,
         }
     }
 }

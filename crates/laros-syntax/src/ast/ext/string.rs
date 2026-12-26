@@ -58,13 +58,6 @@ impl StringValue {
 }
 
 impl StringExpr {
-    /// Whether its text has an escape in it. Its [value](Self::value) doesn't tell: `\{` is a `{` there.
-    #[must_use]
-    pub fn has_escapes(&self) -> bool {
-        let mut parts = self.syntax().children_with_tokens();
-        parts.any(|part| part.kind() == SyntaxKind::STRING_ESCAPE)
-    }
-
     /// The string's value: its escapes decoded, the quotes of a refused `'…'` or `` `…` ``
     /// string removed, and a `"""` string's lines laid out by its rules.
     #[must_use]

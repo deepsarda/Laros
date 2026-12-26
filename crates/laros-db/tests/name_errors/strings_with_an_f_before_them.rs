@@ -1,5 +1,5 @@
 //! Python's `f"hi {name}"` is `"hi @{name}"` in Laros (API reference → 3.10 JavaScript globals and
-//! what replaces them). `laros fix` writes the whole string where that's plain. Before anything else `f` is a name like any other.
+//! what replaces them). Before anything else `f` is a name like any other.
 
 use laros_diagnostics::words::Place;
 
@@ -23,72 +23,10 @@ fn assert_in_a_function(code: &str, expected: &[Expected]) {
 }
 
 #[test]
-fn a_string_with_an_f_is_rewritten_as_the_same_string_with_laross_holes() {
-    for (string, written) in [
-        (r#""hi {name}""#, r#""hi @{name}""#),
-        (r#""{name}""#, r#""@{name}""#),
-        (r#""{name}{n}""#, r#""@{name}@{n}""#),
-        (r#""{name.length} of {n}!""#, r#""@{name.length} of @{n}!""#),
-        // One with no holes needs no `f`.
-        (r#""hi""#, r#""hi""#),
-        (r#""""#, r#""""#),
-        // Python writes a brace of the text twice, and Laros's own strings have it once.
-        (r#""{{n}} is {n}""#, r#""{n} is @{n}""#),
-        // A `$` is text in both.
-        (r#""it costs $5, {name}""#, r#""it costs $5, @{name}""#),
-        (r#""it costs $ {n}""#, r#""it costs $ @{n}""#),
-        ("\"\"\"\n    hi {name}\n    \"\"\"", r#""hi @{name}""#),
-    ] {
-        let code = format!("log.info(«f»{string})");
-        assert_in_a_function(&code, &[no_f().rewritten_with(string, written)]);
+fn an_f_before_a_string_is_one_error_with_no_quick_fix() {
+    for string in ["\"hi {name}\"", "\"hi\""] {
+        assert_in_a_function(&format!("log.info(«f»{string})"), &[no_f()]);
     }
-}
-
-/// What a hole holds may be written otherwise in Laros, like `len(name)`, and `{n:.2f}` has no form
-/// there. So there's no edit, which would write out something wrong.
-#[test]
-fn a_string_with_more_than_names_in_its_holes_has_no_edit() {
-    for string in [
-        r#""{len(name)}""#,
-        r#""{n + 1}""#,
-        r#""{n:.2f}""#,
-        r#""{n!r}""#,
-        r#""{n=}""#,
-        r#""{name[0]}""#,
-        r#""{ }""#,
-        r#""{}""#,
-        // No name in Laros: a reserved word, `_`, and Python's own literals.
-        r#""{match}""#,
-        r#""{number}""#,
-        r#""{_}""#,
-        r#""{None}""#,
-        r#""{True}""#,
-        r#""{False}""#,
-        // A brace with no other.
-        r#""{name""#,
-        r#""name}""#,
-        // `@{` opens a hole of Laros's.
-        r#""it costs @{n}""#,
-        // An escape would have to be written again.
-        r#""{name}\n""#,
-        r#""\"{name}\"""#,
-        // These braces are text, and would become a value.
-        r#""\{name}""#,
-        r#""a \{b\} {name}""#,
-    ] {
-        let code = format!("log.info(«f»{string})");
-        assert_in_a_function(&code, &[no_f()]);
-    }
-}
-
-/// The advice is as short as ever, and `laros fix` writes the whole string.
-#[test]
-fn a_long_string_with_an_f_is_written_out_whole() {
-    let words = "word after word ".repeat(20);
-    let string = format!("\"{words}{{name}}\"");
-    let code = format!("log.info(«f»{string})");
-    let written = format!("\"{words}@{{name}}\"");
-    assert_in_a_function(&code, &[no_f().rewritten_with(&string, &written)]);
 }
 
 /// The names in an f-string's holes are text here, so a wrong one adds no error; one in Laros's own
@@ -97,11 +35,7 @@ fn a_long_string_with_an_f_is_written_out_whole() {
 fn only_a_hole_of_laross_own_is_looked_up_in_a_string_with_an_f() {
     assert_in_a_function(
         "log.info(«f»\"{nope}\", «f»\"@{«nope»}\")",
-        &[
-            no_f().rewritten_with("\"{nope}\"", "\"@{nope}\""),
-            no_f(),
-            unknown("nope", None),
-        ],
+        &[no_f(), no_f(), unknown("nope", None)],
     );
 }
 

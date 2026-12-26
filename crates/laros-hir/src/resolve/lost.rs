@@ -29,13 +29,11 @@ use super::nearest::{Sort, Wanted, item_sort};
 
 impl ResolveCtx<'_> {
     /// Whether `name`, found nowhere and written as `wanted`, is one an error refused to
-    /// declare, or may be one that a declaration or an import it can see has lost. In the type
-    /// of a declaration that lacks its value every name may be: `Hello there` may be no
-    /// declaration at all. Nor is anything said of one in a type that the advice leaves out.
+    /// declare, or may be one that a declaration or an import it can see has lost.
     pub(super) fn may_be_lost(&self, name: &Name, wanted: Wanted) -> bool {
         let lost = &self.file_scope.lost;
         // An import brings in names of every kind and spelling.
-        if self.in_quiet_type || lost.imports || self.is_refused(name) {
+        if lost.imports || self.is_refused(name) {
             return true;
         }
         let capitalized = name.is_capitalized();

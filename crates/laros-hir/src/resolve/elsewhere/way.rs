@@ -9,11 +9,11 @@ use crate::declared::{as_renamed, is_named_capitalized};
 use crate::declared_names::{DeclaredName, Sharing};
 use crate::exports::is_visible_to;
 use crate::file_kind::{FileKind, classify_file_kind};
-use crate::item_tree::ItemKind;
+use crate::item_tree::{ItemKind, Shared};
 use crate::misplaced::{file_to_move_to, takes};
 use crate::scope::path_from_root;
 
-use super::used_as::{UsedAs, may_run};
+use super::used_as::UsedAs;
 use super::{FileOfUse, MissingName};
 
 /// How one is reached. An error tells of the files where that takes the least, which is the order here.
@@ -116,7 +116,7 @@ impl MissingName {
                     NoteId::OrRenameYours.with([name, path]),
                 ]
             }
-            Way::ThroughDb => vec![NoteId::WriteThroughDb.with([file, self.call_of(declared)])],
+            Way::ThroughDb => vec![NoteId::WriteThroughDb.with([file, call_of(declared)])],
             Way::MoveTheImpl => vec![NoteId::MoveTheImplTo.with([file])],
             Way::Export => vec![NoteId::ExportItThere.with([file])],
             Way::Expose => vec![
@@ -125,27 +125,12 @@ impl MissingName {
                 NoteId::OrMoveOffTheServer.with([own_file()]),
             ],
             Way::CallOnTheServer => {
-                vec![NoteId::CallItOnTheServer.with([file, self.call_of(declared)])]
+                vec![NoteId::CallItOnTheServer.with([file, call_of(declared)])]
             }
             Way::MoveToOwnFile => vec![NoteId::MoveToOwnFile.with([file, own_file()])],
             Way::TestItThere => vec![NoteId::TestItThere.with([file])],
             Way::OtherCase => vec![NoteId::SpelledOtherwise.with([file, name, path])],
         }
-    }
-
-    /// How server code writes the function `declared` where the name stands: `db.todos.all()?` for a call of the
-    /// `all` in `db/todos.lr`.
-    fn call_of(&self, declared: &DeclaredName) -> Arg {
-        let name = &declared.name;
-        let is_called = self.used_as == UsedAs::Called;
-        let code = match reached_as(&declared.file) {
-            Some(file) if kind_of(&declared.file) == FileKind::Database => {
-                let call = if is_called { "()?" } else { "" };
-                format!("db.{file}.{name}{call}")
-            }
-            _ => format!("{name}{}", if is_called { "()" } else { "" }),
-        };
-        code.into()
     }
 }
 
@@ -160,13 +145,23 @@ impl UsedAs {
             let may_move = declared_in != F::Test && takes(used_in, ItemKind::Impl);
             return may_move.then_some(Way::MoveTheImpl);
         }
+        let is_on_the_server = matches!(used_in, F::Server | F::RouteServer);
+        // A file of `db/` "holds database calls only".
+        let is_in_db = used_in == F::Database;
+        let can_be_called = |word| {
+            if matches!(declared_in, F::Server | F::RouteServer) {
+                is_on_the_server || (word == Shared::Expose && !is_in_db)
+            } else {
+                let is_the_browsers = matches!(declared_in, F::Client | F::Worker);
+                !(is_the_browsers && (is_on_the_server || is_in_db))
+            }
+        };
         if let Some(Sharing { visibility, word }) = declared.sharing
             && is_visible_to(visibility, used_in)
-            && (!is_function || may_run(word, declared_in, used_in))
+            && (!is_function || can_be_called(word))
         {
             return Some(Way::Import);
         }
-        let is_on_the_server = matches!(used_in, F::Server | F::RouteServer);
         match (declared_in, used_in) {
             // Its settings and tokens are no code.
             (_, F::Config | F::Tokens) => None,
@@ -175,7 +170,7 @@ impl UsedAs {
                 Some(Way::ThroughDb)
             }
             (F::Database, _) => Some(Way::CallOnTheServer),
-            // "It holds database calls only", and what a test's file has is for its tests.
+            // What a test's file has is for its tests.
             (_, F::Database) | (F::Test, _) => None,
             // Nothing but its folder's router takes a page.
             _ if matches!(declared.kind, ItemKind::Page | ItemKind::Layout) => None,
@@ -191,6 +186,18 @@ impl UsedAs {
             _ => Some(Way::MoveToOwnFile),
         }
     }
+}
+
+/// How server code calls the function `declared`: `db.todos.all()?` for the `all` in `db/todos.lr`.
+fn call_of(declared: &DeclaredName) -> Arg {
+    let name = &declared.name;
+    let code = match reached_as(&declared.file) {
+        Some(file) if kind_of(&declared.file) == FileKind::Database => {
+            format!("db.{file}.{name}()?")
+        }
+        _ => format!("{name}()"),
+    };
+    code.into()
 }
 
 fn kind_of(file: &FilePath) -> FileKind {

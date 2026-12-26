@@ -227,28 +227,23 @@ fn lower_import_list(list: &ast::ImportList) -> Vec<(ImportSpec, SpecSource)> {
         (ImportSpec::missing(), at)
     };
     let mut specs: Vec<(ImportSpec, SpecSource)> = Vec::new();
-    // Whether something stands here with no `,` after it yet.
-    let mut misses_comma = false;
+    // Whether something stands in front of the next `,`.
+    let mut is_filled = false;
     for element in list.syntax().children_with_tokens() {
         match element {
             SyntaxElement::Node(node) => {
                 let at = SpecSource::missing(SyntaxNodePtr::new(&node));
-                let (mut spec, at) = ast::ImportSpec::cast(node).map_or_else(
+                specs.push(ast::ImportSpec::cast(node).map_or_else(
                     || (ImportSpec::missing(), at),
                     |spec| (lower_import_spec(&spec), SpecSource::of(&spec)),
-                );
-                if let Some((before, _)) = specs.last_mut().filter(|_| misses_comma) {
-                    before.misses_comma = true;
-                    spec.misses_comma = true;
-                }
-                specs.push((spec, at));
-                misses_comma = true;
+                ));
+                is_filled = true;
             }
             SyntaxElement::Token(token) if token.kind() == SyntaxKind::COMMA => {
-                if !misses_comma {
+                if !is_filled {
                     specs.push(lost());
                 }
-                misses_comma = false;
+                is_filled = false;
             }
             SyntaxElement::Token(_) => {}
         }
@@ -291,7 +286,6 @@ fn lower_import_spec(spec: &ast::ImportSpec) -> ImportSpec {
         |def: ast::NameDef| spelled(def.syntax()).unwrap_or_else(Name::missing);
     let string = spec.string_expr();
     let string_name = string.as_ref().and_then(plain_text);
-    let is_string_name = string_name.is_some();
     let imported = match (string_name, &string) {
         (Some(text), _) => Name::from(text),
         (None, Some(_)) => Name::missing(),
@@ -307,13 +301,7 @@ fn lower_import_spec(spec: &ast::ImportSpec) -> ImportSpec {
         None if string.is_some() => Name::missing(),
         None => imported.clone(),
     };
-    ImportSpec {
-        imported,
-        local,
-        is_string_name,
-        has_alias: alias.is_some(),
-        misses_comma: false,
-    }
+    ImportSpec { imported, local }
 }
 
 /// What the declarations of a file lowered so far add up to, beside their items.

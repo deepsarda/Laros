@@ -181,10 +181,6 @@ pub enum TypeRef {
         params: Vec<TypeRefId>,
         ret: TypeRefId,
     },
-    /// The type of a value declaration that stops before the `=` it needs, like the `Hello` of
-    /// `Hello there`. What's missing there is the one error, and it may be no declaration at all,
-    /// so a name in the type that's found nowhere is `Unknown`, with no error of its own.
-    Valueless(TypeRefId),
     /// A type lost to an error, or that of a declaration which has none.
     Missing,
 }
@@ -417,8 +413,6 @@ pub enum Expr {
     Str {
         parts: Vec<StrPart>,
         tag: Option<ExprId>,
-        /// Whether its text has an escape in it, which the parts have decoded.
-        has_escapes: bool,
     },
     Element(ElementId),
     Timer {

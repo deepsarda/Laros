@@ -572,7 +572,6 @@ the word stands:
   f (texts)
     A string doesn't need an `f` in front.
     - Take it out, and put an `@` before each `{`, for example: `"hi @{name}"`.
-    Quick fix: by what stands there
 
 === F008, behind is
 

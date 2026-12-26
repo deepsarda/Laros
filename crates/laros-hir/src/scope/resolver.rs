@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use laros_base::{FilePath, ImportKey, Name};
 use laros_diagnostics::{
     Anchor, Diagnostic, Edit, ImportPart, ItemPart, Message,
-    messages::{F002, F003, F021, F022, F024, F027, F033, S065},
+    messages::{F002, F003, F021, F022, F024, F027, F033},
 };
 
 use crate::declared::{right_name, taken_in_file};
@@ -417,29 +417,10 @@ impl<'a> ScopeResolver<'a> {
         self.bind(local, binding, at);
     }
 
-    /// Reports each empty name `"" as x` of the file's `index`th import, whatever its
-    /// path names: an empty name is no export of anything. One beside a missing `,` may be what
-    /// is left of another name, so the syntax error there is the only one.
-    pub(super) fn report_empty_names(&mut self, index: usize, kind: &ImportKind) {
-        let ImportKind::Named(specs) = kind else {
-            return;
-        };
-        for (spec_idx, spec) in specs.iter().enumerate() {
-            if spec.renames_an_empty_name() && !spec.misses_comma {
-                let part = ImportPart::Imported(place_in_list(spec_idx));
-                let at = self.import_anchor(index, part);
-                self.report(Diagnostic::new(S065::NameInQuotes {}, at));
-            }
-        }
-    }
-
     /// Binds each name of `import { … }` to what `binding` gives it (called with the resolver,
     /// the name's place in the list and the name). A name whose imported part is missing binds
-    /// as `ImportError` without asking `binding`, so nothing follows from it: a keyword the
-    /// parser already reported, or an empty string ([`Self::report_empty_names`]). One beside a
-    /// missing `,` may be a part of another name, like the `type` of JavaScript's
-    /// `{ type User }`, so unless it's found it declares nothing, and its uses are no second
-    /// error.
+    /// as `ImportError` without asking `binding`, so nothing follows from it: the parser already
+    /// reported a keyword there, or an empty string.
     pub(super) fn bind_named_specs(
         &mut self,
         specs: &[ImportSpec],
@@ -452,12 +433,7 @@ impl<'a> ScopeResolver<'a> {
             } else {
                 binding(self, spec_idx, spec)
             };
-            let is_sure = !spec.misses_comma || matches!(bound, FileBinding::ImportedItem(_));
-            if !is_sure && !spec.local.is_missing() {
-                self.lost.refused.insert(spec.local.clone());
-            } else {
-                self.insert_import_binding(&spec.local, bound, index, spec_idx);
-            }
+            self.insert_import_binding(&spec.local, bound, index, spec_idx);
         }
     }
 

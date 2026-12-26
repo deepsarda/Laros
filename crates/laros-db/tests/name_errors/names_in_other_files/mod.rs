@@ -98,7 +98,7 @@ fn shown_in(db: &LarosDb, files: &[(&str, &str)]) -> Vec<Line> {
 
 /// Asserts that people see in the project `files` the errors `expected`, one at each mark, and no other.
 #[track_caller]
-fn assert_shown(files: &[(&str, &str)], expected: &[Expected]) {
+pub(crate) fn assert_shown(files: &[(&str, &str)], expected: &[Expected]) {
     let (db, marks) = project(files);
     assert_eq!(marks.len(), expected.len(), "a mark for each error");
     let expected: Vec<Line> = marks

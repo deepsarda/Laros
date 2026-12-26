@@ -47,7 +47,6 @@ pub fn validate(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
         list: Vec::new(),
     };
     let mut missing_elses = MissingElses::default();
-    let mut targets = stmts::Targets::default();
     // Where the last `impl` ends. None stands in another.
     let mut impl_end = TextSize::default();
     for node in root.descendants() {
@@ -76,7 +75,7 @@ pub fn validate(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
             SyntaxKind::IMPL_DECL => impl_end = node.text_range().end(),
             SyntaxKind::ASSIGN_STMT => {
                 let is_in_an_impl = node.text_range().start() < impl_end;
-                stmts::validate_assignment(&node, is_in_an_impl, &mut targets, &mut errors);
+                stmts::validate_assignment(&node, is_in_an_impl, &mut errors);
             }
             SyntaxKind::IF_EXPR => {
                 if_values::validate_if_value(&node, &mut missing_elses, &mut errors);

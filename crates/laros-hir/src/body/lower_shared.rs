@@ -50,17 +50,6 @@ impl LowerCtx {
         }
     }
 
-    /// The type `ty` of a declaration, as one that may be no type where that `lacks_value`: it
-    /// stops before its `=`, as [a value's](lacks_its_value) and a `mount`'s may.
-    pub(super) fn lower_type_of_value(&mut self, ty: &ast::Type, lacks_value: bool) -> TypeRefId {
-        let written = self.lower_type(ty.syntax());
-        if lacks_value {
-            self.alloc_type(TypeRef::Valueless(written), Some(ty.syntax()))
-        } else {
-            written
-        }
-    }
-
     /// Every attribute, in written order, with its arguments when it has parentheses.
     pub(super) fn lower_attributes(
         &mut self,
@@ -82,15 +71,6 @@ impl LowerCtx {
         let value = self.lower_child_expr(arg.expr(), BlockRole::Value);
         CallArg { name, value }
     }
-}
-
-/// Whether `decl` stops before its `=`, though it needs a value: only a `url mut` field of a
-/// nullable type starts without one (Language specification → Declarations → Values).
-pub(super) fn lacks_its_value(decl: &ast::ValueDecl) -> bool {
-    let has_eq = has_token(decl.syntax(), SyntaxKind::EQ);
-    let needs_none = decl.modifier() == Some(ast::ValueModifier::UrlMut)
-        && matches!(decl.ty(), Some(ast::Type::NullableType(_)));
-    !has_eq && !needs_none
 }
 
 /// The names of the type parameters of `decl` (`component Picker<T>`, `function T first<T>`), in

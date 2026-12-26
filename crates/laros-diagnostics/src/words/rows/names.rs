@@ -107,7 +107,7 @@ pub(super) const ROWS: &[WordRow] = &[
     ]),
     WordRow::new(&["f"], Tag, "A string doesn't need an `f` in front", Texts, &[
         "Take it out, and put an `@` before each `{`, for example: `\"hi @{name}\"`.",
-    ]).own_fix(),
+    ]),
     own_word(&["after"], NO_FUNCTION, Timers, &[
         "Write the time in parentheses and then a block, for example: `after(3s) { … }`.",
     ]),

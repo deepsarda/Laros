@@ -9,6 +9,7 @@ use laros_diagnostics::{
     messages::{S013, S020, S021, S067, S095, S171, S181},
 };
 
+use super::names_in_other_files::assert_shown;
 use crate::{
     Expected, assert_errors, error, no_function_name, no_name_after, no_type, not_in_file,
     not_laros, only_a_type, unknown, unknown_component, unknown_function, unknown_or_text,
@@ -344,15 +345,12 @@ fn a_word_left_over_on_a_line_isnt_looked_up() {
 }
 
 /// `High <` at a statement's start opens type arguments, so a comparison there is one error, at
-/// the `<` that nothing closes. "One mistake gives one message": `High` was never meant as a type, so it
-/// isn't told there's none of that name.
+/// the `<` that nothing closes. "One mistake gives one message": `High` was never meant as a type, so people
+/// aren't told there's none of that name.
 #[test]
 fn a_comparison_at_a_statement_start_is_its_one_error() {
-    assert_errors_in(
-        "lib/a.lr",
-        "function void f() {\n  High «<» task.priority\n}\n",
-        &[error(S021::Types {})],
-    );
+    let text = "function void f() {\n  High «<» task.priority\n}\n";
+    assert_shown(&[("lib/a.lr", text)], &[error(S021::Types {})]);
 }
 
 /// What stands where the name goes isn't one, and the value after it is a value all the same: the

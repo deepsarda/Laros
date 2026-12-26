@@ -322,11 +322,11 @@ const BROKEN: &[Broken] = &[
         Code::S075,
         "stmt Missing, stmt Expr, Block, {, stmt Expr, Call, a",
     ),
-    ("A a", Code::S085, "stmt Value, type Valueless, type A"),
+    ("A a", Code::S085, "stmt Value, type A"),
     (
         "mut A<B>? a",
         Code::S085,
-        "stmt Value, type Valueless, type Nullable, type A, type B",
+        "stmt Value, type Nullable, type A, type B",
     ),
     ("A a =", Code::S065, "stmt Value, type A, Missing"),
     // A parameter lost to an error is visited at its place, as a type that's missing.

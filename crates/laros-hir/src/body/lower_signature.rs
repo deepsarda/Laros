@@ -5,9 +5,7 @@ use laros_base::Name;
 use laros_syntax::SyntaxNode;
 use laros_syntax::ast::{self, AstNode};
 
-use super::lower_shared::{
-    lacks_its_value, name_of, names_refused_in, type_param_names, types_by_place,
-};
+use super::lower_shared::{name_of, names_refused_in, type_param_names, types_by_place};
 use super::model::{
     AttrArgs, BlockRole, Body, BodySourceMap, ClauseTypes, ConstraintTypes, EnvAttrArgs, ExprId,
     Local, LocalId, LocalOrigin, MemberAttrArgs, MemberTypes, Path, TypeRef, TypeRefId,
@@ -116,13 +114,7 @@ pub fn lower_signature_body_in(
     }
 
     ctx.body.signature_types.interface = written.interface.map(|ty| ctx.lower_type(ty.syntax()));
-    ctx.body.signature_types.declared = written.declared.map(|ty| {
-        if let BodyOwner::Constant(decl) = owner {
-            ctx.lower_type_of_value(&ty, lacks_its_value(decl))
-        } else {
-            ctx.lower_type(ty.syntax())
-        }
-    });
+    ctx.body.signature_types.declared = written.declared.map(|ty| ctx.lower_type(ty.syntax()));
 
     for (n, entry) in written.env.iter().enumerate() {
         for AttrArgs { attr, args } in ctx.lower_attributes(entry.attributes()) {

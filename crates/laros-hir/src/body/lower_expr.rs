@@ -62,7 +62,6 @@ impl LowerCtx {
                     None => Expr::Str {
                         parts: Vec::new(),
                         tag: Some(tag),
-                        has_escapes: false,
                     },
                 }
             }

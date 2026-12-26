@@ -108,13 +108,6 @@ fn resolve_import(
     import: &Import,
 ) {
     let kind = &import.kind;
-    if !import
-        .path
-        .as_deref()
-        .is_some_and(names_a_file_with_no_exports)
-    {
-        resolver.report_empty_names(index, kind);
-    }
     let Some(raw_path) = import.path.as_deref() else {
         resolver.bind_import_error(kind, index);
         return;
@@ -202,7 +195,7 @@ fn resolve_import(
                     exports,
                     importer: file_kind,
                 };
-                bind_shared_name(resolver, index, spec_idx, &name, spec.misses_comma)
+                bind_shared_name(resolver, index, spec_idx, &name)
             });
         }
         ImportKind::Namespace(local) => {
@@ -232,16 +225,6 @@ fn resolve_import(
         }
         ImportKind::SideEffect => {}
     }
-}
-
-/// Whether `raw_path` names an asset, or a file Laros never imports. Its own error says what to
-/// write instead, which has no braces, so nothing is said of the names in them.
-fn names_a_file_with_no_exports(raw_path: &str) -> bool {
-    let ext = extension_of(raw_path).filter(|_| is_local_path(raw_path));
-    ext.is_some_and(|ext| {
-        classify_asset_extension(ext).is_some()
-            || Refused::of(ext).is_some_and(|refused| refused != Refused::WithLrExtension)
-    })
 }
 
 /// A local file of an extension Laros never imports.
@@ -284,20 +267,17 @@ impl Refused {
 
 /// The binding of `name`, the `spec`th name of the file's `index`th import: the declaration the
 /// target shares, or an `ImportError` after the one error that says why it can't be imported
-/// (`F028` or `F029`). When the name `may_be_a_part` of another, one the target doesn't
-/// declare is no error, since the syntax error beside it is.
+/// (`F028` or `F029`).
 fn bind_shared_name(
     resolver: &mut ScopeResolver<'_>,
     index: usize,
     spec: usize,
     name: &SharedName<'_>,
-    may_be_a_part: bool,
 ) -> FileBinding {
     match name.find() {
         FoundName::Shared(entry) => return FileBinding::ImportedItem(entry.item.clone()),
         FoundName::NotShared(message) => resolver.report_at_specifier(index, spec, message),
         FoundName::Refused => {}
-        FoundName::NotDeclared if may_be_a_part => {}
         FoundName::NotDeclared => {
             let (message, near) = name.not_declared();
             resolver.report_imported_name(index, spec, message, near.as_ref());
