@@ -145,14 +145,10 @@ SOURCE_FILE@0..181
   NEWLINE@180..181 "\n"
 === DIAGNOSTICS ===
 S112@12..20 "<string>"
-    found: <string>
-    name: Data
+    safe: ""
 S112@54..62 "<string>"
-    found: <string>
-    name: Viewer
+    safe: ""
 S112@75..81 "<A, B>"
-    found: <A, B>
-    name: Theme
+    safe: ""
 S112@104..107 "<A>"
-    found: <A>
-    name: Mode
+    safe: ""

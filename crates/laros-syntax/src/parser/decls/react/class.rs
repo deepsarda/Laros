@@ -9,14 +9,15 @@ use laros_base::TextRange;
 use laros_diagnostics::Arg;
 
 use crate::SyntaxKind;
+use crate::lexer::range_usize;
 use crate::parser::Parser;
-use crate::parser::ahead::Ahead;
+use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::UNTOLD;
-use crate::parser::decls::heritage::{self, Heritage};
 use crate::parser::decls::params::ParamSite;
 use crate::parser::decls::react::props::props_of_class;
 use crate::parser::decls::react::{DefaultExport, Header, is_component_name, site_of_file};
 use crate::parser::decls::script_function::{after_type_params, bump_to};
+use crate::parser::parts::end_of_type;
 use crate::parser::stmt;
 
 /// A component written as a class, read ahead of the cursor.
@@ -61,10 +62,17 @@ pub(crate) fn class_at<'a>(
     } else {
         (None, String::new(), p.nth_offset(word + 1))
     };
-    let extended = Heritage::at(p, after, heritage::OF_CLASS)
-        .filter(|types| p.text()[types.written].starts_with("extends"))?;
-    let base = extended.bases.first()?;
-    let props = props_of_base(&p.text()[base])?;
+    let extends = code_at(p, after);
+    if &p.text()[extends.start..extends.end] != "extends" {
+        return None;
+    }
+    let base = code_at(p, extends.end).start;
+    let mut ty = end_of_type(p, base);
+    let props = props_of_base(&p.text()[base..ty.last])?;
+    while matches!(&p.text()[ty.next.start..ty.next.end], "implements" | ",") {
+        let other = code_at(p, ty.next.end).start;
+        ty = end_of_type(p, other);
+    }
     let start = p.nth_range(0).start();
     let in_file = site_of_file(p).filter(|_| {
         default
@@ -77,9 +85,9 @@ pub(crate) fn class_at<'a>(
         word,
         name,
         types,
-        header: TextRange::new(start, extended.written.end()),
-        props: props.map(|args| usize::from(base.start()) + args),
-        body: extended.next,
+        header: range_usize(start.into(), ty.last),
+        props: props.map(|args| base + args),
+        body: ty.next,
     })
 }
 

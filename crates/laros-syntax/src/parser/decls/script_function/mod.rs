@@ -40,10 +40,10 @@ pub(super) use self::ahead::{declared_at, end_of_function};
 pub(crate) use self::of_other_languages::{
     end_of_where, opens_params_after, params_in_other_language, returned_in_other_language,
 };
-pub(super) use self::params::{FieldInParens, fields_at, params_to_write};
+pub(super) use self::params::params_to_write;
 pub(super) use self::returned::promised;
 pub(super) use self::type_params::{
-    TypeParams, after_type_params, end_of_bounds, type_params_at, type_params_of, where_clause_at,
+    TypeParams, after_type_params, type_params_at, type_params_of, where_clause_at,
 };
 pub(crate) use self::type_params::{end_of_type_params, type_params_after};
 

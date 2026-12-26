@@ -142,12 +142,7 @@ const RECORD: Declared = Declared {
 const INTERFACE: Declared = Declared {
     written: "interface Props { title: string; count?: number; onSave: () => void; tags: string[] }",
     error: Some((
-        || {
-            S175 {
-                fix: NoteId::MakeItARecord,
-            }
-            .into()
-        },
+        || S175::Fields {}.into(),
         "interface Props { title: string; count?: number; onSave: () => void; tags: string[] }",
     )),
 };

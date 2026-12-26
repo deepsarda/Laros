@@ -17,7 +17,7 @@ layout RootLayout(Markup children) {
 From: React with TypeScript.
 --- wrong, ui/panel.component.lr
 «interface PanelProps {
-!! S175
+!! S175.fields
   title: string
 }»
 

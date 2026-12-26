@@ -4,7 +4,7 @@
 use laros_diagnostics::MessageLine;
 
 use crate::SyntaxKind;
-use crate::name_case::{name_of_value, right_name};
+use crate::name_case::right_name;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::script_function::UNTOLD;
@@ -21,8 +21,6 @@ const LONGEST_COPY: usize = 40;
 pub(super) enum Param {
     Named {
         name: String,
-        /// Where its name stands, unless it has none of its own.
-        at: Option<usize>,
         /// Its type in Laros, where one is written or its default tells it.
         ty: Option<String>,
         /// Its ` = value`, or nothing.
@@ -167,39 +165,6 @@ impl Param {
     }
 }
 
-/// A field of a record that has its fields in parentheses, as Java, C# and Kotlin write one.
-#[derive(Debug)]
-pub(in crate::parser::decls) struct FieldInParens {
-    /// As Laros writes it, or a `…` where that can't be told.
-    pub(in crate::parser::decls) text: String,
-    /// Where its name starts, unless Laros would write that another way.
-    pub(in crate::parser::decls) name: Option<usize>,
-    /// Where the `,` or the `)` after it stands.
-    pub(in crate::parser::decls) end: usize,
-}
-
-/// The fields in the parentheses that open with `open`.
-pub(in crate::parser::decls) fn fields_at(p: &mut Parser<'_>, open: Ahead) -> Vec<FieldInParens> {
-    let mut fields = Vec::new();
-    let mut at = open.end;
-    loop {
-        let first = code_at(p, at);
-        at = match first.kind {
-            SyntaxKind::COMMA | SyntaxKind::SEMI => first.end,
-            SyntaxKind::R_PAREN | SyntaxKind::R_BRACE | SyntaxKind::R_BRACKET | SyntaxKind::EOF => {
-                return fields;
-            }
-            _ => {
-                let first = after_modifiers(p, first);
-                let (param, last) = param_at(p, first);
-                let end = end_of_part(p, last).next.start;
-                fields.push(param.into_field(end));
-                end
-            }
-        };
-    }
-}
-
 /// The first token of a field that starts with `first`, after the words that other languages write
 /// before one: Kotlin's `val x: Int`, Java's `final int x`.
 pub(super) fn after_modifiers(p: &Parser<'_>, mut first: Ahead) -> Ahead {
@@ -235,35 +200,9 @@ pub(super) fn after_modifiers(p: &Parser<'_>, mut first: Ahead) -> Ahead {
     first
 }
 
-impl Param {
-    /// The parameter as a record's field, which ends at byte `end`.
-    fn into_field(self, end: usize) -> FieldInParens {
-        let Self::Named {
-            name,
-            at,
-            ty,
-            default,
-        } = self
-        else {
-            return FieldInParens {
-                text: UNTOLD.to_owned(),
-                name: None,
-                end,
-            };
-        };
-        let right = name_of_value(&name);
-        FieldInParens {
-            text: format!("{} {right}{default}", ty.as_deref().unwrap_or(UNTOLD)),
-            name: at.filter(|_| right == name),
-            end,
-        }
-    }
-}
-
 pub(super) fn named(p: &Parser<'_>, name: Ahead, ty: Option<String>, default: String) -> Param {
     Param::Named {
         name: p.text()[name.start..name.end].to_owned(),
-        at: Some(name.start),
         ty,
         default,
     }
@@ -313,7 +252,6 @@ fn taken_apart_at(p: &mut Parser<'_>, open: Ahead) -> Option<(Param, usize)> {
     let name = right_name(&ty, false).filter(|_| is_name)?;
     let param = Param::Named {
         name,
-        at: None,
         ty: Some(ty),
         default: String::new(),
     };

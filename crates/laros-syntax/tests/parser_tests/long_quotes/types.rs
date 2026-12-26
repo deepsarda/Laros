@@ -2,9 +2,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{
-        S032, S073, S104, S112, S113, S114, S140, S150, S151, S152, S153, S172, S174, S175,
-    },
+    messages::{S032, S073, S104, S113, S114, S140, S150, S151, S152, S153, S172, S174, S198},
 };
 
 use super::super::Entry::{Body, File};
@@ -44,22 +42,6 @@ pub(super) fn rows() -> Vec<Row> {
             },
             File,
             "x = («NAME: number»): number => a\n",
-        ),
-        row(
-            S112 {
-                found: "QUOTE",
-                name: "Data",
-            },
-            File,
-            "session Data«<TYPE>»\n",
-        ),
-        row(
-            S112 {
-                found: "<string>",
-                name: "TYPENAME",
-            },
-            File,
-            "session «TYPENAME»⟦<string>⟧\n",
         ),
         row(
             S113 {
@@ -142,12 +124,11 @@ pub(super) fn rows() -> Vec<Row> {
         )
         .safe("number NAME"),
         row(
-            S175 {
-                fix: NoteId::MoveFieldsIntoARecord.with(["record UserData { TYPE items }"]),
-            },
+            S198::LimitElsewhere { name: "QUOTE" },
             File,
-            "interface User {\n  function void f()\n  «TYPE items»\n}\n",
-        ),
+            "union Shape<A> ⟦where «NAME» is Named⟧ = Dot\n",
+        )
+        .taken_out_with_the_space_before(),
     ]
 }
 

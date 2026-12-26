@@ -7,7 +7,7 @@ From: TS.
 One error for all of them.
 --- wrong
 «interface Order {
-!! S175
+!! S175.fields
   id: string
   title?: string
 }»
@@ -38,7 +38,7 @@ Both mistakes start on one line, so the one that's about the whole interface is 
 --- wrong
 record Base { string id }
 «interface Props extends Base { title: string; size: number }»
-!! S175
+!! S175.fields
 function string titleOf(Props props) { return props.title }
 --- corrected
 record Base { string id }
@@ -386,9 +386,9 @@ From: Java, Rust.
 --- wrong
 interface Shape {
   function number area() «{» return 1 }
-!! S101
+!! S101.body
   function number volume() «{»
-!! S101
+!! S101.body
     return 2
   }
   function string label()

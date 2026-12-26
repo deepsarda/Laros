@@ -15,6 +15,7 @@ use crate::parser::decls::body::Body;
 use crate::parser::decls::bounds::{parse_bounds_of_others, refuse_bounds_of_function};
 use crate::parser::decls::dispatch;
 use crate::parser::decls::header::{Header, Lacks, skip_extra_closes};
+use crate::parser::decls::heritage::refuse_heritage;
 use crate::parser::decls::names::parse_new_name;
 use crate::parser::decls::params::{ParamSite, parse_param_list, parse_type_param_list};
 use crate::parser::decls::script_function::{
@@ -40,7 +41,7 @@ use crate::parser::{Missing, Parser, stmt};
 pub(crate) fn parse_function_decl_body(p: &mut Parser<'_>) {
     let mut header = Header::start(p);
     let head = parse_head(p, &mut header, Site::Function);
-    parse_clauses(p, head.name);
+    parse_clauses(p, head.name, true);
     let lacks = head.name.map_or(Lacks::Brace, Lacks::FunctionBody);
     header.body(p, Body::Code, lacks);
 }
@@ -215,45 +216,60 @@ fn parse_promise_after_params(p: &mut Parser<'_>, name: TextRange) -> bool {
     true
 }
 
-/// A function an `interface` lists, from its `function`: a signature alone. `attributes` is where
-/// the ones before it stand. The first part a signature can't have is the one error: they're all
-/// the same mistake.
+/// A function an `interface` lists, from its `function`: its first line alone. `attributes` is where
+/// the ones before it stand. The first part that it can't have is the one error: they're all the same
+/// mistake.
 pub(super) fn parse_signature(p: &mut Parser<'_>, attributes: Option<TextRange>) {
+    let start = p.current_range().start();
     let mut header = Header::start(p);
     let head = parse_head(p, &mut header, Site::Signature);
-    let mut refused = attributes.map(|range| (range, NoteId::AnAttribute));
-    refused = refused.or(head
-        .type_params
-        .map(|range| (range, NoteId::TypeParameters)));
+    if let Some(attributes) = attributes {
+        let taken_out = TextRange::new(attributes.start(), start);
+        p.error_with_wider_fix(S101::AnythingElse {}, attributes, taken_out, "");
+    } else if let Some(types) = head.type_params {
+        p.error_at(S101::AnythingElse {}, types);
+    }
+    let end = p.last_token_range().map_or(start, TextRange::end);
 
+    // None of what follows is the signature's, so later stages don't read it as such.
     let from = p.checkpoint();
     let err = p.start();
-    parse_clauses(p, head.name);
-    refused = refused.or(p.span_since(from).map(|range| (range, NoteId::AClause)));
-    let in_braces = p.at(SyntaxKind::L_BRACE);
-    if in_braces || value_as_body::at_arrow(p) {
-        refused = refused.or(Some((p.current_range(), NoteId::ABody)));
+    parse_clauses(p, head.name, true);
+    let clauses = p.span_since(from);
+    let sign = p.current_range();
+    let has_body = p.at(SyntaxKind::L_BRACE) || value_as_body::at_arrow(p);
+    if has_body {
         let from = p.checkpoint();
-        if in_braces {
+        if p.at(SyntaxKind::L_BRACE) {
             stmt::parse_block(p);
         } else {
             value_as_body::parse_value_as_body(p, Body::Code, true);
         }
-        // `refused` is set, so its error below stands for all the body holds.
+        // The error below stands for all the body holds.
         p.repeat_errors_since(from);
     }
-    // None of it is the signature's, so later stages don't read it as such.
+    let body = p.span_since(from).filter(|_| has_body);
     err.complete_unless_empty(p, SyntaxKind::ERROR);
-    if let Some((range, what)) = refused {
-        p.error_at(S101 { what }, range);
+    if attributes.is_some() || head.type_params.is_some() {
+        return;
+    }
+    if let Some(clauses) = clauses {
+        let taken_out = TextRange::new(end, clauses.end());
+        p.error_with_wider_fix(S101::AnythingElse {}, clauses, taken_out, "");
+    } else if let Some(body) = body {
+        p.error_with_wider_fix(S101::Body {}, sign, TextRange::new(end, body.end()), "");
     }
 }
 
-/// Parses each clause at the cursor, of the declaration called `declared`.
-pub(super) fn parse_clauses(p: &mut Parser<'_>, declared: Option<TextRange>) {
+/// Parses each clause at the cursor, of the declaration called `declared`. Only a function `has_bounds`.
+pub(super) fn parse_clauses(p: &mut Parser<'_>, declared: Option<TextRange>, has_bounds: bool) {
     while p.at(SyntaxKind::NAME)
         && let Some(keyword) = ClauseKeyword::from_text(p.current_text())
     {
+        if keyword == ClauseKeyword::Where && !has_bounds && refuse_heritage(p, SyntaxKind::L_BRACE)
+        {
+            continue;
+        }
         let m = p.start();
         let word = p.current_range();
         p.bump();
@@ -288,7 +304,7 @@ fn parse_bounds(p: &mut Parser<'_>) {
         if skip_string_left_open(p) || !p.expect(SyntaxKind::KW_IS, "is") {
             return;
         }
-        let _ = parse_type_node(p);
+        let _ = parse_type_name(p, NameAlone::TypeName);
         if !p.eat(SyntaxKind::COMMA) {
             return;
         }
@@ -299,7 +315,6 @@ fn parse_bounds(p: &mut Parser<'_>) {
 /// Eq`, are one error node with one error.
 fn parse_bounded_name(p: &mut Parser<'_>) {
     let from = p.checkpoint();
-    let name = p.current_range();
     parse_name_ref(p);
     if !at_type_params(p) {
         return;
@@ -311,13 +326,7 @@ fn parse_bounded_name(p: &mut Parser<'_>) {
     if let Some(args) = p.span_since(args)
         && !p.found_mistake_since(from)
     {
-        p.error_at(
-            S112 {
-                found: p.quote(args),
-                name: p.quote(name),
-            },
-            args,
-        );
+        p.error_with_fix(S112 {}, args, "");
     }
 }
 

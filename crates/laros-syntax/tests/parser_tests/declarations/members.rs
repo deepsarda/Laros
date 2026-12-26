@@ -105,24 +105,25 @@ fn what_a_signature_cant_have_is_one_error_that_names_it() {
         "  function string ok(Self other, number n = 1)\n",
         "}\n",
     );
-    let extra = |written: &str, what: Arg| diag(S101 { what }, at(input, written, 0), written);
+    // Each quick fix takes its text out, with the space beside it.
+    let extra = |written: &str| {
+        let text = at(input, written, 0);
+        let with_space = text.start - 1..text.end;
+        diag(S101::AnythingElse {}, text, written).safe_over(with_space, "")
+    };
     let body = at(input, "{ save() }", 0);
+    let pure = at(input, "@pure\n  ", 0);
     let checked = assert_parse(
         "interface_functions_with_more_than_a_signature",
         Entry::File,
         input,
         &[
-            diag(
-                S101 {
-                    what: NoteId::ABody,
-                },
-                body.start..body.start + 1,
-                "{",
-            ),
-            extra("@pure", Arg::from(NoteId::AnAttribute)),
-            extra("<T>", Arg::from(NoteId::TypeParameters)),
-            extra("requires Viewer", Arg::from(NoteId::AClause)),
-            extra("where T is N", Arg::from(NoteId::AClause)),
+            diag(S101::Body {}, body.start..body.start + 1, "{")
+                .safe_over(body.start - 1..body.end, ""),
+            diag(S101::AnythingElse {}, at(input, "@pure", 0), "@pure").safe_over(pure, ""),
+            diag(S101::AnythingElse {}, at(input, "<T>", 0), "<T>"),
+            extra("requires Viewer"),
+            extra("where T is N"),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::INTERFACE_DECL), 1);
@@ -259,14 +260,7 @@ fn type_arguments_where_only_a_types_name_goes_are_one_error() {
     );
     let arguments = |name: &str, written: &str| {
         let start = at(input, &format!("{name}{written}"), 0).start + name.len();
-        diag(
-            S112 {
-                found: written,
-                name,
-            },
-            start..start + written.len(),
-            written,
-        )
+        diag(S112 {}, start..start + written.len(), written).safe("")
     };
     assert_parse(
         "type_arguments_after_a_plain_name",

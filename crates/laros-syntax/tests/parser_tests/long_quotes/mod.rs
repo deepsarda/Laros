@@ -75,6 +75,8 @@ struct Row {
     text: &'static str,
     safe: Option<&'static str>,
     not_safe: Option<&'static str>,
+    /// Whether the replacement takes the space before the error's place too.
+    takes_space: bool,
 }
 
 fn row(message: impl Into<Message>, entry: Entry, text: &'static str) -> Row {
@@ -84,10 +86,17 @@ fn row(message: impl Into<Message>, entry: Entry, text: &'static str) -> Row {
         text,
         safe: None,
         not_safe: None,
+        takes_space: false,
     }
 }
 
 impl Row {
+    /// The same row, with a safe replacement that takes the error's place out, and the space before it.
+    fn taken_out_with_the_space_before(mut self) -> Self {
+        self.takes_space = true;
+        self.safe("")
+    }
+
     /// The same row, with the safe replacement `laros fix` writes over the error's place.
     fn safe(mut self, replacement: &'static str) -> Self {
         self.safe = Some(replacement);
@@ -115,6 +124,7 @@ impl Row {
         let expected = Diag {
             safe: self.safe.map(written_out),
             not_safe: self.not_safe.map(written_out),
+            over: self.takes_space.then(|| place.start - 1..place.end),
             ..diag_in_full(
                 self.message.code(),
                 place.clone(),

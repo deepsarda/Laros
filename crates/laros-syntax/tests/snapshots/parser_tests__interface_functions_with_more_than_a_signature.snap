@@ -173,13 +173,12 @@ SOURCE_FILE@0..217
     R_BRACE@215..216 "}"
   NEWLINE@216..217 "\n"
 === DIAGNOSTICS ===
-S101@34..35 "{"
-    what: ABody
-S101@47..52 "@pure"
-    what: AnAttribute
-S101@90..93 "<T>"
-    what: TypeParameters
-S101@119..134 "requires Viewer"
-    what: AClause
-S101@155..167 "where T is N"
-    what: AClause
+S101.body@34..35 "{"
+    safe: "" over 33..44
+S101.anything-else@47..52 "@pure"
+    safe: "" over 47..55
+S101.anything-else@90..93 "<T>"
+S101.anything-else@119..134 "requires Viewer"
+    safe: "" over 118..134
+S101.anything-else@155..167 "where T is N"
+    safe: "" over 154..167

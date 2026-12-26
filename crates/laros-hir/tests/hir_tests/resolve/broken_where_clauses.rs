@@ -18,17 +18,12 @@ use crate::fp;
 use crate::resolve::where_names::not_its_type_parameter;
 use crate::resolve::whole_file::{Found, no_type_named, resolve_whole_file};
 
-/// A file, and what stands around the `where` of a function or a component there with the type
-/// parameters `A`, `B` and `C`. The last function is written inside another's body.
-const PLACES: [(&str, &str, &str); 3] = [
+/// A file, and what stands around the `where` of a function there with the type parameters `A`, `B`
+/// and `C`. The last one is written inside another's body.
+const PLACES: [(&str, &str, &str); 2] = [
     (
         "lib/a.lr",
         "function void f<A, B, C>(A a, B b, C c) where ",
-        "\n",
-    ),
-    (
-        "c.component.lr",
-        "component K<A, B, C>(A a, B b, C c) where ",
         "\n",
     ),
     (
@@ -53,17 +48,12 @@ fn lower(path: &str, src: &str) -> (Signature, [Body; 2]) {
     (item.signature.clone(), bodies)
 }
 
-/// The clauses the item tree keeps of a function or a component.
-#[expect(
-    clippy::wildcard_enum_match_arm,
-    reason = "no other declaration here has a `where`"
-)]
+/// The clauses the item tree keeps of a function.
 fn own_clauses(signature: &mut Signature) -> &mut Vec<Clause> {
-    match signature {
-        Signature::Function(sig) => &mut sig.clauses,
-        Signature::Component(sig) => &mut sig.clauses,
-        other => panic!("neither a function nor a component: {other:?}"),
-    }
+    let Signature::Function(sig) = signature else {
+        panic!("not a function: {signature:?}");
+    };
+    &mut sig.clauses
 }
 
 /// An error for each part of `marked` in « », which says what `told` has for it, and the source

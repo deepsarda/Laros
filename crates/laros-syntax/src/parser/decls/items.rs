@@ -14,12 +14,11 @@ use crate::parser::decls::dispatch;
 use crate::parser::decls::fields_in_parens::parse_fields_in_parens;
 use crate::parser::decls::function::{at_type_params, parse_clauses};
 use crate::parser::decls::header::{Header, Lacks, skip_extra_closes};
-use crate::parser::decls::heritage::{self, Heritage};
+use crate::parser::decls::heritage::refuse_heritage;
 use crate::parser::decls::names::parse_new_name;
 use crate::parser::decls::params::{
     ParamSite, parse_param_list, parse_type_param_list, refuse_more_than_a_pair, remove_it,
 };
-use crate::parser::decls::script_function::after_type_params;
 use crate::parser::decls::strings::{at_string, skip_string_left_open};
 use crate::parser::decls::typed_name::{at_typed_name_start, parse_typed_name};
 use crate::parser::decls::types::{NameAlone, parse_type_name, refuse_declaration_as_type};
@@ -42,7 +41,7 @@ pub(super) fn parse_ui_decl(p: &mut Parser<'_>, site: ParamSite) -> SyntaxKind {
     };
     header.part(parse_param_list(p, site, name));
     skip_extra_closes(p);
-    parse_clauses(p, name);
+    parse_clauses(p, name, false);
     header.body(p, Body::Ui(what), Lacks::Brace);
     kind
 }
@@ -65,14 +64,6 @@ pub(super) fn parse_name_and_type_params(p: &mut Parser<'_>) -> Option<TextRange
         refuse_bounds(p, &params, name);
     }
     name
-}
-
-/// [`parse_name_and_type_params`], returning both, for a message that writes the declaration out:
-/// `Page<T>`.
-pub(super) fn parse_name_to_write(p: &mut Parser<'_>) -> Option<String> {
-    let name = parse_name_and_type_params(p)?;
-    let types = after_type_params(p, name).0.names();
-    Some(format!("{}{types}", &p.text()[name]))
 }
 
 /// The name of a declaration that takes no type parameters. Any after it are one error node and
@@ -109,24 +100,19 @@ pub(super) fn parse_store_decl(p: &mut Parser<'_>) -> SyntaxKind {
 
 pub(super) fn parse_record_decl(p: &mut Parser<'_>) -> SyntaxKind {
     let header = Header::start(p);
-    let name = parse_name_to_write(p);
-    if !parse_fields_in_parens(p, name.as_deref()) {
-        if let Some(name) = name {
-            refuse_extended(p, &name);
+    parse_name_and_type_params(p);
+    if parse_fields_in_parens(p) {
+        // `: Base(x)`, and a class's own braces.
+        let from = p.checkpoint();
+        refuse_heritage(p, SyntaxKind::L_BRACE);
+        p.repeat_errors_since(from);
+        if p.at(SyntaxKind::L_BRACE) && !p.current_break_before() {
+            Body::Fields.in_braces(p);
         }
+    } else {
         header.body(p, Body::Fields, Lacks::Brace);
     }
     SyntaxKind::RECORD_DECL
-}
-
-/// Takes what the record called `name` `extends` at the cursor, if it does: the fields of those types
-/// are its own too.
-fn refuse_extended(p: &mut Parser<'_>, name: &str) {
-    let at = p.nth_offset(0);
-    if let Some(extended) = Heritage::before_body(p, at, heritage::OF_RECORD) {
-        let fix = extended.bases.record(p, "", name, Vec::new());
-        extended.refuse(p, fix);
-    }
 }
 
 /// One field of a record or a collection: its attributes, type and name, and its value if it

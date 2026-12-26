@@ -3,8 +3,8 @@
 //!
 //! A `{` left out is one mistake, however long the body is, so the body is still read as one:
 //!
-//! - **After words the header can't take**, `record A extends B { … }`: the words are one error
-//!   node with one error, and the body is the braces after them.
+//! - **After words the header can't take**, `record A of B { … }`: the words are one error node
+//!   with one error, and the body is the braces after them.
 //! - **After a `=>` or a `=`**, as C#, Dart and Kotlin write a function's: `=> a + b`. It's
 //!   [one value](value_as_body).
 //! - **On the header's line**, when what follows looks like the body's first item, as in
@@ -22,11 +22,10 @@ use laros_diagnostics::{Code, messages::S100};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
-use crate::parser::ahead::code_at;
 use crate::parser::decls::body::Body;
 use crate::parser::decls::dispatch;
-use crate::parser::decls::heritage::end_of_heritage;
-use crate::parser::decls::script_function::{returned_type, skip_to};
+use crate::parser::decls::heritage::refuse_heritage;
+use crate::parser::decls::script_function::returned_type;
 use crate::parser::decls::strings::{skip_string_left_open, string_left_open_at};
 use crate::parser::decls::value_as_body;
 use crate::parser::{MAX_NESTING_DEPTH, Missing, Nest, Parser};
@@ -69,7 +68,7 @@ impl Header {
 
     /// Reads the declaration's body: the braces at the cursor, or, without its `{`, one error
     /// and what stands where the body goes.
-    pub(super) fn body(self, p: &mut Parser<'_>, body: Body, lacks: Lacks) {
+    pub(super) fn body(mut self, p: &mut Parser<'_>, body: Body, lacks: Lacks) {
         skip_extra_closes(p);
         let swallowed = pass_string_left_open(p);
         if p.at(SyntaxKind::L_BRACE) {
@@ -77,13 +76,12 @@ impl Header {
             return;
         }
         p.leave_broken_string();
-        if body.is_of_a_type()
-            && let Some(end) = end_of_heritage_over_lines(p)
-        {
-            let said = self.broken || swallowed || p.said_at_cursor();
-            refuse_heritage(p, end, said);
-            body.in_braces(p);
-            return;
+        if body.is_of_a_type() && refuse_heritage(p, SyntaxKind::L_BRACE) {
+            if p.at(SyntaxKind::L_BRACE) {
+                body.in_braces(p);
+                return;
+            }
+            self.broken = true;
         }
         let on_line = !p.current_break_before() && !p.at(SyntaxKind::EOF);
         // A string left open on the next line, like `"x) {`, holds what the header lacks.
@@ -285,26 +283,6 @@ pub(super) fn skip_words_before(
     }
     skip_string_left_open(p);
     p.at(next)
-}
-
-/// Where what other languages write after a type's header ends, from the cursor on, when some of it
-/// stands below the header's line and a `{` follows it: `: Base⏎ where T : class⏎ {`. On that line
-/// alone it's like any other words.
-fn end_of_heritage_over_lines(p: &mut Parser<'_>) -> Option<usize> {
-    let at = p.nth_offset(0);
-    let end = end_of_heritage(p, at)?;
-    let is_over_lines = p.current_break_before() || p.text()[at..end].contains('\n');
-    (is_over_lines && code_at(p, end).kind == SyntaxKind::L_BRACE).then_some(end)
-}
-
-/// Takes what stands before byte `end`, after a header that can't have it, as one error node with
-/// one error, unless the header's own is `said`.
-fn refuse_heritage(p: &mut Parser<'_>, end: usize, said: bool) {
-    let words = range_usize(p.nth_offset(0), end);
-    skip_to(p, end);
-    if !said {
-        p.error_leftover_to_remove(words);
-    }
 }
 
 /// Whether the text a header can't use ends at the cursor: at its item's end, or at a keyword

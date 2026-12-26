@@ -49,13 +49,8 @@ fn an_arrow_after_an_interfaces_function_is_a_body_that_it_cant_have() {
             "interface I {{\n  function number f() {sign} a + 1\n  function void g()\n}}\nnumber n = 1\n"
         );
         let checked = check(Entry::File, &input);
-        let expected = diag(
-            S101 {
-                what: NoteId::ABody,
-            },
-            at(&input, sign, 0),
-            sign,
-        );
+        let body = at(&input, "f()", 0).end..at(&input, "a + 1", 0).end;
+        let expected = diag(S101::Body {}, at(&input, sign, 0), sign).safe_over(body, "");
         assert_eq!(checked.diags, [expected], "{input:?}");
         assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 2, "{input:?}");
     }

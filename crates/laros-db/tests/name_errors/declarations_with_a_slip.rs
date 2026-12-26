@@ -112,11 +112,6 @@ fn an_interface_of_fields_is_declared_for_the_types_that_name_it() {
                 "function User? f(User u) { return «wrong1» }\n",
             ),
         )],
-        &[
-            error(S175 {
-                fix: NoteId::MakeItARecord,
-            }),
-            unknown_or_text("wrong1"),
-        ],
+        &[error(S175::Fields {}), unknown_or_text("wrong1")],
     );
 }

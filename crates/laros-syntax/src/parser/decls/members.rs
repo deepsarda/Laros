@@ -20,7 +20,7 @@ use crate::parser::{Missing, Parser, stmt};
 /// line's end: a block on it is skipped whole, so its `}` never closes the members' block
 /// (Recovery, rules 1 to 3).
 pub(super) fn parse_functions(p: &mut Parser<'_>, list: Body) {
-    let signatures = matches!(list, Body::Signatures(_));
+    let signatures = list == Body::Signatures;
     let mut said_fields = false;
     let mut lines = Lines::default();
     while !p.at(SyntaxKind::R_BRACE) && !p.at(SyntaxKind::EOF) {
@@ -61,9 +61,7 @@ pub(super) fn parse_functions(p: &mut Parser<'_>, list: Body) {
             continue;
         }
         lines.skipped();
-        if let Body::Signatures(name) = list
-            && interface::parse_field_among_functions(p, name, said_fields)
-        {
+        if signatures && interface::parse_field_among_functions(p, said_fields) {
             said_fields = true;
             member.complete(p, SyntaxKind::ERROR);
             continue;

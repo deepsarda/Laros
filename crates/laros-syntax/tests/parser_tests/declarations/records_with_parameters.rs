@@ -1,14 +1,13 @@
 //! `record Point(number x, number y)`, a record with its fields in parentheses, as in Java, C# and
 //! Kotlin. "`RecordDecl = "record" type_identifier [ TypeParams ] "{" Fields(FieldDecl) "}"`", and a
 //! `FieldDecl` is a type and a name (Language specification → Types → Records). So it's one error
-//! over the parentheses, which writes the record with its fields in braces, each with its type first
-//! and as Laros names it. The fields and the declarations around the record stay in the tree.
+//! over the parentheses, however each field in them is written. The fields and the declarations around the
+//! record stay in the tree.
 
-use laros_diagnostics::{NoteId, messages::S020};
+use laros_diagnostics::messages::S194;
 use laros_syntax::{SyntaxKind, SyntaxNode};
 
-use crate::advice::{Slip, misleads};
-use crate::around::assert_none;
+use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 /// Texts with `§` for the declaration.
@@ -23,7 +22,7 @@ const PLACES: [&str; 6] = [
 
 /// A record's name, its fields in parentheses, and what Laros has for those.
 #[rustfmt::skip]
-const RECORDS: [(&str, &str, &str); 23] = [
+const RECORDS: [(&str, &str, &str); 20] = [
     ("Point", "(number x, number y)", "{ number x; number y }"),
     ("Point", "(x: number, y: number)", "{ number x; number y }"),
     ("Point", "(x: number)", "{ number x }"),
@@ -44,25 +43,12 @@ const RECORDS: [(&str, &str, &str); 23] = [
     ("Box<T>", "(T value)", "{ T value }"),
     ("Pair<A, B>", "(A first, B second)", "{ A first; B second }"),
     ("Empty", "()", "{ }"),
-    // Each part of the advice is another than what's written, so none is left out.
-    ("Many", "(number a, number b, number c, number d, number e)", "{ number a; number b; number c; number d; number e }"),
-    ("Many", "(number a, number b, number c, number d, number e, number f)", "{ number a; number b; number c; number d; number e; number f }"),
-    ("Many", "(a: number, b: number, c: number, d: number, e: number, f: number)", "{ number a; number b; number c; number d; number e; number f }"),
 ];
 
-/// The error over `fields`, the parentheses, which start at `start`, and whose first line it quotes.
-/// The specification has no words for it.
-fn no_parameters(start: usize, fields: &str, right: &str) -> Diag {
-    let line = fields.lines().next().unwrap_or(fields);
-    diag(
-        S020::WithAdvice {
-            expected: NoteId::Quoted.with(["{"]),
-            found: NoteId::Quoted.with([line]),
-            fix: NoteId::WriteType.with([right]),
-        },
-        start..start + fields.len(),
-        fields,
-    )
+/// The error over `fields`, the parentheses, which start at `start`.
+fn no_parameters(start: usize, fields: &str) -> Diag {
+    let at = start..start + fields.len();
+    diag(S194::BracesAroundFields {}, at, fields)
 }
 
 /// The names of the fields of every record in the tree.
@@ -76,15 +62,14 @@ fn field_names(root: &SyntaxNode) -> Vec<String> {
 }
 
 #[test]
-fn a_record_with_its_fields_in_parentheses_is_one_error_that_writes_them_in_braces() {
+fn a_record_with_its_fields_in_parentheses_is_one_error_over_them() {
     let mut wrong = Vec::new();
     for text in PLACES {
         for (name, fields, braces) in RECORDS {
             let written = format!("record {name}{fields}");
             let right = format!("record {name} {braces}");
-            let slip = Slip::whole(&written, &right);
-            wrong.extend(misleads((Entry::File, text), slip, |start| {
-                no_parameters(start + "record ".len() + name.len(), fields, &right)
+            wrong.extend(differs((Entry::File, text), &written, &right, |start| {
+                no_parameters(start + "record ".len() + name.len(), fields)
             }));
         }
     }
@@ -114,52 +99,13 @@ fn a_type_that_a_record_with_parameters_extends_is_part_of_its_one_error() {
             for types in behind {
                 let written = format!("record {name}{fields}{types}");
                 let right = format!("record {name} {braces}");
-                let slip = Slip::whole(&written, &right);
-                wrong.extend(misleads((Entry::File, text), slip, |start| {
-                    no_parameters(start + "record ".len() + name.len(), fields, &right)
+                wrong.extend(differs((Entry::File, text), &written, &right, |start| {
+                    no_parameters(start + "record ".len() + name.len(), fields)
                 }));
             }
         }
     }
     assert_none(&wrong, PLACES.len() * 4 * behind.len());
-}
-
-/// Nothing tells the type of `a`, so a `…` stands for that alone. And "a whole part that stays as
-/// it was written may stand as `…`, like the value in 'Write `string a = …`'".
-#[test]
-fn a_type_that_nothing_tells_and_a_value_that_stays_are_all_that_the_advice_leaves_out() {
-    let mut wrong = Vec::new();
-    let rows = [
-        (
-            "(a, number b)",
-            "record Many { … a; number b }",
-            "record Many { string a; number b }",
-        ),
-        (
-            "(number a, number b, number c, number d, number e, f)",
-            "record Many { number a; number b; number c; number d; number e; … f }",
-            "record Many { number a; number b; number c; number d; number e; string f }",
-        ),
-        (
-            "(string a = \"a, b\", number b = f(1, 2), number c)",
-            "record Many { string a = \"a, b\"; number b = …; number c }",
-            "record Many { string a = \"a, b\"; number b = f(1, 2); number c }",
-        ),
-    ];
-    for text in PLACES {
-        for (fields, shown, followed) in rows {
-            let written = format!("record Many{fields}");
-            let slip = Slip {
-                written: &written,
-                shown,
-                followed,
-            };
-            wrong.extend(misleads((Entry::File, text), slip, |start| {
-                no_parameters(start + "record Many".len(), fields, shown)
-            }));
-        }
-    }
-    assert_none(&wrong, PLACES.len() * rows.len());
 }
 
 #[test]
@@ -171,20 +117,14 @@ fn records_with_parameters_keep_the_declarations_around_them() {
         "record Fine { string s }\n",
         "function void f() { g() }\n",
     );
-    let error = |fields: &str, right| no_parameters(at(input, fields, 0).start, fields, right);
+    let error = |fields: &str| no_parameters(at(input, fields, 0).start, fields);
     let checked = assert_errors(
         Entry::File,
         input,
         &[
-            error(
-                "(number x, number y)",
-                "record Point { number x; number y }",
-            ),
-            error("(width: number)", "record Size { number width }"),
-            error(
-                "(A first, B second)",
-                "record Pair<A, B> { A first; B second }",
-            ),
+            error("(number x, number y)"),
+            error("(width: number)"),
+            error("(A first, B second)"),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 4);

@@ -43,9 +43,18 @@ messages! {
         help: ["Write its body after its header, between `{` and `}`."],
     }
     S101 {
-        holes: [what],
-        text: "a function in an interface is a signature, so it can't have «what»",
-        help: ["Write only `function`, its return type, its name and its parameters."],
+        Body {
+            holes: [],
+            text: "A function in an `interface` only has its first line",
+            help: ["Take the rest out, for example: `function number area()`. What it does goes into the `impl` of each type."],
+            quick_fix: 0 => "takes it out",
+        }
+        AnythingElse {
+            holes: [],
+            text: "In an `interface`, a function only has a type, a name and its parameters",
+            help: ["Take this out. What else it needs goes into the `impl` of each type."],
+            quick_fix: 0 => "takes it out, unless it's the types in `< >`",
+        }
     }
     S102 {
         holes: [name],
@@ -87,10 +96,10 @@ messages! {
         quick_fix: 0 => "takes them out",
     }
     S112 {
-        holes: [found, name],
-        unsaid: "«found» «name»",
+        holes: [],
         text: "Only the name of a type goes here, without anything in `< >`",
         help: ["Take the `< >` out."],
+        quick_fix: 0 => "takes it out",
     }
     S113 {
         holes: [types, name],
@@ -143,9 +152,19 @@ messages! {
         help: ["«fix»"],
     }
     S175 {
-        holes: [fix],
-        text: "An `interface` only holds functions in Laros, and this one has fields",
-        help: ["«fix»"],
+        Fields {
+            holes: [],
+            text: "An `interface` only holds functions in Laros, and this one has fields",
+            help: ["Make it a `record`, for example: `record User { string name }`."],
+        }
+        WithFunctions {
+            holes: [],
+            text: "An `interface` only holds functions in Laros, so a field can't go in it",
+            help: [
+                "For its fields, make a `record`, for example: `record User { string name }`.",
+                "For a function of its own, write an `impl`, for example: `impl User { function string label() { … } }`.",
+            ],
+        }
     }
     S178 {
         holes: [what, fix],

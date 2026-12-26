@@ -49,7 +49,7 @@ macro_rules! syntax_codes_s170_to_s179 {
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "In TypeScript an `interface` lists what a value holds. In Laros a `record` does that: `record User { string name; number age }`. Nothing inherits, so a record has the fields of a type that the `interface` extends written in it too. An `interface` lists the functions a type has, each as its signature, and an `impl` writes them for one type.",
+                explain: "In TypeScript an `interface` lists what a value holds. In Laros a `record` does that: `record User { string name; number age }`. An `interface` lists the functions a type has, each by its first line, and an `impl` writes them for one type.",
             }
             S176 {
                 meaning: "variable declared in a condition, like `if (let user = find())`",

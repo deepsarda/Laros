@@ -142,19 +142,6 @@ impl Pair {
     /// unless only the second says which: `any a: string`. For a type of any value it's the one
     /// that its value shows, `number` for `a: any = 1`.
     pub(crate) fn type_in_laros(self, p: &mut Parser<'_>) -> Option<LarosType> {
-        self.type_written_by(p, TypeAt::in_laros)
-    }
-
-    /// [`Self::type_in_laros`], with a `…` for a type of any value in it.
-    pub(crate) fn type_leaving_any_out(self, p: &mut Parser<'_>) -> Option<LarosType> {
-        self.type_written_by(p, TypeAt::in_laros_leaving_any_out)
-    }
-
-    fn type_written_by(
-        self,
-        p: &mut Parser<'_>,
-        in_laros: fn(TypeAt, &mut Parser<'_>) -> LarosType,
-    ) -> Option<LarosType> {
         let after = match self.after {
             After::Type(ty) => Some(ty),
             _ => None,
@@ -164,12 +151,12 @@ impl Pair {
             .flatten()
             .filter(|ty| ty.form != Form::Void);
         let mut ty = types.next()?;
-        let mut laros = in_laros(ty, p);
+        let mut laros = ty.in_laros(p);
         if laros.holds_anything
             && let Some(second) = types.next()
         {
             ty = second;
-            laros = in_laros(ty, p);
+            laros = ty.in_laros(p);
         }
         let value = self.value(p);
         let laros = told_by_value(p, ty, laros, value);

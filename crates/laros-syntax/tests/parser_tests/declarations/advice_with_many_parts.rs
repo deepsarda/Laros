@@ -6,7 +6,7 @@
 
 use laros_diagnostics::{
     Message, NoSource, NoteId,
-    messages::{S020, S108, S109, S153, S172, S175, S179},
+    messages::{S108, S109, S153, S172, S179},
 };
 
 use crate::around::assert_none;
@@ -37,34 +37,8 @@ const CASES: [&str; 2] = ["N№", " | "];
 const NAMES: [&str; 2] = ["n№", ", "];
 const PARAMS: [&str; 2] = ["string n№", ", "];
 
-fn forms() -> [Form; 8] {
+fn forms() -> [Form; 6] {
     [
-        Form {
-            text: "record R(§)",
-            message: S020::WithAdvice {
-                expected: NoteId::Quoted.with(["{"]),
-                found: NoteId::Quoted.with(["¶"]),
-                fix: NoteId::WriteIt.with(["¶"]),
-            }
-            .into(),
-            place: "(§)",
-            quoted: "(§)",
-            written: ["number n№", ", "],
-            advised: ["number n№", "; "],
-            shown: "record R { § }",
-        },
-        Form {
-            text: "interface User { §; function void f() }",
-            message: S175 {
-                fix: NoteId::MoveFieldsIntoARecord.with(["¶"]),
-            }
-            .into(),
-            place: "¤",
-            quoted: "",
-            written: TYPE_PARTS,
-            advised: FIELDS,
-            shown: "record UserData { § }",
-        },
         Form {
             text: "function void f(x: { § }) { }",
             message: S172 {

@@ -21,7 +21,7 @@ macro_rules! syntax_codes_s100_to_s119 {
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "An `interface` lists the functions a type must have, each as a signature: a function declaration with no body, no attributes, no type parameters and no clauses. Each `impl` of the interface writes the body, and its attributes.",
+                explain: "An `interface` lists the functions a type must have, each by its first line alone: `function number area()`. It has no body, no attributes, no type parameters and no clauses. Each `impl` of the interface writes the body, and its attributes.",
             }
             S102 {
                 meaning: "`void` written as the type of a variable, a parameter or a field",

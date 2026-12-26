@@ -257,24 +257,15 @@ pub(super) fn parse_type_name(p: &mut Parser<'_>, site: NameAlone) -> Option<Com
     if !p.at(SyntaxKind::LT) || p.current_break_before() {
         return Some(node);
     }
-    let name = p.span_since(from);
     let args = p.checkpoint();
     let err = p.start();
     parse_type_arg_list(p);
     err.complete(p, SyntaxKind::ERROR);
-    if let (Some(name), Some(range)) = (name, p.span_since(args))
+    if let Some(range) = p.span_since(args)
         && !p.found_mistake_since(from)
     {
         match site {
-            NameAlone::TypeName => {
-                p.error_at(
-                    S112 {
-                        found: p.quote(range),
-                        name: p.quote(name),
-                    },
-                    range,
-                );
-            }
+            NameAlone::TypeName => p.error_with_fix(S112 {}, range, ""),
             NameAlone::InAnImpl => p.error_at(
                 S114 {
                     kind: NoteId::TheTypeInAnImpl,

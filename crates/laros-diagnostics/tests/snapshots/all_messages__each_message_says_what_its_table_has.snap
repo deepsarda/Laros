@@ -344,8 +344,12 @@ S097.anything-else: A `head` only holds fields, and lines with `meta(…)` or `l
     - To run some code on the page, put it in an `effect` of a component. To use a library, import its package there.
 S100: `«name»` has no body
     - Write its body after its header, between `{` and `}`.
-S101: a function in an interface is a signature, so it can't have «what»
-    - Write only `function`, its return type, its name and its parameters.
+S101.body: A function in an `interface` only has its first line
+    - Take the rest out, for example: `function number area()`. What it does goes into the `impl` of each type.
+      laros fix takes it out
+S101.anything-else: In an `interface`, a function only has a type, a name and its parameters
+    - Take this out. What else it needs goes into the `impl` of each type.
+      laros fix takes it out, unless it's the types in `< >`
 S102: `void` means that there's nothing, so `«name»` can't have it as its type
     - If it holds something, write the type of that, for example: `string «name»`.
     - If you don't need it, take it out.
@@ -391,6 +395,7 @@ S111: `«name»` doesn't hold anything, so it doesn't need parentheses
       laros fix takes them out
 S112: Only the name of a type goes here, without anything in `< >`
     - Take the `< >` out.
+      laros fix takes it out
 S113: You don't need `< >` when you make a `«name»`. Laros sees the types from its fields
     - Take them out. If Laros can't tell, for example for an empty list, write the whole type in front of the variable: `Page<number> page = Page { items: [] }`.
 S114: «kind» takes no type parameters
@@ -529,8 +534,11 @@ S173.inside-a-value: Changing a variable doesn't give you a value back in Laros
     - Put it on the line above, and use the variable here.
 S174: the type of `«name»` is written twice
     - «fix»
-S175: An `interface` only holds functions in Laros, and this one has fields
-    - «fix»
+S175.fields: An `interface` only holds functions in Laros, and this one has fields
+    - Make it a `record`, for example: `record User { string name }`.
+S175.with-functions: An `interface` only holds functions in Laros, so a field can't go in it
+    - For its fields, make a `record`, for example: `record User { string name }`.
+    - For a function of its own, write an `impl`, for example: `impl User { function string label() { … } }`.
 S176.variable: You can't make a variable inside a test
     - Make it on the line above, and test it here, for example: `if (name != null) { … }`.
 S176.if-let: Laros doesn't have `if let`
@@ -626,6 +634,8 @@ S194.parentheses-around-a-value: `«word»` needs parentheses around its value
 S194.partly-in-parentheses: `«word»` needs parentheses around its whole test, not only around a part of it
     - Put a second pair around all of it, for example: `«word» ((open || ready) && count > 1) { … }`.
       laros fix writes the second pair
+S194.braces-around-fields: A `record` has its fields in braces, not in parentheses
+    - Write each one with its type in front, for example: `record Point { number x; number y }`.
 S195.counter: Laros doesn't have this kind of loop
     - To go through a list, take one item at a time, for example: `for (string name of names) { … }`.
     - To count, go through the numbers, for example: `for (number i of List.range(0, 10)) { … }`. That gives you 0 to 9. For 9 to 0, write `List.range(0, 10).reversed()`.

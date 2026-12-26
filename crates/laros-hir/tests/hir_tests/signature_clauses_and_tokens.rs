@@ -133,13 +133,13 @@ fn a_component_a_page_and_a_layout_keep_their_clauses() {
     for (path, src, signature, clauses) in [
         (
             "ui/list.component.lr",
-            "component List<T>(T item) where T is Comparable uses Locale { }\n",
+            "component List<T>(T item) uses Locale { }\n",
             Signature::Component(sig(
                 &["T"],
                 vec![param("T", "item", false)],
-                vec![where_clause(&[("T", "Comparable")]), uses.clone()],
+                vec![uses.clone()],
             )),
-            "clause Where: t1 is t2\nclause Uses: t3\n",
+            "clause Uses: t1\n",
         ),
         (
             "routes/page.lr",

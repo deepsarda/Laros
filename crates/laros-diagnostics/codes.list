@@ -179,7 +179,7 @@ S190  something outside the one block of `app.config.lr` or `tokens.lr`
 S191  bare `{` or `}` in page text, like `<h1>Hello {name}</h1>`, a name in braces between the quotes of an attribute, like `title="Hello {name}"`, or a value in braces of its own in an `@{ }`, like `@{{ name }}`
 S192  `if`, `for` or `match` in page text without its `@`, like `<p>if (late) { … }</p>`
 S193  JavaScript's `${…}` in a string, in page text or between the quotes of an attribute, like `"Hello ${name}"`
-S194  `if`, `for`, `while` or `match` without its parentheses or its braces
+S194  `if`, `for`, `while` or `match` without its parentheses or its braces, or a record's fields without theirs
 S195  loop written as in another language, like `for (let i = 0; i < 3; i++)` or `for x in xs`
 S196  a function kept in a variable, as in JavaScript, like `const add = (a, b) => a + b`
 S197  statements in braces where a value goes, like `on:click=@{{ open = true }}`

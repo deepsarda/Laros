@@ -176,15 +176,18 @@ impl Writer<'_> {
         }
     }
 
-    /// The clauses after a parameter list, each now and then on a line of its own.
-    pub(super) fn clauses(&mut self) {
+    /// The clauses after a parameter list, each now and then on a line of its own. "In v1, only a function
+    /// can have a `where` clause" (Language specification → Types → Generics, rule 2).
+    pub(super) fn clauses(&mut self, of_a_function: bool) {
+        const OF_A_FUNCTION: &[&str] = &[
+            "where T is Comparable",
+            "where T is Comparable, U is lib.Named",
+        ];
         const CLAUSES: &[&str] = &[
             "requires Viewer",
             "uses Theme",
             "uses Viewer?, Theme",
             "reports ReportProgress",
-            "where T is Comparable",
-            "where T is Comparable, U is lib.Named",
             "requires Viewer?, Session",
             "reports List<Progress>?",
             "requires auth.Viewer",
@@ -192,14 +195,15 @@ impl Writer<'_> {
         ];
         for _ in 0..self.rng.below(6).saturating_sub(3) {
             self.space_or_break();
-            let clause = self.pick(CLAUSES);
+            let is_where = of_a_function && self.rng.one_in(5);
+            let clause = self.pick(if is_where { OF_A_FUNCTION } else { CLAUSES });
             self.text(clause);
         }
     }
 
     pub(super) fn function(&mut self, depth: u32) {
         self.function_head(depth);
-        self.clauses();
+        self.clauses(true);
         self.text(" ");
         self.function_block(depth);
     }

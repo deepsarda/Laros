@@ -187,8 +187,6 @@ NoRateWithoutDuration: `«0»` isn't a rate: a duration follows its `per`
 WriteTheWholeRate: Write `«0»`.
 GiveTheDurationAUnit: Write the duration with its unit, like `«0»`.
 WriteOneLike: Write «0», like «1».
-MakeItARecord: Make it a `record`, for example: `record User { string name }`.
-MoveFieldsIntoARecord: Move its fields into a record, like `«0»`.
 PutTheMarkupInAnIf: To show nothing in some case, put the markup in an if: if (…) { <p>…</p> }.
 RemoveReturnAndAddBraces: Remove `return`, and put the markup in braces, like: { <p>…</p> }.
 PutWhatsBelowInAnElse: Remove `return`, and put the markup below in an else.
@@ -224,10 +222,6 @@ DeclareItInAnotherFile: Declare it in another file, like `«0»`, import it, and
 WriteTypeWithTextForm: An environment variable holds text, so write one type that has a text form, like `«0»`.
 WriteItBeforeTheName: Write it before the name, like `«0»`.
 WriteWithoutTheBraces: Write what's in the braces without them.
-ABody: a body
-AnAttribute: an attribute
-TypeParameters: type parameters
-AClause: a clause
 Type: type
 ReturnType: return type
 TheWildcard: on its own it's the wildcard in patterns
@@ -239,10 +233,6 @@ ADefaultValue: a default value
 ParametersOfItsOwn: parameters of its own
 GiveItAFunctionType: Give it a function type, like `«0»`.
 RemoveIt: Remove `«0»`.
-QuotedAnd: `«0»` and `«1»`
-WithTheFieldsOf: Write `«0»`, with the fields of «1» in it.
-WithTheFunctionsOf: Write `«0»`, with the functions of «1» in it.
-WithTheFieldsOrTheFunctionsOf: Write `«0»` with the fields of «1», or `«2»` with the functions of «1».
 ALambda: a lambda
 ATheme: a theme
 AnImpl: an `impl`

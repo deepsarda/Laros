@@ -45,7 +45,6 @@ A function whose code stands behind an arrow or an equals sign
 A function whose types stand behind their names and aren't all types of Laros
 A function with a `-` in its name
 A function with a bare `return` that doesn't say what it gives back
-A function with a body in an interface
 A function with a capital letter and types behind its names, that shows nothing
 A function with a capital letter that shows nothing
 A function with four parameters, whose types stand behind their names
@@ -100,9 +99,6 @@ A point with no digit behind it, in front of a bracket
 A point with no digit in front of it
 A record in a store
 A record in lowercase
-A record that extends another
-A record that implements an interface
-A record with its fields in parentheses
 A setting of another tool
 A setting outside its block
 A shorthand field
@@ -120,8 +116,6 @@ A token in no group
 A token of several words without its quotes
 A token with a dash in its name
 A token without its quotes
-A type that builds on another behind a colon
-A type that builds on several, over lines
 A type that starts with a digit
 A type with a `-` in its name
 A typed function
@@ -137,19 +131,13 @@ An `if` in a `for`, both without braces
 An `if` with neither parentheses nor braces
 An address with a space in it, in a style
 An address without its quotes
-An attribute or a clause on a function of an interface
 An early `return null`
 An early `return`
 An effect in a store
 An emoji written as two numbers without their braces
-An empty interface that extends another
 An environment variable written the way servers write it
 An event as a text, with a name of React's
 An import's path without its quotes
-An interface of fields on one line that extends another
-An interface of functions that extends another
-An interface that only has fields
-An interface with functions and fields
 An octal number that starts with a capital letter
 An octal number with an 8 in it
 An operator with nothing after it
@@ -204,7 +192,6 @@ Two `_` side by side in a number
 Two points between two numbers
 Types and functions of other languages, used below
 Types behind something that has no name
-Types in `< >` on a function of an interface
 Types of TypeScript for an environment variable
 Units of size and time that Laros doesn't have
 Variables without a value
@@ -214,8 +201,6 @@ What `T` can be, inside the `< >` of a function
 What a function gives back stands behind its parentheses
 `$state`
 `:` in `env`
-`< >` behind the interface after `where`
-`< >` behind the name after `requires`
 `< >` between the name of a record and its fields
 `<T>` behind the name of a page
 `<T>` behind the name of a store
@@ -227,7 +212,6 @@ What a function gives back stands behind its parentheses
 `fn add(a: i32) -> i32`
 `for (…) { … }` in a tag, with no `@`
 `impl<T>`
-`interface User { id: string }`
 `mut` in front of `url` and `local`
 `mut` together with `derived`, `ref` or `source`
 `params` taken apart in a page
@@ -247,7 +231,6 @@ What a function gives back stands behind its parentheses
 `string[]`
 `switch`, spelled wrong
 `url` and `local` without `mut`
-`where` on a record or a component
 `x = 5` with no type
 `{#each names as name}` with Laros's sign in front of the name
 `| null` behind a type, in every place

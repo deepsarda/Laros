@@ -4,8 +4,8 @@
 //! is the declaration below.
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S020, S072},
+    NoteId,
+    messages::{S020, S072, S198},
 };
 
 use crate::reads_as::assert_reads_as;
@@ -117,20 +117,11 @@ fn a_brace_left_out_after_env_is_one_error_and_its_variables_stay() {
     }
 }
 
-/// "Nothing inherits" (Types → No classes), so the other record's fields go in this one.
+/// "Nothing inherits" (Types → No classes).
 #[test]
-fn a_record_that_extends_another_is_one_error_that_names_it() {
+fn a_record_that_extends_another_is_one_error_over_it_and_the_body_stays() {
     let input = format!("record Q extends P {{ string a }}\n{BELOW}");
-    let error = diag(
-        S020::WithAdvice {
-            expected: NoteId::Quoted.with(["{"]),
-            found: NoteId::Quoted.with(["extends P"]),
-            fix: NoteId::WithTheFieldsOf
-                .with([Arg::from("record Q { … }"), NoteId::Quoted.with(["P"])]),
-        },
-        at(&input, "extends P", 0),
-        "extends P",
-    );
+    let error = diag(S198::Extends {}, at(&input, "extends P", 0), "extends P");
     let meant = format!("record Q {{ string a }}\n{BELOW}");
     assert_reads_as(Entry::File, &input, &meant, &["extends P"], &[error]);
 }

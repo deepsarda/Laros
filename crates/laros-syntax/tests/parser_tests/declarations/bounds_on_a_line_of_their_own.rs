@@ -2,53 +2,10 @@
 //! laid out: `where T : class`. "In v1, only a function can have a `where` clause" (Language specification
 //! → Types → Generics, rule 2).
 
-use laros_diagnostics::{NoteId, messages::S020};
-use laros_syntax::SyntaxKind;
+use laros_diagnostics::messages::S198;
 
-use crate::around::{assert_none, differs};
 use crate::reads_as::{assert_goes_on, without_trivia};
-use crate::{Entry, check, diag};
-
-/// The words before the `{` of a type of Laros's own are the error, on the line below as on its line.
-#[test]
-fn bounds_below_the_header_of_a_type_of_laross_are_the_error() {
-    let mut wrong = Vec::new();
-    let types = [
-        "record Repo<T> § { T a }\nrecord R { string s }\n",
-        "number n = 1\nrecord Repo<T> §\n{\n  T a\n}\nrecord R { string s }\n",
-        "interface Shape §\n{\n  function number area()\n}\nrecord R { string s }\n",
-        "record R { string s }\nimpl Shape for R §\n{\n  function number area() { return 1 }\n}\n",
-    ];
-    let bounds = [
-        "where T : class",
-        "where T : class, new()",
-        "where T: Named",
-        // Laros's own clause, where only a function may have one.
-        "where T is Named",
-        "where T is Named, T is Comparable",
-    ];
-    for file in types {
-        for bound in bounds {
-            for line_break in [" ", "\n", "\n    ", "\r\n  "] {
-                let file = file.replace(" §", &format!("{line_break}§"));
-                wrong.extend(differs((Entry::File, &file), bound, "", |start| {
-                    let end = start + bound.len();
-                    let found = NoteId::This;
-                    let leftover = diag(S020::Leftover { found }, start..end, bound);
-                    // A space behind it goes too.
-                    if file.contains("§ ") {
-                        leftover.not_safe_over(start..end + 1, "")
-                    } else if line_break == " " {
-                        leftover.not_safe_over(start - 1..end, "")
-                    } else {
-                        leftover.not_safe("")
-                    }
-                }));
-            }
-        }
-    }
-    assert_none(&wrong, 4 * types.len() * bounds.len());
-}
+use crate::{Entry, at, check, diag};
 
 #[test]
 fn a_where_below_a_functions_header_is_its_own_clause() {
@@ -77,11 +34,9 @@ fn a_where_below_a_functions_header_is_its_own_clause() {
     }
 }
 
-/// The grammar takes a clause there too: `ComponentDecl = "component" … { Clause } Body` (Declarations →
-/// Components, pages and layouts). That "a component can't have a where clause in this
-/// version" isn't the parser's to say.
+/// "A component can't take a `where` clause" (Declarations → Components, pages and layouts).
 #[test]
-fn a_where_below_a_components_header_is_read_as_on_its_line() {
+fn a_where_below_a_components_header_is_the_same_error_as_on_its_line() {
     for body in [" { <p>a</p> }", "\n{\n  <p>a</p>\n}"] {
         let file = |line_break| {
             format!(
@@ -89,12 +44,18 @@ fn a_where_below_a_components_header_is_read_as_on_its_line() {
             )
         };
         let whole = check(Entry::File, &file(" "));
-        let clauses = whole.count(SyntaxKind::CLAUSE);
-        assert_eq!(clauses, 1);
-        for line_break in ["\n", "\n  ", "\r\n\r\n  "] {
+        for line_break in [" ", "\n", "\n  ", "\r\n\r\n  "] {
             let input = file(line_break);
             let checked = check(Entry::File, &input);
-            assert_eq!(checked.diags.len(), whole.diags.len(), "{input:?}");
+            let clause = "where T is Named";
+            let end = at(&input, "(T t)", 0).end;
+            let error = diag(
+                S198::LimitElsewhere { name: "T" },
+                at(&input, clause, 0),
+                clause,
+            )
+            .safe_over(end..at(&input, clause, 0).end, "");
+            assert_eq!(checked.diags, [error], "{input:?}");
             assert_eq!(
                 without_trivia(&checked.root()),
                 without_trivia(&whole.root()),

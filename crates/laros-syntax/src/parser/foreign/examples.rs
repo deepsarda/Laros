@@ -13,7 +13,7 @@ pub(crate) fn union_example(name: &str, cases: &[String]) -> String {
 }
 
 /// `record Size { number width; number height }`.
-pub(crate) fn record_example(name: &str, fields: &[String]) -> String {
+pub(super) fn record_example(name: &str, fields: &[String]) -> String {
     format!("record {name} {{ {} }}", list_to_write(fields, "; "))
 }
 

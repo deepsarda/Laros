@@ -39,7 +39,6 @@ mod imports_with_a_slip;
 mod imports_with_another_word_for_from;
 mod imports_with_two_forms_at_once;
 mod interface_members;
-mod interfaces_with_bases;
 mod interfaces_with_fields;
 mod later_features;
 mod lists_after_export;
@@ -105,9 +104,7 @@ mod what_a_choice_shows;
 mod what_a_type_builds_on;
 mod words_before_a_declaration;
 
-use laros_diagnostics::{Arg, NoteId, messages::S175};
-
-use crate::{Diag, at, diag};
+use laros_diagnostics::{Arg, NoteId};
 
 /// What a component's advice says of its props taken apart: `header` has a parameter for each, whose types
 /// are in `from` where the props have theirs by a name.
@@ -116,27 +113,4 @@ fn a_parameter_for_each(header: &str, from: Option<&str>) -> Arg {
         Some(ty) => NoteId::WriteAParameterForEachWithTypesFrom.with([header, ty]),
         None => NoteId::WriteAParameterForEach.with([header]),
     }
-}
-
-/// The error over an `interface` that only holds fields, which starts at `start`: "a field in one is one
-/// error over the declaration" (Language specification → Declarations → Scope).
-fn holds_only_fields(start: usize, interface: &str) -> Diag {
-    diag(
-        S175 {
-            fix: NoteId::MakeItARecord,
-        },
-        start..start + interface.len(),
-        interface,
-    )
-}
-
-/// The error at the first `field` among an interface's functions. `record` is the one for all its fields.
-fn field_among_functions(input: &str, field: &str, record: &str) -> Diag {
-    diag(
-        S175 {
-            fix: NoteId::MoveFieldsIntoARecord.with([record]),
-        },
-        at(input, field, 0),
-        field,
-    )
 }

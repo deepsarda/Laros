@@ -257,5 +257,10 @@ messages! {
             help: ["Put a second pair around all of it, for example: `«word» ((open || ready) && count > 1) { … }`."],
             quick_fix: 0 => "writes the second pair",
         }
+        BracesAroundFields {
+            holes: [],
+            text: "A `record` has its fields in braces, not in parentheses",
+            help: ["Write each one with its type in front, for example: `record Point { number x; number y }`."],
+        }
     }
 }

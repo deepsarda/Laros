@@ -466,17 +466,6 @@ fn read_bounds<'a>(
     (end, sign)
 }
 
-/// Where the `where` ends that starts at byte `at`, after the header of a type. No type has one, so
-/// it may be written in Laros's way or in another: `where T : class, new() where K : struct`.
-pub(in crate::parser::decls) fn end_of_bounds(p: &mut Parser<'_>, at: usize) -> Option<usize> {
-    let word = code_at(p, at);
-    if &p.text()[word.start..word.end] != "where" {
-        return None;
-    }
-    let end = read_bounds(p, word.end, None, &mut Vec::new()).0;
-    (end > word.end).then_some(end)
-}
-
 /// The most tokens and brackets between a function's parameters and its `where` that are read.
 const MOST_UNITS: usize = 16;
 

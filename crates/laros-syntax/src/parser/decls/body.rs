@@ -1,6 +1,5 @@
 //! What each declaration's braces hold, and reading it with its `{` or without one.
 
-use laros_base::TextRange;
 use laros_diagnostics::{NoteId, messages::S021};
 
 use crate::SyntaxKind;
@@ -21,8 +20,8 @@ pub(super) enum Body {
     Store,
     /// The fields of a record or a collection.
     Fields,
-    /// The signatures that the `interface` with this name lists.
-    Signatures(Option<TextRange>),
+    /// The first lines of functions that an `interface` lists.
+    Signatures,
     /// The functions of an `impl`.
     Functions,
     /// The settings of `config`.
@@ -46,7 +45,7 @@ impl Body {
 
     /// Whether the braces are a type's, or an `impl`'s for one.
     pub(super) const fn is_of_a_type(self) -> bool {
-        matches!(self, Self::Fields | Self::Signatures(_) | Self::Functions)
+        matches!(self, Self::Fields | Self::Signatures | Self::Functions)
     }
 
     /// Whether the braces hold code that gives a value: what a function returns, or markup.
@@ -122,7 +121,7 @@ impl Body {
             Self::Fields => {
                 lists::parse_fields(p, SyntaxKind::R_BRACE, items::parse_field);
             }
-            Self::Signatures(_) | Self::Functions => members::parse_functions(p, self),
+            Self::Signatures | Self::Functions => members::parse_functions(p, self),
             Self::Config => config::parse_config_entries(p, SyntaxKind::R_BRACE),
             Self::Env => config::parse_env_vars(p),
             Self::TokenGroups => tokens::parse_groups(p),
@@ -138,7 +137,7 @@ impl Body {
             Self::Code | Self::Ui(_) | Self::Test => at_statement(p),
             Self::Store => p.at(SyntaxKind::KW_MUT) || p.is_type_then_value_ident(),
             Self::Fields => p.at(SyntaxKind::AT) || p.is_type_then_value_ident() || at_key(p),
-            Self::Signatures(_) | Self::Functions => {
+            Self::Signatures | Self::Functions => {
                 matches!(p.current(), SyntaxKind::AT | SyntaxKind::KW_FUNCTION)
             }
             Self::Config => at_key(p),

@@ -343,12 +343,7 @@ fn refuse_type_params(p: &mut Parser<'_>, name: TextRange, open: Option<usize>) 
     let written = &p.text()[start..end];
     let start = end - written.trim_start().len();
     let end = start + written.trim().len();
-    p.error_at(
-        S101 {
-            what: NoteId::TypeParameters,
-        },
-        range_usize(start, end),
-    );
+    p.error_at(S101::AnythingElse {}, range_usize(start, end));
     true
 }
 

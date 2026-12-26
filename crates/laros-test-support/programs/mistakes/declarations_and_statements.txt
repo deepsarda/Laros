@@ -91,7 +91,7 @@ From: TS.
 One error for the interface.
 --- wrong
 interface Order {
-!! S175
+!! S175.fields
   id: string
   title: string
 }

@@ -76,12 +76,7 @@ fn the_advice_for_a_misplaced_session_never_takes_its_type_for_its_name() {
 /// the type on the line below, both show, and the advice for the session still doesn't speak of a list.
 #[test]
 fn the_advice_for_a_misplaced_session_is_the_same_where_its_type_has_arguments() {
-    let only_a_name = || {
-        error(S112 {
-            found: "<User>",
-            name: "List",
-        })
-    };
+    let only_a_name = || error(S112 {}).rewritten_as("");
     for (kind, path, page) in [
         (FileKind::Ordinary, "lib/a.lr", ""),
         (FileKind::Page, "routes/account/page.lr", PAGE),
