@@ -15,6 +15,7 @@ This plan turns [the design document](./design.md) into a repository layout, rul
 - **`miette` isn't used.** Diagnostics are printed by `laros-diagnostics` itself.
 - **From phase 2 on, a review covers what changed and the code around it,** not the whole project. Each phase then ends with one full review of everything, repeated until it finds nothing blocking or important.
 - **`laros-docs`** was added: it reads the design document for `xtask` and the tests.
+- **A few agreed mistakes don't have their message yet:** `v-for`, `v-if`, `v-model`, `v-show`, `before move`, `None` as a name or behind `is`, `? :` between values, `end`, `let … else`, `provide` and the unit `%`. Nor does an event as a text, `onClick="save()"`, which needs type checking.
 
 ---
 
@@ -196,7 +197,7 @@ flowchart LR
 - **A member of what may be `null`**: `user.name` where `user` is a `User?`. Say how to test it first.
 - **Members with another name in JavaScript, Java or Rust**: `push`, `concat`, `slice`, `forEach`, `toUpperCase()`, `substring`, `size()`, `length()`, `toString()`, `unwrap()`, `clone()`, `iter()`, `collect()`, `len()`. One table: the word, the type it belongs to, the message. The "Replaces" column in the spec's API tables has most of them.
 - **A record called like a function**: `Point(1, 2)` or `Point(x: 1)`. Write `Point { x: 1, y: 2 }`. A union's case without fields that's called, `Free()`: write `Free`.
-- **Attributes and events from elsewhere**: `onClick=@{…}` above all (write `on:click=@{…}`), then `onChange`, `onclick="…"`, `className`, `htmlFor`, `defaultValue`, `dangerouslySetInnerHTML`, `key=` on an element, `bind:value` and `v-model` (write `field=@{name}`), `v-if`, `v-for`, `use:…`, `transition:…`. An event that doesn't exist, like `on:clik`, gets the nearest name.
+- **Attributes and events from elsewhere, with a value that's right for Laros**: `onClick=@{…}` above all (write `on:click=@{…}`), then `onChange`, `onclick="…"`, `className`, `htmlFor`, `dangerouslySetInnerHTML`, `bind:value` (write `field=@{name}`). Written with a value of another language, as in `onClick={…}`, they have their error today. `defaultValue`, `key=` on an element, `use:…`, `transition:…`. An event that doesn't exist, like `on:clik`, gets the nearest name.
 - **Markup behind `&&`**: `@{open && <p>…</p>}`. Write `@if (open) { … }`.
 - **`<script>`, `<style>`** or a stylesheet's `<link>` in markup.
 - **`Some(x)`, `None` and `True`** where the type has no such case. `x is not None` may only suggest `!= null` when the union has no `None` of its own.
@@ -207,11 +208,13 @@ flowchart LR
 - **Values given to `log.info` without a name**: `log.info("total", total)`. Write `log.info("total", total: total)`.
 - **`await` in server code**, where it does nothing.
 - **Text keys without quotes** in a map, like `{ self: 1 }` or `{ notFound: 1 }`.
+- **A method named like a field** of its type.
+- **A variable named like a module**, such as `format`.
+- **`break` outside a loop.**
+- **A parameter with a default before one without.**
 
 *Checks of whole declarations and files:*
-- Whether `export` or `expose` fits a declaration.
 - What a setup call at the top of a file may return.
-- A component with a `where` clause, which this version refuses (Types → Generics, rule 2).
 - A function used as a type, like `lib.twice`.
 - A case without fields that's called, like `Static()` in `app.config.lr`.
 - A task function called or named where it may not be (Calls, rule 7).
@@ -219,12 +222,8 @@ flowchart LR
 - The example type in a loop's message, `for (string x of xs)`, becomes the list's own type.
 
 **To settle before type checking starts:**
-- `FileScope` keeps its errors beside its names, so a changed import error resolves every body of the file again. Split the two first.
 - A markup attribute and a named argument have no anchor.
-- The spec doesn't name the body's five side tables for broken code, and a lost parameter is recorded in two ways. A refused `where T: X` isn't kept as a constraint.
 - The spec names no kind for constants, config, setup and `impl` methods in the table of Calls, rule 6, and no stage for rule 7.
-- Looking ahead across a string reads the string's text as code (`Parser::nth`).
-- `n == 0 ? a : b` is read as `n == (0 ? a : b)`, so the wrong condition would be checked.
 
 ### Phase 3 — The Graph, Fact Engine & Page Plan (`laros-graph`)
 - Body graphs (nodes + links) and fact engine (Contexts, `Runs on`, `Knows`, `Reads`/`Writes`/Tags, `Raises`/`Fails`, `Needs`, sensitive data labels `Pii`/`Password`/`@masked`, authority/owners).
