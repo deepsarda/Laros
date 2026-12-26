@@ -1,6 +1,5 @@
 The mistakes whose block in `mistakes/` doesn't hold yet. This list only gets shorter: a mistake that's
 done must leave it, which `LAROS_UPDATE_RECORDS=1` does.
 
-A function with a capital letter and types behind its names, that shows nothing
 An event as a text, with a name of React's
 Several parameters or fields without a type

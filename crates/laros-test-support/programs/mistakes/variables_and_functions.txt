@@ -323,6 +323,13 @@ record Task {
 function number area(number width, number height) {
   return width * height
 }
+--- lookalike
+import { width, height } from "./size"
+function number area() { return times(width, height) }
+function number times(number a, number b) { return a * b }
+--- with lib/size.lr
+number width = 2
+number height = 3
 
 === Types and functions of other languages, used below
 From: TS, Rust, JS.

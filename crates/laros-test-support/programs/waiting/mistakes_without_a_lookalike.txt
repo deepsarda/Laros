@@ -42,7 +42,6 @@ A function for every type, whose types stand behind their names
 A function inside a component that gives back tags
 A function over several lines with no types
 A function whose types stand behind their names and aren't all types of Laros
-A function with a capital letter and types behind its names, that shows nothing
 A function with four parameters, whose types stand behind their names
 A function with no types
 A function with types behind its parameters, and none for what it gives back
@@ -156,7 +155,6 @@ Props taken apart in the header
 Props with a type, taken apart in the header
 Python's `if` with a `:`
 Records taken apart in a loop
-Several parameters or fields without a type
 Several types with a `|` between them, in every place
 Several variables in a component
 Several variables over two lines

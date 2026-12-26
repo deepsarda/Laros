@@ -180,13 +180,17 @@ component Total(number a, number b) { <b>@{a + b}</b> }
 
 === A function with a capital letter and types behind its names, that shows nothing
 From: TS.
+The name comes first on the line, so its error does too. The one of the types comes with the next run.
 --- wrong
-function Total(«price: number»): number { return price * 2 }
-!! S104.function
+function «Total»(price: number): number { return price * 2 }
+!! S106.lowercase  kind: a function, right: total
 --- left by the quick fix
-function number Total(number price) { return price * 2 }
+function total(price: number): number { return price * 2 }
 --- corrected
 function number total(number price) { return price * 2 }
+--- lookalike
+record Total { number price }
+function Total total(number price) { return Total { price: price * 2 } }
 
 === A function inside a component that gives back tags
 From: React, Svelte.
