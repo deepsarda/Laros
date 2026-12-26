@@ -27,7 +27,7 @@ fn tag_left_open(input: &str, tag: &str) -> Diag {
 
 /// The error over the first `written` of `input`, which is no attribute.
 pub(super) fn no_attribute(input: &str, written: &str) -> Diag {
-    diag(S078 { found: written }, at(input, written, 0), written)
+    diag(S078 {}, at(input, written, 0), written)
 }
 
 /// Asserts that `line` above an element is the one error `expected`.

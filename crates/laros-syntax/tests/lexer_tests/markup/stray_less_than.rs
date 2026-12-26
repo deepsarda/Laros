@@ -1,41 +1,32 @@
 //! A `<` in the text of an element that starts neither a tag nor a comment (Language specification
-//! → Markup → Text, rule 1): one error at the `<`, whose fix shows the person's own text with the
-//! `<` written as `&lt;`.
+//! → Markup → Text, rule 1): one error at the `<`, whose quick fix writes `&lt;`. One with a space behind it
+//! may be a tag that was meant, too.
 
 use laros_diagnostics::messages::S015;
 use laros_syntax::{Mode, SyntaxKind};
 
 use crate::{LexDiag, ldiag, lex_all_in_mode, lex_diags, tok};
 
-/// The error at byte `at` of an input, whose fix ends with `example`.
-fn stray(at: usize, example: &str) -> LexDiag {
-    ldiag(S015 { or: example }, at..at + 1, "<").safe("&lt;")
+/// The error at byte `at` of `input`.
+fn stray(input: &str, at: usize) -> LexDiag {
+    if input[at + 1..].starts_with(char::is_whitespace) {
+        ldiag(S015::Space {}, at..at + 1, "<").not_safe("&lt;")
+    } else {
+        ldiag(S015::Sign {}, at..at + 1, "<").safe("&lt;")
+    }
 }
 
 #[test]
-fn a_less_than_in_text_shows_the_persons_own_text_in_its_fix() {
-    for (input, before, after, example) in [
-        ("a < b", "a ", " b", ": a &lt; b"),
-        ("I <3 you", "I ", "3 you", ": I &lt;3 you"),
-        ("a <= b", "a ", "= b", ": a &lt;= b"),
-        ("a <", "a ", "", ": a &lt;"),
-        ("< b", "", " b", ": &lt; b"),
-        ("<", "", "", ""),
-        // Only the text of its own line is shown.
-        (
-            "one\nif a < b\r\ntwo",
-            "one\nif a ",
-            " b\r\ntwo",
-            ": if a &lt; b",
-        ),
-        // Text too long to show is cut at a word.
-        (
-            "all the numbers that are < the largest of the numbers here",
-            "all the numbers that are ",
-            " the largest of the numbers here",
-            ": numbers that are &lt; the largest of the",
-        ),
-        ("größer < ü", "größer ", " ü", ": größer &lt; ü"),
+fn a_less_than_in_text_is_one_error_that_writes_it_as_an_entity() {
+    for (input, before, after) in [
+        ("a < b", "a ", " b"),
+        ("I <3 you", "I ", "3 you"),
+        ("a <= b", "a ", "= b"),
+        ("a <", "a ", ""),
+        ("< b", "", " b"),
+        ("<", "", ""),
+        ("one\nif a < b\r\ntwo", "one\nif a ", " b\r\ntwo"),
+        ("größer < ü", "größer ", " ü"),
     ] {
         let (items, errors) = lex_all_in_mode(Mode::Content, input);
         let expected: Vec<_> = [before, "<", after]
@@ -46,7 +37,7 @@ fn a_less_than_in_text_shows_the_persons_own_text_in_its_fix() {
         assert_eq!(items, expected, "of {input:?}");
         assert_eq!(
             lex_diags(input, &errors),
-            [stray(before.len(), example)],
+            [stray(input, before.len())],
             "of {input:?}"
         );
     }
@@ -62,7 +53,7 @@ fn each_less_than_in_a_text_is_an_error_of_its_own() {
     );
     assert_eq!(
         lex_diags(input, &errors),
-        [stray(2, ": a &lt; b"), stray(6, ": b &lt; c")]
+        [stray(input, 2), stray(input, 6)]
     );
 }
 

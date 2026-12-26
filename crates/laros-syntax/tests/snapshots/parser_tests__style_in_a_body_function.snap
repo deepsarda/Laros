@@ -1,0 +1,80 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (88 bytes, trailing-lf) ===
+component C() {
+  function void f() {
+    style { .a { color: red; } }
+  }
+  <p>x</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..88
+  COMPONENT_DECL@0..87
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..13
+      L_PAREN@11..12 "("
+      R_PAREN@12..13 ")"
+    WHITESPACE@13..14 " "
+    BLOCK@14..87
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      FUNCTION_DECL@18..74
+        KW_FUNCTION@18..26 "function"
+        WHITESPACE@26..27 " "
+        NAME_TYPE@27..31
+          KW_VOID@27..31 "void"
+        WHITESPACE@31..32 " "
+        NAME_DEF@32..33
+          NAME@32..33 "f"
+        PARAM_LIST@33..35
+          L_PAREN@33..34 "("
+          R_PAREN@34..35 ")"
+        WHITESPACE@35..36 " "
+        BLOCK@36..74
+          L_BRACE@36..37 "{"
+          NEWLINE@37..38 "\n"
+          WHITESPACE@38..42 "    "
+          STYLE_BLOCK@42..70
+            NAME@42..47 "style"
+            WHITESPACE@47..48 " "
+            L_BRACE@48..49 "{"
+            WHITESPACE@49..50 " "
+            CSS_TEXT@50..52 ".a"
+            WHITESPACE@52..53 " "
+            CSS_L_BRACE@53..54 "{"
+            WHITESPACE@54..55 " "
+            CSS_TEXT@55..61 "color:"
+            WHITESPACE@61..62 " "
+            CSS_TEXT@62..66 "red;"
+            WHITESPACE@66..67 " "
+            CSS_R_BRACE@67..68 "}"
+            WHITESPACE@68..69 " "
+            R_BRACE@69..70 "}"
+          NEWLINE@70..71 "\n"
+          WHITESPACE@71..73 "  "
+          R_BRACE@73..74 "}"
+      NEWLINE@74..75 "\n"
+      WHITESPACE@75..77 "  "
+      EXPR_STMT@77..85
+        ELEMENT@77..85
+          START_TAG@77..80
+            LT@77..78 "<"
+            TAG_NAME@78..79 "p"
+            GT@79..80 ">"
+          CONTENT@80..81
+            MARKUP_TEXT@80..81 "x"
+          END_TAG@81..85
+            LT_SLASH@81..83 "</"
+            TAG_NAME@83..84 "p"
+            GT@84..85 ">"
+      NEWLINE@85..86 "\n"
+      R_BRACE@86..87 "}"
+  NEWLINE@87..88 "\n"
+=== DIAGNOSTICS ===
+S028@42..47 "style"

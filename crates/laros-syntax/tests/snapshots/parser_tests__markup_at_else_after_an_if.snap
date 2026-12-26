@@ -65,6 +65,5 @@ SOURCE_FILE@0..50
       TAG_NAME@46..49 "div"
       GT@49..50 ">"
 === DIAGNOSTICS ===
-S034@26..27 "@"
-    word: else
-    safe: ""
+markup word: @else@26..31 "@else"
+    safe: "else"

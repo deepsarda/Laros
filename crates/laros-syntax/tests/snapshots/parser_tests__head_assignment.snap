@@ -41,5 +41,4 @@ SOURCE_FILE@0..36
       R_BRACE@34..35 "}"
   NEWLINE@35..36 "\n"
 === DIAGNOSTICS ===
-S097@20..31 "title = \"x\""
-    found: title = "x"
+S097.title@20..31 "title = \"x\""

@@ -204,13 +204,8 @@ fn an_assignment_alone_in_a_closed_hole_of_a_tag_is_the_assignments_one_error() 
             "<Card title=@{body=\"b\"} />\n<i>z</i>\n",
         ),
     ] {
-        let expected = diag(
-            S031 {
-                found: "body=\"b\"",
-            },
-            at(input, "body=\"b\"", 0),
-            "body=\"b\"",
-        );
+        let assignment = "body=\"b\"";
+        let expected = diag(S031::Change {}, at(input, assignment, 0), assignment);
         assert_parse(name, Entry::Content, input, &[expected]);
     }
 }

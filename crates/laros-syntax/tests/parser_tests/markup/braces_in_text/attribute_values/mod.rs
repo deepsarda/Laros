@@ -2,7 +2,9 @@
 //! its own and wherever it stands" (Language specification → Markup → Text, rule 1). Any other brace is
 //! right there ([`correct`]), as in JSON or in a pattern.
 
-use laros_diagnostics::{Arg, Message, NoteId, messages::S191};
+use std::ops::Range;
+
+use laros_diagnostics::messages::{S120, S191};
 
 use super::unmark;
 use crate::around::around;
@@ -10,7 +12,6 @@ use crate::recovery::{mistakes, one_for_each_line};
 use crate::{Diag, Entry, check, diag};
 
 mod correct;
-mod messages;
 mod names;
 
 /// Tags with `§` for the value of an attribute, its quotes included.
@@ -48,58 +49,33 @@ pub(super) fn name_in(tag: &str) -> &str {
     before.rsplit(' ').next().unwrap_or(before)
 }
 
-/// The lines of help, in their order.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Help {
-    /// How to use the value, and then how to keep the braces.
-    ValueFirst,
-    /// The same the other way around, where the braces are most likely text.
-    TextFirst,
-    /// No text can stand there, so there's nothing to keep.
-    ValueAlone,
-}
-
-/// The errors of the attribute `attribute` whose value is `marked`, quotes included, with `«»` around each
-/// name's braces, where that value starts at byte `start`.
-fn errors(attribute: &str, start: usize, marked: &str, help: Help) -> Vec<Diag> {
+/// The errors of an attribute whose value is `marked`, quotes included, with `«»` around each name's braces,
+/// where that value starts at byte `start`. The braces are marked alone. When they're all of the value, the
+/// quick fix takes the quotes out too.
+fn errors(start: usize, marked: &str) -> Vec<Diag> {
     let (value, marks) = unmark(marked);
     assert_ne!(marks, [], "no name is marked in {marked:?}");
-    let line = |id: NoteId, text: &str| Arg::Note(id, [Arg::Text(text.into())].into());
-    let keep = line(
-        NoteId::KeepBracesAsText,
-        &format!("{attribute}={}", kept(marked)),
-    );
     marks
         .iter()
         .map(|mark| {
             let braces = &value[mark.clone()];
             let name = braces.trim_matches(['{', '}', ' ', '\t']);
-            let is_whole = format!("\"{braces}\"") == value;
-            let insert = if is_whole {
-                NoteId::UseWithoutQuotes
-            } else {
-                NoteId::InsertAValue
-            };
-            let (insert, keep) = (line(insert, name), keep.clone());
-            let fix = match help {
-                Help::ValueFirst => NoteId::Lines.with([insert, keep]),
-                Help::TextFirst => NoteId::Lines.with([keep, insert]),
-                Help::ValueAlone => insert,
-            };
-            let says: Message = if is_whole {
-                S191::WholeValue { fix }.into()
-            } else {
-                S191::BesideOtherText { fix }.into()
-            };
-            let error = diag(says, start + mark.start..start + mark.end, braces);
+            let place = start + mark.start..start + mark.end;
             let right = format!("@{{{name}}}");
-            if is_whole {
-                error.not_safe_over(start..start + value.len(), &right)
+            if format!("\"{braces}\"") == value {
+                diag(S191::WholeValue { name }, place, braces)
+                    .not_safe_over(start..start + value.len(), &right)
             } else {
-                error.not_safe(&right)
+                diag(S191::Name { name }, place, braces).not_safe(&right)
             }
         })
         .collect()
+}
+
+/// The one error over `value`, in double quotes, of the attribute `name`, which takes only code.
+fn code_in_quotes(name: &str, value: Range<usize>, written: &str) -> Diag {
+    let words = "double quotes";
+    diag(S120::CodeInQuotes { name, words }, value, written)
 }
 
 /// The value `marked` with a `\` in front of each brace in its marks, which keeps them as text.
@@ -117,12 +93,12 @@ fn kept(marked: &str) -> String {
 /// What's wrong with the value `marked` in the `§` of `tag`, if anything: its mistakes aren't [`errors`], a
 /// line doesn't show the first of its own, what their quick fixes write together isn't `right`, one of
 /// `right` and the [`kept`] text has an error, or the tree around the value isn't the one around `right`.
-fn differs((entry, tag): (Entry, &str), marked: &str, right: &str, help: Help) -> Option<String> {
+fn differs((entry, tag): (Entry, &str), marked: &str, right: &str) -> Option<String> {
     let start = tag.find('§').expect("a place for the value");
     let (value, _) = unmark(marked);
     let input = tag.replace('§', &value);
     let checked = check(entry, &input);
-    let expected = errors(name_in(tag), start, marked, help);
+    let expected = errors(start, marked);
     let mut fixed = input.clone();
     for error in expected.iter().rev() {
         let over = error.over.clone().unwrap_or(error.at.clone());

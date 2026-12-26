@@ -6,12 +6,13 @@
 //! the wrong place" (Language specification → Markup → Text, rule 2).
 
 use laros_diagnostics::{
-    Arg, Message, NoteId,
-    messages::{S024, S032, S085},
+    Message,
+    messages::{S032, S085},
 };
 
 use super::several_declarations_in_one::names_declared;
 use crate::around::{assert_none, differs};
+use crate::recovery::{text_in_code, text_with_no_fix};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// Bodies that show markup, with `§` for a line of their own, and a function's, which reads the
@@ -49,16 +50,6 @@ fn no_value_like(at: usize, like: &str) -> Diag {
 /// The same for a type that has no empty value.
 fn no_value(at: usize) -> Diag {
     diag(S085 { name: "a" }, at..at + 1, "a")
-}
-
-/// The error over the whole of `line`.
-fn text(input: &str, line: &str) -> Diag {
-    text_told(input, line, NoteId::PutInATagOrAString.with([line, line]))
-}
-
-/// The same with the advice `fix`.
-fn text_told(input: &str, line: &str, fix: Arg) -> Diag {
-    diag(S024 { text: line, fix }, at(input, line, 0), line)
 }
 
 #[test]
@@ -144,7 +135,7 @@ fn a_type_of_yours_and_a_name_alone_is_the_error_it_is_in_a_function() {
 
 /// "Words typed there … are reported as text in the wrong place, once for the whole line." A word
 /// that is no type of the file starts a sentence, and so does a type with more than a name after it.
-/// A `<p>` can't stand in another, so a line that has one goes in a `<div>`.
+/// A `<p>` can't stand in another, so a line that has one gets no quick fix.
 #[test]
 fn a_line_that_is_more_or_less_than_a_type_and_a_name_is_text_in_the_wrong_place() {
     let bodies = [
@@ -163,13 +154,13 @@ fn a_line_that_is_more_or_less_than_a_type_and_a_name_is_text_in_the_wrong_place
             "int a.",
         ] {
             let input = body.replace('§', line);
-            let expected = [text(&input, line)];
+            let expected = [text_in_code(&input, line)];
             assert_eq!(check(Entry::File, &input).diags, expected, "{input:?}");
         }
         let line = "int c <p>x</p>";
         let input = body.replace('§', line);
-        let in_a_tag = text_told(&input, line, NoteId::PutInATag.with([line, "div"]));
-        assert_eq!(check(Entry::File, &input).diags, [in_a_tag], "{input:?}");
+        let expected = [text_with_no_fix(&input, line)];
+        assert_eq!(check(Entry::File, &input).diags, expected, "{input:?}");
     }
 }
 
@@ -199,7 +190,7 @@ fn the_tree_of_types_and_names_alone_beside_text_and_markup() {
         &[
             named("int a", starts_like("a", "number a = 0")),
             named("Todo? b", starts_like("b", "Todo? b = null")),
-            text(input, "Hello there"),
+            text_in_code(input, "Hello there"),
             named("Todo c", S085 { name: "c" }.into()),
         ],
     );

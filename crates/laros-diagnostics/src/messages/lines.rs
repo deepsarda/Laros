@@ -12,23 +12,37 @@ messages! {
         help: ["Write it in the function that needs it."],
     }
     S024 {
-        holes: [text, fix],
-        unsaid: "«text» «fix»",
+        holes: [],
         text: "This looks like text for the page, but only code can stand here",
         help: [
             "To show it on the page, put it in a tag, for example: `<p>Hello there</p>`.",
             "To show it without a tag, put it in quotes: `\"Hello there\"`.",
         ],
     }
-    S026 {
-        holes: [],
-        text: "this @else doesn't follow an @if block, so there's nothing for it to continue",
-        help: ["Write `else` after the closing } of an @if, with no text between them. To show the text \"@else\", write `\\@else`."],
-    }
     S031 {
-        holes: [found],
-        text: "a @{ } block holds constants and then its value, so `«found»` can't stand here. Code inside markup can't change variables",
-        help: ["Compute what you need above the markup, or change it in a handler, like on:click=@{() => count += 1}."],
+        Change {
+            holes: [],
+            text: "You can't change a variable while the page is being shown",
+            help: [
+                "To change it on a click or while someone types, write an arrow in front, for example: `on:click=@{() => open = true}`.",
+                "To work something out, do it above the tags, and show only the result here, for example: `@{total}`.",
+            ],
+        }
+        ChangeInAnEvent {
+            holes: [event],
+            text: "This would change the variable right away, and not wait for `«event»`",
+            help: ["Write an arrow in front, for example: `«event»=@{() => open = true}`."],
+        }
+        Loop {
+            holes: [],
+            text: "An `@{ }` shows a value, so it can't hold a loop",
+            help: ["To repeat something for each item, use `@for`, for example: `@for (Todo todo of todos; key todo.id) { <li>@{todo.title}</li> }`."],
+        }
+        Other {
+            holes: [],
+            text: "An `@{ }` shows a value, so it can't hold this",
+            help: ["To work something out, do it above the tags, and show only the result here, for example: `@{total}`."],
+        }
     }
     S072 {
         holes: [found, fix],
@@ -36,19 +50,35 @@ messages! {
         help: ["«fix»"],
     }
     S075 {
-        holes: [],
-        text: "This `else` doesn't belong to an `if`",
-        help: ["Write it right after the `}` of its `if`, with nothing in between."],
-    }
-    S092 {
-        holes: [found],
-        text: "a @{ } block holds constants and then its value, so `«found»` can't stand here",
-        help: ["Leave only constants in the block, then the value it inserts."],
-    }
-    S130 {
-        holes: [],
-        text: "this else follows the last else of its @if, so there's nothing for it to continue",
-        help: ["Put its block before the last `else { … }`, or remove it. To show the text \"else\", write `@{\"else\"}`."],
+        Alone {
+            holes: [],
+            text: "This `else` doesn't belong to an `if`",
+            help: ["Write it right after the `}` of its `if`, with nothing in between."],
+        }
+        Second {
+            holes: [],
+            text: "There's an `else` in front of this one already, and an `if` can only have one",
+            help: [
+                "To test something else, write `else if` with its test, and put it above the last `else`, for example: `else if (count > 1) { … }`.",
+                "If it belongs to another `if`, write it right after the `}` of that one.",
+            ],
+        }
+        SecondInPageText {
+            holes: [],
+            text: "There's an `else` in front of this one already, and an `@if` can only have one",
+            help: [
+                "To test something else, write `else if` with its test, and put it above the last `else`, for example: `else if (count > 1) { … }`.",
+                "To show the word itself on the page, write `@{\"else\"}`.",
+            ],
+        }
+        WithAnAtSign {
+            holes: [],
+            text: "This `@else` doesn't belong to an `@if`",
+            help: [
+                "If it goes with an `@if`, write `else` right after that one's `}`, with nothing in between and no `@`.",
+                "To show it on the page as it is, put a `\\` in front of it, and of each brace behind it: `\\@else`, `\\{` and `\\}`.",
+            ],
+        }
     }
     S157 {
         holes: [word],

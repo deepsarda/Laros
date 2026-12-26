@@ -22,5 +22,5 @@ SOURCE_FILE@0..20
       SLASH_GT@16..18 "/>"
   MARKUP_TEXT@18..20 "x\n"
 === DIAGNOSTICS ===
-S120@9..16 "/a/@{b}"
-    right: to="/a/@{b}"
+S120.no-quotes@9..16 "/a/@{b}"
+    not safe: "\"/a/@{b}\""

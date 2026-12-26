@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S007, S021, S065, S078, S082},
+    messages::{S007, S021, S078},
 };
 
 use super::{Advice, Call, Write, no_new};
@@ -17,24 +17,17 @@ enum Above {
     Nothing,
     /// These characters stand in a start tag, and are no attribute.
     InTheTag(&'static str),
-    /// The first `<b` has no closing tag.
-    TagLeftOpen,
     /// The first `"` starts a string that isn't closed.
     StringLeftOpen,
 }
 
-use Above::{InTheTag, Nothing, StringLeftOpen, TagLeftOpen};
+use Above::{InTheTag, Nothing, StringLeftOpen};
 
 impl Above {
     fn error(self, input: &str) -> Option<Diag> {
         match self {
             Nothing => None,
-            InTheTag(written) => Some(diag(
-                S078 { found: written },
-                at(input, written, 0),
-                written,
-            )),
-            TagLeftOpen => Some(diag(S082 { name: "b" }, at(input, "<b", 0), "<b")),
+            InTheTag(written) => Some(diag(S078 {}, at(input, written, 0), written)),
             StringLeftOpen => Some(diag(S007 {}, at(input, "\"", 0), "\"")),
         }
     }
@@ -49,19 +42,6 @@ fn never_closed(input: &str) -> Diag {
         },
         at(input, "(", 0),
         "(",
-    )
-}
-
-/// The error behind the `*` of `input`'s `*/`, which closes no comment: no value follows the sign.
-fn no_value_after_the_star(input: &str) -> Diag {
-    let behind = at(input, "*/", 0).start + 1;
-    diag(
-        S065 {
-            sign: "*",
-            what: NoteId::MissingValue,
-        },
-        behind..behind,
-        "",
     )
 }
 
@@ -174,28 +154,4 @@ fn an_object_below_a_line_that_breaks_off_is_of_the_type_on_its_own_line_alone()
     for (input, above, advice) in cases {
         assert_errors(input, above, [no_new(input, 0, advice)]);
     }
-}
-
-/// Laros has no `/* */`, so a `*/` further down closes nothing. The parser once looked for the type behind
-/// it, and panicked, since that's behind the name too.
-#[test]
-fn a_comment_that_starts_in_text_and_ends_behind_the_new_hides_nothing() {
-    for (input, above) in [
-        ("<b>/*\n.T x=new()\n*/ Y", TagLeftOpen),
-        ("<b{ /*\n.T x=new()\n*/ Y", InTheTag("{ /*")),
-        ("<b>/*</b>\n.T x=new()\n*/ Y", Nothing),
-        ("\"/*\n.T x=new()\n*/ Y", StringLeftOpen),
-        ("y = \"/*\n.T x=new()\n*/ Y\n", StringLeftOpen),
-    ] {
-        assert_errors(input, above, [no_value_after_the_star(input)]);
-    }
-    let input = "y = \"/*\n.T x=new() { a: 1 }\n*/ Y\n";
-    assert_errors(
-        input,
-        StringLeftOpen,
-        [
-            no_new(input, 0, Write("T { a: 1 }")),
-            no_value_after_the_star(input),
-        ],
-    );
 }

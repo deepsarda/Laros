@@ -15,5 +15,3 @@ import: react-dom
 import: svelte
 import: vue
 name: None
-page text: {/each}
-page text: {/if}

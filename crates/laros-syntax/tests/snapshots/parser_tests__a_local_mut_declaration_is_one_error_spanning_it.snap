@@ -43,5 +43,4 @@ SOURCE_FILE@0..40
       TAG_NAME@37..39 "h1"
       GT@39..40 ">"
 === DIAGNOSTICS ===
-S031@7..30 "local mut string s = \"\""
-    found: local mut string s = ""
+S031.other@7..30 "local mut string s = \"\""

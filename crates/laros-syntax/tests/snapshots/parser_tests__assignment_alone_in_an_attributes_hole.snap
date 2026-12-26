@@ -51,5 +51,4 @@ SOURCE_FILE@0..43
       GT@41..42 ">"
   MARKUP_TEXT@42..43 "\n"
 === DIAGNOSTICS ===
-S031@14..22 "body=\"b\""
-    found: body="b"
+S031.change@14..22 "body=\"b\""

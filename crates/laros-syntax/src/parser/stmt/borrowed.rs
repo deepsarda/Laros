@@ -13,13 +13,15 @@ use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::ahead::{code_at, end_on_line, ends_with_value};
 use crate::parser::expr::{is_name_of_file, read_matched_value, write_instead};
-use crate::parser::markup::{else_if_instead, match_instead, opposite, parens_after, shown};
 use crate::parser::parts::{self, Names};
 use crate::parser::stmt::block_below::has_block;
 use crate::parser::stmt::loops::parse_for_stmt_in;
 use crate::parser::stmt::parens::{after_parens, is_word};
 use crate::parser::stmt::past_parens::are_around_a_part;
 use crate::parser::stmt::thrown::parse_throw;
+use crate::parser::stmt::word_advice::{
+    else_if_instead, match_instead, opposite, parens_after, shown,
+};
 use crate::parser::stmt::{StmtList, control, in_while, misplaced, misspelled, parse_block_inner};
 use crate::parser::{Checkpoint, Parser};
 

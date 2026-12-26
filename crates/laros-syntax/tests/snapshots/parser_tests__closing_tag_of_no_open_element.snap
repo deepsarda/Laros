@@ -23,5 +23,6 @@ SOURCE_FILE@0..16
       GT@14..15 ">"
   MARKUP_TEXT@15..16 "\n"
 === DIAGNOSTICS ===
-S061@5..10 "</ul>"
+S061.named@5..10 "</ul>"
     name: ul
+    not safe: ""

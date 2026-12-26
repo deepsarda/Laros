@@ -78,8 +78,10 @@ SOURCE_FILE@0..61
 S021@16..18 "@{"
     open: @{
     close: CloseHole
-S124@22..24 "<>"
+markup word: <>@22..24 "<>"
+    safe: "text" over 22..31
 S021@41..43 "@{"
     open: @{
     close: CloseHole
-S124@47..49 "<>"
+markup word: <>@47..49 "<>"
+    safe: ""

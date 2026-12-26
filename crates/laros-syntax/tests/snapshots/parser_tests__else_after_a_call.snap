@@ -32,4 +32,4 @@ SOURCE_FILE@0..17
       R_BRACE@15..16 "}"
   NEWLINE@16..17 "\n"
 === DIAGNOSTICS ===
-S075@4..8 "else"
+S075.alone@4..8 "else"

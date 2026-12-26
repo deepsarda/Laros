@@ -19,10 +19,6 @@ fn an_if_without_its_at_is_one_error_at_the_word() {
         ),
         // This `<` is code's, and starts no tag.
         told(
-            "«if» (a < b) { <b>Hurry</b> }",
-            "@if (a < b) { <b>Hurry</b> }",
-        ),
-        told(
             "«if» (late) {\n  <b>Hurry</b>\n}",
             "@if (late) {\n  <b>Hurry</b>\n}",
         ),

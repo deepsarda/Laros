@@ -4,7 +4,7 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S020, S021, S022, S028, S061, S148},
+    messages::{S020, S021, S022, S028, S148},
 };
 
 use super::assert_the_first_is_shown;
@@ -127,18 +127,6 @@ fn a_hole_that_lost_its_brace_is_one_error_and_its_element_closes() {
         Entry::Content,
         input,
         &[never_closed(input, "@{", 0, NoteId::CloseHole)],
-    );
-}
-
-/// `h1>A` is a comparison without its `<`, so the closing tag is the one error.
-#[test]
-fn a_tag_that_lost_its_opening_bracket_is_one_error_at_its_closing_tag() {
-    let input = "component C() {\n  h1>A</h1> <p>B</p>\n}\n";
-    assert_parse(
-        "tag_without_its_opening_bracket",
-        Entry::File,
-        input,
-        &[diag(S061 { name: "h1" }, at(input, "</h1>", 0), "</h1>")],
     );
 }
 

@@ -57,9 +57,5 @@ SOURCE_FILE@0..55
       R_BRACE@53..54 "}"
   NEWLINE@54..55 "\n"
 === DIAGNOSTICS ===
-S160@21..24 "@{}"
-    what: AnImportsPath
-    in_full: APathInFull
-S160@32..35 "@{}"
-    what: ATestsName
-    in_full: ATestsNameInFull
+S160.path@21..24 "@{}"
+S160.test-name@32..35 "@{}"

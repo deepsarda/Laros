@@ -1,22 +1,23 @@
 //! A `@{ }` block holds constants and then its value (`Insertion = "@{" {ConstDecl end}
 //! Expression "}"`, Language specification → Markup → Attributes): each other declaration is one
-//! error spanning it (Markup → Inserting values), and its value may be any expression, an `if` or a
+//! error over the whole of it (Markup → Inserting values), and its value may be any expression, an `if` or a
 //! `match` included.
 
 use laros_diagnostics::{
-    NoteId,
-    messages::{S031, S036, S062, S067, S092},
+    Message, NoteId,
+    messages::{S028, S031, S067},
 };
 
+use crate::statements::at_keywords_in_code::no_switch;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-/// S031, whose one fix is for a `mut`, an assignment or a loop alike.
-fn not_a_constant(input: &str, decl: &str) -> Diag {
-    diag(S031 { found: decl }, at(input, decl, 0), decl)
+/// The error of a `statement` of `input` that no `@{ }` holds, which says `message`.
+fn not_a_constant(input: &str, statement: &str, message: impl Into<Message>) -> Diag {
+    diag(message, at(input, statement, 0), statement)
 }
 
 macro_rules! rejected_declaration {
-    ($($name:ident: $decl:literal, $value:literal;)*) => {$(
+    ($($name:ident: $decl:literal, $value:literal, $says:ident;)*) => {$(
         #[test]
         fn $name() {
             let input = format!("<h1>@{{ {}; {} }}</h1>", $decl, $value);
@@ -24,22 +25,22 @@ macro_rules! rejected_declaration {
                 stringify!($name),
                 Entry::Content,
                 &input,
-                &[not_a_constant(&input, $decl)],
+                &[not_a_constant(&input, $decl, S031::$says {})],
             );
         }
     )*};
 }
 
 rejected_declaration! {
-    a_mut_declaration_is_one_error_spanning_it: "mut number x = 1", "x";
-    a_url_mut_declaration_is_one_error_spanning_it: "url mut string q = \"\"", "q";
-    a_local_mut_declaration_is_one_error_spanning_it: "local mut string s = \"\"", "s";
-    a_derived_declaration_is_one_error_spanning_it: "derived number x = 1", "x";
-    an_attributed_mut_declaration_is_one_error_spanning_it: "@allow(x) mut number y = 1", "y";
-    // The same one message for an assignment and a loop (Markup → Inserting values).
-    an_assignment_is_one_error_spanning_it: "x = 1", "x";
-    a_while_loop_is_one_error_spanning_it: "while (true) {}", "1";
-    a_for_loop_is_one_error_spanning_it: "for (number n of ns) {}", "1";
+    a_mut_declaration_is_one_error_spanning_it: "mut number x = 1", "x", Other;
+    a_url_mut_declaration_is_one_error_spanning_it: "url mut string q = \"\"", "q", Other;
+    a_local_mut_declaration_is_one_error_spanning_it: "local mut string s = \"\"", "s", Other;
+    a_derived_declaration_is_one_error_spanning_it: "derived number x = 1", "x", Other;
+    an_attributed_mut_declaration_is_one_error_spanning_it: "@allow(x) mut number y = 1", "y", Other;
+    // An assignment and a `for` each say what to do instead (Markup → Inserting values).
+    an_assignment_is_one_error_spanning_it: "x = 1", "x", Change;
+    a_while_loop_is_one_error_spanning_it: "while (true) {}", "1", Other;
+    a_for_loop_is_one_error_spanning_it: "for (number n of ns) {}", "1", Loop;
 }
 
 #[test]
@@ -59,7 +60,7 @@ fn an_assignment_in_an_insertion_is_one_error_spanning_it() {
         "insertion_assignment",
         Entry::Content,
         input,
-        &[not_a_constant(input, "count += 1")],
+        &[not_a_constant(input, "count += 1", S031::Change {})],
     );
 }
 
@@ -104,24 +105,22 @@ fn an_insertion_where_code_is_already_written_is_one_error() {
         "insertion_in_code_with_if",
         Entry::Body,
         input,
-        &[diag(S062 {}, at(input, "@{", 0), "@{")],
+        &[no_switch(
+            input,
+            "@{ if (c) 1 else 2 }",
+            " if (c) 1 else 2 ",
+        )],
     );
 }
 
 #[test]
-fn style_in_an_insertion_is_one_error_naming_markup() {
+fn style_in_an_insertion_is_one_error() {
     let input = "page P() {\n  <div>@{ style { .a { color: red; } } }</div>\n}\n";
     assert_parse(
         "style_in_an_insertion_block",
         Entry::File,
         input,
-        &[diag(
-            S036 {
-                r#where: NoteId::Markup,
-            },
-            at(input, "style", 0),
-            "style",
-        )],
+        &[diag(S028 {}, at(input, "style", 0), "style")],
     );
 }
 
@@ -150,7 +149,7 @@ fn a_value_on_its_own_line_before_the_last_is_not_a_constant() {
         "insertion_value_before_the_last",
         Entry::Content,
         input,
-        &[diag(S092 { found: "x" }, at(input, "x", 0), "x")],
+        &[not_a_constant(input, "x", S031::Other {})],
     );
 }
 

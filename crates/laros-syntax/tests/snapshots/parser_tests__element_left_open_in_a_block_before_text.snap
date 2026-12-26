@@ -43,3 +43,4 @@ SOURCE_FILE@0..26
 === DIAGNOSTICS ===
 S082@13..15 "<b"
     name: b
+    not safe: "</b>" over 17..17

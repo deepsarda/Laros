@@ -72,10 +72,5 @@ SOURCE_FILE@0..55
       TAG_NAME@51..54 "div"
       GT@54..55 ">"
 === DIAGNOSTICS ===
-S025@26..31 "@else"
-    found: @else if b {
-    word: an @else if
-    missing: ParensAroundCondition
-    fix: WriteIt(else if (b) {)
-    text: @else
-    escaped: \@else
+markup word: @else if@26..34 "@else if"
+    safe: "else if"

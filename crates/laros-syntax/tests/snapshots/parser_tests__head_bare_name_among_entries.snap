@@ -111,5 +111,4 @@ SOURCE_FILE@0..126
       R_BRACE@124..125 "}"
   NEWLINE@125..126 "\n"
 === DIAGNOSTICS ===
-S097@42..47 "title"
-    found: title
+S097.title@42..47 "title"

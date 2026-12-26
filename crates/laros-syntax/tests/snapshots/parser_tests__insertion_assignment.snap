@@ -29,5 +29,4 @@ SOURCE_FILE@0..28
       TAG_NAME@25..27 "h1"
       GT@27..28 ">"
 === DIAGNOSTICS ===
-S031@12..22 "count += 1"
-    found: count += 1
+S031.change@12..22 "count += 1"

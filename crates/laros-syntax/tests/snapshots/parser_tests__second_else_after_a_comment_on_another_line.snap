@@ -71,4 +71,5 @@ SOURCE_FILE@0..68
       GT@66..67 ">"
   MARKUP_TEXT@67..68 "\n"
 === DIAGNOSTICS ===
-S130@50..54 "else"
+S075.second-in-page-text@50..54 "else"
+    not safe: "@{\"else\"} \\{ z \\}" over 50..60

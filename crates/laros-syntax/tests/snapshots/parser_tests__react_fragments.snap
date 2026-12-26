@@ -58,9 +58,5 @@ SOURCE_FILE@0..91
       GT@89..90 ">"
   MARKUP_TEXT@90..91 "\n"
 === DIAGNOSTICS ===
-S121@1..15 "React.Fragment"
-    name: React.Fragment
-    fix: UseInstead(UseWhatIsInside)
-S121@28..42 "React.Fragment"
-    name: React.Fragment
-    fix: UseInstead(UseWhatIsInside)
+element: React.Fragment@1..15 "React.Fragment"
+element: React.Fragment@28..42 "React.Fragment"

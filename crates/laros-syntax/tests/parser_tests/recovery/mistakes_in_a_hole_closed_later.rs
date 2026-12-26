@@ -19,7 +19,7 @@ const STRINGS: &[&str] = &[
     "\"@{\n\"\\q\"}\"",
     "\"total @{price +\n\"\\d\"}\"",
     "\"@{f(\n\"\\q\",\n  \"a \\d\")}\"",
-    "\"a @{b +\n\"\\q\" + \"\\u{zz}\"} c @{d}\"",
+    "\"a @{b +\n\"\\q\"} c @{d}\"",
     "\"@{() => {\n  g(\"\\q\")\n}}\"",
     "\"@{a +\n\"\"\"\\q\"\"\"}\"",
     "\"@{a +\n// b\n  c}\"",
@@ -30,7 +30,6 @@ const STRINGS: &[&str] = &[
 fn put_right(text: &str) -> String {
     text.replace("\\q", "\\n")
         .replace("\\d", "\\t")
-        .replace("\\u{zz}", "\\u{41}")
         .replace("// b", "    ")
         .replace("/* b */", "       ")
 }

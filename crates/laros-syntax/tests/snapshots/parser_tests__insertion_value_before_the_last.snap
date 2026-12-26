@@ -32,5 +32,4 @@ SOURCE_FILE@0..17
       GT@15..16 ">"
   MARKUP_TEXT@16..17 "\n"
 === DIAGNOSTICS ===
-S092@6..7 "x"
-    found: x
+S031.other@6..7 "x"

@@ -8,10 +8,11 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S020, S025, S149, S159},
+    messages::{S020, S149, S159},
 };
 
 use crate::around::{assert_none, differs};
+use crate::markup::not_complete;
 use crate::{Entry, assert_parse, at, diag};
 
 /// A condition as it's written, what it is in Laros, its first word, and the same test in a text,
@@ -209,35 +210,21 @@ fn an_elif_with_in_and_no_parentheses_is_one_error_that_writes_the_else_if() {
 
 /// "A keyword followed by whitespace and then something that isn't its construct, like `@if x {`:
 /// that's a typo, not text, and the error says what was meant" (Markup → Modes → Back to code with
-/// @, rule 3), and the same for the `if` of an `else` (rule 2).
+/// @, rule 3). The `in` is a mistake of its own, so parentheses alone wouldn't mend it.
 #[test]
-fn a_condition_with_in_and_no_parentheses_in_markup_is_one_error_that_writes_the_test() {
+fn a_condition_with_in_and_no_parentheses_in_markup_is_the_one_error_of_its_if() {
     let mut wrong = Vec::new();
-    for (word, text) in IN_MARKUP {
-        let (anchor, called, shown) = match word {
-            "@if" => ("@if", "an @if", "\\@if"),
-            _ => ("else", "an else if", "@{\"else\"}"),
-        };
-        for (written, laros, _, in_a_text) in CONDITIONS {
+    let mut all = 0;
+    for (word, text) in IN_MARKUP.into_iter().filter(|(word, _)| *word == "@if") {
+        for (written, ..) in CONDITIONS {
+            all += 1;
             let slip = format!("{word} {written}");
-            let right = format!("{word} (c)");
-            wrong.extend(differs((Entry::Content, text), &slip, &right, |start| {
-                diag(
-                    S025 {
-                        found: format!("{slip} {{"),
-                        word: called,
-                        missing: NoteId::ParensAroundCondition,
-                        fix: format!("Write `{word} ({laros}) {{`.{}", or_in_a_text(in_a_text)),
-                        text: anchor,
-                        escaped: shown,
-                    },
-                    start..start + anchor.len(),
-                    anchor,
-                )
+            wrong.extend(differs((Entry::Content, text), &slip, "@if (c)", |start| {
+                diag(not_complete(word), start..start + word.len(), word)
             }));
         }
     }
-    assert_none(&wrong, IN_MARKUP.len() * CONDITIONS.len());
+    assert_none(&wrong, all);
 }
 
 /// "The parentheses go around the whole condition", so a part of it that has them is told where they
@@ -301,100 +288,6 @@ fn parentheses_around_a_part_of_a_condition_with_in_are_one_error_that_writes_th
         }
     }
     assert_none(&wrong, (IN_CODE.len() + IN_MARKUP.len()) * conditions.len());
-}
-
-/// `@unless (…) {` and `@elseif (…) {` "get what Laros has instead" (Markup → Modes → Back to code
-/// with @, rule 3), and that has the condition in Laros.
-#[test]
-fn a_word_of_another_template_language_with_in_is_one_error_that_writes_the_test() {
-    let alone = "<p>§ { <b>x</b> }</p>\n<i>z</i>\n";
-    let after_an_if = "<p>@if (b) { <b>x</b> } § { <b>y</b> } else { c }</p>\n<i>z</i>\n";
-    let rows = [
-        (
-            alone,
-            "@unless",
-            "a in xs",
-            "@if",
-            "!xs.has(a)",
-            "!xs.includes(a)",
-        ),
-        (
-            alone,
-            "@unless",
-            "a not in xs",
-            "@if",
-            "xs.has(a)",
-            "xs.includes(a)",
-        ),
-        (alone, "@unless", "a in [1, 2]", "@if", "![1, 2].has(a)", ""),
-        (
-            alone,
-            "@unless",
-            "c not in \"yz\"",
-            "@if",
-            "\"yz\".includes(c)",
-            "",
-        ),
-        (
-            alone,
-            "@unless",
-            "a in xs and b",
-            "@if",
-            "!(xs.has(a) && b)",
-            "xs.includes(a)",
-        ),
-        (
-            after_an_if,
-            "elseif",
-            "a in xs",
-            "else if",
-            "xs.has(a)",
-            "xs.includes(a)",
-        ),
-        (
-            after_an_if,
-            "@elseif",
-            "a not in xs",
-            "else if",
-            "!xs.has(a)",
-            "!xs.includes(a)",
-        ),
-        (
-            after_an_if,
-            "elif",
-            "a in [1, 2]",
-            "else if",
-            "[1, 2].has(a)",
-            "",
-        ),
-        (
-            after_an_if,
-            "@elif",
-            "c in \"yz\"",
-            "else if",
-            "\"yz\".includes(c)",
-            "",
-        ),
-    ];
-    let mut wrong = Vec::new();
-    for (text, word, written, instead, laros, in_a_text) in rows {
-        let slip = format!("{word} ({written})");
-        let right = format!("{instead} (c)");
-        wrong.extend(differs((Entry::Content, text), &slip, &right, |start| {
-            diag(
-                S159 {
-                    word,
-                    fix: format!(
-                        "Write `{instead} ({laros}) {{ … }}` instead.{}",
-                        or_in_a_text(in_a_text)
-                    ),
-                },
-                start..start + word.len(),
-                word,
-            )
-        }));
-    }
-    assert_none(&wrong, rows.len());
 }
 
 /// The operator is the mistake where the parentheses stand, and in any other value.

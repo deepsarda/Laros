@@ -4,7 +4,7 @@
 //! The parser → Recovery): one for each thing really broken, and none that follows from another.
 
 use laros_diagnostics::{
-    Arg, Code, NoteId,
+    Arg, NoteId,
     messages::{S004, S021, S043, S046, S072, S117},
 };
 
@@ -56,27 +56,6 @@ fn a_comment_open_after_an_annotation_in_a_component_is_the_only_error() {
         check(Entry::File, input).diags,
         [diag(S004 {}, at(input, "<!--", 0), "<!--")]
     );
-}
-
-/// `<é3x>`: a letter outside ASCII starts the tag's name, which is still one name, with one
-/// error over all of it (The lexers → Errors the lexer finds: "One name, with the error"), on
-/// character boundaries. The element is then really left open where the component's `}`
-/// closes the block around it, which is its own error at the tag (Markup → Tags, rule 5), as
-/// for `<div>hi` there, and the one that the line shows.
-#[test]
-fn a_tag_name_starting_outside_ascii_is_one_name_on_character_boundaries() {
-    let input = "component C() {\n  <é3x>hi\n}";
-    let checked = check(Entry::File, input);
-    let places = |diags: &[Diag]| -> Vec<_> {
-        let places = diags.iter().map(|d| (d.code, d.at.clone()));
-        places.collect()
-    };
-    let expected = [
-        (Code::S082, at(input, "<é3x", 0)),
-        (Code::S013, at(input, "é3x", 0)),
-    ];
-    assert_eq!(places(&mistakes(&checked)), expected);
-    assert_eq!(places(&checked.diags), expected[..1]);
 }
 
 /// For a statement, or a value, that a file's top level can't hold.

@@ -6,9 +6,9 @@
 //! HTML never closes, like `</br>`, closes nothing either, and its fix is only to remove it." So
 //! does an empty one where no element is open.
 
-use laros_diagnostics::messages::{S082, S083, S122, S123, S131};
+use laros_diagnostics::messages::{S061, S082, S122, S123};
 
-use super::closes_nothing;
+use super::{closes_nothing, still_open};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at `written`, which closes the innermost element, `<name>`.
@@ -17,7 +17,7 @@ fn misspelled(input: &str, written: &str, name: &str) -> Diag {
         name: written.trim_matches(['<', '/', '>']),
         open: name,
     };
-    diag(closing, at(input, written, 0), written)
+    diag(closing, at(input, written, 0), written).safe(&format!("</{name}>"))
 }
 
 macro_rules! closes_the_innermost {
@@ -52,7 +52,7 @@ closes_the_innermost! {
 
 /// The error at the `nth` `</>` of `input`, where no element is left for it to close.
 fn nameless(input: &str, nth: usize) -> Diag {
-    diag(S131 {}, at(input, "</>", nth), "</>")
+    diag(S061::NoName {}, at(input, "</>", nth), "</>").safe("")
 }
 
 /// The first `</>` of the first input closes the `<div>`, but it's written before the `</div>`
@@ -113,7 +113,8 @@ fn a_closing_tag_with_neither_name_nor_gt_closes_the_innermost() {
             },
             at(input, "</", 0),
             "</",
-        )],
+        )
+        .safe("</div>")],
     );
 }
 
@@ -139,75 +140,14 @@ fn a_closing_tag_that_names_an_element_further_out_closes_that_one() {
         "closing_tag_of_an_element_further_out",
         Entry::Content,
         input,
-        &[diag(
-            S083 {
-                name: "h2",
-                outer: "h1",
-                before: "<h1><h2>x",
-            },
-            at(input, "<h2", 0),
-            "<h2",
-        )],
+        &[still_open(input, "h2", "</h1>")],
     );
-}
-
-/// "A one-letter name takes only itself in the other letter case or a longer name" (Compiler → 12.
-/// Diagnostics → A nearest name), so `</i>` is no misspelling of `<b>`. That it's there is the one
-/// mistake: the `<b>` it was meant for ends with the block around both, and is no second error.
-#[test]
-fn a_closing_tag_in_place_of_the_elements_own_in_a_block_is_one_error() {
-    for (name, input) in [
-        (
-            "other_closing_tag_at_the_end_of_an_ifs_block",
-            "<p>@if (a) { <b>3</i> }</p>\n<p>c</p>\n",
-        ),
-        (
-            "other_closing_tag_in_a_fors_block",
-            "<ul>@for (Row r of rows; key r.id) { <b>3</i> }</ul>\n",
-        ),
-        (
-            "other_closing_tag_in_a_block_over_lines",
-            "<p>\n  @if (a) {\n    <b>3</i>\n  }\n  c\n</p>\n",
-        ),
-    ] {
-        assert_parse(
-            name,
-            Entry::Content,
-            input,
-            &[closes_nothing(input, "i", 0)],
-        );
-    }
-}
-
-/// The block's `}` is still its own when text, or an `else`, stands after it.
-#[test]
-fn a_closing_tag_in_place_of_the_elements_own_leaves_what_follows_the_block_as_it_is() {
-    for (name, input) in [
-        (
-            "other_closing_tag_in_a_block_before_text",
-            "<p>@if (a) { <b>3</i> } c</p>\n",
-        ),
-        (
-            "other_closing_tag_in_a_block_before_a_line_of_text",
-            "<p>\n  @if (a) { <b>3</i> }\n  c\n</p>\n",
-        ),
-        (
-            "other_closing_tag_in_an_ifs_block_before_its_else",
-            "<p>@if (a) { <b>3</i> } else { c }</p>\n",
-        ),
-    ] {
-        assert_parse(
-            name,
-            Entry::Content,
-            input,
-            &[closes_nothing(input, "i", 0)],
-        );
-    }
 }
 
 /// The error at the first `<b` of `input`, which no closing tag is written for.
 fn never_closed(input: &str) -> Diag {
-    diag(S082 { name: "b" }, at(input, "<b", 0), "<b")
+    let behind = at(input, "<b>3", 0).end;
+    diag(S082 { name: "b" }, at(input, "<b", 0), "<b").not_safe_over(behind..behind, "</b>")
 }
 
 /// The block's `}` ends the `<b>` with it, and what's after the block is no part of either.
@@ -274,11 +214,10 @@ fn a_second_closing_tag_closes_nothing() {
 
 fn of_a_void_element(input: &str, name: &str) -> Diag {
     let tag = format!("</{name}>");
-    diag(S123 { name }, at(input, &tag, 0), &tag)
+    diag(S123::HoldsNothing { name }, at(input, &tag, 0), &tag).safe("")
 }
 
-/// HTML's own habit of `<input></input>`, and a `</br>` for a `<br>`: never a misspelling of the
-/// `<b>` around it, which is one letter away.
+/// HTML's own habit of `<input></input>`.
 #[test]
 fn a_closing_tag_of_a_void_element_is_only_to_be_removed() {
     for (name, input, void) in [
@@ -286,11 +225,6 @@ fn a_closing_tag_of_a_void_element_is_only_to_be_removed() {
             "void_element_and_its_closing_tag",
             "<p><input></input></p>\n",
             "input",
-        ),
-        (
-            "void_closing_tag_near_an_open_name",
-            "<b>a</br>c</b>\n",
-            "br",
         ),
         ("void_closing_tag_alone", "a</img>\n", "img"),
     ] {
@@ -301,6 +235,19 @@ fn a_closing_tag_of_a_void_element_is_only_to_be_removed() {
             &[of_a_void_element(input, void)],
         );
     }
+}
+
+/// A `</br>` is meant as a line break, and never a misspelling of the `<b>` around it, which is one letter
+/// away.
+#[test]
+fn a_closing_tag_for_a_line_break_is_no_misspelling_of_the_element_around_it() {
+    let input = "<b>a</br>c</b>\n";
+    assert_parse(
+        "void_closing_tag_near_an_open_name",
+        Entry::Content,
+        input,
+        &[super::closed_line_break(input)],
+    );
 }
 
 /// White space and line breaks before a closing tag's `>`, tags of one name inside each other,

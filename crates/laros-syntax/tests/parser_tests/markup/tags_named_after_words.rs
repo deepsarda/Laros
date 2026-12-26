@@ -278,6 +278,7 @@ fn a_tag_named_after_a_word_right_after_another_tag_is_a_second_statement() {
 #[test]
 fn a_tag_named_after_a_word_and_never_closed_is_one_error_with_its_whole_name() {
     let input = "component C() {\n  <self-check>x\n}\nrecord Below { string s }\n";
+    let end = at(input, ">x", 0).end;
     let checked = assert_parse(
         "word_tag_never_closed",
         Entry::File,
@@ -286,7 +287,8 @@ fn a_tag_named_after_a_word_and_never_closed_is_one_error_with_its_whole_name() 
             S082 { name: "self-check" },
             at(input, "<self-check", 0),
             "<self-check",
-        )],
+        )
+        .not_safe_over(end..end, "</self-check>")],
     );
     assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1);
 }

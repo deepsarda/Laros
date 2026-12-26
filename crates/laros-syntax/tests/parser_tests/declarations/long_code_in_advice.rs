@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     Arg, Message, NoSource, NoteId,
-    messages::{S068, S104, S108, S126, S156, S175, S178, S179, S181},
+    messages::{S068, S104, S108, S156, S175, S178, S179, S181},
 };
 
 use crate::around::assert_none;
@@ -39,7 +39,7 @@ fn plain(message: impl Into<Message>) -> Long {
     }
 }
 
-fn rows() -> [Long; 12] {
+fn rows() -> [Long; 11] {
     [
         Long {
             text: "import §, { b } from \"./a\"\n",
@@ -156,13 +156,6 @@ fn rows() -> [Long; 12] {
             ..plain(S175 {
                 fix: NoteId::MoveFieldsIntoARecord.with(["¤"]),
             })
-        },
-        Long {
-            entry: Entry::Content,
-            text: "<ul>@for (Row r of §) { <li>a</li> }</ul>\n",
-            at: "@for",
-            advised: ["@for (Row r of §; key r.id) { … }", ""],
-            ..plain(S126 { example: "¤" })
         },
     ]
 }

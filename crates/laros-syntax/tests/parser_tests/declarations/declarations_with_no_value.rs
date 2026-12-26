@@ -4,13 +4,11 @@
 //! has none: `let user: User` is `mut User user = …`" (Language specification → Declarations →
 //! Scope).
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S024, S156},
-};
+use laros_diagnostics::{Arg, NoteId, messages::S156};
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, at, check, diag};
+use crate::recovery::text_in_code;
+use crate::{Diag, Entry, check, diag};
 
 /// The type that's written, and the declaration of `a` in Laros.
 const TYPES: [(&str, &str); 14] = [
@@ -104,14 +102,7 @@ fn words_after_let_with_no_type_are_text_in_the_wrong_place() {
         let input = format!("component A() {{\n  {line}\n  <p>a</p>\n}}\n");
         assert_eq!(
             check(Entry::File, &input).diags,
-            [diag(
-                S024 {
-                    text: line,
-                    fix: NoteId::PutInATagOrAString.with([line, line])
-                },
-                at(&input, line, 0),
-                line
-            )]
+            [text_in_code(&input, line)]
         );
     }
 }

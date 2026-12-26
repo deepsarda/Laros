@@ -35,11 +35,6 @@ pub(super) struct Statement {
 
 pub(super) const BODY: (Entry, &str) = (Entry::Body, "§\ny = 2\n");
 const BELOW_AN_IF: (Entry, &str) = (Entry::Body, "if (z) { f() } § else { h() }\ny = 2\n");
-const MARKUP: (Entry, &str) = (Entry::Content, "<ul>§</ul>\n<b>c</b>\n");
-const MARKUP_BELOW_AN_IF: (Entry, &str) = (
-    Entry::Content,
-    "<ul>@if (z) { <li>z</li> } §</ul>\n<b>c</b>\n",
-);
 
 /// One that is what it's meant as but for its word: `else if` and its like.
 pub(super) const fn same(
@@ -75,61 +70,18 @@ const fn opposite(
 }
 
 const ELSE_IF: &str = "else if (§) { ¤ }";
-const LI: &str = "<li>a</li>";
 
 /// The ones that are an `if` or a `while` with another word.
-pub(super) const IFS_AND_LOOPS: [Statement; 11] = [
+pub(super) const IFS_AND_LOOPS: [Statement; 5] = [
     same(BELOW_AN_IF, "elif", "elif (§) { g() }", ELSE_IF, "g()"),
     same(BELOW_AN_IF, "elsif", "elsif (§) { g() }", ELSE_IF, "g()"),
     same(BELOW_AN_IF, "elseif", "elseif (§) { g() }", ELSE_IF, "g()"),
     opposite(BODY, "unless", "unless (§) { g() }", "if (§) { ¤ }", "g()"),
     opposite(BODY, "until", "until (§) { g() }", "while (§) { ¤ }", "g()"),
-    opposite(
-        MARKUP,
-        "@unless",
-        "@unless (§) { <li>a</li> }",
-        "@if (§) { ¤ }",
-        LI,
-    ),
-    same(
-        MARKUP_BELOW_AN_IF,
-        "elif",
-        "elif (§) { <li>a</li> }",
-        ELSE_IF,
-        LI,
-    ),
-    same(
-        MARKUP_BELOW_AN_IF,
-        "elseif",
-        "elseif (§) { <li>a</li> }",
-        ELSE_IF,
-        LI,
-    ),
-    same(
-        MARKUP_BELOW_AN_IF,
-        "@elif",
-        "@elif (§) { <li>a</li> }",
-        ELSE_IF,
-        LI,
-    ),
-    same(
-        MARKUP_BELOW_AN_IF,
-        "@elsif",
-        "@elsif (§) { <li>a</li> }",
-        ELSE_IF,
-        LI,
-    ),
-    same(
-        MARKUP_BELOW_AN_IF,
-        "@elseif",
-        "@elseif (§) { <li>a</li> }",
-        ELSE_IF,
-        LI,
-    ),
 ];
 
 /// The ones whose block changes too.
-pub(super) const OTHERS: [Statement; 8] = [
+pub(super) const OTHERS: [Statement; 7] = [
     same(
         BODY,
         "switch",
@@ -154,13 +106,6 @@ pub(super) const OTHERS: [Statement; 8] = [
             "1 => 2; _ => 3",
         )
     },
-    same(
-        MARKUP,
-        "@switch",
-        "@switch (§) { case 1: <li>a</li> }",
-        "@match (§) { ¤ }",
-        "1 => <li>a</li>; _ => <li>b</li>",
-    ),
     opposite(
         BODY,
         "do",
@@ -276,12 +221,7 @@ fn the_advice_has_the_statements_own_condition_with_laros_operators_and_can_be_w
     let mut wrong = Vec::new();
     let mut all = 0;
     for statement in IFS_AND_LOOPS.iter().chain(&OTHERS) {
-        // In markup, such a word is one only with its `{` "on one line".
-        let on_one_line = ["@unless", "@switch"].contains(&statement.word);
         for (condition, right, turned) in CONDITIONS {
-            if on_one_line && condition.contains('\n') {
-                continue;
-            }
             all += 1;
             let meant = if statement.opposite { turned } else { right };
             wrong.extend(differs(
@@ -332,10 +272,6 @@ fn a_mistake_in_the_condition_is_dots_in_the_advice_and_keeps_its_own_error() {
     for (statement, before) in
         statements.flat_map(|statement| [(statement, ""), (statement, "\n  ")])
     {
-        // In markup, such a word is one only with its `{` "on one line".
-        if !before.is_empty() && ["@unless", "@switch"].contains(&statement.word) {
-            continue;
-        }
         let is_match = statement.right.contains("match");
         let assigned = if is_match { IN_A_MATCH } else { IN_A_TEST };
         for (condition, in_front, no_such) in [assigned].into_iter().chain(ANYWHERE) {

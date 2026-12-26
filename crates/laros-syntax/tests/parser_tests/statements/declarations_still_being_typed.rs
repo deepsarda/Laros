@@ -5,10 +5,11 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S021, S024, S032, S065, S072, S085, S103, S104, S106, S118, S151, S156},
+    messages::{S021, S032, S065, S072, S085, S103, S104, S106, S118, S151, S156},
 };
 use laros_syntax::SyntaxKind;
 
+use crate::recovery::text_in_code;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn cannot_declare(input: &str, words: &str, fix: impl Into<Arg>) -> Diag {
@@ -104,14 +105,7 @@ fn a_word_and_a_name_are_a_declaration_in_a_function_and_text_in_a_component() {
         "word_and_a_name_in_a_component",
         Entry::File,
         input,
-        &[diag(
-            S024 {
-                text: "see below",
-                fix: NoteId::PutInATagOrAString.with(["see below", "see below"]),
-            },
-            at(input, "see below", 0),
-            "see below",
-        )],
+        &[text_in_code(input, "see below")],
     );
 }
 

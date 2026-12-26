@@ -35,3 +35,4 @@ SOURCE_FILE@0..31
 === DIAGNOSTICS ===
 S082@19..23 "<div"
     name: div
+    not safe: "</div>" over 26..26

@@ -61,6 +61,14 @@ pub(super) fn starts_attribute(text: &str) -> bool {
             .any(|value| after_name.starts_with(value))
 }
 
+/// Whether an attribute's name and its `=` start `text`, whatever the value is. A `==` compares, and a `=>`
+/// is a function's.
+pub(super) fn starts_with_name(text: &str) -> bool {
+    let after_name = text.trim_start_matches(is_name_char);
+    let value = after_name.strip_prefix('=');
+    after_name.len() < text.len() && value.is_some_and(|it| !it.starts_with(['=', '>']))
+}
+
 /// Where the attribute's name starts that ends `code`, if one can stand there: at the start of the
 /// code, or after white space.
 pub(super) fn name_at_end(code: &str) -> Option<usize> {

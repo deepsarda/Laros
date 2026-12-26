@@ -33,3 +33,4 @@ SOURCE_FILE@0..27
 S122@12..18 "</spn>"
     name: spn
     open: span
+    safe: "</span>"

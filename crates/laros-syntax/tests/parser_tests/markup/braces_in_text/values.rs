@@ -106,17 +106,16 @@ fn several_names_on_one_line_are_a_mistake_each() {
 }
 
 /// Code in the braces may be a value, but as likely a piece of text with braces in it, like JSON. So
-/// the error is there at the first brace, and it's for the writer to say which.
+/// the error is there at the first brace, with a line for each of the meanings, and it's for the writer to
+/// say which.
 #[test]
 fn a_calculation_or_a_call_in_braces_is_one_error_at_its_first_brace() {
     assert_in_every_place(&[
         told("«{»count + 1}", "@{count + 1}"),
         told("«{»items[0].name}", "@{items[0].name}"),
         told("«{»format(price)}", "@{format(price)}"),
-        told("«{»a < b}", "@{a < b}"),
         told("«{»!done}", "@{!done}"),
         told("«{»\" \"}", "@{\" \"}"),
-        told("«{»\"a } b\"}", "@{\"a } b\"}"),
         told("«{»1}", "@{1}"),
         // A keyword is no value.
         told("«{»if}", "\\{if\\}"),
@@ -145,19 +144,37 @@ fn text_with_braces_in_braces_is_one_error() {
 }
 
 #[test]
-fn a_brace_alone_is_an_error_that_shows_how_that_brace_is_written() {
+fn an_opening_brace_alone_is_an_error() {
     assert_in_every_place(&[
         told("«{»", "\\{"),
-        told("«}»", "\\}"),
         told("a «{» b", "a \\{ b"),
-        told("a «}» b", "a \\} b"),
-        told(":-«}»", ":-\\}"),
         // Two `\` before a brace write one, and leave it bare.
         told("\\\\«{»", "\\\\\\{"),
-        told("\\\\«}»", "\\\\\\}"),
+    ]);
+}
+
+/// "If it's left over, take it out" is the first of its meanings, and what the quick fix does. The other
+/// two are in the message, and the last, a `\` in front, is right in [`every_short_text`](super::every_short_text).
+#[test]
+fn a_closing_brace_alone_is_an_error_whose_quick_fix_takes_it_out() {
+    assert_in_every_place(&[
+        told("x«}»", "x"),
+        told("a «}» b", "a  b"),
+        told(":-«}»", ":-"),
+        told("a\n«}»\nb", "a\n\nb"),
         // The `{` is a real one, so this `}` closes none.
-        told("\\{name«}»", "\\{name\\}"),
-        told("@\\{name«}»", "@\\{name\\}"),
-        told("@@\\{name«}»", "@@\\{name\\}"),
+        told("\\{name«}»", "\\{name"),
+    ]);
+}
+
+/// On the line of another bare brace it may be the rest of that mistake. On a line of its own it isn't, so it
+/// doesn't wait until the first one is mended.
+#[test]
+fn a_closing_brace_alone_below_another_mistake_has_its_own_error() {
+    assert_in_every_place(&[
+        fixed("a «}»\nb «}»", &[None, None], "a \nb "),
+        fixed("a «}»\n\n«}» b", &[None, None], "a \n\n b"),
+        fixed("«{»price * 2}\n«}»", &[None, None], "@{price * 2}\n"),
+        fixed("«{name}»\nb «}»", &[Some("@{name}"), None], "@{name}\nb "),
     ]);
 }

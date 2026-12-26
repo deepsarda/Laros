@@ -25,5 +25,5 @@ SOURCE_FILE@0..20
       GT@18..19 ">"
   MARKUP_TEXT@19..20 "\n"
 === DIAGNOSTICS ===
-S120@8..13 "a/b/c"
-    right: href="a/b/c"
+S120.no-quotes@8..13 "a/b/c"
+    not safe: "\"a/b/c\""

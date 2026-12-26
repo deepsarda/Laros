@@ -1,0 +1,65 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (64 bytes, trailing-lf) ===
+page P() {
+  function void f() {
+    head { title: "No" }
+  }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..64
+  PAGE_DECL@0..63
+    NAME@0..4 "page"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "P"
+    PARAM_LIST@6..8
+      L_PAREN@6..7 "("
+      R_PAREN@7..8 ")"
+    WHITESPACE@8..9 " "
+    BLOCK@9..63
+      L_BRACE@9..10 "{"
+      NEWLINE@10..11 "\n"
+      WHITESPACE@11..13 "  "
+      FUNCTION_DECL@13..61
+        KW_FUNCTION@13..21 "function"
+        WHITESPACE@21..22 " "
+        NAME_TYPE@22..26
+          KW_VOID@22..26 "void"
+        WHITESPACE@26..27 " "
+        NAME_DEF@27..28
+          NAME@27..28 "f"
+        PARAM_LIST@28..30
+          L_PAREN@28..29 "("
+          R_PAREN@29..30 ")"
+        WHITESPACE@30..31 " "
+        BLOCK@31..61
+          L_BRACE@31..32 "{"
+          NEWLINE@32..33 "\n"
+          WHITESPACE@33..37 "    "
+          HEAD_BLOCK@37..57
+            NAME@37..41 "head"
+            WHITESPACE@41..42 " "
+            L_BRACE@42..43 "{"
+            WHITESPACE@43..44 " "
+            HEAD_ENTRY@44..55
+              NAME_REF@44..49
+                NAME@44..49 "title"
+              COLON@49..50 ":"
+              WHITESPACE@50..51 " "
+              STRING_EXPR@51..55
+                STRING_OPEN@51..52 "\""
+                STRING_TEXT@52..54 "No"
+                STRING_CLOSE@54..55 "\""
+            WHITESPACE@55..56 " "
+            R_BRACE@56..57 "}"
+          NEWLINE@57..58 "\n"
+          WHITESPACE@58..60 "  "
+          R_BRACE@60..61 "}"
+      NEWLINE@61..62 "\n"
+      R_BRACE@62..63 "}"
+  NEWLINE@63..64 "\n"
+=== DIAGNOSTICS ===
+S027.misplaced@37..41 "head"

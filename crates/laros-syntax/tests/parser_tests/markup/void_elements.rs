@@ -2,12 +2,11 @@
 //! ">"`, with `void_name` one of area, base, br, col, embed, hr, img, input, link, meta, source,
 //! track, wbr). Rule 3: they "count as closed straight away", so `<br>` and `<br />` are both
 //! valid, and what follows one is its parent's content, not its own. Rule 5: a closing tag that
-//! matches no open element is reported at itself, so a `</br>` closes nothing. Rule 2: an
+//! matches no open element is reported at itself, and a `</br>` was meant as a line break. Rule 2: an
 //! uppercase tag is a component, so `<BR>` is no void element and needs its closing tag.
 
-use laros_diagnostics::messages::{S083, S123};
-
-use crate::{Entry, assert_parse, at, diag};
+use super::{closed_line_break, still_open};
+use crate::{Entry, assert_parse};
 
 /// `<br>` and `<img …>` end at their `>`: the text after each is the `<p>`'s, and neither has
 /// content or a closing tag.
@@ -46,8 +45,8 @@ fn a_void_tag_needs_no_slash_and_may_have_one() {
 }
 
 /// A `</br>` has no open `<br>` to close, since a `<br>` is closed straight away: one error at
-/// the stray closing tag, in an error node, and the `<p>` around it still closes. "Its fix is only
-/// to remove it."
+/// the stray closing tag, in an error node, and the `<p>` around it still closes. "`</br>` is meant as a
+/// line break, so its fix writes `<br>`."
 #[test]
 fn a_closing_tag_of_a_void_element_closes_nothing() {
     let input = "<p>a</br>b</p>\n";
@@ -55,12 +54,12 @@ fn a_closing_tag_of_a_void_element_closes_nothing() {
         "void_element_stray_close",
         Entry::Content,
         input,
-        &[diag(S123 { name: "br" }, at(input, "</br>", 0), "</br>")],
+        &[closed_line_break(input)],
     );
 }
 
 /// `<BR>` is uppercase, so it's a component (rule 2), never the void `br`: it opens an element
-/// that the `</p>` leaves open, which is rule 5's error at the `<BR>`, with the text after it
+/// that the `</p>` leaves open, which is rule 5's error at the `</p>`, with the text after it
 /// as its content.
 #[test]
 fn an_uppercase_br_is_a_component_and_needs_its_closing_tag() {
@@ -69,14 +68,6 @@ fn an_uppercase_br_is_a_component_and_needs_its_closing_tag() {
         "void_name_in_uppercase_is_a_component",
         Entry::Content,
         input,
-        &[diag(
-            S083 {
-                name: "BR",
-                outer: "p",
-                before: "<p>a<BR>b",
-            },
-            at(input, "<BR", 0),
-            "<BR",
-        )],
+        &[still_open(input, "BR", "</p>")],
     );
 }

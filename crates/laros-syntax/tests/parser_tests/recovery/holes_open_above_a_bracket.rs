@@ -297,7 +297,8 @@ fn a_brace_below_an_open_hole_with_a_closing_tag_cut_short_is_that_lines_own() {
             },
             at(input, "</", 0),
             "</",
-        ),
+        )
+        .safe("</i>"),
         diag(
             S021 {
                 open: "{",

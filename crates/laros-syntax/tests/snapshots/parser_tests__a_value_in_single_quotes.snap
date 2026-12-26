@@ -33,6 +33,6 @@ SOURCE_FILE@0..28
       GT@26..27 ">"
   MARKUP_TEXT@27..28 "\n"
 === DIAGNOSTICS ===
-S120@9..14 "'a b'"
-    right: class="a b"
+S120.single-quotes@9..14 "'a b'"
+    words: single quotes
     safe: "\"a b\""

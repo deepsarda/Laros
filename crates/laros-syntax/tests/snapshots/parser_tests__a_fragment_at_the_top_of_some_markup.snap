@@ -15,4 +15,5 @@ SOURCE_FILE@0..7
     GT@5..6 ">"
   MARKUP_TEXT@6..7 "\n"
 === DIAGNOSTICS ===
-S124@0..2 "<>"
+markup word: <>@0..2 "<>"
+    safe: "a" over 0..6

@@ -40,5 +40,4 @@ SOURCE_FILE@0..37
       TAG_NAME@34..36 "h1"
       GT@36..37 ">"
 === DIAGNOSTICS ===
-S031@7..27 "derived number x = 1"
-    found: derived number x = 1
+S031.other@7..27 "derived number x = 1"

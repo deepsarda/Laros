@@ -26,11 +26,6 @@ messages! {
         text: "a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda",
         help: ["Write a lambda, like () => { … }, with a type before each parameter."],
     }
-    S124 {
-        holes: [],
-        text: "a tag needs a name, and `<>` has none",
-        help: ["Remove it and its `</>`: markup holds any number of children side by side."],
-    }
     S149 {
         holes: [word, fix],
         text: "Laros has no `«word»`",

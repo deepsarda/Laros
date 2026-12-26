@@ -45,5 +45,4 @@ SOURCE_FILE@0..57
   NEWLINE@56..57 "\n"
 === DIAGNOSTICS ===
 S024@18..42 "see http://example.com/a"
-    text: see http://example.com/a
-    fix: PutInATagOrAString(see http://example.com/a, see http://example.com/a)
+    not safe: "<p>see http://example.com/a</p>"

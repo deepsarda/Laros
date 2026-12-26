@@ -47,10 +47,7 @@ SOURCE_FILE@0..46
       TAG_NAME@44..45 "p"
       GT@45..46 ">"
 === DIAGNOSTICS ===
-S025@24..28 "else"
-    found: else don't say "no
-    word: an else
-    missing: ItsBraces
-    fix: WriteIt(else { … })
-    text: else
-    escaped: @{"else"}
+S020@28..28 ""
+    expected: Quoted({)
+    found: Quoted(don)
+    fix: AddHere(Quoted({))

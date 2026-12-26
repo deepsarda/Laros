@@ -91,11 +91,6 @@ messages! {
         text: "a parameter of «of» takes no attributes",
         help: ["Remove `«attribute»`. A record's fields take attributes, so a record can hold a value that needs one."],
     }
-    S116 {
-        holes: [attribute],
-        text: "`«attribute»` belongs to markup, so it can't stand before a declaration",
-        help: ["Remove it, or move it into a component's markup."],
-    }
     S125 {
         holes: [],
         text: "this @{ } is empty, and it inserts the value written in it",

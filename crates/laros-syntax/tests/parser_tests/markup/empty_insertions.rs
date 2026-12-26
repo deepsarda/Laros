@@ -4,7 +4,7 @@
 //! out). White space and comments are no value. Where code stands already, the `@{` is the one
 //! mistake, empty or not (Markup → Modes → Back to code with @, rule 6).
 
-use laros_diagnostics::messages::{S023, S125};
+use laros_diagnostics::messages::{S062, S125};
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
@@ -36,9 +36,9 @@ one_empty_insertion! {
     an_empty_insertion_in_an_attributes_text: "<p class=\"a @{} b\">x</p>\n", "@{}";
 }
 
-/// An arm takes the value itself, and there's none of the person's own to write in the fix.
+/// An arm takes the value itself, and the quick fix has none to leave there.
 #[test]
-fn an_empty_insertion_as_an_arms_value_is_one_error_whose_fix_leaves_the_value_open() {
+fn an_empty_insertion_as_an_arms_value_is_one_error_with_no_quick_fix() {
     for (name, entry, input) in [
         (
             "empty_insertion_as_an_arms_value",
@@ -55,14 +55,7 @@ fn an_empty_insertion_as_an_arms_value_is_one_error_whose_fix_leaves_the_value_o
             name,
             entry,
             input,
-            &[diag(
-                S023 {
-                    arrow: "1 =>",
-                    value: "…",
-                },
-                at(input, "@{", 0),
-                "@{",
-            )],
+            &[diag(S062 {}, at(input, "@{", 0), "@{")],
         );
     }
 }

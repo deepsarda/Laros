@@ -275,16 +275,7 @@ fn content_mode_at_keywords_emails_escapes_comments_and_stray_lt() {
         lex_diags(input, &errors),
         [
             // The error of `@if y {` is the parser's.
-            // The fix ends with the person's own text, back to the `{` before it (Language
-            // specification → Markup → Text, the printed error).
-            ldiag(
-                S015 {
-                    or: ": else if (z) a &lt; b"
-                },
-                at(input, "<", 1),
-                "<"
-            )
-            .safe("&lt;"),
+            ldiag(S015::Space {}, at(input, "<", 1), "<").not_safe("&lt;"),
         ]
     );
 }

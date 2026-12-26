@@ -57,4 +57,3 @@ SOURCE_FILE@0..52
   MARKUP_TEXT@51..52 "\n"
 === DIAGNOSTICS ===
 S126@4..8 "@for"
-    example: @for (string s of names; key s) { … }

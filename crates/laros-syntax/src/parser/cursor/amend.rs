@@ -8,7 +8,7 @@ use laros_diagnostics::{Arg, Code, Diagnostic, Message, words};
 
 use crate::parser::{Checkpoint, Parser};
 
-/// A recorded error, by where it stands in the list. Only a search for it gives one, and it stays there:
+/// A recorded error, by where it stands in the list. Recording it or a search for it gives one, and it stays there:
 /// the checkpoints around it count from its place.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(in crate::parser) struct ErrorId(usize);
@@ -24,6 +24,17 @@ impl Parser<'_> {
         let mut since = self.errors.list.iter().skip(cp.errors());
         let nth = since.position(|rec| rec.error.code() == code && rec.range == range)?;
         Some(ErrorId(cp.errors() + nth))
+    }
+
+    /// Records `error`, which the grammar found at `range`, for what's read after it to amend.
+    pub(in crate::parser) fn record_to_amend(
+        &mut self,
+        error: Diagnostic,
+        range: TextRange,
+    ) -> ErrorId {
+        let recorded = ErrorId(self.recorded_errors());
+        self.record(error, range);
+        recorded
     }
 
     /// Each error recorded after `error`, in the order found.

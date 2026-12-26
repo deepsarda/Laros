@@ -47,5 +47,4 @@ SOURCE_FILE@0..44
   NEWLINE@43..44 "\n"
 === DIAGNOSTICS ===
 S024@18..29 "let me know"
-    text: let me know
-    fix: PutInATagOrAString(let me know, let me know)
+    not safe: "<p>let me know</p>"

@@ -141,15 +141,7 @@ SOURCE_FILE@0..155
       R_BRACE@153..154 "}"
   NEWLINE@154..155 "\n"
 === DIAGNOSTICS ===
-S160@21..25 "@{x}"
-    what: AnImportsPath
-    in_full: APathInFull
-S160@49..55 "@{\"b\"}"
-    what: AnImportsPath
-    in_full: APathInFull
-S160@73..77 "@{e}"
-    what: AnImportsPath
-    in_full: APathInFull
-S160@103..107 "@{h}"
-    what: AnImportsPath
-    in_full: APathInFull
+S160.path@21..25 "@{x}"
+S160.path@49..55 "@{\"b\"}"
+S160.path@73..77 "@{e}"
+S160.path@103..107 "@{h}"

@@ -25,5 +25,4 @@ SOURCE_FILE@0..39
       GT@37..38 ">"
   MARKUP_TEXT@38..39 "\n"
 === DIAGNOSTICS ===
-S120@17..27 "()=>save()"
-    right: on:click=@{()=>save()}
+S120.no-quotes@17..27 "()=>save()"

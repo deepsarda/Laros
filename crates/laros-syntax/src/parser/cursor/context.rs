@@ -22,6 +22,15 @@ pub(crate) enum ClosingTags {
     NoneBefore(usize),
 }
 
+/// Whose block of markup stands around the cursor.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum MarkupBlock {
+    /// An `@if`'s, or its `else`'s.
+    If,
+    /// An `@for`'s.
+    For,
+}
+
 /// The body around the cursor whose statements show markup, which has no `return` among them
 /// (Language specification → Components, pages and layouts → The body, rule 8).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70,6 +79,8 @@ pub(crate) struct Ctx {
     statement: Option<usize>,
     /// The nesting depth of a union's member that is a type: at that depth, a `|` ends it.
     union_member: Option<usize>,
+    /// The nesting depth of the innermost block of markup, and whose it is.
+    markup_block: Option<(usize, MarkupBlock)>,
     /// Which closing tags end the code around the cursor.
     closing_tags: ClosingTags,
     /// The body of a component, a page or a layout around the cursor. The code of a function in it
@@ -156,6 +167,14 @@ impl Ctx {
     pub(crate) const fn union_member(self, depth: usize) -> Self {
         Self {
             union_member: Some(depth),
+            ..self
+        }
+    }
+
+    /// In `block`, one of markup's, at nesting depth `depth`.
+    pub(crate) const fn in_markup_block(self, depth: usize, block: MarkupBlock) -> Self {
+        Self {
+            markup_block: Some((depth, block)),
             ..self
         }
     }
@@ -290,6 +309,12 @@ impl Parser<'_> {
     /// own.
     pub(crate) fn in_statement(&self) -> bool {
         self.ctx.statement == Some(self.nest.len())
+    }
+
+    /// The block of markup whose statements the cursor stands among, outside any bracket of their own.
+    pub(crate) fn markup_block(&self) -> Option<MarkupBlock> {
+        let (depth, block) = self.ctx.markup_block?;
+        (depth == self.nest.len()).then_some(block)
     }
 
     /// Whether the cursor stands in the value an `if` value has before its `else`, outside any

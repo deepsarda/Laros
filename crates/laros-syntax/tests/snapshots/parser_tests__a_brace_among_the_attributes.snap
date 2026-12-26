@@ -36,4 +36,3 @@ SOURCE_FILE@0..24
   MARKUP_TEXT@23..24 "\n"
 === DIAGNOSTICS ===
 S078@3..4 "}"
-    found: }

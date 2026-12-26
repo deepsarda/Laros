@@ -7,7 +7,7 @@ use laros_diagnostics::messages::S120;
 use super::Sentence;
 use crate::around::{assert_none, differs};
 use crate::recovery::assert_the_first_is_shown;
-use crate::{Entry, at, check, diag};
+use crate::{Diag, Entry, at, diag};
 
 /// Quoted values with a `${` right behind a `\`, and the same with the braces as text.
 const VALUES: [(&str, &str); 8] = [
@@ -64,38 +64,36 @@ fn the_tree_of_a_value_behind_a_backslash() {
     );
 }
 
-/// The advice writes the value out as it goes in double quotes, where "`@@` is two signs" (Modes → Back to
-/// code with @, rule 8). Behind a `\` nobody knows which of the two was meant, so it's left out.
+/// The quotes are the mistake, and the message shows how a value goes into a text between double ones. A quick
+/// fix would have to say what each sign in front of the braces is: in `/@${x}` the `@` may be a sign of the
+/// address, and in `\${x}` it may be the text `${x}`. So there's none.
 #[test]
-fn a_value_in_other_quotes_is_written_out_with_the_signs_in_front_of_it() {
-    for (written, laros) in [
+fn a_value_with_javascripts_sign_in_other_quotes_is_one_error_with_no_quick_fix() {
+    let mut wrong = Vec::new();
+    let values = [
         ("`/@${x}`", "\"/@@{x}\""),
-        ("{`/@${x}`}", "\"/@@{x}\""),
         ("'/@${x}'", "\"/@@{x}\""),
         ("“/@${x}”", "\"/@@{x}\""),
         ("`@${x}`", "\"@@{x}\""),
         ("`${x}@${y}`", "\"@{x}@@{y}\""),
-        ("`a@@${x}`", "\"a@@@{x}\""),
         ("'a@@${x}'", "\"a@@@{x}\""),
         ("`a@b ${x}`", "\"a@b @{x}\""),
         ("`$${x}`", "\"$@{x}\""),
-        // A name in braces beside it goes in as its value too.
+        // A name in braces beside it.
         ("`${x} {y}`", "\"@{x} @{y}\""),
+        ("'{y} ${x}'", "\"@{y} @{x}\""),
         ("`\\p{L} ${x}`", "\"\\p\\{L\\} @{x}\""),
-        ("`a\\${x}`", "\"…\""),
-        ("'a\\${x} b'", "\"…\""),
-        ("`${x}\\${y}`", "\"…\""),
-    ] {
-        let input = format!("<a href={written}>b</a>\n");
-        let expected = diag(
-            S120 {
-                right: format!("href={laros}"),
-            },
-            at(&input, written, 0),
-            written,
-        );
-        assert_eq!(check(Entry::Content, &input).diags, [expected]);
-        let fixed = input.replace(written, laros);
-        assert_eq!(check(Entry::Content, &fixed).diags, [], "{fixed:?}");
+        ("`a\\${x}`", "\"a$\\{x\\}\""),
+        ("'a\\${x} b'", "\"a$\\{x\\} b\""),
+        ("`${x}\\${y}`", "\"@{x}$\\{y\\}\""),
+    ];
+    for place in PLACES {
+        for (written, laros) in values {
+            wrong.extend(differs(place, written, laros, |start| -> Diag {
+                let whole = start..start + written.len();
+                diag(S120::ValueInAText {}, whole, written)
+            }));
+        }
     }
+    assert_none(&wrong, PLACES.len() * values.len());
 }

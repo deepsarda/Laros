@@ -7,13 +7,13 @@
 //! and JSX's `{` with no `}`. A hole left open in a quoted value swallows nothing: see
 //! `holes_left_open_in_quoted_values`.
 
-use laros_diagnostics::messages::S082;
+use laros_diagnostics::messages::{S082, S120};
 
-use super::{bad_value, quoted_value_left_open};
+use super::{quoted_value_left_open, refused_value};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn jsx_brace(input: &str, value: &str) -> Diag {
-    bad_value(input, value, "href=@{…}")
+    refused_value(input, value, S120::Braces {})
 }
 
 // The closing tag was swallowed. Alone at the top, these are in `attributes`.

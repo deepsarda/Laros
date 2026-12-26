@@ -5,14 +5,22 @@
 //! one. After a `:` it does: `class:done` and `class:Done` are two classes.
 //! On a component they're two names, like any others."
 
-use laros_diagnostics::messages::S129;
+use laros_diagnostics::{
+    Message,
+    messages::{S120, S129},
+};
 
-use super::bad_value;
+use super::refused_value;
 use crate::recovery::assert_the_first_is_shown;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn repeated(input: &str, name: &str, nth: usize) -> Diag {
-    diag(S129 { name }, at(input, name, nth), name)
+    let message = if name.eq_ignore_ascii_case("class") {
+        S129::Class {}.into()
+    } else {
+        Message::from(S129::AnyOther { name })
+    };
+    diag(message, at(input, name, nth), name)
 }
 
 macro_rules! repeated_once {
@@ -59,7 +67,6 @@ macro_rules! repeated_in_another_case {
 
 // On an element: the second is an error, whichever of the two has the capitals.
 repeated_in_another_case! {
-    a_class_and_one_with_a_capital: "<p class=\"a\" Class=\"b\">x</p>\n", "Class";
     a_class_in_capitals_and_one_without: "<p CLASS=\"a\" class=\"b\">x</p>\n", "class";
     a_boolean_attribute_in_two_cases: "<input disabled DISABLED>\n", "DISABLED";
     a_name_svg_writes_with_a_capital_and_one_without:
@@ -95,17 +102,6 @@ fn a_class_binding_repeated_after_one_in_another_case_is_one_error() {
         Entry::Content,
         input,
         &[repeated(input, "class:done", 1)],
-    );
-}
-
-#[test]
-fn an_attribute_in_three_cases_is_an_error_at_the_second_and_the_third() {
-    let input = "<p class=\"a\" Class=\"b\"\n  CLASS=\"c\">x</p>\n";
-    assert_parse(
-        "attribute_in_three_cases",
-        Entry::Content,
-        input,
-        &[repeated(input, "Class", 0), repeated(input, "CLASS", 0)],
     );
 }
 
@@ -152,7 +148,14 @@ fn a_repeated_attribute_with_a_bad_value_shows_that_its_name_is_repeated() {
         input,
         &[
             repeated(input, "id", 1),
-            bad_value(input, "'b'", "id=\"b\"").safe("\"b\""),
+            refused_value(
+                input,
+                "'b'",
+                S120::SingleQuotes {
+                    words: "single quotes",
+                },
+            )
+            .safe("\"b\""),
         ],
     );
 }

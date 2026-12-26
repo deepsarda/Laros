@@ -256,7 +256,7 @@ fn a_hole_left_open_in_a_quoted_value_holds_its_code_and_the_text_goes_on() {
 }
 
 /// After an `@if`'s block an `@else` "is read as `else`, so nothing after it breaks" (Language
-/// specification → Markup → Modes → Back to code with @, rule 2): its one error is at the `@`,
+/// specification → Markup → Modes → Back to code with @, rule 2): its one error is over the word,
 /// and the body is the very one the plain `else` gives.
 #[test]
 fn an_at_else_after_an_ifs_block_lowers_as_the_else_it_stands_for() {
@@ -267,11 +267,8 @@ fn an_at_else_after_an_ifs_block_lowers_as_the_else_it_stands_for() {
         "}\n",
     );
     let (_, body, errors) = lower_first("components/c.component.lr", written);
-    let at_signs = [at(written, "@else", 0), at(written, "@else", 1)];
-    assert_eq!(
-        errors,
-        at_signs.map(|at_else| (Code::S034, at_else.start..at_else.start + 1))
-    );
+    let words = [at(written, "@else if", 0), at(written, "@else", 1)];
+    assert_eq!(errors, words.map(|word| (Code::S159, word)));
 
     let meant = written.replace("@else", "else");
     let (_, plain, errors) = lower_first("components/c.component.lr", &meant);

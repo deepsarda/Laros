@@ -4,7 +4,7 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S020, S115, S116, S117},
+    messages::{S020, S115, S117},
 };
 use laros_syntax::SyntaxKind;
 
@@ -110,8 +110,17 @@ fn a_keyword_of_markup_before_a_declaration_is_one_error() {
         "@catch function void i() { }\n",
         "@iffy function void ok() { }\n",
     );
-    let of_markup =
-        |written: &str| diag(S116 { attribute: written }, at(input, written, 0), written);
+    let of_markup = |written: &str| {
+        diag(
+            S020 {
+                expected: NoteId::AnAttributeName,
+                found: NoteId::Quoted.with([written]),
+                fix: NoteId::AddHere.with([NoteId::AnAttributeName]),
+            },
+            at(input, written, 0),
+            written,
+        )
+    };
     let checked = assert_parse(
         "keywords_of_markup_before_declarations",
         Entry::File,

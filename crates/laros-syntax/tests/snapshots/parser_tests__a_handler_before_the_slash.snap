@@ -19,5 +19,4 @@ SOURCE_FILE@0..28
       SLASH_GT@24..26 "/>"
   MARKUP_TEXT@26..28 "x\n"
 === DIAGNOSTICS ===
-S120@14..24 "()=>save()"
-    right: on:save=@{()=>save()}
+S120.no-quotes@14..24 "()=>save()"

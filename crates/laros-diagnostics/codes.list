@@ -25,20 +25,20 @@ S019  nesting exceeds 1,000 levels deep
 S020  expected syntax token or expression missing
 S021  unclosed delimiter, block, or element tag
 S022  stray closing delimiter or unmatched closing tag
-S023  `@{ }` used in code mode instead of markup
+S023  `@{ }` used in code mode instead of markup  retired
 S024  bare text at top level of a component, page, or layout body
-S025  keyword of markup, an `@if`'s `else` included, not followed by its construct
-S026  `@else` does not follow an `@if` block
-S027  `head` block must appear first in a page or layout body
-S028  `style` block must appear last and at most once in a body
+S025  `@if`, `@for`, `@match` or `@catch` in page text without its parentheses or its braces
+S026  `@else` does not follow an `@if` block  retired
+S027  `head` block anywhere but first in a page or layout body
+S028  `style` block anywhere but last in a component, page or layout body, or a second one
 S029  multiple `head` blocks in a single page or layout body
 S030  invalid multi-line `"""` string formatting or mixed indentation
-S031  `@{ }` block holds a state declaration, an assignment or a loop
+S031  `@{ }` block holds anything but constants and then its value
 S032  value declaration missing initializer
-S033  `head` block anywhere but directly in a page or layout body
+S033  `head` block anywhere but directly in a page or layout body  retired
 S034  `@if`, `@else`, `@for` or `@match` written with `@` in code
 S035  a feature that ships later, written in v1
-S036  `style` block anywhere but directly in a component, page or layout body
+S036  `style` block anywhere but directly in a component, page or layout body  retired
 S037  typographic quote in code, where strings use `"`
 S038  invisible or control character in code, named by its code point
 S039  space character other than a space or a tab in code
@@ -63,8 +63,8 @@ S057  JavaScript bitwise XOR, NOT or shift operator  retired
 S058  JavaScript bitwise `&` or `|` between two values  retired
 S059  JavaScript conditional `? :`  retired
 S060  unquoted CSS `url(…)` holding a space, a quote or a `(`
-S061  closing tag with no element of its name open
-S062  `@{ }` in code, outside markup and an arm's value
+S061  closing tag with no element of its name open, or with no name and nothing for it to close
+S062  `@{ }` in code, outside markup
 S063  text before a `"""` string's closing delimiter on its line
 S064  lines of a `"""` string indented one with tabs, another with spaces
 S065  value missing after an operator, a `=`, a `:` or a keyword, or the type after `is`
@@ -77,7 +77,7 @@ S071  comma in a `match`: between its arms, or between the patterns of one
 S072  code at a file's top level that isn't a declaration or a setup statement
 S073  comparison at the start of a statement read as type arguments
 S074  type at the start of a statement with no name after it on its line
-S075  `else` that follows no `if` block
+S075  `else` that follows no `if` block, or a second one behind the last
 S076  `mock` with no function after it
 S077  token that can't start a statement
 S078  token that can't stand among a tag's attributes
@@ -85,8 +85,8 @@ S079  token that can't stand in an element's content
 S080  type arguments' `<` not closed on its line  retired
 S081  case pattern's `(` not closed before its arm's `=>`
 S082  element never closed
-S083  element left open when its parent's closing tag closes the parent
-S084  element left open when an outer element's closing tag closes the outer one
+S083  element still open where the closing tag of one around it stands
+S084  element left open when an outer element's closing tag closes the outer one  retired
 S085  value declaration with no starting value, of a type with no example value
 S086  `&&` or `||` mixed with a `??` after it without parentheses
 S087  value missing in a `match` header
@@ -94,7 +94,7 @@ S088  value missing after an `if` value's condition
 S089  index missing between `[` and `]`
 S090  map entry with no key before its `:`
 S091  JSX `{…}` attribute value with nothing in it, or too long to write out in a fix  retired
-S092  `@{ }` block holds a statement that is neither a constant before its value nor its value
+S092  `@{ }` block holds a statement that is neither a constant before its value nor its value  retired
 S093  `if` arm with no `else` in a `match` used as a value  retired
 S094  `if` with no `else`, or a `for`, where a value goes
 S095  keyword of the language written where a name goes
@@ -118,7 +118,7 @@ S112  type arguments where only a type's name goes
 S113  type arguments in a record literal
 S114  type parameters on a declaration that takes none
 S115  attribute, `export` or `expose` with no declaration after it
-S116  keyword of markup written as an attribute
+S116  keyword of markup written as an attribute  retired
 S117  `import` below a declaration or a setup statement
 S118  line of a `store` that's neither a value nor a function
 S119  design token's value that's neither a string nor a number with a CSS unit
@@ -126,14 +126,14 @@ S120  attribute's value written neither in double quotes nor in `@{ }`
 S121  tag's name with a `:` or a `.` in it
 S122  closing tag that misspells or leaves out the name of the element it closes
 S123  closing tag of an element that never has one, like `br`
-S124  `<>`, a tag with no name, as JSX writes a fragment
+S124  `<>`, a tag with no name, as JSX writes a fragment  retired
 S125  `@{ }` in markup with nothing in it
 S126  `@for` with no `key`
 S127  `@catch` whose parentheses hold anything but two names
 S128  `@catch` anywhere but as a `<Boundary>`'s last child
 S129  attribute written more than once on one tag
-S130  `else` straight after the block of an `@if`'s last `else`
-S131  closing tag with no name, where there's nothing for it to close
+S130  `else` straight after the block of an `@if`'s last `else`  retired
+S131  closing tag with no name, where there's nothing for it to close  retired
 S140  type arguments after a value that isn't a name
 S141  rate whose number isn't in decimal, or that has no duration after its `per`
 S142  case in a pattern whose name starts lowercase

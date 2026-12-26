@@ -117,6 +117,5 @@ SOURCE_FILE@0..143
       R_BRACE@141..142 "}"
   NEWLINE@142..143 "\n"
 === DIAGNOSTICS ===
-S023@82..84 "@{"
-    arrow: Done(Cart c) =>
-    value: if (inCart(c)) "In your cart" else ""
+S062@82..84 "@{"
+    safe: " if (inCart(c)) \"In your cart\" else \"\" " over 82..124

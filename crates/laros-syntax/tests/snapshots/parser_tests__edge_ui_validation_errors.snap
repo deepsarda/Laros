@@ -119,6 +119,5 @@ SOURCE_FILE@0..123
 === DIAGNOSTICS ===
 S029@35..39 "head"
 S024@77..88 "Hello there"
-    text: Hello there
-    fix: PutInATagOrAString(Hello there, Hello there)
-S026@96..101 "@else"
+    not safe: "<p>Hello there</p>"
+S075.with-an-at-sign@96..101 "@else"

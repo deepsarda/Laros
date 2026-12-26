@@ -1,6 +1,5 @@
-//! `@if`, `@for`, `@match`, `@catch` and the refused `@else` in markup content, and what a
-//! message says of a keyword without its construct (Language specification → Markup → Modes →
-//! Back to code with @, rules 2 and 3).
+//! `@if`, `@for`, `@match`, `@catch` and the refused `@else` in markup content (Language specification →
+//! Markup → Modes → Back to code with @, rules 2 and 3).
 
 use std::ops::Range;
 
@@ -15,17 +14,13 @@ use crate::lexer::{Src, blanks_end, line_break_at};
 
 use super::borrowed::borrowed_word;
 use super::end_of_piece::end_of_piece;
-use super::starts_tag;
 
-/// One `@` keyword: its word, what a message calls one, its token kind, what its construct needs,
-/// and what a fix writes in its parentheses where the person wrote nothing.
+/// One `@` keyword: its word, its token kind, and a whole one for its message to show.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct AtKeyword {
     word: &'static str,
-    called: &'static str,
     kind: SyntaxKind,
-    needs: NoteId,
-    pub(crate) placeholder: &'static str,
+    example: &'static str,
 }
 
 impl AtKeyword {
@@ -35,17 +30,11 @@ impl AtKeyword {
         AT_KEYWORDS.into_iter().find(|kw| kw.word == word)
     }
 
-    /// What the error of one that lacks its parentheses says, which is `written` so: it quotes its `line`,
-    /// and `fix` says what to write.
-    pub(crate) fn without_parens(&self, line: Arg, fix: Arg, written: Arg) -> Message {
-        let escaped = format!(r"\@{}", self.word);
+    /// The message for one that lacks its parentheses or its braces.
+    pub(crate) fn incomplete(&self) -> Message {
         S025 {
-            found: line,
-            word: self.called,
-            missing: self.needs,
-            fix,
-            text: written,
-            escaped,
+            word: self.word,
+            example: self.example,
         }
         .into()
     }
@@ -54,31 +43,23 @@ impl AtKeyword {
 const AT_KEYWORDS: [AtKeyword; 4] = [
     AtKeyword {
         word: "if",
-        called: "an @if",
         kind: SyntaxKind::AT_IF,
-        needs: NoteId::ParensAroundCondition,
-        placeholder: "x",
+        example: "@if (open) { <p>Open</p> }",
     },
     AtKeyword {
         word: "for",
-        called: "a @for",
         kind: SyntaxKind::AT_FOR,
-        needs: NoteId::ParensAroundHeader,
-        placeholder: "T x of xs; key x.id",
+        example: "@for (Todo todo of todos; key todo.id) { <li>@{todo.title}</li> }",
     },
     AtKeyword {
         word: "match",
-        called: "a @match",
         kind: SyntaxKind::AT_MATCH,
-        needs: NoteId::ParensAroundValue,
-        placeholder: "x",
+        example: "@match (plan) { Free => <p>Free</p>; Pro => <p>Pro</p> }",
     },
     AtKeyword {
         word: "catch",
-        called: "a @catch",
         kind: SyntaxKind::AT_CATCH,
-        needs: NoteId::ParensAroundParameters,
-        placeholder: "err, ctx",
+        example: "@catch (error, ctx) { <p>Something broke.</p> }",
     },
 ];
 
@@ -94,8 +75,7 @@ const AT_KEYWORDS: [AtKeyword; 4] = [
 /// text (rule 3 of Back to code with @). With a `{` further on its line, it lacks only the
 /// parentheses (`@if x {`), and is read as the keyword: the parser, which reads what stands there as
 /// code, reports it. Without one it's most likely a word of a sentence (`use @if when needed`): the
-/// text goes on after its error, and the fix, which quotes no word of the sentence as a condition,
-/// still says how to write either.
+/// text goes on after its error, which says how to write either.
 ///
 /// A word of [another template language](borrowed_word), which the parser reports too, and a keyword
 /// [spelled wrong](check_misspelled) are read as the one that's meant, where they're words of their
@@ -134,15 +114,10 @@ pub(super) fn check_at_keyword(
         return None;
     }
     let end = offset + token_len;
-    let header = bare_header(src.text, end..src.text.len() - construct.len());
-    if header.has_block {
+    if has_block_on_line(src.text, end..src.text.len() - construct.len()) {
         return Some((kw.kind, token_len, None));
     }
-    let line = src.quote(offset, end + header.quoted_len);
-    let fix = Arg::Text(format!("@{} ({}) {{", kw.word, kw.placeholder).into());
-    let advice = Arg::Note(NoteId::WriteIt, [fix].into());
-    let message = kw.without_parens(line, advice, src.quote(offset, end));
-    let error = src.error(message, offset, end);
+    let error = src.error(kw.incomplete(), offset, end);
     Some((SyntaxKind::MARKUP_TEXT, token_len, Some(error)))
 }
 
@@ -245,40 +220,22 @@ fn is_spaced_from(after: &str, more: &str) -> bool {
     !more.is_empty() && (blanks.starts_with(is_space) || blanks.ends_with(is_space))
 }
 
-/// What stands where a keyword's parentheses go.
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct BareHeader {
-    /// How much of the text after the keyword the message quotes: its blanks, then up to the
-    /// first `{` on the line, or the text before a tag, an `@` or the line's end.
-    pub(crate) quoted_len: usize,
-    /// Whether a `{` ends it.
-    pub(crate) has_block: bool,
-}
-
-/// The header without parentheses in `text` after a keyword and the `blanks` that follow it: in
-/// `@if x {` the message quotes ` x {`. It stands on the keyword's line.
-pub(crate) fn bare_header(text: &str, blanks: Range<usize>) -> BareHeader {
+/// Whether a `{` follows a keyword with no parentheses on its line, as in `@if x {`: after the `blanks`
+/// behind the keyword, and what stands where its header goes.
+fn has_block_on_line(text: &str, blanks: Range<usize>) -> bool {
     if text[blanks.clone()].contains('\n') {
-        return BareHeader {
-            quoted_len: 0,
-            has_block: false,
-        };
+        return false;
     }
     let header = &text[blanks.end..];
     // One pass, which stops at whichever comes first: a file can hold many of these. No
     // condition holds an `@` outside a string, so another keyword ends it too.
     let bytes = header.as_bytes();
-    let mut tag_at = None;
     let mut end = 0;
     while end < bytes.len() && !line_break_at(bytes, end) {
         match bytes[end] {
-            b'{' | b'@' => break,
-            b'<' if bytes.get(end + 1) == Some(&b'/') => break,
-            b'<' => {
-                // `@if a <b {` compares, and `@if <b>x</b>` is a word before a tag: only a `{`
-                // further on tells.
-                tag_at = tag_at.or_else(|| starts_tag(header, end).then_some(end));
-            }
+            b'{' => return true,
+            b'@' => return false,
+            b'<' if bytes.get(end + 1) == Some(&b'/') => return false,
             _ if end < LONGEST_HEADER => {
                 if let Some(past) = end_of_piece(header, end) {
                     end = past;
@@ -289,20 +246,5 @@ pub(crate) fn bare_header(text: &str, blanks: Range<usize>) -> BareHeader {
         }
         end += 1;
     }
-    if bytes.get(end) == Some(&b'{') {
-        return BareHeader {
-            quoted_len: blanks.len() + end + 1,
-            has_block: true,
-        };
-    }
-    let own = header[..tag_at.unwrap_or(end)].trim_end();
-    let quoted_len = if own.is_empty() {
-        0
-    } else {
-        blanks.len() + own.len()
-    };
-    BareHeader {
-        quoted_len,
-        has_block: false,
-    }
+    false
 }

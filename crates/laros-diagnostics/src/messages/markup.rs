@@ -10,20 +10,39 @@ messages! {
         ],
     }
     S015 {
-        holes: [or],
-        unsaid: "«or»",
-        text: "A `<` starts a tag on a page, and this one doesn't",
-        help: ["To show the sign itself, write `&lt;` instead."],
+        Sign {
+            holes: [],
+            text: "A `<` starts a tag on a page, and this one doesn't",
+            help: ["To show the sign itself, write `&lt;` instead."],
+        }
+        Space {
+            holes: [],
+            text: "A `<` starts a tag on a page, and this one doesn't",
+            help: [
+                "To show the sign itself, write `&lt;` instead.",
+                "To start a tag, leave out the space after the `<`, for example: `<div>`.",
+            ],
+        }
     }
     S025 {
-        holes: [found, word, missing, fix, text, escaped],
-        text: "`«found»` looks like «word» without «missing»",
-        help: ["«fix» To show the text \"«text»\", write `«escaped»`."],
+        holes: [word, example],
+        text: "This `@«word»` isn't complete",
+        help: [
+            "To use it, write its parentheses and its braces, for example: `«example»`.",
+            "To show it on the page as it is, put a `\\` in front of it, and of each brace behind it: `\\@«word»`, `\\{` and `\\}`.",
+        ],
     }
     S027 {
-        holes: [],
-        text: "The `head` goes at the very top of a page or a layout",
-        help: ["Move it there, above everything else between the braces."],
+        Misplaced {
+            holes: [],
+            text: "The `head` goes at the very top of a page or a layout",
+            help: ["Move it there, above everything else between the braces."],
+        }
+        InAComponent {
+            holes: [],
+            text: "A component can't have a `head`",
+            help: ["Move it to the page or the layout that shows the component."],
+        }
     }
     S028 {
         holes: [],
@@ -35,19 +54,8 @@ messages! {
         text: "There's already a `head` above, and a page can only have one",
         help: ["Move these lines into the first one."],
     }
-    S033 {
-        holes: [r#where],
-        text: "head can only stand at the top of a page's or a layout's body, and this one is inside «where»",
-        help: ["Move head { … } to the top of a page's or a layout's body."],
-    }
-    S036 {
-        holes: [r#where],
-        text: "style can only stand at the end of a component's, a page's or a layout's body, and this one is inside «where»",
-        help: ["Move style { … } to the end of a component's, a page's or a layout's body."],
-    }
     S078 {
-        holes: [found],
-        unsaid: "«found»",
+        holes: [],
         text: "This doesn't belong in a tag",
         help: [
             "To add an attribute, write a name, a `=` and its value, for example: `class=\"note\"` or `title=@{name}`.",
@@ -57,29 +65,95 @@ messages! {
         ],
     }
     S097 {
-        holes: [found],
-        text: "`«found»` can't stand in head, which holds fields and meta(…) and link(…) lines",
-        help: ["Write a field, like title: …, or a meta(…) or link(…) line."],
+        Title {
+            holes: [],
+            text: "A `head` only holds fields, and lines with `meta(…)` or `link(…)`",
+            help: ["To set the title, write `title: \"Home\"`."],
+        }
+        Description {
+            holes: [],
+            text: "A `head` only holds fields, and lines with `meta(…)` or `link(…)`",
+            help: ["To set the text that search engines show, write `description: \"All your todos.\"`."],
+        }
+        AnythingElse {
+            holes: [],
+            text: "A `head` only holds fields, and lines with `meta(…)` or `link(…)`",
+            help: [
+                "For a stylesheet or a font, use `app.css`. Laros uses that file by itself.",
+                "For another `<meta>` or `<link>`, write it without the `<` and the `>`, for example: `meta(name: \"author\", content: \"Asha\")`.",
+                "To run some code on the page, put it in an `effect` of a component. To use a library, import its package there.",
+            ],
+        }
     }
     S120 {
-        holes: [right],
-        text: "an attribute's value goes in double quotes, or in @{ } when it's code",
-        help: ["Write `«right»`."],
+        Braces {
+            holes: [],
+            text: "The value of an attribute needs an `@` in front of its braces",
+            help: [
+                "Write it there, for example: `title=@{name}`.",
+            ],
+        }
+        NoQuotes {
+            holes: [],
+            text: "The value of an attribute needs double quotes or `@{ }`",
+            help: [
+                "To write a text, put it in double quotes, for example: `title=\"News\"`.",
+                "To use a variable or a number, put it in `@{ }`, for example: `title=@{name}`.",
+            ],
+        }
+        SingleQuotes {
+            holes: [words],
+            text: "The value of an attribute goes in double quotes in Laros, not in «words»",
+            help: [
+                "Write a `\"` at both ends instead, for example: `title=\"News\"`.",
+            ],
+        }
+        NameInSingleQuotes {
+            holes: [words, name],
+            text: "The value of an attribute goes in double quotes or in `@{ }`, not in «words»",
+            help: [
+                "To use a value, write it without the quotes, and with an `@`: `@{«name»}`.",
+                "To keep the braces as text, use double quotes, and put a `\\` in front of each brace: `title=\"\\{name\\}\"`.",
+            ],
+        }
+        ValueInAText {
+            holes: [],
+            text: "The value of an attribute needs double quotes or `@{ }`",
+            help: [
+                "To insert a value into a text, use both, for example: `title=\"Hello @{name}\"`.",
+                "To keep the braces as text, use double quotes, and put a `\\` in front of each brace: `title=\"Hello \\{name\\}\"`.",
+            ],
+        }
+        CodeInQuotes {
+            holes: [name, words],
+            text: "The value of `«name»` is always code, so it goes in `@{ }`, not in «words»",
+            help: [
+                "Write `«name»=@{ }` instead, with your code between the braces.",
+            ],
+        }
     }
     S121 {
-        holes: [name, fix],
-        text: "`«name»` can't name a tag: a tag's name is made of letters, digits, `_` and `-`",
-        help: ["«fix»"],
+        Dot {
+            holes: [],
+            text: "The name of a tag can't have a `.` in it",
+            help: ["Give the component a name in one word, for example: `<CardTitle>`."],
+        }
+        Colon {
+            holes: [],
+            text: "The name of a tag can't have a `:` in it",
+            help: [
+                "For a part of a drawing, leave out what's in front of the `:`, for example: `<rect>`.",
+                "For a component of your own, write its name in one word, for example: `<CardTitle>`.",
+            ],
+        }
     }
     S126 {
-        holes: [example],
-        unsaid: "«example»",
+        holes: [],
         text: "This `@for` needs a `key`, so that Laros can tell its items apart when the list changes",
         help: ["Write what's different for each of them after a `;`, for example: `@for (Todo todo of todos; key todo.id) { … }`."],
     }
     S127 {
-        holes: [right],
-        unsaid: "«right»",
+        holes: [],
         text: "A `@catch` always has two names in its parentheses, without types",
         help: ["Write it this way, for example: `@catch (error, ctx) { … }`. The first is what went wrong. With the second, you can offer to try again: `ctx.retry()`."],
     }
@@ -92,30 +166,64 @@ messages! {
         ],
     }
     S129 {
-        holes: [name],
-        text: "This tag already has a `«name»`",
-        help: ["Keep one of them."],
+        Class {
+            holes: [],
+            text: "This tag already has a `class`",
+            help: [
+                "To have both, put them into one, for example: `class=\"card wide\"`.",
+                "To have one of them only sometimes, write it beside the other this way, for example: `class:wide=@{open}`.",
+            ],
+        }
+        AnyOther {
+            holes: [name],
+            text: "This tag already has a `«name»`",
+            help: ["Keep one of them."],
+        }
     }
     S191 {
-        InPageText {
-            holes: [brace],
-            text: "braces in page text show up on the page as written",
-            help: ["Write @{name} for a value, or «brace» for a real brace."],
+        Name {
+            holes: [name],
+            text: "Without an `@` in front, these braces would just be text",
+            help: [
+                "To insert a value, write `@{«name»}` instead.",
+                "To keep the braces as text, put a `\\` in front of each: `\\{` and `\\}`.",
+            ],
+        }
+        AnythingElse {
+            holes: [],
+            text: "This brace would show up on your page",
+            help: [
+                "To show a value, put an `@` in front, for example: `@{price * 2}`.",
+                "To show something only sometimes, use `@if`, for example: `@if (open) { <p>Open</p> }`. An `else` can go right behind it.",
+                "To show a list, use `@for` and give each item a key, for example: `@for (Todo todo of todos; key todo.id) { <li>@{todo.title}</li> }`.",
+                "To show the braces themselves, put a `\\` in front of each: `\\{` and `\\}`.",
+                "To show a longer piece of code, put it in a string, for example: `@{\"p { color: red }\"}`.",
+                "If it's left over, take it out.",
+            ],
         }
         BehindAnEscapedWord {
             holes: [word],
             text: "Behind `\\@«word»`, the braces need a `\\` too",
-            help: ["Put one in front of each: `\\{` and `\\}`."],
+            help: [
+                "Put one in front of each: `\\{` and `\\}`.",
+            ],
         }
-        BesideOtherText {
-            holes: [fix],
-            text: "Without an `@` in front, these braces would just be text",
-            help: ["«fix»"],
+        ClosingBrace {
+            holes: [],
+            text: "This brace would show up on your page",
+            help: [
+                "If it's left over, take it out.",
+                "If it belongs to a value, add the `@{` that's missing, for example: `@{name}`.",
+                "To show the brace itself, put a `\\` in front: `\\}`.",
+            ],
         }
         WholeValue {
-            holes: [fix],
+            holes: [name],
             text: "Between the quotes of an attribute, a value needs an `@` in front of its braces",
-            help: ["«fix»"],
+            help: [
+                "To use a value, write it without the quotes, and with an `@`: `@{«name»}`.",
+                "To keep the braces as text, put a `\\` in front of each: `\\{` and `\\}`.",
+            ],
         }
         TwoPairs {
             holes: [value],

@@ -35,5 +35,4 @@ SOURCE_FILE@0..22
       TAG_NAME@19..21 "h1"
       GT@21..22 ">"
 === DIAGNOSTICS ===
-S031@7..12 "x = 1"
-    found: x = 1
+S031.change@7..12 "x = 1"

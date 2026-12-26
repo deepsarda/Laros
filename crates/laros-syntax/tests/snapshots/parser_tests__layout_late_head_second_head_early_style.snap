@@ -100,5 +100,5 @@ SOURCE_FILE@0..117
   NEWLINE@116..117 "\n"
 === DIAGNOSTICS ===
 S028@15..20 "style"
-S027@73..77 "head"
+S027.misplaced@73..77 "head"
 S029@95..99 "head"

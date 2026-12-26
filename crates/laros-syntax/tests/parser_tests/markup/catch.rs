@@ -4,23 +4,15 @@
 //! two names are both written: `CatchBlock = "@catch" "(" identifier "," identifier ")" Block`.
 //! Its place in code has its tests in `code_around_markup`.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S020, S025, S127, S128},
-};
+use laros_diagnostics::messages::{S127, S128};
 
-use crate::recovery::behind_the_token_before;
+use super::{incomplete, without_parentheses};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-/// The error over `written`, a `@catch`'s parentheses that don't hold its two names.
-fn not_two_names(input: &str, written: &str, fix: &str) -> Diag {
-    diag(
-        S127 {
-            right: format!("@catch ({fix}) {{ … }}"),
-        },
-        at(input, written, 0),
-        written,
-    )
+/// The error over `written`, a `@catch`'s parentheses that don't hold its two names. The quick fix writes
+/// the `names` there.
+fn not_two_names(input: &str, written: &str, names: &str) -> Diag {
+    diag(S127 {}, at(input, written, 0), written).safe(&format!("({names})"))
 }
 
 macro_rules! names {
@@ -39,7 +31,7 @@ macro_rules! names {
 }
 
 names! {
-    a_catch_with_no_names: "<Boundary>@catch () { x }</Boundary>\n", "()", "err, ctx";
+    a_catch_with_no_names: "<Boundary>@catch () { x }</Boundary>\n", "()", "error, ctx";
     a_catch_with_one_name: "<Boundary>@catch (e) { x }</Boundary>\n", "(e)", "e, ctx";
     a_catch_with_three_names: "<Boundary>@catch (e, c, d) { x }</Boundary>\n", "(e, c, d)", "e, c";
     a_catch_with_a_trailing_comma: "<Boundary>@catch (e, c,) { x }</Boundary>\n", "(e, c,)",
@@ -56,65 +48,24 @@ names! {
         "(AppError e, Context c)", "e, c";
 }
 
-/// With no parentheses it's the typo of Back to code with @, rule 3, whose fix writes both names.
+/// With no parentheses it's the typo of Back to code with @, rule 3. Its quick fix writes them where both
+/// names are there.
 #[test]
-fn a_catch_with_no_parentheses_is_one_error_that_writes_both_names() {
-    for (name, input, quoted, names) in [
-        (
-            "catch_with_no_parentheses_and_no_names",
-            "<Boundary>@catch { x }</Boundary>\n",
-            "@catch {",
-            "err, ctx",
-        ),
-        (
-            "catch_with_no_parentheses_and_two_names",
-            "<Boundary>@catch e, c { x }</Boundary>\n",
-            "@catch e, c {",
-            "e, c",
-        ),
-        (
-            "catch_with_no_parentheses_and_a_type",
-            "<Boundary>@catch AppError e { x }</Boundary>\n",
-            "@catch AppError e {",
-            "err, ctx",
-        ),
-    ] {
-        assert_parse(
-            name,
-            Entry::Content,
-            input,
-            &[no_parentheses(input, quoted, names)],
-        );
-    }
-}
-
-/// The fix writes the two names, and not the comma after them, which would be the next error.
-#[test]
-fn a_catch_with_no_parentheses_and_a_trailing_comma_is_one_error_that_writes_no_comma() {
-    let input = "<Boundary>@catch e, c, { x }</Boundary>\n";
+fn a_catch_with_no_parentheses_is_one_error() {
+    let two_names = "<Boundary>@catch e, c { x }</Boundary>\n";
     assert_parse(
-        "catch_with_no_parentheses_and_a_trailing_comma",
+        "catch_with_no_parentheses_and_two_names",
         Entry::Content,
-        input,
-        &[no_parentheses(input, "@catch e, c, {", "e, c")],
+        two_names,
+        &[without_parentheses(two_names, "@catch", "e, c")],
     );
-}
-
-/// The error at a `@catch` with no parentheses, `quoted` as far as its `{`, whose fix writes
-/// `names`.
-fn no_parentheses(input: &str, quoted: &str, names: &str) -> Diag {
-    diag(
-        S025 {
-            found: quoted,
-            word: "a @catch",
-            missing: NoteId::ParensAroundParameters,
-            fix: NoteId::WriteIt.with([format!("@catch ({names}) {{")]),
-            text: "@catch",
-            escaped: "\\@catch",
-        },
-        at(input, "@catch", 0),
-        "@catch",
-    )
+    let no_names = "<Boundary>@catch { x }</Boundary>\n";
+    assert_parse(
+        "catch_with_no_parentheses_and_no_names",
+        Entry::Content,
+        no_names,
+        &[incomplete(no_names, "@catch")],
+    );
 }
 
 fn misplaced(input: &str, nth: usize) -> Diag {
@@ -161,21 +112,13 @@ fn a_misplaced_catch_with_no_names_is_one_error() {
 
 /// The `@catch` is last: the text after it is what stands where its block's `{` should.
 #[test]
-fn a_catch_with_no_braces_is_one_error_behind_its_names() {
+fn a_catch_with_no_braces_is_one_error_at_it() {
     let input = "<Boundary>@catch (err, ctx) x</Boundary>\n";
     assert_parse(
         "catch_with_no_braces",
         Entry::Content,
         input,
-        &[diag(
-            S020 {
-                expected: NoteId::Quoted.with(["{"]),
-                found: NoteId::Quoted.with(["x"]),
-                fix: NoteId::AddHere.with([NoteId::Quoted.with(["{"])]),
-            },
-            behind_the_token_before(input, "x<", 0),
-            "",
-        )],
+        &[incomplete(input, "@catch")],
     );
 }
 

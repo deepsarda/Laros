@@ -35,3 +35,4 @@ SOURCE_FILE@0..20
 S122@5..10 "</h2>"
     name: h2
     open: h1
+    safe: "</h1>"

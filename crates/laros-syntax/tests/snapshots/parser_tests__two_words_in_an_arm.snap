@@ -79,5 +79,4 @@ SOURCE_FILE@0..85
   NEWLINE@84..85 "\n"
 === DIAGNOSTICS ===
 S024@47..59 "Loading more"
-    text: Loading more
-    fix: PutInATagOrAString(Loading more, Loading more)
+    not safe: "<p>Loading more</p>"

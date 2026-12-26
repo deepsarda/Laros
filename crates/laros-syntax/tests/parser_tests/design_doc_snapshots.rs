@@ -197,15 +197,18 @@ fn stray_brackets_refused_operators_bad_tags_and_an_indentation_suspect() {
             ),
             // Language specification → Markup → Tags, rule 5: the message names the tag that closed the element's parent.
             diag(
-                S083 {
+                S083::StillOpen {
                     name: "b",
                     outer: "li",
-                    before: "<li><b>x",
                 },
-                at(input, "<b", 0),
-                "<b",
+                at(input, "</li>", 0),
+                "</li>",
+            )
+            .not_safe_over(
+                at(input, "</li>", 0).start..at(input, "</li>", 0).start,
+                "</b>",
             ),
-            diag(S061 { name: "ul" }, at(input, "</ul>", 0), "</ul>"),
+            diag(S061::Named { name: "ul" }, at(input, "</ul>", 0), "</ul>").not_safe(""),
             diag(
                 S021 {
                     open: "{",
@@ -236,14 +239,8 @@ fn a_misplaced_style_and_head_and_a_mutating_insertion() {
         input,
         &[
             diag(S028 {}, at(input, "style", 0), "style"),
-            diag(S027 {}, at(input, "head", 0), "head"),
-            diag(
-                S031 {
-                    found: "count += 1",
-                },
-                at(input, "count += 1", 0),
-                "count += 1",
-            ),
+            diag(S027::Misplaced {}, at(input, "head", 0), "head"),
+            diag(S031::Change {}, at(input, "count += 1", 0), "count += 1"),
         ],
     );
 }

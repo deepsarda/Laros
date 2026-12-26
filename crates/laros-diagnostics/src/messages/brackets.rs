@@ -52,12 +52,19 @@ messages! {
         help: ["Close it with `\"`."],
     }
     S061 {
-        holes: [name],
-        text: "`</«name»>` doesn't close anything, because no `<«name»>` is open here",
-        help: [
-            "If it's left over, take it out.",
-            "If the start is missing, add `<«name»>` in front of what it should hold.",
-        ],
+        Named {
+            holes: [name],
+            text: "`</«name»>` doesn't close anything, because no `<«name»>` is open here",
+            help: [
+                "If it's left over, take it out.",
+                "If the start is missing, add `<«name»>` in front of what it should hold.",
+            ],
+        }
+        NoName {
+            holes: [],
+            text: "`</>` doesn't close anything",
+            help: ["Take it out."],
+        }
     }
     S063 {
         holes: [],
@@ -84,14 +91,19 @@ messages! {
         ],
     }
     S083 {
-        holes: [name, outer, before],
-        text: "<«name»> is never closed: </«outer»> closes the <«outer»> around it first",
-        help: ["Close it before the </«outer»>: «before»</«name»></«outer»>."],
-    }
-    S084 {
-        holes: [name, outer],
-        text: "<«name»> is never closed: </«outer»> closes the <«outer»> around it first",
-        help: ["Close it with `</«name»>` before the </«outer»>."],
+        StillOpen {
+            holes: [name, outer],
+            text: "`<«name»>` is still open here, where `</«outer»>` ends the tag around it",
+            help: [
+                "If there's something inside it, add `</«name»>` after that.",
+                "If there's nothing inside it, end the tag itself with `/>`: `<«name» />`.",
+            ],
+        }
+        WrongWayRound {
+            holes: [name, outer],
+            text: "`</«outer»>` comes too early, because the `<«name»>` inside it is still open",
+            help: ["Swap `</«outer»>` and `</«name»>`. The tag that starts last ends first."],
+        }
     }
     S105 {
         holes: [found, right],
@@ -104,14 +116,16 @@ messages! {
         help: ["Write `</«open»>` instead."],
     }
     S123 {
-        holes: [name],
-        text: "`<«name»>` doesn't need a closing tag, because nothing can be inside it",
-        help: ["Take out the `</«name»>`."],
-    }
-    S131 {
-        holes: [],
-        text: "this closing tag has no name, and there's nothing here for it to close",
-        help: ["Remove it."],
+        HoldsNothing {
+            holes: [name],
+            text: "`<«name»>` doesn't need a closing tag, because nothing can be inside it",
+            help: ["Take out the `</«name»>`."],
+        }
+        LineBreak {
+            holes: [],
+            text: "`<br>` doesn't have a closing tag",
+            help: ["Write `<br>` instead."],
+        }
     }
     S144 {
         holes: [open, right, wrong, other],

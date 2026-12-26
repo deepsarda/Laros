@@ -50,4 +50,4 @@ SOURCE_FILE@0..30
         R_PAREN@28..29 ")"
   NEWLINE@29..30 "\n"
 === DIAGNOSTICS ===
-S075@4..8 "else"
+S075.alone@4..8 "else"

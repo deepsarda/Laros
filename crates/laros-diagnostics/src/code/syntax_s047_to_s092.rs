@@ -73,14 +73,14 @@ macro_rules! syntax_codes_s047_to_s092 {
                 explain: "An unquoted CSS `url(…)` can't hold a space, a quote or a `(`: an address with one goes in quotes.",
             }
             S061 {
-                meaning: "closing tag with no element of its name open",
+                meaning: "closing tag with no element of its name open, or with no name and nothing for it to close",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
                 explain: "A closing tag closes the element of its name open around it, and here none is.",
             }
             S062 {
-                meaning: "`@{ }` in code, outside markup and an arm's value",
+                meaning: "`@{ }` in code, outside markup",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
@@ -157,11 +157,11 @@ macro_rules! syntax_codes_s047_to_s092 {
                 explain: "A declaration's type and name stand on one line.",
             }
             S075 {
-                meaning: "`else` that follows no `if` block",
+                meaning: "`else` that follows no `if` block, or a second one behind the last",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "An `else` continues the `if` whose block it directly follows.",
+                explain: "An `else` continues the `if` or the `@if` whose block it directly follows, and has no `@`. The one with no test is the last.",
             }
             S076 {
                 meaning: "`mock` with no function after it",
@@ -206,18 +206,11 @@ macro_rules! syntax_codes_s047_to_s092 {
                 explain: "An element that isn't void closes with its closing tag, or with `/>`.",
             }
             S083 {
-                meaning: "element left open when its parent's closing tag closes the parent",
+                meaning: "element still open where the closing tag of one around it stands",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
                 explain: "An element closes inside the element around it, before that element's closing tag.",
-            }
-            S084 {
-                meaning: "element left open when an outer element's closing tag closes the outer one",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "An element closes inside the elements around it, before their closing tags.",
             }
             S085 {
                 meaning: "value declaration with no starting value, of a type with no example value",
@@ -260,13 +253,6 @@ macro_rules! syntax_codes_s047_to_s092 {
                 lint: None,
                 count_in_text: false,
                 explain: "Each entry of a map literal is a key, a `:` and a value.",
-            }
-            S092 {
-                meaning: "`@{ }` block holds a statement that is neither a constant before its value nor its value",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "An `@{ }` block's last statement is the value it inserts, and every statement before it declares a constant.",
             }
             S094 {
                 meaning: "`if` with no `else`, or a `for`, where a value goes",

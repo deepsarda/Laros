@@ -23,5 +23,5 @@ SOURCE_FILE@0..17
       SLASH_GT@13..15 "/>"
   MARKUP_TEXT@15..17 "x\n"
 === DIAGNOSTICS ===
-S120@8..13 "{y/2}"
-    right: href=@{y/2}
+S120.braces@8..13 "{y/2}"
+    safe: "@{y/2}"

@@ -48,5 +48,4 @@ SOURCE_FILE@0..53
   NEWLINE@52..53 "\n"
 === DIAGNOSTICS ===
 S024@18..38 "Welcome back, friend"
-    text: Welcome back, friend
-    fix: PutInATagOrAString(Welcome back, friend, Welcome back, friend)
+    not safe: "<p>Welcome back, friend</p>"

@@ -2,7 +2,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S023, S067, S068, S072, S077, S142, S145, S149, S154, S155, S173, S176},
+    messages::{S020, S067, S068, S072, S077, S142, S145, S149, S154, S155, S173, S176},
 };
 
 use super::super::Entry::{Body, File, MatchArms};
@@ -36,14 +36,6 @@ pub(super) fn rows() -> Vec<Row> {
             },
             Body,
             "while «NAME» { b() }\n",
-        ),
-        row(
-            S023 {
-                arrow: "1",
-                value: "=> CALLS",
-            },
-            MatchArms,
-            "1 => ⟦@{⟧«CALLS»}\n",
         ),
         row(
             S067 {

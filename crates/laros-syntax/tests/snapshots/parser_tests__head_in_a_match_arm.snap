@@ -1,0 +1,82 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (83 bytes, trailing-lf) ===
+page P(Status s) {
+  match (s) {
+    _ => {
+      head { title: "No" }
+    }
+  }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..83
+  PAGE_DECL@0..82
+    NAME@0..4 "page"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "P"
+    PARAM_LIST@6..16
+      L_PAREN@6..7 "("
+      PARAM@7..15
+        NAME_TYPE@7..13
+          NAME@7..13 "Status"
+        WHITESPACE@13..14 " "
+        NAME_DEF@14..15
+          NAME@14..15 "s"
+      R_PAREN@15..16 ")"
+    WHITESPACE@16..17 " "
+    BLOCK@17..82
+      L_BRACE@17..18 "{"
+      NEWLINE@18..19 "\n"
+      WHITESPACE@19..21 "  "
+      EXPR_STMT@21..80
+        MATCH_EXPR@21..80
+          KW_MATCH@21..26 "match"
+          WHITESPACE@26..27 " "
+          L_PAREN@27..28 "("
+          PATH_EXPR@28..29
+            NAME@28..29 "s"
+          R_PAREN@29..30 ")"
+          WHITESPACE@30..31 " "
+          L_BRACE@31..32 "{"
+          NEWLINE@32..33 "\n"
+          WHITESPACE@33..37 "    "
+          MATCH_ARM@37..76
+            WILDCARD_PAT@37..38
+              UNDERSCORE@37..38 "_"
+            WHITESPACE@38..39 " "
+            FAT_ARROW@39..41 "=>"
+            WHITESPACE@41..42 " "
+            BLOCK@42..76
+              L_BRACE@42..43 "{"
+              NEWLINE@43..44 "\n"
+              WHITESPACE@44..50 "      "
+              HEAD_BLOCK@50..70
+                NAME@50..54 "head"
+                WHITESPACE@54..55 " "
+                L_BRACE@55..56 "{"
+                WHITESPACE@56..57 " "
+                HEAD_ENTRY@57..68
+                  NAME_REF@57..62
+                    NAME@57..62 "title"
+                  COLON@62..63 ":"
+                  WHITESPACE@63..64 " "
+                  STRING_EXPR@64..68
+                    STRING_OPEN@64..65 "\""
+                    STRING_TEXT@65..67 "No"
+                    STRING_CLOSE@67..68 "\""
+                WHITESPACE@68..69 " "
+                R_BRACE@69..70 "}"
+              NEWLINE@70..71 "\n"
+              WHITESPACE@71..75 "    "
+              R_BRACE@75..76 "}"
+          NEWLINE@76..77 "\n"
+          WHITESPACE@77..79 "  "
+          R_BRACE@79..80 "}"
+      NEWLINE@80..81 "\n"
+      R_BRACE@81..82 "}"
+  NEWLINE@82..83 "\n"
+=== DIAGNOSTICS ===
+S027.misplaced@50..54 "head"

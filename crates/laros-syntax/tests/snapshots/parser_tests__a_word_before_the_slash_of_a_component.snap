@@ -19,5 +19,5 @@ SOURCE_FILE@0..20
       SLASH_GT@16..18 "/>"
   MARKUP_TEXT@18..20 "x\n"
 === DIAGNOSTICS ===
-S120@12..16 "Name"
-    right: label="Name"
+S120.no-quotes@12..16 "Name"
+    not safe: "\"Name\""

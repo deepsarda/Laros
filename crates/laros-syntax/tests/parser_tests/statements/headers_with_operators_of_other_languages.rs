@@ -8,10 +8,11 @@
 use laros_diagnostics::words::Place::Between;
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S025, S065, S149},
+    messages::{S020, S065, S149},
 };
 
 use crate::around::{around, assert_none, differs};
+use crate::markup::not_complete;
 use crate::table_rows::strings_in;
 use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
@@ -364,9 +365,10 @@ fn a_header_with_an_operator_that_laros_has_none_for_is_shown_the_form_alone() {
     assert_none(&wrong, 5 * rows.len());
 }
 
-/// In markup the keyword has its `@`.
+/// In markup it's the error of the `@if`. The operator is a mistake of its own, so parentheses alone wouldn't
+/// mend the line, and there's no quick fix.
 #[test]
-fn an_if_in_markup_with_operators_of_other_languages_is_one_error_that_writes_laros_own() {
+fn an_if_in_markup_with_operators_of_other_languages_and_no_parentheses_is_one_error() {
     let texts = [
         "<p>§ { <b>x</b> }</p>\n<i>z</i>\n",
         "<div>\n  § {\n    <b>x</b>\n  } else {\n    <b>y</b>\n  }\n</div>\n<i>z</i>\n",
@@ -383,18 +385,7 @@ fn an_if_in_markup_with_operators_of_other_languages_is_one_error_that_writes_la
         for (written, laros) in rows {
             let (slip, right) = (format!("@if {written}"), format!("@if ({laros})"));
             wrong.extend(differs((Entry::Content, text), &slip, &right, |start| {
-                diag(
-                    S025 {
-                        found: format!("{slip} {{"),
-                        word: "an @if",
-                        missing: NoteId::ParensAroundCondition,
-                        fix: NoteId::WriteIt.with([format!("{right} {{")]),
-                        text: "@if",
-                        escaped: "\\@if",
-                    },
-                    start..start + "@if".len(),
-                    "@if",
-                )
+                diag(not_complete("@if"), start..start + "@if".len(), "@if")
             }));
         }
     }

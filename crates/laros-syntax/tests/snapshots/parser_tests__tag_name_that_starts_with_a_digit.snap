@@ -27,6 +27,5 @@ SOURCE_FILE@0..22
       GT@20..21 ">"
   MARKUP_TEXT@21..22 "\n"
 === DIAGNOSTICS ===
-S015@5..6 "<"
-    or: : b &lt;1a
+S015.sign@5..6 "<"
     safe: "&lt;"

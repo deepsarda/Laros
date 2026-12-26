@@ -47,4 +47,4 @@ SOURCE_FILE@0..58
   MARKUP_TEXT@57..58 "\n"
 === DIAGNOSTICS ===
 S127@17..40 "(AppError e, Context c)"
-    right: @catch (e, c) { … }
+    safe: "(e, c)"

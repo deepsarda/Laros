@@ -5,10 +5,7 @@
 use std::collections::BTreeMap;
 
 use laros_base::TextRange;
-use laros_diagnostics::{
-    Arg, NoteId, enough_to_show,
-    messages::{S024, S077, S098},
-};
+use laros_diagnostics::messages::{S024, S077, S098};
 
 use crate::SyntaxKind;
 use crate::lexer::{Mode, is_address, range_usize, tag_name_len};
@@ -406,19 +403,13 @@ fn parse_text(p: &mut Parser<'_>, element: Option<TextRange>) {
             line = inside.trim_end();
         }
         let range = range_usize(start, start + line.len());
-        let first_line = first_line_of(p.text(), range);
-        let phrase = p.text()[first_line].trim().to_owned();
-        let advice = match element {
-            Some(element) => show_line(p, element.cover(first_line)),
-            None => show_text(p, &phrase),
-        };
-        p.error_at(
-            S024 {
-                text: phrase,
-                fix: advice,
-            },
-            range,
-        );
+        let shown = element.map_or(range, |element| element.cover(range));
+        let right = format!("<p>{}</p>", &p.text()[shown]);
+        if is_line_of_text(&p.text()[shown]) && p.reads_in_body(&right) {
+            p.error_with_unsafe_fix(S024 {}, range, shown, right);
+        } else {
+            p.error_at(S024 {}, range);
+        }
     }
     m.complete(p, SyntaxKind::ERROR);
 }
@@ -431,62 +422,18 @@ fn at_end_of_entity(p: &mut Parser<'_>) -> bool {
     entity.len() < before.len() && entity.ends_with('&')
 }
 
-/// The advice to show `text`, which stands where code goes: in a tag, or as a string where one shows the
-/// same. A text that's a mistake in a tag, like one with a bare `{name}`, is none as a string either, and
-/// would show what its writer didn't mean.
-fn show_text(p: &Parser<'_>, text: &str) -> Arg {
-    /// What a tag's content reads as something else than its characters, and a string doesn't, or the
-    /// other way around: a tag, an entity, a quote and an escape.
-    const DIFFERS: [&str; 4] = ["<", "&", "\"", "\\"];
-    let is_same = !DIFFERS.iter().any(|sign| text.contains(sign));
-    let forms = [format!("<p>{text}</p>"), format!("\"{text}\"")];
-    if is_same && forms.iter().all(|form| is_right_or_cut(p, text, form)) {
-        let args = [in_a_tag(p, text, "p"), Arg::Text(text.into())];
-        Arg::Note(NoteId::PutInATagOrAString, args.into())
-    } else {
-        put_in_a_tag(p, text)
-    }
-}
-
-/// The advice to show what stands at `line`, an element with text behind it: all of it in one tag, since
-/// two statements can't share a line.
-fn show_line(p: &Parser<'_>, line: TextRange) -> Arg {
-    put_in_a_tag(p, p.text()[line].trim())
-}
-
-fn put_in_a_tag(p: &Parser<'_>, text: &str) -> Arg {
-    let tag = tag_around(text);
-    let args = [in_a_tag(p, text, tag), Arg::Text(tag.into())];
-    Arg::Note(NoteId::PutInATag, args.into())
-}
-
-/// The name of a tag that may hold `text`: a `<div>` where it has an element in it that a `<p>` can't
-/// hold, or a component, which may start with one.
-fn tag_around(text: &str) -> &'static str {
-    /// The elements that stand in a line of text most.
+/// Whether a `<p>` may hold `text`: every tag in it is one that stands in a line of text.
+fn is_line_of_text(text: &str) -> bool {
+    /// Those that do most.
     const IN_A_LINE: [&str; 21] = [
         "a", "abbr", "b", "br", "button", "code", "em", "i", "img", "input", "kbd", "label",
         "mark", "s", "small", "span", "strong", "sub", "sup", "time", "u",
     ];
     let mut tags = text.split('<').skip(1);
-    let is_line = tags.all(|tag| {
+    tags.all(|tag| {
         let name = &tag[..tag_name_len(tag, 0)];
         name.is_empty() || IN_A_LINE.contains(&name)
-    });
-    if is_line { "p" } else { "div" }
-}
-
-/// `text` as the content of the `tag` that a fix line shows, or `…` where it can't be one.
-fn in_a_tag(p: &Parser<'_>, text: &str, tag: &str) -> Arg {
-    let line = format!("<{tag}>{text}</{tag}>");
-    let is_right = !text.contains('\n') && is_right_or_cut(p, text, &line);
-    Arg::Text(if is_right { text } else { "…" }.into())
-}
-
-/// Whether `line`, which shows `text`, is right in a body. A text that a message cuts short is never
-/// read back: nobody takes a `…` for the text.
-fn is_right_or_cut(p: &Parser<'_>, text: &str, line: &str) -> bool {
-    enough_to_show(text).len() < text.len() || p.reads_in_body(line)
+    })
 }
 
 /// The cursor's line from the cursor on.

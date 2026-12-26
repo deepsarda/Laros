@@ -3,9 +3,10 @@
 //! Attributes).
 
 use laros_diagnostics::messages::S078;
+use laros_diagnostics::words::Place;
 use laros_syntax::SyntaxKind;
 
-use crate::{Entry, assert_parse, at, diag};
+use crate::{Entry, assert_parse, at, diag, of_word};
 
 #[test]
 fn an_attribute_whose_name_starts_with_no_letter_is_one_error_over_all_of_it() {
@@ -14,18 +15,25 @@ fn an_attribute_whose_name_starts_with_no_letter_is_one_error_over_all_of_it() {
         ("an_attribute_that_is_a_number", "2=\"x\""),
         ("an_attribute_that_starts_with_a_hyphen", "-b=\"x\""),
         ("an_attribute_that_starts_with_two_hyphens", "--h=@{1}"),
-        ("an_attribute_that_starts_with_a_colon", ":c=\"x\""),
     ] {
         let input = format!("<p {attribute} id=\"d\">y</p>\n<i>z</i>\n");
-        let expected = [diag(
-            S078 { found: attribute },
-            at(&input, attribute, 0),
-            attribute,
-        )];
+        let expected = [diag(S078 {}, at(&input, attribute, 0), attribute)];
         let checked = assert_parse(name, Entry::Content, &input, &expected);
         assert_eq!(checked.count(SyntaxKind::TAG_ATTRIBUTE), 1, "{input}");
         assert_eq!(checked.count(SyntaxKind::ELEMENT), 2, "{input}");
     }
+}
+
+/// Vue's `:` has a row in the table of words, and the attribute is one all the same.
+#[test]
+fn an_attribute_that_starts_with_vues_colon_is_one_error_at_its_name() {
+    let input = "<p :class=\"x\" id=\"d\">y</p>\n<i>z</i>\n";
+    assert_parse(
+        "an_attribute_that_starts_with_a_colon",
+        Entry::Content,
+        input,
+        &[of_word(":class", Place::Attribute, at(input, ":class", 0))],
+    );
 }
 
 #[test]

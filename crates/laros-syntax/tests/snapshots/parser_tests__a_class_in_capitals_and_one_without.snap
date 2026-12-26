@@ -35,5 +35,4 @@ SOURCE_FILE@0..29
       GT@27..28 ">"
   MARKUP_TEXT@28..29 "\n"
 === DIAGNOSTICS ===
-S129@13..18 "class"
-    name: class
+S129.class@13..18 "class"

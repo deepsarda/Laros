@@ -30,9 +30,5 @@ SOURCE_FILE@0..34
   MARKUP_TEXT@33..34 "\n"
 === DIAGNOSTICS ===
 S025@10..16 "@catch"
-    found: @catch {
-    word: a @catch
-    missing: ParensAroundParameters
-    fix: WriteIt(@catch (err, ctx) {)
-    text: @catch
-    escaped: \@catch
+    word: catch
+    example: @catch (error, ctx) { <p>Something broke.</p> }

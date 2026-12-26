@@ -1,35 +1,13 @@
 //! An `else if` of markup without its `if`: `@if (a) { … } else (b) { … }`. The word `else` straight after
 //! the block of an `@if` is always code, and what goes on from it is a block or an `if` (Language
 //! specification → Markup → Modes → Back to code with @, rule 2). Parentheses with a block behind them
-//! are a condition, and the block is its own.
+//! are a condition, and the block is its own. It's the error that an `else` of code has there.
 
-use laros_diagnostics::{NoteId, messages::S025};
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, diag};
-
-/// The one error of `word (written) {`, at the `word` that starts at `start`: `else`, or `@else`.
-/// `condition` is what the advice writes between the parentheses, and `more` what it says behind that.
-fn no_if(start: usize, word: &str, written: &str, condition: &str, more: &str) -> Diag {
-    let shown = if word == "else" {
-        "@{\"else\"}"
-    } else {
-        "\\@else"
-    };
-    diag(
-        S025 {
-            found: format!("{word} ({written})"),
-            word: format!("an {word} if"),
-            missing: NoteId::ItsIf,
-            fix: format!("Write `else if ({condition}) {{ … }}`.{more}"),
-            text: word,
-            escaped: shown,
-        },
-        start..start + word.len(),
-        word,
-    )
-}
+use crate::statements::else_if_without_its_if::no_if;
+use crate::{Entry, assert_parse, at};
 
 /// Where an `@if` with such an `else` stands.
 const PLACES: [&str; 4] = [
@@ -52,21 +30,21 @@ const CHAINS: [&str; 8] = [
     "@if (a) { <p>b</p> } else if (d) { <p>d</p> } § { <p>c</p> } else { <p>e</p> }",
 ];
 
-/// Asserts that `word` with each of `conditions` is the one error in each chain, wherever that stands.
+/// Asserts that an `else` with each of `conditions` is the one error in each chain, wherever that stands.
 #[track_caller]
-fn assert_one_error(word: &str, conditions: &[(&str, &str, &str)]) {
+fn assert_one_error(conditions: &[(&str, &str, &str)]) {
     let mut wrong = Vec::new();
     for place in PLACES {
         for chain in CHAINS {
             let text = place.replace('¤', chain);
             for (condition, in_laros, more) in conditions {
-                let written = format!("{word} ({condition})");
+                let written = format!("else ({condition})");
                 let right = format!("else if ({in_laros})");
                 wrong.extend(differs(
                     (Entry::Content, &text),
                     &written,
                     &right,
-                    |start| no_if(start, word, condition, in_laros, more),
+                    |start| no_if(start + "else ".len(), in_laros, more),
                 ));
             }
         }
@@ -85,13 +63,7 @@ const CONDITIONS: [(&str, &str, &str); 6] = [
 
 #[test]
 fn an_else_with_a_condition_and_a_block_is_one_error_and_the_block_is_an_else_ifs() {
-    assert_one_error("else", &CONDITIONS);
-}
-
-/// The advice writes no `@` either, so it's one error with the `@` too.
-#[test]
-fn an_at_else_with_a_condition_and_a_block_is_one_error() {
-    assert_one_error("@else", &CONDITIONS);
+    assert_one_error(&CONDITIONS);
 }
 
 #[test]
@@ -113,7 +85,7 @@ fn a_condition_with_another_languages_operator_is_written_in_laros_and_adds_no_e
             " In a text, write !l.includes(b).",
         ),
     ];
-    assert_one_error("else", &conditions);
+    assert_one_error(&conditions);
 }
 
 #[test]
@@ -130,16 +102,13 @@ fn each_else_of_a_chain_without_its_if_is_an_error_of_its_own() {
         "}\n",
         "<p>f</p>\n",
     );
-    let first = at(input, "else", 0).start;
-    let second = at(input, "else", 1).start;
+    let first = at(input, "(b and c)", 0).start;
+    let second = at(input, "(d)", 0).start;
     let checked = assert_parse(
         "elses_of_markup_without_their_if",
         Entry::Content,
         input,
-        &[
-            no_if(first, "else", "b and c", "b && c", ""),
-            no_if(second, "else", "d", "d", ""),
-        ],
+        &[no_if(first, "b && c", ""), no_if(second, "d", "")],
     );
     assert_eq!(checked.count(SyntaxKind::MARKUP_IF), 3);
 }

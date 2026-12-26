@@ -6,18 +6,18 @@
 //! goes over the edits once, when the text is parsed, whoever wrote them.
 
 use laros_base::{FilePath, TextRange, TextSize};
-use laros_diagnostics::{Change, Code, Diagnostic, Place};
+use laros_diagnostics::{Change, Code, Diagnostic, Place, words};
 
 use crate::SyntaxKind;
 use crate::lexer::{Mode, lex};
+use crate::parser::words::row_of;
 
 /// Writes a space into each edit of the `errors` of `text`, `file`'s, where one is needed: before what it
 /// writes, or behind it.
 pub(super) fn keep_edits_apart(file: &FilePath, text: &str, errors: &mut [Diagnostic]) {
     let mut changes: Vec<(TextRange, &mut String)> = errors
         .iter_mut()
-        // An `&lt;` and an `@{name}` stand in markup, whose text has no words and no operators.
-        .filter(|error| !matches!(error.code(), Code::S015 | Code::S191 | Code::S193))
+        .filter(|error| !is_of_markup(error))
         .filter_map(|error| error.edit.as_mut())
         .flat_map(|edit| edit.changes.iter_mut())
         .filter_map(|change| match change {
@@ -57,6 +57,25 @@ pub(super) fn keep_edits_apart(file: &FilePath, text: &str, errors: &mut [Diagno
         }
         last = Some((at.end(), written.clone()));
     }
+}
+
+/// Whether the edit of `error` writes text of markup, which has no words and no operators to join: an
+/// `&lt;`, an `@{name}`, a closing tag.
+fn is_of_markup(error: &Diagnostic) -> bool {
+    let row = row_of(error);
+    row.is_some_and(|row| matches!(row.place, words::Place::MarkupWord | words::Place::PageText))
+        || matches!(
+            error.code(),
+            Code::S015
+                | Code::S061
+                | Code::S075
+                | Code::S082
+                | Code::S083
+                | Code::S122
+                | Code::S123
+                | Code::S191
+                | Code::S193
+        )
 }
 
 fn is_in_name(c: char) -> bool {

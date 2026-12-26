@@ -4,7 +4,7 @@
 use laros_base::TextRange;
 use laros_diagnostics::{
     NoteId,
-    messages::{S035, S114},
+    messages::{S035, S114, S160},
 };
 
 use crate::SyntaxKind;
@@ -20,7 +20,7 @@ use crate::parser::decls::params::{
     ParamSite, parse_param_list, parse_type_param_list, refuse_more_than_a_pair, remove_it,
 };
 use crate::parser::decls::script_function::after_type_params;
-use crate::parser::decls::strings::{at_string, parse_plain_string, skip_string_left_open};
+use crate::parser::decls::strings::{at_string, skip_string_left_open};
 use crate::parser::decls::typed_name::{at_typed_name_start, parse_typed_name};
 use crate::parser::decls::types::{NameAlone, parse_type_name, refuse_declaration_as_type};
 use crate::parser::decls::{parse_attributes, take_word_touching_string};
@@ -231,7 +231,7 @@ pub(super) fn parse_named_value_decl(p: &mut Parser<'_>, kind: SyntaxKind) -> Sy
 pub(super) fn parse_test_decl(p: &mut Parser<'_>) -> SyntaxKind {
     let header = Header::start(p);
     if at_string(p, 0) {
-        parse_plain_string(p, NoteId::ATestsName, NoteId::ATestsNameInFull);
+        expr::parse_string_without_values(p, &S160::TestName {}.into());
     } else if !skip_string_left_open(p) {
         p.error_expected_here(note(NoteId::ATestName));
     }

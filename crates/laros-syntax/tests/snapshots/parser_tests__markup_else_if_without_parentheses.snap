@@ -71,10 +71,7 @@ SOURCE_FILE@0..54
       TAG_NAME@50..53 "div"
       GT@53..54 ">"
 === DIAGNOSTICS ===
-S025@26..30 "else"
-    found: else if y {
-    word: an else if
-    missing: ParensAroundCondition
-    fix: WriteIt(else if (y) {)
-    text: else
-    escaped: @{"else"}
+S020@34..35 "y"
+    expected: Quoted(()
+    found: Quoted(y)
+    fix: WriteInstead(if (y) { … })

@@ -31,6 +31,12 @@ component Card() {
 --- after the quick fix
 <p>a</p>
 <p>b</p>
+--- wrong, in a component
+Markup m = «<>»a <b>c</b></>
+<p>@{m}</p>
+--- corrected
+Markup m = <p>a <b>c</b></p>
+<p>@{m}</p>
 --- lookalike
 <p>a</p>
 <p>b</p>
@@ -230,6 +236,26 @@ component Card() {
     <p>a</p>
   }
 </div>
+--- wrong
+<div>
+  @if (open) {
+    <p>a</p>
+  } else {
+    <p>b</p>
+  «{/if}»
+</div>
+--- after the quick fix
+<div>
+  @if (open) {
+    <p>a</p>
+  } else {
+    <p>b</p>
+  }
+</div>
+--- wrong
+<div>@if (open) { <p>a</p> «{/if}»</div>
+--- after the quick fix
+<div>@if (open) { <p>a</p> }</div>
 --- lookalike
 <p>\{/if\}</p>
 
@@ -269,6 +295,10 @@ component Card() {
 <div>«{@html title}»</div>
 --- corrected
 <div>@{html.sanitize(title)}</div>
+--- wrong
+<p>a «{@html title}» b</p>
+--- corrected
+<p>a @{html.sanitize(title)} b</p>
 --- lookalike
 <p>\{\@html\}</p>
 
@@ -283,6 +313,24 @@ component Card() {
   <!-- the title -->
   <h1>a</h1>
 </div>
+--- wrong
+<div>«{ /* a } b */ }» c</div>
+--- after the quick fix
+<div><!-- a } b --> c</div>
+--- wrong
+<div>
+  «{/* <h1>{title}</h1>
+  <p title={name}>a</p> */}»
+</div>
+--- after the quick fix
+<div>
+  <!-- <h1>{title}</h1>
+  <p title={name}>a</p> -->
+</div>
+--- wrong
+<div>«{/* a <!-- b --> c */}»</div>
+--- corrected
+<div><!-- a, b, c --></div>
 --- lookalike
 <p>\{/* a */\}</p>
 
@@ -292,6 +340,42 @@ component Card() {
 --- corrected
 <ul>
   @for (Task task of tasks; key task.id) {
+    <li>@{task.title}</li>
+  }
+</ul>
+--- wrong
+<div>«{open && <br />}»</div>
+--- wrong
+<div>
+  «{!open && ready && (
+    <p>a</p>
+  )}»
+</div>
+--- corrected
+<div>
+  @if (!open && ready) {
+    <p>a</p>
+  }
+</div>
+--- wrong
+<ul>«{tasks.length > 0 && tasks.map((task) => <li>a</li>)}»</ul>
+--- wrong
+<ul>«{tasks.map((task) => <li>@{task.title}</li>)}»</ul>
+--- wrong
+<ul>
+  «{tasks.map((task) => (
+    <li>@{task.title}</li>
+  ))}»
+</ul>
+--- wrong
+<ul>
+  «{tasks.filter((task) => task.title != "").map((task) => (
+    <li>{task.title}</li>
+  ))}»
+</ul>
+--- corrected
+<ul>
+  @for (Task task of tasks.filter((Task task) => task.title != ""); key task.id) {
     <li>@{task.title}</li>
   }
 </ul>
@@ -305,5 +389,23 @@ component Card() {
 <p>@if (open) { <b>yes</b> } else { <b>no</b> }</p>
 --- corrected
 <p>\{open ? <b>yes</b> : <b>no</b>\}</p>
+--- wrong
+<p>«{open && ready ? "a" : "b"}»</p>
+--- corrected
+<p>@{if (open && ready) "a" else "b"}</p>
+--- wrong
+<ul>
+  «{open ? tasks.map((task) => (
+    <li>a</li>
+  )) : null}»
+</ul>
+--- corrected
+<ul>
+  @if (open) {
+    for (Task task of tasks; key task.id) {
+      <li>a</li>
+    }
+  }
+</ul>
 --- lookalike
 <p>Is it open? Yes: from 9 to 5</p>

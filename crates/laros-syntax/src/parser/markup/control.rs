@@ -4,14 +4,28 @@
 
 use laros_base::TextRange;
 use laros_diagnostics::messages::S128;
+use laros_diagnostics::words::{self, Place};
 
-use super::borrowed::report_borrowed_word;
-use super::no_parens::report_if_no_parens;
+use super::incomplete::{read_header, report_no_braces, report_no_parens};
+use super::svelte_tags;
 use super::tag::one_name;
 use crate::SyntaxKind;
 use crate::lexer::{Mode, range_usize, starts_at_keyword};
+use crate::parser::cursor::MarkupBlock;
 use crate::parser::stmt::{LoopWord, parse_body_after};
 use crate::parser::{HeaderEnd, Nest, Parser, decls, expected_found, expr, quoted, stmt, token};
+
+/// Reports the word at the cursor, in content, if it's another language's, like the `@foreach` of a
+/// `@foreach (…) {`: the lexer tells one, and what it's read as. Returns whether it is one.
+pub(super) fn report_borrowed_word(p: &mut Parser<'_>) -> bool {
+    let word = p.current_range();
+    let written = &p.text()[word];
+    let is_borrowed = words::row(written, Place::MarkupWord).is_some();
+    if is_borrowed {
+        p.error_of_word(written, Place::MarkupWord, word);
+    }
+    is_borrowed
+}
 
 pub(super) fn parse_markup_for(p: &mut Parser<'_>) {
     let m = p.start();
@@ -19,18 +33,21 @@ pub(super) fn parse_markup_for(p: &mut Parser<'_>) {
     let is_said = report_borrowed_word(p); // a `@foreach`
     p.bump(); // `@for`
     p.switch_mode(Mode::Code);
-    if !is_said {
-        report_if_no_parens(p, keyword);
+    let has_parens = p.at(SyntaxKind::L_PAREN);
+    if !is_said && !has_parens {
+        report_no_parens(p, keyword, None);
     }
     let word = LoopWord {
         at: keyword,
         shows_tags: true,
-        is_said: is_said || !p.at(SyntaxKind::L_PAREN),
+        is_said: is_said || !has_parens,
     };
     let from = p.checkpoint();
     let header = stmt::parse_for_header(p, word);
     stmt::in_loop_from(p, from, |p| {
-        parse_markup_body(p, header, stmt::parse_ui_body);
+        parse_markup_body(p, keyword, header, |p| {
+            svelte_tags::parse_block(p, MarkupBlock::For);
+        });
     });
     p.switch_mode(Mode::Content);
     m.complete(p, SyntaxKind::MARKUP_FOR);
@@ -42,15 +59,14 @@ pub(super) fn parse_markup_match(p: &mut Parser<'_>) {
     let is_switch = report_borrowed_word(p);
     p.bump(); // `@match`
     p.switch_mode(Mode::Code);
-    report_if_no_parens(p, keyword);
-    let header = expr::parse_match_header(p, "@match");
+    let header = read_header(p, keyword, |p| expr::parse_match_header(p, "@match"));
     if is_switch && p.at(SyntaxKind::L_BRACE) {
         // Its block holds the cases of another language, which the word's error stands for.
         let cases = p.start();
         stmt::skip_brackets(p);
         cases.complete(p, SyntaxKind::ERROR);
     } else {
-        parse_markup_body(p, header, expr::parse_match_arm_block);
+        parse_markup_body(p, keyword, header, expr::parse_match_arm_block);
     }
     p.switch_mode(Mode::Content);
     m.complete(p, SyntaxKind::MARKUP_MATCH);
@@ -66,12 +82,13 @@ pub(super) fn parse_markup_catch(p: &mut Parser<'_>) {
     p.bump(); // `@catch`
     p.switch_mode(Mode::Code);
     if in_boundary {
-        report_if_no_parens(p, keyword);
-        let header = p.keyword_paren_header("@catch", parse_catch_names);
-        parse_markup_body(p, header, stmt::parse_ui_body);
+        let header = read_header(p, keyword, |p| {
+            p.keyword_paren_header("@catch", parse_catch_names)
+        });
+        parse_markup_body(p, keyword, header, stmt::parse_ui_body);
     } else {
         parse_misplaced_catch_header(p, keyword);
-        parse_markup_body(p, HeaderEnd::Broken, stmt::parse_ui_body);
+        parse_markup_body(p, keyword, HeaderEnd::Broken, stmt::parse_ui_body);
     }
     p.switch_mode(Mode::Content);
     m.complete(p, SyntaxKind::MARKUP_CATCH);
@@ -171,16 +188,27 @@ fn at_catch_names_end(p: &mut Parser<'_>) -> bool {
     ) || p.at_enclosing_close_bracket()
 }
 
-/// The `body` of a markup construct after its `header`. Where a comment that isn't Laros's stands
-/// in place of its `{`, that's what the one error is at.
-pub(super) fn parse_markup_body(p: &mut Parser<'_>, header: HeaderEnd, body: fn(&mut Parser<'_>)) {
+/// The `body` of the markup construct that starts with `keyword`, after its `header`. Where a comment
+/// that isn't Laros's stands in place of its `{`, that's what the one error is at. Anything else there is
+/// text, and the construct isn't complete.
+pub(super) fn parse_markup_body(
+    p: &mut Parser<'_>,
+    keyword: TextRange,
+    header: HeaderEnd,
+    body: fn(&mut Parser<'_>),
+) {
     let comment = if p.at(SyntaxKind::L_BRACE) {
         None
     } else {
         CommentForBlock::at_cursor(p)
     };
     let Some(comment) = comment else {
-        parse_body_after(p, header, body);
+        let is_reported = header == HeaderEnd::Closed
+            && !p.at(SyntaxKind::L_BRACE)
+            && report_no_braces(p, keyword);
+        if !is_reported {
+            parse_body_after(p, header, body);
+        }
         return;
     };
     // One that takes the rest of the file with it has its own error, which stands for this one.

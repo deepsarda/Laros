@@ -145,11 +145,7 @@ fn an_assignment_with_a_colon_equals_in_an_insertion_is_the_error_of_an_assignme
     for place in INSERTIONS {
         for written in assignments {
             wrong.extend(differs(place, written, "a", |start| {
-                diag(
-                    S031 { found: written },
-                    start..start + written.len(),
-                    written,
-                )
+                diag(S031::Change {}, start..start + written.len(), written)
             }));
         }
     }

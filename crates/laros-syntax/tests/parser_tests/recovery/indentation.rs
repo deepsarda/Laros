@@ -35,11 +35,12 @@ fn an_inner_element_left_open_closes_where_its_sibling_dedents() {
 #[test]
 fn an_element_left_open_before_a_crlf_dedent_closes_at_its_line_end() {
     let input = "component C() {\r\n  <div>hi\r\n}\r\n";
+    let end = at(input, "hi", 0).end;
     assert_parse(
         "indent_left_open_crlf",
         Entry::File,
         input,
-        &[div_never_closed(input, 0)],
+        &[div_never_closed(input, 0).not_safe_over(end..end, "</div>")],
     );
 }
 
@@ -74,11 +75,12 @@ fn an_element_left_open_before_a_blank_line_closes_before_it() {
 #[test]
 fn an_element_left_open_after_a_comment_keeps_the_comment_inside() {
     let input = "component C() {\n  <div><!-- note -->hi\n}\n";
+    let end = at(input, "hi", 0).end;
     assert_parse(
         "indent_left_open_after_comment",
         Entry::File,
         input,
-        &[div_never_closed(input, 0)],
+        &[div_never_closed(input, 0).not_safe_over(end..end, "</div>")],
     );
 }
 

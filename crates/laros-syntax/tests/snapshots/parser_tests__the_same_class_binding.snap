@@ -41,5 +41,5 @@ SOURCE_FILE@0..41
       GT@39..40 ">"
   MARKUP_TEXT@40..41 "\n"
 === DIAGNOSTICS ===
-S129@19..29 "class:done"
+S129.any-other@19..29 "class:done"
     name: class:done

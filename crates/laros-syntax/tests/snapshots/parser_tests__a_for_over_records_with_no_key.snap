@@ -60,4 +60,3 @@ SOURCE_FILE@0..56
   MARKUP_TEXT@55..56 "\n"
 === DIAGNOSTICS ===
 S126@4..8 "@for"
-    example: @for (Todo t of todos; key t.id) { … }

@@ -45,5 +45,4 @@ SOURCE_FILE@0..41
   NEWLINE@40..41 "\n"
 === DIAGNOSTICS ===
 S024@18..27 "see below"
-    text: see below
-    fix: PutInATagOrAString(see below, see below)
+    not safe: "<p>see below</p>"

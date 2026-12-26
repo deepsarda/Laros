@@ -48,5 +48,4 @@ SOURCE_FILE@0..53
   NEWLINE@52..53 "\n"
 === DIAGNOSTICS ===
 S024@18..38 "provide help, always"
-    text: provide help, always
-    fix: PutInATagOrAString(provide help, always, provide help, always)
+    not safe: "<p>provide help, always</p>"

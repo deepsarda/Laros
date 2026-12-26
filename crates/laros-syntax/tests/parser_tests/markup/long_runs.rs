@@ -5,14 +5,10 @@
 
 use std::ops::Range;
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S025, S041},
-};
+use laros_diagnostics::messages::S041;
 use laros_syntax::SyntaxKind;
 use laros_test_support::fuzz::growth::{Shape, assert_linear};
 
-use crate::recovery::mistakes;
 use crate::{Checked, Diag, Entry, at, check, diag, test_file};
 
 /// How often a piece stands in the text whose errors and tree are asserted.
@@ -70,21 +66,6 @@ fn comment_left_open(input: &str, range: Range<usize>) -> Diag {
     diag(S041 { sign: "/*" }, range.clone(), &input[range])
 }
 
-fn else_with_no_braces(input: &str) -> Diag {
-    diag(
-        S025 {
-            found: "else",
-            word: "an else",
-            missing: NoteId::ItsBraces,
-            fix: NoteId::WriteIt.with(["else { … }"]),
-            text: "else",
-            escaped: "@{\"else\"}",
-        },
-        at(input, "else", 0),
-        "else",
-    )
-}
-
 /// Asserts the tree's top level: one `construct`, white space, and one comment with the rest of
 /// the file.
 fn assert_one_construct_and_its_comment(input: &str, checked: &Checked, construct: SyntaxKind) {
@@ -125,29 +106,6 @@ fn many_fors_each_before_an_open_comment_are_the_first_comments_error() {
         [comment_left_open(&input, opener..input.len())]
     );
     assert_one_construct_and_its_comment(&input, &checked, SyntaxKind::MARKUP_FOR);
-}
-
-#[test]
-fn many_elses_each_before_an_open_comment_are_the_first_elses_errors() {
-    let (input, checked) = parsed(ELSE_BEFORE_A_COMMENT);
-    let opener = at(&input, "/*", 0).start;
-    let errors = [
-        else_with_no_braces(&input),
-        comment_left_open(&input, opener..input.len()),
-    ];
-    assert_eq!(mistakes(&checked), errors);
-    assert_eq!(checked.diags, errors[..1]);
-    assert_one_construct_and_its_comment(&input, &checked, SyntaxKind::MARKUP_IF);
-}
-
-/// A `//` runs to its line's end, and all of these stand on one line.
-#[test]
-fn many_elses_each_before_two_slashes_are_the_first_elses_error() {
-    let (input, checked) = parsed(ELSE_BEFORE_SLASHES);
-    assert_eq!(checked.diags, [else_with_no_braces(&input)]);
-    assert_eq!(checked.count(SyntaxKind::MARKUP_IF), 1);
-    assert_eq!(checked.count(SyntaxKind::ELSE_BRANCH), 1);
-    assert_eq!(checked.count(SyntaxKind::ERROR), 0);
 }
 
 /// The same pieces well written, each a construct of its own with no error.

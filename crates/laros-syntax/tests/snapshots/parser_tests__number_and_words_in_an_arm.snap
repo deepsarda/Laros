@@ -81,5 +81,4 @@ SOURCE_FILE@0..85
   NEWLINE@84..85 "\n"
 === DIAGNOSTICS ===
 S024@47..59 "5 per person"
-    text: 5 per person
-    fix: PutInATagOrAString(5 per person, 5 per person)
+    not safe: "<p>5 per person</p>"

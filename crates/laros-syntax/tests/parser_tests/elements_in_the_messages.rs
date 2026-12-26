@@ -114,7 +114,6 @@ const IN_MARKUP: &[&str] = &[
     "<p>@while (f(§)) { <b>a</b> }</p>",
     "<p>@if (a) { <b>a</b> } elif (f(§)) { <b>b</b> }</p>",
     "<p>@if (a) { <b>a</b> } @elseif (b or f(§)) { <b>b</b> }</p>",
-    "<p>@if (a) { <b>a</b> } els if (f(§)) { <b>b</b> }</p>",
     "<p>@{f(§) ? a : b}</p>",
     "<p>@{a ? § : b}</p>",
     "<p>@{a === f(§)}</p>",

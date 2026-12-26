@@ -22,5 +22,5 @@ SOURCE_FILE@0..25
       GT@23..24 ">"
   MARKUP_TEXT@24..25 "\n"
 === DIAGNOSTICS ===
-S120@12..14 "10"
-    right: size="10"
+S120.no-quotes@12..14 "10"
+    not safe: "\"10\""

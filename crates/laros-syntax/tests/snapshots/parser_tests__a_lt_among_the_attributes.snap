@@ -35,4 +35,3 @@ SOURCE_FILE@0..27
   MARKUP_TEXT@26..27 "\n"
 === DIAGNOSTICS ===
 S078@4..5 "<"
-    found: <

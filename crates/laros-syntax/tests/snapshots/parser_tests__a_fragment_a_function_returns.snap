@@ -53,4 +53,4 @@ SOURCE_FILE@0..53
       NUMBER@51..52 "1"
   NEWLINE@52..53 "\n"
 === DIAGNOSTICS ===
-S124@31..33 "<>"
+markup word: <>@31..33 "<>"

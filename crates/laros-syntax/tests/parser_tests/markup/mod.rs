@@ -3,8 +3,6 @@
 
 mod addresses_in_a_style_block;
 mod addresses_in_url;
-mod attribute_advice;
-mod attribute_advice_for_lists_and_maps;
 mod attribute_names;
 mod attribute_values;
 mod attributes;
@@ -53,27 +51,73 @@ mod tag_names;
 mod tags_in_a_row;
 mod tags_named_after_words;
 mod void_elements;
-mod words_of_other_template_languages;
 
-pub(crate) use braces_in_text::bare;
+pub(crate) use braces_in_text::{bare, borrowed};
 
 use laros_diagnostics::{
-    Arg,
-    messages::{S021, S047, S061, S120},
+    Arg, Message,
+    messages::{S021, S025, S047, S061, S083, S123},
 };
 
 use crate::{Diag, Entry, at, diag};
 
-/// "A value written any other way is one error, over the whole value": the error over the first
-/// `value` of `input`, whose fix writes `fix` (Language specification → Markup → Attributes).
-fn bad_value(input: &str, value: &str, fix: &str) -> Diag {
-    diag(S120 { right: fix }, at(input, value, 0), value)
+/// "A value written any other way is one error, over the whole value" (Language specification → Markup →
+/// Attributes): the error over the first `value` of `input`, which says `message`, one of those of `S120`.
+fn refused_value(input: &str, value: &str, message: impl Into<Message>) -> Diag {
+    diag(message, at(input, value, 0), value)
+}
+
+/// What the error of a `keyword`, `@if`, `@for`, `@match` or `@catch`, says where it lacks its parentheses,
+/// its braces or both.
+pub(crate) fn not_complete(keyword: &str) -> Message {
+    let example = match keyword {
+        "@if" => "@if (open) { <p>Open</p> }",
+        "@for" => "@for (Todo todo of todos; key todo.id) { <li>@{todo.title}</li> }",
+        "@match" => "@match (plan) { Free => <p>Free</p>; Pro => <p>Pro</p> }",
+        "@catch" => "@catch (error, ctx) { <p>Something broke.</p> }",
+        _ => panic!("{keyword} is no keyword of page text"),
+    };
+    S025 {
+        word: &keyword[1..],
+        example,
+    }
+    .into()
+}
+
+/// The error at the first `keyword` of `input`, which isn't complete.
+pub(crate) fn incomplete(input: &str, keyword: &str) -> Diag {
+    diag(not_complete(keyword), at(input, keyword, 0), keyword)
+}
+
+/// The same where only the parentheses around the `header` behind it are missing, which the quick fix
+/// writes.
+pub(crate) fn without_parentheses(input: &str, keyword: &str, header: &str) -> Diag {
+    let behind = at(input, keyword, 0).end;
+    let there = at(&input[behind..], header, 0);
+    incomplete(input, keyword).not_safe_over(
+        behind + there.start..behind + there.end,
+        &format!("({header})"),
+    )
 }
 
 /// The error at the `nth` closing tag `</name>` of `input`, which no open element matches.
 fn closes_nothing(input: &str, name: &str, nth: usize) -> Diag {
     let tag = format!("</{name}>");
-    diag(S061 { name }, at(input, &tag, nth), &tag)
+    diag(S061::Named { name }, at(input, &tag, nth), &tag).not_safe("")
+}
+
+/// The error at the first `closing` tag of `input`, which ends the element around the still open `<name>`.
+fn still_open(input: &str, name: &str, closing: &str) -> Diag {
+    let outer = closing.trim_matches(['<', '/', '>', '\n']);
+    let range = at(input, closing, 0);
+    let start = range.start;
+    diag(S083::StillOpen { name, outer }, range, closing)
+        .not_safe_over(start..start, &format!("</{name}>"))
+}
+
+/// The error at the first `</br>` of `input`, which people write for a line break.
+fn closed_line_break(input: &str) -> Diag {
+    diag(S123::LineBreak {}, at(input, "</br>", 0), "</br>").safe("<br>")
 }
 
 /// The error at the `nth` `opener` of `input`, whose closer is never written.

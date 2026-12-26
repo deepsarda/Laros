@@ -54,4 +54,3 @@ SOURCE_FILE@0..51
   MARKUP_TEXT@50..51 "\n"
 === DIAGNOSTICS ===
 S078@5..29 "@if (a) { x } else { y }"
-    found: @if (a) { x } else { y }

@@ -38,3 +38,4 @@ SOURCE_FILE@0..25
   NEWLINE@24..25 "\n"
 === DIAGNOSTICS ===
 S062@4..6 "@{"
+    safe: " if (c) 1 else 2 " over 4..24

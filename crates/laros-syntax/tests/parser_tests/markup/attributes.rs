@@ -6,14 +6,15 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S021, S046, S078},
+    messages::{S021, S046, S120},
+    words::Place,
 };
 
-use super::{bad_value, left_open, quoted_value_left_open};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use super::{left_open, quoted_value_left_open, refused_value};
+use crate::{Diag, Entry, assert_parse, at, diag, of_word};
 
 macro_rules! jsx_value {
-    ($($name:ident: $input:literal, $value:literal, $fix:literal;)*) => {$(
+    ($($name:ident: $input:literal, $value:literal $(, safe $safe:literal)?;)*) => {$(
         #[test]
         fn $name() {
             let input = $input;
@@ -21,23 +22,22 @@ macro_rules! jsx_value {
                 stringify!($name),
                 Entry::Content,
                 input,
-                &[bad_value(input, $value, $fix)],
+                &[refused_value(input, $value, S120::Braces {})$(.safe($safe))?],
             );
         }
     )*};
 }
 
 jsx_value! {
-    // `)` alone is no code, so the fix doesn't write it.
-    a_jsx_value_holding_a_stray_paren: "<a href={)}>hi</a>\n", "{)}", "href=@{…}";
-    a_jsx_value_holding_a_name: "<a href={x}>hi</a>\n", "{x}", "href=@{x}";
-    // The spec's fix for a handler attribute: "Write the handler as on:click=@{...}."
+    // `)` alone is no code, so an `@` in front would be the next mistake.
+    a_jsx_value_holding_a_stray_paren: "<a href={)}>hi</a>\n", "{)}";
+    a_jsx_value_holding_a_name: "<a href={x}>hi</a>\n", "{x}", safe "@{x}";
     a_jsx_handler_holding_a_brace_in_a_string:
-        "<button onclick={() => save(\"}\")}>Go</button>\n", "{() => save(\"}\")}",
-        "on:click=@{() => save(\"}\")}";
+        "<button on:click={() => save(\"}\")}>Go</button>\n", "{() => save(\"}\")}",
+        safe "@{() => save(\"}\")}";
     a_jsx_handler_over_lines:
-        "<button onclick={() => {\n  save()\n}}>Go</button>\n", "{() => {\n  save()\n}}",
-        "on:click=@{() => …}";
+        "<button on:click={() => {\n  save()\n}}>Go</button>\n", "{() => {\n  save()\n}}",
+        safe "@{() => {\n  save()\n}}";
 }
 
 /// It swallowed the rest of its line, the `</a>` too, so the element ends there with no error of
@@ -49,7 +49,7 @@ fn a_jsx_value_left_open_is_the_one_error_and_its_element_ends_at_its_line() {
         "jsx_value_left_open",
         Entry::Content,
         input,
-        &[bad_value(input, "{x>hi</a>", "href=@{…}")],
+        &[refused_value(input, "{x>hi</a>", S120::Braces {})],
     );
 }
 
@@ -60,12 +60,10 @@ fn a_jsx_spread_in_a_tag_is_one_error() {
         "jsx_spread_in_a_tag",
         Entry::Content,
         input,
-        &[diag(
-            S078 {
-                found: "{...props}",
-            },
-            at(input, "{...props}", 0),
+        &[of_word(
             "{...props}",
+            Place::Attribute,
+            at(input, "{...props}", 0),
         )],
     );
 }

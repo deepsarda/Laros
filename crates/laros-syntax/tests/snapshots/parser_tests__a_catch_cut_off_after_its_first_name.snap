@@ -57,3 +57,4 @@ SOURCE_FILE@0..61
 === DIAGNOSTICS ===
 S082@18..27 "<Boundary"
     name: Boundary
+    not safe: "</Boundary>" over 36..36

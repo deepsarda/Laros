@@ -33,5 +33,4 @@ SOURCE_FILE@0..33
       GT@31..32 ">"
   MARKUP_TEXT@32..33 "\n"
 === DIAGNOSTICS ===
-S120@9..18 "/* a b */"
-    right: class="…"
+S120.no-quotes@9..18 "/* a b */"

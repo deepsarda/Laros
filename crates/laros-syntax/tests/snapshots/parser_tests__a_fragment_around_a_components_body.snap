@@ -58,4 +58,5 @@ SOURCE_FILE@0..47
       NUMBER@45..46 "1"
   NEWLINE@46..47 "\n"
 === DIAGNOSTICS ===
-S124@18..20 "<>"
+markup word: <>@18..20 "<>"
+    safe: "<p>a</p>" over 18..31

@@ -3,16 +3,17 @@
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S021, S078, S121, S124},
+    Diagnostic, NoteId,
+    messages::{S021, S078, S121},
+    words::{self, Place},
 };
 
 use crate::SyntaxKind;
 use crate::lexer::{holds_hole, range_usize, starts_at_keyword, starts_tag};
-use crate::parser::lines::first_line_of;
 use crate::parser::{Parser, note};
 
 use super::attr::{AttrEnd, parse_tag_attribute};
+use super::foreign_attr::{at_foreign_attribute, parse_foreign_attribute};
 
 /// A start tag as [`parse_start_tag`] read it.
 #[derive(Debug)]
@@ -93,6 +94,12 @@ pub(super) fn parse_start_tag(p: &mut Parser<'_>) -> StartTag {
             }
             SyntaxKind::ATTR_NAME => {
                 before = parse_tag_attribute(p, &name);
+                if before == AttrEnd::CutAtLine {
+                    break TagEnd::Unfinished;
+                }
+            }
+            _ if at_foreign_attribute(p) => {
+                before = parse_foreign_attribute(p, &name);
                 if before == AttrEnd::CutAtLine {
                     break TagEnd::Unfinished;
                 }
@@ -195,13 +202,20 @@ fn parse_junk(p: &mut Parser<'_>, before: AttrEnd) -> bool {
             break;
         }
         unfinished = unfinished_at(p, false).is_some();
+        if at_foreign_attribute(p) {
+            break;
+        }
     }
     if let Some(span) = run.span(p) {
         if matches!(before, AttrEnd::Refused | AttrEnd::Missing) || unfinished {
             p.cover(span);
         } else {
-            let quoted = p.quote(first_line_of(p.text(), span));
-            p.error_over(S078 { found: quoted }, span);
+            p.cover(span);
+            if matches!(&p.text()[span], "," | ";") {
+                p.error_with_unsafe_fix(S078 {}, span, span, "");
+            } else {
+                p.error_at(S078 {}, span);
+            }
         }
     }
     if let Some(unit) = cut {
@@ -211,12 +225,12 @@ fn parse_junk(p: &mut Parser<'_>, before: AttrEnd) -> bool {
     cut.is_none()
 }
 
-/// The name after a start tag's `<`, reported when it's missing (`S124` for the `<>` that `open`
-/// starts) or no name of a tag (`S121`). Returns it as written.
+/// The name after a start tag's `<`, reported when it's missing, as in the `<>` that `open` starts, or no
+/// name of a tag. Returns it as written.
 fn parse_start_tag_name(p: &mut Parser<'_>, open: TextRange) -> String {
     if p.at(SyntaxKind::GT) {
         let range = open.cover(p.current_range());
-        p.error_at(S124 {}, range);
+        p.report_group(range);
         return String::new();
     }
     if !p.at(SyntaxKind::ATTR_NAME) {
@@ -225,23 +239,15 @@ fn parse_start_tag_name(p: &mut Parser<'_>, open: TextRange) -> String {
     }
     let start = p.current_token_start();
     let name = bump_tag_name(p);
-    if !is_one_name(name) {
-        let range = range_usize(start, start + name.len());
-        let fix = if is_fragment(name) {
-            Arg::Note(NoteId::UseInstead, [note(NoteId::UseWhatIsInside)].into())
-        } else {
-            Arg::Note(
-                NoteId::WriteOneName,
-                [Arg::Text(one_name(name).into())].into(),
-            )
-        };
-        p.error_at(
-            S121 {
-                name: p.quote(range),
-                fix,
-            },
-            range,
-        );
+    let range = range_usize(start, start + name.len());
+    if is_fragment(name) {
+        let row = words::row("Fragment", Place::Element).expect("React's fragment has a row");
+        let error = Diagnostic::of_word(row, name, p.anchor(range));
+        p.record(error, range);
+    } else if name.contains('.') {
+        p.error_at(S121::Dot {}, range);
+    } else if name.contains(':') {
+        p.error_at(S121::Colon {}, range);
     }
     name.to_owned()
 }

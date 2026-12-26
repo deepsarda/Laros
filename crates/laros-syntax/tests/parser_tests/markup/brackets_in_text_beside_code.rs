@@ -26,7 +26,7 @@ const BRACKETS: [&str; 14] = [
     "[",
     ")",
     "(",
-    "«}»}",
+    "«}»«}»",
     "«}»«{»",
     "«}» ) ]",
     "( [ «{»",
@@ -169,11 +169,6 @@ fn a_brace_too_many_after_an_arm_is_one_error_beside_text_with_brackets() {
                 let text = format!("{}number n = 1\n", program.replace('§', &bracket));
                 let (broken, marks) = unmark(&text.replace('¤', " }"));
                 let mut expected = bare_braces(&broken, marks);
-                // A `}` alone is told of only as its element's first mistake, and in these two the arm
-                // is in the same element.
-                if program.contains("} x § y") || program.contains("<button") {
-                    expected.retain(|error| error.text != "}");
-                }
                 expected.push(one_too_many(&broken, "a()", 0));
                 expected.sort_by_key(|error| error.at.start);
                 assert_reads_as_beside_text(&broken, &meant, &expected);

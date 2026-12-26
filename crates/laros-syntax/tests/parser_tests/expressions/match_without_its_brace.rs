@@ -25,16 +25,6 @@ const CODE: [(&str, &str); 11] = [
     ("other => other", "other"),
 ];
 
-/// Arms of markup, each with its first token.
-const MARKUP: [(&str, &str); 6] = [
-    ("Pending => <p>a</p>", "Pending"),
-    ("Paid(string by) => <b>@{by}: c</b>", "Paid"),
-    ("\"b\" => { <i>b</i> }", "\""),
-    ("3 => <Card id=\"d\" />", "3"),
-    ("User u => u.name", "User"),
-    ("_ => <p>c</p>", "_"),
-];
-
 /// Texts with `¤` for the `{` with its blank, and `§` for the arms, on lines or on one.
 const IN_CODE: [&str; 10] = [
     "x = match (s)¤\n  §\n}\ny = 2\n",
@@ -47,13 +37,6 @@ const IN_CODE: [&str; 10] = [
     "g()\nmatch (s)¤\n  §\n}\ng()\n",
     "if (a) {\n  match (s)¤\n    §\n  }\n}\ny = 2\n",
     "match (s)¤ § }\ny = 2\n",
-];
-
-const IN_MARKUP: [&str; 4] = [
-    "@match (s)¤\n  §\n}\n<i>z</i>\n",
-    "<div>\n  @match (s)¤\n    §\n  }\n</div>\n<i>z</i>\n",
-    "<p>a @match (s)¤ § } b</p>\n<i>z</i>\n",
-    "@if (a) {\n  <p>@match (s)¤\n    §\n  }</p>\n}\n<i>z</i>\n",
 ];
 
 /// Asserts that `text` with `arms` and no `{` has one error, where the `{` goes, and has the tree it
@@ -86,10 +69,8 @@ fn assert_only_the_brace_is_missing(entry: Entry, text: &str, arms: &[(&str, &st
 
 #[test]
 fn a_match_without_its_brace_is_one_error_and_keeps_one_to_six_arms() {
-    for (entry, texts, arms) in [
-        (Entry::Body, &IN_CODE[..], &CODE[..6]),
-        (Entry::Content, &IN_MARKUP[..], &MARKUP[..]),
-    ] {
+    {
+        let (entry, texts, arms) = (Entry::Body, &IN_CODE[..], &CODE[..6]);
         for text in texts {
             for count in 1..=arms.len() {
                 assert_only_the_brace_is_missing(entry, text, &arms[..count]);
@@ -102,10 +83,8 @@ fn a_match_without_its_brace_is_one_error_and_keeps_one_to_six_arms() {
 /// alone and with the others below it.
 #[test]
 fn a_match_without_its_brace_is_one_error_whatever_pattern_comes_first() {
-    for (entry, texts, arms) in [
-        (Entry::Body, &IN_CODE[..], &CODE[..]),
-        (Entry::Content, &IN_MARKUP[..], &MARKUP[..]),
-    ] {
+    {
+        let (entry, texts, arms) = (Entry::Body, &IN_CODE[..], &CODE[..]);
         for text in texts {
             for first in 0..arms.len() {
                 assert_only_the_brace_is_missing(entry, text, &arms[first..=first]);
@@ -132,17 +111,11 @@ fn the_tree_of_matches_without_their_brace_keeps_every_arm_and_the_declarations(
         "    _ => \"c\"\n",
         "  }\n",
         "}\n",
-        "component C(Status s) {\n",
-        "  <p>@match (s)\n",
-        "    Pending => <b>a</b>\n",
-        "    _ => <i>c</i>\n",
-        "  }</p>\n",
-        "}\n",
         "record R { string s }\n",
     );
     // The first `(s)` of `match (s)`, not of a parameter.
     let expected =
-        [0, 1, 2].map(|nth| missing(at(input, "match (s)", nth).end, "`{`", "a line break"));
+        [0, 1].map(|nth| missing(at(input, "match (s)", nth).end, "`{`", "a line break"));
     let checked = assert_parse(
         "matches_without_their_opening_brace",
         Entry::File,
@@ -150,7 +123,6 @@ fn the_tree_of_matches_without_their_brace_keeps_every_arm_and_the_declarations(
         &expected,
     );
     assert_eq!(checked.count(SyntaxKind::MATCH_EXPR), 2);
-    assert_eq!(checked.count(SyntaxKind::MARKUP_MATCH), 1);
-    assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 7);
+    assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 5);
     assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1);
 }

@@ -71,9 +71,12 @@ SOURCE_FILE@0..56
 S122@6..13 "</\nDiv>"
     name: Div
     open: div
+    safe: "</div>"
 S122@25..28 "</>"
     name:
     open: div
+    safe: "</div>"
 S122@41..46 "</Div"
     name: Div
     open: div
+    safe: "</div>"

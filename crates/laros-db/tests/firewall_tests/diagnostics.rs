@@ -216,11 +216,11 @@ fn front_end_diagnostics_surfaces_late_head_non_trailing_style_and_insertion_ass
         ),
         vec![
             // Declarations → Components, pages and layouts → The body, rule 2's errors.
-            at(S027 {}.into(), "head",),
+            at(S027::Misplaced {}.into(), "head",),
             at(S028 {}.into(), "style",),
             // Markup → Inserting values: "a @{ } block holds constants and then its value, so
             // `count += 1` can't stand here. Code inside markup can't change variables."
-            at(S031 { found: "n = 2" }.into(), "n = 2",),
+            at(S031::Change {}.into(), "n = 2",),
         ]
     );
 }

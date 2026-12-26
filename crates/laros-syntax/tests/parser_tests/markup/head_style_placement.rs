@@ -1,82 +1,92 @@
 //! `head` first and only directly in a page's or a layout's body, `style` last and once
 //! (Language specification → Declarations → Components, pages and layouts → The body, rule 2
-//! and its printed errors). A misplaced `head` names what holds it.
+//! and its printed errors).
 
-use laros_diagnostics::messages::{S027, S028, S029, S033, S036};
+use laros_diagnostics::messages::{S027, S028, S029};
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-fn head_inside(input: &str, holder: &str) -> Diag {
-    diag(S033 { r#where: holder }, at(input, "head", 0), "head")
+/// The error of the first `head` of `input`, which goes at the top.
+fn misplaced_head(input: &str) -> Diag {
+    diag(S027::Misplaced {}, at(input, "head", 0), "head")
 }
 
 macro_rules! misplaced_head {
-    ($($name:ident: $holder:literal, $input:expr;)*) => {$(
+    ($($name:ident: $input:expr;)*) => {$(
         #[test]
         fn $name() {
             let input: &str = $input;
-            assert_parse(stringify!($name), Entry::File, input, &[head_inside(input, $holder)]);
+            assert_parse(stringify!($name), Entry::File, input, &[misplaced_head(input)]);
         }
     )*};
 }
 
 misplaced_head! {
-    head_in_a_component_names_the_component:
-        "a component", "component Card() {\n  head { title: \"Oops\" }\n  <p>hi</p>\n}\n";
-    head_in_a_store_names_the_store:
-        "a store", "store Cart {\n  head { title: \"Oops\" }\n}\n";
-    head_in_a_function_names_the_function:
-        "a function", "function void g() {\n  head { title: \"No\" }\n}\n";
-    head_in_a_body_function_names_the_function:
-        "a function", "page P() {\n  function void f() {\n    head { title: \"No\" }\n  }\n}\n";
-    head_in_an_if_names_the_if:
-        "an `if`", "page P(boolean b) {\n  if (b) {\n    head { title: \"No\" }\n  }\n}\n";
-    head_in_a_markup_if_names_the_if:
-        "an `if`", "page P(boolean a) {\n  <div>@if (a) { head { title: \"No\" } }</div>\n}\n";
-    head_in_a_for_names_the_for:
-        "a `for`",
+    head_in_a_store:
+        "store Cart {\n  head { title: \"Oops\" }\n}\n";
+    head_in_a_function:
+        "function void g() {\n  head { title: \"No\" }\n}\n";
+    head_in_a_body_function:
+        "page P() {\n  function void f() {\n    head { title: \"No\" }\n  }\n}\n";
+    head_in_an_if:
+        "page P(boolean b) {\n  if (b) {\n    head { title: \"No\" }\n  }\n}\n";
+    head_in_a_markup_if:
+        "page P(boolean a) {\n  <div>@if (a) { head { title: \"No\" } }</div>\n}\n";
+    head_in_a_for:
         "page P(List<number> xs) {\n  for (number x of xs) {\n    head { title: \"No\" }\n  }\n}\n";
-    head_in_a_match_arm_names_the_arm:
-        "a `match` arm",
+    head_in_a_match_arm:
         "page P(Status s) {\n  match (s) {\n    _ => {\n      head { title: \"No\" }\n    }\n  }\n}\n";
-    head_in_a_timer_names_a_block:
-        "a block", "page P() {\n  after(5s) {\n    head { title: \"No\" }\n  }\n}\n";
-    head_in_an_effect_names_a_block:
-        "a block", "page P() {\n  effect {\n    head { title: \"No\" }\n  }\n}\n";
+    head_in_a_timer:
+        "page P() {\n  after(5s) {\n    head { title: \"No\" }\n  }\n}\n";
+    head_in_an_effect:
+        "page P() {\n  effect {\n    head { title: \"No\" }\n  }\n}\n";
     // A lambda is a function.
-    head_in_a_lambda_names_a_function:
-        "a function", "page P() {\n  () => void f = () => {\n    head { title: \"No\" }\n  }\n}\n";
-    head_in_a_handlers_lambda_names_a_function:
-        "a function",
+    head_in_a_lambda:
+        "page P() {\n  () => void f = () => {\n    head { title: \"No\" }\n  }\n}\n";
+    head_in_a_handlers_lambda:
         "page P() {\n  <button on:click=@{() => { head { title: \"No\" } }}>x</button>\n}\n";
     // An `else` is part of its `if`.
-    head_in_an_else_names_the_if:
-        "an `if`", "page P(boolean b) {\n  if (b) {\n  } else {\n    head { title: \"No\" }\n  }\n}\n";
-    head_in_an_if_value_names_the_if:
-        "an `if`",
+    head_in_an_else:
+        "page P(boolean b) {\n  if (b) {\n  } else {\n    head { title: \"No\" }\n  }\n}\n";
+    head_in_an_if_value:
         "page P(boolean b) {\n  number n = if (b) { head { title: \"No\" }\n    1 } else 2\n}\n";
-    head_in_a_markup_for_names_the_for:
-        "a `for`",
+    head_in_a_markup_for:
         "page P(List<number> xs) {\n  <ul>@for (number x of xs; key x) { head { title: \"No\" } }</ul>\n}\n";
-    head_in_a_markup_match_arm_names_the_arm:
-        "a `match` arm",
+    head_in_a_markup_match_arm:
         "page P(Status s) {\n  <div>@match (s) { _ => { head { title: \"No\" } } }</div>\n}\n";
     // A boundary's fallback is inside `<Boundary>`'s markup.
-    head_in_a_catch_names_markup:
-        "markup",
+    head_in_a_catch:
         "page P() {\n  <Boundary>@catch (err, ctx) { head { title: \"No\" } }</Boundary>\n}\n";
 }
 
+/// A component is shown in more than one page, so what it's for goes into theirs.
 #[test]
-fn head_in_an_insertion_block_is_one_error_naming_markup() {
-    // One mistake, one message: the head is misplaced, and S033 names markup as its holder
-    // (The body, rule 2's errors); an S031 for the same `head` would be a second message for it.
+fn head_in_a_component_is_the_pages() {
+    for (name, input) in [
+        (
+            "head_in_a_component",
+            "component Card() {\n  head { title: \"Oops\" }\n  <p>hi</p>\n}\n",
+        ),
+        (
+            "head_in_an_if_of_a_component",
+            "component Card(boolean a) {\n  if (a) {\n    head { title: \"Oops\" }\n  }\n  <p>hi</p>\n}\n",
+        ),
+    ] {
+        let expected = diag(S027::InAComponent {}, at(input, "head", 0), "head");
+        assert_parse(name, Entry::File, input, &[expected]);
+    }
+}
+
+#[test]
+fn head_in_an_insertion_block_is_one_error() {
+    // One mistake, one message: the head is misplaced (The body, rule 2's errors). That an `@{ }` can't
+    // hold it either would be a second message for it.
     let input = "page P() {\n  <div>@{ head { title: \"No\" } }</div>\n}\n";
     assert_parse(
         "head_in_an_insertion_block",
         Entry::File,
         input,
-        &[head_inside(input, "markup")],
+        &[misplaced_head(input)],
     );
 }
 
@@ -104,7 +114,7 @@ fn head_below_markup_is_one_error_and_a_second_head_another() {
         Entry::File,
         input,
         &[
-            diag(S027 {}, at(input, "head", 0), "head"),
+            diag(S027::Misplaced {}, at(input, "head", 0), "head"),
             diag(S029 {}, at(input, "head", 1), "head"),
         ],
     );
@@ -129,10 +139,10 @@ fn of_two_style_blocks_only_the_first_is_an_error() {
     );
 }
 
-/// A `style` anywhere but directly in a component's, a page's or a layout's body is one error
-/// naming what holds it (The body, rule 2's errors).
+/// A `style` anywhere but directly in a component's, a page's or a layout's body is one error, the same as
+/// that of one above something else (The body, rule 2's errors).
 macro_rules! style_inside {
-    ($($name:ident: $input:expr, $holder:literal;)*) => {$(
+    ($($name:ident: $input:expr;)*) => {$(
         #[test]
         fn $name() {
             let input = $input;
@@ -140,44 +150,35 @@ macro_rules! style_inside {
                 stringify!($name),
                 Entry::File,
                 input,
-                &[diag(S036 { r#where: $holder }, at(input, "style", 0), "style")],
+                &[diag(S028 {}, at(input, "style", 0), "style")],
             );
         }
     )*};
 }
 
 style_inside! {
-    style_in_a_function_names_the_function:
-        "function void f() {\n  style { .a { color: red; } }\n}\n", "a function";
-    style_in_a_body_function_names_the_function:
-        "component C() {\n  function void f() {\n    style { .a { color: red; } }\n  }\n  <p>x</p>\n}\n",
-        "a function";
-    style_in_an_if_names_the_if:
-        "component C(boolean a) {\n  if (a) {\n    style { .a { color: red; } }\n  }\n  <p>x</p>\n}\n",
-        "an `if`";
-    style_in_a_for_names_the_for:
-        "component C(List<number> xs) {\n  for (number x of xs) {\n    style { .a { color: red; } }\n  }\n  <p>x</p>\n}\n",
-        "a `for`";
-    style_in_a_store_names_the_store:
-        "store S {\n  mut number n = 0\n  style { .a { color: red; } }\n}\n", "a store";
-    style_in_a_handlers_lambda_names_a_function:
-        "page P() {\n  <button on:click=@{() => { style { .a { color: red; } } }}>x</button>\n}\n",
-        "a function";
-    style_in_an_else_names_the_if:
-        "page P(boolean b) {\n  if (b) {\n  } else {\n    style { .a { color: red; } }\n  }\n}\n",
-        "an `if`";
-    style_in_an_if_value_names_the_if:
-        "page P(boolean b) {\n  number n = if (b) { style { .a { color: red; } }\n    1 } else 2\n}\n",
-        "an `if`";
-    style_in_a_markup_for_names_the_for:
-        "page P(List<number> xs) {\n  <ul>@for (number x of xs; key x) { style { .a { color: red; } } }</ul>\n}\n",
-        "a `for`";
-    style_in_a_markup_match_arm_names_the_arm:
-        "page P(Status s) {\n  <div>@match (s) { _ => { style { .a { color: red; } } } }</div>\n}\n",
-        "a `match` arm";
-    style_in_a_catch_names_markup:
-        "page P() {\n  <Boundary>@catch (err, ctx) { style { .a { color: red; } } }</Boundary>\n}\n",
-        "markup";
+    style_in_a_function:
+        "function void f() {\n  style { .a { color: red; } }\n}\n";
+    style_in_a_body_function:
+        "component C() {\n  function void f() {\n    style { .a { color: red; } }\n  }\n  <p>x</p>\n}\n";
+    style_in_an_if:
+        "component C(boolean a) {\n  if (a) {\n    style { .a { color: red; } }\n  }\n  <p>x</p>\n}\n";
+    style_in_a_for:
+        "component C(List<number> xs) {\n  for (number x of xs) {\n    style { .a { color: red; } }\n  }\n  <p>x</p>\n}\n";
+    style_in_a_store:
+        "store S {\n  mut number n = 0\n  style { .a { color: red; } }\n}\n";
+    style_in_a_handlers_lambda:
+        "page P() {\n  <button on:click=@{() => { style { .a { color: red; } } }}>x</button>\n}\n";
+    style_in_an_else:
+        "page P(boolean b) {\n  if (b) {\n  } else {\n    style { .a { color: red; } }\n  }\n}\n";
+    style_in_an_if_value:
+        "page P(boolean b) {\n  number n = if (b) { style { .a { color: red; } }\n    1 } else 2\n}\n";
+    style_in_a_markup_for:
+        "page P(List<number> xs) {\n  <ul>@for (number x of xs; key x) { style { .a { color: red; } } }</ul>\n}\n";
+    style_in_a_markup_match_arm:
+        "page P(Status s) {\n  <div>@match (s) { _ => { style { .a { color: red; } } } }</div>\n}\n";
+    style_in_a_catch:
+        "page P() {\n  <Boundary>@catch (err, ctx) { style { .a { color: red; } } }</Boundary>\n}\n";
 }
 
 #[test]
@@ -212,7 +213,7 @@ fn in_a_layout_a_late_head_a_second_head_and_an_early_style_are_one_error_each()
         input,
         &[
             diag(S028 {}, at(input, "style", 0), "style"),
-            diag(S027 {}, at(input, "head", 0), "head"),
+            diag(S027::Misplaced {}, at(input, "head", 0), "head"),
             diag(S029 {}, at(input, "head", 1), "head"),
         ],
     );

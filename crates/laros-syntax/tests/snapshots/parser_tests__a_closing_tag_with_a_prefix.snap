@@ -33,3 +33,4 @@ SOURCE_FILE@0..24
 S122@9..17 "</svg:g>"
     name: svg:g
     open: g
+    safe: "</g>"

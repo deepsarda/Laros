@@ -8,7 +8,7 @@ use crate::Diag;
 
 mod after_the_response;
 mod as_in_other_languages;
-mod at_keywords_in_code;
+pub(crate) mod at_keywords_in_code;
 mod bodies_without_their_brace;
 mod borrowed_words;
 mod braces_below_a_borrowed_statement;
@@ -30,7 +30,7 @@ pub(crate) mod declarations_in_a_condition;
 mod declarations_still_being_typed;
 mod effects_written_as_lambdas;
 mod elif_before_a_part_in_parentheses;
-mod else_if_without_its_if;
+pub(crate) mod else_if_without_its_if;
 mod else_without_if;
 mod empty_conditions_of_other_languages;
 mod exports_above_a_declaration;

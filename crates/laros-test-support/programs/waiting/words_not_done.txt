@@ -1,32 +1,10 @@
 The words whose block in `words/` doesn't hold yet, each with its place. This list only gets shorter:
 a word that's done must leave it, which `LAROS_UPDATE_RECORDS=1` does.
 
-attribute: :class
-attribute: :href
-attribute: @click
-attribute: bind:value
-attribute: className
-attribute: dangerouslySetInnerHTML
-attribute: htmlFor
-attribute: onChange
-attribute: onClick
-attribute: onDoubleClick
-attribute: onInput
-attribute: onblur
-attribute: onchange
-attribute: onclick
-attribute: onfocus
-attribute: oninput
-attribute: onkeydown
-attribute: onkeyup
-attribute: onload
-attribute: onsubmit
-attribute: style={{ … }}
 attribute: v-for
 attribute: v-if
 attribute: v-model
 attribute: v-show
-attribute: {...props}
 before: $derived
 before: $effect
 before: $props
@@ -129,25 +107,8 @@ import: use
 import: using
 import: vue
 list: ...
-markup word: <>
-markup word: @elif
-markup word: @else
-markup word: @else if
-markup word: @elseif
-markup word: @elsif
-markup word: @switch
-markup word: @unless
 name: None
-page text: {#each}
-page text: {#if}
 page text: {/* … */}
-page text: {/each}
-page text: {/if}
-page text: {:else if}
-page text: {:else}
-page text: {@html}
-page text: {… && …}
-page text: {… ? … : …}
 parameter: &mut self
 parameter: &self
 parameter: ...

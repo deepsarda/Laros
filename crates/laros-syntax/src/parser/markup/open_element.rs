@@ -3,9 +3,12 @@
 
 use std::collections::BTreeMap;
 
+use laros_base::TextRange;
+use laros_diagnostics::{Diagnostic, words::Place};
+
 use crate::SyntaxKind;
 use crate::lexer::Mode;
-use crate::parser::{Checkpoint, Parser};
+use crate::parser::Parser;
 
 use super::closing::misspells;
 use super::tag::{StartTag, one_name};
@@ -21,8 +24,6 @@ pub(crate) struct OpenElement {
     written: String,
     /// Where its `<` stands.
     at: usize,
-    /// The parser's progress before its `<`.
-    pub(super) opened: Checkpoint,
     /// The closing tags its content may still hold that close nothing and need no error of their
     /// own.
     late: LateCloses,
@@ -36,12 +37,11 @@ pub(crate) struct OpenElement {
 }
 
 impl OpenElement {
-    pub(super) fn new(tag: &StartTag, at: usize, opened: Checkpoint) -> Self {
+    pub(super) fn new(tag: &StartTag, at: usize) -> Self {
         Self {
             name: tag.name.clone(),
             written: tag.written.clone(),
             at,
-            opened,
             late: LateCloses::default(),
             close_reported: false,
             wrongly_closed: false,
@@ -156,6 +156,30 @@ impl Parser<'_> {
         if let Some(open) = self.open_elements.last_mut() {
             open.close_reported = true;
             open.wrongly_closed = true;
+        }
+    }
+
+    /// Reports JSX's `<>` at `range`, which opens a group of children. The quick fix takes it out, and its
+    /// `</>` too once that's [read](Self::close_group). There's none for a value, as in `x = <>…</>`, which
+    /// has to stay one thing.
+    pub(super) fn report_group(&mut self, range: TextRange) {
+        let error = Diagnostic::of_known_word("<>", Place::MarkupWord, self.anchor(range));
+        let before = self.text()[..range.start().into()].trim_end();
+        let value_follows = ["=", "=>", "return", "(", "[", ",", "?", ":"];
+        if value_follows.iter().any(|it| before.ends_with(it)) {
+            self.record(error, range);
+            self.open_groups.push(None);
+            return;
+        }
+        let edit = self.edit_of([(range, String::new())]);
+        let error = self.record_to_amend(error.with_edit(edit), range);
+        self.open_groups.push(Some((range, error)));
+    }
+
+    /// Notes that the `</>` at `range` closes the `<>` opened last, if one is open.
+    pub(super) fn close_group(&mut self, range: TextRange) {
+        if let Some(Some((open, error))) = self.open_groups.pop() {
+            self.give_edit(error, [open, range].map(|tag| (tag, String::new())));
         }
     }
 

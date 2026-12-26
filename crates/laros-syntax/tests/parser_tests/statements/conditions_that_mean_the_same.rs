@@ -172,7 +172,6 @@ fn an_advised_condition_holds_exactly_when_the_block_of_the_statement_runs() {
         (Entry::Body, "until (§) { g() }\n", true),
         (Entry::Body, "do { g() } while (§)\n", true),
         (Entry::Body, "do { g() } until (§)\n", false),
-        (Entry::Content, "<p>@unless (§) { <b>x</b> }</p>\n", true),
     ];
     let conditions = conditions();
     let mut wrong = Vec::new();

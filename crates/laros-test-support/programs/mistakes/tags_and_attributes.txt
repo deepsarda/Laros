@@ -1,0 +1,774 @@
+Tags, attributes and the blocks of page text.
+
+=== A `<` with a space behind it
+From: all.
+--- wrong, ui/card.component.lr
+component Card() {
+  <p>1 «<» 2</p>
+!! S015.space
+}
+--- after the quick fix
+component Card() {
+  <p>1 &lt; 2</p>
+}
+--- lookalike
+component Card(number count) {
+  <p>@if (count < 2) { "few" } else { <!-- all < of them --> "many" }</p>
+}
+
+=== A tag with a space behind its `<`
+From: all.
+--- wrong, ui/card.component.lr
+component Card() {
+  <p>One «<» br>Two</p>
+!! S015.space
+}
+--- after the quick fix
+component Card() {
+  <p>One &lt; br>Two</p>
+}
+--- corrected
+component Card() {
+  <p>One <br>Two</p>
+}
+--- lookalike
+component Card(number one) {
+  <p>@{if (one < 2) "One" else "Many"} <br >Two</p>
+}
+
+=== `@if` without its parentheses
+From: Rust, Go, Swift.
+--- wrong, ui/card.component.lr
+component Card(boolean open) {
+  <div>«@if» open { <p>Open</p> }</div>
+!! S025
+!!   word: if
+!!   example: @if (open) { <p>Open</p> }
+}
+--- after the quick fix
+component Card(boolean open) {
+  <div>@if (open) { <p>Open</p> }</div>
+}
+--- corrected
+component Card(boolean open) {
+  <div>\@if open \{ <p>Open</p> \}</div>
+}
+--- lookalike
+component Card(boolean open) {
+  <div>me@if.example, @if (open) { <p>Open</p> }</div>
+}
+
+=== `@match` without its parentheses
+From: Rust.
+--- wrong, ui/card.component.lr
+union Plan = Free | Pro
+component Card(Plan plan) {
+  <div>«@match» plan { Free => <p>Free</p>; Pro => <p>Pro</p> }</div>
+!! S025
+!!   word: match
+!!   example: @match (plan) { Free => <p>Free</p>; Pro => <p>Pro</p> }
+}
+--- after the quick fix
+union Plan = Free | Pro
+component Card(Plan plan) {
+  <div>@match (plan) { Free => <p>Free</p>; Pro => <p>Pro</p> }</div>
+}
+--- lookalike
+component Card() {
+  <div>\@match plan, and plan@match.com</div>
+}
+
+=== `@if` without its braces
+From: all.
+--- wrong, ui/card.component.lr
+component Card(boolean open) {
+  <div>«@if» (open) <p>Open</p></div>
+!! S025
+!!   word: if
+!!   example: @if (open) { <p>Open</p> }
+}
+--- corrected
+component Card(boolean open) {
+  <div>@if (open) { <p>Open</p> }</div>
+}
+--- corrected
+component Card() {
+  <div>\@if (open) <p>Open</p></div>
+}
+--- lookalike
+component Card(boolean open) {
+  <div>@if (open)
+    { <p>Open</p> }</div>
+}
+
+=== `@catch` without its parentheses
+From: JS.
+--- wrong, ui/card.component.lr
+component Card() {
+  <Boundary>
+    <p>Hi</p>
+    «@catch» { <p>Something broke.</p> }
+!! S025
+!!   word: catch
+!!   example: @catch (error, ctx) { <p>Something broke.</p> }
+  </Boundary>
+}
+--- corrected
+component Card() {
+  <Boundary>
+    <p>Hi</p>
+    @catch (error, ctx) { <p>Something broke.</p> }
+  </Boundary>
+}
+--- lookalike
+component Card() {
+  <Boundary>
+    <p>\@catch</p>
+    @catch (error, ctx) { <p>Something broke.</p> }
+  </Boundary>
+}
+
+=== `@catch` with a type
+From: Java, C#.
+--- wrong, ui/card.component.lr
+component Card() {
+  <Boundary>
+    <p>Hi</p>
+    @catch «(Error e)» { <p>Something broke.</p> }
+!! S127
+  </Boundary>
+}
+--- after the quick fix
+component Card() {
+  <Boundary>
+    <p>Hi</p>
+    @catch (e, ctx) { <p>Something broke.</p> }
+  </Boundary>
+}
+--- lookalike
+component Card() {
+  <Boundary>
+    <p>Hi</p>
+    @catch (failure, again) { <p>Something broke.</p> }
+  </Boundary>
+}
+
+=== `@catch` with one name
+From: JS.
+--- wrong, ui/card.component.lr
+component Card() {
+  <Boundary>
+    <p>Hi</p>
+    @catch «(error)» { <p>Something broke.</p> }
+!! S127
+  </Boundary>
+}
+--- after the quick fix
+component Card() {
+  <Boundary>
+    <p>Hi</p>
+    @catch (error, ctx) { <p>Something broke.</p> }
+  </Boundary>
+}
+--- lookalike
+component Card() {
+  <Boundary>
+    <p>Hi</p>
+    @catch (failure, again) { <p>Something broke (error).</p> }
+  </Boundary>
+}
+
+=== A second `else` behind an `@if`
+From: all.
+To show the word, its braces need a `\` too, or they'd be the next error.
+--- wrong, ui/card.component.lr
+component Card(boolean open) {
+  <div>@if (open) { <p>Open</p> } else { <p>Closed</p> } «else» { <p>Away</p> }</div>
+!! S075.second-in-page-text
+}
+--- after the quick fix
+component Card(boolean open) {
+  <div>@if (open) { <p>Open</p> } else { <p>Closed</p> } @{"else"} \{ <p>Away</p> \}</div>
+}
+--- corrected
+component Card(boolean open, boolean away) {
+  <div>@if (open) { <p>Open</p> } else if (away) { <p>Away</p> } else { <p>Closed</p> }</div>
+}
+--- lookalike
+component Card(boolean open) {
+  <div>@if (open) { <p>Open</p> } else { <p>Closed</p> } or else</div>
+}
+
+=== `@else` with something between it and its `@if`
+From: Angular, Blade.
+--- wrong, ui/card.component.lr
+component Card(boolean open) {
+  <div>@if (open) { <p>Open</p> } <hr> «@else» { <p>Closed</p> }</div>
+!! S075.with-an-at-sign
+}
+--- corrected
+component Card(boolean open) {
+  <div>@if (open) { <p>Open</p> } else { <p>Closed</p> }</div>
+}
+--- corrected
+component Card(boolean open) {
+  <div>@if (open) { <p>Open</p> } <hr> \@else \{ <p>Closed</p> \}</div>
+}
+--- lookalike
+component Card(boolean open) {
+  <div>@if (open) { <p>Open</p> } <hr> me@else.example</div>
+}
+
+=== A loop that counts, in page text
+From: JS.
+--- wrong, ui/card.component.lr
+component Card() {
+  <ul>«@for (let i = 0; i < 10; i++)» { <li>@{i}</li> }</ul>
+!! S195.counter-in-page-text  word: @for
+}
+--- corrected
+component Card() {
+  <ul>@for (number i of List.range(0, 10); key i) { <li>@{i}</li> }</ul>
+}
+--- lookalike
+component Card(List<number> numbers) {
+  <ul>@for (number i of numbers; key i) { <li>let i = 0; i++</li> }</ul>
+}
+
+=== `@for (… in …)`
+From: Python, Vue.
+--- wrong, ui/card.component.lr
+record Todo { string id; string title }
+component Card(List<Todo> todos) {
+  <ul>«@for (todo in todos)» { <li>@{todo.title}</li> }</ul>
+!! S195.in-page-text  word: @for
+}
+--- corrected
+record Todo { string id; string title }
+component Card(List<Todo> todos) {
+  <ul>@for (Todo todo of todos; key todo.id) { <li>@{todo.title}</li> }</ul>
+}
+--- lookalike
+record Todo { string id; string title }
+component Card(List<Todo> todos) {
+  <ul>@for (Todo todo of todos; key todo.id) { <li>todo in todos</li> }</ul>
+}
+
+=== A change in `@{ }`
+From: JS.
+--- wrong, ui/card.component.lr
+component Card() {
+  mut number count = 0
+  <p>@{«count += 1»}</p>
+!! S031.change
+}
+--- corrected
+component Card() {
+  mut number count = 0
+  <button type="button" on:click=@{() => count += 1}>@{count}</button>
+}
+--- corrected
+component Card(number price) {
+  number total = price * 2
+  <p>@{total}</p>
+}
+--- lookalike
+component Card() {
+  mut number count = 0
+  <p>@{count + 1}</p>
+}
+
+=== A loop in `@{ }`
+From: all.
+--- wrong, ui/card.component.lr
+record Todo { string id; string title }
+component Card(List<Todo> todos) {
+  <ul>@{«for (Todo todo of todos) { log.info("todo", title: todo.title) }»}</ul>
+!! S031.loop
+}
+--- corrected
+record Todo { string id; string title }
+component Card(List<Todo> todos) {
+  <ul>@for (Todo todo of todos; key todo.id) { <li>@{todo.title}</li> }</ul>
+}
+--- lookalike
+record Todo { string id; string title }
+component Card(List<Todo> todos) {
+  <p>@{todos.filter((Todo todo) => todo.title == "for").length}</p>
+}
+
+=== A `while` in `@{ }`
+From: all.
+--- wrong, ui/card.component.lr
+component Card() {
+  mut number price = 5
+  <p>@{«while (price > 1) { log.info("high") }»}</p>
+!! S031.other
+}
+--- corrected
+component Card(number price) {
+  number total = price * 2
+  <p>@{total}</p>
+}
+--- lookalike
+component Card(boolean awhile, number price) {
+  <p>@{if (awhile) price else price * 2}</p>
+}
+
+=== `@{ }` in code
+From: all.
+--- wrong
+function string f(string name) {
+  return «@{»name}
+!! S062
+}
+--- after the quick fix
+function string f(string name) {
+  return name
+}
+--- lookalike
+function string f(string name) {
+  return "@{name}"
+}
+
+=== A closing tag that's left over
+From: all.
+--- wrong, routes/page.lr
+page Home() {
+  <p>Hi</p>«</b>»
+!! S061.named  name: b
+}
+--- after the quick fix
+page Home() {
+  <p>Hi</p>
+}
+--- corrected
+page Home() {
+  <b><p>Hi</p></b>
+}
+--- lookalike
+page Home() {
+  <p>Hi<b></b></p>
+}
+
+=== A `</>` that's left over
+From: React.
+--- wrong, routes/page.lr
+page Home() {
+  <p>Hi</p>«</>»
+!! S061.no-name
+}
+--- after the quick fix
+page Home() {
+  <p>Hi</p>
+}
+--- lookalike
+page Home() {
+  <p>Hi &lt;/></p>
+}
+
+=== A tag that's still open when the one around it ends
+From: all.
+--- wrong, routes/page.lr
+page Home() {
+  <p><b>Hi«</p>»
+!! S083.still-open  name: b, outer: p
+}
+--- after the quick fix
+page Home() {
+  <p><b>Hi</b></p>
+}
+--- corrected
+page Home() {
+  <p><b />Hi</p>
+}
+--- lookalike
+page Home() {
+  <p><br>Hi</p>
+}
+
+=== A closing tag for an `<input>`
+From: HTML.
+--- wrong, routes/page.lr
+page Home() {
+  <input type="text">«</input>»
+!! S123.holds-nothing  name: input
+}
+--- after the quick fix
+page Home() {
+  <input type="text">
+}
+--- lookalike
+page Home() {
+  <input type="text" />
+}
+
+=== `</br>`
+From: HTML.
+--- wrong, routes/page.lr
+page Home() {
+  <p>One«</br>»Two</p>
+!! S123.line-break
+}
+--- after the quick fix
+page Home() {
+  <p>One<br>Two</p>
+}
+--- lookalike
+page Home() {
+  <p>One<br />Two</p>
+}
+
+=== A `.` in a tag's name
+From: React.
+--- wrong, ui/card.component.lr
+component Card() {
+  <«Card.Title»>Hi</Card.Title>
+!! S121.dot
+}
+--- corrected
+component CardTitle(Markup children) {
+  <h2>@{children}</h2>
+}
+component Card() {
+  <CardTitle>Hi</CardTitle>
+}
+--- lookalike
+component Card() {
+  <my-card>Hi. There</my-card>
+}
+
+=== A `:` in a tag's name
+From: SVG, Svelte.
+--- wrong, ui/card.component.lr
+component Card() {
+  <svg><«svg:rect»></svg:rect></svg>
+!! S121.colon
+}
+--- corrected
+component Card() {
+  <svg><rect></rect></svg>
+}
+--- lookalike
+component Card(boolean open) {
+  <svg><rect class:wide=@{open}></rect></svg>
+}
+
+=== A value alone in a tag
+From: Svelte.
+--- wrong, ui/card.component.lr
+component Card(string title) {
+  <p «{title}»>Hi</p>
+!! S078
+}
+--- corrected
+component Card(string title) {
+  <p title=@{title}>Hi</p>
+}
+--- corrected
+component Card(string title) {
+  <p>@{title} Hi</p>
+}
+--- corrected
+component Card(boolean open) {
+  <p class=@{if (open) "wide" else null}>Hi</p>
+}
+--- lookalike
+component Card() {
+  <p hidden title="\{title\}">Hi</p>
+}
+
+=== A comma between two attributes
+From: all.
+--- wrong, ui/card.component.lr
+component Card() {
+  <p class="note"«,» title="News">Hi</p>
+!! S078
+}
+--- after the quick fix
+component Card() {
+  <p class="note" title="News">Hi</p>
+}
+--- lookalike
+component Card() {
+  <p class="note" title="News, and more">Hi</p>
+}
+
+=== Two classes
+From: all.
+--- wrong, ui/card.component.lr
+component Card() {
+  <p class="card" «class»="wide">Hi</p>
+!! S129.class
+}
+--- corrected
+component Card() {
+  <p class="card wide">Hi</p>
+}
+--- corrected
+component Card(boolean open) {
+  <p class="card" class:wide=@{open}>Hi</p>
+}
+--- lookalike
+component Card(boolean open) {
+  <p class="card" class:wide=@{open} class:tall=@{!open}>Hi</p>
+}
+
+=== An attribute's value with no quotes
+From: HTML.
+--- wrong, ui/card.component.lr
+component Card(string name) {
+  <p title=«name»>Hi</p>
+!! S120.no-quotes
+}
+--- after the quick fix
+component Card(string name) {
+  <p title="name">Hi</p>
+}
+--- corrected
+component Card(string name) {
+  <p title=@{name}>Hi</p>
+}
+--- lookalike
+component Card() {
+  <p title="name" hidden>Hi</p>
+}
+
+=== An attribute's value in single quotes
+From: all.
+--- wrong, ui/card.component.lr
+component Card() {
+  <p title=«'News'»>Hi</p>
+!! S120.single-quotes  words: single quotes
+}
+--- after the quick fix
+component Card() {
+  <p title="News">Hi</p>
+}
+--- lookalike
+component Card() {
+  <p title="It's 'news'">Hi</p>
+}
+
+=== A name in braces in single quotes
+From: Svelte.
+--- wrong, ui/card.component.lr
+component Card(string name) {
+  <p title=«'{name}'»>Hi</p>
+!! S120.name-in-single-quotes  words: single quotes, name: name
+}
+--- after the quick fix
+component Card(string name) {
+  <p title=@{name}>Hi</p>
+}
+--- corrected
+component Card(string name) {
+  <p title="\{name\}">Hi</p>
+}
+--- lookalike
+component Card(string name) {
+  <p title="'@{name}'">Hi</p>
+}
+
+=== A name in braces beside other text, in single quotes
+From: Svelte.
+--- wrong, ui/card.component.lr
+component Card(string name) {
+  <p title=«'Hello {name}'»>Hi</p>
+!! S120.value-in-a-text
+}
+--- after the quick fix
+component Card(string name) {
+  <p title="Hello @{name}">Hi</p>
+}
+--- corrected
+component Card(string name) {
+  <p title="Hello \{name\}">Hi</p>
+}
+--- lookalike
+component Card(string name) {
+  <p title="'Hello @{name}'">Hi</p>
+}
+
+=== An address with a name in braces, and no quotes
+From: Svelte.
+--- wrong, ui/card.component.lr
+component Card(string id) {
+  <a href=«/users/{id}»>You</a>
+!! S120.value-in-a-text
+}
+--- after the quick fix
+component Card(string id) {
+  <a href="/users/@{id}">You</a>
+}
+--- lookalike
+component Card(string id) {
+  <a href=@{"/users/@{id}"}>You</a>
+}
+
+=== A class to turn on, in single quotes
+From: Svelte.
+--- wrong, ui/card.component.lr
+component Card(boolean done) {
+  <p class:done=«'{done}'»>Hi</p>
+!! S120.code-in-quotes  name: class:done, words: single quotes
+}
+--- after the quick fix
+component Card(boolean done) {
+  <p class:done=@{done}>Hi</p>
+}
+--- lookalike
+component Card(boolean done) {
+  <p class:done=@{done} title="'done'">Hi</p>
+}
+
+=== An event in single quotes
+From: HTML, Svelte.
+No quick fix, even with a name in braces.
+--- wrong, ui/card.component.lr
+component Card() {
+  function void save() { log.info("saved") }
+  <button type="button" on:click=«'save()'»>Save</button>
+!! S120.code-in-quotes  name: on:click, words: single quotes
+}
+--- corrected
+component Card() {
+  function void save() { log.info("saved") }
+  <button type="button" on:click=@{save}>Save</button>
+}
+--- corrected
+component Card() {
+  function void save() { log.info("saved") }
+  <button type="button" on:click=@{() => save()}>Save</button>
+}
+--- lookalike
+component Card() {
+  <button type="button" on:click=@{() => log.info("'save()'")}>Save</button>
+}
+
+=== `head` in a component
+From: Svelte, React.
+--- wrong, ui/card.component.lr
+component Card() {
+  «head» { title: "Home" }
+!! S027.in-a-component
+  <p>Hi</p>
+}
+--- corrected
+component Card() {
+  <p>Hi</p>
+}
+--- lookalike, routes/page.lr
+page Home() {
+  head { title: "Home" }
+  <p>Hi</p>
+}
+
+=== `<title>` in `head`
+From: HTML, Svelte.
+--- wrong, routes/page.lr
+page Home() {
+  head {
+    «<title>Home</title>»
+!! S097.title
+  }
+  <h1>Hello</h1>
+}
+--- corrected
+page Home() {
+  head {
+    title: "Home"
+  }
+  <h1>Hello</h1>
+}
+--- lookalike
+page Home() {
+  head {
+    title: "Home"
+  }
+  <svg><title>Home</title></svg>
+}
+
+=== `<meta name="description">` in `head`
+From: HTML.
+--- wrong, routes/page.lr
+page Home() {
+  head {
+    «<meta name="description" content="All your todos.">»
+!! S097.description
+  }
+  <h1>Hello</h1>
+}
+--- corrected
+page Home() {
+  head {
+    description: "All your todos."
+  }
+  <h1>Hello</h1>
+}
+--- lookalike
+page Home() {
+  head {
+    description: "What <meta> is for."
+  }
+  <h1>Hello</h1>
+}
+
+=== Another tag in `head`
+From: HTML.
+--- wrong, routes/page.lr
+page Home() {
+  head {
+    «<meta name="author" content="Asha">»
+!! S097.anything-else
+  }
+  <h1>Hello</h1>
+}
+--- corrected
+page Home() {
+  head {
+    meta(name: "author", content: "Asha")
+  }
+  <h1>Hello</h1>
+}
+--- lookalike
+page Home() {
+  head {
+    meta(name: "author", content: "<Asha>")
+  }
+  <h1>Hello</h1>
+}
+
+=== A value in an import's path
+From: JS.
+--- wrong
+import { words } from "./«@{language}»"
+!! S160.path
+--- corrected
+import { words } from "./en"
+--- with lib/en.lr
+string words = "words"
+--- lookalike
+import { words } from "@asha/language"
+
+=== A value in the name that an import takes
+From: all.
+--- wrong
+import { "«@{prefix}»t" as translate } from "some-package"
+!! S160.exported-name
+--- corrected
+import { "$t" as translate } from "some-package"
+--- lookalike
+import { "$prefix" as translate } from "some-package"
+
+=== A value in a test's name
+From: JS.
+--- wrong
+number count = 2
+test "adds «@{count}» numbers" { assert 1 + 1 == 2 }
+!! S160.test-name
+--- corrected
+number count = 2
+test "adds two numbers" { assert 1 + 1 == 2 }
+--- lookalike
+test "adds {count} numbers" { assert 1 + 1 == 2 }

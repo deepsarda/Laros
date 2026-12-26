@@ -5,7 +5,7 @@ mod borrowed;
 mod end_of_piece;
 mod tag;
 
-use laros_diagnostics::{Arg, Diagnostic, messages::S015};
+use laros_diagnostics::{Diagnostic, Edit, messages::S015};
 use smallvec::SmallVec;
 
 use crate::SyntaxKind;
@@ -13,9 +13,7 @@ use crate::lexer::hole::{Around, escape_len, starts_hole, wrong_sign};
 use crate::lexer::{Lexed, Piece, Src, Token, line_break_at, scan_nested_comment, ts};
 
 use self::at_keyword::check_at_keyword;
-pub(crate) use self::at_keyword::{
-    AtKeyword, BareHeader, bare_header, ends_at_keyword, starts_at_keyword,
-};
+pub(crate) use self::at_keyword::{AtKeyword, ends_at_keyword, starts_at_keyword};
 pub(crate) use self::borrowed::{ELSE_IFS, else_if_word, one_word_else_if};
 pub(crate) use self::tag::{
     CommentEnd, lex_tag, quoted_word_end, refused_comment_end, tag_name_len,
@@ -127,8 +125,8 @@ pub(crate) fn lex_attr_text(src: Src<'_>, offset: usize) -> Lexed {
 ///   in the text around them: whether they're a mistake depends on the element they're in, so the parser
 ///   tells (`parser/markup/braces.rs`).
 /// - At `@if`, `@for`, `@match`, `@catch`, emits the control-flow token when
-///   followed by its construct, or, with `S025`, by white space and a `{` further on its line
-///   (`@if x {`). With `S025` and no `{`, it's a word of a sentence, and stays `MARKUP_TEXT`.
+///   followed by its construct, or by white space and a `{` further on its line (`@if x {`), which the
+///   parser reports. With no `{`, it's a word of a sentence, and stays `MARKUP_TEXT`, with `S025`.
 ///   A misspelled keyword, or a word of another template language, is read as the one that's
 ///   meant, with `S159`, where parentheses and a `{` follow it on its line (`@foreach (…) {`).
 ///   Otherwise treats `@` as ordinary `MARKUP_TEXT` (e.g. `bob@match.com`).
@@ -184,9 +182,7 @@ pub(crate) fn lex_content(src: Src<'_>, mut offset: usize) -> Lexed {
                 errors,
             };
         }
-        // Stray `<` in text (rule 1 of Markup -> Text).
-        let example = Arg::Text(escaped_example(text, offset).into());
-        errors.push(src.fixable_error(S015 { or: example }, (offset, offset + 1), "&lt;"));
+        errors.push(stray_sign(src, offset));
         return Lexed {
             trivia,
             token: Token {
@@ -264,6 +260,18 @@ pub(crate) fn lex_content(src: Src<'_>, mut offset: usize) -> Lexed {
     }
 }
 
+/// The error of the `<` at `offset` in text, which starts no tag (Markup → Text, rule 1). With a space
+/// behind it, a tag may have been meant.
+fn stray_sign(src: Src<'_>, offset: usize) -> Diagnostic {
+    const SIGN: &str = "&lt;";
+    let end = offset + 1;
+    if src.text[end..].starts_with([' ', '\t']) {
+        let edit = Edit::unsafe_replace(src.at(offset, end), SIGN);
+        return src.error(S015::Space {}, offset, end).with_edit(edit);
+    }
+    src.fixable_error(S015::Sign {}, (offset, end), SIGN)
+}
+
 /// Whether the `<` at `offset` of markup starts a tag: a `/` or a name follows it directly. A
 /// name starting with a letter outside `a` to `z` and `A` to `Z` is a name still, with its own
 /// error (Language specification → Lexical structure → Names, rule 1). So does a `>`: `<>` is
@@ -294,36 +302,4 @@ pub(crate) fn starts_tag_in_code(text: &str, offset: usize) -> bool {
     // `<self.b` is no tag, and `<Card.Header>` is meant for one.
     let first = written.split('.').next().unwrap_or_default();
     !first.is_empty() && !SyntaxKind::from_keyword(first).is_reserved_keyword()
-}
-
-/// How the fix line of a stray `<` at `offset` ends: a colon and the person's own text around
-/// it, with the `<` escaped (`: a &lt; b`), or nothing when it stands alone (Language
-/// specification → Markup → Text, rule 1). At most a few words on each side, all of them text:
-/// a tag, a hole or the line's end bounds them.
-fn escaped_example(text: &str, offset: usize) -> String {
-    const MAX_SIDE_CHARS: usize = 20;
-    let bounds = |c: char| matches!(c, '<' | '>' | '@' | '{' | '}' | '\n' | '\r');
-    let before: String = {
-        let kept = text[..offset].chars().rev().take(MAX_SIDE_CHARS);
-        let mut reversed: Vec<char> = kept.take_while(|&c| !bounds(c)).collect();
-        if reversed.len() == MAX_SIDE_CHARS {
-            // Cut at a word.
-            let word = reversed.iter().rposition(|c| c.is_whitespace());
-            reversed.truncate(word.unwrap_or(0));
-        }
-        reversed.into_iter().rev().collect()
-    };
-    let after: String = {
-        let kept = text[offset + 1..].chars().take(MAX_SIDE_CHARS);
-        let mut kept: String = kept.take_while(|&c| !bounds(c)).collect();
-        if kept.chars().count() == MAX_SIDE_CHARS {
-            kept.truncate(kept.rfind(char::is_whitespace).unwrap_or(0));
-        }
-        kept
-    };
-    let example = format!("{before}&lt;{after}");
-    match example.trim() {
-        "&lt;" => String::new(),
-        example => format!(": {example}"),
-    }
 }

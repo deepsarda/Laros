@@ -13,9 +13,9 @@ use crate::SyntaxKind;
 use crate::lexer::ELSE_IFS;
 use crate::parser::closes::continues_value;
 use crate::parser::foreign::{laros_name_of, type_in_code_at};
-use crate::parser::markup::{else_if_instead, parens_before_block};
 use crate::parser::stmt::block_below::{has_block, is_alone_above_block};
 use crate::parser::stmt::parens::{self, TokensAhead};
+use crate::parser::stmt::word_advice::{else_if_instead, parens_before_block};
 use crate::parser::stmt::{StmtList, borrowed, ends_line, junk, return_in_code};
 use crate::parser::{Parser, expr};
 
@@ -231,12 +231,12 @@ pub(crate) fn read_misspelled_else(p: &mut Parser<'_>, after_value: bool) -> boo
 }
 
 /// Whether `written` is a misspelling of `else`.
-pub(crate) fn misspells_else(written: &str) -> bool {
+fn misspells_else(written: &str) -> bool {
     may_misspell(written) && nearest(written, ["else"]).is_some()
 }
 
 /// Whether `written` is a misspelling of another language's `else if` in one word: `elseIf`.
-pub(crate) fn misspells_else_if(written: &str) -> bool {
+fn misspells_else_if(written: &str) -> bool {
     may_misspell(written) && nearest(written, ELSE_IFS).is_some()
 }
 
@@ -275,7 +275,7 @@ pub(super) fn read_as(p: &mut Parser<'_>, keyword: &'static str) {
 
 /// Reads the word at the cursor as `keyword`, or, where it `has_at`, the word after the `@` there.
 /// The keyword takes no `@`, so the one error is about both.
-pub(crate) fn read_as_keyword(p: &mut Parser<'_>, has_at: bool, keyword: &'static str) {
+fn read_as_keyword(p: &mut Parser<'_>, has_at: bool, keyword: &'static str) {
     read_with_advice(p, has_at, keyword, did_you_mean(keyword));
 }
 

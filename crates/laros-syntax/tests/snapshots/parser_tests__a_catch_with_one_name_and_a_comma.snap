@@ -36,4 +36,4 @@ SOURCE_FILE@0..39
   MARKUP_TEXT@38..39 "\n"
 === DIAGNOSTICS ===
 S127@17..21 "(e,)"
-    right: @catch (e, ctx) { … }
+    safe: "(e, ctx)"

@@ -56,10 +56,8 @@ const QUOTES_A_WORD: &[Code] = &[
     Code::S042,
     Code::S046,
     Code::S052,
-    Code::S083,
     Code::S086,
     Code::S095,
-    Code::S116,
     Code::S144,
     Code::S148,
     Code::S157,
@@ -79,8 +77,6 @@ struct Row {
     text: &'static str,
     safe: Option<&'static str>,
     not_safe: Option<&'static str>,
-    /// Whether it's an error however long its code is.
-    at_any_length: bool,
 }
 
 fn row(message: impl Into<Message>, entry: Entry, text: &'static str) -> Row {
@@ -90,7 +86,6 @@ fn row(message: impl Into<Message>, entry: Entry, text: &'static str) -> Row {
         text,
         safe: None,
         not_safe: None,
-        at_any_length: true,
     }
 }
 
@@ -104,12 +99,6 @@ impl Row {
     /// The same row, with a replacement over the error's place that changes what the program does.
     fn not_safe(mut self, replacement: &'static str) -> Self {
         self.not_safe = Some(replacement);
-        self
-    }
-
-    /// The same row, whose code is only looked at up to some length, and is a page's text beyond.
-    fn while_its_short(mut self) -> Self {
-        self.at_any_length = false;
         self
     }
 
@@ -248,7 +237,7 @@ pub(crate) fn assert_has_a_row(code: Code, args: &[Arg], parse: &Parse) {
 #[test]
 fn no_message_and_no_fix_line_grows_with_the_code() {
     let mut wrong = Vec::new();
-    for row in rows().filter(|row| row.at_any_length) {
+    for row in rows() {
         let (input, _) = marked(&written_out_times(row.text, 15));
         let diags = check(row.entry, &input).diags;
         assert!(!diags.is_empty(), "{:?} has no error", row.text);

@@ -25,5 +25,4 @@ SOURCE_FILE@0..21
       GT@19..20 ">"
   MARKUP_TEXT@20..21 "\n"
 === DIAGNOSTICS ===
-S078@3..13 "{...props}"
-    found: {...props}
+attribute: {...props}@3..13 "{...props}"

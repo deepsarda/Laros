@@ -27,8 +27,8 @@ SOURCE_FILE@0..30
       GT@28..29 ">"
   MARKUP_TEXT@29..30 "\n"
 === DIAGNOSTICS ===
-S120@9..14 "a.png"
-    right: src="a.png"
-S120@21..28 "'A cat'"
-    right: alt="A cat"
+S120.no-quotes@9..14 "a.png"
+    not safe: "\"a.png\""
+S120.single-quotes@21..28 "'A cat'"
+    words: single quotes
     safe: "\"A cat\""

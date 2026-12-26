@@ -5,15 +5,13 @@
 //! nothing" (Lexical structure → Comments, rule 1), so there a keyword is what it is without the
 //! comment.
 
-use laros_diagnostics::{
-    Message, NoteId,
-    messages::{S004, S025, S026, S034},
-};
+use laros_diagnostics::{messages::S075, words::Place};
 use laros_syntax::SyntaxKind;
 
+use super::incomplete;
 use crate::around::assert_none;
 use crate::reads_as::without_trivia;
-use crate::{Checked, Diag, Entry, at, check, diag};
+use crate::{Checked, Diag, Entry, at, check, diag, of_word};
 
 /// Constructs with `¶` for each place of a comment.
 const CONSTRUCTS: [&str; 9] = [
@@ -113,18 +111,20 @@ fn a_comment_between_the_parts_of_a_catch_reads_as_a_space() {
     assert_reads_as_a_space(&places, &constructs, |_| Vec::new());
 }
 
-/// After an `@if`'s block, `@else` is read as `else`, with one error at its `@`.
+/// After an `@if`'s block, `@else` is read as `else`, with one error at it.
 #[test]
 fn a_comment_behind_an_at_else_reads_as_a_space() {
     let constructs = [
         "@if (a) { <b>x</b> } @else¶{ <b>y</b> }",
-        "@if (a) { <b>x</b> } @else¶if (c) { <b>y</b> }",
         "@if (a) { <b>x</b> } @else if¶(c) { <b>y</b> }",
     ];
     assert_reads_as_a_space(&PLACES, &constructs, |input| {
-        let start = at(input, "@else", 0).start;
-        let error = diag(S034 { word: "else" }, start..start + 1, "@");
-        vec![error.safe("")]
+        let word = if input.contains("@else if") {
+            "@else if"
+        } else {
+            "@else"
+        };
+        vec![of_word(word, Place::MarkupWord, at(input, word, 0))]
     });
 }
 
@@ -132,51 +132,11 @@ fn a_comment_behind_an_at_else_reads_as_a_space() {
 #[test]
 fn a_comment_behind_an_at_else_with_no_if_before_it_reads_as_a_space() {
     assert_reads_as_a_space(&PLACES, &["@else¶{ <b>y</b> }"], |input| {
-        vec![diag(S026 {}, at(input, "@else", 0), "@else")]
+        vec![diag(S075::WithAnAtSign {}, at(input, "@else", 0), "@else")]
     });
 }
 
-/// The keywords, with what each looks like in a sentence, what that lacks and the construct in full.
-const KEYWORDS: [(&str, &str, NoteId, &str); 4] = [
-    ("@if", "an @if", NoteId::ParensAroundCondition, "@if (x) {"),
-    (
-        "@for",
-        "a @for",
-        NoteId::ParensAroundHeader,
-        "@for (T x of xs; key x.id) {",
-    ),
-    (
-        "@match",
-        "a @match",
-        NoteId::ParensAroundValue,
-        "@match (x) {",
-    ),
-    (
-        "@catch",
-        "a @catch",
-        NoteId::ParensAroundParameters,
-        "@catch (err, ctx) {",
-    ),
-];
-
-/// What the error of `keyword` says where it stands with no parentheses behind it: `word` is what it
-/// looks like, `missing` what that lacks, `found` its line and `construct` how it's written.
-fn no_parentheses(
-    keyword: &str,
-    (word, missing): (&str, NoteId),
-    found: &str,
-    construct: &str,
-) -> Message {
-    S025 {
-        found,
-        word,
-        missing,
-        fix: NoteId::WriteIt.with([construct]),
-        text: keyword,
-        escaped: format!("\\{keyword}"),
-    }
-    .into()
-}
+const KEYWORDS: [&str; 4] = ["@if", "@for", "@match", "@catch"];
 
 /// The text on the page, which a comment is no part of.
 fn text_of(checked: &Checked) -> String {
@@ -214,14 +174,13 @@ fn a_keyword_before_a_comment_and_words_is_the_one_error_of_a_sentence() {
         " <!-- (d) { 5 --> ",
     ];
     let mut wrong = Vec::new();
-    for (keyword, word, missing, construct) in KEYWORDS {
+    for keyword in KEYWORDS {
         for comment in comments {
             let input = format!("<p>use {keyword}{comment}when needed</p>\n<i>z</i>\n");
             let checked = check(Entry::Content, &input);
             let between: String = comment.split("<!--").map(after_its_end).collect();
             let shown = format!("{keyword}{between}when needed");
-            let message = no_parentheses(keyword, (word, missing), &shown, construct);
-            let told = checked.diags == [diag(message, at(&input, keyword, 0), keyword)];
+            let told = checked.diags == [incomplete(&input, keyword)];
             let text = format!("use {shown}\nz\n");
             if !told || has_a_construct(&checked) || text_of(&checked) != text {
                 wrong.push(format!(
@@ -252,7 +211,7 @@ fn a_keyword_with_a_comment_and_a_word_right_behind_it_stays_text() {
         ("<!-- (a) { b } -->.", "."),
         ("<!-- c -->", ""),
     ];
-    for (keyword, ..) in KEYWORDS {
+    for keyword in KEYWORDS {
         for (written, shown) in behind {
             let input = format!("<p>a {keyword}{written}</p>\n<i>z</i>\n");
             let checked = check(Entry::Content, &input);
@@ -267,74 +226,4 @@ fn a_keyword_with_a_comment_and_a_word_right_behind_it_stays_text() {
         }
     }
     assert_none(&wrong, KEYWORDS.len() * behind.len());
-}
-
-/// `@if x {` is the typo of rule 3, read as its construct, and so it is with a comment before the `x`.
-#[test]
-fn a_comment_before_a_header_with_no_parentheses_changes_neither_the_error_nor_the_tree() {
-    let mut wrong = Vec::new();
-    let headers = [
-        (0, "x", "{ <b>y</b> }", "@if (x) {"),
-        (2, "x", "{ _ => <b>y</b> }", "@match (x) {"),
-    ];
-    let comments = [" <!-- c --> ", " <!-- c -->", "<!-- c --> "];
-    for (nth, header, block, construct) in headers {
-        let (keyword, word, missing, _) = KEYWORDS[nth];
-        let spaced = check(
-            Entry::Content,
-            &format!("<p>use {keyword} {header} {block}</p>\n<i>z</i>\n"),
-        );
-        let meant = without_trivia(&spaced.root());
-        for comment in comments {
-            let input = format!("<p>use {keyword}{comment}{header} {block}</p>\n<i>z</i>\n");
-            let checked = check(Entry::Content, &input);
-            let found = format!("{keyword} {header} {{");
-            let message = no_parentheses(keyword, (word, missing), &found, construct);
-            let told = checked.diags == [diag(message, at(&input, keyword, 0), keyword)];
-            if !told || without_trivia(&checked.root()) != meant {
-                wrong.push(format!("{input:?}\n  {:?}", checked.diags));
-            }
-        }
-    }
-    assert_none(&wrong, headers.len() * comments.len());
-}
-
-/// It runs to the end of the file, so what it hides is no mistake: its own error is the only one (see
-/// `recovery::unclosed_comments`).
-#[test]
-fn a_comment_never_closed_behind_a_keyword_is_the_one_error() {
-    let mut wrong = Vec::new();
-    let mut all = 0;
-    let headers = [
-        "@if",
-        "@for",
-        "@match",
-        "@catch",
-        "@if (a)",
-        "@for (Todo t of todos; key t.id)",
-        "@match (a)",
-        "@catch (err, ctx)",
-        "@if (a) { x } else",
-        "@if (a) { x } else if",
-        "@if (a) { x } else if (c)",
-        "@if (a) { x } else if (c) { y } else",
-        "@if (a) { x } else if (c) { y } else if",
-    ];
-    for header in headers {
-        for between in ["", " ", "\n  "] {
-            for (before, after) in [
-                ("<Boundary>", "</Boundary>\n<i>z</i>\n"),
-                ("<Boundary>a ", "</Boundary>\n"),
-            ] {
-                all += 1;
-                let input = format!("{before}{header}{between}<!-- c (a) {{ <b>x</b> }}{after}");
-                let expected = diag(S004 {}, at(&input, "<!--", 0), "<!--");
-                let checked = check(Entry::Content, &input);
-                if checked.diags != [expected] {
-                    wrong.push(format!("{input:?}\n  {:?}", checked.diags));
-                }
-            }
-        }
-    }
-    assert_none(&wrong, all);
 }

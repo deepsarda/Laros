@@ -1,51 +1,55 @@
 //! Bare braces in page text, which visitors would see as they're written (Language specification →
-//! Markup → Text, rule 1): `<h1>Hello {name}</h1>`. And a name in braces in a quoted attribute value, where
-//! any other brace is text: `title="Hello {name}"`.
+//! Markup → Text, rule 1): `<h1>Hello {name}</h1>`.
 //!
-//! **A pair is one mistake**, said at its `{`, whatever stands between the two: text, tags or more pairs.
+//! **A pair is one mistake**, whatever stands between the two: text, tags or more pairs. It's said at its
+//! `{`, or over all of it where that's a name or [a form of another language](Form).
 //! **An element's closing tag tells that the text is its own**, so its braces wait for that. In `<div>
 //! <p>hi</p> }` the `<div>` is left open, and the `}` closes the body around it.
 //!
 //! **`\@{` takes its `}` along**: both are text, as in `\@{name}`. An `@` straight before a bare `{` is
 //! always an escape's, since the two start an insertion otherwise.
 
-use laros_base::{TextRange, TextSize};
-use laros_diagnostics::{
-    Arg, Code, NoteId, enough_to_show,
-    messages::{S191, S192},
-};
+use laros_base::TextRange;
+use laros_diagnostics::messages::{S191, S192};
+use laros_diagnostics::words::Place;
 
-use crate::SyntaxKind;
 use crate::lexer::{escape_len, range_usize};
 use crate::parser::Parser;
 
-use super::attr_fix::takes_only_code;
+use super::forms_in_braces::{Form, comment_in};
+use super::names_in_braces::name_in_braces;
 
 /// The bare braces in the text of one element, or of content that no element is open around.
 #[derive(Debug, Default)]
 pub(super) struct TextBraces {
-    /// Whether the braces from here on are no mistake of their own: they're CSS's or JavaScript's, or
-    /// [belong to a mistake before them](Self::follow).
-    is_skipped: bool,
-    /// Each `{` that's open where the text was read to, and whether it's a mistake or stands in a pair that
-    /// is. Only that of a `\@{` is none.
-    open: Vec<bool>,
-    /// The end of the last block with a mistake, in the text or [at an `@`](Self::around): an `else` straight
-    /// behind it is part of the same mistake.
-    mistaken_block: Option<usize>,
-    /// Whether an `@if`, or another word like it, was read without its block, since its header has a
-    /// mistake: the next pair is that block.
-    lacks_block: bool,
-    /// Whether the element [has a mistake](has_mistake) before the last `}` that nothing opened. Once it has
-    /// one, no later `}` asks again.
-    has_mistake: bool,
+    /// Whether the text is CSS or JavaScript, whose braces are its own.
+    is_code: bool,
+    /// Each `{` that's open where the text was read to.
+    open: Vec<OpenBrace>,
+    /// Where the last pair that's a mistake ends: an `else` straight behind it is part of the same mistake.
+    pair_end: Option<usize>,
+    /// Up to where no `{/*` starts [a comment](Self::comment_in): the first `*/` behind it has no `}`.
+    no_comment_before: usize,
     found: Vec<BareBrace>,
 }
 
-/// A mistake, at the brace that has its error.
+/// A `{` that waits for its `}`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum OpenBrace {
+    /// That of a `\@{`, which is text.
+    Escaped,
+    /// It starts the last mistake that was [found](TextBraces::found).
+    Mistake,
+    /// It stands in a pair that's a mistake, or goes on with one: `} else {`.
+    PartOfOne,
+}
+
+/// A mistake, at the brace that starts it.
 #[derive(Debug)]
 struct BareBrace {
     at: usize,
+    /// Where the pair ends, if it does.
+    end: Option<usize>,
     /// The word whose block the brace opens.
     keyword: Option<Keyword>,
 }
@@ -65,248 +69,180 @@ impl TextBraces {
         // Type checking looks at what these two hold.
         let element = p.open_elements.last();
         Self {
-            is_skipped: element.is_some_and(|it| matches!(it.name.as_str(), "script" | "style")),
+            is_code: element.is_some_and(|it| matches!(it.name.as_str(), "script" | "style")),
             ..Self::default()
         }
     }
 
-    /// Notes that the text goes on behind a tag, an element or an `@{ }`, which ends with `close`. Without
-    /// that, what's read as text may be the rest of a mistake there, as it is in `<p title=@{a>{b}</p>`. The
-    /// `>` of a `=>` ends no tag: `<p on:click=() => { save() }>`.
-    pub(super) fn follow(&mut self, p: &Parser<'_>, close: char) {
-        let is_whole = p.last_token_range().is_some_and(|last| {
-            let read = &p.text()[..usize::from(last.end())];
-            read.ends_with(close) && !read.ends_with("=>")
-        });
-        self.is_skipped |= !is_whole;
+    /// Whether the text is CSS or JavaScript, where a `${` is no mistake either.
+    pub(super) const fn is_code(&self) -> bool {
+        self.is_code
+    }
+
+    /// Whether the text was read to a place between two braces that are a mistake.
+    fn is_in_mistake(&self) -> bool {
+        self.open
+            .last()
+            .is_some_and(|&open| open != OpenBrace::Escaped)
     }
 
     /// Counts the braces in the text at `range`, a token of it.
-    pub(super) fn read(&mut self, p: &mut Parser<'_>, range: TextRange) {
-        let text = p.text();
+    pub(super) fn read(&mut self, text: &str, range: TextRange) {
         let start = usize::from(range.start());
-        if self.is_skipped || escape_len(text, start).is_some() {
-            return;
-        }
-        if self.is_in_mistake() && &text[range] == "<" {
-            // In `{a < b}` it's code's, and no mistake once the pair has its `@`.
-            p.make_part_of_error([range]);
+        if self.is_code || escape_len(text, start).is_some() {
             return;
         }
         for (at, brace) in text[range].match_indices(['{', '}']) {
             let at = start + at;
             if brace == "{" {
-                let is_text = text[..at].ends_with('@');
-                let is_in_mistake = self.is_in_mistake();
-                if !is_text && !is_in_mistake {
-                    self.find_pair(text, at);
+                let open = self.open_at(text, at);
+                self.open.push(open);
+                continue;
+            }
+            let end = Some(at + 1);
+            match self.open.pop() {
+                Some(OpenBrace::Escaped) => {}
+                Some(open) => {
+                    if open == OpenBrace::Mistake
+                        && let Some(found) = self.found.last_mut()
+                    {
+                        found.end = end;
+                    }
+                    self.pair_end = end;
                 }
-                self.open.push(!is_text || is_in_mistake);
-            } else if let Some(is_mistake) = self.open.pop() {
-                if is_mistake {
-                    self.mistaken_block = Some(at + brace.len());
-                }
-            } else if self.found.is_empty() && !self.has_mistake {
-                self.has_mistake = has_mistake(p);
-                if !self.has_mistake {
-                    self.found.push(BareBrace { at, keyword: None });
-                }
+                None => self.found.push(BareBrace {
+                    at,
+                    end: None,
+                    keyword: None,
+                }),
             }
         }
     }
 
-    /// Whether what stands here is no page's text, so a `${` in it is JavaScript's own, as in
-    /// `<script>`, or part of a mistake that's told: `{ok ? `a ${b}` : c}`.
-    pub(super) fn is_code(&self) -> bool {
-        self.is_skipped || self.is_in_mistake()
-    }
-
-    /// Whether the text was read to a place between two braces that are a mistake.
-    fn is_in_mistake(&self) -> bool {
-        self.open.last() == Some(&true)
-    }
-
-    /// Reads an `@if`, or anything else with a block that starts at an `@`, with `parse`, and notes what a
-    /// mistake in it leaves to the text behind it.
-    pub(super) fn around(&mut self, p: &mut Parser<'_>, parse: impl FnOnce(&mut Parser<'_>)) {
-        let before = p.checkpoint();
-        parse(p);
-        let is_mistaken = p
-            .mistakes_since(before)
-            .any(|mistake| may_leave_a_brace(mistake.code()));
-        match p.last_token_range() {
-            Some(last) if &p.text()[last] == "}" => {
-                self.mistaken_block = is_mistaken.then(|| last.end().into());
-            }
-            _ => self.lacks_block = true,
+    /// What the `{` at byte `at` of `text` is.
+    fn open_at(&mut self, text: &str, at: usize) -> OpenBrace {
+        if self.is_in_mistake() {
+            return OpenBrace::PartOfOne;
         }
-    }
-
-    /// Finds the pair that opens at byte `at` of `text`, unless it's part of a mistake before it.
-    fn find_pair(&mut self, text: &str, at: usize) {
+        if text[..at].ends_with('@') {
+            return OpenBrace::Escaped;
+        }
         let keyword = keyword_before(text, at);
         let head = keyword.map_or(at, |keyword| keyword.start);
-        let between = self.mistaken_block.and_then(|end| text.get(end..head));
-        let is_elses = between.is_some_and(|between| between.trim() == "else");
-        if !std::mem::take(&mut self.lacks_block) && !is_elses {
-            self.found.push(BareBrace { at, keyword });
+        let between = self.pair_end.and_then(|end| text.get(end..head));
+        if between.is_some_and(|between| between.trim() == "else") {
+            return OpenBrace::PartOfOne;
+        }
+        self.found.push(BareBrace {
+            at,
+            end: None,
+            keyword,
+        });
+        OpenBrace::Mistake
+    }
+
+    /// Where a comment as React writes it, `{/* a note */}`, starts and ends in the text at `range`, a token
+    /// of it, if one does. What it holds is no brace, no value and no tag, so it may end behind that token.
+    pub(super) fn comment_in(&mut self, p: &Parser<'_>, range: TextRange) -> Option<TextRange> {
+        let text = p.text_in_reach();
+        let mut from = usize::from(range.start()).max(self.no_comment_before);
+        while !self.is_code
+            && let Some(at) = text[..range.end().into()].get(from..)?.find("{/*")
+        {
+            let start = from + at;
+            let close = text[start..].find("*/");
+            from = close.map_or(text.len(), |close| start + close + "*/".len());
+            if text[from..].starts_with('}') {
+                return Some(range_usize(start, from + 1));
+            }
+            self.no_comment_before = from;
+        }
+        None
+    }
+
+    /// Notes the [comment](Self::comment_in) at `range`, which was read as one text.
+    pub(super) fn read_comment(&mut self, range: TextRange) {
+        if !self.is_in_mistake() {
+            self.found.push(BareBrace {
+                at: range.start().into(),
+                end: Some(range.end().into()),
+                keyword: None,
+            });
         }
     }
 
     /// Reports what was found, once the text is known to be the element's.
     pub(super) fn report(self, p: &mut Parser<'_>) {
-        for BareBrace { at, keyword } in self.found {
-            let braces = &p.text()[at..];
-            if let Some(Keyword { start, word, .. }) = keyword.filter(|it| !it.is_escaped) {
-                let end = start + word.len();
-                // The `<` of `if (a < b) {` is code's too.
-                p.make_part_of_error([range_usize(end, at)]);
-                p.error_at(S192 { word }, range_usize(start, end));
-                continue;
-            }
-            if let Some(Keyword { word, .. }) = keyword {
-                p.error_at(S191::BehindAnEscapedWord { word }, range_usize(at, at + 1));
-                continue;
-            }
-            let brace = format!("\\{}", &braces[..1]);
-            let message = S191::InPageText { brace };
-            match name_in_braces(braces) {
-                Some((name, len)) => {
-                    let range = range_usize(at, at + len);
-                    let right = format!("@{{{name}}}");
-                    p.error_with_unsafe_fix(message, range, range, right);
-                }
-                None => p.error_at(message, range_usize(at, at + 1)),
-            }
-        }
-    }
-}
-
-/// Whether the element being read has a mistake already, from its start tag on: a `}` too many may be the
-/// rest of that one, as in `<p @click={a > b}>c</p>`.
-fn has_mistake(p: &Parser<'_>) -> bool {
-    match p.open_elements.last() {
-        Some(element) => p
-            .mistakes_since(element.opened)
-            .any(|mistake| may_leave_a_brace(mistake.code())),
-        None => p.codes_since(0).any(may_leave_a_brace),
-    }
-}
-
-/// Whether a brace behind a mistake may be the rest of it. The value of a `${name}` is read as it was meant,
-/// and only its sign is wrong, so in `${name}}` the last `}` is a mistake of its own.
-fn may_leave_a_brace(mistake: Code) -> bool {
-    mistake != Code::S193
-}
-
-/// The name in `text`, which a value has in its quotes, when that's nothing but a name in braces, as in
-/// `value="{count}"`: what's meant is the name's value. In any other, braces are text.
-pub(super) fn name_as_value(text: &str) -> Option<&str> {
-    let braces = text.strip_prefix('$').unwrap_or(text);
-    let (name, len) = name_in_braces(braces)?;
-    (len == braces.len()).then_some(name)
-}
-
-/// A name in braces, in the text of a value.
-#[derive(Debug, Clone, Copy)]
-pub(super) struct NameInBraces<'a> {
-    pub(super) name: &'a str,
-    /// Where the braces start and end.
-    pub(super) start: usize,
-    pub(super) end: usize,
-    /// Whether they were most likely meant as text: a `\` and letters stand straight in front of them, as
-    /// in a pattern's `\p{L}`.
-    pub(super) is_likely_text: bool,
-}
-
-/// The names in braces in `text`, of a quoted value, from byte `from` to byte `to`. A `{` behind an `@` or a
-/// `\` of its own belongs to a hole or an escape, so it's none of them.
-pub(super) fn names_in(
-    text: &str,
-    from: usize,
-    to: usize,
-) -> impl Iterator<Item = NameInBraces<'_>> {
-    let mut at = from;
-    let mut is_behind_text = false;
-    std::iter::from_fn(move || {
-        while let Some(brace) = text[at..to].find('{') {
-            // `\frac{a}{b}` has two of one kind.
-            is_behind_text &= brace == 0;
-            let start = at + brace;
-            let before = &text[..start];
-            let slashes = before
-                .bytes()
-                .rev()
-                .take_while(|&byte| byte == b'\\')
-                .count();
-            let is_bare = slashes % 2 == 0 && !before.ends_with('@');
-            let found = name_in_braces(&text[start..to]).filter(|_| is_bare);
-            let Some((name, len)) = found else {
-                at = start + 1;
-                continue;
+        // How many of Svelte's blocks are open.
+        let mut blocks = 0_usize;
+        for brace in &self.found {
+            let form = match brace.end {
+                Some(end) if brace.keyword.is_none() => Form::of(&p.text()[brace.at + 1..end - 1]),
+                _ => None,
             };
-            at = start + len;
-            let word = before.trim_end_matches(|c: char| c.is_ascii_alphabetic());
-            is_behind_text |= word.len() < before.len() && word.ends_with('\\');
-            return Some(NameInBraces {
-                name,
-                start,
-                end: at,
-                is_likely_text: is_behind_text,
-            });
-        }
-        None
-    })
-}
-
-/// Reports the `names` in braces in the quoted value at `value`, its quotes included, of the attribute
-/// `attribute`: each one's value may be meant, or the braces themselves. The help shows the whole value with
-/// all of its braces as text.
-pub(super) fn report_names_in_value(
-    p: &mut Parser<'_>,
-    attribute: &str,
-    value: TextRange,
-    names: &[NameInBraces<'_>],
-) {
-    let text = p.text();
-    let holds_text = !attribute.starts_with("on:") && !takes_only_code(attribute);
-    let keep = (holds_text && !names.is_empty()).then(|| {
-        let mut out = format!("{attribute}=");
-        let mut at = usize::from(value.start());
-        for name in names {
-            out += &text[at..name.start];
-            out += &as_text(&text[name.start..name.end]);
-            at = name.end;
-        }
-        out += &text[at..usize::from(value.end())];
-        NoteId::KeepBracesAsText.with([Arg::from(enough_to_show(&out))])
-    });
-    for name in names {
-        let braces = range_usize(name.start, name.end);
-        let is_whole = braces.len() + TextSize::of("\"\"") == value.len();
-        let insert = if is_whole {
-            NoteId::UseWithoutQuotes
-        } else {
-            NoteId::InsertAValue
-        };
-        let insert = insert.with([Arg::from(name.name)]);
-        let fix = match keep.clone() {
-            Some(keep) if name.is_likely_text => NoteId::Lines.with([keep, insert]),
-            Some(keep) => NoteId::Lines.with([insert, keep]),
-            None => insert,
-        };
-        let right = format!("@{{{}}}", name.name);
-        if is_whole {
-            p.error_with_unsafe_fix(S191::WholeValue { fix }, braces, value, right);
-        } else {
-            p.error_with_unsafe_fix(S191::BesideOtherText { fix }, braces, braces, right);
+            match form {
+                Some(Form::GoesOn) if blocks > 0 => {}
+                Some(Form::Closes) if blocks > 0 => blocks -= 1,
+                Some(Form::Opens(row)) => {
+                    blocks += 1;
+                    brace.report_form(p, row);
+                }
+                Some(Form::Alone(row)) => brace.report_form(p, row),
+                Some(Form::GoesOn | Form::Closes) | None => brace.report(p),
+            }
         }
     }
 }
 
-/// `braces`, one pair or two with a name in them, as text.
-pub(super) fn as_text(braces: &str) -> String {
-    braces.replace('{', "\\{").replace('}', "\\}")
+impl BareBrace {
+    /// Reports the pair as the form of another language that has the row `row`.
+    fn report_form(&self, p: &mut Parser<'_>, row: &'static str) {
+        let end = self.end.unwrap_or(self.at + 1);
+        p.error_of_word(row, Place::PageText, range_usize(self.at, end));
+    }
+
+    /// Reports any other brace.
+    fn report(&self, p: &mut Parser<'_>) {
+        let braces = &p.text()[self.at..];
+        let first = range_usize(self.at, self.at + 1);
+        let whole = self.end.map(|end| range_usize(self.at, end));
+        if let Some(keyword) = self.keyword {
+            keyword.report(p, first, whole);
+        } else if braces.starts_with('}') {
+            p.error_with_unsafe_fix(S191::ClosingBrace {}, first, first, "");
+        } else if let Some(whole) = whole
+            && let Some(comment) = comment_in(&p.text()[whole])
+        {
+            let change = (whole, format!("<!--{comment}-->"));
+            p.error_of_word_with_changes("{/* … */}", Place::PageText, whole, [change]);
+        } else if let Some((name, len)) = name_in_braces(braces) {
+            let range = range_usize(self.at, self.at + len);
+            let right = format!("@{{{name}}}");
+            p.error_with_unsafe_fix(S191::Name { name }, range, range, right);
+        } else {
+            p.error_at(S191::AnythingElse {}, first);
+        }
+    }
+}
+
+impl Keyword {
+    /// Reports the word whose block starts with the brace at `first`, and is at `block` if it ends.
+    fn report(self, p: &mut Parser<'_>, first: TextRange, block: Option<TextRange>) {
+        let word = self.word;
+        if !self.is_escaped {
+            let at = range_usize(self.start, self.start + word.len());
+            p.error_with_unsafe_fix(S192 { word }, at, at, format!("@{word}"));
+            return;
+        }
+        let message = S191::BehindAnEscapedWord { word };
+        let Some(end) = block.map(|block| usize::from(block.end())) else {
+            p.error_at(message, first);
+            return;
+        };
+        let changes = [(first, r"\{"), (range_usize(end - 1, end), r"\}")];
+        let changes = changes.map(|(at, text)| (at, text.to_owned()));
+        p.error_with_changes(message, first, changes);
+    }
 }
 
 /// The `if`, `for` or `match` in `text` whose parentheses stand straight before the `{` at byte `brace`, or
@@ -350,27 +286,4 @@ fn keyword_before(text: &str, brace: usize) -> Option<Keyword> {
                 is_escaped,
             })
         })
-}
-
-/// The name, or the path of names, that's alone in the braces at the start of `text`, one pair or two, and
-/// the length of it all: `{user.name}`, `{{ name }}`.
-fn name_in_braces(text: &str) -> Option<(&str, usize)> {
-    let (open, close) = if text.starts_with("{{") {
-        ("{{", "}}")
-    } else {
-        ("{", "}")
-    };
-    let blanks = [' ', '\t'];
-    let inner = text.strip_prefix(open)?.trim_start_matches(blanks);
-    let is_in_path = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '.');
-    let len = inner.find(|c| !is_in_path(c))?;
-    let (path, after) = inner.split_at(len);
-    let rest = after.trim_start_matches(blanks).strip_prefix(close)?;
-    let is_name = |part: &str| {
-        !part.is_empty()
-            && !part.starts_with(|c: char| c.is_ascii_digit())
-            && !SyntaxKind::from_keyword(part).is_reserved_keyword()
-    };
-    let is_path = path.split('.').all(is_name);
-    is_path.then_some((path, text.len() - rest.len()))
 }

@@ -2,26 +2,11 @@
 //! body": there "the error is that place's own, and the only one" (Language specification → Lexical
 //! structure → Comments, rule 4).
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S024, S072},
-};
+use laros_diagnostics::{NoteId, messages::S072};
 
 use crate::around::{around, assert_none};
+use crate::recovery::text_in_code;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
-
-/// "Words typed there […] are reported as text in the wrong place, once for the whole line"
-/// (Markup → Text, rule 2).
-fn text_in_the_wrong_place(input: &str, line: &str) -> Diag {
-    diag(
-        S024 {
-            text: line,
-            fix: NoteId::PutInATagOrAString.with([line, line]),
-        },
-        at(input, line, 0),
-        line,
-    )
-}
 
 /// "Nothing else stands at a file's top level: no markup, and no other expression" (Modules →
 /// Imports, rule 1).
@@ -78,6 +63,8 @@ fn assert_one_error(texts: &[&str], lines: &[&str], expected: impl Fn(&str, &str
     assert_none(&wrong, texts.len() * lines.len());
 }
 
+/// "Words typed there … are reported as text in the wrong place, once for the whole line" (Markup →
+/// Text, rule 2).
 #[test]
 fn an_address_alone_on_a_line_of_a_body_is_text_in_the_wrong_place() {
     assert_one_error(
@@ -91,7 +78,7 @@ fn an_address_alone_on_a_line_of_a_body_is_text_in_the_wrong_place() {
             "https://example.com/a, b",
             "https://example.com/a and more",
         ],
-        text_in_the_wrong_place,
+        text_in_code,
     );
 }
 
@@ -123,7 +110,7 @@ fn the_tree_of_a_file_with_an_address_alone_at_its_top_and_in_a_body() {
         input,
         &[
             no_item(input, "http://localhost:3000"),
-            text_in_the_wrong_place(input, "https://example.com/a_(b)"),
+            text_in_code(input, "https://example.com/a_(b)"),
         ],
     );
 }

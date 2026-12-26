@@ -5,25 +5,25 @@
 //! hold any number of children side by side (rule 6: "a body may have several root elements").
 
 use laros_diagnostics::{
-    NoteId,
-    messages::{S015, S121, S124},
+    Message,
+    messages::{S015, S121},
+    words::Place,
 };
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_parse, at, diag, of_word};
 
-fn no_tag_name(input: &str, written: &str, fix: &str) -> Diag {
-    diag(
-        S121 {
-            name: written,
-            fix: NoteId::WriteOneName.with([fix]),
-        },
-        at(input, written, 0),
-        written,
-    )
+/// The error over the name `written` of a tag, for the first sign in it that no name has.
+fn no_tag_name(input: &str, written: &str) -> Diag {
+    let error = if written.contains(':') {
+        S121::Colon {}.into()
+    } else {
+        Message::from(S121::Dot {})
+    };
+    diag(error, at(input, written, 0), written)
 }
 
 macro_rules! no_name {
-    ($($name:ident: $input:literal, $written:literal, $fix:literal;)*) => {$(
+    ($($name:ident: $input:literal, $written:literal;)*) => {$(
         #[test]
         fn $name() {
             let input = $input;
@@ -31,22 +31,22 @@ macro_rules! no_name {
                 stringify!($name),
                 Entry::Content,
                 input,
-                &[no_tag_name(input, $written, $fix)],
+                &[no_tag_name(input, $written)],
             );
         }
     )*};
 }
 
 no_name! {
-    a_tag_with_a_colon: "<svg:rect id=\"a\">x</svg:rect>\n", "svg:rect", "rect";
-    a_tag_with_a_colon_that_closes_itself: "<svg:rect />\n", "svg:rect", "rect";
-    a_tag_with_a_dot: "<Card.Header id=\"a\">x</Card.Header>\n", "Card.Header", "CardHeader";
-    a_tag_with_a_dot_that_closes_itself: "<Card.Header />\n", "Card.Header", "CardHeader";
-    a_tag_with_two_dots: "<Ui.Card.Header>x</Ui.Card.Header>\n", "Ui.Card.Header", "UiCardHeader";
+    a_tag_with_a_colon: "<svg:rect id=\"a\">x</svg:rect>\n", "svg:rect";
+    a_tag_with_a_colon_that_closes_itself: "<svg:rect />\n", "svg:rect";
+    a_tag_with_a_dot: "<Card.Header id=\"a\">x</Card.Header>\n", "Card.Header";
+    a_tag_with_a_dot_that_closes_itself: "<Card.Header />\n", "Card.Header";
+    a_tag_with_two_dots: "<Ui.Card.Header>x</Ui.Card.Header>\n", "Ui.Card.Header";
     a_tag_with_a_dot_closed_by_the_name_the_fix_writes:
-        "<Card.Header>a</CardHeader>\n", "Card.Header", "CardHeader";
+        "<Card.Header>a</CardHeader>\n", "Card.Header";
     a_tag_with_a_colon_closed_by_the_name_the_fix_writes:
-        "<svg><svg:rect>a</rect></svg>\n", "svg:rect", "rect";
+        "<svg><svg:rect>a</rect></svg>\n", "svg:rect";
 }
 
 /// A digit can't start a tag's name, so the `<` is the stray one of a text (Markup → Text, rule
@@ -58,12 +58,16 @@ fn a_name_that_starts_with_a_digit_is_one_error_at_its_first_bracket() {
         "tag_name_that_starts_with_a_digit",
         Entry::Content,
         input,
-        &[diag(S015 { or: ": b &lt;1a" }, at(input, "<", 1), "<").safe("&lt;")],
+        &[diag(S015::Sign {}, at(input, "<", 1), "<").safe("&lt;")],
     );
 }
 
-fn no_name_at_all(input: &str, nth: usize) -> Diag {
-    diag(S124 {}, at(input, "<>", nth), "<>")
+/// The error at the `nth` `<>` of `input`. The quick fix takes it out, and the `</>` that belongs to it, the
+/// one called `closer`, which leaves what's between them.
+pub(crate) fn no_name_at_all(input: &str, nth: usize, closer: usize) -> Diag {
+    let (open, close) = (at(input, "<>", nth), at(input, "</>", closer));
+    of_word("<>", Place::MarkupWord, open.clone())
+        .safe_over(open.start..close.end, &input[open.end..close.start])
 }
 
 macro_rules! one_fragment {
@@ -72,7 +76,7 @@ macro_rules! one_fragment {
         #[test]
         fn $name() {
             let input = $input;
-            assert_parse(stringify!($name), Entry::$entry, input, &[no_name_at_all(input, 0)]);
+            assert_parse(stringify!($name), Entry::$entry, input, &[no_name_at_all(input, 0, 0)]);
         }
     )*};
 }
@@ -85,15 +89,25 @@ one_fragment! {
     a_fragment_in_an_ifs_block: Content, "<p>@if (a) { <>b</> } else { c }</p>\n";
 }
 
-// Where code stands around it: a body, a value, and an arm's value.
+// Where code stands around it.
 one_fragment! {
     /// JSX's own shape: a component's elements in one fragment.
     a_fragment_around_a_components_body:
         File, "component C() {\n  <><p>a</p></>\n}\nnumber b = 1\n";
-    a_fragment_a_function_returns:
-        File, "function Markup f() {\n  return <>a</>\n}\nnumber b = 1\n";
-    a_fragment_as_a_constants_value: File, "Markup m = <>a <b>c</b></>\nnumber b = 1\n";
-    a_fragment_as_an_arms_value: MatchArms, "1 => <>a</>\n_ => <b>c</b>\n";
+}
+
+/// A value has to stay one thing, and without the two tags it may be several.
+#[test]
+fn a_fragment_as_a_value_is_one_error_with_no_quick_fix() {
+    let returned = "function Markup f() {\n  return <>a</>\n}\nnumber b = 1\n";
+    let of_an_arm = "1 => <>a</>\n_ => <b>c</b>\n";
+    for (name, entry, input) in [
+        ("a_fragment_a_function_returns", Entry::File, returned),
+        ("a_fragment_as_an_arms_value", Entry::MatchArms, of_an_arm),
+    ] {
+        let error = of_word("<>", Place::MarkupWord, at(input, "<>", 0));
+        assert_parse(name, entry, input, &[error]);
+    }
 }
 
 #[test]
@@ -103,7 +117,7 @@ fn a_fragment_in_a_fragment_is_an_error_of_its_own() {
         "fragment_in_a_fragment",
         Entry::Content,
         input,
-        &[no_name_at_all(input, 0), no_name_at_all(input, 1)],
+        &[no_name_at_all(input, 0, 1), no_name_at_all(input, 1, 0)],
     );
 }
 
@@ -114,7 +128,7 @@ fn a_fragment_is_one_error_at_its_opening_tag() {
         "fragment_in_an_element",
         Entry::Content,
         input,
-        &[no_name_at_all(input, 0)],
+        &[no_name_at_all(input, 0, 0)],
     );
 }
 
@@ -125,7 +139,7 @@ fn two_fragments_are_one_error_each() {
         "two_fragments_in_an_element",
         Entry::Content,
         input,
-        &[no_name_at_all(input, 0), no_name_at_all(input, 1)],
+        &[no_name_at_all(input, 0, 0), no_name_at_all(input, 1, 1)],
     );
 }
 
@@ -136,7 +150,7 @@ fn a_fragment_never_closed_is_the_same_one_error() {
         "fragment_never_closed",
         Entry::Content,
         input,
-        &[no_name_at_all(input, 0)],
+        &[of_word("<>", Place::MarkupWord, at(input, "<>", 0)).safe("")],
     );
 }
 

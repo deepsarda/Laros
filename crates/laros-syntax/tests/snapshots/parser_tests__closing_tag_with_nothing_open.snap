@@ -13,5 +13,6 @@ SOURCE_FILE@0..9
     GT@6..7 ">"
   MARKUP_TEXT@7..9 "b\n"
 === DIAGNOSTICS ===
-S061@1..7 "</div>"
+S061.named@1..7 "</div>"
     name: div
+    not safe: ""

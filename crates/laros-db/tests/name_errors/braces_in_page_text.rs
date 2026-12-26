@@ -3,17 +3,20 @@
 //! they are.
 
 use laros_diagnostics::messages::S191;
+use laros_diagnostics::{Message, words};
 
 use crate::{Expected, assert_errors, error, unknown};
 
-/// The error of the bare braces at a mark.
-fn shown() -> Expected {
-    error(S191::InPageText { brace: "\\{" })
+/// The error of `name` in braces, whose quick fix writes the `@`.
+fn shown_for(name: &str) -> Expected {
+    error(S191::Name { name }).rewritten_to_do(&format!("@{{{name}}}"))
 }
 
-/// It, where the quick fix writes `inserted` over them.
-fn shown_for(inserted: &str) -> Expected {
-    shown().rewritten_to_do(inserted)
+/// The error of the braces around React's list, or around a tag behind a `&&`.
+fn condition() -> Expected {
+    let row = "{… && …}";
+    let id = words::row(row, words::Place::PageText).expect("a row for it");
+    error(Message::of_word(id, row))
 }
 
 /// Each file that shows markup, with `§` for some of its text, and `name` and `names` declared in it.
@@ -45,10 +48,11 @@ fn assert_text(text: &str, expected: &[Expected]) {
 
 #[test]
 fn a_name_in_bare_braces_has_the_error_of_the_braces_alone() {
-    assert_text("Hello «{name}»", &[shown_for("@{name}")]);
-    assert_text("Hello «{nobody}»", &[shown_for("@{nobody}")]);
-    assert_text("Hello «{nobody.name}»", &[shown_for("@{nobody.name}")]);
-    assert_text("«{»nobody + other}", &[shown()]);
+    assert_text("Hello «{name}»", &[shown_for("name")]);
+    assert_text("Hello «{nobody}»", &[shown_for("nobody")]);
+    assert_text("Hello «{nobody.name}»", &[shown_for("nobody.name")]);
+    assert_text("«{»nobody + other}", &[error(S191::AnythingElse {})]);
+    assert_text("«{nobody && <b>a</b>}»", &[condition()]);
 }
 
 /// Two mistakes, one after the other: the name is an error only where it's a value.
@@ -64,14 +68,11 @@ fn a_real_brace_and_the_words_between_two_are_no_names() {
 }
 
 /// The tag in the braces is a tag, and what's in it is read as ever. But its `x` is a name of the braces'
-/// own code, which nothing reads, so it isn't told.
+/// own code, which nothing reads, so it isn't told. And the error over the whole list stands for that of the
+/// braces in it.
 #[test]
 fn reacts_list_in_bare_braces_has_the_errors_of_its_braces_alone() {
-    assert_text(
-        "«{»names.map((x) =>\n    <i>«{x}»</i>)}",
-        &[shown(), shown_for("@{x}")],
-    );
-    // A line shows one error, the first.
-    assert_text("«{»names.map((x) => <i>{x}</i>)}", &[shown()]);
+    assert_text("«{names.map((x) =>\n    <i>{x}</i>)}»", &[condition()]);
+    assert_text("«{names.map((x) => <i>{x}</i>)}»", &[condition()]);
     assert_text("@for (string x of names; key x) { <i>@{x}</i> }", &[]);
 }

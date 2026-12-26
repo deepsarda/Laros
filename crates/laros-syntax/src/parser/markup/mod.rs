@@ -4,25 +4,27 @@
 //! and what's known of the elements they close in [`open_element`].
 
 mod attr;
-mod attr_fix;
-mod attr_list;
 mod bare_value;
-mod borrowed;
 mod braces;
 mod closing;
 mod control;
+mod foreign_attr;
+mod forms_in_braces;
 mod if_chain;
+mod incomplete;
 mod insertion;
 mod insertion_end;
-mod misspelled_else;
+mod names_in_braces;
 mod next_attribute;
-mod no_parens;
 mod open_element;
 mod quoted_value;
+mod refused_value;
+mod svelte_tags;
 mod tag;
 mod tag_in_code;
 
-use laros_diagnostics::messages::{S079, S124};
+use laros_base::TextRange;
+use laros_diagnostics::messages::S079;
 
 use crate::SyntaxKind;
 use crate::lexer::{Mode, ends_at_keyword, escape_len, one_word_else_if};
@@ -30,10 +32,6 @@ use crate::parser::{CompletedMarker, Nest, Parser};
 
 pub(crate) use self::bare_value::ClosedBrackets;
 pub(super) use self::bare_value::{BareValue, at_root_path};
-pub(super) use self::borrowed::{
-    else_if_instead, else_with_if, match_instead, opposite, parens_after, parens_before_block,
-    shown,
-};
 use self::braces::TextBraces;
 use self::closing::{
     Closes, parse_end_tag, parse_stray_closing_tag_in_content, report_unclosed_element, what_closes,
@@ -44,6 +42,7 @@ pub(super) use self::if_chain::{ElseWord, else_after_block};
 use self::insertion::{InsertionIn, parse_insertion};
 pub(crate) use self::open_element::{LateCloses, OpenElement};
 pub(super) use self::quoted_value::{QuoteBelow, QuotedValue, ValuePart, may_end_quoted_value};
+pub(super) use self::svelte_tags::{at_svelte_close, eat_svelte_close, eat_svelte_else};
 use self::tag::parse_start_tag;
 pub(super) use self::tag::{TagEnd, unfinished_at};
 pub(crate) use self::tag_in_code::{CutBrackets, parse_closing_tag_in_code};
@@ -56,6 +55,11 @@ const VOID_ELEMENTS: &[&str] = &[
 
 pub(crate) fn is_void_element(name: &str) -> bool {
     VOID_ELEMENTS.contains(&name)
+}
+
+/// Whether the tag named `tag` shows a component, whose attributes are its parameters.
+pub(super) fn is_component(tag: &str) -> bool {
+    tag.starts_with(|c: char| c.is_ascii_uppercase())
 }
 
 /// Parses an HTML/component element `<tag ...>...</tag>` or `<tag ... />`, one level of
@@ -72,7 +76,6 @@ fn parse_element_inner(p: &mut Parser<'_>) -> CompletedMarker {
     let elem = p.start();
 
     p.switch_mode(Mode::Tag);
-    let opened = p.checkpoint();
     let open_offset = p.current_token_start();
     let tag = parse_start_tag(p);
 
@@ -83,9 +86,9 @@ fn parse_element_inner(p: &mut Parser<'_>) -> CompletedMarker {
         return elem.complete(p, SyntaxKind::ELEMENT);
     }
 
+    let content_from = p.offset();
     // Parse element content until matching `</tag_name>` (or outer closing tag / EOF).
-    p.open_elements
-        .push(OpenElement::new(&tag, open_offset, opened));
+    p.open_elements.push(OpenElement::new(&tag, open_offset));
     p.switch_mode(Mode::Content);
 
     let content = p.start();
@@ -101,7 +104,7 @@ fn parse_element_inner(p: &mut Parser<'_>) -> CompletedMarker {
         // Nothing closed it, so a content that wasn't written gets no node: `<p` at the end of
         // a file is a start tag and no more.
         content.complete_unless_empty(p, SyntaxKind::CONTENT);
-        report_unclosed_element(p, &tag);
+        report_unclosed_element(p, &tag, content_from);
     }
     p.switch_mode(caller_mode);
     if closing.is_some() && caller_mode == Mode::Code {
@@ -126,9 +129,6 @@ pub(crate) fn parse_content_until(
     element: Option<usize>,
 ) -> Option<ClosingName> {
     let mut braces = TextBraces::new(p);
-    if element.is_some() {
-        braces.follow(p, '>');
-    }
     loop {
         p.switch_mode(Mode::Content);
 
@@ -162,7 +162,6 @@ pub(crate) fn parse_content_until(
                     parse_nameless_tag(p);
                 } else if p.at(SyntaxKind::LT) {
                     let _ = parse_element(p);
-                    braces.follow(p, '>');
                 } else {
                     // Defensive fallback: consume unexpected token so we never loop infinitely.
                     let range = p.current_range();
@@ -179,8 +178,18 @@ pub(crate) fn parse_content_until(
                 }
                 let starts_no_tag = p.current_text() == "<";
                 let text = p.current_range();
+                if let Some(comment) = braces.comment_in(p, text) {
+                    p.bump_trivia();
+                    if text.start() < comment.start() {
+                        p.bump_text_to(SyntaxKind::MARKUP_TEXT, comment.start().into());
+                        braces.read(p.text(), TextRange::new(text.start(), comment.start()));
+                    }
+                    p.bump_text_to(SyntaxKind::MARKUP_TEXT, comment.end().into());
+                    braces.read_comment(comment);
+                    continue;
+                }
                 p.bump();
-                braces.read(p, text);
+                braces.read(p.text(), text);
                 if starts_no_tag {
                     expect_close_of_no_tag(p);
                 }
@@ -189,17 +198,15 @@ pub(crate) fn parse_content_until(
                 let sign = p.current_range();
                 p.bump_trivia();
                 p.bump_text_to(SyntaxKind::MARKUP_TEXT, sign.end().into());
-                braces.read(p, sign);
             }
             SyntaxKind::AT_BRACE => {
                 parse_insertion(p, InsertionIn::Content);
-                braces.follow(p, '}');
             }
-            SyntaxKind::AT_IF => braces.around(p, if_chain::parse_markup_if),
-            SyntaxKind::AT => braces.around(p, if_chain::parse_stray_at_else),
-            SyntaxKind::AT_FOR => braces.around(p, control::parse_markup_for),
-            SyntaxKind::AT_MATCH => braces.around(p, control::parse_markup_match),
-            SyntaxKind::AT_CATCH => braces.around(p, control::parse_markup_catch),
+            SyntaxKind::AT_IF => if_chain::parse_markup_if(p),
+            SyntaxKind::AT => if_chain::parse_stray_at_else(p),
+            SyntaxKind::AT_FOR => control::parse_markup_for(p),
+            SyntaxKind::AT_MATCH => control::parse_markup_match(p),
+            SyntaxKind::AT_CATCH => control::parse_markup_catch(p),
             _ => p.bump(),
         }
     }
@@ -216,14 +223,14 @@ fn expect_close_of_no_tag(p: &mut Parser<'_>) {
     }
 }
 
-/// `<>`, which JSX opens a group of children with: one error node with one error (`S124`). The
-/// children it holds are the element's around it, and its `</>` is part of the same mistake.
+/// `<>`, which JSX opens a group of children with: one error node with one error. The children it holds are
+/// the element's around it, and its `</>` is part of the same mistake.
 fn parse_nameless_tag(p: &mut Parser<'_>) {
     let err = p.start();
     p.bump(); // `<`
     p.bump(); // `>`
     if let Some(range) = err.span(p) {
-        p.error_at(S124 {}, range);
+        p.report_group(range);
     }
     err.complete(p, SyntaxKind::ERROR);
     p.expect_late_close("");

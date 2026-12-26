@@ -7,7 +7,7 @@ use laros_base::{TextRange, TextSize};
 use laros_db::{LarosDb, front_end_diagnostics, placed_diagnostics};
 use laros_diagnostics::{
     Anchor, Change, CommandKind, Edit, JsonRange, Message, NoSource, Place, SettledSeverity,
-    messages::S092, render_json, render_terminal,
+    messages::S031, render_json, render_terminal,
 };
 
 use crate::fp;
@@ -48,10 +48,7 @@ fn the_terminal_and_json_show_100_characters_and_the_place_is_all_the_code() {
     ];
     let [leave, multiply, product, quote, string, rename] = fix_of_number;
     let fix_of_number = format!("{leave}\n{multiply} {product}\n{quote} {string}\n{rename}");
-    let list_shown = format!("[ \"naïve\", {}1…", "1 + ".repeat(22));
-    let list = Message::from(S092 {
-        found: list_shown.as_str(),
-    });
+    let list = Message::from(S031::Other {});
     let [message_of_list, fix_of_list] = [list.text(&NoSource), list.help(&NoSource)];
 
     let placed = placed_diagnostics(&db, CommandKind::Check);
@@ -82,7 +79,7 @@ fn the_terminal_and_json_show_100_characters_and_the_place_is_all_the_code() {
                 Some(number_at)
             ),
             (
-                "S092",
+                "S031",
                 SettledSeverity::Error,
                 &*message_of_list,
                 &*fix_of_list,
@@ -91,6 +88,8 @@ fn the_terminal_and_json_show_100_characters_and_the_place_is_all_the_code() {
         ]
     );
     let blank = " ".repeat("error[S010]: ".len());
+    // The terminal's lines are no longer than this.
+    let shown_fix_of_list = fix_of_list.replace("for example", &format!("for\n{blank}example"));
     let marks_of_number = format!(" {}", "^".repeat(100));
     assert_eq!(
         render_terminal(&placed),
@@ -101,8 +100,8 @@ fn the_terminal_and_json_show_100_characters_and_the_place_is_all_the_code() {
              {blank}- {multiply}\n{blank}  {product}\n\
              {blank}- {quote}\n{blank}  {string}\n\
              {blank}- {rename}\n\
-             error[S092]: {message_of_list} (routes/page.lr:4).\n\
-             \x20          4 |     [\n{blank}|     ^\n{blank}{fix_of_list}\n\
+             error[S031]: {message_of_list} (routes/page.lr:4).\n\
+             \x20          4 |     [\n{blank}|     ^\n{blank}{shown_fix_of_list}\n\
              2 errors\nRead more: laros explain S010\n",
             &word[..99]
         )
@@ -131,7 +130,7 @@ fn the_terminal_and_json_show_100_characters_and_the_place_is_all_the_code() {
     }},
     {{
       "severity": "error",
-      "code": "S092",
+      "code": "S031",
       "lint": null,
       "message": "{message_of_list}",
       "fix": "{fix_of_list}",

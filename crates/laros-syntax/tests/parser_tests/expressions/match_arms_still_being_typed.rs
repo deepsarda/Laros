@@ -146,7 +146,7 @@ fn a_return_as_an_arms_value_in_markup_is_the_error_of_one_in_a_body() {
 #[test]
 fn a_tag_that_lost_its_opening_bracket_in_an_arm_is_one_error() {
     let input = "x = match (s) {\n  1 => p>a</p>\n  _ => 1\n}\ny = 2\n";
-    let expected = [diag(S061 { name: "p" }, at(input, "</p>", 0), "</p>")];
+    let expected = [diag(S061::Named { name: "p" }, at(input, "</p>", 0), "</p>").not_safe("")];
     let name = "arms_tag_without_its_opening_bracket";
     assert_arms(name, Entry::Body, input, 2, &expected);
 

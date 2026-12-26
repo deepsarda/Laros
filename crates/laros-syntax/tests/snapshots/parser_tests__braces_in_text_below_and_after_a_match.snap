@@ -179,7 +179,7 @@ SOURCE_FILE@0..185
       R_BRACE@183..184 "}"
   NEWLINE@184..185 "\n"
 === DIAGNOSTICS ===
-S191.in-page-text@77..78 "}"
-    brace: \}
-S191.in-page-text@176..177 "}"
-    brace: \}
+S191.closing-brace@77..78 "}"
+    not safe: ""
+S191.closing-brace@176..177 "}"
+    not safe: ""

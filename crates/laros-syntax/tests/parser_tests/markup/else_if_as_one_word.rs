@@ -1,29 +1,19 @@
 //! `elseif`, `elsif` and `elif` straight after the block of an `@if`, with a condition and a `{`:
-//! "another language's word for it … is an error as well, and is read as the `else`", and "with a
-//! condition "Write `else if (…) { … }` instead."" (Language specification → Markup → Modes → Back to
+//! "another language's word for `else if` there, like `elif`, is an error as well, and is read as that, if a
+//! `(…)` and then a `{` follow it" (Language specification → Markup → Modes → Back to
 //! code with @, rule 2). The chain goes on after one, and anywhere else the word is text.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S130, S159},
-};
+use laros_diagnostics::{messages::S075, words::Place};
 
 use super::else_after_an_if::not_text;
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
 const WORDS: [&str; 3] = ["elseif", "elsif", "elif"];
 
-/// The error at `word`, which starts at `start`, before a condition of `c`.
-fn no_word(start: usize, word: &str, condition: &str) -> Diag {
-    diag(
-        S159 {
-            word,
-            fix: NoteId::WriteInstead.with([format!("else if ({condition}) {{ … }}")]),
-        },
-        start..start + word.len(),
-        word,
-    )
+/// The error at `word`, which starts at `start`.
+fn no_word(start: usize, word: &str) -> Diag {
+    of_word(word, Place::Statement, start..start + word.len())
 }
 
 /// An `@if` with `§` for `else if`, whose condition is `c`.
@@ -63,7 +53,7 @@ fn else_if_as_one_word_is_one_error_at_the_word_and_the_chain_goes_on() {
             let text = place.replace('¤', chain);
             for word in WORDS {
                 wrong.extend(differs((Entry::Content, &text), word, "else if", |start| {
-                    no_word(start, word, "c")
+                    no_word(start, word)
                 }));
             }
         }
@@ -71,7 +61,7 @@ fn else_if_as_one_word_is_one_error_at_the_word_and_the_chain_goes_on() {
     assert_none(&wrong, PLACES.len() * CHAINS.len() * WORDS.len());
 }
 
-/// Each is a mistake of its own, with its own condition in its advice.
+/// Each is a mistake of its own.
 #[test]
 fn each_of_several_in_a_chain_is_an_error() {
     let input = concat!(
@@ -91,8 +81,8 @@ fn each_of_several_in_a_chain_is_an_error() {
         Entry::Content,
         input,
         &[
-            no_word(at(input, "elseif", 0).start, "elseif", "n > 1 && !b"),
-            no_word(at(input, "elif", 0).start, "elif", "t.done"),
+            no_word(at(input, "elseif", 0).start, "elseif"),
+            no_word(at(input, "elif", 0).start, "elif"),
         ],
     );
 }
@@ -132,7 +122,7 @@ fn one_after_the_last_else_has_nothing_to_continue() {
         let input = format!("@if (a) {{ b }} else {{ c }} {word} (d) {{ e }}\n<p>y</p>\n");
         assert_eq!(
             check(Entry::Content, &input).diags,
-            [diag(S130 {}, at(&input, word, 0), word)]
+            [diag(S075::SecondInPageText {}, at(&input, word, 0), word)]
         );
     }
 }

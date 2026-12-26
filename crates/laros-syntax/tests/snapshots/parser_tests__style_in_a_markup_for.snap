@@ -1,0 +1,94 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (101 bytes, trailing-lf) ===
+page P(List<number> xs) {
+  <ul>@for (number x of xs; key x) { style { .a { color: red; } } }</ul>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..101
+  PAGE_DECL@0..100
+    NAME@0..4 "page"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "P"
+    PARAM_LIST@6..23
+      L_PAREN@6..7 "("
+      PARAM@7..22
+        NAME_TYPE@7..19
+          NAME@7..11 "List"
+          TYPE_ARG_LIST@11..19
+            LT@11..12 "<"
+            NAME_TYPE@12..18
+              KW_NUMBER@12..18 "number"
+            GT@18..19 ">"
+        WHITESPACE@19..20 " "
+        NAME_DEF@20..22
+          NAME@20..22 "xs"
+      R_PAREN@22..23 ")"
+    WHITESPACE@23..24 " "
+    BLOCK@24..100
+      L_BRACE@24..25 "{"
+      NEWLINE@25..26 "\n"
+      WHITESPACE@26..28 "  "
+      EXPR_STMT@28..98
+        ELEMENT@28..98
+          START_TAG@28..32
+            LT@28..29 "<"
+            TAG_NAME@29..31 "ul"
+            GT@31..32 ">"
+          CONTENT@32..93
+            MARKUP_FOR@32..93
+              AT_FOR@32..36 "@for"
+              WHITESPACE@36..37 " "
+              L_PAREN@37..38 "("
+              NAME_TYPE@38..44
+                KW_NUMBER@38..44 "number"
+              WHITESPACE@44..45 " "
+              NAME_DEF@45..46
+                NAME@45..46 "x"
+              WHITESPACE@46..47 " "
+              NAME@47..49 "of"
+              WHITESPACE@49..50 " "
+              PATH_EXPR@50..52
+                NAME@50..52 "xs"
+              FOR_KEY@52..59
+                SEMI@52..53 ";"
+                WHITESPACE@53..54 " "
+                NAME@54..57 "key"
+                WHITESPACE@57..58 " "
+                PATH_EXPR@58..59
+                  NAME@58..59 "x"
+              R_PAREN@59..60 ")"
+              WHITESPACE@60..61 " "
+              BLOCK@61..93
+                L_BRACE@61..62 "{"
+                WHITESPACE@62..63 " "
+                STYLE_BLOCK@63..91
+                  NAME@63..68 "style"
+                  WHITESPACE@68..69 " "
+                  L_BRACE@69..70 "{"
+                  WHITESPACE@70..71 " "
+                  CSS_TEXT@71..73 ".a"
+                  WHITESPACE@73..74 " "
+                  CSS_L_BRACE@74..75 "{"
+                  WHITESPACE@75..76 " "
+                  CSS_TEXT@76..82 "color:"
+                  WHITESPACE@82..83 " "
+                  CSS_TEXT@83..87 "red;"
+                  WHITESPACE@87..88 " "
+                  CSS_R_BRACE@88..89 "}"
+                  WHITESPACE@89..90 " "
+                  R_BRACE@90..91 "}"
+                WHITESPACE@91..92 " "
+                R_BRACE@92..93 "}"
+          END_TAG@93..98
+            LT_SLASH@93..95 "</"
+            TAG_NAME@95..97 "ul"
+            GT@97..98 ">"
+      NEWLINE@98..99 "\n"
+      R_BRACE@99..100 "}"
+  NEWLINE@100..101 "\n"
+=== DIAGNOSTICS ===
+S028@63..68 "style"

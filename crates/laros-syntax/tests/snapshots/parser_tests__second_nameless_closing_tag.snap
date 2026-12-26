@@ -36,4 +36,6 @@ SOURCE_FILE@0..19
 S122@7..10 "</>"
     name:
     open: b
-S131@11..14 "</>"
+    safe: "</b>"
+S061.no-name@11..14 "</>"
+    safe: ""

@@ -5,11 +5,12 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S006, S024, S182},
+    messages::{S006, S182},
 };
 
 use super::several_declarations_in_one::{PLACES, names_declared};
 use crate::around::{assert_none, differs};
+use crate::recovery::text_in_code;
 use crate::{Diag, Entry, at, check, diag};
 
 /// Java, C# and C write one type for several names: the type, the names, and the declaration of
@@ -169,14 +170,7 @@ fn several_names_with_no_values_after_a_type_of_yours_are_the_same_error_in_ever
 fn words_with_a_comma_that_start_with_no_type_are_text_in_the_wrong_place() {
     for line in ["Hello there, you", "Todo a, b"] {
         let input = format!("component A() {{\n  {line}\n  <p>a</p>\n}}\n");
-        let expected = diag(
-            S024 {
-                text: line,
-                fix: NoteId::PutInATagOrAString.with([line, line]),
-            },
-            at(&input, line, 0),
-            line,
-        );
+        let expected = text_in_code(&input, line);
         assert_eq!(check(Entry::File, &input).diags, [expected]);
     }
 }

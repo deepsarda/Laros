@@ -13,7 +13,7 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The one error of `else (…) {`, at the `(` that starts at `start`. `condition` is what the advice
 /// writes between the parentheses, and `more` what it says behind that.
-fn no_if(start: usize, condition: &str, more: &str) -> Diag {
+pub(crate) fn no_if(start: usize, condition: &str, more: &str) -> Diag {
     diag(
         S020 {
             expected: NoteId::Quoted.with(["if"]),

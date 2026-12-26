@@ -3,12 +3,12 @@
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    NoteId,
+    Message, NoteId,
     messages::{S021, S097},
 };
 
 use crate::SyntaxKind;
-use crate::lexer::Mode;
+use crate::lexer::{Mode, tag_name_len};
 use crate::parser::{Nest, Parser, decls, expr, note};
 
 pub(super) fn parse_head_block(p: &mut Parser<'_>) {
@@ -74,10 +74,24 @@ fn parse_value_that_is_no_head_entry(p: &mut Parser<'_>) {
     let said = p.found_mistake_since(from);
     p.skip_rest_of_field_item();
     if !said && let Some(range) = m.span(p) {
-        let line = p.quote(range);
-        p.error_over(S097 { found: line }, range);
+        let message = message_for_head(&p.text()[range]);
+        p.error_over(message, range);
     }
     m.complete(p, SyntaxKind::ERROR);
+}
+
+/// The error of `written`, which is no entry of a `head`: by what a tag of HTML's or a name shows.
+fn message_for_head(written: &str) -> Message {
+    let (name, rest) = {
+        let tag = written.trim_start_matches('<');
+        tag.split_at(tag_name_len(tag, 0))
+    };
+    match name {
+        "title" => S097::Title {}.into(),
+        "description" => S097::Description {}.into(),
+        "meta" if rest.contains("name=\"description\"") => S097::Description {}.into(),
+        _ => S097::AnythingElse {}.into(),
+    }
 }
 
 /// `style { … }`: its contents are CSS, read in `Mode::Css` up to the matching `}`.

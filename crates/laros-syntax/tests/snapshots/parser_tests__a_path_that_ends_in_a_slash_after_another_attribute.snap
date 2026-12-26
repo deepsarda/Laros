@@ -44,5 +44,5 @@ SOURCE_FILE@0..36
       GT@34..35 ">"
   MARKUP_TEXT@35..36 "\n"
 === DIAGNOSTICS ===
-S120@18..23 "/a/b/"
-    right: href="/a/b/"
+S120.no-quotes@18..23 "/a/b/"
+    not safe: "\"/a/b/\""

@@ -52,11 +52,6 @@ messages! {
         text: "`??` and `«sign»` can't stand next to each other without parentheses",
         help: ["Put them around the part that comes first, for example: `(a ?? b) «sign» c` or `a ?? (b «sign» c)`."],
     }
-    S023 {
-        holes: [arrow, value],
-        text: "an arm's value is code already, so @{ } isn't needed here",
-        help: ["Write the value itself: «arrow» «value»."],
-    }
     S034 {
         holes: [word],
         text: "You don't need the `@` here, because this is code already",

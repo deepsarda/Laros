@@ -38,5 +38,5 @@ SOURCE_FILE@0..30
       GT@28..29 ">"
   MARKUP_TEXT@29..30 "\n"
 === DIAGNOSTICS ===
-S129@13..18 "title"
+S129.any-other@13..18 "title"
     name: title

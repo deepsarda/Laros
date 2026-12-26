@@ -36,5 +36,5 @@ SOURCE_FILE@0..27
       GT@25..26 ">"
   MARKUP_TEXT@26..27 "\n"
 === DIAGNOSTICS ===
-S120@9..13 "#{x}"
-    right: class=@{x}
+S120.braces@9..13 "#{x}"
+    safe: "@{x}"

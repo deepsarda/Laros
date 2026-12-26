@@ -319,6 +319,21 @@ impl Parser<'_> {
         self.record(error, range);
     }
 
+    /// [`Self::error_with_changes`] for changes that aren't safe.
+    pub(crate) fn error_with_unsafe_changes(
+        &mut self,
+        message: impl Into<Message>,
+        range: TextRange,
+        changes: impl IntoIterator<Item = (TextRange, String)>,
+    ) {
+        let edit = Edit {
+            safe: false,
+            ..self.edit_of(changes)
+        };
+        let error = Diagnostic::new(message, self.anchor(range)).with_edit(edit);
+        self.record(error, range);
+    }
+
     /// The safe edit that writes each of the `changes`, in text order, in place of its range.
     pub(in crate::parser) fn edit_of(
         &self,
@@ -435,6 +450,18 @@ impl Parser<'_> {
     pub(crate) fn report_unclosed(&mut self, message: impl Into<Message>, open: TextRange) {
         self.note_cut_bracket(open);
         self.error_at(message, open);
+        self.note_reported_unclosed(open);
+    }
+
+    /// [`Self::report_unclosed`] for an `error` of its own, which may be marked at another place.
+    pub(in crate::parser) fn record_unclosed(&mut self, error: Diagnostic, open: TextRange) {
+        self.note_cut_bracket(open);
+        self.record(error, open);
+        self.note_reported_unclosed(open);
+    }
+
+    /// Notes what follows from the opening at `open` having no close, whose error was recorded last.
+    fn note_reported_unclosed(&mut self, open: TextRange) {
         let string = self.string_it_ends_with();
         if string.is_none() {
             self.note_text_end_inside_opening();

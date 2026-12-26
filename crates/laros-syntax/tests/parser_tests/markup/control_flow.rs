@@ -1,16 +1,17 @@
 //! `@if`, `@for`, `@match` and `@catch` in markup, and the headers they need. An `else` continues
 //! the `@if` before it across whitespace and comments, never across text or markup (Language
 //! specification → Markup → Modes → Back to code with @). Its own cases are in
-//! `else_after_an_if`, and those of an `@for` with no parentheses in `for_without_parentheses`.
+//! `else_after_an_if`, and those of an `@for` with no parentheses in `headers_without_their_parentheses`.
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S003, S020, S025, S026, S041, S066},
+    messages::{S020, S066, S075},
 };
 
-use crate::reads_as::without_trivia;
+use super::else_after_an_if::if_without_parentheses;
+use super::without_parentheses;
 use crate::recovery::behind_the_token_before;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, diag};
 
 #[test]
 fn a_comment_between_if_and_else_keeps_them_one_markup_if() {
@@ -67,7 +68,7 @@ fn an_at_else_after_text_has_no_if_to_continue() {
         "markup_else_after_text",
         Entry::File,
         input,
-        &[diag(S026 {}, at(input, "@else", 0), "@else")],
+        &[diag(S075::WithAnAtSign {}, at(input, "@else", 0), "@else")],
     );
 }
 
@@ -103,27 +104,15 @@ fn an_else_if_with_no_condition_is_one_missing_value() {
 }
 
 #[test]
-fn an_if_without_parentheses_is_one_error_quoting_up_to_its_brace() {
-    // Markup → Modes → Back to code with @, the first printed error, and Compiler → 10. The
-    // front end → The parser → Where the grammar alone can't choose: `@if x {` is one error,
-    // parsed as an @if missing its parentheses; the message quotes `@if x {`.
+fn an_if_without_parentheses_is_one_error_that_adds_them() {
+    // Compiler → 10. The front end → The parser → Where the grammar alone can't choose: `@if x {` is one
+    // error, parsed as an @if missing its parentheses.
     let input = "<p>@if x { a }</p>";
     assert_parse(
         "markup_if_without_parentheses",
         Entry::Content,
         input,
-        &[diag(
-            S025 {
-                found: "@if x {",
-                word: "an @if",
-                missing: NoteId::ParensAroundCondition,
-                fix: NoteId::WriteIt.with(["@if (x) {"]),
-                text: "@if",
-                escaped: "\\@if",
-            },
-            at(input, "@if", 0),
-            "@if",
-        )],
+        &[without_parentheses(input, "@if", "x")],
     );
 }
 
@@ -133,25 +122,15 @@ fn at_signs_that_start_no_construct_are_text() {
     assert_parse("markup_at_signs_as_text", Entry::Content, input, &[]);
 }
 
+/// Behind the `else` you're in code already, so it's the error that an `if` has there.
 #[test]
-fn an_else_if_without_parentheses_is_one_error_at_the_else() {
+fn an_else_if_without_parentheses_is_one_error_over_its_condition() {
     let input = "<div>@if (a) { <p>a</p> } else if y { <p>b</p> }</div>";
     assert_parse(
         "markup_else_if_without_parentheses",
         Entry::Content,
         input,
-        &[diag(
-            S025 {
-                found: "else if y {",
-                word: "an else if",
-                missing: NoteId::ParensAroundCondition,
-                fix: NoteId::WriteIt.with(["else if (y) {"]),
-                text: "else",
-                escaped: "@{\"else\"}",
-            },
-            at(input, "else", 0),
-            "else",
-        )],
+        &[if_without_parentheses(input, "y")],
     );
 }
 
@@ -162,83 +141,20 @@ fn a_match_without_parentheses_is_one_error() {
         "markup_match_without_parentheses",
         Entry::Content,
         input,
-        &[diag(
-            S025 {
-                found: "@match x {",
-                word: "a @match",
-                missing: NoteId::ParensAroundValue,
-                fix: NoteId::WriteIt.with(["@match (x) {"]),
-                text: "@match",
-                escaped: "\\@match",
-            },
-            at(input, "@match", 0),
-            "@match",
-        )],
+        &[without_parentheses(input, "@match", "x")],
     );
 }
 
+/// An `if` behind an `else` is code's own, so what stands in the place of its `{` is the error.
 #[test]
-fn a_catch_without_parentheses_is_one_error() {
-    let input = "<Boundary>@catch x { <p>a</p> }</Boundary>";
+fn an_else_if_with_no_block_before_a_javascript_comment_is_one_error_at_the_comment() {
+    let input = "component C(boolean a) {\n  <p>@if (a) { x } else if (a) /* b</p>\n}\n";
     assert_parse(
-        "markup_catch_without_parentheses",
-        Entry::Content,
-        input,
-        &[diag(
-            S025 {
-                found: "@catch x {",
-                word: "a @catch",
-                missing: NoteId::ParensAroundParameters,
-                fix: NoteId::WriteIt.with(["@catch (x, ctx) {"]),
-                text: "@catch",
-                escaped: "\\@catch",
-            },
-            at(input, "@catch", 0),
-            "@catch",
-        )],
-    );
-}
-
-/// The block is missing whatever stands in its place, and the error is at what does. A `/*` never
-/// closed isn't a `<!--`, which would hide the `{`: here it's read as the text it is in markup.
-#[test]
-fn an_if_with_no_block_before_two_characters_that_open_no_comment_is_one_error() {
-    let input = "component C(boolean a) {\n  <p>@if (a) /* b</p>\n}\n";
-    assert_parse(
-        "markup_if_without_block_before_a_slash_star",
+        "markup_else_if_without_block_before_a_slash_star",
         Entry::File,
         input,
         &[block_missing(input, "/*")],
     );
-}
-
-/// The same holds for each keyword that takes a block, and for the `//` of a JavaScript comment.
-#[test]
-fn a_keyword_with_no_block_before_a_javascript_comment_is_one_error_at_it() {
-    for (name, input, found) in [
-        (
-            "markup_if_without_block_before_two_slashes",
-            "component C(boolean a) {\n  <p>@if (a) // b</p>\n}\n",
-            "//",
-        ),
-        (
-            "markup_else_if_without_block_before_a_slash_star",
-            "component C(boolean a) {\n  <p>@if (a) { x } else if (a) /* b</p>\n}\n",
-            "/*",
-        ),
-        (
-            "markup_for_without_block_before_a_slash_star",
-            "component C() {\n  <p>@for (Row r of rows; key r.id) /* b</p>\n}\n",
-            "/*",
-        ),
-        (
-            "markup_match_without_block_before_a_slash_star",
-            "component C(Row r) {\n  <p>@match (r) /* b</p>\n}\n",
-            "/*",
-        ),
-    ] {
-        assert_parse(name, Entry::File, input, &[block_missing(input, found)]);
-    }
 }
 
 /// The error at the first `found` of `input`, which stands where a block's `{` should.
@@ -252,47 +168,4 @@ fn block_missing(input: &str, found: &str) -> Diag {
         at(input, found, 0),
         found,
     )
-}
-
-/// The errors of `<p>@if (`, the line comment `// {words}` and, below it, a `/* b` that the file
-/// ends in. "In code and in a `style` block, each is a compile error" (Lexical structure → Comments,
-/// rule 4).
-fn both_comments(input: &str, words: &str) -> [Diag; 2] {
-    let line = format!("// {words}");
-    let of_line = S003 {
-        sign: "//",
-        fix: NoteId::PutInCommentMarks,
-    };
-    [
-        diag(of_line, at(input, &line, 0), &line).safe(&format!("<!-- {words} -->")),
-        diag(S041 { sign: "/*" }, at(input, "/* b", 0), "/* b"),
-    ]
-}
-
-/// `/*` runs to the end of the file, so the `(` above it isn't one more mistake.
-#[test]
-fn javascript_comments_in_a_condition_the_file_ends_in_are_one_error_each() {
-    let input = "<p>@if (// a\n/* b";
-    assert_parse(
-        "javascript_comments_in_a_condition_the_file_ends_in",
-        Entry::Content,
-        input,
-        &both_comments(input, "a"),
-    );
-}
-
-/// The words in a comment change nothing: neither the errors nor the tree.
-#[test]
-fn keywords_in_a_javascript_comment_in_a_condition_change_nothing() {
-    let plain = check(Entry::Content, "<p>@if (// a\n/* b");
-    for words in ["@catch (", "@catch", "@if (a) { b }", "else {", "</p>"] {
-        let input = format!("<p>@if (// {words}\n/* b");
-        let checked = check(Entry::Content, &input);
-        assert_eq!(checked.diags, both_comments(&input, words), "{input:?}");
-        assert_eq!(
-            without_trivia(&checked.root()),
-            without_trivia(&plain.root()),
-            "{input:?}"
-        );
-    }
 }

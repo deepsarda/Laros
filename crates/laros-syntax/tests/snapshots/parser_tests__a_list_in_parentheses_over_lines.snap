@@ -27,5 +27,4 @@ SOURCE_FILE@0..35
       SLASH_GT@32..34 "/>"
   MARKUP_TEXT@34..35 "\n"
 === DIAGNOSTICS ===
-S120@12..14 "(["
-    right: items=@{…}
+S120.no-quotes@12..14 "(["

@@ -68,5 +68,4 @@ SOURCE_FILE@0..59
       GT@57..58 ">"
   MARKUP_TEXT@58..59 "\n"
 === DIAGNOSTICS ===
-S120@16..20 "{x>y"
-    right: href=@{…}
+S120.braces@16..20 "{x>y"

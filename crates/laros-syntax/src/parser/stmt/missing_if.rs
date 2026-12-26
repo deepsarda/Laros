@@ -9,8 +9,8 @@ use laros_base::TextRange;
 use laros_diagnostics::messages::S020;
 
 use crate::SyntaxKind;
-use crate::parser::markup::{else_with_if, parens_before_block};
 use crate::parser::stmt::parens::parens_then_brace;
+use crate::parser::stmt::word_advice::{else_with_if, parens_before_block};
 use crate::parser::{Parser, quoted, token};
 
 /// An `else if` that lacks its `if`: its header is next, from the `(`.

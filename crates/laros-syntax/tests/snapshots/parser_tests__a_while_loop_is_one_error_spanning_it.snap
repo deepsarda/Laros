@@ -39,5 +39,4 @@ SOURCE_FILE@0..32
       TAG_NAME@29..31 "h1"
       GT@31..32 ">"
 === DIAGNOSTICS ===
-S031@7..22 "while (true) {}"
-    found: while (true) {}
+S031.other@7..22 "while (true) {}"

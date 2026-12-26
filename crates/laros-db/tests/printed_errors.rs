@@ -87,8 +87,8 @@ fn mistakes_in_markup_are_marked_behind_hindi_and_an_emoji() {
     );
 }
 
-/// The two errors that Language specification → Markup → Text, rule 1 prints for braces, and the first of
-/// them for a `}`.
+/// Language specification → Markup → Text, rule 1: the errors of a name in braces, of an `if` without its `@`,
+/// and of a `}` alone, each with all that it can mean.
 #[test]
 fn bare_braces_and_an_if_without_its_at_are_marked_in_a_page() {
     let text = concat!(
@@ -103,19 +103,22 @@ fn bare_braces_and_an_if_without_its_at_are_marked_in_a_page() {
     assert_eq!(
         check(&[("routes/page.lr", text)]),
         concat!(
-            "error[S191]: braces in page text show up on the page as written (routes/page.lr:2).\n",
+            "error[S191]: Without an `@` in front, these braces would just be text (routes/page.lr:2).\n",
             "           2 |   <h1>Hello {name}</h1>\n",
             "             |             ^^^^^^\n",
-            "             Write @{name} for a value, or \\{ for a real brace.\n",
+            "             - To insert a value, write `@{name}` instead.\n",
+            "             - To keep the braces as text, put a `\\` in front of each: `\\{` and `\\}`.\n",
             "error[S192]: This `if` would show up on your page as text (routes/page.lr:4).\n",
             "           4 |     if (late) { <b>Hurry</b> }\n",
             "             |     ^^\n",
             "             - If it's code, put an `@` in front: `@if`.\n",
             "             - If it's part of your text, put a `\\` in front of each brace: `\\{` and `\\}`.\n",
-            "error[S191]: braces in page text show up on the page as written (routes/page.lr:6).\n",
+            "error[S191]: This brace would show up on your page (routes/page.lr:6).\n",
             "           6 |   <p>:-}</p>\n",
             "             |        ^\n",
-            "             Write @{name} for a value, or \\} for a real brace.\n",
+            "             - If it's left over, take it out.\n",
+            "             - If it belongs to a value, add the `@{` that's missing, for example: `@{name}`.\n",
+            "             - To show the brace itself, put a `\\` in front: `\\}`.\n",
             "3 errors\n",
             "Read more: laros explain S191\n",
         )

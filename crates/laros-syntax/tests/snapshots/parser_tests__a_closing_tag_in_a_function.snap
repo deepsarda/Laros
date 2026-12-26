@@ -46,5 +46,6 @@ SOURCE_FILE@0..44
       R_BRACE@42..43 "}"
   NEWLINE@43..44 "\n"
 === DIAGNOSTICS ===
-S061@37..41 "</p>"
+S061.named@37..41 "</p>"
     name: p
+    not safe: ""

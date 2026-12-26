@@ -32,7 +32,7 @@ mod tokens;
 
 use std::collections::VecDeque;
 
-use laros_base::FilePath;
+use laros_base::{FilePath, TextRange};
 use laros_diagnostics::Diagnostic;
 
 use crate::SyntaxKind;
@@ -52,7 +52,7 @@ use crate::parser::type_scan::TypeScans;
 pub(in crate::parser) use amend::ErrorId;
 pub(crate) use broken_string::SwallowedElse;
 use broken_string::{BrokenString, SwallowedBrackets};
-pub(crate) use context::{ClosingTags, CodeOf, Ctx, MarkupBody};
+pub(crate) use context::{ClosingTags, CodeOf, Ctx, MarkupBlock, MarkupBody};
 pub(crate) use error_args::{either, expected_found, is_junk, note, quoted, token};
 use errors::Errors;
 use hole::OpenHole;
@@ -161,6 +161,10 @@ pub(crate) struct Parser<'a> {
     broken_string: Option<BrokenString>,
     /// The brackets in the text of the string left open last.
     swallowed: SwallowedBrackets,
+    /// The last token of the last `else` in code, behind which no other `else` belongs to its `if`.
+    pub(super) last_else: Option<TextRange>,
+    /// JSX's `<>` that no `</>` has closed yet, each with its error if that has a quick fix.
+    pub(super) open_groups: Vec<Option<(TextRange, ErrorId)>>,
     /// The word read last as the keyword it misspells.
     misspelled: Option<MisspelledWord>,
     /// The refused `return`s that nothing stands below yet, as far as the statements are read.
@@ -228,6 +232,8 @@ impl<'a> Parser<'a> {
             reads_back: false,
             broken_string: None,
             swallowed: SwallowedBrackets::default(),
+            last_else: None,
+            open_groups: Vec::new(),
             misspelled: None,
             early_returns: Vec::new(),
             last_returns: Vec::new(),

@@ -32,3 +32,4 @@ SOURCE_FILE@0..21
 S122@9..12 "</>"
     name:
     open: b
+    safe: "</b>"

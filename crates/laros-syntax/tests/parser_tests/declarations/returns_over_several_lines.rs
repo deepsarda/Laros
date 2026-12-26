@@ -5,7 +5,7 @@
 
 use super::returns_in_a_body_of_markup::{NOTHING, no_return};
 use crate::around::assert_none;
-use crate::markup::bare;
+use crate::markup::{bare, borrowed};
 use crate::{Diag, Entry, at, check};
 
 /// Bodies with a `return` in the `§`.
@@ -149,6 +149,7 @@ fn returned_markup_over_several_lines_only_loses_its_return_whatever_stands_in_i
 /// error for a line).
 #[test]
 fn returned_markup_with_a_test_in_bare_braces_has_an_error_for_each_mistake() {
+    let condition = "{a && <p>x</p>}";
     let markups = [
         "(\n    <div>{a && <p>x</p>}</div>\n  )",
         "(\n    <div>\n      {a ?? (\n        <p>x</p>\n      )}\n    </div>\n  )",
@@ -160,11 +161,13 @@ fn returned_markup_with_a_test_in_bare_braces_has_an_error_for_each_mistake() {
         for markup in markups {
             let input = file.replace('§', &format!("return {markup}"));
             let checked = check(Entry::File, &input);
-            let brace = at(&input, "{a", 0).start;
-            let both = [
-                no_return(start, whose, ONLY_THE_WORD).safe(""),
-                bare(&input, brace..brace + 1),
-            ];
+            let braces = if markup.contains(condition) {
+                borrowed("{… && …}", &input, at(&input, condition, 0))
+            } else {
+                let brace = at(&input, "{a", 0).start;
+                bare(&input, brace..brace + 1)
+            };
+            let both = [no_return(start, whose, ONLY_THE_WORD).safe(""), braces];
             let lines = if markup.contains('\n') { 2 } else { 1 };
             if checked.diags != both[..lines] || checked.found != both {
                 wrong.push(format!(

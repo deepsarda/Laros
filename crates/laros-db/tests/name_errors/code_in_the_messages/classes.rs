@@ -352,13 +352,6 @@ pub(super) const ROWS: &[Row] = &[
             ),
         ],
     ),
-    // React's `Fragment` as a tag's name, which has no code in its advice.
-    row(
-        Code::S121,
-        IN_A_COMPONENT,
-        "<React.Fragment><p>a</p></React.Fragment>",
-        &[],
-    ),
     // A `self` where a parameter goes.
     row(
         Code::S188,

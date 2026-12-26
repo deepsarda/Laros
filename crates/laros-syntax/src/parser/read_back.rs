@@ -9,7 +9,6 @@ use std::sync::Arc;
 use laros_base::TextRange;
 use laros_diagnostics::{MessageLine, NoteId, enough_to_show};
 
-use crate::ast::{AstNode, TagAttribute};
 use crate::lexer::Mode;
 use crate::parser::event::replay;
 use crate::parser::loop_text::{InLaros, Tokens, header_in_laros};
@@ -103,25 +102,19 @@ impl Parser<'_> {
 
     /// The node of `written` as an attribute's value, when it's one without any error.
     pub(in crate::parser) fn attribute_value(&self, written: &str) -> Option<SyntaxNode> {
-        let attribute = self.tag_with(&format!("a={written}"))?.next()?;
-        let value = attribute.children().last()?;
+        let root = self.read_without_errors(&format!("<x a={written}/>"), |p| {
+            p.switch_mode(Mode::Content);
+            markup::parse_content_until(p, None);
+            true
+        })?;
+        let is_attribute = |node: &SyntaxNode| node.kind() == SyntaxKind::TAG_ATTRIBUTE;
+        let value = root.descendants().find(is_attribute)?.children().last()?;
         let is_value = matches!(
             value.kind(),
             SyntaxKind::ATTR_VALUE_STR | SyntaxKind::ATTR_VALUE_HOLE
         );
         let is_whole = usize::from(value.text_range().len()) == written.len();
         (is_value && is_whole).then_some(value)
-    }
-
-    /// The names of the attributes that `written` is, when they have no error.
-    pub(in crate::parser) fn attributes_in(&self, written: &str) -> Option<Vec<String>> {
-        let attributes = self.tag_with(written)?;
-        attributes
-            .map(|attribute| {
-                let name = TagAttribute::cast(attribute)?.name_token()?;
-                Some(name.text().to_owned())
-            })
-            .collect()
     }
 
     /// Whether `code` is right among the statements of a component's body.
@@ -133,18 +126,6 @@ impl Parser<'_> {
             is_whole
         });
         read.is_some()
-    }
-
-    /// The attributes of a tag that `written` stands in, when nothing in it has an error.
-    fn tag_with(&self, written: &str) -> Option<impl Iterator<Item = SyntaxNode>> {
-        let root = self.read_without_errors(&format!("<x {written}/>"), |p| {
-            p.switch_mode(Mode::Content);
-            markup::parse_content_until(p, None);
-            true
-        })?;
-        let is_attribute = |node: &SyntaxNode| node.kind() == SyntaxKind::TAG_ATTRIBUTE;
-        let tag = root.descendants().find(is_attribute)?.parent()?;
-        Some(tag.children().filter(is_attribute))
     }
 
     /// The tree of `text`, which `read` reads and tells whether that's all of it, when nothing in it

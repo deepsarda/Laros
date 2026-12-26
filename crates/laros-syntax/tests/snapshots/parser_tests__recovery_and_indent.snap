@@ -243,12 +243,13 @@ behind: ++@68..70 "++"
 S065@111..111 ""
     sign: =
     what: MissingValue
-S083@121..123 "<b"
+S083.still-open@125..130 "</li>"
     name: b
     outer: li
-    before: <li><b>x
-S061@138..143 "</ul>"
+    not safe: "</b>" over 125..125
+S061.named@138..143 "</ul>"
     name: ul
+    not safe: ""
 S021@193..194 "{"
     open: {
     close: CloseBlock

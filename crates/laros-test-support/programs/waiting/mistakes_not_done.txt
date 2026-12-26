@@ -30,7 +30,6 @@ A `switch` whose cases end in `break`
 A `throw` behind an `if`, without braces
 A `throw` of a text, and one in a lambda
 A `try` with a `finally`
-A `}` left over in page text
 A `}` too many
 A backtick with a `\` in front
 A binary number that starts with a capital letter
@@ -39,7 +38,6 @@ A block and a map of the config behind a `=`
 A block behind a call
 A block without braces that goes on below
 A byte-order mark in the middle of a file
-A calculation in braces
 A call at the top of a file
 A call at the top of a server file
 A call of a function that's nowhere
@@ -79,8 +77,6 @@ A forgotten `)` of a call
 A forgotten `)` of a header
 A forgotten `}` of an inner block
 A forgotten `}` of an insertion
-A forgotten closing tag
-A fragment
 A function below the settings
 A function called like an import
 A function for every type, whose types stand behind their names
@@ -125,7 +121,6 @@ A longer type behind the name that isn't one in Laros
 A longer type behind the name that's one in Laros too
 A loop at the top of a file
 A lowercase component, or an uppercase function
-A misspelled closing tag
 A misspelled name that a new value is written to
 A name and a `* as` in one import
 A name and a list in one import
@@ -236,8 +231,6 @@ A union with its cases in braces
 A union with its cases in braces over lines
 A union with no sign at all
 A union without its equals sign
-A value in braces between an attribute's quotes
-A value in braces in an attribute's text
 A value that calls a function which needs something from below
 A value used above its declaration
 A variable of `env` with no type
@@ -250,7 +243,6 @@ A variable with a `-` in its name
 A variable with two `-` in its name
 A variable without a value, whose type has no empty one
 A whole file whose lines end in a carriage return alone
-An `@for` without a key
 An `assert` outside a `test`
 An `elif` below the `}`
 An `elif` without parentheses
@@ -267,9 +259,7 @@ An address with a space in it, in a style
 An address without its quotes
 An arrow function in a constant
 An arrow in front of a function's braces
-An assignment as a handler
 An attribute or a clause on a function of an interface
-An attribute with `{…}`
 An early `return null`
 An early `return`
 An effect in a store
@@ -277,6 +267,7 @@ An emoji written as two numbers without their braces
 An empty interface that extends another
 An environment variable written the way servers write it
 An equals sign behind a token's name
+An event as a text, with a name of React's
 An exported function in a variable
 An import's path without its quotes
 An interface of fields on one line that extends another
@@ -294,7 +285,6 @@ Backticks behind a member, with a value in them
 Blocks without braces between tags
 Blocks without braces, on one line
 Blocks without braces, on the line below
-Closing tags the wrong way round
 Code at the top of a file
 Colors with no `tokens` around them
 Components kept in a constant
@@ -344,7 +334,6 @@ Something to do in a store
 Tests between tags that are only partly in parentheses
 Tests that are only partly in parentheses
 Tests without their parentheses
-Text beside the tags of a body
 Text in front of the last `"""`
 Text in single quotes
 Text that touches a tag in a body
@@ -396,8 +385,6 @@ Words that start a statement, spelled wrong
 `"use client"` with a `;`, above an import
 `"use server"`
 `$state`
-`${name}`
-`${…}` in an attribute's quotes
 `'use client'` in single quotes
 `...` in front of a parameter whose type stands behind it
 `:` in `env`
@@ -444,7 +431,6 @@ Words that start a statement, spelled wrong
 `fn add(a: i32) -> i32`
 `for (…) { … }` in a tag, with no `@`
 `if (let …)` and `if (const …)`
-`if (…) { … }` in a tag, with no `@`
 `if let`
 `if let` with a case, and its `else`
 `impl<T>`
@@ -459,7 +445,6 @@ Words that start a statement, spelled wrong
 `new` with a class of one's own
 `not` in front of a comparison
 `null` in a union
-`onClick={…}`
 `params` taken apart in a page
 `private async` in front of a function
 `private` and `public` in a store
@@ -483,7 +468,6 @@ Words that start a statement, spelled wrong
 `self` outside an `impl`
 `string | null`
 `string[]`
-`style={{ … }}`
 `switch`
 `switch`, spelled wrong
 `try` and `catch`
@@ -495,14 +479,6 @@ Words that start a statement, spelled wrong
 `where` on a record or a component
 `while let`
 `x = 5` with no type
-`{#each names as name}`
-`{#if open}`
-`{...props}` on a tag
-`{/* note */}`
-`{names.map(…)}`
-`{name}`
-`{open && <p/>}`
-`{open ? <a/> : <b/>}`
-`{{ name }}`
+`{#each names as name}` with Laros's sign in front of the name
 `| null` behind a type, in every place
 `|v| v + 1`

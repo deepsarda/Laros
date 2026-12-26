@@ -112,8 +112,7 @@ fn an_item_on_another_items_line() {
 }
 
 /// `...` before the last value of a `@{ }` is the one mistake: it isn't Laros. That it's no
-/// constant either (S092, "holds constants and then its value") would be a second message for
-/// it. In an example it's code left out.
+/// constant either (S031) would be a second message for it. In an example it's code left out.
 #[test]
 fn a_placeholder_before_an_insertions_value_is_one_error_in_a_file_and_none_in_an_example() {
     let input = concat!(

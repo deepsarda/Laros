@@ -25,5 +25,5 @@ SOURCE_FILE@0..19
       GT@17..18 ">"
   MARKUP_TEXT@18..19 "\n"
 === DIAGNOSTICS ===
-S120@8..9 "/"
-    right: href="/"
+S120.no-quotes@8..9 "/"
+    not safe: "\"/\""

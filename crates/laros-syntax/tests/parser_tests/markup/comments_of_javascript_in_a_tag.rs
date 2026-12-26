@@ -10,9 +10,8 @@ use laros_diagnostics::{
     messages::{S003, S046},
 };
 
-use super::bad_value;
 use super::start_tags_with_a_slip::no_attribute;
-use crate::around::{around, assert_none, differs};
+use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
 use crate::recovery::{mistakes, one_for_each_line};
 use crate::{Diag, Entry, check, diag};
@@ -101,45 +100,6 @@ fn a_javascript_comment_before_an_attributes_value_is_its_own_error_and_the_valu
     assert_none(&wrong, VALUES.len() * COMMENTS.len());
 }
 
-/// A `/*` never closed ends before the tag's `>`, or at its line's end, so the tag and what follows
-/// read on (the lexer's `a_slash_star_left_open_in_a_tag_ends_at_its_line`). The value is lost in it,
-/// so the comment is what stands in the value's place. With nothing in it, `/*` may be a path.
-#[test]
-fn a_slash_star_left_open_before_a_value_is_one_error_and_the_tag_keeps_its_end() {
-    let tags = [
-        (Entry::Content, "<p §>z</p>\n<i>w</i>\n"),
-        (Entry::Content, "<p id=\"d\" §>z</p>\n<i>w</i>\n"),
-        (Entry::Content, "<p §\n  b=\"c\">z</p>\n<i>w</i>\n"),
-        (
-            Entry::File,
-            "component C() {\n  <p §>z</p>\n  <i>w</i>\n}\nrecord R { string s }\n",
-        ),
-        (Entry::Body, "x = <p §>z</p>\ny = 1\n"),
-    ];
-    let left_open = [
-        ("a=", "/* x \"y\"", "a=\"…\""),
-        ("a=", "/* \"y\"", "a=\"…\""),
-        ("a= ", "/* x \"y\"", "a=\"…\""),
-        ("a=", "/* x @{y}", "a=\"…\""),
-        ("a=", "/* x", "a=\"…\""),
-        ("a=", "/*", "a=\"/*\""),
-    ];
-    let mut wrong = Vec::new();
-    for tag in tags {
-        for (name, comment, fix) in left_open {
-            let written = format!("{name}{comment}");
-            wrong.extend(differs(tag, &written, "a=\"y\"", |start| {
-                let start = start + name.len();
-                Diag {
-                    at: start..start + comment.len(),
-                    ..bad_value(comment, comment, fix)
-                }
-            }));
-        }
-    }
-    assert_none(&wrong, tags.len() * left_open.len());
-}
-
 /// "An ordinary string sits on one line, and so does the code inside a `@{ }`" (Language specification →
 /// Lexical structure → Strings), so there the comment ends with the line, and takes the hole's `}` with
 /// it: the one error is the hole's. A `*/` below isn't the comment's.
@@ -222,89 +182,4 @@ fn braces_with_a_comment_in_a_tag_are_one_error_over_them_and_the_tag_goes_on() 
         }
     }
     assert_none(&wrong, TAGS.len() * braces.len());
-}
-
-/// Braces whose comment takes the rest of their line, their own `}` where they have one, and what
-/// they stand in: among the attributes, and as a value.
-const LEFT_OPEN: [&str; 14] = [
-    "{ // x",
-    "{ // x }",
-    "{// x}",
-    "{ y // x }",
-    "{ /* x",
-    "{ /* x }",
-    "{/* x}",
-    "{ y /* x }",
-    "{f( // x",
-    "{f( // x)}",
-    "{f( /* x",
-    "{f( /* x)}",
-    // The braces close on the line below, or don't.
-    "{ /* x\n    y }",
-    "{ /* x\n    y",
-];
-
-/// "What a broken string swallowed ends at that line too, with no error of its own … a start tag, its
-/// element" (Compiler → 10. The front end → The parser → Recovery, rule 3), and so does what a comment
-/// took. So the one error is the braces', up to the end of their line, and the lines below read as they
-/// do below a whole tag. The comment never ends, so it's quoted as the text it is.
-#[test]
-fn braces_whose_comment_takes_the_rest_of_the_line_are_one_error_and_the_lines_below_read_on() {
-    let lines = [
-        (Entry::Content, "", ">c</b>\n", "<i>w</i>\n@{y}\n"),
-        (Entry::Content, "", " />\n", "<i>w</i>\n@{y}\n"),
-        (Entry::Content, "<p>a ", ">c</b></p>\n", "<i>w</i>\n@{y}\n"),
-        (
-            Entry::File,
-            "component C() {\n  ",
-            ">c</b>\n",
-            "  <i>w</i>\n}\nrecord R { string s }\n",
-        ),
-        (Entry::Body, "x = ", ">c</b>\n", "y = 1\nf(y)\n"),
-    ];
-    let mut wrong = Vec::new();
-    let mut all = 0;
-    for (entry, before, rest, below) in lines {
-        for name in ["", "a="] {
-            for braces in LEFT_OPEN {
-                all += 1;
-                let head = format!("{before}<b {name}");
-                let line = format!("{head}{braces}{rest}");
-                let input = format!("{line}{below}");
-                let checked = check(entry, &input);
-                let taken = line[head.len()..].lines().next().unwrap_or_default();
-                let error = if name.is_empty() {
-                    no_attribute(taken, taken)
-                } else {
-                    bad_value(taken, taken, "a=@{…}")
-                };
-                let expected = Diag {
-                    at: head.len()..head.len() + taken.len(),
-                    ..error
-                };
-
-                let whole = format!("{before}<b{rest}");
-                let meant = check(entry, &format!("{whole}{below}"));
-                assert_eq!(meant.diags, [], "{whole:?}");
-                let same = around(&checked.root(), &(line_start(entry, before)..line.len()))
-                    == around(&meant.root(), &(line_start(entry, before)..whole.len()));
-                if checked.diags != [expected] || !same {
-                    wrong.push(format!(
-                        "{input:?}, same below: {same}\n  {:?}",
-                        checked.diags
-                    ));
-                }
-            }
-        }
-    }
-    assert_none(&wrong, all);
-}
-
-/// Where the line's own part of the tree starts: a component's name and brace aren't in it.
-fn line_start(entry: Entry, before: &str) -> usize {
-    if matches!(entry, Entry::File) {
-        before.len()
-    } else {
-        0
-    }
 }

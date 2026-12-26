@@ -124,10 +124,6 @@ fn an_else_if_of_another_language_is_one_error_whatever_text_its_header_holds() 
             "if (z) { g() }\n§ { h() } else { k() }\ny = 2\n",
         ),
         (Entry::Body, "x = if (z) { 1 } § { 2 } else { 3 }\ny = 2\n"),
-        (
-            Entry::Content,
-            "@if (z) { <b>g</b> } § { <b>h</b> }<i>c</i>",
-        ),
     ];
     let (mut wrong, mut all) = (Vec::new(), 0);
     for word in ["elif", "elsif", "elseif"] {

@@ -2,25 +2,16 @@
 //! written as a string (Language specification → Modules → Imports, rules 2 and 6), and a test's
 //! name (Declarations → Other declarations, rule 8).
 
-use laros_diagnostics::messages::{S007, S046, S160};
+use laros_diagnostics::{
+    Message,
+    messages::{S007, S046, S160},
+};
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-/// What the message calls each of the three, and the one it writes out as an example.
-const PATH: (&str, &str) = ("the path of an import", "\"~/lib/words\"");
-const EXPORT: (&str, &str) = ("the name of an export", "\"$t\"");
-const TEST: (&str, &str) = ("the name of a test", "test \"adds two numbers\"");
-
 /// The one error of a string, at its first `@{…}`, the `nth` `hole` of the input.
-fn plain_text(input: &str, hole: &str, nth: usize, (what, example): (&str, &str)) -> Diag {
-    diag(
-        S160 {
-            what,
-            in_full: example,
-        },
-        at(input, hole, nth),
-        hole,
-    )
+fn plain_text(input: &str, hole: &str, nth: usize, says: impl Into<Message>) -> Diag {
+    diag(says, at(input, hole, nth), hole)
 }
 
 #[test]
@@ -33,7 +24,7 @@ fn an_import_path_with_a_hole_is_one_error() {
         "import { i } from \"./i\"\n",
         "function void f() { }\n",
     );
-    let path = |hole| plain_text(input, hole, 0, PATH);
+    let path = |hole| plain_text(input, hole, 0, S160::Path {});
     assert_parse(
         "import_paths_with_holes",
         Entry::File,
@@ -49,7 +40,7 @@ fn an_exported_name_with_a_hole_is_one_error() {
         "import { \"aria-label\" as label, \"x@{1}y@{2}\" as z, d } from \"pkg\"\n",
         "function void f() { }\n",
     );
-    let name = |hole| plain_text(input, hole, 0, EXPORT);
+    let name = |hole| plain_text(input, hole, 0, S160::ExportedName {});
     assert_parse(
         "exported_names_with_holes",
         Entry::File,
@@ -65,7 +56,7 @@ fn a_tests_name_with_a_hole_is_one_error() {
         "test \"a @{\"b\"} c @{d}\" { assert \"@{e}\" == \"f\" }\n",
         "test \"adds one\" { assert 1 == 1 }\n",
     );
-    let name = |hole| plain_text(input, hole, 0, TEST);
+    let name = |hole| plain_text(input, hole, 0, S160::TestName {});
     assert_parse(
         "test_names_with_holes",
         Entry::File,
@@ -108,7 +99,7 @@ fn one_left_open_is_one_error_and_what_stands_below_it_stays() {
         input,
         &[
             open_string(0),
-            plain_text(input, "@{d", 0, PATH),
+            plain_text(input, "@{d", 0, S160::Path {}),
             open_string(2),
         ],
     );
@@ -127,8 +118,8 @@ fn an_empty_hole_is_the_same_error() {
         Entry::File,
         input,
         &[
-            plain_text(input, "@{}", 0, PATH),
-            plain_text(input, "@{}", 1, TEST),
+            plain_text(input, "@{}", 0, S160::Path {}),
+            plain_text(input, "@{}", 1, S160::TestName {}),
         ],
     );
 }

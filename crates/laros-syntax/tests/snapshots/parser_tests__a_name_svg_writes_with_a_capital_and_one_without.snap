@@ -34,5 +34,5 @@ SOURCE_FILE@0..48
       GT@46..47 ">"
   MARKUP_TEXT@47..48 "\n"
 === DIAGNOSTICS ===
-S129@23..30 "viewbox"
+S129.any-other@23..30 "viewbox"
     name: viewbox

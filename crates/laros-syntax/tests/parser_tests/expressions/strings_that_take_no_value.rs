@@ -4,7 +4,7 @@
 //! a `${` has elsewhere is found too, but it says how to insert a value, which would only lead to this one.
 
 use laros_diagnostics::{
-    Code, NoteId,
+    Code, Message, NoteId,
     messages::{S006, S007, S009, S160},
 };
 
@@ -22,8 +22,8 @@ struct Place {
 enum Holds {
     /// What a value is compared with.
     Pattern,
-    /// Plain text: what the message calls the string, and its example of one.
-    PlainText(&'static str, &'static str),
+    /// Plain text, with what the message says there.
+    PlainText(fn() -> Message),
 }
 
 const PATTERNS: [Place; 5] = [
@@ -39,20 +39,16 @@ const PLAIN_TEXTS: [Place; 6] = [
     a_path("import a from \"§\"\n"),
     a_path("import * as a from \"§\"\n"),
     a_path("import \"§\"\n"),
-    plain_text(
-        "import { \"§\" as a } from \"b\"\n",
-        "the name of an export",
-        "\"$t\"",
-    ),
-    plain_text(
-        "test \"§\" { assert 1 == 1 }\n",
-        "the name of a test",
-        "test \"adds two numbers\"",
-    ),
+    plain_text("import { \"§\" as a } from \"b\"\n", || {
+        S160::ExportedName {}.into()
+    }),
+    plain_text("test \"§\" { assert 1 == 1 }\n", || {
+        S160::TestName {}.into()
+    }),
 ];
 
 const fn a_path(code: &'static str) -> Place {
-    plain_text(code, "the path of an import", "\"~/lib/words\"")
+    plain_text(code, || S160::Path {}.into())
 }
 
 const fn pattern(code: &'static str) -> Place {
@@ -63,11 +59,11 @@ const fn pattern(code: &'static str) -> Place {
     }
 }
 
-const fn plain_text(code: &'static str, what: &'static str, example: &'static str) -> Place {
+const fn plain_text(code: &'static str, says: fn() -> Message) -> Place {
     Place {
         entry: Entry::File,
         code,
-        holds: Holds::PlainText(what, example),
+        holds: Holds::PlainText(says),
     }
 }
 
@@ -82,14 +78,7 @@ impl Place {
         let at = self.start() + start..self.start() + start + hole.len();
         match self.holds {
             Holds::Pattern => takes_no_value(at, hole),
-            Holds::PlainText(what, example) => diag(
-                S160 {
-                    what,
-                    in_full: example,
-                },
-                at,
-                hole,
-            ),
+            Holds::PlainText(says) => diag(says(), at, hole),
         }
     }
 

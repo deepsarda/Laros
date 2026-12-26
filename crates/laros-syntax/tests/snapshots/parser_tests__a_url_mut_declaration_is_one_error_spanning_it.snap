@@ -43,5 +43,4 @@ SOURCE_FILE@0..38
       TAG_NAME@35..37 "h1"
       GT@37..38 ">"
 === DIAGNOSTICS ===
-S031@7..28 "url mut string q = \"\""
-    found: url mut string q = ""
+S031.other@7..28 "url mut string q = \"\""

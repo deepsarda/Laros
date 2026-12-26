@@ -1,0 +1,47 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (53 bytes, trailing-lf) ===
+function void f() {
+  style { .a { color: red; } }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..53
+  FUNCTION_DECL@0..52
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..17
+      L_PAREN@15..16 "("
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..52
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      STYLE_BLOCK@22..50
+        NAME@22..27 "style"
+        WHITESPACE@27..28 " "
+        L_BRACE@28..29 "{"
+        WHITESPACE@29..30 " "
+        CSS_TEXT@30..32 ".a"
+        WHITESPACE@32..33 " "
+        CSS_L_BRACE@33..34 "{"
+        WHITESPACE@34..35 " "
+        CSS_TEXT@35..41 "color:"
+        WHITESPACE@41..42 " "
+        CSS_TEXT@42..46 "red;"
+        WHITESPACE@46..47 " "
+        CSS_R_BRACE@47..48 "}"
+        WHITESPACE@48..49 " "
+        R_BRACE@49..50 "}"
+      NEWLINE@50..51 "\n"
+      R_BRACE@51..52 "}"
+  NEWLINE@52..53 "\n"
+=== DIAGNOSTICS ===
+S028@22..27 "style"

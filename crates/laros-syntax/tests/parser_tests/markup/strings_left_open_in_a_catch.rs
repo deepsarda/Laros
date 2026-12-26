@@ -207,8 +207,9 @@ fn a_catch_cut_off_in_its_names_leaves_its_parenthesis_and_its_boundary_open() {
         ("a_catch_cut_off_after_its_first_name", "e"),
     ] {
         let input = in_a_catch(names);
+        let end = at(&input, "\n}", 0).start;
         let expected = [
-            boundary_left_open(&input),
+            boundary_left_open(&input).not_safe_over(end..end, "</Boundary>"),
             left_open(&input, "(", 1, NoteId::Quoted.with([")"])),
         ];
         assert_the_first_is_shown(name, Entry::File, &input, &expected);

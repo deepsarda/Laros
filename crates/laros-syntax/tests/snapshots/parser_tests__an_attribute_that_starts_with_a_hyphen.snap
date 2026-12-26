@@ -48,4 +48,3 @@ SOURCE_FILE@0..32
   MARKUP_TEXT@31..32 "\n"
 === DIAGNOSTICS ===
 S078@3..9 "-b=\"x\""
-    found: -b="x"

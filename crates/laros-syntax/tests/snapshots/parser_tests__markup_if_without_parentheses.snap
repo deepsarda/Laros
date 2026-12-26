@@ -33,9 +33,6 @@ SOURCE_FILE@0..18
       GT@17..18 ">"
 === DIAGNOSTICS ===
 S025@3..6 "@if"
-    found: @if x {
-    word: an @if
-    missing: ParensAroundCondition
-    fix: WriteIt(@if (x) {)
-    text: @if
-    escaped: \@if
+    word: if
+    example: @if (open) { <p>Open</p> }
+    not safe: "(x)" over 7..8

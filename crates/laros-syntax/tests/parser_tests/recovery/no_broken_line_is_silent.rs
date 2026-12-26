@@ -95,7 +95,7 @@ fn a_head_entry_that_is_none_is_one_error_whatever_it_holds() {
             name,
             Entry::File,
             &input,
-            &[diag(S097 { found: entry }, at(&input, entry, 0), entry)],
+            &[diag(S097::AnythingElse {}, at(&input, entry, 0), entry)],
         );
     }
 }

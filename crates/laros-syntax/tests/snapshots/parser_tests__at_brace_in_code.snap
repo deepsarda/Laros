@@ -26,3 +26,4 @@ SOURCE_FILE@0..18
   NEWLINE@17..18 "\n"
 === DIAGNOSTICS ===
 S062@11..13 "@{"
+    safe: " 1 " over 11..17

@@ -36,4 +36,3 @@ SOURCE_FILE@0..28
   MARKUP_TEXT@27..28 "\n"
 === DIAGNOSTICS ===
 S078@7..14 "\">b</p>"
-    found: ">b</p>

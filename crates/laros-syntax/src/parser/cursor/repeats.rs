@@ -69,7 +69,7 @@ impl Errors {
         }
         let same_mistake = merged(&mut same_mistake);
         for rec in &mut self.list {
-            let is_element = matches!(rec.error.code(), Code::S082 | Code::S083 | Code::S084);
+            let is_element = matches!(rec.error.code(), Code::S082 | Code::S083);
             let is_unclosed = is_element || !closes_of(rec, text).is_empty();
             rec.error.repeats |= is_unclosed && is_covered(&same_mistake, rec.range);
         }

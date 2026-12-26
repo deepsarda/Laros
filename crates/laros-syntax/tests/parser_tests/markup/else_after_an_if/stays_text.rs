@@ -117,6 +117,7 @@ fn bare_braces_after_such_an_else_are_one_error() {
         ("<p>@if (a) {}<i>x</i> else «{ y }»</p>", "@{y}"),
         ("<p>@if (a) {} @{b} else «{ y }»</p>", "@{y}"),
         ("<p>@if (a) {} @{\"else\"} «{ x }»</p>", "@{x}"),
+        ("<p>@if (a) {} esle «{ x }»</p>", "@{x}"),
         ("<p>else «{ x }» else if (b) { y }</p>", "@{x}"),
         (
             "<ul>@for (T x of xs; key x.id) {} else «{ y }»</ul>",

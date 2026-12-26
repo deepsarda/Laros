@@ -72,7 +72,7 @@ SOURCE_FILE@0..54
       GT@52..53 ">"
   MARKUP_TEXT@53..54 "\n"
 === DIAGNOSTICS ===
-S130@30..34 "else"
+S075.second-in-page-text@30..34 "else"
 S065@44..44 ""
     sign: +
     what: MissingValue

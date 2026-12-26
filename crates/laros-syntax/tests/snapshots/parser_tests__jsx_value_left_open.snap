@@ -26,5 +26,4 @@ SOURCE_FILE@0..18
     CONTENT@17..18
       MARKUP_TEXT@17..18 "\n"
 === DIAGNOSTICS ===
-S120@8..17 "{x>hi</a>"
-    right: href=@{…}
+S120.braces@8..17 "{x>hi</a>"

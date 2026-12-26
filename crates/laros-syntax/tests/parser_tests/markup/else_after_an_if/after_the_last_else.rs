@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S065, S130},
+    messages::{S065, S075},
 };
 use laros_syntax::SyntaxKind;
 
@@ -15,45 +15,61 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 /// The error at `written`, the `nth` of `input`: the `else` or `@else` that has nothing to
 /// continue.
 fn nothing_to_continue(input: &str, written: &str, nth: usize) -> Diag {
-    diag(S130 {}, at(input, written, nth), written)
+    diag(S075::SecondInPageText {}, at(input, written, nth), written)
+}
+
+/// The same, with the quick fix that keeps the `else` and its `block` as text.
+fn kept_as_text(input: &str, written: &str, nth: usize, block: &str) -> Diag {
+    let start = at(input, written, nth).start;
+    let end = start + input[start..].find(block).expect("the block") + block.len();
+    let inside = &block[1..block.len() - 1];
+    nothing_to_continue(input, written, nth)
+        .not_safe_over(start..end, &format!("@{{\"else\"}} \\{{{inside}\\}}"))
 }
 
 #[test]
 fn a_second_else_is_one_error_at_it() {
-    for (name, input) in [
+    for (name, input, nth, block) in [
         (
             "second_else_on_the_line",
             "<div>@if (a) { <b>1</b> } else { <b>2</b> } else { <b>3</b> }</div>\n",
+            1,
+            "{ <b>3</b> }",
         ),
         (
             "second_else_with_no_space",
             "<div>@if (a) {}else {}else {}</div>\n",
+            1,
+            "{}",
         ),
         (
             "second_else_after_a_comment_on_another_line",
             "<div>\n  @if (a) { x }\n  else { y }\n  <!-- c -->\n  else { z }\n</div>\n",
-        ),
-        (
-            "second_else_before_an_if",
-            "<div>@if (a) { x } else { y } else if (b) { z }</div>\n",
+            1,
+            "{ z }",
         ),
         (
             "second_else_after_an_else_if",
             "<div>@if (a) { x } else if (b) { y } else { z } else { w }</div>\n",
+            2,
+            "{ w }",
         ),
     ] {
-        let nth = if input.contains("else if (b) { y }") {
-            2
-        } else {
-            1
-        };
-        assert_parse(
-            name,
-            Entry::Content,
-            input,
-            &[nothing_to_continue(input, "else", nth)],
-        );
+        let error = kept_as_text(input, "else", nth, block);
+        assert_parse(name, Entry::Content, input, &[error]);
     }
+}
+
+/// An `else if` there is most likely code, so nothing is written for it.
+#[test]
+fn an_else_if_after_the_last_else_is_one_error_with_no_quick_fix() {
+    let input = "<div>@if (a) { x } else { y } else if (b) { z }</div>\n";
+    assert_parse(
+        "second_else_before_an_if",
+        Entry::Content,
+        input,
+        &[nothing_to_continue(input, "else", 1)],
+    );
 }
 
 /// The `@` is no mistake of its own: the whole `@else` is the one that goes.
@@ -64,21 +80,7 @@ fn an_at_else_after_the_last_else_is_one_error_over_it() {
         "at_else_after_the_last_else",
         Entry::Content,
         input,
-        &[nothing_to_continue(input, "@else", 0)],
-    );
-}
-
-#[test]
-fn each_else_after_the_last_one_is_an_error() {
-    let input = "<div>@if (a) { x } else { y } else { z }\n  else if (b) { w }</div>\n";
-    assert_parse(
-        "two_elses_after_the_last_one",
-        Entry::Content,
-        input,
-        &[
-            nothing_to_continue(input, "else", 1),
-            nothing_to_continue(input, "else", 2),
-        ],
+        &[kept_as_text(input, "@else", 0, "{ z }")],
     );
 }
 

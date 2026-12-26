@@ -31,14 +31,14 @@ page Home() {
 
 === `${name}`
 From: JS.
-No quick fix: in React the `$` shows up on the page, and in a string it doesn't.
+The quick fix goes by a string's meaning. In React the `$` shows up on the page.
 --- wrong, routes/page.lr
 page Home() {
   string title = "Asha"
   <h1>Hello ${title}</h1>
-!! S191.dollar-sign  name: title
+!! S193.dollar-sign
 }
---- corrected
+--- after the quick fix
 page Home() {
   string title = "Asha"
   <h1>Hello @{title}</h1>
@@ -179,8 +179,45 @@ page Home() {
   <div>@if (shown) { <p>Open</p> }</div>
 }
 
+=== Code in braces that shows a value
+From: React, Svelte.
+A `&&`, a `? :` or a `.map(…)` inside of it doesn't make it a condition, a choice or a list.
+--- wrong, in a component
+<div>
+  <p>«{»name ?? "a"}</p>
+!! S191.anything-else
+  <p>«{»open || ready}</p>
+!! S191.anything-else
+  <p>«{»text(open && ready)}</p>
+!! S191.anything-else
+  <p>«{»"a && b"}</p>
+!! S191.anything-else
+  <p>«{»tasks.map((task) => task.title).join(", ")}</p>
+!! S191.anything-else
+  <p>«{»/* a */ name}</p>
+!! S191.anything-else
+  <p>«{»<b>a</b>}</p>
+!! S191.anything-else
+</div>
+--- corrected
+<div>
+  <p>@{name ?? "a"}</p>
+  <p>@{open || ready}</p>
+  <p>@{"a"}</p>
+  <p>@{"a && b"}</p>
+  <p>@{tasks.map((Task task) => task.title).join(", ")}</p>
+  <p>@{name}</p>
+  <p><b>a</b></p>
+</div>
+--- lookalike
+<div>
+  <p>Fish && chips? Yes: both</p>
+  <p>\{open && ready\} \{open ? a : b\}</p>
+</div>
+
 === `{#if open}`
 From: Svelte.
+One error for the whole block: its `{/if}` has none of its own.
 --- wrong, routes/page.lr
 page Home() {
   boolean shown = true
@@ -189,16 +226,6 @@ page Home() {
 !! page text: {#if}
       <p>Open</p>
     {/if}
-!! page text: {/if}
-  </div>
-}
---- left by the quick fix
-page Home() {
-  boolean shown = true
-  <div>
-    {#if shown}
-      <p>Open</p>
-    }
   </div>
 }
 --- corrected
@@ -277,6 +304,7 @@ page Home() {
 
 === `{#each names as name}`
 From: Svelte.
+One error for the whole block: its `{/each}` has none of its own. A name in it is a mistake of its own.
 --- wrong, routes/page.lr
 page Home() {
   List<string> tags = ["Asha", "Ravi"]
@@ -286,7 +314,6 @@ page Home() {
       <li>{tag}</li>
 !! S191.name  name: tag
     {/each}
-!! page text: {/each}
   </ul>
 }
 --- left by the quick fix
@@ -295,7 +322,7 @@ page Home() {
   <ul>
     {#each tags as tag}
       <li>@{tag}</li>
-    }
+    {/each}
   </ul>
 }
 --- corrected
@@ -306,6 +333,172 @@ page Home() {
       <li>@{tag}</li>
     }
   </ul>
+}
+
+=== `{#each names as name}` with Laros's sign in front of the name
+From: Svelte.
+The name comes from the `{#each}`, so it isn't unknown.
+--- wrong, in a component
+<ul>
+  «{#each tasks as task}»
+!! page text: {#each}
+    <li>@{task.title}</li>
+  {/each}
+</ul>
+--- corrected
+<ul>
+  @for (Task task of tasks; key task.id) {
+    <li>@{task.title}</li>
+  }
+</ul>
+--- lookalike
+<ul>
+  \{#each tasks as task\}
+  @for (Task task of tasks; key task.id) {
+    <li>@{task.title}</li>
+  }
+  \{/each\}
+</ul>
+
+=== `{#if open}` with an `{:else}`
+From: Svelte.
+--- wrong, ui/card.component.lr
+component Card(boolean open, boolean away) {
+  <div>
+    «{#if open}»
+!! page text: {#if}
+      <p>Open</p>
+    {:else if away}
+      <p>Away</p>
+    {:else}
+      <p>Closed</p>
+    {/if}
+  </div>
+}
+--- corrected
+component Card(boolean open, boolean away) {
+  <div>
+    @if (open) {
+      <p>Open</p>
+    } else if (away) {
+      <p>Away</p>
+    } else {
+      <p>Closed</p>
+    }
+  </div>
+}
+--- lookalike
+component Card() {
+  <div>
+    \{#if open\}
+      <p>Open</p>
+    \{:else if away\}
+      <p>Away</p>
+    \{/if\}
+  </div>
+}
+
+=== `{#each names as name}` with an `{:else}`
+From: Svelte.
+--- wrong, ui/card.component.lr
+component Card(List<string> tags) {
+  <ul>
+    «{#each tags as tag, i (tag)}»
+!! page text: {#each}
+      <li>One</li>
+    {:else}
+      <li>None</li>
+    {/each}
+  </ul>
+}
+--- corrected
+component Card(List<string> tags) {
+  <ul>
+    @for (string tag of tags; key tag) {
+      <li>One</li>
+    }
+    @if (tags.length == 0) { <li>None</li> }
+  </ul>
+}
+--- lookalike
+component Card() {
+  <code>@{"{#each tags as tag, i (tag)} One {:else} None {/each}"}</code>
+}
+
+=== A block of Svelte's in another one, and one behind it
+From: Svelte.
+Each closer belongs to the last block that's open.
+--- wrong, in a component
+<div>
+  «{#each tasks as task}»
+!! page text: {#each}
+    «{#if open}»
+!! page text: {#if}
+      <p>«{task.title}»</p>
+!! S191.name  name: task.title
+    {:else}
+      <p>a</p>
+    {/if}
+  {:else}
+    <p>b</p>
+  {/each}
+  «{#if ready}»<p>c</p>{/if}
+!! page text: {#if}
+</div>
+--- left by the quick fix
+<div>
+  {#each tasks as task}
+    {#if open}
+      <p>@{task.title}</p>
+    {:else}
+      <p>a</p>
+    {/if}
+  {:else}
+    <p>b</p>
+  {/each}
+  {#if ready}<p>c</p>{/if}
+</div>
+--- corrected
+<div>
+  @for (Task task of tasks; key task.id) {
+    if (open) {
+      <p>@{task.title}</p>
+    } else {
+      <p>a</p>
+    }
+  }
+  @if (tasks.length == 0) { <p>b</p> }
+  @if (ready) { <p>c</p> }
+</div>
+--- lookalike
+<div>
+  @for (Task task of tasks; key task.id) {
+    if (open) {
+      <p>\{@{task.title}\}</p>
+    }
+  }
+  @if (ready) { <p>\{/if\}</p> }
+</div>
+
+=== `{/if}` with no `{#if}` and no `@if`
+From: Svelte.
+No row for it: a `}` in its place would be left over too.
+--- wrong, ui/card.component.lr
+component Card() {
+  <div><p>Open</p>«{»/if}</div>
+!! S191.anything-else
+}
+--- corrected
+component Card() {
+  <div><p>Open</p></div>
+}
+--- corrected
+component Card(boolean open) {
+  <div>@if (open) { <p>Open</p> }</div>
+}
+--- lookalike
+component Card() {
+  <div><p>Open</p>\{/if\}</div>
 }
 
 === `{/* note */}`
@@ -344,7 +537,7 @@ From: JS, React, Vue, and Laros's own strings.
 --- wrong, routes/weather/[city]/page.lr
 page Weather(string city) {
   <a href="/weather/${city}/tomorrow">Tomorrow</a>
-!! S193
+!! S193.dollar-sign
 }
 --- after the quick fix
 page Weather(string city) {

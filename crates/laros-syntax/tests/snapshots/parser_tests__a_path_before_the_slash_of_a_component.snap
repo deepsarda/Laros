@@ -19,5 +19,5 @@ SOURCE_FILE@0..17
       SLASH_GT@13..15 "/>"
   MARKUP_TEXT@15..17 "y\n"
 === DIAGNOSTICS ===
-S120@11..13 "/x"
-    right: link="/x"
+S120.no-quotes@11..13 "/x"
+    not safe: "\"/x\""

@@ -29,6 +29,4 @@ SOURCE_FILE@0..30
       GT@28..29 ">"
   MARKUP_TEXT@29..30 "\n"
 === DIAGNOSTICS ===
-S121@1..9 "svg:rect"
-    name: svg:rect
-    fix: WriteOneName(rect)
+S121.colon@1..9 "svg:rect"

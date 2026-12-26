@@ -22,3 +22,4 @@ SOURCE_FILE@0..13
 S122@6..12 "</Div>"
     name: Div
     open: div
+    safe: "</div>"

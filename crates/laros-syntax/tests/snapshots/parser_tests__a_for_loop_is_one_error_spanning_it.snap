@@ -46,5 +46,4 @@ SOURCE_FILE@0..40
       TAG_NAME@37..39 "h1"
       GT@39..40 ">"
 === DIAGNOSTICS ===
-S031@7..30 "for (number n of ns) {}"
-    found: for (number n of ns) {}
+S031.loop@7..30 "for (number n of ns) {}"

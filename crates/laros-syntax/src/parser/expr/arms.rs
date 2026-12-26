@@ -4,10 +4,10 @@
 //! line is one mistake, whatever it's made of, and so is another statement after the `=>`: those go
 //! in braces. The next arm starts on the next line, or after an `=>` further on in this one.
 
-use laros_base::{TextRange, TextSize};
+use laros_base::TextRange;
 use laros_diagnostics::{
-    Arg, Code, Edit, NoteId,
-    messages::{S023, S087, S147, S148, S203},
+    Edit, NoteId,
+    messages::{S087, S147, S148, S203},
 };
 
 use crate::SyntaxKind;
@@ -15,7 +15,6 @@ use crate::lexer::range_usize;
 use crate::parser::ahead::code_at;
 use crate::parser::expr::arm_commas::ArmCommas;
 use crate::parser::expr::arm_patterns::parse_patterns;
-use crate::parser::expr::code_to_write::quote_code;
 use crate::parser::expr::foreign_arms::{parse_arm_from_word, word_at};
 use crate::parser::expr::if_expr::parse_arm_if;
 use crate::parser::expr::pratt::parse_rest_of_expr;
@@ -266,8 +265,7 @@ pub(super) fn parse_rest_of_arm(
             return false;
         }
     }
-    let head = p.span_since(arm);
-    if let Some(rest) = parse_after_arrow(p, head, arm, list)
+    if let Some(rest) = parse_after_arrow(p, arm, list)
         && !p.found_mistake_since(arm)
     {
         rest.report(p);
@@ -293,14 +291,9 @@ fn skip_to_arrow(p: &mut Parser<'_>, has_pattern: bool) -> bool {
     p.eat(SyntaxKind::FAT_ARROW)
 }
 
-/// What an arm holds after its `=>`, and what [belongs to it](RestOfArm) behind that. `head` is the arm
-/// up to there, and `arm` is where it starts. Whoever asks reports the rest.
-fn parse_after_arrow(
-    p: &mut Parser<'_>,
-    head: Option<TextRange>,
-    arm: Checkpoint,
-    list: StmtList,
-) -> Option<RestOfArm> {
+/// What an arm that starts at `arm` holds after its `=>`, and what [belongs to it](RestOfArm) behind that.
+/// Whoever asks reports the rest.
+fn parse_after_arrow(p: &mut Parser<'_>, arm: Checkpoint, list: StmtList) -> Option<RestOfArm> {
     if !at_statement_word_below(p) && missing_value_at_line_end(p, "=>") {
         return None;
     }
@@ -308,12 +301,12 @@ fn parse_after_arrow(
         stmt::skip_return_before_value(p);
     }
     let held = p.checkpoint();
-    parse_held(p, head, arm, list);
+    parse_held(p, arm, list);
     RestOfArm::read(p, held, list)
 }
 
-/// A block, an `if` or a `for`, or a value, for an arm that began at `arm` and stands in `head` so far.
-fn parse_held(p: &mut Parser<'_>, head: Option<TextRange>, arm: Checkpoint, list: StmtList) {
+/// A block, an `if` or a `for`, or a value, for an arm that began at `arm`.
+fn parse_held(p: &mut Parser<'_>, arm: Checkpoint, list: StmtList) {
     let from = p.checkpoint();
     let at = usize::from(stray_at_keyword(p).is_some());
     let value = match p.nth(at) {
@@ -333,7 +326,7 @@ fn parse_held(p: &mut Parser<'_>, head: Option<TextRange>, arm: Checkpoint, list
             stmt::parse_text_line(p);
             return;
         }
-        _ => parse_arm_value(p, head),
+        _ => expect_expr_after(p, "=>"),
     };
     let Some(value) = value.filter(|_| !at_arm_end(p)) else {
         return;
@@ -453,45 +446,6 @@ fn at_text(p: &mut Parser<'_>) -> bool {
     stmt::at_text_line(p)
         && !(p.nth(1) == SyntaxKind::COMMA && ends_after_comma(p, 1))
         && !arrow_ahead(p, start, |_| true)
-}
-
-/// An arm's value after its `=>`; `head` is the arm up to it. A value that is one `@{ }`
-/// gets the arm's own `S023`, whose fix is the arm written without it (Language
-/// specification → Markup → Modes → Back to code with @).
-fn parse_arm_value(p: &mut Parser<'_>, head: Option<TextRange>) -> Option<CompletedMarker> {
-    let at_brace = p.at(SyntaxKind::AT_BRACE);
-    let before = p.checkpoint();
-    let value = expect_expr_after(p, "=>");
-    let (Some(head), Some(whole), true) = (head, value, at_brace) else {
-        return value;
-    };
-    let Some(span) = p.span_since(before) else {
-        return value;
-    };
-    if whole.kind(p) != SyntaxKind::INSERTION_EXPR || !p.text()[span].ends_with('}') {
-        return value;
-    }
-    // The code between the value's `@{` and `}`.
-    let (start, end) = (usize::from(span.start()), usize::from(span.end()));
-    let inner = range_usize(start + "@{".len(), end - "}".len());
-    let inner = if p.text()[inner].trim().is_empty() {
-        Arg::Text("…".into())
-    } else {
-        quote_code(p, inner)
-    };
-    let head = quote_code(p, head);
-    let sign = TextRange::at(span.start(), TextSize::of("@{"));
-    if let Some(own) = p.error_since(before, Code::S062, sign) {
-        p.replace_error(
-            own,
-            S023 {
-                arrow: head,
-                value: inner,
-            },
-            sign,
-        );
-    }
-    value
 }
 
 /// Whether the cursor stands directly among the arms of a `match`, in no bracket of an arm's: there

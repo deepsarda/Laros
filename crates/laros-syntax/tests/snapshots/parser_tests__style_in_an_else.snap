@@ -1,0 +1,78 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (81 bytes, trailing-lf) ===
+page P(boolean b) {
+  if (b) {
+  } else {
+    style { .a { color: red; } }
+  }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..81
+  PAGE_DECL@0..80
+    NAME@0..4 "page"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "P"
+    PARAM_LIST@6..17
+      L_PAREN@6..7 "("
+      PARAM@7..16
+        NAME_TYPE@7..14
+          KW_BOOLEAN@7..14 "boolean"
+        WHITESPACE@14..15 " "
+        NAME_DEF@15..16
+          NAME@15..16 "b"
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..80
+      L_BRACE@18..19 "{"
+      NEWLINE@19..20 "\n"
+      WHITESPACE@20..22 "  "
+      IF_STMT@22..78
+        KW_IF@22..24 "if"
+        WHITESPACE@24..25 " "
+        CONDITION@25..28
+          L_PAREN@25..26 "("
+          PATH_EXPR@26..27
+            NAME@26..27 "b"
+          R_PAREN@27..28 ")"
+        WHITESPACE@28..29 " "
+        BLOCK@29..34
+          L_BRACE@29..30 "{"
+          NEWLINE@30..31 "\n"
+          WHITESPACE@31..33 "  "
+          R_BRACE@33..34 "}"
+        WHITESPACE@34..35 " "
+        ELSE_BRANCH@35..78
+          KW_ELSE@35..39 "else"
+          WHITESPACE@39..40 " "
+          BLOCK@40..78
+            L_BRACE@40..41 "{"
+            NEWLINE@41..42 "\n"
+            WHITESPACE@42..46 "    "
+            STYLE_BLOCK@46..74
+              NAME@46..51 "style"
+              WHITESPACE@51..52 " "
+              L_BRACE@52..53 "{"
+              WHITESPACE@53..54 " "
+              CSS_TEXT@54..56 ".a"
+              WHITESPACE@56..57 " "
+              CSS_L_BRACE@57..58 "{"
+              WHITESPACE@58..59 " "
+              CSS_TEXT@59..65 "color:"
+              WHITESPACE@65..66 " "
+              CSS_TEXT@66..70 "red;"
+              WHITESPACE@70..71 " "
+              CSS_R_BRACE@71..72 "}"
+              WHITESPACE@72..73 " "
+              R_BRACE@73..74 "}"
+            NEWLINE@74..75 "\n"
+            WHITESPACE@75..77 "  "
+            R_BRACE@77..78 "}"
+      NEWLINE@78..79 "\n"
+      R_BRACE@79..80 "}"
+  NEWLINE@80..81 "\n"
+=== DIAGNOSTICS ===
+S028@46..51 "style"

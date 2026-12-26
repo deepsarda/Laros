@@ -1,20 +1,20 @@
-//! An `@else` with no `@if`'s block before it is one error, `S026`, and an error node: "an error
+//! An `@else` with no `@if`'s block before it is one error, `S075`, and an error node: "an error
 //! node is transparent. Each part it holds becomes nodes and links as usual" (Compiler → 4. Error
 //! nodes, rule 1). So the block it stands before is code of the body still, whose names resolve,
 //! and a wrong one is an error of its own.
 
-use laros_diagnostics::messages::S026;
+use laros_diagnostics::messages::S075;
 use laros_hir::FileKind;
 
 use crate::resolve::resolve_first_item;
 use crate::resolve::whole_file::{Found, not_declared, resolve_whole_file};
 
-/// `S026` at the `@else` at `at`.
+/// `S075` at the `@else` at `at`.
 fn no_if_to_continue(at: &str) -> Found {
     Found {
         at: String::from(at),
         text: String::from("@else"),
-        ..Found::saying(S026 {})
+        ..Found::saying(S075::WithAnAtSign {})
     }
 }
 

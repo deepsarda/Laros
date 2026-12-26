@@ -50,4 +50,4 @@ SOURCE_FILE@0..41
       GT@39..40 ">"
   MARKUP_TEXT@40..41 "\n"
 === DIAGNOSTICS ===
-S130@30..34 "else"
+S075.second-in-page-text@30..34 "else"

@@ -1,19 +1,16 @@
 //! `@if` with a header as another language writes it, over a value with a string or an element in it. As
 //! in code (`statements/headers_that_hold_strings.rs`), a `;`, a `)`, a `{` or an `@` that's text there is
-//! no part of the header: each is one error, and its advice, put in place of what was written, has no
-//! error and holds the string or the element byte for byte (Language specification → Statements →
+//! no part of the header: each is one error, and its block stays (Language specification → Statements →
 //! Statements of other languages, and Markup → Modes → Back to code with @, rule 3).
 
-use laros_diagnostics::{
-    Code, NoteId,
-    messages::{S025, S159},
-};
+use laros_diagnostics::{Code, words::Place};
 
+use super::not_complete;
 use crate::around::{assert_none, differs};
 use crate::statements::headers_that_hold_strings::{
     CONDITIONS, ELEMENTS, PARTS, STRINGS, only_a_part, put_together, strings_and_elements,
 };
-use crate::{Entry, check, diag};
+use crate::{Diag, Entry, check, diag, of_word};
 
 /// Texts with `§` for a loop up to its block.
 const LOOPS: [(Entry, &str); 3] = [
@@ -28,6 +25,11 @@ const LOOPS: [(Entry, &str); 3] = [
     ),
 ];
 
+/// The error of the `keyword` that starts at `start`, and isn't complete.
+fn incomplete_at(start: usize, keyword: &str) -> Diag {
+    diag(not_complete(keyword), start..start + keyword.len(), keyword)
+}
+
 /// Texts with `§` for an `@if` or an `else if` up to its block.
 const CONDITIONALS: [(&str, &str); 3] = [
     ("@if", "<p>§ { <b>x</b> }</p>\n<i>z</i>\n"),
@@ -41,40 +43,32 @@ const CONDITIONALS: [(&str, &str); 3] = [
     ),
 ];
 
-/// "`@if x {`: that's a typo, not text, and the error says what was meant."
+/// "`@if x {`: that's a typo, not text, and the error says what was meant." The quick fix writes the
+/// parentheses around a condition that Laros has as it's written.
 #[test]
 fn an_if_in_markup_with_a_string_and_no_parentheses_keeps_the_string() {
     let mut wrong = Vec::new();
-    for (word, text) in CONDITIONALS {
-        let (anchor, called, shown) = match word {
-            "@if" => ("@if", "an @if", "\\@if"),
-            _ => ("else", "an else if", "@{\"else\"}"),
-        };
+    let texts = CONDITIONALS.map(|(word, text)| (word == "@if").then_some(text));
+    let texts: Vec<&str> = texts.into_iter().flatten().collect();
+    for text in &texts {
         for (written, condition, _) in CONDITIONS {
             for held in STRINGS {
-                let written = format!("{word} {}", written.replace('X', held));
-                let right = format!("{word} ({})", condition.replace('X', held));
-                wrong.extend(differs((Entry::Content, text), &written, &right, |start| {
-                    diag(
-                        S025 {
-                            found: format!("{written} {{"),
-                            word: called,
-                            missing: NoteId::ParensAroundCondition,
-                            fix: NoteId::WriteIt.with([format!("{right} {{")]),
-                            text: anchor,
-                            escaped: shown,
-                        },
-                        start..start + anchor.len(),
-                        anchor,
-                    )
+                let [written, condition] = [written, condition].map(|code| code.replace('X', held));
+                let input = format!("@if {written}");
+                let right = format!("@if ({condition})");
+                wrong.extend(differs((Entry::Content, text), &input, &right, |start| {
+                    let error = incomplete_at(start, "@if");
+                    if written == condition {
+                        let header = start + "@if ".len()..start + input.len();
+                        error.not_safe_over(header, &format!("({condition})"))
+                    } else {
+                        error
+                    }
                 }));
             }
         }
     }
-    assert_none(
-        &wrong,
-        CONDITIONALS.len() * CONDITIONS.len() * STRINGS.len(),
-    );
+    assert_none(&wrong, texts.len() * CONDITIONS.len() * STRINGS.len());
 }
 
 #[test]
@@ -102,7 +96,7 @@ fn an_if_in_markup_with_a_string_and_only_a_part_in_parentheses_keeps_the_string
     );
 }
 
-/// "`@elseif (…) {` and `@elif (…) {` get what Laros has instead."
+/// "`@elseif (…) {`, `@elsif (…) {` and `@elif (…) {` say what Laros has instead."
 #[test]
 fn an_elif_in_markup_with_a_string_keeps_the_string() {
     let mut wrong = Vec::new();
@@ -116,14 +110,12 @@ fn an_elif_in_markup_with_a_string_keeps_the_string() {
                 let written = format!("{word} ({condition})");
                 let right = format!("else if ({condition})");
                 wrong.extend(differs((Entry::Content, text), &written, &right, |start| {
-                    diag(
-                        S159 {
-                            word,
-                            fix: NoteId::WriteInstead.with([format!("{right} {{ … }}")]),
-                        },
-                        start..start + word.len(),
-                        word,
-                    )
+                    let place = if word.starts_with('@') {
+                        Place::MarkupWord
+                    } else {
+                        Place::Statement
+                    };
+                    of_word(word, place, start..start + word.len())
                 }));
             }
         }

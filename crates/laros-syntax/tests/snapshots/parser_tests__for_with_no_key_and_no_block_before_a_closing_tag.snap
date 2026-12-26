@@ -46,7 +46,6 @@ SOURCE_FILE@0..41
       GT@39..40 ">"
   MARKUP_TEXT@40..41 "\n"
 === DIAGNOSTICS ===
-S020@26..26 ""
-    expected: Quoted({)
-    found: Quoted(<)
-    fix: AddHere(Quoted({))
+S025@4..8 "@for"
+    word: for
+    example: @for (Todo todo of todos; key todo.id) { <li>@{todo.title}</li> }

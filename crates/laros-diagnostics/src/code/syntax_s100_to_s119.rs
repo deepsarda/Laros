@@ -121,13 +121,6 @@ macro_rules! syntax_codes_s100_to_s119 {
                 count_in_text: false,
                 explain: "An attribute, `export` and `expose` are parts of the declaration that follows them. An import and a setup statement are no declarations, so nothing stands before them.",
             }
-            S116 {
-                meaning: "keyword of markup written as an attribute",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "`@if`, `@else`, `@for`, `@match` and `@catch` switch from markup to code. Before a declaration an `@` starts an attribute, and none of the five is one.",
-            }
             S117 {
                 meaning: "`import` below a declaration or a setup statement",
                 severity: Error,

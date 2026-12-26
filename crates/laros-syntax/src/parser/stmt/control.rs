@@ -46,14 +46,9 @@ pub(crate) fn eat_stray_at(p: &mut Parser<'_>) -> bool {
 }
 
 /// `S034` at the `@` at `at`, written before `keyword` in code.
-pub(crate) fn report_stray_at(p: &mut Parser<'_>, at: TextRange, keyword: TextRange) {
-    p.error_with_fix(
-        S034 {
-            word: p.quote(keyword),
-        },
-        at,
-        "",
-    );
+pub(super) fn report_stray_at(p: &mut Parser<'_>, at: TextRange, keyword: TextRange) {
+    let word = &p.text()[keyword];
+    p.error_with_fix(S034 { word }, at, "");
 }
 
 /// Parses `if (cond) { ... } else if (cond2) { ... } else { ... }` iteratively, so long
@@ -118,6 +113,7 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
         }
         if !p.at(SyntaxKind::KW_IF) && stray_at_keyword(p) != Some(SyntaxKind::KW_IF) {
             bodies.parse(p);
+            p.last_else = p.last_token_range();
             break;
         }
     }
@@ -206,8 +202,13 @@ fn is_header_just_begun(p: &mut Parser<'_>, open: usize) -> bool {
 /// parses, inside its error node, so the names in it resolve.
 pub(super) fn parse_orphan_else(p: &mut Parser<'_>, list: StmtList) {
     let m = p.start();
+    let is_second = p.last_else.is_some() && p.last_else == p.last_token_range();
     eat_stray_at(p);
-    p.error_here(S075 {});
+    if is_second {
+        p.error_here(S075::Second {});
+    } else {
+        p.error_here(S075::Alone {});
+    }
     p.bump(); // `else`
     if p.at(SyntaxKind::KW_IF) || stray_at_keyword(p) == Some(SyntaxKind::KW_IF) {
         parse_if_stmt(p, list);

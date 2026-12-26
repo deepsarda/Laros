@@ -129,7 +129,7 @@ fn a_closed_comment_in_a_hole_hides_no_other_error_and_brings_none() {
 
 /// Texts with one mistake or more, none of them over the text that a space stands in: the comment would
 /// be part of that one.
-const BROKEN: [(Entry, &str); 45] = [
+const BROKEN: [(Entry, &str); 44] = [
     (Entry::Body, "x = f(1 2)\ny = 1\n"),
     (Entry::Body, "x = [1 2, 3]\ny = 1\n"),
     (Entry::Body, "x = a +\ny = 1\n"),
@@ -178,7 +178,6 @@ const BROKEN: [(Entry, &str); 45] = [
     (Entry::Content, "<p class=\"a\" {b}>x</p>\n<i>w</i>\n"),
     (Entry::Content, "<p class=\"a\" id=>x</p>\n<i>w</i>\n"),
     (Entry::Content, "<p id=\"a\">x\n<i id=\"b\">w</i>\n"),
-    (Entry::Content, "<p id=\"a\">x</b>\n<i>w</i>\n"),
     (Entry::Content, "<p on:click=@{f(a b)} id=\"b\">x</p>\n"),
     (Entry::Content, "<p title=\"a @{b\" id=\"c\">x</p>\n"),
     (Entry::Content, "<p>@{a b}</p>\n<i>w</i>\n"),

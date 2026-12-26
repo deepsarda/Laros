@@ -4,19 +4,19 @@
 
 use laros_diagnostics::{NoteId, messages::S021};
 
-use super::{Help, TAGS, VALUES, differs, errors};
-use crate::around::assert_none;
+use super::{TAGS, VALUES, code_in_quotes, differs, errors, name_in};
+use crate::around::{self, assert_none};
 use crate::recovery::{assert_the_first_is_shown, mistakes, one_for_each_line};
 use crate::value_signs::Sentence;
 use crate::{Entry, at, check, diag};
 
 /// Asserts the errors, the quick fixes and the tree of each value in each tag (see [`differs`]).
 #[track_caller]
-fn assert_names(rows: &[(&str, &str)], help: Help) {
+fn assert_names(rows: &[(&str, &str)]) {
     let mut wrong = Vec::new();
     for tag in TAGS {
         for (marked, right) in rows {
-            wrong.extend(differs(tag, marked, right, help));
+            wrong.extend(differs(tag, marked, right));
         }
     }
     assert_none(&wrong, TAGS.len() * rows.len());
@@ -31,7 +31,7 @@ fn a_value_that_is_only_a_name_in_braces_is_one_error_whose_quick_fix_drops_the_
         .iter()
         .map(|(marked, right)| (&**marked, *right))
         .collect();
-    assert_names(&rows, Help::ValueFirst);
+    assert_names(&rows);
 }
 
 #[test]
@@ -70,70 +70,77 @@ fn a_name_in_braces_with_other_text_beside_it_is_an_error_of_its_own_and_keeps_t
         ("\"$ «{a}»\"", "\"$ @{a}\""),
         ("\"$\\{a\\} «{b}»\"", "\"$\\{a\\} @{b}\""),
     ];
-    assert_names(&rows, Help::ValueFirst);
-}
-
-/// "Two `\` in front of a sign write one, and the sign then does what it always does" (Modes → Back to code
-/// with @, rule 8), so these braces are a name's.
-#[test]
-fn a_name_behind_an_even_row_of_backslashes_is_an_error() {
-    let rows = [
-        ("\"\\\\«{a}»\"", "\"\\\\@{a}\""),
-        ("\"C:\\\\«{dir}»\"", "\"C:\\\\@{dir}\""),
-        ("\"\\\\\\\\«{a}»\"", "\"\\\\\\\\@{a}\""),
-    ];
-    assert_names(&rows, Help::ValueFirst);
+    assert_names(&rows);
 }
 
 /// "A pattern writes `\p\{L\}`", and so does LaTeX's `\frac\{a\}\{b\}`: what a `\` and letters stand in
-/// front of is most likely text. It's an error even so, and the line that keeps the text comes first.
+/// front of is most likely text. It's an error even so, and the second line of its message keeps the text.
 #[test]
-fn the_help_for_a_name_behind_a_backslash_and_letters_starts_with_how_to_keep_the_text() {
+fn a_name_behind_a_backslash_and_letters_is_an_error_like_any_other() {
     let rows = [
         ("\"\\p«{L}»+\"", "\"\\p@{L}+\""),
         ("\"[\\p«{L}»\\p«{Nd}»]+\"", "\"[\\p@{L}\\p@{Nd}]+\""),
         ("\"a \\P«{Script}» b\"", "\"a \\P@{Script} b\""),
         ("\"\\frac«{a}»«{b}»\"", "\"\\frac@{a}@{b}\""),
-    ];
-    assert_names(&rows, Help::TextFirst);
-    // The letters have no `\` right in front, or something stands between them and the braces.
-    let rows = [
+        // The letters have no `\` right in front, or something stands between them and the braces.
         ("\"p«{L}»\"", "\"p@{L}\""),
         ("\"\\ p«{L}»\"", "\"\\ p@{L}\""),
         ("\"\\p «{L}»\"", "\"\\p @{L}\""),
         ("\"\\d+«{a}»\"", "\"\\d+@{a}\""),
     ];
-    assert_names(&rows, Help::ValueFirst);
+    assert_names(&rows);
 }
 
-/// An event, a binding and a `key` take code alone, so the help has no line for a text.
+/// The attributes that take only code: `class:done="…"` can't hold a text, so neither "keep the braces as
+/// text" nor `"a @{b}"` would be right there. The message is the one for single quotes, and it's over the
+/// whole value, since the quotes are the mistake.
+const ONLY_CODE: [&str; 6] = [
+    "<b on:click=§>x</b>\n",
+    "<Card on:save=§ />\n",
+    "<b class:done=§>x</b>\n",
+    "<li key=§>x</li>\n",
+    "<input field=§ />\n",
+    "<div ref=§>x</div>\n",
+];
+
 #[test]
-fn an_attribute_that_takes_only_code_is_told_the_value_alone() {
+fn a_name_in_braces_in_the_quotes_of_an_attribute_that_takes_only_code_is_told_about_the_quotes() {
     let mut wrong = Vec::new();
-    let tags = [
-        "<b on:click=§>x</b>\n",
-        "<Card on:save=§ />\n",
-        "<b class:done=§>x</b>\n",
-        "<li key=§>x</li>\n",
-        "<input field=§ />\n",
-        "<div ref=§>x</div>\n",
-    ];
     let rows = [
-        ("\"«{save}»\"", "@{save}"),
-        ("\"«{{ a.save }}»\"", "@{a.save}"),
-        ("\"a «{b}»\"", "\"a @{b}\""),
+        ("\"{save}\"", "@{save}"),
+        ("\"{{ a.save }}\"", "@{a.save}"),
+        ("\"{ save }\"", "@{save}"),
     ];
-    for tag in tags {
-        for (marked, right) in rows {
-            wrong.extend(differs(
+    for tag in ONLY_CODE {
+        for (value, right) in rows {
+            wrong.extend(around::differs(
                 (Entry::Content, tag),
-                marked,
+                value,
                 right,
-                Help::ValueAlone,
+                |start| {
+                    code_in_quotes(name_in(tag), start..start + value.len(), value).not_safe(right)
+                },
             ));
         }
     }
-    assert_none(&wrong, tags.len() * rows.len());
+    assert_none(&wrong, ONLY_CODE.len() * rows.len());
+}
+
+#[test]
+fn a_name_in_braces_beside_a_text_there_is_one_error_with_no_quick_fix() {
+    let mut wrong = Vec::new();
+    let values = ["\"a {b}\"", "\"{a} {b}\"", "\"{b};\"", "\"@{a} {b}\""];
+    for tag in ONLY_CODE {
+        for value in values {
+            wrong.extend(around::differs(
+                (Entry::Content, tag),
+                value,
+                "@{b}",
+                |start| code_in_quotes(name_in(tag), start..start + value.len(), value),
+            ));
+        }
+    }
+    assert_none(&wrong, ONLY_CODE.len() * values.len());
 }
 
 /// `"${count}"` is a value with JavaScript's sign (Markup → Attributes), so the error is the sign's, and
@@ -142,7 +149,7 @@ fn an_attribute_that_takes_only_code_is_told_the_value_alone() {
 fn a_dollar_sign_right_before_the_braces_of_such_a_value_is_the_one_error() {
     let mut wrong = Vec::new();
     for tag in TAGS {
-        wrong.extend(crate::around::differs(
+        wrong.extend(around::differs(
             tag,
             "\"${count}\"",
             "\"@{count}\"",
@@ -176,7 +183,7 @@ fn a_name_before_an_insertion_that_is_left_open_is_an_error_beside_its_own() {
             ("\"«{name}» ${b\"", true),
         ] {
             let input = tag.replace('§', &super::unmark(marked).0);
-            let mut expected = errors("title", start, marked, Help::ValueFirst);
+            let mut expected = errors(start, marked);
             if has_strings_sign {
                 expected.push(Sentence::DollarSign.at(at(&input, "${", 0).start));
                 expected.push(left_open(&input, "${"));
@@ -211,18 +218,8 @@ fn the_tree_of_names_and_escapes_between_quotes() {
         super::unmark(second).0
     );
     let expected = [
-        errors(
-            "href",
-            at(&input, "\"/users", 0).start,
-            first,
-            Help::ValueFirst,
-        ),
-        errors(
-            "title",
-            at(&input, "\"C:", 0).start,
-            second,
-            Help::ValueFirst,
-        ),
+        errors(at(&input, "\"/users", 0).start, first),
+        errors(at(&input, "\"C:", 0).start, second),
     ];
     assert_the_first_is_shown(
         "names_and_escapes_between_quotes",

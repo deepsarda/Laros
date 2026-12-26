@@ -19,7 +19,12 @@ fn in_a_page(head: &str) -> String {
 
 /// The one error over `part`, the `nth` time it's written, which is no head entry.
 fn no_entry(input: &str, part: &str, nth: usize) -> Diag {
-    diag(S097 { found: part }, at(input, part, nth), part)
+    let at = at(input, part, nth);
+    if part.starts_with("title") {
+        diag(S097::Title {}, at, part)
+    } else {
+        diag(S097::AnythingElse {}, at, part)
+    }
 }
 
 /// Each line is a value, and no field or name's call: one error over the whole of it.

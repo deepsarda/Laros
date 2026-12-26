@@ -38,5 +38,5 @@ SOURCE_FILE@0..47
       GT@45..46 ">"
   MARKUP_TEXT@46..47 "\n"
 === DIAGNOSTICS ===
-S120@17..35 "{() => { save() }}"
-    right: on:click=@{() => { save() }}
+S120.braces@17..35 "{() => { save() }}"
+    safe: "@{() => { save() }}"

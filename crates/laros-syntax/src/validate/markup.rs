@@ -3,15 +3,12 @@
 
 use std::collections::BTreeSet;
 
-use laros_base::{FilePath, TextRange};
-use laros_diagnostics::{
-    Arg,
-    messages::{S125, S126, S127, S128, S129},
-};
+use laros_base::TextRange;
+use laros_diagnostics::messages::{S125, S126, S127, S128, S129};
 
 use super::Errors;
 use crate::ast::{self, AstNode};
-use crate::parser::{CATCH_NAMES, is_boundary, value_in_laros};
+use crate::parser::{CATCH_NAMES, is_boundary};
 use crate::{SyntaxElement, SyntaxKind, SyntaxNode, SyntaxToken};
 
 /// Checks `node`, if it's one of markup's: a tag's attributes (`S129`), an insertion (`S125`), an
@@ -49,8 +46,11 @@ fn validate_attributes(tag: &ast::StartTag, errors: &mut Errors<'_>) {
             html_name(name.text())
         };
         if !seen.insert(same_as) {
-            let written = Arg::Text(name.text().into());
-            errors.push(S129 { name: written }, name.text_range());
+            if name.text() == "class" {
+                errors.push(S129::Class {}, name.text_range());
+            } else {
+                errors.push(S129::AnyOther { name: name.text() }, name.text_range());
+            }
         }
     }
 }
@@ -92,43 +92,15 @@ fn validate_for_key(markup_for: &ast::MarkupFor, errors: &mut Errors<'_>) {
         && node
             .children()
             .all(|child| child.kind() != SyntaxKind::ERROR);
-    let (Some(keyword), Some(ty), Some(item), Some(list)) = (
-        token_of(node, SyntaxKind::AT_FOR),
-        markup_for.ty(),
-        markup_for.name_def(),
-        markup_for.iterable(),
-    ) else {
+    let Some(keyword) = token_of(node, SyntaxKind::AT_FOR) else {
         return;
     };
     // The error of a `@foreach` has shown a `key`.
     let is_said = keyword.text() == "@foreach";
-    if whole && !is_said && markup_for.for_key().is_none() {
-        let fix = keyed_for(errors.file, ty.syntax(), item.syntax(), list.syntax());
-        errors.push(S126 { example: fix }, keyword.text_range());
+    let has_list = markup_for.ty().is_some() && markup_for.iterable().is_some();
+    if whole && !is_said && has_list && markup_for.for_key().is_none() {
+        errors.push(S126 {}, keyword.text_range());
     }
-}
-
-/// An `@for` over the person's own list, with a `key`: the item itself when its type has only
-/// itself to tell it by, and its `id` when its type has a name that may stand for a record. What
-/// tells the items of any other type apart is for the person to say. With a header of several
-/// lines, the spec's own example.
-fn keyed_for(file: &FilePath, ty: &SyntaxNode, item: &SyntaxNode, list: &SyntaxNode) -> String {
-    let [ty, item, list] = [ty, item, list].map(|node| node.text().to_string());
-    if [&ty, &item, &list]
-        .iter()
-        .any(|part| part.contains(['\n', '\r']))
-    {
-        return "@for (Todo t of todos; key t.id) { … }".to_owned();
-    }
-    let header = format!("{ty} {item} of {}", value_in_laros(file, &list));
-    let key = if matches!(ty.as_str(), "string" | "number" | "boolean") {
-        item
-    } else if ty.contains(['?', '<', '(']) {
-        "…".to_owned()
-    } else {
-        format!("{item}.id")
-    };
-    format!("@for ({header}; key {key}) {{ … }}")
 }
 
 /// A `@catch` stands only as the last child of a `<Boundary>`, and names the failure and its
@@ -205,14 +177,20 @@ fn validate_catch_names(catch: &SyntaxNode, errors: &mut Errors<'_>) {
     if kinds == CATCH_NAMES {
         return;
     }
+    errors.push(S127 {}, written);
     let names: Vec<_> = catch
         .children()
         .filter(|part| part.kind() == SyntaxKind::NAME_DEF)
         .map(|name| name.text().to_string())
         .collect();
-    let name = |at: usize, usual| names.get(at).map_or(usual, String::as_str);
-    let fix = format!("@catch ({}, {}) {{ … }}", name(0, "err"), name(1, "ctx"));
-    errors.push(S127 { right: fix }, written);
+    let (name, ctx) = match names.as_slice() {
+        [] => ("error", "ctx"),
+        [name] => (name.as_str(), "ctx"),
+        [name, ctx, ..] => (name.as_str(), ctx.as_str()),
+    };
+    if name != ctx {
+        errors.mend_last(written, &format!("({name}, {ctx})"));
+    }
 }
 
 /// Whether `node` is a keyword of the language written where a name goes (`S095`).

@@ -33,5 +33,5 @@ SOURCE_FILE@0..23
       GT@21..22 ">"
   MARKUP_TEXT@22..23 "\n"
 === DIAGNOSTICS ===
-S129@10..12 "id"
+S129.any-other@10..12 "id"
     name: id

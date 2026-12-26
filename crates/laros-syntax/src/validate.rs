@@ -4,13 +4,12 @@
 //! Checks tree-level structural rules that the resilient grammar deliberately
 //! accepts so broken files still parse cleanly (Language specification → Declarations → Components,
 //! pages and layouts → The body):
-//! - `head { ... }` stands only directly in a page's or a layout's body (`S033`), first
-//!   (`S027`) and once (`S029`).
-//! - `style { ... }` stands only directly in a component's, a page's or a layout's body
-//!   (`S036`), last and once (`S028`).
+//! - `head { ... }` stands only directly in a page's or a layout's body, first (`S027`) and once
+//!   (`S029`).
+//! - `style { ... }` stands only directly in a component's, a page's or a layout's body, last and once
+//!   (`S028`).
 //! - `@{ ... }` insertion blocks hold only constant `VALUE_DECL`s followed by a final value
-//!   expression: a state declaration, an assignment or a loop is `S031`, and any other
-//!   statement out of place `S092`.
+//!   expression: any other statement is `S031`.
 //! - An `if` used as a value has an `else` (`S094`): the grammar's `IfExpr` takes one. An `if`
 //!   arm of a `match` with no `else` is a statement, never an `IF_EXPR`: body lowering checks it
 //!   too, which knows whether that `match` is a value.
@@ -29,11 +28,11 @@ mod stmts;
 
 use laros_base::{FilePath, TextRange};
 use laros_diagnostics::{
-    Arg, Change, Diagnostic, Edit, Message, NoteId, Place,
-    messages::{S027, S028, S029, S031, S033, S036, S092},
+    Change, Diagnostic, Edit, Message, Place,
+    messages::{S027, S028, S029, S031},
 };
 
-use crate::ast::MissingElses;
+use crate::ast::{self, AstNode, MissingElses};
 use crate::lexer::syntax_anchor;
 use crate::{SyntaxElement, SyntaxKind, SyntaxNode};
 
@@ -55,20 +54,15 @@ pub fn validate(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
                 }
             }
             SyntaxKind::HEAD_BLOCK if !is_direct_body_stmt(&node, takes_head) => {
-                errors.push_at_word(
-                    S033 {
-                        r#where: holder(&node),
-                    },
-                    &node,
-                );
+                let mut around = node.ancestors().map(|node| node.kind());
+                if around.any(|kind| kind == SyntaxKind::COMPONENT_DECL) {
+                    errors.push_at_word(S027::InAComponent {}, &node);
+                } else {
+                    errors.push_at_word(S027::Misplaced {}, &node);
+                }
             }
             SyntaxKind::STYLE_BLOCK if !is_direct_body_stmt(&node, takes_style) => {
-                errors.push_at_word(
-                    S036 {
-                        r#where: holder(&node),
-                    },
-                    &node,
-                );
+                errors.push_at_word(S028 {}, &node);
             }
             SyntaxKind::INSERTION_EXPR => validate_insertion_block(&node, &mut errors),
             SyntaxKind::NAME_DEF => names::validate_first_letter(&node, &mut errors),
@@ -119,6 +113,14 @@ impl Errors<'_> {
         }
     }
 
+    /// Gives the error pushed last the safe quick fix that writes `text` in place of `replaced`.
+    fn mend_last(&mut self, replaced: TextRange, text: &str) {
+        let at = syntax_anchor(self.file, replaced);
+        if let Some(last) = self.list.last_mut() {
+            last.edit = Some(Edit::safe_replace(at, text));
+        }
+    }
+
     /// Marks the error pushed last as one that [repeats](Diagnostic::repeats) another.
     fn repeat_last(&mut self) {
         if let Some(last) = self.list.last_mut() {
@@ -159,50 +161,6 @@ fn is_direct_body_stmt(node: &SyntaxNode, owner: fn(SyntaxKind) -> bool) -> bool
         .is_some_and(|decl| owner(decl.kind()))
 }
 
-/// What holds a misplaced `head` (`S033`) or `style` (`S036`), as the note its message names it
-/// by.
-fn holder(block: &SyntaxNode) -> Arg {
-    Arg::Note(block_holder(block), [].into())
-}
-
-/// What holds a misplaced `head` or `style`: the nearest of a component, a store, a function,
-/// an `if`, a `for`, a `match` arm, a block or markup (Language specification → Declarations →
-/// Components, pages and layouts → The body).
-fn block_holder(block: &SyntaxNode) -> NoteId {
-    for ancestor in block.ancestors().skip(1) {
-        if let Some(holder) = describe_holder(ancestor.kind()) {
-            return holder;
-        }
-        let parent_described = ancestor
-            .parent()
-            .is_some_and(|parent| describe_holder(parent.kind()).is_some());
-        if ancestor.kind() == SyntaxKind::BLOCK && !parent_described {
-            return NoteId::ABlock;
-        }
-    }
-    NoteId::ABlock
-}
-
-fn describe_holder(kind: SyntaxKind) -> Option<NoteId> {
-    Some(match kind {
-        SyntaxKind::COMPONENT_DECL => NoteId::AComponent,
-        SyntaxKind::STORE_DECL => NoteId::AStore,
-        SyntaxKind::FUNCTION_DECL | SyntaxKind::LAMBDA_EXPR => NoteId::AFunction,
-        SyntaxKind::IF_STMT
-        | SyntaxKind::IF_EXPR
-        | SyntaxKind::MARKUP_IF
-        | SyntaxKind::ELSE_BRANCH => NoteId::AnIf,
-        SyntaxKind::FOR_STMT | SyntaxKind::MARKUP_FOR => NoteId::AFor,
-        SyntaxKind::MATCH_ARM => NoteId::AMatchArm,
-        SyntaxKind::ELEMENT
-        | SyntaxKind::CONTENT
-        | SyntaxKind::INSERTION_EXPR
-        | SyntaxKind::MARKUP_MATCH
-        | SyntaxKind::MARKUP_CATCH => NoteId::Markup,
-        _ => return None,
-    })
-}
-
 /// `head` first and once, `style` last and once, in a component's, a page's or a
 /// layout's body. An error node takes no place: what broke is its own error.
 fn validate_ui_body(body: &SyntaxNode, errors: &mut Errors<'_>) {
@@ -215,12 +173,12 @@ fn validate_ui_body(body: &SyntaxNode, errors: &mut Errors<'_>) {
 
     for (idx, stmt) in stmts.iter().enumerate() {
         match stmt.kind() {
-            // A component's `head` is `S033`, from `validate`'s walk.
+            // A component's `head` has its error from `validate`'s walk.
             SyntaxKind::HEAD_BLOCK if takes_head => {
                 if seen_head {
                     errors.push_at_word(S029 {}, stmt);
                 } else if idx != 0 {
-                    errors.push_at_word(S027 {}, stmt);
+                    errors.push_at_word(S027::Misplaced {}, stmt);
                 }
                 seen_head = true;
             }
@@ -243,32 +201,29 @@ fn validate_insertion_block(node: &SyntaxNode, errors: &mut Errors<'_>) {
         .filter(|c| c.kind() != SyntaxKind::ERROR)
         .collect();
     let total = stmts.len();
+    let event = event_of(node);
     for (idx, stmt) in stmts.iter().enumerate() {
         let is_last = idx + 1 == total;
-        let found = || Arg::Quote(syntax_anchor(errors.file, stmt.text_range()));
-        let changes = || Message::from(S031 { found: found() });
-        let ignored = || Message::from(S092 { found: found() });
+        let other = || Message::from(S031::Other {});
+        // One without its body broke off, as `@{for}` does, and has its error.
+        let has_body = || stmt.children().any(|it| it.kind() == SyntaxKind::BLOCK);
         let misplaced = match stmt.kind() {
             // The parser's error says where the declaration goes.
             SyntaxKind::VALUE_DECL if is_told_where_it_goes(stmt) => None,
-            // Code inside markup can't change variables: a state declaration (`mut`,
-            // `derived`, `source`, `url mut`, `local mut`), an assignment or a loop.
-            SyntaxKind::VALUE_DECL if has_state_modifier(stmt) => Some(changes()),
-            SyntaxKind::ASSIGN_STMT => Some(changes()),
-            // One without its body broke off, as `@{for}` does, and has its error.
-            SyntaxKind::FOR_STMT | SyntaxKind::WHILE_STMT => stmt
-                .children()
-                .any(|child| child.kind() == SyntaxKind::BLOCK)
-                .then(changes),
             // Constants, then the value.
-            SyntaxKind::VALUE_DECL => is_last.then(ignored),
+            SyntaxKind::VALUE_DECL => (is_last || has_state_modifier(stmt)).then(other),
+            SyntaxKind::ASSIGN_STMT => Some(match &event {
+                Some(event) => Message::from(S031::ChangeInAnEvent { event: &**event }),
+                None => Message::from(S031::Change {}),
+            }),
+            SyntaxKind::FOR_STMT => has_body().then(|| Message::from(S031::Loop {})),
+            SyntaxKind::WHILE_STMT => has_body().then(other),
             // It stands for whatever goes there, and a command has its own error for it.
             SyntaxKind::EXPR_STMT if is_placeholder(stmt) => None,
-            SyntaxKind::EXPR_STMT => (!is_last).then(ignored),
-            // A `head` or a `style` here is its own placement error (`S033`, `S036`):
-            // one mistake, one message.
+            SyntaxKind::EXPR_STMT => (!is_last).then(other),
+            // One mistake, one message: a `head` or a `style` here has the error of its place.
             SyntaxKind::HEAD_BLOCK | SyntaxKind::STYLE_BLOCK => None,
-            _ => Some(ignored()),
+            _ => Some(other()),
         };
         // A value that is only out of place because the next statement runs into it on its
         // line is part of the parser's error for that line ("starts another statement on
@@ -276,8 +231,21 @@ fn validate_insertion_block(node: &SyntaxNode, errors: &mut Errors<'_>) {
         let same_mistake = stmt.kind() == SyntaxKind::EXPR_STMT && runs_into_next_on_its_line(stmt);
         if let Some(message) = misplaced.filter(|_| !same_mistake) {
             errors.push(message, stmt.text_range());
+            if event.is_some() && total == 1 && stmt.kind() == SyntaxKind::ASSIGN_STMT {
+                let before = TextRange::empty(stmt.text_range().start());
+                errors.mend_last(before, "() => ");
+            }
         }
     }
+}
+
+/// The name of the attribute whose value the insertion at `node` is, when that's an event: `on:click`.
+fn event_of(node: &SyntaxNode) -> Option<String> {
+    let value = node.parent()?;
+    let attribute = ast::TagAttribute::cast(value.parent()?)?;
+    let name = attribute.name_token()?;
+    let is_event = value.kind() == SyntaxKind::ATTR_VALUE_HOLE && name.text().starts_with("on:");
+    is_event.then(|| name.text().to_owned())
 }
 
 /// Whether `stmt` is a `...` alone, which an example writes for statements left out.

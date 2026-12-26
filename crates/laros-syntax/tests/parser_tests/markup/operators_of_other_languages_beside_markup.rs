@@ -5,24 +5,14 @@
 //! continues it.
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S021, S024, S124, S149},
+    NoteId,
+    messages::{S021, S149},
+    words::Place,
 };
 
-use crate::{Diag, Entry, assert_parse, at, check, diag};
-
-/// The one error over `text`, written between the statements of a body.
-fn text_in_a_body(input: &str, text: &str) -> Diag {
-    let fix = NoteId::PutInATagOrAString.with([text, text]);
-    diag(S024 { text, fix }, at(input, text, 0), text)
-}
-
-/// The error of a `text` behind an `element` on its line: both belong in the `tag`.
-fn text_after(input: &str, tag: &str, element: &str, text: &str) -> Diag {
-    let both = Arg::from(format!("{element} {text}"));
-    let fix = NoteId::PutInATag.with([both, Arg::from(tag)]);
-    diag(S024 { text, fix }, at(input, text, 0), text)
-}
+use super::tag_names::no_name_at_all;
+use crate::recovery::{text_behind_an_element, text_in_code, text_with_no_fix};
+use crate::{Entry, assert_parse, at, check, diag, of_word};
 
 const TEXTS: [&str; 7] = [
     "and welcome",
@@ -38,13 +28,14 @@ const TEXTS: [&str; 7] = [
 fn text_that_starts_with_an_operators_word_beside_an_element_is_text_in_the_wrong_place() {
     for text in TEXTS {
         for between in [" ", "\n  "] {
-            // A component can show elements that can't stand in a `<p>`.
-            for (element, tag) in [("<b>Hello</b>", "p"), ("<br>", "p"), ("<Card />", "div")] {
-                let input = format!("page P() {{\n  {element}{between}{text}\n}}\nnumber z = 1\n");
-                let expected = if between == " " {
-                    text_after(&input, tag, element, text)
-                } else {
-                    text_in_a_body(&input, text)
+            for element in ["<b>Hello</b>", "<br>", "<Card />"] {
+                let line = format!("{element}{between}{text}");
+                let input = format!("page P() {{\n  {line}\n}}\nnumber z = 1\n");
+                let expected = match (between, element) {
+                    ("\n  ", _) => text_in_code(&input, text),
+                    // A component can show elements that can't stand in a `<p>`.
+                    (_, "<Card />") => text_with_no_fix(&input, text),
+                    _ => text_behind_an_element(&input, &line, text),
                 };
                 assert_eq!(check(Entry::File, &input).diags, [expected], "{input:?}");
             }
@@ -82,8 +73,8 @@ fn the_trees_of_an_operators_word_below_an_element_and_below_a_value() {
         Entry::File,
         input,
         &[
-            text_after(input, "p", "<b>Hello</b>", "and welcome"),
-            text_in_a_body(input, "in the list"),
+            text_behind_an_element(input, "<b>Hello</b> and welcome", "and welcome"),
+            text_in_code(input, "in the list"),
             diag(
                 S149 {
                     word: "and",
@@ -119,11 +110,16 @@ fn an_empty_tag_below_an_insertion_left_open_is_an_error_of_its_own() {
             "@{",
         )
     };
-    let no_name = |nth| diag(S124 {}, at(input, "<>", nth), "<>");
+    let never_closed = of_word("<>", Place::MarkupWord, at(input, "<>", 1)).safe("");
     assert_parse(
         "empty_tags_below_insertions_left_open",
         Entry::File,
         input,
-        &[left_open(0), no_name(0), left_open(1), no_name(1)],
+        &[
+            left_open(0),
+            no_name_at_all(input, 0, 0),
+            left_open(1),
+            never_closed,
+        ],
     );
 }

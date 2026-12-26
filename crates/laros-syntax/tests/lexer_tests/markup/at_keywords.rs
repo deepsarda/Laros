@@ -3,7 +3,7 @@
 //! parentheses, is an error when other words stand after it on its line, and is text in every other
 //! case.
 
-use laros_diagnostics::{Arg, NoteId, messages::S025};
+use laros_diagnostics::messages::S025;
 use laros_syntax::{Mode, SyntaxKind};
 
 use crate::{LexDiag, StreamItem, at, ldiag, lex_all_in_mode, lex_diags, tok, triv};
@@ -12,25 +12,12 @@ fn text(text: &str) -> StreamItem<'_> {
     tok(SyntaxKind::MARKUP_TEXT, text, false)
 }
 
-/// The error at the first `keyword` of `input`, which reads as "an @if", or as "a @for" and "a"
-/// each other one: `quoted` is the person's own text from the `@`,
-/// `needs` what stands in the parentheses it lacks, and `written` the construct in full.
-fn no_construct(
-    input: &str,
-    keyword: &str,
-    quoted: &str,
-    needs: impl Into<Arg>,
-    written: &str,
-) -> LexDiag {
-    let article = if keyword == "@if" { "an" } else { "a" };
+/// The error at the first `keyword` of `input`, whose message has the `example`.
+fn not_complete(input: &str, keyword: &str, example: &str) -> LexDiag {
     ldiag(
         S025 {
-            found: quoted,
-            word: format!("{article} {keyword}"),
-            missing: needs,
-            fix: NoteId::WriteIt.with([written]),
-            text: keyword,
-            escaped: format!("\\{keyword}"),
+            word: &keyword[1..],
+            example,
         },
         at(input, keyword, 0),
         keyword,
@@ -87,23 +74,17 @@ fn an_at_keyword_before_a_header_with_no_parentheses_is_the_keyword() {
 /// goes on after it.
 #[test]
 fn an_at_keyword_before_words_with_no_brace_is_text_and_one_error() {
-    for (keyword, needs, written) in [
-        ("@if", Arg::from(NoteId::ParensAroundCondition), "@if (x) {"),
+    for (keyword, example) in [
+        ("@if", "@if (open) { <p>Open</p> }"),
         (
             "@for",
-            Arg::from(NoteId::ParensAroundHeader),
-            "@for (T x of xs; key x.id) {",
+            "@for (Todo todo of todos; key todo.id) { <li>@{todo.title}</li> }",
         ),
         (
             "@match",
-            Arg::from(NoteId::ParensAroundValue),
-            "@match (x) {",
+            "@match (plan) { Free => <p>Free</p>; Pro => <p>Pro</p> }",
         ),
-        (
-            "@catch",
-            Arg::from(NoteId::ParensAroundParameters),
-            "@catch (err, ctx) {",
-        ),
+        ("@catch", "@catch (error, ctx) { <p>Something broke.</p> }"),
     ] {
         let input = format!("use {keyword} when needed\nand {{");
         let (items, errors) = lex_all_in_mode(Mode::Content, &input);
@@ -112,10 +93,9 @@ fn an_at_keyword_before_words_with_no_brace_is_text_and_one_error() {
             [text("use "), text(keyword), text(" when needed\nand {")],
             "of {input:?}"
         );
-        let quoted = format!("{keyword} when needed");
         assert_eq!(
             lex_diags(&input, &errors),
-            [no_construct(&input, keyword, &quoted, needs, written)],
+            [not_complete(&input, keyword, example)],
             "of {input:?}"
         );
     }

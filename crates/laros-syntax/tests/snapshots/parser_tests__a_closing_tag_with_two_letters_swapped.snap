@@ -35,3 +35,4 @@ SOURCE_FILE@0..22
 S122@6..12 "</dvi>"
     name: dvi
     open: div
+    safe: "</div>"

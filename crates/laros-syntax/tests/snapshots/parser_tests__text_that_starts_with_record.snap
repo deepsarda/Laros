@@ -45,5 +45,4 @@ SOURCE_FILE@0..47
   NEWLINE@46..47 "\n"
 === DIAGNOSTICS ===
 S024@18..32 "record keeping"
-    text: record keeping
-    fix: PutInATagOrAString(record keeping, record keeping)
+    not safe: "<p>record keeping</p>"

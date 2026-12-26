@@ -33,4 +33,4 @@ SOURCE_FILE@0..37
   MARKUP_TEXT@36..37 "\n"
 === DIAGNOSTICS ===
 S127@17..19 "()"
-    right: @catch (err, ctx) { … }
+    safe: "(error, ctx)"

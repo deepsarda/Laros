@@ -2,10 +2,17 @@
 //! that drops it, then read as the keyword so nothing after it breaks (Language
 //! specification → Markup → Modes → Back to code with @, rules 3 and 6 and the printed errors). `@{ }` in code is its own error.
 
-use laros_diagnostics::messages::{S023, S034, S062};
+use laros_diagnostics::messages::{S034, S062};
 
 use super::first_of_each_line;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
+
+/// The error at the first `written` of `input`, an `@{ }` around a `value`, with the safe fix "that leaves
+/// only what's inside it".
+pub(crate) fn no_switch(input: &str, written: &str, value: &str) -> Diag {
+    let whole = at(input, written, 0);
+    diag(S062 {}, whole.start..whole.start + 2, "@{").safe_over(whole, value)
+}
 
 fn at_in_code(input: &str, nth: usize, keyword: &str) -> Diag {
     diag(S034 { word: keyword }, at(input, "@", nth), "@").safe("")
@@ -53,13 +60,12 @@ fn an_at_brace_in_code_is_one_error_read_as_its_value() {
         "at_brace_in_code",
         Entry::Body,
         input,
-        &[diag(S062 {}, at(input, "@{", 0), "@{")],
+        &[no_switch(input, "@{ 1 }", " 1 ")],
     );
 }
 
 #[test]
-fn an_at_brace_as_an_arms_value_says_the_arm_is_code_already() {
-    // Back to code with @, the last printed error: the arm's own message, with the arm written without `@{ }`.
+fn an_at_brace_as_an_arms_value_is_the_same_error() {
     let input = concat!(
         "function string f(Async<Cart> cart) {\n",
         "  return match (cart) {\n",
@@ -72,13 +78,10 @@ fn an_at_brace_as_an_arms_value_says_the_arm_is_code_already() {
         "at_brace_as_an_arm_value",
         Entry::File,
         input,
-        &[diag(
-            S023 {
-                arrow: "Done(Cart c) =>",
-                value: "if (inCart(c)) \"In your cart\" else \"\"",
-            },
-            at(input, "@{", 0),
-            "@{",
+        &[no_switch(
+            input,
+            "@{ if (inCart(c)) \"In your cart\" else \"\" }",
+            " if (inCart(c)) \"In your cart\" else \"\" ",
         )],
     );
 }

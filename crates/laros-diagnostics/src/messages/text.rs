@@ -176,9 +176,21 @@ messages! {
         ],
     }
     S160 {
-        holes: [what, in_full],
-        text: "You can't insert a value into «what», because Laros reads it before any of your code runs",
-        help: ["Write it out in full, for example: `«in_full»`."],
+        Path {
+            holes: [],
+            text: "You can't insert a value into the path of an import, because Laros reads it before any of your code runs",
+            help: ["Write it out in full, for example: `\"~/lib/words\"`."],
+        }
+        ExportedName {
+            holes: [],
+            text: "You can't insert a value into the name of an export, because Laros reads it before any of your code runs",
+            help: ["Write it out in full, for example: `\"$t\"`."],
+        }
+        TestName {
+            holes: [],
+            text: "You can't insert a value into the name of a test, because Laros reads it before any of your code runs",
+            help: ["Write it out in full, for example: `test \"adds two numbers\"`."],
+        }
     }
     S171 {
         holes: [found, right],

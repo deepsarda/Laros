@@ -1,34 +1,24 @@
-//! An `else` straight after an `@if`'s block that isn't finished is one error, at the `else`, and
+//! An `else` straight after an `@if`'s block that isn't finished is one error, right behind it, and
 //! what follows it is content again. An `else` after a block or a header that's broken itself
 //! still continues its `@if`, so the one error is the broken part's.
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S021, S025, S066},
+    messages::{S020, S021, S066},
 };
 use laros_syntax::SyntaxKind;
 
+use super::{if_without_parentheses, no_braces};
+use crate::markup::without_parentheses;
 use crate::recovery::behind_the_token_before;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-/// The `else` of `input` with no braces after it. `quoted` is what the message quotes: the text
-/// from the `else` to the end of the tag after it, to the end tag, or to the line's end.
-fn else_without_its_braces(input: &str, quoted: &str) -> Diag {
-    diag(
-        S025 {
-            found: quoted,
-            word: "an else",
-            missing: NoteId::ItsBraces,
-            fix: NoteId::WriteIt.with(["else { … }"]),
-            text: "else",
-            escaped: "@{\"else\"}",
-        },
-        at(input, "else", 0),
-        "else",
-    )
+/// The first `else` of `input`, with `found` where its `{` goes.
+fn else_without_its_braces(input: &str, found: &str) -> Diag {
+    no_braces(at(input, "else", 0).end, found)
 }
 
-/// The spec's own case: "one error at the `else`, then the element".
+/// The spec's own case: `@if (a) { … } else <p>No</p>`.
 #[test]
 fn an_element_after_an_else_with_no_braces_stands_after_the_if() {
     let input = "<div>@if (a) { <b>1</b> } else <p>No</p></div>";
@@ -36,7 +26,7 @@ fn an_element_after_an_else_with_no_braces_stands_after_the_if() {
         "markup_else_then_an_element",
         Entry::Content,
         input,
-        &[else_without_its_braces(input, "else <p>")],
+        &[else_without_its_braces(input, "<")],
     );
 }
 
@@ -47,7 +37,7 @@ fn words_after_an_else_with_no_braces_are_text() {
         "markup_else_then_words",
         Entry::Content,
         input,
-        &[else_without_its_braces(input, "else you can")],
+        &[else_without_its_braces(input, "you")],
     );
 }
 
@@ -58,7 +48,7 @@ fn an_else_with_nothing_after_it_is_one_error() {
         "markup_else_then_the_end_tag",
         Entry::Content,
         input,
-        &[else_without_its_braces(input, "else")],
+        &[else_without_its_braces(input, "<")],
     );
 }
 
@@ -70,7 +60,7 @@ fn words_after_an_else_that_would_be_no_code_are_no_second_error() {
         "markup_else_then_words_that_are_no_code",
         Entry::Content,
         input,
-        &[else_without_its_braces(input, "else don't say \"no")],
+        &[else_without_its_braces(input, "don")],
     );
 }
 
@@ -81,18 +71,7 @@ fn an_else_if_without_parentheses_is_one_error_and_the_chain_goes_on() {
         "markup_else_if_without_parentheses_then_else",
         Entry::Content,
         input,
-        &[diag(
-            S025 {
-                found: "else if b {",
-                word: "an else if",
-                missing: NoteId::ParensAroundCondition,
-                fix: NoteId::WriteIt.with(["else if (b) {"]),
-                text: "else",
-                escaped: "@{\"else\"}",
-            },
-            at(input, "else", 0),
-            "else",
-        )],
+        &[if_without_parentheses(input, "b")],
     );
     assert_eq!(checked.count(SyntaxKind::MARKUP_IF), 2);
     assert_eq!(checked.count(SyntaxKind::ELSE_BRANCH), 2);
@@ -152,18 +131,7 @@ fn an_else_after_a_header_with_no_parentheses_continues_the_if() {
         "markup_else_after_a_header_with_no_parentheses",
         Entry::Content,
         input,
-        &[diag(
-            S025 {
-                found: "@if x {",
-                word: "an @if",
-                missing: NoteId::ParensAroundCondition,
-                fix: NoteId::WriteIt.with(["@if (x) {"]),
-                text: "@if",
-                escaped: "\\@if",
-            },
-            at(input, "@if", 0),
-            "@if",
-        )],
+        &[without_parentheses(input, "@if", "x")],
     );
 }
 

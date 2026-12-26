@@ -3,7 +3,11 @@
 //! "a body may have several root elements" (Language specification → Markup → Tags, rule 6). So its tags
 //! are the one mistake, whatever they hold.
 
-use laros_diagnostics::{NoteId, messages::S121};
+use laros_diagnostics::{
+    Message,
+    messages::S121,
+    words::{self, Place},
+};
 use laros_syntax::SyntaxKind;
 
 use crate::around::assert_none;
@@ -12,14 +16,8 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The one error of a fragment, at the name in its start tag that starts at `start`.
 fn no_fragment(start: usize) -> Diag {
-    diag(
-        S121 {
-            name: "React.Fragment",
-            fix: NoteId::UseInstead.with([NoteId::UseWhatIsInside]),
-        },
-        start..start + NAME.len(),
-        NAME,
-    )
+    let row = words::row("Fragment", Place::Element).expect("React's fragment has a row");
+    diag(Message::of_word(row, NAME), start..start + NAME.len(), NAME)
 }
 
 const NAME: &str = "React.Fragment";
@@ -119,25 +117,11 @@ fn each_fragment_is_an_error_of_its_own() {
 /// Another member of `React` before a `.` is a component's name with a dot, as `Card.Header` is.
 #[test]
 fn a_tag_with_a_dot_that_is_no_fragment_is_told_to_have_one_name() {
-    let mut wrong = Vec::new();
-    for (name, one_name) in [
-        ("Card.Fragment", "CardFragment"),
-        ("React.Fragments", "Fragments"),
-        ("Card.Header", "CardHeader"),
-    ] {
+    for name in ["Card.Fragment", "React.Fragments", "Card.Header"] {
         let input = format!("<{name}>a</{name}>\n<i>z</i>\n");
-        let found = check(Entry::Content, &input).diags;
-        let meant = diag(
-            S121 {
-                name,
-                fix: NoteId::WriteOneName.with([one_name]),
-            },
-            at(&input, name, 0),
-            name,
+        assert_eq!(
+            check(Entry::Content, &input).diags,
+            [diag(S121::Dot {}, at(&input, name, 0), name)]
         );
-        if found != [meant] {
-            wrong.push(format!("{input:?}\n  {found:?}"));
-        }
     }
-    assert_none(&wrong, 3);
 }

@@ -6,33 +6,19 @@
 //! below it reads as usual.
 
 use laros_diagnostics::{
-    Arg, Message, NoteId,
-    messages::{S020, S082, S083, S084, S122, S123},
+    Arg, NoteId,
+    messages::{S020, S082, S122},
 };
 
+use super::closed_line_break;
 use crate::reads_as::assert_reads_as;
-use crate::recovery::assert_the_first_is_shown;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at `written`, which closes the innermost element, `<name>`.
-fn doesnt_match(message: impl Into<Message>, written: std::ops::Range<usize>, input: &str) -> Diag {
+fn doesnt_match(closing: S122<&str, &str>, written: std::ops::Range<usize>, input: &str) -> Diag {
+    let name = closing.open;
     let text = &input[written.clone()];
-    diag(message, written, text)
-}
-
-/// The error at the first `<tag` of `input` after `before`, which the closing tag of the element
-/// `<around>` closes.
-fn closed_from_outside(input: &str, before: &str, tag: &str, around: &str) -> Diag {
-    let start = at(input, before, 0).end;
-    let text = format!("<{tag}");
-    diag(
-        S084 {
-            name: tag,
-            outer: around,
-        },
-        start..start + text.len(),
-        &text,
-    )
+    diag(closing, written, text).safe(&format!("</{name}>"))
 }
 
 /// The `>` is missing behind `tag`, and `found` comes next.
@@ -183,50 +169,6 @@ fn a_closing_tag_being_typed_in_a_value_is_one_error_and_the_line_below_is_whole
     );
 }
 
-/// HTML closes an `<li>` where the next one starts. Laros doesn't, so each is a mistake,
-/// and their line shows the first.
-#[test]
-fn list_items_with_no_closing_tags_are_a_mistake_each_and_the_list_closes() {
-    let input = "<ul><li>a<li>b</ul>\n<i>c</i>\n";
-    assert_the_first_is_shown(
-        "list_items_with_no_closing_tags",
-        Entry::Content,
-        input,
-        &[
-            closed_from_outside(input, "<ul>", "li", "ul"),
-            closed_from_outside(input, "<li>a", "li", "ul"),
-        ],
-    );
-}
-
-/// `<BR>` is a component, which needs its closing tag. The fix shows the line as it should be
-/// where the tags around it stand on one line, and only names the tag where one doesn't.
-#[test]
-fn a_br_in_capitals_that_nothing_closes_is_one_error_and_the_paragraph_closes() {
-    let closing_over_lines = "<p>a<BR>b</\np>\n<i>c</i>\n";
-    assert_parse(
-        "a_br_in_capitals_and_a_closing_tag_over_two_lines",
-        Entry::Content,
-        closing_over_lines,
-        &[diag(
-            S083 {
-                name: "BR",
-                outer: "p",
-                before: "<p>a<BR>b",
-            },
-            at(closing_over_lines, "<BR", 0),
-            "<BR",
-        )],
-    );
-    let opening_over_lines = "<p\n>a<BR>b</p>\n<i>c</i>\n";
-    assert_parse(
-        "a_br_in_capitals_and_a_start_tag_over_two_lines",
-        Entry::Content,
-        opening_over_lines,
-        &[closed_from_outside(opening_over_lines, ">a", "BR", "p")],
-    );
-}
-
 /// `</br>` is one letter from `<b>`, and never a misspelling of it: HTML never closes a `<br>`. So
 /// nothing closes the `<b>`, and the `</br>` closes nothing.
 #[test]
@@ -237,8 +179,8 @@ fn a_closing_tag_for_br_leaves_the_bold_element_open() {
         Entry::Content,
         input,
         &[
-            diag(S082 { name: "b" }, at(input, "<b", 0), "<b"),
-            diag(S123 { name: "br" }, at(input, "</br>", 0), "</br>"),
+            diag(S082 { name: "b" }, at(input, "<b", 0), "<b").not_safe_over(4..4, "</b>"),
+            closed_line_break(input),
         ],
     );
 }

@@ -3,8 +3,6 @@
 //! hole swallows neither the start tag nor what follows it, and an element that's never closed is an
 //! error beside it.
 
-use std::slice;
-
 use laros_diagnostics::{
     NoteId,
     messages::{S007, S082},
@@ -56,13 +54,17 @@ fn a_closing_tag_never_written_is_an_error_beside_the_holes() {
             "<p>\n  <a href=\"/@{id\">home\n</p>\n<i>below</i>\n",
         ),
     ] {
-        let never_closed = diag(S082 { name: "a" }, at(input, "<a", 0), "<a");
+        let never_closed = |input: &str| {
+            let line = input.lines().nth(1).expect("the line of the `<a>`");
+            let end = at(input, line, 0).end;
+            diag(S082 { name: "a" }, at(input, "<a", 0), "<a").not_safe_over(end..end, "</a>")
+        };
         let closed = input.replace("\">", "}\">");
         assert_eq!(
             check(Entry::Content, &closed).diags,
-            slice::from_ref(&never_closed)
+            [never_closed(&closed)]
         );
-        let errors = [never_closed, hole_left_open(input)];
+        let errors = [never_closed(input), hole_left_open(input)];
         assert_the_first_is_shown(name, Entry::Content, input, &errors);
     }
 }

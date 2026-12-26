@@ -47,5 +47,4 @@ SOURCE_FILE@0..48
   NEWLINE@47..48 "\n"
 === DIAGNOSTICS ===
 S024@18..33 "page title here"
-    text: page title here
-    fix: PutInATagOrAString(page title here, page title here)
+    not safe: "<p>page title here</p>"

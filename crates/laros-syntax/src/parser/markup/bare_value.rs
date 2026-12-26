@@ -10,17 +10,14 @@ use crate::SyntaxKind;
 use crate::lexer::{CommentEnd, refused_comment_end};
 use crate::parser::Parser;
 
-use super::attr_fix::is_component;
-use super::is_void_element;
 use super::next_attribute::attributes_at;
+use super::{is_component, is_void_element};
 
 /// How far a value with no quotes was read.
 #[derive(Debug, Default)]
 pub(in crate::parser) struct BareValue {
     /// Where the outermost of the brackets read so far that close on their line does.
     closes: usize,
-    /// It holds white space, inside brackets: a list or a call.
-    pub(super) spaced: bool,
     /// A bracket in it doesn't close on its line.
     pub(super) left_open: bool,
     /// Where it starts.
@@ -49,7 +46,6 @@ impl BareValue {
         for at in start..bytes.len() {
             let in_brackets = at < self.closes;
             match bytes[at] {
-                b' ' | b'\t' if in_brackets => self.spaced = true,
                 b'(' | b'[' if !in_brackets => match p.closes_on_line(at) {
                     Some(close) => self.closes = close,
                     None => self.left_open = true,

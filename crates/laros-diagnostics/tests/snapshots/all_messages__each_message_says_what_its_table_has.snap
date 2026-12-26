@@ -39,8 +39,11 @@ S012: There should be a digit in front of the point
     - Write `«right»`.
 S013: `«found»` can't be a name, because names only use the letters a to z, digits and `_`
     - Write it another way, for example: `groesse` or `size`. In a text or on a page you can use every letter there is.
-S015: A `<` starts a tag on a page, and this one doesn't
+S015.sign: A `<` starts a tag on a page, and this one doesn't
     - To show the sign itself, write `&lt;` instead.
+S015.space: A `<` starts a tag on a page, and this one doesn't
+    - To show the sign itself, write `&lt;` instead.
+    - To start a tag, leave out the space after the `<`, for example: `<div>`.
 S016: this url( is never closed, so it ends at the end of its line
     - Close it with ) on the same line: «example».
 S017: This line starts with a `-`, and Laros can't tell what that belongs to
@@ -56,35 +59,37 @@ S021: this `«open»` is never closed
     - Close it with «close».
 S022: this `«close»` closes nothing: no `«open»` is open here
     - Remove it, or add the `«open»` it was meant to close.
-S023: an arm's value is code already, so @{ } isn't needed here
-    - Write the value itself: «arrow» «value».
 S024: This looks like text for the page, but only code can stand here
     - To show it on the page, put it in a tag, for example: `<p>Hello there</p>`.
     - To show it without a tag, put it in quotes: `"Hello there"`.
-S025: `«found»` looks like «word» without «missing»
-    - «fix» To show the text "«text»", write `«escaped»`.
-S026: this @else doesn't follow an @if block, so there's nothing for it to continue
-    - Write `else` after the closing } of an @if, with no text between them. To show the text "@else", write `\@else`.
-S027: The `head` goes at the very top of a page or a layout
+S025: This `@«word»` isn't complete
+    - To use it, write its parentheses and its braces, for example: `«example»`.
+    - To show it on the page as it is, put a `\` in front of it, and of each brace behind it: `\@«word»`, `\{` and `\}`.
+S027.misplaced: The `head` goes at the very top of a page or a layout
     - Move it there, above everything else between the braces.
+S027.in-a-component: A component can't have a `head`
+    - Move it to the page or the layout that shows the component.
 S028: The `style` goes at the very end, below everything else
     - Move it there, just above the last `}`. If there's one already, put these rules into it.
 S029: There's already a `head` above, and a page can only have one
     - Move these lines into the first one.
 S030: The two `"""` each need a line without any text
     - Start the text on the line below the first `"""`, and put the last one on a line of its own.
-S031: a @{ } block holds constants and then its value, so `«found»` can't stand here. Code inside markup can't change variables
-    - Compute what you need above the markup, or change it in a handler, like on:click=@{() => count += 1}.
+S031.change: You can't change a variable while the page is being shown
+    - To change it on a click or while someone types, write an arrow in front, for example: `on:click=@{() => open = true}`.
+    - To work something out, do it above the tags, and show only the result here, for example: `@{total}`.
+S031.change-in-an-event: This would change the variable right away, and not wait for `«event»`
+    - Write an arrow in front, for example: `«event»=@{() => open = true}`.
+S031.loop: An `@{ }` shows a value, so it can't hold a loop
+    - To repeat something for each item, use `@for`, for example: `@for (Todo todo of todos; key todo.id) { <li>@{todo.title}</li> }`.
+S031.other: An `@{ }` shows a value, so it can't hold this
+    - To work something out, do it above the tags, and show only the result here, for example: `@{total}`.
 S032: `«declaration»` has no starting value
     - Give it one, like «start» = «value».
-S033: head can only stand at the top of a page's or a layout's body, and this one is inside «where»
-    - Move head { … } to the top of a page's or a layout's body.
 S034: You don't need the `@` here, because this is code already
     - Write `«word»` instead. The `@` is only for page text, between the tags.
 S035: `«word»` isn't in this version of Laros yet
     - It's planned for a later one. For now, an app has one language, so write its text right into your tags.
-S036: style can only stand at the end of a component's, a page's or a layout's body, and this one is inside «where»
-    - Move style { … } to the end of a component's, a page's or a layout's body.
 S037: This is a curly quote `«found»`, and Laros only knows the straight one, `"`
     - Write `"` instead. Documents and chats turn quotes into curly ones by themselves.
 S038: There's a character here that you can't see, `U+«code»`
@@ -123,9 +128,11 @@ S054: `«found»` needs a digit after its decimal point
     - Write `«right»`.
 S060: An address with a space, a quote or a `(` in it needs quotes
     - Put them around it, for example: `url("/my file.png")`.
-S061: `</«name»>` doesn't close anything, because no `<«name»>` is open here
+S061.named: `</«name»>` doesn't close anything, because no `<«name»>` is open here
     - If it's left over, take it out.
     - If the start is missing, add `<«name»>` in front of what it should hold.
+S061.no-name: `</>` doesn't close anything
+    - Take it out.
 S062: You don't need `@{ }` here, because this is code already
     - Write only what's inside it.
 S063: text precedes the closing """ on its line, and a """ closing delimiter starts its line
@@ -150,8 +157,17 @@ S073: `«found»` isn't a type: at the start of a statement, `«name» <` opens 
     - Write the comparison where its value is used: after `=`, in a condition, or as an argument.
 S074: `«word»` declares nothing: its line ends before the name
     - Write the name on the same line, like `«word» total = 0`.
-S075: This `else` doesn't belong to an `if`
+S075.alone: This `else` doesn't belong to an `if`
     - Write it right after the `}` of its `if`, with nothing in between.
+S075.second: There's an `else` in front of this one already, and an `if` can only have one
+    - To test something else, write `else if` with its test, and put it above the last `else`, for example: `else if (count > 1) { … }`.
+    - If it belongs to another `if`, write it right after the `}` of that one.
+S075.second-in-page-text: There's an `else` in front of this one already, and an `@if` can only have one
+    - To test something else, write `else if` with its test, and put it above the last `else`, for example: `else if (count > 1) { … }`.
+    - To show the word itself on the page, write `@{"else"}`.
+S075.with-an-at-sign: This `@else` doesn't belong to an `@if`
+    - If it goes with an `@if`, write `else` right after that one's `}`, with nothing in between and no `@`.
+    - To show it on the page as it is, put a `\` in front of it, and of each brace behind it: `\@else`, `\{` and `\}`.
 S076: `mock` names the function it replaces, and there's none here
     - Write the function after `mock`, like `mock api.fetch => value`.
 S077: `«found»` can't start a statement
@@ -168,10 +184,11 @@ S081: this `(` is never closed, so the case's fields end at the `=>`
 S082: `<«name»>` is never closed
     - If there's something inside it, add `</«name»>` after that.
     - If there's nothing inside it, end the tag itself with `/>`: `<«name» />`.
-S083: <«name»> is never closed: </«outer»> closes the <«outer»> around it first
-    - Close it before the </«outer»>: «before»</«name»></«outer»>.
-S084: <«name»> is never closed: </«outer»> closes the <«outer»> around it first
-    - Close it with `</«name»>` before the </«outer»>.
+S083.still-open: `<«name»>` is still open here, where `</«outer»>` ends the tag around it
+    - If there's something inside it, add `</«name»>` after that.
+    - If there's nothing inside it, end the tag itself with `/>`: `<«name» />`.
+S083.wrong-way-round: `</«outer»>` comes too early, because the `<«name»>` inside it is still open
+    - Swap `</«outer»>` and `</«name»>`. The tag that starts last ends first.
 S085: `«name»` has no starting value
     - Give it one: write `= value` after `«name»`.
 S086: `??` and `«sign»` can't be mixed without parentheses: «code» could mean two things
@@ -184,8 +201,6 @@ S089: a value is missing: an index goes between `[` and `]`, and there's none he
     - Write the index, like `items[0]`.
 S090: a value is missing: a map entry starts with its key, and there's none here
     - Write the key before `:`, like `"name": value`.
-S092: a @{ } block holds constants and then its value, so `«found»` can't stand here
-    - Leave only constants in the block, then the value it inserts.
 S094.if: This `if` gives you a value, so it also has to say what you get otherwise
     - To give a value in both cases, add an `else`, for example: `if (done) "yes" else "no"`.
     - To get nothing otherwise, write `else null`.
@@ -203,8 +218,14 @@ S095: `«name»` is a word that Laros uses itself, so nothing else can have that
     - Choose another one, for example: `«name»Result`.
 S096: a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda
     - Write a lambda, like () => { … }, with a type before each parameter.
-S097: `«found»` can't stand in head, which holds fields and meta(…) and link(…) lines
-    - Write a field, like title: …, or a meta(…) or link(…) line.
+S097.title: A `head` only holds fields, and lines with `meta(…)` or `link(…)`
+    - To set the title, write `title: "Home"`.
+S097.description: A `head` only holds fields, and lines with `meta(…)` or `link(…)`
+    - To set the text that search engines show, write `description: "All your todos."`.
+S097.anything-else: A `head` only holds fields, and lines with `meta(…)` or `link(…)`
+    - For a stylesheet or a font, use `app.css`. Laros uses that file by itself.
+    - For another `<meta>` or `<link>`, write it without the `<` and the `>`, for example: `meta(name: "author", content: "Asha")`.
+    - To run some code on the page, put it in an `effect` of a component. To use a library, import its package there.
 S098: a `,` can't join two statements or two values: Laros has no comma operator
     - Write each statement on a line of its own, without the `,`.
 S100: `«name»` has no body
@@ -253,8 +274,6 @@ S114: «kind» takes no type parameters
 S115: `«found»` has to stand in front of something, and there's nothing after it
     - If you're not done, write the function that it belongs to below it.
     - If it's left over, take it out.
-S116: `«attribute»` belongs to markup, so it can't stand before a declaration
-    - Remove it, or move it into a component's markup.
 S117: Every `import` goes at the top of the file
     - Move this one up, above everything else.
 S118: a store holds values and functions, so `«found»` can't stand in it
@@ -263,16 +282,32 @@ S119: Each of these values is a text in quotes, or a number with or without a CS
     - For a value of its own, write it this way, for example: `"#1a1a1a"`, `"red"`, `4px` or `700`.
     - To use a number below zero, put it in quotes too, for example: `"-4px"`.
     - To use another token, for example: `"var(--color-brand)"`.
-S120: an attribute's value goes in double quotes, or in @{ } when it's code
-    - Write `«right»`.
-S121: `«name»` can't name a tag: a tag's name is made of letters, digits, `_` and `-`
-    - «fix»
+S120.braces: The value of an attribute needs an `@` in front of its braces
+    - Write it there, for example: `title=@{name}`.
+S120.no-quotes: The value of an attribute needs double quotes or `@{ }`
+    - To write a text, put it in double quotes, for example: `title="News"`.
+    - To use a variable or a number, put it in `@{ }`, for example: `title=@{name}`.
+S120.single-quotes: The value of an attribute goes in double quotes in Laros, not in «words»
+    - Write a `"` at both ends instead, for example: `title="News"`.
+S120.name-in-single-quotes: The value of an attribute goes in double quotes or in `@{ }`, not in «words»
+    - To use a value, write it without the quotes, and with an `@`: `@{«name»}`.
+    - To keep the braces as text, use double quotes, and put a `\` in front of each brace: `title="\{name\}"`.
+S120.value-in-a-text: The value of an attribute needs double quotes or `@{ }`
+    - To insert a value into a text, use both, for example: `title="Hello @{name}"`.
+    - To keep the braces as text, use double quotes, and put a `\` in front of each brace: `title="Hello \{name\}"`.
+S120.code-in-quotes: The value of `«name»` is always code, so it goes in `@{ }`, not in «words»
+    - Write `«name»=@{ }` instead, with your code between the braces.
+S121.dot: The name of a tag can't have a `.` in it
+    - Give the component a name in one word, for example: `<CardTitle>`.
+S121.colon: The name of a tag can't have a `:` in it
+    - For a part of a drawing, leave out what's in front of the `:`, for example: `<rect>`.
+    - For a component of your own, write its name in one word, for example: `<CardTitle>`.
 S122: `</«name»>` doesn't match `<«open»>`, the tag it should close
     - Write `</«open»>` instead.
-S123: `<«name»>` doesn't need a closing tag, because nothing can be inside it
+S123.holds-nothing: `<«name»>` doesn't need a closing tag, because nothing can be inside it
     - Take out the `</«name»>`.
-S124: a tag needs a name, and `<>` has none
-    - Remove it and its `</>`: markup holds any number of children side by side.
+S123.line-break: `<br>` doesn't have a closing tag
+    - Write `<br>` instead.
 S125: this @{ } is empty, and it inserts the value written in it
     - Write a value between its braces, or remove it.
 S126: This `@for` needs a `key`, so that Laros can tell its items apart when the list changes
@@ -282,12 +317,11 @@ S127: A `@catch` always has two names in its parentheses, without types
 S128: A `@catch` only works as the last thing inside a `<Boundary>`
     - To show something else when a part of the page fails, put that part and the `@catch` in one, for example: `<Boundary><Cart />@catch (error, ctx) { <p>Something broke.</p> }</Boundary>`.
     - To handle an error in code, use a `match`, for example: `match (load()) { Ok(todo) => todo.title; Err(error) => "failed" }`.
-S129: This tag already has a `«name»`
+S129.class: This tag already has a `class`
+    - To have both, put them into one, for example: `class="card wide"`.
+    - To have one of them only sometimes, write it beside the other this way, for example: `class:wide=@{open}`.
+S129.any-other: This tag already has a `«name»`
     - Keep one of them.
-S130: this else follows the last else of its @if, so there's nothing for it to continue
-    - Put its block before the last `else { … }`, or remove it. To show the text "else", write `@{"else"}`.
-S131: this closing tag has no name, and there's nothing here for it to close
-    - Remove it.
 S140: Types in `< >` can only follow the name of a function or of a type
     - Take them out, or put them right behind the name, for example: `json.parse<Todo>(text)`.
 S141: Laros can't read this rate
@@ -332,8 +366,12 @@ S158: `«word»` works only in a `test`
     - Move it into a `test`, or remove it.
 S159: Laros has no `«word»`
     - «fix»
-S160: You can't insert a value into «what», because Laros reads it before any of your code runs
-    - Write it out in full, for example: `«in_full»`.
+S160.path: You can't insert a value into the path of an import, because Laros reads it before any of your code runs
+    - Write it out in full, for example: `"~/lib/words"`.
+S160.exported-name: You can't insert a value into the name of an export, because Laros reads it before any of your code runs
+    - Write it out in full, for example: `"$t"`.
+S160.test-name: You can't insert a value into the name of a test, because Laros reads it before any of your code runs
+    - Write it out in full, for example: `test "adds two numbers"`.
 S170: `is` only checks the type or the case, so nothing can follow it in parentheses
     - To check only which case it is, leave the parentheses out, for example: `shape is Circle`.
     - To look inside, use a `match`, for example: `match (shape) { Circle(radius) => radius; Square(side) => side }`.
@@ -386,14 +424,25 @@ S188: `«found»` isn't written as a parameter
     - Leave it out: a method in an `impl` has `self` already. Anywhere else, write a type and a name, like `Todo todo`.
 S190: «what» stand in one `«word» { … }` block
     - «fix»
-S191.in-page-text: braces in page text show up on the page as written
-    - Write @{name} for a value, or «brace» for a real brace.
+S191.name: Without an `@` in front, these braces would just be text
+    - To insert a value, write `@{«name»}` instead.
+    - To keep the braces as text, put a `\` in front of each: `\{` and `\}`.
+S191.anything-else: This brace would show up on your page
+    - To show a value, put an `@` in front, for example: `@{price * 2}`.
+    - To show something only sometimes, use `@if`, for example: `@if (open) { <p>Open</p> }`. An `else` can go right behind it.
+    - To show a list, use `@for` and give each item a key, for example: `@for (Todo todo of todos; key todo.id) { <li>@{todo.title}</li> }`.
+    - To show the braces themselves, put a `\` in front of each: `\{` and `\}`.
+    - To show a longer piece of code, put it in a string, for example: `@{"p { color: red }"}`.
+    - If it's left over, take it out.
 S191.behind-an-escaped-word: Behind `\@«word»`, the braces need a `\` too
     - Put one in front of each: `\{` and `\}`.
-S191.beside-other-text: Without an `@` in front, these braces would just be text
-    - «fix»
+S191.closing-brace: This brace would show up on your page
+    - If it's left over, take it out.
+    - If it belongs to a value, add the `@{` that's missing, for example: `@{name}`.
+    - To show the brace itself, put a `\` in front: `\}`.
 S191.whole-value: Between the quotes of an attribute, a value needs an `@` in front of its braces
-    - «fix»
+    - To use a value, write it without the quotes, and with an `@`: `@{«name»}`.
+    - To keep the braces as text, put a `\` in front of each: `\{` and `\}`.
 S191.two-pairs: `«value»` only needs one pair of braces
     - To insert the value, write it without the inner braces: `@{«value»}`.
     - To show braces around the value, put a `\` in front of each: `\{@{«value»}\}`.

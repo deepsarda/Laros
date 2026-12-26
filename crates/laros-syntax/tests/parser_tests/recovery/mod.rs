@@ -53,7 +53,27 @@ use std::cmp::Reverse;
 use std::iter;
 use std::ops::Range;
 
-use crate::{Checked, Diag, Entry, assert_parse, at};
+use laros_diagnostics::messages::S024;
+
+use crate::{Checked, Diag, Entry, assert_parse, at, diag};
+
+/// The error over `line`, text for the page that stands where code goes, with the quick fix that puts it in
+/// a `<p>`.
+pub(crate) fn text_in_code(input: &str, line: &str) -> Diag {
+    text_with_no_fix(input, line).not_safe(&format!("<p>{line}</p>"))
+}
+
+/// The same for a line that a `<p>` can't hold as it's written, which gets no quick fix.
+pub(crate) fn text_with_no_fix(input: &str, line: &str) -> Diag {
+    diag(S024 {}, at(input, line, 0), line)
+}
+
+/// The error over `text`, which stands behind an element on its line. The quick fix puts all of `line` in
+/// the `<p>`, the element too.
+pub(crate) fn text_behind_an_element(input: &str, line: &str, text: &str) -> Diag {
+    assert!(line.ends_with(text));
+    text_with_no_fix(input, text).not_safe_over(at(input, line, 0), &format!("<p>{line}</p>"))
+}
 
 /// Where something is marked that's missing before the `nth` `next` of `input`: "right behind the last
 /// token before it, on that token's line" (docs/errors.md → What an error looks like). Here that's the

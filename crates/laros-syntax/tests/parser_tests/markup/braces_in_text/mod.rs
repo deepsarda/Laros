@@ -4,11 +4,13 @@
 //! error the page would show them to its visitors.
 //!
 //! Each text here is tried in every place where a page can show text, and with it the text that's
-//! right instead. A text that only looks like such a mistake has no error ([`correct`]).
+//! right instead. A text that only looks like such a mistake has no error ([`correct`]). What another
+//! language writes in braces has a row of its own in the table of words ([`other_frameworks`]).
 
 use std::ops::Range;
 
 use laros_diagnostics::messages::{S191, S192};
+use laros_diagnostics::{Message, words};
 use laros_syntax::{SyntaxElement, SyntaxKind, SyntaxNode};
 
 use crate::around::assert_none;
@@ -18,6 +20,7 @@ use crate::{Diag, Entry, check, diag};
 
 mod attribute_values;
 mod beside_other_mistakes;
+mod blocks_of_svelte;
 mod correct;
 mod every_short_text;
 mod keywords_without_their_at;
@@ -70,10 +73,14 @@ pub(crate) const PLACES: [(Entry, &str); 16] = [
 struct Row {
     /// The text, with each of its mistakes between `«` and `»`.
     marked: &'static str,
-    /// What the quick fix of each mistake writes over it, if it has one.
+    /// What the quick fix of each mistake writes over it, if it has one. That of a word without its `@`
+    /// and of a `}` alone is the same everywhere, so it isn't repeated here (see [`bare`]).
     writes: &'static [Option<&'static str>],
     /// The text that's right instead. Where every mistake has a quick fix, it's what they give.
     right: &'static str,
+    /// The rows of the table of words that the mistakes have, in order. Each such mistake is marked over
+    /// all of its braces.
+    rows: &'static [&'static str],
     /// The keyword with a `\@` that the braces stand behind, if there's one.
     behind: Option<&'static str>,
 }
@@ -88,27 +95,43 @@ const fn fixed(
         marked,
         writes,
         right,
+        rows: &[],
         behind: None,
     }
 }
 
-/// A text with one mistake that has no quick fix: what's in its braces is for the writer to say.
+/// A text with one mistake. What's in its braces is for the writer to say.
 const fn told(marked: &'static str, right: &'static str) -> Row {
+    fixed(marked, &[None], right)
+}
+
+/// A text with one mistake, which is the form of another language that has the row `row`, and no quick fix.
+const fn form(row: &'static [&'static str; 1], marked: &'static str, right: &'static str) -> Row {
+    forms(row, marked, &[None], right)
+}
+
+/// A text with forms of other languages, whose rows are `rows`, and maybe other mistakes beside them.
+const fn forms(
+    rows: &'static [&'static str],
+    marked: &'static str,
+    writes: &'static [Option<&'static str>],
+    right: &'static str,
+) -> Row {
     Row {
         marked,
-        writes: &[None],
+        writes,
         right,
+        rows,
         behind: None,
     }
 }
 
-/// A text where a keyword is written to be seen, as in `\@if`, and the braces behind it aren't.
+/// A text where a keyword is written to be seen, as in `\@if`, and the braces behind it, up to the text's end,
+/// aren't. The quick fix of these writes a `\` in front of both.
 const fn behind(keyword: &'static str, marked: &'static str, right: &'static str) -> Row {
     Row {
-        marked,
-        writes: &[None],
-        right,
         behind: Some(keyword),
+        ..told(marked, right)
     }
 }
 
@@ -132,22 +155,35 @@ impl Row {
         let (text, marks) = unmark(self.marked);
         assert_eq!(marks.len(), self.writes.len(), "{}", self.marked);
         let input = page.replace('§', &text);
+        let mut rows = self.rows.iter();
         let expected: Vec<Diag> = marks
             .iter()
             .zip(self.writes)
             .map(|(mark, writes)| {
+                let written = &text[mark.clone()];
                 let mark = start + mark.start..start + mark.end;
-                let error = match self.behind {
-                    Some(keyword) => bare_behind(keyword, mark),
-                    None => bare(&input, mark),
-                };
+                if is_a_form(written) {
+                    let row = rows.next().expect("a row for each form");
+                    let error = borrowed(row, &input, mark);
+                    return match writes {
+                        Some(writes) => error.safe(writes),
+                        None => error,
+                    };
+                }
+                if let Some(keyword) = self.behind {
+                    let braces = mark.start..start + text.len();
+                    let as_text = &self.right[mark.start - start..];
+                    return bare_behind(keyword, mark).safe_over(braces, as_text);
+                }
+                let error = bare(&input, mark);
                 match writes {
                     Some(writes) => error.not_safe(writes),
                     None => error,
                 }
             })
             .collect();
-        if let Some(fixed) = self.with_every_quick_fix(&text, &marks) {
+        assert_eq!(rows.next(), None, "a row with no mark in {}", self.marked);
+        if let Some(fixed) = with_every_quick_fix(&text, &marks, &expected) {
             assert_eq!(fixed, self.right, "the quick fixes of {text:?}");
         }
         let checked = check(entry, &input);
@@ -173,23 +209,47 @@ impl Row {
             meant.diags
         ))
     }
+}
 
-    /// The text once each of its quick fixes is made, if every mistake has one.
-    fn with_every_quick_fix(&self, text: &str, marks: &[Range<usize>]) -> Option<String> {
-        let mut fixed = text.to_owned();
-        for (mark, writes) in marks.iter().zip(self.writes).rev() {
-            fixed.replace_range(mark.clone(), (*writes)?);
-        }
-        Some(fixed)
+/// `text` once the quick fix of each of its `mistakes` is made at its mark, if they all have one.
+fn with_every_quick_fix(text: &str, marks: &[Range<usize>], mistakes: &[Diag]) -> Option<String> {
+    let mut fixed = text.to_owned();
+    for (mark, mistake) in marks.iter().zip(mistakes).rev() {
+        // That of the braces behind a `\@if` is over both, up to the text's end.
+        let over = match &mistake.over {
+            Some(over) => mark.start..mark.start + over.len(),
+            None => mark.clone(),
+        };
+        fixed.replace_range(over, mistake.written()?);
     }
+    Some(fixed)
+}
+
+/// Whether the marked text `marked` is a whole form of another language, and not a brace, a name in braces,
+/// a sign or a word.
+fn is_a_form(marked: &str) -> bool {
+    let is_in_path = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '.');
+    marked.starts_with('{') && marked.len() > 1 && !name_in(marked).chars().all(is_in_path)
+}
+
+/// What stands in the one or two pairs of `braces`.
+fn name_in(braces: &str) -> &str {
+    braces.trim_matches(['{', '}', ' ', '\t'])
+}
+
+/// The error over `at`, a form of another language in braces, whose row in the table of words is `row`.
+pub(crate) fn borrowed(row: &str, input: &str, at: Range<usize>) -> Diag {
+    let id = words::row(row, words::Place::PageText).unwrap_or_else(|| panic!("no row for {row}"));
+    let written = &input[at.clone()];
+    diag(Message::of_word(id, row), at, written)
 }
 
 /// The error at `at`: at `if`, `for` or `match`, that the word needs its `@`, at a `${`, that a value has
-/// another sign, and at a brace, that the page shows it.
+/// another sign, and at braces, that the page shows them. Their name's `@` is for the caller to add.
 pub(crate) fn bare(input: &str, at: Range<usize>) -> Diag {
     let text = &input[at.clone()];
     if text.starts_with(char::is_alphabetic) {
-        return diag(S192 { word: text }, at, text);
+        return diag(S192 { word: text }, at, text).not_safe(&format!("@{text}"));
     }
     if text == "${" {
         let sentence = if input[..at.start].ends_with('\\') {
@@ -199,8 +259,15 @@ pub(crate) fn bare(input: &str, at: Range<usize>) -> Diag {
         };
         return sentence.at(at.start);
     }
-    let brace = if text == "}" { "\\}" } else { "\\{" };
-    diag(S191::InPageText { brace }, at, text)
+    match text {
+        "{" => diag(S191::AnythingElse {}, at, text),
+        // "If it's left over, take it out" comes first.
+        "}" => diag(S191::ClosingBrace {}, at, text).not_safe(""),
+        _ => {
+            let name = name_in(text);
+            diag(S191::Name { name }, at, text)
+        }
+    }
 }
 
 /// The error of the `{` at `at`, which stands behind a `\@` and the word `keyword`.
@@ -208,17 +275,26 @@ fn bare_behind(keyword: &str, at: Range<usize>) -> Diag {
     diag(S191::BehindAnEscapedWord { word: keyword }, at, "{")
 }
 
-/// `marked` without its marks, and what each of them holds, in order.
+/// `marked` without its marks, and what each of them holds, in the order that they start in. One may stand
+/// in another.
 pub(crate) fn unmark(marked: &str) -> (String, Vec<Range<usize>>) {
     let mut text = String::new();
     let mut marks = Vec::new();
-    for (nth, piece) in marked.split(['«', '»']).enumerate() {
-        let start = text.len();
-        text.push_str(piece);
-        if nth % 2 == 1 {
-            marks.push(start..text.len());
+    let mut open = Vec::new();
+    for c in marked.chars() {
+        match c {
+            '«' => {
+                open.push(marks.len());
+                marks.push(text.len()..text.len());
+            }
+            '»' => {
+                let nth: usize = open.pop().expect("a `«` in front of each `»`");
+                marks[nth].end = text.len();
+            }
+            _ => text.push(c),
         }
     }
+    assert!(open.is_empty(), "a `»` behind each `«` of {marked:?}");
     (text, marks)
 }
 

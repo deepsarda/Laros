@@ -80,5 +80,4 @@ SOURCE_FILE@0..88
   NEWLINE@87..88 "\n"
 === DIAGNOSTICS ===
 S024@47..62 "Loading, please"
-    text: Loading, please
-    fix: PutInATagOrAString(Loading, please, Loading, please)
+    not safe: "<p>Loading, please</p>"

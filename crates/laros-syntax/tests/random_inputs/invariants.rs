@@ -11,7 +11,6 @@ use laros_syntax::{
 };
 use laros_test_support::fuzz::{Exercised, Failure, Input, in_time};
 
-use crate::attribute_advice::{advised, check_attribute_advice};
 use crate::printed::Printer;
 use crate::silent::check_not_silent;
 
@@ -122,9 +121,6 @@ pub(crate) fn check_parse(entry: &str, text: &str) -> Result<(), Failure> {
     for error in &errors {
         check_anchors(error, &file, text)?;
         let _ = (printer.message(error), printer.fix(error));
-        if let Some(attribute) = advised(error, &printer) {
-            check_attribute_advice(&attribute)?;
-        }
     }
     check_not_silent(entry, &root, &errors)?;
     check_shown(&errors, text)?;

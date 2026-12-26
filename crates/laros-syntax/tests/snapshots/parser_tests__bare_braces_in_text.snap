@@ -180,17 +180,13 @@ SOURCE_FILE@0..261
     R_BRACE@259..260 "}"
   NEWLINE@260..261 "\n"
 === DIAGNOSTICS ===
-S191.in-page-text@40..43 "{a}"
-    brace: \{
+S191.name@40..43 "{a}"
+    name: a
     not safe: "@{a}"
-S191.in-page-text@116..117 "}"
-    brace: \}
-S191.in-page-text@146..147 "{"
-    brace: \{
-S191.in-page-text@163..164 "{"
-    brace: \{
-S191.in-page-text@188..191 "{x}"
-    brace: \{
-    not safe: "@{x}"
+S191.closing-brace@116..117 "}"
+    not safe: ""
+S191.anything-else@146..147 "{"
+page text: {… && …}@163..198 "{xs.map((x) =>\n      <li>{x}</li>)}"
 S192@203..205 "if"
     word: if
+    not safe: "@if"

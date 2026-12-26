@@ -29,6 +29,4 @@ SOURCE_FILE@0..18
       STRING_CLOSE@16..17 "\""
   NEWLINE@17..18 "\n"
 === DIAGNOSTICS ===
-S023@5..7 "@{"
-    arrow: 1 =>
-    value: …
+S062@5..7 "@{"

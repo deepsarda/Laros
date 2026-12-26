@@ -42,4 +42,5 @@ SOURCE_FILE@0..27
       GT@25..26 ">"
   MARKUP_TEXT@26..27 "\n"
 === DIAGNOSTICS ===
-S124@0..2 "<>"
+markup word: <>@0..2 "<>"
+    safe: "\n  <p>a</p>\n" over 0..17

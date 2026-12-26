@@ -3,11 +3,12 @@
 
 use laros_diagnostics::{
     Arg, Message, NoteId,
-    messages::{S020, S024, S118, S150, S156, S157, S179},
+    messages::{S020, S118, S150, S156, S157, S179},
 };
 
 use super::WORDS;
 use crate::around::assert_none;
+use crate::recovery::text_in_code;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The one error over `written`.
@@ -205,14 +206,7 @@ fn a_line_of_words_in_markup_is_text_whatever_its_words() {
         "the final test of value",
     ] {
         let input = format!("component C() {{\n  {line}\n  <p>b</p>\n}}\nnumber n = 1\n");
-        let expected = error(
-            S024 {
-                text: line,
-                fix: NoteId::PutInATagOrAString.with([line, line]),
-            },
-            &input,
-            line,
-        );
+        let expected = text_in_code(&input, line);
         assert_eq!(check(Entry::File, &input).diags, [expected], "{input:?}");
     }
 }

@@ -34,5 +34,4 @@ SOURCE_FILE@0..25
       GT@23..24 ">"
   MARKUP_TEXT@24..25 "\n"
 === DIAGNOSTICS ===
-S120@9..11 "{}"
-    right: class=@{…}
+S120.braces@9..11 "{}"

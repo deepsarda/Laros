@@ -4,12 +4,13 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S006, S024, S156},
+    messages::{S006, S156},
 };
 use laros_syntax::SyntaxKind;
 
 use super::several_names_after_one_type::{WITH_A_TYPE, one_name_only};
 use crate::around::{assert_none, differs};
+use crate::recovery::text_in_code;
 use crate::{Diag, EXPORTS, Entry, assert_parse, at, check, diag};
 
 /// What's written after the word, and the declaration of each name in Laros. `…` stands where the
@@ -240,14 +241,7 @@ fn a_line_of_words_that_starts_with_let_is_text_in_the_wrong_place() {
         "let a: string and b, too",
     ] {
         let input = format!("component A() {{\n  {line}\n  <p>a</p>\n}}\n");
-        let expected = diag(
-            S024 {
-                text: line,
-                fix: NoteId::PutInATagOrAString.with([line, line]),
-            },
-            at(&input, line, 0),
-            line,
-        );
+        let expected = text_in_code(&input, line);
         assert_eq!(check(Entry::File, &input).diags, [expected]);
     }
 }

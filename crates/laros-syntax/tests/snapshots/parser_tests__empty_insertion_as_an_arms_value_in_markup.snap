@@ -55,6 +55,4 @@ SOURCE_FILE@0..44
       GT@42..43 ">"
   MARKUP_TEXT@43..44 "\n"
 === DIAGNOSTICS ===
-S023@23..25 "@{"
-    arrow: 1 =>
-    value: …
+S062@23..25 "@{"

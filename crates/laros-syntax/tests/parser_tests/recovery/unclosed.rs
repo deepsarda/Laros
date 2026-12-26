@@ -26,11 +26,13 @@ fn a_string_open_at_the_end_of_the_file_is_one_error_at_its_quote() {
 #[test]
 fn a_tag_open_at_its_blocks_end_is_one_error_at_the_tag() {
     let input = "component C() {\n  <div>hi\n}\n";
+    let end = at(input, "hi", 0).end;
     assert_parse(
         "unclosed_tag_before_block_end",
         Entry::File,
         input,
-        &[diag(S082 { name: "div" }, at(input, "<div", 0), "<div")],
+        &[diag(S082 { name: "div" }, at(input, "<div", 0), "<div")
+            .not_safe_over(end..end, "</div>")],
     );
 }
 

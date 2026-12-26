@@ -110,9 +110,5 @@ SOURCE_FILE@0..117
       R_BRACE@115..116 "}"
   NEWLINE@116..117 "\n"
 === DIAGNOSTICS ===
-S160@11..15 "@{n}"
-    what: ATestsName
-    in_full: ATestsNameInFull
-S160@43..49 "@{\"b\"}"
-    what: ATestsName
-    in_full: ATestsNameInFull
+S160.test-name@11..15 "@{n}"
+S160.test-name@43..49 "@{\"b\"}"

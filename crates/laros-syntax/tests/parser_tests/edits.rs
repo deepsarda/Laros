@@ -21,11 +21,18 @@ const MOST_READ: usize = 16 * 1024;
 /// mistake isn't told too that another one stands before it on its line, or that its `foreach` is none.
 /// Behind bare braces, `{ a } b }`, a `}` alone and the block of an `else` are told of once these are gone.
 /// And neither the text of a `match` case nor an import's path can hold a value, which shows once its quotes
-/// are right.
-const HIDDEN: [(Code, Code); 7] = [
+/// are right. The `/` at the end of `<b id=a/>` may be the value's or the tag's, so whether something closes the
+/// element is asked once the value has quotes. What a comment that's never closed swallows may hold the closing
+/// tag of an element too, `<p>a <!-- b</p>`, and braces in an element that's never closed are told of once it is.
+const HIDDEN: [(Code, Code); 12] = [
     (Code::S006, Code::S143),
     (Code::S006, Code::S160),
-    (Code::S015, Code::S131),
+    (Code::S015, Code::S061),
+    (Code::S082, Code::S082),
+    (Code::S082, Code::S191),
+    (Code::S082, Code::S192),
+    (Code::S120, Code::S082),
+    (Code::S120, Code::S083),
     (Code::S149, Code::S067),
     (Code::S149, Code::S159),
     (Code::S191, Code::S191),
@@ -60,7 +67,8 @@ pub(crate) fn assert_edits_mend(entry: Entry, input: &str, shown: &[Diag], found
             let may_come = HIDDEN.contains(&(mended.code, diag.code))
                 || is_inside_another && diag.code != mended.code;
             assert!(
-                may_come && edit.is_on_the_line_of(&text, &diag),
+                may_come && edit.is_on_the_line_of(&text, &diag)
+                    || edit.makes_code(&text, mended, &diag),
                 "the edit of {:?} in {input:?} gives {text:?}, with an error that isn't one of the \
                  others before it: {diag:?}\nbefore: {found:?}",
                 mended.code
@@ -105,6 +113,18 @@ impl<'a> Edit<'a> {
     fn moves_start(&self, before: usize, after: usize) -> bool {
         let space = usize::from(self.written.starts_with(' '));
         self.moves(before, after) || (before == self.replaced.start && after == before + space)
+    }
+
+    /// Whether this edit, that of `mended`, makes code of what was a page's text, and `diag` is about that code,
+    /// on whatever line it stands. The `@` in front of an `if (a) { b }` does so for all behind it. And a `}` that's
+    /// taken out may have stood between two parts of code: `$}{a}`, `if (a) }{ b }`.
+    fn makes_code(&self, text: &str, mended: &Diag, diag: &Diag) -> bool {
+        let behind = &text[self.replaced.start + self.written.len()..];
+        if mended.code == Code::S192 {
+            return mended.at.end < diag.at.start;
+        }
+        let takes_a_brace_out = mended.code == Code::S191 && self.written.is_empty();
+        takes_a_brace_out && !behind.starts_with(|next: char| next.is_whitespace() || next == '<')
     }
 
     /// Whether `diag`, an error of the `text` with this edit made, starts on the line that the edit ends on.

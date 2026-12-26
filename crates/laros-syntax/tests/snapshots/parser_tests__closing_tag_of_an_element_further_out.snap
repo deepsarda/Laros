@@ -25,7 +25,7 @@ SOURCE_FILE@0..15
       GT@13..14 ">"
   MARKUP_TEXT@14..15 "\n"
 === DIAGNOSTICS ===
-S083@4..7 "<h2"
+S083.still-open@9..14 "</h1>"
     name: h2
     outer: h1
-    before: <h1><h2>x
+    not safe: "</h2>" over 9..9

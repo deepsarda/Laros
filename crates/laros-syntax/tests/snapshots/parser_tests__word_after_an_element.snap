@@ -56,5 +56,4 @@ SOURCE_FILE@0..47
   NEWLINE@46..47 "\n"
 === DIAGNOSTICS ===
 S024@27..32 "hello"
-    text: hello
-    fix: PutInATag(<b>x</b> hello, p)
+    not safe: "<p><b>x</b> hello</p>" over 18..32

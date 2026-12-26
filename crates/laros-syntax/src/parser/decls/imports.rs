@@ -9,7 +9,7 @@
 use laros_base::{TextRange, TextSize};
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S020, S021},
+    messages::{S020, S021, S160},
 };
 
 use crate::SyntaxKind;
@@ -19,7 +19,7 @@ use crate::parser::decls::foreign_words::{refuse_type_after_import, refuse_type_
 use crate::parser::decls::lists::skip_extra_commas;
 use crate::parser::decls::names::bump_keyword_as_name;
 use crate::parser::decls::parse_name_def;
-use crate::parser::decls::strings::{at_string, parse_plain_string, skip_string_left_open};
+use crate::parser::decls::strings::{at_string, skip_string_left_open};
 use crate::parser::decls::two_imports::{at_two_imports, parse_two_imports};
 use crate::parser::stmt::read_misspelled_word;
 use crate::parser::{Nest, Parser, either, expected_found, expr, note, quoted, token};
@@ -126,7 +126,7 @@ pub(super) fn parse_refused_exports(p: &mut Parser<'_>) {
 }
 
 fn parse_path(p: &mut Parser<'_>) {
-    parse_plain_string(p, NoteId::AnImportsPath, NoteId::APathInFull);
+    expr::parse_string_without_values(p, &S160::Path {}.into());
 }
 
 /// What an import names, up to its `from`. Returns whether that ended a list left open.
@@ -275,7 +275,7 @@ fn parse_import_spec(p: &mut Parser<'_>) {
     refuse_type_before_name(p);
     let is_string = at_string(p, 0);
     if is_string {
-        parse_plain_string(p, NoteId::AnExportedName, NoteId::AnExportedNameInFull);
+        expr::parse_string_without_values(p, &S160::ExportedName {}.into());
     } else if p.at(SyntaxKind::NAME) {
         parse_name_def(p);
     } else if p.current().is_reserved_keyword() {

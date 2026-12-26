@@ -1,14 +1,14 @@
 //! Attributes: `@name` or `@name(arguments)`, before a declaration or a member of one.
 
 use laros_base::TextRange;
-use laros_diagnostics::{NoteId, messages::S116};
+use laros_diagnostics::NoteId;
 
 use crate::SyntaxKind;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::parse_name_ref;
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::stmt::close_of_parens;
-use crate::parser::{Parser, expr, note};
+use crate::parser::{Parser, expected_found, expr, note, quoted};
 
 /// Parses the attributes at the cursor, and returns the text they span; `None` when there are
 /// none.
@@ -103,10 +103,9 @@ fn refuse_markup_keyword(p: &mut Parser<'_>) {
     p.bump(); // `@`
     p.bump(); // the keyword
     if let Some(range) = p.span_since(from) {
+        let found = quoted(p.quote(range));
         p.error_at(
-            S116 {
-                attribute: p.quote(range),
-            },
+            expected_found(note(NoteId::AnAttributeName), found, false),
             range,
         );
     }

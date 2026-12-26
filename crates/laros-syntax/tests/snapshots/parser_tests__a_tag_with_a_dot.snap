@@ -29,6 +29,4 @@ SOURCE_FILE@0..36
       GT@34..35 ">"
   MARKUP_TEXT@35..36 "\n"
 === DIAGNOSTICS ===
-S121@1..12 "Card.Header"
-    name: Card.Header
-    fix: WriteOneName(CardHeader)
+S121.dot@1..12 "Card.Header"

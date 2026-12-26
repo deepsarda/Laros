@@ -1,0 +1,483 @@
+The value of an attribute, in each form that Laros doesn't take. What a quick fix writes is right as it
+stands, and where the right value isn't known, there's none.
+
+=== Values in braces
+From: React, Svelte.
+A `$` or a `#` in front of the braces gives way to the `@`.
+--- wrong, in a component
+function void save() { log.info("a") }
+<div>
+  <p title=«{ name }»>a</p>
+!! S120.braces
+  <p title=«{"a"}»>a</p>
+!! S120.braces
+  <p title=«{title ?? "}"}»>a</p>
+!! S120.braces
+  <p title=«${name}»>a</p>
+!! S120.braces
+  <p title=«#{name}»>a</p>
+!! S120.braces
+  <p class:done=«{open}»>a</p>
+!! S120.braces
+  <button on:click=«{save}»>a</button>
+!! S120.braces
+  <button on:click=«{() => {
+!! S120.braces
+    save()
+  }}»>a</button>
+</div>
+--- after the quick fix
+function void save() { log.info("a") }
+<div>
+  <p title=@{ name }>a</p>
+  <p title=@{"a"}>a</p>
+  <p title=@{title ?? "}"}>a</p>
+  <p title=@{name}>a</p>
+  <p title=@{name}>a</p>
+  <p class:done=@{open}>a</p>
+  <button on:click=@{save}>a</button>
+  <button on:click=@{() => {
+    save()
+  }}>a</button>
+</div>
+--- lookalike
+<div>
+  <p title="{ a: 1 }">a</p>
+  <p title="$">a</p>
+  <p title=@{"{name}"}>a</p>
+</div>
+
+=== Values in braces with code of another language in them
+From: React.
+With an `@` in front, the code's own mistake would come next.
+--- wrong, in a component
+function void save() { log.info("a") }
+<div>
+  <p title=«{}»>a</p>
+!! S120.braces
+  <p title=«{open ? "a" : "b"}»>a</p>
+!! S120.braces
+  <p title=«{'a'}»>a</p>
+!! S120.braces
+  <p title=«{`a ${name}`}»>a</p>
+!! S120.braces
+  <a href=«{'/blog/' + name}»>a</a>
+!! S120.braces
+  <p class:done=«{name === "a"}»>a</p>
+!! S120.braces
+  <button on:click=«{async () => save()}»>a</button>
+!! S120.braces
+  <button on:click=«{e => save()}»>a</button>
+!! S120.braces
+</div>
+--- corrected
+function void save() { log.info("a") }
+<div>
+  <p title="">a</p>
+  <p title=@{if (open) "a" else "b"}>a</p>
+  <p title="a">a</p>
+  <p title="a @{name}">a</p>
+  <a href="/blog/@{name}">a</a>
+  <p class:done=@{name == "a"}>a</p>
+  <button on:click=@{() => save()}>a</button>
+  <button on:click=@{() => save()}>a</button>
+</div>
+--- lookalike
+<div>
+  <p title="\{open ? 'a' : 'b'\}">a</p>
+  <a href="/blog/@{name}?a=b+c">a</a>
+  <p title=@{"a @{name}"}>a</p>
+</div>
+
+=== A list or a map in braces, on an element
+From: Vue, Svelte, React.
+No attribute of HTML takes one, so an `@` in front wouldn't mend it.
+--- wrong, in a component
+<div>
+  <p class=«{["card", name]}»>a</p>
+!! S120.braces
+  <p class=«{{ "done": open }}»>a</p>
+!! S120.braces
+</div>
+--- corrected
+<div>
+  <p class="card @{name}">a</p>
+  <p class:done=@{open}>a</p>
+</div>
+--- lookalike
+<div>
+  <p title="\{[card, @{name}]\}">a</p>
+  <p title="\{\{ done: open \}\}">a</p>
+</div>
+
+=== A list or a map in braces, on a component
+From: React.
+--- wrong, ui/card.component.lr
+component Row(List<string> items, Map<string, number> sizes) {
+  <p>a</p>
+}
+component Card(string name) {
+  <Row
+    items=«{["a", name]}»
+!! S120.braces
+    sizes=«{{ "a": 1 }}»
+!! S120.braces
+  />
+}
+--- after the quick fix
+component Row(List<string> items, Map<string, number> sizes) {
+  <p>a</p>
+}
+component Card(string name) {
+  <Row
+    items=@{["a", name]}
+    sizes=@{{ "a": 1 }}
+  />
+}
+--- lookalike
+component Row(List<string> items, Map<string, number> sizes) {
+  <p>a</p>
+}
+component Card(string name) {
+  <Row
+    items=@{[
+      "a",
+      name,
+    ]}
+    sizes=@{{
+      "a": 1,
+    }}
+  />
+}
+
+=== Names of React's on a component
+From: React.
+`Row` may have a parameter with any of these names, so only its value is wrong.
+--- wrong, ui/card.component.lr
+component Row(string className, string htmlFor, boolean once) {
+  <p>a</p>
+}
+component Card(string name, boolean open) {
+  <Row
+    className=«{name}»
+!! S120.braces
+    htmlFor=«{name}»
+!! S120.braces
+    once=«{open}»
+!! S120.braces
+  />
+}
+--- after the quick fix
+component Row(string className, string htmlFor, boolean once) {
+  <p>a</p>
+}
+component Card(string name, boolean open) {
+  <Row
+    className=@{name}
+    htmlFor=@{name}
+    once=@{open}
+  />
+}
+--- lookalike
+component Row(string className, string htmlFor, boolean once) {
+  <p>a</p>
+}
+component Card() {
+  <Row className="name" htmlFor="name" once />
+}
+
+=== Texts with no quotes
+From: HTML.
+--- wrong, in a component
+<div>
+  <p class=«big»>a</p>
+!! S120.no-quotes
+  <p tabindex=«0»>a</p>
+!! S120.no-quotes
+  <a href=«/blog/new»>a</a>
+!! S120.no-quotes
+  <a href=«#top»>a</a>
+!! S120.no-quotes
+  <a href=«/blog/@{name}/edit»>a</a>
+!! S120.no-quotes
+  <p style=«color:red»>a</p>
+!! S120.no-quotes
+</div>
+--- after the quick fix
+<div>
+  <p class="big">a</p>
+  <p tabindex="0">a</p>
+  <a href="/blog/new">a</a>
+  <a href="#top">a</a>
+  <a href="/blog/@{name}/edit">a</a>
+  <p style="color:red">a</p>
+</div>
+--- lookalike
+<div>
+  <input disabled>
+  <p title="a=b">a</p>
+</div>
+
+=== Code with no quotes and no braces
+From: all.
+Quotes around it would make a text of it, or be the next mistake.
+--- wrong, ui/card.component.lr
+component Row(List<string> items, number size, string? note) {
+  <p>a</p>
+}
+component Card(string name, boolean open) {
+  function void save() { log.info("a") }
+  <input disabled=«true»>
+!! S120.no-quotes
+  <p title=«@name»>a</p>
+!! S120.no-quotes
+  <p class:done=«open»>a</p>
+!! S120.no-quotes
+  <button on:click=«save»>a</button>
+!! S120.no-quotes
+  <button on:click=«save()»>a</button>
+!! S120.no-quotes
+  <Row
+    items=«["a", name]»
+!! S120.no-quotes
+    size=«5»
+!! S120.no-quotes
+    note=«null»
+!! S120.no-quotes
+  />
+}
+--- corrected
+component Row(List<string> items, number size, string? note) {
+  <p>a</p>
+}
+component Card(string name, boolean open) {
+  function void save() { log.info("a") }
+  <input disabled=@{true}>
+  <p title=@{name}>a</p>
+  <p class:done=@{open}>a</p>
+  <button on:click=@{save}>a</button>
+  <button on:click=@{() => save()}>a</button>
+  <Row
+    items=@{["a", name]}
+    size=@{5}
+    note=@{null}
+  />
+}
+--- lookalike
+component Card() {
+  <input disabled>
+  <p title="@name">a</p>
+  <p class="open">save()</p>
+}
+
+=== Texts in other quotes
+From: all.
+--- wrong, in a component
+<div>
+  <img src="a.png" alt=«''»>
+!! S120.single-quotes  words: single quotes
+  <p title=«'Hello @{name}'»>a</p>
+!! S120.single-quotes  words: single quotes
+  <p title=«'[0-9]{4}'»>a</p>
+!! S120.single-quotes  words: single quotes
+  <p title=«'\{name\}'»>a</p>
+!! S120.single-quotes  words: single quotes
+  <p title=«“News”»>a</p>
+!! S120.single-quotes  words: curly quotes
+  <p title=«‘News’»>a</p>
+!! S120.single-quotes  words: curly quotes
+  <p title=«`News`»>a</p>
+!! S120.single-quotes  words: backticks
+</div>
+--- after the quick fix
+<div>
+  <img src="a.png" alt="">
+  <p title="Hello @{name}">a</p>
+  <p title="[0-9]{4}">a</p>
+  <p title="\{name\}">a</p>
+  <p title="News">a</p>
+  <p title="News">a</p>
+  <p title="News">a</p>
+</div>
+--- lookalike
+<div>
+  <p title="It's “news”">a</p>
+</div>
+
+=== Texts that double quotes alone wouldn't mend
+From: all.
+The `"` inside would end the value.
+--- wrong, in a component
+<p title=«'Say "hi"'»>a</p>
+!! S120.single-quotes  words: single quotes
+--- corrected
+<p title="Say &quot;hi&quot;">a</p>
+--- lookalike
+<p title="Say 'hi' and `News`">a</p>
+
+=== Names in braces in other quotes
+From: Svelte, Vue.
+--- wrong, in a component
+<div>
+  <p title=«'{ name }'»>a</p>
+!! S120.name-in-single-quotes  words: single quotes, name: name
+  <p title=«'{{ name }}'»>a</p>
+!! S120.name-in-single-quotes  words: single quotes, name: name
+  <p title=«“{name}”»>a</p>
+!! S120.name-in-single-quotes  words: curly quotes, name: name
+</div>
+--- after the quick fix
+<div>
+  <p title=@{name}>a</p>
+  <p title=@{name}>a</p>
+  <p title=@{name}>a</p>
+</div>
+--- lookalike
+<div>
+  <p title="'@{name}'">a</p>
+  <p title="“@{name}”">a</p>
+</div>
+
+=== A name in braces in backticks
+From: Svelte, React.
+--- wrong, in a component
+<p title=«`{name}`»>a</p>
+!! S120.name-in-single-quotes  words: backticks, name: name
+--- after the quick fix
+<p title=@{name}>a</p>
+--- corrected
+<p title="\{name\}">a</p>
+--- lookalike
+<p title="`@{name}`">a</p>
+
+=== Names in braces beside other text
+From: Svelte.
+--- wrong, in a component
+<div>
+  <p title=«'{title} {name}'»>a</p>
+!! S120.value-in-a-text
+  <p title=«“Hello {name}”»>a</p>
+!! S120.value-in-a-text
+  <a href=«{name}/edit»>a</a>
+!! S120.value-in-a-text
+  <p title=«`Hello {name}`»>a</p>
+!! S120.value-in-a-text
+</div>
+--- after the quick fix
+<div>
+  <p title="@{title} @{name}">a</p>
+  <p title="Hello @{name}">a</p>
+  <a href="@{name}/edit">a</a>
+  <p title="Hello @{name}">a</p>
+</div>
+--- lookalike
+<p title="'@{title} @{name}'">a</p>
+
+=== Values with JavaScript's sign beside other text
+From: JavaScript.
+The `$` may be a dollar sign, so there's no quick fix.
+--- wrong, in a component
+<div>
+  <p title=«`Hello ${name}`»>a</p>
+!! S120.value-in-a-text
+  <p title=«'Hello ${name}'»>a</p>
+!! S120.value-in-a-text
+  <p title=«'${name}'»>a</p>
+!! S120.value-in-a-text
+  <a href=«/blog/${name}»>a</a>
+!! S120.value-in-a-text
+  <p title=«'Say "{name}"'»>a</p>
+!! S120.value-in-a-text
+</div>
+--- corrected
+<div>
+  <p title="Hello @{name}">a</p>
+  <p title="Hello @{name}">a</p>
+  <p title=@{name}>a</p>
+  <a href="/blog/@{name}">a</a>
+  <p title="Say &quot;@{name}&quot;">a</p>
+</div>
+--- lookalike
+<div>
+  <p title="Hello $@{name}">a</p>
+  <p title="`Hello $\{name\}`">a</p>
+</div>
+
+=== Quotes around a value that's always code
+From: HTML, Svelte, Vue.
+No text can stand there, so double quotes are wrong too.
+--- wrong, in a component
+mut string note = ""
+<div>
+  <p class:done=«'open'»>a</p>
+!! S120.code-in-quotes  name: class:done, words: single quotes
+  <p class:done=«'${open}'»>a</p>
+!! S120.code-in-quotes  name: class:done, words: single quotes
+  <input field=«“note”»>
+!! S120.code-in-quotes  name: field, words: curly quotes
+  <p class:done=«"{open} {ready}"»>a</p>
+!! S120.code-in-quotes  name: class:done, words: double quotes
+</div>
+--- corrected
+mut string note = ""
+<div>
+  <p class:done=@{open}>a</p>
+  <p class:done=@{open}>a</p>
+  <input field=@{note}>
+  <p class:done=@{open && ready}>a</p>
+</div>
+--- lookalike
+mut string note = ""
+function void save() { log.info("a") }
+<div>
+  <p class:done=@{name == "open"}>a</p>
+  <input field=@{note} title="'note'">
+  <button on:click=@{save} title="save">a</button>
+</div>
+
+=== Names in braces, with quotes around a value that's always code
+From: Svelte.
+--- wrong, in a component
+mut string note = ""
+function void save() { log.info("a") }
+<div>
+  <p class:done=«"{open}"»>a</p>
+!! S120.code-in-quotes  name: class:done, words: double quotes
+  <p class:done=«“{ open }”»>a</p>
+!! S120.code-in-quotes  name: class:done, words: curly quotes
+  <p class:done=«`{open}`»>a</p>
+!! S120.code-in-quotes  name: class:done, words: backticks
+  <input field=«'{note}'»>
+!! S120.code-in-quotes  name: field, words: single quotes
+  <button on:click=«'{save}'»>a</button>
+!! S120.code-in-quotes  name: on:click, words: single quotes
+  <button on:click=«"{save}"»>a</button>
+!! S120.code-in-quotes  name: on:click, words: double quotes
+</div>
+--- after the quick fix
+mut string note = ""
+function void save() { log.info("a") }
+<div>
+  <p class:done=@{open}>a</p>
+  <p class:done=@{open}>a</p>
+  <p class:done=@{open}>a</p>
+  <input field=@{note}>
+  <button on:click=@{save}>a</button>
+  <button on:click=@{save}>a</button>
+</div>
+--- lookalike
+<p class:done=@{name == "{open}"} title="@{name}">a</p>
+
+=== An event as a text, with a name of React's
+From: React, HTML.
+With correct quotes, only type checking can tell that no element has such an attribute.
+--- wrong, in a component
+function void save() { log.info("a") }
+<button «onClick»="save()">a</button>
+!! attribute: onClick
+--- corrected
+function void save() { log.info("a") }
+<button on:click=@{save}>a</button>
+--- lookalike
+function void save() { log.info("a") }
+<button on:click=@{save} title="onClick">onClick="save()"</button>

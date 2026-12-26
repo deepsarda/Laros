@@ -60,7 +60,7 @@ fn errors_print_the_same_from_the_tokens_as_from_the_parse() {
         ("body", "x = 'it is'\ny = é𝒂\n".to_owned(), "é𝒂"),
         ("body", "x = f(a,\r\n  b) === c\n".to_owned(), "=="),
         ("body", "((((((((((".repeat(4), "("),
-        ("content", "<p class='a @{b}'>c</q>\n".to_owned(), "@{b}"),
+        ("content", "<p>@{{ b }}</q>\n".to_owned(), "@{b}"),
         ("file", "function void f( {\n  g(]\n}\n".to_owned(), "]"),
     ];
     for (entry, text, quoted) in texts {

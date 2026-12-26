@@ -43,5 +43,5 @@ SOURCE_FILE@0..30
       GT@28..29 ">"
   MARKUP_TEXT@29..30 "\n"
 === DIAGNOSTICS ===
-S120@11..15 "a/b/"
-    right: id="a/b/"
+S120.no-quotes@11..15 "a/b/"
+    not safe: "\"a/b/\""

@@ -95,6 +95,5 @@ SOURCE_FILE@0..143
   NEWLINE@142..143 "\n"
 === DIAGNOSTICS ===
 S028@17..22 "style"
-S027@86..90 "head"
-S031@124..134 "count += 1"
-    found: count += 1
+S027.misplaced@86..90 "head"
+S031.change@124..134 "count += 1"

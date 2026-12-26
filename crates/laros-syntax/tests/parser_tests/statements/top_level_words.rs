@@ -1,11 +1,9 @@
 //! Words at a component's, a page's or a layout's top level, declarations that stop after
 //! their name, and the other errors a page body's own rules give.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S024, S026, S029, S032, S085},
-};
+use laros_diagnostics::messages::{S029, S032, S075, S085};
 
+use crate::recovery::text_in_code;
 use crate::{Entry, assert_parse, at, diag};
 
 #[test]
@@ -71,15 +69,8 @@ fn words_at_a_pages_top_level_and_a_stray_else_and_a_second_head() {
         input,
         &[
             diag(S029 {}, at(input, "head", 1), "head"),
-            diag(
-                S024 {
-                    text: "Hello there",
-                    fix: NoteId::PutInATagOrAString.with(["Hello there", "Hello there"]),
-                },
-                at(input, "Hello there", 0),
-                "Hello there",
-            ),
-            diag(S026 {}, at(input, "@else", 0), "@else"),
+            text_in_code(input, "Hello there"),
+            diag(S075::WithAnAtSign {}, at(input, "@else", 0), "@else"),
         ],
     );
 }

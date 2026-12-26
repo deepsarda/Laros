@@ -40,5 +40,4 @@ SOURCE_FILE@0..33
       TAG_NAME@30..32 "h1"
       GT@32..33 ">"
 === DIAGNOSTICS ===
-S031@7..23 "mut number x = 1"
-    found: mut number x = 1
+S031.other@7..23 "mut number x = 1"

@@ -57,5 +57,4 @@ SOURCE_FILE@0..45
   NEWLINE@44..45 "\n"
 === DIAGNOSTICS ===
 S024@26..30 "! Hi"
-    text: ! Hi
-    fix: PutInATag(<b>x</b>! Hi, p)
+    not safe: "<p><b>x</b>! Hi</p>" over 18..30

@@ -48,6 +48,6 @@ SOURCE_FILE@0..74
       GT@72..73 ">"
   MARKUP_TEXT@73..74 "\n"
 === DIAGNOSTICS ===
-S191.beside-other-text@16..20 "{id}"
-    fix: Lines(InsertAValue(id), KeepBracesAsText(href="/users/\{id\}?a=\{b\}"))
+S191.name@16..20 "{id}"
+    name: id
     not safe: "@{id}"

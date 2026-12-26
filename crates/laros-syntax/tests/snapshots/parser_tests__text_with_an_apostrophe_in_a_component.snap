@@ -48,5 +48,4 @@ SOURCE_FILE@0..52
   NEWLINE@51..52 "\n"
 === DIAGNOSTICS ===
 S024@18..37 "Hello there it's me"
-    text: Hello there it's me
-    fix: PutInATagOrAString(Hello there it's me, Hello there it's me)
+    not safe: "<p>Hello there it's me</p>"

@@ -45,5 +45,4 @@ SOURCE_FILE@0..42
   NEWLINE@41..42 "\n"
 === DIAGNOSTICS ===
 S024@18..27 "mock data"
-    text: mock data
-    fix: PutInATagOrAString(mock data, mock data)
+    not safe: "<p>mock data</p>"

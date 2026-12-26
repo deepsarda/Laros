@@ -64,5 +64,6 @@ SOURCE_FILE@0..58
       R_BRACE@56..57 "}"
   NEWLINE@57..58 "\n"
 === DIAGNOSTICS ===
-S061@49..55 "</div>"
+S061.named@49..55 "</div>"
     name: div
+    not safe: ""

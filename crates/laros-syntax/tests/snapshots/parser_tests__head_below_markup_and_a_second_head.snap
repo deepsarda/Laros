@@ -75,5 +75,5 @@ SOURCE_FILE@0..68
       R_BRACE@66..67 "}"
   NEWLINE@67..68 "\n"
 === DIAGNOSTICS ===
-S027@24..28 "head"
+S027.misplaced@24..28 "head"
 S029@46..50 "head"

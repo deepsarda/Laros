@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S007, S020, S021, S022, S061, S090},
+    messages::{S007, S020, S021, S022, S090},
 };
 use laros_syntax::SyntaxKind;
 
@@ -266,15 +266,4 @@ fn a_setup_call_left_open_above_a_declaration_is_one_error_at_its_paren() {
         let checked = assert_parse(name, Entry::File, input, &expected);
         assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 1, "{input:?}");
     }
-}
-
-#[test]
-fn a_closing_tag_alone_as_a_value_is_one_error_and_the_next_line_stays() {
-    let input = "x = </p>\ny = 2\n";
-    assert_parse(
-        "closing_tag_alone_as_a_value",
-        Entry::Body,
-        input,
-        &[diag(S061 { name: "p" }, at(input, "</p>", 0), "</p>")],
-    );
 }

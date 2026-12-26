@@ -148,7 +148,6 @@ UseRefOrMut: `ref` for an element, or `mut` for a value
 UseTheFunction: the function by itself
 UseAStore: a `store`
 UseLogInfo: `log.info("…")`
-UseWhatIsInside: what's inside it by itself: markup holds any number of children side by side
 UseAnImport: an `import` at the top of the file
 Quoted: `«0»`
 EitherQuoted: `«0»` or `«1»`
@@ -192,10 +191,6 @@ AnotherDeclaration: another declaration
 AnotherFunction: another function
 AnotherArm: another arm
 AnotherGroup: another group
-AnIf: an `if`
-AFor: a `for`
-Markup: markup
-ABlock: a block
 CloseBlock: `}` where its block ends
 CloseTypeArguments: `>` after its type arguments
 CloseTypeArgumentsOnItsLine: `>` on its line: «0»>
@@ -240,12 +235,6 @@ ASpace: a space
 ADoubleQuote: a `"`
 ASingleQuote: a `'`
 AnOpenParen: a `(`
-ParensAroundCondition: the parentheses around its condition
-ItsBraces: its braces
-ItsIf: its `if`
-ParensAroundHeader: the parentheses around its header
-ParensAroundValue: the parentheses around its value
-ParensAroundParameters: the parentheses around its parameters
 ATab: a tab
 Spaces: spaces
 WriteItOrOctal: Write `«0»`, or `0o«0»` for an octal number.
@@ -293,8 +282,6 @@ NameAndWrite: Give it a name first, like `value`, and write `«0»`.
 RemoveItOrPutAllInBraces: Remove it, or put all the arm holds in braces, each statement on a line of its own.
 WriteItWithout: Write this code without `«0»`: Laros has none, and needs nothing in its place.
 WriteInsteadOrInAText: Write `«0»` instead. In a text, write «1».
-PutInATagOrAString: Put it inside a tag, like <p>«0»</p>, or write it as a string: "«1»".
-PutInATag: Put it inside a tag, like <«1»>«0»</«1»>.
 WriteIt: Write `«0»`.
 WriteItOrInAText: Write `«0»`. In a text, write «1».
 PutInBraces: Put it in braces, like: => { «0» }
@@ -325,7 +312,6 @@ UseInstead: Use «0».
 WriteItsTypeAndValue: Write its type, and `«0»`, like `«1»`.
 WriteItsTypeAndUse: Write its type, like `«0»`, and use «1».
 WriteOnlyItsStatement: Write only its statement: «0».
-WriteOneName: Write one name, like <«0»>.
 NameTheRecordFirst: Give the value a type and a name first, and read its fields from it, like `todo.id`.
 NameTheListFirst: Give the value a type and a name first, and read its items from it, like `items[0]`.
 ReadFieldsInTheBlock: Write `«0»`, and read its fields in the block, like `«1»`.
@@ -362,9 +348,6 @@ ReturnOrMoveIntoTheLoop: Return from the function, or move the «0» into the lo
 AssignAbove: Write «0» «1» «2» on a line of its own, and use `«0»` here.
 DeclareAbove: Write `«0» «1» = «2»` on a line of its own, and use `«1»` here.
 DeclareAboveWithType: Write it on a line of its own with its type, like `«0» «1» = …`, and use `«1»` here.
-InsertAValue: To insert a value, write `@{«0»}` instead.
-UseWithoutQuotes: To use a value, write it without the quotes, and with an `@`: `@{«0»}`.
-KeepBracesAsText: To keep the braces as text, put a `\` in front of each: `«0»`.
 AValueOrFunction: a value or a function
 AContentPath: a content path string
 AConfigEntry: a config setting
@@ -405,12 +388,6 @@ WriteUnionAndItsNullable: Write a union, like «0», and `«1»` where a value m
 WriteUnionNullableInstead: Leave out the `?`, and write `«0»` where a value may be `null`.
 WriteItBefore: Write `«0»` before `«1»`.
 SpaceBeforeString: Put a space after `«0»`: a name that touches a string tags it.
-AnImportsPath: the path of an import
-APathInFull: "~/lib/words"
-AnExportedName: the name of an export
-AnExportedNameInFull: "$t"
-ATestsName: the name of a test
-ATestsNameInFull: test "adds two numbers"
 ABaseGoesInParentheses: a newtype's base type goes in parentheses
 ANewtypeHoldsOneType: a newtype holds one type
 ExportAlone: `export` alone

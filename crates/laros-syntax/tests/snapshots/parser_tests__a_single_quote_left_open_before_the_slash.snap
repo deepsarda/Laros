@@ -19,5 +19,5 @@ SOURCE_FILE@0..14
       SLASH_GT@10..12 "/>"
   MARKUP_TEXT@12..14 "x\n"
 === DIAGNOSTICS ===
-S120@8..10 "'b"
-    right: a="b"
+S120.single-quotes@8..10 "'b"
+    words: single quotes

@@ -97,6 +97,4 @@ SOURCE_FILE@0..94
   MARKUP_TEXT@93..94 "\n"
 === DIAGNOSTICS ===
 S126@4..8 "@for"
-    example: @for (Row r of rows; key r.id) { … }
 S126@49..53 "@for"
-    example: @for (string s of names; key s) { … }

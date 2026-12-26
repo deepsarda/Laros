@@ -156,13 +156,6 @@ macro_rules! syntax_codes_s001_to_s046 {
                 count_in_text: false,
                 explain: "A closing delimiter or closing tag appeared with no matching opening construct.",
             }
-            S023 {
-                meaning: "`@{ }` used in code mode instead of markup",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "`@{ }` switches from markup to code and is only valid inside markup content or quoted attribute values.",
-            }
             S024 {
                 meaning: "bare text at top level of a component, page, or layout body",
                 severity: Error,
@@ -171,28 +164,21 @@ macro_rules! syntax_codes_s001_to_s046 {
                 explain: "Top-level bodies of components, pages, and layouts are code mode; raw text must be inside an element or string.",
             }
             S025 {
-                meaning: "keyword of markup, an `@if`'s `else` included, not followed by its construct",
+                meaning: "`@if`, `@for`, `@match` or `@catch` in page text without its parentheses or its braces",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "In a tag's content, `@if`, `@for`, `@match` and `@catch` are followed by their parentheses and block, and the `else` after an `@if`'s block by its own block, or by an `if` with its condition in parentheses. To show the word as text, write `\\@if`, or `@{\"else\"}` right after an `@if`'s block.",
-            }
-            S026 {
-                meaning: "`@else` does not follow an `@if` block",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "An `else` continues the `@if` whose block it follows, with only spaces, line breaks and comments between them, and takes no `@`.",
+                explain: "In a tag's content, `@if`, `@for`, `@match` and `@catch` are followed by their parentheses and block. To show the word as text, write `\\@if`.",
             }
             S027 {
-                meaning: "`head` block must appear first in a page or layout body",
+                meaning: "`head` block anywhere but first in a page or layout body",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
                 explain: "A page or layout body may contain at most one `head` block, and it must come first.",
             }
             S028 {
-                meaning: "`style` block must appear last and at most once in a body",
+                meaning: "`style` block anywhere but last in a component, page or layout body, or a second one",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
@@ -213,11 +199,11 @@ macro_rules! syntax_codes_s001_to_s046 {
                 explain: "A multi-line `\"\"\"` string's text starts on the line after its opening `\"\"\"`.",
             }
             S031 {
-                meaning: "`@{ }` block holds a state declaration, an assignment or a loop",
+                meaning: "`@{ }` block holds anything but constants and then its value",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "Code inside markup is pure, so an `@{ }` block declares no state, assigns nothing and runs no loop.",
+                explain: "An `@{ }` block shows a value, so it holds only constants and then that value: no state, no assignment, no loop.",
             }
             S032 {
                 meaning: "value declaration missing initializer",
@@ -225,13 +211,6 @@ macro_rules! syntax_codes_s001_to_s046 {
                 lint: None,
                 count_in_text: false,
                 explain: "Every value declaration except a `url mut` field with a nullable type requires an explicit starting value.",
-            }
-            S033 {
-                meaning: "`head` block anywhere but directly in a page or layout body",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A `head` sets a page's metadata, so it stands directly in a page's or a layout's body and nowhere else.",
             }
             S034 {
                 meaning: "`@if`, `@else`, `@for` or `@match` written with `@` in code",
@@ -246,13 +225,6 @@ macro_rules! syntax_codes_s001_to_s046 {
                 lint: None,
                 count_in_text: false,
                 explain: "A `messages` block, for an app in more than one language, is designed in full and reserved in v1: writing one is an error until it ships.",
-            }
-            S036 {
-                meaning: "`style` block anywhere but directly in a component, page or layout body",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A `style` block styles the markup of the body it ends, so it stands directly in a component's, a page's or a layout's body and nowhere else.",
             }
             S037 {
                 meaning: "typographic quote in code, where strings use `\"`",

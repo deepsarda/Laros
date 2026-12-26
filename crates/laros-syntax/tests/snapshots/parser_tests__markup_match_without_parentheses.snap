@@ -45,9 +45,6 @@ SOURCE_FILE@0..37
       GT@36..37 ">"
 === DIAGNOSTICS ===
 S025@5..11 "@match"
-    found: @match x {
-    word: a @match
-    missing: ParensAroundValue
-    fix: WriteIt(@match (x) {)
-    text: @match
-    escaped: \@match
+    word: match
+    example: @match (plan) { Free => <p>Free</p>; Pro => <p>Pro</p> }
+    not safe: "(x)" over 12..13

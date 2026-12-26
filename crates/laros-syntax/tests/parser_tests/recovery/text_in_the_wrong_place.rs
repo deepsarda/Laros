@@ -4,28 +4,11 @@
 //! end → The parser → Where the grammar alone can't choose, words at the top level of a body).
 //! The next line parses as if the text weren't there.
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S024, S072},
-};
+use laros_diagnostics::{NoteId, messages::S072};
 use laros_syntax::SyntaxKind;
 
-use crate::{Checked, Diag, Entry, assert_parse, at, check, diag};
-
-/// A string would show a tag as text, so a phrase with one is told to go in a tag alone.
-fn text_in_the_wrong_place(input: &str, phrase: &str) -> Diag {
-    let advice = if phrase.contains('<') {
-        NoteId::PutInATag.with([Arg::from(phrase), Arg::from("p")])
-    } else {
-        NoteId::PutInATagOrAString.with([phrase, phrase])
-    };
-    text_told(input, phrase, advice)
-}
-
-/// The same with the advice `fix`.
-fn text_told(input: &str, phrase: &str, fix: Arg) -> Diag {
-    diag(S024 { text: phrase, fix }, at(input, phrase, 0), phrase)
-}
+use super::{text_behind_an_element, text_in_code};
+use crate::{Checked, Entry, assert_parse, at, check, diag};
 
 /// The text of every element, outermost first.
 fn element_texts(checked: &Checked) -> Vec<String> {
@@ -50,7 +33,7 @@ macro_rules! one_error_over_the_line {
                 stringify!($name),
                 Entry::File,
                 &input,
-                &[text_in_the_wrong_place(&input, $line)],
+                &[text_in_code(&input, $line)],
             );
             assert_eq!(checked.count(SyntaxKind::ERROR), 1);
             assert_eq!(element_texts(&checked), ["<p>hi</p>"]);
@@ -83,7 +66,7 @@ fn a_pasted_address_with_nothing_below_it_is_one_error() {
         "text_with_an_address_alone_in_a_component",
         Entry::File,
         input,
-        &[text_in_the_wrong_place(input, "see http://example.com/a")],
+        &[text_in_code(input, "see http://example.com/a")],
     );
     assert_eq!(checked.count(SyntaxKind::ERROR), 1);
 }
@@ -101,7 +84,7 @@ fn a_pasted_address_above_markup_is_one_error_and_the_markup_parses() {
         "text_with_an_address_above_markup_in_a_component",
         Entry::File,
         &input,
-        &[text_in_the_wrong_place(&input, "see http://example.com/a")],
+        &[text_in_code(&input, "see http://example.com/a")],
     );
 }
 
@@ -118,7 +101,7 @@ fn a_pasted_host_name_above_markup_is_one_error_and_the_markup_parses() {
         "text_with_a_host_name_above_markup_in_a_component",
         Entry::File,
         &input,
-        &[text_in_the_wrong_place(&input, "see http://example.com")],
+        &[text_in_code(&input, "see http://example.com")],
     );
 }
 
@@ -169,11 +152,7 @@ fn text_after_an_element_on_its_line_is_one_error_over_the_text() {
         ),
     ] {
         let input = in_a_component(line);
-        let expected = [text_told(
-            &input,
-            phrase,
-            NoteId::PutInATag.with([line, "p"]),
-        )];
+        let expected = [text_behind_an_element(&input, line, phrase)];
         let checked = assert_parse(name, Entry::File, &input, &expected);
         assert_eq!(element_texts(&checked), ["<b>x</b>", "<p>hi</p>"], "{line}");
     }
@@ -191,7 +170,7 @@ fn text_in_an_arms_place_is_one_error_over_the_text() {
         let input = format!(
             "component C(Status s) {{\n  match (s) {{\n    A => {text}\n    _ => <p>hi</p>\n  }}\n}}\n"
         );
-        let expected = [text_in_the_wrong_place(&input, text)];
+        let expected = [text_in_code(&input, text)];
         let checked = assert_parse(name, Entry::File, &input, &expected);
         assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 2, "{text}");
     }
@@ -201,6 +180,6 @@ fn text_in_an_arms_place_is_one_error_over_the_text() {
 #[test]
 fn text_with_a_comment_after_it_is_one_error_over_the_words() {
     let input = in_a_component("Hello there <!-- for now -->");
-    let expected = [text_in_the_wrong_place(&input, "Hello there")];
+    let expected = [text_in_code(&input, "Hello there")];
     assert_parse("text_before_a_comment", Entry::File, &input, &expected);
 }

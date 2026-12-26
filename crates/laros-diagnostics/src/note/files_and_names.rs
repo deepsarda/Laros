@@ -351,8 +351,6 @@ macro_rules! file_and_name_notes {
             UseAStore => "a `store`",
             /// For `print`, `println` and `printf`.
             UseLogInfo => "`log.info(\"…\")`",
-            /// For `<Fragment>`.
-            UseWhatIsInside => "what's inside it by itself: markup holds any number of children side by side",
             /// For `require("x")`.
             UseAnImport => "an `import` at the top of the file",
         }

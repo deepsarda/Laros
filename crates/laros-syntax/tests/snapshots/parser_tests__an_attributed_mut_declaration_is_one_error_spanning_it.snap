@@ -51,5 +51,4 @@ SOURCE_FILE@0..43
       TAG_NAME@40..42 "h1"
       GT@42..43 ">"
 === DIAGNOSTICS ===
-S031@7..33 "@allow(x) mut number y = 1"
-    found: @allow(x) mut number y = 1
+S031.other@7..33 "@allow(x) mut number y = 1"

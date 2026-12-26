@@ -66,5 +66,6 @@ SOURCE_FILE@0..48
       NUMBER@46..47 "2"
   NEWLINE@47..48 "\n"
 === DIAGNOSTICS ===
-S061@26..30 "</p>"
+S061.named@26..30 "</p>"
     name: p
+    not safe: ""

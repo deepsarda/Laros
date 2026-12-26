@@ -36,5 +36,6 @@ SOURCE_FILE@0..20
 === DIAGNOSTICS ===
 S082@0..2 "<b"
     name: b
-S123@5..10 "</br>"
-    name: br
+    not safe: "</b>" over 4..4
+S123.line-break@5..10 "</br>"
+    safe: "<br>"

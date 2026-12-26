@@ -53,3 +53,4 @@ SOURCE_FILE@0..60
 === DIAGNOSTICS ===
 S082@18..29 "<self-check"
     name: self-check
+    not safe: "</self-check>" over 31..31

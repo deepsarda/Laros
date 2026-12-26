@@ -155,9 +155,7 @@ SOURCE_FILE@0..117
       GT@115..116 ">"
   MARKUP_TEXT@116..117 "\n"
 === DIAGNOSTICS ===
-S159@23..29 "elseif"
-    word: elseif
-    fix: WriteInstead(else if (n > 1 && !b) { … })
-S159@59..63 "elif"
-    word: elif
-    fix: WriteInstead(else if (t.done) { … })
+statement: elseif@23..29 "elseif"
+    safe: "else if"
+statement: elif@59..63 "elif"
+    safe: "else if"

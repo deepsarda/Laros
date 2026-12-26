@@ -142,17 +142,11 @@ SOURCE_FILE@0..106
       GT@104..105 ">"
   MARKUP_TEXT@105..106 "\n"
 === DIAGNOSTICS ===
-S025@23..27 "else"
-    found: else (b and c)
-    word: an else if
-    missing: ItsIf
+S020@28..29 "("
+    expected: Quoted(if)
+    found: Quoted(()
     fix: WriteIt(else if (b && c) { … })
-    text: else
-    escaped: @{"else"}
-S025@53..57 "else"
-    found: else (d)
-    word: an else if
-    missing: ItsIf
+S020@58..59 "("
+    expected: Quoted(if)
+    found: Quoted(()
     fix: WriteIt(else if (d) { … })
-    text: else
-    escaped: @{"else"}

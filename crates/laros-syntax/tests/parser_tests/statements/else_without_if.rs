@@ -8,7 +8,7 @@ use laros_diagnostics::messages::{S034, S075};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn else_without_if(input: &str) -> Diag {
-    diag(S075 {}, at(input, "else", 0), "else")
+    diag(S075::Alone {}, at(input, "else", 0), "else")
 }
 
 fn at_else_in_code(input: &str) -> Diag {

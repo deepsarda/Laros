@@ -4,12 +4,9 @@
 //! One that an element is open for ends the block it stands in, as "any `</`" is in the recovery
 //! set of an element's content: the block's `{` is the one never closed.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S061, S083, S123, S131},
-};
+use laros_diagnostics::{NoteId, messages::S061};
 
-use super::super::{closes_nothing, left_open};
+use super::super::{closes_nothing, left_open, still_open};
 use crate::recovery::assert_the_first_is_shown;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
@@ -50,9 +47,6 @@ closes_nothing_in_code! {
     /// The call's own `)` still closes it.
     a_closing_tag_after_an_argument:
         "component C(number a) {\n  number c = g(a </p>)\n}\nnumber b = 1\n", "p", 0;
-    /// The list and the call go on to the `1` and their own closing bracket.
-    a_closing_tag_first_in_a_list: "List<number> a = [</p>, 1]\nnumber b = 2\n", "p", 0;
-    a_closing_tag_as_a_first_argument: "number a = g(</p>, 1)\nnumber b = 2\n", "p", 0;
     a_closing_tag_in_an_insertion_after_a_value:
         "component C(number a) {\n  <p>@{a </b>} c</p>\n}\n", "b", 0;
 }
@@ -61,10 +55,10 @@ closes_nothing_in_code! {
 fn cut_short(input: &str, written: &str) -> Diag {
     let range = at(input, written, 0);
     match written.strip_prefix("</") {
-        Some("") => diag(S131 {}, range, written),
+        Some("") => diag(S061::NoName {}, range, written).safe(""),
         name => {
             let name = name.expect("a closing tag");
-            diag(S061 { name }, range, written)
+            diag(S061::Named { name }, range, written).not_safe("")
         }
     }
 }
@@ -91,17 +85,6 @@ closing_tag_cut_short_in_an_insertion! {
         "component C(){<p>@{List</b}</p>}\n", "</b";
     a_closing_tag_with_no_name_in_an_attributes_insertion:
         "component C(){<p class=@{C</}>x</p>}\n", "</";
-}
-
-#[test]
-fn a_closing_tag_of_a_void_element_in_code_is_only_to_be_removed() {
-    let input = "component C() {\n  <p>a</p></br>\n}\n";
-    assert_parse(
-        "void_closing_tag_in_a_component",
-        Entry::File,
-        input,
-        &[diag(S123 { name: "br" }, at(input, "</br>", 0), "</br>")],
-    );
 }
 
 #[test]
@@ -143,15 +126,7 @@ fn a_closing_tag_that_ends_a_block_and_an_element_in_it_is_a_mistake_of_each() {
         input,
         &[
             left_open(input, "{", 0, NoteId::CloseBlock),
-            diag(
-                S083 {
-                    name: "b",
-                    outer: "div",
-                    before: "<div>@if (a) { <b>x",
-                },
-                at(input, "<b", 0),
-                "<b",
-            ),
+            still_open(input, "b", "</div>"),
         ],
     );
 }

@@ -403,7 +403,7 @@ From: all.
 page Home() {
   <h1>Hello</h1>
   head { title: "Home" }
-!! S027
+!! S027.misplaced
 }
 --- corrected
 page Home() {

@@ -22,4 +22,5 @@ SOURCE_FILE@0..16
       GT@14..15 ">"
   MARKUP_TEXT@15..16 "\n"
 === DIAGNOSTICS ===
-S131@6..9 "</>"
+S061.no-name@6..9 "</>"
+    safe: ""

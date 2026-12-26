@@ -2,7 +2,7 @@
 //! (Language specification → Declarations → Components, pages and layouts → The body, rule 2). It's
 //! valid syntax, so it goes with the mark `<!-- error`, never with `<!-- syntax error`.
 
-use laros_diagnostics::messages::{S027, S028, S033, S036};
+use laros_diagnostics::messages::{S027, S028};
 use laros_docs::Entry;
 
 use crate::check::{ExampleCheck, SyntaxFinding, check_example};
@@ -13,14 +13,9 @@ fn style_not_last(code: &str) -> SyntaxFinding {
     finding(code, "style", 0, S028 {})
 }
 
-/// `S036` at the `nth` `style` of `code`, which `holder` holds.
-fn style_inside(code: &str, nth: usize, holder: &str) -> SyntaxFinding {
-    finding(code, "style", nth, S036 { r#where: holder })
-}
-
-/// `S033` at the first `head` of `code`, which `holder` holds.
-fn head_inside(code: &str, holder: &str) -> SyntaxFinding {
-    finding(code, "head", 0, S033 { r#where: holder })
+/// `S027` at the first `head` of `code`, which goes at the top.
+fn head_not_first(code: &str) -> SyntaxFinding {
+    finding(code, "head", 0, S027::Misplaced {})
 }
 
 fn assert_unexpected(entry: Entry, code: &str, unexpected: Vec<SyntaxFinding>) {
@@ -63,28 +58,25 @@ fn a_style_with_code_below_it_is_an_error_at_its_word() {
 #[test]
 fn a_head_with_code_above_it_is_an_error_at_its_word() {
     let body = "number n = 1\nhead { title: \"Todos\" }";
-    assert_unexpected(Entry::Body, body, vec![finding(body, "head", 0, S027 {})]);
+    assert_unexpected(Entry::Body, body, vec![head_not_first(body)]);
 }
 
 #[test]
-fn a_head_or_a_style_in_an_if_is_an_error_that_names_the_if() {
+fn a_head_or_a_style_in_an_if_is_an_error_at_its_word() {
     let head = "number n = 1\nif (n == 1) {\n  head { title: \"One\" }\n}";
-    assert_unexpected(Entry::Body, head, vec![head_inside(head, "an `if`")]);
+    assert_unexpected(Entry::Body, head, vec![head_not_first(head)]);
     let style = "if (wide) {\n  style { p { color: red } }\n}";
-    assert_unexpected(Entry::Body, style, vec![style_inside(style, 0, "an `if`")]);
+    assert_unexpected(Entry::Body, style, vec![style_not_last(style)]);
 }
 
 /// In a file each declaration's own body counts, with no page around it.
 #[test]
-fn a_head_or_a_style_in_a_files_other_declarations_names_what_holds_it() {
+fn a_head_or_a_style_in_a_files_other_declarations_is_an_error_at_its_word() {
     let head = "component Card() {\n  head { title: \"Card\" }\n  <p>Hi</p>\n}";
-    assert_unexpected(Entry::File, head, vec![head_inside(head, "a component")]);
+    let no_place = finding(head, "head", 0, S027::InAComponent {});
+    assert_unexpected(Entry::File, head, vec![no_place]);
     let style = "function void paint() {\n  style { p { color: red } }\n}";
-    assert_unexpected(
-        Entry::File,
-        style,
-        vec![style_inside(style, 0, "a function")],
-    );
+    assert_unexpected(Entry::File, style, vec![style_not_last(style)]);
 }
 
 #[test]

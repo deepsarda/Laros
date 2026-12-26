@@ -312,7 +312,7 @@ impl Parser<'_> {
                 return Step::PopOnly;
             };
             self.eat(SyntaxKind::AT);
-            return Step::Replace(if matches!(word, ElseWord::ElseIf { .. }) {
+            return Step::Replace(if word == ElseWord::ElseIf {
                 Frame::If { after_block: false }
             } else {
                 Frame::Else { stray: false }

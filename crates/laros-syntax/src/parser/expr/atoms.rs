@@ -2,7 +2,7 @@
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    NoteId,
+    Diagnostic, NoteId,
     messages::{S062, S096},
 };
 
@@ -17,6 +17,25 @@ use crate::parser::expr::{
 };
 use crate::parser::stmt::stray_at_keyword;
 use crate::parser::{CompletedMarker, Nest, Parser, decls, markup, parts, stmt};
+
+/// `@{ … }` in code, which is an error and read as the value it holds, with its statements parsed so
+/// `validate` adds no `S031`. The quick fix leaves a value on one line without its `@{` and `}`.
+fn parse_insertion_in_code(p: &mut Parser<'_>) -> CompletedMarker {
+    let m = p.start();
+    let open = p.current_range();
+    let error = p.record_to_amend(Diagnostic::new(S062 {}, p.anchor(open)), open);
+    p.bump(); // `@{`
+    let inside = p.checkpoint();
+    stmt::parse_stmt_list(p, SyntaxKind::R_BRACE, stmt::StmtList::Insertion);
+    let (is_clean, close) = (p.clean_since(inside), p.current_range());
+    let code = &p.text()[TextRange::new(open.end(), close.start().max(open.end()))];
+    let is_value = is_clean && !code.trim().is_empty() && !code.contains(['\n', ';']);
+    if is_value && p.at(SyntaxKind::R_BRACE) {
+        p.give_edit(error, [open, close].map(|brace| (brace, String::new())));
+    }
+    p.expect_close();
+    m.complete(p, SyntaxKind::INSERTION_EXPR)
+}
 
 /// Whether a primary expression starts at the cursor: exactly when [`parse_primary`]
 /// parses one, which debug builds check on every call.
@@ -189,16 +208,7 @@ fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
         // `<tag>` starts markup wherever a value can start (Language specification → Markup → Modes
         // → Where a tag can start).
         SyntaxKind::LT if p.at_tag_start() => Some(markup::parse_element(p)),
-        // `@{ … }` in code is an error (`S062`), read as the value it holds, with its
-        // statements parsed so `validate` adds no `S031`.
-        SyntaxKind::AT_BRACE => Some(p.nested_node(Nest::Block, |p| {
-            let m = p.start();
-            p.error_here(S062 {});
-            p.bump(); // `@{`
-            stmt::parse_stmt_list(p, SyntaxKind::R_BRACE, stmt::StmtList::Insertion);
-            p.expect_close();
-            m.complete(p, SyntaxKind::INSERTION_EXPR)
-        })),
+        SyntaxKind::AT_BRACE => Some(p.nested_node(Nest::Block, parse_insertion_in_code)),
         SyntaxKind::NAME => {
             let words = p.current_range();
             if decls::skip_words_before_function(p) {

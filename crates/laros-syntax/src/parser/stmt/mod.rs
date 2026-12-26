@@ -35,6 +35,7 @@ mod trailing_block;
 mod type_args_decl;
 mod type_args_start;
 mod type_instead;
+mod word_advice;
 
 use laros_base::TextRange;
 use laros_diagnostics::{NoteId, messages::S021};
@@ -56,7 +57,7 @@ pub(super) use contextual::{
 };
 pub(crate) use control::{
     at_unclosed_header_end, eat_stray_at, parse_body_after, parse_condition, parse_if_header,
-    report_stray_at, stray_at_keyword,
+    stray_at_keyword,
 };
 pub(super) use decl::starting_value_example;
 pub(crate) use decl::{
@@ -73,8 +74,7 @@ pub(crate) use loops::{LoopWord, in_loop_from, parse_for_header, parse_for_stmt}
 pub(crate) use misplaced::{bump_through_name, skip_brackets, skip_declaration};
 pub(crate) use missing_if::WithoutIf;
 pub(crate) use misspelled::{
-    KeywordPlace, misspells_else, misspells_else_if, read_as_keyword, read_misspelled_else,
-    read_misspelled_keyword, read_misspelled_word,
+    KeywordPlace, read_misspelled_else, read_misspelled_keyword, read_misspelled_word,
 };
 pub(crate) use parens::close_of_parens;
 pub(super) use return_in_code::{LastReturn, arent_last, in_value, skip_return_before_value};
@@ -83,6 +83,7 @@ pub(crate) use then::{Branch, Then, eat_then};
 pub(crate) use type_args_decl::parse_upper_type_args_decl_inner;
 pub(super) use type_args_start::ConstantScans;
 pub(crate) use type_args_start::is_upper_type_args_stmt_start;
+pub(crate) use word_advice::parens_before_block;
 
 /// What a list of statements belongs to: it decides what a few statement starts are.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -197,10 +198,12 @@ fn parse_block_inner(p: &mut Parser<'_>, list: StmtList) {
 
 /// Eats the `}` of the block opened at `open`, or reports the block as never closed.
 pub(crate) fn close_block(p: &mut Parser<'_>, open: TextRange) {
+    let close_offset = p.current_token_start();
     if p.at(SyntaxKind::R_BRACE) {
-        let close_offset = p.current_token_start();
         p.note_close(usize::from(open.start()), close_offset);
         p.bump();
+    } else if markup::eat_svelte_close(p) {
+        p.note_close(usize::from(open.start()), close_offset);
     } else {
         let opener = p.quote(open);
         let closer = note(NoteId::CloseBlock);
@@ -232,7 +235,12 @@ pub(super) fn parse_stmts_after(
 ) {
     // A statement takes the `;` after it. After anything else, a `;` here ends that.
     let mut semi_ends_item = false;
-    while !p.at(end_tok) && !p.at(SyntaxKind::EOF) {
+    while !p.at(end_tok) && !p.at(SyntaxKind::EOF) && !markup::at_svelte_close(p) {
+        if markup::eat_svelte_else(p) {
+            lines.separated();
+            semi_ends_item = true;
+            continue;
+        }
         // A closing tag that belongs to the markup around the code ends the text here. Any other
         // closes nothing (Language specification → Markup → Tags, rule 5).
         if p.at_any_closing_tag() {

@@ -42,10 +42,12 @@ fn is_as_meant(meant: &Result<Vec<Shown>, Mistake>, seen: &Seen) -> bool {
 }
 
 /// Whether the quick fix of a text's first error starts an insertion there, if that's an error about the
-/// signs that has one. `\@{name}` would have no error either, but inserts nothing.
+/// signs that has one. `\@{name}` would have no error either, but inserts nothing. A `}` alone is taken out.
 fn quick_fix_starts_an_insertion(seen: &Seen) -> bool {
     let signs = [Code::S191, Code::S193];
-    let error = seen.first().filter(|error| signs.contains(&error.code));
+    let error = seen
+        .first()
+        .filter(|error| signs.contains(&error.code) && error.text != "}");
     let Some((error, written)) = error.and_then(|error| Some((error, error.written()?))) else {
         return true;
     };

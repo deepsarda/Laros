@@ -1,8 +1,6 @@
 //! The strings a declaration is written with: a path, a test's name, a name Laros can't spell. And
 //! the one left open where none can stand.
 
-use laros_diagnostics::{NoteId, messages::S160};
-
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
 use crate::parser::{Parser, expr};
@@ -10,13 +8,6 @@ use crate::parser::{Parser, expr};
 /// Whether a string on one line starts at lookahead token `n`.
 pub(super) fn at_string(p: &mut Parser<'_>, n: usize) -> bool {
     matches!(p.nth(n), SyntaxKind::STRING_OPEN | SyntaxKind::BAD_STRING)
-}
-
-/// A string of plain text, which is read before any code runs: `what` it is, and one written out `in_full`
-/// (Language specification → Modules → Imports, rules 2 and 6; Language specification → Declarations →
-/// Other declarations, rule 8).
-pub(super) fn parse_plain_string(p: &mut Parser<'_>, what: NoteId, in_full: NoteId) {
-    expr::parse_string_without_values(p, &S160 { what, in_full }.into());
 }
 
 /// Whether a string starts at lookahead token `n`, a tagged one too, that isn't closed on its line.

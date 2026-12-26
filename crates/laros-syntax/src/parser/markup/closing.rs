@@ -4,8 +4,8 @@
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S061, S082, S083, S084, S122, S123, S131},
+    Diagnostic, Edit, Message, NoteId,
+    messages::{S061, S082, S083, S122, S123},
     nearest_name,
 };
 
@@ -154,37 +154,43 @@ pub(super) fn parse_stray_closing_tag_in_content(p: &mut Parser<'_>) {
 /// specification → Markup → Tags, rule 5; Compiler → 10. The front end → The parser → Recovery).
 pub(super) fn parse_stray_closing_tag(p: &mut Parser<'_>, reported: bool) {
     let name = closing_name(p);
-    let has_name = !name.is_empty() && p.nth(1) == SyntaxKind::ATTR_NAME;
     let err = p.start();
     bump_closing_name(p, name);
     if !p.eat(SyntaxKind::GT) {
         take_tag_comment(p);
     }
     if let Some(range) = err.span(p) {
-        let quoted = Arg::Text(name.into());
-        if reported {
-            p.cover(range);
-        } else if !has_name {
-            p.error_over(S131 {}, range);
-        } else if is_void_element(name) {
-            p.error_over(S123 { name: quoted }, range);
-        } else {
-            p.error_over(S061 { name: quoted }, range);
+        p.cover(range);
+        if !reported {
+            report_stray_closing_tag(p, name, range);
+        } else if name.is_empty() {
+            p.close_group(range);
         }
     }
     err.complete(p, SyntaxKind::ERROR);
 }
 
+/// The error of the closing tag for `name` at `range`, which closes nothing.
+fn report_stray_closing_tag(p: &mut Parser<'_>, name: &str, range: TextRange) {
+    if name.is_empty() {
+        p.error_with_fix(S061::NoName {}, range, "");
+    } else if name == "br" {
+        p.error_with_fix(S123::LineBreak {}, range, "<br>");
+    } else if is_void_element(name) {
+        p.error_with_fix(S123::HoldsNothing { name }, range, "");
+    } else {
+        // The start may be what's missing.
+        p.error_with_unsafe_fix(S061::Named { name }, range, range, "");
+    }
+}
+
 /// The error of the element `tag`, on top of [`Parser::open_elements`], whose content ended before
-/// its closing tag. When the closing tag of an element around it ended it, the message
-/// names that tag, and the fix shows this element closed before it
-/// (Language specification → Markup → Tags). The fix quotes the written text only when it's short,
-/// on one line, held nothing else that broke, and the element around is its parent.
+/// its closing tag. Where the closing tag of an element around it ended it, that's where the error stands
+/// (Language specification → Markup → Tags). Its content starts at byte `content_from`.
 ///
 /// An element whose start tag never ended has had its one error there, and so has one whose
 /// [closing tag's error](OpenElement::close_reported) is another's.
-pub(super) fn report_unclosed_element(p: &mut Parser<'_>, tag: &StartTag) {
-    const MAX_QUOTED_CHARS: usize = 60;
+pub(super) fn report_unclosed_element(p: &mut Parser<'_>, tag: &StartTag, content_from: usize) {
     let name = closing_name(p);
     let inside = p.open_elements.len().saturating_sub(1);
     let outer = p.open_elements[..inside]
@@ -201,41 +207,58 @@ pub(super) fn report_unclosed_element(p: &mut Parser<'_>, tag: &StartTag) {
         p.note_unclosed(usize::from(tag.head.start()));
         return;
     }
-    let inner_name = Arg::Text(tag.name.as_str().into());
-    let Some(at) = outer else {
-        p.report_unclosed(S082 { name: inner_name }, tag.head);
-        return;
-    };
-    let parent_is_outer = at + 1 == inside;
-    let outer = &p.open_elements[at];
-    let outer_name = Arg::Text(outer.name.as_str().into());
-    // The outer element as written so far.
-    let written = p.span_since(outer.opened);
-    match written {
-        Some(written)
-            if !p.found_mistake_since(outer.opened)
-                && parent_is_outer
-                && !p.text()[written].contains(['\n', '\r'])
-                && p.text()[written].chars().count() <= MAX_QUOTED_CHARS =>
-        {
-            let written = p.quote(written);
-            p.report_unclosed(
-                S083 {
-                    name: inner_name,
-                    outer: outer_name,
-                    before: written,
-                },
-                tag.head,
-            );
+    let error = match outer {
+        Some(at) => closed_by_outer(p, tag, at),
+        None => {
+            let error = Diagnostic::new(S082 { name: &tag.name }, p.anchor(tag.head));
+            let line_end = p.end_of_line_at(content_from).min(p.offset());
+            let content = p.text()[content_from..line_end].trim_end();
+            // Behind the `{` of an `@if`, it would stand in that one's block.
+            if content.trim().is_empty() || content.ends_with('{') {
+                error
+            } else {
+                error.with_edit(write_closing_tag(p, tag, content_from + content.len()))
+            }
         }
-        _ => p.report_unclosed(
-            S084 {
-                name: inner_name,
-                outer: outer_name,
-            },
-            tag.head,
-        ),
+    };
+    p.record_unclosed(error, tag.head);
+}
+
+/// The error of the element `tag` at the closing tag at the cursor, which closes the one at `outer` in the
+/// list of open elements, around it.
+fn closed_by_outer(p: &mut Parser<'_>, tag: &StartTag, outer: usize) -> Diagnostic {
+    let mut written = p.current_range().cover(p.nth_range(1));
+    let is_whole = p.nth(2) == SyntaxKind::GT;
+    if is_whole {
+        written = written.cover(p.nth_range(2));
     }
+    let around = &p.open_elements[outer];
+    let own = format!("</{}>", tag.written);
+    // As in `<p><b>Hi</p></b>`.
+    let is_swapped = is_whole
+        && outer + 2 == p.open_elements.len()
+        && p.rest_in_reach(written.end().into()).starts_with(&own);
+    let (name, outer) = (&tag.name, &around.name);
+    let message: Message = if is_swapped {
+        S083::WrongWayRound { name, outer }.into()
+    } else {
+        S083::StillOpen { name, outer }.into()
+    };
+    let edit = if is_swapped {
+        let start = usize::from(written.start());
+        let both = range_usize(start, usize::from(written.end()) + own.len());
+        Edit::safe_replace(p.anchor(both), format!("{own}{}", &p.text()[written]))
+    } else {
+        write_closing_tag(p, tag, written.start().into())
+    };
+    Diagnostic::new(message, p.anchor(written)).with_edit(edit)
+}
+
+/// Writes the closing tag of the element `tag` at byte `at`. What it held was more, or less, for all one
+/// can tell, so that's not safe.
+fn write_closing_tag(p: &Parser<'_>, tag: &StartTag, at: usize) -> Edit {
+    let place = p.anchor(range_usize(at, at));
+    Edit::unsafe_replace(place, format!("</{}>", tag.written))
 }
 
 /// `</` TAG_NAME `>`, the closing tag of the element `name`, read in the mode `around` it. A
@@ -247,13 +270,17 @@ pub(super) fn parse_end_tag(p: &mut Parser<'_>, name: &str, written: ClosingName
     bump_closing_name(p, closing);
     let wrong = written == ClosingName::Wrong;
     let closed = p.eat(SyntaxKind::GT) || eat_text_before_gt(p, !wrong);
+    let range = end_tag.span(p).unwrap_or(open);
+    if name.is_empty() {
+        p.close_group(range);
+    }
     if wrong {
-        let range = end_tag.span(p).unwrap_or(open);
         let message = S122 {
             name: closing,
             open: name,
         };
-        p.error_over(message, range);
+        p.cover(range);
+        p.error_with_fix(message, range, format!("</{name}>"));
     } else if !closed {
         recover_end_tag(p, around);
     }

@@ -130,7 +130,6 @@ S032@41..42 "b"
     start: Todo? b
     value: null
 S024@46..57 "Hello there"
-    text: Hello there
-    fix: PutInATagOrAString(Hello there, Hello there)
+    not safe: "<p>Hello there</p>"
 S085@78..79 "c"
     name: c

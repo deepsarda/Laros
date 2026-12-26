@@ -57,5 +57,4 @@ SOURCE_FILE@0..52
       R_BRACE@50..51 "}"
   NEWLINE@51..52 "\n"
 === DIAGNOSTICS ===
-S033@21..25 "head"
-    where: Markup
+S027.misplaced@21..25 "head"

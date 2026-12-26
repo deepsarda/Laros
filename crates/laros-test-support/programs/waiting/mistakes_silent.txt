@@ -5,6 +5,7 @@ A handler in two pairs of braces, over several lines
 A union with another sign between its cases
 A union with no sign at all
 An `if` and its `else` on two lines, without braces
+An event as a text, with a name of React's
 Fields that only have their name, on lines of their own
 `< >` behind the interface after `where`
 `<script>` in a component

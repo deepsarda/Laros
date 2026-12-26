@@ -112,18 +112,6 @@ macro_rules! syntax_notes {
             /// A group of a `tokens` or a `theme` block.
             AnotherGroup => "another group",
 
-            // What holds a misplaced `head` or `style`, after "inside" (and AComponent, AStore,
-            // AFunction and AMatchArm above).
-
-            /// An `if`, its `else` included.
-            AnIf => "an `if`",
-            /// A `for`.
-            AFor => "a `for`",
-            /// An element, its content, or code inside it.
-            Markup => "markup",
-            /// A block of no other kind.
-            ABlock => "a block",
-
             // What closes an opening never closed, after "Close it with".
 
             /// A block's `}`.
@@ -243,22 +231,6 @@ macro_rules! syntax_notes {
             ASingleQuote => "a `'`",
             /// `(`.
             AnOpenParen => "a `(`",
-
-            // What a keyword of markup's construct needs (Language specification → Markup → Modes →
-            // Back to code with @).
-
-            /// `@if`'s, and the `if`'s of an `else if` that continues one.
-            ParensAroundCondition => "the parentheses around its condition",
-            /// The `else`'s that continues an `@if`.
-            ItsBraces => "its braces",
-            /// The `if`'s that an `else` with a condition lacks.
-            ItsIf => "its `if`",
-            /// `@for`'s.
-            ParensAroundHeader => "the parentheses around its header",
-            /// `@match`'s.
-            ParensAroundValue => "the parentheses around its value",
-            /// `@catch`'s.
-            ParensAroundParameters => "the parentheses around its parameters",
 
             // A `"""` string's indentation (Language specification → Lexical structure → Literals →
             // Strings).
@@ -386,10 +358,6 @@ macro_rules! syntax_notes {
             /// The same, where `«0»` holds a call for another language's `in`: `«1»` is that call for
             /// a text.
             WriteInsteadOrInAText => "Write `«0»` instead. In a text, write «1».",
-            /// Text where code goes: `«0»` is the text, and `«1»` what a string that shows it holds.
-            PutInATagOrAString => "Put it inside a tag, like <p>«0»</p>, or write it as a string: \"«1»\".",
-            /// The same, where a string would show something else. `«1»` is the tag's name.
-            PutInATag => "Put it inside a tag, like <«1»>«0»</«1»>.",
             /// Code to write where it lacks its parentheses or its braces.
             WriteIt => "Write `«0»`.",
             /// The same, where `«0»` holds a call for another language's `in`: `«1»` is that call for
@@ -464,8 +432,6 @@ macro_rules! syntax_notes {
             WriteItsTypeAndUse => "Write its type, like `«0»`, and use «1».",
             /// For `const t = useEffect(…)` (`S156`): `«0»` is what Laros has for the function.
             WriteOnlyItsStatement => "Write only its statement: «0».",
-            /// What a tag named with a `:` or a `.` was meant to be named.
-            WriteOneName => "Write one name, like <«0»>.",
             /// For `const { data, error } = load()` (`S156`), whose value is to run once.
             NameTheRecordFirst => "Give the value a type and a name first, and read its fields from it, like `todo.id`.",
             /// For `const [a, b] = load()` (`S156`), whose value is to run once.
@@ -554,15 +520,6 @@ macro_rules! syntax_notes {
             /// The same, where the value isn't copied: `«0»` is as much of its type as it shows, and
             /// `«1»` the name.
             DeclareAboveWithType => "Write it on a line of its own with its type, like `«0» «1» = …`, and use `«1»` here.",
-
-            // What to write for a name in braces between the quotes of an attribute (`S191`).
-
-            /// `«0»` is that name, and there's other text beside it.
-            InsertAValue => "To insert a value, write `@{«0»}` instead.",
-            /// `«0»` is that name, and nothing else stands between the quotes.
-            UseWithoutQuotes => "To use a value, write it without the quotes, and with an `@`: `@{«0»}`.",
-            /// `«0»` is the whole attribute with a `\` in front of each brace.
-            KeepBracesAsText => "To keep the braces as text, put a `\\` in front of each: `«0»`.",
         }
     };
 }

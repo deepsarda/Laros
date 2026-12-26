@@ -7,12 +7,10 @@
 //! strings and comments hold, and neither has a call of your own function with another language's word for
 //! its name.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S020, S025},
-};
+use laros_diagnostics::{NoteId, messages::S020};
 
 use crate::around::{assert_none, differs};
+use crate::markup::not_complete;
 use crate::reads_as::without_trivia;
 use crate::{Diag, Entry, check, diag};
 
@@ -132,10 +130,10 @@ fn a_condition_without_parentheses_is_one_error_whatever_stands_before_its_block
     assert_none(&wrong, all);
 }
 
-/// In markup it may be meant as text, so the error quotes it and says how to show it: "`@if x {`: that's
-/// a typo, not text, and the error says what was meant" (Markup → Modes → Back to code with @, rule 3).
+/// In markup it's the error of the `@if`: "`@if x {`: that's a typo, not text, and the error says what was
+/// meant" (Markup → Modes → Back to code with @, rule 3). Its quick fix leaves a comment where it stands.
 #[test]
-fn an_if_of_markup_without_parentheses_is_one_error_that_quotes_the_whole_condition() {
+fn an_if_of_markup_without_parentheses_is_one_error_that_adds_them_around_the_whole_condition() {
     let on_its_line = |condition: &&str| !condition.contains(['\n', '(']);
     let conditions: Vec<&str> = PLAIN.into_iter().filter(on_its_line).collect();
     let in_markup = HEADERS.iter().filter(|(word, ..)| word.starts_with('@'));
@@ -149,18 +147,8 @@ fn an_if_of_markup_without_parentheses_is_one_error_that_quotes_the_whole_condit
                 let right = format!("({condition}){behind}");
                 wrong.extend(differs((entry, text), &written, &right, |start| {
                     let word_at = start - word.len() - 1;
-                    diag(
-                        S025 {
-                            found: format!("@if {condition} {{"),
-                            word: "an @if",
-                            missing: NoteId::ParensAroundCondition,
-                            fix: NoteId::WriteIt.with([format!("@if ({condition}) {{")]),
-                            text: "@if",
-                            escaped: "\\@if",
-                        },
-                        word_at..word_at + word.len(),
-                        word,
-                    )
+                    diag(not_complete(word), word_at..word_at + word.len(), word)
+                        .not_safe_over(start..start + condition.len(), &format!("({condition})"))
                 }));
             }
         }

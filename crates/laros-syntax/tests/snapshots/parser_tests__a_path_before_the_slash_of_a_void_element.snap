@@ -19,5 +19,5 @@ SOURCE_FILE@0..24
       SLASH_GT@20..22 "/>"
   MARKUP_TEXT@22..24 "y\n"
 === DIAGNOSTICS ===
-S120@9..20 "/a/logo.png"
-    right: src="/a/logo.png"
+S120.no-quotes@9..20 "/a/logo.png"
+    not safe: "\"/a/logo.png\""

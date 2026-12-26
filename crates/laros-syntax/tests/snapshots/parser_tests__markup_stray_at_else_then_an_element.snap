@@ -33,4 +33,4 @@ SOURCE_FILE@0..24
       TAG_NAME@22..23 "p"
       GT@23..24 ">"
 === DIAGNOSTICS ===
-S026@6..11 "@else"
+S075.with-an-at-sign@6..11 "@else"

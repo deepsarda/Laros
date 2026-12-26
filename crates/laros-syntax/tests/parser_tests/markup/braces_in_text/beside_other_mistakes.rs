@@ -3,10 +3,10 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S021, S026, S065, S067, S082, S120},
+    messages::{S020, S021, S065, S067, S075, S082, S120},
 };
 
-use super::bare;
+use super::{bare, borrowed};
 use crate::recovery::behind_the_token_before;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
@@ -30,7 +30,9 @@ fn never_closed(input: &str, tag: &str) -> Diag {
 fn braces_behind_a_tag_that_is_never_closed_are_told_once_it_is() {
     for text in ["Hello {name}", "if (a) { b }", "a } b"] {
         let input = format!("component C() {{\n  <p>{text}\n}}\nnumber n = 1\n");
-        assert_errors(Entry::File, &input, &[never_closed(&input, "p")]);
+        let end = at(&input, text, 0).end;
+        let error = never_closed(&input, "p").not_safe_over(end..end, "</p>");
+        assert_errors(Entry::File, &input, &[error]);
     }
     let closed = "component C() {\n  <p>Hello {name}</p>\n}\nnumber n = 1\n";
     let braces = bare(closed, at(closed, "{name}", 0)).not_safe("@{name}");
@@ -110,13 +112,7 @@ fn braces_behind_a_tag_that_isnt_whole_are_part_of_its_mistake() {
     assert_errors(Entry::Content, no_value, &[expected]);
 
     let handler = "<p on:click=() => { save() }>x</p>";
-    let expected = diag(
-        S120 {
-            right: "on:click=@{() => …}",
-        },
-        at(handler, "()", 0),
-        "()",
-    );
+    let expected = diag(S120::NoQuotes {}, at(handler, "()", 0), "()");
     assert_errors(Entry::Content, handler, &[expected]);
 }
 
@@ -143,7 +139,7 @@ fn the_blocks_of_an_at_else_with_no_if_have_no_error_of_their_own() {
         "<p>hi @else if (b) { y }</p>",
         "<p>hi @else if (b) { y } else { z }</p>",
     ] {
-        let expected = diag(S026 {}, at(input, "@else", 0), "@else");
+        let expected = diag(S075::WithAnAtSign {}, at(input, "@else", 0), "@else");
         assert_errors(Entry::Content, input, &[expected]);
     }
 }
@@ -189,13 +185,13 @@ fn the_tree_of_bare_braces_has_them_in_the_text() {
     );
     let close = at(input, "<li>}", 0).end;
     let open = at(input, "<li>{", 0).end;
-    let map = at(input, "{xs", 0).start;
+    let map = at(input, "{xs", 0).start..at(input, "</li>)}", 0).end;
     let expected = [
         bare(input, at(input, "{a}", 0)).not_safe("@{a}"),
         bare(input, close - 1..close),
         bare(input, open - 1..open),
-        bare(input, map..map + 1),
-        bare(input, at(input, "{x}", 0)).not_safe("@{x}"),
+        // It goes over two lines, and "also stands for the errors inside it", here that of `{x}`.
+        borrowed("{… && …}", input, map),
         bare(input, at(input, "if", 1)),
     ];
     assert_parse("bare_braces_in_text", Entry::File, input, &expected);

@@ -25,5 +25,4 @@ SOURCE_FILE@0..26
       GT@24..25 ">"
   MARKUP_TEXT@25..26 "\n"
 === DIAGNOSTICS ===
-S120@9..19 "`a ${x} b`"
-    right: class="a @{x} b"
+S120.value-in-a-text@9..19 "`a ${x} b`"

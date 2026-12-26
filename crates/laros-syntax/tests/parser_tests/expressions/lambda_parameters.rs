@@ -3,11 +3,12 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S034, S062, S110},
+    messages::{S020, S034, S110},
 };
 use laros_syntax::SyntaxKind;
 
 use super::missing;
+use crate::statements::at_keywords_in_code::no_switch;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error over `written`, the attributes before one parameter.
@@ -70,7 +71,7 @@ fn the_at_of_markup_in_parentheses_has_its_own_error() {
         &[
             in_code("@if"),
             in_code("@match"),
-            diag(S062 {}, at(input, "@{", 0), "@{"),
+            no_switch(input, "@{a}", "a"),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 0);
