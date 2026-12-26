@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use laros_diagnostics::Code;
-use laros_diagnostics::words::{Place, QuickFix, RowId, Topic, WordRow, all, row};
+use laros_diagnostics::words::{Place, QuickFix, RowId, Topic, all, row};
 
 use super::{assert_of_every_row, error_of, in_backticks, quick_fix, said};
 
@@ -164,16 +164,16 @@ fn a_word_is_found_in_its_own_place_as_its_written() {
     let words: BTreeSet<&str> = table.keys().map(|(_, word)| *word).collect();
     for &place in &places {
         // The rows that also have words by their spelling.
-        let by_spelling: Vec<&WordRow> = all()
-            .map(|(_, row)| row)
-            .filter(|row| row.place == place && row.others.is_some())
+        let by_spelling: Vec<RowId> = all()
+            .filter(|(_, row)| row.place == place && row.others.is_some())
+            .map(|(id, _)| id)
             .collect();
         for &word in &words {
             let found = row(word, place);
             let own = table.get(&(place, word)).copied();
             let is_by_spelling = found.is_some_and(|id| {
                 let is_one = id.row().others.is_some_and(|is_one| is_one(word));
-                by_spelling.iter().any(|&row| std::ptr::eq(row, id.row())) && is_one
+                by_spelling.contains(&id) && is_one
             });
             assert!(
                 found == own || own.is_none() && is_by_spelling,
