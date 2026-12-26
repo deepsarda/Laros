@@ -9,7 +9,7 @@ use laros_diagnostics::{
     messages::{S006, S012, S174},
 };
 
-use crate::{Expected, assert_errors, error, of_word};
+use crate::{Expected, assert_errors, error, not_laros, of_word};
 
 const PATH: &str = "lib/a.lr";
 
@@ -55,6 +55,10 @@ fn no_colon() -> Expected {
     of_word(":=", Between)
 }
 
+fn use_null(name: &str) -> Expected {
+    not_laros(name).rewritten_as("null")
+}
+
 fn twice(name: &str, declaration: &str) -> Expected {
     error(S174 {
         name,
@@ -71,16 +75,17 @@ fn single_quotes() -> Expected {
     .rewritten_as("\"a\"")
 }
 
+/// `undefined` has an edit of its own behind a `:=`, so that each of the two errors says what mends it. The
+/// line shows the first.
 #[test]
 fn undefined_is_written_as_null_together_with_the_sign_or_the_type_before_it() {
     for name in ["undefined", "nil"] {
-        assert_mended_in(&[
-            (
-                &format!("string? c «:=» {name}"),
-                vec![no_colon().rewritten_with(&format!(" {name}"), "= null")],
-            ),
-            ("string? c = null", vec![]),
-        ]);
+        let of_the_sign = no_colon().rewritten_with(&format!(" {name}"), "= null");
+        let errors = [of_the_sign, use_null(name)];
+        let written = format!("string? c «:=» «{name}»");
+        assert_errors(&[(PATH, &format!("{written}\n"))], &errors);
+        let inside = format!("function void go() {{\n  {written}\n}}\n");
+        assert_errors(&[(PATH, &inside)], &errors);
         assert_mended_in(&[
             (
                 &format!("«string? e: string?» = {name}"),
@@ -130,7 +135,8 @@ fn a_declaration_that_one_edit_cant_mend_has_none() {
     });
     assert_mended_in(&[("number g «:=»\n    «.5»", vec![no_colon(), half])]);
     for name in ["undefined", "nil"] {
-        assert_mended_in(&[(&format!("string c «:=» {name}"), vec![no_colon()])]);
+        let both = [no_colon(), use_null(name)];
+        assert_errors(&[(PATH, &format!("string c «:=» «{name}»\n"))], &both);
         assert_mended_in(&[(
             &format!("«string c: string» = {name}"),
             vec![twice("c", "string? c = null")],

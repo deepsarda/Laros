@@ -4,8 +4,8 @@
 //! (Compiler → 12. Diagnostics → How a message's text is put together, rules 1 and 4).
 
 use laros_diagnostics::{
-    Arg, Message, NoSource, NoteId,
-    messages::{S068, S104, S108, S156, S175, S178, S179, S181},
+    Message, NoSource, NoteId,
+    messages::{S068, S104, S108, S175, S178, S179, S181},
 };
 
 use crate::around::assert_none;
@@ -39,7 +39,7 @@ fn plain(message: impl Into<Message>) -> Long {
     }
 }
 
-fn rows() -> [Long; 11] {
+fn rows() -> [Long; 8] {
     [
         Long {
             text: "import §, { b } from \"./a\"\n",
@@ -66,35 +66,6 @@ fn rows() -> [Long; 11] {
             ..plain(S181 {
                 first: "¤",
                 second: "¢",
-            })
-        },
-        Long {
-            entry: Entry::Body,
-            text: "let § = 1, b = 2\n",
-            at: "let § = 1, b = 2",
-            advised: ["mut number § = 1", "mut number b = 2"],
-            ..plain(S156 {
-                word: "let",
-                fix: NoteId::WriteEachDeclaration.with(["¤", "¢"]),
-            })
-        },
-        Long {
-            entry: Entry::Body,
-            text: "const § = 1\n",
-            at: "const",
-            advised: ["number § = 1", ""],
-            ..plain(S156 {
-                word: "const",
-                fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("¤")]),
-            })
-        },
-        Long {
-            text: "const § = (a: number) => a\n",
-            at: "const",
-            advised: ["function number §(number a) { … }", ""],
-            ..plain(S156 {
-                word: "const",
-                fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AFunction), Arg::from("¤")]),
             })
         },
         Long {

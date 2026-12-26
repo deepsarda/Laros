@@ -1,88 +1,49 @@
-//! "A `let`, `const` or `var` with no value gets one in its advice, since what the advice writes has
-//! to compile: `let a: string` is `mut string a = ""`, `let a: string[]` is `mut List<string> a =
-//! []`, and `const a: number` is `number a = 0`. It's the empty value above, and `…` where the type
-//! has none: `let user: User` is `mut User user = …`" (Language specification → Declarations →
-//! Scope).
+//! `let a: string` with no value is about the `let`: its row says how a variable is made. In a component's or a
+//! page's body, where a line of words is text for the page, a line with a type behind the name isn't any
+//! (Compiler → 10. The front end → The parser → Where the grammar alone can't choose).
 
-use laros_diagnostics::{Arg, NoteId, messages::S156};
+use laros_diagnostics::words;
 
 use crate::around::{assert_none, differs};
 use crate::recovery::text_in_code;
-use crate::{Diag, Entry, check, diag};
+use crate::{Entry, check, of_word};
 
-/// The type that's written, and the declaration of `a` in Laros.
-const TYPES: [(&str, &str); 14] = [
-    ("string", "string a = \"\""),
-    ("number", "number a = 0"),
-    ("boolean", "boolean a = false"),
-    ("string[]", "List<string> a = []"),
-    ("Array<Todo>", "List<Todo> a = []"),
-    ("Array<Todo[]>", "List<List<Todo>> a = []"),
-    ("(string | null)[]", "List<string?> a = []"),
-    ("string | null", "string? a = null"),
-    ("Todo | undefined", "Todo? a = null"),
-    ("HTMLElement | null", "dom.HTMLElement? a = null"),
-    ("int", "number a = 0"),
-    ("String", "string a = \"\""),
-    ("User", "User a = …"),
-    ("Page<Todo>", "Page<Todo> a = …"),
+const TYPES: [&str; 5] = [
+    "string",
+    "Array<Todo[]>",
+    "Todo | undefined",
+    "HTMLElement | null",
+    "Page<Todo>",
 ];
 
-/// Where a value is declared, and whether one that changes is a `mut` there. The bodies of a
-/// component and a page read text too, and a line with a type isn't any.
-const PLACES: [(Entry, &str, bool); 8] = [
-    (Entry::File, "§\nrecord R { string s }\n", false),
-    (Entry::File, "store S {\n  §\n  mut number n = 1\n}\n", true),
-    (
-        Entry::File,
-        "component A() {\n  §\n  <p>@{a}</p>\n}\n",
-        true,
-    ),
-    (
-        Entry::File,
-        "component A() {\n  §;\n  <p>@{a}</p>\n}\n",
-        true,
-    ),
+/// Where a value is declared.
+const PLACES: [(Entry, &str); 8] = [
+    (Entry::File, "§\nrecord R { string s }\n"),
+    (Entry::File, "store S {\n  §\n  mut number n = 1\n}\n"),
+    (Entry::File, "component A() {\n  §\n  <p>@{a}</p>\n}\n"),
+    (Entry::File, "component A() {\n  §;\n  <p>@{a}</p>\n}\n"),
     (
         Entry::File,
         "page Home() {\n  <p>a</p>\n  §\n  <p>b</p>\n}\n",
-        true,
     ),
     (
         Entry::File,
         "component A(boolean z) {\n  if (z) {\n    §\n    <p>a</p>\n  }\n}\n",
-        true,
     ),
-    (Entry::Body, "§\ny = 2\n", true),
-    (Entry::Body, "f(() => {\n  g()\n  §\n})\n", true),
+    (Entry::Body, "§\ny = 2\n"),
+    (Entry::Body, "f(() => {\n  g()\n  §\n})\n"),
 ];
 
-fn no_word(start: usize, word: &str, like: &str) -> Diag {
-    diag(
-        S156 {
-            word,
-            fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from(like)]),
-        },
-        start..start + word.len(),
-        word,
-    )
-}
-
 #[test]
-fn a_declaration_with_a_type_and_no_value_is_one_error_that_writes_an_empty_value() {
+fn a_declaration_with_a_type_and_no_value_is_one_error_at_its_word() {
     let mut wrong = Vec::new();
     let words = ["let", "const", "var"];
-    for (entry, text, may_change) in PLACES {
+    for place in PLACES {
         for word in words {
-            let kept = if may_change && word != "const" {
-                "mut "
-            } else {
-                ""
-            };
-            for (ty, laros) in TYPES {
+            for ty in TYPES {
                 let written = format!("{word} a: {ty}");
-                wrong.extend(differs((entry, text), &written, "number a = 1", |start| {
-                    no_word(start, word, &format!("{kept}{laros}"))
+                wrong.extend(differs(place, &written, "number a = 1", |start| {
+                    of_word(word, words::Place::Statement, start..start + word.len())
                 }));
             }
         }

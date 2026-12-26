@@ -45,17 +45,13 @@ SOURCE_FILE@0..37
         R_PAREN@35..36 ")"
   NEWLINE@36..37 "\n"
 === DIAGNOSTICS ===
-S156@0..5 "const"
-    word: const
-    fix: WriteOneLike(AType, string a = "x")
+statement: const@0..5 "const"
 S006@12..15 "'x'"
     found: 'x'
     words: SingleQuotes
     right: "x"
     safe: "\"x\""
-S156@16..19 "let"
-    word: let
-    fix: WriteOneLike(AType, mut string b = "y")
+statement: let@16..19 "let"
 S006@26..29 "'y'"
     found: 'y'
     words: SingleQuotes

@@ -9055,9 +9055,9 @@ expose function List<Post> listPosts() { ... }
 | `async function void save()` | The function without `async`: one that waits needs no word for it |
 | `private function void save()`, `public static function …`, `pub`, `internal`, `default` and other such words, before any declaration | The declaration without them. It's one error over the words, and the declaration counts as declared. Laros has no word that hides a declaration: which files may import it is in **Modules**, under **What a module shares** |
 | `let a = 1, b = 2`, `let a, b`, and with `const` or `var` | A declaration for each, on a line of its own: `mut number a = 1` and `mut number b = 2`. It's one error, and every name counts as declared |
-| `int a = 1, b = 2`, `mut number a = 1, b = 2`, as in Java, C# and C | The same, with the type on each line. Again it's one error, over the whole line, and every name counts as declared: "a declaration declares one name, and this one declares several", with "Write a declaration for each: `number a = 1` and `number b = 2`." `int a, b` with no values is the same error, in a component's or a page's body too. What the advice already puts right, like the quotes of `'x'`, isn't an error beside it |
+| `int a = 1, b = 2`, `mut number a = 1, b = 2`, as in Java, C# and C | The same, with the type on each line. Again it's one error, over the whole line, and every name counts as declared: "You can only make one variable at a time". `int a, b` with no values is the same error, in a component's or a page's body too |
 | `export const a = 1, b = 2` | The same, with `export` on each line where the file takes one (**Modules**, under **What a module shares**, rule 2) |
-| `const add = (a: number, b: number) => a + b`, and with `let`, `var` or `async` | `function number add(number a, number b) { return a + b }`: one error at the word in front, with the whole header in Laros. A return type that isn't written, and that the value doesn't tell, is `…` |
+| `const add = (a: number, b: number) => a + b`, and with `let`, `var` or `async` | `function number add(number a, number b) { return a + b }`. It's one error at the word in front: "A function in Laros starts with the word `function`" |
 | `const [count, setCount] = useState(0)` | `mut number count = 0`, and `count = …` where the program calls `setCount(…)`. Both names count as declared |
 | `export default page Home()` | The declaration without it: `page Home()`. For a function in a server, client or worker file, `export` alone: `export function void load()` |
 | `export { a, b }`, `export * from "./x"`, and `export default Card` by itself | Nothing: an import names the file that declares what it takes. In a server, client or worker file, `export` where each name is declared |
@@ -9699,8 +9699,6 @@ error: `Self` only works inside an `interface`.
 | `newtype Email = string` | A newtype's base type goes in parentheses | `newtype Email(string)` |
 
 **`interface User { name: string }` is a record in Laros**: an interface holds only functions. So a field in one is one error over the declaration, whose advice is `record User { string name }`.
-
-**A `let`, `const` or `var` with no value gets one in its advice**, since what the advice writes has to compile: `let a: string` is `mut string a = ""`, `let a: string[]` is `mut List<string> a = []`, and `const a: number` is `number a = 0`. It's the empty value above, and `…` where the type has none: `let user: User` is `mut User user = …`.
 
 Declaring a name again gives this error:
 
@@ -14458,7 +14456,7 @@ Writing a name on the left is a compile error that names the right. **`laros fix
 | `window`, `document` and every browser global | `dom.window`, `dom.document`, `dom.…` (chapter 12) | yes |
 | `BigInt`, `Symbol`, `Proxy`, `Reflect`, `WeakMap`, `WeakRef`, `globalThis`, `queueMicrotask`, `eval`, `Function` | none | |
 
-**The names people bring along from React and from other languages** get the same error, like "`useState` comes from React, and Laros doesn't need it", with what to write. As with the names above, one that your file declares or imports is yours. **Where a call of one is the value of a `const`, a `let` or a `var`, the line's error is the one about the name**: `useState` in `const [count, setCount] = useState(0)`, and `require` in `const fs = require("fs")`. The names that such a line declares are declared all the same, so no use of them below it is an error. **Where the name tells the value and its type, both together are one error**, whose advice is the Laros form: `const n = len(xs)` gets "Write its type, and `xs.length`, like `number n = xs.length`." One that gives no value, like `useEffect` or `onMount`, is told to write its statement, and nothing about a type. It goes by the name alone, even where the file has a function of its own called that, since such a line is an error in any case. The values `undefined` and `nil` there add none either, since the declaration's advice already writes `null`.
+**The names people bring along from React and from other languages** get the same error, like "`useState` comes from React, and Laros doesn't need it", with what to write. As with the names above, one that your file declares or imports is yours. **Where a call of one is the value of a `const`, a `let` or a `var`, the line's error is the one about the name**: `useState` in `const [count, setCount] = useState(0)`, and `require` in `const fs = require("fs")`. The names that such a line declares are declared all the same, so no use of them below it is an error. The same holds for `undefined` and `nil` there. Where the file has a function of its own called that, the error is the one about the `const`.
 
 | Name | Laros |
 | --- | --- |
@@ -29522,7 +29520,7 @@ The parser closes `Failed(` at the `=>`, with one error at the `(`. The walk mak
 
 **A parameter lost to an error keeps its place** in every list: a body's, an inner body's, a union case's and the item tree's. It has no name and its type is missing, so an argument is still compared with the parameter it's for, and one mistake gives one message. It holds the names it takes apart, like the `id` of `{ id }`, and a use of one is no second error.
 
-**What an error already said is on the node itself**, never in a list beside the body, so whoever reads the node sees it. The type of a declaration that stops before its `=`, like the `Hello` of `Hello there`, says so itself, and a name in it that's found nowhere has no error of its own. A value that the declaration's error already writes, like the `undefined` of `let x = undefined`, whose advice says `null`, is `Missing`.
+**What an error already said is on the node itself**, never in a list beside the body, so whoever reads the node sees it. The type of a declaration that stops before its `=`, like the `Hello` of `Hello there`, says so itself, and a name in it that's found nowhere has no error of its own. A value that the declaration's error already writes, like the `undefined` of `number? x: number? = undefined`, whose advice says `null`, is `Missing`.
 
 **What becomes a body.** Code also stands outside a declaration's block: in attribute arguments, which name tags and parameters (`@reads(Todos(owner: owner))`), and in defaults. That code is the declaration's **signature body**, made the same way and kept apart, so an edit inside a block never changes it:
 

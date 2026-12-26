@@ -6,17 +6,24 @@
 use laros_diagnostics::{
     Arg, NoteId,
     messages::{S072, S104, S106, S152, S156},
+    words::Place,
 };
 use laros_syntax::SyntaxKind;
 
-use crate::reads_as::{assert_reads_as, outline};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, diag, of_word};
 
 /// `S156` at the first word of `declaration`, with what to write for it.
 fn has_no(input: &str, declaration: &str, write: impl Into<Arg>) -> Diag {
     let start = at(input, declaration, 0).start;
     let word = declaration.split(' ').next().unwrap_or(declaration);
     diag(S156 { word, fix: write }, start..start + word.len(), word)
+}
+
+/// The error of the row that the first word of `declaration` has.
+fn not_needed(input: &str, declaration: &str) -> Diag {
+    let start = at(input, declaration, 0).start;
+    let word = declaration.split(' ').next().unwrap_or(declaration);
+    of_word(word, Place::Statement, start..start + word.len())
 }
 
 /// What to write for a `class` or a `struct` named `name`.
@@ -88,28 +95,10 @@ fn each_declaration_of_typescript_is_one_error_that_writes_it_as_laros_does() {
         Entry::File,
         input,
         &[
-            has_no(
-                input,
-                "let a",
-                NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("number a = 3")]),
-            ),
-            has_no(
-                input,
-                "const b",
-                NoteId::WriteOneLike
-                    .with([Arg::from(NoteId::AType), Arg::from("string b = \"x\"")]),
-            ),
-            has_no(
-                input,
-                "var c",
-                NoteId::WriteOneLike
-                    .with([Arg::from(NoteId::AType), Arg::from("boolean c = true")]),
-            ),
-            has_no(
-                input,
-                "let d",
-                NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("number d = 3")]),
-            ),
+            not_needed(input, "let a"),
+            not_needed(input, "const b"),
+            not_needed(input, "var c"),
+            not_needed(input, "let d"),
             has_no(
                 input,
                 "type User",
@@ -208,12 +197,7 @@ fn export_and_attributes_before_a_foreign_declaration_add_no_error() {
                 NoteId::WriteOneLike
                     .with([Arg::from(NoteId::ARecord), Arg::from("record Row { … }")]),
             ),
-            has_no(
-                input,
-                "const limit",
-                NoteId::WriteOneLike
-                    .with([Arg::from(NoteId::AType), Arg::from("number limit = 3")]),
-            ),
+            not_needed(input, "const limit"),
             has_no(
                 input,
                 "enum Mode",
@@ -225,7 +209,6 @@ fn export_and_attributes_before_a_foreign_declaration_add_no_error() {
     );
 }
 
-/// In a body a `let` or a `var` may change, so the fix writes `mut`; a `const` doesn't.
 #[test]
 fn a_foreign_declaration_in_a_body_or_a_store_is_one_error() {
     let input = concat!(
@@ -251,23 +234,9 @@ fn a_foreign_declaration_in_a_body_or_a_store_is_one_error() {
         Entry::File,
         input,
         &[
-            has_no(
-                input,
-                "let a",
-                NoteId::WriteOneLike
-                    .with([Arg::from(NoteId::AType), Arg::from("mut number a = 3")]),
-            ),
-            has_no(
-                input,
-                "var b",
-                NoteId::WriteOneLike
-                    .with([Arg::from(NoteId::AType), Arg::from("mut string b = \"x\"")]),
-            ),
-            has_no(
-                input,
-                "const c",
-                NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("number c = 4")]),
-            ),
+            not_needed(input, "let a"),
+            not_needed(input, "var b"),
+            not_needed(input, "const c"),
             has_no(
                 input,
                 "type T",
@@ -289,17 +258,8 @@ fn a_foreign_declaration_in_a_body_or_a_store_is_one_error() {
                     Arg::from("function void g() { … }"),
                 ]),
             ),
-            has_no(
-                input,
-                "let d",
-                NoteId::WriteOneLike
-                    .with([Arg::from(NoteId::AType), Arg::from("mut number d = 3")]),
-            ),
-            has_no(
-                input,
-                "const e",
-                NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("number e = 4")]),
-            ),
+            not_needed(input, "let d"),
+            not_needed(input, "const e"),
             has_no(
                 input,
                 "fn h",
@@ -312,56 +272,9 @@ fn a_foreign_declaration_in_a_body_or_a_store_is_one_error() {
     );
 }
 
-/// The name starts with an uppercase letter, which is a second mistake (Lexical structure → Names,
-/// rule 5). A line shows its first error (docs/errors.md → One error for a line), and no fix line suggests
-/// code that the compiler refuses, so that one writes the name as it must be. The name's own is recorded.
-#[test]
-fn a_foreign_constant_with_an_uppercase_name_is_one_error_that_writes_it_lowercase() {
-    let input = concat!(
-        "const MAX_SIZE = 3\n",
-        "let Limit = 4\n",
-        "var Total = 5\n",
-        "export const API_KEY = \"a\"\n",
-        "function void f() {\n",
-        "  const Inner = 3\n",
-        "  let Other = 4\n",
-        "  number ok = 1\n",
-        "}\n",
-    );
-    let both = [
-        ("const", "MAX_SIZE", "number maxSize = 3", "maxSize"),
-        ("let", "Limit", "number limit = 4", "limit"),
-        ("var", "Total", "number total = 5", "total"),
-        ("const", "API_KEY", "string apiKey = \"a\"", "apiKey"),
-        ("const", "Inner", "number inner = 3", "inner"),
-        ("let", "Other", "mut number other = 4", "other"),
-    ]
-    .map(|(word, name, like, right)| {
-        let written = format!("{word} {name}");
-        [
-            has_no(
-                input,
-                &written,
-                NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from(like)]),
-            ),
-            uppercase(input, name, 0, right),
-        ]
-    });
-    let checked = assert_parse(
-        "foreign_constants_with_uppercase_names",
-        Entry::File,
-        input,
-        &both.clone().map(|[foreign, _]| foreign),
-    );
-    // The names are looked at once the whole tree is there.
-    let foreign = both.iter().map(|[foreign, _]| foreign);
-    let names = both.iter().map(|[_, name]| name);
-    let found: Vec<Diag> = foreign.chain(names).cloned().collect();
-    assert_eq!(checked.found, found);
-}
-
-/// The same two mistakes, where the first is in the type. For `X: number` both start at the name, and the
-/// longer one is shown, whose advice writes the name as it must be. `int` is written where a type of yours
+/// The name starts with an uppercase letter, which is a second mistake (Lexical structure → Names, rule 5). A
+/// line shows its first error (docs/errors.md → One error for a line). For `X: number` both start at the name,
+/// and the longer one is shown, whose advice writes the name as it must be. `int` is written where a type of yours
 /// could be, so its error is name lookup's: "no type named int is declared or imported", and the name's is
 /// shown. Each is recorded.
 #[test]
@@ -414,69 +327,6 @@ fn a_foreign_type_before_an_uppercase_name_is_the_error_that_stands_first() {
             uppercase(input, "Fifth", 0, "fifth"),
             sixth,
             uppercase(input, "Seventh", 0, "seventh"),
-        ]
-    );
-}
-
-/// `null` fits only a type with a `?`, and which one it doesn't tell.
-#[test]
-fn the_fix_for_a_let_that_holds_null_writes_a_nullable_type() {
-    let input = "let a = null\nstring? ok = null\n";
-    assert_parse(
-        "foreign_constant_that_holds_null",
-        Entry::File,
-        input,
-        &[has_no(
-            input,
-            "let a",
-            NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("…? a = null")]),
-        )],
-    );
-}
-
-/// The fix writes a value that's one word, one number or one string, and leaves a longer one out
-/// whole: a piece of it, like the `{` of an empty map, would be no code at all.
-#[test]
-fn the_fix_for_a_const_that_holds_a_list_or_a_map_stops_at_the_name() {
-    let no_const = |like: &str| {
-        diag(
-            S156 {
-                word: "const",
-                fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from(like)]),
-            },
-            0..5,
-            "const",
-        )
-    };
-    for (declared, value) in [
-        ("Map<string, number> a", "{}"),
-        ("Map<string, number> a", "{ \"x\": 1 }"),
-        ("List<string> a", "[]"),
-        ("List<string> a", "[\"x\"]"),
-    ] {
-        let input = format!("const {declared} = {value}\nnumber ok = 1\n");
-        assert_reads_as(
-            Entry::File,
-            &input,
-            &format!("{declared} = {value}\nnumber ok = 1\n"),
-            &["const"],
-            &[no_const(declared)],
-        );
-    }
-    // With no type written and none the value shows, there's nothing but a guess to write.
-    let checked = check(Entry::File, "const a = {}\nnumber ok = 1\n");
-    assert_eq!(checked.diags, [no_const("… a")]);
-    assert_eq!(
-        outline(&checked.root()),
-        [
-            "SOURCE_FILE ",
-            "  VALUE_DECL =",
-            "    NAME_DEF a",
-            "    EMPTY_BRACES_EXPR ",
-            "  VALUE_DECL =",
-            "    NAME_TYPE number",
-            "    NAME_DEF ok",
-            "    LITERAL_EXPR 1",
         ]
     );
 }

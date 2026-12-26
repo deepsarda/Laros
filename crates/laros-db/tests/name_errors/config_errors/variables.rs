@@ -261,7 +261,7 @@ config {
 ! S104  fix: Write `string databaseUrl`: it reads the variable `DATABASE_URL`., found: DATABASE_URL: string
 ! S104  fix: Write `number port`: it reads the variable `PORT`., found: PORT: number
 ! S104  fix: Write `string siteUrl`., found: siteUrl: string
-! S156  fix: Write `string apiKey`: it reads the variable `API_KEY`., word: const
+! statement: const
 
 == names that are right
 config {

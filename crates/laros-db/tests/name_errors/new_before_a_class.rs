@@ -7,10 +7,7 @@
 //! What the error says to write is put in its place here, and leaves no error. A class that nothing
 //! declares may be a union's case, so whether there is one waits for the types, and none is here.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S149, S156},
-};
+use laros_diagnostics::{NoteId, messages::S149};
 
 use crate::advice_put_into_the_program::{Advised, assert_advice_works};
 use crate::{
@@ -210,8 +207,7 @@ fn reg_exp_as_a_type_is_replaced_by_regex_too() {
     }]);
 }
 
-/// "Where a call of one is the value of a `const`, … the line's error is the one about the name". With the
-/// value on the next line, the `const` has its own.
+/// "Where a call of one is the value of a `const`, … the line's error is the one about the name".
 #[test]
 fn a_reducer_is_the_same_error_by_itself_and_as_a_consts_value() {
     let file = concat!(
@@ -219,25 +215,12 @@ fn a_reducer_is_the_same_error_by_itself_and_as_a_consts_value() {
         "function void f() {\n",
         "  log.info(«useReducer»(step, 0))\n",
         "  const [state, dispatch] = «useReducer»(step, 0)\n",
-        "  «const» [below, send] =\n    «useReducer»(step, 0)\n",
-        "  log.info(state, dispatch, below, send)\n",
+        "  log.info(state, dispatch)\n",
         "}\n",
     );
     assert_errors(
         &[(LR, file)],
-        &[
-            not_laros("useReducer"),
-            not_laros("useReducer"),
-            error(S156 {
-                word: "const",
-                fix: NoteId::WriteItAndItsUses.with([
-                    "mut number below = 0",
-                    "below = step(below, …)",
-                    "send(…)",
-                ]),
-            }),
-            not_laros("useReducer"),
-        ],
+        &[not_laros("useReducer"), not_laros("useReducer")],
     );
 }
 

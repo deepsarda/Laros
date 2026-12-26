@@ -33,9 +33,6 @@ fn a_function_whose_parameter_holds_nothing_unless_it_is_given() {
     let whole = "function string? f(string? a = null) { return a }";
     let mut rows = Vec::new();
     for written in [
-        "const f = (a: string = null) => { return a }",
-        "const f = (a: string | undefined = undefined) => a",
-        "const f = async (a?: string = null) => a",
         "func f(a: String? = nil) -> String? { return a }",
         "fun f(a: String? = null) { return a }",
         "def f(a: str = None) { return a }",
@@ -118,16 +115,6 @@ fn a_field_and_a_constant_that_hold_nothing() {
                 "User? b = null",
             ],
             ["b: string = null", "string? b", "string? b = null"],
-            [
-                "const b: string = null",
-                "string? b = null",
-                "string? b = null",
-            ],
-            [
-                "const b: User | undefined = undefined",
-                "User? b = null",
-                "User? b = null",
-            ],
         ],
     );
 }
@@ -159,8 +146,6 @@ fn a_prop_and_a_state_that_hold_nothing() {
     assert_works(
         place,
         &[
-            ["let b: string = null", state, state],
-            ["let b: Optional[str] = None", state, state],
             ["mut b: str | None = None", state, state],
             ["b: str = None", "string? b = null", "string? b = null"],
         ],

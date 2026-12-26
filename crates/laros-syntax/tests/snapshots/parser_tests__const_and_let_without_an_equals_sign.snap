@@ -41,9 +41,5 @@ SOURCE_FILE@0..29
         R_PAREN@27..28 ")"
   NEWLINE@28..29 "\n"
 === DIAGNOSTICS ===
-S156@0..5 "const"
-    word: const
-    fix: WriteOneLike(AType, string a = …)
-S156@12..15 "let"
-    word: let
-    fix: WriteOneLike(AType, mut string b = …)
+statement: const@0..5 "const"
+statement: let@12..15 "let"

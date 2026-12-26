@@ -5,21 +5,11 @@
 use laros_diagnostics::{
     Arg, NoteId,
     messages::{S006, S020, S043, S156},
+    words::Place,
 };
 
 use crate::reads_as::assert_reads_as;
-use crate::{Diag, Entry, assert_parse, at, diag};
-
-fn has_no(input: &str, nth: usize, word: &str, like: &str) -> Diag {
-    diag(
-        S156 {
-            word,
-            fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from(like)]),
-        },
-        at(input, word, nth),
-        word,
-    )
-}
+use crate::{Diag, Entry, assert_parse, at, diag, of_word};
 
 /// `text`, found where `needs` was expected.
 fn remove(input: &str, text: &str, needs: Arg) -> Diag {
@@ -50,8 +40,7 @@ fn a_semicolon_between_a_header_and_its_block_is_one_error_and_the_block_stays()
     }
 }
 
-/// The type and the quotes are two mistakes, here on a line each, and the type's writes the value as it
-/// should be.
+/// The word and the quotes are two mistakes, here on a line each.
 #[test]
 fn a_foreign_constant_in_single_quotes_is_two_errors() {
     let input = "const a =\n  'x'\nlet b =\n  'y'\nsave()\n";
@@ -72,26 +61,10 @@ fn a_foreign_constant_in_single_quotes_is_two_errors() {
         Entry::Body,
         input,
         &[
-            has_no(input, 0, "const", "string a = \"x\""),
+            of_word("const", Place::Statement, at(input, "const", 0)),
             quotes("'x'", "\"x\""),
-            has_no(input, 0, "let", "mut string b = \"y\""),
+            of_word("let", Place::Statement, at(input, "let", 0)),
             quotes("'y'", "\"y\""),
-        ],
-    );
-}
-
-/// `undefined` is JavaScript's word for what `null` says here (Types → Nullable types, rule 4), so
-/// the type of one that holds it is nullable, and the value tells no more of it.
-#[test]
-fn a_foreign_constant_that_holds_undefined_is_one_error_that_writes_null() {
-    let input = "let a = undefined\nconst b = undefined\nsave()\n";
-    assert_parse(
-        "foreign_constants_that_hold_undefined",
-        Entry::Body,
-        input,
-        &[
-            has_no(input, 0, "let", "mut …? a = null"),
-            has_no(input, 0, "const", "…? b = null"),
         ],
     );
 }

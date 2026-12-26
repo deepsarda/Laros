@@ -1,10 +1,8 @@
-//! `let x = undefined` is one error: "The value `undefined` there adds none either, since the
-//! declaration's advice already writes `null`" (API reference → 3.10 JavaScript globals and what
-//! replaces them). Where the advice leaves the value out, the value's own error is the one that its line
-//! shows, before the word's: "A word that only stands before a value gives way to a name with a row on its
-//! line" (`docs/errors.md` → One error for a line).
+//! In `const x = undefined`, the error is the one about the `undefined`: "A word that only stands before a
+//! value gives way to a name with a row on its line" (`docs/errors.md` → One error for a line). An error whose
+//! advice already writes `null` for it leaves none.
 
-use laros_diagnostics::words::Place::Between;
+use laros_diagnostics::words::Place::{Between, Statement};
 use laros_diagnostics::{
     Arg, NoteId,
     messages::{S020, S104, S150, S156, S174},
@@ -14,94 +12,56 @@ use crate::{Expected, assert_errors, error, not_laros, of_word};
 
 const PATH: &str = "lib/a.lr";
 
-fn has_no(word: &str, declaration: &str) -> Expected {
-    error(S156 {
-        word,
-        fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from(declaration)]),
-    })
-}
-
 fn use_null(name: &str) -> Expected {
     not_laros(name).rewritten_as("null")
 }
 
-/// Asserts that `let x = value`, with a mark in the value, is the one error `of_the_value`, and that the
-/// word has one of its own beside it where the value stands on the next line: one that writes `declaration`.
+/// Asserts that `const x = value`, with a mark in the value, is the one error `of_the_value`, as a constant of
+/// the file and in a function, with `let` and `var` too. With the value on the next line, the word has its
+/// error on its own.
 #[track_caller]
-fn assert_let_gives_way(value: &str, declaration: &str, of_the_value: &Expected) {
-    println!("let x = {value}");
-    let in_go = |declared: &str| {
-        format!("function void go(number? n) {{\n  {declared}\n  log.info(x, n)\n}}\n")
-    };
-    let file = in_go(&format!("let x = {value}"));
-    assert_errors(&[(PATH, &file)], std::slice::from_ref(of_the_value));
-    let file = in_go(&format!("«let» x =\n    {value}"));
-    let of_the_word = has_no("let", declaration);
-    assert_errors(&[(PATH, &file)], &[of_the_word, of_the_value.clone()]);
-}
-
-/// The one error of `word x = name`, where `x` counts as declared: a constant of the file, which
-/// never changes, and then a variable in a function.
-#[track_caller]
-fn assert_one_error_writes_null(name: &str) {
-    for (word, mutable) in [("const", ""), ("let", "mut "), ("var", "mut ")] {
-        println!("{word} x = {name}");
-        let file = format!("«{word}» x = {name}\nfunction void go() {{ log.info(x) }}\n");
-        assert_errors(&[(PATH, &file)], &[has_no(word, "…? x = null")]);
-
-        let file = format!("function void go() {{\n  «{word}» x = {name}\n  log.info(x)\n}}\n");
-        let declaration = format!("{mutable}…? x = null");
-        assert_errors(&[(PATH, &file)], &[has_no(word, &declaration)]);
+fn assert_gives_way(value: &str, of_the_value: &Expected) {
+    for word in ["const", "let", "var"] {
+        println!("{word} x = {value}");
+        let both = [of_word(word, Statement), of_the_value.clone()];
+        for (declared, errors) in [
+            (format!("{word} x = {value}"), &both[1..]),
+            (format!("«{word}» x =\n    {value}"), &both[..]),
+        ] {
+            let of_the_file =
+                format!("number? n = null\n{declared}\nfunction void go() {{ log.info(x, n) }}\n");
+            assert_errors(&[(PATH, &of_the_file)], errors);
+            let in_go =
+                format!("function void go(number? n) {{\n  {declared}\n  log.info(x, n)\n}}\n");
+            assert_errors(&[(PATH, &in_go)], errors);
+        }
     }
 }
 
 #[test]
-fn a_variable_whose_value_is_undefined_or_nil_is_one_error_that_writes_null() {
+fn undefined_as_a_variables_value_or_inside_it_is_the_one_error_of_its_line() {
     for name in ["undefined", "nil"] {
-        assert_one_error_writes_null(name);
+        for value in ["«§»", "(«§»)", "[«§»]", "if (n == 1) «§» else 2"] {
+            assert_gives_way(&value.replace('§', name), &use_null(name));
+        }
     }
 }
 
-/// The error of `:=`, that of a type written twice, and that of a function kept in a constant each
-/// write the declaration out, its `null` too, so none leaves a second one: "one mistake gives one
+/// The error of a type written twice writes the declaration out, its `null` too: "one mistake gives one
 /// message" (Compiler → 12. Diagnostics → What stops a flood of follow-on errors).
 #[test]
 fn an_undefined_that_another_errors_advice_writes_as_null_adds_no_error() {
-    let no_colon = || of_word(":=", Between);
-    let kept = |header: &str| {
-        let fix = NoteId::WriteOneLike.with([
-            Arg::from(NoteId::AFunction),
-            Arg::from(format!("{header} {{ … }}")),
-        ]);
-        error(S156 { word: "const", fix })
-    };
     for name in ["undefined", "nil"] {
-        for (declaration, expected) in [
-            ("c «:=» §", no_colon()),
-            ("string c «:=» §", no_colon()),
-            (
-                "«string c: string» = §",
-                error(S174 {
-                    name: "c",
-                    fix: NoteId::WriteType.with(["string? c = null"]),
-                }),
-            ),
-            (
-                "«const» c = (a = §) => { return a }",
-                kept("function …? c(…? a = null)"),
-            ),
-            (
-                "«const» c = (number n, a: string? = §) => { return a }",
-                kept("function string? c(number n, string? a = null)"),
-            ),
-        ] {
-            let declaration = declaration.replace('§', name);
-            println!("{declaration}");
-            let file = format!("{declaration}\nfunction void go() {{ log.info(c) }}\n");
-            assert_errors(&[(PATH, &file)], std::slice::from_ref(&expected));
-            let file = format!("function void go() {{\n  {declaration}\n  log.info(c)\n}}\n");
-            assert_errors(&[(PATH, &file)], &[expected]);
-        }
+        println!("{name}");
+        let declaration = format!("«string c: string» = {name}");
+        let twice = error(S174 {
+            name: "c",
+            fix: NoteId::WriteType.with(["string? c = null"]),
+        });
+        let file = format!("{declaration}\nfunction void go() {{ log.info(c) }}\n");
+        assert_errors(&[(PATH, &file)], std::slice::from_ref(&twice));
+        let file = format!("function void go() {{\n  {declaration}\n  log.info(c)\n}}\n");
+        assert_errors(&[(PATH, &file)], &[twice]);
     }
 }
 
@@ -217,6 +177,7 @@ fn an_undefined_that_the_first_errors_advice_leaves_is_a_second_error() {
                     example: "…? c",
                 }),
             ),
+            ("c «:=» «§»", of_word(":=", Between)),
             ("s.x «:=» «§»", of_word(":=", Between).rewritten_as("=")),
             (
                 "«x: string» = «§»",
@@ -232,21 +193,6 @@ fn an_undefined_that_the_first_errors_advice_leaves_is_a_second_error() {
                 "record S {{ string? x }}\nfunction void go(S s) {{\n  {statement}\n  log.info(s)\n}}\n"
             );
             assert_errors(&[(PATH, &file)], &[first, use_null(name)]);
-        }
-    }
-}
-
-/// The advice of the `let` shows the type alone here, so what's wrong in the value is a mistake that the
-/// reader would copy.
-#[test]
-fn undefined_inside_a_variables_value_is_an_error_of_its_own() {
-    for name in ["undefined", "nil"] {
-        for (value, declaration) in [
-            ("(«§»)", "mut …? x"),
-            ("[«§»]", "mut List<…> x"),
-            ("if (n == 1) «§» else 2", "mut … x"),
-        ] {
-            assert_let_gives_way(&value.replace('§', name), declaration, &use_null(name));
         }
     }
 }
@@ -268,17 +214,15 @@ fn undefined_after_a_type_and_a_name_is_the_one_error() {
 #[test]
 fn undefined_before_a_member_is_an_error_of_its_own_with_no_edit() {
     for name in ["undefined", "nil"] {
-        assert_let_gives_way(&format!("«{name}».length"), "mut … x", &not_laros(name));
+        assert_gives_way(&format!("«{name}».length"), &not_laros(name));
     }
 }
 
-/// Only `null` is written in the declaration's advice. What Laros has for `useRef`, not called, is
-/// said nowhere else.
+/// What Laros has for `useRef`, not called, is said nowhere else.
 #[test]
 fn another_name_from_elsewhere_keeps_its_error_as_a_variables_value() {
     for name in ["useRef", "useMemo", "createContext", "print"] {
-        let declaration = format!("mut … x = {name}");
-        assert_let_gives_way(&format!("«{name}»"), &declaration, &not_laros(name));
+        assert_gives_way(&format!("«{name}»"), &not_laros(name));
     }
 }
 
@@ -307,7 +251,7 @@ fn a_variable_whose_value_is_the_files_own_undefined_is_one_error_too() {
         "function void go(number undefined) {\n  «let» x = undefined\n  log.info(x)\n}\n",
     ] {
         println!("{file}");
-        assert_errors(&[(PATH, file)], &[has_no("let", "mut …? x = null")]);
+        assert_errors(&[(PATH, file)], &[of_word("let", Statement)]);
     }
     let file = "function void go(number nil) {\n  x «:=» nil\n  log.info(x)\n}\n";
     assert_errors(&[(PATH, file)], &[of_word(":=", Between)]);

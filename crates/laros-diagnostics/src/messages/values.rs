@@ -152,6 +152,16 @@ messages! {
                 "For a list of records, take one record at a time, for example: `«word» (User user of users; key user.id) { … }`. You get its fields after a dot.",
             ],
         }
+        Braces {
+            holes: [],
+            text: "Laros doesn't take a value apart into several names",
+            help: ["To get a field, write it after a dot, for example: `user.name`."],
+        }
+        SquareBrackets {
+            holes: [],
+            text: "Laros doesn't take a value apart into several names",
+            help: ["To get an item of a list, write its position, for example: `names[0]`."],
+        }
         Parameter {
             holes: [found, fix],
             text: "`«found»` can't stand in for a parameter, which is a type and a name",

@@ -44,6 +44,4 @@ SOURCE_FILE@0..24
 S065@7..7 ""
     sign: +
     what: MissingValue
-S156@8..13 "const"
-    word: const
-    fix: WriteOneLike(AType, number y = 2)
+statement: const@8..13 "const"

@@ -70,7 +70,6 @@ A function with nothing after its first line
 A function with types behind its parameters, and none for what it gives back
 A function without its `()`
 A half-typed member
-A handler kept in a variable
 A hex number that starts with a capital letter
 A hex number with a letter behind `F`
 A lambda whose types stand behind its two names
@@ -176,7 +175,6 @@ An `if` in a `for`, both without braces
 An `if` with neither parentheses nor braces
 An address with a space in it, in a style
 An address without its quotes
-An arrow function in a constant
 An arrow in front of a function's braces
 An attribute or a clause on a function of an interface
 An early `return null`
@@ -187,7 +185,6 @@ An empty interface that extends another
 An environment variable written the way servers write it
 An equals sign behind a token's name
 An event as a text, with a name of React's
-An exported function in a variable
 An import's path without its quotes
 An interface of fields on one line that extends another
 An interface of functions that extends another
@@ -202,7 +199,6 @@ Backticks behind a call
 Backticks behind a member
 Backticks behind a member, with a value in them
 Components kept in a constant
-Destructuring a record
 Empty parentheses behind a case
 Every kind of `type X = …`
 Every type of a function behind its name
@@ -210,7 +206,6 @@ Fields in braces in place of a type
 Fields that `T` has to have, inside the `< >` of a function
 Fields that only have their name, on lines of their own
 Four of them in front of a line, from a website
-Functions kept in a variable
 Functions of a component whose types stand behind their names
 Functions of a type whose types stand behind their names
 Functions without the word `function`
@@ -219,7 +214,6 @@ Letters behind a number that make no unit
 Names alone in braces
 Names in a function's type
 Names in the type of a function, in every place
-Names of JavaScript behind `const`, `let`, `var` and `new`
 One type behind its name
 Only zeros
 Parameters of a component and a lambda without a type
@@ -231,9 +225,6 @@ Props with a type, taken apart in the header
 Several early `return`s
 Several parameters or fields without a type
 Several types with a `|` between them, in every place
-Several variables in a component
-Several variables on one line
-Several variables over two lines
 Single quotes
 Single quotes around a text with double ones in it
 Single quotes that are never closed
@@ -264,7 +255,6 @@ Types behind something that has no name
 Types in `< >` on a function of an interface
 Types of TypeScript for an environment variable
 Units of size and time that Laros doesn't have
-Values taken apart into variables
 Variables without a value
 What `T` can be, behind the name of a component
 What `T` can be, behind the name of a type
@@ -300,8 +290,6 @@ What a function gives back stands behind its parentheses
 `children` taken apart in a layout
 `class … extends`
 `class`
-`const`
-`const`, `let` and `var` with the type behind the name
 `export default async` in a server file
 `export default async` in front of a function
 `export default` before a component
@@ -310,8 +298,6 @@ What a function gives back stands behind its parentheses
 `for (…) { … }` in a tag, with no `@`
 `impl<T>`
 `interface User { id: string }`
-`let mut x = 0;`
-`let` for a value that changes
 `mut` in front of `url` and `local`
 `mut` together with `derived`, `ref` or `source`
 `new Set()`

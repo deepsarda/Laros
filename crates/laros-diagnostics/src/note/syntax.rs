@@ -365,13 +365,6 @@ macro_rules! syntax_notes {
             AndThePropAlone => ", and `«0»` for `«1».«0»`",
             /// For a parameter `[a, b]` (`S108`).
             ReadItemsInTheBody => "Write a type and a name, like `List<string> items`, and read its items in the body, like `items[0]`.",
-            /// For `const { id, title } = t` (`S156`), with an example of one.
-            ReadEachFieldOnItsOwn => "Read each field on its own, like `«0»`.",
-            /// For `const [a, b] = t` (`S156`), with an example of one.
-            ReadEachItemOnItsOwn => "Read each item on its own, like `«0»`.",
-            /// For `const [count, setCount] = useState(0)` (`S156`): the declaration in Laros, and
-            /// what stands there for a use of it as React writes one.
-            WriteItAndItsUses => "Write `«0»`, and `«1»` for `«2»`.",
             /// Why `string | number` is no type (`S153`).
             PipesJoinTypesInUnions => "`|` joins types only where a `union` is declared",
             /// Why `Pick<User, \"id\">` is no type (`S153`).
@@ -386,28 +379,9 @@ macro_rules! syntax_notes {
             WriteTypeWithTextForm => "An environment variable holds text, so write one type that has a text form, like `«0»`.",
             /// For a name with no type (`S103`).
             WriteItBeforeTheName => "Write it before the name, like `«0»`.",
-            /// For `let a = 1, b = 2` (`S156`): the declaration of each name but the last, joined by
-            /// `` `, ` ``, and the last one's.
-            WriteEachDeclaration => "Write a declaration for each: `«0»` and `«1»`.",
-            /// For `const theme = useContext(ThemeContext)` (`S156`), with the store's name.
-            ReadItFromAStore => "Read it from a `store`, with `uses «0»` in the header.",
-            /// For `const fs = require("fs")` (`S156`), with the `import`.
-            WriteAtTheTop => "Write `«0»` at the top of the file.",
             /// For a declaration whose form in Laros the code doesn't tell (`S156`): `«0»` is what
             /// Laros has for the function that gives its value.
             UseInstead => "Use «0».",
-            /// For `const n = len(xs)` (`S156`), whose value's type its function tells: the value in
-            /// Laros, and the declaration.
-            WriteItsTypeAndValue => "Write its type, and `«0»`, like `«1»`.",
-            /// For `const response = fetch(url)` (`S156`): a declaration with no value, and what Laros has
-            /// for the function.
-            WriteItsTypeAndUse => "Write its type, like `«0»`, and use «1».",
-            /// For `const t = useEffect(…)` (`S156`): `«0»` is what Laros has for the function.
-            WriteOnlyItsStatement => "Write only its statement: «0».",
-            /// For `const { data, error } = load()` (`S156`), whose value is to run once.
-            NameTheRecordFirst => "Give the value a type and a name first, and read its fields from it, like `todo.id`.",
-            /// For `const [a, b] = load()` (`S156`), whose value is to run once.
-            NameTheListFirst => "Give the value a type and a name first, and read its items from it, like `items[0]`.",
             /// `not`, before a test of more than one part, `«0»`.
             NotInParens => "Write !(«0»).",
             /// `is` before a value, or `is not` before `null`: the tested value `«0»`, `==` or `!=`,

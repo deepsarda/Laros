@@ -1,27 +1,10 @@
-//! `export number a = 1, b = 2`: "a declaration declares one name, and this one declares several" is its
-//! one error, "and every name counts as declared", with "`export` on each line where the file takes one"
-//! (Language specification → Declarations → The order of parts). So every name is there for the file that
-//! imports it, as it is once the advice is followed. Of names with no `export`, each is as private as
-//! ever.
+//! `export number a = 1, b = 2`: "You can only make one variable at a time" is its one error, "and every name
+//! counts as declared" (Language specification → Declarations → The order of parts). So every name is there
+//! for the file that imports it. Of names with no `export`, each is as private as ever.
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{F029, S156, S182},
-};
+use laros_diagnostics::messages::{F029, S182};
 
 use crate::{Expected, assert_errors, assert_no_errors, error, unknown_or_text};
-
-fn several(fix: impl Into<Arg>) -> Expected {
-    error(S182 { fix })
-}
-
-fn no_const(fix: impl Into<Arg>) -> Expected {
-    error(S156 { word: "const", fix })
-}
-
-fn no_let(fix: impl Into<Arg>) -> Expected {
-    error(S156 { word: "let", fix })
-}
 
 fn private(name: &str) -> Expected {
     error(F029::Export { name })
@@ -29,46 +12,11 @@ fn private(name: &str) -> Expected {
 
 #[test]
 fn each_name_of_several_exported_in_one_can_be_imported() {
-    let functions = NoteId::WriteEachDeclaration.with([
-        "export function number a(number n) { … }",
-        "export function number b(number n) { … }",
-    ]);
-    for (written, expected) in [
-        (
-            "export «number a = 1, b = 2»\n",
-            several(
-                NoteId::WriteEachDeclaration.with(["export number a = 1", "export number b = 2"]),
-            ),
-        ),
-        (
-            "export «int a = 1, b = 2»\n",
-            several(
-                NoteId::WriteEachDeclaration.with(["export number a = 1", "export number b = 2"]),
-            ),
-        ),
-        (
-            "export «String a = \"x\", b = \"y\"»\n",
-            several(
-                NoteId::WriteEachDeclaration
-                    .with(["export string a = \"x\"", "export string b = \"y\""]),
-            ),
-        ),
-        (
-            "export «const a = 1, b = 2»\n",
-            no_const(
-                NoteId::WriteEachDeclaration.with(["export number a = 1", "export number b = 2"]),
-            ),
-        ),
-        (
-            "export «let a: number = 1, b: number = 2»\n",
-            no_let(
-                NoteId::WriteEachDeclaration.with(["export number a = 1", "export number b = 2"]),
-            ),
-        ),
-        (
-            "export «const a = (n: number) => n, b = (n: number) => n»\n",
-            no_const(functions),
-        ),
+    for written in [
+        "export «number a = 1, b = 2»\n",
+        "export «const a = 1, b = 2»\n",
+        "export «let a: number = 1, b: number = 2»\n",
+        "export «const a = (n: number) => n, b = (n: number) => n»\n",
     ] {
         for kind in ["server", "client"] {
             println!("{written} in a file of the {kind}'s");
@@ -80,7 +28,7 @@ fn each_name_of_several_exported_in_one_can_be_imported() {
                     (&format!("lib/a.{kind}.lr"), written),
                     (&format!("lib/b.{kind}.lr"), &reader),
                 ],
-                &[expected.clone(), unknown_or_text("wrong1")],
+                &[error(S182 {}), unknown_or_text("wrong1")],
             );
         }
     }
@@ -107,16 +55,12 @@ fn a_declaration_for_each_exported_name_has_no_error() {
 
 #[test]
 fn a_name_with_no_export_beside_several_exported_or_of_several_is_private() {
-    let functions = NoteId::WriteEachDeclaration.with([
-        "function number a(number n) { … }",
-        "function number b(number n) { … }",
-    ]);
     assert_errors(
         &[
             (
                 "lib/a.server.lr",
                 concat!(
-                    "«const a = (n: number) => n, b = (n: number) => n»\n",
+                    "«const a = (n: number) => n, b = 2»\n",
                     "export function number c() { return 1 }\n",
                 ),
             ),
@@ -125,9 +69,12 @@ fn a_name_with_no_export_beside_several_exported_or_of_several_is_private() {
                 "import { «a», «b», c } from \"./a.server\"\nfunction void f() { log.info(a, b, c) }\n",
             ),
         ],
-        &[no_const(functions), private("a"), private("b")],
+        &[
+            error(S182 {}),
+            private("a"),
+            error(F029::Value { name: "b" }),
+        ],
     );
-    let numbers = NoteId::WriteEachDeclaration.with(["export number a = 1", "export number b = 2"]);
     assert_errors(
         &[
             (
@@ -139,6 +86,6 @@ fn a_name_with_no_export_beside_several_exported_or_of_several_is_private() {
                 "import { a, b, «c» } from \"./a.server\"\nfunction void f() { log.info(a, b, c) }\n",
             ),
         ],
-        &[several(numbers), private("c")],
+        &[error(S182 {}), private("c")],
     );
 }

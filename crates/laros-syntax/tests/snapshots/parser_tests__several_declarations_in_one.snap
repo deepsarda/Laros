@@ -2,7 +2,7 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (157 bytes, trailing-lf) ===
+=== SOURCE (166 bytes, trailing-lf) ===
 const a = 1, b = 'x'
 component A() {
   let open = false, <!-- whether it shows -->
@@ -10,13 +10,15 @@ component A() {
     items = [1, 2];
   <p>@{size}</p>
 }
+int c, d
 number n = 1
 === OUTPUT ===
-SOURCE_FILE@0..157
+SOURCE_FILE@0..166
   ERROR@0..20
-    NAME@0..5 "const"
-    WHITESPACE@5..6 " "
-    VALUE_DECL@6..11
+    VALUE_DECL@0..11
+      ERROR@0..5
+        NAME@0..5 "const"
+      WHITESPACE@5..6 " "
       NAME_DEF@6..7
         NAME@6..7 "a"
       WHITESPACE@7..8 " "
@@ -49,9 +51,10 @@ SOURCE_FILE@0..157
       NEWLINE@36..37 "\n"
       WHITESPACE@37..39 "  "
       ERROR@39..123
-        NAME@39..42 "let"
-        WHITESPACE@42..43 " "
-        VALUE_DECL@43..55
+        VALUE_DECL@39..55
+          ERROR@39..42
+            NAME@39..42 "let"
+          WHITESPACE@42..43 " "
           NAME_DEF@43..47
             NAME@43..47 "open"
           WHITESPACE@47..48 " "
@@ -117,22 +120,32 @@ SOURCE_FILE@0..157
       NEWLINE@141..142 "\n"
       R_BRACE@142..143 "}"
   NEWLINE@143..144 "\n"
-  VALUE_DECL@144..156
-    NAME_TYPE@144..150
-      KW_NUMBER@144..150 "number"
+  ERROR@144..152
+    VALUE_DECL@144..149
+      NAME_TYPE@144..147
+        NAME@144..147 "int"
+      WHITESPACE@147..148 " "
+      NAME_DEF@148..149
+        NAME@148..149 "c"
+    COMMA@149..150 ","
     WHITESPACE@150..151 " "
-    NAME_DEF@151..152
-      NAME@151..152 "n"
-    WHITESPACE@152..153 " "
-    EQ@153..154 "="
-    WHITESPACE@154..155 " "
-    LITERAL_EXPR@155..156
-      NUMBER@155..156 "1"
-  NEWLINE@156..157 "\n"
+    VALUE_DECL@151..152
+      NAME_DEF@151..152
+        NAME@151..152 "d"
+  NEWLINE@152..153 "\n"
+  VALUE_DECL@153..165
+    NAME_TYPE@153..159
+      KW_NUMBER@153..159 "number"
+    WHITESPACE@159..160 " "
+    NAME_DEF@160..161
+      NAME@160..161 "n"
+    WHITESPACE@161..162 " "
+    EQ@162..163 "="
+    WHITESPACE@163..164 " "
+    LITERAL_EXPR@164..165
+      NUMBER@164..165 "1"
+  NEWLINE@165..166 "\n"
 === DIAGNOSTICS ===
-S156@0..20 "const a = 1, b = 'x'"
-    word: const
-    fix: WriteEachDeclaration(number a = 1, string b = "x")
-S156@39..123 "let open = false, <!-- whether it shows -->\n    size: number = 1,\n    items = [1, 2]"
-    word: let
-    fix: WriteEachDeclaration(mut boolean open = false`, `mut number size = 1, mut List<number> items = …)
+S182@0..20 "const a = 1, b = 'x'"
+S182@39..123 "let open = false, <!-- whether it shows -->\n    size: number = 1,\n    items = [1, 2]"
+S182@144..152 "int c, d"

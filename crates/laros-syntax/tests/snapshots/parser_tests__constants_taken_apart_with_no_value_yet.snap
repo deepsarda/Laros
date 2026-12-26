@@ -88,12 +88,6 @@ SOURCE_FILE@0..103
     R_BRACE@101..102 "}"
   NEWLINE@102..103 "\n"
 === DIAGNOSTICS ===
-S156@0..5 "const"
-    word: const
-    fix: NameTheRecordFirst
-S156@35..38 "let"
-    word: let
-    fix: NameTheListFirst
-S156@93..96 "var"
-    word: var
-    fix: NameTheRecordFirst
+S108.braces@6..28 "{ id, title: heading }"
+S108.square-brackets@39..45 "[a, b]"
+S108.braces@97..102 "{ d }"

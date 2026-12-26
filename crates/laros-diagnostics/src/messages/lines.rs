@@ -173,8 +173,7 @@ messages! {
         help: ["«fix»"],
     }
     S182 {
-        holes: [fix],
-        unsaid: "«fix»",
+        holes: [],
         text: "You can only make one variable at a time",
         help: ["Write a line for each, with its own type, for example: `number width = 5` and below it `number height = 3`."],
     }

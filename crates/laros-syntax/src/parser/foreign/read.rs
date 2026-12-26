@@ -3,16 +3,14 @@
 //! gives nothing more.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, NoteId};
+use laros_diagnostics::{Code, words};
 
 use crate::SyntaxKind;
 use crate::name_case::name_of_value;
 use crate::parser::foreign::laros_type::LarosType;
 use crate::parser::foreign::names::{is_foreign_null, laros_name_in_type};
 use crate::parser::foreign::pair::{After, Pair, Place, Word, is_declaring_word};
-use crate::parser::foreign::report::{
-    report_pair, report_type, report_void, report_word, short_value,
-};
+use crate::parser::foreign::report::{report_pair, report_type, report_void, short_value};
 use crate::parser::foreign::stands::Stands;
 use crate::parser::foreign::type_at::{Form, TypeAt, type_at, whole_type_at};
 use crate::parser::foreign::undeclared::Takes;
@@ -27,8 +25,7 @@ pub(crate) struct PairRead {
     pub(crate) name: TextRange,
     /// Its type as Laros writes it, if it has one that a value can have.
     pub(crate) ty: Option<String>,
-    /// Whether its error speaks for its value too: that of a `let`, a `const` or a `var`, which is
-    /// about the whole declaration, or another whose advice writes the value out.
+    /// Whether its error speaks for its value too, since its advice writes the value out.
     pub(crate) covers_value: bool,
 }
 
@@ -42,7 +39,6 @@ pub(crate) fn parse_pair(p: &mut Parser<'_>, pair: Pair) -> PairRead {
 pub(crate) fn parse_pair_of_statement(p: &mut Parser<'_>, pair: Pair, stands: Stands) -> PairRead {
     let in_laros = pair.type_in_laros(p);
     let name = p.nth_range(pair.name);
-    let is_declared = (0..pair.words).any(|n| pair.word(p, n) == Some(Word::Declares));
     let has_short_value = !short_value(p, pair).is_empty();
     let from = p.checkpoint();
     // A type with a mistake of its own has that one alone, unless a word before is wrong too.
@@ -50,9 +46,7 @@ pub(crate) fn parse_pair_of_statement(p: &mut Parser<'_>, pair: Pair, stands: St
         let to_write = name_of_value(&p.text()[name]);
         report_pair(p, pair, in_laros.as_ref(), &to_write, stands);
     }
-    let writes_value = has_short_value
-        && p.codes_since(from.errors())
-            .any(|code| matches!(code, Code::S159 | Code::S174));
+    let writes_type_twice = p.codes_since(from.errors()).any(|code| code == Code::S174);
 
     let mut words = WordReader::of(p, pair);
     for _ in 0..pair.words {
@@ -84,7 +78,7 @@ pub(crate) fn parse_pair_of_statement(p: &mut Parser<'_>, pair: Pair, stands: St
     PairRead {
         name,
         ty: in_laros.map(|ty| ty.text),
-        covers_value: is_declared || writes_value,
+        covers_value: has_short_value && writes_type_twice,
     }
 }
 
@@ -108,8 +102,8 @@ pub(crate) fn refuse_declaring_word(p: &mut Parser<'_>) -> bool {
     if !is_declaring_word(p, 0) {
         return false;
     }
-    let word = p.current_range();
-    report_word(p, word, NoteId::AType, "string name".to_owned());
+    let (word, at) = (p.current_text(), p.current_range());
+    p.error_of_word(word, words::Place::Statement, at);
     let err = p.start();
     p.bump();
     err.complete(p, SyntaxKind::ERROR);
@@ -231,12 +225,6 @@ pub(crate) fn void_before_name_at(p: &mut Parser<'_>, n: usize) -> Option<TypeAt
     }
     type_at(p, n, TypeNames::Foreign)
         .filter(|ty| p.nth(ty.end) == SyntaxKind::NAME && !p.nth_break_before(ty.end))
-}
-
-/// The type `ty` of a declaration, now at the cursor, as an error node: it's part of a mistake whose
-/// error writes it out as it's meant.
-pub(crate) fn parse_type_as_error(p: &mut Parser<'_>, ty: TypeAt) {
-    parse_as_error(p, ty.at_cursor());
 }
 
 /// The type `ty` at the cursor as one error node, with a node for each plain type in it.

@@ -2,7 +2,7 @@
 //! written. It's the one error that it is with the `=`, and "a declaration below an unfinished one is
 //! kept whole" (Compiler → 10. The front end → The parser → Recovery).
 
-use laros_diagnostics::{Arg, NoteId, messages::S156};
+use laros_diagnostics::{Message, messages::S108};
 
 use crate::around::assert_none;
 use crate::reads_as::without_trivia;
@@ -10,15 +10,14 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 use super::declared_in;
 
-/// The one error of a declaration that starts with `word` at `start`. There's no value to read each
-/// part from, so its advice is to give it a name.
-fn has_no(start: usize, word: &str, parts: &str) -> Diag {
-    let fix = if parts.starts_with('{') {
-        Arg::from(NoteId::NameTheRecordFirst)
+/// The one error of a declaration with `parts`, which start at `start`.
+fn taken_apart(start: usize, parts: &str) -> Diag {
+    let message: Message = if parts.starts_with('{') {
+        S108::Braces {}.into()
     } else {
-        Arg::from(NoteId::NameTheListFirst)
+        S108::SquareBrackets {}.into()
     };
-    diag(S156 { word, fix }, start..start + word.len(), word)
+    diag(message, start..start + parts.len(), parts)
 }
 
 /// What stands after the parts, with nothing below it that's part of the declaration.
@@ -69,7 +68,7 @@ fn a_value_taken_apart_with_no_equals_sign_yet_is_one_error_and_what_is_below_st
                         .map(|node| without_trivia(&node))
                         .collect();
                     let declared = declared_in(&checked.root(), &(0..line.len()));
-                    if checked.diags != [has_no(0, word, parts)]
+                    if checked.diags != [taken_apart(word.len() + 1, parts)]
                         || declared != ["x", "z"]
                         || stays != alone
                     {
@@ -86,8 +85,8 @@ fn a_value_taken_apart_with_no_equals_sign_yet_is_one_error_and_what_is_below_st
     assert_none(&wrong, all);
 }
 
-/// Whether the `=` below a bracket that's left open in the type is the declaration's can't be told, so
-/// the advice is the one that's right for any value.
+/// Whether the `=` below a bracket that's left open in the type is the declaration's can't be told, and
+/// nothing hangs on it.
 #[test]
 fn a_type_with_a_bracket_left_open_before_the_value_is_part_of_the_one_error() {
     let mut wrong = Vec::new();
@@ -115,7 +114,7 @@ fn a_type_with_a_bracket_left_open_before_the_value_is_part_of_the_one_error() {
             let children = checked.root().children().skip(1);
             let stays: Vec<_> = children.map(|node| without_trivia(&node)).collect();
             let declared = declared_in(&checked.root(), &(0..line.len()));
-            if checked.diags != [has_no(0, "const", "{")]
+            if checked.diags != [taken_apart("const ".len(), "{ x, y: z }")]
                 || declared != ["x", "z"]
                 || stays != alone
             {
@@ -137,11 +136,15 @@ fn the_trees_of_values_taken_apart_with_no_equals_sign_yet() {
         "record R { string s }\n",
         "var { d }\n",
     );
-    let error = |word: &str, parts: &str| has_no(at(input, word, 0).start, word, parts);
+    let error = |parts: &str| taken_apart(at(input, parts, 0).start, parts);
     assert_parse(
         "constants_taken_apart_with_no_value_yet",
         Entry::File,
         input,
-        &[error("const", "{"), error("let", "["), error("var", "{")],
+        &[
+            error("{ id, title: heading }"),
+            error("[a, b]"),
+            error("{ d }"),
+        ],
     );
 }

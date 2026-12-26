@@ -104,24 +104,16 @@ SOURCE_FILE@0..105
         R_PAREN@103..104 ")"
   NEWLINE@104..105 "\n"
 === DIAGNOSTICS ===
-S156@0..5 "const"
-    word: const
-    fix: WriteOneLike(AType, … s)
-S156@22..27 "const"
-    word: const
-    fix: WriteOneLike(AType, … s)
+statement: const@0..5 "const"
+statement: const@22..27 "const"
 S149@34..37 "new"
     word: new
     fix: WriteInstead(Set.from(xs))
-S156@46..51 "const"
-    word: const
-    fix: WriteOneLike(AType, … m)
+statement: const@46..51 "const"
 S149@58..61 "new"
     word: new
     fix: WriteInstead({})
-S156@84..87 "let"
-    word: let
-    fix: WriteOneLike(AType, mut … d)
+statement: let@84..87 "let"
 S149@94..97 "new"
     word: new
     fix: UseInstead(UseTime)

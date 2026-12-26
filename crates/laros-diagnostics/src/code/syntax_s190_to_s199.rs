@@ -50,6 +50,13 @@ macro_rules! syntax_codes_s190_to_s199 {
                 count_in_text: false,
                 explain: "A loop goes through a list, one item at a time: `for (string name of names) { … }`. Its parentheses hold the item's type and name, the word `of` and the list. To count, go through the numbers, `List.range(0, 3)`. For anything else there's `while`. A loop that shows tags also needs a `key`, which tells its items apart when the list changes: `for (Todo todo of todos; key todo.id) { … }`.",
             }
+            S196 {
+                meaning: "a function kept in a variable, as in JavaScript, like `const add = (a, b) => a + b`",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                explain: "In Laros, a function starts with the word `function`, then comes the type of what it gives back, and then its name: `function number add(number a, number b) { return a + b }`. One that gives nothing back has `void` there. It can be used above the line that declares it, and it may stand in another function or in a component. A lambda like `(number price) => price * 2` is for a place that takes a function, as in `prices.map((number price) => price * 2)`.",
+            }
             S197 {
                 meaning: "statements in braces where a value goes, like `on:click=@{{ open = true }}`",
                 severity: Error,

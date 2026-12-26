@@ -5,8 +5,8 @@
 //! too few is a type that doesn't compile.
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S104, S108, S156, S179},
+    NoteId,
+    messages::{S104, S108, S179},
 };
 
 use crate::around::{assert_none, differs};
@@ -69,15 +69,7 @@ fn declared(start: usize, written: &str, laros: String) -> Diag {
     )
 }
 
-/// `S156` at `word`.
-fn no_word(start: usize, word: &str, fix: impl Into<Arg>) -> Diag {
-    diag(S156 { word, fix }, start..start + word.len(), word)
-}
-
-const FUNCTION: &str = "§ { g(a) }\nrecord R { string s }\n";
-const IN_A_COMPONENT: &str = "component A() {\n  §\n  <p>a</p>\n}\nrecord R { string s }\n";
-
-const PLACES: [Place; 13] = [
+const PLACES: [Place; 6] = [
     Place {
         entry: Entry::File,
         text: "function void f(§) { g(a) }\nrecord R { string s }\n",
@@ -91,83 +83,6 @@ const PLACES: [Place; 13] = [
         written: "a: §",
         right: "§ a",
         error: type_after,
-    },
-    // A parameter of an arrow function, and the type that one gives.
-    Place {
-        entry: Entry::File,
-        text: FUNCTION,
-        written: "const f = (a: §) =>",
-        right: "function void f(§ a)",
-        error: |start, _, ty| {
-            no_word(
-                start,
-                "const",
-                NoteId::WriteOneLike.with([
-                    Arg::from(NoteId::AFunction),
-                    Arg::from(format!("function void f({ty} a) {{ … }}")),
-                ]),
-            )
-        },
-    },
-    Place {
-        entry: Entry::File,
-        text: FUNCTION,
-        written: "const f = (a: §, n: number) =>",
-        right: "function void f(§ a, number n)",
-        error: |start, _, ty| {
-            no_word(
-                start,
-                "const",
-                NoteId::WriteOneLike.with([
-                    Arg::from(NoteId::AFunction),
-                    Arg::from(format!("function void f({ty} a, number n) {{ … }}")),
-                ]),
-            )
-        },
-    },
-    Place {
-        entry: Entry::File,
-        text: "§ { return g() }\nrecord R { string s }\n",
-        written: "const f = (): § =>",
-        right: "function § f()",
-        error: |start, _, ty| {
-            no_word(
-                start,
-                "const",
-                NoteId::WriteOneLike.with([
-                    Arg::from(NoteId::AFunction),
-                    Arg::from(format!("function {ty} f() {{ … }}")),
-                ]),
-            )
-        },
-    },
-    // A value, which is a call here, so the advice doesn't repeat it.
-    Place {
-        entry: Entry::File,
-        text: "§\nrecord R { string s }\n",
-        written: "const a: § = g()",
-        right: "§ a = g()",
-        error: |start, _, ty| {
-            no_word(
-                start,
-                "const",
-                NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from(format!("{ty} a"))]),
-            )
-        },
-    },
-    Place {
-        entry: Entry::Body,
-        text: "§\ny = 2\n",
-        written: "let a: § = g()",
-        right: "mut § a = g()",
-        error: |start, _, ty| {
-            no_word(
-                start,
-                "let",
-                NoteId::WriteOneLike
-                    .with([Arg::from(NoteId::AType), Arg::from(format!("mut {ty} a"))]),
-            )
-        },
     },
     // A field.
     Place {
@@ -205,41 +120,6 @@ const PLACES: [Place; 13] = [
                 },
                 start..start + written.len(),
                 written,
-            )
-        },
-    },
-    // State.
-    Place {
-        entry: Entry::File,
-        text: IN_A_COMPONENT,
-        written: "const [a, setA] = useState<§>(null)",
-        right: "mut §? a = null",
-        error: |start, _, ty| {
-            no_word(
-                start,
-                "const",
-                NoteId::WriteItAndItsUses.with([
-                    Arg::from(format!("mut {ty}? a = null")),
-                    Arg::from("a = …"),
-                    Arg::from("setA(…)"),
-                ]),
-            )
-        },
-    },
-    Place {
-        entry: Entry::File,
-        text: IN_A_COMPONENT,
-        written: "const [a, setA] = useState<§>(g())",
-        right: "mut § a = g()",
-        error: |start, _, ty| {
-            no_word(
-                start,
-                "const",
-                NoteId::WriteItAndItsUses.with([
-                    Arg::from(format!("mut {ty} a = …")),
-                    Arg::from("a = …"),
-                    Arg::from("setA(…)"),
-                ]),
             )
         },
     },
@@ -299,19 +179,14 @@ fn the_trees_of_types_with_a_browsers_type_in_brackets() {
     let input = concat!(
         "function void f(a: ChangeEvent<HTMLInputElement>,\n",
         "  b: Map<string, HTMLElement>) { g(a, b) }\n",
-        "const h = (a: Array<Array<ReactNode>>) => { g(a) }\n",
         "record P { a: Array<HTMLElement>; string ok }\n",
-        "component A(a: Map<HTMLElement, string>) {\n",
-        "  const [b, setB] = useState<Array<HTMLElement>>([])\n",
-        "  <p>a</p>\n",
-        "}\n",
+        "component A(a: Map<HTMLElement, string>) { <p>a</p> }\n",
         "number n = 1\n",
     );
     let after = |written: &str, right: &str| {
         let start = at(input, written, 0).start;
         type_after(start, written, right)
     };
-    let state = at(input, "const [b", 0).start;
     let map = "b: Map<string, HTMLElement>";
     assert_parse(
         "types_with_a_browsers_type_in_brackets",
@@ -324,27 +199,10 @@ fn the_trees_of_types_with_a_browsers_type_in_brackets() {
                 map,
                 "Map<string, dom.HTMLElement> b".to_owned(),
             ),
-            no_word(
-                at(input, "const h", 0).start,
-                "const",
-                NoteId::WriteOneLike.with([
-                    Arg::from(NoteId::AFunction),
-                    Arg::from("function void h(List<List<Markup>> a) { … }"),
-                ]),
-            ),
             after("a: Array<HTMLElement>", "List<dom.HTMLElement>"),
             after(
                 "a: Map<HTMLElement, string>",
                 "Map<dom.HTMLElement, string>",
-            ),
-            no_word(
-                state,
-                "const",
-                NoteId::WriteItAndItsUses.with([
-                    "mut List<dom.HTMLElement> b = []",
-                    "b = …",
-                    "setB(…)",
-                ]),
             ),
         ],
     );

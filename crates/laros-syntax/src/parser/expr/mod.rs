@@ -78,9 +78,7 @@ pub(crate) use self::assign_ops::{at_assign_op, bump_assign_op};
 pub(super) use self::atoms::is_primary_start;
 pub(crate) use self::atoms::parse_path_expr;
 pub(crate) use self::code_to_write::LEFT_OUT;
-pub(super) use self::code_to_write::{
-    is_operand, literal_in_laros, needs_parens_behind_not, quote_code, quote_operand,
-};
+pub(super) use self::code_to_write::{needs_parens_behind_not, quote_code, quote_operand};
 pub(crate) use self::condition_decl::{at_let, parse_let};
 pub(super) use self::element_ahead::ElementEnds;
 pub(crate) use self::foreign_infix::{is_infix_word, write_instead};
@@ -94,8 +92,6 @@ pub(super) use self::statement_signs::start_with_statement;
 pub(super) use self::steps::ReadStep;
 pub(crate) use self::strings::{parse_string_expr, parse_string_without_values};
 pub(crate) use self::ternary::at_ternary;
-pub(super) use self::typeof_test::Compared;
-pub(super) use self::unread_code::UnreadValue;
 pub(crate) use self::unread_code::value_in_laros;
 pub(super) use self::without_repeats::SetForList;
 

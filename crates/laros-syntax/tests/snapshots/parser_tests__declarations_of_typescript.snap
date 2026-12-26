@@ -208,18 +208,10 @@ SOURCE_FILE@0..269
       R_BRACE@267..268 "}"
   NEWLINE@268..269 "\n"
 === DIAGNOSTICS ===
-S156@0..3 "let"
-    word: let
-    fix: WriteOneLike(AType, number a = 3)
-S156@10..15 "const"
-    word: const
-    fix: WriteOneLike(AType, string b = "x")
-S156@24..27 "var"
-    word: var
-    fix: WriteOneLike(AType, boolean c = true)
-S156@37..40 "let"
-    word: let
-    fix: WriteOneLike(AType, number d = 3)
+statement: let@0..3 "let"
+statement: const@10..15 "const"
+statement: var@24..27 "var"
+statement: let@37..40 "let"
 S156@55..59 "type"
     word: type
     fix: WriteOneLike(ARecord, record User { … })

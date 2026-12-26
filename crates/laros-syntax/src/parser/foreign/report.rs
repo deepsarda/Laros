@@ -5,6 +5,7 @@ use laros_base::TextRange;
 use laros_diagnostics::{
     Arg, NoteId,
     messages::{S102, S103, S104, S150, S151, S152, S156, S174},
+    words,
 };
 
 use crate::SyntaxKind;
@@ -221,26 +222,9 @@ pub(super) fn report_pair(
                 },
                 range,
             );
-        } else if let Some(fix) = elsewhere {
-            p.error_at(
-                S156 {
-                    word: p.quote(range),
-                    fix,
-                },
-                range,
-            );
-        } else if ty.is_some_and(|ty| ty.holds_anything || ty.has_example || ty.lacks.is_some()) {
-            let fix = what_to_write(ty, example);
-            p.error_at(
-                S156 {
-                    word: p.quote(range),
-                    fix,
-                },
-                range,
-            );
         } else {
-            let value = value_after(p, pair, &example);
-            report_word(p, range, NoteId::AType, format!("{example}{value}"));
+            let word = p.nth_text(pair.start + n);
+            p.error_of_word(word, words::Place::Statement, range);
         }
         return;
     }

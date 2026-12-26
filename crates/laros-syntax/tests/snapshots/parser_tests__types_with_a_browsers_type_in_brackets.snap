@@ -2,18 +2,14 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (312 bytes, trailing-lf) ===
+=== SOURCE (206 bytes, trailing-lf) ===
 function void f(a: ChangeEvent<HTMLInputElement>,
   b: Map<string, HTMLElement>) { g(a, b) }
-const h = (a: Array<Array<ReactNode>>) => { g(a) }
 record P { a: Array<HTMLElement>; string ok }
-component A(a: Map<HTMLElement, string>) {
-  const [b, setB] = useState<Array<HTMLElement>>([])
-  <p>a</p>
-}
+component A(a: Map<HTMLElement, string>) { <p>a</p> }
 number n = 1
 === OUTPUT ===
-SOURCE_FILE@0..312
+SOURCE_FILE@0..206
   FUNCTION_DECL@0..92
     KW_FUNCTION@0..8 "function"
     WHITESPACE@8..9 " "
@@ -82,187 +78,96 @@ SOURCE_FILE@0..312
       WHITESPACE@90..91 " "
       R_BRACE@91..92 "}"
   NEWLINE@92..93 "\n"
-  FUNCTION_DECL@93..143
-    ERROR@93..98
-      NAME@93..98 "const"
-    WHITESPACE@98..99 " "
-    NAME_DEF@99..100
-      NAME@99..100 "h"
-    WHITESPACE@100..101 " "
-    ERROR@101..102
-      EQ@101..102 "="
-    WHITESPACE@102..103 " "
-    PARAM_LIST@103..131
-      L_PAREN@103..104 "("
-      PARAM@104..130
-        NAME_DEF@104..105
-          NAME@104..105 "a"
-        ERROR@105..106
-          COLON@105..106 ":"
-        WHITESPACE@106..107 " "
-        ERROR@107..130
-          NAME_TYPE@107..130
-            NAME@107..112 "Array"
-            TYPE_ARG_LIST@112..130
-              LT@112..113 "<"
-              NAME_TYPE@113..129
-                NAME@113..118 "Array"
-                TYPE_ARG_LIST@118..129
-                  LT@118..119 "<"
-                  NAME_TYPE@119..128
-                    NAME@119..128 "ReactNode"
-                  GT@128..129 ">"
-              GT@129..130 ">"
-      R_PAREN@130..131 ")"
-    WHITESPACE@131..132 " "
-    ERROR@132..134
-      FAT_ARROW@132..134 "=>"
-    WHITESPACE@134..135 " "
-    BLOCK@135..143
-      L_BRACE@135..136 "{"
-      WHITESPACE@136..137 " "
-      EXPR_STMT@137..141
-        CALL_EXPR@137..141
-          PATH_EXPR@137..138
-            NAME@137..138 "g"
-          ARG_LIST@138..141
-            L_PAREN@138..139 "("
-            ARG@139..140
-              PATH_EXPR@139..140
-                NAME@139..140 "a"
-            R_PAREN@140..141 ")"
-      WHITESPACE@141..142 " "
-      R_BRACE@142..143 "}"
-  NEWLINE@143..144 "\n"
-  RECORD_DECL@144..189
-    NAME@144..150 "record"
-    WHITESPACE@150..151 " "
-    NAME_DEF@151..152
-      NAME@151..152 "P"
-    WHITESPACE@152..153 " "
-    L_BRACE@153..154 "{"
-    WHITESPACE@154..155 " "
-    FIELD_DECL@155..176
-      NAME_DEF@155..156
-        NAME@155..156 "a"
-      ERROR@156..157
-        COLON@156..157 ":"
-      WHITESPACE@157..158 " "
-      ERROR@158..176
-        NAME_TYPE@158..176
-          NAME@158..163 "Array"
-          TYPE_ARG_LIST@163..176
-            LT@163..164 "<"
-            NAME_TYPE@164..175
-              NAME@164..175 "HTMLElement"
-            GT@175..176 ">"
-    SEMI@176..177 ";"
-    WHITESPACE@177..178 " "
-    FIELD_DECL@178..187
-      NAME_TYPE@178..184
-        KW_STRING@178..184 "string"
-      WHITESPACE@184..185 " "
-      NAME_DEF@185..187
-        NAME@185..187 "ok"
-    WHITESPACE@187..188 " "
-    R_BRACE@188..189 "}"
-  NEWLINE@189..190 "\n"
-  COMPONENT_DECL@190..298
-    NAME@190..199 "component"
+  RECORD_DECL@93..138
+    NAME@93..99 "record"
+    WHITESPACE@99..100 " "
+    NAME_DEF@100..101
+      NAME@100..101 "P"
+    WHITESPACE@101..102 " "
+    L_BRACE@102..103 "{"
+    WHITESPACE@103..104 " "
+    FIELD_DECL@104..125
+      NAME_DEF@104..105
+        NAME@104..105 "a"
+      ERROR@105..106
+        COLON@105..106 ":"
+      WHITESPACE@106..107 " "
+      ERROR@107..125
+        NAME_TYPE@107..125
+          NAME@107..112 "Array"
+          TYPE_ARG_LIST@112..125
+            LT@112..113 "<"
+            NAME_TYPE@113..124
+              NAME@113..124 "HTMLElement"
+            GT@124..125 ">"
+    SEMI@125..126 ";"
+    WHITESPACE@126..127 " "
+    FIELD_DECL@127..136
+      NAME_TYPE@127..133
+        KW_STRING@127..133 "string"
+      WHITESPACE@133..134 " "
+      NAME_DEF@134..136
+        NAME@134..136 "ok"
+    WHITESPACE@136..137 " "
+    R_BRACE@137..138 "}"
+  NEWLINE@138..139 "\n"
+  COMPONENT_DECL@139..192
+    NAME@139..148 "component"
+    WHITESPACE@148..149 " "
+    NAME_DEF@149..150
+      NAME@149..150 "A"
+    PARAM_LIST@150..179
+      L_PAREN@150..151 "("
+      PARAM@151..178
+        NAME_DEF@151..152
+          NAME@151..152 "a"
+        ERROR@152..153
+          COLON@152..153 ":"
+        WHITESPACE@153..154 " "
+        ERROR@154..178
+          NAME_TYPE@154..178
+            NAME@154..157 "Map"
+            TYPE_ARG_LIST@157..178
+              LT@157..158 "<"
+              NAME_TYPE@158..169
+                NAME@158..169 "HTMLElement"
+              COMMA@169..170 ","
+              WHITESPACE@170..171 " "
+              NAME_TYPE@171..177
+                KW_STRING@171..177 "string"
+              GT@177..178 ">"
+      R_PAREN@178..179 ")"
+    WHITESPACE@179..180 " "
+    BLOCK@180..192
+      L_BRACE@180..181 "{"
+      WHITESPACE@181..182 " "
+      EXPR_STMT@182..190
+        ELEMENT@182..190
+          START_TAG@182..185
+            LT@182..183 "<"
+            TAG_NAME@183..184 "p"
+            GT@184..185 ">"
+          CONTENT@185..186
+            MARKUP_TEXT@185..186 "a"
+          END_TAG@186..190
+            LT_SLASH@186..188 "</"
+            TAG_NAME@188..189 "p"
+            GT@189..190 ">"
+      WHITESPACE@190..191 " "
+      R_BRACE@191..192 "}"
+  NEWLINE@192..193 "\n"
+  VALUE_DECL@193..205
+    NAME_TYPE@193..199
+      KW_NUMBER@193..199 "number"
     WHITESPACE@199..200 " "
     NAME_DEF@200..201
-      NAME@200..201 "A"
-    PARAM_LIST@201..230
-      L_PAREN@201..202 "("
-      PARAM@202..229
-        NAME_DEF@202..203
-          NAME@202..203 "a"
-        ERROR@203..204
-          COLON@203..204 ":"
-        WHITESPACE@204..205 " "
-        ERROR@205..229
-          NAME_TYPE@205..229
-            NAME@205..208 "Map"
-            TYPE_ARG_LIST@208..229
-              LT@208..209 "<"
-              NAME_TYPE@209..220
-                NAME@209..220 "HTMLElement"
-              COMMA@220..221 ","
-              WHITESPACE@221..222 " "
-              NAME_TYPE@222..228
-                KW_STRING@222..228 "string"
-              GT@228..229 ">"
-      R_PAREN@229..230 ")"
-    WHITESPACE@230..231 " "
-    BLOCK@231..298
-      L_BRACE@231..232 "{"
-      NEWLINE@232..233 "\n"
-      WHITESPACE@233..235 "  "
-      ERROR@235..285
-        NAME@235..240 "const"
-        WHITESPACE@240..241 " "
-        L_BRACKET@241..242 "["
-        VALUE_DECL@242..243
-          NAME_DEF@242..243
-            NAME@242..243 "b"
-        COMMA@243..244 ","
-        WHITESPACE@244..245 " "
-        VALUE_DECL@245..249
-          NAME_DEF@245..249
-            NAME@245..249 "setB"
-        R_BRACKET@249..250 "]"
-        WHITESPACE@250..251 " "
-        EQ@251..252 "="
-        WHITESPACE@252..253 " "
-        CALL_EXPR@253..285
-          PATH_EXPR@253..261
-            NAME@253..261 "useState"
-          TYPE_ARG_LIST@261..281
-            LT@261..262 "<"
-            NAME_TYPE@262..280
-              NAME@262..267 "Array"
-              TYPE_ARG_LIST@267..280
-                LT@267..268 "<"
-                NAME_TYPE@268..279
-                  NAME@268..279 "HTMLElement"
-                GT@279..280 ">"
-            GT@280..281 ">"
-          ARG_LIST@281..285
-            L_PAREN@281..282 "("
-            ARG@282..284
-              LIST_EXPR@282..284
-                L_BRACKET@282..283 "["
-                R_BRACKET@283..284 "]"
-            R_PAREN@284..285 ")"
-      NEWLINE@285..286 "\n"
-      WHITESPACE@286..288 "  "
-      EXPR_STMT@288..296
-        ELEMENT@288..296
-          START_TAG@288..291
-            LT@288..289 "<"
-            TAG_NAME@289..290 "p"
-            GT@290..291 ">"
-          CONTENT@291..292
-            MARKUP_TEXT@291..292 "a"
-          END_TAG@292..296
-            LT_SLASH@292..294 "</"
-            TAG_NAME@294..295 "p"
-            GT@295..296 ">"
-      NEWLINE@296..297 "\n"
-      R_BRACE@297..298 "}"
-  NEWLINE@298..299 "\n"
-  VALUE_DECL@299..311
-    NAME_TYPE@299..305
-      KW_NUMBER@299..305 "number"
-    WHITESPACE@305..306 " "
-    NAME_DEF@306..307
-      NAME@306..307 "n"
-    WHITESPACE@307..308 " "
-    EQ@308..309 "="
-    WHITESPACE@309..310 " "
-    LITERAL_EXPR@310..311
-      NUMBER@310..311 "1"
-  NEWLINE@311..312 "\n"
+      NAME@200..201 "n"
+    WHITESPACE@201..202 " "
+    EQ@202..203 "="
+    WHITESPACE@203..204 " "
+    LITERAL_EXPR@204..205
+      NUMBER@204..205 "1"
+  NEWLINE@205..206 "\n"
 === DIAGNOSTICS ===
 S104@16..48 "a: ChangeEvent<HTMLInputElement>"
     found: a: ChangeEvent<HTMLInputElement>
@@ -270,15 +175,9 @@ S104@16..48 "a: ChangeEvent<HTMLInputElement>"
 S104@52..79 "b: Map<string, HTMLElement>"
     found: b: Map<string, HTMLElement>
     fix: WriteType(Map<string, dom.HTMLElement> b)
-S156@93..98 "const"
-    word: const
-    fix: WriteOneLike(AFunction, function void h(List<List<Markup>> a) { … })
-S104@155..176 "a: Array<HTMLElement>"
+S104@104..125 "a: Array<HTMLElement>"
     found: a: Array<HTMLElement>
     fix: WriteType(List<dom.HTMLElement> a)
-S104@202..229 "a: Map<HTMLElement, string>"
+S104@151..178 "a: Map<HTMLElement, string>"
     found: a: Map<HTMLElement, string>
     fix: WriteType(Map<dom.HTMLElement, string> a)
-S156@235..240 "const"
-    word: const
-    fix: WriteItAndItsUses(mut List<dom.HTMLElement> b = [], b = …, setB(…))

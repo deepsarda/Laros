@@ -3,7 +3,7 @@
 
 use laros_diagnostics::{
     Arg, Message, NoteId,
-    messages::{S020, S118, S150, S156, S157, S179},
+    messages::{S020, S108, S118, S150, S156, S157, S179, S196},
 };
 
 use super::WORDS;
@@ -33,28 +33,8 @@ fn a_word_before_another_languages_declaration_is_part_of_its_one_error() {
         Entry::File,
         input,
         &[
-            error(
-                S156 {
-                    word: "private const",
-                    fix: NoteId::WriteOneLike.with([
-                        Arg::from(NoteId::AFunction),
-                        Arg::from("function number f() { … }"),
-                    ]),
-                },
-                input,
-                "private const",
-            ),
-            {
-                let start = at(input, "private const {", 0).start;
-                diag(
-                    S156 {
-                        word: "private const",
-                        fix: NoteId::ReadEachFieldOnItsOwn.with(["string a = c.a"]),
-                    },
-                    start..start + "private const".len(),
-                    "private const",
-                )
-            },
+            error(S196::FunctionInAVariable {}, input, "private const"),
+            error(S108::Braces {}, input, "{ a, b }"),
             error(
                 S179 {
                     name: "Card",

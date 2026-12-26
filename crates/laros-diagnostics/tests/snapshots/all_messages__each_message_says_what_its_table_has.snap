@@ -303,6 +303,10 @@ S108.loop-with-square-brackets-in-page-text: Laros doesn't take a value apart in
     - For a map, go through its entries, for example: `«word» (MapEntry<string, number> entry of ages.entries; key entry.key) { … }`. You get `entry.key` and `entry.value`.
     - For a list and its positions, go through the numbers, for example: `«word» (number i of List.range(0, names.length); key i) { … }`. You get each item with `names[i]`.
     - For a list of records, take one record at a time, for example: `«word» (User user of users; key user.id) { … }`. You get its fields after a dot.
+S108.braces: Laros doesn't take a value apart into several names
+    - To get a field, write it after a dot, for example: `user.name`.
+S108.square-brackets: Laros doesn't take a value apart into several names
+    - To get an item of a list, write its position, for example: `names[0]`.
 S108.parameter: `«found»` can't stand in for a parameter, which is a type and a name
     - «fix»
 S109: «kind» is a type and a name, so it can't have «what»
@@ -565,6 +569,8 @@ S195.item-with-const: Each item of a loop needs a type in front of its name
     - Put it there in place of `«word»`, for example: `for (string name of names) { … }`.
 S195.item-without-a-type: Each item of a loop needs a type in front of its name
     - Put it there, for example: `for (string name of names) { … }`.
+S196.function-in-a-variable: A function in Laros starts with the word `function`
+    - Write it this way, for example: `function number total(number price) { … }`. The type of what it gives back comes in front of its name.
 S197.statements-in-braces: These braces make a map, not something to do
     - Write an arrow in front, for example: `() => { open = true }`.
       laros fix writes `() =>` in front of the inner brace

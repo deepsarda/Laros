@@ -82,13 +82,6 @@ pub(super) fn returned_by(p: &mut Parser<'_>, first: Ahead, params: &Params) -> 
     returned.unwrap_or_else(|| UNTOLD.to_owned())
 }
 
-/// [`returned_by`] the lambda with no parameters whose body starts with `first`, where it gives a
-/// value.
-pub(crate) fn type_given_by(p: &mut Parser<'_>, first: Ahead) -> String {
-    let ty = returned_by(p, first, &Params::default());
-    if ty == "void" { UNTOLD.to_owned() } else { ty }
-}
-
 /// What the `return`s of the block at `open` give: `void` with none, and `Markup` where markup
 /// stands in it.
 fn returned_by_block(p: &mut Parser<'_>, open: Ahead, params: &Params) -> Option<String> {

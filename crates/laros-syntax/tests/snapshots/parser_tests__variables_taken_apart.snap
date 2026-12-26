@@ -1,0 +1,80 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (85 bytes, trailing-lf) ===
+const { id, title: heading } = todo
+let [a, ...rest]: string[] = load()
+number n = 1
+=== OUTPUT ===
+SOURCE_FILE@0..85
+  ERROR@0..35
+    NAME@0..5 "const"
+    WHITESPACE@5..6 " "
+    L_BRACE@6..7 "{"
+    WHITESPACE@7..8 " "
+    VALUE_DECL@8..10
+      NAME_DEF@8..10
+        NAME@8..10 "id"
+    COMMA@10..11 ","
+    WHITESPACE@11..12 " "
+    VALUE_DECL@12..26
+      ERROR@12..18
+        NAME@12..17 "title"
+        COLON@17..18 ":"
+      WHITESPACE@18..19 " "
+      NAME_DEF@19..26
+        NAME@19..26 "heading"
+    WHITESPACE@26..27 " "
+    R_BRACE@27..28 "}"
+    WHITESPACE@28..29 " "
+    EQ@29..30 "="
+    WHITESPACE@30..31 " "
+    PATH_EXPR@31..35
+      NAME@31..35 "todo"
+  NEWLINE@35..36 "\n"
+  ERROR@36..71
+    NAME@36..39 "let"
+    WHITESPACE@39..40 " "
+    L_BRACKET@40..41 "["
+    VALUE_DECL@41..42
+      NAME_DEF@41..42
+        NAME@41..42 "a"
+    COMMA@42..43 ","
+    WHITESPACE@43..44 " "
+    VALUE_DECL@44..51
+      ERROR@44..47
+        PLACEHOLDER@44..47 "..."
+      NAME_DEF@47..51
+        NAME@47..51 "rest"
+    R_BRACKET@51..52 "]"
+    COLON@52..53 ":"
+    WHITESPACE@53..54 " "
+    KW_STRING@54..60 "string"
+    L_BRACKET@60..61 "["
+    R_BRACKET@61..62 "]"
+    WHITESPACE@62..63 " "
+    EQ@63..64 "="
+    WHITESPACE@64..65 " "
+    CALL_EXPR@65..71
+      PATH_EXPR@65..69
+        NAME@65..69 "load"
+      ARG_LIST@69..71
+        L_PAREN@69..70 "("
+        R_PAREN@70..71 ")"
+  NEWLINE@71..72 "\n"
+  VALUE_DECL@72..84
+    NAME_TYPE@72..78
+      KW_NUMBER@72..78 "number"
+    WHITESPACE@78..79 " "
+    NAME_DEF@79..80
+      NAME@79..80 "n"
+    WHITESPACE@80..81 " "
+    EQ@81..82 "="
+    WHITESPACE@82..83 " "
+    LITERAL_EXPR@83..84
+      NUMBER@83..84 "1"
+  NEWLINE@84..85 "\n"
+=== DIAGNOSTICS ===
+S108.braces@6..28 "{ id, title: heading }"
+S108.square-brackets@40..52 "[a, ...rest]"

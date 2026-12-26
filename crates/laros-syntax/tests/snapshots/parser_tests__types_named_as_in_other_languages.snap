@@ -267,9 +267,7 @@ S104@27..33 "b: int"
 S104@37..50 "c: Array<int>"
     found: c: Array<int>
     fix: WriteType(List<number> c)
-S156@54..59 "const"
-    word: const
-    fix: WriteOneLike(AType, number d)
+statement: const@54..59 "const"
 S105@72..74 "??"
     found: int??
     right: number
@@ -291,6 +289,4 @@ S152@188..206 "Map<string, int>[]"
 S152@217..225 "Number[]"
     found: Number[]
     fix: WriteType(List<number>)
-S156@232..237 "const"
-    word: const
-    fix: WriteOneLike(AType, List<string> c)
+statement: const@232..237 "const"

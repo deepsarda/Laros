@@ -159,21 +159,11 @@ SOURCE_FILE@0..162
       NUMBER@160..161 "1"
   NEWLINE@161..162 "\n"
 === DIAGNOSTICS ===
-S156@0..5 "const"
-    word: const
-    fix: WriteOneLike(AType, … a)
+statement: const@0..5 "const"
 S149@12..15 "new"
     word: new
     fix: CallTheClassName(Cache<string, number>(), )
-S156@40..45 "const"
-    word: const
-    fix: WriteOneLike(AType, … b)
-S156@74..79 "const"
-    word: const
-    fix: WriteOneLike(AType, List<…> c)
-S156@108..113 "const"
-    word: const
-    fix: WriteOneLike(AType, boolean d)
-S156@124..129 "const"
-    word: const
-    fix: WriteOneLike(AType, List<boolean> e)
+statement: const@40..45 "const"
+statement: const@74..79 "const"
+statement: const@108..113 "const"
+statement: const@124..129 "const"

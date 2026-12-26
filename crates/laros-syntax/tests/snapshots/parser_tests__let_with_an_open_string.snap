@@ -37,7 +37,5 @@ SOURCE_FILE@0..31
       KW_NULL@26..30 "null"
   NEWLINE@30..31 "\n"
 === DIAGNOSTICS ===
-S156@0..3 "let"
-    word: let
-    fix: WriteOneLike(AType, string a)
+statement: let@0..3 "let"
 S007@10..11 "\""

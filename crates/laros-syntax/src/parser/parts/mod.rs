@@ -30,7 +30,7 @@ use crate::SyntaxKind;
 use crate::parser::parts::type_end::end_of_type_without_value;
 use crate::parser::{Marker, Nest, Parser, decls, note};
 
-pub(super) use self::advice::{on_one_line, read_each_on_its_own};
+pub(super) use self::advice::on_one_line;
 pub(super) use self::ahead::{
     BracketScans, PartEnd, arrow_follows, at_param, awaits_value, end_of_brackets, end_of_part,
     end_of_short_braces, end_of_short_element, end_of_unit, end_of_value, opens_at, type_follows,
@@ -40,7 +40,7 @@ pub(super) use self::prop_types::{
     PropTypes, is_type_of_file, type_of_field, type_with_any_left_out,
 };
 pub(super) use self::props::{
-    DefaultValue, Params, Prop, default_in, params_for_props, props_at, types_after, value_to_write,
+    DefaultValue, Params, Prop, default_in, params_for_props, props_at, types_after,
 };
 pub(super) use self::type_end::{after_type, arrow_after_type, end_of_type};
 pub(super) use self::value_type::{

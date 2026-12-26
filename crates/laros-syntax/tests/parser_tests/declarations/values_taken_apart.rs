@@ -3,15 +3,13 @@
 //! braces and the type after it" (Language specification → Declarations → The order of parts). A
 //! component's are props, and `props_taken_apart.rs` has the advice for them. The table there has
 //! `const { id, title } = t` and `const [a, b] = t`, "and with `let` or `var`", whose one error stands
-//! at the first word. What stands around either reads as it does around the right text.
+//! at the names. What stands around either reads as it does around the right text.
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S108, S156},
-};
+use laros_diagnostics::{Arg, Message, NoteId, messages::S108};
+use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// Texts with `§` for one of the parameters.
 const PARAMETERS: [(Entry, &str); 17] = [
@@ -217,71 +215,26 @@ fn a_map_or_a_list_given_as_an_argument_is_a_value() {
     );
 }
 
-/// What's taken apart after `const`, and what to write for its first field or item.
-const CONSTANTS: [(&str, &str); 14] = [
-    ("{ id, title } = t", "string id = t.id"),
-    ("{ id } = t", "string id = t.id"),
-    ("{ id, title, } = t", "string id = t.id"),
-    ("{ id: other } = t", "string other = t.id"),
-    ("{ id = \"x\" } = t", "string id = t.id"),
-    ("{ id, ...rest } = t", "string id = t.id"),
-    ("{ id }: Todo = t", "string id = t.id"),
-    ("{\n  id,\n  title,\n} = t", "string id = t.id"),
-    ("{ id } = a.todo", "string id = a.todo.id"),
-    ("[first] = a.items", "string? first = a.items[0]"),
-    ("[a, b] = t", "string? a = t[0]"),
-    ("[a] = t", "string? a = t[0]"),
-    ("[, b] = t", "string? b = t[1]"),
-    ("[a, b]: string[] = t", "string? a = t[0]"),
+/// What a value of a variable is taken apart into, with a type after it or not.
+const PARTS: [(&str, &str); 14] = [
+    ("{ id }", ""),
+    ("{ id, title }", ""),
+    ("{ id: other, title = \"x\", }", ""),
+    ("{ id, ...rest }", ""),
+    ("{ user: { name } }", ""),
+    ("{ id }", ": Todo"),
+    ("{ a }", ": { a: Map<string, number> }"),
+    ("{\n  id,\n  title,\n}", ""),
+    ("[a]", ""),
+    ("[a, b]", ""),
+    ("[, b = 1]", ""),
+    ("[a, ...rest]", ""),
+    ("[a, b]", ": string[]"),
+    ("[{ id }, [c, d]]", ""),
 ];
 
-/// A value that runs something: it "gets a type and a name first, so it runs once".
-const LONGER_VALUES: [(&str, &str); 5] = [
-    ("{ id } = load()", "Todo todo = load()"),
-    ("{ data, error } = await load()", "Todo todo = await load()"),
-    ("{ id: other, ...rest } = load(1)", "Todo todo = load(1)"),
-    ("{ id }: Todo = todos[0]", "Todo? todo = todos[0]"),
-    ("[a, b] = load()", "List<string> items = load()"),
-];
-
-/// React's state, whose two parts are one value of Laros that changes.
-const STATE: [(&str, &str, &str); 7] = [
-    (
-        "[count, setCount] = useState(0)",
-        "mut number count = 0",
-        "setCount",
-    ),
-    (
-        "[name, setName] = useState(\"\")",
-        "mut string name = \"\"",
-        "setName",
-    ),
-    (
-        "[open, setOpen] = useState(false)",
-        "mut boolean open = false",
-        "setOpen",
-    ),
-    (
-        "[count, setCount] = React.useState(0)",
-        "mut number count = 0",
-        "setCount",
-    ),
-    (
-        "[count, setCount] = useState<number>(0)",
-        "mut number count = 0",
-        "setCount",
-    ),
-    (
-        "[todos, setTodos] = useState<Todo[]>([])",
-        "mut List<Todo> todos = []",
-        "setTodos",
-    ),
-    (
-        "[user, setUser] = useState<User | null>(null)",
-        "mut User? user = null",
-        "setUser",
-    ),
-];
+/// Where the value comes from: a name, a field, an item and a call.
+const VALUES: [&str; 5] = ["t", "a.todo", "todos[0]", "load(1)", "await load()"];
 
 /// Where a value is declared.
 const PLACES: [(Entry, &str); 6] = [
@@ -296,70 +249,60 @@ const PLACES: [(Entry, &str); 6] = [
     (Entry::Body, "f(() => {\n  §\n  g()\n})\n"),
 ];
 
-/// Asserts that each of `table`, after `const`, `let` and `var`, is one error at that word with the
-/// advice `fix` gives, and that what's around it reads as around the right text.
-#[track_caller]
-fn assert_one_error_at_the_word(table: &[(&str, &str)], fix: impl Fn(&str, &str) -> String) {
+/// "Laros doesn't take a value apart into several names", at the parts, whatever the value is.
+#[test]
+fn a_variable_taken_apart_is_one_error_over_its_parts() {
     let words = ["const", "let", "var"];
     let mut wrong = Vec::new();
     for place in PLACES {
         for word in words {
-            for (parts, right) in table {
-                wrong.extend(differs(place, &format!("{word} {parts}"), right, |start| {
-                    diag(
-                        S156 {
-                            word,
-                            fix: fix(parts, right),
-                        },
-                        start..start + word.len(),
-                        word,
-                    )
-                }));
+            for (parts, ty) in PARTS {
+                for value in VALUES {
+                    let written = format!("{word} {parts}{ty} = {value}");
+                    wrong.extend(differs(place, &written, "number a = 1", |start| {
+                        let start = start + word.len() + 1;
+                        let message: Message = if parts.starts_with('{') {
+                            S108::Braces {}.into()
+                        } else {
+                            S108::SquareBrackets {}.into()
+                        };
+                        diag(message, start..start + parts.len(), parts)
+                    }));
+                }
             }
         }
     }
-    assert_none(&wrong, PLACES.len() * words.len() * table.len());
+    let all = PLACES.len() * words.len() * PARTS.len() * VALUES.len();
+    assert_none(&wrong, all);
 }
 
+/// "Every name in such a declaration counts as declared."
 #[test]
-fn a_constant_taken_apart_is_one_error_whose_advice_reads_one_part() {
-    assert_one_error_at_the_word(&CONSTANTS, |parts, right| {
-        let part = if parts.starts_with('{') {
-            "field"
-        } else {
-            "item"
-        };
-        format!("Read each {part} on its own, like `{right}`.")
-    });
-}
-
-/// Reading each part from the call itself would make the call once for each.
-#[test]
-fn a_longer_value_taken_apart_gets_a_name_first() {
-    assert_one_error_at_the_word(&LONGER_VALUES, |parts, _| {
-        let read = if parts.starts_with('{') {
-            "fields from it, like `todo.id`"
-        } else {
-            "items from it, like `items[0]`"
-        };
-        format!("Give the value a type and a name first, and read its {read}.")
-    });
-}
-
-/// "`mut number count = 0`, and `count = …` where the program calls `setCount(…)`": the declaration
-/// is whole, and so is what the setter becomes. State stands in a component or a function, never at
-/// a file's top level, so the trees around are compared with a value that has no `mut`.
-#[test]
-fn the_state_of_react_is_one_error_whose_advice_has_no_setter() {
-    let table = STATE.map(|(parts, right, _)| (parts, right.trim_start_matches("mut ")));
-    assert_one_error_at_the_word(&table, |parts, right| {
-        let row = STATE.iter().find(|row| row.0 == parts);
-        let (_, _, setter) = row.expect("a row of the table");
-        let name = parts[1..].split(',').next().expect("a name");
-        format!("Write `mut {right}`, and `{name} = …` for `{setter}(…)`.")
-    });
-    for (_, right, _) in STATE {
-        let input = format!("component A() {{\n  {right}\n  <p>a</p>\n}}\n");
-        assert_eq!(check(Entry::File, &input).diags, [], "{input}");
-    }
+fn the_trees_of_variables_taken_apart() {
+    let input = concat!(
+        "const { id, title: heading } = todo\n",
+        "let [a, ...rest]: string[] = load()\n",
+        "number n = 1\n",
+    );
+    let braces = "{ id, title: heading }";
+    let checked = assert_parse(
+        "variables_taken_apart",
+        Entry::Body,
+        input,
+        &[
+            diag(S108::Braces {}, at(input, braces, 0), braces),
+            diag(
+                S108::SquareBrackets {},
+                at(input, "[a, ...rest]", 0),
+                "[a, ...rest]",
+            ),
+        ],
+    );
+    let declared: Vec<_> = checked
+        .root()
+        .descendants()
+        .filter(|node| node.kind() == SyntaxKind::NAME_DEF)
+        .map(|name| name.text().to_string())
+        .collect();
+    assert_eq!(declared, ["id", "heading", "a", "rest", "n"]);
 }

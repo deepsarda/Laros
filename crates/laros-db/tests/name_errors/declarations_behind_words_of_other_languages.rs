@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S150, S156},
+    messages::{S150, S156, S196},
 };
 
 use crate::{
@@ -108,13 +108,7 @@ fn a_function_kept_by_a_private_constant_is_declared() {
     assert_declared(
         "«private const» f = () => 1",
         "function number go() { return «f»() + 1 }",
-        has_no(
-            "private const",
-            NoteId::WriteOneLike.with([
-                Arg::from(NoteId::AFunction),
-                Arg::from("function number f() { … }"),
-            ]),
-        ),
+        error(S196::FunctionInAVariable {}),
     );
 }
 

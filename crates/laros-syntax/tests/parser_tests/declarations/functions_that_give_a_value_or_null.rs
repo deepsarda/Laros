@@ -4,8 +4,8 @@
 //! null`, both do" (Language specification → Expressions → if and match as values, rule 2).
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S103, S156},
+    NoteId,
+    messages::{S103, S196},
 };
 
 use crate::around::assert_none;
@@ -117,77 +117,32 @@ fn a_function_with_no_result_type_is_told_the_type_of_what_it_gives() {
     );
 }
 
-#[test]
-fn an_arrow_function_with_a_name_is_told_the_type_of_what_it_gives() {
-    let header = "const f = (a: boolean, b: boolean) =>";
-    assert_told(
-        |body| format!("{header} {{\n  {body}\n}}"),
-        |input, ty| {
-            diag(
-                S156 {
-                    word: "const",
-                    fix: NoteId::WriteOneLike.with([
-                        Arg::from(NoteId::AFunction),
-                        Arg::from(format!("function {ty} f(boolean a, boolean b) {{ … }}")),
-                    ]),
-                },
-                at(input, "const", 0),
-                "const",
-            )
-        },
-    );
-}
-
-/// What a function in it gives is no value of its own: each is told its own type.
+/// What a function in it gives is no value of its own.
 #[test]
 fn a_function_isnt_told_the_type_of_what_a_function_in_it_gives() {
     let mut wrong = Vec::new();
     let inner = "const g = () =>";
-    for (body, inners, own) in [
-        ("<b>x</b>\n  return 1", "Markup", "number"),
-        ("<b>x</b>; return 1", "Markup", "number"),
-        ("{ return <b>x</b> }\n  return 1", "Markup", "number"),
-        ("1\n  return <b>x</b>", "number", "Markup"),
-        ("{ return null }\n  return <b>x</b>", "…", "Markup"),
+    for (body, own) in [
+        ("<b>x</b>\n  return 1", "number"),
+        ("<b>x</b>; return 1", "number"),
+        ("{ return <b>x</b> }\n  return 1", "number"),
+        ("1\n  return <b>x</b>", "Markup"),
+        ("{ return null }\n  return <b>x</b>", "Markup"),
     ] {
         for place in PLACES {
             let input = place.replace('§', &format!("function f() {{\n  {inner} {body}\n}}"));
-            let told = diag(
-                S156 {
-                    word: "const",
-                    fix: NoteId::WriteOneLike.with([
-                        Arg::from(NoteId::AFunction),
-                        Arg::from(format!("function {inners} g() {{ … }}")),
-                    ]),
-                },
+            let kept = diag(
+                S196::FunctionInAVariable {},
                 at(&input, "const", 0),
                 "const",
             );
             let found = check(Entry::File, &input).diags;
-            if found != [no_result(&input, own), told] {
+            if found != [no_result(&input, own), kept] {
                 wrong.push(format!("{input}\n  {found:?}"));
             }
         }
     }
     assert_none(&wrong, 5 * PLACES.len());
-}
-
-/// The same without braces: the body of `f` is the second arrow function.
-#[test]
-fn an_arrow_function_that_gives_another_isnt_told_the_type_of_that_ones_markup() {
-    let input = "const f = () => () => <b>x</b>\nnumber n = 1\n";
-    let expected = diag(
-        S156 {
-            word: "const",
-            fix: NoteId::WriteOneLike.with([
-                Arg::from(NoteId::AFunction),
-                Arg::from("function … f() { … }"),
-            ]),
-        },
-        0.."const".len(),
-        "const",
-    );
-    assert_eq!(check(Entry::File, input).diags, [expected]);
 }
 
 #[test]

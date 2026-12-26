@@ -1,0 +1,136 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (153 bytes, trailing-lf) ===
+const add = (a: number, b: number) => a + b
+component A() {
+  const close = async function (e) { open = false }
+  <button on:click=@{close}>a</button>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..153
+  FUNCTION_DECL@0..43
+    ERROR@0..5
+      NAME@0..5 "const"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..9
+      NAME@6..9 "add"
+    WHITESPACE@9..10 " "
+    ERROR@10..11
+      EQ@10..11 "="
+    WHITESPACE@11..12 " "
+    PARAM_LIST@12..34
+      L_PAREN@12..13 "("
+      PARAM@13..22
+        NAME_DEF@13..14
+          NAME@13..14 "a"
+        ERROR@14..15
+          COLON@14..15 ":"
+        WHITESPACE@15..16 " "
+        NAME_TYPE@16..22
+          KW_NUMBER@16..22 "number"
+      COMMA@22..23 ","
+      WHITESPACE@23..24 " "
+      PARAM@24..33
+        NAME_DEF@24..25
+          NAME@24..25 "b"
+        ERROR@25..26
+          COLON@25..26 ":"
+        WHITESPACE@26..27 " "
+        NAME_TYPE@27..33
+          KW_NUMBER@27..33 "number"
+      R_PAREN@33..34 ")"
+    WHITESPACE@34..35 " "
+    ERROR@35..37
+      FAT_ARROW@35..37 "=>"
+    WHITESPACE@37..38 " "
+    BLOCK@38..43
+      EXPR_STMT@38..43
+        BIN_EXPR@38..43
+          PATH_EXPR@38..39
+            NAME@38..39 "a"
+          WHITESPACE@39..40 " "
+          PLUS@40..41 "+"
+          WHITESPACE@41..42 " "
+          PATH_EXPR@42..43
+            NAME@42..43 "b"
+  NEWLINE@43..44 "\n"
+  COMPONENT_DECL@44..152
+    NAME@44..53 "component"
+    WHITESPACE@53..54 " "
+    NAME_DEF@54..55
+      NAME@54..55 "A"
+    PARAM_LIST@55..57
+      L_PAREN@55..56 "("
+      R_PAREN@56..57 ")"
+    WHITESPACE@57..58 " "
+    BLOCK@58..152
+      L_BRACE@58..59 "{"
+      NEWLINE@59..60 "\n"
+      WHITESPACE@60..62 "  "
+      FUNCTION_DECL@62..111
+        ERROR@62..67
+          NAME@62..67 "const"
+        WHITESPACE@67..68 " "
+        NAME_DEF@68..73
+          NAME@68..73 "close"
+        WHITESPACE@73..74 " "
+        ERROR@74..90
+          EQ@74..75 "="
+          WHITESPACE@75..76 " "
+          NAME@76..81 "async"
+          WHITESPACE@81..82 " "
+          KW_FUNCTION@82..90 "function"
+        WHITESPACE@90..91 " "
+        PARAM_LIST@91..94
+          L_PAREN@91..92 "("
+          PARAM@92..93
+            NAME_DEF@92..93
+              NAME@92..93 "e"
+          R_PAREN@93..94 ")"
+        WHITESPACE@94..95 " "
+        BLOCK@95..111
+          L_BRACE@95..96 "{"
+          WHITESPACE@96..97 " "
+          ASSIGN_STMT@97..109
+            PATH_EXPR@97..101
+              NAME@97..101 "open"
+            WHITESPACE@101..102 " "
+            EQ@102..103 "="
+            WHITESPACE@103..104 " "
+            LITERAL_EXPR@104..109
+              KW_FALSE@104..109 "false"
+          WHITESPACE@109..110 " "
+          R_BRACE@110..111 "}"
+      NEWLINE@111..112 "\n"
+      WHITESPACE@112..114 "  "
+      EXPR_STMT@114..150
+        ELEMENT@114..150
+          START_TAG@114..140
+            LT@114..115 "<"
+            TAG_NAME@115..121 "button"
+            WHITESPACE@121..122 " "
+            TAG_ATTRIBUTE@122..139
+              ATTR_NAME@122..130 "on:click"
+              EQ@130..131 "="
+              ATTR_VALUE_HOLE@131..139
+                INSERTION_EXPR@131..139
+                  AT_BRACE@131..133 "@{"
+                  EXPR_STMT@133..138
+                    PATH_EXPR@133..138
+                      NAME@133..138 "close"
+                  R_BRACE@138..139 "}"
+            GT@139..140 ">"
+          CONTENT@140..141
+            MARKUP_TEXT@140..141 "a"
+          END_TAG@141..150
+            LT_SLASH@141..143 "</"
+            TAG_NAME@143..149 "button"
+            GT@149..150 ">"
+      NEWLINE@150..151 "\n"
+      R_BRACE@151..152 "}"
+  NEWLINE@152..153 "\n"
+=== DIAGNOSTICS ===
+S196.function-in-a-variable@0..5 "const"
+S196.function-in-a-variable@62..67 "const"

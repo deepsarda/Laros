@@ -136,9 +136,10 @@ SOURCE_FILE@0..254
               AT_BRACE@117..119 "@{"
               ERROR@119..142
                 ERROR@119..142
-                  NAME@119..124 "const"
-                  WHITESPACE@124..125 " "
-                  VALUE_DECL@125..130
+                  VALUE_DECL@119..130
+                    ERROR@119..124
+                      NAME@119..124 "const"
+                    WHITESPACE@124..125 " "
                     NAME_DEF@125..126
                       NAME@125..126 "a"
                     WHITESPACE@126..127 " "

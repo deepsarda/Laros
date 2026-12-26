@@ -1,13 +1,11 @@
 //! "A `@{ }` block holds constants and then its value" (Language specification → Markup → Inserting
 //! values). So `<p>@{a := 1}</p>` and `<p>@{const a = 1}</p>`, which declare a name and insert
-//! nothing, are one error whose advice has both: the declaration above the markup, and the name in
-//! the braces. With a value after it a constant may stay, and what changes goes above, since "code
-//! inside markup can't change variables".
+//! nothing, are one error, and so are those with a value behind them.
 
-use laros_diagnostics::words::Place::Between;
+use laros_diagnostics::words::Place::{Between, Statement};
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S031, S104, S156},
+    messages::{S031, S104},
 };
 
 use crate::around::{assert_none, differs};
@@ -25,56 +23,37 @@ const INSERTIONS: [(Entry, &str); 5] = [
     ),
 ];
 
-/// The error at `sign` in `written`, which starts at `start`.
-fn no_such(start: usize, sign: &str, written: &str, fix: &Arg) -> Diag {
-    let from = start + at(written, sign, 0).start;
-    let (word, fix) = (sign, fix.clone());
-    diag(S156 { word, fix }, from..from + sign.len(), sign)
-}
-
 /// The error at the `:=` in `written`, which starts at `start`: its row's, wherever it stands.
 fn colon_equals(start: usize, written: &str) -> Diag {
     let from = start + at(written, ":=", 0).start;
     of_word(":=", Between, from..from + 2)
 }
 
-/// The advice to write `declaration`, which declares `name`, above the markup.
-fn above(declaration: &str, name: &str) -> Arg {
-    NoteId::WriteAboveTheMarkup.with([declaration, name])
-}
-
-/// The advice to write a type, as in `declaration`.
-fn with_a_type(declaration: &str) -> Arg {
-    NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from(declaration)])
-}
-
-/// Asserts that each of `forms`, a sign, a text with it and the advice, is one error in each `@{ }`,
-/// and that what's around it reads as it does around a value.
-#[track_caller]
-fn assert_one_error_in_each_insertion(forms: &[(&str, &str, Arg)]) {
+/// The row of each word says how a variable is made, alone in an `@{ }` or before its value.
+#[test]
+fn a_word_of_javascript_that_declares_a_name_in_an_insertion_is_the_one_error() {
     let mut wrong = Vec::new();
+    let declarations = [
+        "const a = 1",
+        "const a = 1;",
+        "const number a = 1",
+        "const a: number = 1",
+        "let a = 1",
+        "var a = 1",
+        "const a = 1; a",
+        "const a = 1; number b = 2; a + b",
+        "let a = 1; a",
+        "var a = 1; a",
+    ];
     for place in INSERTIONS {
-        for (sign, written, fix) in forms {
+        for written in declarations {
+            let (word, _) = written.split_once(' ').expect("a word");
             wrong.extend(differs(place, written, "a", |start| {
-                no_such(start, sign, written, fix)
+                of_word(word, Statement, start..start + word.len())
             }));
         }
     }
-    assert_none(&wrong, INSERTIONS.len() * forms.len());
-}
-
-#[test]
-fn a_declaration_alone_in_an_insertion_is_one_error_that_writes_it_above_the_markup() {
-    let number = || above("number a = 1", "a");
-    let changing = || above("mut number a = 1", "a");
-    assert_one_error_in_each_insertion(&[
-        ("const", "const a = 1", number()),
-        ("const", "const a = 1;", number()),
-        ("const", "const number a = 1", number()),
-        ("const", "const a: number = 1", number()),
-        ("let", "let a = 1", changing()),
-        ("var", "var a = 1", changing()),
-    ]);
+    assert_none(&wrong, INSERTIONS.len() * declarations.len());
 }
 
 #[test]
@@ -99,26 +78,6 @@ fn a_declaration_with_its_type_after_its_name_alone_in_an_insertion_is_written_a
         }
     }
     assert_none(&wrong, INSERTIONS.len() * declarations.len());
-}
-
-#[test]
-fn a_constant_before_an_insertions_value_stays_there() {
-    assert_one_error_in_each_insertion(&[
-        ("const", "const a = 1; a", with_a_type("number a = 1")),
-        (
-            "const",
-            "const a = 1; number b = 2; a + b",
-            with_a_type("number a = 1"),
-        ),
-    ]);
-}
-
-#[test]
-fn what_changes_before_an_insertions_value_goes_above_the_markup() {
-    assert_one_error_in_each_insertion(&[
-        ("let", "let a = 1; a", above("mut number a = 1", "a")),
-        ("var", "var a = 1; a", above("mut number a = 1", "a")),
-    ]);
 }
 
 /// The row of `:=` has no code of the reader's, so it says the same in each `@{ }`, alone or before a value.
@@ -155,15 +114,14 @@ fn an_assignment_with_a_colon_equals_in_an_insertion_is_the_error_of_an_assignme
 #[test]
 fn the_trees_of_declarations_of_other_languages_in_insertions() {
     let input = "<p>@{a := 1}</p>\n<p>@{const b = 1}</p>\n<p>@{const c = 1; c}</p>\n";
-    let error = |sign, written, fix| no_such(at(input, written, 0).start, sign, written, &fix);
     assert_parse(
         "declarations_of_other_languages_in_insertions",
         Entry::Content,
         input,
         &[
             colon_equals(at(input, "a := 1", 0).start, "a := 1"),
-            error("const", "const b = 1", above("number b = 1", "b")),
-            error("const", "const c = 1", with_a_type("number c = 1")),
+            of_word("const", Statement, at(input, "const", 0)),
+            of_word("const", Statement, at(input, "const", 1)),
         ],
     );
 }

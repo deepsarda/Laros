@@ -6,11 +6,12 @@
 use laros_diagnostics::{
     Arg, NoteId,
     messages::{S021, S032, S065, S072, S085, S103, S104, S106, S118, S151, S156},
+    words::Place,
 };
 use laros_syntax::SyntaxKind;
 
 use crate::recovery::text_in_code;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_parse, at, diag, of_word};
 
 fn cannot_declare(input: &str, words: &str, fix: impl Into<Arg>) -> Diag {
     diag(
@@ -24,6 +25,11 @@ fn cannot_declare(input: &str, words: &str, fix: impl Into<Arg>) -> Diag {
 }
 
 /// The error at `word` of another language, whose fix starts like `fix`.
+/// The error of the row that `let` or `const` has.
+fn not_needed(input: &str, word: &str) -> Diag {
+    of_word(word, Place::Statement, at(input, word, 0))
+}
+
 fn has_no(input: &str, word: &str, fix: impl Into<Arg>) -> Diag {
     diag(S156 { word, fix }, at(input, word, 0), word)
 }
@@ -110,8 +116,7 @@ fn a_word_and_a_name_are_a_declaration_in_a_function_and_text_in_a_component() {
 }
 
 /// The word is JavaScript's, and comes first on its line, so what else the line lacks is found but not
-/// shown. The advice has a value, "since what the advice writes has to compile" (Declarations → Scope),
-/// and after an `=` it's the other error that asks for one.
+/// shown.
 #[test]
 fn a_const_or_a_let_is_one_error_for_the_word_whatever_else_its_line_lacks() {
     let input = "const a \"x\"\nlet b \"y\"\nsave()\n";
@@ -119,28 +124,12 @@ fn a_const_or_a_let_is_one_error_for_the_word_whatever_else_its_line_lacks() {
         "const_and_let_without_an_equals_sign",
         Entry::Body,
         input,
-        &[
-            has_no(
-                input,
-                "const",
-                NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("string a = …")]),
-            ),
-            has_no(
-                input,
-                "let",
-                NoteId::WriteOneLike
-                    .with([Arg::from(NoteId::AType), Arg::from("mut string b = …")]),
-            ),
-        ],
+        &[not_needed(input, "const"), not_needed(input, "let")],
     );
     let input = "let a =\nstring? ok = null\n";
     let end = "let a =".len();
     let found = [
-        has_no(
-            input,
-            "let",
-            NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("… a")]),
-        ),
+        not_needed(input, "let"),
         diag(
             S065 {
                 sign: "=",
@@ -154,11 +143,7 @@ fn a_const_or_a_let_is_one_error_for_the_word_whatever_else_its_line_lacks() {
     assert_eq!(checked.found, found);
     let input = "const Total\nfunction void f() { }\n";
     let found = [
-        has_no(
-            input,
-            "const",
-            NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("string total = \"\"")]),
-        ),
+        not_needed(input, "const"),
         diag(
             S106::Lowercase {
                 kind: NoteId::AVariable,
@@ -358,35 +343,16 @@ fn an_impl_that_lost_its_word_is_one_error_over_all_of_it() {
 }
 
 /// Two names on a line of a component are text by mistake, unless the first is JavaScript's word
-/// for a declaration: then that word is the error, and its fix gives the name a value.
+/// for a declaration: then that word is the error.
 #[test]
 fn a_let_or_a_const_and_a_name_in_a_component_is_one_error_for_the_word() {
-    for (name, line, word, like) in [
-        (
-            "let_and_a_name_in_a_component",
-            "let title",
-            "let",
-            "mut string title = \"\"",
-        ),
-        (
-            "let_mut_and_a_name_in_a_component",
-            "let mut title",
-            "let",
-            "mut string title = \"\"",
-        ),
-        (
-            "const_and_a_name_in_a_component",
-            "const title",
-            "const",
-            "string title = \"\"",
-        ),
+    for (name, line, word) in [
+        ("let_and_a_name_in_a_component", "let title", "let"),
+        ("let_mut_and_a_name_in_a_component", "let mut title", "let"),
+        ("const_and_a_name_in_a_component", "const title", "const"),
     ] {
         let input = format!("component C() {{\n  {line}\n  <p>a</p>\n}}\n");
-        let expected = [has_no(
-            &input,
-            word,
-            NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from(like)]),
-        )];
+        let expected = [not_needed(&input, word)];
         let checked = assert_parse(name, Entry::File, &input, &expected);
         assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 1, "{input}");
         assert_eq!(checked.count(SyntaxKind::ELEMENT), 1, "{input}");

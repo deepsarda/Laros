@@ -106,14 +106,11 @@ parameter: ...
 parameter: self
 record: ...
 statement: auto
-statement: const
 statement: end
 statement: final
-statement: let
 statement: let … else
 statement: provide
 statement: val
-statement: var
 top: "use client"
 top: "use server"
 top: "use strict"

@@ -4,11 +4,10 @@
 
 use laros_base::{FilePath, ItemKind};
 use laros_db::{LarosDb, front_end_diagnostics};
-use laros_diagnostics::{Code, NoteId, messages::S156};
+use laros_diagnostics::Code;
 use laros_syntax::file_takes_export;
 
 use super::{Declaration, FILES, File};
-use crate::{assert_errors, error};
 
 /// Whether `path` takes an `export`, by the errors of a file that has one before `declaration`, which the
 /// file takes: one that it doesn't take has no error for its `export`.
@@ -51,33 +50,5 @@ fn the_parser_and_name_lookup_agree_on_which_files_take_an_export() {
         let by_name = file_takes_export(&FilePath::new(path).expect("a path"));
         let answers = (by_name, takes_export_by_its_kind(path, declaration));
         assert_eq!(answers, (takes, takes), "{path}");
-    }
-}
-
-/// "The same, with `export` on each line where the file takes one" (Declarations written as in other
-/// languages), so what the advice writes has no error of its own.
-#[test]
-fn an_advice_for_an_exported_declaration_has_the_word_where_the_file_takes_it() {
-    for file in FILES.map(File::of) {
-        // They take no constant at all, which is another error.
-        if matches!(file.path, "tokens.lr" | "app.config.lr") {
-            continue;
-        }
-        let word = if file.words.contains(&"export") {
-            "export "
-        } else {
-            ""
-        };
-        assert_errors(
-            &[(
-                file.path,
-                &format!("{}export «const a = 1, b = 2»\n", file.whole()),
-            )],
-            &[error(S156 {
-                word: "const",
-                fix: NoteId::WriteEachDeclaration
-                    .with([format!("{word}number a = 1"), format!("{word}number b = 2")]),
-            })],
-        );
     }
 }

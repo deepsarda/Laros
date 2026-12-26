@@ -1,15 +1,15 @@
-//! "A value that the declaration's error already writes, like the `undefined` of
-//! `let x = undefined`, whose advice says `null`, is `Missing`" (Compiler → 10. The front end →
+//! "A value that the declaration's error already writes", like the `undefined` of
+//! `string x: string = undefined`, whose advice says `null`, "is `Missing`" (Compiler → 10. The front end →
 //! Bodies): the node says that its error was given, so nothing looks the name up, and nothing more
 //! is said of it. Where no error writes the value, it's a name like any other.
 
-use laros_diagnostics::{Arg, Code, NoteId, messages::S156};
+use laros_diagnostics::{Code, words::Place};
 use laros_hir::{BodyOwner, FileKind, lower_body, lower_item_tree, lower_signature_body};
 use laros_syntax::parse_file;
 
 use super::whole_file::{Found, resolve_whole_file};
 use super::{full, named_resolutions, resolve_first_item};
-use crate::{fp, shown_codes};
+use crate::{fp, of_word, shown_codes};
 
 const NAMES: [&str; 2] = ["undefined", "nil"];
 
@@ -57,20 +57,13 @@ fn no(name: &str) -> Vec<(Code, String, String)> {
 fn a_value_that_its_declarations_error_writes_as_null_is_missing() {
     let nullable = format!("{STRING}  t1: Nullable(Idx(0))\n");
     for name in NAMES {
-        for (declaration, code, ty, types) in [
-            ("const x =", Code::S156, 0, NO_TYPE),
-            ("let x =", Code::S156, 0, NO_TYPE),
-            ("var x =", Code::S156, 0, NO_TYPE),
-            ("let x: string =", Code::S156, 0, STRING),
-            ("x :=", Code::S159, 0, NO_TYPE),
-            ("string x :=", Code::S159, 0, STRING),
-            ("string? x :=", Code::S159, 1, &nullable),
-            ("string x: string =", Code::S174, 0, STRING),
-            ("string? x: string? =", Code::S174, 1, &nullable),
+        for (declaration, ty, types) in [
+            ("string x: string =", 0, STRING),
+            ("string? x: string? =", 1, &nullable),
         ] {
             let src = format!("function void go() {{\n  {declaration} {name}\n}}\n");
             let expected = Resolved {
-                syntax: vec![code],
+                syntax: vec![Code::S174],
                 dump: dump(ty, 0, "  e0: Missing\n", types),
                 names: vec![],
                 errors: vec![],
@@ -110,24 +103,15 @@ fn the_value_of_a_files_constant_that_its_error_writes_as_null_is_missing() {
         "  e0: Missing\n",
     );
     for name in NAMES {
-        for (declaration, code) in [
-            ("const x =", Code::S156),
-            ("export let x =", Code::S156),
-            ("x :=", Code::S159),
-            ("string x :=", Code::S159),
-            ("string x: string =", Code::S174),
-        ] {
-            let src = format!("{declaration} {name}\n");
-            assert_eq!(dumps(&src, code)[0], block, "{src}");
-        }
+        let src = format!("string x: string = {name}\n");
+        assert_eq!(dumps(&src, Code::S174)[0], block, "{src}");
     }
 }
 
-/// The error of a function kept in a constant writes its whole header, its defaults too:
-/// `function … f(string? a = null, …)`. Such a function is one of the body it's in, or one of the
-/// file.
+/// A function kept in a constant is one of the body it's in, or one of the file, and the one error at its
+/// `const` stands for what its header has wrong.
 #[test]
-fn a_default_that_the_error_of_a_function_kept_in_a_constant_writes_as_null_is_missing() {
+fn an_undefined_as_a_default_of_a_function_kept_in_a_constant_is_missing() {
     let in_a_function = r#"root: b1
 locals:
   l0: Local { name: Name("f"), origin: Function }
@@ -181,7 +165,7 @@ signature_entries:
             format!("const f = (a: string = {name}, b: number = 1, c = {name}) => {{ return a }}");
         let src = format!("function void go() {{\n  {kept}\n}}\n");
         let expected = Resolved {
-            syntax: vec![Code::S156],
+            syntax: vec![Code::S196],
             dump: String::from(in_a_function),
             names: vec![(String::from("a"), String::from("local a#1"))],
             errors: vec![],
@@ -189,13 +173,13 @@ signature_entries:
         assert_eq!(resolved(&src), expected, "{src}");
 
         let src = format!("{kept}\n");
-        assert_eq!(dumps(&src, Code::S156)[1], of_the_file, "{src}");
+        assert_eq!(dumps(&src, Code::S196)[1], of_the_file, "{src}");
     }
 }
 
-/// The advice doesn't write these, so each keeps its error: one in parentheses, one before a
-/// member, one whose declaration has its type and so no error at all, and those whose error is of
-/// the type alone.
+/// No advice writes these, so each keeps its error: one behind a word or a sign whose row says how a
+/// variable is made, one whose declaration has its type and so no error at all, and those whose error is
+/// of the type alone.
 #[test]
 fn any_other_undefined_keeps_its_error() {
     for name in NAMES {
@@ -204,14 +188,24 @@ fn any_other_undefined_keeps_its_error() {
         let nullable = format!("{STRING}  t1: Nullable(Idx(0))\n");
         for (declaration, code, dump) in [
             (
-                format!("let x = ({name})"),
-                Some(Code::S156),
+                format!("const x = {name}"),
+                Some(Code::S159),
                 dump(0, 0, &path, NO_TYPE),
             ),
             (
-                format!("let x = {name}.length"),
-                Some(Code::S156),
+                format!("let x: string = ({name})"),
+                Some(Code::S159),
+                dump(0, 0, &path, STRING),
+            ),
+            (
+                format!("var x = {name}.length"),
+                Some(Code::S159),
                 dump(0, 1, &format!("{path}{member}"), NO_TYPE),
+            ),
+            (
+                format!("string? x := {name}"),
+                Some(Code::S159),
+                dump(1, 0, &path, &nullable),
             ),
             (
                 format!("x := {name}.length"),
@@ -246,10 +240,9 @@ fn any_other_undefined_keeps_its_error() {
     }
 }
 
-/// A program may have a name of its own called so, and each use of it is that one, but where an
-/// error rewrites the use as `null`.
+/// A program may have a name of its own called so, and each use of it is that one.
 #[test]
-fn a_name_the_program_declares_is_its_own_where_no_error_rewrites_it() {
+fn a_name_the_program_declares_is_its_own() {
     for name in NAMES {
         let src = format!(
             concat!(
@@ -270,6 +263,7 @@ fn a_name_the_program_declares_is_its_own_where_no_error_rewrites_it() {
             [
                 String::from("1:10 void = std void"),
                 String::from("1:18 string = std string"),
+                format!("2:11 {name} = {own}"),
                 String::from("3:3 string = std string"),
                 format!("3:15 {name} = {own}"),
                 String::from("4:7 string = std string"),
@@ -280,14 +274,13 @@ fn a_name_the_program_declares_is_its_own_where_no_error_rewrites_it() {
                 format!("6:12 {name} = {own}"),
             ]
         );
+        let (code, message, fix) = of_word("let", Place::Statement);
         let of_the_let = Found {
+            code,
             at: String::from("2:3"),
             text: String::from("let"),
-            ..Found::saying(S156 {
-                word: "let",
-                fix: NoteId::WriteOneLike
-                    .with([Arg::from(NoteId::AType), Arg::from("mut …? a = null")]),
-            })
+            message,
+            fix,
         };
         assert_eq!(file.errors, [of_the_let]);
     }

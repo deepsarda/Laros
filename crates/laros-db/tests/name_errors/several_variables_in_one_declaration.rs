@@ -2,103 +2,65 @@
 //! The order of parts). So the one error is the only one, however the names are used, and a name
 //! that nothing declares is reported as ever, also in a value there.
 
-use laros_diagnostics::messages::S156;
+use laros_diagnostics::messages::S182;
 
-use crate::{Expected, assert_declares, assert_errors, error, unknown, unknown_or_text};
+use crate::{
+    Expected, assert_declares, assert_errors, error, no_foreign_type, unknown, unknown_or_text,
+};
 
 const PATH: &str = "lib/a.lr";
 
-/// What's written after the word, the declarations in Laros, whose `¤` is `mut ` where the word
-/// leaves a variable that changes, and uses of the names.
-const SEVERAL: [(&str, &str, &str); 6] = [
+/// The whole of each mistake, a type in it that isn't Laros's, and uses of the names.
+const SEVERAL: [(&str, Option<&str>, &str); 9] = [
+    ("«let a = 1, b = 2»", None, "«a», «b»"),
     (
-        "first = 1, second = 2",
-        "`¤number first = 1` and `¤number second = 2`",
-        "«first», «second»",
+        "«const a = 1, b = 2, c = 3, d = 4»",
+        None,
+        "«b», «c», «d», «a»",
     ),
-    (
-        "first = 1, second = 2, third = 3, fourth = 4",
-        "`¤number first = 1`, `¤number second = 2`, `¤number third = 3` and `¤number fourth = 4`",
-        "«second», «third», «fourth»",
-    ),
-    (
-        "first, second",
-        "`¤… first = …` and `¤… second = …`",
-        "«first», «second»",
-    ),
-    (
-        "first: number, second: string = \"b\"",
-        "`¤number first = 0` and `¤string second = \"b\"`",
-        "«first», «second»",
-    ),
-    // The advice writes `null` for it, so it's no error of its own.
-    (
-        "first = undefined, second = 2",
-        "`¤…? first = null` and `¤number second = 2`",
-        "«first», «second»",
-    ),
+    ("«var a, b»", None, "«a», «b»"),
+    ("«let a: number, b: string = \"b\"»", None, "«a», «b»"),
     // A later value may read an earlier name.
-    (
-        "first = 1, second = first",
-        "`¤number first = 1` and `¤… second = first`",
-        "«first», «second»",
-    ),
+    ("«const a = 1, b = a»", None, "«a», «b»"),
+    ("«const a = (x: number) => x, b = a(1)»", None, "«a»(«b»)"),
+    ("«number a = 1, b = 2»", None, "«a», «b»"),
+    ("««int» a = 1, b = 2»", Some("int"), "«a», «b»"),
+    // With no value behind the first name, the type has no error of its own.
+    ("«String a, b = \"x\"»", None, "«a», «b»"),
 ];
 
-/// The error over the whole declaration.
-fn for_each(word: &str, written: &str) -> Expected {
-    error(S156 {
-        word,
-        fix: format!("Write a declaration for each: {written}."),
-    })
+fn one_at_a_time() -> Expected {
+    error(S182 {})
 }
 
-/// Asserts the one error of each row in the `§` of `text`, with its names used in the `¤`, and that
-/// they're known by it alone.
-#[track_caller]
-fn assert_declared(text: &str, changes: bool) {
-    for word in ["const", "let", "var"] {
-        let mutable = if changes && word != "const" {
-            "mut "
-        } else {
-            ""
-        };
-        for (rest, written, uses) in SEVERAL {
-            let expected = [
-                for_each(word, &written.replace('¤', mutable)),
-                unknown_or_text("wrong1"),
-            ];
-            let declaration = format!("«{word} {rest}»");
-            assert_declares((PATH, text), (&declaration, ""), uses, &expected);
+#[test]
+fn every_one_of_several_variables_is_declared() {
+    for text in [
+        "§\nfunction void go() { log.info(¤, «wrong1») }\n",
+        "function void go() {\n  §\n  log.info(¤, «wrong1»)\n}\n",
+        "function void f(() => void g) { g() }\nfunction void go() {\n  f(() => {\n    §\n    log.info(¤, «wrong1»)\n  })\n}\n",
+    ] {
+        for (written, foreign, uses) in SEVERAL {
+            let mut expected = vec![one_at_a_time()];
+            expected.extend(foreign.map(no_foreign_type));
+            expected.push(unknown_or_text("wrong1"));
+            assert_declares((PATH, text), (written, ""), uses, &expected);
         }
     }
 }
 
 #[test]
-fn every_one_of_several_variables_is_declared_in_a_body() {
-    for text in [
-        "function void go() {\n  §\n  log.info(¤, «wrong1»)\n}\n",
-        "function void f(() => void g) { g() }\nfunction void go() {\n  f(() => {\n    §\n    log.info(¤, «wrong1»)\n  })\n}\n",
-    ] {
-        assert_declared(text, true);
-    }
-}
-
-/// A file's own constants never change.
-#[test]
-fn every_one_of_several_variables_is_declared_for_the_whole_file() {
-    assert_declared("§\nfunction void go() { log.info(¤, «wrong1») }\n", false);
+fn every_one_of_several_variables_can_be_imported() {
+    let reader = "import { a, b } from \"./a\"\nfunction void f() { log.info(a, b, «wrong1») }\n";
+    assert_errors(
+        &[(PATH, "«let a = 1, b = 2»\n"), ("lib/b.lr", reader)],
+        &[one_at_a_time(), unknown_or_text("wrong1")],
+    );
 }
 
 #[test]
 fn an_unknown_name_in_the_value_of_one_of_several_variables_is_reported() {
     let text =
         "function void go() {\n  «let first = «wrong1», second = first»\n  log.info(second)\n}\n";
-    assert_errors(
-        &[(PATH, text)],
-        &[
-            for_each("let", "`mut … first = wrong1` and `mut … second = first`"),
-            unknown("wrong1", None),
-        ],
-    );
+    assert_errors(&[(PATH, text)], &[one_at_a_time(), unknown("wrong1", None)]);
 }

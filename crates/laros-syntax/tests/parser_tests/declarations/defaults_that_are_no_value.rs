@@ -190,63 +190,7 @@ fn a_none_of_the_files_own_is_no_missing_value() {
 }
 
 /// A function of another language, its words, and the header it has in Laros.
-const FUNCTIONS: [(&str, &str, &str); 22] = [
-    (
-        "const f = (a: string = null) => { return a }",
-        "const",
-        "string? f(string? a = null)",
-    ),
-    (
-        "const f = (a: string = undefined) => a",
-        "const",
-        "string? f(string? a = null)",
-    ),
-    (
-        "const f = (a: string | null = null) => a",
-        "const",
-        "string? f(string? a = null)",
-    ),
-    (
-        "const f = (a: string | undefined = undefined) => a",
-        "const",
-        "string? f(string? a = null)",
-    ),
-    (
-        "const f = (a?: string = null) => a",
-        "const",
-        "string? f(string? a = null)",
-    ),
-    ("const f = (a = null) => a", "const", "…? f(…? a = null)"),
-    (
-        "const f = (a: () => void = null) => { g() }",
-        "const",
-        "void f((() => void)? a = null)",
-    ),
-    (
-        "const f = (a: string = \"b\") => a",
-        "const",
-        "string f(string a = \"b\")",
-    ),
-    (
-        "const f = (a: string[] = null, b: int = 1) => a",
-        "const",
-        "List<string>? f(List<string>? a = null, number b = 1)",
-    ),
-    (
-        "const f = async (a: string = undefined) => a",
-        "const",
-        "string? f(string? a = null)",
-    ),
-    (
-        "const f = function (a: string = null) { return a }",
-        "const",
-        "string? f(string? a = null)",
-    ),
-    (
-        "let f = (a: string = null) => a",
-        "let",
-        "string? f(string? a = null)",
-    ),
+const FUNCTIONS: [(&str, &str, &str); 10] = [
     (
         "func f(a: String? = nil) { return a }",
         "func",
@@ -305,9 +249,6 @@ fn a_function_of_another_language_has_nullable_parameters_in_its_header() {
     let mut wrong = Vec::new();
     for place in places {
         for (written, word, header) in FUNCTIONS {
-            if place.contains("impl") && matches!(word, "const" | "let") {
-                continue; // A value isn't a member.
-            }
             let right = "function void other() { h() }";
             wrong.extend(differs((Entry::File, place), written, right, |start| {
                 diag(
@@ -325,53 +266,6 @@ fn a_function_of_another_language_has_nullable_parameters_in_its_header() {
         }
     }
     assert_none(&wrong, places.len() * FUNCTIONS.len());
-}
-
-/// A constant or a variable of another language, its word, and what it is in Laros.
-const VALUES: [(&str, &str, &str); 10] = [
-    ("const a: string = null", "const", "string? a = null"),
-    ("const a: string = undefined", "const", "string? a = null"),
-    ("const a: string | null = null", "const", "string? a = null"),
-    ("let a: string = null", "let", "mut string? a = null"),
-    (
-        "let a: string | undefined = undefined",
-        "let",
-        "mut string? a = null",
-    ),
-    ("var a: String? = nil", "var", "mut string? a = null"),
-    ("var a: Int? = null", "var", "mut number? a = null"),
-    ("let a: str = None", "let", "mut string? a = null"),
-    ("let a: Optional[str] = None", "let", "mut string? a = null"),
-    ("const a: string = \"b\"", "const", "string a = \"b\""),
-];
-
-#[test]
-fn a_variable_of_another_language_that_holds_nothing_is_nullable() {
-    let places = [
-        (Entry::Body, "§\nx = 1\n"),
-        (
-            Entry::File,
-            "function void f() {\n  §\n  g(a)\n}\nrecord Below { string s }\n",
-        ),
-        (Entry::File, "component A() {\n  §\n  <p>@{a}</p>\n}\n"),
-    ];
-    let mut wrong = Vec::new();
-    for place in places {
-        for (written, word, right) in VALUES {
-            wrong.extend(differs(place, written, right, |start| {
-                diag(
-                    S156 {
-                        word,
-                        fix: NoteId::WriteOneLike
-                            .with([Arg::from(NoteId::AType), Arg::from(right)]),
-                    },
-                    start..start + word.len(),
-                    word,
-                )
-            }));
-        }
-    }
-    assert_none(&wrong, places.len() * VALUES.len());
 }
 
 /// The fields of a class and of a dataclass, whose `:` starts a block in Python, each on its line.

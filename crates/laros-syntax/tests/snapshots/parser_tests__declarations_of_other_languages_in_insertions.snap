@@ -89,9 +89,5 @@ SOURCE_FILE@0..64
   MARKUP_TEXT@63..64 "\n"
 === DIAGNOSTICS ===
 between: :=@7..9 ":="
-S156@22..27 "const"
-    word: const
-    fix: WriteAboveTheMarkup(number b = 1, b)
-S156@44..49 "const"
-    word: const
-    fix: WriteOneLike(AType, number c = 1)
+statement: const@22..27 "const"
+statement: const@44..49 "const"

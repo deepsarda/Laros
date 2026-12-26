@@ -212,6 +212,18 @@ impl Parser<'_> {
         self.record(error, token);
     }
 
+    /// [`Self::error_at`] for what [gives way](Diagnostic::yields) to a name with a row on its line:
+    /// `const [count, setCount] = useState(0)` is about the `useState`.
+    pub(in crate::parser) fn error_that_yields(
+        &mut self,
+        message: impl Into<Message>,
+        range: TextRange,
+    ) {
+        let mut error = Diagnostic::new(message, self.anchor(range));
+        error.yields = true;
+        self.record(error, range);
+    }
+
     /// Records `error`, which the grammar found at `range`.
     pub(in crate::parser) fn record(&mut self, error: Diagnostic, range: TextRange) {
         self.count_step(Step::Error);

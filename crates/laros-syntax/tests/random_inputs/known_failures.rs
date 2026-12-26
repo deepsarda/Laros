@@ -262,7 +262,8 @@ fn a_clause_on_the_next_line_never_stops_the_parser() {
 }
 
 /// Several names declared at once, in something unfinished. The declaration once ended at its comma, and
-/// the next one started there and held nothing: an empty node.
+/// the next one started there and held nothing: an empty node. So did the first one of a list that starts
+/// with its comma, below a lone `@`.
 #[test]
 fn a_declaration_of_several_names_in_something_unfinished_leaves_no_empty_node() {
     for (entry, text) in [
@@ -272,6 +273,7 @@ fn a_declaration_of_several_names_in_something_unfinished_leaves_no_empty_node()
         ("file", "mponent C()number h,\na"),
         ("file", "C(@{string f,\nz="),
         ("body", "()=>{const v,\nz"),
+        ("body", "@\n,b"),
     ] {
         assert_passes(&Input::one(entry, text), check_input);
     }

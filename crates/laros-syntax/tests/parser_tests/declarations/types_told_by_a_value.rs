@@ -4,15 +4,15 @@
 //! error. A comparison is a `boolean` whatever it compares, but a sum may be one of texts, and a
 //! product a length of time, so a calculation is a `number` only where every operand is one.
 //!
-//! It's the same for every advice that declares something, so each value here stands in each place.
+//! It's the same for every advice that declares something, so each value here stands in two of them.
 
 use laros_diagnostics::{
-    Arg, Code, NoteId,
-    messages::{S103, S108, S156},
+    NoteId,
+    messages::{S103, S108},
 };
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, check, diag};
+use crate::{Entry, diag};
 
 /// A value, the type it tells, with `…` for what it doesn't, and whether it's "one word, one number
 /// or one string", which an advice for a single line repeats.
@@ -99,20 +99,13 @@ const VALUES: [Value; 50] = [
 ];
 
 impl Value {
-    fn is_told(&self) -> bool {
-        !self.ty.contains('…')
-    }
-
-    /// The value behind the `=` of an advice that has room for a short one alone.
+    /// The value behind the `=` of an advice that has room for a short one alone, or for an empty list, as a
+    /// prop often starts with one.
     fn or_ellipsis(&self) -> &str {
-        if self.short { self.written } else { "…" }
-    }
-
-    /// The same where an empty list is short too, as a state or a prop often starts with one.
-    fn empty_or_ellipsis(&self) -> &str {
-        match self.written {
-            "[]" => "[]",
-            _ => self.or_ellipsis(),
+        if self.short || self.written == "[]" {
+            self.written
+        } else {
+            "…"
         }
     }
 
@@ -123,243 +116,60 @@ impl Value {
             ty => ty,
         }
     }
-
-    /// The declaration of `v`, which ends at its name where the value is a long one.
-    fn as_an_example(&self) -> String {
-        let shown = if self.short {
-            format!(" = {}", self.written)
-        } else {
-            String::new()
-        };
-        format!("{} v{shown}", self.ty)
-    }
 }
 
-/// A place that reads the type of a value.
-struct Place {
-    entry: Entry,
-    /// The text around what's written.
-    text: &'static str,
-    /// What's written, with `§` for the value.
-    written: &'static str,
-    /// What's valid there.
-    right: &'static str,
-    /// The error where what's written starts.
-    error: fn(usize, &Value) -> Diag,
-}
-
-/// The error over `text`, which starts with a word that Laros doesn't have.
-fn no_word(start: usize, text: &str, fix: Arg) -> Diag {
-    let word = text.split(' ').next().expect("a word");
-    diag(S156 { word, fix }, start..start + text.len(), text)
-}
-
-/// `Write a type, like …`, with this declaration.
-fn a_type_like(declaration: String) -> Arg {
-    NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from(declaration)])
-}
-
-/// `Write a type, like …`, at a `const`, a `let` or a `var`.
-fn like(start: usize, word: &str, mutable: &str, value: &Value) -> Diag {
-    let fix = a_type_like(format!("{mutable}{}", value.as_an_example()));
-    no_word(start, word, fix)
-}
-
-/// The error at the `const` of a function with the name on the left, whose header is `like` in Laros.
-fn no_const(start: usize, like: &str) -> Diag {
-    let header = Arg::from(format!("function {like} {{ … }}"));
-    let fix = NoteId::WriteOneLike.with([NoteId::AFunction.into(), header]);
-    no_word(start, "const", fix)
-}
-
-const PLACES: [Place; 8] = [
-    Place {
-        entry: Entry::File,
-        text: "§\nrecord R { string s }\n",
-        written: "const v = §",
-        right: "number a = 1",
-        error: |start, value| like(start, "const", "", value),
-    },
-    Place {
-        entry: Entry::Body,
-        text: "§\ny = 2\n",
-        written: "let v = §",
-        right: "number a = 1",
-        error: |start, value| like(start, "let", "mut ", value),
-    },
-    Place {
-        entry: Entry::File,
-        text: "component A() {\n  §\n  <p>a</p>\n}\nrecord R { string s }\n",
-        written: "var v = §",
-        right: "number a = 1",
-        error: |start, value| like(start, "var", "mut ", value),
-    },
-    Place {
-        entry: Entry::Body,
-        text: "§\ny = 2\n",
-        written: "const v = §, w = 1",
-        right: "number a = 1",
-        error: |start, value| {
-            let written = format!("const v = {}, w = 1", value.written);
-            let first = format!("{} v = {}", value.ty, value.empty_or_ellipsis());
-            let fix = NoteId::WriteEachDeclaration.with([first.as_str(), "number w = 1"]);
-            no_word(start, &written, fix)
-        },
-    },
-    Place {
-        entry: Entry::File,
-        text: "component Card(§) {\n  <p>a</p>\n}\nrecord R { string s }\n",
-        written: "{ v = § }",
-        right: "Point p",
-        error: |start, value| {
-            let written = format!("{{ v = {} }}", value.written);
+/// A component's props as React takes them apart, one with a value for when it isn't given.
+#[test]
+fn a_prop_in_braces_is_told_the_type_of_its_value_and_no_guess() {
+    let mut wrong = Vec::new();
+    let file = (
+        Entry::File,
+        "component Card(§) {\n  <p>a</p>\n}\nrecord R { string s }\n",
+    );
+    for value in &VALUES {
+        let written = format!("{{ v = {} }}", value.written);
+        let like = format!("component Card({} v = {})", value.ty, value.or_ellipsis());
+        wrong.extend(differs(file, &written, "Point p", |start| {
             diag(
                 S108::Parameter {
                     found: &written,
-                    fix: NoteId::WriteAParameterForEach.with([format!(
-                        "component Card({} v = {})",
-                        value.ty,
-                        value.empty_or_ellipsis()
-                    )]),
+                    fix: NoteId::WriteAParameterForEach.with([like.as_str()]),
                 },
                 start..start + written.len(),
                 &written,
             )
-        },
-    },
-    Place {
-        entry: Entry::File,
-        text: "component A() {\n  §\n  <p>a</p>\n}\nrecord R { string s }\n",
-        written: "const [v, setV] = useState(§)",
-        right: "number a = 1",
-        error: |start, value| {
-            let state = format!("mut {} v = {}", value.ty, value.empty_or_ellipsis());
-            let fix = NoteId::WriteItAndItsUses.with([state.as_str(), "v = …", "setV(…)"]);
-            no_word(start, "const", fix)
-        },
-    },
-    Place {
-        entry: Entry::File,
-        text: "component A() {\n  §\n  <p>a</p>\n}\nrecord R { string s }\n",
-        written: "const v = useMemo(() => §, [])",
-        right: "number a = 1",
-        error: |start, value| {
-            let derived = format!("derived {} v = {}", value.ty, value.empty_or_ellipsis());
-            no_word(start, "const", NoteId::WriteType.with([derived]))
-        },
-    },
-    Place {
-        entry: Entry::File,
-        text: "§\nrecord R { string s }\n",
-        written: "const f = (v = §) => { g(v) }",
-        right: "function void f(number v = 1) { g(v) }",
-        error: |start, value| {
-            let like = format!("void f({} v = {})", value.ty, value.empty_or_ellipsis());
-            no_const(start, &like)
-        },
-    },
-];
-
-#[test]
-fn each_place_that_declares_something_has_the_type_that_its_value_tells_and_no_guess() {
-    let mut wrong = Vec::new();
-    for place in &PLACES {
-        for value in &VALUES {
-            let written = place.written.replace('§', value.written);
-            wrong.extend(differs(
-                (place.entry, place.text),
-                &written,
-                place.right,
-                |start| (place.error)(start, value),
-            ));
-        }
-    }
-    assert_none(&wrong, PLACES.len() * VALUES.len());
-}
-
-/// "A `@{ }` block holds constants and then its value" (Markup → Inserting values), so one with a
-/// declaration alone has it above the markup.
-#[test]
-fn an_insertion_has_the_type_that_its_value_tells_and_no_guess() {
-    let insertion = (Entry::Content, "<p>@{§}</p>\n<i>z</i>\n");
-    let rows: Vec<&Value> = VALUES.iter().filter(|v| v.short || !v.is_told()).collect();
-    let mut wrong = Vec::new();
-    for value in &rows {
-        let written = format!("const v = {}", value.written);
-        wrong.extend(differs(insertion, &written, "v", |start| {
-            let line = format!("{} v = {}", value.ty, value.or_ellipsis());
-            let how = if value.is_told() {
-                NoteId::WriteAboveTheMarkup
-            } else {
-                NoteId::WriteAboveTheMarkupWithType
-            };
-            no_word(start, "const", how.with([line.as_str(), "v"]))
         }));
     }
-    assert_none(&wrong, rows.len());
+    assert_none(&wrong, VALUES.len());
 }
 
-/// A function that JavaScript's words write has no result type, and its `return` tells it. What gives
-/// `null` alone is a row of `arrow_functions_with_a_name.rs`.
+/// A function with no result type is told the one that its `return` tells. One that gives `null` alone tells
+/// none.
 #[test]
 fn a_function_with_no_result_type_is_told_the_type_of_its_value_and_no_guess() {
-    let (mut wrong, mut all) = (Vec::new(), 0);
+    let mut wrong = Vec::new();
     let file = (Entry::File, "§\nrecord R { string s }\n");
-    for value in VALUES.iter().filter(|value| value.written != "null") {
-        let (ty, given) = (value.as_a_result(), value.written);
-        let right = "function number f() { return 1 }";
-        for arrow in [
-            format!("() => {given}"),
-            format!("() => {{ return {given} }}"),
-        ] {
-            all += 1;
-            let written = format!("const f = {arrow}");
-            wrong.extend(differs(file, &written, right, |start| {
-                no_const(start, &format!("{ty} f()"))
-            }));
-        }
-        all += 1;
-        let written = format!("function f() {{ return {given} }}");
-        wrong.extend(differs(file, &written, right, |start| {
-            let name = start + "function ".len();
-            diag(
-                S103 {
-                    name: "f",
-                    what: NoteId::ReturnType,
-                    fix: NoteId::WriteItBeforeTheName.with([format!("function {ty} f()")]),
-                },
-                name..name + 1,
-                "f",
-            )
-        }));
+    let values = VALUES.iter().filter(|value| value.written != "null");
+    for value in values.clone() {
+        let ty = value.as_a_result();
+        let written = format!("function f() {{ return {} }}", value.written);
+        wrong.extend(differs(
+            file,
+            &written,
+            "function number f() { return 1 }",
+            |start| {
+                let name = start + "function ".len();
+                diag(
+                    S103 {
+                        name: "f",
+                        what: NoteId::ReturnType,
+                        fix: NoteId::WriteItBeforeTheName.with([format!("function {ty} f()")]),
+                    },
+                    name..name + 1,
+                    "f",
+                )
+            },
+        ));
     }
-    assert_none(&wrong, all);
-}
-
-/// "`const total` with no value" shows no type either, and has one as an example, since what the
-/// advice writes "has to compile" (Declarations → Scope).
-#[test]
-fn a_variable_with_no_value_has_a_type_as_an_example() {
-    for (written, word, like) in [
-        ("const total", "const", "string total = \"\""),
-        ("let total", "let", "mut string total = \"\""),
-        ("var total", "var", "mut string total = \"\""),
-    ] {
-        let expected = no_word(0, word, a_type_like(like.to_owned()));
-        let input = format!("{written}\ny = 2\n");
-        assert_eq!(check(Entry::Body, &input).diags, [expected], "{input:?}");
-    }
-}
-
-/// A regular expression has no literal in Laros, and markup behind a `&&` is React's way to show it or
-/// nothing. Neither tells a type. How the value itself is reported isn't what this asserts.
-#[test]
-fn a_value_that_laros_writes_another_way_tells_no_type() {
-    for value in ["/ab/g", "open && <p>a</p>"] {
-        let input = format!("const v = {value}\ny = 2\n");
-        let found = check(Entry::Body, &input).diags;
-        let words: Vec<&Diag> = found.iter().filter(|e| e.code == Code::S156).collect();
-        let expected = no_word(0, "const", a_type_like("… v".to_owned()));
-        assert_eq!(words, [&expected], "{input:?}\n  {found:?}");
-    }
+    assert_none(&wrong, values.count());
 }

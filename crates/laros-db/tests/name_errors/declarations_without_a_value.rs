@@ -4,22 +4,21 @@
 //! with a value is a declaration, so its unknown type is reported.
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S032, S085, S156},
+    NoteId,
+    messages::{S032, S085},
+    words::Place,
 };
 
-use crate::{Expected, assert_errors, error, expected_found, no_type};
+use crate::{Expected, assert_errors, error, expected_found, no_type, of_word};
 
 /// The error at the name of a declaration whose type has no value to show, like `Hello`.
 fn no_value(name: &str) -> Expected {
     error(S085 { name })
 }
 
-fn has_no(word: &str, like: &str) -> Expected {
-    error(S156 {
-        word,
-        fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from(like)]),
-    })
+/// The error of the row that `let`, `const` or `var` has.
+fn not_needed(word: &str) -> Expected {
+    of_word(word, Place::Statement)
 }
 
 #[test]
@@ -168,8 +167,7 @@ fn a_mount_with_nothing_after_its_name_has_no_error_for_its_unknown_type() {
     }
 }
 
-/// The advice has a value, "since what the advice writes has to compile", and it's "`…` where the
-/// type has none" that's empty (Declarations → Scope).
+/// The word in front is its one error, and only one with a value has another for its unknown type.
 #[test]
 fn a_declaration_of_another_language_without_its_value_is_one_error_too() {
     assert_errors(
@@ -189,14 +187,14 @@ fn a_declaration_of_another_language_without_its_value_is_one_error_too() {
             ),
         )],
         &[
-            has_no("let", "Hello there = …"),
-            has_no("const", "Hello all = …"),
-            has_no("var", "Hello x = …"),
-            has_no("let", "Hello y = 1"),
+            not_needed("let"),
+            not_needed("const"),
+            not_needed("var"),
+            not_needed("let"),
             no_type("Hello"),
-            has_no("let", "mut Hello a = …"),
-            has_no("let", "mut Hello b = …"),
-            has_no("let", "mut Hello c = 1"),
+            not_needed("let"),
+            not_needed("let"),
+            not_needed("let"),
             no_type("Hello"),
         ],
     );

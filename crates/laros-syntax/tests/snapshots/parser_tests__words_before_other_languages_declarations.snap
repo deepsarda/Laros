@@ -149,12 +149,8 @@ SOURCE_FILE@0..182
     R_BRACE@180..181 "}"
   NEWLINE@181..182 "\n"
 === DIAGNOSTICS ===
-S156@0..13 "private const"
-    word: private const
-    fix: WriteOneLike(AFunction, function number f() { … })
-S156@26..39 "private const"
-    word: private const
-    fix: ReadEachFieldOnItsOwn(string a = c.a)
+S196.function-in-a-variable@0..13 "private const"
+S108.braces@40..48 "{ a, b }"
 S179@53..85 "private function Card({ title })"
     name: Card
     kind: AComponent

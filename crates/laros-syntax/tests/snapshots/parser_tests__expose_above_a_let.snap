@@ -44,6 +44,4 @@ SOURCE_FILE@0..43
       R_BRACE@41..42 "}"
   NEWLINE@42..43 "\n"
 === DIAGNOSTICS ===
-S156@31..34 "let"
-    word: let
-    fix: WriteOneLike(AType, mut number x = 1)
+statement: let@31..34 "let"

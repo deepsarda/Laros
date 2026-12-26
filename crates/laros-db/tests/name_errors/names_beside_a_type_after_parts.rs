@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S108, S156},
+    messages::{S020, S108},
 };
 
 use crate::{Expected, assert_declares, assert_errors, assert_undeclared, error, unknown_or_text};
@@ -128,14 +128,8 @@ fn only_the_names_before_the_type_are_declared_by_props() {
 /// A constant of a file is known in all of it, and one of a body below it.
 #[test]
 fn only_the_names_before_the_type_are_declared_by_a_constant() {
-    let has_no_const = || {
-        error(S156 {
-            word: "const",
-            fix: NoteId::NameTheRecordFirst,
-        })
-    };
     for ty in TYPES {
-        let declaration = format!("«const» {{ id, title: heading }}: {ty} = make()");
+        let declaration = format!("const «{{ id, title: heading }}»: {ty} = make()");
         for text in [
             "§\nfunction void f() { log.info(¤, «wrong1») }\nfunction List<string> make() { return [] }\n",
             "function void f() {\n  §\n  log.info(¤, «wrong1»)\n}\nfunction List<string> make() { return [] }\n",
@@ -144,7 +138,7 @@ fn only_the_names_before_the_type_are_declared_by_a_constant() {
                 (LR, text),
                 (&declaration, ""),
                 "«id», «heading»",
-                &[has_no_const(), unknown_or_text("wrong1")],
+                &[error(S108::Braces {}), unknown_or_text("wrong1")],
             );
         }
     }

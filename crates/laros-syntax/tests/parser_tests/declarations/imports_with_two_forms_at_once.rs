@@ -154,6 +154,23 @@ fn the_two_imports_that_are_advised_are_valid() {
     }
 }
 
+/// Each of the forms by itself: of a module of Node's, of a package and of a file.
+#[test]
+fn an_import_with_one_form_is_valid() {
+    for import in [
+        "import * as fs from \"node:fs\"",
+        "import * as fs from \"node:fs/promises\"",
+        "import { join } from \"node:path\"",
+        "import { a as b, c } from \"x\"",
+        "import chart from \"chart.js\"",
+        "import * as lib from \"./lib\"",
+        "import * as lib from \"../a/lib\"",
+    ] {
+        let input = format!("{import}\nnumber n = 1\n");
+        assert_eq!(check(Entry::File, &input).diags, [], "{input}");
+    }
+}
+
 /// "What the advice already writes is no error of its own", and it leaves `type` out, so the error
 /// covers that as well.
 #[test]

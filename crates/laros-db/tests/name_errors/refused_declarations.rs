@@ -5,12 +5,13 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S118, S156, S157},
+    messages::{S108, S118, S156, S157},
+    words::Place,
 };
 
 use crate::{
     Expected, assert_errors, assert_undeclared, error, misspelled, near_in_file, no_type_near,
-    not_in_file, unknown, unknown_function, unknown_or_text,
+    not_in_file, of_word, unknown, unknown_function, unknown_or_text,
 };
 
 /// The one error of a declaration that starts with `word`, with what to write for it.
@@ -99,11 +100,7 @@ fn a_use_of_a_refused_declarations_name_has_no_error() {
                     ),
                 ]),
             ),
-            has_no(
-                "let",
-                NoteId::WriteOneLike
-                    .with([Arg::from(NoteId::AType), Arg::from("number limit = 3")]),
-            ),
+            of_word("let", Place::Statement),
             has_no(
                 "fn",
                 NoteId::WriteOneLike.with([
@@ -210,19 +207,14 @@ fn a_refused_declaration_in_a_body_is_declared_in_that_body_alone() {
                     Arg::from("function void loadRows() { … }"),
                 ]),
             ),
-            has_no(
-                "const",
-                NoteId::WriteOneLike
-                    .with([Arg::from(NoteId::AType), Arg::from("number limit = 3")]),
-            ),
+            of_word("const", Place::Statement),
             unknown_function("loadRows"),
         ],
     );
 }
 
 /// Its uppercase name is a second mistake (Lexical structure → Names, rule 5), and a declared name
-/// all the same. The line shows the error of the `const`, whose advice writes the name right already. Such
-/// a name is reported only before a `.`: anywhere else it may be a case.
+/// all the same. The line shows the error of the `const`, which comes first. Such a name is reported only before a `.`: anywhere else it may be a case.
 #[test]
 fn a_use_of_a_refused_constant_with_an_uppercase_name_has_no_error() {
     let uses = "function string f() { return «MAX_SIZE».toString() }\n";
@@ -230,10 +222,7 @@ fn a_use_of_a_refused_constant_with_an_uppercase_name_has_no_error() {
     let uses = uses.replace(['«', '»'], "");
     assert_errors(
         &[("lib/a.lr", &format!("«const» MAX_SIZE = 3\n{uses}"))],
-        &[has_no(
-            "const",
-            NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("number maxSize = 3")]),
-        )],
+        &[of_word("const", Place::Statement)],
     );
 }
 
@@ -328,38 +317,26 @@ fn a_destructuring_declares_each_of_its_parts_and_not_what_they_are_read_from() 
         &[(
             "lib/a.lr",
             concat!(
-                "«const» { a, b: x } = pair()\n",
-                "«let» [c, d] = pair()\n",
+                "const «{ a, b: x }» = pair()\n",
+                "let «[c, d]» = pair()\n",
                 "function string pair() { return \"\" }\n",
                 "function void f() {\n",
                 "  log.info(a); log.info(x); log.info(c); log.info(d); log.info(«b»)\n",
                 "}\n",
                 "function void g() {\n",
-                "  «const» { m, n: y } = pair()\n",
-                "  «const» [o, p] = pair()\n",
+                "  const «{ m, n: y }» = pair()\n",
+                "  const «[o, p]» = pair()\n",
                 "  log.info(m); log.info(y); log.info(o); log.info(p); log.info(«n»)\n",
                 "}\n",
                 "function void h() { log.info(«m») }\n",
             ),
         )],
         &[
-            error(S156 {
-                word: "const",
-                fix: NoteId::NameTheRecordFirst,
-            }),
-            error(S156 {
-                word: "let",
-                fix: NoteId::NameTheListFirst,
-            }),
+            error(S108::Braces {}),
+            error(S108::SquareBrackets {}),
             unknown("b", Some("db")),
-            error(S156 {
-                word: "const",
-                fix: NoteId::NameTheRecordFirst,
-            }),
-            error(S156 {
-                word: "const",
-                fix: NoteId::NameTheListFirst,
-            }),
+            error(S108::Braces {}),
+            error(S108::SquareBrackets {}),
             unknown_or_text("n"),
             unknown_or_text("m"),
         ],

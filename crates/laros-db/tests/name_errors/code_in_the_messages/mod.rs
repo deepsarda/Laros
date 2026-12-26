@@ -11,7 +11,6 @@
 
 mod classes;
 mod settings;
-mod values;
 
 use std::collections::BTreeSet;
 
@@ -250,7 +249,7 @@ fn every_note_for_a_name_of_another_language_writes_code_that_is_right() {
         .map(|note| format!("{note:?}"))
         .filter(|note| !OF_THE_SETTINGS.contains(&note.as_str()));
     let notes: Vec<String> = notes.collect();
-    assert_code_is_right(&[classes::ROWS, values::ROWS], &notes);
+    assert_code_is_right(&[classes::ROWS], &notes);
 }
 
 /// The sentences of the errors about the files with one block, `app.config.lr` and `tokens.lr`.
@@ -272,22 +271,6 @@ const OF_THE_SETTINGS: [&str; 12] = [
 #[test]
 fn every_message_about_a_setting_writes_code_that_is_right() {
     assert_code_is_right(&[settings::ROWS], &OF_THE_SETTINGS.map(String::from));
-}
-
-/// The notes that say it for a call as a declaration's value, where it's more than one declaration.
-const OF_A_VALUE: [NoteId; 7] = [
-    NoteId::WriteItAndItsUses,
-    NoteId::ReadItFromAStore,
-    NoteId::WriteAtTheTop,
-    NoteId::UseInstead,
-    NoteId::WriteItsTypeAndValue,
-    NoteId::WriteItsTypeAndUse,
-    NoteId::WriteOnlyItsStatement,
-];
-
-#[test]
-fn every_message_for_a_call_as_a_declarations_value_writes_code_that_is_right() {
-    assert_code_is_right(&[values::ROWS], &OF_A_VALUE.map(|note| format!("{note:?}")));
 }
 
 /// The places say when code in them is wrong, and so does a row: `everyFrame { … }` was once in a

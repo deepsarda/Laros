@@ -6,10 +6,11 @@
 use laros_diagnostics::{
     Arg, NoteId,
     messages::{S022, S156, S157},
+    words::Place,
 };
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
 /// The error at the word that `declaration` starts with, behind the `export` or the `expose` that it may have.
 fn not_in_a_body(input: &str, declaration: &str) -> Diag {
@@ -197,19 +198,18 @@ fn a_record_in_a_body_that_lost_its_opening_brace_leaves_its_closing_one_over() 
 fn an_export_before_another_languages_declaration_is_that_words_one_error() {
     let has_no =
         |input: &str, word: &str, fix: Arg| diag(S156 { word, fix }, at(input, word, 0), word);
-    for (name, input, word, fix) in [
+    for (name, input, word) in [
         (
             "exported_const_in_a_body",
             "export const x = 1\ny = 2\n",
             "const",
-            NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("number x = 1")]),
         ),
-        (
-            "exposed_let_in_a_body",
-            "expose let x = 1\ny = 2\n",
-            "let",
-            NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("mut number x = 1")]),
-        ),
+        ("exposed_let_in_a_body", "expose let x = 1\ny = 2\n", "let"),
+    ] {
+        let expected = [of_word(word, Place::Statement, at(input, word, 0))];
+        assert_parse(name, Entry::Body, input, &expected);
+    }
+    for (name, input, word, fix) in [
         (
             "exported_class_in_a_body",
             "export class X { }\ny = 2\n",

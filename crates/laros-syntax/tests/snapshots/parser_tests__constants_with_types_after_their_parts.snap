@@ -101,9 +101,5 @@ SOURCE_FILE@0..117
     R_BRACE@115..116 "}"
   NEWLINE@116..117 "\n"
 === DIAGNOSTICS ===
-S156@0..5 "const"
-    word: const
-    fix: NameTheRecordFirst
-S156@48..51 "let"
-    word: let
-    fix: ReadEachItemOnItsOwn(string? a = t[0])
+S108.braces@6..14 "{ data }"
+S108.square-brackets@52..58 "[a, b]"

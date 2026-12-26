@@ -13,13 +13,14 @@ use std::collections::BTreeSet;
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S102, S104, S105, S150, S152, S153, S156, S172, S174},
+    messages::{S102, S104, S105, S150, S152, S153, S172, S174},
+    words,
 };
 use laros_syntax::{SyntaxKind, parse_file};
 
 use self::forms::{Form, OTHERS, Slip, TYPE_FIRST};
 use self::places::{CONFIG, PLACES, Place};
-use crate::{Expected, Line, compare, error, fp, no_foreign_type};
+use crate::{Expected, Line, compare, error, fp, no_foreign_type, of_word};
 
 /// The file with the types of a place whose own file takes none.
 const TYPES: &str = "lib/types.lr";
@@ -251,18 +252,7 @@ fn expected(place: &Place, form: &Form) -> (String, Vec<Expected>) {
             let fix = declare_it(record, value);
             (at, error(S172 { found: ty, fix }))
         }
-        Slip::Word(word) => {
-            // With no value either, the type is an example.
-            let written = if form.names_no_type() { &like } else { &right };
-            let with_a_type = [Arg::from(NoteId::AType), Arg::from(written)];
-            (
-                word,
-                error(S156 {
-                    word,
-                    fix: unless_text(&right, or_its_type(NoteId::WriteOneLike.with(with_a_type))),
-                }),
-            )
-        }
+        Slip::Word(word) => (word, of_word(word, words::Place::Statement)),
         Slip::NoType(word) => (
             word,
             error(S150 {

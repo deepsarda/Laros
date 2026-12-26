@@ -15,11 +15,6 @@ pub(super) const SERVER: Place = (
 const STORE: Place = ("lib/a.store.lr", "§\n");
 const COMPONENTS: Place = (COMPONENT, "§\n");
 
-/// `S156`, for a declaration in a function, whose value's type isn't known.
-const fn declared(mistake: &'static str, pieces: &'static [Piece]) -> Row {
-    row(Code::S156, STATEMENT, mistake, pieces)
-}
-
 /// `S104`, for a parameter in TypeScript's order that's an array of what isn't a type.
 const fn array(mistake: &'static str, pieces: &'static [Piece]) -> Row {
     row(Code::S104, FILE, mistake, pieces)
@@ -30,7 +25,6 @@ const fn value(mistake: &'static str, pieces: &'static [Piece]) -> Row {
     row(Code::S149, VALUE, mistake, pieces)
 }
 
-const X: Piece = Write("… x", STATEMENT, "string x = s");
 const LIST: Piece = Write(
     "List<…> d",
     FILE,
@@ -192,18 +186,16 @@ pub(super) const ROWS: &[Row] = &[
     value("new Intl.NumberFormat()", &[FORMAT]),
     // An array of a size, as in Java and C#.
     value("new int[5]", &LIST_AND_SET),
-    declared(
-        "const x = RegExp(s)",
+    value(
+        "new RegExp(a)",
         &[
-            X,
             Write("regex(\"…\")", VALUE, "regex(\"a+\")"),
             Write("Regex", FILE, "function void f(Regex r) { log.info(r) }"),
         ],
     ),
-    declared(
-        "const x = Object.keys(m)",
+    value(
+        "new Object(a)",
         &[
-            X,
             Write("keys", VALUE, "m.keys"),
             Write("entries", VALUE, "m.entries"),
             Write("values", VALUE, "m.values"),
@@ -211,18 +203,27 @@ pub(super) const ROWS: &[Row] = &[
             Write(".with(…)", VALUE, "p.with(x: 1)"),
         ],
     ),
-    declared(
-        "const x = atob(s)",
-        &[X, Write("Bytes.fromBase64", VALUE, "Bytes.fromBase64(s)")],
-    ),
-    declared(
-        "const x = btoa(s)",
-        &[X, Write("bytes.toBase64()", VALUE, "bytes.toBase64()")],
-    ),
-    declared(
-        "const x = fetch(s)",
+    array(
+        "function void f(d: Array<atob>) { }",
         &[
-            X,
+            LIST,
+            Theirs("atob"),
+            Write("Bytes.fromBase64", VALUE, "Bytes.fromBase64(s)"),
+        ],
+    ),
+    array(
+        "function void f(d: Array<btoa>) { }",
+        &[
+            LIST,
+            Theirs("btoa"),
+            Write("bytes.toBase64()", VALUE, "bytes.toBase64()"),
+        ],
+    ),
+    array(
+        "function void f(d: Array<fetch>) { }",
+        &[
+            LIST,
+            Theirs("fetch"),
             Write("http", SERVER, "http.get<string>(\"https://a.b\")"),
             Write(
                 "http.browser",
@@ -231,34 +232,51 @@ pub(super) const ROWS: &[Row] = &[
             ),
         ],
     ),
-    declared(
-        "const x = performance.mark(s)",
-        &[X, Write("time.elapsed()", VALUE, "time.elapsed()")],
-    ),
-    // One that gives nothing.
-    declared(
-        "const x = console.warn(s)",
-        &[Write("log.…", STATEMENT, "log.warn(\"a\")")],
-    ),
-    declared(
-        "const x = requestAnimationFrame(1)",
-        &[Write(
-            "everyFrame (Duration step) { ... }",
-            IN_A_COMPONENT,
-            "effect { everyFrame (Duration step) { log.info(step) } }",
-        )],
-    ),
-    declared(
-        "const x = setInterval(1)",
-        &[Write(
-            "every(...) { ... }",
-            IN_A_COMPONENT,
-            "effect { every(5s) { log.info(a) } }",
-        )],
-    ),
-    declared(
-        "const x = setTimeout(1)",
+    array(
+        "function void f(d: Array<performance>) { }",
         &[
+            LIST,
+            Theirs("performance"),
+            Write("time.elapsed()", VALUE, "time.elapsed()"),
+        ],
+    ),
+    array(
+        "function void f(d: Array<console>) { }",
+        &[
+            LIST,
+            Theirs("console"),
+            Write("log.…", STATEMENT, "log.warn(\"a\")"),
+        ],
+    ),
+    array(
+        "function void f(d: Array<requestAnimationFrame>) { }",
+        &[
+            LIST,
+            Theirs("requestAnimationFrame"),
+            Write(
+                "everyFrame (Duration step) { ... }",
+                IN_A_COMPONENT,
+                "effect { everyFrame (Duration step) { log.info(step) } }",
+            ),
+        ],
+    ),
+    array(
+        "function void f(d: Array<setInterval>) { }",
+        &[
+            LIST,
+            Theirs("setInterval"),
+            Write(
+                "every(...) { ... }",
+                IN_A_COMPONENT,
+                "effect { every(5s) { log.info(a) } }",
+            ),
+        ],
+    ),
+    array(
+        "function void f(d: Array<setTimeout>) { }",
+        &[
+            LIST,
+            Theirs("setTimeout"),
             Write(
                 "after(500ms) { ... }",
                 IN_A_COMPONENT,

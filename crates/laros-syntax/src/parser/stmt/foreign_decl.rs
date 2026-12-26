@@ -7,13 +7,12 @@
 //! other language writes next: a value, a call or an assignment of that name reads as ever. A type's
 //! declaration is read in [`foreign_type`](crate::parser::stmt::foreign_type).
 
-use laros_diagnostics::messages::S156;
+use laros_diagnostics::messages::S108;
 
 use crate::SyntaxKind;
 use crate::parser::foreign::{Stands, is_declaring_word};
 use crate::parser::parts::{self, Names};
 use crate::parser::stmt::decl::ValueSite;
-use crate::parser::stmt::foreign_call::{foreign_value_at, parse_foreign_value};
 use crate::parser::stmt::foreign_type::{foreign_type_at, parse_foreign_type};
 use crate::parser::stmt::{
     StmtList, decl, foreign_function, misread, parse_foreign_function, several,
@@ -43,18 +42,12 @@ pub(super) fn parse_in_list(
         parse_foreign_type(p, ty);
         return Some(SyntaxKind::ERROR);
     }
-    if let Some(several) = several::several_at(p, site) {
-        several::parse_several(p, several);
-        return Some(SyntaxKind::ERROR);
-    }
     let words = decls::words_before_constant(p);
     if let Some(function) = decls::constant_function_at(p, words) {
-        decls::parse_constant_function(p, words, function);
-        return Some(SyntaxKind::FUNCTION_DECL);
-    }
-    if let Some(declaration) = foreign_value_at(p, site) {
-        parse_foreign_value(p, declaration);
-        return Some(SyntaxKind::ERROR);
+        return Some(several::parse_with_others(p, |p| {
+            decls::parse_constant_function(p, words, function);
+            SyntaxKind::FUNCTION_DECL
+        }));
     }
     if let Some(value) = parts_value_at(p, words) {
         parse_value_in_parts(p, words, value);
@@ -68,22 +61,18 @@ pub(super) fn parse_in_list(
         return Some(SyntaxKind::ERROR);
     }
     let misread = misread::misread_at(p, site, list)?;
-    if let Some(several) = several::several_of(p, misread) {
-        several::parse_several(p, several);
-        return Some(SyntaxKind::ERROR);
-    }
     let stands = Stands::here(p, list);
-    Some(misread::parse_misread(p, misread, site, stands))
+    Some(several::parse_with_others(p, |p| {
+        misread::parse_misread(p, misread, site, stands)
+    }))
 }
 
 /// Whether a declaration written as in another language stands at the cursor in a list of
 /// statements.
 pub(super) fn at_foreign_declaration(p: &mut Parser<'_>) -> bool {
     foreign_type_at(p).is_some()
-        || several::several_at(p, ValueSite::Body).is_some()
         || is_constant_of_javascript_at(p, 0)
         || decls::words_before_constant(p) > 0
-        || foreign_value_at(p, ValueSite::Body).is_some()
         || (!misread::is_another_statement(p, ValueSite::Body)
             && (foreign_function::at_statement(p).is_some()
                 || misread::misread_at(p, ValueSite::Body, StmtList::Code).is_some()))
@@ -124,23 +113,22 @@ pub(crate) fn is_constant_of_javascript_at(p: &mut Parser<'_>, n: usize) -> bool
     decls::constant_function_at(p, n).is_some() || parts_value_at(p, n).is_some()
 }
 
-/// The declaration of a value taken apart, with its one error at its `const`, and at the `words`
-/// words before that: each name is one to declare.
+/// The declaration of a value taken apart, with its one error at the parts, whose `const` stands after
+/// `words` words. Each name is one to declare.
 fn parse_value_in_parts(p: &mut Parser<'_>, words: usize, ValueInParts { value }: ValueInParts) {
-    let word = p.current_range().cover(p.nth_range(words));
-    let open = p.nth_range(words + 1).start().into();
-    let advice = parts::read_each_on_its_own(p, open, value);
-    p.error_at(
-        S156 {
-            word: p.quote(word),
-            fix: advice,
-        },
-        word,
-    );
     for _ in 0..=words {
         p.bump();
     }
+    let in_braces = p.at(SyntaxKind::L_BRACE);
+    let from = p.checkpoint();
     parts::parse_parts(p, Names::Values);
+    if let Some(parts) = p.span_since(from) {
+        if in_braces {
+            p.error_that_yields(S108::Braces {}, parts);
+        } else {
+            p.error_that_yields(S108::SquareBrackets {}, parts);
+        }
+    }
     if value.is_none() {
         parts::skip_type_without_value(p);
         return;

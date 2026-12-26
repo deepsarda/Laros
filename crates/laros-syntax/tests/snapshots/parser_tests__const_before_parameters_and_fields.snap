@@ -176,18 +176,8 @@ SOURCE_FILE@0..200
     R_BRACE@198..199 "}"
   NEWLINE@199..200 "\n"
 === DIAGNOSTICS ===
-S156@16..21 "const"
-    word: const
-    fix: WriteOneLike(AType, List<string> a)
-S156@49..54 "const"
-    word: const
-    fix: WriteOneLike(AType, List<string> a)
-S156@91..96 "const"
-    word: const
-    fix: WriteOneLike(AType, List<string> a)
-S156@128..133 "const"
-    word: const
-    fix: WriteOneLike(AType, List<string> a)
-S156@160..165 "const"
-    word: const
-    fix: WriteOneLike(AType, List<string> a)
+statement: const@16..21 "const"
+statement: const@49..54 "const"
+statement: const@91..96 "const"
+statement: const@128..133 "const"
+statement: const@160..165 "const"

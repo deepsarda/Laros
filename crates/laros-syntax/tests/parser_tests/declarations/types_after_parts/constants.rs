@@ -1,6 +1,6 @@
 //! A value taken apart after `const`, `let` or `var`.
 
-use laros_diagnostics::messages::S156;
+use laros_diagnostics::{Message, messages::S108};
 
 use crate::around::assert_none;
 use crate::{Diag, Entry, assert_parse, at, diag};
@@ -20,54 +20,41 @@ const PLACES: [(Entry, &str); 6] = [
     (Entry::Body, "f(() => {\n  §\n  g()\n})\n"),
 ];
 
-/// Parts and a value, a declaration that's right in their place, and the advice.
-const VALUES: [(&str, &str, &str, &str); 4] = [
-    (
-        "{ x, y: z }",
-        "t",
-        "string x = t.x",
-        "Read each field on its own, like `string x = t.x`.",
-    ),
-    (
-        "[x, z]",
-        "t.items",
-        "string? x = t.items[0]",
-        "Read each item on its own, like `string? x = t.items[0]`.",
-    ),
-    // Read part by part, `load()` would run once for each.
-    (
-        "{ x, y: z }",
-        "await load()",
-        "Todo todo = await load()",
-        "Give the value a type and a name first, and read its fields from it, like `todo.id`.",
-    ),
+/// Parts and a value, and a declaration that's right in their place.
+const VALUES: [(&str, &str, &str); 3] = [
+    ("{ x, y: z }", "t", "string x = t.x"),
+    ("{ x, y: z }", "await load()", "Todo todo = await load()"),
     (
         "[x, z]",
         "load(() => 1)",
         "List<string> items = load(() => 1)",
-        "Give the value a type and a name first, and read its items from it, like `items[0]`.",
     ),
 ];
 
-/// The one error of a declaration that starts with `word`, at `start`.
-fn has_no(start: usize, word: &str, fix: &str) -> Diag {
-    diag(S156 { word, fix }, start..start + word.len(), word)
+/// The one error of a value taken apart, over its `parts`, which start at `start`.
+fn taken_apart(start: usize, parts: &str) -> Diag {
+    let message: Message = if parts.starts_with('{') {
+        S108::Braces {}.into()
+    } else {
+        S108::SquareBrackets {}.into()
+    };
+    diag(message, start..start + parts.len(), parts)
 }
 
 /// The `=` after the type is the declaration's, and a function type's `=>` isn't.
 #[test]
-fn a_type_after_the_parts_of_a_constant_is_part_of_the_one_error_at_its_word() {
+fn a_type_after_the_parts_of_a_constant_adds_no_error_to_the_one_over_them() {
     let mut wrong = Vec::new();
     let mut all = 0;
     for place in PLACES {
         // Each type has each value, and the words take turns.
         let mut words = ["const", "let", "var"].into_iter().cycle();
         for ty in types().chain([TYPE_AS_A_PARAMETER]) {
-            for (parts, value, right, fix) in VALUES {
+            for (parts, value, right) in VALUES {
                 let word = words.next().expect("words without end");
                 let written = format!("{word} {parts}: {ty} = {value}");
                 wrong.extend(misread(place, &written, right, &["x", "z"], |start| {
-                    has_no(start, word, fix)
+                    taken_apart(start + word.len() + 1, parts)
                 }));
                 all += 1;
             }
@@ -95,10 +82,10 @@ fn an_unfinished_type_ends_at_the_equals_sign_of_the_constant() {
     let mut wrong = Vec::new();
     for place in PLACES {
         for ty in unfinished {
-            for (parts, value, right, fix) in VALUES {
+            for (parts, value, right) in VALUES {
                 let written = format!("const {parts}: {ty} = {value}");
                 wrong.extend(misread(place, &written, right, &["x", "z"], |start| {
-                    has_no(start, "const", fix)
+                    taken_apart(start + "const ".len(), parts)
                 }));
             }
         }
@@ -118,16 +105,8 @@ fn the_trees_of_constants_with_a_type_after_their_parts() {
         Entry::File,
         input,
         &[
-            has_no(
-                0,
-                "const",
-                "Give the value a type and a name first, and read its fields from it, like `todo.id`.",
-            ),
-            has_no(
-                at(input, "let", 0).start,
-                "let",
-                "Read each item on its own, like `string? a = t[0]`.",
-            ),
+            taken_apart(at(input, "{ data }", 0).start, "{ data }"),
+            taken_apart(at(input, "[a, b]", 0).start, "[a, b]"),
         ],
     );
 }

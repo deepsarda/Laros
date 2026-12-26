@@ -1,13 +1,10 @@
 //! A string left open ends at its line, with what it swallowed there (Compiler → 10. The front
 //! end → The parser → Recovery, item 3), and the lines below are read as they'd be without it.
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S021, S156},
-};
+use laros_diagnostics::{NoteId, messages::S021, words::Place};
 
 use crate::recovery::open_strings_in_brackets::left_open;
-use crate::{Entry, assert_parse, at, diag};
+use crate::{Entry, assert_parse, at, diag, of_word};
 
 #[test]
 fn a_call_in_a_hole_swallows_the_closing_tag_of_its_line_and_the_component_stays_whole() {
@@ -62,15 +59,7 @@ fn a_let_with_an_open_string_leaves_the_declaration_below_it() {
         Entry::File,
         input,
         &[
-            diag(
-                S156 {
-                    word: "let",
-                    fix: NoteId::WriteOneLike
-                        .with([Arg::from(NoteId::AType), Arg::from("string a")]),
-                },
-                at(input, "let", 0),
-                "let",
-            ),
+            of_word("let", Place::Statement, at(input, "let", 0)),
             left_open(input, 0),
         ],
     );

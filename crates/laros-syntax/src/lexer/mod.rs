@@ -26,9 +26,7 @@ use smallvec::SmallVec;
 use crate::SyntaxKind;
 
 pub(crate) use address::is_address;
-pub(crate) use code::{
-    closes_refused_string, format_string_in_laros, from_its_quote, string_of, type_args_start,
-};
+pub(crate) use code::{closes_refused_string, from_its_quote, string_of, type_args_start};
 pub(crate) use comment_ends::CommentEnds;
 pub(crate) use hole::{escape_len, holds_hole, starts_hole};
 pub(crate) use markup::{

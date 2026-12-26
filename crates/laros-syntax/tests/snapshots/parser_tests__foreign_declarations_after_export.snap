@@ -96,9 +96,7 @@ SOURCE_FILE@0..132
 S156@7..11 "type"
     word: type
     fix: WriteOneLike(ARecord, record Row { … })
-S156@40..45 "const"
-    word: const
-    fix: WriteOneLike(AType, number limit = 3)
+statement: const@40..45 "const"
 S156@64..68 "enum"
     word: enum
     fix: WriteOneLike(AUnion, union Mode = On)

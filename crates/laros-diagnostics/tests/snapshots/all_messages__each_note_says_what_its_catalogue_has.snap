@@ -143,14 +143,6 @@ UseJsonStringify: `json.stringify`
 UseTextCompare: `text.compare(a, b)`
 UseTextGraphemes: `text.graphemes(s)`
 UseFormatMember: `format.…`
-UseMut: `mut number count = 0` for a value that changes
-UseEffectOrMount: `effect { … }`, or `mount` for what's made once
-UseDerived: a `derived` value
-UseRefOrMut: `ref` for an element, or `mut` for a value
-UseTheFunction: the function by itself
-UseAStore: a `store`
-UseLogInfo: `log.info("…")`
-UseAnImport: an `import` at the top of the file
 Quoted: `«0»`
 EitherQuoted: `«0»` or `«1»`
 EndOfFile: end of file
@@ -288,24 +280,13 @@ WriteAParameterForEachWithTypesFrom: Write a parameter for each prop, like `«0�
 EachTypeFrom: each prop's type from `«0»`, 
 AndThePropAlone: , and `«0»` for `«1».«0»`
 ReadItemsInTheBody: Write a type and a name, like `List<string> items`, and read its items in the body, like `items[0]`.
-ReadEachFieldOnItsOwn: Read each field on its own, like `«0»`.
-ReadEachItemOnItsOwn: Read each item on its own, like `«0»`.
-WriteItAndItsUses: Write `«0»`, and `«1»` for `«2»`.
 PipesJoinTypesInUnions: `|` joins types only where a `union` is declared
 NoTypeOutOfAnother: Laros doesn't make one type out of another
 DeclareItLike: Declare it at the file's top level, like `«0»`, and write `«1»` here.
 DeclareItInAnotherFile: Declare it in another file, like `«0»`, import it, and write `«1»` here.
 WriteTypeWithTextForm: An environment variable holds text, so write one type that has a text form, like `«0»`.
 WriteItBeforeTheName: Write it before the name, like `«0»`.
-WriteEachDeclaration: Write a declaration for each: `«0»` and `«1»`.
-ReadItFromAStore: Read it from a `store`, with `uses «0»` in the header.
-WriteAtTheTop: Write `«0»` at the top of the file.
 UseInstead: Use «0».
-WriteItsTypeAndValue: Write its type, and `«0»`, like `«1»`.
-WriteItsTypeAndUse: Write its type, like `«0»`, and use «1».
-WriteOnlyItsStatement: Write only its statement: «0».
-NameTheRecordFirst: Give the value a type and a name first, and read its fields from it, like `todo.id`.
-NameTheListFirst: Give the value a type and a name first, and read its items from it, like `items[0]`.
 NotInParens: Write !(«0»).
 CompareInstead: Write `«0» «1» «2»`.
 NegateTheTest: Write `!(«0» is «1»)`.

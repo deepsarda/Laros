@@ -81,42 +81,19 @@ const SERVER: &str = "lib/a.server.lr";
 const COMPONENT: &str = "components/a.component.lr";
 
 /// "A `@{ }` block holds constants and then its value" (Markup → Inserting values), so a
-/// declaration alone in one goes above the markup, and its name in the braces.
+/// declaration alone in one goes above the markup, and its name in the braces. With its value after it, it
+/// may stay.
 #[test]
-fn a_declaration_alone_in_an_insertion() {
+fn a_declaration_in_an_insertion() {
     let place = (COMPONENT, "component A() {\n  §\n}\n");
     let above = "number a = 1\n  <p>@{a}</p>";
-    assert_advice_works(&rows(
-        place,
-        &[
-            ["<p>@{const a = 1}</p>", "number a = 1", above],
-            ["<p>@{a: number = 1}</p>", "number a = 1", above],
-            [
-                "<p title=\"b @{const a = \"x\"}\">b</p>",
-                "string a = \"x\"",
-                "string a = \"x\"\n  <p title=\"b @{a}\">b</p>",
-            ],
-        ],
-    ));
-}
-
-/// With its value after it a constant may stay. What changes may not, since "code inside markup can't
-/// change variables", so it goes above the markup.
-#[test]
-fn a_declaration_before_an_insertions_value() {
-    let place = (COMPONENT, "component A() {\n  §\n}\n");
-    let constant = "number a = 1";
     let stays = "<p>@{number a = 1; a + 1}</p>";
-    let changes = "mut number a = 1";
-    let above = "mut number a = 1\n  <p>@{a + 1}</p>";
     assert_advice_works(&rows(
         place,
         &[
-            ["<p>@{a := 1; a + 1}</p>", "number total = 0", stays],
-            ["<p>@{const a = 1; a + 1}</p>", constant, stays],
+            ["<p>@{a: number = 1}</p>", "number a = 1", above],
             ["<p>@{a: number = 1; a + 1}</p>", "number a", stays],
-            ["<p>@{let a = 1; a + 1}</p>", changes, above],
-            ["<p>@{var a = 1; a + 1}</p>", changes, above],
+            ["<p>@{a := 1; a + 1}</p>", "number total = 0", stays],
         ],
     ));
 }

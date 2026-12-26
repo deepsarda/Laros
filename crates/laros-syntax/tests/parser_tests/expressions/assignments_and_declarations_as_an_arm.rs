@@ -1,11 +1,11 @@
 //! An arm without braces is "an expression, or an `if` or a `for` statement. … Anything else goes in
 //! braces" (Language specification → Patterns → Arms, rule 3). So the advice for a declaration or an
-//! assignment there has them, with JavaScript's `let` too: `number x = 2` alone would be refused in turn.
+//! assignment there has them: `number x = 2` alone would be refused in turn.
 
-use laros_diagnostics::words::Place::Between;
+use laros_diagnostics::words::Place::{Between, Statement};
 use laros_diagnostics::{
     NoteId,
-    messages::{S104, S147, S156},
+    messages::{S104, S147},
 };
 
 use crate::around::{assert_none, differs};
@@ -27,13 +27,6 @@ const ARMS: [(Entry, &str); 6] = [
     (Entry::MatchArms, "1 => §\n_ => 3\n"),
 ];
 
-/// A word of JavaScript's, what's written with it, and the statement in Laros.
-const WITH_A_WORD: [(&str, &str, &str); 3] = [
-    ("let", "let x = 2", "mut number x = 2"),
-    ("var", "var x = 2", "mut number x = 2"),
-    ("const", "const x = 2", "number x = 2"),
-];
-
 /// Values given with a `:=`.
 const WITH_A_COLON_EQUALS: [&str; 6] = [
     "x := 2",
@@ -44,23 +37,19 @@ const WITH_A_COLON_EQUALS: [&str; 6] = [
     "x := f()",
 ];
 
-/// The error at `word`, which starts at `start`.
-fn no_word(start: usize, word: &str, statement: &str) -> Diag {
-    let fix = NoteId::PutInBracesWithType.with([statement]);
-    diag(S156 { word, fix }, start..start + word.len(), word)
-}
-
 #[test]
-fn a_declaration_with_a_word_of_javascript_as_an_arm_is_one_error_that_writes_braces() {
+fn a_declaration_with_a_word_of_javascript_as_an_arm_is_one_error_at_the_word() {
     let mut wrong = Vec::new();
+    let words = ["let", "var", "const"];
     for place in ARMS {
-        for (word, written, statement) in WITH_A_WORD {
-            wrong.extend(differs(place, written, "{ g() }", |start| {
-                no_word(start, word, statement)
+        for word in words {
+            let written = format!("{word} x = 2");
+            wrong.extend(differs(place, &written, "{ g() }", |start| {
+                of_word(word, Statement, start..start + word.len())
             }));
         }
     }
-    assert_none(&wrong, ARMS.len() * WITH_A_WORD.len());
+    assert_none(&wrong, ARMS.len() * words.len());
 }
 
 #[test]
@@ -181,7 +170,7 @@ fn the_trees_of_assignments_and_declarations_as_an_arm() {
             no_sign(0),
             no_sign(1),
             needs_braces(start("l[0] = 2"), "l[0] = 2"),
-            no_word(start("let"), "let", "mut number x = 2"),
+            of_word("let", Statement, at(input, "let", 0)),
         ],
     );
 }

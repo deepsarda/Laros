@@ -5,11 +5,12 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S104, S105, S152, S156},
+    messages::{S104, S105, S152},
+    words::Place,
 };
 use laros_syntax::{SyntaxKind, SyntaxNode};
 
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
 /// The error over the `nth` `written` of the input, with the type to write.
 fn typescript(input: &str, written: &str, nth: usize, right: &str) -> Diag {
@@ -35,16 +36,9 @@ fn type_after(input: &str, written: &str, right: &str) -> Diag {
     )
 }
 
-/// The error at the `nth` `const`, whose fix writes the type and the name after it.
-fn no_const(input: &str, nth: usize, right: &str) -> Diag {
-    diag(
-        S156 {
-            word: "const",
-            fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from(right)]),
-        },
-        at(input, "const", nth),
-        "const",
-    )
+/// The error of the row that `const` has, at the `nth` one.
+fn no_const(input: &str, nth: usize) -> Diag {
+    of_word("const", Place::Statement, at(input, "const", nth))
 }
 
 #[test]
@@ -213,7 +207,7 @@ fn the_fix_never_writes_another_languages_name_for_a_type() {
             typescript(input, "int[]", 0, "List<number>"),
             type_after(input, "b: int", "number b"),
             type_after(input, "c: Array<int>", "List<number> c"),
-            no_const(input, 0, "number d"),
+            no_const(input, 0),
             diag(
                 S105 {
                     found: "int??",
@@ -228,14 +222,14 @@ fn the_fix_never_writes_another_languages_name_for_a_type() {
             typescript(input, "String[]", 0, "List<string>"),
             typescript(input, "Map<string, int>[]", 0, "List<Map<string, number>>"),
             typescript(input, "Number[]", 0, "List<number>"),
-            no_const(input, 1, "List<string> c"),
+            no_const(input, 1),
         ],
     );
 }
 
-/// The fix writes the type too, so its brackets are no second error.
+/// The type behind the word is a second mistake of its line, so the next run shows that.
 #[test]
-fn a_const_before_a_parameter_or_a_field_is_one_error_that_writes_its_type_too() {
+fn a_const_before_the_type_of_a_parameter_or_a_field_is_one_error_at_the_word() {
     let input = concat!(
         "function void f(const string[] a) { }\n",
         "record Q { const string[] a; string ok }\n",
@@ -248,7 +242,7 @@ fn a_const_before_a_parameter_or_a_field_is_one_error_that_writes_its_type_too()
         "const_before_parameters_and_fields",
         Entry::File,
         input,
-        &[0, 1, 2, 3, 4].map(|nth| no_const(input, nth, "List<string> a")),
+        &[0, 1, 2, 3, 4].map(|nth| no_const(input, nth)),
     );
 }
 

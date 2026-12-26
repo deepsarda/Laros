@@ -61,10 +61,9 @@ pub(crate) use self::params::parse_lambda_param_list;
 pub(crate) use self::react::{class_at, parse_class};
 pub(crate) use self::refused::bump_through_names;
 pub(crate) use self::script_function::{
-    ScriptFunction, UNTOLD, constant_function_at, end_of_type_params, end_of_where,
-    header_after_name, header_of, kept_function_at, opens_params_after, params_in_other_language,
-    parse_constant_function, parse_kept_function, returned_in_other_language, type_given_by,
-    type_params_after, type_shown_by_body,
+    UNTOLD, constant_function_at, end_of_type_params, end_of_where, header_after_name,
+    opens_params_after, params_in_other_language, parse_constant_function,
+    returned_in_other_language, type_params_after, type_shown_by_body,
 };
 pub(crate) use self::setup::skip_with_lines_that_go_on;
 pub(in crate::parser) use self::strings::string_left_open_at;

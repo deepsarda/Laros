@@ -2,7 +2,7 @@
 //! and what's quoted once the file is read. It's read here for its [form](super::code_to_write), so no advice
 //! shows it as it's written.
 
-use laros_base::{FilePath, TextRange};
+use laros_base::FilePath;
 use laros_diagnostics::enough_to_show;
 
 use crate::SyntaxKind;
@@ -53,21 +53,4 @@ fn read(file: &FilePath, written: &str) -> Option<UnreadValue> {
         code,
         kind: is_right.then(|| value.kind(&p)),
     })
-}
-
-impl Parser<'_> {
-    /// The value in `span`, which isn't read yet. `None` for one with [no form](read) to show.
-    pub(in crate::parser) fn unread_value(&self, span: TextRange) -> Option<UnreadValue> {
-        self.unread_code(&self.text()[span])
-    }
-
-    /// [`Self::unread_value`] for `written`, code that stands nowhere.
-    pub(in crate::parser) fn unread_code(&self, written: &str) -> Option<UnreadValue> {
-        // No one sees the advice of code that's read for its form. Reading what it holds once more would
-        // double the work with each value inside a value.
-        if self.reads_back {
-            return None;
-        }
-        read(self.file(), written.trim())
-    }
 }

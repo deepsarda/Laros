@@ -29,7 +29,7 @@ mod type_at;
 mod undeclared;
 mod value_type;
 
-pub(crate) use self::call::{NamedCall, call_at, close_of_type_args};
+pub(crate) use self::call::close_of_type_args;
 pub(crate) use self::colon_eq::{
     at_colon_eq, refuse_colon_of_assignment, refuse_colon_of_statement,
 };
@@ -37,7 +37,7 @@ pub(crate) use self::examples::{fills_a_message, list_to_write, record_example, 
 pub(crate) use self::laros_type::{LarosType, RefusedTypes, in_laros, refused_in_laros};
 pub use self::names::{TypeInLaros, foreign_type, type_in_laros};
 pub(crate) use self::names::{
-    is_element, is_foreign_function_word, is_foreign_null, is_word_before_a_declaration,
+    is_foreign_function_word, is_foreign_null, is_word_before_a_declaration,
     is_word_before_a_types, laros_name_in_type, laros_name_of,
 };
 pub(crate) use self::none::{is_foreign_none, is_none_of};
@@ -46,12 +46,11 @@ pub(crate) use self::pair::{
 };
 pub(crate) use self::read::{
     parse_covered_value, parse_pair, parse_pair_of_statement, parse_refused_type,
-    parse_type_as_error, parse_type_in_a_mistake, parse_void_before_name, refuse_declaring_word,
-    void_before_name_at,
+    parse_type_in_a_mistake, parse_void_before_name, refuse_declaring_word, void_before_name_at,
 };
 pub(crate) use self::report::{
     quote_line, report_no_type, report_no_type_with, report_type_after, report_word,
-    report_word_as, value_in_laros, what_to_write, words_before, written_in,
+    report_word_as, value_in_laros, what_to_write, written_in,
 };
 pub(crate) use self::stands::Stands;
 pub(crate) use self::type_at::{

@@ -2,11 +2,9 @@
 //! '`useState` comes from React, and Laros doesn't need it', with what to write. As with the names above, one that your file declares or
 //! imports is yours" (API reference → 3.10 JavaScript globals and what replaces them).
 
-use laros_diagnostics::{Arg, NoteId, messages::S156};
+use laros_diagnostics::words::Place;
 
-use crate::{
-    Expected, assert_errors, assert_no_errors, error, not_laros, unknown, unknown_or_text,
-};
+use crate::{assert_errors, assert_no_errors, not_laros, of_word, unknown, unknown_or_text};
 
 const PATH: &str = "lib/a.lr";
 
@@ -242,37 +240,26 @@ fn a_name_that_another_function_declares_is_still_one_from_elsewhere() {
 }
 
 /// A value from React or Node is the error of the function's name, in `names_declared_as_in_react.rs`. What
-/// the function is given there is a value as any other, also where the word's advice copies it: that one is
-/// read where the value is on the next line.
+/// the function is given there is a value as any other, and so are `undefined` and `nil`.
 #[test]
-fn a_name_given_to_a_function_from_elsewhere_is_looked_up_as_ever() {
-    let state = ["mut … count = wrong1", "count = …", "setCount(…)"];
-    let of_a_ref = ["mut … count = wrong1", "count", "count.current"];
-    for (names, function, advice) in [
-        ("[count, setCount]", "useState", Some(state)),
-        ("count", "useRef", Some(of_a_ref)),
-        ("count", "useCallback", None),
-        ("count", "require", None),
+fn what_a_function_from_elsewhere_is_given_is_looked_up_as_ever() {
+    for (names, function) in [
+        ("[count, setCount]", "useState"),
+        ("count", "useRef"),
+        ("count", "useCallback"),
+        ("count", "require"),
     ] {
-        println!("const {names} = {function}(wrong1)");
-        let value = format!("«{function}»(«wrong1»)");
-        let expected = [not_laros(function), unknown_or_text("wrong1")];
-        let file = in_go(&format!("const {names} = {value}"));
-        assert_errors(&[(PATH, &file)], &expected);
-        let Some(advice) = advice else { continue };
-        let file = in_go(&format!("«const» {names} =\n    {value}"));
-        let of_the_word = no_const(NoteId::WriteItAndItsUses.with(advice));
-        let expected: Vec<Expected> = [of_the_word].into_iter().chain(expected).collect();
-        assert_errors(&[(PATH, &file)], &expected);
+        for (given, expected) in [
+            ("wrong1", unknown_or_text("wrong1")),
+            ("undefined", not_laros("undefined").rewritten_as("null")),
+            ("nil", not_laros("nil").rewritten_as("null")),
+        ] {
+            let declaration = format!("const {names} = «{function}»(«{given}»)");
+            println!("{declaration}");
+            let file = in_go(&declaration);
+            assert_errors(&[(PATH, &file)], &[not_laros(function), expected]);
+        }
     }
-}
-
-/// `S156` at a `const`.
-fn no_const(advice: Arg) -> Expected {
-    error(S156 {
-        word: "const",
-        fix: advice,
-    })
 }
 
 /// A function that starts with `declaration`, which declares `count`, and reads it.
@@ -280,46 +267,10 @@ fn in_go(declaration: &str) -> String {
     format!("function void go() {{\n  {declaration}\n  log.info(count)\n}}\n")
 }
 
-/// The advice of the word writes `null` for it, and whoever reads the one of `useState` alone has the value
-/// left.
+/// "Where the file has a function of its own called that, the error is the one about the `const`." With a type
+/// before the name there's none.
 #[test]
-fn undefined_given_to_a_function_from_elsewhere_is_an_error_beside_it() {
-    for name in ["undefined", "nil"] {
-        println!("{name}");
-        let value = format!("«useState»(«{name}»)");
-        let expected = [not_laros("useState"), not_laros(name).rewritten_as("null")];
-        let file = in_go(&format!("const [count, setCount] = {value}"));
-        assert_errors(&[(PATH, &file)], &expected);
-        let file = in_go(&format!("«const» [count, setCount] =\n    {value}"));
-        let of_the_word = no_const(NoteId::WriteItAndItsUses.with([
-            "mut …? count = null",
-            "count = …",
-            "setCount(…)",
-        ]));
-        let expected: Vec<Expected> = [of_the_word].into_iter().chain(expected).collect();
-        assert_errors(&[(PATH, &file)], &expected);
-    }
-}
-
-/// A value read out of what the call gives has no form of its own in the table.
-#[test]
-fn a_call_from_elsewhere_that_goes_on_leaves_the_type_open() {
-    let file = in_go("const count = «useRef»(0).current");
-    assert_errors(&[(PATH, &file)], &[not_laros("useRef")]);
-    let file = in_go("«const» count =\n    «useRef»(0).current");
-    assert_errors(
-        &[(PATH, &file)],
-        &[
-            no_const(NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("… count")])),
-            not_laros("useRef"),
-        ],
-    );
-}
-
-/// "It goes by the name alone, even where the file has a function of its own called that, since such
-/// a line is an error in any case." Any other call is the function's.
-#[test]
-fn a_function_of_the_files_own_is_told_the_laros_form_after_a_const_alone() {
+fn a_function_of_the_files_own_leaves_the_error_to_the_const() {
     let file = concat!(
         "function number useRef(number n) { return n }\n",
         "function void go() {\n",
@@ -328,6 +279,5 @@ fn a_function_of_the_files_own_is_told_the_laros_form_after_a_const_alone() {
         "  log.info(x, y, useRef(3))\n",
         "}\n",
     );
-    let form = no_const(NoteId::WriteItAndItsUses.with(["mut number x = 1", "x", "x.current"]));
-    assert_errors(&[(PATH, file)], &[form]);
+    assert_errors(&[(PATH, file)], &[of_word("const", Place::Statement)]);
 }

@@ -9,7 +9,6 @@ mod choice_in_words;
 mod contextual;
 mod control;
 mod decl;
-mod foreign_call;
 mod foreign_decl;
 mod foreign_function;
 mod foreign_type;

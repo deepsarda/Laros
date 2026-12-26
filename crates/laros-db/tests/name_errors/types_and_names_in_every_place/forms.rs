@@ -29,7 +29,7 @@ pub(super) enum Slip {
     Joined(&'static str, &'static str),
     /// A record or a list's items written where a type goes, and the record to declare for it.
     Record(&'static str, &'static str),
-    /// A word that starts a declaration elsewhere, and nothing here.
+    /// A word that starts a declaration elsewhere, whose row says what to write here.
     Word(&'static str),
     /// A type made out of others: joined with `&`, or with names of fields in it, which are no
     /// types.
@@ -48,11 +48,6 @@ impl Form {
     /// Whether `let` or `var` declares it, which a value that may change is.
     pub(super) fn changes(&self) -> bool {
         self.written.starts_with("let ") || self.written.starts_with("var ")
-    }
-
-    /// Whether it's a word and a name alone, like `const a`, so no type is written in it.
-    pub(super) fn names_no_type(&self) -> bool {
-        matches!(self.slip, Slip::Word(word) if self.written.trim_start_matches(word) == " a")
     }
 
     /// Whether it joins texts alone, as `"x" | "y"` does. The union declared for it holds no data, so
@@ -176,7 +171,7 @@ pub(super) const OTHERS: &[Form] = &[
     form("let a: Pick<User, \"s\">", Fields("Pick<User, \"s\">"), "string a").beside(TWO_RECORDS),
     form("a: Readonly<string>", Order, "string a"),
     form("const a: Record<string, number>", Word("const"), "Map<string, number> a"),
-    form("let a: Record<string, any>", Word("let"), "Map<string, string> a").of_anything(),
+    form("let a: Record<string, any>", Word("let"), "Map<string, string> a"),
     form("a: int", Order, "number a"),
     form("a: String", Order, "string a"),
     form("a: () => string", Order, "() => string a"),
@@ -205,14 +200,14 @@ pub(super) const OTHERS: &[Form] = &[
     form("const string[] a", Word("const"), "List<string> a"),
     form("const a: string", Word("const"), "string a"),
     form("const a: string[]", Word("const"), "List<string> a"),
-    form("const a: any", Word("const"), "string a").of_anything(),
+    form("const a: any", Word("const"), "string a"),
     form("const a: string | number", Joined("string | number", "string | number"), "Value a"),
     form("const string | number a", Joined("string | number", "string | number"), "Value a"),
     form("const a: { name: string }", NAMED, "Value a"),
     form("let a", Word("let"), "string a"),
     form("let string a", Word("let"), "string a"),
     form("let a: string", Word("let"), "string a"),
-    form("let a: any", Word("let"), "string a").of_anything(),
+    form("let a: any", Word("let"), "string a"),
     form("let a: string | number", Joined("string | number", "string | number"), "Value a"),
     form("let a: [string, number]", PAIR, "Value a"),
     form("var a", Word("var"), "string a"),

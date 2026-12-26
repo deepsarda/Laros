@@ -43,6 +43,7 @@ pub(super) fn misread_at(p: &mut Parser<'_>, site: ValueSite, list: StmtList) ->
         After::Value | After::ColonValue => true,
         After::Type(ty) => {
             p.nth(ty.end) == SyntaxKind::EQ
+                || (p.nth(ty.end) == SyntaxKind::COMMA && is_told_by_words(p, pair))
                 || (ends_line(p, ty.end) && (list != StmtList::UiBody || is_told_by_words(p, pair)))
         }
         After::BrokenType => false,
@@ -73,8 +74,9 @@ fn stands_without_value(p: &mut Parser<'_>, pair: Pair, list: StmtList) -> bool 
                     SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN
                 )
         });
-        // `string[] a, b`: more names follow.
-        let goes_on = pair.ty.is_some() && p.nth(pair.name + 1) == SyntaxKind::COMMA;
+        // `string[] a, b` and `let a, b`: more names follow. `let me see, please` is text.
+        let goes_on = p.nth(pair.name + 1) == SyntaxKind::COMMA
+            && (pair.ty.is_some() || several::has_names_alone(p, pair.name));
         // `int a` and `int a, b` are none, and `int a b` and `int a.` are.
         let is_word = pair.words == 0 && pair.ty.is_some_and(|ty| ty.is_word_for_type(p));
         return (is_word && several::has_names_alone(p, pair.name))
@@ -129,7 +131,7 @@ pub(super) fn parse_misread(
         } else {
             decl::parse_stmt_value(p, "=");
         }
-    } else {
+    } else if !several::at_another(p) {
         p.recover_rest_of_statement();
     }
     SyntaxKind::VALUE_DECL

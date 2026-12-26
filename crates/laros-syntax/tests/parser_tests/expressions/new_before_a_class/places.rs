@@ -1,11 +1,7 @@
 //! A `new` in every place that a value stands: the one error at the `new`, with the same advice
 //! wherever it is, and what's around the object reads as it does around any call.
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S149, S156},
-    words::Place::Statement,
-};
+use laros_diagnostics::{NoteId, messages::S149, words::Place::Statement};
 
 use super::{
     Advice, Call, DATE, ERROR, Use, Without, Write, assert_the_first_new_on_one_line, no_new,
@@ -168,8 +164,7 @@ fn a_new_in_a_ternary_or_after_a_typeof_is_an_error_beside_theirs() {
 }
 
 /// A declaring word says how a variable is written, and the `new` what its value is, which shows on a line
-/// of its own. No type is guessed for it, so the first advice has a `…` there, with `mut` for a `let`,
-/// which changes.
+/// of its own.
 #[test]
 fn a_new_after_a_declaring_word_is_an_error_beside_the_words() {
     let input = concat!(
@@ -178,36 +173,18 @@ fn a_new_after_a_declaring_word_is_an_error_beside_the_words() {
         "const m =\n  new Map<string, number>()\n",
         "let d =\n  new Date()\n",
     );
-    let no_word = |word: &str, nth: usize, advice: Arg| {
-        diag(S156 { word, fix: advice }, at(input, word, nth), word)
-    };
+    let word = |word: &str, nth: usize| of_word(word, Statement, at(input, word, nth));
     assert_parse(
         "new_after_a_declaring_word",
         Entry::Body,
         input,
         &[
-            no_word(
-                "const",
-                0,
-                NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("… s")]),
-            ),
-            no_word(
-                "const",
-                1,
-                NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("… s")]),
-            ),
+            word("const", 0),
+            word("const", 1),
             no_new(input, 1, Write("Set.from(xs)")),
-            no_word(
-                "const",
-                2,
-                NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("… m")]),
-            ),
+            word("const", 2),
             no_new(input, 2, Write("{}")),
-            no_word(
-                "let",
-                0,
-                NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("mut … d")]),
-            ),
+            word("let", 0),
             no_new(input, 3, DATE),
         ],
     );

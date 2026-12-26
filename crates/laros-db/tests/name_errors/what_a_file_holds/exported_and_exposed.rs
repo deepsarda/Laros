@@ -270,21 +270,26 @@ fn a_name_behind_the_wrong_word_is_shared_as_it_is_without_it() {
 /// already. What an advice puts right isn't an error beside it (Declarations → The order of parts).
 #[test]
 fn a_word_that_another_errors_advice_leaves_out_is_no_error_beside_it() {
-    for (path, text) in [
+    for (path, text, code) in [
         (
             "routes/page.lr",
             "export default page Home() { <h1>Home</h1> }\n",
+            "S156",
         ),
-        ("lib/a.lr", "export const limit = 3\n"),
-        ("lib/a.lr", "export enum Color { Red, Blue }\n"),
-        ("lib/a.lr", "export private function void save() { }\n"),
+        ("lib/a.lr", "export const limit = 3\n", "S159"),
+        ("lib/a.lr", "export enum Color { Red, Blue }\n", "S156"),
+        (
+            "lib/a.lr",
+            "export private function void save() { }\n",
+            "S156",
+        ),
     ] {
         let (found, _) = compare(&[(path, text)], &[]);
         let codes: Vec<&str> = found
             .iter()
             .map(|(.., said)| said.split(':').next().expect("a code"))
             .collect();
-        assert_eq!(codes, ["S156"], "{text}{found:?}");
+        assert_eq!(codes, [code], "{text}{found:?}");
     }
 }
 

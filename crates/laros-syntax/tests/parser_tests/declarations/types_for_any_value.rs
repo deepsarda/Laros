@@ -4,13 +4,10 @@
 //! it doesn't, a type would be a guess, so `…` stands there. (With no value at all it's `string a`,
 //! as in the spec's table: `name_errors/types_and_names_in_every_place/` in laros-db.)
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S104, S156},
-};
+use laros_diagnostics::{Arg, NoteId, messages::S104};
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, diag};
+use crate::{Entry, diag};
 
 /// A type with no type for its value in it, its value, the type in Laros, and one that's valid
 /// there.
@@ -74,18 +71,13 @@ const PLACES: [(Entry, &str); 9] = [
     (Entry::File, "record R {\n  §\n  string s = \"\"\n}\n"),
 ];
 
-/// In the first of [`PLACES`] a word may stand before the name.
-const PLACES_FOR_A_WORD: usize = 5;
-
 #[track_caller]
 fn assert_advised(table: &[Row]) {
     let mut wrong = Vec::new();
-    let mut all = 0;
-    for (nth, place) in PLACES.into_iter().enumerate() {
+    for place in PLACES {
         for (ty, value, laros) in table {
             let right = "number a = 1";
             let declared = format!("a: {ty}");
-            all += 1;
             let whole = format!("{declared} = {value}");
             wrong.extend(differs(place, &whole, right, |start| {
                 diag(
@@ -97,35 +89,9 @@ fn assert_advised(table: &[Row]) {
                     &declared,
                 )
             }));
-            if nth >= PLACES_FOR_A_WORD {
-                continue;
-            }
-            for word in ["const", "let", "var"] {
-                all += 1;
-                // A file's own values never change.
-                let kept = if word == "const" || nth == 0 {
-                    ""
-                } else {
-                    "mut "
-                };
-                wrong.extend(differs(place, &format!("{word} {whole}"), right, |start| {
-                    no_word(start, word, &format!("{kept}{laros} a"))
-                }));
-            }
         }
     }
-    assert_none(&wrong, all);
-}
-
-fn no_word(start: usize, word: &str, like: &str) -> Diag {
-    diag(
-        S156 {
-            word,
-            fix: write_the_type_it_holds(like),
-        },
-        start..start + word.len(),
-        word,
-    )
+    assert_none(&wrong, PLACES.len() * table.len());
 }
 
 #[test]

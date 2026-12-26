@@ -6,11 +6,11 @@
 
 use laros_diagnostics::{
     Arg, Message, NoSource, NoteId,
-    messages::{S020, S108, S109, S153, S156, S172, S175, S179, S181, S182},
+    messages::{S020, S108, S109, S153, S156, S172, S175, S179, S181},
 };
 
 use crate::around::assert_none;
-use crate::{Diag, Entry, at, check, diag, diag_in_full};
+use crate::{Entry, at, check, diag, diag_in_full};
 
 /// A mistake that has any number of parts, in a file with one declaration after it.
 struct Form {
@@ -39,7 +39,7 @@ const CASES: [&str; 2] = ["N№", " | "];
 const NAMES: [&str; 2] = ["n№", ", "];
 const PARAMS: [&str; 2] = ["string n№", ", "];
 
-fn forms() -> [Form; 15] {
+fn forms() -> [Form; 13] {
     [
         Form {
             text: "record R(§)",
@@ -168,34 +168,6 @@ fn forms() -> [Form; 15] {
             advised: NAMES,
             shown: "import { § } from \"y\"",
             edit: Some("x from \"y\"\nimport { § } from \"y\""),
-        },
-        Form {
-            text: "const { § } = require(\"y\")",
-            message: S156 {
-                word: "const",
-                fix: NoteId::WriteAtTheTop.with(["¶"]),
-            }
-            .into(),
-            place: "const",
-            quoted: "",
-            written: NAMES,
-            advised: NAMES,
-            shown: "import { § } from \"y\"",
-            edit: None,
-        },
-        Form {
-            text: "const f = (§) => 1",
-            message: S156 {
-                word: "const",
-                fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AFunction), Arg::from("¶")]),
-            }
-            .into(),
-            place: "const",
-            quoted: "",
-            written: ["n№: string", ", "],
-            advised: PARAMS,
-            shown: "function number f(§) { … }",
-            edit: None,
         },
         // `void changed(number n1)` is a parameter's signature, and a field has a function's type.
         Form {
@@ -388,103 +360,4 @@ fn a_type_that_lists_its_types_is_a_record_with_a_field_for_each() {
         assert_eq!(check(Entry::File, &format!("{record}\n")).diags, []);
     }
     assert_none(&wrong, counts.len());
-}
-
-/// The error over `line`, a declaration of several names. Each declaration is code of its own, so
-/// it stands there whole or not at all: as many as 300 characters have room for, and a `…` for the
-/// rest. Two always stand there, and only one that's longer than that by itself is cut.
-fn several(message: Told, line: &str, declarations: &[String]) -> Diag {
-    let (last, others) = declarations.split_last().expect("a declaration");
-    let (first, more) = others.split_first().expect("two declarations");
-    let mut shown = first.clone();
-    let mut last = last.as_str();
-    for declaration in more {
-        let longer = format!("{shown}`, `{declaration}");
-        if longer.chars().count() > 300 {
-            last = "…";
-            break;
-        }
-        shown = longer;
-    }
-    let each = NoteId::WriteEachDeclaration.with([up_to(300, &shown), up_to(300, last)]);
-    diag(message(each), 0..line.len(), line)
-}
-
-/// What an error says, once its advice is there.
-type Told = fn(Arg) -> Message;
-
-const NO_LET: Told = |fix| S156 { word: "let", fix }.into();
-const NO_VAR: Told = |fix| S156 { word: "var", fix }.into();
-const NO_CONST: Told = |fix| S156 { word: "const", fix }.into();
-const ONE_NAME: Told = |fix| S182 { fix }.into();
-
-/// What several names are declared with: the word or the type, its error, what stands before each
-/// name in Laros, and what's written for the value of the `№`th one and stands there in Laros.
-#[rustfmt::skip]
-const SEVERAL: [(&str, Told, &str, [&str; 2]); 9] = [
-    ("let", NO_LET, "mut number", [" = №", " = №"]),
-    ("var", NO_VAR, "mut number", [" = №", " = №"]),
-    ("const", NO_CONST, "number", [" = №", " = №"]),
-    ("int", ONE_NAME, "number", [" = №", " = №"]),
-    ("int", ONE_NAME, "number", ["", " = 0"]),
-    ("number", ONE_NAME, "number", [" = №", " = №"]),
-    ("number", ONE_NAME, "number", ["", " = 0"]),
-    ("mut number", ONE_NAME, "mut number", [" = №", " = №"]),
-    ("string", ONE_NAME, "string", ["", " = \"\""]),
-];
-
-#[test]
-fn a_line_that_declares_several_names_is_told_the_declaration_of_each() {
-    let mut wrong = Vec::new();
-    let counts = [2, 3, 4, 5, 6, 8, 10, 12, 14, 100, 500];
-    for (word, message, right, [value, shown]) in SEVERAL {
-        for count in counts {
-            let names = parts([&format!("n№{value}"), ", "], count);
-            let line = format!("{word} {names}");
-            let declarations: Vec<_> = (1..=count)
-                .map(|nth| format!("{right} n№{shown}").replace('№', &nth.to_string()))
-                .collect();
-            let input = format!("{line}\nbelow = 1\n");
-            let found = check(Entry::Body, &input).diags;
-            if found != [several(message, &line, &declarations)] {
-                wrong.push(format!("{input:?}\n  {found:?}"));
-            }
-        }
-    }
-    assert_none(&wrong, SEVERAL.len() * counts.len());
-}
-
-#[test]
-fn a_very_long_declaration_among_several_is_cut_only_where_it_is_the_first_or_one_of_two() {
-    let mut wrong = Vec::new();
-    let names = |lengths: &[usize]| -> Vec<String> {
-        let name = |(nth, &length): (usize, &usize)| {
-            let letter = ["a", "b", "c", "d"][nth];
-            letter.repeat(length)
-        };
-        lengths.iter().enumerate().map(name).collect()
-    };
-    let all_lengths: [&[usize]; 8] = [
-        &[400, 1],
-        &[1, 400],
-        &[400, 400],
-        &[400, 1, 1],
-        &[1, 400, 1],
-        &[1, 1, 400, 1],
-        // The first two, with what stands between them, are 300 characters, and then 301.
-        &[138, 128, 1],
-        &[138, 129, 1],
-    ];
-    for lengths in all_lengths {
-        let values = names(lengths).into_iter().map(|name| format!("{name} = 1"));
-        let line = format!("let {}", values.clone().collect::<Vec<_>>().join(", "));
-        let declarations: Vec<_> = values.map(|value| format!("mut number {value}")).collect();
-        let input = format!("{line}\nbelow = 1\n");
-        let found = check(Entry::Body, &input).diags;
-        let expected = several(NO_LET, &line, &declarations);
-        if found != [expected] {
-            wrong.push(format!("{input:?}\n  {found:?}"));
-        }
-    }
-    assert_none(&wrong, all_lengths.len());
 }

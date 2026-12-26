@@ -16,7 +16,7 @@ use crate::parser::stmt::foreign_decl::at_foreign_declaration;
 use crate::parser::stmt::misplaced::{
     at_foreign_head, parse_body_of_callback, refuse_foreign_head, refuse_parens,
 };
-use crate::parser::stmt::several::First;
+use crate::parser::stmt::several;
 use crate::parser::type_scan::TypeNames;
 use crate::parser::{Checkpoint, CompletedMarker, Parser, decls, expr, note};
 
@@ -121,26 +121,15 @@ const URL_MUT: &str = "url mut ";
 /// in Java.
 #[must_use]
 pub(crate) fn parse_value_decl_inner(p: &mut Parser<'_>, site: ValueSite) -> SyntaxKind {
-    let from = p.checkpoint();
-    let decl = p.start();
-    match parse_value_of(p, site) {
-        Some(first) if first.has_others(p) => {
-            decl.complete(p, SyntaxKind::VALUE_DECL);
-            first.parse_others(p, from);
-            SyntaxKind::ERROR
-        }
-        _ => {
-            decl.abandon(p);
-            SyntaxKind::VALUE_DECL
-        }
-    }
+    several::parse_with_others(p, |p| {
+        parse_value_of(p, site);
+        SyntaxKind::VALUE_DECL
+    })
 }
 
 /// A value's modifiers, type, name and value. Each modifier word is written as its own token kind,
-/// so later stages read kinds, not text. Only a body's declaration reads a modifier. It returns
-/// what was read, unless its type or its name isn't there, or it has no value and that's said.
-fn parse_value_of(p: &mut Parser<'_>, site: ValueSite) -> Option<First> {
-    let before = p.last_token_range();
+/// so later stages read kinds, not text. Only a body's declaration reads a modifier.
+fn parse_value_of(p: &mut Parser<'_>, site: ValueSite) {
     let decl_start = p.checkpoint();
     let words = match site {
         ValueSite::Body => parse_value_modifier(p),
@@ -169,9 +158,8 @@ fn parse_value_of(p: &mut Parser<'_>, site: ValueSite) -> Option<First> {
                 type_span,
             );
         }
-        return None;
+        return;
     }
-    let name_range = p.current_range();
     // A keyword in the name's place is reported as one, and its value still reads; its
     // error stands for the declaration, whose fix couldn't name it.
     let keyword_name = p.at_keyword_as_name();
@@ -185,34 +173,18 @@ fn parse_value_of(p: &mut Parser<'_>, site: ValueSite) -> Option<First> {
     let is_right_after = !is_wrong && (p.nth(1) == SyntaxKind::EQ || words == URL_MUT);
     let moved = kind.zip(type_span).filter(|_| is_right_after);
     let has_question = is_named && decls::refuse_question_behind_name(p, moved);
-    let first = match (&ty, type_span) {
-        (Some(ty), Some(written_ty)) if is_named => Some(First {
-            before,
-            words,
-            ty: ty.node,
-            written_ty,
-            name: name_range,
-        }),
-        _ => None,
-    };
     if p.at(SyntaxKind::EQ) && has_name {
         p.bump();
-        let value = p.start();
         parse_stmt_value(p, "=");
-        if first.is_some_and(|first| first.has_foreign_value(p)) {
-            value.complete_unless_empty(p, SyntaxKind::ERROR); // nothing is looked up in it
-        } else {
-            value.abandon(p);
-        }
-        return first;
+        return;
     }
     if !is_named {
         // The name's own error is the one: the rest of the line is part of it.
         p.recover_rest_of_statement();
-        return None;
+        return;
     }
-    if first.is_some_and(|first| first.has_others(p)) {
-        return first; // their one error gives each a value
+    if several::at_another(p) {
+        return; // their one error says that each has a value
     }
     // Only a `url` field with a nullable type may stop after its name: it's `null`
     // when the URL doesn't hold it (Language specification → Declarations → Values).
@@ -229,7 +201,6 @@ fn parse_value_of(p: &mut Parser<'_>, site: ValueSite) -> Option<First> {
         // The `= value` belongs right there, so what the line goes on with is part of it.
         p.recover_rest_of_statement();
     }
-    None
 }
 
 /// Reports the declaration that starts at `decl` and stops after its name, the token before the

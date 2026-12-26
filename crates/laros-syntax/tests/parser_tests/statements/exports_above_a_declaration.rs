@@ -8,10 +8,11 @@
 use laros_diagnostics::{
     Arg, Message, NoteId,
     messages::{S156, S157},
+    words::Place,
 };
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_parse, at, diag, of_word};
 
 /// The error at the `import` or at the `expose` in `input`, which only a file's top level holds.
 fn not_in_a_body(input: &str, word: &str) -> Diag {
@@ -85,12 +86,6 @@ fn an_export_above_another_languages_word_is_that_words_one_error() {
             ]),
         ),
         (
-            "expose_above_a_let",
-            "function void f() {\n  expose\n  let x = 1\n}\n",
-            "let",
-            NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("mut number x = 1")]),
-        ),
-        (
             "export_above_a_class_in_a_component",
             "component C() {\n  export\n  class K { }\n  <p>a</p>\n}\n",
             "class",
@@ -104,6 +99,10 @@ fn an_export_above_another_languages_word_is_that_words_one_error() {
         let checked = assert_parse(name, Entry::File, input, &expected);
         assert_eq!(checked.count(SyntaxKind::NAME_DEF), 2, "{input}");
     }
+    let input = "function void f() {\n  expose\n  let x = 1\n}\n";
+    let expected = [of_word("let", Place::Statement, at(input, "let", 0))];
+    let checked = assert_parse("expose_above_a_let", Entry::File, input, &expected);
+    assert_eq!(checked.count(SyntaxKind::NAME_DEF), 2);
 }
 
 /// With nothing of another language after it, the word itself has the error.

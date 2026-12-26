@@ -3,13 +3,14 @@
 //! `number` as its value" (Compiler → 10. The front end → The parser → Recovery, item 3).
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S020, S065, S156},
+    NoteId,
+    messages::{S020, S065},
+    words::Place,
 };
 use laros_syntax::SyntaxKind;
 
 use crate::reads_as::outline;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
 /// The error right after `written`, which ends the first line of `input`.
 fn missing_after(input: &str, written: &str) -> Diag {
@@ -271,7 +272,7 @@ fn a_value_on_the_line_below_is_the_value() {
     assert_parse("values_on_the_line_below", Entry::Body, input, &[]);
 }
 
-/// The word on the line below is a mistake of its own, which writes that line's type.
+/// The word on the line below is a mistake of its own.
 #[test]
 fn a_value_missing_above_a_const_is_one_error_beside_the_consts() {
     let input = "x = 1 +\nconst y = 2\nb()\n";
@@ -281,15 +282,7 @@ fn a_value_missing_above_a_const_is_one_error_beside_the_consts() {
         input,
         &[
             missing_after(input, "+"),
-            diag(
-                S156 {
-                    word: "const",
-                    fix: NoteId::WriteOneLike
-                        .with([Arg::from(NoteId::AType), Arg::from("number y = 2")]),
-                },
-                at(input, "const", 0),
-                "const",
-            ),
+            of_word("const", Place::Statement, at(input, "const", 0)),
         ],
     );
 }

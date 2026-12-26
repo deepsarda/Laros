@@ -4,10 +4,7 @@
 //! names a field and not a value, is reported as ever. A component's props are in
 //! `components_written_as_in_react.rs`.
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S108, S156},
-};
+use laros_diagnostics::{Arg, NoteId, messages::S108};
 
 use crate::{
     Expected, assert_declares, assert_errors, assert_undeclared, error, unknown, unknown_or_text,
@@ -177,17 +174,14 @@ fn a_name_in_a_parameters_parts_with_an_uppercase_letter_is_part_of_the_one_erro
     )]);
 }
 
-fn has_no(word: &str, fix: impl Into<Arg>) -> Expected {
-    error(S156 { word, fix })
-}
-
+/// A constant of a file is known in all of it, and one of a function below it alone.
 #[test]
 fn the_names_of_a_constants_parts_are_declared_and_no_others() {
     for word in ["const", "let", "var"] {
         let source = concat!(
-            "«const» { id, title: heading } = make()\n",
+            "const «{ id, title: heading }» = make()\n",
             "function void f(List<string> t) {\n",
-            "  «const» [one, two] = t\n",
+            "  const «[one, two]» = t\n",
             "  log.info(id, heading, one, two, «title», «wrong1»)\n",
             "}\n",
             "function void g() { log.info(id, heading, «one», «two») }\n",
@@ -197,11 +191,8 @@ fn the_names_of_a_constants_parts_are_declared_and_no_others() {
         assert_errors(
             &[(LR, &source)],
             &[
-                has_no(word, NoteId::NameTheRecordFirst),
-                has_no(
-                    word,
-                    NoteId::ReadEachItemOnItsOwn.with(["string? one = t[0]"]),
-                ),
+                error(S108::Braces {}),
+                error(S108::SquareBrackets {}),
                 unknown_or_text("title"),
                 unknown_or_text("wrong1"),
                 unknown_or_text("one"),

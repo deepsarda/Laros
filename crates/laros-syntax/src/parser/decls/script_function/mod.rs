@@ -19,7 +19,7 @@ mod returned;
 mod type_params;
 
 use laros_base::TextRange;
-use laros_diagnostics::NoteId;
+use laros_diagnostics::messages::S196;
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
@@ -29,7 +29,6 @@ use crate::parser::ahead::code_at;
 use crate::parser::decls::at_declaration;
 use crate::parser::decls::params::{ParamSite, parse_param_list, parse_type_param_list};
 use crate::parser::decls::parse_name_def;
-use crate::parser::foreign::report_word_as;
 use crate::parser::parts::{end_of_brackets, end_of_part, end_of_type};
 use crate::parser::stmt::{self, StmtList};
 
@@ -43,7 +42,6 @@ pub(crate) use self::of_other_languages::{
 };
 pub(super) use self::params::{FieldInParens, fields_at, params_to_write};
 pub(super) use self::returned::promised;
-pub(crate) use self::returned::type_given_by;
 pub(super) use self::type_params::{
     TypeParams, after_type_params, end_of_bounds, type_params_at, type_params_of, where_clause_at,
 };
@@ -125,16 +123,12 @@ fn function_type_at(p: &mut Parser<'_>, at: usize) -> Option<(Params, Option<Tex
 }
 
 /// Reads the constant at the cursor, whose value is `function`, as the function it's meant to be,
-/// into the node open around it, with one error over its header. Its `const` stands after `words`
-/// words, like `private`.
+/// into the node open around it, with one error at its `const`. That stands after `words` words, like
+/// `private`.
 pub(crate) fn parse_constant_function(p: &mut Parser<'_>, words: usize, function: ScriptFunction) {
     let word = p.current_range().cover(p.nth_range(words));
-    let written = p.quote(word);
-    let example = format!("{} {{ … }}", header_of(p, &function));
-    if let Some(header) = parse_kept_function(p, function) {
-        p.make_part_of_error([TextRange::new(word.end(), header.end())]);
-        report_word_as(p, word, written, NoteId::AFunction, example);
-    }
+    p.error_at(S196::FunctionInAVariable {}, word);
+    parse_kept_function(p, function);
 }
 
 /// Reads `function` from the cursor into the node open around it, and returns where its header

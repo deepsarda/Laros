@@ -4,6 +4,7 @@
 //! function without its parameters, would leave an unknown name.
 
 use crate::advice_put_into_the_program::{Advised, assert_advice_works};
+use crate::assert_no_errors;
 
 const LR: &str = "lib/a.lr";
 const COMPONENT: &str = "components/a.component.lr";
@@ -25,16 +26,9 @@ fn assert_works(place: (&str, &str), rows: &[[&str; 3]]) {
 
 /// `dom` and `Markup` are there in every file.
 #[test]
-fn a_browsers_type_in_the_brackets_of_a_parameters_a_fields_or_a_values_type() {
-    let place = (
-        LR,
-        concat!(
-            "function Map<string, dom.HTMLElement> all() { return {} }\n",
-            "§\n",
-        ),
-    );
+fn a_browsers_type_in_the_brackets_of_a_parameters_or_a_fields_type() {
     assert_works(
-        place,
+        (LR, "§\n"),
         &[
             [
                 "function void f(a: ChangeEvent<HTMLInputElement>) { log.info(a) }",
@@ -57,32 +51,18 @@ fn a_browsers_type_in_the_brackets_of_a_parameters_a_fields_or_a_values_type() {
                 "function void f(List<List<dom.HTMLElement>> a) { log.info(a) }",
             ],
             [
-                "const f = (a: Map<HTMLElement, ChangeEvent<HTMLInputElement>>) => { log.info(a) }",
-                "function void f(Map<dom.HTMLElement, dom.Event> a)",
-                "function void f(Map<dom.HTMLElement, dom.Event> a) { log.info(a) }",
-            ],
-            [
                 "record Row { a: Array<HTMLElement> }",
                 "List<dom.HTMLElement> a",
                 "record Row { List<dom.HTMLElement> a }",
-            ],
-            [
-                "function void f() { const a: Map<string, HTMLElement> = all(); log.info(a) }",
-                "Map<string, dom.HTMLElement> a",
-                "function void f() { Map<string, dom.HTMLElement> a = all(); log.info(a) }",
             ],
         ],
     );
 }
 
 #[test]
-fn a_browsers_type_in_the_brackets_of_a_props_or_a_states_type() {
-    let place = (
-        COMPONENT,
-        "§\nfunction List<dom.HTMLElement> all() { return [] }\n",
-    );
+fn a_browsers_type_in_the_brackets_of_a_props_type() {
     assert_works(
-        place,
+        (COMPONENT, "§\n"),
         &[
             [
                 "component Card(a: Array<ReactNode>) { <p>@{a.length}</p> }",
@@ -99,51 +79,29 @@ fn a_browsers_type_in_the_brackets_of_a_props_or_a_states_type() {
                 "component Card(List<Markup> a)",
                 "component Card(List<Markup> a) { <p>@{a.length}</p> }",
             ],
-            [
-                "component Card() {\n  const a: Array<HTMLElement> = []\n  <p>@{a.length}</p>\n}",
-                "List<dom.HTMLElement> a",
-                "component Card() {\n  List<dom.HTMLElement> a = []\n  <p>@{a.length}</p>\n}",
-            ],
-            [
-                "component Card() {\n  let a: Array<HTMLElement> = all()\n  <p>@{a.length}</p>\n}",
-                "mut List<dom.HTMLElement> a",
-                "component Card() {\n  mut List<dom.HTMLElement> a = all()\n  <p>@{a.length}</p>\n}",
-            ],
         ],
     );
 }
 
-/// The type of a call isn't told, so its `…` is filled in here, and a comparison is a `boolean`.
+/// Right as they stand: a value beside its type, whose name or whose own type arguments stand in brackets,
+/// and a comparison, whose `<` opens none.
 #[test]
-fn a_value_with_type_arguments_beside_one_that_compares() {
-    let place = (
-        LR,
-        concat!(
-            "function Map<K, V> make<K, V>(number n) { return {} }\n",
-            "function void f(number a, number b) {\n  §\n  log.info(m)\n}\n",
-        ),
-    );
-    assert_works(
-        place,
-        &[
-            [
-                "const m = make<string, number>(1)",
-                "… m",
-                "Map<string, number> m = make<string, number>(1)",
-            ],
-            [
-                "let m = [make<string, number>(1)]",
-                "mut List<…> m",
-                "mut List<Map<string, number>> m = [make<string, number>(1)]",
-            ],
-            ["const m = a < b", "boolean m", "boolean m = a < b"],
-            [
-                "const m = [a < b, b > a]",
-                "List<boolean> m",
-                "List<boolean> m = [a < b, b > a]",
-            ],
-        ],
-    );
+fn a_typed_value_with_type_arguments_or_with_a_comparison_has_no_error() {
+    for declaration in [
+        "Map<string, number> m = make<string, number>(1)",
+        "mut List<Map<string, number>> m = [make<string, number>(1)]",
+        "boolean m = a < b",
+        "List<boolean> m = [a < b, b > a]",
+        "Map<string, dom.HTMLElement> m = make<string, dom.HTMLElement>(1)",
+        "mut List<dom.HTMLElement> m = []",
+        "Map<dom.HTMLElement, dom.Event> m = {}",
+    ] {
+        println!("{declaration}");
+        let file = format!(
+            "function Map<K, V> make<K, V>(number n) {{ return {{}} }}\nfunction void f(number a, number b) {{\n  {declaration}\n  log.info(m, a, b)\n}}\n"
+        );
+        assert_no_errors(&[(LR, &file)]);
+    }
 }
 
 /// `Comparable` is built in, and `Named` the file's own.

@@ -186,18 +186,14 @@ fn a_function_with_a_bound_and_no_result_type_has_what_its_return_shows() {
     assert_none(&wrong, bodies.len());
 }
 
-/// An arrow function and one of Rust's or Swift's have their error at the word that Laros has none
-/// of, and its advice has the bound too.
+/// A function of Rust's or Swift's has its error at the word that Laros has none of, and its advice has the
+/// bound too.
 #[test]
 fn the_advice_for_another_languages_function_has_its_bound_in_a_where() {
     let mut wrong = Vec::new();
     let right = "T first<T>(List<T> l) where T is Comparable";
     let several = "T first<T, U>(List<T> l, U u) where T is Comparable, U is Named";
-    let arrow = "const first = <T extends Comparable>(l: T[]): T =>";
-    let two = "const first = <T extends Comparable, U extends Named>(l: T[], u: U): T =>";
     for (header, word, like) in [
-        (arrow, "const", right),
-        (two, "const", several),
         ("fn first<T: Comparable>(l: Vec<T>) -> T", "fn", right),
         (
             "func first<T: Comparable, U: Named>(l: Array<T>, u: U) -> T",
@@ -224,7 +220,7 @@ fn the_advice_for_another_languages_function_has_its_bound_in_a_where() {
             },
         ));
     }
-    assert_none(&wrong, 4);
+    assert_none(&wrong, 2);
 }
 
 /// The type parameters that `Box` has, the first bound, the same in Laros, and the advice: one bound

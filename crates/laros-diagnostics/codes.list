@@ -181,6 +181,7 @@ S192  `if`, `for` or `match` in page text without its `@`, like `<p>if (late) { 
 S193  JavaScript's `${…}` in a string, in page text or between the quotes of an attribute, like `"Hello ${name}"`
 S194  `if`, `for`, `while` or `match` without its parentheses or its braces
 S195  loop written as in another language, like `for (let i = 0; i < 3; i++)` or `for x in xs`
+S196  a function kept in a variable, as in JavaScript, like `const add = (a, b) => a + b`
 S197  statements in braces where a value goes, like `on:click=@{{ open = true }}`
 S199  `?` behind a name and not behind its type, like `string name?`
 S200  list as a pattern of a `match`, like `[]` or `[first, second]`

@@ -155,6 +155,13 @@ messages! {
         text: "`«name»` is «kind», written as in React",
         help: ["Write `«right» { … }`, with «moved»its markup in the body and no `return`«rest»."],
     }
+    S196 {
+        FunctionInAVariable {
+            holes: [],
+            text: "A function in Laros starts with the word `function`",
+            help: ["Write it this way, for example: `function number total(number price) { … }`. The type of what it gives back comes in front of its name."],
+        }
+    }
     S199 {
         QuestionMark {
             holes: [],

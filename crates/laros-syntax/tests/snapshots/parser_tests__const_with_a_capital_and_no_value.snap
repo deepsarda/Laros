@@ -32,6 +32,4 @@ SOURCE_FILE@0..34
       R_BRACE@32..33 "}"
   NEWLINE@33..34 "\n"
 === DIAGNOSTICS ===
-S156@0..5 "const"
-    word: const
-    fix: WriteOneLike(AType, string total = "")
+statement: const@0..5 "const"

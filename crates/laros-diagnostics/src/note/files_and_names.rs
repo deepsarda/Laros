@@ -326,26 +326,6 @@ macro_rules! file_and_name_notes {
             UseTextGraphemes => "`text.graphemes(s)`",
             /// For `Intl.DateTimeFormat`, `Intl.NumberFormat` and the rest of `Intl`'s formats.
             UseFormatMember => "`format.…`",
-
-            // What Laros has for a name of React's or of another language's (the second table of
-            // the same chapter).
-
-            /// For `useState`.
-            UseMut => "`mut number count = 0` for a value that changes",
-            /// For `useEffect` and `useLayoutEffect`.
-            UseEffectOrMount => "`effect { … }`, or `mount` for what's made once",
-            /// For `useMemo`.
-            UseDerived => "a `derived` value",
-            /// For `useRef`.
-            UseRefOrMut => "`ref` for an element, or `mut` for a value",
-            /// For `useCallback`.
-            UseTheFunction => "the function by itself",
-            /// For `useContext` and `createContext`.
-            UseAStore => "a `store`",
-            /// For `print`, `println` and `printf`.
-            UseLogInfo => "`log.info(\"…\")`",
-            /// For `require("x")`.
-            UseAnImport => "an `import` at the top of the file",
         }
     };
 }
