@@ -8,11 +8,6 @@ on:
 permissions:
   contents: read
 
-# A run that has started finishes. Of the pushes that wait behind it, only the newest gets a run.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
-
 env:
   CARGO_TERM_COLOR: always
   INSTA_UPDATE: "no"
