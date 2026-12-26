@@ -72,7 +72,7 @@ fn an_else_with_a_condition_and_a_block_lacks_its_if_and_the_block_is_an_else_if
                     word: "if",
                     place: place_behind("else", "else".len()),
                 };
-                diag(missing, start..start, "")
+                diag(missing, start..start, "").safe(" if")
             }));
         }
     }

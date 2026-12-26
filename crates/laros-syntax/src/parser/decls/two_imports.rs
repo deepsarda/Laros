@@ -23,24 +23,21 @@ pub(super) fn at_two_imports(p: &mut Parser<'_>) -> bool {
         && matches!(p.nth(2), SyntaxKind::L_BRACE | SyntaxKind::STAR)
 }
 
-/// Reads what the two imports at the cursor name, up to their `from`, with their one error. Returns
-/// whether that `from` ended a list left open.
-pub(super) fn parse_two_imports(p: &mut Parser<'_>) -> bool {
+/// Reads what the two imports at the cursor name, up to their `from`, with their one error.
+pub(super) fn parse_two_imports(p: &mut Parser<'_>) {
     let first = p.current_range();
     let second = p.nth_range(2);
     parse_default_import(p);
     take_words(p, 1); // the `,`
-    let left_open = if p.at(SyntaxKind::L_BRACE) {
-        parse_import_list(p)
+    if p.at(SyntaxKind::L_BRACE) {
+        parse_import_list(p);
     } else {
         // In a list too: an import has one name of its own, or a list of them.
         let list = p.start();
         parse_whole_module(p);
         list.complete(p, SyntaxKind::IMPORT_LIST);
-        false
-    };
+    }
     report(p, first, second);
-    left_open
 }
 
 /// Reports the two imports whose names stand before the cursor, from the one at `first` on. The quick fix writes

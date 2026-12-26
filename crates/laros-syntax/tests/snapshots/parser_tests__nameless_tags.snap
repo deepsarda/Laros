@@ -1,0 +1,63 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (62 bytes, trailing-lf) ===
+tag (string id)
+tag (@owner UserId owner)
+tag Fine(string id)
+=== OUTPUT ===
+SOURCE_FILE@0..62
+  TAG_DECL@0..15
+    NAME@0..3 "tag"
+    WHITESPACE@3..4 " "
+    PARAM_LIST@4..15
+      L_PAREN@4..5 "("
+      PARAM@5..14
+        NAME_TYPE@5..11
+          KW_STRING@5..11 "string"
+        WHITESPACE@11..12 " "
+        NAME_DEF@12..14
+          NAME@12..14 "id"
+      R_PAREN@14..15 ")"
+  NEWLINE@15..16 "\n"
+  TAG_DECL@16..41
+    NAME@16..19 "tag"
+    WHITESPACE@19..20 " "
+    PARAM_LIST@20..41
+      L_PAREN@20..21 "("
+      PARAM@21..40
+        ATTRIBUTE@21..27
+          AT@21..22 "@"
+          NAME_REF@22..27
+            NAME@22..27 "owner"
+        WHITESPACE@27..28 " "
+        NAME_TYPE@28..34
+          NAME@28..34 "UserId"
+        WHITESPACE@34..35 " "
+        NAME_DEF@35..40
+          NAME@35..40 "owner"
+      R_PAREN@40..41 ")"
+  NEWLINE@41..42 "\n"
+  TAG_DECL@42..61
+    NAME@42..45 "tag"
+    WHITESPACE@45..46 " "
+    NAME_DEF@46..50
+      NAME@46..50 "Fine"
+    PARAM_LIST@50..61
+      L_PAREN@50..51 "("
+      PARAM@51..60
+        NAME_TYPE@51..57
+          KW_STRING@51..57 "string"
+        WHITESPACE@57..58 " "
+        NAME_DEF@58..60
+          NAME@58..60 "id"
+      R_PAREN@60..61 ")"
+  NEWLINE@61..62 "\n"
+=== DIAGNOSTICS ===
+S020.name@3..3 ""
+    kind: tag
+    example: tag Posts
+S020.name@19..19 ""
+    kind: tag
+    example: tag Posts

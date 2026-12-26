@@ -12,7 +12,8 @@ fn the_names_of_a_condition_whose_if_is_forgotten_are_looked_up() {
     let no_if = error(S020::Word {
         word: "if",
         place: NoteId::AfterWord.with(["else"]),
-    });
+    })
+    .rewritten_as(" if");
     let file = |params: &str, header: &str, block: &str| {
         format!(
             "function void g() {{ }}\nfunction void f({params}) {{\n  if (a) {{ g() }} else«» {header} {{ {block} }}\n}}\n"

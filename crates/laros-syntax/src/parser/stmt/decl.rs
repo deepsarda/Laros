@@ -4,6 +4,7 @@ use laros_base::TextRange;
 use laros_diagnostics::{
     Message,
     messages::{S020, S065, S085},
+    words::Place,
 };
 
 use crate::SyntaxKind;
@@ -14,11 +15,11 @@ use crate::parser::stmt::contextual::at_declared_type;
 use crate::parser::stmt::contextual_stmt_at;
 use crate::parser::stmt::foreign_decl::at_foreign_declaration;
 use crate::parser::stmt::misplaced::{
-    at_foreign_head, parse_body_of_callback, refuse_foreign_head, refuse_parens,
+    at_parens_then_brace, refuse_parens, skip_parens_before_block,
 };
+use crate::parser::stmt::parse_block;
 use crate::parser::stmt::several;
-use crate::parser::type_scan::TypeNames;
-use crate::parser::{Checkpoint, CompletedMarker, Missing, Parser, decls, expr};
+use crate::parser::{Checkpoint, CompletedMarker, Parser, decls, expr};
 
 /// Where a value declaration stands. In a body it may take a modifier; a file's top level
 /// holds only constants, so a modifier word there is no declaration's (Language
@@ -141,7 +142,6 @@ fn parse_value_of(p: &mut Parser<'_>, site: ValueSite) {
     // One with a mistake of its own has that error alone, whether or not it has a value.
     let is_wrong = p.found_mistake_since(type_start);
     let type_span = p.span_since(type_start);
-    skip_type_args_below(p);
     if p.statement_ends_at_line_break(false) {
         // The line ended the declaration before its name (Language specification → Lexical
         // structure → Statements and line breaks), so the next line is a statement of its own.
@@ -231,19 +231,6 @@ pub(super) fn report_no_value(
         }
         None => p.error_at(message, at),
     }
-}
-
-/// The type arguments at the cursor, on the line below their type's name, as one error at their `<`:
-/// they open on the name's line (Language specification → Lexical structure → Statements and line
-/// breaks, rule 2). The name after them is still the declaration's.
-fn skip_type_args_below(p: &mut Parser<'_>) {
-    if !p.current_break_before() || p.scan_type_args_lookahead(0, TypeNames::Laros).is_none() {
-        return;
-    }
-    p.error_expected(Missing::NameOf("variable"));
-    let err = p.start();
-    decls::parse_type_arg_list(p);
-    err.complete(p, SyntaxKind::ERROR);
 }
 
 /// The value of a statement after its `=`, `after`. One that stops at its line's end has its error
@@ -357,15 +344,10 @@ pub(super) fn parse_effect_decl(p: &mut Parser<'_>) {
     let m = p.start();
     let word = p.current_range();
     p.bump(); // `effect`
-    refuse_foreign_head(p, "effect", word);
-    let has_block = parse_body_of_callback(p);
+    refuse_parens_of(p, "effect", word);
+    parse_block(p);
     parse_cleanup_clause(p);
-    let kind = if has_block {
-        SyntaxKind::EFFECT_DECL
-    } else {
-        SyntaxKind::ERROR
-    };
-    m.complete(p, kind);
+    m.complete(p, SyntaxKind::EFFECT_DECL);
 }
 
 /// The `cleanup { … }` at the cursor, after what it cleans up, if one stands there.
@@ -373,13 +355,20 @@ pub(super) fn parse_cleanup_clause(p: &mut Parser<'_>) {
     if !p.at_contextual_kw("cleanup") {
         return;
     }
-    if p.nth(1) == SyntaxKind::L_BRACE || at_foreign_head(p, 1) {
+    if p.nth(1) == SyntaxKind::L_BRACE || at_parens_then_brace(p, 1) {
         let cm = p.start();
         let word = p.current_range();
         p.bump();
-        refuse_foreign_head(p, "cleanup", word);
-        parse_body_of_callback(p);
+        refuse_parens_of(p, "cleanup", word);
+        parse_block(p);
         cm.complete(p, SyntaxKind::CLEANUP_CLAUSE);
+    }
+}
+
+/// Takes the parentheses between the `keyword` at `word`, just consumed, and its block, with one error at the word.
+fn refuse_parens_of(p: &mut Parser<'_>, keyword: &str, word: TextRange) {
+    if skip_parens_before_block(p).is_some() {
+        p.error_of_word(keyword, Place::CalledWord, word);
     }
 }
 

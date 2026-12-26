@@ -79,27 +79,6 @@ fn members_joined_with_a_comma_or_two_bars_are_one_error_at_it() {
     }
 }
 
-/// The type of a value isn't a union's name, on its line or below it.
-#[test]
-fn a_union_of_types_with_no_name_is_one_error_behind_its_word() {
-    for (name, members) in [("one_type", "number"), ("two_types", "number | string")] {
-        let input = format!("union\n  {members}\nrecord R {{ string s }}\n");
-        assert_parse(
-            &format!("nameless_union_of_{name}"),
-            Entry::File,
-            &input,
-            &[diag(
-                S020::Name {
-                    kind: "union",
-                    example: "union Size = Small | Large",
-                },
-                behind(&input, "union", 0),
-                "",
-            )],
-        );
-    }
-}
-
 #[test]
 fn a_member_of_a_package_with_no_name_after_its_dot_is_one_error_and_the_next_member_stays() {
     let input = "union A = stripe. | B\nrecord R { string s }\n";

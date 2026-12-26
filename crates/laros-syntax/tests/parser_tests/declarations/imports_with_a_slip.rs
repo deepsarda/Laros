@@ -16,72 +16,23 @@ const BELOW: &str = "record R { string s }\n";
 
 /// The brace that's missing is part of the names' list, so the names are still read.
 #[test]
-fn a_missing_brace_is_one_error_and_the_names_and_the_path_stay() {
-    fn left_open(input: &str) -> Diag {
-        diag(
-            S021::Bracket {
-                open: "{",
-                close: "}",
-            },
-            at(input, "{", 0),
-            "{",
-        )
-        .safe_over(behind(input, ",", 0), " }")
-    }
-    fn never_opened(input: &str) -> Diag {
-        diag(
-            S020::Bracket {
-                missing: "{",
-                place: NoteId::AfterWord.with(["import"]),
-            },
-            behind(input, "import", 0),
-            "",
-        )
-        .safe(" {")
-    }
-    for (broken, meant, error) in [
-        (
-            "import { a, from \"./a\"\n",
-            "import { a } from \"./a\"\n",
-            left_open as fn(&str) -> Diag,
-        ),
-        (
-            "import a } from \"./a\"\n",
-            "import { a } from \"./a\"\n",
-            never_opened,
-        ),
-        (
-            "import a, b } from \"./a\"\n",
-            "import { a, b } from \"./a\"\n",
-            never_opened,
-        ),
-    ] {
-        let input = format!("{broken}{BELOW}");
-        assert_reads_as(
-            Entry::File,
-            &input,
-            &format!("{meant}{BELOW}"),
-            &[],
-            &[error(&input)],
-        );
-    }
-}
-
-/// `type` is a word TypeScript writes there, and the `{` left out after it is a second mistake, which
-/// has the error of the test above. A line shows the earliest (docs/errors.md → One error for a line).
-#[test]
-fn an_import_of_types_with_no_brace_is_the_error_of_its_type_and_the_names_stay() {
-    let input = format!("import type A, B }} from \"./a\"\n{BELOW}");
+fn a_list_left_open_before_the_from_is_one_error_and_the_names_and_the_path_stay() {
+    let input = format!("import {{ a, from \"./a\"\n{BELOW}");
+    let left_open = diag(
+        S021::Bracket {
+            open: "{",
+            close: "}",
+        },
+        at(&input, "{", 0),
+        "{",
+    )
+    .safe_over(behind(&input, ",", 0), " }");
     assert_reads_as(
         Entry::File,
         &input,
-        &format!("import {{ A, B }} from \"./a\"\n{BELOW}"),
-        &["type"],
-        &[of_word(
-            "import type",
-            Place::Import,
-            at(&input, "import type", 0),
-        )],
+        &format!("import {{ a }} from \"./a\"\n{BELOW}"),
+        &[],
+        &[left_open],
     );
 }
 

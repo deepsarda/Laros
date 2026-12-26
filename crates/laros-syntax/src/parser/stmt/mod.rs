@@ -33,7 +33,6 @@ use laros_base::TextRange;
 use laros_diagnostics::{NoteId, messages::S021};
 
 use self::contextual::parse_contextual_stmt;
-use self::type_args_start::declares_with_type_args;
 use crate::SyntaxKind;
 use crate::parser::foreign::refuse_colon_of_assignment;
 use crate::parser::lines::LineItems;
@@ -69,7 +68,6 @@ pub(crate) use parens::{close_of_parens, parens_before_block};
 pub(super) use returns::{EarlyReturn, ReturnsAbove, in_value, skip_return_before_value};
 pub(super) use several::is_type_of_file;
 pub(crate) use then::{Branch, Then, eat_then};
-pub(super) use type_args_start::ConstantScans;
 pub(crate) use type_args_start::is_upper_type_args_stmt_start;
 
 /// What a list of statements belongs to: it decides what a few statement starts are.
@@ -377,8 +375,7 @@ pub(crate) fn parse_stmt(p: &mut Parser<'_>, list: StmtList) {
     if p.is_type_then_value_ident()
         || decl::at_type_with_no_name(p)
         || decl::at_misnamed_constant(p)
-        || (is_upper_type_args_stmt_start(p)
-            && (list != StmtList::Insertion || declares_with_type_args(p)))
+        || (list != StmtList::Insertion && is_upper_type_args_stmt_start(p))
     {
         decl::parse_value_decl(p);
     } else if junk::at_apostrophe(p) {

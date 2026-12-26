@@ -19,11 +19,11 @@ use crate::parser::decls::names::parse_new_name;
 use crate::parser::decls::params::{
     ParamSite, parse_param_list, parse_type_param_list, refuse_more_than_a_pair,
 };
-use crate::parser::decls::strings::{at_string, skip_string_left_open};
+use crate::parser::decls::parse_attributes;
+use crate::parser::decls::strings::{at_path_on_line, at_string, skip_string_left_open};
 use crate::parser::decls::typed_name::{at_typed_name_start, parse_typed_name};
 use crate::parser::decls::types::{NameAlone, parse_type_name, refuse_declaration_as_type};
 use crate::parser::decls::words_before::refuse_words_before_field;
-use crate::parser::decls::{parse_attributes, take_word_touching_string};
 use crate::parser::foreign::{Place, Takes};
 use crate::parser::{Missing, Parser, expr, stmt};
 
@@ -166,17 +166,13 @@ pub(super) fn parse_collection_decl(p: &mut Parser<'_>) -> SyntaxKind {
     } else {
         parse_name_alone(p, "A collection");
     }
-    if !(take_word_touching_string(p, "from")
-        || p.eat_contextual_kw("from")
-        || skip_string_left_open(p)
-        || p.found_mistake_since(from))
-    {
-        let has_path = at_string(p, 0) && !p.current_break_before();
-        p.error_expected(if has_path {
+    if !(p.eat_contextual_kw("from") || skip_string_left_open(p) || p.found_mistake_since(from)) {
+        let missing = if at_path_on_line(p) {
             Missing::Word("from")
         } else {
             Missing::ContentPath
-        });
+        };
+        p.error_expected(missing);
     }
     if at_string(p, 0) {
         expr::parse_string_expr(p);

@@ -12,7 +12,7 @@ use crate::parser::stmt::borrowed::at_bare_header;
 use crate::parser::stmt::junk::ends_line;
 use crate::parser::stmt::{
     StmtList, decl, foreign_decl, in_function, parens, parse_block, parse_block_after_response,
-    parse_expr_or_assign_stmt, parse_keyword_value_stmt,
+    parse_keyword_value_stmt,
 };
 use crate::parser::{Nest, Parser, decls, expr};
 
@@ -242,41 +242,26 @@ fn parse_block_with_wrong_header(p: &mut Parser<'_>) -> bool {
             parse_block_after_response(p);
             m.complete(p, SyntaxKind::AFTER_RESPONSE_STMT);
         }
-        "effect" if at_foreign_head(p, 1) => decl::parse_effect_decl(p),
+        "effect" if at_parens_then_brace(p, 1) => decl::parse_effect_decl(p),
         // A `mount` keeps the value it makes: code that runs once and keeps nothing is an `effect`.
-        "mount" if at_foreign_head(p, 1) => {
-            let m = p.start();
-            let word = p.current_range();
-            p.bump();
-            refuse_foreign_head(p, "mount", word);
-            parse_body_of_callback(p);
-            decl::parse_cleanup_clause(p);
-            m.complete(p, SyntaxKind::ERROR);
-        }
-        "mount" if p.nth(1) == SyntaxKind::L_BRACE => {
+        "mount" if p.nth(1) == SyntaxKind::L_BRACE || at_parens_then_brace(p, 1) => {
             let m = p.start();
             let word = p.current_range();
             p.error_of_word("mount", words::Place::CalledWord, word);
             p.bump();
+            skip_parens_before_block(p);
             parse_block(p);
             decl::parse_cleanup_clause(p);
             m.complete(p, SyntaxKind::ERROR);
         }
         // What it cleans up after stands before it, and takes it with it.
-        "cleanup" if p.nth(1) == SyntaxKind::L_BRACE || at_foreign_head(p, 1) => {
+        "cleanup" if p.nth(1) == SyntaxKind::L_BRACE || at_parens_then_brace(p, 1) => {
             let m = p.start();
             let word = p.current_range();
-            if holds_open_string(p, 1) {
-                p.bump();
-                read_head_with_open_string(p);
-            } else {
-                p.error_leftover(word);
-                p.bump();
-                if let Some(head) = skip_foreign_head(p) {
-                    p.cover(head);
-                }
-            }
-            parse_body_of_callback(p);
+            p.error_leftover(word);
+            p.bump();
+            skip_parens_before_block(p);
+            parse_block(p);
             m.complete(p, SyntaxKind::ERROR);
         }
         _ => return false,
@@ -321,99 +306,28 @@ fn parse_broken_timer(p: &mut Parser<'_>) {
 }
 
 /// Whether `( … ) {` stands at lookahead token `n`, on the line of the one before.
-fn at_parens_then_brace(p: &mut Parser<'_>, n: usize) -> bool {
+pub(super) fn at_parens_then_brace(p: &mut Parser<'_>, n: usize) -> bool {
     !p.nth_break_before(n) && parens::parens_then_brace(p, n)
-}
-
-/// Whether the `() =>` of a callback stands at lookahead token `n`, on the line of the word before it, as
-/// another language's `effect () => { … }` has one. It may be `async`.
-fn at_callback(p: &mut Parser<'_>, n: usize) -> bool {
-    let open = n + usize::from(p.nth(n) == SyntaxKind::KW_ASYNC);
-    !p.nth_break_before(n)
-        && !p.nth_break_before(open)
-        && parens::after_parens(p, open).is_some_and(|after| after.kind == SyntaxKind::FAT_ARROW)
-}
-
-/// Whether a word that has only its block in Laros, like `effect`, has more before it at lookahead token
-/// `n`: a [callback's `() =>`](at_callback), or the parentheses of a call, `effect() { … }`.
-pub(super) fn at_foreign_head(p: &mut Parser<'_>, n: usize) -> bool {
-    at_callback(p, n) || at_parens_then_brace(p, n)
-}
-
-/// Takes what [stands before the block](at_foreign_head) at the cursor, if anything does, as an error
-/// node. Its error is the caller's.
-fn skip_foreign_head(p: &mut Parser<'_>) -> Option<TextRange> {
-    if !at_foreign_head(p, 0) {
-        return None;
-    }
-    let from = p.checkpoint();
-    let err = p.start();
-    p.eat(SyntaxKind::KW_ASYNC);
-    skip_brackets(p);
-    p.eat(SyntaxKind::FAT_ARROW);
-    err.complete(p, SyntaxKind::ERROR);
-    p.span_since(from)
-}
-
-/// Whether a string is left open in the [head](at_foreign_head) at lookahead token `n`.
-fn holds_open_string(p: &mut Parser<'_>, n: usize) -> bool {
-    let open = n + usize::from(p.nth(n) == SyntaxKind::KW_ASYNC);
-    at_foreign_head(p, n) && parens::hold_open_string(p, open)
-}
-
-/// Reads the [head](at_foreign_head) at the cursor that a string is left open in. That string's error
-/// is the one, since it took what makes the head another language's (Compiler → 10. The front end →
-/// The parser → Recovery, rule 3). The block it opened is the token at the cursor from then on.
-fn read_head_with_open_string(p: &mut Parser<'_>) {
-    let err = p.start();
-    p.eat(SyntaxKind::KW_ASYNC);
-    expr::parse_arg_list(p);
-    err.complete(p, SyntaxKind::ERROR);
-    let _ = p.at_swallowed_brace();
-}
-
-/// [Takes](skip_foreign_head) what stands between the `keyword` at `word`, just consumed, and its block, with
-/// one error at the word.
-pub(super) fn refuse_foreign_head(p: &mut Parser<'_>, keyword: &str, word: TextRange) {
-    if holds_open_string(p, 0) {
-        read_head_with_open_string(p);
-        return;
-    }
-    if let Some(head) = skip_foreign_head(p) {
-        p.error_of_word(keyword, words::Place::CalledWord, word);
-        p.cover(head);
-    }
-}
-
-/// What a callback runs, after its `=>`: a block, or a value on its line. Returns whether it's a block.
-pub(super) fn parse_body_of_callback(p: &mut Parser<'_>) -> bool {
-    let is_block = p.at(SyntaxKind::L_BRACE);
-    if is_block {
-        parse_block(p);
-    } else if p.eat_swallowed_block() {
-        return true; // a string left open before the `=>` took it, as in `effect("x) => {`
-    } else if !ends_line(p, 0) {
-        in_function(p, parse_expr_or_assign_stmt);
-    }
-    is_block
 }
 
 /// Takes the parentheses at the cursor, if any, as one error node with one error.
 pub(super) fn refuse_parens(p: &mut Parser<'_>) {
-    if !p.at(SyntaxKind::L_PAREN) || p.current_break_before() {
-        return;
-    }
-    if parens::hold_open_string(p, 0) {
-        read_head_with_open_string(p);
-        return;
-    }
-    let err = p.start();
-    let from = p.checkpoint();
-    skip_brackets(p);
-    if let Some(parens) = p.span_since(from) {
+    if let Some(parens) = skip_parens_before_block(p) {
         p.error_leftover_to_remove(parens);
     }
+}
+
+/// Takes the parentheses at the cursor, if any, between a word that has only its block in Laros and that
+/// block, as in `effect() { … }`. Their error is the caller's.
+pub(super) fn skip_parens_before_block(p: &mut Parser<'_>) -> Option<TextRange> {
+    if !p.at(SyntaxKind::L_PAREN) || p.current_break_before() {
+        return None;
+    }
+    let from = p.checkpoint();
+    let err = p.start();
+    skip_brackets(p);
     err.complete(p, SyntaxKind::ERROR);
+    p.span_since(from)
 }
 
 /// Takes the parentheses or the braces at the cursor with all that's in them, which is part of an

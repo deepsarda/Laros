@@ -6,12 +6,16 @@ use laros_diagnostics::{NoteId, messages::S020};
 
 use crate::{Diag, Entry, assert_errors, at, diag};
 
-/// The error over `text`. The spaces in front of it on its line go too.
+/// The error over `text`. Its quick fix takes that out, with the spaces in front of it on its line. Over several
+/// lines there's none.
 fn cannot_start(input: &str, text: &str) -> Diag {
     let place = at(input, text, 0);
     let from = input[..place.start].trim_end_matches(' ').len();
     let found = NoteId::This;
     let error = diag(S020::Leftover { found }, place.clone(), text);
+    if text.contains('\n') {
+        return error;
+    }
     if from == place.start {
         error.not_safe("")
     } else {

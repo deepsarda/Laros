@@ -143,9 +143,20 @@ fn at_else_at_if_after_an_if_statement() {
 /// "Then read as `if`, `else`, `for`, `match`, with the `@` left in the tree, so nothing after it
 /// breaks" (Where the grammar alone can't choose): in a statement with a mistake of its own, the `@` is
 /// found, and then what's found with no `@` there. The `@` comes first, so it's the one of its line.
-#[track_caller]
-fn assert_the_at_is_one_more_mistake(statements: &[&str]) {
-    for statement in statements {
+#[test]
+fn a_mistake_after_the_at_is_found_beside_it() {
+    for statement in [
+        "if (a == ) { c() }",
+        "if (a b) { c() }",
+        "if (a)) { c() }",
+        "if a { c() }",
+        "if (a == 'b') { c() }",
+        "if (a) { c( }",
+        "if (a) { \"abc }",
+        "for (a of b) { c() }",
+        "for (string a in b) { c() }",
+        "match (a b) { _ => 1 }",
+    ] {
         let without = format!("{statement}\nd()\n");
         let own = check(Entry::Body, &without);
         assert_eq!(own.diags.len(), 1, "{without}");
@@ -162,30 +173,4 @@ fn assert_the_at_is_one_more_mistake(statements: &[&str]) {
         assert_eq!(checked.found, found, "{with}");
         assert_eq!(checked.diags, first_of_each_line(&with, &found), "{with}");
     }
-}
-
-#[test]
-fn a_mistake_after_the_at_is_found_beside_it() {
-    assert_the_at_is_one_more_mistake(&[
-        "if (a == ) { c() }",
-        "if (a b) { c() }",
-        "if (a)) { c() }",
-        "if a { c() }",
-        "if (a == 'b') { c() }",
-        "if (a) { c( }",
-        "if (a) { \"abc }",
-        "for (a of b) { c() }",
-        "for (string a in b) { c() }",
-        "match (a b) { _ => 1 }",
-    ]);
-}
-
-#[test]
-fn a_header_cut_short_after_the_at_is_found_beside_it() {
-    assert_the_at_is_one_more_mistake(&[
-        "if (a { c() }",
-        "for (string a of b { c() }",
-        "if (a == \"b) {\n  c()\n}",
-        "match (f(\"b)) {\n  _ => 1\n}",
-    ]);
 }

@@ -2,10 +2,7 @@
 //! specification → Modules → Imports; Language specification → Declarations → The order of parts).
 
 use laros_base::TextRange;
-use laros_diagnostics::{
-    NoteId,
-    messages::{S020, S115, S117},
-};
+use laros_diagnostics::messages::{S115, S117};
 
 use crate::SyntaxKind;
 use crate::parser::decls::constants::parse_misnamed;
@@ -23,7 +20,7 @@ use crate::parser::decls::words_before::{
 use crate::parser::decls::{dispatch, parse_attribute, parse_attributes, setup};
 use crate::parser::lines::first_line_of;
 use crate::parser::stmt::{KeywordPlace, ValueSite, read_misspelled_keyword};
-use crate::parser::{Checkpoint, Marker, Parser, note, quoted, stmt};
+use crate::parser::{Checkpoint, Marker, Parser, stmt};
 
 /// Parses a complete Laros file (`SOURCE_FILE`): imports, then declarations and setup
 /// statements, one per line or with a `;` between two on one line.
@@ -136,7 +133,7 @@ fn parse_file_item(p: &mut Parser<'_>, exported: Option<&str>) -> SyntaxKind {
             return SyntaxKind::ERROR;
         }
         default = exports && refuse_default(p, word);
-        refuse_more_of_prefix(p, word);
+        refuse_more_of_prefix(p);
         read_misspelled_keyword(p, KeywordPlace::Declaration);
     }
     refuse_words_in_front(p);
@@ -223,11 +220,10 @@ fn broke_off(p: &mut Parser<'_>, from: Checkpoint) -> bool {
     !closed && !p.at(SyntaxKind::NAME) && !dispatch::ends_or_starts_item(p, 0)
 }
 
-/// Attributes or another `export` or `expose` after the one at `word`, on its line: one error.
-/// The attributes still are the declaration's.
-fn refuse_more_of_prefix(p: &mut Parser<'_>, word: TextRange) {
+/// Attributes or another `export` or `expose` behind the first one, on its line: one error. The attributes
+/// still are the declaration's.
+fn refuse_more_of_prefix(p: &mut Parser<'_>) {
     let from = p.checkpoint();
-    let attributes = p.at(SyntaxKind::AT);
     while !p.current_break_before() {
         match p.current() {
             SyntaxKind::AT => parse_attribute(p),
@@ -239,23 +235,11 @@ fn refuse_more_of_prefix(p: &mut Parser<'_>, word: TextRange) {
             _ => break,
         }
     }
-    let Some(range) = p.span_since(from) else {
-        return;
-    };
-    if p.found_mistake_since(from) {
-        return;
+    if !p.found_mistake_since(from)
+        && let Some(more) = p.span_since(from)
+    {
+        p.error_leftover(more);
     }
-    if !attributes {
-        p.error_leftover_to_remove(range);
-        return;
-    }
-    let more = p.quote(range);
-    let message = S020::WithAdvice {
-        expected: note(NoteId::ADeclaration),
-        found: quoted(more.clone()),
-        fix: NoteId::WriteItBefore.with([more, p.quote(word)]),
-    };
-    p.error_at(message, range);
 }
 
 /// Whether nothing an attribute, `export` or `expose` can stand before follows it: the end of the

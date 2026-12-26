@@ -20,14 +20,6 @@ macro_rules! declaration_notes {
 
             /// `theme dark { … }`.
             ATheme => "a theme",
-
-            /// The fix for an attribute after `export`: `«0»` is the attribute, and `«1»` the word
-            /// it stands after.
-            WriteItBefore => "Write `«0»` before `«1»`.",
-
-            /// The fix for a word that touches the string after it: `«0»` is the word.
-            SpaceBeforeString => "Put a space after `«0»`: a name that touches a string tags it.",
-
         }
     };
 }

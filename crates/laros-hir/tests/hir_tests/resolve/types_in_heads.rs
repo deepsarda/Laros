@@ -232,26 +232,13 @@ fn a_nested_functions_constraint_is_reported_once() {
     );
 }
 
-/// `everyFrame(Duration step) { … }` with no name after its type: the missing name is the
-/// syntax's error, and the unknown type its own, each once.
+/// `everyFrame(Duration step) { … }` with another type.
 #[test]
-fn a_timers_unknown_type_and_its_missing_name_are_one_error_each() {
-    let src = beside_order("component C() {\n  everyFrame(Ordr) { }\n  <p>a</p>\n}\n");
+fn a_timers_unknown_type_is_reported_once() {
+    let src = beside_order("component C() {\n  everyFrame(Ordr step) { }\n  <p>a</p>\n}\n");
     assert_eq!(
         reported("components/c.component.lr", &src),
-        [
-            Reported {
-                at: {
-                    let ty = at(&src, "Ordr", 0);
-                    ty.end..ty.end
-                },
-                ..Reported::saying(S065::Value {
-                    sign: "Ordr",
-                    what: NoteId::MissingName
-                })
-            },
-            no_type(&src, "Ordr", 0, Some("Order")),
-        ]
+        [no_type(&src, "Ordr", 0, Some("Order"))]
     );
 }
 

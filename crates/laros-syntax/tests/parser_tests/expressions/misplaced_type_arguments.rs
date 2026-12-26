@@ -8,7 +8,7 @@ use laros_diagnostics::{
 };
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// The error at the `nth` `<number>` of `input`.
 fn misplaced(input: &str, nth: usize) -> Diag {
@@ -89,17 +89,7 @@ fn type_arguments_on_the_line_below_a_functions_name_are_one_error_inside_bracke
 
 /// "`List` above `<string> names` is an error, and a line may break anywhere inside the `< >`."
 #[test]
-fn a_declarations_type_arguments_on_the_line_below_its_type_are_one_error() {
-    let input = "List\n<string> names = []\ny = 2\n";
-    let expected = [diag(
-        S020::NameAfterAType { kind: "variable" },
-        behind(input, "List", 0),
-        "",
-    )];
-    let name = "type_arguments_below_a_declarations_type";
-    let checked = assert_parse(name, Entry::Body, input, &expected);
-    assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 1);
-
+fn a_line_may_break_anywhere_inside_a_declarations_type_arguments() {
     let input = "List<\n  string\n> names = []\nMap<string,\n  number> m = {}\n";
     let name = "line_breaks_inside_type_arguments";
     let checked = assert_parse(name, Entry::Body, input, &[]);

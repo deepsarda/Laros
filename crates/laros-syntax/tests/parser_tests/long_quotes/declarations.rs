@@ -11,10 +11,8 @@ use super::{Row, assert_rows, row};
 pub(super) fn rows() -> Vec<Row> {
     vec![
         row(
-            S020::WithAdvice {
-                expected: NoteId::ADeclaration,
+            S020::Leftover {
                 found: NoteId::Quoted.with(["QUOTE"]),
-                fix: NoteId::WriteItBefore.with(["@NAME", "export"]),
             },
             File,
             "export «@NAME» function void f() { }\n",

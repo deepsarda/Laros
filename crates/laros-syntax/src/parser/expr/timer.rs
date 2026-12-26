@@ -13,7 +13,7 @@ use laros_diagnostics::{NoteId, messages::S065};
 use crate::SyntaxKind;
 use crate::parser::expr::args::parse_args;
 use crate::parser::expr::atoms::parse_path_expr;
-use crate::parser::foreign::{Pair, Place, Takes, pair_at, parse_pair, report_no_type};
+use crate::parser::foreign::{Pair, Place, pair_at, parse_pair};
 use crate::parser::{CompletedMarker, HeaderEnd, Nest, Parser, decls, stmt};
 
 /// Whether `after(`, `every(` or `everyFrame(` stands at the cursor.
@@ -98,27 +98,18 @@ pub(super) fn parse_timer_or_call(p: &mut Parser<'_>) -> CompletedMarker {
 }
 
 /// Whether the parentheses after an `everyFrame` hold a type and a name. Written as in another
-/// language, or with only one of the two, they have a body after them, as no call does.
+/// language, they have a body after them, as no call does.
 fn at_frame_header(p: &mut Parser<'_>) -> bool {
     if let Some(after_type) = p.scan_type_lookahead(2)
         && p.nth(after_type) == SyntaxKind::NAME
     {
         return true;
     }
-    let alone = 2 + usize::from(p.nth(2) == SyntaxKind::NAME);
-    let close = pair_at(p, 2, Place::Alone)
+    pair_at(p, 2, Place::Alone)
         .and_then(Pair::end)
-        .unwrap_or(alone);
-    p.nth(close) == SyntaxKind::R_PAREN && p.nth(close + 1) == SyntaxKind::L_BRACE
-}
-
-/// Whether the parentheses hold a lowercase name and nothing else, which no type is.
-fn at_name_alone(p: &mut Parser<'_>) -> bool {
-    p.at(SyntaxKind::NAME)
-        && p.nth(1) == SyntaxKind::R_PAREN
-        && !p
-            .current_text()
-            .starts_with(|c: char| c.is_ascii_uppercase())
+        .is_some_and(|close| {
+            p.nth(close) == SyntaxKind::R_PAREN && p.nth(close + 1) == SyntaxKind::L_BRACE
+        })
 }
 
 /// `everyFrame(Duration step) { … }`. Its parameter is always a `Duration` (API reference → 12.4
@@ -133,12 +124,7 @@ fn parse_every_frame(p: &mut Parser<'_>) -> CompletedMarker {
             parse_pair(p, pair);
             return;
         }
-        if at_name_alone(p) {
-            let name = p.current_range();
-            report_no_type(p, name, Takes::AnyType);
-        } else {
-            let _ = decls::parse_type_of_value(p);
-        }
+        let _ = decls::parse_type_of_value(p);
         decls::parse_name_def(p);
     });
     stmt::parse_body_after(p, header, stmt::parse_block);

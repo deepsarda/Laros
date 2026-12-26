@@ -150,8 +150,6 @@ S020.attribute-on-a-parameter: A parameter can't have an attribute
     - To check a value, put it in a record, whose fields can have them, for example: `record NewUser { @length(max: 50) string name }`. Then take a `NewUser` here.
     - If you don't need it, take it out.
       laros fix takes it out
-S020.with-advice: expected «expected», found «found»
-    - «fix»
 S021.brace: This `{` is never closed
     - Add the missing `}` where the block ends. If this one looks fine, check the other blocks nearby: Laros goes by how the lines are indented.
 S021.bracket: This `«open»` is never closed

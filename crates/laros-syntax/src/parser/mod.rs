@@ -46,7 +46,7 @@ pub(crate) use ahead::is_left_open;
 use cursor::CodeFrom;
 pub(crate) use cursor::{
     Checkpoint, ClosingTags, CompletedMarker, HoleEnd, Marker, Missing, OuterEnd, Parser, note,
-    quoted, token,
+    quoted,
 };
 pub use decls::runs_on_a_server;
 pub(crate) use markup::{CATCH_NAMES, is_boundary};

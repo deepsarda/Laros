@@ -6,7 +6,6 @@ use laros_base::TextRange;
 use laros_diagnostics::messages::{S034, S065, S075};
 
 use crate::SyntaxKind;
-use crate::parser::ahead::code_at;
 use crate::parser::stmt::bodies::{Bodies, BodyOf};
 use crate::parser::stmt::missing_if::{at_else_without_if, report_missing_if};
 use crate::parser::stmt::{StmtList, borrowed, in_while, misspelled, parens, parse_block_inner};
@@ -59,12 +58,8 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
     let mut open_markers = Vec::new();
     loop {
         let if_m = p.start();
-        let is_said = eat_stray_at_before_header(p);
-        let from = p.checkpoint();
+        eat_stray_at(p);
         let header = parse_if_header(p);
-        if is_said {
-            p.repeat_errors_since(from);
-        }
         let header = bodies.eat_then(p, header);
         bodies.parse_after(p, header, BodyOf::If);
         open_markers.push((if_m, SyntaxKind::IF_STMT));
@@ -109,42 +104,6 @@ pub(crate) fn parse_if_header(p: &mut Parser<'_>) -> HeaderEnd {
         borrowed::refuse_word(p);
     }
     parse_condition(p, "if")
-}
-
-/// Eats the `@` that code refuses before a keyword, and returns whether its error stands for what the
-/// keyword's header lacks. It does with `@if (` or `@if (done` and nothing after it, a header just
-/// begun: whoever writes it takes the place for markup, and hasn't got to the `)`.
-pub(super) fn eat_stray_at_before_header(p: &mut Parser<'_>) -> bool {
-    eat_stray_at(p) && p.nth(1) == SyntaxKind::L_PAREN && is_header_just_begun(p, 1)
-}
-
-/// Whether the text ends inside the header whose `(` is lookahead token `open`, or a bracket around
-/// the header does, with no `)`. A `{` or a string left open says that the header was written whole,
-/// so what it lacks is a mistake of its own. So does a header too long to tell.
-fn is_header_just_begun(p: &mut Parser<'_>, open: usize) -> bool {
-    const LONGEST: usize = 64;
-    let mut at = usize::from(p.nth_range(open).start());
-    let mut waiting = Vec::new();
-    for _ in 0..LONGEST {
-        let token = code_at(p, at);
-        at = token.end;
-        match token.kind {
-            SyntaxKind::L_PAREN => waiting.push(SyntaxKind::R_PAREN),
-            SyntaxKind::L_BRACKET => waiting.push(SyntaxKind::R_BRACKET),
-            SyntaxKind::L_BRACE | SyntaxKind::STRING_OPEN => return false,
-            SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE => {
-                if waiting.pop() != Some(token.kind) {
-                    return true;
-                }
-                if waiting.is_empty() {
-                    return false;
-                }
-            }
-            SyntaxKind::EOF => return true,
-            _ => {}
-        }
-    }
-    false
 }
 
 /// An `else` that follows no `if` block, an `@else` in code included (its `@` gets `S034`

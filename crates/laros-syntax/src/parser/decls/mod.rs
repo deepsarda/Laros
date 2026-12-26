@@ -38,7 +38,6 @@ mod value_as_body;
 mod words_before;
 
 use self::attributes::parse_attributes;
-use self::imports::take_word_touching_string;
 
 pub(crate) use self::attributes::parse_attribute;
 pub(crate) use self::config::parse_config_entries;

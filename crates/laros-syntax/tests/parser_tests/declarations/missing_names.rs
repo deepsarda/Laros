@@ -3,15 +3,14 @@
 //!
 //! The word is a keyword only before a name (Lexical structure → Keywords → Contextual
 //! keywords), so without one it could be a use of a name of yours. What follows tells the two
-//! apart: a parameter, a body or a union's members make it a declaration, with one error where the
+//! apart: a parameter or a body makes it a declaration, with one error where the
 //! name goes, right behind the word, and everything after it is read as usual. `component(x)` is still a
 //! call.
 
-use laros_diagnostics::messages::{S020, S108};
+use laros_diagnostics::messages::S020;
 use laros_syntax::SyntaxKind;
 
-use crate::type_errors::{no_type, type_behind};
-use crate::{Entry, assert_errors, assert_parse, at, behind, diag};
+use crate::{Entry, assert_errors, assert_parse, behind, diag};
 
 #[test]
 fn a_component_page_layout_or_function_with_no_name_keeps_its_parameters_and_its_body() {
@@ -132,45 +131,17 @@ fn a_declaration_with_braces_and_no_name_keeps_its_members() {
 }
 
 #[test]
-fn a_union_or_a_tag_with_no_name_keeps_its_cases_and_its_parameters() {
+fn a_tag_with_no_name_keeps_its_parameters() {
     let input = concat!(
-        "union = Circle(number radius) | Rect\n",
-        "union = | A | B\n",
-        "union = type User | Guest\n",
         "tag (string id)\n",
         "tag (@owner UserId owner)\n",
-        "union Ok = A | B\n",
         "tag Fine(string id)\n",
     );
     assert_parse(
-        "nameless_unions_and_tags",
+        "nameless_tags",
         Entry::File,
         input,
         &[
-            diag(
-                S020::Name {
-                    kind: "union",
-                    example: "union Size = Small | Large",
-                },
-                behind(input, "union", 0),
-                "",
-            ),
-            diag(
-                S020::Name {
-                    kind: "union",
-                    example: "union Size = Small | Large",
-                },
-                behind(input, "union", 1),
-                "",
-            ),
-            diag(
-                S020::Name {
-                    kind: "union",
-                    example: "union Size = Small | Large",
-                },
-                behind(input, "union", 2),
-                "",
-            ),
             diag(
                 S020::Name {
                     kind: "tag",
@@ -192,12 +163,11 @@ fn a_union_or_a_tag_with_no_name_keeps_its_cases_and_its_parameters() {
 }
 
 #[test]
-fn a_missing_name_is_one_error_after_export_or_an_attribute_and_before_a_clause() {
+fn a_missing_name_is_one_error_after_export_or_an_attribute_and_before_type_parameters() {
     let input = concat!(
         "export component (string title) { <p>a</p> }\n",
         "@title(\"a\") page (string a) { <p>a</p> }\n",
         "expose function void (string a) requires Viewer { }\n",
-        "component () uses Theme { <p>a</p> }\n",
         "component <T>(T a) { <p>a</p> }\n",
         "component <!-- no name --> (string a) { <p>a</p> }\n",
         "export component Ok() uses Theme { <p>a</p> }\n",
@@ -244,48 +214,6 @@ fn a_missing_name_is_one_error_after_export_or_an_attribute_and_before_a_clause(
                     example: "component Card()",
                 },
                 behind(input, "component", 2),
-                "",
-            ),
-            diag(
-                S020::Name {
-                    kind: "component",
-                    example: "component Card()",
-                },
-                behind(input, "component", 3),
-                "",
-            ),
-        ],
-    );
-}
-
-/// A clause may stand on lines of its own, and still shows that the word starts a declaration.
-#[test]
-fn a_component_with_no_name_and_its_clause_over_lines_is_one_error() {
-    let input = concat!(
-        "component () requires\n",
-        "  Viewer { <p>a</p> }\n",
-        "component ()\n",
-        "  requires Viewer { <p>b</p> }\n",
-        "record R { string s }\n",
-    );
-    assert_errors(
-        Entry::File,
-        input,
-        &[
-            diag(
-                S020::Name {
-                    kind: "component",
-                    example: "component Card()",
-                },
-                behind(input, "component", 0),
-                "",
-            ),
-            diag(
-                S020::Name {
-                    kind: "component",
-                    example: "component Card()",
-                },
-                behind(input, "component", 1),
                 "",
             ),
         ],
@@ -359,60 +287,6 @@ fn a_function_with_no_name_in_a_body_an_interface_or_an_impl_is_one_error() {
                 behind(input, "void", 4),
                 "",
             ),
-        ],
-    );
-}
-
-/// The parameters have mistakes of their own, and each is reported on its own line.
-#[test]
-fn a_nameless_component_written_as_in_react_has_the_errors_of_its_parameters_too() {
-    let input = concat!(
-        "component (\n  { title, size = 1 }\n) { <p>a</p> }\n",
-        "component (\n  label: string\n) { <p>a</p> }\n",
-        "component (\n  name\n) { <p>a</p> }\n",
-    );
-    assert_parse(
-        "nameless_components_as_in_react",
-        Entry::File,
-        input,
-        &[
-            diag(
-                S020::Name {
-                    kind: "component",
-                    example: "component Card()",
-                },
-                behind(input, "component", 0),
-                "",
-            ),
-            diag(
-                S108::Component {
-                    example: "component Card(string title, number price)",
-                },
-                at(input, "{ title, size = 1 }", 0),
-                "{ title, size = 1 }",
-            ),
-            diag(
-                S020::Name {
-                    kind: "component",
-                    example: "component Card()",
-                },
-                behind(input, "component", 1),
-                "",
-            ),
-            type_behind(
-                at(input, "label: string", 0).start,
-                "label: string",
-                "string label",
-            ),
-            diag(
-                S020::Name {
-                    kind: "component",
-                    example: "component Card()",
-                },
-                behind(input, "component", 2),
-                "",
-            ),
-            no_type(input, "name", 0),
         ],
     );
 }

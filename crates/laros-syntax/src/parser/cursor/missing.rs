@@ -3,7 +3,7 @@
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    Arg, Edit, Message, NoteId,
+    Arg, Diagnostic, Edit, Message, NoteId,
     messages::{S020, S065},
 };
 
@@ -320,11 +320,21 @@ impl Parser<'_> {
         self.error_at(S020::Leftover { found }, range);
     }
 
-    /// [`Self::error_leftover`] for text that the line is right without: the quick fix takes it out.
+    /// [`Self::error_leftover`] for text that the line is right without: the [quick fix](Self::edit_to_remove)
+    /// takes it out.
     pub(crate) fn error_leftover_to_remove(&mut self, range: TextRange) {
         let found = self.leftover_in_words(range);
-        let removed = self.with_blanks_before(range);
-        self.error_with_unsafe_fix(S020::Leftover { found }, range, removed, "");
+        let mut error = Diagnostic::new(S020::Leftover { found }, self.anchor(range));
+        error.edit = self.edit_to_remove(range);
+        self.record(error, range);
+    }
+
+    /// Takes out the text at `range`. Nothing takes out text over several lines: there, somebody wrote more
+    /// than the few signs that are too many.
+    pub(in crate::parser) fn edit_to_remove(&self, range: TextRange) -> Option<Edit> {
+        let is_on_a_line = !self.text()[range].contains(['\n', '\r']);
+        let removed = self.anchor(self.with_blanks_before(range));
+        is_on_a_line.then(|| Edit::unsafe_replace(removed, ""))
     }
 
     /// `range` with the blanks before it, which nothing needs once it's taken out.

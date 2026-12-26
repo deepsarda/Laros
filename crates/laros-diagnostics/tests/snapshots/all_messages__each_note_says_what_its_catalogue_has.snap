@@ -113,5 +113,3 @@ OctalDigits: the digits 0 to 7
 Type: type
 ReturnType: return type
 ATheme: a theme
-WriteItBefore: Write `«0»` before `«1»`.
-SpaceBeforeString: Put a space after `«0»`: a name that touches a string tags it.

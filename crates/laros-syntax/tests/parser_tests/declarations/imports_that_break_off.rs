@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S021, S065, S095},
+    messages::{S020, S021, S065},
 };
 
 use crate::reads_as::assert_reads_as;
@@ -203,34 +203,21 @@ fn from_is_a_name_like_any_other_in_an_import() {
     assert_parse("import_of_names_that_are_from", Entry::File, input, &[]);
 }
 
-/// `from"./a"` is how a tagged string is written (Lexical structure → Tagged strings), and the
-/// `from` is plainly meant.
+/// `from"./a"` is how a tagged string is written (Lexical structure → Tagged strings), so the import still
+/// lacks its `from`.
 #[test]
-fn a_from_that_touches_its_path_is_one_error_beside_or_below_a_keyword_as_a_name() {
-    let input = concat!(
-        "import { a } from\"./a\"\n",
-        "import if from\"./b\"\n",
-        "import {\n  if\n} from\"./c\"\n",
-        "record R { string s }\n",
-    );
-    let touching = |written: &str| {
-        diag(
-            S020::WithAdvice {
-                expected: NoteId::Quoted.with(["from"]),
-                found: NoteId::Quoted.with([written]),
-                fix: NoteId::SpaceBeforeString.with(["from"]),
-            },
-            at(input, written, 0),
-            written,
-        )
-    };
-    let keyword = |nth| diag(S095 { name: "if" }, at(input, "if", nth), "if");
-    let [a, b, c] = ["from\"./a\"", "from\"./b\"", "from\"./c\""].map(touching);
-    let checked = assert_parse(
-        "import_from_touching_its_path",
-        Entry::File,
-        input,
-        &[a.clone(), keyword(0), keyword(1), c.clone()],
-    );
-    assert_eq!(checked.found, [a, keyword(0), b, keyword(1), c]);
+fn an_import_whose_from_touches_its_path_lacks_the_from() {
+    for (import, before) in [
+        ("import { a } from\"./a\"", "}"),
+        ("import b from\"./b\"", "b"),
+    ] {
+        let input = format!("{import}\nrecord R {{ string s }}\n");
+        let place = match before {
+            "}" => NoteId::Here.into(),
+            name => NoteId::AfterWord.with([name]),
+        };
+        let word = "from";
+        let missing = diag(S020::Word { word, place }, behind(&input, before, 0), "");
+        assert_errors(Entry::File, &input, &[missing.safe(" from")]);
+    }
 }

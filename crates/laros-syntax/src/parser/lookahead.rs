@@ -128,8 +128,8 @@ impl Parser<'_> {
 
     /// Bounded lookahead checking Language specification → Markup → Modes → Where a tag can start
     /// (rule 3): In an expression after a name, `<` opens type arguments iff `< TypeList > (`
-    /// holds. In `f<>()` the types are what's missing, and in `f<int>()` they're another
-    /// language's.
+    /// holds. In `f<>()` the types are what's missing, and in `f<int>()` they're another language's: they touch
+    /// the signs around them, and no comparison is right like that. But `f(a<int, int>(b))` may be two.
     pub(crate) fn is_expr_type_args_call(&mut self) -> bool {
         if !self.at(SyntaxKind::LT) {
             return false;
@@ -140,39 +140,20 @@ impl Parser<'_> {
         if let Some(after_gt) = self.scan_type_args_lookahead(0, TypeNames::Laros) {
             return self.nth(after_gt) == SyntaxKind::L_PAREN;
         }
-        self.is_call_with_foreign_types()
-    }
-
-    /// Whether the `<` at the cursor opens type arguments written as in another language,
-    /// `parse<int>(` or `parse<string[]>(`. By rule 3 it's less-than, so this takes only what's
-    /// never right as that: one type, since `a<int>(b)` would compare a comparison, or a list with
-    /// more in it than names. `both(a<int, int>(b))` may be two comparisons of a value called `int`.
-    /// The `<` touches a name before it and the `>` the `(`, as no less-than of the formatter's does.
-    fn is_call_with_foreign_types(&mut self) -> bool {
-        let before = usize::from(self.current_range().start());
-        let is_in_name = |c: char| c.is_alphanumeric() || c == '_';
-        if !self.text()[..before].ends_with(is_in_name) {
-            return false;
-        }
         let Some(after_gt) = self.scan_type_args_lookahead(0, TypeNames::Foreign) else {
             return false;
         };
+        let compares = self.nth(2) == SyntaxKind::COMMA
+            && (1..after_gt - 1).all(|n| {
+                matches!(
+                    self.nth(n),
+                    SyntaxKind::NAME | SyntaxKind::DOT | SyntaxKind::COMMA
+                )
+            });
         self.nth(after_gt) == SyntaxKind::L_PAREN
+            && !self.blank_before_current()
             && self.nth_is_contiguous_with_prev(after_gt)
-            && !self.is_list_of_names(1, after_gt - 1)
-    }
-
-    /// Whether lookahead tokens `from` to `end` are several names with a `,` between them.
-    fn is_list_of_names(&mut self, from: usize, end: usize) -> bool {
-        let mut several = false;
-        for n in from..end {
-            match self.nth(n) {
-                SyntaxKind::COMMA => several = true,
-                SyntaxKind::NAME | SyntaxKind::DOT => {}
-                _ => return false,
-            }
-        }
-        several
+            && !compares
     }
 
     /// Lookahead: `Type lowercase_name` at index 0 on the same line (starts a `ValueDecl` or

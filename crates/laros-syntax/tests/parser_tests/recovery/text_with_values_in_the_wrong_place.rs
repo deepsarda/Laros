@@ -69,8 +69,8 @@ fn text_with_a_value_is_one_error_and_can_go_in_a_tag_or_in_quotes() {
     assert_none(&wrong, 2 * PLACES.len() * texts.len());
 }
 
-/// A tag, a `"` and most of what's behind a `\` are something else in a string, and `&amp;`, which shows `&`
-/// in a tag, shows as it's written.
+/// A tag, a `"` and most of what's behind a `\` are something else in a string, and `&nbsp;`, which shows a
+/// space in a tag, shows as it's written.
 #[test]
 fn text_with_signs_that_a_string_reads_in_its_own_way_is_one_error_and_can_go_in_a_tag() {
     let texts = [
@@ -80,9 +80,7 @@ fn text_with_signs_that_a_string_reads_in_its_own_way_is_one_error_and_can_go_in
         "They say \"hi\" to @{name}",
         "Hello there, @{f(\"x\")}!",
         "The files are in C:\\temp",
-        "Fish &amp; chips",
         "Less than 5&nbsp;kg, @{name}",
-        "It&#39;s @{name} again",
         // These escapes are the same in both. The tag shows the text as well as a string would.
         "Hello there, \\@{name}",
         "The files are in C:\\\\@{dir}",

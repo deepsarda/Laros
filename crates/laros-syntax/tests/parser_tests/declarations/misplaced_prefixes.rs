@@ -63,31 +63,24 @@ fn an_attribute_or_export_before_an_import_or_a_setup_statement_is_one_error() {
 
 /// "Attributes come first … Then `export` or `expose`" (rules 1 and 2).
 #[test]
-fn an_attribute_after_export_or_expose_is_one_error_that_says_to_write_it_before() {
+fn an_attribute_after_export_or_expose_is_one_error_and_the_declaration_stays() {
     let input = concat!(
         "export @public function void f() { }\n",
         "expose @public @fresh(10m) function void g() { }\n",
         "@public @fresh(10m) expose function void ok() { }\n",
         "@public export function void fine() { }\n",
     );
-    let late = |written: &str, after: &str| {
-        let start = at(input, &format!("{after} {written}"), 0).start + after.len() + 1;
-        diag(
-            S020::WithAdvice {
-                expected: NoteId::ADeclaration,
-                found: NoteId::Quoted.with([written]),
-                fix: NoteId::WriteItBefore.with([Arg::from(written), Arg::from(after)]),
-            },
-            start..start + written.len(),
-            written,
-        )
+    let late = |written: &str, found: Arg| {
+        let start = at(input, &format!(" {written} function"), 0).start + 1;
+        let at = start..start + written.len();
+        diag(S020::Leftover { found }, at, written)
     };
     let checked = assert_errors(
         Entry::File,
         input,
         &[
-            late("@public", "export"),
-            late("@public @fresh(10m)", "expose"),
+            late("@public", NoteId::Quoted.with(["@public"])),
+            late("@public @fresh(10m)", NoteId::This.into()),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 4);

@@ -156,11 +156,12 @@ fn text_in_an_arms_place_is_one_error_over_the_text() {
     }
 }
 
-/// A comment is no text, so the error ends before it.
+/// The text goes to the end of its line, so a comment there goes into the tag with it.
 #[test]
-fn text_with_a_comment_after_it_is_one_error_over_the_words() {
-    let input = in_a_component("Hello there <!-- for now -->");
-    let expected = [text_in_code(&input, "Hello there")];
+fn text_with_a_comment_after_it_is_one_error_over_both() {
+    let text = "Hello there <!-- for now -->";
+    let input = in_a_component(text);
+    let expected = [text_in_code(&input, text)];
     assert_errors(Entry::File, &input, &expected);
 }
 

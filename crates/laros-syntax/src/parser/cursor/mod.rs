@@ -43,13 +43,13 @@ use crate::parser::indent::{IndentRecovery, LinesAhead, SuspectLog, lines_of};
 use crate::parser::markup::{ClosedBrackets, LateCloses, OpenElement, QuoteBelow};
 use crate::parser::nesting::Open;
 use crate::parser::parts::BracketScans;
-use crate::parser::stmt::{ConstantScans, EarlyReturn};
+use crate::parser::stmt::EarlyReturn;
 use crate::parser::type_scan::TypeScans;
 
 pub(in crate::parser) use amend::ErrorId;
 use broken_string::{BrokenString, SwallowedBrackets};
 pub(crate) use context::{ClosingTags, CodeOf, Ctx, MarkupBlock};
-pub(crate) use error_args::{note, quoted, token};
+pub(crate) use error_args::{note, quoted};
 use errors::Errors;
 use hole::OpenHole;
 pub(crate) use hole::{HoleEnd, OuterEnd};
@@ -131,8 +131,6 @@ pub(crate) struct Parser<'a> {
     pub(super) element_ends: ElementEnds,
     /// Where the strings read ahead so far end that stand in others.
     pub(super) nested_strings: NestedStrings,
-    /// The scans after a type's name and `<` in an `@{ }` made so far.
-    pub(super) constant_scans: ConstantScans,
     /// The `++` or the `--` that was read last, with what it changes.
     pub(super) last_step: Option<ReadStep>,
     /// The `"` found last below a quoted attribute value's line.
@@ -207,7 +205,6 @@ impl<'a> Parser<'a> {
             arm_lists: Vec::new(),
             element_ends: ElementEnds::default(),
             nested_strings: NestedStrings::default(),
-            constant_scans: ConstantScans::default(),
             last_step: None,
             quote_below: QuoteBelow::default(),
             odd_closes: OddCloses::default(),

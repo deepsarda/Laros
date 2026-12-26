@@ -1,13 +1,18 @@
 //! `effect () => { … }`, as React's `useEffect` takes its code: `EffectDecl = "effect" Block [
 //! "cleanup" Block ]` (Language specification → Declarations → Values), so an effect has no lambda.
 //! "There's no `mount { … }`: code that runs once in the browser and keeps nothing is an `effect`"
-//! (the same, under ref, mount and effect, rule 3), so the same lambda after `mount` gets an `effect`
-//! too. Each is one error, and its block is read.
+//! (the same, under ref, mount and effect, rule 3), so a block after `mount` gets an `effect` too.
 
-use laros_diagnostics::{NoteId, messages::S020, words::Place::CalledWord};
+use std::ops::Range;
+
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S022},
+    words::Place::CalledWord,
+};
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, diag, of_word};
+use crate::{Diag, Entry, assert_errors, at, diag, of_word};
 
 /// Bodies with `§` for a statement.
 const PLACES: [(Entry, &str); 4] = [
@@ -35,78 +40,37 @@ fn no_function(start: usize, word: &str) -> Diag {
     of_word(word, CalledWord, start..start + word.len())
 }
 
-/// What stands between the word and the block.
-const LAMBDAS: [&str; 3] = [" () => ", " ()=>", " () =>\n    "];
-
+/// The arrow is what's too much. On one line the quick fix takes it out with what's behind it, but nothing
+/// takes out several lines, which somebody wrote.
 #[test]
-fn a_lambda_after_effect_or_mount_is_one_error_at_the_word() {
-    let words = ["effect", "mount"];
-    let mut wrong = Vec::new();
-    for place in PLACES {
-        for word in words {
-            for lambda in LAMBDAS {
-                for block in BLOCKS {
-                    let written = format!("{word}{lambda}{block}");
-                    let right = format!("effect {block}");
-                    wrong.extend(differs(place, &written, &right, |start| {
-                        no_function(start, word)
-                    }));
-                }
-            }
-        }
-    }
-    let all = PLACES.len() * words.len() * LAMBDAS.len() * BLOCKS.len();
-    assert_none(&wrong, all);
+fn a_lambda_behind_effect_does_not_fit_there_and_no_fix_takes_out_several_lines() {
+    let input = "effect () => { g(1) }\ny = 2\n";
+    let arrow = at(input, "=> { g(1) }", 0);
+    let space_too = arrow.start - 1..arrow.end;
+    assert_errors(
+        Entry::Body,
+        input,
+        &[does_not_fit(arrow, "=> { g(1) }").not_safe_over(space_too, "")],
+    );
+
+    let input = "effect () => {\n  g(1)\n  h()\n}\ny = 2\n";
+    let left_alone = S022 {
+        close: "}",
+        open: "{",
+    };
+    assert_errors(
+        Entry::Body,
+        input,
+        &[
+            does_not_fit(at(input, "=> {", 0), "=> {"),
+            diag(left_alone, at(input, "}", 0), "}").not_safe(""),
+        ],
+    );
 }
 
-/// Behind an `effect` or a `mount`, on its line or below it, the `cleanup` belongs to it. An `effect`
-/// in its place would be a second statement on the line, or run what cleans up straight away.
-#[test]
-fn a_lambda_after_the_cleanup_of_an_effect_or_a_mount_is_one_error_at_the_word() {
-    let owners = ["effect { a() }", "mount Chart c = Chart(e)"];
-    let mut wrong = Vec::new();
-    for (entry, text) in PLACES {
-        for owner in owners {
-            for before in [" ", "\n  "] {
-                let text = text.replace('§', &format!("{owner}{before}§"));
-                for block in BLOCKS {
-                    let written = format!("cleanup () => {block}");
-                    let right = format!("cleanup {block}");
-                    wrong.extend(differs((entry, &text), &written, &right, |start| {
-                        no_function(start, "cleanup")
-                    }));
-                }
-            }
-        }
-    }
-    let all = PLACES.len() * owners.len() * 2 * BLOCKS.len();
-    assert_none(&wrong, all);
-}
-
-/// "`cleanup` belongs to the `effect` or the `mount` right before it" (Declarations → ref, mount and
-/// effect). With neither above it there's nothing to clean up, and the block alone would be an error
-/// too, so it's told what it is without the lambda.
-#[test]
-fn a_lambda_after_a_cleanup_with_nothing_above_it_is_one_error_that_never_writes_its_block() {
-    let mut wrong = Vec::new();
-    for place in PLACES {
-        for lambda in LAMBDAS {
-            for block in BLOCKS {
-                let written = format!("cleanup{lambda}{block}");
-                let valid = format!("effect {block}");
-                wrong.extend(differs(place, &written, &valid, |start| {
-                    diag(
-                        S020::Leftover {
-                            found: NoteId::Quoted.with(["cleanup"]),
-                        },
-                        start..start + "cleanup".len(),
-                        "cleanup",
-                    )
-                }));
-            }
-        }
-    }
-    assert_none(&wrong, PLACES.len() * LAMBDAS.len() * BLOCKS.len());
+fn does_not_fit(at: Range<usize>, written: &str) -> Diag {
+    let found = NoteId::This;
+    diag(S020::Leftover { found }, at, written)
 }
 
 /// The `cleanup` of a `mount { … }` is the one of the `effect` that's meant, so it's no mistake of its own.

@@ -115,12 +115,6 @@ messages! {
             ],
             quick_fix: 1 => "takes it out",
         }
-        // Where a step to come has a message of its own for what's written there.
-        WithAdvice {
-            holes: [expected, found, fix],
-            text: "expected «expected», found «found»",
-            help: ["«fix»"],
-        }
     }
     S065 {
         Value {

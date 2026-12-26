@@ -10,6 +10,12 @@ pub(super) fn at_string(p: &mut Parser<'_>, n: usize) -> bool {
     matches!(p.nth(n), SyntaxKind::STRING_OPEN | SyntaxKind::BAD_STRING)
 }
 
+/// Whether a path stands at the cursor, on the line of what's before it. The `from` of `from"./a"` touches it,
+/// so the lexer reads the two as a tagged string.
+pub(super) fn at_path_on_line(p: &mut Parser<'_>) -> bool {
+    !p.current_break_before() && (at_string(p, 0) || p.at(SyntaxKind::TAGGED_STRING_NAME))
+}
+
 /// Whether a string starts at lookahead token `n`, a tagged one too, that isn't closed on its line.
 pub(in crate::parser) fn string_left_open_at(p: &mut Parser<'_>, n: usize) -> bool {
     let quote = n + usize::from(p.nth(n) == SyntaxKind::TAGGED_STRING_NAME);

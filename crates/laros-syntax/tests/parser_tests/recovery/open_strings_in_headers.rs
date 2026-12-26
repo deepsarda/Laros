@@ -259,36 +259,3 @@ fn in_a_function(statement: &str) -> String {
         "function void f() {{\n  a()\n  {statement}\n    b()\n    c()\n  }}\n  d()\n}}\nfunction void h() {{ }}\n"
     )
 }
-
-/// A call takes no block, so the one after an open string there is broken text of that one mistake.
-/// An `effect` takes no parentheses either, but "what a broken string swallowed ends at that line too,
-/// with no error of its own" (Compiler → 10. The front end → The parser → Recovery, rule 3): so the
-/// string is the one mistake, and the block below stays the effect's.
-#[test]
-fn a_string_left_open_before_a_block_that_nothing_takes_is_one_error() {
-    let input = in_a_function("save(\"x) {");
-    let checked = assert_parse(
-        "call_with_an_open_string_and_a_block",
-        Entry::File,
-        &input,
-        &[left_open(&input, 0)],
-    );
-    assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 2);
-
-    let input = concat!(
-        "component C() {\n",
-        "  effect (\"x) {\n",
-        "    b()\n",
-        "  }\n",
-        "  <p>a</p>\n",
-        "}\n",
-        "function void h() { }\n",
-    );
-    let checked = assert_parse(
-        "effect_with_an_open_string",
-        Entry::File,
-        input,
-        &[left_open(input, 0)],
-    );
-    assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 1);
-}

@@ -48,6 +48,8 @@ pub(super) fn skip_junk_run(
         match joins.filter(|_| span != comma) {
             _ if said => {}
             Some(before) => report_comma(p, comma, before),
+            // Without its close, which stands further down, an opening isn't taken out either.
+            None if !own.closes.is_empty() => p.error_leftover(span),
             None => p.error_leftover_to_remove(span),
         }
     }
@@ -233,7 +235,7 @@ pub(crate) fn ends_line(p: &mut Parser<'_>, n: usize) -> bool {
 /// Whether a line of text stands at the cursor, where a block that produces markup holds code
 /// (Compiler → The front end → The parser → Where the grammar alone can't choose; Language
 /// specification → Markup → Text, rule 2): two names where no declaration starts, or a word and
-/// what no statement goes on with, like a tag, an `@{ }`, a `,` or an `&amp;`. **A test in the words
+/// what no statement goes on with, like a tag, an `@{ }` or a `,`. **A test in the words
 /// of another language [chooses](at_choice)**, so it's no text: `a and b ? c : d`.
 pub(crate) fn at_text_line(p: &mut Parser<'_>) -> bool {
     starts_like_text(p) && !at_choice(p)
@@ -268,7 +270,7 @@ fn starts_like_text(p: &mut Parser<'_>) -> bool {
             | SyntaxKind::KW_WHILE
             | SyntaxKind::KW_MATCH
             | SyntaxKind::KW_RETURN => p.nth(2) != SyntaxKind::L_PAREN && !block_on_line(p, 1),
-            _ => starts_char_ref(&p.text()[p.nth_offset(1)..]),
+            _ => false,
         },
         _ => false,
     }
@@ -280,18 +282,6 @@ fn block_on_line(p: &mut Parser<'_>, n: usize) -> bool {
     let end = p.end_of_line_at(start).min(start + LONGEST_ELEMENT);
     let mut pairs = p.text().as_bytes()[start..end].windows(2);
     pairs.any(|pair| pair[1] == b'{' && !matches!(pair[0], b'@' | b'$'))
-}
-
-/// Whether `text` starts with a character as HTML writes it: `&amp;`, `&#39;`.
-fn starts_char_ref(text: &str) -> bool {
-    /// More than the longest name of a character.
-    const LONGEST: usize = 40;
-    let Some(name) = text.strip_prefix('&') else {
-        return false;
-    };
-    let is_part = |b: &u8| b.is_ascii_alphanumeric() || *b == b'#';
-    let len = name.bytes().take(LONGEST).take_while(is_part).count();
-    len > 0 && name[len..].starts_with(';')
 }
 
 /// Whether an address without its quotes stands at the cursor. A block that produces markup takes
@@ -392,7 +382,6 @@ fn parse_text(p: &mut Parser<'_>, element: Option<TextRange>) {
     while !p.at(SyntaxKind::EOF)
         && (!p.current_break_before() || m.span(p).is_none())
         && !p.at(SyntaxKind::R_BRACE)
-        && (!p.at(SyntaxKind::SEMI) || at_end_of_entity(p))
         && !p.at_enclosing_close_bracket()
     {
         if braces_close && p.at(SyntaxKind::L_BRACE) {
@@ -423,7 +412,7 @@ fn parse_text(p: &mut Parser<'_>, element: Option<TextRange>) {
         let start = usize::from(words.start());
         let mut end = usize::from(words.end());
         if p.at(SyntaxKind::EOF) || p.current_break_before() {
-            end += refused_trivia_to_line_end(&p.text()[end..]);
+            end = p.end_of_line_at(end); // a `//` in it starts no comment
         }
         p.cover(range_usize(start, end));
         let mut line = p.text()[start..end].trim_end();
@@ -442,14 +431,6 @@ fn parse_text(p: &mut Parser<'_>, element: Option<TextRange>) {
         }
     }
     m.complete(p, SyntaxKind::ERROR);
-}
-
-/// Whether the `;` at the cursor ends an entity: `&amp;` or `&#39;`.
-fn at_end_of_entity(p: &mut Parser<'_>) -> bool {
-    let end = p.current_token_start();
-    let before = &p.text()[..end];
-    let entity = before.trim_end_matches(|c: char| c.is_ascii_alphanumeric() || c == '#');
-    entity.len() < before.len() && entity.ends_with('&')
 }
 
 /// Whether a `<p>` may hold `text`: its only code stands in `@{ }`, and every tag in it is one that stands in
@@ -475,17 +456,4 @@ fn rest_of_line<'a>(p: &mut Parser<'a>) -> &'a str {
     let end = p.end_of_line();
     let start = p.current_token_start();
     &p.text()[start..end.max(start)]
-}
-
-/// How much of `rest`, the trivia that ends a line of words, is text the code lexer
-/// refused (a `//` it read as a comment): all of it to the line's end, but its trailing
-/// whitespace, unless it's whitespace or a comment written `<!-- -->`, which stay outside.
-fn refused_trivia_to_line_end(rest: &str) -> usize {
-    let line = rest.lines().next().unwrap_or_default();
-    let words = line.trim_start();
-    if words.is_empty() || words.starts_with("<!--") {
-        0
-    } else {
-        line.trim_end().len()
-    }
 }

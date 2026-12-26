@@ -8,7 +8,6 @@ use laros_diagnostics::{
 };
 use laros_syntax::SyntaxKind;
 
-use crate::type_errors::no_type;
 use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, diag};
 
 /// A timer is an expression, whose value is a `Timer`, or a statement of its own. The block is
@@ -127,29 +126,25 @@ fn anything_but_one_delay_is_one_error_and_the_block_stays() {
 
 /// `everyFrame` takes a type and a name, and the type is `Duration` (API reference → 12.4 Timers).
 #[test]
-fn anything_but_a_type_and_a_name_in_every_frame_is_one_error_and_the_block_stays() {
+fn nothing_or_too_much_in_every_frame_is_one_error_and_the_block_stays() {
     let input = concat!(
         "everyFrame() { a() }\n",
-        "everyFrame(step) { b(step) }\n",
-        "everyFrame(3) { c() }\n",
         "everyFrame(Duration step, number d) { e(step) }\n",
         "f()\n",
     );
     let checked = assert_parse(
-        "every_frame_without_a_type_and_a_name",
+        "every_frame_with_nothing_or_too_much",
         Entry::Body,
         input,
         &[
             diag(
                 S065::Value {
                     sign: "(",
-                    what: NoteId::MissingType,
+                    what: NoteId::MissingValue,
                 },
                 behind(input, "(", 0),
                 "",
             ),
-            no_type(input, "step", 0),
-            left_over(at(input, "3", 0).start, "3"),
             diag(
                 S020::Leftover {
                     found: NoteId::Quoted.with([","]),
@@ -159,7 +154,7 @@ fn anything_but_a_type_and_a_name_in_every_frame_is_one_error_and_the_block_stay
             ),
         ],
     );
-    assert_eq!(checked.count(SyntaxKind::TIMER_EXPR), 4);
+    assert_eq!(checked.count(SyntaxKind::TIMER_EXPR), 2);
 }
 
 /// A `(` that a `{` cuts short, and a `)` too many: one error each, and the block is the timer's.
@@ -225,22 +220,4 @@ fn a_timer_word_whose_parenthesis_its_line_ends_is_a_call_left_open() {
             "(",
         )],
     );
-}
-
-#[test]
-fn every_frame_with_its_type_alone_lacks_the_name() {
-    let input = "everyFrame(Duration) { a() }\nf()\n";
-    let checked = assert_errors(
-        Entry::Body,
-        input,
-        &[diag(
-            S065::Value {
-                sign: "Duration",
-                what: NoteId::MissingName,
-            },
-            behind(input, "Duration", 0),
-            "",
-        )],
-    );
-    assert_eq!(checked.count(SyntaxKind::TIMER_EXPR), 1);
 }

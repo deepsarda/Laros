@@ -130,7 +130,6 @@ pub(super) fn decl_word_at(p: &mut Parser<'_>, n: usize) -> Option<DeclWord> {
             nameless::parens_of_type_at(p, n + 1)
         }
         SyntaxKind::L_PAREN => word.takes_name_then_more() && nameless::params_at(p, n + 1),
-        SyntaxKind::EQ => word == DeclWord::Union && nameless::members_at(p, n + 2),
         _ => false,
     };
     declares_still.then_some(word)

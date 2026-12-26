@@ -62,11 +62,6 @@ pub(crate) fn note(id: NoteId) -> Arg {
     Arg::Note(id, [].into())
 }
 
-/// The sign or the word `text`, in backquotes: `` `{` ``.
-pub(crate) fn token(text: &str) -> Arg {
-    quoted(Arg::Text(text.into()))
-}
-
 /// Code from the file, `quote`, in backquotes: `` `else` ``.
 pub(crate) fn quoted(quote: Arg) -> Arg {
     Arg::Note(NoteId::Quoted, [quote].into())
