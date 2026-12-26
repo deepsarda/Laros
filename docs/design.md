@@ -10354,7 +10354,7 @@ These words aren't keywords, so a function of yours may have one as its name. Wh
 | `until (a)`, `unless (a)` | `while (!a)`, `if (!a)` |
 | `if a { … }`, `while a { … }`, `match a { … }` | `if (a) { … }`, `while (a) { … }`, `match (a) { … }`: the parentheses are always needed. The whole header is marked, and the quick fix writes them. Python's `if a:` above an indented block is the same one error, and the block is read |
 | `if (a || b) && c { … }`, and Python's `if (a or b) and c:` | `if ((a || b) && c) { … }`: a second pair goes around the whole test |
-| `if (a) save()`, `else save()`, `for (…) save()`, `while (a) save()`, and a timer without its braces | `if (a) { save() }`: a block always has its braces, even around a single line. The quick fix writes them where the block is the rest of the line |
+| `if (a) save()`, `else save()`, `for (…) save()`, `while (a) save()`, a timer without its braces, and `@if (a) <li>x</li>` in page text | `if (a) { save() }`: a block always has its braces, even around a single line. The quick fix writes them where the block is the rest of the line |
 | `if a in xs { … }`, `if a not in xs { … }`, as in Python | `if (xs.has(a)) { … }`, `if (!xs.has(a)) { … }`. In a text it's `includes`, and the advice names both, unless `xs` is written out: a list's literal gets `has` alone, and a text's gets `includes` alone |
 | `elif (a) { … }`, `elseif (a) { … }`, and `else (a) { … }`, which lacks its `if` | `else if (a) { … }`, and the block is that one's. As a value, `else (a)` with no block on its line is right: `if (b) 1 else (a)` |
 | `if (a) then b else c` | `if (a) b else c`, for a value; `if (a) { … }` for a statement |
@@ -11161,8 +11161,8 @@ A keyword followed by something that isn't its construct, an `else` after an `@i
 error: `@if x {` looks like an @if without the parentheses around its condition.
        Write `@if (x) {`. To show the text "@if", write `\@if`.
 
-error: `else <p>` looks like an else without its braces.
-       Write `else { … }`. To show the text "else", write `@{"else"}`.
+error: `else` always needs braces, even around a single line.
+       Put them around what it runs, for example: `else { <p>one</p> }`.
 
 error: `else if b {` looks like an else if without the parentheses around its condition.
        Write `else if (b) {`. To show the text "else", write `@{"else"}`.

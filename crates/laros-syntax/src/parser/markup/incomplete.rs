@@ -4,6 +4,7 @@
 //! as its header.
 
 use laros_base::TextRange;
+use laros_diagnostics::{Message, messages::S194};
 
 use crate::SyntaxKind;
 use crate::lexer::AtKeyword;
@@ -60,4 +61,17 @@ pub(super) fn report_no_braces(p: &mut Parser<'_>, keyword: TextRange) -> bool {
     let found = p.current_range();
     p.error_said_at(message, found, keyword);
     true
+}
+
+/// What the error of a body without its braces says behind `word`, the last one of its construct. There's no
+/// such text for `@match` and `@catch`: without their braces they [aren't complete](report_no_braces).
+pub(super) fn needs_braces(word: &str) -> Option<Message> {
+    let example = match word {
+        "@if" => "@if (count > 1) { <p>many</p> }",
+        "@for" => "@for (Todo todo of todos; key todo.id) { <li>@{todo.title}</li> }",
+        "else" => "else { <p>one</p> }",
+        "if" => "else if (count > 1) { <p>many</p> }",
+        _ => return None,
+    };
+    Some(S194::BracesAroundABlock { word, example }.into())
 }

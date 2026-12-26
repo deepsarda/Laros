@@ -8,9 +8,9 @@ use laros_diagnostics::{
 };
 use laros_syntax::SyntaxKind;
 
-use super::incomplete;
+use super::{no_braces, no_braces_around};
 use crate::reads_as::without_trivia;
-use crate::recovery::behind_the_token_before;
+use crate::recovery::{assert_the_first_is_shown, behind_the_token_before};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 fn no_key(input: &str, nth: usize) -> Diag {
@@ -50,16 +50,28 @@ fn a_for_with_neither_a_key_nor_a_block_is_only_the_missing_block() {
             "<ul>@for (Todo t of todos)</ul>\n<p>a</p>\n",
         ),
         (
-            "for_with_no_key_and_no_block_before_an_element",
-            "<ul>@for (Todo t of todos) <li>a</li></ul>\n",
-        ),
-        (
             "for_with_no_key_and_no_block_before_text",
             "<ul>@for (Todo t of todos) x</ul>\n",
         ),
     ] {
-        assert_parse(name, Entry::Content, input, &[incomplete(input, "@for")]);
+        let expected = [no_braces(input, "@for (Todo t of todos)", "@for")];
+        assert_parse(name, Entry::Content, input, &expected);
     }
+}
+
+/// An element is the block, which lacks only its braces, so the loop needs a key too.
+#[test]
+fn a_for_with_no_key_around_an_element_with_no_braces_has_both_mistakes_and_shows_the_key() {
+    let input = "<ul>@for (Todo t of todos) <li>a</li></ul>\n";
+    assert_the_first_is_shown(
+        "for_with_no_key_and_no_braces_around_an_element",
+        Entry::Content,
+        input,
+        &[
+            no_key(input, 0),
+            no_braces_around(input, "@for (Todo t of todos)", "@for", "<li>a</li>"),
+        ],
+    );
 }
 
 #[test]

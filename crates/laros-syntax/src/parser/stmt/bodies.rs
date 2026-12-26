@@ -6,11 +6,12 @@
 //! names of a `for` are known in it.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, NoteId, messages::S194};
+use laros_diagnostics::{Code, Message, NoteId, messages::S194};
 
 use crate::SyntaxKind;
 use crate::parser::cursor::ErrorId;
 use crate::parser::lines::LineItems;
+use crate::parser::markup;
 use crate::parser::stmt::control::at_else;
 use crate::parser::stmt::return_in_code::at_refused_return;
 use crate::parser::stmt::returns::ReturnsAbove;
@@ -118,21 +119,32 @@ impl Bodies {
         if at_colon_for_brace(p) {
             self.skip_colon(p, of);
         } else if !self.said && !self.is_refused_return(p) {
-            error = report_missing_braces(p, of);
+            error = report_missing_braces(p, of.needs_braces());
         }
         self.said = true;
         if self.starts_here(p) {
-            let from = p.checkpoint();
-            let is_on_line = !p.current_break_before();
-            let _ = p.nested(Nest::Block, |p| self.parse_without_braces(p));
-            if let Some(error) = error
-                && is_on_line
-                && let Some(body) = rest_of_line(p, from)
-            {
-                let braces = [(body.start(), "{ "), (body.end(), " }")];
-                let braces = braces.map(|(at, sign)| (TextRange::empty(at), sign.to_owned()));
-                p.give_edit(error, braces);
-            }
+            self.read_without_braces(p, error, |p| self.parse_stmts(p));
+        }
+    }
+
+    /// Reads the body of the construct in page text whose last word is `word`, where no `{` stands at the
+    /// cursor, with the error that `message` says. Only an element there is the body, and each one on a line
+    /// below that's indented further: anything else is text.
+    pub(crate) fn parse_in_page_text(p: &mut Parser<'_>, word: TextRange, message: Message) {
+        let (list, said) = (StmtList::UiBody, false);
+        let body = Self { word, list, said };
+        let error = report_missing_braces(p, message);
+        if p.at_tag_start() && body.starts_here(p) {
+            body.read_without_braces(p, error, |p| {
+                loop {
+                    let stmt = p.start();
+                    markup::parse_element(p);
+                    stmt.complete(p, SyntaxKind::EXPR_STMT);
+                    if !p.at_tag_start() || !body.on_deeper_line(p) {
+                        break;
+                    }
+                }
+            });
         }
     }
 
@@ -168,11 +180,37 @@ impl Bodies {
         at_refused_return(p, self.list) && self.starts_here(p)
     }
 
-    /// Reads the statements at the cursor as the body, and the `}` it was written with, if one
-    /// stands there.
-    fn parse_without_braces(&self, p: &mut Parser<'_>) {
-        has_no_opening(p);
-        let block = p.start();
+    /// Reads what `read` does as the body, and the `}` it was written with, if one stands there. The quick
+    /// fix of its `error` writes the braces, where the body is the rest of its line.
+    fn read_without_braces(
+        &self,
+        p: &mut Parser<'_>,
+        error: Option<ErrorId>,
+        read: impl FnOnce(&mut Parser<'_>),
+    ) {
+        let from = p.checkpoint();
+        let is_on_line = !p.current_break_before();
+        let _ = p.nested(Nest::Block, |p| {
+            has_no_opening(p);
+            let block = p.start();
+            read(p);
+            if self.at_own_close(p) {
+                p.bump();
+            }
+            block.complete_unless_empty(p, SyntaxKind::BLOCK);
+        });
+        if let Some(error) = error
+            && is_on_line
+            && let Some(body) = rest_of_line(p, from)
+        {
+            let braces = [(body.start(), "{ "), (body.end(), " }")];
+            let braces = braces.map(|(at, sign)| (TextRange::empty(at), sign.to_owned()));
+            p.give_edit(error, braces);
+        }
+    }
+
+    /// Reads the statements at the cursor, on its line and on those indented further than the statement.
+    fn parse_stmts(&self, p: &mut Parser<'_>) {
         let mut lines = LineItems::default();
         let returns = ReturnsAbove::in_list(p, self.list);
         loop {
@@ -186,10 +224,6 @@ impl Bodies {
                 break;
             }
         }
-        if self.at_own_close(p) {
-            p.bump();
-        }
-        block.complete_unless_empty(p, SyntaxKind::BLOCK);
     }
 
     /// Whether the cursor starts a line indented further than the statement's.
@@ -219,13 +253,13 @@ impl Bodies {
     }
 }
 
-/// Reports that the body `of` a statement, which starts at the cursor, lacks its braces.
-fn report_missing_braces(p: &mut Parser<'_>, of: BodyOf) -> Option<ErrorId> {
+/// Reports that the body which starts at the cursor lacks its braces, as `message` says.
+fn report_missing_braces(p: &mut Parser<'_>, message: impl Into<Message>) -> Option<ErrorId> {
     if p.report_stray_close() {
         return None;
     }
     let (from, first) = (p.checkpoint(), p.current_range());
-    p.error_missing_here(of.needs_braces());
+    p.error_missing_here(message);
     p.error_since(from, Code::S194, first)
 }
 

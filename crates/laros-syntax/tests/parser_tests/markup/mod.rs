@@ -56,7 +56,7 @@ pub(crate) use braces_in_text::{bare, borrowed};
 
 use laros_diagnostics::{
     Arg, Message,
-    messages::{S021, S025, S047, S061, S083, S123},
+    messages::{S021, S025, S047, S061, S083, S123, S194},
 };
 
 use crate::{Diag, Entry, at, diag};
@@ -89,7 +89,33 @@ pub(crate) fn incomplete(input: &str, keyword: &str) -> Diag {
     diag(not_complete(keyword), at(input, keyword, 0), keyword)
 }
 
-/// The same where only the parentheses around the `header` behind it are missing, which the quick fix
+/// The error right behind the first `header` of `input`, which ends a construct's header or is its `else`, and
+/// has a block without braces. `word` is the word that the message names.
+pub(crate) fn no_braces(input: &str, header: &str, word: &str) -> Diag {
+    let example = match word {
+        "@if" => "@if (count > 1) { <p>many</p> }",
+        "@for" => "@for (Todo todo of todos; key todo.id) { <li>@{todo.title}</li> }",
+        "else" => "else { <p>one</p> }",
+        "if" => "else if (count > 1) { <p>many</p> }",
+        _ => panic!("no block follows {word:?}"),
+    };
+    let behind = at(input, header, 0).end;
+    diag(
+        S194::BracesAroundABlock { word, example },
+        behind..behind,
+        "",
+    )
+}
+
+/// [`no_braces`] where the block is the element `body`, the last thing on its line or in its element: the quick
+/// fix writes them.
+pub(crate) fn no_braces_around(input: &str, header: &str, word: &str, body: &str) -> Diag {
+    let error = no_braces(input, header, word);
+    let start = error.at.end + at(&input[error.at.end..], body, 0).start;
+    error.safe_over(start..start + body.len(), &format!("{{ {body} }}"))
+}
+
+/// The same as [`incomplete`] where only the parentheses around the `header` behind it are missing, which the quick fix
 /// writes.
 pub(crate) fn without_parentheses(input: &str, keyword: &str, header: &str) -> Diag {
     let behind = at(input, keyword, 0).end;

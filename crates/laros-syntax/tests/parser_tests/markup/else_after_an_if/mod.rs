@@ -13,12 +13,10 @@ mod if_before_a_comment_of_another_language;
 mod stays_text;
 mod without_its_if;
 
-use laros_diagnostics::{NoteId, messages::S020};
-
 use super::braces_in_text::{bare, unmark};
 use crate::reads_as::without_trivia;
 use crate::statements::without_parentheses;
-use crate::{Diag, Entry, at, check, diag};
+use crate::{Diag, Entry, at, check};
 
 /// The error over `condition`, the one of an `if` behind an `else` that lacks its parentheses. That `if` is
 /// code's own, and so is the error.
@@ -26,19 +24,6 @@ pub(super) fn if_without_parentheses(input: &str, condition: &str) -> Diag {
     let behind = at(input, "if ", input.matches("if ").count() - 1).end;
     let start = behind + at(&input[behind..], condition, 0).start;
     without_parentheses(start, "if", condition)
-}
-
-/// The error of an `else` that ends at `behind` and has `found` where its `{` goes.
-pub(super) fn no_braces(behind: usize, found: &str) -> Diag {
-    diag(
-        S020 {
-            expected: NoteId::Quoted.with(["{"]),
-            found: NoteId::Quoted.with([found]),
-            fix: NoteId::AddHere.with([NoteId::Quoted.with(["{"])]),
-        },
-        behind..behind,
-        "",
-    )
 }
 
 /// What's wrong with `word` in the `§` of `text`, if anything, where it's text: the tree isn't the one

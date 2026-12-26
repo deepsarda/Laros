@@ -9,7 +9,7 @@ use crate::SyntaxKind;
 use crate::lexer::{Mode, else_if_word, ends_at_keyword, one_word_else_if};
 use crate::parser::cursor::{MarkupBlock, SwallowedElse};
 use crate::parser::stmt::{self, Branch, eat_then, parens_before_block, parse_condition};
-use crate::parser::{HeaderEnd, Parser, token};
+use crate::parser::{HeaderEnd, Parser};
 
 use super::control::{parse_markup_body, report_borrowed_word, skip_comment_for_block};
 use super::incomplete::read_header;
@@ -45,7 +45,7 @@ enum AfterElse {
     Block,
     /// An `if`, at the `if` or at a refused `@` before it.
     If(IfHead),
-    /// Neither, which [`eat_else`] has reported: content.
+    /// Neither: its block lacks its braces, or content stands there.
     Content,
 }
 
@@ -102,7 +102,8 @@ fn parse_if_chain(p: &mut Parser<'_>, mut head: IfHead) -> bool {
                 break true;
             }
             AfterElse::Content => {
-                skip_comment_for_block(p);
+                let word = p.last_token_range().unwrap_or_default();
+                parse_markup_body(p, word, HeaderEnd::Closed, parse_block);
                 break false;
             }
         }
@@ -216,7 +217,7 @@ pub(in crate::parser) fn else_after_block(p: &mut Parser<'_>) -> Option<ElseWord
 }
 
 /// Eats the `word` that [`else_after_block`] found, and reports what's wrong with it, unless that `is_said`:
-/// its `@`, or another language's word, and what it lacks.
+/// its `@`, another language's word, or the `if` it lacks. Missing braces are for the reader of the block.
 fn eat_else(p: &mut Parser<'_>, word: ElseWord, is_said: bool) -> AfterElse {
     let has_at = p.raw_token(0).0 == SyntaxKind::AT;
     let mut written = p.current_range().cover(p.nth_range(usize::from(has_at)));
@@ -256,9 +257,6 @@ fn eat_else(p: &mut Parser<'_>, word: ElseWord, is_said: bool) -> AfterElse {
             without_if.report(p);
         }
         return AfterElse::If(IfHead::OneWord);
-    }
-    if !is_said {
-        p.error_expected(token("{"));
     }
     AfterElse::Content
 }

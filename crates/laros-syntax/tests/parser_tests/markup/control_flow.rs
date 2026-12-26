@@ -9,9 +9,9 @@ use laros_diagnostics::{
 };
 
 use super::else_after_an_if::if_without_parentheses;
-use super::without_parentheses;
+use super::{no_braces, no_braces_around, without_parentheses};
 use crate::recovery::behind_the_token_before;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 #[test]
 fn a_comment_between_if_and_else_keeps_them_one_markup_if() {
@@ -168,4 +168,63 @@ fn block_missing(input: &str, found: &str) -> Diag {
         at(input, found, 0),
         found,
     )
+}
+
+/// "A block always has its braces, even around a single line" (Language specification → Statements →
+/// Statements of other languages). An element is the block, and what stands behind it is text, which would be
+/// an error in code: an apostrophe, a quote, a `/*`, a `(`.
+#[test]
+fn an_element_in_the_place_of_a_block_is_one_error_and_the_text_behind_it_stays_text() {
+    for (header, word) in [
+        ("@if (a)", "@if"),
+        ("@for (T t of ts; key t.id)", "@for"),
+        ("@if (a) { x } else", "else"),
+        ("@if (a) { x } else if (c)", "if"),
+    ] {
+        for (behind, has_fix) in [
+            ("", true),
+            ("\n  it's \"text", true),
+            (" it's \"text", false),
+            (" (you) - 1", false),
+            (" <i>c</i>", false),
+        ] {
+            let input = format!("<p>{header} <b>x</b>{behind}</p>\n<i>z</i>\n");
+            let expected = if has_fix {
+                no_braces_around(&input, header, word, "<b>x</b>")
+            } else {
+                no_braces(&input, header, word)
+            };
+            let checked = check(Entry::Content, &input);
+            assert_eq!(checked.diags, [expected], "{input:?}");
+        }
+        let input = format!("<p>{header} it's \"text /* (</p>\n<i>z</i>\n");
+        let checked = check(Entry::Content, &input);
+        assert_eq!(
+            checked.diags,
+            [no_braces(&input, header, word)],
+            "{input:?}"
+        );
+    }
+}
+
+/// The `{` alone is forgotten: the `}` below is the block's, and so are the elements above it.
+#[test]
+fn a_for_that_lacks_only_its_opening_brace_is_one_error_and_keeps_its_block() {
+    let input = concat!(
+        "component C(List<T> ts) {\n",
+        "  <dl>\n",
+        "    @for (T t of ts; key t.id)\n",
+        "      <dt>@{t.name}</dt>\n",
+        "      <dd>@{t.text}</dd>\n",
+        "    }\n",
+        "    <i>z</i>\n",
+        "  </dl>\n",
+        "}\n",
+    );
+    assert_parse(
+        "markup_for_that_lacks_only_its_opening_brace",
+        Entry::File,
+        input,
+        &[no_braces(input, "@for (T t of ts; key t.id)", "@for")],
+    );
 }

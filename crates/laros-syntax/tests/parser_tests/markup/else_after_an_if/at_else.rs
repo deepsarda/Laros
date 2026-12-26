@@ -5,7 +5,8 @@
 use laros_diagnostics::{messages::S075, words::Place};
 use laros_syntax::SyntaxKind;
 
-use super::{if_without_parentheses, no_braces};
+use super::if_without_parentheses;
+use crate::markup::no_braces_around;
 use crate::recovery::assert_the_first_is_shown;
 use crate::{Checked, Diag, Entry, assert_parse, at, check, diag, of_word};
 
@@ -68,16 +69,15 @@ fn each_at_else_of_a_chain_is_one_error_and_the_chain_is_the_one_else_gives() {
 
 /// Two mistakes on one line: it shows the first.
 #[test]
-fn an_at_else_without_its_braces_shows_the_at_and_the_element_after_it_stands() {
+fn an_at_else_without_its_braces_shows_the_at_and_the_element_after_it_is_its_block() {
     let input = "<div>@if (a) { <b>1</b> } @else <p>No</p></div>";
-    let behind = at(input, "@else", 0).end;
     assert_the_first_is_shown(
         "markup_at_else_without_its_braces",
         Entry::Content,
         input,
         &[
             at_else_after_the_block(input, "@else"),
-            no_braces(behind, "<"),
+            no_braces_around(input, "@else", "else", "<p>No</p>"),
         ],
     );
 }

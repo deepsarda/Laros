@@ -12,7 +12,7 @@ SOURCE_FILE@0..46
       TAG_NAME@1..4 "div"
       GT@4..5 ">"
     CONTENT@5..40
-      MARKUP_IF@5..30
+      MARKUP_IF@5..40
         AT_IF@5..8 "@if"
         WHITESPACE@8..9 " "
         CONDITION@9..12
@@ -39,26 +39,28 @@ SOURCE_FILE@0..46
           WHITESPACE@23..24 " "
           R_BRACE@24..25 "}"
         WHITESPACE@25..26 " "
-        ELSE_BRANCH@26..30
+        ELSE_BRANCH@26..40
           KW_ELSE@26..30 "else"
-      MARKUP_TEXT@30..31 " "
-      ELEMENT@31..40
-        START_TAG@31..34
-          LT@31..32 "<"
-          TAG_NAME@32..33 "p"
-          GT@33..34 ">"
-        CONTENT@34..36
-          MARKUP_TEXT@34..36 "No"
-        END_TAG@36..40
-          LT_SLASH@36..38 "</"
-          TAG_NAME@38..39 "p"
-          GT@39..40 ">"
+          WHITESPACE@30..31 " "
+          BLOCK@31..40
+            EXPR_STMT@31..40
+              ELEMENT@31..40
+                START_TAG@31..34
+                  LT@31..32 "<"
+                  TAG_NAME@32..33 "p"
+                  GT@33..34 ">"
+                CONTENT@34..36
+                  MARKUP_TEXT@34..36 "No"
+                END_TAG@36..40
+                  LT_SLASH@36..38 "</"
+                  TAG_NAME@38..39 "p"
+                  GT@39..40 ">"
     END_TAG@40..46
       LT_SLASH@40..42 "</"
       TAG_NAME@42..45 "div"
       GT@45..46 ">"
 === DIAGNOSTICS ===
-S020@30..30 ""
-    expected: Quoted({)
-    found: Quoted(<)
-    fix: AddHere(Quoted({))
+S194.braces-around-a-block@30..30 ""
+    word: else
+    example: else { <p>one</p> }
+    safe: "{ <p>No</p> }" over 31..40

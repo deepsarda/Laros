@@ -1,5 +1,5 @@
 //! An `else` straight after an `@if`'s block that isn't finished is one error, right behind it, and
-//! what follows it is content again. An `else` after a block or a header that's broken itself
+//! an element behind it is its block. Any other text there is content again. An `else` after a block or a header that's broken itself
 //! still continues its `@if`, so the one error is the broken part's.
 
 use laros_diagnostics::{
@@ -8,25 +8,20 @@ use laros_diagnostics::{
 };
 use laros_syntax::SyntaxKind;
 
-use super::{if_without_parentheses, no_braces};
-use crate::markup::without_parentheses;
+use super::if_without_parentheses;
+use crate::markup::{no_braces, no_braces_around, without_parentheses};
 use crate::recovery::behind_the_token_before;
-use crate::{Diag, Entry, assert_parse, at, diag};
-
-/// The first `else` of `input`, with `found` where its `{` goes.
-fn else_without_its_braces(input: &str, found: &str) -> Diag {
-    no_braces(at(input, "else", 0).end, found)
-}
+use crate::{Entry, assert_parse, at, diag};
 
 /// The spec's own case: `@if (a) { … } else <p>No</p>`.
 #[test]
-fn an_element_after_an_else_with_no_braces_stands_after_the_if() {
+fn an_element_after_an_else_with_no_braces_is_its_block() {
     let input = "<div>@if (a) { <b>1</b> } else <p>No</p></div>";
     assert_parse(
         "markup_else_then_an_element",
         Entry::Content,
         input,
-        &[else_without_its_braces(input, "<")],
+        &[no_braces_around(input, "else", "else", "<p>No</p>")],
     );
 }
 
@@ -37,7 +32,7 @@ fn words_after_an_else_with_no_braces_are_text() {
         "markup_else_then_words",
         Entry::Content,
         input,
-        &[else_without_its_braces(input, "you")],
+        &[no_braces(input, "else", "else")],
     );
 }
 
@@ -48,7 +43,7 @@ fn an_else_with_nothing_after_it_is_one_error() {
         "markup_else_then_the_end_tag",
         Entry::Content,
         input,
-        &[else_without_its_braces(input, "<")],
+        &[no_braces(input, "else", "else")],
     );
 }
 
@@ -60,7 +55,7 @@ fn words_after_an_else_that_would_be_no_code_are_no_second_error() {
         "markup_else_then_words_that_are_no_code",
         Entry::Content,
         input,
-        &[else_without_its_braces(input, "don")],
+        &[no_braces(input, "else", "else")],
     );
 }
 

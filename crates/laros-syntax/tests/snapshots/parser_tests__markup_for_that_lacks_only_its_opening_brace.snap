@@ -1,0 +1,145 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (143 bytes, trailing-lf) ===
+component C(List<T> ts) {
+  <dl>
+    @for (T t of ts; key t.id)
+      <dt>@{t.name}</dt>
+      <dd>@{t.text}</dd>
+    }
+    <i>z</i>
+  </dl>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..143
+  COMPONENT_DECL@0..142
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..23
+      L_PAREN@11..12 "("
+      PARAM@12..22
+        NAME_TYPE@12..19
+          NAME@12..16 "List"
+          TYPE_ARG_LIST@16..19
+            LT@16..17 "<"
+            NAME_TYPE@17..18
+              NAME@17..18 "T"
+            GT@18..19 ">"
+        WHITESPACE@19..20 " "
+        NAME_DEF@20..22
+          NAME@20..22 "ts"
+      R_PAREN@22..23 ")"
+    WHITESPACE@23..24 " "
+    BLOCK@24..142
+      L_BRACE@24..25 "{"
+      NEWLINE@25..26 "\n"
+      WHITESPACE@26..28 "  "
+      EXPR_STMT@28..140
+        ELEMENT@28..140
+          START_TAG@28..32
+            LT@28..29 "<"
+            TAG_NAME@29..31 "dl"
+            GT@31..32 ">"
+          CONTENT@32..135
+            MARKUP_TEXT@32..37 "\n    "
+            MARKUP_FOR@37..119
+              AT_FOR@37..41 "@for"
+              WHITESPACE@41..42 " "
+              L_PAREN@42..43 "("
+              NAME_TYPE@43..44
+                NAME@43..44 "T"
+              WHITESPACE@44..45 " "
+              NAME_DEF@45..46
+                NAME@45..46 "t"
+              WHITESPACE@46..47 " "
+              NAME@47..49 "of"
+              WHITESPACE@49..50 " "
+              PATH_EXPR@50..52
+                NAME@50..52 "ts"
+              FOR_KEY@52..62
+                SEMI@52..53 ";"
+                WHITESPACE@53..54 " "
+                NAME@54..57 "key"
+                WHITESPACE@57..58 " "
+                FIELD_EXPR@58..62
+                  PATH_EXPR@58..59
+                    NAME@58..59 "t"
+                  DOT@59..60 "."
+                  NAME@60..62 "id"
+              R_PAREN@62..63 ")"
+              NEWLINE@63..64 "\n"
+              WHITESPACE@64..70 "      "
+              BLOCK@70..119
+                EXPR_STMT@70..88
+                  ELEMENT@70..88
+                    START_TAG@70..74
+                      LT@70..71 "<"
+                      TAG_NAME@71..73 "dt"
+                      GT@73..74 ">"
+                    CONTENT@74..83
+                      INSERTION_EXPR@74..83
+                        AT_BRACE@74..76 "@{"
+                        EXPR_STMT@76..82
+                          FIELD_EXPR@76..82
+                            PATH_EXPR@76..77
+                              NAME@76..77 "t"
+                            DOT@77..78 "."
+                            NAME@78..82 "name"
+                        R_BRACE@82..83 "}"
+                    END_TAG@83..88
+                      LT_SLASH@83..85 "</"
+                      TAG_NAME@85..87 "dt"
+                      GT@87..88 ">"
+                NEWLINE@88..89 "\n"
+                WHITESPACE@89..95 "      "
+                EXPR_STMT@95..113
+                  ELEMENT@95..113
+                    START_TAG@95..99
+                      LT@95..96 "<"
+                      TAG_NAME@96..98 "dd"
+                      GT@98..99 ">"
+                    CONTENT@99..108
+                      INSERTION_EXPR@99..108
+                        AT_BRACE@99..101 "@{"
+                        EXPR_STMT@101..107
+                          FIELD_EXPR@101..107
+                            PATH_EXPR@101..102
+                              NAME@101..102 "t"
+                            DOT@102..103 "."
+                            NAME@103..107 "text"
+                        R_BRACE@107..108 "}"
+                    END_TAG@108..113
+                      LT_SLASH@108..110 "</"
+                      TAG_NAME@110..112 "dd"
+                      GT@112..113 ">"
+                NEWLINE@113..114 "\n"
+                WHITESPACE@114..118 "    "
+                R_BRACE@118..119 "}"
+            MARKUP_TEXT@119..124 "\n    "
+            ELEMENT@124..132
+              START_TAG@124..127
+                LT@124..125 "<"
+                TAG_NAME@125..126 "i"
+                GT@126..127 ">"
+              CONTENT@127..128
+                MARKUP_TEXT@127..128 "z"
+              END_TAG@128..132
+                LT_SLASH@128..130 "</"
+                TAG_NAME@130..131 "i"
+                GT@131..132 ">"
+            MARKUP_TEXT@132..135 "\n  "
+          END_TAG@135..140
+            LT_SLASH@135..137 "</"
+            TAG_NAME@137..139 "dl"
+            GT@139..140 ">"
+      NEWLINE@140..141 "\n"
+      R_BRACE@141..142 "}"
+  NEWLINE@142..143 "\n"
+=== DIAGNOSTICS ===
+S194.braces-around-a-block@63..63 ""
+    word: @for
+    example: @for (Todo todo of todos; key todo.id) { <li>@{todo.title}</li> }

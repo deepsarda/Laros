@@ -58,6 +58,7 @@ mod names_declared_as_in_react;
 mod names_declared_twice;
 mod names_for_a_tested_value;
 mod names_from_elsewhere;
+mod names_in_blocks_without_braces_between_tags;
 mod names_in_other_files;
 mod names_like_a_misspelled_keyword;
 mod names_of_fields;

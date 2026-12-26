@@ -12,7 +12,7 @@ SOURCE_FILE@0..47
       TAG_NAME@1..4 "div"
       GT@4..5 ">"
     CONTENT@5..41
-      MARKUP_IF@5..31
+      MARKUP_IF@5..41
         AT_IF@5..8 "@if"
         WHITESPACE@8..9 " "
         CONDITION@9..12
@@ -39,21 +39,23 @@ SOURCE_FILE@0..47
           WHITESPACE@23..24 " "
           R_BRACE@24..25 "}"
         WHITESPACE@25..26 " "
-        ELSE_BRANCH@26..31
+        ELSE_BRANCH@26..41
           AT@26..27 "@"
           KW_ELSE@27..31 "else"
-      MARKUP_TEXT@31..32 " "
-      ELEMENT@32..41
-        START_TAG@32..35
-          LT@32..33 "<"
-          TAG_NAME@33..34 "p"
-          GT@34..35 ">"
-        CONTENT@35..37
-          MARKUP_TEXT@35..37 "No"
-        END_TAG@37..41
-          LT_SLASH@37..39 "</"
-          TAG_NAME@39..40 "p"
-          GT@40..41 ">"
+          WHITESPACE@31..32 " "
+          BLOCK@32..41
+            EXPR_STMT@32..41
+              ELEMENT@32..41
+                START_TAG@32..35
+                  LT@32..33 "<"
+                  TAG_NAME@33..34 "p"
+                  GT@34..35 ">"
+                CONTENT@35..37
+                  MARKUP_TEXT@35..37 "No"
+                END_TAG@37..41
+                  LT_SLASH@37..39 "</"
+                  TAG_NAME@39..40 "p"
+                  GT@40..41 ">"
     END_TAG@41..47
       LT_SLASH@41..43 "</"
       TAG_NAME@43..46 "div"

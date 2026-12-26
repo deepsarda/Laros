@@ -255,7 +255,6 @@ Backticks around code that isn't Laros
 Backticks behind a call
 Backticks behind a member
 Backticks behind a member, with a value in them
-Blocks without braces between tags
 Code at the top of a file
 Colors with no `tokens` around them
 Components kept in a constant

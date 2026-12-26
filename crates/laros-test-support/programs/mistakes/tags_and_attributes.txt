@@ -82,18 +82,13 @@ component Card() {
 From: all.
 --- wrong, ui/card.component.lr
 component Card(boolean open) {
-  <div>«@if» (open) <p>Open</p></div>
-!! S025
-!!   word: if
-!!   example: @if (open) { <p>Open</p> }
+  <div>@if (open)«» <p>Open</p></div>
+!! S194.braces-around-a-block  word: @if
+!!   example: @if (count > 1) { <p>many</p> }
 }
---- corrected
+--- after the quick fix
 component Card(boolean open) {
   <div>@if (open) { <p>Open</p> }</div>
-}
---- corrected
-component Card() {
-  <div>\@if (open) <p>Open</p></div>
 }
 --- lookalike
 component Card(boolean open) {

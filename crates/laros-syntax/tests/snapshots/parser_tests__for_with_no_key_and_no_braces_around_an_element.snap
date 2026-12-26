@@ -12,7 +12,7 @@ SOURCE_FILE@0..43
       TAG_NAME@1..3 "ul"
       GT@3..4 ">"
     CONTENT@4..37
-      MARKUP_FOR@4..26
+      MARKUP_FOR@4..37
         AT_FOR@4..8 "@for"
         WHITESPACE@8..9 " "
         L_PAREN@9..10 "("
@@ -27,24 +27,24 @@ SOURCE_FILE@0..43
         PATH_EXPR@20..25
           NAME@20..25 "todos"
         R_PAREN@25..26 ")"
-      MARKUP_TEXT@26..27 " "
-      ELEMENT@27..37
-        START_TAG@27..31
-          LT@27..28 "<"
-          TAG_NAME@28..30 "li"
-          GT@30..31 ">"
-        CONTENT@31..32
-          MARKUP_TEXT@31..32 "a"
-        END_TAG@32..37
-          LT_SLASH@32..34 "</"
-          TAG_NAME@34..36 "li"
-          GT@36..37 ">"
+        WHITESPACE@26..27 " "
+        BLOCK@27..37
+          EXPR_STMT@27..37
+            ELEMENT@27..37
+              START_TAG@27..31
+                LT@27..28 "<"
+                TAG_NAME@28..30 "li"
+                GT@30..31 ">"
+              CONTENT@31..32
+                MARKUP_TEXT@31..32 "a"
+              END_TAG@32..37
+                LT_SLASH@32..34 "</"
+                TAG_NAME@34..36 "li"
+                GT@36..37 ">"
     END_TAG@37..42
       LT_SLASH@37..39 "</"
       TAG_NAME@39..41 "ul"
       GT@41..42 ">"
   MARKUP_TEXT@42..43 "\n"
 === DIAGNOSTICS ===
-S025@4..8 "@for"
-    word: for
-    example: @for (Todo todo of todos; key todo.id) { <li>@{todo.title}</li> }
+S126@4..8 "@for"

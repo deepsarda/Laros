@@ -6,7 +6,7 @@ use laros_base::TextRange;
 use laros_diagnostics::messages::S128;
 use laros_diagnostics::words::{self, Place};
 
-use super::incomplete::{read_header, report_no_braces, report_no_parens};
+use super::incomplete::{needs_braces, read_header, report_no_braces, report_no_parens};
 use super::svelte_tags;
 use super::tag::one_name;
 use crate::SyntaxKind;
@@ -189,8 +189,8 @@ fn at_catch_names_end(p: &mut Parser<'_>) -> bool {
 }
 
 /// The `body` of the markup construct that starts with `keyword`, after its `header`. Where a comment
-/// that isn't Laros's stands in place of its `{`, that's what the one error is at. Anything else there is
-/// text, and the construct isn't complete.
+/// that isn't Laros's stands in place of its `{`, that's what the one error is at. An element there is its
+/// body without the braces, and anything else is text.
 pub(super) fn parse_markup_body(
     p: &mut Parser<'_>,
     keyword: TextRange,
@@ -203,10 +203,10 @@ pub(super) fn parse_markup_body(
         CommentForBlock::at_cursor(p)
     };
     let Some(comment) = comment else {
-        let is_reported = header == HeaderEnd::Closed
-            && !p.at(SyntaxKind::L_BRACE)
-            && report_no_braces(p, keyword);
-        if !is_reported {
+        let is_missing = header == HeaderEnd::Closed && !p.at(SyntaxKind::L_BRACE);
+        if is_missing && let Some(message) = needs_braces(&p.text()[keyword]) {
+            stmt::Bodies::parse_in_page_text(p, keyword, message);
+        } else if !(is_missing && report_no_braces(p, keyword)) {
             parse_body_after(p, header, body);
         }
         return;

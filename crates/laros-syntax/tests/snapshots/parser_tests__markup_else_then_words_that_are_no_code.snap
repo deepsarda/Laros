@@ -47,7 +47,6 @@ SOURCE_FILE@0..46
       TAG_NAME@44..45 "p"
       GT@45..46 ">"
 === DIAGNOSTICS ===
-S020@28..28 ""
-    expected: Quoted({)
-    found: Quoted(don)
-    fix: AddHere(Quoted({))
+S194.braces-around-a-block@28..28 ""
+    word: else
+    example: else { <p>one</p> }

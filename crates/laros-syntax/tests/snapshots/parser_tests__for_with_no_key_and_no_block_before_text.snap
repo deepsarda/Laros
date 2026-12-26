@@ -34,6 +34,6 @@ SOURCE_FILE@0..34
       GT@32..33 ">"
   MARKUP_TEXT@33..34 "\n"
 === DIAGNOSTICS ===
-S025@4..8 "@for"
-    word: for
+S194.braces-around-a-block@26..26 ""
+    word: @for
     example: @for (Todo todo of todos; key todo.id) { <li>@{todo.title}</li> }
