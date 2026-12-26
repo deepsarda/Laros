@@ -3,7 +3,7 @@
 //! stands in a store. Each mistake is one error, and the members around it stay.
 
 use laros_diagnostics::{
-    Arg, Message, NoteId,
+    Message, NoteId,
     messages::{S020, S100, S101, S109, S111, S112, S114, S118, S157},
 };
 use laros_syntax::SyntaxKind;
@@ -303,36 +303,22 @@ fn type_parameters_on_a_declaration_that_takes_none_are_one_error() {
         "component C<T>(T a) { <p>a</p> }\n",
         "function void f<T>(T a) { }\n",
     );
-    let none = |owner: Arg, name: &str| {
+    let none = |error: Message, name: &str| {
         let start = at(input, &format!("{name}<T>"), 0).start + name.len();
-        diag(
-            S114 {
-                kind: owner,
-                fix: NoteId::RemoveIt.with(["<T>"]),
-            },
-            start..start + 3,
-            "<T>",
-        )
+        diag(error, start..start + 3, "<T>")
     };
-    let paged = at(input, "Paged<T>", 0);
+    let kind = |kind: &str, name: &str| none(S114::Kind { kind }.into(), name);
     assert_parse(
         "type_parameters_where_none_go",
         Entry::File,
         input,
         &[
-            none(Arg::from(NoteId::APage), "P"),
-            none(Arg::from(NoteId::ALayout), "L"),
-            none(Arg::from(NoteId::AStore), "S"),
-            none(Arg::from(NoteId::ANewtype), "Id"),
-            none(Arg::from(NoteId::ATag), "Row"),
-            diag(
-                S114 {
-                    kind: NoteId::TheTypeInAnImpl,
-                    fix: NoteId::WriteAGenericFunction,
-                },
-                paged.start + 5..paged.end,
-                "<T>",
-            ),
+            kind("A page", "P"),
+            kind("A layout", "L"),
+            kind("A store", "S"),
+            kind("A newtype", "Id"),
+            kind("A tag", "Row"),
+            none(S114::Impl {}.into(), "Paged"),
         ],
     );
 }

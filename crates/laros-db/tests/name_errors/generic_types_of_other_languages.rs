@@ -5,13 +5,12 @@
 //! name is an unknown type like any other", and "a type of yours with such a name is found first, as ever"
 //! (Language specification → Declarations → Scope).
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S152, S153, S172},
-    words::Place,
-};
+use laros_diagnostics::words::Place;
 
-use crate::{Expected, assert_errors, assert_no_errors, error, no_foreign_type, no_type, of_word};
+use crate::{
+    Expected, assert_errors, assert_no_errors, joined_types, no_foreign_type, no_type, of_word,
+    sign_behind,
+};
 
 const PATH: &str = "lib/a.lr";
 
@@ -132,20 +131,15 @@ fn each_name_of_another_language_in_a_type_has_the_error_of_its_row() {
     }
 }
 
-/// The parser refuses the union of texts, with an error of its own. A line shows one error, so that's the
+/// The parser refuses the `|` between the types, with an error of its own. A line shows one error, so that's the
 /// one about the name before it.
 #[test]
-fn a_map_with_a_few_texts_for_its_keys_is_told_of_the_union_once_its_name_is_right() {
+fn a_map_with_values_of_two_types_is_told_of_the_union_once_its_name_is_right() {
     for name in ["Record", "Dict", "Dictionary", "HashMap"] {
-        let written = format!("«{name}»<\"x\" | \"y\", number>");
+        let written = format!("«{name}»<string, string | number>");
         assert_in_every_place(&written, &[no_foreign_type(name)]);
     }
-    let union = error(S153 {
-        found: "\"x\" | \"y\"",
-        why: NoteId::PipesJoinTypesInUnions,
-        fix: NoteId::DeclareItLike.with(["union Value = X | Y", "Value"]),
-    });
-    assert_in_every_place("Map<«\"x\" | \"y\"», number>", &[union]);
+    assert_in_every_place("Map<string, string «|» number>", &[joined_types()]);
 }
 
 #[test]
@@ -159,35 +153,24 @@ fn such_a_name_without_type_arguments_may_be_a_type_to_import() {
 /// name before it is the line's first mistake, so it's told first.
 #[test]
 fn a_part_that_the_parser_refuses_is_told_once_the_name_before_it_is_right() {
-    let typescript = |written: &str, laros: &str| {
-        error(S152 {
-            found: written,
-            fix: NoteId::WriteType.with([laros]),
-        })
-    };
-    let record = error(S172 {
-        found: "{ id: string }",
-        fix: NoteId::DeclareItLike.with(["record Value { string id }", "Value"]),
-    });
     for (name, laros, args, refused) in [
         (
             "Record",
             "Map",
-            "<string, «int[]»>",
-            typescript("int[]", "List<number>"),
+            "<string, int«[]»>",
+            sign_behind("int«[]»", "List<int>"),
         ),
         (
             "Record",
             "Map",
-            "<«User[]», number>",
-            typescript("User[]", "List<User>"),
+            "<User«[]», number>",
+            sign_behind("User«[]»", "List<User>"),
         ),
-        ("Vec", "List", "<«{ id: string }»>", record),
         (
             "ArrayList",
             "List",
-            "<List<«User | null»>?>",
-            typescript("User | null", "User?"),
+            "<List<User «| null»>?>",
+            sign_behind("User «| null»", "User?"),
         ),
     ] {
         let unmarked = args.replace(['«', '»'], "");

@@ -65,7 +65,7 @@ pub(super) use self::element_ahead::ElementEnds;
 pub(crate) use self::foreign_infix::{is_infix_word, write_instead};
 pub(crate) use self::foreign_ops::at_foreign_word;
 pub(crate) use self::lambda::eat_arrow;
-pub(super) use self::own_names::{OwnNames, is_name_of_file, is_type_of_file};
+pub(super) use self::own_names::{OwnNames, is_type_of_file};
 pub(crate) use self::postfix::{parse_field_suffix, parse_index_suffix};
 pub(super) use self::steps::ReadStep;
 pub(crate) use self::strings::{parse_string_expr, parse_string_without_values};

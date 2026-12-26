@@ -122,7 +122,7 @@ impl Item {
     /// Reads the item, with the error for what it lacks.
     fn parse(self, p: &mut Parser<'_>, word: LoopWord) {
         if self == Self::Typed {
-            let _ = decls::parse_type_of_value(p, "");
+            let _ = decls::parse_type_of_value(p);
             decls::parse_name_def(p);
             return;
         }

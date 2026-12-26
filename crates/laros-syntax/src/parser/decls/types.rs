@@ -3,7 +3,8 @@
 use laros_base::{TextRange, TextSize};
 use laros_diagnostics::{
     NoteId,
-    messages::{S021, S112, S114, S148},
+    messages::{S021, S112, S114, S148, S152, S172},
+    words,
 };
 
 use crate::SyntaxKind;
@@ -12,8 +13,8 @@ use crate::parser::decls::dispatch;
 use crate::parser::decls::script_function::skip_to;
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::expr::{at_ternary, eat_arrow};
-use crate::parser::foreign::{self, Form, Takes, parse_refused_type, refused_in_laros, type_at};
-use crate::parser::type_scan::TypeNames;
+use crate::parser::foreign::{self, tokens_range};
+use crate::parser::parts::end_of_brackets;
 use crate::parser::{Checkpoint, CompletedMarker, Missing, Nest, Parser};
 
 /// A function's return type, or a type argument: `void`, or a type that's declared.
@@ -44,50 +45,36 @@ pub(crate) fn parse_tested_type(p: &mut Parser<'_>) {
     }
 }
 
-/// A type where one is declared, returning its node, or `None` where no type could start. No
-/// value follows it, so a `??` after it is a second `?`, and a `[]` or a `| null` is TypeScript's.
+/// A type where one is declared, returning its node, or `None` where no type could start. What another
+/// language writes behind it, like `[]`, is part of it, with [one error](refuse_signs_behind).
 pub(crate) fn parse_type_node(p: &mut Parser<'_>) -> Option<CompletedMarker> {
-    parse_declared_type(p, None, Takes::AnyType)
-}
-
-/// [`parse_type_node`] for the type of a name after it, with the `words` that the declaration keeps
-/// before both, like `mut `: a type written as in another language has one error, which may write
-/// out all of the declaration. Its place `takes` some types.
-pub(crate) fn parse_type_before_name(
-    p: &mut Parser<'_>,
-    words: &str,
-    takes: Takes,
-) -> Option<CompletedMarker> {
-    parse_declared_type(p, Some(words), takes)
-}
-
-fn parse_declared_type(
-    p: &mut Parser<'_>,
-    words: Option<&str>,
-    takes: Takes,
-) -> Option<CompletedMarker> {
-    if let Some(ty) = type_at(p, 0, TypeNames::Foreign)
-        && ty.form == Form::TypeScript
-    {
-        return Some(parse_refused_type(p, ty, words, takes));
-    }
     let from = p.checkpoint();
-    let node = laros_base::maybe_grow(|| parse_type_inner(p))?;
-    if at_question(p) {
-        return Some(refuse_second_question(p, node, from));
-    }
-    Some(node)
+    let ty = if at_fields(p) {
+        refuse_fields(p)
+    } else if at_joined_value(p) {
+        let value = p.start();
+        p.skip_construct();
+        value.complete(p, SyntaxKind::ERROR)
+    } else {
+        laros_base::maybe_grow(|| parse_type_inner(p))?
+    };
+    let ty = if at_question(p) {
+        refuse_second_question(p, ty)
+    } else {
+        ty
+    };
+    Some(refuse_signs_behind(p, ty, from))
 }
 
 /// The type of a declaration that never returns nothing, or the `void` in its place, with its error:
 /// a value's type is never `void` (Language specification → Types → Writing types, rule 4). The name
 /// is declared all the same, so whatever uses it below gives nothing more.
-pub(crate) fn parse_type_of_value(p: &mut Parser<'_>, words: &str) -> Option<CompletedMarker> {
+pub(crate) fn parse_type_of_value(p: &mut Parser<'_>) -> Option<CompletedMarker> {
     if let Some(void) = foreign::void_before_name_at(p, 0) {
         foreign::parse_void_before_name(p, void);
         return None;
     }
-    parse_type_before_name(p, words, Takes::AnyType)
+    parse_type_node(p)
 }
 
 /// Whether a `?` stands after a type, on its line.
@@ -99,14 +86,8 @@ pub(super) fn at_question(p: &mut Parser<'_>) -> bool {
 }
 
 /// Takes each `?` at the cursor after the one a type may have, in an error node with one error.
-/// The type, which starts at `from`, is still one that allows `null`. With another language's name
-/// in it, like `int`, the whole type is an error node, where nothing is looked up.
-fn refuse_second_question(
-    p: &mut Parser<'_>,
-    ty: CompletedMarker,
-    from: Checkpoint,
-) -> CompletedMarker {
-    let written = p.span_since(from);
+/// The type, which starts at `from`, is still one that allows `null`.
+fn refuse_second_question(p: &mut Parser<'_>, ty: CompletedMarker) -> CompletedMarker {
     let nullable = ty.kind(p) == SyntaxKind::NULLABLE_TYPE;
     let wrap = (!nullable).then(|| ty.precede(p));
     let extra = p.checkpoint();
@@ -115,24 +96,143 @@ fn refuse_second_question(
         p.bump();
     }
     err.complete(p, SyntaxKind::ERROR);
-    let mut is_foreign = false;
-    if let (Some(ty), Some(whole), Some(extra)) = (written, p.span_since(from), p.span_since(extra))
-    {
-        is_foreign = refused_in_laros(p, ty, whole).is_some();
+    if let Some(extra) = p.span_since(extra) {
         // In `string??`, the first one is right.
         let (right, right_len) = if nullable { ("", 0) } else { ("?", 1) };
         let too_many = TextRange::new(extra.start() + TextSize::new(right_len), extra.end());
         p.error_with_wider_fix(S148 { close: "?" }, too_many, extra, right);
     }
-    let mut node = match wrap {
+    match wrap {
         Some(wrap) => wrap.complete(p, SyntaxKind::NULLABLE_TYPE),
         None => ty,
-    };
-    if is_foreign {
-        let err = node.precede(p);
-        node = err.complete(p, SyntaxKind::ERROR);
     }
-    node
+}
+
+/// Whether the braces at the cursor stand where a type goes, `{ name: string } user`: a body has nothing of
+/// a type or a list behind it on its line.
+pub(super) fn at_fields(p: &mut Parser<'_>) -> bool {
+    if !p.at(SyntaxKind::L_BRACE) {
+        return false;
+    }
+    let open = p.nth_offset(0);
+    let Some(end) = end_of_brackets(p, open) else {
+        return false;
+    };
+    let next = code_at(p, end);
+    !next.break_before
+        && matches!(
+            next.kind,
+            SyntaxKind::NAME
+                | SyntaxKind::GT
+                | SyntaxKind::COMMA
+                | SyntaxKind::QUESTION
+                | SyntaxKind::PIPE
+                | SyntaxKind::L_BRACKET
+        )
+}
+
+/// Takes the fields at the cursor, which stand where a type goes, as an error node with their error.
+fn refuse_fields(p: &mut Parser<'_>) -> CompletedMarker {
+    let from = p.checkpoint();
+    let fields = p.start();
+    p.skip_construct();
+    if let Some(range) = p.span_since(from)
+        && !p.found_mistake_since(from)
+    {
+        p.error_at(S172 {}, range);
+    }
+    fields.complete(p, SyntaxKind::ERROR)
+}
+
+/// Whether a value stands at the cursor that a `|` joins to a type, as in TypeScript's `"a" | "b"`.
+fn at_joined_value(p: &mut Parser<'_>) -> bool {
+    at_value_for_type(p) && {
+        let value = p.nth_offset(0);
+        let end = code_at(p, value).end;
+        code_at(p, end).kind == SyntaxKind::PIPE
+    }
+}
+
+/// Whether a value stands at the cursor that TypeScript has a type for.
+fn at_value_for_type(p: &mut Parser<'_>) -> bool {
+    matches!(
+        p.current(),
+        SyntaxKind::STRING_OPEN | SyntaxKind::NUMBER | SyntaxKind::KW_NULL
+    )
+}
+
+/// What stands at the cursor that another language writes behind a type, on the type's line: a sign of the
+/// table of words.
+fn sign_behind_type(p: &mut Parser<'_>) -> Option<&'static str> {
+    if p.current_break_before() {
+        return None;
+    }
+    match (p.current(), p.nth(1)) {
+        (SyntaxKind::L_BRACKET, SyntaxKind::R_BRACKET) => Some("[]"),
+        (SyntaxKind::PIPE, _) if p.in_union_member() => None,
+        (SyntaxKind::PIPE, SyntaxKind::KW_NULL) => Some("| null"),
+        (SyntaxKind::PIPE, _) if p.nth_is_contextual_kw(1, "undefined") => Some("| undefined"),
+        (SyntaxKind::PIPE, _) => Some("|"),
+        _ => None,
+    }
+}
+
+/// Takes every [sign](sign_behind_type) behind the type `ty`, which starts at `from`, with one error at the
+/// first. The quick fix changes only the signs: `List<` in front and `>` behind for a `[]`, and a `?` for a
+/// `| null`. The type is an error node then, so nothing more is said about it.
+fn refuse_signs_behind(
+    p: &mut Parser<'_>,
+    ty: CompletedMarker,
+    from: Checkpoint,
+) -> CompletedMarker {
+    let (Some(first), Some(written)) = (sign_behind_type(p), p.span_since(from)) else {
+        return ty;
+    };
+    let at = tokens_range(p, 0, if first == "|" { 1 } else { 2 });
+    let is_right_before = !p.found_mistake_since(from);
+    // A sign behind `() => void` is about what the function gives back.
+    let mut may_fix = ty.kind(p) != SyntaxKind::FUNCTION_TYPE;
+    let mut nullable = ty.kind(p) == SyntaxKind::NULLABLE_TYPE;
+    let whole = ty.precede(p);
+    let (mut in_front, mut behind) = (String::new(), String::new());
+    while let Some(sign) = sign_behind_type(p) {
+        p.bump();
+        if sign == "|" {
+            may_fix = false;
+            if at_type_start(p) {
+                let _ = laros_base::maybe_grow(|| parse_type_inner(p));
+            } else if at_value_for_type(p) || at_fields(p) {
+                p.skip_construct();
+            }
+            continue;
+        }
+        p.bump();
+        let is_list = sign == "[]";
+        if is_list {
+            in_front.push_str("List<");
+            behind.push('>');
+            nullable = false;
+        }
+        if !nullable && (!is_list || p.eat(SyntaxKind::QUESTION)) {
+            behind.push('?');
+            nullable = true;
+        }
+    }
+    let whole = whole.complete(p, SyntaxKind::ERROR);
+    if !is_right_before {
+        return whole;
+    }
+    let end = p.last_token_range().map_or(at.end(), TextRange::end);
+    if may_fix {
+        let in_front =
+            (!in_front.is_empty()).then(|| (TextRange::empty(written.start()), in_front));
+        let behind = (TextRange::new(written.end(), end), behind);
+        let changes = in_front.into_iter().chain([behind]);
+        p.error_of_word_with_changes(first, words::Place::BehindType, at, changes);
+    } else {
+        p.error_of_word(first, words::Place::BehindType, at);
+    }
+    whole
 }
 
 /// Returns `true` if the current token can start a type.
@@ -245,6 +345,13 @@ pub(super) fn parse_type_name(p: &mut Parser<'_>, site: NameAlone) -> Option<Com
     if !p.at(SyntaxKind::LT) || p.current_break_before() {
         return Some(node);
     }
+    refuse_type_args(p, from, site);
+    Some(node)
+}
+
+/// Takes the type arguments at the cursor, behind the name that starts at `from`, as one error node with one
+/// error.
+pub(super) fn refuse_type_args(p: &mut Parser<'_>, from: Checkpoint, site: NameAlone) {
     let args = p.checkpoint();
     let err = p.start();
     parse_type_arg_list(p);
@@ -254,22 +361,17 @@ pub(super) fn parse_type_name(p: &mut Parser<'_>, site: NameAlone) -> Option<Com
     {
         match site {
             NameAlone::TypeName => p.error_with_fix(S112 {}, range, ""),
-            NameAlone::InAnImpl => p.error_at(
-                S114 {
-                    kind: NoteId::TheTypeInAnImpl,
-                    fix: NoteId::WriteAGenericFunction,
-                },
-                range,
-            ),
+            NameAlone::InAnImpl => p.error_at(S114::Impl {}, range),
         }
     }
-    Some(node)
 }
 
 /// `(T)` or `(T, U) => R`, starting at `(`. The brackets are the level of nesting, and `R` stands
-/// after them, so `() => () => …` is as long as it's written.
+/// after them, so `() => () => …` is as long as it's written. Names beside the types have one error, and
+/// its quick fix takes out all of them.
 fn parse_paren_or_function_type(p: &mut Parser<'_>) -> CompletedMarker {
     let m = p.start();
+    let mut names = Vec::new();
     let count = p.nested(Nest::Paren, |p| {
         p.bump(); // `(`
         let mut count = 0usize;
@@ -278,7 +380,9 @@ fn parse_paren_or_function_type(p: &mut Parser<'_>) -> CompletedMarker {
                 p.skip_extra_commas();
                 continue;
             }
+            names.extend(skip_name_before_type(p));
             let _ = parse_type_node(p);
+            names.extend(skip_name_behind_type(p));
             count += 1;
             if !p.eat(SyntaxKind::COMMA) {
                 break;
@@ -287,6 +391,10 @@ fn parse_paren_or_function_type(p: &mut Parser<'_>) -> CompletedMarker {
         p.expect_close();
         count
     });
+    if let Some(&(first, _)) = names.first() {
+        let removed = names.into_iter().map(|(_, all)| (all, String::new()));
+        p.error_with_changes(S152::FunctionType {}, first, removed);
+    }
     if eat_arrow(p) {
         parse_return_type(p);
         return m.complete(p, SyntaxKind::FUNCTION_TYPE);
@@ -302,6 +410,37 @@ fn parse_paren_or_function_type(p: &mut Parser<'_>) -> CompletedMarker {
             too_deep
         }
     }
+}
+
+/// Takes the `text:` or `text?:` at the cursor, which TypeScript writes in front of a type in a function's
+/// type, as an error node. Gives back where the name is, and all that goes with it.
+fn skip_name_before_type(p: &mut Parser<'_>) -> Option<(TextRange, TextRange)> {
+    let colon = 1 + usize::from(p.nth(1) == SyntaxKind::QUESTION);
+    if !p.at(SyntaxKind::NAME) || p.nth(colon) != SyntaxKind::COLON {
+        return None;
+    }
+    let name = p.current_range();
+    let err = p.start();
+    for _ in 0..=colon {
+        p.bump();
+    }
+    err.complete(p, SyntaxKind::ERROR);
+    let ty = p.current_range();
+    Some((name, TextRange::new(name.start(), ty.start())))
+}
+
+/// Takes the name at the cursor, which stands behind a type in a function's type, like
+/// [`skip_name_before_type`].
+fn skip_name_behind_type(p: &mut Parser<'_>) -> Option<(TextRange, TextRange)> {
+    if !p.at(SyntaxKind::NAME) || p.current_break_before() {
+        return None;
+    }
+    let name = p.current_range();
+    let before = p.last_token_range()?;
+    let err = p.start();
+    p.bump();
+    err.complete(p, SyntaxKind::ERROR);
+    Some((name, TextRange::new(before.end(), name.end())))
 }
 
 /// `<T, U>` of a type or a call, counted as one level of nesting.

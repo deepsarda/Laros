@@ -1,0 +1,133 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (160 bytes, trailing-lf) ===
+function void f((number a, string b) => void done, string c) { }
+function void g((id: number, name?: string) => void done) { }
+record R { (string) => void ok }
+=== OUTPUT ===
+SOURCE_FILE@0..160
+  FUNCTION_DECL@0..64
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..60
+      L_PAREN@15..16 "("
+      PARAM@16..49
+        FUNCTION_TYPE@16..44
+          L_PAREN@16..17 "("
+          NAME_TYPE@17..23
+            KW_NUMBER@17..23 "number"
+          WHITESPACE@23..24 " "
+          ERROR@24..25
+            NAME@24..25 "a"
+          COMMA@25..26 ","
+          WHITESPACE@26..27 " "
+          NAME_TYPE@27..33
+            KW_STRING@27..33 "string"
+          WHITESPACE@33..34 " "
+          ERROR@34..35
+            NAME@34..35 "b"
+          R_PAREN@35..36 ")"
+          WHITESPACE@36..37 " "
+          FAT_ARROW@37..39 "=>"
+          WHITESPACE@39..40 " "
+          NAME_TYPE@40..44
+            KW_VOID@40..44 "void"
+        WHITESPACE@44..45 " "
+        NAME_DEF@45..49
+          NAME@45..49 "done"
+      COMMA@49..50 ","
+      WHITESPACE@50..51 " "
+      PARAM@51..59
+        NAME_TYPE@51..57
+          KW_STRING@51..57 "string"
+        WHITESPACE@57..58 " "
+        NAME_DEF@58..59
+          NAME@58..59 "c"
+      R_PAREN@59..60 ")"
+    WHITESPACE@60..61 " "
+    BLOCK@61..64
+      L_BRACE@61..62 "{"
+      WHITESPACE@62..63 " "
+      R_BRACE@63..64 "}"
+  NEWLINE@64..65 "\n"
+  FUNCTION_DECL@65..126
+    KW_FUNCTION@65..73 "function"
+    WHITESPACE@73..74 " "
+    NAME_TYPE@74..78
+      KW_VOID@74..78 "void"
+    WHITESPACE@78..79 " "
+    NAME_DEF@79..80
+      NAME@79..80 "g"
+    PARAM_LIST@80..122
+      L_PAREN@80..81 "("
+      PARAM@81..121
+        FUNCTION_TYPE@81..116
+          L_PAREN@81..82 "("
+          ERROR@82..85
+            NAME@82..84 "id"
+            COLON@84..85 ":"
+          WHITESPACE@85..86 " "
+          NAME_TYPE@86..92
+            KW_NUMBER@86..92 "number"
+          COMMA@92..93 ","
+          WHITESPACE@93..94 " "
+          ERROR@94..100
+            NAME@94..98 "name"
+            QUESTION@98..99 "?"
+            COLON@99..100 ":"
+          WHITESPACE@100..101 " "
+          NAME_TYPE@101..107
+            KW_STRING@101..107 "string"
+          R_PAREN@107..108 ")"
+          WHITESPACE@108..109 " "
+          FAT_ARROW@109..111 "=>"
+          WHITESPACE@111..112 " "
+          NAME_TYPE@112..116
+            KW_VOID@112..116 "void"
+        WHITESPACE@116..117 " "
+        NAME_DEF@117..121
+          NAME@117..121 "done"
+      R_PAREN@121..122 ")"
+    WHITESPACE@122..123 " "
+    BLOCK@123..126
+      L_BRACE@123..124 "{"
+      WHITESPACE@124..125 " "
+      R_BRACE@125..126 "}"
+  NEWLINE@126..127 "\n"
+  RECORD_DECL@127..159
+    NAME@127..133 "record"
+    WHITESPACE@133..134 " "
+    NAME_DEF@134..135
+      NAME@134..135 "R"
+    WHITESPACE@135..136 " "
+    L_BRACE@136..137 "{"
+    WHITESPACE@137..138 " "
+    FIELD_DECL@138..157
+      FUNCTION_TYPE@138..154
+        L_PAREN@138..139 "("
+        NAME_TYPE@139..145
+          KW_STRING@139..145 "string"
+        R_PAREN@145..146 ")"
+        WHITESPACE@146..147 " "
+        FAT_ARROW@147..149 "=>"
+        WHITESPACE@149..150 " "
+        NAME_TYPE@150..154
+          KW_VOID@150..154 "void"
+      WHITESPACE@154..155 " "
+      NAME_DEF@155..157
+        NAME@155..157 "ok"
+    WHITESPACE@157..158 " "
+    R_BRACE@158..159 "}"
+  NEWLINE@159..160 "\n"
+=== DIAGNOSTICS ===
+S152.function-type@24..25 "a"
+    safe: ", string" over 23..35
+S152.function-type@82..84 "id"
+    safe: "number, " over 82..101

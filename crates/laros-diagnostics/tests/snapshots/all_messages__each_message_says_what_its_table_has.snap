@@ -457,8 +457,11 @@ S112: Only the name of a type goes here, without anything in `< >`
       laros fix takes it out
 S113: You don't need `< >` when you make a `«name»`. Laros sees the types from its fields
     - Take them out. If Laros can't tell, for example for an empty list, write the whole type in front of the variable: `Page<number> page = Page { items: [] }`.
-S114: «kind» takes no type parameters
-    - «fix»
+      laros fix takes them out
+S114.kind: «kind» can't have types in `< >` after its name
+    - Take them out, and write a real type where you used them, for example: `List<string>`.
+S114.impl: An `impl` can't have types in `< >` after it
+    - Write a function outside of it, for example: `function boolean isLong<T>(List<T> items) { … }`.
 S115: `«found»` has to stand in front of something, and there's nothing after it
     - If you're not done, write the function that it belongs to below it.
     - If it's left over, take it out.
@@ -546,6 +549,9 @@ S151.derived: `«word»` and `mut` don't go together
     - To have it worked out by itself whenever something changes, keep `«word»` and take the `mut` out.
       laros fix takes `mut` out
     - To change it yourself, keep `mut` and take the `«word»` out.
+S151.ref: `«word»` and `mut` don't go together
+    - Take the `mut` out. Laros puts the tag from the page in there by itself.
+      laros fix takes `mut` out
 S151.source: `«word»` and `mut` don't go together
     - To follow something outside of your app, like the size of the window, keep `«word»` and take the `mut` out.
       laros fix takes `mut` out
@@ -553,10 +559,9 @@ S151.source: `«word»` and `mut` don't go together
 S151.order: `«word»` goes in front of `mut`
     - Write `«word» mut` instead.
       laros fix swaps the two
-S152: `«found»` is how TypeScript writes this type
-    - «fix»
-S153: `«found»` isn't a type: «why»
-    - «fix»
+S152.function-type: The type of a function only lists types, without names
+    - Take the names out, for example: `(Todo) => string`.
+      laros fix takes the names out
 S154: This can't be changed, because it's only a value
     - To change something, write a variable, a field or an item of a list in front of the `=`, for example: `todos[0].done = true`.
     - To compare the two, write `==` inside a test, for example: `if (count == 5) { … }`.
@@ -587,8 +592,9 @@ S170: `is` only checks the type or the case, so nothing can follow it in parenth
     - To compare with a whole value, use `==`, for example: `shape == Circle(5)`.
 S171: A unit comes right after its number, without a space
     - Write `«right»`.
-S172: `«found»` isn't a type: a record is declared, and has a name
-    - «fix»
+S172: In Laros, a group of fields is a `record`, and it needs a name
+    - For fields that you know, make one at the top level of the file, for example: `record User { string name }`. Then write `User` here.
+    - For names that you don't know beforehand, use a map, for example: `Map<string, number>`.
 S173.test: `=` changes a variable. It doesn't compare
     - Write `==` instead.
       laros fix writes `==`

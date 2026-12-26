@@ -3,8 +3,6 @@
 use std::collections::BTreeSet;
 
 use crate::lexer::range_usize;
-use crate::name_case::in_upper_camel_case;
-use crate::parser::foreign::examples::union_example;
 use crate::parser::foreign::laros_type::pieces::{Kind, Written};
 use crate::parser::foreign::laros_type::writer::Writer;
 use crate::parser::foreign::laros_type::{Declared, NAME};
@@ -68,17 +66,10 @@ impl Writer<'_> {
                 nullable,
             };
         }
-        // One of them needs a declaration of its own: then only the form of the union is told.
-        let cases = if self.declares_since(start) {
-            None
-        } else {
-            self.members_of_union(&distinct)
-        };
         let end = self.tokens[self.read - 1].end;
         self.declare(Declared {
             is_record: false,
             written: range_usize(start, end),
-            example: union_example(NAME, &cases.unwrap_or_default()),
             values: type_of_values(&distinct),
         });
         Written {
@@ -86,22 +77,6 @@ impl Writer<'_> {
             kind: Kind::Name,
             nullable,
         }
-    }
-
-    /// `types` as a union's members, unless one can't be.
-    fn members_of_union(&self, types: &[(Kind, String)]) -> Option<Vec<String>> {
-        let members: Vec<String> = types
-            .iter()
-            .map(|(kind, text)| match kind {
-                Kind::OfLanguage | Kind::Other => Some(text.clone()),
-                Kind::Name => Some(format!("type {text}")),
-                Kind::Function => Some(format!("type ({text})")),
-                Kind::OneValue(token) => in_upper_camel_case(self.text_of(self.tokens[*token])),
-                Kind::NoMember => None,
-            })
-            .collect::<Option<_>>()?;
-        let distinct: BTreeSet<&String> = members.iter().collect();
-        (distinct.len() == members.len()).then_some(members)
     }
 
     /// Whether a type written from `start` on needs a declaration.

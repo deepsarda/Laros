@@ -5,7 +5,6 @@ use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::ahead::Ahead;
 use crate::parser::expr::is_type_of_file;
-use crate::parser::foreign::none::is_optional_type;
 
 /// Makes of `tokens`, a type's, what TypeScript has for the same: a `null` of each `None` that a `|`
 /// joins to a type, and `(T)??` of `Optional[T]`. A case of a union may be called `None` too, but no
@@ -68,4 +67,9 @@ pub(super) fn read_optional(p: &Parser<'_>, tokens: &mut Vec<Ahead>) {
         read.push(token);
     }
     *tokens = read;
+}
+
+/// The word for a type or nothing, `Optional[str]`, which takes the type in brackets.
+fn is_optional_type(word: &str) -> bool {
+    matches!(word, "Optional" | "Option")
 }

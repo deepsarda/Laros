@@ -139,6 +139,8 @@ enum Over {
     InFront(String),
     /// The mark, and this text in front of it.
     TheMarkFrom(String),
+    /// The mark, the first text in front of it, and the second one behind it.
+    Around(String, String),
     /// This text, the last part of the mark.
     TheEnd(String),
     /// Nothing: it's written right behind the mark.
@@ -208,6 +210,14 @@ impl Expected {
     pub fn rewritten_from(self, before: &str, text: &str) -> Self {
         Self {
             over: Over::TheMarkFrom(String::from(before)),
+            ..self.rewritten_as(text)
+        }
+    }
+
+    /// `laros fix` writes `text` in place of the mark, of `before` in front of it, and of `after` behind it.
+    pub fn rewritten_around(self, before: &str, after: &str, text: &str) -> Self {
+        Self {
+            over: Over::Around(String::from(before), String::from(after)),
             ..self.rewritten_as(text)
         }
     }
@@ -296,6 +306,10 @@ impl Expected {
                 );
                 let has_the_mark = matches!(self.over, Over::TheMarkFrom(_));
                 at.start - length(beside)..if has_the_mark { at.end } else { at.start }
+            }
+            Over::Around(in_front, behind) => {
+                assert!(before.ends_with(in_front) && after.starts_with(behind));
+                at.start - length(in_front)..at.end + length(behind)
             }
             Over::TheEnd(part) => {
                 let marked = &text[at.start as usize..at.end as usize];
@@ -401,6 +415,29 @@ fn of_row(word: &str, place: words::Place) -> Option<Expected> {
 #[track_caller]
 pub fn of_word(word: &str, place: words::Place) -> Expected {
     of_row(word, place).unwrap_or_else(|| panic!("no row for `{word}`"))
+}
+
+/// `S152`, for a sign of another language behind a type. `ty` is the whole type with the sign marked, like
+/// `string«[]»?`, and `right` is that type in Laros, which the quick fix leaves there.
+#[track_caller]
+pub fn sign_behind(ty: &str, right: &str) -> Expected {
+    let (before, rest) = ty.split_once('«').expect("a mark");
+    let (sign, after) = rest.split_once('»').expect("the mark's end");
+    let error = of_word(sign, words::Place::BehindType);
+    let of_type = before.trim_end();
+    match right.strip_prefix(of_type) {
+        // In `string «| null»` only what stands behind the `string` changes.
+        Some(behind) if sign != "[]" => {
+            error.rewritten_around(&before[of_type.len()..], after, behind)
+        }
+        _ => error.rewritten_around(before, after, right),
+    }
+}
+
+/// `S152`, for a `|` between two types where one goes. It has no quick fix.
+#[track_caller]
+pub fn joined_types() -> Expected {
+    of_word("|", words::Place::BehindType)
 }
 
 /// `F008`, for the `name` of another language that a value or a component goes by.

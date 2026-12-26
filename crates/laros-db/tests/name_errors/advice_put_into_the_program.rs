@@ -203,20 +203,9 @@ fn a_component_as_in_react_or_with_its_props_taken_apart() {
 #[test]
 fn a_parameter_with_no_type_of_its_own() {
     let place = (LR, "§\nfunction number one() { return 1 }\n");
-    let record = "record Value { string id }";
     assert_advice_works(&rows(
         place,
         &[
-            [
-                "function string f({ id: string } user) { return user.id }",
-                record,
-                "record Value { string id }\nfunction string f(Value user) { return user.id }",
-            ],
-            [
-                "function void f({ id: string }[] users) { log.info(users) }",
-                "List<Value>",
-                "record Value { string id }\nfunction void f(List<Value> users) { log.info(users) }",
-            ],
             [
                 "function number f({ x }) { return x }",
                 "Point point",

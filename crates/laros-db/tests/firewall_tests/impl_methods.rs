@@ -5,10 +5,7 @@
 //! an edit of the head itself resolves them again.
 
 use laros_db::{ItemId, LarosDb, SourceFile, file_items, front_end_diagnostics};
-use laros_diagnostics::{
-    NoteId,
-    messages::{F034, S114},
-};
+use laros_diagnostics::messages::{F034, S114};
 
 use crate::{
     Keys, Shown, executed_queries, forget_executed_queries, fp, nth_range, queries, shown,
@@ -82,9 +79,8 @@ fn takes_none(src: &str, list: &str) -> Shown {
         at: (String::from(PATH), Some(nth_range(src, list, 0))),
         text: Some(String::from(list)),
         edit: None,
-        ..Shown::saying(S114 {
-            kind: NoteId::AnInterface,
-            fix: NoteId::RemoveIt.with([list]),
+        ..Shown::saying(S114::Kind {
+            kind: "An interface",
         })
     }
 }
@@ -223,8 +219,7 @@ fn an_edit_of_the_names_the_head_refuses_resolves_every_function_again() {
         ]
     );
     // The head's own two bodies are resolved again too. Each function's error is placed through its
-    // map. `T` is the file's first unknown name, so what the file offers for one is made now, once. The
-    // head's own error quotes the list, whose tokens come from the new text.
+    // map. `T` is the file's first unknown name, so what the file offers for one is made now, once.
     let resolved: &[&str] = &[
         "body",
         "body_resolution",
@@ -236,7 +231,7 @@ fn an_edit_of_the_names_the_head_refuses_resolves_every_function_again() {
         executed_queries(&db, &keys),
         queries(&[
             (PATH, MOVED),
-            (PATH, &["names_to_offer", "token_list"]),
+            (PATH, &["names_to_offer"]),
             LISTED,
             ("the head", LOWERED),
             ("the head", resolved),

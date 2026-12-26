@@ -5,9 +5,8 @@
 
 use std::ops::Range;
 
-use laros_diagnostics::{NoteId, messages::S152};
-
-use crate::{Diag, Entry, assert_parse, diag};
+use crate::type_errors::sign_behind;
+use crate::{Diag, Entry, assert_parse};
 
 /// A file with each place where a type and a name can stand, whatever their order: `§` is one,
 /// and the word after it is its name.
@@ -46,10 +45,6 @@ const EVERY_PLACE: &str = concat!(
     "config { env { §dd } }\n",
 );
 
-/// The place that takes no list, and no type of yours but a union of texts: "An `env` entry holds
-/// text" (Language specification → Declarations → Scope).
-const ENV_ENTRY: &str = "dd";
-
 /// The two places that take only a type first: what a function returns, and a pattern.
 const TYPE_FIRST: &str = "function §ee() {\n  return match (v) { §ff => ff }\n}\n";
 
@@ -77,22 +72,7 @@ fn a_nullable_list_of_typescript_in_every_place_leaves_its_name_and_what_is_arou
     let (input, places) = in_each_place(&file, |name| format!("string[]? {name}"));
     let expected: Vec<Diag> = places
         .iter()
-        .map(|(at, name)| {
-            let end = at.end - name.len() - 1;
-            let fix = if name == ENV_ENTRY {
-                NoteId::WriteTypeWithTextForm.with(["string?"])
-            } else {
-                NoteId::WriteType.with(["List<string>?"])
-            };
-            diag(
-                S152 {
-                    found: "string[]?",
-                    fix,
-                },
-                end - "string[]?".len()..end,
-                "string[]?",
-            )
-        })
+        .map(|(at, _)| sign_behind(at.start, "string«[]»?", "List<string>?"))
         .collect();
     assert_eq!(expected.len(), 28);
     assert_parse(

@@ -10,15 +10,9 @@ before: $props
 before: $state
 before: move
 behind is: None
-behind type: []
-behind type: |
-behind type: | null
-behind type: | undefined
 between: ? :
 name: None
 statement: end
 statement: let … else
 statement: provide
-type: Omit
-type: Pick
 unit: %

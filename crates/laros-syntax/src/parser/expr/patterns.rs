@@ -39,7 +39,7 @@ pub(super) fn parse_pattern(p: &mut Parser<'_>) -> bool {
 fn parse_single_pattern(p: &mut Parser<'_>, read_to: &mut usize) -> Option<CompletedMarker> {
     if at_typed_binding(p, read_to) {
         let m = p.start();
-        let _ = decls::parse_type_of_value(p, "");
+        let _ = decls::parse_type_of_value(p);
         decls::parse_name_def(p);
         return Some(m.complete(p, SyntaxKind::TYPED_PAT));
     }

@@ -25,8 +25,7 @@ SOURCE_FILE@0..134
           NAME@18..20 "id"
           COLON@20..21 ":"
           WHITESPACE@21..22 " "
-          NAME_TYPE@22..28
-            KW_STRING@22..28 "string"
+          KW_STRING@22..28 "string"
           WHITESPACE@28..29 " "
           R_BRACE@29..30 "}"
         WHITESPACE@30..31 " "
@@ -62,15 +61,15 @@ SOURCE_FILE@0..134
       L_PAREN@64..65 "("
       PARAM@65..87
         ERROR@65..81
-          L_BRACE@65..66 "{"
-          WHITESPACE@66..67 " "
-          NAME@67..69 "id"
-          COLON@69..70 ":"
-          WHITESPACE@70..71 " "
-          NAME_TYPE@71..77
+          ERROR@65..79
+            L_BRACE@65..66 "{"
+            WHITESPACE@66..67 " "
+            NAME@67..69 "id"
+            COLON@69..70 ":"
+            WHITESPACE@70..71 " "
             KW_STRING@71..77 "string"
-          WHITESPACE@77..78 " "
-          R_BRACE@78..79 "}"
+            WHITESPACE@77..78 " "
+            R_BRACE@78..79 "}"
           L_BRACKET@79..80 "["
           R_BRACKET@80..81 "]"
         WHITESPACE@81..82 " "
@@ -121,8 +120,4 @@ SOURCE_FILE@0..134
   NEWLINE@133..134 "\n"
 === DIAGNOSTICS ===
 S172@16..30 "{ id: string }"
-    found: { id: string }
-    fix: DeclareItLike(record Value { string id }, Value)
-S172@65..81 "{ id: string }[]"
-    found: { id: string }
-    fix: DeclareItLike(record Value { string id }, List<Value>)
+S172@65..79 "{ id: string }"

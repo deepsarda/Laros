@@ -75,12 +75,18 @@ pub(super) fn has_names_alone(p: &mut Parser<'_>, mut name: usize) -> bool {
 /// Whether `Todo a` or `Todo a, b` stands at the cursor, with a type that the file declares or
 /// imports. With any other name it's a line of text, as `Hello there` is.
 pub(super) fn at_type_of_file(p: &mut Parser<'_>) -> bool {
-    let (text, name) = (p.text(), p.nth_text(0));
+    let name = p.nth_text(0);
     name.starts_with(|c: char| c.is_ascii_uppercase())
         && has_names_alone(p, 1)
-        && p.types_of_file
-            .get_or_insert_with(|| types_in(text))
-            .contains(name)
+        && is_type_of_file(p, name)
+}
+
+/// Whether the file declares or imports a type called `name`.
+pub(in crate::parser) fn is_type_of_file(p: &mut Parser<'_>, name: &str) -> bool {
+    let text = p.text();
+    p.types_of_file
+        .get_or_insert_with(|| types_in(text))
+        .contains(name)
 }
 
 /// The names of the types that the lines of `text` declare, and all that they import.
@@ -96,7 +102,10 @@ fn types_in(text: &str) -> BTreeSet<&str> {
             types.extend(names);
             // They may go on below, up to the `}`.
             in_import = (in_import || line.contains('{')) && !line.contains('}');
-        } else if matches!(names.next(), Some("record" | "union" | "newtype")) {
+        } else if matches!(
+            names.next(),
+            Some("record" | "union" | "newtype" | "interface")
+        ) {
             types.extend(names.next());
         }
     }

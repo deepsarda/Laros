@@ -28,14 +28,9 @@ pub(super) fn validate_record_literal(record: &SyntaxNode, errors: &mut Errors<'
     let (Some(name), Some(args)) = (text_before(&ty, &args), code_range(&args)) else {
         return;
     };
-    let [written, name] = [args, name].map(|range| Arg::Quote(syntax_anchor(errors.file, range)));
-    errors.push(
-        S113 {
-            types: written,
-            name,
-        },
-        args,
-    );
+    let name = Arg::Quote(syntax_anchor(errors.file, name));
+    errors.push(S113 { name }, args);
+    errors.mend_last(args, "");
 }
 
 /// Whether the list of type arguments `args` holds a type, and its `>` closes it.

@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S021, S095, S103},
+    messages::{S020, S021, S095, S103, S198},
 };
 
 use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, check, diag};
@@ -42,14 +42,11 @@ fn type_parameters_with_a_bound_a_type_or_no_end_are_one_error_and_the_body_stay
         input,
         &[
             diag(
-                S020::WithAdvice {
-                    expected: NoteId::Quoted.with([">"]),
-                    found: NoteId::Quoted.with(["extends Named"]),
-                    fix: NoteId::RemoveIt.with(["extends Named"]),
-                },
+                S198::LimitElsewhere { name: "T" },
                 at(input, "extends Named", 0),
                 "extends Named",
-            ),
+            )
+            .safe_over(at(input, " extends Named", 0), ""),
             diag(S095 { name: "string" }, at(input, "string", 0), "string"),
             diag(
                 S020::Bracket {

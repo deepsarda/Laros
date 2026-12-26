@@ -22,7 +22,7 @@ use crate::parser::{Missing, Parser, expr};
 pub(super) fn parse_tokens_decl(p: &mut Parser<'_>, kind: SyntaxKind) -> SyntaxKind {
     let header = Header::start(p);
     if kind == SyntaxKind::THEME_DECL {
-        parse_name_alone(p, NoteId::ATheme);
+        parse_name_alone(p, "A theme");
     }
     header.body(p, Body::TokenGroups, Lacks::Brace);
     kind

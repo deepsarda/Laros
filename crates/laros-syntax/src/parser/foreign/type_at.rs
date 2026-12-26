@@ -6,12 +6,8 @@ use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::Parser;
 use crate::parser::ahead::code_at;
-use crate::parser::expr::is_type_of_file;
 use crate::parser::foreign::laros_name_of;
-use crate::parser::foreign::laros_type::{
-    LarosType, in_laros, in_laros_by_its_end, in_laros_leaving_any_out,
-};
-use crate::parser::foreign::none::is_optional_type;
+use crate::parser::foreign::laros_type::{LarosType, in_laros, in_laros_by_its_end};
 use crate::parser::parts::{end_of_brackets, end_of_type};
 use crate::parser::type_scan::{LtBelow, TypeNames};
 
@@ -27,8 +23,6 @@ pub(crate) enum Form {
     TypeScript,
     /// As only TypeScript writes one, `keyof User`, and nothing is known of it but where it ends.
     Untold,
-    /// With more `?`s than the one a type takes: `string??`.
-    Marked,
     /// `void`, which no value has.
     Void,
 }
@@ -44,10 +38,7 @@ pub(crate) struct TypeAt {
 impl TypeAt {
     /// Whether the type itself is no value's in Laros, whatever stands inside it.
     pub(crate) const fn is_refused(self) -> bool {
-        matches!(
-            self.form,
-            Form::TypeScript | Form::Untold | Form::Marked | Form::Void
-        )
+        matches!(self.form, Form::TypeScript | Form::Untold | Form::Void)
     }
 
     /// Whether a `&` joins it out of others: `User & Address`.
@@ -83,14 +74,11 @@ impl TypeAt {
                 .starts_with(|c: char| c.is_ascii_uppercase())
     }
 
-    /// Whether a value could start the same way, up to what follows it: `short ? a : b`, `Pro ?? a`.
+    /// Whether a value could start the same way, up to what follows it: `short ? a : b`.
     pub(crate) fn may_start_a_value(self, p: &mut Parser<'_>) -> bool {
-        let ends_in_mark = matches!(
-            p.nth(self.end - 1),
-            SyntaxKind::QUESTION | SyntaxKind::QUESTION_QUESTION
-        );
-        self.form == Form::Marked
-            || (ends_in_mark && self.end == self.start + 2 && self.starts_lowercase(p))
+        self.end == self.start + 2
+            && p.nth(self.end - 1) == SyntaxKind::QUESTION
+            && self.starts_lowercase(p)
     }
 
     /// Whether no statement may end inside it: each of its lines, outside its brackets, goes on below,
@@ -140,15 +128,6 @@ impl TypeAt {
             return in_laros_by_its_end(p, written);
         }
         in_laros(p, written)
-    }
-
-    /// [`Self::in_laros`], with a `…` for a type of any value in it.
-    pub(crate) fn in_laros_leaving_any_out(self, p: &mut Parser<'_>) -> LarosType {
-        let written = self.range(p);
-        if self.form == Form::Untold {
-            return in_laros_by_its_end(p, written);
-        }
-        in_laros_leaving_any_out(p, written)
     }
 }
 
@@ -282,25 +261,12 @@ fn read_type_at(
             form: Form::Void,
         });
     }
-    if let Some(ty) = optional_at(p, n, names, lt_below) {
-        return Some(ty);
-    }
     let scanned = p.scan_type_named(n, names, lt_below)?;
-    let mut end = scanned.end;
-    while matches!(
-        p.nth(end),
-        SyntaxKind::QUESTION | SyntaxKind::QUESTION_QUESTION
-    ) && !p.nth_break_before(end)
-    {
-        end += 1;
-    }
     let form = if scanned.typescript {
         Form::TypeScript
-    } else if end > scanned.end {
-        Form::Marked
     } else if p
         .scan_type_named(n, TypeNames::Laros, lt_below)
-        .is_some_and(|laros| laros.end == end)
+        .is_some_and(|laros| laros.end == scanned.end)
     {
         Form::Laros
     } else {
@@ -308,30 +274,8 @@ fn read_type_at(
     };
     Some(TypeAt {
         start: n,
-        end,
+        end: scanned.end,
         form,
-    })
-}
-
-/// The `Optional[str]` at lookahead token `n`, as Python and Scala write a type or nothing.
-fn optional_at(
-    p: &mut Parser<'_>,
-    n: usize,
-    names: TypeNames,
-    lt_below: LtBelow,
-) -> Option<TypeAt> {
-    let is_one = p.nth(n) == SyntaxKind::NAME
-        && p.nth(n + 1) == SyntaxKind::L_BRACKET
-        && is_optional_type(p.nth_text(n));
-    let word = p.nth_range(n);
-    if !is_one || is_type_of_file(p, &p.text()[word]) {
-        return None;
-    }
-    let inside = p.scan_type_named(n + 2, names, lt_below)?;
-    (p.nth(inside.end) == SyntaxKind::R_BRACKET).then_some(TypeAt {
-        start: n,
-        end: inside.end + 1,
-        form: Form::TypeScript,
     })
 }
 

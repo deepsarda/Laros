@@ -50,11 +50,6 @@ impl Place {
             ..self
         }
     }
-
-    /// Whether the file writes the value that's declared.
-    pub(super) fn has_a_value(&self) -> bool {
-        self.file.contains("§ = ")
-    }
 }
 
 const LR: &str = "lib/a.lr";

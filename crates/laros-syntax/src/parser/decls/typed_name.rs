@@ -8,10 +8,12 @@ use laros_diagnostics::{NoteId, messages::S199};
 use crate::SyntaxKind;
 use crate::parser::decls::dispatch;
 use crate::parser::decls::names::parse_new_name;
-use crate::parser::decls::types::{parse_type_before_name, parse_type_of_value};
-use crate::parser::decls::{at_type_start, parse_name_def, parse_name_of, parse_return_type};
+use crate::parser::decls::types::parse_type_of_value;
+use crate::parser::decls::{
+    at_type_start, parse_name_def, parse_name_of, parse_return_type, parse_type_node,
+};
 use crate::parser::foreign::{
-    Place, Takes, pair_at, parse_pair, refuse_declaring_word, report_no_type, void_before_name_at,
+    Place, pair_at, parse_pair, refuse_declaring_word, report_no_type, void_before_name_at,
 };
 use crate::parser::{Missing, Parser};
 
@@ -39,26 +41,22 @@ pub(super) fn parse_typed_name(p: &mut Parser<'_>, place: Place, then_params: bo
             p.error_expected_here(Missing::After(NoteId::MissingType));
             return;
         }
-        let _ = parse_type_of_value(p, "");
+        let _ = parse_type_of_value(p);
         parse_new_name(p);
         return;
     }
-    parse_type_and_name(p, place.takes(), what);
+    parse_type_and_name(p, what);
 }
 
-/// The return type or type at the cursor, one that the place `takes`, and the name after it. Returns where
-/// that is, if there's one. They declare what's called `what`.
-pub(super) fn parse_type_and_name(
-    p: &mut Parser<'_>,
-    takes: Takes,
-    what: &str,
-) -> Option<TextRange> {
+/// The return type or type at the cursor, and the name after it. Returns where that is, if there's one.
+/// They declare what's called `what`.
+pub(super) fn parse_type_and_name(p: &mut Parser<'_>, what: &str) -> Option<TextRange> {
     let from = p.checkpoint();
     let kind = if p.at(SyntaxKind::KW_VOID) {
         parse_return_type(p);
         None
     } else {
-        parse_type_before_name(p, "", takes).map(|ty| ty.kind(p))
+        parse_type_node(p).map(|ty| ty.kind(p))
     };
     if p.consumed_since(from) && p.at_broken_string_end() {
         return None; // the name is in the string left open, never on the line below it

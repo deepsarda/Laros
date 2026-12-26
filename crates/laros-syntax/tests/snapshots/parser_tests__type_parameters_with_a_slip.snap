@@ -195,10 +195,9 @@ SOURCE_FILE@0..197
     R_BRACE@195..196 "}"
   NEWLINE@196..197 "\n"
 === DIAGNOSTICS ===
-S020.with-advice@17..30 "extends Named"
-    expected: Quoted(>)
-    found: Quoted(extends Named)
-    fix: RemoveIt(extends Named)
+S198.limit-elsewhere@17..30 "extends Named"
+    name: T
+    safe: "" over 16..30
 S095@64..70 "string"
     name: string
 S020.bracket@111..111 ""

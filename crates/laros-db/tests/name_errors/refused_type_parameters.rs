@@ -2,16 +2,13 @@
 //! (Language specification → Types → Generics, rules 3 and 5). A use of one of them inside the
 //! declaration adds none, and anything else in it that's declared nowhere is reported.
 
-use laros_diagnostics::{Arg, NoteId, messages::S114};
+use laros_diagnostics::messages::S114;
 
 use crate::{Expected, assert_errors, error, no_type, no_type_parameter, unknown};
 
-/// The one error of the list `list` on `owner`, like "a page".
-fn takes_none(owner: impl Into<Arg>, list: &str) -> Expected {
-    error(S114 {
-        kind: owner,
-        fix: NoteId::RemoveIt.with([list]),
-    })
+/// The one error of the type parameters on `kind`, like "A page".
+fn takes_none(kind: &str) -> Expected {
+    error(S114::Kind { kind })
 }
 
 #[test]
@@ -46,13 +43,13 @@ fn a_refused_type_parameter_is_silent_all_through_its_declaration() {
             ("lib/posts.content.lr", "collection Posts«<T>» { T a }\n"),
         ],
         &[
-            takes_none(NoteId::APage, "<T>"),
-            takes_none(NoteId::ALayout, "<T>"),
-            takes_none(NoteId::AStore, "<T>"),
-            takes_none(NoteId::ANewtype, "<T>"),
-            takes_none(NoteId::ATag, "<T, U>"),
-            takes_none(NoteId::AnInterface, "<T>"),
-            takes_none(NoteId::ACollection, "<T>"),
+            takes_none("A page"),
+            takes_none("A layout"),
+            takes_none("A store"),
+            takes_none("A newtype"),
+            takes_none("A tag"),
+            takes_none("An interface"),
+            takes_none("A collection"),
         ],
     );
 }
@@ -76,12 +73,12 @@ fn an_unknown_name_beside_a_refused_type_parameter_is_reported() {
             ),
         ],
         &[
-            takes_none(NoteId::APage, "<T>"),
+            takes_none("A page"),
             no_type("Nope"),
             unknown("nope", None),
-            takes_none(NoteId::AStore, "<T>"),
+            takes_none("A store"),
             no_type("U"),
-            takes_none(NoteId::AnInterface, "<T>"),
+            takes_none("An interface"),
             no_type_parameter("U"),
             no_type_parameter("U"),
         ],
@@ -98,6 +95,6 @@ fn a_refused_type_parameter_is_unknown_outside_its_declaration() {
                 "function void f(«Item» x) { }\n",
             ),
         )],
-        &[takes_none(NoteId::AnInterface, "<Item>"), no_type("Item")],
+        &[takes_none("An interface"), no_type("Item")],
     );
 }

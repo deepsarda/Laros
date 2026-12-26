@@ -137,7 +137,7 @@ fn parse_every_frame(p: &mut Parser<'_>) -> CompletedMarker {
             let name = p.current_range();
             report_no_type(p, name, Takes::AnyType);
         } else {
-            let _ = decls::parse_type_of_value(p, "");
+            let _ = decls::parse_type_of_value(p);
         }
         decls::parse_name_def(p);
     });

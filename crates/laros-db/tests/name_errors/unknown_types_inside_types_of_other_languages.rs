@@ -3,20 +3,10 @@
 //! named", with an error of its own at its place. "A type of yours with such a name is found first, as
 //! ever" (Language specification → Declarations → Scope).
 
-use laros_diagnostics::{NoteId, messages::S152};
-
 use crate::generic_types_of_other_languages::errors_of_names;
-use crate::{Expected, assert_errors, assert_no_errors, error, no_foreign_type, no_type};
+use crate::{assert_errors, assert_no_errors, no_foreign_type, no_type, sign_behind};
 
 const PATH: &str = "lib/a.lr";
-
-/// `S152`, for a type written as TypeScript does.
-fn as_in_typescript(written: &str, laros: &str) -> Expected {
-    error(S152 {
-        found: written,
-        fix: NoteId::WriteType.with([laros]),
-    })
-}
 
 /// Types of other languages around `§`, with each of their names marked.
 const AROUND: [&str; 11] = [
@@ -69,19 +59,19 @@ fn a_declared_type_inside_one_of_another_language_has_no_error() {
     }
 }
 
-/// The parser refuses `Ordr[]` and `Ordr | null` whole, so that's the one error until it's mended.
+/// The type is an error node with the sign behind it, so that's the one error until it's mended.
 #[test]
 fn an_unknown_type_in_typescripts_marks_is_reported_once_the_marks_are_mended() {
-    for (written, laros) in [("§[]", "List<§>"), ("§ | null", "§?")] {
+    for (written, laros) in [("§«[]»", "List<§>"), ("§ «| null»", "§?")] {
         for place in PLACES {
             for name in ["Ordr", "Order"] {
                 let [written, laros] = [written, laros].map(|text| text.replace('§', name));
                 let declared = "record Order { number n }\n";
-                let file = place.replace('§', &format!("«{written}»"));
+                let file = place.replace('§', &written);
                 println!("{file}");
                 assert_errors(
                     &[(PATH, &format!("{file}{declared}"))],
-                    &[as_in_typescript(&written, &laros)],
+                    &[sign_behind(&written, &laros)],
                 );
             }
             let mended = place.replace('§', &laros.replace('§', "«Ordr»"));

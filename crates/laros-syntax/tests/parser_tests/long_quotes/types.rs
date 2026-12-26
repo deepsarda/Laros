@@ -1,9 +1,6 @@
 //! Codes that quote a type, or a declaration for its type.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S032, S104, S113, S114, S152, S153, S172, S198},
-};
+use laros_diagnostics::messages::{S032, S104, S113, S198};
 
 use super::super::Entry::{Body, File};
 use super::{Row, assert_rows, row};
@@ -28,55 +25,11 @@ pub(super) fn rows() -> Vec<Row> {
         )
         .safe("string NAME"),
         row(
-            S113 {
-                types: "QUOTE",
-                name: "Box",
-            },
+            S113 { name: "QUOTE" },
             File,
-            "x = Box«<TYPE>» { value: 1 }\n",
-        ),
-        row(
-            S114 {
-                kind: NoteId::AStore,
-                fix: NoteId::RemoveIt.with(["QUOTE"]),
-            },
-            File,
-            "store S«<TYPENAME>» { mut number n = 1 }\n",
-        ),
-        row(
-            S152 {
-                found: "QUOTE",
-                fix: NoteId::WriteType.with(["List<TYPE>"]),
-            },
-            File,
-            "«TYPE[]» x = []\n",
-        ),
-        row(
-            S153 {
-                found: "QUOTE",
-                why: NoteId::PipesJoinTypesInUnions,
-                fix: NoteId::DeclareItLike.with(["union Value = string | TYPE", "Value"]),
-            },
-            File,
-            "«string|TYPE» x = 1\n",
-        ),
-        row(
-            S172 {
-                found: "QUOTE",
-                fix: NoteId::DeclareItLike.with(["record Value { TYPE a }", "Value"]),
-            },
-            File,
-            "function void f(«{ a: TYPE }» user) { }\n",
-        ),
-        row(
-            S172 {
-                found: "QUOTE",
-                fix: NoteId::DeclareItLike
-                    .with(["record Value { string first; TYPE second }", "Value"]),
-            },
-            File,
-            "function void f(«[string, TYPE]» user) { }\n",
-        ),
+            "x = «TYPENAME»⟦<string>⟧ { value: 1 }\n",
+        )
+        .safe(""),
         row(
             S198::LimitElsewhere { name: "QUOTE" },
             File,

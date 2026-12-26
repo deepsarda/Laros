@@ -90,13 +90,6 @@ OneMoreFileHasOne: 1 more file has one.
 MoreFilesHaveOne: «0» more files have one.
 DidYouMeanTheName: Did you mean `«0»`?
 WriteType: Write `«0»`.
-WriteTypeAsIn: Write the type it holds, as in `«0»`.
-DeclareRecordWithItsFields: Declare a record with the fields it has.
-DeclareRecordInAnotherFile: In another file, declare a record with the fields it has, and import it.
-NoTypeForAnyValueBefore: Laros has no type for any value, so write the type it holds before the name, like `«0»`.
-WriteAndUse: Write `«0»`, and for `«1»` use «2».
-WriteWithNothingFor: Write `«0»`, without `«1»`: Laros has none, and needs nothing in its place.
-WriteWithNoneOfReact: Write `«0»`, with the type it holds: Laros has none of React's types.
 UseTime: `time.now()` and the date types
 UseResult: `Result`, `?` and `panic`
 UseFormat: `format.…`, `text.compare` or `text.graphemes`
@@ -149,17 +142,9 @@ WriteAParameterForEachWithTypesFrom: Write a parameter for each prop, like `«0�
 EachTypeFrom: each prop's type from `«0»`, 
 AndThePropAlone: , and `«0»` for `«1».«0»`
 ReadItemsInTheBody: Write a type and a name, like `List<string> items`, and read its items in the body, like `items[0]`.
-PipesJoinTypesInUnions: `|` joins types only where a `union` is declared
-NoTypeOutOfAnother: Laros doesn't make one type out of another
-DeclareItLike: Declare it at the file's top level, like `«0»`, and write `«1»` here.
-DeclareItInAnotherFile: Declare it in another file, like `«0»`, import it, and write `«1»` here.
-WriteTypeWithTextForm: An environment variable holds text, so write one type that has a text form, like `«0»`.
 Type: type
 ReturnType: return type
 RemoveIt: Remove `«0»`.
 ATheme: a theme
-AnImpl: an `impl`
-TheTypeInAnImpl: the type in an `impl`
-WriteAGenericFunction: Write a generic function instead, like `function boolean isEmpty<T>(Paged<T> page)`.
 WriteItBefore: Write `«0»` before `«1»`.
 SpaceBeforeString: Put a space after `«0»`: a name that touches a string tags it.

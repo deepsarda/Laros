@@ -5,10 +5,8 @@
 
 use std::panic::catch_unwind;
 
-use laros_diagnostics::{NoteId, messages::S153};
-
 use crate::around::assert_none;
-use crate::{Entry, assert_parse, check, diag};
+use crate::{Entry, check};
 
 /// Parts of a type: each bracket, strings whose text no Laros string has, and what joins types.
 const PIECES: [&str; 13] = [
@@ -139,25 +137,4 @@ fn a_type_with_very_many_brackets_in_brackets_is_read_to_its_end() {
             }
         }
     }
-}
-
-/// The advice replaces the whole type, so the strings in it have no errors of their own.
-#[test]
-fn a_type_joined_to_a_string_is_one_error_and_the_line_below_stays() {
-    let input = "let a: Foo<\"a\\q\"> & 'b' = 1\ny = 2\n";
-    let written = "let a: Foo<\"a\\q\"> & 'b'";
-    assert_parse(
-        "type_with_strings_joined_by_an_ampersand",
-        Entry::Body,
-        input,
-        &[diag(
-            S153 {
-                found: "Foo<\"a\\q\"> & 'b'",
-                why: NoteId::NoTypeOutOfAnother,
-                fix: NoteId::DeclareRecordWithItsFields,
-            },
-            0..written.len(),
-            written,
-        )],
-    );
 }

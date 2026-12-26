@@ -44,11 +44,6 @@ pub(super) fn own_name(p: &Parser<'_>, name: &str) -> Option<OwnName> {
     names_of(p).get(name).copied()
 }
 
-/// Whether the file declares or imports `name`.
-pub(in crate::parser) fn is_name_of_file(p: &Parser<'_>, name: &str) -> bool {
-    own_name(p, name).is_some()
-}
-
 /// Whether `name` may be a type of the program's own: the file declares it, or imports it from
 /// anywhere but React.
 pub(in crate::parser) fn is_type_of_file(p: &Parser<'_>, name: &str) -> bool {

@@ -3,13 +3,13 @@
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    NoteId,
+    Message, NoteId,
     messages::{S035, S114, S160},
 };
 
 use crate::SyntaxKind;
 use crate::parser::decls::body::Body;
-use crate::parser::decls::bounds::refuse_bounds;
+use crate::parser::decls::bounds::refuse_limits_elsewhere;
 use crate::parser::decls::dispatch;
 use crate::parser::decls::fields_in_parens::parse_fields_in_parens;
 use crate::parser::decls::function::{at_type_params, parse_clauses};
@@ -17,7 +17,7 @@ use crate::parser::decls::header::{Header, Lacks, skip_extra_closes};
 use crate::parser::decls::heritage::refuse_heritage;
 use crate::parser::decls::names::parse_new_name;
 use crate::parser::decls::params::{
-    ParamSite, parse_param_list, parse_type_param_list, refuse_more_than_a_pair, remove_it,
+    ParamSite, parse_param_list, parse_type_param_list, refuse_more_than_a_pair,
 };
 use crate::parser::decls::strings::{at_string, skip_string_left_open};
 use crate::parser::decls::typed_name::{at_typed_name_start, parse_typed_name};
@@ -25,7 +25,7 @@ use crate::parser::decls::types::{NameAlone, parse_type_name, refuse_declaration
 use crate::parser::decls::words_before::refuse_words_before_field;
 use crate::parser::decls::{parse_attributes, take_word_touching_string};
 use crate::parser::foreign::{Place, Takes};
-use crate::parser::{Missing, Parser, expr, note, stmt};
+use crate::parser::{Missing, Parser, expr, stmt};
 
 /// `component`, `page` or `layout`.
 pub(super) fn parse_ui_decl(p: &mut Parser<'_>, site: ParamSite) -> SyntaxKind {
@@ -36,7 +36,8 @@ pub(super) fn parse_ui_decl(p: &mut Parser<'_>, site: ParamSite) -> SyntaxKind {
     };
     let mut header = Header::start(p);
     let name = match site {
-        ParamSite::Page | ParamSite::Layout => parse_name_alone(p, what),
+        ParamSite::Page => parse_name_alone(p, "A page"),
+        ParamSite::Layout => parse_name_alone(p, "A layout"),
         _ => parse_name_and_type_params(p),
     };
     header.part(parse_param_list(p, site, name));
@@ -61,24 +62,23 @@ pub(super) fn parse_name_and_type_params(p: &mut Parser<'_>) -> Option<TextRange
     if at_type_params(p)
         && let Some(params) = parse_type_param_list(p)
     {
-        refuse_bounds(p, &params, name);
+        refuse_limits_elsewhere(p, &params);
     }
     name
 }
 
 /// The name of a declaration that takes no type parameters. Any after it are one error node and
-/// one error, which calls it `decl`.
-pub(super) fn parse_name_alone(p: &mut Parser<'_>, decl: NoteId) -> Option<TextRange> {
+/// one error, which calls it `kind`, like `A store`.
+pub(super) fn parse_name_alone(p: &mut Parser<'_>, kind: &'static str) -> Option<TextRange> {
     let name = parse_declared_name(p);
     if at_type_params(p) {
-        refuse_type_params(p, decl, None);
+        refuse_type_params(p, S114::Kind { kind });
     }
     name
 }
 
-/// Takes the type parameters at the cursor, which `decl` can't have, as one error node with one
-/// error, whose fix is to remove them unless `instead` says what to write.
-fn refuse_type_params(p: &mut Parser<'_>, decl: NoteId, instead: Option<NoteId>) {
+/// Takes the type parameters at the cursor, where none can stand, as one error node with one error.
+fn refuse_type_params(p: &mut Parser<'_>, error: impl Into<Message>) {
     let from = p.checkpoint();
     let err = p.start();
     let _ = parse_type_param_list(p);
@@ -86,14 +86,13 @@ fn refuse_type_params(p: &mut Parser<'_>, decl: NoteId, instead: Option<NoteId>)
     if let Some(range) = p.span_since(from)
         && !p.found_mistake_since(from)
     {
-        let fix = instead.map_or_else(|| remove_it(p, range), note);
-        p.error_at(S114 { kind: decl, fix }, range);
+        p.error_at(error, range);
     }
 }
 
 pub(super) fn parse_store_decl(p: &mut Parser<'_>) -> SyntaxKind {
     let header = Header::start(p);
-    parse_name_alone(p, NoteId::AStore);
+    parse_name_alone(p, "A store");
     header.body(p, Body::Store, Lacks::Brace);
     SyntaxKind::STORE_DECL
 }
@@ -147,7 +146,7 @@ pub(super) fn parse_impl_decl(p: &mut Parser<'_>) -> SyntaxKind {
     if at_type_params(p) {
         // `impl<T> Page<T> where T is Eq`: the `<T>` and the clause after the type are the same
         // mistake, reported here.
-        refuse_type_params(p, NoteId::AnImpl, Some(NoteId::WriteAGenericFunction));
+        refuse_type_params(p, S114::Impl {});
         header.part(false);
     }
     parse_type_name(p, NameAlone::InAnImpl);
@@ -165,7 +164,7 @@ pub(super) fn parse_collection_decl(p: &mut Parser<'_>) -> SyntaxKind {
     if p.at_contextual_kw("from") && at_string(p, 1) {
         p.error_expected_here(Missing::Name);
     } else {
-        parse_name_alone(p, NoteId::ACollection);
+        parse_name_alone(p, "A collection");
     }
     if !(take_word_touching_string(p, "from")
         || p.eat_contextual_kw("from")
@@ -190,7 +189,7 @@ pub(super) fn parse_collection_decl(p: &mut Parser<'_>) -> SyntaxKind {
 
 pub(super) fn parse_tag_decl(p: &mut Parser<'_>) -> SyntaxKind {
     p.bump(); // `tag`
-    let name = parse_name_alone(p, NoteId::ATag);
+    let name = parse_name_alone(p, "A tag");
     if p.at(SyntaxKind::L_PAREN) && !p.current_break_before() {
         parse_param_list(p, ParamSite::Tag, name);
         skip_extra_closes(p);

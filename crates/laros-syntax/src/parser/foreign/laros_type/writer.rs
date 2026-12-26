@@ -6,21 +6,14 @@ use std::collections::BTreeSet;
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::ahead::Ahead;
-use crate::parser::foreign::examples::record_example;
 use crate::parser::foreign::laros_type::joined::JOINED_TYPES;
 use crate::parser::foreign::laros_type::pieces::{Bracket, Kind, Meant, Open, Piece, Written};
-use crate::parser::foreign::laros_type::refused::RefusedType;
-use crate::parser::foreign::laros_type::{
-    AnyValue, Declared, Lacked, LarosType, NAME, REFUSED_TYPE, UNTOLD, refused_at,
-};
-use laros_base::TextRange;
+use crate::parser::foreign::laros_type::{Declared, LarosType, NAME, UNTOLD};
 
 #[derive(Debug)]
 pub(super) struct Writer<'a> {
     pub(super) text: &'a str,
     pub(super) tokens: Vec<Ahead>,
-    /// The types that stand as one token each.
-    refused: &'a [RefusedType],
     /// Where a type of the program's own starts, whatever another language has by its name.
     pub(super) own: BTreeSet<usize>,
     /// The next token.
@@ -35,31 +28,19 @@ pub(super) struct Writer<'a> {
     /// What Laros calls the type just written, which a `<` follows.
     pub(super) meant: Option<Meant>,
     pub(super) declares: Option<Declared>,
-    pub(super) made_of_another: Option<TextRange>,
-    pub(super) lacks: Option<Lacked>,
     pub(super) holds_anything: bool,
     pub(super) is_untold: bool,
     pub(super) changed: bool,
     /// Whether [an example](Self::example) stands in it for a type.
     pub(super) has_example: bool,
-    /// What's written for a type of any value.
-    pub(super) any: AnyValue,
 }
 
 impl<'a> Writer<'a> {
-    /// A writer of the type that is all of `tokens`, of the file `text`. Each of `refused` that
-    /// stands in it is one of them. A type that starts at one of `own` is the program's.
-    pub(super) fn new(
-        text: &'a str,
-        tokens: Vec<Ahead>,
-        any: AnyValue,
-        refused: &'a [RefusedType],
-        own: BTreeSet<usize>,
-    ) -> Self {
+    /// A writer of the type that is all of `tokens`, of the file `text`. A type that starts at one of `own` is the program's.
+    pub(super) fn new(text: &'a str, tokens: Vec<Ahead>, own: BTreeSet<usize>) -> Self {
         Self {
             text,
             tokens,
-            refused,
             own,
             at: 0,
             read: 0,
@@ -68,13 +49,10 @@ impl<'a> Writer<'a> {
             now: None,
             meant: None,
             declares: None,
-            made_of_another: None,
-            lacks: None,
             holds_anything: false,
             is_untold: false,
             changed: false,
             has_example: false,
-            any,
         }
     }
 
@@ -135,7 +113,6 @@ impl<'a> Writer<'a> {
                 // `Readonly` takes one type.
                 SyntaxKind::COMMA if self.is_in_argument() => self.pass_to_close(),
                 SyntaxKind::COMMA | SyntaxKind::SEMI => self.end_type(),
-                REFUSED_TYPE => self.write_refused(token),
                 JOINED_TYPES => self.write_untold(token),
                 _ => self.write_name(token),
             }
@@ -163,8 +140,6 @@ impl<'a> Writer<'a> {
         LarosType {
             text,
             declares: self.declares,
-            made_of_another: self.made_of_another,
-            lacks: self.lacks,
             holds_anything: self.holds_anything,
             has_example: self.has_example,
             is_untold: self.is_untold,
@@ -239,23 +214,6 @@ impl<'a> Writer<'a> {
             kind,
             nullable: false,
         });
-    }
-
-    /// Writes the refused type that is `token`, with its one `?`.
-    fn write_refused(&mut self, token: Ahead) {
-        let Some(ty) = refused_at(self.refused, token) else {
-            return;
-        };
-        let kind = if ty.is_function {
-            Kind::Function
-        } else {
-            Kind::Other
-        };
-        self.changed = true;
-        self.write_type(token, ty.bare.as_str(), kind);
-        if let Some(now) = &mut self.now {
-            now.nullable = true;
-        }
     }
 
     fn write_null(&mut self, token: Ahead) {
@@ -502,7 +460,6 @@ impl<'a> Writer<'a> {
         self.declare(Declared {
             is_record: true,
             written,
-            example: record_example(NAME, &open.fields),
             values: None,
         });
         self.write_type(close, NAME, Kind::NoMember);

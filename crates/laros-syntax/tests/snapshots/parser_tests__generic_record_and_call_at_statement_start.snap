@@ -148,8 +148,8 @@ SOURCE_FILE@0..159
   NEWLINE@158..159 "\n"
 === DIAGNOSTICS ===
 S113@38..46 "<number>"
-    types: <number>
     name: Box
+    safe: ""
 S113@129..137 "<number>"
-    types: <number>
     name: Box
+    safe: ""

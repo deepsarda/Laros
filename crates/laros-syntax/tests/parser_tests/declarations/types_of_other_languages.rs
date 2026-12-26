@@ -1,124 +1,145 @@
-//! A type as TypeScript writes it, `string[]` or `string | null`, is one error over the type that
-//! writes it as Laros does, wherever a type goes, and the name after it stays (Language
-//! specification → Types → Writing types). A value's own type is in
-//! `declarations_of_other_languages`.
+//! A type as TypeScript writes it, `string[]` or `string | null`, is one error at the sign behind it, wherever a
+//! type goes, and the name after it stays (Language specification → Types → Writing types). Every other place is in
+//! laros-db's `name_errors/types_and_names_in_every_place`.
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S148, S152},
-    words::Place,
-};
-use laros_syntax::{SyntaxKind, SyntaxNode};
+use laros_diagnostics::{messages::S152, words::Place};
 
-use crate::type_errors::{no_type_of_laros_behind, type_behind};
-use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag, of_word};
-
-/// The error over the `nth` `written` of the input, with the type to write.
-fn typescript(input: &str, written: &str, nth: usize, right: &str) -> Diag {
-    diag(
-        S152 {
-            found: written,
-            fix: NoteId::WriteType.with([right]),
-        },
-        at(input, written, nth),
-        written,
-    )
-}
+use crate::around::{assert_none, differs};
+use crate::type_errors::{joined_types, no_type_of_laros_behind, sign_behind, type_behind};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag, of_word};
 
 /// The error of the row that `const` has, at the `nth` one.
 fn no_const(input: &str, nth: usize) -> Diag {
     of_word("const", Place::Statement, at(input, "const", nth))
 }
 
-#[test]
-fn a_parameters_type_is_one_error() {
-    let input = concat!(
-        "function void a(string[] a, number n) { }\n",
-        "function void b(boolean | null a,\n  List<number[]> b) { }\n",
-        "function void c(Date[][] a,\n  User[]? b,\n  Row? [] c) { }\n",
-        "function void d(void done(Item[] a, number b)) { }\n",
-        "function void e(Id[] a = [], number? b = null) { }\n",
-        "component C(Post[] a) { <p>a</p> }\n",
-    );
-    assert_errors(
+/// Types with a sign of another language behind them, marked, and what the quick fix makes of each. It changes only
+/// the signs, all of them at once.
+const SIGNS: [(&str, &str); 13] = [
+    ("string«[]»", "List<string>"),
+    ("string«[]»?", "List<string>?"),
+    ("string?«[]»", "List<string?>"),
+    ("string«[]»[]", "List<List<string>>"),
+    ("string«[]»?[]?", "List<List<string>?>?"),
+    ("string«[]» | null", "List<string>?"),
+    ("Shop.Order«[]»", "List<Shop.Order>"),
+    ("Map<string, number>«[]»", "List<Map<string, number>>"),
+    ("((number) => void)«[]»", "List<((number) => void)>"),
+    ("string «| null»", "string?"),
+    ("string «| undefined»", "string?"),
+    ("string? «| null»", "string?"),
+    ("string «| null» | undefined", "string?"),
+];
+
+/// Types with a `|` between them. They need a union, which has a name.
+const JOINED: [&str; 3] = [
+    "string «|» number",
+    "string«|»number",
+    "string «|» number | null",
+];
+
+/// Where a type goes: alone, between others, and inside another.
+const PLACES: [(Entry, &str); 8] = [
+    (
         Entry::File,
-        input,
-        &[
-            typescript(input, "string[]", 0, "List<string>"),
-            typescript(input, "boolean | null", 0, "boolean?"),
-            typescript(input, "number[]", 0, "List<number>"),
-            // Laros has no `Date` either, so writing it in the list would be the next error.
-            diag(
-                S152 {
-                    found: "Date[][]",
-                    fix: NoteId::WriteAndUse.with([
-                        Arg::from("List<List<…>>"),
-                        Arg::from("Date"),
-                        Arg::from(NoteId::UseTime),
-                    ]),
-                },
-                at(input, "Date[][]", 0),
-                "Date[][]",
-            ),
-            typescript(input, "User[]?", 0, "List<User>?"),
-            typescript(input, "Row? []", 0, "List<Row?>"),
-            typescript(input, "Item[]", 0, "List<Item>"),
-            typescript(input, "Id[]", 0, "List<Id>"),
-            typescript(input, "Post[]", 0, "List<Post>"),
-        ],
-    );
+        "function void f(§ a, number b) { }\nrecord R { string s }\n",
+    ),
+    (
+        Entry::File,
+        "function § f() { return a }\nrecord R { string s }\n",
+    ),
+    (
+        Entry::File,
+        "record Q { § a; number b }\nrecord R { string s }\n",
+    ),
+    (
+        Entry::File,
+        "record Q { Map<string, §> a }\nrecord R { string s }\n",
+    ),
+    (
+        Entry::File,
+        "function void f((§, number) => string a) { }\nrecord R { string s }\n",
+    ),
+    (Entry::Body, "mut § a = b\ny = 2\n"),
+    (
+        Entry::Body,
+        "for (§ row of rows) {\n  save(row)\n}\ny = 2\n",
+    ),
+    (Entry::Body, "rows.map((§ a, number b) => b)\ny = 2\n"),
+];
+
+#[test]
+fn each_sign_behind_a_type_is_one_error_whose_fix_changes_only_the_signs() {
+    let mut wrong = Vec::new();
+    for place in PLACES {
+        for (ty, right) in SIGNS {
+            let written = ty.replace(['«', '»'], "");
+            wrong.extend(differs(place, &written, right, |start| {
+                sign_behind(start, ty, right)
+            }));
+        }
+        for ty in JOINED {
+            let written = ty.replace(['«', '»'], "");
+            wrong.extend(differs(place, &written, "Value", |start| {
+                joined_types(start, ty)
+            }));
+        }
+    }
+    assert_none(&wrong, PLACES.len() * (SIGNS.len() + JOINED.len()));
+}
+
+/// The sign belongs to what the function gives back, and that's not a list's or a union's `void`.
+#[test]
+fn a_sign_behind_a_function_that_gives_nothing_back_has_no_quick_fix() {
+    for ty in ["() => void«[]»", "() => void «| null»"] {
+        let written = ty.replace(['«', '»'], "");
+        let input = format!("function void f({written} a) {{ }}\nrecord R {{ string s }}\n");
+        let error = joined_types(at(&input, &written, 0).start, ty);
+        assert_errors(Entry::File, &input, &[error]);
+    }
 }
 
 #[test]
-fn a_fields_type_is_one_error() {
+fn the_trees_of_types_with_signs_behind_them() {
     let input = concat!(
-        "record R { string[] a;\n  number | null b; string ok }\n",
-        "union U = One(User[] a, number b) |\n  Two(Row | null c)\n",
-        "tag T(Item[] a, number b)\n",
-        "collection P from \"x/*.md\" { Post[] a; number b }\n",
-        "config { env { Id[] a; string b } }\n",
-    );
-    assert_errors(
-        Entry::File,
-        input,
-        &[
-            typescript(input, "string[]", 0, "List<string>"),
-            typescript(input, "number | null", 0, "number?"),
-            typescript(input, "User[]", 0, "List<User>"),
-            typescript(input, "Row | null", 0, "Row?"),
-            typescript(input, "Item[]", 0, "List<Item>"),
-            typescript(input, "Post[]", 0, "List<Post>"),
-            // A list has no text form, so it's no type of a variable.
-            diag(
-                S152 {
-                    found: "Id[]",
-                    fix: NoteId::WriteTypeWithTextForm.with(["string"]),
-                },
-                at(input, "Id[]", 0),
-                "Id[]",
-            ),
-        ],
-    );
-}
-
-#[test]
-fn a_return_type_or_the_type_a_declaration_names_is_one_error() {
-    let input = concat!(
-        "function string[] a() { return [] }\n",
-        "function number | null b() { return null }\n",
-        "interface N { function User[] c() }\n",
-        "function List<string> d() { return [] }\n",
+        "function string[]? a() { return [] }\n",
+        "interface N { function number | null b() }\n",
+        "record R { string | number | null c; string d }\n",
         "newtype Ids(Id[])\n",
     );
+    let start = |written: &str| at(input, written, 0).start;
     assert_parse(
-        "typescript_types_a_function_returns",
+        "types_with_signs_behind_them",
         Entry::File,
         input,
         &[
-            typescript(input, "string[]", 0, "List<string>"),
-            typescript(input, "number | null", 0, "number?"),
-            typescript(input, "User[]", 0, "List<User>"),
-            typescript(input, "Id[]", 0, "List<Id>"),
+            sign_behind(start("string[]?"), "string«[]»?", "List<string>?"),
+            sign_behind(start("number | null"), "number «| null»", "number?"),
+            joined_types(start("string | number"), "string «|» number | null"),
+            sign_behind(start("Id[]"), "Id«[]»", "List<Id>"),
+        ],
+    );
+}
+
+/// Several names are one error, at the first, and its quick fix takes out all of them.
+#[test]
+fn names_beside_the_types_of_a_function_are_one_error() {
+    let input = concat!(
+        "function void f((number a, string b) => void done, string c) { }\n",
+        "function void g((id: number, name?: string) => void done) { }\n",
+        "record R { (string) => void ok }\n",
+    );
+    let error = |name: &str, nth: usize, all: &str, right: &str| {
+        diag(S152::FunctionType {}, at(input, name, nth), name).safe_over(at(input, all, 0), right)
+    };
+    assert_parse(
+        "names_in_the_types_of_functions",
+        Entry::File,
+        input,
+        &[
+            error("a", 0, " a, string b", ", string"),
+            // Each of the three words `void` above it has an `id` too.
+            error("id", 3, "id: number, name?: ", "number, "),
         ],
     );
 }
@@ -145,65 +166,6 @@ fn a_type_after_its_name_is_one_error_whatever_its_form() {
     );
 }
 
-#[test]
-fn the_type_of_a_loops_variable_is_one_error() {
-    let input = "for (string[] row of rows) {\n  save(row)\n}\n";
-    assert_errors(
-        Entry::Body,
-        input,
-        &[typescript(input, "string[]", 0, "List<string>")],
-    );
-}
-
-#[test]
-fn a_lambda_parameters_type_is_one_error() {
-    let input = concat!(
-        "rows.map((string[] a) => a)\n",
-        "rows.map((User | null b, number c) => b)\n",
-        "rows.map((List<string> a) => a)\n",
-    );
-    assert_errors(
-        Entry::Body,
-        input,
-        &[
-            typescript(input, "string[]", 0, "List<string>"),
-            typescript(input, "User | null", 0, "User?"),
-        ],
-    );
-}
-
-/// "A type's name from another language gets Laros's own name for it", like `number` for `int` and
-/// `List<T>` for `Array<T>` (Declarations → Scope). A fix that wrote the name as it stands would
-/// only lead to the next error.
-#[test]
-fn the_fix_never_writes_another_languages_name_for_a_type() {
-    let input = concat!(
-        "function void f(int[] a,\n  b: int,\n  const int d,\n  int?? e) { }\n",
-        "function void g(float | null a,\n",
-        "  b?: bool,\n  String[] d) { }\n",
-        "function void h(Map<string, int>[] a,\n",
-        "  List<Number[]> b,\n  const Array<String> c) { }\n",
-        "record R { string s }\n",
-    );
-    assert_parse(
-        "types_named_as_in_other_languages",
-        Entry::File,
-        input,
-        &[
-            typescript(input, "int[]", 0, "List<number>"),
-            type_behind(at(input, "b: int", 0).start, "b: int", "number b"),
-            no_const(input, 0),
-            diag(S148 { close: "?" }, at(input, "?", 1), "?").safe_over(at(input, "??", 0), "?"),
-            typescript(input, "float | null", 0, "number?"),
-            type_behind(at(input, "b?: bool", 0).start, "b?: bool", "boolean? b"),
-            typescript(input, "String[]", 0, "List<string>"),
-            typescript(input, "Map<string, int>[]", 0, "List<Map<string, number>>"),
-            typescript(input, "Number[]", 0, "List<number>"),
-            no_const(input, 1),
-        ],
-    );
-}
-
 /// The type behind the word is a second mistake of its line, so the next run shows that.
 #[test]
 fn a_const_before_the_type_of_a_parameter_or_a_field_is_one_error_at_the_word() {
@@ -220,52 +182,4 @@ fn a_const_before_the_type_of_a_parameter_or_a_field_is_one_error_at_the_word() 
         input,
         &[0, 1, 2, 3, 4].map(|nth| no_const(input, nth)),
     );
-}
-
-/// `int` starts a constant's type here as it does in `int c = null`, and the form around it is the
-/// mistake, as it is in a parameter's. The name and the value stay, and the type is an error node,
-/// so its name isn't looked up as well.
-#[test]
-fn a_constants_type_has_the_error_of_its_form_though_its_name_is_another_languages() {
-    let marks = "int?? c = null";
-    let after = "b: Array<int> = []";
-    for (written, expected, errors, name, value) in [
-        (
-            marks,
-            diag(S148 { close: "?" }, at(marks, "?", 1), "?").safe_over(at(marks, "??", 0), "?"),
-            &["int??"][..],
-            "c",
-            (SyntaxKind::NULL_EXPR, "null"),
-        ),
-        (
-            after,
-            no_type_of_laros_behind(0, "b: Array<int>"),
-            &[":", "Array<int>"],
-            "b",
-            (SyntaxKind::LIST_EXPR, "[]"),
-        ),
-    ] {
-        let input = format!("{written}\nnumber ok = 1\n");
-        let checked = check(Entry::File, &input);
-        assert_eq!(checked.diags, [expected], "{input:?}");
-        let items: Vec<SyntaxNode> = checked.root().children().collect();
-        let [constant, below] = &items[..] else {
-            panic!("two constants in {input:?}: {items:?}");
-        };
-        assert_eq!(constant.kind(), SyntaxKind::VALUE_DECL, "{input:?}");
-        assert_eq!(constant.text().to_string(), written);
-        let (refused, kept): (Vec<_>, Vec<_>) = constant
-            .children()
-            .map(|node| (node.kind(), node.text().to_string()))
-            .partition(|(kind, _)| *kind == SyntaxKind::ERROR);
-        let refused: Vec<String> = refused.into_iter().map(|(_, text)| text).collect();
-        assert_eq!(refused, errors, "{input:?}");
-        let kept: Vec<(SyntaxKind, &str)> = kept
-            .iter()
-            .map(|(kind, text)| (*kind, text.as_str()))
-            .collect();
-        assert_eq!(kept, [(SyntaxKind::NAME_DEF, name), value], "{input:?}");
-        assert_eq!(below.kind(), SyntaxKind::VALUE_DECL, "{input:?}");
-        assert_eq!(below.text().to_string(), "number ok = 1");
-    }
 }

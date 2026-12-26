@@ -2,7 +2,7 @@
 //! name, or with fields, as in a class's header (Language specification → Types → Newtypes).
 
 use laros_base::TextRange;
-use laros_diagnostics::{NoteId, messages::S178};
+use laros_diagnostics::messages::S178;
 
 use crate::SyntaxKind;
 use crate::parser::decls::heritage::refuse_heritage;
@@ -15,7 +15,7 @@ use crate::parser::{Checkpoint, Parser};
 pub(super) fn parse_newtype_decl(p: &mut Parser<'_>) -> SyntaxKind {
     let from = p.checkpoint();
     p.bump(); // `newtype`
-    let name = parse_name_alone(p, NoteId::ANewtype);
+    let name = parse_name_alone(p, "A newtype");
     let builds_on = !p.at(SyntaxKind::COLON) && refuse_heritage(p, SyntaxKind::L_PAREN);
     if p.at(SyntaxKind::L_PAREN) {
         parse_in_parens(p, from);

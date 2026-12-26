@@ -2,7 +2,7 @@
 //! component, a page and a layout take.
 
 use laros_base::TextRange;
-use laros_diagnostics::messages::{S101, S112};
+use laros_diagnostics::messages::S101;
 
 use crate::SyntaxKind;
 use crate::ast::ClauseKeyword;
@@ -15,14 +15,15 @@ use crate::parser::decls::names::parse_new_name;
 use crate::parser::decls::params::{ParamSite, parse_param_list, parse_type_param_list};
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::typed_name::parse_type_and_name;
-use crate::parser::decls::types::{NameAlone, parse_type_name, refuse_declaration_as_type};
+use crate::parser::decls::types::{
+    NameAlone, parse_type_name, refuse_declaration_as_type, refuse_type_args,
+};
 use crate::parser::decls::{
-    nameless, parse_name_ref, parse_return_type, parse_type_arg_list, parse_type_node,
-    value_as_body,
+    nameless, parse_name_ref, parse_return_type, parse_type_node, value_as_body,
 };
 use crate::parser::foreign::{
-    ReturnType, Takes, join_type_errors_of_function, parse_type_in_a_mistake,
-    report_no_return_type, report_return_type_behind, tokens_range, whole_type_at,
+    ReturnType, join_type_errors_of_function, parse_type_in_a_mistake, report_no_return_type,
+    report_return_type_behind, tokens_range, whole_type_at,
 };
 use crate::parser::type_scan::{LtBelow, TypeNames};
 use crate::parser::{Missing, Parser, stmt};
@@ -73,7 +74,7 @@ fn parse_head(p: &mut Parser<'_>, header: &mut Header, site: Site) -> Head {
     } else if has_no_type_in_front || no_name_either {
         parse_new_name(p)
     } else {
-        parse_type_and_name(p, Takes::AnyType, "function")
+        parse_type_and_name(p, "function")
     };
     let before_types = p.checkpoint();
     let limited = if at_type_params(p) {
@@ -239,7 +240,10 @@ fn parse_bounds(p: &mut Parser<'_>) {
             return;
         }
         parse_bounded_name(p);
-        if skip_string_left_open(p) || !p.expect(SyntaxKind::KW_IS, "is") {
+        // A `:` in place of the `is` has its error, and the interface behind it is read.
+        if skip_string_left_open(p)
+            || !(p.expect(SyntaxKind::KW_IS, "is") || p.eat(SyntaxKind::COLON))
+        {
             return;
         }
         let _ = parse_type_name(p, NameAlone::TypeName);
@@ -249,22 +253,12 @@ fn parse_bounds(p: &mut Parser<'_>) {
     }
 }
 
-/// The type parameter a bound is on, by its name alone. Type arguments after it, as in `T<U> is
-/// Eq`, are one error node with one error.
+/// The type parameter a bound is on, by its name alone.
 fn parse_bounded_name(p: &mut Parser<'_>) {
     let from = p.checkpoint();
     parse_name_ref(p);
-    if !at_type_params(p) {
-        return;
-    }
-    let args = p.checkpoint();
-    let err = p.start();
-    parse_type_arg_list(p);
-    err.complete(p, SyntaxKind::ERROR);
-    if let Some(args) = p.span_since(args)
-        && !p.found_mistake_since(from)
-    {
-        p.error_with_fix(S112 {}, args, "");
+    if at_type_params(p) {
+        refuse_type_args(p, from, NameAlone::TypeName);
     }
 }
 

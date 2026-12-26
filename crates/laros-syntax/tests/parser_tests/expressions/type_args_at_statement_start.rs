@@ -24,14 +24,8 @@ fn type_arguments_at_a_statement_start_are_a_calls_and_an_error_in_a_record_lite
         "}\n",
     );
     let in_a_record = |start: usize| {
-        diag(
-            S113 {
-                types: "<number>",
-                name: "Box",
-            },
-            start..start + "<number>".len(),
-            "<number>",
-        )
+        let types = start..start + "<number>".len();
+        diag(S113 { name: "Box" }, types, "<number>").safe("")
     };
     let record = |nth| at(input, "<number> { value", nth).start;
     assert_parse(

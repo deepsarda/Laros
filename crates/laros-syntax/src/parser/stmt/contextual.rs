@@ -88,7 +88,7 @@ pub(super) fn at_declared_type(p: &mut Parser<'_>, n: usize) -> bool {
     match ty.form {
         Form::Laros => true,
         Form::Inside => !ty.starts_lowercase(p),
-        Form::TypeScript | Form::Untold | Form::Marked | Form::Void => false,
+        Form::TypeScript | Form::Untold | Form::Void => false,
     }
 }
 

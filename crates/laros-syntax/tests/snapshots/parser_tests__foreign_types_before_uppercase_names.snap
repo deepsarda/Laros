@@ -153,9 +153,8 @@ S104.variable@0..13 "First: number"
 S106.lowercase@22..28 "Second"
     kind: AVariable
     right: second
-S152@33..41 "string[]"
-    found: string[]
-    fix: WriteType(List<string>)
+behind type: []@39..41 "[]"
+    safe: "List<string>" over 33..41
 S106.lowercase@64..70 "Fourth"
     kind: AVariable
     right: fourth
@@ -165,6 +164,5 @@ S104.variable@97..110 "Fifth: number"
 S106.lowercase@121..126 "Sixth"
     kind: AVariable
     right: sixth
-S152@133..141 "string[]"
-    found: string[]
-    fix: WriteType(List<string>)
+behind type: []@139..141 "[]"
+    safe: "List<string>" over 133..141

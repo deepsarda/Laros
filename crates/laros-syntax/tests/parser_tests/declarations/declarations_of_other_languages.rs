@@ -5,11 +5,11 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S072, S106, S152},
+    messages::{S072, S106},
 };
 use laros_syntax::SyntaxKind;
 
-use crate::type_errors::type_behind;
+use crate::type_errors::{sign_behind, type_behind};
 use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// `S106` at `name`, the constant named by the `nth` one in the input.
@@ -21,18 +21,6 @@ fn uppercase(input: &str, name: &str, nth: usize, right: &str) -> Diag {
         },
         at(input, name, nth),
         name,
-    )
-}
-
-/// `S152` over `written`, a type as TypeScript writes it.
-fn typescript_type(input: &str, written: &str, nth: usize, right: &str) -> Diag {
-    diag(
-        S152 {
-            found: written,
-            fix: NoteId::WriteType.with([right]),
-        },
-        at(input, written, nth),
-        written,
     )
 }
 
@@ -57,11 +45,18 @@ fn a_foreign_type_before_an_uppercase_name_is_the_error_that_stands_first() {
     );
     let first = type_behind(0, "First: number", "number First");
     let second = uppercase(input, "Second", 0, "second");
-    let third = typescript_type(input, "string[]", 0, "List<string>");
+    let list = |nth| {
+        sign_behind(
+            at(input, "string[]", nth).start,
+            "string«[]»",
+            "List<string>",
+        )
+    };
+    let third = list(0);
     let fourth = uppercase(input, "Fourth", 0, "fourth");
     let fifth = type_behind(at(input, "Fifth", 0).start, "Fifth: number", "number Fifth");
     let sixth = uppercase(input, "Sixth", 0, "sixth");
-    let seventh = typescript_type(input, "string[]", 1, "List<string>");
+    let seventh = list(1);
     let checked = assert_parse(
         "foreign_types_before_uppercase_names",
         Entry::File,
@@ -92,38 +87,6 @@ fn a_foreign_type_before_an_uppercase_name_is_the_error_that_stands_first() {
             sixth,
             uppercase(input, "Seventh", 0, "seventh"),
         ]
-    );
-}
-
-/// TypeScript's form of a type is the parser's error. A type's name, like `int`, reads as a type of
-/// yours does, and its one error is name lookup's (Declarations → Scope).
-#[test]
-fn a_type_of_another_language_before_a_value_is_one_error() {
-    let input = concat!(
-        "int a = 3\n",
-        "float b = 1.5\n",
-        "bool c = true\n",
-        "string[] d = []\n",
-        "List<number>[] e = []\n",
-        "string | null f = null\n",
-        "function void g() {\n",
-        "  int h = 3\n",
-        "  boolean[] i = []\n",
-        "}\n",
-        "store S { int j = 3; number[] k = [] }\n",
-        "List<string> ok = []\n",
-        "string? fine = null\n",
-    );
-    assert_errors(
-        Entry::File,
-        input,
-        &[
-            typescript_type(input, "string[]", 0, "List<string>"),
-            typescript_type(input, "List<number>[]", 0, "List<List<number>>"),
-            typescript_type(input, "string | null", 0, "string?"),
-            typescript_type(input, "boolean[]", 0, "List<boolean>"),
-            typescript_type(input, "number[]", 0, "List<number>"),
-        ],
     );
 }
 

@@ -23,12 +23,6 @@ macro_rules! declaration_notes {
 
             /// `theme dark { … }`.
             ATheme => "a theme",
-            /// `impl Eq for Money { … }`, whole.
-            AnImpl => "an `impl`",
-            /// `Paged` in `impl Paged { … }`.
-            TheTypeInAnImpl => "the type in an `impl`",
-            /// What does the work of a method on every `Paged<T>`.
-            WriteAGenericFunction => "Write a generic function instead, like `function boolean isEmpty<T>(Paged<T> page)`.",
 
             /// The fix for an attribute after `export`: `«0»` is the attribute, and `«1»` the word
             /// it stands after.

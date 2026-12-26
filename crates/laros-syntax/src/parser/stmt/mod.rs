@@ -71,6 +71,7 @@ pub(crate) use misspelled::{
 pub(crate) use parens::{close_of_parens, parens_before_block};
 pub(super) use return_in_code::{LastReturn, arent_last, in_value, skip_return_before_value};
 pub(super) use returns::{EarlyReturn, ReturnsAbove};
+pub(super) use several::is_type_of_file;
 pub(crate) use then::{Branch, Then, eat_then};
 pub(super) use type_args_start::ConstantScans;
 pub(crate) use type_args_start::is_upper_type_args_stmt_start;
@@ -445,6 +446,12 @@ fn parse_keyword_stmt(p: &mut Parser<'_>, list: StmtList) -> bool {
         }
         SyntaxKind::KW_WHILE => control::parse_while_stmt(p),
         SyntaxKind::KW_ELSE => control::parse_orphan_else(p, list.of_branch()),
+        SyntaxKind::KW_MUT
+            if !p.nth_break_before(1)
+                && contextual_stmt_from(p, 1) == Some(ContextualStmt::Ref) =>
+        {
+            ref_and_mount::parse_ref_decl(p);
+        }
         SyntaxKind::KW_RETURN => control::parse_return_stmt(p),
         SyntaxKind::KW_BREAK | SyntaxKind::KW_CONTINUE => {
             let kind = if keyword == SyntaxKind::KW_BREAK {

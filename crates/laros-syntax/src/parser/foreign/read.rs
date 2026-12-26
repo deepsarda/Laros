@@ -8,10 +8,8 @@ use crate::SyntaxKind;
 use crate::parser::foreign::laros_type::LarosType;
 use crate::parser::foreign::names::laros_name_in_type;
 use crate::parser::foreign::pair::{After, Pair, Place, Word, is_declaring_word};
-use crate::parser::foreign::report::{report_pair, report_type, report_void};
+use crate::parser::foreign::report::{report_pair, report_void};
 use crate::parser::foreign::type_at::{Form, TypeAt, type_at, whole_type_at};
-use crate::parser::foreign::undeclared::Takes;
-use crate::parser::foreign::value_type::told_by_value;
 use crate::parser::stmt::ValueSite;
 use crate::parser::type_scan::{LtBelow, TypeNames};
 use crate::parser::{CompletedMarker, Parser, decls};
@@ -19,10 +17,9 @@ use crate::parser::{CompletedMarker, Parser, decls};
 /// Reads the `pair` at the cursor, which is out of Laros's order or has words of another
 /// language's, into the node open around it, with its one error.
 pub(crate) fn parse_pair(p: &mut Parser<'_>, pair: Pair) {
-    let in_laros = pair.type_in_laros(p);
     // A type with a mistake of its own has that one alone, unless a word before is wrong too.
     if pair.after != After::BrokenType || pair.words > 0 {
-        report_pair(p, pair, in_laros.as_ref());
+        report_pair(p, pair);
     }
 
     let mut words = WordReader::of(p, pair);
@@ -121,10 +118,10 @@ impl WordReader {
     }
 }
 
-/// The type `ty` of a pair at the cursor, whose error writes it right: one that Laros writes
-/// another way is an error node, so nothing is looked up in it.
+/// The type `ty` of a pair at the cursor: one that Laros writes another way is an error node, so nothing is
+/// looked up in it.
 fn parse_type_of_pair(p: &mut Parser<'_>, ty: TypeAt) {
-    if ty.form == Form::Laros && !ty.in_laros(p).changed {
+    if ty.form == Form::Laros {
         decls::parse_type(p);
     } else {
         parse_as_error(p, ty);
@@ -141,31 +138,6 @@ pub(crate) fn parse_type_in_a_mistake(p: &mut Parser<'_>) -> Option<LarosType> {
     let laros = ty.in_laros(p);
     parse_type_of_pair(p, ty);
     Some(laros)
-}
-
-/// Reads the type `ty` at the cursor, which no value has in Laros however it's written, with its
-/// one error. Where it's a declaration's, `words` are the ones before it that stay, like `mut `, for
-/// a message that writes out all of the declaration, and its place `takes` some types.
-pub(crate) fn parse_refused_type(
-    p: &mut Parser<'_>,
-    ty: TypeAt,
-    words: Option<&str>,
-    takes: Takes,
-) -> CompletedMarker {
-    let mut laros = ty.in_laros(p);
-    let written = ty.range(p);
-    let has_name = p.nth(ty.end) == SyntaxKind::NAME && !p.nth_break_before(ty.end);
-    if has_name {
-        laros = match p.nth(ty.end + 1) {
-            SyntaxKind::EQ => told_by_value(p, ty, laros, Some(ty.end + 2)),
-            _ => laros,
-        };
-    }
-    let declaration = words
-        .filter(|_| has_name)
-        .map(|words| format!("{words}{} {}", laros.text, p.nth_text(ty.end)));
-    report_type(p, written, &laros, declaration, takes);
-    parse_as_error(p, ty)
 }
 
 /// Takes the `void` at the cursor, or the `void?`, as the type of the name after it, with its error.

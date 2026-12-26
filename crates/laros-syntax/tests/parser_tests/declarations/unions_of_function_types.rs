@@ -4,14 +4,12 @@
 //! result starts the next member, and joins no types. One in brackets is no member's, so it's
 //! TypeScript's and an error there as anywhere else.
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S152, S153, S178},
-};
+use laros_diagnostics::messages::S178;
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
-use crate::{Checked, Diag, Entry, assert_parse, at, check, diag};
+use crate::type_errors::{joined_types, sign_behind};
+use crate::{Checked, Entry, assert_parse, at, check, diag};
 
 /// Functions by their type, with every kind of result.
 const FUNCTIONS: [&str; 16] = [
@@ -124,25 +122,10 @@ fn a_function_with_several_members_after_it_leaves_each_of_them_whole() {
     );
 }
 
-/// Types joined with a `|` where one goes, at `start`: the error is over `whole`, and `right` is what
-/// to write there once `Value` is declared.
-fn joined(start: usize, whole: &str, right: &str) -> Diag {
-    diag(
-        S153 {
-            found: "string | number",
-            why: NoteId::PipesJoinTypesInUnions,
-            fix: NoteId::DeclareItLike
-                .with([Arg::from("union Value = string | number"), Arg::from(right)]),
-        },
-        start..start + whole.len(),
-        whole,
-    )
-}
-
 /// In the brackets of a type, and in a case's own fields, a `|` starts no member of the union, and
 /// outside a union it joins types after a function's result too.
 #[test]
-fn a_bar_that_starts_no_member_is_still_an_error_over_the_types_it_joins() {
+fn a_bar_that_starts_no_member_is_still_an_error() {
     let mut wrong = Vec::new();
     let places = [
         "union Lazy = type () => List<§> | Nothing\nrecord R { string s }\n",
@@ -163,7 +146,7 @@ fn a_bar_that_starts_no_member_is_still_an_error_over_the_types_it_joins() {
             (Entry::File, text),
             "string | number",
             "Value",
-            |start| joined(start, "string | number", "Value"),
+            |start| joined_types(start, "string «|» number"),
         ));
     }
     assert_none(&wrong, places.len());
@@ -202,16 +185,7 @@ fn a_list_with_brackets_in_a_function_type_is_one_error_and_every_member_stays()
             (Entry::File, text),
             "string[]",
             "List<string>",
-            |start| {
-                diag(
-                    S152 {
-                        found: "string[]",
-                        fix: NoteId::WriteType.with(["List<string>"]),
-                    },
-                    start..start + "string[]".len(),
-                    "string[]",
-                )
-            },
+            |start| sign_behind(start, "string«[]»", "List<string>"),
         ));
     }
     assert_none(&wrong, unions.len());

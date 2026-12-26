@@ -10,13 +10,16 @@ use laros_base::TextRange;
 use laros_diagnostics::{
     Diagnostic, Message,
     messages::{S103, S104},
+    words,
 };
 
 use crate::SyntaxKind;
 use crate::name_case::right_name;
 use crate::parser::cursor::ErrorId;
+use crate::parser::foreign::names::laros_name_of;
+use crate::parser::foreign::pair::Takes;
 use crate::parser::foreign::type_at::{Form, TypeAt};
-use crate::parser::foreign::undeclared::Takes;
+use crate::parser::stmt::is_type_of_file;
 use crate::parser::{Checkpoint, Parser};
 
 /// Reports that the name at `name` has no type, in a place that `takes` some types. One of the
@@ -94,16 +97,31 @@ fn type_to_swap(p: &mut Parser<'_>, ty: TypeAt, is_optional: bool) -> Option<Str
     if ty.form == Form::Void {
         return Some("void".to_owned());
     }
-    let is_word = ty.is_word_for_type(p);
-    let laros = ty.in_laros(p);
-    if laros.changed && !(is_word && laros.is_told()) {
-        return None;
-    }
-    Some(if is_optional {
-        laros.allowing_null().text
+    let written = ty.range(p);
+    let mut text = if ty.is_word_for_type(p) {
+        laros_name_of(p.nth_text(ty.start))?.to_owned() + &"?".repeat(ty.end - ty.start - 1)
     } else {
-        laros.text
-    })
+        if ty.form != Form::Laros || (ty.start..ty.end).any(|n| at_foreign_type(p, n)) {
+            return None;
+        }
+        p.text()[written].to_owned()
+    };
+    if is_optional && text.starts_with('(') {
+        text = format!("({text})?"); // the `?` of `() => string?` is its result's
+    } else if is_optional && !text.ends_with('?') {
+        text.push('?');
+    }
+    Some(text)
+}
+
+/// Whether lookahead token `n`, in a type, starts one that Laros has another for, like `Array`.
+fn at_foreign_type(p: &mut Parser<'_>, n: usize) -> bool {
+    let is_first = p.nth(n) == SyntaxKind::NAME && (n == 0 || p.nth(n - 1) != SyntaxKind::DOT);
+    is_first && {
+        let word = p.nth_range(n);
+        let word = &p.text()[word];
+        words::row(word, words::Place::Type).is_some() && !is_type_of_file(p, word)
+    }
 }
 
 /// Makes one error of all types that stand behind their names since `from`, in one pair of parentheses or

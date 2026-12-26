@@ -2,14 +2,11 @@
 
 use std::borrow::Cow;
 
-use laros_base::TextRange;
-
 use crate::SyntaxKind;
-use crate::lexer::range_usize;
 use crate::parser::ahead::Ahead;
 use crate::parser::foreign::laros_type::pieces::{Kind, Meant};
 use crate::parser::foreign::laros_type::writer::Writer;
-use crate::parser::foreign::laros_type::{AnyValue, EXAMPLE, Lacked, UNTOLD};
+use crate::parser::foreign::laros_type::{EXAMPLE, UNTOLD};
 use crate::parser::foreign::names::{TypeInLaros, foreign_type};
 
 impl<'a> Writer<'a> {
@@ -59,12 +56,6 @@ impl<'a> Writer<'a> {
                 self.open_paren(token);
                 self.innermost().is_argument = true;
             }
-            TypeInLaros::MadeOfAnother => {
-                self.write_untold(token);
-                self.pass_type_args();
-                let whole = self.range_from(token);
-                self.made_of_another.get_or_insert(whole);
-            }
             TypeInLaros::AnyValue => {
                 (self.changed, self.holds_anything) = (true, true);
                 let example = self.example();
@@ -76,20 +67,12 @@ impl<'a> Writer<'a> {
                 self.write_type(token, example, kind);
                 self.pass_type_args();
             }
-            TypeInLaros::Global(instead) => {
-                let name = self.text_of(token).to_owned();
-                self.write_lacked(token, Lacked::Global { name, instead });
+            // Laros has none for it.
+            TypeInLaros::MadeOfAnother | TypeInLaros::Global(_) | TypeInLaros::OfReact => {
+                self.write_untold(token);
+                self.pass_type_args();
             }
-            TypeInLaros::OfReact => self.write_lacked(token, Lacked::OfReact),
         }
-    }
-
-    /// Writes a `…` for the type that `token` starts, which Laros has none for. An advice tells of the
-    /// first one, so nothing more is wrong with that.
-    fn write_lacked(&mut self, token: Ahead, lacked: Lacked) {
-        self.write_untold(token);
-        self.pass_type_args();
-        self.lacks.get_or_insert(lacked);
     }
 
     /// The names with a `.` between them that start with token `first`, each of which may stand on a
@@ -142,17 +125,12 @@ impl<'a> Writer<'a> {
     /// What to write for a type that only the reader knows, where a message says that it's one: an
     /// example. In a record that's to be declared, none does, so there it's left out.
     pub(super) fn example(&mut self) -> &'static str {
-        if self.any == AnyValue::LeftOut || self.is_inside_record() {
+        if self.is_inside_record() {
             self.is_untold = true;
             return UNTOLD;
         }
         self.has_example = true;
         EXAMPLE
-    }
-
-    /// The text from `token` up to the next one to be written.
-    fn range_from(&self, token: Ahead) -> TextRange {
-        range_usize(token.start, self.tokens[self.at - 1].end)
     }
 
     /// Passes the type arguments that may stand at the next token. With none there, a `>` closes

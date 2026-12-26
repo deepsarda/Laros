@@ -5,8 +5,8 @@
 use laros_diagnostics::words::Place;
 
 use crate::{
-    Expected, assert_declares, assert_errors, no_type_parameter, not_laros, of_word,
-    unknown_or_text,
+    Expected, assert_declares, assert_errors, no_foreign_type, no_type_parameter, not_laros,
+    of_word, unknown_or_text,
 };
 
 const LR: &str = "lib/a.lr";
@@ -17,12 +17,12 @@ fn no_rest() -> Expected {
     of_word("...", Place::Parameter)
 }
 
-/// Rest parameters, and the names they declare, marked.
-const RESTS: [(&str, &str); 4] = [
-    ("«...»rest", "«rest»"),
-    ("«...»rest: number[]", "«rest»"),
-    ("«...»others: Array<string>", "«others»"),
-    ("string«...» rest", "«rest»"),
+/// Rest parameters, the names they declare, marked, and the types of another language in them.
+const RESTS: [(&str, &str, &[&str]); 4] = [
+    ("«...»rest", "«rest»", &[]),
+    ("«...»rest: number[]", "«rest»", &[]),
+    ("«...»others: «Array»<string>", "«others»", &["Array"]),
+    ("string«...» rest", "«rest»", &[]),
 ];
 
 /// Each list whose parameters a body reads, with `§` for the parameter and `¤` for its names.
@@ -52,18 +52,19 @@ const PLACES: [(&str, &str); 6] = [
 
 #[test]
 fn the_names_of_a_rest_parameter_are_declared_and_no_others() {
-    for (written, names) in RESTS {
+    for (written, names, types) in RESTS {
+        let types = types.iter().map(|name| no_foreign_type(name));
+        let errors: Vec<Expected> = [no_rest()]
+            .into_iter()
+            .chain(types)
+            .chain([unknown_or_text("wrong1")])
+            .collect();
         for (path, text) in PLACES {
             // Java's isn't read as a lambda's.
             if written.starts_with("string") && text.contains("each((") {
                 continue;
             }
-            assert_declares(
-                (path, text),
-                (written, "number other"),
-                names,
-                &[no_rest(), unknown_or_text("wrong1")],
-            );
+            assert_declares((path, text), (written, "number other"), names, &errors);
         }
     }
 }

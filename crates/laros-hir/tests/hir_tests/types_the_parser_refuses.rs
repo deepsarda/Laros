@@ -129,7 +129,7 @@ fn a_refused_type_argument_keeps_its_place() {
         ),
         (
             "Map<\"x\" | \"y\", number>",
-            &[Code::S153],
+            &[Code::S152],
             &[MISSING, ("number", ""), ("Map", "#0, #1")],
         ),
         (
@@ -146,8 +146,8 @@ fn a_refused_type_argument_keeps_its_place() {
 fn a_refused_type_of_a_function_types_parameter_keeps_its_place() {
     for (written, codes, types) in [
         (
-            "(\"x\" | \"y\", number) => string",
-            &[Code::S153][..],
+            "(string | boolean, number) => string",
+            &[Code::S152][..],
             &[
                 MISSING,
                 ("number", ""),

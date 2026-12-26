@@ -10,8 +10,6 @@ pub(super) struct Form {
     /// The type and the name as Laros writes them. For a type that has no name in Laros, or that
     /// isn't written, it's one it may hold. `Value` is the one to declare.
     pub(super) right: &'static str,
-    /// Whether `any`, `unknown` or `object` is in it, which "there's no such name" for.
-    pub(super) holds_anything: bool,
     /// What the file declares for the types it names.
     pub(super) beside: &'static str,
 }
@@ -23,23 +21,19 @@ pub(super) enum Slip {
     /// fix swaps the two.
     Order,
     /// The type comes after the name, and Laros writes it in another way or has none like it. One that has to be
-    /// declared, like `string | number`, has another error.
-    OrderAlone,
+    /// declared, like `string | number`, has another error. The names of another language in it are looked up,
+    /// unless a sign of TypeScript's or `any` is in it.
+    OrderAlone(&'static [&'static str]),
     /// A type stands before the name and after it. The first is the one that stays.
     Twice,
-    /// A type as TypeScript writes it, and as Laros does.
+    /// A type with a sign of TypeScript's behind it, marked, and what the quick fix leaves of it.
     Type(&'static str, &'static str),
-    /// Types joined with `|`, and the members of the union to declare for them.
+    /// Types joined with a `|`, which is marked, and the members of the union to declare for them.
     Joined(&'static str, &'static str),
     /// A word that starts a declaration elsewhere, whose row says what to write here.
     Word(&'static str),
-    /// A type made out of others: joined with `&`, or with names of fields in it, which are no
-    /// types.
-    Fields(&'static str),
     /// Another language's names for types, in order, each with the error of its row in the table of words.
     Named(&'static [&'static str]),
-    /// A type that already has a `?`, with the marks written after it.
-    Marks(&'static str),
     /// `void`, which no variable has.
     Void,
 }
@@ -48,13 +42,6 @@ impl Form {
     /// Whether `let` or `var` declares it, which a value that may change is.
     pub(super) fn changes(&self) -> bool {
         self.written.starts_with("let ") || self.written.starts_with("var ")
-    }
-
-    const fn of_anything(self) -> Self {
-        Self {
-            holds_anything: true,
-            ..self
-        }
     }
 
     const fn beside(self, beside: &'static str) -> Self {
@@ -67,36 +54,33 @@ const fn form(written: &'static str, slip: Slip, right: &'static str) -> Form {
         written,
         slip,
         right,
-        holds_anything: false,
         beside: "",
     }
 }
 
-use Slip::{Fields, Joined, Marks, Named, Order, OrderAlone, Twice, Type, Void, Word};
+use Slip::{Joined, Named, Order, OrderAlone, Twice, Type, Void, Word};
 
 const TWO_RECORDS: &str = "record User { string s }\nrecord Admin { string s }\n";
-const THREE_RECORDS: &str =
-    "record User { string s }\nrecord Admin { string s }\nrecord Team { string s }\n";
 
 /// The forms that write the type before the name, as Laros does.
 #[rustfmt::skip]
 pub(super) const TYPE_FIRST: &[Form] = &[
-    form("string[] a", Type("string[]", "List<string>"), "List<string> a"),
-    form("string[]? a", Type("string[]?", "List<string>?"), "List<string>? a"),
-    form("string?[] a", Type("string?[]", "List<string?>"), "List<string?> a"),
-    form("string[][] a", Type("string[][]", "List<List<string>>"), "List<List<string>> a"),
-    form("string[] | null a", Type("string[] | null", "List<string>?"), "List<string>? a"),
-    form("(string | null)[] a", Type("(string | null)[]", "List<string?>"), "List<string?> a"),
-    form("string | null a", Type("string | null", "string?"), "string? a"),
-    form("string | undefined a", Type("string | undefined", "string?"), "string? a"),
-    form("int[] a", Type("int[]", "List<number>"), "List<number> a"),
-    form("String[] a", Type("String[]", "List<string>"), "List<string> a"),
-    form("any[] a", Type("any[]", "List<string>"), "List<string> a").of_anything(),
-    form("List<string[]> a", Type("string[]", "List<string>"), "List<List<string>> a"),
-    form("() => string[] a", Type("string[]", "List<string>"), "() => List<string> a"),
-    form("string | number a", Joined("string | number", "string | number"), "Value a"),
-    form("string | number | null a", Joined("string | number | null", "string | number"), "Value? a"),
-    form("User | Admin a", Joined("User | Admin", "type User | type Admin"), "Value a").beside(TWO_RECORDS),
+    form("string[] a", Type("string«[]»", "List<string>"), "List<string> a"),
+    form("string[]? a", Type("string«[]»?", "List<string>?"), "List<string>? a"),
+    form("string?[] a", Type("string?«[]»", "List<string?>"), "List<string?> a"),
+    form("string[][] a", Type("string«[]»[]", "List<List<string>>"), "List<List<string>> a"),
+    form("string[] | null a", Type("string«[]» | null", "List<string>?"), "List<string>? a"),
+    form("(string | null)[] a", Type("string «| null»", "string?"), "List<string?> a"),
+    form("string | null a", Type("string «| null»", "string?"), "string? a"),
+    form("string | undefined a", Type("string «| undefined»", "string?"), "string? a"),
+    form("int[] a", Type("int«[]»", "List<int>"), "List<number> a"),
+    form("String[] a", Type("String«[]»", "List<String>"), "List<string> a"),
+    form("any[] a", Type("any«[]»", "List<any>"), "List<string> a"),
+    form("List<string[]> a", Type("string«[]»", "List<string>"), "List<List<string>> a"),
+    form("() => string[] a", Type("string«[]»", "List<string>"), "() => List<string> a"),
+    form("string | number a", Joined("string «|» number", "string | number"), "Value a"),
+    form("string | number | null a", Joined("string «|» number | null", "string | number"), "Value? a"),
+    form("User | Admin a", Joined("User «|» Admin", "type User | type Admin"), "Value a").beside(TWO_RECORDS),
     form("int a", Named(&["int"]), "number a"),
     form("int? a", Named(&["int"]), "number? a"),
     form("float a", Named(&["float"]), "number a"),
@@ -118,20 +102,12 @@ pub(super) const TYPE_FIRST: &[Form] = &[
     form("HashSet<string> a", Named(&["HashSet"]), "Set<string> a"),
     form("Readonly<string> a", Named(&["Readonly"]), "string a"),
     form("List<Vec<string>> a", Named(&["Vec"]), "List<List<string>> a"),
-    form("Pick<User, \"s\"> a", Fields("Pick<User, \"s\">"), "string a").beside(TWO_RECORDS),
-    form("Omit<User, \"s\"> a", Fields("Omit<User, \"s\">"), "string a").beside(TWO_RECORDS),
-    form("Omit<User, \"s\" | \"t\"> a", Fields("Omit<User, \"s\" | \"t\">"), "string a").beside(TWO_RECORDS),
-    form("List<Pick<User, \"s\">> a", Fields("Pick<User, \"s\">"), "List<string> a").beside(TWO_RECORDS),
-    form("User & Admin a", Fields("User & Admin"), "string a").beside(TWO_RECORDS),
-    form("User & Admin & Team a", Fields("User & Admin & Team"), "string a").beside(THREE_RECORDS),
-    form("List<User & Admin> a", Fields("User & Admin"), "List<string> a").beside(TWO_RECORDS),
     form("Partial<User> a", Named(&["Partial"]), "string a").beside(TWO_RECORDS),
     form("List<int> a", Named(&["int"]), "List<number> a"),
     form("Map<string, int> a", Named(&["int"]), "Map<string, number> a"),
     form("any a", Named(&["any"]), "string a"),
     form("unknown a", Named(&["unknown"]), "string a"),
     form("object a", Named(&["object"]), "string a"),
-    form("string?? a", Marks("??"), "string? a"),
     form("void a", Void, "string a"),
 ];
 
@@ -144,17 +120,17 @@ pub(super) const OTHERS: &[Form] = &[
     form("a?: string", Order, "string? a"),
     form("a: string?", Order, "string? a"),
     form("a: int", Order, "number a"),
-    form("a: String", OrderAlone, "string a"),
+    form("a: String", OrderAlone(&["String"]), "string a"),
     form("a: List<string>", Order, "List<string> a"),
     form("a?: List<string>", Order, "List<string>? a"),
     form("a: () => string", Order, "() => string a"),
-    form("a: string[]", OrderAlone, "List<string> a"),
-    form("a: string[]?", OrderAlone, "List<string>? a"),
-    form("a?: string[]", OrderAlone, "List<string>? a"),
-    form("a: string | null", OrderAlone, "string? a"),
-    form("a: Array<string>", OrderAlone, "List<string> a"),
-    form("a: Record<string, any>", OrderAlone, "Map<string, string> a"),
-    form("a: any", OrderAlone, "string a"),
+    form("a: string[]", OrderAlone(&[]), "List<string> a"),
+    form("a: string[]?", OrderAlone(&[]), "List<string>? a"),
+    form("a?: string[]", OrderAlone(&[]), "List<string>? a"),
+    form("a: string | null", OrderAlone(&[]), "string? a"),
+    form("a: Array<string>", OrderAlone(&["Array"]), "List<string> a"),
+    form("a: Record<string, any>", OrderAlone(&[]), "Map<string, string> a"),
+    form("a: any", OrderAlone(&[]), "string a"),
     form("string a: string", Twice, "string a"),
     form("string a: number", Twice, "string a"),
     form("string? a: string | null", Twice, "string? a"),

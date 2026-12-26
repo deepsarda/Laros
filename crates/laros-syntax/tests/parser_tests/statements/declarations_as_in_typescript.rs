@@ -2,71 +2,10 @@
 //! over its type, "which says what to write here", and "the name in such a declaration counts as
 //! declared" (Language specification → Declarations → The order of parts).
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S102, S152, S153},
-    words::Place,
-};
+use laros_diagnostics::{messages::S102, words::Place};
 use laros_syntax::SyntaxKind;
 
 use crate::{Entry, assert_errors, assert_parse, at, diag, of_word};
-
-/// A `|` joins types in a union's declaration and nowhere else, so the fix declares one with a name.
-#[test]
-fn types_joined_by_a_pipe_are_one_error_that_declares_a_union() {
-    for (input, ty) in [
-        ("string | number x = 1\ny = 2\n", "string | number"),
-        ("string|number x = 1\ny = 2\n", "string|number"),
-    ] {
-        let expected = [diag(
-            S153 {
-                found: ty,
-                why: NoteId::PipesJoinTypesInUnions,
-                fix: NoteId::DeclareItLike.with(["union Value = string | number", "Value"]),
-            },
-            at(input, ty, 0),
-            ty,
-        )];
-        assert_errors(Entry::Body, input, &expected);
-    }
-}
-
-#[test]
-fn a_type_or_null_and_a_list_with_brackets_are_one_error_that_writes_laross_type() {
-    for (input, ty, right) in [
-        (
-            "string? | null x = null\ny = 2\n",
-            "string? | null",
-            "string?",
-        ),
-        (
-            "Shop.Order[] x = []\ny = 2\n",
-            "Shop.Order[]",
-            "List<Shop.Order>",
-        ),
-        ("Todo?[] x = []\ny = 2\n", "Todo?[]", "List<Todo?>"),
-    ] {
-        let expected = [diag(
-            S152 {
-                found: ty,
-                fix: NoteId::WriteType.with([right]),
-            },
-            at(input, ty, 0),
-            ty,
-        )];
-        assert_errors(Entry::Body, input, &expected);
-    }
-    let input = "component C() {\n  int[] x\n  <p>a</p>\n}\n";
-    let expected = [diag(
-        S152 {
-            found: "int[]",
-            fix: NoteId::WriteType.with(["List<number>"]),
-        },
-        at(input, "int[]", 0),
-        "int[]",
-    )];
-    assert_errors(Entry::File, input, &expected);
-}
 
 /// "A variable, a field or a parameter can't have" the type `void`, "because there would be nothing to
 /// put in it" (Language specification → Types → void and never).

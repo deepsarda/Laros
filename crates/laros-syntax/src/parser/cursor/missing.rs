@@ -68,7 +68,7 @@ fn stands_for(wrong: &str, right: &str) -> bool {
         "=>" => matches!(wrong, ":" | "->" | "="),
         ":" => matches!(wrong, "=" | "=>"),
         ";" => matches!(wrong, "," | "."),
-        "=" | "{" => wrong == ":",
+        "=" | "{" | "is" => wrong == ":",
         "," => wrong == ";",
         _ => false,
     }

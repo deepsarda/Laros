@@ -749,87 +749,59 @@ SOURCE_FILE@0..823
       NUMBER@821..822 "1"
   NEWLINE@822..823 "\n"
 === DIAGNOSTICS ===
-S152@0..9 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
-S152@25..34 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
-S152@55..64 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
-S152@79..88 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
-S152@118..127 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
-S152@140..149 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
-S152@159..168 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
-S152@183..192 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
-S152@208..217 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
-S152@243..252 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
-S152@270..279 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
-S152@305..314 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
-S152@330..339 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
-S152@357..366 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
-S152@387..396 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
-S152@415..424 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
-S152@439..448 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
-S152@459..468 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
-S152@489..498 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
-S152@543..552 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
-S152@582..591 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
-S152@607..616 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
-S152@649..658 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
-S152@671..680 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
-S152@691..700 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
-S152@719..728 "string[]?"
-    found: string[]?
-    fix: WriteTypeWithTextForm(string?)
-S152@745..754 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
-S152@783..792 "string[]?"
-    found: string[]?
-    fix: WriteType(List<string>?)
+behind type: []@6..8 "[]"
+    safe: "List<string>?" over 0..9
+behind type: []@31..33 "[]"
+    safe: "List<string>?" over 25..34
+behind type: []@61..63 "[]"
+    safe: "List<string>?" over 55..64
+behind type: []@85..87 "[]"
+    safe: "List<string>?" over 79..88
+behind type: []@124..126 "[]"
+    safe: "List<string>?" over 118..127
+behind type: []@146..148 "[]"
+    safe: "List<string>?" over 140..149
+behind type: []@165..167 "[]"
+    safe: "List<string>?" over 159..168
+behind type: []@189..191 "[]"
+    safe: "List<string>?" over 183..192
+behind type: []@214..216 "[]"
+    safe: "List<string>?" over 208..217
+behind type: []@249..251 "[]"
+    safe: "List<string>?" over 243..252
+behind type: []@276..278 "[]"
+    safe: "List<string>?" over 270..279
+behind type: []@311..313 "[]"
+    safe: "List<string>?" over 305..314
+behind type: []@336..338 "[]"
+    safe: "List<string>?" over 330..339
+behind type: []@363..365 "[]"
+    safe: "List<string>?" over 357..366
+behind type: []@393..395 "[]"
+    safe: "List<string>?" over 387..396
+behind type: []@421..423 "[]"
+    safe: "List<string>?" over 415..424
+behind type: []@445..447 "[]"
+    safe: "List<string>?" over 439..448
+behind type: []@465..467 "[]"
+    safe: "List<string>?" over 459..468
+behind type: []@495..497 "[]"
+    safe: "List<string>?" over 489..498
+behind type: []@549..551 "[]"
+    safe: "List<string>?" over 543..552
+behind type: []@588..590 "[]"
+    safe: "List<string>?" over 582..591
+behind type: []@613..615 "[]"
+    safe: "List<string>?" over 607..616
+behind type: []@655..657 "[]"
+    safe: "List<string>?" over 649..658
+behind type: []@677..679 "[]"
+    safe: "List<string>?" over 671..680
+behind type: []@697..699 "[]"
+    safe: "List<string>?" over 691..700
+behind type: []@725..727 "[]"
+    safe: "List<string>?" over 719..728
+behind type: []@751..753 "[]"
+    safe: "List<string>?" over 745..754
+behind type: []@789..791 "[]"
+    safe: "List<string>?" over 783..792

@@ -2,7 +2,7 @@
 //! Each is a type and a name after its word, and a `mount` goes on with a `=`.
 
 use laros_base::TextRange;
-use laros_diagnostics::messages::S020;
+use laros_diagnostics::messages::{S020, S151};
 
 use crate::SyntaxKind;
 use crate::parser::foreign::{Place, pair_at, parse_pair};
@@ -17,8 +17,20 @@ struct TypeBefore {
     nullable: bool,
 }
 
+/// A `ref`, or one with a `mut` in front of it at the cursor, which has its error.
 pub(super) fn parse_ref_decl(p: &mut Parser<'_>) {
     let m = p.start();
+    if p.at(SyntaxKind::KW_MUT) {
+        let (changes, word) = (p.current_range(), p.nth_range(1));
+        let err = p.start();
+        p.bump();
+        err.complete(p, SyntaxKind::ERROR);
+        let message = S151::Ref {
+            word: p.quote(word),
+        };
+        let right = p.text()[word].to_owned();
+        p.error_with_fix(message, changes.cover(word), right);
+    }
     p.bump(); // `ref`
     parse_type_and_name(p);
     m.complete(p, SyntaxKind::REF_DECL);
@@ -53,7 +65,7 @@ fn parse_type_and_name(p: &mut Parser<'_>) -> Option<TypeBefore> {
         return Some(TypeBefore::default());
     }
     let from = p.checkpoint();
-    let ty = decls::parse_type_of_value(p, "");
+    let ty = decls::parse_type_of_value(p);
     let range = p.span_since(from);
     if !p.statement_ends_at_line_break(false) {
         let nullable = ty.is_some_and(|ty| ty.kind(p) == SyntaxKind::NULLABLE_TYPE);

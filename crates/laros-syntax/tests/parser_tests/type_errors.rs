@@ -1,15 +1,16 @@
 //! The errors about a type and a name, which are the same wherever the two can stand: a name with no type
 //! (`S103`), one with its type behind it (`S104`), and the two in front of a function's parentheses with no
-//! `function` there (`S196`).
+//! `function` there (`S196`). A sign of another language behind a type has the error of its row (`S152`).
 
 use std::ops::Range;
 
 use laros_diagnostics::{
     Message,
     messages::{S103, S104, S196},
+    words::Place,
 };
 
-use crate::{Diag, at, diag};
+use crate::{Diag, at, diag, of_word};
 
 /// The error at the `nth` `name`, a variable's or a parameter's, which has no type.
 pub(crate) fn no_type(input: &str, name: &str, nth: usize) -> Diag {
@@ -64,6 +65,34 @@ fn is_one_word(written: &str) -> bool {
     ty.trim_start_matches([':', ' '])
         .chars()
         .all(|c| c.is_alphanumeric() || c == '_' || c == '?')
+}
+
+/// The error at the marked sign of another language in `ty`, a type that starts at `start`, like
+/// `string«[]»?`. `right` is the type in Laros, which the quick fix leaves there.
+pub(crate) fn sign_behind(start: usize, ty: &str, right: &str) -> Diag {
+    let (before, sign, after) = around_the_mark(ty);
+    let error = joined_types(start, ty);
+    let end = error.at.end + after.len();
+    let before = before.trim_end();
+    match right.strip_prefix(before) {
+        // In `string «| null»` only what stands behind the `string` changes.
+        Some(behind) if sign != "[]" => error.safe_over(start + before.len()..end, behind),
+        _ => error.safe_over(start..end, right),
+    }
+}
+
+/// The same at a sign that has no quick fix, like the `|` in `string «|» number`.
+pub(crate) fn joined_types(start: usize, ty: &str) -> Diag {
+    let (before, sign, _) = around_the_mark(ty);
+    let start = start + before.len();
+    of_word(sign, Place::BehindType, start..start + sign.len())
+}
+
+/// What stands before the mark in `ty`, in it, and behind it.
+fn around_the_mark(ty: &str) -> (&str, &str, &str) {
+    let (before, rest) = ty.split_once('«').expect("a mark");
+    let (sign, after) = rest.split_once('»').expect("the mark's end");
+    (before, sign, after)
 }
 
 /// The error over `written`, the type and the name of a function without the word `function`, which the quick

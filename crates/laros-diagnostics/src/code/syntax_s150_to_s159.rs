@@ -16,18 +16,11 @@ macro_rules! syntax_codes_s150_to_s159 {
                 explain: "What stands before a value's type says how it's kept: nothing for a constant, `mut` for a value that changes, `url mut` for one kept in the page's address, `local mut` for one the browser remembers, `derived` for one computed from others, and `source` for one read from outside. They're written in that order, and never combined in another way.",
             }
             S152 {
-                meaning: "type written as TypeScript writes it: `T[]` or `T | null`",
+                meaning: "type written as TypeScript writes it: `T[]`, `T | null` or `(name: T) => R`",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "A list's type is `List`, with the type of its items between `<` and `>`: `List<string>`. A type whose value may be missing ends in a `?`: `string?` holds a string or `null`.",
-            }
-            S153 {
-                meaning: "types joined with `|`, or a type made out of another's fields, like `Pick<User, \"id\">`, where one type goes",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A value that may be one of several types has the type of a union, which is declared and has a name: `union Id = string | number`, then `Id id = 1`. A `match` tells which member the value is. TypeScript's `Partial`, `Pick` and `Omit` make a type out of the fields of another. In Laros a record lists its own fields, so one with only some of them is a record too: `record UserName { string name }`.",
+                explain: "A list's type is `List`, with the type of its items between `<` and `>`: `List<string>`. A type whose value may be missing ends in a `?`: `string?` holds a string or `null`. A value that may be one of several types has the type of a union, which is declared and has a name: `union Id = string | number`. The type of a function lists only types: `(string) => void`.",
             }
             S154 {
                 meaning: "assignment to something other than a variable, or a field or an item of one",

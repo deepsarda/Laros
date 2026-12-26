@@ -134,18 +134,6 @@ macro_rules! syntax_notes {
             AndThePropAlone => ", and `«0»` for `«1».«0»`",
             /// For a parameter `[a, b]` (`S108`).
             ReadItemsInTheBody => "Write a type and a name, like `List<string> items`, and read its items in the body, like `items[0]`.",
-            /// Why `string | number` is no type (`S153`).
-            PipesJoinTypesInUnions => "`|` joins types only where a `union` is declared",
-            /// Why `Pick<User, \"id\">` is no type (`S153`).
-            NoTypeOutOfAnother => "Laros doesn't make one type out of another",
-            /// For a union, a record or a tuple written where a type goes (`S153`, `S172`): its
-            /// declaration, and what to write there.
-            DeclareItLike => "Declare it at the file's top level, like `«0»`, and write `«1»` here.",
-            /// `DeclareItLike`, in a file that may have no types of its own, like `app.config.lr`.
-            DeclareItInAnotherFile => "Declare it in another file, like `«0»`, import it, and write `«1»` here.",
-            /// For a type of an environment variable that text can't be read as, like a record
-            /// (`S153`, `S172`): `«0»` is one that it can.
-            WriteTypeWithTextForm => "An environment variable holds text, so write one type that has a text form, like `«0»`.",
 
         }
     };

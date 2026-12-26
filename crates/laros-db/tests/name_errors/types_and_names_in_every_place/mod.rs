@@ -12,13 +12,15 @@ mod places;
 use std::collections::BTreeSet;
 
 use laros_diagnostics::{
-    Arg, Message, NoteId,
-    messages::{S102, S104, S148, S152, S153},
+    Message,
+    messages::{S102, S104},
     words,
 };
 use laros_syntax::{SyntaxKind, parse_file};
 
-use crate::{Expected, Line, compare, error, fp, no_foreign_type, of_word};
+use crate::{
+    Expected, Line, compare, error, fp, joined_types, no_foreign_type, of_word, sign_behind,
+};
 
 use self::forms::{Form, OTHERS, Slip, TYPE_FIRST};
 use self::places::{CONFIG, PLACES, Place};
@@ -57,8 +59,6 @@ const LEFT_OUT: &[Different] = &[
     ("a setting's variable", "a: List<string>", NO_TEXT),
     ("a setting's variable", "a?: List<string>", NO_TEXT),
     ("a setting's variable", "Map<string, int> a", NO_TEXT),
-    ("a setting's variable", "List<Pick<User, \"s\">> a", NO_TEXT),
-    ("a setting's variable", "List<User & Admin> a", NO_TEXT),
 ];
 
 /// Each form in each place.
@@ -86,7 +86,7 @@ fn is_one_of(different: &[Different], place: &Place, form: &Form) -> bool {
 /// Whether `form` in `place` gets a type with a text form instead of its own: "An `env` entry holds
 /// text", so no list or map fits there, and no type that has to be declared (Declarations → Scope).
 fn gets_a_text_form(place: &Place, form: &Form) -> bool {
-    let made = matches!(form.slip, Slip::Joined(..) | Slip::Fields(_));
+    let made = matches!(form.slip, Slip::Joined(..));
     let holds_others = ["List<", "Map<", "Set<"]
         .iter()
         .any(|of| form.right.starts_with(of));
@@ -152,26 +152,26 @@ fn expected(place: &Place, form: &Form) -> (String, Vec<Expected>) {
         let errors = names.iter().map(|name| no_foreign_type(name)).collect();
         return (format!("{marked}{rest}"), errors);
     }
-    let right = right(place, form);
-    // A value that's written holds a type, which `string` would be a guess at. `v()` doesn't tell
-    // which, so it's `…`.
-    let like = if place.has_a_value() {
-        // The last one is the type of the value, as in `Map<string, any>`.
-        match right.rsplit_once("string") {
-            Some((before, after)) => format!("{before}…{after}"),
-            None => right.clone(),
-        }
+    let signs = if let Slip::Type(ty, laros) = form.slip {
+        Some((ty, sign_behind(ty, laros)))
+    } else if let Slip::Joined(ty, _) = form.slip {
+        Some((ty, joined_types()))
     } else {
-        right.clone()
+        None
     };
-    // Of a type with no text form, `or` is what a place that may have it says.
-    let unless_text = |value: &str, or: Arg| {
-        if gets_a_text_form(place, form) {
-            NoteId::WriteTypeWithTextForm.with([value])
-        } else {
-            or
+    if let Some((ty, error)) = signs {
+        let marked = form.written.replacen(&ty.replace(['«', '»'], ""), ty, 1);
+        return (format!("{}{marked}", place.words), vec![error]);
+    }
+    if let Slip::OrderAlone(names) = form.slip {
+        let mut marked = form.written.to_owned();
+        let mut errors = vec![error(S104::VariableWithALongerType {})];
+        for name in names {
+            marked = marked.replacen(name, &format!("«{name}»"), 1);
+            errors.push(no_foreign_type(name));
         }
-    };
+        return (format!("{}«{marked}»", place.words), errors);
+    }
     let (at, error) = match form.slip {
         Slip::Order => {
             let right = form.right;
@@ -183,40 +183,11 @@ fn expected(place: &Place, form: &Form) -> (String, Vec<Expected>) {
             };
             (form.written, error(message).rewritten_as(right))
         }
-        Slip::OrderAlone => (form.written, error(S104::VariableWithALongerType {})),
         Slip::Twice => {
             let right = form.right;
             let second = form.written.strip_prefix(right).expect("a type behind it");
             let error = error(S104::Twice { right }).without(second);
             (form.written, error)
-        }
-        Slip::Type(written, laros) => {
-            let or = if form.holds_anything {
-                NoteId::NoTypeForAnyValueBefore.with([&like])
-            } else {
-                NoteId::WriteType.with([laros])
-            };
-            let fix = unless_text(right.trim_end_matches(" a"), or);
-            let found = written;
-            (written, error(S152 { found, fix }))
-        }
-        Slip::Joined(types, members) => {
-            // Neither the project's config nor its tokens hold a type, so there it's another file's.
-            let declare_it = if place.path == CONFIG {
-                NoteId::DeclareItInAnotherFile
-            } else {
-                NoteId::DeclareItLike
-            };
-            let value = right.trim_start_matches(place.words).trim_end_matches(" a");
-            let union = format!("union Value = {members}");
-            (
-                types,
-                error(S153 {
-                    found: types,
-                    why: NoteId::PipesJoinTypesInUnions,
-                    fix: unless_text(value, declare_it.with([&union, value])),
-                }),
-            )
         }
         // The quick fix takes the word out with the space behind it.
         Slip::Word("final") => {
@@ -224,23 +195,8 @@ fn expected(place: &Place, form: &Form) -> (String, Vec<Expected>) {
             ("final", error.rewritten_with(" ", ""))
         }
         Slip::Word(word) => (word, of_word(word, words::Place::Statement)),
-        Slip::Named(_) => unreachable!("these have their errors already"),
-        Slip::Fields(ty) => (
-            ty,
-            error(S153 {
-                found: ty,
-                why: NoteId::NoTypeOutOfAnother,
-                fix: unless_text("string", NoteId::DeclareRecordWithItsFields.into()),
-            }),
-        ),
-        // The first `?` is right.
-        Slip::Marks(marks) => {
-            let marked = form.written.replacen(marks, "?«?»", 1);
-            let marked = format!("{}{marked}", place.words);
-            return (
-                marked,
-                vec![error(S148 { close: "?" }).rewritten_from("?", "?")],
-            );
+        Slip::Type(..) | Slip::Joined(..) | Slip::Named(_) | Slip::OrderAlone(_) => {
+            unreachable!("these have their errors already")
         }
         Slip::Void => ("void", error(S102 { name: "a" })),
     };
@@ -325,13 +281,11 @@ fn what_the_advice_writes_has_no_error_in_any_place() {
             _ if gets_a_text_form(place, form) => {}
             Slip::Joined(_, members) => types.push_str(&format!("union Value = {members}\n")),
             Slip::Order
-            | Slip::OrderAlone
+            | Slip::OrderAlone(_)
             | Slip::Twice
             | Slip::Type(..)
             | Slip::Word(_)
             | Slip::Named(_)
-            | Slip::Fields(_)
-            | Slip::Marks(..)
             | Slip::Void => {}
         }
         let (found, _) = compared(&project(place, &types, &right(place, form)), &[]);

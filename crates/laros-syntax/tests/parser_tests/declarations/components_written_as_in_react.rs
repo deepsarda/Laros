@@ -243,14 +243,22 @@ fn a_lowercase_function_with_no_type_that_returns_markup_gives_a_value_back() {
     }
 }
 
-/// A type of React's isn't one of Laros, so the advice has what it is there.
+/// The quick fix swaps the two and writes nothing else, so there's none with a type that Laros writes in another
+/// way.
 #[test]
 fn a_lowercase_function_with_a_type_of_reacts_after_it_is_one_error() {
-    for written in ["JSX.Element", "React.ReactNode", "JSX.Element | null"] {
+    for (written, swapped) in [
+        ("JSX.Element", Some("JSX.Element card()")),
+        ("JSX.Element | null", None),
+    ] {
         let input = format!("function card(): {written} {{ return <p>a</p> }}\nnumber n = 1\n");
         let after = format!(": {written}");
-        let expected = [diag(S104::Function {}, at(&input, &after, 0), &after)];
-        assert_eq!(check(Entry::File, &input).diags, expected, "{input}");
+        let error = diag(S104::Function {}, at(&input, &after, 0), &after);
+        let expected = match swapped {
+            Some(swapped) => error.safe_over(at(&input, &format!("card(){after}"), 0), swapped),
+            None => error,
+        };
+        assert_eq!(check(Entry::File, &input).diags, [expected], "{input}");
     }
 }
 

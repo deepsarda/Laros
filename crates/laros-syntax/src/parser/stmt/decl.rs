@@ -137,7 +137,7 @@ fn parse_value_of(p: &mut Parser<'_>, site: ValueSite) {
     };
 
     let type_start = p.checkpoint();
-    let ty = decls::parse_type_of_value(p, words);
+    let ty = decls::parse_type_of_value(p);
     // One with a mistake of its own has that error alone, whether or not it has a value.
     let is_wrong = p.found_mistake_since(type_start);
     let type_span = p.span_since(type_start);

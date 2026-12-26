@@ -4,19 +4,6 @@
 
 use laros_diagnostics::enough_to_show;
 
-/// `union Color = Red | Green`, or two cases that stand for any.
-pub(crate) fn union_example(name: &str, cases: &[String]) -> String {
-    if cases.is_empty() {
-        return format!("union {name} = First | Second");
-    }
-    format!("union {name} = {}", list_to_write(cases, " | "))
-}
-
-/// `record Size { number width; number height }`.
-pub(super) fn record_example(name: &str, fields: &[String]) -> String {
-    format!("record {name} {{ {} }}", list_to_write(fields, "; "))
-}
-
 /// `parts` with `between` them, up to [as much](enough_to_show) as a message shows, which cuts the
 /// code there with a `…`.
 pub(crate) fn list_to_write(parts: &[String], between: &str) -> String {

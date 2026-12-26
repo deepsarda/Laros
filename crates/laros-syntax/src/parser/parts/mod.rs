@@ -35,7 +35,6 @@ pub(super) use self::ahead::{
 pub(super) use self::prop_types::PropTypes;
 pub(super) use self::props::{Params, Prop, params_for_props, props_at, types_after};
 pub(super) use self::type_end::{after_type, arrow_after_type, end_of_type};
-pub(super) use self::value_type::{ValueType, type_shown_by};
 
 /// What each name in the parts is in the tree.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

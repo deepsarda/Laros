@@ -111,15 +111,22 @@ messages! {
         quick_fix: 0 => "takes it out",
     }
     S113 {
-        holes: [types, name],
-        unsaid: "«types»",
+        holes: [name],
         text: "You don't need `< >` when you make a `«name»`. Laros sees the types from its fields",
         help: ["Take them out. If Laros can't tell, for example for an empty list, write the whole type in front of the variable: `Page<number> page = Page { items: [] }`."],
+        quick_fix: 0 => "takes them out",
     }
     S114 {
-        holes: [kind, fix],
-        text: "«kind» takes no type parameters",
-        help: ["«fix»"],
+        Kind {
+            holes: [kind],
+            text: "«kind» can't have types in `< >` after its name",
+            help: ["Take them out, and write a real type where you used them, for example: `List<string>`."],
+        }
+        Impl {
+            holes: [],
+            text: "An `impl` can't have types in `< >` after it",
+            help: ["Write a function outside of it, for example: `function boolean isLong<T>(List<T> items) { … }`."],
+        }
     }
     S115 {
         holes: [found],
@@ -177,6 +184,12 @@ messages! {
             ],
             quick_fix: 0 => "takes `mut` out",
         }
+        Ref {
+            holes: [word],
+            text: "`«word»` and `mut` don't go together",
+            help: ["Take the `mut` out. Laros puts the tag from the page in there by itself."],
+            quick_fix: 0 => "takes `mut` out",
+        }
         Source {
             holes: [word],
             text: "`«word»` and `mut` don't go together",
@@ -194,14 +207,20 @@ messages! {
         }
     }
     S152 {
-        holes: [found, fix],
-        text: "`«found»` is how TypeScript writes this type",
-        help: ["«fix»"],
+        FunctionType {
+            holes: [],
+            text: "The type of a function only lists types, without names",
+            help: ["Take the names out, for example: `(Todo) => string`."],
+            quick_fix: 0 => "takes the names out",
+        }
     }
     S172 {
-        holes: [found, fix],
-        text: "`«found»` isn't a type: a record is declared, and has a name",
-        help: ["«fix»"],
+        holes: [],
+        text: "In Laros, a group of fields is a `record`, and it needs a name",
+        help: [
+            "For fields that you know, make one at the top level of the file, for example: `record User { string name }`. Then write `User` here.",
+            "For names that you don't know beforehand, use a map, for example: `Map<string, number>`.",
+        ],
     }
     S175 {
         Fields {

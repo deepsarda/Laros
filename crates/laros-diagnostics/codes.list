@@ -146,8 +146,8 @@ S148  `)`, `]`, `}` or a type's `?` that's one too many
 S149  word or operator of another language inside an expression, like `new`, `typeof` or `??=`  retired
 S150  word that's no type where a value's declaration starts, like `int`  retired
 S151  value's modifiers in the wrong order, or `url` or `local` with no `mut`
-S152  type written as TypeScript writes it: `T[]` or `T | null`
-S153  types joined with `|`, or a type made out of another's fields, like `Pick<User, "id">`, where one type goes
+S152  type written as TypeScript writes it: `T[]`, `T | null` or `(name: T) => R`
+S153  types joined with `|`, or a type made out of another's fields, like `Pick<User, "id">`, where one type goes  retired
 S154  assignment to something other than a variable, or a field or an item of one
 S155  `?.` in what an assignment changes
 S156  declaration written as in another language, like `let`, `enum` or `int f() { … }`

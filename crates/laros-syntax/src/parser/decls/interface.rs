@@ -2,7 +2,7 @@
 //! does, is a record in Laros (Language specification → Declarations → Scope), and is read as one. What
 //! stands first in its braces tells which it is.
 
-use laros_diagnostics::{NoteId, messages::S175};
+use laros_diagnostics::messages::S175;
 
 use crate::SyntaxKind;
 use crate::parser::Parser;
@@ -29,7 +29,7 @@ pub(super) fn parse_interface_decl(p: &mut Parser<'_>) -> SyntaxKind {
     let holds = held_by_interface(p);
     let header = Header::start(p);
     if holds == Holds::Functions {
-        parse_name_alone(p, NoteId::AnInterface);
+        parse_name_alone(p, "An interface");
         header.body(p, Body::Signatures, Lacks::Brace);
         return SyntaxKind::INTERFACE_DECL;
     }

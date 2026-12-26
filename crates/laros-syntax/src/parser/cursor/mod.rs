@@ -39,7 +39,6 @@ use crate::parser::ahead::NestedStrings;
 use crate::parser::closes::OddCloses;
 use crate::parser::event::Event;
 use crate::parser::expr::{ElementEnds, OwnNames, ReadStep};
-use crate::parser::foreign::RefusedTypes;
 use crate::parser::indent::{IndentRecovery, LinesAhead, SuspectLog, lines_of};
 use crate::parser::markup::{ClosedBrackets, CutBrackets, LateCloses, OpenElement, QuoteBelow};
 use crate::parser::nesting::Open;
@@ -124,8 +123,6 @@ pub(crate) struct Parser<'a> {
     pub(super) lines_ahead: LinesAhead,
     /// The long scans over types made so far.
     pub(super) type_scans: TypeScans,
-    /// The types refused for a `?` too many so far, that no other holds.
-    pub(super) refused_types: RefusedTypes,
     /// Where the brackets read ahead so far end, that may take a value apart.
     pub(super) bracket_scans: BracketScans,
     /// The names that the file declares or imports.
@@ -214,7 +211,6 @@ impl<'a> Parser<'a> {
             open_suspects: 0,
             lines_ahead: LinesAhead::default(),
             type_scans: TypeScans::default(),
-            refused_types: RefusedTypes::default(),
             bracket_scans: BracketScans::default(),
             own_names: OwnNames::default(),
             types_of_file: None,

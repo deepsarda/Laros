@@ -15,6 +15,7 @@ use crate::parser::decls::lists::parse_fields;
 use crate::parser::decls::script_function::{TypeParams, skip_to, type_params_at};
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::typed_name::parse_typed_name;
+use crate::parser::decls::types::at_fields;
 use crate::parser::decls::{parse_attributes, parse_name_def};
 use crate::parser::foreign::{
     Place, Takes, join_type_errors, parse_type_in_a_mistake, tokens_range, type_at,
@@ -243,7 +244,7 @@ fn parse_params(p: &mut Parser<'_>, param: impl Fn(&mut Parser<'_>)) -> bool {
         p.bump(); // `(`
         let mut end = ListItemEnd::End;
         while !p.at(SyntaxKind::R_PAREN) && !p.at(SyntaxKind::EOF) {
-            let at_body = p.at(SyntaxKind::L_BRACE) && !parts::at_param(p) && !at_type_in_braces(p);
+            let at_body = p.at(SyntaxKind::L_BRACE) && !parts::at_param(p) && !at_fields(p);
             if at_body || p.at(SyntaxKind::FAT_ARROW) {
                 break;
             }
@@ -262,13 +263,6 @@ fn parse_params(p: &mut Parser<'_>, param: impl Fn(&mut Parser<'_>)) -> bool {
     });
     // A list nested too deep is skipped whole, with its own error.
     closed.unwrap_or(true)
-}
-
-/// Whether the braces at the cursor are a parameter's type, as TypeScript writes one: `{ id: string }
-/// user`. A body has no name after it.
-fn at_type_in_braces(p: &mut Parser<'_>) -> bool {
-    type_at(p, 0, TypeNames::Foreign)
-        .is_some_and(|ty| p.nth(ty.end) == SyntaxKind::NAME && !p.nth_break_before(ty.end))
 }
 
 /// One parameter of what's called `owner`: its type and name, then its value or, for a function's,
@@ -429,9 +423,4 @@ pub(super) fn refuse_more_than_a_pair(p: &mut Parser<'_>, from: Checkpoint, kind
         let kind = kind.to_owned();
         p.error_with_wider_fix(S109::Default { kind }, default, removed, "");
     }
-}
-
-/// The fix that removes the text in `range`.
-pub(super) fn remove_it(p: &Parser<'_>, range: TextRange) -> Arg {
-    Arg::Note(NoteId::RemoveIt, [p.quote(range)].into())
 }

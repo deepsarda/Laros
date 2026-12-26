@@ -1,63 +1,25 @@
 //! A parameter whose type is written out in braces, `{ id: string } user`, has a type and a name:
 //! it isn't taken apart, and it lacks only the record's declaration. "A type is a name" in Laros, so
-//! that's one error over the type, with the record to declare (Language specification →
+//! that's one error over the fields (Language specification →
 //! Declarations → Scope, the table of types and names written as in another language).
 
-use laros_diagnostics::{Arg, NoteId, messages::S172};
+use laros_diagnostics::messages::S172;
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-/// A type with no name, the part of it that's a record, and what to write for each.
-struct Unnamed {
-    written: &'static str,
-    record: &'static str,
-    declared: &'static str,
-    right: &'static str,
-}
-
-const fn unnamed(
-    written: &'static str,
-    record: &'static str,
-    declared: &'static str,
-    right: &'static str,
-) -> Unnamed {
-    Unnamed {
-        written,
-        record,
-        declared,
-        right,
-    }
-}
-
-const ID: &str = "{ id: string }";
-
-#[rustfmt::skip]
-const TYPES: [Unnamed; 6] = [
-    unnamed(ID, ID, "record Value { string id }", "Value"),
-    unnamed("{ id: string }[]", ID, "record Value { string id }", "List<Value>"),
-    unnamed("{ id: string } | null", ID, "record Value { string id }", "Value?"),
-    unnamed("{ id: string; age?: number }", "{ id: string; age?: number }", "record Value { string id; number? age }", "Value"),
-    unnamed("{ id: string, tags: string[] }", "{ id: string, tags: string[] }", "record Value { string id; List<string> tags }", "Value"),
-    unnamed("[string, number]", "[string, number]", "record Value { string first; number second }", "Value"),
+/// Fields in place of a type, alone and with a sign behind them, which is part of the one mistake.
+const FIELDS: [&str; 4] = [
+    "{ id: string }",
+    "{ string id }",
+    "{ id: string; age?: number }",
+    "{ id: string }[]",
 ];
 
-/// The error over the type, which starts at `start`.
-fn no_record(start: usize, ty: &Unnamed) -> Diag {
-    let Unnamed {
-        written,
-        record,
-        declared,
-        right,
-    } = ty;
-    diag(
-        S172 {
-            found: *record,
-            fix: NoteId::DeclareItLike.with([Arg::from(*declared), Arg::from(*right)]),
-        },
-        start..start + written.len(),
-        written,
-    )
+/// The error over the fields in `written`, which starts at `start`.
+fn no_record(start: usize, written: &str) -> Diag {
+    let fields = written.trim_end_matches("[]");
+    diag(S172 {}, start..start + fields.len(), fields)
 }
 
 #[test]
@@ -77,16 +39,13 @@ fn a_parameter_whose_type_is_written_out_is_one_error_over_the_type() {
     ];
     let mut wrong = Vec::new();
     for file in places {
-        for ty in &TYPES {
-            wrong.extend(differs(
-                (Entry::File, file),
-                ty.written,
-                ty.right,
-                |start| no_record(start, ty),
-            ));
+        for written in FIELDS {
+            wrong.extend(differs((Entry::File, file), written, "Value", |start| {
+                no_record(start, written)
+            }));
         }
     }
-    assert_none(&wrong, places.len() * TYPES.len());
+    assert_none(&wrong, places.len() * FIELDS.len());
 }
 
 #[test]
@@ -96,14 +55,11 @@ fn the_trees_of_parameters_whose_type_is_written_out() {
         "function void h({ id: string }[] users, number n) { g(users) }\n",
         "record R { string s }\n",
     );
-    let [one, many, ..] = &TYPES;
+    let error = |written: &str| no_record(at(input, written, 0).start, written);
     assert_parse(
         "parameters_whose_type_is_written_out",
         Entry::File,
         input,
-        &[
-            no_record(at(input, one.written, 0).start, one),
-            no_record(at(input, many.written, 0).start, many),
-        ],
+        &[error("{ id: string }"), error("{ id: string }[]")],
     );
 }

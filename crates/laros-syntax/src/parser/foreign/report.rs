@@ -2,95 +2,17 @@
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S102, S104, S151, S152},
+    messages::{S102, S104, S151},
     words,
 };
 
 use crate::SyntaxKind;
-use crate::name_case::name_of_value;
+use crate::parser::Parser;
 use crate::parser::foreign::colon_eq::report_colon_value;
-use crate::parser::foreign::laros_type::{Lacked, LarosType};
 use crate::parser::foreign::names::is_foreign_null;
 use crate::parser::foreign::pair::{After, Pair, Word, go_together};
 use crate::parser::foreign::type_at::{Form, TypeAt, tokens_range};
 use crate::parser::foreign::types_behind::{report_no_type, report_type_behind};
-use crate::parser::foreign::undeclared::{Takes, in_text_form, report_undeclared};
-use crate::parser::lines::first_line_of;
-use crate::parser::{Parser, note};
-use crate::replaced_globals::Replacement;
-
-/// Reports the type written in `range` as TypeScript writes it, which Laros writes as `ty`.
-/// `declaration` is the whole declaration in Laros, where the type has a name after it.
-pub(super) fn report_type(
-    p: &mut Parser<'_>,
-    range: TextRange,
-    ty: &LarosType,
-    declaration: Option<String>,
-    takes: Takes,
-) {
-    if report_undeclared(p, range, ty, ty.text.clone(), takes) {
-        return;
-    }
-    let fix = if let Some(in_text) = in_text_form(ty, &ty.text, takes) {
-        written_in(NoteId::WriteTypeWithTextForm, in_text)
-    } else {
-        match declaration.filter(|_| ty.holds_anything) {
-            Some(declaration) => what_to_write(Some(ty), declaration),
-            // Only the reader knows the type that's meant.
-            None if ty.holds_anything => written_in(NoteId::WriteTypeAsIn, ty.text.clone()),
-            None => what_to_write(Some(ty), ty.text.clone()),
-        }
-    };
-    let written = quote_line(p, range);
-    p.error_at(
-        S152 {
-            found: written,
-            fix,
-        },
-        range,
-    );
-}
-
-/// The first line of the text in `range`.
-pub(crate) fn quote_line(p: &Parser<'_>, range: TextRange) -> Arg {
-    p.quote(first_line_of(p.text(), range))
-}
-
-/// `advice` with `right`, the code it says to write.
-pub(crate) fn written_in(advice: NoteId, right: String) -> Arg {
-    Arg::Note(advice, [Arg::Text(right.into())].into())
-}
-
-/// The advice to write `right`, a declaration with the type `ty`. Where a type of any value was in
-/// that, `right` has one that may be meant, and [what else it lacks](what_type_to_write) can wait.
-fn what_to_write(ty: Option<&LarosType>, right: String) -> Arg {
-    match ty {
-        None => written_in(NoteId::WriteType, right),
-        Some(ty) if ty.holds_anything => written_in(NoteId::NoTypeForAnyValueBefore, right),
-        Some(ty) => what_type_to_write(ty, right),
-    }
-}
-
-/// The advice to write `right`, which has the type `ty` or is that. Where Laros has none for a part
-/// of it, it says so: a `…` stands for one of React's or a JavaScript global, with [what a use of
-/// that one is told](crate::replaced_js_global).
-pub(super) fn what_type_to_write(ty: &LarosType, right: String) -> Arg {
-    let (name, instead) = match &ty.lacks {
-        Some(Lacked::Global { name, instead }) => (name.as_str(), *instead),
-        Some(Lacked::OfReact) => return written_in(NoteId::WriteWithNoneOfReact, right),
-        None if ty.has_example => return written_in(NoteId::WriteTypeAsIn, right),
-        None => return written_in(NoteId::WriteType, right),
-    };
-    let (right, name) = (Arg::Text(right.into()), Arg::Text(name.into()));
-    match instead {
-        Replacement::Use(instead) => {
-            let args = [right, name, note(instead)];
-            Arg::Note(NoteId::WriteAndUse, args.into())
-        }
-        Replacement::Nothing => Arg::Note(NoteId::WriteWithNothingFor, [right, name].into()),
-    }
-}
 
 /// Reports the `void` that stands as the type of the value called `name`.
 pub(crate) fn report_void(p: &mut Parser<'_>, void: TextRange, name: TextRange) {
@@ -102,19 +24,10 @@ pub(crate) fn report_void(p: &mut Parser<'_>, void: TextRange, name: TextRange) 
     );
 }
 
-/// Reports what's wrong with `pair`, once: a type that has to be declared, then the first word that's none
-/// of a declaration's, then how its modifiers stand, then a `void`, then where its type stands. `ty` is that
-/// as Laros writes it.
-pub(super) fn report_pair(p: &mut Parser<'_>, pair: Pair, ty: Option<&LarosType>) {
+/// Reports what's wrong with `pair`, once: the first word that's none of a declaration's, then how its
+/// modifiers stand, then a `void`, then where its type stands.
+pub(super) fn report_pair(p: &mut Parser<'_>, pair: Pair) {
     let name = p.nth_range(pair.name);
-    if let (Some(ty), Some(end)) = (ty, pair.end())
-        && ty.needs_declaration()
-    {
-        let whole = tokens_range(p, pair.start, end);
-        let example = format!("{} {}", ty.text, name_of_value(&p.text()[name]));
-        report_undeclared(p, whole, ty, example, pair.place.takes());
-        return;
-    }
     for n in 0..pair.words {
         if matches!(pair.word(p, n), Some(Word::Declares | Word::Unknown)) {
             report_word_before(p, pair, pair.start + n);

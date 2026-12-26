@@ -1,10 +1,7 @@
 //! Types that TypeScript joins with a `&`, `User & Address`: a type with the fields of both, which
 //! Laros doesn't make out of others.
 
-use laros_base::TextRange;
-
 use crate::SyntaxKind;
-use crate::lexer::range_usize;
 use crate::parser::ahead::Ahead;
 
 /// The kind of a token that is all of some joined types: a node's, which no other token has.
@@ -16,17 +13,13 @@ struct Part {
     /// Its first token.
     first: usize,
     is_joined: bool,
-    /// Whether a type in it has no fields: `string & Brand` says of a text what a newtype would.
-    has_plain: bool,
 }
 
-/// Makes one token of each run of types that a `&` joins in `tokens`, a type's, and returns where
-/// the first of them stands whose fields could be a record's. One around another counts as first.
-pub(super) fn join(tokens: &mut Vec<Ahead>) -> Option<TextRange> {
+/// Makes one token of each run of types that a `&` joins in `tokens`, a type's.
+pub(super) fn join(tokens: &mut Vec<Ahead>) {
     if !tokens.iter().any(is_and) {
-        return None;
+        return;
     }
-    let mut made = None;
     let mut joined: Vec<Ahead> = Vec::with_capacity(tokens.len());
     let mut around: Vec<Part> = Vec::new();
     let mut part = Part::default();
@@ -52,7 +45,7 @@ pub(super) fn join(tokens: &mut Vec<Ahead>) -> Option<TextRange> {
             && token.kind == SyntaxKind::NAME
             && joined.last().is_some_and(|last| !is_and(last));
         if closes || parts || on_next_line {
-            end_part(&mut joined, &part, &mut made);
+            end_part(&mut joined, &part);
         }
         if closes && let Some(outer) = around.pop() {
             part = outer;
@@ -63,13 +56,7 @@ pub(super) fn join(tokens: &mut Vec<Ahead>) -> Option<TextRange> {
                 ..Part::default()
             };
         }
-        match token.kind {
-            SyntaxKind::REFUSED_BIT_AND => part.is_joined = true,
-            SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN => {
-                part.has_plain = true;
-            }
-            _ => {}
-        }
+        part.is_joined |= is_and(&token);
         joined.push(token);
         if opens || parts {
             let next = Part {
@@ -82,9 +69,8 @@ pub(super) fn join(tokens: &mut Vec<Ahead>) -> Option<TextRange> {
             }
         }
     }
-    end_part(&mut joined, &part, &mut made);
+    end_part(&mut joined, &part);
     *tokens = joined;
-    made
 }
 
 const fn is_and(token: &Ahead) -> bool {
@@ -92,17 +78,13 @@ const fn is_and(token: &Ahead) -> bool {
 }
 
 /// Makes one token of `part`, the end of `tokens`, if a `&` joins it.
-fn end_part(tokens: &mut Vec<Ahead>, part: &Part, made: &mut Option<TextRange>) {
+fn end_part(tokens: &mut Vec<Ahead>, part: &Part) {
     if !part.is_joined {
         return;
     }
     let (Some(&first), Some(&last)) = (tokens.get(part.first), tokens.last()) else {
         return;
     };
-    let whole = range_usize(first.start, last.end);
-    if !part.has_plain && made.is_none_or(|inside| whole.contains_range(inside)) {
-        *made = Some(whole);
-    }
     tokens.truncate(part.first);
     tokens.push(Ahead {
         kind: JOINED_TYPES,

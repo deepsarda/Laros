@@ -2,22 +2,25 @@
 //!
 //! It's told by the line's first few words and at most two types, so what isn't one costs little.
 
-use laros_base::TextRange;
-
 use crate::SyntaxKind;
 use crate::parser::Parser;
-use crate::parser::foreign::laros_type::LarosType;
-use crate::parser::foreign::names::{holds_anything, is_foreign_null, laros_name_of};
-use crate::parser::foreign::type_at::{
-    Form, TypeAt, tokens_range, type_at, type_in_code_at, whole_type_at,
-};
-use crate::parser::foreign::undeclared::Takes;
-use crate::parser::foreign::value_type::told_by_value;
+use crate::parser::foreign::names::{holds_anything, laros_name_of};
+use crate::parser::foreign::type_at::{Form, TypeAt, type_at, type_in_code_at, whole_type_at};
 use crate::parser::stmt::{ValueSite, ends_line};
 use crate::parser::type_scan::{LtBelow, TypeNames};
 
 /// How many words before a type or a name are read with them.
 const MOST_WORDS: usize = 4;
+
+/// Which types may stand in a place.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Takes {
+    /// Any that a value can have.
+    AnyType,
+    /// One that has a text form, as an environment variable's does (API reference → 5.2 The
+    /// text-form rule): no record, no list, and a union only where no case holds data.
+    TextForm,
+}
 
 /// Where a type and a name stand: it tells which words may stand before them, and what may follow
 /// the name.
@@ -135,64 +138,6 @@ impl Pair {
             After::Type(ty) => Some(ty.end),
             After::BrokenType => None,
             _ => Some(self.name + 1),
-        }
-    }
-
-    /// Its type as Laros writes it, if it has one that a value can have. Of two, it's the first,
-    /// unless only the second says which: `any a: string`. For a type of any value it's the one
-    /// that its value shows, `number` for `a: any = 1`.
-    pub(crate) fn type_in_laros(self, p: &mut Parser<'_>) -> Option<LarosType> {
-        let after = match self.after {
-            After::Type(ty) => Some(ty),
-            _ => None,
-        };
-        let mut types = [self.ty, after]
-            .into_iter()
-            .flatten()
-            .filter(|ty| ty.form != Form::Void);
-        let mut ty = types.next()?;
-        let mut laros = ty.in_laros(p);
-        if laros.holds_anything
-            && let Some(second) = types.next()
-        {
-            ty = second;
-            laros = ty.in_laros(p);
-        }
-        let value = self.value(p);
-        let laros = told_by_value(p, ty, laros, value);
-        Some(if self.is_optional(p) || self.is_none(p, &laros) {
-            laros.allowing_null()
-        } else {
-            laros
-        })
-    }
-
-    /// Whether its value may be `null`, whatever its type says: a `?` follows the name, as in
-    /// `name?: Type`, or it starts as `null`, as in `name: Type = undefined`.
-    pub(super) fn is_optional(self, p: &mut Parser<'_>) -> bool {
-        let has_question = matches!(self.after, After::Type(_) | After::BrokenType)
-            && p.nth(self.name + 1) == SyntaxKind::QUESTION;
-        has_question
-            || self.one_token_value(p).is_some_and(|value| {
-                let value = &p.text()[value];
-                value == "null" || is_foreign_null(value)
-            })
-    }
-
-    /// Its value, where that's one token, or a string.
-    pub(super) fn one_token_value(self, p: &mut Parser<'_>) -> Option<TextRange> {
-        let value = self.value(p)?;
-        let ends = ends_line(p, value + 1) || p.nth(value + 1) == SyntaxKind::COMMA;
-        ends.then(|| tokens_range(p, value, value + 1))
-    }
-
-    /// The lookahead token that its value starts with, if it has one.
-    pub(super) fn value(self, p: &mut Parser<'_>) -> Option<usize> {
-        match self.after {
-            After::Value => Some(self.name + 2),
-            After::ColonValue => Some(self.name + 3),
-            After::Type(ty) if p.nth(ty.end) == SyntaxKind::EQ => Some(ty.end + 1),
-            _ => None,
         }
     }
 }
