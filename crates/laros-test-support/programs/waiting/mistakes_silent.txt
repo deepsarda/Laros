@@ -1,5 +1,4 @@
 The mistakes with a line that has no error at all today. Each stands on the list of those not done too.
 This list only gets shorter.
 
-An `if` and its `else` on two lines, without braces
 An event as a text, with a name of React's

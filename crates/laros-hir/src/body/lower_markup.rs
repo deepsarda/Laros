@@ -6,6 +6,7 @@ use laros_syntax::{
     ast::{self, AstNode},
 };
 
+use crate::item_tree::refused_names;
 use crate::literal::{normalize_markup_text, with_line_feeds};
 
 use super::LowerCtx;
@@ -220,11 +221,13 @@ impl LowerCtx {
                 let e = self.lower_insertion_expr(node, false);
                 out.push(MarkupChild::Insertion(e));
             }
-            SyntaxKind::ERROR => laros_base::maybe_grow(|| {
-                for part in node.children() {
-                    self.lower_content_node(&part, out);
-                }
-            }),
+            SyntaxKind::ERROR if refused_names(node).next().is_none() => {
+                laros_base::maybe_grow(|| {
+                    for part in node.children() {
+                        self.lower_content_node(&part, out);
+                    }
+                })
+            }
             // `@if`, `@for`, `@match` and `@catch`, and whatever code an error node holds.
             _ => {
                 let mut stmts = Vec::new();

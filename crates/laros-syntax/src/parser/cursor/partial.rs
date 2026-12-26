@@ -26,6 +26,15 @@ impl Parser<'_> {
         self.set_offset(end);
     }
 
+    /// Reads the first `len` bytes of the text at the cursor as a token of `kind`.
+    pub(in crate::parser) fn read_text_as(&mut self, kind: SyntaxKind, len: usize) {
+        self.fill_lookahead(0);
+        let read = &mut self.lookahead[0];
+        read.lexed.token.kind = kind;
+        read.lexed.token.len = ts(len);
+        read.next_offset = read.token_start + len;
+    }
+
     /// Emits the current token's leading trivia, with the errors found in it, and moves the
     /// cursor to the token: for a construct whose first token another mode reads, like a tag's
     /// `<` in code, so the trivia before it stays what the mode around it read (a refused `//`

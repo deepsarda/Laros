@@ -3,7 +3,7 @@
 //! Laros has for it, and the parser says so in one error.
 //!
 //! Any word may follow an `@` in text, so it's one of these only with parentheses and a `{` after
-//! it on its line.
+//! it.
 
 use crate::SyntaxKind;
 

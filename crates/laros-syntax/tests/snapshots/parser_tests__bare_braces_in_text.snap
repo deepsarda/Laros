@@ -142,19 +142,34 @@ SOURCE_FILE@0..261
                 LT_SLASH@191..193 "</"
                 TAG_NAME@193..195 "li"
                 GT@195..196 ">"
-            MARKUP_TEXT@196..212 ")}\n    if (b) { "
-            ELEMENT@212..222
-              START_TAG@212..216
-                LT@212..213 "<"
-                TAG_NAME@213..215 "li"
-                GT@215..216 ">"
-              CONTENT@216..217
-                MARKUP_TEXT@216..217 "c"
-              END_TAG@217..222
-                LT_SLASH@217..219 "</"
-                TAG_NAME@219..221 "li"
-                GT@221..222 ">"
-            MARKUP_TEXT@222..227 " }\n  "
+            MARKUP_TEXT@196..203 ")}\n    "
+            MARKUP_IF@203..224
+              AT_IF@203..205 "if"
+              WHITESPACE@205..206 " "
+              CONDITION@206..209
+                L_PAREN@206..207 "("
+                PATH_EXPR@207..208
+                  NAME@207..208 "b"
+                R_PAREN@208..209 ")"
+              WHITESPACE@209..210 " "
+              BLOCK@210..224
+                L_BRACE@210..211 "{"
+                WHITESPACE@211..212 " "
+                EXPR_STMT@212..222
+                  ELEMENT@212..222
+                    START_TAG@212..216
+                      LT@212..213 "<"
+                      TAG_NAME@213..215 "li"
+                      GT@215..216 ">"
+                    CONTENT@216..217
+                      MARKUP_TEXT@216..217 "c"
+                    END_TAG@217..222
+                      LT_SLASH@217..219 "</"
+                      TAG_NAME@219..221 "li"
+                      GT@221..222 ">"
+                WHITESPACE@222..223 " "
+                R_BRACE@223..224 "}"
+            MARKUP_TEXT@224..227 "\n  "
           END_TAG@227..232
             LT_SLASH@227..229 "</"
             TAG_NAME@229..231 "ul"

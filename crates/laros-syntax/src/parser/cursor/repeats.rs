@@ -84,7 +84,7 @@ impl Errors {
     /// - One about what's wrong with the token itself, where something is missing before it on its line:
     ///   in `return ^ b` that's the `^`. Nothing is wrong with a bracket that's never closed, or with the
     ///   first word of a list of names: in `record {`, the name is missing all the same, and in
-    ///   `if (a) number b, c`, the `{` is.
+    ///   `if (a) number b, c` and `if (a) throw b`, the `{` is.
     fn repeat_what_a_token_says(&mut self, text: &str) {
         let own = self.list.iter().filter(|rec| !rec.error.repeats);
         let is_right_itself = |code| matches!(code, Code::S021 | Code::S182);
@@ -101,6 +101,7 @@ impl Errors {
             let place = text_of(&rec.error);
             // The name that a type alone on its line lacks was found at that type, before the place.
             let is_missing_there = place.is_empty()
+                && rec.error.code() != Code::S194
                 && place.end() <= token
                 && !text[TextRange::new(place.end(), token)].contains(['\n', '\r']);
             let is_first = said.insert(token);

@@ -3,11 +3,13 @@
 //! parentheses and its braces is the one mistake, so nothing more is said of the braces. The `{` stands
 //! "on its line or below it" (Back to code with @, rule 5), wherever it may with the `@`.
 
-use super::{assert_in_every_place, behind, told};
+use crate::{Entry, assert_errors, at};
+
+use super::{assert_in_every_place, assert_where_a_keyword_can_stand, bare, behind, told};
 
 #[test]
 fn an_if_without_its_at_is_one_error_at_the_word() {
-    assert_in_every_place(&[
+    assert_where_a_keyword_can_stand(&[
         told(
             "«if» (late) { <b>Hurry</b> }",
             "@if (late) { <b>Hurry</b> }",
@@ -28,7 +30,7 @@ fn an_if_without_its_at_is_one_error_at_the_word() {
 /// C# writes the `{` on the next line, and with an `@` that's right here too.
 #[test]
 fn such_a_word_with_its_brace_on_a_line_below_is_one_error_at_the_word() {
-    assert_in_every_place(&[
+    assert_where_a_keyword_can_stand(&[
         told(
             "«if» (late)\n{ <b>Hurry</b> }",
             "@if (late)\n{ <b>Hurry</b> }",
@@ -63,7 +65,7 @@ fn such_a_word_with_its_brace_on_a_line_below_is_one_error_at_the_word() {
 
 #[test]
 fn such_a_word_with_parentheses_over_several_lines_is_one_error_at_the_word() {
-    assert_in_every_place(&[
+    assert_where_a_keyword_can_stand(&[
         told(
             "«if» (late &&\n  cold) { <b>Hurry</b> }",
             "@if (late &&\n  cold) { <b>Hurry</b> }",
@@ -87,7 +89,7 @@ fn such_a_word_with_parentheses_over_several_lines_is_one_error_at_the_word() {
 /// `@` written the whole chain is right, and there's one error for all of it.
 #[test]
 fn the_else_behind_such_an_if_belongs_to_the_same_mistake() {
-    assert_in_every_place(&[
+    assert_where_a_keyword_can_stand(&[
         told(
             "«if» (late) { <b>Hurry</b> } else { <i>Fine</i> }",
             "@if (late) { <b>Hurry</b> } else { <i>Fine</i> }",
@@ -105,7 +107,7 @@ fn the_else_behind_such_an_if_belongs_to_the_same_mistake() {
 
 #[test]
 fn a_for_and_a_match_without_their_at_are_one_error_at_the_word() {
-    assert_in_every_place(&[
+    assert_where_a_keyword_can_stand(&[
         told(
             "«for» (string x of xs; key x) { <li>one</li> }",
             "@for (string x of xs; key x) { <li>one</li> }",
@@ -115,6 +117,15 @@ fn a_for_and_a_match_without_their_at_are_one_error_at_the_word() {
             "@match (state) { Open => <b>a</b>; _ => <i>b</i> }",
         ),
     ]);
+}
+
+/// Such a word in the middle of a sentence is a word of it, and only the braces behind it are a mistake.
+#[test]
+fn such_a_word_in_a_sentence_is_text() {
+    let input = "<p>Ask us if (and only if) {name} is wrong</p>";
+    let name = bare(input, at(input, "{name}", 0)).not_safe("@{name}");
+    assert_errors(Entry::Content, input, &[name]);
+    assert_errors(Entry::Content, "<p>We ship for (almost) free</p>", &[]);
 }
 
 /// Only the word with both its parentheses and its braces is the keyword. Any other brace is a bare

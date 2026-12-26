@@ -56,6 +56,16 @@ impl Form {
     }
 }
 
+/// Where the name that the first `{#each names as name}` in `text` gives to each item starts. Behind an `@`
+/// that's written to be seen, the braces are text.
+pub(super) fn name_of_each(text: &str) -> Option<usize> {
+    let start = text.find("{#each ")?;
+    let (each, _) = text[start..].split_once('}')?;
+    let name = start + each.rfind(" as ")? + " as ".len();
+    let is_name = text[name..].starts_with(|c: char| c.is_ascii_alphabetic());
+    (is_name && !text[..start].ends_with('@')).then_some(name)
+}
+
 /// What the comment in `braces` holds, when that's all that stands in them: ` a note ` for
 /// `{/* a note */}`.
 pub(super) fn comment_in(braces: &str) -> Option<&str> {

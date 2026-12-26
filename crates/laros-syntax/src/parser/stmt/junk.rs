@@ -323,26 +323,33 @@ pub(super) fn at_component_after_word(p: &mut Parser<'_>, n: usize) -> bool {
     let Some((name, next)) = tag_after_word(p, n) else {
         return false;
     };
+    name.starts_with(|c: char| c.is_ascii_uppercase())
+        && (matches!(next, SyntaxKind::SLASH_GT | SyntaxKind::ATTR_NAME)
+            || (next == SyntaxKind::GT && is_closed_on_line(p, n, name)))
+}
+
+/// Whether the tag that closes the element `name` stands soon on the line of lookahead token `n`.
+fn is_closed_on_line(p: &mut Parser<'_>, n: usize, name: &str) -> bool {
     let start = usize::from(p.nth_range(n).start());
     let end = p.end_of_line_at(start).min(start + LONGEST_ELEMENT);
     let line = &p.text().as_bytes()[start..end];
     let close = format!("</{name}>");
-    name.starts_with(|c: char| c.is_ascii_uppercase())
-        && (matches!(next, SyntaxKind::SLASH_GT | SyntaxKind::ATTR_NAME)
-            || (next == SyntaxKind::GT
-                && line
-                    .windows(close.len())
-                    .any(|text| text == close.as_bytes())))
+    let mut parts = line.windows(close.len());
+    parts.any(|text| text == close.as_bytes())
 }
 
 /// The name of the tag that the `<` at lookahead `n` may start, after a word and a space, and what
-/// follows the name on its line. In `a <b` above `c = 1`, the `c` is no attribute.
+/// follows the name on its line. In `a <b` above `c = 1`, the `c` is no attribute. With no space, as in
+/// `Hello<b>you</b>`, it's a tag where one closes it on its line: `make<b>(c)` has a type there.
 fn tag_after_word<'a>(p: &mut Parser<'a>, n: usize) -> Option<(&'a str, SyntaxKind)> {
-    if !p.is_tag_start(n) || p.nth_is_contiguous_with_prev(n) {
+    if !p.is_tag_start(n) {
         return None;
     }
     let start = usize::from(p.nth_range(n).end());
     let name = p.tag_name_at(start);
+    if p.nth_is_contiguous_with_prev(n) && !is_closed_on_line(p, n, name) {
+        return None;
+    }
     let next = token_at(p, Mode::Tag, start + name.len());
     (!next.break_before).then_some((name, next.kind))
 }

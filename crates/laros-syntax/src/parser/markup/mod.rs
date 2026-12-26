@@ -23,8 +23,6 @@ mod svelte_tags;
 mod tag;
 mod tag_in_code;
 
-use laros_base::TextRange;
-
 use crate::SyntaxKind;
 use crate::lexer::{Mode, ends_at_keyword, escape_len, one_word_else_if};
 use crate::parser::{CompletedMarker, Nest, Parser};
@@ -176,13 +174,10 @@ pub(crate) fn parse_content_until(
                 let starts_no_tag = p.current_text() == "<";
                 let text = p.current_range();
                 if let Some(comment) = braces.comment_in(p, text) {
-                    p.bump_trivia();
-                    if text.start() < comment.start() {
-                        p.bump_text_to(SyntaxKind::MARKUP_TEXT, comment.start().into());
-                        braces.read(p.text(), TextRange::new(text.start(), comment.start()));
-                    }
-                    p.bump_text_to(SyntaxKind::MARKUP_TEXT, comment.end().into());
-                    braces.read_comment(comment);
+                    braces.read_comment(p, text, comment);
+                    continue;
+                }
+                if braces.read_to_name_of_each(p, text) || braces.read_to_keyword(p, text) {
                     continue;
                 }
                 p.bump();

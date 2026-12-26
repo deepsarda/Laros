@@ -55,7 +55,7 @@ fn a_misspelled_else_with_no_block_after_it_is_text() {
 
 #[test]
 fn a_misspelled_else_with_braces_is_text_anywhere_but_straight_after_an_ifs_block() {
-    for rest in ["«{ d }»", "«if» (c) { d }", "(c) «{ d }»"] {
+    for rest in ["«{ d }»", "if (c) «{ d }»", "(c) «{ d }»"] {
         let texts = [
             format!("§ {rest}\n"),
             format!("<p>§ {rest}</p>\n"),
@@ -114,7 +114,7 @@ fn another_word_with_braces_after_it_is_text() {
             "@if (a) { b }\n§\n«{ this }»\n",
             "<p>@if (a) { b } § «{ this }»</p>\n",
             "@if (a) { b } § (c) «{ this }»\n",
-            "@if (a) { b } § «if» (c) { this }\n",
+            "@if (a) { b } § if (c) «{ this }»\n",
         ],
         &words,
     );

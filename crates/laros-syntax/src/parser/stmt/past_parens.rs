@@ -76,12 +76,17 @@ pub(in crate::parser) fn read_without_parens<'a>(
     }
     let mut lacks_only_open = is_close(p.current());
     let error = p.error_since(header, Code::S194, at);
+    let before = p.checkpoint();
     p.bare_header(|p| {
         inner(p);
         lacks_only_open |= p.at(SyntaxKind::R_PAREN);
     });
     let read = p.span_since(header);
-    let whole = p.header_before_word(at).or(on_line);
+    // With no braces either, it ends where its statement starts: `if open return`.
+    let is_before_stmt = p.clean_since(before) && !p.current_break_before() && at_stmt_start(p);
+    let alone = read.filter(|_| is_before_stmt);
+    let alone = alone.map(|read| read.start().into()..read.end().into());
+    let whole = p.header_before_word(at).or(on_line).or(alone);
     let whole = whole.map(|whole| range_usize(whole.start, whole.end));
     // The `{ a, b }` of `names as { a, b }` is the header's too, though it ends what's seen ahead.
     let marked = whole.into_iter().chain(read).reduce(TextRange::cover);

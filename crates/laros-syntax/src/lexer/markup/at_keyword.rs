@@ -3,6 +3,7 @@
 
 use std::ops::Range;
 
+use laros_base::TextRange;
 use laros_diagnostics::{
     Diagnostic, Edit, Message,
     messages::{S025, S189},
@@ -18,8 +19,8 @@ use super::end_of_piece::end_of_piece;
 /// One `@` keyword: its word, its token kind, and a whole one for its message to show.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct AtKeyword {
-    word: &'static str,
-    kind: SyntaxKind,
+    pub(crate) word: &'static str,
+    pub(crate) kind: SyntaxKind,
     example: &'static str,
 }
 
@@ -28,6 +29,24 @@ impl AtKeyword {
     pub(crate) fn of(written: &str) -> Option<Self> {
         let word = written.strip_prefix('@')?;
         AT_KEYWORDS.into_iter().find(|kw| kw.word == word)
+    }
+
+    /// The first one in the text at `range` that lacks only its `@`, `if (open) {`, and where it starts: at the
+    /// start of a line or straight behind a tag, since `ask us if (and only if) {name}` is a sentence.
+    /// `catch (…) {` is JavaScript's.
+    pub(crate) fn without_at(text: &str, range: TextRange) -> Option<(usize, Self)> {
+        let start = usize::from(range.start());
+        text[range].match_indices('(').find_map(|(paren, _)| {
+            let (before, header) = text[start..].split_at(paren);
+            let before = before.trim_end();
+            let is_before = |kw: &Self| before.ends_with(kw.word) && kw.word != "catch";
+            let kw = AT_KEYWORDS.into_iter().find(is_before)?;
+            let at = start + before.len() - kw.word.len();
+            let before = &text[..at];
+            let starts_line = before.trim_end_matches([' ', '\t']).ends_with('\n');
+            let is_first = starts_line || before.ends_with('>');
+            (is_first && has_header_and_block(header)).then_some((at, kw))
+        })
     }
 
     /// The message for one that lacks its parentheses or its braces.
@@ -123,7 +142,7 @@ pub(super) fn check_at_keyword(
 
 /// [`check_at_keyword`] for a keyword that's spelled wrong, like the `@iff` in `@iff (a) { … }`: it has
 /// one error, which names the one that's meant, and is read as that. Any word may follow an `@` in
-/// text, so it's a keyword only with parentheses and a `{` after it on its line.
+/// text, so it's a keyword only with parentheses and a `{` after it.
 fn check_misspelled(
     src: Src<'_>,
     offset: usize,
@@ -159,20 +178,19 @@ fn check_misspelled(
 /// reads the line for its `{`, so what each looks at is bounded.
 pub(super) const LONGEST_HEADER: usize = 256;
 
-/// Whether `after`, the text after a word, starts with parentheses, with a `{` after them on its line.
+/// Whether `after`, the text after a word, starts with parentheses, with a `{` after them. As after an `@if`,
+/// each may stand on a line of its own.
 pub(super) fn has_header_and_block(after: &str) -> bool {
-    let blanks = [' ', '\t'];
-    let header = after.trim_start_matches(blanks);
+    let header = after.trim_start();
     let bytes = header.as_bytes();
     let mut open = 0_usize;
     let mut at = 0;
     while at < bytes.len().min(LONGEST_HEADER) {
         match bytes[at] {
-            b'\n' => return false,
             b'(' => open += 1,
             _ if open == 0 => return false,
             b')' if open == 1 => {
-                return header[at + 1..].trim_start_matches(blanks).starts_with('{');
+                return header[at + 1..].trim_start().starts_with('{');
             }
             b')' => open -= 1,
             _ => {

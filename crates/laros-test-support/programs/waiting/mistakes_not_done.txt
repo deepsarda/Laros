@@ -3,7 +3,6 @@ done must leave it, which `LAROS_UPDATE_RECORDS=1` does.
 
 A `return` around the markup
 A `return` in front of one tag
-A `throw` behind an `if`, without braces
 A block and a map of the config behind a `=`
 A colon behind `where T`
 A component as a class
@@ -28,9 +27,6 @@ A page as a function that waits for its data
 A page with nothing after its first line
 A store beside a page
 A variable without a value, whose type has no empty one
-An `if` and its `else` on two lines, without braces
-An `if` in a `for`, both without braces
-An `if` with neither parentheses nor braces
 An early `return null`
 An early `return`
 An event as a text, with a name of React's
@@ -45,7 +41,6 @@ Props with a type, taken apart in the header
 Several early `return`s
 Several parameters or fields without a type
 Several types with a `|` between them, in every place
-Text that touches a tag in a body
 Types of TypeScript for an environment variable
 Variables without a value
 What `T` can be, behind the name of a component
@@ -57,7 +52,6 @@ What `T` can be, behind the name of a type
 `<T>` behind the name of an interface or a newtype
 `[]` behind a type, in every place
 `children` taken apart in a layout
-`for (…) { … }` in a tag, with no `@`
 `impl<T>`
 `mut` together with `derived`, `ref` or `source`
 `params` taken apart in a page
@@ -77,5 +71,4 @@ What `T` can be, behind the name of a type
 `string[]`
 `switch`, spelled wrong
 `x = 5` with no type
-`{#each names as name}` with Laros's sign in front of the name
 `| null` behind a type, in every place

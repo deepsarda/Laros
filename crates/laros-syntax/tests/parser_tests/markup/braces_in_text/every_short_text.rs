@@ -33,11 +33,12 @@ fn texts() -> Vec<Vec<usize>> {
 }
 
 /// Where the error of the brace at `brace` starts, and its code: at the `if` that lacks its `@`, when its
-/// `{` stands behind the parentheses, on that line or below, as it may with the `@`.
+/// `{` stands behind the parentheses, on that line or below, as it may with the `@`. Such an `if` is the first
+/// word of its line, or stands straight behind a tag.
 fn error_of_the_brace(input: &str, brace: usize) -> (Code, usize) {
     let head = input[..brace].trim_end().strip_suffix("if (a)");
-    let is_keyword = |head: &&str| !head.ends_with(char::is_alphanumeric);
-    match head.filter(is_keyword) {
+    let is_first = |head: &&str| head.ends_with('>') || head.trim_end_matches(' ').ends_with('\n');
+    match head.filter(is_first) {
         Some(head) if input[brace..].starts_with('{') => (Code::S192, head.len()),
         _ => (Code::S191, brace),
     }
@@ -54,11 +55,15 @@ fn wrong_with(input: &str, braces: &[usize], found: &[Diag]) -> Option<&'static 
     let is_at = |error: &Diag, brace: usize| {
         error_of_the_brace(input, brace) == (error.code, error.at.start)
     };
+    // Behind the `{` of an `if` stands code, whose mistakes are its own.
+    let is_block = |brace: &&usize| error_of_the_brace(input, **brace).0 == Code::S192;
+    let code = braces.iter().find(is_block).copied();
+    let is_in_code = |error: &Diag| code.is_some_and(|code| code <= error.at.start);
     if !is_at(error, *first) {
         Some("the first bare brace isn't the first error")
     } else if !found
         .iter()
-        .all(|error| braces.iter().any(|&brace| is_at(error, brace)))
+        .all(|error| is_in_code(error) || braces.iter().any(|&brace| is_at(error, brace)))
     {
         Some("an error that's at no bare brace")
     } else {

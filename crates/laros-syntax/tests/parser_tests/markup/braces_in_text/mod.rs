@@ -140,13 +140,30 @@ const fn behind(keyword: &'static str, marked: &'static str, right: &'static str
 /// has no error.
 #[track_caller]
 fn assert_in_every_place(rows: &[Row]) {
+    assert_in(&PLACES, rows);
+}
+
+/// [`assert_in_every_place`] for texts whose first word is a keyword: only where that starts a line, or stands
+/// straight behind a tag.
+#[track_caller]
+fn assert_where_a_keyword_can_stand(rows: &[Row]) {
+    let is_first = |(_, page): &(Entry, &str)| {
+        let (before, _) = page.split_once('§').expect("a place for the text");
+        before.ends_with('>') || before.trim_end_matches(' ').ends_with('\n')
+    };
+    let places: Vec<_> = PLACES.into_iter().filter(is_first).collect();
+    assert_in(&places, rows);
+}
+
+#[track_caller]
+fn assert_in(places: &[(Entry, &str)], rows: &[Row]) {
     let mut wrong = Vec::new();
-    for place in PLACES {
+    for &place in places {
         for row in rows {
             wrong.extend(row.differs(place));
         }
     }
-    assert_none(&wrong, PLACES.len() * rows.len());
+    assert_none(&wrong, places.len() * rows.len());
 }
 
 impl Row {

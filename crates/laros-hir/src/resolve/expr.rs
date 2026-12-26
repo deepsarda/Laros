@@ -10,7 +10,7 @@ use laros_diagnostics::{
 
 use crate::body::{
     AttrPart, AttrPrefix, AttrValue, Body, CallArg, ElementId, Expr, ExprId, InnerBodyId,
-    InnerBodyOrigin, MarkupChild, MatchArmBody, StrPart, TypeRef, TypeRefId,
+    InnerBodyOrigin, MarkupChild, MatchArmBody, Stmt, StrPart, TypeRef, TypeRefId,
 };
 use crate::literal::Literal;
 use crate::std_lib::{CurrencyId, StdId};
@@ -335,7 +335,12 @@ impl ResolveCtx<'_> {
                 match child {
                     MarkupChild::Element(child_el) => self.resolve_element(*child_el),
                     MarkupChild::Insertion(e) => self.resolve_expr(*e),
-                    MarkupChild::Stmt(s) => self.resolve_stmt(*s),
+                    MarkupChild::Stmt(s) => {
+                        if let Stmt::Refused(names) = &self.body.stmts[*s] {
+                            self.scopes.refuse(names);
+                        }
+                        self.resolve_stmt(*s);
+                    }
                     MarkupChild::Text(_) => {}
                 }
             }

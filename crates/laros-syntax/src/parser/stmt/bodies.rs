@@ -57,7 +57,7 @@ pub(crate) struct Bodies {
     word: TextRange,
     /// What each body holds.
     list: StmtList,
-    /// A body lacked its braces, which its error said: the others' lack is the same mistake.
+    /// An error said of a body, by its `then` or its `:`, what the others lack too.
     said: bool,
 }
 
@@ -118,10 +118,10 @@ impl Bodies {
         let mut error = None;
         if at_colon_for_brace(p) {
             self.skip_colon(p, of);
+            self.said = true;
         } else if !self.said && !self.is_refused_return(p) {
             error = report_missing_braces(p, of.needs_braces());
         }
-        self.said = true;
         if self.starts_here(p) {
             self.read_without_braces(p, error, |p| self.parse_stmts(p));
         }
@@ -258,10 +258,10 @@ fn report_missing_braces(p: &mut Parser<'_>, message: impl Into<Message>) -> Opt
     p.error_since(from, Code::S194, first)
 }
 
-/// What was read since `from`, if it's right, stands on one line, and is the last thing there. A `}` behind it
+/// What was read since `from`, if it stands on one line, and is the last thing there. A `}` behind it
 /// closes braces from the same line. One that closes others, or none, may be its own, as in `if (a) b() }`.
 fn rest_of_line(p: &mut Parser<'_>, from: Checkpoint) -> Option<TextRange> {
-    let read = p.span_since(from).filter(|_| p.clean_since(from))?;
+    let read = p.span_since(from)?;
     let line = if p.current_break_before() || p.at(SyntaxKind::EOF) {
         read
     } else if p.at(SyntaxKind::R_BRACE) && p.at_stray_close().is_none() {

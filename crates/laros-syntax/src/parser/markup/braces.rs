@@ -13,10 +13,11 @@ use laros_base::TextRange;
 use laros_diagnostics::messages::{S191, S192};
 use laros_diagnostics::words::Place;
 
-use crate::lexer::{escape_len, range_usize};
-use crate::parser::Parser;
+use crate::SyntaxKind;
+use crate::lexer::{AtKeyword, Mode, escape_len, range_usize};
+use crate::parser::{Parser, decls};
 
-use super::forms_in_braces::{Form, comment_in};
+use super::forms_in_braces::{Form, comment_in, name_of_each};
 use super::names_in_braces::name_in_braces;
 
 /// The bare braces in the text of one element, or of content that no element is open around.
@@ -45,23 +46,22 @@ enum OpenBrace {
     PartOfOne,
 }
 
-/// A mistake, at the brace that starts it.
+/// A mistake, at the brace or the word that starts it.
 #[derive(Debug)]
 struct BareBrace {
     at: usize,
     /// Where the pair ends, if it does.
     end: Option<usize>,
-    /// The word whose block the brace opens.
     keyword: Option<Keyword>,
 }
 
-/// A word in page text that stands in front of a block, as one of markup's keywords does.
+/// One of markup's keywords in page text, with a block behind it.
 #[derive(Debug, Clone, Copy)]
-struct Keyword {
-    start: usize,
-    word: &'static str,
-    /// Whether it's written to be seen, `\@if`. Otherwise it lacks its `@`.
-    is_escaped: bool,
+enum Keyword {
+    /// Written to be seen, `\@if`. The mistake is the brace behind it.
+    Escaped(&'static str),
+    /// It lacks its `@`, and is the mistake.
+    WithoutAt(&'static str),
 }
 
 impl TextBraces {
@@ -128,18 +128,58 @@ impl TextBraces {
         if text[..at].ends_with('@') {
             return OpenBrace::Escaped;
         }
-        let keyword = keyword_before(text, at);
-        let head = keyword.map_or(at, |keyword| keyword.start);
-        let between = self.pair_end.and_then(|end| text.get(end..head));
+        let between = self.pair_end.and_then(|end| text.get(end..at));
         if between.is_some_and(|between| between.trim() == "else") {
             return OpenBrace::PartOfOne;
         }
         self.found.push(BareBrace {
             at,
             end: None,
-            keyword,
+            keyword: escaped_keyword_before(text, at).map(Keyword::Escaped),
         });
         OpenBrace::Mistake
+    }
+
+    /// Reads the text at `range`, the cursor's token, up to byte `end`.
+    fn read_to(&mut self, p: &mut Parser<'_>, range: TextRange, end: usize) {
+        p.bump_trivia();
+        p.bump_text_to(SyntaxKind::MARKUP_TEXT, end);
+        self.read(p.text(), range_usize(range.start().into(), end));
+    }
+
+    /// Reads the text at `range`, the cursor's token, up to the first keyword that lacks only its `@`, and
+    /// makes that a token of its own: what's behind it is read as after an `@if`. Between two braces that are a
+    /// mistake it's part of that one. Returns whether anything was read.
+    pub(super) fn read_to_keyword(&mut self, p: &mut Parser<'_>, range: TextRange) -> bool {
+        let keyword = AtKeyword::without_at(p.text_in_reach(), range).filter(|_| !self.is_code);
+        let Some((at, keyword)) = keyword else {
+            return false;
+        };
+        self.read_to(p, range, at);
+        if self.is_in_mistake() {
+            return at > range.start().into();
+        }
+        self.found.push(BareBrace {
+            at,
+            end: None,
+            keyword: Some(Keyword::WithoutAt(keyword.word)),
+        });
+        p.read_text_as(keyword.kind, keyword.word.len());
+        true
+    }
+
+    /// Reads the text at `range`, the cursor's token, up to the name in an `{#each names as name}`, and
+    /// declares it: a use of it is no mistake. Returns whether there's one.
+    pub(super) fn read_to_name_of_each(&mut self, p: &mut Parser<'_>, range: TextRange) -> bool {
+        let Some(name) = name_of_each(&p.text()[range]).filter(|_| !self.is_code) else {
+            return false;
+        };
+        self.read_to(p, range, usize::from(range.start()) + name);
+        let err = p.start();
+        p.switch_mode(Mode::Code);
+        decls::parse_name_def(p);
+        err.complete(p, SyntaxKind::ERROR);
+        true
     }
 
     /// Where a comment as React writes it, `{/* a note */}`, starts and ends in the text at `range`, a token
@@ -167,8 +207,11 @@ impl TextBraces {
         None
     }
 
-    /// Notes the [comment](Self::comment_in) at `range`, which was read as one text.
-    pub(super) fn read_comment(&mut self, range: TextRange) {
+    /// Reads the text at `text`, the cursor's token, up to the end of the [comment](Self::comment_in) at
+    /// `range` in it.
+    pub(super) fn read_comment(&mut self, p: &mut Parser<'_>, text: TextRange, range: TextRange) {
+        self.read_to(p, text, range.start().into());
+        p.bump_text_to(SyntaxKind::MARKUP_TEXT, range.end().into());
         if !self.is_in_mistake() {
             self.found.push(BareBrace {
                 at: range.start().into(),
@@ -213,8 +256,11 @@ impl BareBrace {
         let braces = &p.text()[self.at..];
         let first = range_usize(self.at, self.at + 1);
         let whole = self.end.map(|end| range_usize(self.at, end));
-        if let Some(keyword) = self.keyword {
-            keyword.report(p, first, whole);
+        if let Some(Keyword::Escaped(word)) = self.keyword {
+            report_behind_escaped(p, word, first, whole);
+        } else if let Some(Keyword::WithoutAt(word)) = self.keyword {
+            let at = range_usize(self.at, self.at + word.len());
+            p.error_with_unsafe_fix(S192 { word }, at, at, format!("@{word}"));
         } else if braces.starts_with('}') {
             p.error_with_unsafe_fix(S191::ClosingBrace {}, first, first, "");
         } else if let Some(whole) = whole
@@ -238,41 +284,32 @@ impl BareBrace {
     }
 }
 
-impl Keyword {
-    /// Reports the word whose block starts with the brace at `first`, and is at `block` if it ends.
-    fn report(self, p: &mut Parser<'_>, first: TextRange, block: Option<TextRange>) {
-        let word = self.word;
-        if !self.is_escaped {
-            let at = range_usize(self.start, self.start + word.len());
-            p.error_with_unsafe_fix(S192 { word }, at, at, format!("@{word}"));
-            return;
-        }
-        let message = S191::BehindAnEscapedWord { word };
-        let Some(end) = block.map(|block| usize::from(block.end())) else {
-            p.error_at(message, first);
-            return;
-        };
-        let changes = [(first, r"\{"), (range_usize(end - 1, end), r"\}")];
-        let changes = changes.map(|(at, text)| (at, text.to_owned()));
-        p.error_with_changes(message, first, changes);
-    }
+/// Reports the brace at `first`, which stands behind the keyword `word` that's written to be seen. The pair is
+/// at `block`, if it ends.
+fn report_behind_escaped(
+    p: &mut Parser<'_>,
+    word: &'static str,
+    first: TextRange,
+    block: Option<TextRange>,
+) {
+    let message = S191::BehindAnEscapedWord { word };
+    let Some(end) = block.map(|block| usize::from(block.end())) else {
+        p.error_at(message, first);
+        return;
+    };
+    let changes = [(first, r"\{"), (range_usize(end - 1, end), r"\}")];
+    let changes = changes.map(|(at, text)| (at, text.to_owned()));
+    p.error_with_changes(message, first, changes);
 }
 
-/// The `if`, `for` or `match` in `text` whose parentheses stand straight before the `{` at byte `brace`, or
-/// one of markup's keywords with a `\@`, like `\@else`. As after an `@if`, each of the three may stand on a
-/// line of its own.
-fn keyword_before(text: &str, brace: usize) -> Option<Keyword> {
+/// The keyword of markup with a `\@` in `text`, like `\@else` or `\@if (…)`, that stands straight before the
+/// `{` at byte `brace`.
+fn escaped_keyword_before(text: &str, brace: usize) -> Option<&'static str> {
     /// How far back the `(` is looked for, in bytes: each `{` behind a `)` looks.
     const LONGEST_HEADER: usize = 1024;
-    let is_blank = |c: char| c.is_ascii_whitespace();
-    let header = text[..brace].trim_end_matches(is_blank);
+    let header = text[..brace].trim_end();
     if !header.ends_with(')') {
-        let start = header.strip_suffix(r"\@else")?.len() + r"\@".len();
-        return Some(Keyword {
-            start,
-            word: "else",
-            is_escaped: true,
-        });
+        return header.ends_with(r"\@else").then_some("else");
     }
     let mut open = 0_usize;
     let mut before = header.bytes().enumerate().rev().take(LONGEST_HEADER);
@@ -284,19 +321,9 @@ fn keyword_before(text: &str, brace: usize) -> Option<Keyword> {
         }
         (open == 0).then_some(at)
     })?;
-    let before = text[..paren].trim_end_matches(is_blank);
-    ["if", "for", "match", "catch"]
-        .into_iter()
-        .find_map(|word| {
-            let rest = before.strip_suffix(word)?;
-            let is_escaped = rest.ends_with(r"\@");
-            let is_whole = !rest.ends_with(|c: char| c.is_alphanumeric() || matches!(c, '_' | '@'));
-            // `catch (…) {` alone is JavaScript's.
-            let lacks_its_at = is_whole && word != "catch";
-            (is_escaped || lacks_its_at).then_some(Keyword {
-                start: rest.len(),
-                word,
-                is_escaped,
-            })
-        })
+    let before = text[..paren].trim_end();
+    ["if", "for", "match", "catch"].into_iter().find(|word| {
+        let rest = before.strip_suffix(word);
+        rest.is_some_and(|rest| rest.ends_with(r"\@"))
+    })
 }

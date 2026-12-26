@@ -2,7 +2,8 @@
 //! (Language specification → Markup → Modes → Where a tag can start, rule 3; Compiler → 10. The
 //! front end → The parser → Where the grammar alone can't choose).
 
-use laros_diagnostics::messages::{S021, S113};
+use laros_diagnostics::messages::{S021, S024, S113};
+use laros_syntax::SyntaxKind;
 
 use crate::{Entry, assert_errors, assert_parse, at, diag};
 
@@ -67,4 +68,19 @@ fn a_type_argument_in_lowercase_is_a_type_in_a_declaration_with_a_value() {
         "List<order> all = load()\nb()\n",
         &[],
     );
+}
+
+/// A tag that's closed on its line tells that the word it touches is text for the page.
+#[test]
+fn a_tag_right_after_a_word_with_a_capital_is_text_for_the_page() {
+    let input = "component C() {\n  Hello<b>x</b>\n  <p>y</p>\n}\n";
+    let checked = assert_errors(
+        Entry::File,
+        input,
+        &[
+            diag(S024 {}, at(input, "Hello<b>x</b>", 0), "Hello<b>x</b>")
+                .not_safe("<p>Hello<b>x</b></p>"),
+        ],
+    );
+    assert_eq!(checked.count(SyntaxKind::ELEMENT), 1);
 }
