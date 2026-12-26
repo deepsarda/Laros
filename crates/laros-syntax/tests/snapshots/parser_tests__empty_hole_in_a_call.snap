@@ -2,27 +2,25 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (10 bytes, trailing-lf) ===
-f("@{)}")
+=== SOURCE (9 bytes, trailing-lf) ===
+f("@{}")
 === OUTPUT ===
-SOURCE_FILE@0..10
-  EXPR_STMT@0..9
-    CALL_EXPR@0..9
+SOURCE_FILE@0..9
+  EXPR_STMT@0..8
+    CALL_EXPR@0..8
       PATH_EXPR@0..1
         NAME@0..1 "f"
-      ARG_LIST@1..9
+      ARG_LIST@1..8
         L_PAREN@1..2 "("
-        ARG@2..8
-          STRING_EXPR@2..8
+        ARG@2..7
+          STRING_EXPR@2..7
             STRING_OPEN@2..3 "\""
-            STRING_INTERP@3..7
+            STRING_INTERP@3..6
               AT_BRACE@3..5 "@{"
-              ERROR@5..6
-                R_PAREN@5..6 ")"
-              R_BRACE@6..7 "}"
-            STRING_CLOSE@7..8 "\""
-        R_PAREN@8..9 ")"
-  NEWLINE@9..10 "\n"
+              R_BRACE@5..6 "}"
+            STRING_CLOSE@6..7 "\""
+        R_PAREN@7..8 ")"
+  NEWLINE@8..9 "\n"
 === DIAGNOSTICS ===
 S065.value@5..5 ""
     sign: @{

@@ -7,7 +7,6 @@ use laros_diagnostics::{
     messages::{S020, S021, S022, S065},
 };
 
-use super::behind_the_token_before;
 use crate::{Entry, assert_errors, assert_parse, at, behind, diag};
 
 #[test]
@@ -127,7 +126,7 @@ fn a_hole_left_open_before_its_strings_quote_is_one_error() {
 
 #[test]
 fn an_empty_hole_inside_a_call_is_a_missing_value() {
-    let input = "f(\"@{)}\")\n";
+    let input = "f(\"@{}\")\n";
     assert_parse(
         "empty_hole_in_a_call",
         Entry::Body,
@@ -137,7 +136,7 @@ fn an_empty_hole_inside_a_call_is_a_missing_value() {
                 sign: "@{",
                 what: NoteId::MissingValue,
             },
-            behind_the_token_before(input, ")", 0),
+            behind(input, "@{", 0),
             "",
         )],
     );

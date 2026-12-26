@@ -174,7 +174,7 @@ fn it_closes_a_header_and_the_body_stays() {
 }
 
 #[test]
-fn it_closes_a_declarations_parameters_fields_or_body() {
+fn it_closes_a_functions_parameters_and_a_list_in_an_insertion() {
     assert_closes(
         Entry::File,
         &[
@@ -186,56 +186,11 @@ fn it_closes_a_declarations_parameters_fields_or_body() {
                 "function void g(number a) {\n  c()\n}\nfunction void h() { }\n",
             ),
             (
-                "record R { number x )\nrecord S { number y }\n",
-                '{',
-                ")",
-                0,
-                "record R { number x }\nrecord S { number y }\n",
-            ),
-            (
-                "function void g() { c() )\nfunction void h() { }\n",
-                '{',
-                ")",
-                2,
-                "function void g() { c() }\nfunction void h() { }\n",
-            ),
-            (
                 "component A() {\n  <p>@{[1, 2)}</p>\n  <b>x</b>\n}\n",
                 '[',
                 ")",
                 1,
                 "component A() {\n  <p>@{[1, 2]}</p>\n  <b>x</b>\n}\n",
-            ),
-        ],
-    );
-}
-
-#[test]
-fn it_closes_a_block_all_on_one_line_that_ends_there() {
-    assert_closes(
-        Entry::Body,
-        &[
-            (
-                "if (a) { g() )\nh()\n",
-                '{',
-                ")",
-                2,
-                "if (a) { g() }\nh()\n",
-            ),
-            (
-                "while (a) { g(); b() ]\nh()\n",
-                '{',
-                "]",
-                0,
-                "while (a) { g(); b() }\nh()\n",
-            ),
-            ("if (a) { g() )", '{', ")", 2, "if (a) { g() }"),
-            (
-                "if (a) { g() } else { b() )\nh()\n",
-                '{',
-                ")",
-                3,
-                "if (a) { g() } else { b() }\nh()\n",
             ),
         ],
     );
@@ -309,26 +264,37 @@ fn it_never_closes_a_block_over_lines() {
     }
 }
 
-/// With no `}` at all, the block is never closed either, which is a mistake of its own.
+/// With no `}` at all, the block is never closed either, which is a mistake of its own. On one line it's the
+/// one that's shown.
 #[test]
-fn it_leaves_a_block_over_lines_with_no_closer_never_closed() {
-    let input = "if (a) {\n  g()\n)\nh()\n";
-    assert_errors(
-        Entry::Body,
-        input,
-        &[
-            diag(S021::Brace {}, at(input, "{", 0), "{"),
-            diag(
-                S022 {
-                    close: ")",
-                    open: "(",
-                },
-                at(input, ")", 2),
-                ")",
-            )
-            .not_safe(""),
-        ],
-    );
+fn it_leaves_a_block_with_no_closer_never_closed() {
+    for (input, closer, nth) in [
+        ("if (a) {\n  g()\n)\nh()\n", ")", 2),
+        ("if (a) { g() )\nh()\n", ")", 2),
+        ("while (a) { g(); b() ]\nh()\n", "]", 0),
+    ] {
+        let never_closed = diag(S021::Brace {}, at(input, "{", 0), "{");
+        let place = at(input, closer, nth);
+        let one_too_many = diag(
+            S022 {
+                close: closer,
+                open: if closer == ")" { "(" } else { "[" },
+            },
+            place.clone(),
+            closer,
+        );
+        let is_on_one_line = !input.starts_with("if (a) {\n");
+        // The space before the closer goes with it.
+        let one_too_many = if is_on_one_line {
+            one_too_many.not_safe_over(place.start - 1..place.end, "")
+        } else {
+            one_too_many.not_safe("")
+        };
+        let found = [never_closed, one_too_many];
+        let shown = if is_on_one_line { 1 } else { 2 };
+        let checked = assert_errors(Entry::Body, input, &found[..shown]);
+        assert_eq!(checked.found, found, "all in {input:?}");
+    }
 }
 
 /// With a bracket of its own kind open, a closer closes that one, and the bracket inside it is

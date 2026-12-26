@@ -74,23 +74,32 @@ fn a_closer_of_the_wrong_kind_is_one_error_and_closes_the_bracket() {
 }
 
 /// Where a bracket of its own kind is open further out, a closer is that one's, and the bracket
-/// inside is the one that's never closed.
+/// inside is the one that's never closed. One more closer behind it closes nothing.
 #[test]
 fn a_closer_of_a_bracket_further_out_closes_that_one() {
+    let never_closed = |input: &str| {
+        let message = S021::Bracket {
+            open: "[",
+            close: "]",
+        };
+        diag(message, at(input, "[", 0), "[").safe_over(behind(input, "2", 0), "]")
+    };
     let input = "f([1, 2)\ny = 3\n";
-    assert_errors(
-        Entry::Body,
-        input,
-        &[diag(
-            S021::Bracket {
-                open: "[",
-                close: "]",
-            },
-            at(input, "[", 0),
-            "[",
-        )
-        .safe_over(behind(input, "2", 0), "]")],
-    );
+    assert_errors(Entry::Body, input, &[never_closed(input)]);
+
+    let input = "f([1, 2))\ny = 3\n";
+    let one_too_many = diag(
+        S022 {
+            close: ")",
+            open: "(",
+        },
+        at(input, ")", 1),
+        ")",
+    )
+    .not_safe("");
+    // A line shows its first error only.
+    let checked = assert_errors(Entry::Body, input, &[never_closed(input)]);
+    assert_eq!(checked.found, [never_closed(input), one_too_many]);
 }
 
 /// "An extra one is skipped, and the text after it is read as if it weren't there: `if (a)) { … }`
