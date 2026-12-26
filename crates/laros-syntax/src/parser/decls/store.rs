@@ -8,7 +8,7 @@ use laros_diagnostics::messages::S118;
 
 use crate::SyntaxKind;
 use crate::parser::Parser;
-use crate::parser::decls::attributes::token_after_attributes;
+use crate::parser::decls::attributes::after_attributes;
 use crate::parser::decls::constants::parse_misnamed;
 use crate::parser::decls::lists::Lines;
 use crate::parser::decls::strings::skip_string_left_open;
@@ -60,9 +60,8 @@ pub(super) fn parse_members(p: &mut Parser<'_>) {
         member.abandon(p);
         if at_member(p) {
             let from = p.checkpoint();
-            let is_function = p.at(SyntaxKind::KW_FUNCTION)
-                || token_after_attributes(p)
-                    .is_some_and(|token| token.kind == SyntaxKind::KW_FUNCTION);
+            let is_function =
+                after_attributes(p, 0).is_some_and(|n| p.nth(n) == SyntaxKind::KW_FUNCTION);
             stmt::parse_stmt(p, StmtList::Code);
             lines.finish(p, item);
             if !is_function && stmt::refuse_minus_below(p, Parser::skip_rest_of_line) {

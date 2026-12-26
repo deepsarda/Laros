@@ -6,8 +6,7 @@ use laros_diagnostics::{NoteId, messages::S204};
 
 use crate::SyntaxKind;
 use crate::name_case::starts_uppercase;
-use crate::parser::ahead::{Ahead, code_at};
-use crate::parser::decls::attributes::token_after_attributes;
+use crate::parser::decls::attributes::after_attributes;
 use crate::parser::decls::names::{cant_be_a_name, parse_new_name};
 use crate::parser::decls::params::{ParamSite, parse_fields_in_braces, parse_param_list};
 use crate::parser::decls::strings::skip_string_left_open;
@@ -23,16 +22,16 @@ fn at_item_below_union(p: &mut Parser<'_>) -> bool {
     p.current_break_before()
         && (sets_a_field
             || dispatch::at_declaration_for_type(p)
-            || token_after_attributes(p).is_some_and(|token| starts_item(p, token)))
+            || after_attributes(p, 0).is_some_and(|n| starts_item(p, n)))
 }
 
-/// Whether `token` is a word that starts an item. `page.Kind` is a package's type.
-fn starts_item(p: &Parser<'_>, token: Ahead) -> bool {
-    match token.kind {
+/// Whether lookahead token `n` is a word that starts an item. `page.Kind` is a package's type.
+fn starts_item(p: &mut Parser<'_>, n: usize) -> bool {
+    match p.nth(n) {
         SyntaxKind::KW_FUNCTION | SyntaxKind::KW_EXPORT | SyntaxKind::KW_EXPOSE => true,
         SyntaxKind::NAME => {
-            let next = code_at(p, token.end).kind;
-            dispatch::is_declaration_word(&p.text()[token.start..token.end])
+            let next = p.nth(n + 1);
+            dispatch::is_declaration_word(p.nth_text(n))
                 && (next == SyntaxKind::NAME || next.is_builtin_type())
         }
         _ => false,

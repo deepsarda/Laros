@@ -18,8 +18,8 @@ use crate::SyntaxKind;
 use crate::parser::{Marker, Nest, Parser, decls};
 
 pub(super) use self::ahead::{
-    BracketScans, arrow_follows, at_param, at_value, end_of_brackets, end_of_short_braces,
-    end_of_short_element, end_of_unit, opens_at, type_follows,
+    BracketScans, arrow_follows, at_param, at_value, close_nearby, end_of_brackets,
+    end_of_short_element, end_of_unit, opens_at, read_near, type_follows,
 };
 pub(super) use self::type_end::{TYPE_PREFIXES, arrow_after_type, end_of_type};
 

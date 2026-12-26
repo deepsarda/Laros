@@ -13,7 +13,8 @@ use crate::parser::ahead::code_at;
 use crate::parser::expr::start_with_statement;
 use crate::parser::parts::end_of_unit;
 use crate::parser::stmt::misplaced::starts_value;
-use crate::parser::stmt::parens::{TokensAhead, close_of, next_after};
+use crate::parser::stmt::parens::{close_of, next_after};
+use crate::parser::tag_starts::TagStarts;
 
 /// Whether `( … ) {` follows the word at lookahead token `word`: with the `{` on the `)`'s line, or on
 /// one below, where nothing but a block can be meant.
@@ -42,28 +43,22 @@ fn holds_no_argument(p: &mut Parser<'_>, open: usize) -> bool {
     let Some((close, _)) = close_of(p, open) else {
         return false;
     };
-    let mut tokens = TokensAhead::from(open + 1);
-    let mut depth = 0_usize;
-    let mut after_name = false;
-    loop {
-        let token = tokens.next(p);
-        if token.start >= close.start {
-            return false;
-        }
-        let is_name = token.kind == SyntaxKind::NAME && depth == 0;
-        let is_separator = token.kind == SyntaxKind::SEMI && depth == 0;
-        if (is_name && after_name) || is_separator {
-            return true;
-        }
-        after_name = is_name;
-        match token.kind {
-            SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET | SyntaxKind::L_BRACE => depth += 1,
-            SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE => {
-                depth = depth.saturating_sub(1);
+    let inside = usize::from(p.nth_range(open).end());
+    p.with_text_to(close.start, |p| {
+        let mut tags = TagStarts::after(SyntaxKind::COMMA);
+        let mut token = code_at(p, inside);
+        let mut after_name = false;
+        while token.kind != SyntaxKind::EOF {
+            let is_name = token.kind == SyntaxKind::NAME;
+            if (is_name && after_name) || token.kind == SyntaxKind::SEMI {
+                return true;
             }
-            _ => {}
+            after_name = is_name;
+            let end = p.pass_unit(token, &mut tags);
+            token = code_at(p, end);
         }
-    }
+        false
+    })
 }
 
 /// Whether the braces at byte `open` are a block's: they start with a statement, or with an arm.

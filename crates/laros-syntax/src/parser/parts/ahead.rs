@@ -22,8 +22,8 @@ pub(in crate::parser) struct BracketScans {
     /// Where the brackets read so far end, by where each opens: after its close, or, for one that
     /// none closes, where the reading of it stopped.
     ends: BTreeMap<CodeFrom, Result<usize, usize>>,
-    /// Where the [short](end_of_short_braces) braces read so far end, by where each opens.
-    short_ends: BTreeMap<CodeFrom, Option<usize>>,
+    /// What [`close_nearby`] found so far, by where each bracket opens.
+    closes_nearby: BTreeMap<CodeFrom, Option<Ahead>>,
 }
 
 /// Whether a `{` or a `[` stands at lookahead token `n`.
@@ -130,55 +130,62 @@ pub(in crate::parser) fn end_of_brackets(p: &mut Parser<'_>, open: usize) -> Opt
     end_or_stop(p, open).ok()
 }
 
-/// How far the braces or the element that a header holds are read for their end, in bytes.
+/// Asks `ask` with the text to read only to 1,000 bytes behind byte `at`, which is enough for a header, and for
+/// all that one holds.
 ///
-/// They're read at the start of any statement with parentheses, so what's never closed there, like the
-/// `<p ` of `a({ "k": "@{<p `, must not have the rest of the file read for each such line.
-const LONGEST_IN_HEADER: usize = 1_000;
-
-/// Where the element ends whose `<` is at byte `start`, if it's short enough for a header.
-pub(in crate::parser) fn end_of_short_element(p: &mut Parser<'_>, start: usize) -> Option<usize> {
-    let limit = p.text().floor_char_boundary(start + LONGEST_IN_HEADER);
-    p.with_text_to(limit, |p| p.end_of_element(start))
+/// Headers are looked for at the start of any statement with parentheses, and in text too. So what's never closed
+/// there, like the `<p ` of `a({ "k": "@{<p `, must not have the rest of the file read for each such line.
+pub(in crate::parser) fn read_near<R>(
+    p: &mut Parser<'_>,
+    at: usize,
+    ask: impl FnOnce(&mut Parser<'_>) -> R,
+) -> R {
+    let limit = p.text().floor_char_boundary(at + 1_000);
+    p.with_text_to(limit, ask)
 }
 
-/// Where the braces that open at byte `open` end, if they're short enough for a header: a map's or a
-/// lambda's in `unless (f({ a: 1 })) {`. `None` too where an element in them has no end so near, since
-/// its text can't be told from code.
-pub(in crate::parser) fn end_of_short_braces(p: &mut Parser<'_>, open: usize) -> Option<usize> {
+/// Where the element ends whose `<` is at byte `start`, if that's [near](read_near).
+pub(in crate::parser) fn end_of_short_element(p: &mut Parser<'_>, start: usize) -> Option<usize> {
+    read_near(p, start, |p| p.end_of_element(start))
+}
+
+/// The close of the bracket at byte `open`, if it's [near](read_near): of a header's parentheses, or of a map
+/// or a lambda in `unless (f({ a: 1 })) {`. It closes all that's left open in them too. `None` behind a string
+/// left open or an element with no end so near, since their text can't be told from code, and where another
+/// bracket's close comes first.
+pub(in crate::parser) fn close_nearby(p: &mut Parser<'_>, open: usize) -> Option<Ahead> {
     let from = p.code_from(open);
-    if let Some(&end) = p.bracket_scans.short_ends.get(&from) {
-        return end;
+    if let Some(&close) = p.bracket_scans.closes_nearby.get(&from) {
+        return close;
     }
-    let limit = p.text().floor_char_boundary(open + LONGEST_IN_HEADER);
-    let mut code = CodeTokens::within(open, limit);
-    let mut tags = TagStarts::after(SyntaxKind::COMMA);
-    let mut depth = 0_usize;
-    let end = loop {
-        let token = code.next(p);
-        if tags.starts_with(p, token) {
-            if code.pass_element(p, token, &tags).is_none() {
-                break None;
+    let close = read_near(p, open, |p| {
+        let mut tags = TagStarts::after(SyntaxKind::COMMA);
+        // The closes of the brackets open there, innermost last.
+        let mut around = Vec::new();
+        let mut at = open;
+        loop {
+            let token = code_at(p, at);
+            if tags.starts_with(p, token) {
+                at = p.end_of_element(token.start)?;
+                tags.pass(SyntaxKind::SLASH_GT);
+                continue;
             }
-            // Another may stand straight after it, as after a `;`.
-            tags.pass(SyntaxKind::SEMI);
-            continue;
-        }
-        tags.pass(CodeTokens::last_kind(token.kind));
-        match token.kind {
-            SyntaxKind::EOF => break None,
-            kind if kind.closing_bracket().is_some() => depth += 1,
-            SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE => {
-                depth = depth.saturating_sub(1);
-                if depth == 0 {
-                    break Some(code.at);
+            tags.pass_token(p, token);
+            at = token.end;
+            match token.kind {
+                SyntaxKind::EOF | SyntaxKind::STRING_OPEN => return None,
+                SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE => {
+                    around.truncate(around.iter().rposition(|close| *close == token.kind)?);
+                    if around.is_empty() {
+                        return Some(token);
+                    }
                 }
+                kind => around.extend(kind.closing_bracket()),
             }
-            _ => {}
         }
-    };
-    p.bracket_scans.short_ends.insert(from, end);
-    end
+    });
+    p.bracket_scans.closes_nearby.insert(from, close);
+    close
 }
 
 /// [`end_of_brackets`], or, for those that never close, where the close of another bracket or the end

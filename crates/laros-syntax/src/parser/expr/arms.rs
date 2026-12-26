@@ -26,6 +26,7 @@ use crate::parser::expr::{
     missing_value_at_line_end,
 };
 use crate::parser::lines::{LineItems, first_line_of};
+use crate::parser::parts::{close_nearby, read_near};
 use crate::parser::stmt::{StmtList, eat_stray_at, stray_at_keyword};
 use crate::parser::{Checkpoint, CompletedMarker, HeaderEnd, Missing, Nest, Parser, stmt};
 
@@ -417,32 +418,28 @@ pub(super) fn arm_starts_at(p: &mut Parser<'_>, n: usize) -> bool {
     }
 }
 
-/// Whether a `=>` stands on the line of the token at byte `start`, in no bracket and before the next
-/// `;`, with only tokens before it that are `allowed`, or stand in brackets.
-fn arrow_ahead(p: &Parser<'_>, start: usize, allowed: fn(SyntaxKind) -> bool) -> bool {
-    let mut at = start;
-    let mut depth = 0_usize;
-    loop {
-        let token = code_at(p, at);
-        if token.break_before && at != start {
-            return false;
+/// Whether a `=>` stands [near](read_near) the token at byte `start`, in no bracket, with no line break and no
+/// `;` before it, and with only tokens before it that are `allowed`, or stand in brackets.
+fn arrow_ahead(p: &mut Parser<'_>, start: usize, allowed: fn(SyntaxKind) -> bool) -> bool {
+    let arrow = read_near(p, start, |p| {
+        let mut token = code_at(p, start);
+        while token.kind != SyntaxKind::FAT_ARROW {
+            let end = match token.kind {
+                SyntaxKind::EOF
+                | SyntaxKind::STRING_OPEN
+                | SyntaxKind::SEMI
+                | SyntaxKind::R_PAREN
+                | SyntaxKind::R_BRACKET
+                | SyntaxKind::R_BRACE => return None,
+                kind if !allowed(kind) => return None,
+                kind if kind.closing_bracket().is_some() => close_nearby(p, token.start)?.end,
+                _ => token.end,
+            };
+            token = Some(code_at(p, end)).filter(|next| !next.break_before)?;
         }
-        match token.kind {
-            SyntaxKind::EOF | SyntaxKind::STRING_OPEN => return false,
-            SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE => {
-                let Some(outer) = depth.checked_sub(1) else {
-                    return false;
-                };
-                depth = outer;
-            }
-            SyntaxKind::FAT_ARROW if depth == 0 => return true,
-            SyntaxKind::SEMI if depth == 0 => return false,
-            kind if depth == 0 && !allowed(kind) => return false,
-            kind if kind.closing_bracket().is_some() => depth += 1,
-            _ => {}
-        }
-        at = token.end;
-    }
+        Some(token)
+    });
+    arrow.is_some()
 }
 
 /// Whether a token of `kind` may stand in a pattern, outside its parentheses. The `<` of a type is

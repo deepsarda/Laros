@@ -3,7 +3,6 @@
 use laros_base::TextRange;
 
 use crate::SyntaxKind;
-use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::parse_name_ref;
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::stmt::close_of_parens;
@@ -38,43 +37,6 @@ pub(crate) fn parse_attribute(p: &mut Parser<'_>) {
         args.complete(p, SyntaxKind::ATTR_ARG_LIST);
     }
     m.complete(p, SyntaxKind::ATTRIBUTE);
-}
-
-/// The first token of code after the attributes at the cursor. `None` when one of them breaks off,
-/// or is longer than any that's written.
-pub(super) fn token_after_attributes(p: &mut Parser<'_>) -> Option<Ahead> {
-    /// The most tokens an attribute's arguments are read for.
-    const LONGEST: usize = 256;
-    let start = p.current_token_start();
-    let mut token = code_at(p, start);
-    while token.kind == SyntaxKind::AT {
-        let name = code_at(p, token.end);
-        if name.kind != SyntaxKind::NAME {
-            return None;
-        }
-        token = code_at(p, name.end);
-        if token.kind != SyntaxKind::L_PAREN || token.break_before {
-            continue;
-        }
-        let mut depth = 1usize;
-        for _ in 0..LONGEST {
-            token = code_at(p, token.end);
-            match token.kind {
-                SyntaxKind::L_PAREN => depth += 1,
-                SyntaxKind::R_PAREN => depth -= 1,
-                SyntaxKind::EOF => return None,
-                _ => {}
-            }
-            if depth == 0 {
-                break;
-            }
-        }
-        if depth > 0 {
-            return None;
-        }
-        token = code_at(p, token.end);
-    }
-    Some(token)
 }
 
 /// The lookahead token behind the attributes at lookahead token `n`, or `n` itself where none stands.

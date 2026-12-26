@@ -183,23 +183,6 @@ impl CodeTokens {
         }
     }
 
-    /// [`Self::next`], with an element as one token, since what stands in it is no code: a `SLASH_GT`
-    /// that ends where the element does. `tags` has read the code up to here, and goes on past the
-    /// token. An element with no end in this code is read token by token.
-    pub(super) fn next_or_element(&mut self, p: &mut Parser<'_>, tags: &mut TagStarts) -> Ahead {
-        let token = self.next(p);
-        let Some(end) = self.pass_element(p, token, tags) else {
-            tags.pass_token(p, token);
-            return token;
-        };
-        tags.pass(SyntaxKind::SLASH_GT);
-        Ahead {
-            kind: SyntaxKind::SLASH_GT,
-            end,
-            ..token
-        }
-    }
-
     /// Goes on past the element that `token`, the one read last, starts after what `tags` has read, and
     /// returns where it ends. `None` when it starts none, or one that has no end.
     ///

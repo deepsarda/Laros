@@ -12,6 +12,7 @@ use crate::lexer::{Mode, range_usize};
 use crate::parser::Parser;
 use crate::parser::ahead::{code_at, token_at};
 use crate::parser::cursor::hole::find_unescaped;
+use crate::parser::parts::close_nearby;
 
 /// What was found of the holes cut at their lines.
 #[derive(Debug, Default)]
@@ -48,37 +49,16 @@ impl Parser<'_> {
         close
     }
 
-    fn find_late_close(&self, code: usize, line_end: usize) -> Option<usize> {
+    fn find_late_close(&mut self, code: usize, line_end: usize) -> Option<usize> {
         if find_unescaped(&self.text()[self.offset..line_end], "\"").is_some() {
             return None;
         }
-        let close = self.hole_close_after(code, self.text().len())?;
+        let close = close_nearby(self, code - "{".len())?.start;
         if close < line_end {
             return None;
         }
         let string_end = self.end_of_string_after_hole(close + "}".len())?;
         self.quotes_pair_up_after(string_end).then_some(close)
-    }
-
-    /// Where the `}` stands that closes the hole whose code starts at byte `code`. No token is read that
-    /// starts at byte `end` or after it.
-    fn hole_close_after(&self, code: usize, end: usize) -> Option<usize> {
-        let mut at = code;
-        let mut braces = 0_usize;
-        loop {
-            let token = code_at(self, at);
-            if token.start >= end {
-                return None;
-            }
-            match token.kind {
-                SyntaxKind::EOF | SyntaxKind::STRING_OPEN => return None,
-                SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE => braces += 1,
-                SyntaxKind::R_BRACE if braces > 0 => braces -= 1,
-                SyntaxKind::R_BRACE => return Some(token.start),
-                _ => {}
-            }
-            at = token.end;
-        }
     }
 
     /// Where the one-line string ends whose text is read on from byte `at`: `None` when its line ends
@@ -90,12 +70,9 @@ impl Parser<'_> {
             at = match token.kind {
                 SyntaxKind::EOF => return None,
                 SyntaxKind::STRING_CLOSE => return Some(token.end),
-                SyntaxKind::AT_BRACE => {
-                    let close = self.hole_close_after(token.end, line_end);
-                    close
-                        .map(|close| close + "}".len())
-                        .or_else(|| self.end_of_hole_left_open(token.end))?
-                }
+                SyntaxKind::AT_BRACE => self
+                    .end_of_insertion(token.end, line_end)
+                    .or_else(|| self.end_of_hole_left_open(token.end))?,
                 _ => token.end,
             };
         }

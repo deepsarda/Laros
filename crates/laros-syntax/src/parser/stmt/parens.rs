@@ -5,8 +5,8 @@ use laros_base::TextRange;
 use crate::SyntaxKind;
 use crate::lexer::{Mode, range_usize};
 use crate::parser::Parser;
-use crate::parser::ahead::{Ahead, CodeTokens, code_at, token_at};
-use crate::parser::parts::{end_of_short_braces, end_of_short_element};
+use crate::parser::ahead::{Ahead, code_at, token_at};
+use crate::parser::parts::{close_nearby, end_of_short_element, read_near};
 use crate::parser::tag_starts::TagStarts;
 
 /// How many tokens are read ahead for a `)`, a `{ … }` being one of them: past that, the parentheses
@@ -106,7 +106,7 @@ pub(super) fn is_word(p: &Parser<'_>, token: Ahead, word: &str) -> bool {
 }
 
 /// The token that closes the parentheses around lookahead token `first`, and those after it. The braces
-/// of a map or a lambda in them are stepped over, where they're [short](end_of_short_braces), and no
+/// of a map or a lambda in them are stepped over, where they're [short](close_nearby), and no
 /// block's stand there.
 ///
 /// Past the quote of a string left open, a `)` may still be the one, as in `switch ("x) {`. A `{` there
@@ -125,7 +125,7 @@ pub(super) fn close_around(p: &mut Parser<'_>, first: usize) -> Option<(Ahead, T
             // A closed one is a `STRING_CLOSE`.
             SyntaxKind::STRING_OPEN | SyntaxKind::MULTILINE_STRING_OPEN => in_open_string = true,
             SyntaxKind::L_BRACE if !in_open_string => {
-                tokens.pass_braces(end_of_short_braces(p, token.start)?);
+                tokens.pass_braces(close_nearby(p, token.start)?.end);
             }
             SyntaxKind::EOF | SyntaxKind::L_BRACE | SyntaxKind::R_BRACE => return None,
             _ => {}
@@ -175,34 +175,15 @@ pub(super) fn parens_then_brace(p: &mut Parser<'_>, open: usize) -> bool {
 /// What the parentheses after byte `at` hold, when a `{` follows them, which may stand on the lines
 /// below. They're read as code: the condition may hold a `)` in a string or in an element.
 pub(crate) fn parens_before_block(p: &mut Parser<'_>, at: usize) -> Option<TextRange> {
-    /// How far the `)` is looked for, in bytes. What stands here may be text, where a `(` or a `/*`
-    /// is never closed, so without an end each such word would read the rest of the file again.
-    const LONGEST_HEADER: usize = 1_000;
-    let text = p.text();
-    let end = text.floor_char_boundary(at + LONGEST_HEADER);
-    let mut code = CodeTokens::within(at, end);
-    let mut tags = TagStarts::default();
-    let open = code.next_or_element(p, &mut tags);
-    if open.kind != SyntaxKind::L_PAREN {
-        return None;
-    }
-    let mut depth = 1_usize;
-    let close = loop {
-        let token = code.next_or_element(p, &mut tags);
-        match token.kind {
-            kind if kind.closing_bracket().is_some() => depth += 1,
-            SyntaxKind::R_PAREN if depth == 1 => break token,
-            SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE if depth > 1 => {
-                depth -= 1;
-            }
-            SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE | SyntaxKind::EOF => return None,
-            _ => {}
+    let (open, close) = read_near(p, at, |p| {
+        let open = code_at(p, at);
+        if open.kind != SyntaxKind::L_PAREN {
+            return None;
         }
-    };
-    if code.next(p).kind != SyntaxKind::L_BRACE {
-        return None;
-    }
-    let inside = &text[open.end..close.start];
+        let close = close_nearby(p, open.start)?;
+        (code_at(p, close.end).kind == SyntaxKind::L_BRACE).then_some((open, close))
+    })?;
+    let inside = &p.text()[open.end..close.start];
     let start = open.end + (inside.len() - inside.trim_start().len());
     Some(range_usize(start, start + inside.trim().len()))
 }
