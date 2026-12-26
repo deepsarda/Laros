@@ -225,3 +225,54 @@ fn a_call_cut_off_behind_a_borrowed_word_writes_no_empty_node() {
         assert!(!parse(entry, &file(), text).errors().is_empty(), "{entry}");
     }
 }
+
+/// A character that no code may hold, before an `is` with several types. The better words for the `is`
+/// once went to the error of the character.
+#[test]
+fn a_stray_character_before_is_with_several_types_parses_without_panicking() {
+    for (entry, text) in [
+        ("body", "a\ris|S"),
+        ("body", "z=1#is|1"),
+        ("file", "z=1#is|1"),
+        ("body", "\"(⟧\nis|\""),
+        (
+            "body",
+            "(a) { 1 => 2; _  3 }a\r is Circle | Square ? <p>x</p> : nul",
+        ),
+    ] {
+        assert_passes(&Input::one(entry, text), check_input);
+    }
+}
+
+/// A declaration of another language with its clause on the line below, in something that nothing closes.
+/// The parser once went on to the clause, past the end of what's open, and stood still there for good.
+#[test]
+fn a_clause_on_the_next_line_never_stops_the_parser() {
+    for (entry, text) in [
+        ("body", "@{enum S\nwhere T:"),
+        ("file", "component{enum S\nwhere T:"),
+        ("body", "(){enum e<\nwhere T:"),
+        ("body", "()=>{enum C\n:h"),
+        ("body", "<A b=@{enum Shape<T>\nwhere\n    T: Iterat"),
+        ("content", "@{enum h<\nwhere T:"),
+        ("content", "@{class R\nextends r{}"),
+    ] {
+        assert_passes(&Input::one(entry, text), check_input);
+    }
+}
+
+/// Several names declared at once, in something unfinished. The declaration once ended at its comma, and
+/// the next one started there and held nothing: an empty node.
+#[test]
+fn a_declaration_of_several_names_in_something_unfinished_leaves_no_empty_node() {
+    for (entry, text) in [
+        ("file", "function f() number h,\na"),
+        ("file", "component C() number h = 1,\nz = 2\n"),
+        ("file", "layout m string c=\"\",\nz"),
+        ("file", "mponent C()number h,\na"),
+        ("file", "C(@{string f,\nz="),
+        ("body", "()=>{const v,\nz"),
+    ] {
+        assert_passes(&Input::one(entry, text), check_input);
+    }
+}

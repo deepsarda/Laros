@@ -2,13 +2,13 @@ Conditions as other languages write them.
 
 === A condition of `&&`, `||`, `!`, `and`, `or` and `not`, in each statement of another language that has one
 --- body
-1 | do { g() } until (§)\n
-1 | do { g() } while (§)\n
-1 | if (z) { f() } elif (§) { g() }\n
-1 | unless (§) { g() }\n
-1 | until (§) { g() }\n
+! | do { g() } until (§)\n
+! | do { g() } while (§)\n
+! | if (z) { f() } elif (§) { g() }\n
+! | unless (§) { g() }\n
+! | until (§) { g() }\n
 --- content
-1 | <p>@unless (§) { <b>x</b> }</p>\n
+! | <p>@unless (§) { <b>x</b> }</p>\n
 --- for each §
 !!!c
 !!(a || n == 1)
@@ -1528,182 +1528,182 @@ n == 1
 --- body
 - | if (c) { g() }\ny = 2\n
 - | if (z) { g() } else if (c) {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a in (xs) {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a in b?.xs {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a in f(b)? {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a in xs[0] {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a.b in c.xs {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a?.b in xs {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a[0] in xs {\n  h()\n} else { k() }\ny = 2\n
-1 | if a in (xs) { g() }\ny = 2\n
-1 | if a in b?.xs { g() }\ny = 2\n
-1 | if a in f(b)? { g() }\ny = 2\n
-1 | if a in xs[0] { g() }\ny = 2\n
-1 | if a.b in c.xs { g() }\ny = 2\n
-1 | if a?.b in xs { g() }\ny = 2\n
-1 | if a[0] in xs { g() }\ny = 2\n
+! | if (z) { g() } else if a in (xs) {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a in b?.xs {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a in f(b)? {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a in xs[0] {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a.b in c.xs {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a?.b in xs {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a[0] in xs {\n  h()\n} else { k() }\ny = 2\n
+! | if a in (xs) { g() }\ny = 2\n
+! | if a in b?.xs { g() }\ny = 2\n
+! | if a in f(b)? { g() }\ny = 2\n
+! | if a in xs[0] { g() }\ny = 2\n
+! | if a.b in c.xs { g() }\ny = 2\n
+! | if a?.b in xs { g() }\ny = 2\n
+! | if a[0] in xs { g() }\ny = 2\n
 - | while (c) {\n  g()\n}\ny = 2\n
-1 | while a in (xs) {\n  g()\n}\ny = 2\n
-1 | while a in b?.xs {\n  g()\n}\ny = 2\n
-1 | while a in f(b)? {\n  g()\n}\ny = 2\n
-1 | while a in xs[0] {\n  g()\n}\ny = 2\n
-1 | while a.b in c.xs {\n  g()\n}\ny = 2\n
-1 | while a?.b in xs {\n  g()\n}\ny = 2\n
-1 | while a[0] in xs {\n  g()\n}\ny = 2\n
+! | while a in (xs) {\n  g()\n}\ny = 2\n
+! | while a in b?.xs {\n  g()\n}\ny = 2\n
+! | while a in f(b)? {\n  g()\n}\ny = 2\n
+! | while a in xs[0] {\n  g()\n}\ny = 2\n
+! | while a.b in c.xs {\n  g()\n}\ny = 2\n
+! | while a?.b in xs {\n  g()\n}\ny = 2\n
+! | while a[0] in xs {\n  g()\n}\ny = 2\n
 --- file
 - | component A() {\n  if (c) { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a in (xs) { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a in b?.xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a in f(b)? { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a in xs[0] { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a.b in c.xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a?.b in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a[0] in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a in (xs) { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a in b?.xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a in f(b)? { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a in xs[0] { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a.b in c.xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a?.b in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a[0] in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
 
 === `in` beside a sum
 --- body
-1 | if (z) { g() } else if -a in xs {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a % 2 in xs {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a * 2 in xs {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a + 1 in xs {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a - 1 in xs {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a / 2 in xs {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a in xs % 2 {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a in xs * 2 {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a in xs + ys {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a in xs - ys {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a in xs / 2 {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a not in xs - ys {\n  h()\n} else { k() }\ny = 2\n
-1 | if -a in xs { g() }\ny = 2\n
-1 | if a % 2 in xs { g() }\ny = 2\n
-1 | if a * 2 in xs { g() }\ny = 2\n
-1 | if a + 1 in xs { g() }\ny = 2\n
-1 | if a - 1 in xs { g() }\ny = 2\n
-1 | if a / 2 in xs { g() }\ny = 2\n
-1 | if a in xs % 2 { g() }\ny = 2\n
-1 | if a in xs * 2 { g() }\ny = 2\n
-1 | if a in xs + ys { g() }\ny = 2\n
-1 | if a in xs - ys { g() }\ny = 2\n
-1 | if a in xs / 2 { g() }\ny = 2\n
-1 | if a not in xs - ys { g() }\ny = 2\n
-1 | while -a in xs {\n  g()\n}\ny = 2\n
-1 | while a % 2 in xs {\n  g()\n}\ny = 2\n
-1 | while a * 2 in xs {\n  g()\n}\ny = 2\n
-1 | while a + 1 in xs {\n  g()\n}\ny = 2\n
-1 | while a - 1 in xs {\n  g()\n}\ny = 2\n
-1 | while a / 2 in xs {\n  g()\n}\ny = 2\n
-1 | while a in xs % 2 {\n  g()\n}\ny = 2\n
-1 | while a in xs * 2 {\n  g()\n}\ny = 2\n
-1 | while a in xs + ys {\n  g()\n}\ny = 2\n
-1 | while a in xs - ys {\n  g()\n}\ny = 2\n
-1 | while a in xs / 2 {\n  g()\n}\ny = 2\n
-1 | while a not in xs - ys {\n  g()\n}\ny = 2\n
+! | if (z) { g() } else if -a in xs {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a % 2 in xs {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a * 2 in xs {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a + 1 in xs {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a - 1 in xs {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a / 2 in xs {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a in xs % 2 {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a in xs * 2 {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a in xs + ys {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a in xs - ys {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a in xs / 2 {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a not in xs - ys {\n  h()\n} else { k() }\ny = 2\n
+! | if -a in xs { g() }\ny = 2\n
+! | if a % 2 in xs { g() }\ny = 2\n
+! | if a * 2 in xs { g() }\ny = 2\n
+! | if a + 1 in xs { g() }\ny = 2\n
+! | if a - 1 in xs { g() }\ny = 2\n
+! | if a / 2 in xs { g() }\ny = 2\n
+! | if a in xs % 2 { g() }\ny = 2\n
+! | if a in xs * 2 { g() }\ny = 2\n
+! | if a in xs + ys { g() }\ny = 2\n
+! | if a in xs - ys { g() }\ny = 2\n
+! | if a in xs / 2 { g() }\ny = 2\n
+! | if a not in xs - ys { g() }\ny = 2\n
+! | while -a in xs {\n  g()\n}\ny = 2\n
+! | while a % 2 in xs {\n  g()\n}\ny = 2\n
+! | while a * 2 in xs {\n  g()\n}\ny = 2\n
+! | while a + 1 in xs {\n  g()\n}\ny = 2\n
+! | while a - 1 in xs {\n  g()\n}\ny = 2\n
+! | while a / 2 in xs {\n  g()\n}\ny = 2\n
+! | while a in xs % 2 {\n  g()\n}\ny = 2\n
+! | while a in xs * 2 {\n  g()\n}\ny = 2\n
+! | while a in xs + ys {\n  g()\n}\ny = 2\n
+! | while a in xs - ys {\n  g()\n}\ny = 2\n
+! | while a in xs / 2 {\n  g()\n}\ny = 2\n
+! | while a not in xs - ys {\n  g()\n}\ny = 2\n
 --- file
-2 | component A() {\n  if -a in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a % 2 in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a * 2 in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a + 1 in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a - 1 in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a / 2 in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a in xs % 2 { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a in xs * 2 { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a in xs + ys { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a in xs - ys { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a in xs / 2 { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a not in xs - ys { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if -a in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a % 2 in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a * 2 in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a + 1 in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a - 1 in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a / 2 in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a in xs % 2 { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a in xs * 2 { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a in xs + ys { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a in xs - ys { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a in xs / 2 { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a not in xs - ys { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
 
 === `in` beside another test
 --- body
-1 | if !(a in xs) { g() }\ny = 2\n
-1 | if (z) { g() } else if !(a in xs) {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a in xs && b {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a in xs and b === c {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a in xs and not b {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a in xs or b instanceof Todo {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a in xs or b {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a in xs || b {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if b && a in xs {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if b || a in xs {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if not (a in xs or b) {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if not (a in xs) and b {\n  h()\n} else { k() }\ny = 2\n
-1 | if a in xs && b { g() }\ny = 2\n
-1 | if a in xs and b === c { g() }\ny = 2\n
-1 | if a in xs and not b { g() }\ny = 2\n
-1 | if a in xs or b instanceof Todo { g() }\ny = 2\n
-1 | if a in xs or b { g() }\ny = 2\n
-1 | if a in xs || b { g() }\ny = 2\n
-1 | if b && a in xs { g() }\ny = 2\n
-1 | if b || a in xs { g() }\ny = 2\n
-1 | if not (a in xs or b) { g() }\ny = 2\n
-1 | if not (a in xs) and b { g() }\ny = 2\n
-1 | while !(a in xs) {\n  g()\n}\ny = 2\n
-1 | while a in xs && b {\n  g()\n}\ny = 2\n
-1 | while a in xs and b === c {\n  g()\n}\ny = 2\n
-1 | while a in xs and not b {\n  g()\n}\ny = 2\n
-1 | while a in xs or b instanceof Todo {\n  g()\n}\ny = 2\n
-1 | while a in xs or b {\n  g()\n}\ny = 2\n
-1 | while a in xs || b {\n  g()\n}\ny = 2\n
-1 | while b && a in xs {\n  g()\n}\ny = 2\n
-1 | while b || a in xs {\n  g()\n}\ny = 2\n
-1 | while not (a in xs or b) {\n  g()\n}\ny = 2\n
-1 | while not (a in xs) and b {\n  g()\n}\ny = 2\n
+! | if !(a in xs) { g() }\ny = 2\n
+! | if (z) { g() } else if !(a in xs) {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a in xs && b {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a in xs and b === c {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a in xs and not b {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a in xs or b instanceof Todo {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a in xs or b {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a in xs || b {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if b && a in xs {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if b || a in xs {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if not (a in xs or b) {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if not (a in xs) and b {\n  h()\n} else { k() }\ny = 2\n
+! | if a in xs && b { g() }\ny = 2\n
+! | if a in xs and b === c { g() }\ny = 2\n
+! | if a in xs and not b { g() }\ny = 2\n
+! | if a in xs or b instanceof Todo { g() }\ny = 2\n
+! | if a in xs or b { g() }\ny = 2\n
+! | if a in xs || b { g() }\ny = 2\n
+! | if b && a in xs { g() }\ny = 2\n
+! | if b || a in xs { g() }\ny = 2\n
+! | if not (a in xs or b) { g() }\ny = 2\n
+! | if not (a in xs) and b { g() }\ny = 2\n
+! | while !(a in xs) {\n  g()\n}\ny = 2\n
+! | while a in xs && b {\n  g()\n}\ny = 2\n
+! | while a in xs and b === c {\n  g()\n}\ny = 2\n
+! | while a in xs and not b {\n  g()\n}\ny = 2\n
+! | while a in xs or b instanceof Todo {\n  g()\n}\ny = 2\n
+! | while a in xs or b {\n  g()\n}\ny = 2\n
+! | while a in xs || b {\n  g()\n}\ny = 2\n
+! | while b && a in xs {\n  g()\n}\ny = 2\n
+! | while b || a in xs {\n  g()\n}\ny = 2\n
+! | while not (a in xs or b) {\n  g()\n}\ny = 2\n
+! | while not (a in xs) and b {\n  g()\n}\ny = 2\n
 --- file
-2 | component A() {\n  if !(a in xs) { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a in xs && b { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a in xs and b === c { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a in xs and not b { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a in xs or b instanceof Todo { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a in xs or b { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a in xs || b { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if b && a in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if b || a in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if not (a in xs or b) { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if not (a in xs) and b { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if !(a in xs) { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a in xs && b { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a in xs and b === c { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a in xs and not b { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a in xs or b instanceof Todo { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a in xs or b { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a in xs || b { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if b && a in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if b || a in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if not (a in xs or b) { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if not (a in xs) and b { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
 
 === `in` beside a test that isn't whole
 --- body
-1 | if (z) { g() } else if a == b in xs {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a as Todo in xs {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a in xs == b {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a in xs ?? ys {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a in xs and {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a in xs as Todo {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a in xs in ys {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a in xs instanceof Todo {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a in xs is Todo {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a instanceof Todo in xs {\n  h()\n} else { k() }\ny = 2\n
-1 | if (z) { g() } else if a is Todo in xs {\n  h()\n} else { k() }\ny = 2\n
-1 | if a == b in xs { g() }\ny = 2\n
-1 | if a as Todo in xs { g() }\ny = 2\n
-1 | if a in xs == b { g() }\ny = 2\n
-1 | if a in xs ?? ys { g() }\ny = 2\n
-1 | if a in xs and { g() }\ny = 2\n
-1 | if a in xs as Todo { g() }\ny = 2\n
-1 | if a in xs in ys { g() }\ny = 2\n
-1 | if a in xs instanceof Todo { g() }\ny = 2\n
-1 | if a in xs is Todo { g() }\ny = 2\n
-1 | if a instanceof Todo in xs { g() }\ny = 2\n
-1 | if a is Todo in xs { g() }\ny = 2\n
-1 | while a == b in xs {\n  g()\n}\ny = 2\n
-1 | while a as Todo in xs {\n  g()\n}\ny = 2\n
-1 | while a in xs == b {\n  g()\n}\ny = 2\n
-1 | while a in xs ?? ys {\n  g()\n}\ny = 2\n
-1 | while a in xs and {\n  g()\n}\ny = 2\n
-1 | while a in xs as Todo {\n  g()\n}\ny = 2\n
-1 | while a in xs in ys {\n  g()\n}\ny = 2\n
-1 | while a in xs instanceof Todo {\n  g()\n}\ny = 2\n
-1 | while a in xs is Todo {\n  g()\n}\ny = 2\n
-1 | while a instanceof Todo in xs {\n  g()\n}\ny = 2\n
-1 | while a is Todo in xs {\n  g()\n}\ny = 2\n
+! | if (z) { g() } else if a == b in xs {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a as Todo in xs {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a in xs == b {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a in xs ?? ys {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a in xs and {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a in xs as Todo {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a in xs in ys {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a in xs instanceof Todo {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a in xs is Todo {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a instanceof Todo in xs {\n  h()\n} else { k() }\ny = 2\n
+! | if (z) { g() } else if a is Todo in xs {\n  h()\n} else { k() }\ny = 2\n
+! | if a == b in xs { g() }\ny = 2\n
+! | if a as Todo in xs { g() }\ny = 2\n
+! | if a in xs == b { g() }\ny = 2\n
+! | if a in xs ?? ys { g() }\ny = 2\n
+! | if a in xs and { g() }\ny = 2\n
+! | if a in xs as Todo { g() }\ny = 2\n
+! | if a in xs in ys { g() }\ny = 2\n
+! | if a in xs instanceof Todo { g() }\ny = 2\n
+! | if a in xs is Todo { g() }\ny = 2\n
+! | if a instanceof Todo in xs { g() }\ny = 2\n
+! | if a is Todo in xs { g() }\ny = 2\n
+! | while a == b in xs {\n  g()\n}\ny = 2\n
+! | while a as Todo in xs {\n  g()\n}\ny = 2\n
+! | while a in xs == b {\n  g()\n}\ny = 2\n
+! | while a in xs ?? ys {\n  g()\n}\ny = 2\n
+! | while a in xs and {\n  g()\n}\ny = 2\n
+! | while a in xs as Todo {\n  g()\n}\ny = 2\n
+! | while a in xs in ys {\n  g()\n}\ny = 2\n
+! | while a in xs instanceof Todo {\n  g()\n}\ny = 2\n
+! | while a in xs is Todo {\n  g()\n}\ny = 2\n
+! | while a instanceof Todo in xs {\n  g()\n}\ny = 2\n
+! | while a is Todo in xs {\n  g()\n}\ny = 2\n
 --- file
-2 | component A() {\n  if a == b in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a as Todo in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a in xs == b { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a in xs ?? ys { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a in xs and { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a in xs as Todo { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a in xs in ys { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a in xs instanceof Todo { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a in xs is Todo { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a instanceof Todo in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
-2 | component A() {\n  if a is Todo in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a == b in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a as Todo in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a in xs == b { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a in xs ?? ys { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a in xs and { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a in xs as Todo { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a in xs in ys { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a in xs instanceof Todo { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a in xs is Todo { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a instanceof Todo in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n
+! | component A() {\n  if a is Todo in xs { <p>a</p> }\n  <p>b</p>\n}\nnumber n = 1\n

@@ -1,55 +1,29 @@
-//! Which line breaks end a statement, from the spec's own lists and never from the parser
-//! (Language specification → Lexical structure → Statements and line breaks). A break after a
-//! complete statement ends it when the last token can end one, unless the next line starts with a
-//! token that only continues, or the innermost brackets are `( )`, `[ ]` or a map's braces. An `if`
-//! that gives a value isn't complete before its `else`, so nothing in between ends there either.
+//! Which line breaks change nothing, from the spec's own lists and never from the parser (Language
+//! specification → Lexical structure → Statements and line breaks). A break after a complete statement
+//! ends it when the last token can end one, unless the next line starts with a token that only
+//! continues, or the innermost brackets are `( )`, `[ ]` or a map's braces. An `if` that gives a value
+//! isn't complete before its `else`, so nothing in between ends there either.
 
 use laros_syntax::{SyntaxKind as K, SyntaxNode, SyntaxToken};
 use laros_test_support::fuzz::generate::CONTEXTUAL_WORDS;
 
-use crate::wrong_parts::{holds_lines, is_type, is_value};
-
-/// What a line break between two tokens does.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Break {
-    /// It's white space: the second token goes on with what the first is in.
-    Continues,
-    /// It ends the statement, the item or the arm the first token is in.
-    Ends,
-    /// The spec's lists don't say, or the place isn't code, or it's one where a line break is a
-    /// mistake of its own.
-    Unsaid,
-}
-
-/// What a line break between `before` and `after` does: two tokens of one tree, with nothing but
-/// trivia between them. `in_code` is whether the text is code where no bracket is around.
-pub(crate) fn break_between(before: &SyntaxToken, after: &SyntaxToken, in_code: bool) -> Break {
+/// Whether a line break between `before` and `after` is only white space: two tokens of one tree, with
+/// nothing but trivia between them. `in_code` is whether the text is code where no bracket is around.
+/// Where the break ends something, or the spec's lists don't say, it's `false`.
+pub(crate) fn only_continues(before: &SyntaxToken, after: &SyntaxToken, in_code: bool) -> bool {
     let Some(around) = common_node(before, after) else {
-        return Break::Unsaid;
+        return false;
     };
-    if around.kind() == K::TAGGED_STRING_EXPR {
-        // One token, by the spec's grammar: nothing stands between the name and the quote.
-        return Break::Unsaid;
+    let is_one_token = around.kind() == K::TAGGED_STRING_EXPR;
+    // An attribute's own parentheses open on its line, and a `(` below it starts the declaration.
+    let is_an_attributes = after.kind() == K::L_PAREN && is_child_of(after, K::ATTR_ARG_LIST);
+    // `raise` and `return` have their value on their own line, in brackets too.
+    let is_a_jump = matches!(before.kind(), K::KW_RAISE | K::KW_RETURN);
+    if is_one_token || is_an_attributes || is_a_jump || opens_no_comparison(after) {
+        return false;
     }
-    let brackets = innermost(&around, before, in_code);
-    if brackets != Around::NoCode && opens_no_comparison(after) {
-        // It would start a tag, and type arguments open on the line of the name they belong to,
-        // inside parentheses too.
-        return Break::Ends;
-    }
-    let is_an_attributes = |token: &SyntaxToken| {
-        let parent = token.parent();
-        parent.is_some_and(|node| node.kind() == K::ATTR_ARG_LIST)
-    };
-    if after.kind() == K::L_PAREN && is_an_attributes(after) {
-        // An attribute's own parentheses open on its line, and a `(` below it starts the
-        // declaration, like a function's type.
-        return Break::Ends;
-    }
-    match brackets {
-        // `raise` and `return` have their value on their own line, in brackets too.
-        _ if matches!(before.kind(), K::KW_RAISE | K::KW_RETURN) => return Break::Unsaid,
-        Around::NoCode => return Break::Unsaid,
+    match innermost(&around, before, in_code) {
+        Around::NoCode => return false,
         // A `-` starts the next arm once the arm above has its value. Where the line above leaves
         // that open, as the condition of an `if`, an `else`, an operator or a `=>` does, it's part
         // of the value.
@@ -58,25 +32,26 @@ pub(crate) fn break_between(before: &SyntaxToken, after: &SyntaxToken, in_code: 
                 && can_end_a_statement(before)
                 && !ends_a_header(before) =>
         {
-            return Break::Ends;
+            return false;
         }
         Around::Items => {}
-        Around::Free | Around::BeforeElseInAnArm => return Break::Continues,
+        Around::Free | Around::BeforeElseInAnArm => return true,
     }
-    if before
-        .parent_ancestors()
-        .any(|it| it.kind() == K::ATTRIBUTE)
+    let mut nodes = before.parent_ancestors();
+    if nodes.any(|it| it.kind() == K::ATTRIBUTE)
         || is_separator(before.kind())
         || is_separator(after.kind())
     {
         // A line of attributes belongs to the next one, and only a whole line of them does. A
         // separator at a line's start or end stands beside another one, the break itself.
-        return Break::Unsaid;
+        return false;
     }
     if !can_end_a_statement(before) || is_close(after.kind()) {
-        return Break::Continues;
+        return true;
     }
-    let is_a_keyword = is_a_contextual_keyword(before);
+    if is_a_contextual_keyword(before) {
+        return false;
+    }
     if after.kind() == K::L_BRACE {
         // A body's `{` goes on with its header on any line. Another `{` starts a map there.
         let with_a_body = [
@@ -87,23 +62,9 @@ pub(crate) fn break_between(before: &SyntaxToken, after: &SyntaxToken, in_code: 
             K::IMPL_DECL,
             K::COLLECTION_DECL,
         ];
-        let is_a_body = with_a_body.iter().any(|kind| is_child_of(after, *kind));
-        return if is_a_body && !is_a_keyword {
-            Break::Continues
-        } else {
-            Break::Unsaid
-        };
+        return with_a_body.iter().any(|kind| is_child_of(after, *kind));
     }
-    if ends_a_header(before) || is_a_keyword {
-        // What stands before it isn't a complete statement, though it ends as one can.
-        return Break::Unsaid;
-    }
-    let does = starts_with(after);
-    if does == Break::Ends && !is_complete(&around, before) {
-        // The statement goes on where no shorter one could stand: `component C` above `()`.
-        return Break::Unsaid;
-    }
-    does
+    !ends_a_header(before) && continues_a_statement(after)
 }
 
 fn is_child_of(token: &SyntaxToken, kind: K) -> bool {
@@ -133,32 +94,16 @@ fn opens_no_comparison(token: &SyntaxToken) -> bool {
     token.kind() == K::LT && (is_a_lists || is_an_operator && is_before_a_name)
 }
 
-/// Whether what `before` ends is a statement of its own inside `around`: the value another value
-/// starts with, as `f` in `f(a)`; or the type of a declaration, since a type's name is a value.
-fn is_complete(around: &SyntaxNode, before: &SyntaxToken) -> bool {
-    let end = before.text_range().end();
-    let ends_there = |is_a: fn(K) -> bool| {
-        around
-            .children()
-            .any(|child| child.text_range().end() == end && is_a(child.kind()))
-    };
-    let kind = around.kind();
-    if matches!(kind, K::VALUE_DECL | K::MOUNT_DECL | K::REF_DECL) {
-        return ends_there(is_type);
-    }
-    kind == K::RATE_EXPR || is_value(kind) && ends_there(is_value)
-}
-
-/// What a line that starts with `token`, after a token that can end a statement, does.
+/// Whether a line that starts with `token` goes on with a statement that the line above could end.
 #[expect(
     clippy::wildcard_enum_match_arm,
     reason = "the spec lists the tokens that continue, and every other one doesn't"
 )]
-fn starts_with(token: &SyntaxToken) -> Break {
+fn continues_a_statement(token: &SyntaxToken) -> bool {
     let parent = token.parent().map(|node| node.kind());
-    let continues = match token.kind() {
+    match token.kind() {
         K::DOT | K::QUESTION_DOT | K::FAT_ARROW | K::PIPE | K::KW_IS | K::KW_ELSE => true,
-        K::QUESTION if parent == Some(K::TRY_EXPR) => true,
+        K::QUESTION => parent == Some(K::TRY_EXPR),
         K::PLUS
         | K::STAR
         | K::SLASH
@@ -174,18 +119,11 @@ fn starts_with(token: &SyntaxToken) -> Break {
         K::EQ | K::PLUS_EQ | K::MINUS_EQ | K::STAR_EQ | K::SLASH_EQ | K::PERCENT_EQ => true,
         // One that starts a tag, or type arguments, isn't less-than.
         K::LT => parent == Some(K::BIN_EXPR),
-        // A type's `?`, and an `@`, stand where the rules above say nothing of them.
-        K::QUESTION | K::AT => return Break::Unsaid,
         // A clause after a parameter list, and the `cleanup { }` of a `mount` or an `effect`.
         _ => {
             let is_first = token.prev_sibling_or_token().is_none();
             is_first && matches!(parent, Some(K::CLAUSE | K::CLEANUP_CLAUSE))
         }
-    };
-    if continues {
-        Break::Continues
-    } else {
-        Break::Ends
     }
 }
 
@@ -379,43 +317,4 @@ fn is_between_condition_and_else(node: &SyntaxNode, before: &SyntaxToken) -> boo
     node.kind() == K::IF_EXPR
         && range_of(K::CONDITION).is_some_and(|condition| condition.end() <= end)
         && range_of(K::ELSE_BRANCH).is_none_or(|other| end <= other.start())
-}
-
-/// Whether `before` and `after` are in two items of one list, or a list's item and its close.
-pub(crate) fn are_apart(before: &SyntaxToken, after: &SyntaxToken) -> bool {
-    common_node(before, after).is_some_and(|node| {
-        let opens_before = |node: &SyntaxNode| {
-            node.children_with_tokens().any(|element| {
-                matches!(element.kind(), K::L_BRACE | K::AT_BRACE)
-                    && element.text_range().end() <= before.text_range().start()
-            })
-        };
-        node.kind() == K::SOURCE_FILE || holds_lines(node.kind()) && opens_before(&node)
-    })
-}
-
-/// The first line of the tree of `root` that goes on with the one above where the spec ends a
-/// statement: the last token above, and the line's first.
-pub(crate) fn joined_line(root: &SyntaxNode, in_code: bool) -> Option<(SyntaxToken, SyntaxToken)> {
-    let mut last: Option<SyntaxToken> = None;
-    let mut broke = false;
-    for element in root.descendants_with_tokens() {
-        let Some(token) = element.into_token() else {
-            continue;
-        };
-        if token.kind().is_trivia() {
-            broke |= token.text().contains('\n');
-            continue;
-        }
-        if broke
-            && let Some(last) = &last
-            && break_between(last, &token, in_code) == Break::Ends
-            && !are_apart(last, &token)
-        {
-            return Some((last.clone(), token));
-        }
-        broke = false;
-        last = Some(token);
-    }
-    None
 }

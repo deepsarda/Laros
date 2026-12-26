@@ -40,7 +40,6 @@
 
 mod bare_braces;
 mod broken_lines;
-mod clause_on_the_next_line;
 mod generated;
 mod growth;
 mod inside_something_unfinished;
@@ -56,9 +55,7 @@ mod new_below_broken_text;
 mod printed;
 mod renamed;
 mod required;
-mod several_names_in_something_unfinished;
 mod silent;
-mod stray_character_before_an_operator;
 mod suggested_edits;
 mod tree_shape;
 mod well_formed;

@@ -6,7 +6,7 @@
 //!   code that looks like it.
 //! - `mistakes/` has the common [`mistakes`], each with every error that's wanted, and the program put
 //!   right.
-//! - `recorded/` has [recorded texts](assert_as_recorded), each with the first line that has an error.
+//! - `recorded/` has [recorded texts](assert_as_recorded), each with whether it's correct.
 //! - `waiting/` has the lists of the words and mistakes that aren't done yet ([`Waiting`]), and of the
 //!   mistakes that have no lookalike yet ([`assert_lookalikes`]).
 //! - `frames.txt` has the code that stands around many of the programs, so that each shows only the
@@ -88,10 +88,8 @@ fn folder() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("programs")
 }
 
-/// Whether the tests write down what they find: the lines of the
-/// [recorded texts](assert_as_recorded), and the lists of
-/// what's [waiting](Waiting), without what's done. `LAROS_UPDATE_RECORDS=1` says so. An error that's
-/// gone fails even then.
+/// Whether the tests write down what they find: the lists of what's [waiting](Waiting), without what's
+/// done. `LAROS_UPDATE_RECORDS=1` says so.
 #[must_use]
 pub fn updates_records() -> bool {
     std::env::var_os("LAROS_UPDATE_RECORDS").is_some_and(|value| value == "1")

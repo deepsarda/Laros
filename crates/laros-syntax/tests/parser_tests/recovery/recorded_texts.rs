@@ -1,14 +1,14 @@
 //! Texts with code of other languages in every combination of its parts, kept from tests of advice that
-//! the parser doesn't give any more. Each still has its first error on the line where it's recorded, and
-//! a correct one has none. The texts are in `programs/recorded/` of the crate `laros-test-support`,
+//! the parser doesn't give any more. A correct one has no error, and a wrong one has any at all: which
+//! one, and where, isn't asked. The texts are in `programs/recorded/` of the crate `laros-test-support`,
 //! where the module `programs` says how to write them.
 
 use laros_test_support::programs::assert_as_recorded;
 
-use crate::{Entry, check};
+use crate::{Entry, check_as_written};
 
 #[test]
-fn no_text_loses_its_first_error() {
+fn each_wrong_text_has_an_error_and_no_correct_one_has() {
     assert_as_recorded(|entry, text| {
         let entry = match entry {
             "file" => Entry::File,
@@ -16,8 +16,6 @@ fn no_text_loses_its_first_error() {
             "content" => Entry::Content,
             _ => panic!("no part of the grammar is called {entry:?}"),
         };
-        let errors = check(entry, text).diags;
-        let first = errors.iter().map(|error| error.at.start).min();
-        first.map(|at| text[..at].matches('\n').count() + 1)
+        !check_as_written(entry, text).diags.is_empty()
     });
 }

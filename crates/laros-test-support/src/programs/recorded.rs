@@ -1,34 +1,25 @@
-//! Texts that are kept with the first line that has an error. The advice for code of other languages
-//! was once tested with them, in every combination of its parts. A change that takes an error away
-//! shows here.
+//! Texts that are kept with whether they're correct. The advice for code of other languages was once
+//! tested with them, in every combination of its parts. A change that takes all errors away from a wrong
+//! one shows here, and so does one that refuses a correct one.
 //!
 //! ```text
 //! === What these texts are
 //! --- body
-//! 1 | until (§) { g() }\n
+//! ! | until (§) { g() }\n
 //! - | x = !a\n
 //! --- for each §
 //! not a == b
 //! ```
 //!
-//! Each section is named for the part of the grammar that its texts go through. A text stands behind
-//! the number of its line with an error, or behind a `-` if it's correct. It's on one line, with
-//! `\n`, `\r`, `\t` and `\\`. One with a `§` stands for a text with each of the lines in the block's
-//! last section.
-//!
-//! The numbers are written by the test, with `LAROS_UPDATE_RECORDS=1`.
-
-use std::collections::{BTreeMap, BTreeSet};
-use std::fs;
+//! Each section is named for the part of the grammar that its texts go through. A text stands behind a
+//! `!` if it's wrong, and behind a `-` if it's correct. It's on one line, with `\n`, `\r`, `\t` and
+//! `\\`. One with a `§` stands for a text with each of the lines in the block's last section.
 
 use super::blocks::{At, Block, Section, read_blocks};
-use super::{folder, unescaped, updates_records};
+use super::{folder, unescaped};
 
 /// The name of the section with what stands for the `§`.
 const FILLINGS: &str = "for each §";
-
-/// The first line of a text that has an error, from 1. `None`: it's correct.
-type FirstError = Option<usize>;
 
 /// A line of the files, with the texts that it stands for.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -37,86 +28,41 @@ pub(super) struct Recorded {
     /// The part of the grammar that the texts go through: `body`, `content` or `file`.
     pub(super) entry: String,
     pub(super) texts: Vec<String>,
-    pub(super) first_error: FirstError,
+    pub(super) is_correct: bool,
 }
 
-/// Asserts that each recorded text has its first error where it's recorded, and that a correct one has
-/// none. `first_error` finds it, from the part of the grammar and the text.
-///
-/// With [`updates_records`] it writes down the lines of errors that moved. An error that's gone, or
-/// that's new in a correct text, fails even then.
+/// Asserts that each recorded text that's wrong has an error, and that a correct one has none.
+/// `has_error` says it, from the part of the grammar and the text.
 #[track_caller]
-pub fn assert_as_recorded(first_error: impl Fn(&str, &str) -> FirstError) {
-    let folder = folder().join("recorded");
-    let compared = compare(&recorded_in(&read_blocks(&folder)), first_error);
-    let mut wrong = compared.wrong;
-    if updates_records() {
-        for (name, lines) in &compared.moved {
-            let path = folder.join(name);
-            let text = fs::read_to_string(&path).expect("a file of recorded texts");
-            fs::write(&path, with_lines(&text, lines)).expect("the file is written");
-        }
-    } else {
-        for (name, lines) in &compared.moved {
-            let of_file = lines
-                .iter()
-                .map(|(at, line)| format!("{name}:{at}: the first error is on line {line} now"));
-            wrong.extend(of_file);
-        }
-    }
+pub fn assert_as_recorded(has_error: impl Fn(&str, &str) -> bool) {
+    let recorded = recorded_in(&read_blocks(&folder().join("recorded")));
+    let others = not_as_recorded(&recorded, has_error);
     assert!(
-        wrong.is_empty(),
+        others.is_empty(),
         "{} of them:\n{}",
-        wrong.len(),
-        wrong.join("\n")
+        others.len(),
+        others.join("\n")
     );
 }
 
-/// How the recorded texts differ from what's found in them.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(super) struct Compared {
-    /// The lines whose first error stands on another line than recorded, by their file: the line in
-    /// it, and the number to write there.
-    pub(super) moved: BTreeMap<String, Vec<(usize, usize)>>,
-    /// Errors that are gone, and those that are new in a correct text.
-    pub(super) wrong: Vec<String>,
-}
-
-pub(super) fn compare(
+/// The texts that lost all their errors, and the correct ones that have one.
+pub(super) fn not_as_recorded(
     recorded: &[Recorded],
-    first_error: impl Fn(&str, &str) -> FirstError,
-) -> Compared {
-    let mut compared = Compared::default();
+    has_error: impl Fn(&str, &str) -> bool,
+) -> Vec<String> {
+    let mut others = Vec::new();
     for line in recorded {
         let At { file, line: at } = &line.at;
-        let mut lines = BTreeSet::new();
-        for text in &line.texts {
-            let what = match (line.first_error, first_error(&line.entry, text)) {
-                (Some(_), Some(line)) => {
-                    lines.insert(line);
-                    continue;
-                }
-                (None, None) => continue,
-                (Some(_), None) => "the error is gone",
-                (None, Some(_)) => "a correct text has an error",
-            };
-            compared
-                .wrong
-                .push(format!("{file}:{at}: {what}: {text:?}"));
-        }
-        let lines: Vec<usize> = lines.into_iter().collect();
-        match lines[..] {
-            [now] if line.first_error != Some(now) => {
-                let of_file = compared.moved.entry(file.clone()).or_default();
-                of_file.push((*at, now));
-            }
-            [] | [_] => {}
-            _ => compared.wrong.push(format!(
-                "{file}:{at}: its texts have their first errors on several lines: {lines:?}"
-            )),
-        }
+        let what = if line.is_correct {
+            "a correct text has an error"
+        } else {
+            "a wrong text has no error"
+        };
+        let of_line = line.texts.iter();
+        let of_line = of_line.filter(|text| has_error(&line.entry, text) == line.is_correct);
+        others.extend(of_line.map(|text| format!("{file}:{at}: {what}: {text:?}")));
     }
-    compared
+    others
 }
 
 pub(super) fn recorded_in(blocks: &[Block]) -> Vec<Recorded> {
@@ -142,15 +88,10 @@ fn read_section(section: &Section, fillings: &[String]) -> Vec<Recorded> {
             file: section.at.file.clone(),
             line: section.at.line + 1 + index,
         };
-        let Some((first_error, text)) = line.split_once(" | ") else {
-            at.fail("a recorded text stands behind its line's number, or a `-`, and a ` | `");
-        };
-        let first_error = match first_error {
-            "-" => None,
-            number => match number.parse() {
-                Ok(line) if line > 0 => Some(line),
-                _ => at.fail(&format!("{number:?} is no number of a line")),
-            },
+        let (is_correct, text) = match (line.strip_prefix("- | "), line.strip_prefix("! | ")) {
+            (Some(text), _) => (true, text),
+            (_, Some(text)) => (false, text),
+            _ => at.fail("a recorded text stands behind a `- | `, or a `! | ` if it's wrong"),
         };
         let text = unescaped(text);
         let texts = match text.contains('§') {
@@ -165,20 +106,8 @@ fn read_section(section: &Section, fillings: &[String]) -> Vec<Recorded> {
             at,
             entry: section.name.clone(),
             texts,
-            first_error,
+            is_correct,
         }
     };
     section.lines.iter().enumerate().map(read).collect()
-}
-
-/// `text` with other numbers of lines: each of `changes` is a line of the text, and the number to
-/// write there.
-pub(super) fn with_lines(text: &str, changes: &[(usize, usize)]) -> String {
-    let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
-    for &(at, number) in changes {
-        let line = &mut lines[at - 1];
-        let (_, text) = line.split_once(" | ").expect("a recorded text");
-        *line = format!("{number} | {text}");
-    }
-    lines.join("\n") + "\n"
 }

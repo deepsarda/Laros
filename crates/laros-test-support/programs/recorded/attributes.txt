@@ -3,9 +3,9 @@ Lists and maps as the values of attributes.
 === A list for `class`
 --- content
 - | <div><img class="@{a} @{b}" /></div>\n<i>z</i>\n
-1 | <div><img class={[a, b]} /></div>\n<i>z</i>\n
+! | <div><img class={[a, b]} /></div>\n<i>z</i>\n
 - | <div><my-card class="@{a} @{b}">x</my-card></div>\n<i>z</i>\n
-1 | <div><my-card class={[a, b]}>x</my-card></div>\n<i>z</i>\n
+! | <div><my-card class={[a, b]}>x</my-card></div>\n<i>z</i>\n
 - | <div><p class="@{a} @{b.c}">x</p></div>\n<i>z</i>\n
 - | <div><p class="@{a} @{b}" id="c">x</p></div>\n<i>z</i>\n
 - | <div><p class="@{a} @{b}">x</p></div>\n<i>z</i>\n
@@ -14,64 +14,64 @@ Lists and maps as the values of attributes.
 - | <div><p class="card @{size}">x</p></div>\n<i>z</i>\n
 - | <div><p class="card">x</p></div>\n<i>z</i>\n
 - | <div><p class="x">x</p></div>\n<i>z</i>\n
-1 | <div><p class=[a, b] id="c">x</p></div>\n<i>z</i>\n
-1 | <div><p class=[card, size]>x</p></div>\n<i>z</i>\n
-1 | <div><p class={["a b", c]}>x</p></div>\n<i>z</i>\n
-1 | <div><p class={["card", size]}>x</p></div>\n<i>z</i>\n
-1 | <div><p class={["card"]}>x</p></div>\n<i>z</i>\n
-1 | <div><p class={[]}>x</p></div>\n<i>z</i>\n
-1 | <div><p class={[a, b.c]}>x</p></div>\n<i>z</i>\n
-1 | <div><p class={[a, b]}>x</p></div>\n<i>z</i>\n
-1 | <div><p className={["card", size]}>x</p></div>\n<i>z</i>\n
+! | <div><p class=[a, b] id="c">x</p></div>\n<i>z</i>\n
+! | <div><p class=[card, size]>x</p></div>\n<i>z</i>\n
+! | <div><p class={["a b", c]}>x</p></div>\n<i>z</i>\n
+! | <div><p class={["card", size]}>x</p></div>\n<i>z</i>\n
+! | <div><p class={["card"]}>x</p></div>\n<i>z</i>\n
+! | <div><p class={[]}>x</p></div>\n<i>z</i>\n
+! | <div><p class={[a, b.c]}>x</p></div>\n<i>z</i>\n
+! | <div><p class={[a, b]}>x</p></div>\n<i>z</i>\n
+! | <div><p className={["card", size]}>x</p></div>\n<i>z</i>\n
 
 === A list with choices in it
 --- content
-1 | <div><p class=[a > b]>x</p></div>\n<i>z</i>\n
-1 | <div><p class={["a\\"b", c]}>x</p></div>\n<i>z</i>\n
-1 | <div><p class={[a > b]}>x</p></div>\n<i>z</i>\n
-1 | <div><p class={[a ? "b" : "c"]}>x</p></div>\n<i>z</i>\n
-1 | <div><p class={[a, b && "c"]}>x</p></div>\n<i>z</i>\n
+! | <div><p class=[a > b]>x</p></div>\n<i>z</i>\n
+! | <div><p class={["a\\"b", c]}>x</p></div>\n<i>z</i>\n
+! | <div><p class={[a > b]}>x</p></div>\n<i>z</i>\n
+! | <div><p class={[a ? "b" : "c"]}>x</p></div>\n<i>z</i>\n
+! | <div><p class={[a, b && "c"]}>x</p></div>\n<i>z</i>\n
 - | <div><p style="x">x</p></div>\n<i>z</i>\n
-1 | <div><p style={[a, b]}>x</p></div>\n<i>z</i>\n
+! | <div><p style={[a, b]}>x</p></div>\n<i>z</i>\n
 - | <div><p title="x">x</p></div>\n<i>z</i>\n
-1 | <div><p title={[a, b]}>x</p></div>\n<i>z</i>\n
+! | <div><p title={[a, b]}>x</p></div>\n<i>z</i>\n
 
 === A map for `class` or `style`
 --- content
 - | <div><my-card class:done=@{a}>x</my-card></div>\n<i>z</i>\n
-1 | <div><my-card class={{ done: a }}>x</my-card></div>\n<i>z</i>\n
+! | <div><my-card class={{ done: a }}>x</my-card></div>\n<i>z</i>\n
 - | <div><p class:done=@{a && b} id="c">x</p></div>\n<i>z</i>\n
 - | <div><p class:done=@{a} class:late=@{b}>x</p></div>\n<i>z</i>\n
 - | <div><p class:done=@{a}>x</p></div>\n<i>z</i>\n
 - | <div><p class:done=@{done}>x</p></div>\n<i>z</i>\n
 - | <div><p class:is-done=@{a.b}>x</p></div>\n<i>z</i>\n
 - | <div><p class:x=@{x}>x</p></div>\n<i>z</i>\n
-1 | <div><p class={{ "is-done": a.b }}>x</p></div>\n<i>z</i>\n
-1 | <div><p class={{ [k]: a }}>x</p></div>\n<i>z</i>\n
-1 | <div><p class={{ done }}>x</p></div>\n<i>z</i>\n
-1 | <div><p class={{ done: a && b }} id="c">x</p></div>\n<i>z</i>\n
-1 | <div><p class={{ done: a }}>x</p></div>\n<i>z</i>\n
-1 | <div><p class={{ done: a, late: b }}>x</p></div>\n<i>z</i>\n
-1 | <div><p class={{}}>x</p></div>\n<i>z</i>\n
-1 | <div><p className={{ done: a }}>x</p></div>\n<i>z</i>\n
+! | <div><p class={{ "is-done": a.b }}>x</p></div>\n<i>z</i>\n
+! | <div><p class={{ [k]: a }}>x</p></div>\n<i>z</i>\n
+! | <div><p class={{ done }}>x</p></div>\n<i>z</i>\n
+! | <div><p class={{ done: a && b }} id="c">x</p></div>\n<i>z</i>\n
+! | <div><p class={{ done: a }}>x</p></div>\n<i>z</i>\n
+! | <div><p class={{ done: a, late: b }}>x</p></div>\n<i>z</i>\n
+! | <div><p class={{}}>x</p></div>\n<i>z</i>\n
+! | <div><p className={{ done: a }}>x</p></div>\n<i>z</i>\n
 - | <div><p style:color=@{"red"} style:font-size=@{size}>x</p></div>\n<i>z</i>\n
 - | <div><p style:color=@{"red"}>x</p></div>\n<i>z</i>\n
 - | <div><p style:font-size=@{size}>x</p></div>\n<i>z</i>\n
 - | <div><p style:x=@{x}>x</p></div>\n<i>z</i>\n
-1 | <div><p style={{ "font-size": size }}>x</p></div>\n<i>z</i>\n
-1 | <div><p style={{ color: "red" }}>x</p></div>\n<i>z</i>\n
-1 | <div><p style={{ color: "red", fontSize: size }}>x</p></div>\n<i>z</i>\n
-1 | <div><p style={{ color: a ? "red" : "blue" }}>x</p></div>\n<i>z</i>\n
+! | <div><p style={{ "font-size": size }}>x</p></div>\n<i>z</i>\n
+! | <div><p style={{ color: "red" }}>x</p></div>\n<i>z</i>\n
+! | <div><p style={{ color: "red", fontSize: size }}>x</p></div>\n<i>z</i>\n
+! | <div><p style={{ color: a ? "red" : "blue" }}>x</p></div>\n<i>z</i>\n
 
 === A list or a map for a component's parameter
 --- content
 - | <div><Card class=@{["card", size]} /></div>\n<i>z</i>\n
 - | <div><Card class=@{{ done: a }} /></div>\n<i>z</i>\n
-1 | <div><Card class={["card", size]} /></div>\n<i>z</i>\n
-1 | <div><Card class={{ done: a }} /></div>\n<i>z</i>\n
+! | <div><Card class={["card", size]} /></div>\n<i>z</i>\n
+! | <div><Card class={{ done: a }} /></div>\n<i>z</i>\n
 - | <div><Card items=@{[a, b]} /></div>\n<i>z</i>\n
 - | <div><Card items=@{[a]}>x</Card></div>\n<i>z</i>\n
-1 | <div><Card items=[a, b] /></div>\n<i>z</i>\n
-1 | <div><Card items={[a]}>x</Card></div>\n<i>z</i>\n
+! | <div><Card items=[a, b] /></div>\n<i>z</i>\n
+! | <div><Card items={[a]}>x</Card></div>\n<i>z</i>\n
 - | <div><Card style=@{{ color: "red" }} /></div>\n<i>z</i>\n
-1 | <div><Card style={{ color: "red" }} /></div>\n<i>z</i>\n
+! | <div><Card style={{ color: "red" }} /></div>\n<i>z</i>\n

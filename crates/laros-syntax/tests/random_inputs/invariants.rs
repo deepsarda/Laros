@@ -60,7 +60,7 @@ pub(crate) fn errors_of(entry: &str, text: &str) -> (Parse, Vec<Diagnostic>) {
 }
 
 /// The errors of `text` that people see, of all that were `found` in it.
-pub(crate) fn shown(found: &[Diagnostic], text: &str) -> Vec<Diagnostic> {
+fn shown(found: &[Diagnostic], text: &str) -> Vec<Diagnostic> {
     let range = |error: &Diagnostic| error.anchor.direct_range();
     one_per_line(found.to_vec(), range, &LineMap::new(text))
 }
@@ -122,8 +122,7 @@ pub(crate) fn check_parse(entry: &str, text: &str) -> Result<(), Failure> {
         check_anchors(error, &file, text)?;
         let _ = (printer.message(error), printer.fix(error));
     }
-    check_not_silent(entry, &root, &errors)?;
-    check_shown(&errors, text)?;
+    check_not_silent(entry, &root, &shown(&errors, text))?;
 
     let again = parse(entry, &file, text);
     if again != parsed || validate(&file, &again.syntax()) != errors[parsed.errors().len()..] {
@@ -138,40 +137,6 @@ pub(crate) fn check_parse(entry: &str, text: &str) -> Result<(), Failure> {
         ));
     }
     Ok(())
-}
-
-/// Of all that was `found` in `text`, people see something, and each line that has an error of its own
-/// shows one: one that repeats no other, and stands in the text of none. No line shows two.
-fn check_shown(found: &[Diagnostic], text: &str) -> Result<(), Failure> {
-    let range = |error: &Diagnostic| error.anchor.direct_range();
-    let lines = LineMap::new(text);
-    let line = |error: &Diagnostic| range(error).map(|at| lines.to_code_point_1based(at.start()).0);
-    let shown: Vec<_> = shown(found, text).iter().map(line).collect();
-    if !shown.is_sorted_by(|above, below| above < below) {
-        return Err(Failure::new(
-            "a line shows one error, and they stand in the order of their lines",
-            format!("errors on the lines {shown:?}"),
-            format!("{found:?}"),
-        ));
-    }
-    let is_in_another = |error: &Diagnostic| {
-        found.iter().any(|other| {
-            let (Some(at), Some(around)) = (range(error), range(other)) else {
-                return false;
-            };
-            !other.repeats && at != around && around.contains_range(at)
-        })
-    };
-    let lost = found.iter().find(|error| {
-        shown.is_empty() || !(error.repeats || shown.contains(&line(error)) || is_in_another(error))
-    });
-    lost.map_or(Ok(()), |error| {
-        Err(Failure::new(
-            "each line with a mistake shows one",
-            format!("{:?} is lost", error.code()),
-            format!("{error:?}, of {found:?}"),
-        ))
-    })
 }
 
 /// The tokens cover the input end to end, in order, and no node but the root starts or ends

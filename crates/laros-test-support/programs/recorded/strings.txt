@@ -2,162 +2,162 @@ Strings in backticks over several lines.
 
 === Text that needs no other change
 --- file
-1 | string a = `\n  "one" "" two\n`\nstring b = "x"\n
-1 | string a = `\n  $5 $ {a} $\n`\nstring b = "x"\n
-1 | string a = `\n  ${id}\n`\nstring b = "x"\n
-1 | string a = `\n  ${user.name}${count + 1} ${f(a, b)} ${items[0]}\n`\nstring b = "x"\n
-1 | string a = `\n  \\"""\n`\nstring b = "x"\n
-1 | string a = `\n  \\${'a'}\n`\nstring b = "x"\n
-1 | string a = `\n  \\${id}\n`\nstring b = "x"\n
-1 | string a = `\n  \\\\ \\" \\$ \\n \\r \\t \\0 \\u{1F600} \\u{a}\n`\nstring b = "x"\n
-1 | string a = `one "one" "" two b\n  two`\nstring b = "x"\n
-1 | string a = `one $5 $ {a} $ b\n  two`\nstring b = "x"\n
-1 | string a = `one ${id} b\n  two`\nstring b = "x"\n
-1 | string a = `one ${user.name}${count + 1} ${f(a, b)} ${items[0]} b\n  two`\nstring b = "x"\n
-1 | string a = `one \\""" b\n  two`\nstring b = "x"\n
-1 | string a = `one \\${'a'} b\n  two`\nstring b = "x"\n
-1 | string a = `one \\${id} b\n  two`\nstring b = "x"\n
-1 | string a = `one \\\\ \\" \\$ \\n \\r \\t \\0 \\u{1F600} \\u{a} b\n  two`\nstring b = "x"\n
-1 | string a = `one\n  two "one" "" two b`\nstring b = "x"\n
-1 | string a = `one\n  two $5 $ {a} $ b`\nstring b = "x"\n
-1 | string a = `one\n  two ${id} b`\nstring b = "x"\n
-1 | string a = `one\n  two ${user.name}${count + 1} ${f(a, b)} ${items[0]} b`\nstring b = "x"\n
-1 | string a = `one\n  two \\""" b`\nstring b = "x"\n
-1 | string a = `one\n  two \\${'a'} b`\nstring b = "x"\n
-1 | string a = `one\n  two \\${id} b`\nstring b = "x"\n
-1 | string a = `one\n  two \\\\ \\" \\$ \\n \\r \\t \\0 \\u{1F600} \\u{a} b`\nstring b = "x"\n
-1 | string a = `one\r\n  "one" "" two b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  $5 $ {a} $ b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  ${id} b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  ${user.name}${count + 1} ${f(a, b)} ${items[0]} b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  \\""" b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  \\${'a'} b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  \\${id} b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  \\\\ \\" \\$ \\n \\r \\t \\0 \\u{1F600} \\u{a} b\r\n  two`\nstring b = "x"\n
+! | string a = `\n  "one" "" two\n`\nstring b = "x"\n
+! | string a = `\n  $5 $ {a} $\n`\nstring b = "x"\n
+! | string a = `\n  ${id}\n`\nstring b = "x"\n
+! | string a = `\n  ${user.name}${count + 1} ${f(a, b)} ${items[0]}\n`\nstring b = "x"\n
+! | string a = `\n  \\"""\n`\nstring b = "x"\n
+! | string a = `\n  \\${'a'}\n`\nstring b = "x"\n
+! | string a = `\n  \\${id}\n`\nstring b = "x"\n
+! | string a = `\n  \\\\ \\" \\$ \\n \\r \\t \\0 \\u{1F600} \\u{a}\n`\nstring b = "x"\n
+! | string a = `one "one" "" two b\n  two`\nstring b = "x"\n
+! | string a = `one $5 $ {a} $ b\n  two`\nstring b = "x"\n
+! | string a = `one ${id} b\n  two`\nstring b = "x"\n
+! | string a = `one ${user.name}${count + 1} ${f(a, b)} ${items[0]} b\n  two`\nstring b = "x"\n
+! | string a = `one \\""" b\n  two`\nstring b = "x"\n
+! | string a = `one \\${'a'} b\n  two`\nstring b = "x"\n
+! | string a = `one \\${id} b\n  two`\nstring b = "x"\n
+! | string a = `one \\\\ \\" \\$ \\n \\r \\t \\0 \\u{1F600} \\u{a} b\n  two`\nstring b = "x"\n
+! | string a = `one\n  two "one" "" two b`\nstring b = "x"\n
+! | string a = `one\n  two $5 $ {a} $ b`\nstring b = "x"\n
+! | string a = `one\n  two ${id} b`\nstring b = "x"\n
+! | string a = `one\n  two ${user.name}${count + 1} ${f(a, b)} ${items[0]} b`\nstring b = "x"\n
+! | string a = `one\n  two \\""" b`\nstring b = "x"\n
+! | string a = `one\n  two \\${'a'} b`\nstring b = "x"\n
+! | string a = `one\n  two \\${id} b`\nstring b = "x"\n
+! | string a = `one\n  two \\\\ \\" \\$ \\n \\r \\t \\0 \\u{1F600} \\u{a} b`\nstring b = "x"\n
+! | string a = `one\r\n  "one" "" two b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  $5 $ {a} $ b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  ${id} b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  ${user.name}${count + 1} ${f(a, b)} ${items[0]} b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  \\""" b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  \\${'a'} b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  \\${id} b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  \\\\ \\" \\$ \\n \\r \\t \\0 \\u{1F600} \\u{a} b\r\n  two`\nstring b = "x"\n
 
 === Escapes that Laros doesn't have
 --- file
-1 | string a = `\n  \\01\n`\nstring b = "x"\n
-1 | string a = `\n  \\`a\\`\n`\nstring b = "x"\n
-1 | string a = `\n  \\u0041\n`\nstring b = "x"\n
-1 | string a = `\n  \\u{0000041}\n`\nstring b = "x"\n
-1 | string a = `\n  \\u{110000}\n`\nstring b = "x"\n
-1 | string a = `\n  \\u{D800}\n`\nstring b = "x"\n
-1 | string a = `\n  \\u{}\n`\nstring b = "x"\n
-1 | string a = `\n  \\v\n`\nstring b = "x"\n
-1 | string a = `\n  \\x41\n`\nstring b = "x"\n
-1 | string a = `\n  a \\\n\n`\nstring b = "x"\n
-1 | string a = `\n  don\\'t\n`\nstring b = "x"\n
-1 | string a = `one \\01 b\n  two`\nstring b = "x"\n
-1 | string a = `one \\`a\\` b\n  two`\nstring b = "x"\n
-1 | string a = `one \\u0041 b\n  two`\nstring b = "x"\n
-1 | string a = `one \\u{0000041} b\n  two`\nstring b = "x"\n
-1 | string a = `one \\u{110000} b\n  two`\nstring b = "x"\n
-1 | string a = `one \\u{D800} b\n  two`\nstring b = "x"\n
-1 | string a = `one \\u{} b\n  two`\nstring b = "x"\n
-1 | string a = `one \\v b\n  two`\nstring b = "x"\n
-1 | string a = `one \\x41 b\n  two`\nstring b = "x"\n
-1 | string a = `one a \\\n b\n  two`\nstring b = "x"\n
-1 | string a = `one don\\'t b\n  two`\nstring b = "x"\n
-1 | string a = `one\n  two \\01 b`\nstring b = "x"\n
-1 | string a = `one\n  two \\`a\\` b`\nstring b = "x"\n
-1 | string a = `one\n  two \\u0041 b`\nstring b = "x"\n
-1 | string a = `one\n  two \\u{0000041} b`\nstring b = "x"\n
-1 | string a = `one\n  two \\u{110000} b`\nstring b = "x"\n
-1 | string a = `one\n  two \\u{D800} b`\nstring b = "x"\n
-1 | string a = `one\n  two \\u{} b`\nstring b = "x"\n
-1 | string a = `one\n  two \\v b`\nstring b = "x"\n
-1 | string a = `one\n  two \\x41 b`\nstring b = "x"\n
-1 | string a = `one\n  two a \\\n b`\nstring b = "x"\n
-1 | string a = `one\n  two don\\'t b`\nstring b = "x"\n
-1 | string a = `one\r\n  \\01 b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  \\`a\\` b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  \\u0041 b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  \\u{0000041} b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  \\u{110000} b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  \\u{D800} b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  \\u{} b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  \\v b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  \\x41 b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  a \\\n b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  don\\'t b\r\n  two`\nstring b = "x"\n
+! | string a = `\n  \\01\n`\nstring b = "x"\n
+! | string a = `\n  \\`a\\`\n`\nstring b = "x"\n
+! | string a = `\n  \\u0041\n`\nstring b = "x"\n
+! | string a = `\n  \\u{0000041}\n`\nstring b = "x"\n
+! | string a = `\n  \\u{110000}\n`\nstring b = "x"\n
+! | string a = `\n  \\u{D800}\n`\nstring b = "x"\n
+! | string a = `\n  \\u{}\n`\nstring b = "x"\n
+! | string a = `\n  \\v\n`\nstring b = "x"\n
+! | string a = `\n  \\x41\n`\nstring b = "x"\n
+! | string a = `\n  a \\\n\n`\nstring b = "x"\n
+! | string a = `\n  don\\'t\n`\nstring b = "x"\n
+! | string a = `one \\01 b\n  two`\nstring b = "x"\n
+! | string a = `one \\`a\\` b\n  two`\nstring b = "x"\n
+! | string a = `one \\u0041 b\n  two`\nstring b = "x"\n
+! | string a = `one \\u{0000041} b\n  two`\nstring b = "x"\n
+! | string a = `one \\u{110000} b\n  two`\nstring b = "x"\n
+! | string a = `one \\u{D800} b\n  two`\nstring b = "x"\n
+! | string a = `one \\u{} b\n  two`\nstring b = "x"\n
+! | string a = `one \\v b\n  two`\nstring b = "x"\n
+! | string a = `one \\x41 b\n  two`\nstring b = "x"\n
+! | string a = `one a \\\n b\n  two`\nstring b = "x"\n
+! | string a = `one don\\'t b\n  two`\nstring b = "x"\n
+! | string a = `one\n  two \\01 b`\nstring b = "x"\n
+! | string a = `one\n  two \\`a\\` b`\nstring b = "x"\n
+! | string a = `one\n  two \\u0041 b`\nstring b = "x"\n
+! | string a = `one\n  two \\u{0000041} b`\nstring b = "x"\n
+! | string a = `one\n  two \\u{110000} b`\nstring b = "x"\n
+! | string a = `one\n  two \\u{D800} b`\nstring b = "x"\n
+! | string a = `one\n  two \\u{} b`\nstring b = "x"\n
+! | string a = `one\n  two \\v b`\nstring b = "x"\n
+! | string a = `one\n  two \\x41 b`\nstring b = "x"\n
+! | string a = `one\n  two a \\\n b`\nstring b = "x"\n
+! | string a = `one\n  two don\\'t b`\nstring b = "x"\n
+! | string a = `one\r\n  \\01 b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  \\`a\\` b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  \\u0041 b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  \\u{0000041} b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  \\u{110000} b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  \\u{D800} b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  \\u{} b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  \\v b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  \\x41 b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  a \\\n b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  don\\'t b\r\n  two`\nstring b = "x"\n
 
 === Three double quotes in the text
 --- file
-1 | string a = `\n  """\n`\nstring b = "x"\n
-1 | string a = `\n  """a"""\n`\nstring b = "x"\n
-1 | string a = `\n  a""""b\n`\nstring b = "x"\n
-1 | string a = `one """ b\n  two`\nstring b = "x"\n
-1 | string a = `one """a""" b\n  two`\nstring b = "x"\n
-1 | string a = `one a""""b b\n  two`\nstring b = "x"\n
-1 | string a = `one\n  two """ b`\nstring b = "x"\n
-1 | string a = `one\n  two """a""" b`\nstring b = "x"\n
-1 | string a = `one\n  two a""""b b`\nstring b = "x"\n
-1 | string a = `one\r\n  """ b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  """a""" b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  a""""b b\r\n  two`\nstring b = "x"\n
+! | string a = `\n  """\n`\nstring b = "x"\n
+! | string a = `\n  """a"""\n`\nstring b = "x"\n
+! | string a = `\n  a""""b\n`\nstring b = "x"\n
+! | string a = `one """ b\n  two`\nstring b = "x"\n
+! | string a = `one """a""" b\n  two`\nstring b = "x"\n
+! | string a = `one a""""b b\n  two`\nstring b = "x"\n
+! | string a = `one\n  two """ b`\nstring b = "x"\n
+! | string a = `one\n  two """a""" b`\nstring b = "x"\n
+! | string a = `one\n  two a""""b b`\nstring b = "x"\n
+! | string a = `one\r\n  """ b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  """a""" b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  a""""b b\r\n  two`\nstring b = "x"\n
 
 === Code in `${ }` that's wrong, or that stands on several lines
 --- file
-1 | string a = `\n  ${'\\x41'}\n`\nstring b = "x"\n
-1 | string a = `\n  ${'a'}\n`\nstring b = "x"\n
-1 | string a = `\n  ${\n    id\n  }\n`\nstring b = "x"\n
-1 | string a = `\n  ${f('"""')}\n`\nstring b = "x"\n
-1 | string a = `\n  ${f(\n    id)}\n`\nstring b = "x"\n
-1 | string a = `\n  ${items.map((i) => `<li>${i}</li>`)}\n`\nstring b = "x"\n
-1 | string a = `\n  ${items.map((i) => `\n    <li>${i}</li>\n  `)}\n`\nstring b = "x"\n
-1 | string a = `\n  ${ok ? `a` : `b`}\n`\nstring b = "x"\n
-1 | string a = `\n  ${}\n`\nstring b = "x"\n
-1 | string a = `one ${'\\x41'} b\n  two`\nstring b = "x"\n
-1 | string a = `one ${'a'} b\n  two`\nstring b = "x"\n
-1 | string a = `one ${\n    id\n  } b\n  two`\nstring b = "x"\n
-1 | string a = `one ${f('"""')} b\n  two`\nstring b = "x"\n
-1 | string a = `one ${f(\n    id)} b\n  two`\nstring b = "x"\n
-1 | string a = `one ${items.map((i) => `<li>${i}</li>`)} b\n  two`\nstring b = "x"\n
-1 | string a = `one ${items.map((i) => `\n    <li>${i}</li>\n  `)} b\n  two`\nstring b = "x"\n
-1 | string a = `one ${ok ? `a` : `b`} b\n  two`\nstring b = "x"\n
-1 | string a = `one ${} b\n  two`\nstring b = "x"\n
-1 | string a = `one\n  two ${'\\x41'} b`\nstring b = "x"\n
-1 | string a = `one\n  two ${'a'} b`\nstring b = "x"\n
-1 | string a = `one\n  two ${\n    id\n  } b`\nstring b = "x"\n
-1 | string a = `one\n  two ${f('"""')} b`\nstring b = "x"\n
-1 | string a = `one\n  two ${f(\n    id)} b`\nstring b = "x"\n
-1 | string a = `one\n  two ${items.map((i) => `<li>${i}</li>`)} b`\nstring b = "x"\n
-1 | string a = `one\n  two ${items.map((i) => `\n    <li>${i}</li>\n  `)} b`\nstring b = "x"\n
-1 | string a = `one\n  two ${ok ? `a` : `b`} b`\nstring b = "x"\n
-1 | string a = `one\n  two ${} b`\nstring b = "x"\n
-1 | string a = `one\r\n  ${'\\x41'} b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  ${'a'} b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  ${\n    id\n  } b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  ${f('"""')} b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  ${f(\n    id)} b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  ${items.map((i) => `<li>${i}</li>`)} b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  ${items.map((i) => `\n    <li>${i}</li>\n  `)} b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  ${ok ? `a` : `b`} b\r\n  two`\nstring b = "x"\n
-1 | string a = `one\r\n  ${} b\r\n  two`\nstring b = "x"\n
+! | string a = `\n  ${'\\x41'}\n`\nstring b = "x"\n
+! | string a = `\n  ${'a'}\n`\nstring b = "x"\n
+! | string a = `\n  ${\n    id\n  }\n`\nstring b = "x"\n
+! | string a = `\n  ${f('"""')}\n`\nstring b = "x"\n
+! | string a = `\n  ${f(\n    id)}\n`\nstring b = "x"\n
+! | string a = `\n  ${items.map((i) => `<li>${i}</li>`)}\n`\nstring b = "x"\n
+! | string a = `\n  ${items.map((i) => `\n    <li>${i}</li>\n  `)}\n`\nstring b = "x"\n
+! | string a = `\n  ${ok ? `a` : `b`}\n`\nstring b = "x"\n
+! | string a = `\n  ${}\n`\nstring b = "x"\n
+! | string a = `one ${'\\x41'} b\n  two`\nstring b = "x"\n
+! | string a = `one ${'a'} b\n  two`\nstring b = "x"\n
+! | string a = `one ${\n    id\n  } b\n  two`\nstring b = "x"\n
+! | string a = `one ${f('"""')} b\n  two`\nstring b = "x"\n
+! | string a = `one ${f(\n    id)} b\n  two`\nstring b = "x"\n
+! | string a = `one ${items.map((i) => `<li>${i}</li>`)} b\n  two`\nstring b = "x"\n
+! | string a = `one ${items.map((i) => `\n    <li>${i}</li>\n  `)} b\n  two`\nstring b = "x"\n
+! | string a = `one ${ok ? `a` : `b`} b\n  two`\nstring b = "x"\n
+! | string a = `one ${} b\n  two`\nstring b = "x"\n
+! | string a = `one\n  two ${'\\x41'} b`\nstring b = "x"\n
+! | string a = `one\n  two ${'a'} b`\nstring b = "x"\n
+! | string a = `one\n  two ${\n    id\n  } b`\nstring b = "x"\n
+! | string a = `one\n  two ${f('"""')} b`\nstring b = "x"\n
+! | string a = `one\n  two ${f(\n    id)} b`\nstring b = "x"\n
+! | string a = `one\n  two ${items.map((i) => `<li>${i}</li>`)} b`\nstring b = "x"\n
+! | string a = `one\n  two ${items.map((i) => `\n    <li>${i}</li>\n  `)} b`\nstring b = "x"\n
+! | string a = `one\n  two ${ok ? `a` : `b`} b`\nstring b = "x"\n
+! | string a = `one\n  two ${} b`\nstring b = "x"\n
+! | string a = `one\r\n  ${'\\x41'} b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  ${'a'} b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  ${\n    id\n  } b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  ${f('"""')} b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  ${f(\n    id)} b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  ${items.map((i) => `<li>${i}</li>`)} b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  ${items.map((i) => `\n    <li>${i}</li>\n  `)} b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  ${ok ? `a` : `b`} b\r\n  two`\nstring b = "x"\n
+! | string a = `one\r\n  ${} b\r\n  two`\nstring b = "x"\n
 
 === A `${` left open above the last line
 --- file
 - | string a = "x"\nstring b = "x"\n
-1 | string a = `one ${f(id\n  two`\nstring b = "x"\n
-1 | string a = `one ${id\n  two`\nstring b = "x"\n
-1 | string a = `one ${id\r\n  two`\nstring b = "x"\n
-1 | string a = `one\n  two ${id\n  three\n`\nstring b = "x"\n
+! | string a = `one ${f(id\n  two`\nstring b = "x"\n
+! | string a = `one ${id\n  two`\nstring b = "x"\n
+! | string a = `one ${id\r\n  two`\nstring b = "x"\n
+! | string a = `one\n  two ${id\n  three\n`\nstring b = "x"\n
 
 === Several of these in one string
 --- file
-1 | string a = `""" b ${'a'}\n  """ b ${'a'}`\nstring b = "x"\n
-1 | string a = `""" b \\x41 b ${'a'}\n  """ b \\x41 b ${'a'}`\nstring b = "x"\n
-1 | string a = `""" b \\x41\n  """ b \\x41`\nstring b = "x"\n
-1 | string a = `"""\n  """`\nstring b = "x"\n
-1 | string a = `${'a'} b """\n  ${'a'} b """`\nstring b = "x"\n
-1 | string a = `${'a'} b \\x41 b """\n  ${'a'} b \\x41 b """`\nstring b = "x"\n
-1 | string a = `${'a'} b \\x41\n  ${'a'} b \\x41`\nstring b = "x"\n
-1 | string a = `${'a'}\n  ${'a'}`\nstring b = "x"\n
-1 | string a = `\\x41 b """\n  \\x41 b """`\nstring b = "x"\n
-1 | string a = `\\x41 b ${'a'}\n  \\x41 b ${'a'}`\nstring b = "x"\n
-1 | string a = `\\x41\n  \\x41`\nstring b = "x"\n
-1 | string a = `\n  `\nstring b = "x"\n
+! | string a = `""" b ${'a'}\n  """ b ${'a'}`\nstring b = "x"\n
+! | string a = `""" b \\x41 b ${'a'}\n  """ b \\x41 b ${'a'}`\nstring b = "x"\n
+! | string a = `""" b \\x41\n  """ b \\x41`\nstring b = "x"\n
+! | string a = `"""\n  """`\nstring b = "x"\n
+! | string a = `${'a'} b """\n  ${'a'} b """`\nstring b = "x"\n
+! | string a = `${'a'} b \\x41 b """\n  ${'a'} b \\x41 b """`\nstring b = "x"\n
+! | string a = `${'a'} b \\x41\n  ${'a'} b \\x41`\nstring b = "x"\n
+! | string a = `${'a'}\n  ${'a'}`\nstring b = "x"\n
+! | string a = `\\x41 b """\n  \\x41 b """`\nstring b = "x"\n
+! | string a = `\\x41 b ${'a'}\n  \\x41 b ${'a'}`\nstring b = "x"\n
+! | string a = `\\x41\n  \\x41`\nstring b = "x"\n
+! | string a = `\n  `\nstring b = "x"\n
 
 === The same text in backticks and between triple quotes
 --- file
@@ -166,8 +166,8 @@ Strings in backticks over several lines.
 - | string a = """\n  one @{id}\n  two\n  """\nstring b = "x"\n
 - | string a = """\n  one \\"""\n  two\n  """\nstring b = "x"\n
 - | string a = """\n  one\n  two\n  """\nstring b = "x"\n
-1 | string a = `${ok ? `a` : `b`}\n  ${f(\n    id)}`\nstring b = "x"\n
-1 | string a = `\\x41 don\\'t\n  \\`two\\``\nstring b = "x"\n
-1 | string a = `\n  one\n  two\n`\nstring b = "x"\n
-1 | string a = `one """\n  two`\nstring b = "x"\n
-1 | string a = `one ${id}\n  two`\nstring b = "x"\n
+! | string a = `${ok ? `a` : `b`}\n  ${f(\n    id)}`\nstring b = "x"\n
+! | string a = `\\x41 don\\'t\n  \\`two\\``\nstring b = "x"\n
+! | string a = `\n  one\n  two\n`\nstring b = "x"\n
+! | string a = `one """\n  two`\nstring b = "x"\n
+! | string a = `one ${id}\n  two`\nstring b = "x"\n

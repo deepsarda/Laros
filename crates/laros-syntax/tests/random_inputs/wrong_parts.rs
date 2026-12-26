@@ -368,14 +368,6 @@ impl Separators {
     }
 }
 
-/// Whether `kind` holds items that a line break separates.
-pub(crate) const fn holds_lines(kind: K) -> bool {
-    matches!(
-        Separators::of(kind),
-        Some(Separators::Lines | Separators::Fields)
-    )
-}
-
 /// Whether `kind` is an expression's node.
 pub(crate) fn is_value(kind: K) -> bool {
     ast::Expr::can_cast(kind)
