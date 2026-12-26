@@ -14,6 +14,24 @@ expression: trees
   SOURCE_FILE[ELEMENT[START_TAG[< p >] CONTENT[INSERTION_EXPR[@{ EXPR_STMT[BIN_EXPR[FIELD_EXPR[PATH_EXPR[a] . b] ?? PATH_EXPR[c]]] }]] END_TAG[</ p >]]]
 "<p>@{save(a, b)}</p>"
   SOURCE_FILE[ELEMENT[START_TAG[< p >] CONTENT[INSERTION_EXPR[@{ EXPR_STMT[CALL_EXPR[PATH_EXPR[save] ARG_LIST[( ARG[PATH_EXPR[a]] , ARG[PATH_EXPR[b]] )]]] }]] END_TAG[</ p >]]]
+"<p>@{f(\"one two three four\").g(<b>x</b>)}</p>"
+  SOURCE_FILE[ELEMENT[START_TAG[< p >] CONTENT[INSERTION_EXPR[@{ EXPR_STMT[CALL_EXPR[FIELD_EXPR[CALL_EXPR[PATH_EXPR[f] ARG_LIST[( ARG[STRING_EXPR[" one two three four "]] )]] . g] ARG_LIST[( ARG[ELEMENT[START_TAG[< b >] CONTENT[x] END_TAG[</ b >]]] )]]] }]] END_TAG[</ p >]]]
+"<p title=@{f(\"one two three four\").g(<b>x</b>)}>a</p>"
+  SOURCE_FILE[ELEMENT[START_TAG[< p TAG_ATTRIBUTE[title = ATTR_VALUE_HOLE[INSERTION_EXPR[@{ EXPR_STMT[CALL_EXPR[FIELD_EXPR[CALL_EXPR[PATH_EXPR[f] ARG_LIST[( ARG[STRING_EXPR[" one two three four "]] )]] . g] ARG_LIST[( ARG[ELEMENT[START_TAG[< b >] CONTENT[x] END_TAG[</ b >]]] )]]] }]]] >] CONTENT[a] END_TAG[</ p >]]]
+"<p>@{f(\"one two three four\") is B && g(<b>x</b>)}</p>"
+  SOURCE_FILE[ELEMENT[START_TAG[< p >] CONTENT[INSERTION_EXPR[@{ EXPR_STMT[BIN_EXPR[IS_EXPR[CALL_EXPR[PATH_EXPR[f] ARG_LIST[( ARG[STRING_EXPR[" one two three four "]] )]] is NAME_TYPE[B]] && CALL_EXPR[PATH_EXPR[g] ARG_LIST[( ARG[ELEMENT[START_TAG[< b >] CONTENT[x] END_TAG[</ b >]]] )]]]] }]] END_TAG[</ p >]]]
+"<p>@{l.map(( T t ) => t.name).map((T n) => <li>@{n}</li>)}</p>"
+  SOURCE_FILE[ELEMENT[START_TAG[< p >] CONTENT[INSERTION_EXPR[@{ EXPR_STMT[CALL_EXPR[FIELD_EXPR[CALL_EXPR[FIELD_EXPR[PATH_EXPR[l] . map] ARG_LIST[( ARG[LAMBDA_EXPR[PARAM_LIST[( PARAM[NAME_TYPE[T] NAME_DEF[t]] )] => FIELD_EXPR[PATH_EXPR[t] . name]]] )]] . map] ARG_LIST[( ARG[LAMBDA_EXPR[PARAM_LIST[( PARAM[NAME_TYPE[T] NAME_DEF[n]] )] => ELEMENT[START_TAG[< li >] CONTENT[INSERTION_EXPR[@{ EXPR_STMT[PATH_EXPR[n]] }]] END_TAG[</ li >]]]] )]]] }]] END_TAG[</ p >]]]
+"<p>@{raise a.b(<i>x</i>)}</p>"
+  SOURCE_FILE[ELEMENT[START_TAG[< p >] CONTENT[INSERTION_EXPR[@{ EXPR_STMT[RAISE_EXPR[raise CALL_EXPR[FIELD_EXPR[PATH_EXPR[a] . b] ARG_LIST[( ARG[ELEMENT[START_TAG[< i >] CONTENT[x] END_TAG[</ i >]]] )]]]] }]] END_TAG[</ p >]]]
+"<p>@{raise a > f(<b>x</b>)}</p>"
+  SOURCE_FILE[ELEMENT[START_TAG[< p >] CONTENT[INSERTION_EXPR[@{ EXPR_STMT[RAISE_EXPR[raise BIN_EXPR[PATH_EXPR[a] > CALL_EXPR[PATH_EXPR[f] ARG_LIST[( ARG[ELEMENT[START_TAG[< b >] CONTENT[x] END_TAG[</ b >]]] )]]]]] }]] END_TAG[</ p >]]]
+"<p>@{raise a > b + \"@{\" @{c}\"}\"}</p>"
+  SOURCE_FILE[ELEMENT[START_TAG[< p >] CONTENT[INSERTION_EXPR[@{ EXPR_STMT[RAISE_EXPR[raise BIN_EXPR[PATH_EXPR[a] > BIN_EXPR[PATH_EXPR[b] + STRING_EXPR[" STRING_INTERP[@{ STRING_EXPR["   STRING_INTERP[@{ PATH_EXPR[c] }] "] }] "]]]]] }]] END_TAG[</ p >]]]
+"<p>@{if (a) f(\"one two\") else <b>x</b>}</p>"
+  SOURCE_FILE[ELEMENT[START_TAG[< p >] CONTENT[INSERTION_EXPR[@{ EXPR_STMT[IF_EXPR[if CONDITION[( PATH_EXPR[a] )] CALL_EXPR[PATH_EXPR[f] ARG_LIST[( ARG[STRING_EXPR[" one two "]] )]] ELSE_BRANCH[else ELEMENT[START_TAG[< b >] CONTENT[x] END_TAG[</ b >]]]]] }]] END_TAG[</ p >]]]
+"<p>@{Todo first = l.at(0)\n f(first, <b>x</b>)}</p>"
+  SOURCE_FILE[ELEMENT[START_TAG[< p >] CONTENT[INSERTION_EXPR[@{ VALUE_DECL[NAME_TYPE[Todo] NAME_DEF[first] = CALL_EXPR[FIELD_EXPR[PATH_EXPR[l] . at] ARG_LIST[( ARG[LITERAL_EXPR[0]] )]]] EXPR_STMT[CALL_EXPR[PATH_EXPR[f] ARG_LIST[( ARG[PATH_EXPR[first]] , ARG[ELEMENT[START_TAG[< b >] CONTENT[x] END_TAG[</ b >]]] )]]] }]] END_TAG[</ p >]]]
 "@if (a && b) {<p>a</p>}"
   SOURCE_FILE[MARKUP_IF[@if CONDITION[( BIN_EXPR[PATH_EXPR[a] && PATH_EXPR[b]] )] BLOCK[{ EXPR_STMT[ELEMENT[START_TAG[< p >] CONTENT[a] END_TAG[</ p >]]] }]]]
 "@for (Todo t of todos; key t.id) {<p>a</p>}"

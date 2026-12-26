@@ -8,6 +8,8 @@ use crate::SyntaxKind;
 use crate::lexer::{
     Mode, starts_at_keyword, starts_hole, starts_tag, starts_tag_in_code, tag_name_len,
 };
+use crate::parser::ahead::code_at;
+use crate::parser::closes::continues_value;
 use crate::parser::{ClosingTags, HoleEnd, Nest, Parser, expr, stmt};
 
 use super::next_attribute::{attributes_at, name_at_end};
@@ -174,17 +176,17 @@ fn code_end(p: &Parser<'_>, place: InsertionIn) -> CodeEnd {
     let (line, end) = scan_line(p, start, place);
     let at = start + line.len();
     let rest = p.rest_in_reach(at);
+    let below = at + rest.len() - rest.trim_start().len();
     if end == LineEnd::Closed && rest.starts_with('}') {
         CodeEnd::Closed(at)
     } else if end == LineEnd::TagGoesOn {
         CodeEnd::TagGoesOn(start + line.trim_end().len())
-    } else if is_left_open(line, end, rest) {
+    } else if is_left_open(p, line, end, below) {
         CodeEnd::LeftOpen
     } else if place == InsertionIn::Tag && end == LineEnd::InTheHole && line.trim().is_empty() {
         // All of its code stands below. There only the tag tells that it's left open.
-        let start = at + rest.len() - rest.trim_start().len();
-        match scan_line(p, start, place) {
-            (line, LineEnd::TagGoesOn) => CodeEnd::TagGoesOn(start + line.trim_end().len()),
+        match scan_line(p, below, place) {
+            (line, LineEnd::TagGoesOn) => CodeEnd::TagGoesOn(below + line.trim_end().len()),
             _ => CodeEnd::Unsure,
         }
     } else {
@@ -194,20 +196,21 @@ fn code_end(p: &Parser<'_>, place: InsertionIn) -> CodeEnd {
 
 /// Whether the `@{` whose code's first line is `line`, which comes to `end`, is certainly never
 /// closed: a closing tag stands in that code, or starts the next line, or the line ends after a
-/// complete value, with no bracket of its own open, and what follows, in `rest`, is the markup
+/// complete value, with no bracket of its own open, and what follows, at byte `below`, is the markup
 /// around it: a tag, an `@` keyword, or words before one of those or the file's end rather than
 /// before a `}`.
 ///
 /// It says no to one with a `{` of its own open as well, which its code ends and reports with it.
 /// And it says no where the code could still go on, so no hole that closes is ever cut: after an
 /// operator, a `(` or a declaration, whose value, or the insertion's, may stand on the next line;
-/// after the start of a declaration that [goes on](goes_on_as_a_declaration) there; and where it
-/// can't tell, at a comment, a tag or a string of several lines inside the hole.
-fn is_left_open(line: &str, end: LineEnd, rest: &str) -> bool {
-    let below = rest.trim_start();
+/// before an operator there; after the start of a declaration that
+/// [goes on](goes_on_as_a_declaration) there; and where it can't tell, at a comment, a tag or a
+/// string of several lines inside the hole.
+fn is_left_open(p: &Parser<'_>, line: &str, end: LineEnd, below: usize) -> bool {
+    let next = p.rest_in_reach(below);
     match end {
         LineEnd::ClosingTag => return true,
-        LineEnd::InTheHole | LineEnd::InABracket if below.starts_with("</") => return true,
+        LineEnd::InTheHole | LineEnd::InABracket if next.starts_with("</") => return true,
         LineEnd::Closed | LineEnd::TagGoesOn | LineEnd::InABracket | LineEnd::Unsure => {
             return false;
         }
@@ -220,19 +223,18 @@ fn is_left_open(line: &str, end: LineEnd, rest: &str) -> bool {
     let value = value.unwrap_or(code).trim_end();
     // No tag is the member a `.` names.
     if value.ends_with('.') {
-        return starts_markup(below);
+        return starts_markup(next);
     }
-    if !ends_a_value(value) || starts_more_than_a_value(value) || goes_on_as_a_declaration(below) {
+    if !ends_a_value(value) || starts_more_than_a_value(value) || goes_on_as_a_declaration(next) {
         return false;
     }
-    if starts_markup(below) && !compares(below) {
+    if starts_markup(next) && !compares(p, below) {
         return true;
     }
-    // Words there, or already on its line (`Hello @{name and more`), are text: no operator joins
-    // them to the value.
-    let first_word = below.split(|c| !is_word_char(c)).next().unwrap_or_default();
-    let words_below = !has_tag_end && !matches!(first_word, "" | "is" | "else");
-    (words_below || holds_two_words(value)) && !reaches_a_close(below)
+    // Below a whole value, a word is text, unless it's an operator, like `is`.
+    let has_words =
+        next.starts_with(is_word_char) && !continues_value(code_at(p, below).kind, true);
+    !has_tag_end && has_words && !reaches_a_close(p, below)
 }
 
 /// Whether the text `next`, at a line's start, starts what only markup can hold.
@@ -242,11 +244,13 @@ fn starts_markup(next: &str) -> bool {
         || starts_at_keyword(next, 0)
 }
 
-/// Whether the text `next`, at a line's start below a value, goes on with it by the `<>` of another
-/// language: a blank stands after the sign, and the hole closes after its right side.
-fn compares(next: &str) -> bool {
-    next.strip_prefix("<>")
-        .is_some_and(|right| right.starts_with([' ', '\t']) && reaches_a_close(right))
+/// Whether the text at byte `below`, at a line's start below a value, goes on with it by the `<>` of
+/// another language: a blank stands after the sign, and the hole closes after its right side.
+fn compares(p: &Parser<'_>, below: usize) -> bool {
+    let sign = "<>";
+    let right = p.rest_in_reach(below).strip_prefix(sign);
+    right.is_some_and(|right| right.starts_with([' ', '\t']))
+        && reaches_a_close(p, below + sign.len())
 }
 
 const fn is_word_char(c: char) -> bool {
@@ -278,33 +282,20 @@ fn starts_more_than_a_value(code: &str) -> bool {
     assigns || words.any(|word| matches!(word, "if" | "else" | "match" | "is"))
 }
 
-/// Whether two words stand side by side in `code`, as no value has them but after `await`.
-fn holds_two_words(code: &str) -> bool {
-    let words: Vec<&str> = code
-        .split([' ', '\t'])
-        .filter(|word| !word.is_empty())
-        .collect();
-    words.windows(2).any(|pair| {
-        let [left, right] = pair else { return false };
-        left.chars().all(is_word_char) && *left != "await" && right.chars().all(is_word_char)
-    })
-}
-
-/// Whether a `}` comes in `text` before the next tag or `@`, where a hole left open above it
-/// may close after all. If it does, `text` is code: what stands in a string or a comment there
+/// Whether a `}` comes at or after byte `at` before the next tag or `@`, where a hole left open above it
+/// may close after all. If it does, what's there is code: what stands in a string or a comment there
 /// decides nothing, nor does the `<` of `List<number>`.
-fn reaches_a_close(text: &str) -> bool {
-    let mut at = 0;
+fn reaches_a_close(p: &Parser<'_>, mut at: usize) -> bool {
+    let text = p.text_in_reach();
     while let Some(next) = text[at..].find(['}', '@', '<', '"']) {
         at += next;
         let rest = &text[at..];
-        at += match rest.as_bytes()[0] {
+        at = match rest.as_bytes()[0] {
             b'}' => return true,
             b'@' => return false,
-            b'"' if text[..at].ends_with('\\') => 1,
-            b'"' => string_len(rest),
+            b'"' if !text[..at].ends_with('\\') => end_of_string(p, at).unwrap_or(at + 1),
             _ if rest.starts_with("<!--") => match rest.find("-->") {
-                Some(end) => end + "-->".len(),
+                Some(end) => at + end + "-->".len(),
                 None => return false,
             },
             _ if rest.starts_with("</") => return false,
@@ -313,30 +304,17 @@ fn reaches_a_close(text: &str) -> bool {
             _ if starts_tag_in_code(rest, 0) && !text[..at].ends_with(is_word_char) => {
                 return false;
             }
-            _ => 1,
+            _ => at + 1,
         };
     }
     false
 }
 
-/// How long the string is that opens at the start of `text`, with its quotes. A quote that no
-/// other closes, on its line or, for a `"""`, anywhere, is a character of a text.
-fn string_len(text: &str) -> usize {
-    const MULTILINE: &str = "\"\"\"";
-    if let Some(inside) = text.strip_prefix(MULTILINE) {
-        let end = inside.find(MULTILINE);
-        return MULTILINE.len() + end.map_or(0, |end| end + MULTILINE.len());
-    }
-    let mut after_backslash = false;
-    let end = text[1..].find(|c| {
-        let ends = c == '\n' || (c == '"' && !after_backslash);
-        after_backslash = c == '\\' && !after_backslash;
-        ends
-    });
-    match end {
-        Some(end) if text[1 + end..].starts_with('"') => end + 2,
-        _ => 1,
-    }
+/// Where the string ends whose `"` stands at byte `at`, with whatever its `@{ }`s hold. A quote that no
+/// other closes is a character of a text.
+fn end_of_string(p: &Parser<'_>, at: usize) -> Option<usize> {
+    let string = code_at(p, at);
+    (string.kind == SyntaxKind::STRING_CLOSE).then_some(string.end)
 }
 
 /// What the first line of a hole's code comes to.
@@ -372,7 +350,7 @@ fn scan_line<'a>(p: &Parser<'a>, start: usize, place: InsertionIn) -> (&'a str, 
     let mut in_tag = place == InsertionIn::Tag;
     // Where the last attributes looked at end, which aren't the tag's.
     let mut looked_to = 0;
-    // What closes each bracket open, innermost last; a `"` for a string, whose `@{` opens code.
+    // What closes each bracket open, innermost last; a `"` for a string left open, whose `@{` opens code.
     let mut open = Vec::new();
     let mut at = 0;
     let end = loop {
@@ -394,9 +372,6 @@ fn scan_line<'a>(p: &Parser<'a>, start: usize, place: InsertionIn) -> (&'a str, 
         };
         if open.last() == Some(&b'"') {
             match byte {
-                b'"' => {
-                    open.pop();
-                }
                 b'\\' if rest.get(1) != Some(&b'\n') => at += 1,
                 _ if starts_hole(rest) => {
                     open.push(b'}');
@@ -409,7 +384,13 @@ fn scan_line<'a>(p: &Parser<'a>, start: usize, place: InsertionIn) -> (&'a str, 
         }
         match byte {
             b'"' if rest.starts_with(b"\"\"\"") => break LineEnd::Unsure,
-            b'"' => open.push(b'"'),
+            b'"' => {
+                if let Some(end) = end_of_string(p, start + at) {
+                    at = end - start;
+                    continue;
+                }
+                open.push(b'"');
+            }
             b'(' => open.push(b')'),
             b'[' => open.push(b']'),
             b'{' => open.push(b'}'),

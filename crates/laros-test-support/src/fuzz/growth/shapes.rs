@@ -312,6 +312,11 @@ const COMBINED: &[Shape] = &[
     nest("type tests of unclosed calls", 1, [BODY, " is f(a: ", "", "", "\n}\n"]),
     row("backquotes before comparisons in a hole", ["component A() {\n  <p>@{ ", "`A< ", " }</p>\n}\n"]),
     row("comparisons in a hole", ["component A() {\n  <p>@{ ", "A<b ", " }</p>\n}\n"]),
+    row("strings of a hole that goes on below", ["component C() {\n<p>@{f(", "\"a @{b}\", ", "1)\n.g(<b>x</b>)}</p>\n}\n"]),
+    row("strings below a hole left open", ["component C() {\n<p>@{a\nb ", "\"c @{d}\" ", "</p>\n}\n"]),
+    row("holes left open above a string", [TEXT, "@{a\nb \"c } d\" ", "</p>\n}\n"]),
+    nest("strings of a page's hole in each other", 1, [TEXT, "@{\"", "1", "\"}", "</p>\n}\n"]),
+    nest("elements in the strings of page holes", 3, [UI, "<p>@{\"@{", "1", "}\"}</p>", "\n}\n"]),
 ];
 
 /// What each line leaves open in a string's hole or in braces. A search for where that ends once went on

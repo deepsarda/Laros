@@ -9,6 +9,7 @@ use laros_diagnostics::{
 };
 
 use super::{left_open, quoted_value_left_open};
+use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
 use crate::recovery::assert_the_first_is_shown;
 use crate::{Checked, Diag, Entry, assert_parse, at, check, diag};
@@ -132,6 +133,35 @@ fn a_hole_ends_with_its_line_and_the_text_below_it_is_text() {
         "text_below_a_hole_left_open",
         "<p>Hello @{name\n  and more</p>",
     );
+}
+
+/// The `}` of a string's own hole there closes nothing, nor does one in that hole's string.
+#[test]
+fn words_below_a_hole_left_open_are_text_whatever_strings_they_hold() {
+    let codes = [
+        "name",
+        "count + 1",
+        "f(\"one two\")",
+        "f(\"@{\"b\"} @{c}\")",
+        "raise a",
+    ];
+    let words = [
+        "Hello",
+        "Hello there, and more",
+        "see \"@{b}\" there",
+        "see \"@{f(\"}\")}\" there",
+        "a quote \" alone",
+    ];
+    let mut wrong = Vec::new();
+    for code in codes {
+        for words in words {
+            let text = format!("<p>§\n  {words}</p>\n{BELOW}");
+            let (open, closed) = (format!("@{{{code}"), format!("@{{{code}}}"));
+            let error = |_| hole_left_open(&text.replace('§', &open));
+            wrong.extend(differs((Entry::Content, &text), &open, &closed, error));
+        }
+    }
+    assert_none(&wrong, codes.len() * words.len());
 }
 
 /// Its code may stand on lines of its own, so there the closing tag ends it.

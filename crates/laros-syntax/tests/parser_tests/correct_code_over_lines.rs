@@ -62,13 +62,24 @@ const DECLARATIONS: [&str; 12] = [
     "collection¦ Posts¦ from¦ \"a/*.md\"¦ {¦ string title¦ }",
 ];
 
-const MARKUP: [&str; 9] = [
+const MARKUP: [&str; 18] = [
     "<p title=@{save(¦a,¦ b¦)}>a</p>",
     "<p title=@{a¦.b¦.c}>a</p>",
     "<p title=@{¦a¦ +¦ b¦}>a</p>",
     "<p on:click=@{¦(¦)¦ =>¦ save(¦a¦)¦}>a</p>",
     "<p>@{¦a¦.b¦ ??¦ c¦}</p>",
     "<p>@{save(¦a,¦ b¦)}</p>",
+    // The lines below start with words or hold a tag, as the text below a hole left open does. The words
+    // in a string or a lambda's parentheses, and the one after `raise`, are code.
+    "<p>@{f(\"one two three four\")¦.g(¦<b>x</b>¦)}</p>",
+    "<p title=@{f(\"one two three four\")¦.g(¦<b>x</b>¦)}>a</p>",
+    "<p>@{f(\"one two three four\")¦ is¦ B¦ && g(¦<b>x</b>¦)}</p>",
+    "<p>@{l.map(¦(¦ T t ¦) =>¦ t.name¦)¦.map(¦(T n) =>¦ <li>@{n}</li>¦)}</p>",
+    "<p>@{raise a¦.b(¦<i>x</i>¦)}</p>",
+    "<p>@{raise a >¦ f(¦<b>x</b>¦)}</p>",
+    "<p>@{raise a >¦ b¦ +¦ \"@{\" @{c}\"}\"}</p>",
+    "<p>@{if (¦a¦) f(\"one two\")¦ else¦ <b>x</b>}</p>",
+    "<p>@{Todo first¦ =¦ l.at(¦0¦)¦\n f(¦first,¦ <b>x</b>¦)}</p>",
     "@if (¦a¦ &&¦ b¦)¦ {<p>a</p>}",
     "@for (¦Todo t¦ of¦ todos;¦ key¦ t.id¦)¦ {<p>a</p>}",
     "@match (¦a¦)¦ {¦ 1 =>¦ <p>a</p>;¦ _ =>¦ <p>b</p>¦ }",
