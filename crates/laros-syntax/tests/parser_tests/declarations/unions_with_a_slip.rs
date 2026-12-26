@@ -11,7 +11,7 @@ use laros_diagnostics::{
 };
 
 use crate::type_errors::type_behind;
-use crate::{Diag, Entry, assert_parse, at, behind, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, diag};
 
 /// The error at `at`, where a union has another sign than its `=` or its `|`, or none. The edit there puts
 /// `right` in its place.
@@ -62,6 +62,26 @@ fn members_in_braces_or_after_a_colon_are_one_error_at_the_sign() {
             in_braces("{ On | Off }", "= On | Off"),
             wrong_sign(at(input, ":", 0), ":", " ="),
         ],
+    );
+}
+
+/// With no case between them, nothing right is left once the braces are gone.
+#[test]
+fn braces_after_the_equals_sign_have_a_quick_fix_only_where_a_member_stands_in_them() {
+    let braces = |input: &str| diag(S204::EqualsSign {}, at(input, "{", 0), "{");
+    for input in [
+        "union U = {}\n",
+        "union U = { }\n",
+        "union U = { <!-- none yet --> }\n",
+    ] {
+        assert_errors(Entry::File, input, &[braces(input)]);
+    }
+    let input = "union U = { A, B }\n";
+    let members = at(input, "{ A, B }", 0);
+    assert_errors(
+        Entry::File,
+        input,
+        &[braces(input).safe_over(members, "A | B")],
     );
 }
 

@@ -45,7 +45,8 @@ struct Signs {
     first: Option<TextRange>,
     /// What each should be.
     changes: Vec<(TextRange, String)>,
-    /// A case has no sign in front of it at all, so other signs alone make the union no right one.
+    /// A case has no sign in front of it at all, or no case stands in the braces, so other signs alone make
+    /// the union no right one.
     lacks_one: bool,
 }
 
@@ -141,6 +142,7 @@ fn parse_members(p: &mut Parser<'_>, signs: &mut Signs, in_braces: bool) {
     let mut before = None;
     loop {
         if in_braces && matches!(p.current(), SyntaxKind::R_BRACE | SyntaxKind::EOF) {
+            signs.lacks_one |= before.is_none();
             break;
         }
         if at_null(p) {
