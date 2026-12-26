@@ -1,9 +1,11 @@
 The mistakes with a line that has no error at all today. Each stands on the list of those not done too.
 This list only gets shorter.
 
+A handler in two pairs of braces, over several lines
 A union with another sign between its cases
 A union with no sign at all
 An `if` and its `else` on two lines, without braces
+Fields that only have their name, on lines of their own
 Several names of a page's file, each on a line of its own
 The whole file of a page
 `< >` behind the interface after `where`

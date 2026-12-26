@@ -1,0 +1,205 @@
+A `=` where it doesn't fit: in a test, where a `:` goes, in the middle of a value, and behind something
+that can't change.
+
+=== `=` in the tests of an `if` and a `while`
+From: all.
+--- wrong, in a function
+if (open) { log.info("a") } else if (count «=» 1) { log.info("b") }
+!! S173.test
+while (ready && text «=» "a") { break }
+!! S173.test
+--- after the quick fix
+if (open) { log.info("a") } else if (count == 1) { log.info("b") }
+while (ready && text == "a") { break }
+--- lookalike
+boolean same = a == b
+if (same) { log.info("a") }
+while (open == ready) { break }
+
+=== `=` in the test of an `@if`
+From: all.
+--- wrong, in a component
+<div>@if (title «=» "News") { <p>New</p> }</div>
+!! S173.test
+--- after the quick fix
+<div>@if (title == "News") { <p>New</p> }</div>
+--- lookalike
+<p>title = "News" @if (title == "News") { <b>New</b> }</p>
+
+=== `=` with a call behind it in a test
+From: JS, C, PHP.
+The reader means either of two things, and the quick fix goes by one.
+--- wrong
+function string? next() { return null }
+function void f() {
+  mut string? line = null
+  while (line «=» next()) { log.info("a") }
+!! S173.test-with-a-call
+  if (line «=» next()) { log.info("b") }
+!! S173.test-with-a-call
+}
+--- after the quick fix
+function string? next() { return null }
+function void f() {
+  mut string? line = null
+  while (line == next()) { log.info("a") }
+  if (line == next()) { log.info("b") }
+}
+--- lookalike
+function string? next() { return null }
+function void f() {
+  mut string? line = null
+  while (true) {
+    line = next()
+    if (line == null) { break }
+    log.info("a")
+  }
+  line = next()
+  if (line != null) { log.info("b") }
+}
+
+=== `=` behind a named value
+From: Python, Kotlin, C#.
+--- wrong
+function void save(string title, boolean done) { log.info(title, done: done) }
+function void f(number count) {
+  save(title «=» "a", done: true)
+!! S173.field  kind: named value
+  log.info("a", count «=» count)
+!! S173.field  kind: named value
+}
+--- after the quick fix
+function void save(string title, boolean done) { log.info(title, done: done) }
+function void f(number count) {
+  save(title : "a", done: true)
+  log.info("a", count : count)
+}
+--- lookalike
+function void save(string title, boolean done = false) { log.info(title, done: done) }
+function void f() { save(title: "a = b") }
+
+=== `=` behind a key
+From: PHP, Lua, C#.
+--- wrong, in a function
+Map<string, number> ages = { "Asha" «=» 31, "Ben": 28 }
+!! S173.key
+log.info("a", n: ages.size)
+--- after the quick fix
+Map<string, number> ages = { "Asha" : 31, "Ben": 28 }
+log.info("a", n: ages.size)
+--- lookalike
+Map<string, number> ages = { "a = b": 31 }
+log.info("a", n: ages.size)
+
+=== Two variables changed at once
+From: JS, C, Python.
+--- wrong, in a function
+mut number x = 0
+mut number y = 0
+x = y «=» 1
+!! S173.inside-a-value
+number z = x «=» 2
+!! S173.inside-a-value
+if (x «+=» 1) { log.info("b") }
+!! S173.inside-a-value
+log.info("a", x: x, y: y, z: z)
+--- corrected
+mut number x = 0
+mut number y = 0
+y = 1
+x = y
+x = 2
+number z = x
+x += 1
+if (x == 3) { log.info("b") }
+log.info("a", x: x, y: y, z: z)
+--- lookalike, ui/menu.component.lr
+component Menu() {
+  mut number count = 0
+  <button type="button" on:click=@{() => count = 1}>@{count}</button>
+}
+
+=== A block and a map of the config behind a `=`
+From: JS, TOML.
+A map has a `:` in front, and a block has nothing.
+--- wrong, app.config.lr
+config {
+  auth «=» { login: "/login" }
+!! S173.setting-with-a-block  name: auth
+  db {
+    databases «=» { "@electric-sql/pglite": "our own Postgres in WebAssembly, on the server" }
+!! S173.setting
+  }
+}
+--- after the quick fix
+config {
+  auth { login: "/login" }
+  db {
+    databases : { "@electric-sql/pglite": "our own Postgres in WebAssembly, on the server" }
+  }
+}
+--- lookalike
+config {
+  db {
+    databases: { "@electric-sql/pglite": "server = our own Postgres in WebAssembly" }
+  }
+}
+
+=== `=` behind something that can't change
+From: all.
+--- wrong, in a function
+«count + 1» = 5
+!! S154
+«todo.title.trim()» = "a"
+!! S154
+«5» = count
+!! S154
+--- corrected
+mut number total = count + 1
+total = 5
+mut List<Todo> todos = [todo]
+todos[0].title = "a"
+log.info("a", total: total, n: todos.length)
+--- lookalike
+mut List<string> xs = names
+xs[0] = "a"
+boolean five = 5 == count
+log.info("a", five: five)
+
+=== `=` behind a `?.`
+From: JS, TS.
+--- wrong, in a function
+mut Todo? next = null
+«next?.title» = "a"
+!! S155
+--- corrected
+mut Todo? next = null
+if (next != null) { next.title = "a" }
+--- lookalike
+mut Todo? next = null
+string? title = next?.title
+next = todo
+log.info("a", title: title)
+
+=== `??` beside `&&` and `||`
+From: JS.
+JavaScript refuses it too.
+--- wrong
+function boolean f(boolean? a, boolean b, boolean c) {
+  boolean first = a ?? b «&&» c
+!! S018  sign: &&
+  boolean second = a ?? b «||» c
+!! S018  sign: ||
+  boolean third = b «||» a ?? c
+!! S018  sign: ||
+  return first && second && third
+}
+--- corrected
+function boolean f(boolean? a, boolean b, boolean c) {
+  boolean first = (a ?? b) && c
+  boolean second = (a ?? b) || c
+  boolean third = b || (a ?? c)
+  return first && second && third
+}
+--- lookalike
+function string f(string? a, string? b, string c) { return a ?? b ?? c }

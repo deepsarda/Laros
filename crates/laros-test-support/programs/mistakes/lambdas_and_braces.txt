@@ -1,0 +1,211 @@
+Lambdas and functions as other languages write them, variables made in a test, and braces that hold
+something else than Laros takes them for.
+
+=== A lambda without its arrow
+From: people who know Laros.
+--- wrong, in a function
+List<string> xs = names.map((string s)«» s.trim())
+!! S145
+names.map((string s)«» { log.info(s) })
+!! S145
+log.info("a", n: xs.length)
+--- after the quick fix
+List<string> xs = names.map((string s) => s.trim())
+names.map((string s) => { log.info(s) })
+log.info("a", n: xs.length)
+--- lookalike
+number n = (a) + b
+log.info("a", n: (n))
+
+=== `if (let …)` and `if (const …)`
+From: JS, Go.
+The test makes a variable, and that's the mistake: the word in front of it goes with it.
+--- wrong
+function string? find() { return null }
+function void f() {
+  if («let name = find()») { log.info(name) }
+!! S176.variable
+  if («const name = find()») { log.info(name) }
+!! S176.variable
+  while («string? name = find()») { log.info("a", name: name) }
+!! S176.variable
+}
+--- corrected
+function string? find() { return null }
+function void f() {
+  string? name = find()
+  if (name != null) { log.info(name) }
+}
+--- lookalike
+function number f(number let, number const) { return if (let == const) let else const }
+
+=== `if let` with a case, and its `else`
+From: Rust.
+--- wrong
+union Shape = Circle(number radius) | Square(number side)
+function number width(Shape shape) {
+  «if let» Circle(r) = shape {
+!! S176.if-let
+    return r * 2
+  } else {
+    return 0
+  }
+}
+--- corrected
+union Shape = Circle(number radius) | Square(number side)
+function number width(Shape shape) {
+  return match (shape) { Circle(r) => r * 2; Square(_) => 0 }
+}
+--- lookalike
+function number f(number let) {
+  if (let > 1) {
+    return let
+  } else {
+    return 0
+  }
+}
+
+=== `while let`
+From: Rust, Swift.
+--- wrong
+function string? next() { return null }
+function void f() {
+  «while let» Some(line) = next() {
+!! S176.while-let
+    log.info(line)
+  }
+  «while let» line = next() {
+!! S176.while-let
+    log.info(line)
+  }
+}
+--- corrected
+function string? next() { return null }
+function void f() {
+  while (true) {
+    string? line = next()
+    if (line == null) { break }
+    log.info(line)
+  }
+}
+--- lookalike
+function void f(boolean let) {
+  while (let) { break }
+}
+
+=== A handler in two pairs of braces
+From: React, Svelte.
+--- wrong, ui/menu.component.lr
+component Menu() {
+  mut boolean open = false
+  mut number clicks = 0
+  <button type="button" on:click=@{«{ open = true }»}>Open</button>
+!! S197.statements-in-braces
+  <button type="button" on:click=@{«{ clicks += 1 }»}>Count</button>
+!! S197.statements-in-braces
+  <button type="button" on:click=@{«{ log.info("a") }»}>Log</button>
+!! S197.statements-in-braces
+}
+--- after the quick fix
+component Menu() {
+  mut boolean open = false
+  mut number clicks = 0
+  <button type="button" on:click=@{() => { open = true }}>Open</button>
+  <button type="button" on:click=@{() => { clicks += 1 }}>Count</button>
+  <button type="button" on:click=@{() => { log.info("a") }}>Log</button>
+}
+--- lookalike
+component Prices(Map<string, number> prices) { <p>@{prices.size}</p> }
+component Menu(string name) {
+  <Prices prices=@{{ "tea": 3 }} />
+  <Prices prices=@{{ name: 3 }} />
+  <Prices prices=@{{}} />
+}
+
+=== A handler in two pairs of braces, over several lines
+From: React, Svelte.
+--- wrong, ui/menu.component.lr
+component Menu() {
+  mut boolean open = false
+  <button type="button" on:click=@{{
+!! S197.statements-in-braces
+    open = true
+    log.info("a")
+  }}>Open</button>
+}
+--- after the quick fix
+component Menu() {
+  mut boolean open = false
+  <button type="button" on:click=@{() => {
+    open = true
+    log.info("a")
+  }}>Open</button>
+}
+--- lookalike
+component Prices(Map<string, number> prices) { <p>@{prices.size}</p> }
+component Menu() {
+  <Prices prices=@{{
+    "tea": 3,
+    "milk": 2,
+  }} />
+}
+
+=== Names alone in braces
+From: JS, TS.
+Such braces make a map in Laros, whose key is the variable's value. The reader means a record, a map or
+named values, so there are three things to do.
+--- wrong
+record Point { number x; number y }
+function Point at(number x, number y) {
+  log.info("at", { «x», y })
+!! S201.name-alone-in-a-map  name: x
+  return { «x», y }
+!! S201.name-alone-in-a-map  name: x
+}
+--- corrected
+record Point { number x; number y }
+function Point at(number x, number y) {
+  log.info("at", x: x, y: y)
+  return Point { x: x, y: y }
+}
+--- lookalike
+function Map<string, number> at(string x, number y) { return { x: y, "y": y } }
+
+=== Fields that only have their name, on lines of their own
+From: JS, TS.
+--- wrong
+record Todo { string title; boolean done }
+function Todo make(string title, boolean done) {
+  return Todo {
+    «title»,
+!! S201.field-without-a-value  name: title
+    «done»,
+!! S201.field-without-a-value  name: done
+  }
+}
+--- after the quick fix
+record Todo { string title; boolean done }
+function Todo make(string title, boolean done) {
+  return Todo {
+    title: title,
+    done: done,
+  }
+}
+--- lookalike
+function List<string> make(string title, string text) {
+  return [
+    title,
+    text,
+  ]
+}
+
+=== Types behind something that has no name
+From: TS.
+--- wrong, in a function
+names[0]«<Todo>»()
+!! S140
+--- corrected
+log.info(names[0])
+--- lookalike
+log.info("a", v: json.parse<Todo>(text))
+boolean less = a < b && b > (a)
