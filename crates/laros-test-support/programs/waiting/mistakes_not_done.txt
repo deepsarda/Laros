@@ -4,8 +4,6 @@ done must leave it, which `LAROS_UPDATE_RECORDS=1` does.
 A `$` behind a name, as for a stream
 A `/* */` comment
 A `//` comment
-A `?` behind a parameter's name
-A `?` behind the name of a variable
 A `\` at a line's end in a text of several lines
 A `\` at a line's end in a text, to go on below
 A `\` at a line's end, to go on below
