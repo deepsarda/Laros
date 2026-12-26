@@ -20,11 +20,7 @@ fn after_the_edits(marked: &str, errors: &[Expected]) -> String {
                 let behind = match &e.over {
                     Over::TheMark => Some(rest),
                     Over::TheMarkAnd(beside) => rest.strip_prefix(beside),
-                    Over::InFront(_)
-                    | Over::TheMarkFrom(_)
-                    | Over::Around(..)
-                    | Over::TheEnd(_)
-                    | Over::Behind => None,
+                    Over::InFront(_) | Over::Around(..) | Over::TheEnd(_) | Over::Behind => None,
                 };
                 text.push_str(behind.expect("what it replaces, from the mark on"));
             }
