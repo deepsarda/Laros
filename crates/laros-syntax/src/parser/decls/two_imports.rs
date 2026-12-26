@@ -71,8 +71,7 @@ struct TwoImports {
     replacement: Option<String>,
     /// The path, which the message writes as Laros does, so there's no error for its quotes.
     path: Option<TextRange>,
-    /// Whether the import's own error says that nobody needs the package, as with `react`: then there's nothing
-    /// to write two imports of.
+    /// Whether the import's own error says that nobody needs the package, as with `react`.
     is_unneeded: bool,
     /// Each `type` before a name in the braces, which the message leaves out.
     type_words: Vec<TextRange>,
@@ -120,7 +119,8 @@ impl TwoImports {
         let [first, second] = self.written;
         let message = S181 { first, second };
         match self.replacement.zip(self.path) {
-            _ if self.is_unneeded => {}
+            // Only the path is marked, since the import's own error is about that too, and is the one shown.
+            _ if self.is_unneeded => p.error_at(message, self.path.unwrap_or(names)),
             Some((replacement, path)) => {
                 p.error_with_wider_fix(message, names, names.cover(path), replacement);
             }
