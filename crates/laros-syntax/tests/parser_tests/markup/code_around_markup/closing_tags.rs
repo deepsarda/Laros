@@ -82,8 +82,17 @@ closing_tag_cut_short_in_an_insertion! {
         "component C(){<p>@{C</}</p>}\n", "</";
     a_closing_tag_with_no_gt_after_a_types_name_in_an_insertion:
         "component C(){<p>@{List</b}</p>}\n", "</b";
-    a_closing_tag_with_no_name_in_an_attributes_insertion:
-        "component C(){<p class=@{C</}>x</p>}\n", "</";
+}
+
+/// In a start tag, a `</` ends an insertion whatever stands behind it, so there the `@{` is the one left open.
+#[test]
+fn a_closing_tag_with_no_name_ends_an_attributes_insertion() {
+    let input = "component C(){<p class=@{C</}>x</p>}\n";
+    assert_errors(
+        Entry::File,
+        input,
+        &[diag(S021::Value {}, at(input, "@{", 0), "@{")],
+    );
 }
 
 #[test]

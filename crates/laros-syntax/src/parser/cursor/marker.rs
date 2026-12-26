@@ -88,6 +88,27 @@ impl Marker {
         }
     }
 
+    /// Leaves what the node took to the error recorded last, if it goes on below that one's line: most likely it
+    /// was no code then. So every other error found in it repeats that one, and it becomes an error node with its
+    /// tokens and no node in it, where later nothing looks even at the names. Not so where the last error repeats
+    /// another itself.
+    pub(crate) fn leave_to_last_error(self, p: &mut Parser<'_>) {
+        let text = p.text();
+        let end = self.span(p).map_or(0, |taken| taken.end().into());
+        let [others @ .., last] = &mut p.errors.list[self.opened.errors()..] else {
+            return self.abandon(p);
+        };
+        let taken = text.get(last.range.start().into()..end);
+        if last.error.repeats || !taken.is_some_and(|taken| taken.contains('\n')) {
+            return self.abandon(p);
+        }
+        others.iter_mut().for_each(|rec| rec.error.repeats = true);
+        let read = p.events[self.pos as usize + 1..].iter_mut();
+        read.filter(|event| matches!(event, Event::Start { .. } | Event::Finish))
+            .for_each(|event| *event = Event::Tombstone);
+        self.complete(p, SyntaxKind::ERROR);
+    }
+
     pub(crate) fn abandon(mut self, p: &mut Parser<'_>) {
         self.completed = true;
         if self.pos as usize == p.events.len() - 1 {

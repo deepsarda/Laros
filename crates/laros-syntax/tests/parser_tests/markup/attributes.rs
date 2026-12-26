@@ -115,20 +115,14 @@ fn a_closing_tag_ends_an_attribute_insertion_left_open() {
     );
 }
 
+/// The block's `{` is left open too, in code that the insertion's error speaks for.
 #[test]
-fn a_closing_tag_ends_a_block_and_an_insertion_left_open_with_one_error_each() {
+fn a_closing_tag_ends_an_insertion_and_a_block_left_open_in_it_with_one_error() {
     let input = "<p>@{\n  if (c) { x </p>\n";
     assert_errors(
         Entry::Content,
         input,
-        &[
-            diag(S021::Value {}, at(input, "@{", 0), "@{")
-                .not_safe_over(behind(input, ">", 0), "\\"),
-            diag(
-                S021::Brace {},
-                at(input, "{ x", 0).start..at(input, "{ x", 0).start + 1,
-                "{",
-            ),
-        ],
+        &[diag(S021::Value {}, at(input, "@{", 0), "@{")
+            .not_safe_over(behind(input, ">", 0), "\\")],
     );
 }

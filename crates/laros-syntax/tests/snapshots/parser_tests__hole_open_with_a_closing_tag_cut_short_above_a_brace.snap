@@ -22,14 +22,13 @@ SOURCE_FILE@0..17
           ATTR_VALUE_HOLE@7..13
             INSERTION_EXPR@7..13
               AT_BRACE@7..9 "@{"
-              ERROR@9..13
-                VALUE_DECL@9..13
-                  ERROR@9..10
-                    NAME@9..10 "r"
-                  WHITESPACE@10..11 " "
-                  NAME_DEF@11..12
-                    NAME@11..12 "e"
-                  EQ@12..13 "="
+              VALUE_DECL@9..13
+                ERROR@9..10
+                  NAME@9..10 "r"
+                WHITESPACE@10..11 " "
+                NAME_DEF@11..12
+                  NAME@11..12 "e"
+                EQ@12..13 "="
       CONTENT@13..13
       END_TAG@13..15
         LT_SLASH@13..15 "</"

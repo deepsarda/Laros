@@ -96,6 +96,17 @@ fn a_constant_then_an_if_on_the_next_line_is_an_insertion() {
     assert_eq!(checked.count(laros_syntax::SyntaxKind::IF_EXPR), 1);
 }
 
+/// The tag below the constant is code of the insertion, and no element of the page's text.
+#[test]
+fn a_constant_then_an_element_on_the_next_line_is_an_insertion() {
+    assert_parse(
+        "insertion_constant_then_element",
+        Entry::Content,
+        "<p>@{ number n = 1\n  <b>@{n}</b> }</p>\n",
+        &[],
+    );
+}
+
 #[test]
 fn an_insertion_where_code_is_already_written_is_one_error() {
     let input = "x = @{ if (c) 1 else 2 }\n";

@@ -1,7 +1,7 @@
-//! An `@{` that no `}` closes, in content and in an attribute's value. "A string or a hole ends at
-//! its line" (Compiler → 10. The front end → The parser → Recovery, rule 3), and a closing tag ends
-//! it before that. The one error is at the hole or at the string it stands in, and what its line
-//! holds, the brackets and the tags the hole swallowed, has none of its own.
+//! An `@{` that no `}` closes, in content and in an attribute's value. In content it ends at the closing tag
+//! behind it, on its line or below. In quotes, "a string or a hole ends at its line" (Compiler → 10. The front
+//! end → The parser → Recovery, rule 3). The one error is at the hole or at the string it stands in, and what
+//! the hole took, brackets and tags among it, has none of its own.
 
 use laros_diagnostics::messages::{S010, S021, S046, S065};
 
@@ -66,13 +66,14 @@ fn a_call_left_open_in_the_hole_is_part_of_its_error() {
 }
 
 #[test]
-fn a_hole_ends_with_its_line_and_the_text_below_it_is_text() {
+fn a_hole_left_open_above_more_of_the_text_is_one_error() {
     assert_only_the_hole("<p>Hello @{name\n  and more</p>");
 }
 
-/// The `}` of a string's own hole there closes nothing, nor does one in that hole's string.
+/// The `}` of a string's own hole there closes nothing, nor does one in that hole's string. The element
+/// ends at its closing tag, as it does with the hole closed.
 #[test]
-fn words_below_a_hole_left_open_are_text_whatever_strings_they_hold() {
+fn words_below_a_hole_left_open_are_part_of_its_error_whatever_strings_they_hold() {
     let codes = [
         "name",
         "count + 1",
@@ -85,19 +86,25 @@ fn words_below_a_hole_left_open_are_text_whatever_strings_they_hold() {
         "Hello there, and more",
         "see \"@{b}\" there",
         "see \"@{f(\"}\")}\" there",
-        "a quote \" alone",
     ];
     let mut wrong = Vec::new();
     for code in codes {
         for words in words {
-            let text = format!("<p>§\n  {words}</p>\n{BELOW}");
-            let (open, closed) = (format!("@{{{code}"), format!("@{{{code}}}"));
+            let text = format!("<p>§</p>\n{BELOW}");
+            let open = format!("@{{{code}\n  {words}");
+            let closed = format!("@{{{code}}}\n  {words}");
             wrong.extend(differs((Entry::Content, &text), &open, &closed, |start| {
                 never_closed(start, "@{")
             }));
         }
     }
     assert_none(&wrong, codes.len() * words.len());
+}
+
+/// The quote opens a string that takes the closing tag with it, and that has no error of its own either.
+#[test]
+fn a_quote_alone_below_a_hole_left_open_is_part_of_its_error() {
+    assert_only_the_hole("<p>@{name\n  a quote \" alone</p>");
 }
 
 /// Its code may stand on lines of its own, so there the closing tag ends it.
@@ -188,5 +195,10 @@ fn the_whole_trees_of_insertions_left_open() {
         "a_tag_and_an_if_in_a_hole_left_open_in_a_quoted_value",
         Entry::Content,
         "<p title=\"@{<p@if { b }\n<i>below</i>\n",
+    );
+    assert_tree(
+        "words_and_an_insertion_below_one_left_open",
+        Entry::Content,
+        "<p>Hello @{name\n  You have @{count} messages.</p>\n<i>below</i>\n",
     );
 }

@@ -35,8 +35,8 @@ pub(crate) enum HoleEnd {
     Closed,
     /// With its line, before its `}`.
     CutAtLine,
-    /// Before another attribute, or the `/>`, of the start tag whose attribute it is: no code holds
-    /// one, so its `}` never comes, and the tag goes on.
+    /// Before what goes on in the start tag whose attribute it is: another attribute, the tag's end, or [the
+    /// quote](Parser::end_of_hole_left_open) of the value around it. So its `}` never comes.
     TagGoesOn,
     /// Before its `}` for another reason: the file ended, or what stands there is of the text around
     /// the hole: a closing tag, or [its quote](Parser::end_of_hole_left_open).

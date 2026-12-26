@@ -16,10 +16,8 @@ pub(crate) enum ClosingTags {
     OfOpenElements,
     /// Those, and one whose name is the innermost element's misspelt: in an `@{ }`.
     OrMisspelt,
-    /// Any: in an `@{` certainly left open.
+    /// Any: in an attribute's `@{ }`.
     Every,
-    /// None before this byte, where the `}` of the `@{ }` around it stands.
-    NoneBefore(usize),
 }
 
 /// Whose block of markup stands around the cursor.
@@ -353,7 +351,6 @@ impl Parser<'_> {
         };
         match ends {
             ClosingTags::Every => true,
-            ClosingTags::NoneBefore(end) if start < end => false,
             ClosingTags::OrMisspelt if self.misspells_innermost_element(name) => true,
             _ => self.has_open_element(name),
         }

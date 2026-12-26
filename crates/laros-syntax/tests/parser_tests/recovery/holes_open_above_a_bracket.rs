@@ -8,7 +8,7 @@ use std::{ops::Range, panic::catch_unwind};
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S021, S046, S072, S122},
+    messages::{S020, S021, S031, S046, S072, S122},
 };
 
 use crate::around::assert_none;
@@ -17,7 +17,7 @@ use crate::{
     Checked, Diag, Entry, assert_errors, assert_parse, assert_tree, at, behind, check, diag,
 };
 
-use super::mistakes;
+use super::{mistakes, one_for_each_line};
 
 /// Code left open in a hole. The parser looks ahead from each: for a value's end, a type's, a list's.
 pub(super) const CODE: &[&str] = &[
@@ -135,6 +135,17 @@ pub(super) fn read_in(checked: &Checked, lines: &Range<usize>) -> Lines {
     (elements, diags)
 }
 
+/// `lines`, the lines of `text`, with no more of an error that another on its line hides (docs/errors.md → One
+/// error for a line) than what it says and where it starts: nobody sees how far it reaches.
+fn as_seen(text: &str, (elements, mut diags): Lines) -> Lines {
+    let shown = one_for_each_line(text, diags.clone());
+    for diag in diags.iter_mut().filter(|diag| !shown.contains(diag)) {
+        diag.at.end = diag.at.start;
+        diag.text.clear();
+    }
+    (elements, diags)
+}
+
 /// Reads the statement `line`, whose hole has each piece of [`CODE`] for its `§`, above each line of
 /// [`BELOW`] and [`CLOSES_BELOW`]. Both have to read as they do apart.
 #[track_caller]
@@ -157,7 +168,8 @@ pub(super) fn assert_each_apart(line: &str, codes: &[&str], below: &[&str], clos
     let mut wrong = Vec::new();
     for code in codes {
         let line = line.replace('§', code);
-        let hole = read_in(&check(Entry::Body, &line), &(0..line.len()));
+        let in_the_line = |checked: &Checked| as_seen(&line, read_in(checked, &(0..line.len())));
+        let hole = in_the_line(&check(Entry::Body, &line));
         for (text, below) in &lines {
             let input = format!("{line}\n{text}");
             let Ok(checked) = catch_unwind(|| check(Entry::Body, &input)) else {
@@ -165,7 +177,7 @@ pub(super) fn assert_each_apart(line: &str, codes: &[&str], below: &[&str], clos
                 continue;
             };
             let read = [
-                ("hole", read_in(&checked, &(0..line.len())), Some(&hole)),
+                ("hole", in_the_line(&checked), Some(&hole)),
                 (
                     "line below",
                     read_in(&checked, &(line.len() + 1..input.len())),
@@ -261,6 +273,7 @@ fn a_brace_below_an_open_hole_with_a_closing_tag_cut_short_is_that_lines_own() {
     let input = "s=<i d=@{r e=</\n{";
     let all = [
         diag(S021::Value {}, at(input, "@{", 0), "@{"),
+        diag(S031::Other {}, at(input, "r e=", 0), "r e="),
         no_type(input, "e", 0),
         diag(
             S122 {
@@ -280,7 +293,7 @@ fn a_brace_below_an_open_hole_with_a_closing_tag_cut_short_is_that_lines_own() {
             "{",
         ),
     ];
-    let [hole, _, _, brace, _] = all.clone();
+    let [hole, .., brace, _] = all.clone();
     let checked = assert_parse(
         "hole_open_with_a_closing_tag_cut_short_above_a_brace",
         Entry::Body,

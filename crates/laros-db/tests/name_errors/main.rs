@@ -66,6 +66,7 @@ mod refused_type_parameters;
 mod repeated_names;
 mod rest_parameters;
 mod returns_in_a_body_of_markup;
+mod sentences_below_an_open_insertion;
 mod setup_statements;
 mod several_names_exported_in_one;
 mod several_variables_in_one_declaration;

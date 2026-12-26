@@ -15,13 +15,12 @@ SOURCE_FILE@0..30
     CONTENT@3..16
       INSERTION_EXPR@3..16
         AT_BRACE@3..5 "@{"
-        ERROR@5..16
-          ERROR@5..10
-            NAME@5..10 "count"
-          WHITESPACE@10..11 " "
-          EXPR_STMT@11..16
-            PATH_EXPR@11..16
-              NAME@11..16 "items"
+        ERROR@5..10
+          NAME@5..10 "count"
+        WHITESPACE@10..11 " "
+        EXPR_STMT@11..16
+          PATH_EXPR@11..16
+            NAME@11..16 "items"
     END_TAG@16..20
       LT_SLASH@16..18 "</"
       TAG_NAME@18..19 "p"

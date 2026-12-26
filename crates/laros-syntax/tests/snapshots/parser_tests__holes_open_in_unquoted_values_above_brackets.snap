@@ -35,19 +35,18 @@ SOURCE_FILE@0..254
           ATTR_VALUE_HOLE@20..31
             INSERTION_EXPR@20..31
               AT_BRACE@20..22 "@{"
-              ERROR@22..31
-                ERROR@22..23
-                  NAME@22..23 "f"
-                WHITESPACE@23..24 " "
-                EXPR_STMT@24..31
-                  LAMBDA_EXPR@24..31
-                    PARAM_LIST@24..25
-                      PARAM@24..25
-                        NAME_DEF@24..25
-                          NAME@24..25 "b"
-                    FAT_ARROW@25..27 "=>"
-                    PATH_EXPR@27..31
-                      NAME@27..31 "text"
+              ERROR@22..23
+                NAME@22..23 "f"
+              WHITESPACE@23..24 " "
+              EXPR_STMT@24..31
+                LAMBDA_EXPR@24..31
+                  PARAM_LIST@24..25
+                    PARAM@24..25
+                      NAME_DEF@24..25
+                        NAME@24..25 "b"
+                  FAT_ARROW@25..27 "=>"
+                  PATH_EXPR@27..31
+                    NAME@27..31 "text"
       CONTENT@31..31
       END_TAG@31..35
         LT_SLASH@31..33 "</"
@@ -88,19 +87,18 @@ SOURCE_FILE@0..254
           ATTR_VALUE_HOLE@69..84
             INSERTION_EXPR@69..84
               AT_BRACE@69..71 "@{"
-              ERROR@71..84
-                ERROR@71..74
-                  NAME@71..74 "let"
-                WHITESPACE@74..75 " "
-                EXPR_STMT@75..76
-                  PATH_EXPR@75..76
-                    NAME@75..76 "a"
-                ERROR@76..84
-                  COLON@76..77 ":"
-                  WHITESPACE@77..78 " "
-                  NAME@78..79 "T"
-                  GT@79..80 ">"
-                  NAME@80..84 "text"
+              ERROR@71..74
+                NAME@71..74 "let"
+              WHITESPACE@74..75 " "
+              EXPR_STMT@75..76
+                PATH_EXPR@75..76
+                  NAME@75..76 "a"
+              ERROR@76..84
+                COLON@76..77 ":"
+                WHITESPACE@77..78 " "
+                NAME@78..79 "T"
+                GT@79..80 ">"
+                NAME@80..84 "text"
       CONTENT@84..84
       END_TAG@84..88
         LT_SLASH@84..86 "</"
@@ -135,32 +133,31 @@ SOURCE_FILE@0..254
             INSERTION_EXPR@117..142
               AT_BRACE@117..119 "@{"
               ERROR@119..142
-                ERROR@119..142
-                  VALUE_DECL@119..130
-                    ERROR@119..124
-                      NAME@119..124 "const"
-                    WHITESPACE@124..125 " "
-                    NAME_DEF@125..126
-                      NAME@125..126 "a"
-                    WHITESPACE@126..127 " "
-                    EQ@127..128 "="
-                    WHITESPACE@128..129 " "
-                    LITERAL_EXPR@129..130
-                      NUMBER@129..130 "1"
-                  COMMA@130..131 ","
-                  WHITESPACE@131..132 " "
-                  VALUE_DECL@132..142
-                    NAME_DEF@132..133
-                      NAME@132..133 "b"
-                    WHITESPACE@133..134 " "
-                    EQ@134..135 "="
-                    WHITESPACE@135..136 " "
-                    BIN_EXPR@136..142
-                      LITERAL_EXPR@136..137
-                        NUMBER@136..137 "2"
-                      GT@137..138 ">"
-                      PATH_EXPR@138..142
-                        NAME@138..142 "text"
+                VALUE_DECL@119..130
+                  ERROR@119..124
+                    NAME@119..124 "const"
+                  WHITESPACE@124..125 " "
+                  NAME_DEF@125..126
+                    NAME@125..126 "a"
+                  WHITESPACE@126..127 " "
+                  EQ@127..128 "="
+                  WHITESPACE@128..129 " "
+                  LITERAL_EXPR@129..130
+                    NUMBER@129..130 "1"
+                COMMA@130..131 ","
+                WHITESPACE@131..132 " "
+                VALUE_DECL@132..142
+                  NAME_DEF@132..133
+                    NAME@132..133 "b"
+                  WHITESPACE@133..134 " "
+                  EQ@134..135 "="
+                  WHITESPACE@135..136 " "
+                  BIN_EXPR@136..142
+                    LITERAL_EXPR@136..137
+                      NUMBER@136..137 "2"
+                    GT@137..138 ">"
+                    PATH_EXPR@138..142
+                      NAME@138..142 "text"
       CONTENT@142..142
       END_TAG@142..146
         LT_SLASH@142..144 "</"
@@ -194,19 +191,18 @@ SOURCE_FILE@0..254
           ATTR_VALUE_HOLE@175..188
             INSERTION_EXPR@175..188
               AT_BRACE@175..177 "@{"
-              ERROR@177..188
-                EXPR_STMT@177..188
-                  LAMBDA_EXPR@177..188
-                    PARAM_LIST@177..179
-                      L_PAREN@177..178 "("
-                      R_PAREN@178..179 ")"
-                    WHITESPACE@179..180 " "
-                    FAT_ARROW@180..182 "=>"
-                    WHITESPACE@182..183 " "
-                    ERROR@183..188
-                      GT@183..184 ">"
-                      PATH_EXPR@184..188
-                        NAME@184..188 "text"
+              EXPR_STMT@177..188
+                LAMBDA_EXPR@177..188
+                  PARAM_LIST@177..179
+                    L_PAREN@177..178 "("
+                    R_PAREN@178..179 ")"
+                  WHITESPACE@179..180 " "
+                  FAT_ARROW@180..182 "=>"
+                  WHITESPACE@182..183 " "
+                  ERROR@183..188
+                    GT@183..184 ">"
+                    PATH_EXPR@184..188
+                      NAME@184..188 "text"
       CONTENT@188..188
       END_TAG@188..192
         LT_SLASH@188..190 "</"
@@ -247,22 +243,21 @@ SOURCE_FILE@0..254
           ATTR_VALUE_HOLE@226..241
             INSERTION_EXPR@226..241
               AT_BRACE@226..228 "@{"
-              ERROR@228..241
-                EXPR_STMT@228..235
-                  ERROR@228..235
-                    PATH_EXPR@228..229
-                      NAME@228..229 "a"
-                    WHITESPACE@229..230 " "
-                    QUESTION@230..231 "?"
-                    WHITESPACE@231..232 " "
-                    PATH_EXPR@232..233
-                      NAME@232..233 "b"
-                    WHITESPACE@233..234 " "
-                    COLON@234..235 ":"
-                WHITESPACE@235..236 " "
-                ERROR@236..241
-                  GT@236..237 ">"
-                  NAME@237..241 "text"
+              EXPR_STMT@228..235
+                ERROR@228..235
+                  PATH_EXPR@228..229
+                    NAME@228..229 "a"
+                  WHITESPACE@229..230 " "
+                  QUESTION@230..231 "?"
+                  WHITESPACE@231..232 " "
+                  PATH_EXPR@232..233
+                    NAME@232..233 "b"
+                  WHITESPACE@233..234 " "
+                  COLON@234..235 ":"
+              WHITESPACE@235..236 " "
+              ERROR@236..241
+                GT@236..237 ">"
+                NAME@237..241 "text"
       CONTENT@241..241
       END_TAG@241..245
         LT_SLASH@241..243 "</"

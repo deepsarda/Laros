@@ -60,14 +60,6 @@ pub(super) fn starts_with_name(text: &str) -> bool {
     after_name.len() < text.len() && value.is_some_and(|it| !it.starts_with(['=', '>']))
 }
 
-/// Where the attribute's name starts that ends `code`, if one can stand there: at the start of the
-/// code, or after white space.
-pub(super) fn name_at_end(code: &str) -> Option<usize> {
-    let before = code.trim_end_matches(is_name_char);
-    let stands_apart = before.is_empty() || before.ends_with(char::is_whitespace);
-    stands_apart.then_some(before.len())
-}
-
 const fn is_name_char(c: char) -> bool {
     c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | ':')
 }
