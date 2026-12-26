@@ -8,7 +8,9 @@ use laros_diagnostics::{
     messages::{S006, S065, S095, S106, S143},
 };
 
-use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, diag};
+use crate::reads_as::without_trivia;
+use crate::type_errors::joined_types;
+use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, check, diag};
 
 /// The error at `name`, written `like` this where the union declares it.
 fn not_a_case(input: &str, name: &str, nth: usize, like: &str) -> Diag {
@@ -69,6 +71,37 @@ fn a_cases_name_in_uppercase_and_a_binding_are_patterns() {
         ),
         &[],
     );
+}
+
+/// "Inside `( )` … a line break never ends a statement" (Lexical structure → Statements and line breaks,
+/// rule 3), so a `|` between two cases there may end its line.
+#[test]
+fn cases_in_a_cases_parentheses_stand_on_one_line_or_below_each_other() {
+    let below = concat!(
+        "number n = match (s) {\n",
+        "  C(A |\n    B) => 1\n",
+        "  C(1 | A |\n    B, _) => 2\n",
+        "  C(A |\n    b) => 3\n",
+        "  C(D(A |\n    B)) => 4\n",
+        "}\n",
+    );
+    let on_one_line = check(Entry::Body, &below.replace("|\n    ", "| "));
+    assert_eq!(on_one_line.diags, []);
+    let below = assert_parse("cases_below_each_other", Entry::Body, below, &[]);
+    assert_eq!(
+        without_trivia(&below.root()),
+        without_trivia(&on_one_line.root())
+    );
+}
+
+/// A name behind the second one makes the two a type, which no `|` joins.
+#[test]
+fn two_types_joined_before_a_name_are_one_error_on_one_line_and_on_two() {
+    for between in [" ", "\n    "] {
+        let input = format!("match (s) {{\n  C(User |{between}Admin u) => 1\n}}\n");
+        let joined = joined_types(at(&input, "User", 0).start, "User «|» Admin");
+        assert_errors(Entry::Body, &input, &[joined]);
+    }
 }
 
 #[test]

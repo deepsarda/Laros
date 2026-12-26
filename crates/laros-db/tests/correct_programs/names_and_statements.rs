@@ -261,3 +261,25 @@ function Result<number, string> g(List<Todo> todos, number a, number b, string? 
 "#,
     )]);
 }
+
+/// In a case's parentheses, the cases it may hold stand below each other, each with its `|` behind it.
+#[test]
+fn cases_below_each_other_in_a_cases_parentheses_have_no_error() {
+    assert_correct(&[(
+        "lib/a.lr",
+        r#"union Problem = NotFound | Expired | Forbidden | Offline | TooLarge | Other(string text)
+union Page = Ready(string title) | Failed(Problem problem)
+function string headline(Page page) {
+  return match (page) {
+    Ready(title) => title
+    Failed(NotFound |
+      Expired |
+      Forbidden) => "This page isn't here"
+    Failed(Offline |
+      TooLarge) => "Try again later"
+    Failed(Other(text)) => text
+  }
+}
+"#,
+    )]);
+}

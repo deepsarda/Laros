@@ -27,13 +27,15 @@ pub(in crate::parser) const TYPE_PREFIXES: &[&str] = &[
 /// Where the type at byte `at` ends. Brackets and a `< >` are passed whole, and one that nothing closes
 /// isn't part of it.
 pub(in crate::parser) fn end_of_type(p: &mut Parser<'_>, at: usize) -> TypeEnd {
+    // `C(A |` with a `B)` below holds two cases, and no type `A |` with the name `B`.
+    let breaks_end = !p.in_list_or_parens();
     let mut last = at;
     // What the next token stands after: brackets by the one that opens them, and a `:` where a type
     // has to follow.
     let mut before = SyntaxKind::COLON;
     let mut next = code_at(p, at);
     for _ in 0..MOST_TYPE_TOKENS {
-        if !goes_on(before, next) {
+        if !goes_on(before, next.kind, next.break_before && breaks_end) {
             break;
         }
         let end = match next.kind {
@@ -58,10 +60,11 @@ pub(in crate::parser) fn end_of_type(p: &mut Parser<'_>, at: usize) -> TypeEnd {
     TypeEnd { last, next }
 }
 
-/// Whether `next` goes on with a type whose last token is of kind `before`. Only a `|`, a `&` or a `.`
-/// does so on a line below, and what stands below one that ends its line is something else.
-fn goes_on(before: SyntaxKind, next: Ahead) -> bool {
-    let joins = matches!(next.kind, SyntaxKind::PIPE | SyntaxKind::REFUSED_BIT_AND);
+/// Whether a token of kind `next` goes on with a type whose last token is of kind `before`. Where a line may
+/// have ended before it, `is_below`, only a `|`, a `&` or a `.` does so, and what stands below one that ends
+/// its line is something else. In brackets no line break ends anything.
+fn goes_on(before: SyntaxKind, next: SyntaxKind, is_below: bool) -> bool {
+    let joins = matches!(next, SyntaxKind::PIPE | SyntaxKind::REFUSED_BIT_AND);
     match before {
         SyntaxKind::COLON if joins => true,
         SyntaxKind::COLON
@@ -69,10 +72,10 @@ fn goes_on(before: SyntaxKind, next: Ahead) -> bool {
         | SyntaxKind::REFUSED_BIT_AND
         | SyntaxKind::DOT
         | SyntaxKind::FAT_ARROW
-        | SyntaxKind::KW_IS => starts_type(next.kind) && !next.break_before,
-        _ if joins || next.kind == SyntaxKind::DOT => true,
-        _ if next.break_before => false,
-        _ => match next.kind {
+        | SyntaxKind::KW_IS => starts_type(next) && !is_below,
+        _ if joins || next == SyntaxKind::DOT => true,
+        _ if is_below => false,
+        _ => match next {
             SyntaxKind::L_BRACKET | SyntaxKind::QUESTION => true,
             SyntaxKind::LT | SyntaxKind::KW_IS => before == SyntaxKind::NAME,
             // After any other type it's a lambda's: `(): string => a`.

@@ -1,0 +1,137 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (115 bytes, trailing-lf) ===
+number n = match (s) {
+  C(A |
+    B) => 1
+  C(1 | A |
+    B, _) => 2
+  C(A |
+    b) => 3
+  C(D(A |
+    B)) => 4
+}
+=== OUTPUT ===
+SOURCE_FILE@0..115
+  VALUE_DECL@0..114
+    NAME_TYPE@0..6
+      KW_NUMBER@0..6 "number"
+    WHITESPACE@6..7 " "
+    NAME_DEF@7..8
+      NAME@7..8 "n"
+    WHITESPACE@8..9 " "
+    EQ@9..10 "="
+    WHITESPACE@10..11 " "
+    MATCH_EXPR@11..114
+      KW_MATCH@11..16 "match"
+      WHITESPACE@16..17 " "
+      L_PAREN@17..18 "("
+      PATH_EXPR@18..19
+        NAME@18..19 "s"
+      R_PAREN@19..20 ")"
+      WHITESPACE@20..21 " "
+      L_BRACE@21..22 "{"
+      NEWLINE@22..23 "\n"
+      WHITESPACE@23..25 "  "
+      MATCH_ARM@25..42
+        CASE_PAT@25..37
+          NAME@25..26 "C"
+          L_PAREN@26..27 "("
+          OR_PAT@27..36
+            CASE_PAT@27..28
+              NAME@27..28 "A"
+            WHITESPACE@28..29 " "
+            PIPE@29..30 "|"
+            NEWLINE@30..31 "\n"
+            WHITESPACE@31..35 "    "
+            CASE_PAT@35..36
+              NAME@35..36 "B"
+          R_PAREN@36..37 ")"
+        WHITESPACE@37..38 " "
+        FAT_ARROW@38..40 "=>"
+        WHITESPACE@40..41 " "
+        LITERAL_EXPR@41..42
+          NUMBER@41..42 "1"
+      NEWLINE@42..43 "\n"
+      WHITESPACE@43..45 "  "
+      MATCH_ARM@45..69
+        CASE_PAT@45..64
+          NAME@45..46 "C"
+          L_PAREN@46..47 "("
+          OR_PAT@47..60
+            LITERAL_PAT@47..48
+              NUMBER@47..48 "1"
+            WHITESPACE@48..49 " "
+            PIPE@49..50 "|"
+            WHITESPACE@50..51 " "
+            CASE_PAT@51..52
+              NAME@51..52 "A"
+            WHITESPACE@52..53 " "
+            PIPE@53..54 "|"
+            NEWLINE@54..55 "\n"
+            WHITESPACE@55..59 "    "
+            CASE_PAT@59..60
+              NAME@59..60 "B"
+          COMMA@60..61 ","
+          WHITESPACE@61..62 " "
+          WILDCARD_PAT@62..63
+            UNDERSCORE@62..63 "_"
+          R_PAREN@63..64 ")"
+        WHITESPACE@64..65 " "
+        FAT_ARROW@65..67 "=>"
+        WHITESPACE@67..68 " "
+        LITERAL_EXPR@68..69
+          NUMBER@68..69 "2"
+      NEWLINE@69..70 "\n"
+      WHITESPACE@70..72 "  "
+      MATCH_ARM@72..89
+        CASE_PAT@72..84
+          NAME@72..73 "C"
+          L_PAREN@73..74 "("
+          OR_PAT@74..83
+            CASE_PAT@74..75
+              NAME@74..75 "A"
+            WHITESPACE@75..76 " "
+            PIPE@76..77 "|"
+            NEWLINE@77..78 "\n"
+            WHITESPACE@78..82 "    "
+            BIND_PAT@82..83
+              NAME@82..83 "b"
+          R_PAREN@83..84 ")"
+        WHITESPACE@84..85 " "
+        FAT_ARROW@85..87 "=>"
+        WHITESPACE@87..88 " "
+        LITERAL_EXPR@88..89
+          NUMBER@88..89 "3"
+      NEWLINE@89..90 "\n"
+      WHITESPACE@90..92 "  "
+      MATCH_ARM@92..112
+        CASE_PAT@92..107
+          NAME@92..93 "C"
+          L_PAREN@93..94 "("
+          CASE_PAT@94..106
+            NAME@94..95 "D"
+            L_PAREN@95..96 "("
+            OR_PAT@96..105
+              CASE_PAT@96..97
+                NAME@96..97 "A"
+              WHITESPACE@97..98 " "
+              PIPE@98..99 "|"
+              NEWLINE@99..100 "\n"
+              WHITESPACE@100..104 "    "
+              CASE_PAT@104..105
+                NAME@104..105 "B"
+            R_PAREN@105..106 ")"
+          R_PAREN@106..107 ")"
+        WHITESPACE@107..108 " "
+        FAT_ARROW@108..110 "=>"
+        WHITESPACE@110..111 " "
+        LITERAL_EXPR@111..112
+          NUMBER@111..112 "4"
+      NEWLINE@112..113 "\n"
+      R_BRACE@113..114 "}"
+  NEWLINE@114..115 "\n"
+=== DIAGNOSTICS ===
+(none)
