@@ -58,8 +58,14 @@ pub(super) fn report_names_in_a_record(p: &mut Parser<'_>, names: &[TextRange]) 
 }
 
 /// Reports the `name` that stands alone in braces with no type before them. They may be meant for a record,
-/// a map or named values.
+/// a map or named values, and in `@{{ price }}` for the inserted value.
 pub(super) fn report_name_in_braces(p: &mut Parser<'_>, name: TextRange) {
+    let before = p.text()[..usize::from(name.start())].trim_end();
+    let around = before.strip_suffix('{').map(str::trim_end);
     let quoted = p.quote(name);
-    p.error_at(S201::NameAloneInAMap { name: quoted }, name);
+    if around.is_some_and(|around| around.ends_with("@{")) {
+        p.error_at(S201::NameAloneInAnInsertion { name: quoted }, name);
+    } else {
+        p.error_at(S201::NameAloneInAMap { name: quoted }, name);
+    }
 }

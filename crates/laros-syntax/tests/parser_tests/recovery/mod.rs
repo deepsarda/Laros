@@ -21,7 +21,7 @@ mod extra_closers_before_an_operator;
 mod holes_in_code_read_ahead;
 mod holes_left_open_before_a_quote;
 mod holes_open_above_a_bracket;
-mod holes_over_a_line;
+pub(crate) mod holes_over_a_line;
 mod imports_in_a_body;
 mod indentation;
 mod junk_runs;

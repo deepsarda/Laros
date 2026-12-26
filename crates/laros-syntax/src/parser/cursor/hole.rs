@@ -151,7 +151,11 @@ impl Parser<'_> {
     /// Records the error of the hole opened at `open`, which ended before its `}`: that this `}` is missing,
     /// or that it isn't on the hole's line.
     pub(super) fn error_of_cut_hole(&mut self, open: TextRange, around: Mode) {
-        if self.end_of_hole_left_open(open.end().into()).is_some() {
+        let code = usize::from(open.end());
+        let line = &self.text()[code..self.end_of_line_at(code)];
+        // In `"hi @{a + "b"`, the last quote is the text's, unless the `}` stands below.
+        let ends_text = line.ends_with('"') && self.late_hole_close(code).is_none();
+        if ends_text || self.end_of_hole_left_open(code).is_some() {
             self.error_at(S021::Value {}, open);
             self.offer_hole_as_text(open, around);
         } else {

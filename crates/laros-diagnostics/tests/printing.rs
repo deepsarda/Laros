@@ -76,15 +76,14 @@ fn through_a_source_a_place_prints_as_the_source_places_it() {
     assert_eq!(Arg::At(anchor()).print(&gone, MessageLine::First), "…");
 }
 
-/// A tab, a lone carriage return, a NUL, a zero-width space, a byte-order mark, a right-to-left
-/// override, a line separator, an em space, an ideographic space, a soft hyphen, an Arabic letter
-/// mark, a Hangul filler and a tag in quoted code each print as their code point; an ordinary space,
-/// letters past ASCII and the selector that makes a heart an emoji print as they are.
+/// A tab, a NUL, a zero-width space, a byte-order mark, a right-to-left override, a line separator, an
+/// em space, an ideographic space, a soft hyphen, an Arabic letter mark, a Hangul filler and a tag in
+/// quoted code each print as their code point; an ordinary space, letters past ASCII and the selector
+/// that makes a heart an emoji print as they are.
 #[test]
 fn invisible_characters_in_quoted_code_are_named_by_code_point() {
     let cases = [
         ("a\tb", "aU+0009b"),
-        ("a\rb", "aU+000Db"),
         ("a\0b", "aU+0000b"),
         ("a\u{200B}b", "aU+200Bb"),
         ("\u{FEFF}ab", "U+FEFFab"),

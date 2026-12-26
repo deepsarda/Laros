@@ -3,7 +3,7 @@
 //! lambda whose body is that block: `() => { … }` (Language specification → Expressions → Lambdas).
 //! It's one error at the brace, and the braces are read as that block.
 
-use laros_diagnostics::messages::{S095, S197};
+use laros_diagnostics::messages::{S020, S095, S197};
 use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
@@ -75,11 +75,15 @@ fn no_name(start: usize, word: &str) -> Diag {
     diag(S095 { name: word }, start..start + word.len(), word)
 }
 
-/// "A field whose name is a reserved word is written quoted" (Expressions → Literals), so one as it is
-/// is an error. With a `:` after it, it's meant as a name all the same, and never as a statement.
+/// "As a map's key, such a word stands in quotes" (Lexical structure → Keywords → Reserved keywords), so
+/// without them it's an error, whose quick fix writes them. A record's field has to have another name. With a
+/// `:` after it, the word is meant as a name all the same, and never as a statement.
 #[test]
 fn a_keyword_with_a_colon_after_it_is_a_name_and_no_statement() {
-    for word in ["if", "for", "while", "return", "match", "break", "continue"] {
+    for word in [
+        "if", "for", "while", "return", "match", "break", "continue", "function",
+    ] {
+        let quoted = format!("\"{word}\"");
         for braces in [
             format!("{{ {word}: 1 }}"),
             format!("{{ {word}: \"a\", b: 2 }}"),
@@ -88,7 +92,13 @@ fn a_keyword_with_a_colon_after_it_is_a_name_and_no_statement() {
             for text in ["g(§)\ny = 2\n", "x = §\ny = 2\n", "x = Todo §\ny = 2\n"] {
                 let input = text.replace('§', &braces);
                 let checked = check(Entry::Body, &input);
-                let expected = no_name(at(&input, word, 0).start, word);
+                let key = at(&input, word, 0);
+                let expected = if text.contains("Todo") {
+                    no_name(key.start, word)
+                } else {
+                    let right = quoted.as_str();
+                    diag(S020::Instead { right, wrong: word }, key, word).safe(right)
+                };
                 assert_eq!(checked.diags, [expected], "{input:?}");
                 assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 0, "{input:?}");
             }

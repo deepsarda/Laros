@@ -1,6 +1,6 @@
 //! List literals, brace/map literals, and record literals.
 
-use laros_diagnostics::messages::{S020, S095};
+use laros_diagnostics::messages::S020;
 
 use crate::SyntaxKind;
 use crate::parser::expr::brace_scan::start_with_key;
@@ -242,9 +242,25 @@ struct Field {
 fn parse_record_field(p: &mut Parser<'_>, named: Named) -> Option<Field> {
     let m = p.start();
     let name = if at_keyword_as_field(p) {
-        let keyword = p.current_range();
-        let keyword = p.quote(keyword);
-        p.error_bump(S095 { name: keyword });
+        if matches!(named, Named::FieldInBraces) {
+            // A map's key is any text, and so is the name of a package's field.
+            let keyword = p.current_range();
+            let right = format!("\"{}\"", &p.text()[keyword]);
+            let wrong = p.quote(keyword);
+            p.error_with_fix(
+                S020::Instead {
+                    right: right.as_str(),
+                    wrong,
+                },
+                keyword,
+                right.as_str(),
+            );
+            let err = p.start();
+            p.bump();
+            err.complete(p, SyntaxKind::ERROR);
+        } else {
+            decls::bump_keyword_as_name(p);
+        }
         None
     } else {
         p.node_of(decls::parse_name_ref)

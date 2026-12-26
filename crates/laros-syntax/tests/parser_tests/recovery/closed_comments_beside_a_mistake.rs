@@ -6,13 +6,14 @@
 
 use laros_diagnostics::{
     Code, NoteId,
-    messages::{S020, S021, S046},
+    messages::{S020, S021},
 };
 use laros_syntax::{SyntaxElement, SyntaxKind, SyntaxNode, SyntaxToken};
 
 use super::comments_before_an_element_in_skipped_code::moved;
 use super::comments_open_in_a_hole::{IN_AN_INSERTION, ONE_LINE, OVER_LINES, WITH_A_SECOND_HOLE};
 use super::holes_open_above_a_bracket::CODE;
+use super::holes_over_a_line;
 use super::open_strings_in_brackets::left_open;
 use super::{mistakes, one_for_each_line};
 use crate::around::assert_none;
@@ -250,7 +251,7 @@ fn the_errors_of_closed_comments_in_holes_left_open() {
         "y = 1\n",
     );
     let comment = |written: &str, right: &str| refused(at(input, written, 0).start, written, right);
-    let hole = |nth: usize| diag(S046 {}, at(input, "@{", nth), "@{");
+    let hole = |nth| holes_over_a_line::left_open(input, nth);
     let tag = diag(
         S021::Tag {},
         at(input, "<p", 0).start..at(input, "<p", 0).start + 1,

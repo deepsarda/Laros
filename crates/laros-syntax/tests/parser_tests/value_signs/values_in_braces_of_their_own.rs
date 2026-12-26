@@ -1,6 +1,6 @@
 //! `@{{ price }}`: the `{{ }}` of Vue, Angular and Handlebars behind the sign of Laros. Braces in an `@{ }`
 //! make a map there as they do anywhere else, so what they hold is a key without its value. A name alone in
-//! them has the error of JavaScript's `{ id, title }`.
+//! them has the error of JavaScript's `{ id, title }`, which says first to leave them out.
 
 use super::{in_attributes, in_strings};
 use crate::around::assert_none;
@@ -18,11 +18,12 @@ const TEXTS: [(Entry, &str); 4] = [
 ];
 
 #[test]
-fn a_name_in_braces_of_its_own_in_a_text_is_a_name_alone_in_a_map() {
-    for (entry, text) in TEXTS {
+fn a_name_in_braces_of_its_own_in_an_insertion_is_told_to_leave_them_out() {
+    let value = (Entry::Content, "<Card data=¤ />\n<i>z</i>\n");
+    for (entry, text) in TEXTS.into_iter().chain([value]) {
         for braces in ["@{{ price }}", "@{{price}}", "@{{ price, tax }}"] {
             let input = text.replace('¤', braces);
-            let message = S201::NameAloneInAMap { name: "price" };
+            let message = S201::NameAloneInAnInsertion { name: "price" };
             let expected: Diag = diag(message, at(&input, "price", 0), "price");
             assert_eq!(check(entry, &input).diags, [expected], "{input:?}");
         }

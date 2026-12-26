@@ -15,6 +15,13 @@ fn not_closed(input: &str, nth: usize) -> Diag {
     diag(S046 {}, at(input, "@{", nth), "@{")
 }
 
+/// The error at the `nth` `@{` of `input`, a hole that lacks only its `}`. The quick fix makes it text.
+pub(crate) fn left_open(input: &str, nth: usize) -> Diag {
+    let hole = at(input, "@{", nth);
+    let before = hole.start..hole.start;
+    diag(S021::Value {}, hole, "@{").not_safe_over(before, "\\")
+}
+
 macro_rules! one_error_at_the_hole {
     ($($name:ident: $input:literal, hole $nth:literal;)*) => {$(
         #[test]
@@ -29,11 +36,24 @@ one_error_at_the_hole! {
     a_hole_open_after_an_operator: "s = \"@{a +\nt = 2\n", hole 0;
     a_hole_open_inside_a_calls_arguments: "s = \"@{f(a,\nt = 2\n", hole 0;
     a_hole_open_inside_an_element: "s = \"@{<b>x\nt = 2\n", hole 0;
-    // Its `if` has no `else`, and it's the hole that never ended: no error for the `else`.
-    a_hole_open_after_an_ifs_value: "s = \"@{if (c) \"x\"\nt = 2\n", hole 0;
     // The lines below are the string's text again.
     a_hole_open_at_its_line_in_a_multi_line_string:
         "s = \"\"\"\n  @{a +\n  b}\n  \"\"\"\nt = 2\n", hole 0;
+}
+
+/// The quote at the line's end is the string's own, so nothing runs over the line and only the `}` is
+/// missing. An `if` there has no `else`, which is no error beside the hole's.
+#[test]
+fn a_hole_whose_line_ends_with_the_strings_quote_is_never_closed() {
+    for input in [
+        "s = \"@{if (c) \"x\"\nt = 2\n",
+        "s = \"hi @{a + \"b\"\nt = 2\n",
+    ] {
+        assert_errors(Entry::Body, input, &[left_open(input, 0)]);
+    }
+    // Here the `}` stands on the line below.
+    let input = "s = \"hi @{a + \"b\"\n}\"\nt = 2\n";
+    assert_errors(Entry::Body, input, &[not_closed(input, 0)]);
 }
 
 /// "A `@{` closed on a later line, with the string's own quote after its `}` on that line, takes

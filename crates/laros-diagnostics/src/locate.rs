@@ -184,7 +184,7 @@ fn place(
             Some(PlacedLink {
                 text: locate
                     .quote(&link.at, MessageLine::First)
-                    .map(ShownCode::into_text)
+                    .map(ShownCode::into_one_line)
                     .unwrap_or_default(),
                 note: link.note.print(locate, MessageLine::First),
                 file,

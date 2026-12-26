@@ -5,13 +5,12 @@
 //! structure → Comments, rules 1 and 4). Braces are no attribute, so what's in them is part of their
 //! one error (Markup → Attributes), whatever it swallows of its line.
 
-use laros_diagnostics::messages::S046;
-
 use super::start_tags_with_a_slip::no_attribute;
 use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
+use crate::recovery::holes_over_a_line::left_open;
 use crate::recovery::{mistakes, one_for_each_line};
-use crate::{Diag, Entry, check, diag, mended_comment};
+use crate::{Diag, Entry, check, mended_comment};
 
 /// Tags with `¶` for what stands between a `=` and its value.
 const VALUES: [(Entry, &str); 6] = [
@@ -109,15 +108,13 @@ fn a_slash_star_left_open_before_a_value_in_a_strings_hole_is_the_holes_one_erro
             let line = format!("string s = \"a @{{{tag}\"");
             let input = format!("{line}\n{below}\n");
             let checked = check(Entry::Body, &input);
-            let hole = line.find("@{").expect("the hole");
-            let cut = diag(S046 {}, hole..hole + 2, "@{");
             let statements: Vec<String> = checked
                 .root()
                 .children()
                 .map(|statement| statement.text().to_string())
                 .collect();
             let apart = statements.len() == 2 && statements[0] == line;
-            if checked.diags != [cut] || !apart {
+            if checked.diags != [left_open(&input, 0)] || !apart {
                 wrong.push(format!(
                     "{input:?}\n  {:?}\n  {statements:?}",
                     checked.diags

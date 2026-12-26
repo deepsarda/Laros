@@ -76,7 +76,7 @@ fn a_name_alone_in_braces_with_no_type_before_them_is_one_error_with_no_quick_fi
         (Entry::Body, "return { id: 1, title: 2, id }\n"),
         (Entry::Body, "x = { \"a-b\": 1, id }\ny = 2\n"),
         (Entry::Body, "g(() => ({ id; title }))\n"),
-        (Entry::Content, "<Card data=@{{ id }} />\n<i>z</i>\n"),
+        (Entry::Content, "<p>@{ g({ id }) }</p>\n<i>z</i>\n"),
     ] {
         let nth = input.matches("id").count() - 1;
         assert_errors(entry, input, &[name_in_braces(input, "id", nth)]);

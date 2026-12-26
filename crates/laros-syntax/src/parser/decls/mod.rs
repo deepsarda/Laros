@@ -47,7 +47,7 @@ pub(crate) use self::function::{parse_function_after, parse_function_decl_body};
 pub(crate) use self::header::Header;
 pub(crate) use self::heritage::bump_types_after_name;
 pub(crate) use self::lists::parse_fields;
-pub(crate) use self::names::{parse_name_def, parse_name_of, parse_name_ref};
+pub(crate) use self::names::{bump_keyword_as_name, parse_name_def, parse_name_of, parse_name_ref};
 pub use self::no_item::runs_on_a_server;
 pub(crate) use self::params::{parse_lambda_param_list, parse_type_params_before_name};
 pub(crate) use self::refused::bump_through_names;

@@ -312,6 +312,16 @@ messages! {
                 "To give a function values with names, leave the braces out, for example: `log.info(\"saved\", «name»: «name»)`.",
             ],
         }
+        NameAloneInAnInsertion {
+            holes: [name],
+            text: "Braces without a type in front make a map, and each entry of a map needs a key, a `:` and a value",
+            help: [
+                "To insert the value, leave out the inner braces: `@{«name»}`.",
+                "To make a record, write its type in front, and a value for each field, for example: `Todo { title: title }`.",
+                "To make a map, write the key in quotes, for example: `{ \"«name»\": «name» }`.",
+                "To give a function values with names, leave the braces out, for example: `log.info(\"saved\", «name»: «name»)`.",
+            ],
+        }
     }
     S203 {
         holes: [],

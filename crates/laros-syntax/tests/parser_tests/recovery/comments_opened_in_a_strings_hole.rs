@@ -1,20 +1,13 @@
 //! A comment opened in a string's `@{ }` and never closed there. "An ordinary string sits on one
 //! line, and so does the code inside a `@{ }`" (Language specification → Lexical structure →
-//! Strings), so the hole ends at its line, and a mistake below it is an error of its own: "one
-//! mistake gives one message" (Compiler → 12. Diagnostics), and two give two.
+//! Strings), so the hole ends at its line, without the `}` that the comment holds, and a mistake below it
+//! is an error of its own: "one mistake gives one message" (Compiler → 12. Diagnostics), and two give two.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S046, S065},
-};
+use laros_diagnostics::{NoteId, messages::S065};
 use laros_syntax::SyntaxKind;
 
+use super::holes_over_a_line::left_open;
 use crate::{Diag, Entry, assert_errors, assert_tree, at, diag, mended_comment};
-
-/// The error at the `@{` of `input`, whose `}` the comment holds.
-fn hole_left_open(input: &str) -> Diag {
-    diag(S046 {}, at(input, "@{", 0), "@{")
-}
 
 /// The error after the `=` of `number x =`.
 fn no_value(input: &str) -> Diag {
@@ -33,7 +26,7 @@ fn no_value(input: &str) -> Diag {
 fn a_value_missing_below_a_comment_opened_in_a_strings_hole_is_an_error_beside_the_holes() {
     for comment in ["/*", "<!--", "//"] {
         let input = format!("string s = \"@{{{comment} }}\"\nnumber x =\ny = 1\n");
-        let expected = [hole_left_open(&input), no_value(&input)];
+        let expected = [left_open(&input, 0), no_value(&input)];
         let checked = assert_errors(Entry::Body, &input, &expected);
         assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 2, "{input:?}");
         assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 1, "{input:?}");
@@ -55,7 +48,7 @@ fn a_comments_end_many_lines_below_a_strings_hole_does_not_hide_the_lines_betwee
         Entry::Body,
         input,
         &[
-            hole_left_open(input),
+            left_open(input, 0),
             no_value(input),
             mended_comment(at(input, "/* i */", 0).start, "/* i */", "<!-- i -->"),
         ],

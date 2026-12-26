@@ -61,8 +61,8 @@ impl Arg {
     #[must_use]
     pub fn print(&self, source: &dyn Source, line: MessageLine) -> String {
         match self {
-            Self::Name(name) => shown(ShownCode::of(name.as_str(), line), line),
-            Self::Ty(text) | Self::Text(text) => shown(ShownCode::of(text, line), line),
+            Self::Name(name) => ShownCode::of(name.as_str(), line).into_one_line(),
+            Self::Ty(text) | Self::Text(text) => ShownCode::of(text, line).into_one_line(),
             Self::Count(count) => count.to_string(),
             Self::Duration(duration) => {
                 let millis = duration.as_millis();
@@ -72,9 +72,10 @@ impl Arg {
                     format!("{millis} ms")
                 }
             }
-            Self::Quote(anchor) => source
-                .quote(anchor, line)
-                .map_or_else(|| UNPRINTED.to_owned(), |code| visible(&shown(code, line))),
+            Self::Quote(anchor) => source.quote(anchor, line).map_or_else(
+                || UNPRINTED.to_owned(),
+                |code| visible(&code.into_one_line()),
+            ),
             Self::At(anchor) => source
                 .place(anchor)
                 .map_or_else(|| UNPRINTED.to_owned(), |place| visible(&place)),
@@ -92,20 +93,10 @@ impl Arg {
     }
 }
 
-/// `code` as `line` shows it. It never has a line break in the help, where nothing of the reader's code
-/// may look like a line of its own.
-fn shown(code: ShownCode, line: MessageLine) -> String {
-    match line {
-        MessageLine::First => code.into_text(),
-        MessageLine::Fix => code.into_one_line(),
-    }
-}
-
 /// `text` from the project, with every character that would print as nothing, or would move
 /// or break the message's line ([`is_invisible_char`]), named by its code point the way the
 /// lexer and the spec name an invisible character (Lexical structure: "An invisible one is
-/// named by its code point", like `U+00A0`): a lone CR prints as `U+000D`, a tab as `U+0009`,
-/// a NUL as `U+0000`.
+/// named by its code point", like `U+00A0`): a tab prints as `U+0009`, a NUL as `U+0000`.
 pub(crate) fn visible(text: &str) -> String {
     name_chars(text, is_invisible_char)
 }

@@ -16,6 +16,7 @@ use crate::around::assert_none;
 use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 use super::holes_open_above_a_bracket::{BELOW, CODE, assert_each_apart};
+use super::holes_over_a_line::left_open;
 use super::{assert_the_first_is_shown, behind_the_token_before, mistakes};
 
 /// Code with a comment that nothing closes, cut in two where the comment starts: after nothing, after
@@ -166,7 +167,8 @@ fn a_comment_open_after_any_code_in_a_one_line_hole_ends_with_the_line() {
 }
 
 /// A tag or an element's text takes a comment too, and one left open there ends with the hole's line
-/// all the same. The one error is the hole's, and the string's own quote closes the string.
+/// all the same. The one error is the hole's, and the string's own quote closes the string. Where that quote
+/// ends the line, only the hole's `}` is missing.
 #[test]
 fn a_comment_open_in_an_element_cut_short_in_a_one_line_hole_is_no_error_of_its_own() {
     let in_a_tag = [
@@ -190,7 +192,12 @@ fn a_comment_open_in_an_element_cut_short_in_a_one_line_hole_is_no_error_of_its_
             let string = format!("x = {open}a @{{{code}{close}");
             let input = format!("{string}\ny = 1\n");
             let checked = check(Entry::Body, &input);
-            assert_eq!(checked.diags, [hole_cut(&input, 0)], "{input:?}");
+            let expected = if close == "\"" {
+                left_open(&input, 0)
+            } else {
+                hole_cut(&input, 0)
+            };
+            assert_eq!(checked.diags, [expected], "{input:?}");
             let statements: Vec<String> = checked
                 .root()
                 .children()
@@ -209,7 +216,12 @@ fn a_comment_open_in_an_element_cut_short_in_a_one_line_hole_is_no_error_of_its_
     assert_errors(
         Entry::Body,
         input,
-        &[0, 1, 2, 3].map(|nth| hole_cut(input, nth)),
+        &[
+            left_open(input, 0),
+            left_open(input, 1),
+            left_open(input, 2),
+            hole_cut(input, 3),
+        ],
     );
 }
 

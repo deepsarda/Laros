@@ -434,24 +434,24 @@ fn a_line_break_in_a_files_name_is_named_in_the_help_too() {
     assert_eq!(printed(&help), ["Write `lib/aU+000A- b.lr:1` instead."]);
 }
 
-/// It's about the code itself, so nothing of it is left out there.
+/// Nothing of the reader's code may look like a line of the message, in its first line either.
 #[test]
-fn a_line_break_in_the_first_line_of_a_message_is_named() {
-    let message = F007::Unknown {
-        name: Name::new("a\nb\n- c"),
-    };
-    let message = Message::from(message).text(&NoSource);
-    let shown = render_terminal(&[PlacedDiagnostic {
-        message,
-        ..placed("Remove it.")
-    }]);
-    assert_eq!(
-        shown.lines().next(),
-        Some("error[S159]: There's nothing called `aU+000AbU+000A- c` here (lib/a.lr).")
-    );
+fn code_over_several_lines_is_on_one_in_the_first_line_of_a_message_too() {
+    for (name, on_one_line) in [("a\nb\n- c", "a…- c"), ("a\rb", "a…b")] {
+        let message = F007::Unknown {
+            name: Name::new(name),
+        };
+        let message = Message::from(message).text(&NoSource);
+        let shown = render_terminal(&[PlacedDiagnostic {
+            message,
+            ..placed("Remove it.")
+        }]);
+        let first = format!("error[S159]: There's nothing called `{on_one_line}` here (lib/a.lr).");
+        assert_eq!(shown.lines().next(), Some(&*first), "{name:?}");
+    }
 }
 
-/// `code` as the help shows it, by the rule itself: all from the first break to the last is one `…`, and
+/// `code` as a message shows it, by the rule itself: all from the first break to the last is one `…`, and
 /// the blanks beside it go too.
 fn first_and_last_line(code: &str) -> String {
     let code = code.replace("\r\n", "\n");
@@ -465,10 +465,10 @@ fn first_and_last_line(code: &str) -> String {
     format!("{first}…{last}")
 }
 
-/// Every text of up to five of these pieces. None of them starts a line of the help, and no part of a
+/// Every text of up to five of these pieces. None of them starts a line of the message, and no part of a
 /// break is left.
 #[test]
-fn every_mixture_of_code_and_line_breaks_is_one_line_of_the_help() {
+fn every_mixture_of_code_and_line_breaks_is_on_one_line_of_the_message() {
     let pieces = ["a", "- b", " ", "…", "\n", "\r\n"];
     let mut texts = vec![String::new()];
     let mut with_a_break = 0;
@@ -486,8 +486,10 @@ fn every_mixture_of_code_and_line_breaks_is_one_line_of_the_help() {
                     code: text,
                     place: "",
                 };
-                let help = arg.print(&source, MessageLine::Fix);
-                assert_eq!(help, shown, "{text:?} as {arg:?}");
+                for line in [MessageLine::First, MessageLine::Fix] {
+                    let printed = arg.print(&source, line);
+                    assert_eq!(printed, shown, "{text:?} as {arg:?} in {line:?}");
+                }
             }
         }
     }
