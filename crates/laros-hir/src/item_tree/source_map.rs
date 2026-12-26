@@ -114,6 +114,7 @@ impl ItemSourceMap {
             | ItemPart::SettingColon(_)
             | ItemPart::EnvBlockOf(_)
             | ItemPart::Env(_)
+            | ItemPart::EnvType(_)
             | ItemPart::TokenGroup(_)
             | ItemPart::Token { .. } => found,
         }

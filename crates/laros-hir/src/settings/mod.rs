@@ -79,6 +79,8 @@ pub enum Takes {
     Text,
     /// Text of at most this many characters.
     TextUpTo(usize),
+    /// What Nitro calls a host, or the path of a file for one that it doesn't know.
+    Preset,
     /// A path in the app, like `/login`.
     Path,
     /// A path in the app, or an address with a scheme.
@@ -108,8 +110,6 @@ pub enum Takes {
     Plugins,
     /// Nothing more: a value of its own, like `Netlify`.
     Case,
-    /// Nothing more, for a host whose runtime isn't Node.
-    OwnRuntime,
 }
 
 impl SettingRow {
@@ -131,53 +131,60 @@ impl SettingRow {
 }
 
 impl Takes {
-    /// Says what it is after "takes", for a setting whose variable is declared as `env`.
+    /// Says what it is after "needs", for a setting whose variable is declared as `env`.
     #[must_use]
     pub fn words(self, env: Option<&str>) -> String {
-        match self {
-            Self::Block | Self::WithNames(_) | Self::EnvBlock => "a block, with no `:`".to_owned(),
-            Self::Boolean => "`true` or `false`".to_owned(),
-            Self::Whole(from, None) => format!("a whole number from {from}"),
-            Self::Whole(from, Some(to)) => format!("a whole number from {from} to {to}"),
-            Self::Lasting(_, from) => format!("a length of time from `{from}`"),
-            Self::Size => "a size, like `64MB`".to_owned(),
-            Self::Percent => "a percentage from `0pct` to `100pct`".to_owned(),
-            Self::Null => "`null`".to_owned(),
-            Self::OneOf(cases) => any_of(cases.iter().map(|case| format!("`{case}`"))),
-            Self::Record(ty) => {
-                let starts_with_a_vowel = ty.starts_with(['A', 'E', 'I', 'O', 'U']);
-                let article = if starts_with_a_vowel { "an" } else { "a" };
-                format!("{article} `{ty} {{ … }}`")
+        let words = match self {
+            Self::Block | Self::WithNames(_) | Self::EnvBlock => "a block",
+            Self::Boolean => "`true` or `false`",
+            Self::Whole(from, None) => return format!("a whole number, {from} or more"),
+            Self::Whole(from, Some(to)) => return format!("a whole number from {from} to {to}"),
+            Self::Lasting(_, from) => return format!("a length of time, `{from}` or longer"),
+            Self::Size => "a size with its unit, for example `64MB`",
+            Self::Percent => "a percentage from `0pct` to `100pct`",
+            Self::Null => "`null`",
+            Self::OneOf(cases) => return any_of(cases.iter().map(|case| format!("`{case}`"))),
+            Self::Record(ty) => return format!("the word `{ty}` with braces after it"),
+            Self::Or(one, other) => {
+                return format!("{}, or {}", one.words(env), other.words(env));
             }
-            Self::Or(one, other) => format!("{}, or {}", one.words(env), other.words(env)),
-            Self::List(_, words) => words.to_owned(),
-            Self::Reasons => "names and reasons in braces, after a `:`".to_owned(),
-            Self::Text => "text in quotes".to_owned(),
-            Self::TextUpTo(most) => format!("text of at most {most} characters"),
-            Self::Path => "a path in quotes that starts with `/`".to_owned(),
-            Self::Link => "a path that starts with `/`, or a full address, in quotes".to_owned(),
-            Self::ProjectPath => "a path in the project".to_owned(),
-            Self::Address => "an `https://` address with no path".to_owned(),
+            Self::List(_, words) => words,
+            Self::Reasons => "braces with a name and a reason in them, both in quotes",
+            Self::Text => "text in quotes",
+            Self::TextUpTo(most) => return format!("a text of at most {most} characters"),
+            Self::Preset => {
+                "the name of a Nitro preset, or a path that starts with `./`, in quotes"
+            }
+            Self::Path => "a path of your app in quotes, and it has to start with `/`",
+            Self::Link => "a path that starts with `/`, or a whole address, in quotes",
+            Self::ProjectPath => "a path in the project",
+            Self::Address => {
+                "an address in quotes that starts with `https://` and has no path, or a `public` variable from `env`"
+            }
             Self::Url => {
-                "an address with its scheme, like `https://`, and with no query or password"
-                    .to_owned()
+                "an address in quotes that starts with `https://` or the like. It can't have a `?` or a password in it"
             }
             Self::StoreAddress => {
-                "an address like `\"redis://localhost:6379\"`; one with a password goes in `env`, `@masked`"
-                    .to_owned()
+                "a `@masked string` from `env`, for example `env.cacheRedisUrl`. Only an address without a user name and a password can be written here, in quotes"
             }
-            Self::Host(_) => "a host with a scheme and no path".to_owned(),
-            Self::Contact => "a `mailto:` or `https:` address".to_owned(),
-            Self::Language => "a language's tag, like `\"en\"` or `\"en-US\"`".to_owned(),
-            Self::Colour => "a CSS colour in quotes".to_owned(),
-            Self::Image => {
-                "an imported image, like `import appIcon from \"./app-icon.png\"`".to_owned()
+            Self::Host(_) => "an address in quotes, with its `https://` and no path",
+            Self::Contact => {
+                "an email address that starts with `mailto:`, or a page that starts with `https://`, in quotes"
             }
-            Self::Key => format!("a `{}` variable from `env`", env.unwrap_or("string")),
-            Self::DestinationName => "the name of one of your `destinations`".to_owned(),
-            Self::Plugins => "a list of plugins".to_owned(),
-            Self::Case | Self::OwnRuntime => "nothing".to_owned(),
-        }
+            Self::Language => {
+                "the short name of a language in quotes, for example `\"en\"` or `\"en-US\"`"
+            }
+            Self::Colour => "a CSS color in quotes",
+            Self::Image => "an imported image, like `import appIcon from \"./app-icon.png\"`",
+            Self::Key => {
+                let env = env.unwrap_or("string");
+                return format!("a variable from `env` that's declared as `{env}`");
+            }
+            Self::DestinationName => "the name of one of your `destinations`",
+            Self::Plugins => "a list of plugins",
+            Self::Case => "nothing",
+        };
+        words.to_owned()
     }
 }
 

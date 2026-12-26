@@ -186,9 +186,14 @@ impl ResolveCtx<'_> {
             && let Some(Resolution::Std(std)) = self.out.type_resolutions.get(ty)
             && (!args.is_empty() || matches!(std.name(), "Bytes" | "Json" | "Password"))
         {
-            let name = Arg::Text(std.name().into());
+            let name = std.name();
+            let message: Message = if matches!(name, "List" | "Set" | "Map") {
+                G008::List { r#type: name }.into()
+            } else {
+                G008::Other { r#type: name }.into()
+            };
             self.out.diagnostics.truncate(errors_before);
-            self.report(G008 { r#type: name }, ResolveAnchor::TypeRef(ty));
+            self.report(message, ResolveAnchor::TypeRef(ty));
         }
     }
 

@@ -15,13 +15,15 @@ config {
 === A setting of another tool
 From: Vite, Next.js.
 --- wrong, app.config.lr
+import tailwindcss from "@tailwindcss/vite"
 config {
   plugins: [tailwindcss()]
-!! G002.one-home  name: plugins, home: vite, example: vite { plugins: [] }
+!! G002.one-home  name: plugins, home: vite, example: vite { plugins: [tailwindcss()] }
 }
 --- corrected
+import tailwindcss from "@tailwindcss/vite"
 config {
-  vite { plugins: [] }
+  vite { plugins: [tailwindcss()] }
 }
 
 === A setting outside its block

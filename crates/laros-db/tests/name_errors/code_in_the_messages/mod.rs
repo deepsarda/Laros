@@ -49,8 +49,11 @@ const THEME: (&str, &str) = (
     "store Theme { mut string name = \"a\" }\n",
 );
 
-/// The settings beside every program, with a variable to read.
-const CONFIG: (&str, &str) = ("app.config.lr", "config {\n  env { string apiKey }\n}\n");
+/// The settings beside every program, with variables to read.
+const CONFIG: (&str, &str) = (
+    "app.config.lr",
+    "config {\n  env { string apiKey; string hosts }\n}\n",
+);
 
 /// A piece of code in an error's advice.
 enum Piece {
@@ -105,6 +108,7 @@ fn errors_of((path, text): Place, code: &str) -> Vec<Told> {
     let mut db = LarosDb::default();
     db.set_file(fp(THEME.0), THEME.1);
     db.set_file(fp(CONFIG.0), CONFIG.1);
+    db.set_file(fp("app-icon.png"), "");
     db.set_file(fp(path), text.replace('§', code).as_str());
     let file = db.laros_file(&fp(path)).expect("a Laros file");
     let locate = laros_db::DbLocate::new(&db);
@@ -242,7 +246,7 @@ fn the_advice_for_a_self_among_the_parameters_writes_code_that_is_right() {
 }
 
 /// The sentences of the errors about the files with one block, `app.config.lr` and `tokens.lr`.
-const OF_THE_SETTINGS: [&str; 12] = [
+const OF_THE_SETTINGS: [&str; 40] = [
     "S190.config",
     "S190.config-with-a-sign",
     "S190.config-and-something-else",
@@ -250,11 +254,39 @@ const OF_THE_SETTINGS: [&str; 12] = [
     "S190.tokens",
     "S190.second-tokens",
     "G001.other-tools-name",
-    "G001.none-like-it",
+    "G001.comes-closest",
+    "G001.none-like-it-in-a-block",
     "G001.only-one",
+    "G002.one-home",
+    "G002.packages",
+    "G002.url",
+    "G002.name",
+    "G002.value",
+    "G002.instances",
+    "G002.proxies",
+    "G002.variable",
+    "G002.env-block",
+    "G003.value",
+    "G003.in-quotes",
+    "G003.colon-before-a-block",
+    "G003.value-for-a-block",
+    "G003.no-name",
+    "G003.secret",
+    "G003.public-key",
+    "G003.picture",
     "G004.setting",
+    "G004.fonts",
+    "G004.languages",
+    "G004.environments",
+    "G004.breaker",
     "G004.target-on-node",
     "G004.target-of-its-own",
+    "G006.masked",
+    "G006.public",
+    "G006.public-while-building",
+    "G006.type",
+    "G008.list",
+    "G008.other",
 ];
 
 #[test]

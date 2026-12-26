@@ -1,13 +1,17 @@
 //! The check of a written value against what its setting takes.
 
 use laros_base::Name;
-use laros_diagnostics::messages::{G003, G005, G006};
+use laros_diagnostics::{
+    Edit, ItemPart, Message,
+    messages::{G003, G005, G006},
+};
 
 use crate::body::{CallArg, Expr, ExprId, Stmt, TypeRef, TypeRefId, UnaryOp};
 use crate::item_tree::EnvEntry;
 use crate::literal::{DurationUnit, Literal};
 use crate::resolve::Resolution;
-use crate::settings::written::{fits_without_quotes, text_fits};
+use crate::settings::table::NOT_PUBLIC;
+use crate::settings::written::text_fits;
 use crate::settings::{Default, SettingRow, Takes};
 
 use super::report::At;
@@ -17,10 +21,7 @@ impl<'a> Check<'a> {
     /// Checks the value `id`, written for something that `takes` this.
     pub(super) fn value(&mut self, to: For<'a>, takes: Takes, id: ExprId) {
         if self.fits(to, takes, id) == Some(false) {
-            let unquoted =
-                text_of(&self.body.exprs[id]).filter(|text| fits_without_quotes(takes, text));
-            let edit = unquoted.map(|text| (At::Expr(id), text.to_owned()));
-            self.wrong(to, takes, id, edit);
+            self.wrong(to, takes, takes, id);
         }
     }
 
@@ -72,7 +73,7 @@ impl<'a> Check<'a> {
             (Takes::List(each, _), Expr::List(items)) => {
                 for &item in items {
                     if self.fits(to, *each, item) == Some(false) {
-                        self.wrong(to, takes, item, None);
+                        self.wrong(to, takes, *each, item);
                     }
                 }
                 true
@@ -185,7 +186,7 @@ impl<'a> Check<'a> {
             } else if let Some(arg) = args.first() {
                 self.settle_all(arg.value);
                 let named = arg.name.is_some().then_some(At::Name(id, 0));
-                self.report_wrong(to, takes, named.unwrap_or(At::Expr(arg.value)), None);
+                self.report_value(to, takes, named.unwrap_or(At::Expr(arg.value)));
             }
             return Some(true);
         }
@@ -214,13 +215,8 @@ impl<'a> Check<'a> {
             } else if let Some(row) = leading.next() {
                 (Some(row), case)
             } else {
-                let takes = "its settings by name";
-                let message = G003 {
-                    name: case,
-                    takes,
-                    example: first.example,
-                };
-                self.report(message, At::Expr(arg.value));
+                let (name, example) = (case, first.example);
+                self.report(G003::NoName { name, example }, At::Expr(arg.value));
                 self.settle_all(arg.value);
                 return;
             };
@@ -287,20 +283,57 @@ impl<'a> Check<'a> {
             self.report(message, At::Expr(id));
             return;
         };
-        let declared = self.variables.iter().find(|entry| entry.name == *name);
-        if declared.is_some_and(|entry| !is_declared_as(entry, needed)) {
-            let message = G006 {
+        let declared = (0..)
+            .zip(&self.variables)
+            .find(|(_, entry)| entry.name == *name);
+        let Some((n, entry)) = declared else {
+            return;
+        };
+        let (word, ty) = needed.rsplit_once(' ').unwrap_or(("", needed));
+        let has_word = match word {
+            "public" => entry.is_public,
+            "@masked" => entry.attrs.iter().any(|attr| attr.as_str() == "masked"),
+            _ => true,
+        };
+        let has_type = is_declared_as(entry, ty);
+        if has_word && has_type {
+            return;
+        }
+        let variable = name.clone();
+        let message: Message = match NOT_PUBLIC.iter().find(|(it, _)| *it == to.row.name) {
+            Some((_, message)) if !has_word => message(variable.as_str()),
+            None if !has_word => G006::Masked { variable }.into(),
+            _ => G006::Type {
                 name: to.name,
                 r#type: needed,
-                variable: name.clone(),
+                variable,
+            }
+            .into(),
+        };
+        // `public` and `@masked` don't go together, so a word that's there already stays the author's.
+        let has_another = !has_word && (entry.is_public || !entry.attrs.is_empty());
+        let written = entry.ty.as_ref().filter(|_| !has_another);
+        let edit = written.map(|written| {
+            let optional = if written.as_str().ends_with('?') {
+                "?"
+            } else {
+                ""
             };
-            self.report(message, At::Expr(id));
-        }
+            let ty = if has_type {
+                written.as_str().to_owned()
+            } else {
+                format!("{ty}{optional}")
+            };
+            let word = if has_word { "" } else { word };
+            let ty = format!("{word} {ty}");
+            Edit::safe_replace(self.anchor(At::Part(ItemPart::EnvType(n))), ty.trim_start())
+        });
+        self.report_with(message, At::Expr(id), edit);
     }
 }
 
 /// The text that `expr` writes, with nothing worked out in it.
-fn text_of(expr: &Expr) -> Option<&str> {
+pub(super) fn text_of(expr: &Expr) -> Option<&str> {
     if let Expr::Lit(Literal::String(text)) = expr {
         Some(text)
     } else {
@@ -314,19 +347,12 @@ const OTHER_TYPES: [&str; 7] = [
     "string", "number", "boolean", "Percent", "Duration", "Size", "LogLevel",
 ];
 
-/// Whether the variable `entry` may be declared as `needed`, like `public string`.
-fn is_declared_as(entry: &EnvEntry, needed: &str) -> bool {
-    let (word, ty) = needed.rsplit_once(' ').unwrap_or(("", needed));
-    let written = entry
-        .ty
-        .as_ref()
-        .map(|written| written.as_str().trim_end_matches([' ', '?']));
-    let has_word = match word {
-        "public" => entry.is_public,
-        "@masked" => entry.attrs.iter().any(|attr| attr.as_str() == "masked"),
-        _ => true,
-    };
-    has_word && written.is_none_or(|written| written == ty || !OTHER_TYPES.contains(&written))
+/// Whether the variable `entry` may be of the type `ty`.
+fn is_declared_as(entry: &EnvEntry, ty: &str) -> bool {
+    entry.ty.as_ref().is_none_or(|written| {
+        let written = written.as_str().trim_end_matches([' ', '?']);
+        written == ty || !OTHER_TYPES.contains(&written)
+    })
 }
 
 const fn milliseconds(unit: DurationUnit) -> f64 {

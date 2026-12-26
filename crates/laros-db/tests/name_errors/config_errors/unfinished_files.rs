@@ -183,7 +183,7 @@ config {
   }
 }
 ! S020.name-after-a-type  kind: variable
-! G002  example: env { string databaseUrl }, home: `env`, name: url
+! G002.variable  name: url
 
 == a field
 config { contentPolicy { clips: Allow { «:» 1 } } }

@@ -90,7 +90,7 @@ impl PartRanges {
     }
 
     fn add_config(&mut self, config: &ast::ConfigDecl) {
-        let (mut settings, mut entries) = (Vec::new(), Vec::new());
+        let (mut settings, mut entries, mut types) = (Vec::new(), Vec::new(), Vec::new());
         for part in config_parts(config) {
             match part {
                 ConfigPart::Setting(setting) => {
@@ -110,12 +110,14 @@ impl PartRanges {
                         let n = u32::try_from(entries.len()).unwrap_or(u32::MAX);
                         self.0.insert(ItemPart::EnvBlockOf(n), word.text_range());
                     }
+                    types.push(entry.ty());
                     entries.push(entry.name_def());
                 }
             }
         }
         self.add(settings, ItemPart::Setting);
         self.add(entries, ItemPart::Env);
+        self.add(types, ItemPart::EnvType);
     }
 
     /// The groups of a `tokens` or a `theme`, and the tokens of each.

@@ -29,8 +29,6 @@ A page as a function
 A page as a function that waits for its data
 A page with nothing after its first line
 A record in lowercase
-A setting of another tool
-A setting outside its block
 A store beside a page
 A variable that starts with a capital letter
 A variable without a value, whose type has no empty one
@@ -52,7 +50,6 @@ Several early `return`s
 Several parameters or fields without a type
 Several types with a `|` between them, in every place
 Text that touches a tag in a body
-The wrong kind of value
 Types of TypeScript for an environment variable
 Variables without a value
 What `T` can be, behind the name of a component

@@ -24,11 +24,11 @@ config {
     number apiHost
   }
 }
-! G006  name: port, type: number, variable: serverPort
-! G006  name: Redis, type: @masked string, variable: cachePort
-! G006  name: sampling, type: Percent, variable: share
-! G006  name: logLevel, type: LogLevel, variable: level
-! G006  name: connections, type: string, variable: apiHost
+! G006.type  name: port, type: number, variable: serverPort [writes number over 222..228]
+! G006.masked  variable: cachePort [writes @masked string over 244..250]
+! G006.type  name: sampling, type: Percent, variable: share [writes Percent over 265..271]
+! G006.type  name: logLevel, type: LogLevel, variable: level [writes LogLevel over 282..288]
+! G006.type  name: connections, type: string, variable: apiHost [writes string over 299..305]
 
 == a key or a Redis address that isn't `@masked`, in each place where it's required
 config {
@@ -55,14 +55,14 @@ config {
     public string p
   }
 }
-! G006  name: Redis, type: @masked string, variable: h
-! G006  name: Redis, type: @masked string, variable: i
-! G006  name: passphrases, type: @masked string, variable: b
-! G006  name: privateKey, type: @masked string, variable: c
-! G006  name: Bearer, type: @masked string, variable: d
-! G006  name: value, type: @masked string, variable: e
-! G006  name: value, type: @masked string, variable: f
-! G006  name: password, type: @masked string, variable: g
+! G006.masked  variable: h [writes @masked string over 711..717]
+! G006.masked  variable: i
+! G006.masked  variable: b [writes @masked string over 626..632]
+! G006.masked  variable: c [writes @masked string over 639..645]
+! G006.masked  variable: d [writes @masked string over 652..658]
+! G006.masked  variable: e
+! G006.masked  variable: f [writes @masked string over 685..691]
+! G006.masked  variable: g [writes @masked string over 698..704]
 
 == an address and a key that pages read, which aren't `public`
 config {
@@ -74,8 +74,8 @@ config {
     @masked string key
   }
 }
-! G006  name: publicUrl, type: public string, variable: siteUrl
-! G006  name: publicKey, type: public string, variable: pushKey
+! G006.public-while-building  variable: siteUrl [writes public string over 137..143]
+! G006.public  variable: pushKey
 "##,
     );
 }
@@ -111,7 +111,7 @@ config {
   publicUrl: «env.siteUrl»
   env { Url siteUrl }
 }
-! G006  name: publicUrl, type: public string, variable: siteUrl
+! G006.public-while-building  variable: siteUrl [writes public Url over 42..45]
 
 == more than the setting asks for
 config {
@@ -147,7 +147,12 @@ fn a_variable_has_a_type_that_text_can_be_read_as() {
         .into_iter()
         .chain(["List", "Password"])
     {
-        cases += &format!("! G008  type: {name}\n");
+        let message = if ["List", "Set", "Map"].contains(&name) {
+            "G008.list"
+        } else {
+            "G008.other"
+        };
+        cases += &format!("! {message}  type: {name}\n");
     }
     assert_files(&cases);
     assert_files(
@@ -286,7 +291,7 @@ config {
   @masked string stripeKey
   publicUrl: "https://todos.example"
 }
-! G002  example: env { string databaseUrl }, home: `env`, name: databaseUrl
+! G002.variable  name: databaseUrl
 
 == in another block
 config {
@@ -295,13 +300,13 @@ config {
     string «databaseUrl»
   }
 }
-! G002  example: env { string databaseUrl }, home: `env`, name: databaseUrl
+! G002.variable  name: databaseUrl
 
 == under the name it has outside, which is wrong wherever it stands
 config {
   string ««DATABASE_URL»»
 }
-! G002  example: env { string databaseUrl }, home: `env`, name: DATABASE_URL
+! G002.variable  name: DATABASE_URL
 ! S106.lowercase  kind: a variable, right: databaseUrl
 "##,
     );

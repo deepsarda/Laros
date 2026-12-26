@@ -46,6 +46,8 @@ pub enum ItemPart {
     SettingColon(u32),
     /// The name of its `n`th `env` entry (a config's), from `0`, across its `env` blocks.
     Env(u32),
+    /// The type of its `n`th `env` entry, counted like [`Self::Env`].
+    EnvType(u32),
     /// The word `env` before the block that its `n`th `env` entry stands in, counted like
     /// [`Self::Env`].
     EnvBlockOf(u32),

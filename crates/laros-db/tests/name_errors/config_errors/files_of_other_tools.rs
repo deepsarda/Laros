@@ -280,10 +280,10 @@ config {
   «port»: 3000,
   «plugins»: [],
 }
-! G003  example: target: Vercel(plan: Hobby), name: target, takes: `Node(…)`, `Vercel(…)`, `Static` or `Custom(…)`
-! G001.other-tools-name  block: config, example: publicUrl: "https://todos.example", name: siteUrl, ours: publicUrl
-! G002  example: target: Node(port: 3000), home: `Node`, name: port
-! G002  example: vite { plugins: [tailwindcss()] }, home: `vite`, name: plugins
+! G003.value  example: target: Vercel(plan: Hobby), name: target, takes: `Node(…)`, `Vercel(…)`, `Static` or `Custom(…)`
+! G001.other-tools-name  example: publicUrl: "https://todos.example", name: siteUrl, ours: publicUrl
+! G002.one-home  example: target: Node(port: 3000), home: Node, name: port
+! G002.one-home  example: vite { plugins: [tailwindcss()] }, home: vite, name: plugins
 
 == a colon before every block, `env` too
 config {
@@ -293,9 +293,9 @@ config {
   db: «{ packages: ["postgres"] }»
   locales: «{ default: "hi" }»
 }
-! G003  example: env { string databaseUrl }, name: env, takes: a block, with no `:` [writes  over 14..15]
-! G003  example: db { packages: ["drizzle-orm"] }, name: db, takes: a block, with no `:` [writes  over 49..50]
-! G003  example: locales { default: "en" }, name: locales, takes: a block, with no `:` [writes  over 87..88]
+! G003.colon-before-a-block  example: env { string databaseUrl }, name: env [writes  over 14..15]
+! G003.colon-before-a-block  example: db { packages: ["drizzle-orm"] }, name: db [writes  over 49..50]
+! G003.colon-before-a-block  example: locales { default: "en" }, name: locales [writes  over 87..88]
 
 == names nearly right, and what other tools call them
 config {
@@ -304,9 +304,9 @@ config {
   «redirect» { "/old": "/new" }
   «publicurl»: "https://todos.example"
 }
-! G001.other-tools-name  block: config, example: env { string databaseUrl }, name: enviroment, ours: env
-! G001.other-tools-name  block: config, example: db { packages: ["drizzle-orm"] }, name: database, ours: db
-! G001.other-tools-name  block: config, example: redirects { "/old-blog/[slug]": "/blog/[slug]" }, name: redirect, ours: redirects
+! G001.other-tools-name  example: env { string databaseUrl }, name: enviroment, ours: env
+! G001.other-tools-name  example: db { packages: ["drizzle-orm"] }, name: database, ours: db
+! G001.other-tools-name  example: redirects { "/old-blog/[slug]": "/blog/[slug]" }, name: redirect, ours: redirects
 ! G001.near  block: config, name: publicurl, near: publicUrl [writes publicUrl]
 
 == keys written into the file
@@ -316,8 +316,8 @@ config {
     stripe: Destination { url: "https://api.stripe.com", credentials: Bearer(«"sk_live_1"») }
   }
 }
-! G003  example: cookies { passphrases: [env.cookiePassphrase] }, name: passphrases, takes: a list of `@masked string` variables from `env`
-! G003  example: destinations { rates: Destination { url: "https://api.rates.example", credentials: Bearer(env.ratesKey) } }, name: Bearer, takes: a `@masked string` variable from `env`
+! G003.secret
+! G003.secret
 
 == variables read as in Node
 config {

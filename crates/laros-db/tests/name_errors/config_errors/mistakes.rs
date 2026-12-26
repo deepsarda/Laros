@@ -61,10 +61,10 @@ config {
   cookies { «foo» { bar: 1 }; «domain»: "todos.example" }
   locales { «routing»: "prefix" }
 }
-! G001.none-like-it  block: db, name: foo, names: `packages` and `databases`
-! G001.none-like-it  block: db, name: if, names: `packages` and `databases`
+! G001.none-like-it-in-a-block  block: db, name: foo, names: `packages` and `databases`
+! G001.none-like-it-in-a-block  block: db, name: if, names: `packages` and `databases`
 ! G001.only-one  block: auth, name: foo, only: login
-! G001.none-like-it  block: Node, name: foo, names: `instances`, `proxies` and `port`
+! G001.none-like-it-in-a-block  block: Node, name: foo, names: `port`, `instances` and `proxies`
 ! G001.only-one  block: Memory, name: foo, only: limit
 ! G001.only-one  block: cookies, name: foo, only: passphrases
 ! G001.only-one  block: cookies, name: domain, only: passphrases
@@ -97,15 +97,15 @@ config {
   "serverFiles": «"drizzle"»
   navigation { «"keptPage"»: 5 }
 }
-! G001.other-tools-name  block: config, example: publicUrl: "https://todos.example", name: siteUrl, ours: publicUrl
-! G003  example: serverFiles: ["drizzle"], name: serverFiles, takes: a list of paths in the project, each in quotes
+! G001.other-tools-name  example: publicUrl: "https://todos.example", name: siteUrl, ours: publicUrl
+! G003.value  example: serverFiles: ["drizzle"], name: serverFiles, takes: a list of files or folders of your project, each in quotes
 ! G001.near  block: navigation, name: keptPage, near: keptPages [writes keptPages]
 
 == `env`, which is no setting but a word of the block
 config {
   «"env"» { string databaseUrl }
 }
-! G003  example: env { string databaseUrl }, name: env, takes: a block, with no quotes around its name
+! G003.value  example: env { string databaseUrl }, name: env, takes: a block, with no quotes around its name
 "##,
     );
 }
@@ -137,8 +137,8 @@ config {
     export «=» tracing
   }
 }
-! G002  example: observability { export: tracing }, home: `observability`, name: export
-! G002  example: runtimeText { notFound: "No such page." }, home: `runtimeText`, name: notFound
+! G002.one-home  example: observability { export: tracing }, home: observability, name: export
+! G002.one-home  example: runtimeText { notFound: "No such page." }, home: runtimeText, name: notFound
 ! S173.setting [writes :]
 "##,
     );
@@ -154,9 +154,9 @@ config {
   «metadataBase»: "https://todos.example"
   «i18n»: { "defaultLocale": "hi" }
 }
-! G001.other-tools-name  block: config, example: publicUrl: "https://todos.example", name: siteUrl, ours: publicUrl
-! G001.other-tools-name  block: config, example: publicUrl: "https://todos.example", name: metadataBase, ours: publicUrl
-! G001.other-tools-name  block: config, example: locales { default: "en" }, name: i18n, ours: locales
+! G001.other-tools-name  example: publicUrl: "https://todos.example", name: siteUrl, ours: publicUrl
+! G001.other-tools-name  example: publicUrl: "https://todos.example", name: metadataBase, ours: publicUrl
+! G001.other-tools-name  example: locales { default: "en" }, name: i18n, ours: locales
 
 == in a block of it
 import appIcon from "./app-icon.png"
@@ -167,10 +167,10 @@ config {
   destinations { tracing: Destination { url: "https://otlp.example" } }
   observability { «exporter»: tracing }
 }
-! G001.other-tools-name  block: locales, example: locales { default: "hi" }, name: defaultLocale, ours: default
-! G001.other-tools-name  block: app, example: app { name: "Asha's Shop", icon: appIcon, themeColor: "#1a1a1a" }, name: theme_color, ours: themeColor
-! G001.other-tools-name  block: Allow, example: contentPolicy { stripe: Allow { connections: ["https://api.stripe.com"] } }, name: connectSrc, ours: connections
-! G001.other-tools-name  block: observability, example: observability { export: tracing }, name: exporter, ours: export
+! G001.other-tools-name  example: locales { default: "hi" }, name: defaultLocale, ours: default
+! G001.other-tools-name  example: app { name: "Asha's Shop", icon: appIcon, themeColor: "#1a1a1a" }, name: theme_color, ours: themeColor
+! G001.other-tools-name  example: contentPolicy { stripe: Allow { connections: ["https://api.stripe.com"] } }, name: connectSrc, ours: connections
+! G001.other-tools-name  example: observability { export: tracing }, name: exporter, ours: export
 "##,
     );
 }
@@ -187,11 +187,11 @@ config {
   «logLevel»: Warn
   «default»: "hi"
 }
-! G002  example: navigation { keptPages: 5 }, home: `navigation`, name: keptPages
-! G002  example: auth { login: "/login" }, home: `auth`, name: login
-! G002  example: vite { plugins: [tailwindcss()] }, home: `vite`, name: plugins
-! G002  example: observability { logLevel: Warn }, home: `observability`, name: logLevel
-! G002  example: locales { default: "hi" }, home: `locales`, name: default
+! G002.one-home  example: navigation { keptPages: 5 }, home: navigation, name: keptPages
+! G002.one-home  example: auth { login: "/login" }, home: auth, name: login
+! G002.one-home  example: vite { plugins: [tailwindcss()] }, home: vite, name: plugins
+! G002.one-home  example: observability { logLevel: Warn }, home: observability, name: logLevel
+! G002.one-home  example: locales { default: "hi" }, home: locales, name: default
 
 == settings of a call, and of more than one place
 config {
@@ -199,9 +199,9 @@ config {
   «plan»: Pro
   «packages»: ["drizzle-orm"]
 }
-! G002  example: target: Node(port: 3000), home: `Node`, name: port
-! G002  example: target: Vercel(plan: Hobby), home: `Vercel`, name: plan
-! G002  example: db { packages: ["drizzle-orm"] }, home: `db`, `Destination` or `Allow`, name: packages
+! G002.one-home  example: target: Node(port: 3000), home: Node, name: port
+! G002.one-home  example: target: Vercel(plan: Hobby), home: Vercel, name: plan
+! G002.packages
 
 == settings in a block, a call and a record that aren't theirs
 config {
@@ -210,10 +210,10 @@ config {
   target: Vercel(plan: Pro, «port»: 3000)
   destinations { a: Destination { url: "https://a.example", «images»: ["https://a.example"] } }
 }
-! G002  example: publicUrl: "https://todos.example", home: `config`, name: publicUrl
-! G002  example: env { string databaseUrl }, home: `config`, name: env
-! G002  example: target: Node(port: 3000), home: `Node`, name: port
-! G002  example: contentPolicy { tiles: Allow { images: ["https://tile.openstreetmap.org"] } }, home: `Allow`, name: images
+! G002.one-home  example: publicUrl: "https://todos.example", home: config, name: publicUrl
+! G002.env-block
+! G002.one-home  example: target: Node(port: 3000), home: Node, name: port
+! G002.one-home  example: contentPolicy { tiles: Allow { images: ["https://tile.openstreetmap.org"] } }, home: Allow, name: images
 "##,
     );
 }
@@ -255,10 +255,10 @@ config {
   publicUrl: «address»
   vite { plugins: [«tailwindcs»()] }
 }
-! G001.other-tools-name  block: config, example: publicUrl: "https://todos.example", name: siteUrl, ours: publicUrl
-! G002  example: target: Node(port: 3000), home: `Node`, name: port
+! G001.other-tools-name  example: publicUrl: "https://todos.example", name: siteUrl, ours: publicUrl
+! G002.one-home  example: target: Node(port: 3000), home: Node, name: port
 ! G004.setting  name: versioning
-! G003  example: publicUrl: "https://todos.example", name: publicUrl, takes: an `https://` address with no path
+! G003.value  example: publicUrl: "https://todos.example", name: publicUrl, takes: an address in quotes that starts with `https://` and has no path, or a `public` variable from `env`
 ! F007.near  name: tailwindcs, near: tailwindcss [writes tailwindcss] [changes what the code does]
 "##,
     );
@@ -288,13 +288,13 @@ config {
   }
 }
 ! G004.setting  name: versioning
-! G004.setting  name: fonts
-! G004.setting  name: production
-! G004.setting  name: development
+! G004.fonts
+! G004.environments  name: production
+! G004.environments  name: development
 ! G004.setting  name: viewTransitions
-! G004.setting  name: supported
-! G004.setting  name: missing
-! G004.setting  name: breaker
+! G004.languages  name: supported
+! G004.languages  name: missing
+! G004.breaker
 "##,
     );
 }
@@ -386,14 +386,14 @@ config {
   target: Node(«3000»)
   storage: Memory(«64MB»)
 }
-! G003  example: target: Node(instances: 3), name: Node, takes: its settings by name
-! G003  example: storage: Memory(limit: 128MB), name: Memory, takes: its settings by name
+! G003.no-name  example: target: Node(port: 3000), name: Node
+! G003.no-name  example: storage: Memory(limit: 128MB), name: Memory
 
 == a plan, which isn't missing too
 config {
   target: Vercel(«Pro»)
 }
-! G003  example: target: Vercel(plan: Hobby), name: Vercel, takes: its settings by name
+! G003.no-name  example: target: Vercel(plan: Hobby), name: Vercel
 "##,
     );
 }
@@ -407,8 +407,8 @@ config {
   navigation: «{ keptPages: 3 }»
   redirects: «{ "/old": "/new" }»
 }
-! G003  example: navigation { keptPages: 5 }, name: navigation, takes: a block, with no `:` [writes  over 21..22]
-! G003  example: redirects { "/old-blog/[slug]": "/blog/[slug]" }, name: redirects, takes: a block, with no `:` [writes  over 51..52]
+! G003.colon-before-a-block  example: navigation { keptPages: 5 }, name: navigation [writes  over 21..22]
+! G003.colon-before-a-block  example: redirects { "/old-blog/[slug]": "/blog/[slug]" }, name: redirects [writes  over 51..52]
 
 == the one value of a block for the block
 config {
@@ -417,10 +417,10 @@ config {
   locales: «["en", "hi"]»
   db: «["drizzle-orm"]»
 }
-! G003  example: offline { enabled: true, fallback: "/offline" }, name: offline, takes: a block, with no `:`
-! G003  example: auth { login: "/login" }, name: auth, takes: a block, with no `:`
-! G003  example: locales { default: "en" }, name: locales, takes: a block, with no `:`
-! G003  example: db { packages: ["drizzle-orm"] }, name: db, takes: a block, with no `:`
+! G003.value-for-a-block  example: offline { enabled: true, fallback: "/offline" }, name: offline
+! G003.value-for-a-block  example: auth { login: "/login" }, name: auth
+! G003.value-for-a-block  example: locales { default: "en" }, name: locales
+! G003.value-for-a-block  example: db { packages: ["drizzle-orm"] }, name: db
 
 == a block for a value
 config {
@@ -428,17 +428,17 @@ config {
   «serverFiles» { drizzle: true }
   navigation { «keptPages» { max: 5 } }
 }
-! G003  example: publicUrl: "https://todos.example", name: publicUrl, takes: an `https://` address with no path
-! G003  example: serverFiles: ["drizzle"], name: serverFiles, takes: a list of paths in the project, each in quotes
-! G003  example: navigation { keptPages: 5 }, name: keptPages, takes: a whole number from 0 to 10
+! G003.value  example: publicUrl: "https://todos.example", name: publicUrl, takes: an address in quotes that starts with `https://` and has no path, or a `public` variable from `env`
+! G003.value  example: serverFiles: ["drizzle"], name: serverFiles, takes: a list of files or folders of your project, each in quotes
+! G003.value  example: navigation { keptPages: 5 }, name: keptPages, takes: a whole number from 0 to 10
 
 == a block for a record, and a field where its name goes
 config {
   destinations { «stripe» { url: "https://api.stripe.com" } }
   contentPolicy { images: «["https://a.example"]» }
 }
-! G003  example: destinations { stripe: Destination { url: "https://api.stripe.com" } }, name: stripe, takes: a `Destination { … }`
-! G003  example: contentPolicy { tiles: Allow { images: ["https://tile.openstreetmap.org"] } }, name: images, takes: an `Allow { … }`
+! G003.value  example: destinations { stripe: Destination { url: "https://api.stripe.com" } }, name: stripe, takes: the word `Destination` with braces after it
+! G003.value  example: contentPolicy { tiles: Allow { images: ["https://tile.openstreetmap.org"] } }, name: images, takes: the word `Allow` with braces after it
 "##,
     );
 }

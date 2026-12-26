@@ -13,13 +13,16 @@
 //!
 //! **An example has everything that its block requires**, so whoever copies it has no error.
 
+use laros_diagnostics::Message;
+use laros_diagnostics::messages::{G002, G003, G004, G006};
+
 use super::Default::{Is, Leading, Nothing, Required};
 use super::SettingRow;
 use super::Status::{Later, V1};
 use super::Takes::{
     Address, Block, Boolean, Case, Colour, Contact, DestinationName, EnvBlock, Host, Image, Key,
-    Language, Lasting, Link, List, Null, OneOf, Or, OwnRuntime, Path, Percent, Plugins,
-    ProjectPath, Reasons, Record, Size, StoreAddress, Text, TextUpTo, Url, Whole, WithNames,
+    Language, Lasting, Link, List, Null, OneOf, Or, Path, Percent, Plugins, Preset, ProjectPath,
+    Reasons, Record, Size, StoreAddress, Text, TextUpTo, Url, Whole, WithNames,
 };
 
 macro_rules! settings {
@@ -44,10 +47,14 @@ macro_rules! settings {
     (@env $env:literal) => { Some($env) };
 }
 
+/// The message with this name in it.
+type Says = fn(&str) -> Message;
+
 const NAMES: &str = "a list of names in quotes";
-const HOSTS: &str = "a list of hosts, each with a scheme and no path";
-const HOSTS_AND_FILES: &str =
-    "a list of hosts, each with a scheme and no path, or `\"data:\"` or `\"blob:\"`";
+const HOSTS: &str = "a list of addresses, each with its `https://` and no path, in quotes or as a variable from `env`";
+const HOSTS_AND_FILES: &str = "a list of addresses, each with its `https://` and no path, in quotes or as a variable from `env`. `\"data:\"` and `\"blob:\"` work too";
+const HOSTS_AND_DATA: &str = "a list of addresses, each with its `https://` and no path, in quotes or as a variable from `env`. `\"data:\"` works too";
+const HOSTS_AND_HASHES: &str = "a list of addresses, each with its `https://` and no path, in quotes or as a variable from `env`. `\"sha256-…\"` works too";
 const LEVELS: &[&str] = &["Debug", "Info", "Warn", "Error"];
 
 settings! {
@@ -58,7 +65,7 @@ settings! {
         publicUrl: Address, Nothing, V1, env "public string";
             "publicUrl: \"https://todos.example\"",
             "Your app's public address, for every full link that the app writes.",
-            ["site", "siteUrl", "baseUrl", "baseURL", "metadataBase", "url", "origin"];
+            ["site", "siteUrl", "baseUrl", "baseURL", "metadataBase", "origin"];
         locales: Block, Nothing, V1;
             "locales { default: \"en\" }",
             "The app's language.", ["i18n", "locale", "lang", "language"];
@@ -121,9 +128,9 @@ settings! {
             "observability { sampling: 10pct }",
             "Logs, traces and metrics.", ["logging", "logger", "telemetry", "tracing"];
         vite: Block, Nothing, V1;
-            "vite { plugins: [] }",
+            "vite { plugins: [tailwindcss()] }",
             "Vite plugins, for the build.", ["vitePlugins", "webpack", "rollupOptions"];
-        serverFiles: List(&ProjectPath, "a list of paths in the project, each in quotes"), Is("[]"), V1;
+        serverFiles: List(&ProjectPath, "a list of files or folders of your project, each in quotes"), Is("[]"), V1;
             "serverFiles: [\"drizzle\"]",
             "Files that the server reads from disk while it runs.",
             ["includeFiles", "outputFileTracingIncludes"];
@@ -139,28 +146,28 @@ settings! {
 
     // The targets that ship later. Those of v1 are the cases of `target`.
     target {
-        Bun: OwnRuntime, Nothing, Later; "target: Bun", "A server you run on Bun.";
-        Deno: OwnRuntime, Nothing, Later; "target: Deno", "A server you run on Deno.";
-        Cloudflare: OwnRuntime, Nothing, Later; "target: Cloudflare", "Cloudflare's Workers.";
+        Bun: Case, Nothing, Later; "target: Bun", "A server you run on Bun.";
+        Deno: Case, Nothing, Later; "target: Deno", "A server you run on Deno.";
+        Cloudflare: Case, Nothing, Later; "target: Cloudflare", "Cloudflare's Workers.";
         Netlify: Case, Nothing, Later; "target: Netlify", "Netlify's functions and CDN.";
         AWS: Case, Nothing, Later; "target: AWS", "Amazon's functions and CDN.";
     }
     Node {
+        port: Whole(1, Some(65535)), Is("3000"), V1, env "number";
+            "target: Node(port: 3000)", "The port that the server listens on.", ["PORT"];
         instances: Whole(1, None), Is("1"), V1;
             "target: Node(instances: 3)", "How many copies of the server run.", ["replicas"];
         proxies: Or(&Whole(0, None), &Text), Nothing, V1;
             "target: Node(proxies: 1)",
             "How many proxies stand in front of the server, or the header that names the caller's address.",
             ["trustProxy"];
-        port: Whole(1, Some(65535)), Is("3000"), V1, env "number";
-            "target: Node(port: 3000)", "The port that the server listens on.", ["PORT"];
     }
     Vercel {
         plan: OneOf(&["Hobby", "Pro", "Enterprise"]), Required, V1;
             "target: Vercel(plan: Hobby)", "Your plan at Vercel, which sets the limits.";
     }
     Custom {
-        preset: Text, Required, V1;
+        preset: Preset, Required, V1;
             CUSTOM,
             "Your Nitro preset.";
         instances: Or(&Whole(1, None), &OneOf(&["Many"])), Required, V1;
@@ -306,7 +313,7 @@ settings! {
             "The header that the service reads a call's key from.";
         breaker: Record("Breaker"), Is("Breaker { failures: 5, cooldown: 30s }"), Later;
             BREAKER,
-            "When to stop calling a service that fails.", ["retry", "retries"];
+            "When to stop calling a service that fails.";
     }
     Breaker {
         failures: Whole(1, None), Is("5"), Later; BREAKER, "How many failures in a row open the breaker.";
@@ -354,7 +361,7 @@ settings! {
             "idempotency { retention: 48h }", "How long a save's answer is kept.", ["ttl"];
     }
     cookies {
-        passphrases: List(&Key, "a list of `@masked string` variables from `env`"), Nothing, V1, env "@masked string";
+        passphrases: List(&Key, "a list of variables from `env`, each one a `@masked string`"), Nothing, V1, env "@masked string";
             "cookies { passphrases: [env.cookiePassphrase] }",
             "The first seals a cookie, and every one opens it.",
             ["secret", "secrets", "sessionSecret"];
@@ -394,10 +401,10 @@ settings! {
         media: List(&Host(&["data:", "blob:"]), HOSTS_AND_FILES), Is("[]"), V1, env "string";
             "contentPolicy { clips: Allow { media: [\"blob:\"] } }",
             "The hosts that sound and video may come from.", ["mediaSrc", "media-src"];
-        fonts: List(&Host(&["data:"]), "a list of hosts, each with a scheme and no path, or `\"data:\"`"), Is("[]"), V1, env "string";
+        fonts: List(&Host(&["data:"]), HOSTS_AND_DATA), Is("[]"), V1, env "string";
             "contentPolicy { type: Allow { fonts: [\"https://fonts.gstatic.com\"] } }",
             "The hosts that a font may come from.", ["fontSrc", "font-src"];
-        styles: List(&Host(&["sha256-"]), "a list of hosts, each with a scheme and no path, or `\"sha256-…\"`"), Is("[]"), V1, env "string";
+        styles: List(&Host(&["sha256-"]), HOSTS_AND_HASHES), Is("[]"), V1, env "string";
             "contentPolicy { type: Allow { styles: [\"https://fonts.googleapis.com\"] } }",
             "The hosts that a style sheet may come from.", ["styleSrc", "style-src"];
         wasm: Boolean, Is("false"), V1;
@@ -465,8 +472,71 @@ const PUSH_WITH_SERVICES: &str = "push { contact: \"mailto:ops@shop.example\", \
 /// Where a package can run.
 const PLACES: super::Takes = List(
     &OneOf(&["Server", "Browser", "Worker"]),
-    "a list of `Server`, `Browser` or `Worker`",
+    "a list with `Server`, `Browser` or `Worker` in it",
 );
+
+/// The names that other tools have for something else than the setting whose row lists them: that one
+/// only comes closest.
+pub(super) const ONLY_CLOSE: &[&str] = &[
+    "headers",
+    "security",
+    "rewrites",
+    "webpack",
+    "rollupOptions",
+    "transpilePackages",
+    "optimizeDeps",
+    "queue",
+    "rateLimit",
+    "session",
+    "sessions",
+    "router",
+];
+
+/// What's said of a name that several blocks have, where none of them is around it.
+pub(super) const IN_SEVERAL_BLOCKS: &[(&str, Says)] = &[
+    ("packages", |_| G002::Packages {}.into()),
+    ("url", |_| G002::Url {}.into()),
+    ("name", |_| G002::Name {}.into()),
+    ("value", |_| G002::Value {}.into()),
+    ("instances", |_| G002::Instances {}.into()),
+    ("proxies", |_| G002::Proxies {}.into()),
+];
+
+/// What's said of the settings of a block that ship later, where there's something to do until then.
+pub(super) const UNTIL_THEN: &[(&str, &[&str], Says)] = &[
+    ("config", &["fonts"], |_| G004::Fonts {}.into()),
+    ("config", &["production", "development"], |name| {
+        G004::Environments { name }.into()
+    }),
+    ("locales", &["supported", "missing"], |name| {
+        G004::Languages { name }.into()
+    }),
+    ("Destination", &["breaker"], |_| G004::Breaker {}.into()),
+    // Their runtime isn't Node, which `Custom` needs.
+    ("target", &["Bun", "Deno", "Cloudflare"], |name| {
+        G004::TargetOfItsOwn { name }.into()
+    }),
+    ("target", &["Netlify", "AWS"], |name| {
+        G004::TargetOnNode { name }.into()
+    }),
+];
+
+/// What's said of a text in quotes that stands in place of what a setting takes, with its row's `env`.
+pub(super) const TEXT_INSTEAD: &[(super::Takes, Option<&str>, Says)] = &[
+    (Key, Some("@masked string"), |_| G003::Secret {}.into()),
+    (Key, Some("public string"), |name| {
+        G003::PublicKey { name }.into()
+    }),
+    (Image, None, |name| G003::Picture { name }.into()),
+];
+
+/// What's said of a variable that isn't `public`, by the setting that needs it to be.
+pub(super) const NOT_PUBLIC: &[(&str, Says)] = &[
+    ("publicUrl", |variable| {
+        G006::PublicWhileBuilding { variable }.into()
+    }),
+    ("publicKey", |variable| G006::Public { variable }.into()),
+];
 
 /// How a destination is sent its key.
 pub(super) const CREDENTIALS: &[&str] = &["Bearer(…)", "Basic(…)", "Header(…)", "Query(…)"];

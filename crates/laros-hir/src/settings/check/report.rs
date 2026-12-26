@@ -8,10 +8,14 @@ use laros_diagnostics::{
 
 use crate::body::{Body, Expr, ExprId, TypeRefId};
 use crate::resolve::ResolveAnchor;
-use crate::settings::table::CREDENTIALS;
-use crate::settings::{Default, SETTINGS, SettingRow, Takes, any_of};
+use crate::settings::table::{
+    CREDENTIALS, IN_SEVERAL_BLOCKS, ONLY_CLOSE, TEXT_INSTEAD, UNTIL_THEN,
+};
+use crate::settings::written::fits_without_quotes;
+use crate::settings::{Default, SETTINGS, SettingRow, Takes};
 use crate::visit::{BodyVisitor, walk_expr, walk_type_ref};
 
+use super::value::text_of;
 use super::{Check, For};
 
 /// Where an error stands in the config.
@@ -35,58 +39,70 @@ impl<'a> Check<'a> {
             }
             return Some(row);
         }
+        if let Some((_, message)) = IN_SEVERAL_BLOCKS.iter().find(|(it, _)| *it == name) {
+            self.report(message(name), at);
+            return None;
+        }
         let named = |row: &&SettingRow| !row.is_later() && row.elsewhere.contains(&name);
-        let homes: Vec<&SettingRow> = SETTINGS
-            .iter()
-            .filter(|row| row.name == name && !row.is_later() && !is_a_credential(row.block))
-            .collect();
         let own = SettingRow::of_block(block).find(named);
-        if let (None, [first, ..]) = (own, homes.as_slice()) {
-            let blocks = any_of(homes.iter().map(|row| format!("`{}`", row.block)));
+        let home = SETTINGS
+            .iter()
+            .find(|row| row.name == name && !row.is_later() && !is_a_credential(row.block));
+        if let (None, Some(row)) = (own, home) {
+            let (home, example) = (row.block, row.example);
             self.report(
-                G002 {
+                G002::OneHome {
                     name,
-                    home: blocks,
-                    example: first.example,
+                    home,
+                    example,
                 },
                 at,
             );
             return None;
         }
-        let other_tools_name = |row: &SettingRow| {
+        // `theirs` is `name`, or what it's a misspelling of.
+        let other_tools_name = |theirs: &str, row: &SettingRow| -> Message {
             let (ours, example) = (row.name, row.example);
-            Message::from(G001::OtherToolsName {
-                block,
-                name,
-                ours,
-                example,
-            })
+            if ONLY_CLOSE.contains(&theirs) {
+                G001::ComesClosest {
+                    name,
+                    ours,
+                    example,
+                }
+                .into()
+            } else {
+                G001::OtherToolsName {
+                    name,
+                    ours,
+                    example,
+                }
+                .into()
+            }
         };
         let mut edit = None;
         let message = if let Some(row) = own.or_else(|| SETTINGS.iter().find(named)) {
-            other_tools_name(row)
+            other_tools_name(name, row)
         } else {
             let rows = || SettingRow::of_block(block).filter(|row| !row.is_later());
             let names: Vec<&str> = rows().map(|row| row.name).collect();
             let elsewhere =
                 || rows().flat_map(|row| row.elsewhere.iter().map(move |&name| (name, row)));
             if let Some(near) = nearest_name(name, names.iter().copied()) {
-                edit = Some((at, near.to_owned()));
+                edit = Some(Edit::safe_replace(self.anchor(at), near));
                 G001::Near { block, name, near }.into()
             } else if let Some(near) = nearest_name(name, elsewhere().map(|(name, _)| name))
                 && let Some((_, row)) = elsewhere().find(|&(name, _)| name == near)
             {
-                other_tools_name(row)
-            } else if let [only] = names.as_slice() {
-                G001::OnlyOne {
-                    block,
-                    name,
-                    only: *only,
-                }
-                .into()
+                other_tools_name(near, row)
+            } else if let &[only] = names.as_slice() {
+                G001::OnlyOne { block, name, only }.into()
             } else {
                 let names = NoteId::Names.with(names);
-                G001::NoneLikeIt { block, name, names }.into()
+                if block == "config" {
+                    G001::NoneLikeIt { name, names }.into()
+                } else {
+                    G001::NoneLikeItInABlock { block, name, names }.into()
+                }
             }
         };
         self.report_with(message, at, edit);
@@ -122,43 +138,59 @@ impl<'a> Check<'a> {
 
     pub(super) fn later(&mut self, row: &SettingRow, at: At) {
         let name = row.name;
-        let message: Message = match (row.block, row.takes) {
-            ("target", Takes::OwnRuntime) => G004::TargetOfItsOwn { name }.into(),
-            ("target", _) => G004::TargetOnNode { name }.into(),
-            _ => G004::Setting { name }.into(),
+        let own = UNTIL_THEN
+            .iter()
+            .find(|(block, names, _)| *block == row.block && names.contains(&name));
+        let message = own.map_or_else(
+            || G004::Setting { name }.into(),
+            |(.., message)| message(name),
+        );
+        self.report(message, at);
+    }
+
+    /// Reports that the value `id` isn't what `takes` says. `whole` is all that `to` takes, which is a
+    /// list where `id` is one of its items.
+    pub(super) fn wrong(&mut self, to: For<'a>, whole: Takes, takes: Takes, id: ExprId) {
+        self.settle_all(id);
+        let (name, at) = (to.name, At::Expr(id));
+        let one = if let Takes::Or(one, _) = takes {
+            *one
+        } else {
+            takes
+        };
+        let text = text_of(&self.body.exprs[id]);
+        if let Some(value) = text.filter(|text| fits_without_quotes(takes, text)) {
+            let edit = Edit::safe_replace(self.anchor(at), value);
+            self.report_with(G003::InQuotes { name, value }, at, Some(edit));
+        } else if text.is_some()
+            && let Some((.., message)) = TEXT_INSTEAD
+                .iter()
+                .find(|(takes, env, _)| *takes == one && *env == to.row.env)
+        {
+            self.report(message(name), at);
+        } else {
+            self.report_value(to, whole, at);
+        }
+    }
+
+    /// Reports that `to` needs something else than what stands at `at`: what `takes` says.
+    pub(super) fn report_value(&mut self, to: For<'a>, takes: Takes, at: At) {
+        let message = G003::Value {
+            name: to.name,
+            takes: takes.words(to.row.env),
+            example: to.row.example,
         };
         self.report(message, at);
     }
 
-    /// Reports that `to` takes something else than the value `id`, which `edit` writes, if it can.
-    pub(super) fn wrong(
-        &mut self,
-        to: For<'a>,
-        takes: Takes,
-        id: ExprId,
-        edit: Option<(At, String)>,
-    ) {
-        self.settle_all(id);
-        self.report_wrong(to, takes, At::Expr(id), edit);
-    }
-
-    pub(super) fn report_wrong(
-        &mut self,
-        to: For<'a>,
-        takes: Takes,
-        at: At,
-        edit: Option<(At, String)>,
-    ) {
-        let takes = takes.words(to.row.env);
-        self.report_with(
-            G003 {
-                name: to.name,
-                takes,
-                example: to.row.example,
-            },
-            at,
-            edit,
-        );
+    /// Reports the `:` between the name of the setting `n` and its block.
+    pub(super) fn colon_before_a_block(&mut self, to: For<'a>, n: u32, at: At) {
+        let message = G003::ColonBeforeABlock {
+            name: to.name,
+            example: to.row.example,
+        };
+        let colon = self.anchor(At::Part(ItemPart::SettingColon(n)));
+        self.report_with(message, at, Some(Edit::safe_replace(colon, "")));
     }
 
     /// Takes the place of what name lookup says of each name in the value `id`.
@@ -182,7 +214,7 @@ impl<'a> Check<'a> {
 
     /// Every error of the check goes through here. A value that isn't there has its error from the
     /// parser, and no place for another.
-    fn report_with(&mut self, message: impl Into<Message>, at: At, edit: Option<(At, String)>) {
+    pub(super) fn report_with(&mut self, message: impl Into<Message>, at: At, edit: Option<Edit>) {
         if let At::Expr(id) = at
             && matches!(self.body.exprs[id], Expr::Missing)
         {
@@ -190,7 +222,7 @@ impl<'a> Check<'a> {
         }
         let error = Diagnostic::new(message, self.anchor(at));
         self.out.errors.push(match edit {
-            Some((at, text)) => error.with_edit(Edit::safe_replace(self.anchor(at), text)),
+            Some(edit) => error.with_edit(edit),
             None => error,
         });
     }

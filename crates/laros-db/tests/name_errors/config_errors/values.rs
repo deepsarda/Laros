@@ -73,15 +73,19 @@ impl<'t> Row<'t> {
         }
     }
 
-    fn wrong_value(&self, fixed: Option<&str>) -> Expected {
-        let e = error(G003 {
-            name: self.name(),
-            takes: self.one("takes"),
-            example: self.example(),
-        });
-        match fixed {
-            Some(text) => e.rewritten_as(text),
-            None => e,
+    /// The error of a value from a line of `word`, which `fixed` is what to write for.
+    fn wrong_value(&self, word: &str, fixed: Option<&str>) -> Expected {
+        let name = self.name();
+        match (word, fixed) {
+            ("secret", _) => error(G003::Secret {}),
+            ("public", _) => error(G003::PublicKey { name }),
+            ("picture", _) => error(G003::Picture { name }),
+            (_, Some(value)) => error(G003::InQuotes { name, value }).rewritten_as(value),
+            _ => error(G003::Value {
+                name,
+                takes: self.one("takes"),
+                example: self.example(),
+            }),
         }
     }
 
@@ -120,15 +124,17 @@ fn each_value_that_a_setting_takes_has_no_error_up_to_its_limits() {
 #[test]
 fn each_value_that_a_setting_does_not_take_is_one_error_that_says_what_it_takes() {
     assert_none(rows().flat_map(|row| {
-        let wrong = row.all("wrong").flat_map(|values| values.split(" | "));
-        let differences = wrong.filter_map(|value| {
+        let wrong = ["wrong", "secret", "public", "picture"].into_iter();
+        let wrong = wrong.flat_map(|word| row.all(word).map(move |values| (word, values)));
+        let wrong = wrong.flat_map(|(word, values)| values.split(" | ").map(move |it| (word, it)));
+        let differences = wrong.filter_map(|(word, value)| {
             let (value, fixed) = match value.split_once(" => ") {
                 Some((value, fixed)) => (value, Some(fixed)),
                 None => (value, None),
             };
             let whole = format!("«{value}»");
             let marked = if value.contains('«') { value } else { &whole };
-            row.difference(marked, &[row.wrong_value(fixed)])
+            row.difference(marked, &[row.wrong_value(word, fixed)])
                 .or_else(|| row.difference(fixed?, &[]))
         });
         differences.collect::<Vec<_>>()

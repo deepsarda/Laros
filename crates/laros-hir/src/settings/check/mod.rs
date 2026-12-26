@@ -9,7 +9,7 @@ use std::collections::HashSet;
 
 use laros_diagnostics::words::Topic;
 use laros_diagnostics::{
-    Anchor, BodyPart, BodyRef, Diagnostic, ItemPart,
+    Anchor, BodyPart, BodyRef, Diagnostic, ItemPart, Message,
     messages::{G002, G003},
 };
 
@@ -119,7 +119,7 @@ impl<'a> Check<'a> {
     ) {
         let mut is_said = false;
         for item in items {
-            let (name, home, at) = match (item, block) {
+            let (message, at): (Message, _) = match (item, block) {
                 (ConfigItem::Setting(setting), _) => {
                     let inner = block.and_then(|block| block_in(block, setting.key.text()?));
                     laros_base::maybe_grow(|| self.variables(&setting.items, inner, next));
@@ -134,19 +134,15 @@ impl<'a> Check<'a> {
                     *next += 1;
                     continue;
                 }
-                (ConfigItem::Env(_), _) => ("env", "`config`", ItemPart::EnvBlockOf(*next)),
+                (ConfigItem::Env(_), _) => (G002::EnvBlock {}.into(), ItemPart::EnvBlockOf(*next)),
                 (ConfigItem::StrayEnv(entry), _) => {
-                    (entry.name.as_str(), "`env`", ItemPart::Env(*next))
+                    let name = entry.name.as_str();
+                    (G002::Variable { name }.into(), ItemPart::Env(*next))
                 }
             };
             *next += 1;
-            if !is_said && let Some(row) = SettingRow::find("config", "env") {
+            if !is_said {
                 is_said = true;
-                let message = G002 {
-                    name,
-                    home,
-                    example: row.example,
-                };
                 self.report(message, At::Part(at));
             }
         }
@@ -162,6 +158,7 @@ impl<'a> Check<'a> {
         nested: &'a [StmtId],
     ) {
         let body = self.body;
+        let (name, example) = (to.name, to.row.example);
         match (takes, value) {
             (Takes::Block, None) => {
                 let written = self.settings(nested, to.row.name);
@@ -181,33 +178,31 @@ impl<'a> Check<'a> {
                     }
                 }
             }
-            (Takes::Block | Takes::WithNames(_), Some(value)) => {
-                let is_block = matches!(
-                    body.exprs[value],
-                    Expr::Braces(_) | Expr::Map(_) | Expr::EmptyBraces
-                );
-                let edit = is_block.then(|| (At::Part(ItemPart::SettingColon(n)), String::new()));
-                self.wrong(to, takes, value, edit);
+            (Takes::Block | Takes::WithNames(_) | Takes::EnvBlock, Some(value)) => {
+                self.settle_all(value);
+                if let Expr::Braces(_) | Expr::Map(_) | Expr::EmptyBraces = body.exprs[value] {
+                    self.colon_before_a_block(to, n, At::Expr(value));
+                } else {
+                    self.report(G003::ValueForABlock { name, example }, At::Expr(value));
+                }
             }
             (_, Some(value)) => self.value(to, takes, value),
             (Takes::EnvBlock, None) => {
                 if matches!(key, SettingKey::Name(_)) {
-                    // `env: { … }`.
-                    let without_colon = (At::Part(ItemPart::SettingColon(n)), String::new());
-                    self.report_wrong(to, takes, setting(n), Some(without_colon));
+                    self.colon_before_a_block(to, n, setting(n)); // `env: { … }`
                 } else {
                     // `"env" { … }`: a word of the block, and no setting's name.
-                    let message = G003 {
-                        name: to.name,
+                    let message = G003::Value {
+                        name,
                         takes: "a block, with no quotes around its name",
-                        example: to.row.example,
+                        example,
                     };
                     self.report(message, setting(n));
                 }
                 self.pass(None, nested);
             }
             (_, None) => {
-                self.report_wrong(to, takes, setting(n), None);
+                self.report_value(to, takes, setting(n));
                 self.pass(None, nested);
             }
         }
