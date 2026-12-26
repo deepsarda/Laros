@@ -76,7 +76,7 @@ fn a_use_above_a_misnamed_declaration_has_no_error() {
         let file = file.replace("«name»", &format!("«{}»", used.wrong));
         assert_errors(
             &[(used.path, &file)],
-            &[wrong_letter(used.kind, used.right)],
+            &[wrong_letter(used.kind, used.right).rewritten_as(used.right)],
         );
         let file = used.file.replace('§', used.right);
         assert_no_errors(&[(used.path, &file.replace("«name»", used.right))]);

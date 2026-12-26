@@ -22,7 +22,7 @@ const IMPORT: &str = "import { cart } from \"~/lib/shop\"\n\n";
 
 /// Syntax errors, each as what's written above [`USE`], its error, and the same without the mistake.
 fn syntax_errors() -> Vec<(&'static str, Expected, &'static str)> {
-    let constants = wrong_letter("a variable", "total");
+    let constants = wrong_letter("a variable", "total").rewritten_as("total");
     let place = NoteId::AfterWord.with(["total"]);
     let no_comma = error(S020::Comma { place }).rewritten_as(",");
     vec![

@@ -2,8 +2,10 @@
 
 use std::ops::Range;
 
-use laros_db::DbLocate;
+use laros_db::{DbLocate, LarosDb};
 use laros_diagnostics::{Anchor, Change, Locate, Place};
+
+use crate::fp;
 
 /// Text that `laros fix` writes at a place of its own, not over the error's.
 #[derive(Debug, Clone)]
@@ -89,6 +91,21 @@ pub(crate) fn as_replacements(
         }
     }
     found
+}
+
+/// The `text` of the file `path` with those of `changes` written that are in it.
+#[track_caller]
+pub(crate) fn with_changes(db: &LarosDb, changes: &[Change], path: &str, text: &str) -> String {
+    let (locate, path) = (DbLocate::new(db), fp(path));
+    let is_in_it =
+        |change: &&Change| matches!(change, Change::Text { at, .. } if at.file() == Some(&path));
+    let changes: Vec<Change> = changes.iter().filter(is_in_it).cloned().collect();
+    let written = as_replacements(text, &changes, |at| bytes_of(&locate, at));
+    let mut text = text.to_owned();
+    for (written, over) in written.iter().rev() {
+        text.replace_range(over.start as usize..over.end as usize, written);
+    }
+    text
 }
 
 /// `words`, and what `laros fix` writes for an error at `error`: each text, and where, when that isn't the

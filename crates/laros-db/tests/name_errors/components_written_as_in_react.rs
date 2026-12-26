@@ -346,7 +346,8 @@ fn an_uppercase_function_that_returns_a_number_is_to_be_renamed() {
             &[error(S106::Lowercase {
                 kind: NoteId::AFunction,
                 right: "total",
-            })],
+            })
+            .rewritten_as("total")],
         );
     }
 }

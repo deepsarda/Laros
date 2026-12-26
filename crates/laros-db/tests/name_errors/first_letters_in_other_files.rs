@@ -4,7 +4,12 @@
 //! `env`. A component may also be used by the name that the error says to write: once it's renamed, that
 //! use is right.
 
-use crate::{Expected, assert_errors, assert_reported, compare, near_in_file, wrong_letter};
+use laros_db::shown_diagnostics;
+
+use crate::edits::with_changes;
+use crate::{
+    Expected, assert_errors, assert_reported, compare, fp, near_in_file, project, wrong_letter,
+};
 
 /// A file that declares a name and another that uses it, with `§` for the name and marks around
 /// the one that declares it.
@@ -86,8 +91,19 @@ fn assert_lines<'a>(
     assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
 }
 
+/// Whether the quick fix writes the right name: only types tell where a case is used, and the config's `env` is
+/// known as a project's member.
+fn is_renamed(line: &Shared) -> bool {
+    line.kind != "a case" && line.declaring.0 != "app.config.lr"
+}
+
 fn its_error(line: &Shared) -> Vec<Expected> {
-    vec![wrong_letter(line.kind, line.right)]
+    let error = wrong_letter(line.kind, line.right);
+    vec![if is_renamed(line) {
+        error.rewritten_as(line.right)
+    } else {
+        error
+    }]
 }
 
 fn marked(line: &Shared) -> String {
@@ -103,6 +119,38 @@ fn another_files_use_of_a_misnamed_declaration_as_its_written_has_no_error() {
 fn another_files_use_of_a_misnamed_component_as_its_to_be_called_has_no_error() {
     let components = SHARED.iter().filter(|line| line.kind == "a component");
     assert_lines(components, marked, |line| line.right, its_error);
+}
+
+/// `laros fix` leaves the uses that name lookup doesn't know: with a lowercase letter, a component's is a tag of
+/// HTML and a tag's a destination, and a member in a type isn't looked up yet.
+#[test]
+fn laros_fix_writes_the_right_name_in_each_file_that_uses_it() {
+    const NOT_KNOWN: [&str; 3] = ["<§ />", "@reads(§)", "<content.§>"];
+    for line in SHARED.iter().filter(|line| is_renamed(line)) {
+        let declaring = (line.declaring.0, line.declaring.1.replace("«§»", "§"));
+        let using = (line.using.0, String::from(line.using.1));
+        let files = [declaring, using];
+        let texts = files
+            .each_ref()
+            .map(|(path, text)| (*path, text.replace('§', line.wrong)));
+        let (db, _) = project(&texts.each_ref().map(|(path, text)| (*path, &**text)));
+        let file = db.laros_file(&fp(line.declaring.0)).expect("a Laros file");
+        let errors = shown_diagnostics(&db, file);
+        let edit = errors
+            .iter()
+            .find_map(|error| error.edit.as_ref())
+            .expect("an edit");
+        assert!(edit.safe, "{edit:?}");
+        for ((path, text), (_, wrong)) in files.iter().zip(&texts) {
+            let right = NOT_KNOWN
+                .iter()
+                .fold(text.clone(), |text, &use_| {
+                    text.replace(use_, &use_.replace('§', line.wrong))
+                })
+                .replace('§', line.right);
+            assert_eq!(with_changes(&db, &edit.changes, path, wrong), right);
+        }
+    }
 }
 
 #[test]

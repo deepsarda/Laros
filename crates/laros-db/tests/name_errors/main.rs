@@ -589,11 +589,9 @@ fn errors_as(
                 matches!(d.code(), Code::F057 | Code::F058 | Code::F059 | Code::F060);
             !d.repeats && !is_of_the_file && !d.code().as_str().starts_with('S')
         };
-        let mut of_file: Vec<Line> = all
-            .iter()
-            .filter(|&d| is_name_error(d) || shown.contains(d))
-            .map(|d| line_of(db, d, says))
-            .collect();
+        let names = all.iter().filter(|&d| is_name_error(d));
+        let others = shown.iter().filter(|&d| !is_name_error(d));
+        let mut of_file: Vec<Line> = names.chain(others).map(|d| line_of(db, d, says)).collect();
         // What order the stages report in is tested with the queries; here an error is known by
         // its place. An outer one comes before those inside it, as its mark does.
         let start = |at: &Option<Range<u32>>| at.as_ref().map(|at| at.start);
@@ -737,7 +735,12 @@ fn line_of(db: &LarosDb, d: &Diagnostic, says: fn(&Message, &DbLocate<'_>) -> St
     let rewrites = text_edit.map_or_else(Vec::new, |edit| {
         let file = d.anchor.file().expect("an error in a file");
         let source = db.source_file(file).expect("its file").text(db);
-        as_replacements(&source, &edit.changes, |changed| {
+        // A name with the wrong letter gets the right one wherever it's used. Here, it's the one at the error.
+        let is_told = |change: &&Change| {
+            d.code() != Code::S106 || matches!(change, Change::Text { at, .. } if *at == d.anchor)
+        };
+        let changes: Vec<Change> = edit.changes.iter().filter(is_told).cloned().collect();
+        as_replacements(&source, &changes, |changed| {
             assert_eq!(changed.file(), Some(file));
             bytes(changed)
         })

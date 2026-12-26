@@ -16,21 +16,17 @@ A component with nothing after its first line
 A default for a parameter of a lambda or a field of a case
 A field written like the first line of a function
 A forgotten `}` of an insertion
-A function that starts with a capital letter
 A function whose code stands behind an arrow or an equals sign
 A function with a capital letter and types behind its names, that shows nothing
 A function with nothing after its first line
 A lambda with a type behind its parentheses
 A lambda without its arrow
 A layout as a function
-A lowercase component, or an uppercase function
 A page and a component as functions in one file
 A page as a function
 A page as a function that waits for its data
 A page with nothing after its first line
-A record in lowercase
 A store beside a page
-A variable that starts with a capital letter
 A variable without a value, whose type has no empty one
 An `if` and its `else` on two lines, without braces
 An `if` in a `for`, both without braces

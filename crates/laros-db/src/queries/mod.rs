@@ -5,6 +5,7 @@ mod files;
 mod hir;
 mod names_elsewhere;
 mod project;
+mod renames;
 mod syntax;
 
 // The queries that read a file as Laros are keyed by its `SourceFile`, as salsa needs, and are

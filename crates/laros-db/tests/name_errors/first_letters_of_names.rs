@@ -4,7 +4,8 @@
 //! uppercase letter and which with a lowercase one, and each kind they list is a line of a table here.
 //!
 //! Each line is a small project that declares the name and uses it. With the wrong name it has the
-//! one error, whose advice is the right name, and with the right one in its place it has none.
+//! one error, whose advice is the right name, and with the right one in its place it has none. The quick fix
+//! writes the right name, but for the kinds whose uses only types tell.
 //!
 //! Where nothing declares the name, its uses are errors, or no error would say nothing about the
 //! declaration. A capitalized value may be a case, which waits for its type, so in the lines it's
@@ -104,8 +105,16 @@ const LOWERCASE: &[Declared] = &[
     declared("a metric", SERVER, "metric Counter «§»\nfunction void f() { §.add(1) }\n", ["Signups", "signups"]),
 ];
 
+/// The error of `line`, whose quick fix writes the right name, but for the kinds whose uses only types tell and
+/// the config's `env`.
 fn its_error(line: &Declared) -> Expected {
-    wrong_letter(line.kind, line.right)
+    let error = wrong_letter(line.kind, line.right);
+    let has_none = ["a field", "a case", "a type parameter"].contains(&line.kind);
+    if has_none || line.file.contains("env.") {
+        error
+    } else {
+        error.rewritten_as(line.right)
+    }
 }
 
 /// Asserts that each line of `table`, in the form `of` gives it, has the errors beside it.
@@ -224,10 +233,10 @@ fn a_misnamed_declaration_of_another_file_is_reported_there_alone() {
             ),
         ],
         &[
-            wrong_letter("a record", "Todo"),
+            wrong_letter("a record", "Todo").rewritten_as("Todo"),
             wrong_letter("a case", "Circle"),
-            wrong_letter("a function", "total"),
-            wrong_letter("a variable", "maxSize"),
+            wrong_letter("a function", "total").rewritten_as("total"),
+            wrong_letter("a variable", "maxSize").rewritten_as("maxSize"),
         ],
     );
 }

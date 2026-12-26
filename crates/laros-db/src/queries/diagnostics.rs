@@ -24,6 +24,7 @@ use super::hir::{
 };
 use super::names_elsewhere::diagnostics_in_project;
 use super::project::project_modules;
+use super::renames::give_renames;
 use super::syntax::{file_kind, validate};
 
 /// Collects every front-end diagnostic of `file`, unplaced, in stage order: how its bytes read
@@ -127,8 +128,8 @@ pub fn placed_diagnostics(db: &dyn Db, command: CommandKind) -> Vec<PlacedDiagno
 }
 
 /// The front-end diagnostics of `file` that people see, of [all it has](diagnostics_in_project):
-/// [one for a line](one_per_line). It reads where code stands, so it's no query: only what shows errors
-/// asks for it.
+/// [one for a line](one_per_line), each name with the wrong first letter with the edit that renames it. It
+/// reads where code stands, so it's no query: only what shows errors asks for it.
 #[must_use]
 pub fn shown_diagnostics(db: &dyn Db, file: LarosFile) -> Vec<Diagnostic> {
     let found = diagnostics_in_project(db, file);
@@ -137,5 +138,7 @@ pub fn shown_diagnostics(db: &dyn Db, file: LarosFile) -> Vec<Diagnostic> {
     }
     let locate = DbLocate::new(db);
     let lines = line_map(db, file.source());
-    one_per_line(found, |error| locate.range(&error.anchor), &lines)
+    let mut shown = one_per_line(found, |error| locate.range(&error.anchor), &lines);
+    give_renames(db, file, &mut shown);
+    shown
 }
