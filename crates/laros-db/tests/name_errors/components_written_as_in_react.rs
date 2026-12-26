@@ -84,6 +84,13 @@ fn an_uppercase_function_with_no_type_in_a_components_file_is_one_as_in_react() 
     }
 }
 
+/// Somebody is still typing it, so what's below stands on its own.
+#[test]
+fn a_component_that_breaks_off_behind_its_arrow_leaves_the_one_below_it() {
+    let file = "«export const Card = () =>»\ncomponent B() { <Card title=\"b\" /> }\n";
+    assert_errors(&[(COMPONENT, file)], &[as_in_react()]);
+}
+
 /// `export default Home` below its declaration exports it as `export default function Home()` does. Anything
 /// else in the file is a component.
 #[test]

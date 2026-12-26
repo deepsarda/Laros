@@ -7,7 +7,7 @@ use laros_diagnostics::messages::S101;
 use crate::SyntaxKind;
 use crate::ast::ClauseKeyword;
 use crate::parser::decls::body::Body;
-use crate::parser::decls::bounds::refuse_limits_of_function;
+use crate::parser::decls::bounds::{Limits, refuse_limits_of_function};
 use crate::parser::decls::dispatch;
 use crate::parser::decls::header::{Header, Lacks, skip_extra_closes};
 use crate::parser::decls::heritage::refuse_heritage;
@@ -79,17 +79,17 @@ fn parse_head(p: &mut Parser<'_>, header: &mut Header, site: Site) -> Head {
         parse_type_and_name(p, "function", Takes::AnyType)
     };
     let before_types = p.checkpoint();
-    let limited = if at_type_params(p) {
-        parse_type_param_list(p).filter(|_| site == Site::Function)
+    let limits = if at_type_params(p) {
+        parse_type_param_list(p)
     } else {
-        None
+        Limits::default()
     };
     let type_params = p.span_since(before_types);
     let is_closed = parse_param_list(p, ParamSite::Function, name);
     header.part(is_closed);
     skip_extra_closes(p);
-    if let Some(limited) = limited {
-        refuse_limits_of_function(p, &limited, is_closed);
+    if site == Site::Function {
+        refuse_limits_of_function(p, &limits, is_closed);
     }
     let lacks_type = name.filter(|&name| {
         let returned = if has_no_type_in_front {

@@ -32,15 +32,21 @@ fn words_before(
     first: usize,
     starts: fn(&mut Parser<'_>, usize) -> bool,
 ) -> usize {
+    let count = count_words(p, first);
+    if count > 0 && starts(p, first + count) {
+        count
+    } else {
+        0
+    }
+}
+
+/// How many such words stand at lookahead token `first`, whatever comes behind them.
+pub(crate) fn count_words(p: &mut Parser<'_>, first: usize) -> usize {
     let mut n = first;
     while n < first + MOST_WORDS && is_word_in_front(p, n) {
         n += 1;
     }
-    if n > first && starts(p, n) {
-        n - first
-    } else {
-        0
-    }
+    n - first
 }
 
 /// Whether lookahead token `n` is such a word, with something behind it on its line.

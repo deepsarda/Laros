@@ -5,7 +5,7 @@
 //! other languages). Both hold in a body, a store and at the top level alike, and the lines around
 //! the function stay.
 
-use laros_diagnostics::messages::S189;
+use laros_diagnostics::messages::{S189, S196};
 use laros_syntax::SyntaxKind;
 
 use crate::type_errors::no_word_function;
@@ -77,6 +77,42 @@ fn a_function_without_its_word_in_an_impl_is_one_error_and_the_impl_keeps_its_br
     assert_eq!(checked.count(SyntaxKind::IMPL_DECL), 1);
     assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 1);
     assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 1);
+}
+
+/// The quick fix writes `function` in place of the words in front.
+#[test]
+fn a_method_with_words_of_typescript_in_front_is_one_error_from_them_to_its_name() {
+    let input = concat!(
+        "impl Loader {\n",
+        "  private void load(string id) { }\n",
+        "  async save() { }\n",
+        "  static make(a: number): Box { return a }\n",
+        "  function number one() { return 1 }\n",
+        "}\n",
+        "record R { string s }\n",
+    );
+    let error = |words: &str, name: &str| {
+        let written = at(input, &format!("{words}{name}"), 0);
+        let words = written.start..written.start + words.len();
+        diag(
+            S196::FunctionWithoutItsWord {},
+            written.clone(),
+            &input[written],
+        )
+        .safe_over(words, "function ")
+    };
+    let checked = assert_errors(
+        Entry::File,
+        input,
+        &[
+            error("private ", "void load"),
+            error("async ", "save"),
+            error("static ", "make"),
+        ],
+    );
+    assert_eq!(checked.count(SyntaxKind::IMPL_DECL), 1);
+    assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 4);
+    assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1);
 }
 
 #[test]

@@ -60,10 +60,9 @@ fn parse_declared_name(p: &mut Parser<'_>) -> Option<TextRange> {
 /// The name of a declaration that takes type parameters, and those.
 pub(super) fn parse_name_and_type_params(p: &mut Parser<'_>) -> Option<TextRange> {
     let name = parse_declared_name(p);
-    if at_type_params(p)
-        && let Some(params) = parse_type_param_list(p)
-    {
-        refuse_limits_elsewhere(p, &params);
+    if at_type_params(p) {
+        let limits = parse_type_param_list(p);
+        refuse_limits_elsewhere(p, &limits);
     }
     name
 }

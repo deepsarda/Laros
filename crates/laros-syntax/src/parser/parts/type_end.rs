@@ -7,16 +7,25 @@ use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::foreign::{MOST_TYPE_TOKENS, close_of_type_args, is_foreign_type_name};
-use crate::parser::parts::ahead::{PartEnd, end_of_brackets};
+use crate::parser::parts::end_of_brackets;
+
+/// Where a type ends.
+#[derive(Debug, Clone, Copy)]
+pub(in crate::parser) struct TypeEnd {
+    /// The end of its last token.
+    pub(in crate::parser) last: usize,
+    /// The first token that isn't part of it.
+    pub(in crate::parser) next: Ahead,
+}
 
 /// The words that stand before a type and are part of it.
-pub(super) const PREFIXES: &[&str] = &[
+const PREFIXES: &[&str] = &[
     "abstract", "asserts", "infer", "keyof", "new", "readonly", "typeof", "unique",
 ];
 
 /// Where the type at byte `at` ends. Brackets and a `< >` are passed whole, and one that nothing closes
 /// isn't part of it.
-pub(in crate::parser) fn end_of_type(p: &mut Parser<'_>, at: usize) -> PartEnd {
+pub(in crate::parser) fn end_of_type(p: &mut Parser<'_>, at: usize) -> TypeEnd {
     let mut last = at;
     // What the next token stands after: brackets by the one that opens them, and a `:` where a type
     // has to follow.
@@ -45,7 +54,7 @@ pub(in crate::parser) fn end_of_type(p: &mut Parser<'_>, at: usize) -> PartEnd {
         last = end;
         next = code_at(p, last);
     }
-    PartEnd { last, next }
+    TypeEnd { last, next }
 }
 
 /// Whether `next` goes on with a type whose last token is of kind `before`. Only a `|`, a `&` or a `.`
@@ -98,7 +107,7 @@ pub(in crate::parser) fn arrow_after_type(p: &mut Parser<'_>, at: usize) -> Opti
 
 /// Whether the name `word`, where a value's could stand too, is a type's: it starts uppercase, or a
 /// language has it for one of its own.
-pub(super) fn is_types_name(word: &str) -> bool {
+fn is_types_name(word: &str) -> bool {
     word.starts_with(|c: char| c.is_ascii_uppercase())
         || is_foreign_type_name(word)
         || matches!(word, "bigint" | "symbol" | "this" | "undefined")

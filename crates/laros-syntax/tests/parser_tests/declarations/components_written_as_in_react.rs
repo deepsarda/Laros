@@ -20,7 +20,7 @@ fn as_in_react(start: usize, written: &str) -> Diag {
 }
 
 /// The headers of a function.
-const FUNCTIONS: [&str; 12] = [
+const FUNCTIONS: [&str; 13] = [
     "function Card()",
     "function Card(props)",
     "function Card({ title })",
@@ -33,16 +33,18 @@ const FUNCTIONS: [&str; 12] = [
     "function Card({ title, count }: { title: string; count?: number })",
     "function Card({ title }: { title: string }): React.ReactNode",
     "function Card(string title)",
+    "export function Card<T extends Item>({ items }: Props<T>): JSX.Element",
 ];
 
 /// The headers of a constant with a lambda, up to its `=>`.
-const CONSTANTS: [&str; 7] = [
+const CONSTANTS: [&str; 8] = [
     "const Card = () =>",
     "const Card = ({ title }) =>",
     "let Card = ({ title }) =>",
     "var Card = ({ title }) =>",
     "export const Card = ({ title, count = 1 }) =>",
     "const Card = ({ title }: { title: string }) =>",
+    "export const Card = <T extends { id: string }>({ rows }: Props<T>) =>",
     "const Card: React.FC<{ title: string; count?: number }> = ({ title, count }) =>",
 ];
 

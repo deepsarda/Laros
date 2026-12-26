@@ -9,7 +9,8 @@ use laros_diagnostics::messages::S198;
 
 use crate::SyntaxKind;
 use crate::parser::Parser;
-use crate::parser::decls::script_function::{bump_to, end_of_type_params};
+use crate::parser::ahead::code_at;
+use crate::parser::decls::script_function::{after_type_params, bump_to};
 
 /// Whether a line, or what's left of one, starts with some of it at the cursor.
 fn at_heritage(p: &mut Parser<'_>) -> bool {
@@ -86,8 +87,9 @@ fn refuse_limit(p: &mut Parser<'_>, end: SyntaxKind) {
 /// into the node open around it, an error node.
 pub(crate) fn bump_types_after_name(p: &mut Parser<'_>) {
     if p.at(SyntaxKind::LT) && !p.current_break_before() {
-        let open = p.nth_offset(0);
-        let end = end_of_type_params(p, open).unwrap_or(open);
+        let start = p.nth_offset(0);
+        let open = code_at(p, start);
+        let end = after_type_params(p, open).map_or(start, |next| next.start);
         bump_to(p, end);
     }
     skip_heritage(p, SyntaxKind::L_BRACE);

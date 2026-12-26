@@ -9,13 +9,13 @@ use laros_diagnostics::{
 
 use crate::SyntaxKind;
 use crate::ast::ClauseKeyword;
-use crate::parser::ahead::code_at;
+use crate::parser::decls::bounds::{Limits, skip_limit};
 use crate::parser::decls::lists::parse_fields;
-use crate::parser::decls::script_function::{TypeParams, skip_to, type_params_at};
+use crate::parser::decls::names::parse_new_name;
+use crate::parser::decls::parse_attributes;
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::typed_name::parse_typed_name;
 use crate::parser::decls::types::at_fields;
-use crate::parser::decls::{parse_attributes, parse_name_def};
 use crate::parser::foreign::{Place, Takes, join_type_errors, tokens_range};
 use crate::parser::{Checkpoint, ListItemEnd, Missing, Nest, Parser, expr, parts};
 
@@ -67,18 +67,12 @@ impl ParamSite {
     }
 }
 
-/// `<T, U>` after the name being declared: at least one name. Where one has a bound or a default,
-/// as in other languages, it returns what's written, and the caller says what to write instead:
-/// that depends on what's declared.
-#[must_use]
-pub(super) fn parse_type_param_list(p: &mut Parser<'_>) -> Option<TypeParams> {
-    let start = p.nth_offset(0);
-    let open = code_at(p, start);
-    let written = type_params_at(p, open)
-        .map(|(written, _)| written)
-        .filter(|written| written.refused().next().is_some());
-    let mut parts = written.iter().flat_map(TypeParams::iter).peekable();
-    let read = p.nested(Nest::TypeArgs, |p| {
+/// `<T, U>` after the name being declared: at least one name. It returns the limits that other languages
+/// write there, and the caller says what to write instead: that depends on what's declared.
+pub(super) fn parse_type_param_list(p: &mut Parser<'_>) -> Limits {
+    let mut limits = Limits::default();
+    // A list nested too deep is skipped whole, with its own error.
+    let _ = p.nested(Nest::TypeArgs, |p| {
         let from = p.checkpoint();
         let m = p.start();
         p.bump(); // `<`
@@ -89,24 +83,22 @@ pub(super) fn parse_type_param_list(p: &mut Parser<'_>) -> Option<TypeParams> {
                     break;
                 }
             }
-            let at = p.nth_offset(0);
-            let part = parts.next_if(|part| part.start == at);
-            if let Some(part) = part {
-                skip_to(p, part.name.start().into());
-            }
             let param = p.start();
-            parse_name_def(p);
+            let name = parse_new_name(p);
             // A parameter that took no token is none: its error stands at the token.
             param.complete_unless_empty(p, SyntaxKind::TYPE_PARAM);
-            if let Some(refused) = part.and_then(|part| part.refused) {
-                skip_to(p, refused.end().into());
+            if let Some(name) = name
+                && let Some(limit) = skip_limit(p)
+            {
+                limits.all.push((name, limit));
             }
             if !p.eat(SyntaxKind::COMMA) || p.at(SyntaxKind::GT) {
                 break;
             }
         }
-        if !p.at(SyntaxKind::GT) && !skip_string_left_open(p) {
-            if written.is_none() && !p.found_mistake_since(from) {
+        limits.is_closed = p.at(SyntaxKind::GT);
+        if !limits.is_closed && !skip_string_left_open(p) {
+            if limits.all.is_empty() && !p.found_mistake_since(from) {
                 p.error_expected(Missing::Sign(">"));
             }
             skip_to_gt(p);
@@ -114,16 +106,7 @@ pub(super) fn parse_type_param_list(p: &mut Parser<'_>) -> Option<TypeParams> {
         p.eat(SyntaxKind::GT);
         m.complete(p, SyntaxKind::TYPE_PARAM_LIST);
     });
-    // A list nested too deep is skipped whole, with its own error.
-    read.ok().and(written)
-}
-
-/// [`parse_type_param_list`] in front of a function's name, as Java and Kotlin have it. The error for that
-/// function is about it too.
-pub(crate) fn parse_type_params_before_name(p: &mut Parser<'_>) {
-    let from = p.checkpoint();
-    let _ = parse_type_param_list(p);
-    p.repeat_errors_since(from);
+    limits
 }
 
 /// Skips what a list of type parameters can't hold, up to its `>` on the line, or to where the

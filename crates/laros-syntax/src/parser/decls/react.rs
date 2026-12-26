@@ -17,6 +17,7 @@ use crate::parser::ahead::{Ahead, CodeTokens};
 use crate::parser::decls::script_function::{
     ScriptFunction, bump_to, constant_function_at, declared_at,
 };
+use crate::parser::decls::value_as_body::at_no_value;
 use crate::parser::decls::words_before::words_in_front;
 use crate::parser::parts::end_of_brackets;
 use crate::parser::stmt;
@@ -26,8 +27,6 @@ use crate::parser::tag_starts::TagStarts;
 #[derive(Debug)]
 pub(super) struct ReactComponent {
     function: ScriptFunction,
-    /// The first token of its body.
-    body: Ahead,
     /// What to say of it.
     message: Message,
 }
@@ -56,21 +55,18 @@ pub(super) fn component_at(p: &mut Parser<'_>, exported: Option<&str>) -> Option
         SyntaxKind::NAME => constant_function_at(p, word)?,
         _ => return None,
     };
-    let body = function.body?;
     let is_main = default || exported == Some(&p.text()[function.name]);
     let file = p.file().file_name().to_ascii_lowercase();
     let message = match file.as_str() {
         "page.lr" | "not-found.lr" | "forbidden.lr" if is_main => S179::Page {}.into(),
         "layout.lr" if is_main => S179::Layout {}.into(),
         "page.lr" | "not-found.lr" | "forbidden.lr" | "layout.lr" => S179::Component {}.into(),
-        _ if file.ends_with(".component.lr") || holds_a_tag(p, body) => S179::Component {}.into(),
+        _ if file.ends_with(".component.lr") || holds_a_tag(p, function.body) => {
+            S179::Component {}.into()
+        }
         _ => return None,
     };
-    Some(ReactComponent {
-        function,
-        body,
-        message,
-    })
+    Some(ReactComponent { function, message })
 }
 
 /// The name that `text`, a file's, exports by default in a line of its own: `export default Card`.
@@ -104,10 +100,11 @@ pub(super) fn parse_component(p: &mut Parser<'_>, component: ReactComponent) {
     let from = p.checkpoint();
     bump_to(p, component.function.name.start().into());
     super::parse_name_def(p);
-    bump_to(p, component.body.start);
-    // Its block may start the next line.
-    p.skip_construct();
-    stmt::skip_declaration(p);
+    bump_to(p, component.function.body.start);
+    if !at_no_value(p) {
+        p.skip_construct(); // Its block may start the next line.
+        stmt::skip_declaration(p);
+    }
     if let Some(whole) = p.span_since(from) {
         p.error_at(component.message, whole);
     }

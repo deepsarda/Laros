@@ -8,13 +8,15 @@ use crate::around::{assert_none, differs};
 use crate::{EXPORTS, Entry, assert_parse, at, diag};
 
 /// What's written after the name.
-const FUNCTIONS: [&str; 12] = [
+const FUNCTIONS: [&str; 14] = [
     "() => 1",
     "(a: number, b: number) => a + b",
     "(a: number, b: number): number => a + b",
     "(a?: number, b = 1) => a",
     "a => a + 1",
+    "_ => g()",
     "<T>(a: T): T => a",
+    "<T extends Named>(a: T): string => a.name",
     "(): void => { g() }",
     "async (id: string): Promise<User> => { return get(id) }",
     "async () => {\n  await g()\n}",

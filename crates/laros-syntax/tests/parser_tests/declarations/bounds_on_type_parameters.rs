@@ -63,7 +63,7 @@ const WITHOUT_A_QUICK_FIX: [Header; 4] = [
     (
         "function T first<T: Comparable + Named>(List<T> l)",
         "T",
-        ": Comparable + Named",
+        ": Comparable",
         "function T first<T>(List<T> l) where T is Comparable, T is Named",
     ),
     (

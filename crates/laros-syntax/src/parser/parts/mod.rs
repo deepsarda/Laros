@@ -10,7 +10,6 @@
 //!   error.
 
 mod ahead;
-mod call_type_args;
 mod type_end;
 
 use laros_diagnostics::{Message, messages::S108};
@@ -19,8 +18,8 @@ use crate::SyntaxKind;
 use crate::parser::{Marker, Nest, Parser, decls};
 
 pub(super) use self::ahead::{
-    BracketScans, arrow_follows, at_param, at_value, end_of_brackets, end_of_part,
-    end_of_short_braces, end_of_short_element, end_of_unit, opens_at, type_follows,
+    BracketScans, arrow_follows, at_param, at_value, end_of_brackets, end_of_short_braces,
+    end_of_short_element, end_of_unit, opens_at, type_follows,
 };
 pub(super) use self::type_end::{arrow_after_type, end_of_type};
 

@@ -6,54 +6,29 @@ use laros_base::TextRange;
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
-use crate::parser::decls::script_function::type_params::type_params_at;
-use crate::parser::foreign::is_declaring_word;
+use crate::parser::foreign::{MOST_TYPE_TOKENS, is_declaring_word};
 use crate::parser::parts::{end_of_brackets, end_of_type};
 
 /// A function as JavaScript or TypeScript writes one, by where its parts stand.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct ScriptFunction {
     pub(in crate::parser::decls) name: TextRange,
-    /// The `<` of its type parameters.
-    pub(in crate::parser::decls) type_params: Option<Ahead>,
-    /// The `(` of its parameters, or its one parameter in `n => …` and `_ => …`.
-    pub(in crate::parser::decls) params: Ahead,
-    /// Where its header ends.
-    pub(super) header_end: usize,
-    /// The first token of its body, unless that's missing.
-    pub(in crate::parser::decls) body: Option<Ahead>,
+    /// Where its `<` or its `(` stands, or its one parameter in `n => …`.
+    pub(super) params: usize,
+    /// The first token after its header.
+    pub(in crate::parser::decls) body: Ahead,
 }
 
-/// The function called `name`, whose parameters stand after its name. Its body may be a value after
-/// a `=>` or a `=`, as in C# and Kotlin. `None` where the parameters are missing or never closed.
+/// The function called `name`, whose parameters and block stand after its name.
 pub(in crate::parser::decls) fn declared_at(
     p: &mut Parser<'_>,
     name: TextRange,
 ) -> Option<ScriptFunction> {
-    let mut params = code_at(p, name.end().into());
-    let type_params = (params.kind == SyntaxKind::LT).then_some(params);
-    if let Some(open) = type_params {
-        params = type_params_at(p, open)?.1;
-    }
-    if params.kind != SyntaxKind::L_PAREN {
-        return None;
-    }
-    let next = after_params(p, params)?;
-    let (header_end, body) = if matches!(next.kind, SyntaxKind::FAT_ARROW | SyntaxKind::EQ) {
-        let value = code_at(p, next.end);
-        (
-            next.end,
-            Some(value).filter(|&value| !starts_no_body(p, value)),
-        )
-    } else {
-        let is_block = next.kind == SyntaxKind::L_BRACE;
-        (next.start, is_block.then_some(next))
-    };
-    Some(ScriptFunction {
+    let params = code_at(p, name.end().into());
+    let body = after_params(p, params)?;
+    (body.kind == SyntaxKind::L_BRACE).then_some(ScriptFunction {
         name,
-        type_params,
-        params,
-        header_end,
+        params: params.start,
         body,
     })
 }
@@ -72,83 +47,83 @@ pub(crate) fn constant_function_at(p: &mut Parser<'_>, n: usize) -> Option<Scrip
     if token.kind != SyntaxKind::EQ {
         return None;
     }
-    let mut value = code_at(p, token.end);
-    if value.kind == SyntaxKind::KW_ASYNC {
-        value = code_at(p, value.end);
+    let mut params = code_at(p, token.end);
+    if params.kind == SyntaxKind::KW_ASYNC {
+        params = code_at(p, params.end);
     }
-    let is_function = value.kind == SyntaxKind::KW_FUNCTION;
+    let is_function = params.kind == SyntaxKind::KW_FUNCTION;
     if is_function {
-        value = code_at(p, value.end);
-        if value.kind == SyntaxKind::NAME {
-            value = code_at(p, value.end);
+        params = code_at(p, params.end);
+        if params.kind == SyntaxKind::NAME {
+            params = code_at(p, params.end); // `function named(a) { … }`
         }
     }
-    let type_params = (value.kind == SyntaxKind::LT).then_some(value);
-    if let Some(open) = type_params {
-        value = type_params_at(p, open)?.1;
-    }
-    let is_name_alone = matches!(value.kind, SyntaxKind::NAME | SyntaxKind::UNDERSCORE)
-        && !is_function
-        && type_params.is_none();
-    if !is_name_alone && value.kind != SyntaxKind::L_PAREN {
-        return None;
-    }
-    let after = after_params(p, value)?;
-    let header_end = match after.kind {
-        SyntaxKind::FAT_ARROW => after.end,
-        SyntaxKind::L_BRACE if !is_name_alone => after.start, // of a `function`
+    let after = if matches!(params.kind, SyntaxKind::NAME | SyntaxKind::UNDERSCORE) {
+        code_at(p, params.end)
+    } else {
+        after_params(p, params)?
+    };
+    let body = match after.kind {
+        SyntaxKind::FAT_ARROW => code_at(p, after.end),
+        SyntaxKind::L_BRACE if is_function => after,
         _ => return None,
     };
-    let body = code_at(p, header_end);
     Some(ScriptFunction {
         name,
-        type_params,
-        params: value,
-        header_end,
-        body: Some(body).filter(|&body| !starts_no_body(p, body)),
+        params: params.start,
+        body,
     })
 }
 
-/// Whether `token`, where a lambda's body goes, starts none: the text ends there, the brackets
-/// around it do, or another declaration starts.
-fn starts_no_body(p: &Parser<'_>, token: Ahead) -> bool {
-    match token.kind {
-        SyntaxKind::EOF
-        | SyntaxKind::SEMI
-        | SyntaxKind::COMMA
-        | SyntaxKind::R_PAREN
-        | SyntaxKind::R_BRACKET
-        | SyntaxKind::R_BRACE
-        | SyntaxKind::KW_IMPORT
-        | SyntaxKind::KW_EXPORT => true,
-        SyntaxKind::KW_FUNCTION | SyntaxKind::KW_ASYNC => token.break_before,
-        SyntaxKind::NAME => {
-            let next = code_at(p, token.end);
-            match &p.text()[token.start..token.end] {
-                "const" | "let" | "var" => matches!(
-                    next.kind,
-                    SyntaxKind::NAME | SyntaxKind::L_BRACE | SyntaxKind::L_BRACKET
-                ),
-                _ => false,
-            }
-        }
-        _ => false,
-    }
-}
-
-/// The token after the parameters at `params`, and after the type that TypeScript writes behind them. `None`
-/// where they're never closed.
-fn after_params(p: &mut Parser<'_>, params: Ahead) -> Option<Ahead> {
-    let in_parens = params.kind == SyntaxKind::L_PAREN;
-    let end = if in_parens {
-        end_of_brackets(p, params.start)?
+/// The token after the parameters that open at `first`, with their `< >` before them and the type that
+/// TypeScript writes behind them. `None` where they're missing or never closed.
+fn after_params(p: &mut Parser<'_>, first: Ahead) -> Option<Ahead> {
+    let open = if first.kind == SyntaxKind::LT {
+        after_type_params(p, first)?
     } else {
-        params.end
+        first
     };
+    if open.kind != SyntaxKind::L_PAREN {
+        return None;
+    }
+    let end = end_of_brackets(p, open.start)?;
     let after = code_at(p, end);
-    Some(if in_parens && after.kind == SyntaxKind::COLON {
+    Some(if after.kind == SyntaxKind::COLON {
         end_of_type(p, after.end).next
     } else {
         after
     })
+}
+
+/// The token after the type parameters that open with `open`, whatever stands behind the name of each.
+/// `None` where they're never closed, or there are too many to read ahead.
+pub(in crate::parser::decls) fn after_type_params(
+    p: &mut Parser<'_>,
+    open: Ahead,
+) -> Option<Ahead> {
+    let mut token = open;
+    for _ in 0..MOST_TYPE_TOKENS {
+        token = end_of_type(p, token.end).next;
+        match token.kind {
+            SyntaxKind::GT => return Some(code_at(p, token.end)),
+            SyntaxKind::COMMA | SyntaxKind::COLON | SyntaxKind::PLUS | SyntaxKind::EQ => {}
+            SyntaxKind::NAME if &p.text()[token.start..token.end] == "extends" => {}
+            _ => return None,
+        }
+    }
+    None
+}
+
+/// The `(` of the function called `name`, on its line. Type parameters may stand before it, the first
+/// one uppercase, as no tag of HTML is.
+pub(crate) fn params_after(p: &mut Parser<'_>, name: TextRange) -> Option<Ahead> {
+    let mut open = code_at(p, name.end().into());
+    if open.kind == SyntaxKind::LT && !open.break_before {
+        let first = code_at(p, open.end).start;
+        if !p.text()[first..].starts_with(|c: char| c.is_ascii_uppercase()) {
+            return None;
+        }
+        open = after_type_params(p, open)?;
+    }
+    (open.kind == SyntaxKind::L_PAREN && !open.break_before).then_some(open)
 }

@@ -12,7 +12,6 @@ use std::collections::BTreeMap;
 
 use crate::SyntaxKind;
 use crate::parser::ahead::{Ahead, CodeTokens, code_at};
-use crate::parser::parts::call_type_args::Callee;
 use crate::parser::parts::type_end::arrow_after_type;
 use crate::parser::tag_starts::TagStarts;
 use crate::parser::{CodeFrom, Parser};
@@ -108,38 +107,6 @@ pub(in crate::parser) fn at_value(p: &mut Parser<'_>, open: usize) -> bool {
         && after_brackets(p, open).is_some_and(|after| {
             in_braces || matches!(after.kind, SyntaxKind::COLON | SyntaxKind::EQ)
         })
-}
-
-/// Where a part of what some brackets hold ends.
-#[derive(Debug, Clone, Copy)]
-pub(in crate::parser) struct PartEnd {
-    /// The end of its last token.
-    pub(in crate::parser) last: usize,
-    /// What follows it: a `,`, a `;`, the close of the brackets around it, or what a type can't
-    /// have.
-    pub(in crate::parser) next: Ahead,
-}
-
-/// Where the part ends that's read from byte `at` on.
-pub(in crate::parser) fn end_of_part(p: &mut Parser<'_>, mut at: usize) -> PartEnd {
-    let mut last = at;
-    let mut callee = Callee::default();
-    loop {
-        let next = code_at(p, at);
-        at = match next.kind {
-            SyntaxKind::COMMA
-            | SyntaxKind::SEMI
-            | SyntaxKind::R_BRACE
-            | SyntaxKind::R_PAREN
-            | SyntaxKind::R_BRACKET
-            | SyntaxKind::EOF => return PartEnd { last, next },
-            _ => match callee.end_of_type_args(p, next) {
-                Some(end) => end,
-                None => end_of_unit(p, next),
-            },
-        };
-        last = at;
-    }
 }
 
 /// Where `token` ends, or the brackets that it opens.

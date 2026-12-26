@@ -12,7 +12,7 @@ use laros_diagnostics::{messages::S189, nearest_name};
 
 use crate::SyntaxKind;
 use crate::parser::closes::continues_value;
-use crate::parser::foreign::{laros_name_of, type_in_code_at};
+use crate::parser::foreign::laros_name_of;
 use crate::parser::stmt::block_below::has_block;
 use crate::parser::stmt::{StmtList, ends_line, junk, parens};
 use crate::parser::{Parser, expr};
@@ -259,14 +259,6 @@ pub(crate) fn starts_value_after_word(p: &mut Parser<'_>, n: usize) -> bool {
         | SyntaxKind::KW_FUNCTION => false,
         _ => expr::is_primary_start(kind) && !continues_value(kind, false),
     }
-}
-
-/// Whether the parentheses after the word at the cursor hold a function's parameter: `(string a)`.
-pub(super) fn holds_parameter(p: &mut Parser<'_>) -> bool {
-    type_in_code_at(p, 2).is_some_and(|ty| {
-        p.nth(ty.end) == SyntaxKind::NAME
-            && matches!(p.nth(ty.end + 1), SyntaxKind::COMMA | SyntaxKind::R_PAREN)
-    })
 }
 
 #[cfg(test)]
