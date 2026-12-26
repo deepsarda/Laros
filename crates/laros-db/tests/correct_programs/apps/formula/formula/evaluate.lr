@@ -1,35 +1,6 @@
-import { Formula, Operator } from "./parser"
+import { Formula } from "./parser"
 
 union MathError = NoSuchName(string name) | DividedByZero | @status(422) WrongCount(string name, number wanted)
-
-interface Simplified {
-  function Self simplified()
-}
-
-impl Simplified for Formula {
-  function Formula simplified() {
-    return match (self) {
-      Negative(Negative(inner))              => inner.simplified()
-      Negative(Constant(value))              => Constant(-value)
-      Both(Times, Constant(1), right)        => right.simplified()
-      Both(by, Constant(a), Constant(b))     => if (by is Over && b == 0) self else Constant(by.of(a, b))
-      Both(by, left, right)                  => Both(by, left.simplified(), right.simplified())
-      Apply(name, to)                        => Apply(name, to.map((Formula f) => f.simplified()))
-      Constant(_) | Name(_) | Negative(_)    => self
-    }
-  }
-}
-
-impl Operator {
-  function number of(number a, number b) {
-    return match (self) {
-      Plus  => a + b
-      Minus => a - b
-      Times => a * b
-      Over  => a / b
-    }
-  }
-}
 
 function Result<number, MathError> evaluate(Formula formula, Map<string, number> names = {}) {
   return match (formula) {
