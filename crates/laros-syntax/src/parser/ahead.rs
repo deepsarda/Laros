@@ -422,10 +422,10 @@ fn read_string(p: &Parser<'_>, mode: Mode, at: usize, open: &mut Vec<usize>) -> 
                             at = end;
                             continue;
                         }
-                        None => {
-                            let hole = StringPart::hole(p, token.end);
-                            parts.push(hole);
-                        }
+                        None => parts.push(StringPart::Hole {
+                            braces: 0,
+                            end: None,
+                        }),
                     },
                     SyntaxKind::STRING_CLOSE | SyntaxKind::MULTILINE_STRING_CLOSE => {
                         parts.pop();

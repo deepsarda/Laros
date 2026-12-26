@@ -110,7 +110,7 @@ pub(super) fn is_word(p: &Parser<'_>, token: Ahead, word: &str) -> bool {
 /// block's stand there.
 ///
 /// Past the quote of a string left open, a `)` may still be the one, as in `switch ("x) {`. A `{` there
-/// is the string's text, and ends the search.
+/// is the string's text, and ends the search, and so does the end of its line, which is the string's.
 pub(super) fn close_around(p: &mut Parser<'_>, first: usize) -> Option<(Ahead, TokensAhead)> {
     let mut tokens = TokensAhead::from(first);
     let mut depth = 0usize;
@@ -118,6 +118,7 @@ pub(super) fn close_around(p: &mut Parser<'_>, first: usize) -> Option<(Ahead, T
     for _ in 0..LONGEST_PARENS {
         let token = tokens.next(p);
         match token.kind {
+            _ if in_open_string && token.break_before => return None,
             SyntaxKind::L_PAREN => depth += 1,
             SyntaxKind::R_PAREN if depth == 0 => return Some((token, tokens)),
             SyntaxKind::R_PAREN => depth -= 1,
