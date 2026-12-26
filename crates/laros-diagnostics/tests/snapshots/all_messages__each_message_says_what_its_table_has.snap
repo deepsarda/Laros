@@ -429,22 +429,36 @@ S172: `«found»` isn't a type: a record is declared, and has a name
     - «fix»
 S173.test: `=` changes a variable. It doesn't compare
     - Write `==` instead.
-S173.argument: A named value has a `:` after its name, not a `=`
+      laros fix writes `==`
+S173.test-with-a-call: `=` changes a variable. It doesn't compare
+    - To compare the two, write `==` instead.
+      laros fix writes `==`
+    - To change it and then test it, change it on a line of its own, and test it on the next one, for example: `if (line != null) { … }`. In a loop, both go inside, at the start.
+S173.field: A «kind» has a `:` after its name, not a `=`
     - Write `:` instead.
-S173.field: A field has a `:` after its name, not a `=`
-    - Write `:` instead.
+      laros fix writes `:`
 S173.key: A key has a `:` after it, not a `=`
     - Write `:` instead.
-S173.setting: a setting takes `:`, not `=`
-    - «fix»
-S173.inside-a-value: an assignment has no value of its own, so nothing can use it here
-    - «fix»
+      laros fix writes `:`
+S173.setting: A setting has a `:` after its name, not a `=`
+    - Write `:` instead.
+      laros fix writes `:`
+S173.setting-with-a-block: `«name»` is a block, and a block doesn't have a `=` in front
+    - Take out the `=`, for example: `auth { login: "/login" }`.
+      laros fix takes out the `=`
+S173.inside-a-value: Changing a variable doesn't give you a value back in Laros
+    - Put it on the line above, and use the variable here.
 S174: the type of `«name»` is written twice
     - «fix»
 S175: An `interface` only holds functions in Laros, and this one has fields
     - «fix»
-S176: You can't make a variable inside a test
+S176.variable: You can't make a variable inside a test
     - Make it on the line above, and test it here, for example: `if (name != null) { … }`.
+S176.if-let: Laros doesn't have `if let`
+    - To check that something isn't `null`, put it in a variable, and test that one, for example: `string? current = name`, and then `if (current != null) { … }`. Inside the braces, `current` can't be `null` any more.
+    - To look inside a case, use a `match`, for example: `match (shape) { Circle(radius) => radius; Square(side) => side }`.
+S176.while-let: Laros doesn't have `while let`
+    - Get the value inside the loop, and stop when there's none, for example: `while (true) { string? line = next(); if (line == null) { break } }`. Below that, `line` can't be `null` any more.
 S178: «what»
     - «fix»
 S179: `«name»` is «kind», written as in React
@@ -551,6 +565,9 @@ S195.item-with-const: Each item of a loop needs a type in front of its name
     - Put it there in place of `«word»`, for example: `for (string name of names) { … }`.
 S195.item-without-a-type: Each item of a loop needs a type in front of its name
     - Put it there, for example: `for (string name of names) { … }`.
+S197.statements-in-braces: These braces make a map, not something to do
+    - Write an arrow in front, for example: `() => { open = true }`.
+      laros fix writes `() =>` in front of the inner brace
 S199.question-mark: The `?` goes behind the type, not behind the name
     - Move it there, for example: `string? name`.
 S200.list-as-a-case: A `match` can't look inside a list

@@ -129,15 +129,6 @@ impl Parser<'_> {
         Some(self.consumed.starts[index].into())
     }
 
-    /// Whether the token consumed right before `node`, a node that was read, is a `,`.
-    pub(in crate::parser) fn is_after_comma(&self, node: TextRange) -> bool {
-        let starts = &self.consumed.starts;
-        let index = starts.partition_point(|&start| start < node.start());
-        index
-            .checked_sub(1)
-            .is_some_and(|before| self.text()[usize::from(starts[before])..].starts_with(','))
-    }
-
     /// Whether the `<` that comes after the token consumed last, and ends at byte `at`, starts a tag
     /// by [what stands before it](TagStarts): for code that's skipped, where nothing else says so.
     pub(crate) fn tag_starts_after_last_token(&self, at: usize) -> bool {

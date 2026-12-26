@@ -270,13 +270,11 @@ type Mistake = (&'static str, &'static str, fn(usize) -> Diag);
 
 /// A `match` compares a value with its arms, so an assignment there may be meant as one.
 const IN_A_MATCH: Mistake = ("a = b", "a ", |at| {
-    let fix = NoteId::AssignAbove.with(["a", "=", "b"]);
-    diag(S173::InsideAValue { fix }, at..at + 1, "=")
+    diag(S173::InsideAValue {}, at..at + 1, "=")
 });
 
 const IN_A_TEST: Mistake = ("a = b", "a ", |at| {
-    let fix = NoteId::WriteAComparison.with(["a", "b"]);
-    diag(S173::Test { fix }, at..at + 1, "=")
+    diag(S173::Test {}, at..at + 1, "=").not_safe("==")
 });
 
 const ANYWHERE: [Mistake; 2] = [
@@ -348,13 +346,7 @@ fn the_trees_of_borrowed_statements_with_words_for_their_operators() {
             error("unless", 0),
             error("until", 0),
             error("unless", 1),
-            diag(
-                S173::Test {
-                    fix: NoteId::WriteAComparison.with(["a", "b"]),
-                },
-                at(input, "=", 0),
-                "=",
-            ),
+            diag(S173::Test {}, at(input, "=", 0), "=").not_safe("=="),
         ],
     );
 }

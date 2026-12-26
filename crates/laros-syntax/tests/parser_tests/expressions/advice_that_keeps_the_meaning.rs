@@ -8,7 +8,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S068, S149, S173},
+    messages::{S068, S149},
 };
 
 use crate::around::{assert_none, holds_whole};
@@ -300,53 +300,6 @@ fn the_value_of_a_typeof_is_tested_as_a_whole() {
             writes,
         }
     });
-}
-
-/// An assignment to what can't be one, in a value's place: what's meant is its operator.
-fn no_value_of_an_assignment(sign: &str, value: &str, whole: &str) -> Mistake {
-    let operator = sign.strip_suffix('=').expect("an assignment's sign");
-    let input = format!("x = g(a() {sign} {value})\ny = 1\n");
-    let writes = vec![format!("a() {operator} {whole}")];
-    let fix = NoteId::WriteTheCode.with([&writes[0]]);
-    let around = at(&input, &format!(" {sign} "), 0);
-    let error = diag(
-        S173::InsideAValue { fix },
-        around.start + 1..around.end - 1,
-        sign,
-    );
-    Mistake {
-        input,
-        error,
-        writes,
-    }
-}
-
-/// "`+`, `-`" bind looser than "`*`, `/`, `%`", and those on one level are read from the left, so the
-/// right side of a `-` holds no other `-` without parentheses.
-#[test]
-fn the_right_side_of_an_assigning_operator_keeps_its_parts_together() {
-    let prefixed = [
-        "await a",
-        "a?",
-        "!a",
-        "-a",
-        "if (c) a else b",
-        "a.b",
-        "(a - b)",
-    ];
-    let products = ["a * b", "a / b", "a % b"];
-    let sums = ["a + b", "a - b"];
-    for sign in ["+=", "-="] {
-        let whole = [&prefixed[..], &products].concat();
-        assert_keeps(&whole, &[&sums, &LOOSE], |value, whole| {
-            no_value_of_an_assignment(sign, value, whole)
-        });
-    }
-    for sign in ["*=", "/=", "%="] {
-        assert_keeps(&prefixed, &[&products, &sums, &LOOSE], |value, whole| {
-            no_value_of_an_assignment(sign, value, whole)
-        });
-    }
 }
 
 /// Python's `not` takes a whole comparison, and a `!` only what stands right behind it.

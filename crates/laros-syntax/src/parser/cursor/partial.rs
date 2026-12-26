@@ -17,7 +17,7 @@ impl Parser<'_> {
         let end = start + len;
         let read = self.take_lookahead();
         self.push_trivia_before(&read, start);
-        self.push_errors_before(read, start, end);
+        self.push_errors_before(read, end);
         if len > 0 {
             self.events.push(Event::Token { kind, len: ts(len) });
             self.last_token_can_end_stmt = kind.can_end_statement();
@@ -40,7 +40,7 @@ impl Parser<'_> {
         self.current();
         let read = self.take_lookahead();
         let taken = self.push_trivia_before(&read, end);
-        self.push_errors_before(read, taken, taken);
+        self.push_errors_before(read, taken);
         self.set_offset(taken);
     }
 
@@ -71,12 +71,12 @@ impl Parser<'_> {
         at
     }
 
-    /// Records the errors found in `read`, whose token starts at byte `token`, that start before byte `end`.
-    fn push_errors_before(&mut self, read: Lexed, token: usize, end: usize) {
+    /// Records the errors found in `read` that start before byte `end`.
+    fn push_errors_before(&mut self, read: Lexed, end: usize) {
         for error in read.errors {
             let start = error.anchor.direct_range().map(TextRange::start);
             if start.is_some_and(|start| usize::from(start) < end) {
-                self.record_token_error(error, token);
+                self.record_token_error(error);
             }
         }
     }

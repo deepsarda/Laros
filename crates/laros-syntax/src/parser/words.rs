@@ -58,10 +58,3 @@ pub(in crate::parser) fn is_of_statement(error: &Diagnostic) -> bool {
         _ => false,
     }
 }
-
-/// Whether `error` is about a `++` or a `--`.
-pub(in crate::parser) fn is_of_step(error: &Diagnostic) -> bool {
-    row_of(error).is_some_and(|row| {
-        row.place == Place::Behind && (row.words.contains(&"++") || row.words.contains(&"--"))
-    })
-}

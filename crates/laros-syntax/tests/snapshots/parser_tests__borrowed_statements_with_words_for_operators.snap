@@ -169,4 +169,4 @@ statement: unless@42..48 "unless"
 statement: until@66..71 "until"
 statement: unless@88..94 "unless"
 S173.test@101..102 "="
-    fix: WriteAComparison(a, b)
+    not safe: "=="

@@ -87,7 +87,5 @@ S020@13..14 "a"
     expected: Quoted(:)
     found: Quoted(,)
     fix: WriteInstead({ a: a, b: b })
-S020@31..31 ""
-    expected: Quoted(:)
-    found: Quoted(})
-    fix: WriteInstead(() => { save() })
+S197.statements-in-braces@23..33 "{ save() }"
+    safe: "() => {" over 23..24

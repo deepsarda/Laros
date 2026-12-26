@@ -180,5 +180,5 @@ S149@118..121 "new"
     word: new
     fix: WriteInstead(Todo { … }.Title)
 S173.field@137..138 "="
-    fix: WriteAColon(title, "b")
-    safe: "title :" over 131..138
+    kind: field
+    safe: ":"

@@ -11,7 +11,6 @@ use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
 use crate::parser::expr::called_class::{has_fields_behind, literal_of};
 use crate::parser::expr::code_to_write::LEFT_OUT;
-use crate::parser::expr::misplaced_assign::Named;
 use crate::parser::expr::new_list::Collection;
 use crate::parser::expr::parse_arg_list;
 use crate::parser::expr::postfix::parse_postfix_chain;
@@ -76,7 +75,7 @@ impl NewByTarget<'_> {
         if let Some(head) = p.span_since(before) {
             p.write_in_advice(head, self.class);
         }
-        let record = parse_record_fields(p, record, Named::FieldOfNew);
+        let record = parse_record_fields(p, record);
         let value = parse_postfix_chain(p, record);
         if let Some(made) = p.span_since(before) {
             let advice = literal_of(p, word.end().into(), self.class, made, before);

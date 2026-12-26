@@ -45,7 +45,6 @@ pub(super) use self::props::{
 pub(super) use self::type_end::{after_type, arrow_after_type, end_of_type};
 pub(super) use self::value_type::{
     MARKUP, SharedType, TypeToWrite, ValueType, type_shown_by, type_shown_with, type_to_write,
-    type_to_write_for,
 };
 
 /// What each name in the parts is in the tree.

@@ -144,14 +144,14 @@ S149@40..43 "new"
     word: new
     fix: WriteInstead(Todo { … })
 S173.field@56..57 "="
-    fix: WriteAColon(title, "b")
-    safe: "title :" over 50..57
+    kind: field
+    safe: ":"
 S149@77..80 "new"
     word: new
     fix: WriteInstead(Todo { … })
 S173.field@92..93 "="
-    fix: WriteAColon(done, true)
-    safe: "done :" over 87..93
+    kind: field
+    safe: ":"
 S149@109..112 "new"
     word: new
     fix: WriteInstead(… { title: "c" }.title)

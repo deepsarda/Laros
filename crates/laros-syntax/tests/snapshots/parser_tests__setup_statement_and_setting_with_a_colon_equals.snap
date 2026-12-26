@@ -80,5 +80,4 @@ SOURCE_FILE@0..74
 between: :=@10..12 ":="
     safe: "="
 S173.setting@33..35 ":="
-    fix: WriteTheColon
     safe: ":"

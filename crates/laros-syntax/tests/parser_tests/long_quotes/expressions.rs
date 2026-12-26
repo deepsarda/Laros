@@ -2,7 +2,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S067, S068, S072, S077, S106, S145, S149, S154, S155, S173, S176},
+    messages::{S020, S067, S068, S072, S077, S106, S145, S149, S154, S155},
 };
 
 use super::super::Entry::{Body, File, MatchArms};
@@ -117,40 +117,6 @@ pub(super) fn rows() -> Vec<Row> {
             },
             Body,
             "«‹CALLS›?.b» = 1\n",
-        ),
-        row(
-            S173::Test {
-                fix: NoteId::WriteAComparison.with(["a", "CALLS"]),
-            },
-            Body,
-            "if (a ⟦=⟧ «CALLS») { }\n",
-        ),
-        row(
-            S173::Argument {
-                fix: NoteId::WriteAColon.with(["a", "CALLS"]),
-            },
-            File,
-            "x = g(a ⟦=⟧ «CALLS»)\n",
-        ),
-        row(
-            S173::Field {
-                fix: NoteId::WriteAColon.with(["NAME", "1"]),
-            },
-            File,
-            "x = Todo { «NAME» ⟦=⟧ 1 }\n",
-        )
-        .safe(":"),
-        row(
-            S173::InsideAValue {
-                fix: NoteId::AssignAbove.with(["a", "=", "CALLS"]),
-            },
-            File,
-            "x = a ⟦=⟧ «CALLS»\n",
-        ),
-        row(
-            S176 { name: "QUOTE" },
-            Body,
-            "if (⟦let «NAME» = find()⟧) { }\n",
         ),
     ]
 }

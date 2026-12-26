@@ -3,7 +3,7 @@
 //! Operators and punctuation), so the record's name comes from there. Where no type stands before it, the
 //! advice has a `…` for it, as wherever one isn't told.
 
-use laros_diagnostics::{Arg, NoteId, messages::S173};
+use laros_diagnostics::messages::S173;
 use laros_syntax::SyntaxKind;
 
 use super::{Write, assert_the_first_new_on_one_line, no_new, no_new_at};
@@ -94,17 +94,9 @@ fn the_trees_of_objects_without_their_class() {
         "}\n",
         "return new() { title: \"c\" }.title\n",
     );
-    let no_equals = |field: &str, laros: &str, value: &str| -> Diag {
-        let written = at(input, &format!("\n  {field} ="), 0);
-        let written = written.start + "\n  ".len()..written.end;
-        diag(
-            S173::Field {
-                fix: NoteId::WriteAColon.with([Arg::from(laros), Arg::from(value)]),
-            },
-            written.end - 1..written.end,
-            "=",
-        )
-        .safe_over(written, &format!("{laros} :"))
+    let no_equals = |field: &str| -> Diag {
+        let equals = at(input, &format!("\n  {field} ="), 0).end - 1;
+        diag(S173::Field { kind: "field" }, equals..equals + 1, "=").safe(":")
     };
     let checked = assert_parse(
         "new_with_no_class",
@@ -113,9 +105,9 @@ fn the_trees_of_objects_without_their_class() {
         &[
             no_new(input, 0, Write("Todo { … }")),
             no_new(input, 1, Write("Todo { … }")),
-            no_equals("Title", "title", "\"b\""),
+            no_equals("Title"),
             no_new(input, 2, Write("Todo { … }")),
-            no_equals("Done", "done", "true"),
+            no_equals("Done"),
             no_new(input, 3, Write("… { title: \"c\" }.title")),
         ],
     );

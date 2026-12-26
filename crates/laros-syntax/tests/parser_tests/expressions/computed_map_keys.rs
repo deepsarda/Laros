@@ -4,7 +4,7 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S020, S021, S065, S077},
+    messages::{S021, S065, S077, S197},
 };
 use laros_syntax::SyntaxKind;
 
@@ -172,22 +172,15 @@ fn a_question_mark_before_an_entrys_colon_belongs_to_its_key() {
 
 /// The braces of an argument hold entries or fields by name, never statements, so an item with no
 /// `:` lacks it. A name alone stands for a field and its value in JavaScript, and a call is a
-/// statement that a lambda's block would hold, so the advice writes the whole of what was meant,
-/// and the tree is the one of that.
+/// statement that a lambda's block would hold, and the tree is the one of what was meant.
 #[test]
 fn an_arguments_braces_without_a_colon_are_one_error_and_read_as_what_was_meant() {
     let input = "f({ a })\nf({ a, b })\nf({ save() })\ng()\n";
     let name = |text: &str| at(input, text, 0).start;
-    let call_end = at(input, "save()", 0).end;
-    let a_call = diag(
-        S020 {
-            expected: NoteId::Quoted.with([":"]),
-            found: NoteId::Quoted.with(["}"]),
-            fix: NoteId::WriteInstead.with(["() => { save() }"]),
-        },
-        call_end..call_end,
-        "",
-    );
+    let braces = at(input, "{ save() }", 0);
+    let brace = braces.start..braces.start + 1;
+    let a_call =
+        diag(S197::StatementsInBraces {}, braces, "{ save() }").safe_over(brace, "() => {");
     let checked = assert_parse(
         "maps_without_a_colon",
         Entry::Body,

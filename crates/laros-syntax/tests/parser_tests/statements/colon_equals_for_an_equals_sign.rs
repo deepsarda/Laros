@@ -4,7 +4,7 @@
 //! lambda's body with no braces and in a setup statement, only a `=` can be meant, and in `config`
 //! only a `:`. So `laros fix` writes it.
 
-use laros_diagnostics::{NoteId, messages::S173, words::Place::Between};
+use laros_diagnostics::{messages::S173, words::Place::Between};
 
 use crate::{Diag, Entry, assert_parse, at, diag, of_word};
 
@@ -15,8 +15,7 @@ fn no_colon_equals(start: usize) -> Diag {
 
 /// The error of a setting at a `:=` that starts at `start`: the one that a `=` has there.
 fn setting_with_equals(start: usize) -> Diag {
-    let fix = NoteId::WriteTheColon;
-    diag(S173::Setting { fix }, start..start + 2, ":=").safe(":")
+    diag(S173::Setting {}, start..start + 2, ":=").safe(":")
 }
 
 #[test]

@@ -9,8 +9,8 @@ use crate::{Expected, assert_declares, assert_errors, error, unknown_or_text};
 
 const PATH: &str = "components/c.component.lr";
 
-fn declared_in_a_condition(name: &str) -> Expected {
-    error(S176 { name })
+fn declared_in_a_condition() -> Expected {
+    error(S176::Variable {})
 }
 
 /// A file whose function and component hold `code` and `markup`.
@@ -61,7 +61,7 @@ fn a_variable_declared_in_a_condition_is_known_in_what_the_condition_decides() {
                 (PATH, file),
                 (declaration, "ready"),
                 "«task»",
-                &[declared_in_a_condition("task")],
+                &[declared_in_a_condition()],
             );
         }
     }
@@ -72,7 +72,7 @@ fn a_name_declared_nowhere_is_still_an_error_below_such_a_condition() {
     let code = "if («let task = find()») { show(task, «nope») }";
     assert_errors(
         &[(PATH, &file_with(code, ""))],
-        &[declared_in_a_condition("task"), unknown_or_text("nope")],
+        &[declared_in_a_condition(), unknown_or_text("nope")],
     );
 }
 

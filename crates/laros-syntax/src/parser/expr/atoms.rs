@@ -8,7 +8,6 @@ use laros_diagnostics::{
 
 use crate::SyntaxKind;
 use crate::parser::expr::if_expr::parse_if_expr;
-use crate::parser::expr::misplaced_assign::Named;
 use crate::parser::expr::number::parse_number;
 use crate::parser::expr::statements_in_braces::parse_statements_in_braces;
 use crate::parser::expr::without_repeats::{list_of_set_at, spread_set_at};
@@ -220,7 +219,7 @@ fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
             }
 
             if record_map::at_record_expr(p) {
-                return Some(record_map::parse_record_expr(p, Named::Field));
+                return Some(record_map::parse_record_expr(p, false));
             }
 
             Some(parse_path_expr(p))

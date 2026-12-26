@@ -17,8 +17,7 @@ SOURCE_FILE@0..153
     CONDITION@3..23
       L_PAREN@3..4 "("
       ERROR@4..22
-        ERROR@4..7
-          NAME@4..7 "let"
+        NAME@4..7 "let"
         WHITESPACE@7..8 " "
         NAME_DEF@8..12
           NAME@8..12 "user"
@@ -74,8 +73,7 @@ SOURCE_FILE@0..153
     CONDITION@59..81
       L_PAREN@59..60 "("
       ERROR@60..80
-        NAME_TYPE@60..66
-          KW_STRING@60..66 "string"
+        KW_STRING@60..66 "string"
         WHITESPACE@66..67 " "
         NAME_DEF@67..71
           NAME@67..71 "line"
@@ -125,10 +123,8 @@ SOURCE_FILE@0..153
           AMP_AMP@108..110 "&&"
           WHITESPACE@110..111 " "
           ERROR@111..129
-            NULLABLE_TYPE@111..116
-              NAME_TYPE@111..115
-                NAME@111..115 "Todo"
-              QUESTION@115..116 "?"
+            NAME@111..115 "Todo"
+            QUESTION@115..116 "?"
             WHITESPACE@116..117 " "
             NAME_DEF@117..118
               NAME@117..118 "t"
@@ -169,9 +165,6 @@ SOURCE_FILE@0..153
       NUMBER@151..152 "1"
   NEWLINE@152..153 "\n"
 === DIAGNOSTICS ===
-S176@4..22 "let user = find(1)"
-    name: user
-S176@60..80 "string line = next()"
-    name: line
-S176@111..129 "Todo? t = first(l)"
-    name: t
+S176.variable@4..22 "let user = find(1)"
+S176.variable@60..80 "string line = next()"
+S176.variable@111..129 "Todo? t = first(l)"

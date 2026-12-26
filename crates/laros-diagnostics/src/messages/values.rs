@@ -214,45 +214,69 @@ messages! {
     }
     S173 {
         Test {
-            holes: [fix],
-            unsaid: "«fix»",
+            holes: [],
             text: "`=` changes a variable. It doesn't compare",
             help: ["Write `==` instead."],
+            quick_fix: 0 => "writes `==`",
         }
-        Argument {
-            holes: [fix],
-            unsaid: "«fix»",
-            text: "A named value has a `:` after its name, not a `=`",
-            help: ["Write `:` instead."],
+        TestWithACall {
+            holes: [],
+            text: "`=` changes a variable. It doesn't compare",
+            help: [
+                "To compare the two, write `==` instead.",
+                "To change it and then test it, change it on a line of its own, and test it on the next one, for example: `if (line != null) { … }`. In a loop, both go inside, at the start.",
+            ],
+            quick_fix: 0 => "writes `==`",
         }
         Field {
-            holes: [fix],
-            unsaid: "«fix»",
-            text: "A field has a `:` after its name, not a `=`",
+            holes: [kind],
+            text: "A «kind» has a `:` after its name, not a `=`",
             help: ["Write `:` instead."],
+            quick_fix: 0 => "writes `:`",
         }
         Key {
-            holes: [fix],
-            unsaid: "«fix»",
+            holes: [],
             text: "A key has a `:` after it, not a `=`",
             help: ["Write `:` instead."],
+            quick_fix: 0 => "writes `:`",
         }
         Setting {
-            holes: [fix],
-            text: "a setting takes `:`, not `=`",
-            help: ["«fix»"],
+            holes: [],
+            text: "A setting has a `:` after its name, not a `=`",
+            help: ["Write `:` instead."],
+            quick_fix: 0 => "writes `:`",
+        }
+        SettingWithABlock {
+            holes: [name],
+            text: "`«name»` is a block, and a block doesn't have a `=` in front",
+            help: ["Take out the `=`, for example: `auth { login: \"/login\" }`."],
+            quick_fix: 0 => "takes out the `=`",
         }
         InsideAValue {
-            holes: [fix],
-            text: "an assignment has no value of its own, so nothing can use it here",
-            help: ["«fix»"],
+            holes: [],
+            text: "Changing a variable doesn't give you a value back in Laros",
+            help: ["Put it on the line above, and use the variable here."],
         }
     }
     S176 {
-        holes: [name],
-        unsaid: "«name»",
-        text: "You can't make a variable inside a test",
-        help: ["Make it on the line above, and test it here, for example: `if (name != null) { … }`."],
+        Variable {
+            holes: [],
+            text: "You can't make a variable inside a test",
+            help: ["Make it on the line above, and test it here, for example: `if (name != null) { … }`."],
+        }
+        IfLet {
+            holes: [],
+            text: "Laros doesn't have `if let`",
+            help: [
+                "To check that something isn't `null`, put it in a variable, and test that one, for example: `string? current = name`, and then `if (current != null) { … }`. Inside the braces, `current` can't be `null` any more.",
+                "To look inside a case, use a `match`, for example: `match (shape) { Circle(radius) => radius; Square(side) => side }`.",
+            ],
+        }
+        WhileLet {
+            holes: [],
+            text: "Laros doesn't have `while let`",
+            help: ["Get the value inside the loop, and stop when there's none, for example: `while (true) { string? line = next(); if (line == null) { break } }`. Below that, `line` can't be `null` any more."],
+        }
     }
     S200 {
         ListAsACase {

@@ -139,7 +139,7 @@ config {
 }
 ! G002  example: observability { export: tracing }, home: `observability`, name: export
 ! G002  example: runtimeText { notFound: "No such page." }, home: `runtimeText`, name: notFound
-! S173.setting  fix: Write `:`. [writes :]
+! S173.setting [writes :]
 "##,
     );
 }
@@ -453,15 +453,15 @@ config {
   auth { login «=» "/login" }
   target: Node(port «=» 3000)
 }
-! S173.setting  fix: Write `:`. [writes :]
-! S173.setting  fix: Write `:`. [writes :]
-! S173.argument  fix: Write port: 3000.
+! S173.setting [writes :]
+! S173.setting [writes :]
+! S173.field  kind: named value [writes :]
 
 == before a block
 config {
   navigation «=» { keptPages: 3 }
 }
-! S173.setting  fix: Write a block's `{` right after its name, and `:` before any other value.
+! S173.setting-with-a-block  name: navigation [writes ]
 
 == before the default of a variable, where it's right
 config {

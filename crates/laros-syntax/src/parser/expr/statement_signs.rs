@@ -2,11 +2,9 @@
 //! only a statement starts with, an assignment, or a call with nothing after it. It's read ahead, up to
 //! where the statement ends, so nothing is decided by a fixed number of tokens.
 
-use laros_base::TextRange;
 use laros_diagnostics::words::ReadAs;
 
 use crate::SyntaxKind;
-use crate::lexer::range_usize;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::expr::brace_scan::start_with_key;
 use crate::parser::parts::end_of_unit;
@@ -16,10 +14,8 @@ use crate::parser::{CompletedMarker, Nest, Parser, stmt};
 /// What braces stand as whose statements may have been meant to run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Runs {
-    /// The function that an event's attribute takes.
-    AsHandler,
-    /// An argument: a function that the call takes, or an object of JavaScript's.
-    AsArgument,
+    /// The function that an event's attribute takes, or an argument, which may be one.
+    AsFunction,
     /// A value, and nothing says of what kind.
     AsValue,
     /// Statements among those around the braces.
@@ -27,23 +23,13 @@ pub(super) enum Runs {
 }
 
 /// What shows that braces hold statements, where an entry would have its `:`.
-#[derive(Debug, Clone, Copy)]
-pub(super) enum Sign {
-    /// The `=` or the `+=` of an assignment. A name alone before a `=` is its `name`, which may be a
-    /// field's too.
-    Assignment {
-        op: TextRange,
-        name: Option<TextRange>,
-    },
-    /// The `:=` of Go and Python, after its target.
-    ColonEq { op: TextRange, target: TextRange },
-    /// JavaScript's `++` or `--`, which assigns too.
-    Step,
-    /// What stands after a call, which ends at byte `end`.
-    AfterCall { end: usize, next: TextRange },
-    /// The word that starts a statement which is no value: `if`, `return`, another language's `throw`,
-    /// or the `match` whose value nothing takes.
-    Word(TextRange),
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Sign {
+    /// An assignment, which may be a field with the wrong sign, or a call with nothing after it.
+    Likely,
+    /// What's never a part of an entry: JavaScript's `++` or `--`, or the word that starts a statement
+    /// which is no value, like `if`, `return`, another language's `throw`, or a `match` alone.
+    Sure,
 }
 
 /// What the braces at the cursor stand as.
@@ -53,10 +39,8 @@ pub(super) fn runs_at(p: &mut Parser<'_>) -> Runs {
         p.current_break_before() || before.is_empty() || before.ends_with(['{', '}', ';']);
     if p.in_statement() && starts_statement {
         Runs::InPlace
-    } else if is_of_event(before) {
-        Runs::AsHandler
-    } else if is_argument(p, before) {
-        Runs::AsArgument
+    } else if is_of_event(before) || is_argument(p, before) {
+        Runs::AsFunction
     } else {
         Runs::AsValue
     }
@@ -102,10 +86,10 @@ fn is_argument(p: &Parser<'_>, before: &str) -> bool {
     is_call && (before.ends_with(':') || argument.ends_with(['(', ',']))
 }
 
-/// The word that starts the statement at `first`, a token in the braces at the cursor that starts an
-/// item, if it's one that starts no value there. An `if` is a value where its first branch has no braces
+/// Whether the word at `first`, a token in the braces at the cursor that starts an item, starts a statement
+/// and no value there. An `if` is a value where its first branch has no braces
 /// and there's an `else`. With a `:` or a `,` behind it, the word itself was meant as a name.
-fn word_of_statement(p: &mut Parser<'_>, first: Ahead) -> Option<Sign> {
+fn starts_statement(p: &mut Parser<'_>, first: Ahead) -> bool {
     let starts_one = match first.kind {
         SyntaxKind::KW_FOR
         | SyntaxKind::KW_WHILE
@@ -120,7 +104,7 @@ fn word_of_statement(p: &mut Parser<'_>, first: Ahead) -> Option<Sign> {
         code_at(p, first.end).kind,
         SyntaxKind::COLON | SyntaxKind::COMMA
     );
-    (starts_one && !is_name).then(|| Sign::Word(range_usize(first.start, first.end)))
+    starts_one && !is_name
 }
 
 /// Whether a statement that Laros has none of starts at the name `word`: a `throw` or a `delete` with its
@@ -168,21 +152,18 @@ fn is_value_of_if(p: &mut Parser<'_>, word: Ahead) -> bool {
     }
 }
 
-/// What shows that the braces at the cursor, which stand as what `runs` says, hold statements. `first` is
-/// the first token in them. Where a function is wanted, or the statement that they are, [their first
+/// Whether the braces at the cursor, which stand as what `runs` says, hold statements. `first` is the first
+/// token in them. Where a function is wanted, or the statement that they are, [their first
 /// item](sign_of_item) tells. Elsewhere that may be a field or an entry with something missing, so only
 /// what's never a part of one tells, wherever it stands.
-pub(super) fn sign_of_statements(p: &mut Parser<'_>, first: Ahead, runs: Runs) -> Option<Sign> {
+pub(super) fn hold_statements(p: &mut Parser<'_>, first: Ahead, runs: Runs) -> bool {
     let mut item = first;
     loop {
-        let (sign, end) = sign_of_item(p, item, runs)?;
-        let is_statement_only = matches!(sign, Some(Sign::Step | Sign::Word(_)));
-        match runs {
-            Runs::AsHandler | Runs::AsArgument => return sign,
-            // What it lacks is said of the statement in them.
-            Runs::InPlace => return sign.filter(|_| !is_statement_only),
-            Runs::AsValue if is_statement_only => return sign,
-            Runs::AsValue => {}
+        let Some((sign, end)) = sign_of_item(p, item, runs) else {
+            return false;
+        };
+        if sign == Some(Sign::Sure) || runs != Runs::AsValue {
+            return sign.is_some();
         }
         item = if end.kind == SyntaxKind::SEMI {
             code_at(p, end.end)
@@ -190,13 +171,13 @@ pub(super) fn sign_of_statements(p: &mut Parser<'_>, first: Ahead, runs: Runs) -
             end
         };
         if item.kind == SyntaxKind::R_BRACE {
-            return None;
+            return false;
         }
     }
 }
 
 /// What the item that starts at `first`, in the braces at the cursor, shows of them, with the token that
-/// ends it: it starts with [a word that only a statement does](word_of_statement), it assigns, or it's a
+/// ends it: it starts with [a word that only a statement does](starts_statement), it assigns, or it's a
 /// call or a `match` and nothing else. `None` for a field or an entry, one with something missing too:
 /// after any item with no such word, a `,` makes it one, since no statement has one after it. Only in
 /// braces that stand as a statement, which no field can, it's JavaScript's between two assignments.
@@ -204,8 +185,8 @@ pub(super) fn sign_of_statements(p: &mut Parser<'_>, first: Ahead, runs: Runs) -
 /// **An assignment is one whatever its value looks like**, with a mistake in it too: `n = i++` and
 /// `f = (a) => a`.
 fn sign_of_item(p: &mut Parser<'_>, first: Ahead, runs: Runs) -> Option<(Option<Sign>, Ahead)> {
-    if let Some(word) = word_of_statement(p, first) {
-        return Some((Some(word), first));
+    if starts_statement(p, first) {
+        return Some((Some(Sign::Sure), first));
     }
     let may_start = matches!(
         first.kind,
@@ -224,12 +205,12 @@ fn sign_of_item(p: &mut Parser<'_>, first: Ahead, runs: Runs) -> Option<(Option<
         return None;
     }
     let mut tags = TagStarts::after(SyntaxKind::L_BRACE);
+    // What assigns, and where its sign ends.
     let mut assignment = None;
     let mut is_whole = false;
-    let mut target_end = first.end;
+    let mut last_end = first.end;
     let mut token = first;
     loop {
-        let range = range_usize(token.start, token.end);
         let before = tags.last();
         let assigns = assignment.is_some();
         let ends = matches!(token.kind, SyntaxKind::R_BRACE | SyntaxKind::SEMI)
@@ -237,20 +218,16 @@ fn sign_of_item(p: &mut Parser<'_>, first: Ahead, runs: Runs) -> Option<(Option<
             || (assigns && ends_open_braces(token.kind));
         if ends {
             // In `{ a = }` the missing value is the mistake.
-            if let Some(Sign::Assignment { op, .. } | Sign::ColonEq { op, .. }) = assignment
-                && usize::from(op.end()) == target_end
-            {
+            if assignment == Some((Sign::Likely, last_end)) {
                 return None;
             }
             let whole = if first.kind == SyntaxKind::KW_MATCH {
-                Sign::Word(range_usize(first.start, first.end))
+                Sign::Sure
             } else {
-                Sign::AfterCall {
-                    end: target_end,
-                    next: range,
-                }
+                Sign::Likely
             };
-            return Some((assignment.or(is_whole.then_some(whole)), token));
+            let assigns = assignment.map(|(sign, _)| sign);
+            return Some((assigns.or(is_whole.then_some(whole)), token));
         }
         match token.kind {
             SyntaxKind::EQ
@@ -259,13 +236,10 @@ fn sign_of_item(p: &mut Parser<'_>, first: Ahead, runs: Runs) -> Option<(Option<
             | SyntaxKind::STAR_EQ
             | SyntaxKind::SLASH_EQ
             | SyntaxKind::PERCENT_EQ => {
-                let is_name = first.kind == SyntaxKind::NAME && first.end == target_end;
-                let name = (is_name && token.kind == SyntaxKind::EQ)
-                    .then(|| range_usize(first.start, first.end));
-                assignment.get_or_insert(Sign::Assignment { op: range, name });
+                assignment.get_or_insert((Sign::Likely, token.end));
             }
             SyntaxKind::REFUSED_PLUS_PLUS | SyntaxKind::REFUSED_MINUS_MINUS => {
-                assignment.get_or_insert(Sign::Step);
+                assignment.get_or_insert((Sign::Sure, token.end));
             }
             // A `:=`, or a conditional of JavaScript's that's what a variable is given.
             SyntaxKind::COLON if assigns => {}
@@ -274,10 +248,7 @@ fn sign_of_item(p: &mut Parser<'_>, first: Ahead, runs: Runs) -> Option<(Option<
                 if equals.kind != SyntaxKind::EQ || equals.start != token.end {
                     return None;
                 }
-                assignment = Some(Sign::ColonEq {
-                    op: range_usize(token.start, equals.end),
-                    target: range_usize(first.start, target_end),
-                });
+                assignment = Some((Sign::Likely, equals.end));
             }
             // The value is a lambda, or a string left open.
             SyntaxKind::FAT_ARROW | SyntaxKind::STRING_OPEN if assigns => {}
@@ -299,8 +270,8 @@ fn sign_of_item(p: &mut Parser<'_>, first: Ahead, runs: Runs) -> Option<(Option<
             SyntaxKind::QUESTION => is_whole,
             _ => false,
         };
-        target_end = p.pass_unit(token, &mut tags);
-        token = code_at(p, target_end);
+        last_end = p.pass_unit(token, &mut tags);
+        token = code_at(p, last_end);
     }
 }
 

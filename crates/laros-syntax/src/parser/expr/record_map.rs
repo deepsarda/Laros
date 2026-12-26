@@ -153,7 +153,7 @@ fn parse_entries(
     let mut is_map = first_key.is_some();
     let mut end = ListItemEnd::Next;
     if let Some((item, entry)) = first_key {
-        parse_entry_value(p, entry, None);
+        parse_entry_value(p, entry);
         names.add(p, item);
         end = end_of_entry(p, &names, item);
     }
@@ -178,7 +178,7 @@ fn parse_entries(
             } else if at_keyword_as_field(p)
                 || (!is_map && (at_named_field(p) || (!fields.is_empty() && !at_map_key(p))))
             {
-                fields.extend(parse_record_field(p, Named::FieldInBraces));
+                fields.extend(parse_record_field(p));
             } else {
                 parse_map_entry(p);
                 is_map = true;
@@ -256,9 +256,9 @@ struct Field {
     name: Option<CompletedMarker>,
 }
 
-/// `name: value`, one field of a record literal or of named braces, as `named` says: `None` when
-/// nothing of it stands there.
-fn parse_record_field(p: &mut Parser<'_>, named: Named) -> Option<Field> {
+/// `name: value`, one field of a record literal or of named braces: `None` when nothing of it stands
+/// there.
+fn parse_record_field(p: &mut Parser<'_>) -> Option<Field> {
     let m = p.start();
     let name = if at_keyword_as_field(p) {
         let keyword = p.current_range();
@@ -268,7 +268,7 @@ fn parse_record_field(p: &mut Parser<'_>, named: Named) -> Option<Field> {
     } else {
         p.node_of(decls::parse_name_ref)
     };
-    parse_named_value(p, name, named);
+    parse_named_value(p, Named::Field);
     let node = m.complete_unless_empty(p, SyntaxKind::RECORD_FIELD)?;
     Some(Field { node, name })
 }
@@ -297,12 +297,12 @@ pub(super) fn parse_map_entry(p: &mut Parser<'_>) {
         m.complete(p, SyntaxKind::MAP_ENTRY);
         return;
     }
-    parse_entry_value(p, m, key);
+    parse_entry_value(p, m);
 }
 
-/// `: value`, after the `key` of the map's `entry`.
-fn parse_entry_value(p: &mut Parser<'_>, entry: Marker, key: Option<CompletedMarker>) {
-    parse_named_value(p, key, Named::MapEntry);
+/// `: value`, after the key of the map's `entry`.
+fn parse_entry_value(p: &mut Parser<'_>, entry: Marker) {
+    parse_named_value(p, Named::MapEntry);
     entry.complete(p, SyntaxKind::MAP_ENTRY);
 }
 
@@ -370,23 +370,13 @@ fn parse_braces(p: &mut Parser<'_>, list: StmtList) -> CompletedMarker {
 
 /// `Type { name: value, … }`: fields are `Fields(FieldInit)`, each ended by `,`, `;` or a
 /// line break (Language specification → How to read this specification → Grammar notation; Language
-/// specification → Expressions → Grammar). `named` says whether a `new` stands before it.
-///
-/// Behind a name with a lowercase first letter, as no record has one, the braces may be the function that
-/// Kotlin and Swift write behind a call: `list.forEach { n = 1 }`.
-pub(super) fn parse_record_expr(p: &mut Parser<'_>, mut named: Named) -> CompletedMarker {
+/// specification → Expressions → Grammar). `after_new` says whether a `new` stands before it.
+pub(super) fn parse_record_expr(p: &mut Parser<'_>, after_new: bool) -> CompletedMarker {
     let m = p.start();
-    let before = p.checkpoint();
-    if named == Named::FieldOfNew {
+    if after_new {
         parse_class_of_object(p);
     } else {
         decls::parse_type(p);
-    }
-    if named == Named::Field
-        && let Some(ty) = p.span_since(before)
-        && is_named_as_a_function(&p.text()[ty])
-    {
-        named = Named::FieldInBraces;
     }
     // The `( )` of C#'s `new Todo() { … }`, which the error of its `new` leaves out.
     if p.at(SyntaxKind::L_PAREN) {
@@ -396,22 +386,11 @@ pub(super) fn parse_record_expr(p: &mut Parser<'_>, mut named: Named) -> Complet
         call.complete(p, SyntaxKind::ERROR);
         p.leave_out_of_advice(before);
     }
-    parse_record_fields(p, m, named)
-}
-
-/// Whether `ty`, what stands before a record's braces, is named as a function is: `list.forEach`.
-fn is_named_as_a_function(ty: &str) -> bool {
-    let name = ty.split_once('<').map_or(ty, |(name, _)| name);
-    let last = name.rsplit('.').next().unwrap_or(name);
-    last.trim_start().starts_with(char::is_lowercase)
+    parse_record_fields(p, m)
 }
 
 /// The braces of `record`, a record literal whose type was read, with its fields.
-pub(super) fn parse_record_fields(
-    p: &mut Parser<'_>,
-    record: Marker,
-    named: Named,
-) -> CompletedMarker {
+pub(super) fn parse_record_fields(p: &mut Parser<'_>, record: Marker) -> CompletedMarker {
     if !p.at(SyntaxKind::L_BRACE) {
         p.error_expected(token("{"));
         return record.complete(p, SyntaxKind::RECORD_EXPR);
@@ -427,7 +406,7 @@ pub(super) fn parse_record_fields(
             if p.spread_at(0) {
                 p.refuse_spread(NoteId::SpreadInBraces, None);
             } else {
-                parse_record_field(p, named);
+                parse_record_field(p);
             }
             names.add(p, field);
         });

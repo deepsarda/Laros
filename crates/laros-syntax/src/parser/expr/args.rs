@@ -65,9 +65,9 @@ pub(super) fn parse_args(
             && matches!(p.nth(1), SyntaxKind::COLON | SyntaxKind::EQ)
             && !is_swapped_unequal(p, 1);
         if is_named {
-            let name = p.node_of(decls::parse_name_ref);
+            decls::parse_name_ref(p);
             colon = Some(p.current_range());
-            parse_named_value(p, name, Named::Argument);
+            parse_named_value(p, Named::Argument);
         } else if parse_expr(p).is_none() && !p.consumed_since(item) {
             arg.abandon(p);
             if p.at_enclosing_close_bracket() || at_header_body(p) {

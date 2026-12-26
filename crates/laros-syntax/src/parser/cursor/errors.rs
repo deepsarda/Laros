@@ -78,8 +78,6 @@ pub(super) struct Recorded {
     /// Found by a token on its own (the lexer's errors, and a placeholder in a file), not
     /// by a production of the grammar.
     pub(super) from_token: bool,
-    /// It's about a comment or another character before a token, and not about code.
-    pub(super) in_blanks: bool,
     /// It's among the mistakes [found](Errors::found): not a [whole comment's](is_whole_comment), nor
     /// one of a skipped token. Skipped text may be skipped again, as part of what's around it, and its
     /// errors are taken out of their number only once.
@@ -93,7 +91,6 @@ impl Recorded {
             error,
             range,
             from_token,
-            in_blanks: false,
         }
     }
 }
@@ -105,11 +102,10 @@ pub(super) fn text_of(error: &Diagnostic) -> TextRange {
 }
 
 impl Errors {
-    /// Records an `error` that a token has on its own, or the blanks before it, which end at byte `token`.
-    pub(super) fn push_from_token(&mut self, error: Diagnostic, token: usize) {
+    /// Records an `error` that a token has on its own, or the blanks before it.
+    pub(super) fn push_from_token(&mut self, error: Diagnostic) {
         let range = text_of(&error);
-        let mut recorded = Recorded::new(error, range, true);
-        recorded.in_blanks = usize::from(recorded.range.start()) < token;
+        let recorded = Recorded::new(error, range, true);
         self.found += usize::from(recorded.counted);
         match recorded.error.code() {
             Code::S004 => self.comment_runs_to_end = true,
@@ -408,17 +404,6 @@ impl Parser<'_> {
     pub(in crate::parser) fn codes_since(&self, index: usize) -> impl Iterator<Item = Code> + '_ {
         let since = self.errors.list.get(index..).unwrap_or_default();
         since.iter().map(|rec| rec.error.code())
-    }
-
-    /// The errors recorded since `cp`, in the order found, without those of the blanks and the comments
-    /// between the tokens.
-    pub(in crate::parser) fn mistakes_since(
-        &self,
-        cp: Checkpoint,
-    ) -> impl Iterator<Item = &Diagnostic> {
-        let since = self.errors.list.get(cp.errors()..).unwrap_or_default();
-        let mistakes = since.iter().filter(|rec| !rec.in_blanks);
-        mistakes.map(|rec| &rec.error)
     }
 
     /// The errors recorded since `cp`, without a [whole comment's](is_whole_comment), each with the text

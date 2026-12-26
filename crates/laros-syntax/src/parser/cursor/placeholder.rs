@@ -71,7 +71,7 @@ impl Parser<'_> {
             fix: NoteId::RealCodeOrTodo,
         };
         let error = Diagnostic::new(instead, self.anchor(range));
-        self.errors.push_from_token(error, range.start().into());
+        self.errors.push_from_token(error);
     }
 
     /// Takes the `...` at the cursor, which isn't Laros, with the value it spreads if it's a

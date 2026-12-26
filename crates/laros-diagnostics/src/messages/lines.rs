@@ -230,4 +230,12 @@ messages! {
             help: ["Put it there, for example: `for (string name of names) { … }`."],
         }
     }
+    S197 {
+        StatementsInBraces {
+            holes: [],
+            text: "These braces make a map, not something to do",
+            help: ["Write an arrow in front, for example: `() => { open = true }`."],
+            quick_fix: 0 => "writes `() =>` in front of the inner brace",
+        }
+    }
 }

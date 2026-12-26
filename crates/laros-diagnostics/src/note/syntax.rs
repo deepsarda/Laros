@@ -452,35 +452,10 @@ macro_rules! syntax_notes {
             /// `async`, before a lambda.
             LambdaWithoutAsync => "Write the lambda without it: one that waits needs no word for it.",
 
-            // What a `=` can't do where it stands, and what's written there (`S173`). `«0»` is the
-            // left side.
-
-            /// For a setting with a value.
-            WriteTheColon => "Write `:`.",
-            /// For a setting with a `{` after the `=`, which starts a block or a map.
-            WriteBraceOrColon => "Write a block's `{` right after its name, and `:` before any other value.",
-            /// `«1»` is the right side.
-            WriteAComparison => "Write «0» == «1».",
-            /// `«1»` is the right side.
-            WriteAColon => "Write «0»: «1».",
-            /// `«0»` is what was meant: a function that runs the statements in a map's braces, the call
-            /// that works a value out, or an assignment in full.
+            /// `«0»` is what was meant.
             WriteTheCode => "Write «0».",
-            /// In an argument's braces that hold only `«0» = …`, where the value has a mistake of its own:
-            /// they were meant as a block, or as a package's object.
-            AssignInALambdaOrWriteAField => "Write () => { «0» = … } to give `«0»` a value, or «0»: … for a field.",
             /// In a statement's place, where those go on over lines or have a mistake.
             WriteWithoutTheBraces => "Write what's in the braces without them.",
-            /// The same for a `break` or a `continue`, `«0»`, whose loop a function's edge cuts off.
-            ReturnOrMoveIntoTheLoop => "Return from the function, or move the «0» into the loop.",
-            /// `«1»` is the operator, `=` or `+=`, and `«2»` the right side.
-            AssignAbove => "Write «0» «1» «2» on a line of its own, and use `«0»` here.",
-            /// `:=`, which declares a name in other languages: `«0»` is its type, `«1»` the name and
-            /// `«2»` its value.
-            DeclareAbove => "Write `«0» «1» = «2»` on a line of its own, and use `«1»` here.",
-            /// The same, where the value isn't copied: `«0»` is as much of its type as it shows, and
-            /// `«1»` the name.
-            DeclareAboveWithType => "Write it on a line of its own with its type, like `«0» «1» = …`, and use `«1»` here.",
         }
     };
 }

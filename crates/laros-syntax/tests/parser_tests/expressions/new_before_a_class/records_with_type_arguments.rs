@@ -2,7 +2,7 @@
 //! record is built by its name alone" (Language specification → Lexical structure → Operators and
 //! punctuation). The type arguments go with the `new`'s one mistake, whatever language they're written in.
 
-use laros_diagnostics::{Arg, NoteId, messages::S173};
+use laros_diagnostics::messages::S173;
 use laros_syntax::SyntaxKind;
 
 use super::{Write, assert_the_first_new_on_one_line, no_new, no_new_at};
@@ -92,16 +92,9 @@ fn the_trees_of_records_with_type_arguments_and_fields_as_in_csharp() {
     );
     let input = &format!("{pages}{pair}");
     let advice = [Write("Page { … }"), Write("Page { … }.value")];
-    let no_equals = |field: &str, laros: &str, value: &str, nth: usize| -> Diag {
-        let written = at(input, &format!("{field} ="), nth);
-        diag(
-            S173::Field {
-                fix: NoteId::WriteAColon.with([Arg::from(laros), Arg::from(value)]),
-            },
-            written.end - 1..written.end,
-            "=",
-        )
-        .safe_over(written, &format!("{laros} :"))
+    let no_equals = |field: &str, nth: usize| -> Diag {
+        let equals = at(input, &format!("{field} ="), nth).end - 1;
+        diag(S173::Field { kind: "field" }, equals..equals + 1, "=").safe(":")
     };
     let checked = assert_parse(
         "new_records_with_type_arguments",
@@ -109,12 +102,12 @@ fn the_trees_of_records_with_type_arguments_and_fields_as_in_csharp() {
         input,
         &[
             no_new(input, 0, advice[0]),
-            no_equals("Value", "value", "1", 0),
+            no_equals("Value", 0),
             no_new(input, 1, advice[1]),
-            no_equals("Value", "value", "[1]", 1),
+            no_equals("Value", 1),
             no_new(input, 2, Write("Pair { … }")),
-            no_equals("First", "first", "2", 0),
-            no_equals("Second", "second", "\"a\"", 0),
+            no_equals("First", 0),
+            no_equals("Second", 0),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::RECORD_EXPR), 3);

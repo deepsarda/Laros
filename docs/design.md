@@ -9790,7 +9790,9 @@ Operators follow **JavaScript's precedence**. From the tightest binding to the l
    | `x = y = 1`, `return a = b`, `(a = b)`, `[a = 1]` | The assignment on a line of its own, and then its variable: `y = 1`, `x = y` |
    | `if (let user = find())`, `while (string line = next())` | The declaration on the line above, and a test of its variable: `if (user != null)` |
 
-   **A `:=` there gives the same error**, and after a plain name its advice is a declaration, as `:=` declares in other languages: for `return x := 1`, `number x = 1` on a line of its own, and then `x`. The name counts as declared, so neither it nor its uses add an error. `+=` and its kin give the error of `x = y = 1` wherever they stand like this. **After something that can't be assigned**, like `f()` or `a?.b`, that advice would only lead to the next error. So `=` and `:=` get the comparison there, `f() == 2`, and `+=` and its kin the value they would have worked out, `f() + 2`. Parentheses keep the right side together there: `f() *= b + 1` is `f() * (b + 1)`. `laros fix` writes the `:` of a field or a map's entry where nothing else can be meant: after a record's name, beside another entry, or after a key that's no variable, like `"tea"`. **Lone braces, as in `x = { a = 1 }`, may be meant as a block**, since other languages write functions so. The advice there is still `a: 1`, but the edit is left to you, and so are all the others. Where only a block could hold what's written, as in `save({ x = i++ })`, the advice names both: "Write () => { x = … } to give `x` a value, or x: … for a field." An `=` in `@{ }` gives the error of **Markup** → **Inserting values** instead, since code in markup changes nothing. See **Statements**.
+   **`:=` and `+=` there are mistakes of the same kind.** A `:=` is read as the `=` it stands for in other languages. After a plain name it declares that name, so neither it nor its uses add an error. What's said is the same wherever an assignment is used as a value, and it names no code of the reader's: which line it goes on is up to what the code means. `laros fix` writes the `:` of a named value, a field, a map's entry and a setting. The `==` of a condition may be a wrong guess, so it asks first. An `=` in `@{ }` gives the error of **Markup** → **Inserting values** instead, since code in markup changes nothing.
+
+   **Braces that hold something to do**, where a value goes, are read as the function that was meant: for `on:click=@{{ open = true }}`, `laros fix` writes `() =>` in front of the inner brace. See **Statements**.
 3. The grammar's `Binary` rule is flat. This table decides how operators group.
 4. `is` sits at level 5. On its right goes a type or a union case, never a value. See **is**.
 5. An `if`, a `match`, a `raise` or a `notFound` is an operand like any other: `count + if (extra) 1 else 0`, and `found ?? notFound`. A branch extends as far as an expression can, so in `if (extra) 1 else 0 + 1` the `+ 1` belongs to the `else` branch. Parentheses change that.
@@ -9805,23 +9807,20 @@ error: `??` and `||` can't be mixed without parentheses: a ?? b || c could mean 
 Rule 2's errors:
 
 ```
-error: `=` gives a variable a value. It doesn't compare.
-       Write a == b.
+error: `=` changes a variable. It doesn't compare.
+       Write `==` instead.
 
-error: a named argument takes `:`, not `=`.
-       Write title: "Tea".
+error: A named value has a `:` after its name, not a `=`.
+       Write `:` instead.
 
-error: a field takes `:`, not `=`.
-       Write title: "Tea".
+error: A key has a `:` after it, not a `=`.
+       Write `:` instead.
 
-error: a map's entry takes `:`, not `=`.
-       Write "tea": 3.
+error: Changing a variable doesn't give you a value back in Laros.
+       Put it on the line above, and use the variable here.
 
-error: an assignment has no value of its own, so nothing can use it here.
-       Write y = 1 on a line of its own, and use `y` here.
-
-error: a condition can't declare a variable.
-       Declare `user` on the line above, and test it here.
+error: You can't make a variable inside a test.
+       Make it on the line above, and test it here, for example: `if (name != null) { … }`.
 ```
 
 ### Operators

@@ -261,16 +261,11 @@ SOURCE_FILE@0..287
     R_BRACE@285..286 "}"
   NEWLINE@286..287 "\n"
 === DIAGNOSTICS ===
-S020@62..64 "if"
-    expected: AMapEntry
-    found: Quoted(if)
-    fix: WriteInstead(() => { if (count > 3) { stop() } })
-behind: ++@130..132 "++"
-S020@184..187 "for"
-    expected: AMapEntry
-    found: Quoted(for)
-    fix: WriteInstead(() => { for (Tag t of tags) { save(t) }; return })
-S020@243..248 "while"
-    expected: AMapEntry
-    found: Quoted(while)
-    fix: WriteInstead(() => { while (a) { b() } })
+S197.statements-in-braces@60..89 "{ if (count > 3) { stop() } }"
+    safe: "() => {" over 60..61
+S197.statements-in-braces@123..134 "{ count++ }"
+    safe: "() => {" over 123..124
+S197.statements-in-braces@182..225 "{ for (Tag t of tags) { save(t) }; return }"
+    safe: "() => {" over 182..183
+S197.statements-in-braces@241..262 "{ while (a) { b() } }"
+    safe: "() => {" over 241..242

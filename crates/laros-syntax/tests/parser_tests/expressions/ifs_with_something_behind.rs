@@ -205,7 +205,6 @@ fn a_loop_or_a_block_that_is_no_value_is_one_error_with_something_behind_it_too(
         (Entry::Body, "x = () => §\nend()\n", WHILE, Code::S065),
         (Entry::Body, "g(§)\nend()\n", FOR, Code::S020),
         (Entry::Body, "g(§)\nend()\n", WHILE, Code::S020),
-        (Entry::Body, "g(§)\nend()\n", BLOCK, Code::S020),
         (Entry::Body, "x = §\nend()\n", FOR, Code::S094),
         (Entry::Body, "x = §\nend()\n", WHILE, Code::S065),
         (Entry::Body, "x = §\nend()\n", BLOCK, Code::S020),

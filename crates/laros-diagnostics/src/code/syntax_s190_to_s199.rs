@@ -50,6 +50,13 @@ macro_rules! syntax_codes_s190_to_s199 {
                 count_in_text: false,
                 explain: "A loop goes through a list, one item at a time: `for (string name of names) { … }`. Its parentheses hold the item's type and name, the word `of` and the list. To count, go through the numbers, `List.range(0, 3)`. For anything else there's `while`. A loop that shows tags also needs a `key`, which tells its items apart when the list changes: `for (Todo todo of todos; key todo.id) { … }`.",
             }
+            S197 {
+                meaning: "statements in braces where a value goes, like `on:click=@{{ open = true }}`",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                explain: "Braces where a value goes make a map, whose entries have a `:` each, so nothing in them can run. What runs later is a function, and a short one is written with an arrow in front of its braces: `on:click=@{() => { open = true }}`.",
+            }
             S199 {
                 meaning: "`?` behind a name and not behind its type, like `string name?`",
                 severity: Error,

@@ -132,14 +132,8 @@ impl CompletedMarker {
         }
     }
 
-    /// The first token of the node after the one it starts with, for one that wraps another: the
-    /// operator of a `BIN_EXPR`, and the `.` or `?.` of a `FIELD_EXPR`.
-    pub(crate) fn own_token(self, p: &Parser<'_>) -> Option<SyntaxKind> {
-        own_token_at(p, self.pos as usize)
-    }
-
     /// Whether each node that starts with this one's first token, from the innermost to this one,
-    /// is `allowed`, by its kind and [its own token](Self::own_token).
+    /// is `allowed`, by its kind and [its own token](own_token_at).
     pub(crate) fn is_chain_of(
         self,
         p: &Parser<'_>,

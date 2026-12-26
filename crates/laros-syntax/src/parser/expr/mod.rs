@@ -81,6 +81,7 @@ pub(crate) use self::code_to_write::LEFT_OUT;
 pub(super) use self::code_to_write::{
     is_operand, literal_in_laros, needs_parens_behind_not, quote_code, quote_operand,
 };
+pub(crate) use self::condition_decl::{at_let, parse_let};
 pub(super) use self::element_ahead::ElementEnds;
 pub(crate) use self::foreign_infix::{is_infix_word, write_instead};
 pub(crate) use self::foreign_ops::at_foreign_word;

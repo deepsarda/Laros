@@ -1,0 +1,30 @@
+//! A `=` in a lambda's body, on a line of its own or over two lines gives something a value, and has no
+//! error. After any other value it's a mistake (`S173`), which the examples in `programs/mistakes` hold.
+
+use crate::{Entry, assert_parse};
+
+/// "Assignment isn't an expression. It's a statement", and a lambda's body can be one.
+#[test]
+fn an_assignment_where_one_can_stand_is_no_error() {
+    let input = concat!(
+        "f(() => a = 1)\n",
+        "f(() => a += 1, b)\n",
+        "f((number n) => a.b = n)\n",
+        "f(c: () => a[0] = 1)\n",
+        "x = () => a = 1\n",
+        "x = Todo { b: () => a = 1 }\n",
+        "x = { \"b\": () => a = 1 }\n",
+        "if (f(() => a = b)) { a = 1 }\n",
+        "while (a == b) { a -= 1 }\n",
+        "x = y\n",
+        "z = 1\n",
+        "x\n  = 1\n",
+    );
+    assert_parse("assignments_where_one_can_stand", Entry::Body, input, &[]);
+    assert_parse(
+        "assignments_in_a_tags_handlers",
+        Entry::Content,
+        "<button on:click=@{() => a = 1} disabled=@{a == 1}>x</button>\n",
+        &[],
+    );
+}

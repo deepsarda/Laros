@@ -88,27 +88,11 @@ fn a_new_with_empty_parentheses_and_fields_writes_the_record() {
     assert_one_error(&OBJECTS);
 }
 
-/// The value of `field` in C#'s fields, one error at its `=`, whose fix writes `right`. The name of a
-/// field starts uppercase there and lowercase in Laros, `Todo { title: "a" }`, so the fix writes that too.
-fn no_equals(input: &str, (field, laros): (&str, &str), nth: usize, right: &str) -> Diag {
-    let name = at(input, &format!("{field} = "), nth).start;
-    let equals = name + field.len() + 1;
-    let error = diag(
-        S173::Field {
-            fix: NoteId::WriteAColon.with([Arg::from(laros), Arg::from(right)]),
-        },
-        equals..equals + 1,
-        "=",
-    );
-    if laros == field {
-        error.safe(":")
-    } else {
-        error.safe_over(name..equals + 1, &format!("{laros} :"))
-    }
+/// The error at the `=` of `field`, the one with the number `nth` in `input`.
+fn no_equals(input: &str, field: &str, nth: usize) -> Diag {
+    let equals = at(input, &format!("{field} ="), nth).end - 1;
+    diag(S173::Field { kind: "field" }, equals..equals + 1, "=").safe(":")
 }
-
-const TITLE: (&str, &str) = ("Title", "title");
-const DONE: (&str, &str) = ("Done", "done");
 
 /// The fields hold mistakes, so in the advice of the `new` they're a `…`, and each has its own, which
 /// shows on a line below the `new`.
@@ -131,50 +115,16 @@ fn each_equals_sign_in_the_fields_is_an_error_whose_edit_is_a_colon() {
         input,
         &[
             no_new(input, 0, advice[0]),
-            no_equals(input, TITLE, 0, "\"b\""),
-            no_equals(input, DONE, 0, "true"),
+            no_equals(input, "Title", 0),
+            no_equals(input, "Done", 0),
             no_new(input, 1, advice[1]),
-            no_equals(input, TITLE, 1, "\"c\""),
+            no_equals(input, "Title", 1),
             no_new(input, 2, advice[2]),
-            no_equals(input, ("Tags", "tags"), 0, "[1, 2]"),
+            no_equals(input, "Tags", 0),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::RECORD_EXPR), 3);
     assert_the_first_new_on_one_line(input, &advice);
-}
-
-/// "A name that starts with several capitals becomes camel case: `MAX_SIZE` is `maxSize`, and `URLBase` is
-/// `urlBase`" (Language specification → Lexical structure → Names, rule 7).
-#[test]
-fn a_fields_name_as_in_csharp_is_written_in_camel_case_with_its_colon() {
-    let fields = [
-        TITLE,
-        ("DueDate", "dueDate"),
-        ("URLBase", "urlBase"),
-        ("ID", "id"),
-        ("MAX_SIZE", "maxSize"),
-        ("title", "title"),
-        ("dueDate", "dueDate"),
-    ];
-    for (field, laros) in fields {
-        for text in [
-            "x = new Todo() {\n  § = 1 }\n",
-            "x = new Todo { a: 2,\n  § = 1 }.f()\n",
-        ] {
-            let input = text.replace('§', field);
-            let behind = if text.contains(".f()") { ".f()" } else { "" };
-            let advice = format!("Todo {{ … }}{behind}");
-            assert_eq!(
-                check(Entry::Body, &input).diags,
-                [
-                    no_new(&input, 0, Write(&advice)),
-                    no_equals(&input, (field, laros), 0, "1"),
-                ],
-                "{input:?}"
-            );
-            assert_the_first_new_on_one_line(&input, &[Write(&advice)]);
-        }
-    }
 }
 
 /// "Two kinds of name keep the spelling they come with: a name from a package" is one (Lexical structure →
@@ -214,11 +164,11 @@ fn fields_on_the_lines_below_a_new_are_the_objects() {
         input,
         &[
             no_new(input, 0, Write("Todo { … }")),
-            no_equals(input, TITLE, 0, "\"b\""),
+            no_equals(input, "Title", 0),
             no_new(input, 1, Write("Todo { … }")),
             no_new(input, 2, Write("Todo { … }")),
             no_new(input, 3, Write("Todo { … }")),
-            no_equals(input, DONE, 0, "true"),
+            no_equals(input, "Done", 0),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::RECORD_EXPR), 4);

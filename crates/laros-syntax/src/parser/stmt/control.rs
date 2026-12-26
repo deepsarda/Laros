@@ -200,7 +200,11 @@ pub(super) fn at_else(p: &mut Parser<'_>) -> bool {
 /// `keyword` names its owner in the error for a missing value.
 pub(crate) fn parse_condition(p: &mut Parser<'_>, keyword: &str) -> HeaderEnd {
     let m = p.start();
-    let header = p.keyword_paren_header(keyword, |p| read_condition(p, keyword));
+    let header = if expr::at_let(p) {
+        expr::parse_let(p)
+    } else {
+        p.keyword_paren_header(keyword, |p| read_condition(p, keyword))
+    };
     // A header that took no token is no condition: its error stands at the token.
     m.complete_unless_empty(p, SyntaxKind::CONDITION);
     header

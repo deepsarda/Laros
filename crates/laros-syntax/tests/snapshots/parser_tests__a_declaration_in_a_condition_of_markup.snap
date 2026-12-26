@@ -15,8 +15,7 @@ SOURCE_FILE@0..60
     CONDITION@4..24
       L_PAREN@4..5 "("
       ERROR@5..23
-        ERROR@5..8
-          NAME@5..8 "let"
+        NAME@5..8 "let"
         WHITESPACE@8..9 " "
         NAME_DEF@9..13
           NAME@9..13 "user"
@@ -74,5 +73,4 @@ SOURCE_FILE@0..60
       GT@58..59 ">"
   MARKUP_TEXT@59..60 "\n"
 === DIAGNOSTICS ===
-S176@5..23 "let user = find(1)"
-    name: user
+S176.variable@5..23 "let user = find(1)"

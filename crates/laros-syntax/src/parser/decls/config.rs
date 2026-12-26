@@ -47,6 +47,7 @@ fn parse_config_entry(p: &mut Parser<'_>) {
 
     let entry = p.start();
     let key = p.start();
+    let name = p.current_range();
     if at_string(p, 0) {
         expr::parse_string_expr(p);
     } else if p.at(SyntaxKind::NAME) {
@@ -68,27 +69,34 @@ fn parse_config_entry(p: &mut Parser<'_>) {
     }
     key.complete(p, SyntaxKind::CONFIG_KEY);
 
-    // An `=` or a `:=` before a value stands for the `:`. Before a `{`, which most often starts a block,
-    // it's more than there should be.
-    let and_eq = at_colon_eq(p, 0);
-    let equals = p.at(SyntaxKind::EQ) && !p.current_break_before();
-    if equals || and_eq {
-        report_equals(p, if and_eq { 2 } else { 1 });
-    }
-    let is_colon = equals && p.nth(1) != SyntaxKind::L_BRACE;
+    // An `=` or a `:=` before a value stands for the `:`. Before a block it's more than there should be.
+    let signs = if at_colon_eq(p, 0) {
+        2
+    } else {
+        usize::from(p.at(SyntaxKind::EQ) && !p.current_break_before())
+    };
+    // What a map starts with is a text, and a block starts with a setting's name.
+    let is_block = signs > 0
+        && p.nth(signs) == SyntaxKind::L_BRACE
+        && p.nth(signs + 1) != SyntaxKind::STRING_OPEN;
+    let is_colon = signs > 0 && !is_block;
     if is_colon {
+        let sign = tokens_range(p, 0, signs);
+        p.error_with_fix(S173::Setting {}, sign, ":");
         p.bump_remap(Some(SyntaxKind::COLON));
-    } else if equals {
+    } else if is_block {
+        let (name, sign) = (&p.text()[name], tokens_range(p, 0, signs));
+        p.error_with_fix(S173::SettingWithABlock { name }, sign, "");
+    }
+    let left = if is_colon { signs - 1 } else { signs };
+    if left > 0 {
         let err = p.start();
-        p.bump();
+        for _ in 0..left {
+            p.bump();
+        }
         err.complete(p, SyntaxKind::ERROR);
     }
     if is_colon || p.eat(SyntaxKind::COLON) {
-        if and_eq {
-            let eq = p.start();
-            p.bump();
-            eq.complete(p, SyntaxKind::ERROR);
-        }
         if is_env && p.at(SyntaxKind::L_BRACE) {
             // The `:` doesn't belong there, which the check of the settings says too.
             let block = p.start();
@@ -113,19 +121,6 @@ fn parse_config_entry(p: &mut Parser<'_>) {
         p.error_expected_here(either(":", "{"));
     }
     entry.complete(p, SyntaxKind::CONFIG_ENTRY);
-}
-
-/// Reports the `=` or the `:=` at the cursor, which stands after a setting's name and is `len` tokens.
-fn report_equals(p: &mut Parser<'_>, len: usize) {
-    let equals = tokens_range(p, 0, len);
-    if p.nth(len) == SyntaxKind::L_BRACE {
-        let fix = NoteId::WriteBraceOrColon;
-        p.error_at(S173::Setting { fix }, equals);
-    } else {
-        let fix = NoteId::WriteTheColon;
-        let colon = [(equals, ":".to_owned())];
-        p.error_with_changes(S173::Setting { fix }, equals, colon);
-    }
 }
 
 /// Whether the line below a setting's `:` is the next setting, `port: 1` or `db { … }`, so the value

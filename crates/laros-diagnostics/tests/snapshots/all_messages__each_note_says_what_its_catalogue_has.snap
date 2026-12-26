@@ -323,17 +323,8 @@ TestWhatHasIt: Write «0».has(«1»). In a text, write «0».includes(«1»).
 TestThatNoneHas: Write !«0».has(«1»). In a text, write !«0».includes(«1»).
 InParentheses: («0»)
 LambdaWithoutAsync: Write the lambda without it: one that waits needs no word for it.
-WriteTheColon: Write `:`.
-WriteBraceOrColon: Write a block's `{` right after its name, and `:` before any other value.
-WriteAComparison: Write «0» == «1».
-WriteAColon: Write «0»: «1».
 WriteTheCode: Write «0».
-AssignInALambdaOrWriteAField: Write () => { «0» = … } to give `«0»` a value, or «0»: … for a field.
 WriteWithoutTheBraces: Write what's in the braces without them.
-ReturnOrMoveIntoTheLoop: Return from the function, or move the «0» into the loop.
-AssignAbove: Write «0» «1» «2» on a line of its own, and use `«0»` here.
-DeclareAbove: Write `«0» «1» = «2»` on a line of its own, and use `«1»` here.
-DeclareAboveWithType: Write it on a line of its own with its type, like `«0» «1» = …`, and use `«1»` here.
 AValueOrFunction: a value or a function
 AContentPath: a content path string
 AConfigEntry: a config setting

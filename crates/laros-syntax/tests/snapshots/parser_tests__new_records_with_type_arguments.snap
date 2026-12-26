@@ -155,20 +155,20 @@ S149@4..7 "new"
     word: new
     fix: WriteInstead(Page { … })
 S173.field@28..29 "="
-    fix: WriteAColon(value, 1)
-    safe: "value :" over 22..29
+    kind: field
+    safe: ":"
 S149@38..41 "new"
     word: new
     fix: WriteInstead(Page { … }.value)
 S173.field@70..71 "="
-    fix: WriteAColon(value, [1])
-    safe: "value :" over 64..71
+    kind: field
+    safe: ":"
 S149@109..112 "new"
     word: new
     fix: WriteInstead(Pair { … })
 S173.field@141..142 "="
-    fix: WriteAColon(first, 2)
-    safe: "first :" over 135..142
+    kind: field
+    safe: ":"
 S173.field@155..156 "="
-    fix: WriteAColon(second, "a")
-    safe: "second :" over 148..156
+    kind: field
+    safe: ":"

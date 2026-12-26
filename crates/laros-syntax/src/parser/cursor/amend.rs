@@ -84,15 +84,6 @@ impl Parser<'_> {
         self.errors.list[error.0].error.edit = Some(edit);
     }
 
-    /// Takes the quick fix off each error recorded since `cp` that `is` one of those asked for: where it stands,
-    /// what it writes would have the next error.
-    pub(in crate::parser) fn drop_edits(&mut self, cp: Checkpoint, is: fn(&Diagnostic) -> bool) {
-        let since = self.errors.list.iter_mut().skip(cp.errors());
-        for rec in since.filter(|rec| is(&rec.error)) {
-            rec.error.edit = None;
-        }
-    }
-
     /// Takes the edit off each error of a `::` recorded since `cp`, where the name before it is no type's.
     /// In an index that's most likely a slice with a step, `xs[a::b]`, and `xs[a.b]` means something else.
     pub(in crate::parser) fn drop_edits_of_joints(&mut self, cp: Checkpoint) {

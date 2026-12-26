@@ -41,9 +41,7 @@ A component whose tags stand behind an arrow
 A component whose types stand behind the names of its parameters
 A component with nothing after its first line
 A component without its `()`
-A declaration in a condition
 A default for a parameter of a lambda or a field of a case
-A field with `=` and not `:`
 A field with a `-` in its name
 A field with no type
 A field written like the first line of a function
@@ -72,8 +70,6 @@ A function with nothing after its first line
 A function with types behind its parameters, and none for what it gives back
 A function without its `()`
 A half-typed member
-A handler in two pairs of braces
-A handler in two pairs of braces, over several lines
 A handler kept in a variable
 A hex number that starts with a capital letter
 A hex number with a letter behind `F`
@@ -135,7 +131,6 @@ A record that implements an interface
 A record with its fields in parentheses
 A setting of another tool
 A setting outside its block
-A setting with `=`
 A shorthand field
 A sign left over at a line's end
 A sign that means nothing between two values
@@ -264,7 +259,6 @@ The wrong kind of value
 Two `_` side by side in a number
 Two cases behind one `is`
 Two points between two numbers
-Two variables changed at once
 Types and functions of other languages, used below
 Types behind something that has no name
 Types in `< >` on a function of an interface
@@ -295,13 +289,7 @@ What a function gives back stands behind its parentheses
 `<T>` behind the name of an interface or a newtype
 `<script>` in a component
 `=` behind a `?.`
-`=` behind a key
-`=` behind a named value
 `=` behind something that can't change
-`=` in the test of an `@if`
-`=` in the tests of an `if` and a `while`
-`=` where `==` is meant
-`=` with a call behind it in a test
 `??` beside `&&` and `||`
 `[]` behind a type, in every place
 `and`, `or` and `not` as names
@@ -320,9 +308,6 @@ What a function gives back stands behind its parentheses
 `export default` with only a name behind it
 `fn add(a: i32) -> i32`
 `for (…) { … }` in a tag, with no `@`
-`if (let …)` and `if (const …)`
-`if let`
-`if let` with a case, and its `else`
 `impl<T>`
 `interface User { id: string }`
 `let mut x = 0;`
@@ -359,7 +344,6 @@ What a function gives back stands behind its parentheses
 `typeof window` in a component
 `url` and `local` without `mut`
 `where` on a record or a component
-`while let`
 `x = 5` with no type
 `{#each names as name}` with Laros's sign in front of the name
 `| null` behind a type, in every place

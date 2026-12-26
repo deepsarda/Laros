@@ -6,9 +6,7 @@ use laros_base::TextRange;
 use laros_diagnostics::words::Place;
 
 use crate::SyntaxKind;
-use crate::parser::expr::code_to_write::{LEFT_OUT, part_in};
-use crate::parser::expr::operators::{binding_power, op_display};
-use crate::parser::{CompletedMarker, Parser};
+use crate::parser::Parser;
 
 /// Whether an assignment's operator starts at lookahead token `n`: `=`, `+=` and the like, or one
 /// that Laros has none of, as `^=`.
@@ -58,19 +56,6 @@ impl AssignOp<'_> {
             is_refused: false,
         }
     }
-
-    /// The operator that works out what an assignment like `x += y` gives `x`, from `x` and `y`. `None` for
-    /// `=` and `:=`, which work nothing out, and for one that Laros has none of.
-    pub(super) fn operation(self) -> Option<SyntaxKind> {
-        Some(match self.text {
-            "+=" => SyntaxKind::PLUS,
-            "-=" => SyntaxKind::MINUS,
-            "*=" => SyntaxKind::STAR,
-            "/=" => SyntaxKind::SLASH,
-            "%=" => SyntaxKind::PERCENT,
-            _ => return None,
-        })
-    }
 }
 
 /// Takes the assignment's operator at the cursor, as one token, and reports one that Laros has none of.
@@ -93,36 +78,5 @@ pub(crate) fn bump_assign_op<'a>(p: &mut Parser<'a>) -> AssignOp<'a> {
         text,
         range,
         is_refused,
-    }
-}
-
-/// What the `operator` of an assignment like `x += y` works out from the code `left` and the value `right`,
-/// straight after that was read.
-pub(super) fn worked_out(
-    p: &Parser<'_>,
-    operator: SyntaxKind,
-    left: &str,
-    right: CompletedMarker,
-) -> String {
-    let code = right.span(p).map(|span| part_in(p, span));
-    let code = code.unwrap_or_else(|| LEFT_OUT.to_owned());
-    let sign = op_display(operator);
-    if code == LEFT_OUT || stays_together(p, right, operator) {
-        format!("{left} {sign} {code}")
-    } else {
-        format!("{left} {sign} ({code})")
-    }
-}
-
-/// Whether `right` is one operand after `operator` without parentheses around it, as `b * 2` is after `+`.
-/// In `f() *= b + 1` it isn't.
-fn stays_together(p: &Parser<'_>, right: CompletedMarker, operator: SyntaxKind) -> bool {
-    match right.kind(p) {
-        // A lambda is no operand: `a + (() => 1)`.
-        SyntaxKind::LAMBDA_EXPR => false,
-        SyntaxKind::BIN_EXPR | SyntaxKind::IS_EXPR => {
-            right.own_token(p).and_then(binding_power) > binding_power(operator)
-        }
-        _ => true,
     }
 }

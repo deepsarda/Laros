@@ -13,8 +13,7 @@ SOURCE_FILE@0..37
     CONDITION@3..22
       L_PAREN@3..4 "("
       ERROR@4..21
-        ERROR@4..7
-          NAME@4..7 "let"
+        NAME@4..7 "let"
         WHITESPACE@7..8 " "
         NAME_DEF@8..9
           NAME@8..9 "a"
@@ -61,5 +60,4 @@ SOURCE_FILE@0..37
       NUMBER@35..36 "1"
   NEWLINE@36..37 "\n"
 === DIAGNOSTICS ===
-S176@4..21 "let a = f(b ** 2)"
-    name: a
+S176.variable@4..21 "let a = f(b ** 2)"

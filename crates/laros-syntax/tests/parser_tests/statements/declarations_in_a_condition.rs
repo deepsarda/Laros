@@ -2,18 +2,15 @@
 //! the line above, and a test of its variable" (Language specification → Expressions). It's one
 //! error, from the declaration to the end of its value, and what the condition decides still reads.
 
+use laros_diagnostics::messages::S176;
 use laros_diagnostics::words::Place::Between;
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S156, S176},
-};
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag, of_word};
 
-/// The error over the declaration `text` of `name`, which starts at `start`.
-pub(crate) fn no_declaration(start: usize, text: &str, name: &str) -> Diag {
-    diag(S176 { name }, start..start + text.len(), text)
+/// The error over the declaration `text`, which starts at `start`.
+fn no_declaration(start: usize, text: &str) -> Diag {
+    diag(S176::Variable {}, start..start + text.len(), text)
 }
 
 /// Each declaration, and the name it declares.
@@ -72,7 +69,7 @@ fn a_declaration_in_a_condition_is_one_error_over_it_and_the_rest_reads_as_with_
             all += 1;
             let test = format!("{name} != null");
             wrong.extend(differs(condition, text, &test, |start| {
-                no_declaration(start, text, name)
+                no_declaration(start, text)
             }));
         }
     }
@@ -87,15 +84,15 @@ fn the_trees_of_declarations_in_conditions() {
         "x = if (c && Todo? t = first(l)) t.title else \"\"\n",
         "z = 1\n",
     );
-    let error = |text: &str, name| no_declaration(at(input, text, 0).start, text, name);
+    let error = |text: &str| no_declaration(at(input, text, 0).start, text);
     assert_parse(
         "declarations_in_conditions",
         Entry::Body,
         input,
         &[
-            error("let user = find(1)", "user"),
-            error("string line = next()", "line"),
-            error("Todo? t = first(l)", "t"),
+            error("let user = find(1)"),
+            error("string line = next()"),
+            error("Todo? t = first(l)"),
         ],
     );
 
@@ -108,30 +105,22 @@ fn the_trees_of_declarations_in_conditions() {
         "a_declaration_in_a_condition_of_markup",
         Entry::Content,
         input,
-        &[no_declaration(at(input, text, 0).start, text, "user")],
+        &[no_declaration(at(input, text, 0).start, text)],
     );
 }
 
-/// `**` in the value is a mistake of its own, and so is the `let`. The error over the declaration stands
-/// for both until that's moved.
+/// `**` in the value is a mistake of its own. The error over the declaration stands for it until that's
+/// moved.
 #[test]
 fn a_mistake_in_the_value_of_a_declaration_in_a_condition_is_found_inside_its_error() {
     let input = "if (let a = f(b ** 2)) { d() }\nz = 1\n";
     let text = "let a = f(b ** 2)";
     let found = [
-        diag(
-            S156 {
-                word: "let",
-                fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("mut … a")]),
-            },
-            at(input, "let", 0),
-            "let",
-        ),
-        no_declaration(at(input, text, 0).start, text, "a"),
+        no_declaration(at(input, text, 0).start, text),
         of_word("**", Between, at(input, "**", 0)),
     ];
     let name = "a_mistake_in_a_declaration_in_a_condition";
-    let checked = assert_parse(name, Entry::Body, input, &found[1..2]);
+    let checked = assert_parse(name, Entry::Body, input, &found[..1]);
     assert_eq!(checked.found, found);
 }
 

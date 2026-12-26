@@ -8,7 +8,7 @@
 
 use laros_diagnostics::{
     Arg, Code, NoteId,
-    messages::{S103, S108, S156, S173},
+    messages::{S103, S108, S156},
 };
 
 use crate::around::{assert_none, differs};
@@ -103,11 +103,6 @@ impl Value {
         !self.ty.contains('…')
     }
 
-    /// A literal, a list or a `!` value, and not one that's worked out from others.
-    fn is_one_part(&self) -> bool {
-        self.short || self.written.starts_with(['[', '!'])
-    }
-
     /// The value behind the `=` of an advice that has room for a short one alone.
     fn or_ellipsis(&self) -> &str {
         if self.short { self.written } else { "…" }
@@ -170,17 +165,6 @@ fn like(start: usize, word: &str, mutable: &str, value: &Value) -> Diag {
     no_word(start, word, fix)
 }
 
-/// A `:=` in a value's place, whose declaration stands on a line above.
-fn colon_equals_in_a_value(start: usize, value: &Value) -> Diag {
-    let ty = value.ty;
-    let fix = if value.is_told() && value.is_one_part() {
-        NoteId::DeclareAbove.with([ty, "v", value.written])
-    } else {
-        NoteId::DeclareAboveWithType.with([ty, "v"])
-    };
-    diag(S173::InsideAValue { fix }, start + 2..start + 4, ":=")
-}
-
 /// The error at the `const` of a function with the name on the left, whose header is `like` in Laros.
 fn no_const(start: usize, like: &str) -> Diag {
     let header = Arg::from(format!("function {like} {{ … }}"));
@@ -188,7 +172,7 @@ fn no_const(start: usize, like: &str) -> Diag {
     no_word(start, "const", fix)
 }
 
-const PLACES: [Place; 11] = [
+const PLACES: [Place; 8] = [
     Place {
         entry: Entry::File,
         text: "§\nrecord R { string s }\n",
@@ -221,27 +205,6 @@ const PLACES: [Place; 11] = [
             let fix = NoteId::WriteEachDeclaration.with([first.as_str(), "number w = 1"]);
             no_word(start, &written, fix)
         },
-    },
-    Place {
-        entry: Entry::Body,
-        text: "x = (§)\ny = 2\n",
-        written: "v := §",
-        right: "a",
-        error: colon_equals_in_a_value,
-    },
-    Place {
-        entry: Entry::Body,
-        text: "g([1, §])\ny = 2\n",
-        written: "v := §",
-        right: "a",
-        error: colon_equals_in_a_value,
-    },
-    Place {
-        entry: Entry::Body,
-        text: "return §\n",
-        written: "v := §",
-        right: "a",
-        error: colon_equals_in_a_value,
     },
     Place {
         entry: Entry::File,

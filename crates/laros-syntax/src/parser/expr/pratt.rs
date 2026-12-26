@@ -9,7 +9,7 @@ use crate::parser::expr::assign_ops::at_assign_op;
 use crate::parser::expr::called_class::{
     at_object_with_fields, at_uncalled_class, parse_uncalled_class,
 };
-use crate::parser::expr::condition_decl::{declaration_at, parse_declaration};
+use crate::parser::expr::condition_decl::{at_declaration, parse_declaration};
 use crate::parser::expr::foreign_infix::{ForeignInfix, foreign_infix_at, parse_unlike};
 use crate::parser::expr::foreign_ops::{
     OpenPrefix, bump_borrow, bump_prefix_word, new_value_at, prefix_word_at,
@@ -17,8 +17,7 @@ use crate::parser::expr::foreign_ops::{
 use crate::parser::expr::if_after_value::{at_if_after_value, parse_if_after_value};
 use crate::parser::expr::is_test::parse_is_test;
 use crate::parser::expr::misplaced_assign::{
-    Named, at_declared, at_swapped_unequal, parse_as_comparison, parse_declared,
-    parse_swapped_unequal,
+    at_declared, at_swapped_unequal, parse_as_comparison, parse_declared, parse_swapped_unequal,
 };
 use crate::parser::expr::mixed_nullish::{Mixed, refuse_mix};
 use crate::parser::expr::operators::{
@@ -344,10 +343,8 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
     let mut declares = false;
     if opened.is_empty() && made.is_none() {
         // A declaration's value goes on to the condition's end, so nothing binds tighter to it.
-        if min_bp < COMPARISON
-            && let Some(pair) = declaration_at(p)
-        {
-            return Some(ReadExpr::operand(parse_declaration(p, pair)));
+        if min_bp < COMPARISON && at_declaration(p) {
+            return Some(ReadExpr::operand(parse_declaration(p)));
         }
         // The first operand may be the target of an assignment, which only its reader knows.
         return if min_bp > 0 {
@@ -360,7 +357,7 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
         let read = match made {
             Some(value) => Some(ReadExpr::operand(value.parse(p))),
             None if after_new && at_object_with_fields(p) => {
-                let record = parse_record_expr(p, Named::FieldOfNew);
+                let record = parse_record_expr(p, true);
                 Some(ReadExpr::operand(parse_postfix_chain(p, record)))
             }
             None if after_new && at_uncalled_class(p) => {

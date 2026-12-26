@@ -5,8 +5,6 @@
 //! default, a lambda's result or a `return`, and where the value doesn't show it, it says so: then
 //! the message [has a `…`](type_to_write) there.
 
-use laros_base::TextRange;
-
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, CodeTokens, code_at};
@@ -82,12 +80,6 @@ impl TypeToWrite {
 /// The type to write for the value that starts with `first`.
 pub(in crate::parser) fn type_to_write(p: &mut Parser<'_>, first: Ahead) -> TypeToWrite {
     TypeToWrite::of(type_shown_by(p, first))
-}
-
-/// [`type_to_write`] for the value that is `written`, whatever follows it.
-pub(in crate::parser) fn type_to_write_for(p: &mut Parser<'_>, written: TextRange) -> TypeToWrite {
-    let first = code_at(p, written.start().into());
-    TypeToWrite::of(type_up_to(p, first, written.end().into(), &|_| None))
 }
 
 /// The one type that several values have, as far as each shows its own.

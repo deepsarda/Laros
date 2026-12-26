@@ -6,14 +6,14 @@
 //! each entry as Laros writes it, so a `["a"] = 1` has no error of its own. A map written as anywhere else in
 //! Laros, `new() { "a": 1 }`, is read as one.
 //!
-//! In a map with no `new`, the `=` of a `["a"] = 1` is the mistake (`S173`), and its advice has no `[ ]`
-//! either: they'd make a list of the key. **`["a"]: 1` is right**, since a list may be a key.
+//! In a map with no `new`, the `=` of a `["a"] = 1` is the mistake (`S173`), and its quick fix takes the
+//! `[ ]` out too: they'd make a list of the key. **`["a"]: 1` is right**, since a list may be a key.
 
 use laros_base::TextRange;
+use laros_diagnostics::messages::S173;
 
 use crate::SyntaxKind;
 use crate::parser::ahead::{Ahead, code_at};
-use crate::parser::expr::misplaced_assign::report_indexed_entry;
 use crate::parser::expr::record_map::parse_map_entry;
 use crate::parser::expr::{expect_expr_after, parse_expr};
 use crate::parser::parts::end_of_part;
@@ -107,32 +107,18 @@ pub(super) fn parse_indexed_entry(p: &mut Parser<'_>) -> bool {
         return false;
     }
     let entry = p.start();
-    if let Some(read) = parse_indexed(p) {
-        report_indexed_entry(p, &read);
+    if let Some([open, close, sign]) = parse_indexed(p) {
+        let changes = [(open, ""), (close, ""), (sign, ":")];
+        let changes = changes.map(|(at, text)| (at, text.to_owned()));
+        p.error_with_changes(S173::Key {}, sign, changes);
     }
     entry.complete(p, SyntaxKind::MAP_ENTRY);
     true
 }
 
-/// The key of an entry, which was read.
-#[derive(Debug, Clone, Copy)]
-pub(super) struct Key {
-    pub(super) node: CompletedMarker,
-    pub(super) at: TextRange,
-}
-
-/// An entry with its key in `[ ]`, which was read.
-#[derive(Debug)]
-pub(super) struct IndexedEntry {
-    /// The `[` and the `]`.
-    pub(super) brackets: [TextRange; 2],
-    pub(super) key: Key,
-    pub(super) sign: TextRange,
-    pub(super) value: CompletedMarker,
-}
-
-/// Reads the `["a"] = 1` at the cursor into the entry open around it. `None` where a part of it is missing.
-fn parse_indexed(p: &mut Parser<'_>) -> Option<IndexedEntry> {
+/// Reads the `["a"] = 1` at the cursor into the entry open around it, and gives its `[`, `]` and `=`. `None`
+/// where a part of it is missing.
+fn parse_indexed(p: &mut Parser<'_>) -> Option<[TextRange; 3]> {
     let open = p.current_range();
     let key = p.nested(Nest::Bracket, |p| {
         let key = parse_key(p);
@@ -143,28 +129,21 @@ fn parse_indexed(p: &mut Parser<'_>) -> Option<IndexedEntry> {
     let close = p.last_token_range()?;
     let sign = p.current_range();
     let value = parse_value(p, key);
-    Some(IndexedEntry {
-        brackets: [open, close],
-        key: key?,
-        sign,
-        value: value?,
-    })
+    key.and(value).map(|_| [open, close, sign])
 }
 
-/// Reads the bracket at the cursor and the key behind it.
-fn parse_key(p: &mut Parser<'_>) -> Option<Key> {
+/// Reads the bracket at the cursor and the key behind it, and gives where that stands.
+fn parse_key(p: &mut Parser<'_>) -> Option<TextRange> {
     let open = p.current_range();
     p.bump();
     let key = p.current_range();
     p.write_in_advice(TextRange::new(open.start(), key.start()), "");
-    let node = parse_expr(p)?;
-    let at = node.span(p)?;
-    Some(Key { node, at })
+    parse_expr(p)?.span(p)
 }
 
 /// Reads the `=` or the `,` at the cursor and the value behind it. Laros has a `:` there, straight behind the
 /// `key`.
-fn parse_value(p: &mut Parser<'_>, key: Option<Key>) -> Option<CompletedMarker> {
+fn parse_value(p: &mut Parser<'_>, key: Option<TextRange>) -> Option<CompletedMarker> {
     let sign = p.current_text();
     if !matches!(sign, "=" | ":" | ",") {
         return None;
@@ -173,7 +152,7 @@ fn parse_value(p: &mut Parser<'_>, key: Option<Key>) -> Option<CompletedMarker> 
     p.bump_remap(Some(SyntaxKind::COLON));
     let value = p.current_range();
     if let Some(key) = key {
-        let between = TextRange::new(key.at.end(), value.start());
+        let between = TextRange::new(key.end(), value.start());
         p.write_form_in_advice(between, at, ": ");
     }
     expect_expr_after(p, sign)

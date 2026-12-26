@@ -4,7 +4,7 @@
 //! Operators and punctuation). What the braces hold is looked up as anywhere.
 
 use laros_diagnostics::{
-    Arg, NoteId,
+    NoteId,
     messages::{S149, S173},
 };
 
@@ -20,12 +20,9 @@ fn no_new(laros: &str) -> Expected {
     })
 }
 
-/// The error at the `=` of a field whose value is `value`.
-fn no_equals(field: &str, value: &str) -> Expected {
-    error(S173::Field {
-        fix: NoteId::WriteAColon.with([Arg::from(field), Arg::from(value)]),
-    })
-    .rewritten_as(":")
+/// The error at the `=` of a field.
+fn no_equals() -> Expected {
+    error(S173::Field { kind: "field" }).rewritten_as(":")
 }
 
 /// Where an object stands, with the names of each place declared, and `¤` for the object's type.
@@ -82,15 +79,11 @@ fn the_types_of_another_language_behind_a_new_are_no_error_of_their_own() {
         ),
         (
             "«new» Page<int> {\n    value «=» a\n  }",
-            vec![no_new("Page { … }"), no_equals("value", "a")],
+            vec![no_new("Page { … }"), no_equals()],
         ),
         (
             "«new» Pair<int, bool>() {\n    first «=» 1,\n    second «=» true\n  }",
-            vec![
-                no_new("Pair { … }"),
-                no_equals("first", "1"),
-                no_equals("second", "true"),
-            ],
+            vec![no_new("Pair { … }"), no_equals(), no_equals()],
         ),
         ("«new» Dictionary<string, int> { [\"a\"] = 1 }", vec![map()]),
         (

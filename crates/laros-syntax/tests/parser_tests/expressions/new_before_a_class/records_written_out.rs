@@ -268,14 +268,7 @@ fn a_record_beside_another_mistake_is_written_without_it() {
                 "",
             ),
             no_new(input, 3, Write("Todo { … }.Title")),
-            diag(
-                S173::Field {
-                    fix: NoteId::WriteAColon.with(["title", "\"b\""]),
-                },
-                equals - 1..equals,
-                "=",
-            )
-            .safe_over(equals - "Title =".len()..equals, "title :"),
+            diag(S173::Field { kind: "field" }, equals - 1..equals, "=").safe(":"),
         ],
     );
     assert_the_first_new_on_one_line(

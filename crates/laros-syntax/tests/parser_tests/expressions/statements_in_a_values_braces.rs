@@ -1,298 +1,12 @@
 //! An `if`, a `match`, a loop, a `return` or JavaScript's `count++` in braces where a value goes, as in
 //! `on:click=@{{ if (open) { close() } }}`. Nothing in a map's braces can run, so what was meant is a
 //! lambda whose body is that block: `() => { … }` (Language specification → Expressions → Lambdas).
-//! It's one error, which writes the lambda, but for a count, whose own error comes first. None of these can
-//! be read as an entry with something missing, so nothing is said of a key, of a `:` or of an `else`.
+//! It's one error at the brace, and the braces are read as that block.
 
-use laros_diagnostics::words::Place::Behind;
-use laros_diagnostics::{
-    NoteId,
-    messages::{S020, S095},
-    words::Place::Statement,
-};
+use laros_diagnostics::messages::{S095, S197};
 use laros_syntax::SyntaxKind;
 
-use super::statements_in_an_arguments_braces::{PLACES, no_entry};
-use crate::advice::{Slip, misleads};
-use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
-
-/// Texts with `§` for a value that nothing says is a function's. An assignment there may be a field
-/// with a `=` for its `:`, and none of the statements below can be one.
-const VALUES: [(Entry, &str); 9] = [
-    (Entry::Body, "x = §\ny = 2\n"),
-    (Entry::Body, "Handler h = §\ny = 2\n"),
-    (Entry::Body, "return §\n"),
-    (Entry::Body, "x = (§)\ny = 2\n"),
-    (Entry::Body, "x = [§, 1]\ny = 2\n"),
-    (Entry::Body, "x = Todo { done: §, id: 1 }\ny = 2\n"),
-    (Entry::Body, "x = { \"k\": § }\ny = 2\n"),
-    (Entry::Content, "<Card pick=@{§} />\n<i>z</i>\n"),
-    (
-        Entry::File,
-        "function Handler f() {\n  return §\n}\nrecord R { string s }\n",
-    ),
-];
-
-/// A statement that starts with a word of its own.
-const STATEMENTS: [&str; 15] = [
-    "if (a) { b() }",
-    "if (a) { n = 1 }",
-    "if (a) { b() } else { c() }",
-    "if (a) { b() } else if (c) { d() }",
-    "for (Todo t of ts) { b(t) }",
-    "for (number i of List.range(0, 3)) { b(i: i) }",
-    "while (a) { b() }",
-    "while (a) { if (b) { break } }",
-    "for (Todo t of ts) { if (t.done) { continue }; b(t) }",
-    "match (a) { _ => b() }",
-    "match (a) { A => b(); B(n) => { c(n) } }",
-    "return",
-    "return 1",
-    "return save(id: 1)",
-    "return { \"a\": 1 }",
-];
-
-/// What may stand after the first statement, with its `;`.
-const BELOW: [&str; 5] = [
-    "",
-    "; save()",
-    "; n = 1",
-    "; if (d) { e() }; return",
-    "; number n = 1; save(n)",
-];
-
-pub(super) fn every_place() -> impl Iterator<Item = (Entry, &'static str)> {
-    PLACES.into_iter().chain(VALUES)
-}
-
-/// The error at the `word` that a statement starts with, at `start`: no entry of a map does.
-pub(super) fn no_map_entry(start: usize, word: &str, lambda: &str) -> Diag {
-    diag(
-        S020 {
-            expected: NoteId::AMapEntry,
-            found: NoteId::Quoted.with([word]),
-            fix: NoteId::WriteInstead.with([lambda]),
-        },
-        start..start + word.len(),
-        word,
-    )
-}
-
-/// The word that `statement` starts with.
-fn word_of(statement: &str) -> &str {
-    let end = statement.find(|c: char| !c.is_ascii_alphabetic());
-    &statement[..end.unwrap_or(statement.len())]
-}
-
-#[test]
-fn a_statement_in_a_values_braces_is_one_error_that_writes_a_lambda() {
-    let mut wrong = Vec::new();
-    for place in every_place() {
-        for first in STATEMENTS {
-            for below in BELOW {
-                let written = format!("{{ {first}{below} }}");
-                let lambda = format!("() => {written}");
-                wrong.extend(misleads(place, Slip::whole(&written, &lambda), |start| {
-                    no_map_entry(start + "{ ".len(), word_of(first), &lambda)
-                }));
-            }
-        }
-    }
-    let all = every_place().count() * STATEMENTS.len() * BELOW.len();
-    assert_none(&wrong, all);
-}
-
-/// A call or an assignment may stand first, where a function is wanted, and the lambda holds all of
-/// them.
-#[test]
-fn a_statement_below_a_call_in_an_arguments_braces_is_part_of_the_one_error() {
-    let mut wrong = Vec::new();
-    for place in PLACES {
-        for second in STATEMENTS {
-            let written = format!("{{ save(); {second} }}");
-            let lambda = format!("() => {written}");
-            wrong.extend(misleads(place, Slip::whole(&written, &lambda), |start| {
-                no_entry(start + "{ save()".len(), ";", &lambda)
-            }));
-        }
-    }
-    assert_none(&wrong, PLACES.len() * STATEMENTS.len());
-}
-
-/// Over lines the block stays as it was written, so the advice leaves it out.
-#[test]
-fn statements_over_lines_in_a_values_braces_are_one_error_that_writes_a_lambda() {
-    let mut wrong = Vec::new();
-    // The braces, and the same block on one line.
-    let blocks = [
-        (
-            "{\n    if (a) {\n      b()\n    }\n  }",
-            "{ if (a) { b() } }",
-        ),
-        (
-            "{\n    for (Todo t of ts) {\n      b(t)\n    }\n    return\n  }",
-            "{ for (Todo t of ts) { b(t) }; return }",
-        ),
-        (
-            "{\n    if (a) {\n      b()\n    } else {\n      c()\n    }\n    save()\n  }",
-            "{ if (a) { b() } else { c() }; save() }",
-        ),
-        (
-            "{\n    while (a) { b() }\n    n = 1\n  }",
-            "{ while (a) { b() }; n = 1 }",
-        ),
-        (
-            "{\n    match (a) {\n      A => b()\n      _ => c()\n    }\n  }",
-            "{ match (a) { A => b(); _ => c() } }",
-        ),
-        ("{\n    return save(1)\n  }", "{ return save(1) }"),
-    ];
-    for place in every_place() {
-        for (written, block) in blocks {
-            let first = written[1..].trim_start();
-            let at = written.len() - first.len();
-            let followed = format!("() => {block}");
-            let slip = Slip {
-                written,
-                shown: "() => { … }",
-                followed: &followed,
-            };
-            wrong.extend(misleads(place, slip, |start| {
-                no_map_entry(start + at, word_of(first), "() => { … }")
-            }));
-        }
-    }
-    assert_none(&wrong, every_place().count() * blocks.len());
-}
-
-/// `++` and `--` with what they count, which stands before them, and the statement that Laros has.
-const COUNTS: [(&str, &str, &str); 5] = [
-    ("count", "++", "count += 1"),
-    ("count", "--", "count -= 1"),
-    ("a.n", "++", "a.n += 1"),
-    ("a[0]", "--", "a[0] -= 1"),
-    ("cart.items[i].n", "++", "cart.items[i].n += 1"),
-];
-
-/// What those braces hold is read as a lambda's block, so what stands around them stays.
-#[test]
-fn a_count_in_a_values_braces_is_one_error() {
-    let mut wrong = Vec::new();
-    for place in every_place() {
-        for (target, op, right) in COUNTS {
-            for (before, after) in [("", ""), ("", "; save()"), ("save(); ", "")] {
-                let written = format!("{{ {before}{target}{op}{after} }}");
-                let lambda = format!("() => {{ {before}{right}{after} }}");
-                wrong.extend(differs(place, &written, &lambda, |start| {
-                    let at = start + "{ ".len() + before.len() + target.len();
-                    of_word(op, Behind, at..at + op.len())
-                }));
-            }
-        }
-    }
-    assert_none(&wrong, every_place().count() * COUNTS.len() * 3);
-}
-
-/// The error at `word`, which starts a statement of JavaScript's at `start`.
-fn no_such_word(start: usize, word: &str) -> Diag {
-    of_word(word, Statement, start..start + word.len())
-}
-
-/// An object that another language makes to throw it is a part of that error.
-#[test]
-fn a_throw_or_a_try_in_a_values_braces_is_one_error_at_the_word() {
-    let mut wrong = Vec::new();
-    let rows = [
-        ("throw", "{ throw e }"),
-        ("throw", "{ throw \"a: b\" }"),
-        ("throw", "{ throw new Error(\"a\") }"),
-        ("throw", "{ throw Error(\"a\") }"),
-        ("throw", "{ throw new HttpError(404, \"a: b\") }"),
-        ("try", "{ try { a() } catch (e) { b(e) } }"),
-        ("try", "{ try { a() } catch { b() } }"),
-        (
-            "try",
-            "{\n    try {\n      a()\n    } catch (e) {\n      b(e)\n    }\n  }",
-        ),
-    ];
-    for place in every_place() {
-        for (word, written) in rows {
-            let at = written.find(word).expect("the word");
-            wrong.extend(differs(place, written, "() => { a() }", |start| {
-                no_such_word(start + at, word)
-            }));
-        }
-    }
-    assert_none(&wrong, every_place().count() * rows.len());
-}
-
-/// The error at `word`, a `break` or a `continue` that starts at `start`. The advice is that of any with
-/// no loop around it.
-fn no_loop_around(start: usize, word: &str) -> Diag {
-    diag(
-        S020 {
-            expected: NoteId::AMapEntry,
-            found: NoteId::Quoted.with([word]),
-            fix: NoteId::ReturnOrMoveIntoTheLoop.with([word]),
-        },
-        start..start + word.len(),
-        word,
-    )
-}
-
-/// A `break` with no loop around it in its function is an error, and the edge of a lambda is a
-/// function's (Statements → break and continue). So `() => { break }` would only lead to that error,
-/// also where the call stands in a loop, and the advice is never that lambda.
-#[test]
-fn a_break_alone_in_a_values_braces_is_one_error_that_writes_no_lambda() {
-    let mut wrong = Vec::new();
-    let in_a_loop = [
-        (Entry::Body, "for (Todo t of ts) { g(§) }\ny = 2\n"),
-        (Entry::Body, "while (a) {\n  t.each(§)\n}\ny = 2\n"),
-    ];
-    for place in every_place().chain(in_a_loop) {
-        for word in ["break", "continue"] {
-            let written = format!("{{ {word} }}");
-            wrong.extend(differs(place, &written, "() => { return }", |start| {
-                no_loop_around(start + "{ ".len(), word)
-            }));
-        }
-    }
-    let all = (every_place().count() + in_a_loop.len()) * 2;
-    assert_none(&wrong, all);
-}
-
-/// The same for one that stands further on in the braces, or in a block there that's no loop's. A
-/// lambda around them would only lead to its error.
-#[test]
-fn a_break_with_no_loop_around_it_in_a_values_braces_is_the_one_error() {
-    let mut wrong = Vec::new();
-    // `¦` stands for the word.
-    let blocks = [
-        "{ save(); ¦ }",
-        "{ save(); ¦; b() }",
-        "{ if (a) { ¦ } }",
-        "{ if (a) { b() } else { ¦ }; save() }",
-        "{ match (a) { A => b(); _ => { ¦ } } }",
-        "{ while (a) { b() }; ¦ }",
-        "{ for (Todo t of ts) { ¦ }; if (a) { ¦ } }",
-        "{\n    save()\n    ¦\n  }",
-    ];
-    for place in every_place() {
-        for marked in blocks {
-            for word in ["break", "continue"] {
-                let at = marked.rfind('¦').expect("the word's place");
-                let at = at + marked[..at].matches('¦').count() * (word.len() - '¦'.len_utf8());
-                let written = marked.replace('¦', word);
-                wrong.extend(differs(place, &written, "() => { return }", |start| {
-                    no_loop_around(start + at, word)
-                }));
-            }
-        }
-    }
-    assert_none(&wrong, every_place().count() * blocks.len() * 2);
-}
+use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 #[test]
 fn the_tree_of_statements_in_a_values_braces_has_them_in_a_lambda() {
@@ -308,20 +22,20 @@ fn the_tree_of_statements_in_a_values_braces_has_them_in_a_lambda() {
         "}\n",
         "record R { string s }\n",
     );
-    let after = |text: &str| at(input, text, 0).end;
+    let no_map = |braces: &str| {
+        let whole = at(input, braces, 0);
+        let brace = whole.start..whole.start + 1;
+        diag(S197::StatementsInBraces {}, whole, braces).safe_over(brace, "() => {")
+    };
     let checked = assert_parse(
         "statements_that_start_with_a_word_in_a_values_braces",
         Entry::File,
         input,
         &[
-            no_map_entry(after("@{{ "), "if", "() => { if (count > 3) { stop() } }"),
-            of_word("++", Behind, at(input, "++", 0)),
-            no_map_entry(
-                after("each({ "),
-                "for",
-                "() => { for (Tag t of tags) { save(t) }; return }",
-            ),
-            no_map_entry(after("h = { "), "while", "() => { while (a) { b() } }"),
+            no_map("{ if (count > 3) { stop() } }"),
+            no_map("{ count++ }"),
+            no_map("{ for (Tag t of tags) { save(t) }; return }"),
+            no_map("{ while (a) { b() } }"),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 4);

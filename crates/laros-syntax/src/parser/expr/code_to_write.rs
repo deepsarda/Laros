@@ -268,11 +268,6 @@ pub(in crate::parser) const fn needs_parens_behind_not(kind: SyntaxKind) -> bool
     )
 }
 
-/// Whether the code in `span` goes on over lines, as far as a message may show it.
-pub(super) fn is_over_lines(p: &Parser<'_>, span: TextRange) -> bool {
-    enough_to_show(&p.text()[span]).contains('\n')
-}
-
 /// The code in `span`, which was read, as far as a message shows it, with what advice [doesn't
 /// copy](NotCopied) left out or as Laros writes it.
 fn rewritten(p: &Parser<'_>, span: TextRange) -> String {
