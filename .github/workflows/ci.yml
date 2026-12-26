@@ -60,6 +60,10 @@ jobs:
           key: ${{ matrix.build }}
       - name: Run all tests (strict snapshots)
         run: cargo test ${{ matrix.config }} --workspace --no-fail-fast
+      # A wrong offset stops a debug build, and a release build goes on with the start of its character.
+      - name: Run what only a release build can test
+        if: matrix.build == 'light'
+        run: cargo test --release -p laros-diagnostics --test offset_inside_a_character
 
   random-programs:
     name: 50,000 random correct programs
