@@ -40,9 +40,7 @@ use crate::lexer::{CommentEnds, Mode};
 use crate::parser::ahead::NestedStrings;
 use crate::parser::closes::OddCloses;
 use crate::parser::event::Event;
-use crate::parser::expr::{
-    BraceScans, ElementEnds, OwnNames, QuestionScans, ReadStep, SpareBraces,
-};
+use crate::parser::expr::{ElementEnds, OwnNames, QuestionScans, ReadStep, SpareBraces};
 use crate::parser::foreign::RefusedTypes;
 use crate::parser::indent::{IndentRecovery, LinesAhead, SuspectLog, lines_of};
 use crate::parser::markup::{ClosedBrackets, CutBrackets, LateCloses, OpenElement, QuoteBelow};
@@ -134,8 +132,6 @@ pub(crate) struct Parser<'a> {
     pub(super) type_scans: TypeScans,
     /// The types refused for a `?` too many so far, that no other holds.
     pub(super) refused_types: RefusedTypes,
-    /// The scans over braces in headers made so far.
-    pub(super) brace_scans: BraceScans,
     /// Where the brackets read ahead so far end, that may take a value apart.
     pub(super) bracket_scans: BracketScans,
     /// The names that the file declares or imports.
@@ -220,7 +216,6 @@ impl<'a> Parser<'a> {
             lines_ahead: LinesAhead::default(),
             type_scans: TypeScans::default(),
             refused_types: RefusedTypes::default(),
-            brace_scans: BraceScans::default(),
             bracket_scans: BracketScans::default(),
             own_names: OwnNames::default(),
             arm_lists: Vec::new(),

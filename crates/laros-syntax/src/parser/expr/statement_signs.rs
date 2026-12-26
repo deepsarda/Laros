@@ -7,7 +7,7 @@ use laros_base::TextRange;
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::ahead::{Ahead, code_at};
-use crate::parser::expr::brace_scan;
+use crate::parser::expr::brace_scan::start_with_key;
 use crate::parser::parts::end_of_unit;
 use crate::parser::tag_starts::TagStarts;
 use crate::parser::{CompletedMarker, Nest, Parser, stmt};
@@ -103,8 +103,7 @@ fn is_argument(p: &Parser<'_>, before: &str) -> bool {
 
 /// The word that starts the statement at `first`, a token in the braces at the cursor that starts an
 /// item, if it's one that starts no value there. An `if` is a value where its first branch has no braces
-/// and there's an `else`, and it may be [a map's key](brace_scan). With a `:` or a `,` behind it, the word
-/// itself was meant as a name.
+/// and there's an `else`. With a `:` or a `,` behind it, the word itself was meant as a name.
 fn word_of_statement(p: &mut Parser<'_>, first: Ahead) -> Option<Sign> {
     let starts_one = match first.kind {
         SyntaxKind::KW_FOR
@@ -112,7 +111,7 @@ fn word_of_statement(p: &mut Parser<'_>, first: Ahead) -> Option<Sign> {
         | SyntaxKind::KW_RETURN
         | SyntaxKind::KW_BREAK
         | SyntaxKind::KW_CONTINUE => true,
-        SyntaxKind::KW_IF => !brace_scan::start_with_if_as_key(p) && !is_value_of_if(p, first),
+        SyntaxKind::KW_IF => !is_value_of_if(p, first),
         SyntaxKind::NAME => starts_borrowed(p, first),
         _ => false,
     };
@@ -312,9 +311,7 @@ pub(in crate::parser) fn start_with_statement(p: &mut Parser<'_>, open: usize) -
     let first = code_at(p, open + 1);
     match first.kind {
         SyntaxKind::R_BRACE | SyntaxKind::PLACEHOLDER => false,
-        _ if !brace_scan::hold_entries_at(p, open) => true,
-        // It may be a map's first key.
-        SyntaxKind::KW_IF => false,
+        _ if !start_with_key(p, open) => true,
         // Its `:` may be that of a conditional: `{ a = b ? 1 : 2 }`.
         _ => sign_of_item(p, first, Runs::InPlace).is_some_and(|(sign, _)| sign.is_some()),
     }

@@ -6,13 +6,14 @@ use laros_diagnostics::{
 };
 
 use crate::SyntaxKind;
+use crate::parser::expr::brace_scan::start_with_key;
 use crate::parser::expr::called_class::parse_class_of_object;
 use crate::parser::expr::misplaced_assign::{Named, parse_named_value};
 use crate::parser::expr::new_map::parse_indexed_entry;
 use crate::parser::expr::pratt::parse_rest_of_expr;
 use crate::parser::expr::shorthand::{Shorthand, at_name_alone};
 use crate::parser::expr::{
-    at_assign_op, at_expr_start, brace_scan, is_primary_start, parse_arg_list, parse_expr,
+    at_assign_op, at_expr_start, is_primary_start, parse_arg_list, parse_expr,
     parse_value_or_target,
 };
 use crate::parser::foreign::at_colon_eq;
@@ -106,16 +107,10 @@ pub(super) fn fields_go_on_below(p: &mut Parser<'_>, n: usize) -> bool {
     }
 }
 
-/// Whether the `{` at the cursor is a header's body, so no value starts there: its parentheses
-/// are missing, or one or more of its `)` are, as in `if (f( { save() }` (Compiler → 10. The front
-/// end → The parser → Recovery, rule 1).
+/// Whether the `{` at the cursor is the body of a header whose parentheses are missing, so no value
+/// starts there.
 pub(super) fn at_header_body(p: &mut Parser<'_>) -> bool {
-    p.at(SyntaxKind::L_BRACE)
-        && (p.in_bare_header()
-            || (p.in_header_brackets()
-                && !at_empty_braces(p)
-                && !at_entries(p)
-                && !brace_scan::hold_entries(p)))
+    p.at(SyntaxKind::L_BRACE) && p.in_bare_header()
 }
 
 /// Parses `{}` (`EMPTY_BRACES_EXPR`), `{ name: v }` (`BRACES_EXPR`), or `{ k: v }`
@@ -321,8 +316,8 @@ fn parse_entry_value(p: &mut Parser<'_>, entry: Marker, key: Option<CompletedMar
 ///
 /// **The first item is read before the braces are known to be a map**, as a block's first
 /// statement, since a key may be any value: `Color.Red`, `UserId("u_1")`, `-1`. Only an `if` reads
-/// differently as a statement, so one that is a key is told ahead. In a block that produces markup,
-/// a word may start a line of text, so there any key is.
+/// differently as a statement, so one that is a key has parentheses. In a block that produces markup, a
+/// word may start a line of text, so there a key is told ahead.
 ///
 /// A block's statements are those of a `list`.
 pub(super) fn parse_value_or_block(p: &mut Parser<'_>, list: StmtList) -> CompletedMarker {
@@ -335,11 +330,12 @@ pub(super) fn parse_value_or_block(p: &mut Parser<'_>, list: StmtList) -> Comple
 
 /// The braces that [`parse_value_or_block`] starts with.
 fn parse_braces(p: &mut Parser<'_>, list: StmtList) -> CompletedMarker {
-    if p.nth(1) == SyntaxKind::R_BRACE || at_entries(p) || brace_scan::start_with_if_as_key(p) {
+    if p.nth(1) == SyntaxKind::R_BRACE || at_entries(p) {
         return parse_brace_expr(p);
     }
+    let open = p.current_token_start();
     if list == StmtList::UiBody
-        && !brace_scan::start_with_key(p)
+        && !start_with_key(p, open)
         && let Some(block) = p.node_of(stmt::parse_ui_body)
     {
         return block;

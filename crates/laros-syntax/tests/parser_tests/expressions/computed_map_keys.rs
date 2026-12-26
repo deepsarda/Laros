@@ -59,7 +59,6 @@ fn a_lambdas_braces_hold_a_map_whose_first_key_holds_braces_or_lines() {
             "f(() => { Point { x: 1 }: 1 })\n",
             "f(() => { { \"a\": 1 }: 1 })\n",
             "f(() => { match (a) { _ => 1 }: 1 })\n",
-            "f(() => { if (a) 1 else 2: 1 })\n",
             "f(() => { (number n) => n: 1 })\n",
             "f(() => { \"\"\"\n",
             "  a\n",
@@ -69,7 +68,7 @@ fn a_lambdas_braces_hold_a_map_whose_first_key_holds_braces_or_lines() {
         ),
         &[],
     );
-    assert_eq!(maps_entries_blocks(&checked), (9, 9, 0));
+    assert_eq!(maps_entries_blocks(&checked), (8, 8, 0));
 }
 
 #[test]

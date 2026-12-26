@@ -342,14 +342,14 @@ fn the_tree_of_statements_in_a_values_braces_has_them_in_a_lambda() {
     assert_eq!(checked.count(SyntaxKind::BRACES_EXPR), 0);
 }
 
-/// An `if` with both its values may be a map's key, a word may start with a keyword, and the braces
+/// An `if` in parentheses may be a map's key, a word may start with a keyword, and the braces
 /// after a `=>`, a condition or an `else` are a block's.
 #[test]
 fn such_words_and_statements_have_no_error_where_they_belong() {
     let input = concat!(
-        "x = { if (a) b else c: 1 }\n",
-        "g({ if (a) b else c: 1, d: 2 })\n",
-        "g({ if (a) { 1 } else { 2 }: 1 })\n",
+        "x = { (if (a) b else c): 1 }\n",
+        "g({ (if (a) b else c): 1, d: 2 })\n",
+        "g({ (if (a) { 1 } else { 2 }): 1 })\n",
         "g({ match (a) { _ => b }: 1 })\n",
         "g({ format: 1, returns: 2, iffy: 3, matches: 4, breaks: 5, tryAgain: 6 })\n",
         "x = if (a) { return 1 } else { return 2 }\n",

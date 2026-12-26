@@ -28,11 +28,6 @@ fn missing(input: &str, expected: &str, found: &str, nth: usize) -> Diag {
 fn a_paren_never_closed_before_a_block_is_the_one_error_and_the_block_stays() {
     for (name, input, nth) in [
         ("if_never_closed", "if (ok {\n  a()\n}\nb()\n", 0),
-        (
-            "if_with_a_call_never_closed",
-            "if (g( {\n  a()\n}\nb()\n",
-            0,
-        ),
         ("while_never_closed", "while (n < 3 {\n  a()\n}\nb()\n", 0),
         (
             "for_never_closed",

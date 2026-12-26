@@ -77,7 +77,6 @@ pub(crate) use self::arms::{
 pub(crate) use self::assign_ops::{at_assign_op, bump_assign_op};
 pub(super) use self::atoms::is_primary_start;
 pub(crate) use self::atoms::parse_path_expr;
-pub(super) use self::brace_scan::BraceScans;
 pub(crate) use self::code_to_write::LEFT_OUT;
 pub(super) use self::code_to_write::{
     is_operand, literal_in_laros, needs_parens_behind_not, quote_code, quote_operand,

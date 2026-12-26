@@ -13,7 +13,6 @@ use super::equals_signs_after_a_value::Meant::{
     Argument, Comparison, Field, LoneField, MapEntry, Value,
 };
 use super::equals_signs_after_a_value::{Meant, PLACES, no_assignment, repaired, sides};
-use super::missing;
 use crate::around::{assert_none, differs};
 use crate::statements::declarations_in_a_condition::no_declaration;
 use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
@@ -196,23 +195,6 @@ fn a_colon_equals_in_braces_that_hold_fields_is_told_to_write_a_colon() {
         }));
     }
     assert_none(&wrong, places.len());
-}
-
-/// What stands in parentheses ends at "a `{` … that follows the brackets" (Compiler → 10. The front end
-/// → The parser → Recovery, item 1), so a condition with no `)` has one error there, and its block's
-/// statement has its own.
-#[test]
-fn a_colon_equals_in_the_block_after_an_unclosed_condition_declares_its_variable() {
-    let input = "if (f( {\n  y := 2 }\nz = 1\n";
-    assert_parse(
-        "colon_equals_after_an_unclosed_condition",
-        Entry::Body,
-        input,
-        &[
-            missing(at(input, "f(", 0).end, "`)`", "`{`"),
-            of_word(":=", Between, at(input, ":=", 0)),
-        ],
-    );
 }
 
 #[test]
