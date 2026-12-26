@@ -288,6 +288,14 @@ fn an_import_that_keeps_its_names_silences_nothing() {
             unknown_function("other"),
         ],
     );
+    assert_errors_in(
+        "ui/a.component.lr",
+        concat!(
+            "import «Chart, { Line }» from \"chart.js\"\n",
+            "component Report() { <div><Chart /><Line /></div> }\n",
+        ),
+        &[error(S181 {}).rewritten_as("Chart from \"chart.js\"\nimport { Line }")],
+    );
 }
 
 /// The setup statement of a package whose import lost its name isn't one on a name of your own.

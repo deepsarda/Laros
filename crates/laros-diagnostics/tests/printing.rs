@@ -3,6 +3,8 @@
 //! breaks the message's line, which is named by its code point instead (Language specification
 //! → Lexical structure: "An invisible one is named by its code point", like `U+00A0`).
 
+use std::time::Duration;
+
 use laros_base::{FilePath, TextRange};
 use laros_diagnostics::{
     Anchor, Arg, Message, MessageLine, NoSource, ShownCode, Source, messages::F006,
@@ -51,6 +53,21 @@ fn with_no_source_a_quote_and_a_place_print_an_ellipsis() {
         not_yet().text(&NoSource),
         "`toggle` doesn't exist yet on this line, because you only make it on line …"
     );
+}
+
+/// In whole seconds where it is some, and never in minutes.
+#[test]
+fn a_duration_prints_in_seconds_or_in_milliseconds() {
+    for (millis, printed) in [
+        (0, "0 s"),
+        (250, "250 ms"),
+        (1_500, "1500 ms"),
+        (5_000, "5 s"),
+        (60_000, "60 s"),
+    ] {
+        let duration = Arg::Duration(Duration::from_millis(millis));
+        assert_eq!(duration.print(&NoSource, MessageLine::First), printed);
+    }
 }
 
 /// The place is printed as the source gives it, in the first line and in the help.

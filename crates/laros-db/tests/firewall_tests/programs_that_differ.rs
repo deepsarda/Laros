@@ -7,15 +7,15 @@
 //! HIR. The parts are compared, and then the file is edited from each text to the other: what
 //! reads a part that differs runs again, and what reads the others doesn't.
 
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 use laros_db::{
-    ItemId, LarosDb, SourceFile, body, body_resolution, file_items, file_scope,
+    ItemId, LarosDb, QueryEvent, SourceFile, body, body_resolution, file_items, file_scope,
     front_end_diagnostics, signature_body, signature_resolution,
 };
 use laros_hir::{Body, ItemTree};
 
-use crate::{forget_executed_queries, fp};
+use crate::{forget_executed_queries, fp, salsa_id};
 
 /// A part of a file's HIR, which one query makes and others read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -250,13 +250,23 @@ fn read_once(path: &str, text: &str) -> (LarosDb, SourceFile) {
     (db, file)
 }
 
-/// One item's block body and signature body.
-type Bodies = (Arc<Body>, Arc<Body>);
+/// The HIR of a file.
+struct Hir {
+    /// The key of the queries over the file.
+    file: String,
+    items: Arc<ItemTree>,
+    /// Each item's signature body and block body, by the key of the queries over the item.
+    bodies: BTreeMap<String, [Arc<Body>; 2]>,
+}
+
+/// A part of the HIR, and the key of the query that reads it.
+type PartOf = (Part, String);
 
 /// Reads all the front end knows about `file`, and gives its HIR. The file has no error but a setting
 /// with a value it doesn't take, which is another program than the right one all the same.
-fn read(db: &LarosDb, file: SourceFile) -> (Arc<ItemTree>, Vec<Bodies>) {
+fn read(db: &LarosDb, file: SourceFile) -> Hir {
     let text = file.text(db).to_string();
+    let key = salsa_id(&file);
     let file = file.laros(db).expect("a Laros file");
     let errors = front_end_diagnostics(db, file);
     let mut others = errors
@@ -270,33 +280,44 @@ fn read(db: &LarosDb, file: SourceFile) -> (Arc<ItemTree>, Vec<Bodies>) {
         .map(|item| {
             let item = ItemId::new(db, item.key.clone());
             let _ = (body_resolution(db, item), signature_resolution(db, item));
-            (body(db, item), signature_body(db, item))
+            (salsa_id(&item), [signature_body(db, item), body(db, item)])
         })
         .collect();
-    (items, bodies)
+    Hir {
+        file: key,
+        items,
+        bodies,
+    }
 }
 
-/// The parts in which the HIR of `a` and that of `b` differ.
-fn differing(a: &(Arc<ItemTree>, Vec<Bodies>), b: &(Arc<ItemTree>, Vec<Bodies>)) -> Vec<Part> {
-    let blocks = |bodies: &[Bodies]| bodies.iter().map(|(b, _)| b.clone()).collect::<Vec<_>>();
-    let signatures = |bodies: &[Bodies]| bodies.iter().map(|(_, s)| s.clone()).collect::<Vec<_>>();
-    Part::ALL
-        .into_iter()
-        .filter(|part| match part {
-            Items => a.0 != b.0,
-            Signature => signatures(&a.1) != signatures(&b.1),
-            Block => blocks(&a.1) != blocks(&b.1),
-        })
-        .collect()
+/// The parts of `b` that aren't the same in `a`.
+fn differing(a: &Hir, b: &Hir) -> Vec<PartOf> {
+    let items = (a.items != b.items).then(|| (Items, b.file.clone()));
+    let bodies = b.bodies.iter().flat_map(|(key, bodies)| {
+        let before = a.bodies.get(key);
+        [Signature, Block]
+            .into_iter()
+            .enumerate()
+            .filter(move |&(nth, _)| before.is_none_or(|before| before[nth] != bodies[nth]))
+            .map(|(_, part)| (part, key.clone()))
+    });
+    let mut parts: Vec<_> = items.into_iter().chain(bodies).collect();
+    parts.sort();
+    parts
 }
 
 /// The parts whose readers ran since the last look.
-fn read_again(db: &LarosDb) -> Vec<Part> {
+fn read_again(db: &LarosDb) -> Vec<PartOf> {
     let ran = db.take_executed_queries();
-    Part::ALL
-        .into_iter()
-        .filter(|part| ran.iter().any(|event| event.name == part.reader()))
-        .collect()
+    let part_of = |event: &QueryEvent| {
+        let part = Part::ALL
+            .into_iter()
+            .find(|part| event.name == part.reader())?;
+        Some((part, salsa_id(&event.query)))
+    };
+    let mut parts: Vec<_> = ran.iter().filter_map(part_of).collect();
+    parts.sort();
+    parts
 }
 
 fn check(pairs: &[Pair]) {
@@ -317,7 +338,9 @@ fn check(pairs: &[Pair]) {
             let after = read(&db, file);
             let again = read_again(&db);
             let differ = differing(&before, &after);
-            if differ != *parts || again != *parts {
+            let mut kinds: Vec<_> = differ.iter().map(|&(part, _)| part).collect();
+            kinds.dedup();
+            if kinds != *parts || again != differ {
                 wrong.push(format!(
                     "{differ_in}, from\n{from}to\n{to}differ in {differ:?}, read again: {again:?}, not {parts:?}"
                 ));
