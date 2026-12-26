@@ -28,8 +28,10 @@ fn parse_insertion_in_code(p: &mut Parser<'_>) -> CompletedMarker {
     stmt::parse_stmt_list(p, SyntaxKind::R_BRACE, stmt::StmtList::Insertion);
     let (is_clean, close) = (p.clean_since(inside), p.current_range());
     let code = &p.text()[TextRange::new(open.end(), close.start().max(open.end()))];
+    // Without its `}`, the value would be one word with a name that touches it.
+    let is_apart = !p.text()[close.end().into()..].starts_with(char::is_alphanumeric);
     let is_value = is_clean && !code.trim().is_empty() && !code.contains(['\n', ';']);
-    if is_value && p.at(SyntaxKind::R_BRACE) {
+    if is_value && is_apart && p.at(SyntaxKind::R_BRACE) {
         p.give_edit(error, [open, close].map(|brace| (brace, String::new())));
     }
     p.expect_close();

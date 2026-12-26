@@ -12,7 +12,6 @@ mod ahead;
 mod closes;
 mod cursor;
 mod decls;
-mod edits_apart;
 mod event;
 mod expr;
 mod foreign;
@@ -40,7 +39,6 @@ use laros_base::FilePath;
 use laros_diagnostics::Diagnostic;
 
 use crate::lexer::Mode;
-use crate::parser::edits_apart::keep_edits_apart;
 use crate::parser::event::replay;
 use crate::parser::indent::IndentRecovery;
 use crate::tree::GreenRoot;
@@ -232,9 +230,8 @@ fn parse_with_entry(
         first
     };
 
-    let (events, mut errors) = finished.finish();
+    let (events, errors) = finished.finish();
     let green = Arc::new(GreenRoot::new(replay(text, events)));
-    keep_edits_apart(file, text, &mut errors);
     Parse {
         file: file.clone(),
         green,

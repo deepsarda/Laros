@@ -306,14 +306,6 @@ WriteItsTypeAndUse: Write its type, like `«0»`, and use «1».
 WriteOnlyItsStatement: Write only its statement: «0».
 NameTheRecordFirst: Give the value a type and a name first, and read its fields from it, like `todo.id`.
 NameTheListFirst: Give the value a type and a name first, and read its items from it, like `items[0]`.
-ReadFieldsInTheBlock: Write `«0»`, and read its fields in the block, like `«1»`.
-ReadEntryInTheBlock: Write `«0»`, and read `e.key` and `e.value` in the block.
-ReadItemsByIndex: Write `«0»`, and read each item in the block, like `«1»`.
-ReadByIndexOrByEntry: For a list, write `«0»`, and read each item in the block, like `«1»`. For a map, write `«2»`, and read `e.key` and `e.value` in the block.
-CountAbove: Write `«0»` above, and `«1»` here.
-StepInTheBlock: Write `«0»` here, with `«1»` at the end of its block and before each `continue`.
-CountAboveAndStepInTheBlock: Write `«0»` above, and `«1»` here, with `«2»` at the end of its block and before each `continue`.
-MakeAListOfNumbers: Make a list of the numbers first, and write `«0»`.
 NotInParens: Write !(«0»).
 CompareInstead: Write `«0» «1» «2»`.
 NegateTheTest: Write `!(«0» is «1»)`.

@@ -408,29 +408,6 @@ macro_rules! syntax_notes {
             NameTheRecordFirst => "Give the value a type and a name first, and read its fields from it, like `todo.id`.",
             /// For `const [a, b] = load()` (`S156`), whose value is to run once.
             NameTheListFirst => "Give the value a type and a name first, and read its items from it, like `items[0]`.",
-            /// For `for (const { id } of rows)` (`S159`): the loop to write, and a field of its item.
-            ReadFieldsInTheBlock => "Write `«0»`, and read its fields in the block, like `«1»`.",
-            /// For `for (const [name, age] of ages)` (`S159`): the loop to write, over a map's
-            /// entries, each of them `e`.
-            ReadEntryInTheBlock => "Write `«0»`, and read `e.key` and `e.value` in the block.",
-            /// For `for ((todo, i) of todos)` (`S159`): the loop to write, over the indexes, and an
-            /// item.
-            ReadItemsByIndex => "Write `«0»`, and read each item in the block, like `«1»`.",
-            /// For `for (const [i, todo] of todos.entries())` (`S159`): the two above, since a list
-            /// and a map may each have it. The loop over the indexes, an item, and the loop over the
-            /// entries.
-            ReadByIndexOrByEntry => "For a list, write `«0»`, and read each item in the block, like `«1»`. For a map, write `«2»`, and read `e.key` and `e.value` in the block.",
-            // For a loop that counts, `for (let i = 0; i < 9; i += 2)` (`S159`), and not by one:
-            // what declares the counter, the `while`, and what changes the counter. A `continue`
-            // skips that in a `while`, as it doesn't there.
-
-            /// One that changes no counter.
-            CountAbove => "Write `«0»` above, and `«1»` here.",
-            /// One that declares no counter.
-            StepInTheBlock => "Write `«0»` here, with `«1»` at the end of its block and before each `continue`.",
-            CountAboveAndStepInTheBlock => "Write `«0»` above, and `«1»` here, with `«2»` at the end of its block and before each `continue`.",
-            /// One that shows markup, which a `while` doesn't: the loop to write.
-            MakeAListOfNumbers => "Make a list of the numbers first, and write `«0»`.",
             /// `not`, before a test of more than one part, `«0»`.
             NotInParens => "Write !(«0»).",
             /// `is` before a value, or `is not` before `null`: the tested value `«0»`, `==` or `!=`,
