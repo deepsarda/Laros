@@ -314,14 +314,15 @@ pub(super) fn at_component_after_word(p: &mut Parser<'_>, n: usize) -> bool {
 }
 
 /// The name of the tag that the `<` at lookahead `n` may start, after a word and a space, and what
-/// follows the name.
+/// follows the name on its line. In `a <b` above `c = 1`, the `c` is no attribute.
 fn tag_after_word<'a>(p: &mut Parser<'a>, n: usize) -> Option<(&'a str, SyntaxKind)> {
     if !p.is_tag_start(n) || p.nth_is_contiguous_with_prev(n) {
         return None;
     }
     let start = usize::from(p.nth_range(n).end());
     let name = p.tag_name_at(start);
-    Some((name, token_at(p, Mode::Tag, start + name.len()).kind))
+    let next = token_at(p, Mode::Tag, start + name.len());
+    (!next.break_before).then_some((name, next.kind))
 }
 
 /// Whether a string stands at lookahead `n`, and a block's `{` after it on its line.

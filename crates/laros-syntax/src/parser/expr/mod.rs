@@ -392,7 +392,7 @@ fn at_value_that_goes_on(p: &mut Parser<'_>) -> bool {
 }
 
 /// Whether the `cleanup { … }` after a mounted value stands at lookahead token `n`.
-fn at_cleanup(p: &mut Parser<'_>, n: usize) -> bool {
+pub(crate) fn at_cleanup(p: &mut Parser<'_>, n: usize) -> bool {
     p.nth_is_contextual_kw(n, "cleanup") && p.nth(n + 1) == SyntaxKind::L_BRACE
 }
 

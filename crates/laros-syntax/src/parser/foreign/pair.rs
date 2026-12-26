@@ -485,10 +485,11 @@ pub(super) fn word_at(p: &mut Parser<'_>, n: usize, place: Place) -> Option<Word
 }
 
 /// Whether lookahead token `n` is `let`, `const` or `var`, with what it declares after it on its
-/// line.
+/// line. In front of a `.` it's a module's name, as in `let.Page x`.
 pub(crate) fn is_declaring_word(p: &mut Parser<'_>, n: usize) -> bool {
     p.nth(n) == SyntaxKind::NAME
         && matches!(p.nth_text(n), "let" | "const" | "var")
+        && p.nth(n + 1) != SyntaxKind::DOT
         && !ends_line(p, n + 1)
 }
 

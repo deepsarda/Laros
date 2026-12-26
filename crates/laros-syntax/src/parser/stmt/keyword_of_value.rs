@@ -8,7 +8,9 @@
 //! person's own**: a block after a call of it has the error of any such call.
 
 use crate::SyntaxKind;
-use crate::parser::expr::{is_name_of_file, parse_match_expr, parse_match_with_foreign_arms};
+use crate::parser::expr::{
+    at_cleanup, is_name_of_file, parse_match_expr, parse_match_with_foreign_arms,
+};
 use crate::parser::stmt::block_below::start_with_pattern;
 use crate::parser::stmt::misspelled::{
     Shape, has_behind, is_apart_from_next, may_misspell, nearest, read_as, starts_value_after_word,
@@ -84,10 +86,11 @@ fn is_header_before_body(p: &Parser<'_>) -> bool {
 }
 
 /// Whether the branch of an `if` stands behind the parentheses after the word at the cursor, without
-/// braces: `iff (a) b else c`. No call has another value straight after it.
+/// braces: `iff (a) b else c`. No call has another value straight after it, but a `mount` may have its
+/// `cleanup { … }` there.
 fn is_before_branch(p: &mut Parser<'_>) -> bool {
     let Some(branch) = parens::close_of_parens(p, 1).map(|close| close + 1) else {
         return false;
     };
-    !p.nth_break_before(branch) && starts_value_after_word(p, branch)
+    !p.nth_break_before(branch) && !at_cleanup(p, branch) && starts_value_after_word(p, branch)
 }

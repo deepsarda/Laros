@@ -109,17 +109,7 @@ pub(crate) fn read_misspelled_keyword(p: &mut Parser<'_>, place: KeywordPlace) {
     if !p.at(SyntaxKind::NAME) || p.nth_break_before(1) || !is_apart_from_next(p, 0) {
         return;
     }
-    // Most names go on as no keyword does: `a.b`, `a = b`, `a(b)`.
-    let goes_on_as_a_name = match p.nth(1) {
-        SyntaxKind::DOT | SyntaxKind::EQ | SyntaxKind::L_BRACKET => true,
-        SyntaxKind::L_PAREN => {
-            let is_lambda =
-                parens::after_parens(p, 1).is_some_and(|after| after.kind == SyntaxKind::FAT_ARROW);
-            !is_lambda && !has_block(p, 0)
-        }
-        _ => false,
-    };
-    if goes_on_as_a_name {
+    if goes_on_as_a_name(p) {
         return;
     }
     let written = p.current_text();
@@ -155,6 +145,34 @@ pub(crate) fn read_misspelled_keyword(p: &mut Parser<'_>, place: KeywordPlace) {
     } else {
         read_as(p, keyword);
     }
+}
+
+/// Whether what stands behind the word at the cursor goes on from a name, so Laros can read the line:
+/// `a.b`, `a = b`, `a(b)`, `a * b`. No keyword has any of it there.
+fn goes_on_as_a_name(p: &mut Parser<'_>) -> bool {
+    match p.nth(1) {
+        SyntaxKind::L_PAREN => {
+            let is_lambda =
+                parens::after_parens(p, 1).is_some_and(|after| after.kind == SyntaxKind::FAT_ARROW);
+            !is_lambda && !has_block(p, 0)
+        }
+        SyntaxKind::STAR => !at_star_of_module(p, 1),
+        // It may start a tag.
+        SyntaxKind::LT => false,
+        kind => continues_value(kind, false),
+    }
+}
+
+/// Whether the `*` at lookahead token `n` stands for all that a module has, `* as a` or `* from "…"`.
+/// `a * as` and `a * from"…"` multiply.
+fn at_star_of_module(p: &mut Parser<'_>, n: usize) -> bool {
+    let behind = n + 2;
+    !p.nth_break_before(behind)
+        && match p.nth(behind) {
+            SyntaxKind::NAME => p.nth_is_contextual_kw(n + 1, "as"),
+            SyntaxKind::STRING_OPEN => p.nth_is_contextual_kw(n + 1, "from"),
+            _ => false,
+        }
 }
 
 /// Reads the word at the cursor, after the block of an `if` or the value of one, as the `else` it
@@ -350,10 +368,8 @@ fn starts_declaration(p: &mut Parser<'_>, keyword: &str) -> bool {
     match p.nth(1) {
         SyntaxKind::KW_FUNCTION | SyntaxKind::KW_MUT | SyntaxKind::L_BRACE => return true,
         SyntaxKind::STRING_OPEN => return keyword == "import" || junk::string_before_block(p, 1),
-        // `a * as` alone multiplies.
         SyntaxKind::STAR => {
-            return p.nth(3) == SyntaxKind::STRING_OPEN
-                || (p.nth_is_contextual_kw(2, "as") && p.nth(3) == SyntaxKind::NAME);
+            return matches!(keyword, "import" | "export") && at_star_of_module(p, 1);
         }
         SyntaxKind::NAME => {
             let next = p.nth_text(1);
