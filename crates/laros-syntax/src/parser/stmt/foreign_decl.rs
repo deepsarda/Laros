@@ -38,7 +38,7 @@ pub(super) fn parse_in_list(
         decls::parse_class(p, &class);
         return Some(SyntaxKind::ERROR);
     }
-    if let Some(ty) = foreign_type_at(p) {
+    if let Some(ty) = foreign_type_at(p, site) {
         parse_foreign_type(p, ty);
         return Some(SyntaxKind::ERROR);
     }
@@ -69,7 +69,7 @@ pub(super) fn parse_in_list(
 /// Whether a declaration written as in another language stands at the cursor in a list of
 /// statements.
 pub(super) fn at_foreign_declaration(p: &mut Parser<'_>) -> bool {
-    foreign_type_at(p).is_some()
+    foreign_type_at(p, ValueSite::Body).is_some()
         || decls::constant_function_at(p, 0).is_some()
         || parts_value_at(p).is_some()
         || (!misread::is_another_statement(p, ValueSite::Body)
@@ -81,7 +81,7 @@ pub(super) fn at_foreign_declaration(p: &mut Parser<'_>) -> bool {
 /// its first word, like `class A { }`, `void f() { }` and `let x = 1`, and not at a value's type.
 pub(super) fn at_foreign_word(p: &mut Parser<'_>) -> bool {
     at_foreign_declaration(p)
-        && (foreign_type_at(p).is_some()
+        && (foreign_type_at(p, ValueSite::Body).is_some()
             || is_declaring_word(p, 0)
             || foreign_function::at_statement(p).is_some())
 }

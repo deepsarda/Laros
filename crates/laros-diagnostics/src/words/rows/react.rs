@@ -52,7 +52,7 @@ pub(super) const ROWS: &[WordRow] = &[
     WordRow::new(&["memo"], CalledName, OF_REACT, Components, &[
         "Write the component by itself, without `memo` around it.",
     ]),
-    WordRow::new(&["Fragment"], Element, NOT_NEEDED, Markup, &[
+    WordRow::new(&["Fragment", "React.Fragment"], Element, NOT_NEEDED, Markup, &[
         "Take it out and keep what's inside. You can put as many tags as you like under each other.",
     ]),
 ];

@@ -17,17 +17,11 @@ behind type: | undefined
 between: ..
 between: ..=
 between: ? :
-declaration: #[derive(…)]
-declaration: #[test]
 declaration: def
 declaration: fn
 declaration: fun
 declaration: func
-declaration: mod
-element: Fragment
-import: #include
 name: None
-page text: {/* … */}
 parameter: &mut self
 parameter: &self
 parameter: self

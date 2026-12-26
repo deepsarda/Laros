@@ -110,6 +110,10 @@ record User { string id }
 --- after the quick fix
 
 record User { string id }
+--- wrong
+«#[derive(Debug)]» record Todo { string id }
+--- after the quick fix
+record Todo { string id }
 --- lookalike, in a function
 log.info("#[derive]")
 

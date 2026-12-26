@@ -28,7 +28,8 @@ pub(super) struct TextBraces {
     open: Vec<OpenBrace>,
     /// Where the last pair that's a mistake ends: an `else` straight behind it is part of the same mistake.
     pair_end: Option<usize>,
-    /// Up to where no `{/*` starts [a comment](Self::comment_in): the first `*/` behind it has no `}`.
+    /// Up to where no `/*` starts [a comment](Self::comment_in): each has no `{` in front, or its `*/` no `}`
+    /// behind it.
     no_comment_before: usize,
     found: Vec<BareBrace>,
 }
@@ -143,17 +144,23 @@ impl TextBraces {
 
     /// Where a comment as React writes it, `{/* a note */}`, starts and ends in the text at `range`, a token
     /// of it, if one does. What it holds is no brace, no value and no tag, so it may end behind that token.
+    /// A `/*` with no `{` in front is text, like the one in `image/*`.
     pub(super) fn comment_in(&mut self, p: &Parser<'_>, range: TextRange) -> Option<TextRange> {
         let text = p.text_in_reach();
         let mut from = usize::from(range.start()).max(self.no_comment_before);
         while !self.is_code
-            && let Some(at) = text[..range.end().into()].get(from..)?.find("{/*")
+            && let Some(at) = text[..range.end().into()].get(from..)?.find("/*")
         {
-            let start = from + at;
-            let close = text[start..].find("*/");
-            from = close.map_or(text.len(), |close| start + close + "*/".len());
-            if text[from..].starts_with('}') {
-                return Some(range_usize(start, from + 1));
+            let before = text[from..from + at].trim_end();
+            let start = before.strip_suffix('{').map(|before| from + before.len());
+            from += at + "/*".len();
+            if let Some(start) = start {
+                let close = text[from..].find("*/");
+                from = close.map_or(text.len(), |close| from + close + "*/".len());
+                let behind = text[from..].trim_start();
+                if behind.starts_with('}') {
+                    return Some(range_usize(start, text.len() - behind.len() + 1));
+                }
             }
             self.no_comment_before = from;
         }
@@ -213,8 +220,14 @@ impl BareBrace {
         } else if let Some(whole) = whole
             && let Some(comment) = comment_in(&p.text()[whole])
         {
-            let change = (whole, format!("<!--{comment}-->"));
-            p.error_of_word_with_changes("{/* … */}", Place::PageText, whole, [change]);
+            let word = "{/* … */}";
+            if comment.contains("<!--") || comment.contains("-->") {
+                // It would end the comment of Laros early.
+                p.error_of_word(word, Place::PageText, whole);
+            } else {
+                let change = (whole, format!("<!--{comment}-->"));
+                p.error_of_word_with_changes(word, Place::PageText, whole, [change]);
+            }
         } else if let Some((name, len)) = name_in_braces(braces) {
             let range = range_usize(self.at, self.at + len);
             let right = format!("@{{{name}}}");

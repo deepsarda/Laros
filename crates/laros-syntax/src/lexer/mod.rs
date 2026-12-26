@@ -248,8 +248,32 @@ pub(crate) fn scan_refused_comment(src: Src<'_>, start: usize) -> (usize, bool, 
         (start..=bytes.len()).find(|&at| at == bytes.len() || line_break_at(bytes, at))
     };
     let end = close.unwrap_or(bytes.len());
+    if let Some((word, place, len)) = word_behind_a_hash(&src.text[start..end]) {
+        let error = Diagnostic::of_known_word(word, place, src.at(start, start + len));
+        // What stands behind an attribute of Rust's may be code.
+        let skipped = if place == Place::Import {
+            end - start
+        } else {
+            len
+        };
+        return (skipped, false, error);
+    }
     let error = refused_comment_error(src, start, end, close.is_some());
     (end - start, src.text[start..end].contains('\n'), error)
+}
+
+/// What `line`, which would be a comment by its `#`, starts with if that's a word of Rust or C, as its row in
+/// the table of words has it, and how long it is.
+fn word_behind_a_hash(line: &str) -> Option<(&'static str, Place, usize)> {
+    if line.starts_with("#[derive(") {
+        Some(("#[derive(…)]", Place::Declaration, line.find(']')? + 1))
+    } else if line.starts_with("#[test]") {
+        Some(("#[test]", Place::Declaration, "#[test]".len()))
+    } else if line.starts_with("#include") {
+        Some(("#include", Place::Import, "#include".len()))
+    } else {
+        None
+    }
 }
 
 /// The error of the comment as another language writes one from byte `start` to byte `end`, marked at its sign.

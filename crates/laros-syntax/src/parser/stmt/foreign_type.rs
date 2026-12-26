@@ -9,6 +9,7 @@ use laros_diagnostics::words::{self, Place, ReadAs, Topic};
 
 use crate::SyntaxKind;
 use crate::parser::foreign::{is_foreign_word, is_word_before_a_types, tokens_range};
+use crate::parser::stmt::decl::ValueSite;
 use crate::parser::stmt::junk::ends_line;
 use crate::parser::stmt::misplaced;
 use crate::parser::{Parser, decls};
@@ -23,9 +24,9 @@ pub(super) struct ForeignType {
 }
 
 /// The type's declaration at the cursor that's written as in another language, if one stands there.
-/// After its name comes what the other language writes next. A name alone, a `(` and a `:` may follow
-/// two words of a text too, so there the name starts as a type's does.
-pub(super) fn foreign_type_at(p: &mut Parser<'_>) -> Option<ForeignType> {
+/// After its name comes what the other language writes next. In a body, a name alone, a `(` and a `:` may
+/// follow two words of a text too, so there the name starts as a type's does.
+pub(super) fn foreign_type_at(p: &mut Parser<'_>, site: ValueSite) -> Option<ForeignType> {
     let mut word = 0;
     while word < decls::MOST_WORDS && is_word(p, word) && is_word_before_a_types(p.nth_text(word)) {
         word += 1;
@@ -43,7 +44,7 @@ pub(super) fn foreign_type_at(p: &mut Parser<'_>) -> Option<ForeignType> {
         && if declares == "type" {
             is_type_of_words(p, after)
         } else {
-            goes_on(p, after)
+            goes_on(p, after, site)
         };
     is_declared.then_some(ForeignType { declares, word })
 }
@@ -94,13 +95,13 @@ fn is_upper(p: &mut Parser<'_>, n: usize) -> bool {
 
 /// Whether lookahead token `after`, which stands after a type's name, goes on with its declaration
 /// or ends it.
-fn goes_on(p: &mut Parser<'_>, after: usize) -> bool {
+fn goes_on(p: &mut Parser<'_>, after: usize, site: ValueSite) -> bool {
     let may_be = matches!(p.nth(after), SyntaxKind::L_PAREN | SyntaxKind::COLON);
     p.nth(after) == SyntaxKind::L_BRACE
         || (p.nth(after) == SyntaxKind::LT && !p.nth_break_before(after))
         || p.nth_is_contextual_kw(after, "extends")
         || p.nth_is_contextual_kw(after, "implements")
-        || ((may_be || ends_line(p, after)) && is_upper(p, after - 1))
+        || ((may_be || ends_line(p, after)) && (site == ValueSite::File || is_upper(p, after - 1)))
 }
 
 /// Reads the declaration `ty` at the cursor into the node open around it: one error at its words,

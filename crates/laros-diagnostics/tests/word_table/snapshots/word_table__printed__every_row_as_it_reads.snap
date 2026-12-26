@@ -541,7 +541,7 @@ the word stands:
 
 === F008, element
 
-  Fragment (markup)
+  Fragment, React.Fragment (markup)
     You don't need `Fragment` in Laros.
     - Take it out and keep what's inside. You can put as many tags as you like under each other.
 

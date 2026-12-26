@@ -1,16 +1,11 @@
 Elements and page text of other languages.
 
-=== element: Fragment
+=== element: Fragment, React.Fragment
 --- wrong, in a component
-<«Fragment»>
+<«§»>
   <p>a</p>
   <p>b</p>
-</Fragment>
---- wrong
-<«React.Fragment»>
-  <p>a</p>
-  <p>b</p>
-</React.Fragment>
+</§>
 --- corrected
 <p>a</p>
 <p>b</p>
@@ -333,6 +328,7 @@ Markup m = <p>a <b>c</b></p>
 <div><!-- a, b, c --></div>
 --- lookalike
 <p>\{/* a */\}</p>
+<p>Pictures are image/* files, and films are video/* files</p>
 
 === page text: {… && …}
 --- wrong, in a component

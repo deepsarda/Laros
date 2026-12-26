@@ -59,5 +59,7 @@ impl Form {
 /// What the comment in `braces` holds, when that's all that stands in them: ` a note ` for
 /// `{/* a note */}`.
 pub(super) fn comment_in(braces: &str) -> Option<&str> {
-    braces.strip_prefix("{/*")?.strip_suffix("*/}")
+    let inside = braces.strip_prefix('{')?.strip_suffix('}')?.trim();
+    let comment = inside.strip_prefix("/*")?.strip_suffix("*/")?;
+    (!comment.contains("*/")).then_some(comment)
 }

@@ -3,9 +3,9 @@
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    Diagnostic, NoteId,
+    NoteId,
     messages::{S021, S078, S121},
-    words::{self, Place},
+    words::Place,
 };
 
 use crate::SyntaxKind;
@@ -238,9 +238,7 @@ fn parse_start_tag_name(p: &mut Parser<'_>, open: TextRange) -> String {
     let name = bump_tag_name(p);
     let range = range_usize(start, start + name.len());
     if is_fragment(name) {
-        let row = words::row("Fragment", Place::Element).expect("React's fragment has a row");
-        let error = Diagnostic::of_word(row, name, p.anchor(range));
-        p.record(error, range);
+        p.error_of_word(name, Place::Element, range);
     } else if name.contains('.') {
         p.error_at(S121::Dot {}, range);
     } else if name.contains(':') {
