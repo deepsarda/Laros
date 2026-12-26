@@ -206,8 +206,8 @@ impl ItemName {
 
 /// The identity of a declaration: its file, kind, name and container.
 ///
-/// In a valid file `nth` is always `0`. When a file declares the same `(kind, name,
-/// container)` twice, `nth` tells them apart in written order (`0, 1, ...`).
+/// When a file has the same `(kind, name, container)` twice, `nth` tells them apart in written order
+/// (`0, 1, ...`). In a valid file only an `impl` may be there twice: `impl P { … }` and another one.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct ItemKey {
     pub file: FilePath,

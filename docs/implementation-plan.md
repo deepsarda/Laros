@@ -220,7 +220,7 @@ flowchart LR
 
 **To settle before type checking starts:**
 - `FileScope` keeps its errors beside its names, so a changed import error resolves every body of the file again. Split the two first.
-- `BodySourceMap` can't find a pattern from its node. A markup attribute and a named argument have no anchor.
+- A markup attribute and a named argument have no anchor.
 - The spec doesn't name the body's five side tables for broken code, and a lost parameter is recorded in two ways. A refused `where T: X` isn't kept as a constraint.
 - The spec names no kind for constants, config, setup and `impl` methods in the table of Calls, rule 6, and no stage for rule 7.
 - Looking ahead across a string reads the string's text as code (`Parser::nth`).

@@ -1,5 +1,16 @@
 //! Resilient event-driven recursive-descent parser for Laros
 //! (Compiler → 10. The front end → The parser).
+//!
+//! Some modules for code that isn't right have names alike:
+//!
+//! - **`foreign`**: a type and a name written as in another language, wherever the two can stand.
+//!   `foreign_…` in the other folders is one more form of other languages: a declaration, a function, an
+//!   operator, an arm or an attribute.
+//! - **`borrowed`**: a statement that only other languages have, like `try`.
+//! - **`misread`**: what starts a statement in a body and is a variable of another language, like
+//!   `let x = 3`, told from a value and from a line of text.
+//! - **`misplaced`**: what Laros has, where it can't stand.
+//! - **`misspelled`**: a keyword of Laros, spelled wrong.
 
 // Matching a subset of the 200+ `SyntaxKind` variants with a `_ =>` fallback is
 // inherent to recursive-descent token dispatch.

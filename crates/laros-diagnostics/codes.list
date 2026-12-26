@@ -150,7 +150,7 @@ S152  type written as TypeScript writes it: `T[]`, `T | null` or `(name: T) => R
 S153  types joined with `|`, or a type made out of another's fields, like `Pick<User, "id">`, where one type goes  retired
 S154  assignment to something other than a variable, or a field or an item of one
 S155  `?.` in what an assignment changes
-S156  declaration written as in another language, like `let`, `enum` or `int f() { … }`
+S156  declaration written as in another language, like `let`, `enum` or `int f() { … }`  retired
 S157  `import`, `export` or a top-level declaration in a body
 S158  `assert`, `mock` or `provide` outside a `test`  retired
 S159  word or sign of another language, like `switch`, `typeof` or `===`

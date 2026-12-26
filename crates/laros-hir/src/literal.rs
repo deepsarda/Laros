@@ -137,13 +137,6 @@ fn prefixed_value(digits: &str, bits_per_digit: u32) -> Option<f64> {
     Some(first_bits as f64 * scale)
 }
 
-/// Decodes a `PERCENT_LIT` token's text (`40pct`, `12.5pct`): its number, before `pct`.
-#[must_use]
-pub fn decode_percent_token(raw: &str) -> NumberBits {
-    let suffix = laros_syntax::lexer::Unit::Percent.suffix();
-    decode_number_token(raw.strip_suffix(suffix).unwrap_or(raw))
-}
-
 /// The text `written` of a file, each line break in it as `\n`: "line endings may be `\n` or
 /// `\r\n`, and mean the same" wherever one is part of a text (Language specification → Lexical
 /// structure → Source text). A `\r` with no `\n` after it is a character of the text. For a piece of

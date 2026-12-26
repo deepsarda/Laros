@@ -1,10 +1,10 @@
-//! The code table's S rows from S047 on — Syntax: lexical, parser and structural validation
-//! errors. A new S row goes at the end of this file.
+//! The code table's S rows S048 to S097 — Syntax: lexical, parser and structural validation
+//! errors, continued.
 //!
 //! One link of the chain `code/mod.rs` calls `define_codes!` through: this file's rows are
 //! appended to the rows before them, in table order, and handed to the next macro named.
 
-macro_rules! syntax_codes_s047_to_s092 {
+macro_rules! syntax_codes_s048_to_s097 {
     ($next:ident $(, $rest:ident)* ; $($rows:tt)*) => {
         $next! {
             $($rest),* ;

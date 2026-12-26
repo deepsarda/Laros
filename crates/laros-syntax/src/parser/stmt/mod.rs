@@ -5,7 +5,6 @@ mod block_below;
 mod bodies;
 mod body_blocks;
 mod borrowed;
-mod choice_in_words;
 mod contextual;
 mod control;
 mod decl;

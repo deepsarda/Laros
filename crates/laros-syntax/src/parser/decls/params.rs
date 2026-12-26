@@ -16,10 +16,7 @@ use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::typed_name::parse_typed_name;
 use crate::parser::decls::types::at_fields;
 use crate::parser::decls::{parse_attributes, parse_name_def};
-use crate::parser::foreign::{
-    Place, Takes, join_type_errors, parse_type_in_a_mistake, tokens_range, type_at,
-};
-use crate::parser::type_scan::TypeNames;
+use crate::parser::foreign::{Place, Takes, join_type_errors, tokens_range};
 use crate::parser::{Checkpoint, ListItemEnd, Missing, Nest, Parser, expr, parts};
 
 /// Whose parameters a list holds: it decides what one is made of.
@@ -270,8 +267,6 @@ fn parse_param(p: &mut Parser<'_>, site: ParamSite) {
         let dots = p.start();
         p.bump_dots(Some(words::Place::Parameter));
         dots.complete(p, SyntaxKind::ERROR);
-    } else if eat_rest_of_java(p) {
-        return;
     }
     if site == ParamSite::Function && eat_self(p) {
         return;
@@ -322,21 +317,6 @@ fn at_rest(p: &mut Parser<'_>) -> bool {
             p.nth(1),
             SyntaxKind::COMMA | SyntaxKind::R_PAREN | SyntaxKind::EOF
         )
-}
-
-/// Takes Java's `string... rest`, where it stands at the cursor.
-fn eat_rest_of_java(p: &mut Parser<'_>) -> bool {
-    let at_one = type_at(p, 0, TypeNames::Any).is_some_and(|ty| {
-        p.nth(ty.end) == SyntaxKind::PLACEHOLDER && p.nth(ty.end + 1) == SyntaxKind::NAME
-    });
-    if at_one {
-        let param = p.start();
-        parse_type_in_a_mistake(p);
-        p.bump_dots(Some(words::Place::Parameter));
-        parse_name_def(p);
-        param.complete(p, SyntaxKind::ERROR);
-    }
-    at_one
 }
 
 /// Takes the `self`, `&self` or `&mut self` at the cursor, as Python and Rust have it among a method's

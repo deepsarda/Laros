@@ -23,6 +23,7 @@ mod model;
 mod nearest;
 mod new_variable;
 mod pat;
+mod scopes;
 mod setup;
 mod signature;
 mod stmt;

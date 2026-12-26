@@ -243,25 +243,18 @@ fn parse_block_with_wrong_header(p: &mut Parser<'_>) -> bool {
             m.complete(p, SyntaxKind::AFTER_RESPONSE_STMT);
         }
         "effect" if at_parens_then_brace(p, 1) => decl::parse_effect_decl(p),
-        // A `mount` keeps the value it makes: code that runs once and keeps nothing is an `effect`.
-        "mount" if p.nth(1) == SyntaxKind::L_BRACE || at_parens_then_brace(p, 1) => {
+        // Code that runs once and keeps nothing is an `effect`, and a `cleanup` stands right behind what
+        // it cleans up after.
+        word @ ("mount" | "cleanup")
+            if p.nth(1) == SyntaxKind::L_BRACE || at_parens_then_brace(p, 1) =>
+        {
             let m = p.start();
-            let word = p.current_range();
-            p.error_of_word("mount", words::Place::CalledWord, word);
+            let at = p.current_range();
+            p.error_of_word(word, words::Place::CalledWord, at);
             p.bump();
             skip_parens_before_block(p);
             parse_block(p);
             decl::parse_cleanup_clause(p);
-            m.complete(p, SyntaxKind::ERROR);
-        }
-        // What it cleans up after stands before it, and takes it with it.
-        "cleanup" if p.nth(1) == SyntaxKind::L_BRACE || at_parens_then_brace(p, 1) => {
-            let m = p.start();
-            let word = p.current_range();
-            p.error_leftover(word);
-            p.bump();
-            skip_parens_before_block(p);
-            parse_block(p);
             m.complete(p, SyntaxKind::ERROR);
         }
         _ => return false,

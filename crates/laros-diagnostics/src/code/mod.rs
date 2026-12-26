@@ -145,7 +145,7 @@ macro_rules! define_codes {
 #[macro_use]
 mod syntax_s001_to_s046;
 #[macro_use]
-mod syntax_s047_to_s092;
+mod syntax_s048_to_s097;
 #[macro_use]
 mod syntax_s100_to_s119;
 #[macro_use]
@@ -174,7 +174,7 @@ mod config;
 mod markup;
 
 syntax_codes_s001_to_s046! {
-    syntax_codes_s047_to_s092, syntax_codes_s100_to_s119, syntax_codes_s120_to_s139,
+    syntax_codes_s048_to_s097, syntax_codes_s100_to_s119, syntax_codes_s120_to_s139,
     syntax_codes_s140_to_s149, syntax_codes_s150_to_s159, syntax_codes_s160_to_s169,
     syntax_codes_s170_to_s179, syntax_codes_s180_to_s189, syntax_codes_s190_to_s199,
     syntax_codes_s200_to_s209, file_and_name_codes, file_content_codes, config_codes, markup_codes,

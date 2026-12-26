@@ -71,8 +71,9 @@ impl Table {
         }
         for row in shared + 1..=candidate.len() {
             self.fill_row(written, candidate, row);
-            // Every way to the end goes through this row, or swaps two letters over it.
-            if self.least[row] > limit && self.least[row - 1] + 1 > limit {
+            // Every way to the end goes through this row, or swaps two letters over it, which costs as
+            // much as a way through it.
+            if self.least[row] > limit {
                 return Err(TooFar { letters: row });
             }
         }

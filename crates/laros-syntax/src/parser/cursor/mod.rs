@@ -1,9 +1,9 @@
 //! The parser's token cursor: bounded lookahead over the stateless lexer, and the events
 //! it writes (Compiler → The front end → The parser → Its method).
 //!
-//! The parser's state is private to this module and its children: [`Ctx`], the context the
-//! constructs around the cursor set, changes only through [`Parser::with_ctx`]; errors are
-//! recorded through `errors`; nodes are opened through [`Marker`].
+//! What the text, the events and the errors rest on is private to this module and its children: [`Ctx`],
+//! the context the constructs around the cursor set, changes only through [`Parser::with_ctx`]; errors are
+//! recorded through `errors`; nodes are opened through [`Marker`]. The whole parser sees the other fields.
 
 mod amend;
 mod broken_string;

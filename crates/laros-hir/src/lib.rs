@@ -51,9 +51,7 @@ pub use item_tree::{
     Shared, Signature, SpecSource, TokenEntry, TokenGroup, UnionSig, WrittenType, docs_for_item,
     lower_item_tree,
 };
-pub use literal::{
-    DurationUnit, Literal, NumberBits, SizeUnit, decode_percent_token, normalize_markup_text,
-};
+pub use literal::{DurationUnit, Literal, NumberBits, SizeUnit, normalize_markup_text};
 pub use misplaced::misplaced_items;
 pub use new_import::ImportingFile;
 pub use resolve::{

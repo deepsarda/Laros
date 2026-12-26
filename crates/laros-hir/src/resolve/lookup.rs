@@ -12,8 +12,9 @@ use crate::body::ExprId;
 use crate::scope::FileBinding;
 use crate::std_lib::{lookup_std, lookup_std_component};
 
-use super::ctx::{ResolveCtx, Upcoming};
+use super::ctx::ResolveCtx;
 use super::nearest::Wanted;
+use super::scopes::Upcoming;
 use super::words::{is_laros_case, is_word};
 use super::{Resolution, ResolveAnchor};
 

@@ -36,13 +36,6 @@ macro_rules! syntax_codes_s150_to_s159 {
                 count_in_text: false,
                 explain: "`user?.name` reads a field or gives `null`. An assignment has to have a field to change, so its target can't step through a value that may be missing. Inside `if (user != null) { … }`, the value isn't nullable, and `user.name = \"Asha\"` assigns.",
             }
-            S156 {
-                meaning: "declaration written as in another language, like `let`, `enum` or `int f() { … }`",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "Laros has its own form for each declaration of TypeScript, Java and the like. `let`, `const` and `var` are the value's type: `number x = 3`, or `mut number x = 3` for one that changes. A `type` is a `record` when it lists fields, a `union` when it joins types with `|`, and a `newtype` otherwise. An `enum` is a `union` of its names. A `class` is a `record` for its data and an `impl` for its methods. Nothing is taken apart where it's declared: each field or item is read on its own, `string id = todo.id`. A function starts with the word `function`, then the type it returns and its name: `function number area() { … }`. No `fn`, `def`, `async` or `static` stands for that word or before it. There's no `private` or `public` either: other files can import whatever a file declares, and only a function in a server file needs an `export` or an `expose` for that.",
-            }
             S157 {
                 meaning: "`import`, `export` or a top-level declaration in a body",
                 severity: Error,

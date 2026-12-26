@@ -6,10 +6,10 @@
 //!
 //! The last test is the other way round: each of the three as Laros has it has no error.
 
-use laros_diagnostics::{NoteId, messages::S020, words::Place::CalledWord};
+use laros_diagnostics::words::Place::CalledWord;
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, diag, of_word};
+use crate::{Diag, Entry, assert_parse, at, of_word};
 
 /// Texts with `§` for a statement.
 const PLACES: [(Entry, &str); 4] = [
@@ -105,8 +105,8 @@ fn a_cleanup_with_parentheses_is_one_error_at_its_word() {
     assert_none(&wrong, all);
 }
 
-/// "`cleanup` belongs to the `effect` or the `mount` right before it", so with neither above it the
-/// parentheses aren't what's wrong.
+/// "`cleanup` belongs to the `effect` or the `mount` right before it", and with neither above it the error at
+/// its word says so too.
 #[test]
 fn a_cleanup_with_parentheses_and_nothing_above_it_is_one_error_that_never_writes_its_block() {
     let mut wrong = Vec::new();
@@ -114,13 +114,7 @@ fn a_cleanup_with_parentheses_and_nothing_above_it_is_one_error_that_never_write
         for parentheses in PARENTHESES {
             let written = format!("cleanup{parentheses} {{ g(1) }}");
             wrong.extend(differs(place, &written, "effect { g(1) }", |start| {
-                diag(
-                    S020::Leftover {
-                        found: NoteId::Quoted.with(["cleanup"]),
-                    },
-                    start..start + "cleanup".len(),
-                    "cleanup",
-                )
+                no_function(start, "cleanup")
             }));
         }
     }

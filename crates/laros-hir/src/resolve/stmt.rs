@@ -5,10 +5,11 @@ use crate::body::{
 };
 
 use super::ResolveAnchor;
-use super::ctx::{Declared, Enclosing, ResolveCtx};
+use super::ctx::{Enclosing, ResolveCtx};
 use super::init_order::{RootDecls, UseSite, declared_local};
 use super::lookup::{Next, Place};
 use super::member::Holder;
+use super::scopes::Declared;
 
 impl<'a> ResolveCtx<'a> {
     /// Resolves the root block of a component, page, layout or store body: its value

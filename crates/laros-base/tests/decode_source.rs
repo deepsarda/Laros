@@ -1,8 +1,8 @@
 //! Reading a file's bytes as source text (Language specification → Lexical structure → Source
 //! text, "A file that isn't valid UTF-8"; Compiler → The front end → Errors the lexer finds):
 //! each broken byte sequence reads as one U+FFFD by the WHATWG decoder's rule (the longest start
-//! of a character that can't be finished is one U+FFFD), the rest reads as usual, and the first
-//! bad byte is reported with its line, counted from 1 by the `\n`s before it.
+//! of a character that can't be finished is one U+FFFD), the rest reads as usual, and the line of the
+//! first bad byte is reported, counted from 1 by the `\n`s before it.
 
 use laros_base::{BadUtf8, SourceText, decode_source};
 
@@ -10,8 +10,8 @@ fn read(bytes: &[u8]) -> SourceText {
     decode_source(bytes)
 }
 
-fn bad(byte: u8, line: u32) -> Option<BadUtf8> {
-    Some(BadUtf8 { byte, line })
+fn bad(line: u32) -> Option<BadUtf8> {
+    Some(BadUtf8 { line })
 }
 
 #[test]
@@ -41,14 +41,14 @@ fn valid_utf8_reads_as_it_is_with_nothing_reported() {
     );
 }
 
-/// The spec's own example: "byte 0xE9 at line 4 isn't part of any character".
+/// The spec's own example, a Latin-1 `é` on line 4.
 #[test]
 fn a_latin1_byte_on_the_fourth_line_is_one_replacement_named_with_its_line() {
     assert_eq!(
         read(b"line1\nline2\nline3\npre\xE9post"),
         SourceText {
             text: String::from("line1\nline2\nline3\npre\u{FFFD}post"),
-            bad_utf8: bad(0xE9, 4),
+            bad_utf8: bad(4),
         }
     );
 }
@@ -61,7 +61,7 @@ fn a_truncated_four_byte_character_is_one_replacement() {
         read(b"a\xF0\x9F\x98b"),
         SourceText {
             text: String::from("a\u{FFFD}b"),
-            bad_utf8: bad(0xF0, 1),
+            bad_utf8: bad(1),
         }
     );
     // Cut short at the end of the file, and cut short right before a whole character.
@@ -69,14 +69,14 @@ fn a_truncated_four_byte_character_is_one_replacement() {
         read(b"a\xE2\x82"),
         SourceText {
             text: String::from("a\u{FFFD}"),
-            bad_utf8: bad(0xE2, 1),
+            bad_utf8: bad(1),
         }
     );
     assert_eq!(
         read(b"\xF0\x9F\x98\xF0\x9F\x98\x80"),
         SourceText {
             text: String::from("\u{FFFD}😀"),
-            bad_utf8: bad(0xF0, 1),
+            bad_utf8: bad(1),
         }
     );
 }
@@ -87,44 +87,40 @@ fn a_truncated_four_byte_character_is_one_replacement() {
 /// its second byte, so each of its bytes is one U+FFFD.
 #[test]
 fn each_byte_no_character_can_hold_is_one_replacement() {
-    let cases: [(&[u8], &str, u8); 4] = [
-        (b"\x80\x80", "\u{FFFD}\u{FFFD}", 0x80),
-        (b"\xC0\xAF", "\u{FFFD}\u{FFFD}", 0xC0),
-        (b"\xED\xA0\x80", "\u{FFFD}\u{FFFD}\u{FFFD}", 0xED),
-        (
-            b"\xF4\x90\x80\x80",
-            "\u{FFFD}\u{FFFD}\u{FFFD}\u{FFFD}",
-            0xF4,
-        ),
+    let cases: [(&[u8], &str); 4] = [
+        (b"\x80\x80", "\u{FFFD}\u{FFFD}"),
+        (b"\xC0\xAF", "\u{FFFD}\u{FFFD}"),
+        (b"\xED\xA0\x80", "\u{FFFD}\u{FFFD}\u{FFFD}"),
+        (b"\xF4\x90\x80\x80", "\u{FFFD}\u{FFFD}\u{FFFD}\u{FFFD}"),
     ];
-    for (bytes, text, first) in cases {
+    for (bytes, text) in cases {
         assert_eq!(
             read(bytes),
             SourceText {
                 text: String::from(text),
-                bad_utf8: bad(first, 1),
+                bad_utf8: bad(1),
             },
             "{bytes:02X?}"
         );
     }
 }
 
-/// Only the first bad byte is named, on its own line; lines are counted by `\n`, so a `\r\n`
+/// Only the first bad byte's line is named; lines are counted by `\n`, so a `\r\n`
 /// ends one line and a lone `\r` none.
 #[test]
-fn the_first_bad_byte_is_named_and_lines_are_counted_by_line_feeds() {
+fn the_first_bad_bytes_line_is_named_and_lines_are_counted_by_line_feeds() {
     assert_eq!(
         read(b"ok\r\n\xFFx\n\xFE"),
         SourceText {
             text: String::from("ok\r\n\u{FFFD}x\n\u{FFFD}"),
-            bad_utf8: bad(0xFF, 2),
+            bad_utf8: bad(2),
         }
     );
     assert_eq!(
         read(b"a\rb\r\xFF"),
         SourceText {
             text: String::from("a\rb\r\u{FFFD}"),
-            bad_utf8: bad(0xFF, 1),
+            bad_utf8: bad(1),
         }
     );
 }

@@ -52,7 +52,6 @@ ACookie: a cookie
 AMetric: a metric
 ATypeParameter: a type parameter
 ACase: a case
-ADeclaration: a declaration
 AVariable: a variable
 TheKind: the «0»
 AParameter: a parameter

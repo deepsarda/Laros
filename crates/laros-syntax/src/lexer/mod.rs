@@ -41,7 +41,7 @@ pub use units::{DurationUnit, SizeUnit, Unit};
 /// needs no state (The lexers → Eight modes).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Mode {
-    /// Default code mode: names, 28 keywords, literals, operators, `@`.
+    /// Default code mode: names, keywords, literals, operators, `@`.
     Code,
     /// Inside `<tag ...>` or `</tag>`: tag names, attribute names (`class:done`), `=`, `"`, `@{`,
     /// `>`, `/>`.

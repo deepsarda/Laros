@@ -108,7 +108,7 @@ fn a_bytes_edit_with_the_same_text_changes_only_the_files_one_error() {
             what: "another first byte",
             bytes: saved(b"\xE8"),
             errors: vec![not_utf8(1)],
-            reported: &["front_end_diagnostics"],
+            reported: &[],
         },
         Save {
             what: "the same first byte, of a longer sequence",

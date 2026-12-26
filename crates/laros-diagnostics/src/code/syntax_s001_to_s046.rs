@@ -1,5 +1,4 @@
-//! The code table's S rows from S001 to S046 — Syntax: lexical, parser and structural
-//! validation errors. The rest of the S rows are in `syntax_s047_to_s092.rs`.
+//! The code table's S rows S001 to S046 — Syntax: lexical, parser and structural validation errors.
 //!
 //! One link of the chain `code/mod.rs` calls `define_codes!` through: this file's rows are
 //! appended to the rows before them, in table order, and handed to the next macro named.

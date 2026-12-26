@@ -2,14 +2,12 @@
 //! text; Compiler → The front end → Errors the lexer finds).
 //!
 //! A file that isn't valid UTF-8 never reaches the lexer as it is: each broken byte sequence is
-//! read as one U+FFFD, the replacement character, and the file has one error, naming the first
-//! bad byte and its line. The rest of the file reads as usual, so one bad byte costs one error.
+//! read as one U+FFFD, the replacement character, and the file has one error, naming the line of
+//! the first bad byte. The rest of the file reads as usual, so one bad byte costs one error.
 
-/// The first byte of a file that isn't part of any UTF-8 character, and the line it's on.
+/// Where the first byte of a file stands that isn't part of any UTF-8 character.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct BadUtf8 {
-    /// The byte, as the file has it.
-    pub byte: u8,
     /// Its line, counted from 1 by the `\n`s before it.
     pub line: u32,
 }
@@ -40,7 +38,6 @@ pub fn decode_source(bytes: &[u8]) -> SourceText {
             SourceText {
                 text: String::from_utf8_lossy(bytes).into_owned(),
                 bad_utf8: Some(BadUtf8 {
-                    byte: bytes[error.valid_up_to()],
                     line: u32::try_from(newlines).map_or(u32::MAX, |count| count.saturating_add(1)),
                 }),
             }

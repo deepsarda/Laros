@@ -582,8 +582,6 @@ S154: This can't be changed, because it's only a value
 S155: You can't change something behind a `?.`, because there may be nothing there
     - For a variable of this function, check for `null` first, and then write a `.`, for example: `if (user != null) { user.name = "Asha" }`.
     - For one of a component or a store, copy it first, and then set a changed copy, for example: `User? current = user`, and then `if (current != null) { user = current.with(name: "Asha") }`.
-S156: Laros has no `«word»`
-    - «fix»
 S157.declaration: `«word»` only works at the top level of a file, not inside something else
     - Move it out, above or below what it's in now.
 S157.import: `import` only works at the top level of a file, not inside something else

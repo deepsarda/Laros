@@ -69,14 +69,9 @@ pub fn walk_body<V: BodyVisitor>(visitor: &mut V, body: &Body) {
 pub fn walk_signature_entries<V: BodyVisitor>(visitor: &mut V, body: &Body) {
     let entries = &body.signature_entries;
     visit_args(visitor, body, entries.attr_args.iter().map(|e| &e.args));
-    for &param in &body.params {
-        let (attr_args, defaults) = (&entries.param_attr_args, &entries.param_defaults);
-        visit_member_code(visitor, body, param, attr_args, defaults);
-    }
-    for &field in &body.fields {
-        let (attr_args, defaults) = (&entries.field_attr_args, &entries.field_defaults);
-        visit_member_code(visitor, body, field, attr_args, defaults);
-    }
+    let (params, fields) = (&entries.param_attr_args, &entries.field_attr_args);
+    visit_members(visitor, body, &body.params, params, &entries.param_defaults);
+    visit_members(visitor, body, &body.fields, fields, &entries.field_defaults);
     let union = entries.union_attr_args.iter().map(|e| &e.args);
     visit_args(visitor, body, union);
     visit_args(visitor, body, entries.env_attr_args.iter().map(|e| &e.args));
@@ -93,29 +88,24 @@ fn visit_args<'b, V: BodyVisitor>(
     }
 }
 
-/// Visits the code standing in one parameter or field, `member`: its attributes' arguments,
-/// then its default.
-fn visit_member_code<V: BodyVisitor>(
+/// Visits the code standing in each of the parameters or fields `members`: its attributes'
+/// arguments, then its default. Both lists are in the members' order.
+fn visit_members<V: BodyVisitor>(
     visitor: &mut V,
     body: &Body,
-    member: LocalId,
+    members: &[LocalId],
     attr_args: &[MemberAttrArgs],
     defaults: &[(LocalId, ExprId)],
 ) {
-    let own = attr_args.iter().filter(|entry| entry.member == member);
-    visit_args(visitor, body, own.map(|entry| &entry.args));
-    visit_default(visitor, body, member, defaults);
-}
-
-/// Visits the default of the parameter or field `member`, if it has one.
-fn visit_default<V: BodyVisitor>(
-    visitor: &mut V,
-    body: &Body,
-    member: LocalId,
-    defaults: &[(LocalId, ExprId)],
-) {
-    for &(_, default) in defaults.iter().filter(|&&(local, _)| local == member) {
-        visitor.visit_expr(body, default);
+    let mut attr_args = attr_args.iter().peekable();
+    let mut defaults = defaults.iter().peekable();
+    for &member in members {
+        while let Some(entry) = attr_args.next_if(|entry| entry.member == member) {
+            visit_args(visitor, body, std::iter::once(&entry.args));
+        }
+        if let Some(&(_, default)) = defaults.next_if(|(local, _)| *local == member) {
+            visitor.visit_expr(body, default);
+        }
     }
 }
 
@@ -418,9 +408,12 @@ pub fn walk_inner_body<V: BodyVisitor>(visitor: &mut V, body: &Body, ib_id: Inne
         if let Some(ret) = ib.return_type {
             visitor.visit_type_ref(body, ret);
         }
+        let mut defaults = ib.param_defaults.iter().peekable();
         for &(param, ty) in &ib.params {
             visitor.visit_type_ref(body, ty);
-            visit_default(visitor, body, param, &ib.param_defaults);
+            if let Some(&(_, default)) = defaults.next_if(|(local, _)| *local == param) {
+                visitor.visit_expr(body, default);
+            }
         }
         for &ty in ib.clauses.iter().flat_map(ClauseTypes::written) {
             visitor.visit_type_ref(body, ty);

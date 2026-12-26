@@ -124,28 +124,12 @@ fn parse_without_parens(p: &mut Parser<'_>, from: Checkpoint, name: Option<TextR
     }
 }
 
-/// Whether several types stand from the cursor to its line's end, or what's a declaration of its own:
-/// `string | number`, `"small" | "large"`, `{ name: string }`.
+/// Whether several types stand at the cursor, or what's a declaration of its own: `string | number`,
+/// `"small" | "large"`, `{ name: string }`.
 fn at_several_types(p: &mut Parser<'_>) -> bool {
-    if matches!(p.current(), SyntaxKind::L_BRACE | SyntaxKind::STRING_OPEN) {
-        return true;
-    }
-    let mut depth = 0usize;
-    let mut n = 0;
-    while depth > 0 || n == 0 || !ends_line(p, n) {
-        if n > 0 && p.nth_break_before(n) && dispatch::decl_word_at(p, n).is_some() {
-            return false; // a bracket left open
-        }
-        match p.nth(n) {
-            SyntaxKind::EOF => return false,
-            _ if depth == 0 && matches!(p.nth_text(n), "|" | "&") => return true,
-            SyntaxKind::L_PAREN | SyntaxKind::L_BRACE | SyntaxKind::LT => depth += 1,
-            SyntaxKind::R_PAREN | SyntaxKind::R_BRACE | SyntaxKind::GT => {
-                depth = depth.saturating_sub(1);
-            }
-            _ => {}
-        }
-        n += 1;
-    }
-    false
+    let first = p.scan_type_lookahead(0).unwrap_or(1);
+    matches!(
+        p.current(),
+        SyntaxKind::L_BRACE | SyntaxKind::STRING_OPEN | SyntaxKind::PIPE
+    ) || matches!(p.nth(first), SyntaxKind::PIPE | SyntaxKind::REFUSED_BIT_AND)
 }

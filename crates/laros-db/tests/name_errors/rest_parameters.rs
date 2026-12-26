@@ -5,8 +5,8 @@
 use laros_diagnostics::words::Place;
 
 use crate::{
-    Expected, assert_declares, assert_errors, no_foreign_type, no_type_parameter, not_laros,
-    of_word, unknown_or_text,
+    Expected, assert_declares, assert_errors, leftover, no_foreign_type, no_type_parameter,
+    not_laros, of_word, unknown_or_text,
 };
 
 const LR: &str = "lib/a.lr";
@@ -18,11 +18,10 @@ fn no_rest() -> Expected {
 }
 
 /// Rest parameters, the names they declare, marked, and the types of another language in them.
-const RESTS: [(&str, &str, &[&str]); 4] = [
+const RESTS: [(&str, &str, &[&str]); 3] = [
     ("«...»rest", "«rest»", &[]),
     ("«...»rest: number[]", "«rest»", &[]),
     ("«...»others: «Array»<string>", "«others»", &["Array"]),
-    ("string«...» rest", "«rest»", &[]),
 ];
 
 /// Each list whose parameters a body reads, with `§` for the parameter and `¤` for its names.
@@ -60,13 +59,16 @@ fn the_names_of_a_rest_parameter_are_declared_and_no_others() {
             .chain([unknown_or_text("wrong1")])
             .collect();
         for (path, text) in PLACES {
-            // Java's isn't read as a lambda's.
-            if written.starts_with("string") && text.contains("each((") {
-                continue;
-            }
             assert_declares((path, text), (written, "number other"), names, &errors);
         }
     }
+}
+
+/// Java's has no reader of its own: the `...` doesn't fit there, and no name in the body is a second error.
+#[test]
+fn a_rest_parameter_as_in_java_is_one_error_at_its_dots() {
+    let text = "function void f(string«...» rest) { log.info(rest, wrong1) }\n";
+    assert_errors(&[(LR, text)], &[leftover("...")]);
 }
 
 #[test]

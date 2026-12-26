@@ -386,13 +386,7 @@ fn a_file_with_a_character_cut_short_reads_it_as_one_replacement_with_one_error(
         &*file.text(&db),
         "function number one() { return 1 }\n<!-- a\u{FFFD}b -->\n"
     );
-    assert_eq!(
-        file.bad_utf8(&db),
-        Some(BadUtf8 {
-            byte: 0xF0,
-            line: 2
-        })
-    );
+    assert_eq!(file.bad_utf8(&db), Some(BadUtf8 { line: 2 }));
     assert_eq!(
         printed(&placed_diagnostics(&db, CommandKind::Check)),
         vec![error(S001 { line: 2 }, "lib/bytes.lr", None)]

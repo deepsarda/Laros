@@ -110,8 +110,6 @@ macro_rules! file_and_name_notes {
             ATypeParameter => "a type parameter",
             /// A case of a union with no name.
             ACase => "a case",
-            /// A declaration of a kind that names nothing in the file's scope.
-            ADeclaration => "a declaration",
 
             /// A value that has a name, whether it can change or not, for the name's first letter.
             AVariable => "a variable",

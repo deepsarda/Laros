@@ -4,8 +4,8 @@
 use laros_base::Name;
 use laros_diagnostics::{Code, words::Place};
 use laros_hir::{
-    BodyOwner, ElseBranch, Expr, Literal, MarkupChild, NumberBits, Pat, Path, Stmt,
-    decode_percent_token, lower_body, lower_item_tree, normalize_markup_text,
+    BodyOwner, ElseBranch, Expr, Literal, MarkupChild, NumberBits, Pat, Path, Stmt, lower_body,
+    lower_item_tree, normalize_markup_text,
 };
 use laros_syntax::parse_file;
 
@@ -139,13 +139,6 @@ fn multiline_string_dedent_markup_whitespace_and_broken_match_pat() {
 
 #[test]
 fn percent_literals_decode_to_exact_numeric_values() {
-    assert_eq!(decode_percent_token("40pct"), NumberBits::from_f64(40.0));
-    assert_eq!(decode_percent_token("12.5pct"), NumberBits::from_f64(12.5));
-    assert_eq!(
-        decode_percent_token("1_000.25pct"),
-        NumberBits::from_f64(1000.25)
-    );
-
     let src = concat!(
         "function void pcts() {\n",
         "  Percent a = 40pct\n",
