@@ -2,6 +2,7 @@
 //! code, and the second, indentation-guided parse.
 
 mod addresses_that_stand_alone;
+mod bodies_that_lost_their_opening_brace;
 mod brackets_lost_or_left_over;
 mod brackets_open_before_a_blocks_brace;
 mod broken_input_parses_losslessly;

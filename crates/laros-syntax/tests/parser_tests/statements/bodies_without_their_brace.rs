@@ -7,7 +7,7 @@
 use laros_diagnostics::messages::S022;
 
 use super::{no_braces, no_braces_around};
-use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
+use crate::{Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
 #[test]
 fn a_statement_in_the_blocks_place_is_the_body_and_the_next_line_is_not() {
@@ -62,66 +62,56 @@ fn a_statement_in_a_timers_blocks_place_is_its_body() {
     );
 }
 
-/// The error at the `nth` `}`, which is left over.
-fn closes_nothing(entry: Entry, input: &str, nth: usize) -> Diag {
-    diag(
-        S022 {
-            close: "}",
-            open: "{",
-        },
-        at(input, "}", nth),
-        "}",
-    )
-    .with_its_edit(entry, input)
-}
-
-/// "A closing bracket that the text around it can't use is one error of its own" (Compiler → 10.
-/// The front end → The parser → Recovery, item 2).
+/// The `}` closes the block whose `{` is missing (Compiler → 10. The front end → The parser → Recovery,
+/// item 4), so it isn't one too many, and the lines below it stay in the function.
 #[test]
-fn a_block_that_lost_its_opening_brace_leaves_its_closing_one_over() {
-    for (entry, input, header, word, nth) in [
-        (Entry::Body, "if (a)\n  g()\n}\nb()\n", "if (a)", "if", 0),
+fn a_block_that_lost_only_its_opening_brace_is_one_error() {
+    for (entry, input, header, word) in [
+        (Entry::Body, "if (a)\n  g()\n}\nb()\n", "if (a)", "if"),
         (
             Entry::Body,
             "if (a) { g() } else\n  h()\n}\nb()\n",
             "else",
             "else",
-            1,
         ),
-        // The one left over closes the function, so its own `}` closes nothing.
         (
             Entry::File,
             "function void f(boolean a) {\n  if (a) { g() } else h() }\n  b()\n}\n",
             "else",
             "else",
-            2,
+        ),
+        (
+            Entry::Body,
+            "if (a) { g() } else h() }\nb()\n",
+            "else",
+            "else",
         ),
     ] {
-        assert_errors(
-            entry,
-            input,
-            &[
-                no_braces(input, header, word),
-                closes_nothing(entry, input, nth),
-            ],
-        );
+        let expected = [no_braces(input, header, word)];
+        let checked = assert_errors(entry, input, &expected);
+        assert_eq!(checked.found, expected, "{input:?}");
     }
 }
 
-/// On one line, the `{` that's missing is the error that's shown, and the `}` left over is found too.
+/// The `;` ends the block, as in C, so the `}` behind the next statement is left over. On one line, the `{`
+/// that's missing is the error that's shown, and the `}` is found too.
 #[test]
-fn a_block_that_lost_its_opening_brace_on_one_line_shows_the_brace_that_is_missing() {
-    for (input, header, word, nth) in [
-        ("if (a) g(); h() }\nb()\n", "if (a)", "if", 0),
-        ("if (a) { g() } else h() }\nb()\n", "else", "else", 1),
-    ] {
-        let found = [
-            no_braces(input, header, word),
-            closes_nothing(Entry::Body, input, nth),
-        ];
-        let checked = assert_errors(Entry::Body, input, &found[..1]);
-        assert_eq!(checked.found, found, "{input:?}");
-    }
+fn a_semicolon_ends_a_block_without_braces_so_a_brace_behind_the_next_statement_closes_nothing() {
+    let input = "if (a) g(); h() }\nb()\n";
+    let found = [
+        no_braces(input, "if (a)", "if"),
+        diag(
+            S022 {
+                close: "}",
+                open: "{",
+            },
+            at(input, "}", 0),
+            "}",
+        )
+        .with_its_edit(Entry::Body, input),
+    ];
+    let checked = assert_errors(Entry::Body, input, &found[..1]);
+    assert_eq!(checked.found, found);
 }
 
 /// An `else` ends a `return` that gives nothing, as a line's end does.

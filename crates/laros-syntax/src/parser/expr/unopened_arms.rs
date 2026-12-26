@@ -3,28 +3,12 @@
 //! were written with. The bodies of an `if` and of a loop are [read so too](crate::parser::stmt).
 
 use crate::SyntaxKind;
+use crate::parser::Parser;
 use crate::parser::expr::arm_commas::ArmCommas;
 use crate::parser::expr::arms::{directly_in_arms, is_arm_and_no_statement, parse_match_arm};
 use crate::parser::expr::foreign_arms::word_at;
 use crate::parser::lines::LineItems;
 use crate::parser::stmt::StmtList;
-use crate::parser::{Nest, Parser};
-
-/// Whether a `:` stands at the cursor where the `{` of the arms goes, as in Python.
-pub(super) fn at_colon_for_brace(p: &mut Parser<'_>) -> bool {
-    p.at(SyntaxKind::COLON) && !p.current_break_before()
-}
-
-/// Skips the `:` [in place of the `{`](at_colon_for_brace), with one error unless that `is_said`.
-pub(super) fn skip_colon(p: &mut Parser<'_>, is_said: bool) {
-    let err = p.start();
-    if !is_said {
-        let colon = p.current_range();
-        p.error_instead("{", colon);
-    }
-    p.bump();
-    err.complete(p, SyntaxKind::ERROR);
-}
 
 /// Reads the arms at the cursor, straight after a `match`'s header, if one starts there. Their blocks
 /// hold statements of `list`.
@@ -35,19 +19,15 @@ pub(super) fn parse_unopened_arms(p: &mut Parser<'_>, list: StmtList) {
     let Some(header) = p.last_token_range() else {
         return;
     };
-    let header_indent = p.line_indent_width(header.start().into());
     let in_an_arm = directly_in_arms(p);
     let goes_on = |p: &mut Parser<'_>| {
-        let here = p.current_token_start();
-        let may_be_own =
-            !in_an_arm || !p.current_break_before() || p.line_indent_width(here) > header_indent;
+        let may_be_own = !in_an_arm || !p.current_break_before() || p.at_deeper_line(header);
         may_be_own && (word_at(p, 0) || is_arm_and_no_statement(p, 0))
     };
     if !goes_on(p) {
         return;
     }
-    let _ = p.nested(Nest::Block, |p| {
-        p.leave_level_unopened();
+    p.read_unopened(|p| {
         p.arm_lists.push(p.nest.len());
         let mut lines = LineItems::default();
         let mut commas = ArmCommas::default();
@@ -66,25 +46,5 @@ pub(super) fn parse_unopened_arms(p: &mut Parser<'_>, list: StmtList) {
         }
         p.arm_lists.pop();
         commas.report(p);
-        if at_own_close(p) {
-            p.bump();
-        }
     });
-}
-
-/// Whether the `}` at the cursor closes the arms, whose `{` is missing, and not the braces around the
-/// `match`. Those can't close before a bracket or an element in them does. On a line of its own, it's
-/// indented further than the line of their `{`.
-fn at_own_close(p: &mut Parser<'_>) -> bool {
-    if !p.at(SyntaxKind::R_BRACE) {
-        return false;
-    }
-    // The innermost level is the arms' own.
-    let around = p.nest.iter().rev().nth(1).copied();
-    let around = around.filter(|open| open.nest.close() == Some(SyntaxKind::R_BRACE));
-    let here = p.current_token_start();
-    let here = p.line_indent_width(here);
-    around.is_none_or(|open| {
-        p.current_break_before() && here > p.line_indent_width(open.at.start().into())
-    })
 }

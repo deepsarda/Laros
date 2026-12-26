@@ -275,25 +275,19 @@ fn skip_unknown_item(p: &mut Parser<'_>, m: Marker, said: bool) {
     if !p.at(SyntaxKind::EOF) && !skip_string_left_open(p) {
         let message = what_stands_here(p);
         let start = p.checkpoint();
-        let indent = line_indent(p);
+        let indent = p.indent_here();
         skip_statement(p);
         if !said && let Some(range) = p.span_since(start) {
             p.error_at(message, range);
         }
         while !p.at(SyntaxKind::EOF)
             && !dispatch::at_top_level_recovery(p)
-            && !(at_line_of_another_item(p) && line_indent(p) <= indent)
+            && !(at_line_of_another_item(p) && p.indent_here() <= indent)
         {
             p.bump_unit();
         }
     }
     m.complete(p, SyntaxKind::ERROR);
-}
-
-/// The width of the indentation of the cursor's line.
-fn line_indent(p: &mut Parser<'_>) -> usize {
-    let here = p.current_range();
-    p.line_indent_width(here.start().into())
 }
 
 /// Whether the cursor starts a line with a name or a type and a name, or, in an example, with

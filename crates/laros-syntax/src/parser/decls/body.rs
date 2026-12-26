@@ -83,21 +83,14 @@ impl Body {
         }
     }
 
-    /// Reads the body at the cursor, whose `{` is missing, and the `}` after it when
-    /// `at_own_close` says it's the body's.
-    pub(super) fn without_brace(
-        self,
-        p: &mut Parser<'_>,
-        at_own_close: impl FnOnce(&mut Parser<'_>) -> bool,
-    ) {
+    /// Reads the body at the cursor, whose `{` is missing, and [its `}`](Parser::eat_own_close).
+    pub(super) fn without_brace(self, p: &mut Parser<'_>) {
         let node = match self {
             Self::Code | Self::Ui(_) | Self::Test | Self::Store => Some(p.start()),
             _ => None,
         };
         self.items(p);
-        if at_own_close(p) {
-            p.bump();
-        }
+        p.eat_own_close();
         if let Some(block) = node {
             block.complete_unless_empty(p, SyntaxKind::BLOCK);
         }

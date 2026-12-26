@@ -29,6 +29,7 @@ mod stmt;
 mod tag_starts;
 mod type_scan;
 mod unclosed;
+mod unopened;
 mod words;
 
 use std::sync::Arc;

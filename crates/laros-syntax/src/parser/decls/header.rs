@@ -26,7 +26,7 @@ use crate::parser::decls::dispatch;
 use crate::parser::decls::heritage::refuse_heritage;
 use crate::parser::decls::strings::{skip_string_left_open, string_left_open_at};
 use crate::parser::decls::value_as_body;
-use crate::parser::{MAX_NESTING_DEPTH, Missing, Nest, Parser};
+use crate::parser::{MAX_NESTING_DEPTH, Missing, Parser};
 
 /// A declaration's header, from its first word to its body.
 #[derive(Debug)]
@@ -164,10 +164,8 @@ impl Header {
     /// Whether the cursor starts a line indented further than the header's, which isn't another
     /// declaration of the file.
     fn next_line_is_body(&self, p: &mut Parser<'_>) -> bool {
-        p.current_break_before()
-            && !p.at(SyntaxKind::EOF)
+        p.at_deeper_line(self.word)
             && !p.at(SyntaxKind::R_BRACE)
-            && indent_at_cursor(p) > line_indent(p, self.word)
             && !(p.nth(1) == SyntaxKind::NAME && dispatch::decl_word_at(p, 0).is_some())
     }
 
@@ -187,7 +185,7 @@ impl Header {
         if p.indent_recovery.is_some() && open.suspect_indent.is_none() {
             // The first parse read this header as a part of the body above it, so it isn't
             // among the suspects it found. It is one all the same.
-            let indent = Some(line_indent(p, self.word));
+            let indent = Some(p.line_indent_width(word));
             open.suspect_indent = indent;
             open.deepest_suspect = open.deepest_suspect.max(indent);
             p.open_suspects += 1;
@@ -195,11 +193,7 @@ impl Header {
         p.nest.push(open);
         p.note_unclosed(word);
         let from = p.checkpoint();
-        laros_base::maybe_grow(|| {
-            body.without_brace(p, |p| {
-                p.at(SyntaxKind::R_BRACE) && self.at_own_close(p, depth)
-            });
-        });
+        laros_base::maybe_grow(|| body.without_brace(p));
         if on_line {
             p.repeat_errors_since(from);
         }
@@ -215,30 +209,8 @@ impl Header {
     fn at_lone_close(&self, p: &mut Parser<'_>) -> bool {
         p.at(SyntaxKind::R_BRACE)
             && p.current_break_before()
-            && indent_at_cursor(p) == line_indent(p, self.word)
-            && self.at_own_close(p, p.nest.len())
-    }
-
-    /// Whether the `}` at the cursor closes this header's body, whose `{` is missing, or the
-    /// braces around the declaration, the first `depth` openings. One that stands further in than
-    /// the line of the braces around it is the body's. Otherwise the closes are counted: with one
-    /// to spare, or with more of the list after them, the first is the body's.
-    fn at_own_close(&self, p: &mut Parser<'_>, depth: usize) -> bool {
-        let braces = p.nest[..depth]
-            .iter()
-            .filter(|open| matches!(open.nest, Nest::Block | Nest::Map | Nest::Fields));
-        let (around, count) = (braces.clone().next_back().copied(), braces.count());
-        let Some(around) = around else {
-            return true;
-        };
-        if p.current_break_before() && indent_at_cursor(p) > line_indent(p, around.at) {
-            return true;
-        }
-        let mut closes = 1;
-        while closes <= count && p.raw_token(closes).0 == SyntaxKind::R_BRACE {
-            closes += 1;
-        }
-        closes > count || !dispatch::ends_or_starts_item(p, closes)
+            && p.indent_here() == p.line_indent_width(self.word.start().into())
+            && (p.nest.last().copied()).is_none_or(|open| p.at_deeper_line(open.at))
     }
 }
 
@@ -336,16 +308,4 @@ pub(super) fn skip_extra_closes(p: &mut Parser<'_>) {
         p.bump();
     }
     err.complete(p, SyntaxKind::ERROR);
-}
-
-/// The width of the indentation of the cursor's line.
-fn indent_at_cursor(p: &mut Parser<'_>) -> usize {
-    let at = p.current_range();
-    line_indent(p, at)
-}
-
-/// The width of the indentation of the line `at` starts on: each space and each tab counts one
-/// (Recovery, rule 4).
-fn line_indent(p: &Parser<'_>, at: TextRange) -> usize {
-    p.line_indent_width(at.start().into())
 }

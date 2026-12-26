@@ -20,7 +20,7 @@ use crate::parser::expr::if_expr::parse_arm_if;
 use crate::parser::expr::pratt::parse_rest_of_expr;
 use crate::parser::expr::record_map::parse_value_or_block;
 use crate::parser::expr::rest_of_arm::RestOfArm;
-use crate::parser::expr::unopened_arms::{at_colon_for_brace, parse_unopened_arms, skip_colon};
+use crate::parser::expr::unopened_arms::parse_unopened_arms;
 use crate::parser::expr::{
     at_assign_op, at_statement_only, expect_expr_after, expect_expr_in, is_test_word,
     missing_value_at_line_end,
@@ -69,8 +69,8 @@ fn parse_match_as(p: &mut Parser<'_>, list: StmtList, said: bool) -> CompletedMa
     let from = p.checkpoint();
     if header == HeaderEnd::Broken && !p.at(SyntaxKind::L_BRACE) {
         // The `{` missing here is part of the header's one mistake, and its arms aren't.
-        if at_colon_for_brace(p) {
-            skip_colon(p, true);
+        if p.at_colon_for_brace() {
+            p.skip_colon_for_brace();
         }
         parse_unopened_arms(p, list);
     } else {
@@ -111,8 +111,10 @@ fn parse_code_arms(p: &mut Parser<'_>) {
 /// `{ arms }`, whose blocks hold statements of `list`. A `{` that's missing is one error, and the [arms are still read](parse_unopened_arms).
 fn parse_arm_block(p: &mut Parser<'_>, list: StmtList) {
     if !p.at(SyntaxKind::L_BRACE) {
-        if at_colon_for_brace(p) {
-            skip_colon(p, false);
+        if p.at_colon_for_brace() {
+            let colon = p.current_range();
+            p.error_instead("{", colon);
+            p.skip_colon_for_brace();
         } else {
             p.error_expected(Missing::Sign("{"));
         }
