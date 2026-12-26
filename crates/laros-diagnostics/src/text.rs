@@ -147,7 +147,7 @@ fn print_list(list: List, items: &[Arg], source: &dyn Source, line: MessageLine)
         .iter()
         .map(|item| match list {
             List::Quoted => format!("`{}`", item.print(source, line)),
-            List::Bare | List::Lines => item.print(source, line),
+            List::Lines => item.print(source, line),
         })
         .collect();
     if let Some(more) = more {
@@ -156,7 +156,7 @@ fn print_list(list: List, items: &[Arg], source: &dyn Source, line: MessageLine)
     match (list, printed.as_slice()) {
         (_, []) => String::from("nothing"),
         (_, [only]) => only.clone(),
-        (List::Quoted | List::Bare, [init @ .., last]) => {
+        (List::Quoted, [init @ .., last]) => {
             format!("{} and {last}", init.join(", "))
         }
         (List::Lines, all) => all.join("\n"),

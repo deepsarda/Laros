@@ -9,40 +9,29 @@ use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
-use crate::parser::decls::script_function::ahead::ScriptFunction;
 use crate::parser::parts::end_of_type;
 
 /// The type parameters of a declaration.
 #[derive(Debug, Clone, Default)]
-pub(in crate::parser::decls) struct TypeParams<'a> {
-    params: Vec<TypeParam<'a>>,
+pub(in crate::parser::decls) struct TypeParams {
+    params: Vec<TypeParam>,
     /// Whether a `>` closes them.
     pub(in crate::parser::decls) is_closed: bool,
 }
 
 /// One type parameter, by where it stands.
 #[derive(Debug, Clone, Copy)]
-pub(in crate::parser::decls) struct TypeParam<'a> {
+pub(in crate::parser::decls) struct TypeParam {
     /// Where it starts, in bytes: at a word before its name, or at that.
     pub(in crate::parser::decls) start: usize,
     pub(in crate::parser::decls) name: TextRange,
-    text: &'a str,
     /// Its bound and its default.
     pub(in crate::parser::decls) refused: Option<TextRange>,
 }
 
-impl<'a> TypeParams<'a> {
-    pub(in crate::parser::decls) fn iter(&self) -> std::slice::Iter<'_, TypeParam<'a>> {
+impl TypeParams {
+    pub(in crate::parser::decls) fn iter(&self) -> std::slice::Iter<'_, TypeParam> {
         self.params.iter()
-    }
-
-    /// `<T, U>`, or nothing.
-    pub(in crate::parser::decls) fn names(&self) -> String {
-        if self.params.is_empty() {
-            return String::new();
-        }
-        let names: Vec<_> = self.params.iter().map(|param| param.text).collect();
-        format!("<{}>", names.join(", "))
     }
 
     /// Where each bound and each default stands.
@@ -53,10 +42,10 @@ impl<'a> TypeParams<'a> {
 
 /// The type parameters that open with `open`, and the token after them. Where one has a bound, the
 /// `>` may be missing before the `(`.
-pub(in crate::parser::decls) fn type_params_at<'a>(
-    p: &mut Parser<'a>,
+pub(in crate::parser::decls) fn type_params_at(
+    p: &mut Parser<'_>,
     open: Ahead,
-) -> Option<(TypeParams<'a>, Ahead)> {
+) -> Option<(TypeParams, Ahead)> {
     let mut read = TypeParams::default();
     let mut token = code_at(p, open.end);
     loop {
@@ -81,7 +70,7 @@ pub(in crate::parser::decls) fn type_params_at<'a>(
 }
 
 /// The type parameter that starts with `first`, and the token after it.
-fn type_param_at<'a>(p: &mut Parser<'a>, first: Ahead) -> (TypeParam<'a>, Ahead) {
+fn type_param_at(p: &mut Parser<'_>, first: Ahead) -> (TypeParam, Ahead) {
     let mut name = first;
     let mut next = code_at(p, name.end);
     let is_word = matches!(
@@ -91,7 +80,6 @@ fn type_param_at<'a>(p: &mut Parser<'a>, first: Ahead) -> (TypeParam<'a>, Ahead)
     if is_word && next.kind == SyntaxKind::NAME {
         (name, next) = (next, code_at(p, next.end));
     }
-    let text = &p.text()[name.start..name.end];
     let more = next.start;
     let mut end = name.end;
     if starts_bound(p, next) {
@@ -107,7 +95,6 @@ fn type_param_at<'a>(p: &mut Parser<'a>, first: Ahead) -> (TypeParam<'a>, Ahead)
     let param = TypeParam {
         start: first.start,
         name: range_usize(name.start, name.end),
-        text,
         refused: (end > name.end).then(|| range_usize(more, end)),
     };
     (param, next)
@@ -145,22 +132,11 @@ fn after_bounds(p: &mut Parser<'_>, word: Ahead) -> (usize, Ahead) {
     }
 }
 
-/// The type parameters of `function`.
-pub(in crate::parser::decls) fn type_params_of<'a>(
-    p: &mut Parser<'a>,
-    function: &ScriptFunction,
-) -> TypeParams<'a> {
-    let read = function
-        .type_params
-        .and_then(|open| type_params_at(p, open));
-    read.map(|(params, _)| params).unwrap_or_default()
-}
-
 /// The type parameters after `name`, if some stand there, and the token after them.
-pub(in crate::parser::decls) fn after_type_params<'a>(
-    p: &mut Parser<'a>,
+pub(in crate::parser::decls) fn after_type_params(
+    p: &mut Parser<'_>,
     name: TextRange,
-) -> (TypeParams<'a>, Ahead) {
+) -> (TypeParams, Ahead) {
     let next = code_at(p, name.end().into());
     let read = if next.kind == SyntaxKind::LT && !next.break_before {
         type_params_at(p, next)

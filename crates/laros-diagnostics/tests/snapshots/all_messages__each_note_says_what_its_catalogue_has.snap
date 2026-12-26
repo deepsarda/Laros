@@ -3,7 +3,6 @@ source: crates/laros-diagnostics/tests/all_messages.rs
 expression: "notes.collect::<String>()"
 ---
 Names: 
-BareNames: 
 Lines: 
 More: «0» more
 AtTheTopOfThe: at the top of the «0»
@@ -89,7 +88,6 @@ MoveTheImplTo: Move the `impl` to `«0»`.
 OneMoreFileHasOne: 1 more file has one.
 MoreFilesHaveOne: «0» more files have one.
 DidYouMeanTheName: Did you mean `«0»`?
-WriteType: Write `«0»`.
 UseTime: `time.now()` and the date types
 UseResult: `Result`, `?` and `panic`
 UseFormat: `format.…`, `text.compare` or `text.graphemes`
@@ -121,30 +119,8 @@ AnOctalNumber: an octal
 HexDigits: the digits 0 to 9 and a to f
 BinaryDigits: the digits 0 and 1
 OctalDigits: the digits 0 to 7
-PutTheMarkupInAnIf: To show nothing in some case, put the markup in an if: if (…) { <p>…</p> }.
-RemoveReturnAndAddBraces: Remove `return`, and put the markup in braces, like: { <p>…</p> }.
-PutWhatsBelowInAnElse: Remove `return`, and put the markup below in an else.
-PutWhatsBelowInItsBranch: Remove `return`, and put the markup below into the branch it belongs to.
-RemoveReturnOrFindTheItem: Remove `return`: without it, every item shows. To show only one, find it first, like «0».find(…).
-LeaveTheLoop: To leave the loop, write `«0»`.
-LeaveTheLoopAndShowBelow: To leave the loop, write `«0»`. A while shows nothing, so put the markup below it, in an if: if (…) { <p>…</p> }.
-TheLastLineIsTheValue: Remove `return`: a block's value is its last line, so choose there, like: if (…) { … } else { … }.
-PutTheLinesBelowInAnElse: «0», and put the lines below in an else.
-PutTheLinesBelowInTheirBranch: «0», and put the lines below into the branch they belong to.
-WriteTheIf: Write «0».
-WriteTheIfOrInAText: Write «0». In a text, write «1».
-WriteInstead: Write `«0»` instead.
-WriteIt: Write `«0»`.
-WriteItOrInAText: Write `«0»`. In a text, write «1».
-ReadFieldsInTheBody: Write a type and a name, like `Point point`, and read its fields in the body, like `point.x`.
-WriteAParameterForEach: Write a parameter for each prop, like `«0»`.
-WriteAParameterForEachWithTypesFrom: Write a parameter for each prop, like `«0»`, with its type from `«1»`.
-EachTypeFrom: each prop's type from `«0»`, 
-AndThePropAlone: , and `«0»` for `«1».«0»`
-ReadItemsInTheBody: Write a type and a name, like `List<string> items`, and read its items in the body, like `items[0]`.
 Type: type
 ReturnType: return type
-RemoveIt: Remove `«0»`.
 ATheme: a theme
 WriteItBefore: Write `«0»` before `«1»`.
 SpaceBeforeString: Put a space after `«0»`: a name that touches a string tags it.

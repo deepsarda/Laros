@@ -4,7 +4,7 @@
 //! names a field and not a value, is reported as ever. A component's props are in
 //! `components_written_as_in_react.rs`.
 
-use laros_diagnostics::{Arg, NoteId, messages::S108};
+use laros_diagnostics::messages::S108;
 
 use crate::{
     Expected, assert_declares, assert_errors, assert_undeclared, error, unknown, unknown_or_text,
@@ -12,21 +12,31 @@ use crate::{
 
 const LR: &str = "lib/a.lr";
 
-/// `code` on one line, as a message shows it.
-pub(crate) fn on_one_line(code: &str) -> String {
-    code.split_whitespace().collect::<Vec<_>>().join(" ")
+/// The one error over `parts`, which stand for a parameter.
+pub(crate) fn apart(parts: &str) -> Expected {
+    if parts.starts_with('{') {
+        error(S108::ParameterWithBraces {})
+    } else {
+        error(S108::ParameterWithSquareBrackets {})
+    }
 }
 
-/// The one error over `written`, which stands for a parameter.
-fn apart(written: &str) -> Expected {
-    error(S108::Parameter {
-        found: on_one_line(written),
-        fix: if written.starts_with('{') {
-            Arg::from(NoteId::ReadFieldsInTheBody)
-        } else {
-            Arg::from(NoteId::ReadItemsInTheBody)
-        },
-    })
+/// `written`, a value taken apart with its type or its default behind it, with marks around the braces or
+/// the brackets.
+pub(crate) fn marked(written: &str) -> String {
+    let mut depth = 0;
+    let end = written
+        .char_indices()
+        .find_map(|(at, c)| {
+            depth += match c {
+                '{' | '[' => 1,
+                '}' | ']' => -1,
+                _ => 0,
+            };
+            (depth == 0).then_some(at + 1)
+        })
+        .expect("brackets that close");
+    format!("«{}»{}", &written[..end], &written[end..])
 }
 
 /// Each place of a parameter, with `§` for it and `¤` where its names are read.
@@ -74,10 +84,9 @@ fn the_names_of_a_parameters_parts_are_declared_where_the_parameter_would_be() {
         ("[{ id }, [two]]: Props", "«id», «two»"),
     ] {
         for (path, place) in PLACES {
-            let marked = format!("«{written}»");
             assert_declares(
                 (path, place),
-                (&marked, "number other"),
+                (&marked(written), "number other"),
                 names,
                 &[apart(written)],
             );
@@ -99,7 +108,7 @@ fn a_name_that_a_parameters_parts_dont_declare_is_unknown() {
         for (path, place) in PLACES {
             println!("{written} in {place}");
             let file = place
-                .replace('§', &format!("«{written}»"))
+                .replace('§', &marked(written))
                 .replace('¤', &format!("«{name}»"));
             assert_errors(&[(path, &file)], &[apart(written), unknown_or_text(name)]);
         }

@@ -1,14 +1,10 @@
 //! Markers: a node opened in the event list, filled in with its kind when it completes.
 
-use std::sync::Arc;
+use laros_base::TextRange;
 
-use laros_base::{TextRange, TextSize};
-
-use crate::lexer::ts;
-use crate::parser::event::{Event, replay};
+use crate::SyntaxKind;
+use crate::parser::event::Event;
 use crate::parser::{Checkpoint, Parser};
-use crate::tree::GreenRoot;
-use crate::{SyntaxKind, SyntaxNode};
 
 /// An open node whose kind is filled in when it completes. It knows the parser's progress
 /// where it opened, so what the node took is measured from there.
@@ -129,35 +125,6 @@ impl CompletedMarker {
     /// Whether a mistake was found since the node's first token: one in it, straight after it.
     pub(crate) fn has_mistake(self, p: &Parser<'_>) -> bool {
         p.found_mistake_since(self.opened)
-    }
-
-    /// The node as the finished tree has it, and the byte offset that its ranges count from. `None`
-    /// when something was written after it.
-    pub(crate) fn tree(self, p: &Parser<'_>) -> Option<(SyntaxNode, TextSize)> {
-        let events = p.events.get(self.pos as usize..)?;
-        let (mut depth, mut len) = (0_usize, 0_usize);
-        for (at, event) in events.iter().enumerate() {
-            match *event {
-                Event::Start {
-                    kind: SyntaxKind::EOF,
-                    ..
-                }
-                | Event::Tombstone => {}
-                Event::Start { .. } => depth += 1,
-                Event::Token { len: more, .. } | Event::Trivia { len: more, .. } => {
-                    len += usize::from(more);
-                }
-                Event::Finish => depth = depth.checked_sub(1)?,
-            }
-            let is_last = at + 1 == events.len();
-            if (depth == 0) != is_last {
-                return None;
-            }
-        }
-        let start = p.offset().checked_sub(len)?;
-        let node = replay(&p.text()[start..p.offset()], events.to_vec());
-        let node = SyntaxNode::new_root(Arc::new(GreenRoot::new(node)));
-        Some((node, ts(start)))
     }
 
     /// Whether `other` is this same node, so nothing has wrapped it.

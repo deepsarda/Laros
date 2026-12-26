@@ -2,7 +2,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S085, S100, S102, S103, S106, S108, S111, S115, S179, S198, S202},
+    messages::{S020, S085, S100, S102, S103, S106, S111, S115, S198, S202},
 };
 
 use super::super::Entry::{Body, File};
@@ -55,15 +55,6 @@ pub(super) fn rows() -> Vec<Row> {
             File,
             "number «TYPENAME» = 1\n",
         ),
-        row(
-            S108::Parameter {
-                found: "QUOTE",
-                fix: NoteId::WriteAParameterForEach
-                    .with(["component Card(string title, string NAME)"]),
-            },
-            File,
-            "component Card(«{ title, NAME }») { <p>a</p> }\n",
-        ),
         row(S111 { name: "QUOTE" }, File, "tag «TYPENAME»⟦()⟧\n").safe(""),
         row(S115 { found: "QUOTE" }, File, "«@check(CALLS)»\n").not_safe(""),
         row(
@@ -82,17 +73,6 @@ pub(super) fn rows() -> Vec<Row> {
             },
             File,
             "record «NAME» { string a }\n",
-        ),
-        row(
-            S179 {
-                name: "QUOTE",
-                kind: NoteId::AComponent,
-                right: "component TYPENAME(… title)",
-                moved: NoteId::EachTypeFrom.with(["Props"]),
-                rest: "",
-            },
-            File,
-            "⟦function «TYPENAME»({ title }: Props)⟧ { return <p>@{title}</p> }\n",
         ),
         row(
             S198::Limit { name: "QUOTE" },

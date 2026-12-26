@@ -8,32 +8,22 @@
 //!   [`type_end`] where the type after them ends.
 //! - [`parse_parts`] reads them. Each name in them counts as declared, so its uses are no second
 //!   error.
-//! - [`props`] writes a component's as the parameters they are, with what [`prop_types`] finds of
-//!   their types.
-//!
-//! [`value_type`] reads what a value shows of its type, for each message that writes one: a prop's
-//! default has it, and so does any other value whose declaration says none.
 
 mod ahead;
 mod call_type_args;
 mod declaring_lines;
-mod prop_types;
-mod props;
 mod type_end;
-mod value_type;
 
-use laros_diagnostics::{Arg, NoteId, messages::S108};
+use laros_diagnostics::{Message, messages::S108};
 
 use crate::SyntaxKind;
 use crate::parser::parts::type_end::end_of_type_without_value;
-use crate::parser::{Marker, Nest, Parser, decls, note};
+use crate::parser::{Marker, Nest, Parser, decls};
 
 pub(super) use self::ahead::{
     BracketScans, arrow_follows, at_param, awaits_value, end_of_brackets, end_of_part,
     end_of_short_braces, end_of_short_element, end_of_unit, opens_at, type_follows, value_after,
 };
-pub(super) use self::prop_types::PropTypes;
-pub(super) use self::props::{Params, Prop, params_for_props, props_at, types_after};
 pub(super) use self::type_end::{after_type, arrow_after_type, end_of_type};
 
 /// What each name in the parts is in the tree.
@@ -162,29 +152,24 @@ fn skip_rest_of_part(p: &mut Parser<'_>, names: Names) {
     names.complete(p, rest, SyntaxKind::ERROR);
 }
 
-/// The parameter taken apart [at the cursor](at_param), into the error node open around it: one
-/// error over its parts, with the type and the default after them. `instead` says what to write,
-/// where it's not one parameter whose fields or items the body reads.
-pub(super) fn parse_param(p: &mut Parser<'_>, instead: Option<Arg>) {
+/// The parameter taken apart [at the cursor](at_param), into the error node open around it, with the type
+/// and the default after it: one error over its parts. `header` is an example of the header they're in, if
+/// that's a component's, a page's or a layout's.
+pub(super) fn parse_param(p: &mut Parser<'_>, header: Option<&'static str>) {
     let from = p.checkpoint();
-    let advice = instead.unwrap_or_else(|| {
-        note(if p.at(SyntaxKind::L_BRACKET) {
-            NoteId::ReadItemsInTheBody
-        } else {
-            NoteId::ReadFieldsInTheBody
-        })
-    });
+    let in_square_brackets = p.at(SyntaxKind::L_BRACKET);
     parse_parts(p, Names::Bare);
+    if let Some(parts) = p.span_since(from) {
+        let message: Message = match header {
+            Some(example) => S108::Component { example }.into(),
+            None if in_square_brackets => S108::ParameterWithSquareBrackets {}.into(),
+            None => S108::ParameterWithBraces {}.into(),
+        };
+        p.error_at(message, parts);
+    }
     skip_type(p);
     if p.at(SyntaxKind::EQ) {
         read_unsaid(p, skip_default);
-    }
-    if let Some(param) = p.span_since(from) {
-        let message = S108::Parameter {
-            found: p.quote(param),
-            fix: advice,
-        };
-        p.error_at(message, param);
     }
 }
 

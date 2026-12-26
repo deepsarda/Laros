@@ -4,8 +4,8 @@
 //! declaration keeps what's right in it.
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S013, S065, S100, S102, S103, S104, S106, S108, S148},
+    NoteId,
+    messages::{S013, S065, S100, S102, S103, S104, S106, S148},
 };
 
 use crate::reads_as::without_trivia;
@@ -371,40 +371,6 @@ fn a_wildcard_or_a_number_where_a_name_goes_is_one_error() {
             digit_first(input, "record 3d", "3d", "Item2"),
             digit_first(input, "component 4c", "4c", "Item2"),
             digit_first(input, "tag 5e", "5e", "Item2"),
-        ],
-    );
-}
-
-#[test]
-fn a_parameter_taken_apart_in_braces_is_one_error_over_what_stands_for_it() {
-    let input = concat!(
-        "function void f({ a, b }) { }\n",
-        "function void g({ c }: Props) { }\n",
-        "function void h(string ok, { d = 1 }) { }\n",
-        "component C({ title }) { <p>a</p> }\n",
-        "component Ok(Props props) { <p>@{props.title}</p> }\n",
-    );
-    let apart = |written: &str, fix: Arg| {
-        diag(
-            S108::Parameter {
-                found: written,
-                fix,
-            },
-            at(input, written, 0),
-            written,
-        )
-    };
-    assert_errors(
-        Entry::File,
-        input,
-        &[
-            apart("{ a, b }", Arg::from(NoteId::ReadFieldsInTheBody)),
-            apart("{ c }: Props", Arg::from(NoteId::ReadFieldsInTheBody)),
-            apart("{ d = 1 }", Arg::from(NoteId::ReadFieldsInTheBody)),
-            apart(
-                "{ title }",
-                NoteId::WriteAParameterForEach.with(["component C(string title)"]),
-            ),
         ],
     );
 }

@@ -1,14 +1,13 @@
 //! `if a === b { … }`: the parentheses that lack are the one error, over the whole condition (Language
 //! specification → Statements → Statements of other languages). An operator that Laros has another for, or
 //! none, has its own error (Lexical structure → Operators and punctuation, both tables), which shows once the
-//! parentheses are there. Between tags the advice writes the condition with Laros's operators.
+//! parentheses are there.
 
 use laros_diagnostics::{NoteId, messages::S065, words::Place::Between};
 
 use super::{partly_in_parentheses, without_parentheses};
 use crate::around::{around, assert_none, differs};
 use crate::markup::not_complete;
-use crate::table_rows::strings_in;
 use crate::{Diag, Entry, assert_errors, at, check, diag, of_word};
 
 /// The word whose header lacks its parentheses, and texts with `§` for that header.
@@ -52,16 +51,6 @@ const OPERATORS: [(&[&str], &str); 6] = [
     (&["instanceof"], "is"),
     (&["?:"], "??"),
 ];
-
-#[test]
-fn every_operator_that_the_parser_writes_in_laros_has_a_case_here() {
-    let source = include_str!("../../../src/parser/loop_text/operators.rs");
-    let rows: Vec<&str> = OPERATORS
-        .iter()
-        .flat_map(|(theirs, laros)| theirs.iter().chain([laros]).copied())
-        .collect();
-    assert_eq!(strings_in(source, "operator_in_laros"), rows);
-}
 
 /// What stands on the right of Laros's `operator`.
 fn right_of(operator: &str) -> &'static str {

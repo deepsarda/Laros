@@ -62,7 +62,7 @@ pub(crate) use self::atoms::parse_path_expr;
 pub(super) use self::brace_scan::start_with_statement;
 pub(crate) use self::condition_decl::{at_let, parse_let};
 pub(super) use self::element_ahead::ElementEnds;
-pub(crate) use self::foreign_infix::{is_infix_word, write_instead};
+pub(crate) use self::foreign_infix::is_infix_word;
 pub(crate) use self::foreign_ops::at_foreign_word;
 pub(crate) use self::lambda::eat_arrow;
 pub(super) use self::own_names::{OwnNames, is_type_of_file};

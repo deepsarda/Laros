@@ -28,7 +28,6 @@ mod recovery;
 mod reserved_keywords;
 mod source_files;
 mod statements;
-mod table_rows;
 mod type_errors;
 mod value_signs;
 mod values_in_text;

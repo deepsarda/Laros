@@ -16,7 +16,7 @@ use crate::parser::foreign::{is_declaring_word, type_at};
 use crate::parser::stmt::bodies::{Bodies, BodyOf};
 use crate::parser::stmt::parens::close_of;
 use crate::parser::stmt::past_parens::skip_rest_of_header;
-use crate::parser::stmt::{StmtList, arent_last, borrowed, control};
+use crate::parser::stmt::{StmtList, borrowed, control};
 use crate::parser::type_scan::TypeNames;
 use crate::parser::{Checkpoint, HeaderEnd, Missing, Parser, decls, expr};
 
@@ -51,10 +51,8 @@ pub(super) fn parse_for_stmt_in(p: &mut Parser<'_>, list: StmtList) {
         p.bump();
     }
     let from = p.checkpoint();
-    let last_outside = p.last_returns.len();
     let header = parse_for_header(p, word);
     in_loop_from(p, from, |p| bodies.parse_after(p, header, BodyOf::For));
-    arent_last(p, last_outside);
     m.complete(p, SyntaxKind::FOR_STMT);
 }
 

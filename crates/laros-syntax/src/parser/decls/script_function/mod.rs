@@ -21,13 +21,10 @@ use crate::parser::decls::parse_name_def;
 use crate::parser::parts::end_of_part;
 use crate::parser::stmt::{self, StmtList};
 
-pub(crate) use self::ahead::{ScriptFunction, constant_function_at, kept_function_at};
-pub(super) use self::ahead::{declared_at, end_of_function};
-pub(super) use self::type_params::{TypeParams, after_type_params, type_params_at, type_params_of};
+pub(super) use self::ahead::declared_at;
+pub(crate) use self::ahead::{ScriptFunction, constant_function_at};
+pub(super) use self::type_params::{TypeParams, type_params_at};
 pub(crate) use self::type_params::{end_of_type_params, opens_params_after};
-
-/// What an advice writes for a type that nothing tells.
-pub(crate) const UNTOLD: &str = "…";
 
 /// Reads the constant at the cursor, whose value is `function`, as the function it's meant to be,
 /// into the node open around it, with one error at its `const`.
@@ -85,7 +82,7 @@ pub(super) fn at_statement_below(p: &mut Parser<'_>) -> bool {
 
 /// Reads the parameters up to byte `end`, each a name with its type after it, as `props: Props`: the
 /// type is an error node, so nothing is said of one that Laros doesn't have.
-pub(super) fn parse_names_alone(p: &mut Parser<'_>, end: usize) {
+fn parse_names_alone(p: &mut Parser<'_>, end: usize) {
     let list = p.start();
     let close = if p.eat(SyntaxKind::L_PAREN) {
         end - ")".len()

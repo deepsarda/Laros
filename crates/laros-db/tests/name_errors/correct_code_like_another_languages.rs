@@ -189,3 +189,24 @@ fn a_value_called_static_above_a_function_has_no_error() {
         ("components/a.component.lr", parameters),
     ]);
 }
+
+/// Right as they stand: a value beside its type, whose name or whose own type arguments stand in brackets,
+/// and a comparison, whose `<` opens none.
+#[test]
+fn a_typed_value_with_type_arguments_or_with_a_comparison_has_no_error() {
+    for declaration in [
+        "Map<string, number> m = make<string, number>(1)",
+        "mut List<Map<string, number>> m = [make<string, number>(1)]",
+        "boolean m = a < b",
+        "List<boolean> m = [a < b, b > a]",
+        "Map<string, dom.HTMLElement> m = make<string, dom.HTMLElement>(1)",
+        "mut List<dom.HTMLElement> m = []",
+        "Map<dom.HTMLElement, dom.Event> m = {}",
+    ] {
+        println!("{declaration}");
+        let file = format!(
+            "function Map<K, V> make<K, V>(number n) {{ return {{}} }}\nfunction void f(number a, number b) {{\n  {declaration}\n  log.info(m, a, b)\n}}\n"
+        );
+        assert_no_errors(&[("lib/a.lr", &file)]);
+    }
+}

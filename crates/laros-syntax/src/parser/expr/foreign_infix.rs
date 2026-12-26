@@ -6,7 +6,7 @@
 //! the end of a statement and the start of one all ask it, so each is the same one error wherever a
 //! value can go on. The tokens that only JavaScript has, like `===` and `&`, are the lexer's to tell.
 
-use laros_diagnostics::{Arg, NoteId, words::Place};
+use laros_diagnostics::words::Place;
 
 use crate::SyntaxKind;
 use crate::parser::expr::pratt::{ReadExpr, binary, parse_right_side};
@@ -220,10 +220,6 @@ pub(super) fn bump_as_counterpart(p: &mut Parser<'_>, operator: SyntaxKind) {
     if let Some(at) = p.span_since(before) {
         p.error_of_word(&p.text()[at], Place::Between, at);
     }
-}
-
-pub(crate) fn write_instead(laros: &str) -> Arg {
-    Arg::Note(NoteId::WriteInstead, [Arg::Text(laros.into())].into())
 }
 
 /// Reads the operator `op` at the cursor, which Laros has nothing alike for, and its right side.

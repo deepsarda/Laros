@@ -5,7 +5,6 @@
 use laros_diagnostics::words;
 
 use crate::SyntaxKind;
-use crate::parser::foreign::laros_type::LarosType;
 use crate::parser::foreign::names::laros_name_in_type;
 use crate::parser::foreign::pair::{After, Pair, Place, Word, is_declaring_word};
 use crate::parser::foreign::report::{report_pair, report_void};
@@ -128,16 +127,15 @@ fn parse_type_of_pair(p: &mut Parser<'_>, ty: TypeAt) {
     }
 }
 
-/// Reads the type at the cursor, which is part of a mistake whose error writes it out as it's
-/// meant, and returns it as Laros writes it. One with a mistake of its own has that one's error.
-pub(crate) fn parse_type_in_a_mistake(p: &mut Parser<'_>) -> Option<LarosType> {
-    let Some(ty) = whole_type_at(p, 0, TypeNames::Any, LtBelow::TypeArgs) else {
-        let _ = decls::parse_type_node(p);
-        return None;
-    };
-    let laros = ty.in_laros(p);
-    parse_type_of_pair(p, ty);
-    Some(laros)
+/// Reads the type at the cursor, which is part of a mistake whose error is about more than it. One
+/// with a mistake of its own has that one's error.
+pub(crate) fn parse_type_in_a_mistake(p: &mut Parser<'_>) {
+    match whole_type_at(p, 0, TypeNames::Any, LtBelow::TypeArgs) {
+        Some(ty) => parse_type_of_pair(p, ty),
+        None => {
+            let _ = decls::parse_type_node(p);
+        }
+    }
 }
 
 /// Takes the `void` at the cursor, or the `void?`, as the type of the name after it, with its error.

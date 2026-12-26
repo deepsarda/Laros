@@ -3,8 +3,8 @@
 //! says.
 
 use laros_base::{TextRange, TextSize};
-use laros_diagnostics::words::{self, Place, QuickFix, RowId, WordRow};
-use laros_diagnostics::{Code, Diagnostic, Edit};
+use laros_diagnostics::words::{self, Place, QuickFix};
+use laros_diagnostics::{Diagnostic, Edit};
 
 use crate::parser::Parser;
 
@@ -13,7 +13,8 @@ impl Parser<'_> {
     /// fix takes the word out, the blanks behind it and a `;` go too.
     pub(in crate::parser) fn error_of_word(&mut self, word: &str, place: Place, at: TextRange) {
         let mut error = Diagnostic::of_known_word(word, place, self.anchor(at));
-        if row_of(&error).is_some_and(|row| row.quick_fix == QuickFix::Swap("")) {
+        let row = error.message.row();
+        if row.is_some_and(|row| row.row().quick_fix == QuickFix::Swap("")) {
             let wide = self.with_blanks_behind(at);
             let semi = self.text()[usize::from(wide.end())..].starts_with(';');
             let end = wide.end() + TextSize::from(u32::from(semi));
@@ -50,20 +51,5 @@ impl Parser<'_> {
         let error = Diagnostic::of_known_word(word, place, self.anchor(at));
         let error = error.with_edit(self.edit_of(changes));
         self.record(error, at);
-    }
-}
-
-/// The row that `error` prints. `None` for one that's about no word of another language.
-pub(in crate::parser) fn row_of(error: &Diagnostic) -> Option<&'static WordRow> {
-    error.message.row().map(RowId::row)
-}
-
-/// Whether `error` is about a statement of another language, or about a keyword that's misspelled, and not
-/// about a sign or a word in a value.
-pub(in crate::parser) fn is_of_statement(error: &Diagnostic) -> bool {
-    match error.code() {
-        Code::S189 => true,
-        Code::S159 => row_of(error).is_none_or(|row| row.place == Place::Statement),
-        _ => false,
     }
 }

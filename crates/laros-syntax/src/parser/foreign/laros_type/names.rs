@@ -57,7 +57,7 @@ impl<'a> Writer<'a> {
                 self.innermost().is_argument = true;
             }
             TypeInLaros::AnyValue => {
-                (self.changed, self.holds_anything) = (true, true);
+                self.changed = true;
                 let example = self.example();
                 let kind = if example == UNTOLD {
                     Kind::Other
@@ -124,13 +124,12 @@ impl<'a> Writer<'a> {
 
     /// What to write for a type that only the reader knows, where a message says that it's one: an
     /// example. In a record that's to be declared, none does, so there it's left out.
-    pub(super) fn example(&mut self) -> &'static str {
+    pub(super) fn example(&self) -> &'static str {
         if self.is_inside_record() {
-            self.is_untold = true;
-            return UNTOLD;
+            UNTOLD
+        } else {
+            EXAMPLE
         }
-        self.has_example = true;
-        EXAMPLE
     }
 
     /// Passes the type arguments that may stand at the next token. With none there, a `>` closes
@@ -164,7 +163,7 @@ impl<'a> Writer<'a> {
 
     /// Writes a `…` for the type that `token` starts, which only the reader knows.
     pub(super) fn write_untold(&mut self, token: Ahead) {
-        (self.changed, self.is_untold) = (true, true);
+        self.changed = true;
         self.write_type(token, UNTOLD, Kind::Other);
     }
 }

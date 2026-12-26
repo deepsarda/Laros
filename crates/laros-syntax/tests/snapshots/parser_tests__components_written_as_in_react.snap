@@ -1,0 +1,111 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (170 bytes, trailing-lf) ===
+export default function Card({ title }) {
+  return <p>{title}</p>
+}
+const Row: React.FC<Props> = ({ label }) => <li>{label}</li>
+component Page2() { <Card title="a" /> }
+=== OUTPUT ===
+SOURCE_FILE@0..170
+  ERROR@0..67
+    KW_EXPORT@0..6 "export"
+    WHITESPACE@6..7 " "
+    NAME@7..14 "default"
+    WHITESPACE@14..15 " "
+    KW_FUNCTION@15..23 "function"
+    WHITESPACE@23..24 " "
+    NAME_DEF@24..28
+      NAME@24..28 "Card"
+    L_PAREN@28..29 "("
+    L_BRACE@29..30 "{"
+    WHITESPACE@30..31 " "
+    NAME@31..36 "title"
+    WHITESPACE@36..37 " "
+    R_BRACE@37..38 "}"
+    R_PAREN@38..39 ")"
+    WHITESPACE@39..40 " "
+    L_BRACE@40..41 "{"
+    NEWLINE@41..42 "\n"
+    WHITESPACE@42..44 "  "
+    KW_RETURN@44..50 "return"
+    WHITESPACE@50..51 " "
+    LT@51..52 "<"
+    ATTR_NAME@52..53 "p"
+    GT@53..54 ">"
+    MARKUP_TEXT@54..61 "{title}"
+    LT_SLASH@61..63 "</"
+    ATTR_NAME@63..64 "p"
+    GT@64..65 ">"
+    NEWLINE@65..66 "\n"
+    R_BRACE@66..67 "}"
+  NEWLINE@67..68 "\n"
+  ERROR@68..128
+    NAME@68..73 "const"
+    WHITESPACE@73..74 " "
+    NAME_DEF@74..77
+      NAME@74..77 "Row"
+    COLON@77..78 ":"
+    WHITESPACE@78..79 " "
+    NAME@79..84 "React"
+    DOT@84..85 "."
+    NAME@85..87 "FC"
+    LT@87..88 "<"
+    NAME@88..93 "Props"
+    GT@93..94 ">"
+    WHITESPACE@94..95 " "
+    EQ@95..96 "="
+    WHITESPACE@96..97 " "
+    L_PAREN@97..98 "("
+    L_BRACE@98..99 "{"
+    WHITESPACE@99..100 " "
+    NAME@100..105 "label"
+    WHITESPACE@105..106 " "
+    R_BRACE@106..107 "}"
+    R_PAREN@107..108 ")"
+    WHITESPACE@108..109 " "
+    FAT_ARROW@109..111 "=>"
+    WHITESPACE@111..112 " "
+    LT@112..113 "<"
+    ATTR_NAME@113..115 "li"
+    GT@115..116 ">"
+    MARKUP_TEXT@116..123 "{label}"
+    LT_SLASH@123..125 "</"
+    ATTR_NAME@125..127 "li"
+    GT@127..128 ">"
+  NEWLINE@128..129 "\n"
+  COMPONENT_DECL@129..169
+    NAME@129..138 "component"
+    WHITESPACE@138..139 " "
+    NAME_DEF@139..144
+      NAME@139..144 "Page2"
+    PARAM_LIST@144..146
+      L_PAREN@144..145 "("
+      R_PAREN@145..146 ")"
+    WHITESPACE@146..147 " "
+    BLOCK@147..169
+      L_BRACE@147..148 "{"
+      WHITESPACE@148..149 " "
+      EXPR_STMT@149..167
+        ELEMENT@149..167
+          START_TAG@149..167
+            LT@149..150 "<"
+            TAG_NAME@150..154 "Card"
+            WHITESPACE@154..155 " "
+            TAG_ATTRIBUTE@155..164
+              ATTR_NAME@155..160 "title"
+              EQ@160..161 "="
+              ATTR_VALUE_STR@161..164
+                STRING_OPEN@161..162 "\""
+                ATTR_TEXT@162..163 "a"
+                STRING_CLOSE@163..164 "\""
+            WHITESPACE@164..165 " "
+            SLASH_GT@165..167 "/>"
+      WHITESPACE@167..168 " "
+      R_BRACE@168..169 "}"
+  NEWLINE@169..170 "\n"
+=== DIAGNOSTICS ===
+S179.component@0..67 "export default function Card({ title }) {\n  return <p>{title}</p>\n}"
+S179.component@68..128 "const Row: React.FC<Props> = ({ label }) => <li>{label}</li>"

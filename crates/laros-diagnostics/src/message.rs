@@ -144,6 +144,12 @@ impl Message {
         }
     }
 
+    /// Whether it's the message `row`, whatever its holes are filled with.
+    #[must_use]
+    pub fn is(&self, row: &MessageRow) -> bool {
+        matches!(self.sentences, Sentences::Own(own) if own == row)
+    }
+
     #[must_use]
     pub const fn code(&self) -> Code {
         match self.sentences {

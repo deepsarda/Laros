@@ -18,9 +18,6 @@ macro_rules! declaration_notes {
             /// A function's.
             ReturnType => "return type",
 
-            /// The fix for what has no place there: `«0»` is the text.
-            RemoveIt => "Remove `«0»`.",
-
             /// `theme dark { … }`.
             ATheme => "a theme",
 

@@ -60,11 +60,6 @@ pub(crate) fn is_word_before_a_types(word: &str) -> bool {
     )
 }
 
-/// Whether `word` is what JavaScript, or Go, Swift, Ruby and Lua, have for no value: `null`.
-pub(crate) fn is_foreign_null(word: &str) -> bool {
-    matches!(word, "undefined" | "nil")
-}
-
 /// Whether `word` is the browser's type of an element, like `HTMLDivElement`.
 pub(crate) fn is_element(word: &str) -> bool {
     word.bytes().all(|byte| byte.is_ascii_alphanumeric())

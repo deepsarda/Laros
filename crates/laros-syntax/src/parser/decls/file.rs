@@ -15,7 +15,7 @@ use crate::parser::decls::no_item::{
     refuse_line_of_another_language, refuse_part_of_a_body, skip_statement, what_stands_here,
 };
 use crate::parser::decls::one_block::OneBlock;
-use crate::parser::decls::react::{self, DefaultExport};
+use crate::parser::decls::react;
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::words_before::{
     refuse_default, refuse_export_list, refuse_words_in_front,
@@ -33,7 +33,7 @@ pub(crate) fn parse_source_file(p: &mut Parser<'_>) {
     let mut lines = Lines::default();
     let mut order = ImportOrder::Imports;
     let mut one_block = OneBlock::of_file(p);
-    let exported = DefaultExport::default();
+    let exported = react::exported_by_default(p.text());
     // Whether the item before the cursor ends in a value, which a `-` below it may subtract from.
     let mut after_value = false;
     while !p.at(SyntaxKind::EOF) {
@@ -68,7 +68,7 @@ pub(crate) fn parse_source_file(p: &mut Parser<'_>) {
             parse_import_decl(p);
             after_value = false;
         } else {
-            let kind = parse_file_item(p, &exported);
+            let kind = parse_file_item(p, exported);
             order.item(kind);
             after_value = matches!(kind, SyntaxKind::VALUE_DECL | SyntaxKind::SETUP_STMT);
         }
@@ -113,23 +113,18 @@ impl ImportOrder {
 /// Parses either a top-level declaration (with optional attributes + `export`/`expose`)
 /// or a top-level setup statement (`pkg.setting = value` / `pkg.init(...)`), and returns its
 /// kind. `exported` is what the file's `export default` names.
-fn parse_file_item<'a>(p: &mut Parser<'a>, exported: &DefaultExport<'a>) -> SyntaxKind {
+fn parse_file_item(p: &mut Parser<'_>, exported: Option<&str>) -> SyntaxKind {
     let from = p.checkpoint();
     let m = p.start();
 
     parse_attributes(p);
     read_misspelled_keyword(p, KeywordPlace::Declaration);
     if let Some(component) = react::component_at(p, exported) {
-        let kind = react::parse_component(p, component);
-        m.complete(p, kind);
-        return kind;
-    }
-    refuse_words_in_front(p);
-    if let Some(class) = react::class_at(p, Some(exported)) {
-        react::parse_class(p, &class);
+        react::parse_component(p, component);
         m.complete(p, SyntaxKind::ERROR);
         return SyntaxKind::ERROR;
     }
+    refuse_words_in_front(p);
     let mut default = false;
     if matches!(p.current(), SyntaxKind::KW_EXPORT | SyntaxKind::KW_EXPOSE) {
         let word = p.current_range();

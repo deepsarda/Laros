@@ -5,7 +5,7 @@
 //! parameter keeps its place, and holds them (Compiler → 10. The front end → Bodies).
 
 use laros_diagnostics::{
-    Arg, Code, NoteId,
+    Code,
     messages::{F007, S108},
 };
 use laros_hir::{BodyOwner, lower_body, lower_item_tree};
@@ -24,13 +24,11 @@ fn assert_apart_and_unknown(path: &str, marked: &str) {
         .into_iter()
         .partition(|at| src[at.clone()].starts_with(['{', '[']));
     let apart = parts.into_iter().map(|at| {
-        let found = &src[at.clone()];
-        let fix = if found.starts_with('{') {
-            NoteId::ReadFieldsInTheBody
+        if src[at.clone()].starts_with('{') {
+            said_at(at, S108::ParameterWithBraces {})
         } else {
-            NoteId::ReadItemsInTheBody
-        };
-        said_at(at, S108::Parameter { found, fix })
+            said_at(at, S108::ParameterWithSquareBrackets {})
+        }
     });
     let unknown = names.into_iter().map(|at| {
         let name = &src[at.clone()];
@@ -108,7 +106,7 @@ fn the_names_of_each_way_to_take_a_parameter_apart_are_declared_in_its_code() {
         ("«{ id: key }»", "key"),
         ("«{ id = 1 }»", "id"),
         ("«{ id, ...rest }»", "[id, rest]"),
-        ("«{ id }: Props»", "id"),
+        ("«{ id }»: Props", "id"),
         ("«[a, b]»", "[a, b]"),
         ("number n, «{ id }»", "[n, id]"),
         ("«{ id }»,\n«[a]»", "[id, a]"),
@@ -124,7 +122,7 @@ fn the_names_of_each_way_to_take_a_parameter_apart_are_declared_in_its_code() {
     }
 }
 
-/// A component's names are its props, so its advice is a parameter for each.
+/// A component's names are its props, so its advice is a header.
 #[test]
 fn the_props_a_component_takes_apart_are_declared_in_its_markup() {
     let (src, places) = unmarked("component C(«{ title }») { <p>@{title}</p> }\n");
@@ -133,9 +131,8 @@ fn the_props_a_component_takes_apart_are_declared_in_its_markup() {
     };
     let expected = [said_at(
         at.clone(),
-        S108::Parameter {
-            found: "{ title }",
-            fix: NoteId::WriteAParameterForEach.with(["component C(string title)"]),
+        S108::Component {
+            example: "component Card(string title, number price)",
         },
     )];
     assert_eq!(errors("lib/c.component.lr", &src), expected);
@@ -188,13 +185,7 @@ fn a_misspelled_use_of_a_name_taken_apart_offers_the_name() {
     };
     let name = "titel";
     let expected = [
-        said_at(
-            parts.clone(),
-            S108::Parameter {
-                found: "{ title }",
-                fix: NoteId::ReadFieldsInTheBody,
-            },
-        ),
+        said_at(parts.clone(), S108::ParameterWithBraces {}),
         said_at(
             inside.clone(),
             F007::Near {
@@ -207,15 +198,12 @@ fn a_misspelled_use_of_a_name_taken_apart_offers_the_name() {
     assert_eq!(errors("lib/a.lr", &src), expected);
 }
 
-/// The one error of the parameter `text`, taken apart at `at`.
+/// The one error of the braces `text`, at `at`, which stand for a parameter.
 fn taken_apart(at: &str, text: &str) -> Found {
     Found {
         at: String::from(at),
         text: String::from(text),
-        ..Found::saying(S108::Parameter {
-            found: text,
-            fix: Arg::from(NoteId::ReadFieldsInTheBody),
-        })
+        ..Found::saying(S108::ParameterWithBraces {})
     }
 }
 
@@ -233,10 +221,7 @@ fn the_names_a_declarations_own_parameter_takes_apart_are_declared_in_its_signat
     let file = resolve_whole_file("lib/a.lr", src);
     assert_eq!(
         file.errors,
-        [
-            taken_apart("3:17", "{ id }: Props"),
-            maybe_a_text("4:19", "wrong"),
-        ]
+        [taken_apart("3:17", "{ id }"), maybe_a_text("4:19", "wrong"),]
     );
     assert_eq!(
         file.names,

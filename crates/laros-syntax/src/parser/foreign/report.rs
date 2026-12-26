@@ -9,7 +9,6 @@ use laros_diagnostics::{
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::foreign::colon_eq::report_colon_value;
-use crate::parser::foreign::names::is_foreign_null;
 use crate::parser::foreign::pair::{After, Pair, Word, go_together};
 use crate::parser::foreign::type_at::{Form, TypeAt, tokens_range};
 use crate::parser::foreign::types_behind::{report_no_type, report_type_behind};
@@ -136,20 +135,4 @@ fn report_type_twice(p: &mut Parser<'_>, pair: Pair, ty: TypeAt, behind: TypeAt)
     let behind = TextRange::new(right.end(), whole.end());
     let right = p.quote(right);
     p.error_with_changes(S104::Twice { right }, whole, [(behind, String::new())]);
-}
-
-/// The one-token value `written` as Laros writes it, so a message never writes what has an error of
-/// its own: `null` for `undefined` or `nil`, and double quotes. `None` for quoted text that they'd change.
-pub(crate) fn value_in_laros(written: &str) -> Option<String> {
-    if is_foreign_null(written) {
-        return Some("null".to_owned());
-    }
-    if written.starts_with('.') {
-        return Some(format!("0{written}"));
-    }
-    let Some(inside) = written.strip_prefix(['\'', '`']) else {
-        return Some(written.to_owned());
-    };
-    let inside = inside.strip_suffix(['\'', '`'])?;
-    (!inside.contains(['"', '$', '\\'])).then(|| format!("\"{inside}\""))
 }

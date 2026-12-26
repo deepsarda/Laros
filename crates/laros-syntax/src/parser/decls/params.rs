@@ -3,7 +3,6 @@
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    Arg, NoteId,
     messages::{S020, S109, S111, S202},
     words,
 };
@@ -20,7 +19,6 @@ use crate::parser::decls::{parse_attributes, parse_name_def};
 use crate::parser::foreign::{
     Place, Takes, join_type_errors, parse_type_in_a_mistake, tokens_range, type_at,
 };
-use crate::parser::parts::Params;
 use crate::parser::type_scan::TypeNames;
 use crate::parser::{Checkpoint, ListItemEnd, Missing, Nest, Parser, expr, parts};
 
@@ -48,12 +46,12 @@ impl ParamSite {
         }
     }
 
-    /// The word that declares it and what it's called, where its body is markup.
-    pub(super) const fn of_markup(self) -> Option<(&'static str, NoteId)> {
+    /// An example of its header, where its body is markup.
+    const fn example_of_markup(self) -> Option<&'static str> {
         match self {
-            Self::Component => Some(("component", NoteId::AComponent)),
-            Self::Page => Some(("page", NoteId::APage)),
-            Self::Layout => Some(("layout", NoteId::ALayout)),
+            Self::Component => Some("component Card(string title, number price)"),
+            Self::Page => Some("page Post(string slug)"),
+            Self::Layout => Some("layout Main(Markup children)"),
             _ => None,
         }
     }
@@ -76,7 +74,7 @@ impl ParamSite {
 /// as in other languages, it returns what's written, and the caller says what to write instead:
 /// that depends on what's declared.
 #[must_use]
-pub(super) fn parse_type_param_list<'a>(p: &mut Parser<'a>) -> Option<TypeParams<'a>> {
+pub(super) fn parse_type_param_list(p: &mut Parser<'_>) -> Option<TypeParams> {
     let start = p.nth_offset(0);
     let open = code_at(p, start);
     let written = type_params_at(p, open)
@@ -160,7 +158,7 @@ pub(super) fn parse_param_list(
     }
     let from = p.checkpoint();
     let empty = p.nth(1) == SyntaxKind::R_PAREN;
-    let closed = parse_params(p, |p| parse_param(p, site, owner));
+    let closed = parse_params(p, |p| parse_param(p, site));
     // A function's header has one error for all of its types.
     if site != ParamSite::Function {
         join_type_errors(p, from);
@@ -207,14 +205,14 @@ fn lacks_its_parens(p: &mut Parser<'_>, site: ParamSite, owner: Option<TextRange
     true
 }
 
-/// The fields of the union's case `owner` in the braces at the cursor, which other languages have there
-/// in place of parentheses.
-pub(super) fn parse_fields_in_braces(p: &mut Parser<'_>, owner: TextRange) {
+/// The fields of a union's case in the braces at the cursor, which other languages have there in place of
+/// parentheses.
+pub(super) fn parse_fields_in_braces(p: &mut Parser<'_>) {
     let _ = p.nested(Nest::Block, |p| {
         let m = p.start();
         p.bump(); // `{`
         parse_fields(p, SyntaxKind::R_BRACE, |p| {
-            parse_param(p, ParamSite::Case, Some(owner));
+            parse_param(p, ParamSite::Case);
         });
         p.expect_close();
         m.complete(p, SyntaxKind::PARAM_LIST);
@@ -232,7 +230,7 @@ pub(crate) fn parse_lambda_param_list(p: &mut Parser<'_>) {
         if p.refused_placeholder_at(0) && !at_rest(p) {
             p.refuse_placeholder();
         } else {
-            parse_param(p, ParamSite::Lambda, None);
+            parse_param(p, ParamSite::Lambda);
         }
     });
 }
@@ -265,9 +263,9 @@ fn parse_params(p: &mut Parser<'_>, param: impl Fn(&mut Parser<'_>)) -> bool {
     closed.unwrap_or(true)
 }
 
-/// One parameter of what's called `owner`: its type and name, then its value or, for a function's,
+/// One parameter: its type and name, then its value or, for a function's,
 /// its own parameters (`void mark(boolean done)`).
-fn parse_param(p: &mut Parser<'_>, site: ParamSite, owner: Option<TextRange>) {
+fn parse_param(p: &mut Parser<'_>, site: ParamSite) {
     if at_rest(p) {
         let dots = p.start();
         p.bump_dots(Some(words::Place::Parameter));
@@ -280,10 +278,7 @@ fn parse_param(p: &mut Parser<'_>, site: ParamSite, owner: Option<TextRange>) {
     }
     let m = p.start();
     if parts::at_param(p) {
-        let advice = site
-            .of_markup()
-            .and_then(|(word, _)| parameter_for_each(p, word, owner));
-        parts::parse_param(p, advice);
+        parts::parse_param(p, site.example_of_markup());
         m.complete(p, SyntaxKind::ERROR);
         return;
     }
@@ -336,7 +331,7 @@ fn eat_rest_of_java(p: &mut Parser<'_>) -> bool {
     });
     if at_one {
         let param = p.start();
-        let _ = parse_type_in_a_mistake(p);
+        parse_type_in_a_mistake(p);
         p.bump_dots(Some(words::Place::Parameter));
         parse_name_def(p);
         param.complete(p, SyntaxKind::ERROR);
@@ -378,21 +373,6 @@ fn refuse_mut(p: &mut Parser<'_>) {
     let err = p.start();
     p.bump();
     err.complete(p, SyntaxKind::ERROR);
-}
-
-/// What to write for the props taken apart at the cursor, in a `word` called `owner`. `None` where
-/// they're the items of a list, or have no names to tell.
-fn parameter_for_each(p: &mut Parser<'_>, word: &str, owner: Option<TextRange>) -> Option<Arg> {
-    let Params { text, types_in } = parts::params_for_props(p)?;
-    let name = owner.map_or("Card", |owner| &p.text()[owner]);
-    let header = Arg::Text(format!("{word} {name}({text})").into());
-    Some(match types_in {
-        Some(ty) => Arg::Note(
-            NoteId::WriteAParameterForEachWithTypesFrom,
-            [header, Arg::Text(ty.into())].into(),
-        ),
-        None => Arg::Note(NoteId::WriteAParameterForEach, [header].into()),
-    })
 }
 
 /// What may follow a parameter's name: its own parameters, or its value.

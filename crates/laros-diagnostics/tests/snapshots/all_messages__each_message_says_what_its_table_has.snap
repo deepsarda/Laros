@@ -454,8 +454,12 @@ S108.braces: Laros doesn't take a value apart into several names
     - To get a field, write it after a dot, for example: `user.name`.
 S108.square-brackets: Laros doesn't take a value apart into several names
     - To get an item of a list, write its position, for example: `names[0]`.
-S108.parameter: `«found»` can't stand in for a parameter, which is a type and a name
-    - «fix»
+S108.parameter-with-braces: Laros doesn't take a value apart into several names
+    - Write one name there, with its type in front, and get its fields after a dot, for example: `(User user) => user.name`.
+S108.parameter-with-square-brackets: Laros doesn't take a value apart into several names
+    - Write one name there, with its type in front, and get each item by its position, for example: `(List<string> names) => names[0]`.
+S108.component: Laros doesn't take a value apart into several names
+    - Write each one with its type in the parentheses, for example: `«example»`.
 S109.default: A «kind» can't have a default
     - Take it out, and give the value where you use it.
       laros fix takes it out
@@ -649,10 +653,26 @@ S178.name: A `newtype` has only a type in its parentheses, and no name
 S178.several-types: A `newtype` is only made of one type
     - To say that something is one of several kinds, write a `union`, for example: `union Size = Small | Large`.
     - To put several values together, write a `record`, for example: `record User { string name; number age }`.
-S179: `«name»` is «kind», written as in React
-    - Write `«right» { … }`, with «moved»its markup in the body and no `return`«rest».
-S180: «whose»'s body has no `return`: its markup stands in it
-    - «fix»
+S179.component: This is how React writes a component. In Laros it has a word of its own
+    - Start with `component`, give each value a type and leave out the `return`, for example: `component Card(string title) { <p>@{title}</p> }`.
+S179.page: This is how React writes a page. In Laros it has a word of its own
+    - Start with `page` and leave out the `return`, for example: `page Home() { <h1>Hello</h1> }`.
+S179.layout: This is how React writes a layout. In Laros it has a word of its own
+    - Start with `layout` and leave out the `return`, for example: `layout Main(Markup children) { <main>@{children}</main> }`.
+S180.last: A «kind» doesn't need a `return`
+    - Take it out, and the parentheses around the tags as well. Everything between the braces shows up by itself.
+      laros fix takes out the `return` and its parentheses, and writes braces behind an `if` that has none; none in a loop, which the word left at its first item
+S180.early: A «kind» doesn't have a `return`, so what's below would show up as well
+    - Take the `return` out, and put everything below in an `else`, for example: `if (loading) { <p>Loading</p> } else { <p>Done</p> }`.
+S180.nothing: A «kind» doesn't need a `return` to show nothing
+    - Put what you want to show in an `if` that says when, for example: `if (open) { <p>Hi</p> }`.
+S180.choice: A «kind» doesn't need a `return` to choose what it shows
+    - Use `if` and `else`, for example: `if (open) { <p>Open</p> } else { <p>Closed</p> }`.
+S180.after-response: `after response` can't give anything back, because the answer has gone out already
+    - Take the `return` out.
+      laros fix takes the `return` out
+S180.after-response-early: `after response` has no `return` to leave it early
+    - Turn the test around, and put the rest inside, for example: `if (count > 0) { sendMail() }`.
 S181: An import can only have one of these: a name, a list in braces, or a `* as`
     - Write two imports, one for each.
       laros fix writes both imports
@@ -664,8 +684,6 @@ S183.address: This address is a text, and its quotes are missing
 S183.path: This path is a text, and its quotes are missing
     - Put it in quotes, for example: `"~/lib/words"`.
       laros fix writes the quotes
-S184: an `after response` block has no `return`: it runs once the answer has gone
-    - «fix»
 S185: CSS doesn't look up a `var(…)` inside `url(…)`, so the picture would never load
     - Put the whole `url("…")` in the variable, for example: `--hero: url("/hero.png")`. Then write only `var(--hero)` here.
 S186: Text over several lines goes between two `"""` in Laros, not between backticks

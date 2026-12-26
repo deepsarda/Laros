@@ -201,12 +201,6 @@ macro_rules! file_and_name_notes {
             /// Below those, a name `«0»` that the file does have, and that's near.
             DidYouMeanTheName => "Did you mean `«0»`?",
 
-            // How a type that's found nowhere is mended (Language specification → Declarations →
-            // Scope).
-
-            /// Another language's name for a type, which Laros writes `«0»`.
-            WriteType => "Write `«0»`.",
-
             // What replaces a JavaScript global (API reference → 3.10 JavaScript globals and what
             // replaces them). Each is code to write, printed in backquotes.
 

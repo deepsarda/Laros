@@ -3,9 +3,26 @@
 //! pages and layouts, rule 8). It has no error, in a body, in markup and as the value that a function
 //! returns.
 
-use super::returns_in_a_body_of_markup::BODIES;
 use crate::around::assert_none;
 use crate::{Entry, assert_parse, check};
+
+/// Files with `§` for a statement in a body of markup.
+const BODIES: [&str; 14] = [
+    "component Card() {\n  §\n}\nrecord R { string s }\n",
+    "component Card() { § }\nnumber n = 1\n",
+    "export component Card(string s) uses Cart {\n  number a = 1\n\n  §\n}\nnumber n = 1\n",
+    "component Card(boolean b) {\n  <p>c</p>\n  if (b) { § }\n}\nnumber n = 1\n",
+    "component Card(boolean b) {\n  if (b) {\n    <p>c</p>\n  } else {\n    §\n  }\n}\nnumber n = 1\n",
+    "component Card(boolean b) {\n  if (b) { <p>c</p> } else if (!b) { § } else { <p>d</p> }\n}\nnumber n = 1\n",
+    "component Card(List<string> l) {\n  for (string s of l; key s) {\n    §\n  }\n}\nnumber n = 1\n",
+    "component Card(number a) {\n  match (a) {\n    1 => { § }\n    _ => <p>c</p>\n  }\n}\nnumber n = 1\n",
+    "component Card(number a, boolean b) {\n  match (a) {\n    1 => {\n      if (b) {\n        §\n      }\n    }\n    _ => <p>c</p>\n  }\n}\nnumber n = 1\n",
+    "page Home() {\n  §\n}\nnumber n = 1\n",
+    "export page Home(string id) {\n  <p>c</p>\n  if (id == \"\") { § }\n}\nnumber n = 1\n",
+    "layout Frame(Markup children) {\n  §\n}\nnumber n = 1\n",
+    "layout Frame(Markup children) {\n  <p>@{children}</p>\n  if (a) { § }\n}\nnumber n = 1\n",
+    "component A() { <p>a</p> }\ncomponent Card() {\n  §\n}\ncomponent B() { <p>b</p> }\n",
+];
 
 /// Tests as Laros writes them.
 const TESTS: [&str; 22] = [
@@ -46,7 +63,7 @@ const CHOICES: [&str; 5] = [
 #[test]
 fn a_correct_choice_in_a_body_of_markup_has_no_error() {
     let mut wrong = Vec::new();
-    for (_, file) in BODIES {
+    for file in BODIES {
         for test in TESTS {
             for choice in CHOICES {
                 let input = file.replace('§', &choice.replace('§', test));

@@ -1,92 +1,66 @@
-//! "A component written as in React is one error over its header, whose advice is the component's
-//! header in Laros, with a parameter for each prop. … Its name isn't to be renamed, it lacks no
-//! return type, and its `return` before the markup is part of the same error" (Language
-//! specification → Declarations → The order of parts). That's a function, or a `const`, `let` or
-//! `var` with a lambda, whose name starts with an uppercase letter and whose body gives markup.
+//! "A component written as in React is one error, which stands for all of it. … What it holds is read
+//! once it starts with that word, so nothing in it is a second error, and its name counts as declared"
+//! (Language specification → Declarations → The order of parts). That's a function, or a `const`, `let` or
+//! `var` with a lambda, whose name starts with an uppercase letter and whose body holds a tag. Which file it
+//! stands in counts too, and `name_errors` has that.
 
 use laros_diagnostics::{
     NoteId,
     messages::{S104, S106, S179},
     words::Place,
 };
-use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
 use crate::type_errors::no_return_type;
 use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag, of_word};
 
-/// The one error over `header`, which starts at `start`. `right` is the header in Laros.
-fn as_in_react(start: usize, header: &str, right: &str) -> Diag {
-    let name = right
-        .split_once("component ")
-        .and_then(|(_, rest)| rest.split(['(', '<']).next())
-        .expect("a component's header");
-    diag(
-        S179 {
-            name,
-            kind: NoteId::AComponent,
-            right,
-            moved: "",
-            rest: "",
-        },
-        start..start + header.len(),
-        header,
-    )
+/// The one error over all of `written`, a component that starts at `start`.
+fn as_in_react(start: usize, written: &str) -> Diag {
+    diag(S179::Component {}, start..start + written.len(), written)
 }
 
-/// The headers of a function, and the component's in Laros.
-#[rustfmt::skip]
-const FUNCTIONS: [(&str, &str); 16] = [
-    ("function Card({ title })", "component Card(string title)"),
-    ("export function Card({ title })", "component Card(string title)"),
-    ("export default function Card({ title })", "component Card(string title)"),
-    ("async function Card({ title })", "component Card(string title)"),
-    ("export default async function Card({ title })", "component Card(string title)"),
-    ("function Card()", "component Card()"),
-    ("function Card({ title = \"x\", count = 1, open = false })", "component Card(string title = \"x\", number count = 1, boolean open = false)"),
-    ("function Card({ title, children })", "component Card(string title, Markup children)"),
-    ("function Card({ title, onSave })", "component Card(string title, void onSave())"),
-    ("function Card({ title, ...rest })", "component Card(string title)"),
-    ("function Card({\n  title,\n  count = 1,\n})", "component Card(string title, number count = 1)"),
-    ("function Card({ title, count }: { title: string; count?: number })", "component Card(string title, number? count)"),
-    ("function Card(props: { title: string; count?: number })", "component Card(string title, number? count)"),
-    ("function Card({ title }: { title: string }): React.ReactNode", "component Card(string title)"),
-    ("function Card(string title)", "component Card(string title)"),
-    ("function Card({ title, note, tags }: {\n  title: string\n  note: string | null\n  tags: string[]\n})", "component Card(string title, string? note, List<string> tags)"),
-];
-
-/// What a function's body is around its markup, which is the component's in Laros too.
-const FUNCTION_BODIES: [&str; 6] = [
-    " { return <p>a</p> }",
-    " {\n  return <p>a</p>;\n}",
-    " {\n  return (\n    <p>a</p>\n  );\n}",
-    " {\n  return (\n    <div>\n      <p>a</p>\n      <Row />\n    </div>\n  )\n}",
-    " {\n  number b = 1\n  return <p>@{b}</p>\n}",
-    " {\n  if (c) { return null }\n  return <p>a</p>\n}",
+/// The headers of a function.
+const FUNCTIONS: [&str; 12] = [
+    "function Card()",
+    "function Card(props)",
+    "function Card({ title })",
+    "export function Card({ title })",
+    "export default function Card({ title })",
+    "async function Card({ title })",
+    "export default async function Card({ title })",
+    "function Card({\n  title,\n  count = 1,\n  ...rest\n})",
+    "function Card({ title }: Props)",
+    "function Card({ title, count }: { title: string; count?: number })",
+    "function Card({ title }: { title: string }): React.ReactNode",
+    "function Card(string title)",
 ];
 
 /// The headers of a constant with a lambda, up to its `=>`.
-#[rustfmt::skip]
-const CONSTANTS: [(&str, &str); 9] = [
-    ("const Card = ({ title }) =>", "component Card(string title)"),
-    ("let Card = ({ title }) =>", "component Card(string title)"),
-    ("var Card = ({ title }) =>", "component Card(string title)"),
-    ("export const Card = ({ title }) =>", "component Card(string title)"),
-    ("const Card = () =>", "component Card()"),
-    ("const Card = ({ title = \"x\", count = 1 }) =>", "component Card(string title = \"x\", number count = 1)"),
-    ("const Card = ({ title, count }: { title: string; count: number }) =>", "component Card(string title, number count)"),
-    ("const Card = (props: { title: string }) =>", "component Card(string title)"),
-    ("const Card: React.FC<{ title: string; count?: number }> = ({ title, count }) =>", "component Card(string title, number? count)"),
+const CONSTANTS: [&str; 7] = [
+    "const Card = () =>",
+    "const Card = ({ title }) =>",
+    "let Card = ({ title }) =>",
+    "var Card = ({ title }) =>",
+    "export const Card = ({ title, count = 1 }) =>",
+    "const Card = ({ title }: { title: string }) =>",
+    "const Card: React.FC<{ title: string; count?: number }> = ({ title, count }) =>",
 ];
 
-/// What follows the `=>`: markup, or a block that returns it.
-const LAMBDA_BODIES: [&str; 6] = [
+/// A body in braces, with what React has in one.
+const BLOCKS: [&str; 6] = [
+    " { return <p>a</p> }",
+    " {\n  return (\n    <p>a</p>\n  );\n}",
+    " {\n  if (!title) return null\n  return <p>{title}</p>\n}",
+    " {\n  const [open, setOpen] = useState(false);\n  return <b onClick={() => setOpen(!open)}>{open ? \"a\" : 'b'}</b>;\n}",
+    " {\n  return (\n    <ul className=\"big\">\n      {/* all of them */}\n      {items.map((item) => (\n        <li key={item.id}>{item.title}</li>\n      ))}\n    </ul>\n  )\n}",
+    " {\n  return <p>Don't &amp; {`a ${title}`}</p>\n}",
+];
+
+/// What a lambda has after its `=>` in place of a block.
+const TAGS: [&str; 3] = [
     " <p>a</p>",
     " (\n  <p>a</p>\n)",
-    " (\n  <div>\n    <p>a</p>\n    <Row />\n  </div>\n);",
-    " { return <p>a</p> }",
-    " {\n  return (\n    <p>a</p>\n  );\n};",
-    " {\n  number b = 1\n  return <p>@{b}</p>\n}",
+    " (\n  <div style={{ color: \"red\" }}>\n    <p>{title}</p>\n    <Row />\n  </div>\n)",
 ];
 
 /// Files with `§` for a whole component.
@@ -97,37 +71,49 @@ const FILES: [&str; 4] = [
     "number n = 1\n\n§\n\nfunction void f() { g() }\n",
 ];
 
-/// Asserts that each of `headers` with each of `bodies` is one error over the header, and that the
-/// declarations around it stay. The advice has "never an `export`, since no file of components, pages or
-/// layouts takes one", so it has none in a server file either.
+/// Asserts that each of `headers` with each of `bodies` is one error over all of it, and that the
+/// declarations around it stay.
 #[track_caller]
-fn assert_one_error_over_the_header(headers: &[(&str, &str)], bodies: &[&str]) {
+fn assert_one_error_over_all<'a>(headers: &[&str], bodies: impl Iterator<Item = &'a str> + Clone) {
     let mut wrong = Vec::new();
+    let mut all = 0;
     for file in FILES {
-        for (header, right) in headers {
-            for body in bodies {
-                for entry in [Entry::File, Entry::ServerFile] {
-                    wrong.extend(differs(
-                        (entry, file),
-                        &format!("{header}{body}"),
-                        &format!("{right} {{ <p>a</p> }}"),
-                        |start| as_in_react(start, header, right),
-                    ));
-                }
+        for header in headers {
+            for body in bodies.clone() {
+                let written = format!("{header}{body}");
+                let right = "component Card() { <p>a</p> }";
+                wrong.extend(differs((Entry::File, file), &written, right, |start| {
+                    as_in_react(start, &written)
+                }));
+                all += 1;
             }
         }
     }
-    assert_none(&wrong, FILES.len() * headers.len() * bodies.len() * 2);
+    assert_none(&wrong, all);
 }
 
 #[test]
-fn a_function_that_returns_markup_is_one_error_over_its_header() {
-    assert_one_error_over_the_header(&FUNCTIONS, &FUNCTION_BODIES);
+fn a_function_that_holds_tags_is_one_error_over_all_of_it() {
+    assert_one_error_over_all(&FUNCTIONS, BLOCKS.into_iter());
 }
 
 #[test]
-fn a_constant_whose_lambda_gives_markup_is_one_error_over_its_header() {
-    assert_one_error_over_the_header(&CONSTANTS, &LAMBDA_BODIES);
+fn a_constant_whose_lambda_holds_tags_is_one_error_over_all_of_it() {
+    assert_one_error_over_all(&CONSTANTS, BLOCKS.into_iter().chain(TAGS));
+}
+
+/// Each is one node, with the name that it declares.
+#[test]
+fn the_trees_of_components_written_as_in_react() {
+    let first = "export default function Card({ title }) {\n  return <p>{title}</p>\n}";
+    let second = "const Row: React.FC<Props> = ({ label }) => <li>{label}</li>";
+    let input = format!("{first}\n{second}\ncomponent Page2() {{ <Card title=\"a\" /> }}\n");
+    assert_parse(
+        "components_written_as_in_react",
+        Entry::File,
+        &input,
+        &[as_in_react(0, first), as_in_react(first.len() + 1, second)],
+    );
 }
 
 /// `export default Card` below its declaration shares what's declared there, so the line declares nothing.
@@ -154,40 +140,6 @@ fn an_export_default_of_a_name_alone_is_one_error() {
         }
     }
     assert_none(&wrong, files.len() * lines.len());
-}
-
-/// Each is a component of the file, with its name and its markup, so what's below reads as usual.
-#[test]
-fn the_errors_of_components_written_as_in_react() {
-    let input = concat!(
-        "export default function Card({ title }) {\n",
-        "  return (\n",
-        "    <p>@{title}</p>\n",
-        "  );\n",
-        "}\n",
-        "const Row = ({ label }) => <li>@{label}</li>\n",
-        "export const List2: React.FC<{ title: string }> = ({ title }) => {\n",
-        "  return <ul><Row label=@{title} /></ul>;\n",
-        "};\n",
-        "component Page2() { <Card title=\"a\" /> }\n",
-    );
-    let error = |header: &str, right: &str| as_in_react(at(input, header, 0).start, header, right);
-    let checked = assert_errors(
-        Entry::File,
-        input,
-        &[
-            error(
-                "export default function Card({ title })",
-                "component Card(string title)",
-            ),
-            error("const Row = ({ label }) =>", "component Row(string label)"),
-            error(
-                "export const List2: React.FC<{ title: string }> = ({ title }) =>",
-                "component List2(string title)",
-            ),
-        ],
-    );
-    assert_eq!(checked.count(SyntaxKind::COMPONENT_DECL), 4);
 }
 
 /// `S106` at a function's name.

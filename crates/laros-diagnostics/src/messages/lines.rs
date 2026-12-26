@@ -168,19 +168,43 @@ messages! {
         }
     }
     S180 {
-        holes: [whose, fix],
-        text: "«whose»'s body has no `return`: its markup stands in it",
-        help: ["«fix»"],
+        Last {
+            holes: [kind],
+            text: "A «kind» doesn't need a `return`",
+            help: ["Take it out, and the parentheses around the tags as well. Everything between the braces shows up by itself."],
+            quick_fix: 0 => "takes out the `return` and its parentheses, and writes braces behind an `if` that has none; none in a loop, which the word left at its first item",
+        }
+        Early {
+            holes: [kind],
+            text: "A «kind» doesn't have a `return`, so what's below would show up as well",
+            help: ["Take the `return` out, and put everything below in an `else`, for example: `if (loading) { <p>Loading</p> } else { <p>Done</p> }`."],
+        }
+        Nothing {
+            holes: [kind],
+            text: "A «kind» doesn't need a `return` to show nothing",
+            help: ["Put what you want to show in an `if` that says when, for example: `if (open) { <p>Hi</p> }`."],
+        }
+        Choice {
+            holes: [kind],
+            text: "A «kind» doesn't need a `return` to choose what it shows",
+            help: ["Use `if` and `else`, for example: `if (open) { <p>Open</p> } else { <p>Closed</p> }`."],
+        }
+        AfterResponse {
+            holes: [],
+            text: "`after response` can't give anything back, because the answer has gone out already",
+            help: ["Take the `return` out."],
+            quick_fix: 0 => "takes the `return` out",
+        }
+        AfterResponseEarly {
+            holes: [],
+            text: "`after response` has no `return` to leave it early",
+            help: ["Turn the test around, and put the rest inside, for example: `if (count > 0) { sendMail() }`."],
+        }
     }
     S182 {
         holes: [],
         text: "You can only make one variable at a time",
         help: ["Write a line for each, with its own type, for example: `number width = 5` and below it `number height = 3`."],
-    }
-    S184 {
-        holes: [fix],
-        text: "an `after response` block has no `return`: it runs once the answer has gone",
-        help: ["«fix»"],
     }
     S195 {
         Counter {

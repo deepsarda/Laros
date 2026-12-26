@@ -14,8 +14,6 @@ use crate::parser::parts::{after_type, end_of_brackets, end_of_type};
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct ScriptFunction {
     pub(in crate::parser::decls) name: TextRange,
-    /// Where the type of its constant starts: `const add: Add = …`.
-    pub(in crate::parser::decls) constant_type: Option<usize>,
     /// The `<` of its type parameters.
     pub(in crate::parser::decls) type_params: Option<Ahead>,
     /// The `(` of its parameters, or its one parameter in `n => …` and `_ => …`.
@@ -53,7 +51,6 @@ pub(in crate::parser::decls) fn declared_at(
     };
     Some(ScriptFunction {
         name,
-        constant_type: None,
         type_params,
         params,
         header_end,
@@ -68,15 +65,9 @@ pub(crate) fn constant_function_at(p: &mut Parser<'_>, n: usize) -> Option<Scrip
         return None;
     }
     let name = p.nth_range(n + 1);
-    kept_function_at(p, name)
-}
-
-/// The function that the constant called `name` keeps, when its value starts as one.
-pub(crate) fn kept_function_at(p: &mut Parser<'_>, name: TextRange) -> Option<ScriptFunction> {
     let mut token = code_at(p, name.end().into());
-    let constant_type = (token.kind == SyntaxKind::COLON).then_some(token.end);
-    if let Some(ty) = constant_type {
-        token = end_of_type(p, ty).next;
+    if token.kind == SyntaxKind::COLON {
+        token = end_of_type(p, token.end).next;
     }
     if token.kind != SyntaxKind::EQ {
         return None;
@@ -111,7 +102,6 @@ pub(crate) fn kept_function_at(p: &mut Parser<'_>, name: TextRange) -> Option<Sc
     let body = code_at(p, header_end);
     Some(ScriptFunction {
         name,
-        constant_type,
         type_params,
         params: value,
         header_end,
@@ -161,24 +151,4 @@ fn after_params(p: &mut Parser<'_>, params: Ahead) -> Option<Ahead> {
     } else {
         after
     })
-}
-
-/// Where the function ends that starts with `word`, if its body is closed.
-pub(in crate::parser::decls) fn end_of_function(p: &mut Parser<'_>, word: Ahead) -> Option<usize> {
-    let mut token = code_at(p, word.end);
-    while token.kind != SyntaxKind::L_PAREN {
-        let goes_on = !token.break_before
-            && (matches!(
-                token.kind,
-                SyntaxKind::NAME | SyntaxKind::QUESTION | SyntaxKind::LT | SyntaxKind::GT
-            ) || token.kind.is_reserved_keyword());
-        if !goes_on {
-            return None;
-        }
-        token = code_at(p, token.end);
-    }
-    let body = after_params(p, token)?;
-    (body.kind == SyntaxKind::L_BRACE)
-        .then(|| end_of_brackets(p, body.start))
-        .flatten()
 }

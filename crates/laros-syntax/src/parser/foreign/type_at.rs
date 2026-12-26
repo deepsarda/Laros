@@ -7,7 +7,6 @@ use crate::lexer::range_usize;
 use crate::parser::Parser;
 use crate::parser::ahead::code_at;
 use crate::parser::foreign::laros_name_of;
-use crate::parser::foreign::laros_type::{LarosType, in_laros, in_laros_by_its_end};
 use crate::parser::parts::{end_of_brackets, end_of_type};
 use crate::parser::type_scan::{LtBelow, TypeNames};
 
@@ -119,15 +118,6 @@ impl TypeAt {
 
     pub(crate) fn range(self, p: &mut Parser<'_>) -> TextRange {
         tokens_range(p, self.start, self.end)
-    }
-
-    /// The type as Laros writes it.
-    pub(crate) fn in_laros(self, p: &mut Parser<'_>) -> LarosType {
-        let written = self.range(p);
-        if self.form == Form::Untold {
-            return in_laros_by_its_end(p, written);
-        }
-        in_laros(p, written)
     }
 }
 

@@ -107,13 +107,11 @@ fn a_return_as_an_arms_value_in_markup_is_the_error_of_one_in_a_body() {
         "}\n",
     );
     let expected = [diag(
-        S180 {
-            whose: NoteId::AComponent,
-            fix: NoteId::RemoveIt.with(["return"]),
-        },
+        S180::Last { kind: "component" },
         at(input, "return", 0),
         "return",
-    )];
+    )
+    .with_its_edit(Entry::File, input)];
     let name = "return_as_an_arms_value_in_markup";
     assert_arms(name, Entry::File, input, 2, &expected);
 }

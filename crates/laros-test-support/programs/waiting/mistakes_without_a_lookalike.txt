@@ -7,8 +7,6 @@ A `?` behind a parameter's name
 A `break` and a `continue` without braces
 A `do` with its `while` behind it
 A `match` without its parentheses
-A `return` around the markup
-A `return` in front of one tag
 A `throw` behind an `if`, without braces
 A `throw` of a text, and one in a lambda
 A `try` with a `finally`
@@ -128,8 +126,6 @@ An arrow in front of a function's braces
 An assignment as a handler
 An attribute or a clause on a function of an interface
 An attribute with `{…}`
-An early `return null`
-An early `return`
 An empty interface that extends another
 An equals sign behind a token's name
 An exported function in a variable
@@ -160,7 +156,6 @@ Props taken apart in the header
 Props with a type, taken apart in the header
 Python's `if` with a `:`
 Records taken apart in a loop
-Several early `return`s
 Several parameters or fields without a type
 Several types with a `|` between them, in every place
 Several variables in a component
@@ -241,15 +236,6 @@ What `T` can be, inside the `< >` of a function
 `onClick={…}`
 `params` taken apart in a page
 `process.env.X`
-`return` around a fragment
-`return` behind an `if` without braces, with nothing below
-`return` in a layout
-`return` in a loop
-`return` in a page
-`return` in the arms of a `match`
-`return` of one of two
-`return` that leaves an `after response` early
-`return` to show nothing
 `self` outside an `impl`
 `setTimeout`
 `string | null`

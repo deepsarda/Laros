@@ -40,11 +40,7 @@ pub(super) fn parse_if_expr(p: &mut Parser<'_>) -> CompletedMarker {
 /// A branch's block holds statements of `list`.
 pub(super) fn parse_arm_if(p: &mut Parser<'_>, list: StmtList) -> CompletedMarker {
     // A branch that's an assignment without its braces is reported for those.
-    let last_outside = p.last_returns.len();
     let chain = Chain::parse(p, list, parse_value_or_target);
-    if !chain.has_else {
-        stmt::arent_last(p, last_outside);
-    }
     let whole = pratt::parse_rest_of_expr(p, chain.first);
     let is_operand = chain.goes_on || !whole.is(chain.first);
     if is_operand || (chain.has_else && chain.value_branch.is_some()) {

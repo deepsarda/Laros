@@ -48,8 +48,6 @@ file_and_name_notes! {
 
     /// Names, each in backquotes: "`a`", "`a` and `b`", "`a`, `b` and `c`".
     Names => "",
-    /// Names as they are: "a", "a and b", "a, b and c".
-    BareNames => "",
     /// Lines of help, one for each thing that the reader could have meant.
     Lines => "",
     /// The end of a list cut short, after "and": how many items it leaves out.
@@ -61,8 +59,6 @@ file_and_name_notes! {
 pub(crate) enum List {
     /// Each in backquotes, the last after "and".
     Quoted,
-    /// As they are, the last after "and".
-    Bare,
     /// As they are, each on a line of its own.
     Lines,
 }
@@ -78,8 +74,6 @@ impl NoteId {
     pub(crate) const fn list(self) -> Option<List> {
         if matches!(self, Self::Names) {
             Some(List::Quoted)
-        } else if matches!(self, Self::BareNames) {
-            Some(List::Bare)
         } else if matches!(self, Self::Lines) {
             Some(List::Lines)
         } else {

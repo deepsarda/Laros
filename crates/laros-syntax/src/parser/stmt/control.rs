@@ -9,9 +9,7 @@ use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
 use crate::parser::stmt::bodies::{Bodies, BodyOf};
 use crate::parser::stmt::missing_if::{at_else_without_if, report_missing_if};
-use crate::parser::stmt::{
-    StmtList, arent_last, borrowed, in_while, misspelled, parens, parse_block_inner,
-};
+use crate::parser::stmt::{StmtList, borrowed, in_while, misspelled, parens, parse_block_inner};
 use crate::parser::{HeaderEnd, Parser, expr};
 
 /// The keyword after an `@` at the cursor, when that `@` is the one rule 6 of **Back to
@@ -58,7 +56,6 @@ pub(super) fn report_stray_at(p: &mut Parser<'_>, at: TextRange, keyword: TextRa
 /// (`elif`, `unless`), which is one error.
 pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
     let mut bodies = Bodies::of_statement_here(p, list);
-    let last_outside = p.last_returns.len();
     let mut open_markers = Vec::new();
     loop {
         let if_m = p.start();
@@ -78,7 +75,6 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
         }
         let is_said = misspelled::read_misspelled_else(p, false);
         if !at_else(p) {
-            arent_last(p, last_outside);
             break;
         }
         let else_m = p.start();

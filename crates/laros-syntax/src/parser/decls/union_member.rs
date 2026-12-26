@@ -142,7 +142,7 @@ fn parse_case(p: &mut Parser<'_>) {
 /// between the fields are all that's wrong, the quick fix writes others.
 fn refuse_fields_in_braces(p: &mut Parser<'_>, case: TextRange) {
     let from = p.checkpoint();
-    parse_fields_in_braces(p, case);
+    parse_fields_in_braces(p);
     let Some(braces) = p.span_since(from) else {
         return;
     };

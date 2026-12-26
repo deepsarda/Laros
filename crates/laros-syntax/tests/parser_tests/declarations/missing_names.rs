@@ -7,10 +7,7 @@
 //! name goes, right behind the word, and everything after it is read as usual. `component(x)` is still a
 //! call.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S020, S108},
-};
+use laros_diagnostics::messages::{S020, S108};
 use laros_syntax::SyntaxKind;
 
 use crate::type_errors::{no_type, type_behind};
@@ -388,10 +385,8 @@ fn a_nameless_component_written_as_in_react_has_the_errors_of_its_parameters_too
                 "",
             ),
             diag(
-                S108::Parameter {
-                    found: "{ title, size = 1 }",
-                    fix: NoteId::WriteAParameterForEach
-                        .with(["component Card(string title, number size = 1)"]),
+                S108::Component {
+                    example: "component Card(string title, number price)",
                 },
                 at(input, "{ title, size = 1 }", 0),
                 "{ title, size = 1 }",

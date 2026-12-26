@@ -18,7 +18,7 @@ use crate::parser::stmt::block_below::{
     has_block, holds_no_argument, is_alone_above_block, is_before_arms,
 };
 use crate::parser::stmt::parens::{self, parens_before_block};
-use crate::parser::stmt::{StmtList, borrowed, ends_line, junk, return_in_code};
+use crate::parser::stmt::{StmtList, borrowed, ends_line, junk, returns};
 use crate::parser::{Parser, expr};
 
 /// Where a misspelled keyword may stand, which says what keywords it can be.
@@ -136,10 +136,10 @@ pub(crate) fn read_misspelled_keyword(p: &mut Parser<'_>, place: KeywordPlace) {
     };
     if keyword == "return"
         && let KeywordPlace::Statement(list) = place
-        && let Some(stands_in) = return_in_code::refused_in(p, list)
+        && returns::is_refused_in(p, list)
     {
         // Spelled right, it would be the next error.
-        return_in_code::report_return(p, stands_in);
+        let _ = returns::report_return(p);
         p.read_word_as(0, keyword);
     } else {
         read_as(p, keyword);

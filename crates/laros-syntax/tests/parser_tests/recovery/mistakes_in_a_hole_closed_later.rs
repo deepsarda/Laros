@@ -5,10 +5,7 @@
 
 use std::panic::catch_unwind;
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S072, S108},
-};
+use laros_diagnostics::messages::{S072, S108};
 use laros_syntax::SyntaxNode;
 
 use crate::around::assert_none;
@@ -153,10 +150,7 @@ fn a_mistake_below_an_open_hole_in_a_parameter_taken_apart_is_part_of_the_parame
         &[
             no_void(at(input, "f", 1).start, "f"),
             diag(
-                S108::Parameter {
-                    found: "{ a = \"@{ \"\\q\"}\" }",
-                    fix: NoteId::ReadFieldsInTheBody,
-                },
+                S108::ParameterWithBraces {},
                 at(input, parameter, 0),
                 parameter,
             ),

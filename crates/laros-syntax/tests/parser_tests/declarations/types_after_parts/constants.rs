@@ -5,7 +5,7 @@ use laros_diagnostics::{Message, messages::S108};
 use crate::around::assert_none;
 use crate::{Diag, Entry, assert_errors, at, diag};
 
-use super::{TYPE_AS_A_PARAMETER, misread, types};
+use super::{misread, types};
 
 /// Where a value is declared, with `§` for the declaration.
 const PLACES: [(Entry, &str); 6] = [
@@ -49,7 +49,7 @@ fn a_type_after_the_parts_of_a_constant_adds_no_error_to_the_one_over_them() {
     for place in PLACES {
         // Each type has each value, and the words take turns.
         let mut words = ["const", "let", "var"].into_iter().cycle();
-        for ty in types().chain([TYPE_AS_A_PARAMETER]) {
+        for ty in types() {
             for (parts, value, right) in VALUES {
                 let word = words.next().expect("words without end");
                 let written = format!("{word} {parts}: {ty} = {value}");

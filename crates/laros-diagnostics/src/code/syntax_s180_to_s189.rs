@@ -11,11 +11,11 @@ macro_rules! syntax_codes_s180_to_s189 {
             $($rest),* ;
             $($rows)*
             S180 {
-                meaning: "`return` in the body of a component, a page or a layout, like `component Card() { return <p>…</p> }`",
+                meaning: "`return` in the body of a component, a page or a layout, or in an `after response` block, like `component Card() { return <p>…</p> }`",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "The body of a component, a page or a layout shows the markup that stands in it, in the order it's written, as in `component Card(string title) { <p>@{title}</p> }`. So it returns nothing, and neither does an `if`, a `for`, a `while` or an arm of a `match` in it. A block whose value is used, like an `if` after a `=`, gives its last line. Where there's nothing to show in some case, the markup goes in an `if`, which needs no `else`. A function, a lambda and a handler inside the body return their values as anywhere.",
+                explain: "The body of a component, a page or a layout shows the markup that stands in it, in the order it's written, as in `component Card(string title) { <p>@{title}</p> }`. So it returns nothing, and neither does an `if`, a `for`, a `while` or an arm of a `match` in it. A block whose value is used, like an `if` after a `=`, gives its last line. Where there's nothing to show in some case, the markup goes in an `if`, which needs no `else`. A function, a lambda and a handler inside the body return their values as anywhere. The block of an `after response` runs once the answer has gone, so it has nothing to give back either.",
             }
             S181 {
                 meaning: "two of JavaScript's imports in one, like `import dayjs, { isDayjs } from \"dayjs\"`",
@@ -37,13 +37,6 @@ macro_rules! syntax_codes_s180_to_s189 {
                 lint: None,
                 count_in_text: false,
                 explain: "An address is a text like any other, so in code it stands in double quotes: `string home = \"https://example.com\"`. The path of an import is one too: `import { greeting } from \"~/lib/words\"`. In a `style` block an address stands in a `url(\"…\")`. In page text, as in `<p>See https://example.com</p>`, it needs none. A `//` starts no comment anywhere: a comment is written `<!-- -->`.",
-            }
-            S184 {
-                meaning: "`return` in an `after response` block, like `after response { return }`",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "The block of an `after response` runs once the function has returned and its answer has gone, so there's nothing left to return, and no function to leave. What runs in one case only goes in an `if`, with an `else` for the rest, and `break` leaves a loop. A lambda or a function inside the block has its own `return`.",
             }
             S185 {
                 meaning: "a `var(…)` in an unquoted CSS `url(…)`, like `url(var(--hero))`",

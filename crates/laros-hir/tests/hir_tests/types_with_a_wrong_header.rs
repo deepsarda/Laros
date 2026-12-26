@@ -212,3 +212,33 @@ fn a_type_with_a_slip_holds_what_it_holds_without_it() {
 fn a_slip_that_loses_a_type_loses_nothing_else() {
     assert_same_trees(SLIPS_THAT_MAY_LOSE_A_TYPE, true);
 }
+
+/// A `|` is the only sign between two cases, and another one in its place loses none of them.
+#[test]
+fn a_union_with_another_sign_between_its_cases_keeps_them_all() {
+    let right = "union Shape = Circle(number radius) | Dot | Square";
+    let slips = [
+        "union Shape = Circle(number radius), Dot, Square",
+        "union Shape = Circle(number radius) || Dot || Square",
+        "union Shape =\n  Circle(number radius),\n  Dot,\n  Square",
+        "union Shape = { Circle(number radius), Dot, Square }",
+        "union Shape = {\n  Circle(number radius)\n  Dot\n  Square\n}",
+    ];
+    assert_same_trees(slips.map(|slip| (slip, right)), false);
+}
+
+/// A value that leaves such a field out is right, and has no error of its own.
+#[test]
+fn a_field_with_a_default_keeps_it_with_a_slip() {
+    let pairs = [
+        (
+            "record Point(number x = 1)",
+            "record Point { number x = 1 }",
+        ),
+        (
+            "record Point(number x, y: number = 2)",
+            "record Point { number x; number y = 2 }",
+        ),
+    ];
+    assert_same_trees(pairs, true);
+}

@@ -1,23 +1,17 @@
-//! The type that TypeScript writes after a value taken apart, as in `{ title }: Props<{ title:
-//! string }>`. It's part of the one error, "with its default values, its nested braces and the type
-//! after it" (Language specification → Declarations → The order of parts). Whatever type it is, its
-//! braces, its `<` and its `=>` are its own: the body's `{`, a lambda's `=>` and a value's `=` are the
-//! ones after it. And it declares nothing, so only the parts' names count as declared.
+//! The type that TypeScript writes after a value taken apart, as in `const { title }: Props<{ title:
+//! string }> = t`. It's "part of the same mistake" (Language specification → Declarations → The order of
+//! parts). Whatever type it is, its braces, its `<` and its `=>` are its own: the value's `=` is the one
+//! after it. And it declares nothing, so only the parts' names count as declared.
 
 mod constants;
 mod constants_with_no_value_yet;
-mod left_open;
-mod number_keys;
-mod parameters;
-mod props;
 
 use std::ops::Range;
 
-use laros_diagnostics::{Arg, NoteId, messages::S108};
 use laros_syntax::{SyntaxKind, SyntaxNode};
 
 use crate::around::differs;
-use crate::{Diag, Entry, check, diag};
+use crate::{Diag, Entry, check};
 
 /// Types with braces, brackets and other types between `<` and `>`.
 const GENERIC: [&str; 11] = [
@@ -113,23 +107,20 @@ const WITH_WORDS: [&str; 20] = [
 ];
 
 /// Functions among a type's arguments, and those that start with a word or with type parameters.
-const FUNCTIONS_INSIDE: [&str; 10] = [
+const FUNCTIONS_INSIDE: [&str; 11] = [
     "Props<() => void>",
     "Props<(a: { b: string }) => { c: string }>",
     "Map<string, () => { a: string }>",
     "Props<A, () => B, { c: string }>",
     "A | (() => { b: string })",
     "new () => { a: string }",
-    // After `new` the parentheses hold parameters, though one has a type's name.
+    // The parentheses hold parameters, though one has a type's name.
+    "(Todo) => { a: string }",
     "new (Todo) => { a: string }",
     "abstract new (a: A) => { b: string }",
     "<T>(a: T) => T",
     "<T extends { a: string }, U = {}>(a: T) => { b: U }",
 ];
-
-/// A function whose parameter has a type's name. Where a lambda's `=>` may stand, its own reads as
-/// that one, so it's in none of the tables.
-const TYPE_AS_A_PARAMETER: &str = "(Todo) => { a: string }";
 
 /// Every type above.
 fn types() -> impl Iterator<Item = &'static str> {
@@ -141,41 +132,6 @@ fn types() -> impl Iterator<Item = &'static str> {
         .chain(WITH_WORDS)
         .chain(FUNCTIONS_INSIDE)
         .chain(OVER_LINES)
-}
-
-/// Fields and items taken apart, and the names they declare.
-const PARTS: [(&str, [&str; 2]); 2] = [("{ x, y: z }", ["x", "z"]), ("[x, z]", ["x", "z"])];
-
-/// How a message shows `code`, on one line. "Any other quote stops after 100 characters and ends with `…`"
-/// (Compiler → 12. Diagnostics → How a message's text is put together, rule 1).
-pub(crate) fn quote_of(code: &str) -> String {
-    let code = code.split_whitespace().collect::<Vec<_>>().join(" ");
-    match code.char_indices().nth(100) {
-        Some((end, _)) => format!("{}…", &code[..end]),
-        None => code,
-    }
-}
-
-/// The one error over `written`, which stands for a parameter and starts at `start`, with the advice
-/// `fix`.
-fn stands_for_a_parameter(start: usize, written: &str, fix: impl Into<Arg>) -> Diag {
-    let found = quote_of(written);
-    let fix = fix.into();
-    diag(
-        S108::Parameter { found, fix },
-        start..start + written.len(),
-        written,
-    )
-}
-
-/// The error of [`stands_for_a_parameter`] in a function or a lambda.
-fn apart(start: usize, written: &str) -> Diag {
-    let fix = if written.starts_with('{') {
-        NoteId::ReadFieldsInTheBody
-    } else {
-        NoteId::ReadItemsInTheBody
-    };
-    stands_for_a_parameter(start, written, fix)
 }
 
 /// The names that count as declared in the text at `hole`.

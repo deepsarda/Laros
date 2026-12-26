@@ -13,7 +13,7 @@ type Limit = (TextRange, TextRange);
 
 /// The limits of `params`, the first one alone and all of them. A default in front of them, which Laros has
 /// none of, has its error here instead.
-fn limits_of(p: &mut Parser<'_>, params: &TypeParams<'_>) -> Option<(Limit, Vec<Limit>)> {
+fn limits_of(p: &mut Parser<'_>, params: &TypeParams) -> Option<(Limit, Vec<Limit>)> {
     let written = params.iter();
     let limits: Vec<_> = written
         .filter_map(|param| Some((param.name, param.refused?)))
@@ -35,7 +35,7 @@ fn taken_out(limits: &[Limit]) -> impl Iterator<Item = (TextRange, String)> {
 }
 
 /// Reports the limits of `params`, which belong to a record, a union or a component.
-pub(super) fn refuse_limits_elsewhere(p: &mut Parser<'_>, params: &TypeParams<'_>) {
+pub(super) fn refuse_limits_elsewhere(p: &mut Parser<'_>, params: &TypeParams) {
     if let Some(((name, first), limits)) = limits_of(p, params) {
         let name = p.quote(name);
         p.error_with_changes(S198::LimitElsewhere { name }, first, taken_out(&limits));
@@ -45,7 +45,7 @@ pub(super) fn refuse_limits_elsewhere(p: &mut Parser<'_>, params: &TypeParams<'_
 /// Reports the limits of `params`, which belong to the function whose parameters end before the cursor, with
 /// a `)` where they're `closed`. The quick fix writes them there. Not one that isn't the name of an
 /// interface, like `extends { id: string }`, nor with a `where` there already.
-pub(super) fn refuse_limits_of_function(p: &mut Parser<'_>, params: &TypeParams<'_>, closed: bool) {
+pub(super) fn refuse_limits_of_function(p: &mut Parser<'_>, params: &TypeParams, closed: bool) {
     let Some(((name, first), refused)) = limits_of(p, params) else {
         return;
     };

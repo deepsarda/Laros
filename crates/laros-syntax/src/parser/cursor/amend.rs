@@ -37,14 +37,6 @@ impl Parser<'_> {
         recorded
     }
 
-    /// Each error recorded after `error`, in the order found.
-    pub(in crate::parser) fn errors_after(
-        &self,
-        error: ErrorId,
-    ) -> impl Iterator<Item = &Diagnostic> {
-        self.errors.list[error.0 + 1..].iter().map(|rec| &rec.error)
-    }
-
     /// Has one that says `message` about the text in `range` stand in the place of `error`: for one said at
     /// a token, whose mistake takes in what follows it, or that the text read after it names more exactly.
     pub(in crate::parser) fn replace_error(

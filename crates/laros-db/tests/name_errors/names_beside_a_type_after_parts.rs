@@ -5,8 +5,8 @@
 
 use laros_diagnostics::messages::{S021, S108};
 
-use crate::values_taken_apart::on_one_line;
-use crate::{Expected, assert_declares, assert_errors, assert_undeclared, error, unknown_or_text};
+use crate::values_taken_apart::{apart, marked};
+use crate::{assert_declares, assert_errors, assert_undeclared, error, unknown_or_text};
 
 const LR: &str = "lib/a.lr";
 
@@ -26,17 +26,6 @@ const TYPES: [&str; 11] = [
     "Missing<\n  { wrong1: string }\n>",
 ];
 
-/// The one error over `written`, which stands for a parameter, with the advice `fix`.
-fn apart(written: &str, fix: &str) -> Expected {
-    error(S108::Parameter {
-        found: on_one_line(written),
-        fix,
-    })
-}
-
-const READ_FIELDS: &str =
-    "Write a type and a name, like `Point point`, and read its fields in the body, like `point.x`.";
-
 /// Each place of a parameter, with `§` for it and `¤` where names are read.
 const PARAMETERS: [&str; 5] = [
     "function void f(§) { log.info(¤) }\n",
@@ -52,71 +41,59 @@ fn only_the_names_before_the_type_are_declared_by_a_parameter() {
         for parts in ["{ id, title: heading }", "{ 0: id, 1: heading }"] {
             let written = format!("{parts}: {ty}");
             for place in PARAMETERS {
-                let marked = format!("«{written}»");
+                let marked = marked(&written);
                 assert_declares(
                     (LR, place),
                     (&marked, "number other"),
                     "«id», «heading»",
-                    &[apart(&written, READ_FIELDS)],
+                    &[apart(parts)],
                 );
                 let wrong = place.replace('§', &marked).replace('¤', "id, «wrong1»");
-                assert_errors(
-                    &[(LR, &wrong)],
-                    &[apart(&written, READ_FIELDS), unknown_or_text("wrong1")],
-                );
+                assert_errors(&[(LR, &wrong)], &[apart(parts), unknown_or_text("wrong1")]);
             }
         }
     }
 }
 
-/// Each declaration whose parameters are props: its file, its header up to the `(`, and its body
-/// with `¤` where a name is shown.
+/// Each declaration whose parameters are props, with `§` for them and `¤` where a name is shown: its file,
+/// and the example that its error has.
 const WITH_PROPS: [(&str, &str, &str); 3] = [
     (
         "components/card.component.lr",
-        "component Card",
-        "{ <p>@{[¤]}</p> }\n",
+        "component Card(§) { <p>@{[¤]}</p> }\n",
+        "component Card(string title, number price)",
     ),
     (
         "routes/page.lr",
-        "page Home",
-        "{\n  <p>a</p>\n  <p>@{[¤]}</p>\n}\n",
+        "page Home(§) {\n  <p>a</p>\n  <p>@{[¤]}</p>\n}\n",
+        "page Post(string slug)",
     ),
-    ("routes/layout.lr", "layout Frame", "{ <p>@{[¤]}</p> }\n"),
+    (
+        "routes/layout.lr",
+        "layout Frame(§) { <p>@{[¤]}</p> }\n",
+        "layout Main(Markup children)",
+    ),
 ];
 
 #[test]
 fn only_the_names_before_the_type_are_declared_by_props() {
-    for (written, params) in [
-        (
-            "{ id, title: heading }: PropsWithChildren<{ id: string; wrong1: string }>",
-            "string id, string title",
-        ),
-        (
-            "{ id, title: heading }: { id: string } & { title: string; wrong1: string }",
-            "string id, string title",
-        ),
-        (
-            "{ id, heading }: (wrong1: string) => void",
-            "string id, string heading",
-        ),
-        ("{ 0: id, 1: heading }", "string id, string heading"),
+    for written in [
+        "{ id, title: heading }: PropsWithChildren<{ id: string; wrong1: string }>",
+        "{ id, title: heading }: { id: string } & { title: string; wrong1: string }",
+        "{ id, heading }: (wrong1: string) => void",
+        "{ 0: id, 1: heading }",
     ] {
-        for (path, header, body) in WITH_PROPS {
-            let fix = format!("Write a parameter for each prop, like `{header}({params})`.");
-            let marked = format!("«{written}»");
-            let text = format!("{header}(§) {body}");
+        for (path, text, example) in WITH_PROPS {
+            let apart = || error(S108::Component { example });
+            let marked = marked(written);
             assert_declares(
-                (path, &text),
+                (path, text),
                 (&marked, "number other"),
                 "«id», «heading»",
-                &[apart(written, &fix)],
+                &[apart()],
             );
             let wrong = text.replace('§', &marked).replace('¤', "id, «wrong1»");
-            assert_errors(
-                &[(path, &wrong)],
-                &[apart(written, &fix), unknown_or_text("wrong1")],
-            );
+            assert_errors(&[(path, &wrong)], &[apart(), unknown_or_text("wrong1")]);
         }
     }
 }
@@ -145,8 +122,10 @@ fn only_the_names_before_the_type_are_declared_by_a_constant() {
 #[test]
 fn the_names_before_a_type_are_declared_where_the_list_is_not_closed() {
     let written = "{ id }: Missing<{ wrong1: string }>";
-    let source =
-        format!("function void f«(»\n  «{written}»,\n  number n {{ log.info(id, n, «wrong1») }}\n");
+    let source = format!(
+        "function void f«(»\n  {},\n  number n {{ log.info(id, n, «wrong1») }}\n",
+        marked(written)
+    );
     let missing = error(S021::Bracket {
         open: "(",
         close: ")",
@@ -154,11 +133,7 @@ fn the_names_before_a_type_are_declared_where_the_list_is_not_closed() {
     .inserting(")", " { log");
     assert_errors(
         &[(LR, &source)],
-        &[
-            missing,
-            apart(written, READ_FIELDS),
-            unknown_or_text("wrong1"),
-        ],
+        &[missing, apart(written), unknown_or_text("wrong1")],
     );
     assert_undeclared(&[(LR, "function void f() { log.info(«id») }\n")]);
 }

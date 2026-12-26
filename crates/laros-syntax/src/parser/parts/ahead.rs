@@ -14,7 +14,6 @@ use crate::SyntaxKind;
 use crate::parser::ahead::{Ahead, CodeTokens, code_at};
 use crate::parser::parts::call_type_args::Callee;
 use crate::parser::parts::declaring_lines::DeclaringLines;
-use crate::parser::parts::prop_types::DeclaredTypes;
 use crate::parser::parts::type_end::{arrow_after_type, end_of_type};
 use crate::parser::tag_starts::TagStarts;
 use crate::parser::{CodeFrom, Parser};
@@ -30,8 +29,6 @@ pub(in crate::parser) struct BracketScans {
     /// Where the types read so far end, by where each starts.
     pub(super) type_ends: BTreeMap<CodeFrom, PartEnd>,
     pub(super) declaring_lines: DeclaringLines,
-    /// The types that the file declares, for the props that have one of them.
-    pub(super) types: DeclaredTypes,
 }
 
 /// Whether a `{` or a `[` stands at lookahead token `n`.
@@ -196,24 +193,6 @@ pub(in crate::parser) fn end_of_unit(p: &mut Parser<'_>, token: Ahead) -> usize 
         end_of_brackets(p, token.start).unwrap_or(p.text_end())
     } else {
         token.end
-    }
-}
-
-/// The end of the field of a type that byte `at` stands in: at its `,` or its `;`, or where the
-/// next line starts.
-pub(super) fn end_of_field(p: &mut Parser<'_>, mut at: usize) -> usize {
-    loop {
-        let next = code_at(p, at);
-        at = match next.kind {
-            _ if next.break_before => return next.start,
-            SyntaxKind::COMMA
-            | SyntaxKind::SEMI
-            | SyntaxKind::R_BRACE
-            | SyntaxKind::R_PAREN
-            | SyntaxKind::R_BRACKET
-            | SyntaxKind::EOF => return next.start,
-            _ => end_of_unit(p, next),
-        };
     }
 }
 

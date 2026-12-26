@@ -46,6 +46,4 @@ SOURCE_FILE@0..36
 S103.function-with-nothing@9..10 "f"
     name: f
     safe: "void " over 9..9
-S108.parameter@12..30 "{ a = \"@{\n\"\\q\"}\" }"
-    found: { a = "@{ "\q"}" }
-    fix: ReadFieldsInTheBody
+S108.parameter-with-braces@12..30 "{ a = \"@{\n\"\\q\"}\" }"

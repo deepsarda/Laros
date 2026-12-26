@@ -148,12 +148,16 @@ impl Parser<'_> {
 
     /// Reports JSX's `<>` at `range`, which opens a group of children. The quick fix takes it out, and its
     /// `</>` too once that's [read](Self::close_group). There's none for a value, as in `x = <>…</>`, which
-    /// has to stay one thing.
+    /// has to stay one thing. A `return` that goes itself has none.
     pub(super) fn report_group(&mut self, range: TextRange) {
         let error = Diagnostic::of_known_word("<>", Place::MarkupWord, self.anchor(range));
-        let before = self.text()[..range.start().into()].trim_end();
+        let start = usize::from(range.start());
+        let before = self.text()[..start].trim_end();
         let value_follows = ["=", "=>", "return", "(", "[", ",", "?", ":"];
-        if value_follows.iter().any(|it| before.ends_with(it)) {
+        let refused = self.early_returns.last().copied();
+        if value_follows.iter().any(|it| before.ends_with(it))
+            && !refused.is_some_and(|early| early.shows(self, start))
+        {
             self.record(error, range);
             self.open_groups.push(None);
             return;

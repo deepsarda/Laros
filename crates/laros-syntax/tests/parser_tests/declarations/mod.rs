@@ -7,20 +7,19 @@ mod bases_on_a_line_of_their_own;
 mod bounds_on_a_line_of_their_own;
 mod bounds_on_type_parameters;
 mod calls_of_ref_and_derived;
-mod class_components_of_react;
 mod classes_with_words_before_them;
 mod complete_declarations;
 mod components_with_an_arrow_body;
 mod components_written_as_in_react;
 mod config_settings_named_env;
 mod correct_choices_of_what_to_show;
+mod correct_returns_in_a_body_of_markup;
 mod correct_unions_with_question_marks;
 mod declarations_cut_off_by_a_semicolon;
 mod declarations_of_other_languages;
 mod declarations_with_no_value;
 mod default_values_where_none_goes;
 mod defaults_that_are_no_value;
-mod early_returns_in_a_body_of_markup;
 mod enums_of_other_languages;
 mod export_default;
 mod function_with_a_character_too_many;
@@ -46,21 +45,12 @@ mod open_strings_in_headers;
 mod parameters_with_a_slip;
 mod parts_left_out;
 mod plain_text_strings;
-mod props_taken_apart;
-mod props_typed_by_name;
 mod question_marks_behind_a_name;
 mod records_as_a_parameters_type;
 mod records_with_parameters;
 mod repeated_commas;
 mod repeated_separators;
-mod returns_after_the_response;
-mod returns_in_a_body_of_markup;
-mod returns_in_a_while_of_a_body;
-mod returns_in_blocks_used_as_a_value;
-mod returns_over_several_lines;
-mod returns_that_choose_by_words_of_other_languages;
-mod returns_that_choose_in_parentheses;
-mod returns_that_choose_what_to_show;
+mod returns_where_none_can_stand;
 mod self_among_the_parameters;
 mod setup_statements_over_lines;
 mod several_declarations_in_one;
@@ -77,8 +67,6 @@ mod types_and_names;
 mod types_in_a_functions_header;
 mod types_of_other_languages;
 mod types_that_laros_has_nothing_for;
-mod types_told_by_a_value;
-mod types_with_a_browsers_type_in_brackets;
 mod types_with_brackets_in_brackets;
 mod types_written_twice;
 mod unfinished_above_a_declaration;
@@ -91,17 +79,5 @@ mod unions_with_a_slip;
 mod unions_with_no_equals_sign;
 mod unions_with_no_member;
 mod values_taken_apart;
-mod what_a_choice_shows;
 mod what_a_type_builds_on;
 mod words_before_a_declaration;
-
-use laros_diagnostics::{Arg, NoteId};
-
-/// What a component's advice says of its props taken apart: `header` has a parameter for each, whose types
-/// are in `from` where the props have theirs by a name.
-fn a_parameter_for_each(header: &str, from: Option<&str>) -> Arg {
-    match from {
-        Some(ty) => NoteId::WriteAParameterForEachWithTypesFrom.with([header, ty]),
-        None => NoteId::WriteAParameterForEach.with([header]),
-    }
-}

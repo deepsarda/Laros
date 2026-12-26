@@ -1,14 +1,13 @@
 //! "Nothing is taken apart where it's declared. A `{ title }` or `[a, b]` in a parameter's place, in
-//! a function, a component or a lambda, is one error over it, with its default values, its nested
-//! braces and the type after it" (Language specification → Declarations → The order of parts). A
-//! component's are props, and `props_taken_apart.rs` has the advice for them. The table there has
-//! `const { id, title } = t` and `const [a, b] = t`, "and with `let` or `var`", whose one error stands
-//! at the names. What stands around either reads as it does around the right text.
+//! a function, a component or a lambda, is one error over it, and what stands after it, its type and
+//! its default value, is part of the same mistake" (Language specification → Declarations → The order of
+//! parts). The table there has `const { id, title } = t` and `const [a, b] = t`, "and with `let` or
+//! `var`", whose one error stands at the names. What stands around either reads as it does around the
+//! right text.
 
-use laros_diagnostics::{Arg, Message, NoteId, messages::S108};
+use laros_diagnostics::{Message, messages::S108};
 use laros_syntax::SyntaxKind;
 
-use super::types_after_parts::quote_of;
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
@@ -66,75 +65,118 @@ const PARAMETERS: [(Entry, &str); 17] = [
     ),
 ];
 
-/// A value taken apart by its fields: names, defaults, renames, a rest, braces in braces, the type
-/// after it, a default of the whole, and several lines.
-const FIELDS: [&str; 24] = [
-    "{ title }",
-    "{ title, onClick }",
-    "{title,onClick}",
-    "{ title = \"x\" }",
-    "{ title = \"x\", count = 1, }",
-    "{ tags = [], style = { a: 1 }, onDone = () => { } }",
-    "{ count = f(1, 2) + 3 }",
-    "{ title: t }",
-    "{ title: t = \"x\", id }",
-    "{ ...rest }",
-    "{ title, ...rest }",
-    "{ user: { name } }",
-    "{ user: { name: { first = \"x\" }, ...others }, id }",
-    "{ user: { name } = { name: \"x\" } }",
-    "{ ids: [first, second] }",
-    "{ title }: Props",
-    "{ title = \"x\" }: Props",
-    "{ title }: { title: string }",
-    "{ user: { name } }: { user: { name: string }; id?: number }",
-    "{ title }: Props<string> | null",
-    "{ title, count } = {}",
-    "{ title }: Props = { title: \"x\" }",
-    "{\n  title,\n  count = 1,\n}",
-    "{\n    user: {\n      name,\n    },\n    ...rest\n  }: {\n    user: User\n  }",
+/// Headers of what shows markup, with `§` for one of the parameters, and the example that each gets: "each
+/// name in it is a parameter of its own, so the advice is the header".
+const HEADERS: [(&str, &str); 5] = [
+    (
+        "component Card(§) { <p>a</p> }\nnumber n = 1\n",
+        "component Card(string title, number price)",
+    ),
+    (
+        "component Card(number a, §, Markup children) {\n  <p>a</p>\n}\nnumber n = 1\n",
+        "component Card(string title, number price)",
+    ),
+    (
+        "page Post(§) { <p>a</p> }\nnumber n = 1\n",
+        "page Post(string slug)",
+    ),
+    (
+        "layout Main(§) { <p>a</p> }\nnumber n = 1\n",
+        "layout Main(Markup children)",
+    ),
+    (
+        "layout Main(number a, §) { <p>a</p> }\nnumber n = 1\n",
+        "layout Main(Markup children)",
+    ),
 ];
 
-/// A list taken apart by its items.
-const ITEMS: [&str; 9] = [
-    "[a, b]",
-    "[a]",
-    "[, b]",
-    "[a = 1, b = \"x\"]",
-    "[a, ...rest]",
-    "[{ id }, [c, d]]",
-    "[a, b]: number[]",
-    "[a, b]: [string, number]",
-    "[\n  a,\n  b,\n] = []",
+/// A value taken apart by its fields, and what follows it: names, defaults, renames, a rest, braces in
+/// braces, the type after it, a default of the whole, and several lines.
+const FIELDS: [(&str, &str); 26] = [
+    ("{ title }", ""),
+    ("{ title, onClick }", ""),
+    ("{title,onClick}", ""),
+    ("{ title = \"x\" }", ""),
+    ("{ title = \"x\", count = 1, }", ""),
+    ("{ tags = [], style = { a: 1 }, onDone = () => { } }", ""),
+    ("{ count = f(1, 2) + 3 }", ""),
+    ("{ title: t }", ""),
+    ("{ title: t = \"x\", id }", ""),
+    ("{ 0: first, 1: second }", ""),
+    ("{ ...rest }", ""),
+    ("{ title, ...rest }", ""),
+    ("{ user: { name } }", ""),
+    ("{ user: { name: { first = \"x\" }, ...others }, id }", ""),
+    ("{ user: { name } = { name: \"x\" } }", ""),
+    ("{ ids: [first, second] }", ""),
+    ("{ title }", ": Props"),
+    ("{ title = \"x\" }", ": Props"),
+    ("{ title }", ": { title: string }"),
+    ("{ title }", ": React.PropsWithChildren<{ title: string }>"),
+    (
+        "{ user: { name } }",
+        ": { user: { name: string }; id?: number }",
+    ),
+    ("{ title }", ": Props<string> | null"),
+    ("{ title, count }", " = {}"),
+    ("{ title }", ": Props = { title: \"x\" }"),
+    ("{\n  title,\n  count = 1,\n}", ""),
+    (
+        "{\n    user: {\n      name,\n    },\n    ...rest\n  }",
+        ": {\n    user: User\n  }",
+    ),
 ];
 
-/// The one error over `written`, which stands for a parameter and starts at `start`.
-fn apart(start: usize, written: &str) -> Diag {
-    diag(
-        S108::Parameter {
-            found: quote_of(written),
-            fix: if written.starts_with('{') {
-                Arg::from(NoteId::ReadFieldsInTheBody)
-            } else {
-                Arg::from(NoteId::ReadItemsInTheBody)
-            },
-        },
-        start..start + written.len(),
-        written,
-    )
+/// A list taken apart by its items, and what follows it.
+const ITEMS: [(&str, &str); 9] = [
+    ("[a, b]", ""),
+    ("[a]", ""),
+    ("[, b]", ""),
+    ("[a = 1, b = \"x\"]", ""),
+    ("[a, ...rest]", ""),
+    ("[{ id }, [c, d]]", ""),
+    ("[a, b]", ": number[]"),
+    ("[a, b]", ": [string, number]"),
+    ("[\n  a,\n  b,\n]", " = []"),
+];
+
+/// The one error over `parts`, which stand for a parameter and start at `start`.
+fn apart(start: usize, parts: &str) -> Diag {
+    let message: Message = if parts.starts_with('{') {
+        S108::ParameterWithBraces {}.into()
+    } else {
+        S108::ParameterWithSquareBrackets {}.into()
+    };
+    diag(message, start..start + parts.len(), parts)
 }
 
 #[test]
 fn a_parameter_taken_apart_is_one_error_over_it_wherever_a_parameter_goes() {
     let mut wrong = Vec::new();
     for place in PARAMETERS {
-        for written in FIELDS.iter().chain(&ITEMS) {
-            wrong.extend(differs(place, written, "Point p", |start| {
-                apart(start, written)
+        for (parts, after) in FIELDS.iter().chain(&ITEMS) {
+            let written = format!("{parts}{after}");
+            wrong.extend(differs(place, &written, "Point p", |start| {
+                apart(start, parts)
             }));
         }
     }
     assert_none(&wrong, PARAMETERS.len() * (FIELDS.len() + ITEMS.len()));
+}
+
+#[test]
+fn the_parameters_of_a_component_a_page_or_a_layout_taken_apart_get_its_header_as_an_example() {
+    let mut wrong = Vec::new();
+    for (file, example) in HEADERS {
+        for (parts, after) in FIELDS.iter().chain(&ITEMS) {
+            let written = format!("{parts}{after}");
+            wrong.extend(differs((Entry::File, file), &written, "Point p", |start| {
+                let place = start..start + parts.len();
+                diag(S108::Component { example }, place, parts)
+            }));
+        }
+    }
+    assert_none(&wrong, HEADERS.len() * (FIELDS.len() + ITEMS.len()));
 }
 
 /// "Is one error over it": each of a declaration's parameters is a mistake of its own.
@@ -151,7 +193,7 @@ fn two_parameters_taken_apart_are_an_error_each() {
         Entry::File,
         input,
         &[
-            over("{ title = \"x\", user: { name } }: Props"),
+            over("{ title = \"x\", user: { name } }"),
             over("[a, b]"),
             over("{ id }"),
         ],

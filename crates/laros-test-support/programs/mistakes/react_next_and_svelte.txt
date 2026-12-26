@@ -40,6 +40,15 @@ component Card(string title) {
 component Card(string title) {
   <h2>@{title}</h2>
 }
+--- lookalike
+component Card(string title) {
+  function Markup heading() {
+    return (
+      <h2>@{title}</h2>
+    )
+  }
+  <div>@{heading()}</div>
+}
 
 === A `return` in front of one tag
 From: React.
@@ -54,6 +63,11 @@ component Card(string title) {
 component Card(string title) {
   function string label() { return title.trim() }
   <h2>@{label()}</h2>
+}
+--- lookalike
+component Card(string title) {
+  function Markup heading() { return <h2>@{title.trim()}</h2> }
+  <div>@{heading()}</div>
 }
 
 === An early `return`
@@ -82,6 +96,16 @@ component Welcome(string? user) {
     <h1>Hello</h1>
   }
 }
+--- lookalike
+component Welcome(string? user) {
+  function Markup greeting() {
+    if (user == null) {
+      return <p>Sign in</p>
+    }
+    return <h1>Hello</h1>
+  }
+  <div>@{greeting()}</div>
+}
 
 === An early `return null`
 From: React.
@@ -103,6 +127,14 @@ component Hint(boolean shown) {
   if (shown) {
     <p>Press Enter</p>
   }
+}
+--- lookalike
+component Hint(boolean shown) {
+  function Markup? hint() {
+    if (!shown) { return null }
+    return <p>Press Enter</p>
+  }
+  <div>@{hint()}</div>
 }
 
 === `useState`

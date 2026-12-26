@@ -43,12 +43,12 @@ use crate::parser::indent::{IndentRecovery, LinesAhead, SuspectLog, lines_of};
 use crate::parser::markup::{ClosedBrackets, LateCloses, OpenElement, QuoteBelow};
 use crate::parser::nesting::Open;
 use crate::parser::parts::BracketScans;
-use crate::parser::stmt::{ConstantScans, EarlyReturn, LastReturn};
+use crate::parser::stmt::{ConstantScans, EarlyReturn};
 use crate::parser::type_scan::TypeScans;
 
 pub(in crate::parser) use amend::ErrorId;
 use broken_string::{BrokenString, SwallowedBrackets};
-pub(crate) use context::{ClosingTags, CodeOf, Ctx, MarkupBlock, MarkupBody};
+pub(crate) use context::{ClosingTags, CodeOf, Ctx, MarkupBlock};
 pub(crate) use error_args::{note, quoted, token};
 use errors::Errors;
 use hole::OpenHole;
@@ -144,8 +144,6 @@ pub(crate) struct Parser<'a> {
     /// Set while a construct is skipped, whose own brackets `nest` doesn't hold: a close then
     /// always reads as it's written.
     pub(super) reads_closes_as_written: bool,
-    /// Whether the text is code of a fix line, read only to see whether it's right.
-    pub(super) reads_back: bool,
     /// The string left open whose end the cursor stands at.
     broken_string: Option<BrokenString>,
     /// The brackets in the text of the string left open last.
@@ -158,8 +156,6 @@ pub(crate) struct Parser<'a> {
     misspelled: Option<MisspelledWord>,
     /// The refused `return`s that nothing stands below yet, as far as the statements are read.
     pub(super) early_returns: Vec<EarlyReturn>,
-    /// The refused `return`s that stand last in the block of a value, as far as it's read.
-    pub(super) last_returns: Vec<LastReturn>,
     /// Whether a `return` read so far in the function around the cursor has a value.
     pub(super) returns_a_value: bool,
     /// [The same](Self::returns_a_value) of the function whose body was read last.
@@ -219,14 +215,12 @@ impl<'a> Parser<'a> {
             quote_below: QuoteBelow::default(),
             odd_closes: OddCloses::default(),
             reads_closes_as_written: false,
-            reads_back: false,
             broken_string: None,
             swallowed: SwallowedBrackets::default(),
             last_else: None,
             open_groups: Vec::new(),
             misspelled: None,
             early_returns: Vec::new(),
-            last_returns: Vec::new(),
             returns_a_value: false,
             last_body_returned: None,
             consumed: Consumed::default(),

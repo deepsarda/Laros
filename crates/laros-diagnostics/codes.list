@@ -165,11 +165,11 @@ S176  variable declared in a condition, like `if (let user = find())`
 S177  name of a type, a case, a component, a page, a store, a tag or a theme that starts with a lowercase letter  retired
 S178  newtype with its base type after an `=`, like `newtype Email = string`
 S179  component, page or layout written as in React, like `function Card({ title }) { return <p>…</p> }`
-S180  `return` in the body of a component, a page or a layout, like `component Card() { return <p>…</p> }`
+S180  `return` in the body of a component, a page or a layout, or in an `after response` block, like `component Card() { return <p>…</p> }`
 S181  two of JavaScript's imports in one, like `import dayjs, { isDayjs } from "dayjs"`
 S182  one declaration of several names, like `int a = 1, b = 2`
 S183  an address or an import's path without its quotes, like `https://example.com`
-S184  `return` in an `after response` block, like `after response { return }`
+S184  `return` in an `after response` block, like `after response { return }`  retired
 S185  a `var(…)` in an unquoted CSS `url(…)`, like `url(var(--hero))`
 S186  string in backticks over several lines
 S187  string in backticks behind a member or a call, like ``styled.button`color: red` ``  retired

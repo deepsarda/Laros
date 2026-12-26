@@ -23,8 +23,6 @@ mod misspelled;
 mod parens;
 pub(super) mod past_parens;
 mod ref_and_mount;
-mod return_in_code;
-mod returned_choice;
 mod returns;
 mod several;
 mod then;
@@ -37,7 +35,6 @@ use laros_diagnostics::{NoteId, messages::S021};
 use self::contextual::parse_contextual_stmt;
 use self::type_args_start::declares_with_type_args;
 use crate::SyntaxKind;
-use crate::parser::cursor::MarkupBody;
 use crate::parser::foreign::refuse_colon_of_assignment;
 use crate::parser::lines::LineItems;
 use crate::parser::{Missing, Nest, Parser, decls, expr, markup};
@@ -62,15 +59,14 @@ pub(crate) use keyword_of_value::{parse_switch_of_value, read_misspelled_keyword
 pub(crate) use leading_minus::refuse_minus_below;
 pub(crate) use loops::{LoopWord, in_loop_from, parse_for_header, parse_for_stmt};
 pub(crate) use misplaced::{
-    at_top_level_item, bump_through_name, parse_top_level_item, skip_brackets, skip_declaration,
+    at_top_level_item, parse_top_level_item, skip_brackets, skip_declaration,
 };
 pub(crate) use missing_if::{at_else_without_if, at_else_without_if_in_value, report_missing_if};
 pub(crate) use misspelled::{
     KeywordPlace, read_misspelled_else, read_misspelled_keyword, read_misspelled_word,
 };
 pub(crate) use parens::{close_of_parens, parens_before_block};
-pub(super) use return_in_code::{LastReturn, arent_last, in_value, skip_return_before_value};
-pub(super) use returns::{EarlyReturn, ReturnsAbove};
+pub(super) use returns::{EarlyReturn, ReturnsAbove, in_value, skip_return_before_value};
 pub(super) use several::is_type_of_file;
 pub(crate) use then::{Branch, Then, eat_then};
 pub(super) use type_args_start::ConstantScans;
@@ -109,10 +105,7 @@ pub(crate) fn parse_block(p: &mut Parser<'_>) {
 /// Statements → after response, on a server, rule 3).
 fn parse_block_after_response(p: &mut Parser<'_>) {
     let ctx = p.ctx().in_after_response();
-    let outside = p.early_returns.len();
     p.with_ctx(ctx, |p| parse_block_inner(p, StmtList::Code));
-    // One in it skips lines of the block, and nothing that stands below that.
-    p.early_returns.truncate(outside);
 }
 
 /// Runs `read`, which reads the code of a function or of what runs like one, a lambda, an `effect` or
@@ -148,13 +141,13 @@ pub(crate) fn parse_ui_body(p: &mut Parser<'_>) {
 
 /// Parses the body of `what`, a component, a page or a layout: `{ head? stmt* style? }`.
 pub(crate) fn parse_body_of(p: &mut Parser<'_>, what: NoteId) {
-    let ctx = p.ctx().in_markup_body(MarkupBody::Of(what));
+    let ctx = p.ctx().in_markup_body(what);
     p.with_ctx(ctx, parse_ui_body);
 }
 
 /// The statements of [`parse_body_of`] up to its `}`, where the `{` before them is missing.
 pub(crate) fn parse_stmts_of_body(p: &mut Parser<'_>, what: NoteId) {
-    let ctx = p.ctx().in_markup_body(MarkupBody::Of(what));
+    let ctx = p.ctx().in_markup_body(what);
     p.with_ctx(ctx, |p| {
         parse_stmt_list(p, SyntaxKind::R_BRACE, StmtList::UiBody);
     });
@@ -162,15 +155,8 @@ pub(crate) fn parse_stmts_of_body(p: &mut Parser<'_>, what: NoteId) {
 
 /// The one statement at the cursor that stands for the body of `what`, with no braces around it.
 pub(crate) fn parse_stmt_of_body(p: &mut Parser<'_>, what: NoteId) {
-    let ctx = p.ctx().in_markup_body(MarkupBody::Of(what));
+    let ctx = p.ctx().in_markup_body(what);
     p.with_ctx(ctx, |p| parse_stmt(p, StmtList::UiBody));
-}
-
-/// [`parse_body_of`] for a component written as in React, whose `return` before its markup is part
-/// of the error that its header has.
-pub(crate) fn parse_react_body(p: &mut Parser<'_>) {
-    let ctx = p.ctx().in_markup_body(MarkupBody::AsInReact);
-    p.with_ctx(ctx, parse_ui_body);
 }
 
 fn parse_block_inner(p: &mut Parser<'_>, list: StmtList) {
@@ -352,7 +338,7 @@ pub(crate) fn at_stmt_start(p: &mut Parser<'_>) -> bool {
 /// expression: those would take its first word and leave the rest as another mistake.
 pub(crate) fn parse_stmt(p: &mut Parser<'_>, list: StmtList) {
     read_first_word(p, list);
-    if return_in_code::parse_refused_return(p, list) {
+    if returns::parse_refused_return(p, list) {
         return;
     }
     if list == StmtList::Insertion && is_if_start(p) {

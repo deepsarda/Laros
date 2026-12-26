@@ -1,6 +1,5 @@
 //! "A message that lists the names there are … lists ten at most, in its usual order, and then says
-//! how many more there are: 'and 14 more'" (Compiler → 12. Diagnostics → A nearest name, rule 5),
-//! in both ways a message lists names.
+//! how many more there are: 'and 14 more'" (Compiler → 12. Diagnostics → A nearest name, rule 5).
 
 use laros_base::Name;
 use laros_diagnostics::{Arg, MessageLine, NoSource, NoteId};
@@ -12,44 +11,26 @@ const NAMES: [&str; 24] = [
 
 #[test]
 fn a_list_of_names_shows_ten_at_most_and_how_many_more_there_are() {
-    for (list, count, printed) in [
-        (NoteId::BareNames, 0, "nothing"),
-        (NoteId::BareNames, 1, "x"),
-        (NoteId::BareNames, 2, "x and w"),
-        (NoteId::BareNames, 9, "x, w, v, u, t, s, r, q and p"),
-        (NoteId::BareNames, 10, "x, w, v, u, t, s, r, q, p and o"),
+    for (count, printed) in [
+        (0, "nothing"),
+        (1, "`x`"),
+        (2, "`x` and `w`"),
+        (9, "`x`, `w`, `v`, `u`, `t`, `s`, `r`, `q` and `p`"),
+        (10, "`x`, `w`, `v`, `u`, `t`, `s`, `r`, `q`, `p` and `o`"),
         (
-            NoteId::BareNames,
-            11,
-            "x, w, v, u, t, s, r, q, p, o and 1 more",
-        ),
-        (
-            NoteId::BareNames,
-            24,
-            "x, w, v, u, t, s, r, q, p, o and 14 more",
-        ),
-        (NoteId::Names, 1, "`x`"),
-        (
-            NoteId::Names,
-            10,
-            "`x`, `w`, `v`, `u`, `t`, `s`, `r`, `q`, `p` and `o`",
-        ),
-        (
-            NoteId::Names,
             11,
             "`x`, `w`, `v`, `u`, `t`, `s`, `r`, `q`, `p`, `o` and 1 more",
         ),
         (
-            NoteId::Names,
             24,
             "`x`, `w`, `v`, `u`, `t`, `s`, `r`, `q`, `p`, `o` and 14 more",
         ),
     ] {
         let names = NAMES[..count].iter().map(|name| Name::new(name));
         assert_eq!(
-            Arg::names(list, names).print(&NoSource, MessageLine::First),
+            Arg::names(NoteId::Names, names).print(&NoSource, MessageLine::First),
             printed,
-            "{list:?}, {count}"
+            "{count}"
         );
     }
 }

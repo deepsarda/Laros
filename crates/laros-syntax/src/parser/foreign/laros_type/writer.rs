@@ -4,11 +4,10 @@ use std::borrow::Cow;
 use std::collections::BTreeSet;
 
 use crate::SyntaxKind;
-use crate::lexer::range_usize;
 use crate::parser::ahead::Ahead;
 use crate::parser::foreign::laros_type::joined::JOINED_TYPES;
 use crate::parser::foreign::laros_type::pieces::{Bracket, Kind, Meant, Open, Piece, Written};
-use crate::parser::foreign::laros_type::{Declared, LarosType, NAME, UNTOLD};
+use crate::parser::foreign::laros_type::{LarosType, NAME, UNTOLD};
 
 #[derive(Debug)]
 pub(super) struct Writer<'a> {
@@ -18,8 +17,6 @@ pub(super) struct Writer<'a> {
     pub(super) own: BTreeSet<usize>,
     /// The next token.
     pub(super) at: usize,
-    /// How many tokens stand before the one that ends the type being written.
-    pub(super) read: usize,
     pub(super) pieces: Vec<Piece<'a>>,
     /// What's open, innermost last. The first is the whole, which never closes.
     pub(super) open: Vec<Open<'a>>,
@@ -27,12 +24,9 @@ pub(super) struct Writer<'a> {
     pub(super) now: Option<Written>,
     /// What Laros calls the type just written, which a `<` follows.
     pub(super) meant: Option<Meant>,
-    pub(super) declares: Option<Declared>,
-    pub(super) holds_anything: bool,
-    pub(super) is_untold: bool,
+    /// Where a type starts that has to be declared before it can be written here.
+    pub(super) declares: Option<usize>,
     pub(super) changed: bool,
-    /// Whether [an example](Self::example) stands in it for a type.
-    pub(super) has_example: bool,
 }
 
 impl<'a> Writer<'a> {
@@ -43,22 +37,17 @@ impl<'a> Writer<'a> {
             tokens,
             own,
             at: 0,
-            read: 0,
             pieces: Vec::new(),
             open: vec![Open::new(Bracket::None, 0)],
             now: None,
             meant: None,
             declares: None,
-            holds_anything: false,
-            is_untold: false,
             changed: false,
-            has_example: false,
         }
     }
 
     pub(super) fn write(&mut self) {
         while let Some(&token) = self.tokens.get(self.at) {
-            self.read = self.at;
             if token.break_before
                 && self.now.is_some()
                 && self.is_in(Bracket::Record)
@@ -121,7 +110,6 @@ impl<'a> Writer<'a> {
 
     /// The type, where `written` is how it was written.
     pub(super) fn finish(mut self, written: &str) -> LarosType {
-        self.read = self.tokens.len();
         self.close_results();
         let ty = self.end_union();
         let bare = self.take_text(0);
@@ -131,7 +119,7 @@ impl<'a> Writer<'a> {
         let text = if !self.changed && !written.contains(['\n', '\r']) {
             written.to_owned()
         } else if !is_nullable {
-            bare.clone()
+            bare
         } else if is_function {
             format!("({bare})?")
         } else {
@@ -139,14 +127,7 @@ impl<'a> Writer<'a> {
         };
         LarosType {
             text,
-            declares: self.declares,
-            holds_anything: self.holds_anything,
-            has_example: self.has_example,
-            is_untold: self.is_untold,
             changed: self.changed,
-            bare,
-            is_function,
-            is_nullable,
         }
     }
 
@@ -456,12 +437,7 @@ impl<'a> Writer<'a> {
             return;
         };
         self.changed = true;
-        let written = range_usize(open.from, close.end);
-        self.declare(Declared {
-            is_record: true,
-            written,
-            values: None,
-        });
+        self.declare(open.from);
         self.write_type(close, NAME, Kind::NoMember);
     }
 }

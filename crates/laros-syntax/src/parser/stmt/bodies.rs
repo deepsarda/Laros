@@ -13,8 +13,7 @@ use crate::parser::cursor::ErrorId;
 use crate::parser::lines::LineItems;
 use crate::parser::markup;
 use crate::parser::stmt::control::at_else;
-use crate::parser::stmt::return_in_code::at_refused_return;
-use crate::parser::stmt::returns::ReturnsAbove;
+use crate::parser::stmt::returns::{ReturnsAbove, at_refused_return};
 use crate::parser::stmt::{Branch, StmtList, at_stmt_start, eat_then, parse_block_inner};
 use crate::parser::{Checkpoint, HeaderEnd, Nest, Parser};
 

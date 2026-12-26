@@ -9118,9 +9118,9 @@ expose function List<Post> listPosts() { ... }
 | `import type { A } from "./x"` | `import` alone: `import { A } from "./x"` |
 | `const { id, title } = t`, `const [a, b] = t`, and with `let` or `var` | Each field or item on its own: `string id = t.id`, `string? a = t[0]`. A value that isn't a name or a field of one, like `load()`, gets a type and a name first, so it runs once |
 
-**Nothing is taken apart where it's declared.** A `{ title }` or `[a, b]` in a parameter's place, in a function, a component or a lambda, is one error over it, with its default values, its nested braces and the type after it: `component Card({ title = "x" }: Props)` and `todos.map(({ id }) => id)`. Its advice is a parameter with a type and a name, whose fields the body reads, like `point.x`, or its items, like `items[0]`. **In a component, each name in it is a prop, so its advice is a parameter for each**: `component Card(string title = "x")`. A type that isn't written comes from the default value. Where there's none, it's `Markup` for `children`, a function for a name like `onSave`, as `void onSave()`, and `string` for any other; but where the props have a type by name, like `Props`, nothing is guessed, and the advice says to take the types from there. A `...rest` is left out. The names in it count as declared, so their uses give no error of their own.
+**Nothing is taken apart where it's declared.** A `{ title }` or `[a, b]` in a parameter's place, in a function, a component or a lambda, is one error over it, and what stands after it, its type and its default value, is part of the same mistake: `component Card({ title = "x" }: Props)` and `todos.map(({ id }) => id)`. In a function or a lambda the advice is one name with its type, whose fields or items the body reads: `(User user) => user.name`. **In a component, a page or a layout, each name in it is a parameter of its own**, so the advice is the header, like `component Card(string title, number price)`. The names in it count as declared, so their uses give no error of their own.
 
-**A component written as in React is one error over its header**, whose advice is the component's header in Laros, with a parameter for each prop: `export default function Card({ title }) { return <p>@{title}</p> }` and `const Card = ({ title }) => <p>@{title}</p>` both get `component Card(string title) { … }`, and so does one given to `memo(…)` or `forwardRef(…)`, with `React.` or without it. The `ref` that `forwardRef` hands on is no prop, and using it adds no error. Around the name of a component, as in `const Fancy = memo(Card)`, it's one error too: "Use `Card` by itself." For `export default memo(Card)`, the line goes. The advice never has an `export`, since no file of components, pages or layouts takes one. That's a function, or a `const`, `let` or `var` with a lambda, whose name starts with an uppercase letter, and whose body gives markup or whose file is a component's, a page's or a layout's. One with a type before its name, like `function number Total()`, is a function of Laros with a name that starts wrong. In a page's file the advice is `page Home() { … }`, and in a layout's `layout Frame(Markup children) { … }`. Its name isn't to be renamed, it lacks no return type, and its `return` before the markup is part of the same error: a component's markup stands in its body, with no `return`. Where the body reads `props.title`, the advice adds that it's `title` in Laros.
+**A component written as in React is one error, which stands for all of it**: `export default function Card({ title }) { return <p>@{title}</p> }` and `const Card = ({ title }) => <p>@{title}</p>`. It says that a component has a word of its own in Laros, with an example: "This is how React writes a component. In Laros it has a word of its own." What it holds is read once it starts with that word, so nothing in it is a second error, and its name counts as declared. That's a function, or a `const`, `let` or `var` with a lambda, whose name starts with an uppercase letter, and whose body holds a tag or whose file is a component's, a page's or a layout's. One with a type before its name, like `function number Total()`, is a function of Laros with a name that starts wrong. In a page's or a layout's file, the one that the file exports by default is the page or the layout, and the advice says so. Its name isn't to be renamed, and it lacks no return type.
 
 ```
 error: Laros calls this a `union`, not an `enum`.
@@ -9487,21 +9487,26 @@ page ProductPage(ProductId id) {
    - **The one exception is a `ref`'s element**, which may sit under an `if` or a `match` arm. The `ref` is still declared in the body, and its type is nullable. See **ref, mount and effect**.
    - **A layout puts `children` exactly once, outside every branch**: see **Markup**, under **Slots**.
    - Where a `<slot>` may stand follows the same idea: see **Markup**, under **Slots**.
-8. **A body has no `return`**: its markup stands in it. `return <p>…</p>`, `return (<p>…</p>)` and `return null`, directly in the body of a component, a page or a layout, or in an `if`, a `for`, a `while` or a `match` arm there, are one compile error each, at the `return`. So is one in a block of an `if` or a `match` used as a value, whose value is its last line. In a `while`, the fix line says to leave the loop with `break`. What stands after it is still read, so it adds none. A function, a lambda and a handler inside the body have their `return` as anywhere:
+8. **A body has no `return`**: its markup stands in it. `return <p>…</p>`, `return (<p>…</p>)` and `return null`, directly in the body of a component, a page or a layout, or in an `if`, a `for`, a `while` or a `match` arm there, are one compile error each, at the `return`. So is one in a block of an `if` or a `match` used as a value, whose value is its last line. What stands after it is still read, so it adds none. A function, a lambda and a handler inside the body have their `return` as anywhere:
 
    ```
-   error: a component's body has no `return`: its markup stands in it.
-          Remove `return`.
+   error: A component doesn't need a `return`.
+          Take it out, and the parentheses around the tags as well. Everything between the braces shows up by itself.
 
-   error: a component's body has no `return`: its markup stands in it.
-          To show nothing in some case, put the markup in an if: if (…) { <p>…</p> }.
+   error: A component doesn't need a `return` to show nothing.
+          Put what you want to show in an `if` that says when, for example: `if (open) { <p>Hi</p> }`.
    ```
 
-   **An early `return` needs more than its removal**, since a body shows all of its markup: without the word, `if (loading) { return <p>Loading</p> }` above `return <p>Done</p>` would show both. So a `return` of markup in an `if`, with something after that `if` in the body, gets this advice, and no fix from `laros fix`. In a `for` or a `match` arm with something after it, the advice says to put what's below into the branch it belongs to. **A `return` of markup anywhere in a `for`, `laros fix` leaves to you**, since the word stopped the loop at its first item: "Remove `return`: without it, every item shows. To show only one, find it first, like l.find(…)." **A branch without braces needs them** once the word is gone, so `if (done) return <p>…</p>` gets "Remove `return`, and put the markup in braces, like: { <p>…</p> }." **`return done ? <p>…</p> : <b>…</b>`** is one error too, with the `if` that says the same: "Write if (done) { <p>…</p> } else { <b>…</b> }."
+   `laros fix` takes the word out, with the parentheses, and writes the braces of an `if` that has none. **In a `for` and a `while` it leaves the `return` to you**, since the word stopped the loop at its first item.
+
+   **An early `return` needs more than its removal**, since a body shows all of its markup: without the word, `if (loading) { return <p>Loading</p> }` above `return <p>Done</p>` would show both. So a `return` of markup in an `if` or a `match`, with something after that in the body, gets this advice, and no fix from `laros fix`. Neither does **`return done ? <p>…</p> : <b>…</b>`**, which is one error too:
 
    ```
-   error: a component's body has no `return`: its markup stands in it.
-          Remove `return`, and put the markup below in an else.
+   error: A component doesn't have a `return`, so what's below would show up as well.
+          Take the `return` out, and put everything below in an `else`, for example: `if (loading) { <p>Loading</p> } else { <p>Done</p> }`.
+
+   error: A component doesn't need a `return` to choose what it shows.
+          Use `if` and `else`, for example: `if (open) { <p>Open</p> } else { <p>Closed</p> }`.
    ```
 
 ```
@@ -10699,8 +10704,11 @@ expose function Result<Viewer, SignupError> signup(SignupInput input) {
 3. The block is a scope of its own. It reads every value as the function left it, and can't assign the function's `mut` variables. A `?` inside leaves the block, never the function, and it has no `return`. A lambda or a function inside it has its own:
 
    ```
-   error: an `after response` block has no `return`: it runs once the answer has gone.
-          Remove `return`.
+   error: `after response` can't give anything back, because the answer has gone out already.
+          Take the `return` out.
+
+   error: `after response` has no `return` to leave it early.
+          Turn the test around, and put the rest inside, for example: `if (count > 0) { sendMail() }`.
    ```
 
 What counts as a success, how long the block may run, how its calls are retried and what it can't do are in API reference → **10.5 `after response { … }`**.

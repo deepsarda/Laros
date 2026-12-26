@@ -33,7 +33,7 @@ impl TagStarts {
     pub(super) const fn after(before: SyntaxKind) -> Self {
         Self {
             before,
-            at_value: !before.can_end_statement(),
+            at_value: goes_before_value(before),
             parens: Vec::new(),
         }
     }
@@ -55,9 +55,7 @@ impl TagStarts {
                 true
             }
             SyntaxKind::R_PAREN => self.parens.pop() == Some(true),
-            // Each may end a statement, and is no value. Markup is one, but is never compared.
-            SyntaxKind::KW_RETURN | SyntaxKind::KW_RAISE | SyntaxKind::SLASH_GT => true,
-            kind => !kind.can_end_statement(),
+            kind => goes_before_value(kind),
         };
         self.before = kind;
     }
@@ -107,6 +105,15 @@ impl TagStarts {
             && (self.starts_tag(p, token.end)
                 || (token.break_before && is_tag_after_lt(p, token.end)))
     }
+}
+
+/// Whether a value can start after a token of `kind`, where that alone tells.
+const fn goes_before_value(kind: SyntaxKind) -> bool {
+    // Each of these may end a statement, and is no value. Markup is one, but is never compared.
+    matches!(
+        kind,
+        SyntaxKind::KW_RETURN | SyntaxKind::KW_RAISE | SyntaxKind::SLASH_GT
+    ) || !kind.can_end_statement()
 }
 
 /// Whether the `<` that ends at byte `at`, after a value, opens an element all the same: a name is

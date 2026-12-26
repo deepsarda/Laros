@@ -151,10 +151,20 @@ messages! {
             text: "Laros doesn't take a value apart into several names",
             help: ["To get an item of a list, write its position, for example: `names[0]`."],
         }
-        Parameter {
-            holes: [found, fix],
-            text: "`«found»` can't stand in for a parameter, which is a type and a name",
-            help: ["«fix»"],
+        ParameterWithBraces {
+            holes: [],
+            text: "Laros doesn't take a value apart into several names",
+            help: ["Write one name there, with its type in front, and get its fields after a dot, for example: `(User user) => user.name`."],
+        }
+        ParameterWithSquareBrackets {
+            holes: [],
+            text: "Laros doesn't take a value apart into several names",
+            help: ["Write one name there, with its type in front, and get each item by its position, for example: `(List<string> names) => names[0]`."],
+        }
+        Component {
+            holes: [example],
+            text: "Laros doesn't take a value apart into several names",
+            help: ["Write each one with its type in the parentheses, for example: `«example»`."],
         }
     }
     S140 {

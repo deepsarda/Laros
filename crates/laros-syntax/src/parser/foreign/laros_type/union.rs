@@ -2,10 +2,9 @@
 
 use std::collections::BTreeSet;
 
-use crate::lexer::range_usize;
+use crate::parser::foreign::laros_type::NAME;
 use crate::parser::foreign::laros_type::pieces::{Kind, Written};
 use crate::parser::foreign::laros_type::writer::Writer;
-use crate::parser::foreign::laros_type::{Declared, NAME};
 
 impl Writer<'_> {
     pub(super) fn end_member(&mut self) {
@@ -66,12 +65,7 @@ impl Writer<'_> {
                 nullable,
             };
         }
-        let end = self.tokens[self.read - 1].end;
-        self.declare(Declared {
-            is_record: false,
-            written: range_usize(start, end),
-            values: type_of_values(&distinct),
-        });
+        self.declare(start);
         Written {
             first: self.push(NAME),
             kind: Kind::Name,
@@ -81,24 +75,13 @@ impl Writer<'_> {
 
     /// Whether a type written from `start` on needs a declaration.
     pub(super) fn declares_since(&self, start: usize) -> bool {
-        self.declares
-            .as_ref()
-            .is_some_and(|declared| usize::from(declared.written.start()) >= start)
+        self.declares.is_some_and(|declared| declared >= start)
     }
 
-    /// Notes that a type needs to be `declared`. The first of several is the one a message is about.
-    pub(super) fn declare(&mut self, declared: Declared) {
-        if self.declares.is_none() || self.declares_since(declared.written.start().into()) {
-            self.declares = Some(declared);
+    /// Notes that the type written from `start` on needs a declaration. Of several, the first counts.
+    pub(super) fn declare(&mut self, start: usize) {
+        if self.declares.is_none() || self.declares_since(start) {
+            self.declares = Some(start);
         }
     }
-}
-
-/// The type that the values have which `types` are, where each is one value.
-fn type_of_values(types: &[(Kind, String)]) -> Option<&'static str> {
-    let is_all = |name: &str| {
-        let mut types = types.iter();
-        types.all(|(kind, text)| matches!(kind, Kind::OneValue(_)) && text == name)
-    };
-    ["string", "number"].into_iter().find(|name| is_all(name))
 }

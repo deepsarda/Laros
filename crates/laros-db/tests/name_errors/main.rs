@@ -8,14 +8,12 @@
 //! the whole list of its errors: one more, one fewer, or one at another place fails.
 
 mod addresses_without_their_quotes;
-mod advice_for_types_and_headers;
 mod advice_put_into_the_program;
 mod bare_keys_beside_quoted_ones;
 mod bodies_with_very_many_unknown_names;
 mod braces_in_page_text;
 mod calls_from_elsewhere_after_a_const;
 mod capitalized_names_where_no_case_can_stand;
-mod class_components_of_react;
 mod code_in_the_messages;
 mod colon_equals_in_a_values_place;
 mod components_written_as_in_react;

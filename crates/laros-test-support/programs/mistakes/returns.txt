@@ -13,6 +13,15 @@ page Home() {
 page Home() {
   <h1>Hello</h1>
 }
+--- lookalike
+page Home() {
+  function Markup greeting() {
+    return (
+      <h1>Hello</h1>
+    )
+  }
+  <div>@{greeting()}</div>
+}
 
 === `return` in a layout
 From: React, Next.js.
@@ -25,6 +34,11 @@ layout Main(Markup children) {
 --- after the quick fix
 layout Main(Markup children) {
   children
+}
+--- lookalike
+layout Main(Markup children) {
+  function Markup shown() { return children }
+  <main>@{shown()}</main>
 }
 
 === `return` in each branch, with nothing below
@@ -70,6 +84,14 @@ match (plan) {
   Free => { <p>Free</p> }
   Pro => { <p>Pro</p> }
 }
+--- lookalike
+function Markup shown() {
+  match (plan) {
+    Free => { return <p>Free</p> }
+    Pro => { return <p>Pro</p> }
+  }
+}
+<div>@{shown()}</div>
 
 === `return` behind an `if` without braces, with nothing below
 From: React.
@@ -79,6 +101,9 @@ if (open) «return» <p>Open</p>
 !! S180.last  kind: component
 --- after the quick fix
 if (open) { <p>Open</p> }
+--- lookalike
+function Markup shown() { return if (open) <p>Open</p> else <p>Closed</p> }
+<div>@{shown()}</div>
 
 === `return` around a fragment
 From: React.
@@ -94,6 +119,14 @@ From: React.
 --- after the quick fix
 <p>One</p>
 <p>Two</p>
+--- lookalike
+function List<Markup> both() {
+  return [
+    <p>One</p>,
+    <p>Two</p>
+  ]
+}
+<div>@{both()}</div>
 
 === `return` in a loop
 From: React.
@@ -107,6 +140,14 @@ for (Task task of tasks; key task.id) {
 for (Task task of tasks; key task.id) {
   <p>@{task.title}</p>
 }
+--- lookalike
+function Markup first() {
+  for (Task task of tasks) {
+    return <p>@{task.title}</p>
+  }
+  return <p>None</p>
+}
+<div>@{first()}</div>
 
 === Several early `return`s
 From: React.
@@ -138,6 +179,17 @@ if (tasks.length == 0) {
 } else {
   <p>Closed</p>
 }
+--- lookalike
+function Markup shown() {
+  if (tasks.length == 0) { return <p>None</p> }
+  if (open) {
+    return (
+      <p>Open</p>
+    )
+  }
+  return <p>Closed</p>
+}
+<div>@{shown()}</div>
 
 === `return` to show nothing
 From: React.
@@ -166,6 +218,18 @@ component Second(boolean open) {
 component Third(boolean open) {
   if (open) { <p>Hint</p> }
 }
+--- lookalike
+component First(boolean open) {
+  function Markup? hint() {
+    if (!open) { return null }
+    return <p>Hint</p>
+  }
+  function void save() {
+    if (!open) { return }
+    log.info("saved")
+  }
+  <button on:click=@{save}>@{hint()}</button>
+}
 
 === `return` of one of two
 From: React.
@@ -190,6 +254,13 @@ component First(boolean open) {
 }
 component Second(boolean open) {
   if (open) { <p>Open</p> } else { <p>Closed</p> }
+}
+--- lookalike
+component First(boolean open) {
+  function Markup door() {
+    return if (open) <p>Open</p> else <p>Closed</p>
+  }
+  <div>@{door()}</div>
 }
 
 === `return` with a value in an `after response`
@@ -241,4 +312,10 @@ expose function void save(number count) {
   after response {
     if (count > 0) { log.info("sent") }
   }
+}
+--- lookalike
+@public
+expose function void save(number count) {
+  if (count == 0) { return }
+  after response { log.info("sent") }
 }

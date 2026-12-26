@@ -133,12 +133,17 @@ pub(crate) fn join_type_errors(p: &mut Parser<'_>, from: Checkpoint) {
 }
 
 fn is_type_behind(error: &Diagnostic) -> bool {
-    let name = error.message.name();
-    name == "S104.function" || name.starts_with("S104.variable")
+    [
+        S104::Function,
+        S104::Variable,
+        S104::VariableWithALongerType,
+    ]
+    .iter()
+    .any(|message| error.message.is(message))
 }
 
 fn is_name_with_no_type(error: &Diagnostic) -> bool {
-    error.message.name() == "S103.variable-or-parameter"
+    error.message.is(&S103::VariableOrParameter)
 }
 
 fn join_names_with_no_type(p: &mut Parser<'_>, from: Checkpoint) {

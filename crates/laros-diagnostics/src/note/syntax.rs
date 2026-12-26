@@ -79,62 +79,6 @@ macro_rules! syntax_notes {
             BinaryDigits => "the digits 0 and 1",
             /// The digits an octal number takes.
             OctalDigits => "the digits 0 to 7",
-
-            // What to do with a `return` in a body that shows its markup (`S180`).
-
-            /// Before `null`, or nothing at all.
-            PutTheMarkupInAnIf => "To show nothing in some case, put the markup in an if: if (…) { <p>…</p> }.",
-            /// Where the `return` is the body of an `if` or a `for` that lacks its braces.
-            RemoveReturnAndAddBraces => "Remove `return`, and put the markup in braces, like: { <p>…</p> }.",
-            /// In an `if` that has something below it, which would show too.
-            PutWhatsBelowInAnElse => "Remove `return`, and put the markup below in an else.",
-            /// The same in a `for` or in a `match` arm.
-            PutWhatsBelowInItsBranch => "Remove `return`, and put the markup below into the branch it belongs to.",
-            /// In a `for`, which the word stopped at its first item: `«0»` is its list.
-            RemoveReturnOrFindTheItem => "Remove `return`: without it, every item shows. To show only one, find it first, like «0».find(…).",
-            /// In a `while`, which shows nothing: `«0»` is `break`, in braces where it has none.
-            LeaveTheLoop => "To leave the loop, write `«0»`.",
-            /// The same, before markup.
-            LeaveTheLoopAndShowBelow => "To leave the loop, write `«0»`. A while shows nothing, so put the markup below it, in an if: if (…) { <p>…</p> }.",
-            /// In a block whose value is used, where the value isn't what stands after the word.
-            TheLastLineIsTheValue => "Remove `return`: a block's value is its last line, so choose there, like: if (…) { … } else { … }.",
-            /// In an `if` of an `after response` block that has lines below it, which would run too (`S184`).
-            /// `«0»` says what to do with the word: remove it, or write braces in its place.
-            PutTheLinesBelowInAnElse => "«0», and put the lines below in an else.",
-            /// The same in a `match` arm.
-            PutTheLinesBelowInTheirBranch => "«0», and put the lines below into the branch they belong to.",
-            /// Before one thing or another: `«0»` is the `if` that shows the same.
-            WriteTheIf => "Write «0».",
-            /// The same, where `«0»` holds a call for another language's `in`: `«1»` is that call for
-            /// a text.
-            WriteTheIfOrInAText => "Write «0». In a text, write «1».",
-
-            // What stands in place of code of another language.
-
-            /// `«0»` is Laros's code for it.
-            WriteInstead => "Write `«0»` instead.",
-            /// Code to write where it lacks its parentheses or its braces.
-            WriteIt => "Write `«0»`.",
-            /// The same, where `«0»` holds a call for another language's `in`: `«1»` is that call for
-            /// a text.
-            WriteItOrInAText => "Write `«0»`. In a text, write «1».",
-
-            // What to write for a value taken apart where it's declared, as in JavaScript.
-
-            /// For a parameter `{ x, y }` (`S108`).
-            ReadFieldsInTheBody => "Write a type and a name, like `Point point`, and read its fields in the body, like `point.x`.",
-            /// For the props that a component takes apart (`S108`): `«0»` is its header.
-            WriteAParameterForEach => "Write a parameter for each prop, like `«0»`.",
-            /// The same, where the type `«1»` has the types that the header leaves out.
-            WriteAParameterForEachWithTypesFrom => "Write a parameter for each prop, like `«0»`, with its type from `«1»`.",
-            /// For a component written as in React, whose header leaves out the types that `«0»`
-            /// has (`S179`).
-            EachTypeFrom => "each prop's type from `«0»`, ",
-            /// For a component written as in React that reads `«1».«0»` (`S179`), after its header.
-            AndThePropAlone => ", and `«0»` for `«1».«0»`",
-            /// For a parameter `[a, b]` (`S108`).
-            ReadItemsInTheBody => "Write a type and a name, like `List<string> items`, and read its items in the body, like `items[0]`.",
-
         }
     };
 }

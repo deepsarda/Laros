@@ -9,7 +9,6 @@
 
 use std::cell::OnceCell;
 use std::collections::BTreeMap;
-use std::rc::Rc;
 
 use crate::SyntaxKind;
 use crate::parser::Parser;
@@ -34,7 +33,7 @@ pub(super) enum OwnName {
 
 /// The names found: none before one is asked for.
 #[derive(Debug, Default)]
-pub(in crate::parser) struct OwnNames<'a>(OnceCell<Rc<Names<'a>>>);
+pub(in crate::parser) struct OwnNames<'a>(OnceCell<Names<'a>>);
 
 type Names<'a> = BTreeMap<&'a str, OwnName>;
 
@@ -50,19 +49,11 @@ pub(in crate::parser) fn is_type_of_file(p: &Parser<'_>, name: &str) -> bool {
     own_name(p, name) == Some(OwnName::Other)
 }
 
-impl<'a> OwnNames<'a> {
-    /// The names of the file that `p` reads, for a parser of a part of its text alone.
-    pub(in crate::parser) fn known_to<'p: 'a>(p: &Parser<'p>) -> Self {
-        let names: Rc<Names<'a>> = Rc::clone(names_of(p));
-        Self(names.into())
-    }
-}
-
-fn names_of<'p, 'a>(p: &'p Parser<'a>) -> &'p Rc<Names<'a>> {
+fn names_of<'p, 'a>(p: &'p Parser<'a>) -> &'p Names<'a> {
     p.own_names.0.get_or_init(|| {
         // One that starts over reads all of the text, wherever the cursor stands.
         let mut whole = Parser::new(p.file(), p.text(), false, None);
-        Rc::new(names_of_file(&mut whole))
+        names_of_file(&mut whole)
     })
 }
 

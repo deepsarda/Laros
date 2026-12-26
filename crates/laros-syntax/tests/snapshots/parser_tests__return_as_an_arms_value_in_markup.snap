@@ -86,6 +86,6 @@ SOURCE_FILE@0..83
       R_BRACE@81..82 "}"
   NEWLINE@82..83 "\n"
 === DIAGNOSTICS ===
-S180@49..55 "return"
-    whose: AComponent
-    fix: RemoveIt(return)
+S180.last@49..55 "return"
+    kind: component
+    safe: "" over 49..56

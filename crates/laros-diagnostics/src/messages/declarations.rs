@@ -260,9 +260,21 @@ messages! {
         }
     }
     S179 {
-        holes: [name, kind, right, moved, rest],
-        text: "`«name»` is «kind», written as in React",
-        help: ["Write `«right» { … }`, with «moved»its markup in the body and no `return`«rest»."],
+        Component {
+            holes: [],
+            text: "This is how React writes a component. In Laros it has a word of its own",
+            help: ["Start with `component`, give each value a type and leave out the `return`, for example: `component Card(string title) { <p>@{title}</p> }`."],
+        }
+        Page {
+            holes: [],
+            text: "This is how React writes a page. In Laros it has a word of its own",
+            help: ["Start with `page` and leave out the `return`, for example: `page Home() { <h1>Hello</h1> }`."],
+        }
+        Layout {
+            holes: [],
+            text: "This is how React writes a layout. In Laros it has a word of its own",
+            help: ["Start with `layout` and leave out the `return`, for example: `layout Main(Markup children) { <main>@{children}</main> }`."],
+        }
     }
     S196 {
         FunctionInAVariable {

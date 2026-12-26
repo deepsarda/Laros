@@ -31,23 +31,13 @@ pub(crate) enum MarkupBlock {
     For,
 }
 
-/// The body around the cursor whose statements show markup, which has no `return` among them
-/// (Language specification → Components, pages and layouts → The body, rule 8).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum MarkupBody {
-    /// That of this: a component, a page or a layout.
-    Of(NoteId),
-    /// That of a component written as in React, whose own error says to write no `return`.
-    AsInReact,
-}
-
 /// What the code around the cursor belongs to: it decides what a `return` there would leave.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) enum CodeOf {
     /// A function, or what runs like one: a lambda, an `effect`, a timer. It has its `return`.
     #[default]
     Function,
-    /// A [`MarkupBody`] itself, or an `after response` block, whose code has no `return`.
+    /// The body of a component, a page or a layout itself, or an `after response` block, whose code has no `return`.
     Body,
     /// A `while` among its statements.
     While,
@@ -83,10 +73,11 @@ pub(crate) struct Ctx {
     markup_block: Option<(usize, MarkupBlock)>,
     /// Which closing tags end the code around the cursor.
     closing_tags: ClosingTags,
-    /// The body of a component, a page or a layout around the cursor. The code of a function in it
+    /// Whose body stands around the cursor, whose statements show markup: a component's, a page's or a
+    /// layout's. The code of a function in it
     /// is no statement of the body, and it has its `return`: only the
     /// [list](crate::parser::stmt::StmtList) of the statements tells which they are.
-    markup_body: Option<MarkupBody>,
+    markup_body: Option<NoteId>,
     /// What the code around the cursor belongs to.
     code_of: CodeOf,
     /// That code is an `after response` block's (Language specification → Statements → after response,
@@ -187,10 +178,10 @@ impl Ctx {
         }
     }
 
-    /// In the `body` of a component, a page or a layout.
-    pub(crate) const fn in_markup_body(self, body: MarkupBody) -> Self {
+    /// In the body of `what`, a component, a page or a layout.
+    pub(crate) const fn in_markup_body(self, what: NoteId) -> Self {
         Self {
-            markup_body: Some(body),
+            markup_body: Some(what),
             code_of: CodeOf::Body,
             after_response: false,
             loop_header: None,
@@ -248,8 +239,8 @@ impl Ctx {
         self.loop_header
     }
 
-    /// The body of a component, a page or a layout around the cursor.
-    pub(crate) const fn markup_body(self) -> Option<MarkupBody> {
+    /// Whose body stands around the cursor: a component's, a page's or a layout's.
+    pub(crate) const fn markup_body(self) -> Option<NoteId> {
         self.markup_body
     }
 
